@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-eval "${SHELLSHOCK_ENVRC:-}"
 
 : <<'DOC'
   Returns the platform-appropriate rust shared library filename for a given name.

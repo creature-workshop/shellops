@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
-eval "${SHELLSHOCK_ENVRC:-}"
+source "$SHOCK_DIR/.envrc"
 
 USAGE="$(cat <<EOF
-Creates a GitHub release for the latest tag marked in the project manifest.
+Creates a Codeberg release for the latest tag marked in the project manifest.
 
 Usage: shock publish-release [-h,--help] [artifact...]
 
@@ -14,43 +14,48 @@ Flags:
   -d, --dry-run   Puts together a dry run of a release for review.
   -h, --help      Show this help text.
 
+Environment:
+  RELEASE_TOKEN   Required. API token for Codeberg release creation.
+
 EOF
 )"
 
 ARG_ARTIFACTS=()
 FLAG_DRY_RUN=false
 
-SHOCK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-
 import \
   "$SHOCK_DIR/lib/manifest.api.sh" \
   "$SHOCK_DIR/lib/versions.api.sh" \
+  "$SHOCK_DIR/lib/codeberg.api.sh" \
+  "$SHOCK_DIR/lib/markdown.api.sh" \
+  "$SHOCK_DIR/lib/releases.api.sh" \
   "$SHOCK_DIR/lib/get_date.func.sh"
 
 function main() {
   parse_args "$@"
+  require_token
 
-  local tag title notes prerelease_flags
+  local tag title body prerelease
   local -A version
 
   tag="v$(manifest_get latest)"
   parse_version "$tag" version
 
-  prerelease_flags=()
+  prerelease=false
   if [[ -n "${version[pre_type]}" ]]; then
-    prerelease_flags=(--prerelease --latest=false)
+    prerelease=true
   fi
 
-  title="$(get_title "$tag")"
-  notes="$(get_notes "$tag")"
+  title="$(build_title "$tag")"
+  body="$(build_body "$tag")"
 
   if [[ $FLAG_DRY_RUN = true ]]; then
-    print_dry_run "$tag" "$title" "$notes"
+    print_dry_run "$tag" "$title" "$body" "$prerelease"
     exit 0
   fi
 
   generate_checksums
-  create_release "$tag" "$title" "$notes"
+  publish "$tag" "$title" "$body" "$prerelease"
 }
 
 function parse_args() {
@@ -65,49 +70,18 @@ function parse_args() {
   done
 }
 
-function print_dry_run() {
-  local tag="$1" title="$2" notes="$3"
-
-  log "Dry-Run for Release $tag"
-  log "  Title: $title"
-
-  if [[ ${#prerelease_flags[@]} -gt 0 ]]; then
-    log "  Type: Prerelease"
-  else
-    log "  Type: Release"
-  fi
-
-  log "Notes:"
-  log "$notes"
-
-  log "Artifacts:"
-  log ${ARG_ARTIFACTS[@]+"${ARG_ARTIFACTS[@]}"}
-}
-
-function generate_checksums() {
-  local _checksum_artifacts=()
-  for _artifact in ${ARG_ARTIFACTS[@]+"${ARG_ARTIFACTS[@]}"}; do
-    [[ "${_artifact##*/}" == "SHA256SUMS" ]] && continue
-    _checksum_artifacts+=("$_artifact")
-  done
-
-  if [[ ${#_checksum_artifacts[@]} -gt 0 ]]; then
-    sha256sum "${_checksum_artifacts[@]}" | sed 's|  .*/|  |' > SHA256SUMS
-    ARG_ARTIFACTS+=("SHA256SUMS")
+function require_token() {
+  if [[ -z "${RELEASE_TOKEN:-}" ]]; then
+    error "RELEASE_TOKEN is not set. Cannot create release."
+    exit 1
   fi
 }
 
-function create_release() {
-  local tag="$1" title="$2" notes="$3"
+# ==========================================================================
+# Title
+# ==========================================================================
 
-  gh release create "$tag" \
-    --title "$title" \
-    --notes "$notes" \
-    ${prerelease_flags[@]+"${prerelease_flags[@]}"} \
-    ${ARG_ARTIFACTS[@]+"${ARG_ARTIFACTS[@]}"}
-}
-
-function get_title() {
+function build_title() {
   local tag="$1"
   local major_name minor_name patch_name
 
@@ -123,40 +97,130 @@ function get_title() {
   esac
 }
 
-function get_notes() {
+# ==========================================================================
+# Body
+# ==========================================================================
+
+function build_body() {
   local tag="$1"
-  local org repo formatted_date notes
+  local prev_tag commits prs grouped doc
 
-  org="$(manifest_get org)"
-  repo="$(manifest_get repo)"
-  formatted_date="$(get_formatted_date)"
+  prev_tag="$(previous_tag "$tag")"
+  if [[ -z "$prev_tag" ]]; then
+    echo "Initial release."
+    return
+  fi
 
-  notes=$(gh api \
-    "repos/$org/$repo/releases/generate-notes" \
-    -f tag_name="$tag" \
-    --jq ".body")
+  commits="$(list_commits "$prev_tag" "$tag")"
+  if [[ "$commits" == "[]" ]]; then
+    echo "No changes."
+    return
+  fi
 
-  echo "Released on $formatted_date"
-  echo ""
-  echo "$notes"
+  prs="$(fetch_pr_metadata "$commits" "$RELEASE_TOKEN")"
+  grouped="$(group_prs "$prs")"
+  doc="$(build_release_doc "$grouped" "$(format_date)")"
+  markdown_render "$doc"
 }
 
-function get_formatted_date() {
+function format_date() {
   local -A _date
-  local y mon d suf h min ampm tz
-
   get_date _date
 
-  y="${_date[year]}"
-  mon="${_date[month]}"
-  d="${_date[day]}"
-  h="${_date[hours_12]}"
-  min="${_date[minutes]}"
-  ampm="${_date[ampm]}"
-  suf="${_date[day_suffix]}"
-  tz="${_date[timezone]}"
+  local y="${_date[year]}"
+  local mon="${_date[month]}"
+  local d="${_date[day]}"
+  local suf="${_date[day_suffix]}"
+  local h="${_date[hours_12]}"
+  local min="${_date[minutes]}"
+  local ampm="${_date[ampm]}"
+  local tz="${_date[timezone]}"
 
   echo "$mon $d$suf, $y $h:$min $ampm $tz"
+}
+
+# ==========================================================================
+# Publishing
+# ==========================================================================
+
+function publish() {
+  local tag="$1" title="$2" body="$3" prerelease="$4"
+
+  local release_args release_result release_id
+  release_args="$(jset "$(new_release_options)" \
+    '.tag_name' "$tag" \
+    '.name'     "$title" \
+    '.body'     "$body" \
+    '.prerelease' "$prerelease" \
+    '.token'    "$RELEASE_TOKEN"
+  )"
+
+  release_result="$(create_release "$release_args")"
+  release_id="$(jget "$release_result" '.id')"
+
+  if [[ -z "$release_id" || "$release_id" == "null" ]]; then
+    error "Failed to create release. Response:"
+    error "$(jdump "$release_result")"
+    exit 1
+  fi
+
+  log "Created release $tag (id: $release_id)"
+  upload_artifacts "$release_id"
+}
+
+function upload_artifacts() {
+  local release_id="$1"
+
+  for artifact in ${ARG_ARTIFACTS[@]+"${ARG_ARTIFACTS[@]}"}; do
+    local filename="${artifact##*/}"
+    local upload_args
+    upload_args="$(jset "$(new_upload_options)" \
+      '.release_id' "$release_id" \
+      '.filename'   "$filename" \
+      '.filepath'   "$artifact" \
+      '.token'      "$RELEASE_TOKEN"
+    )"
+
+    log "Uploading $filename..."
+    upload_artifact "$upload_args"
+  done
+}
+
+function generate_checksums() {
+  local checksum_artifacts=()
+  for artifact in ${ARG_ARTIFACTS[@]+"${ARG_ARTIFACTS[@]}"}; do
+    [[ "${artifact##*/}" == "SHA256SUMS" ]] && continue
+    checksum_artifacts+=("$artifact")
+  done
+
+  if [[ ${#checksum_artifacts[@]} -gt 0 ]]; then
+    sha256sum "${checksum_artifacts[@]}" | sed 's|  .*/|  |' > SHA256SUMS
+    ARG_ARTIFACTS+=("SHA256SUMS")
+  fi
+}
+
+# ==========================================================================
+# Dry Run
+# ==========================================================================
+
+function print_dry_run() {
+  local tag="$1" title="$2" body="$3" prerelease="$4"
+
+  log_banner "Dry-Run: $tag"
+  log "  Title:      $title"
+  log "  Prerelease: $prerelease"
+  log ""
+  log "--- Release Notes ---"
+  log "$body"
+  log "--- End Notes ---"
+  log ""
+
+  if [[ ${#ARG_ARTIFACTS[@]} -gt 0 ]]; then
+    log "Artifacts:"
+    for a in "${ARG_ARTIFACTS[@]}"; do
+      log "  $a"
+    done
+  fi
 }
 
 main "$@"

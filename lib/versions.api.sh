@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-eval "${SHELLSHOCK_ENVRC:-}"
 
 : <<'DOC'
 API for working with semver versions and git tags.
@@ -284,4 +283,54 @@ function latest_zero_version() {
   # Strip leading 'v' if there is one
   semver="${latest_tag#v}"
   echo "$semver"
+}
+
+
+:<<'DOC'
+Returns a JSON array of commit objects between two tags.
+Each object contains {hash, message}.
+
+Usage: list_commits "v0.0.1-dev.1" "v0.0.1-dev.2"
+DOC
+function list_commits() {
+  local begin="$1" end="$2"
+  local pr_rgx="\#([0-9]+)"
+
+  local lines objects
+
+  lines="$(git log --oneline --no-merges "${begin}..${end}")"
+  if [[ -z "$lines" ]]; then
+    echo "[]"
+    return
+  fi
+
+  objects="[]"
+  while IFS= read -r line; do
+    local hash="${line%% *}"
+    local message="${line#* }"
+    local pr_number="null"
+
+    if [[ "$message" =~ $pr_rgx ]]; then
+      pr_number="${BASH_REMATCH[1]}"
+    fi
+
+    objects="$(jpush "$objects" "$(
+      jset "{}" \
+        '.hash' "$hash" \
+        '.message' "$message" \
+        '.pr_number' "$pr_number"
+    )")"
+  done <<< "$lines"
+
+  echo "$objects"
+}
+
+:<<'DOC'
+Finds the tag immediately before the given tag in git history.
+
+Usage: previous_tag "v0.0.1-dev.3"  # -> "v0.0.1-dev.2"
+DOC
+function previous_tag() {
+  local current="${1:-HEAD}"
+  git describe --tags --abbrev=0 "${current}^" 2>/dev/null
 }

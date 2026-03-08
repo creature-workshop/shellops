@@ -1,0 +1,220 @@
+#!/usr/bin/env bash
+
+:<<'DOC'
+Codeberg API client for releases and pull request metadata.
+Depends on manifest.api.sh for default owner/repo values.
+DOC
+
+import "$SHOCK_DIR/lib/manifest.api.sh"
+
+__codeberg_api__BASE="https://codeberg.org"
+__codeberg_api__RELEASE_ENDPOINT="/api/v1/repos/:owner:/:repo:/releases"
+__codeberg_api__UPLOAD_ENDPOINT="/api/v1/repos/:owner:/:repo:/releases/:release_id:/assets?name=:filename:"
+__codeberg_api__PULL_REQUEST_ENDPOINT="/api/v1/repos/:owner:/:repo:/pulls/:pr_number:"
+
+:<<'DOC'
+Creates default release options populated with owner/repo from manifest.json.
+
+Usage: new_release_options
+DOC
+function new_release_options() {
+  jset "{}" \
+    '.owner'      "$(manifest_get org)" \
+    '.repo'       "$(manifest_get repo)" \
+    '.tag_name'   "" \
+    '.name'       "" \
+    '.body'       "" \
+    '.prerelease' false \
+    '.token'      ""
+}
+
+:<<'DOC'
+Creates default upload options populated with owner/repo from manifest.json.
+
+Usage: new_upload_options
+DOC
+function new_upload_options() {
+  jset "{}" \
+    '.owner'        "$(manifest_get org)" \
+    '.repo'         "$(manifest_get repo)" \
+    '.release_id'   "" \
+    '.filename'     "" \
+    '.filepath'     "" \
+    '.token'        ""
+}
+
+function __codeberg_api__release_endpoint() {
+  local options="$1"
+  local endpoint owner repo
+
+  owner="$(jget "$options" '.owner')"
+  if [[ -z "$owner" ]]; then
+    error "Cannot format release endpoint. No owner is defined: $(jdump "$options" 'del(.token)')"
+    return 1
+  fi
+
+  repo="$(jget "$options" '.repo')"
+  if [[ -z "$repo" ]]; then
+    error "Cannot format release endpoint. No repo is defined: $(jdump "$options" 'del(.token)')"
+    return 1
+  fi
+
+  endpoint="${__codeberg_api__BASE}${__codeberg_api__RELEASE_ENDPOINT}"
+  endpoint="${endpoint//:owner:/$owner}"
+  endpoint="${endpoint//:repo:/$repo}"
+  echo "$endpoint"
+}
+
+function __codeberg_api__release_body() {
+  local options="$1"
+  jdump "$options" "{tag_name,name,body,prerelease}"
+}
+
+function __codeberg_api__upload_endpoint() {
+  local options="$1"
+  local endpoint owner repo release_id filename
+
+  owner="$(jget "$options" '.owner' "$(manifest_get org)")"
+  repo="$(jget "$options" '.repo' "$(manifest_get repo)")"
+  release_id="$(jget "$options" '.release_id')"
+  filename="$(jget "$options" '.filename')"
+
+  endpoint="${__codeberg_api__BASE}${__codeberg_api__UPLOAD_ENDPOINT}"
+  endpoint="${endpoint//:owner:/$owner}"
+  endpoint="${endpoint//:repo:/$repo}"
+  endpoint="${endpoint//:release_id:/$release_id}"
+  endpoint="${endpoint//:filename:/$filename}"
+  echo "$endpoint"
+}
+
+function __codeberg_api__pull_request_endpoint() {
+  local options owner repo pr_number endpoint
+  options="$1"
+
+  owner="$(jget "$options" '.owner' "$(manifest_get org)")"
+  repo="$(jget "$options" '.repo' "$(manifest_get repo)")"
+  pr_number="$(jget "$options" '.pr_number')"
+
+  if [[ -z "$pr_number" ]]; then
+    error "Cannot create PR endpoint. Pull request number is undefined"
+    return 1
+  fi
+
+  endpoint="${__codeberg_api__BASE}${__codeberg_api__PULL_REQUEST_ENDPOINT}"
+  endpoint="${endpoint//:owner:/$owner}"
+  endpoint="${endpoint//:repo:/$repo}"
+  endpoint="${endpoint//:pr_number:/$pr_number}"
+
+  echo "$endpoint"
+}
+
+:<<'DOC'
+Fetches pull request metadata from the Codeberg API.
+
+Usage: get_pull_request '{"pr_number":1, "token":"xxx"}'
+
+  owner and repo fall back to manifest.json if not provided.
+DOC
+function get_pull_request() {
+  local options endpoint token result
+  options="$1"
+
+  token="$(jget "$options" '.token')"
+  if [[ -z "$token" ]]; then
+    error "No authorization token set"
+    return 1
+  fi
+
+  endpoint="$(__codeberg_api__pull_request_endpoint "$options")"
+  if [[ -z "$endpoint" ]]; then
+    error "Cannot create pull request endpoint for options: $(jdump "$options" 'del(.token)')"
+    return 1
+  fi
+
+  result="$(
+    curl -X GET \
+      -H "Accept: application/json" \
+      -H "Authorization: token $token" \
+      "$endpoint"
+  )"
+
+  echo "$result"
+}
+
+:<<'DOC'
+Creates a release on Codeberg via the Forgejo API.
+
+Usage: create_release "\$release_options"
+DOC
+function create_release() {
+  local options endpoint token body result
+  options="$1"
+
+  token="$(jget "$options" '.token')"
+  if [[ -z "$token" ]]; then
+    error "No authorization token set"
+    return 1
+  fi
+
+  endpoint="$(__codeberg_api__release_endpoint "$options")"
+  if [[ -z "$endpoint" ]]; then
+    error "Cannot create release endpoint for options: $(jdump "$options" 'del(.token)')"
+    return 1
+  fi
+
+  body="$(__codeberg_api__release_body "$options")"
+  if [[ -z "$body" ]]; then
+    error "Cannot create release body for options: $(jdump "$options" 'del(.token)')"
+    return 1
+  fi
+
+  result="$(
+    curl -X POST \
+      -H "Accept: application/json" \
+      -H "Content-Type: application/json" \
+      -H "Authorization: token $token" \
+      --data "$body" \
+      "$endpoint"
+  )"
+
+  echo "$result"
+}
+
+:<<'DOC'
+Uploads a file as a release asset on Codeberg.
+
+Usage: upload_artifact "\$upload_options"
+DOC
+function upload_artifact() {
+  local options endpoint token filepath filename result
+  options="$1"
+
+  filepath="$(jget "$options" '.filepath')"
+  filename="$(jget "$options" '.filename')"
+  if [[ -z "$filepath"  || -z "$filename" ]]; then
+    error "Incomplete file upload information. name: '$filename', path: '$filepath'"
+    return 1
+  fi
+
+  token="$(jget "$options" '.token')"
+  if [[ -z "$token" ]]; then
+    error "No authorization token set"
+    return 1
+  fi
+
+  endpoint="$(__codeberg_api__upload_endpoint "$options")"
+  if [[ -z "$endpoint" ]]; then
+    error "Cannot create upload endpoint for options: $(jdump "$options" 'del(.token)')"
+    return 1
+  fi
+
+  result="$(
+    curl -X POST \
+      -H "Accept: application/json" \
+      -H "Authorization: token $token" \
+      -F "attachment=@$filepath" \
+      "$endpoint"
+  )"
+
+  echo "$result"
+}

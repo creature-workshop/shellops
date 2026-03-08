@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Resolve the .shock/ directory relative to where this dispatcher lives.
-# Expected layout: shell/shock (this file) + shell/.shock/ (submodule)
-SHOCK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.shock" && pwd)"
+# Bootstrap shellshock if envrc is not already loaded.
+if [[ -z "${SHOCK_DIR:-}" ]]; then
+  # shellcheck disable=SC2155
+  export SHOCK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.shock" && pwd)"
+  source "$SHOCK_DIR/.envrc"
+fi
 
 subcommand="${1:-}"
 if [[ -z "$subcommand" ]]; then

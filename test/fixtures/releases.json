@@ -1,0 +1,18 @@
+{
+  "groups": [
+    {
+      "header": "Critical",
+      "labels": ["urgent", "rollback"]
+    },
+    {
+      "header": "Features",
+      "labels": ["feature", "fix"]
+    },
+    {
+      "header": "Maintenance",
+      "labels": ["cleanup", "deps"]
+    }
+  ],
+  "skip": ["ignore-me"],
+  "default_group": "Uncategorized"
+}

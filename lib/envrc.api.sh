@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-eval "${SHELLSHOCK_ENVRC:-}"
 
 : <<'DOC'
 API for getting and setting managed information in the project's environment settings

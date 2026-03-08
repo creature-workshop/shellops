@@ -1,10 +1,7 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC1091
 set -euo pipefail
-eval "${SHELLSHOCK_ENVRC:-}"
-
-SHOCK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-source "$SHOCK_DIR/lib/log.api.sh"
+source "$SHOCK_DIR/.envrc"
 
 : <<'DOC'
 CLI for declarative tool installation.
