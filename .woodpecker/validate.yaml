@@ -1,0 +1,17 @@
+when:
+  - event: pull_request
+  - event: push
+    branch: main
+
+clone:
+  - name: git
+    image: woodpeckerci/plugin-git
+    settings:
+      recursive: true
+
+steps:
+  - name: test
+    image: alpine:3.21
+    commands:
+      - apk add --no-cache bash jq git
+      - test/lib/bats-core/bin/bats test/*.bats

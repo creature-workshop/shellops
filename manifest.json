@@ -1,0 +1,13 @@
+{
+  "command-name": "shock",
+  "org": "kernelle-soft",
+  "repo": "shellshock",
+  "latest": "0.1.0",
+  "stable": "0.1.0",
+  "releases": 0,
+  "naming": {
+    "major": "Early Development",
+    "minor": "Codeberg CI/CD",
+    "patch": "Initial Release"
+  }
+}
