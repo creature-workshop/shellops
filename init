@@ -1,0 +1,158 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+: <<'DOC'
+Initializes a consumer repository for shellshock.
+
+Ensures the project has:
+  - A shock dispatcher at $PROJ/shell/shock
+  - An .envrc that exports PROJ and sources shellshock's .envrc
+  - A .gitignore entry for the copied dispatcher (shell/shock)
+
+If a shock.lock file exists, automatically runs `shock install`
+to install declared tools.
+
+Idempotent: safe to re-run on an already-initialized repo.
+
+Usage: shell/.shock/init [-h,--help]
+
+Flags:
+  -h, --help      Show this help text.
+DOC
+
+# compute SHOCK_DIR and PROJ from this script's location.
+SHOCK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export SHOCK_DIR
+
+PROJ="$(cd "$SHOCK_DIR" && git rev-parse --show-toplevel)"
+export PROJ
+
+source "$SHOCK_DIR/.envrc"
+
+USAGE="$(cat <<'EOF'
+Initializes a consumer repository for shellshock.
+
+Usage: shell/.shock/init [-h,--help]
+
+Sets up:
+  - shell/shock dispatcher
+  - .envrc (creates or patches)
+  - .gitignore entry for shell/shock
+  - Runs tool installation if shock.lock exists
+EOF
+)"
+
+# shellcheck disable=SC2016
+ENVRC_SOURCE='source "$PROJ/shell/.shock/.envrc"'
+
+ENVRC_TEMPLATE="$(cat <<'TMPL'
+#!/usr/bin/env bash
+# shellcheck disable=SC1091
+
+export PROJ="$(git rev-parse --show-toplevel)"
+
+source "$PROJ/shell/.shock/.envrc"
+TMPL
+)"
+
+GITIGNORE_ENTRY="shell/shock"
+GITIGNORE_COMMENT="# Derived from shellshock submodule"
+
+function main() {
+  parse_args "$@"
+
+  log "Initializing shellshock in $PROJ..."
+
+  install_dispatcher
+  ensure_envrc
+  ensure_gitignore
+
+  if [[ -f "$PROJ/shock.lock" ]]; then
+    log "Found shock.lock, installing tools..."
+    "$SHOCK_DIR/cli/install" "$@"
+  fi
+
+  log "Done."
+}
+
+function install_dispatcher() {
+  local target="$PROJ/shell/shock"
+  mkdir -p "$(dirname "$target")"
+  cp "$SHOCK_DIR/shock" "$target"
+  chmod +x "$target"
+  log "  Installed dispatcher at shell/shock"
+}
+
+function ensure_envrc() {
+  local envrc="$PROJ/.envrc"
+
+  if [[ ! -f "$envrc" ]]; then
+    create_envrc "$envrc"
+    return
+  fi
+
+  patch_envrc "$envrc"
+}
+
+function create_envrc() {
+  local envrc="$1"
+  printf '%s\n' "$ENVRC_TEMPLATE" > "$envrc"
+  log "  Created .envrc"
+}
+
+function patch_envrc() {
+  local envrc="$1"
+
+  if grep -qF "$ENVRC_SOURCE" "$envrc"; then
+    log "  .envrc already sources shellshock"
+    return
+  fi
+
+  printf '\n%s\n' "$ENVRC_SOURCE" >> "$envrc"
+  log "  Patched .envrc with shellshock source"
+}
+
+function ensure_gitignore() {
+  local gitignore="$PROJ/.gitignore"
+
+  if [[ ! -f "$gitignore" ]]; then
+    create_gitignore "$gitignore"
+    return
+  fi
+
+  patch_gitignore "$gitignore"
+}
+
+function create_gitignore() {
+  local gitignore="$1"
+  printf '%s\n%s\n' "$GITIGNORE_COMMENT" "$GITIGNORE_ENTRY" > "$gitignore"
+  log "  Created .gitignore"
+}
+
+function patch_gitignore() {
+  local gitignore="$1"
+
+  if grep -qxF "$GITIGNORE_ENTRY" "$gitignore"; then
+    log "  .gitignore already has $GITIGNORE_ENTRY"
+    return
+  fi
+
+  printf '\n%s\n%s\n' "$GITIGNORE_COMMENT" "$GITIGNORE_ENTRY" >> "$gitignore"
+  log "  Added $GITIGNORE_ENTRY to .gitignore"
+}
+
+function parse_args() {
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      -h|--help) log "$USAGE" && exit 0 ;;
+      -*)
+        log "Unknown option: $1"
+        log "$USAGE"
+        exit 1
+        ;;
+    esac
+    shift
+  done
+}
+
+main "$@"

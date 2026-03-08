@@ -500,7 +500,7 @@ function __tools_api__usage() {
   cat >&2 <<EOF
 Tool installer powered by shellshock.
 
-Usage: shock workspace [flags...] [tools...]
+Usage: shock install [flags...] [tools...]
 
 Arguments:
   tools...          Install only the specified tools.
