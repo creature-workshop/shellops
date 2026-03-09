@@ -1,0 +1,15 @@
+when:
+  - event: pull_request
+  - event: push
+    branch: main
+
+steps:
+  - name: shellcheck
+    image: ${DEFAULT_IMAGE}
+    # Woodpecker hardcodes /bin/sh for step execution. Override to bash since
+    # shellshock's libraries use bash-specific syntax. CI_SCRIPT is the base64-
+    # encoded commands block that Woodpecker generates internally.
+    entrypoint: ["/usr/local/bin/bash", "-c", "echo $CI_SCRIPT | base64 -d | /usr/local/bin/bash -e"]
+    commands:
+      - apk add --no-cache shellcheck jq
+      - .scripts/lint

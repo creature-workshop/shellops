@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$SCRIPT_DIR/.."
+CONFIG="$REPO_ROOT/shellcheck.json"
+
+USAGE="$(cat <<EOF
+Runs shellcheck against all bash files in the repository.
+
+Usage: .scripts/lint [-h,--help] [-- shellcheck-args...]
+
+Files are discovered automatically by shebang (#!/*bash) and extension (.bats).
+Include/exclude paths are configured in shellcheck.json.
+
+Options:
+  -h, --help    Show this help text
+  --            Pass remaining args to shellcheck (e.g. -- --severity=warning)
+EOF
+)"
+
+function main() {
+  local sc_args=()
+  parse_args sc_args "$@"
+
+  local files
+  files="$(discover_files)"
+
+  if [[ -z "$files" ]]; then
+    echo "No files to lint."
+    exit 0
+  fi
+
+  echo "$files" | xargs shellcheck "${sc_args[@]}"
+}
+
+function discover_files() {
+  local find_args
+  find_args="$(build_find_args)"
+
+  {
+    eval "find '$REPO_ROOT' $find_args -type f -print0" | xargs -0 grep -l '#!/.*bash' 2>/dev/null
+    eval "find '$REPO_ROOT' $find_args -name '*.bats' -print"
+    read_config_array '.include'
+  } | sort -u
+}
+
+function build_find_args() {
+  local excludes
+  mapfile -t excludes < <(read_config_array '.exclude')
+
+  for dir in "${excludes[@]}"; do
+    [[ -n "$dir" ]] && printf "%s " "-path '$REPO_ROOT/$dir' -prune -o"
+  done
+}
+
+function read_config_array() {
+  local key="$1"
+  jq -r "$key // [] | .[]" "$CONFIG"
+}
+
+function parse_args() {
+  local -n _sc_args=$1
+  shift
+
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      -h|--help) echo "$USAGE" && exit 0 ;;
+      --)        shift; _sc_args+=("$@"); return ;;
+      -*)
+        echo "Unknown option: $1"
+        echo "$USAGE"
+        exit 1
+        ;;
+    esac
+    shift
+  done
+}
+
+main "$@"

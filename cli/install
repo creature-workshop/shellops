@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# shellcheck disable=SC1091
 set -euo pipefail
 source "$SHOCK_DIR/.envrc"
 
@@ -404,7 +403,6 @@ function __tools_api__run_install_local() {
   local tool="$1"
   local script="${__tools_api__INSTALLER_PATH[$tool]}"
 
-  # shellcheck disable=SC1090
   source "$script"
 }
 
@@ -412,7 +410,6 @@ function __tools_api__run_uninstall_local() {
   local tool="$1"
   local script="${__tools_api__UNINSTALLER_PATH[$tool]}"
 
-  # shellcheck disable=SC1090
   source "$script"
 }
 

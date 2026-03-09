@@ -270,6 +270,7 @@ make_pr() {
 
   run format_bullet "$entry"
   assert_success
+  # shellcheck disable=SC2016
   assert_output '`godot` `parser` Fix crash (#42) @dev'
 }
 
@@ -394,6 +395,7 @@ make_pr() {
 }
 
 @test "fetch_pull_request: treats 0 as a valid pr_number" {
+  # shellcheck disable=SC2317
   get_pull_request() {
     echo '{"title":"Zero PR","user":{"login":"bot"},"labels":[]}'
   }
@@ -405,6 +407,7 @@ make_pr() {
 }
 
 @test "fetch_pull_request: returns normalized PR object from API response" {
+  # shellcheck disable=SC2317
   get_pull_request() {
     echo '{
       "title": "Add feature",

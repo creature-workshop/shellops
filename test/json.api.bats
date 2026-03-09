@@ -789,8 +789,10 @@ is_at_even_index() {
 }
 
 @test "jjoin: backtick template" {
+  # shellcheck disable=SC2016
   run jjoin '["godot","parser"]' " " '"`\(.)`"'
   assert_success
+  # shellcheck disable=SC2016
   assert_output '`godot` `parser`'
 }
 

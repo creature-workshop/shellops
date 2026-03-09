@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# shellcheck disable=SC1091
 set -euo pipefail
 source "$SHOCK_DIR/.envrc"
 
@@ -244,6 +243,7 @@ Usage: plan_prerelease_bump version_array
 DOC
 function plan_prerelease_bump() {
   local target_type
+  # shellcheck disable=SC2178
   local -n _version="$1"
   target_type="$(compare_prerelease_types "$(get_target_prerelease_type)" "${_version[pre_type]}")"
 
@@ -265,6 +265,7 @@ function plan_prerelease_bump() {
 }
 
 function plan_auto_bump() {
+  # shellcheck disable=SC2178
   local -n _version="$1"
 
   if [[ -n "${_version[pre_type]}" ]]; then

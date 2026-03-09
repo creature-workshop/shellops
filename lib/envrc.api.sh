@@ -69,8 +69,8 @@ function __envrc_api__get_managed_section() {
 
   # Read in managed section.
   section="$(cat "$__envrc_api__file")"
-  section="${section#*$__envrc_api__slug_begin}"
-  section="${section%%$__envrc_api__slug_end*}"
+  section="${section#*"$__envrc_api__slug_begin"}"
+  section="${section%%"$__envrc_api__slug_end"*}"
 
   echo "$section"
 }
@@ -101,6 +101,7 @@ function __envrc_api__load_variables() {
 }
 
 function __envrc_api__save_variables() {
+  # shellcheck disable=SC2178
   local -n __variables__="$1"
   local tmp range
   tmp="$(mktemp)"

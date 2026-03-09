@@ -233,6 +233,7 @@ function __releases_api__render_bullet() {
 function format_bullet() {
   local entry="$1"
   local title pr_number author inline_labels prefix
+  # shellcheck disable=SC2016
   local label_template='"`\(.)`"'
 
   title="$(jget "$entry" '.title')"

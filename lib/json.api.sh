@@ -7,7 +7,8 @@ Usage: jget <options json str> <jq query> [default value]
 DOC
 function jget() {
   local json="$1"
-  local query="$(__json_api__normalize_path "$2")"
+  local query
+  query="$(__json_api__normalize_path "$2")"
   local default="${3:-}"
 
   if [[ -n "$default" ]]; then
@@ -38,7 +39,8 @@ function jset() {
   # depend on one-another.
   while [[ $# -ge 2 ]]; do
     local unexpected_type
-    local path="$(__json_api__normalize_path "$1")"
+    local path
+    path="$(__json_api__normalize_path "$1")"
     local value="$2"
 
     unexpected_type=$(__json_api__validate_path_type "$json" "$path" "$expected_type")
@@ -327,7 +329,9 @@ Usage: jpluck "$json_array" '.name'
        jpluck "$json_array" '.user.id'
 DOC
 function jpluck() {
-  local json_array="$1" field="$(__json_api__normalize_path "$2")"
+  local json_array="$1"
+  local field
+  field="$(__json_api__normalize_path "$2")"
   jq -c "[.[] | $field]" <<< "$json_array"
 }
 

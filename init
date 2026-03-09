@@ -47,7 +47,6 @@ ENVRC_SOURCE='source "$PROJ/shell/.shock/.envrc"'
 
 ENVRC_TEMPLATE="$(cat <<'TMPL'
 #!/usr/bin/env bash
-# shellcheck disable=SC1091
 
 export PROJ="$(git rev-parse --show-toplevel)"
 
