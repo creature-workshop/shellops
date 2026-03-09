@@ -141,9 +141,10 @@ setup() {
   assert_equal "$(jget "$output" '.age')" "25"
 }
 
-@test "jset: type guard rejects overwriting scalar field" {
+@test "jset: overwrites existing scalar field" {
   run jset '{"name":"alice"}' '.name' "bob"
-  assert_failure
+  assert_success
+  assert_equal "$(jget "$output" '.name')" "bob"
 }
 
 @test "jset: overwrites null field" {
@@ -185,6 +186,29 @@ setup() {
 @test "jset: type guard rejects setting field on number" {
   run jset '42' '.name' "fail"
   assert_failure
+}
+
+@test "jset: type guard rejects nested field on string parent" {
+  run jset '{"foo":"hello"}' '.foo.bar' "fail"
+  assert_failure
+}
+
+@test "jset: type guard rejects nested field on number parent" {
+  run jset '{"foo":42}' '.foo.bar' "fail"
+  assert_failure
+}
+
+@test "jset: nested field on object parent" {
+  run jset '{"foo":{"existing":"value"}}' '.foo.bar' "baz"
+  assert_success
+  assert_equal "$(jget "$output" '.foo.bar')" "baz"
+  assert_equal "$(jget "$output" '.foo.existing')" "value"
+}
+
+@test "jset: nested field on null parent" {
+  run jset '{"foo":null}' '.foo.bar' "baz"
+  assert_success
+  assert_equal "$(jget "$output" '.foo.bar')" "baz"
 }
 
 @test "jset: sets on null json (creates object)" {

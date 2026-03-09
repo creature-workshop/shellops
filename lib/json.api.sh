@@ -43,7 +43,9 @@ function jset() {
     path="$(__json_api__normalize_path "$1")"
     local value="$2"
 
-    unexpected_type=$(__json_api__validate_path_type "$json" "$path" "$expected_type")
+    local parent
+    parent="$(__json_api__parent_path "$path")"
+    unexpected_type=$(__json_api__validate_path_type "$json" "$parent" "$expected_type")
     if [[ -n "$unexpected_type" ]]; then
       fatal "put: cannot set field on '$unexpected_type' at '$path'"
       return 1
@@ -114,6 +116,12 @@ function __json_api__normalize_path() {
   else
     echo "$path"
   fi
+}
+
+function __json_api__parent_path() {
+  local path="$1"
+  local parent="${path%.*}"
+  echo "${parent:-.}"
 }
 
 function __json_api__validate_path_type() {
