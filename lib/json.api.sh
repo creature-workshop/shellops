@@ -102,7 +102,7 @@ function __json_api__arg_flag() {
   local -n _arr="$1"
   local name="$2" value="$3"
 
-  if jq -e '.' <<< "$value" &>/dev/null; then
+  if jq '.' <<< "$value" &>/dev/null; then
     _arr+=(--argjson "$name" "$value")
   else
     _arr+=(--arg "$name" "$value")
