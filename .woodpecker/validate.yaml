@@ -11,7 +11,11 @@ clone:
 
 steps:
   - name: test
-    image: alpine:3.21
+    image: ${DEFAULT_IMAGE}
+    # Woodpecker hardcodes /bin/sh for step execution. Override to bash since
+    # shellshock's libraries use bash-specific syntax. CI_SCRIPT is the base64-
+    # encoded commands block that Woodpecker generates internally.
+    entrypoint: ["/usr/local/bin/bash", "-c", "echo $CI_SCRIPT | base64 -d | /usr/local/bin/bash -e"]
     commands:
-      - apk add --no-cache bash jq git
+      - apk add --no-cache jq git
       - test/lib/bats-core/bin/bats test/*.bats

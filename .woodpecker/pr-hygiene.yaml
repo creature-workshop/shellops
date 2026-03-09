@@ -1,0 +1,19 @@
+when:
+  - event: pull_request
+
+steps:
+  - name: pr-hygiene
+    image: ${DEFAULT_IMAGE}
+    # Woodpecker hardcodes /bin/sh for step execution. Override to bash since
+    # shellshock's libraries use bash-specific syntax. CI_SCRIPT is the base64-
+    # encoded commands block that Woodpecker generates internally.
+    entrypoint: ["/usr/local/bin/bash", "-c", "echo $CI_SCRIPT | base64 -d | /usr/local/bin/bash -e"]
+    environment:
+      CODEBERG_BOT_PR_TOKEN:
+        from_secret: blizz-pr-token
+    commands:
+      - apk add --no-cache jq git curl
+      - export PROJ="$(pwd)"
+      - export SHOCK_DIR="$(pwd)"
+      - source .envrc
+      - cli/pr-hygiene

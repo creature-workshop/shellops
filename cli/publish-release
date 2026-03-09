@@ -15,7 +15,7 @@ Flags:
   -h, --help      Show this help text.
 
 Environment:
-  RELEASE_TOKEN   Required. API token for Codeberg release creation.
+  CODEBERG_BOT_TOKEN   Required. API token for Codeberg release creation.
 
 EOF
 )"
@@ -71,8 +71,8 @@ function parse_args() {
 }
 
 function require_token() {
-  if [[ -z "${RELEASE_TOKEN:-}" ]]; then
-    error "RELEASE_TOKEN is not set. Cannot create release."
+  if [[ -z "${CODEBERG_BOT_TOKEN:-}" ]]; then
+    error "CODEBERG_BOT_TOKEN is not set. Cannot create release."
     exit 1
   fi
 }
@@ -117,7 +117,7 @@ function build_body() {
     return
   fi
 
-  prs="$(fetch_pr_metadata "$commits" "$RELEASE_TOKEN")"
+  prs="$(fetch_pr_metadata "$commits" "$CODEBERG_BOT_TOKEN")"
   grouped="$(group_prs "$prs")"
   doc="$(build_release_doc "$grouped" "$(format_date)")"
   markdown_render "$doc"
@@ -152,7 +152,7 @@ function publish() {
     '.name'     "$title" \
     '.body'     "$body" \
     '.prerelease' "$prerelease" \
-    '.token'    "$RELEASE_TOKEN"
+    '.token'    "$CODEBERG_BOT_TOKEN"
   )"
 
   release_result="$(create_release "$release_args")"
@@ -178,7 +178,7 @@ function upload_artifacts() {
       '.release_id' "$release_id" \
       '.filename'   "$filename" \
       '.filepath'   "$artifact" \
-      '.token'      "$RELEASE_TOKEN"
+      '.token'      "$CODEBERG_BOT_TOKEN"
     )"
 
     log "Uploading $filename..."

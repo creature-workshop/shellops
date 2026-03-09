@@ -116,7 +116,7 @@ Usage: get_pull_request '{"pr_number":1, "token":"xxx"}'
   owner and repo fall back to manifest.json if not provided.
 DOC
 function get_pull_request() {
-  local options endpoint token result
+  local options endpoint token
   options="$1"
 
   token="$(jget "$options" '.token')"
@@ -131,12 +131,39 @@ function get_pull_request() {
     return 1
   fi
 
-  result="$(
-    curl -X GET \
-      -H "Accept: application/json" \
-      -H "Authorization: token $token" \
-      "$endpoint"
-  )"
+  local -a base_args=(-s -w '\n%{http_code}' -H "Accept: application/json" -H "Authorization: token $token")
+
+  local retries=3 cooldown=1 timeout_step=2
+  local raw http_code result curl_err
+
+  for (( attempt = 1; attempt <= retries; attempt++ )); do
+    (( attempt > 1 )) && sleep "$cooldown"
+
+    local timeout=$(( timeout_step * attempt ))
+    local max_time=$(( timeout * 4 ))
+
+    curl_err="$(mktemp)"
+    raw="$(curl "${base_args[@]}" --connect-timeout "$timeout" --max-time "$max_time" "$endpoint" 2>"$curl_err")" || true
+    http_code="$(tail -n1 <<< "$raw")"
+    result="$(sed '$d' <<< "$raw")"
+
+    if [[ "$http_code" == "200" ]]; then
+      rm -f "$curl_err"
+      break
+    fi
+
+    if [[ -s "$curl_err" ]]; then
+      warn "Attempt $attempt: $(cat "$curl_err")"
+    fi
+    rm -f "$curl_err"
+
+    [[ "$http_code" != 5* && -n "$http_code" ]] && break
+  done
+
+  if [[ "$http_code" != "200" ]]; then
+    error "Failed to fetch PR metadata (HTTP $http_code) from $endpoint after $retries attempts"
+    return 1
+  fi
 
   echo "$result"
 }

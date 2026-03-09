@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$SHOCK_DIR/.envrc"
+
+: <<'DOC'
+Validates pull request metadata in CI environments.
+
+Checks that the PR has a description, at least one label, and an assignee.
+Fetches PR metadata from the Forgejo API using Woodpecker built-in variables.
+DOC
+
+import "$SHOCK_DIR/lib/codeberg.api.sh"
+
+USAGE="$(cat <<EOF
+Validates pull request hygiene in CI.
+
+Usage: shock pr-hygiene [-h,--help]
+
+Checks:
+  - PR has a description (body)
+  - PR has at least one label
+  - PR has an assignee
+
+Environment (set automatically by Woodpecker CI):
+  CI_COMMIT_PULL_REQUEST          Pull request number
+  CI_COMMIT_PULL_REQUEST_LABELS   Comma-separated label names
+
+  Owner and repo are read from manifest.json via codeberg.api.sh.
+
+EOF
+)"
+
+function main() {
+  parse_args "$@"
+  validate_env
+
+  local pr_json
+  pr_json="$(fetch_pr)"
+
+  local failed=0
+
+  check_description "$pr_json" || failed=1
+  check_labels                 || failed=1
+  check_assignees "$pr_json"   || failed=1
+
+  if [[ "$failed" -eq 1 ]]; then
+    log ""
+    log "Please add a description, at least one label, and an assignee to the PR."
+    exit 1
+  fi
+
+  log "PASS: pr-hygiene"
+}
+
+function fetch_pr() {
+  local options
+  options="$(jset "{}" '.pr_number' "$CI_COMMIT_PULL_REQUEST")"
+  options="$(jset "$options" '.token' "${CODEBERG_BOT_PR_TOKEN:-}")"
+  get_pull_request "$options"
+}
+
+function validate_env() {
+  if [[ -z "${CI_COMMIT_PULL_REQUEST:-}" ]]; then
+    error "CI_COMMIT_PULL_REQUEST is not set. Is this running in a PR pipeline?"
+    exit 1
+  fi
+}
+
+function check_description() {
+  local pr_json="$1"
+  local body
+  body="$(jget "$pr_json" '.body')"
+
+  if [[ -z "$body" ]]; then
+    log "FAIL: PR has no description"
+    return 1
+  fi
+}
+
+function check_labels() {
+  local labels="${CI_COMMIT_PULL_REQUEST_LABELS:-}"
+
+  if [[ -z "$labels" ]]; then
+    log "FAIL: PR has no labels"
+    return 1
+  fi
+}
+
+function check_assignees() {
+  local pr_json="$1"
+  local count
+  count="$(jq '.assignees | length' <<< "$pr_json")"
+
+  if [[ "$count" -eq 0 ]]; then
+    log "FAIL: PR has no assignee"
+    return 1
+  fi
+}
+
+function parse_args() {
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      -h|--help) log "$USAGE" && exit 0 ;;
+      -*)
+        log "Unknown option: $1"
+        log "$USAGE"
+        exit 1
+        ;;
+    esac
+    shift
+  done
+}
+
+main "$@"
