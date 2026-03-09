@@ -32,7 +32,7 @@ steps:
       - git config user.name "Blizz"
       - git config user.email "blizz@kernelle-soft.com"
       - git remote set-url origin "https://blizz:$$CODEBERG_BOT_TOKEN@codeberg.org/$CI_REPO.git"
-      - git fetch --tags
+      - git fetch origin 'refs/tags/*:refs/tags/*'
 
       # Plan the version bump. Write .version as a signal for publish-release.
       # If HEAD is already tagged, skip the rest gracefully.
