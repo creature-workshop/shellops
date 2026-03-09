@@ -24,7 +24,12 @@ DOC
 SHOCK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export SHOCK_DIR
 
-PROJ="$(cd "$SHOCK_DIR" && git rev-parse --show-toplevel)"
+PROJ="$(cd "$SHOCK_DIR" && git rev-parse --show-superproject-working-tree 2>/dev/null)"
+
+if [[ -z "$PROJ" ]]; then
+  PROJ="$(cd "$SHOCK_DIR" && git rev-parse --show-toplevel)"
+fi
+
 export PROJ
 
 source "$SHOCK_DIR/.envrc"
