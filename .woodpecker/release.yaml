@@ -32,6 +32,7 @@ steps:
       - git config user.name "Blizz"
       - git config user.email "blizz@kernelle-soft.com"
       - git remote set-url origin "https://blizz:$$CODEBERG_BOT_TOKEN@codeberg.org/$CI_REPO.git"
+      - git fetch --tags
 
       # Plan the version bump. Write .version as a signal for publish-release.
       # If HEAD is already tagged, skip the rest gracefully.
@@ -41,7 +42,7 @@ steps:
       - cli/sync-manifest "$$VERSION"
       - 'cli/git-commit -a -m "chore: bump to v$$VERSION [SKIP CI]"'
       - git tag -a "v$$VERSION" -m "v$$VERSION"
-      - git push origin main --follow-tags
+      - git push origin main "v$$VERSION"
 
   - name: publish-release
     image: ${DEFAULT_IMAGE}
