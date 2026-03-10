@@ -1,0 +1,27 @@
+name: pull-request
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: test
+    runs-on: ubuntu-22.04
+    uses: ./.forgejo/workflows/_test.yaml
+
+  lint:
+    name: lint
+    runs-on: ubuntu-22.04
+    uses: ./.forgejo/workflows/_lint.yaml
+
+  smoke-test:
+    name: smoke-test
+    runs-on: ubuntu-22.04
+    uses: ./.forgejo/workflows/_smoke-test.yaml
+
+  pr-hygiene:
+    name: pr-hygiene
+    runs-on: ubuntu-22.04
+    uses: ./.forgejo/workflows/_pr-hygiene.yaml
+    secrets: inherit

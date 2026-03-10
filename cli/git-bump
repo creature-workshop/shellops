@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source "$SHOCK_DIR/.envrc"
+source "$SHELLOPS_DIR/.envrc"
 
 USAGE="$(cat <<EOF
 Intelligently bump the git version based on the latest version tag.
 
-Usage: "shock git-bump [flags...]"
+Usage: "ops git-bump [flags...]"
 
 Flags:
   -h, --help       Show this help text
@@ -33,8 +33,8 @@ EOF
 )"
 
 import \
-  "$SHOCK_DIR/lib/versions.api.sh" \
-  "$SHOCK_DIR/lib/manifest.api.sh"
+  "$SHELLOPS_DIR/lib/versions.api.sh" \
+  "$SHELLOPS_DIR/lib/manifest.api.sh"
 
 REGEX_SEMVER='^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z]+(\.[0-9]+)?)?$'
 REGEX_SEMVER_GIT_TAG="^v${REGEX_SEMVER#^}"  # ^v[0-9]+...

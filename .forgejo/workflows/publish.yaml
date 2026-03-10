@@ -1,0 +1,29 @@
+name: publish-release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: test
+    runs-on: ubuntu-22.04
+    uses: ./.forgejo/workflows/_test.yaml
+
+  lint:
+    name: lint
+    runs-on: ubuntu-22.04
+    uses: ./.forgejo/workflows/_lint.yaml
+
+  smoke-test:
+    name: smoke-test
+    runs-on: ubuntu-22.04
+    uses: ./.forgejo/workflows/_smoke-test.yaml
+
+  release:
+    name: release
+    needs: [test, lint, smoke-test]
+    runs-on: ubuntu-22.04
+    uses: ./.forgejo/workflows/_release.yaml
+    secrets: inherit

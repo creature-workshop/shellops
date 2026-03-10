@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/kernelle-soft/shellshock/schema/shellshock.schema.json",
-  "title": "shock.lock",
+  "$id": "https://github.com/kernelle-soft/shellops/schema/shellops.schema.json",
+  "title": "ops.lock",
   "description": "Shellshock tool lockfile. Strategies at the root, each containing tool entries keyed by binary name.",
   "type": "object",
   "patternProperties": {

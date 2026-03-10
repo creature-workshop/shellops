@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 
 :<<'DOC'
-Codeberg API client for releases and pull request metadata.
+Forgejo API client for releases and pull request metadata.
 Depends on manifest.api.sh for default owner/repo values.
 DOC
 
-import "$SHOCK_DIR/lib/manifest.api.sh"
+import "$SHELLOPS_DIR/lib/manifest.api.sh"
 
-__codeberg_api__BASE="https://codeberg.org"
-__codeberg_api__RELEASE_ENDPOINT="/api/v1/repos/:owner:/:repo:/releases"
-__codeberg_api__UPLOAD_ENDPOINT="/api/v1/repos/:owner:/:repo:/releases/:release_id:/assets?name=:filename:"
-__codeberg_api__PULL_REQUEST_ENDPOINT="/api/v1/repos/:owner:/:repo:/pulls/:pr_number:"
+__forgejo_api__BASE="${FORGEJO_API_BASE:-https://creature-workshop.kernelle-soft.com}"
+__forgejo_api__RELEASE_ENDPOINT="/api/v1/repos/:owner:/:repo:/releases"
+__forgejo_api__UPLOAD_ENDPOINT="/api/v1/repos/:owner:/:repo:/releases/:release_id:/assets?name=:filename:"
+__forgejo_api__PULL_REQUEST_ENDPOINT="/api/v1/repos/:owner:/:repo:/pulls/:pr_number:"
 
 :<<'DOC'
 Creates default release options populated with owner/repo from manifest.json.
@@ -43,7 +43,7 @@ function new_upload_options() {
     '.token'        ""
 }
 
-function __codeberg_api__release_endpoint() {
+function __forgejo_api__release_endpoint() {
   local options="$1"
   local endpoint owner repo
 
@@ -59,18 +59,18 @@ function __codeberg_api__release_endpoint() {
     return 1
   fi
 
-  endpoint="${__codeberg_api__BASE}${__codeberg_api__RELEASE_ENDPOINT}"
+  endpoint="${__forgejo_api__BASE}${__forgejo_api__RELEASE_ENDPOINT}"
   endpoint="${endpoint//:owner:/$owner}"
   endpoint="${endpoint//:repo:/$repo}"
   echo "$endpoint"
 }
 
-function __codeberg_api__release_body() {
+function __forgejo_api__release_body() {
   local options="$1"
   jdump "$options" "{tag_name,name,body,prerelease}"
 }
 
-function __codeberg_api__upload_endpoint() {
+function __forgejo_api__upload_endpoint() {
   local options="$1"
   local endpoint owner repo release_id filename
 
@@ -79,7 +79,7 @@ function __codeberg_api__upload_endpoint() {
   release_id="$(jget "$options" '.release_id')"
   filename="$(jget "$options" '.filename')"
 
-  endpoint="${__codeberg_api__BASE}${__codeberg_api__UPLOAD_ENDPOINT}"
+  endpoint="${__forgejo_api__BASE}${__forgejo_api__UPLOAD_ENDPOINT}"
   endpoint="${endpoint//:owner:/$owner}"
   endpoint="${endpoint//:repo:/$repo}"
   endpoint="${endpoint//:release_id:/$release_id}"
@@ -87,7 +87,7 @@ function __codeberg_api__upload_endpoint() {
   echo "$endpoint"
 }
 
-function __codeberg_api__pull_request_endpoint() {
+function __forgejo_api__pull_request_endpoint() {
   local options owner repo pr_number endpoint
   options="$1"
 
@@ -100,7 +100,7 @@ function __codeberg_api__pull_request_endpoint() {
     return 1
   fi
 
-  endpoint="${__codeberg_api__BASE}${__codeberg_api__PULL_REQUEST_ENDPOINT}"
+  endpoint="${__forgejo_api__BASE}${__forgejo_api__PULL_REQUEST_ENDPOINT}"
   endpoint="${endpoint//:owner:/$owner}"
   endpoint="${endpoint//:repo:/$repo}"
   endpoint="${endpoint//:pr_number:/$pr_number}"
@@ -109,7 +109,7 @@ function __codeberg_api__pull_request_endpoint() {
 }
 
 :<<'DOC'
-Fetches pull request metadata from the Codeberg API.
+Fetches pull request metadata from the Forgejo API.
 
 Usage: get_pull_request '{"pr_number":1, "token":"xxx"}'
 
@@ -125,7 +125,7 @@ function get_pull_request() {
     return 1
   fi
 
-  endpoint="$(__codeberg_api__pull_request_endpoint "$options")"
+  endpoint="$(__forgejo_api__pull_request_endpoint "$options")"
   if [[ -z "$endpoint" ]]; then
     error "Cannot create pull request endpoint for options: $(jdump "$options" 'del(.token)')"
     return 1
@@ -169,7 +169,7 @@ function get_pull_request() {
 }
 
 :<<'DOC'
-Creates a release on Codeberg via the Forgejo API.
+Creates a release via the Forgejo API.
 
 Usage: create_release "\$release_options"
 DOC
@@ -183,13 +183,13 @@ function create_release() {
     return 1
   fi
 
-  endpoint="$(__codeberg_api__release_endpoint "$options")"
+  endpoint="$(__forgejo_api__release_endpoint "$options")"
   if [[ -z "$endpoint" ]]; then
     error "Cannot create release endpoint for options: $(jdump "$options" 'del(.token)')"
     return 1
   fi
 
-  body="$(__codeberg_api__release_body "$options")"
+  body="$(__forgejo_api__release_body "$options")"
   if [[ -z "$body" ]]; then
     error "Cannot create release body for options: $(jdump "$options" 'del(.token)')"
     return 1
@@ -208,7 +208,7 @@ function create_release() {
 }
 
 :<<'DOC'
-Uploads a file as a release asset on Codeberg.
+Uploads a file as a release asset on Forgejo.
 
 Usage: upload_artifact "\$upload_options"
 DOC
@@ -229,7 +229,7 @@ function upload_artifact() {
     return 1
   fi
 
-  endpoint="$(__codeberg_api__upload_endpoint "$options")"
+  endpoint="$(__forgejo_api__upload_endpoint "$options")"
   if [[ -z "$endpoint" ]]; then
     error "Cannot create upload endpoint for options: $(jdump "$options" 'del(.token)')"
     return 1

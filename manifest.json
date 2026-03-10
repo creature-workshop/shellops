@@ -1,7 +1,7 @@
 {
-  "command-name": "shock",
+  "command-name": "ops",
   "org": "kernelle-soft",
-  "repo": "shellshock",
+  "repo": "shellops",
   "latest": "0.1.0",
   "stable": "0.1.0",
   "releases": 5,

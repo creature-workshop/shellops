@@ -1,0 +1,44 @@
+name: Release
+
+on:
+  workflow_call:
+
+jobs:
+  release:
+    runs-on: ubuntu-22.04
+    env:
+      FORGEJO_TOKEN: ${{ secrets.BLIZZ_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          fetch-depth: 0
+
+      - name: configure-git
+        run: |
+          git config user.name "Blizz"
+          git config user.email "blizz@kernelle-soft.com"
+          REPO_URL="${{ github.server_url }}/${{ github.repository }}.git"
+          git remote set-url origin "https://blizz:${FORGEJO_TOKEN}@${REPO_URL#https://}"
+
+      - name: bump-version
+        run: |
+          export PROJ="$(pwd)"
+          export SHELLOPS_DIR="$(pwd)"
+          source .envrc
+
+          VERSION=$(cli/git-bump --dry-run) || { echo "No bump needed, skipping release."; exit 0; }
+          echo "$VERSION" > .version
+
+          cli/sync-manifest "$VERSION"
+          cli/git-commit -a -m "chore: bump to v${VERSION} [SKIP CI]"
+          git tag -a "v${VERSION}" -m "v${VERSION}"
+          git push origin main "v${VERSION}"
+
+      - name: publish-release
+        run: |
+          [ -f .version ] || { echo 'No bump performed, skipping release.'; exit 0; }
+          export PROJ="$(pwd)"
+          export SHELLOPS_DIR="$(pwd)"
+          source .envrc
+          cli/publish-release

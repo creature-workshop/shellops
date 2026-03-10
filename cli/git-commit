@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source "$SHOCK_DIR/.envrc"
+source "$SHELLOPS_DIR/.envrc"
 
 USAGE="$(cat <<EOF
 Handler for CI/CD git operations. Not generally for manual use.
 
-Usage: shock git-commit [flags...]
+Usage: ops git-commit [flags...]
 
 Flags:
   -a, --all      Commit all changed files, including added and deleted files.

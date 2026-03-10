@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source "$SHOCK_DIR/.envrc"
+source "$SHELLOPS_DIR/.envrc"
 
 : <<'DOC'
 CLI for declarative tool installation.
 
-Reads tool definitions from shock.lock, discovers local
+Reads tool definitions from ops.lock, discovers local
 .installer.sh/.uninstaller.sh scripts, validates parity, resolves
 dependency ordering, and runs install/uninstall/check operations.
 
@@ -15,7 +15,7 @@ Strategies:
   cargo-binstall  cargo binstall -y <args> <crate>@<version>
   go-install      go install <pkg>@v<version>
 
-Lockfile format (shock.lock):
+Lockfile format (ops.lock):
   {
     "<strategy>": {
       "<tool-binary-name>": {
@@ -33,7 +33,7 @@ Local scripts are discovered by recursively searching TOOLS_SCRIPTS_DIR
 *.uninstaller.sh. The tool name is the filename stem before the extension.
 DOC
 
-__tools_api__lockfile="$PROJ/shock.lock"
+__tools_api__lockfile="$PROJ/ops.lock"
 __tools_api__scripts_dir="${TOOLS_SCRIPTS_DIR:-$PROJ/shell/scripts}"
 
 declare -gA __tools_api__STRATEGY=()
@@ -92,7 +92,7 @@ function tools_main() {
 
 : <<'DOC'
   Initialize the tools registry from manifest.json.
-  Reads shellshock.tools, discovers local scripts, validates parity.
+  Reads shellops.tools, discovers local scripts, validates parity.
   Must be called before any other tools_* function.
 DOC
 function tools_init() {
@@ -495,9 +495,9 @@ function __tools_api__run_uninstall_go-install() {
 
 function __tools_api__usage() {
   cat >&2 <<EOF
-Tool installer powered by shellshock.
+Tool installer powered by shellops.
 
-Usage: shock install [flags...] [tools...]
+Usage: ops install [flags...] [tools...]
 
 Arguments:
   tools...          Install only the specified tools.

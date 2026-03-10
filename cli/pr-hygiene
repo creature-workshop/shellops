@@ -1,31 +1,31 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source "$SHOCK_DIR/.envrc"
+source "$SHELLOPS_DIR/.envrc"
 
 : <<'DOC'
 Validates pull request metadata in CI environments.
 
 Checks that the PR has a description, at least one label, and an assignee.
-Fetches PR metadata from the Forgejo API using Woodpecker built-in variables.
+Fetches PR metadata from the Forgejo API using CI environment variables.
 DOC
 
-import "$SHOCK_DIR/lib/codeberg.api.sh"
+import "$SHELLOPS_DIR/lib/forgejo.api.sh"
 
 USAGE="$(cat <<EOF
 Validates pull request hygiene in CI.
 
-Usage: shock pr-hygiene [-h,--help]
+Usage: ops pr-hygiene [-h,--help]
 
 Checks:
   - PR has a description (body)
   - PR has at least one label
   - PR has an assignee
 
-Environment (set automatically by Woodpecker CI):
+Environment (set by workflow):
   CI_COMMIT_PULL_REQUEST          Pull request number
   CI_COMMIT_PULL_REQUEST_LABELS   Comma-separated label names
 
-  Owner and repo are read from manifest.json via codeberg.api.sh.
+  Owner and repo are read from manifest.json via forgejo.api.sh.
 
 EOF
 )"
@@ -55,7 +55,7 @@ function main() {
 function fetch_pr() {
   local options
   options="$(jset "{}" '.pr_number' "$CI_COMMIT_PULL_REQUEST")"
-  options="$(jset "$options" '.token' "${CODEBERG_BOT_PR_TOKEN:-}")"
+  options="$(jset "$options" '.token' "${FORGEJO_PR_TOKEN:-}")"
   get_pull_request "$options"
 }
 

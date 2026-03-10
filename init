@@ -2,89 +2,89 @@
 set -euo pipefail
 
 : <<'DOC'
-Initializes a consumer repository for shellshock.
+Initializes a consumer repository for shellops.
 
 Ensures the project has:
-  - A shock dispatcher at $PROJ/shell/shock
-  - An .envrc that exports PROJ and sources shellshock's .envrc
-  - A .gitignore entry for the copied dispatcher (shell/shock)
+  - An ops dispatcher at $PROJ/shell/ops
+  - An .envrc that exports PROJ and sources shellops's .envrc
+  - A .gitignore entry for the copied dispatcher (shell/ops)
 
-If a shock.lock file exists, automatically runs `shock install`
+If a ops.lock file exists, automatically runs `ops install`
 to install declared tools.
 
 Idempotent: safe to re-run on an already-initialized repo.
 
-Usage: shell/.shock/init [-h,--help]
+Usage: shell/.ops/init [-h,--help]
 
 Flags:
   -h, --help      Show this help text.
 DOC
 
-# compute SHOCK_DIR and PROJ from this script's location.
-SHOCK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-export SHOCK_DIR
+# compute SHELLOPS_DIR and PROJ from this script's location.
+SHELLOPS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export SHELLOPS_DIR
 
-PROJ="$(cd "$SHOCK_DIR" && git rev-parse --show-superproject-working-tree 2>/dev/null)"
+PROJ="$(cd "$SHELLOPS_DIR" && git rev-parse --show-superproject-working-tree 2>/dev/null)"
 
 if [[ -z "$PROJ" ]]; then
-  PROJ="$(cd "$SHOCK_DIR" && git rev-parse --show-toplevel)"
+  PROJ="$(cd "$SHELLOPS_DIR" && git rev-parse --show-toplevel)"
 fi
 
 export PROJ
 
-source "$SHOCK_DIR/.envrc"
+source "$SHELLOPS_DIR/.envrc"
 
 USAGE="$(cat <<'EOF'
-Initializes a consumer repository for shellshock.
+Initializes a consumer repository for shellops.
 
-Usage: shell/.shock/init [-h,--help]
+Usage: shell/.ops/init [-h,--help]
 
 Sets up:
-  - shell/shock dispatcher
+  - shell/ops dispatcher
   - .envrc (creates or patches)
-  - .gitignore entry for shell/shock
-  - Runs tool installation if shock.lock exists
+  - .gitignore entry for shell/ops
+  - Runs tool installation if ops.lock exists
 EOF
 )"
 
 # shellcheck disable=SC2016
-ENVRC_SOURCE='source "$PROJ/shell/.shock/.envrc"'
+ENVRC_SOURCE='source "$PROJ/shell/.ops/.envrc"'
 
 ENVRC_TEMPLATE="$(cat <<'TMPL'
 #!/usr/bin/env bash
 
 export PROJ="$(git rev-parse --show-toplevel)"
 
-source "$PROJ/shell/.shock/.envrc"
+source "$PROJ/shell/.ops/.envrc"
 TMPL
 )"
 
-GITIGNORE_ENTRY="shell/shock"
-GITIGNORE_COMMENT="# Derived from shellshock submodule"
+GITIGNORE_ENTRY="shell/ops"
+GITIGNORE_COMMENT="# Derived from shellops submodule"
 
 function main() {
   parse_args "$@"
 
-  log "Initializing shellshock in $PROJ..."
+  log "Initializing shellops in $PROJ..."
 
   install_dispatcher
   ensure_envrc
   ensure_gitignore
 
-  if [[ -f "$PROJ/shock.lock" ]]; then
-    log "Found shock.lock, installing tools..."
-    "$SHOCK_DIR/cli/install" "$@"
+  if [[ -f "$PROJ/ops.lock" ]]; then
+    log "Found ops.lock, installing tools..."
+    "$SHELLOPS_DIR/cli/install" "$@"
   fi
 
   log "Done."
 }
 
 function install_dispatcher() {
-  local target="$PROJ/shell/shock"
+  local target="$PROJ/shell/ops"
   mkdir -p "$(dirname "$target")"
-  cp "$SHOCK_DIR/shock" "$target"
+  cp "$SHELLOPS_DIR/ops" "$target"
   chmod +x "$target"
-  log "  Installed dispatcher at shell/shock"
+  log "  Installed dispatcher at shell/ops"
 }
 
 function ensure_envrc() {
@@ -108,12 +108,12 @@ function patch_envrc() {
   local envrc="$1"
 
   if grep -qF "$ENVRC_SOURCE" "$envrc"; then
-    log "  .envrc already sources shellshock"
+    log "  .envrc already sources shellops"
     return
   fi
 
   printf '\n%s\n' "$ENVRC_SOURCE" >> "$envrc"
-  log "  Patched .envrc with shellshock source"
+  log "  Patched .envrc with shellops source"
 }
 
 function ensure_gitignore() {

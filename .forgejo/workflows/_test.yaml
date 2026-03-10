@@ -1,0 +1,14 @@
+name: Unit Tests
+
+on:
+  workflow_call:
+
+jobs:
+  test:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - run: test/lib/bats-core/bin/bats test/*.bats

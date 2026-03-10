@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source "$SHOCK_DIR/.envrc"
+source "$SHELLOPS_DIR/.envrc"
 
 USAGE="$(cat <<EOF
-Creates a Codeberg release for the latest tag marked in the project manifest.
+Creates a Forgejo release for the latest tag marked in the project manifest.
 
-Usage: shock publish-release [-h,--help] [artifact...]
+Usage: ops publish-release [-h,--help] [artifact...]
 
 Arguments:
   artifact        Optional artifact files to attach to the release.
@@ -15,7 +15,7 @@ Flags:
   -h, --help      Show this help text.
 
 Environment:
-  CODEBERG_BOT_TOKEN   Required. API token for Codeberg release creation.
+  FORGEJO_TOKEN   Required. API token for Forgejo release creation.
 
 EOF
 )"
@@ -24,12 +24,12 @@ ARG_ARTIFACTS=()
 FLAG_DRY_RUN=false
 
 import \
-  "$SHOCK_DIR/lib/manifest.api.sh" \
-  "$SHOCK_DIR/lib/versions.api.sh" \
-  "$SHOCK_DIR/lib/codeberg.api.sh" \
-  "$SHOCK_DIR/lib/markdown.api.sh" \
-  "$SHOCK_DIR/lib/releases.api.sh" \
-  "$SHOCK_DIR/lib/get_date.func.sh"
+  "$SHELLOPS_DIR/lib/manifest.api.sh" \
+  "$SHELLOPS_DIR/lib/versions.api.sh" \
+  "$SHELLOPS_DIR/lib/forgejo.api.sh" \
+  "$SHELLOPS_DIR/lib/markdown.api.sh" \
+  "$SHELLOPS_DIR/lib/releases.api.sh" \
+  "$SHELLOPS_DIR/lib/get_date.func.sh"
 
 function main() {
   parse_args "$@"
@@ -71,8 +71,8 @@ function parse_args() {
 }
 
 function require_token() {
-  if [[ -z "${CODEBERG_BOT_TOKEN:-}" ]]; then
-    error "CODEBERG_BOT_TOKEN is not set. Cannot create release."
+  if [[ -z "${FORGEJO_TOKEN:-}" ]]; then
+    error "FORGEJO_TOKEN is not set. Cannot create release."
     exit 1
   fi
 }
@@ -117,7 +117,7 @@ function build_body() {
     return
   fi
 
-  prs="$(fetch_pr_metadata "$commits" "$CODEBERG_BOT_TOKEN")"
+  prs="$(fetch_pr_metadata "$commits" "$FORGEJO_TOKEN")"
   grouped="$(group_prs "$prs")"
   doc="$(build_release_doc "$grouped" "$(format_date)")"
   markdown_render "$doc"
@@ -152,7 +152,7 @@ function publish() {
     '.name'     "$title" \
     '.body'     "$body" \
     '.prerelease' "$prerelease" \
-    '.token'    "$CODEBERG_BOT_TOKEN"
+    '.token'    "$FORGEJO_TOKEN"
   )"
 
   release_result="$(create_release "$release_args")"
@@ -178,7 +178,7 @@ function upload_artifacts() {
       '.release_id' "$release_id" \
       '.filename'   "$filename" \
       '.filepath'   "$artifact" \
-      '.token'      "$CODEBERG_BOT_TOKEN"
+      '.token'      "$FORGEJO_TOKEN"
     )"
 
     log "Uploading $filename..."

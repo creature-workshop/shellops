@@ -1,0 +1,13 @@
+name: Lint
+
+on:
+  workflow_call:
+
+jobs:
+  shellcheck:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - run: sudo apt-get update && sudo apt-get install -y shellcheck
+      - run: .scripts/lint

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/kernelle-soft/shellshock/schema/manifest.schema.json",
+  "$id": "https://github.com/kernelle-soft/shellops/schema/manifest.schema.json",
   "title": "Project Manifest",
-  "description": "Standard manifest for kernelle-soft projects consumed by shellshock scripts.",
+  "description": "Standard manifest for kernelle-soft projects consumed by shellops scripts.",
   "type": "object",
   "required": ["name", "org", "repo", "latest", "stable", "naming"],
   "properties": {

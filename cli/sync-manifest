@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source "$SHOCK_DIR/.envrc"
+source "$SHELLOPS_DIR/.envrc"
 
 : <<'DOC'
 Syncs the project manifest to a given semver version.
@@ -10,13 +10,13 @@ whether the version is a release or prerelease.
 DOC
 
 import \
-  "$SHOCK_DIR/lib/versions.api.sh" \
-  "$SHOCK_DIR/lib/manifest.api.sh"
+  "$SHELLOPS_DIR/lib/versions.api.sh" \
+  "$SHELLOPS_DIR/lib/manifest.api.sh"
 
 USAGE="$(cat <<EOF
 Syncs the project manifest to match a given version.
 
-Usage: shock sync-manifest <version>
+Usage: ops sync-manifest <version>
 
 Arguments:
   version         Semver version to set as latest (e.g. 1.2.3 or 1.2.3-dev.1)

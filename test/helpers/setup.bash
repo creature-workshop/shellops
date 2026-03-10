@@ -3,15 +3,15 @@
 bats_require_minimum_version 1.5.0
 
 TEST_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SHOCK_DIR="$(cd "$TEST_DIR/.." && pwd)"
-export SHOCK_DIR
+SHELLOPS_DIR="$(cd "$TEST_DIR/.." && pwd)"
+export SHELLOPS_DIR
 export PROJ="$TEST_DIR"
 
-source "$SHOCK_DIR/.envrc"
+source "$SHELLOPS_DIR/.envrc"
 
 import \
-  "$SHOCK_DIR/lib/markdown.api.sh" \
-  "$SHOCK_DIR/lib/releases.api.sh"
+  "$SHELLOPS_DIR/lib/markdown.api.sh" \
+  "$SHELLOPS_DIR/lib/releases.api.sh"
 
 __releases_api__CONFIG_FILE="$TEST_DIR/fixtures/releases.json"
 
