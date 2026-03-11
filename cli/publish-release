@@ -3,30 +3,34 @@ set -euo pipefail
 source "$SHELLOPS_DIR/.envrc"
 
 USAGE="$(cat <<EOF
-Creates a Forgejo release for the latest tag marked in the project manifest.
+Creates a release for the latest tag marked in the project manifest.
 
-Usage: ops publish-release [-h,--help] [artifact...]
+Usage: ops publish-release [-h,--help] [-g,--github] [artifact...]
 
 Arguments:
   artifact        Optional artifact files to attach to the release.
 
 Flags:
   -d, --dry-run   Puts together a dry run of a release for review.
+  -g, --github    Publish to GitHub instead of Forgejo.
   -h, --help      Show this help text.
 
 Environment:
-  FORGEJO_TOKEN   Required. API token for Forgejo release creation.
+  FORGEJO_TOKEN   Required (Forgejo mode). API token for Forgejo release creation.
+  GITHUB_TOKEN    Required (GitHub mode). API token for GitHub release creation.
 
 EOF
 )"
 
 ARG_ARTIFACTS=()
 FLAG_DRY_RUN=false
+FLAG_GITHUB=false
 
 import \
   "$SHELLOPS_DIR/lib/manifest.api.sh" \
   "$SHELLOPS_DIR/lib/versions.api.sh" \
   "$SHELLOPS_DIR/lib/forgejo.api.sh" \
+  "$SHELLOPS_DIR/lib/github.api.sh" \
   "$SHELLOPS_DIR/lib/markdown.api.sh" \
   "$SHELLOPS_DIR/lib/releases.api.sh" \
   "$SHELLOPS_DIR/lib/get_date.func.sh"
@@ -47,7 +51,12 @@ function main() {
   fi
 
   title="$(build_title "$tag")"
-  body="$(build_body "$tag")"
+
+  if [[ $FLAG_GITHUB = true ]]; then
+    body="$(build_github_body "$tag")"
+  else
+    body="$(build_body "$tag")"
+  fi
 
   if [[ $FLAG_DRY_RUN = true ]]; then
     print_dry_run "$tag" "$title" "$body" "$prerelease"
@@ -55,13 +64,19 @@ function main() {
   fi
 
   generate_checksums
-  publish "$tag" "$title" "$body" "$prerelease"
+
+  if [[ $FLAG_GITHUB = true ]]; then
+    publish_github "$tag" "$title" "$body" "$prerelease"
+  else
+    publish "$tag" "$title" "$body" "$prerelease"
+  fi
 }
 
 function parse_args() {
   while [[ $# -gt 0 ]]; do
     case "$1" in
       -d|--dry-run) FLAG_DRY_RUN=true ;;
+      -g|--github) FLAG_GITHUB=true ;;
       -h|--help) log "$USAGE" && exit 0 ;;
       -*) log "Unknown option: $1" && log "$USAGE" && exit 1 ;;
       *) ARG_ARTIFACTS+=("$1") ;;
@@ -71,6 +86,14 @@ function parse_args() {
 }
 
 function require_token() {
+  if [[ $FLAG_GITHUB = true ]]; then
+    if [[ -z "${GITHUB_TOKEN:-}" ]]; then
+      error "GITHUB_TOKEN is not set. Cannot create GitHub release."
+      exit 1
+    fi
+    return
+  fi
+
   if [[ -z "${FORGEJO_TOKEN:-}" ]]; then
     error "FORGEJO_TOKEN is not set. Cannot create release."
     exit 1
@@ -139,9 +162,63 @@ function format_date() {
   echo "$mon $d$suf, $y $h:$min $ampm $tz"
 }
 
+function build_github_body() {
+  local tag="$1"
+  local org repo forgejo_base
+
+  org="$(manifest_get org)"
+  repo="$(manifest_get repo)"
+  forgejo_base="${FORGEJO_API_BASE:-https://creature-workshop.kernelle-soft.com}"
+
+  echo "See full release notes at ${forgejo_base}/${org}/${repo}/releases/tag/${tag}"
+}
+
 # ==========================================================================
 # Publishing
 # ==========================================================================
+
+function publish_github() {
+  local tag="$1" title="$2" body="$3" prerelease="$4"
+
+  local release_args release_result release_id
+  release_args="$(jset "$(new_github_release_options)" \
+    '.tag_name' "$tag" \
+    '.name'     "$title" \
+    '.body'     "$body" \
+    '.prerelease' "$prerelease" \
+    '.token'    "$GITHUB_TOKEN"
+  )"
+
+  release_result="$(github_create_release "$release_args")"
+  release_id="$(jget "$release_result" '.id')"
+
+  if [[ -z "$release_id" || "$release_id" == "null" ]]; then
+    error "Failed to create GitHub release. Response:"
+    error "$(jdump "$release_result")"
+    exit 1
+  fi
+
+  log "Created GitHub release $tag (id: $release_id)"
+  upload_github_artifacts "$release_id"
+}
+
+function upload_github_artifacts() {
+  local release_id="$1"
+
+  for artifact in ${ARG_ARTIFACTS[@]+"${ARG_ARTIFACTS[@]}"}; do
+    local filename="${artifact##*/}"
+    local upload_args
+    upload_args="$(jset "$(new_github_upload_options)" \
+      '.release_id' "$release_id" \
+      '.filename'   "$filename" \
+      '.filepath'   "$artifact" \
+      '.token'      "$GITHUB_TOKEN"
+    )"
+
+    log "Uploading $filename to GitHub..."
+    github_upload_artifact "$upload_args"
+  done
+}
 
 function publish() {
   local tag="$1" title="$2" body="$3" prerelease="$4"
