@@ -7,3 +7,6 @@
 [submodule "test/lib/bats-assert"]
 	path = test/lib/bats-assert
 	url = https://github.com/bats-core/bats-assert.git
+[submodule "shell/actions"]
+	path = shell/actions
+	url = https://creature-workshop.kernelle-soft.com/kernelle-soft/shellactions.git

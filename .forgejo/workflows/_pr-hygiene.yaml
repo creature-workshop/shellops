@@ -8,14 +8,16 @@ jobs:
     runs-on: ubuntu-22.04
     env:
       FORGEJO_PR_TOKEN: ${{ secrets.BLIZZ_PR_TOKEN }}
-      CI_COMMIT_PULL_REQUEST: ${{ github.event.pull_request.number }}
-      CI_COMMIT_PULL_REQUEST_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: setup-shellops
+        run: source shell/actions/setup-ops
+
+      - name: map-pr-env
+        run: source shell/actions/pr-env
 
       - name: check-hygiene
-        run: |
-          export PROJ="$(pwd)"
-          export SHELLOPS_DIR="$(pwd)"
-          source .envrc
-          cli/pr-hygiene
+        run: cli/pr-hygiene
