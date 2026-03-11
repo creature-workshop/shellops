@@ -35,7 +35,7 @@ jobs:
           echo "$VERSION" > .version
 
           cli/sync-manifest "$VERSION"
-          cli/git-commit -a -m "chore: bump to v${VERSION} [SKIP CI]"
+          cli/git-commit -a -m "chore: bump to v${VERSION} [skip ci]"
           git tag -a "v${VERSION}" -m "v${VERSION}"
           git push origin main "v${VERSION}"
 
