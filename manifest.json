@@ -4,7 +4,7 @@
   "repo": "shellops",
   "latest": "1.0.0",
   "stable": "1.0.0",
-  "releases": 2,
+  "releases": 3,
   "naming": {
     "major": "Official Public Release",
     "minor": "Shared Pipelines",
