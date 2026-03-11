@@ -21,7 +21,9 @@ jobs:
         run: shell/actions/git-config "Blizz" "blizz@kernelle-soft.com"
 
       - name: configure-signing
-        run: shell/actions/git-sign "${{ secrets.BLIZZ_SIGNING_KEY }}"
+        env:
+          BLIZZ_SIGNING_KEY: ${{ secrets.BLIZZ_SIGNING_KEY }}
+        run: shell/actions/git-sign "$BLIZZ_SIGNING_KEY"
 
       - name: authenticate-git
         run: shell/actions/git-auth "blizz" "${{ secrets.BLIZZ_TOKEN }}"
