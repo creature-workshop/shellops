@@ -21,7 +21,7 @@ jobs:
         run: shell/actions/git-config "Blizz" "blizz@kernelle-soft.com"
 
       - name: authenticate-git
-        run: shell/actions/git-auth "${{ secrets.BLIZZ_TOKEN }}"
+        run: shell/actions/git-auth "blizz" "${{ secrets.BLIZZ_TOKEN }}"
 
       - name: bump-version
         run: |
