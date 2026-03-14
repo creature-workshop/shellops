@@ -12,6 +12,8 @@ __github_api__UPLOAD_BASE="https://uploads.github.com"
 __github_api__RELEASE_ENDPOINT="/repos/:owner:/:repo:/releases"
 __github_api__UPLOAD_ENDPOINT="/repos/:owner:/:repo:/releases/:release_id:/assets?name=:filename:"
 __github_api__DISPATCH_ENDPOINT="/repos/:owner:/:repo:/actions/workflows/:workflow:/dispatches"
+__github_api__WORKFLOW_RUNS_ENDPOINT="/repos/:owner:/:repo:/actions/workflows/:workflow:/runs"
+__github_api__RUN_ENDPOINT="/repos/:owner:/:repo:/actions/runs/:run_id:"
 __github_api__TAG_REF_ENDPOINT="/repos/:owner:/:repo:/git/ref/tags/:tag:"
 
 function new_github_release_options() {
@@ -189,6 +191,191 @@ function github_dispatch_workflow() {
     -H "Accept: application/vnd.github+json" \
     "$endpoint" \
     -d "{\"ref\": \"${ref}\"}"
+}
+
+# ==========================================================================
+# Workflow Runs
+# ==========================================================================
+
+function new_github_run_options() {
+  jset "{}" \
+    '.owner'  "$(manifest_get org)" \
+    '.repo'   "$(manifest_get repo)" \
+    '.run_id' "" \
+    '.token'  ""
+}
+
+:<<'DOC'
+Lists workflow runs, optionally filtered by branch/ref and event type.
+Returns the raw JSON response from the GitHub API.
+
+Usage: github_list_workflow_runs "$dispatch_options"
+DOC
+function github_list_workflow_runs() {
+  local options="$1"
+  local owner repo workflow token endpoint
+
+  owner="$(jget "$options" '.owner')"
+  repo="$(jget "$options" '.repo')"
+  workflow="$(jget "$options" '.workflow')"
+  token="$(jget "$options" '.token')"
+
+  endpoint="${__github_api__BASE}${__github_api__WORKFLOW_RUNS_ENDPOINT}"
+  endpoint="${endpoint//:owner:/$owner}"
+  endpoint="${endpoint//:repo:/$repo}"
+  endpoint="${endpoint//:workflow:/$workflow}"
+
+  local ref
+  ref="$(jget "$options" '.ref')"
+  if [[ -n "$ref" && "$ref" != "null" ]]; then
+    endpoint="${endpoint}?branch=${ref}&per_page=10"
+  else
+    endpoint="${endpoint}?per_page=10"
+  fi
+
+  curl -s \
+    -H "Authorization: Bearer $token" \
+    -H "Accept: application/vnd.github+json" \
+    "$endpoint"
+}
+
+:<<'DOC'
+Waits for a dispatched workflow to be picked up as a run.
+Returns the run JSON once it appears, or returns 1 on timeout.
+
+Expects dispatch_options with owner, repo, workflow, ref, token.
+Optional second argument: max attempts (default 10).
+Optional third argument: interval in seconds (default 5).
+
+Usage: github_wait_for_run_start "$dispatch_options" [attempts] [interval]
+DOC
+function github_wait_for_run_start() {
+  local options="$1"
+  local max_attempts="${2:-10}"
+  local interval="${3:-5}"
+
+  for _ in $(seq 1 "$max_attempts"); do
+    local runs_json run_id
+    runs_json="$(github_list_workflow_runs "$options")"
+    run_id="$(jget "$runs_json" '.workflow_runs[0].id' "")"
+
+    if [[ -n "$run_id" && "$run_id" != "null" ]]; then
+      jget "$runs_json" '.workflow_runs[0]'
+      return 0
+    fi
+
+    sleep "$interval"
+  done
+
+  return 1
+}
+
+:<<'DOC'
+Gets a single workflow run by ID.
+
+Usage: github_get_run "$run_options"
+DOC
+function github_get_run() {
+  local options="$1"
+  local owner repo run_id token endpoint
+
+  owner="$(jget "$options" '.owner')"
+  repo="$(jget "$options" '.repo')"
+  run_id="$(jget "$options" '.run_id')"
+  token="$(jget "$options" '.token')"
+
+  endpoint="${__github_api__BASE}${__github_api__RUN_ENDPOINT}"
+  endpoint="${endpoint//:owner:/$owner}"
+  endpoint="${endpoint//:repo:/$repo}"
+  endpoint="${endpoint//:run_id:/$run_id}"
+
+  curl -s \
+    -H "Authorization: Bearer $token" \
+    -H "Accept: application/vnd.github+json" \
+    "$endpoint"
+}
+
+:<<'DOC'
+Re-runs a workflow run. Returns 0 on success, 1 on failure.
+
+Usage: github_rerun_workflow "$run_options"
+DOC
+function github_rerun_workflow() {
+  local options="$1"
+  local owner repo run_id token endpoint status
+
+  owner="$(jget "$options" '.owner')"
+  repo="$(jget "$options" '.repo')"
+  run_id="$(jget "$options" '.run_id')"
+  token="$(jget "$options" '.token')"
+
+  endpoint="${__github_api__BASE}${__github_api__RUN_ENDPOINT}"
+  endpoint="${endpoint//:owner:/$owner}"
+  endpoint="${endpoint//:repo:/$repo}"
+  endpoint="${endpoint//:run_id:/$run_id}"
+
+  status=$(curl -s -o /dev/null -w "%{http_code}" -X POST \
+    -H "Authorization: Bearer $token" \
+    -H "Accept: application/vnd.github+json" \
+    "${endpoint}/rerun")
+  [ "$status" = "201" ]
+}
+
+:<<'DOC'
+Cancels a workflow run. Returns 0 on success, 1 on failure.
+
+Usage: github_cancel_run "$run_options"
+DOC
+function github_cancel_run() {
+  local options="$1"
+  local owner repo run_id token endpoint status
+
+  owner="$(jget "$options" '.owner')"
+  repo="$(jget "$options" '.repo')"
+  run_id="$(jget "$options" '.run_id')"
+  token="$(jget "$options" '.token')"
+
+  endpoint="${__github_api__BASE}${__github_api__RUN_ENDPOINT}"
+  endpoint="${endpoint//:owner:/$owner}"
+  endpoint="${endpoint//:repo:/$repo}"
+  endpoint="${endpoint//:run_id:/$run_id}"
+
+  status=$(curl -s -o /dev/null -w "%{http_code}" -X POST \
+    -H "Authorization: Bearer $token" \
+    -H "Accept: application/vnd.github+json" \
+    "${endpoint}/cancel")
+  [ "$status" = "202" ]
+}
+
+:<<'DOC'
+Polls a workflow run until it reaches a terminal state (completed).
+Returns the final run JSON.
+
+Optional second argument: max attempts (default 60).
+Optional third argument: interval in seconds (default 15).
+
+Usage: github_wait_for_run_result "$run_options" [attempts] [interval]
+DOC
+function github_wait_for_run_result() {
+  local options="$1"
+  local max_attempts="${2:-60}"
+  local interval="${3:-15}"
+
+  for _ in $(seq 1 "$max_attempts"); do
+    local run_json status
+    run_json="$(github_get_run "$options")"
+    status="$(jget "$run_json" '.status')"
+
+    if [[ "$status" == "completed" ]]; then
+      echo "$run_json"
+      return 0
+    fi
+
+    sleep "$interval"
+  done
+
+  error "Timed out waiting for run $(jget "$options" '.run_id') to complete"
+  return 1
 }
 
 # ==========================================================================
