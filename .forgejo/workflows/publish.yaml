@@ -4,6 +4,22 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Version bump type'
+        required: false
+        type: choice
+        default: 'auto'
+        options:
+          - auto
+          - major
+          - minor
+          - patch
+          - dev
+          - alpha
+          - beta
+          - rc
+          - release
 
 jobs:
   test:
@@ -26,4 +42,6 @@ jobs:
     needs: [test, lint, smoke-test]
     runs-on: ubuntu-22.04
     uses: ./.forgejo/workflows/_release.yaml
+    with:
+      bump: ${{ inputs.bump || 'auto' }}
     secrets: inherit

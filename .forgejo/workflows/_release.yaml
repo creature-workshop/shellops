@@ -2,6 +2,12 @@ name: Release
 
 on:
   workflow_call:
+    inputs:
+      bump:
+        description: 'Version bump type'
+        required: false
+        type: string
+        default: 'auto'
 
 jobs:
   release:
@@ -30,7 +36,8 @@ jobs:
 
       - name: bump-version
         run: |
-          VERSION=$(cli/git-bump --dry-run) || { echo "No bump needed, skipping release."; exit 0; }
+          BUMP_FLAG="${{ inputs.bump != 'auto' && inputs.bump != '' && format('--{0}', inputs.bump) || '' }}"
+          VERSION=$(cli/git-bump --dry-run $BUMP_FLAG) || { echo "No bump needed, skipping release."; exit 0; }
           shell/actions/version-guard "v${VERSION}" || exit 0
           echo "$VERSION" > .version
 
