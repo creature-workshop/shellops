@@ -416,6 +416,24 @@ function jjoin() {
 }
 
 :<<'DOC'
+Splits a string on a delimiter and returns a JSON string array.
+Defaults to newline if no delimiter is given.
+
+Usage: jsplit "$lines"
+       jsplit "a,b,c" ","
+DOC
+function jsplit() {
+  local input="$1"
+  local delimiter="${2-}"
+
+  if [[ -z "$delimiter" ]]; then
+    delimiter=$'\n'
+  fi
+
+  jq -c -R -s --arg d "$delimiter" '[rtrimstr("\n") | split($d) | .[] | select(length > 0)]' <<< "$input"
+}
+
+:<<'DOC'
 Returns true (0) if the value is neither "null" nor empty.
 
 Usage: jdefined "$value"

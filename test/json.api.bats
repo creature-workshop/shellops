@@ -880,3 +880,80 @@ is_at_even_index() {
   assert_success
   assert_output "only"
 }
+
+# ==========================================================================
+# jsplit
+# ==========================================================================
+
+@test "jsplit: converts newline-delimited text to JSON array" {
+  local input=$'alpha\nbeta\ngamma'
+  run jsplit "$input"
+  assert_success
+  assert_output '["alpha","beta","gamma"]'
+}
+
+@test "jsplit: single line" {
+  run jsplit "only"
+  assert_success
+  assert_output '["only"]'
+}
+
+@test "jsplit: empty string returns empty array" {
+  run jsplit ""
+  assert_success
+  assert_output '[]'
+}
+
+@test "jsplit: strips trailing newline" {
+  local input=$'a\nb\n'
+  run jsplit "$input"
+  assert_success
+  assert_output '["a","b"]'
+}
+
+@test "jsplit: skips blank lines" {
+  local input=$'first\n\nsecond\n\nthird'
+  run jsplit "$input"
+  assert_success
+  assert_output '["first","second","third"]'
+}
+
+@test "jsplit: preserves spaces within lines" {
+  local input=$'hello world\nfoo bar'
+  run jsplit "$input"
+  assert_success
+  assert_output '["hello world","foo bar"]'
+}
+
+@test "jsplit: round-trips with jjoin" {
+  local input=$'v1.0.0\nv1.1.0\nv2.0.0'
+  local array
+  array="$(jsplit "$input")"
+  run jjoin "$array" $'\n'
+  assert_success
+  assert_output "$input"
+}
+
+@test "jsplit: splits on comma delimiter" {
+  run jsplit "a,b,c" ","
+  assert_success
+  assert_output '["a","b","c"]'
+}
+
+@test "jsplit: splits on colon delimiter" {
+  run jsplit "usr:bin:local" ":"
+  assert_success
+  assert_output '["usr","bin","local"]'
+}
+
+@test "jsplit: splits on multi-char delimiter" {
+  run jsplit "one::two::three" "::"
+  assert_success
+  assert_output '["one","two","three"]'
+}
+
+@test "jsplit: custom delimiter with single element" {
+  run jsplit "only" ","
+  assert_success
+  assert_output '["only"]'
+}
