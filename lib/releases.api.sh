@@ -2,10 +2,10 @@
 
 :<<'DOC'
 API for generating release notes from git history and PR metadata.
-Reads .woodpecker/releases.json to determine grouping and formatting.
+Reads .forgejo/releases.json to determine grouping and formatting.
 DOC
 
-__releases_api__CONFIG_FILE="$PROJ/.woodpecker/releases.json"
+__releases_api__CONFIG_FILE="$PROJ/.forgejo/releases.json"
 
 function load_release_config() {
   cat "$__releases_api__CONFIG_FILE"
