@@ -6,8 +6,9 @@ Initializes a consumer repository for shellops.
 
 Ensures the project has:
   - An ops dispatcher at $PROJ/shell/ops
+  - An action dispatcher at $PROJ/shell/action
   - An .envrc that exports PROJ and sources shellops's .envrc
-  - A .gitignore entry for the copied dispatcher (shell/ops)
+  - A .gitignore entry for the copied dispatchers (shell/ops, shell/action)
 
 If a ops.lock file exists, automatically runs `ops install`
 to install declared tools.
@@ -41,8 +42,9 @@ Usage: shell/.ops/init [-h,--help]
 
 Sets up:
   - shell/ops dispatcher
+  - shell/action dispatcher
   - .envrc (creates or patches)
-  - .gitignore entry for shell/ops
+  - .gitignore entries for shell/ops and shell/action
   - Runs tool installation if ops.lock exists
 EOF
 )"
@@ -59,7 +61,7 @@ source "$PROJ/shell/.ops/.envrc"
 TMPL
 )"
 
-GITIGNORE_ENTRY="shell/ops"
+GITIGNORE_ENTRIES=("shell/ops" "shell/action")
 GITIGNORE_COMMENT="# Derived from shellops submodule"
 
 function main() {
@@ -67,7 +69,8 @@ function main() {
 
   log "Initializing shellops in $PROJ..."
 
-  install_dispatcher
+  install_dispatcher "ops"
+  install_dispatcher "action"
   ensure_envrc
   ensure_gitignore
 
@@ -80,11 +83,12 @@ function main() {
 }
 
 function install_dispatcher() {
-  local target="$PROJ/shell/ops"
+  local name="$1"
+  local target="$PROJ/shell/$name"
   mkdir -p "$(dirname "$target")"
-  cp "$SHELLOPS_DIR/ops" "$target"
+  cp "$SHELLOPS_DIR/$name" "$target"
   chmod +x "$target"
-  log "  Installed dispatcher at shell/ops"
+  log "  Installed dispatcher at shell/$name"
 }
 
 function ensure_envrc() {
@@ -119,30 +123,27 @@ function patch_envrc() {
 function ensure_gitignore() {
   local gitignore="$PROJ/.gitignore"
 
+  for entry in "${GITIGNORE_ENTRIES[@]}"; do
+    ensure_gitignore_entry "$gitignore" "$entry"
+  done
+}
+
+function ensure_gitignore_entry() {
+  local gitignore="$1" entry="$2"
+
   if [[ ! -f "$gitignore" ]]; then
-    create_gitignore "$gitignore"
+    printf '%s\n%s\n' "$GITIGNORE_COMMENT" "$entry" > "$gitignore"
+    log "  Created .gitignore with $entry"
     return
   fi
 
-  patch_gitignore "$gitignore"
-}
-
-function create_gitignore() {
-  local gitignore="$1"
-  printf '%s\n%s\n' "$GITIGNORE_COMMENT" "$GITIGNORE_ENTRY" > "$gitignore"
-  log "  Created .gitignore"
-}
-
-function patch_gitignore() {
-  local gitignore="$1"
-
-  if grep -qxF "$GITIGNORE_ENTRY" "$gitignore"; then
-    log "  .gitignore already has $GITIGNORE_ENTRY"
+  if grep -qxF "$entry" "$gitignore"; then
+    log "  .gitignore already has $entry"
     return
   fi
 
-  printf '\n%s\n%s\n' "$GITIGNORE_COMMENT" "$GITIGNORE_ENTRY" >> "$gitignore"
-  log "  Added $GITIGNORE_ENTRY to .gitignore"
+  printf '\n%s\n%s\n' "$GITIGNORE_COMMENT" "$entry" >> "$gitignore"
+  log "  Added $entry to .gitignore"
 }
 
 function parse_args() {

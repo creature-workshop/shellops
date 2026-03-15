@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+toolchain="${1:-stable}"
+shift || true
+components=("$@")
+
+if ! command -v rustup &>/dev/null; then
+  args=(-y --default-toolchain "$toolchain" --profile minimal)
+  for comp in "${components[@]+"${components[@]}"}"; do
+    args+=(-c "$comp")
+  done
+
+  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- "${args[@]}"
+
+  if [[ -n "${GITHUB_PATH:-}" ]]; then
+    echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+  fi
+  export PATH="$HOME/.cargo/bin:$PATH"
+else
+  rustup toolchain install "$toolchain" --profile minimal
+  for comp in "${components[@]+"${components[@]}"}"; do
+    rustup component add "$comp" --toolchain "$toolchain"
+  done
+  rustup default "$toolchain"
+fi
+
+echo "rust $(rustc --version) ready" >&2

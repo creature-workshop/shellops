@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+tag="${1:?usage: version-guard <tag>}"
+
+if git rev-parse "$tag" >/dev/null 2>&1; then
+  echo "Tag $tag already exists, skipping."
+  exit 0
+fi
