@@ -73,6 +73,7 @@ function main() {
   install_dispatcher "action"
   ensure_envrc
   ensure_gitignore
+  persist_env
 
   if [[ -f "$PROJ/ops.lock" ]]; then
     log "Found ops.lock, installing tools..."
@@ -144,6 +145,16 @@ function ensure_gitignore_entry() {
 
   printf '\n%s\n%s\n' "$GITIGNORE_COMMENT" "$entry" >> "$gitignore"
   log "  Added $entry to .gitignore"
+}
+
+function persist_env() {
+  if [[ -z "${GITHUB_ENV:-}" ]]; then
+    return
+  fi
+
+  echo "PROJ=$PROJ" >> "$GITHUB_ENV"
+  echo "SHELLOPS_DIR=$SHELLOPS_DIR" >> "$GITHUB_ENV"
+  log "  Exported PROJ and SHELLOPS_DIR to GITHUB_ENV"
 }
 
 function parse_args() {
