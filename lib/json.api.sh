@@ -344,6 +344,24 @@ function jpluck() {
 }
 
 :<<'DOC'
+Sums numeric values in a JSON array. Returns 0 for empty arrays.
+
+Usage: jsum "$json_array"
+       jsum "$(jpluck "$objects" '.score')"
+DOC
+function jsum() {
+  local json_array="$1"
+  local unexpected_type
+  unexpected_type=$(__json_api__validate_path_type "$json_array" "." "^array$")
+  if [[ -n "$unexpected_type" ]]; then
+    fatal "jsum: expected array, got '$unexpected_type'"
+    return 1
+  fi
+
+  jq 'add // 0' <<< "$json_array"
+}
+
+:<<'DOC'
 Filters a JSON array, keeping only elements that match a jq condition.
 
 Usage: jfilter "$json_array" '. != null'

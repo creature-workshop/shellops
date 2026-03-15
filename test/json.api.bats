@@ -656,6 +656,55 @@ is_at_even_index() {
 }
 
 # ==========================================================================
+# jsum
+# ==========================================================================
+
+@test "jsum: sums numeric array" {
+  run jsum '[1,2,3,4]'
+  assert_success
+  assert_output "10"
+}
+
+@test "jsum: empty array returns 0" {
+  run jsum '[]'
+  assert_success
+  assert_output "0"
+}
+
+@test "jsum: single element" {
+  run jsum '[42]'
+  assert_success
+  assert_output "42"
+}
+
+@test "jsum: handles floats" {
+  run jsum '[1.5,2.5]'
+  assert_success
+  assert_output "4"
+}
+
+@test "jsum: array with nulls" {
+  run jsum '[1,null,3]'
+  assert_success
+  assert_output "4"
+}
+
+@test "jsum: type guard rejects object" {
+  run jsum '{"a":1}'
+  assert_failure
+}
+
+@test "jsum: type guard rejects string" {
+  run jsum '"hello"'
+  assert_failure
+}
+
+@test "jsum: type guard rejects number" {
+  run jsum '42'
+  assert_failure
+}
+
+# ==========================================================================
 # jfilter
 # ==========================================================================
 
