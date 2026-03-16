@@ -4,7 +4,7 @@
   "repo": "shellops",
   "latest": "3.0.0",
   "stable": "3.0.0",
-  "releases": 18,
+  "releases": 19,
   "naming": {
     "major": "JSON API Standardized Naming",
     "minor": "AI Driven Review",
