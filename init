@@ -15,9 +15,10 @@ to install declared tools.
 
 Idempotent: safe to re-run on an already-initialized repo.
 
-Usage: shell/.ops/init [-h,--help]
+Usage: shell/.ops/init [-h,--help] [--no-install]
 
 Flags:
+  --no-install    Skip automatic tool installation from ops.lock.
   -h, --help      Show this help text.
 DOC
 
@@ -38,14 +39,14 @@ source "$SHELLOPS_DIR/.envrc"
 USAGE="$(cat <<'EOF'
 Initializes a consumer repository for shellops.
 
-Usage: shell/.ops/init [-h,--help]
+Usage: shell/.ops/init [-h,--help] [-n, --no-install]
 
 Sets up:
   - shell/ops dispatcher
   - shell/action dispatcher
   - .envrc (creates or patches)
   - .gitignore entries for shell/ops and shell/action
-  - Runs tool installation if ops.lock exists
+  - Runs tool installation if ops.lock exists (unless --no-install)
 EOF
 )"
 
@@ -64,6 +65,8 @@ TMPL
 GITIGNORE_ENTRIES=("shell/ops" "shell/action")
 GITIGNORE_COMMENT="# Derived from shellops submodule"
 
+FLAG_NO_INSTALL=false
+
 function main() {
   parse_args "$@"
 
@@ -75,9 +78,14 @@ function main() {
   ensure_gitignore
   persist_env
 
+  if [[ "$FLAG_NO_INSTALL" = true ]]; then
+    log "Done (skipped tool installation)."
+    return
+  fi
+
   if [[ -f "$PROJ/ops.lock" ]]; then
     log "Found ops.lock, installing tools..."
-    "$SHELLOPS_DIR/cli/install" "$@"
+    "$SHELLOPS_DIR/cli/install"
   fi
 
   log "Done."
@@ -160,6 +168,7 @@ function persist_env() {
 function parse_args() {
   while [[ $# -gt 0 ]]; do
     case "$1" in
+      -n|--no-install) FLAG_NO_INSTALL=true ;;
       -h|--help) log "$USAGE" && exit 0 ;;
       -*)
         log "Unknown option: $1"
