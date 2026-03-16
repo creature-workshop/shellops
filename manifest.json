@@ -2,12 +2,12 @@
   "command-name": "ops",
   "org": "kernelle-soft",
   "repo": "shellops",
-  "latest": "2.0.3",
-  "stable": "2.0.3",
+  "latest": "3.0.0",
+  "stable": "3.0.0",
   "releases": 18,
   "naming": {
-    "major": "Official Public Release",
-    "minor": "Shared Pipelines",
-    "patch": "Shared PR"
+    "major": "JSON API Standardized Naming",
+    "minor": "AI Driven Review",
+    "patch": ""
   }
 }
