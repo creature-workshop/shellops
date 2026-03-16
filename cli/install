@@ -104,7 +104,7 @@ DOC
 function tools_install() {
   local targets="$1"
 
-  if (( $(jlen "$targets") > 0 )); then
+  if (( $(jq_len "$targets") > 0 )); then
     targets=$(__tools_api__expand_deps "$targets")
   else
     targets="$__tools_api__order"
@@ -122,15 +122,15 @@ function tools_install() {
     fi
 
     local strategy version
-    strategy=$(jget "$__tools_api__registry" ".\"$tool\".strategy")
-    version=$(jget "$__tools_api__registry" ".\"$tool\".version")
+    strategy=$(jq_get "$__tools_api__registry" ".\"$tool\".strategy")
+    version=$(jq_get "$__tools_api__registry" ".\"$tool\".version")
     log "  Installing $tool (strategy: $strategy, version: $version)..."
 
     if ! "__tools_api__run_install_${strategy}" "$tool"; then
       error "Failed to install $tool"
       return 1
     fi
-  done < <(jget "$targets" '.[]')
+  done < <(jq_get "$targets" '.[]')
 }
 
 : <<'DOC'
@@ -140,7 +140,7 @@ DOC
 function tools_uninstall() {
   local targets="$1"
 
-  if (( $(jlen "$targets") == 0 )); then
+  if (( $(jq_len "$targets") == 0 )); then
     targets="$__tools_api__order"
   fi
 
@@ -156,14 +156,14 @@ function tools_uninstall() {
     fi
 
     local strategy
-    strategy=$(jget "$__tools_api__registry" ".\"$tool\".strategy")
+    strategy=$(jq_get "$__tools_api__registry" ".\"$tool\".strategy")
     log "  Uninstalling $tool (strategy: $strategy)..."
 
     if ! "__tools_api__run_uninstall_${strategy}" "$tool"; then
       error "Failed to uninstall $tool"
       return 1
     fi
-  done < <(jget "$targets" '.[]')
+  done < <(jq_get "$targets" '.[]')
 }
 
 : <<'DOC'
@@ -173,7 +173,7 @@ DOC
 function tools_check() {
   local targets="$1"
 
-  if (( $(jlen "$targets") == 0 )); then
+  if (( $(jq_len "$targets") == 0 )); then
     targets="$__tools_api__order"
   fi
 
@@ -192,8 +192,8 @@ function tools_check() {
     fi
 
     local marker version strategy
-    strategy=$(jget "$__tools_api__registry" ".\"$tool\".strategy")
-    version=$(jget "$__tools_api__registry" ".\"$tool\".version")
+    strategy=$(jq_get "$__tools_api__registry" ".\"$tool\".strategy")
+    version=$(jq_get "$__tools_api__registry" ".\"$tool\".version")
 
     if command -v "$tool" >/dev/null 2>&1; then
       marker="  ✓"
@@ -203,7 +203,7 @@ function tools_check() {
 
     printf "%-${col_status}s %-${col_tool}s %-${col_version}s %s\n" \
       "$marker" "$tool" "$version" "$strategy" >&2
-  done < <(jget "$targets" '.[]')
+  done < <(jq_get "$targets" '.[]')
 }
 
 : <<'DOC'
@@ -223,12 +223,12 @@ function __tools_api__parse_args() {
         exit 1
         ;;
       *)
-        if ! jdefined "$(jget "$__tools_api__registry" ".\"$1\"")"; then
+        if ! jq_defined "$(jq_get "$__tools_api__registry" ".\"$1\"")"; then
           error "Unknown tool: $1"
-          log "Registered tools: $(jget "$__tools_api__registry" '.|keys|join(" ")')"
+          log "Registered tools: $(jq_get "$__tools_api__registry" '.|keys|join(" ")')"
           exit 1
         fi
-        __tools_api__arg_tools=$(jpush "$__tools_api__arg_tools" "\"$1\"")
+        __tools_api__arg_tools=$(jq_push "$__tools_api__arg_tools" "\"$1\"")
         ;;
     esac
     shift
@@ -250,7 +250,7 @@ function __tools_api__parse_manifest() {
   local lockfile
   lockfile=$(<"$__tools_api__lockfile")
 
-  if ! jdefined "$lockfile"; then
+  if ! jq_defined "$lockfile"; then
     warn "Empty lockfile: $__tools_api__lockfile"
     return 0
   fi
@@ -262,13 +262,13 @@ function __tools_api__parse_manifest() {
     fi
 
     __tools_api__parse_strategy "$lockfile" "$strategy"
-  done < <(jget "$lockfile" '.|keys[]')
+  done < <(jq_get "$lockfile" '.|keys[]')
 }
 
 function __tools_api__parse_strategy() {
   local lockfile="$1" strategy="$2"
   local strategy_json
-  strategy_json=$(jget "$lockfile" ".\"$strategy\"")
+  strategy_json=$(jq_get "$lockfile" ".\"$strategy\"")
 
   local tool
   while IFS= read -r tool; do
@@ -277,10 +277,10 @@ function __tools_api__parse_strategy() {
     fi
 
     local tool_json
-    tool_json=$(jget "$strategy_json" ".\"$tool\"")
-    tool_json=$(jset "$tool_json" '.strategy' "$strategy")
-    __tools_api__registry=$(jset "$__tools_api__registry" ".\"$tool\"" "$tool_json")
-  done < <(jget "$strategy_json" '.|keys[]')
+    tool_json=$(jq_get "$strategy_json" ".\"$tool\"")
+    tool_json=$(jq_set "$tool_json" '.strategy' "$strategy")
+    __tools_api__registry=$(jq_set "$__tools_api__registry" ".\"$tool\"" "$tool_json")
+  done < <(jq_get "$strategy_json" '.|keys[]')
 }
 
 # ── Local script discovery ───────────────────────────────────────────
@@ -300,12 +300,12 @@ function __tools_api__register_local_scripts() {
   local file tool_name
   while IFS= read -r -d '' file; do
     tool_name="$(basename "$file" .installer.sh)"
-    installers=$(jset "$installers" ".\"$tool_name\"" "$file")
+    installers=$(jq_set "$installers" ".\"$tool_name\"" "$file")
   done < <(find "$__tools_api__scripts_dir" -name '*.installer.sh' -print0 2>/dev/null)
 
   while IFS= read -r -d '' file; do
     tool_name="$(basename "$file" .uninstaller.sh)"
-    uninstallers=$(jset "$uninstallers" ".\"$tool_name\"" "$file")
+    uninstallers=$(jq_set "$uninstallers" ".\"$tool_name\"" "$file")
   done < <(find "$__tools_api__scripts_dir" -name '*.uninstaller.sh' -print0 2>/dev/null)
 
   __tools_api__validate_local "$installers" "$uninstallers" || return 1
@@ -324,43 +324,43 @@ function __tools_api__validate_local() {
     fi
 
     local strategy
-    strategy=$(jget "$__tools_api__registry" ".\"$tool\".strategy")
+    strategy=$(jq_get "$__tools_api__registry" ".\"$tool\".strategy")
     if [[ "$strategy" != "local" ]]; then
       continue
     fi
 
-    if ! jdefined "$(jget "$installers" ".\"$tool\"")"; then
+    if ! jq_defined "$(jq_get "$installers" ".\"$tool\"")"; then
       error "local tool '$tool' is missing a .installer.sh in $__tools_api__scripts_dir"
       ((errors++))
     fi
 
-    if ! jdefined "$(jget "$uninstallers" ".\"$tool\"")"; then
+    if ! jq_defined "$(jq_get "$uninstallers" ".\"$tool\"")"; then
       error "local tool '$tool' is missing a .uninstaller.sh in $__tools_api__scripts_dir"
       ((errors++))
     fi
-  done < <(jget "$__tools_api__registry" '.|keys[]')
+  done < <(jq_get "$__tools_api__registry" '.|keys[]')
 
   while IFS= read -r tool; do
     if [[ -z "$tool" ]]; then
       continue
     fi
 
-    if ! jdefined "$(jget "$uninstallers" ".\"$tool\"")"; then
+    if ! jq_defined "$(jq_get "$uninstallers" ".\"$tool\"")"; then
       error "Found ${tool}.installer.sh but no matching ${tool}.uninstaller.sh"
       ((errors++))
     fi
-  done < <(jget "$installers" '.|keys[]')
+  done < <(jq_get "$installers" '.|keys[]')
 
   while IFS= read -r tool; do
     if [[ -z "$tool" ]]; then
       continue
     fi
 
-    if ! jdefined "$(jget "$installers" ".\"$tool\"")"; then
+    if ! jq_defined "$(jq_get "$installers" ".\"$tool\"")"; then
       error "Found ${tool}.uninstaller.sh but no matching ${tool}.installer.sh"
       ((errors++))
     fi
-  done < <(jget "$uninstallers" '.|keys[]')
+  done < <(jq_get "$uninstallers" '.|keys[]')
 
   if (( errors > 0 )); then
     return 1
@@ -374,11 +374,11 @@ function __tools_api__merge_script_paths() {
   local tool path
 
   while IFS= read -r tool; do
-    if [[ -n "$tool" ]] && jdefined "$(jget "$__tools_api__registry" ".\"$tool\"")"; then
-      path=$(jget "$scripts" ".\"$tool\"")
-      __tools_api__registry=$(jset "$__tools_api__registry" ".\"$tool\".$field" "$path")
+    if [[ -n "$tool" ]] && jq_defined "$(jq_get "$__tools_api__registry" ".\"$tool\"")"; then
+      path=$(jq_get "$scripts" ".\"$tool\"")
+      __tools_api__registry=$(jq_set "$__tools_api__registry" ".\"$tool\".$field" "$path")
     fi
-  done < <(jget "$scripts" '.|keys[]')
+  done < <(jq_get "$scripts" '.|keys[]')
 }
 
 # ── Dependency resolution ────────────────────────────────────────────
@@ -397,44 +397,44 @@ function __tools_api__resolve_order() {
 
   local tool
   while IFS= read -r tool; do
-    if [[ -n "$tool" ]] && ! jdefined "$(jget "$__tools_api__topo_visited" ".\"$tool\"")"; then
+    if [[ -n "$tool" ]] && ! jq_defined "$(jq_get "$__tools_api__topo_visited" ".\"$tool\"")"; then
       __tools_api__topo_visit "$tool" || return 1
     fi
-  done < <(jget "$__tools_api__registry" '.|keys[]')
+  done < <(jq_get "$__tools_api__registry" '.|keys[]')
 }
 
 function __tools_api__topo_visit() {
   local tool="$1"
 
-  if jdefined "$(jget "$__tools_api__topo_in_stack" ".\"$tool\"")"; then
+  if jq_defined "$(jq_get "$__tools_api__topo_in_stack" ".\"$tool\"")"; then
     error "Circular dependency detected involving '$tool'"
     return 1
   fi
 
-  if jdefined "$(jget "$__tools_api__topo_visited" ".\"$tool\"")"; then
+  if jq_defined "$(jq_get "$__tools_api__topo_visited" ".\"$tool\"")"; then
     return 0
   fi
 
-  __tools_api__topo_in_stack=$(jset "$__tools_api__topo_in_stack" ".\"$tool\"" "true")
+  __tools_api__topo_in_stack=$(jq_set "$__tools_api__topo_in_stack" ".\"$tool\"" "true")
 
   local needs_json
-  needs_json=$(jget "$__tools_api__registry" ".\"$tool\".needs")
+  needs_json=$(jq_get "$__tools_api__registry" ".\"$tool\".needs")
 
-  if jdefined "$needs_json"; then
+  if jq_defined "$needs_json"; then
     local dep
     while IFS= read -r dep; do
-      if ! jdefined "$(jget "$__tools_api__registry" ".\"$dep\"")"; then
+      if ! jq_defined "$(jq_get "$__tools_api__registry" ".\"$dep\"")"; then
         error "Tool '$tool' needs '$dep', which is not registered"
         return 1
       fi
 
       __tools_api__topo_visit "$dep" || return 1
-    done < <(jget "$needs_json" '.[]')
+    done < <(jq_get "$needs_json" '.[]')
   fi
 
-  __tools_api__topo_in_stack=$(jset "$__tools_api__topo_in_stack" ".\"$tool\"" null)
-  __tools_api__topo_visited=$(jset "$__tools_api__topo_visited" ".\"$tool\"" "true")
-  __tools_api__order=$(jpush "$__tools_api__order" "\"$tool\"")
+  __tools_api__topo_in_stack=$(jq_set "$__tools_api__topo_in_stack" ".\"$tool\"" null)
+  __tools_api__topo_visited=$(jq_set "$__tools_api__topo_visited" ".\"$tool\"" "true")
+  __tools_api__order=$(jq_push "$__tools_api__order" "\"$tool\"")
 }
 
 : <<'DOC'
@@ -447,40 +447,40 @@ function __tools_api__expand_deps() {
   local queue="$1"
   local i=0
   local queue_len
-  queue_len=$(jlen "$queue")
+  queue_len=$(jq_len "$queue")
 
   while (( i < queue_len )); do
     local tool
-    tool=$(jget "$queue" ".[$i]")
+    tool=$(jq_get "$queue" ".[$i]")
     ((i++))
 
-    if jdefined "$(jget "$needed" ".\"$tool\"")"; then
+    if jq_defined "$(jq_get "$needed" ".\"$tool\"")"; then
       continue
     fi
 
-    needed=$(jset "$needed" ".\"$tool\"" "true")
+    needed=$(jq_set "$needed" ".\"$tool\"" "true")
 
     local needs_json
-    needs_json=$(jget "$__tools_api__registry" ".\"$tool\".needs")
+    needs_json=$(jq_get "$__tools_api__registry" ".\"$tool\".needs")
 
-    if jdefined "$needs_json"; then
+    if jq_defined "$needs_json"; then
       local dep
       while IFS= read -r dep; do
-        if [[ -n "$dep" ]] && ! jdefined "$(jget "$needed" ".\"$dep\"")"; then
-          queue=$(jpush "$queue" "\"$dep\"")
-          queue_len=$(jlen "$queue")
+        if [[ -n "$dep" ]] && ! jq_defined "$(jq_get "$needed" ".\"$dep\"")"; then
+          queue=$(jq_push "$queue" "\"$dep\"")
+          queue_len=$(jq_len "$queue")
         fi
-      done < <(jget "$needs_json" '.[]')
+      done < <(jq_get "$needs_json" '.[]')
     fi
   done
 
   local result='[]'
   local tool
   while IFS= read -r tool; do
-    if jdefined "$(jget "$needed" ".\"$tool\"")"; then
-      result=$(jpush "$result" "\"$tool\"")
+    if jq_defined "$(jq_get "$needed" ".\"$tool\"")"; then
+      result=$(jq_push "$result" "\"$tool\"")
     fi
-  done < <(jget "$__tools_api__order" '.[]')
+  done < <(jq_get "$__tools_api__order" '.[]')
 
   echo "$result"
 }
@@ -490,7 +490,7 @@ function __tools_api__expand_deps() {
 function __tools_api__run_install_local() {
   local tool="$1"
   local script
-  script=$(jget "$__tools_api__registry" ".\"$tool\".installer_path")
+  script=$(jq_get "$__tools_api__registry" ".\"$tool\".installer_path")
 
   source "$script"
 }
@@ -498,7 +498,7 @@ function __tools_api__run_install_local() {
 function __tools_api__run_uninstall_local() {
   local tool="$1"
   local script
-  script=$(jget "$__tools_api__registry" ".\"$tool\".uninstaller_path")
+  script=$(jq_get "$__tools_api__registry" ".\"$tool\".uninstaller_path")
 
   source "$script"
 }
@@ -508,14 +508,14 @@ function __tools_api__run_uninstall_local() {
 function __tools_api__run_install_cargo-install() {
   local tool="$1"
   local meta
-  meta=$(jget "$__tools_api__registry" ".\"$tool\"")
+  meta=$(jq_get "$__tools_api__registry" ".\"$tool\"")
 
   local version crate args
-  version=$(jget "$meta" '.version')
-  crate=$(jget "$meta" '.crate' "$tool")
-  args=$(jget "$meta" '.args')
+  version=$(jq_get "$meta" '.version')
+  crate=$(jq_get "$meta" '.crate' "$tool")
+  args=$(jq_get "$meta" '.args')
 
-  if ! jdefined "$args"; then
+  if ! jq_defined "$args"; then
     args=""
   fi
 
@@ -526,7 +526,7 @@ function __tools_api__run_install_cargo-install() {
 function __tools_api__run_uninstall_cargo-install() {
   local tool="$1"
   local crate
-  crate=$(jget "$__tools_api__registry" ".\"$tool\".crate" "$tool")
+  crate=$(jq_get "$__tools_api__registry" ".\"$tool\".crate" "$tool")
 
   cargo uninstall -v "$crate"
 }
@@ -536,14 +536,14 @@ function __tools_api__run_uninstall_cargo-install() {
 function __tools_api__run_install_cargo-binstall() {
   local tool="$1"
   local meta
-  meta=$(jget "$__tools_api__registry" ".\"$tool\"")
+  meta=$(jq_get "$__tools_api__registry" ".\"$tool\"")
 
   local version crate args
-  version=$(jget "$meta" '.version')
-  crate=$(jget "$meta" '.crate' "$tool")
-  args=$(jget "$meta" '.args')
+  version=$(jq_get "$meta" '.version')
+  crate=$(jq_get "$meta" '.crate' "$tool")
+  args=$(jq_get "$meta" '.args')
 
-  if ! jdefined "$args"; then
+  if ! jq_defined "$args"; then
     args=""
   fi
 
@@ -554,7 +554,7 @@ function __tools_api__run_install_cargo-binstall() {
 function __tools_api__run_uninstall_cargo-binstall() {
   local tool="$1"
   local crate
-  crate=$(jget "$__tools_api__registry" ".\"$tool\".crate" "$tool")
+  crate=$(jq_get "$__tools_api__registry" ".\"$tool\".crate" "$tool")
 
   cargo uninstall -v "$crate"
 }
@@ -564,13 +564,13 @@ function __tools_api__run_uninstall_cargo-binstall() {
 function __tools_api__run_install_go-install() {
   local tool="$1"
   local meta
-  meta=$(jget "$__tools_api__registry" ".\"$tool\"")
+  meta=$(jq_get "$__tools_api__registry" ".\"$tool\"")
 
   local version pkg
-  version=$(jget "$meta" '.version')
-  pkg=$(jget "$meta" '.pkg')
+  version=$(jq_get "$meta" '.version')
+  pkg=$(jq_get "$meta" '.pkg')
 
-  if ! jdefined "$pkg"; then
+  if ! jq_defined "$pkg"; then
     error "go-install tool '$tool' requires a 'pkg' field in manifest"
     return 1
   fi
@@ -592,7 +592,7 @@ function __tools_api__run_uninstall_go-install() {
 
 function __tools_api__usage() {
   local tools
-  tools=$(jget "$__tools_api__registry" '.|keys|join(" ")')
+  tools=$(jq_get "$__tools_api__registry" '.|keys|join(" ")')
 
   cat >&2 <<EOF
 Tool installer powered by shellops.

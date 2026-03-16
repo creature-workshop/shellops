@@ -18,7 +18,7 @@ Creates default release options populated with owner/repo from manifest.json.
 Usage: new_release_options
 DOC
 function new_release_options() {
-  jset "{}" \
+  jq_set "{}" \
     '.owner'      "$(manifest_get org)" \
     '.repo'       "$(manifest_get repo)" \
     '.tag_name'   "" \
@@ -34,7 +34,7 @@ Creates default upload options populated with owner/repo from manifest.json.
 Usage: new_upload_options
 DOC
 function new_upload_options() {
-  jset "{}" \
+  jq_set "{}" \
     '.owner'        "$(manifest_get org)" \
     '.repo'         "$(manifest_get repo)" \
     '.release_id'   "" \
@@ -47,15 +47,15 @@ function __forgejo_api__release_endpoint() {
   local options="$1"
   local endpoint owner repo
 
-  owner="$(jget "$options" '.owner')"
+  owner="$(jq_get "$options" '.owner')"
   if [[ -z "$owner" ]]; then
-    error "Cannot format release endpoint. No owner is defined: $(jdump "$options" 'del(.token)')"
+    error "Cannot format release endpoint. No owner is defined: $(jq_dump "$options" 'del(.token)')"
     return 1
   fi
 
-  repo="$(jget "$options" '.repo')"
+  repo="$(jq_get "$options" '.repo')"
   if [[ -z "$repo" ]]; then
-    error "Cannot format release endpoint. No repo is defined: $(jdump "$options" 'del(.token)')"
+    error "Cannot format release endpoint. No repo is defined: $(jq_dump "$options" 'del(.token)')"
     return 1
   fi
 
@@ -67,17 +67,17 @@ function __forgejo_api__release_endpoint() {
 
 function __forgejo_api__release_body() {
   local options="$1"
-  jdump "$options" "{tag_name,name,body,prerelease}"
+  jq_dump "$options" "{tag_name,name,body,prerelease}"
 }
 
 function __forgejo_api__upload_endpoint() {
   local options="$1"
   local endpoint owner repo release_id filename
 
-  owner="$(jget "$options" '.owner' "$(manifest_get org)")"
-  repo="$(jget "$options" '.repo' "$(manifest_get repo)")"
-  release_id="$(jget "$options" '.release_id')"
-  filename="$(jget "$options" '.filename')"
+  owner="$(jq_get "$options" '.owner' "$(manifest_get org)")"
+  repo="$(jq_get "$options" '.repo' "$(manifest_get repo)")"
+  release_id="$(jq_get "$options" '.release_id')"
+  filename="$(jq_get "$options" '.filename')"
 
   endpoint="${__forgejo_api__BASE}${__forgejo_api__UPLOAD_ENDPOINT}"
   endpoint="${endpoint//:owner:/$owner}"
@@ -91,9 +91,9 @@ function __forgejo_api__pull_request_endpoint() {
   local options owner repo pr_number endpoint
   options="$1"
 
-  owner="$(jget "$options" '.owner' "$(manifest_get org)")"
-  repo="$(jget "$options" '.repo' "$(manifest_get repo)")"
-  pr_number="$(jget "$options" '.pr_number')"
+  owner="$(jq_get "$options" '.owner' "$(manifest_get org)")"
+  repo="$(jq_get "$options" '.repo' "$(manifest_get repo)")"
+  pr_number="$(jq_get "$options" '.pr_number')"
 
   if [[ -z "$pr_number" ]]; then
     error "Cannot create PR endpoint. Pull request number is undefined"
@@ -119,7 +119,7 @@ function get_pull_request() {
   local options endpoint token
   options="$1"
 
-  token="$(jget "$options" '.token')"
+  token="$(jq_get "$options" '.token')"
   if [[ -z "$token" ]]; then
     error "No authorization token set"
     return 1
@@ -127,7 +127,7 @@ function get_pull_request() {
 
   endpoint="$(__forgejo_api__pull_request_endpoint "$options")"
   if [[ -z "$endpoint" ]]; then
-    error "Cannot create pull request endpoint for options: $(jdump "$options" 'del(.token)')"
+    error "Cannot create pull request endpoint for options: $(jq_dump "$options" 'del(.token)')"
     return 1
   fi
 
@@ -177,7 +177,7 @@ function create_release() {
   local options endpoint token body result
   options="$1"
 
-  token="$(jget "$options" '.token')"
+  token="$(jq_get "$options" '.token')"
   if [[ -z "$token" ]]; then
     error "No authorization token set"
     return 1
@@ -185,13 +185,13 @@ function create_release() {
 
   endpoint="$(__forgejo_api__release_endpoint "$options")"
   if [[ -z "$endpoint" ]]; then
-    error "Cannot create release endpoint for options: $(jdump "$options" 'del(.token)')"
+    error "Cannot create release endpoint for options: $(jq_dump "$options" 'del(.token)')"
     return 1
   fi
 
   body="$(__forgejo_api__release_body "$options")"
   if [[ -z "$body" ]]; then
-    error "Cannot create release body for options: $(jdump "$options" 'del(.token)')"
+    error "Cannot create release body for options: $(jq_dump "$options" 'del(.token)')"
     return 1
   fi
 
@@ -216,14 +216,14 @@ function upload_artifact() {
   local options endpoint token filepath filename result
   options="$1"
 
-  filepath="$(jget "$options" '.filepath')"
-  filename="$(jget "$options" '.filename')"
+  filepath="$(jq_get "$options" '.filepath')"
+  filename="$(jq_get "$options" '.filename')"
   if [[ -z "$filepath"  || -z "$filename" ]]; then
     error "Incomplete file upload information. name: '$filename', path: '$filepath'"
     return 1
   fi
 
-  token="$(jget "$options" '.token')"
+  token="$(jq_get "$options" '.token')"
   if [[ -z "$token" ]]; then
     error "No authorization token set"
     return 1
@@ -231,7 +231,7 @@ function upload_artifact() {
 
   endpoint="$(__forgejo_api__upload_endpoint "$options")"
   if [[ -z "$endpoint" ]]; then
-    error "Cannot create upload endpoint for options: $(jdump "$options" 'del(.token)')"
+    error "Cannot create upload endpoint for options: $(jq_dump "$options" 'del(.token)')"
     return 1
   fi
 

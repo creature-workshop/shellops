@@ -54,8 +54,8 @@ function main() {
 
 function fetch_pr() {
   local options
-  options="$(jset "{}" '.pr_number' "$CI_COMMIT_PULL_REQUEST")"
-  options="$(jset "$options" '.token' "${FORGEJO_PR_TOKEN:-}")"
+  options="$(jq_set "{}" '.pr_number' "$CI_COMMIT_PULL_REQUEST")"
+  options="$(jq_set "$options" '.token' "${FORGEJO_PR_TOKEN:-}")"
   get_pull_request "$options"
 }
 
@@ -69,7 +69,7 @@ function validate_env() {
 function check_description() {
   local pr_json="$1"
   local body
-  body="$(jget "$pr_json" '.body')"
+  body="$(jq_get "$pr_json" '.body')"
 
   if [[ -z "$body" ]]; then
     log "FAIL: PR has no description"

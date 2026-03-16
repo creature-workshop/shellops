@@ -47,7 +47,7 @@ main() {
   require_token
 
   local repo_opts missing
-  repo_opts="$(jset "$(new_github_repo_options)" \
+  repo_opts="$(jq_set "$(new_github_repo_options)" \
     '.owner' "$ARG_OWNER" \
     '.repo'  "$ARG_REPO" \
     '.token' "$GITHUB_TOKEN"
@@ -127,15 +127,15 @@ find_missing_releases() {
   local repo_opts="$1"
   local all_tags released_tags
 
-  all_tags="$(jsplit \
+  all_tags="$(jq_split \
     "$(github_list_tags "$repo_opts")"
   )"
 
-  released_tags="$(jsplit \
+  released_tags="$(jq_split \
     "$(github_list_release_tags "$repo_opts")"
   )"
 
-  jjoin "$(j_set_difference "$all_tags" "$released_tags")" "\n"
+  jq_join "$(jq_difference "$all_tags" "$released_tags")" "\n"
 }
 
 get_runs_for_tag() {
@@ -143,15 +143,15 @@ get_runs_for_tag() {
   local runs_json
 
   runs_json="$(github_list_workflow_runs "$dispatch_opts")"
-  jget "$runs_json" '.workflow_runs'
+  jq_get "$runs_json" '.workflow_runs'
 }
 
 count_total_failures() {
   local runs="$1"
   local total_attempts successful_runs
 
-  total_attempts="$(jsum "$(jpluck "$runs" '.run_attempt')")"
-  successful_runs="$(jlen "$(jfilter "$runs" '.conclusion == "success"')")"
+  total_attempts="$(jq_sum "$(jq_pluck "$runs" '.run_attempt')")"
+  successful_runs="$(jq_len "$(jq_filter "$runs" '.conclusion == "success"')")"
 
   echo $(( total_attempts - successful_runs ))
 }
@@ -160,8 +160,8 @@ most_recent_failed_run_id() {
   local runs="$1"
   local failed
 
-  failed="$(jfilter "$runs" '.conclusion == "failure" or .conclusion == "cancelled"')"
-  jget "$failed" '.[0].id // empty'
+  failed="$(jq_filter "$runs" '.conclusion == "failure" or .conclusion == "cancelled"')"
+  jq_get "$failed" '.[0].id // empty'
 }
 
 dispatch_eligible() {
@@ -177,7 +177,7 @@ process_tag() {
   local tag="$1"
 
   local dispatch_opts
-  dispatch_opts="$(jset "$(new_github_dispatch_options)" \
+  dispatch_opts="$(jq_set "$(new_github_dispatch_options)" \
     '.owner'    "$ARG_OWNER" \
     '.repo'     "$ARG_REPO" \
     '.workflow' "$FLAG_WORKFLOW" \
@@ -216,7 +216,7 @@ process_tag() {
 has_active_runs() {
   local runs="$1"
   local active
-  active="$(jlen "$(jfilter "$runs" '.status != "completed"')")"
+  active="$(jq_len "$(jq_filter "$runs" '.status != "completed"')")"
   [[ "$active" -gt 0 ]]
 }
 
@@ -238,7 +238,7 @@ rerun_tag() {
   local tag="$1" run_id="$2"
 
   local run_opts
-  run_opts="$(jset "$(new_github_run_options)" \
+  run_opts="$(jq_set "$(new_github_run_options)" \
     '.owner'  "$ARG_OWNER" \
     '.repo'   "$ARG_REPO" \
     '.run_id' "$run_id" \
@@ -258,7 +258,7 @@ rerun_tag() {
   fi
 
   local run_url conclusion
-  run_url="$(jget "$(github_get_run "$run_opts")" '.html_url')"
+  run_url="$(jq_get "$(github_get_run "$run_opts")" '.html_url')"
   log "Run for ${tag}: ${run_url}"
 
   conclusion="$(await_run "$run_opts" "$tag")"
@@ -276,12 +276,12 @@ wait_and_record() {
   }
 
   local run_url run_id
-  run_url="$(jget "$run_json" '.html_url')"
-  run_id="$(jget "$run_json" '.id')"
+  run_url="$(jq_get "$run_json" '.html_url')"
+  run_id="$(jq_get "$run_json" '.id')"
   log "Run for ${tag}: ${run_url}"
 
   local run_opts conclusion
-  run_opts="$(jset "$(new_github_run_options)" \
+  run_opts="$(jq_set "$(new_github_run_options)" \
     '.owner'  "$ARG_OWNER" \
     '.repo'   "$ARG_REPO" \
     '.run_id' "$run_id" \
@@ -307,7 +307,7 @@ await_run() {
     return 0
   }
 
-  jget "$final_json" '.conclusion'
+  jq_get "$final_json" '.conclusion'
 }
 
 record_result() {

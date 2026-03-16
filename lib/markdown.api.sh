@@ -2,51 +2,51 @@
 function markdown_h1() {
   local doc="$1" header="$2"
 
-  jpush "$doc" "# $header"
+  jq_push "$doc" "# $header"
 }
 
 function markdown_h2() {
   local doc="$1" header="$2"
-  jpush "$doc" "## $header"
+  jq_push "$doc" "## $header"
 }
 
 function markdown_h3() {
   local doc="$1" header="$2"
-  jpush "$doc" "### $header"
+  jq_push "$doc" "### $header"
 }
 
 function markdown_h4() {
   local doc="$1" header="$2"
-  jpush "$doc" "#### $header"
+  jq_push "$doc" "#### $header"
 }
 
 function markdown_tab() {
   local doc="$1"
   local peek=".[length-1]"
-  jset "$doc" "$peek" "\"  $(jget "$doc" "$peek")\""
+  jq_set "$doc" "$peek" "\"  $(jq_get "$doc" "$peek")\""
 }
 
 function markdown_bullet() {
   local doc="$1" point="$2"
-  jpush "$doc" "- $point"
+  jq_push "$doc" "- $point"
 }
 
 function markdown_line() {
   local doc="$1" content="$2"
-  jpush "$doc" "$content"
+  jq_push "$doc" "$content"
 }
 
 function markdown_nl() {
-  jpush "$1" ""
+  jq_push "$1" ""
 }
 
 function markdown_code_start() {
   local doc="$1" lang="$2"
-  jpush "$doc" "\`\`\`$lang"
+  jq_push "$doc" "\`\`\`$lang"
 }
 
 function markdown_code_end() {
-  jpush "$1" "\`\`\`"
+  jq_push "$1" "\`\`\`"
 }
 
 function markdown_render() {

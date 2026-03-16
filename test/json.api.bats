@@ -81,293 +81,293 @@ setup() {
 }
 
 # ==========================================================================
-# jget
+# jq_get
 # ==========================================================================
 
-@test "jget: reads a simple field" {
-  run jget '{"name":"alice"}' '.name'
+@test "jq_get: reads a simple field" {
+  run jq_get '{"name":"alice"}' '.name'
   assert_output "alice"
 }
 
-@test "jget: reads a nested field" {
-  run jget '{"user":{"id":42}}' '.user.id'
+@test "jq_get: reads a nested field" {
+  run jq_get '{"user":{"id":42}}' '.user.id'
   assert_output "42"
 }
 
-@test "jget: returns default when field is missing" {
-  run jget '{}' '.name' "fallback"
+@test "jq_get: returns default when field is missing" {
+  run jq_get '{}' '.name' "fallback"
   assert_output "fallback"
 }
 
-@test "jget: returns default when field is null" {
-  run jget '{"name":null}' '.name' "fallback"
+@test "jq_get: returns default when field is null" {
+  run jq_get '{"name":null}' '.name' "fallback"
   assert_output "fallback"
 }
 
-@test "jget: returns null string when field is missing and no default" {
-  run jget '{}' '.name'
+@test "jq_get: returns null string when field is missing and no default" {
+  run jq_get '{}' '.name'
   assert_output "null"
 }
 
-@test "jget: dynamic bare key" {
-  run jget '{"My Header":"value"}' "My Header"
+@test "jq_get: dynamic bare key" {
+  run jq_get '{"My Header":"value"}' "My Header"
   assert_output "value"
 }
 
-@test "jget: array index" {
-  run jget '["a","b","c"]' '.[1]'
+@test "jq_get: array index" {
+  run jq_get '["a","b","c"]' '.[1]'
   assert_output "b"
 }
 
-@test "jget: default with special characters" {
-  run jget '{}' '.x' 'hello "world"'
+@test "jq_get: default with special characters" {
+  run jq_get '{}' '.x' 'hello "world"'
   assert_output 'hello "world"'
 }
 
 # ==========================================================================
-# jset
+# jq_set
 # ==========================================================================
 
-@test "jset: single key-value pair" {
-  run jset '{}' '.name' "alice"
+@test "jq_set: single key-value pair" {
+  run jq_set '{}' '.name' "alice"
   assert_success
-  assert_equal "$(jget "$output" '.name')" "alice"
+  assert_equal "$(jq_get "$output" '.name')" "alice"
 }
 
-@test "jset: multiple key-value pairs (variadic)" {
-  run jset '{}' '.name' "alice" '.age' '25'
+@test "jq_set: multiple key-value pairs (variadic)" {
+  run jq_set '{}' '.name' "alice" '.age' '25'
   assert_success
-  assert_equal "$(jget "$output" '.name')" "alice"
-  assert_equal "$(jget "$output" '.age')" "25"
+  assert_equal "$(jq_get "$output" '.name')" "alice"
+  assert_equal "$(jq_get "$output" '.age')" "25"
 }
 
-@test "jset: overwrites existing scalar field" {
-  run jset '{"name":"alice"}' '.name' "bob"
+@test "jq_set: overwrites existing scalar field" {
+  run jq_set '{"name":"alice"}' '.name' "bob"
   assert_success
-  assert_equal "$(jget "$output" '.name')" "bob"
+  assert_equal "$(jq_get "$output" '.name')" "bob"
 }
 
-@test "jset: overwrites null field" {
-  run jset '{"name":null}' '.name' "bob"
+@test "jq_set: overwrites null field" {
+  run jq_set '{"name":null}' '.name' "bob"
   assert_success
-  assert_equal "$(jget "$output" '.name')" "bob"
+  assert_equal "$(jq_get "$output" '.name')" "bob"
 }
 
-@test "jset: sets JSON object as value" {
-  run jset '{}' '.meta' '{"version":1}'
+@test "jq_set: sets JSON object as value" {
+  run jq_set '{}' '.meta' '{"version":1}'
   assert_success
-  assert_equal "$(jget "$output" '.meta.version')" "1"
+  assert_equal "$(jq_get "$output" '.meta.version')" "1"
 }
 
-@test "jset: sets JSON array as value" {
-  run jset '{}' '.tags' '["a","b"]'
+@test "jq_set: sets JSON array as value" {
+  run jq_set '{}' '.tags' '["a","b"]'
   assert_success
   assert_equal "$(jq -c '.tags' <<< "$output")" '["a","b"]'
 }
 
-@test "jset: dynamic bare key" {
-  run jset '{}' "Impact" '[]'
+@test "jq_set: dynamic bare key" {
+  run jq_set '{}' "Impact" '[]'
   assert_success
   assert_equal "$(jq -c '.Impact' <<< "$output")" '[]'
 }
 
-@test "jset: multiple dynamic bare keys (variadic)" {
-  run jset '{}' "Impact" '[]' "Quality" '[]'
+@test "jq_set: multiple dynamic bare keys (variadic)" {
+  run jq_set '{}' "Impact" '[]' "Quality" '[]'
   assert_success
   assert_equal "$(jq -c '.Impact' <<< "$output")" '[]'
   assert_equal "$(jq -c '.Quality' <<< "$output")" '[]'
 }
 
-@test "jset: type guard rejects setting field on string" {
-  run jset '"hello"' '.name' "fail"
+@test "jq_set: type guard rejects setting field on string" {
+  run jq_set '"hello"' '.name' "fail"
   assert_failure
 }
 
-@test "jset: type guard rejects setting field on number" {
-  run jset '42' '.name' "fail"
+@test "jq_set: type guard rejects setting field on number" {
+  run jq_set '42' '.name' "fail"
   assert_failure
 }
 
-@test "jset: type guard rejects nested field on string parent" {
-  run jset '{"foo":"hello"}' '.foo.bar' "fail"
+@test "jq_set: type guard rejects nested field on string parent" {
+  run jq_set '{"foo":"hello"}' '.foo.bar' "fail"
   assert_failure
 }
 
-@test "jset: type guard rejects nested field on number parent" {
-  run jset '{"foo":42}' '.foo.bar' "fail"
+@test "jq_set: type guard rejects nested field on number parent" {
+  run jq_set '{"foo":42}' '.foo.bar' "fail"
   assert_failure
 }
 
-@test "jset: nested field on object parent" {
-  run jset '{"foo":{"existing":"value"}}' '.foo.bar' "baz"
+@test "jq_set: nested field on object parent" {
+  run jq_set '{"foo":{"existing":"value"}}' '.foo.bar' "baz"
   assert_success
-  assert_equal "$(jget "$output" '.foo.bar')" "baz"
-  assert_equal "$(jget "$output" '.foo.existing')" "value"
+  assert_equal "$(jq_get "$output" '.foo.bar')" "baz"
+  assert_equal "$(jq_get "$output" '.foo.existing')" "value"
 }
 
-@test "jset: nested field on null parent" {
-  run jset '{"foo":null}' '.foo.bar' "baz"
+@test "jq_set: nested field on null parent" {
+  run jq_set '{"foo":null}' '.foo.bar' "baz"
   assert_success
-  assert_equal "$(jget "$output" '.foo.bar')" "baz"
+  assert_equal "$(jq_get "$output" '.foo.bar')" "baz"
 }
 
-@test "jset: sets on null json (creates object)" {
-  run jset 'null' '.name' "alice"
+@test "jq_set: sets on null json (creates object)" {
+  run jq_set 'null' '.name' "alice"
   assert_success
-  assert_equal "$(jget "$output" '.name')" "alice"
+  assert_equal "$(jq_get "$output" '.name')" "alice"
 }
 
 # ==========================================================================
-# jpush
+# jq_push
 # ==========================================================================
 
-@test "jpush: 2-arg appends to root array" {
-  run jpush '[]' '"item"'
+@test "jq_push: 2-arg appends to root array" {
+  run jq_push '[]' '"item"'
   assert_success
   assert_equal "$(jq -c '.' <<< "$output")" '["item"]'
 }
 
-@test "jpush: 3-arg variadic appends multiple to root with explicit path" {
-  run jpush '[]' '.' '"a"' '"b"' '"c"'
+@test "jq_push: 3-arg variadic appends multiple to root with explicit path" {
+  run jq_push '[]' '.' '"a"' '"b"' '"c"'
   assert_success
   assert_equal "$(jq -c '.' <<< "$output")" '["a","b","c"]'
 }
 
-@test "jpush: 3-arg appends at specified path" {
+@test "jq_push: 3-arg appends at specified path" {
   local json='{"items":[]}'
-  run jpush "$json" '.items' '"x"'
+  run jq_push "$json" '.items' '"x"'
   assert_success
   assert_equal "$(jq -c '.items' <<< "$output")" '["x"]'
 }
 
-@test "jpush: 3-arg variadic appends multiple at path" {
+@test "jq_push: 3-arg variadic appends multiple at path" {
   local json='{"items":[]}'
-  run jpush "$json" '.items' '"x"' '"y"'
+  run jq_push "$json" '.items' '"x"' '"y"'
   assert_success
   assert_equal "$(jq -c '.items' <<< "$output")" '["x","y"]'
 }
 
-@test "jpush: appends JSON objects via explicit root path" {
-  run jpush '[]' '.' '{"id":1}' '{"id":2}'
+@test "jq_push: appends JSON objects via explicit root path" {
+  run jq_push '[]' '.' '{"id":1}' '{"id":2}'
   assert_success
   assert_equal "$(jq -c '.' <<< "$output")" '[{"id":1},{"id":2}]'
 }
 
-@test "jpush: preserves existing elements" {
-  run jpush '["existing"]' '"new"'
+@test "jq_push: preserves existing elements" {
+  run jq_push '["existing"]' '"new"'
   assert_success
   assert_equal "$(jq -c '.' <<< "$output")" '["existing","new"]'
 }
 
-@test "jpush: type guard rejects push on object" {
-  run jpush '{}' '"item"'
+@test "jq_push: type guard rejects push on object" {
+  run jq_push '{}' '"item"'
   assert_failure
 }
 
-@test "jpush: type guard rejects push on string" {
-  run jpush '"hello"' '"item"'
+@test "jq_push: type guard rejects push on string" {
+  run jq_push '"hello"' '"item"'
   assert_failure
 }
 
-@test "jpush: 3-arg type guard rejects push on non-array path" {
-  run jpush '{"x":"string"}' '.x' '"item"'
+@test "jq_push: 3-arg type guard rejects push on non-array path" {
+  run jq_push '{"x":"string"}' '.x' '"item"'
   assert_failure
 }
 
-@test "jpush: dynamic bare key path" {
+@test "jq_push: dynamic bare key path" {
   local json='{"My List":[]}'
-  run jpush "$json" "My List" '"val"'
+  run jq_push "$json" "My List" '"val"'
   assert_success
   assert_equal "$(jq -c '.["My List"]' <<< "$output")" '["val"]'
 }
 
 # ==========================================================================
-# jdefined
+# jq_defined
 # ==========================================================================
 
-@test "jdefined: null string is not defined" {
-  run jdefined "null"
+@test "jq_defined: null string is not defined" {
+  run jq_defined "null"
   assert_failure
 }
 
-@test "jdefined: empty string is not defined" {
-  run jdefined ""
+@test "jq_defined: empty string is not defined" {
+  run jq_defined ""
   assert_failure
 }
 
-@test "jdefined: non-empty string is defined" {
-  run jdefined "hello"
+@test "jq_defined: non-empty string is defined" {
+  run jq_defined "hello"
   assert_success
 }
 
-@test "jdefined: zero is defined" {
-  run jdefined "0"
+@test "jq_defined: zero is defined" {
+  run jq_defined "0"
   assert_success
 }
 
-@test "jdefined: JSON object is defined" {
-  run jdefined '{"a":1}'
+@test "jq_defined: JSON object is defined" {
+  run jq_defined '{"a":1}'
   assert_success
 }
 
-@test "jdefined: JSON array is defined" {
-  run jdefined '[1]'
+@test "jq_defined: JSON array is defined" {
+  run jq_defined '[1]'
   assert_success
 }
 
 # ==========================================================================
-# jlen
+# jq_len
 # ==========================================================================
 
-@test "jlen: array length" {
-  run jlen '[1,2,3]'
+@test "jq_len: array length" {
+  run jq_len '[1,2,3]'
   assert_output "3"
 }
 
-@test "jlen: empty array" {
-  run jlen '[]'
+@test "jq_len: empty array" {
+  run jq_len '[]'
   assert_output "0"
 }
 
-@test "jlen: object key count" {
-  run jlen '{"a":1,"b":2}'
+@test "jq_len: object key count" {
+  run jq_len '{"a":1,"b":2}'
   assert_output "2"
 }
 
-@test "jlen: empty object" {
-  run jlen '{}'
+@test "jq_len: empty object" {
+  run jq_len '{}'
   assert_output "0"
 }
 
-@test "jlen: string length" {
-  run jlen '"hello"'
+@test "jq_len: string length" {
+  run jq_len '"hello"'
   assert_output "5"
 }
 
 # ==========================================================================
-# jdump
+# jq_dump
 # ==========================================================================
 
-@test "jdump: outputs formatted json" {
+@test "jq_dump: outputs formatted json" {
   local result
-  result="$(jdump '{"a":1}')"
+  result="$(jq_dump '{"a":1}')"
   assert_equal "$(jq -c '.' <<< "$result")" '{"a":1}'
 }
 
-@test "jdump: applies filter" {
-  run jdump '{"a":1,"b":2}' '{a}'
+@test "jq_dump: applies filter" {
+  run jq_dump '{"a":1,"b":2}' '{a}'
   assert_success
   assert_equal "$(jq -c '.' <<< "$output")" '{"a":1}'
 }
 
-@test "jdump: default filter is identity" {
-  run jdump '{"a":1,"b":2}'
+@test "jq_dump: default filter is identity" {
+  run jq_dump '{"a":1,"b":2}'
   assert_success
   assert_equal "$(jq -c '.' <<< "$output")" '{"a":1,"b":2}'
 }
 
 # ==========================================================================
-# jmap
+# jq_map
 # ==========================================================================
 
 double_value() {
@@ -381,35 +381,35 @@ add_offset() {
 }
 
 extract_name() {
-  jget "$1" '.name'
+  jq_get "$1" '.name'
 }
 
-@test "jmap: transforms each element" {
-  run jmap double_value '[1,2,3]'
+@test "jq_map: transforms each element" {
+  run jq_map double_value '[1,2,3]'
   assert_success
   assert_equal "$(jq -c '.' <<< "$output")" '[2,4,6]'
 }
 
-@test "jmap: forwards extra_args to callback" {
-  run jmap add_offset '[10,20,30]' "5"
+@test "jq_map: forwards extra_args to callback" {
+  run jq_map add_offset '[10,20,30]' "5"
   assert_success
   assert_equal "$(jq -c '.' <<< "$output")" '[15,25,35]'
 }
 
-@test "jmap: empty array returns empty array" {
-  run jmap double_value '[]'
+@test "jq_map: empty array returns empty array" {
+  run jq_map double_value '[]'
   assert_success
   assert_equal "$(jq -c '.' <<< "$output")" '[]'
 }
 
-@test "jmap: works with object elements" {
-  run jmap extract_name '[{"name":"alice"},{"name":"bob"}]'
+@test "jq_map: works with object elements" {
+  run jq_map extract_name '[{"name":"alice"},{"name":"bob"}]'
   assert_success
   assert_equal "$(jq -c '.' <<< "$output")" '["alice","bob"]'
 }
 
 # ==========================================================================
-# jmapi
+# jq_mapi
 # ==========================================================================
 
 element_with_index() {
@@ -417,26 +417,26 @@ element_with_index() {
   echo "$(( elem + idx ))"
 }
 
-@test "jmapi: passes index to callback" {
-  run jmapi element_with_index '[10,20,30]'
+@test "jq_mapi: passes index to callback" {
+  run jq_mapi element_with_index '[10,20,30]'
   assert_success
   assert_equal "$(jq -c '.' <<< "$output")" '[10,21,32]'
 }
 
 tag_with_position() {
   local elem="$1" idx="$2"
-  jset "$elem" '.position' "$idx"
+  jq_set "$elem" '.position' "$idx"
 }
 
-@test "jmapi: index and extra_args both forwarded" {
-  run jmapi element_with_index '[100,200]'
+@test "jq_mapi: index and extra_args both forwarded" {
+  run jq_mapi element_with_index '[100,200]'
   assert_success
   assert_equal "$(jq -c '.[0]' <<< "$output")" '100'
   assert_equal "$(jq -c '.[1]' <<< "$output")" '201'
 }
 
 # ==========================================================================
-# jreduce
+# jq_reduce
 # ==========================================================================
 
 sum_reducer() {
@@ -449,20 +449,20 @@ sum_with_multiplier() {
   echo $(( acc + elem * multiplier ))
 }
 
-@test "jreduce: accumulates values" {
-  run jreduce sum_reducer '[1,2,3,4]' "0"
+@test "jq_reduce: accumulates values" {
+  run jq_reduce sum_reducer '[1,2,3,4]' "0"
   assert_success
   assert_output "10"
 }
 
-@test "jreduce: forwards extra_args" {
-  run jreduce sum_with_multiplier '[1,2,3]' "0" "10"
+@test "jq_reduce: forwards extra_args" {
+  run jq_reduce sum_with_multiplier '[1,2,3]' "0" "10"
   assert_success
   assert_output "60"
 }
 
-@test "jreduce: empty array returns initial accumulator" {
-  run jreduce sum_reducer '[]' "99"
+@test "jq_reduce: empty array returns initial accumulator" {
+  run jq_reduce sum_reducer '[]' "99"
   assert_success
   assert_output "99"
 }
@@ -470,18 +470,18 @@ sum_with_multiplier() {
 collect_keys() {
   local acc="$1" elem="$2"
   local key
-  key="$(jget "$elem" '.k')"
-  jpush "$acc" "\"$key\""
+  key="$(jq_get "$elem" '.k')"
+  jq_push "$acc" "\"$key\""
 }
 
-@test "jreduce: builds up a JSON array accumulator" {
-  run jreduce collect_keys '[{"k":"a"},{"k":"b"}]' '[]'
+@test "jq_reduce: builds up a JSON array accumulator" {
+  run jq_reduce collect_keys '[{"k":"a"},{"k":"b"}]' '[]'
   assert_success
   assert_equal "$(jq -c '.' <<< "$output")" '["a","b"]'
 }
 
 # ==========================================================================
-# jreducei
+# jq_reducei
 # ==========================================================================
 
 indexed_sum() {
@@ -489,15 +489,15 @@ indexed_sum() {
   echo $(( acc + elem * idx ))
 }
 
-@test "jreducei: passes index to callback" {
-  run jreducei indexed_sum '[10,10,10]' "0"
+@test "jq_reducei: passes index to callback" {
+  run jq_reducei indexed_sum '[10,10,10]' "0"
   assert_success
   # 10*0 + 10*1 + 10*2 = 0 + 10 + 20 = 30
   assert_output "30"
 }
 
 # ==========================================================================
-# jforeach
+# jq_foreach
 # ==========================================================================
 
 echo_element() {
@@ -505,16 +505,16 @@ echo_element() {
   echo "visited:$elem"
 }
 
-@test "jforeach: calls callback for each element" {
-  run jforeach echo_element '["a","b","c"]'
+@test "jq_foreach: calls callback for each element" {
+  run jq_foreach echo_element '["a","b","c"]'
   assert_success
   assert_line --index 0 'visited:"a"'
   assert_line --index 1 'visited:"b"'
   assert_line --index 2 'visited:"c"'
 }
 
-@test "jforeach: empty array produces no output" {
-  run jforeach echo_element '[]'
+@test "jq_foreach: empty array produces no output" {
+  run jq_foreach echo_element '[]'
   assert_success
   assert_output ""
 }
@@ -524,14 +524,14 @@ echo_with_tag() {
   echo "$tag:$elem"
 }
 
-@test "jforeach: forwards extra_args" {
-  run jforeach echo_with_tag '["x"]' "TAG"
+@test "jq_foreach: forwards extra_args" {
+  run jq_foreach echo_with_tag '["x"]' "TAG"
   assert_success
   assert_output 'TAG:"x"'
 }
 
 # ==========================================================================
-# jforeachi
+# jq_foreachi
 # ==========================================================================
 
 echo_indexed() {
@@ -539,15 +539,15 @@ echo_indexed() {
   echo "$idx=$elem"
 }
 
-@test "jforeachi: passes index to callback" {
-  run jforeachi echo_indexed '["a","b"]'
+@test "jq_foreachi: passes index to callback" {
+  run jq_foreachi echo_indexed '["a","b"]'
   assert_success
   assert_line --index 0 '0="a"'
   assert_line --index 1 '1="b"'
 }
 
 # ==========================================================================
-# jfind
+# jq_find
 # ==========================================================================
 
 is_even() {
@@ -558,37 +558,37 @@ is_even() {
 is_named() {
   local elem="$1" target="$2"
   local name
-  name="$(jget "$elem" '.name')"
+  name="$(jq_get "$elem" '.name')"
   [[ "$name" == "$target" ]]
 }
 
-@test "jfind: returns first matching element" {
-  run jfind is_even '[1,3,4,6]'
+@test "jq_find: returns first matching element" {
+  run jq_find is_even '[1,3,4,6]'
   assert_success
   assert_output "4"
 }
 
-@test "jfind: returns null when nothing matches" {
-  run jfind is_even '[1,3,5]'
+@test "jq_find: returns null when nothing matches" {
+  run jq_find is_even '[1,3,5]'
   assert_success
   assert_output "null"
 }
 
-@test "jfind: forwards extra_args" {
+@test "jq_find: forwards extra_args" {
   local arr='[{"name":"alice"},{"name":"bob"},{"name":"carol"}]'
-  run jfind is_named "$arr" "bob"
+  run jq_find is_named "$arr" "bob"
   assert_success
-  assert_equal "$(jget "$output" '.name')" "bob"
+  assert_equal "$(jq_get "$output" '.name')" "bob"
 }
 
-@test "jfind: empty array returns null" {
-  run jfind is_even '[]'
+@test "jq_find: empty array returns null" {
+  run jq_find is_even '[]'
   assert_success
   assert_output "null"
 }
 
 # ==========================================================================
-# jfindi
+# jq_findi
 # ==========================================================================
 
 is_at_even_index() {
@@ -596,364 +596,364 @@ is_at_even_index() {
   (( idx % 2 == 0 ))
 }
 
-@test "jfindi: passes index to callback" {
-  run jfindi is_at_even_index '["a","b","c"]'
+@test "jq_findi: passes index to callback" {
+  run jq_findi is_at_even_index '["a","b","c"]'
   assert_success
   # index 0 is even, so "a" is returned
   assert_output '"a"'
 }
 
 # ==========================================================================
-# jpluck
+# jq_pluck
 # ==========================================================================
 
-@test "jpluck: extracts simple field" {
+@test "jq_pluck: extracts simple field" {
   local arr='[{"name":"alice","age":30},{"name":"bob","age":25}]'
-  run jpluck "$arr" '.name'
+  run jq_pluck "$arr" '.name'
   assert_success
   assert_output '["alice","bob"]'
 }
 
-@test "jpluck: extracts nested field" {
+@test "jq_pluck: extracts nested field" {
   local arr='[{"user":{"id":1}},{"user":{"id":2}}]'
-  run jpluck "$arr" '.user.id'
+  run jq_pluck "$arr" '.user.id'
   assert_success
   assert_output '[1,2]'
 }
 
-@test "jpluck: dynamic bare key" {
+@test "jq_pluck: dynamic bare key" {
   local arr='[{"My Key":"x"},{"My Key":"y"}]'
-  run jpluck "$arr" "My Key"
+  run jq_pluck "$arr" "My Key"
   assert_success
   assert_output '["x","y"]'
 }
 
-@test "jpluck: extracts object values" {
+@test "jq_pluck: extracts object values" {
   local arr='[{"meta":{"a":1}},{"meta":{"b":2}}]'
-  run jpluck "$arr" '.meta'
+  run jq_pluck "$arr" '.meta'
   assert_success
   assert_output '[{"a":1},{"b":2}]'
 }
 
-@test "jpluck: extracts array values" {
+@test "jq_pluck: extracts array values" {
   local arr='[{"tags":["x","y"]},{"tags":["z"]}]'
-  run jpluck "$arr" '.tags'
+  run jq_pluck "$arr" '.tags'
   assert_success
   assert_output '[["x","y"],["z"]]'
 }
 
-@test "jpluck: yields null for elements missing the path" {
+@test "jq_pluck: yields null for elements missing the path" {
   local arr='[{"name":"alice"},{"age":30},{"name":"bob"}]'
-  run jpluck "$arr" '.name'
+  run jq_pluck "$arr" '.name'
   assert_success
   assert_output '["alice",null,"bob"]'
 }
 
-@test "jpluck: empty array returns empty" {
-  run jpluck '[]' '.name'
+@test "jq_pluck: empty array returns empty" {
+  run jq_pluck '[]' '.name'
   assert_success
   assert_output '[]'
 }
 
 # ==========================================================================
-# jsum
+# jq_sum
 # ==========================================================================
 
-@test "jsum: sums numeric array" {
-  run jsum '[1,2,3,4]'
+@test "jq_sum: sums numeric array" {
+  run jq_sum '[1,2,3,4]'
   assert_success
   assert_output "10"
 }
 
-@test "jsum: empty array returns 0" {
-  run jsum '[]'
+@test "jq_sum: empty array returns 0" {
+  run jq_sum '[]'
   assert_success
   assert_output "0"
 }
 
-@test "jsum: single element" {
-  run jsum '[42]'
+@test "jq_sum: single element" {
+  run jq_sum '[42]'
   assert_success
   assert_output "42"
 }
 
-@test "jsum: handles floats" {
-  run jsum '[1.5,2.5]'
+@test "jq_sum: handles floats" {
+  run jq_sum '[1.5,2.5]'
   assert_success
   assert_output "4"
 }
 
-@test "jsum: array with nulls" {
-  run jsum '[1,null,3]'
+@test "jq_sum: array with nulls" {
+  run jq_sum '[1,null,3]'
   assert_success
   assert_output "4"
 }
 
-@test "jsum: type guard rejects object" {
-  run jsum '{"a":1}'
+@test "jq_sum: type guard rejects object" {
+  run jq_sum '{"a":1}'
   assert_failure
 }
 
-@test "jsum: type guard rejects string" {
-  run jsum '"hello"'
+@test "jq_sum: type guard rejects string" {
+  run jq_sum '"hello"'
   assert_failure
 }
 
-@test "jsum: type guard rejects number" {
-  run jsum '42'
+@test "jq_sum: type guard rejects number" {
+  run jq_sum '42'
   assert_failure
 }
 
 # ==========================================================================
-# jfilter
+# jq_filter
 # ==========================================================================
 
-@test "jfilter: keeps matching elements" {
-  run jfilter '[1,2,3,4,5]' '. > 3'
+@test "jq_filter: keeps matching elements" {
+  run jq_filter '[1,2,3,4,5]' '. > 3'
   assert_success
   assert_output '[4,5]'
 }
 
-@test "jfilter: no matches returns empty" {
-  run jfilter '[1,2,3]' '. > 10'
+@test "jq_filter: no matches returns empty" {
+  run jq_filter '[1,2,3]' '. > 10'
   assert_success
   assert_output '[]'
 }
 
-@test "jfilter: filters objects by field" {
+@test "jq_filter: filters objects by field" {
   local arr='[{"active":true,"n":"a"},{"active":false,"n":"b"},{"active":true,"n":"c"}]'
-  run jfilter "$arr" '.active'
+  run jq_filter "$arr" '.active'
   assert_success
   local names
-  names="$(jpluck "$output" '.n')"
+  names="$(jq_pluck "$output" '.n')"
   assert_equal "$names" '["a","c"]'
 }
 
-@test "jfilter: empty array returns empty" {
-  run jfilter '[]' '. > 0'
+@test "jq_filter: empty array returns empty" {
+  run jq_filter '[]' '. > 0'
   assert_success
   assert_output '[]'
 }
 
 # ==========================================================================
-# j_set_intersect
+# jq_intersect
 # ==========================================================================
 
-@test "j_set_intersect: returns common elements" {
+@test "jq_intersect: returns common elements" {
   local a='["a","b","c"]'
   local b='["b","c","d"]'
-  run j_set_intersect "$a" "$b"
+  run jq_intersect "$a" "$b"
   assert_success
   assert_output '["b","c"]'
 }
 
-@test "j_set_intersect: no overlap returns empty" {
+@test "jq_intersect: no overlap returns empty" {
   local a='["a","b"]'
   local b='["c","d"]'
-  run j_set_intersect "$a" "$b"
+  run jq_intersect "$a" "$b"
   assert_success
   assert_output '[]'
 }
 
-@test "j_set_intersect: empty first array returns empty" {
+@test "jq_intersect: empty first array returns empty" {
   local b='["a","b"]'
-  run j_set_intersect '[]' "$b"
+  run jq_intersect '[]' "$b"
   assert_success
   assert_output '[]'
 }
 
-@test "j_set_intersect: empty second array returns empty" {
+@test "jq_intersect: empty second array returns empty" {
   local a='["a","b"]'
-  run j_set_intersect "$a" '[]'
+  run jq_intersect "$a" '[]'
   assert_success
   assert_output '[]'
 }
 
-@test "j_set_intersect: identical arrays return all" {
+@test "jq_intersect: identical arrays return all" {
   local a='["x","y"]'
   local b='["x","y"]'
-  run j_set_intersect "$a" "$b"
+  run jq_intersect "$a" "$b"
   assert_success
   assert_output '["x","y"]'
 }
 
 # ==========================================================================
-# j_set_difference
+# jq_difference
 # ==========================================================================
 
-@test "j_set_difference: returns elements only in first" {
-  run j_set_difference '["a","b","c"]' '["b"]'
+@test "jq_difference: returns elements only in first" {
+  run jq_difference '["a","b","c"]' '["b"]'
   assert_success
   assert_output '["a","c"]'
 }
 
-@test "j_set_difference: disjoint arrays returns all of first" {
-  run j_set_difference '["a","b"]' '["c","d"]'
+@test "jq_difference: disjoint arrays returns all of first" {
+  run jq_difference '["a","b"]' '["c","d"]'
   assert_success
   assert_output '["a","b"]'
 }
 
-@test "j_set_difference: identical arrays returns empty" {
-  run j_set_difference '["a","b"]' '["a","b"]'
+@test "jq_difference: identical arrays returns empty" {
+  run jq_difference '["a","b"]' '["a","b"]'
   assert_success
   assert_output '[]'
 }
 
-@test "j_set_difference: empty first returns empty" {
-  run j_set_difference '[]' '["a"]'
+@test "jq_difference: empty first returns empty" {
+  run jq_difference '[]' '["a"]'
   assert_success
   assert_output '[]'
 }
 
-@test "j_set_difference: empty second returns all of first" {
-  run j_set_difference '["a","b"]' '[]'
+@test "jq_difference: empty second returns all of first" {
+  run jq_difference '["a","b"]' '[]'
   assert_success
   assert_output '["a","b"]'
 }
 
 # ==========================================================================
-# jconcat
+# jq_concat
 # ==========================================================================
 
-@test "jconcat: merges two arrays" {
-  run jconcat '["a","b"]' '["c","d"]'
+@test "jq_concat: merges two arrays" {
+  run jq_concat '["a","b"]' '["c","d"]'
   assert_success
   assert_output '["a","b","c","d"]'
 }
 
-@test "jconcat: empty first array" {
-  run jconcat '[]' '["c","d"]'
+@test "jq_concat: empty first array" {
+  run jq_concat '[]' '["c","d"]'
   assert_success
   assert_output '["c","d"]'
 }
 
-@test "jconcat: empty second array" {
-  run jconcat '["a","b"]' '[]'
+@test "jq_concat: empty second array" {
+  run jq_concat '["a","b"]' '[]'
   assert_success
   assert_output '["a","b"]'
 }
 
-@test "jconcat: both empty" {
-  run jconcat '[]' '[]'
+@test "jq_concat: both empty" {
+  run jq_concat '[]' '[]'
   assert_success
   assert_output '[]'
 }
 
 # ==========================================================================
-# jjoin
+# jq_join
 # ==========================================================================
 
-@test "jjoin: joins with separator" {
-  run jjoin '["a","b","c"]' ", "
+@test "jq_join: joins with separator" {
+  run jq_join '["a","b","c"]' ", "
   assert_success
   assert_output "a, b, c"
 }
 
-@test "jjoin: joins with empty separator" {
-  run jjoin '["x","y","z"]' ""
+@test "jq_join: joins with empty separator" {
+  run jq_join '["x","y","z"]' ""
   assert_success
   assert_output "xyz"
 }
 
-@test "jjoin: applies template before joining" {
-  run jjoin '["a","b"]' " " '"\(.)-tag"'
+@test "jq_join: applies template before joining" {
+  run jq_join '["a","b"]' " " '"\(.)-tag"'
   assert_success
   assert_output "a-tag b-tag"
 }
 
-@test "jjoin: backtick template" {
+@test "jq_join: backtick template" {
   # shellcheck disable=SC2016
-  run jjoin '["godot","parser"]' " " '"`\(.)`"'
+  run jq_join '["godot","parser"]' " " '"`\(.)`"'
   assert_success
   # shellcheck disable=SC2016
   assert_output '`godot` `parser`'
 }
 
-@test "jjoin: empty array returns empty string" {
-  run jjoin '[]' ", "
+@test "jq_join: empty array returns empty string" {
+  run jq_join '[]' ", "
   assert_success
   assert_output ""
 }
 
-@test "jjoin: single element has no separator" {
-  run jjoin '["only"]' ", "
+@test "jq_join: single element has no separator" {
+  run jq_join '["only"]' ", "
   assert_success
   assert_output "only"
 }
 
 # ==========================================================================
-# jsplit
+# jq_split
 # ==========================================================================
 
-@test "jsplit: converts newline-delimited text to JSON array" {
+@test "jq_split: converts newline-delimited text to JSON array" {
   local input=$'alpha\nbeta\ngamma'
-  run jsplit "$input"
+  run jq_split "$input"
   assert_success
   assert_output '["alpha","beta","gamma"]'
 }
 
-@test "jsplit: single line" {
-  run jsplit "only"
+@test "jq_split: single line" {
+  run jq_split "only"
   assert_success
   assert_output '["only"]'
 }
 
-@test "jsplit: empty string returns empty array" {
-  run jsplit ""
+@test "jq_split: empty string returns empty array" {
+  run jq_split ""
   assert_success
   assert_output '[]'
 }
 
-@test "jsplit: strips trailing newline" {
+@test "jq_split: strips trailing newline" {
   local input=$'a\nb\n'
-  run jsplit "$input"
+  run jq_split "$input"
   assert_success
   assert_output '["a","b"]'
 }
 
-@test "jsplit: skips blank lines" {
+@test "jq_split: skips blank lines" {
   local input=$'first\n\nsecond\n\nthird'
-  run jsplit "$input"
+  run jq_split "$input"
   assert_success
   assert_output '["first","second","third"]'
 }
 
-@test "jsplit: preserves spaces within lines" {
+@test "jq_split: preserves spaces within lines" {
   local input=$'hello world\nfoo bar'
-  run jsplit "$input"
+  run jq_split "$input"
   assert_success
   assert_output '["hello world","foo bar"]'
 }
 
-@test "jsplit: round-trips with jjoin" {
+@test "jq_split: round-trips with jq_join" {
   local input=$'v1.0.0\nv1.1.0\nv2.0.0'
   local array
-  array="$(jsplit "$input")"
-  run jjoin "$array" $'\n'
+  array="$(jq_split "$input")"
+  run jq_join "$array" $'\n'
   assert_success
   assert_output "$input"
 }
 
-@test "jsplit: splits on comma delimiter" {
-  run jsplit "a,b,c" ","
+@test "jq_split: splits on comma delimiter" {
+  run jq_split "a,b,c" ","
   assert_success
   assert_output '["a","b","c"]'
 }
 
-@test "jsplit: splits on colon delimiter" {
-  run jsplit "usr:bin:local" ":"
+@test "jq_split: splits on colon delimiter" {
+  run jq_split "usr:bin:local" ":"
   assert_success
   assert_output '["usr","bin","local"]'
 }
 
-@test "jsplit: splits on multi-char delimiter" {
-  run jsplit "one::two::three" "::"
+@test "jq_split: splits on multi-char delimiter" {
+  run jq_split "one::two::three" "::"
   assert_success
   assert_output '["one","two","three"]'
 }
 
-@test "jsplit: custom delimiter with single element" {
-  run jsplit "only" ","
+@test "jq_split: custom delimiter with single element" {
+  run jq_split "only" ","
   assert_success
   assert_output '["only"]'
 }

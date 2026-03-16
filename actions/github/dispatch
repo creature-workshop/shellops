@@ -87,14 +87,14 @@ require_token() {
 poll_and_dispatch() {
   local tag_opts dispatch_opts
 
-  tag_opts="$(jset "$(new_github_repo_options)" \
+  tag_opts="$(jq_set "$(new_github_repo_options)" \
     '.owner' "$ARG_OWNER" \
     '.repo'  "$ARG_REPO" \
     '.tag'   "$ARG_TAG" \
     '.token' "$GITHUB_TOKEN"
   )"
 
-  dispatch_opts="$(jset "$(new_github_dispatch_options)" \
+  dispatch_opts="$(jq_set "$(new_github_dispatch_options)" \
     '.owner'    "$ARG_OWNER" \
     '.repo'     "$ARG_REPO" \
     '.workflow' "$ARG_WORKFLOW" \
@@ -137,8 +137,8 @@ track_run() {
   }
 
   local run_url run_id
-  run_url="$(jget "$run_json" '.html_url')"
-  run_id="$(jget "$run_json" '.id')"
+  run_url="$(jq_get "$run_json" '.html_url')"
+  run_id="$(jq_get "$run_json" '.id')"
   log "Run: ${run_url}"
 
   if [[ "$FLAG_WAIT" = false ]]; then
@@ -146,7 +146,7 @@ track_run() {
   fi
 
   local run_opts
-  run_opts="$(jset "$(new_github_run_options)" \
+  run_opts="$(jq_set "$(new_github_run_options)" \
     '.owner'  "$ARG_OWNER" \
     '.repo'   "$ARG_REPO" \
     '.run_id' "$run_id" \
@@ -165,7 +165,7 @@ track_run() {
     exit 1
   }
 
-  conclusion="$(jget "$final_json" '.conclusion')"
+  conclusion="$(jq_get "$final_json" '.conclusion')"
   log "Run completed: ${conclusion}"
 
   [[ "$conclusion" = "success" ]]

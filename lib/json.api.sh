@@ -3,9 +3,9 @@
 :<<'DOC'
 Utility wrapper around JQ for bash readability and json string encoding consistency.
 
-Usage: jget <options json str> <jq query> [default value]
+Usage: jq_get <options json str> <jq query> [default value]
 DOC
-function jget() {
+function jq_get() {
   local json="$1"
   local query
   query="$(__json_api__normalize_path "$2")"
@@ -22,9 +22,9 @@ function jget() {
 :<<'DOC'
 Variadic setter function for jq
 
-Usage: jset "$json" '.<path1>' "val1" '.<path2>' "val2" ...
+Usage: jq_set "$json" '.<path1>' "val1" '.<path2>' "val2" ...
 DOC
-function jset() {
+function jq_set() {
   local json="$1"
   local expected_type="^(null|object|array)$"
   shift
@@ -63,13 +63,13 @@ function jset() {
 :<<'DOC'
 Variadic append function for jq arrays.
 
-Usage: jpush "$json" '{"a":1}' '{"b":2}' ...
-       jpush "$json" '.<path>' '{"a":1}' '{"b":2}' ...
+Usage: jq_push "$json" '{"a":1}' '{"b":2}' ...
+       jq_push "$json" '.<path>' '{"a":1}' '{"b":2}' ...
 
 When called with 2 args, appends to the root array.
 When called with 3+ args, the second arg is the jq path.
 DOC
-function jpush() {
+function jq_push() {
   local json="$1"
   local path unexpected_type
 
@@ -140,9 +140,9 @@ function __json_api__validate_path_type() {
 :<<'DOC'
   Helper function to dump a json object. Optionally accepts a filter to include/exclude keys as needed.
 
-  Usage: jdump <object> [filter]
+  Usage: jq_dump <object> [filter]
 DOC
-function jdump() {
+function jq_dump() {
   local object="$1"
   local filter="${2:-.}"
   jq "$filter" <<< "$object"
@@ -151,12 +151,12 @@ function jdump() {
 :<<'DOC'
 Maps a bash function over each element of a JSON array, returning a new JSON array.
 
-Usage: jmap callback_func "$json_array" [extra_args...]
+Usage: jq_map callback_func "$json_array" [extra_args...]
 
   Callback signature:
     callback "$element" [extra_args...] -> transformed element JSON
 DOC
-function jmap() {
+function jq_map() {
   local func="$1" json_array="$2"
   shift 2
   local extra=("$@")
@@ -165,21 +165,21 @@ function jmap() {
   while IFS= read -r element; do
     local transformed
     transformed=$("$func" "$element" "${extra[@]}")
-    result=$(jpush "$result" '.' "$transformed")
+    result=$(jq_push "$result" '.' "$transformed")
   done < <(jq -c '.[]' <<< "$json_array")
 
   echo "$result"
 }
 
 :<<'DOC'
-Like jmap, but passes the element index to the callback.
+Like jq_map, but passes the element index to the callback.
 
-Usage: jmapi callback_func "$json_array" [extra_args...]
+Usage: jq_mapi callback_func "$json_array" [extra_args...]
 
   Callback signature:
     callback "$element" "$index" [extra_args...] -> transformed element JSON
 DOC
-function jmapi() {
+function jq_mapi() {
   local func="$1" json_array="$2"
   shift 2
   local extra=("$@")
@@ -189,7 +189,7 @@ function jmapi() {
   while IFS= read -r element; do
     local transformed
     transformed=$("$func" "$element" "$index" "${extra[@]}")
-    result=$(jpush "$result" '.' "$transformed")
+    result=$(jq_push "$result" '.' "$transformed")
     ((index++))
   done < <(jq -c '.[]' <<< "$json_array")
 
@@ -199,12 +199,12 @@ function jmapi() {
 :<<'DOC'
 Reduces a JSON array through a bash function, threading an accumulator.
 
-Usage: jreduce callback_func "$json_array" initial_accumulator [extra_args...]
+Usage: jq_reduce callback_func "$json_array" initial_accumulator [extra_args...]
 
   Callback signature:
     callback "$accumulator" "$element" [extra_args...] -> new accumulator JSON
 DOC
-function jreduce() {
+function jq_reduce() {
   local func="$1" json_array="$2" accumulator="${3:-'{}'}"
   shift 3 2>/dev/null || shift $#
   local extra=("$@")
@@ -217,14 +217,14 @@ function jreduce() {
 }
 
 :<<'DOC'
-Like jreduce, but passes the element index to the callback.
+Like jq_reduce, but passes the element index to the callback.
 
-Usage: jreducei callback_func "$json_array" initial_accumulator [extra_args...]
+Usage: jq_reducei callback_func "$json_array" initial_accumulator [extra_args...]
 
   Callback signature:
     callback "$accumulator" "$element" "$index" [extra_args...] -> new accumulator JSON
 DOC
-function jreducei() {
+function jq_reducei() {
   local func="$1" json_array="$2" accumulator="${3:-'{}'}"
   shift 3 2>/dev/null || shift $#
   local extra=("$@")
@@ -241,14 +241,14 @@ function jreducei() {
 :<<'DOC'
 Iterates a JSON array, calling a bash function for each element.
 
-Unlike jmap, this does not collect results -- use for side-effectful operations.
+Unlike jq_map, this does not collect results -- use for side-effectful operations.
 
-Usage: jforeach callback_func "$json_array" [extra_args...]
+Usage: jq_foreach callback_func "$json_array" [extra_args...]
 
   Callback signature:
     callback "$element" [extra_args...]
 DOC
-function jforeach() {
+function jq_foreach() {
   local func="$1" json_array="$2"
   shift 2
   local extra=("$@")
@@ -259,14 +259,14 @@ function jforeach() {
 }
 
 :<<'DOC'
-Like jforeach, but passes the element index to the callback.
+Like jq_foreach, but passes the element index to the callback.
 
-Usage: jforeachi callback_func "$json_array" [extra_args...]
+Usage: jq_foreachi callback_func "$json_array" [extra_args...]
 
   Callback signature:
     callback "$element" "$index" [extra_args...]
 DOC
-function jforeachi() {
+function jq_foreachi() {
   local func="$1" json_array="$2"
   shift 2
   local extra=("$@")
@@ -281,14 +281,14 @@ function jforeachi() {
 :<<'DOC'
 Returns the first element of a JSON array where the callback returns 0 (true).
 
-Usage: jfind callback_func "$json_array" [extra_args...]
+Usage: jq_find callback_func "$json_array" [extra_args...]
 
   Callback signature:
     callback "$element" [extra_args...] -> return 0 for match, non-zero to skip
 
   Returns the matching element, or "null" if none matched.
 DOC
-function jfind() {
+function jq_find() {
   local func="$1" json_array="$2"
   shift 2
   local extra=("$@")
@@ -304,16 +304,16 @@ function jfind() {
 }
 
 :<<'DOC'
-Like jfind, but passes the element index to the callback.
+Like jq_find, but passes the element index to the callback.
 
-Usage: jfindi callback_func "$json_array" [extra_args...]
+Usage: jq_findi callback_func "$json_array" [extra_args...]
 
   Callback signature:
     callback "$element" "$index" [extra_args...] -> return 0 for match, non-zero to skip
 
   Returns the matching element, or "null" if none matched.
 DOC
-function jfindi() {
+function jq_findi() {
   local func="$1" json_array="$2"
   shift 2
   local extra=("$@")
@@ -333,10 +333,10 @@ function jfindi() {
 :<<'DOC'
 Extracts a single field from each element of a JSON array.
 
-Usage: jpluck "$json_array" '.name'
-       jpluck "$json_array" '.user.id'
+Usage: jq_pluck "$json_array" '.name'
+       jq_pluck "$json_array" '.user.id'
 DOC
-function jpluck() {
+function jq_pluck() {
   local json_array="$1"
   local field
   field="$(__json_api__normalize_path "$2")"
@@ -346,15 +346,15 @@ function jpluck() {
 :<<'DOC'
 Sums numeric values in a JSON array. Returns 0 for empty arrays.
 
-Usage: jsum "$json_array"
-       jsum "$(jpluck "$objects" '.score')"
+Usage: jq_sum "$json_array"
+       jq_sum "$(jq_pluck "$objects" '.score')"
 DOC
-function jsum() {
+function jq_sum() {
   local json_array="$1"
   local unexpected_type
   unexpected_type=$(__json_api__validate_path_type "$json_array" "." "^array$")
   if [[ -n "$unexpected_type" ]]; then
-    fatal "jsum: expected array, got '$unexpected_type'"
+    fatal "jq_sum: expected array, got '$unexpected_type'"
     return 1
   fi
 
@@ -364,10 +364,10 @@ function jsum() {
 :<<'DOC'
 Filters a JSON array, keeping only elements that match a jq condition.
 
-Usage: jfilter "$json_array" '. != null'
-       jfilter "$json_array" '.age > 18'
+Usage: jq_filter "$json_array" '. != null'
+       jq_filter "$json_array" '.age > 18'
 DOC
-function jfilter() {
+function jq_filter() {
   local json_array="$1" condition="$2"
   jq -c "[.[] | select($condition)]" <<< "$json_array"
 }
@@ -375,9 +375,9 @@ function jfilter() {
 :<<'DOC'
 Returns elements present in both JSON arrays.
 
-Usage: j_set_intersect "$array_a" "$array_b"
+Usage: jq_intersect "$array_a" "$array_b"
 DOC
-function j_set_intersect() {
+function jq_intersect() {
   local a="$1" b="$2"
   jq -c --argjson b "$b" '[.[] | select(. as $l | $b | index($l))]' <<< "$a"
 }
@@ -385,9 +385,9 @@ function j_set_intersect() {
 :<<'DOC'
 Returns elements in the first JSON array that are not in the second.
 
-Usage: j_set_difference "$array_a" "$array_b"
+Usage: jq_difference "$array_a" "$array_b"
 DOC
-function j_set_difference() {
+function jq_difference() {
   local a="$1" b="$2"
   jq -c --argjson b "$b" '[.[] | select(. as $l | $b | index($l) | not)]' <<< "$a"
 }
@@ -395,9 +395,9 @@ function j_set_difference() {
 :<<'DOC'
 Concatenates two JSON arrays.
 
-Usage: jconcat "$array_a" "$array_b"
+Usage: jq_concat "$array_a" "$array_b"
 DOC
-function jconcat() {
+function jq_concat() {
   local a="$1" b="$2"
   jq -c --argjson b "$b" '. + $b' <<< "$a"
 }
@@ -405,12 +405,12 @@ function jconcat() {
 :<<'DOC'
 Joins a JSON string array into a single string.
 
-Usage: jjoin "\$json_array" ", "
-       jjoin "\$json_array" " " '"\`\(.)\`"'
+Usage: jq_join "\$json_array" ", "
+       jq_join "\$json_array" " " '"\`\(.)\`"'
 
 Optional third arg is a jq expression applied to each element before joining.
 DOC
-function jjoin() {
+function jq_join() {
   local json_array="$1" separator="${2:-}" template="${3:-.}"
   jq -r --arg sep "$separator" "map($template) | join(\$sep)" <<< "$json_array"
 }
@@ -419,10 +419,10 @@ function jjoin() {
 Splits a string on a delimiter and returns a JSON string array.
 Defaults to newline if no delimiter is given.
 
-Usage: jsplit "$lines"
-       jsplit "a,b,c" ","
+Usage: jq_split "$lines"
+       jq_split "a,b,c" ","
 DOC
-function jsplit() {
+function jq_split() {
   local input="$1"
   local delimiter="${2-}"
 
@@ -436,17 +436,17 @@ function jsplit() {
 :<<'DOC'
 Returns true (0) if the value is neither "null" nor empty.
 
-Usage: jdefined "$value"
+Usage: jq_defined "$value"
 DOC
-function jdefined() {
+function jq_defined() {
   [[ "$1" != "null" && -n "$1" ]]
 }
 
 :<<'DOC'
 Returns the length of a JSON array, object (key count), or string.
 
-Usage: jlen "$json"
+Usage: jq_len "$json"
 DOC
-function jlen() {
+function jq_len() {
   jq 'length' <<< "$1"
 }
