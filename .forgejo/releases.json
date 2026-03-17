@@ -2,21 +2,21 @@
   "groups": [
     {
       "header": "Impact",
-      "labels": ["breaking", "deprecated"]
+      "labels": ["crit/breaking", "crit/removal"]
     },
     {
       "header": "Development",
-      "labels": ["enhancement", "bug"]
+      "labels": ["type/feature", "type/fix"]
     },
     {
       "header": "Quality",
-      "labels": ["security", "performance", "testing"]
+      "labels": ["quality/security", "quality/perf", "quality/test"]
     },
     {
       "header": "Support",
-      "labels": ["docs", "chore", "refactor", "dependencies", "ci"]
+      "labels": ["ops/docs", "ops/chore", "lifecycle/refactor", "lifecycle/deprecation", "ops/deps", "ops/cicd"]
     }
   ],
-  "skip": ["skip-changelog"],
+  "skip": ["meta/skip-changelog"],
   "default_group": "Support"
 }

@@ -334,3 +334,91 @@ function previous_tag() {
   local current="${1:-HEAD}"
   git describe --tags --abbrev=0 "${current}^" 2>/dev/null
 }
+
+:<<'DOC'
+Finds the most recent tag in the same release channel as the given tag.
+
+Channels group tags by their release type:
+  - Prerelease (dev/alpha/beta/rc): same major.minor.patch and pre_type
+  - Patch: same major.minor, release tags only
+  - Minor: same major, release tags with patch == 0
+  - Major: release tags with minor == 0 and patch == 0
+
+Returns empty string when no previous channel tag exists.
+
+Usage: previous_channel_tag "v2.0.3"         # -> "v2.0.2"
+       previous_channel_tag "v3.0.1-dev.2"   # -> "v3.0.1-dev.1"
+       previous_channel_tag "v2.1.0"         # -> "v2.0.0"
+DOC
+function previous_channel_tag() {
+  local current="$1"
+  local stripped="${current#v}"
+  # shellcheck disable=SC2034
+  local -A cur
+  parse_version "$stripped" cur
+
+  local release_type
+  release_type="$(get_release_type "$stripped")"
+
+  local tag
+  while IFS= read -r tag; do
+    [[ -z "$tag" ]] && continue
+    is_valid_semver "$tag" || continue
+
+    local cmp
+    cmp="$(compare_versions "${tag#v}" "$stripped")"
+    [[ "$cmp" != "1" ]] && continue
+
+    if __versions_api__is_same_channel "${tag#v}" cur "$release_type"; then
+      echo "$tag"
+      return
+    fi
+  done < <(git tag --sort=-v:refname)
+}
+
+:<<'DOC'
+Returns the hash of the repository's initial commit.
+
+Usage: initial_commit  # -> "abc123..."
+DOC
+function initial_commit() {
+  git rev-list --max-parents=0 HEAD
+}
+
+function __versions_api__is_same_channel() {
+  local tag_version="$1"
+  local -n __chan_cur__="$2"
+  local release_type="$3"
+
+  local -A candidate
+  if ! parse_version "$tag_version" candidate; then
+    return 1
+  fi
+
+  case "$release_type" in
+    dev|alpha|beta|rc)
+      [[ "${candidate[major]}" == "${__chan_cur__[major]}" &&
+         "${candidate[minor]}" == "${__chan_cur__[minor]}" &&
+         "${candidate[patch]}" == "${__chan_cur__[patch]}" &&
+         "${candidate[pre_type]}" == "${__chan_cur__[pre_type]}" ]]
+      ;;
+    patch)
+      [[ "${candidate[major]}" == "${__chan_cur__[major]}" &&
+         "${candidate[minor]}" == "${__chan_cur__[minor]}" &&
+         -z "${candidate[pre_type]}" ]]
+      ;;
+    minor)
+      [[ "${candidate[major]}" == "${__chan_cur__[major]}" &&
+         "${candidate[patch]}" == "0" &&
+         -z "${candidate[pre_type]}" ]]
+      ;;
+    major)
+      [[ "${candidate[minor]}" == "0" &&
+         "${candidate[patch]}" == "0" &&
+         -z "${candidate[pre_type]}" ]]
+      ;;
+    *)
+      return 1
+      ;;
+  esac
+}

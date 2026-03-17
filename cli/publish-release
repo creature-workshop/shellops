@@ -128,10 +128,9 @@ function build_body() {
   local tag="$1"
   local prev_tag commits prs grouped doc
 
-  prev_tag="$(previous_tag "$tag")"
+  prev_tag="$(previous_channel_tag "$tag")"
   if [[ -z "$prev_tag" ]]; then
-    echo "Initial release."
-    return
+    prev_tag="$(initial_commit)"
   fi
 
   commits="$(list_commits "$prev_tag" "$tag")"
