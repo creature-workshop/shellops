@@ -26,21 +26,21 @@ jobs:
           echo "SHELLOPS_DIR=$(pwd)" >> $GITHUB_ENV
 
       - name: configure-git
-        run: action git config "Blizz" "blizz@kernelle-soft.com"
+        run: ./action git config "Blizz" "blizz@kernelle-soft.com"
 
       - name: configure-signing
         env:
           BLIZZ_SIGNING_KEY: ${{ secrets.BLIZZ_SIGNING_KEY }}
-        run: action git sign "$BLIZZ_SIGNING_KEY"
+        run: ./action git sign "$BLIZZ_SIGNING_KEY"
 
       - name: authenticate-git
-        run: action git auth "blizz" "${{ secrets.BLIZZ_TOKEN }}"
+        run: ./action git auth "blizz" "${{ secrets.BLIZZ_TOKEN }}"
 
       - name: bump-version
         run: |
           BUMP_FLAG="${{ inputs.bump != 'auto' && inputs.bump != '' && format('--{0}', inputs.bump) || '' }}"
           VERSION=$(cli/git-bump --dry-run $BUMP_FLAG) || { echo "No bump needed, skipping release."; exit 0; }
-          action git version-guard "v${VERSION}" || exit 0
+          ./action git version-guard "v${VERSION}" || exit 0
           echo "$VERSION" > .version
 
           cli/sync-manifest "$VERSION"
