@@ -656,6 +656,55 @@ is_at_even_index() {
 }
 
 # ==========================================================================
+# jq_project
+# ==========================================================================
+
+@test "jq_project: picks named fields from each element" {
+  local input='[{"name":"a","color":"red","extra":1},{"name":"b","color":"blue","extra":2}]'
+  run jq_project "$input" '{name, color}'
+  assert_success
+  assert_output '[{"name":"a","color":"red"},{"name":"b","color":"blue"}]'
+}
+
+@test "jq_project: supports field renaming" {
+  local input='[{"name":"a","color":"red"}]'
+  run jq_project "$input" '{label: .name, hex: .color}'
+  assert_success
+  assert_output '[{"label":"a","hex":"red"}]'
+}
+
+@test "jq_project: empty array returns empty array" {
+  run jq_project '[]' '{name, color}'
+  assert_success
+  assert_output '[]'
+}
+
+@test "jq_project: rejects bare path" {
+  run jq_project '[{"name":"a"}]' '.name'
+  assert_failure
+}
+
+@test "jq_project: rejects empty constructor" {
+  run jq_project '[{"name":"a"}]' '{}'
+  assert_failure
+}
+
+@test "jq_project: rejects raw jq filter" {
+  run jq_project '[{"name":"a","score":1}]' 'map(.score)'
+  assert_failure
+}
+
+@test "jq_project: type guard rejects object" {
+  run jq_project '{"a":1}' '{a}'
+  assert_failure
+}
+
+@test "jq_project: type guard rejects string" {
+  run jq_project '"hello"' '{name}'
+  assert_failure
+}
+
+# ==========================================================================
 # jq_sum
 # ==========================================================================
 
@@ -1042,4 +1091,36 @@ is_at_even_index() {
   run jq_merge '{}' '{}'
   assert_success
   assert_output '{}'
+}
+
+# ==========================================================================
+# jq_entries
+# ==========================================================================
+
+@test "jq_entries: converts object to key-value array" {
+  run jq_entries '{"a":1,"b":2}'
+  assert_success
+  assert_output '[{"key":"a","value":1},{"key":"b","value":2}]'
+}
+
+@test "jq_entries: empty object returns empty array" {
+  run jq_entries '{}'
+  assert_success
+  assert_output '[]'
+}
+
+@test "jq_entries: nested values are preserved" {
+  run jq_entries '{"x":{"nested":true}}'
+  assert_success
+  assert_output '[{"key":"x","value":{"nested":true}}]'
+}
+
+@test "jq_entries: type guard rejects array" {
+  run jq_entries '[1,2,3]'
+  assert_failure
+}
+
+@test "jq_entries: type guard rejects string" {
+  run jq_entries '"hello"'
+  assert_failure
 }

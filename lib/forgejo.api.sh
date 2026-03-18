@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
 
 :<<'DOC'
-Forgejo API client for releases and pull request metadata.
+Forgejo API client for releases, pull requests, and label management.
 Depends on manifest.api.sh for default owner/repo values.
 DOC
 
-import "$SHELLOPS_DIR/lib/manifest.api.sh"
+import \
+  "$SHELLOPS_DIR/lib/manifest.api.sh" \
+  "$SHELLOPS_DIR/lib/http.api.sh"
 
 __forgejo_api__BASE="${FORGEJO_API_BASE:-https://creature-workshop.kernelle-soft.com}"
 __forgejo_api__RELEASE_ENDPOINT="/api/v1/repos/:owner:/:repo:/releases"
 __forgejo_api__UPLOAD_ENDPOINT="/api/v1/repos/:owner:/:repo:/releases/:release_id:/assets?name=:filename:"
 __forgejo_api__PULL_REQUEST_ENDPOINT="/api/v1/repos/:owner:/:repo:/pulls/:pr_number:"
+__forgejo_api__LABELS_ENDPOINT="/api/v1/repos/:owner:/:repo:/labels"
+__forgejo_api__LABEL_ENDPOINT="/api/v1/repos/:owner:/:repo:/labels/:label_id:"
 
 :<<'DOC'
 Creates default release options populated with owner/repo from manifest.json.
@@ -119,11 +123,7 @@ function get_pull_request() {
   local options endpoint token
   options="$1"
 
-  token="$(jq_get "$options" '.token')"
-  if [[ -z "$token" ]]; then
-    error "No authorization token set"
-    return 1
-  fi
+  token="$(__forgejo_api__validate_token "$options")" || return 1
 
   endpoint="$(__forgejo_api__pull_request_endpoint "$options")"
   if [[ -z "$endpoint" ]]; then
@@ -177,11 +177,7 @@ function create_release() {
   local options endpoint token body result
   options="$1"
 
-  token="$(jq_get "$options" '.token')"
-  if [[ -z "$token" ]]; then
-    error "No authorization token set"
-    return 1
-  fi
+  token="$(__forgejo_api__validate_token "$options")" || return 1
 
   endpoint="$(__forgejo_api__release_endpoint "$options")"
   if [[ -z "$endpoint" ]]; then
@@ -223,11 +219,7 @@ function upload_artifact() {
     return 1
   fi
 
-  token="$(jq_get "$options" '.token')"
-  if [[ -z "$token" ]]; then
-    error "No authorization token set"
-    return 1
-  fi
+  token="$(__forgejo_api__validate_token "$options")" || return 1
 
   endpoint="$(__forgejo_api__upload_endpoint "$options")"
   if [[ -z "$endpoint" ]]; then
@@ -244,4 +236,137 @@ function upload_artifact() {
   )"
 
   echo "$result"
+}
+
+# ── Label operations ─────────────────────────────────────────────────
+
+:<<'DOC'
+Creates default label options populated with owner/repo from manifest.json.
+
+Usage: new_label_options
+DOC
+function new_label_options() {
+  jq_set "{}" \
+    '.owner' "$(manifest_get org)" \
+    '.repo'  "$(manifest_get repo)" \
+    '.token' ""
+}
+
+function __forgejo_api__labels_endpoint() {
+  local options="$1"
+  local owner repo endpoint
+
+  owner="$(jq_get "$options" '.owner')"
+  repo="$(jq_get "$options" '.repo')"
+
+  if [[ -z "$owner" || -z "$repo" ]]; then
+    error "Cannot format labels endpoint. Missing owner or repo: $(jq_dump "$options" 'del(.token)')"
+    return 1
+  fi
+
+  endpoint="${__forgejo_api__BASE}${__forgejo_api__LABELS_ENDPOINT}"
+  endpoint="${endpoint//:owner:/$owner}"
+  endpoint="${endpoint//:repo:/$repo}"
+  echo "$endpoint"
+}
+
+function __forgejo_api__label_endpoint() {
+  local options="$1"
+  local owner repo label_id endpoint
+
+  owner="$(jq_get "$options" '.owner')"
+  repo="$(jq_get "$options" '.repo')"
+  label_id="$(jq_get "$options" '.label_id')"
+
+  if [[ -z "$owner" || -z "$repo" || -z "$label_id" ]]; then
+    error "Cannot format label endpoint. Missing owner, repo, or label_id: $(jq_dump "$options" 'del(.token)')"
+    return 1
+  fi
+
+  endpoint="${__forgejo_api__BASE}${__forgejo_api__LABEL_ENDPOINT}"
+  endpoint="${endpoint//:owner:/$owner}"
+  endpoint="${endpoint//:repo:/$repo}"
+  endpoint="${endpoint//:label_id:/$label_id}"
+  echo "$endpoint"
+}
+
+function __forgejo_api__validate_token() {
+  local options="$1"
+  local token
+
+  token="$(jq_get "$options" '.token')"
+  if [[ -z "$token" ]]; then
+    error "No authorization token set"
+    return 1
+  fi
+
+  echo "$token"
+}
+
+:<<'DOC'
+Lists all repository labels, handling pagination automatically.
+
+Usage: forgejo_list_labels "$label_options"
+DOC
+function forgejo_list_labels() {
+  local options="$1"
+  local token endpoint
+
+  token="$(__forgejo_api__validate_token "$options")" || return 1
+  endpoint="$(__forgejo_api__labels_endpoint "$options")" || return 1
+
+  local page=1 limit=50 all_labels="[]"
+
+  while true; do
+    local result query
+    query="page=${page}&limit=${limit}"
+    result="$(http_request "GET" "${endpoint}?${query}" "token $token")" || return 1
+
+    local count
+    count="$(jq_len "$result")"
+    all_labels="$(jq_concat "$all_labels" "$result")"
+
+    if (( count < limit )); then
+      break
+    fi
+    (( page++ ))
+  done
+
+  echo "$all_labels"
+}
+
+:<<'DOC'
+Creates a label on the repository.
+
+Usage: forgejo_create_label "$label_options" "$label_data"
+
+  label_data is a JSON object with: name, color, description
+DOC
+function forgejo_create_label() {
+  local options="$1" label_data="$2"
+  local token endpoint body
+
+  token="$(__forgejo_api__validate_token "$options")" || return 1
+  endpoint="$(__forgejo_api__labels_endpoint "$options")" || return 1
+  body="$(jq_dump "$label_data" '{name, color, description}')"
+
+  http_request "POST" "$endpoint" "token $token" "$body"
+}
+
+:<<'DOC'
+Updates a label on the repository.
+
+Usage: forgejo_edit_label "$label_options" "$edit_data"
+
+  label_options must include .label_id
+  edit_data is a JSON object with any of: name, color, description, is_archived
+DOC
+function forgejo_edit_label() {
+  local options="$1" edit_data="$2"
+  local token endpoint
+
+  token="$(__forgejo_api__validate_token "$options")" || return 1
+  endpoint="$(__forgejo_api__label_endpoint "$options")" || return 1
+
+  http_request "PATCH" "$endpoint" "token $token" "$edit_data"
 }

@@ -36,6 +36,9 @@ jobs:
       - name: authenticate-git
         run: ./action git auth "blizz" "${{ secrets.BLIZZ_TOKEN }}"
 
+      - name: sync-labels
+        run: ./action forgejo sync-labels
+
       - name: bump-version
         run: |
           BUMP_FLAG="${{ inputs.bump != 'auto' && inputs.bump != '' && format('--{0}', inputs.bump) || '' }}"

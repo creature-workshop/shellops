@@ -344,6 +344,30 @@ function jq_pluck() {
 }
 
 :<<'DOC'
+Projects each element of a JSON array through an object constructor.
+
+Usage: jq_project "$json_array" "{name, color, description}"
+       jq_project "$json_array" "{label: .name, hex: .color}"
+DOC
+function jq_project() {
+  local json_array="$1" projection="$2"
+
+  if [[ ! "$projection" =~ ^\{.+\}$ ]]; then
+    fatal "jq_project: expected object constructor (e.g. {name, color}), got '$projection'"
+    return 1
+  fi
+
+  local unexpected_type
+  unexpected_type=$(__json_api__validate_path_type "$json_array" "." "^array$")
+  if [[ -n "$unexpected_type" ]]; then
+    fatal "jq_project: expected array, got '$unexpected_type'"
+    return 1
+  fi
+
+  jq -c "[.[] | $projection]" <<< "$json_array"
+}
+
+:<<'DOC'
 Sums numeric values in a JSON array. Returns 0 for empty arrays.
 
 Usage: jq_sum "$json_array"
@@ -410,6 +434,25 @@ DOC
 function jq_merge() {
   local a="$1" b="$2"
   jq -cn --argjson a "$a" --argjson b "$b" '$a + $b'
+}
+
+:<<'DOC'
+Converts a JSON object into an array of {key, value} entries.
+
+Usage: jq_entries "$json_object"
+
+Returns: [{"key":"k1","value":"v1"}, ...]
+DOC
+function jq_entries() {
+  local json="$1"
+  local unexpected_type
+  unexpected_type=$(__json_api__validate_path_type "$json" "." "^object$")
+  if [[ -n "$unexpected_type" ]]; then
+    fatal "jq_entries: expected object, got '$unexpected_type'"
+    return 1
+  fi
+
+  jq -c '[to_entries[]]' <<< "$json"
 }
 
 :<<'DOC'
