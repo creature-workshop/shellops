@@ -13,6 +13,34 @@
       "type": "integer",
       "minimum": 0,
       "description": "Total number of releases published."
+    },
+    "labels": {
+      "type": "object",
+      "description": "Repo-specific label extensions merged with the org-wide base.",
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "Flat form: items only (extending a base category).",
+            "additionalProperties": { "type": "string" },
+            "minProperties": 1
+          },
+          {
+            "type": "object",
+            "description": "Full form: net-new category with required color.",
+            "required": ["color", "items"],
+            "properties": {
+              "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+              "items": {
+                "type": "object",
+                "additionalProperties": { "type": "string" },
+                "minProperties": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        ]
+      }
     }
   },
   "additionalProperties": true

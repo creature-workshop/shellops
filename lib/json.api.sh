@@ -403,6 +403,16 @@ function jq_concat() {
 }
 
 :<<'DOC'
+Shallow-merges two JSON objects. Right-side wins on key conflicts.
+
+Usage: jq_merge "$object_a" "$object_b"
+DOC
+function jq_merge() {
+  local a="$1" b="$2"
+  jq -cn --argjson a "$a" --argjson b "$b" '$a + $b'
+}
+
+:<<'DOC'
 Joins a JSON string array into a single string.
 
 Usage: jq_join "\$json_array" ", "
@@ -431,6 +441,21 @@ function jq_split() {
   fi
 
   jq -c -R -s --arg d "$delimiter" '[rtrimstr("\n") | split($d) | .[] | select(length > 0)]' <<< "$input"
+}
+
+:<<'DOC'
+Returns the JSON type of a value at the given path.
+
+Usage: jq_typeof "$json"
+       jq_typeof "$json" '.field'
+
+Returns one of: object, array, string, number, boolean, null
+DOC
+function jq_typeof() {
+  local json="$1"
+  local path
+  path="$(__json_api__normalize_path "${2:-.}")"
+  jq -r "$path | type" <<< "$json"
 }
 
 :<<'DOC'

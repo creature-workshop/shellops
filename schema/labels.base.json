@@ -1,0 +1,75 @@
+{
+  "crit": {
+    "color": "#aa2222",
+    "items": {
+      "breaking": "Introduces breaking API changes",
+      "removal": "Removes existing functionality"
+    }
+  },
+  "type": {
+    "color": "#447755",
+    "items": {
+      "feature": "New functionality",
+      "fix": "Bug fix"
+    }
+  },
+  "quality": {
+    "color": "#446655",
+    "items": {
+      "perf": "Performance improvement",
+      "security": "Security hardening",
+      "test": "Test coverage or infrastructure"
+    }
+  },
+  "ops": {
+    "color": "#666688",
+    "items": {
+      "chore": "Maintenance task",
+      "cicd": "CI/CD pipeline changes",
+      "deps": "Dependency update",
+      "docs": "Documentation"
+    }
+  },
+  "lifecycle": {
+    "color": "#554422",
+    "items": {
+      "deprecation": "Marks functionality for future removal",
+      "refactor": "Code restructuring without behavior change"
+    }
+  },
+  "meta": {
+    "color": "#555566",
+    "items": {
+      "skip-changelog": "Exclude from release notes"
+    }
+  },
+  "blizz": {
+    "color": "#6644aa",
+    "items": {
+      "candidate": "Under review by Blizz",
+      "greenlit": "Approved by Blizz",
+      "recommend-close": "Blizz recommends closing",
+      "rejected": "Rejected by Blizz"
+    }
+  },
+  "community": {
+    "color": "#aa5544",
+    "items": {
+      "good-first-issue": "Suitable for new contributors",
+      "help-wanted": "Open for external contribution"
+    }
+  },
+  "shame": {
+    "color": "#ff1493",
+    "items": {
+      "assignee": "Missing assignee",
+      "description": "Missing description",
+      "labels": "Missing labels",
+      "reviewer": "Missing reviewer"
+    }
+  },
+  "area": {
+    "color": "#4477aa",
+    "items": {}
+  }
+}

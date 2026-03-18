@@ -9,5 +9,15 @@
     "major": "JSON API Standardized Naming",
     "minor": "AI Driven Review",
     "patch": ""
+  },
+  "labels": {
+    "area": {
+      "actions": "Woodpecker CI actions",
+      "cli": "CLI subcommands",
+      "init": "Project initialization",
+      "lib": "Shared libraries",
+      "schema": "JSON schemas",
+      "dispatchers": "The shell/ops and shell/action CLI dispatchers"
+    }
   }
 }

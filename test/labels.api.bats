@@ -1,0 +1,178 @@
+#!/usr/bin/env bats
+
+setup() {
+  load helpers/setup.bash
+
+  TEST_PROJ="$(mktemp -d)"
+  export PROJ="$TEST_PROJ"
+}
+
+teardown() {
+  rm -rf "$TEST_PROJ"
+}
+
+write_manifest() {
+  echo "$1" > "$TEST_PROJ/manifest.json"
+}
+
+# ==========================================================================
+# merged_labels: backwards compatibility
+# ==========================================================================
+
+@test "merged_labels: returns base unchanged when manifest has no labels" {
+  write_manifest '{"org":"test","repo":"test"}'
+
+  run merged_labels
+  assert_success
+
+  local area_items
+  area_items="$(jq '.area.items | length' <<< "$output")"
+  assert_equal "$area_items" "0"
+
+  local crit_color
+  crit_color="$(jq -r '.crit.color' <<< "$output")"
+  assert_equal "$crit_color" "#aa2222"
+}
+
+@test "merged_labels: returns all base categories" {
+  write_manifest '{"org":"test","repo":"test"}'
+
+  run merged_labels
+  assert_success
+
+  local count
+  count="$(jq 'keys | length' <<< "$output")"
+  assert_equal "$count" "10"
+}
+
+# ==========================================================================
+# merged_labels: flat form (extending base categories)
+# ==========================================================================
+
+@test "merged_labels: flat form adds items to existing base category" {
+  write_manifest '{"labels":{"area":{"cli":"CLI subcommands","lib":"Shared libraries"}}}'
+
+  run merged_labels
+  assert_success
+
+  local cli_desc
+  cli_desc="$(jq -r '.area.items.cli' <<< "$output")"
+  assert_equal "$cli_desc" "CLI subcommands"
+
+  local lib_desc
+  lib_desc="$(jq -r '.area.items.lib' <<< "$output")"
+  assert_equal "$lib_desc" "Shared libraries"
+}
+
+@test "merged_labels: flat form preserves base color" {
+  write_manifest '{"labels":{"area":{"cli":"CLI subcommands"}}}'
+
+  run merged_labels
+  assert_success
+
+  local color
+  color="$(jq -r '.area.color' <<< "$output")"
+  assert_equal "$color" "#4477aa"
+}
+
+@test "merged_labels: flat form repo description wins on conflict" {
+  write_manifest '{"labels":{"quality":{"test":"Repo-specific test description"}}}'
+
+  run merged_labels
+  assert_success
+
+  local desc
+  desc="$(jq -r '.quality.items.test' <<< "$output")"
+  assert_equal "$desc" "Repo-specific test description"
+}
+
+@test "merged_labels: flat form unions items with base" {
+  write_manifest '{"labels":{"quality":{"coverage":"Test coverage metrics"}}}'
+
+  run merged_labels
+  assert_success
+
+  local perf_desc
+  perf_desc="$(jq -r '.quality.items.perf' <<< "$output")"
+  assert_equal "$perf_desc" "Performance improvement"
+
+  local coverage_desc
+  coverage_desc="$(jq -r '.quality.items.coverage' <<< "$output")"
+  assert_equal "$coverage_desc" "Test coverage metrics"
+}
+
+# ==========================================================================
+# merged_labels: full form (net-new categories)
+# ==========================================================================
+
+@test "merged_labels: full form adds net-new category with color" {
+  write_manifest '{"labels":{"platform":{"color":"#33aa88","items":{"linux":"Linux support","macos":"macOS support"}}}}'
+
+  run merged_labels
+  assert_success
+
+  local color
+  color="$(jq -r '.platform.color' <<< "$output")"
+  assert_equal "$color" "#33aa88"
+
+  local linux_desc
+  linux_desc="$(jq -r '.platform.items.linux' <<< "$output")"
+  assert_equal "$linux_desc" "Linux support"
+}
+
+@test "merged_labels: full form on existing base category uses base color" {
+  write_manifest '{"labels":{"crit":{"color":"#000000","items":{"security":"Critical security issue"}}}}'
+
+  run merged_labels
+  assert_success
+
+  local color
+  color="$(jq -r '.crit.color' <<< "$output")"
+  assert_equal "$color" "#aa2222"
+
+  local sec_desc
+  sec_desc="$(jq -r '.crit.items.security' <<< "$output")"
+  assert_equal "$sec_desc" "Critical security issue"
+}
+
+# ==========================================================================
+# merged_labels: mixed forms
+# ==========================================================================
+
+@test "merged_labels: handles flat and full form in same manifest" {
+  write_manifest '{"labels":{"area":{"cli":"CLI"},"platform":{"color":"#33aa88","items":{"linux":"Linux"}}}}'
+
+  run merged_labels
+  assert_success
+
+  local area_cli
+  area_cli="$(jq -r '.area.items.cli' <<< "$output")"
+  assert_equal "$area_cli" "CLI"
+
+  local plat_color
+  plat_color="$(jq -r '.platform.color' <<< "$output")"
+  assert_equal "$plat_color" "#33aa88"
+}
+
+# ==========================================================================
+# merged_labels: error cases
+# ==========================================================================
+
+@test "merged_labels: errors on net-new category without color" {
+  write_manifest '{"labels":{"bogus":{"oops":"no color defined"}}}'
+
+  run merged_labels
+  assert_failure
+  assert_output --partial "not in base and missing color"
+  assert_output --partial "bogus"
+}
+
+@test "merged_labels: errors when base file is missing" {
+  write_manifest '{"labels":{"area":{"cli":"CLI"}}}'
+
+  __labels_api__BASE_FILE="/nonexistent/labels.base.json"
+
+  run merged_labels
+  assert_failure
+  assert_output --partial "Base label file not found"
+}

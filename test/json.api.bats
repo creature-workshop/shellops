@@ -957,3 +957,89 @@ is_at_even_index() {
   assert_success
   assert_output '["only"]'
 }
+
+# ==========================================================================
+# jq_typeof
+# ==========================================================================
+
+@test "jq_typeof: returns object for object" {
+  run jq_typeof '{"a":1}'
+  assert_success
+  assert_output "object"
+}
+
+@test "jq_typeof: returns array for array" {
+  run jq_typeof '[1,2,3]'
+  assert_success
+  assert_output "array"
+}
+
+@test "jq_typeof: returns string for string" {
+  run jq_typeof '"hello"'
+  assert_success
+  assert_output "string"
+}
+
+@test "jq_typeof: returns number for number" {
+  run jq_typeof '42'
+  assert_success
+  assert_output "number"
+}
+
+@test "jq_typeof: returns null for null" {
+  run jq_typeof 'null'
+  assert_success
+  assert_output "null"
+}
+
+@test "jq_typeof: returns boolean for boolean" {
+  run jq_typeof 'true'
+  assert_success
+  assert_output "boolean"
+}
+
+@test "jq_typeof: returns type at nested path" {
+  run jq_typeof '{"a":{"b":[1,2]}}' '.a.b'
+  assert_success
+  assert_output "array"
+}
+
+@test "jq_typeof: returns null for missing path" {
+  run jq_typeof '{"a":1}' '.b'
+  assert_success
+  assert_output "null"
+}
+
+# ==========================================================================
+# jq_merge
+# ==========================================================================
+
+@test "jq_merge: combines two objects" {
+  run jq_merge '{"a":1}' '{"b":2}'
+  assert_success
+  assert_output '{"a":1,"b":2}'
+}
+
+@test "jq_merge: right side wins on conflict" {
+  run jq_merge '{"a":1,"b":2}' '{"b":99}'
+  assert_success
+  assert_output '{"a":1,"b":99}'
+}
+
+@test "jq_merge: empty left returns right" {
+  run jq_merge '{}' '{"a":1}'
+  assert_success
+  assert_output '{"a":1}'
+}
+
+@test "jq_merge: empty right returns left" {
+  run jq_merge '{"a":1}' '{}'
+  assert_success
+  assert_output '{"a":1}'
+}
+
+@test "jq_merge: both empty returns empty" {
+  run jq_merge '{}' '{}'
+  assert_success
+  assert_output '{}'
+}

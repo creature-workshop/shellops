@@ -1,0 +1,186 @@
+#!/usr/bin/env bats
+
+setup() {
+  load helpers/setup.bash
+
+  TEST_PROJ="$(mktemp -d)"
+  export PROJ="$TEST_PROJ"
+
+  import "$SHELLOPS_DIR/lib/manifest.api.sh"
+
+  write_test_manifest
+}
+
+teardown() {
+  rm -rf "$TEST_PROJ"
+}
+
+write_test_manifest() {
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{
+  "command-name": "testcli",
+  "org": "test-org",
+  "repo": "test-repo",
+  "latest": "1.2.3-dev.1",
+  "stable": "1.2.0",
+  "releases": 5,
+  "naming": {
+    "major": "Big Release",
+    "minor": "Small Update",
+    "patch": "Hotfix"
+  },
+  "engines": {
+    "godot": {
+      "version": "4.3",
+      "url": "https://godotengine.org",
+      "supported": ["4.2", "4.3"]
+    }
+  },
+  "labels": {
+    "area": {
+      "cli": "CLI tools",
+      "lib": "Libraries"
+    }
+  }
+}
+JSON
+}
+
+# ==========================================================================
+# manifest_get: scalar fields
+# ==========================================================================
+
+@test "manifest_get: reads simple string field" {
+  run manifest_get org
+  assert_success
+  assert_output "test-org"
+}
+
+@test "manifest_get: reads hyphenated field via schema mapping" {
+  run manifest_get command_name
+  assert_success
+  assert_output "testcli"
+}
+
+@test "manifest_get: reads nested field" {
+  run manifest_get major_name
+  assert_success
+  assert_output "Big Release"
+}
+
+@test "manifest_get: reads numeric field as string" {
+  run manifest_get releases
+  assert_success
+  assert_output "5"
+}
+
+@test "manifest_get: reads compound expression" {
+  run manifest_get godot_supported
+  assert_success
+  assert_output "4.2,4.3"
+}
+
+@test "manifest_get: errors on unknown key" {
+  run manifest_get nonexistent_key
+  assert_failure
+  assert_output --partial "Unknown manifest.json key"
+}
+
+@test "manifest_get: errors on null or missing field" {
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{
+  "org": null
+}
+JSON
+  __manifest_api_cache=()
+
+  run manifest_get org
+  assert_failure
+  assert_output --partial "null or missing"
+}
+
+@test "manifest_get: caches value on repeated access" {
+  manifest_get org > /dev/null
+
+  echo '{"org": "changed-org"}' > "$TEST_PROJ/manifest.json"
+
+  run manifest_get org
+  assert_output "test-org"
+}
+
+# ==========================================================================
+# manifest_get: function dispatch
+# ==========================================================================
+
+@test "manifest_get: dispatches to function for labels key" {
+  run manifest_get labels
+  assert_success
+
+  local area_cli
+  area_cli="$(jq -r '.area.items.cli' <<< "$output")"
+  assert_equal "$area_cli" "CLI tools"
+}
+
+@test "manifest_get: function result includes base categories" {
+  run manifest_get labels
+  assert_success
+
+  local crit_color
+  crit_color="$(jq -r '.crit.color' <<< "$output")"
+  assert_equal "$crit_color" "#aa2222"
+}
+
+@test "manifest_get: caches function result" {
+  manifest_get labels > /dev/null
+
+  echo '{"labels": {"area": {"new-item": "added after cache"}}}' > "$TEST_PROJ/manifest.json"
+
+  run manifest_get labels
+  assert_success
+
+  local area_cli
+  area_cli="$(jq -r '.area.items.cli' <<< "$output")"
+  assert_equal "$area_cli" "CLI tools"
+}
+
+@test "manifest_get: propagates function errors" {
+  __labels_api__BASE_FILE="/nonexistent/labels.base.json"
+  __manifest_api_cache=()
+
+  run manifest_get labels
+  assert_failure
+}
+
+# ==========================================================================
+# manifest_set
+# ==========================================================================
+
+@test "manifest_set: updates string field in file" {
+  manifest_set org "new-org"
+
+  local file_value
+  file_value="$(jq -r '.org' < "$TEST_PROJ/manifest.json")"
+  assert_equal "$file_value" "new-org"
+}
+
+@test "manifest_set: preserves numeric type" {
+  manifest_set releases "42"
+
+  local file_value
+  file_value="$(jq '.releases | type' < "$TEST_PROJ/manifest.json")"
+  assert_equal "$file_value" "\"number\""
+}
+
+@test "manifest_set: updates cache for subsequent get" {
+  manifest_set latest "9.9.9"
+
+  run manifest_get latest
+  assert_success
+  assert_output "9.9.9"
+}
+
+@test "manifest_set: errors on unknown key" {
+  run manifest_set nonexistent_key "value"
+  assert_failure
+  assert_output --partial "Unknown manifest.json key"
+}

@@ -12,7 +12,8 @@ source "$SHELLOPS_DIR/.envrc"
 import \
   "$SHELLOPS_DIR/lib/markdown.api.sh" \
   "$SHELLOPS_DIR/lib/releases.api.sh" \
-  "$SHELLOPS_DIR/lib/versions.api.sh"
+  "$SHELLOPS_DIR/lib/versions.api.sh" \
+  "$SHELLOPS_DIR/lib/labels.api.sh"
 
 __releases_api__CONFIG_FILE="$TEST_DIR/fixtures/releases.json"
 

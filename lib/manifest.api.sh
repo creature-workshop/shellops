@@ -2,7 +2,12 @@
 
 : <<'DOC'
 API for getting and setting info in the project manifest.
+
+Schema entries are either jq paths (start with . or [) or function names.
+Function-valued entries are called to compute the value on first access.
 DOC
+
+import "$SHELLOPS_DIR/lib/labels.api.sh"
 
 __manifest_api_file="$PROJ/manifest.json"
 
@@ -20,6 +25,7 @@ declare -gA __manifest_api_schema=(
   [godot_version]='.engines.godot.version'
   [godot_url]='.engines.godot.url'
   [godot_supported]='.engines.godot.supported | join(",")'
+  [labels]='merged_labels'
 )
 
 : <<'DOC'
@@ -38,13 +44,20 @@ function manifest_get() {
 
   if [[ -z "${__manifest_api_cache[$path]+isset}" ]]; then
     local value
-    if ! value=$(jq -r "$path" < "$__manifest_api_file"); then
-      log "Failed to read manifest.json key '$key'"
-      return 1
 
-    elif [[ "$value" == "null" ]]; then
-      log "manifest.json key '$key' is null or missing"
-      return 1
+    if [[ "$(type -t "$path" 2>/dev/null)" == "function" ]]; then
+      if ! value=$("$path"); then
+        log "Failed to compute manifest.json key '$key'"
+        return 1
+      fi
+    else
+      if ! value=$(jq -r "$path" < "$__manifest_api_file"); then
+        log "Failed to read manifest.json key '$key'"
+        return 1
+      elif [[ "$value" == "null" ]]; then
+        log "manifest.json key '$key' is null or missing"
+        return 1
+      fi
     fi
 
     __manifest_api_cache["$path"]="$value"
