@@ -1,21 +1,43 @@
 #!/usr/bin/env bash
 
 :<<'DOC'
-Utility wrapper around JQ for bash readability and json string encoding consistency.
+Extracts a value from a JSON string by path, with optional fallback paths.
 
-Usage: jq_get <options json str> <jq query> [default value]
+Usage:
+  jq_get "$json" '.name'
+  jq_get "$json" '.name' 'unnamed'
+  jq_get "$json" '.nodes' '.edges' '[]'
+
+With two args, returns the value at the path (null if missing).
+With three or more args, tries each path in order and returns the first
+non-null result. The last argument is the fallback default.
 DOC
 function jq_get() {
   local json="$1"
-  local query
-  query="$(__json_api__normalize_path "$2")"
-  local default="${3:-}"
+  shift
 
-  if [[ -n "$default" ]]; then
-    jq -r --arg fallback "$default" "$query // \$fallback" <<< "$json"
-  else
+  if [[ $# -eq 1 ]]; then
+    local query
+    query="$(__json_api__normalize_path "$1")"
     jq -r "$query" <<< "$json"
+    return
   fi
+
+  local args=("$@")
+  local default="${args[-1]}"
+  unset 'args[-1]'
+
+  for path in "${args[@]}"; do
+    local query value
+    query="$(__json_api__normalize_path "$path")"
+    value="$(jq -r "$query" <<< "$json")"
+    if jq_defined "$value"; then
+      echo "$value"
+      return
+    fi
+  done
+
+  echo "$default"
 }
 
 
@@ -96,6 +118,86 @@ function jq_push() {
   done
 
   jq "${args[@]}" "$filter" <<< "$json"
+}
+
+:<<'DOC'
+Returns the last element of a JSON array.
+
+Usage: jq_last "$json_array"
+DOC
+function jq_last() {
+  local json_array="$1"
+  jq -c '.[-1]' <<< "$json_array"
+}
+
+:<<'DOC'
+Returns the first element of a JSON array.
+
+Usage: jq_first "$json_array"
+DOC
+function jq_first() {
+  local json_array="$1"
+  jq -c '.[0]' <<< "$json_array"
+}
+
+:<<'DOC'
+Removes and returns the last element of a JSON array.
+
+Outputs two lines: the removed element, then the remaining array.
+Capture with: read -r element && read -r rest
+
+Usage:
+  { read -r elem; read -r rest; } < <(jq_pop "$json_array")
+DOC
+function jq_pop() {
+  local json_array="$1"
+  jq -c '.[-1]' <<< "$json_array"
+  jq -c '.[:-1]' <<< "$json_array"
+}
+
+:<<'DOC'
+Removes and returns the first element of a JSON array.
+
+Outputs two lines: the removed element, then the remaining array.
+
+Usage:
+  { read -r elem; read -r rest; } < <(jq_shift "$json_array")
+DOC
+function jq_shift() {
+  local json_array="$1"
+  jq -c '.[0]' <<< "$json_array"
+  jq -c '.[1:]' <<< "$json_array"
+}
+
+:<<'DOC'
+Returns the first N elements of a JSON array.
+
+If N exceeds the array length, returns the whole array. If N is 0, returns [].
+
+Usage: jq_take "$json_array" "$n"
+DOC
+function jq_take() {
+  local json_array="$1" n="$2"
+  local unexpected_type
+
+  if [[ ! "$n" =~ ^[0-9]+$ ]]; then
+    fatal "jq_take: n must be a non-negative integer, got '$n'"
+    return 1
+  fi
+
+  unexpected_type=$(__json_api__validate_path_type "$json_array" "." "^array$")
+  if [[ -n "$unexpected_type" ]]; then
+    fatal "jq_take: expected array, got '$unexpected_type'"
+    return 1
+  fi
+
+  local length
+  length="$(jq -r 'length' <<< "$json_array")"
+  if (( n > length )); then
+    warn "jq_take: requested $n elements but array only has $length"
+  fi
+
+  jq -c --argjson _end "$n" '.[0:$_end]' <<< "$json_array"
 }
 
 function __json_api__arg_flag() {
@@ -499,6 +601,29 @@ function jq_typeof() {
   local path
   path="$(__json_api__normalize_path "${2:-.}")"
   jq -r "$path | type" <<< "$json"
+}
+
+:<<'DOC'
+Returns 0 if the string parses as a single JSON value (object, array, string,
+number, boolean, or null). Returns 1 on parse failure.
+
+Unlike `jq -e .`, root `null` is accepted — `jq -e` treats a `null` output as
+failure.
+
+Usage: jq_is_valid "$json_string"
+DOC
+function jq_is_valid() {
+  jq -e 'true' <<< "$1" >/dev/null 2>&1
+}
+
+:<<'DOC'
+Encodes a bash string as a JSON string value (quoted, escaped). Use with
+--argjson when building jq payloads from untrusted shell text.
+
+Usage: jq_encode_string "$bash_string"
+DOC
+function jq_encode_string() {
+  jq -n --arg v "$1" '$v'
 }
 
 :<<'DOC'

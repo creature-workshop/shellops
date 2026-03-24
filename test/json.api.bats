@@ -124,6 +124,54 @@ setup() {
   assert_output 'hello "world"'
 }
 
+@test "jq_get: variadic tries first path" {
+  local json='{"nodes":[1,2],"edges":[3,4]}'
+  local result
+  result="$(jq_get "$json" '.nodes' '.edges' '[]')"
+  assert_equal "$(jq -c '.' <<< "$result")" '[1,2]'
+}
+
+@test "jq_get: variadic falls through to second path" {
+  local json='{"edges":[3,4]}'
+  local result
+  result="$(jq_get "$json" '.nodes' '.edges' '[]')"
+  assert_equal "$(jq -c '.' <<< "$result")" '[3,4]'
+}
+
+@test "jq_get: variadic falls through null to second path" {
+  local json='{"nodes":null,"edges":[3,4]}'
+  local result
+  result="$(jq_get "$json" '.nodes' '.edges' '[]')"
+  assert_equal "$(jq -c '.' <<< "$result")" '[3,4]'
+}
+
+@test "jq_get: variadic falls through to default when all paths miss" {
+  run jq_get '{}' '.nodes' '.edges' '[]'
+  assert_output '[]'
+}
+
+@test "jq_get: variadic with string values" {
+  local json='{"alias":"bob"}'
+  run jq_get "$json" '.preferred_name' '.alias' '.id' 'unknown'
+  assert_output 'bob'
+}
+
+@test "jq_get: variadic returns default when all paths are null" {
+  local json='{"a":null,"b":null}'
+  run jq_get "$json" '.a' '.b' 'fallback'
+  assert_output 'fallback'
+}
+
+@test "jq_get: variadic with two args is unchanged (no default)" {
+  run jq_get '{"x":42}' '.x'
+  assert_output '42'
+}
+
+@test "jq_get: variadic with three args is backwards compatible" {
+  run jq_get '{}' '.name' 'default_name'
+  assert_output 'default_name'
+}
+
 # ==========================================================================
 # jq_set
 # ==========================================================================
@@ -1060,6 +1108,42 @@ is_at_even_index() {
 }
 
 # ==========================================================================
+# jq_is_valid
+# ==========================================================================
+
+@test "jq_is_valid: accepts root null" {
+  run jq_is_valid 'null'
+  assert_success
+}
+
+@test "jq_is_valid: accepts root false" {
+  run jq_is_valid 'false'
+  assert_success
+}
+
+@test "jq_is_valid: accepts object and array" {
+  run jq_is_valid '{"a":1}'
+  assert_success
+  run jq_is_valid '[]'
+  assert_success
+}
+
+@test "jq_is_valid: rejects invalid input" {
+  run jq_is_valid 'not-json'
+  assert_failure
+}
+
+# ==========================================================================
+# jq_encode_string
+# ==========================================================================
+
+@test "jq_encode_string: escapes bash text for JSON" {
+  run jq_encode_string $'a\n"b'
+  assert_success
+  assert_output '"a\n\"b"'
+}
+
+# ==========================================================================
 # jq_merge
 # ==========================================================================
 
@@ -1091,6 +1175,39 @@ is_at_even_index() {
   run jq_merge '{}' '{}'
   assert_success
   assert_output '{}'
+}
+
+# ==========================================================================
+# jq_take
+# ==========================================================================
+
+@test "jq_take: first two of three elements" {
+  run jq_take '[1,2,3]' 2
+  assert_success
+  assert_output '[1,2]'
+}
+
+@test "jq_take: n larger than length returns full array with warning" {
+  run --separate-stderr jq_take '[1,2]' 10
+  assert_success
+  assert_output '[1,2]'
+  assert [ "$stderr" = "WARN: jq_take: requested 10 elements but array only has 2" ]
+}
+
+@test "jq_take: n zero returns empty array" {
+  run jq_take '[1,2,3]' 0
+  assert_success
+  assert_output '[]'
+}
+
+@test "jq_take: rejects non-array" {
+  run jq_take '{}' 1
+  assert_failure
+}
+
+@test "jq_take: rejects non-integer n" {
+  run jq_take '[1]' x
+  assert_failure
 }
 
 # ==========================================================================

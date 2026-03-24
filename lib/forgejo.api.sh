@@ -15,6 +15,8 @@ __forgejo_api__UPLOAD_ENDPOINT="/api/v1/repos/:owner:/:repo:/releases/:release_i
 __forgejo_api__PULL_REQUEST_ENDPOINT="/api/v1/repos/:owner:/:repo:/pulls/:pr_number:"
 __forgejo_api__LABELS_ENDPOINT="/api/v1/repos/:owner:/:repo:/labels"
 __forgejo_api__LABEL_ENDPOINT="/api/v1/repos/:owner:/:repo:/labels/:label_id:"
+__forgejo_api__ORG_REPOS_ENDPOINT="/api/v1/orgs/:org:/repos"
+__forgejo_api__RAW_FILE_ENDPOINT="/api/v1/repos/:owner:/:repo:/raw/:filepath:"
 
 :<<'DOC'
 Creates default release options populated with owner/repo from manifest.json.
@@ -369,4 +371,101 @@ function forgejo_edit_label() {
   endpoint="$(__forgejo_api__label_endpoint "$options")" || return 1
 
   http_request "PATCH" "$endpoint" "token $token" "$edit_data"
+}
+
+# ── Repo discovery ───────────────────────────────────────────────────
+
+:<<'DOC'
+Creates default org options for repo discovery.
+
+Usage: new_org_options
+DOC
+function new_org_options() {
+  jq_set '{}' \
+    '.org'   "$(manifest_get org)" \
+    '.token' ""
+}
+
+:<<'DOC'
+Lists all non-archived repositories in the organization, handling pagination.
+
+Usage: forgejo_list_org_repos "$org_options"
+DOC
+function forgejo_list_org_repos() {
+  local options="$1"
+  local token endpoint
+  local page=1 limit=50 all_repos="[]"
+
+  token="$(__forgejo_api__validate_token "$options")" || return 1
+  endpoint="$(__forgejo_api__org_repos_endpoint "$options")" || return 1
+
+  while true; do
+    local result filtered count
+    result="$(
+      http_request "GET" "${endpoint}?page=${page}&limit=${limit}" "token $token"
+    )" || return 1
+
+    filtered="$(jq_filter "$result" '.archived == false')"
+    all_repos="$(jq_concat "$all_repos" "$filtered")"
+    count="$(jq_len "$result")"
+
+    if (( count < limit )); then
+      break
+    fi
+    (( page++ ))
+  done
+
+  echo "$all_repos"
+}
+
+:<<'DOC'
+Fetches a raw file from a repository. Returns the file content or fails
+if the file does not exist.
+
+Usage: forgejo_get_raw_file "$options" "$filepath"
+
+  options must include .owner and .repo
+DOC
+function forgejo_get_raw_file() {
+  local options="$1" filepath="$2"
+  local token endpoint
+
+  token="$(__forgejo_api__validate_token "$options")" || return 1
+  endpoint="$(__forgejo_api__raw_file_endpoint "$options" "$filepath")" || return 1
+
+  http_request "GET" "$endpoint" "token $token"
+}
+
+function __forgejo_api__org_repos_endpoint() {
+  local options="$1"
+  local org endpoint
+
+  org="$(jq_get "$options" '.org')"
+  if [[ -z "$org" ]]; then
+    error "Cannot format org repos endpoint. Missing org."
+    return 1
+  fi
+
+  endpoint="${__forgejo_api__BASE}${__forgejo_api__ORG_REPOS_ENDPOINT}"
+  endpoint="${endpoint//:org:/$org}"
+  echo "$endpoint"
+}
+
+function __forgejo_api__raw_file_endpoint() {
+  local options="$1" filepath="$2"
+  local owner repo endpoint
+
+  owner="$(jq_get "$options" '.owner')"
+  repo="$(jq_get "$options" '.repo')"
+
+  if [[ -z "$owner" || -z "$repo" ]]; then
+    error "Cannot format raw file endpoint. Missing owner or repo."
+    return 1
+  fi
+
+  endpoint="${__forgejo_api__BASE}${__forgejo_api__RAW_FILE_ENDPOINT}"
+  endpoint="${endpoint//:owner:/$owner}"
+  endpoint="${endpoint//:repo:/$repo}"
+  endpoint="${endpoint//:filepath:/$filepath}"
+  echo "$endpoint"
 }
