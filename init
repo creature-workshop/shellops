@@ -83,8 +83,8 @@ function main() {
     return
   fi
 
-  if [[ -f "$PROJ/ops.lock" ]]; then
-    log "Found ops.lock, installing tools..."
+  if [[ -f "$PROJ/ops.lock" || -f "$SHELLOPS_DIR/ops.lock" ]]; then
+    log "Installing tools..."
     "$SHELLOPS_DIR/cli/install"
   fi
 
