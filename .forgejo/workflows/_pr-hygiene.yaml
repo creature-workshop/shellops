@@ -18,8 +18,5 @@ jobs:
           echo "PROJ=$(pwd)" >> $GITHUB_ENV
           echo "SHELLOPS_DIR=$(pwd)" >> $GITHUB_ENV
 
-      - name: map-pr-env
-        run: source actions/github/pr-env
-
       - name: check-hygiene
         run: cli/pr-hygiene

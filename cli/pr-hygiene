@@ -21,11 +21,12 @@ Checks:
   - PR has at least one label
   - PR has an assignee
 
-Environment (set by workflow):
+Environment:
   CI_COMMIT_PULL_REQUEST          Pull request number
   CI_COMMIT_PULL_REQUEST_LABELS   Comma-separated label names
 
-  Owner and repo are read from manifest.json via forgejo.api.sh.
+  These are auto-detected from GitHub Actions event context if not
+  already set. Owner and repo are read from manifest.json.
 
 EOF
 )"
@@ -61,9 +62,24 @@ function fetch_pr() {
 
 function validate_env() {
   if [[ -z "${CI_COMMIT_PULL_REQUEST:-}" ]]; then
+    try_auto_detect_pr_env
+  fi
+
+  if [[ -z "${CI_COMMIT_PULL_REQUEST:-}" ]]; then
     error "CI_COMMIT_PULL_REQUEST is not set. Is this running in a PR pipeline?"
     exit 1
   fi
+}
+
+function try_auto_detect_pr_env() {
+  if [[ -z "${GITHUB_ACTIONS:-}" || -z "${GITHUB_EVENT_PATH:-}" ]]; then
+    return
+  fi
+
+  log "Auto-detecting PR environment from GitHub Actions context..."
+  CI_COMMIT_PULL_REQUEST="$(jq -r '.pull_request.number' "$GITHUB_EVENT_PATH")"
+  CI_COMMIT_PULL_REQUEST_LABELS="$(jq -r '[.pull_request.labels[].name] | join(",")' "$GITHUB_EVENT_PATH")"
+  export CI_COMMIT_PULL_REQUEST CI_COMMIT_PULL_REQUEST_LABELS
 }
 
 function check_description() {
@@ -111,4 +127,6 @@ function parse_args() {
   done
 }
 
-main "$@"
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi

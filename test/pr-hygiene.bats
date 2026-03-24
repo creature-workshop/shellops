@@ -1,0 +1,117 @@
+#!/usr/bin/env bats
+# shellcheck disable=SC2030,SC2031
+
+setup() {
+  load helpers/setup.bash
+  source "$SHELLOPS_DIR/cli/pr-hygiene"
+
+  FAKE_EVENT="$(mktemp)"
+}
+
+teardown() {
+  rm -f "$FAKE_EVENT"
+}
+
+# ==========================================================================
+# try_auto_detect_pr_env
+# ==========================================================================
+
+@test "try_auto_detect_pr_env: no-op when GITHUB_ACTIONS is unset" {
+  unset GITHUB_ACTIONS GITHUB_EVENT_PATH
+  unset CI_COMMIT_PULL_REQUEST CI_COMMIT_PULL_REQUEST_LABELS
+
+  run try_auto_detect_pr_env
+  assert_success
+  assert_output ""
+}
+
+@test "try_auto_detect_pr_env: no-op when GITHUB_EVENT_PATH is unset" {
+  export GITHUB_ACTIONS=true
+  unset GITHUB_EVENT_PATH
+  unset CI_COMMIT_PULL_REQUEST CI_COMMIT_PULL_REQUEST_LABELS
+
+  run try_auto_detect_pr_env
+  assert_success
+  assert_output ""
+}
+
+@test "try_auto_detect_pr_env: extracts pr number and labels from event JSON" {
+  cat > "$FAKE_EVENT" <<'JSON'
+{
+  "pull_request": {
+    "number": 42,
+    "labels": [
+      {"name": "type/feature"},
+      {"name": "area/extensions"}
+    ]
+  }
+}
+JSON
+
+  export GITHUB_ACTIONS=true
+  export GITHUB_EVENT_PATH="$FAKE_EVENT"
+  unset CI_COMMIT_PULL_REQUEST CI_COMMIT_PULL_REQUEST_LABELS
+
+  try_auto_detect_pr_env
+
+  assert_equal "$CI_COMMIT_PULL_REQUEST" "42"
+  assert_equal "$CI_COMMIT_PULL_REQUEST_LABELS" "type/feature,area/extensions"
+}
+
+@test "try_auto_detect_pr_env: handles PR with no labels" {
+  cat > "$FAKE_EVENT" <<'JSON'
+{
+  "pull_request": {
+    "number": 7,
+    "labels": []
+  }
+}
+JSON
+
+  export GITHUB_ACTIONS=true
+  export GITHUB_EVENT_PATH="$FAKE_EVENT"
+  unset CI_COMMIT_PULL_REQUEST CI_COMMIT_PULL_REQUEST_LABELS
+
+  try_auto_detect_pr_env
+
+  assert_equal "$CI_COMMIT_PULL_REQUEST" "7"
+  assert_equal "$CI_COMMIT_PULL_REQUEST_LABELS" ""
+}
+
+# ==========================================================================
+# validate_env
+# ==========================================================================
+
+@test "validate_env: passes when CI_COMMIT_PULL_REQUEST is already set" {
+  export CI_COMMIT_PULL_REQUEST=99
+
+  run validate_env
+  assert_success
+}
+
+@test "validate_env: fails when no PR context is available" {
+  unset CI_COMMIT_PULL_REQUEST CI_COMMIT_PULL_REQUEST_LABELS
+  unset GITHUB_ACTIONS GITHUB_EVENT_PATH
+
+  run validate_env
+  assert_failure
+  assert_output --partial "CI_COMMIT_PULL_REQUEST is not set"
+}
+
+@test "validate_env: auto-detects and passes when GitHub Actions context is available" {
+  cat > "$FAKE_EVENT" <<'JSON'
+{
+  "pull_request": {
+    "number": 15,
+    "labels": [{"name": "type/fix"}]
+  }
+}
+JSON
+
+  unset CI_COMMIT_PULL_REQUEST CI_COMMIT_PULL_REQUEST_LABELS
+  export GITHUB_ACTIONS=true
+  export GITHUB_EVENT_PATH="$FAKE_EVENT"
+
+  run validate_env
+  assert_success
+}
