@@ -14,6 +14,21 @@
       "minimum": 0,
       "description": "Total number of releases published."
     },
+    "linear-team": {
+      "oneOf": [
+        {
+          "type": "string",
+          "description": "Single Linear team key that owns this repo."
+        },
+        {
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 1,
+          "description": "Multiple Linear team keys that co-own this repo."
+        }
+      ],
+      "description": "Linear team key(s) that own this repo (e.g. \"SHSH\" or [\"SHSH\", \"KTCH\"])."
+    },
     "labels": {
       "type": "object",
       "description": "Repo-specific label extensions merged with the org-wide base.",

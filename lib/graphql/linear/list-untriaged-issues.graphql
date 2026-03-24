@@ -1,0 +1,23 @@
+query($cursor: String) {
+  issues(
+    first: 50
+    after: $cursor
+    filter: {
+      state: { type: { nin: ["completed", "cancelled", "started"] } }
+      labels: { every: { name: { notStartsWith: "blizz/" } } }
+    }
+  ) {
+    pageInfo { hasNextPage endCursor }
+    nodes {
+      id
+      identifier
+      title
+      description
+      priority
+      priorityLabel
+      state { name type }
+      team { id key name }
+      labels { nodes { id name } }
+    }
+  }
+}

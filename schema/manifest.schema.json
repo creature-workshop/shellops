@@ -4,11 +4,15 @@
   "title": "Project Manifest",
   "description": "Standard manifest for kernelle-soft projects consumed by shellops scripts.",
   "type": "object",
-  "required": ["name", "org", "repo", "latest", "stable", "naming"],
+  "required": ["name", "description", "org", "repo", "latest", "stable", "naming"],
   "properties": {
     "name": {
       "type": "string",
       "description": "Human-readable project name."
+    },
+    "description": {
+      "type": "string",
+      "description": "One-line summary of the project's purpose. Used for agent-assisted triage routing."
     },
     "org": {
       "type": "string",
@@ -33,6 +37,9 @@
     },
     "releases": {
       "$ref": "manifest.optional.schema.json#/properties/releases"
+    },
+    "linear-team": {
+      "$ref": "manifest.optional.schema.json#/properties/linear-team"
     },
     "labels": {
       "$ref": "manifest.optional.schema.json#/properties/labels"

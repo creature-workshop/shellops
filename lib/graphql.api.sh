@@ -10,6 +10,25 @@ DOC
 
 import "$SHELLOPS_DIR/lib/http.api.sh"
 
+__graphql_api__QUERIES_DIR="$SHELLOPS_DIR/lib/graphql"
+
+:<<'DOC'
+Reads a .graphql file from lib/graphql/<service>/<operation>.graphql.
+
+Usage: graphql_load "linear" "get-issue"
+DOC
+function graphql_load() {
+  local service="$1" operation="$2"
+  local filepath="$__graphql_api__QUERIES_DIR/$service/$operation.graphql"
+
+  if [[ ! -f "$filepath" ]]; then
+    error "GraphQL document not found: $filepath"
+    return 1
+  fi
+
+  cat "$filepath"
+}
+
 :<<'DOC'
 Executes a GraphQL query and returns the .data portion of the response.
 
