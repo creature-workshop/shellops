@@ -2,7 +2,7 @@
   "command-name": "ops",
   "org": "kernelle-soft",
   "repo": "shellops",
-  "latest": "3.1.1-dev.3",
+  "latest": "3.1.1-dev.4",
   "stable": "3.1.0",
   "releases": 20,
   "naming": {
