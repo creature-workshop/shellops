@@ -5,6 +5,45 @@ setup() {
 }
 
 # ==========================================================================
+# load_release_config
+# ==========================================================================
+
+@test "load_release_config: returns consumer config when file exists" {
+  run load_release_config
+  assert_success
+
+  local default_group
+  default_group="$(jq_get "$output" '.default_group')"
+  assert_equal "$default_group" "Uncategorized"
+}
+
+@test "load_release_config: falls back to default when consumer config is missing" {
+  __releases_api__CONFIG_FILE="/nonexistent/releases.json"
+
+  run --separate-stderr load_release_config
+  assert_success
+  assert_stderr -p "using default"
+
+  local default_group
+  default_group="$(jq_get "$output" '.default_group')"
+  assert_equal "$default_group" "Support"
+}
+
+@test "load_release_config: fallback output is valid JSON with expected structure" {
+  __releases_api__CONFIG_FILE="/nonexistent/releases.json"
+
+  run --separate-stderr load_release_config
+  assert_success
+
+  local group_count skip_count
+  group_count="$(jq_len "$(jq_get "$output" '.groups')")"
+  skip_count="$(jq_len "$(jq_get "$output" '.skip')")"
+
+  assert_equal "$group_count" "4"
+  assert_equal "$skip_count" "1"
+}
+
+# ==========================================================================
 # should_skip_pr
 # ==========================================================================
 

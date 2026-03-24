@@ -3,12 +3,19 @@
 :<<'DOC'
 API for generating release notes from git history and PR metadata.
 Reads .forgejo/releases.json to determine grouping and formatting.
+Falls back to shellops's default config if the consumer doesn't provide one.
 DOC
 
 __releases_api__CONFIG_FILE="$PROJ/.forgejo/releases.json"
+__releases_api__DEFAULT_CONFIG="$SHELLOPS_DIR/schema/releases.default.json"
 
 function load_release_config() {
-  cat "$__releases_api__CONFIG_FILE"
+  if [[ -f "$__releases_api__CONFIG_FILE" ]]; then
+    cat "$__releases_api__CONFIG_FILE"
+  else
+    warn "No releases.json found at $__releases_api__CONFIG_FILE — using default"
+    cat "$__releases_api__DEFAULT_CONFIG"
+  fi
 }
 
 # ==========================================================================
