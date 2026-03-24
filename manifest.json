@@ -16,6 +16,7 @@
       "cli": "CLI subcommands",
       "init": "Project initialization",
       "lib": "Shared libraries",
+      "graphql": "GraphQL endpoints",
       "schema": "JSON schemas",
       "dispatchers": "The shell/ops and shell/action CLI dispatchers"
     }
