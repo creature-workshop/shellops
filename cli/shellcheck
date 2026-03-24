@@ -9,7 +9,7 @@ Files are discovered automatically by shebang (#!/*bash) and extension
 (.bats). .git and submodule paths are excluded automatically.
 Additional include/exclude paths are configured in \$PROJ/shellcheck.json.
 
-Usage: ops lint [-h,--help] [-- shellcheck-args...]
+Usage: ops shellcheck [-h,--help] [-- shellcheck-args...]
 
 Flags:
   -h, --help    Show this help text
@@ -22,6 +22,7 @@ CONFIG="$PROJ/shellcheck.json"
 function main() {
   local sc_args=()
   parse_args sc_args "$@"
+  require_shellcheck
   validate_config
 
   local files
@@ -33,6 +34,16 @@ function main() {
   fi
 
   echo "$files" | xargs shellcheck "${sc_args[@]}"
+}
+
+function require_shellcheck() {
+  if command -v shellcheck &>/dev/null; then
+    return
+  fi
+
+  error "shellcheck is not installed."
+  log "Install it with: ops install shellcheck"
+  exit 1
 }
 
 function validate_config() {
@@ -96,4 +107,6 @@ function parse_args() {
   done
 }
 
-main "$@"
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi

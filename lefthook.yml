@@ -1,4 +1,4 @@
 pre-commit:
   commands:
     shellcheck:
-      run: .scripts/lint
+      run: .scripts/shellcheck

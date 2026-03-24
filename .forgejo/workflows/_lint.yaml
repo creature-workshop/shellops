@@ -1,4 +1,4 @@
-name: Lint
+name: Shellcheck
 
 on:
   workflow_call:
@@ -9,5 +9,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - run: sudo apt-get update && sudo apt-get install -y shellcheck
-      - run: .scripts/lint
+      - name: setup-shellops
+        run: |
+          echo "PROJ=$(pwd)" >> $GITHUB_ENV
+          echo "SHELLOPS_DIR=$(pwd)" >> $GITHUB_ENV
+
+      - run: $SHELLOPS_DIR/cli/install shellcheck
+      - run: $SHELLOPS_DIR/cli/shellcheck

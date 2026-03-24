@@ -9,6 +9,9 @@ Reads tool definitions from ops.lock, discovers local
 .installer.sh/.uninstaller.sh scripts, validates parity, resolves
 dependency ordering, and runs install/uninstall/check operations.
 
+When running in a consumer project, $SHELLOPS_DIR/ops.lock is loaded
+as a base layer before $PROJ/ops.lock. Consumer entries take precedence.
+
 Strategies:
   local           Project provides <tool>.installer.sh and <tool>.uninstaller.sh
   cargo-install   cargo install <crate> --version <version>
@@ -240,28 +243,44 @@ function __tools_api__parse_args() {
 : <<'DOC'
   Reads ops.lock into the registry, flattening the strategy-grouped
   structure into a tool-keyed JSON object with strategy as a field.
+
+  Loads $SHELLOPS_DIR/ops.lock as a base layer when running in a
+  consumer project, then overlays $PROJ/ops.lock. Consumer entries
+  take precedence.
 DOC
 function __tools_api__parse_manifest() {
-  if [[ ! -f "$__tools_api__lockfile" ]]; then
-    error "Lockfile not found: $__tools_api__lockfile"
-    return 1
+  local shellops_lockfile="$SHELLOPS_DIR/ops.lock"
+  local found=false
+
+  if [[ "$SHELLOPS_DIR" != "$PROJ" && -f "$shellops_lockfile" ]]; then
+    __tools_api__parse_lockfile "$shellops_lockfile"
+    found=true
   fi
 
+  if [[ -f "$__tools_api__lockfile" ]]; then
+    __tools_api__parse_lockfile "$__tools_api__lockfile"
+    found=true
+  fi
+
+  if [[ "$found" == false ]]; then
+    error "No ops.lock found (checked $__tools_api__lockfile)"
+    return 1
+  fi
+}
+
+function __tools_api__parse_lockfile() {
+  local path="$1"
   local lockfile
-  lockfile=$(<"$__tools_api__lockfile")
+  lockfile=$(<"$path")
 
   if ! jq_defined "$lockfile"; then
-    warn "Empty lockfile: $__tools_api__lockfile"
+    warn "Empty lockfile: $path"
     return 0
   fi
 
   local strategy
   while IFS= read -r strategy; do
-    if [[ -z "$strategy" ]]; then
-      continue
-    fi
-
-    __tools_api__parse_strategy "$lockfile" "$strategy"
+    [[ -n "$strategy" ]] && __tools_api__parse_strategy "$lockfile" "$strategy"
   done < <(jq_get "$lockfile" '.|keys[]')
 }
 
@@ -289,28 +308,42 @@ function __tools_api__parse_strategy() {
   Discovers .installer.sh/.uninstaller.sh scripts, validates that
   local-strategy tools have both and that all pairs match, then
   merges the paths into the registry.
+
+  Searches $SHELLOPS_DIR/shell/scripts first for shared scripts shipped
+  with shellops, then $PROJ/shell/scripts (or TOOLS_SCRIPTS_DIR) for
+  project-level overrides. Project scripts take precedence.
 DOC
 function __tools_api__register_local_scripts() {
-  if [[ ! -d "$__tools_api__scripts_dir" ]]; then
-    return 0
+  local installers='{}' uninstallers='{}'
+  local shellops_scripts_dir="$SHELLOPS_DIR/shell/scripts"
+
+  if [[ -d "$shellops_scripts_dir" ]]; then
+    __tools_api__scan_scripts "$shellops_scripts_dir" installers uninstallers
   fi
 
-  local installers='{}' uninstallers='{}'
-
-  local file tool_name
-  while IFS= read -r -d '' file; do
-    tool_name="$(basename "$file" .installer.sh)"
-    installers=$(jq_set "$installers" ".\"$tool_name\"" "$file")
-  done < <(find "$__tools_api__scripts_dir" -name '*.installer.sh' -print0 2>/dev/null)
-
-  while IFS= read -r -d '' file; do
-    tool_name="$(basename "$file" .uninstaller.sh)"
-    uninstallers=$(jq_set "$uninstallers" ".\"$tool_name\"" "$file")
-  done < <(find "$__tools_api__scripts_dir" -name '*.uninstaller.sh' -print0 2>/dev/null)
+  if [[ -d "$__tools_api__scripts_dir" && "$__tools_api__scripts_dir" != "$shellops_scripts_dir" ]]; then
+    __tools_api__scan_scripts "$__tools_api__scripts_dir" installers uninstallers
+  fi
 
   __tools_api__validate_local "$installers" "$uninstallers" || return 1
   __tools_api__merge_script_paths "$installers" "installer_path"
   __tools_api__merge_script_paths "$uninstallers" "uninstaller_path"
+}
+
+function __tools_api__scan_scripts() {
+  local dir="$1"
+  local -n _installers=$2 _uninstallers=$3
+
+  local file tool_name
+  while IFS= read -r -d '' file; do
+    tool_name="$(basename "$file" .installer.sh)"
+    _installers=$(jq_set "$_installers" ".\"$tool_name\"" "$file")
+  done < <(find "$dir" -name '*.installer.sh' -print0 2>/dev/null)
+
+  while IFS= read -r -d '' file; do
+    tool_name="$(basename "$file" .uninstaller.sh)"
+    _uninstallers=$(jq_set "$_uninstallers" ".\"$tool_name\"" "$file")
+  done < <(find "$dir" -name '*.uninstaller.sh' -print0 2>/dev/null)
 }
 
 function __tools_api__validate_local() {
@@ -614,5 +647,7 @@ Registered tools:
 EOF
 }
 
-tools_init
-tools_main "$@"
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  tools_init
+  tools_main "$@"
+fi
