@@ -1241,3 +1241,342 @@ is_at_even_index() {
   run jq_entries '"hello"'
   assert_failure
 }
+
+# ==========================================================================
+# jq_validate
+# ==========================================================================
+
+__validate_setup() {
+  SCHEMA_DIR="$(mktemp -d)"
+}
+
+__validate_teardown() {
+  rm -rf "$SCHEMA_DIR"
+}
+
+@test "jq_validate: valid object passes" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"object","required":["name","age"],"properties":{"name":{"type":"string"},"age":{"type":"number"}}}
+SCHEMA
+
+  run jq_validate '{"name":"alice","age":30}' "$SCHEMA_DIR/s.json"
+  assert_success
+  __validate_teardown
+}
+
+@test "jq_validate: missing required field fails" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"object","required":["name","age"],"properties":{"name":{"type":"string"},"age":{"type":"number"}}}
+SCHEMA
+
+  run jq_validate '{"name":"alice"}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "missing required field 'age'"
+  __validate_teardown
+}
+
+@test "jq_validate: wrong type on property fails" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"object","properties":{"score":{"type":"number"}}}
+SCHEMA
+
+  run jq_validate '{"score":"high"}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial '$.score: expected number, got string'
+  __validate_teardown
+}
+
+@test "jq_validate: wrong root type fails" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"object"}
+SCHEMA
+
+  run jq_validate '"just a string"' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial 'expected object, got string'
+  __validate_teardown
+}
+
+@test "jq_validate: array items validation passes" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"array","items":{"type":"string"}}
+SCHEMA
+
+  run jq_validate '["a","b","c"]' "$SCHEMA_DIR/s.json"
+  assert_success
+  __validate_teardown
+}
+
+@test "jq_validate: array items validation fails on bad element" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"array","items":{"type":"string"}}
+SCHEMA
+
+  run jq_validate '["a",42,"c"]' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial '$[1]: expected string, got number'
+  __validate_teardown
+}
+
+@test "jq_validate: nested object validation" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"object","properties":{"meta":{"type":"object","required":["version"],"properties":{"version":{"type":"number"}}}}}
+SCHEMA
+
+  run jq_validate '{"meta":{"version":2}}' "$SCHEMA_DIR/s.json"
+  assert_success
+
+  run jq_validate '{"meta":{"version":"two"}}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial '$.meta.version: expected number, got string'
+
+  run jq_validate '{"meta":{}}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "$.meta: missing required field 'version'"
+  __validate_teardown
+}
+
+@test "jq_validate: extra properties pass (no additionalProperties enforcement)" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"object","required":["name"],"properties":{"name":{"type":"string"}}}
+SCHEMA
+
+  run jq_validate '{"name":"alice","bonus":true}' "$SCHEMA_DIR/s.json"
+  assert_success
+  __validate_teardown
+}
+
+@test "jq_validate: unknown schema keywords are ignored" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"string","minLength":3,"pattern":"^[a-z]+$","description":"lowercase word"}
+SCHEMA
+
+  run jq_validate '"hi"' "$SCHEMA_DIR/s.json"
+  assert_success
+  __validate_teardown
+}
+
+@test "jq_validate: non-json input fails" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"object"}
+SCHEMA
+
+  run jq_validate 'not valid json' "$SCHEMA_DIR/s.json"
+  assert_failure
+  __validate_teardown
+}
+
+@test "jq_validate: schema file not found fails" {
+  run jq_validate '{}' "/nonexistent/schema.json"
+  assert_failure
+  assert_output --partial "schema file not found"
+}
+
+@test "jq_validate: triage schema against valid output" {
+  run jq_validate '{
+    "target_repo": "shellops",
+    "suggested_labels": ["bug", "priority/high"],
+    "changelog_summary": "Fix triage routing for multi-repo issues",
+    "agentic_confidence": 85,
+    "agentic_rationale": "Well-scoped bug with clear reproduction steps"
+  }' "$SHELLOPS_DIR/schema/triage-output.schema.json"
+  assert_success
+}
+
+@test "jq_validate: triage schema rejects missing fields" {
+  run jq_validate '{
+    "target_repo": "shellops",
+    "suggested_labels": ["bug"]
+  }' "$SHELLOPS_DIR/schema/triage-output.schema.json"
+  assert_failure
+  assert_output --partial "missing required field"
+}
+
+@test "jq_validate: triage schema rejects wrong label type" {
+  run jq_validate '{
+    "target_repo": "shellops",
+    "suggested_labels": [42],
+    "changelog_summary": "Fix something",
+    "agentic_confidence": 85,
+    "agentic_rationale": "Reason"
+  }' "$SHELLOPS_DIR/schema/triage-output.schema.json"
+  assert_failure
+  assert_output --partial '$.suggested_labels[0]: expected string, got number'
+}
+
+@test "jq_validate: minimum passes when value is at boundary" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"number","minimum":0}
+SCHEMA
+
+  run jq_validate '0' "$SCHEMA_DIR/s.json"
+  assert_success
+  __validate_teardown
+}
+
+@test "jq_validate: minimum fails when value is below" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"number","minimum":0}
+SCHEMA
+
+  run jq_validate '-1' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "value -1 is below minimum 0"
+  __validate_teardown
+}
+
+@test "jq_validate: maximum passes when value is at boundary" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"number","maximum":100}
+SCHEMA
+
+  run jq_validate '100' "$SCHEMA_DIR/s.json"
+  assert_success
+  __validate_teardown
+}
+
+@test "jq_validate: maximum fails when value exceeds" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"number","maximum":100}
+SCHEMA
+
+  run jq_validate '101' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "value 101 exceeds maximum 100"
+  __validate_teardown
+}
+
+@test "jq_validate: minimum and maximum on nested property" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"object","properties":{"score":{"type":"number","minimum":0,"maximum":100}}}
+SCHEMA
+
+  run jq_validate '{"score":50}' "$SCHEMA_DIR/s.json"
+  assert_success
+
+  run jq_validate '{"score":150}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial '$.score: value 150 exceeds maximum 100'
+
+  run jq_validate '{"score":-5}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial '$.score: value -5 is below minimum 0'
+  __validate_teardown
+}
+
+@test "jq_validate: enum passes for valid value" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"string","enum":["low","medium","high"]}
+SCHEMA
+
+  run jq_validate '"medium"' "$SCHEMA_DIR/s.json"
+  assert_success
+  __validate_teardown
+}
+
+@test "jq_validate: enum fails for invalid value" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"string","enum":["low","medium","high"]}
+SCHEMA
+
+  run jq_validate '"critical"' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial 'not in enum'
+  __validate_teardown
+}
+
+@test "jq_validate: enum works on nested property" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"object","properties":{"status":{"type":"string","enum":["open","closed"]}}}
+SCHEMA
+
+  run jq_validate '{"status":"open"}' "$SCHEMA_DIR/s.json"
+  assert_success
+
+  run jq_validate '{"status":"pending"}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial '$.status'
+  assert_output --partial 'not in enum'
+  __validate_teardown
+}
+
+@test "jq_validate: enum works with numeric values" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"enum":[1,2,3]}
+SCHEMA
+
+  run jq_validate '2' "$SCHEMA_DIR/s.json"
+  assert_success
+
+  run jq_validate '5' "$SCHEMA_DIR/s.json"
+  assert_failure
+  __validate_teardown
+}
+
+@test "jq_validate: additionalProperties false passes with exact keys" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"object","properties":{"name":{"type":"string"},"age":{"type":"number"}},"additionalProperties":false}
+SCHEMA
+
+  run jq_validate '{"name":"alice","age":30}' "$SCHEMA_DIR/s.json"
+  assert_success
+  __validate_teardown
+}
+
+@test "jq_validate: additionalProperties false rejects extra keys" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"object","properties":{"name":{"type":"string"}},"additionalProperties":false}
+SCHEMA
+
+  run jq_validate '{"name":"alice","bonus":true}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "unexpected property 'bonus'"
+  __validate_teardown
+}
+
+@test "jq_validate: additionalProperties false on nested object" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"object","properties":{"meta":{"type":"object","properties":{"v":{"type":"number"}},"additionalProperties":false}}}
+SCHEMA
+
+  run jq_validate '{"meta":{"v":1}}' "$SCHEMA_DIR/s.json"
+  assert_success
+
+  run jq_validate '{"meta":{"v":1,"extra":"bad"}}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "$.meta: unexpected property 'extra'"
+  __validate_teardown
+}
+
+@test "jq_validate: additionalProperties true (or absent) allows extras" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"object","properties":{"name":{"type":"string"}},"additionalProperties":true}
+SCHEMA
+
+  run jq_validate '{"name":"alice","bonus":true}' "$SCHEMA_DIR/s.json"
+  assert_success
+  __validate_teardown
+}

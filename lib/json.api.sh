@@ -617,6 +617,26 @@ function jq_is_valid() {
 }
 
 :<<'DOC'
+Validates a JSON value against a JSON Schema file. Returns 0 on success, 1 on failure with diagnostic on stderr.
+
+Usage: jq_validate "$json" "$schema_file"
+DOC
+function jq_validate() {
+  local json="$1" schema_file="$2"
+
+  if [[ ! -f "$schema_file" ]]; then
+    echo "jq_validate: schema file not found: $schema_file" >&2
+    return 1
+  fi
+
+  local schema
+  schema=$(<"$schema_file")
+
+  jq -n --argjson data "$json" --argjson schema "$schema" \
+    -f "$SHELLOPS_DIR/lib/jsonschema.jq" >/dev/null
+}
+
+:<<'DOC'
 Encodes a bash string as a JSON string value (quoted, escaped). Use with
 --argjson when building jq payloads from untrusted shell text.
 
