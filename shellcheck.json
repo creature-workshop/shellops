@@ -1,4 +1,4 @@
 {
   "include": [],
-  "exclude": [".git", "test/lib"]
+  "exclude": ["test/lib"]
 }

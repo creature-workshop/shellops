@@ -18,7 +18,8 @@
     "items": {
       "perf": "Performance improvement",
       "security": "Security hardening",
-      "test": "Test coverage or infrastructure"
+      "test": "Test coverage or infrastructure",
+      "hygiene": "Improvements to repo hygiene such as linting"
     }
   },
   "ops": {
