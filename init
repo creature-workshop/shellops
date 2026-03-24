@@ -10,16 +10,17 @@ Ensures the project has:
   - An .envrc that exports PROJ and sources shellops's .envrc
   - A .gitignore entry for the copied dispatchers (shell/ops, shell/action)
 
-If a ops.lock file exists, automatically runs `ops install`
+If an ops.lock file exists, automatically runs `ops install`
 to install declared tools.
 
 Idempotent: safe to re-run on an already-initialized repo.
 
-Usage: shell/.ops/init [-h,--help] [--no-install]
+Usage: shell/.ops/init [-h,--help] [--no-install] [--install tool...]
 
 Flags:
-  --no-install    Skip automatic tool installation from ops.lock.
-  -h, --help      Show this help text.
+  --no-install          Skip all tool installation from ops.lock.
+  --install tool...     Install only the specified tools from ops.lock.
+  -h, --help            Show this help text.
 DOC
 
 # compute SHELLOPS_DIR and PROJ from this script's location.
@@ -39,7 +40,7 @@ source "$SHELLOPS_DIR/.envrc"
 USAGE="$(cat <<'EOF'
 Initializes a consumer repository for shellops.
 
-Usage: shell/.ops/init [-h,--help] [-n, --no-install]
+Usage: shell/.ops/init [-h,--help] [-n, --no-install] [--install tool...]
 
 Sets up:
   - shell/ops dispatcher
@@ -47,6 +48,11 @@ Sets up:
   - .envrc (creates or patches)
   - .gitignore entries for shell/ops and shell/action
   - Runs tool installation if ops.lock exists (unless --no-install)
+
+Flags:
+  --no-install          Skip all tool installation.
+  --install tool...     Install only the specified tools (implies --no-install
+                        for everything else).
 EOF
 )"
 
@@ -66,6 +72,7 @@ GITIGNORE_ENTRIES=("shell/ops" "shell/action")
 GITIGNORE_COMMENT="# Derived from shellops submodule"
 
 FLAG_NO_INSTALL=false
+FLAG_INSTALL_TOOLS=()
 
 function main() {
   parse_args "$@"
@@ -83,7 +90,15 @@ function main() {
     return
   fi
 
-  if [[ -f "$PROJ/ops.lock" || -f "$SHELLOPS_DIR/ops.lock" ]]; then
+  if [[ ! -f "$PROJ/ops.lock" && ! -f "$SHELLOPS_DIR/ops.lock" ]]; then
+    log "Done."
+    return
+  fi
+
+  if [[ ${#FLAG_INSTALL_TOOLS[@]} -gt 0 ]]; then
+    log "Installing tools: ${FLAG_INSTALL_TOOLS[*]}..."
+    "$SHELLOPS_DIR/cli/install" "${FLAG_INSTALL_TOOLS[@]}"
+  else
     log "Installing tools..."
     "$SHELLOPS_DIR/cli/install"
   fi
@@ -169,6 +184,14 @@ function parse_args() {
   while [[ $# -gt 0 ]]; do
     case "$1" in
       -n|--no-install) FLAG_NO_INSTALL=true ;;
+      --install)
+        shift
+        while [[ $# -gt 0 && "$1" != -* ]]; do
+          FLAG_INSTALL_TOOLS+=("$1")
+          shift
+        done
+        continue
+        ;;
       -h|--help) log "$USAGE" && exit 0 ;;
       -*)
         log "Unknown option: $1"
