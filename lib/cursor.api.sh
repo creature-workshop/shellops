@@ -1,0 +1,185 @@
+#!/usr/bin/env bash
+
+:<<'DOC'
+Cursor Cloud Agents API client for launching and polling headless agents.
+Built on http_request from http.api.sh.
+
+API reference: https://cursor.com/docs-static/cloud-agents-openapi.yaml
+DOC
+
+import "$SHELLOPS_DIR/lib/http.api.sh"
+
+__cursor_api__BASE="https://api.cursor.com"
+__cursor_api__AGENTS_ENDPOINT="/v0/agents"
+
+__cursor_api__POLL_INTERVAL_SECS=10
+__cursor_api__POLL_MAX_ATTEMPTS=120
+
+:<<'DOC'
+Creates default Cursor API options.
+
+Usage: new_cursor_options
+DOC
+function new_cursor_options() {
+  jq_set '{}' \
+    '.api_key'    "" \
+    '.repository' "" \
+    '.ref'        "main" \
+    '.model'      ""
+}
+
+function __cursor_api__validate_key() {
+  local options="$1"
+  local key
+
+  key="$(jq_get "$options" '.api_key')"
+  if [[ -z "$key" ]]; then
+    error "No Cursor API key set"
+    return 1
+  fi
+
+  echo "$key"
+}
+
+function __cursor_api__agent_url() {
+  local agent_id="$1"
+  echo "${__cursor_api__BASE}${__cursor_api__AGENTS_ENDPOINT}/${agent_id}"
+}
+
+:<<'DOC'
+Launches a cloud agent with the given prompt text.
+
+When options.model is non-empty, sets the top-level "model" field on the
+create request (explicit model id). When empty, the field is omitted and
+Cursor resolves user/team/system defaults.
+
+Returns the agent ID on success.
+
+Usage: cursor_launch_agent "$options" "$prompt_text"
+DOC
+function cursor_launch_agent() {
+  local options="$1" prompt_text="$2"
+  local api_key repository ref model body result
+
+  api_key="$(__cursor_api__validate_key "$options")" || return 1
+  repository="$(jq_get "$options" '.repository')"
+  ref="$(jq_get "$options" '.ref' 'main')"
+  model="$(jq_get "$options" '.model' '')"
+
+  body="$(jq_set '{}' \
+    '.prompt.text'          "$prompt_text" \
+    '.source.repository'    "$repository" \
+    '.source.ref'           "$ref" \
+    '.target.autoCreatePr'  false)"
+
+  if [[ -n "$model" ]]; then
+    body="$(jq_set "$body" '.model' "$model")"
+  fi
+
+  result="$(
+    http_request "POST" \
+      "${__cursor_api__BASE}${__cursor_api__AGENTS_ENDPOINT}" \
+      "Bearer $api_key" \
+      "$body"
+  )" || return 1
+
+  jq_get "$result" '.id'
+}
+
+:<<'DOC'
+Lists model IDs recommended for agent launch requests (GET /v0/models).
+
+Returns a JSON string array of model id strings.
+
+Usage: cursor_list_models "$options"
+DOC
+function cursor_list_models() {
+  local options="$1"
+  local api_key result
+
+  api_key="$(__cursor_api__validate_key "$options")" || return 1
+
+  result="$(
+    http_request "GET" \
+      "${__cursor_api__BASE}/v0/models" \
+      "Bearer $api_key"
+  )" || return 1
+
+  jq_get "$result" '.models'
+}
+
+:<<'DOC'
+Polls a cloud agent until it reaches a terminal status.
+
+Terminal statuses: FINISHED, ERROR, EXPIRED.
+Returns the final status string.
+
+Usage: cursor_poll_agent "$options" "$agent_id"
+DOC
+function cursor_poll_agent() {
+  local options="$1" agent_id="$2"
+  local api_key url status result
+
+  api_key="$(__cursor_api__validate_key "$options")" || return 1
+  url="$(__cursor_api__agent_url "$agent_id")"
+
+  for (( attempt = 1; attempt <= __cursor_api__POLL_MAX_ATTEMPTS; attempt++ )); do
+    result="$(http_request "GET" "$url" "Bearer $api_key")" || return 1
+    status="$(jq_get "$result" '.status')"
+
+    case "$status" in
+      FINISHED|ERROR|EXPIRED)
+        echo "$status"
+        return 0
+        ;;
+      RUNNING|CREATING)
+        log "Agent $agent_id: $status (poll $attempt/$__cursor_api__POLL_MAX_ATTEMPTS)"
+        sleep "$__cursor_api__POLL_INTERVAL_SECS"
+        ;;
+      *)
+        error "Agent $agent_id: unexpected status '$status'"
+        return 1
+        ;;
+    esac
+  done
+
+  error "Agent $agent_id: timed out after $__cursor_api__POLL_MAX_ATTEMPTS polls"
+  return 1
+}
+
+:<<'DOC'
+Retrieves the agent's conversation and extracts the last assistant
+message's text content.
+
+Usage: cursor_get_result "$options" "$agent_id"
+DOC
+function cursor_get_result() {
+  local options="$1" agent_id="$2"
+  local api_key url result messages
+  local assistant_messages last_message
+
+  api_key="$(__cursor_api__validate_key "$options")" || return 1
+  url="$(__cursor_api__agent_url "$agent_id")/conversation"
+
+  result="$(http_request "GET" "$url" "Bearer $api_key")" || return 1
+  messages="$(jq_get "$result" '.messages')"
+
+  assistant_messages="$(jq_filter "$messages" '.type == "assistant_message"')"
+  last_message="$(jq_last "$assistant_messages")"
+  jq_get "$last_message" '.text'
+}
+
+:<<'DOC'
+Deletes a cloud agent. Permanent and cannot be undone.
+
+Usage: cursor_cleanup_agent "$options" "$agent_id"
+DOC
+function cursor_cleanup_agent() {
+  local options="$1" agent_id="$2"
+  local api_key url
+
+  api_key="$(__cursor_api__validate_key "$options")" || return 1
+  url="$(__cursor_api__agent_url "$agent_id")"
+
+  http_request "DELETE" "$url" "Bearer $api_key" > /dev/null
+}

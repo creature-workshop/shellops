@@ -173,6 +173,32 @@ setup() {
 }
 
 # ==========================================================================
+# jq_unwrap / jq_wrap
+# ==========================================================================
+
+@test "jq_unwrap: decodes JSON string to raw text" {
+  run jq_unwrap '"my-repo"'
+  assert_output 'my-repo'
+}
+
+@test "jq_unwrap: decodes number" {
+  run jq_unwrap '42'
+  assert_output '42'
+}
+
+@test "jq_unwrap: matches jq_get root" {
+  local s='quotes "inside"'
+  wrapped="$(jq_wrap "$s")"
+  run jq_unwrap "$wrapped"
+  assert_output "$s"
+}
+
+@test "jq_wrap: matches jq_encode_string output" {
+  local raw=$'line\nsecond "q"'
+  assert_equal "$(jq_wrap "$raw")" "$(jq_encode_string "$raw")"
+}
+
+# ==========================================================================
 # jq_set
 # ==========================================================================
 

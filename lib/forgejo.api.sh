@@ -19,6 +19,16 @@ __forgejo_api__ORG_REPOS_ENDPOINT="/api/v1/orgs/:org:/repos"
 __forgejo_api__RAW_FILE_ENDPOINT="/api/v1/repos/:owner:/:repo:/raw/:filepath:"
 
 :<<'DOC'
+Resolves the Forgejo API base URL from FORGEJO_API_BASE (same default as
+internal requests use).
+
+Usage: forgejo_api_base
+DOC
+function forgejo_api_base() {
+  printf '%s\n' "$__forgejo_api__BASE"
+}
+
+:<<'DOC'
 Creates default release options populated with owner/repo from manifest.json.
 
 Usage: new_release_options

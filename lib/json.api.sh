@@ -40,6 +40,28 @@ function jq_get() {
   echo "$default"
 }
 
+:<<'DOC'
+Decodes a single JSON value to raw shell text (same as jq_get on root: jq -r '.').
+
+Typical use: lines from jq_foreach / jq_reduce over jq -c '.[]' output, where
+each string element is still JSON-quoted (e.g. "repo-name" → repo-name).
+
+Usage: jq_unwrap "$json_fragment"
+DOC
+function jq_unwrap() {
+  jq_get "$1" '.'
+}
+
+:<<'DOC'
+Encodes a bash string as a JSON string value. Same as jq_encode_string;
+pairs with jq_unwrap for string round-trips.
+
+Usage: jq_wrap "$bash_string"
+DOC
+function jq_wrap() {
+  jq_encode_string "$1"
+}
+
 
 :<<'DOC'
 Variadic setter function for jq
@@ -637,8 +659,9 @@ function jq_validate() {
 }
 
 :<<'DOC'
-Encodes a bash string as a JSON string value (quoted, escaped). Use with
---argjson when building jq payloads from untrusted shell text.
+Encodes a bash string as a JSON string value (quoted, escaped). jq_wrap
+delegates here. Use with --argjson when building jq payloads from untrusted
+shell text.
 
 Usage: jq_encode_string "$bash_string"
 DOC

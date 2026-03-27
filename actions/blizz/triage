@@ -1,0 +1,290 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$SHELLOPS_DIR/.envrc"
+
+:<<'DOC'
+Blizz auto-triage pipeline.
+
+Collects untriaged Linear issues org-wide, invokes a Cursor cloud agent
+to assess each one, and writes results back to Linear (labels, comment,
+optional team migration).
+
+Triage-eligible repos are non-archived Forgejo repos where Blizz appears
+in the CODEOWNERS file.
+DOC
+
+__triage__ACTION_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+__triage__PROMPT_YML="$__triage__ACTION_DIR/triage.prompt.yml"
+__triage__SYSTEM_MD="$__triage__ACTION_DIR/triage.system.md"
+__triage__SCHEMA_JSON="$SHELLOPS_DIR/schema/triage-output.schema.json"
+__triage__BOOTSTRAP_REPO="${CURSOR_BOOTSTRAP_REPO:-https://github.com/kernelle-soft/blizz-workspace}"
+__triage__REPO_LABEL_COLOR="#668899"
+__triage__CANDIDATE_THRESHOLD=50
+
+import \
+  "$SHELLOPS_DIR/lib/forgejo.api.sh" \
+  "$SHELLOPS_DIR/lib/linear.api.sh" \
+  "$SHELLOPS_DIR/lib/cursor.api.sh"
+
+USAGE="$(cat <<EOF
+Blizz auto-triage pipeline.
+
+Usage: action blizz triage [options]
+
+Flags:
+  --dry-run          Print prompt per issue, skip agent invocation and
+                     Linear write-back.
+  --limit N          Cap issues per run (default: 50).
+  -h, --help         Show this help text.
+
+Environment:
+  LINEAR_API_KEY           Required. API token for Linear.
+  FORGEJO_TOKEN            Required. API token for Forgejo repo discovery.
+  CURSOR_AGENT_API_KEY     Required unless --dry-run. Cursor Cloud Agents API key.
+  CURSOR_AGENT_MODEL       Optional. Cloud agent model id (default: composer-2).
+                           Override if your workspace uses different ids; list via
+                           GET https://api.cursor.com/v0/models with the same API key.
+EOF
+)"
+
+ARG_DRY_RUN=false
+ARG_LIMIT=50
+
+# ── Entrypoint ────────────────────────────────────────────────────────
+
+function main() {
+  parse_args "$@"
+  validate_env
+
+  local linear_options repos base_labels issues
+
+  linear_options="$(jq_set "$(new_linear_options)" '.token' "$LINEAR_API_KEY")"
+  repos="$(discover_repos)"
+  base_labels="$(load_base_labels)"
+  issues="$(collect_issues "$linear_options")"
+
+  log "Context assembled: $(jq_len "$repos") repo(s), $(jq_len "$issues") issue(s)."
+
+  if [[ "$ARG_DRY_RUN" == "true" ]]; then
+    local count to_process limited_issues
+    count="$(jq_len "$issues")"
+    to_process=$(( count < ARG_LIMIT ? count : ARG_LIMIT ))
+
+    log "DRY RUN — rendering $to_process prompt(s)..."
+    limited_issues="$(jq_take "$issues" "$to_process")"
+    jq_foreach __triage__dry_run_issue "$limited_issues" "$repos" "$base_labels"
+    return
+  fi
+
+  error "Full pipeline not yet implemented. Use --dry-run."
+  return 1
+}
+
+function __triage__dry_run_issue() {
+  local issue="$1" repos="$2" base_labels="$3"
+  local identifier prompt
+
+  identifier="$(jq_get "$issue" '.identifier')"
+  prompt="$(render_prompt "$issue" "$repos" "$base_labels")"
+
+  log "── $identifier ──"
+  printf '%s\n\n' "$prompt"
+}
+
+# ── Setup ─────────────────────────────────────────────────────────────
+
+function validate_env() {
+  if [[ -z "${LINEAR_API_KEY:-}" ]]; then
+    error "LINEAR_API_KEY is not set"; exit 1
+  fi
+  if [[ -z "${FORGEJO_TOKEN:-}" ]]; then
+    error "FORGEJO_TOKEN is not set"; exit 1
+  fi
+  if [[ "$ARG_DRY_RUN" != "true" && -z "${CURSOR_AGENT_API_KEY:-}" ]]; then
+    error "CURSOR_AGENT_API_KEY is not set (required unless --dry-run)"; exit 1
+  fi
+}
+
+function discover_repos() {
+  local org_options repos repo_names eligible
+  org_options="$(jq_set "$(new_org_options)" '.token' "$FORGEJO_TOKEN")"
+
+  log "Discovering triage-eligible repos..."
+  repos="$(forgejo_list_org_repos "$org_options")"
+  repo_names="$(jq_pluck "$repos" '.name')"
+
+  eligible="$(jq_reduce __triage__reduce_eligible "$repo_names" '[]')"
+
+  log "Found $(jq_len "$eligible") eligible repo(s)."
+  echo "$eligible"
+}
+
+function __triage__reduce_eligible() {
+  local acc="$1" name_json="$2"
+  local name repo_entry
+
+  name="$(jq_unwrap "$name_json")"
+  repo_entry="$(try_eligible_repo "$name")" || {
+    echo "$acc"
+    return 0
+  }
+
+  jq_push "$acc" "$repo_entry"
+}
+
+function try_eligible_repo() {
+  local repo_name="$1"
+  local file_options
+
+  file_options="$(jq_set '{}' \
+    '.owner' "$(manifest_get org)" \
+    '.repo'  "$repo_name" \
+    '.token' "$FORGEJO_TOKEN")"
+
+  if ! has_blizz_codeowner "$file_options"; then
+    return 1
+  fi
+
+  local manifest
+  manifest="$(forgejo_get_raw_file "$file_options" "manifest.json" 2>/dev/null)" || return 1
+
+  if ! jq_is_valid "$manifest"; then
+    warn "Skipping $repo_name: manifest.json is not valid JSON"
+    return 1
+  fi
+
+  build_repo_entry "$repo_name" "$manifest"
+}
+
+function has_blizz_codeowner() {
+  local options="$1"
+  local codeowners
+
+  codeowners="$(forgejo_get_raw_file "$options" "CODEOWNERS" 2>/dev/null)" || return 1
+  grep -qi "blizz" <<< "$codeowners"
+}
+
+function build_repo_entry() {
+  local repo_name="$1" manifest="$2"
+  local description areas linear_team
+
+  description="$(jq_get "$manifest" '.description' '')"
+  areas="$(jq_get "$manifest" '.labels.area' '{}')"
+  linear_team="$(__triage__normalize_linear_team "$manifest")"
+
+  jq_set '{}' \
+    '.name'        "$repo_name" \
+    '.description' "$description" \
+    '.areas'       "$areas" \
+    '.linear_team' "$linear_team"
+}
+
+function __triage__normalize_linear_team() {
+  local manifest="$1"
+  jq -r '
+    .["linear-team"] // "" |
+    if type == "array" then .[0] // ""
+    else .
+    end
+  ' <<< "$manifest"
+}
+
+function load_base_labels() {
+  local base_file="$SHELLOPS_DIR/schema/labels.base.json"
+
+  if [[ ! -f "$base_file" ]]; then
+    error "Base label file not found: $base_file"
+    return 1
+  fi
+
+  jq -c '.' "$base_file"
+}
+
+function collect_issues() {
+  local linear_options="$1"
+  local issues count
+
+  log "Collecting untriaged issues..."
+  issues="$(linear_list_untriaged_issues "$linear_options")"
+  count="$(jq_len "$issues")"
+  log "Found $count untriaged issue(s)."
+
+  echo "$issues"
+}
+
+# ── Prompt rendering ──────────────────────────────────────────────────
+
+function render_prompt() {
+  local issue="$1" repos="$2" base_labels="$3"
+  local system_prompt schema rendered
+
+  system_prompt="$(render_system_prompt "$repos" "$base_labels")"
+  schema="$(cat "$__triage__SCHEMA_JSON")"
+
+  if [[ ! -f "$__triage__PROMPT_YML" ]]; then
+    error "Prompt template not found: $__triage__PROMPT_YML"
+    return 1
+  fi
+
+  rendered="$(cat "$__triage__PROMPT_YML")"
+  rendered="$(string_replace "$rendered" '{{system_prompt}}' "$system_prompt")"
+  rendered="$(string_replace "$rendered" '{{issue}}' "$(jq_dump "$issue")")"
+  rendered="$(string_replace "$rendered" '{{schema}}' "$schema")"
+  printf '%s\n' "$rendered"
+}
+
+function render_system_prompt() {
+  local repos="$1" base_labels="$2"
+  local org forgejo_base rendered
+
+  org="$(manifest_get org)"
+  forgejo_base="$(forgejo_api_base)"
+
+  if [[ ! -f "$__triage__SYSTEM_MD" ]]; then
+    error "System prompt template not found: $__triage__SYSTEM_MD"
+    return 1
+  fi
+
+  rendered="$(cat "$__triage__SYSTEM_MD")"
+  rendered="$(string_replace_json "$rendered" '{{repos}}' "$repos")"
+  rendered="$(string_replace_json "$rendered" '{{base_labels}}' "$base_labels")"
+  rendered="$(string_replace "$rendered" '{{forgejo_base}}' "$forgejo_base")"
+  rendered="$(string_replace "$rendered" '{{org}}' "$org")"
+  printf '%s\n' "$rendered"
+}
+
+# ── CLI parsing ───────────────────────────────────────────────────────
+
+function parse_args() {
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      -h|--help)
+        log "$USAGE"
+        exit 0
+        ;;
+      --dry-run)
+        ARG_DRY_RUN=true
+        ;;
+      --limit)
+        if [[ -z "${2:-}" ]]; then
+          error "Missing value for $1"; exit 1
+        fi
+        ARG_LIMIT="$2"
+        shift
+        ;;
+      -*)
+        log "Unknown option: $1"
+        log "$USAGE"
+        exit 1
+        ;;
+      *)
+        log "Unexpected argument: $1"
+        log "$USAGE"
+        exit 1
+        ;;
+    esac
+    shift
+  done
+}
+
+main "$@"
