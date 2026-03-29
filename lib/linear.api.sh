@@ -50,7 +50,7 @@ function __linear_api__validate_token() {
 }
 
 function __linear_api__http_opts() {
-  jq_set '{}' '.auth' "Bearer $1"
+  jq_set '{}' '.auth' "$1"
 }
 
 function __linear_api__check_success() {

@@ -22,7 +22,7 @@ EOF
   assert_success
   assert_output --partial "No teams to triage"
   assert_output --partial "DRY RUN"
-  assert_output --partial "rendering 0 prompt"
+  assert_output --partial "batch prompt for 0 issue"
 }
 
 @test "triage: dry-run one eligible repo (CODEOWNERS + manifest)" {
@@ -43,10 +43,10 @@ main --dry-run --limit 2
 EOF
   assert_success
   assert_output --partial "Found 1 eligible repo"
-  assert_output --partial "rendering 0 prompt"
+  assert_output --partial "batch prompt for 0 issue"
 }
 
-@test "triage: dry-run with issues (--limit 1) prints identifier and prompt" {
+@test "triage: dry-run with issues (--limit 1) prints batch prompt" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" bash -euo pipefail <<EOF
 export PROJ="$SHELLOPS_DIR"
 export LINEAR_API_KEY="test-linear-mock"
@@ -63,8 +63,9 @@ http_mock_enqueue_file "$TEST_DIR/fixtures/triage/linear-issues-one.json"
 main --dry-run --limit 1
 EOF
   assert_success
-  assert_output --partial "── KTEST-42 ──"
-  assert_output --partial "Mock Team"
+  assert_output --partial "batch prompt for 1 issue"
+  assert_output --partial "KTEST-42"
+  assert_output --partial "Triage these 1 Linear issues"
 }
 
 @test "triage: creates missing blizz/candidate label then dry-run" {
@@ -103,12 +104,12 @@ http_mock_enqueue_file "$TEST_DIR/fixtures/triage/linear-issues-page2.json"
 main --dry-run --limit 10
 EOF
   assert_success
-  assert_output --partial "── KTEST-10 ──"
-  assert_output --partial "── KTEST-20 ──"
-  assert_output --partial "rendering 2 prompt"
+  assert_output --partial "KTEST-10"
+  assert_output --partial "KTEST-20"
+  assert_output --partial "batch prompt for 2 issue"
 }
 
-@test "triage: failed issue mid-batch does not abort remaining issues" {
+@test "triage: missing key in batch triggers followup recovery" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" bash -euo pipefail <<'INNEREOF'
 export PROJ="$SHELLOPS_DIR"
 export LINEAR_API_KEY="test-linear-mock"
@@ -118,15 +119,19 @@ source "$SHELLOPS_DIR/actions/blizz/triage"
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 
-process_single_issue() {
-  local issue="$1"
-  local id
-  id="$(jq_get "$issue" '.identifier')"
-  if [[ "$id" == "KTEST-10" ]]; then
-    return 1
-  fi
-  log "Applied result for $id"
+__followup_called=false
+invoke_agent() {
+  echo '{"KTEST-20":{"target_repo":"repo-one","suggested_labels":[],"changelog_summary":"test","agentic_confidence":80,"agentic_rationale":"test","blizz_disposition":"candidate","blizz_disposition_rationale":"test"}}'
 }
+cursor_followup_agent() {
+  __followup_called=true
+  echo '{"KTEST-10":{"target_repo":"repo-one","suggested_labels":[],"changelog_summary":"test","agentic_confidence":70,"agentic_rationale":"test","blizz_disposition":"no-thanks","blizz_disposition_rationale":"test"}}'
+}
+apply_result() {
+  local issue="$1" agent_result="$2"
+  log "Applied $(jq_get "$issue" '.identifier') -> $(jq_get "$agent_result" '.blizz_disposition')"
+}
+__triage_dispose_active_agent() { true; }
 
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-org-repos-one.json"
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-codeowners-blizz.txt"
@@ -138,8 +143,48 @@ http_mock_enqueue_file "$TEST_DIR/fixtures/triage/linear-issues-page2.json"
 main --limit 10 2>&1
 INNEREOF
   assert_success
-  assert_output --partial "Failed to process KTEST-10"
-  assert_output --partial "Applied result for KTEST-20"
+  assert_output --partial "missing 1 issue"
+  assert_output --partial "Applied KTEST-10 -> no-thanks"
+  assert_output --partial "Applied KTEST-20 -> candidate"
+  assert_output --partial "Triage complete: 2 issue(s) processed"
+}
+
+@test "triage: apply_result failure does not abort batch" {
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" bash -euo pipefail <<'INNEREOF'
+export PROJ="$SHELLOPS_DIR"
+export LINEAR_API_KEY="test-linear-mock"
+export FORGEJO_TOKEN="test-forgejo-mock"
+export CURSOR_AGENT_API_KEY="test-cursor-mock"
+source "$SHELLOPS_DIR/actions/blizz/triage"
+source "$TEST_DIR/helpers/http_mock.bash"
+http_mock_reset
+
+invoke_agent() {
+  echo '{"KTEST-10":{"target_repo":"repo-one","suggested_labels":[],"changelog_summary":"test","agentic_confidence":80,"agentic_rationale":"test","blizz_disposition":"candidate","blizz_disposition_rationale":"test"},"KTEST-20":{"target_repo":"repo-one","suggested_labels":[],"changelog_summary":"test","agentic_confidence":70,"agentic_rationale":"test","blizz_disposition":"no-thanks","blizz_disposition_rationale":"test"}}'
+}
+apply_result() {
+  local issue="$1" agent_result="$2"
+  local id
+  id="$(jq_get "$issue" '.identifier')"
+  if [[ "$id" == "KTEST-10" ]]; then
+    return 1
+  fi
+  log "Applied $id"
+}
+__triage_dispose_active_agent() { true; }
+
+http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-org-repos-one.json"
+http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-codeowners-blizz.txt"
+http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-manifest-repo-one.json"
+http_mock_enqueue_file "$TEST_DIR/fixtures/triage/linear-teams.json"
+http_mock_enqueue_file "$TEST_DIR/fixtures/triage/linear-labels-page.json"
+http_mock_enqueue_file "$TEST_DIR/fixtures/triage/linear-issues-page1.json"
+http_mock_enqueue_file "$TEST_DIR/fixtures/triage/linear-issues-page2.json"
+main --limit 10 2>&1
+INNEREOF
+  assert_success
+  assert_output --partial "Failed to apply result for KTEST-10"
+  assert_output --partial "Applied KTEST-20"
   assert_output --partial "Triage complete: 2 issue(s) processed"
 }
 

@@ -14,10 +14,10 @@ in the CODEOWNERS file.
 DOC
 
 __triage__ACTION_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-__triage__PROMPT_YML="$__triage__ACTION_DIR/triage.prompt.yml"
+__triage__BATCH_PROMPT_YML="$__triage__ACTION_DIR/triage.batch-prompt.yml"
 __triage__SYSTEM_MD="$__triage__ACTION_DIR/triage.system.md"
-__triage__SCHEMA_JSON="$SHELLOPS_DIR/schema/triage-output.schema.json"
-__triage__BOOTSTRAP_REPO="${CURSOR_BOOTSTRAP_REPO:-https://github.com/kernelle-soft/blizz-workspace}"
+__triage__BATCH_SCHEMA_JSON="$SHELLOPS_DIR/schema/triage-batch-output.schema.json"
+__triage__BOOTSTRAP_REPO="${CURSOR_BOOTSTRAP_REPO:-https://github.com/kernelle-soft/cursor-bootstrap}"
 __triage__REPO_LABEL_COLOR="#668899"
 # shellcheck disable=SC2016
 __triage__COMMENT_LABEL_BULLET_TEMPLATE='"- `\(.)`"'
@@ -103,28 +103,47 @@ function main() {
     '.team_map'    "$team_map")"
 
   if [[ "$ARG_DRY_RUN" == "true" ]]; then
-    local count to_process limited_issues
+    local count to_process batch prompt
     count="$(jq_len "$issues")"
     to_process=$(( count < ARG_LIMIT ? count : ARG_LIMIT ))
 
-    log "DRY RUN — rendering $to_process prompt(s)..."
-    limited_issues="$(jq_take "$issues" "$to_process")"
-    jq_foreach __triage__dry_run_issue "$limited_issues" "$ctx"
+    log "DRY RUN — rendering batch prompt for $to_process issue(s)..."
+    batch="$(jq_take "$issues" "$to_process")"
+    prompt="$(render_batch_prompt "$batch" "$ctx")"
+    printf '%s\n' "$prompt"
     return
   fi
 
   process_issues "$issues" "$linear_options" "$ctx"
 }
 
-function __triage__dry_run_issue() {
-  local issue="$1" ctx="$2"
-  local identifier prompt
+function render_batch_prompt() {
+  local batch="$1" ctx="$2"
+  local repos base_labels system_prompt schema count rendered issues_text
 
-  identifier="$(jq_get "$issue" '.identifier')"
-  prompt="$(render_prompt "$issue" "$ctx")"
+  repos="$(jq_get "$ctx" '.repos')"
+  base_labels="$(jq_get "$ctx" '.base_labels')"
+  system_prompt="$(render_system_prompt "$repos" "$base_labels")"
+  schema="$(cat "$__triage__BATCH_SCHEMA_JSON")"
+  count="$(jq_len "$batch")"
+  issues_text="$(jq_dump "$batch")"
 
-  log "── $identifier ──"
-  printf '%s\n\n' "$prompt"
+  if ! jq_is_valid "$schema"; then
+    error "render_batch_prompt: batch schema is not valid JSON: $__triage__BATCH_SCHEMA_JSON"
+    return 1
+  fi
+
+  if [[ ! -f "$__triage__BATCH_PROMPT_YML" ]]; then
+    error "Batch prompt template not found: $__triage__BATCH_PROMPT_YML"
+    return 1
+  fi
+
+  rendered="$(cat "$__triage__BATCH_PROMPT_YML")"
+  rendered="$(string_replace "$rendered" '{{system_prompt}}' "$system_prompt")"
+  rendered="$(string_replace "$rendered" '{{count}}' "$count")"
+  rendered="$(string_replace "$rendered" '{{issues}}' "$issues_text")"
+  rendered="$(string_replace "$rendered" '{{schema}}' "$schema")"
+  printf '%s\n' "$rendered"
 }
 
 function validate_env() {
@@ -418,17 +437,9 @@ function __triage__match_backlog_type() {
   [[ "$(jq_get "$state" '.type')" == "backlog" ]]
 }
 
-function __triage__run_single_issue() {
-  local issue="$1" linear_options="$2" ctx="$3"
-
-  if ! process_single_issue "$issue" "$linear_options" "$ctx"; then
-    warn "Failed to process $(jq_get "$issue" '.identifier')"
-  fi
-}
-
 function process_issues() {
   local issues="$1" linear_options="$2" ctx="$3"
-  local count to_process batch
+  local count to_process batch prompt batch_result
 
   count="$(jq_len "$issues")"
   if (( count == 0 )); then
@@ -440,53 +451,84 @@ function process_issues() {
   log "Processing $to_process of $count untriaged issue(s)..."
 
   batch="$(jq_take "$issues" "$to_process")"
-  jq_foreach __triage__run_single_issue "$batch" "$linear_options" "$ctx"
+  prompt="$(render_batch_prompt "$batch" "$ctx")"
+
+  batch_result="$(invoke_agent "$prompt")" || {
+    warn "Batch agent failed; issues will be retried next run."
+    return 0
+  }
+
+  batch_result="$(recover_missing_results "$batch" "$batch_result")"
+
+  trap - INT TERM
+  __triage_dispose_active_agent
+
+  apply_batch_results "$batch" "$batch_result" "$linear_options" "$ctx"
 
   log "Triage complete: $to_process issue(s) processed."
 }
 
-function process_single_issue() {
-  local issue="$1" linear_options="$2" ctx="$3"
-  local identifier prompt agent_result
-
-  identifier="$(jq_get "$issue" '.identifier')"
-  log "Processing $identifier..."
-
-  prompt="$(render_prompt "$issue" "$ctx")"
-
-  agent_result="$(invoke_agent "$prompt")" || return 1
-  apply_result "$issue" "$agent_result" "$linear_options" "$ctx"
+function __triage__find_missing_ids() {
+  local batch="$1" batch_result="$2"
+  jq -r --argjson result "$batch_result" \
+    '[.[].identifier] - [$result | keys[]] | .[]' <<< "$batch"
 }
 
-function render_prompt() {
-  local issue="$1" ctx="$2"
-  local repos base_labels system_prompt schema rendered
+function recover_missing_results() {
+  local batch="$1" batch_result="$2"
+  local missing_ids missing_count followup_text followup_raw followup_result
 
-  if ! jq_is_valid "$issue"; then
-    error "render_prompt: issue is not valid JSON"
-    return 1
+  missing_ids="$(__triage__find_missing_ids "$batch" "$batch_result")"
+  if [[ -z "$missing_ids" ]]; then
+    echo "$batch_result"
+    return 0
   fi
 
-  repos="$(jq_get "$ctx" '.repos')"
-  base_labels="$(jq_get "$ctx" '.base_labels')"
-  system_prompt="$(render_system_prompt "$repos" "$base_labels")"
-  schema="$(cat "$__triage__SCHEMA_JSON")"
+  missing_count="$(echo "$missing_ids" | wc -l)"
+  log "Batch result missing $missing_count issue(s); sending followup..."
 
-  if ! jq_is_valid "$schema"; then
-    error "render_prompt: triage schema file is not valid JSON: $__triage__SCHEMA_JSON"
-    return 1
+  followup_text="$(printf 'You missed %d issue(s). Triage these identifiers: %s' \
+    "$missing_count" "$(echo "$missing_ids" | paste -sd', ')")"
+
+  followup_raw="$(cursor_followup_agent \
+    "$__triage_active_cursor_options" \
+    "$__triage_active_agent_id" \
+    "$followup_text")" || {
+    warn "Followup failed; missing issues will be retried next run."
+    echo "$batch_result"
+    return 0
+  }
+
+  followup_result="$(parse_batch_response "$followup_raw")" || {
+    warn "Followup response invalid; missing issues will be retried next run."
+    echo "$batch_result"
+    return 0
+  }
+
+  jq -c '. * $f' --argjson f "$followup_result" <<< "$batch_result"
+}
+
+function apply_batch_results() {
+  local batch="$1" batch_result="$2" linear_options="$3" ctx="$4"
+
+  jq_foreach __triage__apply_single "$batch" "$batch_result" "$linear_options" "$ctx"
+}
+
+function __triage__apply_single() {
+  local issue="$1" batch_result="$2" linear_options="$3" ctx="$4"
+  local identifier agent_result
+
+  identifier="$(jq_get "$issue" '.identifier')"
+  agent_result="$(jq_get "$batch_result" ".\"$identifier\"" 'null')"
+
+  if [[ "$agent_result" == "null" ]]; then
+    warn "No triage result for $identifier; will retry next run."
+    return 0
   fi
 
-  if [[ ! -f "$__triage__PROMPT_YML" ]]; then
-    error "Prompt template not found: $__triage__PROMPT_YML"
-    return 1
+  if ! apply_result "$issue" "$agent_result" "$linear_options" "$ctx"; then
+    warn "Failed to apply result for $identifier"
   fi
-
-  rendered="$(cat "$__triage__PROMPT_YML")"
-  rendered="$(string_replace "$rendered" '{{system_prompt}}' "$system_prompt")"
-  rendered="$(string_replace "$rendered" '{{issue}}' "$(jq_dump "$issue")")"
-  rendered="$(string_replace "$rendered" '{{schema}}' "$schema")"
-  printf '%s\n' "$rendered"
 }
 
 function render_system_prompt() {
@@ -573,14 +615,11 @@ function invoke_agent() {
     return 1
   }
 
-  trap - INT TERM
-  __triage_dispose_active_agent
-
-  parse_agent_response "$raw_result" "$__triage__SCHEMA_JSON"
+  parse_batch_response "$raw_result"
 }
 
-function parse_agent_response() {
-  local raw="$1" schema_file="$2"
+function parse_batch_response() {
+  local raw="$1"
   local payload
 
   payload="$(jq_from_codeblock "$raw")" || {
@@ -588,8 +627,8 @@ function parse_agent_response() {
     return 1
   }
 
-  if ! jq_validate "$payload" "$schema_file"; then
-    error "Agent response failed schema validation"
+  if ! jq_validate "$payload" "$__triage__BATCH_SCHEMA_JSON"; then
+    error "Agent response failed batch schema validation"
     return 1
   fi
 

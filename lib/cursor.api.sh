@@ -182,6 +182,34 @@ function cursor_get_result() {
 }
 
 :<<'DOC'
+Sends a followup prompt to an existing agent and polls until it finishes.
+
+Returns the agent's latest assistant message text on success.
+
+Usage: cursor_followup_agent "$options" "$agent_id" "$followup_text"
+DOC
+function cursor_followup_agent() {
+  local options="$1" agent_id="$2" followup_text="$3"
+  local api_key url body status http_opts
+
+  api_key="$(__cursor_api__validate_key "$options")" || return 1
+  http_opts="$(__cursor_api__http_opts "$api_key")"
+  url="$(__cursor_api__agent_url "$agent_id")/followup"
+  body="$(jq_set '{}' '.prompt.text' "$followup_text")"
+
+  http_post "$url" "$body" "$http_opts" > /dev/null || return 1
+  log "Followup sent to agent $agent_id"
+
+  status="$(cursor_poll_agent "$options" "$agent_id")" || return 1
+  if [[ "$status" != "FINISHED" ]]; then
+    error "Agent $agent_id followup ended with status: $status"
+    return 1
+  fi
+
+  cursor_get_result "$options" "$agent_id"
+}
+
+:<<'DOC'
 Deletes a cloud agent (HTTP DELETE on the agent resource). Permanent and
 cannot be undone.
 
