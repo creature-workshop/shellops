@@ -3,7 +3,7 @@ query($cursor: String, $teamIds: [ID!]) {
     first: 50
     after: $cursor
     filter: {
-      state: { type: { nin: ["completed", "cancelled", "started"] } }
+      state: { type: { eq: "backlog" } }
       labels: { every: { name: { notStartsWith: "blizz/" } } }
       team: { id: { in: $teamIds } }
     }
