@@ -4,9 +4,9 @@
   "linear-team": "OPS",
   "org": "kernelle-soft",
   "repo": "shellops",
-  "latest": "3.1.6",
-  "stable": "3.1.6",
-  "releases": 26,
+  "latest": "3.1.7",
+  "stable": "3.1.7",
+  "releases": 27,
   "naming": {
     "major": "AI Driven Review",
     "minor": "Labels as Code",
