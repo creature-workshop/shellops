@@ -112,27 +112,28 @@ function linear_list_teams() {
 }
 
 :<<'DOC'
-Lists untriaged issues across all teams. Paginated.
+Lists untriaged issues scoped to the given team IDs. Paginated.
 
 Excludes issues that are completed, cancelled, started, or already
 carry a blizz/* label.
 
 Returns a JSON array of issue objects.
 
-Usage: linear_list_untriaged_issues "$options"
+Usage: linear_list_untriaged_issues "$options" "$team_ids_json"
 DOC
 function linear_list_untriaged_issues() {
-  local options="$1"
-  local token query
+  local options="$1" team_ids="$2"
+  local token query variables
 
   token="$(__linear_api__validate_token "$options")" || return 1
   query="$(graphql_load "$__linear_api__SERVICE" "list-untriaged-issues")" || return 1
+  variables="$(jq_set '{}' '.teamIds' "$team_ids")"
 
   graphql_paginate \
     "$__linear_api__ENDPOINT" \
     "$token" \
     "$query" \
-    '{}' \
+    "$variables" \
     '.issues'
 }
 

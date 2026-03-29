@@ -1,10 +1,11 @@
-query($cursor: String) {
+query($cursor: String, $teamIds: [ID!]) {
   issues(
     first: 50
     after: $cursor
     filter: {
       state: { type: { nin: ["completed", "cancelled", "started"] } }
       labels: { every: { name: { notStartsWith: "blizz/" } } }
+      team: { id: { in: $teamIds } }
     }
   ) {
     pageInfo { hasNextPage endCursor }

@@ -17,10 +17,10 @@ http_mock_reset
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-org-repos-empty.json"
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/linear-teams.json"
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/linear-labels-page.json"
-http_mock_enqueue_file "$TEST_DIR/fixtures/triage/linear-issues-empty.json"
 main --dry-run --limit 2
 EOF
   assert_success
+  assert_output --partial "No teams to triage"
   assert_output --partial "DRY RUN"
   assert_output --partial "rendering 0 prompt"
 }
@@ -79,7 +79,6 @@ http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-org-repos-empty.json"
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/linear-teams.json"
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/linear-labels-missing-candidate.json"
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/linear-label-create-candidate.json"
-http_mock_enqueue_file "$TEST_DIR/fixtures/triage/linear-issues-empty.json"
 main --dry-run --limit 2
 EOF
   assert_success
@@ -94,7 +93,9 @@ export FORGEJO_TOKEN="test-forgejo-mock"
 source "$SHELLOPS_DIR/actions/blizz/triage"
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
-http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-org-repos-empty.json"
+http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-org-repos-one.json"
+http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-codeowners-blizz.txt"
+http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-manifest-repo-one.json"
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/linear-teams.json"
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/linear-labels-page.json"
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/linear-issues-page1.json"
@@ -127,7 +128,9 @@ process_single_issue() {
   log "Applied result for $id"
 }
 
-http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-org-repos-empty.json"
+http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-org-repos-one.json"
+http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-codeowners-blizz.txt"
+http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-manifest-repo-one.json"
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/linear-teams.json"
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/linear-labels-page.json"
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/linear-issues-page1.json"

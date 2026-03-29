@@ -94,7 +94,7 @@ function main() {
   teams="$(linear_list_teams "$linear_options")"
   label_map="$(ensure_linear_labels "$linear_options" "$repos" "$base_labels")"
   team_map="$(build_repo_team_map "$repos" "$teams")"
-  issues="$(collect_issues "$linear_options")"
+  issues="$(collect_issues "$linear_options" "$team_map")"
 
   ctx="$(jq_set '{}' \
     '.repos'       "$repos" \
@@ -252,15 +252,27 @@ function load_base_labels() {
 }
 
 function collect_issues() {
-  local linear_options="$1"
-  local issues count
+  local linear_options="$1" team_map="$2"
+  local team_ids issues count
 
-  log "Collecting untriaged issues..."
-  issues="$(linear_list_untriaged_issues "$linear_options")"
+  team_ids="$(__triage__extract_team_ids "$team_map")"
+  if [[ "$(jq_len "$team_ids")" -eq 0 ]]; then
+    log "No teams to triage (no repos opted in)."
+    echo "[]"
+    return 0
+  fi
+
+  log "Collecting untriaged issues for $(jq_len "$team_ids") team(s)..."
+  issues="$(linear_list_untriaged_issues "$linear_options" "$team_ids")"
   count="$(jq_len "$issues")"
   log "Found $count untriaged issue(s)."
 
   echo "$issues"
+}
+
+function __triage__extract_team_ids() {
+  local team_map="$1"
+  jq -c '[.[].team_id] | unique' <<< "$team_map"
 }
 
 function ensure_linear_labels() {
