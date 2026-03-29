@@ -303,7 +303,7 @@ function forgejo_list_labels() {
     (( page++ ))
   done
 
-  echo "$all_labels"h
+  echo "$all_labels"
 }
 
 :<<'DOC'
