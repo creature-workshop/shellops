@@ -17,8 +17,10 @@ first response in every subshell.
 
 Method + URL lines are appended to a log for assertions via http_mock_request_log.
 
-Parameters $3–$5 match the real http_request (auth, body, accept) but are
-ignored unless you extend __http_mock__dispatch to match on them.
+http_get and http_post delegate to http_request, so the mock intercepts
+them automatically. Parameters $3–$4 match the real http_request (body,
+options) but are ignored unless you extend __http_mock__dispatch to match
+on them.
 DOC
 
 __http_mock__ROOT=""
@@ -88,6 +90,10 @@ function __http_mock__dispatch() {
 
 function http_request() {
   __http_mock__dispatch "$@"
+}
+
+function http_upload() {
+  __http_mock__dispatch "POST" "$1"
 }
 
 http_mock_reset

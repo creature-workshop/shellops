@@ -6,6 +6,7 @@ Mirrors the interface of forgejo.api.sh but targets api.github.com.
 DOC
 
 import "$SHELLOPS_DIR/lib/manifest.api.sh"
+import "$SHELLOPS_DIR/lib/http.api.sh"
 
 __github_api__BASE="https://api.github.com"
 __github_api__UPLOAD_BASE="https://uploads.github.com"
@@ -15,6 +16,23 @@ __github_api__DISPATCH_ENDPOINT="/repos/:owner:/:repo:/actions/workflows/:workfl
 __github_api__WORKFLOW_RUNS_ENDPOINT="/repos/:owner:/:repo:/actions/workflows/:workflow:/runs"
 __github_api__RUN_ENDPOINT="/repos/:owner:/:repo:/actions/runs/:run_id:"
 __github_api__TAG_REF_ENDPOINT="/repos/:owner:/:repo:/git/ref/tags/:tag:"
+
+function __github_api__validate_token() {
+  local options="$1"
+  local token
+
+  token="$(jq_get "$options" '.token')"
+  if [[ -z "$token" ]]; then
+    error "No authorization token set"
+    return 1
+  fi
+
+  echo "$token"
+}
+
+function __github_api__http_opts() {
+  jq_set '{}' '.auth' "Bearer $1" '.accept' "application/vnd.github+json"
+}
 
 function new_github_release_options() {
   jq_set "{}" \
@@ -79,65 +97,39 @@ Usage: github_create_release "$release_options"
 DOC
 function github_create_release() {
   local options="$1"
-  local endpoint token body result
+  local token endpoint body http_opts
 
-  token="$(jq_get "$options" '.token')"
-  if [[ -z "$token" ]]; then
-    error "No authorization token set"
-    return 1
-  fi
-
+  token="$(__github_api__validate_token "$options")" || return 1
+  http_opts="$(__github_api__http_opts "$token")"
   endpoint="$(__github_api__release_endpoint "$options")"
   body="$(__github_api__release_body "$options")"
 
-  result="$(
-    curl -s -X POST \
-      -H "Accept: application/vnd.github+json" \
-      -H "Content-Type: application/json" \
-      -H "Authorization: Bearer $token" \
-      --data "$body" \
-      "$endpoint"
-  )"
-
-  echo "$result"
+  http_post "$endpoint" "$body" "$http_opts"
 }
 
 :<<'DOC'
 Uploads a file as a release asset on GitHub.
-GitHub uses binary upload with Content-Type header instead of multipart form.
 
 Usage: github_upload_artifact "$upload_options"
 DOC
 function github_upload_artifact() {
   local options="$1"
-  local filepath filename token endpoint result
+  local filepath filename token endpoint http_opts
 
   filepath="$(jq_get "$options" '.filepath')"
   filename="$(jq_get "$options" '.filename')"
-  token="$(jq_get "$options" '.token')"
+  token="$(__github_api__validate_token "$options")" || return 1
 
   if [[ -z "$filepath" || -z "$filename" ]]; then
     error "Incomplete file upload information. name: '$filename', path: '$filepath'"
     return 1
   fi
 
-  if [[ -z "$token" ]]; then
-    error "No authorization token set"
-    return 1
-  fi
-
   endpoint="$(__github_api__upload_endpoint "$options")"
+  http_opts="$(__github_api__http_opts "$token")"
+  http_opts="$(jq_set "$http_opts" '.upload_mode' 'binary')"
 
-  result="$(
-    curl -s -X POST \
-      -H "Accept: application/vnd.github+json" \
-      -H "Authorization: Bearer $token" \
-      -H "Content-Type: application/octet-stream" \
-      --data-binary "@$filepath" \
-      "$endpoint"
-  )"
-
-  echo "$result"
+  http_upload "$endpoint" "$filepath" "$http_opts"
 }
 
 # ==========================================================================
@@ -175,22 +167,15 @@ Usage: github_dispatch_workflow "$dispatch_options"
 DOC
 function github_dispatch_workflow() {
   local options="$1"
-  local token endpoint ref
+  local token endpoint ref body http_opts
 
-  token="$(jq_get "$options" '.token')"
-  if [[ -z "$token" ]]; then
-    error "No authorization token set"
-    return 1
-  fi
-
+  token="$(__github_api__validate_token "$options")" || return 1
+  http_opts="$(__github_api__http_opts "$token")"
   ref="$(jq_get "$options" '.ref')"
   endpoint="$(__github_api__dispatch_endpoint "$options")"
+  body="$(jq_set '{}' '.ref' "$ref")"
 
-  curl -s -X POST \
-    -H "Authorization: Bearer $token" \
-    -H "Accept: application/vnd.github+json" \
-    "$endpoint" \
-    -d "{\"ref\": \"${ref}\"}"
+  http_post "$endpoint" "$body" "$http_opts"
 }
 
 # ==========================================================================
@@ -213,12 +198,13 @@ Usage: github_list_workflow_runs "$dispatch_options"
 DOC
 function github_list_workflow_runs() {
   local options="$1"
-  local owner repo workflow token endpoint
+  local owner repo workflow token endpoint http_opts
 
   owner="$(jq_get "$options" '.owner')"
   repo="$(jq_get "$options" '.repo')"
   workflow="$(jq_get "$options" '.workflow')"
-  token="$(jq_get "$options" '.token')"
+  token="$(__github_api__validate_token "$options")" || return 1
+  http_opts="$(__github_api__http_opts "$token")"
 
   endpoint="${__github_api__BASE}${__github_api__WORKFLOW_RUNS_ENDPOINT}"
   endpoint="${endpoint//:owner:/$owner}"
@@ -233,10 +219,7 @@ function github_list_workflow_runs() {
     endpoint="${endpoint}?per_page=10"
   fi
 
-  curl -s \
-    -H "Authorization: Bearer $token" \
-    -H "Accept: application/vnd.github+json" \
-    "$endpoint"
+  http_get "$endpoint" "$http_opts"
 }
 
 :<<'DOC'
@@ -277,22 +260,20 @@ Usage: github_get_run "$run_options"
 DOC
 function github_get_run() {
   local options="$1"
-  local owner repo run_id token endpoint
+  local owner repo run_id token endpoint http_opts
 
   owner="$(jq_get "$options" '.owner')"
   repo="$(jq_get "$options" '.repo')"
   run_id="$(jq_get "$options" '.run_id')"
-  token="$(jq_get "$options" '.token')"
+  token="$(__github_api__validate_token "$options")" || return 1
+  http_opts="$(__github_api__http_opts "$token")"
 
   endpoint="${__github_api__BASE}${__github_api__RUN_ENDPOINT}"
   endpoint="${endpoint//:owner:/$owner}"
   endpoint="${endpoint//:repo:/$repo}"
   endpoint="${endpoint//:run_id:/$run_id}"
 
-  curl -s \
-    -H "Authorization: Bearer $token" \
-    -H "Accept: application/vnd.github+json" \
-    "$endpoint"
+  http_get "$endpoint" "$http_opts"
 }
 
 :<<'DOC'
@@ -302,23 +283,20 @@ Usage: github_rerun_workflow "$run_options"
 DOC
 function github_rerun_workflow() {
   local options="$1"
-  local owner repo run_id token endpoint status
+  local owner repo run_id token endpoint http_opts
 
   owner="$(jq_get "$options" '.owner')"
   repo="$(jq_get "$options" '.repo')"
   run_id="$(jq_get "$options" '.run_id')"
-  token="$(jq_get "$options" '.token')"
+  token="$(__github_api__validate_token "$options")" || return 1
+  http_opts="$(__github_api__http_opts "$token")"
 
   endpoint="${__github_api__BASE}${__github_api__RUN_ENDPOINT}"
   endpoint="${endpoint//:owner:/$owner}"
   endpoint="${endpoint//:repo:/$repo}"
   endpoint="${endpoint//:run_id:/$run_id}"
 
-  status=$(curl -s -o /dev/null -w "%{http_code}" -X POST \
-    -H "Authorization: Bearer $token" \
-    -H "Accept: application/vnd.github+json" \
-    "${endpoint}/rerun")
-  [ "$status" = "201" ]
+  http_post "${endpoint}/rerun" "" "$http_opts" > /dev/null
 }
 
 :<<'DOC'
@@ -328,23 +306,20 @@ Usage: github_cancel_run "$run_options"
 DOC
 function github_cancel_run() {
   local options="$1"
-  local owner repo run_id token endpoint status
+  local owner repo run_id token endpoint http_opts
 
   owner="$(jq_get "$options" '.owner')"
   repo="$(jq_get "$options" '.repo')"
   run_id="$(jq_get "$options" '.run_id')"
-  token="$(jq_get "$options" '.token')"
+  token="$(__github_api__validate_token "$options")" || return 1
+  http_opts="$(__github_api__http_opts "$token")"
 
   endpoint="${__github_api__BASE}${__github_api__RUN_ENDPOINT}"
   endpoint="${endpoint//:owner:/$owner}"
   endpoint="${endpoint//:repo:/$repo}"
   endpoint="${endpoint//:run_id:/$run_id}"
 
-  status=$(curl -s -o /dev/null -w "%{http_code}" -X POST \
-    -H "Authorization: Bearer $token" \
-    -H "Accept: application/vnd.github+json" \
-    "${endpoint}/cancel")
-  [ "$status" = "202" ]
+  http_post "${endpoint}/cancel" "" "$http_opts" > /dev/null
 }
 
 :<<'DOC'
@@ -413,15 +388,13 @@ Usage: github_tag_exists "$repo_options"
 DOC
 function github_tag_exists() {
   local options="$1"
-  local token endpoint status
+  local token endpoint http_opts
 
-  token="$(jq_get "$options" '.token')"
+  token="$(__github_api__validate_token "$options")" || return 1
+  http_opts="$(__github_api__http_opts "$token")"
   endpoint="$(__github_api__tag_ref_endpoint "$options")"
 
-  status=$(curl -s -o /dev/null -w "%{http_code}" \
-    -H "Authorization: Bearer $token" \
-    "$endpoint")
-  [ "$status" = "200" ]
+  http_get "$endpoint" "$http_opts" > /dev/null 2>&1
 }
 
 :<<'DOC'
@@ -431,14 +404,16 @@ Usage: github_list_tags "$repo_options"
 DOC
 function github_list_tags() {
   local options="$1"
-  local owner repo token
+  local owner repo token http_opts
 
   owner="$(jq_get "$options" '.owner')"
   repo="$(jq_get "$options" '.repo')"
-  token="$(jq_get "$options" '.token')"
+  token="$(__github_api__validate_token "$options")" || return 1
+  http_opts="$(__github_api__http_opts "$token")"
 
-  curl -s -H "Authorization: Bearer $token" \
+  http_get \
     "${__github_api__BASE}/repos/${owner}/${repo}/tags?per_page=100" \
+    "$http_opts" \
     | jq -r '.[].name | select(startswith("v"))'
 }
 
@@ -449,14 +424,15 @@ Usage: github_list_release_tags "$repo_options"
 DOC
 function github_list_release_tags() {
   local options="$1"
-  local owner repo token
+  local owner repo token http_opts
 
   owner="$(jq_get "$options" '.owner')"
   repo="$(jq_get "$options" '.repo')"
-  token="$(jq_get "$options" '.token')"
+  token="$(__github_api__validate_token "$options")" || return 1
+  http_opts="$(__github_api__http_opts "$token")"
 
-  curl -s \
-    -H "Authorization: Bearer $token" \
+  http_get \
     "${__github_api__BASE}/repos/${owner}/${repo}/releases?per_page=100" \
+    "$http_opts" \
     | jq -r '.[].tag_name'
 }

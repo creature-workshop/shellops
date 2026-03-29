@@ -46,6 +46,14 @@ function __cursor_api__agent_url() {
   echo "${__cursor_api__BASE}${__cursor_api__AGENTS_ENDPOINT}/${agent_id}"
 }
 
+function __cursor_api__http_opts() {
+  jq_set '{}' '.auth' "Bearer $1"
+}
+
+function __cursor_api__launch_http_opts() {
+  jq_set '{}' '.auth' "Bearer $1" '.max_time' 30 '.retries' 1
+}
+
 :<<'DOC'
 Launches a cloud agent with the given prompt text.
 
@@ -59,9 +67,10 @@ Usage: cursor_launch_agent "$options" "$prompt_text"
 DOC
 function cursor_launch_agent() {
   local options="$1" prompt_text="$2"
-  local api_key repository ref model body result
+  local api_key repository ref model body result http_opts
 
   api_key="$(__cursor_api__validate_key "$options")" || return 1
+  http_opts="$(__cursor_api__launch_http_opts "$api_key")"
   repository="$(jq_get "$options" '.repository')"
   ref="$(jq_get "$options" '.ref' 'main')"
   model="$(jq_get "$options" '.model' '')"
@@ -77,10 +86,10 @@ function cursor_launch_agent() {
   fi
 
   result="$(
-    http_request "POST" \
+    http_post \
       "${__cursor_api__BASE}${__cursor_api__AGENTS_ENDPOINT}" \
-      "Bearer $api_key" \
-      "$body"
+      "$body" \
+      "$http_opts"
   )" || return 1
 
   jq_get "$result" '.id'
@@ -95,14 +104,15 @@ Usage: cursor_list_models "$options"
 DOC
 function cursor_list_models() {
   local options="$1"
-  local api_key result
+  local api_key result http_opts
 
   api_key="$(__cursor_api__validate_key "$options")" || return 1
+  http_opts="$(__cursor_api__http_opts "$api_key")"
 
   result="$(
-    http_request "GET" \
+    http_get \
       "${__cursor_api__BASE}/v0/models" \
-      "Bearer $api_key"
+      "$http_opts"
   )" || return 1
 
   jq_get "$result" '.models'
@@ -118,13 +128,14 @@ Usage: cursor_poll_agent "$options" "$agent_id"
 DOC
 function cursor_poll_agent() {
   local options="$1" agent_id="$2"
-  local api_key url status result
+  local api_key url status result http_opts
 
   api_key="$(__cursor_api__validate_key "$options")" || return 1
+  http_opts="$(__cursor_api__http_opts "$api_key")"
   url="$(__cursor_api__agent_url "$agent_id")"
 
   for (( attempt = 1; attempt <= __cursor_api__POLL_MAX_ATTEMPTS; attempt++ )); do
-    result="$(http_request "GET" "$url" "Bearer $api_key")" || return 1
+    result="$(http_get "$url" "$http_opts")" || return 1
     status="$(jq_get "$result" '.status')"
 
     case "$status" in
@@ -155,13 +166,14 @@ Usage: cursor_get_result "$options" "$agent_id"
 DOC
 function cursor_get_result() {
   local options="$1" agent_id="$2"
-  local api_key url result messages
+  local api_key url result messages http_opts
   local assistant_messages last_message
 
   api_key="$(__cursor_api__validate_key "$options")" || return 1
+  http_opts="$(__cursor_api__http_opts "$api_key")"
   url="$(__cursor_api__agent_url "$agent_id")/conversation"
 
-  result="$(http_request "GET" "$url" "Bearer $api_key")" || return 1
+  result="$(http_get "$url" "$http_opts")" || return 1
   messages="$(jq_get "$result" '.messages')"
 
   assistant_messages="$(jq_filter "$messages" '.type == "assistant_message"')"
@@ -191,10 +203,11 @@ Usage: cursor_cleanup_agent "$options" "$agent_id"
 DOC
 function cursor_cleanup_agent() {
   local options="$1" agent_id="$2"
-  local api_key url
+  local api_key url http_opts
 
   api_key="$(__cursor_api__validate_key "$options")" || return 1
+  http_opts="$(__cursor_api__http_opts "$api_key")"
   url="$(__cursor_api__agent_url "$agent_id")"
 
-  http_request "DELETE" "$url" "Bearer $api_key" > /dev/null
+  http_delete "$url" "$http_opts" > /dev/null
 }

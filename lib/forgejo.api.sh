@@ -132,10 +132,11 @@ Usage: get_pull_request '{"pr_number":1, "token":"xxx"}'
   owner and repo fall back to manifest.json if not provided.
 DOC
 function get_pull_request() {
-  local options endpoint token
-  options="$1"
+  local options="$1"
+  local token endpoint http_opts
 
   token="$(__forgejo_api__validate_token "$options")" || return 1
+  http_opts="$(__forgejo_api__http_opts "$token")"
 
   endpoint="$(__forgejo_api__pull_request_endpoint "$options")"
   if [[ -z "$endpoint" ]]; then
@@ -143,41 +144,7 @@ function get_pull_request() {
     return 1
   fi
 
-  local -a base_args=(-s -w '\n%{http_code}' -H "Accept: application/json" -H "Authorization: token $token")
-
-  local retries=3 cooldown=1 timeout_step=2
-  local raw http_code result curl_err
-
-  for (( attempt = 1; attempt <= retries; attempt++ )); do
-    (( attempt > 1 )) && sleep "$cooldown"
-
-    local timeout=$(( timeout_step * attempt ))
-    local max_time=$(( timeout * 4 ))
-
-    curl_err="$(mktemp)"
-    raw="$(curl "${base_args[@]}" --connect-timeout "$timeout" --max-time "$max_time" "$endpoint" 2>"$curl_err")" || true
-    http_code="$(tail -n1 <<< "$raw")"
-    result="$(sed '$d' <<< "$raw")"
-
-    if [[ "$http_code" == "200" ]]; then
-      rm -f "$curl_err"
-      break
-    fi
-
-    if [[ -s "$curl_err" ]]; then
-      warn "Attempt $attempt: $(cat "$curl_err")"
-    fi
-    rm -f "$curl_err"
-
-    [[ "$http_code" != 5* && -n "$http_code" ]] && break
-  done
-
-  if [[ "$http_code" != "200" ]]; then
-    error "Failed to fetch PR metadata (HTTP $http_code) from $endpoint after $retries attempts"
-    return 1
-  fi
-
-  echo "$result"
+  http_get "$endpoint" "$http_opts"
 }
 
 :<<'DOC'
@@ -186,10 +153,11 @@ Creates a release via the Forgejo API.
 Usage: create_release "\$release_options"
 DOC
 function create_release() {
-  local options endpoint token body result
-  options="$1"
+  local options="$1"
+  local token endpoint body http_opts
 
   token="$(__forgejo_api__validate_token "$options")" || return 1
+  http_opts="$(__forgejo_api__http_opts "$token")"
 
   endpoint="$(__forgejo_api__release_endpoint "$options")"
   if [[ -z "$endpoint" ]]; then
@@ -203,16 +171,7 @@ function create_release() {
     return 1
   fi
 
-  result="$(
-    curl -X POST \
-      -H "Accept: application/json" \
-      -H "Content-Type: application/json" \
-      -H "Authorization: token $token" \
-      --data "$body" \
-      "$endpoint"
-  )"
-
-  echo "$result"
+  http_post "$endpoint" "$body" "$http_opts"
 }
 
 :<<'DOC'
@@ -221,12 +180,12 @@ Uploads a file as a release asset on Forgejo.
 Usage: upload_artifact "\$upload_options"
 DOC
 function upload_artifact() {
-  local options endpoint token filepath filename result
-  options="$1"
+  local options="$1"
+  local filepath filename token endpoint http_opts
 
   filepath="$(jq_get "$options" '.filepath')"
   filename="$(jq_get "$options" '.filename')"
-  if [[ -z "$filepath"  || -z "$filename" ]]; then
+  if [[ -z "$filepath" || -z "$filename" ]]; then
     error "Incomplete file upload information. name: '$filename', path: '$filepath'"
     return 1
   fi
@@ -239,15 +198,10 @@ function upload_artifact() {
     return 1
   fi
 
-  result="$(
-    curl -X POST \
-      -H "Accept: application/json" \
-      -H "Authorization: token $token" \
-      -F "attachment=@$filepath" \
-      "$endpoint"
-  )"
+  http_opts="$(__forgejo_api__http_opts "$token")"
+  http_opts="$(jq_set "$http_opts" '.form_field' 'attachment')"
 
-  echo "$result"
+  http_upload "$endpoint" "$filepath" "$http_opts"
 }
 
 # ── Label operations ─────────────────────────────────────────────────
@@ -315,6 +269,10 @@ function __forgejo_api__validate_token() {
   echo "$token"
 }
 
+function __forgejo_api__http_opts() {
+  jq_set '{}' '.auth' "token $1"
+}
+
 :<<'DOC'
 Lists all repository labels, handling pagination automatically.
 
@@ -322,17 +280,18 @@ Usage: forgejo_list_labels "$label_options"
 DOC
 function forgejo_list_labels() {
   local options="$1"
-  local token endpoint
+  local token endpoint http_opts
 
   token="$(__forgejo_api__validate_token "$options")" || return 1
   endpoint="$(__forgejo_api__labels_endpoint "$options")" || return 1
+  http_opts="$(__forgejo_api__http_opts "$token")"
 
   local page=1 limit=50 all_labels="[]"
 
   while true; do
     local result query
     query="page=${page}&limit=${limit}"
-    result="$(http_request "GET" "${endpoint}?${query}" "token $token")" || return 1
+    result="$(http_get "${endpoint}?${query}" "$http_opts")" || return 1
 
     local count
     count="$(jq_len "$result")"
@@ -344,7 +303,7 @@ function forgejo_list_labels() {
     (( page++ ))
   done
 
-  echo "$all_labels"
+  echo "$all_labels"h
 }
 
 :<<'DOC'
@@ -356,13 +315,14 @@ Usage: forgejo_create_label "$label_options" "$label_data"
 DOC
 function forgejo_create_label() {
   local options="$1" label_data="$2"
-  local token endpoint body
+  local token endpoint body http_opts
 
   token="$(__forgejo_api__validate_token "$options")" || return 1
   endpoint="$(__forgejo_api__labels_endpoint "$options")" || return 1
+  http_opts="$(__forgejo_api__http_opts "$token")"
   body="$(jq_dump "$label_data" '{name, color, description}')"
 
-  http_request "POST" "$endpoint" "token $token" "$body"
+  http_post "$endpoint" "$body" "$http_opts"
 }
 
 :<<'DOC'
@@ -375,12 +335,13 @@ Usage: forgejo_edit_label "$label_options" "$edit_data"
 DOC
 function forgejo_edit_label() {
   local options="$1" edit_data="$2"
-  local token endpoint
+  local token endpoint http_opts
 
   token="$(__forgejo_api__validate_token "$options")" || return 1
   endpoint="$(__forgejo_api__label_endpoint "$options")" || return 1
+  http_opts="$(__forgejo_api__http_opts "$token")"
 
-  http_request "PATCH" "$endpoint" "token $token" "$edit_data"
+  http_patch "$endpoint" "$edit_data" "$http_opts"
 }
 
 # ── Repo discovery ───────────────────────────────────────────────────
@@ -403,16 +364,17 @@ Usage: forgejo_list_org_repos "$org_options"
 DOC
 function forgejo_list_org_repos() {
   local options="$1"
-  local token endpoint
+  local token endpoint http_opts
   local page=1 limit=50 all_repos="[]"
 
   token="$(__forgejo_api__validate_token "$options")" || return 1
   endpoint="$(__forgejo_api__org_repos_endpoint "$options")" || return 1
+  http_opts="$(__forgejo_api__http_opts "$token")"
 
   while true; do
     local result filtered count
     result="$(
-      http_request "GET" "${endpoint}?page=${page}&limit=${limit}" "token $token"
+      http_get "${endpoint}?page=${page}&limit=${limit}" "$http_opts"
     )" || return 1
 
     filtered="$(jq_filter "$result" '.archived == false')"
@@ -438,12 +400,13 @@ Usage: forgejo_get_raw_file "$options" "$filepath"
 DOC
 function forgejo_get_raw_file() {
   local options="$1" filepath="$2"
-  local token endpoint
+  local token endpoint http_opts
 
   token="$(__forgejo_api__validate_token "$options")" || return 1
   endpoint="$(__forgejo_api__raw_file_endpoint "$options" "$filepath")" || return 1
+  http_opts="$(__forgejo_api__http_opts "$token")"
 
-  http_request "GET" "$endpoint" "token $token"
+  http_get "$endpoint" "$http_opts"
 }
 
 function __forgejo_api__org_repos_endpoint() {

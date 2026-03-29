@@ -10,7 +10,7 @@ setup() {
 @test "http_mock: enqueue accepts single-line non-JSON body" {
   http_mock_enqueue 'CODEOWNERS line'
 
-  run http_request "GET" "https://example.com/raw/CODEOWNERS" "token x"
+  run http_get "https://example.com/raw/CODEOWNERS" '{"auth":"token x"}'
   assert_success
   assert_output 'CODEOWNERS line'
 }
@@ -22,22 +22,22 @@ source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 http_mock_enqueue '{"a":1}'
 http_mock_enqueue '{"b":2}'
-http_request "GET" "https://example.com/one" "Bearer x"
-http_request "GET" "https://example.com/two" "Bearer x"
+http_get "https://example.com/one" '{"auth":"Bearer x"}'
+http_get "https://example.com/two" '{"auth":"Bearer x"}'
 EOF
   assert_success
   assert_output $'{"a":1}\n{"b":2}'
 }
 
-@test "http_mock: enqueue_fail makes http_request return 1" {
+@test "http_mock: enqueue_fail makes http_get return 1" {
   http_mock_enqueue_fail
 
-  run http_request "GET" "https://example.com/fail" "Bearer x"
+  run http_get "https://example.com/fail" '{"auth":"Bearer x"}'
   assert_failure
 }
 
 @test "http_mock: empty queue fails" {
-  run http_request "GET" "https://example.com/unexpected" "Bearer x"
+  run http_get "https://example.com/unexpected" '{"auth":"Bearer x"}'
   assert_failure
 }
 
@@ -45,8 +45,8 @@ EOF
   http_mock_enqueue '{}'
   http_mock_enqueue '{}'
 
-  http_request "GET" "https://a.test/x" "Bearer x"
-  http_request "POST" "https://b.test/y" "Bearer z" '{"k":1}'
+  http_get "https://a.test/x" '{"auth":"Bearer x"}'
+  http_post "https://b.test/y" '{"k":1}' '{"auth":"Bearer z"}'
 
   run http_mock_request_log
   assert_success

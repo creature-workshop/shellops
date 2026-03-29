@@ -49,6 +49,10 @@ function __linear_api__validate_token() {
   echo "$token"
 }
 
+function __linear_api__http_opts() {
+  jq_set '{}' '.auth' "Bearer $1"
+}
+
 function __linear_api__check_success() {
   local result="$1" operation="$2"
   local success
@@ -70,16 +74,17 @@ Usage: linear_get_issue "$issue_id" "$options"
 DOC
 function linear_get_issue() {
   local issue_id="$1" options="$2"
-  local token query variables result
+  local token query variables result http_opts
 
   token="$(__linear_api__validate_token "$options")" || return 1
+  http_opts="$(__linear_api__http_opts "$token")"
   query="$(graphql_load "$__linear_api__SERVICE" "get-issue")" || return 1
   variables="$(jq_set '{}' '.id' "$issue_id")"
 
   result="$(
     graphql_request \
       "$__linear_api__ENDPOINT" \
-      "$token" \
+      "$http_opts" \
       "$query" \
       "$variables"
   )" || return 1
@@ -96,15 +101,16 @@ Usage: linear_list_teams "$options"
 DOC
 function linear_list_teams() {
   local options="$1"
-  local token query result
+  local token query result http_opts
 
   token="$(__linear_api__validate_token "$options")" || return 1
+  http_opts="$(__linear_api__http_opts "$token")"
   query="$(graphql_load "$__linear_api__SERVICE" "list-teams")" || return 1
 
   result="$(
     graphql_request \
       "$__linear_api__ENDPOINT" \
-      "$token" \
+      "$http_opts" \
       "$query"
   )" || return 1
 
@@ -123,15 +129,16 @@ Usage: linear_list_untriaged_issues "$options" "$team_ids_json"
 DOC
 function linear_list_untriaged_issues() {
   local options="$1" team_ids="$2"
-  local token query variables
+  local token query variables http_opts
 
   token="$(__linear_api__validate_token "$options")" || return 1
+  http_opts="$(__linear_api__http_opts "$token")"
   query="$(graphql_load "$__linear_api__SERVICE" "list-untriaged-issues")" || return 1
   variables="$(jq_set '{}' '.teamIds' "$team_ids")"
 
   graphql_paginate \
     "$__linear_api__ENDPOINT" \
-    "$token" \
+    "$http_opts" \
     "$query" \
     "$variables" \
     '.issues'
@@ -146,16 +153,17 @@ Usage: linear_get_issue_labels "$issue_id" "$options"
 DOC
 function linear_get_issue_labels() {
   local issue_id="$1" options="$2"
-  local token query variables result
+  local token query variables result http_opts
 
   token="$(__linear_api__validate_token "$options")" || return 1
+  http_opts="$(__linear_api__http_opts "$token")"
   query="$(graphql_load "$__linear_api__SERVICE" "get-issue-labels")" || return 1
   variables="$(jq_set '{}' '.id' "$issue_id")"
 
   result="$(
     graphql_request \
       "$__linear_api__ENDPOINT" \
-      "$token" \
+      "$http_opts" \
       "$query" \
       "$variables"
   )" || return 1
@@ -172,14 +180,15 @@ Usage: linear_list_labels "$options"
 DOC
 function linear_list_labels() {
   local options="$1"
-  local token query
+  local token query http_opts
 
   token="$(__linear_api__validate_token "$options")" || return 1
+  http_opts="$(__linear_api__http_opts "$token")"
   query="$(graphql_load "$__linear_api__SERVICE" "list-labels")" || return 1
 
   graphql_paginate \
     "$__linear_api__ENDPOINT" \
-    "$token" \
+    "$http_opts" \
     "$query" \
     '{}' \
     '.issueLabels'
@@ -192,16 +201,17 @@ Usage: linear_add_comment "$issue_id" "$body" "$options"
 DOC
 function linear_add_comment() {
   local issue_id="$1" body="$2" options="$3"
-  local token query variables result
+  local token query variables result http_opts
 
   token="$(__linear_api__validate_token "$options")" || return 1
+  http_opts="$(__linear_api__http_opts "$token")"
   query="$(graphql_load "$__linear_api__SERVICE" "comment-create")" || return 1
   variables="$(jq_set '{}' '.issueId' "$issue_id" '.body' "$body")"
 
   result="$(
     graphql_request \
       "$__linear_api__ENDPOINT" \
-      "$token" \
+      "$http_opts" \
       "$query" \
       "$variables"
   )" || return 1
@@ -228,16 +238,17 @@ Usage:
 DOC
 function linear_add_attachment() {
   local issue_id="$1" attachment="$2" options="$3"
-  local token query variables result
+  local token query variables result http_opts
 
   token="$(__linear_api__validate_token "$options")" || return 1
+  http_opts="$(__linear_api__http_opts "$token")"
   query="$(graphql_load "$__linear_api__SERVICE" "attachment-create")" || return 1
   variables="$(jq_set "$attachment" '.issueId' "$issue_id")"
 
   result="$(
     graphql_request \
       "$__linear_api__ENDPOINT" \
-      "$token" \
+      "$http_opts" \
       "$query" \
       "$variables"
   )" || return 1
@@ -254,16 +265,17 @@ Usage: linear_create_label "$name" "$color" "$options"
 DOC
 function linear_create_label() {
   local name="$1" color="$2" options="$3"
-  local token query variables result
+  local token query variables result http_opts
 
   token="$(__linear_api__validate_token "$options")" || return 1
+  http_opts="$(__linear_api__http_opts "$token")"
   query="$(graphql_load "$__linear_api__SERVICE" "label-create")" || return 1
   variables="$(jq_set '{}' '.name' "$name" '.color' "$color")"
 
   result="$(
     graphql_request \
       "$__linear_api__ENDPOINT" \
-      "$token" \
+      "$http_opts" \
       "$query" \
       "$variables"
   )" || return 1
@@ -289,13 +301,14 @@ function linear_add_labels() {
   combined="$(jq -c 'unique' <<< "$(jq_concat "$current_ids" "$new_ids")")"
 
   token="$(__linear_api__validate_token "$options")" || return 1
+  http_opts="$(__linear_api__http_opts "$token")"
   query="$(graphql_load "$__linear_api__SERVICE" "issue-update-labels")" || return 1
   variables="$(jq_set '{}' '.id' "$issue_id" '.labelIds' "$combined")"
 
   result="$(
     graphql_request \
       "$__linear_api__ENDPOINT" \
-      "$token" \
+      "$http_opts" \
       "$query" \
       "$variables"
   )" || return 1
@@ -312,16 +325,17 @@ Usage: linear_move_issue_to_team "$issue_id" "$team_id" "$state_id" "$options"
 DOC
 function linear_move_issue_to_team() {
   local issue_id="$1" team_id="$2" state_id="$3" options="$4"
-  local token query variables result
+  local token query variables result http_opts
 
   token="$(__linear_api__validate_token "$options")" || return 1
+  http_opts="$(__linear_api__http_opts "$token")"
   query="$(graphql_load "$__linear_api__SERVICE" "issue-move-team")" || return 1
   variables="$(jq_set '{}' '.id' "$issue_id" '.teamId' "$team_id" '.stateId' "$state_id")"
 
   result="$(
     graphql_request \
       "$__linear_api__ENDPOINT" \
-      "$token" \
+      "$http_opts" \
       "$query" \
       "$variables"
   )" || return 1

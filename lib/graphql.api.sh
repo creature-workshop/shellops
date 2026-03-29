@@ -37,11 +37,11 @@ Checks for .errors in the response body — GraphQL returns HTTP 200 even
 on query failures, so http_request alone cannot detect them.
 
 Usage:
-  graphql_request "$endpoint" "$auth_header" "$query"
-  graphql_request "$endpoint" "$auth_header" "$query" "$variables_json"
+  graphql_request "$endpoint" "$http_opts" "$query"
+  graphql_request "$endpoint" "$http_opts" "$query" "$variables_json"
 DOC
 function graphql_request() {
-  local endpoint="$1" auth_header="$2" query="$3"
+  local endpoint="$1" http_opts="$2" query="$3"
   local variables="${4:-$__graphql_api__EMPTY_VARS}"
 
   local body result
@@ -51,9 +51,7 @@ function graphql_request() {
   )"
 
   result="$(
-    http_request "POST" "$endpoint" \
-      "$auth_header" \
-      "$body"
+    http_post "$endpoint" "$body" "$http_opts"
   )" || return 1
 
   if __graphql_api__has_errors "$result"; then
@@ -72,10 +70,10 @@ accept a $cursor: String variable. The data_path identifies where the
 paginated connection lives within .data (e.g. ".organization.repositories").
 
 Usage:
-  graphql_paginate "$endpoint" "$auth_header" "$query" "$variables" "$data_path"
+  graphql_paginate "$endpoint" "$http_opts" "$query" "$variables" "$data_path"
 DOC
 function graphql_paginate() {
-  local endpoint="$1" auth_header="$2" query="$3"
+  local endpoint="$1" http_opts="$2" query="$3"
   local variables="${4:-$__graphql_api__EMPTY_VARS}" data_path="$5"
   local all_nodes="[]" cursor="null"
   local vars_with_cursor data
@@ -86,7 +84,7 @@ function graphql_paginate() {
 
     data="$(
       graphql_request "$endpoint" \
-        "$auth_header" \
+        "$http_opts" \
         "$query" \
         "$vars_with_cursor"
     )" || return 1
