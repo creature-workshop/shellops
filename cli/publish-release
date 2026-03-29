@@ -122,7 +122,7 @@ function get_commit_subject() {
   if [[ -z "$prev_tag" ]]; then
     prev_tag="$(initial_commit)"
   fi
-  git log --no-merges --invert-grep --grep='^\[chore\]' \
+  git log --no-merges --invert-grep --grep='^.\?chore' \
     -1 --format='%s' "${prev_tag}..${tag}" 2>/dev/null || echo ""
 }
 
