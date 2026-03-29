@@ -4,8 +4,11 @@
 API for label taxonomy: merging org-wide base labels with per-repo extensions.
 
 Produces a combined label set from two sources:
-  1. Base definitions (schema/labels.base.json) -- org-wide categories with colors
+  1. Base definitions (schema/labels.base.json) -- org-wide Forgejo label categories
   2. Repo extensions (manifest.json .labels)   -- per-repo items and net-new categories
+
+Linear-only taxonomy (e.g. blizz/* triage) lives in schema/labels.linear-blizz.json and is
+merged only by the Blizz triage action, not by merged_labels() / Forgejo sync.
 
 Repo categories use one of two forms:
   Flat form:  {"cli": "CLI tools", "lib": "Libraries"}

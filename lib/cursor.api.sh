@@ -170,7 +170,22 @@ function cursor_get_result() {
 }
 
 :<<'DOC'
-Deletes a cloud agent. Permanent and cannot be undone.
+Deletes a cloud agent (HTTP DELETE on the agent resource). Permanent and
+cannot be undone.
+
+The [Cursor Cloud Agents OpenAPI](https://cursor.com/docs-static/cloud-agents-openapi.yaml)
+documents this as deleting the agent resource; in practice the provider
+stops server-side work tied to that id, so calling this while status is
+still RUNNING/CREATING is the right way to tear down an agent when a CI job
+is cancelled—e.g. `trap 'cursor_cleanup_agent "$opts" "$agent_id"' EXIT`
+after launch, or a dedicated cleanup step that reads the last agent id from
+job state.
+
+Use after you have fetched the result you need (e.g. FINISHED) or when
+discarding a failed run so the agent does not linger in the Cursor
+dashboard. For CI and headless pipelines this is the appropriate cleanup
+once polling ends; do not DELETE an agent you still need to poll or read
+conversation from.
 
 Usage: cursor_cleanup_agent "$options" "$agent_id"
 DOC

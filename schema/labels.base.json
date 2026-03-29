@@ -44,15 +44,6 @@
       "skip-changelog": "Exclude from release notes"
     }
   },
-  "blizz": {
-    "color": "#6644aa",
-    "items": {
-      "candidate": "Under review by Blizz",
-      "greenlit": "Approved by Blizz",
-      "recommend-close": "Blizz recommends closing",
-      "rejected": "Rejected by Blizz"
-    }
-  },
   "community": {
     "color": "#aa5544",
     "items": {

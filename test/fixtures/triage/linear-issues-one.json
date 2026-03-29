@@ -1,0 +1,1 @@
+{"data":{"issues":{"nodes":[{"id":"issue-mock-1","identifier":"KTEST-42","title":"Fixture issue","description":"Test body","priority":2,"priorityLabel":"Normal","state":{"name":"Backlog","type":"backlog"},"team":{"id":"team-mock-1","key":"MOCK","name":"Mock Team"},"labels":{"nodes":[]}}],"pageInfo":{"hasNextPage":false,"endCursor":null}}},"errors":[]}

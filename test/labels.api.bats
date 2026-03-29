@@ -42,7 +42,10 @@ write_manifest() {
 
   local count
   count="$(jq 'keys | length' <<< "$output")"
-  assert_equal "$count" "10"
+  assert_equal "$count" "9"
+
+  run jq -e 'has("blizz") | not' <<< "$output"
+  assert_success
 }
 
 # ==========================================================================

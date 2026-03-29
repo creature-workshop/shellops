@@ -1,0 +1,1 @@
+{"data":{"issues":{"nodes":[{"id":"issue-p2","identifier":"KTEST-20","title":"Page two issue","description":"Second page body","priority":3,"priorityLabel":"Low","state":{"name":"Backlog","type":"backlog"},"team":{"id":"team-mock-1","key":"MOCK","name":"Mock Team"},"labels":{"nodes":[]}}],"pageInfo":{"hasNextPage":false,"endCursor":null}}},"errors":[]}

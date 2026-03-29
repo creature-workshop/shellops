@@ -1,0 +1,9 @@
+{
+  "description": "Fixture repo for triage tests",
+  "linear-team": "MOCK",
+  "labels": {
+    "area": {
+      "lib": "Library code"
+    }
+  }
+}

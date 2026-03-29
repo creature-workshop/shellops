@@ -9,9 +9,26 @@
     "suggested_labels",
     "changelog_summary",
     "agentic_confidence",
-    "agentic_rationale"
+    "agentic_rationale",
+    "blizz_disposition",
+    "blizz_disposition_rationale"
   ],
   "properties": {
+    "blizz_disposition": {
+      "type": "string",
+      "enum": [
+        "candidate",
+        "recommend-close",
+        "recommend-split",
+        "no-thanks",
+        "rejected"
+      ],
+      "description": "Which blizz/* triage label applies. Must align with agentic_rationale and the definitions in the system prompt."
+    },
+    "blizz_disposition_rationale": {
+      "type": "string",
+      "description": "Why this blizz_disposition was chosen versus the other enum options, in one short paragraph."
+    },
     "target_repo": {
       "type": "string",
       "description": "Repository name the issue should be routed to."

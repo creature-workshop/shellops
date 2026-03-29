@@ -11,6 +11,7 @@ DOC
 import "$SHELLOPS_DIR/lib/http.api.sh"
 
 __graphql_api__QUERIES_DIR="$SHELLOPS_DIR/lib/graphql"
+__graphql_api__EMPTY_VARS='{}'
 
 :<<'DOC'
 Reads a .graphql file from lib/graphql/<service>/<operation>.graphql.
@@ -41,7 +42,7 @@ Usage:
 DOC
 function graphql_request() {
   local endpoint="$1" auth_header="$2" query="$3"
-  local variables="${4:-{}}"
+  local variables="${4:-$__graphql_api__EMPTY_VARS}"
 
   local body result
   body="$(jq_set '{}' \
@@ -75,7 +76,7 @@ Usage:
 DOC
 function graphql_paginate() {
   local endpoint="$1" auth_header="$2" query="$3"
-  local variables="${4:-{}}" data_path="$5"
+  local variables="${4:-$__graphql_api__EMPTY_VARS}" data_path="$5"
   local all_nodes="[]" cursor="null"
   local vars_with_cursor data
   local connection nodes has_next end_cursor

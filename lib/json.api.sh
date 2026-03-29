@@ -273,6 +273,22 @@ function jq_dump() {
 }
 
 :<<'DOC'
+Returns compact single-line JSON (jq -c '.'). Fails if the input is not valid JSON.
+
+Usage: jq_compact "$json"
+DOC
+function jq_compact() {
+  local json="$1"
+
+  if ! jq_is_valid "$json"; then
+    fatal "jq_compact: invalid JSON"
+    return 1
+  fi
+
+  jq -c '.' <<< "$json"
+}
+
+:<<'DOC'
 Maps a bash function over each element of a JSON array, returning a new JSON array.
 
 Usage: jq_map callback_func "$json_array" [extra_args...]
@@ -636,6 +652,62 @@ Usage: jq_is_valid "$json_string"
 DOC
 function jq_is_valid() {
   jq -e 'true' <<< "$1" >/dev/null 2>&1
+}
+
+:<<'DOC'
+Parses JSON from text that may be wrapped in a markdown code fence: trims
+whitespace, tries `fromjson`, then strips one fence (``` or ```lang …) and
+parses the inner body. Prints compact JSON on success.
+
+Inverse of jq_to_codeblock for well-formed inputs.
+
+Fails if no valid JSON value remains after normalization.
+
+Usage: jq_from_codeblock "$text"
+DOC
+function jq_from_codeblock() {
+  local text="$1"
+
+  jq -c -Rs '
+    def trim: gsub("^\\s+";"") | gsub("\\s+$";"");
+    def strip_fence:
+      trim
+      | if test("^```") then
+          sub("^```[A-Za-z0-9]*[[:space:]]*\n";"")
+          | sub("\n[[:space:]]*```[[:space:]]*$";"")
+        else . end
+      | trim;
+    . as $raw
+    | try ($raw | trim | fromjson) catch ($raw | strip_fence | fromjson)
+  ' <<< "$text"
+}
+
+:<<'DOC'
+Wraps valid JSON in a markdown fenced block. Pretty-prints with jq (default
+indentation) before wrapping. Fails if the input is not valid JSON.
+
+Optional second argument is the fence language tag (default when omitted:
+json). Pass "" as the second argument for an opening fence with no language
+(``` with no info string).
+
+Usage: jq_to_codeblock "$json"
+       jq_to_codeblock "$json" "yaml"
+       jq_to_codeblock "$json" ""
+DOC
+function jq_to_codeblock() {
+  local json="$1"
+  local lang="${2-json}"
+  local formatted
+
+  formatted="$(jq_dump "$json")" || return 1
+
+  if [[ -n "$lang" ]]; then
+    # shellcheck disable=SC2016
+    printf '```%s\n%s\n```\n' "$lang" "$formatted"
+  else
+    # shellcheck disable=SC2016
+    printf '```\n%s\n```\n' "$formatted"
+  fi
 }
 
 :<<'DOC'

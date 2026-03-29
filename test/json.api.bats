@@ -198,6 +198,12 @@ setup() {
   assert_equal "$(jq_wrap "$raw")" "$(jq_encode_string "$raw")"
 }
 
+@test "jq_compact: minifies JSON object" {
+  run jq_compact $'{\n  "a": 1\n}'
+  assert_success
+  assert_output '{"a":1}'
+}
+
 # ==========================================================================
 # jq_set
 # ==========================================================================
@@ -1414,7 +1420,9 @@ SCHEMA
     "suggested_labels": ["bug", "priority/high"],
     "changelog_summary": "Fix triage routing for multi-repo issues",
     "agentic_confidence": 85,
-    "agentic_rationale": "Well-scoped bug with clear reproduction steps"
+    "agentic_rationale": "Well-scoped bug with clear reproduction steps",
+    "blizz_disposition": "candidate",
+    "blizz_disposition_rationale": "Clear repo fit and scope; not duplicate or overscoped."
   }' "$SHELLOPS_DIR/schema/triage-output.schema.json"
   assert_success
 }
@@ -1434,10 +1442,75 @@ SCHEMA
     "suggested_labels": [42],
     "changelog_summary": "Fix something",
     "agentic_confidence": 85,
-    "agentic_rationale": "Reason"
+    "agentic_rationale": "Reason",
+    "blizz_disposition": "candidate",
+    "blizz_disposition_rationale": "Chose candidate for test payload."
   }' "$SHELLOPS_DIR/schema/triage-output.schema.json"
   assert_failure
   assert_output --partial '$.suggested_labels[0]: expected string, got number'
+}
+
+@test "jq_validate: triage schema rejects invalid blizz_disposition" {
+  run jq_validate '{
+    "target_repo": "shellops",
+    "suggested_labels": [],
+    "changelog_summary": "Fix something",
+    "agentic_confidence": 50,
+    "agentic_rationale": "Reason",
+    "blizz_disposition": "not-an-enum",
+    "blizz_disposition_rationale": "Invalid enum test."
+  }' "$SHELLOPS_DIR/schema/triage-output.schema.json"
+  assert_failure
+}
+
+@test "jq_from_codeblock: bare JSON compacts" {
+  run jq_from_codeblock $'{\n  "a": 1\n}\n'
+  assert_success
+  assert_output '{"a":1}'
+}
+
+@test "jq_from_codeblock: strips markdown json fence" {
+  run jq_from_codeblock "$(printf '%s\n' '```json' '{"x":2}' '```')"
+  assert_success
+  assert_output '{"x":2}'
+}
+
+@test "jq_from_codeblock: invalid payload fails" {
+  run jq_from_codeblock 'not json'
+  assert_failure
+}
+
+@test "jq_to_codeblock: default lang json" {
+  run jq_to_codeblock '{"a":1}'
+  assert_success
+  assert_output "$(cat <<'EOF'
+```json
+{
+  "a": 1
+}
+```
+EOF
+)"
+}
+
+@test "jq_to_codeblock: empty lang omits info string" {
+  run jq_to_codeblock '{"b":2}' ""
+  assert_success
+  assert_output "$(cat <<'EOF'
+```
+{
+  "b": 2
+}
+```
+EOF
+)"
+}
+
+@test "jq_from_codeblock round-trips jq_to_codeblock" {
+  local wrapped out
+  wrapped="$(jq_to_codeblock '{"k":true}')"
+  out="$(jq_from_codeblock "$wrapped")"
+  assert_equal "$out" '{"k":true}'
 }
 
 @test "jq_validate: minimum passes when value is at boundary" {
