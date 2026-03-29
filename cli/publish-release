@@ -106,18 +106,24 @@ function require_token() {
 
 function build_title() {
   local tag="$1"
-  local major_name minor_name patch_name
-
-  major_name="$(manifest_get major_name)"
-  minor_name="$(manifest_get minor_name)"
-  patch_name="$(manifest_get patch_name)"
 
   case "$(get_release_type "$tag")" in
-    patch) echo "$tag: $patch_name - $minor_name" ;;
-    minor) echo "$tag: $minor_name" ;;
-    major) echo "$tag: $major_name" ;;
+    patch) echo "$tag: $(get_commit_subject "$tag")" ;;
+    minor) echo "$tag: $(manifest_get minor_name)" ;;
+    major) echo "$tag: $(manifest_get major_name)" ;;
     *) echo "$tag" ;;
   esac
+}
+
+function get_commit_subject() {
+  local tag="$1"
+  local prev_tag
+  prev_tag="$(previous_channel_tag "$tag")"
+  if [[ -z "$prev_tag" ]]; then
+    prev_tag="$(initial_commit)"
+  fi
+  git log --no-merges --invert-grep --grep='^\[chore\]' \
+    -1 --format='%s' "${prev_tag}..${tag}" 2>/dev/null || echo ""
 }
 
 # ==========================================================================

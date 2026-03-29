@@ -47,7 +47,7 @@
     "naming": {
       "type": "object",
       "description": "Human-readable names for semver tiers, used in changelogs and release notes.",
-      "required": ["major", "minor", "patch"],
+      "required": ["major", "minor"],
       "properties": {
         "major": {
           "type": "string",
@@ -59,7 +59,8 @@
         },
         "patch": {
           "type": "string",
-          "description": "Name for the current patch version focus."
+          "deprecated": true,
+          "description": "Deprecated. Patch titles are now derived from the tagged commit subject."
         }
       },
       "additionalProperties": false
