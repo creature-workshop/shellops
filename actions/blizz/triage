@@ -752,14 +752,11 @@ $labels_md
 ### Agentic Fitness: ${confidence}/100
 $rationale
 
-<details>
-<summary>Raw triage output</summary>
+### Triage Output
 
-\`\`\`json
+\`\`\`
 $(jq_dump "$agent_result")
 \`\`\`
-
-</details>
 EOF
 }
 
