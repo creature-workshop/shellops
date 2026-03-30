@@ -8,7 +8,7 @@ DOC
 Maps prerelease indicators to their relative importance. Higher number means
 higher precedence.
 DOC
-declare -A __versions_api__precedence=(
+declare -gA __versions_api__precedence=(
   [dev]=0
   [alpha]=1
   [beta]=2
