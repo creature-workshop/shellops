@@ -16,7 +16,7 @@ Flags:
   -h, --help      Show this help text.
 
 Environment:
-  FORGEJO_TOKEN   Required (Forgejo mode). API token for Forgejo release creation.
+  FORGE_ADMIN_TOKEN   Required (Forgejo mode). API token for Forgejo release creation.
   GITHUB_TOKEN    Required (GitHub mode). API token for GitHub release creation.
 
 EOF
@@ -94,8 +94,8 @@ function require_token() {
     return
   fi
 
-  if [[ -z "${FORGEJO_TOKEN:-}" ]]; then
-    error "FORGEJO_TOKEN is not set. Cannot create release."
+  if [[ -z "${FORGE_ADMIN_TOKEN:-}" ]]; then
+    error "FORGE_ADMIN_TOKEN is not set. Cannot create release."
     exit 1
   fi
 }
@@ -145,7 +145,7 @@ function build_body() {
     return
   fi
 
-  prs="$(fetch_pr_metadata "$commits" "$FORGEJO_TOKEN")"
+  prs="$(fetch_pr_metadata "$commits" "$FORGE_ADMIN_TOKEN")"
   grouped="$(group_prs "$prs")"
   doc="$(build_release_doc "$grouped" "$(format_date)")"
   markdown_render "$doc"
@@ -234,7 +234,7 @@ function publish() {
     '.name'     "$title" \
     '.body'     "$body" \
     '.prerelease' "$prerelease" \
-    '.token'    "$FORGEJO_TOKEN"
+    '.token'    "$FORGE_ADMIN_TOKEN"
   )"
 
   release_result="$(create_release "$release_args")"
@@ -260,7 +260,7 @@ function upload_artifacts() {
       '.release_id' "$release_id" \
       '.filename'   "$filename" \
       '.filepath'   "$artifact" \
-      '.token'      "$FORGEJO_TOKEN"
+      '.token'      "$FORGE_ADMIN_TOKEN"
     )"
 
     log "Uploading $filename..."

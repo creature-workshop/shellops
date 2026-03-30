@@ -66,8 +66,8 @@ Base labels (shared across all repos):
 If you need deeper context on a repository's codebase, you can clone it
 from Forgejo using the URL pattern:
   {{forgejo_base}}/{{org}}/<repo-name>.git
-Authentication is available via the FORGEJO_TOKEN environment variable:
-  git clone https://token:$FORGEJO_TOKEN@<host>/<org>/<repo>.git
+Authentication is available via the FORGE_ADMIN_TOKEN environment variable:
+  git clone https://token:$FORGE_ADMIN_TOKEN@<host>/<org>/<repo>.git
 Only clone if the issue description is ambiguous enough that browsing the
 source would meaningfully improve your assessment.
 

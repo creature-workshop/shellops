@@ -71,7 +71,7 @@ Flags:
 
 Environment:
   LINEAR_API_KEY           Required. API token for Linear.
-  FORGEJO_TOKEN            Required. API token for Forgejo repo discovery.
+  FORGE_ADMIN_TOKEN            Required. API token for Forgejo repo discovery.
   CURSOR_AGENT_API_KEY     Required unless --dry-run. Cursor Cloud Agents API key.
   CURSOR_AGENT_MODEL       Optional. Cloud agent model id (default: composer-2).
                            Override if your workspace uses different ids; list via
@@ -151,8 +151,8 @@ function validate_env() {
     error "LINEAR_API_KEY is not set"; exit 1
   fi
 
-  if [[ -z "${FORGEJO_TOKEN:-}" ]]; then
-    error "FORGEJO_TOKEN is not set"; exit 1
+  if [[ -z "${FORGE_ADMIN_TOKEN:-}" ]]; then
+    error "FORGE_ADMIN_TOKEN is not set"; exit 1
   fi
 
   if [[ "$ARG_DRY_RUN" != "true" && -z "${CURSOR_AGENT_API_KEY:-}" ]]; then
@@ -162,7 +162,7 @@ function validate_env() {
 
 function discover_repos() {
   local org_options repos repo_names eligible
-  org_options="$(jq_set "$(new_org_options)" '.token' "$FORGEJO_TOKEN")"
+  org_options="$(jq_set "$(new_org_options)" '.token' "$FORGE_ADMIN_TOKEN")"
 
   log "Discovering triage-eligible repos..."
   repos="$(forgejo_list_org_repos "$org_options")"
@@ -194,7 +194,7 @@ function try_eligible_repo() {
   file_options="$(jq_set '{}' \
     '.owner' "$(manifest_get org)" \
     '.repo'  "$repo_name" \
-    '.token' "$FORGEJO_TOKEN")"
+    '.token' "$FORGE_ADMIN_TOKEN")"
 
   if ! has_blizz_codeowner "$file_options"; then
     return 1

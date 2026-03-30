@@ -24,7 +24,7 @@ Flags:
   -h, --help      Show this help text.
 
 Environment:
-  FORGEJO_TOKEN   Required. API token for Forgejo label management.
+  FORGE_ADMIN_TOKEN   Required. API token for Forgejo label management.
 
 EOF
 )"
@@ -34,9 +34,9 @@ FLAG_DRY_RUN=false
 function main() {
   parse_args "$@"
 
-  local token="${FORGEJO_TOKEN:-}"
+  local token="${FORGE_ADMIN_TOKEN:-}"
   if [[ -z "$token" ]]; then
-    error "FORGEJO_TOKEN is not set"
+    error "FORGE_ADMIN_TOKEN is not set"
     exit 1
   fi
 

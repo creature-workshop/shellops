@@ -4,11 +4,11 @@
   "linear-team": "OPS",
   "org": "kernelle-soft",
   "repo": "shellops",
-  "latest": "3.1.8",
+  "latest": "4.0.0-dev.1",
   "stable": "3.1.8",
   "releases": 28,
   "naming": {
-    "major": "AI Driven Review",
+    "major": "AI Driven Triage",
     "minor": "Labels as Code",
     "patch": ""
   },

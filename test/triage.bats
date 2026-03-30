@@ -10,7 +10,7 @@ setup() {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" bash -euo pipefail <<EOF
 export PROJ="$SHELLOPS_DIR"
 export LINEAR_API_KEY="test-linear-mock"
-export FORGEJO_TOKEN="test-forgejo-mock"
+export FORGE_ADMIN_TOKEN="test-forgejo-mock"
 source "$SHELLOPS_DIR/actions/blizz/triage"
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
@@ -29,7 +29,7 @@ EOF
   run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" bash -euo pipefail <<EOF
 export PROJ="$SHELLOPS_DIR"
 export LINEAR_API_KEY="test-linear-mock"
-export FORGEJO_TOKEN="test-forgejo-mock"
+export FORGE_ADMIN_TOKEN="test-forgejo-mock"
 source "$SHELLOPS_DIR/actions/blizz/triage"
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
@@ -50,7 +50,7 @@ EOF
   run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" bash -euo pipefail <<EOF
 export PROJ="$SHELLOPS_DIR"
 export LINEAR_API_KEY="test-linear-mock"
-export FORGEJO_TOKEN="test-forgejo-mock"
+export FORGE_ADMIN_TOKEN="test-forgejo-mock"
 source "$SHELLOPS_DIR/actions/blizz/triage"
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
@@ -72,7 +72,7 @@ EOF
   run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" bash -euo pipefail <<EOF
 export PROJ="$SHELLOPS_DIR"
 export LINEAR_API_KEY="test-linear-mock"
-export FORGEJO_TOKEN="test-forgejo-mock"
+export FORGE_ADMIN_TOKEN="test-forgejo-mock"
 source "$SHELLOPS_DIR/actions/blizz/triage"
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
@@ -90,7 +90,7 @@ EOF
   run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" bash -euo pipefail <<EOF
 export PROJ="$SHELLOPS_DIR"
 export LINEAR_API_KEY="test-linear-mock"
-export FORGEJO_TOKEN="test-forgejo-mock"
+export FORGE_ADMIN_TOKEN="test-forgejo-mock"
 source "$SHELLOPS_DIR/actions/blizz/triage"
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
@@ -113,7 +113,7 @@ EOF
   run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" bash -euo pipefail <<'INNEREOF'
 export PROJ="$SHELLOPS_DIR"
 export LINEAR_API_KEY="test-linear-mock"
-export FORGEJO_TOKEN="test-forgejo-mock"
+export FORGE_ADMIN_TOKEN="test-forgejo-mock"
 export CURSOR_AGENT_API_KEY="test-cursor-mock"
 source "$SHELLOPS_DIR/actions/blizz/triage"
 source "$TEST_DIR/helpers/http_mock.bash"
@@ -153,7 +153,7 @@ INNEREOF
   run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" bash -euo pipefail <<'INNEREOF'
 export PROJ="$SHELLOPS_DIR"
 export LINEAR_API_KEY="test-linear-mock"
-export FORGEJO_TOKEN="test-forgejo-mock"
+export FORGE_ADMIN_TOKEN="test-forgejo-mock"
 export CURSOR_AGENT_API_KEY="test-cursor-mock"
 source "$SHELLOPS_DIR/actions/blizz/triage"
 source "$TEST_DIR/helpers/http_mock.bash"
@@ -200,7 +200,7 @@ EOF
 
 @test "main: unknown flag" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" PROJ="$SHELLOPS_DIR" \
-    LINEAR_API_KEY=x FORGEJO_TOKEN=x CURSOR_AGENT_API_KEY=x \
+    LINEAR_API_KEY=x FORGE_ADMIN_TOKEN=x CURSOR_AGENT_API_KEY=x \
     bash -euo pipefail <<'EOF'
 source "$SHELLOPS_DIR/actions/blizz/triage"
 main --not-a-real-flag 2>&1
@@ -232,7 +232,7 @@ EOF
 
 @test "validate_env: LINEAR_API_KEY required" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" PROJ="$SHELLOPS_DIR" \
-    FORGEJO_TOKEN=x bash -euo pipefail <<'EOF'
+    FORGE_ADMIN_TOKEN=x bash -euo pipefail <<'EOF'
 source "$SHELLOPS_DIR/actions/blizz/triage"
 unset LINEAR_API_KEY
 main --dry-run 2>&1
@@ -241,20 +241,20 @@ EOF
   assert_output --partial "LINEAR_API_KEY"
 }
 
-@test "validate_env: FORGEJO_TOKEN required" {
+@test "validate_env: FORGE_ADMIN_TOKEN required" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" PROJ="$SHELLOPS_DIR" \
     LINEAR_API_KEY=x bash -euo pipefail <<'EOF'
 source "$SHELLOPS_DIR/actions/blizz/triage"
-unset FORGEJO_TOKEN
+unset FORGE_ADMIN_TOKEN
 main --dry-run 2>&1
 EOF
   assert_failure
-  assert_output --partial "FORGEJO_TOKEN"
+  assert_output --partial "FORGE_ADMIN_TOKEN"
 }
 
 @test "validate_env: CURSOR_AGENT_API_KEY required when not dry-run" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" PROJ="$SHELLOPS_DIR" \
-    LINEAR_API_KEY=x FORGEJO_TOKEN=x bash -euo pipefail <<'EOF'
+    LINEAR_API_KEY=x FORGE_ADMIN_TOKEN=x bash -euo pipefail <<'EOF'
 source "$SHELLOPS_DIR/actions/blizz/triage"
 unset CURSOR_AGENT_API_KEY
 main 2>&1
