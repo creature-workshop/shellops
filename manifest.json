@@ -12,6 +12,9 @@
     "minor": "Labels as Code",
     "patch": ""
   },
+  "blizz": {
+    "triage": true
+  },
   "labels": {
     "area": {
       "actions": "Woodpecker CI actions",

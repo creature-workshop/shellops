@@ -25,7 +25,7 @@ EOF
   assert_output --partial "batch prompt for 0 issue"
 }
 
-@test "triage: dry-run one eligible repo (CODEOWNERS + manifest)" {
+@test "triage: dry-run one eligible repo (manifest opt-in)" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" bash -euo pipefail <<EOF
 export PROJ="$SHELLOPS_DIR"
 export LINEAR_API_KEY="test-linear-mock"
@@ -34,7 +34,6 @@ source "$SHELLOPS_DIR/actions/blizz/triage"
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-org-repos-one.json"
-http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-codeowners-blizz.txt"
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-manifest-repo-one.json"
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/linear-teams.json"
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/linear-labels-page.json"
@@ -55,7 +54,6 @@ source "$SHELLOPS_DIR/actions/blizz/triage"
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-org-repos-one.json"
-http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-codeowners-blizz.txt"
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-manifest-repo-one.json"
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/linear-teams.json"
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/linear-labels-page.json"
@@ -95,7 +93,6 @@ source "$SHELLOPS_DIR/actions/blizz/triage"
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-org-repos-one.json"
-http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-codeowners-blizz.txt"
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-manifest-repo-one.json"
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/linear-teams.json"
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/linear-labels-page.json"
@@ -134,7 +131,6 @@ apply_result() {
 __triage_dispose_active_agent() { true; }
 
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-org-repos-one.json"
-http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-codeowners-blizz.txt"
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-manifest-repo-one.json"
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/linear-teams.json"
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/linear-labels-page.json"
@@ -174,7 +170,6 @@ apply_result() {
 __triage_dispose_active_agent() { true; }
 
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-org-repos-one.json"
-http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-codeowners-blizz.txt"
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-manifest-repo-one.json"
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/linear-teams.json"
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/linear-labels-page.json"

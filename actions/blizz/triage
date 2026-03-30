@@ -9,8 +9,8 @@ Collects untriaged Linear issues org-wide, invokes a Cursor cloud agent
 to assess each one, and writes results back to Linear (labels, comment,
 optional team migration).
 
-Triage-eligible repos are non-archived Forgejo repos where Blizz appears
-in the CODEOWNERS file.
+Triage-eligible repos are non-archived Forgejo repos that set
+"blizz": { "triage": true } in their manifest.json.
 DOC
 
 __triage__ACTION_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -26,6 +26,7 @@ __triage_active_agent_id=""
 __triage_active_cursor_options=""
 
 import \
+  "$SHELLOPS_DIR/lib/blizz.api.sh" \
   "$SHELLOPS_DIR/lib/forgejo.api.sh" \
   "$SHELLOPS_DIR/lib/linear.api.sh" \
   "$SHELLOPS_DIR/lib/cursor.api.sh"
@@ -189,18 +190,12 @@ function __triage__reduce_eligible() {
 
 function try_eligible_repo() {
   local repo_name="$1"
-  local file_options
+  local file_options manifest
 
   file_options="$(jq_set '{}' \
     '.owner' "$(manifest_get org)" \
     '.repo'  "$repo_name" \
     '.token' "$FORGE_ADMIN_TOKEN")"
-
-  if ! has_blizz_codeowner "$file_options"; then
-    return 1
-  fi
-
-  local manifest
 
   manifest="$(forgejo_get_raw_file "$file_options" "manifest.json" 2>/dev/null)" || return 1
 
@@ -209,16 +204,13 @@ function try_eligible_repo() {
     return 1
   fi
 
+  if ! blizz_triage_enabled "$manifest"; then
+    return 1
+  fi
+
   build_repo_entry "$repo_name" "$manifest"
 }
 
-function has_blizz_codeowner() {
-  local options="$1"
-  local codeowners
-
-  codeowners="$(forgejo_get_raw_file "$options" "CODEOWNERS" 2>/dev/null)" || return 1
-  grep -qi "blizz" <<< "$codeowners"
-}
 
 function build_repo_entry() {
   local repo_name="$1" manifest="$2"

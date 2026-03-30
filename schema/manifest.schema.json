@@ -41,6 +41,9 @@
     "linear-team": {
       "$ref": "manifest.optional.schema.json#/properties/linear-team"
     },
+    "blizz": {
+      "$ref": "manifest.optional.schema.json#/properties/blizz"
+    },
     "labels": {
       "$ref": "manifest.optional.schema.json#/properties/labels"
     },

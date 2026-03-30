@@ -29,6 +29,25 @@
       ],
       "description": "Linear team key(s) that own this repo (e.g. \"SHSH\" or [\"SHSH\", \"KTCH\"])."
     },
+    "blizz": {
+      "type": "object",
+      "description": "Blizz agent configuration. Controls which Blizz features are enabled for this repo.",
+      "properties": {
+        "triage": {
+          "type": "boolean",
+          "description": "When true, Blizz will include this repo in automated issue triage."
+        },
+        "review": {
+          "type": "boolean",
+          "description": "When true, Blizz will participate in PR reviews for this repo."
+        },
+        "development": {
+          "type": "boolean",
+          "description": "When true, Blizz can perform agentic development tasks in this repo."
+        }
+      },
+      "additionalProperties": false
+    },
     "labels": {
       "type": "object",
       "description": "Repo-specific label extensions merged with the org-wide base.",
