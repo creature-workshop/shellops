@@ -15,6 +15,8 @@ __forgejo_api__UPLOAD_ENDPOINT="/api/v1/repos/:owner:/:repo:/releases/:release_i
 __forgejo_api__PULL_REQUEST_ENDPOINT="/api/v1/repos/:owner:/:repo:/pulls/:pr_number:"
 __forgejo_api__LABELS_ENDPOINT="/api/v1/repos/:owner:/:repo:/labels"
 __forgejo_api__LABEL_ENDPOINT="/api/v1/repos/:owner:/:repo:/labels/:label_id:"
+__forgejo_api__ISSUE_COMMENTS_ENDPOINT="/api/v1/repos/:owner:/:repo:/issues/:issue_number:/comments"
+__forgejo_api__COMMENT_PAGE_LIMIT=50
 __forgejo_api__ORG_REPOS_ENDPOINT="/api/v1/orgs/:org:/repos"
 __forgejo_api__RAW_FILE_ENDPOINT="/api/v1/repos/:owner:/:repo:/raw/:filepath:"
 
@@ -202,6 +204,81 @@ function upload_artifact() {
   http_opts="$(jq_set "$http_opts" '.form_field' 'attachment')"
 
   http_upload "$endpoint" "$filepath" "$http_opts"
+}
+
+# ── Comment operations ───────────────────────────────────────────────
+
+function __forgejo_api__comments_endpoint() {
+  local options="$1"
+  local owner repo issue_number endpoint
+
+  owner="$(jq_get "$options" '.owner' "$(manifest_get org)")"
+  repo="$(jq_get "$options" '.repo' "$(manifest_get repo)")"
+  issue_number="$(jq_get "$options" '.issue_number')"
+
+  if [[ -z "$issue_number" ]]; then
+    error "Cannot create comments endpoint. Issue number is undefined"
+    return 1
+  fi
+
+  endpoint="${__forgejo_api__BASE}${__forgejo_api__ISSUE_COMMENTS_ENDPOINT}"
+  endpoint="${endpoint//:owner:/$owner}"
+  endpoint="${endpoint//:repo:/$repo}"
+  endpoint="${endpoint//:issue_number:/$issue_number}"
+  echo "$endpoint"
+}
+
+:<<'DOC'
+Lists all comments on a Forgejo issue/PR, handling pagination.
+
+PRs are issues in Forgejo's API, so pr_number and issue_number are
+interchangeable.
+
+Usage: forgejo_list_comments "$comment_options"
+
+  comment_options must include .issue_number and .token
+DOC
+function forgejo_list_comments() {
+  local options="$1"
+  local token endpoint http_opts
+  local page=1 limit="$__forgejo_api__COMMENT_PAGE_LIMIT" all_comments="[]"
+
+  token="$(__forgejo_api__validate_token "$options")" || return 1
+  endpoint="$(__forgejo_api__comments_endpoint "$options")" || return 1
+  http_opts="$(__forgejo_api__http_opts "$token")"
+
+  while true; do
+    local result count
+    result="$(http_get "${endpoint}?page=${page}&limit=${limit}" "$http_opts")" || return 1
+    count="$(jq_len "$result")"
+    all_comments="$(jq_concat "$all_comments" "$result")"
+
+    if (( count < limit )); then
+      break
+    fi
+    (( page++ ))
+  done
+
+  echo "$all_comments"
+}
+
+:<<'DOC'
+Creates a comment on a Forgejo issue/PR.
+
+Usage: forgejo_create_comment "$comment_options" "$body"
+
+  comment_options must include .issue_number and .token
+DOC
+function forgejo_create_comment() {
+  local options="$1" body="$2"
+  local token endpoint http_opts payload
+
+  token="$(__forgejo_api__validate_token "$options")" || return 1
+  endpoint="$(__forgejo_api__comments_endpoint "$options")" || return 1
+  http_opts="$(__forgejo_api__http_opts "$token")"
+  payload="$(jq_set '{}' '.body' "$body")"
+
+  http_post "$endpoint" "$payload" "$http_opts"
 }
 
 # ── Label operations ─────────────────────────────────────────────────

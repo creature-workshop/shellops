@@ -8,7 +8,9 @@ Operations are defined in lib/graphql/linear/*.graphql and loaded at
 call time via graphql_load.
 DOC
 
-import "$SHELLOPS_DIR/lib/graphql.api.sh"
+import \
+  "$SHELLOPS_DIR/lib/graphql.api.sh" \
+  "$SHELLOPS_DIR/lib/json.api.sh"
 
 __linear_api__ENDPOINT="https://api.linear.app/graphql"
 __linear_api__SERVICE="linear"
@@ -314,6 +316,54 @@ function linear_add_labels() {
   )" || return 1
 
   __linear_api__check_success "$result" "issueUpdate"
+}
+
+:<<'DOC'
+Transitions an issue to a new workflow state.
+
+Usage: linear_update_issue_state "$issue_id" "$state_id" "$options"
+DOC
+function linear_update_issue_state() {
+  local issue_id="$1" state_id="$2" options="$3"
+  local token query variables result http_opts
+
+  token="$(__linear_api__validate_token "$options")" || return 1
+  http_opts="$(__linear_api__http_opts "$token")"
+  query="$(graphql_load "$__linear_api__SERVICE" "issue-update-state")" || return 1
+  variables="$(jq_set '{}' '.id' "$issue_id" '.stateId' "$state_id")"
+
+  result="$(
+    graphql_request \
+      "$__linear_api__ENDPOINT" \
+      "$http_opts" \
+      "$query" \
+      "$variables"
+  )" || return 1
+
+  __linear_api__check_success "$result" "issueUpdate"
+}
+
+:<<'DOC'
+Finds the "Done" state ID for a team, given the teams JSON from
+linear_list_teams and a team key (e.g. "OPS").
+
+Returns the state ID, or fails if no completed state is found.
+
+Usage: linear_find_done_state "$teams_json" "$team_key"
+DOC
+function linear_find_done_state() {
+  local teams_json="$1" team_key="$2"
+  local team states done_state
+  local matched_teams matched_states
+
+  matched_teams="$(jq_filter "$teams_json" ".key == \"$team_key\"")"
+  team="$(jq_first "$matched_teams")"
+  jq_defined "$team" || return 0
+
+  states="$(jq_get "$team" '.states.nodes')"
+  matched_states="$(jq_filter "$states" '.type == "completed" and .name == "Done"')"
+  done_state="$(jq_first "$matched_states")"
+  jq_get "$done_state" '.id'
 }
 
 :<<'DOC'

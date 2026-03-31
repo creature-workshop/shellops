@@ -25,6 +25,7 @@ declare -gA __manifest_api_schema=(
   [godot_version]='.engines.godot.version'
   [godot_url]='.engines.godot.url'
   [godot_supported]='.engines.godot.supported | join(",")'
+  [linear_team]='."linear-team"'
   [labels]='merged_labels'
 )
 

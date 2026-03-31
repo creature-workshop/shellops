@@ -1,11 +1,12 @@
 query($id: String!) {
   issue(id: $id) {
+    id
     identifier
     title
     description
     priority
     priorityLabel
-    state { name }
+    state { name type }
     labels { nodes { name } }
   }
 }
