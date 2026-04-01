@@ -36,7 +36,7 @@
     "items": {
       "stub": "Adds stubs to be implemented later",
       "park": "Adds 'parked' code; implemented code that is not yet integrated into active behavior",
-      "integrate": "Slightly smoother as Wires previously defined (or stubbed) code into active behavior",
+      "integrate": "Wires previously stubbed or parked code into active behavior",
       "deprecate": "Marks functionality for future removal",
       "refactor": "Code restructuring without behavior change"
     }
