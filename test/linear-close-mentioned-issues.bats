@@ -76,6 +76,29 @@ EOF
   assert_output "42"
 }
 
+@test "close-mentioned-issues: extract_pr_numbers succeeds with empty output when no merge commits in range" {
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
+export PROJ="$SHELLOPS_DIR"
+source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
+
+TMPGIT="$(mktemp -d)"
+cd "$TMPGIT"
+git init -q -b main
+git config user.email "test@test.local"
+git config user.name "Test"
+git commit --allow-empty -m "initial" -q
+git commit --allow-empty -m "direct push, no merge" -q
+
+export GITHUB_SHA="$(git rev-parse HEAD)"
+export GITHUB_EVENT_BEFORE="$(git rev-parse HEAD~1)"
+
+extract_pr_numbers
+rm -rf "$TMPGIT"
+EOF
+  assert_success
+  assert_output ""
+}
+
 @test "close-mentioned-issues: collect_issue_ids finds refs in comments and PR body" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" bash -euo pipefail <<EOF
 export PROJ="$SHELLOPS_DIR"

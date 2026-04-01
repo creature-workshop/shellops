@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 source "$SHELLOPS_DIR/.envrc"
+source "$SHELLOPS_DIR/lib/system_packages.api.sh"
 
 : <<'DOC'
 CLI for declarative tool installation.
@@ -13,6 +14,7 @@ When running in a consumer project, $SHELLOPS_DIR/ops.lock is loaded
 as a base layer before $PROJ/ops.lock. Consumer entries take precedence.
 
 Strategies:
+  system          Uses the system package manager (apt, brew, dnf, pacman, etc)
   local           Project provides <tool>.installer.sh and <tool>.uninstaller.sh
   cargo-install   cargo install <crate> --version <version>
   cargo-binstall  cargo binstall -y <args> <crate>@<version>
@@ -516,6 +518,20 @@ function __tools_api__expand_deps() {
   done < <(jq_get "$__tools_api__order" '.[]')
 
   echo "$result"
+}
+
+# ── Strategy: system ─────────────────────────────────────────────────
+
+function __tools_api__run_install_system() {
+  local tool="$1"
+  local version
+  version=$(jq_get "$__tools_api__registry" ".\"$tool\".version")
+  system_packages_install "$tool" "$version"
+}
+
+function __tools_api__run_uninstall_system() {
+  local tool="$1"
+  system_packages_remove "$tool"
 }
 
 # ── Strategy: local ──────────────────────────────────────────────────

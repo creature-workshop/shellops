@@ -39,7 +39,7 @@ function main() {
     log "No linear-team in manifest.json, skipping."; return 0
   }
 
-  pr_numbers="$(extract_pr_numbers)"
+  pr_numbers="$(extract_pr_numbers || true)"
   if [[ -z "$pr_numbers" ]]; then
     log "No PR numbers found in recent commits."; return 0
   fi
@@ -79,7 +79,8 @@ function extract_pr_numbers() {
 
   git log --merges --oneline "$range" 2>/dev/null \
     | grep -oP '\(#\K[0-9]+(?=\))' \
-    | sort -u
+    | sort -u \
+    || true
 }
 
 function collect_issue_ids() {
