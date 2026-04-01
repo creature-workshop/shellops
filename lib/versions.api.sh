@@ -377,6 +377,52 @@ function previous_channel_tag() {
 }
 
 :<<'DOC'
+Tag to diff against when generating release notes.
+
+For a stable release (no prerelease suffix), delegates to previous_channel_tag.
+
+For prerelease tags (dev/alpha/beta/rc), first returns the newest semver-older
+tag in the same major.minor.patch target release, regardless of prerelease type.
+This lets rc look back to beta/alpha, and later dev tags look back to earlier
+dev tags.
+
+When there is no older tag in the same target release (for example dev.1), it
+falls back to the previous stable release in the channel that final release
+would use (patch/minor/major).
+
+Returns empty when no earlier release anchor exists.
+
+Usage: get_relevant_baseline_tag "v3.6.7-dev.9"  # -> v3.6.7-dev.8
+       get_relevant_baseline_tag "v3.6.7-dev.1"  # -> v3.6.6
+       get_relevant_baseline_tag "v4.0.0"        # -> v3.0.0
+DOC
+function get_relevant_baseline_tag() {
+  local current="$1"
+  local stripped="${current#v}"
+  local -A cur
+
+  parse_version "$stripped" cur || return 1
+
+  if is_release_version "$stripped"; then
+    previous_channel_tag "$current"
+    return
+  fi
+
+  local tag cmp
+  while IFS= read -r tag; do
+    [[ -z "$tag" ]] && continue
+    is_valid_semver "$tag" || continue
+    cmp="$(compare_versions "${tag#v}" "$stripped")"
+    [[ "$cmp" == "1" ]] || continue
+    __versions_api__is_same_target_release "${tag#v}" cur || continue
+    echo "$tag"
+    return
+  done < <(git tag --sort=-v:refname)
+
+  previous_channel_tag "v${cur[major]}.${cur[minor]}.${cur[patch]}"
+}
+
+:<<'DOC'
 Returns the hash of the repository's initial commit.
 
 Usage: initial_commit  # -> "abc123..."
@@ -421,4 +467,18 @@ function __versions_api__is_same_channel() {
       return 1
       ;;
   esac
+}
+
+function __versions_api__is_same_target_release() {
+  local tag_version="$1"
+  local -n __target_cur__="$2"
+
+  local -A candidate
+  if ! parse_version "$tag_version" candidate; then
+    return 1
+  fi
+
+  [[ "${candidate[major]}" == "${__target_cur__[major]}" &&
+     "${candidate[minor]}" == "${__target_cur__[minor]}" &&
+     "${candidate[patch]}" == "${__target_cur__[patch]}" ]]
 }

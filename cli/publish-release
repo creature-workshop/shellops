@@ -118,7 +118,7 @@ function build_title() {
 function get_commit_subject() {
   local tag="$1"
   local prev_tag
-  prev_tag="$(previous_channel_tag "$tag")"
+  prev_tag="$(get_relevant_baseline_tag "$tag")"
   if [[ -z "$prev_tag" ]]; then
     prev_tag="$(initial_commit)"
   fi
@@ -134,7 +134,7 @@ function build_body() {
   local tag="$1"
   local prev_tag commits prs grouped doc
 
-  prev_tag="$(previous_channel_tag "$tag")"
+  prev_tag="$(get_relevant_baseline_tag "$tag")"
   if [[ -z "$prev_tag" ]]; then
     prev_tag="$(initial_commit)"
   fi

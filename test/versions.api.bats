@@ -175,3 +175,78 @@ make_tagged_commit() {
   run previous_channel_tag "v2.0.0"
   assert_output "v1.0.0"
 }
+
+# ==========================================================================
+# get_relevant_baseline_tag
+# ==========================================================================
+
+@test "get_relevant_baseline_tag: major release looks back to previous major" {
+  make_tagged_commit "v3.0.0"
+  make_tagged_commit "v3.1.0"
+  make_tagged_commit "v3.1.8"
+  make_tagged_commit "v4.0.0"
+
+  run get_relevant_baseline_tag "v4.0.0"
+  assert_success
+  assert_output "v3.0.0"
+}
+
+@test "get_relevant_baseline_tag: minor release looks back to previous minor" {
+  make_tagged_commit "v3.6.0"
+  make_tagged_commit "v3.6.7"
+  make_tagged_commit "v3.7.0"
+  make_tagged_commit "v3.8.0"
+
+  run get_relevant_baseline_tag "v3.8.0"
+  assert_success
+  assert_output "v3.7.0"
+}
+
+@test "get_relevant_baseline_tag: patch release looks back to previous patch" {
+  make_tagged_commit "v3.6.5"
+  make_tagged_commit "v3.6.6"
+  make_tagged_commit "v3.6.7"
+
+  run get_relevant_baseline_tag "v3.6.7"
+  assert_success
+  assert_output "v3.6.6"
+}
+
+@test "get_relevant_baseline_tag: later dev release looks back to prior dev release" {
+  make_tagged_commit "v3.6.6"
+  make_tagged_commit "v3.6.7-dev.1"
+  make_tagged_commit "v3.6.7-dev.8"
+  make_tagged_commit "v3.6.7-dev.9"
+
+  run get_relevant_baseline_tag "v3.6.7-dev.9"
+  assert_success
+  assert_output "v3.6.7-dev.8"
+}
+
+@test "get_relevant_baseline_tag: first dev release falls back to previous stable patch" {
+  make_tagged_commit "v3.6.5"
+  make_tagged_commit "v3.6.6"
+  make_tagged_commit "v3.6.7-dev.1"
+
+  run get_relevant_baseline_tag "v3.6.7-dev.1"
+  assert_success
+  assert_output "v3.6.6"
+}
+
+@test "get_relevant_baseline_tag: rc release can look back to older prerelease type in same target" {
+  make_tagged_commit "v3.7.0"
+  make_tagged_commit "v3.8.0-alpha.8"
+  make_tagged_commit "v3.8.0-rc.1"
+
+  run get_relevant_baseline_tag "v3.8.0-rc.1"
+  assert_success
+  assert_output "v3.8.0-alpha.8"
+}
+
+@test "get_relevant_baseline_tag: first prerelease returns empty when no earlier anchor exists" {
+  make_tagged_commit "v1.0.0-dev.1"
+
+  run get_relevant_baseline_tag "v1.0.0-dev.1"
+  assert_success
+  assert_output ""
+}
