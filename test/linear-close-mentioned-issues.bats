@@ -76,6 +76,29 @@ EOF
   assert_output "42"
 }
 
+@test "close-mentioned-issues: extract_pr_numbers parses squash commit messages" {
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
+export PROJ="$SHELLOPS_DIR"
+source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
+
+TMPGIT="$(mktemp -d)"
+cd "$TMPGIT"
+git init -q -b main
+git config user.email "test@test.local"
+git config user.name "Test"
+git commit --allow-empty -m "initial" -q
+git commit --allow-empty -m "feature: system package installer API (#39)" -q
+
+export GITHUB_SHA="$(git rev-parse HEAD)"
+export GITHUB_EVENT_BEFORE="$(git rev-parse HEAD~1)"
+
+extract_pr_numbers
+rm -rf "$TMPGIT"
+EOF
+  assert_success
+  assert_output "39"
+}
+
 @test "close-mentioned-issues: extract_pr_numbers succeeds with empty output when no merge commits in range" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
 export PROJ="$SHELLOPS_DIR"
@@ -97,6 +120,31 @@ rm -rf "$TMPGIT"
 EOF
   assert_success
   assert_output ""
+}
+
+@test "close-mentioned-issues: collect_issue_ids finds refs in direct push commits without PR numbers" {
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
+export PROJ="$SHELLOPS_DIR"
+source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
+
+TMPGIT="$(mktemp -d)"
+cd "$TMPGIT"
+git init -q -b main
+git config user.email "test@test.local"
+git config user.name "Test"
+git commit --allow-empty -m "initial" -q
+git commit --allow-empty -m "docs: mention issue" -m "Closes OPS-51 directly from a push." -q
+
+export GITHUB_SHA="$(git rev-parse HEAD)"
+export GITHUB_EVENT_BEFORE="$(git rev-parse HEAD~1)"
+
+forge_options="$(jq_set '{}' '.token' 'test-forgejo')"
+result="$(collect_issue_ids "" "OPS" "$forge_options")"
+echo "$result" | jq -r '.[]'
+rm -rf "$TMPGIT"
+EOF
+  assert_success
+  assert_output "OPS-51"
 }
 
 @test "close-mentioned-issues: collect_issue_ids finds refs in comments and PR body" {
