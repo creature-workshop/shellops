@@ -48,6 +48,7 @@ jobs:
 
   close-issues:
     name: close-issues
+    runs-on: ubuntu-22.04
     needs: [release]
     uses: ./.forgejo/workflows/_close-issues.yaml
     secrets: inherit
