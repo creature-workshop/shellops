@@ -34,7 +34,10 @@
   "lifecycle": {
     "color": "#554422",
     "items": {
-      "deprecation": "Marks functionality for future removal",
+      "stub": "Adds stubs to be implemented later",
+      "park": "Adds 'parked' code; implemented code that is not yet integrated into active behavior",
+      "integrate": "Slightly smoother as Wires previously defined (or stubbed) code into active behavior",
+      "deprecate": "Marks functionality for future removal",
       "refactor": "Code restructuring without behavior change"
     }
   },
@@ -42,22 +45,6 @@
     "color": "#555566",
     "items": {
       "skip-changelog": "Exclude from release notes"
-    }
-  },
-  "community": {
-    "color": "#aa5544",
-    "items": {
-      "good-first-issue": "Suitable for new contributors",
-      "help-wanted": "Open for external contribution"
-    }
-  },
-  "shame": {
-    "color": "#ff1493",
-    "items": {
-      "assignee": "Missing assignee",
-      "description": "Missing description",
-      "labels": "Missing labels",
-      "reviewer": "Missing reviewer"
     }
   },
   "area": {
