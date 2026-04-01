@@ -8,6 +8,7 @@ jobs:
     runs-on: ubuntu-22.04
     env:
       FORGEJO_PR_TOKEN: ${{ secrets.BLIZZ_PR_TOKEN }}
+      FORGE_ADMIN_TOKEN: ${{ secrets.BLIZZ_TOKEN }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -17,6 +18,9 @@ jobs:
         run: |
           echo "PROJ=$(pwd)" >> $GITHUB_ENV
           echo "SHELLOPS_DIR=$(pwd)" >> $GITHUB_ENV
+
+      - name: prompt-linear-refs
+        run: ./action linear prompt-refs
 
       - name: check-hygiene
         run: cli/pr-hygiene

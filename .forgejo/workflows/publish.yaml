@@ -45,3 +45,9 @@ jobs:
     with:
       bump: ${{ inputs.bump || 'auto' }}
     secrets: inherit
+
+  close-issues:
+    name: close-issues
+    needs: [release]
+    uses: ./.forgejo/workflows/_close-issues.yaml
+    secrets: inherit
