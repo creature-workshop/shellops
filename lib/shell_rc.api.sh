@@ -4,7 +4,7 @@
 API for managing persistent shell rc files.
 
 Provides helpers to detect the user's shell rc file, check for existing
-lines, and offer to append new lines interactively.
+lines, append new lines (with or without interactive confirmation).
 DOC
 
 function __shell_rc__path() {
@@ -61,6 +61,38 @@ function shell_rc_offer_line() {
   if [[ ! "$reply" =~ ^[Yy]$ ]]; then
     warn "Add $description to $rc_file:"
     warn "  $line"
+    return 0
+  fi
+
+  touch "$rc_file"
+  if [[ -s "$rc_file" ]]; then
+    printf '\n%s\n' "$line" >> "$rc_file"
+  else
+    printf '%s\n' "$line" >> "$rc_file"
+  fi
+
+  log "  Added $description to $rc_file"
+}
+
+: <<'DOC'
+Append a line to the user's shell rc file without prompting.
+
+Use this when intent has already been declared (e.g. via ops.lock postinstall)
+and interactive confirmation would be redundant.
+Idempotent: skips if the line already exists.
+DOC
+function shell_rc_add_line() {
+  local description="$1"
+  local line="$2"
+  local rc_file
+
+  rc_file="$(__shell_rc__path)" || {
+    warn "Add $description to your shell rc manually:"
+    warn "  $line"
+    return 0
+  }
+
+  if __shell_rc__has_line "$rc_file" "$line"; then
     return 0
   fi
 

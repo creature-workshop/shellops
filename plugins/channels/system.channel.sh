@@ -12,13 +12,13 @@ DOC
 function __system_channel__install() {
   local tool="$1"
   local requirements="$2"
-  local version repo_options
+  local version repo_json
 
   version=$(jq_get "$requirements" '.version' '')
-  repo_options=$(jq_get "$requirements" '.repo' '')
+  repo_json=$(jq_get "$requirements" '.repo' '')
 
-  if jq_defined "$repo_options"; then
-    system_packages_add_repo "$tool" "$repo_options"
+  if jq_defined "$repo_json"; then
+    system_packages_add_repo "$tool" "$repo_json"
   fi
 
   system_packages_install "$tool" "$version"

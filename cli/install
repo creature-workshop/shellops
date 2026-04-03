@@ -181,7 +181,32 @@ function __tools_api__install_tool() {
   __tools_api__dispatch_tool "$1" \
     install_fn \
     install \
-    __tools_api__skip_installed
+    __tools_api__skip_installed \
+  || return 1
+
+  __tools_api__run_postinstall "$1"
+}
+
+function __tools_api__run_postinstall() {
+  local tool_json="$1"
+  local tool requirements postinstall origin_dir script_path
+
+  tool=$(jq_unwrap "$tool_json")
+  [[ -z "$tool" ]] && return 0
+
+  requirements=$(jq_get "$resolver" ".registry.\"$tool\"")
+  postinstall=$(jq_get "$requirements" '.postinstall' '')
+  jq_defined "$postinstall" || return 0
+
+  origin_dir=$(jq_get "$requirements" '.origin_dir' '')
+  script_path="${origin_dir}/${postinstall}"
+
+  if [[ ! -f "$script_path" ]]; then
+    error "postinstall script not found: $script_path"
+    return 1
+  fi
+
+  source "$script"
 }
 
 function __tools_api__uninstall_tool() {
@@ -355,8 +380,9 @@ function __tools_api__parse_manifest() {
 
 function __tools_api__parse_lockfile() {
   local path="$1"
-  local lockfile channel
+  local lockfile channel origin_dir
   lockfile=$(<"$path")
+  origin_dir="$(cd "$(dirname "$path")" && pwd)"
 
   if ! jq_defined "$lockfile"; then
     warn "Empty lockfile: $path"
@@ -364,12 +390,12 @@ function __tools_api__parse_lockfile() {
   fi
 
   while IFS= read -r channel; do
-    [[ -n "$channel" ]] && __tools_api__parse_channel "$lockfile" "$channel"
+    [[ -n "$channel" ]] && __tools_api__parse_channel "$lockfile" "$channel" "$origin_dir"
   done < <(jq_get "$lockfile" '.|keys[]')
 }
 
 function __tools_api__parse_channel() {
-  local lockfile="$1" channel="$2"
+  local lockfile="$1" channel="$2" origin_dir="$3"
   local channel_json tool tool_json
   channel_json=$(jq_get "$lockfile" ".\"$channel\"")
 
@@ -378,6 +404,7 @@ function __tools_api__parse_channel() {
 
     tool_json=$(jq_get "$channel_json" ".\"$tool\"")
     tool_json=$(jq_set "$tool_json" '.channel' "$channel")
+    tool_json=$(jq_set "$tool_json" '.origin_dir' "$origin_dir")
     resolver=$(jq_set "$resolver" ".registry.\"$tool\"" "$tool_json")
   done < <(jq_get "$channel_json" '.|keys[]')
 }

@@ -2,6 +2,9 @@
   "system": {
     "shellcheck": {
       "version": "0.9.0"
+    },
+    "direnv": {
+      "postinstall": ".scripts/shim_direnv.sh"
     }
   }
 }
