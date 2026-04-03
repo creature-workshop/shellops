@@ -40,7 +40,7 @@ Lockfile format (ops.lock):
 DOC
 
 __tools_api__lockfile="$PROJ/ops.lock"
-__tools_api__scripts_dir="${TOOLS_SCRIPTS_DIR:-$PROJ/plugins/tools}"
+__tools_api__scripts_dir="${TOOLS_SCRIPTS_DIR:-$PROJ/shell/scripts}"
 
 : <<'DOC'
 Registration function called by channel plugins during source.
