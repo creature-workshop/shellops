@@ -1,71 +1,134 @@
 #!/usr/bin/env bash
 set -euo pipefail
 source "$SHELLOPS_DIR/.envrc"
-source "$SHELLOPS_DIR/lib/system_packages.api.sh"
+import \
+  "$SHELLOPS_DIR/lib/system_packages.api.sh" \
+  "$SHELLOPS_DIR/lib/shell_rc.api.sh"
 
 : <<'DOC'
 CLI for declarative tool installation.
 
-Reads tool definitions from ops.lock, discovers local
-.installer.sh/.uninstaller.sh scripts, validates parity, resolves
-dependency ordering, and runs install/uninstall/check operations.
+Reads tool definitions from ops.lock, discovers script-channel
+.installer.sh/.uninstaller.sh files, loads channel plugins,
+validates parity, resolves dependency ordering, and runs
+install/uninstall/check operations.
 
 When running in a consumer project, $SHELLOPS_DIR/ops.lock is loaded
 as a base layer before $PROJ/ops.lock. Consumer entries take precedence.
 
-Strategies:
-  system          Uses the system package manager (apt, brew, dnf, pacman, etc)
-  local           Project provides <tool>.installer.sh and <tool>.uninstaller.sh
-  cargo-install   cargo install <crate> --version <version>
-  cargo-binstall  cargo binstall -y <args> <crate>@<version>
-  go-install      go install <pkg>@v<version>
+Channels are loaded from *.channel.sh plugin files discovered in
+$SHELLOPS_DIR/plugins/channels and $PROJ/plugins/channels. Each plugin
+self-registers by calling register_channel with flags.
+
+The "script" channel (aliased as "local" for backwards compatibility)
+runs .installer.sh/.uninstaller.sh files discovered from
+$SHELLOPS_DIR/plugins/tools, then $PROJ/plugins/tools
+(or TOOLS_SCRIPTS_DIR). Consumer scripts take precedence.
 
 Lockfile format (ops.lock):
   {
-    "<strategy>": {
+    "<channel>": {
       "<tool-binary-name>": {
         "version": "<version>",
         "needs": ["<other-tool>"],   // optional
-        "args": "<extra-args>",      // optional, strategy-specific
-        "crate": "<crate-name>",     // optional, cargo strategies
+        "args": "<extra-args>",      // optional, channel-specific
+        "crate": "<crate-name>",     // optional, cargo channels
         "pkg": "<go-module-path>"    // required for go-install
       }
     }
   }
-
-Local scripts are discovered by recursively searching TOOLS_SCRIPTS_DIR
-(default: $PROJ/scripts) for files matching *.installer.sh and
-*.uninstaller.sh. The tool name is the filename stem before the extension.
 DOC
 
 __tools_api__lockfile="$PROJ/ops.lock"
-__tools_api__scripts_dir="${TOOLS_SCRIPTS_DIR:-$PROJ/shell/scripts}"
-
-__tools_api__registry='{}'
-__tools_api__order='[]'
-
-__tools_api__FLAG_CHECK=false
-__tools_api__FLAG_FORCE=false
-__tools_api__FLAG_UNINSTALL=false
-__tools_api__arg_tools='[]'
-
-# ── Public API ────────────────────────────────────────────────────────
+__tools_api__scripts_dir="${TOOLS_SCRIPTS_DIR:-$PROJ/plugins/tools}"
 
 : <<'DOC'
-  CLI entry point. Parses flags and dispatches to install/uninstall/check.
-  Intended to be called as: tools_main "$@"
+Registration function called by channel plugins during source.
 
-  Flags:
-    -c, --check       Check install status without installing
-    -f, --force       Force re-installation (uninstall + install)
-    -u, --uninstall   Uninstall specified tools
-    -h, --help        Show help text
+Flags:
+  --name NAME              Channel name (repeatable for aliases)
+  --installer FN           Function name for install
+  --uninstaller FN         Function name for uninstall
+  --dependency TOOL        (optional) Tool this channel requires
+  --dependency-default JSON (optional) Default registration for that tool
 DOC
-function tools_main() {
-  __tools_api__FLAG_CHECK=false
-  __tools_api__FLAG_FORCE=false
-  __tools_api__FLAG_UNINSTALL=false
-  __tools_api__arg_tools='[]'
+function register_channel() {
+  local names=() install_fn="" uninstall_fn=""
+  local channel_dependency="" channel_dependency_default=""
+  local name
+
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --name)               names+=("$2"); shift ;;
+      --installer)          install_fn="$2"; shift ;;
+      --uninstaller)        uninstall_fn="$2"; shift ;;
+      --dependency)         channel_dependency="$2"; shift ;;
+      --dependency-default) channel_dependency_default="$2"; shift ;;
+      *) error "register_channel: unknown flag '$1'"; return 1 ;;
+    esac
+    shift
+  done
+
+  if (( ${#names[@]} == 0 )); then
+   error "register_channel: at least one --name is required"
+   return 1
+  fi
+
+  if [[ -z "$install_fn" ]]; then
+    error "register_channel: --installer is required for '${names[0]}'"
+    return 1
+  fi
+
+  if [[ -z "$uninstall_fn" ]]; then
+    error "register_channel: --uninstaller is required for '${names[0]}'"
+    return 1
+  fi
+
+  local name
+  for name in "${names[@]}"; do
+    resolver="$(jq_set "$resolver" \
+      ".channels.\"$name\".install_fn" "$install_fn" \
+      ".channels.\"$name\".uninstall_fn" "$uninstall_fn"
+    )"
+  done
+
+  [[ -z "$channel_dependency" ]] && return 0
+
+  for name in "${names[@]}"; do
+    resolver="$(jq_set "$resolver" \
+      ".channels.\"$name\".dependency" "$channel_dependency"
+    )"
+  done
+
+  [[ -z "$channel_dependency_default" ]] && return 0
+
+  for name in "${names[@]}"; do
+    resolver="$(jq_set "$resolver" \
+      ".channels.\"$name\".dependency_default" "$channel_dependency_default"
+    )"
+  done
+}
+
+function main() {
+  local resolver order targets
+  local __tools_api__FLAG_CHECK=false
+  local __tools_api__FLAG_FORCE=false
+  local __tools_api__FLAG_UNINSTALL=false
+
+  resolver="$(jq_obj \
+    '.registry' '{}' \
+    '.order'    '[]' \
+    '.channels' '{}' \
+    '.tools'    '[]'
+  )"
+
+  __tools_api__load_channels
+  __tools_api__parse_manifest
+  __tools_api__inject_channel_dependencies
+  __tools_api__register_script_paths
+
+  order=$(__tools_api__resolve_order "$(jq_get "$resolver" '.registry')")
+  resolver=$(jq_set "$resolver" '.order' "$order")
 
   __tools_api__parse_args "$@"
 
@@ -74,131 +137,123 @@ function tools_main() {
     return 1
   fi
 
+  targets=$(jq_get "$resolver" '.tools')
+
   if [[ "$__tools_api__FLAG_CHECK" == true ]]; then
-    tools_check "$__tools_api__arg_tools"
-  elif [[ "$__tools_api__FLAG_UNINSTALL" == true ]]; then
-    tools_uninstall "$__tools_api__arg_tools"
-  else
-    if [[ "$__tools_api__FLAG_FORCE" == true ]]; then
-      tools_uninstall "$__tools_api__arg_tools"
-    fi
-    tools_install "$__tools_api__arg_tools"
+    tools_check "$targets"
+    return 0
   fi
 
-  if [[ "$__tools_api__FLAG_CHECK" != true ]]; then
-    log
-    log "Done."
+  if [[ "$__tools_api__FLAG_UNINSTALL" == true ]]; then
+    tools_uninstall "$targets"
+    log; log "Done."
+    return 0
   fi
+
+  [[ "$__tools_api__FLAG_FORCE" == true ]] && tools_uninstall "$targets"
+  tools_install "$targets"
+  log; log "Done."
 }
 
-: <<'DOC'
-  Initialize the tools registry from ops.lock.
-  Discovers local scripts, validates parity, resolves dependency order.
-  Must be called before any other tools_* function.
-DOC
-function tools_init() {
-  __tools_api__parse_manifest
-  __tools_api__register_local_scripts
-  __tools_api__resolve_order
-}
-
-: <<'DOC'
-  Install tools. Takes a JSON array of tool names. If empty, installs
-  all tools. Resolves transitive dependencies for specific tools.
-DOC
 function tools_install() {
+  local args=()
   local targets="$1"
 
   if (( $(jq_len "$targets") > 0 )); then
     targets=$(__tools_api__expand_deps "$targets")
   else
-    targets="$__tools_api__order"
+    targets=$(jq_get "$resolver" '.order')
   fi
 
-  local tool
-  while IFS= read -r tool; do
-    if [[ -z "$tool" ]]; then
-      continue
-    fi
-
-    if command -v "$tool" >/dev/null 2>&1 && [[ "$__tools_api__FLAG_FORCE" != true ]]; then
-      log "  $tool: already installed, skipping"
-      continue
-    fi
-
-    local strategy version
-    strategy=$(jq_get "$__tools_api__registry" ".\"$tool\".strategy")
-    version=$(jq_get "$__tools_api__registry" ".\"$tool\".version")
-    log "  Installing $tool (strategy: $strategy, version: $version)..."
-
-    if ! "__tools_api__run_install_${strategy}" "$tool"; then
-      error "Failed to install $tool"
-      return 1
-    fi
-  done < <(jq_get "$targets" '.[]')
+  args+=(install_fn)
+  args+=(isntall)
+  args+=(__tools_api__skip_installed)
+  jq_foreach __tools_api__dispatch_tool "$targets" "${args[@]}"
 }
 
-: <<'DOC'
-  Uninstall tools. Takes a JSON array of tool names. If empty,
-  uninstalls all tools.
-DOC
 function tools_uninstall() {
+  local args=()
   local targets="$1"
 
   if (( $(jq_len "$targets") == 0 )); then
-    targets="$__tools_api__order"
+    targets=$(jq_get "$resolver" '.order')
   fi
 
-  local tool
-  while IFS= read -r tool; do
-    if [[ -z "$tool" ]]; then
-      continue
-    fi
-
-    if ! command -v "$tool" >/dev/null 2>&1; then
-      log "  $tool: not installed, skipping"
-      continue
-    fi
-
-    local strategy
-    strategy=$(jq_get "$__tools_api__registry" ".\"$tool\".strategy")
-    log "  Uninstalling $tool (strategy: $strategy)..."
-
-    if ! "__tools_api__run_uninstall_${strategy}" "$tool"; then
-      error "Failed to uninstall $tool"
-      return 1
-    fi
-  done < <(jq_get "$targets" '.[]')
+  args+=(uninstall_fn)
+  args+=(uninstall)
+  args+=(__tools_api__skip_not_installed)
+  jq_foreach __tools_api__dispatch_tool "$targets" "${args[@]}"
 }
 
-: <<'DOC'
-  Print install status. Takes a JSON array of tool names. If empty,
-  checks all tools.
-DOC
+function __tools_api__dispatch_tool() {
+  local tool_json="$1"
+  local fn_field="$2"
+  local verb="$3"
+  local should_skip="$4"
+  local tool requirements channel fn_name
+  local Verb="${verb^}"
+
+  tool=$(jq_unwrap "$tool_json")
+  [[ -z "$tool" ]] && return 0
+
+  "$should_skip" "$tool" && return 0
+
+  requirements=$(jq_get "$resolver" ".registry.\"$tool\"")
+  channel=$(jq_get "$requirements" '.channel')
+  log "  ${Verb}ing $tool (channel: $channel)..."
+
+  fn_name=$(jq_get "$resolver" ".channels.\"$channel\".$fn_field" '')
+  if [[ -z "$fn_name" ]]; then
+    error "No $verb function registered for channel '$channel'"
+    return 1
+  fi
+
+  if ! "$fn_name" "$tool" "$requirements"; then
+    error "Failed to $verb $tool"
+    return 1
+  fi
+}
+
+function __tools_api__skip_installed() {
+  local tool="$1"
+
+  if command -v "$tool" >/dev/null 2>&1 && [[ "$__tools_api__FLAG_FORCE" != true ]]; then
+    log "  $tool: already installed, skipping"
+    return 0
+  fi
+  return 1
+}
+
+function __tools_api__skip_not_installed() {
+  local tool="$1"
+
+  if ! command -v "$tool" >/dev/null 2>&1; then
+    log "  $tool: not installed, skipping"
+    return 0
+  fi
+  return 1
+}
+
 function tools_check() {
   local targets="$1"
-
-  if (( $(jq_len "$targets") == 0 )); then
-    targets="$__tools_api__order"
-  fi
-
   local col_status=10
   local col_tool=22
   local col_version=14
+  local tool marker version channel
+
+  if (( $(jq_len "$targets") == 0 )); then
+    targets=$(jq_get "$resolver" '.order')
+  fi
 
   printf "%-${col_status}s %-${col_tool}s %-${col_version}s %s\n" \
-    "Status" "Tool" "Version" "Strategy" >&2
+    "Status" "Tool" "Version" "Channel" >&2
   printf '%s\n' "$(printf '%*s' 60 '' | tr ' ' '-')" >&2
 
-  local tool
   while IFS= read -r tool; do
-    if [[ -z "$tool" ]]; then
-      continue
-    fi
+    [[ -z "$tool" ]] && continue
 
-    local marker version strategy
-    strategy=$(jq_get "$__tools_api__registry" ".\"$tool\".strategy")
-    version=$(jq_get "$__tools_api__registry" ".\"$tool\".version")
+    channel=$(jq_get "$resolver" ".registry.\"$tool\".channel")
+    version=$(jq_get "$resolver" ".registry.\"$tool\".version")
 
     if command -v "$tool" >/dev/null 2>&1; then
       marker="  ✓"
@@ -207,14 +262,10 @@ function tools_check() {
     fi
 
     printf "%-${col_status}s %-${col_tool}s %-${col_version}s %s\n" \
-      "$marker" "$tool" "$version" "$strategy" >&2
+      "$marker" "$tool" "$version" "$channel" >&2
   done < <(jq_get "$targets" '.[]')
 }
 
-: <<'DOC'
-  Parse CLI arguments for tools_main.
-  Populates __tools_api__FLAG_* and __tools_api__arg_tools.
-DOC
 function __tools_api__parse_args() {
   while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -228,28 +279,54 @@ function __tools_api__parse_args() {
         exit 1
         ;;
       *)
-        if ! jq_defined "$(jq_get "$__tools_api__registry" ".\"$1\"")"; then
+        if ! jq_defined "$(jq_get "$resolver" ".registry.\"$1\"")"; then
           error "Unknown tool: $1"
-          log "Registered tools: $(jq_get "$__tools_api__registry" '.|keys|join(" ")')"
+          log "Registered tools: $(jq_get "$resolver" '.registry|keys|join(" ")')"
           exit 1
         fi
-        __tools_api__arg_tools=$(jq_push "$__tools_api__arg_tools" "\"$1\"")
+        resolver=$(jq_push "$resolver" '.tools' "\"$1\"")
         ;;
     esac
     shift
   done
 }
 
-# ── Lockfile parsing ──────────────────────────────────────────────────
+function __tools_api__usage() {
+  local tools
+  tools=$(jq_get "$resolver" '.registry|keys|join(" ")')
 
-: <<'DOC'
-  Reads ops.lock into the registry, flattening the strategy-grouped
-  structure into a tool-keyed JSON object with strategy as a field.
+  cat >&2 <<EOF
+Tool installer powered by shellops.
 
-  Loads $SHELLOPS_DIR/ops.lock as a base layer when running in a
-  consumer project, then overlays $PROJ/ops.lock. Consumer entries
-  take precedence.
-DOC
+Usage: ops install [flags...] [tools...]
+
+Arguments:
+  tools...          Install only the specified tools.
+                    If omitted, all registered tools are installed.
+
+Flags:
+  -c, --check       Check install status without installing
+  -f, --force       Force re-installation (uninstall first)
+  -u, --uninstall   Uninstall specified tools
+  -h, --help        Show this help text
+
+Registered tools:
+  $tools
+EOF
+}
+
+function __tools_api__load_channels() {
+  local shellops_channels="$SHELLOPS_DIR/plugins/channels"
+  local consumer_channels
+  consumer_channels="$(dirname "$__tools_api__scripts_dir")/channels"
+
+  import_glob "$shellops_channels" '*.channel.sh'
+
+  if [[ "$consumer_channels" != "$shellops_channels" ]]; then
+    import_glob "$consumer_channels" '*.channel.sh'
+  fi
+}
+
 function __tools_api__parse_manifest() {
   local shellops_lockfile="$SHELLOPS_DIR/ops.lock"
   local found=false
@@ -272,7 +349,7 @@ function __tools_api__parse_manifest() {
 
 function __tools_api__parse_lockfile() {
   local path="$1"
-  local lockfile
+  local lockfile channel
   lockfile=$(<"$path")
 
   if ! jq_defined "$lockfile"; then
@@ -280,44 +357,28 @@ function __tools_api__parse_lockfile() {
     return 0
   fi
 
-  local strategy
-  while IFS= read -r strategy; do
-    [[ -n "$strategy" ]] && __tools_api__parse_strategy "$lockfile" "$strategy"
+  while IFS= read -r channel; do
+    [[ -n "$channel" ]] && __tools_api__parse_channel "$lockfile" "$channel"
   done < <(jq_get "$lockfile" '.|keys[]')
 }
 
-function __tools_api__parse_strategy() {
-  local lockfile="$1" strategy="$2"
-  local strategy_json
-  strategy_json=$(jq_get "$lockfile" ".\"$strategy\"")
+function __tools_api__parse_channel() {
+  local lockfile="$1" channel="$2"
+  local channel_json tool tool_json
+  channel_json=$(jq_get "$lockfile" ".\"$channel\"")
 
-  local tool
   while IFS= read -r tool; do
-    if [[ -z "$tool" ]]; then
-      continue
-    fi
+    [[ -z "$tool" ]] && continue
 
-    local tool_json
-    tool_json=$(jq_get "$strategy_json" ".\"$tool\"")
-    tool_json=$(jq_set "$tool_json" '.strategy' "$strategy")
-    __tools_api__registry=$(jq_set "$__tools_api__registry" ".\"$tool\"" "$tool_json")
-  done < <(jq_get "$strategy_json" '.|keys[]')
+    tool_json=$(jq_get "$channel_json" ".\"$tool\"")
+    tool_json=$(jq_set "$tool_json" '.channel' "$channel")
+    resolver=$(jq_set "$resolver" ".registry.\"$tool\"" "$tool_json")
+  done < <(jq_get "$channel_json" '.|keys[]')
 }
 
-# ── Local script discovery ───────────────────────────────────────────
-
-: <<'DOC'
-  Discovers .installer.sh/.uninstaller.sh scripts, validates that
-  local-strategy tools have both and that all pairs match, then
-  merges the paths into the registry.
-
-  Searches $SHELLOPS_DIR/shell/scripts first for shared scripts shipped
-  with shellops, then $PROJ/shell/scripts (or TOOLS_SCRIPTS_DIR) for
-  project-level overrides. Project scripts take precedence.
-DOC
-function __tools_api__register_local_scripts() {
+function __tools_api__register_script_paths() {
   local installers='{}' uninstallers='{}'
-  local shellops_scripts_dir="$SHELLOPS_DIR/shell/scripts"
+  local shellops_scripts_dir="$SHELLOPS_DIR/plugins/tools"
 
   if [[ -d "$shellops_scripts_dir" ]]; then
     __tools_api__scan_scripts "$shellops_scripts_dir" installers uninstallers
@@ -327,7 +388,7 @@ function __tools_api__register_local_scripts() {
     __tools_api__scan_scripts "$__tools_api__scripts_dir" installers uninstallers
   fi
 
-  __tools_api__validate_local "$installers" "$uninstallers" || return 1
+  __tools_api__validate_script_channel "$installers" "$uninstallers" || return 1
   __tools_api__merge_script_paths "$installers" "installer_path"
   __tools_api__merge_script_paths "$uninstallers" "uninstaller_path"
 }
@@ -348,60 +409,55 @@ function __tools_api__scan_scripts() {
   done < <(find "$dir" -name '*.uninstaller.sh' -print0 2>/dev/null)
 }
 
-function __tools_api__validate_local() {
+function __tools_api__validate_script_channel() {
   local installers="$1" uninstallers="$2"
   local errors=0
 
-  local tool
-  while IFS= read -r tool; do
-    if [[ -z "$tool" ]]; then
-      continue
-    fi
+  __tools_api__check_registry_has_scripts "$installers" "$uninstallers" errors
+  __tools_api__check_script_pairs "$installers" "$uninstallers" "installer.sh" "uninstaller.sh" errors
+  __tools_api__check_script_pairs "$uninstallers" "$installers" "uninstaller.sh" "installer.sh" errors
 
-    local strategy
-    strategy=$(jq_get "$__tools_api__registry" ".\"$tool\".strategy")
-    if [[ "$strategy" != "local" ]]; then
-      continue
-    fi
-
-    if ! jq_defined "$(jq_get "$installers" ".\"$tool\"")"; then
-      error "local tool '$tool' is missing a .installer.sh in $__tools_api__scripts_dir"
-      ((errors++))
-    fi
-
-    if ! jq_defined "$(jq_get "$uninstallers" ".\"$tool\"")"; then
-      error "local tool '$tool' is missing a .uninstaller.sh in $__tools_api__scripts_dir"
-      ((errors++))
-    fi
-  done < <(jq_get "$__tools_api__registry" '.|keys[]')
-
-  while IFS= read -r tool; do
-    if [[ -z "$tool" ]]; then
-      continue
-    fi
-
-    if ! jq_defined "$(jq_get "$uninstallers" ".\"$tool\"")"; then
-      error "Found ${tool}.installer.sh but no matching ${tool}.uninstaller.sh"
-      ((errors++))
-    fi
-  done < <(jq_get "$installers" '.|keys[]')
-
-  while IFS= read -r tool; do
-    if [[ -z "$tool" ]]; then
-      continue
-    fi
-
-    if ! jq_defined "$(jq_get "$installers" ".\"$tool\"")"; then
-      error "Found ${tool}.uninstaller.sh but no matching ${tool}.installer.sh"
-      ((errors++))
-    fi
-  done < <(jq_get "$uninstallers" '.|keys[]')
-
-  if (( errors > 0 )); then
-    return 1
-  fi
-
+  (( errors > 0 )) && return 1
   return 0
+}
+
+function __tools_api__check_registry_has_scripts() {
+  local installers="$1" uninstallers="$2"
+  local -n _errors=$3
+  local tool channel
+
+  while IFS= read -r tool; do
+    [[ -z "$tool" ]] && continue
+
+    channel=$(jq_get "$resolver" ".registry.\"$tool\".channel")
+    [[ "$channel" != "script" && "$channel" != "local" ]] && continue
+
+    if ! jq_defined "$(jq_get "$installers" ".\"$tool\"")"; then
+      error "script tool '$tool' is missing a .installer.sh in $__tools_api__scripts_dir"
+      ((_errors++))
+    fi
+
+    if ! jq_defined "$(jq_get "$uninstallers" ".\"$tool\"")"; then
+      error "script tool '$tool' is missing a .uninstaller.sh in $__tools_api__scripts_dir"
+      ((_errors++))
+    fi
+  done < <(jq_get "$resolver" '.registry|keys[]')
+}
+
+function __tools_api__check_script_pairs() {
+  local present="$1" counterpart="$2"
+  local present_suffix="$3" counterpart_suffix="$4"
+  local -n _pair_errors=$5
+  local tool
+
+  while IFS= read -r tool; do
+    [[ -z "$tool" ]] && continue
+
+    if ! jq_defined "$(jq_get "$counterpart" ".\"$tool\"")"; then
+      error "Found ${tool}.${present_suffix} but no matching ${tool}.${counterpart_suffix}"
+      ((_pair_errors++))
+    fi
+  done < <(jq_get "$present" '.|keys[]')
 }
 
 function __tools_api__merge_script_paths() {
@@ -409,83 +465,141 @@ function __tools_api__merge_script_paths() {
   local tool path
 
   while IFS= read -r tool; do
-    if [[ -n "$tool" ]] && jq_defined "$(jq_get "$__tools_api__registry" ".\"$tool\"")"; then
+    if [[ -n "$tool" ]] && jq_defined "$(jq_get "$resolver" ".registry.\"$tool\"")"; then
       path=$(jq_get "$scripts" ".\"$tool\"")
-      __tools_api__registry=$(jq_set "$__tools_api__registry" ".\"$tool\".$field" "$path")
+      resolver=$(jq_set "$resolver" ".registry.\"$tool\".$field" "$path")
     fi
   done < <(jq_get "$scripts" '.|keys[]')
 }
 
-# ── Dependency resolution ────────────────────────────────────────────
+function __tools_api__inject_channel_dependencies() {
+  local tool channel dependency_tool
 
-__tools_api__topo_visited='{}'
-__tools_api__topo_in_stack='{}'
-
-: <<'DOC'
-  Topological sort on the needs graph.
-  Populates __tools_api__order with tools in dependency-safe install order.
-DOC
-function __tools_api__resolve_order() {
-  __tools_api__topo_visited='{}'
-  __tools_api__topo_in_stack='{}'
-  __tools_api__order='[]'
-
-  local tool
   while IFS= read -r tool; do
-    if [[ -n "$tool" ]] && ! jq_defined "$(jq_get "$__tools_api__topo_visited" ".\"$tool\"")"; then
-      __tools_api__topo_visit "$tool" || return 1
+    [[ -z "$tool" ]] && continue
+
+    channel=$(jq_get "$resolver" ".registry.\"$tool\".channel")
+    dependency_tool=$(jq_get "$resolver" ".channels.\"$channel\".dependency" '')
+    [[ -z "$dependency_tool" ]] && continue
+
+    __tools_api__ensure_channel_dependency "$dependency_tool"
+    __tools_api__append_need "$tool" "$dependency_tool"
+  done < <(jq_get "$resolver" '.registry|keys[]')
+}
+
+function __tools_api__ensure_channel_dependency() {
+  local tool="$1"
+  local default_json channel parent
+
+  if ! jq_defined "$(jq_get "$resolver" ".registry.\"$tool\"")"; then
+    default_json=$(__tools_api__find_dependency_default "$tool")
+    if [[ -z "$default_json" ]]; then
+      error "No channel dependency default defined for '$tool'"
+      return 1
     fi
-  done < <(jq_get "$__tools_api__registry" '.|keys[]')
+    resolver=$(jq_set "$resolver" ".registry.\"$tool\"" "$default_json")
+  fi
+
+  channel=$(jq_get "$resolver" ".registry.\"$tool\".channel")
+  parent=$(jq_get "$resolver" ".channels.\"$channel\".dependency" '')
+  if [[ -n "$parent" ]]; then
+    __tools_api__ensure_channel_dependency "$parent"
+    __tools_api__append_need "$tool" "$parent"
+  fi
+}
+
+function __tools_api__find_dependency_default() {
+  local tool="$1"
+  jq -c --arg t "$tool" \
+    '[.channels[] | select(.dependency == $t) | .dependency_default] | .[0] // empty' \
+    <<< "$resolver"
+}
+
+function __tools_api__append_need() {
+  local tool="$1"
+  local need="$2"
+  local meta needs
+
+  meta=$(jq_get "$resolver" ".registry.\"$tool\"")
+  needs=$(jq_get "$meta" '.needs' '[]')
+
+  __tools_api__needs_contains "$needs" "$need" && return 0
+
+  if ! jq_defined "$(jq_get "$meta" '.needs')"; then
+    meta=$(jq_set "$meta" '.needs' '[]')
+  fi
+
+  meta=$(jq_push "$meta" '.needs' "$(jq_wrap "$need")")
+  resolver=$(jq_set "$resolver" ".registry.\"$tool\"" "$meta")
+}
+
+function __tools_api__needs_contains() {
+  local needs="$1"
+  local need="$2"
+  local needle
+
+  needle=$(jq_push '[]' "$(jq_wrap "$need")")
+  (( $(jq_len "$(jq_intersect "$needs" "$needle")") > 0 ))
+}
+
+function __tools_api__resolve_order() {
+  local registry="$1"
+  # shellcheck disable=SC2034
+  local visited='{}' in_stack='{}' order='[]'
+  local tool
+
+  while IFS= read -r tool; do
+    if [[ -n "$tool" ]] && ! jq_defined "$(jq_get "$visited" ".\"$tool\"")"; then
+      __tools_api__topo_visit "$tool" registry visited in_stack order || return 1
+    fi
+  done < <(jq_get "$registry" '.|keys[]')
+
+  echo "$order"
 }
 
 function __tools_api__topo_visit() {
   local tool="$1"
+  local reg_var="$2" vis_var="$3" stack_var="$4" ord_var="$5"
+  local -n _registry="$reg_var" _visited="$vis_var" _in_stack="$stack_var" _order="$ord_var"
+  local needs_json dep
 
-  if jq_defined "$(jq_get "$__tools_api__topo_in_stack" ".\"$tool\"")"; then
+  if jq_defined "$(jq_get "$_in_stack" ".\"$tool\"")"; then
     error "Circular dependency detected involving '$tool'"
     return 1
   fi
 
-  if jq_defined "$(jq_get "$__tools_api__topo_visited" ".\"$tool\"")"; then
+  if jq_defined "$(jq_get "$_visited" ".\"$tool\"")"; then
     return 0
   fi
 
-  __tools_api__topo_in_stack=$(jq_set "$__tools_api__topo_in_stack" ".\"$tool\"" "true")
+  _in_stack=$(jq_set "$_in_stack" ".\"$tool\"" "true")
 
-  local needs_json
-  needs_json=$(jq_get "$__tools_api__registry" ".\"$tool\".needs")
+  needs_json=$(jq_get "$_registry" ".\"$tool\".needs")
 
   if jq_defined "$needs_json"; then
-    local dep
     while IFS= read -r dep; do
-      if ! jq_defined "$(jq_get "$__tools_api__registry" ".\"$dep\"")"; then
+      if ! jq_defined "$(jq_get "$_registry" ".\"$dep\"")"; then
         error "Tool '$tool' needs '$dep', which is not registered"
         return 1
       fi
 
-      __tools_api__topo_visit "$dep" || return 1
+      __tools_api__topo_visit "$dep" "$reg_var" "$vis_var" "$stack_var" "$ord_var" || return 1
     done < <(jq_get "$needs_json" '.[]')
   fi
 
-  __tools_api__topo_in_stack=$(jq_set "$__tools_api__topo_in_stack" ".\"$tool\"" null)
-  __tools_api__topo_visited=$(jq_set "$__tools_api__topo_visited" ".\"$tool\"" "true")
-  __tools_api__order=$(jq_push "$__tools_api__order" "\"$tool\"")
+  _in_stack=$(jq_set "$_in_stack" ".\"$tool\"" null)
+  _visited=$(jq_set "$_visited" ".\"$tool\"" "true")
+  _order=$(jq_push "$_order" "\"$tool\"")
 }
 
-: <<'DOC'
-  Given a JSON array of tool names, collects their transitive
-  dependencies and returns the full set as a JSON array filtered
-  through the pre-computed topological order.
-DOC
 function __tools_api__expand_deps() {
   local needed='{}'
   local queue="$1"
   local i=0
-  local queue_len
+  local queue_len tool needs_json dep result order
   queue_len=$(jq_len "$queue")
 
   while (( i < queue_len )); do
-    local tool
     tool=$(jq_get "$queue" ".[$i]")
     ((i++))
 
@@ -495,11 +609,9 @@ function __tools_api__expand_deps() {
 
     needed=$(jq_set "$needed" ".\"$tool\"" "true")
 
-    local needs_json
-    needs_json=$(jq_get "$__tools_api__registry" ".\"$tool\".needs")
+    needs_json=$(jq_get "$resolver" ".registry.\"$tool\".needs")
 
     if jq_defined "$needs_json"; then
-      local dep
       while IFS= read -r dep; do
         if [[ -n "$dep" ]] && ! jq_defined "$(jq_get "$needed" ".\"$dep\"")"; then
           queue=$(jq_push "$queue" "\"$dep\"")
@@ -509,161 +621,17 @@ function __tools_api__expand_deps() {
     fi
   done
 
-  local result='[]'
-  local tool
+  order=$(jq_get "$resolver" '.order')
+  result='[]'
   while IFS= read -r tool; do
     if jq_defined "$(jq_get "$needed" ".\"$tool\"")"; then
       result=$(jq_push "$result" "\"$tool\"")
     fi
-  done < <(jq_get "$__tools_api__order" '.[]')
+  done < <(jq_get "$order" '.[]')
 
   echo "$result"
 }
 
-# ── Strategy: system ─────────────────────────────────────────────────
-
-function __tools_api__run_install_system() {
-  local tool="$1"
-  local version
-  version=$(jq_get "$__tools_api__registry" ".\"$tool\".version")
-  system_packages_install "$tool" "$version"
-}
-
-function __tools_api__run_uninstall_system() {
-  local tool="$1"
-  system_packages_remove "$tool"
-}
-
-# ── Strategy: local ──────────────────────────────────────────────────
-
-function __tools_api__run_install_local() {
-  local tool="$1"
-  local script
-  script=$(jq_get "$__tools_api__registry" ".\"$tool\".installer_path")
-
-  source "$script"
-}
-
-function __tools_api__run_uninstall_local() {
-  local tool="$1"
-  local script
-  script=$(jq_get "$__tools_api__registry" ".\"$tool\".uninstaller_path")
-
-  source "$script"
-}
-
-# ── Strategy: cargo-install ──────────────────────────────────────────
-
-function __tools_api__run_install_cargo-install() {
-  local tool="$1"
-  local meta
-  meta=$(jq_get "$__tools_api__registry" ".\"$tool\"")
-
-  local version crate args
-  version=$(jq_get "$meta" '.version')
-  crate=$(jq_get "$meta" '.crate' "$tool")
-  args=$(jq_get "$meta" '.args')
-
-  if ! jq_defined "$args"; then
-    args=""
-  fi
-
-  # shellcheck disable=SC2086
-  cargo install "$crate" --version "$version" $args
-}
-
-function __tools_api__run_uninstall_cargo-install() {
-  local tool="$1"
-  local crate
-  crate=$(jq_get "$__tools_api__registry" ".\"$tool\".crate" "$tool")
-
-  cargo uninstall -v "$crate"
-}
-
-# ── Strategy: cargo-binstall ─────────────────────────────────────────
-
-function __tools_api__run_install_cargo-binstall() {
-  local tool="$1"
-  local meta
-  meta=$(jq_get "$__tools_api__registry" ".\"$tool\"")
-
-  local version crate args
-  version=$(jq_get "$meta" '.version')
-  crate=$(jq_get "$meta" '.crate' "$tool")
-  args=$(jq_get "$meta" '.args')
-
-  if ! jq_defined "$args"; then
-    args=""
-  fi
-
-  # shellcheck disable=SC2086
-  cargo binstall -y $args "${crate}@${version}"
-}
-
-function __tools_api__run_uninstall_cargo-binstall() {
-  local tool="$1"
-  local crate
-  crate=$(jq_get "$__tools_api__registry" ".\"$tool\".crate" "$tool")
-
-  cargo uninstall -v "$crate"
-}
-
-# ── Strategy: go-install ─────────────────────────────────────────────
-
-function __tools_api__run_install_go-install() {
-  local tool="$1"
-  local meta
-  meta=$(jq_get "$__tools_api__registry" ".\"$tool\"")
-
-  local version pkg
-  version=$(jq_get "$meta" '.version')
-  pkg=$(jq_get "$meta" '.pkg')
-
-  if ! jq_defined "$pkg"; then
-    error "go-install tool '$tool' requires a 'pkg' field in manifest"
-    return 1
-  fi
-
-  go install "${pkg}@v${version}"
-}
-
-function __tools_api__run_uninstall_go-install() {
-  local tool="$1"
-  local bin_path
-  bin_path="$(command -v "$tool" 2>/dev/null || true)"
-
-  if [[ -n "$bin_path" ]]; then
-    rm -f "$bin_path"
-  fi
-}
-
-# ── Help ─────────────────────────────────────────────────────────────
-
-function __tools_api__usage() {
-  local tools
-  tools=$(jq_get "$__tools_api__registry" '.|keys|join(" ")')
-
-  cat >&2 <<EOF
-Tool installer powered by shellops.
-
-Usage: ops install [flags...] [tools...]
-
-Arguments:
-  tools...          Install only the specified tools.
-                    If omitted, all registered tools are installed.
-
-Flags:
-  -c, --check       Check install status without installing
-  -f, --force       Force re-installation (uninstall first)
-  -u, --uninstall   Uninstall specified tools
-  -h, --help        Show this help text
-
-Registered tools:
-  $tools
-EOF
-}
-
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
-  tools_init
-  tools_main "$@"
+  main "$@"
 fi

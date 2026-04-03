@@ -105,6 +105,24 @@ function jq_set() {
 }
 
 :<<'DOC'
+Construct a JSON object from variadic key/value pairs.
+
+Usage: jq_obj '.<path1>' "val1" '.<path2>' "val2" ...
+DOC
+function jq_obj() {
+  jq_set '{}' "$@"
+}
+
+:<<'DOC'
+Construct a JSON array from variadic elements.
+
+Usage: jq_arr "val1" "val2" ...
+DOC
+function jq_arr() {
+  jq_push '[]' '.' "$@"
+}
+
+:<<'DOC'
 Variadic append function for jq arrays.
 
 Usage: jq_push "$json" '{"a":1}' '{"b":2}' ...
@@ -394,7 +412,7 @@ function jq_foreach() {
   local extra=("$@")
 
   while IFS= read -r element; do
-    "$func" "$element" "${extra[@]}"
+    "$func" "$element" "${extra[@]}" || return $?
   done < <(jq -c '.[]' <<< "$json_array")
 }
 

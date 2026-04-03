@@ -2,12 +2,12 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/kernelle-soft/shellops/schema/shellops.schema.json",
   "title": "ops.lock",
-  "description": "Shellshock tool lockfile. Strategies at the root, each containing tool entries keyed by binary name.",
+  "description": "Shellshock tool lockfile. Channels at the root, each containing tool entries keyed by binary name.",
   "type": "object",
   "patternProperties": {
-    "^(system|local|cargo-install|cargo-binstall|go-install)$": {
+    "^(system|script|local|cargo-install|cargo-binstall|go-install)$": {
       "type": "object",
-      "description": "Tools installed via this strategy. Keys are binary names.",
+      "description": "Tools installed via this channel. Keys are binary names.",
       "additionalProperties": {
         "$ref": "#/$defs/toolEntry"
       }
@@ -34,11 +34,11 @@
         },
         "crate": {
           "type": "string",
-          "description": "Crate name when it differs from the binary name (cargo strategies)."
+          "description": "Crate name when it differs from the binary name (cargo channels)."
         },
         "pkg": {
           "type": "string",
-          "description": "Full Go module path (required for go-install strategy)."
+          "description": "Full Go module path (required for go-install channel)."
         }
       },
       "additionalProperties": false

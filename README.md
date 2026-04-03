@@ -39,6 +39,9 @@ cli/                # Subcommands (standalone executables)
   git-config        # Git user config for CI bots
   publish-release   # Codeberg/Forgejo release creation with prerelease detection
 lib/                # Sourceable libraries (.api.sh, .func.sh)
+plugins/
+  tools/            # Built-in .installer.sh/.uninstaller.sh for script channel
+  channels/         # *.channel.sh plugins (system, script, cargo-*, go-install)
 schema/             # JSON schemas for manifest.json and ops.lock
 ```
 
@@ -46,21 +49,19 @@ Consumer project layout:
 
 ```
 project/
-  ops.lock                    # declarative tool definitions
+  ops.lock                      # declarative tool definitions
   shell/
     ops                         # dispatcher (copied from .ops/)
-    .ops/                     # submodule
-    scripts/                    # project-specific scripts
-      lib/                      # sourceable libraries
-      chores/                   # build, sync, lint, etc.
-      ci/                       # CI-specific scripts
-      install/                  # installer scripts
+    .ops/                       # submodule
+  plugins/
+    tools/                      # project-specific .installer.sh/.uninstaller.sh
+    channels/                   # project-specific channel plugins (optional)
 ```
 
 ## Tool Installation
 
 `ops install` reads tool definitions from `ops.lock` at the project root.
-Strategies are top-level keys; each tool is an object with at least a `version`:
+Channels are top-level keys; each tool is an object with at least a `version`:
 
 ```json
 {
@@ -70,17 +71,18 @@ Strategies are top-level keys; each tool is an object with at least a `version`:
   "go-install": {
     "govulncheck": { "version": "1.1.4", "pkg": "golang.org/x/vuln/cmd/govulncheck" }
   },
-  "local": {
+  "script": {
     "gh": { "version": "latest" }
   }
 }
 ```
 
-The `local` strategy delegates to `<tool>.installer.sh` / `<tool>.uninstaller.sh`
-scripts found under `$TOOLS_SCRIPTS_DIR` (defaults to `$PROJ/shell/scripts`).
+The `script` channel (aliased as `local` for backwards compatibility)
+delegates to `<tool>.installer.sh` / `<tool>.uninstaller.sh` files
+found under `$TOOLS_SCRIPTS_DIR` (defaults to `$PROJ/plugins/tools`).
 
 ## Environment
 
 - `PROJ` -- project root (set by consumer's `.envrc` or CI)
 - `SHELLOPS_DIR` -- path to the shellops submodule (set by `.envrc`)
-- `TOOLS_SCRIPTS_DIR` -- override search path for local installer scripts (defaults to `$PROJ/shell/scripts`)
+- `TOOLS_SCRIPTS_DIR` -- override search path for script-channel installer files (defaults to `$PROJ/plugins/tools`)
