@@ -156,7 +156,6 @@ function main() {
 }
 
 function tools_install() {
-  local args=()
   local targets="$1"
 
   if (( $(jq_len "$targets") > 0 )); then
@@ -165,24 +164,31 @@ function tools_install() {
     targets=$(jq_get "$resolver" '.order')
   fi
 
-  args+=(install_fn)
-  args+=(install)
-  args+=(__tools_api__skip_installed)
-  jq_foreach __tools_api__dispatch_tool "$targets" "${args[@]}"
+  jq_foreach __tools_api__install_tool "$targets"
 }
 
 function tools_uninstall() {
-  local args=()
   local targets="$1"
 
   if (( $(jq_len "$targets") == 0 )); then
     targets=$(jq_get "$resolver" '.order')
   fi
 
-  args+=(uninstall_fn)
-  args+=(uninstall)
-  args+=(__tools_api__skip_not_installed)
-  jq_foreach __tools_api__dispatch_tool "$targets" "${args[@]}"
+  jq_foreach __tools_api__uninstall_tool "$targets"
+}
+
+function __tools_api__install_tool() {
+  __tools_api__dispatch_tool "$1" \
+    install_fn \
+    install \
+    __tools_api__skip_installed
+}
+
+function __tools_api__uninstall_tool() {
+  __tools_api__dispatch_tool "$1" \
+    uninstall_fn \
+    uninstall \
+    __tools_api__skip_not_installed
 }
 
 function __tools_api__dispatch_tool() {
