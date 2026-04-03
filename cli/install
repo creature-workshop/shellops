@@ -166,7 +166,7 @@ function tools_install() {
   fi
 
   args+=(install_fn)
-  args+=(isntall)
+  args+=(install)
   args+=(__tools_api__skip_installed)
   jq_foreach __tools_api__dispatch_tool "$targets" "${args[@]}"
 }
