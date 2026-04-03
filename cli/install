@@ -206,7 +206,7 @@ function __tools_api__run_postinstall() {
     return 1
   fi
 
-  source "$script"
+  source "$script_path"
 }
 
 function __tools_api__uninstall_tool() {
