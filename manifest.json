@@ -23,7 +23,9 @@
       "lib": "Shared libraries",
       "graphql": "GraphQL endpoints",
       "schema": "JSON schemas",
-      "dispatchers": "The shell/ops and shell/action CLI dispatchers"
+      "dispatchers": "The shell/ops and shell/action CLI dispatchers",
+      "tools": "Custom installers for shellops tool dependencies",
+      "channels": "Plugins that define where operational tools can/should be downloaded from."
     }
   }
 }

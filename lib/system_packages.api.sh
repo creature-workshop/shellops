@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 
+import "$SHELLOPS_DIR/lib/cross_platform.api.sh"
+
 : <<'DOC'
 Cross-platform system package management API.
 
 Detects the current distro and available package managers, then delegates
-install/remove/update/exists operations using a data-driven config.
+install/remove/update/exists/add_repo operations using a data-driven config.
 Manager priority is determined by distro (native first, third-party last).
 
 When installing, tries each available manager in priority order until one
@@ -13,6 +15,11 @@ interactive confirmation prompt.
 
 Version pinning is attempted on managers that support it. When the pinned
 version is unavailable, falls back to latest with a warning.
+
+Third-party repo setup is supported for apt, dnf, and pacman via
+system_packages_add_repo. The repo config is keyed by manager name so a
+single ops.lock entry can declare per-manager repo setup. URL strings
+support {distro}, {arch}, {version}, and {codename} placeholders.
 
 Supported managers: apt, brew, dnf, pacman
 Supported distros:  ubuntu, debian, fedora, rhel, centos, arch, manjaro, macos
@@ -52,6 +59,11 @@ declare -gA __system_packages__config=(
   [pacman~install]="sudo pacman -S --noconfirm"
   [pacman~remove]="sudo pacman -R --noconfirm"
   [pacman~update]="sudo pacman -Sy"
+
+  [apt~add_repo]="__system_packages__add_repo_apt"
+  [brew~add_repo]="__system_packages__add_repo_brew"
+  [dnf~add_repo]="__system_packages__add_repo_dnf"
+  [pacman~add_repo]="__system_packages__add_repo_pacman"
 )
 
 # ── Distro → manager priority ───────────────────────────────────────
@@ -78,6 +90,8 @@ __system_packages__available=()
 __system_packages__distro=""
 __system_packages__detected=false
 __system_packages__indexes_refreshed=false
+__system_packages__os_version=""
+__system_packages__os_codename=""
 
 # ── Helpers ──────────────────────────────────────────────────────────
 
@@ -94,6 +108,7 @@ function __system_packages__detect_distro() {
   fi
 
   __system_packages__distro="$(__system_packages__read_distro_id)"
+  __system_packages__read_os_release_fields
 
   local priority="${__system_packages__distros[$__system_packages__distro]:-}"
   __system_packages__available=()
@@ -136,6 +151,13 @@ function __system_packages__read_distro_id() {
   fi
 
   echo "$id"
+}
+
+function __system_packages__read_os_release_fields() {
+  [[ -f /etc/os-release ]] || return 0
+
+  __system_packages__os_version="$(. /etc/os-release && echo "${VERSION_ID:-}")"
+  __system_packages__os_codename="$(. /etc/os-release && echo "${VERSION_CODENAME:-}")"
 }
 
 function __system_packages__collect_available() {
@@ -288,6 +310,138 @@ function __system_packages__confirm_fallback() {
   [[ "$reply" =~ ^[Yy]$ ]]
 }
 
+# ── Placeholder expansion ────────────────────────────────────────
+
+function __system_packages__expand_placeholders() {
+  local str="$1"
+
+  str="${str//\{distro\}/$__system_packages__distro}"
+  str="${str//\{arch\}/$(cross_platform_arch)}"
+  str="${str//\{version\}/$__system_packages__os_version}"
+  str="${str//\{codename\}/$__system_packages__os_codename}"
+  echo "$str"
+}
+
+# ── Repo setup: apt ─────────────────────────────────────────────
+
+function __system_packages__add_repo_apt() {
+  local name="$1" config="$2"
+  local url gpg component codename arch
+  local keyring="/etc/apt/keyrings/${name}.gpg"
+  local sources="/etc/apt/sources.list.d/${name}.list"
+
+  [[ -f "$sources" ]] && return 0
+
+  url=$(__system_packages__expand_placeholders "$(jq_get "$config" '.url')")
+  gpg=$(__system_packages__expand_placeholders "$(jq_get "$config" '.gpg')")
+  component=$(jq_get "$config" '.component')
+  codename=$(jq_get "$config" '.codename' '')
+
+  if ! jq_defined "$codename"; then
+    codename="$__system_packages__os_codename"
+  fi
+
+  arch="$(cross_platform_arch)"
+
+  sudo mkdir -p /etc/apt/keyrings
+  curl -fsSL "$gpg" | sudo gpg --dearmor -o "$keyring"
+
+  echo "deb [arch=$arch signed-by=$keyring] $url $codename $component" \
+    | sudo tee "$sources" > /dev/null
+
+  __system_packages__indexes_refreshed=false
+}
+
+# ── Repo setup: brew ─────────────────────────────────────────────
+
+function __system_packages__add_repo_brew() {
+  local name="$1" config="$2"
+  local tap
+
+  tap=$(jq_get "$config" '.tap')
+  jq_defined "$tap" || return 0
+
+  brew tap "$tap" 2>/dev/null || true
+}
+
+# ── Repo setup: dnf ─────────────────────────────────────────────
+
+function __system_packages__add_repo_dnf() {
+  local name="$1" config="$2"
+  local repo_file
+
+  repo_file=$(jq_get "$config" '.repo_file' '')
+  if jq_defined "$repo_file"; then
+    __system_packages__add_repo_dnf_from_file "$name" "$repo_file"
+    return
+  fi
+
+  __system_packages__add_repo_dnf_manual "$name" "$config"
+}
+
+function __system_packages__add_repo_dnf_from_file() {
+  local name="$1" repo_file="$2"
+  local dest="/etc/yum.repos.d/${name}.repo"
+
+  [[ -f "$dest" ]] && return 0
+
+  repo_file=$(__system_packages__expand_placeholders "$repo_file")
+  sudo dnf config-manager addrepo --from-repofile="$repo_file" 2>/dev/null \
+    || sudo dnf config-manager --add-repo "$repo_file"
+}
+
+function __system_packages__add_repo_dnf_manual() {
+  local name="$1" config="$2"
+  local dest="/etc/yum.repos.d/${name}.repo"
+
+  [[ -f "$dest" ]] && return 0
+
+  local url gpg repo_name
+  url=$(__system_packages__expand_placeholders "$(jq_get "$config" '.url')")
+  gpg=$(__system_packages__expand_placeholders "$(jq_get "$config" '.gpg')")
+  repo_name=$(jq_get "$config" '.name' "$name")
+
+  sudo tee "$dest" > /dev/null <<EOF
+[$name]
+name=$repo_name
+baseurl=$url
+gpgcheck=1
+gpgkey=$gpg
+enabled=1
+EOF
+
+  sudo rpm --import "$gpg"
+}
+
+# ── Repo setup: pacman ──────────────────────────────────────────
+
+function __system_packages__add_repo_pacman() {
+  local name="$1" config="$2"
+  local server siglevel key
+
+  if grep -q "^\[$name\]" /etc/pacman.conf 2>/dev/null; then
+    return 0
+  fi
+
+  server=$(__system_packages__expand_placeholders "$(jq_get "$config" '.server')")
+  siglevel=$(jq_get "$config" '.siglevel' 'Optional TrustedOnly')
+  key=$(jq_get "$config" '.key' '')
+
+  if jq_defined "$key"; then
+    sudo pacman-key --recv-keys "$key"
+    sudo pacman-key --lsign-key "$key"
+  fi
+
+  sudo tee -a /etc/pacman.conf > /dev/null <<EOF
+
+[$name]
+SigLevel = $siglevel
+Server = $server
+EOF
+
+  __system_packages__indexes_refreshed=false
+}
+
 # ── Public API ───────────────────────────────────────────────────────
 
 function system_packages_exists() {
@@ -339,4 +493,39 @@ function system_packages_update() {
   update_cmd=$(__system_packages__cfg "$primary" "update")
 
   $update_cmd
+}
+
+: <<'DOC'
+Configures a third-party package repository for the active manager.
+
+The repo_json argument is a JSON object keyed by manager name (apt, dnf,
+pacman). Only the entry matching the detected manager is used; others are
+ignored. If the detected manager has no entry, this is a no-op.
+
+Usage: system_packages_add_repo "$name" "$repo_json"
+DOC
+function system_packages_add_repo() {
+  local name="$1" repo_json="$2"
+
+  __system_packages__detect_distro || return 1
+
+  local manager config handler
+  manager="${__system_packages__available[0]}"
+  config=$(jq_get "$repo_json" ".\"$manager\"")
+  jq_defined "$config" || return 0
+
+  handler=$(__system_packages__cfg "$manager" "add_repo")
+  [[ -n "$handler" ]] || return 0
+
+  "$handler" "$name" "$config"
+}
+
+: <<'DOC'
+Returns the detected distro ID (e.g. ubuntu, fedora, macos).
+
+Usage: system_packages_distro
+DOC
+function system_packages_distro() {
+  __system_packages__detect_distro || return 1
+  echo "$__system_packages__distro"
 }

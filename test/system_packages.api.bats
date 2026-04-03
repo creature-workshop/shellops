@@ -9,6 +9,8 @@ setup() {
   __system_packages__distro=""
   __system_packages__detected=false
   __system_packages__indexes_refreshed=false
+  __system_packages__os_version=""
+  __system_packages__os_codename=""
 }
 
 # ==========================================================================
@@ -17,6 +19,7 @@ setup() {
 
 @test "detect distro: reads ID from /etc/os-release" {
   function __system_packages__read_distro_id() { echo "ubuntu"; }
+  function __system_packages__read_os_release_fields() { true; }
   function __system_packages__collect_available() { __system_packages__available=("apt"); }
   function __system_packages__collect_remaining() { true; }
 
@@ -26,6 +29,7 @@ setup() {
 
 @test "detect distro: identifies macos" {
   function __system_packages__read_distro_id() { echo "macos"; }
+  function __system_packages__read_os_release_fields() { true; }
   function __system_packages__collect_available() { __system_packages__available=("brew"); }
   function __system_packages__collect_remaining() { true; }
 
@@ -45,6 +49,7 @@ setup() {
 
 @test "detect distro: errors when no manager found" {
   function __system_packages__read_distro_id() { echo "unknown"; }
+  function __system_packages__read_os_release_fields() { true; }
   function command() { return 1; }
   export -f command
 
@@ -312,4 +317,185 @@ setup() {
 @test "confirm fallback: rejects in non-interactive shell" {
   run __system_packages__confirm_fallback "jq" "brew" < /dev/null
   assert_failure
+}
+
+# ==========================================================================
+# placeholder expansion
+# ==========================================================================
+
+@test "expand placeholders: substitutes all supported tokens" {
+  __system_packages__distro="ubuntu"
+  __system_packages__os_version="24.04"
+  __system_packages__os_codename="noble"
+  function cross_platform_arch() { echo "amd64"; }
+
+  local result
+  result=$(__system_packages__expand_placeholders \
+    "https://example.com/{distro}/{arch}/{version}/{codename}")
+  [[ "$result" == "https://example.com/ubuntu/amd64/24.04/noble" ]]
+}
+
+@test "expand placeholders: leaves string intact when no tokens present" {
+  __system_packages__distro="ubuntu"
+  function cross_platform_arch() { echo "amd64"; }
+
+  local result
+  result=$(__system_packages__expand_placeholders "https://example.com/static")
+  [[ "$result" == "https://example.com/static" ]]
+}
+
+@test "expand placeholders: tolerates empty state values" {
+  __system_packages__distro=""
+  __system_packages__os_version=""
+  __system_packages__os_codename=""
+  function cross_platform_arch() { echo "amd64"; }
+
+  local result
+  result=$(__system_packages__expand_placeholders "https://dl.example.com/{distro}")
+  [[ "$result" == "https://dl.example.com/" ]]
+}
+
+# ==========================================================================
+# add_repo dispatch
+# ==========================================================================
+
+@test "add_repo: dispatches to handler for detected manager" {
+  __system_packages__detected=true
+  __system_packages__available=("apt")
+
+  local handler_called=""
+  function __system_packages__add_repo_apt() { handler_called="$1:$2"; }
+
+  local repo_json='{"apt":{"url":"https://example.com","gpg":"https://example.com/key"}}'
+  system_packages_add_repo "myrepo" "$repo_json"
+  [[ "$handler_called" == *"myrepo:"* ]]
+}
+
+@test "add_repo: no-op when manager has no config entry" {
+  __system_packages__detected=true
+  __system_packages__available=("apt")
+
+  local handler_called=false
+  function __system_packages__add_repo_apt() { handler_called=true; }
+
+  system_packages_add_repo "myrepo" '{"dnf":{"repo_file":"https://example.com/repo"}}'
+  [[ "$handler_called" == false ]]
+}
+
+@test "add_repo: no-op when manager has no add_repo handler" {
+  __system_packages__detected=true
+  __system_packages__available=("apt")
+
+  # Remove the handler registration
+  unset '__system_packages__config[apt~add_repo]'
+
+  local repo_json='{"apt":{"url":"https://example.com"}}'
+  system_packages_add_repo "myrepo" "$repo_json"
+}
+
+# ==========================================================================
+# repo setup: brew
+# ==========================================================================
+
+@test "add_repo brew: taps the specified repository" {
+  local tap_called=""
+  function brew() { tap_called="$*"; }
+
+  __system_packages__add_repo_brew "myrepo" '{"tap":"owner/repo"}'
+  [[ "$tap_called" == "tap owner/repo" ]]
+}
+
+@test "add_repo brew: no-op when tap is not defined" {
+  local tap_called=""
+  function brew() { tap_called="$*"; }
+
+  __system_packages__add_repo_brew "myrepo" '{}'
+  [[ -z "$tap_called" ]]
+}
+
+# ==========================================================================
+# repo setup: dnf
+# ==========================================================================
+
+@test "add_repo dnf: routes to repo_file handler when repo_file is defined" {
+  local from_file_called=""
+  function __system_packages__add_repo_dnf_from_file() { from_file_called="$1:$2"; }
+
+  __system_packages__add_repo_dnf "myrepo" '{"repo_file":"https://example.com/repo"}'
+  [[ "$from_file_called" == "myrepo:https://example.com/repo" ]]
+}
+
+@test "add_repo dnf: falls back to manual handler when repo_file is absent" {
+  local manual_called=""
+  function __system_packages__add_repo_dnf_manual() { manual_called="$1"; }
+
+  __system_packages__add_repo_dnf "myrepo" '{"url":"https://example.com","gpg":"https://example.com/key"}'
+  [[ "$manual_called" == "myrepo" ]]
+}
+
+# ==========================================================================
+# repo setup: pacman
+# ==========================================================================
+
+@test "add_repo pacman: imports key when provided" {
+  __system_packages__distro="arch"
+  function cross_platform_arch() { echo "amd64"; }
+
+  local key_received="" key_signed=""
+  function grep() { return 1; }
+  function sudo() {
+    case "$1" in
+      pacman-key)
+        if [[ "$2" == "--recv-keys" ]]; then
+          key_received="$3";
+        elif [[ "$2" == "--lsign-key" ]]; then
+          key_signed="$3";
+        fi
+        ;;
+      tee) cat > /dev/null ;;
+    esac
+  }
+
+  __system_packages__add_repo_pacman "chaotic" \
+    '{"server":"https://example.com","key":"ABC123"}'
+
+  [[ "$key_received" == "ABC123" ]]
+  [[ "$key_signed" == "ABC123" ]]
+}
+
+@test "add_repo pacman: resets index refresh flag" {
+  __system_packages__distro="arch"
+  __system_packages__indexes_refreshed=true
+  function cross_platform_arch() { echo "amd64"; }
+  function grep() { return 1; }
+  function sudo() { [[ "$1" == "tee" ]] && cat > /dev/null || true; }
+
+  __system_packages__add_repo_pacman "chaotic" \
+    '{"server":"https://example.com"}'
+
+  [[ "$__system_packages__indexes_refreshed" == false ]]
+}
+
+# ==========================================================================
+# distro getter
+# ==========================================================================
+
+@test "distro: returns detected distro name" {
+  __system_packages__detected=true
+  __system_packages__distro="ubuntu"
+
+  local result
+  result=$(system_packages_distro)
+  [[ "$result" == "ubuntu" ]]
+}
+
+@test "distro: triggers detection when not yet detected" {
+  function __system_packages__read_distro_id() { echo "fedora"; }
+  function __system_packages__read_os_release_fields() { true; }
+  function __system_packages__collect_available() { __system_packages__available=("dnf"); }
+  function __system_packages__collect_remaining() { true; }
+
+  local result
+  result=$(system_packages_distro)
+  [[ "$result" == "fedora" ]]
 }
