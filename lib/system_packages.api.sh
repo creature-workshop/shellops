@@ -444,13 +444,34 @@ EOF
 
 # ── Public API ───────────────────────────────────────────────────────
 
+function __system_packages__normalize_build_tool() {
+  local package="$1"
+  local dist
+  dist="$(__system_packages__read_distro_id)"
+  if [[ "$package" != "build-essential" ]]; then
+    echo "$package"
+    return 0
+  fi
+  case "$dist" in
+    ubuntu|debian|linuxmint|pop) echo build-essential ;;
+    *) echo gcc ;;
+  esac
+}
+
 function system_packages_exists() {
   local package="$1"
-  __system_packages__detect_distro || return 1
   local manager
+  local normalized
+
+  if [[ "$package" == "build-essential" ]] && command -v cc >/dev/null 2>&1; then
+    return 0
+  fi
+
+  __system_packages__detect_distro || return 1
+  normalized=$(__system_packages__normalize_build_tool "$package")
 
   for manager in "${__system_packages__available[@]}"; do
-    if ! __system_packages__package_exists "$manager" "$package"; then
+    if ! __system_packages__package_exists "$manager" "$normalized"; then
       continue
     fi
 
@@ -463,11 +484,16 @@ function system_packages_exists() {
 function system_packages_install() {
   local package="$1"
   local version="${2:-}"
+  local manager
+
+  if [[ "$package" == "build-essential" ]] && command -v cc >/dev/null 2>&1; then
+    return 0
+  fi
 
   __system_packages__detect_distro || return 1
+  package=$(__system_packages__normalize_build_tool "$package")
   __system_packages__refresh_indexes
 
-  local manager
   manager=$(__system_packages__find_manager_for "$package") || return 1
 
   __system_packages__run_install "$manager" "$package" "$version"
@@ -475,11 +501,14 @@ function system_packages_install() {
 
 function system_packages_remove() {
   local package="$1"
+  local primary
+  local remove_cmd
 
   __system_packages__detect_distro || return 1
 
-  local primary="${__system_packages__available[0]}"
-  local remove_cmd
+  package=$(__system_packages__normalize_build_tool "$package")
+
+  primary="${__system_packages__available[0]}"
   remove_cmd=$(__system_packages__cfg "$primary" "remove")
 
   $remove_cmd "$package"

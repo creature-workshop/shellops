@@ -42,5 +42,6 @@ register_channel \
   --dependency "rustup" \
   --dependency-default "$(jq_obj \
     '.channel' 'script' \
-    '.version' '1.28.2'
+    '.version' '1.28.2' \
+    '.needs' '["build-essential"]'
   )"

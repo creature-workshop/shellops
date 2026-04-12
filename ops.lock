@@ -5,6 +5,9 @@
     },
     "direnv": {
       "postinstall": ".scripts/shim_direnv.sh"
+    },
+    "build-essential": {
+      "version": ""
     }
   }
 }

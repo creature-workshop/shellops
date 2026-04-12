@@ -247,8 +247,22 @@ function __tools_api__dispatch_tool() {
 
 function __tools_api__skip_installed() {
   local tool="$1"
+  local channel
 
-  if command -v "$tool" >/dev/null 2>&1 && [[ "$__tools_api__FLAG_FORCE" != true ]]; then
+  if [[ "$__tools_api__FLAG_FORCE" == true ]]; then
+    return 1
+  fi
+
+  channel=$(jq_get "$resolver" ".registry.\"$tool\".channel")
+  if [[ "$channel" == "system" ]]; then
+    if system_packages_exists "$tool"; then
+      log "  $tool: already installed, skipping"
+      return 0
+    fi
+    return 1
+  fi
+
+  if command -v "$tool" >/dev/null 2>&1; then
     log "  $tool: already installed, skipping"
     return 0
   fi
@@ -257,6 +271,16 @@ function __tools_api__skip_installed() {
 
 function __tools_api__skip_not_installed() {
   local tool="$1"
+  local channel
+
+  channel=$(jq_get "$resolver" ".registry.\"$tool\".channel")
+  if [[ "$channel" == "system" ]]; then
+    if ! system_packages_exists "$tool"; then
+      log "  $tool: not installed, skipping"
+      return 0
+    fi
+    return 1
+  fi
 
   if ! command -v "$tool" >/dev/null 2>&1; then
     log "  $tool: not installed, skipping"
