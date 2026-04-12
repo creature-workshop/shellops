@@ -21,6 +21,13 @@ function __go_install__install() {
     return 1
   fi
 
+  if ! command -v go >/dev/null 2>&1; then
+    error "go-install tool '$tool' requires Go on PATH (install the 'go' tool first)"
+    return 1
+  fi
+
+  # shellcheck disable=SC2155
+  export PATH="$(go env GOPATH)/bin:$PATH"
   go install "${pkg}@v${version}"
 }
 

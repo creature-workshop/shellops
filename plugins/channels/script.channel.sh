@@ -14,8 +14,12 @@ function __script_channel__install() {
   local script
   script=$(jq_get "$requirements" '.installer_path')
 
+  export SHELLOPS_TOOL_NAME="$tool"
+  export SHELLOPS_TOOL_REQUIREMENTS="$requirements"
   # shellcheck disable=SC1090
   source "$script"
+  unset SHELLOPS_TOOL_NAME
+  unset SHELLOPS_TOOL_REQUIREMENTS
 }
 
 function __script_channel__uninstall() {
@@ -25,8 +29,12 @@ function __script_channel__uninstall() {
   local script
   script=$(jq_get "$requirements" '.uninstaller_path')
 
+  export SHELLOPS_TOOL_NAME="$tool"
+  export SHELLOPS_TOOL_REQUIREMENTS="$requirements"
   # shellcheck disable=SC1090
   source "$script"
+  unset SHELLOPS_TOOL_NAME
+  unset SHELLOPS_TOOL_REQUIREMENTS
 }
 
 register_channel \

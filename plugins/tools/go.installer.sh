@@ -7,9 +7,10 @@ version="$(__shellops__tool_version go)"
 
 if command -v go >/dev/null 2>&1 && go version | grep -q "go${version} "; then
   export PATH="/usr/local/go/bin:$PATH"
+  export PATH="${HOME}/go/bin:$PATH"
   shell_rc_offer_line \
-    "Go to your PATH" \
-    'export PATH="/usr/local/go/bin:$PATH"'
+    "Go toolchain and go install binaries" \
+    'export PATH="$HOME/go/bin:/usr/local/go/bin:$PATH"'
   return 0
 fi
 
@@ -24,6 +25,7 @@ sudo tar -C /usr/local -xzf "$tmpdir/$archive"
 rm -rf "$tmpdir"
 
 export PATH="/usr/local/go/bin:$PATH"
+export PATH="${HOME}/go/bin:$PATH"
 shell_rc_offer_line \
-  "Go to your PATH" \
-  'export PATH="/usr/local/go/bin:$PATH"'
+  "Go toolchain and go install binaries" \
+  'export PATH="$HOME/go/bin:/usr/local/go/bin:$PATH"'
