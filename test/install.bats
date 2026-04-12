@@ -255,7 +255,7 @@ write_lockfile() {
   resolver=$(jq_set "$resolver" '.order' "$order")
 
   assert_equal "$(jq_get "$resolver" '.registry."cargo-binstall".channel')" "cargo-install"
-  assert_equal "$(jq_get "$resolver" '.registry."cargo-binstall".version')" "1.17.4"
+  assert_equal "$(jq_get "$resolver" '.registry."cargo-binstall".version')" "1.18.0"
   assert_equal "$(jq -c '.registry."cargo-binstall".needs' <<< "$resolver")" '["rustup"]'
   assert_equal "$(jq -c '.registry."eza".needs' <<< "$resolver")" '["cargo-binstall"]'
   assert_equal "$(jq_get "$resolver" '.order[0]')" "build-essential"

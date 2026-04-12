@@ -42,6 +42,6 @@ register_channel \
   --dependency "cargo-binstall" \
   --dependency-default "$(jq_obj \
     '.channel' 'cargo-install' \
-    '.version' '1.17.4' \
+    '.version' '1.18.0' \
     '.crate' 'cargo-binstall'
   )"
