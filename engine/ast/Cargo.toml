@@ -1,0 +1,11 @@
+[package]
+name = "ast"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "ast"
+
+[dependencies]
+anyhow = { workspace = true }
+thiserror = { workspace = true }

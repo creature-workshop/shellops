@@ -1,0 +1,87 @@
+# development.ops — local development environment
+
+@use bash
+@use std.log as log
+
+env = {
+  ## For bash linting. ##
+  @version SHELLCHECK_VERSION: 0.9.0
+
+  ## Used for bash coverage testing ##
+  @version KCOV_VERSION: 43
+
+  ##
+  We recommend installing our pre-commit hooks. We try
+  to keep them light-weight to prevent slowing down contributors.
+
+  If that still ain't your style, you can turn them off with USE_HOOKS=0
+  in your .bashrc or .zshrc
+  ##
+  @bool USE_HOOKS: true
+}
+
+install = {
+  system = {
+    shellcheck: $SHELLCHECK_VERSION
+  }
+  homebrew = {
+    kcov: $KCOV_VERSION
+  }
+  submodule = {
+    bats-core: {
+      version: 1.11.0
+      remote: https://github.com/bats-core/bats-core.git
+      destination: shell/lib/bats-core/
+    }
+  }
+  go-install = {
+    lefthook: {
+      version: latest
+      pkg: https://github.com/evilmartians/lefthook.git
+    }
+  }
+}
+
+##
+Installs pre-commit hooks for the project.
+##
+@install-hooks needs [install.go-install.lefthook] {
+  ## Developers can opt out of lefthook with USE_LEFTHOOK=false or USE_LEFTHOOK=0 ##
+  if $USE_HOOKS {
+    OK = bash {
+      lefthook install
+    }
+
+    if !$OK {
+      throw hook-install-failed "Issue installing project hooks"
+    }
+  }
+}
+
+##
+Attempts setting up the project for development without forcing installation.
+##
+@try-setup {
+  has [install] then {
+    install-hooks()
+  } missing dependencies {
+    log.error("Missing dependencies for contributing to this project:" $dependencies)
+  }
+
+  log.info("development environment ready")
+}
+
+##
+Triggers development dependency installation automatically, and undoes installation on failure.
+If the user already had the dependency, it doesn't uninstall what was already there.
+##
+main @setup {
+  needs [install] then {
+    install-hooks()
+  } catch error {
+    log.error("Error installing dependencies:" $error)
+  }
+
+  log.info("development environment ready")
+}
+

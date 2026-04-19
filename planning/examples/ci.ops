@@ -1,0 +1,53 @@
+# ci.ops — full CI pipeline composing validation and deployment
+#
+# CI YAML files call this directly: `ops ci`
+# This is the "outer" pipeline that ties everything together.
+
+@use git
+@use std.log as log
+@use ./validation as validate
+@use ./deploy as deploy
+@use ./deprecated/slack
+@use ./release
+
+env = {
+  @string BRANCH
+  @bool RELEASE_ON_MAIN: true
+  @secret DEPLOY_TOKEN
+}
+
+##
+Tags a new version from the bump and exports it for downstream groups.
+##
+@tag {
+  git.bump() as bump
+  git.tag(version: $bump.version) export VERSION
+  release.generate-notes(version: $VERSION) as notes
+  git.commit(
+    all: true
+    title: `bumping to version {$VERSION}`
+    body: $notes
+  )
+}
+
+##
+Legacy notification. Slated for removal in favor of deploy's built-in notifications.
+##
+deprecated @notify needs [$VERSION] {
+  slack.post(channel: "#releases", message: `{$VERSION} deployed`)
+}
+
+main @ci {
+  validate()
+
+  if $BRANCH == "main" && $RELEASE_ON_MAIN {
+    tag()
+    deploy(deploy-token: $DEPLOY_TOKEN)
+    notify()
+  } elif $BRANCH == "dev" {
+    tag()
+    log.info("dev build — skipping deploy")
+  } else {
+    log.info("feature branch — validation only")
+  }
+}

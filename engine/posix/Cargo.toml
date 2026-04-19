@@ -1,0 +1,12 @@
+[package]
+name = "posix"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "posix"
+path = "src/lib.rs"
+
+[dependencies]
+anyhow = { workspace = true }
+thiserror = { workspace = true }

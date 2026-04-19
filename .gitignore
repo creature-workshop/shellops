@@ -1,0 +1,7 @@
+# Rust
+target/
+engine/target/
+
+# Coverage
+.opcache/
+.coverage/

@@ -1,0 +1,11 @@
+[package]
+name = "opcache"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "opcache"
+
+[dependencies]
+anyhow = { workspace = true }
+thiserror = { workspace = true }

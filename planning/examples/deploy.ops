@@ -1,0 +1,78 @@
+# deploy.ops — build, release, and deploy a service
+
+@use std.log as log
+@use git
+@use ci
+@use ./shared/infra as infra
+
+@enum datacenter(alpha, beta, production)
+
+env = {
+  @string GIT_USER: Blizz
+  @email GIT_EMAIL: blizz@kernelle-soft.com
+  @enum.datacenter[space] DEPLOY_TARGETS: [alpha beta]
+  @bool DRY_RUN: false
+}
+
+scripts = {
+  bin/deploy: @deploy-all
+  bin/release: @release
+}
+
+@configure {
+  git.config()
+  git.auth()
+}
+
+@release needs [@configure] {
+  git.bump() as bump
+  if ! $bump.version {
+    throw bump-failed "could not bump version"
+  }
+
+  @bool OK = git.version-guard(version: $bump.version)
+  if !$OK {
+    throw version-exists `version already exists: {$bump.version}`
+  }
+
+  ci.sync-manifest(version: $bump.version)
+  git.commit()
+  ci.publish-release(version: $bump.version)
+
+  log.info(`released {$bump.version}`)
+}
+
+remote @deploy-all needs [$VERSION] wants [@release] {
+  each $dc in $DEPLOY_TARGETS {
+    retry(3) {
+      deploy-single(datacenter: $dc)
+    }
+  }
+}
+
+##
+@note: $DATACENTER can be supplied manually through environment or flags
+##
+remote @deploy-single needs [$VERSION $DATACENTER] wants [@release] {
+  with git.sign() {
+    match $DATACENTER {
+      production {
+        infra.production-deploy(version: $VERSION)
+      }
+      * {
+        infra.deploy(datacenter: $DATACENTER, version: $VERSION)
+      }
+    }
+  }
+}
+
+main @ship {
+  try {
+    release()
+    deploy-all()
+  } catch error {
+    log.error(`pipeline failed: {$error.message}`)
+  } finally {
+    infra.cleanup()
+  }
+}

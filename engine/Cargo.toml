@@ -1,0 +1,21 @@
+[workspace]
+members = [
+  "ast",
+  "cache",
+  "cli",
+  "ir",
+  "opgen",
+  "parser",
+  "posix",
+]
+
+resolver = "2"
+package.version = "0.0.0"
+package.edition = "2024"
+
+[workspace.dependencies]
+anyhow = "1.0.102"
+clap = "4.6.1"
+thiserror = "2.0.18"
+serde = "1.0.228"
+serde_json = "1.0.149"

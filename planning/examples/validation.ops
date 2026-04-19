@@ -1,0 +1,50 @@
+##
+Validation for a Rust library
+##
+
+@use std
+
+env = {
+  ## Line coverage threshold. ##
+  @int COVERAGE_THRESHOLD: 80
+
+  ## Rustup version ##
+  @string RUST_TOOLCHAIN: "stable"
+
+  ## Compiler operating system targets ##
+  @string[space] TARGETS: [linux darwin]
+}
+
+install = {
+  rustup = {
+    clippy: latest
+  }
+  cargo-binstall = {
+    tarpaulin: latest
+    cargo-audit: latest
+  }
+}
+
+@lint needs [install.rustup] {
+  parallel.all {
+    rust.fmt()
+    rust.clippy()
+  }
+}
+
+@test needs [install.cargo-binstall.tarpaulin] {
+  rust.test()
+  rust.tarpaulin(threshold: $COVERAGE_THRESHOLD)
+}
+
+@audit needs [install.cargo-binstall.cargo-audit] {
+  rust.audit()
+}
+
+main @validate {
+  parallel.all {
+    lint()
+    test()
+    audit()
+  }
+}

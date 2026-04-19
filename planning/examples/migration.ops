@@ -1,0 +1,64 @@
+# migration.ops — database migration and maintenance
+
+@use std.log as log
+@use std.timeout as timeout
+@use std.optional as optional
+@use db
+
+@enum direction(up, down, redo)
+
+env = {
+  @secret DB_CONNECTION_STRING
+  @enum.direction DIRECTION: up
+  @duration TIMEOUT: 300s
+}
+
+##
+Run pending migrations against the target database.
+##
+dangerous @migrate needs [$DB_CONNECTION_STRING] {
+  timeout($TIMEOUT) db.migrate(
+    connection: $DB_CONNECTION_STRING,
+    direction: $DIRECTION
+  ) export VERSION
+}
+
+##
+Seed the database with test/default data. Optional and time-boxed — seeding
+is best-effort and shouldn't block the pipeline.
+##
+dangerous @seed needs [$DB_CONNECTION_STRING] {
+  optional() timeout($TIMEOUT) db.seed(
+    connection: $DB_CONNECTION_STRING
+  )
+}
+
+##
+@note: This drops all tables. There is no undo.
+##
+dangerous @reset needs [$DB_CONNECTION_STRING] {
+  db.drop(connection: $DB_CONNECTION_STRING)
+  migrate()
+  seed()
+}
+
+##
+Check migration status without modifying anything.
+##
+@status needs [$DB_CONNECTION_STRING] {
+  db.status(connection: $DB_CONNECTION_STRING) as info
+
+  if $info.pending > 0 {
+    log.warn(`{$info.pending} pending migrations`)
+  } elif $info.failed > 0 {
+    log.error(`{$info.failed} failed migrations`)
+    throw migration-failed `database has {$info.failed} failed migrations`
+  } else {
+    log.info("database is up to date")
+  }
+}
+
+main @run {
+  status()
+  migrate()
+}
