@@ -111,23 +111,7 @@ fn main() {
 }
 
 fn parse(args: Vec<PathBuf>) {
-  for path in &args {
-    let source = match std::fs::read_to_string(path) {
-      Ok(s) => s,
-      Err(e) => {
-        eprintln!("error reading {}: {e}", path.display());
-        std::process::exit(1);
-      }
-    };
-
-    match parser::parser::parse(path, &source) {
-      Ok(ast) => println!("{ast:#?}"),
-      Err(e) => {
-        eprintln!("{}: {e}", path.display());
-        std::process::exit(1);
-      }
-    }
-  }
+  println!("Parsing files: {args:?}");
 }
 
 fn ir(args: Vec<PathBuf>) {
@@ -178,30 +162,5 @@ fn why(target: String) {
 }
 
 fn compile(entrypoints: Vec<PathBuf>) {
-  for path in &entrypoints {
-    let source = match std::fs::read_to_string(path) {
-      Ok(s) => s,
-      Err(e) => {
-        eprintln!("error reading {}: {e}", path.display());
-        std::process::exit(1);
-      }
-    };
-
-    let ast = match parser::parser::parse(path, &source) {
-      Ok(ast) => ast,
-      Err(e) => {
-        eprintln!("{}: {e}", path.display());
-        std::process::exit(1);
-      }
-    };
-
-    let ir = ir::lower(&ast);
-    match ir.to_json() {
-      Ok(json) => println!("{json}"),
-      Err(e) => {
-        eprintln!("error serializing IR: {e}");
-        std::process::exit(1);
-      }
-    }
-  }
+  println!("Compiling entrypoints: {entrypoints:?}");
 }

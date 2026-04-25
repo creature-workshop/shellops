@@ -10,7 +10,7 @@ struct TemplateFrame {
   triple: bool,
 }
 
-pub struct Lexer<'file> {
+struct Lexer<'file> {
   file: SourceFile<'file>,
   template_stack: Vec<TemplateFrame>,
 }
@@ -74,8 +74,6 @@ impl<'file> Lexer<'file> {
       '=' => self.symbol(Kind::Equals),
       '.' => self.symbol(Kind::Dot),
       '$' => self.symbol(Kind::Dollar),
-      '@' => self.symbol(Kind::At),
-      '/' => self.symbol(Kind::Slash),
       '`' => self.backtick_open(),
       ',' => self.symbol(Kind::Comma),
       '#' => self.comment(),

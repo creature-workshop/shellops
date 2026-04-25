@@ -9,7 +9,6 @@ path = "src/lib.rs"
 
 [dependencies]
 anyhow = { workspace = true }
-ast = { path = "../ast" }
 regex = "1.12.3"
 serde.workspace = true
 serde_json.workspace = true
