@@ -18,6 +18,11 @@
   "labels": {
     "area": {
       "lexer": "Lexer implementation and tests",
+      "parser": "Parser implementation and tests",
+      "ast": "AST implementation and tests",
+      "ir": "IR implementation and tests",
+      "codegen": "Code generation implementation and tests",
+      "optimizer": "Optimizer implementation and tests",
       "actions": "Woodpecker CI actions",
       "cli": "CLI subcommands",
       "init": "Project initialization",
