@@ -1,28 +1,57 @@
 #!/usr/bin/env bash
 set -euo pipefail
+source "$SHELLOPS_DIR/.envrc"
+import "$SHELLOPS_DIR/lib/rust.api.sh"
 
-toolchain="${1:-stable}"
-shift || true
-components=("$@")
+USAGE="$(cat <<EOF
+Installs and selects a Rust toolchain.
 
-if ! command -v rustup &>/dev/null; then
-  args=(-y --default-toolchain "$toolchain" --profile minimal)
-  for comp in "${components[@]+"${components[@]}"}"; do
-    args+=(-c "$comp")
+Usage: action rust setup [-h,--help] [toolchain] [component...]
+
+Arguments:
+  toolchain      Rust toolchain to install and select. Defaults to stable.
+  component      Optional rustup components to install, e.g. rustfmt clippy.
+
+Flags:
+  -h, --help    Show this help text.
+EOF
+)"
+
+function main() {
+  local toolchain="stable"
+  local components=()
+
+  parse_args toolchain components "$@"
+  rust_setup "$toolchain" "${components[@]}"
+}
+
+function parse_args() {
+  local -n _toolchain=$1
+  local -n _components=$2
+  shift 2
+
+  local toolchain_set=false
+
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      -h|--help) log "$USAGE"; exit 0 ;;
+      -*)
+        error "Unknown option: $1"
+        exit 1
+        ;;
+      *)
+        if [[ "$toolchain_set" == false ]]; then
+          _toolchain="$1"
+          toolchain_set=true
+        else
+          _components+=("$1")
+        fi
+        ;;
+    esac
+    shift
   done
+}
 
-  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- "${args[@]}"
-
-  if [[ -n "${GITHUB_PATH:-}" ]]; then
-    echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-  fi
-  export PATH="$HOME/.cargo/bin:$PATH"
-else
-  rustup toolchain install "$toolchain" --profile minimal
-  for comp in "${components[@]+"${components[@]}"}"; do
-    rustup component add "$comp" --toolchain "$toolchain"
-  done
-  rustup default "$toolchain"
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
 fi
-
-echo "rust $(rustc --version) ready" >&2

@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+
+: <<'DOC'
+Rust project automation API.
+
+Provides rustup setup helpers plus common Cargo checks used by CI jobs and
+repository scripts.
+DOC
+
+# ── Toolchain setup ──────────────────────────────────────────────────
+
+function rust_setup() {
+  local toolchain="${1:-stable}"
+  shift || true
+
+  local components=("$@")
+
+  __rust__ensure_path
+  __rust__ensure_rustup "$toolchain" "${components[@]}"
+
+  rustup default "$toolchain"
+  rustup show
+  log "rust $(rustc --version) ready"
+}
+
+function __rust__ensure_path() {
+  if [[ -n "${GITHUB_PATH:-}" ]]; then
+    echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+  fi
+
+  export PATH="$HOME/.cargo/bin:$PATH"
+}
+
+function rust_source_cargo_env() {
+  [[ -f "$HOME/.cargo/env" ]] || return 0
+  # shellcheck disable=SC1091
+  source "$HOME/.cargo/env"
+}
+
+function rust_install_rustup() {
+  local version="${1:-}"
+  shift || true
+
+  local installer
+  installer="$(curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs)"
+
+  if [[ -n "$version" ]]; then
+    RUSTUP_VERSION="$version" sh -c "$installer" -- "$@"
+  else
+    sh -c "$installer" -- "$@"
+  fi
+
+  rust_source_cargo_env
+  __rust__ensure_path
+}
+
+function rust_uninstall_rustup() {
+  rust_source_cargo_env
+
+  if command -v rustup >/dev/null 2>&1; then
+    rustup self uninstall -y
+  fi
+}
+
+function __rust__ensure_rustup() {
+  local toolchain="$1"
+  shift
+
+  if command -v rustup &>/dev/null; then
+    __rust__install_toolchain "$toolchain" "$@"
+    return
+  fi
+
+  __rust__install_rustup_toolchain "$toolchain" "$@"
+}
+
+function __rust__install_rustup_toolchain() {
+  local toolchain="$1"
+  shift
+
+  local args=(-y --default-toolchain "$toolchain" --profile minimal)
+  local component
+
+  for component in "$@"; do
+    args+=(-c "$component")
+  done
+
+  rust_install_rustup "" "${args[@]}"
+}
+
+function __rust__install_toolchain() {
+  local toolchain="$1"
+  shift
+
+  local component
+
+  rustup toolchain install "$toolchain" --profile minimal
+
+  for component in "$@"; do
+    rustup component add "$component" --toolchain "$toolchain"
+  done
+}
+
+# ── Cargo operations ─────────────────────────────────────────────────
+
+function rust_fmt_check() {
+  cargo fmt --all -- --check
+}
+
+function rust_clippy_workspace() {
+  cargo clippy --workspace --all-targets --no-default-features -- -D warnings
+}
+
+function rust_test_workspace() {
+  cargo test --workspace --no-default-features
+}
+
+function rust_audit() {
+  rust_cargo_install_locked cargo-audit
+  cargo audit
+}
+
+function rust_cargo_install_locked() {
+  local crate="${1:?usage: rust_cargo_install_locked <crate>}"
+
+  cargo install "$crate" --locked
+}

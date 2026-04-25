@@ -2,7 +2,7 @@
  * CLI surface for `opx`, the shellops POSIX shell transpiler
  */
 
-use clap::{Parser, Subcommand, Args};
+use clap::{Args, Parser, Subcommand};
 use std::path::PathBuf;
 
 #[derive(Parser)]
@@ -14,7 +14,7 @@ use std::path::PathBuf;
   after_help = "See opx help <command> for more info.",
   arg_required_else_help = true,
 )]
-struct CLI {
+struct Cli {
   /// Emit output as machine-readable JSON
   #[arg(long, global = true)]
   json: bool,
@@ -64,9 +64,9 @@ enum Command {
 
 #[derive(Args)]
 struct FilesArgs {
-    /// Files to operate on
-    #[arg(value_name = "FILE", required = true)]
-    files: Vec<PathBuf>,
+  /// Files to operate on
+  #[arg(value_name = "FILE", required = true)]
+  files: Vec<PathBuf>,
 }
 
 #[derive(Subcommand)]
@@ -83,7 +83,7 @@ enum RegistryCommand {
   /// Find operations in the registry
   Find {
     /// Pattern to match against the registry
-    pattern: String
+    pattern: String,
   },
 
   /// List all operations in the registry
@@ -92,17 +92,17 @@ enum RegistryCommand {
   /// Explain an operation in the registry
   Explain {
     /// Operation to explain
-    op: String
+    op: String,
   },
 }
 
 fn main() {
-  let cli = CLI::parse();
+  let cli = Cli::parse();
 
   match cli.command {
     None => compile(cli.files),
-    Some(Command::Parse (args )) => parse(args.files),
-    Some(Command::Ir (args )) => ir(args.files),
+    Some(Command::Parse(args)) => parse(args.files),
+    Some(Command::Ir(args)) => ir(args.files),
     Some(Command::Cache { command }) => cache(command),
     Some(Command::Registry { subcommand }) => registry(subcommand),
     Some(Command::Errsplain { code }) => errsplain(code),
@@ -111,11 +111,11 @@ fn main() {
 }
 
 fn parse(args: Vec<PathBuf>) {
-  println!("Parsing files: {:?}", args);
+  println!("Parsing files: {args:?}");
 }
 
 fn ir(args: Vec<PathBuf>) {
-  println!("Lowering files: {:?}", args);
+  println!("Lowering files: {args:?}");
 }
 
 fn cache(subcommand: CacheCommand) {
@@ -133,7 +133,6 @@ fn cache_clear() {
   println!("Clearing cache");
 }
 
-
 fn registry(subcommand: RegistryCommand) {
   match subcommand {
     RegistryCommand::Find { pattern } => registry_find(pattern),
@@ -143,7 +142,7 @@ fn registry(subcommand: RegistryCommand) {
 }
 
 fn registry_find(pattern: String) {
-  println!("Finding registry entries matching: {}", pattern);
+  println!("Finding registry entries matching: {pattern}");
 }
 
 fn registry_list() {
@@ -151,17 +150,17 @@ fn registry_list() {
 }
 
 fn registry_explain(op: String) {
-  println!("Explaining registry entry: {}", op);
+  println!("Explaining registry entry: {op}");
 }
 
 fn errsplain(code: String) {
-  println!("Explaining error code: {}", code);
+  println!("Explaining error code: {code}");
 }
 
 fn why(target: String) {
-  println!("Explaining why: {}", target);
+  println!("Explaining why: {target}");
 }
 
 fn compile(entrypoints: Vec<PathBuf>) {
-  println!("Compiling entrypoints: {:?}", entrypoints);
+  println!("Compiling entrypoints: {entrypoints:?}");
 }

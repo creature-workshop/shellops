@@ -1,12 +1,13 @@
-use crate::span::Span;
+use crate::file::Span;
 
-pub struct Token {
-  kind: TokenKind,
-  span: Span,
-  text: String,
+pub struct Token<'file> {
+  kind: Kind,
+  span: Span<'file>,
+  text: &'file str,
 }
 
-pub enum TokenKind {
+#[derive(Debug, PartialEq)]
+pub enum Kind {
   Identifier,
   ParenLeft,
   ParenRight,
@@ -21,16 +22,33 @@ pub enum TokenKind {
   Comma,
   StringLit,
   TemplateLit,
-  Flag,
+  Backtick,
   Newline,
-  Comment,
+  InlineComment,
   BlockComment,
   DocComment,
-  Eof,
+  Whitespace,
+  EOF,
 }
 
-impl Token {
-  pub fn new(kind: TokenKind, span: Span, text: String) -> Self {
+impl<'file> Token<'file> {
+  pub fn new(kind: Kind, span: Span<'file>, text: &'file str) -> Self {
     Self { kind, span, text }
+  }
+
+  pub fn text(&self) -> &str {
+    &self.text
+  }
+
+  pub fn kind(&self) -> &Kind {
+    &self.kind
+  }
+
+  pub fn span(&self) -> Span<'file> {
+    self.span
+  }
+
+  pub fn eof(span: Span<'file>) -> Token<'file> {
+    Token::new(Kind::EOF, span, "")
   }
 }

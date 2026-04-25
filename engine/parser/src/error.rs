@@ -1,11 +1,11 @@
-use crate::span::Span;
+use crate::file::Span;
 use serde_json;
 use serde_json::json;
 use std::fmt::Display;
 use thiserror::Error;
 
 #[derive(Debug, Error)]
-pub struct OpXError {
+pub struct OpXError<'file> {
   pub code: ErrorCode,
   pub key: ErrorKey,
   pub message: String,
@@ -13,15 +13,15 @@ pub struct OpXError {
   pub origin: ErrorOrigin,
   pub context: serde_json::Value,
   pub stack: Vec<String>,
-  pub span: Span,
+  pub span: Span<'file>,
 }
 
-impl OpXError {
+impl<'file> OpXError<'file> {
   /// Simple user throw: `throw key "message"`
   /// Code defaults to e000, origin is always Custom.
-  pub fn simple(key: ErrorKey, message: String, span: Span) -> Self {
+  pub fn simple(key: ErrorKey, message: String, span: Span<'file>) -> Self {
     Self {
-      code: ErrorCode::new(ErrorSpace::Public, 0),
+      code: ErrorCode::default(),
       key,
       message,
       help: String::new(),
@@ -38,12 +38,12 @@ impl OpXError {
     key: ErrorKey,
     message: String,
     help: String,
-    code: Option<ErrorCode>,
+    code: Option<u16>,
     context: serde_json::Value,
-    span: Span,
+    span: Span<'file>,
   ) -> Self {
     Self {
-      code: code.unwrap_or(ErrorCode::new(ErrorSpace::Public, 0)),
+      code: code.map_or(ErrorCode::default(), ErrorCode::public),
       key,
       message,
       help,
@@ -61,7 +61,7 @@ impl OpXError {
     origin: ErrorOrigin,
     message: String,
     help: String,
-    span: Span,
+    span: Span<'file>,
   ) -> Self {
     Self {
       code,
@@ -100,7 +100,7 @@ pub struct ErrorCode {
 }
 
 #[derive(Debug)]
-enum ErrorOrigin {
+pub enum ErrorOrigin {
   /// Syntax error, found during AST parsing
   Syntax,
 
@@ -154,8 +154,25 @@ impl ErrorSpace {
 }
 
 impl ErrorCode {
-  pub fn new(space: ErrorSpace, code: u16) -> Self {
-    Self { space, code }
+  pub fn default() -> Self {
+    Self {
+      space: ErrorSpace::Public,
+      code: 0,
+    }
+  }
+
+  pub fn public(code: u16) -> Self {
+    Self {
+      space: ErrorSpace::Public,
+      code,
+    }
+  }
+
+  pub fn internal(code: u16) -> Self {
+    Self {
+      space: ErrorSpace::Internal,
+      code,
+    }
   }
 
   pub fn from_string(code: String) -> Self {
@@ -192,10 +209,7 @@ impl ErrorKey {
       return Err("error key must be 32 characters or less");
     }
 
-    if !s
-      .bytes()
-      .all(|b| b.is_ascii_lowercase() || b == b'-')
-    {
+    if !s.bytes().all(|b| b.is_ascii_lowercase() || b == b'-') {
       return Err("error key must be kebab-case (lowercase ascii, digits, hyphens)");
     }
 
@@ -217,7 +231,7 @@ impl Display for ErrorKey {
   }
 }
 
-impl Display for OpXError {
+impl Display for OpXError<'_> {
   fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> Result<(), std::fmt::Error> {
     write!(f, "error[{}]: {}", self.code.to_string(), self.key)
   }

@@ -2,10 +2,9 @@
 # shellcheck disable=SC1091,SC2016
 
 source "$SHELLOPS_DIR/plugins/tools/common.sh"
+import "$SHELLOPS_DIR/lib/rust.api.sh"
 
-if [[ -f "$HOME/.cargo/env" ]]; then
-  source "$HOME/.cargo/env"
-fi
+rust_source_cargo_env
 
 if command -v rustup >/dev/null 2>&1; then
   shell_rc_offer_line \
@@ -16,12 +15,7 @@ fi
 
 version="$(__shellops__tool_version rustup)"
 
-RUSTUP_VERSION="$version" \
-  sh -c "$(curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs)" -- -y --no-modify-path
-
-if [[ -f "$HOME/.cargo/env" ]]; then
-  source "$HOME/.cargo/env"
-fi
+rust_install_rustup "$version" -y --no-modify-path
 
 shell_rc_offer_line \
   "Rust's cargo environment" \
