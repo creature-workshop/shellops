@@ -17,6 +17,7 @@
   },
   "labels": {
     "area": {
+      "lexer": "Lexer implementation and tests",
       "actions": "Woodpecker CI actions",
       "cli": "CLI subcommands",
       "init": "Project initialization",

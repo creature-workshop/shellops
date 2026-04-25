@@ -24,7 +24,9 @@ Variable references use `$IDENT` with optional dotted fields (`$step.output.key`
 
 ```peg
 STRING_LIT      = '"' [^"]* '"' | "'" [^']* "'"   # no escape sequences; use the other quote type or template strings
+MULTILINE_STR   = '"""' .* '"""' | "'''" .* "'''" # multiline string literals (plain text, no interpolation)
 TEMPLATE_LIT    = '`' (TEXT | '{' InterpolExpr '}')* '`'
+MULTILINE_TMPL  = '```' (TEXT | '{' InterpolExpr '}')* '```' # multiline template (allows embedded single backticks)
 InterpolExpr    = VarRef | Literal
 VarRef          = '$' IDENT ('.' IDENT)*
 Literal         = STRING_LIT | TEMPLATE_LIT | NUMBER | 'true' | 'false'
@@ -50,7 +52,7 @@ Literal         = STRING_LIT | TEMPLATE_LIT | NUMBER | 'true' | 'false'
 |---|---|
 | **Tier** | Tier 1 — Lexer (tokenization); full `InterpolExpr` parsing in later parser tiers |
 | **Crate / files** | `engine/src/lexer.rs` (scanner); `engine/src/token.rs` (`StringLit`, `TemplateLit`); `engine/src/parser.rs` + `engine/src/ast.rs` for literal / template AST nodes |
-| **Validation** | Lexer: reject unclosed quotes (bash silently truncates; Rust must error). Parser / resolver: undeclared `$UPPER_CASE` references. Unit tests: token spans and template segment boundaries per `planning/docs/build_tiers.md` (Tier 1 lexer tests) |
+| **Validation** | Lexer: tokenize string/template boundaries and spans. Parser: reject unclosed string/template delimiters. Parser / resolver: undeclared `$UPPER_CASE` references. Unit tests: token spans and template segment boundaries per `planning/docs/build_tiers.md` (Tier 1 lexer tests) |
 
 Lexer behavior: emit `StringLit` for both `'...'` and `"..."` with no semantic distinction. For `` `...` ``, emit `TemplateLit` (or equivalent) such that `{…}` regions are delimited for the parser; balance braces within each interpolation segment. Full expression parsing inside `{…}` is deferred to the parser, not the lexer.
 
@@ -63,10 +65,12 @@ Lexer behavior: emit `StringLit` for both `'...'` and `"..."` with no semantic d
 ## Caveats
 
 - **Bash**: only double-quoted strings at runtime; no DSL escape sequences in `STRING_LIT`. Use the other quote kind or a template literal if the payload contains the same quote character.
-- **Lexer vs bash**: unclosed quotes in bash can yield partial tokens; the engine must fail with a clear error instead.
+- **Parser vs bash**: unclosed quotes in bash can yield partial tokens; the engine must fail with a clear parser error instead.
 
 ## Open questions
 
-- **Multiline strings** (settled): `'''`, `"""`, and ` ``` ` are all supported for multiline string literals. Same semantics across all three delimiter styles. Sub-questions remaining: indentation stripping strategy (strip based on closing delimiter position?) and escape handling within the body.
+- **Multiline strings** (settled): `'''` and `"""` are multiline string literals. ` ``` ` is a multiline **template** literal (supports `{expr}` interpolation, same as single-backtick templates but spanning multiple lines and allowing embedded single backticks).
+
+- **Dedentation** (deferred): Multiline string/template literals currently preserve content verbatim including leading whitespace. A future tier should strip the minimum indentation of non-empty lines (a la Kotlin `trimIndent`), likely in a parser or lowering pass rather than the lexer.
 
 - **Top-level typed declarations** (settled — see [type-system.md](type-system.md)): multiline strings are a natural fit for top-level declarations — e.g. `@string NOTICE = '''...'''` as a private constant outside `env`.

@@ -4,7 +4,7 @@
 
 Line comments run from `#` to end of line.
 
-Block doc comments use paired `##` … `##`. They can sit above declarations (top-level summary) or beside scoped constructs (inline annotations). Structured annotations use `@`-prefixed keywords inside `##` … `##` blocks (see Design decisions).
+Doc comments use paired `##` … `##`. They can sit above declarations (top-level summary) or beside scoped constructs (inline annotations). Structured annotations use `@`-prefixed keywords inside `##` … `##` blocks (see Design decisions).
 
 ```ops
 ##
@@ -15,7 +15,7 @@ Block doc comments use paired `##` … `##`. They can sit above declarations (to
 }
 ```
 
-Top-level file / declaration summaries may use `###` … `###` (see grammar): summary attached to the next declaration, or inline scoped annotation, per grammar notes.
+Block comments use paired `###` … `###`. They are ordinary comments and do not attach metadata to the following declaration or scoped construct.
 
 ### `@keyword` annotations
 
@@ -50,11 +50,11 @@ The keyword set is **closed** — the engine knows all recognized `@keyword` tag
 
 ```peg
 Comment         = '#' REST_OF_LINE
-                | '##' (ANY_CHAR)* '##'
-DocComment      = '###' (ANY_CHAR)* '###'             # top-level: summary before next declaration; inline: scoped annotation
+                | '###' (ANY_CHAR)* '###'
+DocComment      = '##' (ANY_CHAR)* '##'               # top-level: summary before next declaration; inline: scoped annotation
 ```
 
-In `grammar.md`, `##` … `##` is `Comment` (allowed at `TopLevel` among other places). `###` … `###` is `DocComment`, which is the form listed on `Statement` for inline / scoped doc comments inside `{ ... }`.
+In `grammar.md`, `###` … `###` is `Comment` (allowed at `TopLevel` among other places). `##` … `##` is `DocComment`, which is the form listed on `Statement` for inline / scoped doc comments inside `{ ... }`.
 
 ## IR representation
 
@@ -97,7 +97,7 @@ Notes:
 
 ## Caveats
 
-- Block doc comments must terminate with a closing `##` (or `###` for `DocComment`); the lexer should not treat partial markers as line comments only if that would hide structural errors.
+- Doc comments must terminate with a closing `##`; block comments must terminate with a closing `###`. The lexer should not treat partial markers as line comments only if that would hide structural errors.
 - `@deprecated` annotations inside doc comments produce compile-time warnings; the `deprecated` pipeline marker on a block definition produces compile-time warnings at every import/call site. Both mechanisms exist; they are complementary, not redundant.
 
 ## Open questions

@@ -13,7 +13,7 @@ Crate skeleton with error types, span tracking, and token definitions.
 
 - `Cargo.toml`: clap, serde, serde_json, thiserror
 - `error.rs` / `span.rs`: `Span { file, line, col }`, `CompileError { span, code, key, message }` formatted as `error[e###] key: message`
-- `token.rs`: `Token { kind, span, text }` — kinds: Ident, LParen, RParen, LBrace, RBrace, LBracket, RBracket, Colon, Equals, Dot, Dollar, Comma, StringLit, TemplateLit, Flag, Newline, Comment, BlockComment, DocComment, Eof
+- `token.rs`: `Token { kind, span, text }` — kinds: Ident, LParen, RParen, LBrace, RBrace, LBracket, RBracket, Colon, Equals, Dot, Dollar, Comma, StringLit, TemplateLit, Newline, Comment, BlockComment, DocComment, Eof
 - `main.rs`: `compile` subcommand stub
 
 **Validates**: `cargo build`

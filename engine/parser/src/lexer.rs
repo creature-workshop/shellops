@@ -5,34 +5,47 @@ use crate::{
   token::{Kind, Token},
 };
 
-/// Brace-depth stack for template nesting.
-/// Empty = normal mode, top == 0 = template text, top > 0 = interpolation.
+struct TemplateFrame {
+  brace_depth: u32,
+  triple: bool,
+}
+
 struct Lexer<'file> {
   file: SourceFile<'file>,
-  template_depth: Vec<u32>,
+  template_stack: Vec<TemplateFrame>,
 }
 
 impl<'file> Lexer<'file> {
   pub fn new(path: &'file Path, source: &'file str) -> Self {
     Self {
       file: SourceFile::new(path, source),
-      template_depth: Vec::new(),
+      template_stack: Vec::new(),
     }
   }
 
   pub fn from_file(file: SourceFile<'file>) -> Lexer<'file> {
     Self {
       file,
-      template_depth: Vec::new(),
+      template_stack: Vec::new(),
     }
   }
 
   fn in_template_text(&self) -> bool {
-    self.template_depth.last() == Some(&0)
+    self
+      .template_stack
+      .last()
+      .map_or(false, |f| f.brace_depth == 0)
   }
 
   fn in_interpolation(&self) -> bool {
-    self.template_depth.last().map_or(false, |&d| d > 0)
+    self
+      .template_stack
+      .last()
+      .map_or(false, |f| f.brace_depth > 0)
+  }
+
+  fn current_template_is_triple(&self) -> bool {
+    self.template_stack.last().map_or(false, |f| f.triple)
   }
 
   pub fn next(&mut self) -> Token<'file> {
@@ -45,17 +58,7 @@ impl<'file> Lexer<'file> {
     let c = self.file.source()[here..].chars().next().unwrap();
 
     if self.in_template_text() {
-      return match c {
-        '{' => {
-          *self.template_depth.last_mut().unwrap() = 1;
-          self.symbol(Kind::BraceLeft)
-        }
-        '`' => {
-          self.template_depth.pop();
-          self.symbol(Kind::Backtick)
-        }
-        _ => self.template_lit(),
-      };
+      return self.template_text(c);
     }
 
     match c {
@@ -71,7 +74,7 @@ impl<'file> Lexer<'file> {
       '=' => self.symbol(Kind::Equals),
       '.' => self.symbol(Kind::Dot),
       '$' => self.symbol(Kind::Dollar),
-      '`' => self.backtick(),
+      '`' => self.backtick_open(),
       ',' => self.symbol(Kind::Comma),
       '#' => self.comment(),
       '"' | '\'' => self.string_lit(c),
@@ -79,36 +82,82 @@ impl<'file> Lexer<'file> {
     }
   }
 
+  fn template_text(&mut self, c: char) -> Token<'file> {
+    if c == '{' {
+      self.template_stack.last_mut().unwrap().brace_depth = 1;
+      return self.symbol(Kind::BraceLeft);
+    }
+
+    if c == '`' && self.is_template_closing() {
+      let n = if self.current_template_is_triple() {
+        3
+      } else {
+        1
+      };
+      self.template_stack.pop();
+      return self.symbol_n(Kind::Backtick, n);
+    }
+
+    self.template_lit()
+  }
+
+  fn is_template_closing(&self) -> bool {
+    if !self.current_template_is_triple() {
+      return true;
+    }
+    let here = self.file.cursor().here();
+    self.file.source()[here..].starts_with("```")
+  }
+
+  fn backtick_open(&mut self) -> Token<'file> {
+    let rest = &self.file.source()[self.file.cursor().here()..];
+    if rest.starts_with("```") {
+      return self.triple_backtick();
+    }
+    self.backtick()
+  }
+
   fn brace_left(&mut self) -> Token<'file> {
     if self.in_interpolation() {
-      *self.template_depth.last_mut().unwrap() += 1;
+      self.template_stack.last_mut().unwrap().brace_depth += 1;
     }
     self.symbol(Kind::BraceLeft)
   }
 
   fn brace_right(&mut self) -> Token<'file> {
     if self.in_interpolation() {
-      *self.template_depth.last_mut().unwrap() -= 1;
+      self.template_stack.last_mut().unwrap().brace_depth -= 1;
     }
     self.symbol(Kind::BraceRight)
   }
 
   fn backtick(&mut self) -> Token<'file> {
-    self.template_depth.push(0);
+    self.template_stack.push(TemplateFrame {
+      brace_depth: 0,
+      triple: false,
+    });
     self.symbol(Kind::Backtick)
   }
 
   fn template_lit(&mut self) -> Token<'file> {
+    let triple = self.current_template_is_triple();
     self.file.with_cursor(|cursor, src, file| {
       let mut next = cursor;
       loop {
         if next.here() >= src.len() {
           break;
         }
+
         let c = src[next.here()..].chars().next().unwrap();
-        if c == '{' || c == '`' {
+
+        if c == '{' {
           break;
         }
+
+        if c == '`' && (!triple || src[next.here()..].starts_with("```")) {
+          break;
+        }
+
         next = if c == '\n' {
           next.inc_nl()
         } else {
@@ -243,14 +292,26 @@ impl<'file> Lexer<'file> {
   }
 
   fn string_lit(&mut self, quote: char) -> Token<'file> {
+    let rest = &self.file.source()[self.file.cursor().here()..];
+    let delimiter = format!("{quote}{quote}{quote}");
+    if rest.starts_with(&delimiter) {
+      self.string_multi_line(quote)
+    } else {
+      self.string_single_line(quote)
+    }
+  }
+
+  fn string_single_line(&mut self, quote: char) -> Token<'file> {
     self.file.with_cursor(|cursor, src, file| {
       let mut next = cursor.inc(); // skip opening quote
+      let mut closed = false;
 
       loop {
         let c = src[next.here()..].chars().next();
         match c {
           Some(ch) if ch == quote => {
             next = next.inc(); // skip closing quote
+            closed = true;
             break;
           }
           Some('\n') => next = next.inc_nl(),
@@ -260,8 +321,43 @@ impl<'file> Lexer<'file> {
       }
 
       let content_start = cursor.inc().here();
-      let content_end = next.here() - 1;
+      let content_end = if closed {
+        next.here() - 1
+      } else {
+        next.here()
+      };
       let text = &src[content_start..content_end];
+      let span = Span::new(file, cursor.pos(), next.pos());
+      (Token::new(Kind::StringLit, span, text), next)
+    })
+  }
+
+  fn string_multi_line(&mut self, quote: char) -> Token<'file> {
+    self.file.with_cursor(|cursor, src, file| {
+      let delimiter = format!("{quote}{quote}{quote}");
+      let after_delim = cursor.jump(delimiter.len());
+      let mut next = after_delim;
+
+      let content_end = loop {
+        if next.here() >= src.len() {
+          break next.here();
+        }
+
+        if src[next.here()..].starts_with(&delimiter) {
+          let content_end = next.here();
+          next = next.jump(delimiter.len());
+          break content_end;
+        }
+
+        let c = src[next.here()..].chars().next().unwrap();
+        next = if c == '\n' {
+          next.inc_nl()
+        } else {
+          next.inc()
+        };
+      };
+
+      let text = &src[after_delim.here()..content_end];
       let span = Span::new(file, cursor.pos(), next.pos());
       (Token::new(Kind::StringLit, span, text), next)
     })
@@ -318,6 +414,23 @@ impl<'file> Lexer<'file> {
       let span = Span::new(file, cursor.pos(), next.pos());
       (Token::new(kind, span, text), next)
     })
+  }
+
+  fn symbol_n(&mut self, kind: Kind, n: usize) -> Token<'file> {
+    self.file.with_cursor(|cursor, source, file| {
+      let next = cursor.jump(n);
+      let text = &source[cursor.here()..next.here()];
+      let span = Span::new(file, cursor.pos(), next.pos());
+      (Token::new(kind, span, text), next)
+    })
+  }
+
+  fn triple_backtick(&mut self) -> Token<'file> {
+    self.template_stack.push(TemplateFrame {
+      brace_depth: 0,
+      triple: true,
+    });
+    self.symbol_n(Kind::Backtick, 3)
   }
 }
 
@@ -723,6 +836,140 @@ mod tests {
     assert_eq!(tok.kind(), &Kind::StringLit);
     assert_eq!(tok.text(), "line1\nline2");
     assert_span(&tok, (1, 1), (2, 7));
+  }
+
+  #[test]
+  fn string_triple_single_quotes() {
+    let mut lex = test_lexer("'''line1\nline2'''");
+    let tok = lex.next();
+    assert_eq!(tok.kind(), &Kind::StringLit);
+    assert_eq!(tok.text(), "line1\nline2");
+    assert_span(&tok, (1, 1), (2, 9));
+    assert_eq!(lex.next().kind(), &Kind::EOF);
+  }
+
+  #[test]
+  fn string_triple_double_quotes() {
+    let mut lex = test_lexer("\"\"\"line1\nline2\"\"\"");
+    let tok = lex.next();
+    assert_eq!(tok.kind(), &Kind::StringLit);
+    assert_eq!(tok.text(), "line1\nline2");
+    assert_span(&tok, (1, 1), (2, 9));
+    assert_eq!(lex.next().kind(), &Kind::EOF);
+  }
+
+  #[test]
+  fn triple_backtick_static_only() {
+    let mut lex = test_lexer("```line1\nline2```");
+    assert_eq!(lex.next().kind(), &Kind::Backtick);
+    let lit = lex.next();
+    assert_eq!(lit.kind(), &Kind::TemplateLit);
+    assert_eq!(lit.text(), "line1\nline2");
+    assert_eq!(lex.next().kind(), &Kind::Backtick);
+    assert_eq!(lex.next().kind(), &Kind::EOF);
+  }
+
+  #[test]
+  fn string_triple_empty() {
+    let mut lex = test_lexer("''''''");
+    let tok = lex.next();
+    assert_eq!(tok.kind(), &Kind::StringLit);
+    assert_eq!(tok.text(), "");
+    assert_span(&tok, (1, 1), (1, 7));
+    assert_eq!(lex.next().kind(), &Kind::EOF);
+  }
+
+  #[test]
+  fn string_triple_allows_other_triple_delimiters() {
+    let mut lex = test_lexer("'''\"\"\"\n```'''");
+    let tok = lex.next();
+    assert_eq!(tok.kind(), &Kind::StringLit);
+    assert_eq!(tok.text(), "\"\"\"\n```");
+    assert_span(&tok, (1, 1), (2, 7));
+    assert_eq!(lex.next().kind(), &Kind::EOF);
+  }
+
+  #[test]
+  fn triple_backtick_interpolation() {
+    let mut lex = test_lexer("```hello {$NAME}!```");
+    assert_eq!(lex.next().kind(), &Kind::Backtick);
+    let t1 = lex.next();
+    assert_eq!(t1.kind(), &Kind::TemplateLit);
+    assert_eq!(t1.text(), "hello ");
+    assert_eq!(lex.next().kind(), &Kind::BraceLeft);
+    let dollar = lex.next();
+    assert_eq!(dollar.kind(), &Kind::Dollar);
+    let name = lex.next();
+    assert_eq!(name.kind(), &Kind::Identifier);
+    assert_eq!(name.text(), "NAME");
+    assert_eq!(lex.next().kind(), &Kind::BraceRight);
+    let t2 = lex.next();
+    assert_eq!(t2.kind(), &Kind::TemplateLit);
+    assert_eq!(t2.text(), "!");
+    assert_eq!(lex.next().kind(), &Kind::Backtick);
+    assert_eq!(lex.next().kind(), &Kind::EOF);
+  }
+
+  #[test]
+  fn triple_backtick_multiline_with_interpolation() {
+    let mut lex = test_lexer("```\nHello, {$NAME}!\nLine 2\n```");
+    assert_eq!(lex.next().kind(), &Kind::Backtick);
+    let t1 = lex.next();
+    assert_eq!(t1.kind(), &Kind::TemplateLit);
+    assert_eq!(t1.text(), "\nHello, ");
+    assert_eq!(lex.next().kind(), &Kind::BraceLeft);
+    assert_eq!(lex.next().kind(), &Kind::Dollar);
+    let name = lex.next();
+    assert_eq!(name.kind(), &Kind::Identifier);
+    assert_eq!(name.text(), "NAME");
+    assert_eq!(lex.next().kind(), &Kind::BraceRight);
+    let t2 = lex.next();
+    assert_eq!(t2.kind(), &Kind::TemplateLit);
+    assert_eq!(t2.text(), "!\nLine 2\n");
+    assert_eq!(lex.next().kind(), &Kind::Backtick);
+    assert_eq!(lex.next().kind(), &Kind::EOF);
+  }
+
+  #[test]
+  fn triple_backtick_empty() {
+    let mut lex = test_lexer("``````");
+    assert_eq!(lex.next().kind(), &Kind::Backtick);
+    assert_eq!(lex.next().kind(), &Kind::Backtick);
+    assert_eq!(lex.next().kind(), &Kind::EOF);
+  }
+
+  #[test]
+  fn triple_backtick_single_backtick_inside() {
+    let mut lex = test_lexer("```a`b```");
+    assert_eq!(lex.next().kind(), &Kind::Backtick);
+    let lit = lex.next();
+    assert_eq!(lit.kind(), &Kind::TemplateLit);
+    assert_eq!(lit.text(), "a`b");
+    assert_eq!(lex.next().kind(), &Kind::Backtick);
+    assert_eq!(lex.next().kind(), &Kind::EOF);
+  }
+
+  #[test]
+  fn string_triple_unclosed_consumes_to_eof() {
+    let mut lex = test_lexer("'''line1\nline2");
+    let tok = lex.next();
+    assert_eq!(tok.kind(), &Kind::StringLit);
+    assert_eq!(tok.text(), "line1\nline2");
+    assert_span(&tok, (1, 1), (2, 6));
+    assert_eq!(lex.next().kind(), &Kind::EOF);
+  }
+
+  #[test]
+  fn string_triple_continues_after_closing_delimiter() {
+    let mut lex = test_lexer("'''a''' next");
+    let tok = lex.next();
+    assert_eq!(tok.kind(), &Kind::StringLit);
+    assert_eq!(tok.text(), "a");
+    assert_span(&tok, (1, 1), (1, 8));
+    assert_eq!(lex.next().kind(), &Kind::Whitespace);
+    let tok = lex.next();
+    assert_eq!(tok.kind(), &Kind::Identifier);
+    assert_eq!(tok.text(), "next");
   }
 
   #[test]

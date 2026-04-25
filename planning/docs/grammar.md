@@ -10,8 +10,8 @@ TopLevel        = Comment | UseDecl | EnumDecl | EnvBlock | ScriptsBlock | DeclB
 EnumDecl        = '@enum' IDENT '(' IDENT (',' IDENT)* ')'
 
 Comment         = '#' REST_OF_LINE
-                | '##' (ANY_CHAR)* '##'
-DocComment      = '###' (ANY_CHAR)* '###'             # top-level: summary before next declaration; inline: scoped annotation
+                | '###' (ANY_CHAR)* '###'
+DocComment      = '##' (ANY_CHAR)* '##'               # top-level: summary before next declaration; inline: scoped annotation
 
 UseDecl         = '@use' Path ('as' Alias)?
 Path            = IDENT ('.' IDENT)* ('/' IDENT)* ('.ops')?

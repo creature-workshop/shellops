@@ -600,7 +600,7 @@ This means registering a custom type automatically makes it available in all `@v
 
 | Old | New |
 | --- | --- |
-| `register_op` / `@operation --name --flags...` | `@operation.name() { @metadata; @do() { ... } }` |
+| `register_op` / `@operation --name ...` | `@operation.name() { @metadata; @do() { ... } }` |
 | `--undo FN` flag | `@undo() { ... }` inner function |
 | `--is-done FN` flag | `@is-done() { ... }` inner function |
 | `@param "name:type"` | `@in.type name` |
