@@ -33,9 +33,6 @@ enum Command {
   /// Parse an .opx files and dump the AST
   Parse(FilesArgs),
 
-  /// Lower an .opx file to IR and dump it
-  Ir(FilesArgs),
-
   /// Manage the .opcache
   Cache {
     #[command(subcommand)]
@@ -102,7 +99,6 @@ fn main() {
   match cli.command {
     None => compile(cli.files),
     Some(Command::Parse(args)) => parse(args.files),
-    Some(Command::Ir(args)) => ir(args.files),
     Some(Command::Cache { command }) => cache(command),
     Some(Command::Registry { subcommand }) => registry(subcommand),
     Some(Command::Errsplain { code }) => errsplain(code),
@@ -111,11 +107,23 @@ fn main() {
 }
 
 fn parse(args: Vec<PathBuf>) {
-  println!("Parsing files: {args:?}");
-}
+  for path in &args {
+    let source = match std::fs::read_to_string(path) {
+      Ok(s) => s,
+      Err(e) => {
+        eprintln!("error reading {}: {e}", path.display());
+        std::process::exit(1);
+      }
+    };
 
-fn ir(args: Vec<PathBuf>) {
-  println!("Lowering files: {args:?}");
+    match parser::parse(path, &source) {
+      Ok(ast) => println!("{ast:#?}"),
+      Err(e) => {
+        eprintln!("{}: {e}", path.display());
+        std::process::exit(1);
+      }
+    }
+  }
 }
 
 fn cache(subcommand: CacheCommand) {
@@ -162,5 +170,26 @@ fn why(target: String) {
 }
 
 fn compile(entrypoints: Vec<PathBuf>) {
-  println!("Compiling entrypoints: {entrypoints:?}");
+  for path in &entrypoints {
+    let source = match std::fs::read_to_string(path) {
+      Ok(s) => s,
+      Err(e) => {
+        eprintln!("error reading {}: {e}", path.display());
+        std::process::exit(1);
+      }
+    };
+
+    match parser::parse(path, &source) {
+      Ok(_) => {}
+      Err(e) => {
+        eprintln!("{}: {e}", path.display());
+        std::process::exit(1);
+      }
+    }
+  }
+
+  eprintln!(
+    "compile output is unavailable until the shellops IR schema is defined; use `opc parse` to inspect the AST"
+  );
+  std::process::exit(1);
 }

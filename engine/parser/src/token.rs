@@ -1,5 +1,6 @@
 use crate::file::Span;
 
+#[derive(Debug)]
 pub struct Token<'file> {
   kind: Kind,
   span: Span<'file>,
@@ -19,6 +20,8 @@ pub enum Kind {
   Equals,
   Dot,
   Dollar,
+  At,
+  Slash,
   Comma,
   StringLit,
   TemplateLit,

@@ -62,7 +62,8 @@ optional() {
 ## Grammar
 
 ```
-ImperBlock      = PipelineMarkers? 'main'? '@' BlockName BlockMods? '{' Statement* '}'
+PipelineDecl    = PipelineMarkers? 'main'? '@' BlockName BlockMods? ImperBlock
+ImperBlock      = '{' Statement* '}'
 BlockName       = IDENT ('-' IDENT)*
 PipelineMarkers = ('remote' | 'dangerous' | 'deprecated')+
 BlockMods       = (NeedsClause | WantsClause)*
@@ -74,7 +75,7 @@ BlockOpStmt     = BLOCK_OP Invocation '{' Statement* '}'
 BLOCK_OP        = (registry-driven: ops with --block flag)
 ```
 
-## IR Representation
+## Future IR Representation
 
 ### Pipeline groups
 
@@ -125,8 +126,8 @@ BLOCK_OP        = (registry-driven: ops with --block flag)
 
 ### Build tiers
 
-- **Tier 2 (Minimal parser):** `ast.rs`: `File`, `TopLevel::ImperBlock`, `Step`. `parser.rs`: `@name {` blocks; step = `op.path()`. `ir.rs`: `IrFile` with group arrays. `lower.rs`: bare step strings.
-- **Tier 8 (Main keyword):** `ImperBlock` gains `is_main: bool`. `main` before `@name` sets the flag.
+- **Tier 2 (Minimal parser):** `ast.rs`: `File`, `TopLevel::Pipeline`, `PipelineDecl`, `ImperBlock`, `Step`. `parser.rs`: `@name {` blocks; step = `op.path()`. IR lowering waits on a defined schema.
+- **Tier 8 (Main keyword):** `PipelineDecl` gains `is_main: bool`. `main` before `@name` sets the flag.
 - **Tier 11 (Block ops):** Registry enters the parser. `--block` flag on ops triggers `op(args) { body }` parsing. `ast.rs`: `Statement::BlockOp { op, args, body }`. Nesting handled by recursive parse.
 
 ### Data flow

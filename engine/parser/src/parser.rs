@@ -1,0 +1,763 @@
+use std::path::Path;
+
+use ast;
+
+use crate::error::OpXError;
+use crate::file::Span;
+use crate::lexer::Lexer;
+use crate::token::{Kind, Token};
+
+pub struct Parser<'file> {
+  lexer: Lexer<'file>,
+  current: Token<'file>,
+  path: &'file Path,
+}
+
+impl<'file> Parser<'file> {
+  pub fn new(path: &'file Path, source: &'file str) -> Self {
+    let mut lexer = Lexer::new(path, source);
+    let current = lexer.next();
+    Self {
+      lexer,
+      current,
+      path,
+    }
+  }
+
+  fn advance(&mut self) -> Token<'file> {
+    let prev = std::mem::replace(&mut self.current, self.lexer.next());
+    prev
+  }
+
+  fn kind(&self) -> &Kind {
+    self.current.kind()
+  }
+
+  fn at(&self, kind: &Kind) -> bool {
+    self.current.kind() == kind
+  }
+
+  fn at_eof(&self) -> bool {
+    self.at(&Kind::EOF)
+  }
+
+  /// Skip whitespace and newlines (use between top-level items / block statements).
+  fn skip_trivia(&mut self) {
+    while matches!(self.kind(), Kind::Whitespace | Kind::Newline) {
+      self.advance();
+    }
+  }
+
+  /// Skip only horizontal whitespace; newlines are preserved as implicit
+  /// statement terminators for future grammar extensions.
+  fn skip_whitespace(&mut self) {
+    while self.at(&Kind::Whitespace) {
+      self.advance();
+    }
+  }
+
+  fn expect(&mut self, kind: &Kind) -> Result<Token<'file>, OpXError<'file>> {
+    if self.at(kind) {
+      return Ok(self.advance());
+    }
+    Err(self.error(format!("expected {kind:?}, got {:?}", self.kind())))
+  }
+
+  fn assert_at(&self, kind: &Kind, msg: &str) -> Result<(), OpXError<'file>> {
+    if self.at(kind) {
+      return Ok(());
+    }
+    Err(self.error(format!("{msg}, got {:?}", self.kind())))
+  }
+
+  fn error(&self, message: String) -> OpXError<'file> {
+    OpXError::syntax(message, self.current.span())
+  }
+
+  /// After a statement or top-level item, the next token must be a newline,
+  /// closing brace, comment, or EOF — not another statement on the same line.
+  fn expect_statement_end(&mut self) -> Result<(), OpXError<'file>> {
+    self.skip_whitespace();
+    match self.kind() {
+      Kind::Newline
+      | Kind::BraceRight
+      | Kind::EOF
+      | Kind::InlineComment
+      | Kind::BlockComment
+      | Kind::DocComment => Ok(()),
+      _ => Err(self.error(format!(
+        "expected newline after statement, got {:?}",
+        self.kind()
+      ))),
+    }
+  }
+
+  fn span_from(&self, start: Span<'file>) -> ast::AstSpan {
+    to_ast_span(start, self.current.span())
+  }
+
+  pub fn parse_file(&mut self) -> Result<ast::File, OpXError<'file>> {
+    let mut items = Vec::new();
+
+    loop {
+      self.skip_trivia();
+      if self.at_eof() {
+        break;
+      }
+      let item = self.parse_top_level()?;
+      if !matches!(&item, ast::TopLevel::Comment(_)) {
+        self.expect_statement_end()?;
+      }
+      items.push(item);
+    }
+
+    Ok(ast::File { items })
+  }
+
+  fn parse_top_level(&mut self) -> Result<ast::TopLevel, OpXError<'file>> {
+    match self.kind() {
+      Kind::InlineComment | Kind::BlockComment | Kind::DocComment => {
+        Ok(ast::TopLevel::Comment(self.parse_comment()))
+      }
+      Kind::At => self.parse_at_top_level(),
+      Kind::Identifier => self.parse_prefixed_pipeline(),
+      _ => Err(self.error(format!("unexpected token {:?} at top level", self.kind()))),
+    }
+  }
+
+  fn parse_at_top_level(&mut self) -> Result<ast::TopLevel, OpXError<'file>> {
+    let start = self.current.span();
+    self.advance(); // consume @
+    self.skip_whitespace();
+
+    self.assert_at(&Kind::Identifier, "expected identifier after @")?;
+
+    if self.current.text() == "use" {
+      return Ok(ast::TopLevel::Use(self.parse_use(start)?));
+    }
+
+    Ok(ast::TopLevel::Pipeline(self.parse_pipeline_decl(
+      start,
+      Vec::new(),
+      false,
+    )?))
+  }
+
+  fn parse_prefixed_pipeline(&mut self) -> Result<ast::TopLevel, OpXError<'file>> {
+    let start = self.current.span();
+    let mut markers = Vec::new();
+    let mut is_main = false;
+
+    loop {
+      if !self.at(&Kind::Identifier) {
+        break;
+      }
+
+      match self.current.text() {
+        "remote" => {
+          markers.push(ast::PipelineMarker::Remote);
+          self.advance();
+          self.skip_whitespace();
+        }
+        "dangerous" => {
+          markers.push(ast::PipelineMarker::Dangerous);
+          self.advance();
+          self.skip_whitespace();
+        }
+        "deprecated" => {
+          markers.push(ast::PipelineMarker::Deprecated);
+          self.advance();
+          self.skip_whitespace();
+        }
+        "main" => {
+          is_main = true;
+          self.advance();
+          self.skip_whitespace();
+        }
+        _ => break,
+      }
+    }
+
+    if markers.is_empty() && !is_main {
+      return Err(self.error(format!(
+        "unexpected identifier {:?} at top level",
+        self.current.text()
+      )));
+    }
+
+    self.expect(&Kind::At)?;
+    self.skip_whitespace();
+
+    Ok(ast::TopLevel::Pipeline(
+      self.parse_pipeline_decl(start, markers, is_main)?,
+    ))
+  }
+
+  fn parse_use(&mut self, start: Span<'file>) -> Result<ast::UseDecl, OpXError<'file>> {
+    self.advance(); // consume "use"
+    self.skip_whitespace();
+
+    let path = self.parse_use_path()?;
+    self.skip_whitespace();
+
+    let alias = if self.at(&Kind::Identifier) && self.current.text() == "as" {
+      self.advance(); // consume "as"
+      self.skip_whitespace();
+      let alias_tok = self.expect(&Kind::Identifier)?;
+      Some(alias_tok.text().to_string())
+    } else {
+      None
+    };
+
+    Ok(ast::UseDecl {
+      path,
+      alias,
+      span: self.span_from(start),
+    })
+  }
+
+  fn parse_use_path(&mut self) -> Result<ast::UsePath, OpXError<'file>> {
+    let mut raw = String::new();
+    let mut segments = Vec::new();
+
+    self.parse_use_path_prefix(&mut raw);
+    self.parse_initial_use_path_segment(&mut raw, &mut segments)?;
+    self.parse_use_path_tail(&mut raw, &mut segments)?;
+
+    Ok(ast::UsePath { segments, raw })
+  }
+
+  fn parse_use_path_prefix(&mut self, raw: &mut String) {
+    if self.at(&Kind::Dot) {
+      raw.push('.');
+      self.advance();
+
+      if self.at(&Kind::Slash) {
+        raw.push('/');
+        self.advance();
+      }
+    }
+  }
+
+  fn parse_initial_use_path_segment(
+    &mut self,
+    raw: &mut String,
+    segments: &mut Vec<String>,
+  ) -> Result<(), OpXError<'file>> {
+    self.assert_at(&Kind::Identifier, "expected path after @use")?;
+
+    let first = self.advance();
+    raw.push_str(first.text());
+    segments.push(first.text().to_string());
+    Ok(())
+  }
+
+  fn parse_use_path_tail(
+    &mut self,
+    raw: &mut String,
+    segments: &mut Vec<String>,
+  ) -> Result<(), OpXError<'file>> {
+    loop {
+      if self.at(&Kind::Dot) {
+        if !self.parse_dotted_use_path_segment(raw, segments)? {
+          break;
+        }
+        continue;
+      }
+
+      if self.at(&Kind::Slash) {
+        self.parse_slashed_use_path_segment(raw, segments)?;
+        continue;
+      }
+
+      break;
+    }
+
+    Ok(())
+  }
+
+  fn parse_dotted_use_path_segment(
+    &mut self,
+    raw: &mut String,
+    segments: &mut Vec<String>,
+  ) -> Result<bool, OpXError<'file>> {
+    raw.push('.');
+    self.advance();
+
+    if self.at(&Kind::Identifier) && self.current.text() == "ops" {
+      let seg = self.advance();
+      raw.push_str(seg.text());
+      return Ok(false);
+    }
+
+    self.assert_at(&Kind::Identifier, "expected identifier after '.'")?;
+
+    let seg = self.advance();
+    raw.push_str(seg.text());
+    segments.push(seg.text().to_string());
+    Ok(true)
+  }
+
+  fn parse_slashed_use_path_segment(
+    &mut self,
+    raw: &mut String,
+    segments: &mut Vec<String>,
+  ) -> Result<(), OpXError<'file>> {
+    raw.push('/');
+    self.advance();
+
+    self.assert_at(&Kind::Identifier, "expected identifier after '/'")?;
+
+    let seg = self.advance();
+    raw.push_str(seg.text());
+    segments.push(seg.text().to_string());
+    Ok(())
+  }
+
+  fn parse_pipeline_decl(
+    &mut self,
+    start: Span<'file>,
+    markers: Vec<ast::PipelineMarker>,
+    is_main: bool,
+  ) -> Result<ast::PipelineDecl, OpXError<'file>> {
+    self.assert_at(&Kind::Identifier, "expected block name after @")?;
+
+    let name = self.advance().text().to_string();
+
+    self.skip_trivia();
+    let block_start = self.expect(&Kind::BraceLeft)?.span();
+
+    let mut body = Vec::new();
+    loop {
+      self.skip_trivia();
+      if self.at(&Kind::BraceRight) || self.at_eof() {
+        break;
+      }
+      let stmt = self.parse_statement()?;
+      if !matches!(&stmt, ast::Statement::Comment(_)) {
+        self.expect_statement_end()?;
+      }
+      body.push(stmt);
+    }
+
+    let block_end = self.expect(&Kind::BraceRight)?.span();
+
+    Ok(ast::PipelineDecl {
+      name,
+      markers,
+      is_main,
+      block: ast::ImperBlock {
+        body,
+        span: to_ast_span(block_start, block_end),
+      },
+      span: to_ast_span(start, block_end),
+    })
+  }
+
+  fn parse_statement(&mut self) -> Result<ast::Statement, OpXError<'file>> {
+    match self.kind() {
+      Kind::InlineComment | Kind::BlockComment | Kind::DocComment => {
+        Ok(ast::Statement::Comment(self.parse_comment()))
+      }
+      Kind::Identifier => self.parse_step(),
+      _ => Err(self.error(format!("unexpected token {:?} in block body", self.kind()))),
+    }
+  }
+
+  fn parse_step(&mut self) -> Result<ast::Statement, OpXError<'file>> {
+    let start = self.current.span();
+    let mut path = vec![self.advance().text().to_string()];
+
+    while self.at(&Kind::Dot) {
+      self.advance();
+      let seg = self.expect(&Kind::Identifier)?;
+      path.push(seg.text().to_string());
+    }
+
+    self.skip_whitespace();
+    self.expect(&Kind::ParenLeft)?;
+    self.skip_trivia();
+    self.expect(&Kind::ParenRight)?;
+
+    Ok(ast::Statement::Step(ast::Step {
+      path,
+      span: self.span_from(start),
+    }))
+  }
+
+  fn parse_comment(&mut self) -> ast::Comment {
+    let tok = self.advance();
+    let kind = match tok.kind() {
+      Kind::InlineComment => ast::CommentKind::Inline,
+      Kind::BlockComment => ast::CommentKind::Block,
+      Kind::DocComment => ast::CommentKind::Doc,
+      _ => unreachable!(),
+    };
+    ast::Comment {
+      kind,
+      text: tok.text().to_string(),
+      span: to_ast_span(tok.span(), tok.span()),
+    }
+  }
+}
+
+fn to_ast_span(start: Span, end: Span) -> ast::AstSpan {
+  ast::AstSpan {
+    file: start.file().display().to_string(),
+    start_line: start.start().line,
+    start_col: start.start().column,
+    end_line: end.start().line,
+    end_col: end.start().column,
+  }
+}
+
+pub fn parse<'a>(path: &'a Path, source: &'a str) -> Result<ast::File, OpXError<'a>> {
+  Parser::new(path, source).parse_file()
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+  use ast::{CommentKind, File, PipelineMarker, Statement, TopLevel};
+  use std::path::Path;
+
+  fn test_parse(input: &str) -> File {
+    parse(Path::new("test.ops"), input).expect("parse failed")
+  }
+
+  fn test_parse_err<'a>(input: &'a str) -> OpXError<'a> {
+    parse(Path::new("test.ops"), input).expect_err("expected parse error")
+  }
+
+  // --- empty file ---
+
+  #[test]
+  fn empty_file() {
+    let file = test_parse("");
+    assert!(file.items.is_empty());
+  }
+
+  #[test]
+  fn whitespace_only_file() {
+    let file = test_parse("  \n\n  \n");
+    assert!(file.items.is_empty());
+  }
+
+  // --- @use declarations ---
+
+  #[test]
+  fn use_simple() {
+    let file = test_parse("@use git");
+    assert_eq!(file.items.len(), 1);
+    let TopLevel::Use(u) = &file.items[0] else {
+      panic!("expected Use");
+    };
+    assert_eq!(u.path.raw, "git");
+    assert_eq!(u.path.segments, vec!["git"]);
+    assert!(u.alias.is_none());
+  }
+
+  #[test]
+  fn use_dotted() {
+    let file = test_parse("@use std.log");
+    let TopLevel::Use(u) = &file.items[0] else {
+      panic!("expected Use");
+    };
+    assert_eq!(u.path.raw, "std.log");
+    assert_eq!(u.path.segments, vec!["std", "log"]);
+    assert!(!u.path.is_pipeline_import());
+  }
+
+  #[test]
+  fn use_with_alias() {
+    let file = test_parse("@use std.log as log");
+    let TopLevel::Use(u) = &file.items[0] else {
+      panic!("expected Use");
+    };
+    assert_eq!(u.path.raw, "std.log");
+    assert_eq!(u.alias, Some("log".to_string()));
+  }
+
+  #[test]
+  fn use_pipeline_path() {
+    let file = test_parse("@use ./deploy as deploy");
+    let TopLevel::Use(u) = &file.items[0] else {
+      panic!("expected Use");
+    };
+    assert_eq!(u.path.raw, "./deploy");
+    assert!(u.path.is_pipeline_import());
+    assert_eq!(u.alias, Some("deploy".to_string()));
+  }
+
+  #[test]
+  fn use_deep_pipeline_path() {
+    let file = test_parse("@use .forgejo/workflows/validation");
+    let TopLevel::Use(u) = &file.items[0] else {
+      panic!("expected Use");
+    };
+    assert_eq!(u.path.raw, ".forgejo/workflows/validation");
+    assert!(u.path.is_pipeline_import());
+    assert_eq!(u.path.segments, vec!["forgejo", "workflows", "validation"]);
+  }
+
+  #[test]
+  fn use_multiple() {
+    let file = test_parse("@use git\n@use std.log as log\n@use ./deploy as deploy");
+    assert_eq!(file.items.len(), 3);
+    for item in &file.items {
+      assert!(matches!(item, TopLevel::Use(_)));
+    }
+  }
+
+  // --- pipelines ---
+
+  #[test]
+  fn empty_block() {
+    let file = test_parse("@release {}");
+    assert_eq!(file.items.len(), 1);
+    let TopLevel::Pipeline(b) = &file.items[0] else {
+      panic!("expected Pipeline");
+    };
+    assert_eq!(b.name, "release");
+    assert!(b.block.body.is_empty());
+    assert!(b.markers.is_empty());
+    assert!(!b.is_main);
+  }
+
+  #[test]
+  fn block_with_bare_step() {
+    let file = test_parse("@release {\n  git.bump()\n}");
+    let TopLevel::Pipeline(b) = &file.items[0] else {
+      panic!("expected Pipeline");
+    };
+    assert_eq!(b.block.body.len(), 1);
+    let Statement::Step(s) = &b.block.body[0] else {
+      panic!("expected Step");
+    };
+    assert_eq!(s.path, vec!["git", "bump"]);
+    assert_eq!(s.qualified_name(), "git.bump");
+  }
+
+  #[test]
+  fn block_with_multiple_steps() {
+    let file = test_parse("@configure {\n  git.config()\n  git.auth()\n}");
+    let TopLevel::Pipeline(b) = &file.items[0] else {
+      panic!("expected Pipeline");
+    };
+    assert_eq!(b.block.body.len(), 2);
+  }
+
+  #[test]
+  fn block_kebab_case_name() {
+    let file = test_parse("@deploy-all {}");
+    let TopLevel::Pipeline(b) = &file.items[0] else {
+      panic!("expected Pipeline");
+    };
+    assert_eq!(b.name, "deploy-all");
+  }
+
+  #[test]
+  fn block_single_segment_step() {
+    let file = test_parse("@release {\n  deploy()\n}");
+    let TopLevel::Pipeline(b) = &file.items[0] else {
+      panic!("expected Pipeline");
+    };
+    let Statement::Step(s) = &b.block.body[0] else {
+      panic!("expected Step");
+    };
+    assert_eq!(s.path, vec!["deploy"]);
+  }
+
+  // --- pipeline markers ---
+
+  #[test]
+  fn single_marker_remote() {
+    let file = test_parse("remote @deploy {}");
+    let TopLevel::Pipeline(b) = &file.items[0] else {
+      panic!("expected Pipeline");
+    };
+    assert_eq!(b.markers, vec![PipelineMarker::Remote]);
+    assert_eq!(b.name, "deploy");
+  }
+
+  #[test]
+  fn multiple_markers() {
+    let file = test_parse("remote dangerous @deploy {}");
+    let TopLevel::Pipeline(b) = &file.items[0] else {
+      panic!("expected Pipeline");
+    };
+    assert_eq!(
+      b.markers,
+      vec![PipelineMarker::Remote, PipelineMarker::Dangerous]
+    );
+  }
+
+  #[test]
+  fn deprecated_marker() {
+    let file = test_parse("deprecated @old-flow {}");
+    let TopLevel::Pipeline(b) = &file.items[0] else {
+      panic!("expected Pipeline");
+    };
+    assert_eq!(b.markers, vec![PipelineMarker::Deprecated]);
+    assert_eq!(b.name, "old-flow");
+  }
+
+  // --- main keyword ---
+
+  #[test]
+  fn main_block() {
+    let file = test_parse("main @ship {\n  release()\n}");
+    let TopLevel::Pipeline(b) = &file.items[0] else {
+      panic!("expected Pipeline");
+    };
+    assert!(b.is_main);
+    assert_eq!(b.name, "ship");
+    assert_eq!(b.block.body.len(), 1);
+  }
+
+  #[test]
+  fn main_with_markers() {
+    let file = test_parse("remote main @deploy {}");
+    let TopLevel::Pipeline(b) = &file.items[0] else {
+      panic!("expected Pipeline");
+    };
+    assert!(b.is_main);
+    assert_eq!(b.markers, vec![PipelineMarker::Remote]);
+  }
+
+  // --- comments ---
+
+  #[test]
+  fn top_level_inline_comment() {
+    let file = test_parse("# this is a comment");
+    assert_eq!(file.items.len(), 1);
+    let TopLevel::Comment(c) = &file.items[0] else {
+      panic!("expected Comment");
+    };
+    assert_eq!(c.kind, CommentKind::Inline);
+  }
+
+  #[test]
+  fn top_level_doc_comment() {
+    let file = test_parse("## doc content ##");
+    let TopLevel::Comment(c) = &file.items[0] else {
+      panic!("expected Comment");
+    };
+    assert_eq!(c.kind, CommentKind::Doc);
+  }
+
+  #[test]
+  fn top_level_block_comment() {
+    let file = test_parse("### block content ###");
+    let TopLevel::Comment(c) = &file.items[0] else {
+      panic!("expected Comment");
+    };
+    assert_eq!(c.kind, CommentKind::Block);
+  }
+
+  #[test]
+  fn comment_inside_block() {
+    let file = test_parse("@release {\n  # step comment\n  git.bump()\n}");
+    let TopLevel::Pipeline(b) = &file.items[0] else {
+      panic!("expected Pipeline");
+    };
+    assert_eq!(b.block.body.len(), 2);
+    assert!(matches!(&b.block.body[0], Statement::Comment(_)));
+    assert!(matches!(&b.block.body[1], Statement::Step(_)));
+  }
+
+  // --- mixed file ---
+
+  #[test]
+  fn mixed_file() {
+    let input = "\
+@use git
+@use std.log as log
+
+# Pipeline definition
+
+@configure {
+  git.config()
+  git.auth()
+}
+
+main @ship {
+  release()
+  deploy()
+}
+";
+    let file = test_parse(input);
+    assert_eq!(file.items.len(), 5);
+    assert!(matches!(&file.items[0], TopLevel::Use(_)));
+    assert!(matches!(&file.items[1], TopLevel::Use(_)));
+    assert!(matches!(&file.items[2], TopLevel::Comment(_)));
+    assert!(matches!(&file.items[3], TopLevel::Pipeline(_)));
+    assert!(matches!(&file.items[4], TopLevel::Pipeline(_)));
+  }
+
+  // --- newline termination ---
+
+  #[test]
+  fn single_step_inline_block() {
+    let file = test_parse("@release { git.bump() }");
+    let TopLevel::Pipeline(b) = &file.items[0] else {
+      panic!("expected Pipeline");
+    };
+    assert_eq!(b.block.body.len(), 1);
+  }
+
+  #[test]
+  fn step_followed_by_inline_comment() {
+    let file = test_parse("@release {\n  git.bump() # do the bump\n}");
+    let TopLevel::Pipeline(b) = &file.items[0] else {
+      panic!("expected Pipeline");
+    };
+    assert_eq!(b.block.body.len(), 2);
+    assert!(matches!(&b.block.body[0], Statement::Step(_)));
+    assert!(matches!(&b.block.body[1], Statement::Comment(_)));
+  }
+
+  #[test]
+  fn error_two_steps_same_line() {
+    let err = test_parse_err("@release {\n  git.bump() git.tag()\n}");
+    assert!(err.message.contains("expected newline after statement"));
+  }
+
+  #[test]
+  fn error_two_uses_same_line() {
+    let err = test_parse_err("@use git @use std.log");
+    assert!(err.message.contains("expected newline after statement"));
+  }
+
+  #[test]
+  fn error_two_blocks_same_line() {
+    let err = test_parse_err("@release {} @configure {}");
+    assert!(err.message.contains("expected newline after statement"));
+  }
+
+  // --- error cases ---
+
+  #[test]
+  fn error_missing_brace() {
+    let err = test_parse_err("@release");
+    assert!(err.message.contains("expected BraceLeft"));
+  }
+
+  #[test]
+  fn error_missing_paren_close() {
+    let err = test_parse_err("@release {\n  git.bump(\n}");
+    assert!(err.message.contains("expected ParenRight"));
+  }
+
+  #[test]
+  fn error_unexpected_top_level_token() {
+    let err = test_parse_err("42");
+    assert!(err.message.contains("unexpected"));
+  }
+
+  #[test]
+  fn error_at_without_name() {
+    let err = test_parse_err("@ {}");
+    assert!(err.message.contains("expected identifier after @"));
+  }
+}

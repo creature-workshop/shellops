@@ -3,7 +3,6 @@ members = [
   "ast",
   "cache",
   "cli",
-  "ir",
   "opgen",
   "parser",
   "posix",

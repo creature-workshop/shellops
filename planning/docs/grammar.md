@@ -5,7 +5,7 @@ PEG-style grammar for the `.ops` DSL. The Rust parser should implement this exac
 
 ```peg
 File            = (TopLevel)*
-TopLevel        = Comment | UseDecl | EnumDecl | EnvBlock | ScriptsBlock | DeclBlock | ImperBlock
+TopLevel        = Comment | UseDecl | EnumDecl | EnvBlock | ScriptsBlock | DeclBlock | PipelineDecl
 
 EnumDecl        = '@enum' IDENT '(' IDENT (',' IDENT)* ')'
 
@@ -35,7 +35,8 @@ DeclValue       = '{' (DECL_KEY ':' Atom)* '}'
                 | '[' IDENT* ']'
                 | Atom
 
-ImperBlock      = PipelineMarkers? 'main'? '@' BlockName BlockMods? '{' Statement* '}'
+PipelineDecl    = PipelineMarkers? 'main'? '@' BlockName BlockMods? ImperBlock
+ImperBlock      = '{' Statement* '}'
 BlockName       = IDENT ('-' IDENT)*
 PipelineMarkers = ('remote' | 'dangerous' | 'deprecated')+
 BlockMods       = (NeedsClause | WantsClause)*

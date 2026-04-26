@@ -49,14 +49,15 @@ deprecated @notify needs [$VERSION] {
 
 ```
 PipelineMarkers = ('remote' | 'dangerous' | 'deprecated')+
-ImperBlock      = PipelineMarkers? 'main'? '@' BlockName BlockMods? '{' Statement* '}'
+PipelineDecl    = PipelineMarkers? 'main'? '@' BlockName BlockMods? ImperBlock
+ImperBlock      = '{' Statement* '}'
 ```
 
 When markers appear, one or more keywords may be listed; order is not semantically significant beyond readability.
 
-## IR representation
+## Future IR representation
 
-Imperative blocks gain optional marker metadata alongside `name`, `needs`, `wants`, and body:
+Pipeline declarations gain optional marker metadata alongside `name`, `needs`, `wants`, and body:
 
 ```json
 {
@@ -97,7 +98,7 @@ The resolver merges this with op-level `--remote` / `--dangerous` / `--deprecate
 
 | Tier | Role |
 |------|------|
-| **2** | Parse `PipelineMarkers` and `ImperBlock` in the grammar. |
+| **2** | Parse `PipelineMarkers`, `PipelineDecl`, and `ImperBlock` in the grammar. |
 | **15** | Resolver validation: transitive remote/dangerous from ops + block markers; consistency with `needs` / drilling. |
 | **19** | Skip emission: `__SKIPPED__` for gated remote/dangerous when safety flags are absent; wiring for dependent steps. |
 

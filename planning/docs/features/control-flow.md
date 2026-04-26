@@ -139,7 +139,40 @@ Iterable        = STRING_LIT | TEMPLATE_LIT | '$' IDENT | Step
 
 - **Bash:** `elif` conditions do not support infix expressions; the Rust implementation fixes this.
 - **Bash:** `if` drops prior steps — entering `if` resets `block_body`, dropping preceding steps. The Rust AST models blocks as `Vec<Statement>`.
-- **Parsing:** Structural keywords (`if`, `each`, `match`) must appear on a single line ending with `{`. Multi-line continuation applies only to paren-balanced invocations.
+
+### Newline rules for control flow
+
+Newlines are significant statement terminators. Between these rules, the parser
+enforces one-statement-per-line while still allowing readable multi-line layouts:
+
+1. **Newlines terminate statements.** After a step, `@use`, or compound statement,
+   the next token on the same line must be a newline, `}`, comment, or EOF.
+2. **`()` absorbs newlines.** Multi-line conditions and invocation arguments are
+   fine when wrapped in parens — newlines inside balanced `()` are whitespace.
+3. **`{` can be on its own line.** The opening brace does not have to share a line
+   with the keyword or condition.
+4. **`elif` / `else` / `catch` / `finally` can follow `}` across newlines.** After
+   the closing `}` of a branch, the parser peeks past trivia for a continuation
+   keyword. If found, the compound statement continues; otherwise it ends.
+
+```ops
+# valid: multi-line condition in parens, elif/else on own lines
+if (
+  $BRANCH == "main"
+  &&
+  $RELEASE_ON_MAIN
+) {
+  tag()
+}
+elif $BRANCH == "dev"
+{
+  tag()
+}
+else
+{
+  log.info("feature branch — validation only")
+}
+```
 
 ## Open questions
 
