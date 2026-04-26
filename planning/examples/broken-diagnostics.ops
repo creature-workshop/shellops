@@ -1,0 +1,7 @@
+# Intentionally broken example for trying the shared error renderer.
+# Run:
+#   cargo run -q -p cli -- parse ../planning/examples/broken-diagnostics.ops
+
+@release {
+  git.bump() git.tag()
+}

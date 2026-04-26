@@ -1,8 +1,8 @@
 use std::path::Path;
 
 use ast;
+use errors::{ErrorOrigin, OpXError};
 
-use crate::error::OpXError;
 use crate::file::Span;
 use crate::lexer::Lexer;
 use crate::token::{Kind, Token};
@@ -60,22 +60,39 @@ impl<'file> Parser<'file> {
     if self.at(kind) {
       return Ok(self.advance());
     }
-    Err(self.error(format!("expected {kind:?}, got {:?}", self.kind())))
+    let code = match kind {
+      Kind::BraceLeft => 0x00C,
+      Kind::BraceRight => 0x00D,
+      Kind::ParenRight => 0x00E,
+      Kind::Identifier => 0x010,
+      _ => 0x003,
+    };
+    Err(self.syntax_error(
+      code,
+      &[
+        ("expected", &format!("{kind:?}")),
+        ("got", &format!("{:?}", self.kind())),
+      ],
+    ))
   }
 
-  fn assert_at(&self, kind: &Kind, msg: &str) -> Result<(), OpXError<'file>> {
+  fn assert_at(&self, kind: &Kind, context: &str) -> Result<(), OpXError<'file>> {
     if self.at(kind) {
       return Ok(());
     }
-    Err(self.error(format!("{msg}, got {:?}", self.kind())))
+    Err(self.syntax_error(
+      0x010,
+      &[
+        ("expected", context),
+        ("got", &format!("{:?}", self.kind())),
+      ],
+    ))
   }
 
-  fn error(&self, message: String) -> OpXError<'file> {
-    OpXError::syntax(message, self.current.span())
+  fn syntax_error(&self, code: u16, params: &[(&str, &str)]) -> OpXError<'file> {
+    OpXError::from_code(code, ErrorOrigin::Syntax, params, self.current.span())
   }
 
-  /// After a statement or top-level item, the next token must be a newline,
-  /// closing brace, comment, or EOF — not another statement on the same line.
   fn expect_statement_end(&mut self) -> Result<(), OpXError<'file>> {
     self.skip_whitespace();
     match self.kind() {
@@ -85,10 +102,7 @@ impl<'file> Parser<'file> {
       | Kind::InlineComment
       | Kind::BlockComment
       | Kind::DocComment => Ok(()),
-      _ => Err(self.error(format!(
-        "expected newline after statement, got {:?}",
-        self.kind()
-      ))),
+      _ => Err(self.syntax_error(0x00F, &[("got", &format!("{:?}", self.kind()))])),
     }
   }
 
@@ -121,7 +135,7 @@ impl<'file> Parser<'file> {
       }
       Kind::At => self.parse_at_top_level(),
       Kind::Identifier => self.parse_prefixed_pipeline(),
-      _ => Err(self.error(format!("unexpected token {:?} at top level", self.kind()))),
+      _ => Err(self.syntax_error(0x011, &[("token", &format!("{:?}", self.kind()))])),
     }
   }
 
@@ -130,7 +144,15 @@ impl<'file> Parser<'file> {
     self.advance(); // consume @
     self.skip_whitespace();
 
-    self.assert_at(&Kind::Identifier, "expected identifier after @")?;
+    if !self.at(&Kind::Identifier) {
+      return Err(self.syntax_error(
+        0x010,
+        &[
+          ("expected", "identifier after @"),
+          ("got", &format!("{:?}", self.kind())),
+        ],
+      ));
+    }
 
     if self.current.text() == "use" {
       return Ok(ast::TopLevel::Use(self.parse_use(start)?));
@@ -179,10 +201,7 @@ impl<'file> Parser<'file> {
     }
 
     if markers.is_empty() && !is_main {
-      return Err(self.error(format!(
-        "unexpected identifier {:?} at top level",
-        self.current.text()
-      )));
+      return Err(self.syntax_error(0x012, &[("ident", &format!("{:?}", self.current.text()))]));
     }
 
     self.expect(&Kind::At)?;
@@ -360,7 +379,7 @@ impl<'file> Parser<'file> {
         Ok(ast::Statement::Comment(self.parse_comment()))
       }
       Kind::Identifier => self.parse_step(),
-      _ => Err(self.error(format!("unexpected token {:?} in block body", self.kind()))),
+      _ => Err(self.syntax_error(0x013, &[("token", &format!("{:?}", self.kind()))])),
     }
   }
 
@@ -720,19 +739,23 @@ main @ship {
   #[test]
   fn error_two_steps_same_line() {
     let err = test_parse_err("@release {\n  git.bump() git.tag()\n}");
-    assert!(err.message.contains("expected newline after statement"));
+    assert_eq!(err.key.as_str(), "missing-statement-break");
+    assert_eq!(err.code.to_string(), "E00F");
+    assert!(err.help.contains("own line"));
   }
 
   #[test]
   fn error_two_uses_same_line() {
     let err = test_parse_err("@use git @use std.log");
-    assert!(err.message.contains("expected newline after statement"));
+    assert_eq!(err.key.as_str(), "missing-statement-break");
+    assert!(err.help.contains("own line"));
   }
 
   #[test]
   fn error_two_blocks_same_line() {
     let err = test_parse_err("@release {} @configure {}");
-    assert!(err.message.contains("expected newline after statement"));
+    assert_eq!(err.key.as_str(), "missing-statement-break");
+    assert!(err.help.contains("own line"));
   }
 
   // --- error cases ---
@@ -740,24 +763,32 @@ main @ship {
   #[test]
   fn error_missing_brace() {
     let err = test_parse_err("@release");
-    assert!(err.message.contains("expected BraceLeft"));
+    assert_eq!(err.key.as_str(), "missing-block-open");
+    assert_eq!(err.code.to_string(), "E00C");
+    assert!(err.help.contains("missing `{`"));
   }
 
   #[test]
   fn error_missing_paren_close() {
     let err = test_parse_err("@release {\n  git.bump(\n}");
-    assert!(err.message.contains("expected ParenRight"));
+    assert_eq!(err.key.as_str(), "unclosed-call");
+    assert_eq!(err.code.to_string(), "E00E");
+    assert!(err.help.contains("argument list"));
   }
 
   #[test]
   fn error_unexpected_top_level_token() {
     let err = test_parse_err("42");
-    assert!(err.message.contains("unexpected"));
+    assert_eq!(err.key.as_str(), "unexpected-top-level-ident");
+    assert_eq!(err.code.to_string(), "E012");
+    assert!(err.help.contains("not recognized"));
   }
 
   #[test]
   fn error_at_without_name() {
     let err = test_parse_err("@ {}");
-    assert!(err.message.contains("expected identifier after @"));
+    assert_eq!(err.key.as_str(), "expected-identifier");
+    assert_eq!(err.code.to_string(), "E010");
+    assert!(err.help.contains("After `@`"));
   }
 }

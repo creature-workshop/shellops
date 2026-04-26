@@ -123,6 +123,7 @@ version = "0.0.0"
 dependencies = [
  "anyhow",
  "clap",
+ "errors",
  "parser",
  "serde",
  "serde_json",
@@ -134,6 +135,15 @@ name = "colorchoice"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1d07550c9036bf2ae0c684c4297d503f838287c83c53686d05370d0e139ae570"
+
+[[package]]
+name = "errors"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror",
+]
 
 [[package]]
 name = "heck"
@@ -187,10 +197,8 @@ version = "0.0.0"
 dependencies = [
  "anyhow",
  "ast",
+ "errors",
  "regex",
- "serde",
- "serde_json",
- "thiserror",
 ]
 
 [[package]]
@@ -255,6 +263,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9a8e94ea7f378bd32cbbd37198a4a91436180c5bb472411e48b5ec2e2124ae9e"
 dependencies = [
  "serde_core",
+ "serde_derive",
 ]
 
 [[package]]

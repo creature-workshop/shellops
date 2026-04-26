@@ -95,10 +95,11 @@ enum RegistryCommand {
 
 fn main() {
   let cli = Cli::parse();
+  let json = cli.json;
 
   match cli.command {
-    None => compile(cli.files),
-    Some(Command::Parse(args)) => parse(args.files),
+    None => compile(cli.files, json),
+    Some(Command::Parse(args)) => parse(args.files, json),
     Some(Command::Cache { command }) => cache(command),
     Some(Command::Registry { subcommand }) => registry(subcommand),
     Some(Command::Errsplain { code }) => errsplain(code),
@@ -106,7 +107,7 @@ fn main() {
   }
 }
 
-fn parse(args: Vec<PathBuf>) {
+fn parse(args: Vec<PathBuf>, json: bool) {
   for path in &args {
     let source = match std::fs::read_to_string(path) {
       Ok(s) => s,
@@ -118,10 +119,7 @@ fn parse(args: Vec<PathBuf>) {
 
     match parser::parse(path, &source) {
       Ok(ast) => println!("{ast:#?}"),
-      Err(e) => {
-        eprintln!("{}: {e}", path.display());
-        std::process::exit(1);
-      }
+      Err(e) => exit_with_error(e.with_source(&source), json),
     }
   }
 }
@@ -169,7 +167,7 @@ fn why(target: String) {
   println!("Explaining why: {target}");
 }
 
-fn compile(entrypoints: Vec<PathBuf>) {
+fn compile(entrypoints: Vec<PathBuf>, json: bool) {
   for path in &entrypoints {
     let source = match std::fs::read_to_string(path) {
       Ok(s) => s,
@@ -181,15 +179,25 @@ fn compile(entrypoints: Vec<PathBuf>) {
 
     match parser::parse(path, &source) {
       Ok(_) => {}
-      Err(e) => {
-        eprintln!("{}: {e}", path.display());
-        std::process::exit(1);
-      }
+      Err(e) => exit_with_error(e.with_source(&source), json),
     }
   }
 
   eprintln!(
     "compile output is unavailable until the shellops IR schema is defined; use `opc parse` to inspect the AST"
   );
+  std::process::exit(1);
+}
+
+fn exit_with_error(error: errors::OpXError<'_>, json: bool) -> ! {
+  if json {
+    println!(
+      "{}",
+      serde_json::to_string_pretty(&error.to_diagnostic()).unwrap()
+    );
+  } else {
+    eprint!("{error}");
+  }
+
   std::process::exit(1);
 }

@@ -123,5 +123,9 @@ function rust_audit() {
 function rust_cargo_install_locked() {
   local crate="${1:?usage: rust_cargo_install_locked <crate>}"
 
+  if command -v "$crate" >/dev/null 2>&1; then
+    return 0
+  fi
+
   cargo install "$crate" --locked
 }

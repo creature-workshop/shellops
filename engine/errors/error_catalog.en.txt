@@ -1,0 +1,101 @@
+# error_catalog.en.txt — shellops diagnostic catalog (English)
+#
+# Format: key = value (everything after " = " is the value)
+# Sections: chrome (display templates), style (ANSI codes), catalog (error entries)
+# {named} placeholders are reorderable for translation.
+
+# ---- Chrome: renderer display templates ----
+
+chrome.severity_error = error
+chrome.severity_warn = warn
+chrome.annotation = <--- The issue is `{span}`
+chrome.hint = HINT: {help} 👍
+chrome.summary = {count} errors emitted
+chrome.location = at {file}:{line}:{col}:
+chrome.stack_frame =   at {location}
+
+# ---- Styles: ANSI codes per color tier ----
+
+style.basic.severity_error = 1;31
+style.basic.severity_warn = 1;33
+style.basic.bold = 1
+style.basic.dim = 2
+style.basic.location = 36
+style.basic.gutter = 2
+style.basic.annotation = 36
+style.basic.problem_token = 1;31
+style.basic.hint_label = 34
+
+style.truecolor.severity_error = 1;31
+style.truecolor.severity_warn = 1;33
+style.truecolor.bold = 1
+style.truecolor.dim = 2
+style.truecolor.location = 36
+style.truecolor.gutter = 2
+style.truecolor.annotation = 38;2;140;170;220
+style.truecolor.problem_token = 1;38;2;255;102;0
+style.truecolor.hint_label = 34
+
+# ---- Catalog: error code -> key + help ----
+# The renderer receives a code via --code flag and looks up key + help here.
+# New entries are added as parser/resolver/emitter coverage grows.
+
+catalog.E003.key = unexpected-token
+catalog.E003.help = Check braces, parens, and the expected statement forms for this position in the grammar.
+
+catalog.E00C.key = missing-block-open
+catalog.E00C.help = A missing `{` usually means a block is incomplete, or a prior token is still open (string/template quotes, parens, or braces).
+
+catalog.E00D.key = unclosed-block
+catalog.E00D.help = A missing `}` means a block was not closed, or a brace was consumed earlier than expected.
+
+catalog.E00E.key = unclosed-call
+catalog.E00E.help = A missing `)` means a call's argument list is not closed, or a `(` is mismatched with later tokens.
+
+catalog.E00F.key = missing-statement-break
+catalog.E00F.help = Put each step on its own line; a second step on the same line starts a new statement without a line break.
+
+catalog.E010.key = expected-identifier
+catalog.E010.help = After `@`, shellops expects an identifier such as `use` (for imports) or a pipeline name (for `@name { ... }`).
+
+# ---- Non-catalog engine errors (internal codes, not in the public catalog) ----
+
+catalog.E001.key = invalid-error-key
+catalog.E001.help = Use a non-empty kebab-case error key with 32 characters or fewer.
+catalog.E001.message = {reason}
+catalog.E001.reason.empty = error key cannot be empty
+catalog.E001.reason.too-long = error key must be 32 characters or less
+catalog.E001.reason.not-kebab = error key must be kebab-case (lowercase ascii, digits, hyphens)
+catalog.E001.reason.bad-hyphens = error key must not start or end with a hyphen
+
+catalog.E002.key = invalid-error-code
+catalog.E002.help = Use an error code like e000 for public errors or E000 for internal errors.
+catalog.E002.message = invalid error code {code}
+
+# ---- Per-code message templates ----
+# {named} placeholders are substituted at construction time by the engine.
+# Each error code drives its own message template so callers only specify the code.
+
+catalog.E003.message = expected {expected}, got {got}
+
+catalog.E00C.message = expected {expected}, got {got}
+
+catalog.E00D.message = expected {expected}, got {got}
+
+catalog.E00E.message = expected {expected}, got {got}
+
+catalog.E00F.message = expected newline after statement, got {got}
+
+catalog.E010.message = expected {expected}, got {got}
+
+catalog.E011.key = unexpected-top-level-token
+catalog.E011.help = Check that only valid top-level constructs (blocks, markers, use statements) appear at the file's top level.
+catalog.E011.message = unexpected token {token} at top level
+
+catalog.E012.key = unexpected-top-level-ident
+catalog.E012.help = This identifier is not recognized as a known keyword or marked pipeline. Check for typos or missing markers.
+catalog.E012.message = unexpected identifier {ident} at top level
+
+catalog.E013.key = unexpected-block-token
+catalog.E013.help = Inside a block body, only step invocations and comments are allowed.
+catalog.E013.message = unexpected token {token} in block body

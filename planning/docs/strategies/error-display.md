@@ -150,6 +150,12 @@ Unexpected invocation in declarative block. Move this to an imperative block or 
 | arrow + span   | red (error) / yellow (warn) |
 | message + help | default (message), blue (help) |
 
+## Implementation
+
+The shared renderer lives in `engine/errors/opx_error.lib.sh` and is the source of truth for terminal layout, catalog lookup, and color behavior. Rust callers use the `errors` crate to build the `@error`/diagnostic object, extract the source line plus one line of context, and shell out to `opx_error.lib.sh` to get the human-readable string. That keeps normal `Display` formatting and CLI output on the same rendering path the emitted POSIX runtime will use.
+
+`--color` is passed as a preference (`auto`, `always`, or `never`), but the shell renderer owns the final color decision. Since Rust captures renderer stderr to return a string, it also passes whether the original stderr was a terminal so `auto` mode is not confused by the pipe used for capture.
+
 ## Design decisions
 
 - **Key before code** — humans read the key; machines grep the code. Key-first optimizes for the common case.

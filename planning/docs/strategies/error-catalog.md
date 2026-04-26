@@ -119,7 +119,19 @@ Minimal per-error object shape:
 
 - **New errors** are added as features land; the catalog **grows with tiers**.
 - Each **feature page** should list the **error codes** that feature introduces or changes.
-- The **authoritative catalog** is maintained as a **flat data file** alongside engine source (e.g. a single Rust module or TOML/JSON file that the compiler and docs share), avoiding scattered ad-hoc strings.
+- The **authoritative catalog** is maintained as a **flat data file** alongside engine source, avoiding scattered ad-hoc strings. The current implementation keeps it at `engine/errors/error_catalog.en.txt` and embeds it with `include_str!` so `opc`, `opx_error.lib.sh`, and future standalone compiled pipelines can share the same catalog text without requiring a runtime file lookup.
+- The catalog should grow from short `*.help` entries into full explanations using multi-line `*.explain` entries:
+
+```text
+catalog.<code>.explain = """
+This error means...
+
+Detailed examples of when and why <code> is hit, how to resolve it,
+and what the resolution looks like.
+"""
+```
+
+The `errsplain`/`--explain` surface should prefer `*.explain` when present, then fall back to `*.help`.
 
 ## Warning levels
 

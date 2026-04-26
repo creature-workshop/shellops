@@ -1,0 +1,7 @@
+# Intentionally broken example: missing the closing brace for @release.
+# Run:
+#   cargo run -q -p cli -- parse ../planning/examples/broken-unclosed-block.ops
+
+@release {
+  git.bump()
+  git.tag()
