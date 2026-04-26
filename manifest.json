@@ -17,6 +17,7 @@
   },
   "labels": {
     "area": {
+      "errors": "Error handling and reporting",
       "lexer": "Lexer implementation and tests",
       "parser": "Parser implementation and tests",
       "ast": "AST implementation and tests",
