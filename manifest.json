@@ -6,7 +6,7 @@
   "repo": "shellops",
   "latest": "0.1.3",
   "stable": "0.1.3",
-  "releases": 11,
+  "releases": 12,
   "naming": {
     "major": "AI Driven Triage",
     "minor": "Labels as Code",
