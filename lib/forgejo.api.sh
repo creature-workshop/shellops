@@ -12,6 +12,7 @@ import \
 __forgejo_api__BASE="${FORGEJO_API_BASE:-https://creature-workshop.kernelle-soft.com}"
 __forgejo_api__RELEASE_ENDPOINT="/api/v1/repos/:owner:/:repo:/releases"
 __forgejo_api__UPLOAD_ENDPOINT="/api/v1/repos/:owner:/:repo:/releases/:release_id:/assets?name=:filename:"
+__forgejo_api__PULL_REQUESTS_ENDPOINT="/api/v1/repos/:owner:/:repo:/pulls"
 __forgejo_api__PULL_REQUEST_ENDPOINT="/api/v1/repos/:owner:/:repo:/pulls/:pr_number:"
 __forgejo_api__LABELS_ENDPOINT="/api/v1/repos/:owner:/:repo:/labels"
 __forgejo_api__LABEL_ENDPOINT="/api/v1/repos/:owner:/:repo:/labels/:label_id:"
@@ -61,6 +62,24 @@ function new_upload_options() {
     '.token'        ""
 }
 
+:<<'DOC'
+Creates default pull request options populated with owner/repo from manifest.json.
+
+Usage: new_pull_request_options
+DOC
+function new_pull_request_options() {
+  jq_set "{}" \
+    '.owner'     "$(manifest_get org)" \
+    '.repo'      "$(manifest_get repo)" \
+    '.title'     "" \
+    '.head'      "" \
+    '.base'      "main" \
+    '.body'      "" \
+    '.assignees' "[]" \
+    '.labels'    "[]" \
+    '.token'     ""
+}
+
 function __forgejo_api__release_endpoint() {
   local options="$1"
   local endpoint owner repo
@@ -105,6 +124,25 @@ function __forgejo_api__upload_endpoint() {
   echo "$endpoint"
 }
 
+function __forgejo_api__pull_requests_endpoint() {
+  local options owner repo endpoint
+  options="$1"
+
+  owner="$(jq_get "$options" '.owner' "$(manifest_get org)")"
+  repo="$(jq_get "$options" '.repo' "$(manifest_get repo)")"
+
+  if [[ -z "$owner" || -z "$repo" ]]; then
+    error "Cannot create pull requests endpoint. Missing owner or repo: $(jq_dump "$options" 'del(.token)')"
+    return 1
+  fi
+
+  endpoint="${__forgejo_api__BASE}${__forgejo_api__PULL_REQUESTS_ENDPOINT}"
+  endpoint="${endpoint//:owner:/$owner}"
+  endpoint="${endpoint//:repo:/$repo}"
+
+  echo "$endpoint"
+}
+
 function __forgejo_api__pull_request_endpoint() {
   local options owner repo pr_number endpoint
   options="$1"
@@ -124,6 +162,11 @@ function __forgejo_api__pull_request_endpoint() {
   endpoint="${endpoint//:pr_number:/$pr_number}"
 
   echo "$endpoint"
+}
+
+function __forgejo_api__pull_request_body() {
+  local options="$1"
+  jq_dump "$options" '{title,head,base,body,assignees,labels} | with_entries(select(.value != "" and .value != null))'
 }
 
 :<<'DOC'
@@ -147,6 +190,25 @@ function get_pull_request() {
   fi
 
   http_get "$endpoint" "$http_opts"
+}
+
+:<<'DOC'
+Creates a pull request via the Forgejo API.
+
+Usage: forgejo_create_pull_request "$pull_request_options"
+
+  pull_request_options must include .title, .head, .base, and .token.
+DOC
+function forgejo_create_pull_request() {
+  local options="$1"
+  local token endpoint body http_opts
+
+  token="$(__forgejo_api__validate_token "$options")" || return 1
+  endpoint="$(__forgejo_api__pull_requests_endpoint "$options")" || return 1
+  body="$(__forgejo_api__pull_request_body "$options")"
+  http_opts="$(__forgejo_api__http_opts "$token")"
+
+  http_post "$endpoint" "$body" "$http_opts"
 }
 
 :<<'DOC'

@@ -122,6 +122,45 @@ function rust_coverage_workspace() {
   cargo tarpaulin --engine llvm --workspace --no-default-features --branch --fail-under "$threshold" --out xml
 }
 
+function rust_fuzz_check() {
+  local project_dir="${1:?usage: rust_fuzz_check <project-dir> <target>}"
+  local target="${2:?usage: rust_fuzz_check <project-dir> <target>}"
+
+  rust_install_cargo_fuzz
+  (
+    cd "$project_dir" || exit
+    cargo +nightly fuzz check "$target"
+  )
+}
+
+function rust_fuzz_replay() {
+  local project_dir="${1:?usage: rust_fuzz_replay <project-dir> <target>}"
+  local target="${2:?usage: rust_fuzz_replay <project-dir> <target>}"
+
+  rust_install_cargo_fuzz
+  (
+    cd "$project_dir" || exit
+    cargo +nightly fuzz run "$target" -- -runs=0
+  )
+}
+
+function rust_fuzz_explore() {
+  local project_dir="${1:?usage: rust_fuzz_explore <project-dir> <target> <seconds>}"
+  local target="${2:?usage: rust_fuzz_explore <project-dir> <target> <seconds>}"
+  local seconds="${3:?usage: rust_fuzz_explore <project-dir> <target> <seconds>}"
+
+  rust_install_cargo_fuzz
+  (
+    cd "$project_dir" || exit
+    mkdir -p "fuzz/artifacts/$target" "fuzz/corpus/$target"
+    cargo +nightly fuzz run "$target" -- -max_total_time="$seconds"
+  )
+}
+
+function rust_install_cargo_fuzz() {
+  rust_cargo_install_locked cargo-fuzz
+}
+
 function rust_audit() {
   rust_cargo_install_locked cargo-audit
   cargo audit

@@ -4,8 +4,8 @@
   "linear-team": "OPS",
   "org": "kernelle-soft",
   "repo": "shellops",
-  "latest": "0.1.0",
-  "stable": "0.1.0",
+  "latest": "0.1.1",
+  "stable": "0.1.1",
   "releases": 9,
   "naming": {
     "major": "AI Driven Triage",

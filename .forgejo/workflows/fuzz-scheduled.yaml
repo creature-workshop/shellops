@@ -1,0 +1,16 @@
+name: fuzz-scheduled
+
+on:
+  schedule:
+    - cron: '0 8 * * *'
+  workflow_dispatch:
+
+jobs:
+  lexer:
+    name: lexer
+    runs-on: ubuntu-22.04
+    uses: ./.forgejo/workflows/_rust-fuzz.yaml
+    with:
+      target: lexer
+      seconds: '3600'
+    secrets: inherit

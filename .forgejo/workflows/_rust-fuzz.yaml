@@ -1,0 +1,74 @@
+name: Rust (fuzz)
+
+on:
+  workflow_call:
+    inputs:
+      target:
+        description: 'cargo-fuzz target'
+        required: false
+        type: string
+        default: 'lexer'
+      seconds:
+        description: 'Novel input exploration duration in seconds'
+        required: false
+        type: string
+        default: '300'
+
+jobs:
+  rust-fuzz:
+    runs-on: ubuntu-22.04
+    env:
+      FORGE_ADMIN_TOKEN: ${{ secrets.BLIZZ_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          fetch-depth: 0
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.rustup/toolchains
+            ~/.rustup/update-hashes
+            ~/.rustup/settings.toml
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin
+            engine/target
+            engine/parser/fuzz/target
+          key: rust-fuzz-${{ hashFiles('engine/Cargo.lock', 'engine/parser/fuzz/Cargo.toml') }}
+          restore-keys: |
+            rust-fuzz-
+
+      - uses: actions/cache@v4
+        with:
+          path: engine/parser/fuzz/corpus/${{ inputs.target }}
+          key: rust-fuzz-corpus-${{ inputs.target }}-${{ github.run_id }}
+          restore-keys: |
+            rust-fuzz-corpus-${{ inputs.target }}-
+
+      - name: setup-shellops
+        run: |
+          echo "PROJ=$(pwd)" >> $GITHUB_ENV
+          echo "SHELLOPS_DIR=$(pwd)" >> $GITHUB_ENV
+
+      - name: configure-git
+        run: ./action git config "Blizz" "blizz@kernelle-soft.com"
+
+      - name: authenticate-git
+        run: ./action git auth "blizz" "${{ secrets.BLIZZ_TOKEN }}"
+
+      - name: setup-rust
+        run: ./action rust setup nightly
+
+      - name: check-fuzz-target
+        run: ./action rust fuzz check engine/parser ${{ inputs.target }}
+
+      - name: replay-corpus
+        run: ./action rust fuzz replay engine/parser ${{ inputs.target }}
+
+      - name: explore-inputs
+        run: ./action rust fuzz explore engine/parser ${{ inputs.target }} ${{ inputs.seconds }} || true
+
+      - name: submit-crashes
+        run: ./action rust submit-fuzz-crashes engine/parser ${{ inputs.target }} main
