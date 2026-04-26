@@ -82,9 +82,9 @@ impl Cursor {
     self.line += 1;
   }
 
-  pub fn inc(self) -> Cursor {
+  pub fn inc(self, c: char) -> Cursor {
     Cursor {
-      byte_idx: self.byte_idx + 1,
+      byte_idx: self.byte_idx + c.len_utf8(),
       column: self.column + 1,
       ..self
     }
@@ -98,8 +98,8 @@ impl Cursor {
     }
   }
 
-  pub fn mut_inc(&mut self) {
-    self.byte_idx += 1;
+  pub fn mut_inc(&mut self, c: char) {
+    self.byte_idx += c.len_utf8();
     self.column += 1;
   }
 
@@ -155,7 +155,7 @@ mod tests {
     let cursor = Cursor::new();
     let jumped = cursor.jump(3);
     let newline = jumped.nl();
-    let incremented = newline.inc();
+    let incremented = newline.inc('a');
     let next_line = incremented.inc_nl();
 
     assert_eq!(cursor.here(), 0);
@@ -166,11 +166,19 @@ mod tests {
   }
 
   #[test]
+  fn cursor_inc_moves_by_utf8_width() {
+    let cursor = Cursor::new().inc('�');
+
+    assert_eq!(cursor.here(), 3);
+    assert_eq!(cursor.pos(), Position::new(1, 2));
+  }
+
+  #[test]
   fn cursor_mutating_moves_update_in_place() {
     let mut cursor = Cursor::new();
 
     cursor.mut_jump(2);
-    cursor.mut_inc();
+    cursor.mut_inc('a');
     cursor.mut_nl();
 
     assert_eq!(cursor.here(), 3);

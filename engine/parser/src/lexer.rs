@@ -163,7 +163,7 @@ impl<'file> Lexer<'file> {
         next = if c == '\n' {
           next.inc_nl()
         } else {
-          next.inc()
+          next.inc(c)
         };
       }
       let text = &src[cursor.here()..next.here()];
@@ -204,7 +204,7 @@ impl<'file> Lexer<'file> {
           break;
         }
 
-        next = next.inc();
+        next = next.inc(c);
       }
 
       let end = if end_delim {
@@ -235,7 +235,7 @@ impl<'file> Lexer<'file> {
         next = if c == '\n' {
           next.inc_nl()
         } else {
-          next.inc()
+          next.inc(c)
         };
         let text = &src[after_delim.here()..next.here()];
         if text.ends_with("##") {
@@ -272,7 +272,7 @@ impl<'file> Lexer<'file> {
         next = if c == '\n' {
           next.inc_nl()
         } else {
-          next.inc()
+          next.inc(c)
         };
         let text = &src[after_delim.here()..next.here()];
         if text.ends_with("###") {
@@ -305,24 +305,24 @@ impl<'file> Lexer<'file> {
 
   fn string_single_line(&mut self, quote: char) -> Token<'file> {
     self.file.with_cursor(|cursor, src, file| {
-      let mut next = cursor.inc(); // skip opening quote
+      let mut next = cursor.inc(quote); // skip opening quote
       let mut closed = false;
 
       loop {
         let c = src[next.here()..].chars().next();
         match c {
           Some(ch) if ch == quote => {
-            next = next.inc(); // skip closing quote
+            next = next.inc(quote); // skip closing quote
             closed = true;
             break;
           }
           Some('\n') => next = next.inc_nl(),
-          Some(_) => next = next.inc(),
+          Some(ch) => next = next.inc(ch),
           None => break, // unclosed — parser will handle the error
         }
       }
 
-      let content_start = cursor.inc().here();
+      let content_start = cursor.inc(quote).here();
       let content_end = if closed {
         next.here() - 1
       } else {
@@ -355,7 +355,7 @@ impl<'file> Lexer<'file> {
         next = if c == '\n' {
           next.inc_nl()
         } else {
-          next.inc()
+          next.inc(c)
         };
       };
 
@@ -381,7 +381,7 @@ impl<'file> Lexer<'file> {
           break;
         }
 
-        next = next.inc();
+        next = next.inc(c);
       }
 
       if next.here() == cursor.here() {
@@ -398,7 +398,8 @@ impl<'file> Lexer<'file> {
 
   fn whitespace(&mut self) -> Token<'file> {
     self.file.with_cursor(|cursor, source, file| {
-      let next = cursor.inc();
+      let c = source[cursor.here()..].chars().next().unwrap();
+      let next = cursor.inc(c);
       let text = &source[cursor.here()..next.here()];
       let span = Span::new(file, cursor.pos(), next.pos());
       (Token::new(Kind::Whitespace, span, text), next)
@@ -416,7 +417,8 @@ impl<'file> Lexer<'file> {
 
   fn symbol(&mut self, kind: Kind) -> Token<'file> {
     self.file.with_cursor(|cursor, source, file| {
-      let next = cursor.inc();
+      let c = source[cursor.here()..].chars().next().unwrap();
+      let next = cursor.inc(c);
       let text = &source[cursor.here()..next.here()];
       let span = Span::new(file, cursor.pos(), next.pos());
       (Token::new(kind, span, text), next)
@@ -840,6 +842,23 @@ mod tests {
     assert_eq!(tok.kind(), &Kind::Identifier);
     assert_eq!(tok.text(), "more");
     assert_span(&tok, (2, 1), (2, 5));
+  }
+
+  #[test]
+  fn comment_inline_advances_over_non_ascii_text() {
+    let mut lex = test_lexer("\0#�{");
+
+    let tok = lex.next();
+    assert_eq!(tok.kind(), &Kind::Identifier);
+    assert_eq!(tok.text(), "\0");
+
+    let tok = lex.next();
+    assert_eq!(tok.kind(), &Kind::InlineComment);
+    assert_eq!(tok.text(), "�{");
+    assert_span(&tok, (1, 2), (1, 5));
+
+    let tok = lex.next();
+    assert_eq!(tok.kind(), &Kind::EOF);
   }
 
   #[test]
