@@ -48,6 +48,17 @@ write_manifest() {
   assert_success
 }
 
+@test "merged_labels: includes version transition meta labels by default" {
+  write_manifest '{"org":"test","repo":"test"}'
+
+  run merged_labels
+  assert_success
+
+  local meta_labels
+  meta_labels="$(jq -r '.meta.items | keys | sort | join(",")' <<< "$output")"
+  assert_equal "$meta_labels" "experimental,promote,release,skip-changelog"
+}
+
 # ==========================================================================
 # merged_labels: flat form (extending base categories)
 # ==========================================================================
@@ -178,4 +189,92 @@ write_manifest() {
   run merged_labels
   assert_failure
   assert_output --partial "Base label file not found"
+}
+
+# ==========================================================================
+# merged_labels: computed areas integration (OPS-66)
+# ==========================================================================
+
+@test "merged_labels: injects computed areas from filesystem when areas config present" {
+  mkdir -p "$TEST_PROJ/src/parser"
+  mkdir -p "$TEST_PROJ/src/lexer"
+  write_manifest '{"areas":{"source":"src","depth":1},"labels":{}}'
+
+  run merged_labels
+  assert_success
+
+  local parser_desc
+  parser_desc="$(jq -r '.area.items.parser' <<< "$output")"
+  [[ "$parser_desc" == *"src/parser"* ]]
+}
+
+@test "merged_labels: computed areas union with manual area items" {
+  mkdir -p "$TEST_PROJ/src/parser"
+  write_manifest '{"areas":{"source":"src","depth":1},"labels":{"area":{"docs":"Documentation"}}}'
+
+  run merged_labels
+  assert_success
+
+  local docs_desc
+  docs_desc="$(jq -r '.area.items.docs' <<< "$output")"
+  assert_equal "$docs_desc" "Documentation"
+
+  local parser_desc
+  parser_desc="$(jq -r '.area.items.parser' <<< "$output")"
+  [[ "$parser_desc" == *"src/parser"* ]]
+}
+
+@test "merged_labels: computed areas win on conflict with manual items" {
+  mkdir -p "$TEST_PROJ/src/parser"
+  write_manifest '{"areas":{"source":"src","depth":1},"labels":{"area":{"parser":"Old description"}}}'
+
+  run merged_labels
+  assert_success
+
+  local parser_desc
+  parser_desc="$(jq -r '.area.items.parser' <<< "$output")"
+  [[ "$parser_desc" == *"src/parser"* ]]
+}
+
+@test "merged_labels: no areas config preserves existing behavior" {
+  write_manifest '{"labels":{"area":{"cli":"CLI tools"}}}'
+
+  run merged_labels
+  assert_success
+
+  local cli_desc
+  cli_desc="$(jq -r '.area.items.cli' <<< "$output")"
+  assert_equal "$cli_desc" "CLI tools"
+
+  local area_count
+  area_count="$(jq '.area.items | length' <<< "$output")"
+  assert_equal "$area_count" "1"
+}
+
+@test "merged_labels: areas config preserves area base color" {
+  mkdir -p "$TEST_PROJ/src/parser"
+  write_manifest '{"areas":{"source":"src","depth":1}}'
+
+  run merged_labels
+  assert_success
+
+  local color
+  color="$(jq -r '.area.color' <<< "$output")"
+  assert_equal "$color" "#4477aa"
+}
+
+@test "merged_labels: areas with overrides adds virtual areas" {
+  mkdir -p "$TEST_PROJ/src/parser"
+  write_manifest '{"areas":{"source":"src","depth":1,"overrides":{"dispatchers":{"paths":["shell/ops"],"tests":[]}}}}'
+
+  run merged_labels
+  assert_success
+
+  local disp_desc
+  disp_desc="$(jq -r '.area.items.dispatchers' <<< "$output")"
+  [[ "$disp_desc" == *"shell/ops"* ]]
+
+  local parser_desc
+  parser_desc="$(jq -r '.area.items.parser' <<< "$output")"
+  [[ "$parser_desc" == *"src/parser"* ]]
 }

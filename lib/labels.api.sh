@@ -29,10 +29,16 @@ Sync support:
   diff_labels()     -- compares desired (flat) vs actual (Forgejo) and produces create/update/archive lists
 DOC
 
+import "$SHELLOPS_DIR/lib/areas.api.sh"
+
 __labels_api__BASE_FILE="$SHELLOPS_DIR/schema/labels.base.json"
 
 :<<'DOC'
 Returns the fully merged label set as a JSON object.
+
+When the manifest defines an "areas" config, computed area labels are injected
+into the repo labels before merging. Computed areas are unioned with any
+manually declared area items (computed wins on conflict).
 
 Usage: merged_labels
 DOC
@@ -41,9 +47,32 @@ function merged_labels() {
 
   base="$(__labels_api__load_base)" || return 1
   repo_labels="$(__labels_api__load_repo_labels)"
+  repo_labels="$(__labels_api__inject_computed_areas "$repo_labels")"
 
   __labels_api__validate "$base" "$repo_labels" || return 1
   __labels_api__merge "$base" "$repo_labels"
+}
+
+function __labels_api__inject_computed_areas() {
+  local repo_labels="$1"
+
+  if ! has_areas_config; then
+    echo "$repo_labels"
+    return
+  fi
+
+  local config canonical_areas label_items
+  config="$(load_areas_config)"
+  canonical_areas="$(compute_areas "$config")" || { echo "$repo_labels"; return; }
+  label_items="$(areas_to_label_items "$canonical_areas")"
+
+  local existing_area
+  existing_area="$(jq_get "$repo_labels" '.area' '{}')"
+
+  local merged_area
+  merged_area="$(jq_merge "$existing_area" "$label_items")"
+
+  jq_set "$repo_labels" '.area' "$merged_area"
 }
 
 # ── Data loading ─────────────────────────────────────────────────────

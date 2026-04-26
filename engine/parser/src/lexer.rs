@@ -1032,6 +1032,27 @@ mod tests {
     }
   }
 
+  #[test]
+  fn slash_symbol() {
+    let mut lex = test_lexer("/");
+    let tok = lex.next();
+
+    assert_eq!(tok.kind(), &Kind::Slash);
+    assert_eq!(tok.text(), "/");
+    assert_span(&tok, (1, 1), (1, 2));
+  }
+
+  #[test]
+  fn constructs_from_existing_source_file() {
+    let file = SourceFile::new(Path::new("existing.ops"), "deploy");
+    let mut lex = Lexer::from_file(file);
+    let tok = lex.next();
+
+    assert_eq!(tok.kind(), &Kind::Identifier);
+    assert_eq!(tok.text(), "deploy");
+    assert_eq!(tok.span().file(), Path::new("existing.ops"));
+  }
+
   // --- template literal tests ---
 
   #[test]

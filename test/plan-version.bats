@@ -1,0 +1,57 @@
+#!/usr/bin/env bats
+
+setup() {
+  load helpers/setup.bash
+
+  TEST_PROJ="$(mktemp -d)"
+  export PROJ="$TEST_PROJ"
+  source "$SHELLOPS_DIR/cli/plan-version"
+
+  export CI_COMMIT_PULL_REQUEST_LABELS="type/feature"
+}
+
+teardown() {
+  rm -rf "$TEST_PROJ"
+  unset CI_COMMIT_PULL_REQUEST_LABELS
+}
+
+write_manifest() {
+  cat > "$TEST_PROJ/manifest.json" <<JSON
+{
+  "latest": "$1",
+  "stable": "$1",
+  "labels": {}
+}
+JSON
+}
+
+latest_version() {
+  echo "0.0.8"
+}
+
+@test "main: skips when manifest already has planned version" {
+  write_manifest "0.1.0"
+
+  run main
+  assert_success
+  assert_output --partial "Version already planned at 0.1.0"
+
+  local latest
+  latest="$(jq -r '.latest' "$TEST_PROJ/manifest.json")"
+  assert_equal "$latest" "0.1.0"
+}
+
+@test "main: corrects manifest when a previous run over-bumped" {
+  write_manifest "0.2.0"
+
+  run main
+  assert_success
+  assert_output --partial "Planned version: 0.2.0 -> 0.1.0"
+
+  local latest stable
+  latest="$(jq -r '.latest' "$TEST_PROJ/manifest.json")"
+  stable="$(jq -r '.stable' "$TEST_PROJ/manifest.json")"
+
+  assert_equal "$latest" "0.1.0"
+  assert_equal "$stable" "0.1.0"
+}

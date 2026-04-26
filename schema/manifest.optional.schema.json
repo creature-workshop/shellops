@@ -75,6 +75,43 @@
           }
         ]
       }
+    },
+    "areas": {
+      "type": "object",
+      "description": "Filesystem-driven area label generation. Scans source directories to auto-create area/* labels.",
+      "required": ["source", "depth"],
+      "properties": {
+        "source": {
+          "type": "string",
+          "description": "Path to the source code root within the repo (e.g. 'src/')."
+        },
+        "depth": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "How many directory levels deep to scan for area names."
+        },
+        "overrides": {
+          "type": "object",
+          "description": "Per-area overrides keyed by area name. Extends or replaces scanned areas.",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "paths": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "Source paths that belong to this area."
+              },
+              "tests": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "Test file globs to run for this area."
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": true

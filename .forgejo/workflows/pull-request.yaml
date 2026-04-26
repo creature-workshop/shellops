@@ -30,6 +30,11 @@ jobs:
     runs-on: ubuntu-22.04
     uses: ./.forgejo/workflows/_rust-security.yaml
 
+  rust-coverage:
+    name: rust-coverage
+    runs-on: ubuntu-22.04
+    uses: ./.forgejo/workflows/_rust-coverage.yaml
+
   smoke-test:
     name: smoke-test
     runs-on: ubuntu-22.04
@@ -39,4 +44,11 @@ jobs:
     name: pr-hygiene
     runs-on: ubuntu-22.04
     uses: ./.forgejo/workflows/_pr-hygiene.yaml
+    secrets: inherit
+
+  plan-version:
+    name: plan-version
+    needs: [pr-hygiene]
+    runs-on: ubuntu-22.04
+    uses: ./.forgejo/workflows/_plan-version.yaml
     secrets: inherit

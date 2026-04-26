@@ -115,6 +115,13 @@ function rust_test_workspace() {
   cargo test --workspace --no-default-features
 }
 
+function rust_coverage_workspace() {
+  local threshold="${1:-90}"
+
+  rust_cargo_install_locked cargo-tarpaulin
+  cargo tarpaulin --engine llvm --workspace --no-default-features --branch --fail-under "$threshold" --out xml
+}
+
 function rust_audit() {
   rust_cargo_install_locked cargo-audit
   cargo audit
@@ -122,8 +129,13 @@ function rust_audit() {
 
 function rust_cargo_install_locked() {
   local crate="${1:?usage: rust_cargo_install_locked <crate>}"
+  local cargo_home="${CARGO_HOME:-$HOME/.cargo}"
 
   if command -v "$crate" >/dev/null 2>&1; then
+    return 0
+  fi
+
+  if [[ -x "$cargo_home/bin/$crate" ]]; then
     return 0
   fi
 

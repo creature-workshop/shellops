@@ -47,6 +47,11 @@ jobs:
     runs-on: ubuntu-22.04
     uses: ./.forgejo/workflows/_rust-security.yaml
 
+  rust-coverage:
+    name: rust-coverage
+    runs-on: ubuntu-22.04
+    uses: ./.forgejo/workflows/_rust-coverage.yaml
+
   smoke-test:
     name: smoke-test
     runs-on: ubuntu-22.04
@@ -54,7 +59,7 @@ jobs:
 
   release:
     name: release
-    needs: [test, lint, rust-lint, rust-test, rust-security, smoke-test]
+    needs: [test, lint, rust-lint, rust-test, rust-security, rust-coverage, smoke-test]
     runs-on: ubuntu-22.04
     uses: ./.forgejo/workflows/_release.yaml
     with:

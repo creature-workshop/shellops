@@ -657,6 +657,14 @@ mod tests {
   }
 
   #[test]
+  fn error_key_displays_inner_key() {
+    assert_eq!(
+      format!("{}", ErrorKey::of("unresolved-import")),
+      "unresolved-import"
+    );
+  }
+
+  #[test]
   fn error_key_rejects_mixed_case() {
     assert!(ErrorKey::new("Upper-Case", test_span()).is_err());
   }
@@ -728,5 +736,163 @@ mod tests {
   #[test]
   fn error_code_formats_base_ten_as_hex() {
     assert_eq!(ErrorCode::hex(12), "00C");
+  }
+
+  #[test]
+  fn position_and_span_display_locations() {
+    let span = SourceSpan::new(
+      Path::new("nested/test.ops"),
+      Position::new(2, 3),
+      Position::new(2, 9),
+    );
+    let owned_span = SourceSpan::new(
+      "nested/test.ops".to_string(),
+      Position::new(2, 3),
+      Position::new(2, 9),
+    );
+
+    assert_eq!(format!("{}", Position::new(2, 3)), "2:3");
+    assert_eq!(format!("{span}"), "nested/test.ops 2:3->2:9");
+    assert_eq!(format!("{owned_span}"), "nested/test.ops 2:3->2:9");
+    assert_eq!(span.file(), Path::new("nested/test.ops"));
+    assert_eq!(owned_span.file(), "nested/test.ops");
+    assert_eq!(span.line_range(), (2, 2));
+  }
+
+  #[test]
+  fn error_origin_names_cover_all_variants() {
+    let origins = [
+      (ErrorOrigin::Syntax, "syntax"),
+      (ErrorOrigin::Semantic, "semantic"),
+      (ErrorOrigin::Type, "type"),
+      (ErrorOrigin::Dependency, "dependency"),
+      (ErrorOrigin::Emission, "emission"),
+      (ErrorOrigin::Environment, "environment"),
+      (ErrorOrigin::Operation, "operation"),
+      (ErrorOrigin::Pipeline, "pipeline"),
+      (ErrorOrigin::Unknown, "unknown"),
+    ];
+
+    for (origin, name) in origins {
+      assert_eq!(origin.as_str(), name);
+    }
+  }
+
+  #[test]
+  fn error_code_parses_internal_code() {
+    let code = ErrorCode::from_string("E00F".to_string(), test_span()).unwrap();
+
+    assert_eq!(code.to_string(), "E00F");
+  }
+
+  #[test]
+  fn error_code_rejects_empty_and_non_hex_codes() {
+    assert!(ErrorCode::from_string("".to_string(), test_span()).is_err());
+    assert!(ErrorCode::from_string("eZZZ".to_string(), test_span()).is_err());
+  }
+
+  #[test]
+  fn error_code_reads_catalog_fields_and_formats_message() {
+    let code = ErrorCode::internal(0x003);
+
+    assert_eq!(code.catalog_key(), Some("unexpected-token"));
+    assert_eq!(
+      code.catalog_message(&[("expected", "Identifier"), ("got", "EOF")]),
+      "expected Identifier, got EOF"
+    );
+    assert!(
+      code
+        .catalog_help()
+        .expect("catalog help should exist")
+        .contains("expected statement forms")
+    );
+  }
+
+  #[test]
+  fn simple_error_converts_to_minimal_diagnostic() {
+    let error = OpXError::simple(
+      ErrorKey::of("missing-step"),
+      "missing step".to_string(),
+      test_span(),
+    );
+    let diagnostic = error.to_diagnostic();
+
+    assert_eq!(diagnostic.severity, Severity::Error);
+    assert_eq!(diagnostic.code, "e000");
+    assert_eq!(diagnostic.key, "missing-step");
+    assert_eq!(diagnostic.message, "missing step");
+    assert_eq!(diagnostic.origin, Some("pipeline".to_string()));
+    assert_eq!(diagnostic.help, None);
+    assert_eq!(diagnostic.context, serde_json::Value::Null);
+    assert!(diagnostic.stack.is_empty());
+  }
+
+  #[test]
+  fn structured_error_preserves_context_help_and_stack() {
+    let error = OpXError::structured(
+      ErrorKey::of("bad-config"),
+      "bad config".to_string(),
+      "check config".to_string(),
+      Some(0x00C),
+      serde_json::json!({ "field": "path" }),
+      test_span(),
+    )
+    .with_context(serde_json::json!({ "field": "name" }))
+    .rethrow("loader".to_string());
+    let diagnostic = error.to_diagnostic();
+
+    assert_eq!(diagnostic.code, "e00C");
+    assert_eq!(diagnostic.help, Some("check config".to_string()));
+    assert_eq!(diagnostic.context, serde_json::json!({ "field": "name" }));
+    assert_eq!(diagnostic.stack, vec!["loader".to_string()]);
+  }
+
+  #[test]
+  fn diagnostic_deserialize_defaults_context_and_stack() {
+    let diagnostic: Diagnostic = serde_json::from_value(serde_json::json!({
+      "severity": "error",
+      "code": "E001",
+      "key": "invalid-error-key",
+      "message": "bad key"
+    }))
+    .expect("diagnostic should deserialize");
+
+    assert_eq!(diagnostic.context, serde_json::Value::Null);
+    assert!(diagnostic.stack.is_empty());
+    assert!(diagnostic.location.is_none());
+  }
+
+  #[test]
+  fn source_lines_handles_missing_source_and_out_of_range_locations() {
+    let location = SourceSpan::new(
+      "test.ops".to_string(),
+      Position::new(4, 1),
+      Position::new(4, 5),
+    );
+
+    assert!(source_lines_at_location(&location, None).is_none());
+    assert!(source_lines_at_location(&location, Some("one\ntwo")).is_none());
+  }
+
+  #[test]
+  fn source_lines_extracts_context_around_location() {
+    let location = SourceSpan::new(
+      "test.ops".to_string(),
+      Position::new(2, 1),
+      Position::new(2, 5),
+    );
+    let lines = source_lines_at_location(&location, Some("before\nerror\nafter"))
+      .expect("source lines should be present");
+
+    assert_eq!(lines.before, Some("before"));
+    assert_eq!(lines.error, "error");
+    assert_eq!(lines.after, Some("after"));
+  }
+
+  #[test]
+  fn fallback_render_includes_error_summary() {
+    let rendered = fallback_render(&diagnostic(), std::io::Error::other("renderer missing"));
+
+    assert!(rendered.contains("error unresolved-import (E001): renderer missing"));
   }
 }

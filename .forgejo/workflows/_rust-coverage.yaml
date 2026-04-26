@@ -1,0 +1,29 @@
+name: Rust (coverage)
+
+on:
+  workflow_call:
+
+jobs:
+  rust-coverage:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.rustup/toolchains
+            ~/.rustup/update-hashes
+            ~/.rustup/settings.toml
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin
+            engine/target
+          key: rust-engine-${{ hashFiles('engine/Cargo.lock') }}
+          restore-keys: |
+            rust-engine-
+
+      - run: ./action rust setup stable
+      - run: ./action rust coverage engine

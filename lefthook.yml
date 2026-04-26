@@ -1,4 +1,17 @@
 pre-commit:
+  parallel: true
   commands:
     shellcheck:
       run: .scripts/shellcheck
+    rust-fmt:
+      glob: "*.rs"
+      run: cargo fmt --all --check --manifest-path engine/Cargo.toml
+    rust-clippy:
+      glob: "*.rs"
+      run: cargo clippy --workspace --all-targets --no-default-features --manifest-path engine/Cargo.toml -- -D warnings
+
+pre-push:
+  commands:
+    rust-test:
+      glob: "*.rs"
+      run: cargo test --workspace --no-default-features --manifest-path engine/Cargo.toml

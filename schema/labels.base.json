@@ -44,7 +44,10 @@
   "meta": {
     "color": "#555566",
     "items": {
-      "skip-changelog": "Exclude from release notes"
+      "skip-changelog": "Exclude from release notes",
+      "experimental": "Start a prerelease dev series for the next version",
+      "promote": "Graduate prerelease one channel up (dev->alpha->beta->rc->stable)",
+      "release": "Promote any prerelease directly to stable"
     }
   },
   "area": {

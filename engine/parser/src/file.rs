@@ -120,3 +120,60 @@ impl Cursor {
     Position::new(self.line, self.column)
   }
 }
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn source_file_exposes_path_source_and_cursor() {
+    let path = Path::new("test.ops");
+    let file = SourceFile::new(path, "@release {}");
+
+    assert_eq!(file.path(), path);
+    assert_eq!(file.source(), "@release {}");
+    assert_eq!(file.cursor().here(), 0);
+    assert_eq!(file.cursor().pos(), Position::new(1, 1));
+  }
+
+  #[test]
+  fn source_file_with_cursor_updates_position() {
+    let path = Path::new("test.ops");
+    let mut file = SourceFile::new(path, "abc");
+    let text = file.with_cursor(|cursor, source, file| {
+      let ((start, end), cursor) = cursor.pop(2);
+      ((&source[start..end], file.display().to_string()), cursor)
+    });
+
+    assert_eq!(text, ("ab", "test.ops".to_string()));
+    assert_eq!(file.cursor().here(), 2);
+    assert_eq!(file.cursor().pos(), Position::new(1, 3));
+  }
+
+  #[test]
+  fn cursor_immutable_moves_return_new_positions() {
+    let cursor = Cursor::new();
+    let jumped = cursor.jump(3);
+    let newline = jumped.nl();
+    let incremented = newline.inc();
+    let next_line = incremented.inc_nl();
+
+    assert_eq!(cursor.here(), 0);
+    assert_eq!(jumped.pos(), Position::new(1, 4));
+    assert_eq!(newline.pos(), Position::new(2, 1));
+    assert_eq!(incremented.pos(), Position::new(2, 2));
+    assert_eq!(next_line.pos(), Position::new(3, 1));
+  }
+
+  #[test]
+  fn cursor_mutating_moves_update_in_place() {
+    let mut cursor = Cursor::new();
+
+    cursor.mut_jump(2);
+    cursor.mut_inc();
+    cursor.mut_nl();
+
+    assert_eq!(cursor.here(), 3);
+    assert_eq!(cursor.pos(), Position::new(2, 1));
+  }
+}

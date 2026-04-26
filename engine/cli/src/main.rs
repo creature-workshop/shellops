@@ -95,6 +95,10 @@ enum RegistryCommand {
 
 fn main() {
   let cli = Cli::parse();
+  run(cli);
+}
+
+fn run(cli: Cli) {
   let json = cli.json;
 
   match cli.command {
@@ -200,4 +204,133 @@ fn exit_with_error(error: errors::OpXError<'_>, json: bool) -> ! {
   }
 
   std::process::exit(1);
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+  use std::fs;
+
+  fn cli(args: &[&str]) -> Cli {
+    Cli::try_parse_from(args).expect("cli args should parse")
+  }
+
+  fn temp_opx_file(source: &str) -> PathBuf {
+    let path = std::env::temp_dir().join(format!(
+      "opx-cli-{}-{}.opx",
+      std::process::id(),
+      source.len()
+    ));
+    fs::write(&path, source).expect("test file should be written");
+    path
+  }
+
+  #[test]
+  fn parses_root_files_and_global_json_flag() {
+    let cli = cli(&["opc", "--json", "first.opx", "second.opx"]);
+
+    assert!(cli.json);
+    assert!(cli.command.is_none());
+    assert_eq!(
+      cli.files,
+      vec![PathBuf::from("first.opx"), PathBuf::from("second.opx")]
+    );
+  }
+
+  #[test]
+  fn parses_parse_subcommand_files() {
+    let cli = cli(&["opc", "parse", "pipeline.opx"]);
+    let Some(Command::Parse(args)) = cli.command else {
+      panic!("expected parse command");
+    };
+
+    assert_eq!(args.files, vec![PathBuf::from("pipeline.opx")]);
+  }
+
+  #[test]
+  fn parses_nested_cache_subcommands() {
+    let info = cli(&["opc", "cache", "info"]);
+    assert!(matches!(
+      info.command,
+      Some(Command::Cache {
+        command: CacheCommand::Info
+      })
+    ));
+
+    let clear = cli(&["opc", "cache", "clear"]);
+    assert!(matches!(
+      clear.command,
+      Some(Command::Cache {
+        command: CacheCommand::Clear
+      })
+    ));
+  }
+
+  #[test]
+  fn parses_nested_registry_subcommands() {
+    let find = cli(&["opc", "registry", "find", "deploy"]);
+    assert!(matches!(
+      find.command,
+      Some(Command::Registry {
+        subcommand: RegistryCommand::Find { pattern }
+      }) if pattern == "deploy"
+    ));
+
+    let list = cli(&["opc", "registry", "list"]);
+    assert!(matches!(
+      list.command,
+      Some(Command::Registry {
+        subcommand: RegistryCommand::List
+      })
+    ));
+
+    let explain = cli(&["opc", "registry", "explain", "git.bump"]);
+    assert!(matches!(
+      explain.command,
+      Some(Command::Registry {
+        subcommand: RegistryCommand::Explain { op }
+      }) if op == "git.bump"
+    ));
+  }
+
+  #[test]
+  fn parses_leaf_subcommands() {
+    let errsplain = cli(&["opc", "errsplain", "E001"]);
+    assert!(matches!(
+      errsplain.command,
+      Some(Command::Errsplain { code }) if code == "E001"
+    ));
+
+    let why = cli(&["opc", "why", "deploy"]);
+    assert!(matches!(
+      why.command,
+      Some(Command::Why { target }) if target == "deploy"
+    ));
+  }
+
+  #[test]
+  fn dispatches_non_exiting_subcommands() {
+    run(cli(&["opc", "cache", "info"]));
+    run(cli(&["opc", "cache", "clear"]));
+    run(cli(&["opc", "registry", "find", "deploy"]));
+    run(cli(&["opc", "registry", "list"]));
+    run(cli(&["opc", "registry", "explain", "git.bump"]));
+    run(cli(&["opc", "errsplain", "E001"]));
+    run(cli(&["opc", "why", "deploy"]));
+  }
+
+  #[test]
+  fn parse_command_reads_and_parses_valid_files() {
+    let path = temp_opx_file("@release {}\n");
+
+    run(Cli {
+      json: false,
+      files: Vec::new(),
+      command: Some(Command::Parse(FilesArgs {
+        files: vec![path.clone()],
+      })),
+    });
+
+    fs::remove_file(path).expect("test file should be removed");
+  }
 }

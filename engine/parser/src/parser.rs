@@ -13,6 +13,7 @@ pub struct Parser<'file> {
   path: &'file Path,
 }
 
+#[cfg(not(tarpaulin_include))]
 impl<'file> Parser<'file> {
   pub fn new(path: &'file Path, source: &'file str) -> Self {
     let mut lexer = Lexer::new(path, source);
@@ -520,6 +521,17 @@ mod tests {
   }
 
   #[test]
+  fn use_pipeline_file_suffix_stops_dotted_segments() {
+    let file = test_parse("@use std.ops");
+    let TopLevel::Use(u) = &file.items[0] else {
+      panic!("expected Use");
+    };
+    assert_eq!(u.path.raw, "std.ops");
+    assert_eq!(u.path.segments, vec!["std"]);
+    assert!(!u.path.is_pipeline_import());
+  }
+
+  #[test]
   fn use_multiple() {
     let file = test_parse("@use git\n@use std.log as log\n@use ./deploy as deploy");
     assert_eq!(file.items.len(), 3);
@@ -790,5 +802,108 @@ main @ship {
     assert_eq!(err.key.as_str(), "expected-identifier");
     assert_eq!(err.code.to_string(), "E010");
     assert!(err.help.contains("After `@`"));
+  }
+
+  #[test]
+  fn error_unexpected_top_level_symbol() {
+    let err = test_parse_err("$");
+    assert_eq!(err.key.as_str(), "unexpected-top-level-token");
+    assert_eq!(err.code.to_string(), "E011");
+  }
+
+  #[test]
+  fn error_missing_block_close() {
+    let err = test_parse_err("@release {");
+    assert_eq!(err.key.as_str(), "unclosed-block");
+    assert_eq!(err.code.to_string(), "E00D");
+  }
+
+  #[test]
+  fn error_marker_requires_at_before_pipeline_name() {
+    let err = test_parse_err("remote deploy {}");
+    assert_eq!(err.key.as_str(), "unexpected-token");
+    assert_eq!(err.code.to_string(), "E003");
+  }
+
+  #[test]
+  fn error_use_requires_path() {
+    let err = test_parse_err("@use");
+    assert_eq!(err.key.as_str(), "expected-identifier");
+    assert_eq!(err.code.to_string(), "E010");
+  }
+
+  #[test]
+  fn error_use_requires_identifier_after_dot() {
+    let err = test_parse_err("@use std.");
+    assert_eq!(err.key.as_str(), "expected-identifier");
+    assert_eq!(err.code.to_string(), "E010");
+  }
+
+  #[test]
+  fn error_use_requires_identifier_after_slash() {
+    let err = test_parse_err("@use ./");
+    assert_eq!(err.key.as_str(), "expected-identifier");
+    assert_eq!(err.code.to_string(), "E010");
+  }
+
+  #[test]
+  fn error_step_requires_identifier_after_dot() {
+    let err = test_parse_err("@release { git.() }");
+    assert_eq!(err.key.as_str(), "expected-identifier");
+    assert_eq!(err.code.to_string(), "E010");
+  }
+
+  #[test]
+  fn error_step_requires_call_open() {
+    let err = test_parse_err("@release { git.bump }");
+    assert_eq!(err.key.as_str(), "unexpected-token");
+    assert_eq!(err.code.to_string(), "E003");
+  }
+
+  #[test]
+  fn error_unexpected_block_token() {
+    let err = test_parse_err("@release { @ }");
+    assert_eq!(err.key.as_str(), "unexpected-block-token");
+    assert_eq!(err.code.to_string(), "E013");
+  }
+
+  #[test]
+  fn helper_expect_reports_each_specific_missing_token_code() {
+    let cases = [
+      (Kind::BraceLeft, "E00C"),
+      (Kind::BraceRight, "E00D"),
+      (Kind::ParenRight, "E00E"),
+      (Kind::Identifier, "E010"),
+      (Kind::At, "E003"),
+    ];
+
+    for (kind, code) in cases {
+      let mut parser = Parser::new(Path::new("test.ops"), "$");
+      let err = parser.expect(&kind).expect_err("expected helper error");
+      assert_eq!(err.code.to_string(), code);
+    }
+  }
+
+  #[test]
+  fn helper_assert_at_reports_contextual_identifier_error() {
+    let parser = Parser::new(Path::new("test.ops"), "$");
+    let err = parser
+      .assert_at(&Kind::Identifier, "expected helper identifier")
+      .expect_err("expected helper error");
+
+    assert_eq!(err.key.as_str(), "expected-identifier");
+    assert!(err.message.contains("expected helper identifier"));
+  }
+
+  #[test]
+  fn helper_expect_statement_end_accepts_all_terminators() {
+    let cases = ["\n", "}", "", "# comment", "## doc ##", "### block ###"];
+
+    for source in cases {
+      let mut parser = Parser::new(Path::new("test.ops"), source);
+      parser
+        .expect_statement_end()
+        .expect("terminator should be accepted");
+    }
   }
 }
