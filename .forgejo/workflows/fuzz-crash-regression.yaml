@@ -1,0 +1,44 @@
+name: fuzz-crash-regression
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  lexer:
+    name: lexer
+    if: ${{ startsWith(github.head_ref, 'automation/fuzz-lexer-') }}
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.rustup/toolchains
+            ~/.rustup/update-hashes
+            ~/.rustup/settings.toml
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin
+            engine/target
+            engine/parser/fuzz/target
+          key: rust-fuzz-regression-${{ hashFiles('engine/Cargo.lock', 'engine/parser/fuzz/Cargo.toml') }}
+          restore-keys: |
+            rust-fuzz-regression-
+
+      - name: setup-shellops
+        run: |
+          echo "PROJ=$(pwd)" >> $GITHUB_ENV
+          echo "SHELLOPS_DIR=$(pwd)" >> $GITHUB_ENV
+
+      - name: setup-rust
+        run: ./action rust setup nightly
+
+      - name: check-fuzz-target
+        run: ./action rust fuzz check engine/parser lexer
+
+      - name: replay-corpus
+        run: ./action rust fuzz replay engine/parser lexer

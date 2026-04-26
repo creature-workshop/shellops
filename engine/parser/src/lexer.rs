@@ -384,6 +384,11 @@ impl<'file> Lexer<'file> {
         next = next.inc();
       }
 
+      if next.here() == cursor.here() {
+        let c = src[cursor.here()..].chars().next().unwrap();
+        next = next.jump(c.len_utf8());
+      }
+
       let text = &src[cursor.here()..next.here()];
       let span = Span::new(file, cursor.pos(), next.pos());
 
@@ -800,6 +805,21 @@ mod tests {
     let tok = lex.next();
     assert_eq!(tok.kind(), &Kind::Colon);
     assert_span(&tok, (1, 5), (1, 6));
+  }
+
+  #[test]
+  fn identifier_fallback_advances_for_unknown_symbol() {
+    let mut lex = test_lexer("\n&");
+    let tok = lex.next();
+    assert_eq!(tok.kind(), &Kind::Newline);
+
+    let tok = lex.next();
+    assert_eq!(tok.kind(), &Kind::Identifier);
+    assert_eq!(tok.text(), "&");
+    assert_span(&tok, (2, 1), (2, 2));
+
+    let tok = lex.next();
+    assert_eq!(tok.kind(), &Kind::EOF);
   }
 
   #[test]
