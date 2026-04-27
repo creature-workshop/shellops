@@ -37,7 +37,7 @@ Three cadences, each with a distinct role:
 
 1. **Nightly (20–30 minutes per target):** novel input exploration. If a crash is found, CI creates a branch with the crash artifact as a regression test, opens a PR, and assigns it for fixing.
 2. **PR (regression only):** runs the existing corpus of crash cases and regression tests against the current branch. Fast — just replays known inputs. Failures block merge.
-3. **On merge (2–5 minutes per target):** regression tests first (blocking), then short novel-input exploration. Novel findings do not fail the run — they create a branch and PR with the crash artifact, same as nightly. This grows the corpus with every merge without unpredictably blocking the pipeline.
+3. **On merge (regression only):** replays the existing corpus after merge so main gets the same known-crash coverage without running novel-input exploration on every push.
 
 ### Coverage
 

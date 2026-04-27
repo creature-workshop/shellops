@@ -1,0 +1,214 @@
+name: fuzz
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 8 * * *'
+  workflow_dispatch:
+    inputs:
+      duration_minutes:
+        description: 'Novel input exploration duration, in minutes'
+        required: false
+        default: '60'
+
+jobs:
+  lexer-regression:
+    name: lexer regression
+    if: ${{ github.event_name == 'push' || (github.event_name == 'pull_request' && startsWith(github.head_ref, 'automation/fuzz-lexer-')) }}
+    runs-on: fuzz-ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.rustup/toolchains
+            ~/.rustup/update-hashes
+            ~/.rustup/settings.toml
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin
+            engine/target
+            engine/parser/fuzz/target
+          key: rust-fuzz-regression-${{ hashFiles('engine/Cargo.lock', 'engine/parser/fuzz/Cargo.toml') }}
+          restore-keys: |
+            rust-fuzz-regression-
+
+      - name: setup-shellops
+        run: |
+          echo "PROJ=$(pwd)" >> $GITHUB_ENV
+          echo "SHELLOPS_DIR=$(pwd)" >> $GITHUB_ENV
+
+      - name: setup-rust
+        run: ./action rust setup nightly
+
+      - name: check-fuzz-target
+        run: ./action rust fuzz check engine/parser lexer
+
+      - name: replay-corpus
+        run: ./action rust fuzz replay engine/parser lexer
+
+  parser-regression:
+    name: parser regression
+    if: ${{ github.event_name == 'push' || (github.event_name == 'pull_request' && startsWith(github.head_ref, 'automation/fuzz-parser-')) }}
+    runs-on: fuzz-ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.rustup/toolchains
+            ~/.rustup/update-hashes
+            ~/.rustup/settings.toml
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin
+            engine/target
+            engine/parser/fuzz/target
+          key: rust-fuzz-regression-${{ hashFiles('engine/Cargo.lock', 'engine/parser/fuzz/Cargo.toml') }}
+          restore-keys: |
+            rust-fuzz-regression-
+
+      - name: setup-shellops
+        run: |
+          echo "PROJ=$(pwd)" >> $GITHUB_ENV
+          echo "SHELLOPS_DIR=$(pwd)" >> $GITHUB_ENV
+
+      - name: setup-rust
+        run: ./action rust setup nightly
+
+      - name: check-fuzz-target
+        run: ./action rust fuzz check engine/parser parser
+
+      - name: replay-corpus
+        run: ./action rust fuzz replay engine/parser parser
+
+  lexer-explore:
+    name: lexer exploration
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    runs-on: fuzz-ubuntu-22.04
+    env:
+      FORGE_ADMIN_TOKEN: ${{ secrets.BLIZZ_TOKEN }}
+      FUZZ_DURATION_MINUTES: ${{ github.event_name == 'workflow_dispatch' && inputs.duration_minutes || '60' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          fetch-depth: 0
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.rustup/toolchains
+            ~/.rustup/update-hashes
+            ~/.rustup/settings.toml
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin
+            engine/target
+            engine/parser/fuzz/target
+          key: rust-fuzz-${{ hashFiles('engine/Cargo.lock', 'engine/parser/fuzz/Cargo.toml') }}
+          restore-keys: |
+            rust-fuzz-
+
+      - uses: actions/cache@v4
+        with:
+          path: engine/parser/fuzz/corpus/lexer
+          key: rust-fuzz-corpus-lexer-${{ github.run_id }}
+          restore-keys: |
+            rust-fuzz-corpus-lexer-
+
+      - name: setup-shellops
+        run: |
+          echo "PROJ=$(pwd)" >> $GITHUB_ENV
+          echo "SHELLOPS_DIR=$(pwd)" >> $GITHUB_ENV
+
+      - name: configure-git
+        run: ./action git config "Blizz" "blizz@kernelle-soft.com"
+
+      - name: authenticate-git
+        run: ./action git auth "blizz" "${{ secrets.BLIZZ_TOKEN }}"
+
+      - name: setup-rust
+        run: ./action rust setup nightly
+
+      - name: check-fuzz-target
+        run: ./action rust fuzz check engine/parser lexer
+
+      - name: replay-corpus
+        run: ./action rust fuzz replay engine/parser lexer
+
+      - name: explore-inputs
+        run: ./action rust fuzz explore-minutes engine/parser lexer "$FUZZ_DURATION_MINUTES"
+
+      - name: submit-crashes
+        run: ./action rust submit-fuzz-crashes engine/parser lexer main
+
+  parser-explore:
+    name: parser exploration
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    runs-on: fuzz-ubuntu-22.04
+    env:
+      FORGE_ADMIN_TOKEN: ${{ secrets.BLIZZ_TOKEN }}
+      FUZZ_DURATION_MINUTES: ${{ github.event_name == 'workflow_dispatch' && inputs.duration_minutes || '60' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          fetch-depth: 0
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.rustup/toolchains
+            ~/.rustup/update-hashes
+            ~/.rustup/settings.toml
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin
+            engine/target
+            engine/parser/fuzz/target
+          key: rust-fuzz-${{ hashFiles('engine/Cargo.lock', 'engine/parser/fuzz/Cargo.toml') }}
+          restore-keys: |
+            rust-fuzz-
+
+      - uses: actions/cache@v4
+        with:
+          path: engine/parser/fuzz/corpus/parser
+          key: rust-fuzz-corpus-parser-${{ github.run_id }}
+          restore-keys: |
+            rust-fuzz-corpus-parser-
+
+      - name: setup-shellops
+        run: |
+          echo "PROJ=$(pwd)" >> $GITHUB_ENV
+          echo "SHELLOPS_DIR=$(pwd)" >> $GITHUB_ENV
+
+      - name: configure-git
+        run: ./action git config "Blizz" "blizz@kernelle-soft.com"
+
+      - name: authenticate-git
+        run: ./action git auth "blizz" "${{ secrets.BLIZZ_TOKEN }}"
+
+      - name: setup-rust
+        run: ./action rust setup nightly
+
+      - name: check-fuzz-target
+        run: ./action rust fuzz check engine/parser parser
+
+      - name: replay-corpus
+        run: ./action rust fuzz replay engine/parser parser
+
+      - name: explore-inputs
+        run: ./action rust fuzz explore-minutes engine/parser parser "$FUZZ_DURATION_MINUTES"
+
+      - name: submit-crashes
+        run: ./action rust submit-fuzz-crashes engine/parser parser main

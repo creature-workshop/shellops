@@ -6,13 +6,13 @@ import "$SHELLOPS_DIR/lib/rust.api.sh"
 USAGE="$(cat <<EOF
 Runs cargo-fuzz checks.
 
-Usage: action rust fuzz [-h,--help] <check|replay|explore> [project-dir] [target] [seconds]
+Usage: action rust fuzz [-h,--help] <check|replay|explore|explore-minutes> [project-dir] [target] [duration]
 
 Arguments:
-  mode           Fuzz mode: check, replay, or explore.
+  mode           Fuzz mode: check, replay, explore, or explore-minutes.
   project-dir    Directory containing the fuzz package. Defaults to engine/parser.
   target         Fuzz target name. Defaults to lexer.
-  seconds        Exploration duration in seconds. Defaults to 300.
+  duration       Exploration duration. Seconds for explore, minutes for explore-minutes. Defaults to 300.
 
 Flags:
   -h, --help     Show this help text.
@@ -28,6 +28,7 @@ function main() {
     check) rust_fuzz_check "$project_dir" "$target" ;;
     replay) rust_fuzz_replay "$project_dir" "$target" ;;
     explore) rust_fuzz_explore "$project_dir" "$target" "$seconds" ;;
+    explore-minutes) rust_fuzz_explore_minutes_nonblocking "$project_dir" "$target" "$seconds" ;;
     *)
       error "Unknown fuzz mode: $mode"
       log "$USAGE"

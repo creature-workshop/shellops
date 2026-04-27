@@ -149,12 +149,43 @@ function rust_fuzz_explore() {
   local target="${2:?usage: rust_fuzz_explore <project-dir> <target> <seconds>}"
   local seconds="${3:?usage: rust_fuzz_explore <project-dir> <target> <seconds>}"
 
+  rust_fuzz_validate_positive_integer "$seconds" "seconds"
   rust_install_cargo_fuzz
   (
     cd "$project_dir" || exit
     mkdir -p "fuzz/artifacts/$target" "fuzz/corpus/$target"
     cargo +nightly fuzz run "$target" -- -max_total_time="$seconds"
   )
+}
+
+function rust_fuzz_explore_minutes() {
+  local project_dir="${1:?usage: rust_fuzz_explore_minutes <project-dir> <target> <minutes>}"
+  local target="${2:?usage: rust_fuzz_explore_minutes <project-dir> <target> <minutes>}"
+  local minutes="${3:?usage: rust_fuzz_explore_minutes <project-dir> <target> <minutes>}"
+
+  rust_fuzz_validate_positive_integer "$minutes" "minutes"
+  rust_fuzz_explore "$project_dir" "$target" "$((minutes * 60))"
+}
+
+function rust_fuzz_explore_minutes_nonblocking() {
+  local project_dir="${1:?usage: rust_fuzz_explore_minutes_nonblocking <project-dir> <target> <minutes>}"
+  local target="${2:?usage: rust_fuzz_explore_minutes_nonblocking <project-dir> <target> <minutes>}"
+  local minutes="${3:?usage: rust_fuzz_explore_minutes_nonblocking <project-dir> <target> <minutes>}"
+
+  rust_fuzz_validate_positive_integer "$minutes" "minutes"
+  if ! rust_fuzz_explore_minutes "$project_dir" "$target" "$minutes"; then
+    log "Fuzz exploration exited non-zero; continuing so crash submission can collect artifacts."
+  fi
+}
+
+function rust_fuzz_validate_positive_integer() {
+  local value="${1:?usage: rust_fuzz_validate_positive_integer <value> <label>}"
+  local label="${2:?usage: rust_fuzz_validate_positive_integer <value> <label>}"
+
+  if [[ ! "$value" =~ ^[0-9]+$ || "$value" -eq 0 ]]; then
+    error "Fuzz $label must be a positive integer: $value"
+    exit 1
+  fi
 }
 
 function rust_install_cargo_fuzz() {
