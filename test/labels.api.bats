@@ -15,6 +15,13 @@ write_manifest() {
   echo "$1" > "$TEST_PROJ/manifest.json"
 }
 
+create_source_area() {
+  local name="$1"
+
+  mkdir -p "$TEST_PROJ/src/$name"
+  touch "$TEST_PROJ/src/$name/$name.sh"
+}
+
 # ==========================================================================
 # merged_labels: backwards compatibility
 # ==========================================================================
@@ -196,8 +203,8 @@ write_manifest() {
 # ==========================================================================
 
 @test "merged_labels: injects computed areas from filesystem when areas config present" {
-  mkdir -p "$TEST_PROJ/src/parser"
-  mkdir -p "$TEST_PROJ/src/lexer"
+  create_source_area parser
+  create_source_area lexer
   write_manifest '{"areas":{"source":"src","depth":1},"labels":{}}'
 
   run merged_labels
@@ -209,7 +216,7 @@ write_manifest() {
 }
 
 @test "merged_labels: computed areas union with manual area items" {
-  mkdir -p "$TEST_PROJ/src/parser"
+  create_source_area parser
   write_manifest '{"areas":{"source":"src","depth":1},"labels":{"area":{"docs":"Documentation"}}}'
 
   run merged_labels
@@ -225,7 +232,7 @@ write_manifest() {
 }
 
 @test "merged_labels: computed areas win on conflict with manual items" {
-  mkdir -p "$TEST_PROJ/src/parser"
+  create_source_area parser
   write_manifest '{"areas":{"source":"src","depth":1},"labels":{"area":{"parser":"Old description"}}}'
 
   run merged_labels
@@ -252,7 +259,7 @@ write_manifest() {
 }
 
 @test "merged_labels: areas config preserves area base color" {
-  mkdir -p "$TEST_PROJ/src/parser"
+  create_source_area parser
   write_manifest '{"areas":{"source":"src","depth":1}}'
 
   run merged_labels
@@ -264,7 +271,7 @@ write_manifest() {
 }
 
 @test "merged_labels: areas with overrides adds virtual areas" {
-  mkdir -p "$TEST_PROJ/src/parser"
+  create_source_area parser
   write_manifest '{"areas":{"source":"src","depth":1,"overrides":{"dispatchers":{"paths":["shell/ops"],"tests":[]}}}}'
 
   run merged_labels

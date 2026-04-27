@@ -21,10 +21,20 @@ setup_fixture_dirs() {
   mkdir -p "$TEST_PROJ/src/codegen"
   mkdir -p "$TEST_PROJ/lib"
   mkdir -p "$TEST_PROJ/cli"
+  touch "$TEST_PROJ/src/parser/parser.sh"
+  touch "$TEST_PROJ/src/lexer/lexer.sh"
+  touch "$TEST_PROJ/src/codegen/codegen.sh"
+  touch "$TEST_PROJ/lib/lib.sh"
+  touch "$TEST_PROJ/cli/cli.sh"
 }
 
 write_manifest() {
   echo "$1" > "$TEST_PROJ/manifest.json"
+}
+
+write_gitignore() {
+  git -C "$TEST_PROJ" init --quiet
+  printf '%s\n' "$@" > "$TEST_PROJ/.gitignore"
 }
 
 # ==========================================================================
@@ -117,13 +127,102 @@ write_manifest() {
 }
 
 # ==========================================================================
-# scan_areas: error cases
+# scan_areas: ignored directories
 # ==========================================================================
 
-@test "scan_areas: errors on missing source directory" {
+@test "scan_areas: ignores hidden and gitignored directories at the scan depth" {
+  mkdir -p "$TEST_PROJ/.github/workflows"
+  mkdir -p "$TEST_PROJ/node_modules/pkg"
+  mkdir -p "$TEST_PROJ/vendor/pkg"
+  mkdir -p "$TEST_PROJ/target/debug"
+  write_gitignore "node_modules/" "vendor/" "target/"
+
+  run scan_areas "." 1
+  assert_success
+
+  local keys
+  keys="$(jq -r 'keys | sort | join(",")' <<< "$output")"
+  assert_equal "$keys" "cli,lib,src"
+}
+
+@test "scan_areas: prunes hidden and gitignored directories below the scan root" {
+  mkdir -p "$TEST_PROJ/src/parser/core"
+  mkdir -p "$TEST_PROJ/src/parser/.hidden/secret"
+  mkdir -p "$TEST_PROJ/src/parser/node_modules/generated"
+  touch "$TEST_PROJ/src/parser/core/core.sh"
+  touch "$TEST_PROJ/src/parser/.hidden/secret/secret.sh"
+  touch "$TEST_PROJ/src/parser/node_modules/generated/generated.sh"
+  write_gitignore "node_modules/"
+
+  run scan_areas "src" 2
+  assert_success
+
+  local keys
+  keys="$(jq -r 'keys | sort | join(",")' <<< "$output")"
+  assert_equal "$keys" "core"
+}
+
+@test "scan_areas: does not follow symlinked directories" {
+  ln -s "$TEST_PROJ/src/parser" "$TEST_PROJ/linked-parser"
+
+  run scan_areas "." 1
+  assert_success
+
+  local keys
+  keys="$(jq -r 'keys | sort | join(",")' <<< "$output")"
+  assert_equal "$keys" "cli,lib,src"
+}
+
+@test "scan_areas: skips directories with no non-ignored files" {
+  mkdir -p "$TEST_PROJ/src/empty"
+  mkdir -p "$TEST_PROJ/src/ignored-only/node_modules/pkg"
+  mkdir -p "$TEST_PROJ/src/log-only"
+  touch "$TEST_PROJ/src/ignored-only/node_modules/pkg/pkg.js"
+  touch "$TEST_PROJ/src/log-only/debug.log"
+  write_gitignore "node_modules/" "*.log"
+
+  run scan_areas "src" 1
+  assert_success
+
+  local keys
+  keys="$(jq -r 'keys | sort | join(",")' <<< "$output")"
+  assert_equal "$keys" "codegen,lexer,parser"
+}
+
+@test "scan_areas: disambiguates duplicate basenames with dashed path suffixes" {
+  mkdir -p "$TEST_PROJ/packages/server/api"
+  mkdir -p "$TEST_PROJ/packages/web/api"
+  touch "$TEST_PROJ/packages/server/api/server.sh"
+  touch "$TEST_PROJ/packages/web/api/web.sh"
+
+  run scan_areas "packages" 2
+  assert_success
+
+  local keys
+  keys="$(jq -r 'keys | sort | join(",")' <<< "$output")"
+  assert_equal "$keys" "server-api,web-api"
+
+  local server_path web_path
+  server_path="$(jq -r '."server-api".paths[0]' <<< "$output")"
+  web_path="$(jq -r '."web-api".paths[0]' <<< "$output")"
+  assert_equal "$server_path" "packages/server/api"
+  assert_equal "$web_path" "packages/web/api"
+}
+
+# ==========================================================================
+# scan_areas: empty opt-out cases
+# ==========================================================================
+
+@test "scan_areas: returns empty object for missing source directory" {
   run scan_areas "nonexistent" 1
-  assert_failure
-  assert_output --partial "not found"
+  assert_success
+  assert_output "{}"
+}
+
+@test "scan_areas: returns empty object when depth is not set" {
+  run scan_areas "src" ""
+  assert_success
+  assert_output "{}"
 }
 
 # ==========================================================================
@@ -216,6 +315,22 @@ write_manifest() {
   local keys
   keys="$(jq -r 'keys | sort | join(",")' <<< "$output")"
   assert_equal "$keys" "codegen,lexer,parser"
+}
+
+@test "compute_areas: returns empty object when source does not exist" {
+  local config='{"source":"nonexistent","depth":1,"overrides":{"virtual":{"paths":["virtual"],"tests":[]}}}'
+
+  run compute_areas "$config"
+  assert_success
+  assert_output "{}"
+}
+
+@test "compute_areas: returns empty object when depth is not set" {
+  local config='{"source":"src","overrides":{"virtual":{"paths":["virtual"],"tests":[]}}}'
+
+  run compute_areas "$config"
+  assert_success
+  assert_output "{}"
 }
 
 # ==========================================================================
