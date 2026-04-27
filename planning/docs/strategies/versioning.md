@@ -100,9 +100,12 @@ During early development, only **main** and occasional release tags may matter; 
 
 ## IR schema versioning
 
-Today the IR carries a safety check such as `$schema: ir-v1`.
+Today the IR carries a safety check and two-component schema version: `$schema: "shellops-ir"` and `ir_version: "1.0"`.
 
 - The **compiler and resolver ship as one binary** and stay **in lockstep**; internal IR evolution does not require a separate consumer migration story.
-- **Full IR schema versioning with migrations** becomes important if **third-party tools** consume the IR as a stable interchange format. That is **not planned** for the near term.
+- **Major** IR changes are breaking shape or semantic changes. **Minor** IR changes are additive fields or new component/decorator kinds.
+- **Full migration machinery** becomes important if **third-party tools** consume the IR as a stable interchange format. That is **not planned** for the near term.
 
-**Decision:** keep the current IR schema marker and coupling model **as-is** until external IR consumers force a richer versioning story.
+**Decision:** use a small `major.minor` IR version and keep the lockstep coupling model until external IR consumers force a richer versioning story.
+
+The canonical human-readable contract is [ir_schema](../ir_schema.md). Detailed IR-specific versioning rules live in [versioning-and-compatibility](../ir/versioning-and-compatibility.md).

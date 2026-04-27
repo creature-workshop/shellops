@@ -34,24 +34,58 @@ NeedRef         = '$' IDENT | '@' IDENT | IDENT
 
 ## IR representation
 
+Canonical dependency graph and safety semantics live in [dependency-and-safety](../ir/dependency-and-safety.md).
+
 ```json
 // needs-then (optional catch for dependency failures)
 {
-  "needs_then": {
-    "deps": ["install", "configure"],
-    "do": [...],
-    "catch": { "var": "error", "do": [...] }
-  }
+  "role": "branch",
+  "payload": [
+    {
+      "role": "case",
+      "payload": [
+        { "role": "need", "payload": [
+          { "role": "pipeline", "payload": "install" },
+          { "role": "pipeline", "payload": "configure" }
+        ]},
+        ...
+      ]
+    },
+    {
+      "role": "case",
+      "payload": [
+        { "role": "when", "payload": [{ "role": "failure", "payload": "previous" }] },
+        { "role": "error", "payload": "error" },
+        ...
+      ]
+    }
+  ]
 }
 
 // has/missing (non-failing dependency check)
 {
-  "has": {
-    "deps": ["install"],
-    "then": [...],
-    "missing_var": "dependencies",
-    "missing": [...]
-  }
+  "role": "branch",
+  "payload": [
+    {
+      "role": "case",
+      "payload": [
+        { "role": "when", "payload": [{ "role": "dependency-present", "payload": [
+          { "role": "pipeline", "payload": "install" }
+        ]}]},
+        ...
+      ]
+    },
+    {
+      "role": "case",
+      "payload": [
+        { "role": "when", "payload": [{ "role": "dependency-missing", "payload": [
+          { "role": "pipeline", "payload": "install" }
+        ]}]},
+        { "role": "missing-dependencies", "payload": "dependencies" },
+        ...
+      ]
+    }
+  ]
 }
 ```
 

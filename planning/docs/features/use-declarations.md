@@ -28,15 +28,20 @@ Alias           = IDENT
 
 ## IR representation
 
+Canonical import shape lives in [ir_schema](../ir_schema.md) and [sources-and-provenance](../ir/sources-and-provenance.md).
+
 ```json
 {
-  "_uses_ops": ["namespace"],
-  "_uses_pipelines": ["./path/to/pipeline"]
+  "role": "file",
+  "payload": [
+    { "role": "import", "name": "git", "payload": "registry:git" },
+    { "role": "import", "name": "validate", "payload": "file:validation.ops" }
+  ]
 }
 ```
 
-- Dotted paths contribute to `_uses_ops` (namespace / op import).
-- Paths containing `/` contribute to `_uses_pipelines` (pipeline import).
+- Dotted paths contribute to operation/namespace imports.
+- Paths containing `/` contribute to pipeline source imports.
 
 ## Implementation
 
@@ -46,13 +51,13 @@ Alias           = IDENT
 |------|----------------|
 | `ast.rs` | `File`, `TopLevel::Use` |
 | `parser.rs` | Top-level dispatch; `@use` with optional `as` |
-| `ir.rs` | `IrFile` fields `_uses_ops`, `_uses_pipelines` |
+| `ir.rs` | `IrFile` imports with namespace, source ID, and provenance |
 | `lower.rs` | Slash vs dotted path classification; alias mapping |
 
 ## Design decisions
 
 - **Cross-file:** `@use my/pipeline/a` means `a()` can invoke that pipeline’s **main** group.
-- **Path shape:** `/` in the path → pipeline import (`_uses_pipelines`). Dotted identifier chain → namespace/op import (`_uses_ops`).
+- **Path shape:** `/` in the path → pipeline source import. Dotted identifier chain → namespace/op import.
 - **Optional `as`:** Allows shorter references at call sites without renaming the source.
 
 ## Caveats

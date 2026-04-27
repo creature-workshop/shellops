@@ -33,7 +33,7 @@ CustomRef       = '(' IDENT ('.' IDENT)* ')'
 
 ## IR representation
 
-Named enum refs resolve to their variant list and emit inline in IR (e.g. `enum(alpha,beta,production)`). List types carry `list: true`, `separator`, and defaults as arrays when present. Per-key env schema in IR mirrors `DslType` (see [env-block.md](env-block.md) for env object shape).
+Canonical type and value shapes live in [values-and-types](../ir/values-and-types.md). Named enum refs resolve to their variant list and emit inline in IR. List types carry `list: true`, `separator`, and defaults as arrays when present. Per-key env schema in IR mirrors `DslType` (see [env-block.md](env-block.md) for env object shape).
 
 ## Types
 

@@ -80,16 +80,42 @@ Iterable        = STRING_LIT | TEMPLATE_LIT | '$' IDENT | Step
 
 ## IR representation
 
+Canonical control-flow node shapes live in [control-flow](../ir/control-flow.md). The examples here are feature-level sketches for parser and lowering behavior.
+
 **If (step condition)**
 
 ```json
 {
-  "if": { "op": "git.bump", "export": "VERSION" },
-  "then": [ ...steps... ],
-  "elif": [
-    { "condition": { "var": "BRANCH", "equals": "main" }, "then": [ ...steps... ] }
-  ],
-  "else": [ ...steps... ]
+  "role": "branch",
+  "payload": [
+    {
+      "role": "case",
+      "payload": [
+        { "role": "when", "payload": [
+          { "role": "call", "payload": [
+            { "role": "target", "payload": "git.bump" },
+            { "role": "args", "payload": [] }
+          ]}
+        ]},
+        { "role": "export", "payload": "VERSION" },
+        ...
+      ]
+    },
+    {
+      "role": "case",
+      "payload": [
+        { "role": "when", "payload": [
+          { "role": "expr", "payload": [
+            { "role": "op", "payload": "equals" },
+            { "role": "left", "payload": [{ "role": "var", "payload": "BRANCH" }] },
+            { "role": "right", "payload": "main" }
+          ]}
+        ]},
+        ...
+      ]
+    },
+    { "role": "default", "payload": [...] }
+  ]
 }
 ```
 
@@ -97,8 +123,22 @@ Iterable        = STRING_LIT | TEMPLATE_LIT | '$' IDENT | Step
 
 ```json
 {
-  "if": { "_cond_type": "expr", "_expr": { "op": "condition.and", "_left": {...}, "_right": {...} } },
-  "then": [ ...steps... ]
+  "role": "branch",
+  "payload": [
+    {
+      "role": "case",
+      "payload": [
+        { "role": "when", "payload": [
+          { "role": "expr", "payload": [
+            { "role": "op", "payload": "condition.and" },
+            { "role": "left", "payload": [...] },
+            { "role": "right", "payload": [...] }
+          ]}
+        ]},
+        ...
+      ]
+    }
+  ]
 }
 ```
 
@@ -106,19 +146,33 @@ Iterable        = STRING_LIT | TEMPLATE_LIT | '$' IDENT | Step
 
 ```json
 {
-  "match": "$BRANCH",
-  "arms": [
-    { "pattern": "main", "then": [...] },
-    { "pattern": "dev", "then": [...] }
-  ],
-  "default": [...]
+  "role": "branch",
+  "payload": [
+    { "role": "input", "payload": [{ "role": "var", "payload": "BRANCH" }] },
+    { "role": "case", "payload": [
+      { "role": "when", "payload": "main" },
+      ...
+    ]},
+    { "role": "case", "payload": [
+      { "role": "when", "payload": "dev" },
+      ...
+    ]},
+    { "role": "default", "payload": [...] }
+  ]
 }
 ```
 
 **Each**
 
 ```json
-{ "each": "linux darwin", "as": "$target", "do": [...] }
+{
+  "role": "loop",
+  "payload": [
+    { "role": "binding", "payload": "target" },
+    { "role": "source", "payload": "linux darwin" },
+    { "role": "body", "payload": [...] }
+  ]
+}
 ```
 
 ## Types

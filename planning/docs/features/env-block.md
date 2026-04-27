@@ -41,14 +41,48 @@ EnumDecl        = '@enum' IDENT '(' IDENT (',' IDENT)* ')'
 
 ## IR representation
 
+Canonical env field shape and source-map expectations live in [ir_schema](../ir_schema.md) and [values-and-types](../ir/values-and-types.md). This local example shows the intended env lowering surface.
+
 ```json
 {
-  "env": {
-    "KEY": { "type": "string", "default": "value" },
-    "KEY2": { "type": "int" },
-    "KEY3": null,
-    "KEY4": { "type": "enum(alpha,beta,production)", "list": true, "separator": "comma", "default": ["alpha","beta","production"] }
-  }
+  "role": "env",
+  "payload": [
+    {
+      "role": "entry",
+      "name": "KEY",
+      "payload": [
+        { "role": "type", "payload": "string" },
+        { "role": "default", "payload": "value" }
+      ]
+    },
+    {
+      "role": "entry",
+      "name": "KEY2",
+      "payload": [
+        { "role": "type", "payload": "int" }
+      ]
+    },
+    {
+      "role": "entry",
+      "name": "KEY3",
+      "payload": [
+        { "role": "type", "payload": "string" }
+      ]
+    },
+    {
+      "role": "entry",
+      "name": "KEY4",
+      "payload": [
+        { "role": "type", "payload": [
+          { "role": "name", "payload": "enum" },
+          { "role": "variants", "payload": ["alpha", "beta", "production"] },
+          { "role": "list", "payload": true },
+          { "role": "separator", "payload": "comma" }
+        ]},
+        { "role": "default", "payload": ["alpha", "beta", "production"] }
+      ]
+    }
+  ]
 }
 ```
 

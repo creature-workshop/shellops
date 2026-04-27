@@ -26,6 +26,8 @@ The **emitted scripts** (compiled output from the Rust engine) target **POSIX sh
 
 The `.op.sh` authoring API is the source language. The emitted POSIX script is the target language. All bash-isms are compiled away.
 
+The lowering → resolver boundary is the canonical [IR schema](./ir_schema.md). Its source-map and POSIX emission requirements are defined in [sources-and-provenance](./ir/sources-and-provenance.md) and [posix-emission](./ir/posix-emission.md).
+
 ```mermaid
 flowchart LR
   subgraph bash_runtime [Bash Runtime]

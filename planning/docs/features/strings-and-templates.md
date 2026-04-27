@@ -34,6 +34,8 @@ Literal         = STRING_LIT | TEMPLATE_LIT | NUMBER | 'true' | 'false'
 
 ## IR representation
 
+Canonical value and template-fragment shapes live in [values-and-types](../ir/values-and-types.md).
+
 - String literals lower to a single string value in IR / codegen (content only; quote style is not preserved).
 - Template literals are represented as a sequence of static text segments and interpolated expressions after parsing: each `{InterpolExpr}` becomes a structured fragment; the lexer only guarantees balanced `{`…`}` inside the backtick span so the parser can recover `InterpolExpr` (see Implementation).
 

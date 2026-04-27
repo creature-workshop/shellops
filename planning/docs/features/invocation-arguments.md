@@ -25,9 +25,11 @@ Atom            = Literal | VarRef | IDENT
 
 ## IR representation
 
+Canonical argument shape lives in [pipelines-and-steps](../ir/pipelines-and-steps.md) and [values-and-types](../ir/values-and-types.md).
+
 ```json
 {
-  "_invoke_args": {
+  "args": {
     "positional": ["arg1", "arg2"],
     "named": { "threshold": 80, "overrides": {"foo.sh": 50} }
   }
@@ -48,7 +50,7 @@ Atom            = Literal | VarRef | IDENT
 |-------|----------------|
 | `ast.rs` | `Invocation { positional, named }`, `ArgValue` (Scalar \| Object), `ArgExpr` (Literal \| Spread) |
 | `parser.rs` | Inside `(...)`: `key:` → named (peek `{` → object), `...` → spread, else positional |
-| `lower.rs` | Emit `_invoke_args: { positional, named }` when args present |
+| `lower.rs` | Emit `args: { positional, named }` when args present |
 
 **Validates:** bats tests for each arg form and combinations.
 

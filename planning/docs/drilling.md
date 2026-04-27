@@ -11,6 +11,8 @@
 
 The same emitted `.op.sh` files in `.opcache` are the ones assembled into standalone scripts by `scripts = {}`. Drilling and standalone generation share identical artifacts — you never run different code locally than what gets used in CI/CD.
 
+Drilling consumes the canonical [IR schema](./ir_schema.md), especially [tier-consumers](./ir/tier-consumers.md), [dependency-and-safety](./ir/dependency-and-safety.md), and [posix-emission](./ir/posix-emission.md).
+
 ### CLI surface
 
 Every generated `.op.sh` (root and group) gets a CLI flag parser and `--help`.

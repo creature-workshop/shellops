@@ -58,7 +58,7 @@ In `grammar.md`, `###` … `###` is `Comment` (allowed at `TopLevel` among other
 
 ## IR representation
 
-Doc comment text and extracted `@keyword` annotations are preserved through parse → AST and carried into emit metadata so generated `.op.sh` files can build `--help`. `@deprecated` annotations additionally produce a `"_deprecated": true` flag on the affected block/step IR, enabling compile-time call-site warnings.
+Doc comment text and extracted `@keyword` annotations are preserved through parse → AST and carried into emit metadata so generated `.op.sh` files can build `--help`. `@deprecated` annotations additionally produce explicit metadata on the affected pipeline or step IR, enabling compile-time call-site warnings.
 
 ## Runtime (bash API surface)
 

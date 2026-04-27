@@ -5,6 +5,8 @@ Each tier is buildable and testable before the next. Tiers are ordered to avoid 
 
 Feature details live in [features/](./features/). This index lists tier order and what ships in each.
 
+The canonical IR contract for lowering, resolver, emitter, and drilling consumers lives in [ir_schema](./ir_schema.md), with focused semantic notes under [ir/](./ir/).
+
 ---
 
 ### Tier 0 — Scaffold & Tokens
@@ -120,16 +122,16 @@ Pratt parser for infix conditions in `if` blocks.
 
 ### Tier 13 — Resolver: Dependency Graph
 
-Build and analyze the dependency graph from compiled IR.
+Build and analyze the dependency graph from compiled IR. The resolver consumes the canonical shape from [ir_schema](./ir_schema.md), especially [pipelines-and-steps](./ir/pipelines-and-steps.md) and [dependency-and-safety](./ir/dependency-and-safety.md).
 
 - `resolve/mod.rs`: orchestrator — read IR + registry, produce resolved plan
-- `resolve/graph.rs`: dep graph from `needs`, topo sort, cycle detection, group partitioning, terminal groups. Respect `_main`. In-file group resolution: step names matching top-level group keys → group dispatch.
+- `resolve/graph.rs`: dep graph from `needs`, topo sort, cycle detection, group partitioning, terminal groups. Respect `entrypoint`. In-file group resolution: step names matching `pipelines` keys → group dispatch.
 
 **Validates**: unit tests on ordering, cycles, terminals. Port resolve.api.bats: circular dep, missing need, duplicate entry.
 
 ### Tier 14 — Resolver: Dependencies & Env Surface
 
-- `resolve/deps.rs`: inject implicit deps from registry `dependency`/`dependency_default`. Recursive parent chains. Var-needs: `{_var: "NAME"}` → resolve to exporting entry or drop if env constant.
+- `resolve/deps.rs`: inject implicit deps from registry `dependency`/`dependency_default`. Recursive parent chains. Var-needs: `{ "var": "NAME" }` → resolve to exporting entry or drop if env constant.
 - `resolve/env.rs`: merge declaration env with op-level env from registry. Error on conflicting defaults/types. Conflicting env key names across ops are a compile error — the pipeline author must disambiguate in `env = {}`.
 
 **Validates**: unit tests on env merging, dep injection, flag disambiguation. Port resolve.api.bats: ambiguous export, missing var export.
@@ -154,6 +156,8 @@ Warnings: unused imports, dead groups, plausible typos, unused env keys.
 - `emit/json.rs`: `__json.awk` program generation for opaque JSON access (`@json`, `@file-json`, untyped `as` captures). Emits to `.opcache` for shared use; inlined for standalone scripts. Shim functions: `__json_get "$blob" "path.to.field"`, `__json_set`.
 - `emit/root.rs`: root .op.sh dispatches main group, generates typed flag parser from env surface
 - `emit/manifest.rs`: `.exports.json`
+
+Emitter tiers consume [posix-emission](./ir/posix-emission.md) and [sources-and-provenance](./ir/sources-and-provenance.md) so generated scripts can report diagnostics without depending on source files at runtime.
 
 **Validates**: generate root .op.sh, diff against bash output. Verify flattened variable access matches jq-based access for all typed ops.
 
@@ -190,7 +194,7 @@ Warnings: unused imports, dead groups, plausible typos, unused env keys.
 ### Tier 21 — Emitter: Scripts & Build
 
 - `emit/scripts.rs`: standalone script assembly (shebang + shim + inlined ops + groups + root), chmod +x
-- `ops-engine build`: discover `**/*.ops`, compile, topo-sort by `_uses_pipelines`, resolve in order. `manifest.json` ignores. `--if-changed` freshness.
+- `ops-engine build`: discover `**/*.ops`, compile, topo-sort by pipeline imports, resolve in order. `manifest.json` ignores. `--if-changed` freshness.
 
 **Validates**: standalone script round-trips, build ordering, self-bake.
 

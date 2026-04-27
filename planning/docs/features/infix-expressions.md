@@ -33,14 +33,15 @@ INFIX_OP        = (registry-driven: ops with --infix flag + symbol aliases)
 
 ## IR representation
 
+Canonical expression shape lives in [control-flow](../ir/control-flow.md).
+
 ```json
 {
   "if": {
-    "_cond_type": "expr",
-    "_expr": {
+    "expr": {
       "op": "condition.and",
-      "_left": { "op": "condition.eq", "_left": {"_var": "BRANCH"}, "_right": "main" },
-      "_right": { "op": "condition.eq", "_left": {"_var": "CI"}, "_right": "true" }
+      "left": { "op": "condition.eq", "left": {"var": "BRANCH"}, "right": "main" },
+      "right": { "op": "condition.eq", "left": {"var": "CI"}, "right": "true" }
     }
   },
   "then": [...]
@@ -60,7 +61,7 @@ INFIX_OP        = (registry-driven: ops with --infix flag + symbol aliases)
 - **registry.rs** — Build infix map from `dsl_infix` + aliases with precedence tiers.
 - **ast.rs** — `InfixExpr { op, left, right }` as a binary tree.
 - **parser.rs** — Pratt parser in `if` conditions; parentheses override precedence.
-- **lower.rs** — Emit `{"op": "condition.eq", "_left": ..., "_right": ...}` with connector ops.
+- **lower.rs** — Emit `{"op": "condition.eq", "left": ..., "right": ...}` with connector ops.
 
 **Validation:** bats tests for `==`, `&&`, `||`, precedence, parentheses, and nesting.
 

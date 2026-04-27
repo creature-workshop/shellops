@@ -139,26 +139,52 @@ User error codes are optional. When a simple `throw key "message"` is used, the 
 
 ## IR representation
 
+Canonical control-flow and value constraints live in [control-flow](../ir/control-flow.md), [values-and-types](../ir/values-and-types.md), and [sources-and-provenance](../ir/sources-and-provenance.md).
+
 ```json
 // Simple throw
-{ "throw": { "key": "hook-install-failed", "message": "Issue installing project hooks" } }
+{ "role": "throw", "payload": [
+  { "role": "key", "payload": "hook-install-failed" },
+  { "role": "message", "payload": "Issue installing project hooks" }
+]}
 
 // Rethrow
-{ "throw": { "_rethrow": "$error" } }
+{ "role": "throw", "payload": [{ "role": "var", "payload": "error" }] }
 
 // Structured throw
 {
-  "throw": {
-    "key": "deploy-failed",
-    "code": "e001",
-    "message": "deployment failed",
-    "help": "Check the datacenter's health endpoint and retry",
-    "context": { "datacenter": "$dc", "attempt": "$attempt" }
-  }
+  "role": "throw",
+  "payload": [
+    { "role": "key", "payload": "deploy-failed" },
+    { "role": "code", "payload": "e001" },
+    { "role": "message", "payload": "deployment failed" },
+    { "role": "help", "payload": "Check the datacenter's health endpoint and retry" },
+    { "role": "context", "payload": [
+      { "role": "entry", "name": "datacenter", "payload": [{ "role": "var", "payload": "dc" }] },
+      { "role": "entry", "name": "attempt", "payload": [{ "role": "var", "payload": "attempt" }] }
+    ]}
+  ]
 }
 
 // try/catch/finally
-{ "try": [...], "catch": { "var": "error", "body": [...] }, "finally": [...] }
+{
+  "role": "branch",
+  "payload": [
+    { "role": "case", "payload": [
+      { "role": "when", "payload": "always" },
+      ...
+    ]},
+    { "role": "case", "payload": [
+      { "role": "when", "payload": [{ "role": "failure", "payload": "previous" }] },
+      { "role": "error", "payload": "error" },
+      ...
+    ]},
+    { "role": "finally", "payload": [
+      { "role": "when", "payload": "always" },
+      ...
+    ]}
+  ]
+}
 ```
 
 ## Runtime

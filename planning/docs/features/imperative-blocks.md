@@ -77,12 +77,18 @@ BLOCK_OP        = (registry-driven: ops with --block flag)
 
 ## Future IR Representation
 
+Canonical pipeline, step, and block-op shapes live in [ir_schema](../ir_schema.md) and [pipelines-and-steps](../ir/pipelines-and-steps.md). The examples below are feature-level sketches.
+
 ### Pipeline groups
 
 ```json
 {
-  "_main": "group_name",
-  "group_name": [ ...steps... ]
+  "role": "pipeline",
+  "name": "group_name",
+  "payload": [
+    { "role": "entrypoint", "payload": true },
+    ...
+  ]
 }
 ```
 
@@ -90,30 +96,49 @@ BLOCK_OP        = (registry-driven: ops with --block flag)
 
 ```json
 {
-  "block_op": "std.retry",
-  "args": ["3"],
-  "body": ["bash.bats"]
+  "role": "call",
+  "payload": [
+    { "role": "target", "payload": "std.retry" },
+    { "role": "args", "payload": [{ "role": "positional", "payload": "3" }] },
+    { "role": "block", "payload": ["bash.bats"] }
+  ]
 }
 
 {
-  "block_op": "parallel.all",
-  "args": [],
-  "body": [...]
+  "role": "call",
+  "payload": [
+    { "role": "target", "payload": "parallel.all" },
+    { "role": "args", "payload": [] },
+    { "role": "block", "payload": [...] }
+  ]
 }
 
 // Nesting: block ops inside block ops
 {
-  "block_op": "std.optional",
-  "args": [],
-  "body": [{
-    "block_op": "std.timeout",
-    "args": ["600"],
-    "body": [{
-      "block_op": "std.retry",
-      "args": ["3"],
-      "body": ["infra.deploy"]
-    }]
-  }]
+  "role": "call",
+  "payload": [
+    { "role": "target", "payload": "std.optional" },
+    { "role": "args", "payload": [] },
+    { "role": "block", "payload": [
+      {
+        "role": "call",
+        "payload": [
+          { "role": "target", "payload": "std.timeout" },
+          { "role": "args", "payload": [{ "role": "positional", "payload": "600" }] },
+          { "role": "block", "payload": [
+            {
+              "role": "call",
+              "payload": [
+                { "role": "target", "payload": "std.retry" },
+                { "role": "args", "payload": [{ "role": "positional", "payload": "3" }] },
+                { "role": "block", "payload": ["infra.deploy"] }
+              ]
+            }
+          ]}
+        ]
+      }
+    ]}
+  ]
 }
 ```
 

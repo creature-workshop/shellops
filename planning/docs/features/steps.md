@@ -37,6 +37,8 @@ ExportAssign    = ENV_KEY '=' Step
 
 ## IR Representation
 
+Canonical step shape lives in [pipelines-and-steps](../ir/pipelines-and-steps.md).
+
 Bare step (string):
 
 ```json
@@ -47,14 +49,21 @@ Step with modifiers:
 
 ```json
 {
-  "op": "qualified.op.name",
-  "needs": ["dep1", {"_var": "VAR_NAME"}],
-  "export": "VERSION",
-  "name": "my_step",
-  "_invoke_args": {
-    "positional": ["arg1", "arg2"],
-    "named": { "threshold": 80 }
-  }
+  "role": "call",
+  "payload": [
+    { "role": "target", "payload": "qualified.op.name" },
+    { "role": "args", "payload": [
+      { "role": "positional", "payload": "arg1" },
+      { "role": "positional", "payload": "arg2" },
+      { "role": "named", "name": "threshold", "payload": 80 }
+    ]},
+    { "role": "need", "payload": [
+      { "role": "pipeline", "payload": "dep1" },
+      { "role": "var", "payload": "VAR_NAME" }
+    ]},
+    { "role": "export", "payload": "VERSION" },
+    { "role": "capture", "payload": "my_step" }
+  ]
 }
 ```
 
@@ -80,8 +89,8 @@ The runtime captures the return value (delivered via `@return.out` or an explici
 - `token.rs`: keyword recognition for `needs`, `export`, `as`.
 - `ast.rs`: `Step` gains `needs`, `export`, `name`.
 - `parser.rs`: after `)`, parse modifier chain. Multi-line: keep reading while parens are unbalanced.
-- `ir.rs`: `StepIr` — `Bare(String)` | `Full { op, needs, export, name, ... }`.
-- `lower.rs`: modifiers → object form (bare string when unmodified). `$VAR` in `needs` → `{"_var": "VAR"}`.
+- `ir.rs`: `StepIr` — `Bare(String)` | `Full { call, decorators, bindings, ... }`.
+- `lower.rs`: modifiers → object form (bare string when unmodified). `$VAR` in `needs` → `{"var": "VAR"}` inside a dependency decorator.
 
 ### Behavioral reference
 

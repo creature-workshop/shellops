@@ -27,12 +27,15 @@ BlockRef        = '@' IDENT | IDENT
 
 ## IR representation
 
+Canonical script field shape lives in [ir_schema](../ir_schema.md).
+
 ```json
 {
-  "_scripts": {
-    "bin/deploy": "release",
-    "bin/lint": "lint"
-  }
+  "role": "file",
+  "payload": [
+    { "role": "script", "name": "bin/deploy", "payload": "release" },
+    { "role": "script", "name": "bin/lint", "payload": "lint" }
+  ]
 }
 ```
 
@@ -44,7 +47,7 @@ BlockRef        = '@' IDENT | IDENT
 |------|----------------|
 | `ast.rs` | `TopLevel::ScriptsBlock` |
 | `parser.rs` | Parse `scripts = { ... }`; warn on `entrypoints` |
-| `lower.rs` | Lower `scripts` into `_scripts` |
+| `lower.rs` | Lower `scripts` into `role: "script"` file objects |
 
 ## Design decisions
 

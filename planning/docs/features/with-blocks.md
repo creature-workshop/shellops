@@ -16,8 +16,19 @@ WithBlock       = 'with' Step '{' Statement* '}'
 
 ## IR representation
 
+Canonical control-flow shape lives in [control-flow](../ir/control-flow.md).
+
 ```json
-{ "with": { "op": "git.sign" }, "do": [...] }
+{
+  "role": "with",
+  "payload": [
+    { "role": "call", "payload": [
+      { "role": "target", "payload": "git.sign" },
+      { "role": "args", "payload": [] }
+    ]},
+    ...
+  ]
+}
 ```
 
 ## Runtime

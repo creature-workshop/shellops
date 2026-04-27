@@ -57,14 +57,20 @@ When markers appear, one or more keywords may be listed; order is not semantical
 
 ## Future IR representation
 
-Pipeline declarations gain optional marker metadata alongside `name`, `needs`, `wants`, and body:
+Pipeline declarations lower markers and dependency clauses into normalized decorators:
+
+Canonical safety and graph-consumer details live in [dependency-and-safety](../ir/dependency-and-safety.md).
 
 ```json
 {
-  "pipeline": "nuke-and-redeploy",
-  "markers": ["remote", "dangerous"],
-  "needs": ["$VERSION"],
-  "body": [ ... ]
+  "role": "pipeline",
+  "name": "nuke-and-redeploy",
+  "payload": [
+    { "role": "safety", "payload": "remote" },
+    { "role": "safety", "payload": "dangerous" },
+    { "role": "need", "payload": [{ "role": "var", "payload": "VERSION" }] },
+    ...
+  ]
 }
 ```
 
