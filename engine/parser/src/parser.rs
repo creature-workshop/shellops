@@ -13,6 +13,36 @@ pub struct Parser<'file> {
   path: &'file Path,
 }
 
+#[derive(Debug, Clone, Copy)]
+#[repr(u16)]
+enum ParserErrorCode {
+  UnexpectedToken = 0x003,
+  MissingBlockOpen = 0x00C,
+  UnclosedBlock = 0x00D,
+  UnclosedCall = 0x00E,
+  MissingStatementBreak = 0x00F,
+  ExpectedIdentifier = 0x010,
+  UnexpectedTopLevelToken = 0x011,
+  UnexpectedTopLevelIdent = 0x012,
+  UnexpectedBlockToken = 0x013,
+}
+
+impl ParserErrorCode {
+  fn for_expected(kind: &Kind) -> Self {
+    match kind {
+      Kind::BraceLeft => Self::MissingBlockOpen,
+      Kind::BraceRight => Self::UnclosedBlock,
+      Kind::ParenRight => Self::UnclosedCall,
+      Kind::Identifier => Self::ExpectedIdentifier,
+      _ => Self::UnexpectedToken,
+    }
+  }
+
+  fn as_u16(self) -> u16 {
+    self as u16
+  }
+}
+
 #[cfg(not(tarpaulin_include))]
 impl<'file> Parser<'file> {
   pub fn new(path: &'file Path, source: &'file str) -> Self {
@@ -61,15 +91,8 @@ impl<'file> Parser<'file> {
     if self.at(kind) {
       return Ok(self.advance());
     }
-    let code = match kind {
-      Kind::BraceLeft => 0x00C,
-      Kind::BraceRight => 0x00D,
-      Kind::ParenRight => 0x00E,
-      Kind::Identifier => 0x010,
-      _ => 0x003,
-    };
     Err(self.syntax_error(
-      code,
+      ParserErrorCode::for_expected(kind),
       &[
         ("expected", &format!("{kind:?}")),
         ("got", &format!("{:?}", self.kind())),
@@ -82,7 +105,7 @@ impl<'file> Parser<'file> {
       return Ok(());
     }
     Err(self.syntax_error(
-      0x010,
+      ParserErrorCode::ExpectedIdentifier,
       &[
         ("expected", context),
         ("got", &format!("{:?}", self.kind())),
@@ -90,8 +113,13 @@ impl<'file> Parser<'file> {
     ))
   }
 
-  fn syntax_error(&self, code: u16, params: &[(&str, &str)]) -> OpXError<'file> {
-    OpXError::from_code(code, ErrorOrigin::Syntax, params, self.current.span())
+  fn syntax_error(&self, code: ParserErrorCode, params: &[(&str, &str)]) -> OpXError<'file> {
+    OpXError::from_code(
+      code.as_u16(),
+      ErrorOrigin::Syntax,
+      params,
+      self.current.span(),
+    )
   }
 
   fn expect_statement_end(&mut self) -> Result<(), OpXError<'file>> {
@@ -103,7 +131,10 @@ impl<'file> Parser<'file> {
       | Kind::InlineComment
       | Kind::BlockComment
       | Kind::DocComment => Ok(()),
-      _ => Err(self.syntax_error(0x00F, &[("got", &format!("{:?}", self.kind()))])),
+      _ => Err(self.syntax_error(
+        ParserErrorCode::MissingStatementBreak,
+        &[("got", &format!("{:?}", self.kind()))],
+      )),
     }
   }
 
@@ -136,7 +167,10 @@ impl<'file> Parser<'file> {
       }
       Kind::At => self.parse_at_top_level(),
       Kind::Identifier => self.parse_prefixed_pipeline(),
-      _ => Err(self.syntax_error(0x011, &[("token", &format!("{:?}", self.kind()))])),
+      _ => Err(self.syntax_error(
+        ParserErrorCode::UnexpectedTopLevelToken,
+        &[("token", &format!("{:?}", self.kind()))],
+      )),
     }
   }
 
@@ -147,7 +181,7 @@ impl<'file> Parser<'file> {
 
     if !self.at(&Kind::Identifier) {
       return Err(self.syntax_error(
-        0x010,
+        ParserErrorCode::ExpectedIdentifier,
         &[
           ("expected", "identifier after @"),
           ("got", &format!("{:?}", self.kind())),
@@ -202,7 +236,10 @@ impl<'file> Parser<'file> {
     }
 
     if markers.is_empty() && !is_main {
-      return Err(self.syntax_error(0x012, &[("ident", &format!("{:?}", self.current.text()))]));
+      return Err(self.syntax_error(
+        ParserErrorCode::UnexpectedTopLevelIdent,
+        &[("ident", &format!("{:?}", self.current.text()))],
+      ));
     }
 
     self.expect(&Kind::At)?;
@@ -380,7 +417,10 @@ impl<'file> Parser<'file> {
         Ok(ast::Statement::Comment(self.parse_comment()))
       }
       Kind::Identifier => self.parse_step(),
-      _ => Err(self.syntax_error(0x013, &[("token", &format!("{:?}", self.kind()))])),
+      _ => Err(self.syntax_error(
+        ParserErrorCode::UnexpectedBlockToken,
+        &[("token", &format!("{:?}", self.kind()))],
+      )),
     }
   }
 
@@ -395,14 +435,154 @@ impl<'file> Parser<'file> {
     }
 
     self.skip_whitespace();
-    self.expect(&Kind::ParenLeft)?;
-    self.skip_trivia();
-    self.expect(&Kind::ParenRight)?;
+    self.parse_step_invocation()?;
+    let (needs, wants, export, name) = self.parse_step_modifiers()?;
 
     Ok(ast::Statement::Step(ast::Step {
       path,
+      needs,
+      wants,
+      export,
+      name,
       span: self.span_from(start),
     }))
+  }
+
+  fn parse_step_invocation(&mut self) -> Result<(), OpXError<'file>> {
+    self.expect(&Kind::ParenLeft)?;
+    let mut paren_depth = 1;
+
+    while paren_depth > 0 {
+      match self.kind() {
+        Kind::ParenLeft => {
+          paren_depth += 1;
+          self.advance();
+        }
+        Kind::ParenRight => {
+          paren_depth -= 1;
+          self.advance();
+        }
+        Kind::EOF => {
+          return Err(self.syntax_error(
+            ParserErrorCode::UnclosedCall,
+            &[
+              ("expected", "ParenRight"),
+              ("got", &format!("{:?}", self.kind())),
+            ],
+          ));
+        }
+        _ => {
+          self.advance();
+        }
+      }
+    }
+
+    Ok(())
+  }
+
+  fn parse_step_modifiers(
+    &mut self,
+  ) -> Result<
+    (
+      Vec<ast::NeedRef>,
+      Vec<ast::NeedRef>,
+      Option<String>,
+      Option<String>,
+    ),
+    OpXError<'file>,
+  > {
+    let mut needs = Vec::new();
+    let mut wants = Vec::new();
+    let mut export = None;
+    let mut name = None;
+
+    loop {
+      self.skip_whitespace();
+      if !self.at(&Kind::Identifier) {
+        break;
+      }
+
+      match self.current.text() {
+        "needs" => needs.extend(self.parse_need_modifier()?),
+        "wants" => wants.extend(self.parse_need_modifier()?),
+        "export" => export = Some(self.parse_named_step_modifier("export name")?),
+        "as" => name = Some(self.parse_named_step_modifier("capture name")?),
+        _ => break,
+      }
+    }
+
+    Ok((needs, wants, export, name))
+  }
+
+  fn parse_need_modifier(&mut self) -> Result<Vec<ast::NeedRef>, OpXError<'file>> {
+    self.advance();
+    self.skip_whitespace();
+    self.expect(&Kind::BracketLeft)?;
+
+    let mut refs = Vec::new();
+    loop {
+      self.skip_trivia();
+      if self.at(&Kind::BracketRight) {
+        self.advance();
+        break;
+      }
+
+      if self.at_eof() {
+        return Err(self.syntax_error(
+          ParserErrorCode::UnexpectedToken,
+          &[
+            ("expected", "BracketRight"),
+            ("got", &format!("{:?}", self.kind())),
+          ],
+        ));
+      }
+
+      refs.push(self.parse_need_ref()?);
+      self.skip_trivia();
+      if self.at(&Kind::Comma) {
+        self.advance();
+      }
+    }
+
+    Ok(refs)
+  }
+
+  fn parse_need_ref(&mut self) -> Result<ast::NeedRef, OpXError<'file>> {
+    match self.kind() {
+      Kind::Dollar => {
+        self.advance();
+        let name = self.expect(&Kind::Identifier)?;
+        Ok(ast::NeedRef::Var(name.text().to_string()))
+      }
+      Kind::At => {
+        self.advance();
+        let name = self.expect(&Kind::Identifier)?;
+        Ok(ast::NeedRef::Pipeline(name.text().to_string()))
+      }
+      Kind::Identifier => Ok(ast::NeedRef::Name(self.advance().text().to_string())),
+      _ => Err(self.syntax_error(
+        ParserErrorCode::ExpectedIdentifier,
+        &[
+          ("expected", "dependency reference"),
+          ("got", &format!("{:?}", self.kind())),
+        ],
+      )),
+    }
+  }
+
+  fn parse_named_step_modifier(&mut self, expected: &str) -> Result<String, OpXError<'file>> {
+    self.advance();
+    self.skip_whitespace();
+    let tok = self.expect(&Kind::Identifier).map_err(|_| {
+      self.syntax_error(
+        ParserErrorCode::ExpectedIdentifier,
+        &[
+          ("expected", expected),
+          ("got", &format!("{:?}", self.kind())),
+        ],
+      )
+    })?;
+    Ok(tok.text().to_string())
   }
 
   fn parse_comment(&mut self) -> ast::Comment {
@@ -438,7 +618,7 @@ pub fn parse<'a>(path: &'a Path, source: &'a str) -> Result<ast::File, OpXError<
 #[cfg(test)]
 mod tests {
   use super::*;
-  use ast::{CommentKind, File, PipelineMarker, Statement, TopLevel};
+  use ast::{CommentKind, File, NeedRef, PipelineMarker, Statement, TopLevel};
   use std::path::Path;
 
   fn test_parse(input: &str) -> File {
@@ -597,6 +777,128 @@ mod tests {
       panic!("expected Step");
     };
     assert_eq!(s.path, vec!["deploy"]);
+  }
+
+  #[test]
+  fn step_needs_modifier_accepts_commas() {
+    let file = test_parse("@release {\n  bash.shellcheck() needs [lint, test]\n}");
+    let TopLevel::Pipeline(b) = &file.items[0] else {
+      panic!("expected Pipeline");
+    };
+    let Statement::Step(s) = &b.block.body[0] else {
+      panic!("expected Step");
+    };
+
+    assert_eq!(
+      s.needs,
+      vec![
+        NeedRef::Name("lint".to_string()),
+        NeedRef::Name("test".to_string())
+      ]
+    );
+    assert!(s.wants.is_empty());
+  }
+
+  #[test]
+  fn step_needs_modifier_accepts_whitespace_separated_refs() {
+    let file = test_parse("@release {\n  bash.shellcheck() needs [lint test]\n}");
+    let TopLevel::Pipeline(b) = &file.items[0] else {
+      panic!("expected Pipeline");
+    };
+    let Statement::Step(s) = &b.block.body[0] else {
+      panic!("expected Step");
+    };
+
+    assert_eq!(
+      s.needs,
+      vec![
+        NeedRef::Name("lint".to_string()),
+        NeedRef::Name("test".to_string())
+      ]
+    );
+  }
+
+  #[test]
+  fn step_export_modifier() {
+    let file = test_parse("@release {\n  git.bump() export VERSION\n}");
+    let TopLevel::Pipeline(b) = &file.items[0] else {
+      panic!("expected Pipeline");
+    };
+    let Statement::Step(s) = &b.block.body[0] else {
+      panic!("expected Step");
+    };
+
+    assert_eq!(s.export, Some("VERSION".to_string()));
+    assert!(s.name.is_none());
+  }
+
+  #[test]
+  fn step_as_modifier() {
+    let file = test_parse("@release {\n  git.config() as configure\n}");
+    let TopLevel::Pipeline(b) = &file.items[0] else {
+      panic!("expected Pipeline");
+    };
+    let Statement::Step(s) = &b.block.body[0] else {
+      panic!("expected Step");
+    };
+
+    assert_eq!(s.name, Some("configure".to_string()));
+    assert!(s.export.is_none());
+  }
+
+  #[test]
+  fn step_wants_modifier_accepts_all_need_ref_forms() {
+    let file = test_parse("@release {\n  deploy() wants [cache, $VERSION, @remote-deploy]\n}");
+    let TopLevel::Pipeline(b) = &file.items[0] else {
+      panic!("expected Pipeline");
+    };
+    let Statement::Step(s) = &b.block.body[0] else {
+      panic!("expected Step");
+    };
+
+    assert_eq!(
+      s.wants,
+      vec![
+        NeedRef::Name("cache".to_string()),
+        NeedRef::Var("VERSION".to_string()),
+        NeedRef::Pipeline("remote-deploy".to_string())
+      ]
+    );
+    assert!(s.needs.is_empty());
+  }
+
+  #[test]
+  fn step_combined_modifiers() {
+    let file =
+      test_parse("@release {\n  git.bump() needs [sync] wants [notify] export VERSION as bump\n}");
+    let TopLevel::Pipeline(b) = &file.items[0] else {
+      panic!("expected Pipeline");
+    };
+    let Statement::Step(s) = &b.block.body[0] else {
+      panic!("expected Step");
+    };
+
+    assert_eq!(s.needs, vec![NeedRef::Name("sync".to_string())]);
+    assert_eq!(s.wants, vec![NeedRef::Name("notify".to_string())]);
+    assert_eq!(s.export, Some("VERSION".to_string()));
+    assert_eq!(s.name, Some("bump".to_string()));
+  }
+
+  #[test]
+  fn step_multiline_invocation_continues_until_balanced_parens() {
+    let file = test_parse(
+      "@release {\n  bash.coverage(\n    threshold: 80,\n    nested(call: other())\n  ) needs [lint]\n}",
+    );
+    let TopLevel::Pipeline(b) = &file.items[0] else {
+      panic!("expected Pipeline");
+    };
+    let Statement::Step(s) = &b.block.body[0] else {
+      panic!("expected Step");
+    };
+
+    assert_eq!(s.path, vec!["bash", "coverage"]);
+    assert_eq!(s.needs, vec![NeedRef::Name("lint".to_string())]);
+    assert_eq!(b.block.body.len(), 1);
   }
 
   // --- pipeline markers ---

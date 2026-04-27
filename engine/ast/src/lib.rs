@@ -62,6 +62,10 @@ pub enum Statement {
 #[derive(Debug, Clone)]
 pub struct Step {
   pub path: Vec<String>,
+  pub needs: Vec<NeedRef>,
+  pub wants: Vec<NeedRef>,
+  pub export: Option<String>,
+  pub name: Option<String>,
   pub span: AstSpan,
 }
 
@@ -69,6 +73,13 @@ impl Step {
   pub fn qualified_name(&self) -> String {
     self.path.join(".")
   }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum NeedRef {
+  Var(String),
+  Pipeline(String),
+  Name(String),
 }
 
 #[derive(Debug, Clone)]

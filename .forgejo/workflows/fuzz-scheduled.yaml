@@ -14,3 +14,12 @@ jobs:
       target: lexer
       seconds: '3600'
     secrets: inherit
+
+  parser:
+    name: parser
+    runs-on: ubuntu-22.04
+    uses: ./.forgejo/workflows/_rust-fuzz.yaml
+    with:
+      target: parser
+      seconds: '3600'
+    secrets: inherit
