@@ -12,6 +12,8 @@ directory-based areas, while still supporting virtual areas (overrides that
 don't map to a physical directory).
 DOC
 
+import "$SHELLOPS_DIR/lib/git.api.sh"
+
 __areas_api__EMPTY_AREAS='{}'
 
 :<<'DOC'
@@ -387,6 +389,168 @@ function compute_areas() {
 
   scanned="$(scan_areas "$source" "$depth")" || return 1
   merge_area_overrides "$scanned" "$overrides"
+}
+
+# ── Changeset matching ─────────────────────────────────────────────────
+
+:<<'DOC'
+Returns the repo-relative paths changed between two git refs as a JSON array.
+
+Uses merge-base diff syntax so PR branches are compared against the point where
+they diverged from the base branch.
+
+Usage: changeset_changed_paths "$base_ref" ["$head_ref"]
+DOC
+function changeset_changed_paths() {
+  local base_ref="${1:-}" head_ref="${2:-HEAD}"
+  local paths
+
+  if [[ -z "$base_ref" ]]; then
+    error "changeset_changed_paths: base ref is required"
+    return 1
+  fi
+
+  paths="$(git_diff_name_only_merge_base "$base_ref" "$head_ref")" || return 1
+  jq_split "$paths"
+}
+
+:<<'DOC'
+Loads the manifest areas config, diffs the git changeset, and returns affected
+area names as a deduplicated JSON array.
+
+Usage: changeset_areas "$base_ref" ["$head_ref"]
+DOC
+function changeset_areas() {
+  local base_ref="${1:-}" head_ref="${2:-HEAD}"
+  local config changed_paths
+
+  config="$(load_areas_config)"
+  if ! jq_defined "$config"; then
+    echo '[]'
+    return
+  fi
+
+  changed_paths="$(changeset_changed_paths "$base_ref" "$head_ref")" || return 1
+  changeset_areas_from_paths "$config" "$changed_paths"
+}
+
+:<<'DOC'
+Maps a JSON array of repo-relative changed paths to affected area names.
+
+Files outside areas.source are ignored. Paths are matched against the resolved
+area map from compute_areas() — the same merged object the label pipeline uses:
+filesystem scan at areas.source/depth plus areas.overrides (not the raw manifest
+slice alone). Per-area path entries may use shell-style globs such as
+"src/parser/**".
+
+Usage: changeset_areas_from_paths "$areas_config" "$changed_paths_json"
+DOC
+function changeset_areas_from_paths() {
+  local config="$1" changed_paths="$2"
+  local source depth canonical_areas affected
+
+  source="$(jq_get "$config" '.source')"
+  depth="$(jq_get "$config" '.depth')"
+
+  if ! __areas_api__is_scan_enabled "$source" "$depth"; then
+    echo '[]'
+    return
+  fi
+
+  canonical_areas="$(compute_areas "$config")" || return 1
+  affected="$(jq_reduce __areas_api__collect_path_areas "$changed_paths" '[]' "$source" "$canonical_areas")"
+  jq_sort_unique_strings "$affected"
+}
+
+function __areas_api__collect_path_areas() {
+  local acc="$1" changed_path_json="$2" source="$3" areas="$4"
+  local changed_path area_entries
+
+  changed_path="$(__areas_api__normalize_changed_path "$(jq_unwrap "$changed_path_json")")"
+  if ! __areas_api__path_in_source "$changed_path" "$source"; then
+    echo "$acc"
+    return
+  fi
+
+  area_entries="$(jq_entries "$areas")"
+  jq_reduce __areas_api__add_area_if_path_matches "$area_entries" "$acc" "$changed_path"
+}
+
+function __areas_api__add_area_if_path_matches() {
+  local acc="$1" area_entry="$2" changed_path="$3"
+  local name paths match
+
+  name="$(jq_get "$area_entry" '.key')"
+  paths="$(jq_get "$area_entry" '.value.paths' '[]')"
+  match="$(jq_find __areas_api__path_pattern_matches "$paths" "$changed_path")"
+
+  if ! jq_defined "$match" || jq_array_contains_string "$acc" "$name"; then
+    echo "$acc"
+    return
+  fi
+
+  jq_push "$acc" "$(jq_wrap "$name")"
+}
+
+function __areas_api__path_pattern_matches() {
+  local pattern_json="$1" changed_path="$2"
+  local pattern
+
+  pattern="$(__areas_api__normalize_changed_path "$(jq_unwrap "$pattern_json")")"
+  __areas_api__path_matches_area_pattern "$changed_path" "$pattern"
+}
+
+function __areas_api__path_matches_area_pattern() {
+  local changed_path="$1" pattern="$2"
+
+  if [[ -z "$pattern" ]]; then
+    return 1
+  fi
+
+  if __areas_api__has_glob_chars "$pattern"; then
+    # shellcheck disable=SC2053
+    # Glob match for manifest override paths (e.g. src/parser/**).
+    [[ "$changed_path" == $pattern ]]
+    return
+  fi
+
+  [[ "$changed_path" == "$pattern" || "$changed_path" == "$pattern"/* ]]
+}
+
+function __areas_api__has_glob_chars() {
+  case "$1" in
+    *[\*\?\[]*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+function __areas_api__path_in_source() {
+  local changed_path="$1" source="$2"
+  local source_prefix
+
+  source_prefix="$(__areas_api__source_prefix "$source")"
+  if [[ -z "$source_prefix" || "$source_prefix" == "." ]]; then
+    return 0
+  fi
+
+  [[ "$changed_path" == "$source_prefix" || "$changed_path" == "$source_prefix"/* ]]
+}
+
+function __areas_api__source_prefix() {
+  local source="$1"
+  local source_path source_prefix
+
+  source_path="$(__areas_api__resolve_source "$source")"
+  source_prefix="$(__areas_api__relative_path "$source_path" "$PROJ")"
+  __areas_api__normalize_changed_path "$source_prefix"
+}
+
+function __areas_api__normalize_changed_path() {
+  local path="$1"
+
+  path="${path#./}"
+  path="${path%/}"
+  echo "$path"
 }
 
 :<<'DOC'
