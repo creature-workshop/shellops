@@ -14,6 +14,7 @@ __manifest_api_file="$PROJ/manifest.json"
 declare -gA __manifest_api_cache
 declare -gA __manifest_api_schema=(
   [command_name]='."command-name"'
+  [description]=".description"
   [org]=".org"
   [repo]=".repo"
   [latest]=".latest"
