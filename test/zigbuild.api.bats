@@ -166,6 +166,25 @@ setup() {
 }
 
 # ==========================================================================
+# zigbuild_strip: Darwin skip when cross-compiling from Linux
+# ==========================================================================
+
+@test "strip: skips darwin binary when no compatible tool on linux" {
+  function xplat_os() { echo "linux"; }
+  function command() {
+    if [[ "$2" == "llvm-strip" || "$2" == "strip" ]]; then
+      return 1
+    fi
+    builtin command "$@"
+  }
+  export -f xplat_os command
+
+  run zigbuild_strip "/fake/binary" "x86_64-apple-darwin"
+  assert_success
+  assert_output --partial "no strip tool available for Mach-O binary, skipping"
+}
+
+# ==========================================================================
 # zigbuild_strip_all
 # ==========================================================================
 

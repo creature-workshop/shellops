@@ -208,9 +208,9 @@ function zigbuild_strip() {
   log "stripping ${binary}"
 
   if __zigbuild__is_darwin_triple "$triple"; then
-    __zigbuild__strip_macho "$binary"
+    __zigbuild__strip_macho "$binary" || warn "failed to strip ${binary}, continuing"
   else
-    __zigbuild__strip_elf "$binary"
+    __zigbuild__strip_elf "$binary" || warn "failed to strip ${binary}, continuing"
   fi
 }
 
@@ -226,12 +226,12 @@ function __zigbuild__strip_macho() {
     return
   fi
 
-  if command -v strip >/dev/null 2>&1; then
+  if [[ "$(xplat_os)" == "darwin" ]] && command -v strip >/dev/null 2>&1; then
     strip "$binary"
     return
   fi
 
-  log "warning: no strip tool available for Mach-O binary, skipping"
+  warn "no strip tool available for Mach-O binary, skipping"
 }
 
 function __zigbuild__strip_elf() {
