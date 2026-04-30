@@ -1,6 +1,7 @@
 # Lightweight JSON Schema validator (subset).
 # Supported: type, required, properties, items, minimum, maximum, enum,
-#            minItems, maxItems, additionalProperties (false only).
+#            minLength, maxLength, minItems, maxItems,
+#            additionalProperties (false only).
 # Unknown keywords are silently ignored — forward-compatible with richer schemas.
 #
 # On validation failure, prints the first error to stderr via halt_error(1).
@@ -29,6 +30,20 @@ def check_number(schema; path):
   if (type == "number") and (schema | has("maximum")) then
     if . > schema.maximum then
       "\(path): value \(.) exceeds maximum \(schema.maximum)" | halt_error(1)
+    else . end
+  else . end
+;
+
+def check_string(schema; path):
+  if (type == "string") and (schema | has("minLength")) then
+    if (length < schema.minLength) then
+      "\(path): string length \(length) is below minLength \(schema.minLength)" | halt_error(1)
+    else . end
+  else . end |
+
+  if (type == "string") and (schema | has("maxLength")) then
+    if (length > schema.maxLength) then
+      "\(path): string length \(length) exceeds maxLength \(schema.maxLength)" | halt_error(1)
     else . end
   else . end
 ;
@@ -86,6 +101,7 @@ def validate(schema; path):
 
   check_value(schema; path) |
   check_number(schema; path) |
+  check_string(schema; path) |
   check_object(schema; path) |
   check_array(schema; path)
 ;

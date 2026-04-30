@@ -1389,7 +1389,7 @@ SCHEMA
 @test "jq_validate: unknown schema keywords are ignored" {
   __validate_setup
   cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
-{"type":"string","minLength":3,"pattern":"^[a-z]+$","description":"lowercase word"}
+{"type":"string","pattern":"^[a-z]+$","description":"lowercase word"}
 SCHEMA
 
   run jq_validate '"hi"' "$SCHEMA_DIR/s.json"

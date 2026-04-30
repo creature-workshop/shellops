@@ -25,6 +25,40 @@ function tarball_artifact_name() {
 }
 
 : <<'DOC'
+Stages a file into the build directory layout expected by tarball_create_all.
+
+  tarball_stage "/path/to/binary" "$build_dir" "x86_64-apple-darwin"
+DOC
+function tarball_stage() {
+  local source="$1" build_dir="$2" triple="$3"
+  mkdir -p "${build_dir}/${triple}"
+  cp "$source" "${build_dir}/${triple}/"
+}
+
+: <<'DOC'
+Stages files for every triple in a JSON array. The source_callback receives
+each triple as its first argument, followed by any extra args, and should
+echo the path to the file to stage.
+
+  tarball_stage_all "$build_dir" "$triples" my_source_callback [extra_args...]
+  # callback signature: my_source_callback "x86_64-apple-darwin" [extra_args...] -> echoes path
+DOC
+function tarball_stage_all() {
+  local build_dir="$1" triples="$2" source_callback="$3"
+  shift 3
+  jq_foreach __tarball__stage_one "$triples" "$build_dir" "$source_callback" "$@"
+}
+
+function __tarball__stage_one() {
+  local triple build_dir="$2" source_callback="$3"
+  triple="$(jq_unwrap "$1")"
+  shift 3
+  local source
+  source="$("$source_callback" "$triple" "$@")"
+  tarball_stage "$source" "$build_dir" "$triple"
+}
+
+: <<'DOC'
 Packages a file or directory into a canonically-named tarball.
 
 The tarball is created in outdir. The archived content is placed

@@ -115,6 +115,24 @@ function __zigbuild__export_zig_env() {
 }
 
 : <<'DOC'
+Removes a Zig installation for the given version.
+
+  zigbuild_uninstall_zig "0.16.0"
+DOC
+function zigbuild_uninstall_zig() {
+  local version="${1:-$ZIGBUILD_DEFAULT_ZIG_VERSION}"
+  local install_dir
+  install_dir="$(__zigbuild__zig_install_dir "$version")"
+
+  if [[ -d "$install_dir" ]]; then
+    log "removing zig ${version}"
+    rm -rf "$install_dir"
+  else
+    log "zig ${version} not installed, nothing to remove"
+  fi
+}
+
+: <<'DOC'
 Installs cargo-zigbuild via cargo install.
 
   zigbuild_install_cargo_zigbuild
@@ -199,4 +217,20 @@ function zigbuild_strip() {
   fi
 
   strip "$binary"
+}
+
+: <<'DOC'
+Strips debug symbols from a binary across all target triples.
+
+  zigbuild_strip_all "mybin" '["x86_64-apple-darwin","aarch64-unknown-linux-gnu"]'
+DOC
+function zigbuild_strip_all() {
+  local bin_name="$1" triples="$2"
+  jq_foreach __zigbuild__strip_one "$triples" "$bin_name"
+}
+
+function __zigbuild__strip_one() {
+  local triple bin_name="$2"
+  triple="$(jq_unwrap "$1")"
+  zigbuild_strip "target/${triple}/release/${bin_name}"
 }

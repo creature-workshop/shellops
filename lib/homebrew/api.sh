@@ -10,6 +10,41 @@ Generates Ruby formula files for binary taps and handles
 the clone/update/commit/push cycle for tap repositories.
 DOC
 
+HOMEBREW_METADATA_SCHEMA="${SHELLOPS_DIR}/lib/homebrew/formula_metadata.schema.json"
+
+: <<'DOC'
+Builds and validates a formula metadata JSON object.
+
+Required:
+  name     - formula/binary name
+  version  - release version
+
+Optional (pass empty string to omit):
+  description - one-line description
+  homepage    - project URL
+  license     - SPDX identifier (defaults to MIT)
+  bin         - binary filename if different from name
+
+  homebrew_build_metadata "insights" "1.2.0" "Knowledge management" "https://..." "MIT" ""
+DOC
+function homebrew_build_metadata() {
+  local name="$1" version="$2"
+  local description="${3:-}" homepage="${4:-}" license="${5:-MIT}" bin_name="${6:-}"
+
+  local metadata
+  metadata="$(jq_obj '.name' "$name" '.version' "$version" '.license' "$license")"
+
+  [[ -n "$description" ]] && metadata="$(jq_set "$metadata" '.description' "$description")"
+  [[ -n "$homepage" ]]    && metadata="$(jq_set "$metadata" '.homepage' "$homepage")"
+  [[ -n "$bin_name" ]]    && metadata="$(jq_set "$metadata" '.bin' "$bin_name")"
+
+  if ! jq_validate "$metadata" "$HOMEBREW_METADATA_SCHEMA"; then
+    return 1
+  fi
+
+  echo "$metadata"
+}
+
 : <<'DOC'
 Generates a Homebrew formula (.rb) for a pre-built binary distributed
 across macOS and Linux for both x86_64 and aarch64.

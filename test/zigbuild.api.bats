@@ -95,3 +95,61 @@ setup() {
   run cat "$call_log"
   assert_output "zig objcopy -S /fake/binary /fake/binary"
 }
+
+# ==========================================================================
+# zigbuild_strip_all
+# ==========================================================================
+
+@test "strip_all: strips binary for each triple" {
+  local call_log="${BATS_TEST_TMPDIR}/strip_all_calls"
+
+  function zig() { echo "$*" >> "$call_log"; }
+  export -f zig
+
+  local triples='["x86_64-apple-darwin","aarch64-unknown-linux-gnu"]'
+  zigbuild_strip_all "mybin" "$triples"
+
+  run cat "$call_log"
+  assert_line --index 0 "objcopy -S target/x86_64-apple-darwin/release/mybin target/x86_64-apple-darwin/release/mybin"
+  assert_line --index 1 "objcopy -S target/aarch64-unknown-linux-gnu/release/mybin target/aarch64-unknown-linux-gnu/release/mybin"
+}
+
+# ==========================================================================
+# zigbuild_uninstall_zig
+# ==========================================================================
+
+@test "uninstall_zig: removes install directory" {
+  local zig_home
+  zig_home="$(mktemp -d)"
+  ZIGBUILD_ZIG_HOME="$zig_home"
+
+  function xplat_os() { echo "linux"; }
+  function xplat_arch_uname() { echo "x86_64"; }
+  export -f xplat_os xplat_arch_uname
+
+  mkdir -p "$zig_home/zig-x86_64-linux-0.16.0"
+  touch "$zig_home/zig-x86_64-linux-0.16.0/zig"
+
+  [[ -d "$zig_home/zig-x86_64-linux-0.16.0" ]]
+  zigbuild_uninstall_zig "0.16.0"
+  [[ ! -d "$zig_home/zig-x86_64-linux-0.16.0" ]]
+
+  rm -rf "$zig_home"
+  unset ZIGBUILD_ZIG_HOME
+}
+
+@test "uninstall_zig: no-op when not installed" {
+  local zig_home
+  zig_home="$(mktemp -d)"
+  ZIGBUILD_ZIG_HOME="$zig_home"
+
+  function xplat_os() { echo "linux"; }
+  function xplat_arch_uname() { echo "x86_64"; }
+  export -f xplat_os xplat_arch_uname
+
+  run zigbuild_uninstall_zig "0.16.0"
+  assert_success
+
+  rm -rf "$zig_home"
+  unset ZIGBUILD_ZIG_HOME
+}

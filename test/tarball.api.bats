@@ -220,3 +220,87 @@ setup() {
 
   rm -f "$tmpfile"
 }
+
+# ==========================================================================
+# tarball_stage
+# ==========================================================================
+
+@test "stage: copies file into triple subdirectory" {
+  local build_dir source_dir
+  build_dir="$(mktemp -d)"
+  source_dir="$(mktemp -d)"
+
+  echo "binary" > "$source_dir/mybin"
+
+  tarball_stage "$source_dir/mybin" "$build_dir" "x86_64-apple-darwin"
+
+  [[ -f "$build_dir/x86_64-apple-darwin/mybin" ]]
+  [[ "$(cat "$build_dir/x86_64-apple-darwin/mybin")" == "binary" ]]
+
+  rm -rf "$build_dir" "$source_dir"
+}
+
+@test "stage: creates triple directory if missing" {
+  local build_dir source_dir
+  build_dir="$(mktemp -d)"
+  source_dir="$(mktemp -d)"
+
+  echo "bin" > "$source_dir/mybin"
+
+  [[ ! -d "$build_dir/aarch64-unknown-linux-gnu" ]]
+  tarball_stage "$source_dir/mybin" "$build_dir" "aarch64-unknown-linux-gnu"
+  [[ -d "$build_dir/aarch64-unknown-linux-gnu" ]]
+
+  rm -rf "$build_dir" "$source_dir"
+}
+
+# ==========================================================================
+# tarball_stage_all
+# ==========================================================================
+
+@test "stage_all: stages files for each triple via callback" {
+  local build_dir source_dir
+  build_dir="$(mktemp -d)"
+  source_dir="$(mktemp -d)"
+
+  mkdir -p "$source_dir/x86_64-apple-darwin" "$source_dir/aarch64-unknown-linux-gnu"
+  echo "darwin-bin" > "$source_dir/x86_64-apple-darwin/mybin"
+  echo "linux-bin" > "$source_dir/aarch64-unknown-linux-gnu/mybin"
+
+  __test_source_callback() {
+    local triple="$1" base="$2"
+    echo "${base}/${triple}/mybin"
+  }
+
+  local triples='["x86_64-apple-darwin","aarch64-unknown-linux-gnu"]'
+
+  tarball_stage_all "$build_dir" "$triples" __test_source_callback "$source_dir"
+
+  [[ -f "$build_dir/x86_64-apple-darwin/mybin" ]]
+  [[ -f "$build_dir/aarch64-unknown-linux-gnu/mybin" ]]
+  [[ "$(cat "$build_dir/x86_64-apple-darwin/mybin")" == "darwin-bin" ]]
+  [[ "$(cat "$build_dir/aarch64-unknown-linux-gnu/mybin")" == "linux-bin" ]]
+
+  rm -rf "$build_dir" "$source_dir"
+}
+
+@test "stage_all: passes extra args through to callback" {
+  local build_dir source_dir
+  build_dir="$(mktemp -d)"
+  source_dir="$(mktemp -d)"
+
+  echo "content" > "$source_dir/custom"
+
+  __test_extra_args_callback() {
+    local triple="$1" dir="$2" name="$3"
+    echo "${dir}/${name}"
+  }
+
+  local triples='["x86_64-apple-darwin"]'
+
+  tarball_stage_all "$build_dir" "$triples" __test_extra_args_callback "$source_dir" "custom"
+
+  [[ -f "$build_dir/x86_64-apple-darwin/custom" ]]
+
+  rm -rf "$build_dir" "$source_dir"
+}

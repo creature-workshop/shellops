@@ -191,3 +191,53 @@ end'
 
   rm -rf "$bare_repo" "$checkout"
 }
+
+# ==========================================================================
+# homebrew_build_metadata
+# ==========================================================================
+
+@test "build_metadata: all fields present" {
+  local result
+  result="$(homebrew_build_metadata "insights" "1.2.0" "Knowledge management" "https://example.com" "MIT" "ins")"
+
+  assert_equal "$(jq_get "$result" '.name')" "insights"
+  assert_equal "$(jq_get "$result" '.version')" "1.2.0"
+  assert_equal "$(jq_get "$result" '.description')" "Knowledge management"
+  assert_equal "$(jq_get "$result" '.homepage')" "https://example.com"
+  assert_equal "$(jq_get "$result" '.license')" "MIT"
+  assert_equal "$(jq_get "$result" '.bin')" "ins"
+}
+
+@test "build_metadata: only required fields" {
+  local result
+  result="$(homebrew_build_metadata "mybin" "0.1.0")"
+
+  assert_equal "$(jq_get "$result" '.name')" "mybin"
+  assert_equal "$(jq_get "$result" '.version')" "0.1.0"
+  assert_equal "$(jq_get "$result" '.license')" "MIT"
+
+  local has_desc
+  has_desc="$(echo "$result" | jq 'has("description")')"
+  assert_equal "$has_desc" "false"
+}
+
+@test "build_metadata: omits empty optional fields" {
+  local result
+  result="$(homebrew_build_metadata "tool" "2.0.0" "" "" "Apache-2.0" "")"
+
+  assert_equal "$(jq_get "$result" '.license')" "Apache-2.0"
+
+  local keys
+  keys="$(echo "$result" | jq -r 'keys | join(",")')"
+  assert_equal "$keys" "license,name,version"
+}
+
+@test "build_metadata: fails when name is empty" {
+  run homebrew_build_metadata "" "1.0.0"
+  assert_failure
+}
+
+@test "build_metadata: fails when version is empty" {
+  run homebrew_build_metadata "tool" ""
+  assert_failure
+}
