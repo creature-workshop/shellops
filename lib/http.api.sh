@@ -119,7 +119,66 @@ function http_upload() {
       ;;
   esac
 
-  __http_api__execute_with_retry "POST" "$url" "$options" "${curl_args[@]}"
+  if ! __http_api__with_retry "$options" __http_api__request_attempt "POST" "$url" "${curl_args[@]}"; then
+    error "HTTP POST $url failed after retries"
+    return 1
+  fi
+}
+
+:<<'DOC'
+Downloads a file from a URL to a local path with retry on failure.
+
+Unlike http_get, this writes directly to disk via curl -o, making it
+safe for binary content (tarballs, images, etc.).
+
+Parameters:
+  url       Full download URL
+  dest      Local file path to write to
+  options   Optional JSON object with any of:
+              auth     - Authorization header value
+              retries  - Number of attempts. Defaults to 3.
+              max_time - Fixed curl --max-time in seconds.
+
+Usage:
+  http_download "$url" "/tmp/archive.tar.xz"
+  http_download "$url" "$dest" '{"retries":5}'
+DOC
+function http_download() {
+  local url="$1" dest="$2" options="${3:-{\}}"
+
+  local auth
+  auth="$(jq_get "$options" '.auth' '')"
+
+  local -a curl_args=(-fSL -o "$dest")
+
+  if [[ -n "$auth" ]]; then
+    curl_args+=(-H "Authorization: $auth")
+  fi
+
+  if ! __http_api__with_retry "$options" __http_api__download_attempt "$url" "${curl_args[@]}"; then
+    rm -f "$dest"
+    error "download failed: $url"
+    return 1
+  fi
+}
+
+function __http_api__download_attempt() {
+  local attempt="$1" retries="$2" timeout="$3" max_time="$4" url="$5"
+  shift 5
+
+  local curl_err
+  curl_err="$(mktemp)"
+
+  if curl "$@" --connect-timeout "$timeout" --max-time "$max_time" "$url" 2>"$curl_err"; then
+    rm -f "$curl_err"
+    return 0
+  fi
+
+  if [[ -s "$curl_err" ]]; then
+    warn "Attempt $attempt/$retries: $(cat "$curl_err")"
+  fi
+  rm -f "$curl_err"
+  return 1
 }
 
 :<<'DOC'
@@ -164,18 +223,60 @@ function http_request() {
     curl_args+=(--data "$body")
   fi
 
-  __http_api__execute_with_retry "$method" "$url" "$options" "${curl_args[@]}"
+  if ! __http_api__with_retry "$options" __http_api__request_attempt "$method" "$url" "${curl_args[@]}"; then
+    error "HTTP $method $url failed after retries"
+    return 1
+  fi
 }
 
-function __http_api__execute_with_retry() {
-  local method="$1" url="$2" options="$3"
-  shift 3
+function __http_api__request_attempt() {
+  local attempt="$1" retries="$2" timeout="$3" max_time="$4"
+  local method="$5" url="$6"
+  shift 6
+
+  local raw http_code result curl_err
+  curl_err="$(mktemp)"
+
+  raw="$(curl "$@" --connect-timeout "$timeout" --max-time "$max_time" "$url" 2>"$curl_err")" || true
+  http_code="$(tail -n1 <<< "$raw")"
+  result="$(sed '$d' <<< "$raw")"
+
+  if [[ "$http_code" == 2* ]]; then
+    rm -f "$curl_err"
+    echo "$result"
+    return 0
+  fi
+
+  if [[ -s "$curl_err" ]]; then
+    warn "Attempt $attempt/$retries: $(cat "$curl_err")"
+  fi
+  rm -f "$curl_err"
+
+  if [[ "$http_code" != 5* && -n "$http_code" ]]; then
+    return 2 
+  fi
+
+  return 1
+}
+
+: <<'DOC'
+Retry loop with escalating timeouts. Delegates each attempt to a callback.
+
+Callback signature:
+  callback "$attempt" "$retries" "$timeout" "$max_time" [extra_args...]
+
+Callback return codes:
+  0 — success, stop retrying
+  1 — retryable failure, try again (e.g. 5xx, network error)
+  2 — non-retryable failure, bail immediately (e.g. 4xx)
+DOC
+function __http_api__with_retry() {
+  local options="$1" callback="$2"
+  shift 2
 
   local retries max_time_override
   retries="$(jq_get "$options" '.retries' "$__http_api__RETRIES")"
   max_time_override="$(jq_get "$options" '.max_time' '')"
-
-  local raw http_code result curl_err
 
   for (( attempt = 1; attempt <= retries; attempt++ )); do
     (( attempt > 1 )) && sleep "$__http_api__COOLDOWN_SECS"
@@ -188,25 +289,15 @@ function __http_api__execute_with_retry() {
       max_time=$(( timeout * 4 ))
     fi
 
-    curl_err="$(mktemp)"
-    raw="$(curl "$@" --connect-timeout "$timeout" --max-time "$max_time" "$url" 2>"$curl_err")" || true
-    http_code="$(tail -n1 <<< "$raw")"
-    result="$(sed '$d' <<< "$raw")"
+    local rc=0
+    "$callback" "$attempt" "$retries" "$timeout" "$max_time" "$@" || rc=$?
 
-    if [[ "$http_code" == 2* ]]; then
-      rm -f "$curl_err"
-      echo "$result"
-      return 0
-    fi
-
-    if [[ -s "$curl_err" ]]; then
-      warn "Attempt $attempt/$retries: $(cat "$curl_err")"
-    fi
-    rm -f "$curl_err"
-
-    [[ "$http_code" != 5* && -n "$http_code" ]] && break
+    case $rc in
+      0) return 0 ;;
+      2) return 1 ;;
+      *) ;;
+    esac
   done
 
-  error "HTTP $method $url failed (HTTP $http_code)"
   return 1
 }
