@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-import "$SHELLOPS_DIR/lib/cross_platform.api.sh"
+import "$SHELLOPS_DIR/lib/xplat/api.sh"
 
 : <<'DOC'
 Cross-platform system package management API.
@@ -316,7 +316,7 @@ function __system_packages__expand_placeholders() {
   local str="$1"
 
   str="${str//\{distro\}/$__system_packages__distro}"
-  str="${str//\{arch\}/$(cross_platform_arch)}"
+  str="${str//\{arch\}/$(xplat_arch)}"
   str="${str//\{version\}/$__system_packages__os_version}"
   str="${str//\{codename\}/$__system_packages__os_codename}"
   echo "$str"
@@ -341,7 +341,7 @@ function __system_packages__add_repo_apt() {
     codename="$__system_packages__os_codename"
   fi
 
-  arch="$(cross_platform_arch)"
+  arch="$(xplat_arch)"
 
   sudo mkdir -p /etc/apt/keyrings
   curl -fsSL "$gpg" | sudo gpg --dearmor -o "$keyring"

@@ -112,6 +112,10 @@
         }
       },
       "additionalProperties": false
+    },
+    "build-targets": {
+      "$ref": "../lib/xplat/build_targets.schema.json",
+      "description": "Override the default build target matrix for cross-compiled release binaries."
     }
   },
   "additionalProperties": true

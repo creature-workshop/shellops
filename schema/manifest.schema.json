@@ -47,6 +47,9 @@
     "labels": {
       "$ref": "manifest.optional.schema.json#/properties/labels"
     },
+    "build-targets": {
+      "$ref": "manifest.optional.schema.json#/properties/build-targets"
+    },
     "naming": {
       "type": "object",
       "description": "Human-readable names for semver tiers, used in changelogs and release notes.",

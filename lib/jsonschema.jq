@@ -1,6 +1,6 @@
 # Lightweight JSON Schema validator (subset).
 # Supported: type, required, properties, items, minimum, maximum, enum,
-#            additionalProperties (false only).
+#            minItems, maxItems, additionalProperties (false only).
 # Unknown keywords are silently ignored — forward-compatible with richer schemas.
 #
 # On validation failure, prints the first error to stderr via halt_error(1).
@@ -63,6 +63,18 @@ def validate(schema; path):
   ;
 
   def check_array(schema; path):
+    if (type == "array") and (schema | has("minItems")) then
+      if (length < schema.minItems) then
+        "\(path): array has \(length) items, minimum is \(schema.minItems)" | halt_error(1)
+      else . end
+    else . end |
+
+    if (type == "array") and (schema | has("maxItems")) then
+      if (length > schema.maxItems) then
+        "\(path): array has \(length) items, maximum is \(schema.maxItems)" | halt_error(1)
+      else . end
+    else . end |
+
     if (type == "array") and (schema | has("items")) then
       . as $arr |
       reduce range($arr | length) as $i (

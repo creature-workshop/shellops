@@ -211,3 +211,18 @@ function rust_cargo_install_locked() {
 
   cargo install "$crate" --locked
 }
+
+: <<'DOC'
+Returns the platform-appropriate shared library filename for a given name.
+
+  rust_shared_lib_filename godot
+  # => libgodot.so  (Linux)
+  # => libgodot.dylib (macOS)
+DOC
+function rust_shared_lib_filename() {
+  local name="$1"
+  case "$(uname -s)" in
+    Darwin) echo "lib${name}.dylib" ;;
+    *)      echo "lib${name}.so" ;;
+  esac
+}

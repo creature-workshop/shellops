@@ -14,8 +14,8 @@ if command -v go >/dev/null 2>&1 && go version | grep -q "go${version} "; then
   return 0
 fi
 
-platform="$(cross_platform_os)"
-arch="$(cross_platform_arch)"
+platform="$(xplat_os)"
+arch="$(xplat_arch)"
 archive="go${version}.${platform}-${arch}.tar.gz"
 tmpdir="$(mktemp -d)"
 
