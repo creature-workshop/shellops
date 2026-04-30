@@ -585,42 +585,6 @@ function jq_concat() {
 }
 
 :<<'DOC'
-Removes duplicate strings and sorts the result lexicographically.
-
-Usage: jq_sort_unique_strings "$json_string_array"
-DOC
-function jq_sort_unique_strings() {
-  local json_array="$1"
-  local unexpected_type
-
-  unexpected_type=$(__json_api__validate_path_type "$json_array" "." "^array$")
-  if [[ -n "$unexpected_type" ]]; then
-    fatal "jq_sort_unique_strings: expected array, got '$unexpected_type'"
-    return 1
-  fi
-
-  jq -c 'unique | sort' <<< "$json_array"
-}
-
-:<<'DOC'
-Returns true (0) if a JSON array of strings contains the given string.
-
-Usage: jq_array_contains_string "$json_array" "needle"
-DOC
-function jq_array_contains_string() {
-  local json_array="$1" needle="$2"
-  local unexpected_type
-
-  unexpected_type=$(__json_api__validate_path_type "$json_array" "." "^array$")
-  if [[ -n "$unexpected_type" ]]; then
-    fatal "jq_array_contains_string: expected array, got '$unexpected_type'"
-    return 1
-  fi
-
-  jq -e --arg v "$needle" 'index($v) != null' <<< "$json_array" >/dev/null
-}
-
-:<<'DOC'
 Shallow-merges two JSON objects. Right-side wins on key conflicts.
 
 Usage: jq_merge "$object_a" "$object_b"
