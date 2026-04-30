@@ -8,6 +8,83 @@ Callers handle any pre-packaging steps (stripping, signing, etc.).
 DOC
 
 TARBALL_DEFAULT_FORMAT="tar.gz"
+TARBALL_ARTIFACTS_SCHEMA="${SHELLOPS_DIR}/lib/tarball/artifacts.schema.json"
+
+: <<'DOC'
+Validates an artifacts JSON array: checks schema conformance and verifies
+that every listed file path exists on disk.
+
+  tarball_validate_artifacts "$json"
+  tarball_validate_artifacts "$(cat artifacts.json)"
+DOC
+function tarball_validate_artifacts() {
+  local json="$1"
+
+  if ! jq_validate "$json" "$TARBALL_ARTIFACTS_SCHEMA"; then
+    return 1
+  fi
+
+  local paths
+  paths="$(jq_get "$json" '.[]')"
+
+  while IFS= read -r path; do
+    [[ -n "$path" ]] || continue
+    if [[ ! -f "$path" && ! -d "$path" ]]; then
+      error "artifact not found: $path"
+      return 1
+    fi
+  done <<< "$paths"
+}
+
+: <<'DOC'
+Validates variadic file paths and writes an artifacts.json to the given output
+directory. Prints the validated JSON array to stdout.
+
+  tarball_save_artifacts "./dist" path/to/a.tar.gz path/to/b.tar.gz
+DOC
+function tarball_save_artifacts() {
+  local outdir="$1"
+  shift
+
+  if [[ $# -eq 0 ]]; then
+    error "no artifact paths provided"
+    return 1
+  fi
+
+  local json
+  json="$(jq_arr "$@")"
+
+  if ! tarball_validate_artifacts "$json"; then
+    return 1
+  fi
+
+  mkdir -p "$outdir"
+  echo "$json" | tee "${outdir}/artifacts.json"
+}
+
+: <<'DOC'
+Reads an artifacts JSON file, validates it, and prints each path line-by-line.
+
+  mapfile -t paths < <(tarball_load_artifacts "./dist/artifacts.json")
+DOC
+function tarball_load_artifacts() {
+  local file="$1"
+
+  if [[ ! -f "$file" ]]; then
+    error "artifacts file not found: $file"
+    return 1
+  fi
+
+  local json
+  json="$(<"$file")"
+
+  if ! tarball_validate_artifacts "$json"; then
+    error "invalid artifacts file: $file"
+    return 1
+  fi
+
+  jq_get "$json" '.[]'
+}
 
 : <<'DOC'
 Returns the canonical artifact filename for a release tarball.
@@ -25,20 +102,27 @@ function tarball_artifact_name() {
 }
 
 : <<'DOC'
-Stages a file into the build directory layout expected by tarball_create_all.
+Stages a file or directory into the build directory layout expected by
+tarball_create_all.
 
   tarball_stage "/path/to/binary" "$build_dir" "x86_64-apple-darwin"
+  tarball_stage "/path/to/dir" "$build_dir" "x86_64-apple-darwin"
 DOC
 function tarball_stage() {
   local source="$1" build_dir="$2" triple="$3"
   mkdir -p "${build_dir}/${triple}"
-  cp "$source" "${build_dir}/${triple}/"
+
+  if [[ -d "$source" ]]; then
+    cp -r "$source" "${build_dir}/${triple}/"
+  else
+    cp "$source" "${build_dir}/${triple}/"
+  fi
 }
 
 : <<'DOC'
-Stages files for every triple in a JSON array. The source_callback receives
-each triple as its first argument, followed by any extra args, and should
-echo the path to the file to stage.
+Stages a file or directory for every triple in a JSON array. The
+source_callback receives each triple as its first argument, followed by any
+extra args, and should echo the path to the artifact to stage.
 
   tarball_stage_all "$build_dir" "$triples" my_source_callback [extra_args...]
   # callback signature: my_source_callback "x86_64-apple-darwin" [extra_args...] -> echoes path
@@ -160,6 +244,11 @@ function __tarball__human_size() {
   local bytes_per_kb=1024
   local bytes_per_mb=$(( 1024 * 1024 ))
   local bytes_per_gb=$(( 1024 * 1024 * 1024 ))
+
+  if [[ ! -f "$file" ]]; then
+    error "not a file: $file"
+    return 1
+  fi
 
   local bytes
   bytes="$(stat --printf='%s' "$file" 2>/dev/null || stat -f '%z' "$file" 2>/dev/null)"

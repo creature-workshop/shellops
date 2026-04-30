@@ -5,12 +5,13 @@ source "$SHELLOPS_DIR/.envrc"
 USAGE="$(cat <<EOF
 Creates a release for the latest tag marked in the project manifest.
 
-Usage: ops publish-release [-h,--help] [-g,--github] [artifact...]
+Usage: ops publish-release [-h,--help] [-g,--github] [--artifacts <file>] [artifact...]
 
 Arguments:
   artifact        Optional artifact files to attach to the release.
 
 Flags:
+  --artifacts <f> Load artifact paths from a JSON array file (e.g. artifacts.json).
   -d, --dry-run   Puts together a dry run of a release for review.
   -g, --github    Publish to GitHub instead of Forgejo.
   -h, --help      Show this help text.
@@ -25,6 +26,7 @@ EOF
 ARG_ARTIFACTS=()
 FLAG_DRY_RUN=false
 FLAG_GITHUB=false
+FLAG_ARTIFACTS_FILE=""
 
 import \
   "$SHELLOPS_DIR/lib/manifest.api.sh" \
@@ -33,6 +35,7 @@ import \
   "$SHELLOPS_DIR/lib/github.api.sh" \
   "$SHELLOPS_DIR/lib/markdown.api.sh" \
   "$SHELLOPS_DIR/lib/releases.api.sh" \
+  "$SHELLOPS_DIR/lib/tarball/api.sh" \
   "$SHELLOPS_DIR/lib/get_date.func.sh"
 
 function main() {
@@ -75,6 +78,7 @@ function main() {
 function parse_args() {
   while [[ $# -gt 0 ]]; do
     case "$1" in
+      --artifacts) FLAG_ARTIFACTS_FILE="$2"; shift ;;
       -d|--dry-run) FLAG_DRY_RUN=true ;;
       -g|--github) FLAG_GITHUB=true ;;
       -h|--help) log "$USAGE" && exit 0 ;;
@@ -83,6 +87,21 @@ function parse_args() {
     esac
     shift
   done
+
+  if [[ -n "$FLAG_ARTIFACTS_FILE" ]]; then
+    load_artifacts_from_json "$FLAG_ARTIFACTS_FILE"
+  fi
+}
+
+function load_artifacts_from_json() {
+  local file="$1"
+  local paths
+  paths="$(tarball_load_artifacts "$file")" || exit 1
+
+  while IFS= read -r path; do
+    [[ -n "$path" ]] || continue
+    ARG_ARTIFACTS+=("$path")
+  done <<< "$paths"
 }
 
 function require_token() {

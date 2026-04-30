@@ -41,9 +41,17 @@ function main() {
   build_dir="$(mktemp -d)"
 
   tarball_stage_all "$build_dir" "$triples" __cargo_release_path "$bin_name"
-  tarball_create_all "$build_dir" "$bin_name" "$version" "$outdir"
+
+  local artifacts_json
+  artifacts_json="$(tarball_create_all "$build_dir" "$bin_name" "$version" "$outdir")"
 
   rm -rf "$build_dir"
+
+  local artifact_paths=()
+  mapfile -t artifact_paths < <(jq_get "$artifacts_json" '.[]')
+
+  tarball_save_artifacts "$outdir" "${artifact_paths[@]}"
+  log "wrote ${outdir}/artifacts.json"
 }
 
 function validate_args() {
