@@ -196,15 +196,46 @@ function __zigbuild__build_one() {
 }
 
 : <<'DOC'
-Strips a binary of debug symbols. Uses zig objcopy for cross-arch
-safety, falling back to llvm-strip or system strip.
+Strips a binary of debug symbols. Detects Mach-O vs ELF and picks
+the right tool: llvm-strip for Darwin, zig objcopy for ELF, with
+fallbacks to each other and system strip.
 
-  zigbuild_strip "target/x86_64-apple-darwin/release/mybin"
+  zigbuild_strip "target/x86_64-apple-darwin/release/mybin" "x86_64-apple-darwin"
 DOC
 function zigbuild_strip() {
-  local binary="$1"
+  local binary="$1" triple="${2:-}"
 
   log "stripping ${binary}"
+
+  if __zigbuild__is_darwin_triple "$triple"; then
+    __zigbuild__strip_macho "$binary"
+  else
+    __zigbuild__strip_elf "$binary"
+  fi
+}
+
+function __zigbuild__is_darwin_triple() {
+  [[ "$1" == *-apple-darwin* ]]
+}
+
+function __zigbuild__strip_macho() {
+  local binary="$1"
+
+  if command -v llvm-strip >/dev/null 2>&1; then
+    llvm-strip "$binary"
+    return
+  fi
+
+  if command -v strip >/dev/null 2>&1; then
+    strip "$binary"
+    return
+  fi
+
+  log "warning: no strip tool available for Mach-O binary, skipping"
+}
+
+function __zigbuild__strip_elf() {
+  local binary="$1"
 
   if command -v zig >/dev/null 2>&1; then
     zig objcopy -S "$binary" "$binary"
@@ -232,5 +263,5 @@ function zigbuild_strip_all() {
 function __zigbuild__strip_one() {
   local triple bin_name="$2"
   triple="$(jq_unwrap "$1")"
-  zigbuild_strip "target/${triple}/release/${bin_name}"
+  zigbuild_strip "target/${triple}/release/${bin_name}" "$triple"
 }

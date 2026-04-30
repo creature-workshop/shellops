@@ -81,10 +81,51 @@ setup() {
 }
 
 # ==========================================================================
-# zigbuild_strip: tool selection
+# __zigbuild__is_darwin_triple
 # ==========================================================================
 
-@test "strip: prefers zig objcopy when zig is available" {
+@test "is_darwin_triple: matches x86_64-apple-darwin" {
+  run __zigbuild__is_darwin_triple "x86_64-apple-darwin"
+  assert_success
+}
+
+@test "is_darwin_triple: matches aarch64-apple-darwin" {
+  run __zigbuild__is_darwin_triple "aarch64-apple-darwin"
+  assert_success
+}
+
+@test "is_darwin_triple: rejects x86_64-unknown-linux-gnu" {
+  run __zigbuild__is_darwin_triple "x86_64-unknown-linux-gnu"
+  assert_failure
+}
+
+@test "is_darwin_triple: rejects aarch64-unknown-linux-gnu" {
+  run __zigbuild__is_darwin_triple "aarch64-unknown-linux-gnu"
+  assert_failure
+}
+
+@test "is_darwin_triple: rejects empty string" {
+  run __zigbuild__is_darwin_triple ""
+  assert_failure
+}
+
+# ==========================================================================
+# zigbuild_strip: ELF targets use zig objcopy
+# ==========================================================================
+
+@test "strip: uses zig objcopy for linux triple" {
+  local call_log="${BATS_TEST_TMPDIR}/strip_calls"
+
+  function zig() { echo "zig $*" >> "$call_log"; }
+  export -f zig
+
+  zigbuild_strip "/fake/binary" "x86_64-unknown-linux-gnu"
+
+  run cat "$call_log"
+  assert_output "zig objcopy -S /fake/binary /fake/binary"
+}
+
+@test "strip: uses zig objcopy when no triple given" {
   local call_log="${BATS_TEST_TMPDIR}/strip_calls"
 
   function zig() { echo "zig $*" >> "$call_log"; }
@@ -97,21 +138,50 @@ setup() {
 }
 
 # ==========================================================================
+# zigbuild_strip: Darwin targets use llvm-strip
+# ==========================================================================
+
+@test "strip: uses llvm-strip for darwin triple" {
+  local call_log="${BATS_TEST_TMPDIR}/strip_calls"
+
+  function llvm-strip() { echo "llvm-strip $*" >> "$call_log"; }
+  export -f llvm-strip
+
+  zigbuild_strip "/fake/binary" "x86_64-apple-darwin"
+
+  run cat "$call_log"
+  assert_output "llvm-strip /fake/binary"
+}
+
+@test "strip: uses llvm-strip for aarch64 darwin triple" {
+  local call_log="${BATS_TEST_TMPDIR}/strip_calls"
+
+  function llvm-strip() { echo "llvm-strip $*" >> "$call_log"; }
+  export -f llvm-strip
+
+  zigbuild_strip "/fake/binary" "aarch64-apple-darwin"
+
+  run cat "$call_log"
+  assert_output "llvm-strip /fake/binary"
+}
+
+# ==========================================================================
 # zigbuild_strip_all
 # ==========================================================================
 
-@test "strip_all: strips binary for each triple" {
+@test "strip_all: uses correct tool per triple" {
   local call_log="${BATS_TEST_TMPDIR}/strip_all_calls"
 
-  function zig() { echo "$*" >> "$call_log"; }
-  export -f zig
+  function zig() { echo "zig $*" >> "$call_log"; }
+  function llvm-strip() { echo "llvm-strip $*" >> "$call_log"; }
+  export -f zig llvm-strip
 
   local triples='["x86_64-apple-darwin","aarch64-unknown-linux-gnu"]'
   zigbuild_strip_all "mybin" "$triples"
 
   run cat "$call_log"
-  assert_line --index 0 "objcopy -S target/x86_64-apple-darwin/release/mybin target/x86_64-apple-darwin/release/mybin"
-  assert_line --index 1 "objcopy -S target/aarch64-unknown-linux-gnu/release/mybin target/aarch64-unknown-linux-gnu/release/mybin"
+  assert_line --index 0 "llvm-strip target/x86_64-apple-darwin/release/mybin"
+  assert_line --index 1 "zig objcopy -S target/aarch64-unknown-linux-gnu/release/mybin target/aarch64-unknown-linux-gnu/release/mybin"
 }
 
 # ==========================================================================
