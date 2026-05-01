@@ -39,15 +39,46 @@ jobs:
       - name: sync-labels
         run: ./action forgejo sync-labels
 
-      - name: bump-version
+      - name: reset-release-state
+        run: rm -f .version
+
+      - name: plan-version
+        id: plan-version
         run: |
           BUMP_FLAG="${{ inputs.bump != 'auto' && inputs.bump != '' && format('--{0}', inputs.bump) || '' }}"
-          VERSION=$(cli/git-bump --dry-run $BUMP_FLAG) || { echo "No bump needed, skipping release."; exit 0; }
-          ./action git version-guard "v${VERSION}" || exit 0
-          echo "$VERSION" > .version
+          VERSION=$(cli/git-bump --dry-run $BUMP_FLAG) || { echo "release_needed=false" >> "$GITHUB_OUTPUT"; echo "No bump needed, skipping release."; exit 0; }
+          echo "release_needed=true" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
+      - name: guard-version
+        id: guard-version
+        if: steps.plan-version.outputs.release_needed == 'true'
+        run: |
+          VERSION="${{ steps.plan-version.outputs.version }}"
+          ./action git version-guard "v${VERSION}" || { echo "release_allowed=false" >> "$GITHUB_OUTPUT"; exit 0; }
+          echo "release_allowed=true" >> "$GITHUB_OUTPUT"
+
+      - name: write-version-file
+        if: steps.guard-version.outputs.release_allowed == 'true'
+        run: echo "${{ steps.plan-version.outputs.version }}" > .version
+
+      - name: sync-version-files
+        if: steps.guard-version.outputs.release_allowed == 'true'
+        run: |
+          VERSION="${{ steps.plan-version.outputs.version }}"
           cli/sync-manifest "$VERSION"
+          ./action rust sync-cargo-version --workspace --cargo-path engine/Cargo.toml "$VERSION"
+
+      - name: commit-version
+        if: steps.guard-version.outputs.release_allowed == 'true'
+        run: |
+          VERSION="${{ steps.plan-version.outputs.version }}"
           cli/git-commit -a -m "chore: bump to v${VERSION} [skip ci]"
+
+      - name: push-version
+        if: steps.guard-version.outputs.release_allowed == 'true'
+        run: |
+          VERSION="${{ steps.plan-version.outputs.version }}"
           git tag -a "v${VERSION}" -m "v${VERSION}"
           git push origin main "v${VERSION}"
 

@@ -226,3 +226,207 @@ function rust_shared_lib_filename() {
     *)      echo "lib${name}.so" ;;
   esac
 }
+
+# ── Workspace introspection (via cargo metadata) ─────────────────────
+
+: <<'DOC'
+Returns the full cargo metadata JSON (no deps). Accepts an explicit
+manifest path, or auto-detects from $PROJ by searching at, above, and
+below the project root.
+
+  json="$(rust_metadata)"
+  json="$(rust_metadata "./backend/Cargo.toml")"
+DOC
+function rust_metadata() {
+  local manifest_path="${1:-$(__rust__find_nearest_manifest)}"
+  cargo metadata --format-version 1 --no-deps --manifest-path "$manifest_path" 2>/dev/null
+}
+
+function __rust__find_nearest_manifest() {
+  if [[ -f "$PROJ/Cargo.toml" ]]; then
+    echo "$PROJ/Cargo.toml"
+    return
+  fi
+
+  local dir="$PROJ"
+  while [[ "$dir" != "/" ]]; do
+    dir="$(dirname "$dir")"
+    if [[ -f "$dir/Cargo.toml" ]]; then
+      echo "$dir/Cargo.toml"
+      return
+    fi
+  done
+
+  local found
+  found="$(find "$PROJ" -maxdepth 3 -name Cargo.toml -not -path "*/target/*" -print -quit 2>/dev/null)"
+
+  if [[ -n "$found" ]]; then
+    echo "$found"
+    return
+  fi
+
+  error "no Cargo.toml found at or above $PROJ"
+  return 1
+}
+
+: <<'DOC'
+Returns the workspace root directory.
+
+  rust_workspace_root
+  rust_workspace_root "./backend/Cargo.toml"
+DOC
+function rust_workspace_root() {
+  local manifest_path="${1:-}"
+  local metadata
+  metadata="$(rust_metadata "$manifest_path")"
+  jq_get "$metadata" '.workspace_root'
+}
+
+: <<'DOC'
+Returns the absolute path to the workspace root Cargo.toml.
+
+  rust_workspace_toml
+  rust_workspace_toml "./backend/Cargo.toml"
+DOC
+function rust_workspace_toml() {
+  echo "$(rust_workspace_root "$1")/Cargo.toml"
+}
+
+: <<'DOC'
+Finds the absolute path to a crate's directory by package name.
+
+  rust_find_crate "blizz"
+  rust_find_crate "blizz" "./backend/Cargo.toml"
+DOC
+function rust_find_crate() {
+  local name="$1" manifest_path="${2:-}"
+  local metadata packages pkg
+
+  metadata="$(rust_metadata "$manifest_path")"
+  packages="$(jq_get "$metadata" '.packages')"
+  pkg="$(jq_find __rust__match_crate_name "$packages" "$name")"
+
+  if [[ "$pkg" == "null" ]]; then
+    error "crate '$name' not found in workspace"
+    return 1
+  fi
+
+  dirname "$(jq_get "$pkg" '.manifest_path')"
+}
+
+function __rust__match_crate_name() {
+  local element="$1" target="$2"
+  [[ "$(jq_get "$element" '.name')" == "$target" ]]
+}
+
+: <<'DOC'
+Gets the version of a crate by package name. If no name is given,
+returns the version of the first package in the workspace.
+
+  rust_get_crate_version "blizz"
+  rust_get_crate_version "blizz" "./backend/Cargo.toml"
+DOC
+function rust_get_crate_version() {
+  local name="${1:-}" manifest_path="${2:-}"
+  local metadata packages pkg
+
+  metadata="$(rust_metadata "$manifest_path")"
+  packages="$(jq_get "$metadata" '.packages')"
+
+  if [[ -z "$name" ]]; then
+    jq_get "$metadata" '.packages[0].version'
+    return
+  fi
+
+  pkg="$(jq_find __rust__match_crate_name "$packages" "$name")"
+
+  if [[ "$pkg" == "null" ]]; then
+    error "crate '$name' not found in workspace"
+    return 1
+  fi
+
+  jq_get "$pkg" '.version'
+}
+
+# ── Version management ────────────────────────────────────────────────
+
+: <<'DOC'
+Sets the version for a specific crate and updates the lockfile. Detects
+whether the crate uses workspace-inherited versioning and updates the
+correct Cargo.toml accordingly.
+
+  rust_set_cargo_version "mypackage" "1.2.3"
+  rust_set_cargo_version "mypackage" "1.2.3" "./backend/Cargo.toml"
+DOC
+function rust_set_cargo_version() {
+  local package_name="$1" version="$2" manifest_path="${3:-}"
+
+  local crate_dir
+  crate_dir="$(rust_find_crate "$package_name" "$manifest_path")"
+  local cargo_toml="${crate_dir}/Cargo.toml"
+
+  local target_toml="$cargo_toml"
+  if __rust__uses_workspace_version "$cargo_toml"; then
+    target_toml="$(rust_workspace_toml "$manifest_path")"
+  fi
+
+  local old_version
+  old_version="$(rust_get_crate_version "$package_name" "$manifest_path")"
+
+  if [[ "$old_version" == "$version" ]]; then
+    log "already at version '$version'"
+    return 0
+  fi
+
+  sed -i "s/version = \"${old_version}\"/version = \"${version}\"/" "$target_toml"
+  cargo update --manifest-path "$cargo_toml" --package "$package_name" --precise "$version"
+  log "Updated ${target_toml} to '$version'"
+}
+
+: <<'DOC'
+Sets the workspace-level version directly (in [workspace.package]).
+
+  rust_set_workspace_version "1.2.3"
+  rust_set_workspace_version "1.2.3" "./backend/Cargo.toml"
+DOC
+function rust_set_workspace_version() {
+  local version="$1" manifest_path="${2:-}"
+  local workspace_toml
+  workspace_toml="$(rust_workspace_toml "$manifest_path")"
+
+  local old_version
+  old_version="$(__rust__read_workspace_package_version "$workspace_toml")"
+
+  if [[ "$old_version" == "$version" ]]; then
+    log "workspace already at version '$version'"
+    return 0
+  fi
+
+  sed -i "s/version = \"${old_version}\"/version = \"${version}\"/" "$workspace_toml"
+  log "Updated workspace version in ${workspace_toml} to '$version'"
+}
+
+function __rust__uses_workspace_version() {
+  local cargo_toml="$1"
+  grep -q 'version\.workspace\s*=\s*true' "$cargo_toml" 2>/dev/null
+}
+
+function __rust__read_workspace_package_version() {
+  local cargo_toml="$1"
+  local in_section=false
+
+  while IFS= read -r line; do
+    if [[ "$line" == "[workspace.package]" ]]; then
+      in_section=true
+    elif [[ "$line" == "["* ]]; then
+      in_section=false
+    elif $in_section && [[ "$line" == version* ]]; then
+      local ver="${line#*\"}"
+      echo "${ver%\"*}"
+      return
+    fi
+  done < "$cargo_toml"
+
+  echo "0.0.0"
+}
+
