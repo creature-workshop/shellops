@@ -5,7 +5,10 @@ import "$SHELLOPS_DIR/lib/homebrew/api.sh"
 import "$SHELLOPS_DIR/lib/manifest.api.sh"
 
 USAGE="$(cat <<EOF
-Generates a Homebrew formula from release tarballs and pushes it to a tap repo.
+Generates a Homebrew formula and writes it to a tap directory.
+
+Expects the tap repo to already be cloned at --dir. Does not perform
+any git operations (clone, commit, push) — the caller handles those.
 
 Flags override manifest.json values. If --name, --version, --description,
 --homepage, or --bin are omitted, they fall back to the project manifest.
@@ -13,7 +16,7 @@ Flags override manifest.json values. If --name, --version, --description,
 Usage: action homebrew update-tap [options]
 
 Options:
-  --tap-repo <url>       Git clone URL of the tap repository (required).
+  --dir <path>           Path to the cloned tap repository (required).
   --asset-url <url>      Base URL where release tarballs are hosted (required).
   --asset-dir <dir>      Local directory containing tarballs for SHA256 computation (required).
   --name <name>          Formula/binary name. Defaults to manifest command-name.
@@ -22,57 +25,66 @@ Options:
   --homepage <url>       Project homepage URL. Defaults to GitHub repo URL from manifest.
   --license <spdx>       SPDX license identifier. Defaults to MIT.
   --bin <name>           Binary filename to install. Defaults to manifest command-name.
-  --branch <branch>      Tap repo branch. Defaults to main.
   -h, --help             Show this help text.
 EOF
 )"
 
 function main() {
-  local tap_repo="" name="" version="" asset_url="" asset_dir=""
-  local description="" homepage="" license="MIT" bin_name="" branch="main"
-
-  parse_args tap_repo name version asset_url asset_dir \
-    description homepage license bin_name branch "$@"
-  apply_manifest_defaults name version description homepage bin_name
-  validate_args "$tap_repo" "$asset_url" "$asset_dir" "$name" "$version"
-
-  local metadata
-  metadata="$(homebrew_build_metadata "$name" "$version" "$description" "$homepage" "$license" "$bin_name")"
+  local args
+  args="$(parse_args "$@")"
+  args="$(apply_manifest_defaults "$args")"
+  validate_args "$args"
 
   local formula_rb
-  formula_rb="$(homebrew_generate_formula "$metadata" "$asset_url" "$asset_dir")"
+  formula_rb="$(homebrew_generate_formula \
+    "$args" \
+    "$(jq_get "$args" '.asset_url')" \
+    "$(jq_get "$args" '.asset_dir')" \
+  )"
 
-  local options
-  options="$(jq_obj '.branch' "$branch")"
-
-  homebrew_update_tap "$tap_repo" "$formula_rb" "$name" "$version" "$options"
+  local dir name
+  dir="$(jq_get "$args" '.dir')"
+  name="$(jq_get "$args" '.name')"
+  mkdir -p "${dir}/Formula"
+  echo "$formula_rb" > "${dir}/Formula/${name}.rb"
+  log "wrote Formula/${name}.rb"
 }
 
 function apply_manifest_defaults() {
-  local -n _name=$1 _version=$2 _description=$3 _homepage=$4 _bin_name=$5
+  local args="$1"
 
-  [[ -z "$_name" ]]        && _name="$(manifest_get command_name 2>/dev/null || true)"
-  [[ -z "$_version" ]]     && _version="$(manifest_get stable 2>/dev/null || true)"
-  [[ -z "$_description" ]] && _description="$(manifest_get description 2>/dev/null || true)"
-  [[ -z "$_bin_name" ]]    && _bin_name="$(manifest_get command_name 2>/dev/null || true)"
+  [[ "$(jq_get "$args" '.name')" == "" ]] && \
+    args="$(jq_set "$args" '.name' "$(manifest_get command_name 2>/dev/null || true)")"
 
-  if [[ -z "$_homepage" ]]; then
+  [[ "$(jq_get "$args" '.version')" == "" ]] && \
+    args="$(jq_set "$args" '.version' "$(manifest_get stable 2>/dev/null || true)")"
+
+  [[ "$(jq_get "$args" '.description')" == "" ]] && \
+    args="$(jq_set "$args" '.description' "$(manifest_get description 2>/dev/null || true)")"
+
+  [[ "$(jq_get "$args" '.bin')" == "" ]] && \
+    args="$(jq_set "$args" '.bin' "$(manifest_get command_name 2>/dev/null || true)")"
+
+  if [[ "$(jq_get "$args" '.homepage')" == "" ]]; then
     local org repo
     org="$(manifest_get org 2>/dev/null || true)"
     repo="$(manifest_get repo 2>/dev/null || true)"
-    [[ -n "$org" && -n "$repo" ]] && _homepage="https://github.com/${org}/${repo}"
+    [[ -n "$org" && -n "$repo" ]] && \
+      args="$(jq_set "$args" '.homepage' "https://github.com/${org}/${repo}")"
   fi
+
+  echo "$args"
 }
 
 function validate_args() {
-  local tap_repo="$1" asset_url="$2" asset_dir="$3" name="$4" version="$5"
+  local args="$1"
   local missing=""
 
-  [[ -z "$tap_repo" ]]  && missing="${missing}  --tap-repo\n"
-  [[ -z "$asset_url" ]] && missing="${missing}  --asset-url\n"
-  [[ -z "$asset_dir" ]] && missing="${missing}  --asset-dir\n"
-  [[ -z "$name" ]]      && missing="${missing}  --name (not in manifest either)\n"
-  [[ -z "$version" ]]   && missing="${missing}  --version (not in manifest either)\n"
+  [[ "$(jq_get "$args" '.dir')" == "" ]]       && missing="${missing}  --dir\n"
+  [[ "$(jq_get "$args" '.asset_url')" == "" ]] && missing="${missing}  --asset-url\n"
+  [[ "$(jq_get "$args" '.asset_dir')" == "" ]] && missing="${missing}  --asset-dir\n"
+  [[ "$(jq_get "$args" '.name')" == "" ]]      && missing="${missing}  --name (not in manifest either)\n"
+  [[ "$(jq_get "$args" '.version')" == "" ]]   && missing="${missing}  --version (not in manifest either)\n"
 
   if [[ -n "$missing" ]]; then
     error "missing required options:"
@@ -83,25 +95,21 @@ function validate_args() {
 }
 
 function parse_args() {
-  local -n _tap_repo=$1 _name=$2 _version=$3 _asset_url=$4 _asset_dir=$5
-  local -n _description=$6 _homepage=$7 _license=$8 _bin_name=$9
-  shift 9
-  local -n _branch=$1
-  shift
+  local args
+  args="$(jq_obj '.license' 'MIT')"
 
   while [[ $# -gt 0 ]]; do
     case "$1" in
       -h|--help)      log "$USAGE"; exit 0 ;;
-      --tap-repo)     _tap_repo="$2"; shift ;;
-      --name)         _name="$2"; shift ;;
-      --version)      _version="$2"; shift ;;
-      --asset-url)    _asset_url="$2"; shift ;;
-      --asset-dir)    _asset_dir="$2"; shift ;;
-      --description)  _description="$2"; shift ;;
-      --homepage)     _homepage="$2"; shift ;;
-      --license)      _license="$2"; shift ;;
-      --bin)          _bin_name="$2"; shift ;;
-      --branch)       _branch="$2"; shift ;;
+      --dir)          args="$(jq_set "$args" '.dir' "$2")"; shift ;;
+      --name)         args="$(jq_set "$args" '.name' "$2")"; shift ;;
+      --version)      args="$(jq_set "$args" '.version' "$2")"; shift ;;
+      --asset-url)    args="$(jq_set "$args" '.asset_url' "$2")"; shift ;;
+      --asset-dir)    args="$(jq_set "$args" '.asset_dir' "$2")"; shift ;;
+      --description)  args="$(jq_set "$args" '.description' "$2")"; shift ;;
+      --homepage)     args="$(jq_set "$args" '.homepage' "$2")"; shift ;;
+      --license)      args="$(jq_set "$args" '.license' "$2")"; shift ;;
+      --bin)          args="$(jq_set "$args" '.bin' "$2")"; shift ;;
       -*)
         error "Unknown option: $1"
         exit 1
@@ -109,6 +117,8 @@ function parse_args() {
     esac
     shift
   done
+
+  echo "$args"
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then

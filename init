@@ -74,7 +74,7 @@ source "$PROJ/shell/.ops/.envrc"
 TMPL
 )"
 
-GITIGNORE_ENTRIES=("shell/ops" "shell/action")
+GITIGNORE_ENTRIES=("shell/ops" "shell/action" "/.version")
 GITIGNORE_COMMENT="# Derived from shellops submodule"
 
 FLAG_NO_INSTALL=false
