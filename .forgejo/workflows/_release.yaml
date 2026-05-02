@@ -62,6 +62,10 @@ jobs:
         if: steps.guard-version.outputs.release_allowed == 'true'
         run: echo "${{ steps.plan-version.outputs.version }}" > .version
 
+      - name: setup-rust
+        if: steps.guard-version.outputs.release_allowed == 'true'
+        run: ./action rust setup stable
+
       - name: sync-version-files
         if: steps.guard-version.outputs.release_allowed == 'true'
         run: |
