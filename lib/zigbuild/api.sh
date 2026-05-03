@@ -237,13 +237,13 @@ function __zigbuild__strip_macho() {
 function __zigbuild__strip_elf() {
   local binary="$1"
 
-  if command -v zig >/dev/null 2>&1; then
-    zig objcopy -S "$binary" "$binary"
+  if command -v llvm-strip >/dev/null 2>&1; then
+    llvm-strip "$binary"
     return
   fi
 
-  if command -v llvm-strip >/dev/null 2>&1; then
-    llvm-strip "$binary"
+  if command -v zig >/dev/null 2>&1; then
+    zig objcopy -S "$binary" "${binary}.stripped" && mv "${binary}.stripped" "$binary"
     return
   fi
 
