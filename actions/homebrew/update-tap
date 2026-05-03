@@ -50,9 +50,8 @@ function main() {
   tap_repo="$(jq_get "$args" '.tap_repo')"
   name="$(jq_get "$args" '.name')"
   version="$(jq_get "$args" '.version')"
-  [[ "$tap_repo" == "null" ]] && tap_repo=""
 
-  if [[ -n "$tap_repo" ]]; then
+  if jq_defined "$tap_repo"; then
     homebrew_update_tap "$tap_repo" "$formula_rb" "$name" "$version"
   else
     local dir
@@ -66,19 +65,19 @@ function main() {
 function apply_manifest_defaults() {
   local args="$1"
 
-  [[ "$(jq_get "$args" '.name')" == "" ]] && \
+  jq_defined "$(jq_get "$args" '.name')" || \
     args="$(jq_set "$args" '.name' "$(manifest_get command_name 2>/dev/null || true)")"
 
-  [[ "$(jq_get "$args" '.version')" == "" ]] && \
+  jq_defined "$(jq_get "$args" '.version')" || \
     args="$(jq_set "$args" '.version' "$(manifest_get stable 2>/dev/null || true)")"
 
-  [[ "$(jq_get "$args" '.description')" == "" ]] && \
+  jq_defined "$(jq_get "$args" '.description')" || \
     args="$(jq_set "$args" '.description' "$(manifest_get description 2>/dev/null || true)")"
 
-  [[ "$(jq_get "$args" '.bin')" == "" ]] && \
+  jq_defined "$(jq_get "$args" '.bin')" || \
     args="$(jq_set "$args" '.bin' "$(manifest_get command_name 2>/dev/null || true)")"
 
-  if [[ "$(jq_get "$args" '.homepage')" == "" ]]; then
+  if ! jq_defined "$(jq_get "$args" '.homepage')"; then
     local org repo
     org="$(manifest_get org 2>/dev/null || true)"
     repo="$(manifest_get repo 2>/dev/null || true)"
@@ -96,19 +95,17 @@ function validate_args() {
   local tap_repo dir
   tap_repo="$(jq_get "$args" '.tap_repo')"
   dir="$(jq_get "$args" '.dir')"
-  [[ "$tap_repo" == "null" ]] && tap_repo=""
-  [[ "$dir" == "null" ]] && dir=""
 
-  if [[ -n "$tap_repo" && -n "$dir" ]]; then
+  if jq_defined "$tap_repo" && jq_defined "$dir"; then
     error "--tap-repo and --dir are mutually exclusive"
     exit 1
   fi
 
-  [[ -z "$tap_repo" && -z "$dir" ]]             && missing="${missing}  --tap-repo or --dir\n"
-  [[ "$(jq_get "$args" '.asset_url')" == "" ]]   && missing="${missing}  --asset-url\n"
-  [[ "$(jq_get "$args" '.asset_dir')" == "" ]]   && missing="${missing}  --asset-dir\n"
-  [[ "$(jq_get "$args" '.name')" == "" ]]        && missing="${missing}  --name (not in manifest either)\n"
-  [[ "$(jq_get "$args" '.version')" == "" ]]     && missing="${missing}  --version (not in manifest either)\n"
+  ! jq_defined "$tap_repo" && ! jq_defined "$dir"       && missing="${missing}  --tap-repo or --dir\n"
+  jq_defined "$(jq_get "$args" '.asset_url')" || missing="${missing}  --asset-url\n"
+  jq_defined "$(jq_get "$args" '.asset_dir')" || missing="${missing}  --asset-dir\n"
+  jq_defined "$(jq_get "$args" '.name')"      || missing="${missing}  --name (not in manifest either)\n"
+  jq_defined "$(jq_get "$args" '.version')"   || missing="${missing}  --version (not in manifest either)\n"
 
   if [[ -n "$missing" ]]; then
     error "missing required options:"
