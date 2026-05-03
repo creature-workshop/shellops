@@ -50,6 +50,7 @@ function main() {
   tap_repo="$(jq_get "$args" '.tap_repo')"
   name="$(jq_get "$args" '.name')"
   version="$(jq_get "$args" '.version')"
+  [[ "$tap_repo" == "null" ]] && tap_repo=""
 
   if [[ -n "$tap_repo" ]]; then
     homebrew_update_tap "$tap_repo" "$formula_rb" "$name" "$version"
@@ -95,6 +96,8 @@ function validate_args() {
   local tap_repo dir
   tap_repo="$(jq_get "$args" '.tap_repo')"
   dir="$(jq_get "$args" '.dir')"
+  [[ "$tap_repo" == "null" ]] && tap_repo=""
+  [[ "$dir" == "null" ]] && dir=""
 
   if [[ -n "$tap_repo" && -n "$dir" ]]; then
     error "--tap-repo and --dir are mutually exclusive"
