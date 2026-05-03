@@ -5,10 +5,11 @@ import "$SHELLOPS_DIR/lib/homebrew/api.sh"
 import "$SHELLOPS_DIR/lib/manifest.api.sh"
 
 USAGE="$(cat <<EOF
-Generates a Homebrew formula and writes it to a tap directory.
+Generates a Homebrew formula and pushes it to a tap repository.
 
-Expects the tap repo to already be cloned at --dir. Does not perform
-any git operations (clone, commit, push) — the caller handles those.
+When --tap-repo is provided, handles the full cycle: clone, generate
+formula, commit, and push. When --dir is provided instead, only writes
+the formula file (caller handles git operations).
 
 Flags override manifest.json values. If --name, --version, --description,
 --homepage, or --bin are omitted, they fall back to the project manifest.
@@ -16,7 +17,10 @@ Flags override manifest.json values. If --name, --version, --description,
 Usage: action homebrew update-tap [options]
 
 Options:
-  --dir <path>           Path to the cloned tap repository (required).
+  --tap-repo <url>       Git clone URL of the tap repo (includes credentials if needed).
+                         Mutually exclusive with --dir.
+  --dir <path>           Path to an already-cloned tap repository.
+                         Mutually exclusive with --tap-repo.
   --asset-url <url>      Base URL where release tarballs are hosted (required).
   --asset-dir <dir>      Local directory containing tarballs for SHA256 computation (required).
   --name <name>          Formula/binary name. Defaults to manifest command-name.
@@ -42,12 +46,20 @@ function main() {
     "$(jq_get "$args" '.asset_dir')" \
   )"
 
-  local dir name
-  dir="$(jq_get "$args" '.dir')"
+  local tap_repo name version
+  tap_repo="$(jq_get "$args" '.tap_repo')"
   name="$(jq_get "$args" '.name')"
-  mkdir -p "${dir}/Formula"
-  echo "$formula_rb" > "${dir}/Formula/${name}.rb"
-  log "wrote Formula/${name}.rb"
+  version="$(jq_get "$args" '.version')"
+
+  if [[ -n "$tap_repo" ]]; then
+    homebrew_update_tap "$tap_repo" "$formula_rb" "$name" "$version"
+  else
+    local dir
+    dir="$(jq_get "$args" '.dir')"
+    mkdir -p "${dir}/Formula"
+    echo "$formula_rb" > "${dir}/Formula/${name}.rb"
+    log "wrote Formula/${name}.rb"
+  fi
 }
 
 function apply_manifest_defaults() {
@@ -80,11 +92,20 @@ function validate_args() {
   local args="$1"
   local missing=""
 
-  [[ "$(jq_get "$args" '.dir')" == "" ]]       && missing="${missing}  --dir\n"
-  [[ "$(jq_get "$args" '.asset_url')" == "" ]] && missing="${missing}  --asset-url\n"
-  [[ "$(jq_get "$args" '.asset_dir')" == "" ]] && missing="${missing}  --asset-dir\n"
-  [[ "$(jq_get "$args" '.name')" == "" ]]      && missing="${missing}  --name (not in manifest either)\n"
-  [[ "$(jq_get "$args" '.version')" == "" ]]   && missing="${missing}  --version (not in manifest either)\n"
+  local tap_repo dir
+  tap_repo="$(jq_get "$args" '.tap_repo')"
+  dir="$(jq_get "$args" '.dir')"
+
+  if [[ -n "$tap_repo" && -n "$dir" ]]; then
+    error "--tap-repo and --dir are mutually exclusive"
+    exit 1
+  fi
+
+  [[ -z "$tap_repo" && -z "$dir" ]]             && missing="${missing}  --tap-repo or --dir\n"
+  [[ "$(jq_get "$args" '.asset_url')" == "" ]]   && missing="${missing}  --asset-url\n"
+  [[ "$(jq_get "$args" '.asset_dir')" == "" ]]   && missing="${missing}  --asset-dir\n"
+  [[ "$(jq_get "$args" '.name')" == "" ]]        && missing="${missing}  --name (not in manifest either)\n"
+  [[ "$(jq_get "$args" '.version')" == "" ]]     && missing="${missing}  --version (not in manifest either)\n"
 
   if [[ -n "$missing" ]]; then
     error "missing required options:"
@@ -101,6 +122,7 @@ function parse_args() {
   while [[ $# -gt 0 ]]; do
     case "$1" in
       -h|--help)      log "$USAGE"; exit 0 ;;
+      --tap-repo)     args="$(jq_set "$args" '.tap_repo' "$2")"; shift ;;
       --dir)          args="$(jq_set "$args" '.dir' "$2")"; shift ;;
       --name)         args="$(jq_set "$args" '.name' "$2")"; shift ;;
       --version)      args="$(jq_set "$args" '.version' "$2")"; shift ;;

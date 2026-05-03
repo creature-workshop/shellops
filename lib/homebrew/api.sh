@@ -158,8 +158,10 @@ Parameters:
   name       - formula name (used for the filename and commit message)
   version    - version string (used in the commit message)
   options    - optional JSON object:
-                 branch   - branch to push to (default: "main")
-                 dir      - working directory for the clone (default: mktemp -d)
+                 branch     - branch to push to (default: "main")
+                 dir        - working directory for the clone (default: mktemp -d)
+                 git_name   - committer name (default: "Blizz")
+                 git_email  - committer email (default: "blizz@kernelle-soft.com")
 
   homebrew_update_tap "$tap_url" "$formula_rb" "insights" "1.2.0"
 DOC
@@ -167,9 +169,11 @@ function homebrew_update_tap() {
   local tap_url="$1" formula_rb="$2" name="$3" version="$4"
   local options="${5:-{\}}"
 
-  local branch workdir
+  local branch workdir git_name git_email
   branch="$(jq_get "$options" '.branch' 'main')"
   workdir="$(jq_get "$options" '.dir' '')"
+  git_name="$(jq_get "$options" '.git_name' 'Blizz')"
+  git_email="$(jq_get "$options" '.git_email' 'blizz@kernelle-soft.com')"
 
   if [[ -z "$workdir" ]]; then
     workdir="$(mktemp -d)"
@@ -177,6 +181,7 @@ function homebrew_update_tap() {
 
   __homebrew__clone "$tap_url" "$workdir"
   __homebrew__checkout "$workdir" "$branch"
+  __homebrew__configure_identity "$workdir" "$git_name" "$git_email"
   __homebrew__write_formula "$workdir" "$name" "$formula_rb"
   __homebrew__commit_and_push "$workdir" "$name" "$version" "$branch"
 }
@@ -197,6 +202,12 @@ function __homebrew__checkout() {
   local workdir="$1" branch="$2"
   git -C "$workdir" checkout "$branch"
   git -C "$workdir" reset --hard "origin/${branch}"
+}
+
+function __homebrew__configure_identity() {
+  local workdir="$1" name="$2" email="$3"
+  git -C "$workdir" config user.name "$name"
+  git -C "$workdir" config user.email "$email"
 }
 
 function __homebrew__write_formula() {
