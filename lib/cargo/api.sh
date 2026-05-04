@@ -148,11 +148,9 @@ function cargo_set_crate_version() {
   crate_dir="$(cargo_find_crate "$package_name" "$manifest_path")"
   local cargo_toml="${crate_dir}/Cargo.toml"
 
-  local target_toml="$cargo_toml"
-  local section="package"
   if __cargo__uses_workspace_version "$cargo_toml"; then
-    target_toml="$(cargo_workspace_toml "$manifest_path")"
-    section="workspace.package"
+    cargo_set_workspace_version "$version" "$manifest_path"
+    return
   fi
 
   local old_version
@@ -163,9 +161,9 @@ function cargo_set_crate_version() {
     return 0
   fi
 
-  toml_replace "$target_toml" "$section" "version" "$old_version" "$version"
+  toml_replace "$cargo_toml" "package" "version" "$old_version" "$version"
   __cargo__update_lockfile "$cargo_toml" "$package_name" "$version"
-  log "Updated ${target_toml} to '$version'"
+  log "Updated ${cargo_toml} to '$version'"
 }
 
 function __cargo__update_lockfile() {
@@ -483,16 +481,29 @@ function __cargo__validate_one_dep() {
   consumer="$(jq_get "$element" '.consumer')"
   dep="$(jq_get "$element" '.dep')"
 
-  if grep -q "version\s*=\s*\"=${expected_version}\"" "$consumer" 2>/dev/null; then
+  local check_file="$consumer"
+  if grep -q "${dep}\.workspace\s*=\s*true\|${dep}\s*=.*workspace\s*=\s*true" "$consumer" 2>/dev/null; then
+    local ws_root
+    ws_root="$(dirname "$consumer")"
+    while [[ "$ws_root" != "/" ]]; do
+      if grep -q '^\[workspace\]' "${ws_root}/Cargo.toml" 2>/dev/null; then
+        check_file="${ws_root}/Cargo.toml"
+        break
+      fi
+      ws_root="$(dirname "$ws_root")"
+    done
+  fi
+
+  if grep -q "${dep}.*version\s*=\s*\"=${expected_version}\"" "$check_file" 2>/dev/null; then
     return 0
   fi
 
   local found_version="(missing)"
   local existing
-  existing="$(grep -oP "${dep}.*version\s*=\s*\"\K[^\"]*" "$consumer" 2>/dev/null || true)"
+  existing="$(grep -oP "${dep}.*version\s*=\s*\"\K[^\"]*" "$check_file" 2>/dev/null || true)"
   [[ -n "$existing" ]] && found_version="$existing"
 
-  error "internal dep '$dep' in $consumer has stale version spec"
+  error "internal dep '$dep' in $check_file has stale version spec"
   log "  found:    version = \"${found_version}\""
   log "  expected: version = \"=${expected_version}\""
   __CARGO__VALIDATE_VIOLATIONS=$(( __CARGO__VALIDATE_VIOLATIONS + 1 ))
