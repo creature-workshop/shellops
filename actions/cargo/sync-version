@@ -5,9 +5,13 @@ import "$SHELLOPS_DIR/lib/cargo/api.sh"
 import "$SHELLOPS_DIR/lib/manifest.api.sh"
 
 USAGE="$(cat <<EOF
-Updates Cargo.toml and Cargo.lock to match a given version.
+Syncs Cargo.toml and Cargo.lock to a given version.
 
-Usage: action rust sync-cargo-version [options] <version>
+Updates the package version in Cargo.toml (and workspace dependency pins
+for workspace crates), then runs cargo update --workspace to ensure
+Cargo.lock reflects the new versions.
+
+Usage: action cargo sync-version [options] <version>
 
 Arguments:
   version          Semver version (e.g., 1.2.3 or 1.0.0-rc.1)
@@ -21,7 +25,6 @@ Options:
 
   --cargo-path <path>   Path to a Cargo.toml to start from.
                         Defaults to project root.
-                        Use for polyglot repos where Rust isn't at the project root.
 
   -h, --help            Show this help text.
 EOF
@@ -38,15 +41,15 @@ function main() {
 
   if [[ "$ARG_WORKSPACE" == true ]]; then
     cargo_set_workspace_version "$ARG_VERSION" "$ARG_CARGO_PATH"
-    return
+  else
+    local package_name="${ARG_CRATE}"
+    if [[ -z "$package_name" ]]; then
+      package_name="$(manifest_get command_name)"
+    fi
+    cargo_set_crate_version "$package_name" "$ARG_VERSION" "$ARG_CARGO_PATH"
   fi
 
-  local package_name="${ARG_CRATE}"
-  if [[ -z "$package_name" ]]; then
-    package_name="$(manifest_get command_name)"
-  fi
-
-  cargo_set_crate_version "$package_name" "$ARG_VERSION" "$ARG_CARGO_PATH"
+  cargo update --workspace ${ARG_CARGO_PATH:+--manifest-path "$ARG_CARGO_PATH"}
 }
 
 function parse_args() {
@@ -80,4 +83,6 @@ function parse_args() {
   fi
 }
 
-main "$@"
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi

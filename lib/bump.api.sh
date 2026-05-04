@@ -17,30 +17,31 @@ function plan_bump() {
   local options="$1"
   # shellcheck disable=SC2034
   local -A version
-  local current_version
+  local current_version planned
 
   if current_version="$(use_project_manifest)"; then
-    echo "$current_version"
-    return 0
-  fi
-
-  if ! is_valid_semver "$current_version"; then
-    error "Invalid version: $current_version"
-    return 1
-  fi
-
-  parse_version "$current_version" version
-
-  if __bump_api__is_prerelease_bump "$options"; then
-    __bump_api__plan_flag_prerelease version "$options"
-  elif __bump_api__is_release_bump "$options" || __bump_api__is_releasing_prerelease version "$options"; then
-    __bump_api__apply_bump version "$(__bump_api__release_type "$options")"
-    __bump_api__clear_prerelease version
+    planned="$current_version"
   else
-    __bump_api__plan_auto_bump version
+    if ! is_valid_semver "$current_version"; then
+      error "Invalid version: $current_version"
+      return 1
+    fi
+
+    parse_version "$current_version" version
+
+    if __bump_api__is_prerelease_bump "$options"; then
+      __bump_api__plan_flag_prerelease version "$options"
+    elif __bump_api__is_release_bump "$options" || __bump_api__is_releasing_prerelease version "$options"; then
+      __bump_api__apply_bump version "$(__bump_api__release_type "$options")"
+      __bump_api__clear_prerelease version
+    else
+      __bump_api__plan_auto_bump version
+    fi
+
+    planned="$(__bump_api__format_version version)"
   fi
 
-  __bump_api__format_version version
+  __bump_api__ensure_tag_available "$planned" "$options"
 }
 
 function use_project_manifest() {
@@ -392,6 +393,56 @@ function __bump_api__format_version() {
   else
     echo "${__fmt_ver__[major]}.${__fmt_ver__[minor]}.${__fmt_ver__[patch]}"
   fi
+}
+
+: <<'DOC'
+Advances past any existing tags to find an available version slot.
+Handles orphaned tags that git describe can't see but git tag -l can.
+Respects the requested bump level when incrementing.
+DOC
+function __bump_api__ensure_tag_available() {
+  local version="$1"
+  local options="$2"
+  local level
+
+  local -A ver
+  parse_version "$version" ver
+
+  if [[ -n "${ver[pre_type]}" ]]; then
+    level="pre"
+  else
+    level="$(__bump_api__release_type "$options")"
+    [[ -z "$level" ]] && level="patch"
+  fi
+
+  while git tag -l "v${version}" | grep -q .; do
+    log "Tag v${version} already exists, advancing..."
+    case "$level" in
+      major)
+        ver[major]=$(( ver[major] + 1 ))
+        ver[minor]=0
+        ver[patch]=0
+        ;;
+      minor)
+        ver[minor]=$(( ver[minor] + 1 ))
+        ver[patch]=0
+        ;;
+      pre)
+        ver[pre_inc]=$(( ver[pre_inc] + 1 ))
+        ;;
+      *)
+        ver[patch]=$(( ver[patch] + 1 ))
+        ;;
+    esac
+
+    if [[ -n "${ver[pre_type]}" ]]; then
+      version="${ver[major]}.${ver[minor]}.${ver[patch]}-${ver[pre_type]}.${ver[pre_inc]}"
+    else
+      version="${ver[major]}.${ver[minor]}.${ver[patch]}"
+    fi
+  done
+
+  echo "$version"
 }
 
 function __bump_api__has_label() {
