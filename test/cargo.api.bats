@@ -374,6 +374,101 @@ TOML
   assert_failure
 }
 
+@test "validate: passes with dep.workspace = true indirection" {
+  write_blizz_workspace_metadata
+
+  cat > "$TEST_TMPDIR/Cargo.toml" <<'TOML'
+[workspace]
+members = [".", "blizz-derive"]
+
+[workspace.dependencies]
+blizz-derive = { path = "blizz-derive", version = "=2.0.1" }
+
+[package]
+name = "blizz"
+version.workspace = true
+
+[dependencies]
+blizz-derive.workspace = true
+TOML
+
+  run cargo_workspace_validate_versions "2.0.1"
+  assert_success
+}
+
+@test "validate: fails with stale version via workspace indirection" {
+  write_blizz_workspace_metadata
+
+  cat > "$TEST_TMPDIR/Cargo.toml" <<'TOML'
+[workspace]
+members = [".", "blizz-derive"]
+
+[workspace.dependencies]
+blizz-derive = { path = "blizz-derive", version = "=1.0.0" }
+
+[package]
+name = "blizz"
+version.workspace = true
+
+[dependencies]
+blizz-derive.workspace = true
+TOML
+
+  run cargo_workspace_validate_versions "2.0.1"
+  assert_failure
+  assert_output --partial "stale version spec"
+}
+
+# ==========================================================================
+# cargo_workspace_get_publishable_count
+# ==========================================================================
+
+@test "publishable_count: counts both members in workspace" {
+  write_blizz_workspace_metadata
+
+  run cargo_workspace_get_publishable_count
+  assert_success
+  assert_output "2"
+}
+
+@test "publishable_count: excludes publish=false members" {
+  write_with_unpublishable_metadata
+
+  run cargo_workspace_get_publishable_count
+  assert_success
+  assert_output "1"
+}
+
+@test "publishable_count: single crate returns 1" {
+  write_single_crate_metadata
+
+  run cargo_workspace_get_publishable_count
+  assert_success
+  assert_output "1"
+}
+
+@test "publishable_count: handles publish=null (default)" {
+  mock_metadata <<EOF
+{
+  "workspace_root": "$TEST_TMPDIR",
+  "workspace_members": ["path+file://$TEST_TMPDIR#1.0.0"],
+  "packages": [
+    {
+      "name": "mylib",
+      "id": "path+file://$TEST_TMPDIR#1.0.0",
+      "version": "1.0.0",
+      "publish": null,
+      "manifest_path": "$TEST_TMPDIR/Cargo.toml"
+    }
+  ]
+}
+EOF
+
+  run cargo_workspace_get_publishable_count
+  assert_success
+  assert_output "1"
+}
+
 # ==========================================================================
 # cargo_workspace_root
 # ==========================================================================
@@ -566,6 +661,46 @@ EOF
   assert_output --partial "Updated"
 
   run grep 'version = "4.0.0"' "$TEST_TMPDIR/Cargo.toml"
+  assert_success
+}
+
+@test "set_crate_version: workspace delegation syncs dep pins" {
+  write_blizz_workspace_metadata
+  mkdir -p "$TEST_TMPDIR/blizz-derive"
+
+  cat > "$TEST_TMPDIR/Cargo.toml" <<'TOML'
+[workspace]
+members = [".", "blizz-derive"]
+
+[workspace.package]
+version = "2.0.1"
+
+[workspace.dependencies]
+blizz-derive = { path = "blizz-derive", version = "=2.0.1" }
+
+[package]
+name = "blizz"
+version.workspace = true
+
+[dependencies]
+blizz-derive.workspace = true
+TOML
+
+  cat > "$TEST_TMPDIR/blizz-derive/Cargo.toml" <<'TOML'
+[package]
+name = "blizz-derive"
+version.workspace = true
+TOML
+
+  function cargo() { true; }
+  export -f cargo
+
+  run cargo_set_crate_version "blizz" "3.0.0"
+  assert_success
+
+  run grep 'version = "3.0.0"' "$TEST_TMPDIR/Cargo.toml"
+  assert_success
+  run grep 'version = "=3.0.0"' "$TEST_TMPDIR/Cargo.toml"
   assert_success
 }
 

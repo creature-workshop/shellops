@@ -354,6 +354,21 @@ function __cargo__sync_dep_version_in_file() {
 }
 
 : <<'DOC'
+Returns the number of publishable workspace members (those without
+publish = false or publish = []).
+
+  cargo_workspace_get_publishable_count
+  cargo_workspace_get_publishable_count "./backend/Cargo.toml"
+DOC
+function cargo_workspace_get_publishable_count() {
+  local manifest_path="${1:-}"
+  local metadata
+
+  metadata="$(cargo_metadata "$manifest_path")"
+  jq_run "$SHELLOPS_DIR/lib/cargo/get_publishable_count.jq" "$metadata"
+}
+
+: <<'DOC'
 Returns workspace member package names in topological publish order.
 Leaves (no internal deps) come first. Skips members with publish = false.
 

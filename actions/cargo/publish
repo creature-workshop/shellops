@@ -29,19 +29,11 @@ ARG_CARGO_PATH=""
 function main() {
   parse_args "$@"
 
-  local metadata manifest_flag=""
-  [[ -n "$ARG_CARGO_PATH" ]] && manifest_flag="--manifest-path $ARG_CARGO_PATH"
-
-  # shellcheck disable=SC2086
-  metadata="$(cargo metadata --format-version 1 --no-deps $manifest_flag 2>/dev/null)"
+  local metadata
+  metadata="$(cargo_metadata "${ARG_CARGO_PATH:-}")"
 
   local publishable_members
-  publishable_members="$(echo "$metadata" | jq -r '
-    .workspace_members as $members |
-    [.packages[] | select(.id as $id | $members | index($id)) |
-     select(.publish == null or ((.publish | type) == "array" and .publish != ["false"] and .publish != []))] |
-    length
-  ')"
+  publishable_members="$(cargo_workspace_get_publishable_count "${ARG_CARGO_PATH:-}")"
 
   local version
   version="$(echo "$metadata" | jq -r '.packages[0].version')"
