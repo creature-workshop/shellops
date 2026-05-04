@@ -578,7 +578,7 @@ function __cargo__publish_one_crate() {
   [[ -n "$__CARGO_PUBLISH_REGISTRY" ]] && registry_flag="--registry $__CARGO_PUBLISH_REGISTRY"
 
   # shellcheck disable=SC2086
-  cargo publish -p "$pkg_name" $registry_flag $__CARGO_PUBLISH_DRY_RUN \
+  cargo publish -p "$pkg_name" --allow-dirty $registry_flag $__CARGO_PUBLISH_DRY_RUN \
     ${__CARGO_PUBLISH_MANIFEST:+--manifest-path "$__CARGO_PUBLISH_MANIFEST"}
 
   __CARGO_PUBLISH_COUNT=$(( __CARGO_PUBLISH_COUNT + 1 ))
