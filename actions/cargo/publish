@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 source "$SHELLOPS_DIR/.envrc"
-import "$SHELLOPS_DIR/lib/rust/api.sh"
+import "$SHELLOPS_DIR/lib/cargo/api.sh"
 import "$SHELLOPS_DIR/lib/manifest.api.sh"
 
 USAGE="$(cat <<EOF
@@ -37,9 +37,9 @@ function main() {
 
   local publishable_members
   publishable_members="$(echo "$metadata" | jq -r '
-    (.workspace_members | map(split(" ")[0])) as $members |
-    [.packages[] | select(.name as $n | $members | index($n)) |
-     select(.publish != false and .publish != ["false"] and .publish != [])] |
+    .workspace_members as $members |
+    [.packages[] | select(.id as $id | $members | index($id)) |
+     select(.publish == null or ((.publish | type) == "array" and .publish != ["false"] and .publish != []))] |
     length
   ')"
 

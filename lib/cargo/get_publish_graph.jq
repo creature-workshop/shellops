@@ -2,10 +2,10 @@
 # Input: cargo metadata JSON (--no-deps)
 # Output: [{name: "<crate>", deps: ["<dep_crate>", ...]}, ...]
 
-(.workspace_members | map(split(" ")[0])) as $members |
+.workspace_members as $members |
 
 # Filter to workspace members only
-[.packages[] | select(.name as $n | $members | index($n))] |
+[.packages[] | select(.id as $id | $members | index($id))] |
 
 # Exclude crates that opt out of publishing
 [.[] | select(.publish != false and .publish != ["false"] and .publish != [])] |

@@ -27,10 +27,11 @@ write_blizz_workspace_metadata() {
   mock_metadata <<EOF
 {
   "workspace_root": "$TEST_TMPDIR",
-  "workspace_members": ["blizz 2.0.1", "blizz-derive 2.0.1"],
+  "workspace_members": ["path+file://$TEST_TMPDIR#2.0.1", "path+file://$TEST_TMPDIR/blizz-derive#2.0.1"],
   "packages": [
     {
       "name": "blizz",
+      "id": "path+file://$TEST_TMPDIR#2.0.1",
       "version": "2.0.1",
       "manifest_path": "$TEST_TMPDIR/Cargo.toml",
       "dependencies": [
@@ -39,6 +40,7 @@ write_blizz_workspace_metadata() {
     },
     {
       "name": "blizz-derive",
+      "id": "path+file://$TEST_TMPDIR/blizz-derive#2.0.1",
       "version": "2.0.1",
       "manifest_path": "$TEST_TMPDIR/blizz-derive/Cargo.toml",
       "dependencies": []
@@ -52,22 +54,25 @@ write_engine_workspace_metadata() {
   mock_metadata <<EOF
 {
   "workspace_root": "$TEST_TMPDIR",
-  "workspace_members": ["ast 0.1.0", "errors 0.1.0", "parser 0.1.0", "cli 0.1.0", "posix 0.1.0"],
+  "workspace_members": ["path+file://$TEST_TMPDIR/ast#0.1.0", "path+file://$TEST_TMPDIR/errors#0.1.0", "path+file://$TEST_TMPDIR/parser#0.1.0", "path+file://$TEST_TMPDIR/cli#0.1.0", "path+file://$TEST_TMPDIR/posix#0.1.0"],
   "packages": [
     {
       "name": "ast",
+      "id": "path+file://$TEST_TMPDIR/ast#0.1.0",
       "version": "0.1.0",
       "manifest_path": "$TEST_TMPDIR/ast/Cargo.toml",
       "dependencies": []
     },
     {
       "name": "errors",
+      "id": "path+file://$TEST_TMPDIR/errors#0.1.0",
       "version": "0.1.0",
       "manifest_path": "$TEST_TMPDIR/errors/Cargo.toml",
       "dependencies": []
     },
     {
       "name": "parser",
+      "id": "path+file://$TEST_TMPDIR/parser#0.1.0",
       "version": "0.1.0",
       "manifest_path": "$TEST_TMPDIR/parser/Cargo.toml",
       "dependencies": [
@@ -77,6 +82,7 @@ write_engine_workspace_metadata() {
     },
     {
       "name": "cli",
+      "id": "path+file://$TEST_TMPDIR/cli#0.1.0",
       "version": "0.1.0",
       "manifest_path": "$TEST_TMPDIR/cli/Cargo.toml",
       "dependencies": [
@@ -86,6 +92,7 @@ write_engine_workspace_metadata() {
     },
     {
       "name": "posix",
+      "id": "path+file://$TEST_TMPDIR/posix#0.1.0",
       "version": "0.1.0",
       "manifest_path": "$TEST_TMPDIR/posix/Cargo.toml",
       "dependencies": []
@@ -99,10 +106,11 @@ write_single_crate_metadata() {
   mock_metadata <<EOF
 {
   "workspace_root": "$TEST_TMPDIR",
-  "workspace_members": ["myapp 1.0.0"],
+  "workspace_members": ["path+file://$TEST_TMPDIR#1.0.0"],
   "packages": [
     {
       "name": "myapp",
+      "id": "path+file://$TEST_TMPDIR#1.0.0",
       "version": "1.0.0",
       "manifest_path": "$TEST_TMPDIR/Cargo.toml",
       "dependencies": [
@@ -158,16 +166,18 @@ write_with_unpublishable_metadata() {
   mock_metadata <<EOF
 {
   "workspace_root": "$TEST_TMPDIR",
-  "workspace_members": ["app 1.0.0", "app-fuzz 0.0.0"],
+  "workspace_members": ["path+file://$TEST_TMPDIR#1.0.0", "path+file://$TEST_TMPDIR/fuzz#0.0.0"],
   "packages": [
     {
       "name": "app",
+      "id": "path+file://$TEST_TMPDIR#1.0.0",
       "version": "1.0.0",
       "manifest_path": "$TEST_TMPDIR/Cargo.toml",
       "dependencies": []
     },
     {
       "name": "app-fuzz",
+      "id": "path+file://$TEST_TMPDIR/fuzz#0.0.0",
       "version": "0.0.0",
       "publish": false,
       "manifest_path": "$TEST_TMPDIR/fuzz/Cargo.toml",
