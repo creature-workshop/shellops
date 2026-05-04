@@ -20,6 +20,10 @@ function fatal() {
   echo "FATAL: ${1:-}" >&2
 }
 
+function hint() {
+  echo "HINT: ${1:-}" >&2
+}
+
 function log_banner() {
   local msg="${1:-}"
   local min_width=40

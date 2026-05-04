@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 source "$SHELLOPS_DIR/.envrc"
-import "$SHELLOPS_DIR/lib/rust.api.sh"
+import "$SHELLOPS_DIR/lib/rust/api.sh"
 
 USAGE="$(cat <<EOF
 Runs cargo-fuzz checks.

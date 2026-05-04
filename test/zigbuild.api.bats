@@ -116,25 +116,37 @@ setup() {
 @test "strip: uses zig objcopy for linux triple" {
   local call_log="${BATS_TEST_TMPDIR}/strip_calls"
 
-  function zig() { echo "zig $*" >> "$call_log"; }
-  export -f zig
+  function llvm-strip() { return 127; }
+  function strip() { return 127; }
+  function command() {
+    if [[ "${2:-}" == "llvm-strip" || "${2:-}" == "strip" ]]; then return 1; fi
+    builtin command "$@"
+  }
+  function zig() { echo "zig $*" >> "$call_log"; touch "${@: -1}"; }
+  export -f zig llvm-strip strip command
 
   zigbuild_strip "/fake/binary" "x86_64-unknown-linux-gnu"
 
   run cat "$call_log"
-  assert_output "zig objcopy -S /fake/binary /fake/binary"
+  assert_output "zig objcopy -S /fake/binary /fake/binary.stripped"
 }
 
 @test "strip: uses zig objcopy when no triple given" {
   local call_log="${BATS_TEST_TMPDIR}/strip_calls"
 
-  function zig() { echo "zig $*" >> "$call_log"; }
-  export -f zig
+  function llvm-strip() { return 127; }
+  function strip() { return 127; }
+  function command() {
+    if [[ "${2:-}" == "llvm-strip" || "${2:-}" == "strip" ]]; then return 1; fi
+    builtin command "$@"
+  }
+  function zig() { echo "zig $*" >> "$call_log"; touch "${@: -1}"; }
+  export -f zig llvm-strip strip command
 
   zigbuild_strip "/fake/binary"
 
   run cat "$call_log"
-  assert_output "zig objcopy -S /fake/binary /fake/binary"
+  assert_output "zig objcopy -S /fake/binary /fake/binary.stripped"
 }
 
 # ==========================================================================
@@ -191,16 +203,15 @@ setup() {
 @test "strip_all: uses correct tool per triple" {
   local call_log="${BATS_TEST_TMPDIR}/strip_all_calls"
 
-  function zig() { echo "zig $*" >> "$call_log"; }
   function llvm-strip() { echo "llvm-strip $*" >> "$call_log"; }
-  export -f zig llvm-strip
+  export -f llvm-strip
 
   local triples='["x86_64-apple-darwin","aarch64-unknown-linux-gnu"]'
   zigbuild_strip_all "mybin" "$triples"
 
   run cat "$call_log"
   assert_line --index 0 "llvm-strip target/x86_64-apple-darwin/release/mybin"
-  assert_line --index 1 "zig objcopy -S target/aarch64-unknown-linux-gnu/release/mybin target/aarch64-unknown-linux-gnu/release/mybin"
+  assert_line --index 1 "llvm-strip target/aarch64-unknown-linux-gnu/release/mybin"
 }
 
 # ==========================================================================

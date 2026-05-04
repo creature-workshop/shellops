@@ -1,0 +1,666 @@
+#!/usr/bin/env bats
+# shellcheck disable=SC2317
+
+setup() {
+  load helpers/json_setup.bash
+  source "$SHELLOPS_DIR/lib/cargo/api.sh"
+
+  TEST_TMPDIR="$(mktemp -d)"
+  export PROJ="$TEST_TMPDIR"
+}
+
+teardown() {
+  rm -rf "$TEST_TMPDIR"
+}
+
+# ==========================================================================
+# Helpers
+# ==========================================================================
+
+mock_metadata() {
+  local json_file="$TEST_TMPDIR/.metadata.json"
+  cat > "$json_file"
+  eval "function cargo_metadata() { cat '$json_file'; }"
+}
+
+write_blizz_workspace_metadata() {
+  mock_metadata <<EOF
+{
+  "workspace_root": "$TEST_TMPDIR",
+  "workspace_members": ["blizz 2.0.1", "blizz-derive 2.0.1"],
+  "packages": [
+    {
+      "name": "blizz",
+      "version": "2.0.1",
+      "manifest_path": "$TEST_TMPDIR/Cargo.toml",
+      "dependencies": [
+        {"name": "blizz-derive", "path": "$TEST_TMPDIR/blizz-derive"}
+      ]
+    },
+    {
+      "name": "blizz-derive",
+      "version": "2.0.1",
+      "manifest_path": "$TEST_TMPDIR/blizz-derive/Cargo.toml",
+      "dependencies": []
+    }
+  ]
+}
+EOF
+}
+
+write_engine_workspace_metadata() {
+  mock_metadata <<EOF
+{
+  "workspace_root": "$TEST_TMPDIR",
+  "workspace_members": ["ast 0.1.0", "errors 0.1.0", "parser 0.1.0", "cli 0.1.0", "posix 0.1.0"],
+  "packages": [
+    {
+      "name": "ast",
+      "version": "0.1.0",
+      "manifest_path": "$TEST_TMPDIR/ast/Cargo.toml",
+      "dependencies": []
+    },
+    {
+      "name": "errors",
+      "version": "0.1.0",
+      "manifest_path": "$TEST_TMPDIR/errors/Cargo.toml",
+      "dependencies": []
+    },
+    {
+      "name": "parser",
+      "version": "0.1.0",
+      "manifest_path": "$TEST_TMPDIR/parser/Cargo.toml",
+      "dependencies": [
+        {"name": "ast", "path": "$TEST_TMPDIR/ast"},
+        {"name": "errors", "path": "$TEST_TMPDIR/errors"}
+      ]
+    },
+    {
+      "name": "cli",
+      "version": "0.1.0",
+      "manifest_path": "$TEST_TMPDIR/cli/Cargo.toml",
+      "dependencies": [
+        {"name": "parser", "path": "$TEST_TMPDIR/parser"},
+        {"name": "errors", "path": "$TEST_TMPDIR/errors"}
+      ]
+    },
+    {
+      "name": "posix",
+      "version": "0.1.0",
+      "manifest_path": "$TEST_TMPDIR/posix/Cargo.toml",
+      "dependencies": []
+    }
+  ]
+}
+EOF
+}
+
+write_single_crate_metadata() {
+  mock_metadata <<EOF
+{
+  "workspace_root": "$TEST_TMPDIR",
+  "workspace_members": ["myapp 1.0.0"],
+  "packages": [
+    {
+      "name": "myapp",
+      "version": "1.0.0",
+      "manifest_path": "$TEST_TMPDIR/Cargo.toml",
+      "dependencies": [
+        {"name": "serde", "version": "1.0"}
+      ]
+    }
+  ]
+}
+EOF
+}
+
+write_multi_crate_workspace_metadata() {
+  mock_metadata <<EOF
+{
+  "workspace_root": "$TEST_TMPDIR",
+  "packages": [
+    {
+      "name": "core",
+      "version": "2.0.0",
+      "manifest_path": "$TEST_TMPDIR/crates/core/Cargo.toml"
+    },
+    {
+      "name": "cli",
+      "version": "2.0.0",
+      "manifest_path": "$TEST_TMPDIR/crates/cli/Cargo.toml"
+    },
+    {
+      "name": "utils",
+      "version": "1.5.0",
+      "manifest_path": "$TEST_TMPDIR/crates/utils/Cargo.toml"
+    }
+  ]
+}
+EOF
+}
+
+write_insights_metadata() {
+  mock_metadata <<EOF
+{
+  "workspace_root": "$TEST_TMPDIR",
+  "packages": [
+    {
+      "name": "insights",
+      "version": "0.15.1",
+      "manifest_path": "$TEST_TMPDIR/Cargo.toml"
+    }
+  ]
+}
+EOF
+}
+
+write_with_unpublishable_metadata() {
+  mock_metadata <<EOF
+{
+  "workspace_root": "$TEST_TMPDIR",
+  "workspace_members": ["app 1.0.0", "app-fuzz 0.0.0"],
+  "packages": [
+    {
+      "name": "app",
+      "version": "1.0.0",
+      "manifest_path": "$TEST_TMPDIR/Cargo.toml",
+      "dependencies": []
+    },
+    {
+      "name": "app-fuzz",
+      "version": "0.0.0",
+      "publish": false,
+      "manifest_path": "$TEST_TMPDIR/fuzz/Cargo.toml",
+      "dependencies": [
+        {"name": "app", "path": "$TEST_TMPDIR"}
+      ]
+    }
+  ]
+}
+EOF
+}
+
+# ==========================================================================
+# cargo_workspace_get_internal_deps
+# ==========================================================================
+
+@test "internal_deps: detects blizz -> blizz-derive" {
+  write_blizz_workspace_metadata
+
+  run cargo_workspace_get_internal_deps
+  assert_success
+  assert_output --partial '"dep":"blizz-derive"'
+  assert_output --partial '"consumer"'
+}
+
+@test "internal_deps: detects multi-level deps in engine workspace" {
+  write_engine_workspace_metadata
+
+  result="$(cargo_workspace_get_internal_deps)"
+  count="$(echo "$result" | jq 'length')"
+
+  # parser depends on ast + errors, cli depends on parser + errors = 4 internal deps
+  assert_equal "$count" "4"
+}
+
+@test "internal_deps: returns empty for single crate" {
+  write_single_crate_metadata
+
+  run cargo_workspace_get_internal_deps
+  assert_success
+  assert_output "[]"
+}
+
+@test "internal_deps: ignores external deps" {
+  write_single_crate_metadata
+
+  result="$(cargo_workspace_get_internal_deps)"
+  count="$(echo "$result" | jq 'length')"
+  assert_equal "$count" "0"
+}
+
+# ==========================================================================
+# cargo_workspace_get_publish_order
+# ==========================================================================
+
+@test "publish_order: blizz-derive before blizz" {
+  write_blizz_workspace_metadata
+
+  run cargo_workspace_get_publish_order
+  assert_success
+
+  local first second
+  first="$(echo "$output" | head -1)"
+  second="$(echo "$output" | tail -1)"
+  assert_equal "$first" "blizz-derive"
+  assert_equal "$second" "blizz"
+}
+
+@test "publish_order: leaves first in engine workspace" {
+  write_engine_workspace_metadata
+
+  run cargo_workspace_get_publish_order
+  assert_success
+
+  local lines
+  mapfile -t lines <<< "$output"
+
+  # cli must come after parser, parser must come after ast and errors
+  local parser_idx=-1 cli_idx=-1 ast_idx=-1 errors_idx=-1
+  for i in "${!lines[@]}"; do
+    case "${lines[$i]}" in
+      parser) parser_idx=$i ;;
+      cli) cli_idx=$i ;;
+      ast) ast_idx=$i ;;
+      errors) errors_idx=$i ;;
+    esac
+  done
+
+  assert [ "$ast_idx" -lt "$parser_idx" ]
+  assert [ "$errors_idx" -lt "$parser_idx" ]
+  assert [ "$parser_idx" -lt "$cli_idx" ]
+}
+
+@test "publish_order: single crate returns just that crate" {
+  write_single_crate_metadata
+
+  run cargo_workspace_get_publish_order
+  assert_success
+  assert_output "myapp"
+}
+
+@test "publish_order: skips publish=false members" {
+  write_with_unpublishable_metadata
+
+  run cargo_workspace_get_publish_order
+  assert_success
+  assert_output "app"
+  refute_output --partial "app-fuzz"
+}
+
+# ==========================================================================
+# cargo_workspace_sync_versions
+# ==========================================================================
+
+@test "sync_versions: updates version in workspace.dependencies section" {
+  write_blizz_workspace_metadata
+  cat > "$TEST_TMPDIR/Cargo.toml" <<'TOML'
+[workspace.dependencies]
+blizz-derive = { path = "blizz-derive", version = "=1.0.0" }
+
+[dependencies]
+blizz-derive.workspace = true
+TOML
+
+  cargo_workspace_sync_versions "2.0.1"
+  run grep 'version' "$TEST_TMPDIR/Cargo.toml"
+  assert_output --partial '= "=2.0.1"'
+}
+
+@test "sync_versions: inserts version when missing" {
+  write_blizz_workspace_metadata
+  cat > "$TEST_TMPDIR/Cargo.toml" <<'TOML'
+[workspace.dependencies]
+blizz-derive = { path = "blizz-derive" }
+TOML
+
+  cargo_workspace_sync_versions "2.0.1"
+  run grep 'version' "$TEST_TMPDIR/Cargo.toml"
+  assert_output --partial '= "=2.0.1"'
+}
+
+@test "sync_versions: updates inline dep version in member Cargo.toml" {
+  write_engine_workspace_metadata
+  mkdir -p "$TEST_TMPDIR/parser"
+  cat > "$TEST_TMPDIR/parser/Cargo.toml" <<'TOML'
+[package]
+name = "parser"
+
+[dependencies]
+ast = { path = "../ast", version = "=0.0.0" }
+errors = { path = "../errors", version = "=0.0.0" }
+TOML
+
+  cargo_workspace_sync_versions "0.1.0"
+  run grep 'version' "$TEST_TMPDIR/parser/Cargo.toml"
+  assert_output --partial '= "=0.1.0"'
+  refute_output --partial '= "=0.0.0"'
+}
+
+# ==========================================================================
+# cargo_workspace_validate_versions
+# ==========================================================================
+
+@test "validate: passes when versions match" {
+  write_blizz_workspace_metadata
+  cat > "$TEST_TMPDIR/Cargo.toml" <<'TOML'
+[workspace.dependencies]
+blizz-derive = { path = "blizz-derive", version = "=2.0.1" }
+TOML
+
+  run cargo_workspace_validate_versions "2.0.1"
+  assert_success
+}
+
+@test "validate: fails when version is stale" {
+  write_blizz_workspace_metadata
+  cat > "$TEST_TMPDIR/Cargo.toml" <<'TOML'
+[workspace.dependencies]
+blizz-derive = { path = "blizz-derive", version = "=1.0.0" }
+TOML
+
+  run cargo_workspace_validate_versions "2.0.1"
+  assert_failure
+}
+
+@test "validate: fails when version is missing" {
+  write_blizz_workspace_metadata
+  cat > "$TEST_TMPDIR/Cargo.toml" <<'TOML'
+[workspace.dependencies]
+blizz-derive = { path = "blizz-derive" }
+TOML
+
+  run cargo_workspace_validate_versions "2.0.1"
+  assert_failure
+}
+
+# ==========================================================================
+# cargo_workspace_root
+# ==========================================================================
+
+@test "workspace_root: returns workspace_root from metadata" {
+  write_insights_metadata
+
+  run cargo_workspace_root
+  assert_success
+  assert_output "$TEST_TMPDIR"
+}
+
+@test "workspace_root: workspace with multiple crates" {
+  write_multi_crate_workspace_metadata
+
+  run cargo_workspace_root
+  assert_success
+  assert_output "$TEST_TMPDIR"
+}
+
+# ==========================================================================
+# cargo_workspace_toml
+# ==========================================================================
+
+@test "workspace_toml: appends Cargo.toml to workspace root" {
+  write_insights_metadata
+
+  run cargo_workspace_toml
+  assert_success
+  assert_output "$TEST_TMPDIR/Cargo.toml"
+}
+
+# ==========================================================================
+# cargo_find_crate
+# ==========================================================================
+
+@test "find_crate: finds crate by name in single-crate project" {
+  write_insights_metadata
+
+  run cargo_find_crate "insights"
+  assert_success
+  assert_output "$TEST_TMPDIR"
+}
+
+@test "find_crate: finds crate by name in workspace" {
+  write_multi_crate_workspace_metadata
+  mkdir -p "$TEST_TMPDIR/crates/cli"
+
+  run cargo_find_crate "cli"
+  assert_success
+  assert_output "$TEST_TMPDIR/crates/cli"
+}
+
+@test "find_crate: returns error for unknown crate" {
+  write_multi_crate_workspace_metadata
+
+  run cargo_find_crate "nonexistent"
+  assert_failure
+  assert_output --partial "not found"
+}
+
+# ==========================================================================
+# cargo_get_crate_version
+# ==========================================================================
+
+@test "get_crate_version: returns version for named crate" {
+  write_multi_crate_workspace_metadata
+
+  run cargo_get_crate_version "utils"
+  assert_success
+  assert_output "1.5.0"
+}
+
+@test "get_crate_version: returns first package version when no name given" {
+  write_multi_crate_workspace_metadata
+
+  run cargo_get_crate_version
+  assert_success
+  assert_output "2.0.0"
+}
+
+@test "get_crate_version: returns error for unknown crate" {
+  write_multi_crate_workspace_metadata
+
+  run cargo_get_crate_version "nonexistent"
+  assert_failure
+  assert_output --partial "not found"
+}
+
+# ==========================================================================
+# cargo_set_crate_version
+# ==========================================================================
+
+@test "set_crate_version: updates version in crate Cargo.toml" {
+  mkdir -p "$TEST_TMPDIR/crates/myapp"
+  cat > "$TEST_TMPDIR/crates/myapp/Cargo.toml" <<'TOML'
+[package]
+name = "myapp"
+version = "1.0.0"
+edition = "2024"
+
+[dependencies]
+TOML
+
+  mock_metadata <<EOF
+{
+  "workspace_root": "$TEST_TMPDIR",
+  "packages": [
+    {
+      "name": "myapp",
+      "version": "1.0.0",
+      "manifest_path": "$TEST_TMPDIR/crates/myapp/Cargo.toml"
+    }
+  ]
+}
+EOF
+
+  function cargo() { true; }
+  export -f cargo
+
+  run cargo_set_crate_version "myapp" "2.0.0"
+  assert_success
+  assert_output --partial "Updated"
+
+  run grep 'version = "2.0.0"' "$TEST_TMPDIR/crates/myapp/Cargo.toml"
+  assert_success
+}
+
+@test "set_crate_version: no-op when version matches" {
+  cat > "$TEST_TMPDIR/Cargo.toml" <<'TOML'
+[package]
+name = "myapp"
+version = "1.0.0"
+TOML
+
+  mock_metadata <<EOF
+{
+  "workspace_root": "$TEST_TMPDIR",
+  "packages": [
+    {
+      "name": "myapp",
+      "version": "1.0.0",
+      "manifest_path": "$TEST_TMPDIR/Cargo.toml"
+    }
+  ]
+}
+EOF
+
+  run cargo_set_crate_version "myapp" "1.0.0"
+  assert_success
+  assert_output --partial "already at"
+}
+
+@test "set_crate_version: detects workspace version and updates root" {
+  mkdir -p "$TEST_TMPDIR/crates/myapp"
+
+  cat > "$TEST_TMPDIR/Cargo.toml" <<'TOML'
+[workspace]
+members = ["crates/myapp"]
+
+[workspace.package]
+version = "3.0.0"
+TOML
+
+  cat > "$TEST_TMPDIR/crates/myapp/Cargo.toml" <<'TOML'
+[package]
+name = "myapp"
+version.workspace = true
+edition = "2024"
+TOML
+
+  mock_metadata <<EOF
+{
+  "workspace_root": "$TEST_TMPDIR",
+  "packages": [
+    {
+      "name": "myapp",
+      "version": "3.0.0",
+      "manifest_path": "$TEST_TMPDIR/crates/myapp/Cargo.toml"
+    }
+  ]
+}
+EOF
+
+  function cargo() { true; }
+  export -f cargo
+
+  run cargo_set_crate_version "myapp" "4.0.0"
+  assert_success
+  assert_output --partial "Updated"
+
+  run grep 'version = "4.0.0"' "$TEST_TMPDIR/Cargo.toml"
+  assert_success
+}
+
+# ==========================================================================
+# cargo_set_workspace_version
+# ==========================================================================
+
+@test "set_workspace_version: updates workspace.package version" {
+  cat > "$TEST_TMPDIR/Cargo.toml" <<'TOML'
+[workspace]
+members = ["crates/*"]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2024"
+TOML
+
+  mock_metadata <<EOF
+{
+  "workspace_root": "$TEST_TMPDIR",
+  "packages": []
+}
+EOF
+
+  run cargo_set_workspace_version "2.0.0"
+  assert_success
+  assert_output --partial "Updated workspace"
+
+  run grep 'version = "2.0.0"' "$TEST_TMPDIR/Cargo.toml"
+  assert_success
+}
+
+@test "set_workspace_version: no-op when version matches" {
+  cat > "$TEST_TMPDIR/Cargo.toml" <<'TOML'
+[workspace]
+members = ["crates/*"]
+
+[workspace.package]
+version = "1.0.0"
+TOML
+
+  mock_metadata <<EOF
+{
+  "workspace_root": "$TEST_TMPDIR",
+  "packages": []
+}
+EOF
+
+  run cargo_set_workspace_version "1.0.0"
+  assert_success
+  assert_output --partial "already at"
+}
+
+# ==========================================================================
+# __cargo__uses_workspace_version
+# ==========================================================================
+
+@test "uses_workspace_version: true for version.workspace = true" {
+  cat > "$TEST_TMPDIR/Cargo.toml" <<'TOML'
+[package]
+name = "foo"
+version.workspace = true
+TOML
+
+  run __cargo__uses_workspace_version "$TEST_TMPDIR/Cargo.toml"
+  assert_success
+}
+
+@test "uses_workspace_version: false for direct version" {
+  cat > "$TEST_TMPDIR/Cargo.toml" <<'TOML'
+[package]
+name = "foo"
+version = "1.0.0"
+TOML
+
+  run __cargo__uses_workspace_version "$TEST_TMPDIR/Cargo.toml"
+  assert_failure
+}
+
+# ==========================================================================
+# __cargo__read_workspace_package_version
+# ==========================================================================
+
+@test "read_workspace_package_version: reads from workspace.package section" {
+  cat > "$TEST_TMPDIR/Cargo.toml" <<'TOML'
+[workspace]
+members = ["crates/*"]
+
+[workspace.package]
+version = "5.6.7"
+edition = "2024"
+TOML
+
+  run __cargo__read_workspace_package_version "$TEST_TMPDIR/Cargo.toml"
+  assert_success
+  assert_output "5.6.7"
+}
+
+@test "read_workspace_package_version: returns 0.0.0 when section missing" {
+  cat > "$TEST_TMPDIR/Cargo.toml" <<'TOML'
+[workspace]
+members = ["crates/*"]
+TOML
+
+  run __cargo__read_workspace_package_version "$TEST_TMPDIR/Cargo.toml"
+  assert_success
+  assert_output "0.0.0"
+}

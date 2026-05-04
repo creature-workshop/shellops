@@ -1679,3 +1679,30 @@ SCHEMA
   assert_success
   __validate_teardown
 }
+
+# ==========================================================================
+# jq_run
+# ==========================================================================
+
+@test "jq_run: runs a .jq file against input" {
+  local script_file
+  script_file="$(mktemp --suffix=.jq)"
+  echo '[.items[] | .name]' > "$script_file"
+
+  run jq_run "$script_file" '{"items":[{"name":"a"},{"name":"b"}]}'
+  assert_success
+  assert_output '["a","b"]'
+  rm -f "$script_file"
+}
+
+@test "jq_run: passes extra args through to jq" {
+  local script_file
+  script_file="$(mktemp --suffix=.jq)"
+  # shellcheck disable=SC2016
+  echo '{result: .value, label: $lbl}' > "$script_file"
+
+  run jq_run "$script_file" '{"value":42}' --arg lbl "hello"
+  assert_success
+  assert_output '{"result":42,"label":"hello"}'
+  rm -f "$script_file"
+}

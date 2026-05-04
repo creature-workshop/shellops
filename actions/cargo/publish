@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$SHELLOPS_DIR/.envrc"
+import "$SHELLOPS_DIR/lib/rust/api.sh"
+import "$SHELLOPS_DIR/lib/manifest.api.sh"
+
+USAGE="$(cat <<EOF
+Publishes Rust crate(s) to a registry. Automatically detects whether the
+project is a single crate or a multi-member workspace and does the right thing.
+
+For workspaces: validates internal dep versions, publishes members in
+topological order, and handles registry index propagation between publishes.
+Idempotent — safe to re-run after partial failures.
+
+Usage: action rust publish [options]
+
+Options:
+  --registry <name>   Target registry (default: crates-io)
+  --dry-run           Pass --dry-run to cargo publish
+  --cargo-path <p>    Path to Cargo.toml (auto-detects workspace root)
+  -h, --help          Show this help text.
+EOF
+)"
+
+ARG_REGISTRY=""
+ARG_DRY_RUN=""
+ARG_CARGO_PATH=""
+
+function main() {
+  parse_args "$@"
+
+  local metadata manifest_flag=""
+  [[ -n "$ARG_CARGO_PATH" ]] && manifest_flag="--manifest-path $ARG_CARGO_PATH"
+
+  # shellcheck disable=SC2086
+  metadata="$(cargo metadata --format-version 1 --no-deps $manifest_flag 2>/dev/null)"
+
+  local publishable_members
+  publishable_members="$(echo "$metadata" | jq -r '
+    (.workspace_members | map(split(" ")[0])) as $members |
+    [.packages[] | select(.name as $n | $members | index($n)) |
+     select(.publish != false and .publish != ["false"] and .publish != [])] |
+    length
+  ')"
+
+  local version
+  version="$(echo "$metadata" | jq -r '.packages[0].version')"
+
+  if [[ "$publishable_members" -le 1 ]]; then
+    log "Single crate detected, publishing directly..."
+    local flags=""
+    [[ -n "$ARG_REGISTRY" ]] && flags="--registry $ARG_REGISTRY"
+    [[ -n "$ARG_DRY_RUN" ]] && flags="$flags --dry-run"
+    # shellcheck disable=SC2086
+    cargo publish $flags ${ARG_CARGO_PATH:+--manifest-path "$ARG_CARGO_PATH"}
+  else
+    log "Workspace with $publishable_members publishable members detected"
+    local ws_args=()
+    [[ -n "$ARG_REGISTRY" ]] && ws_args+=(--registry "$ARG_REGISTRY")
+    [[ -n "$ARG_DRY_RUN" ]] && ws_args+=(--dry-run)
+    [[ -n "$ARG_CARGO_PATH" ]] && ws_args+=(--cargo-path "$ARG_CARGO_PATH")
+    cargo_workspace_publish "$version" "${ws_args[@]}"
+  fi
+}
+
+function parse_args() {
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      -h|--help) log "$USAGE" && exit 0 ;;
+      --registry) ARG_REGISTRY="$2"; shift ;;
+      --dry-run) ARG_DRY_RUN="true" ;;
+      --cargo-path) ARG_CARGO_PATH="$2"; shift ;;
+      -*)
+        error "Unknown option: $1"
+        log "$USAGE"
+        exit 1
+        ;;
+    esac
+    shift
+  done
+}
+
+main "$@"

@@ -776,3 +776,17 @@ DOC
 function jq_len() {
   jq 'length' <<< "$1"
 }
+
+:<<'DOC'
+Runs a .jq script file against input JSON, returning compact output.
+Supports extra jq flags (e.g. --arg, --argjson) for parameterized scripts.
+
+Usage:
+  jq_run "$script_file" "$json"
+  jq_run "$script_file" "$json" --arg name "value"
+DOC
+function jq_run() {
+  local script_file="$1" json="$2"
+  shift 2
+  jq -c "$@" -f "$script_file" <<< "$json"
+}

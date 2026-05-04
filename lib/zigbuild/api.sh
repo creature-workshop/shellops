@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 import "$SHELLOPS_DIR/lib/xplat/api.sh"
-import "$SHELLOPS_DIR/lib/rust.api.sh"
+import "$SHELLOPS_DIR/lib/rust/api.sh"
 import "$SHELLOPS_DIR/lib/http.api.sh"
 
 : <<'DOC'

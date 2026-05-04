@@ -2,7 +2,7 @@
 # shellcheck disable=SC1091,SC2016
 
 source "$SHELLOPS_DIR/plugins/tools/common.sh"
-import "$SHELLOPS_DIR/lib/rust.api.sh"
+import "$SHELLOPS_DIR/lib/rust/api.sh"
 
 rust_source_cargo_env
 
