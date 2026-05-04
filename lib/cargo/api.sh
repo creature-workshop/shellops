@@ -538,7 +538,7 @@ function cargo_workspace_publish() {
   __CARGO_PUBLISH_DRY_RUN=""
   __CARGO_PUBLISH_MANIFEST=""
   __CARGO_PUBLISH_COUNT=0
-  __CARGO_PUBLISH_DELAY=90
+  __CARGO_PUBLISH_DELAY=120
 
   while [[ $# -gt 0 ]]; do
     case "$1" in
