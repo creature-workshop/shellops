@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 source "$SHELLOPS_DIR/.envrc"
-import "$SHELLOPS_DIR/lib/rust/api.sh"
+import "$SHELLOPS_DIR/lib/cargo/api.sh"
 import "$SHELLOPS_DIR/lib/manifest.api.sh"
 
 USAGE="$(cat <<EOF
@@ -37,7 +37,7 @@ function main() {
   parse_args "$@"
 
   if [[ "$ARG_WORKSPACE" == true ]]; then
-    rust_set_workspace_version "$ARG_VERSION" "$ARG_CARGO_PATH"
+    cargo_set_workspace_version "$ARG_VERSION" "$ARG_CARGO_PATH"
     return
   fi
 
@@ -46,7 +46,7 @@ function main() {
     package_name="$(manifest_get command_name)"
   fi
 
-  rust_set_cargo_version "$package_name" "$ARG_VERSION" "$ARG_CARGO_PATH"
+  cargo_set_crate_version "$package_name" "$ARG_VERSION" "$ARG_CARGO_PATH"
 }
 
 function parse_args() {
