@@ -15,16 +15,18 @@ Idempotent — safe to re-run after partial failures.
 Usage: action rust publish [options]
 
 Options:
-  --registry <name>   Target registry (default: crates-io)
-  --dry-run           Pass --dry-run to cargo publish
-  --cargo-path <p>    Path to Cargo.toml (auto-detects workspace root)
-  -h, --help          Show this help text.
+  --registry <name>       Target registry (default: crates-io)
+  --dry-run               Pass --dry-run to cargo publish
+  --cargo-path <p>        Path to Cargo.toml (auto-detects workspace root)
+  --publish-delay <secs>  Seconds between workspace crate publishes (default: 65)
+  -h, --help              Show this help text.
 EOF
 )"
 
 ARG_REGISTRY=""
 ARG_DRY_RUN=""
 ARG_CARGO_PATH=""
+ARG_PUBLISH_DELAY=""
 
 function main() {
   parse_args "$@"
@@ -51,6 +53,7 @@ function main() {
     [[ -n "$ARG_REGISTRY" ]] && ws_args+=(--registry "$ARG_REGISTRY")
     [[ -n "$ARG_DRY_RUN" ]] && ws_args+=(--dry-run)
     [[ -n "$ARG_CARGO_PATH" ]] && ws_args+=(--cargo-path "$ARG_CARGO_PATH")
+    [[ -n "$ARG_PUBLISH_DELAY" ]] && ws_args+=(--publish-delay "$ARG_PUBLISH_DELAY")
     cargo_workspace_publish "$version" "${ws_args[@]}"
   fi
 }
@@ -62,6 +65,7 @@ function parse_args() {
       --registry) ARG_REGISTRY="$2"; shift ;;
       --dry-run) ARG_DRY_RUN="true" ;;
       --cargo-path) ARG_CARGO_PATH="$2"; shift ;;
+      --publish-delay) ARG_PUBLISH_DELAY="$2"; shift ;;
       -*)
         error "Unknown option: $1"
         log "$USAGE"

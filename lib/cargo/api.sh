@@ -527,9 +527,10 @@ function __cargo__validate_one_dep() {
 : <<'DOC'
 Publishes all workspace members in dependency order. Skips members
 already published at the target version. Validates internal dep versions
-before starting.
+before starting. Waits between publishes to respect crates.io rate limits
+(burst of 30 versions, then 1/minute refill).
 
-  cargo_workspace_publish "1.2.3" [--registry <name>] [--dry-run]
+  cargo_workspace_publish "1.2.3" [--registry <name>] [--dry-run] [--publish-delay <secs>]
 DOC
 function cargo_workspace_publish() {
   local version="$1"; shift
@@ -537,12 +538,14 @@ function cargo_workspace_publish() {
   __CARGO_PUBLISH_DRY_RUN=""
   __CARGO_PUBLISH_MANIFEST=""
   __CARGO_PUBLISH_COUNT=0
+  __CARGO_PUBLISH_DELAY=65
 
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --registry) __CARGO_PUBLISH_REGISTRY="$2"; shift ;;
       --dry-run) __CARGO_PUBLISH_DRY_RUN="--dry-run" ;;
       --cargo-path) __CARGO_PUBLISH_MANIFEST="$2"; shift ;;
+      --publish-delay) __CARGO_PUBLISH_DELAY="$2"; shift ;;
     esac
     shift
   done
@@ -560,7 +563,7 @@ function cargo_workspace_publish() {
   jq_foreach __cargo__publish_one_crate "$as_json" "$version"
 
   log "Published $__CARGO_PUBLISH_COUNT crate(s)"
-  unset __CARGO_PUBLISH_REGISTRY __CARGO_PUBLISH_DRY_RUN __CARGO_PUBLISH_MANIFEST __CARGO_PUBLISH_COUNT
+  unset __CARGO_PUBLISH_REGISTRY __CARGO_PUBLISH_DRY_RUN __CARGO_PUBLISH_MANIFEST __CARGO_PUBLISH_COUNT __CARGO_PUBLISH_DELAY
 }
 
 function __cargo__publish_one_crate() {
@@ -571,6 +574,11 @@ function __cargo__publish_one_crate() {
   if __cargo__is_already_published "$pkg_name" "$version" "$__CARGO_PUBLISH_REGISTRY"; then
     log "  $pkg_name@$version already published, skipping"
     return 0
+  fi
+
+  if [[ $__CARGO_PUBLISH_COUNT -gt 0 && "${__CARGO_PUBLISH_DELAY:-0}" -gt 0 && -z "$__CARGO_PUBLISH_DRY_RUN" ]]; then
+    log "  Waiting ${__CARGO_PUBLISH_DELAY}s (crates.io rate limit)..."
+    sleep "$__CARGO_PUBLISH_DELAY"
   fi
 
   log "Publishing $pkg_name@$version..."
