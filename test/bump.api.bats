@@ -116,16 +116,16 @@ setup() {
   assert_output "1.1.0-dev.2"
 }
 
-@test "compute_next_version: increments alpha counter" {
+@test "compute_next_version: dev-gravity reverts alpha to dev" {
   run compute_next_version "2.0.0-alpha.3" "type/feature"
   assert_success
-  assert_output "2.0.0-alpha.4"
+  assert_output "2.0.0-dev.1"
 }
 
-@test "compute_next_version: increments rc counter" {
+@test "compute_next_version: dev-gravity reverts rc to dev" {
   run compute_next_version "1.0.1-rc.1" "type/fix"
   assert_success
-  assert_output "1.0.1-rc.2"
+  assert_output "1.0.1-dev.1"
 }
 
 # ==========================================================================
@@ -349,4 +349,333 @@ setup() {
   run plan_bump '{"release_type":"","prerelease_type":"dev","release":false}'
   assert_success
   assert_output "1.0.1-dev.1"
+}
+
+# ==========================================================================
+# dev-gravity: auto-bump (compute_next_version, no meta labels)
+# ==========================================================================
+
+@test "dev-gravity: alpha auto-bump reverts to dev" {
+  run compute_next_version "2.0.0-alpha.1" "type/fix"
+  assert_success
+  assert_output "2.0.0-dev.1"
+}
+
+@test "dev-gravity: beta auto-bump reverts to dev" {
+  run compute_next_version "1.1.0-beta.1" "type/fix"
+  assert_success
+  assert_output "1.1.0-dev.1"
+}
+
+@test "dev-gravity: rc auto-bump reverts to dev" {
+  run compute_next_version "1.0.1-rc.1" "ops/chore"
+  assert_success
+  assert_output "1.0.1-dev.1"
+}
+
+@test "dev-gravity: dev auto-bump increments normally" {
+  run compute_next_version "1.1.0-dev.5" "type/fix"
+  assert_success
+  assert_output "1.1.0-dev.6"
+}
+
+@test "dev-gravity: stable auto-bump increments patch" {
+  run compute_next_version "1.0.0" "type/fix"
+  assert_success
+  assert_output "1.0.1"
+}
+
+# ==========================================================================
+# dev-gravity: tag-aware increment (skips existing dev tags)
+# ==========================================================================
+
+@test "dev-gravity: skips existing dev tags when reverting from alpha" {
+  local repo
+  repo="$(mktemp -d)"
+  cd "$repo" || return
+  git init -q
+  git config user.email "test@test.com"
+  git config user.name "Test"
+  echo init > f.txt && git add f.txt && git commit -q -m "init"
+
+  git tag -a "v2.0.0-dev.1" -m "dev.1"
+  echo a >> f.txt && git add f.txt && git commit -q -m "a"
+  git tag -a "v2.0.0-dev.2" -m "dev.2"
+  echo b >> f.txt && git add f.txt && git commit -q -m "b"
+  git tag -a "v2.0.0-dev.3" -m "dev.3"
+  echo c >> f.txt && git add f.txt && git commit -q -m "c"
+  git tag -a "v2.0.0-alpha.1" -m "alpha.1"
+
+  run compute_next_version "2.0.0-alpha.1" "type/fix"
+  assert_success
+  assert_output "2.0.0-dev.4"
+
+  rm -rf "$repo"
+}
+
+@test "dev-gravity: starts at dev.1 when no prior dev tags exist" {
+  local repo
+  repo="$(mktemp -d)"
+  cd "$repo" || return
+  git init -q
+  git config user.email "test@test.com"
+  git config user.name "Test"
+  echo init > f.txt && git add f.txt && git commit -q -m "init"
+
+  git tag -a "v2.0.0-alpha.1" -m "alpha.1"
+
+  run compute_next_version "2.0.0-alpha.1" "type/fix"
+  assert_success
+  assert_output "2.0.0-dev.1"
+
+  rm -rf "$repo"
+}
+
+# ==========================================================================
+# dev-gravity: plan_bump (git-bump with no flags)
+# ==========================================================================
+
+@test "plan_bump: dev-gravity reverts alpha to dev" {
+  # shellcheck disable=SC2317
+  latest_version() { echo "2.0.0-alpha.1"; }
+  # shellcheck disable=SC2317
+  manifest_get() { echo "2.0.0-alpha.1"; }
+
+  run plan_bump '{"release_type":"","prerelease_type":"","release":false}'
+  assert_success
+  assert_output "2.0.0-dev.1"
+}
+
+@test "plan_bump: dev-gravity keeps dev on dev" {
+  # shellcheck disable=SC2317
+  latest_version() { echo "2.0.0-dev.5"; }
+  # shellcheck disable=SC2317
+  manifest_get() { echo "2.0.0-dev.5"; }
+
+  run plan_bump '{"release_type":"","prerelease_type":"","release":false}'
+  assert_success
+  assert_output "2.0.0-dev.6"
+}
+
+# ==========================================================================
+# Explicit channel selection (plan_bump with prerelease flags)
+# ==========================================================================
+
+@test "plan_bump: --dev from alpha downgrades to dev" {
+  # shellcheck disable=SC2317
+  latest_version() { echo "2.0.0-alpha.1"; }
+  # shellcheck disable=SC2317
+  manifest_get() { echo "2.0.0-alpha.1"; }
+
+  run plan_bump '{"release_type":"","prerelease_type":"dev","release":false}'
+  assert_success
+  assert_output "2.0.0-dev.1"
+}
+
+@test "plan_bump: --alpha from beta downgrades to alpha" {
+  # shellcheck disable=SC2317
+  latest_version() { echo "2.0.0-beta.2"; }
+  # shellcheck disable=SC2317
+  manifest_get() { echo "2.0.0-beta.2"; }
+
+  run plan_bump '{"release_type":"","prerelease_type":"alpha","release":false}'
+  assert_success
+  assert_output "2.0.0-alpha.1"
+}
+
+@test "plan_bump: --alpha from dev upgrades to alpha" {
+  # shellcheck disable=SC2317
+  latest_version() { echo "2.0.0-dev.5"; }
+  # shellcheck disable=SC2317
+  manifest_get() { echo "2.0.0-dev.5"; }
+
+  run plan_bump '{"release_type":"","prerelease_type":"alpha","release":false}'
+  assert_success
+  assert_output "2.0.0-alpha.1"
+}
+
+@test "plan_bump: --beta from dev upgrades to beta" {
+  # shellcheck disable=SC2317
+  latest_version() { echo "2.0.0-dev.3"; }
+  # shellcheck disable=SC2317
+  manifest_get() { echo "2.0.0-dev.3"; }
+
+  run plan_bump '{"release_type":"","prerelease_type":"beta","release":false}'
+  assert_success
+  assert_output "2.0.0-beta.1"
+}
+
+@test "plan_bump: --rc from alpha upgrades to rc" {
+  # shellcheck disable=SC2317
+  latest_version() { echo "2.0.0-alpha.2"; }
+  # shellcheck disable=SC2317
+  manifest_get() { echo "2.0.0-alpha.2"; }
+
+  run plan_bump '{"release_type":"","prerelease_type":"rc","release":false}'
+  assert_success
+  assert_output "2.0.0-rc.1"
+}
+
+@test "plan_bump: --alpha increments when already on alpha" {
+  # shellcheck disable=SC2317
+  latest_version() { echo "2.0.0-alpha.2"; }
+  # shellcheck disable=SC2317
+  manifest_get() { echo "2.0.0-alpha.2"; }
+
+  run plan_bump '{"release_type":"","prerelease_type":"alpha","release":false}'
+  assert_success
+  assert_output "2.0.0-alpha.3"
+}
+
+# ==========================================================================
+# Retarget + dev gravity
+# ==========================================================================
+
+@test "retarget + dev gravity: breaking retargets beta to major dev" {
+  run compute_next_version "2.0.1-beta.1" "crit/breaking"
+  assert_success
+  assert_output "3.0.0-dev.1"
+}
+
+# ==========================================================================
+# Release safety
+# ==========================================================================
+
+@test "release safety: releasing from dev emits warning" {
+  # shellcheck disable=SC2317
+  latest_version() { echo "1.0.1-dev.5"; }
+  # shellcheck disable=SC2317
+  manifest_get() { echo "1.0.1-dev.5"; }
+
+  run plan_bump '{"release_type":"","prerelease_type":"","release":"true","confidence_gate":"","strict_release":"false"}'
+  assert_success
+  assert_output --partial "Warning: releasing from dev (below beta confidence)"
+  assert_output --partial "1.0.1"
+}
+
+@test "release safety: releasing from alpha emits warning" {
+  # shellcheck disable=SC2317
+  latest_version() { echo "2.0.0-alpha.1"; }
+  # shellcheck disable=SC2317
+  manifest_get() { echo "2.0.0-alpha.1"; }
+
+  run plan_bump '{"release_type":"","prerelease_type":"","release":"true","confidence_gate":"","strict_release":"false"}'
+  assert_success
+  assert_output --partial "Warning: releasing from alpha (below beta confidence)"
+}
+
+@test "release safety: releasing from beta does not emit warning" {
+  # shellcheck disable=SC2317
+  latest_version() { echo "2.0.0-beta.1"; }
+  # shellcheck disable=SC2317
+  manifest_get() { echo "2.0.0-beta.1"; }
+
+  run plan_bump '{"release_type":"","prerelease_type":"","release":"true","confidence_gate":"","strict_release":"false"}'
+  assert_success
+  refute_output --partial "Warning"
+}
+
+@test "release safety: releasing from rc does not emit warning" {
+  # shellcheck disable=SC2317
+  latest_version() { echo "2.0.0-rc.1"; }
+  # shellcheck disable=SC2317
+  manifest_get() { echo "2.0.0-rc.1"; }
+
+  run plan_bump '{"release_type":"","prerelease_type":"","release":"true","confidence_gate":"","strict_release":"false"}'
+  assert_success
+  refute_output --partial "Warning"
+}
+
+@test "release safety: strict mode errors on below-gate release" {
+  # shellcheck disable=SC2317
+  latest_version() { echo "1.0.1-dev.5"; }
+  # shellcheck disable=SC2317
+  manifest_get() { echo "1.0.1-dev.5"; }
+
+  run plan_bump '{"release_type":"","prerelease_type":"","release":"true","confidence_gate":"","strict_release":"true"}'
+  assert_failure
+  assert_output --partial "releasing from dev"
+}
+
+@test "release safety: custom gate changes threshold" {
+  # shellcheck disable=SC2317
+  latest_version() { echo "2.0.0-beta.1"; }
+  # shellcheck disable=SC2317
+  manifest_get() { echo "2.0.0-beta.1"; }
+
+  run plan_bump '{"release_type":"","prerelease_type":"","release":"true","confidence_gate":"rc","strict_release":"false"}'
+  assert_success
+  assert_output --partial "Warning: releasing from beta (below rc confidence)"
+}
+
+# ==========================================================================
+# Full lifecycle (design section example)
+# ==========================================================================
+
+@test "full lifecycle: walk through example flow" {
+  # v1.0.0 -> v2.0.0-dev.1 (meta/experimental + breaking)
+  run compute_next_version "1.0.0" "crit/breaking,meta/experimental"
+  assert_success
+  assert_output "2.0.0-dev.1"
+
+  # v2.0.0-dev.1 -> v2.0.0-dev.2 (auto-bump)
+  run compute_next_version "2.0.0-dev.1" "type/fix"
+  assert_success
+  assert_output "2.0.0-dev.2"
+
+  # v2.0.0-dev.2 -> v2.0.0-alpha.1 (manual --alpha, tested via plan_bump)
+  # shellcheck disable=SC2317
+  latest_version() { echo "2.0.0-dev.2"; }
+  # shellcheck disable=SC2317
+  manifest_get() { echo "2.0.0-dev.2"; }
+  run plan_bump '{"release_type":"","prerelease_type":"alpha","release":false}'
+  assert_success
+  assert_output "2.0.0-alpha.1"
+
+  # v2.0.0-alpha.1 -> v2.0.0-dev.3 (auto-bump reverts to dev)
+  run compute_next_version "2.0.0-alpha.1" "type/fix"
+  assert_success
+  assert_output "2.0.0-dev.1"
+
+  # v2.0.0-dev.3 -> v2.0.0-dev.4 (auto-bump stays on dev)
+  run compute_next_version "2.0.0-dev.3" "type/fix"
+  assert_success
+  assert_output "2.0.0-dev.4"
+
+  # v2.0.0-dev.4 -> v2.0.0-beta.1 (manual --beta)
+  # shellcheck disable=SC2317
+  latest_version() { echo "2.0.0-dev.4"; }
+  # shellcheck disable=SC2317
+  manifest_get() { echo "2.0.0-dev.4"; }
+  run plan_bump '{"release_type":"","prerelease_type":"beta","release":false}'
+  assert_success
+  assert_output "2.0.0-beta.1"
+
+  # v2.0.0-beta.1 -> v2.0.0-dev.5 (auto-bump reverts to dev)
+  run compute_next_version "2.0.0-beta.1" "type/fix"
+  assert_success
+  assert_output "2.0.0-dev.1"
+
+  # v2.0.0-dev.5 -> v2.0.0-alpha.2 (manual --alpha, downgrade allowed)
+  # shellcheck disable=SC2317
+  latest_version() { echo "2.0.0-dev.5"; }
+  # shellcheck disable=SC2317
+  manifest_get() { echo "2.0.0-dev.5"; }
+  run plan_bump '{"release_type":"","prerelease_type":"alpha","release":false}'
+  assert_success
+  assert_output "2.0.0-alpha.1"
+
+  # v2.0.0-rc.1 -> v2.0.0-dev.N+1 (auto-bump reverts)
+  run compute_next_version "2.0.0-rc.1" "type/fix"
+  assert_success
+  assert_output "2.0.0-dev.1"
+
+  # v2.0.0-dev.N+1 -> v2.0.0 (manual --release)
+  # shellcheck disable=SC2317
+  latest_version() { echo "2.0.0-dev.7"; }
+  # shellcheck disable=SC2317
+  manifest_get() { echo "2.0.0-dev.7"; }
+  run plan_bump '{"release_type":"","prerelease_type":"","release":"true","confidence_gate":"","strict_release":"false"}'
+  assert_success
+  assert_output --partial "2.0.0"
 }

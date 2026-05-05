@@ -32,6 +32,7 @@ function plan_bump() {
     if __bump_api__is_prerelease_bump "$options"; then
       __bump_api__plan_flag_prerelease version "$options"
     elif __bump_api__is_release_bump "$options" || __bump_api__is_releasing_prerelease version "$options"; then
+      check_release_safety "$current_version" "$options" || return 1
       __bump_api__apply_bump version "$(__bump_api__release_type "$options")"
       __bump_api__clear_prerelease version
     else
@@ -152,9 +153,7 @@ function __bump_api__plan_flag_prerelease() {
   local options="$2"
   local target_type
 
-  target_type="$(__bump_api__compare_prerelease_types \
-    "$(__bump_api__prerelease_type "$options")" \
-    "${__flag_ver__[pre_type]}")"
+  target_type="$(__bump_api__prerelease_type "$options")"
 
   if [[ "$target_type" == "${__flag_ver__[pre_type]}" ]]; then
     __flag_ver__[pre_inc]="$(( ${__flag_ver__[pre_inc]:-0} + 1 ))"
@@ -177,42 +176,17 @@ function __bump_api__plan_auto_bump() {
   local -n __auto_ver__="$1"
 
   if [[ -n "${__auto_ver__[pre_type]}" ]]; then
-    __auto_ver__[pre_inc]="$(( ${__auto_ver__[pre_inc]:-0} + 1 ))"
+    if [[ "${__auto_ver__[pre_type]}" != "dev" ]]; then
+      __auto_ver__[pre_type]="dev"
+      __auto_ver__[pre_inc]="$(__bump_api__next_dev_inc \
+        "${__auto_ver__[major]}" "${__auto_ver__[minor]}" "${__auto_ver__[patch]}")"
+    else
+      __auto_ver__[pre_inc]="$(( ${__auto_ver__[pre_inc]:-0} + 1 ))"
+    fi
     return
   fi
 
   __auto_ver__[patch]="$(( ${__auto_ver__[patch]:-0} + 1 ))"
-}
-
-function __bump_api__compare_prerelease_types() {
-  local bump_type="$1" cur_type="$2"
-  local bump_precedence cur_precedence
-
-  if [[ "$bump_type" == "$cur_type" ]]; then
-    echo "$bump_type"
-    return
-  fi
-
-  bump_precedence="$(__bump_api__channel_order "$bump_type")"
-  cur_precedence="$(__bump_api__channel_order "$cur_type")"
-
-  if ((bump_precedence > cur_precedence)); then
-    echo "$bump_type"
-    return
-  fi
-
-  echo "$cur_type"
-}
-
-function __bump_api__channel_order() {
-  local channel="$1"
-
-  if [[ -z "$channel" ]]; then
-    echo -1
-    return
-  fi
-
-  echo "${__bump_api__CHANNEL_ORDER[$channel]:--1}"
 }
 
 # ── Release planning ──────────────────────────────────────────────────
@@ -258,7 +232,13 @@ function __bump_api__plan_prerelease() {
     return
   fi
 
-  __pre_ver__[pre_inc]=$(( ${__pre_ver__[pre_inc]:-0} + 1 ))
+  if [[ "${__pre_ver__[pre_type]}" != "dev" ]]; then
+    __pre_ver__[pre_type]="dev"
+    __pre_ver__[pre_inc]="$(__bump_api__next_dev_inc \
+      "${__pre_ver__[major]}" "${__pre_ver__[minor]}" "${__pre_ver__[patch]}")"
+  else
+    __pre_ver__[pre_inc]=$(( ${__pre_ver__[pre_inc]:-0} + 1 ))
+  fi
 }
 
 function __bump_api__promote_channel() {
@@ -336,6 +316,67 @@ function __bump_api__level_rank() {
     major) echo 3 ;;
     *)     echo 0 ;;
   esac
+}
+
+# ── Dev channel resolution ────────────────────────────────────────────
+
+: <<'DOC'
+Finds the next available dev increment for a given target release by
+scanning existing git tags. Falls back to 1 when no git repo is
+available or no prior dev tags exist.
+
+  __bump_api__next_dev_inc <major> <minor> <patch>
+DOC
+function __bump_api__next_dev_inc() {
+  local major="$1" minor="$2" patch="$3"
+  local prefix="v${major}.${minor}.${patch}-dev."
+  local max
+
+  max="$(git tag -l "${prefix}*" 2>/dev/null \
+    | sed "s|^${prefix}||" \
+    | sort -rn \
+    | head -1)"
+
+  echo $(( ${max:-0} + 1 ))
+}
+
+# ── Release safety ────────────────────────────────────────────────────
+
+: <<'DOC'
+Checks whether releasing from the current prerelease channel is below the
+confidence gate. Emits a warning to stderr, or returns non-zero in strict mode.
+
+  check_release_safety "$current_version" "$options"
+
+Options JSON fields:
+  .confidence_gate  - override SHELLOPS_CONFIDENCE_GATE (default: beta)
+  .strict_release   - "true" to treat below-gate releases as errors
+DOC
+function check_release_safety() {
+  local current_version="$1" options="$2"
+  local confidence_gate="${SHELLOPS_CONFIDENCE_GATE:-beta}"
+
+  local options_gate
+  options_gate="$(jq_get "$options" '.confidence_gate' '')"
+  [[ -n "$options_gate" ]] && confidence_gate="$options_gate"
+
+  local -A ver
+  parse_version "$current_version" ver || return 0
+
+  [[ -z "${ver[pre_type]}" ]] && return 0
+
+  if ! version_meets_confidence "$current_version" "$confidence_gate"; then
+    local msg="Warning: releasing from ${ver[pre_type]} (below ${confidence_gate} confidence)"
+    local strict
+    strict="$(jq_get "$options" '.strict_release' 'false')"
+
+    if [[ "$strict" == "true" ]]; then
+      error "$msg"
+      return 1
+    fi
+
+    warn "$msg"
+  fi
 }
 
 # ── Shared helpers ────────────────────────────────────────────────────

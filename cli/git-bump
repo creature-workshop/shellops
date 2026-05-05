@@ -18,17 +18,21 @@ Flags:
   -c, --rc         Start (or increment) the pre-release rc version (1.0.0 -> 1.0.1-rc.1 -> 1.0.1-rc.2)
   -r, --release    Transition from pre-release to release (1.0.0-rc.1 -> 1.0.0)
   --dry-run        Output the planned version bump without creating a tag
+  --confidence-gate <ch>  Minimum channel for release without warning (default: beta)
+  --strict-release        Treat below-gate releases as errors instead of warnings
 
 Notes:
   When using a pre-release flag on an existing release version, you can also pair it with --major or --minor for the version you're planning on targeting with the bump; otherwise, --patch is assumed. Pre-release versions always target a future release version.
 
-  Running the script without any flags will automatically bump the version on the smallest existing granularity--the script will never graduate beyond that granularity until you graduate the version yourself.
+  Running the script without any flags always gravitates toward the dev
+  track. Non-dev prerelease channels revert to dev; promoting to a higher
+  channel (alpha, beta, rc) requires an explicit flag.
 
-  Or more simply, without flags, you get the predictable:
+  Without flags:
     - 1.0.0 --> 1.0.1
     - 1.0.0-dev.1 --> 1.0.0-dev.2
-    - 1.0.0-rc.1 --> 1.0.0-rc.2
-    - etc
+    - 1.0.0-alpha.1 --> 1.0.0-dev.N  (reverts to dev track)
+    - 1.0.0-rc.1 --> 1.0.0-dev.N     (reverts to dev track)
 EOF
 )"
 
@@ -47,6 +51,8 @@ FLAG_BETA=false
 FLAG_RC=false
 FLAG_RELEASE=false
 FLAG_DRY_RUN=false
+FLAG_CONFIDENCE_GATE=""
+FLAG_STRICT_RELEASE=false
 
 function main() {
   local current_version planned_version
@@ -98,6 +104,8 @@ function parse_args() {
       -c|--rc)       FLAG_RC=true;;
       -r|--release) FLAG_RELEASE=true;;
       --dry-run) FLAG_DRY_RUN=true;;
+      --confidence-gate) FLAG_CONFIDENCE_GATE="$2"; shift;;
+      --strict-release) FLAG_STRICT_RELEASE=true;;
       -h|--help)  log "$USAGE" && exit 0;;
       *)
         log "Unknown option: $1"
@@ -150,7 +158,9 @@ function bump_options() {
   jq_set '{}' \
     '.release_type' "$(get_release_flag)" \
     '.prerelease_type' "$(get_prerelease_flag)" \
-    '.release' "$FLAG_RELEASE"
+    '.release' "$FLAG_RELEASE" \
+    '.confidence_gate' "$FLAG_CONFIDENCE_GATE" \
+    '.strict_release' "$FLAG_STRICT_RELEASE"
 }
 
 function is_bumping_release() {

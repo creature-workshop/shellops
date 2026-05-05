@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 
-import "$SHELLOPS_DIR/lib/toml/api.sh"
+import \
+  "$SHELLOPS_DIR/lib/toml/api.sh" \
+  "$SHELLOPS_DIR/lib/versions.api.sh"
 
 : <<'DOC'
 Cargo workspace and manifest management.
@@ -530,7 +532,12 @@ already published at the target version. Validates internal dep versions
 before starting. Waits between publishes to respect crates.io rate limits
 (burst of 30 versions, then 1/minute refill).
 
-  cargo_workspace_publish "1.2.3" [--registry <name>] [--dry-run] [--publish-delay <secs>]
+When --confidence-gate is set, versions below the gate are routed to
+--internal-registry instead of crates.io. The publish delay only applies
+to crates.io publishes.
+
+  cargo_workspace_publish "1.2.3" [--registry <name>] [--dry-run] \
+    [--publish-delay <secs>] [--confidence-gate <ch>] [--internal-registry <name>]
 DOC
 function cargo_workspace_publish() {
   local version="$1"; shift
@@ -539,6 +546,8 @@ function cargo_workspace_publish() {
   __CARGO_PUBLISH_MANIFEST=""
   __CARGO_PUBLISH_COUNT=0
   __CARGO_PUBLISH_DELAY=120
+  __CARGO_PUBLISH_CONFIDENCE_GATE=""
+  __CARGO_PUBLISH_INTERNAL_REGISTRY="internal"
 
   while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -546,9 +555,18 @@ function cargo_workspace_publish() {
       --dry-run) __CARGO_PUBLISH_DRY_RUN="--dry-run" ;;
       --cargo-path) __CARGO_PUBLISH_MANIFEST="$2"; shift ;;
       --publish-delay) __CARGO_PUBLISH_DELAY="$2"; shift ;;
+      --confidence-gate) __CARGO_PUBLISH_CONFIDENCE_GATE="$2"; shift ;;
+      --internal-registry) __CARGO_PUBLISH_INTERNAL_REGISTRY="$2"; shift ;;
     esac
     shift
   done
+
+  if [[ -n "$__CARGO_PUBLISH_CONFIDENCE_GATE" && -z "$__CARGO_PUBLISH_REGISTRY" ]]; then
+    if ! version_meets_confidence "$version" "$__CARGO_PUBLISH_CONFIDENCE_GATE"; then
+      log "Version $version is below ${__CARGO_PUBLISH_CONFIDENCE_GATE} confidence — routing to ${__CARGO_PUBLISH_INTERNAL_REGISTRY} registry"
+      __CARGO_PUBLISH_REGISTRY="$__CARGO_PUBLISH_INTERNAL_REGISTRY"
+    fi
+  fi
 
   if ! cargo_workspace_validate_versions "$version" "$__CARGO_PUBLISH_MANIFEST"; then
     error "Internal dep version validation failed. Aborting publish."
@@ -563,7 +581,7 @@ function cargo_workspace_publish() {
   jq_foreach __cargo__publish_one_crate "$as_json" "$version"
 
   log "Published $__CARGO_PUBLISH_COUNT crate(s)"
-  unset __CARGO_PUBLISH_REGISTRY __CARGO_PUBLISH_DRY_RUN __CARGO_PUBLISH_MANIFEST __CARGO_PUBLISH_COUNT __CARGO_PUBLISH_DELAY
+  unset __CARGO_PUBLISH_REGISTRY __CARGO_PUBLISH_DRY_RUN __CARGO_PUBLISH_MANIFEST __CARGO_PUBLISH_COUNT __CARGO_PUBLISH_DELAY __CARGO_PUBLISH_CONFIDENCE_GATE __CARGO_PUBLISH_INTERNAL_REGISTRY
 }
 
 function __cargo__publish_one_crate() {
@@ -576,7 +594,10 @@ function __cargo__publish_one_crate() {
     return 0
   fi
 
-  if [[ $__CARGO_PUBLISH_COUNT -gt 0 && "${__CARGO_PUBLISH_DELAY:-0}" -gt 0 && -z "$__CARGO_PUBLISH_DRY_RUN" ]]; then
+  local __is_internal=false
+  [[ -n "$__CARGO_PUBLISH_CONFIDENCE_GATE" && "$__CARGO_PUBLISH_REGISTRY" == "$__CARGO_PUBLISH_INTERNAL_REGISTRY" ]] && __is_internal=true
+
+  if [[ $__CARGO_PUBLISH_COUNT -gt 0 && "${__CARGO_PUBLISH_DELAY:-0}" -gt 0 && -z "$__CARGO_PUBLISH_DRY_RUN" && "$__is_internal" == false ]]; then
     log "  Waiting ${__CARGO_PUBLISH_DELAY}s (crates.io rate limit)..."
     sleep "$__CARGO_PUBLISH_DELAY"
   fi

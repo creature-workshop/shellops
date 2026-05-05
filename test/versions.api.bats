@@ -250,3 +250,70 @@ make_tagged_commit() {
   assert_success
   assert_output ""
 }
+
+# ==========================================================================
+# get_relevant_baseline_tag: release notes baselines with parallel channels
+# ==========================================================================
+
+@test "get_relevant_baseline_tag: alpha.2 with parallel channels looks back to nearest older tag in target" {
+  make_tagged_commit "v2.0.0-dev.1"
+  make_tagged_commit "v2.0.0-alpha.1"
+  make_tagged_commit "v2.0.0-dev.2"
+  make_tagged_commit "v2.0.0-dev.3"
+  make_tagged_commit "v2.0.0-alpha.2"
+
+  run get_relevant_baseline_tag "v2.0.0-alpha.2"
+  assert_success
+  assert_output "v2.0.0-alpha.1"
+}
+
+@test "get_relevant_baseline_tag: dev.4 baseline is dev.3 across parallel channels" {
+  make_tagged_commit "v2.0.0-dev.1"
+  make_tagged_commit "v2.0.0-dev.2"
+  make_tagged_commit "v2.0.0-alpha.1"
+  make_tagged_commit "v2.0.0-dev.3"
+  make_tagged_commit "v2.0.0-dev.4"
+
+  run get_relevant_baseline_tag "v2.0.0-dev.4"
+  assert_success
+  assert_output "v2.0.0-dev.3"
+}
+
+# ==========================================================================
+# version_meets_confidence
+# ==========================================================================
+
+@test "version_meets_confidence: stable always meets any gate" {
+  run version_meets_confidence "1.0.0" "rc"
+  assert_success
+}
+
+@test "version_meets_confidence: rc meets beta gate" {
+  run version_meets_confidence "1.0.0-rc.1" "beta"
+  assert_success
+}
+
+@test "version_meets_confidence: beta meets beta gate" {
+  run version_meets_confidence "1.0.0-beta.1" "beta"
+  assert_success
+}
+
+@test "version_meets_confidence: alpha below beta gate" {
+  run version_meets_confidence "1.0.0-alpha.1" "beta"
+  assert_failure
+}
+
+@test "version_meets_confidence: dev below beta gate" {
+  run version_meets_confidence "1.0.0-dev.5" "beta"
+  assert_failure
+}
+
+@test "version_meets_confidence: dev meets dev gate" {
+  run version_meets_confidence "1.0.0-dev.5" "dev"
+  assert_success
+}
+
+@test "version_meets_confidence: alpha below rc gate" {
+  run version_meets_confidence "1.0.0-alpha.1" "rc"
+  assert_failure
+}

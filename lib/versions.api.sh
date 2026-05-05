@@ -122,6 +122,37 @@ function get_release_type() {
 }
 
 # ============================================================================
+# Confidence gate
+# ============================================================================
+
+: <<'DOC'
+Returns 0 if the version's prerelease channel is at or above the given
+threshold, or if the version is a stable release. Returns 1 otherwise.
+
+Channels ordered: dev(0) < alpha(1) < beta(2) < rc(3) < stable.
+
+Usage:
+  version_meets_confidence "1.0.0-beta.1" "beta"   # -> 0 (true)
+  version_meets_confidence "1.0.0-alpha.2" "beta"   # -> 1 (false)
+  version_meets_confidence "1.0.0" "beta"            # -> 0 (true, stable)
+DOC
+function version_meets_confidence() {
+  local version="$1" threshold="$2"
+  local -A ver
+
+  parse_version "$version" ver || return 1
+
+  if [[ -z "${ver[pre_type]}" ]]; then
+    return 0
+  fi
+
+  local ver_prec="${__versions_api__precedence[${ver[pre_type]}]:-0}"
+  local gate_prec="${__versions_api__precedence[$threshold]:-0}"
+
+  (( ver_prec >= gate_prec ))
+}
+
+# ============================================================================
 # Comparison
 # ============================================================================
 
@@ -405,6 +436,16 @@ function get_relevant_baseline_tag() {
 
   if is_release_version "$stripped"; then
     previous_channel_tag "$current"
+    return
+  fi
+
+  # Prefer same-channel baseline (e.g. alpha.1 for alpha.2), falling back
+  # to cross-channel within the same target release (e.g. alpha.8 for rc.1
+  # when no earlier rc exists).
+  local same_channel
+  same_channel="$(previous_channel_tag "$current")"
+  if [[ -n "$same_channel" ]]; then
+    echo "$same_channel"
     return
   fi
 
