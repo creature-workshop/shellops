@@ -39,6 +39,23 @@ tempfile = "3"
 TOML
 }
 
+write_dotted_cargo_toml() {
+  cat > "$TEST_TMPDIR/Cargo.toml" <<'TOML'
+[workspace]
+members = [
+  "ast",
+  "cli",
+  "errors",
+]
+resolver = "2"
+package.version = "0.2.0-dev.21"
+package.edition = "2024"
+
+[workspace.dependencies]
+anyhow = "1.0.102"
+TOML
+}
+
 write_inline_deps_toml() {
   cat > "$TEST_TMPDIR/Cargo.toml" <<'TOML'
 [package]
@@ -168,6 +185,72 @@ TOML
   # Dep versions should be unchanged
   run grep "ast" "$TEST_TMPDIR/Cargo.toml"
   assert_output --partial '= "=0.0.0"'
+}
+
+# ==========================================================================
+# dotted-key section resolution
+# ==========================================================================
+
+@test "toml_get: reads dotted-key under parent section" {
+  write_dotted_cargo_toml
+
+  run toml_get "$TEST_TMPDIR/Cargo.toml" "workspace.package" "version"
+  assert_success
+  assert_output "0.2.0-dev.21"
+}
+
+@test "toml_get: reads dotted-key edition under parent section" {
+  write_dotted_cargo_toml
+
+  run toml_get "$TEST_TMPDIR/Cargo.toml" "workspace.package" "edition"
+  assert_success
+  assert_output "2024"
+}
+
+@test "toml_has_key: finds dotted-key under parent section" {
+  write_dotted_cargo_toml
+
+  run toml_has_key "$TEST_TMPDIR/Cargo.toml" "workspace.package" "version"
+  assert_success
+}
+
+@test "toml_has_key: returns 1 for missing dotted-key" {
+  write_dotted_cargo_toml
+
+  run toml_has_key "$TEST_TMPDIR/Cargo.toml" "workspace.package" "license"
+  assert_failure
+}
+
+@test "toml_replace: replaces dotted-key value under parent section" {
+  write_dotted_cargo_toml
+
+  toml_replace "$TEST_TMPDIR/Cargo.toml" "workspace.package" "version" "0.2.0-dev.21" "0.2.0-dev.22"
+  run toml_get "$TEST_TMPDIR/Cargo.toml" "workspace.package" "version"
+  assert_output "0.2.0-dev.22"
+}
+
+@test "toml_replace: dotted-key does not affect other keys in same section" {
+  write_dotted_cargo_toml
+
+  toml_replace "$TEST_TMPDIR/Cargo.toml" "workspace.package" "version" "0.2.0-dev.21" "0.2.0-dev.22"
+  run toml_get "$TEST_TMPDIR/Cargo.toml" "workspace.package" "edition"
+  assert_output "2024"
+}
+
+@test "toml_set: updates existing dotted-key value" {
+  write_dotted_cargo_toml
+
+  toml_set "$TEST_TMPDIR/Cargo.toml" "workspace.package" "version" '"1.0.0"'
+  run toml_get "$TEST_TMPDIR/Cargo.toml" "workspace.package" "version"
+  assert_output "1.0.0"
+}
+
+@test "toml_get: prefers explicit section header over dotted-key" {
+  write_cargo_toml
+
+  run toml_get "$TEST_TMPDIR/Cargo.toml" "workspace.package" "version"
+  assert_success
+  assert_output "2.0.1"
 }
 
 # ==========================================================================

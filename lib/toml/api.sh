@@ -8,6 +8,32 @@ Cargo.toml and similar configuration files. Operates on files directly
 with atomic temp-file-then-mv writes.
 DOC
 
+# ── Dotted-key resolution ─────────────────────────────────────────────
+
+: <<'DOC'
+Resolves dotted section notation into the actual section header and key
+name present in the file. TOML allows "workspace.package" to appear as
+either an explicit [workspace.package] header or as dotted keys under
+[workspace] (e.g. package.version = "...").
+
+If the section contains a dot and no matching [section] header exists,
+splits on the last dot: parent becomes the section, child.key becomes the
+effective key.
+
+  read -r eff_section eff_key <<< "$(__toml__resolve_dotted "$file" "$section" "$key")"
+DOC
+function __toml__resolve_dotted() {
+  local file="$1" section="$2" key="$3"
+
+  if [[ "$section" == *.* ]] && ! grep -q "^\[${section}\]$" "$file" 2>/dev/null; then
+    local parent="${section%.*}"
+    local child="${section##*.}"
+    echo "${parent}" "${child}.${key}"
+  else
+    echo "${section}" "${key}"
+  fi
+}
+
 # ── Core functions ────────────────────────────────────────────────────
 
 : <<'DOC'
@@ -20,6 +46,7 @@ Returns empty string if not found.
 DOC
 function toml_get() {
   local file="$1" section="$2" key="$3"
+  read -r section key <<< "$(__toml__resolve_dotted "$file" "$section" "$key")"
   local in_section=false
 
   while IFS= read -r line; do
@@ -46,6 +73,7 @@ header if not. Creates the section if it doesn't exist.
 DOC
 function toml_set() {
   local file="$1" section="$2" key="$3" value="$4"
+  read -r section key <<< "$(__toml__resolve_dotted "$file" "$section" "$key")"
 
   if ! toml_has_key "$file" "$section" "$key"; then
     __toml__append_to_section "$file" "$section" "$key" "$value"
@@ -79,6 +107,7 @@ Returns 0 if key exists in section, 1 otherwise.
 DOC
 function toml_has_key() {
   local file="$1" section="$2" key="$3"
+  read -r section key <<< "$(__toml__resolve_dotted "$file" "$section" "$key")"
   local in_section=false
 
   while IFS= read -r line; do
@@ -103,6 +132,7 @@ Only replaces if the current value matches $old.
 DOC
 function toml_replace() {
   local file="$1" section="$2" key="$3" old="$4" new="$5"
+  read -r section key <<< "$(__toml__resolve_dotted "$file" "$section" "$key")"
   local temp_file="${file}.tmp"
   local in_section=false
 
