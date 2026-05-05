@@ -822,8 +822,13 @@ setup_dual_publish() {
   __CARGO_PUBLISH_NO_VERIFY=""
   __CARGO_PUBLISH_DRY_RUN=""
   __CARGO_PUBLISH_COUNT=0
+  __CARGO_PUBLISH_MANIFEST=""
+
+  function cargo_workspace_root() { echo "$TEST_TMPDIR/workspace"; }
+  function rsync() { echo "RSYNC_CALLED"; }
+  function cargo_workspace_inject_dep_registry() { echo "INJECT:registry=$1,manifest=$2"; }
   function jq_foreach() {
-    echo "PHASE:REGISTRY=${__CARGO_PUBLISH_REGISTRY},NO_VERIFY=${__CARGO_PUBLISH_NO_VERIFY},DELAY=${__CARGO_PUBLISH_DELAY}"
+    echo "PHASE:REGISTRY=${__CARGO_PUBLISH_REGISTRY},NO_VERIFY=${__CARGO_PUBLISH_NO_VERIFY},DELAY=${__CARGO_PUBLISH_DELAY},MANIFEST=${__CARGO_PUBLISH_MANIFEST}"
   }
 }
 
@@ -837,13 +842,26 @@ setup_dual_publish() {
   assert_output --partial "CARGO_REGISTRIES_INTERNAL_TOKEN"
 }
 
-@test "dual_publish: phase 1 targets internal with no-verify and no delay" {
+@test "dual_publish: phase 1 creates sandbox and injects registry" {
   setup_dual_publish
   export CARGO_REGISTRIES_INTERNAL_TOKEN="fake-token"
 
   run __cargo__dual_publish "1.0.0-dev.5" "[]"
   assert_success
+  assert_output --partial "RSYNC_CALLED"
+  assert_output --partial "INJECT:registry=internal,manifest="
   assert_output --partial "PHASE:REGISTRY=internal,NO_VERIFY=--no-verify,DELAY=0"
+
+  unset CARGO_REGISTRIES_INTERNAL_TOKEN
+}
+
+@test "dual_publish: phase 1 publishes from temp manifest" {
+  setup_dual_publish
+  export CARGO_REGISTRIES_INTERNAL_TOKEN="fake-token"
+
+  run __cargo__dual_publish "1.0.0-dev.5" "[]"
+  assert_success
+  assert_output --partial "MANIFEST=/tmp/"
 
   unset CARGO_REGISTRIES_INTERNAL_TOKEN
 }
@@ -884,6 +902,20 @@ setup_dual_publish() {
   unset CARGO_REGISTRIES_INTERNAL_TOKEN
 }
 
+@test "dual_publish: phase 2 restores original manifest" {
+  setup_dual_publish
+  export CARGO_REGISTRIES_INTERNAL_TOKEN="fake-token"
+
+  run __cargo__dual_publish "1.0.0-beta.1" "[]"
+  assert_success
+
+  local last_phase
+  last_phase="$(echo "$output" | grep "^PHASE:" | tail -1)"
+  [[ "$last_phase" != *"/tmp/"* ]]
+
+  unset CARGO_REGISTRIES_INTERNAL_TOKEN
+}
+
 @test "dual_publish: stable version fires both phases" {
   setup_dual_publish
   export CARGO_REGISTRIES_INTERNAL_TOKEN="fake-token"
@@ -903,6 +935,7 @@ setup_dual_publish() {
 
   run __cargo__dual_publish "1.0.0-dev.1" "[]"
   assert_success
+  assert_output --partial "INJECT:registry=forgejo"
   assert_output --partial "PHASE:REGISTRY=forgejo,NO_VERIFY=--no-verify,DELAY=0"
 
   unset CARGO_REGISTRIES_FORGEJO_TOKEN

@@ -270,6 +270,34 @@ TOML
 }
 
 # ==========================================================================
+# toml_inline_remove
+# ==========================================================================
+
+@test "toml_inline_remove: removes trailing field" {
+  run toml_inline_remove 'foo = { path = "bar", registry = "internal" }' "registry"
+  assert_success
+  assert_output 'foo = { path = "bar" }'
+}
+
+@test "toml_inline_remove: removes middle field" {
+  run toml_inline_remove 'foo = { path = "bar", registry = "internal", version = "=1.0.0" }' "registry"
+  assert_success
+  assert_output 'foo = { path = "bar", version = "=1.0.0" }'
+}
+
+@test "toml_inline_remove: no-op when field absent" {
+  run toml_inline_remove 'foo = { path = "bar", version = "=1.0.0" }' "registry"
+  assert_success
+  assert_output 'foo = { path = "bar", version = "=1.0.0" }'
+}
+
+@test "toml_inline_remove: removes only field besides path" {
+  run toml_inline_remove 'foo = { path = "bar", registry = "internal" }' "registry"
+  assert_success
+  assert_output 'foo = { path = "bar" }'
+}
+
+# ==========================================================================
 # cargo_has_dep
 # ==========================================================================
 

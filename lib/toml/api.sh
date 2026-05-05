@@ -172,6 +172,26 @@ function toml_inline_set() {
   fi
 }
 
+: <<'DOC'
+Removes a field from a TOML inline table on a single line.
+Handles leading comma (`, field = "val"`) and trailing comma (`field = "val", `).
+No-op if the field is not present. Returns the modified line on stdout.
+
+  toml_inline_remove 'foo = { path = "bar", registry = "internal" }' "registry"
+  # → 'foo = { path = "bar" }'
+DOC
+function toml_inline_remove() {
+  local line="$1" field="$2"
+
+  if [[ "$line" != *"${field}"* ]]; then
+    echo "$line"
+    return
+  fi
+
+  echo "$line" \
+    | sed -E "s/,[[:space:]]*${field}[[:space:]]*=[[:space:]]*\"[^\"]*\"//; s/${field}[[:space:]]*=[[:space:]]*\"[^\"]*\"[[:space:]]*(,[[:space:]]*)*//"
+}
+
 # ── Private helpers ───────────────────────────────────────────────────
 
 function __toml__append_to_section() {

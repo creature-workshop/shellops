@@ -283,6 +283,52 @@ function __cargo__set_dep_version_in_section() {
   mv "$temp_file" "$file"
 }
 
+function __cargo__set_dep_registry_in_section() {
+  local file="$1" dep_name="$2" registry="$3"
+  local temp_file="${file}.tmp"
+  local in_section=false
+
+  while IFS= read -r line; do
+    if [[ "$line" =~ ^\[.*dependencies.*\] ]]; then
+      in_section=true
+    elif [[ "$line" == "["* ]]; then
+      in_section=false
+    fi
+
+    if $in_section && [[ "$line" =~ ^[[:space:]]*\"?${dep_name}\"?[[:space:]]*= ]] && [[ "$line" == *"path"* ]]; then
+      line="$(toml_inline_set "$line" "registry" "\"${registry}\"")"
+    fi
+
+    echo "$line"
+  done < "$file" > "$temp_file"
+  mv "$temp_file" "$file"
+}
+
+: <<'DOC'
+Injects registry = "<name>" into all internal path dep specs across a workspace.
+Operates on the files in-place — intended for use on a disposable temp copy.
+
+  cargo_workspace_inject_dep_registry "internal" "./Cargo.toml"
+DOC
+function cargo_workspace_inject_dep_registry() {
+  local registry="$1" manifest_path="${2:-}"
+  local internal_deps
+
+  internal_deps="$(cargo_workspace_get_internal_deps "$manifest_path")"
+
+  local count
+  count="$(jq_len "$internal_deps")"
+
+  for ((i = 0; i < count; i++)); do
+    local consumer dep
+    consumer="$(jq_get "$internal_deps" ".[$i].consumer")"
+    dep="$(jq_get "$internal_deps" ".[$i].dep")"
+    __cargo__set_dep_registry_in_section "$consumer" "$dep" "$registry"
+  done
+
+  log "Injected registry = \"${registry}\" into internal dep specs"
+}
+
 # ── Workspace publishing ──────────────────────────────────────────────
 
 : <<'DOC'
@@ -595,17 +641,35 @@ function __cargo__dual_publish() {
   fi
 
   local saved_delay="$__CARGO_PUBLISH_DELAY"
+  local workspace_root
+  workspace_root="$(cargo_workspace_root "$__CARGO_PUBLISH_MANIFEST")"
 
-  # Phase 1: always publish to internal (no delay)
+  # Publish to internal from a sandboxed temp copy
+  local tmpdir
+  tmpdir="$(mktemp -d)"
+  trap 'rm -rf "$tmpdir"' EXIT
+
+  log "Creating sandbox copy for internal publish..."
+  rsync -a --exclude target --exclude .git "$workspace_root/" "$tmpdir/"
+
+  local tmp_manifest="$tmpdir/Cargo.toml"
+  cargo_workspace_inject_dep_registry "$__CARGO_PUBLISH_INTERNAL_REGISTRY" "$tmp_manifest"
+
   log "Publishing to ${__CARGO_PUBLISH_INTERNAL_REGISTRY} registry..."
   __CARGO_PUBLISH_REGISTRY="$__CARGO_PUBLISH_INTERNAL_REGISTRY"
   __CARGO_PUBLISH_NO_VERIFY="--no-verify"
   __CARGO_PUBLISH_DELAY=0
   __CARGO_PUBLISH_COUNT=0
+  local saved_manifest="$__CARGO_PUBLISH_MANIFEST"
+  __CARGO_PUBLISH_MANIFEST="$tmp_manifest"
   jq_foreach __cargo__publish_one_crate "$as_json" "$version"
   log "Published $__CARGO_PUBLISH_COUNT crate(s) to ${__CARGO_PUBLISH_INTERNAL_REGISTRY} registry"
 
-  # Phase 2: if confidence met, also publish to crates.io (with verification)
+  rm -rf "$tmpdir"
+  trap - EXIT
+  __CARGO_PUBLISH_MANIFEST="$saved_manifest"
+
+  # If confidence met, publish to crates.io from the original workspace
   if version_meets_confidence "$version" "$__CARGO_PUBLISH_CONFIDENCE_GATE"; then
     log "Version $version meets ${__CARGO_PUBLISH_CONFIDENCE_GATE} confidence — also publishing to crates.io"
     __CARGO_PUBLISH_REGISTRY="crates-io"
