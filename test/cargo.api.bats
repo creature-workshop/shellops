@@ -825,7 +825,7 @@ setup_dual_publish() {
   __CARGO_PUBLISH_MANIFEST=""
 
   function cargo_workspace_root() { echo "$TEST_TMPDIR/workspace"; }
-  function rsync() { echo "RSYNC_CALLED"; }
+  function tar() { echo "TAR_CALLED"; }
   function cargo_workspace_inject_dep_registry() { echo "INJECT:registry=$1,manifest=$2"; }
   function jq_foreach() {
     echo "PHASE:REGISTRY=${__CARGO_PUBLISH_REGISTRY},NO_VERIFY=${__CARGO_PUBLISH_NO_VERIFY},DELAY=${__CARGO_PUBLISH_DELAY},MANIFEST=${__CARGO_PUBLISH_MANIFEST}"
@@ -848,7 +848,7 @@ setup_dual_publish() {
 
   run __cargo__dual_publish "1.0.0-dev.5" "[]"
   assert_success
-  assert_output --partial "RSYNC_CALLED"
+  assert_output --partial "TAR_CALLED"
   assert_output --partial "INJECT:registry=internal,manifest="
   assert_output --partial "PHASE:REGISTRY=internal,NO_VERIFY=--no-verify,DELAY=0"
 

@@ -650,7 +650,7 @@ function __cargo__dual_publish() {
   trap 'rm -rf "$tmpdir"' EXIT
 
   log "Creating sandbox copy for internal publish..."
-  rsync -a --exclude target --exclude .git "$workspace_root/" "$tmpdir/"
+  tar -C "$workspace_root" --exclude=target --exclude=.git -cf - . | tar -C "$tmpdir" -xf -
 
   local tmp_manifest="$tmpdir/Cargo.toml"
   cargo_workspace_inject_dep_registry "$__CARGO_PUBLISH_INTERNAL_REGISTRY" "$tmp_manifest"
