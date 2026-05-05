@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# shellcheck disable=SC2317
+# shellcheck disable=SC2030,SC2031,SC2317
 
 setup() {
   load helpers/json_setup.bash
@@ -808,4 +808,96 @@ TOML
   run __cargo__read_workspace_package_version "$TEST_TMPDIR/Cargo.toml"
   assert_success
   assert_output "0.0.0"
+}
+
+# ==========================================================================
+# __cargo__resolve_registry
+# ==========================================================================
+
+@test "resolve_registry: no-op when confidence gate is unset" {
+  __CARGO_PUBLISH_CONFIDENCE_GATE=""
+  __CARGO_PUBLISH_REGISTRY=""
+  __CARGO_PUBLISH_INTERNAL_REGISTRY="internal"
+
+  run __cargo__resolve_registry "1.0.0-dev.5"
+  assert_success
+  assert_output ""
+}
+
+@test "resolve_registry: no-op when explicit registry is already set" {
+  __CARGO_PUBLISH_CONFIDENCE_GATE="beta"
+  __CARGO_PUBLISH_REGISTRY="custom"
+  __CARGO_PUBLISH_INTERNAL_REGISTRY="internal"
+
+  run __cargo__resolve_registry "1.0.0-dev.5"
+  assert_success
+  assert_output ""
+}
+
+@test "resolve_registry: no-op when version meets confidence" {
+  __CARGO_PUBLISH_CONFIDENCE_GATE="beta"
+  __CARGO_PUBLISH_REGISTRY=""
+  __CARGO_PUBLISH_INTERNAL_REGISTRY="internal"
+
+  run __cargo__resolve_registry "1.0.0-beta.1"
+  assert_success
+  assert_output ""
+}
+
+@test "resolve_registry: no-op for stable versions" {
+  __CARGO_PUBLISH_CONFIDENCE_GATE="beta"
+  __CARGO_PUBLISH_REGISTRY=""
+  __CARGO_PUBLISH_INTERNAL_REGISTRY="internal"
+
+  run __cargo__resolve_registry "1.0.0"
+  assert_success
+  assert_output ""
+}
+
+@test "resolve_registry: skips publish when token is missing" {
+  __CARGO_PUBLISH_CONFIDENCE_GATE="beta"
+  __CARGO_PUBLISH_REGISTRY=""
+  __CARGO_PUBLISH_INTERNAL_REGISTRY="internal"
+  unset CARGO_REGISTRIES_INTERNAL_TOKEN 2>/dev/null || true
+
+  run __cargo__resolve_registry "1.0.0-dev.5"
+  assert_failure
+  assert_output --partial "skipping publish"
+  assert_output --partial "CARGO_REGISTRIES_INTERNAL_TOKEN"
+}
+
+@test "resolve_registry: routes to internal when below gate and token exists" {
+  __CARGO_PUBLISH_CONFIDENCE_GATE="beta"
+  __CARGO_PUBLISH_REGISTRY=""
+  __CARGO_PUBLISH_INTERNAL_REGISTRY="internal"
+  export CARGO_REGISTRIES_INTERNAL_TOKEN="fake-token"
+
+  __cargo__resolve_registry "1.0.0-dev.5"
+
+  assert_equal "$__CARGO_PUBLISH_REGISTRY" "internal"
+  unset CARGO_REGISTRIES_INTERNAL_TOKEN
+}
+
+@test "resolve_registry: alpha is below beta gate" {
+  __CARGO_PUBLISH_CONFIDENCE_GATE="beta"
+  __CARGO_PUBLISH_REGISTRY=""
+  __CARGO_PUBLISH_INTERNAL_REGISTRY="internal"
+  export CARGO_REGISTRIES_INTERNAL_TOKEN="fake-token"
+
+  __cargo__resolve_registry "1.0.0-alpha.2"
+
+  assert_equal "$__CARGO_PUBLISH_REGISTRY" "internal"
+  unset CARGO_REGISTRIES_INTERNAL_TOKEN
+}
+
+@test "resolve_registry: respects custom internal registry name" {
+  __CARGO_PUBLISH_CONFIDENCE_GATE="beta"
+  __CARGO_PUBLISH_REGISTRY=""
+  __CARGO_PUBLISH_INTERNAL_REGISTRY="forgejo"
+  export CARGO_REGISTRIES_FORGEJO_TOKEN="fake-token"
+
+  __cargo__resolve_registry "1.0.0-dev.1"
+
+  assert_equal "$__CARGO_PUBLISH_REGISTRY" "forgejo"
+  unset CARGO_REGISTRIES_FORGEJO_TOKEN
 }

@@ -561,11 +561,8 @@ function cargo_workspace_publish() {
     shift
   done
 
-  if [[ -n "$__CARGO_PUBLISH_CONFIDENCE_GATE" && -z "$__CARGO_PUBLISH_REGISTRY" ]]; then
-    if ! version_meets_confidence "$version" "$__CARGO_PUBLISH_CONFIDENCE_GATE"; then
-      log "Version $version is below ${__CARGO_PUBLISH_CONFIDENCE_GATE} confidence — routing to ${__CARGO_PUBLISH_INTERNAL_REGISTRY} registry"
-      __CARGO_PUBLISH_REGISTRY="$__CARGO_PUBLISH_INTERNAL_REGISTRY"
-    fi
+  if ! __cargo__resolve_registry "$version"; then
+    return 0
   fi
 
   if ! cargo_workspace_validate_versions "$version" "$__CARGO_PUBLISH_MANIFEST"; then
@@ -582,6 +579,22 @@ function cargo_workspace_publish() {
 
   log "Published $__CARGO_PUBLISH_COUNT crate(s)"
   unset __CARGO_PUBLISH_REGISTRY __CARGO_PUBLISH_DRY_RUN __CARGO_PUBLISH_MANIFEST __CARGO_PUBLISH_COUNT __CARGO_PUBLISH_DELAY __CARGO_PUBLISH_CONFIDENCE_GATE __CARGO_PUBLISH_INTERNAL_REGISTRY
+}
+
+function __cargo__resolve_registry() {
+  local version="$1"
+
+  [[ -z "$__CARGO_PUBLISH_CONFIDENCE_GATE" || -n "$__CARGO_PUBLISH_REGISTRY" ]] && return 0
+  version_meets_confidence "$version" "$__CARGO_PUBLISH_CONFIDENCE_GATE" && return 0
+
+  local token_var="CARGO_REGISTRIES_${__CARGO_PUBLISH_INTERNAL_REGISTRY^^}_TOKEN"
+  if [[ -z "${!token_var:-}" ]]; then
+    warn "Version $version is below ${__CARGO_PUBLISH_CONFIDENCE_GATE} confidence but ${token_var} is not set — skipping publish"
+    return 1
+  fi
+
+  log "Version $version is below ${__CARGO_PUBLISH_CONFIDENCE_GATE} confidence — routing to ${__CARGO_PUBLISH_INTERNAL_REGISTRY} registry"
+  __CARGO_PUBLISH_REGISTRY="$__CARGO_PUBLISH_INTERNAL_REGISTRY"
 }
 
 function __cargo__publish_one_crate() {
