@@ -532,9 +532,13 @@ already published at the target version. Validates internal dep versions
 before starting. Waits between publishes to respect crates.io rate limits
 (burst of 30 versions, then 1/minute refill).
 
-When --confidence-gate is set, versions below the gate are routed to
---internal-registry instead of crates.io. The publish delay only applies
-to crates.io publishes.
+When --confidence-gate is set, every version is published to
+--internal-registry first (with --no-verify, since Cargo resolves deps
+from crates.io during verification). Versions at or above the gate are
+then also published to crates.io with full verification and rate-limit
+delays.
+
+Without --confidence-gate, publishes go to --registry (or the default).
 
   cargo_workspace_publish "1.2.3" [--registry <name>] [--dry-run] \
     [--publish-delay <secs>] [--confidence-gate <ch>] [--internal-registry <name>]
@@ -548,6 +552,7 @@ function cargo_workspace_publish() {
   __CARGO_PUBLISH_DELAY=120
   __CARGO_PUBLISH_CONFIDENCE_GATE=""
   __CARGO_PUBLISH_INTERNAL_REGISTRY="internal"
+  __CARGO_PUBLISH_NO_VERIFY=""
 
   while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -561,40 +566,55 @@ function cargo_workspace_publish() {
     shift
   done
 
-  if ! __cargo__resolve_registry "$version"; then
-    return 0
-  fi
-
   if ! cargo_workspace_validate_versions "$version" "$__CARGO_PUBLISH_MANIFEST"; then
     error "Internal dep version validation failed. Aborting publish."
     return 1
   fi
 
-  local publish_order
+  local publish_order as_json
   publish_order="$(cargo_workspace_get_publish_order "$__CARGO_PUBLISH_MANIFEST")"
-
-  local as_json
   as_json="$(jq_split "$publish_order")"
-  jq_foreach __cargo__publish_one_crate "$as_json" "$version"
 
-  log "Published $__CARGO_PUBLISH_COUNT crate(s)"
-  unset __CARGO_PUBLISH_REGISTRY __CARGO_PUBLISH_DRY_RUN __CARGO_PUBLISH_MANIFEST __CARGO_PUBLISH_COUNT __CARGO_PUBLISH_DELAY __CARGO_PUBLISH_CONFIDENCE_GATE __CARGO_PUBLISH_INTERNAL_REGISTRY
+  if [[ -n "$__CARGO_PUBLISH_CONFIDENCE_GATE" && -z "$__CARGO_PUBLISH_REGISTRY" ]]; then
+    __cargo__dual_publish "$version" "$as_json"
+  else
+    jq_foreach __cargo__publish_one_crate "$as_json" "$version"
+    log "Published $__CARGO_PUBLISH_COUNT crate(s)"
+  fi
+
+  unset __CARGO_PUBLISH_REGISTRY __CARGO_PUBLISH_DRY_RUN __CARGO_PUBLISH_MANIFEST __CARGO_PUBLISH_COUNT __CARGO_PUBLISH_DELAY __CARGO_PUBLISH_CONFIDENCE_GATE __CARGO_PUBLISH_INTERNAL_REGISTRY __CARGO_PUBLISH_NO_VERIFY
 }
 
-function __cargo__resolve_registry() {
-  local version="$1"
-
-  [[ -z "$__CARGO_PUBLISH_CONFIDENCE_GATE" || -n "$__CARGO_PUBLISH_REGISTRY" ]] && return 0
-  version_meets_confidence "$version" "$__CARGO_PUBLISH_CONFIDENCE_GATE" && return 0
+function __cargo__dual_publish() {
+  local version="$1" as_json="$2"
 
   local token_var="CARGO_REGISTRIES_${__CARGO_PUBLISH_INTERNAL_REGISTRY^^}_TOKEN"
   if [[ -z "${!token_var:-}" ]]; then
-    warn "Version $version is below ${__CARGO_PUBLISH_CONFIDENCE_GATE} confidence but ${token_var} is not set — skipping publish"
-    return 1
+    warn "${token_var} is not set — cannot publish to ${__CARGO_PUBLISH_INTERNAL_REGISTRY} registry, skipping"
+    return 0
   fi
 
-  log "Version $version is below ${__CARGO_PUBLISH_CONFIDENCE_GATE} confidence — routing to ${__CARGO_PUBLISH_INTERNAL_REGISTRY} registry"
+  local saved_delay="$__CARGO_PUBLISH_DELAY"
+
+  # Phase 1: always publish to internal (no delay)
+  log "Publishing to ${__CARGO_PUBLISH_INTERNAL_REGISTRY} registry..."
   __CARGO_PUBLISH_REGISTRY="$__CARGO_PUBLISH_INTERNAL_REGISTRY"
+  __CARGO_PUBLISH_NO_VERIFY="--no-verify"
+  __CARGO_PUBLISH_DELAY=0
+  __CARGO_PUBLISH_COUNT=0
+  jq_foreach __cargo__publish_one_crate "$as_json" "$version"
+  log "Published $__CARGO_PUBLISH_COUNT crate(s) to ${__CARGO_PUBLISH_INTERNAL_REGISTRY} registry"
+
+  # Phase 2: if confidence met, also publish to crates.io (with verification)
+  if version_meets_confidence "$version" "$__CARGO_PUBLISH_CONFIDENCE_GATE"; then
+    log "Version $version meets ${__CARGO_PUBLISH_CONFIDENCE_GATE} confidence — also publishing to crates.io"
+    __CARGO_PUBLISH_REGISTRY="crates-io"
+    __CARGO_PUBLISH_NO_VERIFY=""
+    __CARGO_PUBLISH_DELAY="$saved_delay"
+    __CARGO_PUBLISH_COUNT=0
+    jq_foreach __cargo__publish_one_crate "$as_json" "$version"
+    log "Published $__CARGO_PUBLISH_COUNT crate(s) to crates.io"
+  fi
 }
 
 function __cargo__publish_one_crate() {
@@ -607,10 +627,7 @@ function __cargo__publish_one_crate() {
     return 0
   fi
 
-  local __is_internal=false
-  [[ -n "$__CARGO_PUBLISH_CONFIDENCE_GATE" && "$__CARGO_PUBLISH_REGISTRY" == "$__CARGO_PUBLISH_INTERNAL_REGISTRY" ]] && __is_internal=true
-
-  if [[ $__CARGO_PUBLISH_COUNT -gt 0 && "${__CARGO_PUBLISH_DELAY:-0}" -gt 0 && -z "$__CARGO_PUBLISH_DRY_RUN" && "$__is_internal" == false ]]; then
+  if [[ $__CARGO_PUBLISH_COUNT -gt 0 && "${__CARGO_PUBLISH_DELAY:-0}" -gt 0 && -z "$__CARGO_PUBLISH_DRY_RUN" ]]; then
     log "  Waiting ${__CARGO_PUBLISH_DELAY}s (crates.io rate limit)..."
     sleep "$__CARGO_PUBLISH_DELAY"
   fi
@@ -620,7 +637,7 @@ function __cargo__publish_one_crate() {
   [[ -n "$__CARGO_PUBLISH_REGISTRY" ]] && registry_flag="--registry $__CARGO_PUBLISH_REGISTRY"
 
   # shellcheck disable=SC2086
-  cargo publish -p "$pkg_name" --allow-dirty $registry_flag $__CARGO_PUBLISH_DRY_RUN \
+  cargo publish -p "$pkg_name" --allow-dirty $registry_flag ${__CARGO_PUBLISH_NO_VERIFY:-} $__CARGO_PUBLISH_DRY_RUN \
     ${__CARGO_PUBLISH_MANIFEST:+--manifest-path "$__CARGO_PUBLISH_MANIFEST"}
 
   __CARGO_PUBLISH_COUNT=$(( __CARGO_PUBLISH_COUNT + 1 ))

@@ -811,93 +811,116 @@ TOML
 }
 
 # ==========================================================================
-# __cargo__resolve_registry
+# __cargo__dual_publish
 # ==========================================================================
 
-@test "resolve_registry: no-op when confidence gate is unset" {
-  __CARGO_PUBLISH_CONFIDENCE_GATE=""
-  __CARGO_PUBLISH_REGISTRY=""
+setup_dual_publish() {
+  __CARGO_PUBLISH_CONFIDENCE_GATE="beta"
   __CARGO_PUBLISH_INTERNAL_REGISTRY="internal"
-
-  run __cargo__resolve_registry "1.0.0-dev.5"
-  assert_success
-  assert_output ""
+  __CARGO_PUBLISH_REGISTRY=""
+  __CARGO_PUBLISH_DELAY=120
+  __CARGO_PUBLISH_NO_VERIFY=""
+  __CARGO_PUBLISH_DRY_RUN=""
+  __CARGO_PUBLISH_COUNT=0
+  function jq_foreach() {
+    echo "PHASE:REGISTRY=${__CARGO_PUBLISH_REGISTRY},NO_VERIFY=${__CARGO_PUBLISH_NO_VERIFY},DELAY=${__CARGO_PUBLISH_DELAY}"
+  }
 }
 
-@test "resolve_registry: no-op when explicit registry is already set" {
-  __CARGO_PUBLISH_CONFIDENCE_GATE="beta"
-  __CARGO_PUBLISH_REGISTRY="custom"
-  __CARGO_PUBLISH_INTERNAL_REGISTRY="internal"
-
-  run __cargo__resolve_registry "1.0.0-dev.5"
-  assert_success
-  assert_output ""
-}
-
-@test "resolve_registry: no-op when version meets confidence" {
-  __CARGO_PUBLISH_CONFIDENCE_GATE="beta"
-  __CARGO_PUBLISH_REGISTRY=""
-  __CARGO_PUBLISH_INTERNAL_REGISTRY="internal"
-
-  run __cargo__resolve_registry "1.0.0-beta.1"
-  assert_success
-  assert_output ""
-}
-
-@test "resolve_registry: no-op for stable versions" {
-  __CARGO_PUBLISH_CONFIDENCE_GATE="beta"
-  __CARGO_PUBLISH_REGISTRY=""
-  __CARGO_PUBLISH_INTERNAL_REGISTRY="internal"
-
-  run __cargo__resolve_registry "1.0.0"
-  assert_success
-  assert_output ""
-}
-
-@test "resolve_registry: skips publish when token is missing" {
-  __CARGO_PUBLISH_CONFIDENCE_GATE="beta"
-  __CARGO_PUBLISH_REGISTRY=""
-  __CARGO_PUBLISH_INTERNAL_REGISTRY="internal"
+@test "dual_publish: skips when token is missing" {
+  setup_dual_publish
   unset CARGO_REGISTRIES_INTERNAL_TOKEN 2>/dev/null || true
 
-  run __cargo__resolve_registry "1.0.0-dev.5"
-  assert_failure
-  assert_output --partial "skipping publish"
+  run __cargo__dual_publish "1.0.0-dev.5" "[]"
+  assert_success
+  assert_output --partial "cannot publish"
   assert_output --partial "CARGO_REGISTRIES_INTERNAL_TOKEN"
 }
 
-@test "resolve_registry: routes to internal when below gate and token exists" {
-  __CARGO_PUBLISH_CONFIDENCE_GATE="beta"
-  __CARGO_PUBLISH_REGISTRY=""
-  __CARGO_PUBLISH_INTERNAL_REGISTRY="internal"
+@test "dual_publish: phase 1 targets internal with no-verify and no delay" {
+  setup_dual_publish
   export CARGO_REGISTRIES_INTERNAL_TOKEN="fake-token"
 
-  __cargo__resolve_registry "1.0.0-dev.5"
+  run __cargo__dual_publish "1.0.0-dev.5" "[]"
+  assert_success
+  assert_output --partial "PHASE:REGISTRY=internal,NO_VERIFY=--no-verify,DELAY=0"
 
-  assert_equal "$__CARGO_PUBLISH_REGISTRY" "internal"
   unset CARGO_REGISTRIES_INTERNAL_TOKEN
 }
 
-@test "resolve_registry: alpha is below beta gate" {
-  __CARGO_PUBLISH_CONFIDENCE_GATE="beta"
-  __CARGO_PUBLISH_REGISTRY=""
-  __CARGO_PUBLISH_INTERNAL_REGISTRY="internal"
+@test "dual_publish: phase 2 skipped when below gate" {
+  setup_dual_publish
   export CARGO_REGISTRIES_INTERNAL_TOKEN="fake-token"
 
-  __cargo__resolve_registry "1.0.0-alpha.2"
+  run __cargo__dual_publish "1.0.0-dev.5" "[]"
+  assert_success
+  refute_output --partial "also publishing to crates.io"
 
-  assert_equal "$__CARGO_PUBLISH_REGISTRY" "internal"
   unset CARGO_REGISTRIES_INTERNAL_TOKEN
 }
 
-@test "resolve_registry: respects custom internal registry name" {
-  __CARGO_PUBLISH_CONFIDENCE_GATE="beta"
-  __CARGO_PUBLISH_REGISTRY=""
+@test "dual_publish: alpha below beta gate skips phase 2" {
+  setup_dual_publish
+  export CARGO_REGISTRIES_INTERNAL_TOKEN="fake-token"
+
+  run __cargo__dual_publish "1.0.0-alpha.2" "[]"
+  assert_success
+  assert_output --partial "PHASE:REGISTRY=internal,NO_VERIFY=--no-verify,DELAY=0"
+  refute_output --partial "crates-io"
+
+  unset CARGO_REGISTRIES_INTERNAL_TOKEN
+}
+
+@test "dual_publish: phase 2 fires when version meets gate" {
+  setup_dual_publish
+  export CARGO_REGISTRIES_INTERNAL_TOKEN="fake-token"
+
+  run __cargo__dual_publish "1.0.0-beta.1" "[]"
+  assert_success
+  assert_output --partial "PHASE:REGISTRY=internal,NO_VERIFY=--no-verify,DELAY=0"
+  assert_output --partial "also publishing to crates.io"
+  assert_output --partial "PHASE:REGISTRY=crates-io,NO_VERIFY=,DELAY=120"
+
+  unset CARGO_REGISTRIES_INTERNAL_TOKEN
+}
+
+@test "dual_publish: stable version fires both phases" {
+  setup_dual_publish
+  export CARGO_REGISTRIES_INTERNAL_TOKEN="fake-token"
+
+  run __cargo__dual_publish "1.0.0" "[]"
+  assert_success
+  assert_output --partial "PHASE:REGISTRY=internal,NO_VERIFY=--no-verify,DELAY=0"
+  assert_output --partial "PHASE:REGISTRY=crates-io,NO_VERIFY=,DELAY=120"
+
+  unset CARGO_REGISTRIES_INTERNAL_TOKEN
+}
+
+@test "dual_publish: respects custom internal registry name" {
+  setup_dual_publish
   __CARGO_PUBLISH_INTERNAL_REGISTRY="forgejo"
   export CARGO_REGISTRIES_FORGEJO_TOKEN="fake-token"
 
-  __cargo__resolve_registry "1.0.0-dev.1"
+  run __cargo__dual_publish "1.0.0-dev.1" "[]"
+  assert_success
+  assert_output --partial "PHASE:REGISTRY=forgejo,NO_VERIFY=--no-verify,DELAY=0"
 
-  assert_equal "$__CARGO_PUBLISH_REGISTRY" "forgejo"
   unset CARGO_REGISTRIES_FORGEJO_TOKEN
+}
+
+@test "dual_publish: custom registry name checks correct token var" {
+  setup_dual_publish
+  __CARGO_PUBLISH_INTERNAL_REGISTRY="forgejo"
+  unset CARGO_REGISTRIES_FORGEJO_TOKEN 2>/dev/null || true
+
+  run __cargo__dual_publish "1.0.0-dev.1" "[]"
+  assert_success
+  assert_output --partial "CARGO_REGISTRIES_FORGEJO_TOKEN"
+
+  # wrong token var should not satisfy it
+  export CARGO_REGISTRIES_INTERNAL_TOKEN="fake-token"
+  run __cargo__dual_publish "1.0.0-dev.1" "[]"
+  assert_success
+  assert_output --partial "cannot publish"
+  unset CARGO_REGISTRIES_INTERNAL_TOKEN
 }

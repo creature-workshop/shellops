@@ -19,7 +19,7 @@ Options:
   --dry-run                   Pass --dry-run to cargo publish
   --cargo-path <p>            Path to Cargo.toml (auto-detects workspace root)
   --publish-delay <secs>      Seconds between workspace crate publishes (default: 120)
-  --confidence-gate <ch>      Min channel for crates.io (below -> internal registry)
+  --confidence-gate <ch>      Always internal; also crates.io if version >= gate
   --internal-registry <name>  Forgejo registry name (default: internal)
   -h, --help                  Show this help text.
 EOF
