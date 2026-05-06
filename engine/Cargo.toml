@@ -10,7 +10,7 @@ members = [
 ]
 
 resolver = "2"
-package.version = "0.2.0-dev.24"
+package.version = "0.2.0-dev.25"
 package.edition = "2024"
 
 [workspace.dependencies]
