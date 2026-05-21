@@ -119,8 +119,9 @@ function rust_test_workspace() {
 
 function rust_coverage_workspace() {
   local threshold="${1:-90}"
+  local tarpaulin_version="${RUST_TARPAULIN_VERSION:-0.35.4}"
 
-  rust_cargo_install_locked cargo-tarpaulin
+  rust_cargo_install_locked cargo-tarpaulin "$tarpaulin_version"
   cargo tarpaulin --engine llvm --workspace --no-default-features --branch --fail-under "$threshold" --out xml
 }
 
@@ -200,18 +201,52 @@ function rust_audit() {
 }
 
 function rust_cargo_install_locked() {
-  local crate="${1:?usage: rust_cargo_install_locked <crate>}"
+  local crate="${1:?usage: rust_cargo_install_locked <crate> [version]}"
+  local version="${2:-}"
   local cargo_home="${CARGO_HOME:-$HOME/.cargo}"
+  local bin="$cargo_home/bin/$crate"
+
+  if rust_cargo_tool_installed "$crate" "$version"; then
+    return 0
+  fi
+
+  local -a install_args=(install "$crate" --locked)
+  if [[ -n "$version" ]]; then
+    install_args+=(--version "$version")
+  fi
+
+  # Release-profile LTO has segfaulted while building coverage tools on CI runners.
+  CARGO_PROFILE_RELEASE_LTO=false cargo "${install_args[@]}"
+}
+
+function rust_cargo_tool_installed() {
+  local crate="${1:?usage: rust_cargo_tool_installed <crate> [version]}"
+  local version="${2:-}"
+  local cargo_home="${CARGO_HOME:-$HOME/.cargo}"
+  local bin="$cargo_home/bin/$crate"
+
+  if [[ -x "$bin" ]]; then
+    __rust__cargo_tool_matches_version "$bin" "$version"
+    return
+  fi
 
   if command -v "$crate" >/dev/null 2>&1; then
+    __rust__cargo_tool_matches_version "$crate" "$version"
+    return
+  fi
+
+  return 1
+}
+
+function __rust__cargo_tool_matches_version() {
+  local tool="$1"
+  local version="${2:-}"
+
+  if [[ -z "$version" ]]; then
     return 0
   fi
 
-  if [[ -x "$cargo_home/bin/$crate" ]]; then
-    return 0
-  fi
-
-  cargo install "$crate" --locked
+  "$tool" --version 2>/dev/null | grep -q "$version"
 }
 
 : <<'DOC'
