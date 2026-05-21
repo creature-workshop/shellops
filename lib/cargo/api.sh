@@ -700,17 +700,29 @@ function __cargo__publish_one_crate() {
   local registry_flag=""
   [[ -n "$__CARGO_PUBLISH_REGISTRY" ]] && registry_flag="--registry $__CARGO_PUBLISH_REGISTRY"
 
+  # `cargo publish` itself waits for the crate to appear in the registry's
+  # sparse index before returning success (since Rust 1.66), and the
+  # `Published <crate> at registry <reg>` line it prints is the authoritative
+  # signal. We deliberately do NOT add a follow-up `cargo search` poll here:
+  # `cargo search` hits the registry's search API rather than the index, and
+  # on crates.io that path lags the index by minutes — long enough to time
+  # out and abort a workspace publish even though every downstream
+  # `cargo publish` would have resolved the dep correctly.
   # shellcheck disable=SC2086
   cargo publish -p "$pkg_name" --allow-dirty $registry_flag ${__CARGO_PUBLISH_NO_VERIFY:-} $__CARGO_PUBLISH_DRY_RUN \
     ${__CARGO_PUBLISH_MANIFEST:+--manifest-path "$__CARGO_PUBLISH_MANIFEST"}
 
   __CARGO_PUBLISH_COUNT=$(( __CARGO_PUBLISH_COUNT + 1 ))
-
-  if [[ -z "$__CARGO_PUBLISH_DRY_RUN" ]]; then
-    __cargo__await_registry "$pkg_name" "$version" "$__CARGO_PUBLISH_REGISTRY"
-  fi
 }
 
+# Idempotency probe: returns 0 if `name@version` already shows up in the
+# registry's search index. Used by `__cargo__publish_one_crate` to skip
+# already-published members when a workspace publish is re-run after a
+# partial failure. NOT suitable as a post-publish availability check
+# against crates.io — its search index lags the sparse index that
+# `cargo publish` waits on (see the SC2086 block above). For idempotency on
+# retries, `cargo search`'s eventual consistency is fine: by the time a
+# human re-runs the publish workflow, the search index has caught up.
 function __cargo__is_already_published() {
   local name="$1" version="$2" registry="${3:-}"
 
@@ -722,22 +734,4 @@ function __cargo__is_already_published() {
   fi
 
   echo "$search_output" | grep -q "^${name}\s*=\s*\"${version}\""
-}
-
-function __cargo__await_registry() {
-  local name="$1" version="$2" registry="${3:-}"
-  local max_attempts=12 attempt=0
-
-  log "  Waiting for $name@$version to appear in registry index..."
-  while [[ $attempt -lt $max_attempts ]]; do
-    sleep 5
-    if __cargo__is_already_published "$name" "$version" "$registry"; then
-      log "  $name@$version available"
-      return 0
-    fi
-    attempt=$((attempt + 1))
-  done
-
-  error "Timed out waiting for $name@$version in registry (${max_attempts}x5s)"
-  return 1
 }
