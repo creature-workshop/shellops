@@ -417,100 +417,20 @@ function cargo_workspace_get_publishable_count() {
 }
 
 : <<'DOC'
-Returns workspace member package names in topological publish order.
-Leaves (no internal deps) come first. Skips members with publish = false.
+Returns a JSON array of publishable workspace member package names.
+Excludes members that opt out via `publish = false` or `publish = []`.
 
-  cargo_workspace_get_publish_order
-  cargo_workspace_get_publish_order "./backend/Cargo.toml"
+Order is whatever cargo metadata returns — `cargo publish --workspace`
+resolves topological order itself, so callers should not depend on it.
+
+  cargo_workspace_get_publishable_members
+  cargo_workspace_get_publishable_members "./backend/Cargo.toml"
 DOC
-function cargo_workspace_get_publish_order() {
+function cargo_workspace_get_publishable_members() {
   local manifest_path="${1:-}"
-  local metadata graph
-
+  local metadata
   metadata="$(cargo_metadata "$manifest_path")"
-  graph="$(jq_run "$SHELLOPS_DIR/lib/cargo/get_publish_graph.jq" "$metadata")"
-
-  __cargo__topo_sort "$graph"
-}
-
-# Kahn's algorithm. Input: JSON array of {name, deps:[]} objects.
-# Outputs package names one per line in topological order (leaves first).
-function __cargo__topo_sort() {
-  local graph="$1"
-
-  # shellcheck disable=SC2034
-  local -A in_degree dep_map visited
-  local all_names=()
-
-  jq_foreach __cargo__topo_load_node "$graph" in_degree dep_map all_names
-
-  local sorted=()
-  while [[ ${#sorted[@]} -lt ${#all_names[@]} ]]; do
-    local emitted=false
-    local name
-    for name in "${all_names[@]}"; do
-      [[ -n "${visited[$name]:-}" ]] && continue
-      [[ "${in_degree[$name]}" -ne 0 ]] && continue
-
-      sorted+=("$name")
-      visited["$name"]=1
-      emitted=true
-      __cargo__topo_decrement_dependents "$name" in_degree dep_map visited all_names
-    done
-
-    if ! $emitted; then
-      error "cycle detected in workspace dependencies"
-      return 1
-    fi
-  done
-
-  printf '%s\n' "${sorted[@]}"
-}
-
-function __cargo__topo_load_node() {
-  local element="$1"
-  # shellcheck disable=SC2178
-  local -n __in_degree="$2"
-  # shellcheck disable=SC2178
-  local -n __dep_map="$3"
-  # shellcheck disable=SC2178
-  local -n __all_names="$4"
-
-  local name deps_json dep_list=""
-  name="$(jq_get "$element" '.name')"
-  deps_json="$(jq_get "$element" '.deps')"
-
-  __all_names+=("$name")
-  __in_degree["$name"]=0
-
-  local dep_count
-  dep_count="$(jq_len "$deps_json")"
-  if [[ "$dep_count" -gt 0 ]]; then
-    dep_list="$(jq_join "$deps_json" $'\n')"
-    __in_degree["$name"]=$dep_count
-  fi
-  __dep_map["$name"]="$dep_list"
-}
-
-function __cargo__topo_decrement_dependents() {
-  local emitted_name="$1"
-  # shellcheck disable=SC2178
-  local -n __in_degree="$2"
-  # shellcheck disable=SC2178
-  local -n __dep_map="$3"
-  # shellcheck disable=SC2178
-  local -n __visited="$4"
-  # shellcheck disable=SC2178
-  local -n __all_names="$5"
-
-  local other
-  for other in "${__all_names[@]}"; do
-    [[ -n "${__visited[$other]:-}" ]] && continue
-    [[ -z "${__dep_map[$other]}" ]] && continue
-    if echo "${__dep_map[$other]}" | grep -qx "$emitted_name" 2>/dev/null; then
-      __in_degree["$other"]=$(( ${__in_degree[$other]} - 1 ))
-    fi
-  done
+  jq_run "$SHELLOPS_DIR/lib/cargo/get_publishable_members.jq" "$metadata"
 }
 
 : <<'DOC'
@@ -573,29 +493,27 @@ function __cargo__validate_one_dep() {
 }
 
 : <<'DOC'
-Publishes all workspace members in dependency order. Skips members
-already published at the target version. Validates internal dep versions
-before starting. Waits between publishes to respect crates.io rate limits
-(burst of 30 versions, then 1/minute refill).
+Publishes all workspace members via `cargo publish --workspace` (Cargo 1.90+).
+Validates internal dep versions before starting. Already-published members
+are passed to cargo as `--exclude` flags so retries after partial failures
+remain idempotent.
 
 When --confidence-gate is set, every version is published to
---internal-registry first (with --no-verify, since Cargo resolves deps
-from crates.io during verification). Versions at or above the gate are
-then also published to crates.io with full verification and rate-limit
-delays.
+--internal-registry first from a sandbox copy (with --no-verify, since the
+verify step would otherwise resolve internal deps from crates.io). Versions
+at or above the gate are then also published to crates.io with full
+verification. Cargo handles dependency ordering, batching, and index waits.
 
 Without --confidence-gate, publishes go to --registry (or the default).
 
   cargo_workspace_publish "1.2.3" [--registry <name>] [--dry-run] \
-    [--publish-delay <secs>] [--confidence-gate <ch>] [--internal-registry <name>]
+    [--confidence-gate <ch>] [--internal-registry <name>]
 DOC
 function cargo_workspace_publish() {
   local version="$1"; shift
   __CARGO_PUBLISH_REGISTRY=""
   __CARGO_PUBLISH_DRY_RUN=""
   __CARGO_PUBLISH_MANIFEST=""
-  __CARGO_PUBLISH_COUNT=0
-  __CARGO_PUBLISH_DELAY=120
   __CARGO_PUBLISH_CONFIDENCE_GATE=""
   __CARGO_PUBLISH_INTERNAL_REGISTRY="internal"
   __CARGO_PUBLISH_NO_VERIFY=""
@@ -605,7 +523,6 @@ function cargo_workspace_publish() {
       --registry) __CARGO_PUBLISH_REGISTRY="$2"; shift ;;
       --dry-run) __CARGO_PUBLISH_DRY_RUN="--dry-run" ;;
       --cargo-path) __CARGO_PUBLISH_MANIFEST="$2"; shift ;;
-      --publish-delay) __CARGO_PUBLISH_DELAY="$2"; shift ;;
       --confidence-gate) __CARGO_PUBLISH_CONFIDENCE_GATE="$2"; shift ;;
       --internal-registry) __CARGO_PUBLISH_INTERNAL_REGISTRY="$2"; shift ;;
     esac
@@ -617,22 +534,19 @@ function cargo_workspace_publish() {
     return 1
   fi
 
-  local publish_order as_json
-  publish_order="$(cargo_workspace_get_publish_order "$__CARGO_PUBLISH_MANIFEST")"
-  as_json="$(jq_split "$publish_order")"
-
   if [[ -n "$__CARGO_PUBLISH_CONFIDENCE_GATE" && -z "$__CARGO_PUBLISH_REGISTRY" ]]; then
-    __cargo__dual_publish "$version" "$as_json"
+    __cargo__dual_publish "$version"
   else
-    jq_foreach __cargo__publish_one_crate "$as_json" "$version"
-    log "Published $__CARGO_PUBLISH_COUNT crate(s)"
+    __cargo__run_workspace_publish "$version"
   fi
 
-  unset __CARGO_PUBLISH_REGISTRY __CARGO_PUBLISH_DRY_RUN __CARGO_PUBLISH_MANIFEST __CARGO_PUBLISH_COUNT __CARGO_PUBLISH_DELAY __CARGO_PUBLISH_CONFIDENCE_GATE __CARGO_PUBLISH_INTERNAL_REGISTRY __CARGO_PUBLISH_NO_VERIFY
+  unset __CARGO_PUBLISH_REGISTRY __CARGO_PUBLISH_DRY_RUN __CARGO_PUBLISH_MANIFEST \
+    __CARGO_PUBLISH_CONFIDENCE_GATE __CARGO_PUBLISH_INTERNAL_REGISTRY __CARGO_PUBLISH_NO_VERIFY \
+    __CARGO_PUBLISH_EXCLUDE_ARGS __CARGO_PUBLISH_PENDING
 }
 
 function __cargo__dual_publish() {
-  local version="$1" as_json="$2"
+  local version="$1"
 
   local token_var="CARGO_REGISTRIES_${__CARGO_PUBLISH_INTERNAL_REGISTRY^^}_TOKEN"
   if [[ -z "${!token_var:-}" ]]; then
@@ -640,7 +554,6 @@ function __cargo__dual_publish() {
     return 0
   fi
 
-  local saved_delay="$__CARGO_PUBLISH_DELAY"
   local workspace_root
   workspace_root="$(cargo_workspace_root "$__CARGO_PUBLISH_MANIFEST")"
 
@@ -658,12 +571,9 @@ function __cargo__dual_publish() {
   log "Publishing to ${__CARGO_PUBLISH_INTERNAL_REGISTRY} registry..."
   __CARGO_PUBLISH_REGISTRY="$__CARGO_PUBLISH_INTERNAL_REGISTRY"
   __CARGO_PUBLISH_NO_VERIFY="--no-verify"
-  __CARGO_PUBLISH_DELAY=0
-  __CARGO_PUBLISH_COUNT=0
   local saved_manifest="$__CARGO_PUBLISH_MANIFEST"
   __CARGO_PUBLISH_MANIFEST="$tmp_manifest"
-  jq_foreach __cargo__publish_one_crate "$as_json" "$version"
-  log "Published $__CARGO_PUBLISH_COUNT crate(s) to ${__CARGO_PUBLISH_INTERNAL_REGISTRY} registry"
+  __cargo__run_workspace_publish "$version"
 
   rm -rf "$tmpdir"
   trap - EXIT
@@ -674,55 +584,62 @@ function __cargo__dual_publish() {
     log "Version $version meets ${__CARGO_PUBLISH_CONFIDENCE_GATE} confidence — also publishing to crates.io"
     __CARGO_PUBLISH_REGISTRY="crates-io"
     __CARGO_PUBLISH_NO_VERIFY=""
-    __CARGO_PUBLISH_DELAY="$saved_delay"
-    __CARGO_PUBLISH_COUNT=0
-    jq_foreach __cargo__publish_one_crate "$as_json" "$version"
-    log "Published $__CARGO_PUBLISH_COUNT crate(s) to crates.io"
+    __cargo__run_workspace_publish "$version"
   fi
 }
 
-function __cargo__publish_one_crate() {
-  local element="$1" version="$2"
-  local pkg_name
-  pkg_name="$(jq_unwrap "$element")"
+function __cargo__collect_publish_excludes() {
+  local version="$1"
+  local members
+  members="$(cargo_workspace_get_publishable_members "$__CARGO_PUBLISH_MANIFEST")"
 
-  if __cargo__is_already_published "$pkg_name" "$version" "$__CARGO_PUBLISH_REGISTRY"; then
-    log "  $pkg_name@$version already published, skipping"
+  __CARGO_PUBLISH_EXCLUDE_ARGS=()
+  __CARGO_PUBLISH_PENDING=0
+
+  jq_foreach __cargo__classify_member "$members" "$version"
+}
+
+function __cargo__classify_member() {
+  local element="$1" version="$2"
+  local pkg
+  pkg="$(jq_unwrap "$element")"
+
+  if __cargo__is_already_published "$pkg" "$version" "$__CARGO_PUBLISH_REGISTRY"; then
+    log "  $pkg@$version already published, excluding"
+    __CARGO_PUBLISH_EXCLUDE_ARGS+=(--exclude "$pkg")
+  else
+    __CARGO_PUBLISH_PENDING=$(( __CARGO_PUBLISH_PENDING + 1 ))
+  fi
+}
+
+function __cargo__run_workspace_publish() {
+  local version="$1"
+  local registry_label registry_flag=""
+
+  __cargo__collect_publish_excludes "$version"
+
+  if [[ $__CARGO_PUBLISH_PENDING -eq 0 ]]; then
+    log "All workspace members already published at $version"
     return 0
   fi
 
-  if [[ $__CARGO_PUBLISH_COUNT -gt 0 && "${__CARGO_PUBLISH_DELAY:-0}" -gt 0 && -z "$__CARGO_PUBLISH_DRY_RUN" ]]; then
-    log "  Waiting ${__CARGO_PUBLISH_DELAY}s (crates.io rate limit)..."
-    sleep "$__CARGO_PUBLISH_DELAY"
-  fi
-
-  log "Publishing $pkg_name@$version..."
-  local registry_flag=""
+  registry_label="${__CARGO_PUBLISH_REGISTRY:-crates.io}"
+  log "Publishing $__CARGO_PUBLISH_PENDING workspace member(s) to ${registry_label}..."
   [[ -n "$__CARGO_PUBLISH_REGISTRY" ]] && registry_flag="--registry $__CARGO_PUBLISH_REGISTRY"
 
-  # `cargo publish` itself waits for the crate to appear in the registry's
-  # sparse index before returning success (since Rust 1.66), and the
-  # `Published <crate> at registry <reg>` line it prints is the authoritative
-  # signal. We deliberately do NOT add a follow-up `cargo search` poll here:
-  # `cargo search` hits the registry's search API rather than the index, and
-  # on crates.io that path lags the index by minutes — long enough to time
-  # out and abort a workspace publish even though every downstream
-  # `cargo publish` would have resolved the dep correctly.
   # shellcheck disable=SC2086
-  cargo publish -p "$pkg_name" --allow-dirty $registry_flag ${__CARGO_PUBLISH_NO_VERIFY:-} $__CARGO_PUBLISH_DRY_RUN \
+  cargo publish --workspace --allow-dirty $registry_flag ${__CARGO_PUBLISH_NO_VERIFY:-} $__CARGO_PUBLISH_DRY_RUN \
+    "${__CARGO_PUBLISH_EXCLUDE_ARGS[@]}" \
     ${__CARGO_PUBLISH_MANIFEST:+--manifest-path "$__CARGO_PUBLISH_MANIFEST"}
-
-  __CARGO_PUBLISH_COUNT=$(( __CARGO_PUBLISH_COUNT + 1 ))
 }
 
 # Idempotency probe: returns 0 if `name@version` already shows up in the
-# registry's search index. Used by `__cargo__publish_one_crate` to skip
-# already-published members when a workspace publish is re-run after a
-# partial failure. NOT suitable as a post-publish availability check
-# against crates.io — its search index lags the sparse index that
-# `cargo publish` waits on (see the SC2086 block above). For idempotency on
-# retries, `cargo search`'s eventual consistency is fine: by the time a
-# human re-runs the publish workflow, the search index has caught up.
+# registry's search index. Used to build `--exclude` flags for workspace
+# publish retries after a partial failure. NOT suitable as a post-publish
+# availability check against crates.io — its search index lags the sparse
+# index that `cargo publish` waits on. For idempotency on retries, `cargo
+# search`'s eventual consistency is fine: by the time a human re-runs the
+# publish workflow, the search index has caught up.
 function __cargo__is_already_published() {
   local name="$1" version="$2" registry="${3:-}"
 

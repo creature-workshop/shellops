@@ -8,9 +8,9 @@ USAGE="$(cat <<EOF
 Publishes Rust crate(s) to a registry. Automatically detects whether the
 project is a single crate or a multi-member workspace and does the right thing.
 
-For workspaces: validates internal dep versions, publishes members in
-topological order, and handles registry index propagation between publishes.
-Idempotent — safe to re-run after partial failures.
+For workspaces: validates internal dep versions, then runs
+cargo publish --workspace (Cargo 1.90+). Already-published members are
+excluded on retry. Idempotent — safe to re-run after partial failures.
 
 Usage: action rust publish [options]
 
@@ -18,7 +18,6 @@ Options:
   --registry <name>           Target registry (default: crates-io)
   --dry-run                   Pass --dry-run to cargo publish
   --cargo-path <p>            Path to Cargo.toml (auto-detects workspace root)
-  --publish-delay <secs>      Seconds between workspace crate publishes (default: 120)
   --confidence-gate <ch>      Always internal; also crates.io if version >= gate
   --internal-registry <name>  Forgejo registry name (default: internal)
   -h, --help                  Show this help text.
@@ -28,7 +27,6 @@ EOF
 ARG_REGISTRY=""
 ARG_DRY_RUN=""
 ARG_CARGO_PATH=""
-ARG_PUBLISH_DELAY=""
 ARG_CONFIDENCE_GATE=""
 ARG_INTERNAL_REGISTRY=""
 
@@ -42,7 +40,7 @@ function main() {
   publishable_members="$(cargo_workspace_get_publishable_count "${ARG_CARGO_PATH:-}")"
 
   local version
-  version="$(echo "$metadata" | jq -r '.packages[0].version')"
+  version="$(jq_get "$metadata" '.packages[0].version')"
 
   if [[ "$publishable_members" -le 1 ]]; then
     log "Single crate detected, publishing directly..."
@@ -57,7 +55,6 @@ function main() {
     [[ -n "$ARG_REGISTRY" ]] && ws_args+=(--registry "$ARG_REGISTRY")
     [[ -n "$ARG_DRY_RUN" ]] && ws_args+=(--dry-run)
     [[ -n "$ARG_CARGO_PATH" ]] && ws_args+=(--cargo-path "$ARG_CARGO_PATH")
-    [[ -n "$ARG_PUBLISH_DELAY" ]] && ws_args+=(--publish-delay "$ARG_PUBLISH_DELAY")
     [[ -n "$ARG_CONFIDENCE_GATE" ]] && ws_args+=(--confidence-gate "$ARG_CONFIDENCE_GATE")
     [[ -n "$ARG_INTERNAL_REGISTRY" ]] && ws_args+=(--internal-registry "$ARG_INTERNAL_REGISTRY")
     cargo_workspace_publish "$version" "${ws_args[@]}"
@@ -71,7 +68,6 @@ function parse_args() {
       --registry) ARG_REGISTRY="$2"; shift ;;
       --dry-run) ARG_DRY_RUN="true" ;;
       --cargo-path) ARG_CARGO_PATH="$2"; shift ;;
-      --publish-delay) ARG_PUBLISH_DELAY="$2"; shift ;;
       --confidence-gate) ARG_CONFIDENCE_GATE="$2"; shift ;;
       --internal-registry) ARG_INTERNAL_REGISTRY="$2"; shift ;;
       -*)

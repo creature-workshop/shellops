@@ -230,61 +230,46 @@ EOF
 }
 
 # ==========================================================================
-# cargo_workspace_get_publish_order
+# cargo_workspace_get_publishable_members
 # ==========================================================================
 
-@test "publish_order: blizz-derive before blizz" {
+@test "publishable_members: returns both members of blizz workspace" {
   write_blizz_workspace_metadata
 
-  run cargo_workspace_get_publish_order
+  run cargo_workspace_get_publishable_members
   assert_success
 
-  local first second
-  first="$(echo "$output" | head -1)"
-  second="$(echo "$output" | tail -1)"
-  assert_equal "$first" "blizz-derive"
-  assert_equal "$second" "blizz"
+  local members
+  members="$(echo "$output" | jq -r '. | sort | join(",")')"
+  assert_equal "$members" "blizz,blizz-derive"
 }
 
-@test "publish_order: leaves first in engine workspace" {
+@test "publishable_members: returns all publishable engine members" {
   write_engine_workspace_metadata
 
-  run cargo_workspace_get_publish_order
+  run cargo_workspace_get_publishable_members
   assert_success
 
-  local lines
-  mapfile -t lines <<< "$output"
-
-  # cli must come after parser, parser must come after ast and errors
-  local parser_idx=-1 cli_idx=-1 ast_idx=-1 errors_idx=-1
-  for i in "${!lines[@]}"; do
-    case "${lines[$i]}" in
-      parser) parser_idx=$i ;;
-      cli) cli_idx=$i ;;
-      ast) ast_idx=$i ;;
-      errors) errors_idx=$i ;;
-    esac
-  done
-
-  assert [ "$ast_idx" -lt "$parser_idx" ]
-  assert [ "$errors_idx" -lt "$parser_idx" ]
-  assert [ "$parser_idx" -lt "$cli_idx" ]
+  local members
+  members="$(echo "$output" | jq -r '. | sort | join(",")')"
+  # engine workspace ships ast, cli, errors, opcache, op_gen, parser, posix
+  assert [ -n "$(echo "$members" | grep -E '^(ast|cli|errors|op_gen|opcache|parser|posix)(,|$)')" ]
 }
 
-@test "publish_order: single crate returns just that crate" {
+@test "publishable_members: single crate returns just that crate" {
   write_single_crate_metadata
 
-  run cargo_workspace_get_publish_order
+  run cargo_workspace_get_publishable_members
   assert_success
-  assert_output "myapp"
+  assert_output '["myapp"]'
 }
 
-@test "publish_order: skips publish=false members" {
+@test "publishable_members: skips publish=false members" {
   write_with_unpublishable_metadata
 
-  run cargo_workspace_get_publish_order
+  run cargo_workspace_get_publishable_members
   assert_success
-  assert_output "app"
+  assert_output '["app"]'
   refute_output --partial "app-fuzz"
 }
 
@@ -818,17 +803,15 @@ setup_dual_publish() {
   __CARGO_PUBLISH_CONFIDENCE_GATE="beta"
   __CARGO_PUBLISH_INTERNAL_REGISTRY="internal"
   __CARGO_PUBLISH_REGISTRY=""
-  __CARGO_PUBLISH_DELAY=120
   __CARGO_PUBLISH_NO_VERIFY=""
   __CARGO_PUBLISH_DRY_RUN=""
-  __CARGO_PUBLISH_COUNT=0
   __CARGO_PUBLISH_MANIFEST=""
 
   function cargo_workspace_root() { echo "$TEST_TMPDIR/workspace"; }
   function tar() { echo "TAR_CALLED"; }
   function cargo_workspace_inject_dep_registry() { echo "INJECT:registry=$1,manifest=$2"; }
-  function jq_foreach() {
-    echo "PHASE:REGISTRY=${__CARGO_PUBLISH_REGISTRY},NO_VERIFY=${__CARGO_PUBLISH_NO_VERIFY},DELAY=${__CARGO_PUBLISH_DELAY},MANIFEST=${__CARGO_PUBLISH_MANIFEST}"
+  function __cargo__run_workspace_publish() {
+    echo "PUBLISH:REGISTRY=${__CARGO_PUBLISH_REGISTRY},NO_VERIFY=${__CARGO_PUBLISH_NO_VERIFY},MANIFEST=${__CARGO_PUBLISH_MANIFEST}"
   }
 }
 
@@ -836,7 +819,7 @@ setup_dual_publish() {
   setup_dual_publish
   unset CARGO_REGISTRIES_INTERNAL_TOKEN 2>/dev/null || true
 
-  run __cargo__dual_publish "1.0.0-dev.5" "[]"
+  run __cargo__dual_publish "1.0.0-dev.5"
   assert_success
   assert_output --partial "cannot publish"
   assert_output --partial "CARGO_REGISTRIES_INTERNAL_TOKEN"
@@ -846,11 +829,11 @@ setup_dual_publish() {
   setup_dual_publish
   export CARGO_REGISTRIES_INTERNAL_TOKEN="fake-token"
 
-  run __cargo__dual_publish "1.0.0-dev.5" "[]"
+  run __cargo__dual_publish "1.0.0-dev.5"
   assert_success
   assert_output --partial "TAR_CALLED"
   assert_output --partial "INJECT:registry=internal,manifest="
-  assert_output --partial "PHASE:REGISTRY=internal,NO_VERIFY=--no-verify,DELAY=0"
+  assert_output --partial "PUBLISH:REGISTRY=internal,NO_VERIFY=--no-verify,MANIFEST="
 
   unset CARGO_REGISTRIES_INTERNAL_TOKEN
 }
@@ -859,7 +842,7 @@ setup_dual_publish() {
   setup_dual_publish
   export CARGO_REGISTRIES_INTERNAL_TOKEN="fake-token"
 
-  run __cargo__dual_publish "1.0.0-dev.5" "[]"
+  run __cargo__dual_publish "1.0.0-dev.5"
   assert_success
   assert_output --partial "MANIFEST=/tmp/"
 
@@ -870,7 +853,7 @@ setup_dual_publish() {
   setup_dual_publish
   export CARGO_REGISTRIES_INTERNAL_TOKEN="fake-token"
 
-  run __cargo__dual_publish "1.0.0-dev.5" "[]"
+  run __cargo__dual_publish "1.0.0-dev.5"
   assert_success
   refute_output --partial "also publishing to crates.io"
 
@@ -881,9 +864,9 @@ setup_dual_publish() {
   setup_dual_publish
   export CARGO_REGISTRIES_INTERNAL_TOKEN="fake-token"
 
-  run __cargo__dual_publish "1.0.0-alpha.2" "[]"
+  run __cargo__dual_publish "1.0.0-alpha.2"
   assert_success
-  assert_output --partial "PHASE:REGISTRY=internal,NO_VERIFY=--no-verify,DELAY=0"
+  assert_output --partial "PUBLISH:REGISTRY=internal,NO_VERIFY=--no-verify,MANIFEST="
   refute_output --partial "crates-io"
 
   unset CARGO_REGISTRIES_INTERNAL_TOKEN
@@ -893,11 +876,11 @@ setup_dual_publish() {
   setup_dual_publish
   export CARGO_REGISTRIES_INTERNAL_TOKEN="fake-token"
 
-  run __cargo__dual_publish "1.0.0-beta.1" "[]"
+  run __cargo__dual_publish "1.0.0-beta.1"
   assert_success
-  assert_output --partial "PHASE:REGISTRY=internal,NO_VERIFY=--no-verify,DELAY=0"
+  assert_output --partial "PUBLISH:REGISTRY=internal,NO_VERIFY=--no-verify,MANIFEST="
   assert_output --partial "also publishing to crates.io"
-  assert_output --partial "PHASE:REGISTRY=crates-io,NO_VERIFY=,DELAY=120"
+  assert_output --partial "PUBLISH:REGISTRY=crates-io,NO_VERIFY=,MANIFEST="
 
   unset CARGO_REGISTRIES_INTERNAL_TOKEN
 }
@@ -906,12 +889,12 @@ setup_dual_publish() {
   setup_dual_publish
   export CARGO_REGISTRIES_INTERNAL_TOKEN="fake-token"
 
-  run __cargo__dual_publish "1.0.0-beta.1" "[]"
+  run __cargo__dual_publish "1.0.0-beta.1"
   assert_success
 
-  local last_phase
-  last_phase="$(echo "$output" | grep "^PHASE:" | tail -1)"
-  [[ "$last_phase" != *"/tmp/"* ]]
+  local last_publish
+  last_publish="$(echo "$output" | grep "^PUBLISH:" | tail -1)"
+  [[ "$last_publish" != *"/tmp/"* ]]
 
   unset CARGO_REGISTRIES_INTERNAL_TOKEN
 }
@@ -920,10 +903,10 @@ setup_dual_publish() {
   setup_dual_publish
   export CARGO_REGISTRIES_INTERNAL_TOKEN="fake-token"
 
-  run __cargo__dual_publish "1.0.0" "[]"
+  run __cargo__dual_publish "1.0.0"
   assert_success
-  assert_output --partial "PHASE:REGISTRY=internal,NO_VERIFY=--no-verify,DELAY=0"
-  assert_output --partial "PHASE:REGISTRY=crates-io,NO_VERIFY=,DELAY=120"
+  assert_output --partial "PUBLISH:REGISTRY=internal,NO_VERIFY=--no-verify,MANIFEST="
+  assert_output --partial "PUBLISH:REGISTRY=crates-io,NO_VERIFY=,MANIFEST="
 
   unset CARGO_REGISTRIES_INTERNAL_TOKEN
 }
@@ -933,10 +916,10 @@ setup_dual_publish() {
   __CARGO_PUBLISH_INTERNAL_REGISTRY="forgejo"
   export CARGO_REGISTRIES_FORGEJO_TOKEN="fake-token"
 
-  run __cargo__dual_publish "1.0.0-dev.1" "[]"
+  run __cargo__dual_publish "1.0.0-dev.1"
   assert_success
   assert_output --partial "INJECT:registry=forgejo"
-  assert_output --partial "PHASE:REGISTRY=forgejo,NO_VERIFY=--no-verify,DELAY=0"
+  assert_output --partial "PUBLISH:REGISTRY=forgejo,NO_VERIFY=--no-verify,MANIFEST="
 
   unset CARGO_REGISTRIES_FORGEJO_TOKEN
 }
@@ -946,13 +929,13 @@ setup_dual_publish() {
   __CARGO_PUBLISH_INTERNAL_REGISTRY="forgejo"
   unset CARGO_REGISTRIES_FORGEJO_TOKEN 2>/dev/null || true
 
-  run __cargo__dual_publish "1.0.0-dev.1" "[]"
+  run __cargo__dual_publish "1.0.0-dev.1"
   assert_success
   assert_output --partial "CARGO_REGISTRIES_FORGEJO_TOKEN"
 
   # wrong token var should not satisfy it
   export CARGO_REGISTRIES_INTERNAL_TOKEN="fake-token"
-  run __cargo__dual_publish "1.0.0-dev.1" "[]"
+  run __cargo__dual_publish "1.0.0-dev.1"
   assert_success
   assert_output --partial "cannot publish"
   unset CARGO_REGISTRIES_INTERNAL_TOKEN
