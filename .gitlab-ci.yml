@@ -1,19 +1,11 @@
-# Top-level GitLab CI pipeline for shellops itself (self-hosted canary).
+# Top-level GitLab CI pipeline for shellops (self-hosted canary).
 #
-# Mirrors the orchestration shape of:
-#   - .forgejo/workflows/publish.yaml      (push to main / workflow_dispatch)
-#   - .forgejo/workflows/pull-request.yaml (pull_request to main)
-#   - .forgejo/workflows/fuzz.yaml         (push, MR fuzz branches, schedule)
+# A single pipeline covers push, MR, schedule, and manual triggers.
+# Job-level `rules:` in included templates differentiate MR-only vs
+# release-only jobs.
 #
-# In Forgejo Actions each .yaml is its own workflow with its own trigger
-# set. GitLab CI ships exactly one .gitlab-ci.yml per project, so all
-# three are collapsed here. Job-level `rules:` (already present in the
-# included templates for MR-only/release-only jobs) keep the
-# differentiation.
-#
-# The shellops .gitlab-ci/ templates live at the repo root since shellops
-# self-hosts them; consumer repos vendor shellops at shell/.ops/ and
-# `include:` the same templates via shell/.ops/.gitlab-ci/<name>.yml.
+# The .gitlab-ci/ templates live at the repo root; consumer repos vendor
+# shellops at shell/.ops/ and `include:` from there.
 
 workflow:
   rules:
@@ -31,11 +23,9 @@ stages:
   - release
   - post-release
 
-# Pull in the shared templates by local path. fuzz.yml/publish.yml/
-# pull-request.yml are intentionally skipped because they each define
-# their own `workflow:` block (intended for consumer includes). We
-# include the underscore job templates directly here so a single
-# pipeline definition covers push, MR, schedule, and manual triggers.
+# Pull in shared job templates. fuzz.yml/publish.yml/pull-request.yml
+# are skipped here (they define their own workflow: block for consumer
+# includes). The underscore templates are included directly.
 include:
   - local: /.gitlab-ci/_base.yml
   - local: /.gitlab-ci/_test.yml
@@ -51,8 +41,7 @@ include:
   - local: /.gitlab-ci/_close-issues.yml
   - local: /.gitlab-ci/fuzz.yml
 
-# release + close-issues are publish-only; gate them off MR pipelines
-# and wire the needs: graph that the Forgejo publish.yaml expresses.
+# release + close-issues are publish-only; gate them off MR pipelines.
 release:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
@@ -91,8 +80,7 @@ close-issues:
     - job: release
       optional: false
 
-# Surface the workflow_dispatch `bump:` input as a UI/API-overridable
-# variable. The default "auto" matches the Forgejo input default.
+# UI/API-overridable variable for manual pipeline triggers.
 variables:
   RELEASE_BUMP:
     value: "auto"

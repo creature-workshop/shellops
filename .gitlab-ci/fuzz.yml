@@ -1,4 +1,4 @@
-# Fuzz pipeline. Mirrors .forgejo/workflows/fuzz.yaml.
+# Fuzz pipeline.
 #
 # Four jobs:
 #   - lexer-regression / parser-regression: run on push and on MRs
@@ -14,16 +14,12 @@ include:
   - local: /.gitlab-ci/_base.yml
 
 variables:
-  # Overridable when triggering a pipeline manually; matches the
-  # workflow_dispatch input on the Forgejo side.
   FUZZ_DURATION_MINUTES: "60"
 
 .fuzz-base:
-  extends: .shellops-base
+  extends: .shellops-rust-base
   tags:
     - fuzz-runner
-  variables:
-    CARGO_HOME: "$CI_PROJECT_DIR/.cargo"
   cache:
     key:
       files:
@@ -69,7 +65,6 @@ lexer-explore:
   variables:
     FORGE_ADMIN_TOKEN: "$BLIZZ_TOKEN"
     GIT_DEPTH: "0"
-    CARGO_HOME: "$CI_PROJECT_DIR/.cargo"
   cache:
     - key:
         files:
@@ -104,7 +99,6 @@ parser-explore:
   variables:
     FORGE_ADMIN_TOKEN: "$BLIZZ_TOKEN"
     GIT_DEPTH: "0"
-    CARGO_HOME: "$CI_PROJECT_DIR/.cargo"
   cache:
     - key:
         files:

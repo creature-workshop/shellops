@@ -7,6 +7,12 @@ setup() {
   export PROJ="$TEST_PROJ"
   source "$SHELLOPS_DIR/cli/plan-version"
 
+  # Override after sourcing to prevent real git tag lookup
+  # shellcheck disable=SC2317
+  latest_version() { echo "0.0.8"; }
+  # shellcheck disable=SC2317
+  __bump_api__tag_exists() { return 1; }
+
   export CI_COMMIT_PULL_REQUEST_LABELS="type/feature"
 }
 
@@ -23,10 +29,6 @@ write_manifest() {
   "labels": {}
 }
 JSON
-}
-
-latest_version() {
-  echo "0.0.8"
 }
 
 @test "main: skips when manifest already has planned version" {

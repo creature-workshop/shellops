@@ -1,10 +1,10 @@
-# Rust coverage. Mirrors .forgejo/workflows/_rust-coverage.yaml.
+# Rust coverage.
 
 include:
   - local: /.gitlab-ci/_base.yml
 
 rust-coverage:
-  extends: .shellops-base
+  extends: .shellops-rust-base
   stage: test
   cache:
     key:
@@ -15,8 +15,6 @@ rust-coverage:
       - .cargo/registry
       - .cargo/git
       - engine/target
-  variables:
-    CARGO_HOME: "$CI_PROJECT_DIR/.cargo"
   script:
     - ./action rust setup stable
     - ./action rust coverage engine

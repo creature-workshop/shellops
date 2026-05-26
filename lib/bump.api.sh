@@ -456,7 +456,7 @@ function __bump_api__ensure_tag_available() {
     [[ -z "$level" ]] && level="patch"
   fi
 
-  while git tag -l "v${version}" | grep -q .; do
+  while __bump_api__tag_exists "$version"; do
     log "Tag v${version} already exists, advancing..."
     case "$level" in
       major)
@@ -484,6 +484,11 @@ function __bump_api__ensure_tag_available() {
   done
 
   echo "$version"
+}
+
+function __bump_api__tag_exists() {
+  local version="$1"
+  git tag -l "v${version}" | grep -q .
 }
 
 function __bump_api__has_label() {

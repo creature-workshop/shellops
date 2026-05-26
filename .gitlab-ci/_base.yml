@@ -1,35 +1,37 @@
 # Base hidden templates used by every shellops GitLab CI job.
 #
-# Mirrors the implicit setup that the Forgejo Actions runners do: every
-# job lands on ubuntu:22.04, exports PROJ/SHELLOPS_DIR, and routes
-# shellops calls through the GitLab forge backend by default.
+# .shellops-base: general jobs (ubuntu:22.04, git/curl/jq)
+# .shellops-rust-base: Rust jobs (rust:1.85-bookworm, adds pkg-config/libssl-dev)
 #
-# Consumers include this file and extends: .shellops-base on each job.
-#
-# Required runner tags: any runner that can pull ubuntu:22.04 (Docker
-# executor, shell+docker, etc). The fuzz templates override `tags:` to
-# pin the high-memory runner.
+# Consumers include this file and extend the appropriate base per job.
+# The fuzz templates override `tags:` to pin the high-memory runner.
 
 .shellops-base:
   image: ubuntu:22.04
   variables:
-    # Routes every shellops invocation through lib/gitlab/api.sh by
-    # default; downstream jobs can override SHELLOPS_FORGE per-job if
-    # they need a different backend (e.g. SHELLOPS_FORGE=github for the
-    # GitHub mirror push step).
     SHELLOPS_FORGE: gitlab
-    # Make ./action and cli/* binaries find their dispatcher.
     PROJ: "$CI_PROJECT_DIR"
     SHELLOPS_DIR: "$CI_PROJECT_DIR"
-    # Reduce cargo network/log noise across all Rust jobs.
-    CARGO_TERM_COLOR: always
-    CARGO_INCREMENTAL: "0"
   before_script:
-    # ubuntu:22.04 is bare; install the minimum shellops needs.
     - apt-get update -qq
     - DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends
         git ca-certificates curl jq
-        build-essential pkg-config libssl-dev
+        > /dev/null
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+    - git submodule update --init --recursive --depth 1 || true
+
+.shellops-rust-base:
+  extends: .shellops-base
+  image: rust:1.85-bookworm
+  variables:
+    CARGO_HOME: "$CI_PROJECT_DIR/.cargo"
+    CARGO_TERM_COLOR: always
+    CARGO_INCREMENTAL: "0"
+  before_script:
+    - apt-get update -qq
+    - DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends
+        git ca-certificates curl jq
+        pkg-config libssl-dev
         > /dev/null
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
     - git submodule update --init --recursive --depth 1 || true

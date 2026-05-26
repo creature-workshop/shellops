@@ -323,6 +323,8 @@ setup() {
   latest_version() { echo "1.0.0"; }
   # shellcheck disable=SC2317
   manifest_get() { echo "1.1.0"; }
+  # shellcheck disable=SC2317
+  __bump_api__tag_exists() { return 1; }
 
   run plan_bump '{"release_type":"","prerelease_type":"","release":false}'
   assert_success
@@ -334,6 +336,8 @@ setup() {
   latest_version() { echo "1.0.0"; }
   # shellcheck disable=SC2317
   manifest_get() { echo "1.0.0"; }
+  # shellcheck disable=SC2317
+  __bump_api__tag_exists() { return 1; }
 
   run plan_bump '{"release_type":"","prerelease_type":"","release":false}'
   assert_success
@@ -345,6 +349,8 @@ setup() {
   latest_version() { echo "1.0.0"; }
   # shellcheck disable=SC2317
   manifest_get() { echo "1.0.0"; }
+  # shellcheck disable=SC2317
+  __bump_api__tag_exists() { return 1; }
 
   run plan_bump '{"release_type":"","prerelease_type":"dev","release":false}'
   assert_success
