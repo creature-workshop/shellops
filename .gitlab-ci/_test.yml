@@ -1,0 +1,10 @@
+# Unit tests (bats). Mirrors .forgejo/workflows/_test.yaml.
+
+include:
+  - local: /.gitlab-ci/_base.yml
+
+test:
+  extends: .shellops-base
+  stage: test
+  script:
+    - test/lib/bats-core/bin/bats test/*.bats

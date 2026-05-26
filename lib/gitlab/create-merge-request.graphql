@@ -1,0 +1,26 @@
+mutation(
+  $projectPath: ID!
+  $title: String!
+  $sourceBranch: String!
+  $targetBranch: String!
+  $description: String
+  $assigneeIds: [MergeRequestID!]
+  $labels: [String!]
+) {
+  mergeRequestCreate(input: {
+    projectPath: $projectPath
+    title: $title
+    sourceBranch: $sourceBranch
+    targetBranch: $targetBranch
+    description: $description
+    assigneeIds: $assigneeIds
+    labels: $labels
+  }) {
+    mergeRequest {
+      iid
+      title
+      webUrl
+    }
+    errors
+  }
+}

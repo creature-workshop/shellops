@@ -1,0 +1,28 @@
+# Top-level merge-request pipeline. Mirrors .forgejo/workflows/pull-request.yaml.
+#
+# Runs only on merge request events. The included templates all carry
+# their own `rules:` where needed; the workflow-level `if:` filters out
+# every other trigger (push, schedule, etc.) so consumer repos can
+# safely include both publish.yml and pull-request.yml in the same
+# .gitlab-ci.yml.
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+stages:
+  - test
+  - lint
+  - check
+
+include:
+  - local: /.gitlab-ci/_base.yml
+  - local: /.gitlab-ci/_test.yml
+  - local: /.gitlab-ci/_lint.yml
+  - local: /.gitlab-ci/_rust-lint.yml
+  - local: /.gitlab-ci/_rust-test.yml
+  - local: /.gitlab-ci/_rust-security.yml
+  - local: /.gitlab-ci/_rust-coverage.yml
+  - local: /.gitlab-ci/_smoke-test.yml
+  - local: /.gitlab-ci/_pr-hygiene.yml
+  - local: /.gitlab-ci/_plan-version.yml

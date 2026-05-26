@@ -12,8 +12,8 @@ Skips if Blizz has already posted a prompt comment on this PR.
 DOC
 
 import \
-  "$SHELLOPS_DIR/lib/forgejo.api.sh" \
-  "$SHELLOPS_DIR/lib/manifest.api.sh"
+  "$SHELLOPS_DIR/lib/manifest.api.sh" \
+  "$SHELLOPS_DIR/actions/forge-dispatch.sh"
 
 __prompt_refs__MARKER="<!-- blizz:linear-prompt -->"
 
@@ -34,7 +34,7 @@ function main() {
     exit 1
   fi
 
-  options="$(jq_set '{}' '.issue_number' "$pr_number" '.token' "$token")"
+  options="$(jq_set '{}' '.pr_number' "$pr_number" '.token' "$token")"
 
   if already_prompted "$options"; then
     log "Blizz prompt already posted on PR #${pr_number}, skipping."
@@ -42,7 +42,7 @@ function main() {
   fi
 
   body="$(build_prompt)"
-  forgejo_create_comment "$options" "$body" > /dev/null
+  forge_create_pr_comment "$options" "$body" > /dev/null
   log "Posted Linear issue prompt on PR #${pr_number}"
 }
 
@@ -59,7 +59,7 @@ function already_prompted() {
   local options="$1"
   local comments matching
 
-  comments="$(forgejo_list_comments "$options")" || return 1
+  comments="$(forge_list_pr_comments "$options")" || return 1
   matching="$(jq_filter "$comments" ".body | contains(\"$__prompt_refs__MARKER\")")"
   (( $(jq_len "$matching") > 0 ))
 }

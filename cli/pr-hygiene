@@ -9,7 +9,7 @@ Checks that the PR has a description, at least one label, and an assignee.
 Fetches PR metadata from the Forgejo API using CI environment variables.
 DOC
 
-import "$SHELLOPS_DIR/lib/forgejo.api.sh"
+import "$SHELLOPS_DIR/lib/forge.api.sh"
 
 USAGE="$(cat <<EOF
 Validates pull request hygiene in CI.
@@ -22,11 +22,14 @@ Checks:
   - PR has an assignee
 
 Environment:
-  CI_COMMIT_PULL_REQUEST          Pull request number
+  CI_COMMIT_PULL_REQUEST          Pull/merge request number
   CI_COMMIT_PULL_REQUEST_LABELS   Comma-separated label names
+  SHELLOPS_FORGE                  Active forge (\"forgejo\" or \"gitlab\")
+  FORGE_PR_TOKEN                  PR/MR bot token. Falls back to
+                                  FORGEJO_PR_TOKEN for back-compat.
 
-  These are auto-detected from GitHub Actions event context if not
-  already set. Owner and repo are read from manifest.json.
+  These are auto-detected from GitHub Actions / GitLab CI event context
+  if not already set. Owner and repo are read from manifest.json.
 
 EOF
 )"
@@ -54,9 +57,10 @@ function main() {
 }
 
 function fetch_pr() {
-  local options
+  local options token
+  token="${FORGE_PR_TOKEN:-${FORGEJO_PR_TOKEN:-}}"
   options="$(jq_set "{}" '.pr_number' "$CI_COMMIT_PULL_REQUEST")"
-  options="$(jq_set "$options" '.token' "${FORGEJO_PR_TOKEN:-}")"
+  options="$(jq_set "$options" '.token' "$token")"
   get_pull_request "$options"
 }
 
@@ -72,6 +76,14 @@ function validate_env() {
 }
 
 function try_auto_detect_pr_env() {
+  # GitLab CI auto-detection: $CI_MERGE_REQUEST_IID is set on MR pipelines.
+  if [[ -n "${CI_MERGE_REQUEST_IID:-}" ]]; then
+    CI_COMMIT_PULL_REQUEST="${CI_COMMIT_PULL_REQUEST:-$CI_MERGE_REQUEST_IID}"
+    CI_COMMIT_PULL_REQUEST_LABELS="${CI_COMMIT_PULL_REQUEST_LABELS:-${CI_MERGE_REQUEST_LABELS:-}}"
+    export CI_COMMIT_PULL_REQUEST CI_COMMIT_PULL_REQUEST_LABELS
+    return
+  fi
+
   if [[ -z "${GITHUB_ACTIONS:-}" || -z "${GITHUB_EVENT_PATH:-}" ]]; then
     return
   fi
@@ -105,6 +117,9 @@ function check_labels() {
 function check_assignees() {
   local pr_json="$1"
   local count
+  # Both Forgejo (REST) and GitLab (via flatten_merge_request.jq) expose
+  # the assignees as a top-level array of objects, so this jq expression
+  # works against either response.
   count="$(jq '.assignees | length' <<< "$pr_json")"
 
   if [[ "$count" -eq 0 ]]; then

@@ -169,3 +169,36 @@ EOF
   assert_output --partial "OPS-51"
   assert_output --partial "OPS-84"
 }
+
+@test "close-mentioned-issues (gitlab): collect_issue_ids finds refs across MR body + notes" {
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE=gitlab \
+    bash -euo pipefail <<EOF
+export PROJ="$SHELLOPS_DIR"
+export LINEAR_API_KEY="test-linear"
+export FORGE_ADMIN_TOKEN="test-gitlab"
+source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
+source "$TEST_DIR/helpers/http_mock.bash"
+http_mock_reset
+# get_pull_request -> single GraphQL POST returning the MR.
+http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-body.json"
+# forge_list_pr_comments -> REST GET /merge_requests/:iid/notes (one page).
+http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes.json"
+
+unset GITHUB_EVENT_BEFORE
+unset GITHUB_SHA
+
+forge_options="\$(jq_set '{}' '.token' 'test-gitlab' '.owner' 'kernelle-soft' '.repo' 'shellops')"
+result="\$(collect_issue_ids "42" "OPS" "\$forge_options")"
+echo "\$result" | jq -r '.[]'
+
+http_mock_request_log
+EOF
+  assert_success
+  # OPS-51 is in the MR description (gitlab-mr-body fixture); OPS-84 is in
+  # the second note. Both must be picked up via the gitlab dispatch path.
+  assert_output --partial "OPS-51"
+  assert_output --partial "OPS-84"
+  # MR-notes REST endpoint must have been hit (proves we did NOT route the
+  # GitLab MR through gitlab_list_comments which only knows about issues).
+  assert_output --partial "/merge_requests/42/notes"
+}

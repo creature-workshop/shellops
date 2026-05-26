@@ -1,0 +1,60 @@
+# Top-level publish-release pipeline. Mirrors .forgejo/workflows/publish.yaml.
+#
+# Runs on:
+#   - push to the default branch (the equivalent of "push: branches: [main]")
+#   - manually-triggered pipelines (UI / API / pipeline triggers) with an
+#     optional RELEASE_BUMP variable to force a specific bump type.
+#
+# This file is intended to be `include:`-ed from a consumer repo's
+# .gitlab-ci.yml. shellops itself can either include this file directly
+# or alias it into its own root .gitlab-ci.yml.
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_PIPELINE_SOURCE == "trigger"
+    - if: $CI_PIPELINE_SOURCE == "api"
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+
+stages:
+  - test
+  - lint
+  - release
+  - post-release
+
+include:
+  - local: /.gitlab-ci/_base.yml
+  - local: /.gitlab-ci/_test.yml
+  - local: /.gitlab-ci/_lint.yml
+  - local: /.gitlab-ci/_rust-lint.yml
+  - local: /.gitlab-ci/_rust-test.yml
+  - local: /.gitlab-ci/_rust-security.yml
+  - local: /.gitlab-ci/_rust-coverage.yml
+  - local: /.gitlab-ci/_smoke-test.yml
+  - local: /.gitlab-ci/_release.yml
+  - local: /.gitlab-ci/_close-issues.yml
+
+# Wire `release` to wait for every check job to pass (parity with the
+# `needs:` block on the Forgejo publish workflow).
+release:
+  needs:
+    - job: test
+      optional: false
+    - job: lint
+      optional: false
+    - job: rust-lint
+      optional: false
+    - job: rust-test
+      optional: false
+    - job: rust-security
+      optional: false
+    - job: rust-coverage
+      optional: false
+    - job: smoke-test
+      optional: false
+
+close-issues:
+  needs:
+    - job: release
+      optional: false

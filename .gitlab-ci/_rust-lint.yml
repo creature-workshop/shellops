@@ -1,0 +1,24 @@
+# Rust fmt + clippy. Mirrors .forgejo/workflows/_rust-lint.yaml.
+
+include:
+  - local: /.gitlab-ci/_base.yml
+
+rust-lint:
+  extends: .shellops-base
+  stage: test
+  cache:
+    key:
+      files:
+        - engine/Cargo.lock
+      prefix: rust-engine
+    paths:
+      - .cargo/registry
+      - .cargo/git
+      - engine/target
+  variables:
+    # Keep cargo state inside CI_PROJECT_DIR so GitLab can cache it
+    # between runs (the default ~/.cargo lives outside the cache scope).
+    CARGO_HOME: "$CI_PROJECT_DIR/.cargo"
+  script:
+    - ./action rust setup stable rustfmt clippy
+    - ./action rust lint engine

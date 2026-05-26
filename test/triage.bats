@@ -25,6 +25,33 @@ EOF
   assert_output --partial "batch prompt for 0 issue"
 }
 
+@test "triage (gitlab): dry-run one eligible project (manifest opt-in)" {
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE=gitlab \
+    bash -euo pipefail <<EOF
+export PROJ="$SHELLOPS_DIR"
+export LINEAR_API_KEY="test-linear-mock"
+export FORGE_ADMIN_TOKEN="test-gitlab-mock"
+source "$SHELLOPS_DIR/actions/blizz/triage"
+source "$TEST_DIR/helpers/http_mock.bash"
+http_mock_reset
+# 1: GitLab GraphQL group.projects (paginated) → one project, hasNextPage=false
+http_mock_enqueue_file "$TEST_DIR/fixtures/triage/gitlab-org-projects-one.json"
+# 2: GitLab REST raw manifest.json fetch
+http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-manifest-repo-one.json"
+# 3-5: Linear teams / labels / issues (linear API is forge-agnostic)
+http_mock_enqueue_file "$TEST_DIR/fixtures/triage/linear-teams.json"
+http_mock_enqueue_file "$TEST_DIR/fixtures/triage/linear-labels-page.json"
+http_mock_enqueue_file "$TEST_DIR/fixtures/triage/linear-issues-empty.json"
+main --dry-run --limit 2
+http_mock_request_log
+EOF
+  assert_success
+  assert_output --partial "Found 1 eligible repo"
+  assert_output --partial "batch prompt for 0 issue"
+  # GitLab raw-file endpoint must have been hit, not Forgejo's.
+  assert_output --partial "/api/v4/projects/kernelle-soft%2Frepo-one/repository/files/manifest.json/raw"
+}
+
 @test "triage: dry-run one eligible repo (manifest opt-in)" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" bash -euo pipefail <<EOF
 export PROJ="$SHELLOPS_DIR"

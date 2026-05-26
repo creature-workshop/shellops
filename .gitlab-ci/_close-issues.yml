@@ -1,0 +1,15 @@
+# Close mentioned Linear issues. Mirrors .forgejo/workflows/_close-issues.yaml.
+
+include:
+  - local: /.gitlab-ci/_base.yml
+
+close-issues:
+  extends: .shellops-base
+  stage: post-release
+  variables:
+    LINEAR_API_KEY: "$LINEAR_API_KEY"
+    FORGE_ADMIN_TOKEN: "$BLIZZ_TOKEN"
+    GIT_DEPTH: "0"
+    GIT_STRATEGY: clone
+  script:
+    - ./action linear close-mentioned-issues

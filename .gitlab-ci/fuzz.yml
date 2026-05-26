@@ -1,0 +1,129 @@
+# Fuzz pipeline. Mirrors .forgejo/workflows/fuzz.yaml.
+#
+# Four jobs:
+#   - lexer-regression / parser-regression: run on push and on MRs
+#     whose source branch matches automation/fuzz-<target>-*.
+#   - lexer-explore / parser-explore: run on schedule or on manual
+#     pipeline trigger (with optional duration_minutes input).
+#
+# Fuzz runners are pinned via the `fuzz-runner` tag (matching the
+# cpuset 16-23 / 32 GB runner from the infra workstream). Update the
+# tag list if the runner is registered under a different name.
+
+include:
+  - local: /.gitlab-ci/_base.yml
+
+variables:
+  # Overridable when triggering a pipeline manually; matches the
+  # workflow_dispatch input on the Forgejo side.
+  FUZZ_DURATION_MINUTES: "60"
+
+.fuzz-base:
+  extends: .shellops-base
+  tags:
+    - fuzz-runner
+  variables:
+    CARGO_HOME: "$CI_PROJECT_DIR/.cargo"
+  cache:
+    key:
+      files:
+        - engine/Cargo.lock
+        - engine/parser/fuzz/Cargo.toml
+      prefix: rust-fuzz
+    paths:
+      - .cargo/registry
+      - .cargo/git
+      - engine/target
+      - engine/parser/fuzz/target
+
+lexer-regression:
+  extends: .fuzz-base
+  stage: test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME =~ /^automation\/fuzz-lexer-/
+  script:
+    - ./action rust setup nightly
+    - ./action rust fuzz check engine/parser lexer
+    - ./action rust fuzz replay engine/parser lexer
+
+parser-regression:
+  extends: .fuzz-base
+  stage: test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME =~ /^automation\/fuzz-parser-/
+  script:
+    - ./action rust setup nightly
+    - ./action rust fuzz check engine/parser parser
+    - ./action rust fuzz replay engine/parser parser
+
+lexer-explore:
+  extends: .fuzz-base
+  stage: test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_PIPELINE_SOURCE == "trigger"
+    - if: $CI_PIPELINE_SOURCE == "api"
+  variables:
+    FORGE_ADMIN_TOKEN: "$BLIZZ_TOKEN"
+    GIT_DEPTH: "0"
+    CARGO_HOME: "$CI_PROJECT_DIR/.cargo"
+  cache:
+    - key:
+        files:
+          - engine/Cargo.lock
+          - engine/parser/fuzz/Cargo.toml
+        prefix: rust-fuzz
+      paths:
+        - .cargo/registry
+        - .cargo/git
+        - engine/target
+        - engine/parser/fuzz/target
+    - key: "rust-fuzz-corpus-lexer-$CI_PIPELINE_ID"
+      paths:
+        - engine/parser/fuzz/corpus/lexer
+  script:
+    - ./action git config "Blizz" "blizz@kernelle-soft.com"
+    - ./action git auth "blizz" "$BLIZZ_TOKEN"
+    - ./action rust setup nightly
+    - ./action rust fuzz check engine/parser lexer
+    - ./action rust fuzz replay engine/parser lexer
+    - ./action rust fuzz explore-minutes engine/parser lexer "$FUZZ_DURATION_MINUTES"
+    - ./action rust submit-fuzz-crashes engine/parser lexer main
+
+parser-explore:
+  extends: .fuzz-base
+  stage: test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_PIPELINE_SOURCE == "trigger"
+    - if: $CI_PIPELINE_SOURCE == "api"
+  variables:
+    FORGE_ADMIN_TOKEN: "$BLIZZ_TOKEN"
+    GIT_DEPTH: "0"
+    CARGO_HOME: "$CI_PROJECT_DIR/.cargo"
+  cache:
+    - key:
+        files:
+          - engine/Cargo.lock
+          - engine/parser/fuzz/Cargo.toml
+        prefix: rust-fuzz
+      paths:
+        - .cargo/registry
+        - .cargo/git
+        - engine/target
+        - engine/parser/fuzz/target
+    - key: "rust-fuzz-corpus-parser-$CI_PIPELINE_ID"
+      paths:
+        - engine/parser/fuzz/corpus/parser
+  script:
+    - ./action git config "Blizz" "blizz@kernelle-soft.com"
+    - ./action git auth "blizz" "$BLIZZ_TOKEN"
+    - ./action rust setup nightly
+    - ./action rust fuzz check engine/parser parser
+    - ./action rust fuzz replay engine/parser parser
+    - ./action rust fuzz explore-minutes engine/parser parser "$FUZZ_DURATION_MINUTES"
+    - ./action rust submit-fuzz-crashes engine/parser parser main

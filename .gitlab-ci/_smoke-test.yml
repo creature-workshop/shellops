@@ -1,0 +1,41 @@
+# shellops install/init smoke test. Mirrors .forgejo/workflows/_smoke-test.yaml.
+#
+# Validates that a freshly-init'd consumer project ends up with the same
+# files and dispatcher behavior the Forgejo workflow checks for.
+
+include:
+  - local: /.gitlab-ci/_base.yml
+
+smoke-test:
+  extends: .shellops-base
+  stage: test
+  script:
+    # 1) Construct a fresh consumer project that pulls shellops in as a submodule.
+    - mkdir -p /tmp/test-project && cd /tmp/test-project
+    - git init -q
+    - git config user.name "smoke-test"
+    - git config user.email "smoke@test"
+    - git config --global protocol.file.allow always
+    - git submodule add -q "file://$CI_PROJECT_DIR" shell/.ops
+    - git add -A && git commit -q -m "add shellops submodule"
+
+    # 2) Run init.
+    - shell/.ops/init
+
+    # 3) Verify artifacts.
+    - test -x shell/ops
+    - test -f .envrc
+    - test -f .gitignore
+    - grep -qF 'source "$PROJ/shell/.ops/.envrc"' .envrc
+    - grep -qxF 'shell/ops' .gitignore
+
+    # 4) Verify dispatcher prints commands + per-command help.
+    - export PROJ="$(pwd)"
+    - source .envrc
+    - output="$(shell/ops 2>&1 || true)" && echo "$output" | grep -q "Commands:"
+    - output="$(shell/ops git-bump --help 2>&1 || true)" && echo "$output" | grep -q "Usage:"
+
+    # 5) Verify idempotency: re-init does not duplicate .envrc/.gitignore lines.
+    - shell/.ops/init
+    - test "$(grep -c 'source "$PROJ/shell/.ops/.envrc"' .envrc)" -eq 1
+    - test "$(grep -cx 'shell/ops' .gitignore)" -eq 1

@@ -1,0 +1,383 @@
+#!/usr/bin/env bats
+
+setup() {
+  load helpers/json_setup.bash
+
+  # GitLab client + http stub. http_mock.bash must be loaded after
+  # http.api.sh so its http_request overrides the real curl-based one.
+  source "$SHELLOPS_DIR/lib/manifest.api.sh"
+  source "$SHELLOPS_DIR/lib/graphql.api.sh"
+  source "$SHELLOPS_DIR/lib/gitlab/api.sh"
+  source "$TEST_DIR/helpers/http_mock.bash"
+  http_mock_reset
+}
+
+# ==========================================================================
+# new_release_options
+# ==========================================================================
+
+@test "new_release_options: includes a ref field (GitLab-specific)" {
+  local opts
+  opts="$(new_release_options)"
+
+  local ref
+  ref="$(jq -r '.ref' <<< "$opts")"
+  # Forgejo parity surface plus GitLab's optional ref (commit/branch).
+  assert_equal "$ref" ""
+}
+
+@test "new_release_options: matches Forgejo key shape for tag_name/name/body/prerelease" {
+  local opts
+  opts="$(new_release_options)"
+
+  local keys
+  keys="$(jq -r 'to_entries | map(.key) | sort | join(",")' <<< "$opts")"
+  assert_equal "$keys" "body,name,owner,prerelease,ref,repo,tag_name,token"
+}
+
+# ==========================================================================
+# new_upload_options
+# ==========================================================================
+
+@test "new_upload_options: includes tag_name (GitLab keys releases by tag)" {
+  local opts
+  opts="$(new_upload_options)"
+
+  local tag
+  tag="$(jq -r '.tag_name' <<< "$opts")"
+  assert_equal "$tag" ""
+}
+
+@test "new_upload_options: defaults link_type to 'other'" {
+  local opts
+  opts="$(new_upload_options)"
+
+  local link_type
+  link_type="$(jq -r '.link_type' <<< "$opts")"
+  assert_equal "$link_type" "other"
+}
+
+# ==========================================================================
+# create_release
+# ==========================================================================
+
+@test "create_release: requires token" {
+  local opts
+  opts='{"owner":"a","repo":"b","tag_name":"v1.0.0"}'
+
+  run create_release "$opts"
+  assert_failure
+  assert_output --partial "No authorization token set"
+}
+
+@test "create_release: requires tag_name" {
+  local opts='{"owner":"a","repo":"b","tag_name":"","token":"x"}'
+
+  run create_release "$opts"
+  assert_failure
+  assert_output --partial "Missing tag_name"
+}
+
+@test "create_release: posts to GraphQL endpoint and returns release shape with id=tag" {
+  http_mock_enqueue '{"data":{"releaseCreate":{"release":{"tagName":"v1.2.3","name":"Title","description":"Body"},"errors":[]}}}'
+
+  local opts
+  opts="$(jq_set '{}' \
+    '.owner'    'kernelle' \
+    '.repo'     'shellops' \
+    '.tag_name' 'v1.2.3' \
+    '.name'     'Title' \
+    '.body'     'Body' \
+    '.token'    'gl-xxx')"
+
+  run create_release "$opts"
+  assert_success
+
+  local id tag
+  id="$(jq -r '.id' <<< "$output")"
+  tag="$(jq -r '.tagName' <<< "$output")"
+  assert_equal "$id" "v1.2.3"
+  assert_equal "$tag" "v1.2.3"
+
+  run http_mock_request_log
+  assert_output --partial "POST"
+  assert_output --partial "/api/graphql"
+}
+
+@test "create_release: surfaces GitLab mutation errors" {
+  http_mock_enqueue '{"data":{"releaseCreate":{"release":null,"errors":["tag already exists"]}}}'
+
+  local opts
+  opts="$(jq_set '{}' \
+    '.owner'    'kernelle' \
+    '.repo'     'shellops' \
+    '.tag_name' 'v1.2.3' \
+    '.token'    'gl-xxx')"
+
+  run create_release "$opts"
+  assert_failure
+  assert_output --partial "releaseCreate mutation failed"
+  assert_output --partial "tag already exists"
+}
+
+# ==========================================================================
+# get_pull_request (merge request)
+# ==========================================================================
+
+@test "get_pull_request: requires pr_number" {
+  local opts='{"owner":"a","repo":"b","token":"x"}'
+
+  run get_pull_request "$opts"
+  assert_failure
+  assert_output --partial "Missing pr_number"
+}
+
+@test "get_pull_request: flattens GitLab GraphQL MR into Forgejo-like PR shape" {
+  http_mock_enqueue '{"data":{"project":{"mergeRequest":{"iid":"42","title":"Add x","description":"body","state":"opened","sourceBranch":"feat/x","targetBranch":"main","webUrl":"https://gl/a/b/-/merge_requests/42","draft":false,"labels":{"nodes":[{"title":"type/feature","color":"#447755","description":"d"}]},"assignees":{"nodes":[{"username":"alice","name":"Alice"}]},"author":{"username":"bob","name":"Bob"}}}}}'
+
+  local opts
+  opts="$(jq_set '{}' \
+    '.owner'     'kernelle' \
+    '.repo'      'shellops' \
+    '.pr_number' '42' \
+    '.token'     'gl-xxx')"
+
+  run get_pull_request "$opts"
+  assert_success
+
+  local title body label_name assignee_login
+  title="$(jq -r '.title' <<< "$output")"
+  body="$(jq -r '.body' <<< "$output")"
+  label_name="$(jq -r '.labels[0].name' <<< "$output")"
+  assignee_login="$(jq -r '.assignees[0].login' <<< "$output")"
+
+  assert_equal "$title" "Add x"
+  assert_equal "$body" "body"
+  assert_equal "$label_name" "type/feature"
+  assert_equal "$assignee_login" "alice"
+}
+
+@test "get_pull_request: returns failure when MR not found" {
+  http_mock_enqueue '{"data":{"project":{"mergeRequest":null}}}'
+
+  local opts='{"owner":"a","repo":"b","pr_number":"99","token":"gl-xxx"}'
+
+  run get_pull_request "$opts"
+  assert_failure
+  assert_output --partial "not found"
+}
+
+# ==========================================================================
+# Label CRUD (REST)
+# ==========================================================================
+
+@test "gitlab_list_labels: handles single page and normalizes color (strips '#')" {
+  http_mock_enqueue '[{"id":1,"name":"type/fix","color":"#447755","description":"Fix"}]'
+
+  local opts
+  opts="$(jq_set '{}' \
+    '.owner' 'kernelle' \
+    '.repo'  'shellops' \
+    '.token' 'gl-xxx')"
+
+  run gitlab_list_labels "$opts"
+  assert_success
+
+  local count name color
+  count="$(jq 'length' <<< "$output")"
+  name="$(jq -r '.[0].name' <<< "$output")"
+  color="$(jq -r '.[0].color' <<< "$output")"
+
+  assert_equal "$count" "1"
+  assert_equal "$name" "type/fix"
+  assert_equal "$color" "447755"
+}
+
+@test "gitlab_list_labels: paginates when first page is full" {
+  # First page returns 100 items -> client requests another page.
+  local first
+  first="$(jq -nc 'reduce range(0;100) as $i ([]; . + [{"id":$i,"name":"l\($i)","color":"#000000","description":""}])')"
+  http_mock_enqueue "$first"
+  http_mock_enqueue '[]'
+
+  local opts='{"owner":"a","repo":"b","token":"x"}'
+
+  run gitlab_list_labels "$opts"
+  assert_success
+
+  local count
+  count="$(jq 'length' <<< "$output")"
+  assert_equal "$count" "100"
+
+  run http_mock_request_log
+  # Two GET calls = pagination kicked in.
+  assert_output --partial "page=1"
+  assert_output --partial "page=2"
+}
+
+@test "gitlab_create_label: posts to /labels with hash-prefixed color" {
+  http_mock_enqueue '{"id":7,"name":"type/feature","color":"#447755","description":"new"}'
+
+  local opts label
+  opts='{"owner":"kernelle","repo":"shellops","token":"x"}'
+  label='{"name":"type/feature","color":"447755","description":"new"}'
+
+  run gitlab_create_label "$opts" "$label"
+  assert_success
+
+  run http_mock_request_log
+  assert_output --partial "POST"
+  assert_output --partial "/api/v4/projects/kernelle%2Fshellops/labels"
+}
+
+@test "gitlab_edit_label: delete path when edit_data carries is_archived=true" {
+  http_mock_enqueue '{}'
+
+  local opts archive_body
+  opts='{"owner":"a","repo":"b","label_id":42,"token":"x"}'
+  archive_body='{"is_archived":true}'
+
+  run gitlab_edit_label "$opts" "$archive_body"
+  assert_success
+
+  run http_mock_request_log
+  # GitLab has no archive -> sync-labels archive intent maps to DELETE.
+  assert_output --partial "DELETE"
+  assert_output --partial "/labels/42"
+}
+
+@test "gitlab_edit_label: PUT path with normalized body when not archiving" {
+  http_mock_enqueue '{"id":42,"name":"x","color":"#aabbcc","description":"d"}'
+
+  local opts edit
+  opts='{"owner":"a","repo":"b","label_id":42,"token":"x"}'
+  edit='{"name":"x","color":"aabbcc","description":"d"}'
+
+  run gitlab_edit_label "$opts" "$edit"
+  assert_success
+
+  run http_mock_request_log
+  assert_output --partial "PUT"
+  assert_output --partial "/labels/42"
+}
+
+# ==========================================================================
+# Project identifier helpers
+# ==========================================================================
+
+@test "__gitlab_api__project_path: returns owner/repo unencoded" {
+  run __gitlab_api__project_path '{"owner":"kernelle","repo":"shellops"}'
+  assert_success
+  assert_output "kernelle/shellops"
+}
+
+@test "__gitlab_api__project_id: URL-encodes the slash" {
+  run __gitlab_api__project_id '{"owner":"kernelle","repo":"shellops"}'
+  assert_success
+  assert_output "kernelle%2Fshellops"
+}
+
+@test "__gitlab_api__project_path: fails when owner/repo missing" {
+  run __gitlab_api__project_path '{}'
+  assert_failure
+  assert_output --partial "Missing owner or repo"
+}
+
+# ==========================================================================
+# gitlab_get_raw_file
+# ==========================================================================
+
+@test "gitlab_get_raw_file: requests REST raw endpoint with URL-encoded path" {
+  http_mock_enqueue 'file contents'
+
+  local opts
+  opts='{"owner":"kernelle","repo":"shellops","token":"x"}'
+
+  run gitlab_get_raw_file "$opts" "shell/manifest.json"
+  assert_success
+  assert_output "file contents"
+
+  run http_mock_request_log
+  assert_output --partial "/api/v4/projects/kernelle%2Fshellops/repository/files/shell%2Fmanifest.json/raw?ref=HEAD"
+}
+
+# ==========================================================================
+# gitlab_list_org_repos
+# ==========================================================================
+
+@test "gitlab_list_org_repos: paginates GraphQL and flattens to Forgejo-like shape" {
+  http_mock_enqueue '{"data":{"group":{"projects":{"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[{"id":"gid://gitlab/Project/1","name":"Shellops","fullPath":"kernelle/shellops","path":"shellops","archived":false,"webUrl":"https://gl/kernelle/shellops","sshUrlToRepo":"git@gl:kernelle/shellops.git","httpUrlToRepo":"https://gl/kernelle/shellops.git","description":"d"}]}}}}'
+
+  local opts
+  opts='{"org":"kernelle","token":"x"}'
+
+  run gitlab_list_org_repos "$opts"
+  assert_success
+
+  local count name full_name archived
+  count="$(jq 'length' <<< "$output")"
+  name="$(jq -r '.[0].name' <<< "$output")"
+  full_name="$(jq -r '.[0].full_name' <<< "$output")"
+  archived="$(jq -r '.[0].archived' <<< "$output")"
+
+  assert_equal "$count" "1"
+  assert_equal "$name" "shellops"
+  assert_equal "$full_name" "kernelle/shellops"
+  assert_equal "$archived" "false"
+}
+
+# ==========================================================================
+# Forge selector parity (forge.api.sh)
+# ==========================================================================
+
+@test "forge.api.sh: defaults to forgejo when SHELLOPS_FORGE is unset" {
+  run env -u SHELLOPS_FORGE bash -euo pipefail <<EOF
+export SHELLOPS_DIR="$SHELLOPS_DIR" PROJ="$PROJ"
+source "\$SHELLOPS_DIR/.envrc"
+import "\$SHELLOPS_DIR/lib/forge.api.sh"
+forge_selected
+EOF
+  assert_success
+  assert_output "forgejo"
+}
+
+@test "forge.api.sh: SHELLOPS_FORGE=gitlab selects GitLab backend" {
+  run env SHELLOPS_FORGE=gitlab bash -euo pipefail <<EOF
+export SHELLOPS_DIR="$SHELLOPS_DIR" PROJ="$PROJ"
+source "\$SHELLOPS_DIR/.envrc"
+import "\$SHELLOPS_DIR/lib/forge.api.sh"
+forge_selected
+declare -F gitlab_list_labels >/dev/null && echo HAVE_GITLAB
+# forgejo_list_labels must NOT be defined under the GitLab selector
+# (we deliberately import one backend so name collisions can't happen).
+declare -F forgejo_list_labels >/dev/null && echo HAVE_FORGEJO || echo NO_FORGEJO
+EOF
+  assert_success
+  assert_output --partial "gitlab"
+  assert_output --partial "HAVE_GITLAB"
+  assert_output --partial "NO_FORGEJO"
+}
+
+@test "forge.api.sh: SHELLOPS_FORGE=forgejo selects Forgejo backend" {
+  run env SHELLOPS_FORGE=forgejo bash -euo pipefail <<EOF
+export SHELLOPS_DIR="$SHELLOPS_DIR" PROJ="$PROJ"
+source "\$SHELLOPS_DIR/.envrc"
+import "\$SHELLOPS_DIR/lib/forge.api.sh"
+forge_selected
+declare -F forgejo_list_labels >/dev/null && echo HAVE_FORGEJO
+EOF
+  assert_success
+  assert_output --partial "forgejo"
+  assert_output --partial "HAVE_FORGEJO"
+}
+
+@test "forge.api.sh: rejects unknown SHELLOPS_FORGE value" {
+  run env SHELLOPS_FORGE=bogus bash <<EOF
+set -uo pipefail
+export SHELLOPS_DIR="$SHELLOPS_DIR" PROJ="$PROJ"
+source "\$SHELLOPS_DIR/.envrc"
+import "\$SHELLOPS_DIR/lib/forge.api.sh"
+EOF
+  assert_failure
+  assert_output --partial "Unknown SHELLOPS_FORGE value"
+}

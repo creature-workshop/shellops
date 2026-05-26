@@ -1,0 +1,11 @@
+# Shellcheck. Mirrors .forgejo/workflows/_lint.yaml.
+
+include:
+  - local: /.gitlab-ci/_base.yml
+
+lint:
+  extends: .shellops-base
+  stage: lint
+  script:
+    - cli/install shellcheck
+    - cli/shellcheck

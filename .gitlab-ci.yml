@@ -1,0 +1,99 @@
+# Top-level GitLab CI pipeline for shellops itself (self-hosted canary).
+#
+# Mirrors the orchestration shape of:
+#   - .forgejo/workflows/publish.yaml      (push to main / workflow_dispatch)
+#   - .forgejo/workflows/pull-request.yaml (pull_request to main)
+#   - .forgejo/workflows/fuzz.yaml         (push, MR fuzz branches, schedule)
+#
+# In Forgejo Actions each .yaml is its own workflow with its own trigger
+# set. GitLab CI ships exactly one .gitlab-ci.yml per project, so all
+# three are collapsed here. Job-level `rules:` (already present in the
+# included templates for MR-only/release-only jobs) keep the
+# differentiation.
+#
+# The shellops .gitlab-ci/ templates live at the repo root since shellops
+# self-hosts them; consumer repos vendor shellops at shell/.ops/ and
+# `include:` the same templates via shell/.ops/.gitlab-ci/<name>.yml.
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_PIPELINE_SOURCE == "trigger"
+    - if: $CI_PIPELINE_SOURCE == "api"
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+
+stages:
+  - test
+  - lint
+  - check
+  - release
+  - post-release
+
+# Pull in the shared templates by local path. fuzz.yml/publish.yml/
+# pull-request.yml are intentionally skipped because they each define
+# their own `workflow:` block (intended for consumer includes). We
+# include the underscore job templates directly here so a single
+# pipeline definition covers push, MR, schedule, and manual triggers.
+include:
+  - local: /.gitlab-ci/_base.yml
+  - local: /.gitlab-ci/_test.yml
+  - local: /.gitlab-ci/_lint.yml
+  - local: /.gitlab-ci/_rust-lint.yml
+  - local: /.gitlab-ci/_rust-test.yml
+  - local: /.gitlab-ci/_rust-security.yml
+  - local: /.gitlab-ci/_rust-coverage.yml
+  - local: /.gitlab-ci/_smoke-test.yml
+  - local: /.gitlab-ci/_pr-hygiene.yml
+  - local: /.gitlab-ci/_plan-version.yml
+  - local: /.gitlab-ci/_release.yml
+  - local: /.gitlab-ci/_close-issues.yml
+  - local: /.gitlab-ci/fuzz.yml
+
+# release + close-issues are publish-only; gate them off MR pipelines
+# and wire the needs: graph that the Forgejo publish.yaml expresses.
+release:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_PIPELINE_SOURCE == "trigger"
+    - if: $CI_PIPELINE_SOURCE == "api"
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+  needs:
+    - job: test
+      optional: false
+    - job: lint
+      optional: false
+    - job: rust-lint
+      optional: false
+    - job: rust-test
+      optional: false
+    - job: rust-security
+      optional: false
+    - job: rust-coverage
+      optional: false
+    - job: smoke-test
+      optional: false
+
+close-issues:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_PIPELINE_SOURCE == "trigger"
+    - if: $CI_PIPELINE_SOURCE == "api"
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+  needs:
+    - job: release
+      optional: false
+
+# Surface the workflow_dispatch `bump:` input as a UI/API-overridable
+# variable. The default "auto" matches the Forgejo input default.
+variables:
+  RELEASE_BUMP:
+    value: "auto"
+    description: "Version bump type for the release job: auto | major | minor | patch | dev | alpha | beta | rc | release"

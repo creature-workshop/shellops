@@ -1,0 +1,22 @@
+# Rust unit tests. Mirrors .forgejo/workflows/_rust-test.yaml.
+
+include:
+  - local: /.gitlab-ci/_base.yml
+
+rust-test:
+  extends: .shellops-base
+  stage: test
+  cache:
+    key:
+      files:
+        - engine/Cargo.lock
+      prefix: rust-engine
+    paths:
+      - .cargo/registry
+      - .cargo/git
+      - engine/target
+  variables:
+    CARGO_HOME: "$CI_PROJECT_DIR/.cargo"
+  script:
+    - ./action rust setup stable
+    - ./action rust test engine

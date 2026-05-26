@@ -9,8 +9,9 @@ Collects untriaged Linear issues org-wide, invokes a Cursor cloud agent
 to assess each one, and writes results back to Linear (labels, comment,
 optional team migration).
 
-Triage-eligible repos are non-archived Forgejo repos that set
-"blizz": { "triage": true } in their manifest.json.
+Triage-eligible repos are non-archived projects (Forgejo or GitLab,
+selected via SHELLOPS_FORGE) that set "blizz": { "triage": true } in
+their manifest.json.
 DOC
 
 __triage__ACTION_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -27,9 +28,9 @@ __triage_active_cursor_options=""
 
 import \
   "$SHELLOPS_DIR/lib/blizz.api.sh" \
-  "$SHELLOPS_DIR/lib/forgejo.api.sh" \
   "$SHELLOPS_DIR/lib/linear.api.sh" \
-  "$SHELLOPS_DIR/lib/cursor.api.sh"
+  "$SHELLOPS_DIR/lib/cursor.api.sh" \
+  "$SHELLOPS_DIR/actions/forge-dispatch.sh"
 
 function __triage__scalar_field() {
   local json="$1"
@@ -72,7 +73,9 @@ Flags:
 
 Environment:
   LINEAR_API_KEY           Required. API token for Linear.
-  FORGE_ADMIN_TOKEN            Required. API token for Forgejo repo discovery.
+  FORGE_ADMIN_TOKEN        Required. API token for the active forge's repo
+                           discovery and raw file fetch.
+  SHELLOPS_FORGE           Active forge ("forgejo" or "gitlab"; default forgejo).
   CURSOR_AGENT_API_KEY     Required unless --dry-run. Cursor Cloud Agents API key.
   CURSOR_AGENT_MODEL       Optional. Cloud agent model id (default: composer-2).
                            Override if your workspace uses different ids; list via
@@ -166,7 +169,7 @@ function discover_repos() {
   org_options="$(jq_set "$(new_org_options)" '.token' "$FORGE_ADMIN_TOKEN")"
 
   log "Discovering triage-eligible repos..."
-  repos="$(forgejo_list_org_repos "$org_options")"
+  repos="$(forge_list_org_repos "$org_options")"
   repo_names="$(jq_pluck "$repos" '.name')"
 
   eligible="$(jq_reduce __triage__reduce_eligible "$repo_names" '[]')"
@@ -197,7 +200,7 @@ function try_eligible_repo() {
     '.repo'  "$repo_name" \
     '.token' "$FORGE_ADMIN_TOKEN")"
 
-  manifest="$(forgejo_get_raw_file "$file_options" "manifest.json" 2>/dev/null)" || return 1
+  manifest="$(forge_get_raw_file "$file_options" "manifest.json" 2>/dev/null)" || return 1
 
   if ! jq_is_valid "$manifest"; then
     warn "Skipping $repo_name: manifest.json is not valid JSON"
@@ -525,10 +528,11 @@ function __triage__apply_single() {
 
 function render_system_prompt() {
   local repos="$1" base_labels="$2"
-  local org forgejo_base rendered
+  local org forge_base forge_name rendered
 
   org="$(manifest_get org)"
-  forgejo_base="$(forgejo_api_base)"
+  forge_base="$(forge_api_base)"
+  forge_name="$(forge_selected)"
 
   if [[ ! -f "$__triage__SYSTEM_MD" ]]; then
     error "System prompt template not found: $__triage__SYSTEM_MD"
@@ -538,7 +542,8 @@ function render_system_prompt() {
   rendered="$(cat "$__triage__SYSTEM_MD")"
   rendered="$(string_replace_json "$rendered" '{{repos}}' "$repos")"
   rendered="$(string_replace_json "$rendered" '{{base_labels}}' "$base_labels")"
-  rendered="$(string_replace "$rendered" '{{forgejo_base}}' "$forgejo_base")"
+  rendered="$(string_replace "$rendered" '{{forge_base}}' "$forge_base")"
+  rendered="$(string_replace "$rendered" '{{forge_name}}' "$forge_name")"
   rendered="$(string_replace "$rendered" '{{org}}' "$org")"
   printf '%s\n' "$rendered"
 }
@@ -684,11 +689,11 @@ function resolve_label_ids() {
 
 function attach_triage_result() {
   local linear_options="$1" issue_id="$2" agent_result="$3" target_repo="$4" blizz_label="$5"
-  local org forgejo_base repo_url attachment
+  local org forge_base repo_url attachment
 
   org="$(manifest_get org)"
-  forgejo_base="$(forgejo_api_base)"
-  repo_url="${forgejo_base}/${org}/${target_repo}"
+  forge_base="$(forge_api_base)"
+  repo_url="${forge_base}/${org}/${target_repo}"
 
   attachment="$(jq_set "$(new_attachment)" \
     '.title'    "$target_repo" \

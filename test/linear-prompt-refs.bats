@@ -98,6 +98,40 @@ EOF
   assert_success
 }
 
+@test "prompt-refs (gitlab): already_prompted hits MR-notes REST and detects marker" {
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE=gitlab \
+    bash -euo pipefail <<EOF
+export PROJ="$SHELLOPS_DIR"
+source "$SHELLOPS_DIR/actions/linear/prompt-refs"
+source "$TEST_DIR/helpers/http_mock.bash"
+http_mock_reset
+http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes.json"
+
+options="\$(jq_set '{}' '.pr_number' '42' '.token' 'test')"
+already_prompted "\$options"
+
+http_mock_request_log
+EOF
+  assert_success
+  # Forge dispatcher must hit the MR-notes REST endpoint, not /issues/.
+  assert_output --partial "/api/v4/projects/kernelle-soft%2Fshellops/merge_requests/42/notes"
+}
+
+@test "prompt-refs (gitlab): already_prompted false when no marker in MR notes" {
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE=gitlab \
+    bash -euo pipefail <<EOF
+export PROJ="$SHELLOPS_DIR"
+source "$SHELLOPS_DIR/actions/linear/prompt-refs"
+source "$TEST_DIR/helpers/http_mock.bash"
+http_mock_reset
+http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes-empty.json"
+
+options="\$(jq_set '{}' '.pr_number' '42' '.token' 'test')"
+already_prompted "\$options" && exit 1 || exit 0
+EOF
+  assert_success
+}
+
 @test "prompt-refs: skips when no PR number available" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
 export PROJ="$SHELLOPS_DIR"
