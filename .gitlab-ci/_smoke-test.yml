@@ -1,7 +1,7 @@
-# shellops install/init smoke test. Mirrors .forgejo/workflows/_smoke-test.yaml.
+# shellops install/init smoke test.
 #
-# Validates that a freshly-init'd consumer project ends up with the same
-# files and dispatcher behavior the Forgejo workflow checks for.
+# Validates that a freshly-init'd consumer project ends up with the
+# correct files and dispatcher behavior.
 
 include:
   - local: /.gitlab-ci/_base.yml
@@ -19,8 +19,8 @@ smoke-test:
     - git submodule add -q "file://$CI_PROJECT_DIR" shell/.ops
     - git add -A && git commit -q -m "add shellops submodule"
 
-    # 2) Run init.
-    - shell/.ops/init
+    # 2) Run init (skip tool installation — CI validates dispatcher only).
+    - shell/.ops/init --no-install
 
     # 3) Verify artifacts.
     - test -x shell/ops
