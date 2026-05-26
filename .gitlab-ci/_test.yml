@@ -1,4 +1,4 @@
-# Unit tests (bats). Mirrors .forgejo/workflows/_test.yaml.
+# Unit tests (bats).
 
 include:
   - local: /.gitlab-ci/_base.yml
@@ -6,5 +6,7 @@ include:
 test:
   extends: .shellops-base
   stage: test
+  variables:
+    SHELLOPS_FORGE: ""
   script:
     - test/lib/bats-core/bin/bats test/*.bats
