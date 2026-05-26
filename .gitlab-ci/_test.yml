@@ -9,4 +9,5 @@ test:
   variables:
     SHELLOPS_FORGE: ""
   script:
+    - unset SHELLOPS_FORGE
     - test/lib/bats-core/bin/bats test/*.bats
