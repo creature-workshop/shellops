@@ -1,4 +1,4 @@
-# Shellcheck. Mirrors .forgejo/workflows/_lint.yaml.
+# Shellcheck lint pass.
 
 include:
   - local: /.gitlab-ci/_base.yml
@@ -6,6 +6,12 @@ include:
 lint:
   extends: .shellops-base
   stage: lint
+  before_script:
+    - apt-get update -qq
+    - DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends
+        git ca-certificates curl jq build-essential shellcheck
+        > /dev/null
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+    - git submodule update --init --recursive --depth 1 || true
   script:
-    - cli/install shellcheck
     - cli/shellcheck
