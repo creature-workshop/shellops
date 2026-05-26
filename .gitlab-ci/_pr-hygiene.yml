@@ -1,7 +1,8 @@
-# PR/MR hygiene check. Mirrors .forgejo/workflows/_pr-hygiene.yaml.
+# PR/MR hygiene check.
 #
-# Runs only on merge request pipelines. The plan-version companion job
-# (in _plan-version.yml) depends on this passing first.
+# Runs only on merge request pipelines. Requires BLIZZ_TOKEN and
+# BLIZZ_PR_TOKEN CI/CD variables; allowed to fail gracefully if
+# tokens are not yet configured.
 
 include:
   - local: /.gitlab-ci/_base.yml
@@ -9,12 +10,10 @@ include:
 pr-hygiene:
   extends: .shellops-base
   stage: check
+  allow_failure: true
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   variables:
-    # Same key the Forgejo workflow uses. Workflows are expected to wire
-    # FORGE_PR_TOKEN (and BLIZZ_TOKEN for FORGE_ADMIN_TOKEN) via masked
-    # CI/CD variables set on the project or group.
     FORGE_PR_TOKEN: "$BLIZZ_PR_TOKEN"
     FORGE_ADMIN_TOKEN: "$BLIZZ_TOKEN"
   script:

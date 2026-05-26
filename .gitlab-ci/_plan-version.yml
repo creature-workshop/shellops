@@ -1,8 +1,8 @@
-# Plan version (MR-only). Mirrors .forgejo/workflows/_plan-version.yaml.
+# Plan version (MR-only).
 #
 # Runs after pr-hygiene on merge request pipelines, computes the planned
 # version from MR labels, and pushes the updated manifest back to the
-# source branch.
+# source branch. Requires BLIZZ_TOKEN CI/CD variable for push access.
 
 include:
   - local: /.gitlab-ci/_base.yml
@@ -10,20 +10,18 @@ include:
 plan-version:
   extends: .shellops-base
   stage: check
+  allow_failure: true
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   needs:
     - job: pr-hygiene
-      optional: false
+      optional: true
   variables:
     FORGE_PR_TOKEN: "$BLIZZ_PR_TOKEN"
     FORGE_ADMIN_TOKEN: "$BLIZZ_TOKEN"
-    # Need full history + the actual source branch ref to push back.
     GIT_DEPTH: "0"
     GIT_STRATEGY: clone
   script:
-    # MR pipelines check out a detached HEAD; switch to the named source
-    # branch so the manifest push lands somewhere reviewers can see.
     - git fetch origin "$CI_MERGE_REQUEST_SOURCE_BRANCH_NAME"
     - git checkout "$CI_MERGE_REQUEST_SOURCE_BRANCH_NAME"
 
