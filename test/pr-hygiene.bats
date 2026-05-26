@@ -5,6 +5,8 @@ setup() {
   load helpers/setup.bash
   source "$SHELLOPS_DIR/cli/pr-hygiene"
 
+  unset CI_MERGE_REQUEST_IID CI_MERGE_REQUEST_LABELS
+
   FAKE_EVENT="$(mktemp)"
 }
 
