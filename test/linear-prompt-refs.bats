@@ -2,6 +2,7 @@
 
 setup() {
   load helpers/json_setup.bash
+  unset CI_MERGE_REQUEST_IID CI_MERGE_REQUEST_LABELS CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
 }
 
 @test "prompt-refs: detect_branch_ref extracts OPS-82 from branch name" {
@@ -135,7 +136,7 @@ EOF
 @test "prompt-refs: skips when no PR number available" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
 export PROJ="$SHELLOPS_DIR"
-unset CI_COMMIT_PULL_REQUEST
+unset CI_COMMIT_PULL_REQUEST CI_MERGE_REQUEST_IID CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
 unset GITHUB_EVENT_PATH
 unset GITHUB_ACTIONS
 export FORGE_ADMIN_TOKEN="test"
