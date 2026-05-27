@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+:<<'DOC'
+Configures git push credentials for CI.
+
+Prefers BLIZZ_TOKEN (bot user) when set. On GitLab CI, falls back to the
+job token GitLab injects into the pipeline environment.
+DOC
+
+action_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+if [[ -n "${BLIZZ_TOKEN:-}" ]]; then
+  exec "$action_dir/auth" "blizz" "$BLIZZ_TOKEN"
+fi
+
+if [[ -n "${CI_JOB_TOKEN:-}" ]]; then
+  exec "$action_dir/auth" "gitlab-ci-token" "$CI_JOB_TOKEN"
+fi
+
+echo "No git push token available (set BLIZZ_TOKEN or run on GitLab CI)" >&2
+exit 1

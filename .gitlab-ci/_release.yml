@@ -36,7 +36,7 @@ release:
       if [ -n "${BLIZZ_SIGNING_KEY:-}" ]; then
         ./action git sign "$BLIZZ_SIGNING_KEY"
       fi
-    - ./action git auth "blizz" "$BLIZZ_TOKEN"
+    - ./action git auth-push
 
     # ── Sync labels (route through the active forge) ────────────────
     - ./action forge sync-labels
