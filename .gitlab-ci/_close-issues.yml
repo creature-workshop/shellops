@@ -1,4 +1,4 @@
-# Close mentioned Linear issues. Mirrors .forgejo/workflows/_close-issues.yaml.
+# Close mentioned Linear issues after a release.
 
 include:
   - local: /.gitlab-ci/_base.yml

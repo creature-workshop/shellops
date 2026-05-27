@@ -1,4 +1,4 @@
-# Top-level merge-request pipeline. Mirrors .forgejo/workflows/pull-request.yaml.
+# Top-level merge-request pipeline.
 #
 # Runs only on merge request events. The included templates all carry
 # their own `rules:` where needed; the workflow-level `if:` filters out

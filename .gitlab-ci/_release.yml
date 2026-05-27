@@ -1,21 +1,15 @@
-# Release pipeline (canonical-forge release flow).
+# Release pipeline: sync labels, plan version, tag, and publish.
 #
-# Mirrors .forgejo/workflows/_release.yaml. The Forgejo version chains
-# nine steps with `if: steps.X.outputs.flag == 'true'` to gate the
-# downstream work on plan-version's verdict and the version-guard.
-#
-# Design choice: collapse the chain into a single GitLab job and use
-# plain bash early-returns for gating. Splitting into multiple jobs
-# with dotenv artifacts for state passing was the alternative; chose
-# single-job because:
+# Design choice: collapse the release flow into a single GitLab job and use
+# plain bash early-returns for gating. Splitting into multiple jobs with
+# dotenv artifacts for state passing was the alternative; chose single-job
+# because:
 #   1. Every step needs the same checkout + token setup, so multi-job
 #      would 3x the cold-start cost on every release.
 #   2. The conditional steps share temp state (.version file, git
 #      working tree state from sync-version-files); passing that via
 #      artifacts would be more error-prone than just letting it live
 #      in $PWD for the duration of one job.
-#   3. The Forgejo job is itself one job with internal "step" gating;
-#      this is a faithful translation.
 #
 # If we later need fine-grained re-runnability per phase, splitting is
 # straightforward: extract `plan-version`, `tag-and-push`, `publish` as
@@ -32,9 +26,8 @@ release:
     FORGE_ADMIN_TOKEN: "$BLIZZ_TOKEN"
     GIT_DEPTH: "0"
     GIT_STRATEGY: clone
-    # Forgejo's _release.yaml accepts a `bump` workflow_call input.
-    # GitLab equivalent: a pipeline variable defaulting to "auto",
-    # overridable via the pipeline-trigger UI / API.
+    # Pipeline variable defaulting to "auto", overridable via the
+    # pipeline-trigger UI / API.
     RELEASE_BUMP: "auto"
   script:
     # ── Setup ────────────────────────────────────────────────────────

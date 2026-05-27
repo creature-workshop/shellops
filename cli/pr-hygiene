@@ -120,7 +120,7 @@ function check_assignees() {
   # Both Forgejo (REST) and GitLab (via flatten_merge_request.jq) expose
   # the assignees as a top-level array of objects, so this jq expression
   # works against either response.
-  count="$(jq '.assignees | length' <<< "$pr_json")"
+  count="$(jq_len "$(jq_get "$pr_json" '.assignees')")"
 
   if [[ "$count" -eq 0 ]]; then
     log "FAIL: PR has no assignee"
