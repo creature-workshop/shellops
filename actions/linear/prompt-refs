@@ -47,6 +47,11 @@ function main() {
 }
 
 function detect_pr_number() {
+  if [[ -n "${CI_MERGE_REQUEST_IID:-}" ]]; then
+    printf '%s\n' "$CI_MERGE_REQUEST_IID"
+    return
+  fi
+
   [[ -z "${GITHUB_EVENT_PATH:-}" ]] && return
   [[ ! -f "$GITHUB_EVENT_PATH" ]] && return
 
@@ -88,7 +93,7 @@ function detect_branch_ref() {
   local team_key="$1"
   local branch upper_branch pattern
 
-  branch="${GITHUB_HEAD_REF:-}"
+  branch="${GITHUB_HEAD_REF:-${CI_MERGE_REQUEST_SOURCE_BRANCH_NAME:-}}"
   [[ -z "$branch" ]] && return
   [[ -z "$team_key" ]] && return
 
