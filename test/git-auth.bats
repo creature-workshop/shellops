@@ -8,7 +8,7 @@ setup() {
   REPO_DIR="$(mktemp -d)"
 
   git -C "$REPO_DIR" init -q
-  git -C "$REPO_DIR" commit --allow-empty -m "init" -q
+  git -C "$REPO_DIR" -c user.name=test -c user.email=test@test commit --allow-empty -m "init" -q
   git -C "$REPO_DIR" remote add origin "https://placeholder.example.com/org/repo.git"
 
   # Stubs for SSH tooling — record calls instead of doing real work.
