@@ -26,8 +26,9 @@ GitHub is not selected through this dispatcher because:
      GitHub dependency; that work is out of scope for this phase.
 
 Because Forgejo and GitLab expose identical names (new_release_options,
-create_release, ...), importing both would cause whichever is sourced
-last to silently shadow the other. This file imports exactly one.
+create_release, list_labels, list_pr_comments, ...), importing both
+would cause whichever is sourced last to silently shadow the other.
+This file imports exactly one.
 
 To use a specific forge concretely (e.g. in a CLI that supports both
 Forgejo and GitHub backends), import that forge's lib directly. To

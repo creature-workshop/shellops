@@ -181,7 +181,7 @@ source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 # get_pull_request -> single GraphQL POST returning the MR.
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-body.json"
-# forge_list_pr_comments -> REST GET /merge_requests/:iid/notes (one page).
+# list_pr_comments -> REST GET /merge_requests/:iid/notes (one page).
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes.json"
 
 unset GITHUB_EVENT_BEFORE

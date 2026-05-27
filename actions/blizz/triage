@@ -30,7 +30,7 @@ import \
   "$SHELLOPS_DIR/lib/blizz.api.sh" \
   "$SHELLOPS_DIR/lib/linear.api.sh" \
   "$SHELLOPS_DIR/lib/cursor.api.sh" \
-  "$SHELLOPS_DIR/actions/forge-dispatch.sh"
+  "$SHELLOPS_DIR/lib/forge.api.sh"
 
 function __triage__scalar_field() {
   local json="$1"
@@ -169,7 +169,7 @@ function discover_repos() {
   org_options="$(jq_set "$(new_org_options)" '.token' "$FORGE_ADMIN_TOKEN")"
 
   log "Discovering triage-eligible repos..."
-  repos="$(forge_list_org_repos "$org_options")"
+  repos="$(list_org_repos "$org_options")"
   repo_names="$(jq_pluck "$repos" '.name')"
 
   eligible="$(jq_reduce __triage__reduce_eligible "$repo_names" '[]')"
@@ -200,7 +200,7 @@ function try_eligible_repo() {
     '.repo'  "$repo_name" \
     '.token' "$FORGE_ADMIN_TOKEN")"
 
-  manifest="$(forge_get_raw_file "$file_options" "manifest.json" 2>/dev/null)" || return 1
+  manifest="$(get_raw_file "$file_options" "manifest.json" 2>/dev/null)" || return 1
 
   if ! jq_is_valid "$manifest"; then
     warn "Skipping $repo_name: manifest.json is not valid JSON"
@@ -531,7 +531,7 @@ function render_system_prompt() {
   local org forge_base forge_name rendered
 
   org="$(manifest_get org)"
-  forge_base="$(forge_api_base)"
+  forge_base="$(api_base)"
   forge_name="$(forge_selected)"
 
   if [[ ! -f "$__triage__SYSTEM_MD" ]]; then
@@ -692,7 +692,7 @@ function attach_triage_result() {
   local org forge_base repo_url attachment
 
   org="$(manifest_get org)"
-  forge_base="$(forge_api_base)"
+  forge_base="$(api_base)"
   repo_url="${forge_base}/${org}/${target_repo}"
 
   attachment="$(jq_set "$(new_attachment)" \

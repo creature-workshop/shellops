@@ -26,7 +26,7 @@ include:
   - local: /.gitlab-ci/_base.yml
 
 release:
-  extends: .shellops-base
+  extends: .shellops
   stage: release
   variables:
     FORGE_ADMIN_TOKEN: "$BLIZZ_TOKEN"
@@ -46,7 +46,7 @@ release:
     - ./action git auth "blizz" "$BLIZZ_TOKEN"
 
     # ── Sync labels (route through the active forge) ────────────────
-    - ./action gitlab sync-labels
+    - ./action forge sync-labels
 
     # ── Reset release state (anchor file from any partial run) ──────
     - rm -f .version

@@ -3,27 +3,24 @@ set -euo pipefail
 source "$SHELLOPS_DIR/.envrc"
 
 : <<'DOC'
-Synchronizes repository labels on GitLab to match the merged label manifest.
+Synchronizes repository labels on the active forge to match the merged
+label manifest.
 
-Mirrors actions/forgejo/sync-labels. Creates missing labels, updates
-drifted colors/descriptions, and deletes labels that are no longer in
-the manifest. (GitLab does not support label archiving; "archive"
-intent maps to delete.)
+Creates missing labels, updates drifted colors/descriptions, and
+removes labels no longer in the manifest (Forgejo archives; GitLab
+deletes because it has no archive concept).
 
-The diff/decision logic in labels.api.sh is forge-agnostic: it consumes
-desired and actual label arrays in a normalized shape and emits
-{create, update, archive} sets. The GitLab API client reshapes its REST
-list-labels response to that shape automatically, so this action is a
-straight clone of the Forgejo equivalent.
+The diff/decision logic in labels.api.sh is forge-agnostic. The active
+backend is selected via SHELLOPS_FORGE through lib/forge.api.sh.
 DOC
 
 import \
   "$SHELLOPS_DIR/lib/manifest.api.sh" \
   "$SHELLOPS_DIR/lib/labels.api.sh" \
-  "$SHELLOPS_DIR/lib/gitlab/api.sh"
+  "$SHELLOPS_DIR/lib/forge.api.sh"
 
 USAGE="$(cat <<EOF
-Synchronizes GitLab labels with the label manifest.
+Synchronizes forge labels with the label manifest.
 
 Usage: ops sync-labels [-h,--help] [-n,--dry-run]
 
@@ -32,7 +29,8 @@ Flags:
   -h, --help      Show this help text.
 
 Environment:
-  FORGE_ADMIN_TOKEN   Required. API token for GitLab label management.
+  SHELLOPS_FORGE      Selects the backend (forgejo or gitlab).
+  FORGE_ADMIN_TOKEN   Required. API token for label management.
 
 EOF
 )"
@@ -51,7 +49,7 @@ function main() {
   local options desired actual diff
   options="$(jq_set "$(new_label_options)" '.token' "$token")"
   desired="$(load_desired)"
-  actual="$(gitlab_list_labels "$options")"
+  actual="$(list_labels "$options")"
   diff="$(diff_labels "$desired" "$actual")"
 
   if is_in_sync "$diff"; then
@@ -92,7 +90,7 @@ function print_summary() {
 
   print_section "Create" "$(jq_get "$diff" '.create')" '.name'
   print_section "Update" "$(jq_get "$diff" '.update')" '.name'
-  print_section "Delete" "$(jq_get "$diff" '.archive')" '.name'
+  print_section "Remove" "$(jq_get "$diff" '.archive')" '.name'
 }
 
 function print_section() {
@@ -119,7 +117,7 @@ function apply_changes() {
 
   jq_foreach __sync_labels__apply_create "$(jq_get "$diff" '.create')" "$options"
   jq_foreach __sync_labels__apply_update "$(jq_get "$diff" '.update')" "$options"
-  jq_foreach __sync_labels__apply_delete "$(jq_get "$diff" '.archive')" "$options"
+  jq_foreach __sync_labels__apply_remove "$(jq_get "$diff" '.archive')" "$options"
 }
 
 function __sync_labels__apply_create() {
@@ -128,7 +126,7 @@ function __sync_labels__apply_create() {
 
   name="$(jq_get "$label" '.name')"
   log "  Creating $name"
-  gitlab_create_label "$options" "$label" > /dev/null
+  create_label "$options" "$label" > /dev/null
 }
 
 function __sync_labels__apply_update() {
@@ -140,10 +138,10 @@ function __sync_labels__apply_update() {
   edit_options="$(jq_set "$options" '.label_id' "$label_id")"
 
   log "  Updating $name"
-  gitlab_edit_label "$edit_options" "$label" > /dev/null
+  edit_label "$edit_options" "$label" > /dev/null
 }
 
-function __sync_labels__apply_delete() {
+function __sync_labels__apply_remove() {
   local label="$1" options="$2"
   local name label_id edit_options archive_body
 
@@ -152,8 +150,8 @@ function __sync_labels__apply_delete() {
   edit_options="$(jq_set "$options" '.label_id' "$label_id")"
   archive_body='{"is_archived":true}'
 
-  log "  Deleting $name"
-  gitlab_edit_label "$edit_options" "$archive_body" > /dev/null
+  log "  Removing $name"
+  edit_label "$edit_options" "$archive_body" > /dev/null
 }
 
 function parse_args() {

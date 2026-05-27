@@ -7,7 +7,7 @@ include:
   - local: /.gitlab-ci/_base.yml
 
 smoke-test:
-  extends: .shellops-base
+  extends: .shellops
   stage: test
   script:
     # 1) Construct a fresh consumer project that pulls shellops in as a submodule.

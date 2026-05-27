@@ -4,7 +4,7 @@ include:
   - local: /.gitlab-ci/_base.yml
 
 close-issues:
-  extends: .shellops-base
+  extends: .shellops
   stage: post-release
   variables:
     LINEAR_API_KEY: "$LINEAR_API_KEY"

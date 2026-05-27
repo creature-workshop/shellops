@@ -16,7 +16,7 @@ DOC
 import \
   "$SHELLOPS_DIR/lib/manifest.api.sh" \
   "$SHELLOPS_DIR/lib/linear.api.sh" \
-  "$SHELLOPS_DIR/actions/forge-dispatch.sh"
+  "$SHELLOPS_DIR/lib/forge.api.sh"
 
 __close_mentioned__NULL_SHA="0000000000000000000000000000000000000000"
 __close_mentioned__FALLBACK_DEPTH=10
@@ -117,7 +117,7 @@ function gather_pr_text() {
   fi
 
   comment_opts="$(jq_set "$forge_options" '.pr_number' "$pr_num")"
-  comments="$(forge_list_pr_comments "$comment_opts" 2>/dev/null)" || true
+  comments="$(list_pr_comments "$comment_opts" 2>/dev/null)" || true
   if jq_defined "$comments"; then
     local bodies
     bodies="$(jq_filter "$(jq_pluck "$comments" '.body')" '. != null')"

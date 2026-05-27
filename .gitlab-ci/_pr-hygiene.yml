@@ -8,7 +8,7 @@ include:
   - local: /.gitlab-ci/_base.yml
 
 pr-hygiene:
-  extends: .shellops-base
+  extends: .shellops
   stage: check
   allow_failure: true
   rules:

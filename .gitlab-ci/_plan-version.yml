@@ -8,7 +8,7 @@ include:
   - local: /.gitlab-ci/_base.yml
 
 plan-version:
-  extends: .shellops-base
+  extends: .shellops
   stage: check
   allow_failure: true
   rules:

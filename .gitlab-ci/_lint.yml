@@ -4,7 +4,7 @@ include:
   - local: /.gitlab-ci/_base.yml
 
 lint:
-  extends: .shellops-base
+  extends: .shellops
   stage: lint
   before_script:
     - apt-get update -qq

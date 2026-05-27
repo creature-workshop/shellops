@@ -581,3 +581,46 @@ function __forgejo_api__raw_file_endpoint() {
   endpoint="${endpoint//:filepath:/$filepath}"
   echo "$endpoint"
 }
+
+# ── Bare-name parity aliases (see lib/forge.api.sh) ──────────────────
+
+function __forgejo_api__normalize_pr_options() {
+  local options="$1"
+  local pr_num issue_num chosen owner repo
+
+  pr_num="$(jq_get "$options" '.pr_number' '')"
+  issue_num="$(jq_get "$options" '.issue_number' '')"
+
+  chosen="$pr_num"
+  [[ -z "$chosen" ]] && chosen="$issue_num"
+
+  owner="$(jq_get "$options" '.owner' '')"
+  repo="$(jq_get "$options" '.repo' '')"
+  [[ -z "$owner" ]] && owner="$(manifest_get org 2>/dev/null || echo '')"
+  [[ -z "$repo" ]]  && repo="$(manifest_get repo 2>/dev/null || echo '')"
+
+  jq_set "$options" \
+    '.pr_number'    "$chosen" \
+    '.issue_number' "$chosen" \
+    '.owner'        "$owner" \
+    '.repo'         "$repo"
+}
+
+function list_pr_comments() {
+  local options="$1"
+  options="$(__forgejo_api__normalize_pr_options "$options")"
+  forgejo_list_comments "$options"
+}
+
+function create_pr_comment() {
+  local options="$1" body="$2"
+  options="$(__forgejo_api__normalize_pr_options "$options")"
+  forgejo_create_comment "$options" "$body"
+}
+
+function list_labels() { forgejo_list_labels "$@"; }
+function create_label() { forgejo_create_label "$@"; }
+function edit_label() { forgejo_edit_label "$@"; }
+function api_base() { forgejo_api_base; }
+function list_org_repos() { forgejo_list_org_repos "$@"; }
+function get_raw_file() { forgejo_get_raw_file "$@"; }

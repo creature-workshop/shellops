@@ -4,7 +4,7 @@ include:
   - local: /.gitlab-ci/_base.yml
 
 test:
-  extends: .shellops-base
+  extends: .shellops
   stage: test
   variables:
     SHELLOPS_FORGE: ""

@@ -37,7 +37,7 @@ jobs:
         run: ./action git auth "blizz" "${{ secrets.BLIZZ_TOKEN }}"
 
       - name: sync-labels
-        run: ./action forgejo sync-labels
+        run: ./action forge sync-labels
 
       - name: reset-release-state
         run: rm -f .version

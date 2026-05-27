@@ -26,7 +26,10 @@ Public surface (parity with forgejo.api.sh):
   create_release, upload_artifact, get_pull_request,
   gitlab_list_labels, gitlab_create_label, gitlab_edit_label,
   gitlab_list_comments, gitlab_create_comment,
-  gitlab_list_org_repos, gitlab_get_raw_file
+  gitlab_list_org_repos, gitlab_get_raw_file,
+  list_pr_comments, create_pr_comment,
+  list_labels, create_label, edit_label,
+  api_base, list_org_repos, get_raw_file
 
 Differences from Forgejo to be aware of:
   - "Prerelease" is not a first-class field in GitLab releases; the
@@ -873,3 +876,85 @@ function __gitlab_api__check_mutation_errors() {
     return 1
   fi
 }
+
+# ── Bare-name parity aliases (see lib/forge.api.sh) ──────────────────
+
+function __gitlab_api__normalize_pr_options() {
+  local options="$1"
+  local pr_num issue_num chosen owner repo
+
+  pr_num="$(jq_get "$options" '.pr_number' '')"
+  issue_num="$(jq_get "$options" '.issue_number' '')"
+
+  chosen="$pr_num"
+  [[ -z "$chosen" ]] && chosen="$issue_num"
+
+  owner="$(jq_get "$options" '.owner' '')"
+  repo="$(jq_get "$options" '.repo' '')"
+  [[ -z "$owner" ]] && owner="$(manifest_get org 2>/dev/null || echo '')"
+  [[ -z "$repo" ]]  && repo="$(manifest_get repo 2>/dev/null || echo '')"
+
+  jq_set "$options" \
+    '.pr_number'    "$chosen" \
+    '.issue_number' "$chosen" \
+    '.owner'        "$owner" \
+    '.repo'         "$repo"
+}
+
+function list_pr_comments() {
+  local options="$1"
+  local token base owner repo iid endpoint http_opts
+  local page=1 limit=100 all="[]"
+
+  options="$(__gitlab_api__normalize_pr_options "$options")"
+
+  token="$(jq_get "$options" '.token')"
+  if ! jq_defined "$token"; then
+    error "list_pr_comments: no authorization token set"
+    return 1
+  fi
+
+  owner="$(jq_get "$options" '.owner')"
+  repo="$(jq_get "$options" '.repo')"
+  iid="$(jq_get "$options" '.pr_number')"
+
+  if [[ -z "$owner" || -z "$repo" ]]; then
+    error "list_pr_comments: missing owner or repo"
+    return 1
+  fi
+  if ! jq_defined "$iid"; then
+    error "list_pr_comments: missing pr_number (MR iid)"
+    return 1
+  fi
+
+  base="$(gitlab_api_base)"
+  endpoint="${base}/api/v4/projects/${owner}%2F${repo}/merge_requests/${iid}/notes"
+  http_opts="$(jq_set '{}' '.auth' "Bearer $token")"
+
+  while true; do
+    local result count
+    result="$(http_get "${endpoint}?page=${page}&per_page=${limit}" "$http_opts")" || return 1
+    count="$(jq_len "$result")"
+    all="$(jq_concat "$all" "$result")"
+
+    if (( count < limit )); then
+      break
+    fi
+    (( page++ ))
+  done
+
+  echo "$all"
+}
+
+function create_pr_comment() {
+  local options="$1" body="$2"
+  options="$(__gitlab_api__normalize_pr_options "$options")"
+  gitlab_create_mr_comment "$options" "$body"
+}
+
+function list_labels() { gitlab_list_labels "$@"; }
+function create_label() { gitlab_create_label "$@"; }
+function edit_label() { gitlab_edit_label "$@"; }
+function api_base() { gitlab_api_base; }
+function list_org_repos() { gitlab_list_org_repos "$@"; }
+function get_raw_file() { gitlab_get_raw_file "$@"; }

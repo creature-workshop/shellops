@@ -4,7 +4,7 @@ include:
   - local: /.gitlab-ci/_base.yml
 
 rust-test:
-  extends: .shellops-rust-base
+  extends: .shellops-rust
   stage: test
   cache:
     key:

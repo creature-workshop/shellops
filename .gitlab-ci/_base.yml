@@ -1,12 +1,12 @@
 # Base hidden templates used by every shellops GitLab CI job.
 #
-# .shellops-base: general jobs (ubuntu:22.04, git/curl/jq)
-# .shellops-rust-base: Rust jobs (rust:1.85-bookworm, adds pkg-config/libssl-dev)
+# .shellops: general jobs (ubuntu:22.04, git/curl/jq)
+# .shellops-rust: Rust jobs (rust:1.85-bookworm, adds pkg-config/libssl-dev)
 #
 # Consumers include this file and extend the appropriate base per job.
 # The fuzz templates override `tags:` to pin the high-memory runner.
 
-.shellops-base:
+.shellops:
   image: ubuntu:22.04
   variables:
     SHELLOPS_FORGE: gitlab
@@ -20,8 +20,8 @@
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
     - git submodule update --init --recursive --depth 1 || true
 
-.shellops-rust-base:
-  extends: .shellops-base
+.shellops-rust:
+  extends: .shellops
   image: rust:1.85-bookworm
   variables:
     CARGO_HOME: "$CI_PROJECT_DIR/.cargo"

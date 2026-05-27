@@ -17,7 +17,7 @@ variables:
   FUZZ_DURATION_MINUTES: "60"
 
 .fuzz-base:
-  extends: .shellops-rust-base
+  extends: .shellops-rust
   tags:
     - fuzz-runner
   cache:
