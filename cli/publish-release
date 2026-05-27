@@ -204,7 +204,7 @@ function build_github_body() {
   # GITLAB; honor SHELLOPS_FORGE here so the GitHub mirror link stays
   # accurate in both worlds.
   case "$(forge_selected)" in
-    gitlab) canonical_base="${GITLAB_API_BASE:-https://gitlab.creature-workshop.kernelle-soft.com}" ;;
+    gitlab) canonical_base="${GITLAB_API_BASE:-${CI_SERVER_URL:-https://forge.creature-workshop.com}}" ;;
     *)      canonical_base="${FORGEJO_API_BASE:-https://creature-workshop.kernelle-soft.com}" ;;
   esac
 

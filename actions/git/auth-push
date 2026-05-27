@@ -4,19 +4,33 @@ set -euo pipefail
 :<<'DOC'
 Configures git push credentials for CI.
 
-Prefers BLIZZ_TOKEN (bot user) when set. On GitLab CI, falls back to the
-job token GitLab injects into the pipeline environment.
+Detects the origin protocol and routes to the appropriate auth helper:
+  - SSH origins  -> auth-ssh (loads BLIZZ_SSH_KEY into ssh-agent)
+  - HTTPS origins -> auth (rewrites origin URL with token credentials)
+
+For HTTPS, prefers BLIZZ_TOKEN (bot user). On GitLab CI, falls back to
+the job token GitLab injects into the pipeline environment.
 DOC
 
 action_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+origin_url="$(git remote get-url origin)"
 
-if [[ -n "${BLIZZ_TOKEN:-}" ]]; then
-  exec "$action_dir/auth" "blizz" "$BLIZZ_TOKEN"
-fi
-
-if [[ -n "${CI_JOB_TOKEN:-}" ]]; then
-  exec "$action_dir/auth" "gitlab-ci-token" "$CI_JOB_TOKEN"
-fi
-
-echo "No git push token available (set BLIZZ_TOKEN or run on GitLab CI)" >&2
-exit 1
+case "$origin_url" in
+  ssh://*|git@*)
+    exec "$action_dir/auth-ssh"
+    ;;
+  https://*)
+    if [[ -n "${BLIZZ_TOKEN:-}" ]]; then
+      exec "$action_dir/auth" "blizz" "$BLIZZ_TOKEN"
+    fi
+    if [[ -n "${CI_JOB_TOKEN:-}" ]]; then
+      exec "$action_dir/auth" "gitlab-ci-token" "$CI_JOB_TOKEN"
+    fi
+    echo "No git push token available (set BLIZZ_TOKEN or run on GitLab CI)" >&2
+    exit 1
+    ;;
+  *)
+    echo "auth-push: unsupported origin URL scheme: $origin_url" >&2
+    exit 1
+    ;;
+esac

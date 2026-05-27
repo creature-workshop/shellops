@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+:<<'DOC'
+Configures SSH authentication for git push in CI.
+
+Reads a private key from BLIZZ_SSH_KEY, loads it into ssh-agent, and
+adds the remote host to known_hosts via ssh-keyscan. The origin URL is
+left unchanged — SSH remotes work as-is once the key is loaded.
+
+BLIZZ_SSH_KEY is detected in three forms:
+  1. File path   — GitLab "File" type variable (visible, not masked)
+  2. PEM text    — inline key starting with "-----BEGIN"
+  3. Base64      — base64-encoded key (allows GitLab masked variables,
+                   which reject whitespace)
+
+Requires: ssh-agent, ssh-add, ssh-keyscan (all in openssh-client).
+DOC
+
+key="${BLIZZ_SSH_KEY:-}"
+if [[ -z "$key" ]]; then
+  echo "BLIZZ_SSH_KEY is not set" >&2
+  exit 1
+fi
+
+origin_url="$(git remote get-url origin)"
+
+case "$origin_url" in
+  ssh://*)
+    host="${origin_url#ssh://}"
+    host="${host%%/*}"
+    host="${host##*@}"
+    # Strip port if present (host:port -> host)
+    host="${host%%:*}"
+    ;;
+  git@*)
+    host="${origin_url#git@}"
+    host="${host%%:*}"
+    ;;
+  *)
+    echo "auth-ssh: origin is not an SSH URL: $origin_url" >&2
+    exit 1
+    ;;
+esac
+
+mkdir -p ~/.ssh
+chmod 700 ~/.ssh
+ssh-keyscan -H "$host" >> ~/.ssh/known_hosts 2>/dev/null
+
+eval "$(ssh-agent -s)" > /dev/null
+
+if [[ -f "$key" ]]; then
+  ssh-add "$key"
+elif [[ "$key" == -----BEGIN* ]]; then
+  ssh-add - <<< "$key"
+else
+  base64 -d <<< "$key" | ssh-add -
+fi

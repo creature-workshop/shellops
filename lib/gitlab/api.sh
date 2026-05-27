@@ -49,7 +49,7 @@ import \
 
 # ── Endpoint constants ───────────────────────────────────────────────
 
-__gitlab_api__BASE="${GITLAB_API_BASE:-https://gitlab.creature-workshop.kernelle-soft.com}"
+__gitlab_api__BASE="${GITLAB_API_BASE:-${CI_SERVER_URL:-https://forge.creature-workshop.com}}"
 __gitlab_api__GRAPHQL_ENDPOINT="${__gitlab_api__BASE}/api/graphql"
 __gitlab_api__GRAPHQL_DIR="$SHELLOPS_DIR/lib/gitlab"
 
