@@ -7,30 +7,28 @@ Synchronizes repository labels on the active forge to match the merged
 label manifest.
 
 Creates missing labels, updates drifted colors/descriptions, and
-removes labels no longer in the manifest (Forgejo archives; GitLab
-deletes because it has no archive concept).
-
-The diff/decision logic in labels.api.sh is forge-agnostic. The active
-backend is selected via SHELLOPS_FORGE through lib/forge.api.sh.
+archives (Forgejo) or deletes (GitLab) labels no longer in the manifest.
+The diff/decision logic in labels.api.sh is forge-agnostic; this action
+delegates CRUD to the forge selector in lib/forge/api.sh.
 DOC
 
 import \
   "$SHELLOPS_DIR/lib/manifest.api.sh" \
   "$SHELLOPS_DIR/lib/labels.api.sh" \
-  "$SHELLOPS_DIR/lib/forge.api.sh"
+  "$SHELLOPS_DIR/lib/forge/api.sh"
 
 USAGE="$(cat <<EOF
-Synchronizes forge labels with the label manifest.
+Synchronizes labels with the label manifest on the active forge.
 
-Usage: ops sync-labels [-h,--help] [-n,--dry-run]
+Usage: action forge sync-labels [-h,--help] [-n,--dry-run]
 
 Flags:
   -n, --dry-run   Preview changes without applying them.
   -h, --help      Show this help text.
 
 Environment:
-  SHELLOPS_FORGE      Selects the backend (forgejo or gitlab).
   FORGE_ADMIN_TOKEN   Required. API token for label management.
+  SHELLOPS_FORGE      Active forge ("forgejo" or "gitlab"; default forgejo).
 
 EOF
 )"
@@ -49,7 +47,7 @@ function main() {
   local options desired actual diff
   options="$(jq_set "$(new_label_options)" '.token' "$token")"
   desired="$(load_desired)"
-  actual="$(list_labels "$options")"
+  actual="$(forge_list_labels "$options")"
   diff="$(diff_labels "$desired" "$actual")"
 
   if is_in_sync "$diff"; then
@@ -90,7 +88,7 @@ function print_summary() {
 
   print_section "Create" "$(jq_get "$diff" '.create')" '.name'
   print_section "Update" "$(jq_get "$diff" '.update')" '.name'
-  print_section "Remove" "$(jq_get "$diff" '.archive')" '.name'
+  print_section "Archive/Delete" "$(jq_get "$diff" '.archive')" '.name'
 }
 
 function print_section() {
@@ -117,7 +115,7 @@ function apply_changes() {
 
   jq_foreach __sync_labels__apply_create "$(jq_get "$diff" '.create')" "$options"
   jq_foreach __sync_labels__apply_update "$(jq_get "$diff" '.update')" "$options"
-  jq_foreach __sync_labels__apply_remove "$(jq_get "$diff" '.archive')" "$options"
+  jq_foreach __sync_labels__apply_archive "$(jq_get "$diff" '.archive')" "$options"
 }
 
 function __sync_labels__apply_create() {
@@ -126,7 +124,7 @@ function __sync_labels__apply_create() {
 
   name="$(jq_get "$label" '.name')"
   log "  Creating $name"
-  create_label "$options" "$label" > /dev/null
+  forge_create_label "$options" "$label" > /dev/null
 }
 
 function __sync_labels__apply_update() {
@@ -138,10 +136,10 @@ function __sync_labels__apply_update() {
   edit_options="$(jq_set "$options" '.label_id' "$label_id")"
 
   log "  Updating $name"
-  edit_label "$edit_options" "$label" > /dev/null
+  forge_edit_label "$edit_options" "$label" > /dev/null
 }
 
-function __sync_labels__apply_remove() {
+function __sync_labels__apply_archive() {
   local label="$1" options="$2"
   local name label_id edit_options archive_body
 
@@ -151,7 +149,7 @@ function __sync_labels__apply_remove() {
   archive_body='{"is_archived":true}'
 
   log "  Removing $name"
-  edit_label "$edit_options" "$archive_body" > /dev/null
+  forge_edit_label "$edit_options" "$archive_body" > /dev/null
 }
 
 function parse_args() {
