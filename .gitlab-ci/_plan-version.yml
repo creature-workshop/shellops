@@ -3,8 +3,7 @@
 # Runs after pr-hygiene on merge request pipelines, computes the planned
 # version from MR labels, and pushes the updated manifest back to the
 # source branch. Authenticates the push over HTTPS as the bot using the
-# generic FORGE_ADMIN_TOKEN (wired from BLIZZ_TOKEN below), mirroring the
-# Forgejo workflow.
+# generic FORGE_ADMIN_TOKEN (wired from BLIZZ_TOKEN below).
 
 include:
   - local: /.gitlab-ci/_base.yml

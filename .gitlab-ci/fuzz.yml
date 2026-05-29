@@ -1,10 +1,13 @@
 # Fuzz pipeline.
 #
-# Four jobs:
-#   - lexer-regression / parser-regression: run on push and on MRs
-#     whose source branch matches automation/fuzz-<target>-*.
-#   - lexer-explore / parser-explore: run on schedule or on manual
-#     pipeline trigger (with optional duration_minutes input).
+# Two job shapes, one per fuzz target (lexer, parser):
+#   - *-regression: run on push and on MRs whose source branch matches
+#     automation/fuzz-<target>-*.
+#   - *-explore: run on schedule or manual trigger (with optional
+#     FUZZ_DURATION_MINUTES input), then submit any new crashes.
+#
+# Per-target jobs select their target via the FUZZ_TARGET variable and
+# extend the shared shape templates below.
 #
 # Fuzz runners are pinned via the `fuzz-runner` tag (matching the
 # cpuset 16-23 / 32 GB runner from the infra workstream). Update the
@@ -18,6 +21,7 @@ variables:
 
 .fuzz-base:
   extends: .shellops-rust
+  stage: test
   tags:
     - fuzz-runner
   cache:
@@ -32,31 +36,21 @@ variables:
       - engine/target
       - engine/parser/fuzz/target
 
-lexer-regression:
+# Check + replay the committed corpus for $FUZZ_TARGET. Per-target jobs
+# add their own `rules:` (the branch regex can't be templated cleanly).
+.fuzz-regression:
   extends: .fuzz-base
-  stage: test
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "push"
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME =~ /^automation\/fuzz-lexer-/
   script:
     - ./action rust setup nightly
-    - ./action rust fuzz check engine/parser lexer
-    - ./action rust fuzz replay engine/parser lexer
+    - ./action rust fuzz check engine/parser "$FUZZ_TARGET"
+    - ./action rust fuzz replay engine/parser "$FUZZ_TARGET"
 
-parser-regression:
+# Extended fuzzing run on a schedule/manual trigger that pushes any newly
+# discovered crashes back to the repo. Per-target jobs add their corpus
+# cache entry (cache paths aren't variable-expanded, so they're spelled
+# out per job).
+.fuzz-explore:
   extends: .fuzz-base
-  stage: test
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "push"
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME =~ /^automation\/fuzz-parser-/
-  script:
-    - ./action rust setup nightly
-    - ./action rust fuzz check engine/parser parser
-    - ./action rust fuzz replay engine/parser parser
-
-lexer-explore:
-  extends: .fuzz-base
-  stage: test
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
     - if: $CI_PIPELINE_SOURCE == "web"
@@ -65,6 +59,35 @@ lexer-explore:
   variables:
     FORGE_ADMIN_TOKEN: "$BLIZZ_TOKEN"
     GIT_DEPTH: "0"
+  script:
+    - ./action git config "Blizz" "blizz@kernelle-soft.com"
+    - ./action git auth "blizz" "$FORGE_ADMIN_TOKEN"
+    - ./action rust setup nightly
+    - ./action rust fuzz check engine/parser "$FUZZ_TARGET"
+    - ./action rust fuzz replay engine/parser "$FUZZ_TARGET"
+    - ./action rust fuzz explore-minutes engine/parser "$FUZZ_TARGET" "$FUZZ_DURATION_MINUTES"
+    - ./action rust submit-fuzz-crashes engine/parser "$FUZZ_TARGET" main
+
+lexer-regression:
+  extends: .fuzz-regression
+  variables:
+    FUZZ_TARGET: lexer
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME =~ /^automation\/fuzz-lexer-/
+
+parser-regression:
+  extends: .fuzz-regression
+  variables:
+    FUZZ_TARGET: parser
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME =~ /^automation\/fuzz-parser-/
+
+lexer-explore:
+  extends: .fuzz-explore
+  variables:
+    FUZZ_TARGET: lexer
   cache:
     - key:
         files:
@@ -79,26 +102,11 @@ lexer-explore:
     - key: "rust-fuzz-corpus-lexer-$CI_PIPELINE_ID"
       paths:
         - engine/parser/fuzz/corpus/lexer
-  script:
-    - ./action git config "Blizz" "blizz@kernelle-soft.com"
-    - ./action git auth "blizz" "$FORGE_ADMIN_TOKEN"
-    - ./action rust setup nightly
-    - ./action rust fuzz check engine/parser lexer
-    - ./action rust fuzz replay engine/parser lexer
-    - ./action rust fuzz explore-minutes engine/parser lexer "$FUZZ_DURATION_MINUTES"
-    - ./action rust submit-fuzz-crashes engine/parser lexer main
 
 parser-explore:
-  extends: .fuzz-base
-  stage: test
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "schedule"
-    - if: $CI_PIPELINE_SOURCE == "web"
-    - if: $CI_PIPELINE_SOURCE == "trigger"
-    - if: $CI_PIPELINE_SOURCE == "api"
+  extends: .fuzz-explore
   variables:
-    FORGE_ADMIN_TOKEN: "$BLIZZ_TOKEN"
-    GIT_DEPTH: "0"
+    FUZZ_TARGET: parser
   cache:
     - key:
         files:
@@ -113,11 +121,3 @@ parser-explore:
     - key: "rust-fuzz-corpus-parser-$CI_PIPELINE_ID"
       paths:
         - engine/parser/fuzz/corpus/parser
-  script:
-    - ./action git config "Blizz" "blizz@kernelle-soft.com"
-    - ./action git auth "blizz" "$FORGE_ADMIN_TOKEN"
-    - ./action rust setup nightly
-    - ./action rust fuzz check engine/parser parser
-    - ./action rust fuzz replay engine/parser parser
-    - ./action rust fuzz explore-minutes engine/parser parser "$FUZZ_DURATION_MINUTES"
-    - ./action rust submit-fuzz-crashes engine/parser parser main

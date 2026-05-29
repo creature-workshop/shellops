@@ -35,7 +35,7 @@ Environment:
 EOF
 )"
 
-function __pr_token() {
+function __plan_version__pr_token() {
   printf '%s\n' "${FORGE_PR_TOKEN:-${FORGEJO_PR_TOKEN:-}}"
 }
 
@@ -110,7 +110,7 @@ function update_manifest() {
 function post_conflict_comment() {
   local labels="$1"
   local token
-  token="$(__pr_token)"
+  token="$(__plan_version__pr_token)"
 
   if [[ -z "${CI_COMMIT_PULL_REQUEST:-}" || -z "$token" ]]; then
     return
@@ -128,7 +128,7 @@ function post_conflict_comment() {
         '.pr_number' "$CI_COMMIT_PULL_REQUEST" \
         '.token' "$token")"
       gitlab_create_mr_comment "$options" "$body" \
-        || log "Warning: failed to post conflict comment"
+        || warn "Failed to post conflict comment"
       ;;
     *)
       local options
@@ -136,7 +136,7 @@ function post_conflict_comment() {
         '.issue_number' "$CI_COMMIT_PULL_REQUEST" \
         '.token' "$token")"
       forgejo_create_comment "$options" "$body" \
-        || log "Warning: failed to post conflict comment"
+        || warn "Failed to post conflict comment"
       ;;
   esac
 }

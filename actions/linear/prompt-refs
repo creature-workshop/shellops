@@ -32,7 +32,7 @@ function main() {
   # PR bot token. Fall back to the admin token for back-compat.
   token="${FORGE_PR_TOKEN:-${FORGE_ADMIN_TOKEN:-}}"
   if [[ -z "$token" ]]; then
-    log "FORGE_PR_TOKEN is not set, skipping prompt-refs."
+    warn "FORGE_PR_TOKEN is not set, skipping prompt-refs."
     return 0
   fi
 

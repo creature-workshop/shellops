@@ -8,7 +8,7 @@ lint:
   stage: lint
   before_script:
     - apt-get update -qq
-    - DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends jq sudo > /dev/null
+    - apt-get install -y --no-install-recommends jq sudo > /dev/null
     - ./cli/install git ca-certificates curl shellcheck
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
     - git submodule update --init --recursive --depth 1 || true

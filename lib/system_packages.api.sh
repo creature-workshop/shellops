@@ -523,6 +523,11 @@ function system_packages_install() {
   local version="${2:-}"
   local manager
 
+  # An explicit "latest" in the lockfile means "newest available", same
+  # as leaving the version empty. Normalize it so we don't probe the host
+  # manager for a literal version string of "latest".
+  [[ "$version" == "latest" ]] && version=""
+
   if [[ "$package" == "build-essential" ]] && command -v cc >/dev/null 2>&1; then
     return 0
   fi

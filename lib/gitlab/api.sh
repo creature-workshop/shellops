@@ -4,7 +4,7 @@
 GitLab API client for releases, merge requests, issue notes, label CRUD,
 and group project discovery.
 
-Folder-style barrel (see lib/cargo/ for layout exemplar). Sibling files:
+Folder-style barrel module. Sibling files:
   - *.graphql -- one GraphQL operation per file
   - *.jq      -- response shaping helpers
 
@@ -16,11 +16,10 @@ API protocol policy (per the plan):
          the file via REST, then register the URL via the GraphQL
          releaseAssetLinkCreate mutation).
 
-Mirrors the public surface of lib/forgejo.api.sh so the SHELLOPS_FORGE
-selector can route the same caller into either backend. See lib/forge.api.sh
-for the selector.
+Mirrors the public surface of the Forgejo backend so the forge selector
+can route the same caller into either backend.
 
-Public surface (parity with forgejo.api.sh):
+Public surface (kept at parity with the Forgejo backend):
   new_release_options, new_upload_options, new_pull_request_options,
   new_label_options, new_org_options,
   create_release, upload_artifact, get_pull_request,
@@ -31,15 +30,18 @@ Public surface (parity with forgejo.api.sh):
   list_labels, create_label, edit_label,
   api_base, list_org_repos, get_raw_file
 
-Differences from Forgejo to be aware of:
-  - "Prerelease" is not a first-class field in GitLab releases; the
-    create_release call ignores it. Callers that need to mark a release
-    as preliminary should encode that in the title/body.
-  - "Archive label" is not supported by GitLab. gitlab_edit_label with
-    an archive body deletes the label instead.
-  - PRs are "merge requests" in GitLab. The new_pull_request_options
-    and get_pull_request names are kept for parity, but they operate
-    on MR iids.
+Notable differences from other forges:
+  - Prerelease flag: GitHub and Forgejo/Gitea expose a boolean
+    "prerelease" on a release; GitLab has no first-class field, so
+    create_release ignores it. Callers that need to mark a release as
+    preliminary should encode that in the title/body.
+  - Label archival: Forgejo/Gitea can archive a label (GitHub has no
+    archive concept at all). GitLab supports neither, so gitlab_edit_label
+    with an archive body deletes the label instead.
+  - Change-request noun: what GitHub and Forgejo/Gitea call a "pull
+    request", GitLab calls a "merge request". The new_pull_request_options
+    and get_pull_request names are kept for cross-forge parity, but they
+    operate on MR iids.
 DOC
 
 import \

@@ -1,4 +1,8 @@
 #!/usr/bin/env bats
+# Tests stub library functions (latest_version, manifest_get, ...) so the
+# unit under test runs in isolation. shellcheck sees those overrides as
+# unreachable; disable SC2317 for the whole file rather than per stub.
+# shellcheck disable=SC2317
 
 setup() {
   load helpers/setup.bash
@@ -319,11 +323,8 @@ setup() {
 # ==========================================================================
 
 @test "plan_bump: uses manifest version when it is ahead of git" {
-  # shellcheck disable=SC2317
   latest_version() { echo "1.0.0"; }
-  # shellcheck disable=SC2317
   manifest_get() { echo "1.1.0"; }
-  # shellcheck disable=SC2317
   __bump_api__tag_exists() { return 1; }
 
   run plan_bump '{"release_type":"","prerelease_type":"","release":false}'
@@ -332,11 +333,8 @@ setup() {
 }
 
 @test "plan_bump: auto bumps git latest when manifest is not ahead" {
-  # shellcheck disable=SC2317
   latest_version() { echo "1.0.0"; }
-  # shellcheck disable=SC2317
   manifest_get() { echo "1.0.0"; }
-  # shellcheck disable=SC2317
   __bump_api__tag_exists() { return 1; }
 
   run plan_bump '{"release_type":"","prerelease_type":"","release":false}'
@@ -345,11 +343,8 @@ setup() {
 }
 
 @test "plan_bump: starts prerelease from requested channel" {
-  # shellcheck disable=SC2317
   latest_version() { echo "1.0.0"; }
-  # shellcheck disable=SC2317
   manifest_get() { echo "1.0.0"; }
-  # shellcheck disable=SC2317
   __bump_api__tag_exists() { return 1; }
 
   run plan_bump '{"release_type":"","prerelease_type":"dev","release":false}'
@@ -442,9 +437,7 @@ setup() {
 # ==========================================================================
 
 @test "plan_bump: dev-gravity reverts alpha to dev" {
-  # shellcheck disable=SC2317
   latest_version() { echo "2.0.0-alpha.1"; }
-  # shellcheck disable=SC2317
   manifest_get() { echo "2.0.0-alpha.1"; }
 
   run plan_bump '{"release_type":"","prerelease_type":"","release":false}'
@@ -453,9 +446,7 @@ setup() {
 }
 
 @test "plan_bump: dev-gravity keeps dev on dev" {
-  # shellcheck disable=SC2317
   latest_version() { echo "2.0.0-dev.5"; }
-  # shellcheck disable=SC2317
   manifest_get() { echo "2.0.0-dev.5"; }
 
   run plan_bump '{"release_type":"","prerelease_type":"","release":false}'
@@ -468,9 +459,7 @@ setup() {
 # ==========================================================================
 
 @test "plan_bump: --dev from alpha downgrades to dev" {
-  # shellcheck disable=SC2317
   latest_version() { echo "2.0.0-alpha.1"; }
-  # shellcheck disable=SC2317
   manifest_get() { echo "2.0.0-alpha.1"; }
 
   run plan_bump '{"release_type":"","prerelease_type":"dev","release":false}'
@@ -479,9 +468,7 @@ setup() {
 }
 
 @test "plan_bump: --alpha from beta downgrades to alpha" {
-  # shellcheck disable=SC2317
   latest_version() { echo "2.0.0-beta.2"; }
-  # shellcheck disable=SC2317
   manifest_get() { echo "2.0.0-beta.2"; }
 
   run plan_bump '{"release_type":"","prerelease_type":"alpha","release":false}'
@@ -490,9 +477,7 @@ setup() {
 }
 
 @test "plan_bump: --alpha from dev upgrades to alpha" {
-  # shellcheck disable=SC2317
   latest_version() { echo "2.0.0-dev.5"; }
-  # shellcheck disable=SC2317
   manifest_get() { echo "2.0.0-dev.5"; }
 
   run plan_bump '{"release_type":"","prerelease_type":"alpha","release":false}'
@@ -501,9 +486,7 @@ setup() {
 }
 
 @test "plan_bump: --beta from dev upgrades to beta" {
-  # shellcheck disable=SC2317
   latest_version() { echo "2.0.0-dev.3"; }
-  # shellcheck disable=SC2317
   manifest_get() { echo "2.0.0-dev.3"; }
 
   run plan_bump '{"release_type":"","prerelease_type":"beta","release":false}'
@@ -512,9 +495,7 @@ setup() {
 }
 
 @test "plan_bump: --rc from alpha upgrades to rc" {
-  # shellcheck disable=SC2317
   latest_version() { echo "2.0.0-alpha.2"; }
-  # shellcheck disable=SC2317
   manifest_get() { echo "2.0.0-alpha.2"; }
 
   run plan_bump '{"release_type":"","prerelease_type":"rc","release":false}'
@@ -523,9 +504,7 @@ setup() {
 }
 
 @test "plan_bump: --alpha increments when already on alpha" {
-  # shellcheck disable=SC2317
   latest_version() { echo "2.0.0-alpha.2"; }
-  # shellcheck disable=SC2317
   manifest_get() { echo "2.0.0-alpha.2"; }
 
   run plan_bump '{"release_type":"","prerelease_type":"alpha","release":false}'
@@ -548,9 +527,7 @@ setup() {
 # ==========================================================================
 
 @test "release safety: releasing from dev emits warning" {
-  # shellcheck disable=SC2317
   latest_version() { echo "1.0.1-dev.5"; }
-  # shellcheck disable=SC2317
   manifest_get() { echo "1.0.1-dev.5"; }
 
   run plan_bump '{"release_type":"","prerelease_type":"","release":"true","confidence_gate":"","strict_release":"false"}'
@@ -560,9 +537,7 @@ setup() {
 }
 
 @test "release safety: releasing from alpha emits warning" {
-  # shellcheck disable=SC2317
   latest_version() { echo "2.0.0-alpha.1"; }
-  # shellcheck disable=SC2317
   manifest_get() { echo "2.0.0-alpha.1"; }
 
   run plan_bump '{"release_type":"","prerelease_type":"","release":"true","confidence_gate":"","strict_release":"false"}'
@@ -571,9 +546,7 @@ setup() {
 }
 
 @test "release safety: releasing from beta does not emit warning" {
-  # shellcheck disable=SC2317
   latest_version() { echo "2.0.0-beta.1"; }
-  # shellcheck disable=SC2317
   manifest_get() { echo "2.0.0-beta.1"; }
 
   run plan_bump '{"release_type":"","prerelease_type":"","release":"true","confidence_gate":"","strict_release":"false"}'
@@ -582,9 +555,7 @@ setup() {
 }
 
 @test "release safety: releasing from rc does not emit warning" {
-  # shellcheck disable=SC2317
   latest_version() { echo "2.0.0-rc.1"; }
-  # shellcheck disable=SC2317
   manifest_get() { echo "2.0.0-rc.1"; }
 
   run plan_bump '{"release_type":"","prerelease_type":"","release":"true","confidence_gate":"","strict_release":"false"}'
@@ -593,9 +564,7 @@ setup() {
 }
 
 @test "release safety: strict mode errors on below-gate release" {
-  # shellcheck disable=SC2317
   latest_version() { echo "1.0.1-dev.5"; }
-  # shellcheck disable=SC2317
   manifest_get() { echo "1.0.1-dev.5"; }
 
   run plan_bump '{"release_type":"","prerelease_type":"","release":"true","confidence_gate":"","strict_release":"true"}'
@@ -604,9 +573,7 @@ setup() {
 }
 
 @test "release safety: custom gate changes threshold" {
-  # shellcheck disable=SC2317
   latest_version() { echo "2.0.0-beta.1"; }
-  # shellcheck disable=SC2317
   manifest_get() { echo "2.0.0-beta.1"; }
 
   run plan_bump '{"release_type":"","prerelease_type":"","release":"true","confidence_gate":"rc","strict_release":"false"}'
@@ -630,9 +597,7 @@ setup() {
   assert_output "2.0.0-dev.2"
 
   # v2.0.0-dev.2 -> v2.0.0-alpha.1 (manual --alpha, tested via plan_bump)
-  # shellcheck disable=SC2317
   latest_version() { echo "2.0.0-dev.2"; }
-  # shellcheck disable=SC2317
   manifest_get() { echo "2.0.0-dev.2"; }
   run plan_bump '{"release_type":"","prerelease_type":"alpha","release":false}'
   assert_success
@@ -649,9 +614,7 @@ setup() {
   assert_output "2.0.0-dev.4"
 
   # v2.0.0-dev.4 -> v2.0.0-beta.1 (manual --beta)
-  # shellcheck disable=SC2317
   latest_version() { echo "2.0.0-dev.4"; }
-  # shellcheck disable=SC2317
   manifest_get() { echo "2.0.0-dev.4"; }
   run plan_bump '{"release_type":"","prerelease_type":"beta","release":false}'
   assert_success
@@ -663,9 +626,7 @@ setup() {
   assert_output "2.0.0-dev.1"
 
   # v2.0.0-dev.5 -> v2.0.0-alpha.2 (manual --alpha, downgrade allowed)
-  # shellcheck disable=SC2317
   latest_version() { echo "2.0.0-dev.5"; }
-  # shellcheck disable=SC2317
   manifest_get() { echo "2.0.0-dev.5"; }
   run plan_bump '{"release_type":"","prerelease_type":"alpha","release":false}'
   assert_success
@@ -677,9 +638,7 @@ setup() {
   assert_output "2.0.0-dev.1"
 
   # v2.0.0-dev.N+1 -> v2.0.0 (manual --release)
-  # shellcheck disable=SC2317
   latest_version() { echo "2.0.0-dev.7"; }
-  # shellcheck disable=SC2317
   manifest_get() { echo "2.0.0-dev.7"; }
   run plan_bump '{"release_type":"","prerelease_type":"","release":"true","confidence_gate":"","strict_release":"false"}'
   assert_success

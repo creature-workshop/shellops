@@ -11,6 +11,9 @@
 # Consumers include this file and extend the appropriate base per job.
 # The fuzz templates override `tags:` to pin the high-memory runner.
 
+variables:
+  DEBIAN_FRONTEND: noninteractive
+
 .shellops:
   image: ubuntu:22.04
   variables:
@@ -19,7 +22,7 @@
     SHELLOPS_DIR: "$CI_PROJECT_DIR"
   before_script:
     - apt-get update -qq
-    - DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends jq sudo > /dev/null
+    - apt-get install -y --no-install-recommends jq sudo > /dev/null
     - ./cli/install git ca-certificates curl build-essential openssh-client
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
     - git submodule update --init --recursive --depth 1 || true
@@ -33,7 +36,7 @@
     CARGO_INCREMENTAL: "0"
   before_script:
     - apt-get update -qq
-    - DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends jq sudo > /dev/null
+    - apt-get install -y --no-install-recommends jq sudo > /dev/null
     - ./cli/install git ca-certificates curl openssh-client pkg-config libssl-dev
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
     - git submodule update --init --recursive --depth 1 || true
