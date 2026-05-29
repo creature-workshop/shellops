@@ -175,48 +175,112 @@ function __gitlab_api__http_opts() {
 # ── Project identifier helpers ───────────────────────────────────────
 
 :<<'DOC'
-Returns the URL-encoded project path "owner/repo" used by GraphQL
-projectPath arguments and as the REST :id segment.
+Resolves the full project path (e.g. "group/subgroup/repo") for the
+selected project. Unlike Forgejo's flat owner/repo, GitLab supports
+nested subgroups, so we resolve through a fallback chain rather than a
+single source:
+
+  1. explicit .owner/.repo in options (caller override)
+  2. CI_PROJECT_PATH       (always set in GitLab CI; subgroup-correct)
+  3. the origin git remote (works on and off CI; subgroup-correct)
+  4. manifest org/repo     (flat fallback for the simple case)
+
+Keeping manifest.json as a minimal logical identity (org/repo) means
+repos don't have to hand-encode their namespace; the concrete path is
+discovered from the environment. See follow-up: generalize org/repo
+across GitHub/GitLab/Gitea/Woodpecker.
 
 Usage:
   __gitlab_api__project_path '{"owner":"a","repo":"b"}'   # -> a/b
 DOC
 function __gitlab_api__project_path() {
   local options="$1"
-  local owner repo
+  local owner repo path
 
   owner="$(jq_get "$options" '.owner')"
   repo="$(jq_get "$options" '.repo')"
+  if jq_defined "$owner" && jq_defined "$repo"; then
+    printf '%s/%s\n' "$owner" "$repo"
+    return 0
+  fi
 
-  if ! jq_defined "$owner" || ! jq_defined "$repo"; then
-    error "Cannot resolve project path. Missing owner or repo: $(jq_dump "$options" 'del(.token)')"
+  if [[ -n "${CI_PROJECT_PATH:-}" ]]; then
+    printf '%s\n' "$CI_PROJECT_PATH"
+    return 0
+  fi
+
+  if path="$(__gitlab_api__project_path_from_remote)" && [[ -n "$path" ]]; then
+    printf '%s\n' "$path"
+    return 0
+  fi
+
+  owner="$(manifest_get org)"
+  repo="$(manifest_get repo)"
+  if [[ -n "$owner" && -n "$repo" ]]; then
+    printf '%s/%s\n' "$owner" "$repo"
+    return 0
+  fi
+
+  error "Cannot resolve project path. Set CI_PROJECT_PATH, an origin remote, or manifest org/repo: $(jq_dump "$options" 'del(.token)')"
+  return 1
+}
+
+:<<'DOC'
+Parses the "group/.../repo" path from the origin git remote, dropping
+scheme, embedded credentials, host/port, and the trailing .git. Returns
+non-zero (and empty) when there is no usable remote.
+
+Handles:
+  https://user:tok@host/group/sub/repo.git
+  ssh://git@host:2222/group/sub/repo.git
+  git@host:group/repo.git
+DOC
+function __gitlab_api__project_path_from_remote() {
+  local url rest path
+
+  url="$(git remote get-url origin 2>/dev/null)" || return 1
+  [[ -z "$url" ]] && return 1
+
+  case "$url" in
+    *://*)
+      rest="${url#*://}"   # [user@]host[:port]/group/.../repo.git
+      rest="${rest#*@}"    # host[:port]/group/.../repo.git
+      path="${rest#*/}"    # group/.../repo.git
+      ;;
+    *@*:*)
+      path="${url#*:}"     # git@host:group/repo.git -> group/repo.git
+      ;;
+    *)
+      return 1
+      ;;
+  esac
+
+  path="${path%.git}"
+  path="${path%/}"
+
+  # No path component (e.g. URL was just a host) -> unusable.
+  if [[ -z "$path" || "$path" == "$url" || "$path" != *"/"* ]]; then
     return 1
   fi
 
-  printf '%s/%s\n' "$owner" "$repo"
+  printf '%s\n' "$path"
 }
 
 :<<'DOC'
 Returns the URL-encoded project ID for REST endpoints. GitLab REST accepts
-either a numeric ID or a URL-encoded "owner/repo" path. We use the latter
-to avoid an extra lookup round-trip.
+either a numeric ID or a URL-encoded full path. Every path separator is
+encoded so nested subgroups resolve correctly.
 
 Usage:
-  __gitlab_api__project_id '{"owner":"a","repo":"b"}'   # -> a%2Fb
+  __gitlab_api__project_id '{"owner":"a","repo":"b"}'        # -> a%2Fb
+  CI_PROJECT_PATH=g/sub/r __gitlab_api__project_id '{}'      # -> g%2Fsub%2Fr
 DOC
 function __gitlab_api__project_id() {
   local options="$1"
-  local owner repo
+  local path
 
-  owner="$(jq_get "$options" '.owner')"
-  repo="$(jq_get "$options" '.repo')"
-
-  if ! jq_defined "$owner" || ! jq_defined "$repo"; then
-    error "Cannot resolve project id. Missing owner or repo: $(jq_dump "$options" 'del(.token)')"
-    return 1
-  fi
-
-  printf '%s%%2F%s\n' "$owner" "$repo"
+  path="$(__gitlab_api__project_path "$options")" || return 1
+  printf '%s\n' "${path//\//%2F}"
 }
 
 # Read a sibling .graphql file. Mirrors graphql_load but resolves to the

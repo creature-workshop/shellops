@@ -8,6 +8,9 @@
     },
     "build-essential": {
       "version": ""
+    },
+    "openssh-client": {
+      "version": ""
     }
   },
   "script": {

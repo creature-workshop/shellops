@@ -28,9 +28,11 @@ function main() {
     exit 1
   fi
 
-  token="${FORGE_ADMIN_TOKEN:-}"
+  # Posting an MR/PR comment is a PR-context operation, so it uses the
+  # PR bot token. Fall back to the admin token for back-compat.
+  token="${FORGE_PR_TOKEN:-${FORGE_ADMIN_TOKEN:-}}"
   if [[ -z "$token" ]]; then
-    log "FORGE_ADMIN_TOKEN is not set, skipping prompt-refs."
+    log "FORGE_PR_TOKEN is not set, skipping prompt-refs."
     return 0
   fi
 

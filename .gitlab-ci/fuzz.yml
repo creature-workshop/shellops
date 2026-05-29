@@ -80,6 +80,7 @@ lexer-explore:
       paths:
         - engine/parser/fuzz/corpus/lexer
   script:
+    - cli/install openssh-client
     - ./action git config "Blizz" "blizz@kernelle-soft.com"
     - ./action git auth-push
     - ./action rust setup nightly
@@ -114,6 +115,7 @@ parser-explore:
       paths:
         - engine/parser/fuzz/corpus/parser
   script:
+    - cli/install openssh-client
     - ./action git config "Blizz" "blizz@kernelle-soft.com"
     - ./action git auth-push
     - ./action rust setup nightly

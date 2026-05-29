@@ -293,7 +293,7 @@ SH
 
   run env -C "$REPO_DIR" bash "$auth_push"
   assert_failure
-  assert_output --partial "unsupported origin URL scheme"
+  assert_output --partial "Unsupported origin URL scheme"
 }
 
 # ======================================================================

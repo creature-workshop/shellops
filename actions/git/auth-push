@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
+source "$SHELLOPS_DIR/.envrc"
 
 :<<'DOC'
 Configures git push credentials for CI.
 
 Routing:
-  - SSH origin            -> auth-ssh (loads BLIZZ_SSH_KEY into ssh-agent)
+  - SSH origin             -> auth-ssh (loads BLIZZ_SSH_KEY into ssh-agent)
   - HTTPS origin + SSH key -> rewrite origin to the SSH URL, then auth-ssh.
         GitLab runners clone over HTTPS, so the origin arrives as
         https://gitlab-ci-token:...@host/path. When BLIZZ_SSH_KEY is
@@ -16,31 +17,63 @@ Routing:
 DOC
 
 action_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-origin_url="$(git remote get-url origin)"
 
-case "$origin_url" in
-  ssh://*|git@*)
-    exec "$action_dir/auth-ssh"
-    ;;
-  https://*)
-    if [[ -n "${BLIZZ_SSH_KEY:-}" ]]; then
-      ssh_host="${CI_SERVER_SHELL_SSH_HOST:?CI_SERVER_SHELL_SSH_HOST required to push over SSH}"
-      ssh_port="${CI_SERVER_SHELL_SSH_PORT:-22}"
-      project_path="${CI_PROJECT_PATH:?CI_PROJECT_PATH required to push over SSH}"
-      git remote set-url origin "ssh://git@${ssh_host}:${ssh_port}/${project_path}.git"
+function main() {
+  local origin_url
+  origin_url="$(git remote get-url origin)"
+
+  case "$origin_url" in
+    ssh://*|git@*)
       exec "$action_dir/auth-ssh"
-    fi
-    if [[ -n "${BLIZZ_TOKEN:-}" ]]; then
-      exec "$action_dir/auth" "blizz" "$BLIZZ_TOKEN"
-    fi
-    if [[ -n "${CI_JOB_TOKEN:-}" ]]; then
-      exec "$action_dir/auth" "gitlab-ci-token" "$CI_JOB_TOKEN"
-    fi
-    echo "No git push credentials available (set BLIZZ_SSH_KEY, BLIZZ_TOKEN, or run on GitLab CI)" >&2
-    exit 1
-    ;;
-  *)
-    echo "auth-push: unsupported origin URL scheme: $origin_url" >&2
-    exit 1
-    ;;
-esac
+      ;;
+    https://*)
+      auth_https
+      ;;
+    *)
+      error "Unsupported origin URL scheme: $origin_url"
+      return 1
+      ;;
+  esac
+}
+
+function auth_https() {
+  if [[ -n "${BLIZZ_SSH_KEY:-}" ]]; then
+    rewrite_origin_to_ssh
+    exec "$action_dir/auth-ssh"
+  fi
+
+  if [[ -n "${BLIZZ_TOKEN:-}" ]]; then
+    exec "$action_dir/auth" "blizz" "$BLIZZ_TOKEN"
+  fi
+
+  if [[ -n "${CI_JOB_TOKEN:-}" ]]; then
+    exec "$action_dir/auth" "gitlab-ci-token" "$CI_JOB_TOKEN"
+  fi
+
+  error "No git push credentials available (set BLIZZ_SSH_KEY, BLIZZ_TOKEN, or run on GitLab CI)"
+  return 1
+}
+
+# Repoints origin at the instance SSH URL so the bot can push as itself.
+function rewrite_origin_to_ssh() {
+  local ssh_host ssh_port project_path
+
+  ssh_host="${CI_SERVER_SHELL_SSH_HOST:-}"
+  if [[ -z "$ssh_host" ]]; then
+    error "CI_SERVER_SHELL_SSH_HOST required to push over SSH"
+    return 1
+  fi
+  ssh_port="${CI_SERVER_SHELL_SSH_PORT:-22}"
+
+  project_path="${CI_PROJECT_PATH:-}"
+  if [[ -z "$project_path" ]]; then
+    error "CI_PROJECT_PATH required to push over SSH"
+    return 1
+  fi
+
+  git remote set-url origin "ssh://git@${ssh_host}:${ssh_port}/${project_path}.git"
+}
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi

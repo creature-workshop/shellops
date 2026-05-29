@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+source "$SHELLOPS_DIR/.envrc"
 
 :<<'DOC'
 Configures SSH authentication for git push in CI.
@@ -14,50 +15,93 @@ BLIZZ_SSH_KEY is detected in three forms:
   3. Base64      — base64-encoded key (allows GitLab masked variables,
                    which reject whitespace)
 
-Requires: ssh-agent, ssh-add, ssh-keyscan (all in openssh-client).
+Requires: ssh-agent, ssh-add, ssh-keyscan (openssh-client). The CI image
+installs these via ops.lock; off-CI they ship with any SSH install.
 DOC
 
-key="${BLIZZ_SSH_KEY:-}"
-if [[ -z "$key" ]]; then
-  echo "BLIZZ_SSH_KEY is not set" >&2
-  exit 1
-fi
+function main() {
+  local key origin_url host port
 
-origin_url="$(git remote get-url origin)"
+  key="${BLIZZ_SSH_KEY:-}"
+  if [[ -z "$key" ]]; then
+    error "BLIZZ_SSH_KEY is not set"
+    return 1
+  fi
 
-port=22
-case "$origin_url" in
-  ssh://*)
-    # ssh://[user@]host[:port]/path
-    authority="${origin_url#ssh://}"
-    authority="${authority%%/*}"
-    authority="${authority##*@}"
-    host="${authority%%:*}"
-    if [[ "$authority" == *:* ]]; then
-      port="${authority##*:}"
-    fi
-    ;;
-  git@*)
-    # git@host:path (scp-like, always port 22)
-    host="${origin_url#git@}"
-    host="${host%%:*}"
-    ;;
-  *)
-    echo "auth-ssh: origin is not an SSH URL: $origin_url" >&2
-    exit 1
-    ;;
-esac
+  preflight_ssh_tooling || return 1
 
-mkdir -p ~/.ssh
-chmod 700 ~/.ssh
-ssh-keyscan -H -p "$port" "$host" >> ~/.ssh/known_hosts 2>/dev/null
+  origin_url="$(git remote get-url origin)"
+  parse_ssh_host "$origin_url" || return 1
 
-eval "$(ssh-agent -s)" > /dev/null
+  install_known_host "$host" "$port"
+  start_agent
+  load_key "$key"
+}
 
-if [[ -f "$key" ]]; then
-  ssh-add "$key"
-elif [[ "$key" == -----BEGIN* ]]; then
-  ssh-add - <<< "$key"
-else
-  base64 -d <<< "$key" | ssh-add -
+# Verifies the openssh client binaries are on PATH, with an actionable
+# error instead of a silent failure when the image lacks openssh-client.
+function preflight_ssh_tooling() {
+  local missing=()
+  local bin
+  for bin in ssh-keyscan ssh-agent ssh-add; do
+    command -v "$bin" >/dev/null 2>&1 || missing+=("$bin")
+  done
+
+  if (( ${#missing[@]} > 0 )); then
+    error "Missing SSH tooling: ${missing[*]}"
+    hint "Install openssh-client (declared in ops.lock): ops install openssh-client"
+    return 1
+  fi
+}
+
+# Sets $host and $port from an SSH origin URL.
+function parse_ssh_host() {
+  local origin_url="$1"
+  port=22
+
+  case "$origin_url" in
+    ssh://*)
+      local authority="${origin_url#ssh://}"
+      authority="${authority%%/*}"
+      authority="${authority##*@}"
+      host="${authority%%:*}"
+      if [[ "$authority" == *:* ]]; then
+        port="${authority##*:}"
+      fi
+      ;;
+    git@*)
+      host="${origin_url#git@}"
+      host="${host%%:*}"
+      ;;
+    *)
+      error "origin is not an SSH URL: $origin_url"
+      return 1
+      ;;
+  esac
+}
+
+function install_known_host() {
+  local host="$1" port="$2"
+  mkdir -p ~/.ssh
+  chmod 700 ~/.ssh
+  ssh-keyscan -H -p "$port" "$host" >> ~/.ssh/known_hosts 2>>~/.ssh/keyscan.log
+}
+
+function start_agent() {
+  eval "$(ssh-agent -s)" > /dev/null
+}
+
+function load_key() {
+  local key="$1"
+  if [[ -f "$key" ]]; then
+    ssh-add "$key"
+  elif [[ "$key" == -----BEGIN* ]]; then
+    ssh-add - <<< "$key"
+  else
+    base64 -d <<< "$key" | ssh-add -
+  fi
+}
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
 fi

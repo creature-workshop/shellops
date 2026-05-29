@@ -265,7 +265,8 @@ setup() {
 # Project identifier helpers
 # ==========================================================================
 
-@test "__gitlab_api__project_path: returns owner/repo unencoded" {
+@test "__gitlab_api__project_path: explicit owner/repo takes precedence" {
+  CI_PROJECT_PATH="should/not/win"
   run __gitlab_api__project_path '{"owner":"kernelle","repo":"shellops"}'
   assert_success
   assert_output "kernelle/shellops"
@@ -277,10 +278,60 @@ setup() {
   assert_output "kernelle%2Fshellops"
 }
 
-@test "__gitlab_api__project_path: fails when owner/repo missing" {
+@test "__gitlab_api__project_path: falls back to CI_PROJECT_PATH (subgroups)" {
+  CI_PROJECT_PATH="kernelle-soft/operations/shellops"
   run __gitlab_api__project_path '{}'
-  assert_failure
-  assert_output --partial "Missing owner or repo"
+  assert_success
+  assert_output "kernelle-soft/operations/shellops"
+}
+
+@test "__gitlab_api__project_id: encodes every separator for subgroups" {
+  CI_PROJECT_PATH="kernelle-soft/operations/shellops"
+  run __gitlab_api__project_id '{}'
+  assert_success
+  assert_output "kernelle-soft%2Foperations%2Fshellops"
+}
+
+@test "__gitlab_api__project_path: falls back to the git remote" {
+  unset CI_PROJECT_PATH
+  local repo
+  repo="$(mktemp -d)"
+  git -C "$repo" init -q
+  git -C "$repo" remote add origin "git@forge.example.com:kernelle-soft/operations/shellops.git"
+  cd "$repo"
+
+  run __gitlab_api__project_path '{}'
+  assert_success
+  assert_output "kernelle-soft/operations/shellops"
+  rm -rf "$repo"
+}
+
+@test "__gitlab_api__project_path_from_remote: parses https origin with embedded creds" {
+  local repo
+  repo="$(mktemp -d)"
+  git -C "$repo" init -q
+  git -C "$repo" remote add origin \
+    "https://gitlab-ci-token:secret@forge.example.com/kernelle-soft/operations/shellops.git"
+  cd "$repo"
+
+  run __gitlab_api__project_path_from_remote
+  assert_success
+  assert_output "kernelle-soft/operations/shellops"
+  rm -rf "$repo"
+}
+
+@test "__gitlab_api__project_path_from_remote: parses ssh origin with port" {
+  local repo
+  repo="$(mktemp -d)"
+  git -C "$repo" init -q
+  git -C "$repo" remote add origin \
+    "ssh://git@forge.example.com:2222/kernelle-soft/operations/shellops.git"
+  cd "$repo"
+
+  run __gitlab_api__project_path_from_remote
+  assert_success
+  assert_output "kernelle-soft/operations/shellops"
+  rm -rf "$repo"
 }
 
 # ==========================================================================

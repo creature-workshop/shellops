@@ -31,6 +31,7 @@ release:
     RELEASE_BUMP: "auto"
   script:
     # ── Setup ────────────────────────────────────────────────────────
+    - cli/install openssh-client
     - ./action git config "Blizz" "blizz@kernelle-soft.com"
     - |
       if [ -n "${BLIZZ_SIGNING_KEY:-}" ]; then
