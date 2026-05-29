@@ -957,7 +957,7 @@ function __gitlab_api__check_mutation_errors() {
   fi
 }
 
-# ── Bare-name parity aliases (see lib/forge.api.sh) ──────────────────
+# ── Bare-name parity aliases (see lib/forge/api.sh) ──────────────────
 
 function __gitlab_api__normalize_pr_options() {
   local options="$1"

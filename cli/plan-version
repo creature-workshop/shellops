@@ -14,7 +14,7 @@ DOC
 
 import \
   "$SHELLOPS_DIR/lib/bump.api.sh" \
-  "$SHELLOPS_DIR/lib/forge.api.sh"
+  "$SHELLOPS_DIR/lib/forge/api.sh"
 
 USAGE="$(cat <<EOF
 Plans the next version from PR labels and updates manifest.json.

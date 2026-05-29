@@ -30,7 +30,7 @@ import \
   "$SHELLOPS_DIR/lib/blizz.api.sh" \
   "$SHELLOPS_DIR/lib/linear.api.sh" \
   "$SHELLOPS_DIR/lib/cursor.api.sh" \
-  "$SHELLOPS_DIR/lib/forge.api.sh"
+  "$SHELLOPS_DIR/lib/forge/api.sh"
 
 function __triage__scalar_field() {
   local json="$1"

@@ -582,7 +582,7 @@ function __forgejo_api__raw_file_endpoint() {
   echo "$endpoint"
 }
 
-# ── Bare-name parity aliases (see lib/forge.api.sh) ──────────────────
+# ── Bare-name parity aliases (see lib/forge/api.sh) ──────────────────
 
 function __forgejo_api__normalize_pr_options() {
   local options="$1"

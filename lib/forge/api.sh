@@ -37,7 +37,7 @@ import this file and call the bare names.
 
 Usage:
   source "$SHELLOPS_DIR/.envrc"
-  import "$SHELLOPS_DIR/lib/forge.api.sh"
+  import "$SHELLOPS_DIR/lib/forge/api.sh"
 
   options="$(jq_set "$(new_release_options)" '.tag_name' "v1.2.3" ...)"
   create_release "$options"
@@ -102,7 +102,7 @@ case "$(forge_selected)" in
     import "$SHELLOPS_DIR/lib/gitlab/api.sh"
     ;;
   forgejo)
-    import "$SHELLOPS_DIR/lib/forgejo.api.sh"
+    import "$SHELLOPS_DIR/lib/forgejo/api.sh"
     ;;
   *)
     error "Unknown SHELLOPS_FORGE value: $(forge_selected). Expected 'forgejo' or 'gitlab'."

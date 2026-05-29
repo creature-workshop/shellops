@@ -9,7 +9,7 @@ Checks that the PR has a description, at least one label, and an assignee.
 Fetches PR metadata from the Forgejo API using CI environment variables.
 DOC
 
-import "$SHELLOPS_DIR/lib/forge.api.sh"
+import "$SHELLOPS_DIR/lib/forge/api.sh"
 
 USAGE="$(cat <<EOF
 Validates pull request hygiene in CI.

@@ -136,7 +136,7 @@ function create_crash_pr() {
   local target="$1" branch="$2" base="$3" corpus_dir="$4"
   local title body assignees labels options result url
 
-  import "$SHELLOPS_DIR/lib/forgejo.api.sh"
+  import "$SHELLOPS_DIR/lib/forgejo/api.sh"
 
   title="test: add $target fuzz crash regression"
   body="$(crash_pr_body "$target" "$corpus_dir")"

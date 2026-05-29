@@ -16,7 +16,7 @@ DOC
 import \
   "$SHELLOPS_DIR/lib/manifest.api.sh" \
   "$SHELLOPS_DIR/lib/linear.api.sh" \
-  "$SHELLOPS_DIR/lib/forge.api.sh"
+  "$SHELLOPS_DIR/lib/forge/api.sh"
 
 __close_mentioned__NULL_SHA="0000000000000000000000000000000000000000"
 __close_mentioned__FALLBACK_DEPTH=10

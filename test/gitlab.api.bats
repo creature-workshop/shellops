@@ -428,7 +428,7 @@ setup() {
   run env -u SHELLOPS_FORGE bash -euo pipefail <<EOF
 export SHELLOPS_DIR="$SHELLOPS_DIR" PROJ="$PROJ"
 source "\$SHELLOPS_DIR/.envrc"
-import "\$SHELLOPS_DIR/lib/forge.api.sh"
+import "\$SHELLOPS_DIR/lib/forge/api.sh"
 forge_selected
 EOF
   assert_success
@@ -439,7 +439,7 @@ EOF
   run env SHELLOPS_FORGE=gitlab bash -euo pipefail <<EOF
 export SHELLOPS_DIR="$SHELLOPS_DIR" PROJ="$PROJ"
 source "\$SHELLOPS_DIR/.envrc"
-import "\$SHELLOPS_DIR/lib/forge.api.sh"
+import "\$SHELLOPS_DIR/lib/forge/api.sh"
 forge_selected
 declare -F gitlab_list_labels >/dev/null && echo HAVE_GITLAB
 # forgejo_list_labels must NOT be defined under the GitLab selector
@@ -456,7 +456,7 @@ EOF
   run env SHELLOPS_FORGE=forgejo bash -euo pipefail <<EOF
 export SHELLOPS_DIR="$SHELLOPS_DIR" PROJ="$PROJ"
 source "\$SHELLOPS_DIR/.envrc"
-import "\$SHELLOPS_DIR/lib/forge.api.sh"
+import "\$SHELLOPS_DIR/lib/forge/api.sh"
 forge_selected
 declare -F forgejo_list_labels >/dev/null && echo HAVE_FORGEJO
 EOF
@@ -470,7 +470,7 @@ EOF
 set -uo pipefail
 export SHELLOPS_DIR="$SHELLOPS_DIR" PROJ="$PROJ"
 source "\$SHELLOPS_DIR/.envrc"
-import "\$SHELLOPS_DIR/lib/forge.api.sh"
+import "\$SHELLOPS_DIR/lib/forge/api.sh"
 EOF
   assert_failure
   assert_output --partial "Unknown SHELLOPS_FORGE value"
