@@ -26,7 +26,6 @@ plan-version:
     - git fetch origin "$CI_MERGE_REQUEST_SOURCE_BRANCH_NAME"
     - git checkout "$CI_MERGE_REQUEST_SOURCE_BRANCH_NAME"
 
-    - cli/install openssh-client
     - ./action git config "Blizz" "blizz@kernelle-soft.com"
     - ./action git auth-push
 

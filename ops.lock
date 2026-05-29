@@ -1,5 +1,17 @@
 {
   "system": {
+    "git": {
+      "version": ""
+    },
+    "ca-certificates": {
+      "version": ""
+    },
+    "curl": {
+      "version": ""
+    },
+    "jq": {
+      "version": ""
+    },
     "shellcheck": {
       "version": "0.9.0"
     },
@@ -10,6 +22,12 @@
       "version": ""
     },
     "openssh-client": {
+      "version": ""
+    },
+    "pkg-config": {
+      "version": ""
+    },
+    "libssl-dev": {
       "version": ""
     }
   },
