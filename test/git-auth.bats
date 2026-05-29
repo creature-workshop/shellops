@@ -4,6 +4,11 @@
 setup() {
   load helpers/json_setup.bash
 
+  # Isolate from the GitLab CI job environment, which sets these and
+  # would otherwise change auth-push routing mid-test.
+  unset BLIZZ_SSH_KEY BLIZZ_TOKEN BLIZZ_PR_TOKEN CI_JOB_TOKEN \
+    CI_SERVER_SHELL_SSH_HOST CI_SERVER_SHELL_SSH_PORT CI_PROJECT_PATH
+
   MOCK_BIN="$(mktemp -d)"
   REPO_DIR="$(mktemp -d)"
 
@@ -12,9 +17,11 @@ setup() {
   git -C "$REPO_DIR" remote add origin "https://placeholder.example.com/org/repo.git"
 
   # Stubs for SSH tooling — record calls instead of doing real work.
+  # ssh-keyscan output is redirected into known_hosts by auth-ssh, so we
+  # echo the args there to allow assertions on host/port.
   cat > "$MOCK_BIN/ssh-keyscan" <<'SH'
 #!/usr/bin/env bash
-echo "# fake host key"
+echo "# keyscan-args: $*"
 SH
 
   cat > "$MOCK_BIN/ssh-agent" <<'SH'
@@ -69,19 +76,21 @@ teardown() {
   run env -C "$REPO_DIR" PATH="$MOCK_BIN:$PATH" HOME="$REPO_DIR" \
     bash "$SHELLOPS_DIR/actions/git/auth-ssh"
   assert_success
-  # ssh-keyscan should have been called (known_hosts populated)
+  # ssh-keyscan should have been called against the host on default port
   assert [ -f "$REPO_DIR/.ssh/known_hosts" ]
   run cat "$REPO_DIR/.ssh/known_hosts"
-  assert_output --partial "fake host key"
+  assert_output --partial "keyscan-args: -H -p 22 forge.example.com"
 }
 
-@test "auth-ssh: extracts host from ssh:// URL with port" {
+@test "auth-ssh: extracts host and port from ssh:// URL with port" {
   git -C "$REPO_DIR" remote set-url origin "ssh://git@forge.example.com:2222/org/repo.git"
   export BLIZZ_SSH_KEY="-----BEGIN OPENSSH PRIVATE KEY-----fake-----END OPENSSH PRIVATE KEY-----"
 
   run env -C "$REPO_DIR" PATH="$MOCK_BIN:$PATH" HOME="$REPO_DIR" \
     bash "$SHELLOPS_DIR/actions/git/auth-ssh"
   assert_success
+  run cat "$REPO_DIR/.ssh/known_hosts"
+  assert_output --partial "keyscan-args: -H -p 2222 forge.example.com"
 }
 
 @test "auth-ssh: extracts host from git@ URL" {
@@ -177,6 +186,48 @@ SH
   assert_output "auth-ssh called"
 }
 
+@test "auth-push: rewrites HTTPS origin to SSH when BLIZZ_SSH_KEY is set" {
+  git -C "$REPO_DIR" remote set-url origin \
+    "https://gitlab-ci-token:job-tok@forge.example.com/org/repo.git"
+  export BLIZZ_SSH_KEY="-----BEGIN OPENSSH PRIVATE KEY-----k-----END OPENSSH PRIVATE KEY-----"
+  export CI_SERVER_SHELL_SSH_HOST="forge.example.com"
+  export CI_SERVER_SHELL_SSH_PORT="2223"
+  export CI_PROJECT_PATH="org/repo"
+
+  # Stub auth-ssh to report the (rewritten) origin it would act on.
+  cat > "$MOCK_BIN/auth-ssh" <<'SH'
+#!/usr/bin/env bash
+echo "auth-ssh origin: $(git remote get-url origin)"
+SH
+  chmod +x "$MOCK_BIN/auth-ssh"
+
+  local auth_push="$REPO_DIR/auth-push"
+  sed "s|action_dir=.*|action_dir=\"$MOCK_BIN\"|" \
+    "$SHELLOPS_DIR/actions/git/auth-push" > "$auth_push"
+  chmod +x "$auth_push"
+
+  run env -C "$REPO_DIR" bash "$auth_push"
+  assert_success
+  assert_output "auth-ssh origin: ssh://git@forge.example.com:2223/org/repo.git"
+}
+
+@test "auth-push: SSH rewrite fails without CI_SERVER_SHELL_SSH_HOST" {
+  git -C "$REPO_DIR" remote set-url origin \
+    "https://gitlab-ci-token:job-tok@forge.example.com/org/repo.git"
+  export BLIZZ_SSH_KEY="-----BEGIN OPENSSH PRIVATE KEY-----k-----END OPENSSH PRIVATE KEY-----"
+  unset CI_SERVER_SHELL_SSH_HOST
+  export CI_PROJECT_PATH="org/repo"
+
+  local auth_push="$REPO_DIR/auth-push"
+  sed "s|action_dir=.*|action_dir=\"$MOCK_BIN\"|" \
+    "$SHELLOPS_DIR/actions/git/auth-push" > "$auth_push"
+  chmod +x "$auth_push"
+
+  run env -C "$REPO_DIR" bash "$auth_push"
+  assert_failure
+  assert_output --partial "CI_SERVER_SHELL_SSH_HOST"
+}
+
 @test "auth-push: routes HTTPS origin to auth with BLIZZ_TOKEN" {
   git -C "$REPO_DIR" remote set-url origin "https://forge.example.com/org/repo.git"
   export BLIZZ_TOKEN="test-token-123"
@@ -229,7 +280,7 @@ SH
 
   run env -C "$REPO_DIR" bash "$auth_push"
   assert_failure
-  assert_output --partial "No git push token available"
+  assert_output --partial "No git push credentials available"
 }
 
 @test "auth-push: fails for unsupported scheme" {
@@ -243,4 +294,31 @@ SH
   run env -C "$REPO_DIR" bash "$auth_push"
   assert_failure
   assert_output --partial "unsupported origin URL scheme"
+}
+
+# ======================================================================
+# actions/git/auth
+# ======================================================================
+
+@test "auth: injects credentials into a clean HTTPS origin" {
+  git -C "$REPO_DIR" remote set-url origin "https://forge.example.com/org/repo.git"
+
+  run env -C "$REPO_DIR" bash "$SHELLOPS_DIR/actions/git/auth" "blizz" "tok123"
+  assert_success
+
+  run git -C "$REPO_DIR" remote get-url origin
+  assert_output "https://blizz:tok123@forge.example.com/org/repo.git"
+}
+
+@test "auth: replaces pre-existing embedded credentials (no double creds)" {
+  git -C "$REPO_DIR" remote set-url origin \
+    "https://gitlab-ci-token:oldjobtoken@forge.example.com/org/repo.git"
+
+  run env -C "$REPO_DIR" bash "$SHELLOPS_DIR/actions/git/auth" "blizz" "tok123"
+  assert_success
+
+  run git -C "$REPO_DIR" remote get-url origin
+  assert_output "https://blizz:tok123@forge.example.com/org/repo.git"
+  refute_output --partial "gitlab-ci-token"
+  refute_output --partial "oldjobtoken"
 }

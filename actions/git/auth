@@ -21,5 +21,13 @@ git config --unset-all "http.${origin_url}.extraheader" 2>/dev/null || true
 git config --unset-all "http.${server_url}/.extraheader" 2>/dev/null || true
 git config --unset-all "http.extraheader" 2>/dev/null || true
 
-auth_url="${origin_url/https:\/\//https:\/\/${user}:${token}@}"
+# Rebuild the URL from scratch so any credentials the runner already
+# embedded (e.g. GitLab's gitlab-ci-token:<job-token>@host) are dropped
+# rather than producing a malformed double-credential URL.
+rest="${origin_url#https://}"
+authority="${rest%%/*}"
+path="${rest#"$authority"}"
+bare_host="${authority##*@}"
+
+auth_url="https://${user}:${token}@${bare_host}${path}"
 git remote set-url origin "$auth_url"

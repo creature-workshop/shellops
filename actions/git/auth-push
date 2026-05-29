@@ -4,12 +4,15 @@ set -euo pipefail
 :<<'DOC'
 Configures git push credentials for CI.
 
-Detects the origin protocol and routes to the appropriate auth helper:
-  - SSH origins  -> auth-ssh (loads BLIZZ_SSH_KEY into ssh-agent)
-  - HTTPS origins -> auth (rewrites origin URL with token credentials)
-
-For HTTPS, prefers BLIZZ_TOKEN (bot user). On GitLab CI, falls back to
-the job token GitLab injects into the pipeline environment.
+Routing:
+  - SSH origin            -> auth-ssh (loads BLIZZ_SSH_KEY into ssh-agent)
+  - HTTPS origin + SSH key -> rewrite origin to the SSH URL, then auth-ssh.
+        GitLab runners clone over HTTPS, so the origin arrives as
+        https://gitlab-ci-token:...@host/path. When BLIZZ_SSH_KEY is
+        available we push as the bot over SSH instead, using the
+        instance SSH host/port from the predefined CI variables.
+  - HTTPS origin, no SSH key -> auth (token-over-HTTPS), preferring
+        BLIZZ_TOKEN, then CI_JOB_TOKEN.
 DOC
 
 action_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -20,13 +23,20 @@ case "$origin_url" in
     exec "$action_dir/auth-ssh"
     ;;
   https://*)
+    if [[ -n "${BLIZZ_SSH_KEY:-}" ]]; then
+      ssh_host="${CI_SERVER_SHELL_SSH_HOST:?CI_SERVER_SHELL_SSH_HOST required to push over SSH}"
+      ssh_port="${CI_SERVER_SHELL_SSH_PORT:-22}"
+      project_path="${CI_PROJECT_PATH:?CI_PROJECT_PATH required to push over SSH}"
+      git remote set-url origin "ssh://git@${ssh_host}:${ssh_port}/${project_path}.git"
+      exec "$action_dir/auth-ssh"
+    fi
     if [[ -n "${BLIZZ_TOKEN:-}" ]]; then
       exec "$action_dir/auth" "blizz" "$BLIZZ_TOKEN"
     fi
     if [[ -n "${CI_JOB_TOKEN:-}" ]]; then
       exec "$action_dir/auth" "gitlab-ci-token" "$CI_JOB_TOKEN"
     fi
-    echo "No git push token available (set BLIZZ_TOKEN or run on GitLab CI)" >&2
+    echo "No git push credentials available (set BLIZZ_SSH_KEY, BLIZZ_TOKEN, or run on GitLab CI)" >&2
     exit 1
     ;;
   *)

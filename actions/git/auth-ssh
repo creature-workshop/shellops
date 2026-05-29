@@ -25,15 +25,20 @@ fi
 
 origin_url="$(git remote get-url origin)"
 
+port=22
 case "$origin_url" in
   ssh://*)
-    host="${origin_url#ssh://}"
-    host="${host%%/*}"
-    host="${host##*@}"
-    # Strip port if present (host:port -> host)
-    host="${host%%:*}"
+    # ssh://[user@]host[:port]/path
+    authority="${origin_url#ssh://}"
+    authority="${authority%%/*}"
+    authority="${authority##*@}"
+    host="${authority%%:*}"
+    if [[ "$authority" == *:* ]]; then
+      port="${authority##*:}"
+    fi
     ;;
   git@*)
+    # git@host:path (scp-like, always port 22)
     host="${origin_url#git@}"
     host="${host%%:*}"
     ;;
@@ -45,7 +50,7 @@ esac
 
 mkdir -p ~/.ssh
 chmod 700 ~/.ssh
-ssh-keyscan -H "$host" >> ~/.ssh/known_hosts 2>/dev/null
+ssh-keyscan -H -p "$port" "$host" >> ~/.ssh/known_hosts 2>/dev/null
 
 eval "$(ssh-agent -s)" > /dev/null
 
