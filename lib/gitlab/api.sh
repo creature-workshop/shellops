@@ -283,6 +283,20 @@ function __gitlab_api__project_id() {
   printf '%s\n' "${path//\//%2F}"
 }
 
+:<<'DOC'
+Wraps an MR/issue iid as an explicit JSON string for GraphQL variables.
+
+GitLab GraphQL declares iid as String!, but jq_set promotes numeric
+strings to JSON numbers (via --argjson), which the server rejects with
+"Variable $iid of type String! was provided invalid value". Emitting a
+quoted JSON string forces jq_set to keep it a string.
+
+Usage: jq_set '{}' '.iid' "$(__gitlab_api__iid_var "$iid")"
+DOC
+function __gitlab_api__iid_var() {
+  jq -Rn --arg v "$1" '$v'
+}
+
 # Read a sibling .graphql file. Mirrors graphql_load but resolves to the
 # folder-style barrel layout (siblings of api.sh) instead of the central
 # lib/graphql/<service>/ directory used by older clients.
@@ -482,7 +496,7 @@ function get_pull_request() {
   query="$(__gitlab_api__load_graphql 'get-merge-request')" || return 1
   variables="$(jq_set '{}' \
     '.projectPath' "$project_path" \
-    '.iid'         "$iid"
+    '.iid'         "$(__gitlab_api__iid_var "$iid")"
   )"
   http_opts="$(__gitlab_api__http_opts "$token")"
 
@@ -581,7 +595,7 @@ function gitlab_list_comments() {
   query="$(__gitlab_api__load_graphql 'list-issue-notes')" || return 1
   variables="$(jq_set '{}' \
     '.projectPath' "$project_path" \
-    '.iid'         "$iid"
+    '.iid'         "$(__gitlab_api__iid_var "$iid")"
   )"
   http_opts="$(__gitlab_api__http_opts "$token")"
 
@@ -623,7 +637,7 @@ function gitlab_create_comment() {
   id_query="$(__gitlab_api__load_graphql 'get-issue-id')" || return 1
   variables="$(jq_set '{}' \
     '.projectPath' "$project_path" \
-    '.iid'         "$iid"
+    '.iid'         "$(__gitlab_api__iid_var "$iid")"
   )"
 
   result="$(
@@ -686,7 +700,7 @@ function gitlab_create_mr_comment() {
   id_query="$(__gitlab_api__load_graphql 'get-mr-id')" || return 1
   variables="$(jq_set '{}' \
     '.projectPath' "$project_path" \
-    '.iid'         "$iid"
+    '.iid'         "$(__gitlab_api__iid_var "$iid")"
   )"
 
   result="$(
@@ -967,8 +981,15 @@ function __gitlab_api__normalize_pr_options() {
 
 function list_pr_comments() {
   local options="$1"
-  local token base owner repo iid endpoint http_opts
+  local token base iid endpoint http_opts project_id
   local page=1 limit=100 all="[]"
+
+  # Resolve the (subgroup-aware) project id from the caller's options
+  # BEFORE normalize_pr_options backfills manifest org/repo. Those
+  # manifest defaults would otherwise satisfy the resolver's explicit
+  # owner/repo branch and shadow CI_PROJECT_PATH, collapsing a nested
+  # path like group/sub/repo down to the flat org/repo.
+  project_id="$(__gitlab_api__project_id "$options")" || return 1
 
   options="$(__gitlab_api__normalize_pr_options "$options")"
 
@@ -978,21 +999,14 @@ function list_pr_comments() {
     return 1
   fi
 
-  owner="$(jq_get "$options" '.owner')"
-  repo="$(jq_get "$options" '.repo')"
   iid="$(jq_get "$options" '.pr_number')"
-
-  if [[ -z "$owner" || -z "$repo" ]]; then
-    error "list_pr_comments: missing owner or repo"
-    return 1
-  fi
   if ! jq_defined "$iid"; then
     error "list_pr_comments: missing pr_number (MR iid)"
     return 1
   fi
 
   base="$(gitlab_api_base)"
-  endpoint="${base}/api/v4/projects/${owner}%2F${repo}/merge_requests/${iid}/notes"
+  endpoint="${base}/api/v4/projects/${project_id}/merge_requests/${iid}/notes"
   http_opts="$(jq_set '{}' '.auth' "Bearer $token")"
 
   while true; do

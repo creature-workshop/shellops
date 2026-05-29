@@ -81,7 +81,7 @@ lexer-explore:
         - engine/parser/fuzz/corpus/lexer
   script:
     - ./action git config "Blizz" "blizz@kernelle-soft.com"
-    - ./action git auth-push
+    - ./action git auth "blizz" "$FORGE_ADMIN_TOKEN"
     - ./action rust setup nightly
     - ./action rust fuzz check engine/parser lexer
     - ./action rust fuzz replay engine/parser lexer
@@ -115,7 +115,7 @@ parser-explore:
         - engine/parser/fuzz/corpus/parser
   script:
     - ./action git config "Blizz" "blizz@kernelle-soft.com"
-    - ./action git auth-push
+    - ./action git auth "blizz" "$FORGE_ADMIN_TOKEN"
     - ./action rust setup nightly
     - ./action rust fuzz check engine/parser parser
     - ./action rust fuzz replay engine/parser parser

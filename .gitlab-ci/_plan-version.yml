@@ -2,8 +2,9 @@
 #
 # Runs after pr-hygiene on merge request pipelines, computes the planned
 # version from MR labels, and pushes the updated manifest back to the
-# source branch. Uses BLIZZ_TOKEN when configured; otherwise falls back to
-# GitLab's CI_JOB_TOKEN (requires job-token push permission on the project).
+# source branch. Authenticates the push over HTTPS as the bot using the
+# generic FORGE_ADMIN_TOKEN (wired from BLIZZ_TOKEN below), mirroring the
+# Forgejo workflow.
 
 include:
   - local: /.gitlab-ci/_base.yml
@@ -27,7 +28,7 @@ plan-version:
     - git checkout "$CI_MERGE_REQUEST_SOURCE_BRANCH_NAME"
 
     - ./action git config "Blizz" "blizz@kernelle-soft.com"
-    - ./action git auth-push
+    - ./action git auth "blizz" "$FORGE_ADMIN_TOKEN"
 
     - cli/plan-version
 

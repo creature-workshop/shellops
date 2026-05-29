@@ -168,6 +168,32 @@ setup() {
 }
 
 # ==========================================================================
+# iid typing + subgroup-aware comment endpoints (pr-hygiene regressions)
+# ==========================================================================
+
+@test "__gitlab_api__iid_var: keeps iid a JSON string for GraphQL String! vars" {
+  # A bare numeric iid would be promoted to a JSON number by jq_set's
+  # --argjson, which GitLab rejects ("Variable \$iid of type String!").
+  local vars
+  vars="$(jq_set '{}' '.iid' "$(__gitlab_api__iid_var 42)")"
+  assert_equal "$(jq -r '.iid | type' <<< "$vars")" "string"
+  assert_equal "$(jq -r '.iid' <<< "$vars")" "42"
+}
+
+@test "list_pr_comments: resolves a subgroup-aware endpoint from CI_PROJECT_PATH" {
+  http_mock_enqueue '[]'
+  export CI_PROJECT_PATH="group/sub/repo"
+
+  # Caller passes no owner/repo (the pr-hygiene case): the manifest must
+  # not collapse the nested path to a flat group%2Frepo.
+  run list_pr_comments '{"pr_number":"7","token":"gl-xxx"}'
+  assert_success
+
+  run http_mock_request_log
+  assert_output --partial "projects/group%2Fsub%2Frepo/merge_requests/7/notes"
+}
+
+# ==========================================================================
 # Label CRUD (REST)
 # ==========================================================================
 

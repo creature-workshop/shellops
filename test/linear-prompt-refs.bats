@@ -101,6 +101,7 @@ EOF
 
 @test "prompt-refs (gitlab): already_prompted hits MR-notes REST and detects marker" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE=gitlab \
+    CI_PROJECT_PATH="kernelle-soft/operations/shellops" \
     bash -euo pipefail <<EOF
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/prompt-refs"
@@ -114,8 +115,10 @@ already_prompted "\$options"
 http_mock_request_log
 EOF
   assert_success
-  # Forge dispatcher must hit the MR-notes REST endpoint, not /issues/.
-  assert_output --partial "/api/v4/projects/kernelle-soft%2Fshellops/merge_requests/42/notes"
+  # Forge dispatcher must hit the MR-notes REST endpoint, not /issues/, and
+  # must preserve the full subgroup path (operations) rather than collapsing
+  # it to a flat org/repo from the manifest.
+  assert_output --partial "/api/v4/projects/kernelle-soft%2Foperations%2Fshellops/merge_requests/42/notes"
 }
 
 @test "prompt-refs (gitlab): already_prompted false when no marker in MR notes" {
