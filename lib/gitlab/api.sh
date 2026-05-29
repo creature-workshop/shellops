@@ -967,10 +967,14 @@ function __gitlab_api__normalize_pr_options() {
   chosen="$pr_num"
   [[ -z "$chosen" ]] && chosen="$issue_num"
 
+  # Pass through any caller-supplied owner/repo, but do NOT backfill from
+  # the manifest here. The manifest identity is flat (org/repo) and would
+  # shadow CI_PROJECT_PATH / the git remote in __gitlab_api__project_path,
+  # collapsing a nested path like group/sub/repo to group/repo. Leaving
+  # owner/repo empty lets the resolver use its subgroup-correct fallback
+  # chain (CI_PROJECT_PATH -> remote -> manifest).
   owner="$(jq_get "$options" '.owner' '')"
   repo="$(jq_get "$options" '.repo' '')"
-  [[ -z "$owner" ]] && owner="$(manifest_get org 2>/dev/null || echo '')"
-  [[ -z "$repo" ]]  && repo="$(manifest_get repo 2>/dev/null || echo '')"
 
   jq_set "$options" \
     '.pr_number'    "$chosen" \
@@ -984,14 +988,10 @@ function list_pr_comments() {
   local token base iid endpoint http_opts project_id
   local page=1 limit=100 all="[]"
 
-  # Resolve the (subgroup-aware) project id from the caller's options
-  # BEFORE normalize_pr_options backfills manifest org/repo. Those
-  # manifest defaults would otherwise satisfy the resolver's explicit
-  # owner/repo branch and shadow CI_PROJECT_PATH, collapsing a nested
-  # path like group/sub/repo down to the flat org/repo.
-  project_id="$(__gitlab_api__project_id "$options")" || return 1
-
   options="$(__gitlab_api__normalize_pr_options "$options")"
+
+  # Subgroup-aware project id (CI_PROJECT_PATH -> remote -> manifest).
+  project_id="$(__gitlab_api__project_id "$options")" || return 1
 
   token="$(jq_get "$options" '.token')"
   if ! jq_defined "$token"; then

@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# shellcheck disable=SC2030,SC2031
 
 setup() {
   load helpers/json_setup.bash
@@ -191,6 +192,22 @@ setup() {
 
   run http_mock_request_log
   assert_output --partial "projects/group%2Fsub%2Frepo/merge_requests/7/notes"
+}
+
+@test "normalize_pr_options: does not backfill flat manifest org/repo" {
+  # The manifest identity is flat; backfilling it would shadow
+  # CI_PROJECT_PATH in the resolver and collapse subgroups. Comment/MR-id
+  # paths (gitlab_create_mr_comment) resolve via project_path, so the
+  # normalized options must leave owner/repo empty to defer to the chain.
+  export CI_PROJECT_PATH="group/sub/repo"
+
+  local norm
+  norm="$(__gitlab_api__normalize_pr_options "$(jq_set '{}' '.pr_number' '5' '.token' 't')")"
+  assert_equal "$(jq -r '.owner' <<< "$norm")" ""
+  assert_equal "$(jq -r '.repo'  <<< "$norm")" ""
+
+  run __gitlab_api__project_path "$norm"
+  assert_output "group/sub/repo"
 }
 
 # ==========================================================================
