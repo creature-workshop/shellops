@@ -143,7 +143,7 @@ function create_crash_pr() {
   assignees="$(fuzz_crash_pr_assignees)"
   labels="$(fuzz_crash_pr_labels "$FORGE_ADMIN_TOKEN")"
 
-  options="$(jq_set "$(new_pull_request_options)" \
+  options="$(jq_set "$(forge_new_pull_request_options)" \
     '.title' "$title" \
     '.head' "$branch" \
     '.base' "$base" \
@@ -178,7 +178,7 @@ function fuzz_crash_pr_labels() {
   fi
 
   local label_options labels ids
-  label_options="$(jq_set "$(new_label_options)" '.token' "$token")"
+  label_options="$(jq_set "$(forge_new_label_options)" '.token' "$token")"
   labels="$(forgejo_list_labels "$label_options")"
   ids="[]"
 

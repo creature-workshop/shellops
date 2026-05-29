@@ -1,11 +1,20 @@
 #!/usr/bin/env bash
 
 :<<'DOC'
-Forge selector. Imports exactly one concrete forge API client based on
-the SHELLOPS_FORGE env var, so that downstream callers can reference the
-shared surface (new_release_options, create_release, upload_artifact,
-get_pull_request, etc.) without caring whether the backend is Forgejo or
-GitLab.
+Forge facade -- the top of the forge "sandwich":
+
+  lib/forge/api.sh        facade  -- forge_* dispatchers + selector (here)
+  lib/{forgejo,gitlab}/   adaptor -- <forge>_* implementations
+  lib/forge/base.sh       base    -- shared contract + option shapes
+
+Imports the common base plus exactly one concrete adaptor (chosen by
+SHELLOPS_FORGE) and exposes a forge-agnostic surface so downstream callers
+never name a backend:
+
+  - forge_new_*_options (from the base): release / upload / pull-request /
+    label / org option constructors.
+  - forge_<op> (defined below): each forwards to <selected>_<op> on the
+    active adaptor.
 
 Design choice (per plan §2 "Forge selector"): a single env var rather
 than per-CLI flags. Set SHELLOPS_FORGE once at the top of the pipeline
@@ -25,22 +34,21 @@ GitHub is not selected through this dispatcher because:
      option to extend SHELLOPS_FORGE=github later if more CLIs grow a
      GitHub dependency; that work is out of scope for this phase.
 
-Because Forgejo and GitLab expose identical names (new_release_options,
-create_release, list_labels, list_pr_comments, ...), importing both
-would cause whichever is sourced last to silently shadow the other.
-This file imports exactly one.
+Only one adaptor is imported, so the namespaced <forge>_* functions of the
+other backend are simply absent -- there is no name collision to guard
+against.
 
-To use a specific forge concretely (e.g. in a CLI that supports both
-Forgejo and GitHub backends), import that forge's lib directly. To
-write a CLI that should work on either Forgejo or GitLab transparently,
-import this file and call the bare names.
+To target one backend concretely (e.g. a CLI that supports both Forgejo
+and GitHub), import that adaptor directly and call its <forge>_* functions.
+To write a CLI that works on Forgejo or GitLab transparently, import this
+file and call the forge_* functions.
 
 Usage:
   source "$SHELLOPS_DIR/.envrc"
   import "$SHELLOPS_DIR/lib/forge/api.sh"
 
-  options="$(jq_set "$(new_release_options)" '.tag_name' "v1.2.3" ...)"
-  create_release "$options"
+  options="$(jq_set "$(forge_new_release_options)" '.tag_name' "v1.2.3" ...)"
+  forge_create_release "$options"
 DOC
 
 import "$SHELLOPS_DIR/lib/manifest.api.sh"
@@ -97,6 +105,8 @@ function forge_pr_token_env_name() {
 
 # ── Import the active backend ────────────────────────────────────────
 
+import "$SHELLOPS_DIR/lib/forge/base.sh"
+
 case "$(forge_selected)" in
   gitlab)
     import "$SHELLOPS_DIR/lib/gitlab/api.sh"
@@ -109,3 +119,26 @@ case "$(forge_selected)" in
     return 1
     ;;
 esac
+
+# ── Operation dispatchers ────────────────────────────────────────────
+#
+# forge_<op> forwards to <selected>_<op> on the active adaptor. The backend
+# prefix is resolved once here (the selection can't change mid-run), so each
+# dispatch is a plain function call rather than a per-call subshell.
+
+__forge_api__BACKEND="$(forge_selected)"
+
+function forge_api_base()            { "${__forge_api__BACKEND}_api_base" "$@"; }
+function forge_create_release()      { "${__forge_api__BACKEND}_create_release" "$@"; }
+function forge_upload_artifact()     { "${__forge_api__BACKEND}_upload_artifact" "$@"; }
+function forge_get_pull_request()    { "${__forge_api__BACKEND}_get_pull_request" "$@"; }
+function forge_create_pull_request() { "${__forge_api__BACKEND}_create_pull_request" "$@"; }
+function forge_list_comments()       { "${__forge_api__BACKEND}_list_comments" "$@"; }
+function forge_create_comment()      { "${__forge_api__BACKEND}_create_comment" "$@"; }
+function forge_list_pr_comments()    { "${__forge_api__BACKEND}_list_pr_comments" "$@"; }
+function forge_create_pr_comment()   { "${__forge_api__BACKEND}_create_pr_comment" "$@"; }
+function forge_list_labels()         { "${__forge_api__BACKEND}_list_labels" "$@"; }
+function forge_create_label()        { "${__forge_api__BACKEND}_create_label" "$@"; }
+function forge_edit_label()          { "${__forge_api__BACKEND}_edit_label" "$@"; }
+function forge_list_org_repos()      { "${__forge_api__BACKEND}_list_org_repos" "$@"; }
+function forge_get_raw_file()        { "${__forge_api__BACKEND}_get_raw_file" "$@"; }

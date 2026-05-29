@@ -16,35 +16,35 @@ API protocol policy (per the plan):
          the file via REST, then register the URL via the GraphQL
          releaseAssetLinkCreate mutation).
 
-Mirrors the public surface of the Forgejo backend so the forge selector
-can route the same caller into either backend.
+Adaptor in the forge "sandwich" (see lib/forge/base.sh): implements the
+gitlab_* contract that the lib/forge/api.sh facade dispatches to, and
+sources the common base for the shared option constructors.
 
-Public surface (kept at parity with the Forgejo backend):
-  new_release_options, new_upload_options, new_pull_request_options,
-  new_label_options, new_org_options,
-  create_release, upload_artifact, get_pull_request,
-  gitlab_list_labels, gitlab_create_label, gitlab_edit_label,
+gitlab_* contract implemented here:
+  gitlab_api_base,
+  gitlab_create_release, gitlab_upload_artifact,
+  gitlab_get_pull_request, gitlab_create_pull_request,
   gitlab_list_comments, gitlab_create_comment,
-  gitlab_list_org_repos, gitlab_get_raw_file,
-  list_pr_comments, create_pr_comment,
-  list_labels, create_label, edit_label,
-  api_base, list_org_repos, get_raw_file
+  gitlab_list_pr_comments, gitlab_create_pr_comment,
+  gitlab_list_labels, gitlab_create_label, gitlab_edit_label,
+  gitlab_list_org_repos, gitlab_get_raw_file
 
 Notable differences from other forges:
   - Prerelease flag: GitHub and Forgejo/Gitea expose a boolean
     "prerelease" on a release; GitLab has no first-class field, so
-    create_release ignores it. Callers that need to mark a release as
+    gitlab_create_release ignores it. Callers that need to mark a release as
     preliminary should encode that in the title/body.
   - Label archival: Forgejo/Gitea can archive a label (GitHub has no
     archive concept at all). GitLab supports neither, so gitlab_edit_label
     with an archive body deletes the label instead.
   - Change-request noun: what GitHub and Forgejo/Gitea call a "pull
-    request", GitLab calls a "merge request". The new_pull_request_options
-    and get_pull_request names are kept for cross-forge parity, but they
-    operate on MR iids.
+    request", GitLab calls a "merge request". The
+    forge_new_pull_request_options and gitlab_get_pull_request names are
+    kept for cross-forge parity, but they operate on MR iids.
 DOC
 
 import \
+  "$SHELLOPS_DIR/lib/forge/base.sh" \
   "$SHELLOPS_DIR/lib/manifest.api.sh" \
   "$SHELLOPS_DIR/lib/http.api.sh" \
   "$SHELLOPS_DIR/lib/graphql.api.sh"
@@ -62,7 +62,7 @@ __gitlab_api__RELEASE_ASSETS_LINKS_ENDPOINT="/api/v4/projects/:project_id:/relea
 __gitlab_api__UPLOADS_ENDPOINT="/api/v4/projects/:project_id:/uploads"
 __gitlab_api__RAW_FILE_ENDPOINT="/api/v4/projects/:project_id:/repository/files/:filepath:/raw"
 
-# ── Options factories ────────────────────────────────────────────────
+# ── API base ─────────────────────────────────────────────────────────
 
 :<<'DOC'
 Resolves the GitLab API base URL from GITLAB_API_BASE (same default as
@@ -72,85 +72,6 @@ Usage: gitlab_api_base
 DOC
 function gitlab_api_base() {
   printf '%s\n' "$__gitlab_api__BASE"
-}
-
-:<<'DOC'
-Creates default release options populated with owner/repo from manifest.json.
-
-Usage: new_release_options
-DOC
-function new_release_options() {
-  jq_set "{}" \
-    '.owner'      "$(manifest_get org)" \
-    '.repo'       "$(manifest_get repo)" \
-    '.tag_name'   "" \
-    '.name'       "" \
-    '.body'       "" \
-    '.prerelease' false \
-    '.ref'        "" \
-    '.token'      ""
-}
-
-:<<'DOC'
-Creates default upload options populated with owner/repo from manifest.json.
-
-Usage: new_upload_options
-DOC
-function new_upload_options() {
-  jq_set "{}" \
-    '.owner'      "$(manifest_get org)" \
-    '.repo'       "$(manifest_get repo)" \
-    '.release_id' "" \
-    '.tag_name'   "" \
-    '.filename'   "" \
-    '.filepath'   "" \
-    '.link_type'  "other" \
-    '.token'      ""
-}
-
-:<<'DOC'
-Creates default pull request (merge request) options populated with
-owner/repo from manifest.json.
-
-The forgejo client exposes this as new_pull_request_options. We keep that
-name here for selector parity, but GitLab calls them merge requests.
-
-Usage: new_pull_request_options
-DOC
-function new_pull_request_options() {
-  jq_set "{}" \
-    '.owner'     "$(manifest_get org)" \
-    '.repo'      "$(manifest_get repo)" \
-    '.title'     "" \
-    '.head'      "" \
-    '.base'      "main" \
-    '.body'      "" \
-    '.assignees' "[]" \
-    '.labels'    "[]" \
-    '.token'     ""
-}
-
-:<<'DOC'
-Creates default label options populated with owner/repo from manifest.json.
-
-Usage: new_label_options
-DOC
-function new_label_options() {
-  jq_set "{}" \
-    '.owner' "$(manifest_get org)" \
-    '.repo'  "$(manifest_get repo)" \
-    '.token' ""
-}
-
-:<<'DOC'
-Creates default org options for project discovery.
-
-Usage: new_org_options
-DOC
-function new_org_options() {
-  jq_set '{}' \
-    '.org'   "$(manifest_get org)" \
-    '.token' ""
 }
 
 # ── Auth & token helpers ─────────────────────────────────────────────
@@ -344,7 +265,7 @@ function __gitlab_api__rest_url() {
 :<<'DOC'
 Creates a release on GitLab via GraphQL releaseCreate.
 
-Usage: create_release "$release_options"
+Usage: gitlab_create_release "$release_options"
 
   Required: tag_name, token
   Optional: name, body (-> description), ref
@@ -353,7 +274,7 @@ Note: GitLab does not support a "prerelease" boolean. The .prerelease
 option in $release_options is silently ignored. Callers that need to
 mark a release as preliminary should encode that in title/body.
 DOC
-function create_release() {
+function gitlab_create_release() {
   local options="$1"
   local token query variables http_opts project_path tag_name name body ref result
 
@@ -403,12 +324,12 @@ Uploads a file as a release asset on GitLab. Two-step process: upload the
 binary via the REST /uploads endpoint (which returns a URL), then attach
 that URL to the release via the releaseAssetLinkCreate GraphQL mutation.
 
-Usage: upload_artifact "$upload_options"
+Usage: gitlab_upload_artifact "$upload_options"
 
   Required: tag_name (NOT release_id), filename, filepath, token
   Optional: link_type (default "other"; also "runbook", "package", "image")
 DOC
-function upload_artifact() {
+function gitlab_upload_artifact() {
   local options="$1"
   local token filepath filename tag_name link_type
   local upload_url upload_response asset_url
@@ -478,11 +399,11 @@ Fetches merge request metadata from GitLab. Returns a shape that matches
 the Forgejo pull request response so forge-agnostic callers can stay
 unchanged.
 
-Usage: get_pull_request '{"pr_number":1, "token":"xxx"}'
+Usage: gitlab_get_pull_request '{"pr_number":1, "token":"xxx"}'
 
   pr_number is the MR iid. owner/repo fall back to manifest.json.
 DOC
-function get_pull_request() {
+function gitlab_get_pull_request() {
   local options="$1"
   local token query variables http_opts project_path iid result mr
 
@@ -957,7 +878,7 @@ function __gitlab_api__check_mutation_errors() {
   fi
 }
 
-# ── Bare-name parity aliases (see lib/forge/api.sh) ──────────────────
+# ── PR-context comment helpers ───────────────────────────────────────
 
 function __gitlab_api__normalize_pr_options() {
   local options="$1"
@@ -985,7 +906,7 @@ function __gitlab_api__normalize_pr_options() {
     '.repo'         "$repo"
 }
 
-function list_pr_comments() {
+function gitlab_list_pr_comments() {
   local options="$1"
   local token base iid endpoint http_opts project_id
   local page=1 limit=100 all="[]"
@@ -997,13 +918,13 @@ function list_pr_comments() {
 
   token="$(jq_get "$options" '.token')"
   if ! jq_defined "$token"; then
-    error "list_pr_comments: no authorization token set"
+    error "gitlab_list_pr_comments: no authorization token set"
     return 1
   fi
 
   iid="$(jq_get "$options" '.pr_number')"
   if ! jq_defined "$iid"; then
-    error "list_pr_comments: missing pr_number (MR iid)"
+    error "gitlab_list_pr_comments: missing pr_number (MR iid)"
     return 1
   fi
 
@@ -1026,15 +947,8 @@ function list_pr_comments() {
   echo "$all"
 }
 
-function create_pr_comment() {
+function gitlab_create_pr_comment() {
   local options="$1" body="$2"
   options="$(__gitlab_api__normalize_pr_options "$options")"
   gitlab_create_mr_comment "$options" "$body"
 }
-
-function list_labels() { gitlab_list_labels "$@"; }
-function create_label() { gitlab_create_label "$@"; }
-function edit_label() { gitlab_edit_label "$@"; }
-function api_base() { gitlab_api_base; }
-function list_org_repos() { gitlab_list_org_repos "$@"; }
-function get_raw_file() { gitlab_get_raw_file "$@"; }

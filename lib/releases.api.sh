@@ -49,7 +49,7 @@ function fetch_pull_request() {
   fi
 
   local pr_data
-  pr_data="$(get_pull_request "$(jq_set "{}" \
+  pr_data="$(forge_get_pull_request "$(jq_set "{}" \
     '.pr_number' "$pr_number" \
     '.token' "$token"
   )")"

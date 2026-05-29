@@ -2,10 +2,14 @@
 
 :<<'DOC'
 Forgejo API client for releases, pull requests, and label management.
-Depends on manifest.api.sh for default owner/repo values.
+
+Adaptor in the forge "sandwich" (see lib/forge/base.sh): implements the
+forgejo_* contract that the lib/forge/api.sh facade dispatches to. Sources
+the common base for the shared option constructors (forge_new_*_options).
 DOC
 
 import \
+  "$SHELLOPS_DIR/lib/forge/base.sh" \
   "$SHELLOPS_DIR/lib/manifest.api.sh" \
   "$SHELLOPS_DIR/lib/http.api.sh"
 
@@ -29,55 +33,6 @@ Usage: forgejo_api_base
 DOC
 function forgejo_api_base() {
   printf '%s\n' "$__forgejo_api__BASE"
-}
-
-:<<'DOC'
-Creates default release options populated with owner/repo from manifest.json.
-
-Usage: new_release_options
-DOC
-function new_release_options() {
-  jq_set "{}" \
-    '.owner'      "$(manifest_get org)" \
-    '.repo'       "$(manifest_get repo)" \
-    '.tag_name'   "" \
-    '.name'       "" \
-    '.body'       "" \
-    '.prerelease' false \
-    '.token'      ""
-}
-
-:<<'DOC'
-Creates default upload options populated with owner/repo from manifest.json.
-
-Usage: new_upload_options
-DOC
-function new_upload_options() {
-  jq_set "{}" \
-    '.owner'        "$(manifest_get org)" \
-    '.repo'         "$(manifest_get repo)" \
-    '.release_id'   "" \
-    '.filename'     "" \
-    '.filepath'     "" \
-    '.token'        ""
-}
-
-:<<'DOC'
-Creates default pull request options populated with owner/repo from manifest.json.
-
-Usage: new_pull_request_options
-DOC
-function new_pull_request_options() {
-  jq_set "{}" \
-    '.owner'     "$(manifest_get org)" \
-    '.repo'      "$(manifest_get repo)" \
-    '.title'     "" \
-    '.head'      "" \
-    '.base'      "main" \
-    '.body'      "" \
-    '.assignees' "[]" \
-    '.labels'    "[]" \
-    '.token'     ""
 }
 
 function __forgejo_api__release_endpoint() {
@@ -172,11 +127,11 @@ function __forgejo_api__pull_request_body() {
 :<<'DOC'
 Fetches pull request metadata from the Forgejo API.
 
-Usage: get_pull_request '{"pr_number":1, "token":"xxx"}'
+Usage: forgejo_get_pull_request '{"pr_number":1, "token":"xxx"}'
 
   owner and repo fall back to manifest.json if not provided.
 DOC
-function get_pull_request() {
+function forgejo_get_pull_request() {
   local options="$1"
   local token endpoint http_opts
 
@@ -214,9 +169,9 @@ function forgejo_create_pull_request() {
 :<<'DOC'
 Creates a release via the Forgejo API.
 
-Usage: create_release "\$release_options"
+Usage: forgejo_create_release "\$release_options"
 DOC
-function create_release() {
+function forgejo_create_release() {
   local options="$1"
   local token endpoint body http_opts
 
@@ -241,9 +196,9 @@ function create_release() {
 :<<'DOC'
 Uploads a file as a release asset on Forgejo.
 
-Usage: upload_artifact "\$upload_options"
+Usage: forgejo_upload_artifact "\$upload_options"
 DOC
-function upload_artifact() {
+function forgejo_upload_artifact() {
   local options="$1"
   local filepath filename token endpoint http_opts
 
@@ -344,18 +299,6 @@ function forgejo_create_comment() {
 }
 
 # ── Label operations ─────────────────────────────────────────────────
-
-:<<'DOC'
-Creates default label options populated with owner/repo from manifest.json.
-
-Usage: new_label_options
-DOC
-function new_label_options() {
-  jq_set "{}" \
-    '.owner' "$(manifest_get org)" \
-    '.repo'  "$(manifest_get repo)" \
-    '.token' ""
-}
 
 function __forgejo_api__labels_endpoint() {
   local options="$1"
@@ -486,17 +429,6 @@ function forgejo_edit_label() {
 # ── Repo discovery ───────────────────────────────────────────────────
 
 :<<'DOC'
-Creates default org options for repo discovery.
-
-Usage: new_org_options
-DOC
-function new_org_options() {
-  jq_set '{}' \
-    '.org'   "$(manifest_get org)" \
-    '.token' ""
-}
-
-:<<'DOC'
 Lists all non-archived repositories in the organization, handling pagination.
 
 Usage: forgejo_list_org_repos "$org_options"
@@ -582,7 +514,7 @@ function __forgejo_api__raw_file_endpoint() {
   echo "$endpoint"
 }
 
-# ── Bare-name parity aliases (see lib/forge/api.sh) ──────────────────
+# ── PR-context comment helpers ───────────────────────────────────────
 
 function __forgejo_api__normalize_pr_options() {
   local options="$1"
@@ -606,21 +538,14 @@ function __forgejo_api__normalize_pr_options() {
     '.repo'         "$repo"
 }
 
-function list_pr_comments() {
+function forgejo_list_pr_comments() {
   local options="$1"
   options="$(__forgejo_api__normalize_pr_options "$options")"
   forgejo_list_comments "$options"
 }
 
-function create_pr_comment() {
+function forgejo_create_pr_comment() {
   local options="$1" body="$2"
   options="$(__forgejo_api__normalize_pr_options "$options")"
   forgejo_create_comment "$options" "$body"
 }
-
-function list_labels() { forgejo_list_labels "$@"; }
-function create_label() { forgejo_create_label "$@"; }
-function edit_label() { forgejo_edit_label "$@"; }
-function api_base() { forgejo_api_base; }
-function list_org_repos() { forgejo_list_org_repos "$@"; }
-function get_raw_file() { forgejo_get_raw_file "$@"; }

@@ -45,7 +45,7 @@ function main() {
   fi
 
   local options desired actual diff
-  options="$(jq_set "$(new_label_options)" '.token' "$token")"
+  options="$(jq_set "$(forge_new_label_options)" '.token' "$token")"
   desired="$(load_desired)"
   actual="$(forge_list_labels "$options")"
   diff="$(diff_labels "$desired" "$actual")"

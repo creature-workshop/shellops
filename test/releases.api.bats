@@ -435,7 +435,7 @@ make_pr() {
 
 @test "fetch_pull_request: treats 0 as a valid pr_number" {
   # shellcheck disable=SC2317
-  get_pull_request() {
+  forge_get_pull_request() {
     echo '{"title":"Zero PR","user":{"login":"bot"},"labels":[]}'
   }
 
@@ -447,7 +447,7 @@ make_pr() {
 
 @test "fetch_pull_request: returns normalized PR object from API response" {
   # shellcheck disable=SC2317
-  get_pull_request() {
+  forge_get_pull_request() {
     echo '{
       "title": "Add feature",
       "user": {"login": "alice"},
@@ -469,7 +469,7 @@ make_pr() {
 # ==========================================================================
 
 @test "fetch_pr_metadata: enriches commits with PR metadata, skipping commits without PRs" {
-  get_pull_request() {
+  forge_get_pull_request() {
     local args="$1"
     local pr_number
     pr_number="$(jq_get "$args" '.pr_number')"

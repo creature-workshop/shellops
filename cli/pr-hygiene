@@ -61,7 +61,7 @@ function fetch_pr() {
   token="${FORGE_PR_TOKEN:-${FORGEJO_PR_TOKEN:-}}"
   options="$(jq_set "{}" '.pr_number' "$CI_COMMIT_PULL_REQUEST")"
   options="$(jq_set "$options" '.token' "$token")"
-  get_pull_request "$options"
+  forge_get_pull_request "$options"
 }
 
 function validate_env() {

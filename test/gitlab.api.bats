@@ -14,12 +14,12 @@ setup() {
 }
 
 # ==========================================================================
-# new_release_options
+# forge_new_release_options
 # ==========================================================================
 
-@test "new_release_options: includes a ref field (GitLab-specific)" {
+@test "forge_new_release_options: includes a ref field (GitLab-specific)" {
   local opts
-  opts="$(new_release_options)"
+  opts="$(forge_new_release_options)"
 
   local ref
   ref="$(jq -r '.ref' <<< "$opts")"
@@ -27,9 +27,9 @@ setup() {
   assert_equal "$ref" ""
 }
 
-@test "new_release_options: matches Forgejo key shape for tag_name/name/body/prerelease" {
+@test "forge_new_release_options: matches Forgejo key shape for tag_name/name/body/prerelease" {
   local opts
-  opts="$(new_release_options)"
+  opts="$(forge_new_release_options)"
 
   local keys
   keys="$(jq -r 'to_entries | map(.key) | sort | join(",")' <<< "$opts")"
@@ -37,21 +37,21 @@ setup() {
 }
 
 # ==========================================================================
-# new_upload_options
+# forge_new_upload_options
 # ==========================================================================
 
-@test "new_upload_options: includes tag_name (GitLab keys releases by tag)" {
+@test "forge_new_upload_options: includes tag_name (GitLab keys releases by tag)" {
   local opts
-  opts="$(new_upload_options)"
+  opts="$(forge_new_upload_options)"
 
   local tag
   tag="$(jq -r '.tag_name' <<< "$opts")"
   assert_equal "$tag" ""
 }
 
-@test "new_upload_options: defaults link_type to 'other'" {
+@test "forge_new_upload_options: defaults link_type to 'other'" {
   local opts
-  opts="$(new_upload_options)"
+  opts="$(forge_new_upload_options)"
 
   local link_type
   link_type="$(jq -r '.link_type' <<< "$opts")"
@@ -59,27 +59,27 @@ setup() {
 }
 
 # ==========================================================================
-# create_release
+# gitlab_create_release
 # ==========================================================================
 
-@test "create_release: requires token" {
+@test "gitlab_create_release: requires token" {
   local opts
   opts='{"owner":"a","repo":"b","tag_name":"v1.0.0"}'
 
-  run create_release "$opts"
+  run gitlab_create_release "$opts"
   assert_failure
   assert_output --partial "No authorization token set"
 }
 
-@test "create_release: requires tag_name" {
+@test "gitlab_create_release: requires tag_name" {
   local opts='{"owner":"a","repo":"b","tag_name":"","token":"x"}'
 
-  run create_release "$opts"
+  run gitlab_create_release "$opts"
   assert_failure
   assert_output --partial "Missing tag_name"
 }
 
-@test "create_release: posts to GraphQL endpoint and returns release shape with id=tag" {
+@test "gitlab_create_release: posts to GraphQL endpoint and returns release shape with id=tag" {
   http_mock_enqueue '{"data":{"releaseCreate":{"release":{"tagName":"v1.2.3","name":"Title","description":"Body"},"errors":[]}}}'
 
   local opts
@@ -91,7 +91,7 @@ setup() {
     '.body'     'Body' \
     '.token'    'gl-xxx')"
 
-  run create_release "$opts"
+  run gitlab_create_release "$opts"
   assert_success
 
   local id tag
@@ -105,7 +105,7 @@ setup() {
   assert_output --partial "/api/graphql"
 }
 
-@test "create_release: surfaces GitLab mutation errors" {
+@test "gitlab_create_release: surfaces GitLab mutation errors" {
   http_mock_enqueue '{"data":{"releaseCreate":{"release":null,"errors":["tag already exists"]}}}'
 
   local opts
@@ -115,25 +115,25 @@ setup() {
     '.tag_name' 'v1.2.3' \
     '.token'    'gl-xxx')"
 
-  run create_release "$opts"
+  run gitlab_create_release "$opts"
   assert_failure
   assert_output --partial "releaseCreate mutation failed"
   assert_output --partial "tag already exists"
 }
 
 # ==========================================================================
-# get_pull_request (merge request)
+# gitlab_get_pull_request (merge request)
 # ==========================================================================
 
-@test "get_pull_request: requires pr_number" {
+@test "gitlab_get_pull_request: requires pr_number" {
   local opts='{"owner":"a","repo":"b","token":"x"}'
 
-  run get_pull_request "$opts"
+  run gitlab_get_pull_request "$opts"
   assert_failure
   assert_output --partial "Missing pr_number"
 }
 
-@test "get_pull_request: flattens GitLab GraphQL MR into Forgejo-like PR shape" {
+@test "gitlab_get_pull_request: flattens GitLab GraphQL MR into Forgejo-like PR shape" {
   http_mock_enqueue '{"data":{"project":{"mergeRequest":{"iid":"42","title":"Add x","description":"body","state":"opened","sourceBranch":"feat/x","targetBranch":"main","webUrl":"https://gl/a/b/-/merge_requests/42","draft":false,"labels":{"nodes":[{"title":"type/feature","color":"#447755","description":"d"}]},"assignees":{"nodes":[{"username":"alice","name":"Alice"}]},"author":{"username":"bob","name":"Bob"}}}}}'
 
   local opts
@@ -143,7 +143,7 @@ setup() {
     '.pr_number' '42' \
     '.token'     'gl-xxx')"
 
-  run get_pull_request "$opts"
+  run gitlab_get_pull_request "$opts"
   assert_success
 
   local title body label_name assignee_login
@@ -158,12 +158,12 @@ setup() {
   assert_equal "$assignee_login" "alice"
 }
 
-@test "get_pull_request: returns failure when MR not found" {
+@test "gitlab_get_pull_request: returns failure when MR not found" {
   http_mock_enqueue '{"data":{"project":{"mergeRequest":null}}}'
 
   local opts='{"owner":"a","repo":"b","pr_number":"99","token":"gl-xxx"}'
 
-  run get_pull_request "$opts"
+  run gitlab_get_pull_request "$opts"
   assert_failure
   assert_output --partial "not found"
 }
@@ -181,13 +181,13 @@ setup() {
   assert_equal "$(jq -r '.iid' <<< "$vars")" "42"
 }
 
-@test "list_pr_comments: resolves a subgroup-aware endpoint from CI_PROJECT_PATH" {
+@test "gitlab_list_pr_comments: resolves a subgroup-aware endpoint from CI_PROJECT_PATH" {
   http_mock_enqueue '[]'
   export CI_PROJECT_PATH="group/sub/repo"
 
   # Caller passes no owner/repo (the pr-hygiene case): the manifest must
   # not collapse the nested path to a flat group%2Frepo.
-  run list_pr_comments '{"pr_number":"7","token":"gl-xxx"}'
+  run gitlab_list_pr_comments '{"pr_number":"7","token":"gl-xxx"}'
   assert_success
 
   run http_mock_request_log

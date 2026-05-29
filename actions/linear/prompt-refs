@@ -44,7 +44,7 @@ function main() {
   fi
 
   body="$(build_prompt)"
-  create_pr_comment "$options" "$body" > /dev/null
+  forge_create_pr_comment "$options" "$body" > /dev/null
   log "Posted Linear issue prompt on PR #${pr_number}"
 }
 
@@ -66,7 +66,7 @@ function already_prompted() {
   local options="$1"
   local comments matching
 
-  comments="$(list_pr_comments "$options")" || return 1
+  comments="$(forge_list_pr_comments "$options")" || return 1
   matching="$(jq_filter "$comments" ".body | contains(\"$__prompt_refs__MARKER\")")"
   (( $(jq_len "$matching") > 0 ))
 }

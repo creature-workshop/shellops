@@ -124,7 +124,7 @@ function post_conflict_comment() {
       local options
       # GitLab MRs and issues are both noteable: on MRs we use the
       # MR-scoped helper so the GID lookup hits the right resource.
-      options="$(jq_set "$(new_pull_request_options)" \
+      options="$(jq_set "$(forge_new_pull_request_options)" \
         '.pr_number' "$CI_COMMIT_PULL_REQUEST" \
         '.token' "$token")"
       gitlab_create_mr_comment "$options" "$body" \
