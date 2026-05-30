@@ -10,6 +10,27 @@ test:
   variables:
     SHELLOPS_FORGE: ""
   script:
-    - .scripts/has-bash-changes "$CI_MERGE_REQUEST_DIFF_BASE_SHA" HEAD || exit 0
+    # MR: diff against the merge base. Main/default-branch push: diff against the
+    # previous commit (CI_COMMIT_BEFORE_SHA). Missing/zero before-SHA → always run.
+    - |
+      if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ]; then
+        BASE="$CI_MERGE_REQUEST_DIFF_BASE_SHA"
+      elif [ -n "${CI_COMMIT_BEFORE_SHA:-}" ] \
+        && [ "$CI_COMMIT_BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+        BASE="$CI_COMMIT_BEFORE_SHA"
+      else
+        BASE=""
+      fi
+      if [ -n "$BASE" ]; then
+        set +e
+        .scripts/has-bash-changes "$BASE" HEAD
+        rc=$?
+        set -e
+        if [ "$rc" -eq 1 ]; then
+          echo "No bash changes in ${BASE}...HEAD — skipping bats."
+          exit 0
+        fi
+        [ "$rc" -eq 0 ] || exit "$rc"
+      fi
     - unset SHELLOPS_FORGE CI_MERGE_REQUEST_IID CI_MERGE_REQUEST_LABELS CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
     - test/lib/bats-core/bin/bats test/*.bats
