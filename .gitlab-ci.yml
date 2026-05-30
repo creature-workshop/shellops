@@ -24,7 +24,7 @@ stages:
 
 # Pull in shared job templates. fuzz-schedule.yml / publish.yml /
 # pull-request.yml define their own workflow blocks for consumer includes.
-# The underscore templates are included directly; fuzz.yml is regression only.
+# The underscore templates are included directly; fuzz-regression.yml is regression only.
 include:
   - local: /.gitlab-ci/_shellops.yml
   - local: /.gitlab-ci/_test.yml
@@ -38,7 +38,7 @@ include:
   - local: /.gitlab-ci/_plan-version.yml
   - local: /.gitlab-ci/_release.yml
   - local: /.gitlab-ci/_close-issues.yml
-  - local: /.gitlab-ci/fuzz.yml
+  - local: /.gitlab-ci/fuzz-regression.yml
 
 # release + close-issues are publish-only; gate them off MR pipelines.
 release:
