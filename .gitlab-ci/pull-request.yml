@@ -11,9 +11,9 @@ workflow:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
 
 stages:
-  - test
-  - lint
-  - check
+  - linting
+  - validation
+  - auditing
 
 include:
   - local: /.gitlab-ci/_shellops.yml

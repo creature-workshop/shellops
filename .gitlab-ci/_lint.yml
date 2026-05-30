@@ -5,7 +5,8 @@ include:
 
 lint:
   extends: .shellops
-  stage: lint
+  stage: linting
+  needs: []
   before_script:
     - apt-get update -qq
     - apt-get install -y --no-install-recommends jq sudo > /dev/null

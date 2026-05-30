@@ -18,10 +18,11 @@ workflow:
     - if: $CI_PIPELINE_SOURCE == "schedule"
 
 stages:
-  - test
-  - lint
-  - release
-  - post-release
+  - linting
+  - validation
+  - auditing
+  - publishing
+  - cleanup
 
 include:
   - local: /.gitlab-ci/_shellops.yml

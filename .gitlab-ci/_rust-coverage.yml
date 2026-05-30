@@ -5,7 +5,8 @@ include:
 
 "coverage rust":
   extends: .shellops-rust
-  stage: test
+  stage: validation
+  needs: []
   script:
     - ./action rust setup stable
     - ./action rust coverage engine

@@ -5,7 +5,8 @@ include:
 
 "lint rust":
   extends: .shellops-rust
-  stage: test
+  stage: linting
+  needs: []
   script:
     - ./action rust setup stable rustfmt clippy
     - ./action rust lint engine

@@ -17,11 +17,11 @@ workflow:
     - if: $CI_PIPELINE_SOURCE == "schedule"
 
 stages:
-  - test
-  - lint
-  - check
-  - release
-  - post-release
+  - linting
+  - validation
+  - auditing
+  - publishing
+  - cleanup
 
 # Pull in shared job templates. fuzz.yml/publish.yml/pull-request.yml
 # are skipped here (they define their own workflow: block for consumer

@@ -5,7 +5,8 @@ include:
 
 test:
   extends: .shellops
-  stage: test
+  stage: validation
+  needs: []
   variables:
     SHELLOPS_FORGE: ""
   script:

@@ -5,7 +5,7 @@ include:
 
 close-issues:
   extends: .shellops
-  stage: post-release
+  stage: cleanup
   variables:
     LINEAR_API_KEY: "$LINEAR_API_KEY"
     GIT_DEPTH: "0"
