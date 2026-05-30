@@ -1,7 +1,7 @@
 # Unit tests (bats).
 
 include:
-  - local: /.gitlab-ci/_base.yml
+  - local: /.gitlab-ci/_shellops.yml
 
 test:
   extends: .shellops

@@ -9,7 +9,6 @@
 # itself needs — jq to read ops.lock, sudo for the system package channel.
 #
 # Consumers include this file and extend the appropriate base per job.
-# The fuzz templates override `tags:` to pin the high-memory runner.
 
 variables:
   DEBIAN_FRONTEND: noninteractive
@@ -39,9 +38,9 @@ variables:
     CARGO_HOME: "$CI_PROJECT_DIR/.cargo"
     CARGO_TERM_COLOR: always
     CARGO_INCREMENTAL: "0"
-  # Shared Rust dependency/build cache for the engine jobs (test, coverage,
-  # security, lint). The fuzz jobs override this with their own key + corpus
-  # paths so the two cache scopes don't clobber each other.
+  # Shared Rust dependency/build cache for the engine jobs, keyed on
+  # Cargo.lock under the `rust-engine` prefix. Jobs that need a different
+  # cache scope (e.g. their own corpus paths) override `cache:` themselves.
   cache:
     key:
       files:

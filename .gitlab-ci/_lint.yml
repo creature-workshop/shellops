@@ -1,7 +1,7 @@
 # Shellcheck lint pass.
 
 include:
-  - local: /.gitlab-ci/_base.yml
+  - local: /.gitlab-ci/_shellops.yml
 
 lint:
   extends: .shellops

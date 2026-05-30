@@ -14,7 +14,7 @@
 # tag list if the runner is registered under a different name.
 
 include:
-  - local: /.gitlab-ci/_base.yml
+  - local: /.gitlab-ci/_shellops.yml
 
 variables:
   FUZZ_DURATION_MINUTES: "60"

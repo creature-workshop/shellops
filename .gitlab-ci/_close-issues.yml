@@ -1,7 +1,7 @@
 # Close mentioned Linear issues after a release.
 
 include:
-  - local: /.gitlab-ci/_base.yml
+  - local: /.gitlab-ci/_shellops.yml
 
 close-issues:
   extends: .shellops

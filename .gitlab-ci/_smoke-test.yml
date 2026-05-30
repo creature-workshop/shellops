@@ -1,10 +1,8 @@
-# shellops install/init smoke test.
-#
-# Validates that a freshly-init'd consumer project ends up with the
-# correct files and dispatcher behavior.
+# shellops install/init smoke test. The scenario itself lives in
+# test/e2e/smoke.sh; this job just runs it on the standard base image.
 
 include:
-  - local: /.gitlab-ci/_base.yml
+  - local: /.gitlab-ci/_shellops.yml
 
 smoke-test:
   extends: .shellops

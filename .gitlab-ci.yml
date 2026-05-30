@@ -27,7 +27,7 @@ stages:
 # are skipped here (they define their own workflow: block for consumer
 # includes). The underscore templates are included directly.
 include:
-  - local: /.gitlab-ci/_base.yml
+  - local: /.gitlab-ci/_shellops.yml
   - local: /.gitlab-ci/_test.yml
   - local: /.gitlab-ci/_lint.yml
   - local: /.gitlab-ci/_rust-lint.yml
@@ -56,13 +56,13 @@ release:
       optional: false
     - job: lint
       optional: false
-    - job: rust-lint
+    - job: "lint rust"
       optional: false
-    - job: rust-test
+    - job: "test rust"
       optional: false
-    - job: rust-security
+    - job: "security rust"
       optional: false
-    - job: rust-coverage
+    - job: "coverage rust"
       optional: false
     - job: smoke-test
       optional: false

@@ -1,9 +1,9 @@
 # Rust unit tests.
 
 include:
-  - local: /.gitlab-ci/_base.yml
+  - local: /.gitlab-ci/_shellops.yml
 
-rust-test:
+"test rust":
   extends: .shellops-rust
   stage: test
   script:

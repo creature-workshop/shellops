@@ -16,7 +16,7 @@ stages:
   - check
 
 include:
-  - local: /.gitlab-ci/_base.yml
+  - local: /.gitlab-ci/_shellops.yml
   - local: /.gitlab-ci/_test.yml
   - local: /.gitlab-ci/_lint.yml
   - local: /.gitlab-ci/_rust-lint.yml

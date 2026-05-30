@@ -5,7 +5,7 @@
 # tokens are not yet configured.
 
 include:
-  - local: /.gitlab-ci/_base.yml
+  - local: /.gitlab-ci/_shellops.yml
 
 pr-hygiene:
   extends: .shellops

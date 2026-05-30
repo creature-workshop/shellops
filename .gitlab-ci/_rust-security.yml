@@ -1,9 +1,9 @@
 # Cargo audit.
 
 include:
-  - local: /.gitlab-ci/_base.yml
+  - local: /.gitlab-ci/_shellops.yml
 
-rust-security:
+"security rust":
   extends: .shellops-rust
   stage: test
   script:
