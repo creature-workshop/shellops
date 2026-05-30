@@ -1,4 +1,4 @@
-# Main-build use case: default-branch push, manual/API triggers, release.
+# Main-build context: default-branch push, manual/API triggers, release.
 
 include:
   - local: /.gitlab-ci/domains/linting.yml

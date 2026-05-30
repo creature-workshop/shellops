@@ -11,4 +11,4 @@ stages:
 
 include:
   - local: /.gitlab-ci/_shellops.yml
-  - local: /.gitlab-ci/use-cases/code-review.yml
+  - local: /.gitlab-ci/contexts/code-review.yml

@@ -1,4 +1,4 @@
-# Code review use case: MR pipelines (linting, testing, auditing).
+# Code-review context: MR pipelines (linting, testing, auditing).
 
 include:
   - local: /.gitlab-ci/domains/linting.yml

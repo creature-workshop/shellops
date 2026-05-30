@@ -1,4 +1,4 @@
-# Scheduled use case: long-running fuzz exploration (cron only).
+# Scheduled context: long-running fuzz exploration (cron only).
 
 variables:
   FUZZ_DURATION_MINUTES: "60"

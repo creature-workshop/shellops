@@ -16,7 +16,7 @@ stages:
 
 include:
   - local: /.gitlab-ci/_shellops.yml
-  - local: /.gitlab-ci/use-cases/main-build.yml
+  - local: /.gitlab-ci/contexts/main-build.yml
 
 release:
   needs:

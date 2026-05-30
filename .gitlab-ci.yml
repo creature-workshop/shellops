@@ -1,6 +1,6 @@
 # Top-level GitLab CI for shellops (self-hosted canary).
 #
-# One root file imports every use case. Overlapping domains in code-review
+# One root file imports every context. Overlapping domains in code-review
 # and main-build define the same job names; GitLab merges them into one job
 # per name (later includes override keys).
 #
@@ -26,9 +26,9 @@ stages:
 
 include:
   - local: /.gitlab-ci/_shellops.yml
-  - local: /.gitlab-ci/use-cases/code-review.yml
-  - local: /.gitlab-ci/use-cases/main-build.yml
-  - local: /.gitlab-ci/use-cases/scheduled.yml
+  - local: /.gitlab-ci/contexts/code-review.yml
+  - local: /.gitlab-ci/contexts/main-build.yml
+  - local: /.gitlab-ci/contexts/scheduled.yml
 
 release:
   needs:
