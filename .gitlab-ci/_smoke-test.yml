@@ -6,6 +6,7 @@ include:
 
 smoke-test:
   extends: .shellops
-  stage: test
+  stage: validation
+  needs: []
   script:
     - test/e2e/smoke.sh

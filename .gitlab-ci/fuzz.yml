@@ -21,7 +21,8 @@ variables:
 
 .fuzz-base:
   extends: .shellops-rust
-  stage: test
+  stage: validation
+  needs: []
   tags:
     - fuzz-runner
   cache:

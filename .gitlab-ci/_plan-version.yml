@@ -9,7 +9,7 @@ include:
 
 plan-version:
   extends: .shellops
-  stage: check
+  stage: auditing
   allow_failure: true
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"

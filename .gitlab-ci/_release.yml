@@ -11,7 +11,7 @@ include:
 
 release:
   extends: .shellops
-  stage: release
+  stage: publishing
   variables:
     GIT_DEPTH: "0"
     GIT_STRATEGY: clone
