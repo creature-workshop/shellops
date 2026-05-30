@@ -1,11 +1,13 @@
 # Top-level GitLab CI for shellops (self-hosted canary).
 #
-# One root file: presets (layers/settings) then contexts (stage job bundles).
-# Overlapping stages in code-review and main-build merge by job name.
+# Each context (code-review, main-build, scheduled) is a self-contained
+# consumer entrypoint with its own workflow rules. This root file is the
+# shellops canary: it unions every context so one pipeline exercises them
+# all, overriding the per-context workflow with the union below.
 #
-# Submodule consumers vendor shellops at shell/.ops/ and include entrypoints
-# from that path (pull-request.yml, publish.yml)—not this file. Those
-# entrypoints carry their own workflow rules for the host repository.
+# Submodule consumers vendor shellops at shell/.ops/ and include a single
+# context entrypoint (contexts/code-review.yml, contexts/main-build.yml, or
+# contexts/scheduled.yml) from that path — not this file.
 
 workflow:
   rules:
@@ -24,32 +26,9 @@ stages:
   - cleanup
 
 include:
-  - local: /.gitlab-ci/presets/shellops.yml
   - local: /.gitlab-ci/contexts/code-review.yml
   - local: /.gitlab-ci/contexts/main-build.yml
   - local: /.gitlab-ci/contexts/scheduled.yml
-
-release:
-  needs:
-    - job: test
-      optional: false
-    - job: lint
-      optional: false
-    - job: "lint rust"
-      optional: false
-    - job: "test rust"
-      optional: false
-    - job: "security rust"
-      optional: false
-    - job: "coverage rust"
-      optional: false
-    - job: smoke-test
-      optional: false
-
-close-issues:
-  needs:
-    - job: release
-      optional: false
 
 variables:
   RELEASE_BUMP:
