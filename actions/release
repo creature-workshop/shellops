@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$SHELLOPS_DIR/.envrc"
+
+: <<'DOC'
+Release orchestration: sync labels, plan the next version, guard against a
+re-release, sync the per-language manifests, then commit/tag/push and publish.
+
+This is pure sequencing/gating over cli/* and sibling actions -- the GitLab
+release job just wires up the bot credentials and calls this. Each phase is a
+function so the flow reads top-to-bottom and short-circuits cleanly when no
+bump is due, rather than living as loose inline bash in the pipeline YAML.
+
+Environment:
+  RELEASE_BUMP        Bump type. "auto" (default) is label-driven; otherwise one
+                      of major/minor/patch/... to force a specific bump.
+  FORGE_ADMIN_TOKEN   Required. Bot token for label sync, the push, and publish.
+DOC
+
+USAGE="$(cat <<EOF
+Runs the release pipeline: plan, guard, sync, tag/push, and publish.
+
+Usage: action release [-h,--help]
+
+Environment:
+  RELEASE_BUMP        Bump type ("auto" by default; or major/minor/patch/...).
+  FORGE_ADMIN_TOKEN   Required. Bot token for label sync, push, and publish.
+EOF
+)"
+
+case "${1:-}" in
+  -h|--help) echo "$USAGE"; exit 0 ;;
+esac
+
+# Map RELEASE_BUMP onto a cli/git-bump flag; "auto"/empty stays label-driven.
+bump_flag() {
+  case "${RELEASE_BUMP:-auto}" in
+    ""|auto) ;;
+    *) printf -- '--%s' "$RELEASE_BUMP" ;;
+  esac
+}
+
+# Echo the planned version; non-zero exit means no bump is warranted.
+plan_version() {
+  local flag
+  flag="$(bump_flag)"
+  # Intentional word-split: empty -> no flag, otherwise a single --<bump> flag.
+  # shellcheck disable=SC2086
+  "$SHELLOPS_DIR/cli/git-bump" --dry-run $flag
+}
+
+# Sync the rust workspace versions to match the release version.
+sync_language_manifests() {
+  local version="$1"
+  "$SHELLOPS_DIR/action" rust setup stable
+  "$SHELLOPS_DIR/cli/sync-manifest" "$version"
+  "$SHELLOPS_DIR/action" rust sync-cargo-version \
+    --workspace --cargo-path engine/Cargo.toml "$version"
+}
+
+# Commit the bump, tag it, and push the branch + tag to the default branch.
+commit_tag_push() {
+  local version="$1"
+  "$SHELLOPS_DIR/cli/git-commit" -a -m "chore: bump to v${version} [skip ci]"
+  git tag -a "v${version}" -m "v${version}"
+  git push origin "HEAD:${CI_DEFAULT_BRANCH}" "v${version}"
+}
+
+main() {
+  "$SHELLOPS_DIR/action" forge sync-labels
+
+  local version
+  if ! version="$(plan_version)"; then
+    echo "No bump needed; skipping release."
+    return 0
+  fi
+  echo "Planned version: $version"
+
+  if ! "$SHELLOPS_DIR/action" git version-guard "v${version}"; then
+    echo "Tag already exists for v${version}; skipping release."
+    return 0
+  fi
+
+  sync_language_manifests "$version"
+  commit_tag_push "$version"
+  "$SHELLOPS_DIR/cli/publish-release"
+}
+
+main "$@"
