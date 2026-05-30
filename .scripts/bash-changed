@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Exits 0 if a git diff range touches any bash file, non-zero otherwise.
+# CI uses this to skip the bats suite on merge requests that change no bash.
+#
+# "bash" is decided the same way `cli/shellcheck` discovers files: a .bats or
+# .sh extension, or a `#!/...bash` shebang. shellcheck.json include/exclude is
+# honored so extensionless ops scripts count while submodules, coverage output,
+# and planning prototypes do not. Reading the shebang (not a static path list)
+# is deliberate: a fair bit of shellops is extensionless bash.
+#
+# Usage: bash-changed <base-ref> [head-ref]   (head-ref defaults to HEAD)
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJ="${PROJ:-$(cd "$SCRIPT_DIR/.." && pwd)}"
+CONFIG="$PROJ/shellcheck.json"
+
+USAGE="Usage: bash-changed <base-ref> [head-ref]"
+
+function main() {
+  local base="${1:-}" head="${2:-HEAD}"
+  [[ -n "$base" ]] || { echo "$USAGE" >&2; exit 2; }
+
+  local file
+  while IFS= read -r file; do
+    [[ -n "$file" ]] || continue
+    is_excluded "$file" && continue
+    if is_bash "$file" "$base"; then
+      echo "bash change detected: $file"
+      exit 0
+    fi
+  done < <(changed_files "$base" "$head")
+
+  echo "no bash changes in ${base}...${head}"
+  exit 1
+}
+
+# Files changed on the head side since it diverged from base (three-dot).
+function changed_files() {
+  local base="$1" head="$2"
+  git -C "$PROJ" diff --name-only "${base}...${head}"
+}
+
+function is_bash() {
+  local file="$1" base="$2"
+
+  if matches_config_list '.include' "$file"; then
+    return 0
+  fi
+
+  case "$file" in
+    *.bats | *.sh) return 0 ;;
+  esac
+
+  first_line "$file" "$base" | grep -qE '#!.*bash'
+}
+
+function is_excluded() {
+  local file="$1" dir
+  while IFS= read -r dir; do
+    [[ -n "$dir" ]] || continue
+    [[ "$file" == "$dir" || "$file" == "$dir"/* ]] && return 0
+  done < <(exclude_paths)
+  return 1
+}
+
+function exclude_paths() {
+  echo ".git"
+  submodule_paths
+  config_list '.exclude'
+}
+
+function submodule_paths() {
+  [[ -f "$PROJ/.gitmodules" ]] || return 0
+  git -C "$PROJ" config --file "$PROJ/.gitmodules" --get-regexp 'submodule\..*\.path' \
+    | awk '{print $2}'
+}
+
+# First line from the working tree, falling back to the base blob for files
+# deleted in the diff so a removed bash script still counts.
+function first_line() {
+  local file="$1" base="$2"
+  if [[ -f "$PROJ/$file" ]]; then
+    head -n1 -- "$PROJ/$file"
+  else
+    git -C "$PROJ" show "${base}:${file}" 2>/dev/null | head -n1
+  fi
+}
+
+function config_list() {
+  local key="$1"
+  [[ -f "$CONFIG" ]] || return 0
+  # Degrade gracefully where jq is absent: submodules are still excluded via
+  # .gitmodules, so the worst case is running tests we could have skipped.
+  command -v jq >/dev/null || return 0
+  jq -r "$key // [] | .[]" "$CONFIG"
+}
+
+function matches_config_list() {
+  local key="$1" file="$2" entry
+  while IFS= read -r entry; do
+    [[ -n "$entry" ]] || continue
+    [[ "$file" == "$entry" || "$file" == "$entry"/* ]] && return 0
+  done < <(config_list "$key")
+  return 1
+}
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi
