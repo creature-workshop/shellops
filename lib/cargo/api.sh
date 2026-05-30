@@ -450,7 +450,7 @@ function cargo_workspace_validate_versions() {
   jq_foreach __cargo__validate_one_dep "$internal_deps" "$expected_version"
 
   if [[ $__CARGO__VALIDATE_VIOLATIONS -gt 0 ]]; then
-    hint "run \`shell/action rust sync-cargo-version --workspace ${expected_version}\`"
+    hint "run \`shell/action cargo sync-version --workspace ${expected_version}\`"
     unset __CARGO__VALIDATE_VIOLATIONS
     return 1
   fi

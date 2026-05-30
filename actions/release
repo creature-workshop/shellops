@@ -54,7 +54,7 @@ sync_language_manifests() {
   local version="$1"
   "$SHELLOPS_DIR/action" rust setup stable
   "$SHELLOPS_DIR/cli/sync-manifest" "$version"
-  "$SHELLOPS_DIR/action" rust sync-cargo-version \
+  "$SHELLOPS_DIR/action" cargo sync-version \
     --workspace --cargo-path engine/Cargo.toml "$version"
 }
 
