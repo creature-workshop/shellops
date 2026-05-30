@@ -1,5 +1,17 @@
 {
   "system": {
+    "git": {
+      "version": "latest"
+    },
+    "ca-certificates": {
+      "version": "latest"
+    },
+    "curl": {
+      "version": "latest"
+    },
+    "jq": {
+      "version": "latest"
+    },
     "shellcheck": {
       "version": "0.9.0"
     },
@@ -7,7 +19,16 @@
       "postinstall": ".scripts/shim_direnv.sh"
     },
     "build-essential": {
-      "version": ""
+      "version": "latest"
+    },
+    "openssh-client": {
+      "version": "latest"
+    },
+    "pkg-config": {
+      "version": "latest"
+    },
+    "libssl-dev": {
+      "version": "latest"
     }
   },
   "script": {

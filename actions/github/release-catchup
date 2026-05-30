@@ -27,7 +27,7 @@ Environment:
 EOF
 )"
 
-import "$SHELLOPS_DIR/lib/github.api.sh"
+import "$SHELLOPS_DIR/lib/github/api.sh"
 
 RUN_POLL_ATTEMPTS=10
 RUN_POLL_INTERVAL=5

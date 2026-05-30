@@ -580,8 +580,10 @@ Concatenates two JSON arrays.
 Usage: jq_concat "$array_a" "$array_b"
 DOC
 function jq_concat() {
-  local a="$1" b="$2"
-  jq -c --argjson b "$b" '. + $b' <<< "$a"
+  # Stream both arrays through stdin (slurped) rather than passing one via
+  # --argjson on argv: large arrays (e.g. a fully paginated comment list)
+  # can exceed ARG_MAX and make jq fail with "Argument list too long".
+  jq -cs '.[0] + .[1]' <<< "$(printf '%s\n%s' "$1" "$2")"
 }
 
 :<<'DOC'

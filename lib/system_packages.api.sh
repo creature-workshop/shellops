@@ -34,6 +34,7 @@ DOC
 declare -gA __system_packages__config=(
   [apt~detect]="apt"
   [apt~exists]="apt-cache show"
+  [apt~installed]="dpkg -s"
   [apt~install]="sudo apt install -y"
   [apt~remove]="sudo apt remove -y"
   [apt~update]="sudo apt update"
@@ -42,12 +43,14 @@ declare -gA __system_packages__config=(
 
   [brew~detect]="brew"
   [brew~exists]="brew info"
+  [brew~installed]="brew list --versions"
   [brew~install]="brew install"
   [brew~remove]="brew uninstall"
   [brew~update]="brew update"
 
   [dnf~detect]="dnf"
   [dnf~exists]="dnf info"
+  [dnf~installed]="rpm -q"
   [dnf~install]="sudo dnf install -y"
   [dnf~remove]="sudo dnf remove -y"
   [dnf~update]="sudo dnf check-update || true"
@@ -56,6 +59,7 @@ declare -gA __system_packages__config=(
 
   [pacman~detect]="pacman"
   [pacman~exists]="pacman -Si"
+  [pacman~installed]="pacman -Q"
   [pacman~install]="sudo pacman -S --noconfirm"
   [pacman~remove]="sudo pacman -R --noconfirm"
   [pacman~update]="sudo pacman -Sy"
@@ -481,10 +485,48 @@ function system_packages_exists() {
   return 1
 }
 
+: <<'DOC'
+Returns success when the package is actually installed on the system.
+
+This differs from system_packages_exists, which only reports whether a
+package is *available* in a configured repo (e.g. apt-cache show). Install
+skip-logic must query the installed-package database (dpkg/rpm/pacman/brew),
+otherwise every repo-known package looks "installed" and is never installed.
+
+Usage: system_packages_installed git
+DOC
+function system_packages_installed() {
+  local package="$1"
+  local manager normalized cmd
+
+  if [[ "$package" == "build-essential" ]] && command -v cc >/dev/null 2>&1; then
+    return 0
+  fi
+
+  __system_packages__detect_distro || return 1
+  normalized=$(__system_packages__normalize_build_tool "$package")
+
+  for manager in "${__system_packages__available[@]}"; do
+    cmd=$(__system_packages__cfg "$manager" "installed")
+    [[ -z "$cmd" ]] && continue
+
+    if $cmd "$normalized" >/dev/null 2>&1; then
+      return 0
+    fi
+  done
+
+  return 1
+}
+
 function system_packages_install() {
   local package="$1"
   local version="${2:-}"
   local manager
+
+  # An explicit "latest" in the lockfile means "newest available", same
+  # as leaving the version empty. Normalize it so we don't probe the host
+  # manager for a literal version string of "latest".
+  [[ "$version" == "latest" ]] && version=""
 
   if [[ "$package" == "build-essential" ]] && command -v cc >/dev/null 2>&1; then
     return 0

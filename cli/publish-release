@@ -13,12 +13,14 @@ Arguments:
 Flags:
   --artifacts <f> Load artifact paths from a JSON array file (e.g. artifacts.json).
   -d, --dry-run   Puts together a dry run of a release for review.
-  -g, --github    Publish to GitHub instead of Forgejo.
+  -g, --github    Publish to GitHub instead of the selected forge.
   -h, --help      Show this help text.
 
 Environment:
-  FORGE_ADMIN_TOKEN   Required (Forgejo mode). API token for Forgejo release creation.
-  GITHUB_TOKEN    Required (GitHub mode). API token for GitHub release creation.
+  SHELLOPS_FORGE      Selects the active forge: "forgejo" (default) or "gitlab".
+                      The -g/--github flag overrides this and publishes to GitHub.
+  FORGE_ADMIN_TOKEN   Required (Forgejo and GitLab modes). API token for release creation.
+  GITHUB_TOKEN        Required (GitHub mode). API token for GitHub release creation.
 
 EOF
 )"
@@ -31,8 +33,8 @@ FLAG_ARTIFACTS_FILE=""
 import \
   "$SHELLOPS_DIR/lib/manifest.api.sh" \
   "$SHELLOPS_DIR/lib/versions.api.sh" \
-  "$SHELLOPS_DIR/lib/forgejo.api.sh" \
-  "$SHELLOPS_DIR/lib/github.api.sh" \
+  "$SHELLOPS_DIR/lib/forge/api.sh" \
+  "$SHELLOPS_DIR/lib/github/api.sh" \
   "$SHELLOPS_DIR/lib/markdown.api.sh" \
   "$SHELLOPS_DIR/lib/releases.api.sh" \
   "$SHELLOPS_DIR/lib/tarball/api.sh" \
@@ -70,9 +72,13 @@ function main() {
 
   if [[ $FLAG_GITHUB = true ]]; then
     publish_github "$tag" "$title" "$body" "$prerelease"
-  else
-    publish "$tag" "$title" "$body" "$prerelease"
+    return
   fi
+
+  case "$(forge_selected)" in
+    gitlab) publish_gitlab "$tag" "$title" "$body" "$prerelease" ;;
+    *)      publish "$tag" "$title" "$body" "$prerelease" ;;
+  esac
 }
 
 function parse_args() {
@@ -114,7 +120,7 @@ function require_token() {
   fi
 
   if [[ -z "${FORGE_ADMIN_TOKEN:-}" ]]; then
-    error "FORGE_ADMIN_TOKEN is not set. Cannot create release."
+    error "FORGE_ADMIN_TOKEN is not set. Cannot create release (SHELLOPS_FORGE=$(forge_selected))."
     exit 1
   fi
 }
@@ -188,13 +194,21 @@ function format_date() {
 
 function build_github_body() {
   local tag="$1"
-  local org repo forgejo_base
+  local org repo canonical_base
 
   org="$(manifest_get org)"
   repo="$(manifest_get repo)"
-  forgejo_base="${FORGEJO_API_BASE:-https://creature-workshop.kernelle-soft.com}"
 
-  echo "See full release notes at ${forgejo_base}/${org}/${repo}/releases/tag/${tag}"
+  # GitHub releases point back at the canonical forge for full notes.
+  # During the GitLab cutover the canonical URL flips from FORGEJO to
+  # GITLAB; honor SHELLOPS_FORGE here so the GitHub mirror link stays
+  # accurate in both worlds.
+  case "$(forge_selected)" in
+    gitlab) canonical_base="${GITLAB_API_BASE:-${CI_SERVER_URL:-https://forge.creature-workshop.com}}" ;;
+    *)      canonical_base="${FORGEJO_API_BASE:-https://creature-workshop.kernelle-soft.com}" ;;
+  esac
+
+  echo "See full release notes at ${canonical_base}/${org}/${repo}/releases/tag/${tag}"
 }
 
 # ==========================================================================
@@ -248,7 +262,7 @@ function publish() {
   local tag="$1" title="$2" body="$3" prerelease="$4"
 
   local release_args release_result release_id
-  release_args="$(jq_set "$(new_release_options)" \
+  release_args="$(jq_set "$(forge_new_release_options)" \
     '.tag_name' "$tag" \
     '.name'     "$title" \
     '.body'     "$body" \
@@ -256,7 +270,7 @@ function publish() {
     '.token'    "$FORGE_ADMIN_TOKEN"
   )"
 
-  release_result="$(create_release "$release_args")"
+  release_result="$(forge_create_release "$release_args")"
   release_id="$(jq_get "$release_result" '.id')"
 
   if [[ -z "$release_id" || "$release_id" == "null" ]]; then
@@ -275,7 +289,7 @@ function upload_artifacts() {
   for artifact in ${ARG_ARTIFACTS[@]+"${ARG_ARTIFACTS[@]}"}; do
     local filename="${artifact##*/}"
     local upload_args
-    upload_args="$(jq_set "$(new_upload_options)" \
+    upload_args="$(jq_set "$(forge_new_upload_options)" \
       '.release_id' "$release_id" \
       '.filename'   "$filename" \
       '.filepath'   "$artifact" \
@@ -283,7 +297,53 @@ function upload_artifacts() {
     )"
 
     log "Uploading $filename..."
-    upload_artifact "$upload_args"
+    forge_upload_artifact "$upload_args"
+  done
+}
+
+function publish_gitlab() {
+  local tag="$1" title="$2" body="$3" prerelease="$4"
+
+  # GitLab does not natively support "prerelease". We still pass it
+  # through forge_new_release_options for shape parity, but the GitLab API
+  # client silently drops it. See lib/gitlab/api.sh gitlab_create_release.
+  local release_args release_result release_id
+  release_args="$(jq_set "$(forge_new_release_options)" \
+    '.tag_name'   "$tag" \
+    '.name'       "$title" \
+    '.body'       "$body" \
+    '.prerelease' "$prerelease" \
+    '.token'      "$FORGE_ADMIN_TOKEN"
+  )"
+
+  release_result="$(forge_create_release "$release_args")"
+  release_id="$(jq_get "$release_result" '.id')"
+
+  if [[ -z "$release_id" || "$release_id" == "null" ]]; then
+    error "Failed to create GitLab release. Response:"
+    error "$(jq_dump "$release_result")"
+    exit 1
+  fi
+
+  info "Created GitLab release $tag (id: $release_id)"
+  upload_artifacts_gitlab "$tag"
+}
+
+function upload_artifacts_gitlab() {
+  local tag="$1"
+
+  for artifact in ${ARG_ARTIFACTS[@]+"${ARG_ARTIFACTS[@]}"}; do
+    local filename="${artifact##*/}"
+    local upload_args
+    upload_args="$(jq_set "$(forge_new_upload_options)" \
+      '.tag_name' "$tag" \
+      '.filename' "$filename" \
+      '.filepath' "$artifact" \
+      '.token'    "$FORGE_ADMIN_TOKEN"
+    )"
+
+    log "Uploading $filename to GitLab..."
+    forge_upload_artifact "$upload_args"
   done
 }
 

@@ -1,0 +1,11 @@
+# Rust fmt + clippy.
+
+include:
+  - local: /.gitlab-ci/_shellops.yml
+
+"lint rust":
+  extends: .shellops-rust
+  stage: test
+  script:
+    - ./action rust setup stable rustfmt clippy
+    - ./action rust lint engine

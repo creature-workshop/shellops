@@ -14,9 +14,9 @@ Errors are logged but never fail the pipeline.
 DOC
 
 import \
-  "$SHELLOPS_DIR/lib/forgejo.api.sh" \
   "$SHELLOPS_DIR/lib/manifest.api.sh" \
-  "$SHELLOPS_DIR/lib/linear.api.sh"
+  "$SHELLOPS_DIR/lib/linear.api.sh" \
+  "$SHELLOPS_DIR/lib/forge/api.sh"
 
 __close_mentioned__NULL_SHA="0000000000000000000000000000000000000000"
 __close_mentioned__FALLBACK_DEPTH=10
@@ -110,14 +110,14 @@ function gather_pr_text() {
   local pr_opts pr_json comment_opts comments
 
   pr_opts="$(jq_set "$forge_options" '.pr_number' "$pr_num")"
-  pr_json="$(get_pull_request "$pr_opts" 2>/dev/null)" || true
+  pr_json="$(forge_get_pull_request "$pr_opts" 2>/dev/null)" || true
   if jq_defined "$pr_json"; then
     jq_get "$pr_json" '.title'
     jq_get "$pr_json" '.body'
   fi
 
-  comment_opts="$(jq_set "$forge_options" '.issue_number' "$pr_num")"
-  comments="$(forgejo_list_comments "$comment_opts" 2>/dev/null)" || true
+  comment_opts="$(jq_set "$forge_options" '.pr_number' "$pr_num")"
+  comments="$(forge_list_pr_comments "$comment_opts" 2>/dev/null)" || true
   if jq_defined "$comments"; then
     local bodies
     bodies="$(jq_filter "$(jq_pluck "$comments" '.body')" '. != null')"

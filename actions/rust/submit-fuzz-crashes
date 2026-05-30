@@ -136,14 +136,14 @@ function create_crash_pr() {
   local target="$1" branch="$2" base="$3" corpus_dir="$4"
   local title body assignees labels options result url
 
-  import "$SHELLOPS_DIR/lib/forgejo.api.sh"
+  import "$SHELLOPS_DIR/lib/forgejo/api.sh"
 
   title="test: add $target fuzz crash regression"
   body="$(crash_pr_body "$target" "$corpus_dir")"
   assignees="$(fuzz_crash_pr_assignees)"
   labels="$(fuzz_crash_pr_labels "$FORGE_ADMIN_TOKEN")"
 
-  options="$(jq_set "$(new_pull_request_options)" \
+  options="$(jq_set "$(forge_new_pull_request_options)" \
     '.title' "$title" \
     '.head' "$branch" \
     '.base' "$base" \
@@ -178,7 +178,7 @@ function fuzz_crash_pr_labels() {
   fi
 
   local label_options labels ids
-  label_options="$(jq_set "$(new_label_options)" '.token' "$token")"
+  label_options="$(jq_set "$(forge_new_label_options)" '.token' "$token")"
   labels="$(forgejo_list_labels "$label_options")"
   ids="[]"
 

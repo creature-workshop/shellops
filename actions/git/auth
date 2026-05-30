@@ -6,20 +6,33 @@ token="${2:?usage: git-auth <user> <token>}"
 
 origin_url="$(git remote get-url origin)"
 
-# actions/checkout injects an Authorization extraheader using the runner's
-# internal task token. Forgejo's basic auth checks task tokens BEFORE personal
-# access tokens, so the extraheader causes Forgejo to resolve the push as its
-# virtual "actions user" (UID -2) instead of the intended user. This breaks
-# branch protection checks. Strip all extraheader variants to ensure our
-# URL-embedded credentials are what Forgejo actually sees.
-proto="${origin_url%%://*}"
-host="${origin_url#*://}"
-host="${host%%/*}"
-server_url="${proto}://${host}"
+# Authenticate pushes as $user via an HTTP Authorization extraheader (HTTP
+# Basic with the bot's access token) instead of embedding the token in the
+# remote URL. Keeping the token out of the URL means it never lands in
+# .git/config's remote or shows up in `git remote -v` / a `set -x` trace.
+#
+# Forge-neutral. We first strip whatever credential the runner pre-seeded:
+#   - GitLab CI clones with a gitlab-ci-token:<job-token>@host URL, so we
+#     rebuild the remote without the embedded credentials.
+#   - Forgejo Actions' checkout injects its own Authorization extraheader,
+#     and Forgejo's basic auth checks that runner task token BEFORE personal
+#     access tokens -- leaving it in place resolves the push as the virtual
+#     "actions" user (UID -2) and trips branch protection. Drop it.
+#
+# https:// is assumed for the origin (the only scheme our CI clones over).
+rest="${origin_url#https://}"   # [user:tok@]host/group/.../repo.git
+authority="${rest%%/*}"         # [user:tok@]host
+path="${rest#"$authority"}"     # /group/.../repo.git
+bare_host="${authority##*@}"    # host
+server_url="https://${bare_host}"
 
 git config --unset-all "http.${origin_url}.extraheader" 2>/dev/null || true
 git config --unset-all "http.${server_url}/.extraheader" 2>/dev/null || true
 git config --unset-all "http.extraheader" 2>/dev/null || true
 
-auth_url="${origin_url/https:\/\//https:\/\/${user}:${token}@}"
-git remote set-url origin "$auth_url"
+# Clean, credential-free remote URL.
+git remote set-url origin "${server_url}${path}"
+
+# Attach the bot credentials as a server-scoped Authorization header.
+auth_b64="$(printf '%s' "${user}:${token}" | base64 | tr -d '\n')"
+git config "http.${server_url}/.extraheader" "Authorization: Basic ${auth_b64}"

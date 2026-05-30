@@ -1,0 +1,18 @@
+# PR/MR hygiene check.
+#
+# Runs only on merge request pipelines. Requires BLIZZ_TOKEN and
+# BLIZZ_PR_TOKEN CI/CD variables; allowed to fail gracefully if
+# tokens are not yet configured.
+
+include:
+  - local: /.gitlab-ci/_shellops.yml
+
+pr-hygiene:
+  extends: .shellops
+  stage: check
+  allow_failure: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  script:
+    - ./action linear prompt-refs
+    - cli/pr-hygiene

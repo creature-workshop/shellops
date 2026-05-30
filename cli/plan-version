@@ -14,7 +14,7 @@ DOC
 
 import \
   "$SHELLOPS_DIR/lib/bump.api.sh" \
-  "$SHELLOPS_DIR/lib/forgejo.api.sh"
+  "$SHELLOPS_DIR/lib/forge/api.sh"
 
 USAGE="$(cat <<EOF
 Plans the next version from PR labels and updates manifest.json.
@@ -22,14 +22,22 @@ Plans the next version from PR labels and updates manifest.json.
 Usage: ops plan-version [-h,--help]
 
 Environment:
-  CI_COMMIT_PULL_REQUEST          Pull request number
+  CI_COMMIT_PULL_REQUEST          Pull request (or merge request) number
   CI_COMMIT_PULL_REQUEST_LABELS   Comma-separated label names
+  SHELLOPS_FORGE                  Active forge for conflict-comment posting
+                                  (\"forgejo\" or \"gitlab\"). Defaults to forgejo.
+  FORGE_PR_TOKEN                  PR/MR bot token used to post conflict comments.
+                                  Falls back to FORGEJO_PR_TOKEN for back-compat.
 
-  These are auto-detected from GitHub Actions event context if not
-  already set.
+  CI_COMMIT_PULL_REQUEST and *_LABELS are auto-detected from GitHub
+  Actions / GitLab CI event context if not already set.
 
 EOF
 )"
+
+function __plan_version__pr_token() {
+  printf '%s\n' "${FORGE_PR_TOKEN:-${FORGEJO_PR_TOKEN:-}}"
+}
 
 function main() {
   parse_args "$@"
@@ -70,6 +78,15 @@ function read_labels() {
 }
 
 function try_auto_detect_labels() {
+  # GitLab CI already exports CI_MERGE_REQUEST_IID / CI_MERGE_REQUEST_LABELS;
+  # map them onto our forge-agnostic names without overwriting an explicit set.
+  if [[ -n "${CI_MERGE_REQUEST_IID:-}" ]]; then
+    CI_COMMIT_PULL_REQUEST="${CI_COMMIT_PULL_REQUEST:-$CI_MERGE_REQUEST_IID}"
+    CI_COMMIT_PULL_REQUEST_LABELS="${CI_COMMIT_PULL_REQUEST_LABELS:-${CI_MERGE_REQUEST_LABELS:-}}"
+    export CI_COMMIT_PULL_REQUEST CI_COMMIT_PULL_REQUEST_LABELS
+    return
+  fi
+
   if [[ -z "${GITHUB_ACTIONS:-}" || -z "${GITHUB_EVENT_PATH:-}" ]]; then
     return
   fi
@@ -92,20 +109,36 @@ function update_manifest() {
 
 function post_conflict_comment() {
   local labels="$1"
+  local token
+  token="$(__plan_version__pr_token)"
 
-  if [[ -z "${CI_COMMIT_PULL_REQUEST:-}" || -z "${FORGEJO_PR_TOKEN:-}" ]]; then
+  if [[ -z "${CI_COMMIT_PULL_REQUEST:-}" || -z "$token" ]]; then
     return
   fi
 
   local body
   body="$(format_conflict_message "$labels")"
 
-  local options
-  options="$(jq_set "{}" \
-    '.issue_number' "$CI_COMMIT_PULL_REQUEST" \
-    '.token' "$FORGEJO_PR_TOKEN")"
-
-  forgejo_create_comment "$options" "$body" || log "Warning: failed to post conflict comment"
+  case "$(forge_selected)" in
+    gitlab)
+      local options
+      # GitLab MRs and issues are both noteable: on MRs we use the
+      # MR-scoped helper so the GID lookup hits the right resource.
+      options="$(jq_set "$(forge_new_pull_request_options)" \
+        '.pr_number' "$CI_COMMIT_PULL_REQUEST" \
+        '.token' "$token")"
+      gitlab_create_mr_comment "$options" "$body" \
+        || warn "Failed to post conflict comment"
+      ;;
+    *)
+      local options
+      options="$(jq_set "{}" \
+        '.issue_number' "$CI_COMMIT_PULL_REQUEST" \
+        '.token' "$token")"
+      forgejo_create_comment "$options" "$body" \
+        || warn "Failed to post conflict comment"
+      ;;
+  esac
 }
 
 function format_conflict_message() {

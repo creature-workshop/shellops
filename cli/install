@@ -255,7 +255,7 @@ function __tools_api__skip_installed() {
 
   channel=$(jq_get "$resolver" ".registry.\"$tool\".channel")
   if [[ "$channel" == "system" ]]; then
-    if system_packages_exists "$tool"; then
+    if system_packages_installed "$tool"; then
       log "  $tool: already installed, skipping"
       return 0
     fi
@@ -275,7 +275,7 @@ function __tools_api__skip_not_installed() {
 
   channel=$(jq_get "$resolver" ".registry.\"$tool\".channel")
   if [[ "$channel" == "system" ]]; then
-    if ! system_packages_exists "$tool"; then
+    if ! system_packages_installed "$tool"; then
       log "  $tool: not installed, skipping"
       return 0
     fi

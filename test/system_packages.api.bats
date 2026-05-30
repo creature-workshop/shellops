@@ -285,6 +285,63 @@ setup() {
 }
 
 # ==========================================================================
+# installed
+# ==========================================================================
+
+@test "installed: returns success when a manager reports the package installed" {
+  __system_packages__detected=true
+  __system_packages__available=("apt")
+
+  function __system_packages__cfg() { echo "true"; }
+
+  system_packages_installed "git"
+}
+
+@test "installed: returns failure when no manager reports it installed" {
+  __system_packages__detected=true
+  __system_packages__available=("apt")
+
+  function __system_packages__cfg() { echo "false"; }
+
+  run system_packages_installed "ghost"
+  assert_failure
+}
+
+@test "installed: queries the installed db, not repo availability" {
+  __system_packages__detected=true
+  __system_packages__available=("apt")
+
+  # A package available in the repo but not installed must not be reported
+  # as installed (this is the regression that made ops install a no-op).
+  function __system_packages__package_exists() { return 0; }
+  function __system_packages__cfg() { echo "false"; }
+
+  run system_packages_installed "git"
+  assert_failure
+}
+
+@test "installed: succeeds if any available manager reports installed" {
+  __system_packages__detected=true
+  __system_packages__available=("apt" "brew")
+
+  function __system_packages__cfg() {
+    case "$1" in
+      apt) echo "false" ;;
+      *) echo "true" ;;
+    esac
+  }
+
+  system_packages_installed "jq"
+}
+
+@test "installed: build-essential satisfied when cc present" {
+  function command() { [[ "$2" == "cc" ]]; }
+  export -f command
+
+  system_packages_installed "build-essential"
+}
+
+# ==========================================================================
 # remove / update
 # ==========================================================================
 

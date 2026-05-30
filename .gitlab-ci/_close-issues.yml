@@ -1,0 +1,14 @@
+# Close mentioned Linear issues after a release.
+
+include:
+  - local: /.gitlab-ci/_shellops.yml
+
+close-issues:
+  extends: .shellops
+  stage: post-release
+  variables:
+    LINEAR_API_KEY: "$LINEAR_API_KEY"
+    GIT_DEPTH: "0"
+    GIT_STRATEGY: clone
+  script:
+    - ./action linear close-mentioned-issues

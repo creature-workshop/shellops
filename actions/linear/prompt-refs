@@ -12,8 +12,8 @@ Skips if Blizz has already posted a prompt comment on this PR.
 DOC
 
 import \
-  "$SHELLOPS_DIR/lib/forgejo.api.sh" \
-  "$SHELLOPS_DIR/lib/manifest.api.sh"
+  "$SHELLOPS_DIR/lib/manifest.api.sh" \
+  "$SHELLOPS_DIR/lib/forge/api.sh"
 
 __prompt_refs__MARKER="<!-- blizz:linear-prompt -->"
 
@@ -28,13 +28,15 @@ function main() {
     exit 1
   fi
 
-  token="${FORGE_ADMIN_TOKEN:-}"
+  # Posting an MR/PR comment is a PR-context operation, so it uses the
+  # PR bot token. Fall back to the admin token for back-compat.
+  token="${FORGE_PR_TOKEN:-${FORGE_ADMIN_TOKEN:-}}"
   if [[ -z "$token" ]]; then
-    error "FORGE_ADMIN_TOKEN is not set"
-    exit 1
+    warn "FORGE_PR_TOKEN is not set, skipping prompt-refs."
+    return 0
   fi
 
-  options="$(jq_set '{}' '.issue_number' "$pr_number" '.token' "$token")"
+  options="$(jq_set '{}' '.pr_number' "$pr_number" '.token' "$token")"
 
   if already_prompted "$options"; then
     log "Blizz prompt already posted on PR #${pr_number}, skipping."
@@ -42,11 +44,16 @@ function main() {
   fi
 
   body="$(build_prompt)"
-  forgejo_create_comment "$options" "$body" > /dev/null
+  forge_create_pr_comment "$options" "$body" > /dev/null
   log "Posted Linear issue prompt on PR #${pr_number}"
 }
 
 function detect_pr_number() {
+  if [[ -n "${CI_MERGE_REQUEST_IID:-}" ]]; then
+    printf '%s\n' "$CI_MERGE_REQUEST_IID"
+    return
+  fi
+
   [[ -z "${GITHUB_EVENT_PATH:-}" ]] && return
   [[ ! -f "$GITHUB_EVENT_PATH" ]] && return
 
@@ -59,7 +66,7 @@ function already_prompted() {
   local options="$1"
   local comments matching
 
-  comments="$(forgejo_list_comments "$options")" || return 1
+  comments="$(forge_list_pr_comments "$options")" || return 1
   matching="$(jq_filter "$comments" ".body | contains(\"$__prompt_refs__MARKER\")")"
   (( $(jq_len "$matching") > 0 ))
 }
@@ -88,7 +95,7 @@ function detect_branch_ref() {
   local team_key="$1"
   local branch upper_branch pattern
 
-  branch="${GITHUB_HEAD_REF:-}"
+  branch="${GITHUB_HEAD_REF:-${CI_MERGE_REQUEST_SOURCE_BRANCH_NAME:-}}"
   [[ -z "$branch" ]] && return
   [[ -z "$team_key" ]] && return
 

@@ -1,0 +1,11 @@
+# Cargo audit.
+
+include:
+  - local: /.gitlab-ci/_shellops.yml
+
+"security rust":
+  extends: .shellops-rust
+  stage: test
+  script:
+    - ./action rust setup stable
+    - ./action rust security engine

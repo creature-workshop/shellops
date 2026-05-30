@@ -1,0 +1,58 @@
+# Base hidden templates used by every shellops GitLab CI job.
+#
+# .shellops: general jobs (ubuntu:22.04)
+# .shellops-rust: Rust jobs (rust:1.85-bookworm, adds pkg-config/libssl-dev)
+#
+# shellops is the operations toolchain: system tools (git, curl, openssh,
+# build-essential, ...) are declared in ops.lock and installed by
+# `ops install`. The image bootstrap installs only what the installer
+# itself needs — jq to read ops.lock, sudo for the system package channel.
+#
+# Consumers include this file and extend the appropriate base per job.
+
+variables:
+  DEBIAN_FRONTEND: noninteractive
+
+.shellops:
+  image: ubuntu:22.04
+  variables:
+    SHELLOPS_FORGE: gitlab
+    PROJ: "$CI_PROJECT_DIR"
+    SHELLOPS_DIR: "$CI_PROJECT_DIR"
+    # Bot tokens mapped from the project's masked CI/CD variables onto the
+    # generic forge names. These pipeline templates are all first-party, so
+    # exposing them to every job is acceptable.
+    FORGE_ADMIN_TOKEN: "$BLIZZ_TOKEN"
+    FORGE_PR_TOKEN: "$BLIZZ_PR_TOKEN"
+  before_script:
+    - apt-get update -qq
+    - apt-get install -y --no-install-recommends jq sudo > /dev/null
+    - ./cli/install git ca-certificates curl build-essential openssh-client
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+    - git submodule update --init --recursive --depth 1 || true
+
+.shellops-rust:
+  extends: .shellops
+  image: rust:1.85-bookworm
+  variables:
+    CARGO_HOME: "$CI_PROJECT_DIR/.cargo"
+    CARGO_TERM_COLOR: always
+    CARGO_INCREMENTAL: "0"
+  # Shared Rust dependency/build cache for the engine jobs, keyed on
+  # Cargo.lock under the `rust-engine` prefix. Jobs that need a different
+  # cache scope (e.g. their own corpus paths) override `cache:` themselves.
+  cache:
+    key:
+      files:
+        - engine/Cargo.lock
+      prefix: rust-engine
+    paths:
+      - .cargo/registry
+      - .cargo/git
+      - engine/target
+  before_script:
+    - apt-get update -qq
+    - apt-get install -y --no-install-recommends jq sudo > /dev/null
+    - ./cli/install git ca-certificates curl openssh-client pkg-config libssl-dev
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+    - git submodule update --init --recursive --depth 1 || true

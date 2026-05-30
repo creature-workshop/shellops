@@ -2,7 +2,8 @@
 
 :<<'DOC'
 GitHub API client for releases.
-Mirrors the interface of forgejo.api.sh but targets api.github.com.
+Mirrors the interface of the Forgejo backend (lib/forgejo/api.sh) but
+targets api.github.com.
 DOC
 
 import "$SHELLOPS_DIR/lib/manifest.api.sh"

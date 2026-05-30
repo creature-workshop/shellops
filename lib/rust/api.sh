@@ -26,17 +26,20 @@ function rust_setup() {
 }
 
 function __rust__ensure_path() {
+  local cargo_bin="${CARGO_HOME:-$HOME/.cargo}/bin"
+
   if [[ -n "${GITHUB_PATH:-}" ]]; then
-    echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+    echo "$cargo_bin" >> "$GITHUB_PATH"
   fi
 
-  export PATH="$HOME/.cargo/bin:$PATH"
+  export PATH="$cargo_bin:$PATH"
 }
 
 function rust_source_cargo_env() {
-  [[ -f "$HOME/.cargo/env" ]] || return 0
+  local cargo_env="${CARGO_HOME:-$HOME/.cargo}/env"
+  [[ -f "$cargo_env" ]] || return 0
   # shellcheck disable=SC1091
-  source "$HOME/.cargo/env"
+  source "$cargo_env"
 }
 
 function rust_install_rustup() {
