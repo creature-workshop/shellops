@@ -1,10 +1,9 @@
 # Unit tests (bats).
 
-include:
-  - local: /.gitlab-ci/_shellops.yml
-
 test:
-  extends: .shellops
+  extends:
+    - .shellops
+    - .rules--check
   stage: validation
   needs: []
   variables:

@@ -1,0 +1,8 @@
+# Validation stage jobs (tests + fuzz regression).
+
+include:
+  - local: /.gitlab-ci/jobs/test.yml
+  - local: /.gitlab-ci/jobs/rust-test.yml
+  - local: /.gitlab-ci/jobs/smoke-test.yml
+  - local: /.gitlab-ci/jobs/rust-coverage.yml
+  - local: /.gitlab-ci/jobs/fuzz-regression.yml

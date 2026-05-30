@@ -1,0 +1,48 @@
+# Main-build context: default-branch push, manual/API triggers, and release.
+#
+# Consumer entrypoint — include this directly from a host repo's
+# .gitlab-ci.yml to run the publish pipeline.
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_PIPELINE_SOURCE == "trigger"
+    - if: $CI_PIPELINE_SOURCE == "api"
+
+stages:
+  - linting
+  - validation
+  - auditing
+  - publishing
+  - cleanup
+
+include:
+  - local: /.gitlab-ci/presets/shellops.yml
+  - local: /.gitlab-ci/stages/linting.yml
+  - local: /.gitlab-ci/stages/testing.yml
+  - local: /.gitlab-ci/stages/auditing.yml
+  - local: /.gitlab-ci/stages/publishing.yml
+
+# release + close-issues wait on every check job to pass.
+release:
+  needs:
+    - job: test
+      optional: false
+    - job: lint
+      optional: false
+    - job: "lint rust"
+      optional: false
+    - job: "test rust"
+      optional: false
+    - job: "security rust"
+      optional: false
+    - job: "coverage rust"
+      optional: false
+    - job: smoke-test
+      optional: false
+
+close-issues:
+  needs:
+    - job: release
+      optional: false

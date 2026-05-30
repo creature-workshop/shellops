@@ -1,0 +1,42 @@
+# Fuzz regression: check + replay committed corpus (push + automation/fuzz-* MRs).
+
+.fuzz-base:
+  extends: .shellops-rust
+  stage: validation
+  needs: []
+  tags:
+    - fuzz-runner
+  cache:
+    key:
+      files:
+        - engine/Cargo.lock
+        - engine/parser/fuzz/Cargo.toml
+      prefix: rust-fuzz
+    paths:
+      - .cargo/registry
+      - .cargo/git
+      - engine/target
+      - engine/parser/fuzz/target
+
+.fuzz-regression:
+  extends: .fuzz-base
+  script:
+    - ./action rust setup nightly
+    - ./action rust fuzz check engine/parser "$FUZZ_TARGET"
+    - ./action rust fuzz replay engine/parser "$FUZZ_TARGET"
+
+lexer-regression:
+  extends: .fuzz-regression
+  variables:
+    FUZZ_TARGET: lexer
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME =~ /^automation\/fuzz-lexer-/
+
+parser-regression:
+  extends: .fuzz-regression
+  variables:
+    FUZZ_TARGET: parser
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME =~ /^automation\/fuzz-parser-/

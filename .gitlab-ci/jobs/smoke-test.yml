@@ -1,0 +1,10 @@
+# shellops install/init smoke test (see test/e2e/smoke.sh).
+
+smoke-test:
+  extends:
+    - .shellops
+    - .rules--check
+  stage: validation
+  needs: []
+  script:
+    - test/e2e/smoke.sh

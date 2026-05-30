@@ -1,10 +1,9 @@
 # Rust coverage.
 
-include:
-  - local: /.gitlab-ci/_shellops.yml
-
 "coverage rust":
-  extends: .shellops-rust
+  extends:
+    - .shellops-rust
+    - .rules--check
   stage: validation
   needs: []
   script:

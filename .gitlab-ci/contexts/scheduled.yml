@@ -1,0 +1,17 @@
+# Scheduled context: long-running fuzz exploration (cron only).
+#
+# Consumer entrypoint — point a pipeline schedule at this file.
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+
+stages:
+  - validation
+
+variables:
+  FUZZ_DURATION_MINUTES: "60"
+
+include:
+  - local: /.gitlab-ci/presets/shellops.yml
+  - local: /.gitlab-ci/jobs/fuzz-explore.yml

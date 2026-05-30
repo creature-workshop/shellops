@@ -1,0 +1,12 @@
+# PR/MR hygiene check (MR pipelines only).
+
+pr-hygiene:
+  extends:
+    - .shellops
+    - .rules--mr
+  stage: auditing
+  needs: []
+  allow_failure: true
+  script:
+    - ./action linear prompt-refs
+    - cli/pr-hygiene

@@ -1,11 +1,13 @@
-# Top-level GitLab CI pipeline for shellops (self-hosted canary).
+# Top-level GitLab CI for shellops (self-hosted canary).
 #
-# A single pipeline covers push, MR, schedule, and manual triggers.
-# Job-level `rules:` in included templates differentiate MR-only vs
-# release-only jobs.
+# Each context (code-review, main-build, scheduled) is a self-contained
+# consumer entrypoint with its own workflow rules. This root file is the
+# shellops canary: it unions every context so one pipeline exercises them
+# all, overriding the per-context workflow with the union below.
 #
-# The .gitlab-ci/ templates live at the repo root; consumer repos vendor
-# shellops at shell/.ops/ and `include:` from there.
+# Submodule consumers vendor shellops at shell/.ops/ and include a single
+# context entrypoint (contexts/code-review.yml, contexts/main-build.yml, or
+# contexts/scheduled.yml) from that path — not this file.
 
 workflow:
   rules:
@@ -23,64 +25,11 @@ stages:
   - publishing
   - cleanup
 
-# Pull in shared job templates. fuzz.yml/publish.yml/pull-request.yml
-# are skipped here (they define their own workflow: block for consumer
-# includes). The underscore templates are included directly.
 include:
-  - local: /.gitlab-ci/_shellops.yml
-  - local: /.gitlab-ci/_test.yml
-  - local: /.gitlab-ci/_lint.yml
-  - local: /.gitlab-ci/_rust-lint.yml
-  - local: /.gitlab-ci/_rust-test.yml
-  - local: /.gitlab-ci/_rust-security.yml
-  - local: /.gitlab-ci/_rust-coverage.yml
-  - local: /.gitlab-ci/_smoke-test.yml
-  - local: /.gitlab-ci/_pr-hygiene.yml
-  - local: /.gitlab-ci/_plan-version.yml
-  - local: /.gitlab-ci/_release.yml
-  - local: /.gitlab-ci/_close-issues.yml
-  - local: /.gitlab-ci/fuzz.yml
+  - local: /.gitlab-ci/contexts/code-review.yml
+  - local: /.gitlab-ci/contexts/main-build.yml
+  - local: /.gitlab-ci/contexts/scheduled.yml
 
-# release + close-issues are publish-only; gate them off MR pipelines.
-release:
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-      when: never
-    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-    - if: $CI_PIPELINE_SOURCE == "web"
-    - if: $CI_PIPELINE_SOURCE == "trigger"
-    - if: $CI_PIPELINE_SOURCE == "api"
-    - if: $CI_PIPELINE_SOURCE == "schedule"
-  needs:
-    - job: test
-      optional: false
-    - job: lint
-      optional: false
-    - job: "lint rust"
-      optional: false
-    - job: "test rust"
-      optional: false
-    - job: "security rust"
-      optional: false
-    - job: "coverage rust"
-      optional: false
-    - job: smoke-test
-      optional: false
-
-close-issues:
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-      when: never
-    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-    - if: $CI_PIPELINE_SOURCE == "web"
-    - if: $CI_PIPELINE_SOURCE == "trigger"
-    - if: $CI_PIPELINE_SOURCE == "api"
-    - if: $CI_PIPELINE_SOURCE == "schedule"
-  needs:
-    - job: release
-      optional: false
-
-# UI/API-overridable variable for manual pipeline triggers.
 variables:
   RELEASE_BUMP:
     value: "auto"

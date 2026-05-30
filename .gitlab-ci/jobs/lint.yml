@@ -1,10 +1,9 @@
 # Shellcheck lint pass.
 
-include:
-  - local: /.gitlab-ci/_shellops.yml
-
 lint:
-  extends: .shellops
+  extends:
+    - .shellops
+    - .rules--check
   stage: linting
   needs: []
   before_script:

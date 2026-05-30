@@ -1,0 +1,19 @@
+# Code-review context: merge-request pipelines (linting, testing, auditing).
+#
+# Consumer entrypoint — include this directly from a host repo's
+# .gitlab-ci.yml to run the MR pipeline.
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+stages:
+  - linting
+  - validation
+  - auditing
+
+include:
+  - local: /.gitlab-ci/presets/shellops.yml
+  - local: /.gitlab-ci/stages/linting.yml
+  - local: /.gitlab-ci/stages/testing.yml
+  - local: /.gitlab-ci/stages/auditing.yml

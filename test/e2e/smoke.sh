@@ -3,7 +3,7 @@
 #
 # Builds a throwaway consumer project that pulls shellops in as a submodule,
 # runs init, and asserts the resulting files, dispatcher behavior, and
-# idempotency. Driven by .gitlab-ci/_smoke-test.yml, but runnable locally:
+# idempotency. Run in CI, but also runnable locally:
 #
 #   test/e2e/smoke.sh /path/to/shellops/checkout
 set -euo pipefail
