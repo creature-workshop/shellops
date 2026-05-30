@@ -1,10 +1,4 @@
-# Top-level merge-request pipeline.
-#
-# Runs only on merge request events. The included templates all carry
-# their own `rules:` where needed; the workflow-level `if:` filters out
-# every other trigger (push, schedule, etc.) so consumer repos can
-# safely include both publish.yml and pull-request.yml in the same
-# .gitlab-ci.yml.
+# Consumer entrypoint: merge-request / code-review pipelines.
 
 workflow:
   rules:
@@ -17,12 +11,4 @@ stages:
 
 include:
   - local: /.gitlab-ci/_shellops.yml
-  - local: /.gitlab-ci/_test.yml
-  - local: /.gitlab-ci/_lint.yml
-  - local: /.gitlab-ci/_rust-lint.yml
-  - local: /.gitlab-ci/_rust-test.yml
-  - local: /.gitlab-ci/_rust-security.yml
-  - local: /.gitlab-ci/_rust-coverage.yml
-  - local: /.gitlab-ci/_smoke-test.yml
-  - local: /.gitlab-ci/_pr-hygiene.yml
-  - local: /.gitlab-ci/_plan-version.yml
+  - local: /.gitlab-ci/use-cases/code-review.yml

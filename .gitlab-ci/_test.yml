@@ -4,7 +4,9 @@ include:
   - local: /.gitlab-ci/_shellops.yml
 
 test:
-  extends: .shellops
+  extends:
+    - .shellops
+    - .check-sources
   stage: validation
   needs: []
   variables:

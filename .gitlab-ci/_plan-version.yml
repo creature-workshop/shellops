@@ -8,11 +8,11 @@ include:
   - local: /.gitlab-ci/_shellops.yml
 
 plan-version:
-  extends: .shellops
+  extends:
+    - .shellops
+    - .mr-only
   stage: auditing
   allow_failure: true
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   needs:
     - job: pr-hygiene
       optional: true

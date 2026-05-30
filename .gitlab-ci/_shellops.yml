@@ -13,12 +13,36 @@
 variables:
   DEBIAN_FRONTEND: noninteractive
 
-.shellops:
-  image: ubuntu:22.04
+# Pipeline source gates (compose via `extends:` on concrete jobs).
+.check-sources:
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
       when: never
-    - when: always
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_PIPELINE_SOURCE == "trigger"
+    - if: $CI_PIPELINE_SOURCE == "api"
+
+.mr-only:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+.main-build-sources:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_PIPELINE_SOURCE == "trigger"
+    - if: $CI_PIPELINE_SOURCE == "api"
+
+.shellops:
+  image: ubuntu:22.04
   variables:
     SHELLOPS_FORGE: gitlab
     PROJ: "$CI_PROJECT_DIR"

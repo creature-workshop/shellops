@@ -4,7 +4,9 @@ include:
   - local: /.gitlab-ci/_shellops.yml
 
 lint:
-  extends: .shellops
+  extends:
+    - .shellops
+    - .check-sources
   stage: linting
   needs: []
   before_script:

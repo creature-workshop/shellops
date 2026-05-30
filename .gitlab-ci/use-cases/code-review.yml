@@ -1,0 +1,6 @@
+# Code review use case: MR pipelines (lint, test, audit).
+
+include:
+  - local: /.gitlab-ci/domains/lint.yml
+  - local: /.gitlab-ci/domains/test.yml
+  - local: /.gitlab-ci/domains/audit.yml

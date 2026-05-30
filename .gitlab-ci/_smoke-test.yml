@@ -5,7 +5,9 @@ include:
   - local: /.gitlab-ci/_shellops.yml
 
 smoke-test:
-  extends: .shellops
+  extends:
+    - .shellops
+    - .check-sources
   stage: validation
   needs: []
   script:

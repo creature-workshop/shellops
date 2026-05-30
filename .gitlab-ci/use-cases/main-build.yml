@@ -1,0 +1,7 @@
+# Main-build use case: default-branch push, manual/API triggers, release.
+
+include:
+  - local: /.gitlab-ci/domains/lint.yml
+  - local: /.gitlab-ci/domains/test.yml
+  - local: /.gitlab-ci/domains/audit.yml
+  - local: /.gitlab-ci/domains/publishing.yml

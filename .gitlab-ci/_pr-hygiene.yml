@@ -8,12 +8,12 @@ include:
   - local: /.gitlab-ci/_shellops.yml
 
 pr-hygiene:
-  extends: .shellops
+  extends:
+    - .shellops
+    - .mr-only
   stage: auditing
   needs: []
   allow_failure: true
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   script:
     - ./action linear prompt-refs
     - cli/pr-hygiene

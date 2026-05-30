@@ -1,8 +1,0 @@
-# Scheduled pipeline use case (cron): long-running fuzz exploration.
-# Imported from `.gitlab-ci.yml`; exploration jobs run only on schedule.
-
-variables:
-  FUZZ_DURATION_MINUTES: "60"
-
-include:
-  - local: /.gitlab-ci/fuzz-explore.yml

@@ -10,7 +10,9 @@ include:
   - local: /.gitlab-ci/_shellops.yml
 
 release:
-  extends: .shellops
+  extends:
+    - .shellops
+    - .main-build-sources
   stage: publishing
   variables:
     GIT_DEPTH: "0"

@@ -4,8 +4,11 @@ include:
   - local: /.gitlab-ci/_shellops.yml
 
 close-issues:
-  extends: .shellops
+  extends:
+    - .shellops
+    - .main-build-sources
   stage: cleanup
+  allow_failure: true
   variables:
     LINEAR_API_KEY: "$LINEAR_API_KEY"
     GIT_DEPTH: "0"

@@ -4,7 +4,9 @@ include:
   - local: /.gitlab-ci/_shellops.yml
 
 "security rust":
-  extends: .shellops-rust
+  extends:
+    - .shellops-rust
+    - .check-sources
   stage: auditing
   needs: []
   script:

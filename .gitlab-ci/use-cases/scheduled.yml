@@ -1,0 +1,7 @@
+# Scheduled use case: long-running fuzz exploration (cron only).
+
+variables:
+  FUZZ_DURATION_MINUTES: "60"
+
+include:
+  - local: /.gitlab-ci/fuzz-explore.yml

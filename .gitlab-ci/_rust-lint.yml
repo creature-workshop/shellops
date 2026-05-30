@@ -4,7 +4,9 @@ include:
   - local: /.gitlab-ci/_shellops.yml
 
 "lint rust":
-  extends: .shellops-rust
+  extends:
+    - .shellops-rust
+    - .check-sources
   stage: linting
   needs: []
   script:

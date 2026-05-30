@@ -1,8 +1,8 @@
-# Top-level GitLab CI pipeline for shellops (self-hosted canary).
+# Top-level GitLab CI for shellops (self-hosted canary).
 #
-# One root config: shared job templates plus use-case imports (scheduled fuzz,
-# etc.). Consumer repos vendor shellops at shell/.ops/ and `include:` from
-# there; publish.yml and pull-request.yml are alternate entrypoints.
+# One root file lists every domain and use case. Consumer repos vendor
+# shellops at shell/.ops/ and typically include pull-request.yml and/or
+# publish.yml instead of this file wholesale.
 
 workflow:
   rules:
@@ -20,32 +20,15 @@ stages:
   - publishing
   - cleanup
 
-# Job templates (_*) and use-case slices (fuzz-regression, scheduled, …).
 include:
   - local: /.gitlab-ci/_shellops.yml
-  - local: /.gitlab-ci/_test.yml
-  - local: /.gitlab-ci/_lint.yml
-  - local: /.gitlab-ci/_rust-lint.yml
-  - local: /.gitlab-ci/_rust-test.yml
-  - local: /.gitlab-ci/_rust-security.yml
-  - local: /.gitlab-ci/_rust-coverage.yml
-  - local: /.gitlab-ci/_smoke-test.yml
-  - local: /.gitlab-ci/_pr-hygiene.yml
-  - local: /.gitlab-ci/_plan-version.yml
-  - local: /.gitlab-ci/_release.yml
-  - local: /.gitlab-ci/_close-issues.yml
-  - local: /.gitlab-ci/fuzz-regression.yml
-  - local: /.gitlab-ci/scheduled.yml
+  - local: /.gitlab-ci/domains/lint.yml
+  - local: /.gitlab-ci/domains/test.yml
+  - local: /.gitlab-ci/domains/audit.yml
+  - local: /.gitlab-ci/domains/publishing.yml
+  - local: /.gitlab-ci/use-cases/scheduled.yml
 
-# release + close-issues are publish-only; gate them off MR pipelines.
 release:
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-      when: never
-    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-    - if: $CI_PIPELINE_SOURCE == "web"
-    - if: $CI_PIPELINE_SOURCE == "trigger"
-    - if: $CI_PIPELINE_SOURCE == "api"
   needs:
     - job: test
       optional: false
@@ -63,18 +46,10 @@ release:
       optional: false
 
 close-issues:
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-      when: never
-    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-    - if: $CI_PIPELINE_SOURCE == "web"
-    - if: $CI_PIPELINE_SOURCE == "trigger"
-    - if: $CI_PIPELINE_SOURCE == "api"
   needs:
     - job: release
       optional: false
 
-# UI/API-overridable variable for manual pipeline triggers.
 variables:
   RELEASE_BUMP:
     value: "auto"

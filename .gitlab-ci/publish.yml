@@ -1,13 +1,4 @@
-# Top-level publish-release pipeline.
-#
-# Runs on:
-#   - push to the default branch (the equivalent of "push: branches: [main]")
-#   - manually-triggered pipelines (UI / API / pipeline triggers) with an
-#     optional RELEASE_BUMP variable to force a specific bump type.
-#
-# This file is intended to be `include:`-ed from a consumer repo's
-# .gitlab-ci.yml. shellops itself can either include this file directly
-# or alias it into its own root .gitlab-ci.yml.
+# Consumer entrypoint: main-branch publish / main-build pipelines.
 
 workflow:
   rules:
@@ -25,17 +16,8 @@ stages:
 
 include:
   - local: /.gitlab-ci/_shellops.yml
-  - local: /.gitlab-ci/_test.yml
-  - local: /.gitlab-ci/_lint.yml
-  - local: /.gitlab-ci/_rust-lint.yml
-  - local: /.gitlab-ci/_rust-test.yml
-  - local: /.gitlab-ci/_rust-security.yml
-  - local: /.gitlab-ci/_rust-coverage.yml
-  - local: /.gitlab-ci/_smoke-test.yml
-  - local: /.gitlab-ci/_release.yml
-  - local: /.gitlab-ci/_close-issues.yml
+  - local: /.gitlab-ci/use-cases/main-build.yml
 
-# Wire `release` to wait for every check job to pass.
 release:
   needs:
     - job: test
