@@ -15,6 +15,33 @@ DOC
 __http_api__RETRIES=3
 __http_api__COOLDOWN_SECS=1
 __http_api__TIMEOUT_STEP_SECS=2
+__http_api__LAST_HTTP_CODE=""
+__http_api__LAST_CURL_ERR=""
+
+function __http_api__reset_failure_detail() {
+  __http_api__LAST_HTTP_CODE=""
+  __http_api__LAST_CURL_ERR=""
+}
+
+function __http_api__format_failure_detail() {
+  local detail=""
+
+  if [[ -n "${__http_api__LAST_HTTP_CODE:-}" ]]; then
+    detail="last status ${__http_api__LAST_HTTP_CODE}"
+  fi
+
+  if [[ -n "${__http_api__LAST_CURL_ERR:-}" ]]; then
+    if [[ -n "$detail" ]]; then
+      detail="${detail}; curl: ${__http_api__LAST_CURL_ERR}"
+    else
+      detail="curl: ${__http_api__LAST_CURL_ERR}"
+    fi
+  fi
+
+  if [[ -n "$detail" ]]; then
+    printf ' (%s)' "$detail"
+  fi
+}
 
 :<<'DOC'
 Convenience wrapper for GET requests.
@@ -89,6 +116,8 @@ DOC
 function http_upload() {
   local url="$1" filepath="$2" options="${3:-{\}}"
 
+  __http_api__reset_failure_detail
+
   local auth accept upload_mode
   auth="$(jq_get "$options" '.auth' '')"
   accept="$(jq_get "$options" '.accept' 'application/json')"
@@ -120,7 +149,7 @@ function http_upload() {
   esac
 
   if ! __http_api__with_retry "$options" __http_api__request_attempt "POST" "$url" "${curl_args[@]}"; then
-    error "HTTP POST $url failed after retries"
+    error "HTTP POST $url failed after retries$(__http_api__format_failure_detail)"
     return 1
   fi
 }
@@ -203,6 +232,8 @@ function http_request() {
   local method="$1" url="$2"
   local body="${3:-}" options="${4:-{\}}"
 
+  __http_api__reset_failure_detail
+
   local auth accept content_type
   auth="$(jq_get "$options" '.auth' '')"
   accept="$(jq_get "$options" '.accept' 'application/json')"
@@ -224,7 +255,7 @@ function http_request() {
   fi
 
   if ! __http_api__with_retry "$options" __http_api__request_attempt "$method" "$url" "${curl_args[@]}"; then
-    error "HTTP $method $url failed after retries"
+    error "HTTP $method $url failed after retries$(__http_api__format_failure_detail)"
     return 1
   fi
 }
@@ -247,13 +278,16 @@ function __http_api__request_attempt() {
     return 0
   fi
 
+  __http_api__LAST_HTTP_CODE="${http_code:-}"
+
   if [[ -s "$curl_err" ]]; then
-    warn "Attempt $attempt/$retries: $(cat "$curl_err")"
+    __http_api__LAST_CURL_ERR="$(cat "$curl_err")"
+    warn "Attempt $attempt/$retries: ${__http_api__LAST_CURL_ERR}"
   fi
   rm -f "$curl_err"
 
   if [[ "$http_code" != 5* && -n "$http_code" ]]; then
-    return 2 
+    return 2
   fi
 
   return 1
