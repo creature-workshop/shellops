@@ -11,4 +11,17 @@ jobs:
         with:
           submodules: true
 
-      - run: test/lib/bats-core/bin/bats test/*.bats
+      - id: gate
+        name: detect bash changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if .scripts/has-bash-changes "$BASE_SHA" "$HEAD_SHA"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.gate.outputs.run == 'true'
+        run: test/lib/bats-core/bin/bats test/*.bats

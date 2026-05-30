@@ -9,5 +9,6 @@ test:
   variables:
     SHELLOPS_FORGE: ""
   script:
+    - .scripts/has-bash-changes "$CI_MERGE_REQUEST_DIFF_BASE_SHA" HEAD || exit 0
     - unset SHELLOPS_FORGE CI_MERGE_REQUEST_IID CI_MERGE_REQUEST_LABELS CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
     - test/lib/bats-core/bin/bats test/*.bats

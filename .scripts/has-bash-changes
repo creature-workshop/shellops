@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export SHELLOPS_DIR="${SHELLOPS_DIR:-$(cd "$SCRIPT_DIR/.." && pwd)}"
+export PROJ="${PROJ:-$SHELLOPS_DIR}"
+
+source "$SHELLOPS_DIR/lib/log.api.sh"
+source "$SHELLOPS_DIR/lib/import.api.sh"
+source "$SHELLOPS_DIR/lib/json.api.sh"
+import "$SHELLOPS_DIR/lib/git/api.sh"
+
+CONFIG="$PROJ/shellcheck.json"
+
+USAGE="$(cat <<EOF
+Exits 0 when a git diff range touches any bash file, non-zero otherwise.
+
+CI uses this to skip the bats suite on merge requests that change no bash.
+"Bash" is decided the same way cli/shellcheck discovers files: a .bats or .sh
+extension, or a #!/...bash shebang. shellcheck.json include/exclude is honored
+so extensionless ops scripts count while submodules, coverage output, and
+planning prototypes do not.
+
+Before diffing, missing refs are fetched with --shallow-since (default 90 days,
+override with SHELLOPS_DIFF_SINCE) and, if needed, a depth-1 fetch of the base
+commit — avoiding a full-history clone.
+
+Usage: has-bash-changes <base-ref> [head-ref]
+
+head-ref defaults to HEAD.
+EOF
+)"
+
+function main() {
+  local base="${1:-}" head="${2:-HEAD}"
+  [[ -n "$base" ]] || { log "$USAGE" >&2; exit 2; }
+
+  git_ensure_refs_for_diff "$base" "$head"
+
+  local file
+  while IFS= read -r file; do
+    [[ -n "$file" ]] || continue
+    is_excluded "$file" && continue
+    if is_bash "$file" "$base"; then
+      info "bash change detected: $file"
+      exit 0
+    fi
+  done < <(git_diff_name_only "$base" "$head")
+
+  info "no bash changes in ${base}...${head}"
+  exit 1
+}
+
+function is_bash() {
+  local file="$1" base="$2"
+
+  if matches_config_list '.include' "$file"; then
+    return 0
+  fi
+
+  case "$file" in
+    *.bats | *.sh) return 0 ;;
+  esac
+
+  first_line "$file" "$base" | grep -qE '#!.*bash'
+}
+
+function is_excluded() {
+  local file="$1" dir
+  while IFS= read -r dir; do
+    [[ -n "$dir" ]] || continue
+    [[ "$file" == "$dir" || "$file" == "$dir"/* ]] && return 0
+  done < <(exclude_paths)
+  return 1
+}
+
+function exclude_paths() {
+  echo ".git"
+  git_submodule_paths
+  shellcheck_config_entries '.exclude'
+}
+
+function first_line() {
+  local file="$1" base="$2"
+  if [[ -f "$PROJ/$file" ]]; then
+    head -n1 -- "$PROJ/$file"
+  else
+    git_show_first_line "$base" "$file"
+  fi
+}
+
+function __has_bash_changes__emit_path() {
+  jq_unwrap "$1"
+}
+
+function shellcheck_config_entries() {
+  local key="$1"
+  [[ -f "$CONFIG" ]] || return 0
+  local config_json json
+  config_json="$(<"$CONFIG")"
+  json="$(jq_get "$config_json" "$key" '[]')"
+  jq_foreach __has_bash_changes__emit_path "$json"
+}
+
+function matches_config_list() {
+  local key="$1" file="$2" entry
+  while IFS= read -r entry; do
+    [[ -n "$entry" ]] || continue
+    [[ "$file" == "$entry" || "$file" == "$entry"/* ]] && return 0
+  done < <(shellcheck_config_entries "$key")
+  return 1
+}
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi
