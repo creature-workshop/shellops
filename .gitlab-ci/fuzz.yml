@@ -57,7 +57,6 @@ variables:
     - if: $CI_PIPELINE_SOURCE == "trigger"
     - if: $CI_PIPELINE_SOURCE == "api"
   variables:
-    FORGE_ADMIN_TOKEN: "$BLIZZ_TOKEN"
     GIT_DEPTH: "0"
   script:
     - ./action git config "Blizz" "blizz@kernelle-soft.com"

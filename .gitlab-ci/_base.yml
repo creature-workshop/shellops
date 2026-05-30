@@ -20,6 +20,11 @@ variables:
     SHELLOPS_FORGE: gitlab
     PROJ: "$CI_PROJECT_DIR"
     SHELLOPS_DIR: "$CI_PROJECT_DIR"
+    # Bot tokens mapped from the project's masked CI/CD variables onto the
+    # generic forge names. These pipeline templates are all first-party, so
+    # exposing them to every job is acceptable.
+    FORGE_ADMIN_TOKEN: "$BLIZZ_TOKEN"
+    FORGE_PR_TOKEN: "$BLIZZ_PR_TOKEN"
   before_script:
     - apt-get update -qq
     - apt-get install -y --no-install-recommends jq sudo > /dev/null
@@ -34,6 +39,18 @@ variables:
     CARGO_HOME: "$CI_PROJECT_DIR/.cargo"
     CARGO_TERM_COLOR: always
     CARGO_INCREMENTAL: "0"
+  # Shared Rust dependency/build cache for the engine jobs (test, coverage,
+  # security, lint). The fuzz jobs override this with their own key + corpus
+  # paths so the two cache scopes don't clobber each other.
+  cache:
+    key:
+      files:
+        - engine/Cargo.lock
+      prefix: rust-engine
+    paths:
+      - .cargo/registry
+      - .cargo/git
+      - engine/target
   before_script:
     - apt-get update -qq
     - apt-get install -y --no-install-recommends jq sudo > /dev/null

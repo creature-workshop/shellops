@@ -13,9 +13,6 @@ pr-hygiene:
   allow_failure: true
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-  variables:
-    FORGE_PR_TOKEN: "$BLIZZ_PR_TOKEN"
-    FORGE_ADMIN_TOKEN: "$BLIZZ_TOKEN"
   script:
     - ./action linear prompt-refs
     - cli/pr-hygiene

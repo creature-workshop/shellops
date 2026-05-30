@@ -6,15 +6,6 @@ include:
 rust-test:
   extends: .shellops-rust
   stage: test
-  cache:
-    key:
-      files:
-        - engine/Cargo.lock
-      prefix: rust-engine
-    paths:
-      - .cargo/registry
-      - .cargo/git
-      - engine/target
   script:
     - ./action rust setup stable
     - ./action rust test engine

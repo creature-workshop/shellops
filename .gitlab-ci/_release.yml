@@ -23,7 +23,6 @@ release:
   extends: .shellops
   stage: release
   variables:
-    FORGE_ADMIN_TOKEN: "$BLIZZ_TOKEN"
     GIT_DEPTH: "0"
     GIT_STRATEGY: clone
     # Pipeline variable defaulting to "auto", overridable via the
