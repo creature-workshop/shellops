@@ -6,7 +6,7 @@ include:
 "lint rust":
   extends:
     - .shellops-rust
-    - .check-sources
+    - .rules--check
   stage: linting
   needs: []
   script:

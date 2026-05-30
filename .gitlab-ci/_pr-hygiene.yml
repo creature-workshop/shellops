@@ -10,7 +10,7 @@ include:
 pr-hygiene:
   extends:
     - .shellops
-    - .mr-only
+    - .rules--mr
   stage: auditing
   needs: []
   allow_failure: true

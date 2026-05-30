@@ -6,7 +6,7 @@ include:
 "test rust":
   extends:
     - .shellops-rust
-    - .check-sources
+    - .rules--check
   stage: validation
   needs: []
   script:

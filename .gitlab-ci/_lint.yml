@@ -6,7 +6,7 @@ include:
 lint:
   extends:
     - .shellops
-    - .check-sources
+    - .rules--check
   stage: linting
   needs: []
   before_script:

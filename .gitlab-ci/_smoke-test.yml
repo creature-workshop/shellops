@@ -7,7 +7,7 @@ include:
 smoke-test:
   extends:
     - .shellops
-    - .check-sources
+    - .rules--check
   stage: validation
   needs: []
   script:

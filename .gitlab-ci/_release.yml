@@ -12,7 +12,7 @@ include:
 release:
   extends:
     - .shellops
-    - .main-build-sources
+    - .rules--main-build
   stage: publishing
   variables:
     GIT_DEPTH: "0"

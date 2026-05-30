@@ -6,7 +6,7 @@ include:
 "coverage rust":
   extends:
     - .shellops-rust
-    - .check-sources
+    - .rules--check
   stage: validation
   needs: []
   script:

@@ -6,7 +6,7 @@ include:
 close-issues:
   extends:
     - .shellops
-    - .main-build-sources
+    - .rules--main-build
   stage: cleanup
   allow_failure: true
   variables:

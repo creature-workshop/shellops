@@ -13,8 +13,8 @@
 variables:
   DEBIAN_FRONTEND: noninteractive
 
-# Pipeline source gates (compose via `extends:` on concrete jobs).
-.check-sources:
+# Rule templates (compose via `extends:` on concrete jobs).
+.rules--check:
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
       when: never
@@ -24,13 +24,13 @@ variables:
     - if: $CI_PIPELINE_SOURCE == "trigger"
     - if: $CI_PIPELINE_SOURCE == "api"
 
-.mr-only:
+.rules--mr:
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
       when: never
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
 
-.main-build-sources:
+.rules--main-build:
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
       when: never

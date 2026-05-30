@@ -10,7 +10,7 @@ include:
 plan-version:
   extends:
     - .shellops
-    - .mr-only
+    - .rules--mr
   stage: auditing
   allow_failure: true
   needs:

@@ -6,7 +6,7 @@ include:
 test:
   extends:
     - .shellops
-    - .check-sources
+    - .rules--check
   stage: validation
   needs: []
   variables:

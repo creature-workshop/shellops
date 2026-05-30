@@ -6,7 +6,7 @@ include:
 "security rust":
   extends:
     - .shellops-rust
-    - .check-sources
+    - .rules--check
   stage: auditing
   needs: []
   script:
