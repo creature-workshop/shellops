@@ -4,11 +4,7 @@
 GitLab API client for releases, merge requests, issue notes, label CRUD,
 and group project discovery.
 
-Folder-style barrel module. Sibling files:
-  - *.graphql -- one GraphQL operation per file
-  - *.jq      -- response shaping helpers
-
-API protocol policy (per the plan):
+API protocol policy:
   - GraphQL-first. Use for releases, merge requests, notes, project queries.
   - REST only for the two operations GitLab GraphQL does not cover:
       1. Label CRUD (no general label mutations in GraphQL).
@@ -260,6 +256,38 @@ function __gitlab_api__rest_url() {
   echo "$url"
 }
 
+# Runs a GraphQL operation against the GitLab endpoint with the given auth
+# opts. Centralizes the request boilerplate shared by every gitlab_* GraphQL
+# call so the call sites read as one line.
+function __gitlab_api__graphql() {
+  local query="$1" variables="$2" http_opts="$3"
+
+  graphql_request \
+    "$__gitlab_api__GRAPHQL_ENDPOINT" \
+    "$http_opts" \
+    "$query" \
+    "$variables"
+}
+
+# Fetches every page of a page/per_page REST endpoint and concatenates the
+# records into a single JSON array, stopping once a page returns fewer than
+# $limit. The endpoint must not already carry a query string.
+function __gitlab_api__rest_paginate() {
+  local endpoint="$1" http_opts="$2" limit="${3:-100}"
+  local page=1 all="[]" result count
+
+  while true; do
+    result="$(http_get "${endpoint}?page=${page}&per_page=${limit}" "$http_opts")" || return 1
+    count="$(jq_len "$result")"
+    all="$(jq_concat "$all" "$result")"
+
+    (( count < limit )) && break
+    (( page++ ))
+  done
+
+  printf '%s\n' "$all"
+}
+
 # ── Release operations ───────────────────────────────────────────────
 
 :<<'DOC'
@@ -301,13 +329,7 @@ function gitlab_create_release() {
   )"
   http_opts="$(__gitlab_api__http_opts "$token")"
 
-  result="$(
-    graphql_request \
-      "$__gitlab_api__GRAPHQL_ENDPOINT" \
-      "$http_opts" \
-      "$query" \
-      "$variables"
-  )" || return 1
+  result="$(__gitlab_api__graphql "$query" "$variables" "$http_opts")" || return 1
 
   __gitlab_api__check_mutation_errors "$result" 'releaseCreate' || return 1
 
@@ -379,13 +401,7 @@ function gitlab_upload_artifact() {
     '.linkType'    "$link_type"
   )"
 
-  result="$(
-    graphql_request \
-      "$__gitlab_api__GRAPHQL_ENDPOINT" \
-      "$http_opts" \
-      "$query" \
-      "$variables"
-  )" || return 1
+  result="$(__gitlab_api__graphql "$query" "$variables" "$http_opts")" || return 1
 
   __gitlab_api__check_mutation_errors "$result" 'releaseAssetLinkCreate' || return 1
 
@@ -423,13 +439,7 @@ function gitlab_get_pull_request() {
   )"
   http_opts="$(__gitlab_api__http_opts "$token")"
 
-  result="$(
-    graphql_request \
-      "$__gitlab_api__GRAPHQL_ENDPOINT" \
-      "$http_opts" \
-      "$query" \
-      "$variables"
-  )" || return 1
+  result="$(__gitlab_api__graphql "$query" "$variables" "$http_opts")" || return 1
 
   mr="$(jq_get "$result" '.project.mergeRequest')"
   if ! jq_defined "$mr"; then
@@ -480,13 +490,7 @@ function gitlab_create_pull_request() {
   )"
   http_opts="$(__gitlab_api__http_opts "$token")"
 
-  result="$(
-    graphql_request \
-      "$__gitlab_api__GRAPHQL_ENDPOINT" \
-      "$http_opts" \
-      "$query" \
-      "$variables"
-  )" || return 1
+  result="$(__gitlab_api__graphql "$query" "$variables" "$http_opts")" || return 1
 
   __gitlab_api__check_mutation_errors "$result" 'mergeRequestCreate' || return 1
 
@@ -563,13 +567,7 @@ function gitlab_create_comment() {
     '.iid'         "$(__gitlab_api__iid_var "$iid")"
   )"
 
-  result="$(
-    graphql_request \
-      "$__gitlab_api__GRAPHQL_ENDPOINT" \
-      "$http_opts" \
-      "$id_query" \
-      "$variables"
-  )" || return 1
+  result="$(__gitlab_api__graphql "$id_query" "$variables" "$http_opts")" || return 1
 
   issue_gid="$(jq_get "$result" '.project.issue.id')"
   if [[ -z "$issue_gid" || "$issue_gid" == "null" ]]; then
@@ -583,13 +581,7 @@ function gitlab_create_comment() {
     '.body'       "$body"
   )"
 
-  create_result="$(
-    graphql_request \
-      "$__gitlab_api__GRAPHQL_ENDPOINT" \
-      "$http_opts" \
-      "$create_query" \
-      "$create_variables"
-  )" || return 1
+  create_result="$(__gitlab_api__graphql "$create_query" "$create_variables" "$http_opts")" || return 1
 
   __gitlab_api__check_mutation_errors "$create_result" 'createNote' || return 1
 
@@ -626,13 +618,7 @@ function gitlab_create_mr_comment() {
     '.iid'         "$(__gitlab_api__iid_var "$iid")"
   )"
 
-  result="$(
-    graphql_request \
-      "$__gitlab_api__GRAPHQL_ENDPOINT" \
-      "$http_opts" \
-      "$id_query" \
-      "$variables"
-  )" || return 1
+  result="$(__gitlab_api__graphql "$id_query" "$variables" "$http_opts")" || return 1
 
   mr_gid="$(jq_get "$result" '.project.mergeRequest.id')"
   if [[ -z "$mr_gid" || "$mr_gid" == "null" ]]; then
@@ -646,13 +632,7 @@ function gitlab_create_mr_comment() {
     '.body'       "$body"
   )"
 
-  create_result="$(
-    graphql_request \
-      "$__gitlab_api__GRAPHQL_ENDPOINT" \
-      "$http_opts" \
-      "$create_query" \
-      "$create_variables"
-  )" || return 1
+  create_result="$(__gitlab_api__graphql "$create_query" "$create_variables" "$http_opts")" || return 1
 
   __gitlab_api__check_mutation_errors "$create_result" 'createNote' || return 1
 
@@ -671,27 +651,13 @@ Usage: gitlab_list_labels "$label_options"
 DOC
 function gitlab_list_labels() {
   local options="$1"
-  local token endpoint http_opts page limit all_labels
+  local token endpoint http_opts all_labels
 
   token="$(__gitlab_api__validate_token "$options")" || return 1
   endpoint="$(__gitlab_api__rest_url "$options" "$__gitlab_api__LABELS_ENDPOINT")" || return 1
   http_opts="$(__gitlab_api__http_opts "$token")"
 
-  page=1
-  limit=100
-  all_labels="[]"
-
-  while true; do
-    local result count
-    result="$(http_get "${endpoint}?page=${page}&per_page=${limit}" "$http_opts")" || return 1
-    count="$(jq_len "$result")"
-    all_labels="$(jq_concat "$all_labels" "$result")"
-
-    if (( count < limit )); then
-      break
-    fi
-    (( page++ ))
-  done
+  all_labels="$(__gitlab_api__rest_paginate "$endpoint" "$http_opts")" || return 1
 
   # Reshape to forgejo-compatible records so diff_labels matches without
   # any forge-specific normalization.
@@ -908,19 +874,10 @@ function __gitlab_api__normalize_pr_options() {
 
 function gitlab_list_pr_comments() {
   local options="$1"
-  local token base iid endpoint http_opts project_id
-  local page=1 limit=100 all="[]"
+  local token iid endpoint http_opts project_id
 
   options="$(__gitlab_api__normalize_pr_options "$options")"
-
-  # Subgroup-aware project id (CI_PROJECT_PATH -> remote -> manifest).
-  project_id="$(__gitlab_api__project_id "$options")" || return 1
-
-  token="$(jq_get "$options" '.token')"
-  if ! jq_defined "$token"; then
-    error "gitlab_list_pr_comments: no authorization token set"
-    return 1
-  fi
+  token="$(__gitlab_api__validate_token "$options")" || return 1
 
   iid="$(jq_get "$options" '.pr_number')"
   if ! jq_defined "$iid"; then
@@ -928,23 +885,12 @@ function gitlab_list_pr_comments() {
     return 1
   fi
 
-  base="$(gitlab_api_base)"
-  endpoint="${base}/api/v4/projects/${project_id}/merge_requests/${iid}/notes"
-  http_opts="$(jq_set '{}' '.auth' "Bearer $token")"
+  # Subgroup-aware project id (CI_PROJECT_PATH -> remote -> manifest).
+  project_id="$(__gitlab_api__project_id "$options")" || return 1
+  endpoint="$(gitlab_api_base)/api/v4/projects/${project_id}/merge_requests/${iid}/notes"
+  http_opts="$(__gitlab_api__http_opts "$token")"
 
-  while true; do
-    local result count
-    result="$(http_get "${endpoint}?page=${page}&per_page=${limit}" "$http_opts")" || return 1
-    count="$(jq_len "$result")"
-    all="$(jq_concat "$all" "$result")"
-
-    if (( count < limit )); then
-      break
-    fi
-    (( page++ ))
-  done
-
-  echo "$all"
+  __gitlab_api__rest_paginate "$endpoint" "$http_opts"
 }
 
 function gitlab_create_pr_comment() {
