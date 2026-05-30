@@ -4,7 +4,11 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export SHELLOPS_DIR="${SHELLOPS_DIR:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 export PROJ="${PROJ:-$SHELLOPS_DIR}"
+
 source "$SHELLOPS_DIR/lib/log.api.sh"
+source "$SHELLOPS_DIR/lib/import.api.sh"
+source "$SHELLOPS_DIR/lib/json.api.sh"
+import "$SHELLOPS_DIR/lib/git/api.sh"
 
 CONFIG="$PROJ/shellcheck.json"
 
@@ -31,7 +35,7 @@ function main() {
   local base="${1:-}" head="${2:-HEAD}"
   [[ -n "$base" ]] || { log "$USAGE" >&2; exit 2; }
 
-  ensure_refs_for_diff "$base" "$head"
+  git_ensure_refs_for_diff "$base" "$head"
 
   local file
   while IFS= read -r file; do
@@ -41,37 +45,10 @@ function main() {
       info "bash change detected: $file"
       exit 0
     fi
-  done < <(changed_files "$base" "$head")
+  done < <(git_diff_name_only "$base" "$head")
 
   info "no bash changes in ${base}...${head}"
   exit 1
-}
-
-: <<'DOC'
-Ensure base and head are reachable without cloning full history. Prefer a
-time-bounded shallow fetch; fall back to fetching only the missing base commit.
-DOC
-function ensure_refs_for_diff() {
-  local base="$1" head="$2"
-  local since="${SHELLOPS_DIFF_SINCE:-90.days.ago}"
-
-  ref_exists() {
-    git -C "$PROJ" cat-file -e "${1}^{commit}" 2>/dev/null
-  }
-
-  ref_exists "$base" && ref_exists "$head" && return 0
-
-  git -C "$PROJ" fetch --quiet --shallow-since="$since" origin "$base" "$head" 2>/dev/null || true
-
-  if ! ref_exists "$base"; then
-    git -C "$PROJ" fetch --quiet --depth=1 origin "$base"
-  fi
-}
-
-# Files changed on the head side since it diverged from base (three-dot).
-function changed_files() {
-  local base="$1" head="$2"
-  git -C "$PROJ" diff --name-only "${base}...${head}"
 }
 
 function is_bash() {
@@ -99,34 +76,30 @@ function is_excluded() {
 
 function exclude_paths() {
   echo ".git"
-  submodule_paths
-  config_list '.exclude'
+  git_submodule_paths
+  shellcheck_config_entries '.exclude'
 }
 
-function submodule_paths() {
-  [[ -f "$PROJ/.gitmodules" ]] || return 0
-  git -C "$PROJ" config --file "$PROJ/.gitmodules" --get-regexp 'submodule\..*\.path' \
-    | awk '{print $2}'
-}
-
-# First line from the working tree, falling back to the base blob for files
-# deleted in the diff so a removed bash script still counts.
 function first_line() {
   local file="$1" base="$2"
   if [[ -f "$PROJ/$file" ]]; then
     head -n1 -- "$PROJ/$file"
   else
-    git -C "$PROJ" show "${base}:${file}" 2>/dev/null | head -n1
+    git_show_first_line "$base" "$file"
   fi
 }
 
-function config_list() {
+function __has_bash_changes__emit_path() {
+  jq_unwrap "$1"
+}
+
+function shellcheck_config_entries() {
   local key="$1"
   [[ -f "$CONFIG" ]] || return 0
-  # Degrade gracefully where jq is absent: submodules are still excluded via
-  # .gitmodules, so the worst case is running tests we could have skipped.
-  command -v jq >/dev/null || return 0
-  jq -r "$key // [] | .[]" "$CONFIG"
+  local config_json json
+  config_json="$(<"$CONFIG")"
+  json="$(jq_get "$config_json" "$key" '[]')"
+  jq_foreach __has_bash_changes__emit_path "$json"
 }
 
 function matches_config_list() {
@@ -134,7 +107,7 @@ function matches_config_list() {
   while IFS= read -r entry; do
     [[ -n "$entry" ]] || continue
     [[ "$file" == "$entry" || "$file" == "$entry"/* ]] && return 0
-  done < <(config_list "$key")
+  done < <(shellcheck_config_entries "$key")
   return 1
 }
 

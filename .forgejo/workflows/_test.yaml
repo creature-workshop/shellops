@@ -11,9 +11,6 @@ jobs:
         with:
           submodules: true
 
-      # Skip the suite when the PR touches no bash files (extensionless ops
-      # scripts included). Detection lives in .scripts/has-bash-changes so both
-      # Forgejo and GitLab decide identically.
       - id: gate
         name: detect bash changes
         env:
