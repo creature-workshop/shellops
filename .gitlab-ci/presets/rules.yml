@@ -1,4 +1,4 @@
-# Rule templates (compose via `extends:` on concrete jobs).
+# Rule presets (compose via `extends:` on jobs).
 
 .rules--check:
   rules:

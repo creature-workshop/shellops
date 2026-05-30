@@ -1,7 +1,7 @@
 # Main-build context: default-branch push, manual/API triggers, release.
 
 include:
-  - local: /.gitlab-ci/domains/linting.yml
-  - local: /.gitlab-ci/domains/testing.yml
-  - local: /.gitlab-ci/domains/auditing.yml
-  - local: /.gitlab-ci/domains/publishing.yml
+  - local: /.gitlab-ci/stages/linting.yml
+  - local: /.gitlab-ci/stages/testing.yml
+  - local: /.gitlab-ci/stages/auditing.yml
+  - local: /.gitlab-ci/stages/publishing.yml

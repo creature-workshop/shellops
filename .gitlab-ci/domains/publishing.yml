@@ -1,5 +1,0 @@
-# Publishing domain: release + post-release cleanup.
-
-include:
-  - local: /.gitlab-ci/_release.yml
-  - local: /.gitlab-ci/_close-issues.yml

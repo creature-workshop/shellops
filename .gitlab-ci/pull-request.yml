@@ -10,5 +10,5 @@ stages:
   - auditing
 
 include:
-  - local: /.gitlab-ci/_shellops.yml
+  - local: /.gitlab-ci/presets/shellops.yml
   - local: /.gitlab-ci/contexts/code-review.yml

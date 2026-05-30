@@ -1,6 +1,6 @@
-# Code-review context: MR pipelines (linting, testing, auditing).
+# Code-review context: MR pipelines.
 
 include:
-  - local: /.gitlab-ci/domains/linting.yml
-  - local: /.gitlab-ci/domains/testing.yml
-  - local: /.gitlab-ci/domains/auditing.yml
+  - local: /.gitlab-ci/stages/linting.yml
+  - local: /.gitlab-ci/stages/testing.yml
+  - local: /.gitlab-ci/stages/auditing.yml

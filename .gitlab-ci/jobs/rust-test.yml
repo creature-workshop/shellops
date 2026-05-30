@@ -1,0 +1,11 @@
+# Rust unit tests.
+
+"test rust":
+  extends:
+    - .shellops-rust
+    - .rules--check
+  stage: validation
+  needs: []
+  script:
+    - ./action rust setup stable
+    - ./action rust test engine

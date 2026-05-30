@@ -1,17 +1,12 @@
-# Base hidden templates used by every shellops GitLab CI job.
+# Layer presets: images, bootstrap, and shared variables for jobs to extend.
 #
-# .shellops: general jobs (ubuntu:22.04)
-# .shellops-rust: Rust jobs (rust:1.85-bookworm, adds pkg-config/libssl-dev)
+# .shellops — general jobs (ubuntu:22.04)
+# .shellops-rust — Rust jobs (rust:1.85-bookworm)
 #
-# shellops is the operations toolchain: system tools (git, curl, openssh,
-# build-essential, ...) are declared in ops.lock and installed by
-# `ops install`. The image bootstrap installs only what the installer
-# itself needs — jq to read ops.lock, sudo for the system package channel.
-#
-# Consumers include this file and extend the appropriate base per job.
+# Entrypoints must include this file (or presets via a bundle) before jobs.
 
 include:
-  - local: /.gitlab-ci/_rules.yml
+  - local: /.gitlab-ci/presets/rules.yml
 
 variables:
   DEBIAN_FRONTEND: noninteractive
@@ -22,9 +17,6 @@ variables:
     SHELLOPS_FORGE: gitlab
     PROJ: "$CI_PROJECT_DIR"
     SHELLOPS_DIR: "$CI_PROJECT_DIR"
-    # Bot tokens mapped from the project's masked CI/CD variables onto the
-    # generic forge names. These pipeline templates are all first-party, so
-    # exposing them to every job is acceptable.
     FORGE_ADMIN_TOKEN: "$BLIZZ_TOKEN"
     FORGE_PR_TOKEN: "$BLIZZ_PR_TOKEN"
   before_script:
@@ -41,9 +33,6 @@ variables:
     CARGO_HOME: "$CI_PROJECT_DIR/.cargo"
     CARGO_TERM_COLOR: always
     CARGO_INCREMENTAL: "0"
-  # Shared Rust dependency/build cache for the engine jobs, keyed on
-  # Cargo.lock under the `rust-engine` prefix. Jobs that need a different
-  # cache scope (e.g. their own corpus paths) override `cache:` themselves.
   cache:
     key:
       files:

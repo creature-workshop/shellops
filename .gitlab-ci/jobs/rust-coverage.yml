@@ -1,9 +1,6 @@
-# Rust unit tests.
+# Rust coverage.
 
-include:
-  - local: /.gitlab-ci/_shellops.yml
-
-"test rust":
+"coverage rust":
   extends:
     - .shellops-rust
     - .rules--check
@@ -11,4 +8,5 @@ include:
   needs: []
   script:
     - ./action rust setup stable
-    - ./action rust test engine
+    - ./action rust coverage engine
+  coverage: '/^Total coverage: \d+\.\d+%/'

@@ -1,5 +1,0 @@
-# Linting domain: shellcheck + rust fmt/clippy.
-
-include:
-  - local: /.gitlab-ci/_lint.yml
-  - local: /.gitlab-ci/_rust-lint.yml

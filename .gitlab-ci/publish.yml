@@ -15,7 +15,7 @@ stages:
   - cleanup
 
 include:
-  - local: /.gitlab-ci/_shellops.yml
+  - local: /.gitlab-ci/presets/shellops.yml
   - local: /.gitlab-ci/contexts/main-build.yml
 
 release:

@@ -1,8 +1,7 @@
 # Top-level GitLab CI for shellops (self-hosted canary).
 #
-# One root file imports every context. Overlapping domains in code-review
-# and main-build define the same job names; GitLab merges them into one job
-# per name (later includes override keys).
+# One root file: presets (layers/settings) then contexts (stage job bundles).
+# Overlapping stages in code-review and main-build merge by job name.
 #
 # Submodule consumers vendor shellops at shell/.ops/ and include entrypoints
 # from that path (pull-request.yml, publish.yml)—not this file. Those
@@ -25,7 +24,7 @@ stages:
   - cleanup
 
 include:
-  - local: /.gitlab-ci/_shellops.yml
+  - local: /.gitlab-ci/presets/shellops.yml
   - local: /.gitlab-ci/contexts/code-review.yml
   - local: /.gitlab-ci/contexts/main-build.yml
   - local: /.gitlab-ci/contexts/scheduled.yml

@@ -1,4 +1,4 @@
-# Fuzz exploration jobs (lexer/parser): check, replay, explore, submit crashes.
+# Fuzz exploration (lexer/parser): check, replay, explore, submit crashes.
 
 .fuzz-base:
   extends: .shellops-rust

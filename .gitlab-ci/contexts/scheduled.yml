@@ -4,4 +4,4 @@ variables:
   FUZZ_DURATION_MINUTES: "60"
 
 include:
-  - local: /.gitlab-ci/fuzz-explore.yml
+  - local: /.gitlab-ci/jobs/fuzz-explore.yml

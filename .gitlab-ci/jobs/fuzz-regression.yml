@@ -1,8 +1,5 @@
 # Fuzz regression: check + replay committed corpus (push + automation/fuzz-* MRs).
 
-include:
-  - local: /.gitlab-ci/_shellops.yml
-
 .fuzz-base:
   extends: .shellops-rust
   stage: validation

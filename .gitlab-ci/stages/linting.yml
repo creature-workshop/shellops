@@ -1,0 +1,5 @@
+# Linting stage jobs.
+
+include:
+  - local: /.gitlab-ci/jobs/lint.yml
+  - local: /.gitlab-ci/jobs/rust-lint.yml
