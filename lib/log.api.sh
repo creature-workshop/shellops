@@ -8,6 +8,10 @@ function log() {
   echo "${1:-}" >&2
 }
 
+function info() {
+  echo "INFO: ${1:-}" >&2
+}
+
 function warn() {
   echo "WARN: ${1:-}" >&2
 }
