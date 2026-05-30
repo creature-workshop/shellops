@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 source "$SHELLOPS_DIR/.envrc"
-import "$SHELLOPS_DIR/lib/cargo/api.sh"
-import "$SHELLOPS_DIR/lib/manifest.api.sh"
+import \
+  "$SHELLOPS_DIR/lib/cargo/api.sh" \
+  "$SHELLOPS_DIR/lib/manifest.api.sh" \
+  "$SHELLOPS_DIR/lib/rust/api.sh"
 
 USAGE="$(cat <<EOF
 Syncs Cargo.toml and Cargo.lock to a given version.
@@ -38,6 +40,7 @@ ARG_CARGO_PATH=""
 
 function main() {
   parse_args "$@"
+  rust_prepare_cargo
 
   if [[ "$ARG_WORKSPACE" == true ]]; then
     cargo_set_workspace_version "$ARG_VERSION" "$ARG_CARGO_PATH"

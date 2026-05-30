@@ -22,18 +22,56 @@ below the project root.
   json="$(cargo_metadata)"
   json="$(cargo_metadata "./backend/Cargo.toml")"
 DOC
+function __cargo__resolve_manifest_path() {
+  if [[ $# -eq 0 || -z "${1-}" ]]; then
+    __cargo__find_nearest_manifest
+    return $?
+  fi
+
+  local manifest_path="$1"
+
+  if [[ "$manifest_path" != /* ]]; then
+    local base="${PROJ:-${PWD:-.}}"
+    manifest_path="$base/$manifest_path"
+  fi
+
+  if [[ ! -f "$manifest_path" ]]; then
+    error "Cargo manifest not found: $manifest_path"
+    return 1
+  fi
+
+  echo "$manifest_path"
+}
+
 function cargo_metadata() {
-  local manifest_path="${1:-$(__cargo__find_nearest_manifest)}"
-  cargo metadata --format-version 1 --no-deps --manifest-path "$manifest_path" 2>/dev/null
+  local manifest_path output
+
+  manifest_path="$(__cargo__resolve_manifest_path "$@")" || return 1
+
+  if ! command -v cargo >/dev/null 2>&1; then
+    error "cargo not found on PATH; run 'action rust setup' (or rust_prepare_cargo) first"
+    return 1
+  fi
+
+  if ! output="$(
+    cargo metadata --format-version 1 --no-deps --manifest-path "$manifest_path" 2>&1
+  )"; then
+    error "cargo metadata failed for ${manifest_path}: ${output##*$'\n'}"
+    return 1
+  fi
+
+  echo "$output"
 }
 
 function __cargo__find_nearest_manifest() {
-  if [[ -f "$PROJ/Cargo.toml" ]]; then
-    echo "$PROJ/Cargo.toml"
+  local proj="${PROJ:-${PWD:-.}}"
+
+  if [[ -f "$proj/Cargo.toml" ]]; then
+    echo "$proj/Cargo.toml"
     return
   fi
 
-  local dir="$PROJ"
+  local dir="$proj"
   while [[ "$dir" != "/" ]]; do
     dir="$(dirname "$dir")"
     if [[ -f "$dir/Cargo.toml" ]]; then
@@ -43,14 +81,14 @@ function __cargo__find_nearest_manifest() {
   done
 
   local found
-  found="$(find "$PROJ" -maxdepth 3 -name Cargo.toml -not -path "*/target/*" -print -quit 2>/dev/null)"
+  found="$(find "$proj" -maxdepth 3 -name Cargo.toml -not -path "*/target/*" -print -quit 2>/dev/null)"
 
   if [[ -n "$found" ]]; then
     echo "$found"
     return
   fi
 
-  error "no Cargo.toml found at or above $PROJ"
+  error "no Cargo.toml found at or above $proj"
   return 1
 }
 
@@ -61,10 +99,16 @@ Returns the workspace root directory.
   cargo_workspace_root "./backend/Cargo.toml"
 DOC
 function cargo_workspace_root() {
-  local manifest_path="${1:-}"
-  local metadata
-  metadata="$(cargo_metadata "$manifest_path")"
-  jq_get "$metadata" '.workspace_root'
+  local metadata root
+  metadata="$(cargo_metadata "$@")" || return 1
+  root="$(jq_get "$metadata" '.workspace_root')"
+
+  if [[ -z "$root" || "$root" == "null" ]]; then
+    error "cargo metadata did not return workspace_root"
+    return 1
+  fi
+
+  echo "$root"
 }
 
 : <<'DOC'

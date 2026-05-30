@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 source "$SHELLOPS_DIR/.envrc"
+import "$SHELLOPS_DIR/lib/rust/api.sh"
 
 : <<'DOC'
 Release orchestration: sync labels, plan the next version, guard against a
@@ -53,6 +54,9 @@ plan_version() {
 sync_language_manifests() {
   local version="$1"
   "$SHELLOPS_DIR/action" rust setup stable
+  # rust setup runs in a subprocess; GitLab does not set GITHUB_PATH, so export
+  # cargo's bin dir here before spawning cargo sync-version.
+  rust_prepare_cargo
   "$SHELLOPS_DIR/cli/sync-manifest" "$version"
   "$SHELLOPS_DIR/action" cargo sync-version \
     --workspace --cargo-path engine/Cargo.toml "$version"
