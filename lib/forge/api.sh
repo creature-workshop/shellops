@@ -16,14 +16,13 @@ never name a backend:
   - forge_<op> (defined below): each forwards to <selected>_<op> on the
     active adaptor.
 
-Design choice (per plan §2 "Forge selector"): a single env var rather
-than per-CLI flags. Set SHELLOPS_FORGE once at the top of the pipeline
-and every shellops invocation downstream picks the right backend with
-zero plumbing.
+A single env var rather than per-CLI flags: set SHELLOPS_FORGE once at the
+top of the pipeline and every shellops invocation downstream picks the right
+backend with zero plumbing.
 
 SHELLOPS_FORGE values:
-  - forgejo  (default)
-  - gitlab
+  - gitlab   (default)
+  - forgejo
 
 GitHub is not selected through this dispatcher because:
   1. The publish-release CLI's GitHub path uses different function names
@@ -56,13 +55,13 @@ import "$SHELLOPS_DIR/lib/manifest.api.sh"
 :<<'DOC'
 Returns the currently selected forge: "gitlab" or "forgejo".
 
-Reads SHELLOPS_FORGE, defaulting to "forgejo" for backward compat. The
-value is lowercased so callers can set it loosely (FORGEJO, GitLab, ...).
+Reads SHELLOPS_FORGE, defaulting to "gitlab". The value is lowercased so
+callers can set it loosely (FORGEJO, GitLab, ...).
 
 Usage: forge_selected
 DOC
 function forge_selected() {
-  local raw="${SHELLOPS_FORGE:-forgejo}"
+  local raw="${SHELLOPS_FORGE:-gitlab}"
   printf '%s\n' "${raw,,}"
 }
 

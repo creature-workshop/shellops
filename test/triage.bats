@@ -7,7 +7,7 @@ setup() {
 }
 
 @test "triage: dry-run completes with HTTP mock (no network)" {
-  run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" bash -euo pipefail <<EOF
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE=forgejo bash -euo pipefail <<EOF
 export PROJ="$SHELLOPS_DIR"
 export LINEAR_API_KEY="test-linear-mock"
 export FORGE_ADMIN_TOKEN="test-forgejo-mock"
@@ -53,7 +53,7 @@ EOF
 }
 
 @test "triage: dry-run one eligible repo (manifest opt-in)" {
-  run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" bash -euo pipefail <<EOF
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE=forgejo bash -euo pipefail <<EOF
 export PROJ="$SHELLOPS_DIR"
 export LINEAR_API_KEY="test-linear-mock"
 export FORGE_ADMIN_TOKEN="test-forgejo-mock"
@@ -73,7 +73,7 @@ EOF
 }
 
 @test "triage: dry-run with issues (--limit 1) prints batch prompt" {
-  run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" bash -euo pipefail <<EOF
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE=forgejo bash -euo pipefail <<EOF
 export PROJ="$SHELLOPS_DIR"
 export LINEAR_API_KEY="test-linear-mock"
 export FORGE_ADMIN_TOKEN="test-forgejo-mock"
@@ -94,7 +94,7 @@ EOF
 }
 
 @test "triage: creates missing blizz/candidate label then dry-run" {
-  run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" bash -euo pipefail <<EOF
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE=forgejo bash -euo pipefail <<EOF
 export PROJ="$SHELLOPS_DIR"
 export LINEAR_API_KEY="test-linear-mock"
 export FORGE_ADMIN_TOKEN="test-forgejo-mock"
@@ -112,7 +112,7 @@ EOF
 }
 
 @test "triage: paginated issues collects both pages" {
-  run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" bash -euo pipefail <<EOF
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE=forgejo bash -euo pipefail <<EOF
 export PROJ="$SHELLOPS_DIR"
 export LINEAR_API_KEY="test-linear-mock"
 export FORGE_ADMIN_TOKEN="test-forgejo-mock"
@@ -134,7 +134,7 @@ EOF
 }
 
 @test "triage: missing key in batch triggers followup recovery" {
-  run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" bash -euo pipefail <<'INNEREOF'
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE=forgejo bash -euo pipefail <<'INNEREOF'
 export PROJ="$SHELLOPS_DIR"
 export LINEAR_API_KEY="test-linear-mock"
 export FORGE_ADMIN_TOKEN="test-forgejo-mock"
@@ -173,7 +173,7 @@ INNEREOF
 }
 
 @test "triage: apply_result failure does not abort batch" {
-  run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" bash -euo pipefail <<'INNEREOF'
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE=forgejo bash -euo pipefail <<'INNEREOF'
 export PROJ="$SHELLOPS_DIR"
 export LINEAR_API_KEY="test-linear-mock"
 export FORGE_ADMIN_TOKEN="test-forgejo-mock"

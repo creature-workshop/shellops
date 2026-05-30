@@ -28,7 +28,7 @@ Flags:
 
 Environment:
   FORGE_ADMIN_TOKEN   Required. API token for label management.
-  SHELLOPS_FORGE      Active forge ("forgejo" or "gitlab"; default forgejo).
+  SHELLOPS_FORGE      Active forge ("forgejo" or "gitlab"; default gitlab).
 
 EOF
 )"

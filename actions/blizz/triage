@@ -75,7 +75,7 @@ Environment:
   LINEAR_API_KEY           Required. API token for Linear.
   FORGE_ADMIN_TOKEN        Required. API token for the active forge's repo
                            discovery and raw file fetch.
-  SHELLOPS_FORGE           Active forge ("forgejo" or "gitlab"; default forgejo).
+  SHELLOPS_FORGE           Active forge ("forgejo" or "gitlab"; default gitlab).
   CURSOR_AGENT_API_KEY     Required unless --dry-run. Cursor Cloud Agents API key.
   CURSOR_AGENT_MODEL       Optional. Cloud agent model id (default: composer-2).
                            Override if your workspace uses different ids; list via

@@ -424,7 +424,7 @@ setup() {
 # Forge selector parity (forge.api.sh)
 # ==========================================================================
 
-@test "forge.api.sh: defaults to forgejo when SHELLOPS_FORGE is unset" {
+@test "forge.api.sh: defaults to gitlab when SHELLOPS_FORGE is unset" {
   run env -u SHELLOPS_FORGE bash -euo pipefail <<EOF
 export SHELLOPS_DIR="$SHELLOPS_DIR" PROJ="$PROJ"
 source "\$SHELLOPS_DIR/.envrc"
@@ -432,7 +432,7 @@ import "\$SHELLOPS_DIR/lib/forge/api.sh"
 forge_selected
 EOF
   assert_success
-  assert_output "forgejo"
+  assert_output "gitlab"
 }
 
 @test "forge.api.sh: SHELLOPS_FORGE=gitlab selects GitLab backend" {
