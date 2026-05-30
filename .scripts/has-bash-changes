@@ -15,7 +15,7 @@ CONFIG="$PROJ/shellcheck.json"
 USAGE="$(cat <<EOF
 Exits 0 when a git diff range touches any bash file, non-zero otherwise.
 
-CI uses this to skip the bats suite on merge requests that change no bash.
+CI uses this to skip the bats suite when a diff range touches no bash.
 "Bash" is decided the same way cli/shellcheck discovers files: a .bats or .sh
 extension, or a #!/...bash shebang. shellcheck.json include/exclude is honored
 so extensionless ops scripts count while submodules, coverage output, and
@@ -25,15 +25,54 @@ Before diffing, missing refs are fetched with --shallow-since (default 90 days,
 override with SHELLOPS_DIFF_SINCE) and, if needed, a depth-1 fetch of the base
 commit — avoiding a full-history clone.
 
-Usage: has-bash-changes <base-ref> [head-ref]
+Usage:
+  has-bash-changes <base-ref> [head-ref]
+  has-bash-changes --ci [head-ref]
+  has-bash-changes ci-bats-gate
+
+  --ci     Resolve base from CI/GitHub env (MR merge base or push before-SHA).
+           With no resolvable base, exit 0 (run the full bats suite).
+  ci-bats-gate  Same as --ci; exit 0 when bats should be skipped, else continue.
 
 head-ref defaults to HEAD.
 EOF
 )"
 
-function main() {
-  local base="${1:-}" head="${2:-HEAD}"
-  [[ -n "$base" ]] || { log "$USAGE" >&2; exit 2; }
+function ci_resolve_diff_base() {
+  if [[ "${CI_PIPELINE_SOURCE:-}" == "merge_request_event" ]]; then
+    printf '%s' "${CI_MERGE_REQUEST_DIFF_BASE_SHA:-}"
+    return 0
+  fi
+
+  if [[ -n "${CI_COMMIT_BEFORE_SHA:-}" \
+    && "${CI_COMMIT_BEFORE_SHA}" != "0000000000000000000000000000000000000000" ]]; then
+    printf '%s' "$CI_COMMIT_BEFORE_SHA"
+    return 0
+  fi
+
+  if [[ -n "${GITHUB_EVENT_PATH:-}" && -f "$GITHUB_EVENT_PATH" ]]; then
+    local base
+    base="$(jq -r '.pull_request.base.sha // empty' "$GITHUB_EVENT_PATH")"
+    if [[ -n "$base" && "$base" != "null" ]]; then
+      printf '%s' "$base"
+      return 0
+    fi
+    base="$(jq -r '.before // empty' "$GITHUB_EVENT_PATH")"
+    if [[ -n "$base" && "$base" != "null" \
+      && "$base" != "0000000000000000000000000000000000000000" ]]; then
+      printf '%s' "$base"
+      return 0
+    fi
+  fi
+
+  if [[ -n "${BASE_SHA:-}" ]]; then
+    printf '%s' "$BASE_SHA"
+  fi
+}
+
+# Returns 0 when the diff range touches bash, 1 when it does not.
+function check_bash_changes() {
+  local base="$1" head="${2:-HEAD}"
 
   git_ensure_refs_for_diff "$base" "$head"
 
@@ -43,12 +82,66 @@ function main() {
     is_excluded "$file" && continue
     if is_bash "$file" "$base"; then
       info "bash change detected: $file"
-      exit 0
+      return 0
     fi
   done < <(git_diff_name_only "$base" "$head")
 
   info "no bash changes in ${base}...${head}"
-  exit 1
+  return 1
+}
+
+# Returns 0 bash changes, 1 none, 2 undetermined CI base (run full suite).
+function run_has_bash_changes() {
+  local ci_mode="${1:-0}"
+  shift
+
+  local base="${1:-}" head="${2:-HEAD}"
+  if [[ -z "$base" && "$ci_mode" -eq 1 ]]; then
+    base="$(ci_resolve_diff_base)"
+  fi
+  if [[ -z "$base" && "$ci_mode" -eq 1 ]]; then
+    info "no CI diff base; running bats"
+    return 2
+  fi
+  [[ -n "$base" ]] || return 3
+
+  check_bash_changes "$base" "$head"
+}
+
+function ci_bats_gate() {
+  local rc=0
+  set +e
+  run_has_bash_changes 1
+  rc=$?
+  set -e
+  case "$rc" in
+    0) return 0 ;;
+    1) info "No bash changes — skipping bats."; exit 0 ;;
+    2) return 0 ;;
+    *) exit "$rc" ;;
+  esac
+}
+
+function main() {
+  local ci_mode=0
+  if [[ "${1:-}" == "--ci" ]]; then
+    ci_mode=1
+    shift
+  fi
+
+  local rc=0
+  set +e
+  run_has_bash_changes "$ci_mode" "${1:-}" "${2:-HEAD}"
+  rc=$?
+  set -e
+
+  case "$rc" in
+    0) return 0 ;;
+    1) return 1 ;;
+    2) return 0 ;;
+    3) log "$USAGE" >&2; return 2 ;;
+    *) return "$rc" ;;
+  esac
 }
 
 function is_bash() {
@@ -112,5 +205,10 @@ function matches_config_list() {
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  if [[ "${1:-}" == "ci-bats-gate" ]]; then
+    ci_bats_gate
+    exit 0
+  fi
   main "$@"
+  exit "$?"
 fi
