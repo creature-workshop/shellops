@@ -10,11 +10,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: true
-          # Full history so the detector can diff against the PR base.
-          fetch-depth: 0
 
       # Skip the suite when the PR touches no bash files (extensionless ops
-      # scripts included). Detection lives in .scripts/bash-changed so both
+      # scripts included). Detection lives in .scripts/has-bash-changes so both
       # Forgejo and GitLab decide identically.
       - id: gate
         name: detect bash changes
@@ -22,10 +20,9 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          if .scripts/bash-changed "$BASE_SHA" "$HEAD_SHA"; then
+          if .scripts/has-bash-changes "$BASE_SHA" "$HEAD_SHA"; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
-            echo "No bash changes in this pull request — skipping bats."
             echo "run=false" >> "$GITHUB_OUTPUT"
           fi
 

@@ -8,15 +8,12 @@ test:
   stage: test
   variables:
     SHELLOPS_FORGE: ""
-    # Full history so the detector can diff against the merge-request base.
-    GIT_DEPTH: "0"
   script:
     # Skip the suite when the MR touches no bash files (extensionless ops
-    # scripts included). Detection lives in .scripts/bash-changed so both
+    # scripts included). Detection lives in .scripts/has-bash-changes so both
     # GitLab and Forgejo decide identically.
     - |
-      if ! .scripts/bash-changed "$CI_MERGE_REQUEST_DIFF_BASE_SHA" HEAD; then
-        echo "No bash changes in this merge request — skipping bats."
+      if ! .scripts/has-bash-changes "$CI_MERGE_REQUEST_DIFF_BASE_SHA" HEAD; then
         exit 0
       fi
     - unset SHELLOPS_FORGE CI_MERGE_REQUEST_IID CI_MERGE_REQUEST_LABELS CI_MERGE_REQUEST_SOURCE_BRANCH_NAME

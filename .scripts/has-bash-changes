@@ -1,39 +1,71 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Exits 0 if a git diff range touches any bash file, non-zero otherwise.
-# CI uses this to skip the bats suite on merge requests that change no bash.
-#
-# "bash" is decided the same way `cli/shellcheck` discovers files: a .bats or
-# .sh extension, or a `#!/...bash` shebang. shellcheck.json include/exclude is
-# honored so extensionless ops scripts count while submodules, coverage output,
-# and planning prototypes do not. Reading the shebang (not a static path list)
-# is deliberate: a fair bit of shellops is extensionless bash.
-#
-# Usage: bash-changed <base-ref> [head-ref]   (head-ref defaults to HEAD)
-
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJ="${PROJ:-$(cd "$SCRIPT_DIR/.." && pwd)}"
+export SHELLOPS_DIR="${SHELLOPS_DIR:-$(cd "$SCRIPT_DIR/.." && pwd)}"
+export PROJ="${PROJ:-$SHELLOPS_DIR}"
+source "$SHELLOPS_DIR/lib/log.api.sh"
+
 CONFIG="$PROJ/shellcheck.json"
 
-USAGE="Usage: bash-changed <base-ref> [head-ref]"
+USAGE="$(cat <<EOF
+Exits 0 when a git diff range touches any bash file, non-zero otherwise.
+
+CI uses this to skip the bats suite on merge requests that change no bash.
+"Bash" is decided the same way cli/shellcheck discovers files: a .bats or .sh
+extension, or a #!/...bash shebang. shellcheck.json include/exclude is honored
+so extensionless ops scripts count while submodules, coverage output, and
+planning prototypes do not.
+
+Before diffing, missing refs are fetched with --shallow-since (default 90 days,
+override with SHELLOPS_DIFF_SINCE) and, if needed, a depth-1 fetch of the base
+commit — avoiding a full-history clone.
+
+Usage: has-bash-changes <base-ref> [head-ref]
+
+head-ref defaults to HEAD.
+EOF
+)"
 
 function main() {
   local base="${1:-}" head="${2:-HEAD}"
-  [[ -n "$base" ]] || { echo "$USAGE" >&2; exit 2; }
+  [[ -n "$base" ]] || { log "$USAGE" >&2; exit 2; }
+
+  ensure_refs_for_diff "$base" "$head"
 
   local file
   while IFS= read -r file; do
     [[ -n "$file" ]] || continue
     is_excluded "$file" && continue
     if is_bash "$file" "$base"; then
-      echo "bash change detected: $file"
+      info "bash change detected: $file"
       exit 0
     fi
   done < <(changed_files "$base" "$head")
 
-  echo "no bash changes in ${base}...${head}"
+  info "no bash changes in ${base}...${head}"
   exit 1
+}
+
+: <<'DOC'
+Ensure base and head are reachable without cloning full history. Prefer a
+time-bounded shallow fetch; fall back to fetching only the missing base commit.
+DOC
+function ensure_refs_for_diff() {
+  local base="$1" head="$2"
+  local since="${SHELLOPS_DIFF_SINCE:-90.days.ago}"
+
+  ref_exists() {
+    git -C "$PROJ" cat-file -e "${1}^{commit}" 2>/dev/null
+  }
+
+  ref_exists "$base" && ref_exists "$head" && return 0
+
+  git -C "$PROJ" fetch --quiet --shallow-since="$since" origin "$base" "$head" 2>/dev/null || true
+
+  if ! ref_exists "$base"; then
+    git -C "$PROJ" fetch --quiet --depth=1 origin "$base"
+  fi
 }
 
 # Files changed on the head side since it diverged from base (three-dot).
