@@ -12,7 +12,24 @@
 
 include:
   - local: /.gitlab-ci/_shellops.yml
-  - local: /.gitlab-ci/_fuzz-base.yml
+
+.fuzz-base:
+  extends: .shellops-rust
+  stage: validation
+  needs: []
+  tags:
+    - fuzz-runner
+  cache:
+    key:
+      files:
+        - engine/Cargo.lock
+        - engine/parser/fuzz/Cargo.toml
+      prefix: rust-fuzz
+    paths:
+      - .cargo/registry
+      - .cargo/git
+      - engine/target
+      - engine/parser/fuzz/target
 
 .fuzz-regression:
   extends: .fuzz-base
