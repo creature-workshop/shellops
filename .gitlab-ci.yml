@@ -1,8 +1,8 @@
 # Top-level GitLab CI pipeline for shellops (self-hosted canary).
 #
-# A single pipeline covers push, MR, schedule, and manual triggers.
-# Job-level `rules:` in included templates differentiate MR-only vs
-# release-only jobs.
+# Push, MR, and manual/API triggers share this config. Scheduled fuzz
+# exploration uses `.gitlab-ci/fuzz-schedule.yml` (separate pipeline
+# schedules). Job-level `rules:` differentiate MR-only vs release-only jobs.
 #
 # The .gitlab-ci/ templates live at the repo root; consumer repos vendor
 # shellops at shell/.ops/ and `include:` from there.
@@ -14,7 +14,6 @@ workflow:
     - if: $CI_PIPELINE_SOURCE == "web"
     - if: $CI_PIPELINE_SOURCE == "trigger"
     - if: $CI_PIPELINE_SOURCE == "api"
-    - if: $CI_PIPELINE_SOURCE == "schedule"
 
 stages:
   - linting
@@ -23,9 +22,9 @@ stages:
   - publishing
   - cleanup
 
-# Pull in shared job templates. fuzz.yml/publish.yml/pull-request.yml
-# are skipped here (they define their own workflow: block for consumer
-# includes). The underscore templates are included directly.
+# Pull in shared job templates. fuzz-schedule.yml / publish.yml /
+# pull-request.yml define their own workflow blocks for consumer includes.
+# The underscore templates are included directly; fuzz.yml is regression only.
 include:
   - local: /.gitlab-ci/_shellops.yml
   - local: /.gitlab-ci/_test.yml
@@ -50,7 +49,6 @@ release:
     - if: $CI_PIPELINE_SOURCE == "web"
     - if: $CI_PIPELINE_SOURCE == "trigger"
     - if: $CI_PIPELINE_SOURCE == "api"
-    - if: $CI_PIPELINE_SOURCE == "schedule"
   needs:
     - job: test
       optional: false
@@ -75,7 +73,6 @@ close-issues:
     - if: $CI_PIPELINE_SOURCE == "web"
     - if: $CI_PIPELINE_SOURCE == "trigger"
     - if: $CI_PIPELINE_SOURCE == "api"
-    - if: $CI_PIPELINE_SOURCE == "schedule"
   needs:
     - job: release
       optional: false

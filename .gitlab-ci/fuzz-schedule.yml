@@ -1,0 +1,22 @@
+# Scheduled fuzz exploration pipeline.
+#
+# Run only via GitLab pipeline schedules. Point each schedule at this file
+# (CI/CD → Pipeline schedules → CI/CD configuration file:
+# `.gitlab-ci/fuzz-schedule.yml`).
+#
+# Exploration jobs are intentionally absent from the root `.gitlab-ci.yml`
+# and publish/MR entrypoints so manual or push pipelines never start them.
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+
+stages:
+  - validation
+
+variables:
+  FUZZ_DURATION_MINUTES: "60"
+
+include:
+  - local: /.gitlab-ci/_shellops.yml
+  - local: /.gitlab-ci/fuzz-explore.yml
