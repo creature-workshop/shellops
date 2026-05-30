@@ -239,9 +239,10 @@ setup() {
 }
 
 @test "gitlab_list_labels: manifest-flat owner/repo resolves the subgroup URL on CI" {
-  # End-to-end reproduction of the release sync-labels failure: the options
-  # carry the backfilled flat identity, but with CI_PROJECT_PATH set the GET
-  # must target the nested subgroup path, not the collapsed group%2Frepo.
+  # End-to-end reproduction of the release sync-labels failure (job 313, !4):
+  # the options carry the backfilled flat identity, but with CI_PROJECT_PATH
+  # set the GET must target the nested subgroup path, not the collapsed
+  # group%2Frepo.
   http_mock_enqueue '[]'
   manifest_get() { case "$1" in org) echo "kernelle-soft" ;; repo) echo "shellops" ;; esac; }
   CI_PROJECT_PATH="kernelle-soft/operations/shellops"
