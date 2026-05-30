@@ -195,7 +195,20 @@ function rust_fuzz_validate_positive_integer() {
 }
 
 function rust_install_cargo_fuzz() {
-  rust_cargo_install_locked cargo-fuzz
+  if rust_cargo_tool_installed cargo-fuzz; then
+    return 0
+  fi
+
+  # Install unlocked, unlike our other cargo tools. cargo-fuzz's published
+  # Cargo.lock pins rustix 0.36.5, which no longer compiles on current nightly:
+  # it gates internal `rustc_*` attributes behind a `rustc_attrs` cfg probe that
+  # newer rustc rejects ("attributes starting with `rustc` are reserved"). A
+  # fresh resolve floats rustix up to a patched 0.36.x within cargo-fuzz's own
+  # semver range, which builds cleanly. Pinning an older nightly to match the
+  # stale lock isn't an option -- the fuzz jobs intentionally track nightly.
+  #
+  # Release-profile LTO has segfaulted building cargo tools on CI runners.
+  CARGO_PROFILE_RELEASE_LTO=false cargo install cargo-fuzz
 }
 
 function rust_audit() {
