@@ -1,5 +1,7 @@
 #!/usr/bin/env bats
 # shellcheck disable=SC2030,SC2031
+# SC2317: manifest_get stubs are invoked indirectly via bats `run`.
+# shellcheck disable=SC2317
 
 setup() {
   load helpers/json_setup.bash
@@ -236,6 +238,23 @@ setup() {
   assert_equal "$color" "447755"
 }
 
+@test "gitlab_list_labels: manifest-flat owner/repo resolves the subgroup URL on CI" {
+  # End-to-end reproduction of the release sync-labels failure: the options
+  # carry the backfilled flat identity, but with CI_PROJECT_PATH set the GET
+  # must target the nested subgroup path, not the collapsed group%2Frepo.
+  # Failing job: https://gitlab.creature-workshop.com/kernelle-soft/operations/shellops/-/jobs/313
+  # Fix MR:      https://gitlab.creature-workshop.com/kernelle-soft/operations/shellops/-/merge_requests/4
+  http_mock_enqueue '[]'
+  manifest_get() { case "$1" in org) echo "kernelle-soft" ;; repo) echo "shellops" ;; esac; }
+  CI_PROJECT_PATH="kernelle-soft/operations/shellops"
+
+  run gitlab_list_labels '{"owner":"kernelle-soft","repo":"shellops","token":"x"}'
+  assert_success
+
+  run http_mock_request_log
+  assert_output --partial "/api/v4/projects/kernelle-soft%2Foperations%2Fshellops/labels"
+}
+
 @test "gitlab_list_labels: paginates when first page is full" {
   # First page returns 100 items -> client requests another page.
   local first
@@ -333,6 +352,30 @@ setup() {
   run __gitlab_api__project_id '{}'
   assert_success
   assert_output "kernelle-soft%2Foperations%2Fshellops"
+}
+
+@test "__gitlab_api__project_path: manifest-flat owner/repo defers to CI_PROJECT_PATH (subgroup)" {
+  # forge_new_*_options backfill the flat manifest identity (org/repo) into
+  # every options blob. On a subgroup project that flat path is wrong and must
+  # not shadow the subgroup-correct CI_PROJECT_PATH. Regression: the release
+  # job's `action forge sync-labels` 404'd on .../projects/kernelle-soft%2Fshellops/labels.
+  manifest_get() { case "$1" in org) echo "kernelle-soft" ;; repo) echo "shellops" ;; esac; }
+  CI_PROJECT_PATH="kernelle-soft/operations/shellops"
+
+  run __gitlab_api__project_path '{"owner":"kernelle-soft","repo":"shellops"}'
+  assert_success
+  assert_output "kernelle-soft/operations/shellops"
+}
+
+@test "__gitlab_api__project_path: a genuine owner/repo override still wins over CI_PROJECT_PATH" {
+  # An owner/repo that does NOT match the manifest identity is a real
+  # cross-repo override and must be honored ahead of CI_PROJECT_PATH.
+  manifest_get() { case "$1" in org) echo "kernelle-soft" ;; repo) echo "shellops" ;; esac; }
+  CI_PROJECT_PATH="kernelle-soft/operations/shellops"
+
+  run __gitlab_api__project_path '{"owner":"other","repo":"thing"}'
+  assert_success
+  assert_output "other/thing"
 }
 
 @test "__gitlab_api__project_path: falls back to the git remote" {
