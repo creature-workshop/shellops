@@ -1,4 +1,4 @@
-# Publish domain: release + post-release cleanup.
+# Publishing domain: release + post-release cleanup.
 
 include:
   - local: /.gitlab-ci/_release.yml

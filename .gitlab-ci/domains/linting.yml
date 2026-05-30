@@ -1,4 +1,4 @@
-# Lint domain: shellcheck + rust fmt/clippy.
+# Linting domain: shellcheck + rust fmt/clippy.
 
 include:
   - local: /.gitlab-ci/_lint.yml

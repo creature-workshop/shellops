@@ -1,4 +1,4 @@
-# Audit domain: security, coverage, MR hygiene, plan-version.
+# Auditing domain: security, coverage, MR hygiene, plan-version.
 
 include:
   - local: /.gitlab-ci/_rust-security.yml

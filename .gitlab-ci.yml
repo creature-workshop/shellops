@@ -1,9 +1,12 @@
 # Top-level GitLab CI for shellops (self-hosted canary).
 #
-# One root file imports every use case. Overlapping domains (lint/test/audit
-# in code-review and main-build) define the same job names; GitLab merges
-# duplicate keys and does not run jobs twice. Consumer repos vendor shellops
-# at shell/.ops/ and typically include pull-request.yml and/or publish.yml.
+# One root file imports every use case. Overlapping domains in code-review
+# and main-build define the same job names; GitLab merges them into one job
+# per name (later includes override keys).
+#
+# Submodule consumers vendor shellops at shell/.ops/ and include entrypoints
+# from that path (pull-request.yml, publish.yml)—not this file. Those
+# entrypoints carry their own workflow rules for the host repository.
 
 workflow:
   rules:

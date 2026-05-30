@@ -1,4 +1,4 @@
-# Test domain: bats, rust tests, smoke, fuzz regression.
+# Testing domain: bats, rust tests, smoke, fuzz regression.
 
 include:
   - local: /.gitlab-ci/_test.yml
