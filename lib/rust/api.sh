@@ -35,6 +35,20 @@ function __rust__ensure_path() {
   export PATH="$cargo_bin:$PATH"
 }
 
+: <<'DOC'
+Sources the rustup/cargo env file and prepends cargo's bin dir to PATH.
+
+Call after `rust setup` in a subprocess when a follow-on action needs cargo.
+`rust setup` only persists PATH via GITHUB_PATH; this re-exports it in the
+current shell and in any action that sources this helper at startup.
+
+  rust_prepare_cargo
+DOC
+function rust_prepare_cargo() {
+  rust_source_cargo_env
+  __rust__ensure_path
+}
+
 function rust_source_cargo_env() {
   local cargo_env="${CARGO_HOME:-$HOME/.cargo}/env"
   [[ -f "$cargo_env" ]] || return 0

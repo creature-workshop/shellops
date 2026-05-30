@@ -486,6 +486,45 @@ EOF
   assert_output "$TEST_TMPDIR/Cargo.toml"
 }
 
+@test "resolve_manifest_path: empty argument searches PROJ" {
+  cat > "$TEST_TMPDIR/Cargo.toml" <<'EOF'
+[workspace]
+members = []
+resolver = "2"
+EOF
+
+  run __cargo__resolve_manifest_path ""
+  assert_success
+  assert_output "$TEST_TMPDIR/Cargo.toml"
+}
+
+@test "resolve_manifest_path: relative path is resolved against PROJ" {
+  mkdir -p "$TEST_TMPDIR/engine"
+  cat > "$TEST_TMPDIR/engine/Cargo.toml" <<'EOF'
+[workspace]
+members = []
+resolver = "2"
+EOF
+
+  run __cargo__resolve_manifest_path "engine/Cargo.toml"
+  assert_success
+  assert_output "$TEST_TMPDIR/engine/Cargo.toml"
+}
+
+@test "cargo_workspace_root: fails clearly when cargo is unavailable" {
+  cat > "$TEST_TMPDIR/Cargo.toml" <<'EOF'
+[workspace]
+members = []
+resolver = "2"
+EOF
+
+  PATH=/usr/bin:/bin
+  run cargo_workspace_root "$TEST_TMPDIR/Cargo.toml"
+  assert_failure
+  refute_output "/Cargo.toml"
+  assert_output --partial "cargo"
+}
+
 # ==========================================================================
 # cargo_find_crate
 # ==========================================================================
