@@ -118,7 +118,15 @@ function __gitlab_api__project_path() {
 
   owner="$(jq_get "$options" '.owner')"
   repo="$(jq_get "$options" '.repo')"
-  if jq_defined "$owner" && jq_defined "$repo"; then
+
+  # Explicit owner/repo wins -- but only as a genuine override, not when it
+  # merely echoes the flat manifest identity. The forge_new_*_options
+  # constructors backfill manifest org/repo into every options blob, and the
+  # manifest is namespace-flat: trusting it here collapses a nested subgroup
+  # path (group/sub/repo -> group/repo). When the supplied values are just the
+  # manifest identity we fall through to the subgroup-correct sources below.
+  if jq_defined "$owner" && jq_defined "$repo" \
+    && ! __gitlab_api__is_manifest_identity "$owner" "$repo"; then
     printf '%s/%s\n' "$owner" "$repo"
     return 0
   fi
@@ -142,6 +150,26 @@ function __gitlab_api__project_path() {
 
   error "Cannot resolve project path. Set CI_PROJECT_PATH, an origin remote, or manifest org/repo: $(jq_dump "$options" 'del(.token)')"
   return 1
+}
+
+:<<'DOC'
+True when owner/repo equal the flat manifest identity (manifest org/repo).
+
+These are the values forge_new_*_options backfill, so this is how
+__gitlab_api__project_path tells a real caller override from a manifest
+backfill. Returns non-zero (not the identity) when the manifest can't be read,
+so explicit owner/repo still wins off-CI / in unit tests without a manifest.
+
+Usage: __gitlab_api__is_manifest_identity "$owner" "$repo"
+DOC
+function __gitlab_api__is_manifest_identity() {
+  local owner="$1" repo="$2"
+  local m_org m_repo
+
+  m_org="$(manifest_get org 2>/dev/null)" || return 1
+  m_repo="$(manifest_get repo 2>/dev/null)" || return 1
+
+  [[ "$owner" == "$m_org" && "$repo" == "$m_repo" ]]
 }
 
 :<<'DOC'
