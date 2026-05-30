@@ -1,14 +1,4 @@
-# Fuzz regression pipeline (check + replay committed corpus).
-#
-# Two jobs, one per fuzz target (lexer, parser):
-#   - *-regression: run on push and on MRs whose source branch matches
-#     automation/fuzz-<target>-*.
-#
-# Long-running exploration lives in `.gitlab-ci/fuzz-schedule.yml` (schedule
-# only). Per-target jobs select their target via FUZZ_TARGET.
-#
-# Fuzz runners are pinned via the `fuzz-runner` tag (matching the
-# cpuset 16-23 / 32 GB runner from the infra workstream).
+# Fuzz regression: check + replay committed corpus (push + automation/fuzz-* MRs).
 
 include:
   - local: /.gitlab-ci/_shellops.yml

@@ -1,11 +1,8 @@
 # Top-level GitLab CI pipeline for shellops (self-hosted canary).
 #
-# Push, MR, and manual/API triggers share this config. Scheduled fuzz
-# exploration uses `.gitlab-ci/fuzz-schedule.yml` (separate pipeline
-# schedules). Job-level `rules:` differentiate MR-only vs release-only jobs.
-#
-# The .gitlab-ci/ templates live at the repo root; consumer repos vendor
-# shellops at shell/.ops/ and `include:` from there.
+# One root config: shared job templates plus use-case imports (scheduled fuzz,
+# etc.). Consumer repos vendor shellops at shell/.ops/ and `include:` from
+# there; publish.yml and pull-request.yml are alternate entrypoints.
 
 workflow:
   rules:
@@ -14,6 +11,7 @@ workflow:
     - if: $CI_PIPELINE_SOURCE == "web"
     - if: $CI_PIPELINE_SOURCE == "trigger"
     - if: $CI_PIPELINE_SOURCE == "api"
+    - if: $CI_PIPELINE_SOURCE == "schedule"
 
 stages:
   - linting
@@ -22,9 +20,7 @@ stages:
   - publishing
   - cleanup
 
-# Pull in shared job templates. fuzz-schedule.yml / publish.yml /
-# pull-request.yml define their own workflow blocks for consumer includes.
-# The underscore templates are included directly; fuzz-regression.yml is regression only.
+# Job templates (_*) and use-case slices (fuzz-regression, scheduled, …).
 include:
   - local: /.gitlab-ci/_shellops.yml
   - local: /.gitlab-ci/_test.yml
@@ -39,6 +35,7 @@ include:
   - local: /.gitlab-ci/_release.yml
   - local: /.gitlab-ci/_close-issues.yml
   - local: /.gitlab-ci/fuzz-regression.yml
+  - local: /.gitlab-ci/scheduled.yml
 
 # release + close-issues are publish-only; gate them off MR pipelines.
 release:

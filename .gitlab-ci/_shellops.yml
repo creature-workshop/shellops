@@ -15,6 +15,10 @@ variables:
 
 .shellops:
   image: ubuntu:22.04
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - when: always
   variables:
     SHELLOPS_FORGE: gitlab
     PROJ: "$CI_PROJECT_DIR"
