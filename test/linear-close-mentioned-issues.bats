@@ -76,6 +76,36 @@ EOF
   assert_output "42"
 }
 
+@test "close-mentioned-issues: extract_pr_numbers uses GitLab push SHAs when set" {
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
+export PROJ="$SHELLOPS_DIR"
+source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
+
+TMPGIT="$(mktemp -d)"
+cd "$TMPGIT"
+git init -q -b main
+git config user.email "test@test.local"
+git config user.name "Test"
+git commit --allow-empty -m "initial" -q
+
+git checkout -b feature -q
+git commit --allow-empty -m "feat: gitlab work" -q
+git checkout main -q
+before="$(git rev-parse HEAD)"
+git merge --no-ff feature -m "Merge branch 'feature' (#99)" -q
+after="$(git rev-parse HEAD)"
+
+export CI_COMMIT_BEFORE_SHA="$before"
+export CI_COMMIT_SHA="$after"
+unset GITHUB_EVENT_BEFORE GITHUB_SHA
+
+extract_pr_numbers
+rm -rf "$TMPGIT"
+EOF
+  assert_success
+  assert_output "99"
+}
+
 @test "close-mentioned-issues: extract_pr_numbers parses squash commit messages" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
 export PROJ="$SHELLOPS_DIR"

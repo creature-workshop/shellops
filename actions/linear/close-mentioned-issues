@@ -62,8 +62,8 @@ function main() {
 
 function resolve_commit_range() {
   local before after
-  before="${GITHUB_EVENT_BEFORE:-}"
-  after="${GITHUB_SHA:-HEAD}"
+  before="${CI_COMMIT_BEFORE_SHA:-${GITHUB_EVENT_BEFORE:-}}"
+  after="${CI_COMMIT_SHA:-${GITHUB_SHA:-HEAD}}"
 
   if [[ -z "$before" || "$before" == "$__close_mentioned__NULL_SHA" ]]; then
     before="$(git rev-parse "HEAD~${__close_mentioned__FALLBACK_DEPTH}" 2>/dev/null || echo "")"
