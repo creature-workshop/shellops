@@ -66,6 +66,7 @@ git commit --allow-empty -m "feat: something" -q
 git checkout main -q
 git merge --no-ff feature -m "Merge pull request #42 from feature (#42)" -q
 
+unset CI_COMMIT_BEFORE_SHA CI_COMMIT_SHA
 export GITHUB_SHA="$(git rev-parse HEAD)"
 export GITHUB_EVENT_BEFORE="$(git rev-parse HEAD~1)"
 
@@ -119,6 +120,7 @@ git config user.name "Test"
 git commit --allow-empty -m "initial" -q
 git commit --allow-empty -m "feature: system package installer API (#39)" -q
 
+unset CI_COMMIT_BEFORE_SHA CI_COMMIT_SHA
 export GITHUB_SHA="$(git rev-parse HEAD)"
 export GITHUB_EVENT_BEFORE="$(git rev-parse HEAD~1)"
 
@@ -142,6 +144,7 @@ git config user.name "Test"
 git commit --allow-empty -m "initial" -q
 git commit --allow-empty -m "direct push, no merge" -q
 
+unset CI_COMMIT_BEFORE_SHA CI_COMMIT_SHA
 export GITHUB_SHA="$(git rev-parse HEAD)"
 export GITHUB_EVENT_BEFORE="$(git rev-parse HEAD~1)"
 
@@ -165,6 +168,7 @@ git config user.name "Test"
 git commit --allow-empty -m "initial" -q
 git commit --allow-empty -m "docs: mention issue" -m "Closes OPS-51 directly from a push." -q
 
+unset CI_COMMIT_BEFORE_SHA CI_COMMIT_SHA
 export GITHUB_SHA="$(git rev-parse HEAD)"
 export GITHUB_EVENT_BEFORE="$(git rev-parse HEAD~1)"
 
