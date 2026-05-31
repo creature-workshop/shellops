@@ -1,6 +1,7 @@
-# Release: sync labels, plan version, tag, and publish (actions/release).
+# Create release (default-branch): sync labels, plan version, guard, sync
+# manifests, commit, tag, and push. Pushing the tag triggers publish-release.
 
-release:
+"shellops/govern/create-release":
   extends:
     - .shellops
     - .rules--main-build
@@ -16,4 +17,4 @@ release:
         ./action git sign "$BLIZZ_SIGNING_KEY"
       fi
     - ./action git auth "blizz" "$FORGE_ADMIN_TOKEN"
-    - ./action release
+    - ./action release prepare

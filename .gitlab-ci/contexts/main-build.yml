@@ -24,25 +24,25 @@ include:
   - local: /.gitlab-ci/stages/auditing.yml
   - local: /.gitlab-ci/stages/publishing.yml
 
-# release + close-issues wait on every check job to pass.
-release:
+# create-release + close-issues wait on every check job to pass.
+"shellops/govern/create-release":
   needs:
-    - job: test
+    - job: "shellops/shell/test"
       optional: false
-    - job: lint
+    - job: "shellops/shell/lint"
       optional: false
-    - job: "lint rust"
+    - job: "shellops/rust/lint"
       optional: false
-    - job: "test rust"
+    - job: "shellops/rust/test"
       optional: false
-    - job: "security rust"
+    - job: "shellops/rust/security"
       optional: false
-    - job: "coverage rust"
+    - job: "shellops/rust/coverage"
       optional: false
-    - job: smoke-test
+    - job: "shellops/smoke-test"
       optional: false
 
-close-issues:
+"shellops/linear/close-issues":
   needs:
-    - job: release
+    - job: "shellops/govern/create-release"
       optional: false

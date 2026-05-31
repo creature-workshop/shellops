@@ -1,6 +1,7 @@
 # Auditing stage jobs.
 
 include:
-  - local: /.gitlab-ci/jobs/rust-security.yml
-  - local: /.gitlab-ci/jobs/pr-hygiene.yml
-  - local: /.gitlab-ci/jobs/plan-version.yml
+  - local: /.gitlab-ci/jobs/rust--security.yml
+  - local: /.gitlab-ci/jobs/govern--code-review-hygiene.yml
+  - local: /.gitlab-ci/jobs/linear--prompt-refs.yml
+  - local: /.gitlab-ci/jobs/govern--suggest-version.yml

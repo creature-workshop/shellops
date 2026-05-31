@@ -1,6 +1,6 @@
 # Close mentioned Linear issues after a release.
 
-close-issues:
+"shellops/linear/close-issues":
   extends:
     - .shellops
     - .rules--main-build

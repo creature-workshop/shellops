@@ -1,0 +1,20 @@
+# Release context: tag pipelines (publish a pushed tag).
+#
+# Consumer entrypoint — include this directly from a host repo's
+# .gitlab-ci.yml to publish releases when a tag is pushed.
+#
+# The publishing bundle is shared with main-build; each job self-gates by rule
+# (create-release = default-branch, publish-release = tag), so this tag-only
+# context runs just publish-release.
+
+workflow:
+  rules:
+    - if: $CI_COMMIT_TAG
+
+stages:
+  - publishing
+  - cleanup
+
+include:
+  - local: /.gitlab-ci/presets/shellops.yml
+  - local: /.gitlab-ci/stages/publishing.yml

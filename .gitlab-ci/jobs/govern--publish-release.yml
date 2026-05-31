@@ -1,0 +1,19 @@
+# Publish release (tag pipeline): create the forge release for the pushed tag.
+#
+# Runs only on tag pipelines; the tag pushed by create-release triggers it.
+# Needs full history + tags for release-note generation, plus the bot token.
+
+"shellops/govern/publish-release":
+  extends:
+    - .shellops
+  stage: publishing
+  needs: []
+  rules:
+    - if: $CI_COMMIT_TAG
+  variables:
+    GIT_DEPTH: "0"
+    GIT_STRATEGY: clone
+  script:
+    - ./action git config "Blizz" "blizz@kernelle-soft.com"
+    - ./action git auth "blizz" "$FORGE_ADMIN_TOKEN"
+    - ./action release publish

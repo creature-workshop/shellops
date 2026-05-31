@@ -1,6 +1,6 @@
 # shellops install/init smoke test (see test/e2e/smoke.sh).
 
-smoke-test:
+"shellops/smoke-test":
   extends:
     - .shellops
     - .rules--check

@@ -25,7 +25,7 @@
     - ./action rust fuzz check engine/parser "$FUZZ_TARGET"
     - ./action rust fuzz replay engine/parser "$FUZZ_TARGET"
 
-lexer-regression:
+"shellops/lexer-regression":
   extends: .fuzz-regression
   variables:
     FUZZ_TARGET: lexer
@@ -33,7 +33,7 @@ lexer-regression:
     - if: $CI_PIPELINE_SOURCE == "push"
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME =~ /^automation\/fuzz-lexer-/
 
-parser-regression:
+"shellops/parser-regression":
   extends: .fuzz-regression
   variables:
     FUZZ_TARGET: parser

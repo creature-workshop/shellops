@@ -33,7 +33,7 @@
     - ./action rust fuzz explore-minutes engine/parser "$FUZZ_TARGET" "$FUZZ_DURATION_MINUTES"
     - ./action rust submit-fuzz-crashes engine/parser "$FUZZ_TARGET" main
 
-lexer-explore:
+"shellops/lexer-explore":
   extends: .fuzz-explore
   variables:
     FUZZ_TARGET: lexer
@@ -52,7 +52,7 @@ lexer-explore:
       paths:
         - engine/parser/fuzz/corpus/lexer
 
-parser-explore:
+"shellops/parser-explore":
   extends: .fuzz-explore
   variables:
     FUZZ_TARGET: parser

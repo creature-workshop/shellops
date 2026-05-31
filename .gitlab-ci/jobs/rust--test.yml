@@ -1,6 +1,6 @@
-# Rust coverage.
+# Rust unit tests.
 
-"coverage rust":
+"shellops/rust/test":
   extends:
     - .shellops-rust
     - .rules--check
@@ -8,5 +8,4 @@
   needs: []
   script:
     - ./action rust setup stable
-    - ./action rust coverage engine
-  coverage: '/^Total coverage: \d+\.\d+%/'
+    - ./action rust test engine
