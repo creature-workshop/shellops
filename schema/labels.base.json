@@ -52,6 +52,8 @@
   },
   "area": {
     "color": "#4477aa",
-    "items": {}
+    "items": {
+      "new": "Changes in review that don't yet fit an existing repo area"
+    }
   }
 }
