@@ -1,6 +1,6 @@
 # Rust fmt + clippy.
 
-"lint rust":
+"shellops/rust/lint":
   extends:
     - .shellops-rust
     - .rules--check

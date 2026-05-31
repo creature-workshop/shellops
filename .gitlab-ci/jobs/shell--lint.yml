@@ -1,6 +1,6 @@
 # Shellcheck lint pass.
 
-lint:
+"shellops/shell/lint":
   extends:
     - .shellops
     - .rules--check

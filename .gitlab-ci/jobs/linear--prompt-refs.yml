@@ -1,6 +1,6 @@
-# PR/MR hygiene check (MR pipelines only).
+# Linear ref prompt check (MR pipelines only).
 
-pr-hygiene:
+"shellops/linear/prompt-refs":
   extends:
     - .shellops
     - .rules--mr
@@ -9,4 +9,3 @@ pr-hygiene:
   allow_failure: true
   script:
     - ./action linear prompt-refs
-    - cli/pr-hygiene

@@ -1,5 +1,6 @@
 # Publishing + cleanup stage jobs.
 
 include:
-  - local: /.gitlab-ci/jobs/release.yml
-  - local: /.gitlab-ci/jobs/close-issues.yml
+  - local: /.gitlab-ci/jobs/govern--create-release.yml
+  - local: /.gitlab-ci/jobs/govern--publish-release.yml
+  - local: /.gitlab-ci/jobs/linear--close-issues.yml

@@ -1,6 +1,6 @@
 # Unit tests (bats).
 
-test:
+"shellops/shell/test":
   extends:
     - .shellops
     - .rules--check

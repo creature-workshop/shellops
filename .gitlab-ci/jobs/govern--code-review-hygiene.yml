@@ -1,0 +1,11 @@
+# PR/MR hygiene check (MR pipelines only).
+
+"shellops/govern/code-review-hygiene":
+  extends:
+    - .shellops
+    - .rules--mr
+  stage: auditing
+  needs: []
+  allow_failure: true
+  script:
+    - cli/pr-hygiene

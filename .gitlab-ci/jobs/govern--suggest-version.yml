@@ -1,13 +1,13 @@
 # Plan version from MR labels and push manifest bump to source branch.
 
-plan-version:
+"shellops/govern/suggest-version":
   extends:
     - .shellops
     - .rules--mr
   stage: auditing
   allow_failure: true
   needs:
-    - job: pr-hygiene
+    - job: "shellops/govern/code-review-hygiene"
       optional: true
   variables:
     GIT_DEPTH: "0"

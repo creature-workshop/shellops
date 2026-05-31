@@ -1,6 +1,6 @@
 # Cargo audit.
 
-"security rust":
+"shellops/rust/security":
   extends:
     - .shellops-rust
     - .rules--check
