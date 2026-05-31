@@ -43,10 +43,12 @@ EOF
 
 @test "http_request: failure message includes last HTTP status" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
+source "$SHELLOPS_DIR/lib/log.api.sh"
 source "$SHELLOPS_DIR/lib/http.api.sh"
 __http_api__LAST_HTTP_CODE="401"
 __http_api__LAST_CURL_ERR=""
 error "HTTP POST https://api.example.test/graphql failed after retries$(__http_api__format_failure_detail)"
+exit 1
 EOF
   assert_failure
   assert_output --partial "failed after retries (last status 401)"
