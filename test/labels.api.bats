@@ -34,7 +34,11 @@ create_source_area() {
 
   local area_items
   area_items="$(jq '.area.items | length' <<< "$output")"
-  assert_equal "$area_items" "0"
+  assert_equal "$area_items" "1"
+
+  local has_new
+  has_new="$(jq -r '.area.items | has("new")' <<< "$output")"
+  assert_equal "$has_new" "true"
 
   local crit_color
   crit_color="$(jq -r '.crit.color' <<< "$output")"
@@ -253,9 +257,14 @@ create_source_area() {
   cli_desc="$(jq -r '.area.items.cli' <<< "$output")"
   assert_equal "$cli_desc" "CLI tools"
 
+  # cli (from manifest) plus the universal "new" seeded by the base schema
   local area_count
   area_count="$(jq '.area.items | length' <<< "$output")"
-  assert_equal "$area_count" "1"
+  assert_equal "$area_count" "2"
+
+  local has_new
+  has_new="$(jq -r '.area.items | has("new")' <<< "$output")"
+  assert_equal "$has_new" "true"
 }
 
 @test "merged_labels: areas config preserves area base color" {

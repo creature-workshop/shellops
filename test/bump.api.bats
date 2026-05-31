@@ -58,6 +58,18 @@ setup() {
   assert_output "1.1.0"
 }
 
+@test "compute_next_version: minor bump from area/new label" {
+  run compute_next_version "1.0.0" "area/new"
+  assert_success
+  assert_output "1.1.0"
+}
+
+@test "compute_next_version: area/new retargets patch to minor (preserves prerelease)" {
+  run compute_next_version "1.0.1-beta.3" "area/new"
+  assert_success
+  assert_output "1.1.0-dev.1"
+}
+
 @test "compute_next_version: major bump from breaking label" {
   run compute_next_version "1.0.0" "crit/breaking"
   assert_success

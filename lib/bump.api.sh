@@ -129,7 +129,7 @@ function __bump_api__infer_bump_level() {
 
   if __bump_api__has_any_label "$labels_csv" "crit/breaking" "crit/removal"; then
     raw_level="major"
-  elif __bump_api__has_label "$labels_csv" "type/feature"; then
+  elif __bump_api__has_any_label "$labels_csv" "type/feature" "area/new"; then
     raw_level="minor"
   fi
 
