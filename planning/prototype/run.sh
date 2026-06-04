@@ -4,27 +4,21 @@ set -uo pipefail
 DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$DIR/runtime.sh"
 
-# --- Load types first (ops may depend on them) ---
-echo "=== Loading types ==="
-source "$DIR/ops/types.op.sh"
-load_type "@type.port";        echo "  port"
-load_type "@type.semver";      echo "  semver"
-load_type "@type.datacenter";  echo "  datacenter"
+# --- Discover and load ops by path (FQN derived from the filesystem path) ---
+#
+# load_ops_tree globs *.op.sh, registers types before ops, and derives every
+# op's FQN from its path. The cloud/ demo proves a module-scoped type:
+# ops/cloud/types.op.sh @type.datacenter -> cloud.datacenter. Primitives
+# (string/int/.../semver/port) are global, registered in runtime.sh.
+LIB_DIR="$(cd "$DIR/../.." && pwd)/lib"
+OPS_DIR="$DIR/ops"
 
-# --- Load ops ---
+echo "=== Loading std-lib ops from lib/ (path-derived FQNs) ==="
+load_ops_tree "$LIB_DIR"
+
 echo ""
-echo "=== Loading ops ==="
-source "$DIR/ops/git.sign.op.sh"
-load_op "@operation.git.sign"; echo "  git.sign"
-
-source "$DIR/ops/deploy.op.sh"
-load_op "@operation.deploy.service"; echo "  deploy.service"
-
-source "$DIR/ops/condition.eq.op.sh"
-load_op "@operation.condition.eq"; echo "  condition.eq"
-
-source "$DIR/ops/release.op.sh"
-load_op "@operation.release.tag"; echo "  release.tag"
+echo "=== Loading prototype demo ops from ops/ (path-derived FQNs) ==="
+load_ops_tree "$OPS_DIR"
 
 # --- Registry dump ---
 echo ""
@@ -42,8 +36,18 @@ result=$(dispatch "git.sign" "undo")
 echo "  $result"
 
 echo ""
-echo "=== Dispatch: deploy.service ==="
-result=$(dispatch "deploy.service" "do" "api-server" "v2.1.0" "8443")
+echo "=== Dispatch: git.current-branch (real lib op, path-derived FQN) ==="
+result=$(dispatch "git.current-branch" "do")
+echo "  $result"
+
+echo ""
+echo "=== Dispatch: log.info (real lib op; writes INFO: to stderr, void return) ==="
+result=$(dispatch "log.info" "do" "hello from log.info")
+echo "  stdout(empty for void op)='$result'"
+
+echo ""
+echo "=== Dispatch: deploy ==="
+result=$(dispatch "deploy" "do" "api-server" "v2.1.0" "8443")
 echo "  $result"
 
 echo ""
@@ -57,27 +61,29 @@ result=$(dispatch "condition.eq" "do" "hello" "world")
 echo "  $result"
 
 echo ""
-echo "=== Dispatch: release.tag ==="
-result=$(dispatch "release.tag" "do" "1.4.2" "production")
+echo "=== Dispatch: release ==="
+result=$(dispatch "release" "do" "1.4.2" "production")
 echo "  $result"
 
 # --- Type constructor tests ---
 echo ""
-echo "=== Type constructors: defaults (zero-arg) ==="
-echo "  @port:       $(@port)"
-echo "  @datacenter: $(@datacenter)"
-
-echo ""
-echo "=== Type constructors: value mode ==="
+echo "=== Primitives: bare name (global, never imported) ==="
+echo "  @port (default):        $(@port)"
 echo "  @port 8080:             $(@port 8080)"
 echo "  @semver 1.2.3:          $(@semver "1.2.3")"
-echo "  @datacenter production: $(@datacenter "production")"
+echo "  @secret (default):      $(@secret)"
+echo "  @secret hunter2:        $(@secret "hunter2")"
+
+echo ""
+echo "=== Module type: referenced by dotted FQN ==="
+echo "  @cloud.datacenter (default):    $(@cloud.datacenter)"
+echo "  @cloud.datacenter production:   $(@cloud.datacenter "production")"
 
 echo ""
 echo "=== Type validation: rejections ==="
 @port 99999 2>/dev/null       && echo "  FAIL: port 99999"       || echo "  PASS: port 99999 rejected"
 @semver "not.a.ver" 2>/dev/null && echo "  FAIL: semver not.a.ver" || echo "  PASS: semver not.a.ver rejected"
-@datacenter "mars" 2>/dev/null  && echo "  FAIL: dc mars"          || echo "  PASS: datacenter mars rejected"
+@cloud.datacenter "mars" 2>/dev/null  && echo "  FAIL: dc mars"     || echo "  PASS: cloud.datacenter mars rejected"
 
 # --- Collision check ---
 echo ""

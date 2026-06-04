@@ -1,15 +1,13 @@
 #!/usr/bin/env bash
-# shellcheck disable=SC2211,SC2288,SC2317
+# shellcheck disable=SC2211,SC2288,SC2317  # @-DSL array syntax + indirect dispatch
 
-# Op using custom types + arrays.
-# Depends on types.op.sh being loaded first.
-
-@operation.release.tag() {
+# Demo: bare-name primitive (semver) + dotted module type (cloud.datacenter).
+@operation.release() {
   @in.semver version
-  @in.datacenter dc
+  @in.cloud.datacenter dc
 
   @out.semver version
-  @out.datacenter dc
+  @out.cloud.datacenter dc
   @out.string[] targets
 
   @do() {
@@ -20,7 +18,7 @@
     dc=$(@in dc)
 
     @out.semver version "$version"
-    @out.datacenter dc "$dc"
+    @out.cloud.datacenter dc "$dc"
     @out.string[] targets "${dc}-primary" "${dc}-replica"
 
     @return.out

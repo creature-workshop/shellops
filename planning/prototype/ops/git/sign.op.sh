@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# shellcheck disable=SC2317
+# shellcheck disable=SC2317  # indirect @do/@undo/@is-done dispatch
 
-# Simple op: one string param, returns an object with a string field.
-
-@operation.git.sign() {
+# Demo op (module git): one input, one object field, with undo/is-done.
+@operation.sign() {
     @in.string key
     @out.string signature
     @note "Requires GPG key on the local machine"

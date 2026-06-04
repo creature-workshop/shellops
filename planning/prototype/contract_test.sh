@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2317  # inner contract bodies run only via indirect dispatch
 set -uo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -8,7 +9,9 @@ source "$DIR/runtime.sh"
 # Inline concept tests for the canonical @in / @out API
 # ============================================================
 
-@operation.git.sign() {
+# Inline ops are authored module-relative (inner name = local op only); the FQN
+# is supplied explicitly to load_op, mirroring what path discovery computes.
+@operation.sign() {
     @in.string key
     @out.string signature
     @note "Requires GPG key on the local machine"
@@ -30,45 +33,41 @@ source "$DIR/runtime.sh"
     }
 }
 
-@operation.git.tag() {
-    @in.string version
-    @out.string tag
+# Consumes a bare primitive (semver) + a dotted module type (cloud.datacenter).
+@operation.provision() {
+    @in.semver version
+    @in.cloud.datacenter dc
+    @out.cloud.datacenter dc
 
     @do() {
-        local version
+        local dc
 
-        version=$(@in version)
-        @out.string tag "v$version"
+        dc=$(@in dc)
+        @out.cloud.datacenter dc "$dc"
         @return.out
-    }
-
-    @is-done() {
-        return 1
     }
 }
 
-@type.port() {
+@type.datacenter() {
     @is() {
-        local value="$1"
+        local val="$1"
 
-        @int.is "$value" || return 1
-        if (( value < 1 || value > 65535 )); then
-            @throw "port must be 1-65535"
-            return 1
-        fi
-
-        @return "$value"
+        case "$val" in
+            alpha|beta|production) @return "\"$val\"" ;;
+            *) @throw "'$val' is not a valid datacenter"; return 1 ;;
+        esac
     }
 
     @default() {
-        @return 8080
+        @return "\"alpha\""
     }
 }
 
 echo "=== Loading ==="
-load_op "@operation.git.sign";  echo "  git.sign"
-load_op "@operation.git.tag";   echo "  git.tag"
-load_type "@type.port";         echo "  type:port"
+# Module type: registered under its module-scoped FQN, not the bare local name.
+load_type "@type.datacenter" "cloud.datacenter"; echo "  type:cloud.datacenter"
+load_op "git.sign"      "@operation.sign";      echo "  git.sign"
+load_op "cloud.provision" "@operation.provision"; echo "  cloud.provision"
 
 echo ""
 echo "=== Registry ==="
@@ -88,23 +87,23 @@ declare -F @do &>/dev/null && echo "  FAIL: @do leaked" || echo "  PASS: @do cle
 
 echo ""
 echo "=== Dispatch calls ==="
-echo "  git.sign @do:   $(dispatch "git.sign" "do" "my-gpg-key")"
-echo "  git.sign @undo: $(dispatch "git.sign" "undo")"
-echo "  git.tag  @do:   $(dispatch "git.tag" "do" "1.2.3")"
+echo "  git.sign @do:        $(dispatch "git.sign" "do" "my-gpg-key")"
+echo "  git.sign @undo:      $(dispatch "git.sign" "undo")"
+echo "  cloud.provision @do: $(dispatch "cloud.provision" "do" "1.2.3" "production")"
 
 echo ""
-echo "=== Type constructors ==="
-echo "  @port default: $(@port)"
+echo "=== Primitives: bare name (global) ==="
+echo "  @semver 1.2.3: $(@semver "1.2.3")"
 echo "  @port 8080:    $(@port 8080)"
+@semver "1.2.3" >/dev/null 2>&1 && echo "  PASS: @semver valid" || echo "  FAIL: @semver valid"
+@semver "nope" 2>/dev/null && echo "  FAIL: @semver rejects" || echo "  PASS: @semver rejects bad input"
 
-echo "  @port.is 443: valid?"
-@port.is 443 && echo "    PASS" || echo "    FAIL"
-
-echo "  @port.is 99999: should reject"
-@port.is 99999 2>/dev/null && echo "    FAIL" || echo "    PASS"
-
-echo "  @port.is abc: should reject"
-@port.is "abc" 2>/dev/null && echo "    FAIL" || echo "    PASS"
+echo ""
+echo "=== Module type: referenced by dotted FQN ==="
+echo "  @cloud.datacenter default: $(@cloud.datacenter)"
+echo "  @cloud.datacenter beta:    $(@cloud.datacenter "beta")"
+@cloud.datacenter.is "production" && echo "  PASS: cloud.datacenter production" || echo "  FAIL"
+@cloud.datacenter.is "mars" 2>/dev/null && echo "  FAIL: cloud.datacenter mars" || echo "  PASS: cloud.datacenter mars rejected"
 
 echo ""
 echo "=== No leaked inner functions ==="

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2317  # indirect @do dispatch
 
-# Infix op: symbol-based, returns bool.
-
-@operation.condition.eq() {
+# Demo infix op (module condition): returns a bool.
+@operation.eq() {
     @symbol '=='
     @in.string left
     @in.string right

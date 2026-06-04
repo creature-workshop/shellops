@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2317  # indirect @do/@is-done dispatch
 
-# Multi-param op with nested object return and markers.
-
-@operation.deploy.service() {
+# Demo: multi-output op with a nested object, markers, and the `port` primitive.
+@operation.deploy() {
     @in.string image
     @in.string tag
-    @in.int port
+    @in.port port
     @out.string endpoint
     @out.string status
     @out.string config.image
     @out.string config.tag
-    @out.int config.port
+    @out.port config.port
     @remote
     @dangerous
     @note "Deploys to the active cluster context"
@@ -29,7 +29,7 @@
         @out.object config "$({
             @out.string image "$image"
             @out.string tag "$tag"
-            @out.int port "$port"
+            @out.port port "$port"
             @return.out
         })"
 

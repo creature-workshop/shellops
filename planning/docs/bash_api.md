@@ -9,6 +9,8 @@ All inner functions and outer functions use the `name() {` syntax (not `function
 
 An operation is a single outer function using the `@operation.` prefix. The outer function body contains metadata calls and inner contract functions. `load_ops` calls the outer function once at load time to extract metadata and register inner functions.
 
+In the standard library under `lib/`, operations are authored **module-relative**: the inner name is the local op name only (e.g. `@operation.current-branch`), and the fully-qualified registry name (e.g. `git.current-branch`) is composed by discovery from the file's path. The example below uses the fully-qualified `@operation.<group>.<name>` form inline for readability. See [stdlib-modules.md](./stdlib-modules.md) for the module convention, path→FQN derivation, and the DSL `@use` resolution model.
+
 ```bash
 @operation.git.sign() {
     @in.string key
@@ -359,22 +361,22 @@ Marker calls on ops propagate transitively — any DSL block calling a `@remote`
     }
 }
 
-# Op using custom types and arrays
+# Op using a bare primitive (semver) and a dotted module type (cloud.datacenter)
 @operation.release.tag() {
-    @in.semver      version
-    @in.datacenter  dc
+    @in.semver           version
+    @in.cloud.datacenter dc
 
-    @out.semver      version
-    @out.datacenter  dc
-    @out.string[]    targets
+    @out.semver           version
+    @out.cloud.datacenter dc
+    @out.string[]         targets
 
     @do() {
         local version=$(@in version)
         local dc=$(@in dc)
 
-        @out.semver     version "$version"
-        @out.datacenter dc      "$dc"
-        @out.string[]   targets "${dc}-primary" "${dc}-replica"
+        @out.semver           version "$version"
+        @out.cloud.datacenter dc      "$dc"
+        @out.string[]         targets "${dc}-primary" "${dc}-replica"
         @return.out
     }
 }
@@ -442,6 +444,8 @@ Enforcement: static analysis lint pass on `.op.sh` files. The runtime shim redir
 ### Defining Types
 
 Types use the `@type.` prefix. The outer function contains contract functions that define the type's behavior.
+
+**Type namespacing.** Built-in **primitives** — the structural set (`string`, `int`, `float`, `bool`, `object`, array forms) plus genuinely common domain scalars like `semver`, `port`, and `secret` — are global, referenced by bare name, and never imported. **Module-defined types are namespaced exactly like ops:** their FQN is module-scoped (`<module-path>.<local-name>`, independent of which `.op.sh` file declares them), they are private until imported via `@use`, and they are referenced by a dotted handle (`@in.cloud.datacenter`). The `@type.port` example below shows the authoring mechanism; in the standard library `port` ships as a primitive, whereas a project-specific type like `cloud.datacenter` is a module type. See [stdlib-modules.md](./stdlib-modules.md) for the full model and a collision example.
 
 ```bash
 @type.port() {
@@ -578,19 +582,18 @@ This means registering a custom type automatically makes it available in all `@v
     "release.tag": {
       "params": {
         "version": { "type": "semver" },
-        "dc": { "type": "datacenter" }
+        "dc": { "type": "cloud.datacenter" }
       },
       "returns": {
         "version": { "type": "semver" },
-        "dc": { "type": "datacenter" },
+        "dc": { "type": "cloud.datacenter" },
         "targets": { "type": "string", "array": true }
       },
       "contract": { "do": true, "is_done": true }
     }
   },
   "types": {
-    "port": {},
-    "datacenter": {},
+    "cloud.datacenter": {},
     "semver-tag": { "regex": "^v[0-9]+\\.[0-9]+\\.[0-9]+$" }
   }
 }
