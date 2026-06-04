@@ -43,7 +43,7 @@ EOF
 
 @test "http_request: failure message includes last HTTP status" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
-source "$SHELLOPS_DIR/lib/log.api.sh"
+source "$SHELLOPS_DIR/lib/log/api.sh"
 source "$SHELLOPS_DIR/lib/http.api.sh"
 __http_api__LAST_HTTP_CODE="401"
 __http_api__LAST_CURL_ERR=""

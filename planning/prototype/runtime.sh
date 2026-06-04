@@ -15,6 +15,7 @@ declare -A __dispatch
 declare -A __in_values
 declare -A __type_validators
 declare -A __type_defaults
+declare -a __builtin_primitives
 
 __cur_op=""
 __phase=""  # "register" or "dispatch"
@@ -102,6 +103,81 @@ __result_owner_subshell=0
 
 @object.is() {
     @object "$1" >/dev/null
+}
+
+@float() {
+    if (( $# == 0 )); then
+        printf '%s\n' '0'
+        return 0
+    fi
+
+    [[ "$1" =~ ^-?[0-9]+(\.[0-9]+)?$ ]] || {
+        @throw "$1 is not a float"
+        return 1
+    }
+
+    printf '%s\n' "$1"
+}
+
+@float.is() {
+    @float "$1" >/dev/null
+}
+
+# semver/port are common domain scalars, so they are global primitives rather
+# than module types (project-specific types like cloud.datacenter are not).
+@semver() {
+    if (( $# == 0 )); then
+        @throw "type semver has no default"
+        return 1
+    fi
+
+    [[ "$1" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+        @throw "'$1' is not valid semver"
+        return 1
+    }
+
+    printf '%s\n' "\"$1\""
+}
+
+@semver.is() {
+    @semver "$1" >/dev/null
+}
+
+@port() {
+    local value
+
+    if (( $# == 0 )); then
+        printf '%s\n' '8080'
+        return 0
+    fi
+
+    value="$1"
+    @int.is "$value" || return 1
+    if (( value < 1 || value > 65535 )); then
+        @throw "port must be 1-65535"
+        return 1
+    fi
+
+    printf '%s\n' "$value"
+}
+
+@port.is() {
+    @port "$1" >/dev/null
+}
+
+# secret accepts any string; masking/redaction is enforced by the engine layer,
+# not the dev-runtime.
+@secret() {
+    if (( $# == 0 )); then
+        printf '%s\n' '""'
+        return 0
+    fi
+
+    jq -Rn --arg value "$1" '$value'
+}
+
+@secret.is() {
+    return 0
 }
 
 @result() {
@@ -388,16 +464,35 @@ command_not_found_handle() {
     __handle_typed_call "$full_name" "$@"
 }
 
-__register_typed_helpers string
-__register_typed_helpers int
-__register_typed_helpers bool
-__register_typed_helpers object
+# Global primitives: structural scalars + common domain scalars. Referenced
+# bare (@in.semver, @in.string), never imported or path-qualified. Module types
+# are namespaced like ops -- see planning/docs/stdlib-modules.md.
+__builtin_primitives=(string int bool float object semver port secret)
+for __prim in "${__builtin_primitives[@]}"; do
+    __register_typed_helpers "$__prim"
+done
+unset __prim
 
 # --- load_ops framework ---
 
+# Register an operation under its fully-qualified registry name.
+#
+#   load_op <fqn> <outer-fn>
+#
+# <fqn>      the path-derived registry name (e.g. git.current-branch). Discovery
+#            composes it from the module path + filename stem and passes it in;
+#            load_op no longer infers the name from the outer function. The
+#            dispatch mangling (prefix below) consumes this full dotted FQN, so
+#            mangled inner names stay collision-free across modules
+#            (git.current-branch → __op__git__current_branch__do).
+# <outer-fn> the module-relative outer function to invoke (e.g.
+#            @operation.current-branch). Its inner declaration names only the
+#            LOCAL op; the namespace is supplied by the path, not the function
+#            name.
 load_op() {
-    local outer="$1"
-    local name="${outer#@operation.}"
+    local fqn="$1"
+    local outer="$2"
+    local name="$fqn"
     local before
     local after
     local new_fns
@@ -432,13 +527,19 @@ load_op() {
     __phase=""
 }
 
+# Register a type. Module types are namespaced like ops: the FQN is
+# <module-path-dotted>.<local-name>, derived from the folder and passed in by
+# discovery. <fqn> defaults to the bare local name (top-level / inline use).
+#
+#   load_type <outer-fn> [<fqn>]
 load_type() {
     local outer="$1"
-    local name="${outer#@type.}"
+    local local_name="${outer#@type.}"
+    local name="${2:-$local_name}"
     local before
     local after
     local new_fns
-    local prefix="type__${name//-/_}"
+    local prefix="type__${name//[.-]/_}"
     local fn
     local is_fn=""
     local default_fn=""
@@ -476,6 +577,91 @@ load_type() {
     __reg_contracts["type:$name"]="$contracts"
     __cur_op=""
     __phase=""
+}
+
+# --- Path-based op discovery ---
+#
+# The fully-qualified registry name of an op is DERIVED FROM ITS PATH, not from
+# the inner function name. The handle path mirrors the filesystem under the ops
+# root, with '/' becoming '.'. This is the bash dev-runtime half of the model
+# documented in planning/docs/stdlib-modules.md; the engine's @use resolution is
+# the other half and uses the same path<->handle mapping.
+
+# Compose an op's FQN from its path relative to <root>:
+#   <root>/git/current-branch.op.sh  ->  git.current-branch
+#   <root>/deploy.op.sh              ->  deploy   (top-level, single segment)
+__ops_fqn_for_path() {
+    local root="$1"
+    local file="$2"
+    local rel="${file#"$root"/}"
+    local stem="${rel%.op.sh}"
+
+    printf '%s\n' "${stem//\//.}"
+}
+
+# Compose a module type's FQN from its module path + local name. The module is
+# the folder under <root>; the file stem is irrelevant (a type's FQN does not
+# depend on which .op.sh file declares it). A top-level type file yields a bare
+# name.
+#   <root>/cloud/types.op.sh  @type.datacenter  ->  cloud.datacenter
+#   <root>/foo.op.sh          @type.bar         ->  bar
+__type_fqn_for_path() {
+    local root="$1"
+    local file="$2"
+    local local_name="${3#@type.}"
+    local rel="${file#"$root"/}"
+    local dir="${rel%/*}"
+
+    if [[ "$dir" == "$rel" ]]; then
+        printf '%s\n' "$local_name"
+        return 0
+    fi
+
+    printf '%s\n' "${dir//\//.}.${local_name}"
+}
+
+# Discover and load every *.op.sh beneath <root>. Two passes, so types register
+# before any op body references them:
+#   pass 1  source each file; register @type.* under its module-scoped FQN
+#   pass 2  load @operation.* under its path-derived FQN
+# Discovery is path-based (globs *.op.sh, not api.sh-gated) -- see
+# stdlib-modules.md for how this relates to the api.sh module marker in lib/.
+load_ops_tree() {
+    local root="$1"
+    local file
+    local before
+    local after
+    local new_fns
+    local fn
+    local op_files=()
+
+    while IFS= read -r file; do
+        [[ -z "$file" ]] && continue
+
+        before=$(_snap)
+        # shellcheck disable=SC1090
+        source "$file"
+        after=$(_snap)
+        new_fns=$(_discover_new "$before" "$after")
+
+        local saw_op=false
+        while IFS= read -r fn; do
+            case "$fn" in
+                @type.*)      load_type "$fn" "$(__type_fqn_for_path "$root" "$file" "$fn")" ;;
+                @operation.*) saw_op=true ;;
+            esac
+        done <<< "$new_fns"
+
+        $saw_op && op_files+=("$file")
+    done < <(find "$root" -name '*.op.sh' | sort)
+
+    for file in ${op_files[@]+"${op_files[@]}"}; do
+        local fqn stem outer
+        fqn=$(__ops_fqn_for_path "$root" "$file")
+        stem="${file##*/}"
+        outer="@operation.${stem%.op.sh}"
+        load_op "$fqn" "$outer"
+    done
 }
 
 dispatch() {
@@ -529,7 +715,12 @@ dump_registry() {
         printf '    contracts: [%s]\n' "${__reg_contracts[$op]}"
     done
 
-    printf '\n=== Types ===\n'
+    printf '\n=== Global primitives (bare name) ===\n'
+    for type_name in $(printf '%s\n' "${__builtin_primitives[@]}" | sort); do
+        printf '  %s\n' "$type_name"
+    done
+
+    printf '\n=== Module types (path-derived FQN) ===\n'
     for type_name in $(printf '%s\n' "${!__type_validators[@]}" | sort); do
         printf '  %s\n' "$type_name"
         [[ -n "${__type_defaults[$type_name]:-}" ]] && printf '    has default\n'

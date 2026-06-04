@@ -5,7 +5,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export SHELLOPS_DIR="${SHELLOPS_DIR:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 export PROJ="${PROJ:-$SHELLOPS_DIR}"
 
-source "$SHELLOPS_DIR/lib/log.api.sh"
+source "$SHELLOPS_DIR/lib/log/api.sh"
 source "$SHELLOPS_DIR/lib/import.api.sh"
 source "$SHELLOPS_DIR/lib/json.api.sh"
 import "$SHELLOPS_DIR/lib/git/api.sh"

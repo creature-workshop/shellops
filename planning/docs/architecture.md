@@ -5,6 +5,8 @@ Rust CLI at `engine/` replaces `lib/compile.api.sh` and `lib/resolve.api.sh`. Th
 
 The engine does not parse `.op.sh` files. Bash sources them via `load_ops`, which discovers ops and types through the structural contract pattern (see [bash_api.md](./bash_api.md)), builds the registry JSON, and the engine reads that file.
 
+The standard library under `lib/` is organized into modules (a folder with an `api.sh` barrel), with each op's fully-qualified registry name derived from its path and the DSL's `@use` resolving handle paths against the same path↔handle mapping. See [stdlib-modules.md](./stdlib-modules.md).
+
 ### Two layers, two targets
 
 The **authoring layer** (`.op.sh` files, runtime, `load_ops`) targets **bash** (minimum 4.3+). It uses bash-specific features extensively: `@`-prefixed functions with `.`, `?`, `[]` in names, inner function definitions, `compgen -A function` for contract discovery, `command_not_found_handle` for dynamic type dispatch, associative arrays, namerefs.
