@@ -3,7 +3,7 @@
 
 - **Per-tier Rust unit tests**: each tier adds tests for new token types, parser paths, IR output
 - **Rust integration tests**: compile `.ops` snippets and assert JSON output
-- **Bats acceptance suite**: `test/compile.api.bats` and `test/resolve.api.bats` are the gold standard. At Tier 22, update helpers to call `ops-engine` and verify all pass.
+- **Bats acceptance suite**: `test/compile.api.bats` and `test/resolve.api.bats` are the gold standard. At Tier 22, update helpers to call `ops` and verify all pass.
 - **Snapshot tests**: capture bash output for every `.ops` file, assert Rust produces identical output
 
 ### POSIX Compliance Validation

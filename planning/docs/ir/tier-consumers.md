@@ -38,7 +38,7 @@ The IR contract should guide implementation without forcing every future field i
 - Early tiers may produce a strict subset of the target IR, but field names should match the canonical contract from the beginning.
 - Tests should compare focused slices of IR rather than full target-state objects until the relevant tier exists.
 - Resolver-owned metadata should be additive and separate from lowered author intent.
-- The `opc compile` command should stay unavailable until the emitted IR is useful enough to treat as a contract rather than debug noise.
+- The `ops compile` command should stay unavailable until the emitted IR is useful enough to treat as a contract rather than debug noise.
 
 ## Design References
 
