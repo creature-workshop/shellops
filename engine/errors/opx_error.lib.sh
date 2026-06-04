@@ -2,7 +2,7 @@
 # opx_error.lib.sh — shellops error renderer (POSIX sh / dash compatible)
 #
 # Single rendering implementation shared by:
-#   - opc (embedded via include_str!, invoked on compile errors)
+#   - ops (embedded via include_str!, invoked on compile errors)
 #   - opdiag.sh (thin wrapper for piping)
 #   - compiled POSIX scripts (inlined in the runtime shim)
 #

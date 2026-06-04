@@ -145,7 +145,7 @@ Warnings: unused imports, dead groups, plausible typos, unused env keys.
 
 **Validates**: Rust tests for type mismatches, unused warnings, hook ordering
 
-**Integration checkpoint**: wire `ops-engine compile` into `ops` script. Add `__dump_registry()`. Diff against bash compiler on real `.ops` files.
+**Integration checkpoint**: wire `ops compile` into the `shell/ops` dispatcher. Add `__dump_registry()`. Diff against bash compiler on real `.ops` files.
 
 ---
 
@@ -194,11 +194,11 @@ Emitter tiers consume [posix-emission](./ir/posix-emission.md) and [sources-and-
 ### Tier 21 — Emitter: Scripts & Build
 
 - `emit/scripts.rs`: standalone script assembly (shebang + shim + inlined ops + groups + root), chmod +x
-- `ops-engine build`: discover `**/*.ops`, compile, topo-sort by pipeline imports, resolve in order. `manifest.json` ignores. `--if-changed` freshness.
+- `ops build`: discover `**/*.ops`, compile, topo-sort by pipeline imports, resolve in order. `manifest.json` ignores. `--if-changed` freshness.
 
 **Validates**: standalone script round-trips, build ordering, self-bake.
 
-**Integration checkpoint**: wire `ops-engine resolve` into `ops` script. Shadow-diff mode: run both resolvers, diff output, log discrepancies.
+**Integration checkpoint**: wire `ops resolve` into the `shell/ops` dispatcher. Shadow-diff mode: run both resolvers, diff output, log discrepancies.
 
 ---
 
@@ -208,9 +208,9 @@ Emitter tiers consume [posix-emission](./ir/posix-emission.md) and [sources-and-
 - Add `@out`, `@export`, `@defer`, `@throw` to bash runtime. Alias `declare_output` → `@out`, `run_defer` → `@defer`.
 - Add `@error` type to bash runtime with validation (code range, key constraints, schema).
 - Add logging functions: `@print`, `@debug`, `@info`, `@warn`, `@error`, `@fatal`
-- Update `run_compile`, `run_resolve`, `auto_resolve`, `run_build` to call `ops-engine`
+- Update `run_compile`, `run_resolve`, `auto_resolve`, `run_build` to call `ops`
 - Fix `std.defer` drain via `@defer` stack
-- Binary lookup: `$SHELLOPS_DIR/engine/target/release/ops-engine` or `$PATH`
+- Binary lookup: `$SHELLOPS_DIR/engine/target/release/ops` or `ops` on `$PATH`
 - Remove shadow-diff, cut over fully
 
 **Validates**: full bats suite, `./ops dev bake`, all `.ops` files across the org

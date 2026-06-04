@@ -9,7 +9,7 @@ For OPS-131, the artifact is intentionally human-readable documentation in this 
 - **Schema marker:** `$schema: "shellops-ir"` with `ir_version: "1.0"`.
 - **Compiler and resolver:** ship in one binary and evolve in lockstep.
 - **External stability:** not promised until third-party IR consumers exist.
-- **Current CLI:** `opc compile` remains parked until this contract is implemented.
+- **Current CLI:** `ops compile` remains parked until this contract is implemented.
 
 See [versioning-and-compatibility](./ir/versioning-and-compatibility.md) and [strategies/versioning](./strategies/versioning.md) for the compatibility posture.
 

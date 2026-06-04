@@ -1,5 +1,5 @@
 /*!
- * CLI surface for `opx`, the shellops POSIX shell transpiler
+ * CLI surface for `ops`, the shellops POSIX shell transpiler
  */
 
 use clap::{Args, Parser, Subcommand};
@@ -7,11 +7,11 @@ use std::path::PathBuf;
 
 #[derive(Parser)]
 #[command(
-  name="opx",
+  name="ops",
   version,
   about = "The shellops POSIX shell transpiler backend",
   long_about = None,
-  after_help = "See opx help <command> for more info.",
+  after_help = "See ops help <command> for more info.",
   arg_required_else_help = true,
 )]
 struct Cli {
@@ -188,7 +188,7 @@ fn compile(entrypoints: Vec<PathBuf>, json: bool) {
   }
 
   eprintln!(
-    "compile output is unavailable until the shellops IR schema is defined; use `opc parse` to inspect the AST"
+    "compile output is unavailable until the shellops IR schema is defined; use `ops parse` to inspect the AST"
   );
   std::process::exit(1);
 }
@@ -227,7 +227,7 @@ mod tests {
 
   #[test]
   fn parses_root_files_and_global_json_flag() {
-    let cli = cli(&["opc", "--json", "first.opx", "second.opx"]);
+    let cli = cli(&["ops", "--json", "first.opx", "second.opx"]);
 
     assert!(cli.json);
     assert!(cli.command.is_none());
@@ -239,7 +239,7 @@ mod tests {
 
   #[test]
   fn parses_parse_subcommand_files() {
-    let cli = cli(&["opc", "parse", "pipeline.opx"]);
+    let cli = cli(&["ops", "parse", "pipeline.opx"]);
     let Some(Command::Parse(args)) = cli.command else {
       panic!("expected parse command");
     };
@@ -249,7 +249,7 @@ mod tests {
 
   #[test]
   fn parses_nested_cache_subcommands() {
-    let info = cli(&["opc", "cache", "info"]);
+    let info = cli(&["ops", "cache", "info"]);
     assert!(matches!(
       info.command,
       Some(Command::Cache {
@@ -257,7 +257,7 @@ mod tests {
       })
     ));
 
-    let clear = cli(&["opc", "cache", "clear"]);
+    let clear = cli(&["ops", "cache", "clear"]);
     assert!(matches!(
       clear.command,
       Some(Command::Cache {
@@ -268,7 +268,7 @@ mod tests {
 
   #[test]
   fn parses_nested_registry_subcommands() {
-    let find = cli(&["opc", "registry", "find", "deploy"]);
+    let find = cli(&["ops", "registry", "find", "deploy"]);
     assert!(matches!(
       find.command,
       Some(Command::Registry {
@@ -276,7 +276,7 @@ mod tests {
       }) if pattern == "deploy"
     ));
 
-    let list = cli(&["opc", "registry", "list"]);
+    let list = cli(&["ops", "registry", "list"]);
     assert!(matches!(
       list.command,
       Some(Command::Registry {
@@ -284,7 +284,7 @@ mod tests {
       })
     ));
 
-    let explain = cli(&["opc", "registry", "explain", "git.bump"]);
+    let explain = cli(&["ops", "registry", "explain", "git.bump"]);
     assert!(matches!(
       explain.command,
       Some(Command::Registry {
@@ -295,13 +295,13 @@ mod tests {
 
   #[test]
   fn parses_leaf_subcommands() {
-    let errsplain = cli(&["opc", "errsplain", "E001"]);
+    let errsplain = cli(&["ops", "errsplain", "E001"]);
     assert!(matches!(
       errsplain.command,
       Some(Command::Errsplain { code }) if code == "E001"
     ));
 
-    let why = cli(&["opc", "why", "deploy"]);
+    let why = cli(&["ops", "why", "deploy"]);
     assert!(matches!(
       why.command,
       Some(Command::Why { target }) if target == "deploy"
@@ -310,13 +310,13 @@ mod tests {
 
   #[test]
   fn dispatches_non_exiting_subcommands() {
-    run(cli(&["opc", "cache", "info"]));
-    run(cli(&["opc", "cache", "clear"]));
-    run(cli(&["opc", "registry", "find", "deploy"]));
-    run(cli(&["opc", "registry", "list"]));
-    run(cli(&["opc", "registry", "explain", "git.bump"]));
-    run(cli(&["opc", "errsplain", "E001"]));
-    run(cli(&["opc", "why", "deploy"]));
+    run(cli(&["ops", "cache", "info"]));
+    run(cli(&["ops", "cache", "clear"]));
+    run(cli(&["ops", "registry", "find", "deploy"]));
+    run(cli(&["ops", "registry", "list"]));
+    run(cli(&["ops", "registry", "explain", "git.bump"]));
+    run(cli(&["ops", "errsplain", "E001"]));
+    run(cli(&["ops", "why", "deploy"]));
   }
 
   #[test]

@@ -73,9 +73,9 @@ Multiple ops in the same file (or across files) can define inner functions with 
 
 ### CLI
 
-- `ops-engine compile <file.ops> --registry <registry.json>` — emit IR JSON to stdout
-- `ops-engine resolve <context> <ir-or-ops> --output <dir> --registry <registry.json>` — write `.op.sh` files
-- `ops-engine build <root> --output <dir> --registry <registry.json>` — discover + resolve all `.ops` files
+- `ops compile <file.ops> --registry <registry.json>` — emit IR JSON to stdout
+- `ops resolve <context> <ir-or-ops> --output <dir> --registry <registry.json>` — write `.op.sh` files
+- `ops build <root> --output <dir> --registry <registry.json>` — discover + resolve all `.ops` files
 
 Registry is always required — block ops and infix operators are registry-driven.
 
@@ -85,7 +85,7 @@ Registry is always required — block ops and infix operators are registry-drive
 engine/
   Cargo.toml
   ast/                # AST node types
-  cli/                # opc CLI surface
+  cli/                # ops CLI surface
   errors/             # Shared @error object, spans, codes, catalog, and renderer bridge
   parser/             # .ops lexer and parser
   resolver/           # Dependency graph and validation

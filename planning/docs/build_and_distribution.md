@@ -24,7 +24,7 @@ Standalone assembly reads the same resolved `.op.sh` files from `.opcache` that 
 
 **Transitive**: `use ./other/pipeline` triggers recursive compilation. Conflict detection for env defaults, group names, exports. Cycle detection with full import path. Each file compiled at most once per invocation.
 
-**Discovery**: `ops-engine build` uses `**/*.ops` glob. `manifest.json` can specify `ignore` globs. Explicit `ops-engine compile <file>` ignores ignore patterns.
+**Discovery**: `ops build` uses `**/*.ops` glob. `manifest.json` can specify `ignore` globs. Explicit `ops compile <file>` ignores ignore patterns.
 
 ### Registry Bootstrap
 
@@ -32,4 +32,4 @@ New registry fields for typed `@in` / `@out` entries need bash-side `@operation`
 
 ### Pre-built Binaries
 
-Pre-built `ops-engine` binaries per platform via Forgejo CI, attached to git tags. The `ops` script downloads the matching binary on first invocation if missing. Fallback: `ops-engine` on `$PATH`. Development: `cargo build` in `engine/`, preferred over downloaded binary when present.
+Pre-built `ops` engine binaries per platform via Forgejo CI, attached to git tags. Transitionally, the bash `shell/ops` dispatcher shells out to the Rust `ops` binary, downloading the matching one on first invocation if missing. Binary lookup order: `$SHELLOPS_DIR/engine/target/release/ops`, then `ops` on `$PATH`. Development: `cargo build` in `engine/`, preferred over the downloaded binary when present. (The Rust `ops` subsumes the bash dispatcher entirely in a later layer.)

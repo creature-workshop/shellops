@@ -93,7 +93,7 @@ The format includes both the hex code and the key for maximum searchability. See
 ## `--explain`
 
 ```text
-ops-engine --explain <code-or-key>
+ops --explain <code-or-key>
 ```
 
 Accepts either the hex code (`e101`) or the key (`unresolved-import`). Prints expanded explanation: what the error means, common causes, and typical fixes.
@@ -119,7 +119,7 @@ Minimal per-error object shape:
 
 - **New errors** are added as features land; the catalog **grows with tiers**.
 - Each **feature page** should list the **error codes** that feature introduces or changes.
-- The **authoritative catalog** is maintained as a **flat data file** alongside engine source, avoiding scattered ad-hoc strings. The current implementation keeps it at `engine/errors/error_catalog.en.txt` and embeds it with `include_str!` so `opc`, `opx_error.lib.sh`, and future standalone compiled pipelines can share the same catalog text without requiring a runtime file lookup.
+- The **authoritative catalog** is maintained as a **flat data file** alongside engine source, avoiding scattered ad-hoc strings. The current implementation keeps it at `engine/errors/error_catalog.en.txt` and embeds it with `include_str!` so `ops`, `opx_error.lib.sh`, and future standalone compiled pipelines can share the same catalog text without requiring a runtime file lookup.
 - The catalog should grow from short `*.help` entries into full explanations using multi-line `*.explain` entries:
 
 ```text
