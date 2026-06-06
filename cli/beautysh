@@ -134,13 +134,20 @@ function parse_args() {
 
   while [[ $# -gt 0 ]]; do
     case "$1" in
-      -h|--help) log "$USAGE"; exit 0 ;;
-      --fix)     _mode="fix" ;;
+      -h|--help)
+        log "$USAGE"
+        exit 0
+        ;;
+      --fix)
+        _mode="fix"
+        ;;
       -*)
         error "Unknown option: $1"
         exit 1
         ;;
-      *)         _files+=("$1") ;;
+      *)
+        _files+=("$1")
+        ;;
     esac
     shift
   done
