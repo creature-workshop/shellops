@@ -10,7 +10,7 @@ pinned. The pinned uv binary is provided by the channel's `uv` dependency.
 
 Requirements:
   version   package version to install (pinned with `==`)
-  crate     optional PyPI package name override (defaults to the tool key)
+  package   optional PyPI package name override (defaults to the tool key)
   args      optional extra arguments passed to `uv tool install`
 DOC
 
@@ -20,9 +20,9 @@ function __uv_tool__install() {
 
   uv_ensure_path
 
-  local version crate args
+  local version package args
   version=$(@get "$requirements" '.version')
-  crate=$(@get "$requirements" '.crate' "$tool")
+  package=$(@get "$requirements" '.package' "$tool")
   args=$(@get "$requirements" '.args')
 
   if ! @defined "$args"; then
@@ -30,19 +30,19 @@ function __uv_tool__install() {
   fi
 
   # shellcheck disable=SC2086
-  uv tool install "${crate}==${version}" $args
+  uv tool install "${package}==${version}" $args
 }
 
 function __uv_tool__uninstall() {
   local tool="$1"
   local requirements="$2"
-  local crate
+  local package
 
   uv_ensure_path
 
-  crate=$(@get "$requirements" '.crate' "$tool")
+  package=$(@get "$requirements" '.package' "$tool")
 
-  uv tool uninstall "$crate"
+  uv tool uninstall "$package"
 }
 
 register_channel \
