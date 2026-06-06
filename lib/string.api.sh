@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # General-purpose string utilities for shellops.
 
-import "$SHELLOPS_DIR/lib/json.api.sh"
+import "$SHELLOPS_DIR/lib/structs/api.sh"
 
 # ── Predicates ────────────────────────────────────────────────────────
 
@@ -42,7 +42,7 @@ Usage: string_replace "$text" "$marker" "$replacement"
 DOC
 function string_replace() {
   local text="$1" marker="$2" replacement="$3"
-  string_replace_json "$text" "$marker" "$(jq_encode_string "$replacement")"
+  string_replace_json "$text" "$marker" "$(@encode_string "$replacement")"
 }
 
 :<<'DOC'
@@ -60,11 +60,13 @@ function string_replace_json() {
     return 1
   fi
 
-  if ! jq_is_valid "$value_json"; then
+  if ! @is_valid "$value_json"; then
     fatal "string_replace_json: value must be valid JSON"
     return 1
   fi
 
+  # structs-lint: allow -- bespoke template substitution (null input + tojson
+  # branching) is not expressible through the structs verb surface.
   jq -rn \
     --arg cur "$text" \
     --arg m "$marker" \

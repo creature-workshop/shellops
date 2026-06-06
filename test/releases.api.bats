@@ -13,7 +13,7 @@ setup() {
   assert_success
 
   local default_group
-  default_group="$(jq_get "$output" '.default_group')"
+  default_group="$(@get "$output" '.default_group')"
   assert_equal "$default_group" "Uncategorized"
 }
 
@@ -25,7 +25,7 @@ setup() {
   assert_stderr -p "using default"
 
   local default_group
-  default_group="$(jq_get "$output" '.default_group')"
+  default_group="$(@get "$output" '.default_group')"
   assert_equal "$default_group" "Support"
 }
 
@@ -36,8 +36,8 @@ setup() {
   assert_success
 
   local group_count skip_count
-  group_count="$(jq_len "$(jq_get "$output" '.groups')")"
-  skip_count="$(jq_len "$(jq_get "$output" '.skip')")"
+  group_count="$(@len "$(@get "$output" '.groups')")"
+  skip_count="$(@len "$(@get "$output" '.skip')")"
 
   assert_equal "$group_count" "4"
   assert_equal "$skip_count" "1"
@@ -86,33 +86,33 @@ setup() {
 @test "find_matching_group: matches first group by priority" {
   local pr_labels='["fix", "urgent"]'
   local groups
-  groups="$(jq_get "$(load_release_config)" '.groups')"
+  groups="$(@get "$(load_release_config)" '.groups')"
 
   run find_matching_group "$pr_labels" "$groups"
   assert_success
 
   local header
-  header="$(jq_get "$output" '.header')"
+  header="$(@get "$output" '.header')"
   assert_equal "$header" "Critical"
 }
 
 @test "find_matching_group: matches second group when no first-group labels" {
   local pr_labels='["fix"]'
   local groups
-  groups="$(jq_get "$(load_release_config)" '.groups')"
+  groups="$(@get "$(load_release_config)" '.groups')"
 
   run find_matching_group "$pr_labels" "$groups"
   assert_success
 
   local header
-  header="$(jq_get "$output" '.header')"
+  header="$(@get "$output" '.header')"
   assert_equal "$header" "Features"
 }
 
 @test "find_matching_group: returns null when no group matches" {
   local pr_labels='["unrecognized"]'
   local groups
-  groups="$(jq_get "$(load_release_config)" '.groups')"
+  groups="$(@get "$(load_release_config)" '.groups')"
 
   run find_matching_group "$pr_labels" "$groups"
   assert_success
@@ -160,15 +160,15 @@ setup() {
 @test "create_empty_groups: creates empty buckets for all groups including default" {
   local config groups default_group result
   config="$(load_release_config)"
-  groups="$(jq_get "$config" '.groups')"
-  default_group="$(jq_get "$config" '.default_group')"
+  groups="$(@get "$config" '.groups')"
+  default_group="$(@get "$config" '.default_group')"
 
   result="$(create_empty_groups "$groups" "$default_group")"
 
-  assert_equal "$(jq_get "$result" '.Critical')"      '[]'
-  assert_equal "$(jq_get "$result" '.Features')"      '[]'
-  assert_equal "$(jq_get "$result" '.Maintenance')"   '[]'
-  assert_equal "$(jq_get "$result" '.Uncategorized')" '[]'
+  assert_equal "$(@get "$result" '.Critical')"      '[]'
+  assert_equal "$(@get "$result" '.Features')"      '[]'
+  assert_equal "$(@get "$result" '.Maintenance')"   '[]'
+  assert_equal "$(@get "$result" '.Uncategorized')" '[]'
 }
 
 @test "create_empty_groups: default_group gets its own bucket when not a group header" {
@@ -178,10 +178,10 @@ setup() {
   local result
   result="$(create_empty_groups "$groups" "$default_group")"
 
-  assert_equal "$(jq_get "$result" '.Alpha')"    '[]'
-  assert_equal "$(jq_get "$result" '.Beta')"     '[]'
-  assert_equal "$(jq_get "$result" '.Overflow')" '[]'
-  assert_equal "$(jq_len "$result")"             "3"
+  assert_equal "$(@get "$result" '.Alpha')"    '[]'
+  assert_equal "$(@get "$result" '.Beta')"     '[]'
+  assert_equal "$(@get "$result" '.Overflow')" '[]'
+  assert_equal "$(@len "$result")"             "3"
 }
 
 # ==========================================================================
@@ -193,7 +193,7 @@ make_pr() {
   shift 3
   local labels
   labels="$(printf '%s\n' "$@" | jq -R . | jq -sc .)"
-  jq_set "{}" \
+  @set "{}" \
     '.pr_number' "$pr_number" \
     '.title' "$title" \
     '.author' "$author" \
@@ -203,70 +203,70 @@ make_pr() {
 @test "group_prs: PR with first-group label lands in Critical" {
   local prs pr
   pr="$(make_pr 1 "Hotfix" "dev" "urgent")"
-  prs="$(jq_push "[]" "$pr")"
+  prs="$(@push "[]" "$pr")"
 
   local result entries
   result="$(group_prs "$prs")"
-  entries="$(jq_get "$result" '.Critical')"
+  entries="$(@get "$result" '.Critical')"
 
-  assert_equal "$(jq_len "$entries")" "1"
-  assert_equal "$(jq_get "$(jq -c '.[0]' <<< "$entries")" '.title')" "Hotfix"
+  assert_equal "$(@len "$entries")" "1"
+  assert_equal "$(@get "$(jq -c '.[0]' <<< "$entries")" '.title')" "Hotfix"
 }
 
 @test "group_prs: PR with second-group label lands in Features" {
   local prs pr
   pr="$(make_pr 2 "Fix crash" "dev" "fix")"
-  prs="$(jq_push "[]" "$pr")"
+  prs="$(@push "[]" "$pr")"
 
   local result entries
   result="$(group_prs "$prs")"
-  entries="$(jq_get "$result" '.Features')"
+  entries="$(@get "$result" '.Features')"
 
-  assert_equal "$(jq_len "$entries")" "1"
-  assert_equal "$(jq_get "$(jq -c '.[0]' <<< "$entries")" '.title')" "Fix crash"
+  assert_equal "$(@len "$entries")" "1"
+  assert_equal "$(@get "$(jq -c '.[0]' <<< "$entries")" '.title')" "Fix crash"
 }
 
 @test "group_prs: PR with labels in two groups lands in higher-priority group" {
   local prs pr
   pr="$(make_pr 3 "Urgent fix" "dev" "urgent" "fix")"
-  prs="$(jq_push "[]" "$pr")"
+  prs="$(@push "[]" "$pr")"
 
   local result
   result="$(group_prs "$prs")"
 
-  assert_equal "$(jq_len "$(jq_get "$result" '.Critical')")" "1"
-  assert_equal "$(jq_len "$(jq_get "$result" '.Features')")" "0"
+  assert_equal "$(@len "$(@get "$result" '.Critical')")" "1"
+  assert_equal "$(@len "$(@get "$result" '.Features')")" "0"
 }
 
 @test "group_prs: PR with skip label is excluded entirely" {
   local prs pr
   pr="$(make_pr 4 "Hidden change" "dev" "ignore-me" "fix")"
-  prs="$(jq_push "[]" "$pr")"
+  prs="$(@push "[]" "$pr")"
 
   local result
   result="$(group_prs "$prs")"
 
-  assert_equal "$(jq_len "$(jq_get "$result" '.Critical')")"      "0"
-  assert_equal "$(jq_len "$(jq_get "$result" '.Features')")"      "0"
-  assert_equal "$(jq_len "$(jq_get "$result" '.Maintenance')")"   "0"
-  assert_equal "$(jq_len "$(jq_get "$result" '.Uncategorized')")" "0"
+  assert_equal "$(@len "$(@get "$result" '.Critical')")"      "0"
+  assert_equal "$(@len "$(@get "$result" '.Features')")"      "0"
+  assert_equal "$(@len "$(@get "$result" '.Maintenance')")"   "0"
+  assert_equal "$(@len "$(@get "$result" '.Uncategorized')")" "0"
 }
 
 @test "group_prs: PR with no recognized labels lands in default group" {
   local prs pr
   pr="$(make_pr 5 "Random change" "dev" "unrecognized")"
-  prs="$(jq_push "[]" "$pr")"
+  prs="$(@push "[]" "$pr")"
 
   local result
   result="$(group_prs "$prs")"
 
-  assert_equal "$(jq_len "$(jq_get "$result" '.Uncategorized')")" "1"
+  assert_equal "$(@len "$(@get "$result" '.Uncategorized')")" "1"
 }
 
 @test "group_prs: extra labels are preserved as inline labels" {
   local prs pr
   pr="$(make_pr 6 "Godot fix" "dev" "fix" "godot")"
-  prs="$(jq_push "[]" "$pr")"
+  prs="$(@push "[]" "$pr")"
 
   local result entry inline_labels
   result="$(group_prs "$prs")"
@@ -279,19 +279,19 @@ make_pr() {
 @test "group_prs: multiple PRs distribute across groups correctly" {
   local prs
   prs="[]"
-  prs="$(jq_push "$prs" "$(make_pr 1 "Rollback"    "a" "rollback")")"
-  prs="$(jq_push "$prs" "$(make_pr 2 "New feature"  "b" "feature")")"
-  prs="$(jq_push "$prs" "$(make_pr 3 "Update deps"  "c" "deps")")"
-  prs="$(jq_push "$prs" "$(make_pr 4 "Random"       "d" "misc")")"
-  prs="$(jq_push "$prs" "$(make_pr 5 "Hidden"       "e" "ignore-me")")"
+  prs="$(@push "$prs" "$(make_pr 1 "Rollback"    "a" "rollback")")"
+  prs="$(@push "$prs" "$(make_pr 2 "New feature"  "b" "feature")")"
+  prs="$(@push "$prs" "$(make_pr 3 "Update deps"  "c" "deps")")"
+  prs="$(@push "$prs" "$(make_pr 4 "Random"       "d" "misc")")"
+  prs="$(@push "$prs" "$(make_pr 5 "Hidden"       "e" "ignore-me")")"
 
   local result
   result="$(group_prs "$prs")"
 
-  assert_equal "$(jq_len "$(jq_get "$result" '.Critical')")"      "1"
-  assert_equal "$(jq_len "$(jq_get "$result" '.Features')")"      "1"
-  assert_equal "$(jq_len "$(jq_get "$result" '.Maintenance')")"   "1"
-  assert_equal "$(jq_len "$(jq_get "$result" '.Uncategorized')")" "1"
+  assert_equal "$(@len "$(@get "$result" '.Critical')")"      "1"
+  assert_equal "$(@len "$(@get "$result" '.Features')")"      "1"
+  assert_equal "$(@len "$(@get "$result" '.Maintenance')")"   "1"
+  assert_equal "$(@len "$(@get "$result" '.Uncategorized')")" "1"
 }
 
 # ==========================================================================
@@ -300,7 +300,7 @@ make_pr() {
 
 @test "format_bullet: formats with inline labels" {
   local entry
-  entry="$(jq_set "{}" \
+  entry="$(@set "{}" \
     '.title' "Fix crash" \
     '.pr_number' "42" \
     '.author' "dev" \
@@ -315,7 +315,7 @@ make_pr() {
 
 @test "format_bullet: formats without inline labels" {
   local entry
-  entry="$(jq_set "{}" \
+  entry="$(@set "{}" \
     '.title' "Fix crash" \
     '.pr_number' "42" \
     '.author' "dev" \
@@ -333,7 +333,7 @@ make_pr() {
 
 @test "build_release_doc: empty groups are omitted" {
   local grouped
-  grouped="$(jq_set "{}" \
+  grouped="$(@set "{}" \
     '.Critical' '[]' \
     '.Features' '[]' \
     '.Maintenance' '[]'
@@ -349,15 +349,15 @@ make_pr() {
 
 @test "build_release_doc: non-empty groups get h2 headers and bullet lists" {
   local pr grouped
-  pr="$(jq_set "{}" \
+  pr="$(@set "{}" \
     '.title' "New feature" \
     '.pr_number' "10" \
     '.author' "dev" \
     '.inline_labels' '[]'
   )"
-  grouped="$(jq_set "{}" \
+  grouped="$(@set "{}" \
     '.Critical' '[]' \
-    '.Features' "$(jq_push "[]" "$pr")" \
+    '.Features' "$(@push "[]" "$pr")" \
     '.Maintenance' '[]'
   )"
 
@@ -373,21 +373,21 @@ make_pr() {
 
 @test "build_release_doc: multiple groups render in priority order" {
   local critical_pr feature_pr grouped
-  critical_pr="$(jq_set "{}" \
+  critical_pr="$(@set "{}" \
     '.title' "Urgent fix" \
     '.pr_number' "1" \
     '.author' "alice" \
     '.inline_labels' '[]'
   )"
-  feature_pr="$(jq_set "{}" \
+  feature_pr="$(@set "{}" \
     '.title' "New widget" \
     '.pr_number' "2" \
     '.author' "bob" \
     '.inline_labels' '[]'
   )"
-  grouped="$(jq_set "{}" \
-    '.Critical' "$(jq_push "[]" "$critical_pr")" \
-    '.Features' "$(jq_push "[]" "$feature_pr")" \
+  grouped="$(@set "{}" \
+    '.Critical' "$(@push "[]" "$critical_pr")" \
+    '.Features' "$(@push "[]" "$feature_pr")" \
     '.Maintenance' '[]'
   )"
 
@@ -404,7 +404,7 @@ make_pr() {
 
 @test "build_release_doc: date string appears at top" {
   local grouped
-  grouped="$(jq_set "{}" \
+  grouped="$(@set "{}" \
     '.Critical' '[]' \
     '.Features' '[]' \
     '.Maintenance' '[]'
@@ -441,8 +441,8 @@ make_pr() {
 
   run fetch_pull_request "0" "fake-token"
   assert_success
-  assert_equal "$(jq_get "$output" '.pr_number')" "0"
-  assert_equal "$(jq_get "$output" '.title')"     "Zero PR"
+  assert_equal "$(@get "$output" '.pr_number')" "0"
+  assert_equal "$(@get "$output" '.title')"     "Zero PR"
 }
 
 @test "fetch_pull_request: returns normalized PR object from API response" {
@@ -458,9 +458,9 @@ make_pr() {
   run fetch_pull_request "42" "fake-token"
   assert_success
 
-  assert_equal "$(jq_get "$output" '.pr_number')" "42"
-  assert_equal "$(jq_get "$output" '.title')"     "Add feature"
-  assert_equal "$(jq_get "$output" '.author')"    "alice"
+  assert_equal "$(@get "$output" '.pr_number')" "42"
+  assert_equal "$(@get "$output" '.title')"     "Add feature"
+  assert_equal "$(@get "$output" '.author')"    "alice"
   assert_equal "$(jq -c '.labels' <<< "$output")" '["enhancement","godot"]'
 }
 
@@ -472,7 +472,7 @@ make_pr() {
   forge_get_pull_request() {
     local args="$1"
     local pr_number
-    pr_number="$(jq_get "$args" '.pr_number')"
+    pr_number="$(@get "$args" '.pr_number')"
 
     case "$pr_number" in
       10) echo '{"title":"Feature A","user":{"login":"alice"},"labels":[{"name":"enhancement"}]}' ;;
@@ -492,18 +492,18 @@ make_pr() {
   assert_success
 
   local count
-  count="$(jq_len "$output")"
+  count="$(@len "$output")"
   assert_equal "$count" "2"
 
   local first second
   first="$(jq -c '.[0]' <<< "$output")"
   second="$(jq -c '.[1]' <<< "$output")"
 
-  assert_equal "$(jq_get "$first" '.pr_number')" "10"
-  assert_equal "$(jq_get "$first" '.title')"     "Feature A"
-  assert_equal "$(jq_get "$first" '.author')"    "alice"
+  assert_equal "$(@get "$first" '.pr_number')" "10"
+  assert_equal "$(@get "$first" '.title')"     "Feature A"
+  assert_equal "$(@get "$first" '.author')"    "alice"
 
-  assert_equal "$(jq_get "$second" '.pr_number')" "20"
-  assert_equal "$(jq_get "$second" '.title')"     "Fix B"
-  assert_equal "$(jq_get "$second" '.author')"    "bob"
+  assert_equal "$(@get "$second" '.pr_number')" "20"
+  assert_equal "$(@get "$second" '.title')"     "Fix B"
+  assert_equal "$(@get "$second" '.author')"    "bob"
 }

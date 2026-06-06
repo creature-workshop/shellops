@@ -336,12 +336,12 @@ function __system_packages__add_repo_apt() {
 
   [[ -f "$sources" ]] && return 0
 
-  url=$(__system_packages__expand_placeholders "$(jq_get "$config" '.url')")
-  gpg=$(__system_packages__expand_placeholders "$(jq_get "$config" '.gpg')")
-  component=$(jq_get "$config" '.component')
-  codename=$(jq_get "$config" '.codename' '')
+  url=$(__system_packages__expand_placeholders "$(@get "$config" '.url')")
+  gpg=$(__system_packages__expand_placeholders "$(@get "$config" '.gpg')")
+  component=$(@get "$config" '.component')
+  codename=$(@get "$config" '.codename' '')
 
-  if ! jq_defined "$codename"; then
+  if ! @defined "$codename"; then
     codename="$__system_packages__os_codename"
   fi
 
@@ -362,8 +362,8 @@ function __system_packages__add_repo_brew() {
   local name="$1" config="$2"
   local tap
 
-  tap=$(jq_get "$config" '.tap')
-  jq_defined "$tap" || return 0
+  tap=$(@get "$config" '.tap')
+  @defined "$tap" || return 0
 
   brew tap "$tap" 2>/dev/null || true
 }
@@ -374,8 +374,8 @@ function __system_packages__add_repo_dnf() {
   local name="$1" config="$2"
   local repo_file
 
-  repo_file=$(jq_get "$config" '.repo_file' '')
-  if jq_defined "$repo_file"; then
+  repo_file=$(@get "$config" '.repo_file' '')
+  if @defined "$repo_file"; then
     __system_packages__add_repo_dnf_from_file "$name" "$repo_file"
     return
   fi
@@ -401,9 +401,9 @@ function __system_packages__add_repo_dnf_manual() {
   [[ -f "$dest" ]] && return 0
 
   local url gpg repo_name
-  url=$(__system_packages__expand_placeholders "$(jq_get "$config" '.url')")
-  gpg=$(__system_packages__expand_placeholders "$(jq_get "$config" '.gpg')")
-  repo_name=$(jq_get "$config" '.name' "$name")
+  url=$(__system_packages__expand_placeholders "$(@get "$config" '.url')")
+  gpg=$(__system_packages__expand_placeholders "$(@get "$config" '.gpg')")
+  repo_name=$(@get "$config" '.name' "$name")
 
   sudo tee "$dest" > /dev/null <<EOF
 [$name]
@@ -427,11 +427,11 @@ function __system_packages__add_repo_pacman() {
     return 0
   fi
 
-  server=$(__system_packages__expand_placeholders "$(jq_get "$config" '.server')")
-  siglevel=$(jq_get "$config" '.siglevel' 'Optional TrustedOnly')
-  key=$(jq_get "$config" '.key' '')
+  server=$(__system_packages__expand_placeholders "$(@get "$config" '.server')")
+  siglevel=$(@get "$config" '.siglevel' 'Optional TrustedOnly')
+  key=$(@get "$config" '.key' '')
 
-  if jq_defined "$key"; then
+  if @defined "$key"; then
     sudo pacman-key --recv-keys "$key"
     sudo pacman-key --lsign-key "$key"
   fi
@@ -582,8 +582,8 @@ function system_packages_add_repo() {
 
   local manager config handler
   manager="${__system_packages__available[0]}"
-  config=$(jq_get "$repo_json" ".\"$manager\"")
-  jq_defined "$config" || return 0
+  config=$(@get "$repo_json" ".\"$manager\"")
+  @defined "$config" || return 0
 
   handler=$(__system_packages__cfg "$manager" "add_repo")
   [[ -n "$handler" ]] || return 0

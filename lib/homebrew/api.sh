@@ -32,13 +32,13 @@ function homebrew_build_metadata() {
   local description="${3:-}" homepage="${4:-}" license="${5:-MIT}" bin_name="${6:-}"
 
   local metadata
-  metadata="$(jq_obj '.name' "$name" '.version' "$version" '.license' "$license")"
+  metadata="$(@obj '.name' "$name" '.version' "$version" '.license' "$license")"
 
-  [[ -n "$description" ]] && metadata="$(jq_set "$metadata" '.description' "$description")"
-  [[ -n "$homepage" ]]    && metadata="$(jq_set "$metadata" '.homepage' "$homepage")"
-  [[ -n "$bin_name" ]]    && metadata="$(jq_set "$metadata" '.bin' "$bin_name")"
+  [[ -n "$description" ]] && metadata="$(@set "$metadata" '.description' "$description")"
+  [[ -n "$homepage" ]]    && metadata="$(@set "$metadata" '.homepage' "$homepage")"
+  [[ -n "$bin_name" ]]    && metadata="$(@set "$metadata" '.bin' "$bin_name")"
 
-  if ! jq_validate "$metadata" "$HOMEBREW_METADATA_SCHEMA"; then
+  if ! @validate "$metadata" "$HOMEBREW_METADATA_SCHEMA"; then
     return 1
   fi
 
@@ -70,12 +70,12 @@ function homebrew_generate_formula() {
   local metadata="$1" asset_url="$2" asset_dir="$3"
 
   local name version description homepage license bin_name
-  name="$(jq_get "$metadata" '.name')"
-  version="$(jq_get "$metadata" '.version')"
-  description="$(jq_get "$metadata" '.description')"
-  homepage="$(jq_get "$metadata" '.homepage')"
-  license="$(jq_get "$metadata" '.license')"
-  bin_name="$(jq_get "$metadata" '.bin' "$name")"
+  name="$(@get "$metadata" '.name')"
+  version="$(@get "$metadata" '.version')"
+  description="$(@get "$metadata" '.description')"
+  homepage="$(@get "$metadata" '.homepage')"
+  license="$(@get "$metadata" '.license')"
+  bin_name="$(@get "$metadata" '.bin' "$name")"
 
   local class_name
   class_name="$(__homebrew__ruby_class_name "$name")"
@@ -170,10 +170,10 @@ function homebrew_update_tap() {
   local options="${5:-{\}}"
 
   local branch workdir git_name git_email
-  branch="$(jq_get "$options" '.branch' 'main')"
-  workdir="$(jq_get "$options" '.dir' '')"
-  git_name="$(jq_get "$options" '.git_name' 'Blizz')"
-  git_email="$(jq_get "$options" '.git_email' 'blizz@kernelle-soft.com')"
+  branch="$(@get "$options" '.branch' 'main')"
+  workdir="$(@get "$options" '.dir' '')"
+  git_name="$(@get "$options" '.git_name' 'Blizz')"
+  git_email="$(@get "$options" '.git_email' 'blizz@kernelle-soft.com')"
 
   if [[ -z "$workdir" ]]; then
     workdir="$(mktemp -d)"

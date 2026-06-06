@@ -41,22 +41,22 @@ function main() {
   }
 
   pr_numbers="$(extract_pr_numbers || true)"
-  linear_options="$(jq_set '{}' '.token' "$linear_token")"
-  forge_options="$(jq_set '{}' '.token' "$forge_token")"
+  linear_options="$(@set '{}' '.token' "$linear_token")"
+  forge_options="$(@set '{}' '.token' "$forge_token")"
 
   teams_json="$(linear_list_teams "$linear_options")" || {
     log "Failed to fetch Linear teams, skipping."; return 0
   }
 
   issue_ids="$(collect_issue_ids "$pr_numbers" "$team_key" "$forge_options")"
-  if [[ "$(jq_len "$issue_ids")" -eq 0 ]]; then
+  if [[ "$(@len "$issue_ids")" -eq 0 ]]; then
     if [[ -z "$pr_numbers" ]]; then
       log "No PR numbers found in recent commits."
     fi
     log "No Linear issue references found."; return 0
   fi
 
-  log "Found Linear references: $(jq_join "$issue_ids" ", ")"
+  log "Found Linear references: $(@join "$issue_ids" ", ")"
   close_mentioned_issues "$issue_ids" "$team_key" "$teams_json" "$linear_options"
 }
 
@@ -96,7 +96,7 @@ function collect_issue_ids() {
   done <<< "$pr_numbers"
 
   matches="$(echo "$all_text" | grep -ioP "$pattern" | tr '[:lower:]' '[:upper:]' | sort -u || true)"
-  jq_split "$matches"
+  @split "$matches"
 }
 
 function extract_commit_text() {
@@ -109,19 +109,19 @@ function gather_pr_text() {
   local pr_num="$1" forge_options="$2"
   local pr_opts pr_json comment_opts comments
 
-  pr_opts="$(jq_set "$forge_options" '.pr_number' "$pr_num")"
+  pr_opts="$(@set "$forge_options" '.pr_number' "$pr_num")"
   pr_json="$(forge_get_pull_request "$pr_opts" 2>/dev/null)" || true
-  if jq_defined "$pr_json"; then
-    jq_get "$pr_json" '.title'
-    jq_get "$pr_json" '.body'
+  if @defined "$pr_json"; then
+    @get "$pr_json" '.title'
+    @get "$pr_json" '.body'
   fi
 
-  comment_opts="$(jq_set "$forge_options" '.pr_number' "$pr_num")"
+  comment_opts="$(@set "$forge_options" '.pr_number' "$pr_num")"
   comments="$(forge_list_pr_comments "$comment_opts" 2>/dev/null)" || true
-  if jq_defined "$comments"; then
+  if @defined "$comments"; then
     local bodies
-    bodies="$(jq_filter "$(jq_pluck "$comments" '.body')" '. != null')"
-    jq_join "$bodies" $'\n'
+    bodies="$(@filter "$(@pluck "$comments" '.body')" '. != null')"
+    @join "$bodies" $'\n'
   fi
 }
 
@@ -135,27 +135,27 @@ function close_mentioned_issues() {
     return 0
   fi
 
-  jq_foreach try_close_issue "$issue_ids" "$done_state_id" "$linear_options"
+  @foreach try_close_issue "$issue_ids" "$done_state_id" "$linear_options"
 }
 
 function try_close_issue() {
   local issue_ref_json="$1" done_state_id="$2" linear_options="$3"
   local issue_ref issue_json current_state issue_id
 
-  issue_ref="$(jq_unwrap "$issue_ref_json")"
+  issue_ref="$(@unwrap "$issue_ref_json")"
 
   issue_json="$(linear_get_issue "$issue_ref" "$linear_options" 2>/dev/null)" || {
     log "  Could not fetch ${issue_ref}, skipping."
     return 0
   }
 
-  current_state="$(jq_get "$issue_json" '.state.type')"
+  current_state="$(@get "$issue_json" '.state.type')"
   if [[ "$current_state" == "completed" || "$current_state" == "cancelled" ]]; then
     log "  ${issue_ref} is already ${current_state}, skipping."
     return 0
   fi
 
-  issue_id="$(jq_get "$issue_json" '.id')"
+  issue_id="$(@get "$issue_json" '.id')"
   if linear_update_issue_state "$issue_id" "$done_state_id" "$linear_options" 2>/dev/null; then
     log "  Closed ${issue_ref}"
   else

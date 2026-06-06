@@ -101,7 +101,7 @@ DOC
 function cargo_workspace_root() {
   local metadata root
   metadata="$(cargo_metadata "$@")" || return 1
-  root="$(jq_get "$metadata" '.workspace_root')"
+  root="$(@get "$metadata" '.workspace_root')"
 
   if [[ -z "$root" || "$root" == "null" ]]; then
     error "cargo metadata did not return workspace_root"
@@ -132,20 +132,20 @@ function cargo_find_crate() {
   local metadata packages pkg
 
   metadata="$(cargo_metadata "$manifest_path")"
-  packages="$(jq_get "$metadata" '.packages')"
-  pkg="$(jq_find __cargo__match_crate_name "$packages" "$name")"
+  packages="$(@get "$metadata" '.packages')"
+  pkg="$(@find __cargo__match_crate_name "$packages" "$name")"
 
-  if ! jq_defined "$pkg"; then
+  if ! @defined "$pkg"; then
     error "crate '$name' not found in workspace"
     return 1
   fi
 
-  dirname "$(jq_get "$pkg" '.manifest_path')"
+  dirname "$(@get "$pkg" '.manifest_path')"
 }
 
 function __cargo__match_crate_name() {
   local element="$1" target="$2"
-  [[ "$(jq_get "$element" '.name')" == "$target" ]]
+  [[ "$(@get "$element" '.name')" == "$target" ]]
 }
 
 : <<'DOC'
@@ -160,21 +160,21 @@ function cargo_get_crate_version() {
   local metadata packages pkg
 
   metadata="$(cargo_metadata "$manifest_path")"
-  packages="$(jq_get "$metadata" '.packages')"
+  packages="$(@get "$metadata" '.packages')"
 
   if [[ -z "$name" ]]; then
-    jq_get "$metadata" '.packages[0].version'
+    @get "$metadata" '.packages[0].version'
     return
   fi
 
-  pkg="$(jq_find __cargo__match_crate_name "$packages" "$name")"
+  pkg="$(@find __cargo__match_crate_name "$packages" "$name")"
 
-  if ! jq_defined "$pkg"; then
+  if ! @defined "$pkg"; then
     error "crate '$name' not found in workspace"
     return 1
   fi
 
-  jq_get "$pkg" '.version'
+  @get "$pkg" '.version'
 }
 
 # ── Version management ────────────────────────────────────────────────
@@ -361,12 +361,12 @@ function cargo_workspace_inject_dep_registry() {
   internal_deps="$(cargo_workspace_get_internal_deps "$manifest_path")"
 
   local count
-  count="$(jq_len "$internal_deps")"
+  count="$(@len "$internal_deps")"
 
   for ((i = 0; i < count; i++)); do
     local consumer dep
-    consumer="$(jq_get "$internal_deps" ".[$i].consumer")"
-    dep="$(jq_get "$internal_deps" ".[$i].dep")"
+    consumer="$(@get "$internal_deps" ".[$i].consumer")"
+    dep="$(@get "$internal_deps" ".[$i].dep")"
     __cargo__set_dep_registry_in_section "$consumer" "$dep" "$registry"
   done
 
@@ -389,7 +389,7 @@ function cargo_workspace_get_internal_deps() {
   local metadata
 
   metadata="$(cargo_metadata "$manifest_path")"
-  jq_run "$SHELLOPS_DIR/lib/cargo/get_internal_deps.jq" "$metadata"
+  @jq "$SHELLOPS_DIR/lib/cargo/get_internal_deps.jq" "$metadata"
 }
 
 : <<'DOC'
@@ -407,7 +407,7 @@ function cargo_workspace_sync_versions() {
   workspace_toml="$(cargo_workspace_toml "$manifest_path")"
 
   __cargo__sync_workspace_deps_section "$workspace_toml" "$version" "$manifest_path"
-  jq_foreach __cargo__sync_one_dep "$internal_deps" "$version"
+  @foreach __cargo__sync_one_dep "$internal_deps" "$version"
 
   log "Internal dep versions synced to '=${version}'"
 }
@@ -415,8 +415,8 @@ function cargo_workspace_sync_versions() {
 function __cargo__sync_one_dep() {
   local element="$1" version="$2"
   local consumer dep
-  consumer="$(jq_get "$element" '.consumer')"
-  dep="$(jq_get "$element" '.dep')"
+  consumer="$(@get "$element" '.consumer')"
+  dep="$(@get "$element" '.dep')"
   __cargo__sync_dep_version_in_file "$consumer" "$dep" "$version"
 }
 
@@ -428,11 +428,11 @@ function __cargo__sync_workspace_deps_section() {
   local internal_deps
   internal_deps="$(cargo_workspace_get_internal_deps "$manifest_path")"
   local count
-  count="$(jq_len "$internal_deps")"
+  count="$(@len "$internal_deps")"
 
   for ((i = 0; i < count; i++)); do
     local dep_name
-    dep_name="$(jq_get "$internal_deps" ".[$i].dep")"
+    dep_name="$(@get "$internal_deps" ".[$i].dep")"
     cargo_set_workspace_dep_version "$cargo_toml" "$dep_name" "$version"
   done
 }
@@ -457,7 +457,7 @@ function cargo_workspace_get_publishable_count() {
   local metadata
 
   metadata="$(cargo_metadata "$manifest_path")"
-  jq_run "$SHELLOPS_DIR/lib/cargo/get_publishable_count.jq" "$metadata"
+  @jq "$SHELLOPS_DIR/lib/cargo/get_publishable_count.jq" "$metadata"
 }
 
 : <<'DOC'
@@ -474,7 +474,7 @@ function cargo_workspace_get_publishable_members() {
   local manifest_path="${1:-}"
   local metadata
   metadata="$(cargo_metadata "$manifest_path")"
-  jq_run "$SHELLOPS_DIR/lib/cargo/get_publishable_members.jq" "$metadata"
+  @jq "$SHELLOPS_DIR/lib/cargo/get_publishable_members.jq" "$metadata"
 }
 
 : <<'DOC'
@@ -491,7 +491,7 @@ function cargo_workspace_validate_versions() {
   internal_deps="$(cargo_workspace_get_internal_deps "$manifest_path")"
 
   __CARGO__VALIDATE_VIOLATIONS=0
-  jq_foreach __cargo__validate_one_dep "$internal_deps" "$expected_version"
+  @foreach __cargo__validate_one_dep "$internal_deps" "$expected_version"
 
   if [[ $__CARGO__VALIDATE_VIOLATIONS -gt 0 ]]; then
     hint "run \`shell/action cargo sync-version --workspace ${expected_version}\`"
@@ -505,8 +505,8 @@ function cargo_workspace_validate_versions() {
 function __cargo__validate_one_dep() {
   local element="$1" expected_version="$2"
   local consumer dep
-  consumer="$(jq_get "$element" '.consumer')"
-  dep="$(jq_get "$element" '.dep')"
+  consumer="$(@get "$element" '.consumer')"
+  dep="$(@get "$element" '.dep')"
 
   local check_file="$consumer"
   if grep -q "${dep}\.workspace\s*=\s*true\|${dep}\s*=.*workspace\s*=\s*true" "$consumer" 2>/dev/null; then
@@ -640,13 +640,13 @@ function __cargo__collect_publish_excludes() {
   __CARGO_PUBLISH_EXCLUDE_ARGS=()
   __CARGO_PUBLISH_PENDING=0
 
-  jq_foreach __cargo__classify_member "$members" "$version"
+  @foreach __cargo__classify_member "$members" "$version"
 }
 
 function __cargo__classify_member() {
   local element="$1" version="$2"
   local pkg
-  pkg="$(jq_unwrap "$element")"
+  pkg="$(@unwrap "$element")"
 
   if __cargo__is_already_published "$pkg" "$version" "$__CARGO_PUBLISH_REGISTRY"; then
     log "  $pkg@$version already published, excluding"

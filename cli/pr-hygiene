@@ -59,8 +59,8 @@ function main() {
 function fetch_pr() {
   local options token
   token="${FORGE_PR_TOKEN:-${FORGEJO_PR_TOKEN:-}}"
-  options="$(jq_set "{}" '.pr_number' "$CI_COMMIT_PULL_REQUEST")"
-  options="$(jq_set "$options" '.token' "$token")"
+  options="$(@set "{}" '.pr_number' "$CI_COMMIT_PULL_REQUEST")"
+  options="$(@set "$options" '.token' "$token")"
   forge_get_pull_request "$options"
 }
 
@@ -89,15 +89,17 @@ function try_auto_detect_pr_env() {
   fi
 
   log "Auto-detecting PR environment from GitHub Actions context..."
-  CI_COMMIT_PULL_REQUEST="$(jq -r '.pull_request.number' "$GITHUB_EVENT_PATH")"
-  CI_COMMIT_PULL_REQUEST_LABELS="$(jq -r '[.pull_request.labels[].name] | join(",")' "$GITHUB_EVENT_PATH")"
+  local event
+  event="$(cat "$GITHUB_EVENT_PATH")"
+  CI_COMMIT_PULL_REQUEST="$(@get "$event" '.pull_request.number')"
+  CI_COMMIT_PULL_REQUEST_LABELS="$(@join "$(@pluck "$(@get "$event" '.pull_request.labels')" '.name')" ",")"
   export CI_COMMIT_PULL_REQUEST CI_COMMIT_PULL_REQUEST_LABELS
 }
 
 function check_description() {
   local pr_json="$1"
   local body
-  body="$(jq_get "$pr_json" '.body')"
+  body="$(@get "$pr_json" '.body')"
 
   if [[ -z "$body" ]]; then
     log "FAIL: PR has no description"
@@ -118,9 +120,9 @@ function check_assignees() {
   local pr_json="$1"
   local count
   # Both Forgejo (REST) and GitLab (via flatten_merge_request.jq) expose
-  # the assignees as a top-level array of objects, so this jq expression
+  # the assignees as a top-level array of objects, so this expression
   # works against either response.
-  count="$(jq_len "$(jq_get "$pr_json" '.assignees')")"
+  count="$(@len "$(@get "$pr_json" '.assignees')")"
 
   if [[ "$count" -eq 0 ]]; then
     log "FAIL: PR has no assignee"

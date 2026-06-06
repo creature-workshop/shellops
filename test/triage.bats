@@ -153,7 +153,7 @@ cursor_followup_agent() {
 }
 apply_result() {
   local issue="$1" agent_result="$2"
-  log "Applied $(jq_get "$issue" '.identifier') -> $(jq_get "$agent_result" '.blizz_disposition')"
+  log "Applied $(@get "$issue" '.identifier') -> $(@get "$agent_result" '.blizz_disposition')"
 }
 __triage_dispose_active_agent() { true; }
 
@@ -188,7 +188,7 @@ invoke_agent() {
 apply_result() {
   local issue="$1" agent_result="$2"
   local id
-  id="$(jq_get "$issue" '.identifier')"
+  id="$(@get "$issue" '.identifier')"
   if [[ "$id" == "KTEST-10" ]]; then
     return 1
   fi

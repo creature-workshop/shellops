@@ -23,8 +23,8 @@ function load_areas_config() {
   local manifest config
 
   manifest="$(<"$PROJ/manifest.json")"
-  config="$(jq_get "$manifest" '.areas' 'null')"
-  jq_compact "$config"
+  config="$(@get "$manifest" '.areas' 'null')"
+  @compact "$config"
 }
 
 :<<'DOC'
@@ -35,7 +35,7 @@ DOC
 function has_areas_config() {
   local config
   config="$(load_areas_config)"
-  jq_defined "$config"
+  @defined "$config"
 }
 
 # ── Scanning ──────────────────────────────────────────────────────────
@@ -94,7 +94,7 @@ function __areas_api__scan_at_depth() {
   local dir_paths
 
   dir_paths="$(__areas_api__dir_paths_at_depth "$base_dir" "$depth")"
-  jq_reduce __areas_api__add_scanned_area "$dir_paths" '{}' "$dir_paths"
+  @reduce __areas_api__add_scanned_area "$dir_paths" '{}' "$dir_paths"
 }
 
 function __areas_api__dir_paths_at_depth() {
@@ -102,7 +102,7 @@ function __areas_api__dir_paths_at_depth() {
   local paths
 
   paths="$(__areas_api__walk_dirs "$base_dir" "$depth" 0 | sort)"
-  jq_split "$paths"
+  @split "$paths"
 }
 
 function __areas_api__walk_dirs() {
@@ -120,7 +120,7 @@ function __areas_api__walk_dirs() {
   local next_depth
   next_depth=$((current_depth + 1))
 
-  jq_foreach __areas_api__walk_child_dir \
+  @foreach __areas_api__walk_child_dir \
     "$(__areas_api__child_dirs "$dir_path")" \
     "$target_depth" \
     "$next_depth"
@@ -130,7 +130,7 @@ function __areas_api__walk_child_dir() {
   local child_dir_json="$1" target_depth="$2" next_depth="$3"
   local child_dir
 
-  child_dir="$(jq_unwrap "$child_dir_json")"
+  child_dir="$(@unwrap "$child_dir_json")"
   if __areas_api__should_skip_dir "$child_dir"; then
     return 0
   fi
@@ -142,20 +142,20 @@ function __areas_api__has_scannable_file() {
   local dir_path="$1"
   local scannable_file scannable_dir
 
-  scannable_file="$(jq_find __areas_api__file_is_scannable "$(__areas_api__child_files "$dir_path")")"
-  if jq_defined "$scannable_file"; then
+  scannable_file="$(@find __areas_api__file_is_scannable "$(__areas_api__child_files "$dir_path")")"
+  if @defined "$scannable_file"; then
     return 0
   fi
 
-  scannable_dir="$(jq_find __areas_api__dir_contains_scannable_file "$(__areas_api__child_dirs "$dir_path")")"
-  jq_defined "$scannable_dir"
+  scannable_dir="$(@find __areas_api__dir_contains_scannable_file "$(__areas_api__child_dirs "$dir_path")")"
+  @defined "$scannable_dir"
 }
 
 function __areas_api__file_is_scannable() {
   local child_file_json="$1"
   local child_file
 
-  child_file="$(jq_unwrap "$child_file_json")"
+  child_file="$(@unwrap "$child_file_json")"
   ! __areas_api__should_skip_file "$child_file"
 }
 
@@ -163,7 +163,7 @@ function __areas_api__dir_contains_scannable_file() {
   local child_dir_json="$1"
   local child_dir
 
-  child_dir="$(jq_unwrap "$child_dir_json")"
+  child_dir="$(@unwrap "$child_dir_json")"
   if __areas_api__should_skip_dir "$child_dir"; then
     return 1
   fi
@@ -184,7 +184,7 @@ function __areas_api__child_paths() {
   local paths
 
   paths="$(find "$dir_path" -mindepth 1 -maxdepth 1 -type "$type" -print | sort)"
-  jq_split "$paths"
+  @split "$paths"
 }
 
 function __areas_api__should_skip_dir() {
@@ -236,15 +236,15 @@ function __areas_api__add_scanned_area() {
   local acc="$1" dir_path_json="$2" dir_paths="$3"
   local dir_path name rel_path area_entry
 
-  dir_path="$(jq_unwrap "$dir_path_json")"
+  dir_path="$(@unwrap "$dir_path_json")"
   name="$(__areas_api__area_name "$dir_path" "$dir_paths")"
   rel_path="$(__areas_api__relative_path "$dir_path" "$PROJ")"
 
-  area_entry="$(jq_set '{}' \
+  area_entry="$(@set '{}' \
     '.paths' "[\"$rel_path\"]" \
     '.tests' '[]')"
 
-  jq_set "$acc" ".\"$name\"" "$area_entry"
+  @set "$acc" ".\"$name\"" "$area_entry"
 }
 
 function __areas_api__area_name() {
@@ -293,7 +293,7 @@ function __areas_api__is_unique_area_name() {
   local candidate="$1" suffix_len="$2" dir_paths="$3"
   local match_count
 
-  match_count="$(jq_reduce __areas_api__count_area_name_match "$dir_paths" 0 "$candidate" "$suffix_len")"
+  match_count="$(@reduce __areas_api__count_area_name_match "$dir_paths" 0 "$candidate" "$suffix_len")"
 
   ((match_count == 1))
 }
@@ -302,7 +302,7 @@ function __areas_api__count_area_name_match() {
   local acc="$1" dir_path_json="$2" candidate="$3" suffix_len="$4"
   local dir_path rel_path other_candidate
 
-  dir_path="$(jq_unwrap "$dir_path_json")"
+  dir_path="$(@unwrap "$dir_path_json")"
   rel_path="$(__areas_api__relative_path "$dir_path" "$PROJ")"
   other_candidate="$(__areas_api__path_suffix_name "$rel_path" "$suffix_len")"
 
@@ -336,30 +336,30 @@ DOC
 function merge_area_overrides() {
   local scanned="$1" overrides="$2"
 
-  if ! jq_defined "$overrides" || [[ "$overrides" == "{}" ]]; then
+  if ! @defined "$overrides" || [[ "$overrides" == "{}" ]]; then
     echo "$scanned"
     return
   fi
 
   local entries
-  entries="$(jq_entries "$overrides")"
-  jq_reduce __areas_api__apply_override "$entries" "$scanned"
+  entries="$(@entries "$overrides")"
+  @reduce __areas_api__apply_override "$entries" "$scanned"
 }
 
 function __areas_api__apply_override() {
   local acc="$1" entry="$2"
   local name override_value
 
-  name="$(jq_get "$entry" '.key')"
-  override_value="$(jq_get "$entry" '.value')"
+  name="$(@get "$entry" '.key')"
+  override_value="$(@get "$entry" '.value')"
 
   local paths tests
-  paths="$(jq_get "$override_value" '.paths' '[]')"
-  tests="$(jq_get "$override_value" '.tests' '[]')"
+  paths="$(@get "$override_value" '.paths' '[]')"
+  tests="$(@get "$override_value" '.tests' '[]')"
 
   local area_entry
-  area_entry="$(jq_set '{}' '.paths' "$paths" '.tests' "$tests")"
-  jq_set "$acc" ".\"$name\"" "$area_entry"
+  area_entry="$(@set '{}' '.paths' "$paths" '.tests' "$tests")"
+  @set "$acc" ".\"$name\"" "$area_entry"
 }
 
 # ── Orchestration ─────────────────────────────────────────────────────
@@ -376,9 +376,9 @@ function compute_areas() {
   local config="$1"
   local source depth overrides scanned
 
-  source="$(jq_get "$config" '.source')"
-  depth="$(jq_get "$config" '.depth')"
-  overrides="$(jq_get "$config" '.overrides' 'null')"
+  source="$(@get "$config" '.source')"
+  depth="$(@get "$config" '.depth')"
+  overrides="$(@get "$config" '.overrides' 'null')"
 
   if ! __areas_api__is_scan_enabled "$source" "$depth"; then
     echo "$__areas_api__EMPTY_AREAS"
@@ -401,17 +401,17 @@ function areas_to_label_items() {
   local areas="$1"
   local entries
 
-  entries="$(jq_entries "$areas")"
-  jq_reduce __areas_api__area_to_label_item "$entries" '{}'
+  entries="$(@entries "$areas")"
+  @reduce __areas_api__area_to_label_item "$entries" '{}'
 }
 
 function __areas_api__area_to_label_item() {
   local acc="$1" entry="$2"
   local name paths description
 
-  name="$(jq_get "$entry" '.key')"
-  paths="$(jq_get "$entry" '.value.paths')"
-  description="$(jq_join "$paths" ", ")"
+  name="$(@get "$entry" '.key')"
+  paths="$(@get "$entry" '.value.paths')"
+  description="$(@join "$paths" ", ")"
 
-  jq_set "$acc" ".\"$name\"" "Source: $description"
+  @set "$acc" ".\"$name\"" "Source: $description"
 }

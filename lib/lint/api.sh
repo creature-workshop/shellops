@@ -2,6 +2,9 @@
 
 : <<'DOC'
 API for linting and formatting checks.
+
+Note: structs API enforcement (rejecting raw jq/opx) lives with the module it
+polices, in lib/structs/lint/api.sh.
 DOC
 
 : <<'DOC'

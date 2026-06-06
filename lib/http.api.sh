@@ -67,8 +67,8 @@ function http_post() {
   local url="$1" body="${2:-}" options="${3:-{\}}"
 
   local content_type
-  content_type="$(jq_get "$options" '.content_type' 'application/json')"
-  options="$(jq_set "$options" '.content_type' "$content_type")"
+  content_type="$(@get "$options" '.content_type' 'application/json')"
+  options="$(@set "$options" '.content_type' "$content_type")"
 
   http_request "POST" "$url" "$body" "$options"
 }
@@ -84,8 +84,8 @@ function http_patch() {
   local url="$1" body="${2:-}" options="${3:-{\}}"
 
   local content_type
-  content_type="$(jq_get "$options" '.content_type' 'application/json')"
-  options="$(jq_set "$options" '.content_type' "$content_type")"
+  content_type="$(@get "$options" '.content_type' 'application/json')"
+  options="$(@set "$options" '.content_type' "$content_type")"
 
   http_request "PATCH" "$url" "$body" "$options"
 }
@@ -119,9 +119,9 @@ function http_upload() {
   __http_api__reset_failure_detail
 
   local auth accept upload_mode
-  auth="$(jq_get "$options" '.auth' '')"
-  accept="$(jq_get "$options" '.accept' 'application/json')"
-  upload_mode="$(jq_get "$options" '.upload_mode' 'form')"
+  auth="$(@get "$options" '.auth' '')"
+  accept="$(@get "$options" '.accept' 'application/json')"
+  upload_mode="$(@get "$options" '.upload_mode' 'form')"
 
   local -a curl_args=(-s -w '\n%{http_code}' -X POST)
   curl_args+=(-H "Accept: $accept")
@@ -133,13 +133,13 @@ function http_upload() {
   case "$upload_mode" in
     binary)
       local content_type
-      content_type="$(jq_get "$options" '.content_type' 'application/octet-stream')"
+      content_type="$(@get "$options" '.content_type' 'application/octet-stream')"
       curl_args+=(-H "Content-Type: $content_type")
       curl_args+=(--data-binary "@$filepath")
       ;;
     form)
       local form_field
-      form_field="$(jq_get "$options" '.form_field' 'file')"
+      form_field="$(@get "$options" '.form_field' 'file')"
       curl_args+=(-F "${form_field}=@${filepath}")
       ;;
     *)
@@ -176,7 +176,7 @@ function http_download() {
   local url="$1" dest="$2" options="${3:-{\}}"
 
   local auth
-  auth="$(jq_get "$options" '.auth' '')"
+  auth="$(@get "$options" '.auth' '')"
 
   local -a curl_args=(-fSL -o "$dest")
 
@@ -235,9 +235,9 @@ function http_request() {
   __http_api__reset_failure_detail
 
   local auth accept content_type
-  auth="$(jq_get "$options" '.auth' '')"
-  accept="$(jq_get "$options" '.accept' 'application/json')"
-  content_type="$(jq_get "$options" '.content_type' '')"
+  auth="$(@get "$options" '.auth' '')"
+  accept="$(@get "$options" '.accept' 'application/json')"
+  content_type="$(@get "$options" '.content_type' '')"
 
   local -a curl_args=(-s -w '\n%{http_code}' -X "$method")
   curl_args+=(-H "Accept: $accept")
@@ -309,8 +309,8 @@ function __http_api__with_retry() {
   shift 2
 
   local retries max_time_override
-  retries="$(jq_get "$options" '.retries' "$__http_api__RETRIES")"
-  max_time_override="$(jq_get "$options" '.max_time' '')"
+  retries="$(@get "$options" '.retries' "$__http_api__RETRIES")"
+  max_time_override="$(@get "$options" '.max_time' '')"
 
   for (( attempt = 1; attempt <= retries; attempt++ )); do
     (( attempt > 1 )) && sleep "$__http_api__COOLDOWN_SECS"

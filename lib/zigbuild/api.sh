@@ -148,12 +148,12 @@ Adds the Rust standard library stub for each target triple via rustup.
 DOC
 function zigbuild_add_targets() {
   local triples="$1"
-  jq_foreach __zigbuild__add_one_target "$triples"
+  @foreach __zigbuild__add_one_target "$triples"
 }
 
 function __zigbuild__add_one_target() {
   local triple
-  triple="$(jq_unwrap "$1")"
+  triple="$(@unwrap "$1")"
   log "adding rustup target: ${triple}"
   rustup target add "$triple"
 }
@@ -185,12 +185,12 @@ function zigbuild_build_all() {
   shift
 
   zigbuild_add_targets "$triples"
-  jq_foreach __zigbuild__build_one "$triples" "$@"
+  @foreach __zigbuild__build_one "$triples" "$@"
 }
 
 function __zigbuild__build_one() {
   local triple
-  triple="$(jq_unwrap "$1")"
+  triple="$(@unwrap "$1")"
   shift
   zigbuild_build "$triple" "$@"
 }
@@ -257,11 +257,11 @@ Strips debug symbols from a binary across all target triples.
 DOC
 function zigbuild_strip_all() {
   local bin_name="$1" triples="$2"
-  jq_foreach __zigbuild__strip_one "$triples" "$bin_name"
+  @foreach __zigbuild__strip_one "$triples" "$bin_name"
 }
 
 function __zigbuild__strip_one() {
   local triple bin_name="$2"
-  triple="$(jq_unwrap "$1")"
+  triple="$(@unwrap "$1")"
   zigbuild_strip "target/${triple}/release/${bin_name}" "$triple"
 }

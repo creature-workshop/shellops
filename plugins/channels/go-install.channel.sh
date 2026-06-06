@@ -13,10 +13,10 @@ function __go_install__install() {
   local requirements="$2"
 
   local version pkg
-  version=$(jq_get "$requirements" '.version')
-  pkg=$(jq_get "$requirements" '.pkg')
+  version=$(@get "$requirements" '.version')
+  pkg=$(@get "$requirements" '.pkg')
 
-  if ! jq_defined "$pkg"; then
+  if ! @defined "$pkg"; then
     error "go-install tool '$tool' requires a 'pkg' field in manifest"
     return 1
   fi
@@ -46,7 +46,7 @@ register_channel \
   --installer __go_install__install \
   --uninstaller __go_install__uninstall \
   --dependency "go" \
-  --dependency-default "$(jq_obj \
+  --dependency-default "$(@obj \
     '.channel' 'script' \
     '.version' '1.25.5'
   )"

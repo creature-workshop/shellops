@@ -53,7 +53,7 @@ function manifest_get() {
         return 1
       fi
     else
-      if ! value=$(jq -r "$path" < "$__manifest_api_file"); then
+      if ! value=$(@get "$(cat "$__manifest_api_file")" "$path"); then
         log "Failed to read manifest.json key '$key'"
         return 1
       elif [[ "$value" == "null" ]]; then
@@ -86,10 +86,9 @@ function manifest_set() {
   local temp_file
   temp_file="$(mktemp)"
 
-  jq \
-    --arg v "$value" \
-    "$path = (\$v | tonumber? // \$v)" \
-    "$__manifest_api_file" > "$temp_file"
+  # @set's value typing mirrors `($v | tonumber? // $v)`: numeric strings are
+  # injected as numbers (--argjson), everything else as a string (--arg).
+  @set "$(cat "$__manifest_api_file")" "$path" "$value" > "$temp_file"
 
   mv "$temp_file" "$__manifest_api_file"
 

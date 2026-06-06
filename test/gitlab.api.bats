@@ -85,7 +85,7 @@ setup() {
   http_mock_enqueue '{"data":{"releaseCreate":{"release":{"tagName":"v1.2.3","name":"Title","description":"Body"},"errors":[]}}}'
 
   local opts
-  opts="$(jq_set '{}' \
+  opts="$(@set '{}' \
     '.owner'    'kernelle' \
     '.repo'     'shellops' \
     '.tag_name' 'v1.2.3' \
@@ -111,7 +111,7 @@ setup() {
   http_mock_enqueue '{"data":{"releaseCreate":{"release":null,"errors":["tag already exists"]}}}'
 
   local opts
-  opts="$(jq_set '{}' \
+  opts="$(@set '{}' \
     '.owner'    'kernelle' \
     '.repo'     'shellops' \
     '.tag_name' 'v1.2.3' \
@@ -139,7 +139,7 @@ setup() {
   http_mock_enqueue '{"data":{"project":{"mergeRequest":{"iid":"42","title":"Add x","description":"body","state":"opened","sourceBranch":"feat/x","targetBranch":"main","webUrl":"https://gl/a/b/-/merge_requests/42","draft":false,"labels":{"nodes":[{"title":"type/feature","color":"#447755","description":"d"}]},"assignees":{"nodes":[{"username":"alice","name":"Alice"}]},"author":{"username":"bob","name":"Bob"}}}}}'
 
   local opts
-  opts="$(jq_set '{}' \
+  opts="$(@set '{}' \
     '.owner'     'kernelle' \
     '.repo'      'shellops' \
     '.pr_number' '42' \
@@ -175,10 +175,10 @@ setup() {
 # ==========================================================================
 
 @test "__gitlab_api__iid_var: keeps iid a JSON string for GraphQL String! vars" {
-  # A bare numeric iid would be promoted to a JSON number by jq_set's
+  # A bare numeric iid would be promoted to a JSON number by @set's
   # --argjson, which GitLab rejects ("Variable \$iid of type String!").
   local vars
-  vars="$(jq_set '{}' '.iid' "$(__gitlab_api__iid_var 42)")"
+  vars="$(@set '{}' '.iid' "$(__gitlab_api__iid_var 42)")"
   assert_equal "$(jq -r '.iid | type' <<< "$vars")" "string"
   assert_equal "$(jq -r '.iid' <<< "$vars")" "42"
 }
@@ -204,7 +204,7 @@ setup() {
   export CI_PROJECT_PATH="group/sub/repo"
 
   local norm
-  norm="$(__gitlab_api__normalize_pr_options "$(jq_set '{}' '.pr_number' '5' '.token' 't')")"
+  norm="$(__gitlab_api__normalize_pr_options "$(@set '{}' '.pr_number' '5' '.token' 't')")"
   assert_equal "$(jq -r '.owner' <<< "$norm")" ""
   assert_equal "$(jq -r '.repo'  <<< "$norm")" ""
 
@@ -220,7 +220,7 @@ setup() {
   http_mock_enqueue '[{"id":1,"name":"type/fix","color":"#447755","description":"Fix"}]'
 
   local opts
-  opts="$(jq_set '{}' \
+  opts="$(@set '{}' \
     '.owner' 'kernelle' \
     '.repo'  'shellops' \
     '.token' 'gl-xxx')"

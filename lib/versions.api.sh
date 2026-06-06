@@ -345,8 +345,8 @@ function list_commits() {
       pr_number="${BASH_REMATCH[1]}"
     fi
 
-    objects="$(jq_push "$objects" "$(
-      jq_set "{}" \
+    objects="$(@push "$objects" "$(
+      @set "{}" \
         '.hash' "$hash" \
         '.message' "$message" \
         '.pr_number' "$pr_number"

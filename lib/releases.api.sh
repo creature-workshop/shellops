@@ -35,31 +35,31 @@ DOC
 function fetch_pr_metadata() {
   local commits="$1" token="$2"
   local pr_numbers
-  pr_numbers="$(jq_pluck "$commits" '.pr_number')"
-  pr_numbers="$(jq_filter "$pr_numbers" '. != null')"
-  jq_map fetch_pull_request "$pr_numbers" "$token"
+  pr_numbers="$(@pluck "$commits" '.pr_number')"
+  pr_numbers="$(@filter "$pr_numbers" '. != null')"
+  @map fetch_pull_request "$pr_numbers" "$token"
 }
 
 function fetch_pull_request() {
   local pr_number="$1" token="$2"
 
-  if ! jq_defined "$pr_number"; then
+  if ! @defined "$pr_number"; then
     echo "null"
     return
   fi
 
   local pr_data
-  pr_data="$(forge_get_pull_request "$(jq_set "{}" \
+  pr_data="$(forge_get_pull_request "$(@set "{}" \
     '.pr_number' "$pr_number" \
     '.token' "$token"
   )")"
 
   local title author labels
-  title="$(jq_get "$pr_data" '.title')"
-  author="$(jq_get "$pr_data" '.user.login')"
-  labels="$(jq_pluck "$(jq_get "$pr_data" '.labels')" '.name')"
+  title="$(@get "$pr_data" '.title')"
+  author="$(@get "$pr_data" '.user.login')"
+  labels="$(@pluck "$(@get "$pr_data" '.labels')" '.name')"
 
-  jq_set "{}" \
+  @set "{}" \
     '.pr_number' "$pr_number" \
     '.title' "$title" \
     '.author' "$author" \
@@ -91,12 +91,12 @@ function group_prs() {
   local config groups skip_labels default_group grouped
 
   config="$(load_release_config)"
-  groups="$(jq_get "$config" '.groups')"
-  skip_labels="$(jq_get "$config" '.skip')"
-  default_group="$(jq_get "$config" '.default_group')"
+  groups="$(@get "$config" '.groups')"
+  skip_labels="$(@get "$config" '.skip')"
+  default_group="$(@get "$config" '.default_group')"
 
   grouped="$(create_empty_groups "$groups" "$default_group")"
-  jq_reduce __releases_api__classify_pr \
+  @reduce __releases_api__classify_pr \
     "$prs" \
     "$grouped" \
     "$groups" "$skip_labels" "$default_group"
@@ -109,7 +109,7 @@ function __releases_api__classify_pr() {
   local match matched_header matched_labels
   local inline_labels
 
-  pr_labels="$(jq_get "$pr" '.labels')"
+  pr_labels="$(@get "$pr" '.labels')"
 
   if should_skip_pr "$pr_labels" "$skip_labels"; then
     echo "$grouped"
@@ -117,10 +117,10 @@ function __releases_api__classify_pr() {
   fi
 
   match="$(find_matching_group "$pr_labels" "$groups")"
-  matched_header="$(jq_get "$match" '.header')"
-  matched_labels="$(jq_get "$match" '.labels')"
+  matched_header="$(@get "$match" '.header')"
+  matched_labels="$(@get "$match" '.labels')"
 
-  if ! jq_defined "$matched_header"; then
+  if ! @defined "$matched_header"; then
     matched_header="$default_group"
     matched_labels="[]"
   fi
@@ -129,36 +129,36 @@ function __releases_api__classify_pr() {
     get_inline_labels "$pr_labels" "$matched_labels" "$skip_labels"
   )"
 
-  pr="$(jq_set "$pr" '.inline_labels' "$inline_labels")"
+  pr="$(@set "$pr" '.inline_labels' "$inline_labels")"
 
-  jq_push "$grouped" "$matched_header" "$pr"
+  @push "$grouped" "$matched_header" "$pr"
 }
 
 function create_empty_groups() {
   local groups="$1" default_group="$2"
   local buckets
-  buckets="$(jq_reduce __releases_api__add_empty_bucket "$groups" "{}")"
-  jq_set "$buckets" "$default_group" "[]"
+  buckets="$(@reduce __releases_api__add_empty_bucket "$groups" "{}")"
+  @set "$buckets" "$default_group" "[]"
 }
 
 function __releases_api__add_empty_bucket() {
   local acc="$1" group="$2"
   local header
-  header="$(jq_get "$group" '.header')"
-  jq_set "$acc" "$header" "[]"
+  header="$(@get "$group" '.header')"
+  @set "$acc" "$header" "[]"
 }
 
 function find_matching_group() {
   local pr_labels="$1" groups="$2"
-  jq_find __releases_api__has_matching_labels "$groups" "$pr_labels"
+  @find __releases_api__has_matching_labels "$groups" "$pr_labels"
 }
 
 function __releases_api__has_matching_labels() {
   local group="$1" pr_labels="$2"
   local group_labels length
 
-  group_labels="$(jq_get "$group" '.labels')"
-  length="$(jq_len "$(jq_intersect "$pr_labels" "$group_labels")")"
+  group_labels="$(@get "$group" '.labels')"
+  length="$(@len "$(@intersect "$pr_labels" "$group_labels")")"
   ((length > 0))
 }
 
@@ -175,14 +175,14 @@ DOC
 function get_inline_labels() {
   local pr_labels="$1" matched_labels="$2" skip_labels="$3"
   local exclude
-  exclude="$(jq_concat "$matched_labels" "$skip_labels")"
-  jq_difference "$pr_labels" "$exclude"
+  exclude="$(@concat "$matched_labels" "$skip_labels")"
+  @difference "$pr_labels" "$exclude"
 }
 
 function should_skip_pr() {
   local pr_labels="$1" skip_labels="$2"
   local length
-  length="$(jq_len "$(jq_intersect "$pr_labels" "$skip_labels")")"
+  length="$(@len "$(@intersect "$pr_labels" "$skip_labels")")"
   ((length > 0))
 }
 
@@ -205,30 +205,30 @@ function build_release_doc() {
   local config groups doc
 
   config="$(load_release_config)"
-  groups="$(jq_get "$config" '.groups')"
+  groups="$(@get "$config" '.groups')"
 
   doc="[]"
   doc="$(markdown_line "$doc" "Released on $date_string")"
   doc="$(markdown_nl "$doc")"
 
-  jq_reduce __releases_api__render_group "$groups" "$doc" "$grouped"
+  @reduce __releases_api__render_group "$groups" "$doc" "$grouped"
 }
 
 function __releases_api__render_group() {
   local doc="$1" group="$2" grouped="$3"
   local header entries length
 
-  header="$(jq_get "$group" '.header')"
-  entries="$(jq_get "$grouped" "$header")"
+  header="$(@get "$group" '.header')"
+  entries="$(@get "$grouped" "$header")"
 
-  length="$(jq_len "$entries")"
+  length="$(@len "$entries")"
   if ((length == 0)); then
     echo "$doc"
     return
   fi
 
   doc="$(markdown_h2 "$doc" "$header")"
-  doc="$(jq_reduce __releases_api__render_bullet "$entries" "$doc")"
+  doc="$(@reduce __releases_api__render_bullet "$entries" "$doc")"
   markdown_nl "$doc"
 }
 
@@ -243,11 +243,11 @@ function format_bullet() {
   # shellcheck disable=SC2016
   local label_template='"`\(.)`"'
 
-  title="$(jq_get "$entry" '.title')"
-  pr_number="$(jq_get "$entry" '.pr_number')"
-  author="$(jq_get "$entry" '.author')"
-  inline_labels="$(jq_get "$entry" '.inline_labels')"
+  title="$(@get "$entry" '.title')"
+  pr_number="$(@get "$entry" '.pr_number')"
+  author="$(@get "$entry" '.author')"
+  inline_labels="$(@get "$entry" '.inline_labels')"
 
-  prefix="$(jq_join "$inline_labels" " " "$label_template")"
+  prefix="$(@join "$inline_labels" " " "$label_template")"
   echo "${prefix:+$prefix }${title} (#${pr_number}) @${author}"
 }

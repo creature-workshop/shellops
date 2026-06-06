@@ -75,7 +75,7 @@ setup() {
   echo -n "linux-arm" > "$tmpdir/mybin-1.0.0-aarch64-unknown-linux-gnu.tar.gz"
 
   local metadata
-  metadata="$(jq_obj \
+  metadata="$(@obj \
     '.name' 'mybin' \
     '.version' '1.0.0' \
     '.description' 'A test binary' \
@@ -112,7 +112,7 @@ setup() {
   echo -n "d" > "$tmpdir/mybin-1.0.0-aarch64-unknown-linux-gnu.tar.gz"
 
   local metadata
-  metadata="$(jq_obj \
+  metadata="$(@obj \
     '.name' 'mybin' \
     '.version' '1.0.0' \
     '.description' 'Test' \
@@ -200,21 +200,21 @@ end'
   local result
   result="$(homebrew_build_metadata "insights" "1.2.0" "Knowledge management" "https://example.com" "MIT" "ins")"
 
-  assert_equal "$(jq_get "$result" '.name')" "insights"
-  assert_equal "$(jq_get "$result" '.version')" "1.2.0"
-  assert_equal "$(jq_get "$result" '.description')" "Knowledge management"
-  assert_equal "$(jq_get "$result" '.homepage')" "https://example.com"
-  assert_equal "$(jq_get "$result" '.license')" "MIT"
-  assert_equal "$(jq_get "$result" '.bin')" "ins"
+  assert_equal "$(@get "$result" '.name')" "insights"
+  assert_equal "$(@get "$result" '.version')" "1.2.0"
+  assert_equal "$(@get "$result" '.description')" "Knowledge management"
+  assert_equal "$(@get "$result" '.homepage')" "https://example.com"
+  assert_equal "$(@get "$result" '.license')" "MIT"
+  assert_equal "$(@get "$result" '.bin')" "ins"
 }
 
 @test "build_metadata: only required fields" {
   local result
   result="$(homebrew_build_metadata "mybin" "0.1.0")"
 
-  assert_equal "$(jq_get "$result" '.name')" "mybin"
-  assert_equal "$(jq_get "$result" '.version')" "0.1.0"
-  assert_equal "$(jq_get "$result" '.license')" "MIT"
+  assert_equal "$(@get "$result" '.name')" "mybin"
+  assert_equal "$(@get "$result" '.version')" "0.1.0"
+  assert_equal "$(@get "$result" '.license')" "MIT"
 
   local has_desc
   has_desc="$(echo "$result" | jq 'has("description")')"
@@ -225,7 +225,7 @@ end'
   local result
   result="$(homebrew_build_metadata "tool" "2.0.0" "" "" "Apache-2.0" "")"
 
-  assert_equal "$(jq_get "$result" '.license')" "Apache-2.0"
+  assert_equal "$(@get "$result" '.license')" "Apache-2.0"
 
   local keys
   keys="$(echo "$result" | jq -r 'keys | join(",")')"
