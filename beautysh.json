@@ -1,0 +1,40 @@
+{
+  "_comment": "OPS-235: scope for the 2-space indentation gate (cli/beautysh). 'include' adds shell libs that have no bash shebang. 'exclude' drops paths beautysh cannot safely process: vendored test libs, coverage output, planning prototypes, and the Rust engine (directories), plus individual files where beautysh's indent tracker breaks. beautysh mis-parses (a) inline 'case ... esac' on one line, (b) multi-line backslash continuations that open '$(' or carry a quoted jq program, and (c) some heredocs -- on those it either errors with an indent/outdent mismatch or flattens/misaligns continuations. The excluded files are already correctly 2-space indented; they are kept out of the gate rather than corrupted by the fixer.",
+  "include": [
+    "interpreter/registry_state.sh",
+    "interpreter/op_api.sh",
+    "interpreter/typed_io.sh",
+    "interpreter/discovery.sh",
+    "interpreter/dispatch.sh"
+  ],
+  "exclude": [
+    "test/lib",
+    ".coverage",
+    "planning",
+    "engine",
+    "actions/forge/sync-labels",
+    "actions/github/dispatch",
+    "actions/github/release-catchup",
+    "cli/git-bump",
+    "cli/install",
+    "cli/plan-version",
+    "cli/publish-release",
+    "cli/structs-lint",
+    "interpreter/registry_json.sh",
+    "lib/cargo/api.sh",
+    "lib/gitlab/api.sh",
+    "lib/graphql.api.sh",
+    "lib/labels.api.sh",
+    "lib/releases.api.sh",
+    "lib/string.api.sh",
+    "lib/versions.api.sh",
+    ".scripts/has-bash-changes",
+    "plugins/channels/cargo-binstall.channel.sh",
+    "plugins/channels/cargo-install.channel.sh",
+    "plugins/channels/go-install.channel.sh",
+    "plugins/channels/uv-tool.channel.sh",
+    "test/gitlab.api.bats",
+    "test/install.bats",
+    "test/releases.api.bats"
+  ]
+}
