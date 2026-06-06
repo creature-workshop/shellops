@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# shellcheck disable=SC2211,SC2288,SC2317  # @-DSL array syntax + indirect dispatch
+# shellcheck disable=SC2211,SC2288  # @-DSL array syntax
 
 # Demo: bare-name primitive (semver) + dotted module type (cloud.datacenter).
 @operation.release() {

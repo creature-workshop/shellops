@@ -1,0 +1,58 @@
+{
+  "ops": {
+    "condition.eq": {
+      "params": {
+        "left": {
+          "type": "string"
+        },
+        "right": {
+          "type": "string"
+        }
+      },
+      "returns": {
+        "result": {
+          "type": "bool"
+        }
+      },
+      "contract": {
+        "do": true
+      },
+      "infix": true,
+      "precedence": 3,
+      "symbol": "=="
+    },
+    "git.current-branch": {
+      "params": {},
+      "returns": {
+        "branch": {
+          "type": "string"
+        }
+      },
+      "contract": {
+        "do": true
+      }
+    },
+    "log.info": {
+      "params": {
+        "message": {
+          "type": "string"
+        }
+      },
+      "returns": {},
+      "contract": {
+        "do": true
+      }
+    }
+  },
+  "primitives": [
+    "bool",
+    "float",
+    "int",
+    "object",
+    "port",
+    "secret",
+    "semver",
+    "string"
+  ],
+  "types": {}
+}

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# shellcheck disable=SC2317  # indirect @do/@is-done dispatch
 
 # Demo: multi-output op with a nested object, markers, and the `port` primitive.
 @operation.deploy() {

@@ -1,0 +1,13 @@
+# Engine smoke-test basic (OPS-226).
+
+env = {
+  @string MAIN_BRANCH: "main"
+}
+
+main @release {
+  @string BRANCH = git.current-branch()
+
+  if $BRANCH == $MAIN_BRANCH {
+    log.info("on main")
+  }
+}

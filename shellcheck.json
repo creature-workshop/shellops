@@ -1,4 +1,11 @@
 {
-  "include": [],
+  "include": [
+    "interpreter/registry_state.sh",
+    "interpreter/op_api.sh",
+    "interpreter/typed_io.sh",
+    "interpreter/discovery.sh",
+    "interpreter/dispatch.sh",
+    "interpreter/registry_json.sh"
+  ],
   "exclude": ["test/lib", ".coverage", "planning"]
 }
