@@ -1,20 +1,21 @@
-#!/usr/bin/env bash
+#!/bin/sh
 
-function import() {
-  for script in "$@"; do
-    [[ -f "$script" ]] || { echo "import: not found: $script" >&2; return 1; }
+import() {
+  for _import_script in "$@"; do
+    [ -f "$_import_script" ] || { echo "import: not found: $_import_script" >&2; return 1; }
 
-    source "$script"
+    . "$_import_script"
   done
 }
 
-function import_glob() {
-  local dir="$1"
-  local pattern="$2"
-  local files=()
+import_glob() {
+  _ig_dir="$1"
+  _ig_pattern="$2"
 
-  [[ -d "$dir" ]] || return 0
+  [ -d "$_ig_dir" ] || return 0
 
-  mapfile -d '' files < <(find "$dir" -name "$pattern" -print0 2>/dev/null)
-  (( ${#files[@]} > 0 )) && import "${files[@]}"
+  # shellcheck disable=SC2044
+  for _ig_file in $(find "$_ig_dir" -name "$_ig_pattern" 2>/dev/null); do
+    import "$_ig_file" || return $?
+  done
 }
