@@ -1,0 +1,158 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$SHELLOPS_DIR/.envrc"
+
+USAGE="$(cat <<EOF
+Enforces 2-space indentation on first-party shell sources via beautysh.
+
+Files are discovered the same way cli/shellcheck discovers them: by shebang
+(#!/*bash) and extension (.bats), plus the explicit include list in
+\$PROJ/beautysh.json. .git, submodules, and the config's exclude paths (vendored
+test libs, coverage output, planning prototypes, and the Rust engine) are never
+touched.
+
+Usage: ops beautysh [-h,--help] [--fix] [files...]
+
+With no files, discovers and checks every first-party shell source. Given files
+(as lefthook passes staged files), checks only those that belong to the
+discovered set -- anything else (non-shell files, excluded paths) is skipped --
+so the inclusion rules stay identical to a full scan, just narrower.
+
+Flags:
+  -h, --help    Show this help text
+  --fix         Reindent files in place (default is a non-mutating check)
+EOF
+)"
+
+CONFIG="$PROJ/beautysh.json"
+INDENT_SIZE=2
+
+function main() {
+  local mode="check"
+  local input_files=()
+  parse_args mode input_files "$@"
+  require_beautysh
+  validate_config
+
+  local files
+  if [[ ${#input_files[@]} -gt 0 ]]; then
+    files="$(select_discovered "${input_files[@]}")"
+  else
+    files="$(discover_files)"
+  fi
+
+  if [[ -z "$files" ]]; then
+    log "No files to format."
+    exit 0
+  fi
+
+  local args=(--indent-size "$INDENT_SIZE")
+  [[ "$mode" == "check" ]] && args+=(--check)
+
+  echo "$files" | xargs beautysh "${args[@]}"
+}
+
+function require_beautysh() {
+  if command -v beautysh &>/dev/null; then
+    return
+  fi
+
+  error "beautysh is not installed."
+  hint "Install it with: ops install beautysh"
+  exit 1
+}
+
+function validate_config() {
+  if [[ ! -f "$CONFIG" ]]; then
+    error "beautysh.json not found at $CONFIG"
+    exit 1
+  fi
+}
+
+function discover_files() {
+  local find_args
+  find_args="$(build_find_args)"
+
+  {
+    eval "find '$PROJ' $find_args -type f -print0" | xargs -0 grep -l '#!/.*bash' 2>/dev/null
+    eval "find '$PROJ' $find_args -name '*.bats' -print"
+    read_config_array '.include'
+  } | sort -u
+}
+
+# Narrows the discovered set to the given files (compared by PROJ-relative
+# path), so include/exclude/shell-detection rules match a full scan exactly --
+# a staged file that the full scan would not check is silently dropped.
+function select_discovered() {
+  local -A wanted=()
+  local f
+  for f in "$@"; do
+    wanted["${f#"$PROJ"/}"]=1
+  done
+
+  local disc
+  while IFS= read -r disc; do
+    [[ -n "$disc" ]] || continue
+    if [[ -n "${wanted["${disc#"$PROJ"/}"]:-}" ]]; then
+      printf '%s\n' "$disc"
+    fi
+  done < <(discover_files)
+
+  return 0
+}
+
+function build_find_args() {
+  local excludes
+  mapfile -t excludes < <(default_excludes)
+  mapfile -t -O "${#excludes[@]}" excludes < <(read_config_array '.exclude')
+
+  for dir in "${excludes[@]}"; do
+    [[ -n "$dir" ]] && printf "%s " "-path '$PROJ/$dir' -prune -o"
+  done
+}
+
+function default_excludes() {
+  echo ".git"
+  submodule_paths
+}
+
+function submodule_paths() {
+  [[ -f "$PROJ/.gitmodules" ]] || return 0
+  git -C "$PROJ" config --file .gitmodules --get-regexp 'submodule\..*\.path' \
+    | awk '{print $2}'
+}
+
+function read_config_array() {
+  local key="$1"
+  @join "$(@get "$(cat "$CONFIG")" "$key" '[]')" $'\n'
+}
+
+function parse_args() {
+  local -n _mode=$1
+  local -n _files=$2
+  shift 2
+
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      -h|--help)
+        log "$USAGE"
+        exit 0
+        ;;
+      --fix)
+        _mode="fix"
+        ;;
+      -*)
+        error "Unknown option: $1"
+        exit 1
+        ;;
+      *)
+        _files+=("$1")
+        ;;
+    esac
+    shift
+  done
+}
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi

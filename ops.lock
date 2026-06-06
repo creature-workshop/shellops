@@ -45,5 +45,10 @@
       "version": "0.22.1",
       "needs": ["rustup"]
     }
+  },
+  "uv-tool": {
+    "beautysh": {
+      "version": "6.4.3"
+    }
   }
 }

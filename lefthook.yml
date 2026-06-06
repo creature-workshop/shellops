@@ -5,6 +5,8 @@ pre-commit:
       run: .scripts/shellcheck {staged_files}
     structs-lint:
       run: .scripts/structs-lint --added-only {staged_files}
+    beautysh:
+      run: .scripts/beautysh {staged_files}
     rust-fmt:
       glob: "*.rs"
       run: cargo fmt --all --check --manifest-path engine/Cargo.toml

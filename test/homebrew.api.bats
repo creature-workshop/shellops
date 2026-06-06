@@ -27,7 +27,7 @@ setup() {
 }
 
 @test "ruby_class_name: underscored name" {
-  run __homebrew__ruby_class_name "my_tool" 
+  run __homebrew__ruby_class_name "my_tool"
   assert_success
   assert_output "MyTool"
 }

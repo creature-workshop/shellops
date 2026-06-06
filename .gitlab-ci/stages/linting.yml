@@ -2,4 +2,5 @@
 
 include:
   - local: /.gitlab-ci/jobs/shell--lint.yml
+  - local: /.gitlab-ci/jobs/shell--beautysh.yml
   - local: /.gitlab-ci/jobs/rust--lint.yml

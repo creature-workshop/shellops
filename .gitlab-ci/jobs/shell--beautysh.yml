@@ -1,0 +1,22 @@
+# 2-space indentation gate for shell sources (beautysh).
+#
+# Dogfoods `ops install` to provision uv (the Python tool runner) and beautysh,
+# then runs `cli/beautysh` (beautysh --check -i 2) across first-party shell
+# sources. Scope and the exclude list for files beautysh cannot safely process
+# live in beautysh.json.
+
+"shellops/shell/beautysh":
+  extends:
+    - .shellops
+    - .rules--check
+  stage: linting
+  needs: []
+  allow_failure: false
+  before_script:
+    - apt-get update -qq
+    - apt-get install -y --no-install-recommends jq sudo > /dev/null
+    - ./cli/install git ca-certificates curl uv beautysh
+    - export PATH="$HOME/.local/bin:$PATH"
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+  script:
+    - cli/beautysh
