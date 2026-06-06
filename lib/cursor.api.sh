@@ -21,7 +21,7 @@ Creates default Cursor API options.
 Usage: new_cursor_options
 DOC
 function new_cursor_options() {
-  jq_set '{}' \
+  @set '{}' \
     '.api_key'    "" \
     '.repository' "" \
     '.ref'        "main" \
@@ -32,7 +32,7 @@ function __cursor_api__validate_key() {
   local options="$1"
   local key
 
-  key="$(jq_get "$options" '.api_key')"
+  key="$(@get "$options" '.api_key')"
   if [[ -z "$key" ]]; then
     error "No Cursor API key set"
     return 1
@@ -47,11 +47,11 @@ function __cursor_api__agent_url() {
 }
 
 function __cursor_api__http_opts() {
-  jq_set '{}' '.auth' "Bearer $1"
+  @set '{}' '.auth' "Bearer $1"
 }
 
 function __cursor_api__launch_http_opts() {
-  jq_set '{}' '.auth' "Bearer $1" '.max_time' 30 '.retries' 1
+  @set '{}' '.auth' "Bearer $1" '.max_time' 30 '.retries' 1
 }
 
 :<<'DOC'
@@ -71,18 +71,18 @@ function cursor_launch_agent() {
 
   api_key="$(__cursor_api__validate_key "$options")" || return 1
   http_opts="$(__cursor_api__launch_http_opts "$api_key")"
-  repository="$(jq_get "$options" '.repository')"
-  ref="$(jq_get "$options" '.ref' 'main')"
-  model="$(jq_get "$options" '.model' '')"
+  repository="$(@get "$options" '.repository')"
+  ref="$(@get "$options" '.ref' 'main')"
+  model="$(@get "$options" '.model' '')"
 
-  body="$(jq_set '{}' \
+  body="$(@set '{}' \
     '.prompt.text'          "$prompt_text" \
     '.source.repository'    "$repository" \
     '.source.ref'           "$ref" \
     '.target.autoCreatePr'  false)"
 
   if [[ -n "$model" ]]; then
-    body="$(jq_set "$body" '.model' "$model")"
+    body="$(@set "$body" '.model' "$model")"
   fi
 
   result="$(
@@ -92,7 +92,7 @@ function cursor_launch_agent() {
       "$http_opts"
   )" || return 1
 
-  jq_get "$result" '.id'
+  @get "$result" '.id'
 }
 
 :<<'DOC'
@@ -115,7 +115,7 @@ function cursor_list_models() {
       "$http_opts"
   )" || return 1
 
-  jq_get "$result" '.models'
+  @get "$result" '.models'
 }
 
 :<<'DOC'
@@ -136,7 +136,7 @@ function cursor_poll_agent() {
 
   for (( attempt = 1; attempt <= __cursor_api__POLL_MAX_ATTEMPTS; attempt++ )); do
     result="$(http_get "$url" "$http_opts")" || return 1
-    status="$(jq_get "$result" '.status')"
+    status="$(@get "$result" '.status')"
 
     case "$status" in
       FINISHED|ERROR|EXPIRED)
@@ -174,11 +174,11 @@ function cursor_get_result() {
   url="$(__cursor_api__agent_url "$agent_id")/conversation"
 
   result="$(http_get "$url" "$http_opts")" || return 1
-  messages="$(jq_get "$result" '.messages')"
+  messages="$(@get "$result" '.messages')"
 
-  assistant_messages="$(jq_filter "$messages" '.type == "assistant_message"')"
-  last_message="$(jq_last "$assistant_messages")"
-  jq_get "$last_message" '.text'
+  assistant_messages="$(@filter "$messages" '.type == "assistant_message"')"
+  last_message="$(@last "$assistant_messages")"
+  @get "$last_message" '.text'
 }
 
 :<<'DOC'
@@ -195,7 +195,7 @@ function cursor_followup_agent() {
   api_key="$(__cursor_api__validate_key "$options")" || return 1
   http_opts="$(__cursor_api__http_opts "$api_key")"
   url="$(__cursor_api__agent_url "$agent_id")/followup"
-  body="$(jq_set '{}' '.prompt.text' "$followup_text")"
+  body="$(@set '{}' '.prompt.text' "$followup_text")"
 
   http_post "$url" "$body" "$http_opts" > /dev/null || return 1
   log "Followup sent to agent $agent_id"

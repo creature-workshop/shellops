@@ -45,7 +45,7 @@ function graphql_request() {
   local variables="${4:-$__graphql_api__EMPTY_VARS}"
 
   local body result
-  body="$(jq_set '{}' \
+  body="$(@set '{}' \
     '.query' "$query" \
     '.variables' "$variables"
   )"
@@ -59,7 +59,7 @@ function graphql_request() {
     return 1
   fi
 
-  jq_get "$result" '.data'
+  @get "$result" '.data'
 }
 
 :<<'DOC'
@@ -80,7 +80,7 @@ function graphql_paginate() {
   local connection nodes has_next end_cursor
 
   while true; do
-    vars_with_cursor="$(jq_set "$variables" '.cursor' "$cursor")"
+    vars_with_cursor="$(@set "$variables" '.cursor' "$cursor")"
 
     data="$(
       graphql_request "$endpoint" \
@@ -89,12 +89,12 @@ function graphql_paginate() {
         "$vars_with_cursor"
     )" || return 1
 
-    connection="$(jq_get "$data" "$data_path")"
-    nodes="$(jq_get "$connection" '.nodes' '.edges' '[]')"
-    has_next="$(jq_get "$connection" '.pageInfo.hasNextPage')"
-    end_cursor="$(jq_get "$connection" '.pageInfo.endCursor')"
+    connection="$(@get "$data" "$data_path")"
+    nodes="$(@get "$connection" '.nodes' '.edges' '[]')"
+    has_next="$(@get "$connection" '.pageInfo.hasNextPage')"
+    end_cursor="$(@get "$connection" '.pageInfo.endCursor')"
 
-    all_nodes="$(jq_concat "$all_nodes" "$nodes")"
+    all_nodes="$(@concat "$all_nodes" "$nodes")"
 
     if [[ "$has_next" != "true" ]]; then
       break
@@ -109,15 +109,15 @@ function graphql_paginate() {
 function __graphql_api__has_errors() {
   local result="$1"
   local errors error_count
-  errors="$(jq_get "$result" '.errors' '[]')"
-  error_count="$(jq_len "$errors")"
+  errors="$(@get "$result" '.errors' '[]')"
+  error_count="$(@len "$errors")"
   (( error_count > 0 ))
 }
 
 function __graphql_api__log_errors() {
   local result="$1" endpoint="$2"
   local errors messages
-  errors="$(jq_get "$result" '.errors' '[]')"
-  messages="$(jq_join "$(jq_pluck "$errors" '.message')" "; ")"
+  errors="$(@get "$result" '.errors' '[]')"
+  messages="$(@join "$(@pluck "$errors" '.message')" "; ")"
   error "GraphQL query to $endpoint failed: $messages"
 }

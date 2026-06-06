@@ -92,8 +92,10 @@ function try_auto_detect_labels() {
   fi
 
   log "Auto-detecting labels from GitHub Actions context..."
-  CI_COMMIT_PULL_REQUEST="${CI_COMMIT_PULL_REQUEST:-$(jq -r '.pull_request.number' "$GITHUB_EVENT_PATH")}"
-  CI_COMMIT_PULL_REQUEST_LABELS="$(jq -r '[.pull_request.labels[].name] | join(",")' "$GITHUB_EVENT_PATH")"
+  local event
+  event="$(cat "$GITHUB_EVENT_PATH")"
+  CI_COMMIT_PULL_REQUEST="${CI_COMMIT_PULL_REQUEST:-$(@get "$event" '.pull_request.number')}"
+  CI_COMMIT_PULL_REQUEST_LABELS="$(@join "$(@pluck "$(@get "$event" '.pull_request.labels')" '.name')" ",")"
   export CI_COMMIT_PULL_REQUEST CI_COMMIT_PULL_REQUEST_LABELS
 }
 
@@ -124,7 +126,7 @@ function post_conflict_comment() {
       local options
       # GitLab MRs and issues are both noteable: on MRs we use the
       # MR-scoped helper so the GID lookup hits the right resource.
-      options="$(jq_set "$(forge_new_pull_request_options)" \
+      options="$(@set "$(forge_new_pull_request_options)" \
         '.pr_number' "$CI_COMMIT_PULL_REQUEST" \
         '.token' "$token")"
       gitlab_create_mr_comment "$options" "$body" \
@@ -132,7 +134,7 @@ function post_conflict_comment() {
       ;;
     *)
       local options
-      options="$(jq_set "{}" \
+      options="$(@set "{}" \
         '.issue_number' "$CI_COMMIT_PULL_REQUEST" \
         '.token' "$token")"
       forgejo_create_comment "$options" "$body" \

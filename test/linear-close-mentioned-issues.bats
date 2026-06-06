@@ -172,7 +172,7 @@ unset CI_COMMIT_BEFORE_SHA CI_COMMIT_SHA
 export GITHUB_SHA="$(git rev-parse HEAD)"
 export GITHUB_EVENT_BEFORE="$(git rev-parse HEAD~1)"
 
-forge_options="$(jq_set '{}' '.token' 'test-forgejo')"
+forge_options="$(@set '{}' '.token' 'test-forgejo')"
 result="$(collect_issue_ids "" "OPS" "$forge_options")"
 echo "$result" | jq -r '.[]'
 rm -rf "$TMPGIT"
@@ -195,7 +195,7 @@ http_mock_enqueue_file "$TEST_DIR/fixtures/linear/forgejo-pr-comments.json"
 unset GITHUB_EVENT_BEFORE
 unset GITHUB_SHA
 
-forge_options="\$(jq_set '{}' '.token' 'test-forgejo')"
+forge_options="\$(@set '{}' '.token' 'test-forgejo')"
 result="\$(collect_issue_ids "42" "OPS" "\$forge_options")"
 echo "\$result" | jq -r '.[]'
 EOF
@@ -221,7 +221,7 @@ http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes.json"
 unset GITHUB_EVENT_BEFORE
 unset GITHUB_SHA
 
-forge_options="\$(jq_set '{}' '.token' 'test-gitlab' '.owner' 'kernelle-soft' '.repo' 'shellops')"
+forge_options="\$(@set '{}' '.token' 'test-gitlab' '.owner' 'kernelle-soft' '.repo' 'shellops')"
 result="\$(collect_issue_ids "42" "OPS" "\$forge_options")"
 echo "\$result" | jq -r '.[]'
 

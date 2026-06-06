@@ -11,7 +11,7 @@ This layer knows nothing about which forge is selected. It holds the pieces
 that are identical across adaptors so they are written once:
 
   - The option constructors (forge_new_*_options). These return a JSON blob
-    of defaults that callers populate with jq_set before invoking an
+    of defaults that callers populate with @set before invoking an
     operation. The shapes are a *superset* across forges: forgejo ignores
     GitLab-only keys (.ref on a release; .tag_name/.link_type on an upload)
     and vice versa, so a single constructor serves every backend.
@@ -42,7 +42,7 @@ other backends ignore it.
 Usage: forge_new_release_options
 DOC
 function forge_new_release_options() {
-  jq_set "{}" \
+  @set "{}" \
     '.owner'      "$(manifest_get org)" \
     '.repo'       "$(manifest_get repo)" \
     '.tag_name'   "" \
@@ -64,7 +64,7 @@ backends ignore them.
 Usage: forge_new_upload_options
 DOC
 function forge_new_upload_options() {
-  jq_set "{}" \
+  @set "{}" \
     '.owner'      "$(manifest_get org)" \
     '.repo'       "$(manifest_get repo)" \
     '.release_id' "" \
@@ -82,7 +82,7 @@ owner/repo from manifest.json.
 Usage: forge_new_pull_request_options
 DOC
 function forge_new_pull_request_options() {
-  jq_set "{}" \
+  @set "{}" \
     '.owner'     "$(manifest_get org)" \
     '.repo'      "$(manifest_get repo)" \
     '.title'     "" \
@@ -100,7 +100,7 @@ Default label options populated with owner/repo from manifest.json.
 Usage: forge_new_label_options
 DOC
 function forge_new_label_options() {
-  jq_set "{}" \
+  @set "{}" \
     '.owner' "$(manifest_get org)" \
     '.repo'  "$(manifest_get repo)" \
     '.token' ""
@@ -112,7 +112,7 @@ Default org options for project discovery.
 Usage: forge_new_org_options
 DOC
 function forge_new_org_options() {
-  jq_set '{}' \
+  @set '{}' \
     '.org'   "$(manifest_get org)" \
     '.token' ""
 }

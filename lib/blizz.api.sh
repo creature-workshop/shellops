@@ -24,7 +24,7 @@ DOC
 function blizz_triage_enabled() {
   local manifest="$1"
   local enabled
-  enabled="$(jq_get "$manifest" '.blizz.triage' 'false')"
+  enabled="$(@get "$manifest" '.blizz.triage' 'false')"
   [[ "$enabled" == "true" ]]
 }
 
@@ -36,7 +36,7 @@ DOC
 function blizz_review_enabled() {
   local manifest="$1"
   local enabled
-  enabled="$(jq_get "$manifest" '.blizz.review' 'false')"
+  enabled="$(@get "$manifest" '.blizz.review' 'false')"
   [[ "$enabled" == "true" ]]
 }
 
@@ -48,6 +48,6 @@ DOC
 function blizz_development_enabled() {
   local manifest="$1"
   local enabled
-  enabled="$(jq_get "$manifest" '.blizz.development' 'false')"
+  enabled="$(@get "$manifest" '.blizz.development' 'false')"
   [[ "$enabled" == "true" ]]
 }

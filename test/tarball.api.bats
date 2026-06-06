@@ -112,7 +112,7 @@ setup() {
   [[ -f "$outdir/mybin-1.0.0-aarch64-unknown-linux-gnu.tar.gz" ]]
 
   local count
-  count="$(jq_len "$result")"
+  count="$(@len "$result")"
   assert_equal "$count" "2"
 
   rm -rf "$build_dir" "$outdir"

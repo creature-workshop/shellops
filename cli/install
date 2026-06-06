@@ -86,7 +86,7 @@ function register_channel() {
 
   local name
   for name in "${names[@]}"; do
-    resolver="$(jq_set "$resolver" \
+    resolver="$(@set "$resolver" \
       ".channels.\"$name\".install_fn" "$install_fn" \
       ".channels.\"$name\".uninstall_fn" "$uninstall_fn"
     )"
@@ -95,7 +95,7 @@ function register_channel() {
   [[ -z "$channel_dependency" ]] && return 0
 
   for name in "${names[@]}"; do
-    resolver="$(jq_set "$resolver" \
+    resolver="$(@set "$resolver" \
       ".channels.\"$name\".dependency" "$channel_dependency"
     )"
   done
@@ -103,7 +103,7 @@ function register_channel() {
   [[ -z "$channel_dependency_default" ]] && return 0
 
   for name in "${names[@]}"; do
-    resolver="$(jq_set "$resolver" \
+    resolver="$(@set "$resolver" \
       ".channels.\"$name\".dependency_default" "$channel_dependency_default"
     )"
   done
@@ -115,7 +115,7 @@ function main() {
   local __tools_api__FLAG_FORCE=false
   local __tools_api__FLAG_UNINSTALL=false
 
-  resolver="$(jq_obj \
+  resolver="$(@obj \
     '.registry' '{}' \
     '.order'    '[]' \
     '.channels' '{}' \
@@ -127,8 +127,8 @@ function main() {
   __tools_api__inject_channel_dependencies
   __tools_api__register_script_paths
 
-  order=$(__tools_api__resolve_order "$(jq_get "$resolver" '.registry')")
-  resolver=$(jq_set "$resolver" '.order' "$order")
+  order=$(__tools_api__resolve_order "$(@get "$resolver" '.registry')")
+  resolver=$(@set "$resolver" '.order' "$order")
 
   __tools_api__parse_args "$@"
 
@@ -137,7 +137,7 @@ function main() {
     return 1
   fi
 
-  targets=$(jq_get "$resolver" '.tools')
+  targets=$(@get "$resolver" '.tools')
 
   if [[ "$__tools_api__FLAG_CHECK" == true ]]; then
     tools_check "$targets"
@@ -158,23 +158,23 @@ function main() {
 function tools_install() {
   local targets="$1"
 
-  if (( $(jq_len "$targets") > 0 )); then
+  if (( $(@len "$targets") > 0 )); then
     targets=$(__tools_api__expand_deps "$targets")
   else
-    targets=$(jq_get "$resolver" '.order')
+    targets=$(@get "$resolver" '.order')
   fi
 
-  jq_foreach __tools_api__install_tool "$targets"
+  @foreach __tools_api__install_tool "$targets"
 }
 
 function tools_uninstall() {
   local targets="$1"
 
-  if (( $(jq_len "$targets") == 0 )); then
-    targets=$(jq_get "$resolver" '.order')
+  if (( $(@len "$targets") == 0 )); then
+    targets=$(@get "$resolver" '.order')
   fi
 
-  jq_foreach __tools_api__uninstall_tool "$targets"
+  @foreach __tools_api__uninstall_tool "$targets"
 }
 
 function __tools_api__install_tool() {
@@ -191,14 +191,14 @@ function __tools_api__run_postinstall() {
   local tool_json="$1"
   local tool requirements postinstall origin_dir script_path
 
-  tool=$(jq_unwrap "$tool_json")
+  tool=$(@unwrap "$tool_json")
   [[ -z "$tool" ]] && return 0
 
-  requirements=$(jq_get "$resolver" ".registry.\"$tool\"")
-  postinstall=$(jq_get "$requirements" '.postinstall' '')
-  jq_defined "$postinstall" || return 0
+  requirements=$(@get "$resolver" ".registry.\"$tool\"")
+  postinstall=$(@get "$requirements" '.postinstall' '')
+  @defined "$postinstall" || return 0
 
-  origin_dir=$(jq_get "$requirements" '.origin_dir' '')
+  origin_dir=$(@get "$requirements" '.origin_dir' '')
   script_path="${origin_dir}/${postinstall}"
 
   if [[ ! -f "$script_path" ]]; then
@@ -224,16 +224,16 @@ function __tools_api__dispatch_tool() {
   local tool requirements channel fn_name
   local Verb="${verb^}"
 
-  tool=$(jq_unwrap "$tool_json")
+  tool=$(@unwrap "$tool_json")
   [[ -z "$tool" ]] && return 0
 
   "$should_skip" "$tool" && return 0
 
-  requirements=$(jq_get "$resolver" ".registry.\"$tool\"")
-  channel=$(jq_get "$requirements" '.channel')
+  requirements=$(@get "$resolver" ".registry.\"$tool\"")
+  channel=$(@get "$requirements" '.channel')
   log "  ${Verb}ing $tool (channel: $channel)..."
 
-  fn_name=$(jq_get "$resolver" ".channels.\"$channel\".$fn_field" '')
+  fn_name=$(@get "$resolver" ".channels.\"$channel\".$fn_field" '')
   if [[ -z "$fn_name" ]]; then
     error "No $verb function registered for channel '$channel'"
     return 1
@@ -253,7 +253,7 @@ function __tools_api__skip_installed() {
     return 1
   fi
 
-  channel=$(jq_get "$resolver" ".registry.\"$tool\".channel")
+  channel=$(@get "$resolver" ".registry.\"$tool\".channel")
   if [[ "$channel" == "system" ]]; then
     if system_packages_installed "$tool"; then
       log "  $tool: already installed, skipping"
@@ -273,7 +273,7 @@ function __tools_api__skip_not_installed() {
   local tool="$1"
   local channel
 
-  channel=$(jq_get "$resolver" ".registry.\"$tool\".channel")
+  channel=$(@get "$resolver" ".registry.\"$tool\".channel")
   if [[ "$channel" == "system" ]]; then
     if ! system_packages_installed "$tool"; then
       log "  $tool: not installed, skipping"
@@ -296,8 +296,8 @@ function tools_check() {
   local col_version=14
   local tool marker version channel
 
-  if (( $(jq_len "$targets") == 0 )); then
-    targets=$(jq_get "$resolver" '.order')
+  if (( $(@len "$targets") == 0 )); then
+    targets=$(@get "$resolver" '.order')
   fi
 
   printf "%-${col_status}s %-${col_tool}s %-${col_version}s %s\n" \
@@ -307,8 +307,8 @@ function tools_check() {
   while IFS= read -r tool; do
     [[ -z "$tool" ]] && continue
 
-    channel=$(jq_get "$resolver" ".registry.\"$tool\".channel")
-    version=$(jq_get "$resolver" ".registry.\"$tool\".version")
+    channel=$(@get "$resolver" ".registry.\"$tool\".channel")
+    version=$(@get "$resolver" ".registry.\"$tool\".version")
 
     if command -v "$tool" >/dev/null 2>&1; then
       marker="  ✓"
@@ -318,7 +318,7 @@ function tools_check() {
 
     printf "%-${col_status}s %-${col_tool}s %-${col_version}s %s\n" \
       "$marker" "$tool" "$version" "$channel" >&2
-  done < <(jq_get "$targets" '.[]')
+  done < <(@get "$targets" '.[]')
 }
 
 function __tools_api__parse_args() {
@@ -334,12 +334,12 @@ function __tools_api__parse_args() {
         exit 1
         ;;
       *)
-        if ! jq_defined "$(jq_get "$resolver" ".registry.\"$1\"")"; then
+        if ! @defined "$(@get "$resolver" ".registry.\"$1\"")"; then
           error "Unknown tool: $1"
-          log "Registered tools: $(jq_get "$resolver" '.registry|keys|join(" ")')"
+          log "Registered tools: $(@get "$resolver" '.registry|keys|join(" ")')"
           exit 1
         fi
-        resolver=$(jq_push "$resolver" '.tools' "\"$1\"")
+        resolver=$(@push "$resolver" '.tools' "\"$1\"")
         ;;
     esac
     shift
@@ -348,7 +348,7 @@ function __tools_api__parse_args() {
 
 function __tools_api__usage() {
   local tools
-  tools=$(jq_get "$resolver" '.registry|keys|join(" ")')
+  tools=$(@get "$resolver" '.registry|keys|join(" ")')
 
   cat >&2 <<EOF
 Tool installer powered by shellops.
@@ -408,29 +408,29 @@ function __tools_api__parse_lockfile() {
   lockfile=$(<"$path")
   origin_dir="$(cd "$(dirname "$path")" && pwd)"
 
-  if ! jq_defined "$lockfile"; then
+  if ! @defined "$lockfile"; then
     warn "Empty lockfile: $path"
     return 0
   fi
 
   while IFS= read -r channel; do
     [[ -n "$channel" ]] && __tools_api__parse_channel "$lockfile" "$channel" "$origin_dir"
-  done < <(jq_get "$lockfile" '.|keys[]')
+  done < <(@get "$lockfile" '.|keys[]')
 }
 
 function __tools_api__parse_channel() {
   local lockfile="$1" channel="$2" origin_dir="$3"
   local channel_json tool tool_json
-  channel_json=$(jq_get "$lockfile" ".\"$channel\"")
+  channel_json=$(@get "$lockfile" ".\"$channel\"")
 
   while IFS= read -r tool; do
     [[ -z "$tool" ]] && continue
 
-    tool_json=$(jq_get "$channel_json" ".\"$tool\"")
-    tool_json=$(jq_set "$tool_json" '.channel' "$channel")
-    tool_json=$(jq_set "$tool_json" '.origin_dir' "$origin_dir")
-    resolver=$(jq_set "$resolver" ".registry.\"$tool\"" "$tool_json")
-  done < <(jq_get "$channel_json" '.|keys[]')
+    tool_json=$(@get "$channel_json" ".\"$tool\"")
+    tool_json=$(@set "$tool_json" '.channel' "$channel")
+    tool_json=$(@set "$tool_json" '.origin_dir' "$origin_dir")
+    resolver=$(@set "$resolver" ".registry.\"$tool\"" "$tool_json")
+  done < <(@get "$channel_json" '.|keys[]')
 }
 
 function __tools_api__register_script_paths() {
@@ -457,12 +457,12 @@ function __tools_api__scan_scripts() {
   local file tool_name
   while IFS= read -r -d '' file; do
     tool_name="$(basename "$file" .installer.sh)"
-    _installers=$(jq_set "$_installers" ".\"$tool_name\"" "$file")
+    _installers=$(@set "$_installers" ".\"$tool_name\"" "$file")
   done < <(find "$dir" -name '*.installer.sh' -print0 2>/dev/null)
 
   while IFS= read -r -d '' file; do
     tool_name="$(basename "$file" .uninstaller.sh)"
-    _uninstallers=$(jq_set "$_uninstallers" ".\"$tool_name\"" "$file")
+    _uninstallers=$(@set "$_uninstallers" ".\"$tool_name\"" "$file")
   done < <(find "$dir" -name '*.uninstaller.sh' -print0 2>/dev/null)
 }
 
@@ -486,19 +486,19 @@ function __tools_api__check_registry_has_scripts() {
   while IFS= read -r tool; do
     [[ -z "$tool" ]] && continue
 
-    channel=$(jq_get "$resolver" ".registry.\"$tool\".channel")
+    channel=$(@get "$resolver" ".registry.\"$tool\".channel")
     [[ "$channel" != "script" && "$channel" != "local" ]] && continue
 
-    if ! jq_defined "$(jq_get "$installers" ".\"$tool\"")"; then
+    if ! @defined "$(@get "$installers" ".\"$tool\"")"; then
       error "script tool '$tool' is missing a .installer.sh in $__tools_api__scripts_dir"
       ((_errors++))
     fi
 
-    if ! jq_defined "$(jq_get "$uninstallers" ".\"$tool\"")"; then
+    if ! @defined "$(@get "$uninstallers" ".\"$tool\"")"; then
       error "script tool '$tool' is missing a .uninstaller.sh in $__tools_api__scripts_dir"
       ((_errors++))
     fi
-  done < <(jq_get "$resolver" '.registry|keys[]')
+  done < <(@get "$resolver" '.registry|keys[]')
 }
 
 function __tools_api__check_script_pairs() {
@@ -510,11 +510,11 @@ function __tools_api__check_script_pairs() {
   while IFS= read -r tool; do
     [[ -z "$tool" ]] && continue
 
-    if ! jq_defined "$(jq_get "$counterpart" ".\"$tool\"")"; then
+    if ! @defined "$(@get "$counterpart" ".\"$tool\"")"; then
       error "Found ${tool}.${present_suffix} but no matching ${tool}.${counterpart_suffix}"
       ((_pair_errors++))
     fi
-  done < <(jq_get "$present" '.|keys[]')
+  done < <(@get "$present" '.|keys[]')
 }
 
 function __tools_api__merge_script_paths() {
@@ -522,11 +522,11 @@ function __tools_api__merge_script_paths() {
   local tool path
 
   while IFS= read -r tool; do
-    if [[ -n "$tool" ]] && jq_defined "$(jq_get "$resolver" ".registry.\"$tool\"")"; then
-      path=$(jq_get "$scripts" ".\"$tool\"")
-      resolver=$(jq_set "$resolver" ".registry.\"$tool\".$field" "$path")
+    if [[ -n "$tool" ]] && @defined "$(@get "$resolver" ".registry.\"$tool\"")"; then
+      path=$(@get "$scripts" ".\"$tool\"")
+      resolver=$(@set "$resolver" ".registry.\"$tool\".$field" "$path")
     fi
-  done < <(jq_get "$scripts" '.|keys[]')
+  done < <(@get "$scripts" '.|keys[]')
 }
 
 function __tools_api__inject_channel_dependencies() {
@@ -535,30 +535,30 @@ function __tools_api__inject_channel_dependencies() {
   while IFS= read -r tool; do
     [[ -z "$tool" ]] && continue
 
-    channel=$(jq_get "$resolver" ".registry.\"$tool\".channel")
-    dependency_tool=$(jq_get "$resolver" ".channels.\"$channel\".dependency" '')
+    channel=$(@get "$resolver" ".registry.\"$tool\".channel")
+    dependency_tool=$(@get "$resolver" ".channels.\"$channel\".dependency" '')
     [[ -z "$dependency_tool" ]] && continue
 
     __tools_api__ensure_channel_dependency "$dependency_tool"
     __tools_api__append_need "$tool" "$dependency_tool"
-  done < <(jq_get "$resolver" '.registry|keys[]')
+  done < <(@get "$resolver" '.registry|keys[]')
 }
 
 function __tools_api__ensure_channel_dependency() {
   local tool="$1"
   local default_json channel parent
 
-  if ! jq_defined "$(jq_get "$resolver" ".registry.\"$tool\"")"; then
+  if ! @defined "$(@get "$resolver" ".registry.\"$tool\"")"; then
     default_json=$(__tools_api__find_dependency_default "$tool")
     if [[ -z "$default_json" ]]; then
       error "No channel dependency default defined for '$tool'"
       return 1
     fi
-    resolver=$(jq_set "$resolver" ".registry.\"$tool\"" "$default_json")
+    resolver=$(@set "$resolver" ".registry.\"$tool\"" "$default_json")
   fi
 
-  channel=$(jq_get "$resolver" ".registry.\"$tool\".channel")
-  parent=$(jq_get "$resolver" ".channels.\"$channel\".dependency" '')
+  channel=$(@get "$resolver" ".registry.\"$tool\".channel")
+  parent=$(@get "$resolver" ".channels.\"$channel\".dependency" '')
   if [[ -n "$parent" ]]; then
     __tools_api__ensure_channel_dependency "$parent"
     __tools_api__append_need "$tool" "$parent"
@@ -567,9 +567,16 @@ function __tools_api__ensure_channel_dependency() {
 
 function __tools_api__find_dependency_default() {
   local tool="$1"
-  jq -c --arg t "$tool" \
-    '[.channels[] | select(.dependency == $t) | .dependency_default] | .[0] // empty' \
-    <<< "$resolver"
+  local channels match
+  channels="$(@values "$(@get "$resolver" '.channels')")"
+  match="$(@find __tools_api__channel_depends_on "$channels" "$tool")"
+  [[ "$match" == "null" ]] && return 0
+  @scalar "$match" '.dependency_default'
+}
+
+function __tools_api__channel_depends_on() {
+  local channel="$1" tool="$2"
+  [[ "$(@scalar "$channel" '.dependency')" == "$tool" ]]
 }
 
 function __tools_api__append_need() {
@@ -577,17 +584,17 @@ function __tools_api__append_need() {
   local need="$2"
   local meta needs
 
-  meta=$(jq_get "$resolver" ".registry.\"$tool\"")
-  needs=$(jq_get "$meta" '.needs' '[]')
+  meta=$(@get "$resolver" ".registry.\"$tool\"")
+  needs=$(@get "$meta" '.needs' '[]')
 
   __tools_api__needs_contains "$needs" "$need" && return 0
 
-  if ! jq_defined "$(jq_get "$meta" '.needs')"; then
-    meta=$(jq_set "$meta" '.needs' '[]')
+  if ! @defined "$(@get "$meta" '.needs')"; then
+    meta=$(@set "$meta" '.needs' '[]')
   fi
 
-  meta=$(jq_push "$meta" '.needs' "$(jq_wrap "$need")")
-  resolver=$(jq_set "$resolver" ".registry.\"$tool\"" "$meta")
+  meta=$(@push "$meta" '.needs' "$(@wrap "$need")")
+  resolver=$(@set "$resolver" ".registry.\"$tool\"" "$meta")
 }
 
 function __tools_api__needs_contains() {
@@ -595,8 +602,8 @@ function __tools_api__needs_contains() {
   local need="$2"
   local needle
 
-  needle=$(jq_push '[]' "$(jq_wrap "$need")")
-  (( $(jq_len "$(jq_intersect "$needs" "$needle")") > 0 ))
+  needle=$(@push '[]' "$(@wrap "$need")")
+  (( $(@len "$(@intersect "$needs" "$needle")") > 0 ))
 }
 
 function __tools_api__resolve_order() {
@@ -606,10 +613,10 @@ function __tools_api__resolve_order() {
   local tool
 
   while IFS= read -r tool; do
-    if [[ -n "$tool" ]] && ! jq_defined "$(jq_get "$visited" ".\"$tool\"")"; then
+    if [[ -n "$tool" ]] && ! @defined "$(@get "$visited" ".\"$tool\"")"; then
       __tools_api__topo_visit "$tool" registry visited in_stack order || return 1
     fi
-  done < <(jq_get "$registry" '.|keys[]')
+  done < <(@get "$registry" '.|keys[]')
 
   echo "$order"
 }
@@ -620,33 +627,33 @@ function __tools_api__topo_visit() {
   local -n _registry="$reg_var" _visited="$vis_var" _in_stack="$stack_var" _order="$ord_var"
   local needs_json dep
 
-  if jq_defined "$(jq_get "$_in_stack" ".\"$tool\"")"; then
+  if @defined "$(@get "$_in_stack" ".\"$tool\"")"; then
     error "Circular dependency detected involving '$tool'"
     return 1
   fi
 
-  if jq_defined "$(jq_get "$_visited" ".\"$tool\"")"; then
+  if @defined "$(@get "$_visited" ".\"$tool\"")"; then
     return 0
   fi
 
-  _in_stack=$(jq_set "$_in_stack" ".\"$tool\"" "true")
+  _in_stack=$(@set "$_in_stack" ".\"$tool\"" "true")
 
-  needs_json=$(jq_get "$_registry" ".\"$tool\".needs")
+  needs_json=$(@get "$_registry" ".\"$tool\".needs")
 
-  if jq_defined "$needs_json"; then
+  if @defined "$needs_json"; then
     while IFS= read -r dep; do
-      if ! jq_defined "$(jq_get "$_registry" ".\"$dep\"")"; then
+      if ! @defined "$(@get "$_registry" ".\"$dep\"")"; then
         error "Tool '$tool' needs '$dep', which is not registered"
         return 1
       fi
 
       __tools_api__topo_visit "$dep" "$reg_var" "$vis_var" "$stack_var" "$ord_var" || return 1
-    done < <(jq_get "$needs_json" '.[]')
+    done < <(@get "$needs_json" '.[]')
   fi
 
-  _in_stack=$(jq_set "$_in_stack" ".\"$tool\"" null)
-  _visited=$(jq_set "$_visited" ".\"$tool\"" "true")
-  _order=$(jq_push "$_order" "\"$tool\"")
+  _in_stack=$(@set "$_in_stack" ".\"$tool\"" null)
+  _visited=$(@set "$_visited" ".\"$tool\"" "true")
+  _order=$(@push "$_order" "\"$tool\"")
 }
 
 function __tools_api__expand_deps() {
@@ -654,37 +661,37 @@ function __tools_api__expand_deps() {
   local queue="$1"
   local i=0
   local queue_len tool needs_json dep result order
-  queue_len=$(jq_len "$queue")
+  queue_len=$(@len "$queue")
 
   while (( i < queue_len )); do
-    tool=$(jq_get "$queue" ".[$i]")
+    tool=$(@get "$queue" ".[$i]")
     ((i++))
 
-    if jq_defined "$(jq_get "$needed" ".\"$tool\"")"; then
+    if @defined "$(@get "$needed" ".\"$tool\"")"; then
       continue
     fi
 
-    needed=$(jq_set "$needed" ".\"$tool\"" "true")
+    needed=$(@set "$needed" ".\"$tool\"" "true")
 
-    needs_json=$(jq_get "$resolver" ".registry.\"$tool\".needs")
+    needs_json=$(@get "$resolver" ".registry.\"$tool\".needs")
 
-    if jq_defined "$needs_json"; then
+    if @defined "$needs_json"; then
       while IFS= read -r dep; do
-        if [[ -n "$dep" ]] && ! jq_defined "$(jq_get "$needed" ".\"$dep\"")"; then
-          queue=$(jq_push "$queue" "\"$dep\"")
-          queue_len=$(jq_len "$queue")
+        if [[ -n "$dep" ]] && ! @defined "$(@get "$needed" ".\"$dep\"")"; then
+          queue=$(@push "$queue" "\"$dep\"")
+          queue_len=$(@len "$queue")
         fi
-      done < <(jq_get "$needs_json" '.[]')
+      done < <(@get "$needs_json" '.[]')
     fi
   done
 
-  order=$(jq_get "$resolver" '.order')
+  order=$(@get "$resolver" '.order')
   result='[]'
   while IFS= read -r tool; do
-    if jq_defined "$(jq_get "$needed" ".\"$tool\"")"; then
-      result=$(jq_push "$result" "\"$tool\"")
+    if @defined "$(@get "$needed" ".\"$tool\"")"; then
+      result=$(@push "$result" "\"$tool\"")
     fi
-  done < <(jq_get "$order" '.[]')
+  done < <(@get "$order" '.[]')
 
   echo "$result"
 }

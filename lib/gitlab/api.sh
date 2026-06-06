@@ -76,8 +76,8 @@ function __gitlab_api__validate_token() {
   local options="$1"
   local token
 
-  token="$(jq_get "$options" '.token')"
-  if ! jq_defined "$token"; then
+  token="$(@get "$options" '.token')"
+  if ! @defined "$token"; then
     error "No authorization token set"
     return 1
   fi
@@ -88,7 +88,7 @@ function __gitlab_api__validate_token() {
 # GitLab accepts personal access tokens, deploy tokens, and OAuth tokens
 # via the "Bearer" Authorization header. Project access tokens work too.
 function __gitlab_api__http_opts() {
-  jq_set '{}' '.auth' "Bearer $1"
+  @set '{}' '.auth' "Bearer $1"
 }
 
 # ── Project identifier helpers ───────────────────────────────────────
@@ -116,8 +116,8 @@ function __gitlab_api__project_path() {
   local options="$1"
   local owner repo path
 
-  owner="$(jq_get "$options" '.owner')"
-  repo="$(jq_get "$options" '.repo')"
+  owner="$(@get "$options" '.owner')"
+  repo="$(@get "$options" '.repo')"
 
   # Explicit owner/repo wins -- but only as a genuine override, not when it
   # merely echoes the flat manifest identity. The forge_new_*_options
@@ -125,7 +125,7 @@ function __gitlab_api__project_path() {
   # manifest is namespace-flat: trusting it here collapses a nested subgroup
   # path (group/sub/repo -> group/repo). When the supplied values are just the
   # manifest identity we fall through to the subgroup-correct sources below.
-  if jq_defined "$owner" && jq_defined "$repo" \
+  if @defined "$owner" && @defined "$repo" \
     && ! __gitlab_api__is_manifest_identity "$owner" "$repo"; then
     printf '%s/%s\n' "$owner" "$repo"
     return 0
@@ -148,7 +148,7 @@ function __gitlab_api__project_path() {
     return 0
   fi
 
-  error "Cannot resolve project path. Set CI_PROJECT_PATH, an origin remote, or manifest org/repo: $(jq_dump "$options" 'del(.token)')"
+  error "Cannot resolve project path. Set CI_PROJECT_PATH, an origin remote, or manifest org/repo: $(@dump "$options" 'del(.token)')"
   return 1
 }
 
@@ -233,12 +233,12 @@ function __gitlab_api__project_id() {
 :<<'DOC'
 Wraps an MR/issue iid as an explicit JSON string for GraphQL variables.
 
-GitLab GraphQL declares iid as String!, but jq_set promotes numeric
+GitLab GraphQL declares iid as String!, but @set promotes numeric
 strings to JSON numbers (via --argjson), which the server rejects with
 "Variable $iid of type String! was provided invalid value". Emitting a
-quoted JSON string forces jq_set to keep it a string.
+quoted JSON string forces @set to keep it a string.
 
-Usage: jq_set '{}' '.iid' "$(__gitlab_api__iid_var "$iid")"
+Usage: @set '{}' '.iid' "$(__gitlab_api__iid_var "$iid")"
 DOC
 function __gitlab_api__iid_var() {
   jq -Rn --arg v "$1" '$v'
@@ -271,10 +271,10 @@ function __gitlab_api__rest_url() {
   url="${url//:project_id:/$project_id}"
 
   local tag_name release_id label_id filepath
-  tag_name="$(jq_get "$options" '.tag_name' '')"
-  release_id="$(jq_get "$options" '.release_id' '')"
-  label_id="$(jq_get "$options" '.label_id' '')"
-  filepath="$(jq_get "$options" '.filepath_encoded' '')"
+  tag_name="$(@get "$options" '.tag_name' '')"
+  release_id="$(@get "$options" '.release_id' '')"
+  label_id="$(@get "$options" '.label_id' '')"
+  filepath="$(@get "$options" '.filepath_encoded' '')"
 
   url="${url//:tag_name:/$tag_name}"
   url="${url//:release_id:/$release_id}"
@@ -306,8 +306,8 @@ function __gitlab_api__rest_paginate() {
 
   while true; do
     result="$(http_get "${endpoint}?page=${page}&per_page=${limit}" "$http_opts")" || return 1
-    count="$(jq_len "$result")"
-    all="$(jq_concat "$all" "$result")"
+    count="$(@len "$result")"
+    all="$(@concat "$all" "$result")"
 
     (( count < limit )) && break
     (( page++ ))
@@ -337,18 +337,18 @@ function gitlab_create_release() {
   token="$(__gitlab_api__validate_token "$options")" || return 1
   project_path="$(__gitlab_api__project_path "$options")" || return 1
 
-  tag_name="$(jq_get "$options" '.tag_name')"
-  if ! jq_defined "$tag_name"; then
+  tag_name="$(@get "$options" '.tag_name')"
+  if ! @defined "$tag_name"; then
     error "Cannot create release. Missing tag_name."
     return 1
   fi
 
-  name="$(jq_get "$options" '.name' '')"
-  body="$(jq_get "$options" '.body' '')"
-  ref="$(jq_get "$options" '.ref' '')"
+  name="$(@get "$options" '.name' '')"
+  body="$(@get "$options" '.body' '')"
+  ref="$(@get "$options" '.ref' '')"
 
   query="$(__gitlab_api__load_graphql 'create-release')" || return 1
-  variables="$(jq_set '{}' \
+  variables="$(@set '{}' \
     '.projectPath' "$project_path" \
     '.tagName'     "$tag_name" \
     '.name'        "$name" \
@@ -365,8 +365,8 @@ function gitlab_create_release() {
   # can keep reading `.id`. GitLab releases are keyed by tag_name, so we
   # surface that as both the id and tag_name fields.
   local release
-  release="$(jq_get "$result" '.releaseCreate.release')"
-  jq_set "$release" '.id' "$tag_name"
+  release="$(@get "$result" '.releaseCreate.release')"
+  @set "$release" '.id' "$tag_name"
 }
 
 :<<'DOC'
@@ -386,16 +386,16 @@ function gitlab_upload_artifact() {
   local project_path query variables http_opts result
 
   token="$(__gitlab_api__validate_token "$options")" || return 1
-  filepath="$(jq_get "$options" '.filepath')"
-  filename="$(jq_get "$options" '.filename')"
-  tag_name="$(jq_get "$options" '.tag_name')"
-  link_type="$(jq_get "$options" '.link_type' 'other')"
+  filepath="$(@get "$options" '.filepath')"
+  filename="$(@get "$options" '.filename')"
+  tag_name="$(@get "$options" '.tag_name')"
+  link_type="$(@get "$options" '.link_type' 'other')"
 
   if [[ -z "$filepath" || -z "$filename" ]]; then
     error "Incomplete file upload information. name: '$filename', path: '$filepath'"
     return 1
   fi
-  if ! jq_defined "$tag_name"; then
+  if ! @defined "$tag_name"; then
     error "Cannot upload asset. Missing tag_name (GitLab release links are keyed by tag)."
     return 1
   fi
@@ -409,9 +409,9 @@ function gitlab_upload_artifact() {
   # /uploads returns {markdown, url, alt, full_path}. We want the full URL
   # so the release asset link can be resolved from anywhere.
   local relative_url
-  relative_url="$(jq_get "$upload_response" '.url')"
+  relative_url="$(@get "$upload_response" '.url')"
   if [[ -z "$relative_url" || "$relative_url" == "null" ]]; then
-    error "GitLab upload response did not include a .url field: $(jq_dump "$upload_response")"
+    error "GitLab upload response did not include a .url field: $(@dump "$upload_response")"
     return 1
   fi
 
@@ -421,7 +421,7 @@ function gitlab_upload_artifact() {
   asset_url="${__gitlab_api__BASE}/${project_path}${relative_url}"
 
   query="$(__gitlab_api__load_graphql 'create-release-asset-link')" || return 1
-  variables="$(jq_set '{}' \
+  variables="$(@set '{}' \
     '.projectPath' "$project_path" \
     '.tagName'     "$tag_name" \
     '.name'        "$filename" \
@@ -433,7 +433,7 @@ function gitlab_upload_artifact() {
 
   __gitlab_api__check_mutation_errors "$result" 'releaseAssetLinkCreate' || return 1
 
-  jq_get "$result" '.releaseAssetLinkCreate.link'
+  @get "$result" '.releaseAssetLinkCreate.link'
 }
 
 # ── Merge request (pull request) operations ──────────────────────────
@@ -454,14 +454,14 @@ function gitlab_get_pull_request() {
   token="$(__gitlab_api__validate_token "$options")" || return 1
   project_path="$(__gitlab_api__project_path "$options")" || return 1
 
-  iid="$(jq_get "$options" '.pr_number')"
-  if ! jq_defined "$iid"; then
+  iid="$(@get "$options" '.pr_number')"
+  if ! @defined "$iid"; then
     error "Cannot fetch pull request. Missing pr_number (MR iid)."
     return 1
   fi
 
   query="$(__gitlab_api__load_graphql 'get-merge-request')" || return 1
-  variables="$(jq_set '{}' \
+  variables="$(@set '{}' \
     '.projectPath' "$project_path" \
     '.iid'         "$(__gitlab_api__iid_var "$iid")"
   )"
@@ -469,13 +469,13 @@ function gitlab_get_pull_request() {
 
   result="$(__gitlab_api__graphql "$query" "$variables" "$http_opts")" || return 1
 
-  mr="$(jq_get "$result" '.project.mergeRequest')"
-  if ! jq_defined "$mr"; then
+  mr="$(@get "$result" '.project.mergeRequest')"
+  if ! @defined "$mr"; then
     error "GitLab merge request !${iid} not found in ${project_path}"
     return 1
   fi
 
-  jq_run "$__gitlab_api__GRAPHQL_DIR/flatten_merge_request.jq" "$mr"
+  @jq "$__gitlab_api__GRAPHQL_DIR/flatten_merge_request.jq" "$mr"
 }
 
 :<<'DOC'
@@ -494,20 +494,20 @@ function gitlab_create_pull_request() {
   token="$(__gitlab_api__validate_token "$options")" || return 1
   project_path="$(__gitlab_api__project_path "$options")" || return 1
 
-  title="$(jq_get "$options" '.title')"
-  head="$(jq_get "$options" '.head')"
-  base="$(jq_get "$options" '.base' 'main')"
-  body="$(jq_get "$options" '.body' '')"
-  labels="$(jq_get "$options" '.labels' '[]')"
-  assignees="$(jq_get "$options" '.assignees' '[]')"
+  title="$(@get "$options" '.title')"
+  head="$(@get "$options" '.head')"
+  base="$(@get "$options" '.base' 'main')"
+  body="$(@get "$options" '.body' '')"
+  labels="$(@get "$options" '.labels' '[]')"
+  assignees="$(@get "$options" '.assignees' '[]')"
 
-  if ! jq_defined "$title" || ! jq_defined "$head"; then
+  if ! @defined "$title" || ! @defined "$head"; then
     error "Cannot create merge request. Missing title or head (source branch)."
     return 1
   fi
 
   query="$(__gitlab_api__load_graphql 'create-merge-request')" || return 1
-  variables="$(jq_set '{}' \
+  variables="$(@set '{}' \
     '.projectPath'  "$project_path" \
     '.title'        "$title" \
     '.sourceBranch' "$head" \
@@ -522,7 +522,7 @@ function gitlab_create_pull_request() {
 
   __gitlab_api__check_mutation_errors "$result" 'mergeRequestCreate' || return 1
 
-  jq_get "$result" '.mergeRequestCreate.mergeRequest'
+  @get "$result" '.mergeRequestCreate.mergeRequest'
 }
 
 # ── Issue/MR notes (comments) ────────────────────────────────────────
@@ -541,14 +541,14 @@ function gitlab_list_comments() {
   token="$(__gitlab_api__validate_token "$options")" || return 1
   project_path="$(__gitlab_api__project_path "$options")" || return 1
 
-  iid="$(jq_get "$options" '.issue_number')"
-  if ! jq_defined "$iid"; then
+  iid="$(@get "$options" '.issue_number')"
+  if ! @defined "$iid"; then
     error "Cannot list comments. Missing issue_number (iid)."
     return 1
   fi
 
   query="$(__gitlab_api__load_graphql 'list-issue-notes')" || return 1
-  variables="$(jq_set '{}' \
+  variables="$(@set '{}' \
     '.projectPath' "$project_path" \
     '.iid'         "$(__gitlab_api__iid_var "$iid")"
   )"
@@ -581,8 +581,8 @@ function gitlab_create_comment() {
   token="$(__gitlab_api__validate_token "$options")" || return 1
   project_path="$(__gitlab_api__project_path "$options")" || return 1
 
-  iid="$(jq_get "$options" '.issue_number')"
-  if ! jq_defined "$iid"; then
+  iid="$(@get "$options" '.issue_number')"
+  if ! @defined "$iid"; then
     error "Cannot create comment. Missing issue_number (iid)."
     return 1
   fi
@@ -590,21 +590,21 @@ function gitlab_create_comment() {
   http_opts="$(__gitlab_api__http_opts "$token")"
 
   id_query="$(__gitlab_api__load_graphql 'get-issue-id')" || return 1
-  variables="$(jq_set '{}' \
+  variables="$(@set '{}' \
     '.projectPath' "$project_path" \
     '.iid'         "$(__gitlab_api__iid_var "$iid")"
   )"
 
   result="$(__gitlab_api__graphql "$id_query" "$variables" "$http_opts")" || return 1
 
-  issue_gid="$(jq_get "$result" '.project.issue.id')"
+  issue_gid="$(@get "$result" '.project.issue.id')"
   if [[ -z "$issue_gid" || "$issue_gid" == "null" ]]; then
     error "Could not resolve GitLab issue GID for !${iid} in ${project_path}"
     return 1
   fi
 
   create_query="$(__gitlab_api__load_graphql 'create-note')" || return 1
-  create_variables="$(jq_set '{}' \
+  create_variables="$(@set '{}' \
     '.noteableId' "$issue_gid" \
     '.body'       "$body"
   )"
@@ -613,7 +613,7 @@ function gitlab_create_comment() {
 
   __gitlab_api__check_mutation_errors "$create_result" 'createNote' || return 1
 
-  jq_get "$create_result" '.createNote.note'
+  @get "$create_result" '.createNote.note'
 }
 
 :<<'DOC'
@@ -632,8 +632,8 @@ function gitlab_create_mr_comment() {
   token="$(__gitlab_api__validate_token "$options")" || return 1
   project_path="$(__gitlab_api__project_path "$options")" || return 1
 
-  iid="$(jq_get "$options" '.pr_number')"
-  if ! jq_defined "$iid"; then
+  iid="$(@get "$options" '.pr_number')"
+  if ! @defined "$iid"; then
     error "Cannot create MR comment. Missing pr_number (MR iid)."
     return 1
   fi
@@ -641,21 +641,21 @@ function gitlab_create_mr_comment() {
   http_opts="$(__gitlab_api__http_opts "$token")"
 
   id_query="$(__gitlab_api__load_graphql 'get-mr-id')" || return 1
-  variables="$(jq_set '{}' \
+  variables="$(@set '{}' \
     '.projectPath' "$project_path" \
     '.iid'         "$(__gitlab_api__iid_var "$iid")"
   )"
 
   result="$(__gitlab_api__graphql "$id_query" "$variables" "$http_opts")" || return 1
 
-  mr_gid="$(jq_get "$result" '.project.mergeRequest.id')"
+  mr_gid="$(@get "$result" '.project.mergeRequest.id')"
   if [[ -z "$mr_gid" || "$mr_gid" == "null" ]]; then
     error "Could not resolve GitLab MR GID for !${iid} in ${project_path}"
     return 1
   fi
 
   create_query="$(__gitlab_api__load_graphql 'create-note')" || return 1
-  create_variables="$(jq_set '{}' \
+  create_variables="$(@set '{}' \
     '.noteableId' "$mr_gid" \
     '.body'       "$body"
   )"
@@ -664,7 +664,7 @@ function gitlab_create_mr_comment() {
 
   __gitlab_api__check_mutation_errors "$create_result" 'createNote' || return 1
 
-  jq_get "$create_result" '.createNote.note'
+  @get "$create_result" '.createNote.note'
 }
 
 # ── Label operations (REST: GraphQL has no general label CRUD) ───────
@@ -689,7 +689,7 @@ function gitlab_list_labels() {
 
   # Reshape to forgejo-compatible records so diff_labels matches without
   # any forge-specific normalization.
-  jq_run "$__gitlab_api__GRAPHQL_DIR/flatten_labels.jq" "$all_labels"
+  @jq "$__gitlab_api__GRAPHQL_DIR/flatten_labels.jq" "$all_labels"
 }
 
 :<<'DOC'
@@ -733,7 +733,7 @@ function gitlab_edit_label() {
   endpoint="$(__gitlab_api__rest_url "$options" "$__gitlab_api__LABEL_ENDPOINT")" || return 1
   http_opts="$(__gitlab_api__http_opts "$token")"
 
-  is_archived="$(jq_get "$edit_data" '.is_archived' 'false')"
+  is_archived="$(@get "$edit_data" '.is_archived' 'false')"
   if [[ "$is_archived" == "true" ]]; then
     http_delete "$endpoint" "$http_opts"
     return $?
@@ -742,29 +742,29 @@ function gitlab_edit_label() {
   body="$(__gitlab_api__normalize_label_body "$edit_data")"
   # GitLab labels API uses PUT, not PATCH. http.api.sh doesn't expose
   # an http_put wrapper yet, so we drop down to http_request directly.
-  http_request "PUT" "$endpoint" "$body" "$(jq_set "$http_opts" '.content_type' 'application/json')"
+  http_request "PUT" "$endpoint" "$body" "$(@set "$http_opts" '.content_type' 'application/json')"
 }
 
 function __gitlab_api__normalize_label_body() {
   local data="$1"
   local color name description payload
 
-  name="$(jq_get "$data" '.name' '')"
-  color="$(jq_get "$data" '.color' '')"
-  description="$(jq_get "$data" '.description' '')"
+  name="$(@get "$data" '.name' '')"
+  color="$(@get "$data" '.color' '')"
+  description="$(@get "$data" '.description' '')"
 
   if [[ -n "$color" && "$color" != "#"* ]]; then
     color="#${color}"
   fi
 
-  payload="$(jq_set '{}' \
+  payload="$(@set '{}' \
     '.name'        "$name" \
     '.color'       "$color" \
     '.description' "$description"
   )"
 
   # Strip empties so PATCH-like partial updates don't clobber unset fields.
-  jq_dump "$payload" 'with_entries(select(.value != "" and .value != null))'
+  @dump "$payload" 'with_entries(select(.value != "" and .value != null))'
 }
 
 # ── Group (org) project discovery ────────────────────────────────────
@@ -782,14 +782,14 @@ function gitlab_list_org_repos() {
   local token query variables http_opts org all_nodes
 
   token="$(__gitlab_api__validate_token "$options")" || return 1
-  org="$(jq_get "$options" '.org')"
-  if ! jq_defined "$org"; then
+  org="$(@get "$options" '.org')"
+  if ! @defined "$org"; then
     error "Cannot list group projects. Missing org."
     return 1
   fi
 
   query="$(__gitlab_api__load_graphql 'list-group-projects')" || return 1
-  variables="$(jq_set '{}' '.groupPath' "$org")"
+  variables="$(@set '{}' '.groupPath' "$org")"
   http_opts="$(__gitlab_api__http_opts "$token")"
 
   all_nodes="$(
@@ -801,7 +801,7 @@ function gitlab_list_org_repos() {
       '.group.projects'
   )" || return 1
 
-  jq_run "$__gitlab_api__GRAPHQL_DIR/flatten_group_projects.jq" "$all_nodes"
+  @jq "$__gitlab_api__GRAPHQL_DIR/flatten_group_projects.jq" "$all_nodes"
 }
 
 # ── Raw file fetch ───────────────────────────────────────────────────
@@ -828,7 +828,7 @@ function gitlab_get_raw_file() {
 
   # GitLab's file path segment must be URL-encoded (slashes become %2F).
   encoded_path="$(__gitlab_api__url_encode "$filepath")"
-  opts_with_path="$(jq_set "$options" '.filepath_encoded' "$encoded_path")"
+  opts_with_path="$(@set "$options" '.filepath_encoded' "$encoded_path")"
 
   endpoint="$(__gitlab_api__rest_url "$opts_with_path" "$__gitlab_api__RAW_FILE_ENDPOINT")" || return 1
   endpoint="${endpoint}?ref=${ref}"
@@ -863,11 +863,11 @@ function __gitlab_api__check_mutation_errors() {
   local result="$1" mutation="$2"
   local errors count
 
-  errors="$(jq_get "$result" ".${mutation}.errors" '[]')"
-  count="$(jq_len "$errors")"
+  errors="$(@get "$result" ".${mutation}.errors" '[]')"
+  count="$(@len "$errors")"
 
   if (( count > 0 )); then
-    error "GitLab ${mutation} mutation failed: $(jq_join "$errors" "; ")"
+    error "GitLab ${mutation} mutation failed: $(@join "$errors" "; ")"
     return 1
   fi
 }
@@ -878,8 +878,8 @@ function __gitlab_api__normalize_pr_options() {
   local options="$1"
   local pr_num issue_num chosen owner repo
 
-  pr_num="$(jq_get "$options" '.pr_number' '')"
-  issue_num="$(jq_get "$options" '.issue_number' '')"
+  pr_num="$(@get "$options" '.pr_number' '')"
+  issue_num="$(@get "$options" '.issue_number' '')"
 
   chosen="$pr_num"
   [[ -z "$chosen" ]] && chosen="$issue_num"
@@ -890,10 +890,10 @@ function __gitlab_api__normalize_pr_options() {
   # collapsing a nested path like group/sub/repo to group/repo. Leaving
   # owner/repo empty lets the resolver use its subgroup-correct fallback
   # chain (CI_PROJECT_PATH -> remote -> manifest).
-  owner="$(jq_get "$options" '.owner' '')"
-  repo="$(jq_get "$options" '.repo' '')"
+  owner="$(@get "$options" '.owner' '')"
+  repo="$(@get "$options" '.repo' '')"
 
-  jq_set "$options" \
+  @set "$options" \
     '.pr_number'    "$chosen" \
     '.issue_number' "$chosen" \
     '.owner'        "$owner" \
@@ -907,8 +907,8 @@ function gitlab_list_pr_comments() {
   options="$(__gitlab_api__normalize_pr_options "$options")"
   token="$(__gitlab_api__validate_token "$options")" || return 1
 
-  iid="$(jq_get "$options" '.pr_number')"
-  if ! jq_defined "$iid"; then
+  iid="$(@get "$options" '.pr_number')"
+  if ! @defined "$iid"; then
     error "gitlab_list_pr_comments: missing pr_number (MR iid)"
     return 1
   fi

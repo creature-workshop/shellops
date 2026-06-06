@@ -39,15 +39,15 @@ function __forgejo_api__release_endpoint() {
   local options="$1"
   local endpoint owner repo
 
-  owner="$(jq_get "$options" '.owner')"
+  owner="$(@get "$options" '.owner')"
   if [[ -z "$owner" ]]; then
-    error "Cannot format release endpoint. No owner is defined: $(jq_dump "$options" 'del(.token)')"
+    error "Cannot format release endpoint. No owner is defined: $(@dump "$options" 'del(.token)')"
     return 1
   fi
 
-  repo="$(jq_get "$options" '.repo')"
+  repo="$(@get "$options" '.repo')"
   if [[ -z "$repo" ]]; then
-    error "Cannot format release endpoint. No repo is defined: $(jq_dump "$options" 'del(.token)')"
+    error "Cannot format release endpoint. No repo is defined: $(@dump "$options" 'del(.token)')"
     return 1
   fi
 
@@ -59,17 +59,17 @@ function __forgejo_api__release_endpoint() {
 
 function __forgejo_api__release_body() {
   local options="$1"
-  jq_dump "$options" "{tag_name,name,body,prerelease}"
+  @dump "$options" "{tag_name,name,body,prerelease}"
 }
 
 function __forgejo_api__upload_endpoint() {
   local options="$1"
   local endpoint owner repo release_id filename
 
-  owner="$(jq_get "$options" '.owner' "$(manifest_get org)")"
-  repo="$(jq_get "$options" '.repo' "$(manifest_get repo)")"
-  release_id="$(jq_get "$options" '.release_id')"
-  filename="$(jq_get "$options" '.filename')"
+  owner="$(@get "$options" '.owner' "$(manifest_get org)")"
+  repo="$(@get "$options" '.repo' "$(manifest_get repo)")"
+  release_id="$(@get "$options" '.release_id')"
+  filename="$(@get "$options" '.filename')"
 
   endpoint="${__forgejo_api__BASE}${__forgejo_api__UPLOAD_ENDPOINT}"
   endpoint="${endpoint//:owner:/$owner}"
@@ -83,11 +83,11 @@ function __forgejo_api__pull_requests_endpoint() {
   local options owner repo endpoint
   options="$1"
 
-  owner="$(jq_get "$options" '.owner' "$(manifest_get org)")"
-  repo="$(jq_get "$options" '.repo' "$(manifest_get repo)")"
+  owner="$(@get "$options" '.owner' "$(manifest_get org)")"
+  repo="$(@get "$options" '.repo' "$(manifest_get repo)")"
 
   if [[ -z "$owner" || -z "$repo" ]]; then
-    error "Cannot create pull requests endpoint. Missing owner or repo: $(jq_dump "$options" 'del(.token)')"
+    error "Cannot create pull requests endpoint. Missing owner or repo: $(@dump "$options" 'del(.token)')"
     return 1
   fi
 
@@ -102,9 +102,9 @@ function __forgejo_api__pull_request_endpoint() {
   local options owner repo pr_number endpoint
   options="$1"
 
-  owner="$(jq_get "$options" '.owner' "$(manifest_get org)")"
-  repo="$(jq_get "$options" '.repo' "$(manifest_get repo)")"
-  pr_number="$(jq_get "$options" '.pr_number')"
+  owner="$(@get "$options" '.owner' "$(manifest_get org)")"
+  repo="$(@get "$options" '.repo' "$(manifest_get repo)")"
+  pr_number="$(@get "$options" '.pr_number')"
 
   if [[ -z "$pr_number" ]]; then
     error "Cannot create PR endpoint. Pull request number is undefined"
@@ -121,7 +121,7 @@ function __forgejo_api__pull_request_endpoint() {
 
 function __forgejo_api__pull_request_body() {
   local options="$1"
-  jq_dump "$options" '{title,head,base,body,assignees,labels} | with_entries(select(.value != "" and .value != null))'
+  @dump "$options" '{title,head,base,body,assignees,labels} | with_entries(select(.value != "" and .value != null))'
 }
 
 :<<'DOC'
@@ -140,7 +140,7 @@ function forgejo_get_pull_request() {
 
   endpoint="$(__forgejo_api__pull_request_endpoint "$options")"
   if [[ -z "$endpoint" ]]; then
-    error "Cannot create pull request endpoint for options: $(jq_dump "$options" 'del(.token)')"
+    error "Cannot create pull request endpoint for options: $(@dump "$options" 'del(.token)')"
     return 1
   fi
 
@@ -180,13 +180,13 @@ function forgejo_create_release() {
 
   endpoint="$(__forgejo_api__release_endpoint "$options")"
   if [[ -z "$endpoint" ]]; then
-    error "Cannot create release endpoint for options: $(jq_dump "$options" 'del(.token)')"
+    error "Cannot create release endpoint for options: $(@dump "$options" 'del(.token)')"
     return 1
   fi
 
   body="$(__forgejo_api__release_body "$options")"
   if [[ -z "$body" ]]; then
-    error "Cannot create release body for options: $(jq_dump "$options" 'del(.token)')"
+    error "Cannot create release body for options: $(@dump "$options" 'del(.token)')"
     return 1
   fi
 
@@ -202,8 +202,8 @@ function forgejo_upload_artifact() {
   local options="$1"
   local filepath filename token endpoint http_opts
 
-  filepath="$(jq_get "$options" '.filepath')"
-  filename="$(jq_get "$options" '.filename')"
+  filepath="$(@get "$options" '.filepath')"
+  filename="$(@get "$options" '.filename')"
   if [[ -z "$filepath" || -z "$filename" ]]; then
     error "Incomplete file upload information. name: '$filename', path: '$filepath'"
     return 1
@@ -213,12 +213,12 @@ function forgejo_upload_artifact() {
 
   endpoint="$(__forgejo_api__upload_endpoint "$options")"
   if [[ -z "$endpoint" ]]; then
-    error "Cannot create upload endpoint for options: $(jq_dump "$options" 'del(.token)')"
+    error "Cannot create upload endpoint for options: $(@dump "$options" 'del(.token)')"
     return 1
   fi
 
   http_opts="$(__forgejo_api__http_opts "$token")"
-  http_opts="$(jq_set "$http_opts" '.form_field' 'attachment')"
+  http_opts="$(@set "$http_opts" '.form_field' 'attachment')"
 
   http_upload "$endpoint" "$filepath" "$http_opts"
 }
@@ -229,9 +229,9 @@ function __forgejo_api__comments_endpoint() {
   local options="$1"
   local owner repo issue_number endpoint
 
-  owner="$(jq_get "$options" '.owner' "$(manifest_get org)")"
-  repo="$(jq_get "$options" '.repo' "$(manifest_get repo)")"
-  issue_number="$(jq_get "$options" '.issue_number')"
+  owner="$(@get "$options" '.owner' "$(manifest_get org)")"
+  repo="$(@get "$options" '.repo' "$(manifest_get repo)")"
+  issue_number="$(@get "$options" '.issue_number')"
 
   if [[ -z "$issue_number" ]]; then
     error "Cannot create comments endpoint. Issue number is undefined"
@@ -267,8 +267,8 @@ function forgejo_list_comments() {
   while true; do
     local result count
     result="$(http_get "${endpoint}?page=${page}&limit=${limit}" "$http_opts")" || return 1
-    count="$(jq_len "$result")"
-    all_comments="$(jq_concat "$all_comments" "$result")"
+    count="$(@len "$result")"
+    all_comments="$(@concat "$all_comments" "$result")"
 
     if (( count < limit )); then
       break
@@ -293,7 +293,7 @@ function forgejo_create_comment() {
   token="$(__forgejo_api__validate_token "$options")" || return 1
   endpoint="$(__forgejo_api__comments_endpoint "$options")" || return 1
   http_opts="$(__forgejo_api__http_opts "$token")"
-  payload="$(jq_set '{}' '.body' "$body")"
+  payload="$(@set '{}' '.body' "$body")"
 
   http_post "$endpoint" "$payload" "$http_opts"
 }
@@ -304,11 +304,11 @@ function __forgejo_api__labels_endpoint() {
   local options="$1"
   local owner repo endpoint
 
-  owner="$(jq_get "$options" '.owner')"
-  repo="$(jq_get "$options" '.repo')"
+  owner="$(@get "$options" '.owner')"
+  repo="$(@get "$options" '.repo')"
 
   if [[ -z "$owner" || -z "$repo" ]]; then
-    error "Cannot format labels endpoint. Missing owner or repo: $(jq_dump "$options" 'del(.token)')"
+    error "Cannot format labels endpoint. Missing owner or repo: $(@dump "$options" 'del(.token)')"
     return 1
   fi
 
@@ -322,12 +322,12 @@ function __forgejo_api__label_endpoint() {
   local options="$1"
   local owner repo label_id endpoint
 
-  owner="$(jq_get "$options" '.owner')"
-  repo="$(jq_get "$options" '.repo')"
-  label_id="$(jq_get "$options" '.label_id')"
+  owner="$(@get "$options" '.owner')"
+  repo="$(@get "$options" '.repo')"
+  label_id="$(@get "$options" '.label_id')"
 
   if [[ -z "$owner" || -z "$repo" || -z "$label_id" ]]; then
-    error "Cannot format label endpoint. Missing owner, repo, or label_id: $(jq_dump "$options" 'del(.token)')"
+    error "Cannot format label endpoint. Missing owner, repo, or label_id: $(@dump "$options" 'del(.token)')"
     return 1
   fi
 
@@ -342,7 +342,7 @@ function __forgejo_api__validate_token() {
   local options="$1"
   local token
 
-  token="$(jq_get "$options" '.token')"
+  token="$(@get "$options" '.token')"
   if [[ -z "$token" ]]; then
     error "No authorization token set"
     return 1
@@ -352,7 +352,7 @@ function __forgejo_api__validate_token() {
 }
 
 function __forgejo_api__http_opts() {
-  jq_set '{}' '.auth' "token $1"
+  @set '{}' '.auth' "token $1"
 }
 
 :<<'DOC'
@@ -376,8 +376,8 @@ function forgejo_list_labels() {
     result="$(http_get "${endpoint}?${query}" "$http_opts")" || return 1
 
     local count
-    count="$(jq_len "$result")"
-    all_labels="$(jq_concat "$all_labels" "$result")"
+    count="$(@len "$result")"
+    all_labels="$(@concat "$all_labels" "$result")"
 
     if (( count < limit )); then
       break
@@ -402,7 +402,7 @@ function forgejo_create_label() {
   token="$(__forgejo_api__validate_token "$options")" || return 1
   endpoint="$(__forgejo_api__labels_endpoint "$options")" || return 1
   http_opts="$(__forgejo_api__http_opts "$token")"
-  body="$(jq_dump "$label_data" '{name, color, description}')"
+  body="$(@dump "$label_data" '{name, color, description}')"
 
   http_post "$endpoint" "$body" "$http_opts"
 }
@@ -448,9 +448,9 @@ function forgejo_list_org_repos() {
       http_get "${endpoint}?page=${page}&limit=${limit}" "$http_opts"
     )" || return 1
 
-    filtered="$(jq_filter "$result" '.archived == false')"
-    all_repos="$(jq_concat "$all_repos" "$filtered")"
-    count="$(jq_len "$result")"
+    filtered="$(@filter "$result" '.archived == false')"
+    all_repos="$(@concat "$all_repos" "$filtered")"
+    count="$(@len "$result")"
 
     if (( count < limit )); then
       break
@@ -484,7 +484,7 @@ function __forgejo_api__org_repos_endpoint() {
   local options="$1"
   local org endpoint
 
-  org="$(jq_get "$options" '.org')"
+  org="$(@get "$options" '.org')"
   if [[ -z "$org" ]]; then
     error "Cannot format org repos endpoint. Missing org."
     return 1
@@ -499,8 +499,8 @@ function __forgejo_api__raw_file_endpoint() {
   local options="$1" filepath="$2"
   local owner repo endpoint
 
-  owner="$(jq_get "$options" '.owner')"
-  repo="$(jq_get "$options" '.repo')"
+  owner="$(@get "$options" '.owner')"
+  repo="$(@get "$options" '.repo')"
 
   if [[ -z "$owner" || -z "$repo" ]]; then
     error "Cannot format raw file endpoint. Missing owner or repo."
@@ -520,18 +520,18 @@ function __forgejo_api__normalize_pr_options() {
   local options="$1"
   local pr_num issue_num chosen owner repo
 
-  pr_num="$(jq_get "$options" '.pr_number' '')"
-  issue_num="$(jq_get "$options" '.issue_number' '')"
+  pr_num="$(@get "$options" '.pr_number' '')"
+  issue_num="$(@get "$options" '.issue_number' '')"
 
   chosen="$pr_num"
   [[ -z "$chosen" ]] && chosen="$issue_num"
 
-  owner="$(jq_get "$options" '.owner' '')"
-  repo="$(jq_get "$options" '.repo' '')"
+  owner="$(@get "$options" '.owner' '')"
+  repo="$(@get "$options" '.repo' '')"
   [[ -z "$owner" ]] && owner="$(manifest_get org 2>/dev/null || echo '')"
   [[ -z "$repo" ]]  && repo="$(manifest_get repo 2>/dev/null || echo '')"
 
-  jq_set "$options" \
+  @set "$options" \
     '.pr_number'    "$chosen" \
     '.issue_number' "$chosen" \
     '.owner'        "$owner" \

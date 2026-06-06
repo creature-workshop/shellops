@@ -12,7 +12,7 @@ function __script_channel__install() {
   local tool="$1"
   local requirements="$2"
   local script
-  script=$(jq_get "$requirements" '.installer_path')
+  script=$(@get "$requirements" '.installer_path')
 
   export SHELLOPS_TOOL_NAME="$tool"
   export SHELLOPS_TOOL_REQUIREMENTS="$requirements"
@@ -27,7 +27,7 @@ function __script_channel__uninstall() {
   local tool="$1"
   local requirements="$2"
   local script
-  script=$(jq_get "$requirements" '.uninstaller_path')
+  script=$(@get "$requirements" '.uninstaller_path')
 
   export SHELLOPS_TOOL_NAME="$tool"
   export SHELLOPS_TOOL_REQUIREMENTS="$requirements"

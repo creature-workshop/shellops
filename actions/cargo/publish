@@ -40,7 +40,7 @@ function main() {
   publishable_members="$(cargo_workspace_get_publishable_count "${ARG_CARGO_PATH:-}")"
 
   local version
-  version="$(jq_get "$metadata" '.packages[0].version')"
+  version="$(@get "$metadata" '.packages[0].version')"
 
   if [[ "$publishable_members" -le 1 ]]; then
     log "Single crate detected, publishing directly..."

@@ -67,12 +67,12 @@ function __labels_api__inject_computed_areas() {
   label_items="$(areas_to_label_items "$canonical_areas")"
 
   local existing_area
-  existing_area="$(jq_get "$repo_labels" '.area' '{}')"
+  existing_area="$(@get "$repo_labels" '.area' '{}')"
 
   local merged_area
-  merged_area="$(jq_merge "$existing_area" "$label_items")"
+  merged_area="$(@merge "$existing_area" "$label_items")"
 
-  jq_set "$repo_labels" '.area' "$merged_area"
+  @set "$repo_labels" '.area' "$merged_area"
 }
 
 # ── Data loading ─────────────────────────────────────────────────────
@@ -88,7 +88,7 @@ function __labels_api__load_base() {
 function __labels_api__load_repo_labels() {
   local manifest
   manifest="$(cat "$PROJ/manifest.json")"
-  jq_get "$manifest" '.labels' '{}'
+  @get "$manifest" '.labels' '{}'
 }
 
 # ── Validation ───────────────────────────────────────────────────────
@@ -97,12 +97,12 @@ function __labels_api__validate() {
   local base="$1" repo_labels="$2"
   local entries missing count
 
-  entries="$(jq_entries "$repo_labels")"
-  missing="$(jq_reduce __labels_api__find_missing_colors "$entries" '[]' "$base")"
-  count="$(jq_len "$missing")"
+  entries="$(@entries "$repo_labels")"
+  missing="$(@reduce __labels_api__find_missing_colors "$entries" '[]' "$base")"
+  count="$(@len "$missing")"
 
   if ((count > 0)); then
-    error "Label categories not in base and missing color: $(jq_join "$missing" ", ")"
+    error "Label categories not in base and missing color: $(@join "$missing" ", ")"
     return 1
   fi
 }
@@ -111,22 +111,22 @@ function __labels_api__find_missing_colors() {
   local acc="$1" entry="$2" base="$3"
   local key base_cat
 
-  key="$(jq_get "$entry" '.key')"
-  base_cat="$(jq_get "$base" ".\"$key\"")"
+  key="$(@get "$entry" '.key')"
+  base_cat="$(@get "$base" ".\"$key\"")"
 
-  if jq_defined "$base_cat"; then
+  if @defined "$base_cat"; then
     echo "$acc"
     return
   fi
 
   local value
-  value="$(jq_get "$entry" '.value')"
+  value="$(@get "$entry" '.value')"
 
   if [[
-    "$(jq_typeof "$value" '.items')" != "object" ||
-    "$(jq_typeof "$value" '.color')" != "string"
+    "$(@typeof "$value" '.items')" != "object" ||
+    "$(@typeof "$value" '.color')" != "string"
   ]]; then
-    jq_push "$acc" "\"$key\""
+    @push "$acc" "\"$key\""
     return
   fi
 
@@ -139,33 +139,33 @@ function __labels_api__merge() {
   local base="$1" repo_labels="$2"
   local entries
 
-  entries="$(jq_entries "$repo_labels")"
-  jq_reduce __labels_api__merge_category "$entries" "$base"
+  entries="$(@entries "$repo_labels")"
+  @reduce __labels_api__merge_category "$entries" "$base"
 }
 
 :<<'DOC'
-jq_reduce callback. Normalizes each repo category (flat vs full form),
+@reduce callback. Normalizes each repo category (flat vs full form),
 then either merges items into an existing base category or adds a net-new one.
 DOC
 function __labels_api__merge_category() {
   local acc="$1" entry="$2"
   local key value items color
 
-  key="$(jq_get "$entry" '.key')"
-  value="$(jq_get "$entry" '.value')"
+  key="$(@get "$entry" '.key')"
+  value="$(@get "$entry" '.value')"
 
-  if [[ "$(jq_typeof "$value" '.items')" == "object" ]]; then
-    items="$(jq_get "$value" '.items')"
-    color="$(jq_get "$value" '.color')"
+  if [[ "$(@typeof "$value" '.items')" == "object" ]]; then
+    items="$(@get "$value" '.items')"
+    color="$(@get "$value" '.color')"
   else
     items="$value"
     color=""
   fi
 
   local existing
-  existing="$(jq_get "$acc" ".\"$key\"")"
+  existing="$(@get "$acc" ".\"$key\"")"
 
-  if jq_defined "$existing"; then
+  if @defined "$existing"; then
     __labels_api__merge_existing "$acc" "$key" "$existing" "$items"
   else
     __labels_api__add_new "$acc" "$key" "$color" "$items"
@@ -176,18 +176,18 @@ function __labels_api__merge_existing() {
   local acc="$1" key="$2" existing="$3" items="$4"
   local existing_items merged_items
 
-  existing_items="$(jq_get "$existing" '.items')"
-  merged_items="$(jq_merge "$existing_items" "$items")"
+  existing_items="$(@get "$existing" '.items')"
+  merged_items="$(@merge "$existing_items" "$items")"
 
-  jq_set "$acc" ".\"$key\".items" "$merged_items"
+  @set "$acc" ".\"$key\".items" "$merged_items"
 }
 
 function __labels_api__add_new() {
   local acc="$1" key="$2" color="$3" items="$4"
   local new_cat
 
-  new_cat="$(jq_set '{}' '.color' "$color" '.items' "$items")"
-  jq_set "$acc" ".\"$key\"" "$new_cat"
+  new_cat="$(@set '{}' '.color' "$color" '.items' "$items")"
+  @set "$acc" ".\"$key\"" "$new_cat"
 }
 
 # ── Flattening ───────────────────────────────────────────────────────
@@ -203,35 +203,35 @@ function flatten_labels() {
   local merged="$1"
   local categories
 
-  categories="$(jq_entries "$merged")"
-  jq_reduce __labels_api__flatten_category "$categories" '[]'
+  categories="$(@entries "$merged")"
+  @reduce __labels_api__flatten_category "$categories" '[]'
 }
 
 function __labels_api__flatten_category() {
   local acc="$1" entry="$2"
   local category color items item_entries
 
-  category="$(jq_get "$entry" '.key')"
-  color="$(jq_get "$entry" '.value.color')"
-  items="$(jq_get "$entry" '.value.items')"
-  item_entries="$(jq_entries "$items")"
+  category="$(@get "$entry" '.key')"
+  color="$(@get "$entry" '.value.color')"
+  items="$(@get "$entry" '.value.items')"
+  item_entries="$(@entries "$items")"
 
-  jq_reduce __labels_api__flatten_item "$item_entries" "$acc" "$category" "$color"
+  @reduce __labels_api__flatten_item "$item_entries" "$acc" "$category" "$color"
 }
 
 function __labels_api__flatten_item() {
   local acc="$1" entry="$2" category="$3" color="$4"
   local item_name description label
 
-  item_name="$(jq_get "$entry" '.key')"
-  description="$(jq_get "$entry" '.value')"
+  item_name="$(@get "$entry" '.key')"
+  description="$(@get "$entry" '.value')"
 
-  label="$(jq_set '{}' \
+  label="$(@set '{}' \
     '.name'        "${category}/${item_name}" \
     '.color'       "$color" \
     '.description' "$description")"
 
-  jq_push "$acc" "$label"
+  @push "$acc" "$label"
 }
 
 # ── Diffing ──────────────────────────────────────────────────────────
@@ -253,12 +253,12 @@ function diff_labels() {
   local desired="$1" actual="$2"
   local result
 
-  result="$(jq_set '{}' '.create' '[]' '.update' '[]' '.archive' '[]')"
+  result="$(@set '{}' '.create' '[]' '.update' '[]' '.archive' '[]')"
 
   local desired_entries
-  desired_entries="$(jq_project "$desired" '{name, color, description}')"
-  result="$(jq_reduce __labels_api__diff_desired "$desired_entries" "$result" "$actual")"
-  result="$(jq_reduce __labels_api__diff_stale "$(jq_dump "$actual" '[.[]]')" "$result" "$desired")"
+  desired_entries="$(@project "$desired" '{name, color, description}')"
+  result="$(@reduce __labels_api__diff_desired "$desired_entries" "$result" "$actual")"
+  result="$(@reduce __labels_api__diff_stale "$(@dump "$actual" '[.[]]')" "$result" "$desired")"
 
   echo "$result"
 }
@@ -272,21 +272,21 @@ function __labels_api__diff_desired() {
   local acc="$1" desired_label="$2" actual="$3"
   local name desired_color desired_desc
 
-  name="$(jq_get "$desired_label" '.name')"
-  desired_color="$(jq_get "$desired_label" '.color')"
-  desired_desc="$(jq_get "$desired_label" '.description')"
+  name="$(@get "$desired_label" '.name')"
+  desired_color="$(@get "$desired_label" '.color')"
+  desired_desc="$(@get "$desired_label" '.description')"
 
   local actual_label
-  actual_label="$(jq_find __labels_api__match_name "$actual" "$name")"
+  actual_label="$(@find __labels_api__match_name "$actual" "$name")"
 
-  if ! jq_defined "$actual_label"; then
-    jq_push "$acc" '.create' "$desired_label"
+  if ! @defined "$actual_label"; then
+    @push "$acc" '.create' "$desired_label"
     return
   fi
 
   local actual_color actual_desc
-  actual_color="$(jq_get "$actual_label" '.color')"
-  actual_desc="$(jq_get "$actual_label" '.description')"
+  actual_color="$(@get "$actual_label" '.color')"
+  actual_desc="$(@get "$actual_label" '.description')"
 
   local norm_desired norm_actual
   norm_desired="$(__labels_api__normalize_color "$desired_color")"
@@ -294,9 +294,9 @@ function __labels_api__diff_desired() {
 
   if [[ "$norm_desired" != "$norm_actual" || "$desired_desc" != "$actual_desc" ]]; then
     local actual_id update_entry
-    actual_id="$(jq_get "$actual_label" '.id')"
-    update_entry="$(jq_set "$desired_label" '.id' "$actual_id")"
-    jq_push "$acc" '.update' "$update_entry"
+    actual_id="$(@get "$actual_label" '.id')"
+    update_entry="$(@set "$desired_label" '.id' "$actual_id")"
+    @push "$acc" '.update' "$update_entry"
     return
   fi
 
@@ -307,8 +307,8 @@ function __labels_api__diff_stale() {
   local acc="$1" actual_label="$2" desired="$3"
   local name is_archived
 
-  name="$(jq_get "$actual_label" '.name')"
-  is_archived="$(jq_get "$actual_label" '.is_archived' 'false')"
+  name="$(@get "$actual_label" '.name')"
+  is_archived="$(@get "$actual_label" '.is_archived' 'false')"
 
   if [[ "$is_archived" == "true" ]]; then
     echo "$acc"
@@ -316,12 +316,12 @@ function __labels_api__diff_stale() {
   fi
 
   local match
-  match="$(jq_find __labels_api__match_name "$desired" "$name")"
+  match="$(@find __labels_api__match_name "$desired" "$name")"
 
-  if ! jq_defined "$match"; then
+  if ! @defined "$match"; then
     local archive_entry
-    archive_entry="$(jq_dump "$actual_label" '{id, name}')"
-    jq_push "$acc" '.archive' "$archive_entry"
+    archive_entry="$(@dump "$actual_label" '{id, name}')"
+    @push "$acc" '.archive' "$archive_entry"
     return
   fi
 
@@ -332,6 +332,6 @@ function __labels_api__match_name() {
   local element="$1" target_name="$2"
   local name
 
-  name="$(jq_get "$element" '.name')"
+  name="$(@get "$element" '.name')"
   [[ "$name" == "$target_name" ]]
 }

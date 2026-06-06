@@ -45,7 +45,7 @@ function main() {
   fi
 
   local options desired actual diff
-  options="$(jq_set "$(forge_new_label_options)" '.token' "$token")"
+  options="$(@set "$(forge_new_label_options)" '.token' "$token")"
   desired="$(load_desired)"
   actual="$(forge_list_labels "$options")"
   diff="$(diff_labels "$desired" "$actual")"
@@ -76,9 +76,9 @@ function is_in_sync() {
   local diff="$1"
   local total
 
-  total=$(( $(jq_len "$(jq_get "$diff" '.create')") \
-          + $(jq_len "$(jq_get "$diff" '.update')") \
-          + $(jq_len "$(jq_get "$diff" '.archive')") ))
+  total=$(( $(@len "$(@get "$diff" '.create')") \
+          + $(@len "$(@get "$diff" '.update')") \
+          + $(@len "$(@get "$diff" '.archive')") ))
 
   (( total == 0 ))
 }
@@ -86,43 +86,43 @@ function is_in_sync() {
 function print_summary() {
   local diff="$1"
 
-  print_section "Create" "$(jq_get "$diff" '.create')" '.name'
-  print_section "Update" "$(jq_get "$diff" '.update')" '.name'
-  print_section "Archive/Delete" "$(jq_get "$diff" '.archive')" '.name'
+  print_section "Create" "$(@get "$diff" '.create')" '.name'
+  print_section "Update" "$(@get "$diff" '.update')" '.name'
+  print_section "Archive/Delete" "$(@get "$diff" '.archive')" '.name'
 }
 
 function print_section() {
   local heading="$1" items="$2" field="$3"
   local count
 
-  count="$(jq_len "$items")"
+  count="$(@len "$items")"
   if (( count == 0 )); then
     return
   fi
 
   log ""
   log "$heading ($count):"
-  jq_foreach __sync_labels__print_item "$items" "$field"
+  @foreach __sync_labels__print_item "$items" "$field"
 }
 
 function __sync_labels__print_item() {
   local item="$1" field="$2"
-  log "  $(jq_get "$item" "$field")"
+  log "  $(@get "$item" "$field")"
 }
 
 function apply_changes() {
   local options="$1" diff="$2"
 
-  jq_foreach __sync_labels__apply_create "$(jq_get "$diff" '.create')" "$options"
-  jq_foreach __sync_labels__apply_update "$(jq_get "$diff" '.update')" "$options"
-  jq_foreach __sync_labels__apply_archive "$(jq_get "$diff" '.archive')" "$options"
+  @foreach __sync_labels__apply_create "$(@get "$diff" '.create')" "$options"
+  @foreach __sync_labels__apply_update "$(@get "$diff" '.update')" "$options"
+  @foreach __sync_labels__apply_archive "$(@get "$diff" '.archive')" "$options"
 }
 
 function __sync_labels__apply_create() {
   local label="$1" options="$2"
   local name
 
-  name="$(jq_get "$label" '.name')"
+  name="$(@get "$label" '.name')"
   log "  Creating $name"
   forge_create_label "$options" "$label" > /dev/null
 }
@@ -131,9 +131,9 @@ function __sync_labels__apply_update() {
   local label="$1" options="$2"
   local name label_id edit_options
 
-  name="$(jq_get "$label" '.name')"
-  label_id="$(jq_get "$label" '.id')"
-  edit_options="$(jq_set "$options" '.label_id' "$label_id")"
+  name="$(@get "$label" '.name')"
+  label_id="$(@get "$label" '.id')"
+  edit_options="$(@set "$options" '.label_id' "$label_id")"
 
   log "  Updating $name"
   forge_edit_label "$edit_options" "$label" > /dev/null
@@ -143,9 +143,9 @@ function __sync_labels__apply_archive() {
   local label="$1" options="$2"
   local name label_id edit_options archive_body
 
-  name="$(jq_get "$label" '.name')"
-  label_id="$(jq_get "$label" '.id')"
-  edit_options="$(jq_set "$options" '.label_id' "$label_id")"
+  name="$(@get "$label" '.name')"
+  label_id="$(@get "$label" '.id')"
+  edit_options="$(@set "$options" '.label_id' "$label_id")"
   archive_body='{"is_archived":true}'
 
   log "  Removing $name"

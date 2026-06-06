@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$SHELLOPS_DIR/.envrc"
+
+: <<'DOC'
+Rejects raw structured-data backend commands (jq/opx) outside the structs API.
+
+With no file arguments it audits every shell file in the project (excluding
+tests, planning prototypes, submodules, and the structs surface itself). Given
+explicit file arguments (as lefthook passes staged files), it checks only those,
+skipping anything that is not a shell file. Backed by structs_lint_no_raw_jq in
+lib/structs/lint/api.sh; see that for the allow-marker escape hatch.
+DOC
+
+import "$SHELLOPS_DIR/lib/structs/lint/api.sh"
+
+USAGE="$(cat <<EOF
+Rejects raw jq/opx outside the structs API (@get, @set, @map, ... or @jq).
+
+Usage: ops structs-lint [-h,--help] [--added-only] [files...]
+
+With no files, audits all project shell files. With files, checks only those
+(non-shell files and tests are skipped).
+
+  --added-only  Only flag raw jq/opx on lines newly added in the staged diff,
+                ignoring pre-existing calls. This is the pre-commit mode: it
+                polices new code without blocking on the existing backlog.
+EOF
+)"
+
+function main() {
+  local added_only=false
+  local args=("$@")
+
+  if [[ ${#args[@]} -gt 0 && ( "${args[0]}" == "-h" || "${args[0]}" == "--help" ) ]]; then
+    log "$USAGE"
+    exit 0
+  fi
+
+  if [[ ${#args[@]} -gt 0 && "${args[0]}" == "--added-only" ]]; then
+    added_only=true
+    args=("${args[@]:1}")
+  fi
+
+  local files=()
+  if [[ ${#args[@]} -gt 0 ]]; then
+    mapfile -t files < <(filter_shell_files "${args[@]}")
+  else
+    mapfile -t files < <(discover_files)
+  fi
+
+  if [[ ${#files[@]} -eq 0 ]]; then
+    exit 0
+  fi
+
+  if [[ "$added_only" == true ]]; then
+    structs_lint_no_raw_jq_staged "${files[@]}"
+  else
+    structs_lint_no_raw_jq "${files[@]}"
+  fi
+}
+
+function filter_shell_files() {
+  local f
+  for f in "$@"; do
+    [[ -f "$f" ]] || continue
+    # Tests legitimately use raw jq for assertions/fixtures and cannot dogfood
+    # the API circularly, so the structs surface rule does not apply to them.
+    case "$f" in */test/*|test/*|*/tests/*|tests/*) continue ;; esac
+    if [[ "$f" == *.sh || "$f" == *.bats ]] || head -n1 "$f" 2>/dev/null | grep -q '#!/.*bash'; then
+      printf '%s\n' "$f"
+    fi
+  done
+}
+
+function discover_files() {
+  {
+    find "$PROJ" \
+      -path "$PROJ/.git" -prune -o \
+      -path "$PROJ/test" -prune -o \
+      -path "$PROJ/planning" -prune -o \
+      -path "$PROJ/lib/structs" -prune -o \
+      -type f -print0 | xargs -0 grep -l '#!/.*bash' 2>/dev/null
+    find "$PROJ" \
+      -path "$PROJ/test" -prune -o \
+      -path "$PROJ/planning" -prune -o \
+      -name '*.sh' -print
+  } | sort -u
+}
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi

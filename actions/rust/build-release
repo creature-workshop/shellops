@@ -50,7 +50,7 @@ function main() {
   rm -rf "$build_dir"
 
   local artifact_paths=()
-  mapfile -t artifact_paths < <(jq_get "$artifacts_json" '.[]')
+  mapfile -t artifact_paths < <(@get "$artifacts_json" '.[]')
 
   tarball_save_artifacts "$outdir" "${artifact_paths[@]}"
   log "wrote ${outdir}/artifacts.json"

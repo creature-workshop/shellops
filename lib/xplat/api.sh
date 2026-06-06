@@ -105,41 +105,41 @@ function xplat_build_triples() {
   local targets
   targets="$(__xplat__resolve_build_target_config)"
 
-  jq_reduce __xplat__concat_target_triples "$targets" "[]"
+  @reduce __xplat__concat_target_triples "$targets" "[]"
 }
 
 function __xplat__concat_target_triples() {
   local acc="$1" target="$2"
   local triples
   triples="$(__xplat__expand_target "$target")"
-  jq_concat "$acc" "$triples"
+  @concat "$acc" "$triples"
 }
 
 function __xplat__expand_target() {
   local target="$1"
   local vendor os abi archs
 
-  vendor="$(jq_get "$target" '.vendor')"
-  os="$(jq_get "$target" '.os')"
-  abi="$(jq_get "$target" '.abi' '')"
-  archs="$(jq_get "$target" '.archs')"
+  vendor="$(@get "$target" '.vendor')"
+  os="$(@get "$target" '.os')"
+  abi="$(@get "$target" '.abi' '')"
+  archs="$(@get "$target" '.archs')"
 
-  jq_map __xplat__arch_to_triple "$archs" "$vendor" "$os" "$abi"
+  @map __xplat__arch_to_triple "$archs" "$vendor" "$os" "$abi"
 }
 
 function __xplat__arch_to_triple() {
   local arch vendor="$2" os="$3" abi="$4"
   local triple
 
-  arch="$(jq_get "$1" '.')"
+  arch="$(@get "$1" '.')"
 
-  if jq_defined "$abi"; then
+  if @defined "$abi"; then
     triple="$(xplat_target_triple "$arch" "$vendor" "$os" "$abi")"
   else
     triple="$(xplat_target_triple "$arch" "$vendor" "$os")"
   fi
 
-  jq_wrap "$triple"
+  @wrap "$triple"
 }
 
 function __xplat__resolve_build_target_config() {
@@ -149,8 +149,8 @@ function __xplat__resolve_build_target_config() {
   if [[ -f "$manifest" ]]; then
     local manifest_json override
     manifest_json="$(<"$manifest")"
-    override="$(jq_get "$manifest_json" '."build-targets"' 'null')"
-    if jq_defined "$override"; then
+    override="$(@get "$manifest_json" '."build-targets"' 'null')"
+    if @defined "$override"; then
       echo "$override"
       return
     fi

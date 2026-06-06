@@ -38,7 +38,7 @@ setup() {
   assert_success
 
   local count
-  count="$(jq_len "$output")"
+  count="$(@len "$output")"
   assert_equal "$count" "4"
 
   rm -rf "$PROJ"
@@ -50,10 +50,10 @@ setup() {
   run xplat_build_triples
   assert_success
 
-  [[ "$(jq_get "$output" '.[0]')" == "x86_64-apple-darwin" ]]
-  [[ "$(jq_get "$output" '.[1]')" == "aarch64-apple-darwin" ]]
-  [[ "$(jq_get "$output" '.[2]')" == "x86_64-unknown-linux-gnu" ]]
-  [[ "$(jq_get "$output" '.[3]')" == "aarch64-unknown-linux-gnu" ]]
+  [[ "$(@get "$output" '.[0]')" == "x86_64-apple-darwin" ]]
+  [[ "$(@get "$output" '.[1]')" == "aarch64-apple-darwin" ]]
+  [[ "$(@get "$output" '.[2]')" == "x86_64-unknown-linux-gnu" ]]
+  [[ "$(@get "$output" '.[3]')" == "aarch64-unknown-linux-gnu" ]]
 
   rm -rf "$PROJ"
 }
@@ -81,9 +81,9 @@ JSON
   assert_success
 
   local count
-  count="$(jq_len "$output")"
+  count="$(@len "$output")"
   assert_equal "$count" "1"
-  [[ "$(jq_get "$output" '.[0]')" == "aarch64-apple-darwin" ]]
+  [[ "$(@get "$output" '.[0]')" == "aarch64-apple-darwin" ]]
 
   rm -rf "$PROJ"
 }
@@ -96,7 +96,7 @@ JSON
   assert_success
 
   local count
-  count="$(jq_len "$output")"
+  count="$(@len "$output")"
   assert_equal "$count" "4"
 
   rm -rf "$PROJ"
@@ -112,34 +112,34 @@ JSON
   schema="${SHELLOPS_DIR}/lib/xplat/build_targets.schema.json"
   config="$(<"$default_config")"
 
-  run jq_validate "$config" "$schema"
+  run @validate "$config" "$schema"
   assert_success
 }
 
 @test "schema: rejects non-array config" {
   local schema="${SHELLOPS_DIR}/lib/xplat/build_targets.schema.json"
 
-  run jq_validate '{}' "$schema"
+  run @validate '{}' "$schema"
   assert_failure
 }
 
 @test "schema: rejects empty array" {
   local schema="${SHELLOPS_DIR}/lib/xplat/build_targets.schema.json"
 
-  run jq_validate '[]' "$schema"
+  run @validate '[]' "$schema"
   assert_failure
 }
 
 @test "schema: rejects target missing required fields" {
   local schema="${SHELLOPS_DIR}/lib/xplat/build_targets.schema.json"
 
-  run jq_validate '[{"os": "linux"}]' "$schema"
+  run @validate '[{"os": "linux"}]' "$schema"
   assert_failure
 }
 
 @test "schema: rejects empty archs array" {
   local schema="${SHELLOPS_DIR}/lib/xplat/build_targets.schema.json"
 
-  run jq_validate '[{"os": "linux", "vendor": "unknown", "archs": []}]' "$schema"
+  run @validate '[{"os": "linux", "vendor": "unknown", "archs": []}]' "$schema"
   assert_failure
 }

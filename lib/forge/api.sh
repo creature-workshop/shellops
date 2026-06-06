@@ -46,7 +46,7 @@ Usage:
   source "$SHELLOPS_DIR/.envrc"
   import "$SHELLOPS_DIR/lib/forge/api.sh"
 
-  options="$(jq_set "$(forge_new_release_options)" '.tag_name' "v1.2.3" ...)"
+  options="$(@set "$(forge_new_release_options)" '.tag_name' "v1.2.3" ...)"
   forge_create_release "$options"
 DOC
 

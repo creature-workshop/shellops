@@ -14,11 +14,11 @@ function __cargo_install__install() {
   local requirements="$2"
 
   local version crate args
-  version=$(jq_get "$requirements" '.version')
-  crate=$(jq_get "$requirements" '.crate' "$tool")
-  args=$(jq_get "$requirements" '.args')
+  version=$(@get "$requirements" '.version')
+  crate=$(@get "$requirements" '.crate' "$tool")
+  args=$(@get "$requirements" '.args')
 
-  if ! jq_defined "$args"; then
+  if ! @defined "$args"; then
     args=""
   fi
 
@@ -30,7 +30,7 @@ function __cargo_install__uninstall() {
   local tool="$1"
   local requirements="$2"
   local crate
-  crate=$(jq_get "$requirements" '.crate' "$tool")
+  crate=$(@get "$requirements" '.crate' "$tool")
 
   cargo uninstall -v "$crate"
 }
@@ -40,7 +40,7 @@ register_channel \
   --installer __cargo_install__install \
   --uninstaller __cargo_install__uninstall \
   --dependency "rustup" \
-  --dependency-default "$(jq_obj \
+  --dependency-default "$(@obj \
     '.channel' 'script' \
     '.version' '1.28.2' \
     '.needs' '["build-essential"]'

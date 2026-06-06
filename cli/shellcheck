@@ -3,13 +3,18 @@ set -euo pipefail
 source "$SHELLOPS_DIR/.envrc"
 
 USAGE="$(cat <<EOF
-Runs shellcheck against all bash files in the project.
+Runs shellcheck against bash files in the project.
 
 Files are discovered automatically by shebang (#!/*bash) and extension
 (.bats). .git and submodule paths are excluded automatically.
 Additional include/exclude paths are configured in \$PROJ/shellcheck.json.
 
-Usage: ops shellcheck [-h,--help] [-- shellcheck-args...]
+Usage: ops shellcheck [-h,--help] [files...] [-- shellcheck-args...]
+
+With no files, discovers and lints every project bash file. Given files (as
+lefthook passes staged files), lints only those that belong to the discovered
+set -- anything else (non-shell files, excluded paths) is skipped -- so the
+inclusion rules stay identical to a full scan, just narrower.
 
 Flags:
   -h, --help    Show this help text
@@ -21,12 +26,17 @@ CONFIG="$PROJ/shellcheck.json"
 
 function main() {
   local sc_args=()
-  parse_args sc_args "$@"
+  local input_files=()
+  parse_args sc_args input_files "$@"
   require_shellcheck
   validate_config
 
   local files
-  files="$(discover_files)"
+  if [[ ${#input_files[@]} -gt 0 ]]; then
+    files="$(select_discovered "${input_files[@]}")"
+  else
+    files="$(discover_files)"
+  fi
 
   if [[ -z "$files" ]]; then
     log "No files to lint."
@@ -64,6 +74,27 @@ function discover_files() {
   } | sort -u
 }
 
+# Narrows the discovered set to the given files (compared by PROJ-relative
+# path), so include/exclude/shell-detection rules match a full scan exactly --
+# a staged file that the full scan would not lint is silently dropped.
+function select_discovered() {
+  local -A wanted=()
+  local f
+  for f in "$@"; do
+    wanted["${f#"$PROJ"/}"]=1
+  done
+
+  local disc
+  while IFS= read -r disc; do
+    [[ -n "$disc" ]] || continue
+    if [[ -n "${wanted["${disc#"$PROJ"/}"]:-}" ]]; then
+      printf '%s\n' "$disc"
+    fi
+  done < <(discover_files)
+
+  return 0
+}
+
 function build_find_args() {
   local excludes
   mapfile -t excludes < <(default_excludes)
@@ -87,12 +118,13 @@ function submodule_paths() {
 
 function read_config_array() {
   local key="$1"
-  jq -r "$key // [] | .[]" "$CONFIG"
+  @join "$(@get "$(cat "$CONFIG")" "$key" '[]')" $'\n'
 }
 
 function parse_args() {
   local -n _sc_args=$1
-  shift
+  local -n _files=$2
+  shift 2
 
   while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -102,6 +134,7 @@ function parse_args() {
         error "Unknown option: $1"
         exit 1
         ;;
+      *)         _files+=("$1") ;;
     esac
     shift
   done

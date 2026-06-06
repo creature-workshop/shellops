@@ -79,7 +79,7 @@ source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/forgejo-pr-comments.json"
 
-options="\$(jq_set '{}' '.issue_number' '42' '.token' 'test')"
+options="\$(@set '{}' '.issue_number' '42' '.token' 'test')"
 already_prompted "\$options"
 EOF
   assert_success
@@ -93,7 +93,7 @@ source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/forgejo-pr-comments-empty.json"
 
-options="\$(jq_set '{}' '.issue_number' '42' '.token' 'test')"
+options="\$(@set '{}' '.issue_number' '42' '.token' 'test')"
 already_prompted "\$options" && exit 1 || exit 0
 EOF
   assert_success
@@ -109,7 +109,7 @@ source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes.json"
 
-options="\$(jq_set '{}' '.pr_number' '42' '.token' 'test')"
+options="\$(@set '{}' '.pr_number' '42' '.token' 'test')"
 already_prompted "\$options"
 
 http_mock_request_log
@@ -130,7 +130,7 @@ source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes-empty.json"
 
-options="\$(jq_set '{}' '.pr_number' '42' '.token' 'test')"
+options="\$(@set '{}' '.pr_number' '42' '.token' 'test')"
 already_prompted "\$options" && exit 1 || exit 0
 EOF
   assert_success

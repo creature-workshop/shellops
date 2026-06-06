@@ -219,7 +219,7 @@ function publish_github() {
   local tag="$1" title="$2" body="$3" prerelease="$4"
 
   local release_args release_result release_id
-  release_args="$(jq_set "$(new_github_release_options)" \
+  release_args="$(@set "$(new_github_release_options)" \
     '.tag_name' "$tag" \
     '.name'     "$title" \
     '.body'     "$body" \
@@ -228,11 +228,11 @@ function publish_github() {
   )"
 
   release_result="$(github_create_release "$release_args")"
-  release_id="$(jq_get "$release_result" '.id')"
+  release_id="$(@get "$release_result" '.id')"
 
   if [[ -z "$release_id" || "$release_id" == "null" ]]; then
     error "Failed to create GitHub release. Response:"
-    error "$(jq_dump "$release_result")"
+    error "$(@dump "$release_result")"
     exit 1
   fi
 
@@ -246,7 +246,7 @@ function upload_github_artifacts() {
   for artifact in ${ARG_ARTIFACTS[@]+"${ARG_ARTIFACTS[@]}"}; do
     local filename="${artifact##*/}"
     local upload_args
-    upload_args="$(jq_set "$(new_github_upload_options)" \
+    upload_args="$(@set "$(new_github_upload_options)" \
       '.release_id' "$release_id" \
       '.filename'   "$filename" \
       '.filepath'   "$artifact" \
@@ -262,7 +262,7 @@ function publish() {
   local tag="$1" title="$2" body="$3" prerelease="$4"
 
   local release_args release_result release_id
-  release_args="$(jq_set "$(forge_new_release_options)" \
+  release_args="$(@set "$(forge_new_release_options)" \
     '.tag_name' "$tag" \
     '.name'     "$title" \
     '.body'     "$body" \
@@ -271,11 +271,11 @@ function publish() {
   )"
 
   release_result="$(forge_create_release "$release_args")"
-  release_id="$(jq_get "$release_result" '.id')"
+  release_id="$(@get "$release_result" '.id')"
 
   if [[ -z "$release_id" || "$release_id" == "null" ]]; then
     error "Failed to create release. Response:"
-    error "$(jq_dump "$release_result")"
+    error "$(@dump "$release_result")"
     exit 1
   fi
 
@@ -289,7 +289,7 @@ function upload_artifacts() {
   for artifact in ${ARG_ARTIFACTS[@]+"${ARG_ARTIFACTS[@]}"}; do
     local filename="${artifact##*/}"
     local upload_args
-    upload_args="$(jq_set "$(forge_new_upload_options)" \
+    upload_args="$(@set "$(forge_new_upload_options)" \
       '.release_id' "$release_id" \
       '.filename'   "$filename" \
       '.filepath'   "$artifact" \
@@ -308,7 +308,7 @@ function publish_gitlab() {
   # through forge_new_release_options for shape parity, but the GitLab API
   # client silently drops it. See lib/gitlab/api.sh gitlab_create_release.
   local release_args release_result release_id
-  release_args="$(jq_set "$(forge_new_release_options)" \
+  release_args="$(@set "$(forge_new_release_options)" \
     '.tag_name'   "$tag" \
     '.name'       "$title" \
     '.body'       "$body" \
@@ -317,11 +317,11 @@ function publish_gitlab() {
   )"
 
   release_result="$(forge_create_release "$release_args")"
-  release_id="$(jq_get "$release_result" '.id')"
+  release_id="$(@get "$release_result" '.id')"
 
   if [[ -z "$release_id" || "$release_id" == "null" ]]; then
     error "Failed to create GitLab release. Response:"
-    error "$(jq_dump "$release_result")"
+    error "$(@dump "$release_result")"
     exit 1
   fi
 
@@ -335,7 +335,7 @@ function upload_artifacts_gitlab() {
   for artifact in ${ARG_ARTIFACTS[@]+"${ARG_ARTIFACTS[@]}"}; do
     local filename="${artifact##*/}"
     local upload_args
-    upload_args="$(jq_set "$(forge_new_upload_options)" \
+    upload_args="$(@set "$(forge_new_upload_options)" \
       '.tag_name' "$tag" \
       '.filename' "$filename" \
       '.filepath' "$artifact" \

@@ -36,7 +36,7 @@ function main() {
     return 0
   fi
 
-  options="$(jq_set '{}' '.pr_number' "$pr_number" '.token' "$token")"
+  options="$(@set '{}' '.pr_number' "$pr_number" '.token' "$token")"
 
   if already_prompted "$options"; then
     log "Blizz prompt already posted on PR #${pr_number}, skipping."
@@ -59,7 +59,7 @@ function detect_pr_number() {
 
   local event_json
   event_json="$(<"$GITHUB_EVENT_PATH")"
-  jq_get "$event_json" '.pull_request.number' '.number' ''
+  @get "$event_json" '.pull_request.number' '.number' ''
 }
 
 function already_prompted() {
@@ -67,8 +67,8 @@ function already_prompted() {
   local comments matching
 
   comments="$(forge_list_pr_comments "$options")" || return 1
-  matching="$(jq_filter "$comments" ".body | contains(\"$__prompt_refs__MARKER\")")"
-  (( $(jq_len "$matching") > 0 ))
+  matching="$(@filter "$comments" ".body | contains(\"$__prompt_refs__MARKER\")")"
+  (( $(@len "$matching") > 0 ))
 }
 
 function build_prompt() {

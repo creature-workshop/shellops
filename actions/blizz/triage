@@ -35,15 +35,13 @@ import \
 function __triage__scalar_field() {
   local json="$1"
   local path="$2"
-  local query
 
-  if ! jq_is_valid "$json"; then
+  if ! @is_valid "$json"; then
     fatal "__triage__scalar_field: invalid JSON"
     return 1
   fi
 
-  query="$(__json_api__normalize_path "$path")"
-  jq -r "${query} | if type == \"array\" then .[0] // \"\" elif type == \"string\" then . elif . == null then \"\" else tostring end" <<< "$json"
+  @scalar "$json" "$path"
 }
 
 function __triage__object_keys_prefixed() {
@@ -51,13 +49,13 @@ function __triage__object_keys_prefixed() {
   local prefix="$2"
   local unexpected_type
 
-  unexpected_type=$(__json_api__validate_path_type "$obj" "." "^object$")
+  unexpected_type=$(__structs__validate_path_type "$obj" "." "^object$")
   if [[ -n "$unexpected_type" ]]; then
     fatal "__triage__object_keys_prefixed: expected object, got '$unexpected_type'"
     return 1
   fi
 
-  jq -c --arg p "$prefix" '[keys[] | $p + .]' <<< "$obj"
+  @jq "$SHELLOPS_DIR/actions/blizz/object_keys_prefixed.jq" "$obj" --arg p "$prefix"
 }
 
 USAGE="$(cat <<EOF
@@ -92,7 +90,7 @@ function main() {
 
   local linear_options repos base_labels teams label_map team_map issues ctx
 
-  linear_options="$(jq_set "$(new_linear_options)" '.token' "$LINEAR_API_KEY")"
+  linear_options="$(@set "$(new_linear_options)" '.token' "$LINEAR_API_KEY")"
   repos="$(discover_repos)"
   base_labels="$(load_base_labels)"
   teams="$(linear_list_teams "$linear_options")"
@@ -100,7 +98,7 @@ function main() {
   team_map="$(build_repo_team_map "$repos" "$teams")"
   issues="$(collect_issues "$linear_options" "$team_map")"
 
-  ctx="$(jq_set '{}' \
+  ctx="$(@set '{}' \
     '.repos'       "$repos" \
     '.base_labels' "$base_labels" \
     '.label_map'   "$label_map" \
@@ -108,11 +106,11 @@ function main() {
 
   if [[ "$ARG_DRY_RUN" == "true" ]]; then
     local count to_process batch prompt
-    count="$(jq_len "$issues")"
+    count="$(@len "$issues")"
     to_process=$(( count < ARG_LIMIT ? count : ARG_LIMIT ))
 
     log "DRY RUN — rendering batch prompt for $to_process issue(s)..."
-    batch="$(jq_take "$issues" "$to_process")"
+    batch="$(@take "$issues" "$to_process")"
     prompt="$(render_batch_prompt "$batch" "$ctx")"
     printf '%s\n' "$prompt"
     return
@@ -125,14 +123,14 @@ function render_batch_prompt() {
   local batch="$1" ctx="$2"
   local repos base_labels system_prompt schema count rendered issues_text
 
-  repos="$(jq_get "$ctx" '.repos')"
-  base_labels="$(jq_get "$ctx" '.base_labels')"
+  repos="$(@get "$ctx" '.repos')"
+  base_labels="$(@get "$ctx" '.base_labels')"
   system_prompt="$(render_system_prompt "$repos" "$base_labels")"
   schema="$(cat "$__triage__BATCH_SCHEMA_JSON")"
-  count="$(jq_len "$batch")"
-  issues_text="$(jq_dump "$batch")"
+  count="$(@len "$batch")"
+  issues_text="$(@dump "$batch")"
 
-  if ! jq_is_valid "$schema"; then
+  if ! @is_valid "$schema"; then
     error "render_batch_prompt: batch schema is not valid JSON: $__triage__BATCH_SCHEMA_JSON"
     return 1
   fi
@@ -166,15 +164,15 @@ function validate_env() {
 
 function discover_repos() {
   local org_options repos repo_names eligible
-  org_options="$(jq_set "$(forge_new_org_options)" '.token' "$FORGE_ADMIN_TOKEN")"
+  org_options="$(@set "$(forge_new_org_options)" '.token' "$FORGE_ADMIN_TOKEN")"
 
   log "Discovering triage-eligible repos..."
   repos="$(forge_list_org_repos "$org_options")"
-  repo_names="$(jq_pluck "$repos" '.name')"
+  repo_names="$(@pluck "$repos" '.name')"
 
-  eligible="$(jq_reduce __triage__reduce_eligible "$repo_names" '[]')"
+  eligible="$(@reduce __triage__reduce_eligible "$repo_names" '[]')"
 
-  log "Found $(jq_len "$eligible") eligible repo(s)."
+  log "Found $(@len "$eligible") eligible repo(s)."
   echo "$eligible"
 }
 
@@ -182,27 +180,27 @@ function __triage__reduce_eligible() {
   local acc="$1" name_json="$2"
   local name repo_entry
 
-  name="$(jq_unwrap "$name_json")"
+  name="$(@unwrap "$name_json")"
   repo_entry="$(try_eligible_repo "$name")" || {
     echo "$acc"
     return 0
   }
 
-  jq_push "$acc" "$repo_entry"
+  @push "$acc" "$repo_entry"
 }
 
 function try_eligible_repo() {
   local repo_name="$1"
   local file_options manifest
 
-  file_options="$(jq_set '{}' \
+  file_options="$(@set '{}' \
     '.owner' "$(manifest_get org)" \
     '.repo'  "$repo_name" \
     '.token' "$FORGE_ADMIN_TOKEN")"
 
   manifest="$(forge_get_raw_file "$file_options" "manifest.json" 2>/dev/null)" || return 1
 
-  if ! jq_is_valid "$manifest"; then
+  if ! @is_valid "$manifest"; then
     warn "Skipping $repo_name: manifest.json is not valid JSON"
     return 1
   fi
@@ -219,11 +217,11 @@ function build_repo_entry() {
   local repo_name="$1" manifest="$2"
   local description areas linear_team
 
-  description="$(jq_get "$manifest" '.description' '')"
-  areas="$(jq_get "$manifest" '.labels.area' '{}')"
+  description="$(@get "$manifest" '.description' '')"
+  areas="$(@get "$manifest" '.labels.area' '{}')"
   linear_team="$(__triage__normalize_linear_team "$manifest")"
 
-  jq_set '{}' \
+  @set '{}' \
     '.name'        "$repo_name" \
     '.description' "$description" \
     '.areas'       "$areas" \
@@ -252,17 +250,17 @@ function load_base_labels() {
 
   base_json=$(<"$base_file")
   linear_json=$(<"$linear_blizz")
-  if ! jq_is_valid "$base_json"; then
+  if ! @is_valid "$base_json"; then
     error "Base label file is not valid JSON: $base_file"
     return 1
   fi
-  if ! jq_is_valid "$linear_json"; then
+  if ! @is_valid "$linear_json"; then
     error "Linear Blizz label file is not valid JSON: $linear_blizz"
     return 1
   fi
 
-  merged="$(jq_merge "$base_json" "$linear_json")" || return 1
-  jq_compact "$merged"
+  merged="$(@merge "$base_json" "$linear_json")" || return 1
+  @compact "$merged"
 }
 
 function collect_issues() {
@@ -270,15 +268,15 @@ function collect_issues() {
   local team_ids issues count
 
   team_ids="$(__triage__extract_team_ids "$team_map")"
-  if [[ "$(jq_len "$team_ids")" -eq 0 ]]; then
+  if [[ "$(@len "$team_ids")" -eq 0 ]]; then
     log "No teams to triage (no repos opted in)."
     echo "[]"
     return 0
   fi
 
-  log "Collecting untriaged issues for $(jq_len "$team_ids") team(s)..."
+  log "Collecting untriaged issues for $(@len "$team_ids") team(s)..."
   issues="$(linear_list_untriaged_issues "$linear_options" "$team_ids")"
-  count="$(jq_len "$issues")"
+  count="$(@len "$issues")"
   log "Found $count untriaged issue(s)."
 
   echo "$issues"
@@ -286,7 +284,7 @@ function collect_issues() {
 
 function __triage__extract_team_ids() {
   local team_map="$1"
-  jq -c '[.[].team_id] | unique' <<< "$team_map"
+  @unique "$(@pluck "$team_map" '.team_id')"
 }
 
 function ensure_linear_labels() {
@@ -297,7 +295,7 @@ function ensure_linear_labels() {
   existing="$(linear_list_labels "$linear_options")"
   needed="$(build_needed_label_names "$repos" "$base_labels")"
 
-  label_map="$(jq_reduce __triage__reduce_ensure_label "$needed" '{}' \
+  label_map="$(@reduce __triage__reduce_ensure_label "$needed" '{}' \
     "$linear_options" "$existing" "$base_labels")"
 
   echo "$label_map"
@@ -307,7 +305,7 @@ function __triage__reduce_ensure_label() {
   local acc="$1" name_json="$2" linear_options="$3" existing="$4" base_labels="$5"
   local name
 
-  name="$(jq_unwrap "$name_json")"
+  name="$(@unwrap "$name_json")"
   ensure_single_label "$linear_options" "$existing" "$name" "$base_labels" "$acc"
 }
 
@@ -315,11 +313,11 @@ function build_needed_label_names() {
   local repos="$1" base_labels="$2"
   local repo_names blizz_items blizz_names
 
-  repo_names="$(jq_pluck "$repos" '.name')"
-  blizz_items="$(jq_compact "$(jq_dump "$base_labels" '.blizz.items')")"
+  repo_names="$(@pluck "$repos" '.name')"
+  blizz_items="$(@compact "$(@dump "$base_labels" '.blizz.items')")"
   blizz_names="$(__triage__object_keys_prefixed "$blizz_items" 'blizz/')"
 
-  jq_concat "$repo_names" "$blizz_names"
+  @concat "$repo_names" "$blizz_names"
 }
 
 function ensure_single_label() {
@@ -328,8 +326,8 @@ function ensure_single_label() {
 
   existing_id="$(__triage__find_label_id "$existing" "$name")"
 
-  if jq_defined "$existing_id"; then
-    jq_set "$label_map" ".\"$name\"" "$existing_id"
+  if @defined "$existing_id"; then
+    @set "$label_map" ".\"$name\"" "$existing_id"
     return
   fi
 
@@ -340,32 +338,32 @@ function ensure_single_label() {
     return
   }
 
-  new_id="$(jq_get "$created" '.id')"
+  new_id="$(@get "$created" '.id')"
   log "Created label: $name"
-  jq_set "$label_map" ".\"$name\"" "$new_id"
+  @set "$label_map" ".\"$name\"" "$new_id"
 }
 
 function __triage__linear_label_name_match() {
   local label="$1" target_name="$2"
-  [[ "$(jq_get "$label" '.name')" == "$target_name" ]]
+  [[ "$(@get "$label" '.name')" == "$target_name" ]]
 }
 
 function __triage__find_label_id() {
   local labels="$1" name="$2"
   local match
 
-  match="$(jq_find __triage__linear_label_name_match "$labels" "$name")"
-  if ! jq_defined "$match"; then
+  match="$(@find __triage__linear_label_name_match "$labels" "$name")"
+  if ! @defined "$match"; then
     echo ""
     return
   fi
-  jq_get "$match" '.id'
+  @get "$match" '.id'
 }
 
 function __triage__label_color_for() {
   local name="$1" base_labels="$2"
   if [[ "$name" == blizz/* ]]; then
-    jq_get "$base_labels" '.blizz.color' '#6644aa'
+    @get "$base_labels" '.blizz.color' '#6644aa'
   else
     echo "$__triage__REPO_LABEL_COLOR"
   fi
@@ -373,15 +371,15 @@ function __triage__label_color_for() {
 
 function build_repo_team_map() {
   local repos="$1" teams="$2"
-  jq_reduce __triage__reduce_team_map "$repos" '{}' "$teams"
+  @reduce __triage__reduce_team_map "$repos" '{}' "$teams"
 }
 
 function __triage__reduce_team_map() {
   local acc="$1" repo="$2" teams="$3"
   local repo_name team_key entry
 
-  repo_name="$(jq_get "$repo" '.name')"
-  team_key="$(jq_get "$repo" '.linear_team' '')"
+  repo_name="$(@get "$repo" '.name')"
+  team_key="$(@get "$repo" '.linear_team' '')"
   if [[ -z "$team_key" ]]; then
     echo "$acc"
     return 0
@@ -392,23 +390,23 @@ function __triage__reduce_team_map() {
     return 0
   }
 
-  jq_set "$acc" ".\"$repo_name\"" "$entry"
+  @set "$acc" ".\"$repo_name\"" "$entry"
 }
 
 function resolve_team_entry() {
   local teams="$1" repo_name="$2" team_key="$3"
   local team_info team_id backlog_state_id
 
-  team_info="$(jq_find __triage__match_team_key "$teams" "$team_key")"
-  if ! jq_defined "$team_info"; then
+  team_info="$(@find __triage__match_team_key "$teams" "$team_key")"
+  if ! @defined "$team_info"; then
     warn "No Linear team found for key '$team_key' (repo: $repo_name)"
     return 1
   fi
 
-  team_id="$(jq_get "$team_info" '.id')"
+  team_id="$(@get "$team_info" '.id')"
   backlog_state_id="$(__triage__find_backlog_state "$team_info")"
 
-  jq_set '{}' \
+  @set '{}' \
     '.team_id'          "$team_id" \
     '.team_key'         "$team_key" \
     '.backlog_state_id' "$backlog_state_id"
@@ -416,27 +414,27 @@ function resolve_team_entry() {
 
 function __triage__match_team_key() {
   local team="$1" target_key="$2"
-  [[ "$(jq_get "$team" '.key')" == "$target_key" ]]
+  [[ "$(@get "$team" '.key')" == "$target_key" ]]
 }
 
 function __triage__find_backlog_state() {
   local team="$1"
   local states match
-  states="$(jq_get "$team" '.states.nodes')"
-  match="$(jq_find __triage__match_backlog_type "$states")"
-  jq_get "$match" '.id' ''
+  states="$(@get "$team" '.states.nodes')"
+  match="$(@find __triage__match_backlog_type "$states")"
+  @get "$match" '.id' ''
 }
 
 function __triage__match_backlog_type() {
   local state="$1"
-  [[ "$(jq_get "$state" '.type')" == "backlog" ]]
+  [[ "$(@get "$state" '.type')" == "backlog" ]]
 }
 
 function process_issues() {
   local issues="$1" linear_options="$2" ctx="$3"
   local count to_process batch prompt batch_result
 
-  count="$(jq_len "$issues")"
+  count="$(@len "$issues")"
   if (( count == 0 )); then
     log "No untriaged issues to process."
     return 0
@@ -445,7 +443,7 @@ function process_issues() {
   to_process=$(( count < ARG_LIMIT ? count : ARG_LIMIT ))
   log "Processing $to_process of $count untriaged issue(s)..."
 
-  batch="$(jq_take "$issues" "$to_process")"
+  batch="$(@take "$issues" "$to_process")"
   prompt="$(render_batch_prompt "$batch" "$ctx")"
 
   batch_result="$(invoke_agent "$prompt")" || {
@@ -465,8 +463,10 @@ function process_issues() {
 
 function __triage__find_missing_ids() {
   local batch="$1" batch_result="$2"
-  jq -r --argjson result "$batch_result" \
-    '[.[].identifier] - [$result | keys[]] | .[]' <<< "$batch"
+  local batch_ids result_ids
+  batch_ids="$(@pluck "$batch" '.identifier')"
+  result_ids="$(@keys "$batch_result")"
+  @join "$(@difference "$batch_ids" "$result_ids")" $'\n'
 }
 
 function recover_missing_results() {
@@ -500,21 +500,21 @@ function recover_missing_results() {
     return 0
   }
 
-  jq -c '. * $f' --argjson f "$followup_result" <<< "$batch_result"
+  @deepmerge "$batch_result" "$followup_result"
 }
 
 function apply_batch_results() {
   local batch="$1" batch_result="$2" linear_options="$3" ctx="$4"
 
-  jq_foreach __triage__apply_single "$batch" "$batch_result" "$linear_options" "$ctx"
+  @foreach __triage__apply_single "$batch" "$batch_result" "$linear_options" "$ctx"
 }
 
 function __triage__apply_single() {
   local issue="$1" batch_result="$2" linear_options="$3" ctx="$4"
   local identifier agent_result
 
-  identifier="$(jq_get "$issue" '.identifier')"
-  agent_result="$(jq_get "$batch_result" ".\"$identifier\"" 'null')"
+  identifier="$(@get "$issue" '.identifier')"
+  agent_result="$(@get "$batch_result" ".\"$identifier\"" 'null')"
 
   if [[ "$agent_result" == "null" ]]; then
     warn "No triage result for $identifier; will retry next run."
@@ -580,7 +580,7 @@ function invoke_agent() {
   local prompt="$1"
   local cursor_options agent_id status raw_result
 
-  cursor_options="$(jq_set "$(new_cursor_options)" \
+  cursor_options="$(@set "$(new_cursor_options)" \
     '.api_key'    "$CURSOR_AGENT_API_KEY" \
     '.repository' "$__triage__BOOTSTRAP_REPO" \
     '.model'      "${CURSOR_AGENT_MODEL:-composer-2}")"
@@ -619,26 +619,26 @@ function parse_batch_response() {
   local raw="$1"
   local payload
 
-  payload="$(jq_from_codeblock "$raw")" || {
+  payload="$(@from_codeblock "$raw")" || {
     error "Agent response is not valid JSON (after optional markdown fence strip)"
     return 1
   }
 
-  if ! jq_validate "$payload" "$__triage__BATCH_SCHEMA_JSON"; then
+  if ! @validate "$payload" "$__triage__BATCH_SCHEMA_JSON"; then
     error "Agent response failed batch schema validation"
     return 1
   fi
 
-  jq_compact "$payload"
+  @compact "$payload"
 }
 
 function apply_result() {
   local issue="$1" agent_result="$2" linear_options="$3" ctx="$4"
   local issue_id identifier target_repo blizz_label label_ids comment migration_plan
 
-  issue_id="$(jq_get "$issue" '.id')"
-  identifier="$(jq_get "$issue" '.identifier')"
-  target_repo="$(jq_get "$agent_result" '.target_repo')"
+  issue_id="$(@get "$issue" '.id')"
+  identifier="$(@get "$issue" '.identifier')"
+  target_repo="$(@get "$agent_result" '.target_repo')"
   blizz_label="$(triage_linear_blizz_label "$agent_result")"
 
   label_ids="$(resolve_label_ids "$ctx" "$target_repo" "$blizz_label")"
@@ -663,26 +663,26 @@ function triage_linear_blizz_label() {
   local agent_result="$1"
   local disp
 
-  disp="$(jq_get "$agent_result" '.blizz_disposition')"
+  disp="$(@get "$agent_result" '.blizz_disposition')"
   echo "blizz/${disp}"
 }
 
 function __triage__suggested_labels_array_json() {
   local agent_result="$1"
-  jq_compact "$(jq_dump "$agent_result" '.suggested_labels // []')"
+  @compact "$(@dump "$agent_result" '.suggested_labels // []')"
 }
 
 function resolve_label_ids() {
   local ctx="$1" target_repo="$2" blizz_label="$3"
   local label_map repo_id blizz_id ids
 
-  label_map="$(jq_get "$ctx" '.label_map')"
-  repo_id="$(jq_get "$label_map" ".\"$target_repo\"" '')"
-  blizz_id="$(jq_get "$label_map" ".\"$blizz_label\"" '')"
+  label_map="$(@get "$ctx" '.label_map')"
+  repo_id="$(@get "$label_map" ".\"$target_repo\"" '')"
+  blizz_id="$(@get "$label_map" ".\"$blizz_label\"" '')"
 
   ids="[]"
-  [[ -n "$repo_id" ]] && ids="$(jq_push "$ids" "\"$repo_id\"")"
-  [[ -n "$blizz_id" ]] && ids="$(jq_push "$ids" "\"$blizz_id\"")"
+  [[ -n "$repo_id" ]] && ids="$(@push "$ids" "\"$repo_id\"")"
+  [[ -n "$blizz_id" ]] && ids="$(@push "$ids" "\"$blizz_id\"")"
 
   echo "$ids"
 }
@@ -695,7 +695,7 @@ function attach_triage_result() {
   forge_base="$(forge_api_base)"
   repo_url="${forge_base}/${org}/${target_repo}"
 
-  attachment="$(jq_set "$(new_attachment)" \
+  attachment="$(@set "$(new_attachment)" \
     '.title'    "$target_repo" \
     '.url'      "$repo_url" \
     '.subtitle' "$(build_attachment_subtitle "$agent_result" "$blizz_label")" \
@@ -707,7 +707,7 @@ function attach_triage_result() {
 function build_attachment_subtitle() {
   local agent_result="$1" blizz_label="$2"
   local confidence
-  confidence="$(jq_get "$agent_result" '.agentic_confidence')"
+  confidence="$(@get "$agent_result" '.agentic_confidence')"
   echo "${blizz_label} · confidence ${confidence}/100"
 }
 
@@ -716,30 +716,30 @@ function build_triage_metadata() {
   local suggested_labels summary confidence rationale
 
   suggested_labels="$(__triage__suggested_labels_array_json "$agent_result")"
-  summary="$(jq_get "$agent_result" '.changelog_summary')"
-  confidence="$(jq_get "$agent_result" '.agentic_confidence')"
-  rationale="$(jq_get "$agent_result" '.agentic_rationale')"
+  summary="$(@get "$agent_result" '.changelog_summary')"
+  confidence="$(@get "$agent_result" '.agentic_confidence')"
+  rationale="$(@get "$agent_result" '.agentic_rationale')"
 
-  jq_set '{}' \
+  @set '{}' \
     '.blizz_label'      "$blizz_label" \
     '.suggested_labels' "$suggested_labels" \
     '.changelog_summary' "$summary" \
     '.agentic_confidence' "$confidence" \
     '.agentic_rationale'  "$rationale" \
-    '.blizz_disposition_rationale' "$(jq_get "$agent_result" '.blizz_disposition_rationale')"
+    '.blizz_disposition_rationale' "$(@get "$agent_result" '.blizz_disposition_rationale')"
 }
 
 function build_assessment_comment() {
   local agent_result="$1" blizz_label="$2"
   local target_repo summary confidence rationale disp_rationale labels_md suggested
 
-  target_repo="$(jq_get "$agent_result" '.target_repo')"
-  summary="$(jq_get "$agent_result" '.changelog_summary')"
-  confidence="$(jq_get "$agent_result" '.agentic_confidence')"
-  rationale="$(jq_get "$agent_result" '.agentic_rationale')"
-  disp_rationale="$(jq_get "$agent_result" '.blizz_disposition_rationale')"
+  target_repo="$(@get "$agent_result" '.target_repo')"
+  summary="$(@get "$agent_result" '.changelog_summary')"
+  confidence="$(@get "$agent_result" '.agentic_confidence')"
+  rationale="$(@get "$agent_result" '.agentic_rationale')"
+  disp_rationale="$(@get "$agent_result" '.blizz_disposition_rationale')"
   suggested="$(__triage__suggested_labels_array_json "$agent_result")"
-  labels_md="$(jq_join "$suggested" $'\n' "$__triage__COMMENT_LABEL_BULLET_TEMPLATE")"
+  labels_md="$(@join "$suggested" $'\n' "$__triage__COMMENT_LABEL_BULLET_TEMPLATE")"
 
   cat <<EOF
 ## Blizz Triage Assessment
@@ -760,7 +760,7 @@ $rationale
 ### Triage Output
 
 \`\`\`
-$(jq_dump "$agent_result")
+$(@dump "$agent_result")
 \`\`\`
 EOF
 }
@@ -769,31 +769,31 @@ function triage_migration_plan() {
   local issue="$1" ctx="$2" target_repo="$3"
   local team_map target_info current_key target_key
 
-  team_map="$(jq_get "$ctx" '.team_map')"
-  target_info="$(jq_get "$team_map" ".\"$target_repo\"")"
-  if ! jq_defined "$target_info"; then
+  team_map="$(@get "$ctx" '.team_map')"
+  target_info="$(@get "$team_map" ".\"$target_repo\"")"
+  if ! @defined "$target_info"; then
     return 1
   fi
 
-  current_key="$(jq_get "$issue" '.team.key')"
-  target_key="$(jq_get "$target_info" '.team_key')"
+  current_key="$(@get "$issue" '.team.key')"
+  target_key="$(@get "$target_info" '.team_key')"
   if [[ "$current_key" == "$target_key" ]]; then
     return 1
   fi
 
-  jq_compact "$target_info"
+  @compact "$target_info"
 }
 
 function triage_migrate_issue_team() {
   local issue="$1" linear_options="$2" target_info="$3"
   local issue_id identifier current_key target_key target_team_id target_state_id
 
-  issue_id="$(jq_get "$issue" '.id')"
-  identifier="$(jq_get "$issue" '.identifier')"
-  current_key="$(jq_get "$issue" '.team.key')"
-  target_key="$(jq_get "$target_info" '.team_key')"
-  target_team_id="$(jq_get "$target_info" '.team_id')"
-  target_state_id="$(jq_get "$target_info" '.backlog_state_id')"
+  issue_id="$(@get "$issue" '.id')"
+  identifier="$(@get "$issue" '.identifier')"
+  current_key="$(@get "$issue" '.team.key')"
+  target_key="$(@get "$target_info" '.team_key')"
+  target_team_id="$(@get "$target_info" '.team_id')"
+  target_state_id="$(@get "$target_info" '.backlog_state_id')"
 
   log "Migrating $identifier from team $current_key to $target_key"
   linear_move_issue_to_team "$issue_id" "$target_team_id" "$target_state_id" "$linear_options" || \

@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
+source "$SHELLOPS_DIR/.envrc"
 
 if [[ -n "${GITHUB_ACTIONS:-}" ]]; then
-  pr_number="$(jq -r '.pull_request.number' "$GITHUB_EVENT_PATH")"
-  pr_labels="$(jq -r '[.pull_request.labels[].name] | join(",")' "$GITHUB_EVENT_PATH")"
+  event="$(cat "$GITHUB_EVENT_PATH")"
+  pr_number="$(@get "$event" '.pull_request.number')"
+  pr_labels="$(@join "$(@pluck "$(@get "$event" '.pull_request.labels')" '.name')" ",")"
 
   export CI_COMMIT_PULL_REQUEST="$pr_number"
   export CI_COMMIT_PULL_REQUEST_LABELS="$pr_labels"

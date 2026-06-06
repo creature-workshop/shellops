@@ -20,12 +20,12 @@ DOC
 function tarball_validate_artifacts() {
   local json="$1"
 
-  if ! jq_validate "$json" "$TARBALL_ARTIFACTS_SCHEMA"; then
+  if ! @validate "$json" "$TARBALL_ARTIFACTS_SCHEMA"; then
     return 1
   fi
 
   local paths
-  paths="$(jq_get "$json" '.[]')"
+  paths="$(@get "$json" '.[]')"
 
   while IFS= read -r path; do
     [[ -n "$path" ]] || continue
@@ -52,7 +52,7 @@ function tarball_save_artifacts() {
   fi
 
   local json
-  json="$(jq_arr "$@")"
+  json="$(@arr "$@")"
 
   if ! tarball_validate_artifacts "$json"; then
     return 1
@@ -83,7 +83,7 @@ function tarball_load_artifacts() {
     return 1
   fi
 
-  jq_get "$json" '.[]'
+  @get "$json" '.[]'
 }
 
 : <<'DOC'
@@ -130,12 +130,12 @@ DOC
 function tarball_stage_all() {
   local build_dir="$1" triples="$2" source_callback="$3"
   shift 3
-  jq_foreach __tarball__stage_one "$triples" "$build_dir" "$source_callback" "$@"
+  @foreach __tarball__stage_one "$triples" "$build_dir" "$source_callback" "$@"
 }
 
 function __tarball__stage_one() {
   local triple build_dir="$2" source_callback="$3"
-  triple="$(jq_unwrap "$1")"
+  triple="$(@unwrap "$1")"
   shift 3
   local source
   source="$("$source_callback" "$triple" "$@")"
@@ -233,7 +233,7 @@ function tarball_create_all() {
 
     local dest
     dest="$(tarball_create "$triple_dir" "$name" "$version" "$triple" "$outdir" "$format")"
-    results="$(jq_push "$results" '.' "$(jq_wrap "$dest")")"
+    results="$(@push "$results" '.' "$(@wrap "$dest")")"
   done
 
   echo "$results"

@@ -155,7 +155,7 @@ function prerelease_flags_valid() {
 }
 
 function bump_options() {
-  jq_set '{}' \
+  @set '{}' \
     '.release_type' "$(get_release_flag)" \
     '.prerelease_type' "$(get_prerelease_flag)" \
     '.release' "$FLAG_RELEASE" \

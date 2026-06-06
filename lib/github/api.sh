@@ -22,7 +22,7 @@ function __github_api__validate_token() {
   local options="$1"
   local token
 
-  token="$(jq_get "$options" '.token')"
+  token="$(@get "$options" '.token')"
   if [[ -z "$token" ]]; then
     error "No authorization token set"
     return 1
@@ -32,11 +32,11 @@ function __github_api__validate_token() {
 }
 
 function __github_api__http_opts() {
-  jq_set '{}' '.auth' "Bearer $1" '.accept' "application/vnd.github+json"
+  @set '{}' '.auth' "Bearer $1" '.accept' "application/vnd.github+json"
 }
 
 function new_github_release_options() {
-  jq_set "{}" \
+  @set "{}" \
     '.owner'      "$(manifest_get org)" \
     '.repo'       "$(manifest_get repo)" \
     '.tag_name'   "" \
@@ -47,7 +47,7 @@ function new_github_release_options() {
 }
 
 function new_github_upload_options() {
-  jq_set "{}" \
+  @set "{}" \
     '.owner'        "$(manifest_get org)" \
     '.repo'         "$(manifest_get repo)" \
     '.release_id'   "" \
@@ -60,8 +60,8 @@ function __github_api__release_endpoint() {
   local options="$1"
   local owner repo endpoint
 
-  owner="$(jq_get "$options" '.owner')"
-  repo="$(jq_get "$options" '.repo')"
+  owner="$(@get "$options" '.owner')"
+  repo="$(@get "$options" '.repo')"
 
   endpoint="${__github_api__BASE}${__github_api__RELEASE_ENDPOINT}"
   endpoint="${endpoint//:owner:/$owner}"
@@ -73,10 +73,10 @@ function __github_api__upload_endpoint() {
   local options="$1"
   local owner repo release_id filename endpoint
 
-  owner="$(jq_get "$options" '.owner')"
-  repo="$(jq_get "$options" '.repo')"
-  release_id="$(jq_get "$options" '.release_id')"
-  filename="$(jq_get "$options" '.filename')"
+  owner="$(@get "$options" '.owner')"
+  repo="$(@get "$options" '.repo')"
+  release_id="$(@get "$options" '.release_id')"
+  filename="$(@get "$options" '.filename')"
 
   endpoint="${__github_api__UPLOAD_BASE}${__github_api__UPLOAD_ENDPOINT}"
   endpoint="${endpoint//:owner:/$owner}"
@@ -88,7 +88,7 @@ function __github_api__upload_endpoint() {
 
 function __github_api__release_body() {
   local options="$1"
-  jq_dump "$options" "{tag_name,name,body,prerelease}"
+  @dump "$options" "{tag_name,name,body,prerelease}"
 }
 
 :<<'DOC'
@@ -117,8 +117,8 @@ function github_upload_artifact() {
   local options="$1"
   local filepath filename token endpoint http_opts
 
-  filepath="$(jq_get "$options" '.filepath')"
-  filename="$(jq_get "$options" '.filename')"
+  filepath="$(@get "$options" '.filepath')"
+  filename="$(@get "$options" '.filename')"
   token="$(__github_api__validate_token "$options")" || return 1
 
   if [[ -z "$filepath" || -z "$filename" ]]; then
@@ -128,7 +128,7 @@ function github_upload_artifact() {
 
   endpoint="$(__github_api__upload_endpoint "$options")"
   http_opts="$(__github_api__http_opts "$token")"
-  http_opts="$(jq_set "$http_opts" '.upload_mode' 'binary')"
+  http_opts="$(@set "$http_opts" '.upload_mode' 'binary')"
 
   http_upload "$endpoint" "$filepath" "$http_opts"
 }
@@ -138,7 +138,7 @@ function github_upload_artifact() {
 # ==========================================================================
 
 function new_github_dispatch_options() {
-  jq_set "{}" \
+  @set "{}" \
     '.owner'    "$(manifest_get org)" \
     '.repo'     "$(manifest_get repo)" \
     '.workflow' "" \
@@ -150,9 +150,9 @@ function __github_api__dispatch_endpoint() {
   local options="$1"
   local owner repo workflow endpoint
 
-  owner="$(jq_get "$options" '.owner')"
-  repo="$(jq_get "$options" '.repo')"
-  workflow="$(jq_get "$options" '.workflow')"
+  owner="$(@get "$options" '.owner')"
+  repo="$(@get "$options" '.repo')"
+  workflow="$(@get "$options" '.workflow')"
 
   endpoint="${__github_api__BASE}${__github_api__DISPATCH_ENDPOINT}"
   endpoint="${endpoint//:owner:/$owner}"
@@ -172,9 +172,9 @@ function github_dispatch_workflow() {
 
   token="$(__github_api__validate_token "$options")" || return 1
   http_opts="$(__github_api__http_opts "$token")"
-  ref="$(jq_get "$options" '.ref')"
+  ref="$(@get "$options" '.ref')"
   endpoint="$(__github_api__dispatch_endpoint "$options")"
-  body="$(jq_set '{}' '.ref' "$ref")"
+  body="$(@set '{}' '.ref' "$ref")"
 
   http_post "$endpoint" "$body" "$http_opts"
 }
@@ -184,7 +184,7 @@ function github_dispatch_workflow() {
 # ==========================================================================
 
 function new_github_run_options() {
-  jq_set "{}" \
+  @set "{}" \
     '.owner'  "$(manifest_get org)" \
     '.repo'   "$(manifest_get repo)" \
     '.run_id' "" \
@@ -201,9 +201,9 @@ function github_list_workflow_runs() {
   local options="$1"
   local owner repo workflow token endpoint http_opts
 
-  owner="$(jq_get "$options" '.owner')"
-  repo="$(jq_get "$options" '.repo')"
-  workflow="$(jq_get "$options" '.workflow')"
+  owner="$(@get "$options" '.owner')"
+  repo="$(@get "$options" '.repo')"
+  workflow="$(@get "$options" '.workflow')"
   token="$(__github_api__validate_token "$options")" || return 1
   http_opts="$(__github_api__http_opts "$token")"
 
@@ -213,7 +213,7 @@ function github_list_workflow_runs() {
   endpoint="${endpoint//:workflow:/$workflow}"
 
   local ref
-  ref="$(jq_get "$options" '.ref')"
+  ref="$(@get "$options" '.ref')"
   if [[ -n "$ref" && "$ref" != "null" ]]; then
     endpoint="${endpoint}?branch=${ref}&per_page=10"
   else
@@ -241,10 +241,10 @@ function github_wait_for_run_start() {
   for _ in $(seq 1 "$max_attempts"); do
     local runs_json run_id
     runs_json="$(github_list_workflow_runs "$options")"
-    run_id="$(jq_get "$runs_json" '.workflow_runs[0].id' "")"
+    run_id="$(@get "$runs_json" '.workflow_runs[0].id' "")"
 
     if [[ -n "$run_id" && "$run_id" != "null" ]]; then
-      jq_get "$runs_json" '.workflow_runs[0]'
+      @get "$runs_json" '.workflow_runs[0]'
       return 0
     fi
 
@@ -263,9 +263,9 @@ function github_get_run() {
   local options="$1"
   local owner repo run_id token endpoint http_opts
 
-  owner="$(jq_get "$options" '.owner')"
-  repo="$(jq_get "$options" '.repo')"
-  run_id="$(jq_get "$options" '.run_id')"
+  owner="$(@get "$options" '.owner')"
+  repo="$(@get "$options" '.repo')"
+  run_id="$(@get "$options" '.run_id')"
   token="$(__github_api__validate_token "$options")" || return 1
   http_opts="$(__github_api__http_opts "$token")"
 
@@ -286,9 +286,9 @@ function github_rerun_workflow() {
   local options="$1"
   local owner repo run_id token endpoint http_opts
 
-  owner="$(jq_get "$options" '.owner')"
-  repo="$(jq_get "$options" '.repo')"
-  run_id="$(jq_get "$options" '.run_id')"
+  owner="$(@get "$options" '.owner')"
+  repo="$(@get "$options" '.repo')"
+  run_id="$(@get "$options" '.run_id')"
   token="$(__github_api__validate_token "$options")" || return 1
   http_opts="$(__github_api__http_opts "$token")"
 
@@ -309,9 +309,9 @@ function github_cancel_run() {
   local options="$1"
   local owner repo run_id token endpoint http_opts
 
-  owner="$(jq_get "$options" '.owner')"
-  repo="$(jq_get "$options" '.repo')"
-  run_id="$(jq_get "$options" '.run_id')"
+  owner="$(@get "$options" '.owner')"
+  repo="$(@get "$options" '.repo')"
+  run_id="$(@get "$options" '.run_id')"
   token="$(__github_api__validate_token "$options")" || return 1
   http_opts="$(__github_api__http_opts "$token")"
 
@@ -340,7 +340,7 @@ function github_wait_for_run_result() {
   for _ in $(seq 1 "$max_attempts"); do
     local run_json status
     run_json="$(github_get_run "$options")"
-    status="$(jq_get "$run_json" '.status')"
+    status="$(@get "$run_json" '.status')"
 
     if [[ "$status" == "completed" ]]; then
       echo "$run_json"
@@ -350,7 +350,7 @@ function github_wait_for_run_result() {
     sleep "$interval"
   done
 
-  error "Timed out waiting for run $(jq_get "$options" '.run_id') to complete"
+  error "Timed out waiting for run $(@get "$options" '.run_id') to complete"
   return 1
 }
 
@@ -359,7 +359,7 @@ function github_wait_for_run_result() {
 # ==========================================================================
 
 function new_github_repo_options() {
-  jq_set "{}" \
+  @set "{}" \
     '.owner' "$(manifest_get org)" \
     '.repo'  "$(manifest_get repo)" \
     '.tag'   "" \
@@ -370,9 +370,9 @@ function __github_api__tag_ref_endpoint() {
   local options="$1"
   local owner repo tag endpoint
 
-  owner="$(jq_get "$options" '.owner')"
-  repo="$(jq_get "$options" '.repo')"
-  tag="$(jq_get "$options" '.tag')"
+  owner="$(@get "$options" '.owner')"
+  repo="$(@get "$options" '.repo')"
+  tag="$(@get "$options" '.tag')"
 
   endpoint="${__github_api__BASE}${__github_api__TAG_REF_ENDPOINT}"
   endpoint="${endpoint//:owner:/$owner}"
@@ -407,15 +407,17 @@ function github_list_tags() {
   local options="$1"
   local owner repo token http_opts
 
-  owner="$(jq_get "$options" '.owner')"
-  repo="$(jq_get "$options" '.repo')"
+  owner="$(@get "$options" '.owner')"
+  repo="$(@get "$options" '.repo')"
   token="$(__github_api__validate_token "$options")" || return 1
   http_opts="$(__github_api__http_opts "$token")"
 
-  http_get \
+  local response
+  response="$(http_get \
     "${__github_api__BASE}/repos/${owner}/${repo}/tags?per_page=100" \
-    "$http_opts" \
-    | jq -r '.[].name | select(startswith("v"))'
+    "$http_opts")"
+
+  @join "$(@filter "$(@pluck "$response" '.name')" 'startswith("v")')" $'\n'
 }
 
 :<<'DOC'
@@ -427,13 +429,15 @@ function github_list_release_tags() {
   local options="$1"
   local owner repo token http_opts
 
-  owner="$(jq_get "$options" '.owner')"
-  repo="$(jq_get "$options" '.repo')"
+  owner="$(@get "$options" '.owner')"
+  repo="$(@get "$options" '.repo')"
   token="$(__github_api__validate_token "$options")" || return 1
   http_opts="$(__github_api__http_opts "$token")"
 
-  http_get \
+  local response
+  response="$(http_get \
     "${__github_api__BASE}/repos/${owner}/${repo}/releases?per_page=100" \
-    "$http_opts" \
-    | jq -r '.[].tag_name'
+    "$http_opts")"
+
+  @join "$(@pluck "$response" '.tag_name')" $'\n'
 }

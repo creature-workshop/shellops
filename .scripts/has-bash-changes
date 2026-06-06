@@ -7,7 +7,7 @@ export PROJ="${PROJ:-$SHELLOPS_DIR}"
 
 source "$SHELLOPS_DIR/lib/log/api.sh"
 source "$SHELLOPS_DIR/lib/import.api.sh"
-source "$SHELLOPS_DIR/lib/json.api.sh"
+source "$SHELLOPS_DIR/lib/structs/api.sh"
 import "$SHELLOPS_DIR/lib/git/api.sh"
 
 CONFIG="$PROJ/shellcheck.json"
@@ -183,7 +183,7 @@ function first_line() {
 }
 
 function __has_bash_changes__emit_path() {
-  jq_unwrap "$1"
+  @unwrap "$1"
 }
 
 function shellcheck_config_entries() {
@@ -191,8 +191,8 @@ function shellcheck_config_entries() {
   [[ -f "$CONFIG" ]] || return 0
   local config_json json
   config_json="$(<"$CONFIG")"
-  json="$(jq_get "$config_json" "$key" '[]')"
-  jq_foreach __has_bash_changes__emit_path "$json"
+  json="$(@get "$config_json" "$key" '[]')"
+  @foreach __has_bash_changes__emit_path "$json"
 }
 
 function matches_config_list() {

@@ -357,7 +357,7 @@ function check_release_safety() {
   local confidence_gate="${SHELLOPS_CONFIDENCE_GATE:-beta}"
 
   local options_gate
-  options_gate="$(jq_get "$options" '.confidence_gate' '')"
+  options_gate="$(@get "$options" '.confidence_gate' '')"
   [[ -n "$options_gate" ]] && confidence_gate="$options_gate"
 
   local -A ver
@@ -368,7 +368,7 @@ function check_release_safety() {
   if ! version_meets_confidence "$current_version" "$confidence_gate"; then
     local msg="Warning: releasing from ${ver[pre_type]} (below ${confidence_gate} confidence)"
     local strict
-    strict="$(jq_get "$options" '.strict_release' 'false')"
+    strict="$(@get "$options" '.strict_release' 'false')"
 
     if [[ "$strict" == "true" ]]; then
       error "$msg"
@@ -397,15 +397,15 @@ function __bump_api__is_releasing_prerelease() {
 }
 
 function __bump_api__release_type() {
-  jq_get "$1" '.release_type' ''
+  @get "$1" '.release_type' ''
 }
 
 function __bump_api__prerelease_type() {
-  jq_get "$1" '.prerelease_type' ''
+  @get "$1" '.prerelease_type' ''
 }
 
 function __bump_api__release_requested() {
-  jq_get "$1" '.release' 'false'
+  @get "$1" '.release' 'false'
 }
 
 function __bump_api__apply_bump() {
