@@ -9,9 +9,9 @@ DOC
 
 : <<'DOC'
   Checks Go files for formatting issues using gofmt.
-  
+
   Usage: lint_go [files...]
-  
+
   If no files are provided, checks all Go files under go/.
   Returns 0 if all files are formatted, 1 otherwise.
 DOC
@@ -41,9 +41,9 @@ function lint_go() {
 
 : <<'DOC'
   Checks Rust files for formatting issues using rustfmt.
-  
+
   Usage: lint_rust
-  
+
   Checks all Rust files in the crates workspace.
   Returns 0 if all files are formatted, 1 otherwise.
 DOC

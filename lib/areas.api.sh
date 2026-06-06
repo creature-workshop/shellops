@@ -219,7 +219,7 @@ function __areas_api__is_git_ignored_dir() {
 
   rel_path="$(__areas_api__relative_path "$dir_path" "$PROJ")"
   __areas_api__is_git_ignored_path "$dir_path" ||
-    git -C "$PROJ" check-ignore -q -- "$rel_path/" 2>/dev/null
+  git -C "$PROJ" check-ignore -q -- "$rel_path/" 2>/dev/null
 }
 
 function __areas_api__is_git_ignored_path() {

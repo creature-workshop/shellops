@@ -13,17 +13,17 @@ EOF
 function main() {
   parse_args "$@"
 
-  
+
 }
 
 : <<'DOC'
-  Parses CLI flags. 
+  Parses CLI flags.
   See USAGE for flag descriptions.
 DOC
 function parse_args() {
   while [[ $# -gt 0 ]]; do
     case "$1" in
-      -h|--help)  log "$USAGE" && exit 0;;
+      -h|--help)  log "$USAGE" && exit 0 ;;
       *)
         log "Unknown option: $1"
         log "$USAGE"
