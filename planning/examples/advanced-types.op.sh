@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# shellcheck disable=SC2155,SC2211,SC2288,SC2317,SC2329  # illustrative @-DSL example; not loaded by the prototype
+# shellcheck disable=SC2155,SC2211,SC2288,SC2329  # illustrative @-DSL example; not loaded by the prototype
 
 # Example infra module: module types (infra.*), global primitives, and the cross-module cloud.datacenter type.
 

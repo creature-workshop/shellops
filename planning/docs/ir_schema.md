@@ -2,6 +2,8 @@
 
 This is the canonical planning contract for Shellops IR. It defines the JSON object produced by parser lowering and consumed by resolver, emitter, drilling, and machine-output tooling as the Rust engine grows through the build tiers.
 
+The resolver also reads the op/type [registry contract](./registry.md) — the sibling surface that `.ops` programs call into. IR is the lowered program; the registry is the set of ops and types it resolves against.
+
 For OPS-131, the artifact is intentionally human-readable documentation in this file plus focused subdocs under [ir/](./ir/). A machine-readable JSON Schema should be added later under a `schema/` directory only once implementation validates real IR against it.
 
 ## Status

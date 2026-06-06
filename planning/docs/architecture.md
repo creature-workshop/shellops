@@ -1,17 +1,17 @@
 
 ## Architecture
 
-Rust CLI at `engine/` replaces `lib/compile.api.sh` and `lib/resolve.api.sh`. The bash `ops` script shells out to it. The runtime (dispatch, load_ops, `.op.sh` files) stays in bash.
+Rust CLI at `engine/` replaces `lib/compile.api.sh` and `lib/resolve.api.sh`. The bash `ops` script shells out to it. The op interpreter (dispatch, `load_ops`, the registry serializer) lives in `interpreter/` and stays in bash.
 
-The engine does not parse `.op.sh` files. Bash sources them via `load_ops`, which discovers ops and types through the structural contract pattern (see [bash_api.md](./bash_api.md)), builds the registry JSON, and the engine reads that file.
+The engine does not parse `.op.sh` files. Bash sources them via `load_ops` (in `interpreter/`), which discovers ops and types — global ones from `builtins/`, opt-in ones from `lib/` — through the structural contract pattern (see [bash_api.md](./bash_api.md)), builds the registry JSON, and the engine reads that file. The consumed shape is the [registry contract](./registry.md).
 
-The standard library under `lib/` is organized into modules (a folder with an `api.sh` barrel), with each op's fully-qualified registry name derived from its path and the DSL's `@use` resolving handle paths against the same path↔handle mapping. See [stdlib-modules.md](./stdlib-modules.md).
+Ops and types live in two sibling trees: `builtins/` (global — always in scope, no `@use`; the primitive types and operators like `condition.eq`) and `lib/` (the opt-in standard library, organized into modules with an `api.sh` barrel). Both derive each op's fully-qualified name from its path, and the DSL's `@use` resolves handle paths against the same path↔handle mapping. See [stdlib-modules.md](./stdlib-modules.md).
 
 ### Two layers, two targets
 
-The **authoring layer** (`.op.sh` files, runtime, `load_ops`) targets **bash** (minimum 4.3+). It uses bash-specific features extensively: `@`-prefixed functions with `.`, `?`, `[]` in names, inner function definitions, `compgen -A function` for contract discovery, `command_not_found_handle` for dynamic type dispatch, associative arrays, namerefs.
+The **authoring layer** (`.op.sh` files, interpreter, `load_ops`) targets **bash** (minimum 4.3+). It uses bash-specific features extensively: `@`-prefixed functions with `.`, `?`, `[]` in names, inner function definitions, `compgen -A function` for contract discovery, `command_not_found_handle` for dynamic type dispatch, associative arrays, namerefs.
 
-The **emitted scripts** (compiled output from the Rust engine) target **POSIX sh / dash**. Emitted scripts are fully resolved, standalone artifacts — no dependency on the shellops runtime, `@`-prefixed API, or bash. They are half a step from binary: inlined op logic, compiled control flow, POSIX-compatible constructs throughout. This gives maximum portability (Alpine, minimal containers, systems without bash) and faster execution (dash startup is 4-5x faster than bash).
+The **emitted scripts** (compiled output from the Rust engine) target **POSIX sh / dash**. Emitted scripts are fully resolved, standalone artifacts — no dependency on the shellops interpreter, `@`-prefixed API, or bash. They are half a step from binary: inlined op logic, compiled control flow, POSIX-compatible constructs throughout. This gives maximum portability (Alpine, minimal containers, systems without bash) and faster execution (dash startup is 4-5x faster than bash).
 
 **JSON handling in emitted scripts** uses two strategies, both POSIX-compliant:
 

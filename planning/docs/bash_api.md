@@ -445,7 +445,7 @@ Enforcement: static analysis lint pass on `.op.sh` files. The runtime shim redir
 
 Types use the `@type.` prefix. The outer function contains contract functions that define the type's behavior.
 
-**Type namespacing.** Built-in **primitives** — the structural set (`string`, `int`, `float`, `bool`, `object`, array forms) plus genuinely common domain scalars like `semver`, `port`, and `secret` — are global, referenced by bare name, and never imported. **Module-defined types are namespaced exactly like ops:** their FQN is module-scoped (`<module-path>.<local-name>`, independent of which `.op.sh` file declares them), they are private until imported via `@use`, and they are referenced by a dotted handle (`@in.cloud.datacenter`). The `@type.port` example below shows the authoring mechanism; in the standard library `port` ships as a primitive, whereas a project-specific type like `cloud.datacenter` is a module type. See [stdlib-modules.md](./stdlib-modules.md) for the full model and a collision example.
+**Type namespacing.** **Primitives** — the structural set (`string`, `int`, `float`, `bool`, `object`, array forms) plus genuinely common domain scalars like `semver`, `port`, and `secret` — are ordinary `@type` declarations in `builtins/` (one file each, FQN = stem). They are global: referenced by bare name, always in scope, never imported. **Module-defined types are namespaced exactly like ops:** their FQN is module-scoped (`<module-path>.<local-name>`, independent of which `.op.sh` file declares them), they are private until imported via `@use`, and they are referenced by a dotted handle (`@in.cloud.datacenter`). The `@type.port` example below is exactly how `builtins/port.op.sh` is authored; a project-specific type like `cloud.datacenter` uses the same mechanism but lives in a `lib/` module. See [stdlib-modules.md](./stdlib-modules.md) for the full model and a collision example.
 
 ```bash
 @type.port() {
@@ -558,7 +558,7 @@ This means registering a custom type automatically makes it available in all `@v
 
 ### Registry JSON
 
-`load_ops` builds the registry from structural contracts. The engine reads it via `--registry`.
+`load_ops` builds the registry from structural contracts. The engine reads it via `--registry`. See [registry.md](./registry.md) for the consumed contract and the basic fixture.
 
 ```json
 {

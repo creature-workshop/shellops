@@ -2,67 +2,74 @@
 set -uo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
-source "$DIR/runtime.sh"
+ROOT="$(cd "$DIR/../.." && pwd)"
+source "$ROOT/interpreter/api.sh"
 
 # --- Discover and load ops by path (FQN derived from the filesystem path) ---
 #
-# load_ops_tree globs *.op.sh, registers types before ops, and derives every
-# op's FQN from its path. The cloud/ demo proves a module-scoped type:
-# ops/cloud/types.op.sh @type.datacenter -> cloud.datacenter. Primitives
-# (string/int/.../semver/port) are global, registered in runtime.sh.
-LIB_DIR="$(cd "$DIR/../.." && pwd)/lib"
+# interpreter_load_ops_tree globs *.op.sh, registers types before ops, and derives every
+# op's FQN from its path. builtins/ is the global namespace (primitive @type
+# decls + operators like condition.eq); lib/ is the opt-in standard library.
+# The cloud/ demo proves a module-scoped type: ops/cloud/types.op.sh
+# @type.datacenter -> cloud.datacenter.
+BUILTINS_DIR="$ROOT/builtins"
+LIB_DIR="$ROOT/lib"
 OPS_DIR="$DIR/ops"
 
+echo "=== Loading global builtins from builtins/ (primitives + operators) ==="
+interpreter_load_ops_tree "$BUILTINS_DIR" builtin
+
+echo ""
 echo "=== Loading std-lib ops from lib/ (path-derived FQNs) ==="
-load_ops_tree "$LIB_DIR"
+interpreter_load_ops_tree "$LIB_DIR"
 
 echo ""
 echo "=== Loading prototype demo ops from ops/ (path-derived FQNs) ==="
-load_ops_tree "$OPS_DIR"
+interpreter_load_ops_tree "$OPS_DIR"
 
 # --- Registry dump ---
 echo ""
-dump_registry
+interpreter_dump_registry
 
 # --- Dispatch tests ---
 echo ""
 echo "=== Dispatch: git.sign ==="
-result=$(dispatch "git.sign" "do" "my-gpg-key")
+result=$(interpreter_dispatch "git.sign" "do" "my-gpg-key")
 echo "  $result"
 
 echo ""
 echo "=== Dispatch: git.sign @undo ==="
-result=$(dispatch "git.sign" "undo")
+result=$(interpreter_dispatch "git.sign" "undo")
 echo "  $result"
 
 echo ""
 echo "=== Dispatch: git.current-branch (real lib op, path-derived FQN) ==="
-result=$(dispatch "git.current-branch" "do")
+result=$(interpreter_dispatch "git.current-branch" "do")
 echo "  $result"
 
 echo ""
 echo "=== Dispatch: log.info (real lib op; writes INFO: to stderr, void return) ==="
-result=$(dispatch "log.info" "do" "hello from log.info")
+result=$(interpreter_dispatch "log.info" "do" "hello from log.info")
 echo "  stdout(empty for void op)='$result'"
 
 echo ""
 echo "=== Dispatch: deploy ==="
-result=$(dispatch "deploy" "do" "api-server" "v2.1.0" "8443")
+result=$(interpreter_dispatch "deploy" "do" "api-server" "v2.1.0" "8443")
 echo "  $result"
 
 echo ""
 echo "=== Dispatch: condition.eq (match) ==="
-result=$(dispatch "condition.eq" "do" "hello" "hello")
+result=$(interpreter_dispatch "condition.eq" "do" "hello" "hello")
 echo "  $result"
 
 echo ""
 echo "=== Dispatch: condition.eq (no match) ==="
-result=$(dispatch "condition.eq" "do" "hello" "world")
+result=$(interpreter_dispatch "condition.eq" "do" "hello" "world")
 echo "  $result"
 
 echo ""
 echo "=== Dispatch: release ==="
-result=$(dispatch "release" "do" "1.4.2" "production")
+result=$(interpreter_dispatch "release" "do" "1.4.2" "production")
 echo "  $result"
 
 # --- Type constructor tests ---
@@ -90,6 +97,6 @@ echo ""
 echo "=== No leaked inner functions ==="
 ok=true
 for fn in @do @undo @is-done @is; do
-    declare -F "$fn" &>/dev/null && { echo "  LEAK: $fn"; ok=false; }
+  declare -F "$fn" &>/dev/null && { echo "  LEAK: $fn"; ok=false; }
 done
 $ok && echo "  PASS"

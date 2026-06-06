@@ -150,25 +150,46 @@ default stays explicit and shallow:
 The same path↔handle mapping is used in both layers; they never disagree because
 both derive names from the filesystem.
 
-1. **Bash dev-runtime.** Helpers are obtained by `import`/`source` of
+1. **Bash op interpreter.** Helpers are obtained by `import`/`source` of
    `lib/<module>/api.sh`. Op discovery globs `lib/<module>/*.op.sh`, and
    `load_ops` builds the registry, deriving each op's FQN from its path. Ops are
    authored module-relative (`@operation.<local>`); the loader composes the FQN
-   from the path and passes it to `load_op` (see the prototype runtime).
+   from the path and passes it to `interpreter_load_op` (see `interpreter/api.sh`).
 
 2. **Engine / DSL.** `@use` resolves a handle path against the generated
    registry using the same path↔handle mapping. The engine never parses
    `.op.sh`; it reads the registry JSON produced by `load_ops` and validates
    `.ops` call targets against it.
 
+### Builtins: the global namespace
+
+`builtins/` is a sibling of `lib/` for ops and types that are **always in scope**
+— no `@use`. Authoring is identical to `lib/` (`.op.sh` files, `@operation` /
+`@type`, same markers, same loader); the only difference is the folder, which
+makes everything in it global. Its layout is **flat** and the FQN is the
+**filename stem**:
+
+| File | FQN | Kind |
+| --- | --- | --- |
+| `builtins/string.op.sh` | `string` | primitive type |
+| `builtins/port.op.sh` | `port` | primitive type |
+| `builtins/condition.eq.op.sh` | `condition.eq` | operator (`==`) |
+
+Contrast with `lib/`: a `lib/` op is **opt-in** (imported via `@use`, FQN
+composed from its module path), whereas a `builtins/` op needs no import. The
+loader treats the folder specially only in that it routes its `@type`s to the
+registry's `primitives` set; builtins grow as needed, exactly like the standard
+library.
+
 ### Types: global primitives vs module types
 
 Types come in two kinds, and only one of them is path-qualified.
 
-#### Primitives are global
+#### Primitives are global builtins
 
-A fixed set of **built-in primitives** is registered globally by the runtime and
-referenced by **bare name** — never imported, never path-qualified:
+The **primitives** are ordinary `@type` declarations in `builtins/` (one file
+each, FQN = stem). They are global — referenced by **bare name**, never
+imported, never path-qualified:
 
 - **Structural primitives:** `string`, `int`, `float`, `bool`, `object`, and
   their array forms (`string[]`, `int[]?`, …).
@@ -177,7 +198,7 @@ referenced by **bare name** — never imported, never path-qualified:
   a type earns primitive status when nearly any program might reach for it and
   there is a single obvious meaning. `secret` is semantically a masked/redacted
   value: its never-logged/never-echoed handling is enforced by the engine, not
-  the dev-runtime (which accepts it like any string).
+  the interpreter (which accepts it like any string).
 
 Primitives are always in scope: `@in.string name`, `@in.semver version`,
 `@out.port[] ports`. There is no `@use` for them.
@@ -220,7 +241,7 @@ follow the same rules as ops:
 
 The `@use`-gated privacy is a **DSL / engine resolution** concern: the engine
 decides whether a referenced type FQN is in scope for the consuming file. The
-**bash dev-runtime does not enforce import privacy** — it registers every
+**bash interpreter does not enforce import privacy** — it registers every
 discovered type under its module-scoped FQN and lets ops reference it by that
 FQN. So the prototype demonstrates module-scoped FQN derivation and reference,
 not import gating. See [bash_api.md](./bash_api.md) for type authoring (`@is`,
@@ -228,26 +249,26 @@ not import gating. See [bash_api.md](./bash_api.md) for type authoring (`@is`,
 
 ### Prototype reconciliation
 
-The harness under `planning/prototype/` demonstrates this model end-to-end
-(`run.sh`, `contract_test.sh`, `runtime.sh`):
+The loader and serializer live in `interpreter/api.sh`. The throwaway
+sandbox under `planning/prototype/` (`run.sh` + demo ops) drives them against
+`builtins/`, `lib/`, and its own demo ops; `test/interpreter.bats` is the
+CI-enforced contract test (dispatch, primitive validation, registry snapshot):
 
-- **Discovery is purely path-based.** `load_ops_tree <root>` globs `<root>` for
+- **Discovery is purely path-based.** `interpreter_load_ops_tree <root>` globs `<root>` for
   `*.op.sh`, derives each op's FQN from its path, and dispatches. It is *not*
-  gated on `api.sh`, so the prototype's demo folders (`git/`, `condition/`,
-  `cloud/`) carry **no `api.sh` barrels** — the prototype exercises the path→FQN
-  + dispatch mechanics only, not the helper-import layer. In the real `lib/`,
-  `api.sh` is both the module marker and the helper barrel (e.g. `lib/git/api.sh`
-  already exists, so `lib/git/` is a genuine module hosting
-  `current-branch.op.sh`).
-- **Primitives vs module types.** `runtime.sh` pre-registers the global
-  primitives (`string`, `int`, `bool`, `float`, `object`, plus the domain scalars
-  `semver` and `port`); ops reference them bare (`@in.semver`, `@in.port`). The
+  gated on `api.sh`, so the prototype's demo folders (`git/`, `cloud/`) carry
+  **no `api.sh` barrels** — the prototype exercises the path→FQN + dispatch
+  mechanics only, not the helper-import layer. In the real `lib/`, `api.sh` is
+  both the module marker and the helper barrel (e.g. `lib/git/api.sh` already
+  exists, so `lib/git/` is a genuine module hosting `current-branch.op.sh`).
+- **Primitives vs module types.** The primitives load from `builtins/` as
+  global `@type` decls; ops reference them bare (`@in.semver`, `@in.port`). The
   one demo module type, `@type.datacenter`, lives in `cloud/types.op.sh`; the
   loader derives its FQN from the **module path** (`cloud`) + local name, giving
   `cloud.datacenter`, and `release` references it by the dotted handle
   (`@in.cloud.datacenter`). This proves module-scoped FQN derivation — the file
   stem (`types`) does not appear in the FQN.
-- **Ordering.** `load_ops_tree` runs two passes — register types first, then
+- **Ordering.** `interpreter_load_ops_tree` runs two passes — register types first, then
   operations — so an op body that uses a module type (e.g. `release` using
   `cloud.datacenter`) sees it already registered.
 - **Top-level vs module ops.** The demos cover both branches of the convention:

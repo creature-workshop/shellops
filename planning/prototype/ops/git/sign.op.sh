@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# shellcheck disable=SC2317  # indirect @do/@undo/@is-done dispatch
 
 # Demo op (module git): one input, one object field, with undo/is-done.
 @operation.sign() {
