@@ -1,58 +1,52 @@
-#!/usr/bin/env bash
+#!/bin/sh
 
 : <<'DOC'
 API for logging output to stderr.
 DOC
 
-function log() {
+log() {
   echo "${1:-}" >&2
 }
 
-function info() {
+info() {
   echo "INFO: ${1:-}" >&2
 }
 
-function warn() {
+warn() {
   echo "WARN: ${1:-}" >&2
 }
 
-function error() {
+error() {
   echo "ERROR: ${1:-}" >&2
 }
 
-function fatal() {
+fatal() {
   echo "FATAL: ${1:-}" >&2
 }
 
-function hint() {
+hint() {
   echo "HINT: ${1:-}" >&2
 }
 
-function log_banner() {
-  local msg="${1:-}"
-  local min_width=40
-  local msg_len="${#msg}"
-  local padding=4  # space on each side of message
+log_banner() {
+  _lb_msg="${1:-}"
+  _lb_min_width=40
+  _lb_msg_len="${#_lb_msg}"
+  _lb_padding=4
 
-  # Expand width of banner if message is too long
-  local banner_len=$((msg_len + padding * 2))
-  if [[ "$banner_len" -lt "$min_width" ]]; then
-    banner_len="$min_width"
+  _lb_banner_len=$((_lb_msg_len + _lb_padding * 2))
+  if [ "$_lb_banner_len" -lt "$_lb_min_width" ]; then
+    _lb_banner_len="$_lb_min_width"
   fi
 
-  # Generate the dash line
-  local banner_line
-  banner_line="$(printf '%*s' "$banner_len" '' | tr ' ' '-')"
+  _lb_banner_line="$(printf '%*s' "$_lb_banner_len" '' | tr ' ' '-')"
 
-  # Center the message with padding
-  local total_padding=$((banner_len - msg_len))
-  local left_pad=$((total_padding / 2))
-  local right_pad=$((total_padding - left_pad))
-  local centered_msg
-  centered_msg="$(printf '%*s%s%*s' "$left_pad" '' "$msg" "$right_pad" '')"
+  _lb_total_padding=$((_lb_banner_len - _lb_msg_len))
+  _lb_left_pad=$((_lb_total_padding / 2))
+  _lb_right_pad=$((_lb_total_padding - _lb_left_pad))
+  _lb_centered_msg="$(printf '%*s%s%*s' "$_lb_left_pad" '' "$_lb_msg" "$_lb_right_pad" '')"
 
-  # Print the banner
-  echo "$banner_line" >&2
-  echo "$centered_msg" >&2
-  echo "$banner_line" >&2
+  echo "$_lb_banner_line" >&2
+  echo "$_lb_centered_msg" >&2
+  echo "$_lb_banner_line" >&2
 }
