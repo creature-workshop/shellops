@@ -1,20 +1,21 @@
-#!/usr/bin/env bash
+#!/bin/sh
+# shellcheck disable=SC2044
 
-function import() {
-  for script in "$@"; do
-    [[ -f "$script" ]] || { echo "import: not found: $script" >&2; return 1; }
+import() {
+  for __import__script in "$@"; do
+    [ -f "$__import__script" ] || { echo "import: not found: $__import__script" >&2; return 1; }
 
-    source "$script"
+    . "$__import__script"
   done
 }
 
-function import_glob() {
-  local dir="$1"
-  local pattern="$2"
-  local files=()
+import_glob() {
+  __import_glob__dir="$1"
+  __import_glob__pattern="$2"
 
-  [[ -d "$dir" ]] || return 0
+  [ -d "$__import_glob__dir" ] || return 0
 
-  mapfile -d '' files < <(find "$dir" -name "$pattern" -print0 2>/dev/null)
-  (( ${#files[@]} > 0 )) && import "${files[@]}"
+  for __import_glob__file in $(find "$__import_glob__dir" -name "$__import_glob__pattern" 2>/dev/null); do
+    import "$__import_glob__file" || return $?
+  done
 }

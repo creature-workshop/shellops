@@ -1,58 +1,52 @@
-#!/usr/bin/env bash
+#!/bin/sh
 
 : <<'DOC'
 API for logging output to stderr.
 DOC
 
-function log() {
+log() {
   echo "${1:-}" >&2
 }
 
-function info() {
+info() {
   echo "INFO: ${1:-}" >&2
 }
 
-function warn() {
+warn() {
   echo "WARN: ${1:-}" >&2
 }
 
-function error() {
+error() {
   echo "ERROR: ${1:-}" >&2
 }
 
-function fatal() {
+fatal() {
   echo "FATAL: ${1:-}" >&2
 }
 
-function hint() {
+hint() {
   echo "HINT: ${1:-}" >&2
 }
 
-function log_banner() {
-  local msg="${1:-}"
-  local min_width=40
-  local msg_len="${#msg}"
-  local padding=4  # space on each side of message
+log_banner() {
+  __log_banner__msg="${1:-}"
+  __log_banner__min_width=40
+  __log_banner__msg_len="${#__log_banner__msg}"
+  __log_banner__padding=4
 
-  # Expand width of banner if message is too long
-  local banner_len=$((msg_len + padding * 2))
-  if [[ "$banner_len" -lt "$min_width" ]]; then
-    banner_len="$min_width"
+  __log_banner__banner_len=$((__log_banner__msg_len + __log_banner__padding * 2))
+  if [ "$__log_banner__banner_len" -lt "$__log_banner__min_width" ]; then
+    __log_banner__banner_len="$__log_banner__min_width"
   fi
 
-  # Generate the dash line
-  local banner_line
-  banner_line="$(printf '%*s' "$banner_len" '' | tr ' ' '-')"
+  __log_banner__banner_line="$(printf '%*s' "$__log_banner__banner_len" '' | tr ' ' '-')"
 
-  # Center the message with padding
-  local total_padding=$((banner_len - msg_len))
-  local left_pad=$((total_padding / 2))
-  local right_pad=$((total_padding - left_pad))
-  local centered_msg
-  centered_msg="$(printf '%*s%s%*s' "$left_pad" '' "$msg" "$right_pad" '')"
+  __log_banner__total_padding=$((__log_banner__banner_len - __log_banner__msg_len))
+  __log_banner__left_pad=$((__log_banner__total_padding / 2))
+  __log_banner__right_pad=$((__log_banner__total_padding - __log_banner__left_pad))
+  __log_banner__centered_msg="$(printf '%*s%s%*s' "$__log_banner__left_pad" '' "$__log_banner__msg" "$__log_banner__right_pad" '')"
 
-  # Print the banner
-  echo "$banner_line" >&2
-  echo "$centered_msg" >&2
-  echo "$banner_line" >&2
+  echo "$__log_banner__banner_line" >&2
+  echo "$__log_banner__centered_msg" >&2
+  echo "$__log_banner__banner_line" >&2
 }
