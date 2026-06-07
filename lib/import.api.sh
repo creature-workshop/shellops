@@ -1,21 +1,21 @@
 #!/bin/sh
+# shellcheck disable=SC2044
 
 import() {
-  for _import_script in "$@"; do
-    [ -f "$_import_script" ] || { echo "import: not found: $_import_script" >&2; return 1; }
+  for __import__script in "$@"; do
+    [ -f "$__import__script" ] || { echo "import: not found: $__import__script" >&2; return 1; }
 
-    . "$_import_script"
+    . "$__import__script"
   done
 }
 
 import_glob() {
-  _ig_dir="$1"
-  _ig_pattern="$2"
+  __import_glob__dir="$1"
+  __import_glob__pattern="$2"
 
-  [ -d "$_ig_dir" ] || return 0
+  [ -d "$__import_glob__dir" ] || return 0
 
-  # shellcheck disable=SC2044
-  for _ig_file in $(find "$_ig_dir" -name "$_ig_pattern" 2>/dev/null); do
-    import "$_ig_file" || return $?
+  for __import_glob__file in $(find "$__import_glob__dir" -name "$__import_glob__pattern" 2>/dev/null); do
+    import "$__import_glob__file" || return $?
   done
 }
