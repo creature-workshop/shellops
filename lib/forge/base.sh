@@ -31,7 +31,7 @@ Adaptors source this file so their direct callers (e.g. a CLI pinned to one
 backend) also get the option constructors.
 DOC
 
-import "$SHELLOPS_DIR/lib/manifest.api.sh"
+import "$SHELLOPS_DIR/lib/manifest/api.sh"
 
 :<<'DOC'
 Default release options populated with owner/repo from manifest.json.

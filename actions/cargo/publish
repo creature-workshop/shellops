@@ -2,7 +2,7 @@
 set -euo pipefail
 source "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/cargo/api.sh"
-import "$SHELLOPS_DIR/lib/manifest.api.sh"
+import "$SHELLOPS_DIR/lib/manifest/api.sh"
 
 USAGE="$(cat <<EOF
 Publishes Rust crate(s) to a registry. Automatically detects whether the

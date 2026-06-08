@@ -14,7 +14,7 @@ Errors are logged but never fail the pipeline.
 DOC
 
 import \
-  "$SHELLOPS_DIR/lib/manifest.api.sh" \
+  "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/linear.api.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh"
 

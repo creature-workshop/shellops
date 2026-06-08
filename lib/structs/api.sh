@@ -870,6 +870,34 @@ function @to_codeblock() {
 }
 
 :<<'DOC'
+Reads a JSON file from disk, validates it against a JSON Schema file, and echoes
+the struct as compact JSON. Returns non-zero when the file is missing, the
+content is not valid JSON, or schema validation fails.
+
+Usage: @load "$data_file" "$schema_file"
+DOC
+function @load() {
+  local data_file="$1" schema_file="$2"
+
+  if [[ ! -f "$data_file" ]]; then
+    error "@load: data file not found: $data_file"
+    return 1
+  fi
+
+  local json
+  json="$(cat "$data_file")" || return 1
+
+  if ! @is_valid "$json"; then
+    error "@load: invalid JSON in $data_file"
+    return 1
+  fi
+
+  @validate "$json" "$schema_file" || return 1
+
+  @compact "$json"
+}
+
+:<<'DOC'
 Validates a struct value against a JSON Schema file. Returns 0 on success, 1 on
 failure with diagnostic on stderr.
 
