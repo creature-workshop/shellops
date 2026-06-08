@@ -193,6 +193,38 @@ setup() {
   assert_output "$s"
 }
 
+@test "@unwrap: default pretty-prints a structured value" {
+  run @unwrap '{"k":1}'
+  assert_success
+  assert_line --index 0 '{'
+  assert_line --index 1 '  "k": 1'
+  assert_line --index 2 '}'
+}
+
+@test "@unwrap: compact option emits single-line JSON for objects" {
+  run @unwrap '{ "k": 1 }' "$(@obj '.compact' true)"
+  assert_success
+  assert_output '{"k":1}'
+}
+
+@test "@unwrap: compact option emits single-line JSON for arrays" {
+  run @unwrap '[1, 2, 3]' "$(@obj '.compact' true)"
+  assert_success
+  assert_output '[1,2,3]'
+}
+
+@test "@unwrap: compact option still emits strings verbatim" {
+  run @unwrap '"hello world"' "$(@obj '.compact' true)"
+  assert_success
+  assert_output 'hello world'
+}
+
+@test "@unwrap: compact option leaves scalars unchanged" {
+  run @unwrap 'null' "$(@obj '.compact' true)"
+  assert_success
+  assert_output 'null'
+}
+
 @test "@wrap: matches @encode_string output" {
   local raw=$'line\nsecond "q"'
   assert_equal "$(@wrap "$raw")" "$(@encode_string "$raw")"
