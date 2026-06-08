@@ -362,6 +362,28 @@ setup() {
 }
 
 # ==========================================================================
+# @arr
+# ==========================================================================
+
+@test "@arr: no args yields an empty array" {
+  run @arr
+  assert_success
+  assert_equal "$(jq -c '.' <<< "$output")" '[]'
+}
+
+@test "@arr: single element" {
+  run @arr "alpha"
+  assert_success
+  assert_equal "$(jq -c '.' <<< "$output")" '["alpha"]'
+}
+
+@test "@arr: multiple elements preserve order" {
+  run @arr "alpha" "beta" "gamma"
+  assert_success
+  assert_equal "$(jq -c '.' <<< "$output")" '["alpha","beta","gamma"]'
+}
+
+# ==========================================================================
 # @defined
 # ==========================================================================
 

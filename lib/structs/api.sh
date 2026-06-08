@@ -211,6 +211,10 @@ Construct a struct array from variadic elements.
 Usage: @arr "val1" "val2" ...
 DOC
 function @arr() {
+  if [[ $# -eq 0 ]]; then
+    echo '[]'
+    return
+  fi
   @push '[]' '.' "$@"
 }
 
