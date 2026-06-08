@@ -1,2 +1,3 @@
-# Length of an array, object (key count), or string.
-length
+# Entrypoint: length of an array, object (key count), or string.
+include "structs";
+len

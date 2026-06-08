@@ -1,2 +1,3 @@
-# Concatenates two arrays slurped from stdin: [a, b] -> a + b. Args: -s
-.[0] + .[1]
+# Entrypoint: concatenates two arrays slurped from stdin ([a, b]). Args: -s
+include "structs";
+concat

@@ -1,2 +1,3 @@
-# All but the first element of an array.
-.[1:]
+# Entrypoint: all but the first element of an array.
+include "structs";
+rest

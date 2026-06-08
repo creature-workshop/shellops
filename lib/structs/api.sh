@@ -22,12 +22,19 @@ DOC
 # filters resolve even when callers relocate SHELLOPS_DIR (e.g. install tests).
 __structs__DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+# The importable jq module library (DEFS-ONLY structs.jq lives here). Passed to
+# jq via -L so backend program files and external @jq filters can resolve
+# `include "structs"`. The -L search-path flag is the reliable import mechanism
+# on jq 1.8; relative `include {search:"$ORIGIN"}` is broken there.
+__structs__JQLIB="$__structs__DIR/jq"
+
 # Runs a co-located backend filter. Flags/args ($@ after the script name) pass
-# straight through to jq; input, if any, comes from stdin.
+# straight through to jq; input, if any, comes from stdin. The structs module
+# library is on the jq search path so filters can `include "structs"`.
 function __structs__filter() {
   local script="$1"
   shift
-  jq "$@" -f "$__structs__DIR/$script"
+  jq -L "$__structs__JQLIB" "$@" -f "$__structs__DIR/$script"
 }
 
 # Wraps a bare key in quoted-index form (foo -> ."foo") so keys with hyphens or
@@ -908,6 +915,9 @@ parameterized scripts. This is the sanctioned place for arbitrary filters the
 verb surface doesn't expose -- and the one verb that intentionally names the
 backend (a future OPX backend would get its own @opx hatch).
 
+External filters may `include "structs"` to reuse the structs jq module
+library: the structs lib dir is always on the jq search path here.
+
 Usage:
   @jq "$script_file" "$struct"
   @jq "$script_file" "$struct" --arg name "value"
@@ -915,5 +925,5 @@ DOC
 function @jq() {
   local script_file="$1" json="$2"
   shift 2
-  jq -c "$@" -f "$script_file" <<< "$json"
+  jq -L "$__structs__JQLIB" -c "$@" -f "$script_file" <<< "$json"
 }
