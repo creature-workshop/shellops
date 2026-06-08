@@ -35,7 +35,7 @@ import \
   "$SHELLOPS_DIR/lib/versions.api.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
   "$SHELLOPS_DIR/lib/github/api.sh" \
-  "$SHELLOPS_DIR/lib/markdown.api.sh" \
+  "$SHELLOPS_DIR/lib/markdown/api.sh" \
   "$SHELLOPS_DIR/lib/releases.api.sh" \
   "$SHELLOPS_DIR/lib/tarball/api.sh" \
   "$SHELLOPS_DIR/lib/get_date.func.sh"
