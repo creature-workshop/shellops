@@ -1,4 +1,9 @@
-#!/usr/bin/env bash
+#!/bin/sh
+
+: <<'DOC'
+Cross-platform helpers: anything that needs to vary by OS, architecture, or
+target triple lives here.
+DOC
 
 : <<'DOC'
 Returns the normalized OS name for the current platform.
@@ -6,7 +11,7 @@ Returns the normalized OS name for the current platform.
   xplat_os
   # => linux | darwin
 DOC
-function xplat_os() {
+xplat_os() {
   case "$(uname -s)" in
     Linux)  echo "linux" ;;
     Darwin) echo "darwin" ;;
@@ -26,18 +31,17 @@ falls back to uname -m mapping otherwise.
   xplat_arch
   # => amd64 | arm64
 DOC
-function xplat_arch() {
+xplat_arch() {
   if command -v dpkg >/dev/null 2>&1; then
     dpkg --print-architecture
     return
   fi
 
-  local machine
-  machine="$(uname -m)"
-  case "$machine" in
+  __xplat_arch__machine="$(uname -m)"
+  case "$__xplat_arch__machine" in
     x86_64)  echo "amd64" ;;
     aarch64) echo "arm64" ;;
-    *)       echo "$machine" ;;
+    *)       echo "$__xplat_arch__machine" ;;
   esac
 }
 
@@ -48,7 +52,7 @@ This is the canonical form used by LLVM/GNU target triples.
   xplat_arch_uname
   # => x86_64 | aarch64
 DOC
-function xplat_arch_uname() {
+xplat_arch_uname() {
   uname -m
 }
 
@@ -61,13 +65,16 @@ Composes a target triple from its components: arch-vendor-os or arch-vendor-os-a
   xplat_target_triple "aarch64" "apple" "darwin"
   # => aarch64-apple-darwin
 DOC
-function xplat_target_triple() {
-  local arch="$1" vendor="$2" os="$3" abi="${4:-}"
+xplat_target_triple() {
+  __xplat_target_triple__arch="$1"
+  __xplat_target_triple__vendor="$2"
+  __xplat_target_triple__os="$3"
+  __xplat_target_triple__abi="${4:-}"
 
-  if [[ -n "$abi" ]]; then
-    echo "${arch}-${vendor}-${os}-${abi}"
+  if [ -n "$__xplat_target_triple__abi" ]; then
+    echo "${__xplat_target_triple__arch}-${__xplat_target_triple__vendor}-${__xplat_target_triple__os}-${__xplat_target_triple__abi}"
   else
-    echo "${arch}-${vendor}-${os}"
+    echo "${__xplat_target_triple__arch}-${__xplat_target_triple__vendor}-${__xplat_target_triple__os}"
   fi
 }
 
@@ -77,17 +84,15 @@ Returns the target triple for the current host.
   xplat_host_triple
   # => x86_64-unknown-linux-gnu | aarch64-apple-darwin
 DOC
-function xplat_host_triple() {
-  local arch os
+xplat_host_triple() {
+  __xplat_host_triple__arch="$(xplat_arch_uname)"
+  __xplat_host_triple__os="$(xplat_os)"
 
-  arch="$(xplat_arch_uname)"
-  os="$(xplat_os)"
-
-  case "$os" in
-    darwin) xplat_target_triple "$arch" "apple" "darwin" ;;
-    linux)  xplat_target_triple "$arch" "unknown" "linux" "gnu" ;;
+  case "$__xplat_host_triple__os" in
+    darwin) xplat_target_triple "$__xplat_host_triple__arch" "apple" "darwin" ;;
+    linux)  xplat_target_triple "$__xplat_host_triple__arch" "unknown" "linux" "gnu" ;;
     *)
-      error "No target triple mapping for OS: $os"
+      error "No target triple mapping for OS: $__xplat_host_triple__os"
       return 1
       ;;
   esac
@@ -101,65 +106,63 @@ then falls back to lib/xplat/build_targets.default.json.
   xplat_build_triples
   # => ["x86_64-apple-darwin","aarch64-apple-darwin","x86_64-unknown-linux-gnu","aarch64-unknown-linux-gnu"]
 DOC
-function xplat_build_triples() {
-  local targets
-  targets="$(__xplat__resolve_build_target_config)"
+xplat_build_triples() {
+  __xplat_build_triples__targets="$(__xplat__resolve_build_target_config)"
 
-  @reduce __xplat__concat_target_triples "$targets" "[]"
+  @reduce __xplat__concat_target_triples "$__xplat_build_triples__targets" "[]"
 }
 
-function __xplat__concat_target_triples() {
-  local acc="$1" target="$2"
-  local triples
-  triples="$(__xplat__expand_target "$target")"
-  @concat "$acc" "$triples"
+__xplat__concat_target_triples() {
+  __xplat__concat_target_triples__acc="$1"
+  __xplat__concat_target_triples__target="$2"
+  __xplat__concat_target_triples__triples="$(__xplat__expand_target "$__xplat__concat_target_triples__target")"
+  @concat "$__xplat__concat_target_triples__acc" "$__xplat__concat_target_triples__triples"
 }
 
-function __xplat__expand_target() {
-  local target="$1"
-  local vendor os abi archs
+__xplat__expand_target() {
+  __xplat__expand_target__target="$1"
 
-  vendor="$(@get "$target" '.vendor')"
-  os="$(@get "$target" '.os')"
-  abi="$(@get "$target" '.abi' '')"
-  archs="$(@get "$target" '.archs')"
+  __xplat__expand_target__vendor="$(@get "$__xplat__expand_target__target" '.vendor')"
+  __xplat__expand_target__os="$(@get "$__xplat__expand_target__target" '.os')"
+  __xplat__expand_target__abi="$(@get "$__xplat__expand_target__target" '.abi' '')"
+  __xplat__expand_target__archs="$(@get "$__xplat__expand_target__target" '.archs')"
 
-  @map __xplat__arch_to_triple "$archs" "$vendor" "$os" "$abi"
+  @map __xplat__arch_to_triple "$__xplat__expand_target__archs" "$__xplat__expand_target__vendor" "$__xplat__expand_target__os" "$__xplat__expand_target__abi"
 }
 
-function __xplat__arch_to_triple() {
-  local arch vendor="$2" os="$3" abi="$4"
-  local triple
+__xplat__arch_to_triple() {
+  __xplat__arch_to_triple__vendor="$2"
+  __xplat__arch_to_triple__os="$3"
+  __xplat__arch_to_triple__abi="$4"
 
-  arch="$(@get "$1" '.')"
+  __xplat__arch_to_triple__arch="$(@get "$1" '.')"
 
-  if @defined "$abi"; then
-    triple="$(xplat_target_triple "$arch" "$vendor" "$os" "$abi")"
+  if @defined "$__xplat__arch_to_triple__abi"; then
+    __xplat__arch_to_triple__triple="$(xplat_target_triple "$__xplat__arch_to_triple__arch" "$__xplat__arch_to_triple__vendor" "$__xplat__arch_to_triple__os" "$__xplat__arch_to_triple__abi")"
   else
-    triple="$(xplat_target_triple "$arch" "$vendor" "$os")"
+    __xplat__arch_to_triple__triple="$(xplat_target_triple "$__xplat__arch_to_triple__arch" "$__xplat__arch_to_triple__vendor" "$__xplat__arch_to_triple__os")"
   fi
 
-  @wrap "$triple"
+  @wrap "$__xplat__arch_to_triple__triple"
 }
 
-function __xplat__resolve_build_target_config() {
-  local manifest="${PROJ}/manifest.json"
-  local default_config="${SHELLOPS_DIR}/lib/xplat/build_targets.default.json"
+__xplat__resolve_build_target_config() {
+  __xplat__resolve_build_target_config__manifest="${PROJ}/manifest.json"
+  __xplat__resolve_build_target_config__default_config="${SHELLOPS_DIR}/lib/xplat/build_targets.default.json"
 
-  if [[ -f "$manifest" ]]; then
-    local manifest_json override
-    manifest_json="$(<"$manifest")"
-    override="$(@get "$manifest_json" '."build-targets"' 'null')"
-    if @defined "$override"; then
-      echo "$override"
+  if [ -f "$__xplat__resolve_build_target_config__manifest" ]; then
+    __xplat__resolve_build_target_config__manifest_json="$(cat "$__xplat__resolve_build_target_config__manifest")"
+    __xplat__resolve_build_target_config__override="$(@get "$__xplat__resolve_build_target_config__manifest_json" '."build-targets"' 'null')"
+    if @defined "$__xplat__resolve_build_target_config__override"; then
+      echo "$__xplat__resolve_build_target_config__override"
       return
     fi
   fi
 
-  if [[ ! -f "$default_config" ]]; then
-    error "Build targets config not found: $default_config"
+  if [ ! -f "$__xplat__resolve_build_target_config__default_config" ]; then
+    error "Build targets config not found: $__xplat__resolve_build_target_config__default_config"
     return 1
   fi
 
-  cat "$default_config"
+  cat "$__xplat__resolve_build_target_config__default_config"
 }
