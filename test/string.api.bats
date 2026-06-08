@@ -111,6 +111,24 @@ setup() {
   assert_output 'AnullB'
 }
 
+@test "string_replace_json: preserves empty segments at the edges" {
+  run string_replace_json ',a,' ',' '"-"'
+  assert_success
+  assert_output '-a-'
+}
+
+@test "string_replace_json: replaces adjacent markers" {
+  run string_replace_json 'a{{m}}{{m}}b' '{{m}}' '"X"'
+  assert_success
+  assert_output 'aXXb'
+}
+
+@test "string_replace_json: replacement containing the marker does not recurse" {
+  run string_replace_json 'a{{m}}b' '{{m}}' '"{{m}}!"'
+  assert_success
+  assert_output 'a{{m}}!b'
+}
+
 # ==========================================================================
 # string_replace_file
 # ==========================================================================

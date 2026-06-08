@@ -125,15 +125,25 @@ function @get() {
 }
 
 :<<'DOC'
-Decodes a single struct value to raw shell text (same as @get on root).
+Decodes a single struct value to raw shell text. Strings are emitted verbatim
+(unquoted); by default structured values pretty-print like `jq -r '.'`.
 
 Typical use: lines from @foreach / @reduce over array elements, where each
 string element is still JSON-quoted (e.g. "repo-name" -> repo-name).
 
-Usage: @unwrap "$fragment"
+An optional options object tunes the output via its "compact" setting (default
+false): when true, structured values (objects, arrays) render as compact
+single-line JSON while strings still pass through verbatim -- a value's natural
+one-line text form, e.g. for dropping into a template.
+
+Usage:
+  @unwrap "$fragment"
+  @unwrap "$struct" "$(@obj '.compact' true)"
 DOC
 function @unwrap() {
-  @get "$1" '.'
+  local json="$1" opts="${2:-}"
+  if [[ -z "$opts" ]]; then opts='{}'; fi
+  __structs__filter unwrap.jq -r --argjson opts "$opts" <<< "$json"
 }
 
 :<<'DOC'

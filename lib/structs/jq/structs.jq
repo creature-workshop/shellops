@@ -125,5 +125,12 @@ def take($n): .[0:$n];
 # Array with duplicates removed (sorted, per jq's unique).
 def uniq: unique;
 
+# Decodes a value to raw text. $opts.compact (default false): when true,
+# structured values (objects, arrays) render as compact single-line JSON;
+# strings are always verbatim and scalars (number/boolean/null) are identical
+# in both modes, so the default reproduces `jq -r '.'`.
+def unwrap($opts):
+  if ($opts.compact // false) and type != "string" then tojson else . end;
+
 # Values of an object (or elements of an array) as an array.
 def values: [.[]];

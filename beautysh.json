@@ -28,7 +28,7 @@
     "lib/graphql.api.sh",
     "lib/labels.api.sh",
     "lib/releases.api.sh",
-    "lib/string.api.sh",
+    "lib/string/api.sh",
     "lib/versions.api.sh",
     ".scripts",
     "*.bats",
