@@ -1,0 +1,218 @@
+#!/usr/bin/env bats
+
+setup() {
+  load helpers/setup.bash
+
+  import "$SHELLOPS_DIR/lib/testing/api.sh"
+}
+
+teardown() {
+  if [[ -n "${TEST_PROJ:-}" ]]; then
+    rm -rf "$TEST_PROJ"
+  fi
+  return 0
+}
+
+setup_proj() {
+  TEST_PROJ="$(mktemp -d)"
+  export PROJ="$TEST_PROJ"
+}
+
+make_file() {
+  local path="$1"
+  mkdir -p "$TEST_PROJ/$(dirname "$path")"
+  touch "$TEST_PROJ/$path"
+}
+
+# ==========================================================================
+# testing_areas_for_paths
+# ==========================================================================
+
+@test "areas_for_paths: single area matched by directory prefix" {
+  local areas='{"lib":{"paths":["lib"]}}'
+  local changed='["lib/foo.sh"]'
+
+  run testing_areas_for_paths "$areas" "$changed"
+  assert_success
+  assert_output '["lib"]'
+}
+
+@test "areas_for_paths: matches when an area path equals the file exactly" {
+  local areas='{"makefile":{"paths":["Makefile"]}}'
+  local changed='["Makefile"]'
+
+  run testing_areas_for_paths "$areas" "$changed"
+  assert_success
+  assert_output '["makefile"]'
+}
+
+@test "areas_for_paths: most specific nested area wins over a catch-all" {
+  local areas='{"all":{"paths":["lib"]},"structs":{"paths":["lib/structs"]}}'
+  local changed='["lib/structs/api.sh"]'
+
+  run testing_areas_for_paths "$areas" "$changed"
+  assert_success
+  assert_output '["structs"]'
+}
+
+@test "areas_for_paths: unions and sorts area names across files" {
+  local areas='{"lib":{"paths":["lib"]},"cli":{"paths":["cli"]}}'
+  local changed='["cli/run.sh","lib/foo.sh"]'
+
+  run testing_areas_for_paths "$areas" "$changed"
+  assert_success
+  assert_output '["cli","lib"]'
+}
+
+@test "areas_for_paths: ignores files that match no area" {
+  local areas='{"lib":{"paths":["lib"]}}'
+  local changed='["docs/readme.md","lib/foo.sh"]'
+
+  run testing_areas_for_paths "$areas" "$changed"
+  assert_success
+  assert_output '["lib"]'
+}
+
+@test "areas_for_paths: matches any of an area's multiple paths" {
+  local areas='{"dispatch":{"paths":["shell/ops","shell/action"]}}'
+  local changed='["shell/action/run.sh"]'
+
+  run testing_areas_for_paths "$areas" "$changed"
+  assert_success
+  assert_output '["dispatch"]'
+}
+
+# ==========================================================================
+# testing_tests_for_areas
+# ==========================================================================
+
+@test "tests_for_areas: unions test files per suite across areas" {
+  local areas='{"a":{"tests":{"bats":["test/a.bats"]}},"b":{"tests":{"bats":["test/b.bats"]}}}'
+  local names='["a","b"]'
+
+  run testing_tests_for_areas "$areas" "$names"
+  assert_success
+  assert_equal "$(jq -c '.bats' <<< "$output")" '["test/a.bats","test/b.bats"]'
+}
+
+@test "tests_for_areas: groups files by suite" {
+  local areas='{"a":{"tests":{"bats":["test/a.bats"],"go":["pkg/a_test.go"]}}}'
+  local names='["a"]'
+
+  run testing_tests_for_areas "$areas" "$names"
+  assert_success
+  assert_equal "$(jq -r '.bats[0]' <<< "$output")" "test/a.bats"
+  assert_equal "$(jq -r '.go[0]' <<< "$output")" "pkg/a_test.go"
+}
+
+@test "tests_for_areas: dedupes files shared within a suite" {
+  local areas='{"a":{"tests":{"bats":["test/shared.bats"]}},"b":{"tests":{"bats":["test/shared.bats"]}}}'
+  local names='["a","b"]'
+
+  run testing_tests_for_areas "$areas" "$names"
+  assert_success
+  assert_equal "$(jq -c '.bats' <<< "$output")" '["test/shared.bats"]'
+}
+
+@test "tests_for_areas: areas without tests contribute nothing" {
+  local areas='{"a":{"tests":{"bats":["test/a.bats"]}},"b":{"paths":["b"]}}'
+  local names='["a","b"]'
+
+  run testing_tests_for_areas "$areas" "$names"
+  assert_success
+  assert_output '{"bats":["test/a.bats"]}'
+}
+
+@test "tests_for_areas: omits suites whose union is empty" {
+  local areas='{"a":{"tests":{"bats":["test/a.bats"],"go":[]}}}'
+  local names='["a"]'
+
+  run testing_tests_for_areas "$areas" "$names"
+  assert_success
+  assert_output '{"bats":["test/a.bats"]}'
+}
+
+# ==========================================================================
+# testing_attach_tests
+# ==========================================================================
+
+@test "attach_tests: stem strategy matches centralized tests by source stem" {
+  setup_proj
+  make_file "lib/string.api.sh"
+  make_file "test/string.api.bats"
+
+  local areas='{"lib":{"paths":["lib"]}}'
+  local suites='{"bats":{"runner":"bats","root":"test","glob":"*.bats","match":["stem"]}}'
+
+  run testing_attach_tests "$areas" "$suites"
+  assert_success
+  assert_equal "$(jq -c '.lib.tests.bats' <<< "$output")" '["test/string.api.bats"]'
+}
+
+@test "attach_tests: stem strategy matches an extensionless source file" {
+  setup_proj
+  make_file "shell/pr-hygiene"
+  make_file "test/pr-hygiene.bats"
+
+  local areas='{"shell":{"paths":["shell"]}}'
+  local suites='{"bats":{"runner":"bats","root":"test","glob":"*.bats","match":["stem"]}}'
+
+  run testing_attach_tests "$areas" "$suites"
+  assert_success
+  assert_equal "$(jq -c '.shell.tests.bats' <<< "$output")" '["test/pr-hygiene.bats"]'
+}
+
+@test "attach_tests: colocate strategy finds tests under the area paths" {
+  setup_proj
+  make_file "pkg/parser/parser.go"
+  make_file "pkg/parser/parser_test.go"
+
+  local areas='{"parser":{"paths":["pkg/parser"]}}'
+  local suites='{"go":{"runner":"gotest","root":"","glob":"*_test.go","match":["colocate"]}}'
+
+  run testing_attach_tests "$areas" "$suites"
+  assert_success
+  assert_equal "$(jq -c '.parser.tests.go' <<< "$output")" '["pkg/parser/parser_test.go"]'
+}
+
+@test "attach_tests: preserves explicit overrides and unions derived tests" {
+  setup_proj
+  make_file "lib/string.api.sh"
+  make_file "test/string.api.bats"
+
+  local areas='{"lib":{"paths":["lib"],"tests":{"bats":["test/manual.bats"]}}}'
+  local suites='{"bats":{"runner":"bats","root":"test","glob":"*.bats","match":["stem"]}}'
+
+  run testing_attach_tests "$areas" "$suites"
+  assert_success
+  assert_equal "$(jq -c '.lib.tests.bats' <<< "$output")" '["test/manual.bats","test/string.api.bats"]'
+}
+
+@test "attach_tests: derives each suite independently" {
+  setup_proj
+  make_file "lib/string.api.sh"
+  make_file "test/string.api.bats"
+  make_file "pkg/parser/parser.go"
+  make_file "pkg/parser/parser_test.go"
+
+  local areas='{"lib":{"paths":["lib"]},"parser":{"paths":["pkg/parser"]}}'
+  local suites='{"bats":{"runner":"bats","root":"test","glob":"*.bats","match":["stem"]},"go":{"runner":"gotest","root":"","glob":"*_test.go","match":["colocate"]}}'
+
+  run testing_attach_tests "$areas" "$suites"
+  assert_success
+  assert_equal "$(jq -c '.lib.tests.bats' <<< "$output")" '["test/string.api.bats"]'
+  assert_equal "$(jq -c '.parser.tests.go' <<< "$output")" '["pkg/parser/parser_test.go"]'
+  assert_equal "$(jq -r '.lib.tests.go // "absent"' <<< "$output")" "absent"
+}
+
+@test "attach_tests: leaves tests empty when nothing matches" {
+  setup_proj
+  make_file "lib/foo.sh"
+
+  local areas='{"lib":{"paths":["lib"]}}'
+  local suites='{"bats":{"runner":"bats","root":"test","glob":"*.bats","match":["stem"]}}'
+
+  run testing_attach_tests "$areas" "$suites"
+  assert_success
+  assert_equal "$(jq -c '.lib.tests' <<< "$output")" '{}'
+}
