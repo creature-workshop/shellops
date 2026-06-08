@@ -50,7 +50,7 @@ Usage:
   forge_create_release "$options"
 DOC
 
-import "$SHELLOPS_DIR/lib/manifest.api.sh"
+import "$SHELLOPS_DIR/lib/manifest/api.sh"
 
 :<<'DOC'
 Returns the currently selected forge: "gitlab" or "forgejo".

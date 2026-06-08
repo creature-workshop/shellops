@@ -1674,6 +1674,67 @@ SCHEMA
   assert_failure
 }
 
+# ==========================================================================
+# @load
+# ==========================================================================
+
+__load_setup() {
+  LOAD_DIR="$(mktemp -d)"
+}
+
+__load_teardown() {
+  rm -rf "$LOAD_DIR"
+}
+
+@test "@load: reads and validates a JSON file" {
+  __load_setup
+  cat > "$LOAD_DIR/data.json" <<'JSON'
+{"name":"alice","age":30}
+JSON
+  cat > "$LOAD_DIR/s.json" <<'SCHEMA'
+{"type":"object","required":["name","age"],"properties":{"name":{"type":"string"},"age":{"type":"number"}}}
+SCHEMA
+
+  run @load "$LOAD_DIR/data.json" "$LOAD_DIR/s.json"
+  assert_success
+  assert_output '{"name":"alice","age":30}'
+  __load_teardown
+}
+
+@test "@load: schema validation failure" {
+  __load_setup
+  cat > "$LOAD_DIR/data.json" <<'JSON'
+{"name":"alice"}
+JSON
+  cat > "$LOAD_DIR/s.json" <<'SCHEMA'
+{"type":"object","required":["name","age"],"properties":{"name":{"type":"string"},"age":{"type":"number"}}}
+SCHEMA
+
+  run @load "$LOAD_DIR/data.json" "$LOAD_DIR/s.json"
+  assert_failure
+  assert_output --partial "missing required field 'age'"
+  __load_teardown
+}
+
+@test "@load: data file not found fails" {
+  run @load "/nonexistent/data.json" "/nonexistent/schema.json"
+  assert_failure
+  assert_output --partial "data file not found"
+}
+
+@test "@load: invalid JSON fails" {
+  __load_setup
+  printf 'not json' > "$LOAD_DIR/data.json"
+  cat > "$LOAD_DIR/s.json" <<'SCHEMA'
+{"type":"object"}
+SCHEMA
+
+  run @load "$LOAD_DIR/data.json" "$LOAD_DIR/s.json"
+  assert_failure
+  assert_output --partial "invalid JSON"
+  __load_teardown
+}
+
 @test "@from_codeblock: bare JSON compacts" {
   run @from_codeblock $'{\n  "a": 1\n}\n'
   assert_success

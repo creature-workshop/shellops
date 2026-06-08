@@ -13,7 +13,7 @@ DOC
 
 import \
   "$SHELLOPS_DIR/lib/versions.api.sh" \
-  "$SHELLOPS_DIR/lib/manifest.api.sh"
+  "$SHELLOPS_DIR/lib/manifest/api.sh"
 
 # Maps a prerelease channel to its order rank (dev<alpha<beta<rc). Unknown
 # channels rank 0. Backed by a struct literal read through @get, replacing the

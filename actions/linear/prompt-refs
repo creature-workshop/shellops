@@ -12,7 +12,7 @@ Skips if Blizz has already posted a prompt comment on this PR.
 DOC
 
 import \
-  "$SHELLOPS_DIR/lib/manifest.api.sh" \
+  "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh"
 
 __prompt_refs__MARKER="<!-- blizz:linear-prompt -->"

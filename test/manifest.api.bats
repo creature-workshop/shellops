@@ -6,7 +6,7 @@ setup() {
   TEST_PROJ="$(mktemp -d)"
   export PROJ="$TEST_PROJ"
 
-  import "$SHELLOPS_DIR/lib/manifest.api.sh"
+  import "$SHELLOPS_DIR/lib/manifest/api.sh"
 
   write_test_manifest
 }
@@ -18,6 +18,8 @@ teardown() {
 write_test_manifest() {
   cat > "$TEST_PROJ/manifest.json" <<'JSON'
 {
+  "name": "Test Project",
+  "description": "A test manifest for bats",
   "command-name": "testcli",
   "org": "test-org",
   "repo": "test-repo",
@@ -89,14 +91,23 @@ JSON
 @test "manifest_get: errors on null or missing field" {
   cat > "$TEST_PROJ/manifest.json" <<'JSON'
 {
-  "org": null
+  "name": "Test Project",
+  "description": "A test manifest for bats",
+  "org": null,
+  "repo": "test-repo",
+  "latest": "1.2.3-dev.1",
+  "stable": "1.2.0",
+  "naming": {
+    "major": "Big Release",
+    "minor": "Small Update"
+  }
 }
 JSON
-  __manifest_api_cache=()
+  __manifest_api_cache='{}'
 
   run manifest_get org
   assert_failure
-  assert_output --partial "null or missing"
+  assert_output --partial "Failed to read manifest.json key"
 }
 
 @test "manifest_get: caches value on repeated access" {
@@ -145,7 +156,7 @@ JSON
 
 @test "manifest_get: propagates function errors" {
   __labels_api__BASE_FILE="/nonexistent/labels.base.json"
-  __manifest_api_cache=()
+  __manifest_api_cache='{}'
 
   run manifest_get labels
   assert_failure

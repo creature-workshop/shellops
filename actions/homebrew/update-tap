@@ -2,7 +2,7 @@
 set -euo pipefail
 source "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/homebrew/api.sh"
-import "$SHELLOPS_DIR/lib/manifest.api.sh"
+import "$SHELLOPS_DIR/lib/manifest/api.sh"
 
 USAGE="$(cat <<EOF
 Generates a Homebrew formula and pushes it to a tap repository.

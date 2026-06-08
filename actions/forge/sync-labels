@@ -13,7 +13,7 @@ delegates CRUD to the forge selector in lib/forge/api.sh.
 DOC
 
 import \
-  "$SHELLOPS_DIR/lib/manifest.api.sh" \
+  "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/labels.api.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh"
 

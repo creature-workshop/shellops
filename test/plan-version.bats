@@ -24,8 +24,16 @@ teardown() {
 write_manifest() {
   cat > "$TEST_PROJ/manifest.json" <<JSON
 {
+  "name": "Test",
+  "description": "Test manifest for plan-version bats",
+  "org": "test-org",
+  "repo": "test-repo",
   "latest": "$1",
   "stable": "$1",
+  "naming": {
+    "major": "Major",
+    "minor": "Minor"
+  },
   "labels": {}
 }
 JSON

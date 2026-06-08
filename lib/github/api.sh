@@ -6,7 +6,7 @@ Mirrors the interface of the Forgejo backend (lib/forgejo/api.sh) but
 targets api.github.com.
 DOC
 
-import "$SHELLOPS_DIR/lib/manifest.api.sh"
+import "$SHELLOPS_DIR/lib/manifest/api.sh"
 import "$SHELLOPS_DIR/lib/http.api.sh"
 
 __github_api__BASE="https://api.github.com"

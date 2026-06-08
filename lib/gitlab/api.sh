@@ -41,7 +41,7 @@ DOC
 
 import \
   "$SHELLOPS_DIR/lib/forge/base.sh" \
-  "$SHELLOPS_DIR/lib/manifest.api.sh" \
+  "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/http.api.sh" \
   "$SHELLOPS_DIR/lib/graphql.api.sh"
 
