@@ -1,6 +1,7 @@
 {
   "include": [
     "lib/bump.api.sh",
+    "lib/markdown/api.sh",
     "lib/string/api.sh",
     "lib/versions.api.sh",
     "lib/xplat/api.sh",
