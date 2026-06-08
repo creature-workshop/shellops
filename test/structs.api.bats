@@ -1231,6 +1231,42 @@ is_at_even_index() {
   assert_output '{}'
 }
 
+@test "@merge: arrays replace by default" {
+  run @merge '{"t":["a"]}' '{"t":["c"]}'
+  assert_success
+  assert_output '{"t":["c"]}'
+}
+
+@test "@merge: arrays union de-dupes and sorts on conflict" {
+  run @merge '{"t":["b","a"]}' '{"t":["a","c"]}' "$(@obj '.arrays' union)"
+  assert_success
+  assert_output '{"t":["a","b","c"]}'
+}
+
+@test "@merge: arrays concat keeps duplicates and order" {
+  run @merge '{"t":["a"]}' '{"t":["a","b"]}' "$(@obj '.arrays' concat)"
+  assert_success
+  assert_output '{"t":["a","a","b"]}'
+}
+
+@test "@merge: explicit replace strategy matches the default" {
+  run @merge '{"t":["a"]}' '{"t":["c"]}' "$(@obj '.arrays' replace)"
+  assert_success
+  assert_output '{"t":["c"]}'
+}
+
+@test "@merge: union only unions matching keys, others pass through" {
+  run @merge '{"t":["a"],"keep":1}' '{"t":["b"],"add":2}' "$(@obj '.arrays' union)"
+  assert_success
+  assert_output '{"t":["a","b"],"keep":1,"add":2}'
+}
+
+@test "@merge: nounset-safe when called without an options object" {
+  run bash -c "source \"\$SHELLOPS_DIR/.envrc\"; import \"\$SHELLOPS_DIR/lib/structs/api.sh\"; set -u; @merge '{\"a\":1}' '{\"b\":2}'"
+  assert_success
+  assert_output '{"a":1,"b":2}'
+}
+
 # ==========================================================================
 # @deepmerge
 # ==========================================================================
@@ -1251,6 +1287,61 @@ is_at_even_index() {
   run @merge '{"a":{"x":1}}' '{"a":{"y":2}}'
   assert_success
   assert_output '{"a":{"y":2}}'
+}
+
+@test "@deepmerge: nested arrays replace by default" {
+  run @deepmerge '{"a":{"t":["x"]}}' '{"a":{"t":["y"]}}'
+  assert_success
+  assert_output '{"a":{"t":["y"]}}'
+}
+
+@test "@deepmerge: union applies to nested arrays at any depth" {
+  run @deepmerge '{"a":{"t":["x"]}}' '{"a":{"t":["y","x"]}}' "$(@obj '.arrays' union)"
+  assert_success
+  assert_output '{"a":{"t":["x","y"]}}'
+}
+
+@test "@deepmerge: nounset-safe when called without an options object" {
+  run bash -c "source \"\$SHELLOPS_DIR/.envrc\"; import \"\$SHELLOPS_DIR/lib/structs/api.sh\"; set -u; @deepmerge '{\"a\":{\"x\":1}}' '{\"a\":{\"y\":2}}'"
+  assert_success
+  assert_output '{"a":{"x":1,"y":2}}'
+}
+
+# ==========================================================================
+# @option / @option_is
+# ==========================================================================
+
+@test "@option: returns a present value" {
+  run @option '{"arrays":"union"}' arrays replace
+  assert_success
+  assert_output 'union'
+}
+
+@test "@option: falls back to default when absent" {
+  run @option '{}' arrays replace
+  assert_success
+  assert_output 'replace'
+}
+
+@test "@option: falls back to default when null" {
+  run @option '{"arrays":null}' arrays replace
+  assert_success
+  assert_output 'replace'
+}
+
+@test "@option_is: true when the option matches" {
+  run @option_is '{"arrays":"union"}' arrays union
+  assert_success
+}
+
+@test "@option_is: false when the option differs" {
+  run @option_is '{"arrays":"concat"}' arrays union
+  assert_failure
+}
+
+@test "@option_is: false when the option is absent" {
+  run @option_is '{}' arrays union
+  assert_failure
 }
 
 # ==========================================================================
