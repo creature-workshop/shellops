@@ -1,2 +1,3 @@
-# Object as an array of {key, value} entries.
-[to_entries[]]
+# Entrypoint: object as an array of {key, value} entries.
+include "structs";
+entries

@@ -1,2 +1,3 @@
-# All but the last element of an array.
-.[:-1]
+# Entrypoint: all but the last element of an array.
+include "structs";
+init

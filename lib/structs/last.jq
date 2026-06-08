@@ -1,2 +1,3 @@
-# Last element of an array.
-.[-1]
+# Entrypoint: last element of an array.
+include "structs";
+last
