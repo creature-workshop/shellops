@@ -206,6 +206,31 @@ function @obj() {
 }
 
 :<<'DOC'
+Reads an option from an options object by bare key, falling back to <default>
+when the key is absent or null.
+
+This is the reader half of the options-object pattern: callers build an options
+object with @obj (e.g. @obj '.arrays' union) and read individual toggles here,
+so a verb's switches stay in one named, defaulted place as they grow.
+
+Usage: @option "$opts" "<key>" "<default>"
+DOC
+function @option() {
+  @get "$1" "$2" "${3:-}"
+}
+
+:<<'DOC'
+Predicate for the options-object pattern: succeeds when the option at <key>
+equals <value>. An absent or null option never matches.
+
+Usage:
+  if @option_is "$opts" arrays union; then ...
+DOC
+function @option_is() {
+  [[ "$(@get "$1" "$2" "")" == "${3:-}" ]]
+}
+
+:<<'DOC'
 Construct a struct array from variadic elements.
 
 Usage: @arr "val1" "val2" ...
@@ -657,22 +682,36 @@ function @unique() {
 :<<'DOC'
 Shallow-merges two struct objects. Right-side wins on key conflicts.
 
-Usage: @merge "$object_a" "$object_b"
+An optional options object tunes how same-key arrays combine via its "arrays"
+setting ("replace" (default) | "concat" | "union"); omit it for right-wins.
+
+Usage:
+  @merge "$object_a" "$object_b"
+  @merge "$object_a" "$object_b" "$(@obj '.arrays' union)"
 DOC
 function @merge() {
-  local a="$1" b="$2"
-  __structs__filter merge.jq -cn --argjson a "$a" --argjson b "$b"
+  local a="$1" b="$2" opts="${3:-}"
+  if [[ -z "$opts" ]]; then opts='{}'; fi
+  __structs__filter merge.jq -cn \
+    --argjson a "$a" --argjson b "$b" --argjson opts "$opts" --arg depth shallow
 }
 
 :<<'DOC'
-Recursively merges two struct objects (jq's `*`): nested objects are merged,
-while right-side scalars and arrays win.
+Recursively merges two struct objects: nested objects are merged, while
+right-side scalars win. With the default options this matches jq's `*`.
 
-Usage: @deepmerge "$object_a" "$object_b"
+An optional options object tunes how same-key arrays combine via its "arrays"
+setting ("replace" (default) | "concat" | "union"), at any nesting depth.
+
+Usage:
+  @deepmerge "$object_a" "$object_b"
+  @deepmerge "$object_a" "$object_b" "$(@obj '.arrays' union)"
 DOC
 function @deepmerge() {
-  local a="$1" b="$2"
-  __structs__filter deepmerge.jq -cn --argjson a "$a" --argjson b "$b"
+  local a="$1" b="$2" opts="${3:-}"
+  if [[ -z "$opts" ]]; then opts='{}'; fi
+  __structs__filter merge.jq -cn \
+    --argjson a "$a" --argjson b "$b" --argjson opts "$opts" --arg depth deep
 }
 
 :<<'DOC'
