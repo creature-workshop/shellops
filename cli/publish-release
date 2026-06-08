@@ -44,14 +44,13 @@ function main() {
   parse_args "$@"
   require_token
 
-  local tag title body prerelease
-  local -A version
+  local tag title body prerelease version
 
   tag="v$(manifest_get latest)"
-  parse_version "$tag" version
+  version="$(parse_version "$tag")"
 
   prerelease=false
-  if [[ -n "${version[pre_type]}" ]]; then
+  if [[ -n "$(@get "$version" '.pre_type' '')" ]]; then
     prerelease=true
   fi
 

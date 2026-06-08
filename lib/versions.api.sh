@@ -1,62 +1,61 @@
-#!/usr/bin/env bash
+#!/bin/sh
 
 : <<'DOC'
 API for working with semver versions and git tags.
-DOC
 
-: <<'DOC'
-Maps prerelease indicators to their relative importance. Higher number means
-higher precedence.
+POSIX sh-clean (no local/[[ ]]/(( ))/arrays): the file may be sourced into the
+POSIX-targeted interpreter/emit path. Structured data (parsed versions, the
+prerelease-precedence ladder) is expressed through the structs API rather than
+bash associative arrays, so the backend stays swappable.
 DOC
-declare -gA __versions_api__precedence=(
-  [dev]=0
-  [alpha]=1
-  [beta]=2
-  [rc]=3
-)
 
 # ============================================================================
 # Parsing
 # ============================================================================
 
 : <<'DOC'
-  Parses a semver string into its components using a nameref to an associative array.
+Parses a semver string into a version struct on stdout.
 
-  Usage:
-    local -A version
-    parse_version "1.2.3-alpha.4" version
+The struct mirrors the old associative-array keys; read fields with @get:
 
-    echo "${version[major]}"      # 1
-    echo "${version[minor]}"      # 2
-    echo "${version[patch]}"      # 3
-    echo "${version[pre_type]}"   # alpha
-    echo "${version[pre_inc]}"    # 4
+  ver="$(parse_version "1.2.3-alpha.4")"
+  @get "$ver" '.major'      # 1
+  @get "$ver" '.minor'      # 2
+  @get "$ver" '.patch'      # 3
+  @get "$ver" '.pre_type'   # alpha
+  @get "$ver" '.pre_inc'    # 4
+
+Warns and returns non-zero when the input is not valid project semver.
 DOC
-function parse_version() {
-  local __ver__="$1"
-  local -n __result__=$2
-  local major minor patch pre_type="" pre_inc=""
-
-  if ! is_valid_semver "$__ver__"; then
-    warn "'$__ver__' is not a valid semver version for this project"
+parse_version() {
+  if ! is_valid_semver "$1"; then
+    warn "'$1' is not a valid semver version for this project"
     return 1
   fi
 
-  major="${__ver__%%.*}"; __ver__="${__ver__#*.}"
-  minor="${__ver__%%.*}"; __ver__="${__ver__#*.}"
-  patch="${__ver__%%-*}"
+  __parse_version__rest="$1"
+  __parse_version__major="${__parse_version__rest%%.*}"
+  __parse_version__rest="${__parse_version__rest#*.}"
+  __parse_version__minor="${__parse_version__rest%%.*}"
+  __parse_version__rest="${__parse_version__rest#*.}"
+  __parse_version__patch="${__parse_version__rest%%-*}"
 
-  if [[ "$__ver__" == *-* ]]; then
-    local pre="${__ver__#*-}"
-    pre_type="${pre%%.*}"
-    pre_inc="${pre##*.}"
-  fi
+  __parse_version__pre_type=""
+  __parse_version__pre_inc=""
+  case "$__parse_version__rest" in
+    *-*)
+      __parse_version__pre="${__parse_version__rest#*-}"
+      __parse_version__pre_type="${__parse_version__pre%%.*}"
+      __parse_version__pre_inc="${__parse_version__pre##*.}"
+      ;;
+  esac
 
-  __result__[major]="$major"
-  __result__[minor]="$minor"
-  __result__[patch]="$patch"
-  __result__[pre_type]="$pre_type"
-  __result__[pre_inc]="$pre_inc"
+  @obj \
+    '.major' "$__parse_version__major" \
+    '.minor' "$__parse_version__minor" \
+    '.patch' "$__parse_version__patch" \
+    '.pre_type' "$__parse_version__pre_type" \
+    '.pre_inc' "$__parse_version__pre_inc"
 }
 
 # ============================================================================
@@ -64,17 +63,17 @@ function parse_version() {
 # ============================================================================
 
 : <<'DOC'
-Checks whether the provided string is valid project semver
-DOC
-function is_valid_semver() {
-  local version="$1"
-  local regex_semver='^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z]+(\.[0-9]+)?)?$'
-  local regex_semver_git_tag="^v${regex_semver#^}"  # ^v[0-9]+...
+Checks whether the provided string is valid project semver.
 
-  [[
-    "$version" =~ $regex_semver ||
-    "$version" =~ $regex_semver_git_tag
-  ]]
+This is the canonical project semver pattern. An optional leading 'v' (git tag
+form) is accepted, plus an optional prerelease channel and increment.
+
+TODO(OPS-237): builtins/semver.op.sh duplicates this pattern; have it reuse
+this checker once the op-loading path can depend on the POSIX versions API.
+DOC
+is_valid_semver() {
+  printf '%s' "$1" \
+    | grep -Eq '^v?[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z]+(\.[0-9]+)?)?$'
 }
 
 : <<'DOC'
@@ -86,10 +85,9 @@ Example:
 - 12.20.0-alpha.1 -> false
 - 1.0.0-rc.20 -> false
 DOC
-function is_release_version() {
-  local -A version
-  parse_version "$1" version
-  [[ -z "${version[pre_type]}" ]]
+is_release_version() {
+  __is_release_version__parsed="$(parse_version "$1")" || __is_release_version__parsed='{}'
+  [ -z "$(@get "$__is_release_version__parsed" '.pre_type' '')" ]
 }
 
 : <<'DOC'
@@ -103,18 +101,18 @@ Example:
 - 1.4.3-alpha.1 -> alpha
 - etc
 DOC
-function get_release_type() {
-  local -A ver
-  parse_version "$1" ver
+get_release_type() {
+  __get_release_type__parsed="$(parse_version "$1")" || __get_release_type__parsed='{}'
 
-  if [[ -n "${ver[pre_type]}" ]]; then
-    echo "${ver[pre_type]}"
+  __get_release_type__pre_type="$(@get "$__get_release_type__parsed" '.pre_type' '')"
+  if [ -n "$__get_release_type__pre_type" ]; then
+    echo "$__get_release_type__pre_type"
     return
   fi
 
-  if ((ver[patch] > 0)); then
+  if [ "$(@get "$__get_release_type__parsed" '.patch' 0)" -gt 0 ]; then
     echo "patch"
-  elif ((ver[minor] > 0)); then
+  elif [ "$(@get "$__get_release_type__parsed" '.minor' 0)" -gt 0 ]; then
     echo "minor"
   else
     echo "major"
@@ -124,6 +122,14 @@ function get_release_type() {
 # ============================================================================
 # Confidence gate
 # ============================================================================
+
+: <<'DOC'
+Maps a prerelease channel to its precedence rank (higher means more confident).
+Unknown channels rank 0. Backed by a struct literal read through the structs API.
+DOC
+__versions_api__precedence() {
+  @get '{"dev":0,"alpha":1,"beta":2,"rc":3}' "$1" 0
+}
 
 : <<'DOC'
 Returns 0 if the version's prerelease channel is at or above the given
@@ -136,20 +142,16 @@ Usage:
   version_meets_confidence "1.0.0-alpha.2" "beta"   # -> 1 (false)
   version_meets_confidence "1.0.0" "beta"            # -> 0 (true, stable)
 DOC
-function version_meets_confidence() {
-  local version="$1" threshold="$2"
-  local -A ver
+version_meets_confidence() {
+  __version_meets_confidence__parsed="$(parse_version "$1")" || return 1
 
-  parse_version "$version" ver || return 1
-
-  if [[ -z "${ver[pre_type]}" ]]; then
+  __version_meets_confidence__pre_type="$(@get "$__version_meets_confidence__parsed" '.pre_type' '')"
+  if [ -z "$__version_meets_confidence__pre_type" ]; then
     return 0
   fi
 
-  local ver_prec="${__versions_api__precedence[${ver[pre_type]}]:-0}"
-  local gate_prec="${__versions_api__precedence[$threshold]:-0}"
-
-  (( ver_prec >= gate_prec ))
+  [ "$(__versions_api__precedence "$__version_meets_confidence__pre_type")" \
+    -ge "$(__versions_api__precedence "$2")" ]
 }
 
 # ============================================================================
@@ -163,92 +165,87 @@ function version_meets_confidence() {
 
   Returns: -1 if left > right, 1 if left < right, 0 if equal.
 DOC
-function compare_versions() {
-  local -A left right
-  local result
-
-  if [[ -z "$1" && -n "$2" ]]; then
-    echo 1
+compare_versions() {
+  if [ -z "$1" ] && [ -n "$2" ]; then
+    printf '%s\n' 1
     return
-  elif [[ -n "$1" && -z "$2" ]]; then
-    echo -1
+  elif [ -n "$1" ] && [ -z "$2" ]; then
+    printf '%s\n' -1
     return
-  elif [[ -z "$1" && -z "$2" ]]; then
-    echo 0
+  elif [ -z "$1" ] && [ -z "$2" ]; then
+    printf '%s\n' 0
     return
   fi
 
-  parse_version "$1" left
-  parse_version "$2" right
+  __compare_versions__left="$(parse_version "$1")"
+  __compare_versions__right="$(parse_version "$2")"
 
-  # Compare major.minor.patch
-  # Major
-  result="$(__versions_api__compare_components "${left[major]}" "${right[major]}")"
-  if [[ "$result" -ne 0 ]]; then
-    echo "$result"
+  __compare_versions__result="$(__versions_api__compare_components \
+    "$(@get "$__compare_versions__left" '.major')" "$(@get "$__compare_versions__right" '.major')")"
+  if [ "$__compare_versions__result" -ne 0 ]; then
+    printf '%s\n' "$__compare_versions__result"
     return
   fi
 
-  # Minor
-  result="$(__versions_api__compare_components "${left[minor]}" "${right[minor]}")"
-  if [[ "$result" -ne 0 ]]; then
-    echo "$result"
+  __compare_versions__result="$(__versions_api__compare_components \
+    "$(@get "$__compare_versions__left" '.minor')" "$(@get "$__compare_versions__right" '.minor')")"
+  if [ "$__compare_versions__result" -ne 0 ]; then
+    printf '%s\n' "$__compare_versions__result"
     return
   fi
 
-  # Patch
-  result="$(__versions_api__compare_components "${left[patch]}" "${right[patch]}")"
-  if [[ "$result" -ne 0 ]]; then
-    echo "$result"
+  __compare_versions__result="$(__versions_api__compare_components \
+    "$(@get "$__compare_versions__left" '.patch')" "$(@get "$__compare_versions__right" '.patch')")"
+  if [ "$__compare_versions__result" -ne 0 ]; then
+    printf '%s\n' "$__compare_versions__result"
     return
   fi
 
-  # Compare pre-release (release > prerelease)
-  __versions_api__compare_prerelease left right
+  __versions_api__compare_prerelease "$__compare_versions__left" "$__compare_versions__right"
 }
 
-function __versions_api__compare_components() {
-  local left="$1" right="$2"
-
-  if (( left > right )); then
-    echo -1
-  elif (( left < right )); then
-    echo 1
+__versions_api__compare_components() {
+  if [ "$1" -gt "$2" ]; then
+    printf '%s\n' -1
+  elif [ "$1" -lt "$2" ]; then
+    printf '%s\n' 1
   else
-    echo 0
+    printf '%s\n' 0
   fi
 }
 
-function __versions_api__compare_prerelease_type() {
-  local left_type="$1" right_type="$2"
+__versions_api__compare_prerelease_type() {
+  __versions_api__compare_prerelease_type__left="$1"
+  __versions_api__compare_prerelease_type__right="$2"
 
-  # Release (empty pre_type) > prerelease
-  if [[ -z "$left_type" && -n "$right_type" ]]; then
-    echo -1
-  elif [[ -n "$left_type" && -z "$right_type" ]]; then
-    echo 1
-  elif [[ -z "$left_type" && -z "$right_type" ]]; then
-    echo 0
+  if [ -z "$__versions_api__compare_prerelease_type__left" ] && [ -n "$__versions_api__compare_prerelease_type__right" ]; then
+    printf '%s\n' -1
+  elif [ -n "$__versions_api__compare_prerelease_type__left" ] && [ -z "$__versions_api__compare_prerelease_type__right" ]; then
+    printf '%s\n' 1
+  elif [ -z "$__versions_api__compare_prerelease_type__left" ] && [ -z "$__versions_api__compare_prerelease_type__right" ]; then
+    printf '%s\n' 0
   else
-    # Compare by precedence
-    local left_prec="${__versions_api__precedence[$left_type]:-0}"
-    local right_prec="${__versions_api__precedence[$right_type]:-0}"
-    __versions_api__compare_components "$left_prec" "$right_prec"
+    __versions_api__compare_components \
+      "$(__versions_api__precedence "$__versions_api__compare_prerelease_type__left")" \
+      "$(__versions_api__precedence "$__versions_api__compare_prerelease_type__right")"
   fi
 }
 
-function __versions_api__compare_prerelease() {
-  local -n _left="$1" _right="$2"
-  local result
+__versions_api__compare_prerelease() {
+  __versions_api__compare_prerelease__left="$1"
+  __versions_api__compare_prerelease__right="$2"
 
-  result="$(__versions_api__compare_prerelease_type "${_left[pre_type]}" "${_right[pre_type]}")"
-  if [[ "$result" -ne 0 ]]; then
-    echo "$result"
+  __versions_api__compare_prerelease__result="$(__versions_api__compare_prerelease_type \
+    "$(@get "$__versions_api__compare_prerelease__left" '.pre_type' '')" \
+    "$(@get "$__versions_api__compare_prerelease__right" '.pre_type' '')")"
+  if [ "$__versions_api__compare_prerelease__result" -ne 0 ]; then
+    printf '%s\n' "$__versions_api__compare_prerelease__result"
     return
   fi
 
-  # Same type, compare increment
-  __versions_api__compare_components "${_left[pre_inc]}" "${_right[pre_inc]}"
+  __versions_api__compare_components \
+    "$(@get "$__versions_api__compare_prerelease__left" '.pre_inc' 0)" \
+    "$(@get "$__versions_api__compare_prerelease__right" '.pre_inc' 0)"
 }
 
 # ============================================================================
@@ -261,14 +258,11 @@ function __versions_api__compare_prerelease() {
   If there is no previous tag, this returns "0.0.0". Otherwise, it will get the current tag
   with the leading 'v' stripped.
 DOC
-function latest_version() {
-  local latest_tag semver
-
-  latest_tag="$(git describe --tags --abbrev=0 2>/dev/null || echo "v0.0.0")"
+latest_version() {
+  __latest_version__tag="$(git describe --tags --abbrev=0 2>/dev/null || echo "v0.0.0")"
 
   # Strip leading 'v' if there is one
-  semver="${latest_tag#v}"
-  echo "$semver"
+  echo "${__latest_version__tag#v}"
 }
 
 : <<'DOC'
@@ -276,14 +270,11 @@ function latest_version() {
   Matches tags like v1.0.0, v0.5.0 but not v1.0.0-alpha or v1.0.0-rc1.
   Returns the version without the 'v' prefix, or empty string if no release tags exist.
 DOC
-function latest_release_version() {
-  local latest_tag semver
-
-  latest_tag="$(git tag --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -1)"
+latest_release_version() {
+  __latest_release_version__tag="$(git tag --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -1)"
 
   # Strip leading 'v' if there is one
-  semver="${latest_tag#v}"
-  echo "$semver"
+  echo "${__latest_release_version__tag#v}"
 }
 
 : <<'DOC'
@@ -291,14 +282,11 @@ function latest_release_version() {
   Matches tags like v1.0.0-alpha, v1.0.0-rc1, v0.5.0-beta.1
   Returns the version without the 'v' prefix, or empty string if no pre-release tags exist.
 DOC
-function latest_prerelease_version() {
-  local latest_tag semver
-
-  latest_tag="$(git tag --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+-' | head -1)"
+latest_prerelease_version() {
+  __latest_prerelease_version__tag="$(git tag --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+-' | head -1)"
 
   # Strip leading 'v' if there is one
-  semver="${latest_tag#v}"
-  echo "$semver"
+  echo "${__latest_prerelease_version__tag#v}"
 }
 
 : <<'DOC'
@@ -306,67 +294,70 @@ function latest_prerelease_version() {
   Matches tags like v0.0.1, v0.5.0 but not v0.1.0-alpha.
   Returns the version without the 'v' prefix, or empty string if no v0.x.x release tags exist.
 DOC
-function latest_zero_version() {
-  local latest_tag semver
-
-  latest_tag="$(git tag --sort=-v:refname | grep -E '^v0\.[0-9]+\.[0-9]+$' | head -1)"
+latest_zero_version() {
+  __latest_zero_version__tag="$(git tag --sort=-v:refname | grep -E '^v0\.[0-9]+\.[0-9]+$' | head -1)"
 
   # Strip leading 'v' if there is one
-  semver="${latest_tag#v}"
-  echo "$semver"
+  echo "${__latest_zero_version__tag#v}"
 }
 
-
-:<<'DOC'
+: <<'DOC'
 Returns a JSON array of commit objects between two tags.
-Each object contains {hash, message}.
+Each object contains {hash, message, pr_number}.
 
 Usage: list_commits "v0.0.1-dev.1" "v0.0.1-dev.2"
 DOC
-function list_commits() {
-  local begin="$1" end="$2"
-  local pr_rgx="\#([0-9]+)"
+list_commits() {
+  __list_commits__begin="$1"
+  __list_commits__end="$2"
 
-  local lines objects
-
-  lines="$(git log --oneline --no-merges "${begin}..${end}")"
-  if [[ -z "$lines" ]]; then
+  __list_commits__lines="$(git log --oneline --no-merges "${__list_commits__begin}..${__list_commits__end}")"
+  if [ -z "$__list_commits__lines" ]; then
     echo "[]"
     return
   fi
 
-  objects="[]"
-  while IFS= read -r line; do
-    local hash="${line%% *}"
-    local message="${line#* }"
-    local pr_number="null"
+  # Pipe into the loop (no here-strings/process substitution) and echo the
+  # accumulated array from inside the subshell so it reaches stdout.
+  printf '%s\n' "$__list_commits__lines" | {
+    objects="[]"
+    while IFS= read -r line; do
+      hash="${line%% *}"
+      message="${line#* }"
+      pr_number="$(__versions_api__extract_pr_number "$message")"
 
-    if [[ "$message" =~ $pr_rgx ]]; then
-      pr_number="${BASH_REMATCH[1]}"
-    fi
-
-    objects="$(@push "$objects" "$(
-      @set "{}" \
-        '.hash' "$hash" \
-        '.message' "$message" \
-        '.pr_number' "$pr_number"
-    )")"
-  done <<< "$lines"
-
-  echo "$objects"
+      objects="$(@push "$objects" "$(
+        @set '{}' \
+          '.hash' "$hash" \
+          '.message' "$message" \
+          '.pr_number' "$pr_number"
+      )")"
+    done
+    printf '%s\n' "$objects"
+  }
 }
 
-:<<'DOC'
+# Extracts the first "#<n>" PR reference from a commit message, echoing the
+# bare number. Echoes the JSON token "null" when no reference is present.
+__versions_api__extract_pr_number() {
+  __versions_api__extract_pr_number__match="$(printf '%s' "$1" | grep -oE '#[0-9]+' | head -n1)"
+  if [ -n "$__versions_api__extract_pr_number__match" ]; then
+    printf '%s' "${__versions_api__extract_pr_number__match#\#}"
+  else
+    printf 'null'
+  fi
+}
+
+: <<'DOC'
 Finds the tag immediately before the given tag in git history.
 
 Usage: previous_tag "v0.0.1-dev.3"  # -> "v0.0.1-dev.2"
 DOC
-function previous_tag() {
-  local current="${1:-HEAD}"
-  git describe --tags --abbrev=0 "${current}^" 2>/dev/null
+previous_tag() {
+  git describe --tags --abbrev=0 "${1:-HEAD}^" 2>/dev/null
 }
 
-:<<'DOC'
+: <<'DOC'
 Finds the most recent tag in the same release channel as the given tag.
 
 Channels group tags by their release type:
@@ -381,33 +372,27 @@ Usage: previous_channel_tag "v2.0.3"         # -> "v2.0.2"
        previous_channel_tag "v3.0.1-dev.2"   # -> "v3.0.1-dev.1"
        previous_channel_tag "v2.1.0"         # -> "v2.0.0"
 DOC
-function previous_channel_tag() {
-  local current="$1"
-  local stripped="${current#v}"
-  # shellcheck disable=SC2034
-  local -A cur
-  parse_version "$stripped" cur
+previous_channel_tag() {
+  __previous_channel_tag__current="$1"
+  __previous_channel_tag__stripped="${__previous_channel_tag__current#v}"
+  __previous_channel_tag__parsed="$(parse_version "$__previous_channel_tag__stripped")"
+  __previous_channel_tag__type="$(get_release_type "$__previous_channel_tag__stripped")"
 
-  local release_type
-  release_type="$(get_release_type "$stripped")"
+  git tag --sort=-v:refname | {
+    while IFS= read -r tag; do
+      [ -z "$tag" ] && continue
+      is_valid_semver "$tag" || continue
+      [ "$(compare_versions "${tag#v}" "$__previous_channel_tag__stripped")" = "1" ] || continue
 
-  local tag
-  while IFS= read -r tag; do
-    [[ -z "$tag" ]] && continue
-    is_valid_semver "$tag" || continue
-
-    local cmp
-    cmp="$(compare_versions "${tag#v}" "$stripped")"
-    [[ "$cmp" != "1" ]] && continue
-
-    if __versions_api__is_same_channel "${tag#v}" cur "$release_type"; then
-      echo "$tag"
-      return
-    fi
-  done < <(git tag --sort=-v:refname)
+      if __versions_api__is_same_channel "${tag#v}" "$__previous_channel_tag__parsed" "$__previous_channel_tag__type"; then
+        printf '%s\n' "$tag"
+        break
+      fi
+    done
+  }
 }
 
-:<<'DOC'
+: <<'DOC'
 Tag to diff against when generating release notes.
 
 For a stable release (no prerelease suffix), delegates to previous_channel_tag.
@@ -427,82 +412,87 @@ Usage: get_relevant_baseline_tag "v3.6.7-dev.9"  # -> v3.6.7-dev.8
        get_relevant_baseline_tag "v3.6.7-dev.1"  # -> v3.6.6
        get_relevant_baseline_tag "v4.0.0"        # -> v3.0.0
 DOC
-function get_relevant_baseline_tag() {
-  local current="$1"
-  local stripped="${current#v}"
-  local -A cur
+get_relevant_baseline_tag() {
+  __get_relevant_baseline_tag__current="$1"
+  __get_relevant_baseline_tag__stripped="${__get_relevant_baseline_tag__current#v}"
+  __get_relevant_baseline_tag__parsed="$(parse_version "$__get_relevant_baseline_tag__stripped")" || return 1
 
-  parse_version "$stripped" cur || return 1
-
-  if is_release_version "$stripped"; then
-    previous_channel_tag "$current"
+  if is_release_version "$__get_relevant_baseline_tag__stripped"; then
+    previous_channel_tag "$__get_relevant_baseline_tag__current"
     return
   fi
 
   # Prefer same-channel baseline (e.g. alpha.1 for alpha.2), falling back
   # to cross-channel within the same target release (e.g. alpha.8 for rc.1
   # when no earlier rc exists).
-  local same_channel
-  same_channel="$(previous_channel_tag "$current")"
-  if [[ -n "$same_channel" ]]; then
-    echo "$same_channel"
+  __get_relevant_baseline_tag__same_channel="$(previous_channel_tag "$__get_relevant_baseline_tag__current")"
+  if [ -n "$__get_relevant_baseline_tag__same_channel" ]; then
+    printf '%s\n' "$__get_relevant_baseline_tag__same_channel"
     return
   fi
 
-  local tag cmp
-  while IFS= read -r tag; do
-    [[ -z "$tag" ]] && continue
-    is_valid_semver "$tag" || continue
-    cmp="$(compare_versions "${tag#v}" "$stripped")"
-    [[ "$cmp" == "1" ]] || continue
-    __versions_api__is_same_target_release "${tag#v}" cur || continue
-    echo "$tag"
+  __get_relevant_baseline_tag__match="$(
+    git tag --sort=-v:refname | {
+      while IFS= read -r tag; do
+        [ -z "$tag" ] && continue
+        is_valid_semver "$tag" || continue
+        [ "$(compare_versions "${tag#v}" "$__get_relevant_baseline_tag__stripped")" = "1" ] || continue
+        __versions_api__is_same_target_release "${tag#v}" "$__get_relevant_baseline_tag__parsed" || continue
+        printf '%s\n' "$tag"
+        break
+      done
+    }
+  )"
+  if [ -n "$__get_relevant_baseline_tag__match" ]; then
+    printf '%s\n' "$__get_relevant_baseline_tag__match"
     return
-  done < <(git tag --sort=-v:refname)
+  fi
 
-  previous_channel_tag "v${cur[major]}.${cur[minor]}.${cur[patch]}"
+  previous_channel_tag "v$(@get "$__get_relevant_baseline_tag__parsed" '.major').$(@get "$__get_relevant_baseline_tag__parsed" '.minor').$(@get "$__get_relevant_baseline_tag__parsed" '.patch')"
 }
 
-:<<'DOC'
+: <<'DOC'
 Returns the hash of the repository's initial commit.
 
 Usage: initial_commit  # -> "abc123..."
 DOC
-function initial_commit() {
+initial_commit() {
   git rev-list --max-parents=0 HEAD
 }
 
-function __versions_api__is_same_channel() {
-  local tag_version="$1"
-  local -n __chan_cur__="$2"
-  local release_type="$3"
+# Returns 0 when <tag_version> belongs to the same channel as <cur_struct>,
+# per the release type (dev/alpha/beta/rc | patch | minor | major).
+__versions_api__is_same_channel() {
+  __versions_api__is_same_channel__candidate="$(parse_version "$1")" || return 1
+  __versions_api__is_same_channel__current="$2"
+  __versions_api__is_same_channel__type="$3"
 
-  local -A candidate
-  if ! parse_version "$tag_version" candidate; then
-    return 1
-  fi
+  __versions_api__is_same_channel__candidate_major="$(@get "$__versions_api__is_same_channel__candidate" '.major')"
+  __versions_api__is_same_channel__candidate_minor="$(@get "$__versions_api__is_same_channel__candidate" '.minor')"
+  __versions_api__is_same_channel__candidate_patch="$(@get "$__versions_api__is_same_channel__candidate" '.patch')"
+  __versions_api__is_same_channel__candidate_pre_type="$(@get "$__versions_api__is_same_channel__candidate" '.pre_type' '')"
 
-  case "$release_type" in
+  case "$__versions_api__is_same_channel__type" in
     dev|alpha|beta|rc)
-      [[ "${candidate[major]}" == "${__chan_cur__[major]}" &&
-         "${candidate[minor]}" == "${__chan_cur__[minor]}" &&
-         "${candidate[patch]}" == "${__chan_cur__[patch]}" &&
-         "${candidate[pre_type]}" == "${__chan_cur__[pre_type]}" ]]
+      [ "$__versions_api__is_same_channel__candidate_major" = "$(@get "$__versions_api__is_same_channel__current" '.major')" ] || return 1
+      [ "$__versions_api__is_same_channel__candidate_minor" = "$(@get "$__versions_api__is_same_channel__current" '.minor')" ] || return 1
+      [ "$__versions_api__is_same_channel__candidate_patch" = "$(@get "$__versions_api__is_same_channel__current" '.patch')" ] || return 1
+      [ "$__versions_api__is_same_channel__candidate_pre_type" = "$(@get "$__versions_api__is_same_channel__current" '.pre_type' '')" ]
       ;;
     patch)
-      [[ "${candidate[major]}" == "${__chan_cur__[major]}" &&
-         "${candidate[minor]}" == "${__chan_cur__[minor]}" &&
-         -z "${candidate[pre_type]}" ]]
+      [ "$__versions_api__is_same_channel__candidate_major" = "$(@get "$__versions_api__is_same_channel__current" '.major')" ] || return 1
+      [ "$__versions_api__is_same_channel__candidate_minor" = "$(@get "$__versions_api__is_same_channel__current" '.minor')" ] || return 1
+      [ -z "$__versions_api__is_same_channel__candidate_pre_type" ]
       ;;
     minor)
-      [[ "${candidate[major]}" == "${__chan_cur__[major]}" &&
-         "${candidate[patch]}" == "0" &&
-         -z "${candidate[pre_type]}" ]]
+      [ "$__versions_api__is_same_channel__candidate_major" = "$(@get "$__versions_api__is_same_channel__current" '.major')" ] || return 1
+      [ "$__versions_api__is_same_channel__candidate_patch" = "0" ] || return 1
+      [ -z "$__versions_api__is_same_channel__candidate_pre_type" ]
       ;;
     major)
-      [[ "${candidate[minor]}" == "0" &&
-         "${candidate[patch]}" == "0" &&
-         -z "${candidate[pre_type]}" ]]
+      [ "$__versions_api__is_same_channel__candidate_minor" = "0" ] || return 1
+      [ "$__versions_api__is_same_channel__candidate_patch" = "0" ] || return 1
+      [ -z "$__versions_api__is_same_channel__candidate_pre_type" ]
       ;;
     *)
       return 1
@@ -510,16 +500,12 @@ function __versions_api__is_same_channel() {
   esac
 }
 
-function __versions_api__is_same_target_release() {
-  local tag_version="$1"
-  local -n __target_cur__="$2"
+# Returns 0 when <tag_version> targets the same major.minor.patch as <cur_struct>.
+__versions_api__is_same_target_release() {
+  __versions_api__is_same_target_release__candidate="$(parse_version "$1")" || return 1
+  __versions_api__is_same_target_release__current="$2"
 
-  local -A candidate
-  if ! parse_version "$tag_version" candidate; then
-    return 1
-  fi
-
-  [[ "${candidate[major]}" == "${__target_cur__[major]}" &&
-     "${candidate[minor]}" == "${__target_cur__[minor]}" &&
-     "${candidate[patch]}" == "${__target_cur__[patch]}" ]]
+  [ "$(@get "$__versions_api__is_same_target_release__candidate" '.major')" = "$(@get "$__versions_api__is_same_target_release__current" '.major')" ] || return 1
+  [ "$(@get "$__versions_api__is_same_target_release__candidate" '.minor')" = "$(@get "$__versions_api__is_same_target_release__current" '.minor')" ] || return 1
+  [ "$(@get "$__versions_api__is_same_target_release__candidate" '.patch')" = "$(@get "$__versions_api__is_same_target_release__current" '.patch')" ]
 }

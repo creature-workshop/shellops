@@ -1,94 +1,119 @@
-#!/usr/bin/env bash
+#!/bin/sh
+
+: <<'DOC'
+API for planning the next semver version from PR labels, git tags, and the
+project manifest.
+
+POSIX sh-clean (no local/[[ ]]/(( ))/arrays/namerefs): parsed versions flow
+through the structs API as immutable struct strings rather than bash
+associative arrays. Mutating helpers take a version struct and echo a new one;
+readers take a struct and read its fields with @get -- mirroring how
+lib/versions.api.sh models parsed versions.
+DOC
 
 import \
   "$SHELLOPS_DIR/lib/versions.api.sh" \
   "$SHELLOPS_DIR/lib/manifest.api.sh"
 
-declare -gA __bump_api__CHANNEL_ORDER=(
-  [dev]=0
-  [alpha]=1
-  [beta]=2
-  [rc]=3
-)
+# Maps a prerelease channel to its order rank (dev<alpha<beta<rc). Unknown
+# channels rank 0. Backed by a struct literal read through @get, replacing the
+# old __bump_api__CHANNEL_ORDER associative array.
+__bump_api__channel_order() {
+  @get '{"dev":0,"alpha":1,"beta":2,"rc":3}' "$1" 0
+}
 
-__bump_api__CHANNELS=("dev" "alpha" "beta" "rc")
+# Inverse of __bump_api__channel_order: maps an order index back to its channel
+# name, replacing the old __bump_api__CHANNELS indexed array. Indices outside
+# 0-3 echo nothing.
+__bump_api__channel_at() {
+  case "$1" in
+    0) echo "dev" ;;
+    1) echo "alpha" ;;
+    2) echo "beta" ;;
+    3) echo "rc" ;;
+  esac
+}
 
-function plan_bump() {
-  local options="$1"
-  # shellcheck disable=SC2034
-  local -A version
-  local current_version planned
+plan_bump() {
+  __plan_bump__options="$1"
 
-  if current_version="$(use_project_manifest)"; then
-    planned="$current_version"
+  if __plan_bump__current="$(use_project_manifest)"; then
+    __plan_bump__planned="$__plan_bump__current"
   else
-    if ! is_valid_semver "$current_version"; then
-      error "Invalid version: $current_version"
+    if ! is_valid_semver "$__plan_bump__current"; then
+      error "Invalid version: $__plan_bump__current"
       return 1
     fi
 
-    parse_version "$current_version" version
+    __plan_bump__version="$(parse_version "$__plan_bump__current")"
 
-    if __bump_api__is_prerelease_bump "$options"; then
-      __bump_api__plan_flag_prerelease version "$options"
-    elif __bump_api__is_release_bump "$options" || __bump_api__is_releasing_prerelease version "$options"; then
-      check_release_safety "$current_version" "$options" || return 1
-      __bump_api__apply_bump version "$(__bump_api__release_type "$options")"
-      __bump_api__clear_prerelease version
+    if __bump_api__is_prerelease_bump "$__plan_bump__options"; then
+      __plan_bump__version="$(__bump_api__plan_flag_prerelease "$__plan_bump__version" "$__plan_bump__options")"
+    elif __bump_api__is_release_bump "$__plan_bump__options" || __bump_api__is_releasing_prerelease "$__plan_bump__version" "$__plan_bump__options"; then
+      check_release_safety "$__plan_bump__current" "$__plan_bump__options" || return 1
+      __plan_bump__release_type="$(__bump_api__release_type "$__plan_bump__options")"
+      __plan_bump__version="$(__bump_api__apply_bump "$__plan_bump__version" "$__plan_bump__release_type")"
+      __plan_bump__version="$(__bump_api__clear_prerelease "$__plan_bump__version")"
     else
-      __bump_api__plan_auto_bump version
+      __plan_bump__version="$(__bump_api__plan_auto_bump "$__plan_bump__version")"
     fi
 
-    planned="$(__bump_api__format_version version)"
+    __plan_bump__planned="$(__bump_api__format_version "$__plan_bump__version")"
   fi
 
-  __bump_api__ensure_tag_available "$planned" "$options"
+  __bump_api__ensure_tag_available "$__plan_bump__planned" "$__plan_bump__options"
 }
 
-function use_project_manifest() {
-  local git_latest manifest_latest comparison
+use_project_manifest() {
+  __use_project_manifest__git_version="$(latest_version)"
+  __use_project_manifest__manifest_version="$(manifest_get latest)"
 
-  git_latest="$(latest_version)"
-  manifest_latest="$(manifest_get latest)"
-
-  comparison="$(compare_versions "$git_latest" "$manifest_latest")"
-  if ((comparison > 0)); then
-    echo "$manifest_latest"
+  __use_project_manifest__comparison="$(compare_versions "$__use_project_manifest__git_version" "$__use_project_manifest__manifest_version")"
+  if [ "$__use_project_manifest__comparison" -gt 0 ]; then
+    echo "$__use_project_manifest__manifest_version"
     return 0
   fi
 
-  echo "$git_latest"
+  echo "$__use_project_manifest__git_version"
   return 1
 }
 
 # ── Validation ────────────────────────────────────────────────────────
 
-:<<'DOC'
+: <<'DOC'
 Validates that no contradictory meta labels are present.
 
 Returns 0 on success, 1 on conflict with a message describing the issue.
 
 Usage: validate_meta_labels "$labels_csv"
 DOC
-function validate_meta_labels() {
-  local labels_csv="$1"
-  local meta_count=0
-  local found=()
+validate_meta_labels() {
+  __validate_meta_labels__csv="$1"
+  __validate_meta_labels__count=0
+  __validate_meta_labels__found=""
 
-  __bump_api__has_label "$labels_csv" "meta/experimental" && { found+=("meta/experimental"); ((meta_count++)); }
-  __bump_api__has_label "$labels_csv" "meta/promote"      && { found+=("meta/promote"); ((meta_count++)); }
-  __bump_api__has_label "$labels_csv" "meta/release"      && { found+=("meta/release"); ((meta_count++)); }
+  if __bump_api__has_label "$__validate_meta_labels__csv" "meta/experimental"; then
+    __validate_meta_labels__found="${__validate_meta_labels__found:+$__validate_meta_labels__found,}meta/experimental"
+    __validate_meta_labels__count=$((__validate_meta_labels__count + 1))
+  fi
+  if __bump_api__has_label "$__validate_meta_labels__csv" "meta/promote"; then
+    __validate_meta_labels__found="${__validate_meta_labels__found:+$__validate_meta_labels__found,}meta/promote"
+    __validate_meta_labels__count=$((__validate_meta_labels__count + 1))
+  fi
+  if __bump_api__has_label "$__validate_meta_labels__csv" "meta/release"; then
+    __validate_meta_labels__found="${__validate_meta_labels__found:+$__validate_meta_labels__found,}meta/release"
+    __validate_meta_labels__count=$((__validate_meta_labels__count + 1))
+  fi
 
-  if ((meta_count > 1)); then
-    local IFS=","
-    error "Contradictory meta labels: ${found[*]}. Only one version-transition label is allowed per PR."
+  if [ "$__validate_meta_labels__count" -gt 1 ]; then
+    error "Contradictory meta labels: $__validate_meta_labels__found. Only one version-transition label is allowed per PR."
     return 1
   fi
 }
 
 # ── Core state machine ────────────────────────────────────────────────
 
-:<<'DOC'
+: <<'DOC'
 Computes the next version from the current version and PR labels.
 
 Pure function: no side effects, no API calls.
@@ -100,221 +125,245 @@ Usage: compute_next_version "$latest" "$labels_csv"
 
 Outputs the next version string.
 DOC
-function compute_next_version() {
-  local latest="$1" labels_csv="$2"
-  local -A ver
+compute_next_version() {
+  __compute_next_version__latest="$1"
+  __compute_next_version__csv="$2"
 
-  validate_meta_labels "$labels_csv" || return 1
-  parse_version "$latest" ver || return 1
+  validate_meta_labels "$__compute_next_version__csv" || return 1
 
-  local bump_level
-  bump_level="$(__bump_api__infer_bump_level "$labels_csv" ver)"
+  __compute_next_version__version="$(parse_version "$__compute_next_version__latest")" || return 1
 
-  if [[ -n "${ver[pre_type]}" ]]; then
-    __bump_api__plan_prerelease ver "$labels_csv" "$bump_level"
+  __compute_next_version__level="$(__bump_api__infer_bump_level "$__compute_next_version__csv" "$__compute_next_version__version")"
+
+  if [ -n "$(@get "$__compute_next_version__version" '.pre_type' '')" ]; then
+    __compute_next_version__version="$(__bump_api__plan_prerelease "$__compute_next_version__version" "$__compute_next_version__csv" "$__compute_next_version__level")"
   else
-    __bump_api__plan_release ver "$labels_csv" "$bump_level"
+    __compute_next_version__version="$(__bump_api__plan_release "$__compute_next_version__version" "$__compute_next_version__csv" "$__compute_next_version__level")"
   fi
 
-  __bump_api__format_version ver
+  __bump_api__format_version "$__compute_next_version__version"
 }
 
 # ── Bump level inference ──────────────────────────────────────────────
 
-function __bump_api__infer_bump_level() {
-  local labels_csv="$1"
-  local -n __ver_ref__="$2"
+__bump_api__infer_bump_level() {
+  __bump_api__infer_bump_level__csv="$1"
+  __bump_api__infer_bump_level__version="$2"
 
-  local raw_level="patch"
+  __bump_api__infer_bump_level__raw_level="patch"
 
-  if __bump_api__has_any_label "$labels_csv" "crit/breaking" "crit/removal"; then
-    raw_level="major"
-  elif __bump_api__has_any_label "$labels_csv" "type/feature" "area/new"; then
-    raw_level="minor"
+  if __bump_api__has_any_label "$__bump_api__infer_bump_level__csv" "crit/breaking" "crit/removal"; then
+    __bump_api__infer_bump_level__raw_level="major"
+  elif __bump_api__has_any_label "$__bump_api__infer_bump_level__csv" "type/feature" "area/new"; then
+    __bump_api__infer_bump_level__raw_level="minor"
   fi
 
-  __bump_api__apply_pre10_ceiling "$raw_level" __ver_ref__
+  __bump_api__apply_pre10_ceiling "$__bump_api__infer_bump_level__raw_level" "$__bump_api__infer_bump_level__version"
 }
 
-function __bump_api__apply_pre10_ceiling() {
-  local level="$1"
-  local -n __ceil_ver__="$2"
+__bump_api__apply_pre10_ceiling() {
+  __bump_api__apply_pre10_ceiling__level="$1"
+  __bump_api__apply_pre10_ceiling__version="$2"
 
-  if [[ "$level" == "major" && "${__ceil_ver__[major]}" == "0" ]]; then
+  __bump_api__apply_pre10_ceiling__major="$(@get "$__bump_api__apply_pre10_ceiling__version" '.major')"
+  if [ "$__bump_api__apply_pre10_ceiling__level" = "major" ] && [ "$__bump_api__apply_pre10_ceiling__major" = "0" ]; then
     echo "minor"
     return
   fi
 
-  echo "$level"
+  echo "$__bump_api__apply_pre10_ceiling__level"
 }
 
-function __bump_api__plan_flag_prerelease() {
-  local -n __flag_ver__="$1"
-  local options="$2"
-  local target_type
+# Takes a version struct + options; echoes the struct with the requested
+# prerelease channel applied.
+__bump_api__plan_flag_prerelease() {
+  __bump_api__plan_flag_prerelease__version="$1"
+  __bump_api__plan_flag_prerelease__options="$2"
 
-  target_type="$(__bump_api__prerelease_type "$options")"
+  __bump_api__plan_flag_prerelease__target="$(__bump_api__prerelease_type "$__bump_api__plan_flag_prerelease__options")"
+  __bump_api__plan_flag_prerelease__pre_type="$(@get "$__bump_api__plan_flag_prerelease__version" '.pre_type' '')"
 
-  if [[ "$target_type" == "${__flag_ver__[pre_type]}" ]]; then
-    __flag_ver__[pre_inc]="$(( ${__flag_ver__[pre_inc]:-0} + 1 ))"
+  if [ "$__bump_api__plan_flag_prerelease__target" = "$__bump_api__plan_flag_prerelease__pre_type" ]; then
+    __bump_api__plan_flag_prerelease__pre_inc="$(@get "$__bump_api__plan_flag_prerelease__version" '.pre_inc' 0)"
+    @set "$__bump_api__plan_flag_prerelease__version" '.pre_inc' "$((__bump_api__plan_flag_prerelease__pre_inc + 1))"
     return
   fi
 
-  if [[ -z "${__flag_ver__[pre_type]}" ]] && ! __bump_api__is_release_bump "$options"; then
-    __flag_ver__[patch]="$(( ${__flag_ver__[patch]:-0} + 1 ))"
+  if [ -z "$__bump_api__plan_flag_prerelease__pre_type" ] && ! __bump_api__is_release_bump "$__bump_api__plan_flag_prerelease__options"; then
+    __bump_api__plan_flag_prerelease__patch="$(@get "$__bump_api__plan_flag_prerelease__version" '.patch' 0)"
+    __bump_api__plan_flag_prerelease__version="$(@set "$__bump_api__plan_flag_prerelease__version" '.patch' "$((__bump_api__plan_flag_prerelease__patch + 1))")"
   fi
 
-  if __bump_api__is_release_bump "$options"; then
-    __bump_api__apply_bump __flag_ver__ "$(__bump_api__release_type "$options")"
+  if __bump_api__is_release_bump "$__bump_api__plan_flag_prerelease__options"; then
+    __bump_api__plan_flag_prerelease__release_type="$(__bump_api__release_type "$__bump_api__plan_flag_prerelease__options")"
+    __bump_api__plan_flag_prerelease__version="$(__bump_api__apply_bump "$__bump_api__plan_flag_prerelease__version" "$__bump_api__plan_flag_prerelease__release_type")"
   fi
 
-  __flag_ver__[pre_type]="$target_type"
-  __flag_ver__[pre_inc]=1
+  @set "$__bump_api__plan_flag_prerelease__version" '.pre_type' "$__bump_api__plan_flag_prerelease__target" '.pre_inc' 1
 }
 
-function __bump_api__plan_auto_bump() {
-  local -n __auto_ver__="$1"
+# Takes a version struct; echoes the struct after the default git-bump
+# (dev-gravity) auto-increment.
+__bump_api__plan_auto_bump() {
+  __bump_api__plan_auto_bump__version="$1"
+  __bump_api__plan_auto_bump__pre_type="$(@get "$__bump_api__plan_auto_bump__version" '.pre_type' '')"
 
-  if [[ -n "${__auto_ver__[pre_type]}" ]]; then
-    if [[ "${__auto_ver__[pre_type]}" != "dev" ]]; then
-      __auto_ver__[pre_type]="dev"
-      __auto_ver__[pre_inc]="$(__bump_api__next_dev_inc \
-        "${__auto_ver__[major]}" "${__auto_ver__[minor]}" "${__auto_ver__[patch]}")"
+  if [ -n "$__bump_api__plan_auto_bump__pre_type" ]; then
+    if [ "$__bump_api__plan_auto_bump__pre_type" != "dev" ]; then
+      __bump_api__plan_auto_bump__pre_inc="$(__bump_api__next_dev_inc_for "$__bump_api__plan_auto_bump__version")"
+      @set "$__bump_api__plan_auto_bump__version" '.pre_type' "dev" '.pre_inc' "$__bump_api__plan_auto_bump__pre_inc"
     else
-      __auto_ver__[pre_inc]="$(( ${__auto_ver__[pre_inc]:-0} + 1 ))"
+      __bump_api__plan_auto_bump__pre_inc="$(@get "$__bump_api__plan_auto_bump__version" '.pre_inc' 0)"
+      @set "$__bump_api__plan_auto_bump__version" '.pre_inc' "$((__bump_api__plan_auto_bump__pre_inc + 1))"
     fi
     return
   fi
 
-  __auto_ver__[patch]="$(( ${__auto_ver__[patch]:-0} + 1 ))"
+  __bump_api__plan_auto_bump__patch="$(@get "$__bump_api__plan_auto_bump__version" '.patch' 0)"
+  @set "$__bump_api__plan_auto_bump__version" '.patch' "$((__bump_api__plan_auto_bump__patch + 1))"
 }
 
 # ── Release planning ──────────────────────────────────────────────────
 
-function __bump_api__plan_release() {
-  local -n __rel_ver__="$1"
-  local labels_csv="$2" bump_level="$3"
+# Takes a version struct + labels + bump level; echoes the bumped struct.
+__bump_api__plan_release() {
+  __bump_api__plan_release__version="$1"
+  __bump_api__plan_release__csv="$2"
+  __bump_api__plan_release__level="$3"
 
-  if __bump_api__has_label "$labels_csv" "meta/experimental"; then
-    __bump_api__apply_bump __rel_ver__ "$bump_level"
-    __rel_ver__[pre_type]="dev"
-    __rel_ver__[pre_inc]=1
+  if __bump_api__has_label "$__bump_api__plan_release__csv" "meta/experimental"; then
+    __bump_api__plan_release__version="$(__bump_api__apply_bump "$__bump_api__plan_release__version" "$__bump_api__plan_release__level")"
+    @set "$__bump_api__plan_release__version" '.pre_type' "dev" '.pre_inc' 1
     return
   fi
 
-  __bump_api__apply_bump __rel_ver__ "$bump_level"
+  __bump_api__apply_bump "$__bump_api__plan_release__version" "$__bump_api__plan_release__level"
 }
 
 # ── Prerelease planning ──────────────────────────────────────────────
 
-function __bump_api__plan_prerelease() {
-  local -n __pre_ver__="$1"
-  local labels_csv="$2" bump_level="$3"
-  local retargeted=false
+# Takes a version struct + labels + bump level; echoes the planned struct.
+__bump_api__plan_prerelease() {
+  __bump_api__plan_prerelease__version="$1"
+  __bump_api__plan_prerelease__csv="$2"
+  __bump_api__plan_prerelease__level="$3"
+  __bump_api__plan_prerelease__retargeted=false
 
-  if __bump_api__needs_retarget __pre_ver__ "$bump_level"; then
-    __bump_api__retarget __pre_ver__ "$bump_level"
-    retargeted=true
+  if __bump_api__needs_retarget "$__bump_api__plan_prerelease__version" "$__bump_api__plan_prerelease__level"; then
+    __bump_api__plan_prerelease__version="$(__bump_api__retarget "$__bump_api__plan_prerelease__version" "$__bump_api__plan_prerelease__level")"
+    __bump_api__plan_prerelease__retargeted=true
   fi
 
-  if __bump_api__has_label "$labels_csv" "meta/release"; then
-    __pre_ver__[pre_type]=""
-    __pre_ver__[pre_inc]=""
+  if __bump_api__has_label "$__bump_api__plan_prerelease__csv" "meta/release"; then
+    @set "$__bump_api__plan_prerelease__version" '.pre_type' "" '.pre_inc' ""
     return
   fi
 
-  if __bump_api__has_label "$labels_csv" "meta/promote"; then
-    __bump_api__promote_channel __pre_ver__
+  if __bump_api__has_label "$__bump_api__plan_prerelease__csv" "meta/promote"; then
+    __bump_api__promote_channel "$__bump_api__plan_prerelease__version"
     return
   fi
 
-  if [[ "$retargeted" == true ]]; then
+  if [ "$__bump_api__plan_prerelease__retargeted" = true ]; then
+    printf '%s\n' "$__bump_api__plan_prerelease__version"
     return
   fi
 
-  if [[ "${__pre_ver__[pre_type]}" != "dev" ]]; then
-    __pre_ver__[pre_type]="dev"
-    __pre_ver__[pre_inc]="$(__bump_api__next_dev_inc \
-      "${__pre_ver__[major]}" "${__pre_ver__[minor]}" "${__pre_ver__[patch]}")"
+  if [ "$(@get "$__bump_api__plan_prerelease__version" '.pre_type' '')" != "dev" ]; then
+    __bump_api__plan_prerelease__pre_inc="$(__bump_api__next_dev_inc_for "$__bump_api__plan_prerelease__version")"
+    @set "$__bump_api__plan_prerelease__version" '.pre_type' "dev" '.pre_inc' "$__bump_api__plan_prerelease__pre_inc"
   else
-    __pre_ver__[pre_inc]=$(( ${__pre_ver__[pre_inc]:-0} + 1 ))
+    __bump_api__plan_prerelease__pre_inc="$(@get "$__bump_api__plan_prerelease__version" '.pre_inc' 0)"
+    @set "$__bump_api__plan_prerelease__version" '.pre_inc' "$((__bump_api__plan_prerelease__pre_inc + 1))"
   fi
 }
 
-function __bump_api__promote_channel() {
-  local -n __prom_ver__="$1"
-  local cur_channel="${__prom_ver__[pre_type]}"
-  local cur_order="${__bump_api__CHANNEL_ORDER[$cur_channel]:-0}"
-  local next_idx=$((cur_order + 1))
+# Takes a version struct; echoes the struct promoted to the next channel (or
+# stripped to stable when promoting past rc).
+__bump_api__promote_channel() {
+  __bump_api__promote_channel__version="$1"
+  __bump_api__promote_channel__channel="$(@get "$__bump_api__promote_channel__version" '.pre_type' '')"
+  __bump_api__promote_channel__order="$(__bump_api__channel_order "$__bump_api__promote_channel__channel")"
+  __bump_api__promote_channel__next_order=$((__bump_api__promote_channel__order + 1))
 
-  if ((next_idx > 3)); then
-    __prom_ver__[pre_type]=""
-    __prom_ver__[pre_inc]=""
+  if [ "$__bump_api__promote_channel__next_order" -gt 3 ]; then
+    @set "$__bump_api__promote_channel__version" '.pre_type' "" '.pre_inc' ""
     return
   fi
 
-  __prom_ver__[pre_type]="${__bump_api__CHANNELS[$next_idx]}"
-  __prom_ver__[pre_inc]=1
+  __bump_api__promote_channel__next_channel="$(__bump_api__channel_at "$__bump_api__promote_channel__next_order")"
+  @set "$__bump_api__promote_channel__version" '.pre_type' "$__bump_api__promote_channel__next_channel" '.pre_inc' 1
 }
 
-function __bump_api__needs_retarget() {
-  local -n __rt_ver__="$1"
-  local bump_level="$2"
+# Returns 0 when the inferred bump level outranks the current prerelease
+# target level (and a retarget is therefore needed).
+__bump_api__needs_retarget() {
+  __bump_api__needs_retarget__version="$1"
+  __bump_api__needs_retarget__level="$2"
 
-  local current_target_level
-  current_target_level="$(__bump_api__current_target_level __rt_ver__)"
+  __bump_api__needs_retarget__current_level="$(__bump_api__current_target_level "$__bump_api__needs_retarget__version")"
 
-  local bump_rank current_rank
-  bump_rank="$(__bump_api__level_rank "$bump_level")"
-  current_rank="$(__bump_api__level_rank "$current_target_level")"
-
-  ((bump_rank > current_rank))
+  __bump_api__needs_retarget__bump_rank="$(__bump_api__level_rank "$__bump_api__needs_retarget__level")"
+  __bump_api__needs_retarget__current_rank="$(__bump_api__level_rank "$__bump_api__needs_retarget__current_level")"
+  [ "$__bump_api__needs_retarget__bump_rank" -gt "$__bump_api__needs_retarget__current_rank" ]
 }
 
-function __bump_api__retarget() {
-  local -n __retarget_ver__="$1"
-  local bump_level="$2"
+# Takes a version struct + bump level; echoes the struct retargeted to a fresh
+# dev.1 at the bumped base.
+__bump_api__retarget() {
+  __bump_api__retarget__version="$1"
+  __bump_api__retarget__level="$2"
 
-  __retarget_ver__[pre_type]=""
-  __retarget_ver__[pre_inc]=""
+  __bump_api__retarget__version="$(@set "$__bump_api__retarget__version" '.pre_type' "" '.pre_inc' "")"
+  __bump_api__retarget__version="$(__bump_api__reset_to_base "$__bump_api__retarget__version")"
+  __bump_api__retarget__version="$(__bump_api__apply_bump "$__bump_api__retarget__version" "$__bump_api__retarget__level")"
 
-  __bump_api__reset_to_base __retarget_ver__
-  __bump_api__apply_bump __retarget_ver__ "$bump_level"
-
-  __retarget_ver__[pre_type]="dev"
-  __retarget_ver__[pre_inc]=1
+  @set "$__bump_api__retarget__version" '.pre_type' "dev" '.pre_inc' 1
 }
 
-function __bump_api__reset_to_base() {
-  local -n __base_ver__="$1"
-  local cur_target_level
-  cur_target_level="$(__bump_api__current_target_level __base_ver__)"
+# Takes a version struct; echoes the struct rewound by one increment of its
+# current target level (so a subsequent apply_bump lands on the same number).
+__bump_api__reset_to_base() {
+  __bump_api__reset_to_base__version="$1"
+  __bump_api__reset_to_base__level="$(__bump_api__current_target_level "$__bump_api__reset_to_base__version")"
 
-  case "$cur_target_level" in
-    patch) __base_ver__[patch]=$(( ${__base_ver__[patch]:-0} - 1 )) ;;
-    minor) __base_ver__[minor]=$(( ${__base_ver__[minor]:-0} - 1 )); __base_ver__[patch]=0 ;;
-    major) __base_ver__[major]=$(( ${__base_ver__[major]:-0} - 1 )); __base_ver__[minor]=0; __base_ver__[patch]=0 ;;
+  case "$__bump_api__reset_to_base__level" in
+    patch)
+      __bump_api__reset_to_base__patch="$(@get "$__bump_api__reset_to_base__version" '.patch' 0)"
+      @set "$__bump_api__reset_to_base__version" '.patch' "$((__bump_api__reset_to_base__patch - 1))"
+      ;;
+    minor)
+      __bump_api__reset_to_base__minor="$(@get "$__bump_api__reset_to_base__version" '.minor' 0)"
+      @set "$__bump_api__reset_to_base__version" '.minor' "$((__bump_api__reset_to_base__minor - 1))" '.patch' 0
+      ;;
+    major)
+      __bump_api__reset_to_base__major="$(@get "$__bump_api__reset_to_base__version" '.major' 0)"
+      @set "$__bump_api__reset_to_base__version" '.major' "$((__bump_api__reset_to_base__major - 1))" '.minor' 0 '.patch' 0
+      ;;
+    *)
+      printf '%s\n' "$__bump_api__reset_to_base__version"
+      ;;
   esac
 }
 
-function __bump_api__current_target_level() {
-  local -n __tl_ver__="$1"
+__bump_api__current_target_level() {
+  __bump_api__current_target_level__version="$1"
 
-  if (( ${__tl_ver__[patch]:-0} > 0 )); then
+  if [ "$(@get "$__bump_api__current_target_level__version" '.patch' 0)" -gt 0 ]; then
     echo "patch"
-  elif (( ${__tl_ver__[minor]:-0} > 0 )); then
+  elif [ "$(@get "$__bump_api__current_target_level__version" '.minor' 0)" -gt 0 ]; then
     echo "minor"
   else
     echo "major"
   fi
 }
 
-function __bump_api__level_rank() {
+__bump_api__level_rank() {
   case "$1" in
     patch) echo 1 ;;
     minor) echo 2 ;;
     major) echo 3 ;;
-    *)     echo 0 ;;
+    *) echo 0 ;;
   esac
 }
 
@@ -327,17 +376,24 @@ available or no prior dev tags exist.
 
   __bump_api__next_dev_inc <major> <minor> <patch>
 DOC
-function __bump_api__next_dev_inc() {
-  local major="$1" minor="$2" patch="$3"
-  local prefix="v${major}.${minor}.${patch}-dev."
-  local max
+__bump_api__next_dev_inc() {
+  __bump_api__next_dev_inc__prefix="v$1.$2.$3-dev."
 
-  max="$(git tag -l "${prefix}*" 2>/dev/null \
-    | sed "s|^${prefix}||" \
+  __bump_api__next_dev_inc__max="$(git tag -l "${__bump_api__next_dev_inc__prefix}*" 2>/dev/null \
+    | sed "s|^${__bump_api__next_dev_inc__prefix}||" \
     | sort -rn \
     | head -1)"
 
-  echo $(( ${max:-0} + 1 ))
+  echo "$(( ${__bump_api__next_dev_inc__max:-0} + 1 ))"
+}
+
+# Convenience wrapper: computes __bump_api__next_dev_inc for the major.minor.patch
+# target carried by a version struct.
+__bump_api__next_dev_inc_for() {
+  __bump_api__next_dev_inc_for__major="$(@get "$1" '.major')"
+  __bump_api__next_dev_inc_for__minor="$(@get "$1" '.minor')"
+  __bump_api__next_dev_inc_for__patch="$(@get "$1" '.patch')"
+  __bump_api__next_dev_inc "$__bump_api__next_dev_inc_for__major" "$__bump_api__next_dev_inc_for__minor" "$__bump_api__next_dev_inc_for__patch"
 }
 
 # ── Release safety ────────────────────────────────────────────────────
@@ -352,87 +408,106 @@ Options JSON fields:
   .confidence_gate  - override SHELLOPS_CONFIDENCE_GATE (default: beta)
   .strict_release   - "true" to treat below-gate releases as errors
 DOC
-function check_release_safety() {
-  local current_version="$1" options="$2"
-  local confidence_gate="${SHELLOPS_CONFIDENCE_GATE:-beta}"
+check_release_safety() {
+  __check_release_safety__version="$1"
+  __check_release_safety__options="$2"
+  __check_release_safety__gate="${SHELLOPS_CONFIDENCE_GATE:-beta}"
 
-  local options_gate
-  options_gate="$(@get "$options" '.confidence_gate' '')"
-  [[ -n "$options_gate" ]] && confidence_gate="$options_gate"
+  __check_release_safety__options_gate="$(@get "$__check_release_safety__options" '.confidence_gate' '')"
+  [ -n "$__check_release_safety__options_gate" ] && __check_release_safety__gate="$__check_release_safety__options_gate"
 
-  local -A ver
-  parse_version "$current_version" ver || return 0
+  __check_release_safety__parsed="$(parse_version "$__check_release_safety__version")" || return 0
 
-  [[ -z "${ver[pre_type]}" ]] && return 0
+  __check_release_safety__pre_type="$(@get "$__check_release_safety__parsed" '.pre_type' '')"
+  [ -z "$__check_release_safety__pre_type" ] && return 0
 
-  if ! version_meets_confidence "$current_version" "$confidence_gate"; then
-    local msg="Warning: releasing from ${ver[pre_type]} (below ${confidence_gate} confidence)"
-    local strict
-    strict="$(@get "$options" '.strict_release' 'false')"
+  if ! version_meets_confidence "$__check_release_safety__version" "$__check_release_safety__gate"; then
+    __check_release_safety__message="Warning: releasing from $__check_release_safety__pre_type (below $__check_release_safety__gate confidence)"
+    __check_release_safety__strict="$(@get "$__check_release_safety__options" '.strict_release' 'false')"
 
-    if [[ "$strict" == "true" ]]; then
-      error "$msg"
+    if [ "$__check_release_safety__strict" = "true" ]; then
+      error "$__check_release_safety__message"
       return 1
     fi
 
-    warn "$msg"
+    warn "$__check_release_safety__message"
   fi
 }
 
 # ── Shared helpers ────────────────────────────────────────────────────
 
-function __bump_api__is_release_bump() {
-  [[ -n "$(__bump_api__release_type "$1")" ]]
+__bump_api__is_release_bump() {
+  [ -n "$(__bump_api__release_type "$1")" ]
 }
 
-function __bump_api__is_prerelease_bump() {
-  [[ -n "$(__bump_api__prerelease_type "$1")" ]]
+__bump_api__is_prerelease_bump() {
+  [ -n "$(__bump_api__prerelease_type "$1")" ]
 }
 
-function __bump_api__is_releasing_prerelease() {
-  local -n __release_ver__="$1"
-  local options="$2"
+__bump_api__is_releasing_prerelease() {
+  __bump_api__is_releasing_prerelease__version="$1"
+  __bump_api__is_releasing_prerelease__options="$2"
 
-  [[ -n "${__release_ver__[pre_type]}" && "$(__bump_api__release_requested "$options")" == "true" ]]
+  __bump_api__is_releasing_prerelease__pre_type="$(@get "$__bump_api__is_releasing_prerelease__version" '.pre_type' '')"
+  __bump_api__is_releasing_prerelease__release_requested="$(__bump_api__release_requested "$__bump_api__is_releasing_prerelease__options")"
+  [ -n "$__bump_api__is_releasing_prerelease__pre_type" ] && [ "$__bump_api__is_releasing_prerelease__release_requested" = "true" ]
 }
 
-function __bump_api__release_type() {
+__bump_api__release_type() {
   @get "$1" '.release_type' ''
 }
 
-function __bump_api__prerelease_type() {
+__bump_api__prerelease_type() {
   @get "$1" '.prerelease_type' ''
 }
 
-function __bump_api__release_requested() {
+__bump_api__release_requested() {
   @get "$1" '.release' 'false'
 }
 
-function __bump_api__apply_bump() {
-  local -n __bump_ver__="$1"
-  local level="$2"
+# Takes a version struct + level (major|minor|patch); echoes the bumped struct.
+# An unknown level echoes the struct unchanged.
+__bump_api__apply_bump() {
+  __bump_api__apply_bump__version="$1"
+  __bump_api__apply_bump__level="$2"
 
-  case "$level" in
-    major) __bump_ver__[major]=$(( ${__bump_ver__[major]:-0} + 1 )); __bump_ver__[minor]=0; __bump_ver__[patch]=0 ;;
-    minor) __bump_ver__[minor]=$(( ${__bump_ver__[minor]:-0} + 1 )); __bump_ver__[patch]=0 ;;
-    patch) __bump_ver__[patch]=$(( ${__bump_ver__[patch]:-0} + 1 )) ;;
+  case "$__bump_api__apply_bump__level" in
+    major)
+      __bump_api__apply_bump__next="$(( $(@get "$__bump_api__apply_bump__version" '.major' 0) + 1 ))"
+      @set "$__bump_api__apply_bump__version" '.major' "$__bump_api__apply_bump__next" '.minor' 0 '.patch' 0
+      ;;
+    minor)
+      __bump_api__apply_bump__next="$(( $(@get "$__bump_api__apply_bump__version" '.minor' 0) + 1 ))"
+      @set "$__bump_api__apply_bump__version" '.minor' "$__bump_api__apply_bump__next" '.patch' 0
+      ;;
+    patch)
+      __bump_api__apply_bump__next="$(( $(@get "$__bump_api__apply_bump__version" '.patch' 0) + 1 ))"
+      @set "$__bump_api__apply_bump__version" '.patch' "$__bump_api__apply_bump__next"
+      ;;
+    *)
+      printf '%s\n' "$__bump_api__apply_bump__version"
+      ;;
   esac
 }
 
-function __bump_api__clear_prerelease() {
-  local -n __clear_ver__="$1"
-
-  __clear_ver__[pre_type]=""
-  __clear_ver__[pre_inc]=""
+# Takes a version struct; echoes the struct with any prerelease suffix removed.
+__bump_api__clear_prerelease() {
+  @set "$1" '.pre_type' "" '.pre_inc' ""
 }
 
-function __bump_api__format_version() {
-  local -n __fmt_ver__="$1"
+# Takes a version struct; echoes its canonical version string.
+__bump_api__format_version() {
+  __bump_api__format_version__version="$1"
+  __bump_api__format_version__major="$(@get "$__bump_api__format_version__version" '.major')"
+  __bump_api__format_version__minor="$(@get "$__bump_api__format_version__version" '.minor')"
+  __bump_api__format_version__patch="$(@get "$__bump_api__format_version__version" '.patch')"
+  __bump_api__format_version__pre_type="$(@get "$__bump_api__format_version__version" '.pre_type' '')"
 
-  if [[ -n "${__fmt_ver__[pre_type]}" ]]; then
-    echo "${__fmt_ver__[major]}.${__fmt_ver__[minor]}.${__fmt_ver__[patch]}-${__fmt_ver__[pre_type]}.${__fmt_ver__[pre_inc]}"
+  if [ -n "$__bump_api__format_version__pre_type" ]; then
+    __bump_api__format_version__pre_inc="$(@get "$__bump_api__format_version__version" '.pre_inc')"
+    echo "$__bump_api__format_version__major.$__bump_api__format_version__minor.$__bump_api__format_version__patch-$__bump_api__format_version__pre_type.$__bump_api__format_version__pre_inc"
   else
-    echo "${__fmt_ver__[major]}.${__fmt_ver__[minor]}.${__fmt_ver__[patch]}"
+    echo "$__bump_api__format_version__major.$__bump_api__format_version__minor.$__bump_api__format_version__patch"
   fi
 }
 
@@ -441,66 +516,63 @@ Advances past any existing tags to find an available version slot.
 Handles orphaned tags that git describe can't see but git tag -l can.
 Respects the requested bump level when incrementing.
 DOC
-function __bump_api__ensure_tag_available() {
-  local version="$1"
-  local options="$2"
-  local level
+__bump_api__ensure_tag_available() {
+  __bump_api__ensure_tag_available__version="$1"
+  __bump_api__ensure_tag_available__options="$2"
 
-  local -A ver
-  parse_version "$version" ver
+  __bump_api__ensure_tag_available__parsed="$(parse_version "$__bump_api__ensure_tag_available__version")"
+  __bump_api__ensure_tag_available__pre_type="$(@get "$__bump_api__ensure_tag_available__parsed" '.pre_type' '')"
 
-  if [[ -n "${ver[pre_type]}" ]]; then
-    level="pre"
+  if [ -n "$__bump_api__ensure_tag_available__pre_type" ]; then
+    __bump_api__ensure_tag_available__level="pre"
   else
-    level="$(__bump_api__release_type "$options")"
-    [[ -z "$level" ]] && level="patch"
+    __bump_api__ensure_tag_available__level="$(__bump_api__release_type "$__bump_api__ensure_tag_available__options")"
+    [ -z "$__bump_api__ensure_tag_available__level" ] && __bump_api__ensure_tag_available__level="patch"
   fi
 
-  while __bump_api__tag_exists "$version"; do
-    log "Tag v${version} already exists, advancing..."
-    case "$level" in
+  while __bump_api__tag_exists "$__bump_api__ensure_tag_available__version"; do
+    log "Tag v${__bump_api__ensure_tag_available__version} already exists, advancing..."
+    case "$__bump_api__ensure_tag_available__level" in
       major)
-        ver[major]=$(( ver[major] + 1 ))
-        ver[minor]=0
-        ver[patch]=0
+        __bump_api__ensure_tag_available__next="$(( $(@get "$__bump_api__ensure_tag_available__parsed" '.major' 0) + 1 ))"
+        __bump_api__ensure_tag_available__parsed="$(@set "$__bump_api__ensure_tag_available__parsed" '.major' "$__bump_api__ensure_tag_available__next" '.minor' 0 '.patch' 0)"
         ;;
       minor)
-        ver[minor]=$(( ver[minor] + 1 ))
-        ver[patch]=0
+        __bump_api__ensure_tag_available__next="$(( $(@get "$__bump_api__ensure_tag_available__parsed" '.minor' 0) + 1 ))"
+        __bump_api__ensure_tag_available__parsed="$(@set "$__bump_api__ensure_tag_available__parsed" '.minor' "$__bump_api__ensure_tag_available__next" '.patch' 0)"
         ;;
       pre)
-        ver[pre_inc]=$(( ver[pre_inc] + 1 ))
+        __bump_api__ensure_tag_available__next="$(( $(@get "$__bump_api__ensure_tag_available__parsed" '.pre_inc' 0) + 1 ))"
+        __bump_api__ensure_tag_available__parsed="$(@set "$__bump_api__ensure_tag_available__parsed" '.pre_inc' "$__bump_api__ensure_tag_available__next")"
         ;;
       *)
-        ver[patch]=$(( ver[patch] + 1 ))
+        __bump_api__ensure_tag_available__next="$(( $(@get "$__bump_api__ensure_tag_available__parsed" '.patch' 0) + 1 ))"
+        __bump_api__ensure_tag_available__parsed="$(@set "$__bump_api__ensure_tag_available__parsed" '.patch' "$__bump_api__ensure_tag_available__next")"
         ;;
     esac
 
-    if [[ -n "${ver[pre_type]}" ]]; then
-      version="${ver[major]}.${ver[minor]}.${ver[patch]}-${ver[pre_type]}.${ver[pre_inc]}"
-    else
-      version="${ver[major]}.${ver[minor]}.${ver[patch]}"
-    fi
+    __bump_api__ensure_tag_available__version="$(__bump_api__format_version "$__bump_api__ensure_tag_available__parsed")"
   done
 
-  echo "$version"
+  echo "$__bump_api__ensure_tag_available__version"
 }
 
-function __bump_api__tag_exists() {
-  local version="$1"
-  git tag -l "v${version}" | grep -q .
+__bump_api__tag_exists() {
+  git tag -l "v$1" | grep -q .
 }
 
-function __bump_api__has_label() {
-  local csv="$1" target="$2"
-  [[ ",$csv," == *",$target,"* ]]
+__bump_api__has_label() {
+  case ",$1," in
+    *",$2,"*) return 0 ;;
+  esac
+  return 1
 }
 
-function __bump_api__has_any_label() {
-  local csv="$1"
+__bump_api__has_any_label() {
+  __bump_api__has_any_label__csv="$1"
   shift
-  for label in "$@"; do
-    if __bump_api__has_label "$csv" "$label"; then
+  for __bump_api__has_any_label__label in "$@"; do
+    if __bump_api__has_label "$__bump_api__has_any_label__csv" "$__bump_api__has_any_label__label"; then
       return 0
     fi
   done
