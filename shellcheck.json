@@ -7,6 +7,7 @@
     "lib/testing/frameworks/bats/api.sh",
     "lib/string/api.sh",
     "lib/structs/api.sh",
+    "lib/testing/frameworks/cargo/api.sh",
     "lib/toml/api.sh",
     "lib/versions.api.sh",
     "lib/xplat/api.sh",
