@@ -298,6 +298,108 @@ TOML
 }
 
 # ==========================================================================
+# TOML spec: whitespace around '=' (per spec, whitespace is optional)
+# ==========================================================================
+
+@test "toml_get: reads value with no spaces around equals" {
+  cat > "$TEST_TMPDIR/Cargo.toml" <<'TOML'
+[package]
+name="blizz"
+TOML
+
+  run toml_get "$TEST_TMPDIR/Cargo.toml" "package" "name"
+  assert_success
+  assert_output "blizz"
+}
+
+@test "toml_get: reads value with extra spaces around equals" {
+  cat > "$TEST_TMPDIR/Cargo.toml" <<'TOML'
+[package]
+edition  =  "2024"
+TOML
+
+  run toml_get "$TEST_TMPDIR/Cargo.toml" "package" "edition"
+  assert_success
+  assert_output "2024"
+}
+
+@test "toml_get: reads value separated by a tab" {
+  printf '[package]\nname\t=\t"blizz"\n' > "$TEST_TMPDIR/Cargo.toml"
+
+  run toml_get "$TEST_TMPDIR/Cargo.toml" "package" "name"
+  assert_success
+  assert_output "blizz"
+}
+
+@test "toml_get and toml_has_key agree on a no-space key" {
+  cat > "$TEST_TMPDIR/Cargo.toml" <<'TOML'
+[package]
+name="blizz"
+TOML
+
+  run toml_has_key "$TEST_TMPDIR/Cargo.toml" "package" "name"
+  assert_success
+  run toml_get "$TEST_TMPDIR/Cargo.toml" "package" "name"
+  assert_output "blizz"
+}
+
+@test "toml_get: preserves an equals sign inside a quoted value" {
+  cat > "$TEST_TMPDIR/Cargo.toml" <<'TOML'
+[dependencies]
+foo = "=1.2.3"
+TOML
+
+  run toml_get "$TEST_TMPDIR/Cargo.toml" "dependencies" "foo"
+  assert_success
+  assert_output "=1.2.3"
+}
+
+@test "toml_get: returns an inline array value verbatim" {
+  cat > "$TEST_TMPDIR/Cargo.toml" <<'TOML'
+[workspace]
+members = [".", "blizz-derive"]
+TOML
+
+  run toml_get "$TEST_TMPDIR/Cargo.toml" "workspace" "members"
+  assert_success
+  assert_output '[".", "blizz-derive"]'
+}
+
+# ==========================================================================
+# toml_inline_set / toml_inline_remove: field-name boundary correctness
+# ==========================================================================
+
+@test "toml_inline_set: inserts field when name only appears inside a value" {
+  run toml_inline_set 'foo = { path = "myversion" }' "version" '"=2.0.0"'
+  assert_success
+  assert_output 'foo = { path = "myversion", version = "=2.0.0" }'
+}
+
+@test "toml_inline_set: inserts into an empty inline table without a leading comma" {
+  run toml_inline_set 'foo = {}' "version" '"=2.0.0"'
+  assert_success
+  assert_output 'foo = { version = "=2.0.0" }'
+}
+
+@test "toml_inline_set: replaces the real field, not a substring-named field" {
+  run toml_inline_set 'foo = { subversion = "1", version = "=1.0.0" }' "version" '"=2.0.0"'
+  assert_success
+  assert_output 'foo = { subversion = "1", version = "=2.0.0" }'
+}
+
+@test "toml_inline_remove: no-op when name only appears inside a value" {
+  run toml_inline_remove 'foo = { path = "registry-thing" }' "registry"
+  assert_success
+  assert_output 'foo = { path = "registry-thing" }'
+}
+
+@test "toml_inline_remove: does not strip a substring-named field" {
+  run toml_inline_remove 'foo = { path = "x", subversion = "1" }' "version"
+  assert_success
+  assert_output 'foo = { path = "x", subversion = "1" }'
+}
+
+# ==========================================================================
 # cargo_has_dep
 # ==========================================================================
 
