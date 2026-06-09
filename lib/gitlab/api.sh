@@ -673,7 +673,7 @@ function gitlab_create_mr_comment() {
 Lists all repository labels, handling pagination automatically.
 
 Returns labels normalized to the Forgejo response shape (color without
-leading '#') so labels.api.sh diff_labels works unchanged.
+leading '#') so labels/api.sh diff_labels works unchanged.
 
 Usage: gitlab_list_labels "$label_options"
 DOC

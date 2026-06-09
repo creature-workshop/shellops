@@ -7,7 +7,7 @@ Schema entries are either jq paths (start with . or [) or function names.
 Function-valued entries are called to compute the value on first access.
 DOC
 
-import "$SHELLOPS_DIR/lib/labels.api.sh"
+import "$SHELLOPS_DIR/lib/labels/api.sh"
 
 __manifest_api_file="$PROJ/manifest.json"
 __manifest_api_schema_file="$SHELLOPS_DIR/schema/manifest.schema.json"
