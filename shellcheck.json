@@ -3,6 +3,7 @@
     "lib/blizz/api.sh",
     "lib/bump.api.sh",
     "lib/cargo/api.sh",
+    "lib/labels/api.sh",
     "lib/manifest/api.sh",
     "lib/markdown/api.sh",
     "lib/testing/frameworks/bats/api.sh",
