@@ -18,10 +18,10 @@ DOC
 
 # The adapter contract: every registered adapter <id> must define a function
 # named <id>_<suffix> for each suffix in this struct array.
-__testing_adapter__CONTRACT="$(@arr run_selected run_all)"
+__testing_adapter__CONTRACT="${__testing_adapter__CONTRACT:-$(@arr run_selected run_all)}"
 
 # Registry of adapter ids as a struct string array.
-__testing_adapter__REGISTRY="$(@arr)"
+__testing_adapter__REGISTRY="${__testing_adapter__REGISTRY:-$(@arr)}"
 
 :<<'DOC'
 Registers an adapter by id after validating that it satisfies the contract.
