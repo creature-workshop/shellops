@@ -1,0 +1,191 @@
+#!/bin/sh
+
+:<<'DOC'
+Area-label reconciler -- area/* label management for merge requests.
+
+This module turns an MR's changed files into the set of area/* labels that
+belong on the MR, then reconciles those labels onto the merge request through
+the GitLab API.
+
+Layering: the path/area logic is pure and framework-agnostic. It reuses the
+resolver (testing_areas_for_paths) and the filesystem area model (areas.api.sh
+compute_areas), and only the apply step touches the network -- through a single
+seam (__labels_apply__send_request) so the planning logic is unit-testable
+without a live GitLab.
+
+Reconcile semantics: area/* is treated as a closed namespace owned by the diff.
+The plan's "add" set is exactly the labels for the touched areas; the "remove"
+set is every other area label in the repo's area universe. Applying both makes
+the MR's area/* labels match the current diff -- stale labels from earlier
+pushes are dropped and any touched-area label a human removed is re-added.
+Labels outside the area/* universe are never touched.
+
+Usage:
+  import "$SHELLOPS_DIR/lib/labels/apply.sh"
+
+  plan="$(labels_plan "$changed_paths_json")"   # {add:[...],remove:[...]}
+  labels_apply "$changed_paths_json"            # reconcile onto the MR
+DOC
+
+import \
+  "$SHELLOPS_DIR/lib/testing/resolver.sh" \
+  "$SHELLOPS_DIR/lib/areas.api.sh" \
+  "$SHELLOPS_DIR/lib/http.api.sh"
+
+:<<'DOC'
+Maps a sorted, unique struct array of area names to the matching area/* label
+names.
+
+  area_names ["lib", "cli", ...]
+
+Usage: labels_for_areas "$area_names"
+DOC
+labels_for_areas() {
+  @unique "$(@map __labels_apply__to_label "$1")"
+}
+
+:<<'DOC'
+@map callback: one area name (wrapped) to its "area/<name>" label.
+
+  $1 area name (wrapped)
+DOC
+__labels_apply__to_label() {
+  printf 'area/%s' "$(@unwrap "$1")"
+}
+
+:<<'DOC'
+The full area/* label universe for an areas object: every defined area mapped to
+its label, regardless of whether the diff touched it. This is the set the
+reconcile is allowed to remove from.
+
+  areas  the manifest `areas` object (area name -> {paths, ...})
+
+Usage: labels_universe "$areas"
+DOC
+labels_universe() {
+  labels_for_areas "$(@keys "$1")"
+}
+
+:<<'DOC'
+Builds the reconcile plan for a set of changed files: which area labels to add
+and which to remove so the MR's area/* labels match the diff.
+
+  changed_paths [<file>, ...]  paths relative to the repo root
+
+Returns {"add": [<label>, ...], "remove": [<label>, ...]}. When the repo has no
+areas config (or the scan yields nothing) both lists are empty, so applying the
+plan is a no-op.
+
+Usage: labels_plan "$changed_paths"
+DOC
+labels_plan() {
+  __labels_apply__plan__config="$(load_areas_config)"
+  if ! @defined "$__labels_apply__plan__config"; then
+    @set '{}' '.add' '[]' '.remove' '[]'
+    return 0
+  fi
+
+  __labels_apply__plan__areas="$(compute_areas "$__labels_apply__plan__config")" || return 1
+  __labels_apply__plan__names="$(testing_areas_for_paths "$__labels_apply__plan__areas" "$1")"
+  __labels_apply__plan__add="$(labels_for_areas "$__labels_apply__plan__names")"
+  __labels_apply__plan__universe="$(labels_universe "$__labels_apply__plan__areas")"
+  __labels_apply__plan__remove="$(@difference "$__labels_apply__plan__universe" "$__labels_apply__plan__add")"
+
+  @set '{}' \
+    '.add' "$__labels_apply__plan__add" \
+    '.remove' "$__labels_apply__plan__remove"
+}
+
+:<<'DOC'
+Reconciles the area/* labels for a set of changed files onto the current merge
+request via the GitLab API.
+
+  changed_paths [<file>, ...]  paths relative to the repo root
+
+Reads its GitLab context from the standard CI environment:
+  CI_API_V4_URL          GitLab REST v4 base (e.g. https://host/api/v4)
+  CI_PROJECT_ID          numeric project id
+  CI_MERGE_REQUEST_IID   MR iid (absent off MR pipelines -> graceful skip)
+  GITLAB_TOKEN           write-scoped token; falls back to FORGE_PR_TOKEN,
+                         then CI_JOB_TOKEN. A CI_JOB_TOKEN usually lacks the
+                         scope to edit labels, so a real PAT/project token is
+                         preferred.
+
+Returns 0 (and logs) when there is nothing to do or no MR in context, so the
+caller can stay non-blocking. Returns 1 only on a genuine misconfiguration
+(missing API base/project/token while there are labels to apply) or an API
+failure.
+
+Usage: labels_apply "$changed_paths"
+DOC
+labels_apply() {
+  __labels_apply__iid="${CI_MERGE_REQUEST_IID:-}"
+  if [ -z "$__labels_apply__iid" ]; then
+    log "labels/apply: no merge request in context (CI_MERGE_REQUEST_IID unset); skipping."
+    return 0
+  fi
+
+  __labels_apply__plan="$(labels_plan "$1")" || return 1
+  __labels_apply__add="$(@get "$__labels_apply__plan" '.add' '[]')"
+  __labels_apply__remove="$(@get "$__labels_apply__plan" '.remove' '[]')"
+
+  __labels_apply__add_csv="$(@join "$__labels_apply__add" ",")"
+  __labels_apply__remove_csv="$(@join "$__labels_apply__remove" ",")"
+
+  if [ -z "$__labels_apply__add_csv" ] && [ -z "$__labels_apply__remove_csv" ]; then
+    log "labels/apply: no area labels touched by this diff; nothing to reconcile."
+    return 0
+  fi
+
+  __labels_apply__base="${CI_API_V4_URL:-}"
+  __labels_apply__project="${CI_PROJECT_ID:-}"
+  __labels_apply__token="${GITLAB_TOKEN:-${FORGE_PR_TOKEN:-${CI_JOB_TOKEN:-}}}"
+
+  if [ -z "$__labels_apply__base" ] || [ -z "$__labels_apply__project" ] || [ -z "$__labels_apply__token" ]; then
+    error "labels/apply: cannot apply labels -- need CI_API_V4_URL, CI_PROJECT_ID, and a token (GITLAB_TOKEN/FORGE_PR_TOKEN/CI_JOB_TOKEN)."
+    return 1
+  fi
+
+  log "labels/apply: reconciling MR !${__labels_apply__iid} (add: [${__labels_apply__add_csv}], remove: [${__labels_apply__remove_csv}])"
+
+  __labels_apply__send_request \
+    "$__labels_apply__base" \
+    "$__labels_apply__project" \
+    "$__labels_apply__iid" \
+    "$__labels_apply__token" \
+    "$__labels_apply__add_csv" \
+    "$__labels_apply__remove_csv" >/dev/null
+}
+
+:<<'DOC'
+Network seam: issues the GitLab "update merge request" REST call that applies
+the add/remove label sets. Isolated as its own function so tests can stub it
+without a live API.
+
+GitLab's MR update endpoint takes add_labels/remove_labels as comma-separated
+name lists and treats them as a set operation against the MR's existing labels,
+leaving every other label intact -- exactly the reconcile we want. Empty sets
+are omitted from the body so an empty add never reads as "clear all labels".
+
+  $1 api_base   $2 project_id   $3 iid   $4 token   $5 add_csv   $6 remove_csv
+DOC
+__labels_apply__send_request() {
+  __labels_apply__send_request__url="${1}/projects/${2}/merge_requests/${3}"
+
+  __labels_apply__send_request__body='{}'
+  if [ -n "$5" ]; then
+    __labels_apply__send_request__body="$(@set "$__labels_apply__send_request__body" '.add_labels' "$5")"
+  fi
+  if [ -n "$6" ]; then
+    __labels_apply__send_request__body="$(@set "$__labels_apply__send_request__body" '.remove_labels' "$6")"
+  fi
+
+  __labels_apply__send_request__opts="$(@set '{}' \
+    '.auth' "Bearer $4" \
+    '.content_type' 'application/json')"
+
+  http_request "PUT" \
+    "$__labels_apply__send_request__url" \
+    "$__labels_apply__send_request__body" \
+    "$__labels_apply__send_request__opts"
+}
