@@ -1,6 +1,7 @@
 {
   "_comment": "OPS-235: scope for the 2-space indentation gate (cli/beautysh). 'include' adds shell libs that have no bash shebang. 'exclude' drops paths beautysh cannot safely process. Entries are matched as find -path patterns (relative to the project root), so a leading '*' spans directories -- '*.bats' and '*.channel.sh' exclude those whole categories: bats files are a test DSL rather than plain bash, and beautysh breaks most channel plugins (4 of 6), so the category isn't worth enforcing. The directory excludes drop vendored test libs, coverage output, planning prototypes, the Rust engine, and the `.scripts` hook wrappers (thin `exec` shims plus has-bash-changes, which beautysh can't parse). The remaining individual files are ones where beautysh's indent tracker breaks: it mis-parses (a) inline 'case ... esac' on one line, (b) multi-line backslash continuations that open '$(' or carry a quoted jq program, and (c) some heredocs -- erroring with an indent/outdent mismatch or flattening/misaligning continuations. All excluded files are already correctly 2-space indented; they are kept out of the gate rather than corrupted by the fixer.",
   "include": [
+    "lib/blizz/api.sh",
     "lib/bump.api.sh",
     "lib/manifest/api.sh",
     "lib/markdown/api.sh",
