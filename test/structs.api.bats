@@ -664,6 +664,70 @@ echo_with_tag() {
   assert_output 'TAG:"x"'
 }
 
+# Echoes each element it sees, then fails (status 3) on the sentinel "stop".
+# Lets the tests prove iteration halts on the first failure rather than
+# running to the end of the array.
+visit_then_fail_on_stop() {
+  local elem="$1"
+  echo "saw:$elem"
+  case "$elem" in
+    *stop*) return 3 ;;
+  esac
+}
+
+@test "@foreach: stops on first failing callback and propagates its status" {
+  run @foreach visit_then_fail_on_stop '["a","stop","c"]'
+  assert_failure 3
+  # "c" never appears: iteration broke at "stop", it did not run to completion.
+  assert_output 'saw:"a"
+saw:"stop"'
+}
+
+@test "@foreach: returns success after iterating every element" {
+  run @foreach visit_then_fail_on_stop '["a","b","c"]'
+  assert_success
+  assert_output 'saw:"a"
+saw:"b"
+saw:"c"'
+}
+
+@test "@foreach: propagates failure when callback fails on first element" {
+  run @foreach visit_then_fail_on_stop '["stop","never"]'
+  assert_failure 3
+  assert_output 'saw:"stop"'
+}
+
+return_one() {
+  return 1
+}
+
+@test "@foreach: propagates exact callback exit status" {
+  run @foreach return_one '["x"]'
+  assert_failure 1
+}
+
+@test "@foreach: delivers non-string JSON elements to callback" {
+  run @foreach echo_element '[null,0,false,{"k":1}]'
+  assert_success
+  assert_line --index 0 'visited:null'
+  assert_line --index 1 'visited:0'
+  assert_line --index 2 'visited:false'
+  assert_line --index 3 'visited:{"k":1}'
+}
+
+@test "@foreach: handles string elements with embedded newlines" {
+  run @foreach echo_element '["line1\nline2"]'
+  assert_success
+  assert_output 'visited:"line1\nline2"'
+}
+
+@test "@foreach: propagates failure with extra_args forwarded" {
+  run @foreach visit_then_fail_on_stop '["a","stop"]' "TAG"
+  assert_failure 3
+  assert_output 'saw:"a"
+saw:"stop"'
+}
+
 # ==========================================================================
 # @foreachi
 # ==========================================================================

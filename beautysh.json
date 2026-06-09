@@ -4,6 +4,7 @@
     "lib/bump.api.sh",
     "lib/manifest/api.sh",
     "lib/markdown/api.sh",
+    "lib/structs/api.sh",
     "lib/xplat/api.sh",
     "interpreter/registry_state.sh",
     "interpreter/op_api.sh",
