@@ -150,6 +150,38 @@ __cargo__match_crate_name() {
 }
 
 : <<'DOC'
+Echoes the cargo package name owning a file by walking up from the file's
+directory to the nearest ancestor Cargo.toml that declares a [package] name.
+The walk stops at $PROJ so it never escapes the repo. Echoes "" when no
+owning manifest is found.
+
+  $1  file path, relative to $PROJ
+
+  cargo_package_for_file "engine/cache/src/lib.rs"  # -> "opcache"
+DOC
+cargo_package_for_file() {
+  __cargo__package_for_file__dir="$(dirname "$PROJ/$1")"
+
+  while :; do
+    __cargo__package_for_file__manifest="$__cargo__package_for_file__dir/Cargo.toml"
+    if [ -f "$__cargo__package_for_file__manifest" ]; then
+      __cargo__package_for_file__name="$(toml_get "$__cargo__package_for_file__manifest" package name)"
+      if [ -n "$__cargo__package_for_file__name" ]; then
+        printf '%s' "$__cargo__package_for_file__name"
+        return 0
+      fi
+    fi
+
+    if [ "$__cargo__package_for_file__dir" = "$PROJ" ] || [ "$__cargo__package_for_file__dir" = "/" ]; then
+      break
+    fi
+    __cargo__package_for_file__dir="$(dirname "$__cargo__package_for_file__dir")"
+  done
+
+  printf ''
+}
+
+: <<'DOC'
 Gets the version of a crate by package name. If no name is given,
 returns the version of the first package in the workspace.
 

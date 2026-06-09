@@ -16,6 +16,7 @@ never loads frameworks it has no tests for:
 
   import "$SHELLOPS_DIR/lib/testing/api.sh"
   import "$SHELLOPS_DIR/lib/testing/frameworks/bats/api.sh"
+  import "$SHELLOPS_DIR/lib/testing/frameworks/cargo/api.sh"
 DOC
 
 import \
