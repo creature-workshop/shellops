@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PROJ="${PROJ:-$SHELLOPS_DIR}"
+export PROJ
+
+. "$SHELLOPS_DIR/lib/log/api.sh"
+. "$SHELLOPS_DIR/lib/import.api.sh"
+. "$SHELLOPS_DIR/lib/structs/api.sh"
+. "$SHELLOPS_DIR/lib/string/api.sh"
+
+:<<'DOC'
+Applies area/* labels to the current merge request based on the diff.
+
+Resolves the areas touched by the MR's diff, maps them to area/* labels, and
+reconciles those labels onto the MR via the GitLab API. A later stage reads
+the labels back to decide which tests to run.
+
+Changed files are taken from the positional arguments when given (handy for
+local runs), otherwise computed from the MR diff range
+($CI_MERGE_REQUEST_DIFF_BASE_SHA...$CI_COMMIT_SHA).
+DOC
+
+import "$SHELLOPS_DIR/lib/labels/apply.sh"
+
+USAGE="$(cat <<EOF
+Applies area/* labels to the current merge request.
+
+Usage: ops apply-labels [-h,--help] [path...]
+
+With no path arguments, the changed files are computed from the MR diff range
+\$CI_MERGE_REQUEST_DIFF_BASE_SHA...\$CI_COMMIT_SHA. Pass explicit paths to
+preview the reconcile for a hand-picked file set.
+
+Environment (GitLab CI):
+  CI_MERGE_REQUEST_IID           MR iid (no MR in context -> graceful skip)
+  CI_MERGE_REQUEST_DIFF_BASE_SHA Diff base for the changed-file computation
+  CI_COMMIT_SHA                  Diff head
+  CI_API_V4_URL                  GitLab REST v4 base
+  CI_PROJECT_ID                  Numeric project id
+  GITLAB_TOKEN                   Write-scoped token (falls back to
+                                 FORGE_PR_TOKEN, then CI_JOB_TOKEN)
+EOF
+)"
+
+main() {
+  parse_args "$@"
+
+  if [ "$#" -gt 0 ]; then
+    __main__paths_json="$(paths_to_json "$@")"
+  else
+    __main__paths_json="$(changed_paths_from_diff)"
+  fi
+
+  labels_apply "$__main__paths_json"
+}
+
+changed_paths_from_diff() {
+  __changed_paths_from_diff__base="${CI_MERGE_REQUEST_DIFF_BASE_SHA:-}"
+  __changed_paths_from_diff__head="${CI_COMMIT_SHA:-HEAD}"
+
+  if [ -z "$__changed_paths_from_diff__base" ]; then
+    warn "apply-labels: CI_MERGE_REQUEST_DIFF_BASE_SHA unset; cannot compute a diff range."
+    echo '[]'
+    return 0
+  fi
+
+  __changed_paths_from_diff__names="$(git -C "$PROJ" diff --name-only "${__changed_paths_from_diff__base}...${__changed_paths_from_diff__head}" 2>/dev/null || true)"
+  if [ -z "$__changed_paths_from_diff__names" ]; then
+    echo '[]'
+    return 0
+  fi
+
+  @split "$__changed_paths_from_diff__names"
+}
+
+paths_to_json() {
+  __paths_to_json__acc='[]'
+  for __paths_to_json__path in "$@"; do
+    __paths_to_json__acc="$(@push "$__paths_to_json__acc" "$__paths_to_json__path")"
+  done
+  echo "$__paths_to_json__acc"
+}
+
+parse_args() {
+  case "${1:-}" in
+    -h|--help) log "$USAGE"; exit 0 ;;
+    -*)
+      log "Unknown option: $1"
+      log "$USAGE"
+      exit 1
+      ;;
+  esac
+}
+
+main "$@"

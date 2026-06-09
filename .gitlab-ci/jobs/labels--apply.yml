@@ -1,0 +1,18 @@
+# Apply area/* labels to the MR from its diff (MR pipelines only).
+#
+# Runs in the linting stage so the labels are in place before any test job
+# reads them. Non-blocking (allow_failure): the labels feed the later
+# test-selection stage but must never gate the pipeline. GIT_DEPTH 0 ensures
+# the MR diff base commit is present for the changed-file computation.
+
+"shellops/labels/apply":
+  extends:
+    - .shellops
+    - .rules--mr
+  stage: linting
+  needs: []
+  allow_failure: true
+  variables:
+    GIT_DEPTH: "0"
+  script:
+    - cli/apply-labels
