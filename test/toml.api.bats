@@ -400,38 +400,6 @@ TOML
 }
 
 # ==========================================================================
-# cargo_has_dep
-# ==========================================================================
-
-@test "cargo_has_dep: finds dep in dependencies section" {
-  write_cargo_toml
-
-  run cargo_has_dep "$TEST_TMPDIR/Cargo.toml" "crossterm"
-  assert_success
-}
-
-@test "cargo_has_dep: finds dep in workspace.dependencies" {
-  write_cargo_toml
-
-  run cargo_has_dep "$TEST_TMPDIR/Cargo.toml" "blizz-derive"
-  assert_success
-}
-
-@test "cargo_has_dep: finds dep in dev-dependencies" {
-  write_cargo_toml
-
-  run cargo_has_dep "$TEST_TMPDIR/Cargo.toml" "tempfile"
-  assert_success
-}
-
-@test "cargo_has_dep: returns 1 for missing dep" {
-  write_cargo_toml
-
-  run cargo_has_dep "$TEST_TMPDIR/Cargo.toml" "nonexistent"
-  assert_failure
-}
-
-# ==========================================================================
 # cargo_set_dep_version
 # ==========================================================================
 

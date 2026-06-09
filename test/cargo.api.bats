@@ -190,6 +190,64 @@ write_with_unpublishable_metadata() {
 EOF
 }
 
+write_cargo_toml() {
+  cat > "$TEST_TMPDIR/Cargo.toml" <<'TOML'
+[workspace]
+members = [".", "blizz-derive"]
+
+[workspace.package]
+version = "2.0.1"
+edition = "2024"
+
+[workspace.dependencies]
+blizz-derive = { path = "blizz-derive", version = "=2.0.1" }
+
+[package]
+name = "blizz"
+version.workspace = true
+
+[dependencies]
+blizz-derive.workspace = true
+crossterm = "0.29"
+rand = "0.10.1"
+
+[dev-dependencies]
+tempfile = "3"
+TOML
+}
+
+# ==========================================================================
+# cargo_has_dep
+# ==========================================================================
+
+@test "cargo_has_dep: finds dep in dependencies section" {
+  write_cargo_toml
+
+  run cargo_has_dep "$TEST_TMPDIR/Cargo.toml" "crossterm"
+  assert_success
+}
+
+@test "cargo_has_dep: finds dep in workspace.dependencies" {
+  write_cargo_toml
+
+  run cargo_has_dep "$TEST_TMPDIR/Cargo.toml" "blizz-derive"
+  assert_success
+}
+
+@test "cargo_has_dep: finds dep in dev-dependencies" {
+  write_cargo_toml
+
+  run cargo_has_dep "$TEST_TMPDIR/Cargo.toml" "tempfile"
+  assert_success
+}
+
+@test "cargo_has_dep: returns 1 for missing dep" {
+  write_cargo_toml
+
+  run cargo_has_dep "$TEST_TMPDIR/Cargo.toml" "nonexistent"
+  assert_failure
+}
+
 # ==========================================================================
 # cargo_workspace_get_internal_deps
 # ==========================================================================
