@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/sh
 
 : <<'DOC'
 Section-aware TOML read/write primitives.
@@ -8,7 +8,63 @@ Cargo.toml and similar configuration files. Operates on files directly
 with atomic temp-file-then-mv writes.
 DOC
 
-# ── Dotted-key resolution ─────────────────────────────────────────────
+# ── Private helpers ──────────────────────────────────────────────────
+
+__toml__is_header() {
+  case "$1" in
+    "["*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+__toml__key_matches() {
+  printf '%s\n' "$1" | grep -q "^[[:space:]]*${2}[[:space:]]*="
+}
+
+__toml__str_contains() {
+  case "$1" in
+    *"$2"*) return 0 ;;
+    *)      return 1 ;;
+  esac
+}
+
+# True when an inline table contains $2 as an actual field assignment,
+# i.e. preceded by a '{' or ',' boundary. Avoids matching the name as a
+# substring of a value or another field (e.g. "version" in "subversion").
+__toml__inline_has_field() {
+  printf '%s\n' "$1" | grep -q "[{,][[:space:]]*${2}[[:space:]]*="
+}
+
+__toml__unquote_value() {
+  __toml__unquote_value__raw="$1"
+  __toml__unquote_value__raw="${__toml__unquote_value__raw#\"}"
+  __toml__unquote_value__raw="${__toml__unquote_value__raw%\"}"
+  printf '%s' "$__toml__unquote_value__raw"
+}
+
+# Extracts the raw value after the first '=' on a key line, tolerant of any
+# whitespace (or none) around the separator — TOML treats it as optional.
+__toml__line_value() {
+  printf '%s' "${1#*=}" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//'
+}
+
+__toml__str_replace_all__step() {
+  __toml__str_replace_all__result="${__toml__str_replace_all__result}${__toml__str_replace_all__text%%"$__toml__str_replace_all__old"*}${__toml__str_replace_all__new}"
+  __toml__str_replace_all__text="${__toml__str_replace_all__text#*"$__toml__str_replace_all__old"}"
+}
+
+__toml__str_replace_all() {
+  __toml__str_replace_all__text="$1"
+  __toml__str_replace_all__old="$2"
+  __toml__str_replace_all__new="$3"
+  __toml__str_replace_all__result=""
+
+  while __toml__str_contains "$__toml__str_replace_all__text" "$__toml__str_replace_all__old"; do
+    __toml__str_replace_all__step
+  done
+
+  printf '%s' "${__toml__str_replace_all__result}${__toml__str_replace_all__text}"
+}
 
 : <<'DOC'
 Resolves dotted section notation into the actual section header and key
@@ -18,23 +74,176 @@ either an explicit [workspace.package] header or as dotted keys under
 
 If the section contains a dot and no matching [section] header exists,
 splits on the last dot: parent becomes the section, child.key becomes the
-effective key.
-
-  read -r eff_section eff_key <<< "$(__toml__resolve_dotted "$file" "$section" "$key")"
+effective key. Output: "section key" (space-separated).
 DOC
-function __toml__resolve_dotted() {
-  local file="$1" section="$2" key="$3"
+__toml__resolve_dotted__as_nested_key() {
+  __toml__resolve_dotted__parent="${__toml__resolve_dotted__section%.*}"
+  __toml__resolve_dotted__child="${__toml__resolve_dotted__section##*.}"
+  echo "${__toml__resolve_dotted__parent}" "${__toml__resolve_dotted__child}.${__toml__resolve_dotted__key}"
+}
 
-  if [[ "$section" == *.* ]] && ! grep -q "^\[${section}\]$" "$file" 2>/dev/null; then
-    local parent="${section%.*}"
-    local child="${section##*.}"
-    echo "${parent}" "${child}.${key}"
+__toml__resolve_dotted() {
+  __toml__resolve_dotted__file="$1"
+  __toml__resolve_dotted__section="$2"
+  __toml__resolve_dotted__key="$3"
+
+  if __toml__str_contains "$__toml__resolve_dotted__section" "." \
+    && ! grep -q "^\[${__toml__resolve_dotted__section}\]$" "$__toml__resolve_dotted__file" 2>/dev/null; then
+    __toml__resolve_dotted__as_nested_key
+    return
+  fi
+
+  echo "${__toml__resolve_dotted__section}" "${__toml__resolve_dotted__key}"
+}
+
+__toml__append__on_leave_section() {
+  if ! $__toml__append__appended; then
+    echo "${__toml__append__key} = ${__toml__append__value}"
+    __toml__append__appended=true
+  fi
+  __toml__append__in_section=false
+}
+
+__toml__append_to_section() {
+  __toml__append__file="$1"
+  __toml__append__section="$2"
+  __toml__append__key="$3"
+  __toml__append__value="$4"
+  __toml__append__temp_file="${__toml__append__file}.tmp"
+  __toml__append__in_section=false
+  __toml__append__appended=false
+
+  while IFS= read -r __toml__append__line; do
+    if [ "$__toml__append__line" = "[${__toml__append__section}]" ]; then
+      __toml__append__in_section=true
+      echo "$__toml__append__line"
+      continue
+    elif $__toml__append__in_section && __toml__is_header "$__toml__append__line"; then
+      __toml__append__on_leave_section
+    fi
+    echo "$__toml__append__line"
+  done < "$__toml__append__file" > "$__toml__append__temp_file"
+
+  if $__toml__append__in_section && ! $__toml__append__appended; then
+    echo "${__toml__append__key} = ${__toml__append__value}" >> "$__toml__append__temp_file"
+  fi
+
+  if ! $__toml__append__appended && ! $__toml__append__in_section; then
+    printf '\n[%s]\n%s = %s\n' "$__toml__append__section" "$__toml__append__key" "$__toml__append__value" >> "$__toml__append__temp_file"
+  fi
+
+  mv "$__toml__append__temp_file" "$__toml__append__file"
+}
+
+__toml__update_key_in_file() {
+  __toml__update__file="$1"
+  __toml__update__section="$2"
+  __toml__update__key="$3"
+  __toml__update__value="$4"
+  __toml__update__temp_file="${__toml__update__file}.tmp"
+  __toml__update__in_section=false
+  __toml__update__replaced=false
+
+  while IFS= read -r __toml__update__line; do
+    if [ "$__toml__update__line" = "[${__toml__update__section}]" ]; then
+      __toml__update__in_section=true
+    elif __toml__is_header "$__toml__update__line"; then
+      __toml__update__in_section=false
+    fi
+
+    if $__toml__update__in_section && ! $__toml__update__replaced \
+      && __toml__key_matches "$__toml__update__line" "$__toml__update__key"; then
+      echo "${__toml__update__key} = ${__toml__update__value}"
+      __toml__update__replaced=true
+    else
+      echo "$__toml__update__line"
+    fi
+  done < "$__toml__update__file" > "$__toml__update__temp_file"
+  mv "$__toml__update__temp_file" "$__toml__update__file"
+}
+
+__toml__replace_value_in_file() {
+  __toml__replace_val__file="$1"
+  __toml__replace_val__section="$2"
+  __toml__replace_val__key="$3"
+  __toml__replace_val__old="$4"
+  __toml__replace_val__new="$5"
+  __toml__replace_val__temp_file="${__toml__replace_val__file}.tmp"
+  __toml__replace_val__in_section=false
+
+  while IFS= read -r __toml__replace_val__line; do
+    if [ "$__toml__replace_val__line" = "[${__toml__replace_val__section}]" ]; then
+      __toml__replace_val__in_section=true
+    elif __toml__is_header "$__toml__replace_val__line"; then
+      __toml__replace_val__in_section=false
+    fi
+
+    if $__toml__replace_val__in_section \
+      && __toml__key_matches "$__toml__replace_val__line" "$__toml__replace_val__key" \
+      && __toml__str_contains "$__toml__replace_val__line" "$__toml__replace_val__old"; then
+      __toml__replace_val__line="$(__toml__str_replace_all "$__toml__replace_val__line" "$__toml__replace_val__old" "$__toml__replace_val__new")"
+    fi
+
+    echo "$__toml__replace_val__line"
+  done < "$__toml__replace_val__file" > "$__toml__replace_val__temp_file"
+  mv "$__toml__replace_val__temp_file" "$__toml__replace_val__file"
+}
+
+__toml__get__scan_file() {
+  __toml__get__in_section=false
+
+  while IFS= read -r __toml__get__line; do
+    if [ "$__toml__get__line" = "[${__toml__get__section}]" ]; then
+      __toml__get__in_section=true
+    elif __toml__is_header "$__toml__get__line"; then
+      $__toml__get__in_section && return
+      __toml__get__in_section=false
+    elif $__toml__get__in_section && __toml__key_matches "$__toml__get__line" "$__toml__get__key"; then
+      __toml__get__value="$(__toml__unquote_value "$(__toml__line_value "$__toml__get__line")")"
+      echo "$__toml__get__value"
+      return
+    fi
+  done < "$__toml__get__file"
+}
+
+__toml__has_key__scan_file() {
+  __toml__has_key__in_section=false
+
+  while IFS= read -r __toml__has_key__line; do
+    if [ "$__toml__has_key__line" = "[${__toml__has_key__section}]" ]; then
+      __toml__has_key__in_section=true
+    elif __toml__is_header "$__toml__has_key__line"; then
+      $__toml__has_key__in_section && return 1
+      __toml__has_key__in_section=false
+    elif $__toml__has_key__in_section && __toml__key_matches "$__toml__has_key__line" "$__toml__has_key__key"; then
+      return 0
+    fi
+  done < "$__toml__has_key__file"
+
+  return 1
+}
+
+__toml__inline_set__replace_field() {
+  echo "$__toml__inline_set__line" \
+    | sed -E "s/([{,][[:space:]]*)${__toml__inline_set__field}[[:space:]]*=[[:space:]]*\"[^\"]*\"/\\1${__toml__inline_set__field} = ${__toml__inline_set__value}/"
+}
+
+__toml__inline_set__insert_field() {
+  if printf '%s\n' "$__toml__inline_set__line" | grep -q '{[[:space:]]*}'; then
+    echo "$__toml__inline_set__line" \
+      | sed -E "s/\{[[:space:]]*\}/{ ${__toml__inline_set__field} = ${__toml__inline_set__value} }/"
   else
-    echo "${section}" "${key}"
+    echo "$__toml__inline_set__line" \
+      | sed -E "s/[[:space:]]*\}/, ${__toml__inline_set__field} = ${__toml__inline_set__value} }/"
   fi
 }
 
-# ── Core functions ────────────────────────────────────────────────────
+__toml__inline_remove__strip_field() {
+  echo "$__toml__inline_remove__line" \
+    | sed -E "s/,[[:space:]]*${__toml__inline_remove__field}[[:space:]]*=[[:space:]]*\"[^\"]*\"//; s/(\{[[:space:]]*)${__toml__inline_remove__field}[[:space:]]*=[[:space:]]*\"[^\"]*\"[[:space:]]*(,[[:space:]]*)*/\\1/"
+}
+
+# ── Public API ───────────────────────────────────────────────────────
 
 : <<'DOC'
 Reads a value from a [section] by key name.
@@ -44,25 +253,16 @@ Returns empty string if not found.
   toml_get "Cargo.toml" "package" "version"
   toml_get "Cargo.toml" "workspace.package" "edition"
 DOC
-function toml_get() {
-  local file="$1" section="$2" key="$3"
-  read -r section key <<< "$(__toml__resolve_dotted "$file" "$section" "$key")"
-  local in_section=false
+toml_get() {
+  __toml__get__file="$1"
+  __toml__get__section="$2"
+  __toml__get__key="$3"
 
-  while IFS= read -r line; do
-    if [[ "$line" == "[$section]" ]]; then
-      in_section=true
-    elif [[ "$line" == "["* ]]; then
-      $in_section && return
-      in_section=false
-    elif $in_section && [[ "$line" =~ ^[[:space:]]*${key}[[:space:]]*= ]]; then
-      local value="${line#*= }"
-      value="${value#\"}"
-      value="${value%\"}"
-      echo "$value"
-      return
-    fi
-  done < "$file"
+  __toml__get__resolved="$(__toml__resolve_dotted "$__toml__get__file" "$__toml__get__section" "$__toml__get__key")"
+  __toml__get__section="${__toml__get__resolved%% *}"
+  __toml__get__key="${__toml__get__resolved#* }"
+
+  __toml__get__scan_file
 }
 
 : <<'DOC'
@@ -71,33 +271,22 @@ header if not. Creates the section if it doesn't exist.
 
   toml_set "Cargo.toml" "package" "version" '"1.2.3"'
 DOC
-function toml_set() {
-  local file="$1" section="$2" key="$3" value="$4"
-  read -r section key <<< "$(__toml__resolve_dotted "$file" "$section" "$key")"
+toml_set() {
+  __toml__set__file="$1"
+  __toml__set__section="$2"
+  __toml__set__key="$3"
+  __toml__set__value="$4"
 
-  if ! toml_has_key "$file" "$section" "$key"; then
-    __toml__append_to_section "$file" "$section" "$key" "$value"
+  __toml__set__resolved="$(__toml__resolve_dotted "$__toml__set__file" "$__toml__set__section" "$__toml__set__key")"
+  __toml__set__section="${__toml__set__resolved%% *}"
+  __toml__set__key="${__toml__set__resolved#* }"
+
+  if ! toml_has_key "$__toml__set__file" "$__toml__set__section" "$__toml__set__key"; then
+    __toml__append_to_section "$__toml__set__file" "$__toml__set__section" "$__toml__set__key" "$__toml__set__value"
     return
   fi
 
-  local temp_file="${file}.tmp"
-  local in_section=false replaced=false
-
-  while IFS= read -r line; do
-    if [[ "$line" == "[$section]" ]]; then
-      in_section=true
-    elif [[ "$line" == "["* ]]; then
-      in_section=false
-    fi
-
-    if $in_section && ! $replaced && [[ "$line" =~ ^[[:space:]]*${key}[[:space:]]*= ]]; then
-      echo "${key} = ${value}"
-      replaced=true
-    else
-      echo "$line"
-    fi
-  done < "$file" > "$temp_file"
-  mv "$temp_file" "$file"
+  __toml__update_key_in_file "$__toml__set__file" "$__toml__set__section" "$__toml__set__key" "$__toml__set__value"
 }
 
 : <<'DOC'
@@ -105,23 +294,16 @@ Returns 0 if key exists in section, 1 otherwise.
 
   toml_has_key "Cargo.toml" "package" "version"
 DOC
-function toml_has_key() {
-  local file="$1" section="$2" key="$3"
-  read -r section key <<< "$(__toml__resolve_dotted "$file" "$section" "$key")"
-  local in_section=false
+toml_has_key() {
+  __toml__has_key__file="$1"
+  __toml__has_key__section="$2"
+  __toml__has_key__key="$3"
 
-  while IFS= read -r line; do
-    if [[ "$line" == "[$section]" ]]; then
-      in_section=true
-    elif [[ "$line" == "["* ]]; then
-      $in_section && return 1
-      in_section=false
-    elif $in_section && [[ "$line" =~ ^[[:space:]]*${key}[[:space:]]*= ]]; then
-      return 0
-    fi
-  done < "$file"
+  __toml__has_key__resolved="$(__toml__resolve_dotted "$__toml__has_key__file" "$__toml__has_key__section" "$__toml__has_key__key")"
+  __toml__has_key__section="${__toml__has_key__resolved%% *}"
+  __toml__has_key__key="${__toml__has_key__resolved#* }"
 
-  return 1
+  __toml__has_key__scan_file
 }
 
 : <<'DOC'
@@ -130,29 +312,19 @@ Only replaces if the current value matches $old.
 
   toml_replace "Cargo.toml" "workspace.package" "version" "1.0.0" "2.0.0"
 DOC
-function toml_replace() {
-  local file="$1" section="$2" key="$3" old="$4" new="$5"
-  read -r section key <<< "$(__toml__resolve_dotted "$file" "$section" "$key")"
-  local temp_file="${file}.tmp"
-  local in_section=false
+toml_replace() {
+  __toml__replace__file="$1"
+  __toml__replace__section="$2"
+  __toml__replace__key="$3"
+  __toml__replace__old="$4"
+  __toml__replace__new="$5"
 
-  while IFS= read -r line; do
-    if [[ "$line" == "[$section]" ]]; then
-      in_section=true
-    elif [[ "$line" == "["* ]]; then
-      in_section=false
-    fi
+  __toml__replace__resolved="$(__toml__resolve_dotted "$__toml__replace__file" "$__toml__replace__section" "$__toml__replace__key")"
+  __toml__replace__section="${__toml__replace__resolved%% *}"
+  __toml__replace__key="${__toml__replace__resolved#* }"
 
-    if $in_section && [[ "$line" =~ ^[[:space:]]*${key}[[:space:]]*= ]] && [[ "$line" == *"$old"* ]]; then
-      line="${line//$old/$new}"
-    fi
-
-    echo "$line"
-  done < "$file" > "$temp_file"
-  mv "$temp_file" "$file"
+  __toml__replace_value_in_file "$__toml__replace__file" "$__toml__replace__section" "$__toml__replace__key" "$__toml__replace__old" "$__toml__replace__new"
 }
-
-# ── Inline table helpers ──────────────────────────────────────────────
 
 : <<'DOC'
 Sets a field within a TOML inline table on a single line.
@@ -162,13 +334,15 @@ Returns the modified line on stdout.
   toml_inline_set 'foo = { path = "bar", version = "=1.0" }' "version" '"=2.0"'
   toml_inline_set 'foo = { path = "bar" }' "version" '"=2.0"'
 DOC
-function toml_inline_set() {
-  local line="$1" field="$2" value="$3"
+toml_inline_set() {
+  __toml__inline_set__line="$1"
+  __toml__inline_set__field="$2"
+  __toml__inline_set__value="$3"
 
-  if [[ "$line" == *"${field}"* ]]; then
-    echo "$line" | sed -E "s/${field}[[:space:]]*=[[:space:]]*\"[^\"]*\"/${field} = ${value}/"
+  if __toml__inline_has_field "$__toml__inline_set__line" "$__toml__inline_set__field"; then
+    __toml__inline_set__replace_field
   else
-    echo "$line" | sed -E "s/[[:space:]]*\}/, ${field} = ${value} }/"
+    __toml__inline_set__insert_field
   fi
 }
 
@@ -180,49 +354,13 @@ No-op if the field is not present. Returns the modified line on stdout.
   toml_inline_remove 'foo = { path = "bar", registry = "internal" }' "registry"
   # → 'foo = { path = "bar" }'
 DOC
-function toml_inline_remove() {
-  local line="$1" field="$2"
+toml_inline_remove() {
+  __toml__inline_remove__line="$1"
+  __toml__inline_remove__field="$2"
 
-  if [[ "$line" != *"${field}"* ]]; then
-    echo "$line"
-    return
+  if __toml__inline_has_field "$__toml__inline_remove__line" "$__toml__inline_remove__field"; then
+    __toml__inline_remove__strip_field
+  else
+    echo "$__toml__inline_remove__line"
   fi
-
-  echo "$line" \
-    | sed -E "s/,[[:space:]]*${field}[[:space:]]*=[[:space:]]*\"[^\"]*\"//; s/${field}[[:space:]]*=[[:space:]]*\"[^\"]*\"[[:space:]]*(,[[:space:]]*)*//"
-}
-
-# ── Private helpers ───────────────────────────────────────────────────
-
-function __toml__append_to_section() {
-  local file="$1" section="$2" key="$3" value="$4"
-  local temp_file="${file}.tmp"
-  local in_section=false appended=false
-
-  while IFS= read -r line; do
-    if [[ "$line" == "[$section]" ]]; then
-      in_section=true
-      echo "$line"
-      continue
-    elif $in_section && [[ "$line" == "["* ]]; then
-      if ! $appended; then
-        echo "${key} = ${value}"
-        appended=true
-      fi
-      in_section=false
-    fi
-    echo "$line"
-  done < "$file" > "$temp_file"
-
-  # If section existed but was at EOF, append there
-  if $in_section && ! $appended; then
-    echo "${key} = ${value}" >> "$temp_file"
-  fi
-
-  # If section didn't exist at all, create it
-  if ! $appended && ! $in_section; then
-    printf '\n[%s]\n%s = %s\n' "$section" "$key" "$value" >> "$temp_file"
-  fi
-
-  mv "$temp_file" "$file"
 }
