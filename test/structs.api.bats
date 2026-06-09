@@ -2017,6 +2017,471 @@ SCHEMA
 }
 
 # ==========================================================================
+# @validate: expanded JSON Schema coverage
+# ==========================================================================
+
+@test "@validate: minLength rejects short strings" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"string","minLength":3}
+SCHEMA
+
+  run @validate '"ok"' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "string length 2 is below minLength 3"
+
+  run @validate '"fine"' "$SCHEMA_DIR/s.json"
+  assert_success
+  __validate_teardown
+}
+
+@test "@validate: maxLength rejects long strings" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"string","maxLength":3}
+SCHEMA
+
+  run @validate '"toolong"' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "string length 7 exceeds maxLength 3"
+  __validate_teardown
+}
+
+@test "@validate: pattern rejects non-matching strings" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"string","pattern":"^[0-9]+\\.[0-9]+\\.[0-9]+$"}
+SCHEMA
+
+  run @validate '"1.2.3"' "$SCHEMA_DIR/s.json"
+  assert_success
+
+  run @validate '"v1.2"' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "does not match pattern"
+  __validate_teardown
+}
+
+@test "@validate: const requires an exact value" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"const":"v1"}
+SCHEMA
+
+  run @validate '"v1"' "$SCHEMA_DIR/s.json"
+  assert_success
+
+  run @validate '"v2"' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "does not equal const"
+  __validate_teardown
+}
+
+@test "@validate: exclusiveMinimum rejects the boundary" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"number","exclusiveMinimum":0}
+SCHEMA
+
+  run @validate '0' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "is not above exclusiveMinimum 0"
+
+  run @validate '1' "$SCHEMA_DIR/s.json"
+  assert_success
+  __validate_teardown
+}
+
+@test "@validate: exclusiveMaximum rejects the boundary" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"number","exclusiveMaximum":10}
+SCHEMA
+
+  run @validate '10' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "is not below exclusiveMaximum 10"
+  __validate_teardown
+}
+
+@test "@validate: multipleOf rejects non-multiples" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"number","multipleOf":5}
+SCHEMA
+
+  run @validate '10' "$SCHEMA_DIR/s.json"
+  assert_success
+
+  run @validate '7' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "is not a multiple of 5"
+  __validate_teardown
+}
+
+@test "@validate: maxItems rejects oversized arrays" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"array","maxItems":2}
+SCHEMA
+
+  run @validate '[1,2,3]' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "array has 3 items, maximum is 2"
+  __validate_teardown
+}
+
+@test "@validate: uniqueItems rejects duplicates" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"array","uniqueItems":true}
+SCHEMA
+
+  run @validate '[1,2,2]' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "array items are not unique"
+
+  run @validate '[1,2,3]' "$SCHEMA_DIR/s.json"
+  assert_success
+  __validate_teardown
+}
+
+@test "@validate: type accepts a list of allowed types" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":["string","null"]}
+SCHEMA
+
+  run @validate '"hi"' "$SCHEMA_DIR/s.json"
+  assert_success
+
+  run @validate 'null' "$SCHEMA_DIR/s.json"
+  assert_success
+
+  run @validate '42' "$SCHEMA_DIR/s.json"
+  assert_failure
+  __validate_teardown
+}
+
+@test "@validate: integer type accepts integral numbers only" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"integer"}
+SCHEMA
+
+  run @validate '5' "$SCHEMA_DIR/s.json"
+  assert_success
+
+  run @validate '5.5' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "expected integer, got number"
+  __validate_teardown
+}
+
+@test "@validate: patternProperties validates matching keys" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"object","patternProperties":{"^x-":{"type":"string"}}}
+SCHEMA
+
+  run @validate '{"x-name":"ok"}' "$SCHEMA_DIR/s.json"
+  assert_success
+
+  run @validate '{"x-name":42}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial '$.x-name: expected string, got number'
+  __validate_teardown
+}
+
+@test "@validate: additionalProperties schema validates extra keys" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"object","properties":{"id":{"type":"string"}},"additionalProperties":{"type":"number"}}
+SCHEMA
+
+  run @validate '{"id":"a","count":3}' "$SCHEMA_DIR/s.json"
+  assert_success
+
+  run @validate '{"id":"a","count":"three"}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial '$.count: expected number, got string'
+  __validate_teardown
+}
+
+@test "@validate: same-document \$ref resolves against \$defs" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"object","additionalProperties":{"$ref":"#/$defs/entry"},"$defs":{"entry":{"type":"object","required":["version"],"properties":{"version":{"type":"string"}}}}}
+SCHEMA
+
+  run @validate '{"jq":{"version":"1.7"}}' "$SCHEMA_DIR/s.json"
+  assert_success
+
+  run @validate '{"jq":{"crate":"jq"}}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "$.jq: missing required field 'version'"
+  __validate_teardown
+}
+
+@test "@validate: external \$ref is left unresolved (forward-compatible)" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"object","properties":{"x":{"$ref":"other.schema.json#/$defs/x"}}}
+SCHEMA
+
+  run @validate '{"x":{"anything":true}}' "$SCHEMA_DIR/s.json"
+  assert_success
+  __validate_teardown
+}
+
+@test "@validate: allOf requires every subschema" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"allOf":[{"type":"number"},{"minimum":10}]}
+SCHEMA
+
+  run @validate '15' "$SCHEMA_DIR/s.json"
+  assert_success
+
+  run @validate '5' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "is below minimum 10"
+  __validate_teardown
+}
+
+@test "@validate: anyOf requires at least one subschema" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"anyOf":[{"type":"number"},{"type":"string"}]}
+SCHEMA
+
+  run @validate '"ok"' "$SCHEMA_DIR/s.json"
+  assert_success
+
+  run @validate 'true' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "does not match any of anyOf"
+  __validate_teardown
+}
+
+@test "@validate: oneOf requires exactly one subschema" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"oneOf":[{"type":"number","minimum":0},{"type":"number","maximum":5}]}
+SCHEMA
+
+  run @validate '10' "$SCHEMA_DIR/s.json"
+  assert_success
+
+  run @validate '3' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "matches 2 of oneOf, expected exactly 1"
+  __validate_teardown
+}
+
+@test "@validate: not rejects values matching the subschema" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"not":{"type":"string"}}
+SCHEMA
+
+  run @validate '42' "$SCHEMA_DIR/s.json"
+  assert_success
+
+  run @validate '"nope"' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "must not match the 'not' schema"
+  __validate_teardown
+}
+
+@test "@validate: ops.lock schema enforces nested toolEntry shape" {
+  run @validate '{"system":{"jq":{"version":"1.7"}}}' "$SHELLOPS_DIR/schema/shellops.schema.json"
+  assert_success
+
+  run @validate '{"cargo-install":{"ripgrep":{"crate":"ripgrep"}}}' "$SHELLOPS_DIR/schema/shellops.schema.json"
+  assert_failure
+  assert_output --partial "missing required field 'version'"
+}
+
+@test "@validate: manifest schema enforces semver pattern" {
+  run @validate '{"name":"n","description":"d","org":"o","repo":"r","latest":"not-semver","stable":"1.2.0","naming":{"major":"M","minor":"m"}}' "$SHELLOPS_DIR/schema/manifest.schema.json"
+  assert_failure
+  assert_output --partial "does not match pattern"
+}
+
+# --------------------------------------------------------------------------
+# gap coverage: keywords / edge cases not covered above
+# --------------------------------------------------------------------------
+
+@test "@validate: minItems passes with enough elements" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"array","minItems":2}
+SCHEMA
+  run @validate '[1,2]' "$SCHEMA_DIR/s.json"
+  assert_success
+  __validate_teardown
+}
+
+@test "@validate: minItems fails with too few elements" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"array","minItems":3}
+SCHEMA
+  run @validate '[1]' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial 'minimum is 3'
+  __validate_teardown
+}
+
+@test "@validate: additionalProperties false respects patternProperties" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"object","properties":{"id":{"type":"number"}},"patternProperties":{"^x_":{"type":"string"}},"additionalProperties":false}
+SCHEMA
+  run @validate '{"id":1,"x_tag":"ok"}' "$SCHEMA_DIR/s.json"
+  assert_success
+  run @validate '{"id":1,"x_tag":"ok","rogue":true}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "unexpected property 'rogue'"
+  __validate_teardown
+}
+
+@test "@validate: string keywords are skipped for non-string values" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"minLength":10,"maxLength":20,"pattern":"^x$"}
+SCHEMA
+  run @validate '42' "$SCHEMA_DIR/s.json"
+  assert_success
+  __validate_teardown
+}
+
+@test "@validate: numeric keywords are skipped for non-number values" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"minimum":0,"maximum":100,"multipleOf":5}
+SCHEMA
+  run @validate '"hello"' "$SCHEMA_DIR/s.json"
+  assert_success
+  __validate_teardown
+}
+
+@test "@validate: combined string constraints" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"string","minLength":2,"maxLength":5,"pattern":"^[a-z]+$"}
+SCHEMA
+  run @validate '"abc"' "$SCHEMA_DIR/s.json"
+  assert_success
+  run @validate '"a"' "$SCHEMA_DIR/s.json"
+  assert_failure
+  run @validate '"abcdef"' "$SCHEMA_DIR/s.json"
+  assert_failure
+  run @validate '"AB"' "$SCHEMA_DIR/s.json"
+  assert_failure
+  __validate_teardown
+}
+
+@test "@validate: combined numeric constraints" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"number","minimum":0,"maximum":100,"multipleOf":5}
+SCHEMA
+  run @validate '50' "$SCHEMA_DIR/s.json"
+  assert_success
+  run @validate '7' "$SCHEMA_DIR/s.json"
+  assert_failure
+  run @validate '105' "$SCHEMA_DIR/s.json"
+  assert_failure
+  __validate_teardown
+}
+
+@test "@validate: empty schema accepts any value" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{}
+SCHEMA
+  run @validate '{}' "$SCHEMA_DIR/s.json"
+  assert_success
+  run @validate '"anything"' "$SCHEMA_DIR/s.json"
+  assert_success
+  run @validate '42' "$SCHEMA_DIR/s.json"
+  assert_success
+  __validate_teardown
+}
+
+@test "@validate: boolean type" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"boolean"}
+SCHEMA
+  run @validate 'true' "$SCHEMA_DIR/s.json"
+  assert_success
+  run @validate 'false' "$SCHEMA_DIR/s.json"
+  assert_success
+  run @validate '1' "$SCHEMA_DIR/s.json"
+  assert_failure
+  __validate_teardown
+}
+
+@test "@validate: null type" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"null"}
+SCHEMA
+  run @validate 'null' "$SCHEMA_DIR/s.json"
+  assert_success
+  run @validate '""' "$SCHEMA_DIR/s.json"
+  assert_failure
+  __validate_teardown
+}
+
+@test "@validate: \$ref at document root delegates to \$defs" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"$ref":"#/$defs/entry","$defs":{"entry":{"type":"object","required":["id"],"properties":{"id":{"type":"number"}}}}}
+SCHEMA
+  run @validate '{"id":1}' "$SCHEMA_DIR/s.json"
+  assert_success
+  run @validate '{"id":"bad"}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial 'expected number, got string'
+  __validate_teardown
+}
+
+@test "@validate: oneOf fails when no subschema matches" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"oneOf":[{"type":"string"},{"type":"number"}]}
+SCHEMA
+  run @validate 'true' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial 'matches 0 of oneOf'
+  __validate_teardown
+}
+
+@test "@validate: exclusiveMaximum passes below the boundary" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"number","exclusiveMaximum":10}
+SCHEMA
+  run @validate '9' "$SCHEMA_DIR/s.json"
+  assert_success
+  __validate_teardown
+}
+
+@test "@validate: exclusiveMinimum passes above the boundary" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"number","exclusiveMinimum":0}
+SCHEMA
+  run @validate '1' "$SCHEMA_DIR/s.json"
+  assert_success
+  __validate_teardown
+}
+
+# ==========================================================================
 # @jq
 # ==========================================================================
 

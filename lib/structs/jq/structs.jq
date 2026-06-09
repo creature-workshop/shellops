@@ -20,6 +20,8 @@
 # same name would recurse into, so the structs equivalents are named `uniq` and
 # `object_keys`. The remaining names are unambiguous.
 
+include "jsonschema";
+
 # Concatenates two arrays slurped into a [a, b] pair: a + b.
 def concat: .[0] + .[1];
 
