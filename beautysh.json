@@ -6,6 +6,7 @@
     "lib/markdown/api.sh",
     "lib/structs/api.sh",
     "lib/toml/api.sh",
+    "lib/testing/frameworks/bats/api.sh",
     "lib/xplat/api.sh",
     "interpreter/registry_state.sh",
     "interpreter/op_api.sh",

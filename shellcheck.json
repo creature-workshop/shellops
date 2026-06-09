@@ -4,6 +4,7 @@
     "lib/cargo/api.sh",
     "lib/manifest/api.sh",
     "lib/markdown/api.sh",
+    "lib/testing/frameworks/bats/api.sh",
     "lib/string/api.sh",
     "lib/structs/api.sh",
     "lib/toml/api.sh",
