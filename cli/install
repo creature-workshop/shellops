@@ -3,7 +3,7 @@ set -euo pipefail
 source "$SHELLOPS_DIR/.envrc"
 import \
   "$SHELLOPS_DIR/lib/system_packages.api.sh" \
-  "$SHELLOPS_DIR/lib/shell_rc.api.sh"
+  "$SHELLOPS_DIR/lib/shell_rc/api.sh"
 
 : <<'DOC'
 CLI for declarative tool installation.

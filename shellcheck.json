@@ -16,7 +16,8 @@
     "interpreter/typed_io.sh",
     "interpreter/discovery.sh",
     "interpreter/dispatch.sh",
-    "interpreter/registry_json.sh"
+    "interpreter/registry_json.sh",
+    "lib/shell_rc/api.sh"
   ],
   "exclude": ["test/lib", ".coverage", "planning"]
 }

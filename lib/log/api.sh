@@ -28,6 +28,10 @@ hint() {
   echo "HINT: ${1:-}" >&2
 }
 
+prompt() {
+  printf '%s' "${1:-}" >&2
+}
+
 log_banner() {
   __log_banner__msg="${1:-}"
   __log_banner__min_width=40
