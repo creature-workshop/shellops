@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-import "$SHELLOPS_DIR/lib/shell_rc.api.sh"
+import "$SHELLOPS_DIR/lib/shell_rc/api.sh"
 
 : <<'DOC'
 uv (Astral) toolchain API.

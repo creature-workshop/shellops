@@ -13,7 +13,8 @@
     "interpreter/op_api.sh",
     "interpreter/typed_io.sh",
     "interpreter/discovery.sh",
-    "interpreter/dispatch.sh"
+    "interpreter/dispatch.sh",
+    "lib/shell_rc/api.sh"
   ],
   "exclude": [
     "test/lib",

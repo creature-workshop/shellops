@@ -361,7 +361,7 @@ write_lockfile() {
 
 @test "shell_rc: appends line when interactive and accepted" {
   reset_state
-  source "$REAL_SHELLOPS_DIR/lib/shell_rc.api.sh"
+  source "$REAL_SHELLOPS_DIR/lib/shell_rc/api.sh"
 
   export HOME="$FAKE_PROJ/home"
   export SHELL="/bin/bash"
@@ -378,7 +378,7 @@ write_lockfile() {
 
 @test "shell_rc: warns without editing in non-interactive shells" {
   reset_state
-  source "$REAL_SHELLOPS_DIR/lib/shell_rc.api.sh"
+  source "$REAL_SHELLOPS_DIR/lib/shell_rc/api.sh"
 
   export HOME="$FAKE_PROJ/home"
   export SHELL="/bin/bash"
@@ -397,7 +397,7 @@ write_lockfile() {
 
 @test "shell_rc: skips when line already exists" {
   reset_state
-  source "$REAL_SHELLOPS_DIR/lib/shell_rc.api.sh"
+  source "$REAL_SHELLOPS_DIR/lib/shell_rc/api.sh"
 
   export HOME="$FAKE_PROJ/home"
   export SHELL="/bin/bash"
