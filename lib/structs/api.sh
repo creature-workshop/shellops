@@ -971,8 +971,9 @@ DOC
 
   __structs__validate__schema="$(cat "$__structs__validate__schema_file")"
 
-  jq -n --argjson data "$__structs__validate__json" --argjson schema "$__structs__validate__schema" \
-    -f "$SHELLOPS_DIR/lib/jsonschema.jq" >/dev/null
+  __structs__filter jsonschema.jq -n \
+    --argjson data "$__structs__validate__json" \
+    --argjson schema "$__structs__validate__schema" >/dev/null
 }
 
 :<<'DOC'
