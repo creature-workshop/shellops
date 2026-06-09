@@ -19,6 +19,7 @@
     "interpreter/discovery.sh",
     "interpreter/dispatch.sh",
     "interpreter/registry_json.sh",
+    "lib/envrc/api.sh",
     "lib/shell_rc/api.sh"
   ],
   "exclude": ["test/lib", ".coverage", "planning"]

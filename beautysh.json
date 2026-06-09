@@ -16,6 +16,7 @@
     "interpreter/typed_io.sh",
     "interpreter/discovery.sh",
     "interpreter/dispatch.sh",
+    "lib/envrc/api.sh",
     "lib/shell_rc/api.sh"
   ],
   "exclude": [
