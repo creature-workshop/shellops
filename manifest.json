@@ -7,7 +7,7 @@
   "repo": "shellops",
   "latest": "0.3.6",
   "stable": "0.3.6",
-  "releases": 24,
+  "releases": 25,
   "naming": {
     "major": "Shellops Official Release",
     "minor": "Library Expansion",
