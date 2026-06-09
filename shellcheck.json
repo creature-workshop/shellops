@@ -1,5 +1,6 @@
 {
   "include": [
+    "lib/blizz/api.sh",
     "lib/bump.api.sh",
     "lib/cargo/api.sh",
     "lib/manifest/api.sh",

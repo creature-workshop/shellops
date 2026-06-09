@@ -2,7 +2,7 @@
 
 setup() {
   load helpers/json_setup.bash
-  source "$SHELLOPS_DIR/lib/blizz.api.sh"
+  source "$SHELLOPS_DIR/lib/blizz/api.sh"
 }
 
 # ==========================================================================
