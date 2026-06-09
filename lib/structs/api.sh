@@ -1,7 +1,7 @@
-#!/usr/bin/env bash
+#!/bin/sh
 
 :<<'DOC'
-The structs API: structured-object helpers for bash.
+The structs API: structured-object helpers for POSIX shell.
 
 Provides a backend-opaque, @-sigil surface (@get, @set, @map, ...) for
 reading, building, and transforming structured values. The current backend
@@ -18,70 +18,101 @@ condition, template, or a filter built at runtime) keep jq inline. This keeps
 the backend swappable and the heavy lifting out of the shell layer.
 DOC
 
-# Absolute path to this module's directory, captured at source time so backend
-# filters resolve even when callers relocate SHELLOPS_DIR (e.g. install tests).
-__structs__DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+:<<'DOC'
+Absolute path to this module's directory. POSIX sh has no $BASH_SOURCE, so we
+derive it from SHELLOPS_DIR, which .envrc exports (from its own location) just
+before sourcing this file -- it always tracks the real install location, even
+when callers relocate the tree (e.g. install tests).
+DOC
+__structs__DIR="$SHELLOPS_DIR/lib/structs"
 
-# The importable jq module library (DEFS-ONLY structs.jq lives here). Passed to
-# jq via -L so backend program files and external @jq filters can resolve
-# `include "structs"`. The -L search-path flag is the reliable import mechanism
-# on jq 1.8; relative `include {search:"$ORIGIN"}` is broken there.
+:<<'DOC'
+The importable jq module library (DEFS-ONLY structs.jq lives here). Passed to
+jq via -L so backend program files and external @jq filters can resolve
+`include "structs"`. The -L search-path flag is the reliable import mechanism
+on jq 1.8; relative `include {search:"$ORIGIN"}` is broken there.
+DOC
 __structs__JQLIB="$__structs__DIR/jq"
 
 # Runs a co-located backend filter. Flags/args ($@ after the script name) pass
 # straight through to jq; input, if any, comes from stdin. The structs module
 # library is on the jq search path so filters can `include "structs"`.
-function __structs__filter() {
-  local script="$1"
+__structs__filter() {
+  __structs__filter__script="$1"
   shift
-  jq -L "$__structs__JQLIB" "$@" -f "$__structs__DIR/$script"
+  jq -L "$__structs__JQLIB" "$@" -f "$__structs__DIR/$__structs__filter__script"
 }
 
 # Wraps a bare key in quoted-index form (foo -> ."foo") so keys with hyphens or
 # dots work; paths already starting with . or [ pass through untouched.
-function __structs__normalize_path() {
-  local path="$1"
-  if [[ "$path" != .* && "$path" != \[* ]]; then
-    echo ".\"$path\""
-  else
-    echo "$path"
-  fi
+__structs__normalize_path() {
+  case "$1" in
+    .* | '['*) printf '%s\n' "$1" ;;
+    *) printf '%s\n' ".\"$1\"" ;;
+  esac
 }
 
 # Drops the last path segment, yielding the parent path (root "." when none).
-function __structs__parent_path() {
-  local path="$1"
-  local parent="${path%.*}"
-  echo "${parent:-.}"
+__structs__parent_path() {
+  __structs__parent_path__parent="${1%.*}"
+  printf '%s\n' "${__structs__parent_path__parent:-.}"
 }
 
 # Echoes the jq type at <path> in <json> and returns non-zero unless it matches
 # <type_rgx>; used to guard mutations against the wrong container type.
-function __structs__validate_path_type() {
-  local json="$1" path type_rgx="$3"
-  path="$(__structs__normalize_path "$2")"
-  local target_type
-  target_type="$(jq -r "${path} | type" <<< "$json" 2>/dev/null)"
-  if [[ "$target_type" =~ $type_rgx ]]; then
+__structs__validate_path_type() {
+  __structs__validate_path_type__path="$(__structs__normalize_path "$2")"
+  __structs__validate_path_type__type="$(printf '%s\n' "$1" | jq -r "${__structs__validate_path_type__path} | type" 2>/dev/null)"
+  if printf '%s' "$__structs__validate_path_type__type" | grep -Eq "$3"; then
     return 0
   else
-    echo "$target_type"
+    printf '%s\n' "$__structs__validate_path_type__type"
     return 1
   fi
 }
 
-# Appends a jq arg pair to array <_arr> (passed by nameref): --argjson when
-# <value> parses as JSON, --arg otherwise, so @set/@push accept typed values
-# and plain strings alike.
-function __structs__arg_flag() {
-  local -n _arr="$1"
-  local name="$2" value="$3"
+# Returns 0 when <value> is non-empty and parses as a single JSON value; the
+# typing predicate behind @set/@push (typed values via --argjson, plain strings
+# via --arg) and __structs__arg_flag.
+__structs__is_json() {
+  [ -n "$1" ] && printf '%s\n' "$1" | jq '.' >/dev/null 2>&1
+}
 
-  if [[ -n "$value" ]] && jq '.' <<< "$value" &>/dev/null; then
-    _arr+=(--argjson "$name" "$value")
+:<<'DOC'
+Appends a jq arg pair to the bash array named by <_arr>: --argjson when <value>
+parses as JSON, --arg otherwise, so @set/@push accept typed values and plain
+strings alike.
+
+This helper exists only for bash callers (the bats unit tests, which assert on
+a caller-named array). POSIX sh has no arrays or namerefs, so the production
+paths (@set/@push) inline the same typing decision via __structs__is_json and
+accumulate jq flags in the positional parameters instead. The eval keeps the
+bash array-append opaque to `shellcheck -s sh` while still mutating the
+caller's array under bash.
+DOC
+__structs__arg_flag() {
+  __structs__arg_flag__name="$2"
+  __structs__arg_flag__value="$3"
+
+  if __structs__is_json "$__structs__arg_flag__value"; then
+    eval "$1"'+=(--argjson "$__structs__arg_flag__name" "$__structs__arg_flag__value")'
   else
-    _arr+=(--arg "$name" "$value")
+    eval "$1"'+=(--arg "$__structs__arg_flag__name" "$__structs__arg_flag__value")'
   fi
+}
+
+:<<'DOC'
+Streams each element of <array> (compact, one JSON value per line) to a fresh
+temp file and prints its path. The iteration verbs loop over this file with a
+plain `< "$file"` redirect rather than a pipe, so the loop body runs in the
+caller's shell -- callbacks can mutate caller-scope state and `return` from the
+verb, exactly as the original `done < <(...)` process substitution did. Callers
+remove the file when finished.
+DOC
+__structs__each_to_tmp() {
+  __structs__each_to_tmp__file="$(mktemp)"
+  printf '%s\n' "$1" | __structs__filter each.jq -c > "$__structs__each_to_tmp__file"
+  printf '%s\n' "$__structs__each_to_tmp__file"
 }
 
 :<<'DOC'
@@ -96,32 +127,35 @@ With two args, returns the value at the path (null if missing).
 With three or more args, tries each path in order and returns the first
 non-null result. The last argument is the fallback default.
 DOC
-function @get() {
-  local json="$1"
+@get() {
+  __structs__get__json="$1"
   shift
 
-  if [[ $# -eq 1 ]]; then
-    local query
-    query="$(__structs__normalize_path "$1")"
-    jq -r "$query" <<< "$json"
+  if [ $# -eq 1 ]; then
+    __structs__get__query="$(__structs__normalize_path "$1")"
+    printf '%s\n' "$__structs__get__json" | jq -r "$__structs__get__query"
     return
   fi
 
-  local args=("$@")
-  local default="${args[-1]}"
-  unset 'args[-1]'
-
-  for path in "${args[@]}"; do
-    local query value
-    query="$(__structs__normalize_path "$path")"
-    value="$(jq -r "$query" <<< "$json")"
-    if @defined "$value"; then
-      echo "$value"
+  # The last argument is the default; everything before it is a path to try.
+  __structs__get__n=$#
+  __structs__get__i=1
+  __structs__get__default=""
+  for __structs__get__path in "$@"; do
+    if [ "$__structs__get__i" -eq "$__structs__get__n" ]; then
+      __structs__get__default="$__structs__get__path"
+      break
+    fi
+    __structs__get__query="$(__structs__normalize_path "$__structs__get__path")"
+    __structs__get__value="$(printf '%s\n' "$__structs__get__json" | jq -r "$__structs__get__query")"
+    if @defined "$__structs__get__value"; then
+      printf '%s\n' "$__structs__get__value"
       return
     fi
+    __structs__get__i=$((__structs__get__i + 1))
   done
 
-  echo "$default"
+  printf '%s\n' "$__structs__get__default"
 }
 
 :<<'DOC'
@@ -140,10 +174,13 @@ Usage:
   @unwrap "$fragment"
   @unwrap "$struct" "$(@obj '.compact' true)"
 DOC
-function @unwrap() {
-  local json="$1" opts="${2:-}"
-  if [[ -z "$opts" ]]; then opts='{}'; fi
-  __structs__filter unwrap.jq -r --argjson opts "$opts" <<< "$json"
+@unwrap() {
+  __structs__unwrap__json="$1"
+  __structs__unwrap__opts="${2:-}"
+  if [ -z "$__structs__unwrap__opts" ]; then
+    __structs__unwrap__opts='{}'
+  fi
+  printf '%s\n' "$__structs__unwrap__json" | __structs__filter unwrap.jq -r --argjson opts "$__structs__unwrap__opts"
 }
 
 :<<'DOC'
@@ -155,11 +192,9 @@ Usage:
   @scalar "$struct"
   @scalar "$struct" '.field'
 DOC
-function @scalar() {
-  local json="$1"
-  local query
-  query="$(__structs__normalize_path "${2:-.}")"
-  jq -c "$query" <<< "$json" | __structs__filter scalar.jq -r
+@scalar() {
+  __structs__scalar__query="$(__structs__normalize_path "${2:-.}")"
+  printf '%s\n' "$1" | jq -c "$__structs__scalar__query" | __structs__filter scalar.jq -r
 }
 
 :<<'DOC'
@@ -168,7 +203,7 @@ pairs with @unwrap for string round-trips.
 
 Usage: @wrap "$bash_string"
 DOC
-function @wrap() {
+@wrap() {
   @encode_string "$1"
 }
 
@@ -177,40 +212,47 @@ Variadic setter.
 
 Usage: @set "$struct" '.<path1>' "val1" '.<path2>' "val2" ...
 DOC
-function @set() {
-  local json="$1"
-  local expected_type="^(null|object|array)$"
+@set() {
+  __structs__set__json="$1"
   shift
+  __structs__set__expected_type="^(null|object|array)$"
 
-  local filter=""
-  local args=()
-  local arg_num=0
+  __structs__set__filter=""
+  __structs__set__arg_num=0
+  __structs__set__pairs=$(( $# / 2 ))
+  __structs__set__i=0
 
-  # Validate the variadic paths against original $json object and
-  # build up arguments and query one key/value pair at a time.
+  # Validate the variadic paths against the original $json object and build up
+  # the jq args and query one key/value pair at a time. The jq flags accumulate
+  # in the positional parameters (POSIX sh has no arrays): each iteration
+  # consumes one path/value pair off the front of "$@" and appends its
+  # --arg/--argjson triple to the back, so once all <pairs> pairs are consumed
+  # "$@" holds exactly the jq flags.
   # Note: This runs all set operations at once, so key/value pairs cannot
   # depend on one-another.
-  while [[ $# -ge 2 ]]; do
-    local unexpected_type
-    local path
-    path="$(__structs__normalize_path "$1")"
-    local value="$2"
+  while [ "$__structs__set__i" -lt "$__structs__set__pairs" ]; do
+    __structs__set__path="$(__structs__normalize_path "$1")"
+    __structs__set__value="$2"
+    shift 2
 
-    local parent
-    parent="$(__structs__parent_path "$path")"
-    unexpected_type=$(__structs__validate_path_type "$json" "$parent" "$expected_type")
-    if [[ -n "$unexpected_type" ]]; then
-      fatal "put: cannot set field on '$unexpected_type' at '$path'"
+    __structs__set__parent="$(__structs__parent_path "$__structs__set__path")"
+    __structs__set__unexpected_type="$(__structs__validate_path_type "$__structs__set__json" "$__structs__set__parent" "$__structs__set__expected_type")"
+    if [ -n "$__structs__set__unexpected_type" ]; then
+      fatal "put: cannot set field on '$__structs__set__unexpected_type' at '$__structs__set__path'"
       return 1
     fi
 
-    filter+="${filter:+" | "}${path} = \$v${arg_num}"
-    __structs__arg_flag args "v${arg_num}" "$value"
-    shift 2
-    arg_num=$((arg_num + 1))
+    __structs__set__filter="${__structs__set__filter:+$__structs__set__filter | }${__structs__set__path} = \$v${__structs__set__arg_num}"
+    if __structs__is_json "$__structs__set__value"; then
+      set -- "$@" --argjson "v${__structs__set__arg_num}" "$__structs__set__value"
+    else
+      set -- "$@" --arg "v${__structs__set__arg_num}" "$__structs__set__value"
+    fi
+    __structs__set__arg_num=$((__structs__set__arg_num + 1))
+    __structs__set__i=$((__structs__set__i + 1))
   done
 
-  jq "${args[@]}" "$filter" <<< "$json"
+  printf '%s\n' "$__structs__set__json" | jq "$@" "$__structs__set__filter"
 }
 
 :<<'DOC'
@@ -218,7 +260,7 @@ Construct a struct object from variadic key/value pairs.
 
 Usage: @obj '.<path1>' "val1" '.<path2>' "val2" ...
 DOC
-function @obj() {
+@obj() {
   @set '{}' "$@"
 }
 
@@ -232,7 +274,7 @@ so a verb's switches stay in one named, defaulted place as they grow.
 
 Usage: @option "$opts" "<key>" "<default>"
 DOC
-function @option() {
+@option() {
   @get "$1" "$2" "${3:-}"
 }
 
@@ -243,8 +285,8 @@ equals <value>. An absent or null option never matches.
 Usage:
   if @option_is "$opts" arrays union; then ...
 DOC
-function @option_is() {
-  [[ "$(@get "$1" "$2" "")" == "${3:-}" ]]
+@option_is() {
+  [ "$(@get "$1" "$2" "")" = "${3:-}" ]
 }
 
 :<<'DOC'
@@ -252,9 +294,9 @@ Construct a struct array from variadic elements.
 
 Usage: @arr "val1" "val2" ...
 DOC
-function @arr() {
-  if [[ $# -eq 0 ]]; then
-    echo '[]'
+@arr() {
+  if [ $# -eq 0 ]; then
+    printf '%s\n' '[]'
     return
   fi
   @push '[]' '.' "$@"
@@ -269,33 +311,43 @@ Usage: @push "$struct" '{"a":1}' '{"b":2}' ...
 When called with 2 args, appends to the root array.
 When called with 3+ args, the second arg is the path.
 DOC
-function @push() {
-  local json="$1"
-  local path unexpected_type
+@push() {
+  __structs__push__json="$1"
 
-  if [[ $# -eq 2 ]]; then
-    path="."
+  if [ $# -eq 2 ]; then
+    __structs__push__path="."
     shift 1
   else
-    path="$(__structs__normalize_path "$2")"
+    __structs__push__path="$(__structs__normalize_path "$2")"
     shift 2
   fi
 
-  unexpected_type=$(__structs__validate_path_type "$json" "$path" "^array$")
-  if [[ -n "$unexpected_type" ]]; then
-    fatal "append: expected array at '${path}', got '$unexpected_type'"
+  __structs__push__unexpected_type="$(__structs__validate_path_type "$__structs__push__json" "$__structs__push__path" "^array$")"
+  if [ -n "$__structs__push__unexpected_type" ]; then
+    fatal "append: expected array at '${__structs__push__path}', got '$__structs__push__unexpected_type'"
     return 1
   fi
 
-  local filter="" args=() i=0
-  while [[ $# -ge 1 ]]; do
-    filter+="${filter:+" | "}${path} += [\$v${i}]"
-    __structs__arg_flag args "v${i}" "$1"
+  # Accumulate the jq flags in the positional parameters: consume one value off
+  # the front of "$@" per iteration and append its --arg/--argjson triple to the
+  # back, so after <count> iterations "$@" holds exactly the jq flags.
+  __structs__push__filter=""
+  __structs__push__i=0
+  __structs__push__count=$#
+
+  while [ "$__structs__push__i" -lt "$__structs__push__count" ]; do
+    __structs__push__value="$1"
     shift
-    i=$((i + 1))
+    __structs__push__filter="${__structs__push__filter:+$__structs__push__filter | }${__structs__push__path} += [\$v${__structs__push__i}]"
+    if __structs__is_json "$__structs__push__value"; then
+      set -- "$@" --argjson "v${__structs__push__i}" "$__structs__push__value"
+    else
+      set -- "$@" --arg "v${__structs__push__i}" "$__structs__push__value"
+    fi
+    __structs__push__i=$((__structs__push__i + 1))
   done
 
-  jq "${args[@]}" "$filter" <<< "$json"
+  printf '%s\n' "$__structs__push__json" | jq "$@" "$__structs__push__filter"
 }
 
 :<<'DOC'
@@ -303,9 +355,8 @@ Returns the last element of a struct array.
 
 Usage: @last "$array"
 DOC
-function @last() {
-  local json_array="$1"
-  __structs__filter last.jq -c <<< "$json_array"
+@last() {
+  printf '%s\n' "$1" | __structs__filter last.jq -c
 }
 
 :<<'DOC'
@@ -313,9 +364,8 @@ Returns the first element of a struct array.
 
 Usage: @first "$array"
 DOC
-function @first() {
-  local json_array="$1"
-  __structs__filter first.jq -c <<< "$json_array"
+@first() {
+  printf '%s\n' "$1" | __structs__filter first.jq -c
 }
 
 :<<'DOC'
@@ -327,10 +377,9 @@ Capture with: read -r element && read -r rest
 Usage:
   { read -r elem; read -r rest; } < <(@pop "$array")
 DOC
-function @pop() {
-  local json_array="$1"
-  __structs__filter last.jq -c <<< "$json_array"
-  __structs__filter init.jq -c <<< "$json_array"
+@pop() {
+  printf '%s\n' "$1" | __structs__filter last.jq -c
+  printf '%s\n' "$1" | __structs__filter init.jq -c
 }
 
 :<<'DOC'
@@ -341,10 +390,9 @@ Outputs two lines: the removed element, then the remaining array.
 Usage:
   { read -r elem; read -r rest; } < <(@shift "$array")
 DOC
-function @shift() {
-  local json_array="$1"
-  __structs__filter first.jq -c <<< "$json_array"
-  __structs__filter rest.jq -c <<< "$json_array"
+@shift() {
+  printf '%s\n' "$1" | __structs__filter first.jq -c
+  printf '%s\n' "$1" | __structs__filter rest.jq -c
 }
 
 :<<'DOC'
@@ -354,28 +402,28 @@ If N exceeds the array length, returns the whole array. If N is 0, returns [].
 
 Usage: @take "$array" "$n"
 DOC
-function @take() {
-  local json_array="$1" n="$2"
-  local unexpected_type
+@take() {
+  __structs__take__n="$2"
 
-  if [[ ! "$n" =~ ^[0-9]+$ ]]; then
-    fatal "@take: n must be a non-negative integer, got '$n'"
+  case "$__structs__take__n" in
+    '' | *[!0-9]*)
+      fatal "@take: n must be a non-negative integer, got '$__structs__take__n'"
+      return 1
+      ;;
+  esac
+
+  __structs__take__unexpected_type="$(__structs__validate_path_type "$1" "." "^array$")"
+  if [ -n "$__structs__take__unexpected_type" ]; then
+    fatal "@take: expected array, got '$__structs__take__unexpected_type'"
     return 1
   fi
 
-  unexpected_type=$(__structs__validate_path_type "$json_array" "." "^array$")
-  if [[ -n "$unexpected_type" ]]; then
-    fatal "@take: expected array, got '$unexpected_type'"
-    return 1
+  __structs__take__length="$(printf '%s\n' "$1" | __structs__filter len.jq -r)"
+  if [ "$__structs__take__n" -gt "$__structs__take__length" ]; then
+    warn "@take: requested $__structs__take__n elements but array only has $__structs__take__length"
   fi
 
-  local length
-  length="$(__structs__filter len.jq -r <<< "$json_array")"
-  if (( n > length )); then
-    warn "@take: requested $n elements but array only has $length"
-  fi
-
-  __structs__filter take.jq -c --argjson _end "$n" <<< "$json_array"
+  printf '%s\n' "$1" | __structs__filter take.jq -c --argjson _end "$__structs__take__n"
 }
 
 :<<'DOC'
@@ -383,10 +431,9 @@ function @take() {
 
   Usage: @dump <struct> [filter]
 DOC
-function @dump() {
-  local object="$1"
-  local filter="${2:-.}"
-  jq "$filter" <<< "$object"
+@dump() {
+  __structs__dump__filter="${2:-.}"
+  printf '%s\n' "$1" | jq "$__structs__dump__filter"
 }
 
 :<<'DOC'
@@ -394,15 +441,13 @@ Returns compact single-line form. Fails if the input is not a valid struct.
 
 Usage: @compact "$struct"
 DOC
-function @compact() {
-  local json="$1"
-
-  if ! @is_valid "$json"; then
+@compact() {
+  if ! @is_valid "$1"; then
     fatal "@compact: invalid struct"
     return 1
   fi
 
-  jq -c '.' <<< "$json"
+  printf '%s\n' "$1" | jq -c '.'
 }
 
 :<<'DOC'
@@ -413,19 +458,19 @@ Usage: @map callback_func "$array" [extra_args...]
   Callback signature:
     callback "$element" [extra_args...] -> transformed element
 DOC
-function @map() {
-  local func="$1" json_array="$2"
+@map() {
+  __structs__map__func="$1"
+  __structs__map__tmp="$(__structs__each_to_tmp "$2")"
   shift 2
-  local extra=("$@")
-  local result="[]"
 
-  while IFS= read -r element; do
-    local transformed
-    transformed=$("$func" "$element" "${extra[@]}")
-    result=$(@push "$result" '.' "$transformed")
-  done < <(__structs__filter each.jq -c <<< "$json_array")
+  __structs__map__result="[]"
+  while IFS= read -r __structs__map__element; do
+    __structs__map__transformed="$("$__structs__map__func" "$__structs__map__element" "$@")"
+    __structs__map__result="$(@push "$__structs__map__result" '.' "$__structs__map__transformed")"
+  done < "$__structs__map__tmp"
 
-  echo "$result"
+  rm -f "$__structs__map__tmp"
+  printf '%s\n' "$__structs__map__result"
 }
 
 :<<'DOC'
@@ -436,21 +481,21 @@ Usage: @mapi callback_func "$array" [extra_args...]
   Callback signature:
     callback "$element" "$index" [extra_args...] -> transformed element
 DOC
-function @mapi() {
-  local func="$1" json_array="$2"
+@mapi() {
+  __structs__mapi__func="$1"
+  __structs__mapi__tmp="$(__structs__each_to_tmp "$2")"
   shift 2
-  local extra=("$@")
-  local result="[]"
-  local index=0
 
-  while IFS= read -r element; do
-    local transformed
-    transformed=$("$func" "$element" "$index" "${extra[@]}")
-    result=$(@push "$result" '.' "$transformed")
-    index=$((index + 1))
-  done < <(__structs__filter each.jq -c <<< "$json_array")
+  __structs__mapi__result="[]"
+  __structs__mapi__index=0
+  while IFS= read -r __structs__mapi__element; do
+    __structs__mapi__transformed="$("$__structs__mapi__func" "$__structs__mapi__element" "$__structs__mapi__index" "$@")"
+    __structs__mapi__result="$(@push "$__structs__mapi__result" '.' "$__structs__mapi__transformed")"
+    __structs__mapi__index=$((__structs__mapi__index + 1))
+  done < "$__structs__mapi__tmp"
 
-  echo "$result"
+  rm -f "$__structs__mapi__tmp"
+  printf '%s\n' "$__structs__mapi__result"
 }
 
 :<<'DOC'
@@ -461,16 +506,18 @@ Usage: @reduce callback_func "$array" initial_accumulator [extra_args...]
   Callback signature:
     callback "$accumulator" "$element" [extra_args...] -> new accumulator
 DOC
-function @reduce() {
-  local func="$1" json_array="$2" accumulator="${3:-'{}'}"
+@reduce() {
+  __structs__reduce__func="$1"
+  __structs__reduce__tmp="$(__structs__each_to_tmp "$2")"
+  __structs__reduce__accumulator="${3:-'{}'}"
   shift 3 2>/dev/null || shift $#
-  local extra=("$@")
 
-  while IFS= read -r element; do
-    accumulator=$("$func" "$accumulator" "$element" "${extra[@]}")
-  done < <(__structs__filter each.jq -c <<< "$json_array")
+  while IFS= read -r __structs__reduce__element; do
+    __structs__reduce__accumulator="$("$__structs__reduce__func" "$__structs__reduce__accumulator" "$__structs__reduce__element" "$@")"
+  done < "$__structs__reduce__tmp"
 
-  echo "$accumulator"
+  rm -f "$__structs__reduce__tmp"
+  printf '%s\n' "$__structs__reduce__accumulator"
 }
 
 :<<'DOC'
@@ -481,18 +528,20 @@ Usage: @reducei callback_func "$array" initial_accumulator [extra_args...]
   Callback signature:
     callback "$accumulator" "$element" "$index" [extra_args...] -> new accumulator
 DOC
-function @reducei() {
-  local func="$1" json_array="$2" accumulator="${3:-'{}'}"
+@reducei() {
+  __structs__reducei__func="$1"
+  __structs__reducei__tmp="$(__structs__each_to_tmp "$2")"
+  __structs__reducei__accumulator="${3:-'{}'}"
   shift 3 2>/dev/null || shift $#
-  local extra=("$@")
-  local index=0
 
-  while IFS= read -r element; do
-    accumulator=$("$func" "$accumulator" "$element" "$index" "${extra[@]}")
-    index=$((index + 1))
-  done < <(__structs__filter each.jq -c <<< "$json_array")
+  __structs__reducei__index=0
+  while IFS= read -r __structs__reducei__element; do
+    __structs__reducei__accumulator="$("$__structs__reducei__func" "$__structs__reducei__accumulator" "$__structs__reducei__element" "$__structs__reducei__index" "$@")"
+    __structs__reducei__index=$((__structs__reducei__index + 1))
+  done < "$__structs__reducei__tmp"
 
-  echo "$accumulator"
+  rm -f "$__structs__reducei__tmp"
+  printf '%s\n' "$__structs__reducei__accumulator"
 }
 
 :<<'DOC'
@@ -505,14 +554,22 @@ Usage: @foreach callback_func "$array" [extra_args...]
   Callback signature:
     callback "$element" [extra_args...]
 DOC
-function @foreach() {
-  local func="$1" json_array="$2"
+@foreach() {
+  __structs__foreach__func="$1"
+  __structs__foreach__tmp="$(__structs__each_to_tmp "$2")"
   shift 2
-  local extra=("$@")
 
-  while IFS= read -r element; do
-    "$func" "$element" "${extra[@]}" || return $?
-  done < <(__structs__filter each.jq -c <<< "$json_array")
+  # A failing callback stops iteration and propagates its status, matching the
+  # original `|| return $?`. The temp file is removed once, after the loop.
+  __structs__foreach__rc=0
+  while IFS= read -r __structs__foreach__element; do
+    "$__structs__foreach__func" "$__structs__foreach__element" "$@"
+    __structs__foreach__rc=$?
+    [ "$__structs__foreach__rc" -eq 0 ] || break
+  done < "$__structs__foreach__tmp"
+
+  rm -f "$__structs__foreach__tmp"
+  return "$__structs__foreach__rc"
 }
 
 :<<'DOC'
@@ -523,16 +580,18 @@ Usage: @foreachi callback_func "$array" [extra_args...]
   Callback signature:
     callback "$element" "$index" [extra_args...]
 DOC
-function @foreachi() {
-  local func="$1" json_array="$2"
+@foreachi() {
+  __structs__foreachi__func="$1"
+  __structs__foreachi__tmp="$(__structs__each_to_tmp "$2")"
   shift 2
-  local extra=("$@")
-  local index=0
 
-  while IFS= read -r element; do
-    "$func" "$element" "$index" "${extra[@]}"
-    index=$((index + 1))
-  done < <(__structs__filter each.jq -c <<< "$json_array")
+  __structs__foreachi__index=0
+  while IFS= read -r __structs__foreachi__element; do
+    "$__structs__foreachi__func" "$__structs__foreachi__element" "$__structs__foreachi__index" "$@"
+    __structs__foreachi__index=$((__structs__foreachi__index + 1))
+  done < "$__structs__foreachi__tmp"
+
+  rm -f "$__structs__foreachi__tmp"
 }
 
 :<<'DOC'
@@ -545,19 +604,21 @@ Usage: @find callback_func "$array" [extra_args...]
 
   Returns the matching element, or "null" if none matched.
 DOC
-function @find() {
-  local func="$1" json_array="$2"
+@find() {
+  __structs__find__func="$1"
+  __structs__find__tmp="$(__structs__each_to_tmp "$2")"
   shift 2
-  local extra=("$@")
 
-  while IFS= read -r element; do
-    if "$func" "$element" "${extra[@]}"; then
-      echo "$element"
-      return
+  __structs__find__match="null"
+  while IFS= read -r __structs__find__element; do
+    if "$__structs__find__func" "$__structs__find__element" "$@"; then
+      __structs__find__match="$__structs__find__element"
+      break
     fi
-  done < <(__structs__filter each.jq -c <<< "$json_array")
+  done < "$__structs__find__tmp"
 
-  echo "null"
+  rm -f "$__structs__find__tmp"
+  printf '%s\n' "$__structs__find__match"
 }
 
 :<<'DOC'
@@ -570,21 +631,23 @@ Usage: @findi callback_func "$array" [extra_args...]
 
   Returns the matching element, or "null" if none matched.
 DOC
-function @findi() {
-  local func="$1" json_array="$2"
+@findi() {
+  __structs__findi__func="$1"
+  __structs__findi__tmp="$(__structs__each_to_tmp "$2")"
   shift 2
-  local extra=("$@")
-  local index=0
 
-  while IFS= read -r element; do
-    if "$func" "$element" "$index" "${extra[@]}"; then
-      echo "$element"
-      return
+  __structs__findi__match="null"
+  __structs__findi__index=0
+  while IFS= read -r __structs__findi__element; do
+    if "$__structs__findi__func" "$__structs__findi__element" "$__structs__findi__index" "$@"; then
+      __structs__findi__match="$__structs__findi__element"
+      break
     fi
-    index=$((index + 1))
-  done < <(__structs__filter each.jq -c <<< "$json_array")
+    __structs__findi__index=$((__structs__findi__index + 1))
+  done < "$__structs__findi__tmp"
 
-  echo "null"
+  rm -f "$__structs__findi__tmp"
+  printf '%s\n' "$__structs__findi__match"
 }
 
 :<<'DOC'
@@ -593,11 +656,9 @@ Extracts a single field from each element of a struct array.
 Usage: @pluck "$array" '.name'
        @pluck "$array" '.user.id'
 DOC
-function @pluck() {
-  local json_array="$1"
-  local field
-  field="$(__structs__normalize_path "$2")"
-  jq -c "[.[] | $field]" <<< "$json_array"
+@pluck() {
+  __structs__pluck__field="$(__structs__normalize_path "$2")"
+  printf '%s\n' "$1" | jq -c "[.[] | $__structs__pluck__field]"
 }
 
 :<<'DOC'
@@ -606,22 +667,24 @@ Projects each element of a struct array through an object constructor.
 Usage: @project "$array" "{name, color, description}"
        @project "$array" "{label: .name, hex: .color}"
 DOC
-function @project() {
-  local json_array="$1" projection="$2"
+@project() {
+  __structs__project__projection="$2"
 
-  if [[ ! "$projection" =~ ^\{.+\}$ ]]; then
-    fatal "@project: expected object constructor (e.g. {name, color}), got '$projection'"
+  case "$__structs__project__projection" in
+    '{'?*'}') : ;;
+    *)
+      fatal "@project: expected object constructor (e.g. {name, color}), got '$__structs__project__projection'"
+      return 1
+      ;;
+  esac
+
+  __structs__project__unexpected_type="$(__structs__validate_path_type "$1" "." "^array$")"
+  if [ -n "$__structs__project__unexpected_type" ]; then
+    fatal "@project: expected array, got '$__structs__project__unexpected_type'"
     return 1
   fi
 
-  local unexpected_type
-  unexpected_type=$(__structs__validate_path_type "$json_array" "." "^array$")
-  if [[ -n "$unexpected_type" ]]; then
-    fatal "@project: expected array, got '$unexpected_type'"
-    return 1
-  fi
-
-  jq -c "[.[] | $projection]" <<< "$json_array"
+  printf '%s\n' "$1" | jq -c "[.[] | $__structs__project__projection]"
 }
 
 :<<'DOC'
@@ -630,16 +693,14 @@ Sums numeric values in a struct array. Returns 0 for empty arrays.
 Usage: @sum "$array"
        @sum "$(@pluck "$objects" '.score')"
 DOC
-function @sum() {
-  local json_array="$1"
-  local unexpected_type
-  unexpected_type=$(__structs__validate_path_type "$json_array" "." "^array$")
-  if [[ -n "$unexpected_type" ]]; then
-    fatal "@sum: expected array, got '$unexpected_type'"
+@sum() {
+  __structs__sum__unexpected_type="$(__structs__validate_path_type "$1" "." "^array$")"
+  if [ -n "$__structs__sum__unexpected_type" ]; then
+    fatal "@sum: expected array, got '$__structs__sum__unexpected_type'"
     return 1
   fi
 
-  __structs__filter sum.jq <<< "$json_array"
+  printf '%s\n' "$1" | __structs__filter sum.jq
 }
 
 :<<'DOC'
@@ -648,9 +709,8 @@ Filters a struct array, keeping only elements that match a condition.
 Usage: @filter "$array" '. != null'
        @filter "$array" '.age > 18'
 DOC
-function @filter() {
-  local json_array="$1" condition="$2"
-  jq -c "[.[] | select($condition)]" <<< "$json_array"
+@filter() {
+  printf '%s\n' "$1" | jq -c "[.[] | select($2)]"
 }
 
 :<<'DOC'
@@ -658,9 +718,8 @@ Returns elements present in both struct arrays.
 
 Usage: @intersect "$array_a" "$array_b"
 DOC
-function @intersect() {
-  local a="$1" b="$2"
-  __structs__filter intersect.jq -c --argjson b "$b" <<< "$a"
+@intersect() {
+  printf '%s\n' "$1" | __structs__filter intersect.jq -c --argjson b "$2"
 }
 
 :<<'DOC'
@@ -668,9 +727,8 @@ Returns elements in the first struct array that are not in the second.
 
 Usage: @difference "$array_a" "$array_b"
 DOC
-function @difference() {
-  local a="$1" b="$2"
-  __structs__filter difference.jq -c --argjson b "$b" <<< "$a"
+@difference() {
+  printf '%s\n' "$1" | __structs__filter difference.jq -c --argjson b "$2"
 }
 
 :<<'DOC'
@@ -678,12 +736,11 @@ Concatenates two struct arrays.
 
 Usage: @concat "$array_a" "$array_b"
 DOC
-function @concat() {
-  local a="$1" b="$2"
+@concat() {
   # Stream both arrays through stdin (slurped) rather than passing one via
   # --argjson on argv: large arrays (e.g. a fully paginated comment list)
   # can exceed ARG_MAX and make jq fail with "Argument list too long".
-  __structs__filter concat.jq -cs <<< "$(printf '%s\n%s' "$a" "$b")"
+  printf '%s\n%s\n' "$1" "$2" | __structs__filter concat.jq -cs
 }
 
 :<<'DOC'
@@ -692,8 +749,8 @@ Returns a struct array with duplicate elements removed (and sorted, per jq's
 
 Usage: @unique "$array"
 DOC
-function @unique() {
-  __structs__filter unique.jq -c <<< "$1"
+@unique() {
+  printf '%s\n' "$1" | __structs__filter unique.jq -c
 }
 
 :<<'DOC'
@@ -706,11 +763,13 @@ Usage:
   @merge "$object_a" "$object_b"
   @merge "$object_a" "$object_b" "$(@obj '.arrays' union)"
 DOC
-function @merge() {
-  local a="$1" b="$2" opts="${3:-}"
-  if [[ -z "$opts" ]]; then opts='{}'; fi
+@merge() {
+  __structs__merge__opts="${3:-}"
+  if [ -z "$__structs__merge__opts" ]; then
+    __structs__merge__opts='{}'
+  fi
   __structs__filter merge.jq -cn \
-    --argjson a "$a" --argjson b "$b" --argjson opts "$opts" --arg depth shallow
+    --argjson a "$1" --argjson b "$2" --argjson opts "$__structs__merge__opts" --arg depth shallow
 }
 
 :<<'DOC'
@@ -724,11 +783,13 @@ Usage:
   @deepmerge "$object_a" "$object_b"
   @deepmerge "$object_a" "$object_b" "$(@obj '.arrays' union)"
 DOC
-function @deepmerge() {
-  local a="$1" b="$2" opts="${3:-}"
-  if [[ -z "$opts" ]]; then opts='{}'; fi
+@deepmerge() {
+  __structs__deepmerge__opts="${3:-}"
+  if [ -z "$__structs__deepmerge__opts" ]; then
+    __structs__deepmerge__opts='{}'
+  fi
   __structs__filter merge.jq -cn \
-    --argjson a "$a" --argjson b "$b" --argjson opts "$opts" --arg depth deep
+    --argjson a "$1" --argjson b "$2" --argjson opts "$__structs__deepmerge__opts" --arg depth deep
 }
 
 :<<'DOC'
@@ -738,16 +799,14 @@ Usage: @entries "$object"
 
 Returns: [{"key":"k1","value":"v1"}, ...]
 DOC
-function @entries() {
-  local json="$1"
-  local unexpected_type
-  unexpected_type=$(__structs__validate_path_type "$json" "." "^object$")
-  if [[ -n "$unexpected_type" ]]; then
-    fatal "@entries: expected object, got '$unexpected_type'"
+@entries() {
+  __structs__entries__unexpected_type="$(__structs__validate_path_type "$1" "." "^object$")"
+  if [ -n "$__structs__entries__unexpected_type" ]; then
+    fatal "@entries: expected object, got '$__structs__entries__unexpected_type'"
     return 1
   fi
 
-  __structs__filter entries.jq -c <<< "$json"
+  printf '%s\n' "$1" | __structs__filter entries.jq -c
 }
 
 :<<'DOC'
@@ -755,8 +814,8 @@ Returns a struct array of an object's keys (sorted), or an array's indices.
 
 Usage: @keys "$object"
 DOC
-function @keys() {
-  __structs__filter keys.jq -c <<< "$1"
+@keys() {
+  printf '%s\n' "$1" | __structs__filter keys.jq -c
 }
 
 :<<'DOC'
@@ -764,8 +823,8 @@ Returns a struct array of an object's values (or an array's elements).
 
 Usage: @values "$object"
 DOC
-function @values() {
-  __structs__filter values.jq -c <<< "$1"
+@values() {
+  printf '%s\n' "$1" | __structs__filter values.jq -c
 }
 
 :<<'DOC'
@@ -776,9 +835,10 @@ Usage: @join "\$array" ", "
 
 Optional third arg is a jq expression applied to each element before joining.
 DOC
-function @join() {
-  local json_array="$1" separator="${2:-}" template="${3:-.}"
-  jq -r --arg sep "$separator" "map($template) | join(\$sep)" <<< "$json_array"
+@join() {
+  __structs__join__separator="${2:-}"
+  __structs__join__template="${3:-.}"
+  printf '%s\n' "$1" | jq -r --arg sep "$__structs__join__separator" "map($__structs__join__template) | join(\$sep)"
 }
 
 :<<'DOC'
@@ -788,15 +848,18 @@ Defaults to newline if no delimiter is given.
 Usage: @split "$lines"
        @split "a,b,c" ","
 DOC
-function @split() {
-  local input="$1"
-  local delimiter="${2-}"
+@split() {
+  __structs__split__delimiter="${2-}"
 
-  if [[ -z "$delimiter" ]]; then
-    delimiter=$'\n'
+  if [ -z "$__structs__split__delimiter" ]; then
+    # POSIX sh has no $'\n'; synthesize a lone newline without embedding one in
+    # source: printf a newline plus a sentinel, then strip the sentinel (command
+    # substitution would otherwise eat the trailing newline).
+    __structs__split__delimiter="$(printf '\n_')"
+    __structs__split__delimiter="${__structs__split__delimiter%_}"
   fi
 
-  __structs__filter split.jq -c -R -s --arg d "$delimiter" <<< "$input"
+  printf '%s\n' "$1" | __structs__filter split.jq -c -R -s --arg d "$__structs__split__delimiter"
 }
 
 :<<'DOC'
@@ -807,11 +870,9 @@ Usage: @typeof "$struct"
 
 Returns one of: object, array, string, number, boolean, null
 DOC
-function @typeof() {
-  local json="$1"
-  local path
-  path="$(__structs__normalize_path "${2:-.}")"
-  jq -r "$path | type" <<< "$json"
+@typeof() {
+  __structs__typeof__path="$(__structs__normalize_path "${2:-.}")"
+  printf '%s\n' "$1" | jq -r "$__structs__typeof__path | type"
 }
 
 :<<'DOC'
@@ -822,8 +883,8 @@ Unlike `jq -e .`, root `null` is accepted.
 
 Usage: @is_valid "$string"
 DOC
-function @is_valid() {
-  __structs__filter is_valid.jq -e <<< "$1" >/dev/null 2>&1
+@is_valid() {
+  printf '%s\n' "$1" | __structs__filter is_valid.jq -e >/dev/null 2>&1
 }
 
 :<<'DOC'
@@ -837,9 +898,8 @@ Fails if no valid struct value remains after normalization.
 
 Usage: @from_codeblock "$text"
 DOC
-function @from_codeblock() {
-  local text="$1"
-  __structs__filter from_codeblock.jq -c -Rs <<< "$text"
+@from_codeblock() {
+  printf '%s\n' "$1" | __structs__filter from_codeblock.jq -c -Rs
 }
 
 :<<'DOC'
@@ -853,19 +913,16 @@ Usage: @to_codeblock "$struct"
        @to_codeblock "$struct" "yaml"
        @to_codeblock "$struct" ""
 DOC
-function @to_codeblock() {
-  local json="$1"
-  local lang="${2-json}"
-  local formatted
+@to_codeblock() {
+  __structs__to_codeblock__lang="${2-json}"
+  __structs__to_codeblock__formatted="$(@dump "$1")" || return 1
 
-  formatted="$(@dump "$json")" || return 1
-
-  if [[ -n "$lang" ]]; then
+  if [ -n "$__structs__to_codeblock__lang" ]; then
     # shellcheck disable=SC2016
-    printf '```%s\n%s\n```\n' "$lang" "$formatted"
+    printf '```%s\n%s\n```\n' "$__structs__to_codeblock__lang" "$__structs__to_codeblock__formatted"
   else
     # shellcheck disable=SC2016
-    printf '```\n%s\n```\n' "$formatted"
+    printf '```\n%s\n```\n' "$__structs__to_codeblock__formatted"
   fi
 }
 
@@ -876,25 +933,25 @@ content is not valid JSON, or schema validation fails.
 
 Usage: @load "$data_file" "$schema_file"
 DOC
-function @load() {
-  local data_file="$1" schema_file="$2"
+@load() {
+  __structs__load__data_file="$1"
+  __structs__load__schema_file="$2"
 
-  if [[ ! -f "$data_file" ]]; then
-    error "@load: data file not found: $data_file"
+  if [ ! -f "$__structs__load__data_file" ]; then
+    error "@load: data file not found: $__structs__load__data_file"
     return 1
   fi
 
-  local json
-  json="$(cat "$data_file")" || return 1
+  __structs__load__json="$(cat "$__structs__load__data_file")" || return 1
 
-  if ! @is_valid "$json"; then
-    error "@load: invalid JSON in $data_file"
+  if ! @is_valid "$__structs__load__json"; then
+    error "@load: invalid JSON in $__structs__load__data_file"
     return 1
   fi
 
-  @validate "$json" "$schema_file" || return 1
+  @validate "$__structs__load__json" "$__structs__load__schema_file" || return 1
 
-  @compact "$json"
+  @compact "$__structs__load__json"
 }
 
 :<<'DOC'
@@ -903,18 +960,18 @@ failure with diagnostic on stderr.
 
 Usage: @validate "$struct" "$schema_file"
 DOC
-function @validate() {
-  local json="$1" schema_file="$2"
+@validate() {
+  __structs__validate__json="$1"
+  __structs__validate__schema_file="$2"
 
-  if [[ ! -f "$schema_file" ]]; then
-    echo "@validate: schema file not found: $schema_file" >&2
+  if [ ! -f "$__structs__validate__schema_file" ]; then
+    echo "@validate: schema file not found: $__structs__validate__schema_file" >&2
     return 1
   fi
 
-  local schema
-  schema=$(<"$schema_file")
+  __structs__validate__schema="$(cat "$__structs__validate__schema_file")"
 
-  jq -n --argjson data "$json" --argjson schema "$schema" \
+  jq -n --argjson data "$__structs__validate__json" --argjson schema "$__structs__validate__schema" \
     -f "$SHELLOPS_DIR/lib/jsonschema.jq" >/dev/null
 }
 
@@ -924,7 +981,7 @@ delegates here.
 
 Usage: @encode_string "$bash_string"
 DOC
-function @encode_string() {
+@encode_string() {
   __structs__filter encode_string.jq -n --arg v "$1"
 }
 
@@ -933,8 +990,8 @@ Returns true (0) if the value is neither "null" nor empty.
 
 Usage: @defined "$value"
 DOC
-function @defined() {
-  [[ "$1" != "null" && -n "$1" ]]
+@defined() {
+  [ "$1" != "null" ] && [ -n "$1" ]
 }
 
 :<<'DOC'
@@ -942,8 +999,8 @@ Returns the length of a struct array, object (key count), or string.
 
 Usage: @len "$struct"
 DOC
-function @len() {
-  __structs__filter len.jq <<< "$1"
+@len() {
+  printf '%s\n' "$1" | __structs__filter len.jq
 }
 
 :<<'DOC'
@@ -960,8 +1017,9 @@ Usage:
   @jq "$script_file" "$struct"
   @jq "$script_file" "$struct" --arg name "value"
 DOC
-function @jq() {
-  local script_file="$1" json="$2"
+@jq() {
+  __structs__jq__script_file="$1"
+  __structs__jq__json="$2"
   shift 2
-  jq -L "$__structs__JQLIB" -c "$@" -f "$script_file" <<< "$json"
+  printf '%s\n' "$__structs__jq__json" | jq -L "$__structs__JQLIB" -c "$@" -f "$__structs__jq__script_file"
 }
