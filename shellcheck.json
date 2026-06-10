@@ -20,6 +20,7 @@
     "lib/markdown/api.sh",
     "lib/testing/frameworks/bats/api.sh",
     "lib/labels/apply.sh",
+    "lib/rust/api.sh",
     "lib/string/api.sh",
     "lib/structs/api.sh",
     "lib/tarball/api.sh",
