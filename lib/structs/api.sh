@@ -261,6 +261,10 @@ Construct a struct object from variadic key/value pairs.
 Usage: @obj '.<path1>' "val1" '.<path2>' "val2" ...
 DOC
 @obj() {
+  if [ $# -eq 0 ]; then
+    printf '%s\n' '{}'
+    return
+  fi
   @set '{}' "$@"
 }
 

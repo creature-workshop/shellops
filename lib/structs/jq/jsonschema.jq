@@ -1,4 +1,11 @@
-# jsonschema.jq -- JSON Schema validation defs for the structs jq backend.
+# jsonschema.jq -- JSON Schema validation and assembly defs for the structs jq
+# backend.
+#
+# This module is the single home for working WITH JSON Schema documents:
+# `jsonschema_errors` validates a value against a schema, and
+# `jsonschema_discriminated_union` builds a schema (a tagged-union type) from a
+# set of typed branch fragments. Both are reached by external filters and the
+# backend alike via `include "jsonschema"` (the `-L <dir>/jq` search path).
 #
 # `jsonschema_errors` walks a value against a schema and returns an array of
 # human-readable error strings -- an empty array means the value is valid.
@@ -233,3 +240,35 @@ def jsonschema_errors($schema; $root; path):
   check_ref + check_type + check_enum + check_const
   + check_string + check_number + check_object + check_array
   + check_composition;
+
+# jsonschema_discriminated_union($discriminator; $branches)
+#
+# Builds a tagged-union object schema: a value is an object that must carry the
+# $discriminator property (set to one of the branch tag values) and must match
+# exactly one branch. Each branch in $branches is a schema fragment that pins the
+# discriminator to a single value via `.properties[$discriminator].const`; the
+# fragment is responsible for its own field surface (typically
+# `additionalProperties:false`), which is what makes the branches mutually
+# exclusive once the const-pinned discriminator differs.
+#
+# The result has:
+#   - a base `required: [$discriminator]` with `properties[$discriminator].enum`
+#     listing every branch's tag value, so an unknown tag fails cleanly at the
+#     base layer rather than as an opaque "matches 0 of oneOf";
+#   - `oneOf: $branches`, the branches INLINED (not `$ref`'d) so the same-document
+#     validator (`jsonschema_errors`) enforces them at any embed depth.
+#
+# Branches are emitted in the caller's given order; pass them pre-sorted when a
+# deterministic, byte-stable document is required. This def is deliberately
+# general -- it carries no vocabulary from any particular schema's domain.
+def jsonschema_discriminated_union($discriminator; $branches):
+  {
+    "type": "object",
+    "required": [$discriminator],
+    "properties": {
+      ($discriminator): {
+        "enum": [ $branches[] | .properties[$discriminator].const ]
+      }
+    },
+    "oneOf": $branches
+  };

@@ -90,5 +90,38 @@ bats_run_all() {
     -exec "$__bats_run_all__bin" {} +
 }
 
+:<<'DOC'
+Prints the bats suite-config JSON Schema fragment: the manifest-facing override
+surface for a bats suite. It pins runner to "bats" via const, exposes bats's
+file/glob layout fields (root/glob/exclude) as optional overrides, and rejects
+foreign fields with additionalProperties:false (so a bats suite cannot carry a
+cargo-only field, and vice versa). bats contributes no discovery strategies of
+its own -- it runs on the universal set (colocate/stem/default), which the
+composer injects into every runner's `discovery` enum -- so the fragment names no
+discovery strategies. The composer inlines this into the discriminated-union
+`suites` schema.
+
+Usage: bats_suite_schema
+DOC
+bats_suite_schema() {
+  cat "$SHELLOPS_DIR/lib/testing/frameworks/bats/suite.schema.json"
+}
+
+:<<'DOC'
+Prints bats's default suite config -- its file/glob conventions -- which the
+resolver consumes when a manifest sets no overrides. With no overrides, a bare
+{ "runner": "bats" } suite resolves tests under "test" matching "*.bats" via the
+colocate+stem discovery strategies.
+
+Usage: bats_suite_defaults
+DOC
+bats_suite_defaults() {
+  @obj \
+    '.runner' "bats" \
+    '.root' "test" \
+    '.glob' "*.bats" \
+    '.discovery' "$(@arr colocate stem)"
+}
+
 # Self-register, idempotently: a second import must not double-register.
 testing_adapter_registered "bats" || testing_register_adapter "bats"

@@ -109,6 +109,69 @@
             },
             "additionalProperties": false
           }
+        },
+        "suites": {
+          "type": "object",
+          "description": "Test suites for impacted-test dispatch, keyed by suite name. Each suite's shape is contributed by its framework runner; this block is composed from the registered runners' schema fragments (see lib/testing/adapter.sh testing_suites_schema). Do not hand-edit beyond mirroring that composition.",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["runner"],
+            "properties": {
+              "runner": {
+                "enum": ["bats", "cargo"],
+                "description": "Framework runner id that executes this suite. Must be one of the registered runners."
+              }
+            },
+            "oneOf": [
+              {
+                "type": "object",
+                "description": "Bats suite: file/glob-based test selection. Tests are discovered by filename glob, either co-located under the area's own paths or under a central root whose stem matches a changed source file.",
+                "required": ["runner"],
+                "properties": {
+                  "runner": { "const": "bats" },
+                  "root": {
+                    "type": "string",
+                    "description": "Directory under which the \"stem\" strategy looks for centralized tests (e.g. \"test\"). Defaults to \"test\"."
+                  },
+                  "glob": {
+                    "description": "Filename glob(s) identifying this suite's test files: a single pattern or an array of patterns whose matches are unioned. Defaults to \"*.bats\".",
+                    "oneOf": [
+                      { "type": "string" },
+                      { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+                    ]
+                  },
+                  "exclude": {
+                    "description": "Filename glob(s) to drop from the matched test files: a single pattern or an array of patterns (e.g. \"*_generated.bats\").",
+                    "oneOf": [
+                      { "type": "string" },
+                      { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+                    ]
+                  },
+                  "discovery": {
+                    "type": "array",
+                    "items": { "type": "string", "enum": ["colocate", "stem", "default"] },
+                    "description": "Test-discovery strategies to union: \"colocate\" (tests under the area's own paths), \"stem\" (tests under the runner's root whose stem matches an area source file), and \"default\" (expands to the runner's own default discovery)."
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "description": "Cargo suite: package-based test selection. Changed files are mapped to their owning cargo package (the nearest ancestor Cargo.toml) and the package's tests are run; there is no file glob to configure.",
+                "required": ["runner"],
+                "properties": {
+                  "runner": { "const": "cargo" },
+                  "discovery": {
+                    "type": "array",
+                    "items": { "type": "string", "enum": ["colocate", "stem", "default", "crate"] },
+                    "description": "Cargo's own package-based discovery strategy: \"crate\" maps the area's Rust sources to their owning cargo package(s). The universal strategies (colocate/stem/default) are available to every runner and are added by the composer. Defaults to [\"crate\"]."
+                  }
+                },
+                "additionalProperties": false
+              }
+            ],
+            "description": "One test suite. `runner` selects the framework runner; the remaining fields are validated by that runner's contributed fragment."
+          }
         }
       },
       "additionalProperties": false

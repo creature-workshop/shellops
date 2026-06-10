@@ -7,20 +7,31 @@ setup() {
 }
 
 # Dummy adapters defined at file top level so they are visible to the registry
-# and to the `run` subshell. "demo", "alpha", and "zeta" satisfy the contract;
-# "partial" defines only one of the two contract functions; "ghost" defines
-# neither.
+# and to the `run` subshell. "demo", "alpha", and "zeta" satisfy the full
+# contract (run_selected/run_all/suite_schema/suite_defaults); "partial" defines
+# only one member; "ghost" defines none; "noschema" defines everything but
+# suite_schema, to exercise the schema member of the contract specifically.
 
 demo_run_selected() { echo "selected: $*"; }
 demo_run_all() { echo "all"; }
+demo_suite_schema() { echo '{"properties":{"runner":{"const":"demo"}},"additionalProperties":false}'; }
+demo_suite_defaults() { echo '{"runner":"demo"}'; }
 
 alpha_run_selected() { :; }
 alpha_run_all() { :; }
+alpha_suite_schema() { echo '{"properties":{"runner":{"const":"alpha"}},"additionalProperties":false}'; }
+alpha_suite_defaults() { echo '{"runner":"alpha"}'; }
 
 zeta_run_selected() { :; }
 zeta_run_all() { :; }
+zeta_suite_schema() { echo '{"properties":{"runner":{"const":"zeta"}},"additionalProperties":false}'; }
+zeta_suite_defaults() { echo '{"runner":"zeta"}'; }
 
 partial_run_all() { :; }
+
+noschema_run_selected() { :; }
+noschema_run_all() { :; }
+noschema_suite_defaults() { echo '{"runner":"noschema"}'; }
 
 # ==========================================================================
 # testing_register_adapter
@@ -42,6 +53,12 @@ partial_run_all() { :; }
   run testing_register_adapter "partial"
   assert_failure
   assert_output --partial "partial_run_selected"
+}
+
+@test "register_adapter: rejects a runner missing the suite_schema contract member" {
+  run testing_register_adapter "noschema"
+  assert_failure
+  assert_output --partial "noschema_suite_schema"
 }
 
 # ==========================================================================
