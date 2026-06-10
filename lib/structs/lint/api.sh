@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/sh
 
 : <<'DOC'
 Enforcement for the structs API: rejects raw structured-data backend commands
@@ -8,38 +8,36 @@ module (lib/structs/**) and `*.jq` script files are the only place the backend
 is allowed to surface directly; @jq is the runtime escape hatch.
 DOC
 
-# Absolute path to this module's directory, captured at source time so the awk
-# detectors resolve regardless of the caller's cwd.
-__structs_lint__DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Absolute path to this module's directory so the awk detectors resolve
+# regardless of the caller's cwd.
+__structs_lint__DIR="$SHELLOPS_DIR/lib/structs/lint"
 
 # The structs module and *.jq scripts are the sanctioned backend surface.
-function __structs_lint__is_surface() {
-  local file="$1"
-  [[ "$file" == *.jq ]] && return 0
-  [[ "$file" == */lib/structs/* || "$file" == lib/structs/* ]] && return 0
+__structs_lint__is_surface() {
+  case "$1" in
+    *.jq) return 0 ;;
+    */lib/structs/*|lib/structs/*) return 0 ;;
+  esac
   return 1
 }
 
 # Prints "<file>:<lineno>:<line>" for each raw jq/opx command-position call in
 # the file not covered by a nearby '# structs-lint: allow' marker.
-function __structs_lint__scan_file() {
-  local file="$1"
-  awk -f "$__structs_lint__DIR/raw_backend.awk" -f "$__structs_lint__DIR/scan_file.awk" "$file"
+__structs_lint__scan_file() {
+  awk -f "$__structs_lint__DIR/raw_backend.awk" -f "$__structs_lint__DIR/scan_file.awk" "$1"
 }
 
 # Prints offending added lines for raw jq/opx introduced in the staged diff of
 # <file> (empty when there are none).
-function __structs_lint__scan_staged() {
-  local file="$1"
-  git -C "$PROJ" diff --cached -U0 -- "$file" \
+__structs_lint__scan_staged() {
+  git -C "$PROJ" diff --cached -U0 -- "$1" \
     | awk -f "$__structs_lint__DIR/raw_backend.awk" -f "$__structs_lint__DIR/scan_diff.awk"
 }
 
 # Shared rejection guidance for the two public linters; <headline> is the
 # one-line summary, followed by the standard remediation hints.
-function __structs_lint__reject() {
-  local headline="$1"
-  error "$headline"
+__structs_lint__reject() {
+  error "$1"
   hint "Use the @-sigil verbs (@get, @set, @map, ...) or @jq for arbitrary filters."
   hint "If a call genuinely cannot be expressed via the API, mark it with"
   hint "'# structs-lint: allow' and explain why."
@@ -60,23 +58,21 @@ function __structs_lint__reject() {
   Returns 0 if no unsanctioned calls are found, 1 otherwise (offenders printed
   to stderr).
 DOC
-function structs_lint_no_raw_jq() {
-  local files=("$@")
-  local file violations=0
+structs_lint_no_raw_jq() {
+  __structs_lint_no_raw_jq__violations=0
 
-  for file in "${files[@]}"; do
-    [[ -f "$file" ]] || continue
-    __structs_lint__is_surface "$file" && continue
+  for __structs_lint_no_raw_jq__file in "$@"; do
+    [ -f "$__structs_lint_no_raw_jq__file" ] || continue
+    __structs_lint__is_surface "$__structs_lint_no_raw_jq__file" && continue
 
-    local hits
-    hits="$(__structs_lint__scan_file "$file")"
-    if [[ -n "$hits" ]]; then
-      log "$hits"
-      violations=1
+    __structs_lint_no_raw_jq__hits="$(__structs_lint__scan_file "$__structs_lint_no_raw_jq__file")"
+    if [ -n "$__structs_lint_no_raw_jq__hits" ]; then
+      log "$__structs_lint_no_raw_jq__hits"
+      __structs_lint_no_raw_jq__violations=1
     fi
   done
 
-  if [[ "$violations" -ne 0 ]]; then
+  if [ "$__structs_lint_no_raw_jq__violations" -ne 0 ]; then
     __structs_lint__reject "Raw jq/opx is not allowed outside the structs API."
     return 1
   fi
@@ -94,23 +90,21 @@ function structs_lint_no_raw_jq() {
 
   Returns 0 if no newly added unsanctioned calls are found, 1 otherwise.
 DOC
-function structs_lint_no_raw_jq_staged() {
-  local files=("$@")
-  local file violations=0
+structs_lint_no_raw_jq_staged() {
+  __structs_lint_no_raw_jq_staged__violations=0
 
-  for file in "${files[@]}"; do
-    __structs_lint__is_surface "$file" && continue
+  for __structs_lint_no_raw_jq_staged__file in "$@"; do
+    __structs_lint__is_surface "$__structs_lint_no_raw_jq_staged__file" && continue
 
-    local hits
-    hits="$(__structs_lint__scan_staged "$file")"
-    if [[ -n "$hits" ]]; then
-      log "$file:"
-      log "$hits"
-      violations=1
+    __structs_lint_no_raw_jq_staged__hits="$(__structs_lint__scan_staged "$__structs_lint_no_raw_jq_staged__file")"
+    if [ -n "$__structs_lint_no_raw_jq_staged__hits" ]; then
+      log "$__structs_lint_no_raw_jq_staged__file:"
+      log "$__structs_lint_no_raw_jq_staged__hits"
+      __structs_lint_no_raw_jq_staged__violations=1
     fi
   done
 
-  if [[ "$violations" -ne 0 ]]; then
+  if [ "$__structs_lint_no_raw_jq_staged__violations" -ne 0 ]; then
     __structs_lint__reject "New raw jq/opx is not allowed outside the structs API."
     return 1
   fi
