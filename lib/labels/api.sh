@@ -29,7 +29,7 @@ Sync support:
   diff_labels()     -- compares desired (flat) vs actual (Forgejo) and produces create/update/archive lists
 DOC
 
-import "$SHELLOPS_DIR/lib/areas.api.sh"
+import "$SHELLOPS_DIR/lib/areas/api.sh"
 
 __labels_api__BASE_FILE="$SHELLOPS_DIR/schema/labels.base.json"
 

@@ -3,7 +3,7 @@
 setup() {
   load helpers/setup.bash
 
-  import "$SHELLOPS_DIR/lib/areas.api.sh"
+  import "$SHELLOPS_DIR/lib/areas/api.sh"
 
   TEST_PROJ="$(mktemp -d)"
   export PROJ="$TEST_PROJ"

@@ -8,7 +8,7 @@ belong on the MR, then reconciles those labels onto the merge request through
 the GitLab API.
 
 Layering: the path/area logic is pure and framework-agnostic. It reuses the
-resolver (testing_areas_for_paths) and the filesystem area model (areas.api.sh
+resolver (testing_areas_for_paths) and the filesystem area model (areas/api.sh
 compute_areas), and only the apply step touches the network -- through a single
 seam (__labels_apply__send_request) so the planning logic is unit-testable
 without a live GitLab.
@@ -29,7 +29,7 @@ DOC
 
 import \
   "$SHELLOPS_DIR/lib/testing/resolver.sh" \
-  "$SHELLOPS_DIR/lib/areas.api.sh" \
+  "$SHELLOPS_DIR/lib/areas/api.sh" \
   "$SHELLOPS_DIR/lib/http/api.sh"
 
 :<<'DOC'

@@ -1,6 +1,7 @@
 {
   "include": [
     "cli/apply-labels",
+    "lib/areas/api.sh",
     "lib/assert_exists.func.sh",
     "lib/time/api.sh",
     "lib/blizz/api.sh",
