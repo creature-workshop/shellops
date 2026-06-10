@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source "$SHELLOPS_DIR/.envrc"
+. "$SHELLOPS_DIR/.envrc"
 
 USAGE="$(cat <<EOF
 
@@ -10,7 +10,7 @@ Flags:
 EOF
 )"
 
-function main() {
+main() {
   parse_args "$@"
 
 
@@ -20,8 +20,8 @@ function main() {
   Parses CLI flags.
   See USAGE for flag descriptions.
 DOC
-function parse_args() {
-  while [[ $# -gt 0 ]]; do
+parse_args() {
+  while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help)  log "$USAGE" && exit 0 ;;
       *)

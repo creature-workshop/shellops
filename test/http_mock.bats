@@ -2,7 +2,7 @@
 
 setup() {
   load helpers/json_setup.bash
-  source "$SHELLOPS_DIR/lib/http.api.sh"
+  source "$SHELLOPS_DIR/lib/http/api.sh"
   source "$TEST_DIR/helpers/http_mock.bash"
   http_mock_reset
 }
@@ -17,7 +17,7 @@ setup() {
 
 @test "http_mock: dequeue returns queued JSON bodies in order" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" bash -euo pipefail <<'EOF'
-source "$SHELLOPS_DIR/lib/http.api.sh"
+source "$SHELLOPS_DIR/lib/http/api.sh"
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 http_mock_enqueue '{"a":1}'
@@ -44,7 +44,7 @@ EOF
 @test "http_request: failure message includes last HTTP status" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
 source "$SHELLOPS_DIR/lib/log/api.sh"
-source "$SHELLOPS_DIR/lib/http.api.sh"
+source "$SHELLOPS_DIR/lib/http/api.sh"
 __http_api__LAST_HTTP_CODE="401"
 __http_api__LAST_CURL_ERR=""
 error "HTTP POST https://api.example.test/graphql failed after retries$(__http_api__format_failure_detail)"

@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/sh
 
 : <<'DOC'
 Violet legibility linter automation API.
@@ -16,7 +16,7 @@ the ops.lock entry needed to install it if it is missing.
 
   violet_assert_installed
 DOC
-function violet_assert_installed() {
+violet_assert_installed() {
   if command -v violet >/dev/null 2>&1; then
     return 0
   fi
@@ -42,10 +42,12 @@ Errors with an ops.lock hint if violet is not installed.
   violet_lint src/ --quiet
   violet_lint . --config path/to/violet.yaml
 DOC
-function violet_lint() {
-  local path="${1:-.}"
-  shift || true
+violet_lint() {
+  __violet_lint__path="${1:-.}"
+  if [ "$#" -gt 0 ]; then
+    shift
+  fi
 
   violet_assert_installed || return 1
-  violet "$path" "$@"
+  violet "$__violet_lint__path" "$@"
 }

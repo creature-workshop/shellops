@@ -36,9 +36,9 @@ import \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
   "$SHELLOPS_DIR/lib/github/api.sh" \
   "$SHELLOPS_DIR/lib/markdown/api.sh" \
-  "$SHELLOPS_DIR/lib/releases.api.sh" \
+  "$SHELLOPS_DIR/lib/releases/api.sh" \
   "$SHELLOPS_DIR/lib/tarball/api.sh" \
-  "$SHELLOPS_DIR/lib/get_date.func.sh"
+  "$SHELLOPS_DIR/lib/time/api.sh"
 
 function main() {
   parse_args "$@"
@@ -176,17 +176,18 @@ function build_body() {
 }
 
 function format_date() {
-  local -A _date
-  get_date _date
+  local date
+  date="$(time_get_date)"
 
-  local y="${_date[year]}"
-  local mon="${_date[month]}"
-  local d="${_date[day]}"
-  local suf="${_date[day_suffix]}"
-  local h="${_date[hours_12]}"
-  local min="${_date[minutes]}"
-  local ampm="${_date[ampm]}"
-  local tz="${_date[timezone]}"
+  local y mon d suf h min ampm tz
+  y="$(@get "$date" '.year')"
+  mon="$(@get "$date" '.month')"
+  d="$(@get "$date" '.day')"
+  suf="$(@get "$date" '.day_suffix')"
+  h="$(@get "$date" '.hours_12')"
+  min="$(@get "$date" '.minutes')"
+  ampm="$(@get "$date" '.ampm')"
+  tz="$(@get "$date" '.timezone')"
 
   echo "$mon $d$suf, $y $h:$min $ampm $tz"
 }

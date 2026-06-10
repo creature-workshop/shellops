@@ -7,9 +7,9 @@ setup() {
   load helpers/json_setup.bash
 
   # GitLab client + http stub. http_mock.bash must be loaded after
-  # http.api.sh so its http_request overrides the real curl-based one.
+  # http/api.sh so its http_request overrides the real curl-based one.
   source "$SHELLOPS_DIR/lib/manifest/api.sh"
-  source "$SHELLOPS_DIR/lib/graphql.api.sh"
+  source "$SHELLOPS_DIR/lib/graphql/api.sh"
   source "$SHELLOPS_DIR/lib/gitlab/api.sh"
   source "$TEST_DIR/helpers/http_mock.bash"
   http_mock_reset

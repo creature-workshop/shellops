@@ -30,7 +30,7 @@ DOC
 import \
   "$SHELLOPS_DIR/lib/testing/resolver.sh" \
   "$SHELLOPS_DIR/lib/areas.api.sh" \
-  "$SHELLOPS_DIR/lib/http.api.sh"
+  "$SHELLOPS_DIR/lib/http/api.sh"
 
 :<<'DOC'
 Maps a sorted, unique struct array of area names to the matching area/* label

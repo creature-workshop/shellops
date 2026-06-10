@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 
 :<<'DOC'
-Test-only HTTP stub for BATS. Source after lib/http.api.sh so this file
+Test-only HTTP stub for BATS. Source after lib/http/api.sh so this file
 replaces http_request (no network).
 
-  source "$SHELLOPS_DIR/lib/http.api.sh"
+  source "$SHELLOPS_DIR/lib/http/api.sh"
   source "$TEST_DIR/helpers/http_mock.bash"
 
 Queue bodies with http_mock_enqueue / http_mock_enqueue_fail. Each http_request

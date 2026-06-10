@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 import "$SHELLOPS_DIR/lib/tarball/api.sh"
-import "$SHELLOPS_DIR/lib/http.api.sh"
+import "$SHELLOPS_DIR/lib/http/api.sh"
 
 : <<'DOC'
 Homebrew formula generation and tap management.
