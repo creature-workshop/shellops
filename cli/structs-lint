@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source "$SHELLOPS_DIR/.envrc"
+. "$SHELLOPS_DIR/.envrc"
 
 : <<'DOC'
 Rejects raw structured-data backend commands (jq/opx) outside the structs API.
@@ -28,52 +28,65 @@ With no files, audits all project shell files. With files, checks only those
 EOF
 )"
 
-function main() {
-  local added_only=false
-  local args=("$@")
+main() {
+  __main__added_only=false
 
-  if [[ ${#args[@]} -gt 0 && ( "${args[0]}" == "-h" || "${args[0]}" == "--help" ) ]]; then
+  if [ "$#" -gt 0 ] && { [ "$1" = "-h" ] || [ "$1" = "--help" ]; }; then
     log "$USAGE"
     exit 0
   fi
 
-  if [[ ${#args[@]} -gt 0 && "${args[0]}" == "--added-only" ]]; then
-    added_only=true
-    args=("${args[@]:1}")
+  if [ "$#" -gt 0 ] && [ "$1" = "--added-only" ]; then
+    __main__added_only=true
+    shift
   fi
 
-  local files=()
-  if [[ ${#args[@]} -gt 0 ]]; then
-    mapfile -t files < <(filter_shell_files "${args[@]}")
+  if [ "$#" -gt 0 ]; then
+    __main__files="$(filter_shell_files "$@")"
   else
-    mapfile -t files < <(discover_files)
+    __main__files="$(discover_files)"
   fi
 
-  if [[ ${#files[@]} -eq 0 ]]; then
+  if [ -z "$__main__files" ]; then
     exit 0
   fi
 
-  if [[ "$added_only" == true ]]; then
-    structs_lint_no_raw_jq_staged "${files[@]}"
+  # Rebuild the argv from the newline-separated file list (POSIX sh has
+  # no arrays); IFS is restored right after the split.
+  set -f
+  IFS='
+'
+  # shellcheck disable=SC2086
+  set -- $__main__files
+  unset IFS
+  set +f
+
+  if [ "$__main__added_only" = true ]; then
+    structs_lint_no_raw_jq_staged "$@"
   else
-    structs_lint_no_raw_jq "${files[@]}"
+    structs_lint_no_raw_jq "$@"
   fi
 }
 
-function filter_shell_files() {
-  local f
-  for f in "$@"; do
-    [[ -f "$f" ]] || continue
+filter_shell_files() {
+  for __filter_shell_files__f in "$@"; do
+    [ -f "$__filter_shell_files__f" ] || continue
     # Tests legitimately use raw jq for assertions/fixtures and cannot dogfood
     # the API circularly, so the structs surface rule does not apply to them.
-    case "$f" in */test/*|test/*|*/tests/*|tests/*) continue ;; esac
-    if [[ "$f" == *.sh || "$f" == *.bats ]] || head -n1 "$f" 2>/dev/null | grep -q '#!/.*bash'; then
-      printf '%s\n' "$f"
+    case "$__filter_shell_files__f" in */test/*|test/*|*/tests/*|tests/*) continue ;; esac
+    case "$__filter_shell_files__f" in
+      *.sh|*.bats)
+        printf '%s\n' "$__filter_shell_files__f"
+        continue
+        ;;
+    esac
+    if head -n1 "$__filter_shell_files__f" 2>/dev/null | grep -q '#!/.*bash'; then
+      printf '%s\n' "$__filter_shell_files__f"
     fi
   done
 }
 
-function discover_files() {
+discover_files() {
   {
     find "$PROJ" \
       -path "$PROJ/.git" -prune -o \
@@ -88,6 +101,7 @@ function discover_files() {
   } | sort -u
 }
 
-if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
-  main "$@"
-fi
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  *structs-lint) main "$@" ;;
+esac
