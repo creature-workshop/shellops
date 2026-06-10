@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source "$SHELLOPS_DIR/.envrc"
+. "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/rust/api.sh"
 
 USAGE="$(cat <<EOF
@@ -16,20 +16,17 @@ Flags:
 EOF
 )"
 
-function main() {
-  local project_dir="."
+main() {
+  __main__project_dir="."
 
-  parse_args project_dir "$@"
-  cd "$project_dir"
+  parse_args "$@"
+  cd "$__main__project_dir"
 
   rust_audit
 }
 
-function parse_args() {
-  local -n _project_dir=$1
-  shift
-
-  while [[ $# -gt 0 ]]; do
+parse_args() {
+  while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help) log "$USAGE"; exit 0 ;;
       -*)
@@ -37,13 +34,14 @@ function parse_args() {
         exit 1
         ;;
       *)
-        _project_dir="$1"
+        __main__project_dir="$1"
         ;;
     esac
     shift
   done
 }
 
-if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
-  main "$@"
-fi
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  *security) main "$@" ;;
+esac

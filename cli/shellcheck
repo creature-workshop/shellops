@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source "$SHELLOPS_DIR/.envrc"
+. "$SHELLOPS_DIR/.envrc"
 
 USAGE="$(cat <<EOF
 Runs shellcheck against bash files in the project.
@@ -24,30 +24,73 @@ EOF
 
 CONFIG="$PROJ/shellcheck.json"
 
-function main() {
-  local sc_args=()
-  local input_files=()
-  parse_args sc_args input_files "$@"
+__cli__NL="
+"
+
+main() {
+  parse_args "$@"
+
   require_shellcheck
   validate_config
 
-  local files
-  if [[ ${#input_files[@]} -gt 0 ]]; then
-    files="$(select_discovered "${input_files[@]}")"
+  if [ -n "$INPUT_FILES" ]; then
+    __main__files="$(select_discovered "$INPUT_FILES")"
   else
-    files="$(discover_files)"
+    __main__files="$(discover_files)"
   fi
 
-  if [[ -z "$files" ]]; then
+  if [ -z "$__main__files" ]; then
     log "No files to lint."
     exit 0
   fi
 
-  echo "$files" | xargs shellcheck "${sc_args[@]}"
+  # Rebuild the pass-through shellcheck argv from the newline-separated
+  # list parse_args collected after --.
+  set -f
+  IFS="$__cli__NL"
+  # shellcheck disable=SC2086
+  set -- $SC_ARGS
+  unset IFS
+  set +f
+
+  echo "$__main__files" | xargs shellcheck "$@"
 }
 
-function require_shellcheck() {
-  if command -v shellcheck &>/dev/null; then
+# Collects file arguments into INPUT_FILES and everything after -- into
+# SC_ARGS (both newline-separated globals; POSIX sh functions cannot write
+# the caller's argv).
+parse_args() {
+  INPUT_FILES=""
+  SC_ARGS=""
+
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      -h|--help)
+        log "$USAGE"
+        exit 0
+        ;;
+      --)
+        shift
+        while [ "$#" -gt 0 ]; do
+          SC_ARGS="$SC_ARGS$1$__cli__NL"
+          shift
+        done
+        return 0
+        ;;
+      -*)
+        error "Unknown option: $1"
+        exit 1
+        ;;
+      *)
+        INPUT_FILES="$INPUT_FILES$1$__cli__NL"
+        ;;
+    esac
+    shift
+  done
+}
+
+require_shellcheck() {
+  if command -v shellcheck >/dev/null 2>&1; then
     return
   fi
 
@@ -56,90 +99,72 @@ function require_shellcheck() {
   exit 1
 }
 
-function validate_config() {
-  if [[ ! -f "$CONFIG" ]]; then
+validate_config() {
+  if [ ! -f "$CONFIG" ]; then
     error "shellcheck.json not found at $CONFIG"
     exit 1
   fi
 }
 
-function discover_files() {
-  local find_args
-  find_args="$(build_find_args)"
+discover_files() {
+  __discover_files__find_args="$(build_find_args)"
 
   {
-    eval "find '$PROJ' $find_args -type f -print0" | xargs -0 grep -l '#!/.*bash' 2>/dev/null
-    eval "find '$PROJ' $find_args -name '*.bats' -print"
+    eval "find '$PROJ' $__discover_files__find_args -type f -print0" | xargs -0 grep -l '#!/.*bash' 2>/dev/null
+    eval "find '$PROJ' $__discover_files__find_args -name '*.bats' -print"
     read_config_array '.include'
   } | sort -u
 }
 
-# Narrows the discovered set to the given files (compared by PROJ-relative
-# path), so include/exclude/shell-detection rules match a full scan exactly --
-# a staged file that the full scan would not lint is silently dropped.
-function select_discovered() {
-  local -A wanted=()
-  local f
-  for f in "$@"; do
-    wanted["${f#"$PROJ"/}"]=1
-  done
+# Narrows the discovered set to the given newline-separated file list
+# (compared by PROJ-relative path), so include/exclude/shell-detection rules
+# match a full scan exactly -- a staged file that the full scan would not
+# lint is silently dropped.
+select_discovered() {
+  printf '%s' "$1" | {
+    wanted="$__cli__NL"
+    while IFS= read -r f; do
+      [ -n "$f" ] || continue
+      wanted="$wanted${f#"$PROJ"/}$__cli__NL"
+    done
 
-  local disc
-  while IFS= read -r disc; do
-    [[ -n "$disc" ]] || continue
-    if [[ -n "${wanted["${disc#"$PROJ"/}"]:-}" ]]; then
-      printf '%s\n' "$disc"
-    fi
-  done < <(discover_files)
+    discover_files | while IFS= read -r disc; do
+      [ -n "$disc" ] || continue
+      case "$wanted" in
+        *"$__cli__NL${disc#"$PROJ"/}$__cli__NL"*) printf '%s\n' "$disc" ;;
+      esac
+    done
+  }
 
   return 0
 }
 
-function build_find_args() {
-  local excludes
-  mapfile -t excludes < <(default_excludes)
-  mapfile -t -O "${#excludes[@]}" excludes < <(read_config_array '.exclude')
+build_find_args() {
+  __build_find_args__excludes="$(default_excludes; read_config_array '.exclude')"
 
-  for dir in "${excludes[@]}"; do
-    [[ -n "$dir" ]] && printf "%s " "-path '$PROJ/$dir' -prune -o"
+  printf '%s\n' "$__build_find_args__excludes" | while IFS= read -r dir; do
+    [ -n "$dir" ] && printf "%s " "-path '$PROJ/$dir' -prune -o"
   done
+
+  return 0
 }
 
-function default_excludes() {
+default_excludes() {
   echo ".git"
   submodule_paths
 }
 
-function submodule_paths() {
-  [[ -f "$PROJ/.gitmodules" ]] || return 0
+submodule_paths() {
+  [ -f "$PROJ/.gitmodules" ] || return 0
   git -C "$PROJ" config --file .gitmodules --get-regexp 'submodule\..*\.path' \
     | awk '{print $2}'
 }
 
-function read_config_array() {
-  local key="$1"
-  @join "$(@get "$(cat "$CONFIG")" "$key" '[]')" $'\n'
+read_config_array() {
+  @join "$(@get "$(cat "$CONFIG")" "$1" '[]')" "$__cli__NL"
 }
 
-function parse_args() {
-  local -n _sc_args=$1
-  local -n _files=$2
-  shift 2
-
-  while [[ $# -gt 0 ]]; do
-    case "$1" in
-      -h|--help) log "$USAGE"; exit 0 ;;
-      --)        shift; _sc_args+=("$@"); return ;;
-      -*)
-        error "Unknown option: $1"
-        exit 1
-        ;;
-      *)         _files+=("$1") ;;
-    esac
-    shift
-  done
-}
-
-if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
-  main "$@"
-fi
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  *shellcheck) main "$@" ;;
+esac

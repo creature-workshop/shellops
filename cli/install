@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2119  # bare @arr/@obj are the structs empty constructors
 set -euo pipefail
-source "$SHELLOPS_DIR/.envrc"
+. "$SHELLOPS_DIR/.envrc"
 import \
   "$SHELLOPS_DIR/lib/system_packages/api.sh" \
   "$SHELLOPS_DIR/lib/shell_rc/api.sh"
@@ -37,10 +38,20 @@ Lockfile format (ops.lock):
       }
     }
   }
+
+State lives in plain globals (POSIX sh has no locals or namerefs):
+  resolver                    the registry/order/channels/tools struct
+  __tools_api__installers     script-channel installer paths (struct)
+  __tools_api__uninstallers   script-channel uninstaller paths (struct)
+  __tools_api__errors         validation error counter
 DOC
 
 __tools_api__lockfile="$PROJ/ops.lock"
 __tools_api__scripts_dir="${TOOLS_SCRIPTS_DIR:-$PROJ/shell/scripts}"
+
+__tools_api__FLAG_CHECK=false
+__tools_api__FLAG_FORCE=false
+__tools_api__FLAG_UNINSTALL=false
 
 : <<'DOC'
 Registration function called by channel plugins during source.
@@ -52,74 +63,70 @@ Flags:
   --dependency TOOL        (optional) Tool this channel requires
   --dependency-default JSON (optional) Default registration for that tool
 DOC
-function register_channel() {
-  local names=() install_fn="" uninstall_fn=""
-  local channel_dependency="" channel_dependency_default=""
-  local name
+register_channel() {
+  __register_channel__names=""
+  __register_channel__install_fn=""
+  __register_channel__uninstall_fn=""
+  __register_channel__dependency=""
+  __register_channel__dependency_default=""
 
-  while [[ $# -gt 0 ]]; do
+  while [ "$#" -gt 0 ]; do
     case "$1" in
-      --name)               names+=("$2"); shift ;;
-      --installer)          install_fn="$2"; shift ;;
-      --uninstaller)        uninstall_fn="$2"; shift ;;
-      --dependency)         channel_dependency="$2"; shift ;;
-      --dependency-default) channel_dependency_default="$2"; shift ;;
+      --name)               __register_channel__names="${__register_channel__names:+$__register_channel__names }$2"; shift ;;
+      --installer)          __register_channel__install_fn="$2"; shift ;;
+      --uninstaller)        __register_channel__uninstall_fn="$2"; shift ;;
+      --dependency)         __register_channel__dependency="$2"; shift ;;
+      --dependency-default) __register_channel__dependency_default="$2"; shift ;;
       *) error "register_channel: unknown flag '$1'"; return 1 ;;
     esac
     shift
   done
 
-  if (( ${#names[@]} == 0 )); then
-   error "register_channel: at least one --name is required"
-   return 1
-  fi
-
-  if [[ -z "$install_fn" ]]; then
-    error "register_channel: --installer is required for '${names[0]}'"
+  if [ -z "$__register_channel__names" ]; then
+    error "register_channel: at least one --name is required"
     return 1
   fi
 
-  if [[ -z "$uninstall_fn" ]]; then
-    error "register_channel: --uninstaller is required for '${names[0]}'"
+  if [ -z "$__register_channel__install_fn" ]; then
+    error "register_channel: --installer is required for '${__register_channel__names%% *}'"
     return 1
   fi
 
-  local name
-  for name in "${names[@]}"; do
+  if [ -z "$__register_channel__uninstall_fn" ]; then
+    error "register_channel: --uninstaller is required for '${__register_channel__names%% *}'"
+    return 1
+  fi
+
+  for __register_channel__name in $__register_channel__names; do
     resolver="$(@set "$resolver" \
-      ".channels.\"$name\".install_fn" "$install_fn" \
-      ".channels.\"$name\".uninstall_fn" "$uninstall_fn"
+      ".channels.\"$__register_channel__name\".install_fn" "$__register_channel__install_fn" \
+      ".channels.\"$__register_channel__name\".uninstall_fn" "$__register_channel__uninstall_fn"
     )"
   done
 
-  [[ -z "$channel_dependency" ]] && return 0
+  [ -z "$__register_channel__dependency" ] && return 0
 
-  for name in "${names[@]}"; do
+  for __register_channel__name in $__register_channel__names; do
     resolver="$(@set "$resolver" \
-      ".channels.\"$name\".dependency" "$channel_dependency"
+      ".channels.\"$__register_channel__name\".dependency" "$__register_channel__dependency"
     )"
   done
 
-  [[ -z "$channel_dependency_default" ]] && return 0
+  [ -z "$__register_channel__dependency_default" ] && return 0
 
-  for name in "${names[@]}"; do
+  for __register_channel__name in $__register_channel__names; do
     resolver="$(@set "$resolver" \
-      ".channels.\"$name\".dependency_default" "$channel_dependency_default"
+      ".channels.\"$__register_channel__name\".dependency_default" "$__register_channel__dependency_default"
     )"
   done
 }
 
-function main() {
-  local resolver order targets
-  local __tools_api__FLAG_CHECK=false
-  local __tools_api__FLAG_FORCE=false
-  local __tools_api__FLAG_UNINSTALL=false
-
+main() {
   resolver="$(@obj \
-    '.registry' '{}' \
-    '.order'    '[]' \
-    '.channels' '{}' \
-    '.tools'    '[]'
+    '.registry' "$(@obj)" \
+    '.order'    "$(@arr)" \
+    '.channels' "$(@obj)" \
+    '.tools'    "$(@arr)"
   )"
 
   __tools_api__load_channels
@@ -127,57 +134,57 @@ function main() {
   __tools_api__inject_channel_dependencies
   __tools_api__register_script_paths
 
-  order=$(__tools_api__resolve_order "$(@get "$resolver" '.registry')")
-  resolver=$(@set "$resolver" '.order' "$order")
+  __main__order=$(__tools_api__resolve_order "$(@get "$resolver" '.registry')")
+  resolver=$(@set "$resolver" '.order' "$__main__order")
 
   __tools_api__parse_args "$@"
 
-  if [[ "$__tools_api__FLAG_UNINSTALL" == true ]] && [[ "$__tools_api__FLAG_CHECK" == true ]]; then
+  if [ "$__tools_api__FLAG_UNINSTALL" = true ] && [ "$__tools_api__FLAG_CHECK" = true ]; then
     error "--uninstall cannot be combined with --check"
     return 1
   fi
 
-  targets=$(@get "$resolver" '.tools')
+  __main__targets=$(@get "$resolver" '.tools')
 
-  if [[ "$__tools_api__FLAG_CHECK" == true ]]; then
-    tools_check "$targets"
+  if [ "$__tools_api__FLAG_CHECK" = true ]; then
+    tools_check "$__main__targets"
     return 0
   fi
 
-  if [[ "$__tools_api__FLAG_UNINSTALL" == true ]]; then
-    tools_uninstall "$targets"
+  if [ "$__tools_api__FLAG_UNINSTALL" = true ]; then
+    tools_uninstall "$__main__targets"
     log; log "Done."
     return 0
   fi
 
-  [[ "$__tools_api__FLAG_FORCE" == true ]] && tools_uninstall "$targets"
-  tools_install "$targets"
+  [ "$__tools_api__FLAG_FORCE" = true ] && tools_uninstall "$__main__targets"
+  tools_install "$__main__targets"
   log; log "Done."
 }
 
-function tools_install() {
-  local targets="$1"
+tools_install() {
+  __tools_install__targets="$1"
 
-  if (( $(@len "$targets") > 0 )); then
-    targets=$(__tools_api__expand_deps "$targets")
+  if [ "$(@len "$__tools_install__targets")" -gt 0 ]; then
+    __tools_install__targets=$(__tools_api__expand_deps "$__tools_install__targets")
   else
-    targets=$(@get "$resolver" '.order')
+    __tools_install__targets=$(@get "$resolver" '.order')
   fi
 
-  @foreach __tools_api__install_tool "$targets"
+  @foreach __tools_api__install_tool "$__tools_install__targets"
 }
 
-function tools_uninstall() {
-  local targets="$1"
+tools_uninstall() {
+  __tools_uninstall__targets="$1"
 
-  if (( $(@len "$targets") == 0 )); then
-    targets=$(@get "$resolver" '.order')
+  if [ "$(@len "$__tools_uninstall__targets")" -eq 0 ]; then
+    __tools_uninstall__targets=$(@get "$resolver" '.order')
   fi
 
-  @foreach __tools_api__uninstall_tool "$targets"
+  @foreach __tools_api__uninstall_tool "$__tools_uninstall__targets"
 }
 
-function __tools_api__install_tool() {
+__tools_api__install_tool() {
   __tools_api__dispatch_tool "$1" \
     install_fn \
     install \
@@ -187,142 +194,137 @@ function __tools_api__install_tool() {
   __tools_api__run_postinstall "$1"
 }
 
-function __tools_api__run_postinstall() {
-  local tool_json="$1"
-  local tool requirements postinstall origin_dir script_path
+__tools_api__run_postinstall() {
+  __tools_api__run_postinstall__tool=$(@unwrap "$1")
+  [ -z "$__tools_api__run_postinstall__tool" ] && return 0
 
-  tool=$(@unwrap "$tool_json")
-  [[ -z "$tool" ]] && return 0
+  __tools_api__run_postinstall__requirements=$(@get "$resolver" ".registry.\"$__tools_api__run_postinstall__tool\"")
+  __tools_api__run_postinstall__postinstall=$(@get "$__tools_api__run_postinstall__requirements" '.postinstall' '')
+  @defined "$__tools_api__run_postinstall__postinstall" || return 0
 
-  requirements=$(@get "$resolver" ".registry.\"$tool\"")
-  postinstall=$(@get "$requirements" '.postinstall' '')
-  @defined "$postinstall" || return 0
+  __tools_api__run_postinstall__origin_dir=$(@get "$__tools_api__run_postinstall__requirements" '.origin_dir' '')
+  __tools_api__run_postinstall__script_path="${__tools_api__run_postinstall__origin_dir}/${__tools_api__run_postinstall__postinstall}"
 
-  origin_dir=$(@get "$requirements" '.origin_dir' '')
-  script_path="${origin_dir}/${postinstall}"
-
-  if [[ ! -f "$script_path" ]]; then
-    error "postinstall script not found: $script_path"
+  if [ ! -f "$__tools_api__run_postinstall__script_path" ]; then
+    error "postinstall script not found: $__tools_api__run_postinstall__script_path"
     return 1
   fi
 
-  source "$script_path"
+  . "$__tools_api__run_postinstall__script_path"
 }
 
-function __tools_api__uninstall_tool() {
+__tools_api__uninstall_tool() {
   __tools_api__dispatch_tool "$1" \
     uninstall_fn \
     uninstall \
     __tools_api__skip_not_installed
 }
 
-function __tools_api__dispatch_tool() {
-  local tool_json="$1"
-  local fn_field="$2"
-  local verb="$3"
-  local should_skip="$4"
-  local tool requirements channel fn_name
-  local Verb="${verb^}"
+__tools_api__dispatch_tool() {
+  __tools_api__dispatch_tool__fn_field="$2"
+  __tools_api__dispatch_tool__verb="$3"
+  __tools_api__dispatch_tool__should_skip="$4"
 
-  tool=$(@unwrap "$tool_json")
-  [[ -z "$tool" ]] && return 0
+  case "$__tools_api__dispatch_tool__verb" in
+    install)   __tools_api__dispatch_tool__Verb="Install" ;;
+    uninstall) __tools_api__dispatch_tool__Verb="Uninstall" ;;
+    *)         __tools_api__dispatch_tool__Verb="$__tools_api__dispatch_tool__verb" ;;
+  esac
 
-  "$should_skip" "$tool" && return 0
+  __tools_api__dispatch_tool__tool=$(@unwrap "$1")
+  [ -z "$__tools_api__dispatch_tool__tool" ] && return 0
 
-  requirements=$(@get "$resolver" ".registry.\"$tool\"")
-  channel=$(@get "$requirements" '.channel')
-  log "  ${Verb}ing $tool (channel: $channel)..."
+  "$__tools_api__dispatch_tool__should_skip" "$__tools_api__dispatch_tool__tool" && return 0
 
-  fn_name=$(@get "$resolver" ".channels.\"$channel\".$fn_field" '')
-  if [[ -z "$fn_name" ]]; then
-    error "No $verb function registered for channel '$channel'"
+  __tools_api__dispatch_tool__requirements=$(@get "$resolver" ".registry.\"$__tools_api__dispatch_tool__tool\"")
+  __tools_api__dispatch_tool__channel=$(@get "$__tools_api__dispatch_tool__requirements" '.channel')
+  log "  ${__tools_api__dispatch_tool__Verb}ing $__tools_api__dispatch_tool__tool (channel: $__tools_api__dispatch_tool__channel)..."
+
+  __tools_api__dispatch_tool__fn_name=$(@get "$resolver" ".channels.\"$__tools_api__dispatch_tool__channel\".$__tools_api__dispatch_tool__fn_field" '')
+  if [ -z "$__tools_api__dispatch_tool__fn_name" ]; then
+    error "No $__tools_api__dispatch_tool__verb function registered for channel '$__tools_api__dispatch_tool__channel'"
     return 1
   fi
 
-  if ! "$fn_name" "$tool" "$requirements"; then
-    error "Failed to $verb $tool"
+  if ! "$__tools_api__dispatch_tool__fn_name" "$__tools_api__dispatch_tool__tool" "$__tools_api__dispatch_tool__requirements"; then
+    error "Failed to $__tools_api__dispatch_tool__verb $__tools_api__dispatch_tool__tool"
     return 1
   fi
 }
 
-function __tools_api__skip_installed() {
-  local tool="$1"
-  local channel
-
-  if [[ "$__tools_api__FLAG_FORCE" == true ]]; then
+__tools_api__skip_installed() {
+  if [ "$__tools_api__FLAG_FORCE" = true ]; then
     return 1
   fi
 
-  channel=$(@get "$resolver" ".registry.\"$tool\".channel")
-  if [[ "$channel" == "system" ]]; then
-    if system_packages_installed "$tool"; then
-      log "  $tool: already installed, skipping"
+  __tools_api__skip_installed__channel=$(@get "$resolver" ".registry.\"$1\".channel")
+  if [ "$__tools_api__skip_installed__channel" = "system" ]; then
+    if system_packages_installed "$1"; then
+      log "  $1: already installed, skipping"
       return 0
     fi
     return 1
   fi
 
-  if command -v "$tool" >/dev/null 2>&1; then
-    log "  $tool: already installed, skipping"
+  if command -v "$1" >/dev/null 2>&1; then
+    log "  $1: already installed, skipping"
     return 0
   fi
   return 1
 }
 
-function __tools_api__skip_not_installed() {
-  local tool="$1"
-  local channel
-
-  channel=$(@get "$resolver" ".registry.\"$tool\".channel")
-  if [[ "$channel" == "system" ]]; then
-    if ! system_packages_installed "$tool"; then
-      log "  $tool: not installed, skipping"
+__tools_api__skip_not_installed() {
+  __tools_api__skip_not_installed__channel=$(@get "$resolver" ".registry.\"$1\".channel")
+  if [ "$__tools_api__skip_not_installed__channel" = "system" ]; then
+    if ! system_packages_installed "$1"; then
+      log "  $1: not installed, skipping"
       return 0
     fi
     return 1
   fi
 
-  if ! command -v "$tool" >/dev/null 2>&1; then
-    log "  $tool: not installed, skipping"
+  if ! command -v "$1" >/dev/null 2>&1; then
+    log "  $1: not installed, skipping"
     return 0
   fi
   return 1
 }
 
-function tools_check() {
-  local targets="$1"
-  local col_status=10
-  local col_tool=22
-  local col_version=14
-  local tool marker version channel
+tools_check() {
+  __tools_check__targets="$1"
+  __tools_check__col_status=10
+  __tools_check__col_tool=22
+  __tools_check__col_version=14
 
-  if (( $(@len "$targets") == 0 )); then
-    targets=$(@get "$resolver" '.order')
+  if [ "$(@len "$__tools_check__targets")" -eq 0 ]; then
+    __tools_check__targets=$(@get "$resolver" '.order')
   fi
 
-  printf "%-${col_status}s %-${col_tool}s %-${col_version}s %s\n" \
+  printf "%-${__tools_check__col_status}s %-${__tools_check__col_tool}s %-${__tools_check__col_version}s %s\n" \
     "Status" "Tool" "Version" "Channel" >&2
   printf '%s\n' "$(printf '%*s' 60 '' | tr ' ' '-')" >&2
 
-  while IFS= read -r tool; do
-    [[ -z "$tool" ]] && continue
+  while IFS= read -r __tools_check__tool; do
+    [ -z "$__tools_check__tool" ] && continue
 
-    channel=$(@get "$resolver" ".registry.\"$tool\".channel")
-    version=$(@get "$resolver" ".registry.\"$tool\".version")
+    __tools_check__channel=$(@get "$resolver" ".registry.\"$__tools_check__tool\".channel")
+    __tools_check__version=$(@get "$resolver" ".registry.\"$__tools_check__tool\".version")
 
-    if command -v "$tool" >/dev/null 2>&1; then
-      marker="  ✓"
+    if command -v "$__tools_check__tool" >/dev/null 2>&1; then
+      __tools_check__marker="  ✓"
     else
-      marker="  ✗"
+      __tools_check__marker="  ✗"
     fi
 
-    printf "%-${col_status}s %-${col_tool}s %-${col_version}s %s\n" \
-      "$marker" "$tool" "$version" "$channel" >&2
-  done < <(@get "$targets" '.[]')
+    printf "%-${__tools_check__col_status}s %-${__tools_check__col_tool}s %-${__tools_check__col_version}s %s\n" \
+      "$__tools_check__marker" "$__tools_check__tool" "$__tools_check__version" "$__tools_check__channel" >&2
+  done <<EOF
+$(@get "$__tools_check__targets" '.[]')
+EOF
 }
 
-function __tools_api__parse_args() {
-  while [[ $# -gt 0 ]]; do
+__tools_api__parse_args() {
+  while [ "$#" -gt 0 ]; do
     case "$1" in
       -c|--check)     __tools_api__FLAG_CHECK=true ;;
       -f|--force)     __tools_api__FLAG_FORCE=true ;;
@@ -346,9 +348,8 @@ function __tools_api__parse_args() {
   done
 }
 
-function __tools_api__usage() {
-  local tools
-  tools=$(@get "$resolver" '.registry|keys|join(" ")')
+__tools_api__usage() {
+  __tools_api__usage__tools=$(@get "$resolver" '.registry|keys|join(" ")')
 
   cat >&2 <<EOF
 Tool installer powered by shellops.
@@ -366,336 +367,345 @@ Flags:
   -h, --help        Show this help text
 
 Registered tools:
-  $tools
+  $__tools_api__usage__tools
 EOF
 }
 
-function __tools_api__load_channels() {
-  local shellops_channels="$SHELLOPS_DIR/plugins/channels"
-  local consumer_channels
-  consumer_channels="$(dirname "$__tools_api__scripts_dir")/channels"
+__tools_api__load_channels() {
+  __tools_api__load_channels__shellops_channels="$SHELLOPS_DIR/plugins/channels"
+  __tools_api__load_channels__consumer_channels="$(dirname "$__tools_api__scripts_dir")/channels"
 
-  import_glob "$shellops_channels" '*.channel.sh'
+  import_glob "$__tools_api__load_channels__shellops_channels" '*.channel.sh'
 
-  if [[ "$consumer_channels" != "$shellops_channels" ]]; then
-    import_glob "$consumer_channels" '*.channel.sh'
+  if [ "$__tools_api__load_channels__consumer_channels" != "$__tools_api__load_channels__shellops_channels" ]; then
+    import_glob "$__tools_api__load_channels__consumer_channels" '*.channel.sh'
   fi
 }
 
-function __tools_api__parse_manifest() {
-  local shellops_lockfile="$SHELLOPS_DIR/ops.lock"
-  local found=false
+__tools_api__parse_manifest() {
+  __tools_api__parse_manifest__shellops_lockfile="$SHELLOPS_DIR/ops.lock"
+  __tools_api__parse_manifest__found=false
 
-  if [[ "$SHELLOPS_DIR" != "$PROJ" && -f "$shellops_lockfile" ]]; then
-    __tools_api__parse_lockfile "$shellops_lockfile"
-    found=true
+  if [ "$SHELLOPS_DIR" != "$PROJ" ] && [ -f "$__tools_api__parse_manifest__shellops_lockfile" ]; then
+    __tools_api__parse_lockfile "$__tools_api__parse_manifest__shellops_lockfile"
+    __tools_api__parse_manifest__found=true
   fi
 
-  if [[ -f "$__tools_api__lockfile" ]]; then
+  if [ -f "$__tools_api__lockfile" ]; then
     __tools_api__parse_lockfile "$__tools_api__lockfile"
-    found=true
+    __tools_api__parse_manifest__found=true
   fi
 
-  if [[ "$found" == false ]]; then
+  if [ "$__tools_api__parse_manifest__found" = false ]; then
     error "No ops.lock found (checked $__tools_api__lockfile)"
     return 1
   fi
 }
 
-function __tools_api__parse_lockfile() {
-  local path="$1"
-  local lockfile channel origin_dir
-  lockfile=$(<"$path")
-  origin_dir="$(cd "$(dirname "$path")" && pwd)"
+__tools_api__parse_lockfile() {
+  __tools_api__parse_lockfile__lockfile=$(cat "$1")
+  __tools_api__parse_lockfile__origin_dir="$(cd "$(dirname "$1")" && pwd)"
 
-  if ! @defined "$lockfile"; then
-    warn "Empty lockfile: $path"
+  if ! @defined "$__tools_api__parse_lockfile__lockfile"; then
+    warn "Empty lockfile: $1"
     return 0
   fi
 
-  while IFS= read -r channel; do
-    [[ -n "$channel" ]] && __tools_api__parse_channel "$lockfile" "$channel" "$origin_dir"
-  done < <(@get "$lockfile" '.|keys[]')
+  # The heredoc keeps the loop in the current shell so the resolver
+  # mutations survive (a pipeline would run it in a subshell).
+  while IFS= read -r __tools_api__parse_lockfile__channel; do
+    [ -z "$__tools_api__parse_lockfile__channel" ] && continue
+    __tools_api__parse_channel "$__tools_api__parse_lockfile__lockfile" "$__tools_api__parse_lockfile__channel" "$__tools_api__parse_lockfile__origin_dir"
+  done <<EOF
+$(@get "$__tools_api__parse_lockfile__lockfile" '.|keys[]')
+EOF
 }
 
-function __tools_api__parse_channel() {
-  local lockfile="$1" channel="$2" origin_dir="$3"
-  local channel_json tool tool_json
-  channel_json=$(@get "$lockfile" ".\"$channel\"")
+__tools_api__parse_channel() {
+  __tools_api__parse_channel__channel_json=$(@get "$1" ".\"$2\"")
 
-  while IFS= read -r tool; do
-    [[ -z "$tool" ]] && continue
+  while IFS= read -r __tools_api__parse_channel__tool; do
+    [ -z "$__tools_api__parse_channel__tool" ] && continue
 
-    tool_json=$(@get "$channel_json" ".\"$tool\"")
-    tool_json=$(@set "$tool_json" '.channel' "$channel")
-    tool_json=$(@set "$tool_json" '.origin_dir' "$origin_dir")
-    resolver=$(@set "$resolver" ".registry.\"$tool\"" "$tool_json")
-  done < <(@get "$channel_json" '.|keys[]')
+    __tools_api__parse_channel__tool_json=$(@get "$__tools_api__parse_channel__channel_json" ".\"$__tools_api__parse_channel__tool\"")
+    __tools_api__parse_channel__tool_json=$(@set "$__tools_api__parse_channel__tool_json" '.channel' "$2")
+    __tools_api__parse_channel__tool_json=$(@set "$__tools_api__parse_channel__tool_json" '.origin_dir' "$3")
+    resolver=$(@set "$resolver" ".registry.\"$__tools_api__parse_channel__tool\"" "$__tools_api__parse_channel__tool_json")
+  done <<EOF
+$(@get "$__tools_api__parse_channel__channel_json" '.|keys[]')
+EOF
 }
 
-function __tools_api__register_script_paths() {
-  local installers='{}' uninstallers='{}'
-  local shellops_scripts_dir="$SHELLOPS_DIR/plugins/tools"
+__tools_api__register_script_paths() {
+  __tools_api__installers="$(@obj)"
+  __tools_api__uninstallers="$(@obj)"
+  __tools_api__register_script_paths__shellops_scripts_dir="$SHELLOPS_DIR/plugins/tools"
 
-  if [[ -d "$shellops_scripts_dir" ]]; then
-    __tools_api__scan_scripts "$shellops_scripts_dir" installers uninstallers
+  if [ -d "$__tools_api__register_script_paths__shellops_scripts_dir" ]; then
+    __tools_api__scan_scripts "$__tools_api__register_script_paths__shellops_scripts_dir"
   fi
 
-  if [[ -d "$__tools_api__scripts_dir" && "$__tools_api__scripts_dir" != "$shellops_scripts_dir" ]]; then
-    __tools_api__scan_scripts "$__tools_api__scripts_dir" installers uninstallers
+  if [ -d "$__tools_api__scripts_dir" ] && [ "$__tools_api__scripts_dir" != "$__tools_api__register_script_paths__shellops_scripts_dir" ]; then
+    __tools_api__scan_scripts "$__tools_api__scripts_dir"
   fi
 
-  __tools_api__validate_script_channel "$installers" "$uninstallers" || return 1
-  __tools_api__merge_script_paths "$installers" "installer_path"
-  __tools_api__merge_script_paths "$uninstallers" "uninstaller_path"
+  __tools_api__validate_script_channel || return 1
+  __tools_api__merge_script_paths "$__tools_api__installers" "installer_path"
+  __tools_api__merge_script_paths "$__tools_api__uninstallers" "uninstaller_path"
 }
 
-function __tools_api__scan_scripts() {
-  local dir="$1"
-  local -n _installers=$2 _uninstallers=$3
+# Accumulates into the __tools_api__installers/__tools_api__uninstallers
+# globals.
+__tools_api__scan_scripts() {
+  while IFS= read -r __tools_api__scan_scripts__file; do
+    [ -n "$__tools_api__scan_scripts__file" ] || continue
+    __tools_api__scan_scripts__tool_name="$(basename "$__tools_api__scan_scripts__file" .installer.sh)"
+    __tools_api__installers=$(@set "$__tools_api__installers" ".\"$__tools_api__scan_scripts__tool_name\"" "$__tools_api__scan_scripts__file")
+  done <<EOF
+$(find "$1" -name '*.installer.sh' -print 2>/dev/null)
+EOF
 
-  local file tool_name
-  while IFS= read -r -d '' file; do
-    tool_name="$(basename "$file" .installer.sh)"
-    _installers=$(@set "$_installers" ".\"$tool_name\"" "$file")
-  done < <(find "$dir" -name '*.installer.sh' -print0 2>/dev/null)
-
-  while IFS= read -r -d '' file; do
-    tool_name="$(basename "$file" .uninstaller.sh)"
-    _uninstallers=$(@set "$_uninstallers" ".\"$tool_name\"" "$file")
-  done < <(find "$dir" -name '*.uninstaller.sh' -print0 2>/dev/null)
+  while IFS= read -r __tools_api__scan_scripts__file; do
+    [ -n "$__tools_api__scan_scripts__file" ] || continue
+    __tools_api__scan_scripts__tool_name="$(basename "$__tools_api__scan_scripts__file" .uninstaller.sh)"
+    __tools_api__uninstallers=$(@set "$__tools_api__uninstallers" ".\"$__tools_api__scan_scripts__tool_name\"" "$__tools_api__scan_scripts__file")
+  done <<EOF
+$(find "$1" -name '*.uninstaller.sh' -print 2>/dev/null)
+EOF
 }
 
-function __tools_api__validate_script_channel() {
-  local installers="$1" uninstallers="$2"
-  local errors=0
+__tools_api__validate_script_channel() {
+  __tools_api__errors=0
 
-  __tools_api__check_registry_has_scripts "$installers" "$uninstallers" errors
-  __tools_api__check_script_pairs "$installers" "$uninstallers" "installer.sh" "uninstaller.sh" errors
-  __tools_api__check_script_pairs "$uninstallers" "$installers" "uninstaller.sh" "installer.sh" errors
+  __tools_api__check_registry_has_scripts
+  __tools_api__check_script_pairs "$__tools_api__installers" "$__tools_api__uninstallers" "installer.sh" "uninstaller.sh"
+  __tools_api__check_script_pairs "$__tools_api__uninstallers" "$__tools_api__installers" "uninstaller.sh" "installer.sh"
 
-  (( errors > 0 )) && return 1
+  [ "$__tools_api__errors" -gt 0 ] && return 1
   return 0
 }
 
-function __tools_api__check_registry_has_scripts() {
-  local installers="$1" uninstallers="$2"
-  local -n _errors=$3
-  local tool channel
+# Increments the __tools_api__errors global per violation.
+__tools_api__check_registry_has_scripts() {
+  while IFS= read -r __tools_api__check_registry_has_scripts__tool; do
+    [ -z "$__tools_api__check_registry_has_scripts__tool" ] && continue
 
-  while IFS= read -r tool; do
-    [[ -z "$tool" ]] && continue
+    __tools_api__check_registry_has_scripts__channel=$(@get "$resolver" ".registry.\"$__tools_api__check_registry_has_scripts__tool\".channel")
+    case "$__tools_api__check_registry_has_scripts__channel" in
+      script|local) ;;
+      *) continue ;;
+    esac
 
-    channel=$(@get "$resolver" ".registry.\"$tool\".channel")
-    [[ "$channel" != "script" && "$channel" != "local" ]] && continue
-
-    if ! @defined "$(@get "$installers" ".\"$tool\"")"; then
-      error "script tool '$tool' is missing a .installer.sh in $__tools_api__scripts_dir"
-      ((_errors++))
+    if ! @defined "$(@get "$__tools_api__installers" ".\"$__tools_api__check_registry_has_scripts__tool\"")"; then
+      error "script tool '$__tools_api__check_registry_has_scripts__tool' is missing a .installer.sh in $__tools_api__scripts_dir"
+      __tools_api__errors=$((__tools_api__errors + 1))
     fi
 
-    if ! @defined "$(@get "$uninstallers" ".\"$tool\"")"; then
-      error "script tool '$tool' is missing a .uninstaller.sh in $__tools_api__scripts_dir"
-      ((_errors++))
+    if ! @defined "$(@get "$__tools_api__uninstallers" ".\"$__tools_api__check_registry_has_scripts__tool\"")"; then
+      error "script tool '$__tools_api__check_registry_has_scripts__tool' is missing a .uninstaller.sh in $__tools_api__scripts_dir"
+      __tools_api__errors=$((__tools_api__errors + 1))
     fi
-  done < <(@get "$resolver" '.registry|keys[]')
+  done <<EOF
+$(@get "$resolver" '.registry|keys[]')
+EOF
 }
 
-function __tools_api__check_script_pairs() {
-  local present="$1" counterpart="$2"
-  local present_suffix="$3" counterpart_suffix="$4"
-  local -n _pair_errors=$5
-  local tool
+# Increments the __tools_api__errors global per violation.
+__tools_api__check_script_pairs() {
+  __tools_api__check_script_pairs__present="$1"
+  __tools_api__check_script_pairs__counterpart="$2"
+  __tools_api__check_script_pairs__present_suffix="$3"
+  __tools_api__check_script_pairs__counterpart_suffix="$4"
 
-  while IFS= read -r tool; do
-    [[ -z "$tool" ]] && continue
+  while IFS= read -r __tools_api__check_script_pairs__tool; do
+    [ -z "$__tools_api__check_script_pairs__tool" ] && continue
 
-    if ! @defined "$(@get "$counterpart" ".\"$tool\"")"; then
-      error "Found ${tool}.${present_suffix} but no matching ${tool}.${counterpart_suffix}"
-      ((_pair_errors++))
+    if ! @defined "$(@get "$__tools_api__check_script_pairs__counterpart" ".\"$__tools_api__check_script_pairs__tool\"")"; then
+      error "Found ${__tools_api__check_script_pairs__tool}.${__tools_api__check_script_pairs__present_suffix} but no matching ${__tools_api__check_script_pairs__tool}.${__tools_api__check_script_pairs__counterpart_suffix}"
+      __tools_api__errors=$((__tools_api__errors + 1))
     fi
-  done < <(@get "$present" '.|keys[]')
+  done <<EOF
+$(@get "$__tools_api__check_script_pairs__present" '.|keys[]')
+EOF
 }
 
-function __tools_api__merge_script_paths() {
-  local scripts="$1" field="$2"
-  local tool path
+__tools_api__merge_script_paths() {
+  __tools_api__merge_script_paths__scripts="$1"
+  __tools_api__merge_script_paths__field="$2"
 
-  while IFS= read -r tool; do
-    if [[ -n "$tool" ]] && @defined "$(@get "$resolver" ".registry.\"$tool\"")"; then
-      path=$(@get "$scripts" ".\"$tool\"")
-      resolver=$(@set "$resolver" ".registry.\"$tool\".$field" "$path")
+  while IFS= read -r __tools_api__merge_script_paths__tool; do
+    if [ -n "$__tools_api__merge_script_paths__tool" ] && @defined "$(@get "$resolver" ".registry.\"$__tools_api__merge_script_paths__tool\"")"; then
+      __tools_api__merge_script_paths__path=$(@get "$__tools_api__merge_script_paths__scripts" ".\"$__tools_api__merge_script_paths__tool\"")
+      resolver=$(@set "$resolver" ".registry.\"$__tools_api__merge_script_paths__tool\".$__tools_api__merge_script_paths__field" "$__tools_api__merge_script_paths__path")
     fi
-  done < <(@get "$scripts" '.|keys[]')
+  done <<EOF
+$(@get "$__tools_api__merge_script_paths__scripts" '.|keys[]')
+EOF
 }
 
-function __tools_api__inject_channel_dependencies() {
-  local tool channel dependency_tool
+__tools_api__inject_channel_dependencies() {
+  while IFS= read -r __tools_api__inject_channel_dependencies__tool; do
+    [ -z "$__tools_api__inject_channel_dependencies__tool" ] && continue
 
-  while IFS= read -r tool; do
-    [[ -z "$tool" ]] && continue
+    __tools_api__inject_channel_dependencies__channel=$(@get "$resolver" ".registry.\"$__tools_api__inject_channel_dependencies__tool\".channel")
+    __tools_api__inject_channel_dependencies__dependency_tool=$(@get "$resolver" ".channels.\"$__tools_api__inject_channel_dependencies__channel\".dependency" '')
+    [ -z "$__tools_api__inject_channel_dependencies__dependency_tool" ] && continue
 
-    channel=$(@get "$resolver" ".registry.\"$tool\".channel")
-    dependency_tool=$(@get "$resolver" ".channels.\"$channel\".dependency" '')
-    [[ -z "$dependency_tool" ]] && continue
-
-    __tools_api__ensure_channel_dependency "$dependency_tool"
-    __tools_api__append_need "$tool" "$dependency_tool"
-  done < <(@get "$resolver" '.registry|keys[]')
+    __tools_api__ensure_channel_dependency "$__tools_api__inject_channel_dependencies__dependency_tool"
+    __tools_api__append_need "$__tools_api__inject_channel_dependencies__tool" "$__tools_api__inject_channel_dependencies__dependency_tool"
+  done <<EOF
+$(@get "$resolver" '.registry|keys[]')
+EOF
 }
 
-function __tools_api__ensure_channel_dependency() {
-  local tool="$1"
-  local default_json channel parent
-
-  if ! @defined "$(@get "$resolver" ".registry.\"$tool\"")"; then
-    default_json=$(__tools_api__find_dependency_default "$tool")
-    if [[ -z "$default_json" ]]; then
-      error "No channel dependency default defined for '$tool'"
+__tools_api__ensure_channel_dependency() {
+  # Recursive: per-call state is positional only, so the dunder vars are
+  # reassigned per frame; nothing here is read after the recursive call.
+  if ! @defined "$(@get "$resolver" ".registry.\"$1\"")"; then
+    __tools_api__ensure_channel_dependency__default_json=$(__tools_api__find_dependency_default "$1")
+    if [ -z "$__tools_api__ensure_channel_dependency__default_json" ]; then
+      error "No channel dependency default defined for '$1'"
       return 1
     fi
-    resolver=$(@set "$resolver" ".registry.\"$tool\"" "$default_json")
+    resolver=$(@set "$resolver" ".registry.\"$1\"" "$__tools_api__ensure_channel_dependency__default_json")
   fi
 
-  channel=$(@get "$resolver" ".registry.\"$tool\".channel")
-  parent=$(@get "$resolver" ".channels.\"$channel\".dependency" '')
-  if [[ -n "$parent" ]]; then
-    __tools_api__ensure_channel_dependency "$parent"
-    __tools_api__append_need "$tool" "$parent"
+  __tools_api__ensure_channel_dependency__channel=$(@get "$resolver" ".registry.\"$1\".channel")
+  __tools_api__ensure_channel_dependency__parent=$(@get "$resolver" ".channels.\"$__tools_api__ensure_channel_dependency__channel\".dependency" '')
+  if [ -n "$__tools_api__ensure_channel_dependency__parent" ]; then
+    # Append before recursing: the recursion reuses this frame's dunder
+    # vars (POSIX sh has no locals), so the parent name must be consumed
+    # while it is still this frame's value.
+    __tools_api__append_need "$1" "$__tools_api__ensure_channel_dependency__parent"
+    __tools_api__ensure_channel_dependency "$__tools_api__ensure_channel_dependency__parent"
   fi
 }
 
-function __tools_api__find_dependency_default() {
-  local tool="$1"
-  local channels match
-  channels="$(@values "$(@get "$resolver" '.channels')")"
-  match="$(@find __tools_api__channel_depends_on "$channels" "$tool")"
-  [[ "$match" == "null" ]] && return 0
-  @scalar "$match" '.dependency_default'
+__tools_api__find_dependency_default() {
+  __tools_api__find_dependency_default__channels="$(@values "$(@get "$resolver" '.channels')")"
+  __tools_api__find_dependency_default__match="$(@find __tools_api__channel_depends_on "$__tools_api__find_dependency_default__channels" "$1")"
+  [ "$__tools_api__find_dependency_default__match" = "null" ] && return 0
+  @scalar "$__tools_api__find_dependency_default__match" '.dependency_default'
 }
 
-function __tools_api__channel_depends_on() {
-  local channel="$1" tool="$2"
-  [[ "$(@scalar "$channel" '.dependency')" == "$tool" ]]
+__tools_api__channel_depends_on() {
+  [ "$(@scalar "$1" '.dependency')" = "$2" ]
 }
 
-function __tools_api__append_need() {
-  local tool="$1"
-  local need="$2"
-  local meta needs
+__tools_api__append_need() {
+  __tools_api__append_need__meta=$(@get "$resolver" ".registry.\"$1\"")
+  __tools_api__append_need__needs=$(@get "$__tools_api__append_need__meta" '.needs' "$(@arr)")
 
-  meta=$(@get "$resolver" ".registry.\"$tool\"")
-  needs=$(@get "$meta" '.needs' '[]')
+  __tools_api__needs_contains "$__tools_api__append_need__needs" "$2" && return 0
 
-  __tools_api__needs_contains "$needs" "$need" && return 0
-
-  if ! @defined "$(@get "$meta" '.needs')"; then
-    meta=$(@set "$meta" '.needs' '[]')
+  if ! @defined "$(@get "$__tools_api__append_need__meta" '.needs')"; then
+    __tools_api__append_need__meta=$(@set "$__tools_api__append_need__meta" '.needs' "$(@arr)")
   fi
 
-  meta=$(@push "$meta" '.needs' "$(@wrap "$need")")
-  resolver=$(@set "$resolver" ".registry.\"$tool\"" "$meta")
+  __tools_api__append_need__meta=$(@push "$__tools_api__append_need__meta" '.needs' "$(@wrap "$2")")
+  resolver=$(@set "$resolver" ".registry.\"$1\"" "$__tools_api__append_need__meta")
 }
 
-function __tools_api__needs_contains() {
-  local needs="$1"
-  local need="$2"
-  local needle
-
-  needle=$(@push '[]' "$(@wrap "$need")")
-  (( $(@len "$(@intersect "$needs" "$needle")") > 0 ))
+__tools_api__needs_contains() {
+  __tools_api__needs_contains__needle=$(@push "$(@arr)" "$(@wrap "$2")")
+  [ "$(@len "$(@intersect "$1" "$__tools_api__needs_contains__needle")")" -gt 0 ]
 }
 
-function __tools_api__resolve_order() {
-  local registry="$1"
-  # shellcheck disable=SC2034
-  local visited='{}' in_stack='{}' order='[]'
-  local tool
+__tools_api__resolve_order() {
+  # Topological-sort state lives in globals shared with
+  # __tools_api__topo_visit (POSIX sh has no namerefs).
+  __tools_api__topo_registry="$1"
+  __tools_api__topo_visited="$(@obj)"
+  __tools_api__topo_in_stack="$(@obj)"
+  __tools_api__topo_order="$(@arr)"
 
-  while IFS= read -r tool; do
-    if [[ -n "$tool" ]] && ! @defined "$(@get "$visited" ".\"$tool\"")"; then
-      __tools_api__topo_visit "$tool" registry visited in_stack order || return 1
+  while IFS= read -r __tools_api__resolve_order__tool; do
+    if [ -n "$__tools_api__resolve_order__tool" ] && ! @defined "$(@get "$__tools_api__topo_visited" ".\"$__tools_api__resolve_order__tool\"")"; then
+      __tools_api__topo_visit "$__tools_api__resolve_order__tool" || return 1
     fi
-  done < <(@get "$registry" '.|keys[]')
+  done <<EOF
+$(@get "$__tools_api__topo_registry" '.|keys[]')
+EOF
 
-  echo "$order"
+  echo "$__tools_api__topo_order"
 }
 
-function __tools_api__topo_visit() {
-  local tool="$1"
-  local reg_var="$2" vis_var="$3" stack_var="$4" ord_var="$5"
-  local -n _registry="$reg_var" _visited="$vis_var" _in_stack="$stack_var" _order="$ord_var"
-  local needs_json dep
-
-  if @defined "$(@get "$_in_stack" ".\"$tool\"")"; then
-    error "Circular dependency detected involving '$tool'"
+__tools_api__topo_visit() {
+  # Recursive: only the positional parameter survives across the recursive
+  # call; the shared sort state lives in the __tools_api__topo_* globals.
+  if @defined "$(@get "$__tools_api__topo_in_stack" ".\"$1\"")"; then
+    error "Circular dependency detected involving '$1'"
     return 1
   fi
 
-  if @defined "$(@get "$_visited" ".\"$tool\"")"; then
+  if @defined "$(@get "$__tools_api__topo_visited" ".\"$1\"")"; then
     return 0
   fi
 
-  _in_stack=$(@set "$_in_stack" ".\"$tool\"" "true")
+  __tools_api__topo_in_stack=$(@set "$__tools_api__topo_in_stack" ".\"$1\"" "true")
 
-  needs_json=$(@get "$_registry" ".\"$tool\".needs")
+  __tools_api__topo_visit__needs_json=$(@get "$__tools_api__topo_registry" ".\"$1\".needs")
 
-  if @defined "$needs_json"; then
-    while IFS= read -r dep; do
-      if ! @defined "$(@get "$_registry" ".\"$dep\"")"; then
-        error "Tool '$tool' needs '$dep', which is not registered"
+  if @defined "$__tools_api__topo_visit__needs_json"; then
+    while IFS= read -r __tools_api__topo_visit__dep; do
+      [ -n "$__tools_api__topo_visit__dep" ] || continue
+      if ! @defined "$(@get "$__tools_api__topo_registry" ".\"$__tools_api__topo_visit__dep\"")"; then
+        error "Tool '$1' needs '$__tools_api__topo_visit__dep', which is not registered"
         return 1
       fi
 
-      __tools_api__topo_visit "$dep" "$reg_var" "$vis_var" "$stack_var" "$ord_var" || return 1
-    done < <(@get "$needs_json" '.[]')
+      __tools_api__topo_visit "$__tools_api__topo_visit__dep" || return 1
+    done <<EOF
+$(@get "$__tools_api__topo_visit__needs_json" '.[]')
+EOF
   fi
 
-  _in_stack=$(@set "$_in_stack" ".\"$tool\"" null)
-  _visited=$(@set "$_visited" ".\"$tool\"" "true")
-  _order=$(@push "$_order" "\"$tool\"")
+  __tools_api__topo_in_stack=$(@set "$__tools_api__topo_in_stack" ".\"$1\"" null)
+  __tools_api__topo_visited=$(@set "$__tools_api__topo_visited" ".\"$1\"" "true")
+  __tools_api__topo_order=$(@push "$__tools_api__topo_order" "\"$1\"")
 }
 
-function __tools_api__expand_deps() {
-  local needed='{}'
-  local queue="$1"
-  local i=0
-  local queue_len tool needs_json dep result order
-  queue_len=$(@len "$queue")
+__tools_api__expand_deps() {
+  # Transitive closure of needs via a recursive @foreach mark (the
+  # accumulator lives in a shared global; @foreach callbacks run in the
+  # current shell), then an @reduce that keeps the order's needed tools.
+  __tools_api__expand_deps__needed="$(@obj)"
+  @foreach __tools_api__mark_needed "$1"
 
-  while (( i < queue_len )); do
-    tool=$(@get "$queue" ".[$i]")
-    ((i++))
-
-    if @defined "$(@get "$needed" ".\"$tool\"")"; then
-      continue
-    fi
-
-    needed=$(@set "$needed" ".\"$tool\"" "true")
-
-    needs_json=$(@get "$resolver" ".registry.\"$tool\".needs")
-
-    if @defined "$needs_json"; then
-      while IFS= read -r dep; do
-        if [[ -n "$dep" ]] && ! @defined "$(@get "$needed" ".\"$dep\"")"; then
-          queue=$(@push "$queue" "\"$dep\"")
-          queue_len=$(@len "$queue")
-        fi
-      done < <(@get "$needs_json" '.[]')
-    fi
-  done
-
-  order=$(@get "$resolver" '.order')
-  result='[]'
-  while IFS= read -r tool; do
-    if @defined "$(@get "$needed" ".\"$tool\"")"; then
-      result=$(@push "$result" "\"$tool\"")
-    fi
-  done < <(@get "$order" '.[]')
-
-  echo "$result"
+  @reduce __tools_api__collect_needed_in_order \
+    "$(@get "$resolver" '.order')" \
+    "$(@arr)" \
+    "$__tools_api__expand_deps__needed"
 }
 
-if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
-  main "$@"
-fi
+# @foreach callback: marks a tool as needed and recurses through its needs.
+# Frame state is consumed before the recursive call (no locals to shadow).
+__tools_api__mark_needed() {
+  __tools_api__mark_needed__tool="$(@unwrap "$1")"
+
+  if @defined "$(@get "$__tools_api__expand_deps__needed" ".\"$__tools_api__mark_needed__tool\"")"; then
+    return 0
+  fi
+
+  __tools_api__expand_deps__needed=$(@set "$__tools_api__expand_deps__needed" ".\"$__tools_api__mark_needed__tool\"" "true")
+
+  __tools_api__mark_needed__needs_json=$(@get "$resolver" ".registry.\"$__tools_api__mark_needed__tool\".needs")
+
+  if @defined "$__tools_api__mark_needed__needs_json"; then
+    @foreach __tools_api__mark_needed "$__tools_api__mark_needed__needs_json"
+  fi
+}
+
+# @reduce callback: keeps an order entry when the needed set contains it.
+__tools_api__collect_needed_in_order() {
+  if @defined "$(@get "$3" ".\"$(@unwrap "$2")\"")"; then
+    @push "$1" "$2"
+  else
+    echo "$1"
+  fi
+}
+
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  *install) main "$@" ;;
+esac

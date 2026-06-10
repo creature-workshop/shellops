@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2119  # bare @arr is the structs empty constructor
 set -euo pipefail
-source "$SHELLOPS_DIR/.envrc"
+. "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/xplat/api.sh"
 import "$SHELLOPS_DIR/lib/zigbuild/api.sh"
 import "$SHELLOPS_DIR/lib/tarball/api.sh"
@@ -24,71 +25,24 @@ Everything after -- is forwarded to cargo zigbuild (e.g. --no-default-features).
 EOF
 )"
 
-function main() {
-  local bin_names=() version="" outdir="./dist"
-  local cargo_flags=()
+__build_release__NL="
+"
 
-  parse_args bin_names version outdir cargo_flags "$@"
-  validate_args bin_names "$version"
+main() {
+  __main__bin_names="$(@arr)"
+  __main__version=""
+  __main__outdir="./dist"
 
-  local primary_name="${bin_names[0]}"
-  local triples
-  triples="$(xplat_build_triples)"
-
-  local build_dir
-  build_dir="$(mktemp -d)"
-
-  for bin_name in "${bin_names[@]}"; do
-    zigbuild_build_all "$triples" --bin "$bin_name" "${cargo_flags[@]}"
-    zigbuild_strip_all "$bin_name" "$triples"
-    tarball_stage_all "$build_dir" "$triples" __cargo_release_path "$bin_name"
-  done
-
-  local artifacts_json
-  artifacts_json="$(tarball_create_all "$build_dir" "$primary_name" "$version" "$outdir")"
-
-  rm -rf "$build_dir"
-
-  local artifact_paths=()
-  mapfile -t artifact_paths < <(@get "$artifacts_json" '.[]')
-
-  tarball_save_artifacts "$outdir" "${artifact_paths[@]}"
-  log "wrote ${outdir}/artifacts.json"
-}
-
-function validate_args() {
-  local -n _bin_names=$1
-  local version="$2"
-
-  if [[ ${#_bin_names[@]} -eq 0 ]]; then
-    error "--bin is required"
-    log "$USAGE"
-    exit 1
-  fi
-
-  if [[ -z "$version" ]]; then
-    error "--version is required"
-    log "$USAGE"
-    exit 1
-  fi
-}
-
-function __cargo_release_path() {
-  local triple="$1" bin_name="$2"
-  echo "target/${triple}/release/${bin_name}"
-}
-
-function parse_args() {
-  local -n _bins=$1 _version=$2 _outdir=$3 _cargo_flags=$4
-  shift 4
-
-  while [[ $# -gt 0 ]]; do
+  # Flags are consumed here; --bin names accumulate as a struct array;
+  # everything after -- stays in the positional parameters as the cargo
+  # zigbuild pass-through argv.
+  while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help) log "$USAGE"; exit 0 ;;
-      --bin) _bins+=("$2"); shift ;;
-      --version) _version="$2"; shift ;;
-      --outdir) _outdir="$2"; shift ;;
-      --) shift; _cargo_flags=("$@"); return ;;
+      --bin) __main__bin_names="$(@push "$__main__bin_names" "$(@wrap "$2")")"; shift ;;
+      --version) __main__version="$2"; shift ;;
+      --outdir) __main__outdir="$2"; shift ;;
+      --) shift; break ;;
       -*)
         error "Unknown option: $1"
         exit 1
@@ -96,8 +50,67 @@ function parse_args() {
     esac
     shift
   done
+
+  validate_args "$__main__bin_names" "$__main__version"
+
+  __main__primary_name="$(@unwrap "$(@first "$__main__bin_names")")"
+  __main__triples="$(xplat_build_triples)"
+
+  __main__build_dir="$(mktemp -d)"
+
+  @foreach __build_release__build_one "$__main__bin_names" \
+    "$__main__triples" "$__main__build_dir" "$@"
+
+  __main__artifacts_json="$(tarball_create_all "$__main__build_dir" "$__main__primary_name" "$__main__version" "$__main__outdir")"
+
+  rm -rf "$__main__build_dir"
+
+  # Rebuild the artifact argv from the JSON array via an IFS-newline split
+  # (candidate for a future structs @-verb; see !83 discussion).
+  __main__artifact_list="$(@get "$__main__artifacts_json" '.[]')"
+  set -f
+  IFS="$__build_release__NL"
+  # shellcheck disable=SC2086
+  set -- $__main__artifact_list
+  unset IFS
+  set +f
+
+  tarball_save_artifacts "$__main__outdir" "$@"
+  log "wrote ${__main__outdir}/artifacts.json"
 }
 
-if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
-  main "$@"
-fi
+# @foreach callback: builds, strips, and stages one binary across all
+# triples; trailing args are the cargo zigbuild pass-through flags.
+__build_release__build_one() {
+  __build_release__build_one__bin_name="$(@unwrap "$1")"
+  __build_release__build_one__triples="$2"
+  __build_release__build_one__build_dir="$3"
+  shift 3
+
+  zigbuild_build_all "$__build_release__build_one__triples" --bin "$__build_release__build_one__bin_name" "$@"
+  zigbuild_strip_all "$__build_release__build_one__bin_name" "$__build_release__build_one__triples"
+  tarball_stage_all "$__build_release__build_one__build_dir" "$__build_release__build_one__triples" __cargo_release_path "$__build_release__build_one__bin_name"
+}
+
+validate_args() {
+  if [ "$(@len "$1")" -eq 0 ]; then
+    error "--bin is required"
+    log "$USAGE"
+    exit 1
+  fi
+
+  if [ -z "$2" ]; then
+    error "--version is required"
+    log "$USAGE"
+    exit 1
+  fi
+}
+
+__cargo_release_path() {
+  echo "target/${1}/release/${2}"
+}
+
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  *build-release) main "$@" ;;
+esac

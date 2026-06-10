@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source "$SHELLOPS_DIR/.envrc"
+. "$SHELLOPS_DIR/.envrc"
 
 :<<'DOC'
 Posts a Blizz comment on a PR asking for Linear issue references.
@@ -17,95 +17,84 @@ import \
 
 __prompt_refs__MARKER="<!-- blizz:linear-prompt -->"
 
-function main() {
-  local pr_number token options body
+main() {
+  __main__pr_number="${CI_COMMIT_PULL_REQUEST:-}"
+  [ -z "$__main__pr_number" ] && __main__pr_number="$(detect_pr_number)"
 
-  pr_number="${CI_COMMIT_PULL_REQUEST:-}"
-  [[ -z "$pr_number" ]] && pr_number="$(detect_pr_number)"
-
-  if [[ -z "$pr_number" ]]; then
+  if [ -z "$__main__pr_number" ]; then
     error "No PR number available. Is this running in a PR pipeline?"
     exit 1
   fi
 
   # Posting an MR/PR comment is a PR-context operation, so it uses the
   # PR bot token. Fall back to the admin token for back-compat.
-  token="${FORGE_PR_TOKEN:-${FORGE_ADMIN_TOKEN:-}}"
-  if [[ -z "$token" ]]; then
+  __main__token="${FORGE_PR_TOKEN:-${FORGE_ADMIN_TOKEN:-}}"
+  if [ -z "$__main__token" ]; then
     warn "FORGE_PR_TOKEN is not set, skipping prompt-refs."
     return 0
   fi
 
-  options="$(@set '{}' '.pr_number' "$pr_number" '.token' "$token")"
+  __main__options="$(@set '{}' '.pr_number' "$__main__pr_number" '.token' "$__main__token")"
 
-  if already_prompted "$options"; then
-    log "Blizz prompt already posted on PR #${pr_number}, skipping."
+  if already_prompted "$__main__options"; then
+    log "Blizz prompt already posted on PR #${__main__pr_number}, skipping."
     return 0
   fi
 
-  body="$(build_prompt)"
-  forge_create_pr_comment "$options" "$body" > /dev/null
-  log "Posted Linear issue prompt on PR #${pr_number}"
+  __main__body="$(build_prompt)"
+  forge_create_pr_comment "$__main__options" "$__main__body" > /dev/null
+  log "Posted Linear issue prompt on PR #${__main__pr_number}"
 }
 
-function detect_pr_number() {
-  if [[ -n "${CI_MERGE_REQUEST_IID:-}" ]]; then
+detect_pr_number() {
+  if [ -n "${CI_MERGE_REQUEST_IID:-}" ]; then
     printf '%s\n' "$CI_MERGE_REQUEST_IID"
     return
   fi
 
-  [[ -z "${GITHUB_EVENT_PATH:-}" ]] && return
-  [[ ! -f "$GITHUB_EVENT_PATH" ]] && return
+  [ -z "${GITHUB_EVENT_PATH:-}" ] && return
+  [ ! -f "$GITHUB_EVENT_PATH" ] && return
 
-  local event_json
-  event_json="$(<"$GITHUB_EVENT_PATH")"
-  @get "$event_json" '.pull_request.number' '.number' ''
+  __detect_pr_number__event_json="$(cat "$GITHUB_EVENT_PATH")"
+  @get "$__detect_pr_number__event_json" '.pull_request.number' '.number' ''
 }
 
-function already_prompted() {
-  local options="$1"
-  local comments matching
-
-  comments="$(forge_list_pr_comments "$options")" || return 1
-  matching="$(@filter "$comments" ".body | contains(\"$__prompt_refs__MARKER\")")"
-  (( $(@len "$matching") > 0 ))
+already_prompted() {
+  __already_prompted__comments="$(forge_list_pr_comments "$1")" || return 1
+  __already_prompted__matching="$(@filter "$__already_prompted__comments" ".body | contains(\"$__prompt_refs__MARKER\")")"
+  [ "$(@len "$__already_prompted__matching")" -gt 0 ]
 }
 
-function build_prompt() {
-  local team_key prefill_line hint detection
+build_prompt() {
+  __build_prompt__team_key="$(manifest_get linear_team)" || __build_prompt__team_key=""
+  __build_prompt__prefill_line="$(detect_branch_ref "$__build_prompt__team_key")"
 
-  team_key="$(manifest_get linear_team)" || team_key=""
-  prefill_line="$(detect_branch_ref "$team_key")"
+  __build_prompt__hint=""
+  [ -n "$__build_prompt__team_key" ] && __build_prompt__hint=" (e.g. \`ABC-###\`)"
 
-  hint=""
-  [[ -n "$team_key" ]] && hint=" (e.g. \`ABC-###\`)"
+  __build_prompt__detection=""
+  [ -n "$__build_prompt__prefill_line" ] && __build_prompt__detection="
 
-  detection=""
-  [[ -n "$prefill_line" ]] && detection=$'\n\n'"Detected from branch name: \`${prefill_line}\`"
+Detected from branch name: \`${__build_prompt__prefill_line}\`"
 
   cat <<EOF
 ${__prompt_refs__MARKER}
 **What Linear issue(s) does this PR address?**
 
-Reply to this comment with issue identifiers${hint}.${detection}
+Reply to this comment with issue identifiers${__build_prompt__hint}.${__build_prompt__detection}
 EOF
 }
 
-function detect_branch_ref() {
-  local team_key="$1"
-  local branch upper_branch pattern
+detect_branch_ref() {
+  __detect_branch_ref__branch="${GITHUB_HEAD_REF:-${CI_MERGE_REQUEST_SOURCE_BRANCH_NAME:-}}"
+  [ -z "$__detect_branch_ref__branch" ] && return 0
+  [ -z "$1" ] && return 0
 
-  branch="${GITHUB_HEAD_REF:-${CI_MERGE_REQUEST_SOURCE_BRANCH_NAME:-}}"
-  [[ -z "$branch" ]] && return
-  [[ -z "$team_key" ]] && return
-
-  upper_branch="$(echo "$branch" | tr '[:lower:]' '[:upper:]')"
-  pattern="${team_key}-[0-9]+"
-  if [[ "$upper_branch" =~ ($pattern) ]]; then
-    echo "${BASH_REMATCH[1]}"
-  fi
+  __detect_branch_ref__upper="$(echo "$__detect_branch_ref__branch" | tr '[:lower:]' '[:upper:]')"
+  printf '%s\n' "$__detect_branch_ref__upper" | grep -oE "${1}-[0-9]+" | head -n1 || true
 }
 
-if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
-  main "$@"
-fi
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  *prompt-refs) main "$@" ;;
+esac

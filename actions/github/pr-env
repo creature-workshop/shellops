@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source "$SHELLOPS_DIR/.envrc"
+. "$SHELLOPS_DIR/.envrc"
 
-if [[ -n "${GITHUB_ACTIONS:-}" ]]; then
+if [ -n "${GITHUB_ACTIONS:-}" ]; then
   event="$(cat "$GITHUB_EVENT_PATH")"
   pr_number="$(@get "$event" '.pull_request.number')"
   pr_labels="$(@join "$(@pluck "$(@get "$event" '.pull_request.labels')" '.name')" ",")"
@@ -10,7 +10,7 @@ if [[ -n "${GITHUB_ACTIONS:-}" ]]; then
   export CI_COMMIT_PULL_REQUEST="$pr_number"
   export CI_COMMIT_PULL_REQUEST_LABELS="$pr_labels"
 
-  if [[ -n "${GITHUB_ENV:-}" ]]; then
+  if [ -n "${GITHUB_ENV:-}" ]; then
     echo "CI_COMMIT_PULL_REQUEST=$pr_number" >> "$GITHUB_ENV"
     echo "CI_COMMIT_PULL_REQUEST_LABELS=$pr_labels" >> "$GITHUB_ENV"
   fi

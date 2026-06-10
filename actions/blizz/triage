@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source "$SHELLOPS_DIR/.envrc"
+. "$SHELLOPS_DIR/.envrc"
 
 :<<'DOC'
 Blizz auto-triage pipeline.
@@ -14,7 +14,7 @@ selected via SHELLOPS_FORGE) that set "blizz": { "triage": true } in
 their manifest.json.
 DOC
 
-__triage__ACTION_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+__triage__ACTION_DIR="$SHELLOPS_DIR/actions/blizz"
 __triage__BATCH_PROMPT_YML="$__triage__ACTION_DIR/triage.batch-prompt.yml"
 __triage__SYSTEM_MD="$__triage__ACTION_DIR/triage.system.md"
 __triage__BATCH_SCHEMA_JSON="$SHELLOPS_DIR/schema/triage-batch-output.schema.json"
@@ -26,36 +26,38 @@ __triage__COMMENT_LABEL_BULLET_TEMPLATE='"- `\(.)`"'
 __triage_active_agent_id=""
 __triage_active_cursor_options=""
 
+__triage__NL="
+"
+
 import \
   "$SHELLOPS_DIR/lib/blizz/api.sh" \
   "$SHELLOPS_DIR/lib/linear/api.sh" \
   "$SHELLOPS_DIR/lib/cursor/api.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh"
 
-function __triage__scalar_field() {
-  local json="$1"
-  local path="$2"
+__triage__scalar_field() {
+  __triage__scalar_field__json="$1"
+  __triage__scalar_field__path="$2"
 
-  if ! @is_valid "$json"; then
+  if ! @is_valid "$__triage__scalar_field__json"; then
     fatal "__triage__scalar_field: invalid JSON"
     return 1
   fi
 
-  @scalar "$json" "$path"
+  @scalar "$__triage__scalar_field__json" "$__triage__scalar_field__path"
 }
 
-function __triage__object_keys_prefixed() {
-  local obj="$1"
-  local prefix="$2"
-  local unexpected_type
+__triage__object_keys_prefixed() {
+  __triage__object_keys_prefixed__obj="$1"
+  __triage__object_keys_prefixed__prefix="$2"
 
-  unexpected_type=$(__structs__validate_path_type "$obj" "." "^object$")
-  if [[ -n "$unexpected_type" ]]; then
-    fatal "__triage__object_keys_prefixed: expected object, got '$unexpected_type'"
+  __triage__object_keys_prefixed__unexpected_type=$(__structs__validate_path_type "$__triage__object_keys_prefixed__obj" "." "^object$")
+  if [ -n "$__triage__object_keys_prefixed__unexpected_type" ]; then
+    fatal "__triage__object_keys_prefixed: expected object, got '$__triage__object_keys_prefixed__unexpected_type'"
     return 1
   fi
 
-  @jq "$SHELLOPS_DIR/actions/blizz/object_keys_prefixed.jq" "$obj" --arg p "$prefix"
+  @jq "$SHELLOPS_DIR/actions/blizz/object_keys_prefixed.jq" "$__triage__object_keys_prefixed__obj" --arg p "$__triage__object_keys_prefixed__prefix"
 }
 
 USAGE="$(cat <<EOF
@@ -84,472 +86,485 @@ EOF
 ARG_DRY_RUN=false
 ARG_LIMIT=50
 
-function main() {
+main() {
   parse_args "$@"
   validate_env
 
-  local linear_options repos base_labels teams label_map team_map issues ctx
 
-  linear_options="$(@set "$(new_linear_options)" '.token' "$LINEAR_API_KEY")"
-  repos="$(discover_repos)"
-  base_labels="$(load_base_labels)"
-  teams="$(linear_list_teams "$linear_options")"
-  label_map="$(ensure_linear_labels "$linear_options" "$repos" "$base_labels")"
-  team_map="$(build_repo_team_map "$repos" "$teams")"
-  issues="$(collect_issues "$linear_options" "$team_map")"
+  __main__linear_options="$(@set "$(new_linear_options)" '.token' "$LINEAR_API_KEY")"
+  __main__repos="$(discover_repos)"
+  __main__base_labels="$(load_base_labels)"
+  __main__teams="$(linear_list_teams "$__main__linear_options")"
+  __main__label_map="$(ensure_linear_labels "$__main__linear_options" "$__main__repos" "$__main__base_labels")"
+  __main__team_map="$(build_repo_team_map "$__main__repos" "$__main__teams")"
+  __main__issues="$(collect_issues "$__main__linear_options" "$__main__team_map")"
 
-  ctx="$(@set '{}' \
-    '.repos'       "$repos" \
-    '.base_labels' "$base_labels" \
-    '.label_map'   "$label_map" \
-    '.team_map'    "$team_map")"
+  __main__ctx="$(@set '{}' \
+    '.repos'       "$__main__repos" \
+    '.base_labels' "$__main__base_labels" \
+    '.label_map'   "$__main__label_map" \
+    '.team_map'    "$__main__team_map")"
 
-  if [[ "$ARG_DRY_RUN" == "true" ]]; then
-    local count to_process batch prompt
-    count="$(@len "$issues")"
-    to_process=$(( count < ARG_LIMIT ? count : ARG_LIMIT ))
+  if [ "$ARG_DRY_RUN" = "true" ]; then
+    __main__count="$(@len "$__main__issues")"
+    __main__to_process="$ARG_LIMIT"
+    if [ "$__main__count" -lt "$ARG_LIMIT" ]; then
+      __main__to_process="$__main__count"
+    fi
 
-    log "DRY RUN — rendering batch prompt for $to_process issue(s)..."
-    batch="$(@take "$issues" "$to_process")"
-    prompt="$(render_batch_prompt "$batch" "$ctx")"
-    printf '%s\n' "$prompt"
+    log "DRY RUN — rendering batch prompt for $__main__to_process issue(s)..."
+    __main__batch="$(@take "$__main__issues" "$__main__to_process")"
+    __main__prompt="$(render_batch_prompt "$__main__batch" "$__main__ctx")"
+    printf '%s\n' "$__main__prompt"
     return
   fi
 
-  process_issues "$issues" "$linear_options" "$ctx"
+  process_issues "$__main__issues" "$__main__linear_options" "$__main__ctx"
 }
 
-function render_batch_prompt() {
-  local batch="$1" ctx="$2"
-  local repos base_labels system_prompt schema count rendered issues_text
+render_batch_prompt() {
+  __render_batch_prompt__batch="$1"
+  __render_batch_prompt__ctx="$2"
 
-  repos="$(@get "$ctx" '.repos')"
-  base_labels="$(@get "$ctx" '.base_labels')"
-  system_prompt="$(render_system_prompt "$repos" "$base_labels")"
-  schema="$(cat "$__triage__BATCH_SCHEMA_JSON")"
-  count="$(@len "$batch")"
-  issues_text="$(@dump "$batch")"
+  __render_batch_prompt__repos="$(@get "$__render_batch_prompt__ctx" '.repos')"
+  __render_batch_prompt__base_labels="$(@get "$__render_batch_prompt__ctx" '.base_labels')"
+  __render_batch_prompt__system_prompt="$(render_system_prompt "$__render_batch_prompt__repos" "$__render_batch_prompt__base_labels")"
+  __render_batch_prompt__schema="$(cat "$__triage__BATCH_SCHEMA_JSON")"
+  __render_batch_prompt__count="$(@len "$__render_batch_prompt__batch")"
+  __render_batch_prompt__issues_text="$(@dump "$__render_batch_prompt__batch")"
 
-  if ! @is_valid "$schema"; then
+  if ! @is_valid "$__render_batch_prompt__schema"; then
     error "render_batch_prompt: batch schema is not valid JSON: $__triage__BATCH_SCHEMA_JSON"
     return 1
   fi
 
-  if [[ ! -f "$__triage__BATCH_PROMPT_YML" ]]; then
+  if [ ! -f "$__triage__BATCH_PROMPT_YML" ]; then
     error "Batch prompt template not found: $__triage__BATCH_PROMPT_YML"
     return 1
   fi
 
-  rendered="$(cat "$__triage__BATCH_PROMPT_YML")"
-  rendered="$(string_replace "$rendered" '{{system_prompt}}' "$system_prompt")"
-  rendered="$(string_replace "$rendered" '{{count}}' "$count")"
-  rendered="$(string_replace "$rendered" '{{issues}}' "$issues_text")"
-  rendered="$(string_replace "$rendered" '{{schema}}' "$schema")"
-  printf '%s\n' "$rendered"
+  __render_batch_prompt__rendered="$(cat "$__triage__BATCH_PROMPT_YML")"
+  __render_batch_prompt__rendered="$(string_replace "$__render_batch_prompt__rendered" '{{system_prompt}}' "$__render_batch_prompt__system_prompt")"
+  __render_batch_prompt__rendered="$(string_replace "$__render_batch_prompt__rendered" '{{count}}' "$__render_batch_prompt__count")"
+  __render_batch_prompt__rendered="$(string_replace "$__render_batch_prompt__rendered" '{{issues}}' "$__render_batch_prompt__issues_text")"
+  __render_batch_prompt__rendered="$(string_replace "$__render_batch_prompt__rendered" '{{schema}}' "$__render_batch_prompt__schema")"
+  printf '%s\n' "$__render_batch_prompt__rendered"
 }
 
-function validate_env() {
-  if [[ -z "${LINEAR_API_KEY:-}" ]]; then
+validate_env() {
+  if [ -z "${LINEAR_API_KEY:-}" ]; then
     error "LINEAR_API_KEY is not set"; exit 1
   fi
 
-  if [[ -z "${FORGE_ADMIN_TOKEN:-}" ]]; then
+  if [ -z "${FORGE_ADMIN_TOKEN:-}" ]; then
     error "FORGE_ADMIN_TOKEN is not set"; exit 1
   fi
 
-  if [[ "$ARG_DRY_RUN" != "true" && -z "${CURSOR_AGENT_API_KEY:-}" ]]; then
+  if [ "$ARG_DRY_RUN" != "true" ] && [ -z "${CURSOR_AGENT_API_KEY:-}" ]; then
     error "CURSOR_AGENT_API_KEY is not set (required unless --dry-run)"; exit 1
   fi
 }
 
-function discover_repos() {
-  local org_options repos repo_names eligible
-  org_options="$(@set "$(forge_new_org_options)" '.token' "$FORGE_ADMIN_TOKEN")"
+discover_repos() {
+  __discover_repos__org_options="$(@set "$(forge_new_org_options)" '.token' "$FORGE_ADMIN_TOKEN")"
 
   log "Discovering triage-eligible repos..."
-  repos="$(forge_list_org_repos "$org_options")"
-  repo_names="$(@pluck "$repos" '.name')"
+  __discover_repos__repos="$(forge_list_org_repos "$__discover_repos__org_options")"
+  __discover_repos__repo_names="$(@pluck "$__discover_repos__repos" '.name')"
 
-  eligible="$(@reduce __triage__reduce_eligible "$repo_names" '[]')"
+  __discover_repos__eligible="$(@reduce __triage__reduce_eligible "$__discover_repos__repo_names" '[]')"
 
-  log "Found $(@len "$eligible") eligible repo(s)."
-  echo "$eligible"
+  log "Found $(@len "$__discover_repos__eligible") eligible repo(s)."
+  echo "$__discover_repos__eligible"
 }
 
-function __triage__reduce_eligible() {
-  local acc="$1" name_json="$2"
-  local name repo_entry
+__triage__reduce_eligible() {
+  __triage__reduce_eligible__acc="$1"
+  __triage__reduce_eligible__name_json="$2"
 
-  name="$(@unwrap "$name_json")"
-  repo_entry="$(try_eligible_repo "$name")" || {
-    echo "$acc"
+  __triage__reduce_eligible__name="$(@unwrap "$__triage__reduce_eligible__name_json")"
+  __triage__reduce_eligible__repo_entry="$(try_eligible_repo "$__triage__reduce_eligible__name")" || {
+    echo "$__triage__reduce_eligible__acc"
     return 0
   }
 
-  @push "$acc" "$repo_entry"
+  @push "$__triage__reduce_eligible__acc" "$__triage__reduce_eligible__repo_entry"
 }
 
-function try_eligible_repo() {
-  local repo_name="$1"
-  local file_options manifest
+try_eligible_repo() {
+  __try_eligible_repo__repo_name="$1"
 
-  file_options="$(@set '{}' \
+  __try_eligible_repo__file_options="$(@set '{}' \
     '.owner' "$(manifest_get org)" \
-    '.repo'  "$repo_name" \
+    '.repo'  "$__try_eligible_repo__repo_name" \
     '.token' "$FORGE_ADMIN_TOKEN")"
 
-  manifest="$(forge_get_raw_file "$file_options" "manifest.json" 2>/dev/null)" || return 1
+  __try_eligible_repo__manifest="$(forge_get_raw_file "$__try_eligible_repo__file_options" "manifest.json" 2>/dev/null)" || return 1
 
-  if ! @is_valid "$manifest"; then
-    warn "Skipping $repo_name: manifest.json is not valid JSON"
+  if ! @is_valid "$__try_eligible_repo__manifest"; then
+    warn "Skipping $__try_eligible_repo__repo_name: manifest.json is not valid JSON"
     return 1
   fi
 
-  if ! blizz_triage_enabled "$manifest"; then
+  if ! blizz_triage_enabled "$__try_eligible_repo__manifest"; then
     return 1
   fi
 
-  build_repo_entry "$repo_name" "$manifest"
+  build_repo_entry "$__try_eligible_repo__repo_name" "$__try_eligible_repo__manifest"
 }
 
 
-function build_repo_entry() {
-  local repo_name="$1" manifest="$2"
-  local description areas linear_team
+build_repo_entry() {
+  __build_repo_entry__repo_name="$1"
+  __build_repo_entry__manifest="$2"
 
-  description="$(@get "$manifest" '.description' '')"
-  areas="$(@get "$manifest" '.labels.area' '{}')"
-  linear_team="$(__triage__normalize_linear_team "$manifest")"
+  __build_repo_entry__description="$(@get "$__build_repo_entry__manifest" '.description' '')"
+  __build_repo_entry__areas="$(@get "$__build_repo_entry__manifest" '.labels.area' '{}')"
+  __build_repo_entry__linear_team="$(__triage__normalize_linear_team "$__build_repo_entry__manifest")"
 
   @set '{}' \
-    '.name'        "$repo_name" \
-    '.description' "$description" \
-    '.areas'       "$areas" \
-    '.linear_team' "$linear_team"
+    '.name'        "$__build_repo_entry__repo_name" \
+    '.description' "$__build_repo_entry__description" \
+    '.areas'       "$__build_repo_entry__areas" \
+    '.linear_team' "$__build_repo_entry__linear_team"
 }
 
-function __triage__normalize_linear_team() {
-  local manifest="$1"
-  __triage__scalar_field "$manifest" 'linear-team'
+__triage__normalize_linear_team() {
+  __triage__normalize_linear_team__manifest="$1"
+  __triage__scalar_field "$__triage__normalize_linear_team__manifest" 'linear-team'
 }
 
-function load_base_labels() {
-  local base_file linear_blizz base_json linear_json merged
+load_base_labels() {
 
-  base_file="$SHELLOPS_DIR/schema/labels.base.json"
-  linear_blizz="$SHELLOPS_DIR/schema/labels.linear-blizz.json"
+  __load_base_labels__base_file="$SHELLOPS_DIR/schema/labels.base.json"
+  __load_base_labels__linear_blizz="$SHELLOPS_DIR/schema/labels.linear-blizz.json"
 
-  if [[ ! -f "$base_file" ]]; then
-    error "Base label file not found: $base_file"
+  if [ ! -f "$__load_base_labels__base_file" ]; then
+    error "Base label file not found: $__load_base_labels__base_file"
     return 1
   fi
-  if [[ ! -f "$linear_blizz" ]]; then
-    error "Linear Blizz label file not found: $linear_blizz"
-    return 1
-  fi
-
-  base_json=$(<"$base_file")
-  linear_json=$(<"$linear_blizz")
-  if ! @is_valid "$base_json"; then
-    error "Base label file is not valid JSON: $base_file"
-    return 1
-  fi
-  if ! @is_valid "$linear_json"; then
-    error "Linear Blizz label file is not valid JSON: $linear_blizz"
+  if [ ! -f "$__load_base_labels__linear_blizz" ]; then
+    error "Linear Blizz label file not found: $__load_base_labels__linear_blizz"
     return 1
   fi
 
-  merged="$(@merge "$base_json" "$linear_json")" || return 1
-  @compact "$merged"
+  __load_base_labels__base_json=$(cat "$__load_base_labels__base_file")
+  __load_base_labels__linear_json=$(cat "$__load_base_labels__linear_blizz")
+  if ! @is_valid "$__load_base_labels__base_json"; then
+    error "Base label file is not valid JSON: $__load_base_labels__base_file"
+    return 1
+  fi
+  if ! @is_valid "$__load_base_labels__linear_json"; then
+    error "Linear Blizz label file is not valid JSON: $__load_base_labels__linear_blizz"
+    return 1
+  fi
+
+  __load_base_labels__merged="$(@merge "$__load_base_labels__base_json" "$__load_base_labels__linear_json")" || return 1
+  @compact "$__load_base_labels__merged"
 }
 
-function collect_issues() {
-  local linear_options="$1" team_map="$2"
-  local team_ids issues count
+collect_issues() {
+  __collect_issues__linear_options="$1"
+  __collect_issues__team_map="$2"
 
-  team_ids="$(__triage__extract_team_ids "$team_map")"
-  if [[ "$(@len "$team_ids")" -eq 0 ]]; then
+  __collect_issues__team_ids="$(__triage__extract_team_ids "$__collect_issues__team_map")"
+  if [ "$(@len "$__collect_issues__team_ids")" -eq 0 ]; then
     log "No teams to triage (no repos opted in)."
     echo "[]"
     return 0
   fi
 
-  log "Collecting untriaged issues for $(@len "$team_ids") team(s)..."
-  issues="$(linear_list_untriaged_issues "$linear_options" "$team_ids")"
-  count="$(@len "$issues")"
-  log "Found $count untriaged issue(s)."
+  log "Collecting untriaged issues for $(@len "$__collect_issues__team_ids") team(s)..."
+  __collect_issues__issues="$(linear_list_untriaged_issues "$__collect_issues__linear_options" "$__collect_issues__team_ids")"
+  __collect_issues__count="$(@len "$__collect_issues__issues")"
+  log "Found $__collect_issues__count untriaged issue(s)."
 
-  echo "$issues"
+  echo "$__collect_issues__issues"
 }
 
-function __triage__extract_team_ids() {
-  local team_map="$1"
-  @unique "$(@pluck "$team_map" '.team_id')"
+__triage__extract_team_ids() {
+  __triage__extract_team_ids__team_map="$1"
+  @unique "$(@pluck "$__triage__extract_team_ids__team_map" '.team_id')"
 }
 
-function ensure_linear_labels() {
-  local linear_options="$1" repos="$2" base_labels="$3"
-  local existing needed label_map
+ensure_linear_labels() {
+  __ensure_linear_labels__linear_options="$1"
+  __ensure_linear_labels__repos="$2"
+  __ensure_linear_labels__base_labels="$3"
 
   log "Ensuring operational labels exist in Linear..."
-  existing="$(linear_list_labels "$linear_options")"
-  needed="$(build_needed_label_names "$repos" "$base_labels")"
+  __ensure_linear_labels__existing="$(linear_list_labels "$__ensure_linear_labels__linear_options")"
+  __ensure_linear_labels__needed="$(build_needed_label_names "$__ensure_linear_labels__repos" "$__ensure_linear_labels__base_labels")"
 
-  label_map="$(@reduce __triage__reduce_ensure_label "$needed" '{}' \
-    "$linear_options" "$existing" "$base_labels")"
+  __ensure_linear_labels__label_map="$(@reduce __triage__reduce_ensure_label "$__ensure_linear_labels__needed" '{}' \
+    "$__ensure_linear_labels__linear_options" "$__ensure_linear_labels__existing" "$__ensure_linear_labels__base_labels")"
 
-  echo "$label_map"
+  echo "$__ensure_linear_labels__label_map"
 }
 
-function __triage__reduce_ensure_label() {
-  local acc="$1" name_json="$2" linear_options="$3" existing="$4" base_labels="$5"
-  local name
+__triage__reduce_ensure_label() {
+  __triage__reduce_ensure_label__acc="$1"
+  __triage__reduce_ensure_label__name_json="$2"
+  __triage__reduce_ensure_label__linear_options="$3"
+  __triage__reduce_ensure_label__existing="$4"
+  __triage__reduce_ensure_label__base_labels="$5"
 
-  name="$(@unwrap "$name_json")"
-  ensure_single_label "$linear_options" "$existing" "$name" "$base_labels" "$acc"
+  __triage__reduce_ensure_label__name="$(@unwrap "$__triage__reduce_ensure_label__name_json")"
+  ensure_single_label "$__triage__reduce_ensure_label__linear_options" "$__triage__reduce_ensure_label__existing" "$__triage__reduce_ensure_label__name" "$__triage__reduce_ensure_label__base_labels" "$__triage__reduce_ensure_label__acc"
 }
 
-function build_needed_label_names() {
-  local repos="$1" base_labels="$2"
-  local repo_names blizz_items blizz_names
+build_needed_label_names() {
+  __build_needed_label_names__repos="$1"
+  __build_needed_label_names__base_labels="$2"
 
-  repo_names="$(@pluck "$repos" '.name')"
-  blizz_items="$(@compact "$(@dump "$base_labels" '.blizz.items')")"
-  blizz_names="$(__triage__object_keys_prefixed "$blizz_items" 'blizz/')"
+  __build_needed_label_names__repo_names="$(@pluck "$__build_needed_label_names__repos" '.name')"
+  __build_needed_label_names__blizz_items="$(@compact "$(@dump "$__build_needed_label_names__base_labels" '.blizz.items')")"
+  __build_needed_label_names__blizz_names="$(__triage__object_keys_prefixed "$__build_needed_label_names__blizz_items" 'blizz/')"
 
-  @concat "$repo_names" "$blizz_names"
+  @concat "$__build_needed_label_names__repo_names" "$__build_needed_label_names__blizz_names"
 }
 
-function ensure_single_label() {
-  local linear_options="$1" existing="$2" name="$3" base_labels="$4" label_map="$5"
-  local existing_id color created new_id
+ensure_single_label() {
+  __ensure_single_label__linear_options="$1"
+  __ensure_single_label__existing="$2"
+  __ensure_single_label__name="$3"
+  __ensure_single_label__base_labels="$4"
+  __ensure_single_label__label_map="$5"
 
-  existing_id="$(__triage__find_label_id "$existing" "$name")"
+  __ensure_single_label__existing_id="$(__triage__find_label_id "$__ensure_single_label__existing" "$__ensure_single_label__name")"
 
-  if @defined "$existing_id"; then
-    @set "$label_map" ".\"$name\"" "$existing_id"
+  if @defined "$__ensure_single_label__existing_id"; then
+    @set "$__ensure_single_label__label_map" ".\"$__ensure_single_label__name\"" "$__ensure_single_label__existing_id"
     return
   fi
 
-  color="$(__triage__label_color_for "$name" "$base_labels")"
-  created="$(linear_create_label "$name" "$color" "$linear_options")" || {
-    warn "Failed to create label: $name"
-    echo "$label_map"
+  __ensure_single_label__color="$(__triage__label_color_for "$__ensure_single_label__name" "$__ensure_single_label__base_labels")"
+  __ensure_single_label__created="$(linear_create_label "$__ensure_single_label__name" "$__ensure_single_label__color" "$__ensure_single_label__linear_options")" || {
+    warn "Failed to create label: $__ensure_single_label__name"
+    echo "$__ensure_single_label__label_map"
     return
   }
 
-  new_id="$(@get "$created" '.id')"
-  log "Created label: $name"
-  @set "$label_map" ".\"$name\"" "$new_id"
+  __ensure_single_label__new_id="$(@get "$__ensure_single_label__created" '.id')"
+  log "Created label: $__ensure_single_label__name"
+  @set "$__ensure_single_label__label_map" ".\"$__ensure_single_label__name\"" "$__ensure_single_label__new_id"
 }
 
-function __triage__linear_label_name_match() {
-  local label="$1" target_name="$2"
-  [[ "$(@get "$label" '.name')" == "$target_name" ]]
+__triage__linear_label_name_match() {
+  [ "$(@get "$1" '.name')" = "$2" ]
 }
 
-function __triage__find_label_id() {
-  local labels="$1" name="$2"
-  local match
+__triage__find_label_id() {
+  __triage__find_label_id__labels="$1"
+  __triage__find_label_id__name="$2"
 
-  match="$(@find __triage__linear_label_name_match "$labels" "$name")"
-  if ! @defined "$match"; then
+  __triage__find_label_id__match="$(@find __triage__linear_label_name_match "$__triage__find_label_id__labels" "$__triage__find_label_id__name")"
+  if ! @defined "$__triage__find_label_id__match"; then
     echo ""
     return
   fi
-  @get "$match" '.id'
+  @get "$__triage__find_label_id__match" '.id'
 }
 
-function __triage__label_color_for() {
-  local name="$1" base_labels="$2"
-  if [[ "$name" == blizz/* ]]; then
-    @get "$base_labels" '.blizz.color' '#6644aa'
-  else
-    echo "$__triage__REPO_LABEL_COLOR"
-  fi
+__triage__label_color_for() {
+  __triage__label_color_for__name="$1"
+  __triage__label_color_for__base_labels="$2"
+  case "$__triage__label_color_for__name" in
+    blizz/*) @get "$__triage__label_color_for__base_labels" '.blizz.color' '#6644aa' ;;
+    *) echo "$__triage__REPO_LABEL_COLOR" ;;
+  esac
 }
 
-function build_repo_team_map() {
-  local repos="$1" teams="$2"
-  @reduce __triage__reduce_team_map "$repos" '{}' "$teams"
+build_repo_team_map() {
+  __build_repo_team_map__repos="$1"
+  __build_repo_team_map__teams="$2"
+  @reduce __triage__reduce_team_map "$__build_repo_team_map__repos" '{}' "$__build_repo_team_map__teams"
 }
 
-function __triage__reduce_team_map() {
-  local acc="$1" repo="$2" teams="$3"
-  local repo_name team_key entry
+__triage__reduce_team_map() {
+  __triage__reduce_team_map__acc="$1"
+  __triage__reduce_team_map__repo="$2"
+  __triage__reduce_team_map__teams="$3"
 
-  repo_name="$(@get "$repo" '.name')"
-  team_key="$(@get "$repo" '.linear_team' '')"
-  if [[ -z "$team_key" ]]; then
-    echo "$acc"
+  __triage__reduce_team_map__repo_name="$(@get "$__triage__reduce_team_map__repo" '.name')"
+  __triage__reduce_team_map__team_key="$(@get "$__triage__reduce_team_map__repo" '.linear_team' '')"
+  if [ -z "$__triage__reduce_team_map__team_key" ]; then
+    echo "$__triage__reduce_team_map__acc"
     return 0
   fi
 
-  entry="$(resolve_team_entry "$teams" "$repo_name" "$team_key")" || {
-    echo "$acc"
+  __triage__reduce_team_map__entry="$(resolve_team_entry "$__triage__reduce_team_map__teams" "$__triage__reduce_team_map__repo_name" "$__triage__reduce_team_map__team_key")" || {
+    echo "$__triage__reduce_team_map__acc"
     return 0
   }
 
-  @set "$acc" ".\"$repo_name\"" "$entry"
+  @set "$__triage__reduce_team_map__acc" ".\"$__triage__reduce_team_map__repo_name\"" "$__triage__reduce_team_map__entry"
 }
 
-function resolve_team_entry() {
-  local teams="$1" repo_name="$2" team_key="$3"
-  local team_info team_id backlog_state_id
+resolve_team_entry() {
+  __resolve_team_entry__teams="$1"
+  __resolve_team_entry__repo_name="$2"
+  __resolve_team_entry__team_key="$3"
 
-  team_info="$(@find __triage__match_team_key "$teams" "$team_key")"
-  if ! @defined "$team_info"; then
-    warn "No Linear team found for key '$team_key' (repo: $repo_name)"
+  __resolve_team_entry__team_info="$(@find __triage__match_team_key "$__resolve_team_entry__teams" "$__resolve_team_entry__team_key")"
+  if ! @defined "$__resolve_team_entry__team_info"; then
+    warn "No Linear team found for key '$__resolve_team_entry__team_key' (repo: $__resolve_team_entry__repo_name)"
     return 1
   fi
 
-  team_id="$(@get "$team_info" '.id')"
-  backlog_state_id="$(__triage__find_backlog_state "$team_info")"
+  __resolve_team_entry__team_id="$(@get "$__resolve_team_entry__team_info" '.id')"
+  __resolve_team_entry__backlog_state_id="$(__triage__find_backlog_state "$__resolve_team_entry__team_info")"
 
   @set '{}' \
-    '.team_id'          "$team_id" \
-    '.team_key'         "$team_key" \
-    '.backlog_state_id' "$backlog_state_id"
+    '.team_id'          "$__resolve_team_entry__team_id" \
+    '.team_key'         "$__resolve_team_entry__team_key" \
+    '.backlog_state_id' "$__resolve_team_entry__backlog_state_id"
 }
 
-function __triage__match_team_key() {
-  local team="$1" target_key="$2"
-  [[ "$(@get "$team" '.key')" == "$target_key" ]]
+__triage__match_team_key() {
+  [ "$(@get "$1" '.key')" = "$2" ]
 }
 
-function __triage__find_backlog_state() {
-  local team="$1"
-  local states match
-  states="$(@get "$team" '.states.nodes')"
-  match="$(@find __triage__match_backlog_type "$states")"
-  @get "$match" '.id' ''
+__triage__find_backlog_state() {
+  __triage__find_backlog_state__team="$1"
+  __triage__find_backlog_state__states="$(@get "$__triage__find_backlog_state__team" '.states.nodes')"
+  __triage__find_backlog_state__match="$(@find __triage__match_backlog_type "$__triage__find_backlog_state__states")"
+  @get "$__triage__find_backlog_state__match" '.id' ''
 }
 
-function __triage__match_backlog_type() {
-  local state="$1"
-  [[ "$(@get "$state" '.type')" == "backlog" ]]
+__triage__match_backlog_type() {
+  [ "$(@get "$1" '.type')" = "backlog" ]
 }
 
-function process_issues() {
-  local issues="$1" linear_options="$2" ctx="$3"
-  local count to_process batch prompt batch_result
+process_issues() {
+  __process_issues__issues="$1"
+  __process_issues__linear_options="$2"
+  __process_issues__ctx="$3"
 
-  count="$(@len "$issues")"
-  if (( count == 0 )); then
+  __process_issues__count="$(@len "$__process_issues__issues")"
+  if [ "$__process_issues__count" -eq 0 ]; then
     log "No untriaged issues to process."
     return 0
   fi
 
-  to_process=$(( count < ARG_LIMIT ? count : ARG_LIMIT ))
-  log "Processing $to_process of $count untriaged issue(s)..."
+  __process_issues__to_process="$ARG_LIMIT"
+  if [ "$__process_issues__count" -lt "$ARG_LIMIT" ]; then
+    __process_issues__to_process="$__process_issues__count"
+  fi
+  log "Processing $__process_issues__to_process of $__process_issues__count untriaged issue(s)..."
 
-  batch="$(@take "$issues" "$to_process")"
-  prompt="$(render_batch_prompt "$batch" "$ctx")"
+  __process_issues__batch="$(@take "$__process_issues__issues" "$__process_issues__to_process")"
+  __process_issues__prompt="$(render_batch_prompt "$__process_issues__batch" "$__process_issues__ctx")"
 
-  batch_result="$(invoke_agent "$prompt")" || {
+  __process_issues__batch_result="$(invoke_agent "$__process_issues__prompt")" || {
     warn "Batch agent failed; issues will be retried next run."
     return 0
   }
 
-  batch_result="$(recover_missing_results "$batch" "$batch_result")"
+  __process_issues__batch_result="$(recover_missing_results "$__process_issues__batch" "$__process_issues__batch_result")"
 
   trap - INT TERM
   __triage_dispose_active_agent
 
-  apply_batch_results "$batch" "$batch_result" "$linear_options" "$ctx"
+  apply_batch_results "$__process_issues__batch" "$__process_issues__batch_result" "$__process_issues__linear_options" "$__process_issues__ctx"
 
-  log "Triage complete: $to_process issue(s) processed."
+  log "Triage complete: $__process_issues__to_process issue(s) processed."
 }
 
-function __triage__find_missing_ids() {
-  local batch="$1" batch_result="$2"
-  local batch_ids result_ids
-  batch_ids="$(@pluck "$batch" '.identifier')"
-  result_ids="$(@keys "$batch_result")"
-  @join "$(@difference "$batch_ids" "$result_ids")" $'\n'
+__triage__find_missing_ids() {
+  __triage__find_missing_ids__batch="$1"
+  __triage__find_missing_ids__batch_result="$2"
+  __triage__find_missing_ids__batch_ids="$(@pluck "$__triage__find_missing_ids__batch" '.identifier')"
+  __triage__find_missing_ids__result_ids="$(@keys "$__triage__find_missing_ids__batch_result")"
+  @join "$(@difference "$__triage__find_missing_ids__batch_ids" "$__triage__find_missing_ids__result_ids")" "$__triage__NL"
 }
 
-function recover_missing_results() {
-  local batch="$1" batch_result="$2"
-  local missing_ids missing_count followup_text followup_raw followup_result
+recover_missing_results() {
+  __recover_missing_results__batch="$1"
+  __recover_missing_results__batch_result="$2"
 
-  missing_ids="$(__triage__find_missing_ids "$batch" "$batch_result")"
-  if [[ -z "$missing_ids" ]]; then
-    echo "$batch_result"
+  __recover_missing_results__missing_ids="$(__triage__find_missing_ids "$__recover_missing_results__batch" "$__recover_missing_results__batch_result")"
+  if [ -z "$__recover_missing_results__missing_ids" ]; then
+    echo "$__recover_missing_results__batch_result"
     return 0
   fi
 
-  missing_count="$(echo "$missing_ids" | wc -l)"
-  log "Batch result missing $missing_count issue(s); sending followup..."
+  __recover_missing_results__missing_count="$(echo "$__recover_missing_results__missing_ids" | wc -l)"
+  log "Batch result missing $__recover_missing_results__missing_count issue(s); sending followup..."
 
-  followup_text="$(printf 'You missed %d issue(s). Triage these identifiers: %s' \
-    "$missing_count" "$(echo "$missing_ids" | paste -sd', ')")"
+  __recover_missing_results__followup_text="$(printf 'You missed %d issue(s). Triage these identifiers: %s' \
+    "$__recover_missing_results__missing_count" "$(echo "$__recover_missing_results__missing_ids" | paste -sd', ')")"
 
-  followup_raw="$(cursor_followup_agent \
+  __recover_missing_results__followup_raw="$(cursor_followup_agent \
     "$__triage_active_cursor_options" \
     "$__triage_active_agent_id" \
-    "$followup_text")" || {
+    "$__recover_missing_results__followup_text")" || {
     warn "Followup failed; missing issues will be retried next run."
-    echo "$batch_result"
+    echo "$__recover_missing_results__batch_result"
     return 0
   }
 
-  followup_result="$(parse_batch_response "$followup_raw")" || {
+  __recover_missing_results__followup_result="$(parse_batch_response "$__recover_missing_results__followup_raw")" || {
     warn "Followup response invalid; missing issues will be retried next run."
-    echo "$batch_result"
+    echo "$__recover_missing_results__batch_result"
     return 0
   }
 
-  @deepmerge "$batch_result" "$followup_result"
+  @deepmerge "$__recover_missing_results__batch_result" "$__recover_missing_results__followup_result"
 }
 
-function apply_batch_results() {
-  local batch="$1" batch_result="$2" linear_options="$3" ctx="$4"
+apply_batch_results() {
+  __apply_batch_results__batch="$1"
+  __apply_batch_results__batch_result="$2"
+  __apply_batch_results__linear_options="$3"
+  __apply_batch_results__ctx="$4"
 
-  @foreach __triage__apply_single "$batch" "$batch_result" "$linear_options" "$ctx"
+  @foreach __triage__apply_single "$__apply_batch_results__batch" "$__apply_batch_results__batch_result" "$__apply_batch_results__linear_options" "$__apply_batch_results__ctx"
 }
 
-function __triage__apply_single() {
-  local issue="$1" batch_result="$2" linear_options="$3" ctx="$4"
-  local identifier agent_result
+__triage__apply_single() {
+  __triage__apply_single__issue="$1"
+  __triage__apply_single__batch_result="$2"
+  __triage__apply_single__linear_options="$3"
+  __triage__apply_single__ctx="$4"
 
-  identifier="$(@get "$issue" '.identifier')"
-  agent_result="$(@get "$batch_result" ".\"$identifier\"" 'null')"
+  __triage__apply_single__identifier="$(@get "$__triage__apply_single__issue" '.identifier')"
+  __triage__apply_single__agent_result="$(@get "$__triage__apply_single__batch_result" ".\"$__triage__apply_single__identifier\"" 'null')"
 
-  if [[ "$agent_result" == "null" ]]; then
-    warn "No triage result for $identifier; will retry next run."
+  if [ "$__triage__apply_single__agent_result" = "null" ]; then
+    warn "No triage result for $__triage__apply_single__identifier; will retry next run."
     return 0
   fi
 
-  if ! apply_result "$issue" "$agent_result" "$linear_options" "$ctx"; then
-    warn "Failed to apply result for $identifier"
+  if ! apply_result "$__triage__apply_single__issue" "$__triage__apply_single__agent_result" "$__triage__apply_single__linear_options" "$__triage__apply_single__ctx"; then
+    warn "Failed to apply result for $__triage__apply_single__identifier"
   fi
 }
 
-function render_system_prompt() {
-  local repos="$1" base_labels="$2"
-  local org forge_base forge_name rendered
+render_system_prompt() {
+  __render_system_prompt__repos="$1"
+  __render_system_prompt__base_labels="$2"
 
-  org="$(manifest_get org)"
-  forge_base="$(forge_api_base)"
-  forge_name="$(forge_selected)"
+  __render_system_prompt__org="$(manifest_get org)"
+  __render_system_prompt__forge_base="$(forge_api_base)"
+  __render_system_prompt__forge_name="$(forge_selected)"
 
-  if [[ ! -f "$__triage__SYSTEM_MD" ]]; then
+  if [ ! -f "$__triage__SYSTEM_MD" ]; then
     error "System prompt template not found: $__triage__SYSTEM_MD"
     return 1
   fi
 
-  rendered="$(cat "$__triage__SYSTEM_MD")"
-  rendered="$(string_replace_json "$rendered" '{{repos}}' "$repos")"
-  rendered="$(string_replace_json "$rendered" '{{base_labels}}' "$base_labels")"
-  rendered="$(string_replace "$rendered" '{{forge_base}}' "$forge_base")"
-  rendered="$(string_replace "$rendered" '{{forge_name}}' "$forge_name")"
-  rendered="$(string_replace "$rendered" '{{org}}' "$org")"
-  printf '%s\n' "$rendered"
+  __render_system_prompt__rendered="$(cat "$__triage__SYSTEM_MD")"
+  __render_system_prompt__rendered="$(string_replace_json "$__render_system_prompt__rendered" '{{repos}}' "$__render_system_prompt__repos")"
+  __render_system_prompt__rendered="$(string_replace_json "$__render_system_prompt__rendered" '{{base_labels}}' "$__render_system_prompt__base_labels")"
+  __render_system_prompt__rendered="$(string_replace "$__render_system_prompt__rendered" '{{forge_base}}' "$__render_system_prompt__forge_base")"
+  __render_system_prompt__rendered="$(string_replace "$__render_system_prompt__rendered" '{{forge_name}}' "$__render_system_prompt__forge_name")"
+  __render_system_prompt__rendered="$(string_replace "$__render_system_prompt__rendered" '{{org}}' "$__render_system_prompt__org")"
+  printf '%s\n' "$__render_system_prompt__rendered"
 }
 
-function __triage_dispose_active_agent() {
-  [[ -z "${__triage_active_agent_id:-}" ]] && return 0
+__triage_dispose_active_agent() {
+  [ -z "${__triage_active_agent_id:-}" ] && return 0
 
   cursor_cleanup_agent \
     "$__triage_active_cursor_options" \
@@ -559,249 +574,254 @@ function __triage_dispose_active_agent() {
   __triage_active_agent_id=""
 }
 
-function __triage_on_agent_signal() {
-  local kind="$1"
-  local had="${__triage_active_agent_id:-}"
+__triage_on_agent_signal() {
+  ____triage_on_agent_signal__kind="$1"
+  ____triage_on_agent_signal__had="${__triage_active_agent_id:-}"
 
   trap - INT TERM
-  if [[ -n "$had" ]]; then
-    warn "Interrupted; cancelling Cursor agent ${had}..."
+  if [ -n "$____triage_on_agent_signal__had" ]; then
+    warn "Interrupted; cancelling Cursor agent ${____triage_on_agent_signal__had}..."
   fi
 
   __triage_dispose_active_agent
-  if [[ "$kind" == INT ]]; then
+  if [ "$____triage_on_agent_signal__kind" = INT ]; then
     exit 130
   fi
 
   exit 143
 }
 
-function invoke_agent() {
-  local prompt="$1"
-  local cursor_options agent_id status raw_result
+invoke_agent() {
+  __invoke_agent__prompt="$1"
 
-  cursor_options="$(@set "$(new_cursor_options)" \
+  __invoke_agent__cursor_options="$(@set "$(new_cursor_options)" \
     '.api_key'    "$CURSOR_AGENT_API_KEY" \
     '.repository' "$__triage__BOOTSTRAP_REPO" \
     '.model'      "${CURSOR_AGENT_MODEL:-composer-2}")"
 
-  agent_id="$(cursor_launch_agent "$cursor_options" "$prompt")" || return 1
-  log "Agent launched: $agent_id"
+  __invoke_agent__agent_id="$(cursor_launch_agent "$__invoke_agent__cursor_options" "$__invoke_agent__prompt")" || return 1
+  log "Agent launched: $__invoke_agent__agent_id"
 
-  __triage_active_cursor_options="$cursor_options"
-  __triage_active_agent_id="$agent_id"
+  __triage_active_cursor_options="$__invoke_agent__cursor_options"
+  __triage_active_agent_id="$__invoke_agent__agent_id"
   trap '__triage_on_agent_signal INT' INT
   trap '__triage_on_agent_signal TERM' TERM
 
-  status="$(cursor_poll_agent "$cursor_options" "$agent_id")" || {
+  __invoke_agent__status="$(cursor_poll_agent "$__invoke_agent__cursor_options" "$__invoke_agent__agent_id")" || {
     trap - INT TERM
     __triage_dispose_active_agent
     return 1
   }
 
-  if [[ "$status" != "FINISHED" ]]; then
-    error "Agent $agent_id ended with status: $status"
+  if [ "$__invoke_agent__status" != "FINISHED" ]; then
+    error "Agent $__invoke_agent__agent_id ended with status: $__invoke_agent__status"
     trap - INT TERM
     __triage_dispose_active_agent
     return 1
   fi
 
-  raw_result="$(cursor_get_result "$cursor_options" "$agent_id")" || {
+  __invoke_agent__raw_result="$(cursor_get_result "$__invoke_agent__cursor_options" "$__invoke_agent__agent_id")" || {
     trap - INT TERM
     __triage_dispose_active_agent
     return 1
   }
 
-  parse_batch_response "$raw_result"
+  parse_batch_response "$__invoke_agent__raw_result"
 }
 
-function parse_batch_response() {
-  local raw="$1"
-  local payload
+parse_batch_response() {
+  __parse_batch_response__raw="$1"
 
-  payload="$(@from_codeblock "$raw")" || {
+  __parse_batch_response__payload="$(@from_codeblock "$__parse_batch_response__raw")" || {
     error "Agent response is not valid JSON (after optional markdown fence strip)"
     return 1
   }
 
-  if ! @validate "$payload" "$__triage__BATCH_SCHEMA_JSON"; then
+  if ! @validate "$__parse_batch_response__payload" "$__triage__BATCH_SCHEMA_JSON"; then
     error "Agent response failed batch schema validation"
     return 1
   fi
 
-  @compact "$payload"
+  @compact "$__parse_batch_response__payload"
 }
 
-function apply_result() {
-  local issue="$1" agent_result="$2" linear_options="$3" ctx="$4"
-  local issue_id identifier target_repo blizz_label label_ids comment migration_plan
+apply_result() {
+  __apply_result__issue="$1"
+  __apply_result__agent_result="$2"
+  __apply_result__linear_options="$3"
+  __apply_result__ctx="$4"
 
-  issue_id="$(@get "$issue" '.id')"
-  identifier="$(@get "$issue" '.identifier')"
-  target_repo="$(@get "$agent_result" '.target_repo')"
-  blizz_label="$(triage_linear_blizz_label "$agent_result")"
+  __apply_result__issue_id="$(@get "$__apply_result__issue" '.id')"
+  __apply_result__identifier="$(@get "$__apply_result__issue" '.identifier')"
+  __apply_result__target_repo="$(@get "$__apply_result__agent_result" '.target_repo')"
+  __apply_result__blizz_label="$(triage_linear_blizz_label "$__apply_result__agent_result")"
 
-  label_ids="$(resolve_label_ids "$ctx" "$target_repo" "$blizz_label")"
-  linear_add_labels "$issue_id" "$label_ids" "$linear_options" || \
-    warn "Failed to add labels to $identifier"
+  __apply_result__label_ids="$(resolve_label_ids "$__apply_result__ctx" "$__apply_result__target_repo" "$__apply_result__blizz_label")"
+  linear_add_labels "$__apply_result__issue_id" "$__apply_result__label_ids" "$__apply_result__linear_options" || \
+    warn "Failed to add labels to $__apply_result__identifier"
 
-  attach_triage_result "$linear_options" "$issue_id" "$agent_result" "$target_repo" "$blizz_label" || \
-    warn "Failed to attach triage result to $identifier"
+  attach_triage_result "$__apply_result__linear_options" "$__apply_result__issue_id" "$__apply_result__agent_result" "$__apply_result__target_repo" "$__apply_result__blizz_label" || \
+    warn "Failed to attach triage result to $__apply_result__identifier"
 
-  comment="$(build_assessment_comment "$agent_result" "$blizz_label")"
-  linear_add_comment "$issue_id" "$comment" "$linear_options" || \
-    warn "Failed to add comment to $identifier"
+  __apply_result__comment="$(build_assessment_comment "$__apply_result__agent_result" "$__apply_result__blizz_label")"
+  linear_add_comment "$__apply_result__issue_id" "$__apply_result__comment" "$__apply_result__linear_options" || \
+    warn "Failed to add comment to $__apply_result__identifier"
 
-  if migration_plan="$(triage_migration_plan "$issue" "$ctx" "$target_repo")"; then
-    triage_migrate_issue_team "$issue" "$linear_options" "$migration_plan"
+  if __apply_result__migration_plan="$(triage_migration_plan "$__apply_result__issue" "$__apply_result__ctx" "$__apply_result__target_repo")"; then
+    triage_migrate_issue_team "$__apply_result__issue" "$__apply_result__linear_options" "$__apply_result__migration_plan"
   fi
 
-  log "Triaged $identifier -> $target_repo ($blizz_label)"
+  log "Triaged $__apply_result__identifier -> $__apply_result__target_repo ($__apply_result__blizz_label)"
 }
 
-function triage_linear_blizz_label() {
-  local agent_result="$1"
-  local disp
+triage_linear_blizz_label() {
+  __triage_linear_blizz_label__agent_result="$1"
 
-  disp="$(@get "$agent_result" '.blizz_disposition')"
-  echo "blizz/${disp}"
+  __triage_linear_blizz_label__disp="$(@get "$__triage_linear_blizz_label__agent_result" '.blizz_disposition')"
+  echo "blizz/${__triage_linear_blizz_label__disp}"
 }
 
-function __triage__suggested_labels_array_json() {
-  local agent_result="$1"
-  @compact "$(@dump "$agent_result" '.suggested_labels // []')"
+__triage__suggested_labels_array_json() {
+  __triage__suggested_labels_array_json__agent_result="$1"
+  @compact "$(@dump "$__triage__suggested_labels_array_json__agent_result" '.suggested_labels // []')"
 }
 
-function resolve_label_ids() {
-  local ctx="$1" target_repo="$2" blizz_label="$3"
-  local label_map repo_id blizz_id ids
+resolve_label_ids() {
+  __resolve_label_ids__ctx="$1"
+  __resolve_label_ids__target_repo="$2"
+  __resolve_label_ids__blizz_label="$3"
 
-  label_map="$(@get "$ctx" '.label_map')"
-  repo_id="$(@get "$label_map" ".\"$target_repo\"" '')"
-  blizz_id="$(@get "$label_map" ".\"$blizz_label\"" '')"
+  __resolve_label_ids__label_map="$(@get "$__resolve_label_ids__ctx" '.label_map')"
+  __resolve_label_ids__repo_id="$(@get "$__resolve_label_ids__label_map" ".\"$__resolve_label_ids__target_repo\"" '')"
+  __resolve_label_ids__blizz_id="$(@get "$__resolve_label_ids__label_map" ".\"$__resolve_label_ids__blizz_label\"" '')"
 
-  ids="[]"
-  [[ -n "$repo_id" ]] && ids="$(@push "$ids" "\"$repo_id\"")"
-  [[ -n "$blizz_id" ]] && ids="$(@push "$ids" "\"$blizz_id\"")"
+  __resolve_label_ids__ids="[]"
+  [ -n "$__resolve_label_ids__repo_id" ] && __resolve_label_ids__ids="$(@push "$__resolve_label_ids__ids" "\"$__resolve_label_ids__repo_id\"")"
+  [ -n "$__resolve_label_ids__blizz_id" ] && __resolve_label_ids__ids="$(@push "$__resolve_label_ids__ids" "\"$__resolve_label_ids__blizz_id\"")"
 
-  echo "$ids"
+  echo "$__resolve_label_ids__ids"
 }
 
-function attach_triage_result() {
-  local linear_options="$1" issue_id="$2" agent_result="$3" target_repo="$4" blizz_label="$5"
-  local org forge_base repo_url attachment
+attach_triage_result() {
+  __attach_triage_result__linear_options="$1"
+  __attach_triage_result__issue_id="$2"
+  __attach_triage_result__agent_result="$3"
+  __attach_triage_result__target_repo="$4"
+  __attach_triage_result__blizz_label="$5"
 
-  org="$(manifest_get org)"
-  forge_base="$(forge_api_base)"
-  repo_url="${forge_base}/${org}/${target_repo}"
+  __attach_triage_result__org="$(manifest_get org)"
+  __attach_triage_result__forge_base="$(forge_api_base)"
+  __attach_triage_result__repo_url="${__attach_triage_result__forge_base}/${__attach_triage_result__org}/${__attach_triage_result__target_repo}"
 
-  attachment="$(@set "$(new_attachment)" \
-    '.title'    "$target_repo" \
-    '.url'      "$repo_url" \
-    '.subtitle' "$(build_attachment_subtitle "$agent_result" "$blizz_label")" \
-    '.metadata' "$(build_triage_metadata "$agent_result" "$blizz_label")")"
+  __attach_triage_result__attachment="$(@set "$(new_attachment)" \
+    '.title'    "$__attach_triage_result__target_repo" \
+    '.url'      "$__attach_triage_result__repo_url" \
+    '.subtitle' "$(build_attachment_subtitle "$__attach_triage_result__agent_result" "$__attach_triage_result__blizz_label")" \
+    '.metadata' "$(build_triage_metadata "$__attach_triage_result__agent_result" "$__attach_triage_result__blizz_label")")"
 
-  linear_add_attachment "$issue_id" "$attachment" "$linear_options"
+  linear_add_attachment "$__attach_triage_result__issue_id" "$__attach_triage_result__attachment" "$__attach_triage_result__linear_options"
 }
 
-function build_attachment_subtitle() {
-  local agent_result="$1" blizz_label="$2"
-  local confidence
-  confidence="$(@get "$agent_result" '.agentic_confidence')"
-  echo "${blizz_label} · confidence ${confidence}/100"
+build_attachment_subtitle() {
+  __build_attachment_subtitle__agent_result="$1"
+  __build_attachment_subtitle__blizz_label="$2"
+  __build_attachment_subtitle__confidence="$(@get "$__build_attachment_subtitle__agent_result" '.agentic_confidence')"
+  echo "${__build_attachment_subtitle__blizz_label} · confidence ${__build_attachment_subtitle__confidence}/100"
 }
 
-function build_triage_metadata() {
-  local agent_result="$1" blizz_label="$2"
-  local suggested_labels summary confidence rationale
+build_triage_metadata() {
+  __build_triage_metadata__agent_result="$1"
+  __build_triage_metadata__blizz_label="$2"
 
-  suggested_labels="$(__triage__suggested_labels_array_json "$agent_result")"
-  summary="$(@get "$agent_result" '.changelog_summary')"
-  confidence="$(@get "$agent_result" '.agentic_confidence')"
-  rationale="$(@get "$agent_result" '.agentic_rationale')"
+  __build_triage_metadata__suggested_labels="$(__triage__suggested_labels_array_json "$__build_triage_metadata__agent_result")"
+  __build_triage_metadata__summary="$(@get "$__build_triage_metadata__agent_result" '.changelog_summary')"
+  __build_triage_metadata__confidence="$(@get "$__build_triage_metadata__agent_result" '.agentic_confidence')"
+  __build_triage_metadata__rationale="$(@get "$__build_triage_metadata__agent_result" '.agentic_rationale')"
 
   @set '{}' \
-    '.blizz_label'      "$blizz_label" \
-    '.suggested_labels' "$suggested_labels" \
-    '.changelog_summary' "$summary" \
-    '.agentic_confidence' "$confidence" \
-    '.agentic_rationale'  "$rationale" \
-    '.blizz_disposition_rationale' "$(@get "$agent_result" '.blizz_disposition_rationale')"
+    '.blizz_label'      "$__build_triage_metadata__blizz_label" \
+    '.suggested_labels' "$__build_triage_metadata__suggested_labels" \
+    '.changelog_summary' "$__build_triage_metadata__summary" \
+    '.agentic_confidence' "$__build_triage_metadata__confidence" \
+    '.agentic_rationale'  "$__build_triage_metadata__rationale" \
+    '.blizz_disposition_rationale' "$(@get "$__build_triage_metadata__agent_result" '.blizz_disposition_rationale')"
 }
 
-function build_assessment_comment() {
-  local agent_result="$1" blizz_label="$2"
-  local target_repo summary confidence rationale disp_rationale labels_md suggested
+build_assessment_comment() {
+  __build_assessment_comment__agent_result="$1"
+  __build_assessment_comment__blizz_label="$2"
 
-  target_repo="$(@get "$agent_result" '.target_repo')"
-  summary="$(@get "$agent_result" '.changelog_summary')"
-  confidence="$(@get "$agent_result" '.agentic_confidence')"
-  rationale="$(@get "$agent_result" '.agentic_rationale')"
-  disp_rationale="$(@get "$agent_result" '.blizz_disposition_rationale')"
-  suggested="$(__triage__suggested_labels_array_json "$agent_result")"
-  labels_md="$(@join "$suggested" $'\n' "$__triage__COMMENT_LABEL_BULLET_TEMPLATE")"
+  __build_assessment_comment__target_repo="$(@get "$__build_assessment_comment__agent_result" '.target_repo')"
+  __build_assessment_comment__summary="$(@get "$__build_assessment_comment__agent_result" '.changelog_summary')"
+  __build_assessment_comment__confidence="$(@get "$__build_assessment_comment__agent_result" '.agentic_confidence')"
+  __build_assessment_comment__rationale="$(@get "$__build_assessment_comment__agent_result" '.agentic_rationale')"
+  __build_assessment_comment__disp_rationale="$(@get "$__build_assessment_comment__agent_result" '.blizz_disposition_rationale')"
+  __build_assessment_comment__suggested="$(__triage__suggested_labels_array_json "$__build_assessment_comment__agent_result")"
+  __build_assessment_comment__labels_md="$(@join "$__build_assessment_comment__suggested" "$__triage__NL" "$__triage__COMMENT_LABEL_BULLET_TEMPLATE")"
 
   cat <<EOF
 ## Blizz Triage Assessment
 
-**Status:** \`$blizz_label\`
-**Target repo:** $target_repo
-**Changelog:** $summary
+**Status:** \`$__build_assessment_comment__blizz_label\`
+**Target repo:** $__build_assessment_comment__target_repo
+**Changelog:** $__build_assessment_comment__summary
 
 ### Disposition
-$disp_rationale
+$__build_assessment_comment__disp_rationale
 
 ### Suggested Labels
-$labels_md
+$__build_assessment_comment__labels_md
 
-### Agentic Fitness: ${confidence}/100
-$rationale
+### Agentic Fitness: ${__build_assessment_comment__confidence}/100
+$__build_assessment_comment__rationale
 
 ### Triage Output
 
 \`\`\`
-$(@dump "$agent_result")
+$(@dump "$__build_assessment_comment__agent_result")
 \`\`\`
 EOF
 }
 
-function triage_migration_plan() {
-  local issue="$1" ctx="$2" target_repo="$3"
-  local team_map target_info current_key target_key
+triage_migration_plan() {
+  __triage_migration_plan__issue="$1"
+  __triage_migration_plan__ctx="$2"
+  __triage_migration_plan__target_repo="$3"
 
-  team_map="$(@get "$ctx" '.team_map')"
-  target_info="$(@get "$team_map" ".\"$target_repo\"")"
-  if ! @defined "$target_info"; then
+  __triage_migration_plan__team_map="$(@get "$__triage_migration_plan__ctx" '.team_map')"
+  __triage_migration_plan__target_info="$(@get "$__triage_migration_plan__team_map" ".\"$__triage_migration_plan__target_repo\"")"
+  if ! @defined "$__triage_migration_plan__target_info"; then
     return 1
   fi
 
-  current_key="$(@get "$issue" '.team.key')"
-  target_key="$(@get "$target_info" '.team_key')"
-  if [[ "$current_key" == "$target_key" ]]; then
+  __triage_migration_plan__current_key="$(@get "$__triage_migration_plan__issue" '.team.key')"
+  __triage_migration_plan__target_key="$(@get "$__triage_migration_plan__target_info" '.team_key')"
+  if [ "$__triage_migration_plan__current_key" = "$__triage_migration_plan__target_key" ]; then
     return 1
   fi
 
-  @compact "$target_info"
+  @compact "$__triage_migration_plan__target_info"
 }
 
-function triage_migrate_issue_team() {
-  local issue="$1" linear_options="$2" target_info="$3"
-  local issue_id identifier current_key target_key target_team_id target_state_id
+triage_migrate_issue_team() {
+  __triage_migrate_issue_team__issue="$1"
+  __triage_migrate_issue_team__linear_options="$2"
+  __triage_migrate_issue_team__target_info="$3"
 
-  issue_id="$(@get "$issue" '.id')"
-  identifier="$(@get "$issue" '.identifier')"
-  current_key="$(@get "$issue" '.team.key')"
-  target_key="$(@get "$target_info" '.team_key')"
-  target_team_id="$(@get "$target_info" '.team_id')"
-  target_state_id="$(@get "$target_info" '.backlog_state_id')"
+  __triage_migrate_issue_team__issue_id="$(@get "$__triage_migrate_issue_team__issue" '.id')"
+  __triage_migrate_issue_team__identifier="$(@get "$__triage_migrate_issue_team__issue" '.identifier')"
+  __triage_migrate_issue_team__current_key="$(@get "$__triage_migrate_issue_team__issue" '.team.key')"
+  __triage_migrate_issue_team__target_key="$(@get "$__triage_migrate_issue_team__target_info" '.team_key')"
+  __triage_migrate_issue_team__target_team_id="$(@get "$__triage_migrate_issue_team__target_info" '.team_id')"
+  __triage_migrate_issue_team__target_state_id="$(@get "$__triage_migrate_issue_team__target_info" '.backlog_state_id')"
 
-  log "Migrating $identifier from team $current_key to $target_key"
-  linear_move_issue_to_team "$issue_id" "$target_team_id" "$target_state_id" "$linear_options" || \
-    warn "Failed to migrate $identifier to team $target_key"
+  log "Migrating $__triage_migrate_issue_team__identifier from team $__triage_migrate_issue_team__current_key to $__triage_migrate_issue_team__target_key"
+  linear_move_issue_to_team "$__triage_migrate_issue_team__issue_id" "$__triage_migrate_issue_team__target_team_id" "$__triage_migrate_issue_team__target_state_id" "$__triage_migrate_issue_team__linear_options" || \
+    warn "Failed to migrate $__triage_migrate_issue_team__identifier to team $__triage_migrate_issue_team__target_key"
 }
 
-function parse_args() {
-  while [[ $# -gt 0 ]]; do
+parse_args() {
+  while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help)
         log "$USAGE"
@@ -811,7 +831,7 @@ function parse_args() {
         ARG_DRY_RUN=true
         ;;
       --limit)
-        if [[ -z "${2:-}" ]]; then
+        if [ -z "${2:-}" ]; then
           error "Missing value for $1"; exit 1
         fi
         ARG_LIMIT="$2"
@@ -832,6 +852,7 @@ function parse_args() {
   done
 }
 
-if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
-  main "$@"
-fi
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  *triage) main "$@" ;;
+esac

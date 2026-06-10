@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source "$SHELLOPS_DIR/.envrc"
+. "$SHELLOPS_DIR/.envrc"
 
 :<<'DOC'
 Scans merged, squashed, and direct pushes for Linear issue references and
@@ -21,148 +21,137 @@ import \
 __close_mentioned__NULL_SHA="0000000000000000000000000000000000000000"
 __close_mentioned__FALLBACK_DEPTH=10
 
-function main() {
-  local forge_token linear_token team_key
-  local pr_numbers linear_options forge_options teams_json issue_ids
-
-  forge_token="${FORGE_ADMIN_TOKEN:-}"
-  linear_token="${LINEAR_API_KEY:-}"
-
-  if [[ -z "$forge_token" ]]; then
+main() {
+  if [ -z "${FORGE_ADMIN_TOKEN:-}" ]; then
     log "FORGE_ADMIN_TOKEN not set, skipping."; return 0
   fi
 
-  if [[ -z "$linear_token" ]]; then
+  if [ -z "${LINEAR_API_KEY:-}" ]; then
     log "LINEAR_API_KEY not set, skipping."; return 0
   fi
 
-  team_key="$(manifest_get linear_team)" || {
+  __main__team_key="$(manifest_get linear_team)" || {
     log "No linear-team in manifest.json, skipping."; return 0
   }
 
-  pr_numbers="$(extract_pr_numbers || true)"
-  linear_options="$(@set '{}' '.token' "$linear_token")"
-  forge_options="$(@set '{}' '.token' "$forge_token")"
+  __main__pr_numbers="$(extract_pr_numbers || true)"
+  __main__linear_options="$(@set '{}' '.token' "${LINEAR_API_KEY:-}")"
+  __main__forge_options="$(@set '{}' '.token' "${FORGE_ADMIN_TOKEN:-}")"
 
-  teams_json="$(linear_list_teams "$linear_options")" || {
+  __main__teams_json="$(linear_list_teams "$__main__linear_options")" || {
     log "Failed to fetch Linear teams, skipping."; return 0
   }
 
-  issue_ids="$(collect_issue_ids "$pr_numbers" "$team_key" "$forge_options")"
-  if [[ "$(@len "$issue_ids")" -eq 0 ]]; then
-    if [[ -z "$pr_numbers" ]]; then
+  __main__issue_ids="$(collect_issue_ids "$__main__pr_numbers" "$__main__team_key" "$__main__forge_options")"
+  if [ "$(@len "$__main__issue_ids")" -eq 0 ]; then
+    if [ -z "$__main__pr_numbers" ]; then
       log "No PR numbers found in recent commits."
     fi
     log "No Linear issue references found."; return 0
   fi
 
-  log "Found Linear references: $(@join "$issue_ids" ", ")"
-  close_mentioned_issues "$issue_ids" "$team_key" "$teams_json" "$linear_options"
+  log "Found Linear references: $(@join "$__main__issue_ids" ", ")"
+  close_mentioned_issues "$__main__issue_ids" "$__main__team_key" "$__main__teams_json" "$__main__linear_options"
 }
 
-function resolve_commit_range() {
-  local before after
-  before="${CI_COMMIT_BEFORE_SHA:-${GITHUB_EVENT_BEFORE:-}}"
-  after="${CI_COMMIT_SHA:-${GITHUB_SHA:-HEAD}}"
+resolve_commit_range() {
+  __resolve_commit_range__before="${CI_COMMIT_BEFORE_SHA:-${GITHUB_EVENT_BEFORE:-}}"
+  __resolve_commit_range__after="${CI_COMMIT_SHA:-${GITHUB_SHA:-HEAD}}"
 
-  if [[ -z "$before" || "$before" == "$__close_mentioned__NULL_SHA" ]]; then
-    before="$(git rev-parse "HEAD~${__close_mentioned__FALLBACK_DEPTH}" 2>/dev/null || echo "")"
+  if [ -z "$__resolve_commit_range__before" ] || [ "$__resolve_commit_range__before" = "$__close_mentioned__NULL_SHA" ]; then
+    __resolve_commit_range__before="$(git rev-parse "HEAD~${__close_mentioned__FALLBACK_DEPTH}" 2>/dev/null || echo "")"
   fi
 
-  [[ -z "$before" ]] && return 1
-  echo "${before}..${after}"
+  [ -z "$__resolve_commit_range__before" ] && return 1
+  echo "${__resolve_commit_range__before}..${__resolve_commit_range__after}"
 }
 
-function extract_pr_numbers() {
-  local range
-  range="$(resolve_commit_range)" || return
+extract_pr_numbers() {
+  __extract_pr_numbers__range="$(resolve_commit_range)" || return
 
-  git log --format='%s' "$range" 2>/dev/null \
-    | grep -oP '\(#\K[0-9]+(?=\))' \
+  # POSIX grep has no \K lookarounds: match the whole "(#123)" and strip
+  # the punctuation after.
+  git log --format='%s' "$__extract_pr_numbers__range" 2>/dev/null \
+    | grep -oE '\(#[0-9]+\)' \
+    | tr -d '(#)' \
     | sort -u \
     || true
 }
 
-function collect_issue_ids() {
-  local pr_numbers="$1" team_key="$2" forge_options="$3"
-  local pattern all_text matches
+collect_issue_ids() {
+  __collect_issue_ids__pattern="${2}-[0-9]+"
+  __collect_issue_ids__all_text="$(extract_commit_text)"
 
-  pattern="${team_key}-[0-9]+"
-  all_text="$(extract_commit_text)"
+  # The heredoc keeps the loop in the current shell so the accumulator
+  # survives (a pipeline would run it in a subshell).
+  while IFS= read -r __collect_issue_ids__pr_num; do
+    [ -z "$__collect_issue_ids__pr_num" ] && continue
+    __collect_issue_ids__all_text="$__collect_issue_ids__all_text
+$(gather_pr_text "$__collect_issue_ids__pr_num" "$3")"
+  done <<EOF
+$1
+EOF
 
-  while IFS= read -r pr_num; do
-    [[ -z "$pr_num" ]] && continue
-    all_text+=$'\n'"$(gather_pr_text "$pr_num" "$forge_options")"
-  done <<< "$pr_numbers"
-
-  matches="$(echo "$all_text" | grep -ioP "$pattern" | tr '[:lower:]' '[:upper:]' | sort -u || true)"
-  @split "$matches"
+  __collect_issue_ids__matches="$(echo "$__collect_issue_ids__all_text" | grep -ioE "$__collect_issue_ids__pattern" | tr '[:lower:]' '[:upper:]' | sort -u || true)"
+  @split "$__collect_issue_ids__matches"
 }
 
-function extract_commit_text() {
-  local range
-  range="$(resolve_commit_range)" || return
-  git log --format='%s%n%b' "$range" 2>/dev/null || true
+extract_commit_text() {
+  __extract_commit_text__range="$(resolve_commit_range)" || return
+  git log --format='%s%n%b' "$__extract_commit_text__range" 2>/dev/null || true
 }
 
-function gather_pr_text() {
-  local pr_num="$1" forge_options="$2"
-  local pr_opts pr_json comment_opts comments
-
-  pr_opts="$(@set "$forge_options" '.pr_number' "$pr_num")"
-  pr_json="$(forge_get_pull_request "$pr_opts" 2>/dev/null)" || true
-  if @defined "$pr_json"; then
-    @get "$pr_json" '.title'
-    @get "$pr_json" '.body'
+gather_pr_text() {
+  __gather_pr_text__opts="$(@set "$2" '.pr_number' "$1")"
+  __gather_pr_text__pr_json="$(forge_get_pull_request "$__gather_pr_text__opts" 2>/dev/null)" || true
+  if @defined "$__gather_pr_text__pr_json"; then
+    @get "$__gather_pr_text__pr_json" '.title'
+    @get "$__gather_pr_text__pr_json" '.body'
   fi
 
-  comment_opts="$(@set "$forge_options" '.pr_number' "$pr_num")"
-  comments="$(forge_list_pr_comments "$comment_opts" 2>/dev/null)" || true
-  if @defined "$comments"; then
-    local bodies
-    bodies="$(@filter "$(@pluck "$comments" '.body')" '. != null')"
-    @join "$bodies" $'\n'
+  __gather_pr_text__comments="$(forge_list_pr_comments "$__gather_pr_text__opts" 2>/dev/null)" || true
+  if @defined "$__gather_pr_text__comments"; then
+    __gather_pr_text__bodies="$(@filter "$(@pluck "$__gather_pr_text__comments" '.body')" '. != null')"
+    @join "$__gather_pr_text__bodies" "
+"
   fi
 }
 
-function close_mentioned_issues() {
-  local issue_ids="$1" team_key="$2" teams_json="$3" linear_options="$4"
-  local done_state_id
-
-  done_state_id="$(linear_find_done_state "$teams_json" "$team_key")"
-  if [[ -z "$done_state_id" ]]; then
-    log "Could not find Done state for team ${team_key}, skipping."
+close_mentioned_issues() {
+  __close_mentioned_issues__done_state_id="$(linear_find_done_state "$3" "$2")"
+  if [ -z "$__close_mentioned_issues__done_state_id" ]; then
+    log "Could not find Done state for team ${2}, skipping."
     return 0
   fi
 
-  @foreach try_close_issue "$issue_ids" "$done_state_id" "$linear_options"
+  @foreach try_close_issue "$1" "$__close_mentioned_issues__done_state_id" "$4"
 }
 
-function try_close_issue() {
-  local issue_ref_json="$1" done_state_id="$2" linear_options="$3"
-  local issue_ref issue_json current_state issue_id
+try_close_issue() {
+  __try_close_issue__issue_ref="$(@unwrap "$1")"
 
-  issue_ref="$(@unwrap "$issue_ref_json")"
-
-  issue_json="$(linear_get_issue "$issue_ref" "$linear_options" 2>/dev/null)" || {
-    log "  Could not fetch ${issue_ref}, skipping."
+  __try_close_issue__issue_json="$(linear_get_issue "$__try_close_issue__issue_ref" "$3" 2>/dev/null)" || {
+    log "  Could not fetch ${__try_close_issue__issue_ref}, skipping."
     return 0
   }
 
-  current_state="$(@get "$issue_json" '.state.type')"
-  if [[ "$current_state" == "completed" || "$current_state" == "cancelled" ]]; then
-    log "  ${issue_ref} is already ${current_state}, skipping."
-    return 0
-  fi
+  __try_close_issue__current_state="$(@get "$__try_close_issue__issue_json" '.state.type')"
+  case "$__try_close_issue__current_state" in
+    completed|cancelled)
+      log "  ${__try_close_issue__issue_ref} is already ${__try_close_issue__current_state}, skipping."
+      return 0
+      ;;
+  esac
 
-  issue_id="$(@get "$issue_json" '.id')"
-  if linear_update_issue_state "$issue_id" "$done_state_id" "$linear_options" 2>/dev/null; then
-    log "  Closed ${issue_ref}"
+  __try_close_issue__issue_id="$(@get "$__try_close_issue__issue_json" '.id')"
+  if linear_update_issue_state "$__try_close_issue__issue_id" "$2" "$3" 2>/dev/null; then
+    log "  Closed ${__try_close_issue__issue_ref}"
   else
-    log "  Failed to close ${issue_ref}"
+    log "  Failed to close ${__try_close_issue__issue_ref}"
   fi
 }
 
-if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
-  main "$@"
-fi
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  *close-mentioned-issues) main "$@" ;;
+esac

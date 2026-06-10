@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source "$SHELLOPS_DIR/.envrc"
+. "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/rust/api.sh"
 
 USAGE="$(cat <<EOF
@@ -17,26 +17,22 @@ Flags:
 EOF
 )"
 
-function main() {
-  local project_dir="."
-  local threshold="90"
+main() {
+  __main__project_dir="."
+  __main__threshold="90"
 
-  parse_args project_dir threshold "$@"
-  cd "$project_dir"
+  parse_args "$@"
+  cd "$__main__project_dir"
 
-  rust_coverage_workspace "$threshold"
+  rust_coverage_workspace "$__main__threshold"
 }
 
-function parse_args() {
-  local -n _project_dir=$1
-  local -n _threshold=$2
-  shift 2
-
-  while [[ $# -gt 0 ]]; do
+parse_args() {
+  while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help) log "$USAGE"; exit 0 ;;
       -t|--threshold)
-        _threshold="${2:?--threshold requires a value}"
+        __main__threshold="${2:?--threshold requires a value}"
         shift
         ;;
       -*)
@@ -44,13 +40,14 @@ function parse_args() {
         exit 1
         ;;
       *)
-        _project_dir="$1"
+        __main__project_dir="$1"
         ;;
     esac
     shift
   done
 }
 
-if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
-  main "$@"
-fi
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  *coverage) main "$@" ;;
+esac

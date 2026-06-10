@@ -32,33 +32,13 @@ __cli__NL="
 "
 
 main() {
-  __main__input_files=""
-
-  while [ "$#" -gt 0 ]; do
-    case "$1" in
-      -h|--help)
-        log "$USAGE"
-        exit 0
-        ;;
-      --fix)
-        MODE="fix"
-        ;;
-      -*)
-        error "Unknown option: $1"
-        exit 1
-        ;;
-      *)
-        __main__input_files="$__main__input_files$1$__cli__NL"
-        ;;
-    esac
-    shift
-  done
+  parse_args "$@"
 
   require_beautysh
   validate_config
 
-  if [ -n "$__main__input_files" ]; then
-    __main__files="$(select_discovered "$__main__input_files")"
+  if [ -n "$INPUT_FILES" ]; then
+    __main__files="$(select_discovered "$INPUT_FILES")"
   else
     __main__files="$(discover_files)"
   fi
@@ -74,6 +54,33 @@ main() {
   [ "$MODE" = "check" ] && set -- "$@" --check
 
   echo "$__main__files" | xargs beautysh "$@"
+}
+
+# Collects file arguments into the INPUT_FILES newline-separated global and
+# the mode flag into MODE (POSIX sh functions cannot write the caller's
+# argv).
+parse_args() {
+  INPUT_FILES=""
+
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      -h|--help)
+        log "$USAGE"
+        exit 0
+        ;;
+      --fix)
+        MODE="fix"
+        ;;
+      -*)
+        error "Unknown option: $1"
+        exit 1
+        ;;
+      *)
+        INPUT_FILES="$INPUT_FILES$1$__cli__NL"
+        ;;
+    esac
+    shift
+  done
 }
 
 require_beautysh() {

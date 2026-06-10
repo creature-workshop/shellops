@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source "$SHELLOPS_DIR/.envrc"
+. "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/homebrew/api.sh"
 import "$SHELLOPS_DIR/lib/manifest/api.sh"
 
@@ -33,105 +33,98 @@ Options:
 EOF
 )"
 
-function main() {
-  local args
-  args="$(parse_args "$@")"
-  args="$(apply_manifest_defaults "$args")"
-  validate_args "$args"
+main() {
+  __main__args="$(parse_args "$@")"
+  __main__args="$(apply_manifest_defaults "$__main__args")"
+  validate_args "$__main__args"
 
-  local formula_rb
-  formula_rb="$(homebrew_generate_formula \
-    "$args" \
-    "$(@get "$args" '.asset_url')" \
-    "$(@get "$args" '.asset_dir')" \
+  __main__formula_rb="$(homebrew_generate_formula \
+    "$__main__args" \
+    "$(@get "$__main__args" '.asset_url')" \
+    "$(@get "$__main__args" '.asset_dir')" \
   )"
 
-  local tap_repo name version
-  tap_repo="$(@get "$args" '.tap_repo')"
-  name="$(@get "$args" '.name')"
-  version="$(@get "$args" '.version')"
+  __main__tap_repo="$(@get "$__main__args" '.tap_repo')"
+  __main__name="$(@get "$__main__args" '.name')"
+  __main__version="$(@get "$__main__args" '.version')"
 
-  if @defined "$tap_repo"; then
-    homebrew_update_tap "$tap_repo" "$formula_rb" "$name" "$version"
+  if @defined "$__main__tap_repo"; then
+    homebrew_update_tap "$__main__tap_repo" "$__main__formula_rb" "$__main__name" "$__main__version"
   else
-    local dir
-    dir="$(@get "$args" '.dir')"
-    mkdir -p "${dir}/Formula"
-    echo "$formula_rb" > "${dir}/Formula/${name}.rb"
-    log "wrote Formula/${name}.rb"
+    __main__dir="$(@get "$__main__args" '.dir')"
+    mkdir -p "${__main__dir}/Formula"
+    echo "$__main__formula_rb" > "${__main__dir}/Formula/${__main__name}.rb"
+    log "wrote Formula/${__main__name}.rb"
   fi
 }
 
-function apply_manifest_defaults() {
-  local args="$1"
+apply_manifest_defaults() {
+  __apply_manifest_defaults__args="$1"
 
-  @defined "$(@get "$args" '.name')" || \
-    args="$(@set "$args" '.name' "$(manifest_get command_name 2>/dev/null || true)")"
+  @defined "$(@get "$__apply_manifest_defaults__args" '.name')" || \
+    __apply_manifest_defaults__args="$(@set "$__apply_manifest_defaults__args" '.name' "$(manifest_get command_name 2>/dev/null || true)")"
 
-  @defined "$(@get "$args" '.version')" || \
-    args="$(@set "$args" '.version' "$(manifest_get stable 2>/dev/null || true)")"
+  @defined "$(@get "$__apply_manifest_defaults__args" '.version')" || \
+    __apply_manifest_defaults__args="$(@set "$__apply_manifest_defaults__args" '.version' "$(manifest_get stable 2>/dev/null || true)")"
 
-  @defined "$(@get "$args" '.description')" || \
-    args="$(@set "$args" '.description' "$(manifest_get description 2>/dev/null || true)")"
+  @defined "$(@get "$__apply_manifest_defaults__args" '.description')" || \
+    __apply_manifest_defaults__args="$(@set "$__apply_manifest_defaults__args" '.description' "$(manifest_get description 2>/dev/null || true)")"
 
-  @defined "$(@get "$args" '.bin')" || \
-    args="$(@set "$args" '.bin' "$(manifest_get command_name 2>/dev/null || true)")"
+  @defined "$(@get "$__apply_manifest_defaults__args" '.bin')" || \
+    __apply_manifest_defaults__args="$(@set "$__apply_manifest_defaults__args" '.bin' "$(manifest_get command_name 2>/dev/null || true)")"
 
-  if ! @defined "$(@get "$args" '.homepage')"; then
-    local org repo
-    org="$(manifest_get org 2>/dev/null || true)"
-    repo="$(manifest_get repo 2>/dev/null || true)"
-    [[ -n "$org" && -n "$repo" ]] && \
-      args="$(@set "$args" '.homepage' "https://github.com/${org}/${repo}")"
+  if ! @defined "$(@get "$__apply_manifest_defaults__args" '.homepage')"; then
+    __apply_manifest_defaults__org="$(manifest_get org 2>/dev/null || true)"
+    __apply_manifest_defaults__repo="$(manifest_get repo 2>/dev/null || true)"
+    if [ -n "$__apply_manifest_defaults__org" ] && [ -n "$__apply_manifest_defaults__repo" ]; then
+      __apply_manifest_defaults__args="$(@set "$__apply_manifest_defaults__args" '.homepage' "https://github.com/${__apply_manifest_defaults__org}/${__apply_manifest_defaults__repo}")"
+    fi
   fi
 
-  echo "$args"
+  echo "$__apply_manifest_defaults__args"
 }
 
-function validate_args() {
-  local args="$1"
-  local missing=""
+validate_args() {
+  __validate_args__missing=""
 
-  local tap_repo dir
-  tap_repo="$(@get "$args" '.tap_repo')"
-  dir="$(@get "$args" '.dir')"
+  __validate_args__tap_repo="$(@get "$1" '.tap_repo')"
+  __validate_args__dir="$(@get "$1" '.dir')"
 
-  if @defined "$tap_repo" && @defined "$dir"; then
+  if @defined "$__validate_args__tap_repo" && @defined "$__validate_args__dir"; then
     error "--tap-repo and --dir are mutually exclusive"
     exit 1
   fi
 
-  ! @defined "$tap_repo" && ! @defined "$dir"       && missing="${missing}  --tap-repo or --dir\n"
-  @defined "$(@get "$args" '.asset_url')" || missing="${missing}  --asset-url\n"
-  @defined "$(@get "$args" '.asset_dir')" || missing="${missing}  --asset-dir\n"
-  @defined "$(@get "$args" '.name')"      || missing="${missing}  --name (not in manifest either)\n"
-  @defined "$(@get "$args" '.version')"   || missing="${missing}  --version (not in manifest either)\n"
+  ! @defined "$__validate_args__tap_repo" && ! @defined "$__validate_args__dir" && __validate_args__missing="${__validate_args__missing}  --tap-repo or --dir\n"
+  @defined "$(@get "$1" '.asset_url')" || __validate_args__missing="${__validate_args__missing}  --asset-url\n"
+  @defined "$(@get "$1" '.asset_dir')" || __validate_args__missing="${__validate_args__missing}  --asset-dir\n"
+  @defined "$(@get "$1" '.name')"      || __validate_args__missing="${__validate_args__missing}  --name (not in manifest either)\n"
+  @defined "$(@get "$1" '.version')"   || __validate_args__missing="${__validate_args__missing}  --version (not in manifest either)\n"
 
-  if [[ -n "$missing" ]]; then
+  if [ -n "$__validate_args__missing" ]; then
     error "missing required options:"
-    echo -e "$missing" >&2
+    printf '%b' "$__validate_args__missing" >&2
     log "$USAGE"
     exit 1
   fi
 }
 
-function parse_args() {
-  local args
-  args="$(@obj '.license' 'MIT')"
+parse_args() {
+  __parse_args__args="$(@obj '.license' 'MIT')"
 
-  while [[ $# -gt 0 ]]; do
+  while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help)      log "$USAGE"; exit 0 ;;
-      --tap-repo)     args="$(@set "$args" '.tap_repo' "$2")"; shift ;;
-      --dir)          args="$(@set "$args" '.dir' "$2")"; shift ;;
-      --name)         args="$(@set "$args" '.name' "$2")"; shift ;;
-      --version)      args="$(@set "$args" '.version' "$2")"; shift ;;
-      --asset-url)    args="$(@set "$args" '.asset_url' "$2")"; shift ;;
-      --asset-dir)    args="$(@set "$args" '.asset_dir' "$2")"; shift ;;
-      --description)  args="$(@set "$args" '.description' "$2")"; shift ;;
-      --homepage)     args="$(@set "$args" '.homepage' "$2")"; shift ;;
-      --license)      args="$(@set "$args" '.license' "$2")"; shift ;;
-      --bin)          args="$(@set "$args" '.bin' "$2")"; shift ;;
+      --tap-repo)     __parse_args__args="$(@set "$__parse_args__args" '.tap_repo' "$2")"; shift ;;
+      --dir)          __parse_args__args="$(@set "$__parse_args__args" '.dir' "$2")"; shift ;;
+      --name)         __parse_args__args="$(@set "$__parse_args__args" '.name' "$2")"; shift ;;
+      --version)      __parse_args__args="$(@set "$__parse_args__args" '.version' "$2")"; shift ;;
+      --asset-url)    __parse_args__args="$(@set "$__parse_args__args" '.asset_url' "$2")"; shift ;;
+      --asset-dir)    __parse_args__args="$(@set "$__parse_args__args" '.asset_dir' "$2")"; shift ;;
+      --description)  __parse_args__args="$(@set "$__parse_args__args" '.description' "$2")"; shift ;;
+      --homepage)     __parse_args__args="$(@set "$__parse_args__args" '.homepage' "$2")"; shift ;;
+      --license)      __parse_args__args="$(@set "$__parse_args__args" '.license' "$2")"; shift ;;
+      --bin)          __parse_args__args="$(@set "$__parse_args__args" '.bin' "$2")"; shift ;;
       -*)
         error "Unknown option: $1"
         exit 1
@@ -140,9 +133,10 @@ function parse_args() {
     shift
   done
 
-  echo "$args"
+  echo "$__parse_args__args"
 }
 
-if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
-  main "$@"
-fi
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  *update-tap) main "$@" ;;
+esac

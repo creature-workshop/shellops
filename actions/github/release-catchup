@@ -46,35 +46,36 @@ main() {
   parse_args "$@"
   require_token
 
-  local repo_opts missing
-  repo_opts="$(@set "$(new_github_repo_options)" \
+  __main__repo_opts="$(@set "$(new_github_repo_options)" \
     '.owner' "$ARG_OWNER" \
     '.repo'  "$ARG_REPO" \
     '.token' "$GITHUB_TOKEN"
   )"
 
-  missing="$(find_missing_releases "$repo_opts")"
+  __main__missing="$(find_missing_releases "$__main__repo_opts")"
 
-  if [[ -z "$missing" ]]; then
+  if [ -z "$__main__missing" ]; then
     log "All tags have releases."
     exit 0
   fi
 
   log "Tags missing releases:"
-  echo "$missing" >&2
+  echo "$__main__missing" >&2
 
-  if [[ "$FLAG_DRY_RUN" = true ]]; then
+  if [ "$FLAG_DRY_RUN" = true ]; then
     exit 0
   fi
 
-  dispatch_eligible "$missing"
+  dispatch_eligible "$__main__missing"
   print_summary
 }
 
 parse_args() {
-  local positional=()
+  # Flags are consumed in place; positionals are assigned to the ARG_*
+  # globals in order as they appear.
+  __parse_args__npos=0
 
-  while [[ $# -gt 0 ]]; do
+  while [ "$#" -gt 0 ]; do
     case "$1" in
       -w|--workflow)
         FLAG_WORKFLOW="${2:?--workflow requires a value}"
@@ -100,16 +101,17 @@ parse_args() {
         exit 1
         ;;
       *)
-        positional+=("$1")
+        __parse_args__npos=$((__parse_args__npos + 1))
+        case "$__parse_args__npos" in
+          1) ARG_OWNER="$1" ;;
+          2) ARG_REPO="$1" ;;
+        esac
         ;;
     esac
     shift
   done
 
-  ARG_OWNER="${positional[0]:-}"
-  ARG_REPO="${positional[1]:-}"
-
-  if [[ -z "$ARG_OWNER" || -z "$ARG_REPO" ]]; then
+  if [ -z "$ARG_OWNER" ] || [ -z "$ARG_REPO" ]; then
     error "<owner> and <repo> are required."
     log "$USAGE"
     exit 1
@@ -117,188 +119,153 @@ parse_args() {
 }
 
 require_token() {
-  if [[ -z "${GITHUB_TOKEN:-}" ]]; then
+  if [ -z "${GITHUB_TOKEN:-}" ]; then
     error "GITHUB_TOKEN is not set."
     exit 1
   fi
 }
 
 find_missing_releases() {
-  local repo_opts="$1"
-  local all_tags released_tags
-
-  all_tags="$(@split \
-    "$(github_list_tags "$repo_opts")"
+  __find_missing_releases__all_tags="$(@split \
+    "$(github_list_tags "$1")"
   )"
 
-  released_tags="$(@split \
-    "$(github_list_release_tags "$repo_opts")"
+  __find_missing_releases__released_tags="$(@split \
+    "$(github_list_release_tags "$1")"
   )"
 
-  @join "$(@difference "$all_tags" "$released_tags")" "\n"
+  @join "$(@difference "$__find_missing_releases__all_tags" "$__find_missing_releases__released_tags")" "\n"
 }
 
 get_runs_for_tag() {
-  local dispatch_opts="$1"
-  local runs_json
-
-  runs_json="$(github_list_workflow_runs "$dispatch_opts")"
-  @get "$runs_json" '.workflow_runs'
+  __get_runs_for_tag__runs_json="$(github_list_workflow_runs "$1")"
+  @get "$__get_runs_for_tag__runs_json" '.workflow_runs'
 }
 
 count_total_failures() {
-  local runs="$1"
-  local total_attempts successful_runs
+  __count_total_failures__total_attempts="$(@sum "$(@pluck "$1" '.run_attempt')")"
+  __count_total_failures__successful_runs="$(@len "$(@filter "$1" '.conclusion == "success"')")"
 
-  total_attempts="$(@sum "$(@pluck "$runs" '.run_attempt')")"
-  successful_runs="$(@len "$(@filter "$runs" '.conclusion == "success"')")"
-
-  echo $(( total_attempts - successful_runs ))
+  echo $(( __count_total_failures__total_attempts - __count_total_failures__successful_runs ))
 }
 
 most_recent_failed_run_id() {
-  local runs="$1"
-  local failed
-
-  failed="$(@filter "$runs" '.conclusion == "failure" or .conclusion == "cancelled"')"
-  @get "$failed" '.[0].id // empty'
+  __most_recent_failed_run_id__failed="$(@filter "$1" '.conclusion == "failure" or .conclusion == "cancelled"')"
+  @get "$__most_recent_failed_run_id__failed" '.[0].id // empty'
 }
 
 dispatch_eligible() {
-  local missing="$1"
-
-  for tag in $missing; do
-    process_tag "$tag"
+  # shellcheck disable=SC2086
+  for __dispatch_eligible__tag in $1; do
+    process_tag "$__dispatch_eligible__tag"
     sleep "$DISPATCH_DELAY"
   done
 }
 
 process_tag() {
-  local tag="$1"
-
-  local dispatch_opts
-  dispatch_opts="$(@set "$(new_github_dispatch_options)" \
+  __process_tag__dispatch_opts="$(@set "$(new_github_dispatch_options)" \
     '.owner'    "$ARG_OWNER" \
     '.repo'     "$ARG_REPO" \
     '.workflow' "$FLAG_WORKFLOW" \
-    '.ref'      "$tag" \
+    '.ref'      "$1" \
     '.token'    "$GITHUB_TOKEN"
   )"
 
-  local runs
-  runs="$(get_runs_for_tag "$dispatch_opts")"
+  __process_tag__runs="$(get_runs_for_tag "$__process_tag__dispatch_opts")"
 
-  if has_active_runs "$runs"; then
-    log "Skipping ${tag} (run already in progress)"
-    add_summary "$tag" "skipped (in progress)" ""
+  if has_active_runs "$__process_tag__runs"; then
+    log "Skipping ${1} (run already in progress)"
+    add_summary "$1" "skipped (in progress)" ""
     return 0
   fi
 
-  local failures
-  failures="$(count_total_failures "$runs")"
+  __process_tag__failures="$(count_total_failures "$__process_tag__runs")"
 
-  if [[ "$failures" -ge "$FLAG_MAX_FAILURES" ]]; then
-    log "Skipping ${tag} (${failures} total failed attempts, threshold: ${FLAG_MAX_FAILURES})"
-    add_summary "$tag" "skipped (${failures} failures)" ""
+  if [ "$__process_tag__failures" -ge "$FLAG_MAX_FAILURES" ]; then
+    log "Skipping ${1} (${__process_tag__failures} total failed attempts, threshold: ${FLAG_MAX_FAILURES})"
+    add_summary "$1" "skipped (${__process_tag__failures} failures)" ""
     return 0
   fi
 
-  local failed_run_id
-  failed_run_id="$(most_recent_failed_run_id "$runs")"
+  __process_tag__failed_run_id="$(most_recent_failed_run_id "$__process_tag__runs")"
 
-  if [[ -n "$failed_run_id" && "$failed_run_id" != "null" ]]; then
-    rerun_tag "$tag" "$failed_run_id"
+  if [ -n "$__process_tag__failed_run_id" ] && [ "$__process_tag__failed_run_id" != "null" ]; then
+    rerun_tag "$1" "$__process_tag__failed_run_id"
   else
-    dispatch_tag "$tag" "$dispatch_opts"
+    dispatch_tag "$1" "$__process_tag__dispatch_opts"
   fi
 }
 
 has_active_runs() {
-  local runs="$1"
-  local active
-  active="$(@len "$(@filter "$runs" '.status != "completed"')")"
-  [[ "$active" -gt 0 ]]
+  __has_active_runs__active="$(@len "$(@filter "$1" '.status != "completed"')")"
+  [ "$__has_active_runs__active" -gt 0 ]
 }
 
 dispatch_tag() {
-  local tag="$1" dispatch_opts="$2"
+  log "Dispatching ${FLAG_WORKFLOW} for ${1}..."
+  github_dispatch_workflow "$2"
 
-  log "Dispatching ${FLAG_WORKFLOW} for ${tag}..."
-  github_dispatch_workflow "$dispatch_opts"
-
-  if [[ "$FLAG_NO_WAIT" = true ]]; then
-    add_summary "$tag" "dispatched" ""
+  if [ "$FLAG_NO_WAIT" = true ]; then
+    add_summary "$1" "dispatched" ""
     return 0
   fi
 
-  wait_and_record "$dispatch_opts" "$tag"
+  wait_and_record "$2" "$1"
 }
 
 rerun_tag() {
-  local tag="$1" run_id="$2"
-
-  local run_opts
-  run_opts="$(@set "$(new_github_run_options)" \
+  __rerun_tag__run_opts="$(@set "$(new_github_run_options)" \
     '.owner'  "$ARG_OWNER" \
     '.repo'   "$ARG_REPO" \
-    '.run_id' "$run_id" \
+    '.run_id' "$2" \
     '.token'  "$GITHUB_TOKEN"
   )"
 
-  log "Rerunning existing failed run ${run_id} for ${tag}..."
-  github_rerun_workflow "$run_opts" || {
-    error "Failed to rerun ${run_id} for ${tag}."
-    add_summary "$tag" "rerun failed" ""
+  log "Rerunning existing failed run ${2} for ${1}..."
+  github_rerun_workflow "$__rerun_tag__run_opts" || {
+    error "Failed to rerun ${2} for ${1}."
+    add_summary "$1" "rerun failed" ""
     return 0
   }
 
-  if [[ "$FLAG_NO_WAIT" = true ]]; then
-    add_summary "$tag" "rerun triggered" ""
+  if [ "$FLAG_NO_WAIT" = true ]; then
+    add_summary "$1" "rerun triggered" ""
     return 0
   fi
 
-  local run_url conclusion
-  run_url="$(@get "$(github_get_run "$run_opts")" '.html_url')"
-  log "Run for ${tag}: ${run_url}"
+  __rerun_tag__run_url="$(@get "$(github_get_run "$__rerun_tag__run_opts")" '.html_url')"
+  log "Run for ${1}: ${__rerun_tag__run_url}"
 
-  conclusion="$(await_run "$run_opts" "$tag")"
-  record_result "$tag" "$conclusion" "$run_url"
+  __rerun_tag__conclusion="$(await_run "$__rerun_tag__run_opts" "$1")"
+  record_result "$1" "$__rerun_tag__conclusion" "$__rerun_tag__run_url"
 }
 
 wait_and_record() {
-  local dispatch_opts="$1" tag="$2"
-
-  local run_json
-  run_json="$(github_wait_for_run_start "$dispatch_opts" "$RUN_POLL_ATTEMPTS" "$RUN_POLL_INTERVAL")" || {
-    log "Could not locate run for ${tag}. Check GitHub Actions manually."
-    add_summary "$tag" "dispatched" "run not found"
+  __wait_and_record__run_json="$(github_wait_for_run_start "$1" "$RUN_POLL_ATTEMPTS" "$RUN_POLL_INTERVAL")" || {
+    log "Could not locate run for ${2}. Check GitHub Actions manually."
+    add_summary "$2" "dispatched" "run not found"
     return 0
   }
 
-  local run_url run_id
-  run_url="$(@get "$run_json" '.html_url')"
-  run_id="$(@get "$run_json" '.id')"
-  log "Run for ${tag}: ${run_url}"
+  __wait_and_record__run_url="$(@get "$__wait_and_record__run_json" '.html_url')"
+  __wait_and_record__run_id="$(@get "$__wait_and_record__run_json" '.id')"
+  log "Run for ${2}: ${__wait_and_record__run_url}"
 
-  local run_opts conclusion
-  run_opts="$(@set "$(new_github_run_options)" \
+  __wait_and_record__run_opts="$(@set "$(new_github_run_options)" \
     '.owner'  "$ARG_OWNER" \
     '.repo'   "$ARG_REPO" \
-    '.run_id' "$run_id" \
+    '.run_id' "$__wait_and_record__run_id" \
     '.token'  "$GITHUB_TOKEN"
   )"
 
-  conclusion="$(await_run "$run_opts" "$tag")"
-  record_result "$tag" "$conclusion" "$run_url"
+  __wait_and_record__conclusion="$(await_run "$__wait_and_record__run_opts" "$2")"
+  record_result "$2" "$__wait_and_record__conclusion" "$__wait_and_record__run_url"
 }
 
 await_run() {
-  local run_opts="$1" tag="$2"
-
-  local final_json
-  final_json="$(github_wait_for_run_result "$run_opts")" || {
-    log "Timed out waiting for ${tag}. Cancelling..."
-    if github_cancel_run "$run_opts"; then
+  __await_run__final_json="$(github_wait_for_run_result "$1")" || {
+    log "Timed out waiting for ${2}. Cancelling..."
+    if github_cancel_run "$1"; then
       log "Run cancelled."
     else
       error "Failed to cancel run."
@@ -307,37 +274,33 @@ await_run() {
     return 0
   }
 
-  @get "$final_json" '.conclusion'
+  @get "$__await_run__final_json" '.conclusion'
 }
 
 record_result() {
-  local tag="$1" conclusion="$2" run_url="$3"
-
-  log "${tag}: ${conclusion}"
-  add_summary "$tag" "$conclusion" "$run_url"
+  log "${1}: ${2}"
+  add_summary "$1" "$2" "$3"
 }
 
 add_summary() {
-  local tag="$1" status="$2" url="$3"
-
-  if [[ -n "$url" ]]; then
-    SUMMARY_LINES="${SUMMARY_LINES}  - ${tag}: ${status}, url: ${url}\n"
+  if [ -n "$3" ]; then
+    SUMMARY_LINES="${SUMMARY_LINES}  - ${1}: ${2}, url: ${3}\n"
   else
-    SUMMARY_LINES="${SUMMARY_LINES}  - ${tag}: ${status}\n"
+    SUMMARY_LINES="${SUMMARY_LINES}  - ${1}: ${2}\n"
   fi
 }
 
 print_summary() {
-  if [[ -z "$SUMMARY_LINES" ]]; then
+  if [ -z "$SUMMARY_LINES" ]; then
     return 0
   fi
 
   log ""
   log "=== Release Catchup Summary ==="
-  echo -e "$SUMMARY_LINES" >&2
+  printf '%b' "$SUMMARY_LINES" >&2
 
-  if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
-    echo -e "## Release Catchup\n\n${SUMMARY_LINES}" >> "$GITHUB_STEP_SUMMARY"
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    printf '%b' "## Release Catchup\n\n${SUMMARY_LINES}" >> "$GITHUB_STEP_SUMMARY"
   fi
 }
 

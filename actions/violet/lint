@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source "$SHELLOPS_DIR/.envrc"
+. "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/violet/api.sh"
 
 USAGE="$(cat <<EOF
@@ -16,18 +16,15 @@ Flags:
 EOF
 )"
 
-function main() {
-  local path="."
+main() {
+  __main__path="."
 
-  parse_args path "$@"
-  violet_lint "$path" --no-color
+  parse_args "$@"
+  violet_lint "$__main__path" --no-color
 }
 
-function parse_args() {
-  local -n _path=$1
-  shift
-
-  while [[ $# -gt 0 ]]; do
+parse_args() {
+  while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help) log "$USAGE"; exit 0 ;;
       -*)
@@ -35,13 +32,14 @@ function parse_args() {
         exit 1
         ;;
       *)
-        _path="$1"
+        __main__path="$1"
         ;;
     esac
     shift
   done
 }
 
-if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
-  main "$@"
-fi
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  *lint) main "$@" ;;
+esac

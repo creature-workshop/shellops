@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source "$SHELLOPS_DIR/.envrc"
+. "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/versions.api.sh"
 
 USAGE="$(cat <<EOF
@@ -18,41 +18,41 @@ Options:
 EOF
 )"
 
-function main() {
-  local dry_run=false
+main() {
+  __main__dry_run=false
 
   parse_args "$@"
 
-  local pruned=0
+  __main__pruned=0
 
-  for tag in $(git tag); do
-    local commit
-    commit=$(git rev-list -n 1 "$tag" 2>/dev/null) || continue
-    if ! git branch -a --contains "$commit" 2>/dev/null | grep -q .; then
-      if [[ "$dry_run" == true ]]; then
-        log "Would prune: $tag (commit ${commit:0:8} not on any branch)"
+  for __main__tag in $(git tag); do
+    __main__commit=$(git rev-list -n 1 "$__main__tag" 2>/dev/null) || continue
+    __main__short_commit="$(printf '%.8s' "$__main__commit")"
+    if ! git branch -a --contains "$__main__commit" 2>/dev/null | grep -q .; then
+      if [ "$__main__dry_run" = true ]; then
+        log "Would prune: $__main__tag (commit $__main__short_commit not on any branch)"
       else
-        log "Pruning orphaned tag: $tag (commit ${commit:0:8})"
-        git push origin ":refs/tags/$tag" 2>/dev/null || true
-        git tag -d "$tag" 2>/dev/null || true
+        log "Pruning orphaned tag: $__main__tag (commit $__main__short_commit)"
+        git push origin ":refs/tags/$__main__tag" 2>/dev/null || true
+        git tag -d "$__main__tag" 2>/dev/null || true
       fi
-      pruned=$((pruned + 1))
+      __main__pruned=$((__main__pruned + 1))
     fi
   done
 
-  if ((pruned == 0)); then
+  if [ "$__main__pruned" -eq 0 ]; then
     log "No orphaned tags found."
   else
-    local verb="Pruned"
-    [[ "$dry_run" == true ]] && verb="Would prune"
-    log "$verb $pruned orphaned tag(s)."
+    __main__verb="Pruned"
+    [ "$__main__dry_run" = true ] && __main__verb="Would prune"
+    log "$__main__verb $__main__pruned orphaned tag(s)."
   fi
 }
 
-function parse_args() {
-  while [[ $# -gt 0 ]]; do
+parse_args() {
+  while [ "$#" -gt 0 ]; do
     case "$1" in
-      --dry-run) dry_run=true ;;
+      --dry-run) __main__dry_run=true ;;
       -h|--help) log "$USAGE"; exit 0 ;;
       -*)
         error "Unknown option: $1"
@@ -64,6 +64,7 @@ function parse_args() {
   done
 }
 
-if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
-  main "$@"
-fi
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  *prune) main "$@" ;;
+esac
