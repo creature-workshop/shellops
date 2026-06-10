@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/sh
 
 :<<'DOC'
 Forgejo API client for releases, pull requests, and label management.
@@ -11,7 +11,8 @@ DOC
 import \
   "$SHELLOPS_DIR/lib/forge/base.sh" \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
-  "$SHELLOPS_DIR/lib/http/api.sh"
+  "$SHELLOPS_DIR/lib/http/api.sh" \
+  "$SHELLOPS_DIR/lib/string/api.sh"
 
 __forgejo_api__BASE="${FORGEJO_API_BASE:-https://creature-workshop.kernelle-soft.com}"
 __forgejo_api__RELEASE_ENDPOINT="/api/v1/repos/:owner:/:repo:/releases"
@@ -31,97 +32,83 @@ internal requests use).
 
 Usage: forgejo_api_base
 DOC
-function forgejo_api_base() {
+forgejo_api_base() {
   printf '%s\n' "$__forgejo_api__BASE"
 }
 
-function __forgejo_api__release_endpoint() {
-  local options="$1"
-  local endpoint owner repo
+# Renders an endpoint template against an options struct: every :marker:
+# in the template is filled from the same-named options key via @get, with
+# owner/repo falling back to the manifest identity. The template drives the
+# scan, so endpoint builders reduce to validation plus one render call.
+__forgejo_api__render_endpoint() {
+  __forgejo_api__render_endpoint__url="${__forgejo_api__BASE}${1}"
+  __forgejo_api__render_endpoint__rest="$1"
 
-  owner="$(@get "$options" '.owner')"
-  if [[ -z "$owner" ]]; then
-    error "Cannot format release endpoint. No owner is defined: $(@dump "$options" 'del(.token)')"
+  while :; do
+    case "$__forgejo_api__render_endpoint__rest" in
+      *:*:*)
+        __forgejo_api__render_endpoint__key="${__forgejo_api__render_endpoint__rest#*:}"
+        __forgejo_api__render_endpoint__key="${__forgejo_api__render_endpoint__key%%:*}"
+        __forgejo_api__render_endpoint__rest="${__forgejo_api__render_endpoint__rest#*:"${__forgejo_api__render_endpoint__key}":}"
+        ;;
+      *)
+        printf '%s\n' "$__forgejo_api__render_endpoint__url"
+        return 0
+        ;;
+    esac
+
+    case "$__forgejo_api__render_endpoint__key" in
+      owner) __forgejo_api__render_endpoint__value="$(@get "$2" '.owner' "$(manifest_get org)")" ;;
+      repo)  __forgejo_api__render_endpoint__value="$(@get "$2" '.repo' "$(manifest_get repo)")" ;;
+      *)     __forgejo_api__render_endpoint__value="$(@get "$2" ".$__forgejo_api__render_endpoint__key" '')" ;;
+    esac
+
+    __forgejo_api__render_endpoint__url="$(string_replace "$__forgejo_api__render_endpoint__url" ":$__forgejo_api__render_endpoint__key:" "$__forgejo_api__render_endpoint__value")"
+  done
+}
+
+__forgejo_api__release_endpoint() {
+  if [ -z "$(@get "$1" '.owner')" ]; then
+    error "Cannot format release endpoint. No owner is defined: $(@dump "$1" 'del(.token)')"
     return 1
   fi
 
-  repo="$(@get "$options" '.repo')"
-  if [[ -z "$repo" ]]; then
-    error "Cannot format release endpoint. No repo is defined: $(@dump "$options" 'del(.token)')"
+  if [ -z "$(@get "$1" '.repo')" ]; then
+    error "Cannot format release endpoint. No repo is defined: $(@dump "$1" 'del(.token)')"
     return 1
   fi
 
-  endpoint="${__forgejo_api__BASE}${__forgejo_api__RELEASE_ENDPOINT}"
-  endpoint="${endpoint//:owner:/$owner}"
-  endpoint="${endpoint//:repo:/$repo}"
-  echo "$endpoint"
+  __forgejo_api__render_endpoint "$__forgejo_api__RELEASE_ENDPOINT" "$1"
 }
 
-function __forgejo_api__release_body() {
-  local options="$1"
-  @dump "$options" "{tag_name,name,body,prerelease}"
+__forgejo_api__release_body() {
+  @dump "$1" "{tag_name,name,body,prerelease}"
 }
 
-function __forgejo_api__upload_endpoint() {
-  local options="$1"
-  local endpoint owner repo release_id filename
-
-  owner="$(@get "$options" '.owner' "$(manifest_get org)")"
-  repo="$(@get "$options" '.repo' "$(manifest_get repo)")"
-  release_id="$(@get "$options" '.release_id')"
-  filename="$(@get "$options" '.filename')"
-
-  endpoint="${__forgejo_api__BASE}${__forgejo_api__UPLOAD_ENDPOINT}"
-  endpoint="${endpoint//:owner:/$owner}"
-  endpoint="${endpoint//:repo:/$repo}"
-  endpoint="${endpoint//:release_id:/$release_id}"
-  endpoint="${endpoint//:filename:/$filename}"
-  echo "$endpoint"
+__forgejo_api__upload_endpoint() {
+  __forgejo_api__render_endpoint "$__forgejo_api__UPLOAD_ENDPOINT" "$1"
 }
 
-function __forgejo_api__pull_requests_endpoint() {
-  local options owner repo endpoint
-  options="$1"
-
-  owner="$(@get "$options" '.owner' "$(manifest_get org)")"
-  repo="$(@get "$options" '.repo' "$(manifest_get repo)")"
-
-  if [[ -z "$owner" || -z "$repo" ]]; then
-    error "Cannot create pull requests endpoint. Missing owner or repo: $(@dump "$options" 'del(.token)')"
+__forgejo_api__pull_requests_endpoint() {
+  if [ -z "$(@get "$1" '.owner' "$(manifest_get org)")" ] || [ -z "$(@get "$1" '.repo' "$(manifest_get repo)")" ]; then
+    error "Cannot create pull requests endpoint. Missing owner or repo: $(@dump "$1" 'del(.token)')"
     return 1
   fi
 
-  endpoint="${__forgejo_api__BASE}${__forgejo_api__PULL_REQUESTS_ENDPOINT}"
-  endpoint="${endpoint//:owner:/$owner}"
-  endpoint="${endpoint//:repo:/$repo}"
-
-  echo "$endpoint"
+  __forgejo_api__render_endpoint "$__forgejo_api__PULL_REQUESTS_ENDPOINT" "$1"
 }
 
-function __forgejo_api__pull_request_endpoint() {
-  local options owner repo pr_number endpoint
-  options="$1"
-
-  owner="$(@get "$options" '.owner' "$(manifest_get org)")"
-  repo="$(@get "$options" '.repo' "$(manifest_get repo)")"
-  pr_number="$(@get "$options" '.pr_number')"
-
-  if [[ -z "$pr_number" ]]; then
+__forgejo_api__pull_request_endpoint() {
+  if [ -z "$(@get "$1" '.pr_number')" ]; then
     error "Cannot create PR endpoint. Pull request number is undefined"
     return 1
   fi
 
-  endpoint="${__forgejo_api__BASE}${__forgejo_api__PULL_REQUEST_ENDPOINT}"
-  endpoint="${endpoint//:owner:/$owner}"
-  endpoint="${endpoint//:repo:/$repo}"
-  endpoint="${endpoint//:pr_number:/$pr_number}"
-
-  echo "$endpoint"
+  __forgejo_api__render_endpoint "$__forgejo_api__PULL_REQUEST_ENDPOINT" "$1"
 }
 
-function __forgejo_api__pull_request_body() {
-  local options="$1"
-  @dump "$options" '{title,head,base,body,assignees,labels} | with_entries(select(.value != "" and .value != null))'
+__forgejo_api__pull_request_body() {
+  @dump "$1" '{title,head,base,body,assignees,labels} | with_entries(select(.value != "" and .value != null))'
 }
 
 :<<'DOC'
@@ -131,20 +118,17 @@ Usage: forgejo_get_pull_request '{"pr_number":1, "token":"xxx"}'
 
   owner and repo fall back to manifest.json if not provided.
 DOC
-function forgejo_get_pull_request() {
-  local options="$1"
-  local token endpoint http_opts
+forgejo_get_pull_request() {
+  __forgejo_get_pull_request__token="$(__forgejo_api__validate_token "$1")" || return 1
+  __forgejo_get_pull_request__http_opts="$(__forgejo_api__http_opts "$__forgejo_get_pull_request__token")"
 
-  token="$(__forgejo_api__validate_token "$options")" || return 1
-  http_opts="$(__forgejo_api__http_opts "$token")"
-
-  endpoint="$(__forgejo_api__pull_request_endpoint "$options")"
-  if [[ -z "$endpoint" ]]; then
-    error "Cannot create pull request endpoint for options: $(@dump "$options" 'del(.token)')"
+  __forgejo_get_pull_request__endpoint="$(__forgejo_api__pull_request_endpoint "$1")"
+  if [ -z "$__forgejo_get_pull_request__endpoint" ]; then
+    error "Cannot create pull request endpoint for options: $(@dump "$1" 'del(.token)')"
     return 1
   fi
 
-  http_get "$endpoint" "$http_opts"
+  http_get "$__forgejo_get_pull_request__endpoint" "$__forgejo_get_pull_request__http_opts"
 }
 
 :<<'DOC'
@@ -154,16 +138,13 @@ Usage: forgejo_create_pull_request "$pull_request_options"
 
   pull_request_options must include .title, .head, .base, and .token.
 DOC
-function forgejo_create_pull_request() {
-  local options="$1"
-  local token endpoint body http_opts
+forgejo_create_pull_request() {
+  __forgejo_create_pull_request__token="$(__forgejo_api__validate_token "$1")" || return 1
+  __forgejo_create_pull_request__endpoint="$(__forgejo_api__pull_requests_endpoint "$1")" || return 1
+  __forgejo_create_pull_request__body="$(__forgejo_api__pull_request_body "$1")"
+  __forgejo_create_pull_request__http_opts="$(__forgejo_api__http_opts "$__forgejo_create_pull_request__token")"
 
-  token="$(__forgejo_api__validate_token "$options")" || return 1
-  endpoint="$(__forgejo_api__pull_requests_endpoint "$options")" || return 1
-  body="$(__forgejo_api__pull_request_body "$options")"
-  http_opts="$(__forgejo_api__http_opts "$token")"
-
-  http_post "$endpoint" "$body" "$http_opts"
+  http_post "$__forgejo_create_pull_request__endpoint" "$__forgejo_create_pull_request__body" "$__forgejo_create_pull_request__http_opts"
 }
 
 :<<'DOC'
@@ -171,26 +152,23 @@ Creates a release via the Forgejo API.
 
 Usage: forgejo_create_release "\$release_options"
 DOC
-function forgejo_create_release() {
-  local options="$1"
-  local token endpoint body http_opts
+forgejo_create_release() {
+  __forgejo_create_release__token="$(__forgejo_api__validate_token "$1")" || return 1
+  __forgejo_create_release__http_opts="$(__forgejo_api__http_opts "$__forgejo_create_release__token")"
 
-  token="$(__forgejo_api__validate_token "$options")" || return 1
-  http_opts="$(__forgejo_api__http_opts "$token")"
-
-  endpoint="$(__forgejo_api__release_endpoint "$options")"
-  if [[ -z "$endpoint" ]]; then
-    error "Cannot create release endpoint for options: $(@dump "$options" 'del(.token)')"
+  __forgejo_create_release__endpoint="$(__forgejo_api__release_endpoint "$1")"
+  if [ -z "$__forgejo_create_release__endpoint" ]; then
+    error "Cannot create release endpoint for options: $(@dump "$1" 'del(.token)')"
     return 1
   fi
 
-  body="$(__forgejo_api__release_body "$options")"
-  if [[ -z "$body" ]]; then
-    error "Cannot create release body for options: $(@dump "$options" 'del(.token)')"
+  __forgejo_create_release__body="$(__forgejo_api__release_body "$1")"
+  if [ -z "$__forgejo_create_release__body" ]; then
+    error "Cannot create release body for options: $(@dump "$1" 'del(.token)')"
     return 1
   fi
 
-  http_post "$endpoint" "$body" "$http_opts"
+  http_post "$__forgejo_create_release__endpoint" "$__forgejo_create_release__body" "$__forgejo_create_release__http_opts"
 }
 
 :<<'DOC'
@@ -198,51 +176,37 @@ Uploads a file as a release asset on Forgejo.
 
 Usage: forgejo_upload_artifact "\$upload_options"
 DOC
-function forgejo_upload_artifact() {
-  local options="$1"
-  local filepath filename token endpoint http_opts
-
-  filepath="$(@get "$options" '.filepath')"
-  filename="$(@get "$options" '.filename')"
-  if [[ -z "$filepath" || -z "$filename" ]]; then
-    error "Incomplete file upload information. name: '$filename', path: '$filepath'"
+forgejo_upload_artifact() {
+  __forgejo_upload_artifact__filepath="$(@get "$1" '.filepath')"
+  __forgejo_upload_artifact__filename="$(@get "$1" '.filename')"
+  if [ -z "$__forgejo_upload_artifact__filepath" ] || [ -z "$__forgejo_upload_artifact__filename" ]; then
+    error "Incomplete file upload information. name: '$__forgejo_upload_artifact__filename', path: '$__forgejo_upload_artifact__filepath'"
     return 1
   fi
 
-  token="$(__forgejo_api__validate_token "$options")" || return 1
+  __forgejo_upload_artifact__token="$(__forgejo_api__validate_token "$1")" || return 1
 
-  endpoint="$(__forgejo_api__upload_endpoint "$options")"
-  if [[ -z "$endpoint" ]]; then
-    error "Cannot create upload endpoint for options: $(@dump "$options" 'del(.token)')"
+  __forgejo_upload_artifact__endpoint="$(__forgejo_api__upload_endpoint "$1")"
+  if [ -z "$__forgejo_upload_artifact__endpoint" ]; then
+    error "Cannot create upload endpoint for options: $(@dump "$1" 'del(.token)')"
     return 1
   fi
 
-  http_opts="$(__forgejo_api__http_opts "$token")"
-  http_opts="$(@set "$http_opts" '.form_field' 'attachment')"
+  __forgejo_upload_artifact__http_opts="$(__forgejo_api__http_opts "$__forgejo_upload_artifact__token")"
+  __forgejo_upload_artifact__http_opts="$(@set "$__forgejo_upload_artifact__http_opts" '.form_field' 'attachment')"
 
-  http_upload "$endpoint" "$filepath" "$http_opts"
+  http_upload "$__forgejo_upload_artifact__endpoint" "$__forgejo_upload_artifact__filepath" "$__forgejo_upload_artifact__http_opts"
 }
 
 # ── Comment operations ───────────────────────────────────────────────
 
-function __forgejo_api__comments_endpoint() {
-  local options="$1"
-  local owner repo issue_number endpoint
-
-  owner="$(@get "$options" '.owner' "$(manifest_get org)")"
-  repo="$(@get "$options" '.repo' "$(manifest_get repo)")"
-  issue_number="$(@get "$options" '.issue_number')"
-
-  if [[ -z "$issue_number" ]]; then
+__forgejo_api__comments_endpoint() {
+  if [ -z "$(@get "$1" '.issue_number')" ]; then
     error "Cannot create comments endpoint. Issue number is undefined"
     return 1
   fi
 
-  endpoint="${__forgejo_api__BASE}${__forgejo_api__ISSUE_COMMENTS_ENDPOINT}"
-  endpoint="${endpoint//:owner:/$owner}"
-  endpoint="${endpoint//:repo:/$repo}"
-  endpoint="${endpoint//:issue_number:/$issue_number}"
-  echo "$endpoint"
+  __forgejo_api__render_endpoint "$__forgejo_api__ISSUE_COMMENTS_ENDPOINT" "$1"
 }
 
 :<<'DOC'
@@ -255,28 +219,27 @@ Usage: forgejo_list_comments "$comment_options"
 
   comment_options must include .issue_number and .token
 DOC
-function forgejo_list_comments() {
-  local options="$1"
-  local token endpoint http_opts
-  local page=1 limit="$__forgejo_api__COMMENT_PAGE_LIMIT" all_comments="[]"
+forgejo_list_comments() {
+  __forgejo_list_comments__page=1
+  __forgejo_list_comments__limit="$__forgejo_api__COMMENT_PAGE_LIMIT"
+  __forgejo_list_comments__all_comments="[]"
 
-  token="$(__forgejo_api__validate_token "$options")" || return 1
-  endpoint="$(__forgejo_api__comments_endpoint "$options")" || return 1
-  http_opts="$(__forgejo_api__http_opts "$token")"
+  __forgejo_list_comments__token="$(__forgejo_api__validate_token "$1")" || return 1
+  __forgejo_list_comments__endpoint="$(__forgejo_api__comments_endpoint "$1")" || return 1
+  __forgejo_list_comments__http_opts="$(__forgejo_api__http_opts "$__forgejo_list_comments__token")"
 
   while true; do
-    local result count
-    result="$(http_get "${endpoint}?page=${page}&limit=${limit}" "$http_opts")" || return 1
-    count="$(@len "$result")"
-    all_comments="$(@concat "$all_comments" "$result")"
+    __forgejo_list_comments__result="$(http_get "${__forgejo_list_comments__endpoint}?page=${__forgejo_list_comments__page}&limit=${__forgejo_list_comments__limit}" "$__forgejo_list_comments__http_opts")" || return 1
+    __forgejo_list_comments__count="$(@len "$__forgejo_list_comments__result")"
+    __forgejo_list_comments__all_comments="$(@concat "$__forgejo_list_comments__all_comments" "$__forgejo_list_comments__result")"
 
-    if (( count < limit )); then
+    if [ "$__forgejo_list_comments__count" -lt "$__forgejo_list_comments__limit" ]; then
       break
     fi
-    (( page++ ))
+    __forgejo_list_comments__page=$((__forgejo_list_comments__page + 1))
   done
 
-  echo "$all_comments"
+  echo "$__forgejo_list_comments__all_comments"
 }
 
 :<<'DOC'
@@ -286,72 +249,46 @@ Usage: forgejo_create_comment "$comment_options" "$body"
 
   comment_options must include .issue_number and .token
 DOC
-function forgejo_create_comment() {
-  local options="$1" body="$2"
-  local token endpoint http_opts payload
+forgejo_create_comment() {
+  __forgejo_create_comment__token="$(__forgejo_api__validate_token "$1")" || return 1
+  __forgejo_create_comment__endpoint="$(__forgejo_api__comments_endpoint "$1")" || return 1
+  __forgejo_create_comment__http_opts="$(__forgejo_api__http_opts "$__forgejo_create_comment__token")"
+  __forgejo_create_comment__payload="$(@set '{}' '.body' "$2")"
 
-  token="$(__forgejo_api__validate_token "$options")" || return 1
-  endpoint="$(__forgejo_api__comments_endpoint "$options")" || return 1
-  http_opts="$(__forgejo_api__http_opts "$token")"
-  payload="$(@set '{}' '.body' "$body")"
-
-  http_post "$endpoint" "$payload" "$http_opts"
+  http_post "$__forgejo_create_comment__endpoint" "$__forgejo_create_comment__payload" "$__forgejo_create_comment__http_opts"
 }
 
 # ── Label operations ─────────────────────────────────────────────────
 
-function __forgejo_api__labels_endpoint() {
-  local options="$1"
-  local owner repo endpoint
-
-  owner="$(@get "$options" '.owner')"
-  repo="$(@get "$options" '.repo')"
-
-  if [[ -z "$owner" || -z "$repo" ]]; then
-    error "Cannot format labels endpoint. Missing owner or repo: $(@dump "$options" 'del(.token)')"
+__forgejo_api__labels_endpoint() {
+  if [ -z "$(@get "$1" '.owner')" ] || [ -z "$(@get "$1" '.repo')" ]; then
+    error "Cannot format labels endpoint. Missing owner or repo: $(@dump "$1" 'del(.token)')"
     return 1
   fi
 
-  endpoint="${__forgejo_api__BASE}${__forgejo_api__LABELS_ENDPOINT}"
-  endpoint="${endpoint//:owner:/$owner}"
-  endpoint="${endpoint//:repo:/$repo}"
-  echo "$endpoint"
+  __forgejo_api__render_endpoint "$__forgejo_api__LABELS_ENDPOINT" "$1"
 }
 
-function __forgejo_api__label_endpoint() {
-  local options="$1"
-  local owner repo label_id endpoint
-
-  owner="$(@get "$options" '.owner')"
-  repo="$(@get "$options" '.repo')"
-  label_id="$(@get "$options" '.label_id')"
-
-  if [[ -z "$owner" || -z "$repo" || -z "$label_id" ]]; then
-    error "Cannot format label endpoint. Missing owner, repo, or label_id: $(@dump "$options" 'del(.token)')"
+__forgejo_api__label_endpoint() {
+  if [ -z "$(@get "$1" '.owner')" ] || [ -z "$(@get "$1" '.repo')" ] || [ -z "$(@get "$1" '.label_id')" ]; then
+    error "Cannot format label endpoint. Missing owner, repo, or label_id: $(@dump "$1" 'del(.token)')"
     return 1
   fi
 
-  endpoint="${__forgejo_api__BASE}${__forgejo_api__LABEL_ENDPOINT}"
-  endpoint="${endpoint//:owner:/$owner}"
-  endpoint="${endpoint//:repo:/$repo}"
-  endpoint="${endpoint//:label_id:/$label_id}"
-  echo "$endpoint"
+  __forgejo_api__render_endpoint "$__forgejo_api__LABEL_ENDPOINT" "$1"
 }
 
-function __forgejo_api__validate_token() {
-  local options="$1"
-  local token
-
-  token="$(@get "$options" '.token')"
-  if [[ -z "$token" ]]; then
+__forgejo_api__validate_token() {
+  __forgejo_api__validate_token__token="$(@get "$1" '.token')"
+  if [ -z "$__forgejo_api__validate_token__token" ]; then
     error "No authorization token set"
     return 1
   fi
 
-  echo "$token"
+  echo "$__forgejo_api__validate_token__token"
 }
 
-function __forgejo_api__http_opts() {
+__forgejo_api__http_opts() {
   @set '{}' '.auth' "token $1"
 }
 
@@ -360,32 +297,29 @@ Lists all repository labels, handling pagination automatically.
 
 Usage: forgejo_list_labels "$label_options"
 DOC
-function forgejo_list_labels() {
-  local options="$1"
-  local token endpoint http_opts
+forgejo_list_labels() {
+  __forgejo_list_labels__token="$(__forgejo_api__validate_token "$1")" || return 1
+  __forgejo_list_labels__endpoint="$(__forgejo_api__labels_endpoint "$1")" || return 1
+  __forgejo_list_labels__http_opts="$(__forgejo_api__http_opts "$__forgejo_list_labels__token")"
 
-  token="$(__forgejo_api__validate_token "$options")" || return 1
-  endpoint="$(__forgejo_api__labels_endpoint "$options")" || return 1
-  http_opts="$(__forgejo_api__http_opts "$token")"
-
-  local page=1 limit=50 all_labels="[]"
+  __forgejo_list_labels__page=1
+  __forgejo_list_labels__limit=50
+  __forgejo_list_labels__all_labels="[]"
 
   while true; do
-    local result query
-    query="page=${page}&limit=${limit}"
-    result="$(http_get "${endpoint}?${query}" "$http_opts")" || return 1
+    __forgejo_list_labels__query="page=${__forgejo_list_labels__page}&limit=${__forgejo_list_labels__limit}"
+    __forgejo_list_labels__result="$(http_get "${__forgejo_list_labels__endpoint}?${__forgejo_list_labels__query}" "$__forgejo_list_labels__http_opts")" || return 1
 
-    local count
-    count="$(@len "$result")"
-    all_labels="$(@concat "$all_labels" "$result")"
+    __forgejo_list_labels__count="$(@len "$__forgejo_list_labels__result")"
+    __forgejo_list_labels__all_labels="$(@concat "$__forgejo_list_labels__all_labels" "$__forgejo_list_labels__result")"
 
-    if (( count < limit )); then
+    if [ "$__forgejo_list_labels__count" -lt "$__forgejo_list_labels__limit" ]; then
       break
     fi
-    (( page++ ))
+    __forgejo_list_labels__page=$((__forgejo_list_labels__page + 1))
   done
 
-  echo "$all_labels"
+  echo "$__forgejo_list_labels__all_labels"
 }
 
 :<<'DOC'
@@ -395,16 +329,13 @@ Usage: forgejo_create_label "$label_options" "$label_data"
 
   label_data is a JSON object with: name, color, description
 DOC
-function forgejo_create_label() {
-  local options="$1" label_data="$2"
-  local token endpoint body http_opts
+forgejo_create_label() {
+  __forgejo_create_label__token="$(__forgejo_api__validate_token "$1")" || return 1
+  __forgejo_create_label__endpoint="$(__forgejo_api__labels_endpoint "$1")" || return 1
+  __forgejo_create_label__http_opts="$(__forgejo_api__http_opts "$__forgejo_create_label__token")"
+  __forgejo_create_label__body="$(@dump "$2" '{name, color, description}')"
 
-  token="$(__forgejo_api__validate_token "$options")" || return 1
-  endpoint="$(__forgejo_api__labels_endpoint "$options")" || return 1
-  http_opts="$(__forgejo_api__http_opts "$token")"
-  body="$(@dump "$label_data" '{name, color, description}')"
-
-  http_post "$endpoint" "$body" "$http_opts"
+  http_post "$__forgejo_create_label__endpoint" "$__forgejo_create_label__body" "$__forgejo_create_label__http_opts"
 }
 
 :<<'DOC'
@@ -415,15 +346,12 @@ Usage: forgejo_edit_label "$label_options" "$edit_data"
   label_options must include .label_id
   edit_data is a JSON object with any of: name, color, description, is_archived
 DOC
-function forgejo_edit_label() {
-  local options="$1" edit_data="$2"
-  local token endpoint http_opts
+forgejo_edit_label() {
+  __forgejo_edit_label__token="$(__forgejo_api__validate_token "$1")" || return 1
+  __forgejo_edit_label__endpoint="$(__forgejo_api__label_endpoint "$1")" || return 1
+  __forgejo_edit_label__http_opts="$(__forgejo_api__http_opts "$__forgejo_edit_label__token")"
 
-  token="$(__forgejo_api__validate_token "$options")" || return 1
-  endpoint="$(__forgejo_api__label_endpoint "$options")" || return 1
-  http_opts="$(__forgejo_api__http_opts "$token")"
-
-  http_patch "$endpoint" "$edit_data" "$http_opts"
+  http_patch "$__forgejo_edit_label__endpoint" "$2" "$__forgejo_edit_label__http_opts"
 }
 
 # ── Repo discovery ───────────────────────────────────────────────────
@@ -433,32 +361,31 @@ Lists all non-archived repositories in the organization, handling pagination.
 
 Usage: forgejo_list_org_repos "$org_options"
 DOC
-function forgejo_list_org_repos() {
-  local options="$1"
-  local token endpoint http_opts
-  local page=1 limit=50 all_repos="[]"
+forgejo_list_org_repos() {
+  __forgejo_list_org_repos__page=1
+  __forgejo_list_org_repos__limit=50
+  __forgejo_list_org_repos__all_repos="[]"
 
-  token="$(__forgejo_api__validate_token "$options")" || return 1
-  endpoint="$(__forgejo_api__org_repos_endpoint "$options")" || return 1
-  http_opts="$(__forgejo_api__http_opts "$token")"
+  __forgejo_list_org_repos__token="$(__forgejo_api__validate_token "$1")" || return 1
+  __forgejo_list_org_repos__endpoint="$(__forgejo_api__org_repos_endpoint "$1")" || return 1
+  __forgejo_list_org_repos__http_opts="$(__forgejo_api__http_opts "$__forgejo_list_org_repos__token")"
 
   while true; do
-    local result filtered count
-    result="$(
-      http_get "${endpoint}?page=${page}&limit=${limit}" "$http_opts"
+    __forgejo_list_org_repos__result="$(
+      http_get "${__forgejo_list_org_repos__endpoint}?page=${__forgejo_list_org_repos__page}&limit=${__forgejo_list_org_repos__limit}" "$__forgejo_list_org_repos__http_opts"
     )" || return 1
 
-    filtered="$(@filter "$result" '.archived == false')"
-    all_repos="$(@concat "$all_repos" "$filtered")"
-    count="$(@len "$result")"
+    __forgejo_list_org_repos__filtered="$(@filter "$__forgejo_list_org_repos__result" '.archived == false')"
+    __forgejo_list_org_repos__all_repos="$(@concat "$__forgejo_list_org_repos__all_repos" "$__forgejo_list_org_repos__filtered")"
+    __forgejo_list_org_repos__count="$(@len "$__forgejo_list_org_repos__result")"
 
-    if (( count < limit )); then
+    if [ "$__forgejo_list_org_repos__count" -lt "$__forgejo_list_org_repos__limit" ]; then
       break
     fi
-    (( page++ ))
+    __forgejo_list_org_repos__page=$((__forgejo_list_org_repos__page + 1))
   done
 
-  echo "$all_repos"
+  echo "$__forgejo_list_org_repos__all_repos"
 }
 
 :<<'DOC'
@@ -469,83 +396,57 @@ Usage: forgejo_get_raw_file "$options" "$filepath"
 
   options must include .owner and .repo
 DOC
-function forgejo_get_raw_file() {
-  local options="$1" filepath="$2"
-  local token endpoint http_opts
+forgejo_get_raw_file() {
+  __forgejo_get_raw_file__token="$(__forgejo_api__validate_token "$1")" || return 1
+  __forgejo_get_raw_file__endpoint="$(__forgejo_api__raw_file_endpoint "$1" "$2")" || return 1
+  __forgejo_get_raw_file__http_opts="$(__forgejo_api__http_opts "$__forgejo_get_raw_file__token")"
 
-  token="$(__forgejo_api__validate_token "$options")" || return 1
-  endpoint="$(__forgejo_api__raw_file_endpoint "$options" "$filepath")" || return 1
-  http_opts="$(__forgejo_api__http_opts "$token")"
-
-  http_get "$endpoint" "$http_opts"
+  http_get "$__forgejo_get_raw_file__endpoint" "$__forgejo_get_raw_file__http_opts"
 }
 
-function __forgejo_api__org_repos_endpoint() {
-  local options="$1"
-  local org endpoint
-
-  org="$(@get "$options" '.org')"
-  if [[ -z "$org" ]]; then
+__forgejo_api__org_repos_endpoint() {
+  if [ -z "$(@get "$1" '.org')" ]; then
     error "Cannot format org repos endpoint. Missing org."
     return 1
   fi
 
-  endpoint="${__forgejo_api__BASE}${__forgejo_api__ORG_REPOS_ENDPOINT}"
-  endpoint="${endpoint//:org:/$org}"
-  echo "$endpoint"
+  __forgejo_api__render_endpoint "$__forgejo_api__ORG_REPOS_ENDPOINT" "$1"
 }
 
-function __forgejo_api__raw_file_endpoint() {
-  local options="$1" filepath="$2"
-  local owner repo endpoint
-
-  owner="$(@get "$options" '.owner')"
-  repo="$(@get "$options" '.repo')"
-
-  if [[ -z "$owner" || -z "$repo" ]]; then
+__forgejo_api__raw_file_endpoint() {
+  if [ -z "$(@get "$1" '.owner')" ] || [ -z "$(@get "$1" '.repo')" ]; then
     error "Cannot format raw file endpoint. Missing owner or repo."
     return 1
   fi
 
-  endpoint="${__forgejo_api__BASE}${__forgejo_api__RAW_FILE_ENDPOINT}"
-  endpoint="${endpoint//:owner:/$owner}"
-  endpoint="${endpoint//:repo:/$repo}"
-  endpoint="${endpoint//:filepath:/$filepath}"
-  echo "$endpoint"
+  __forgejo_api__render_endpoint "$__forgejo_api__RAW_FILE_ENDPOINT" "$(@set "$1" '.filepath' "$2")"
 }
 
 # ── PR-context comment helpers ───────────────────────────────────────
 
-function __forgejo_api__normalize_pr_options() {
-  local options="$1"
-  local pr_num issue_num chosen owner repo
+__forgejo_api__normalize_pr_options() {
+  __forgejo_api__normalize_pr_options__pr_num="$(@get "$1" '.pr_number' '')"
+  __forgejo_api__normalize_pr_options__issue_num="$(@get "$1" '.issue_number' '')"
 
-  pr_num="$(@get "$options" '.pr_number' '')"
-  issue_num="$(@get "$options" '.issue_number' '')"
+  __forgejo_api__normalize_pr_options__chosen="$__forgejo_api__normalize_pr_options__pr_num"
+  [ -z "$__forgejo_api__normalize_pr_options__chosen" ] && __forgejo_api__normalize_pr_options__chosen="$__forgejo_api__normalize_pr_options__issue_num"
 
-  chosen="$pr_num"
-  [[ -z "$chosen" ]] && chosen="$issue_num"
+  __forgejo_api__normalize_pr_options__owner="$(@get "$1" '.owner' '')"
+  __forgejo_api__normalize_pr_options__repo="$(@get "$1" '.repo' '')"
+  [ -z "$__forgejo_api__normalize_pr_options__owner" ] && __forgejo_api__normalize_pr_options__owner="$(manifest_get org 2>/dev/null || echo '')"
+  [ -z "$__forgejo_api__normalize_pr_options__repo" ] && __forgejo_api__normalize_pr_options__repo="$(manifest_get repo 2>/dev/null || echo '')"
 
-  owner="$(@get "$options" '.owner' '')"
-  repo="$(@get "$options" '.repo' '')"
-  [[ -z "$owner" ]] && owner="$(manifest_get org 2>/dev/null || echo '')"
-  [[ -z "$repo" ]]  && repo="$(manifest_get repo 2>/dev/null || echo '')"
-
-  @set "$options" \
-    '.pr_number'    "$chosen" \
-    '.issue_number' "$chosen" \
-    '.owner'        "$owner" \
-    '.repo'         "$repo"
+  @set "$1" \
+    '.pr_number'    "$__forgejo_api__normalize_pr_options__chosen" \
+    '.issue_number' "$__forgejo_api__normalize_pr_options__chosen" \
+    '.owner'        "$__forgejo_api__normalize_pr_options__owner" \
+    '.repo'         "$__forgejo_api__normalize_pr_options__repo"
 }
 
-function forgejo_list_pr_comments() {
-  local options="$1"
-  options="$(__forgejo_api__normalize_pr_options "$options")"
-  forgejo_list_comments "$options"
+forgejo_list_pr_comments() {
+  forgejo_list_comments "$(__forgejo_api__normalize_pr_options "$1")"
 }
 
-function forgejo_create_pr_comment() {
-  local options="$1" body="$2"
-  options="$(__forgejo_api__normalize_pr_options "$options")"
-  forgejo_create_comment "$options" "$body"
+forgejo_create_pr_comment() {
+  forgejo_create_comment "$(__forgejo_api__normalize_pr_options "$1")" "$2"
 }

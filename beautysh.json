@@ -9,6 +9,7 @@
     "lib/cursor/api.sh",
     "lib/forge/api.sh",
     "lib/forge/base.sh",
+    "lib/forgejo/api.sh",
     "lib/git/api.sh",
     "lib/github/api.sh",
     "lib/homebrew/api.sh",
