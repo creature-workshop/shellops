@@ -31,7 +31,7 @@ DOC
 
 import \
   "$SHELLOPS_DIR/lib/testing/api.sh" \
-  "$SHELLOPS_DIR/lib/areas.api.sh" \
+  "$SHELLOPS_DIR/lib/areas/api.sh" \
   "$SHELLOPS_DIR/lib/http/api.sh"
 
 :<<'DOC'
