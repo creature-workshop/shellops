@@ -1,0 +1,21 @@
+# Run the tests impacted by the code review (MR pipelines only).
+#
+# Reads the area/* labels that shellops/labels/apply applied to the review,
+# resolves the per-suite test files for those areas, and dispatches each suite
+# to its framework runner. Runs in the validation stage after the linting stage
+# where labels are applied; `needs` waits for that job so the label set is in
+# place (it is allow_failure, so this still runs if it failed).
+#
+# This GATES: a failing impacted test fails the pipeline, matching the full
+# bats job (shellops/shell/test). A repo with no `areas` block in its manifest
+# is a clean no-op.
+
+"shellops/testing/impacted":
+  extends:
+    - .shellops
+    - .rules--mr
+  stage: validation
+  needs:
+    - "shellops/labels/apply"
+  script:
+    - cli/run-impacted-tests

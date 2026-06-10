@@ -191,3 +191,82 @@ make_file() {
   assert_success
   assert_output ""
 }
+
+# ==========================================================================
+# cargo_suite_schema / cargo_suite_defaults (contract: self-describing plugin)
+# ==========================================================================
+
+@test "suite_schema: pins the runner const and exposes no glob (package-based)" {
+  local frag
+  frag="$(cargo_suite_schema)"
+  assert_equal "$(@get "$frag" '.properties.runner.const')" "cargo"
+  assert_equal "$(@get "$frag" '.additionalProperties')" "false"
+  # Cargo selects by package, not file glob: it must NOT expose bats's layout.
+  assert_equal "$(@get "$frag" '.properties.glob' 'absent')" "absent"
+  assert_equal "$(@get "$frag" '.properties.root' 'absent')" "absent"
+}
+
+@test "suite_defaults: a bare cargo suite gathers Rust sources for the package walk" {
+  local d
+  d="$(cargo_suite_defaults)"
+  assert_equal "$(@get "$d" '.runner')" "cargo"
+  assert_equal "$(@get "$d" '.glob')" "*.rs"
+  assert_equal "$(printf '%s' "$d" | jq -c '.discovery')" '["crate"]'
+}
+
+@test "suite_schema: discovery enum is cargo's own package-based strategy (crate), not the universal set" {
+  local frag
+  frag="$(cargo_suite_schema)"
+  # The fragment names only cargo's idiosyncratic strategy; the universal set
+  # (colocate/stem/default) is injected by the composer, not re-enumerated here.
+  assert_equal "$(printf '%s' "$frag" | jq -c '.properties.discovery.items.enum')" '["crate"]'
+}
+
+# ==========================================================================
+# cargo_discover ("crate" strategy)
+# ==========================================================================
+
+@test "discover: crate gathers the area's Rust sources that belong to a package" {
+  make_crate "crates/foo" "foo"
+  make_crate "crates/bar" "bar"
+
+  run cargo_discover "crate" '["crates"]' '["*.rs"]' '[]'
+  assert_success
+  assert_output '["crates/bar/src/lib.rs","crates/foo/src/lib.rs"]'
+}
+
+@test "discover: crate drops sources that resolve to no package" {
+  make_crate "crates/foo" "foo"
+  make_file "docs/notes.rs"
+
+  run cargo_discover "crate" '["crates","docs"]' '["*.rs"]' '[]'
+  assert_success
+  assert_output '["crates/foo/src/lib.rs"]'
+}
+
+@test "discover: crate honors the exclude patterns" {
+  make_crate "crates/foo" "foo"
+  make_file "crates/foo/src/generated.rs"
+
+  run cargo_discover "crate" '["crates"]' '["*.rs"]' '["generated.rs"]'
+  assert_success
+  assert_output '["crates/foo/src/lib.rs"]'
+}
+
+@test "discover: an unknown strategy yields an empty array" {
+  make_crate "crates/foo" "foo"
+
+  run cargo_discover "stem" '["crates"]' '["*.rs"]' '[]'
+  assert_success
+  assert_output '[]'
+}
+
+@test "attach_tests: a cargo suite resolves its area's crate sources via crate discovery" {
+  make_crate "crates/foo" "foo"
+
+  local suites='{"cargo":{"runner":"cargo","glob":"*.rs","discovery":["crate"]}}'
+
+  run testing_attach_tests '{"rust":{"paths":["crates"]}}' "$suites"
+  assert_success
+  assert_equal "$(jq -c '.rust.tests.cargo' <<< "$output")" '["crates/foo/src/lib.rs"]'
+}

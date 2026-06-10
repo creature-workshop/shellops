@@ -23,6 +23,7 @@
     "lib/releases/api.sh",
     "lib/markdown/api.sh",
     "lib/testing/frameworks/bats/api.sh",
+    "lib/testing/dispatch.sh",
     "lib/labels/apply.sh",
     "lib/rust/api.sh",
     "lib/string/api.sh",

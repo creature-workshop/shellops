@@ -131,3 +131,31 @@ write_fixture() {
   assert_failure
   assert_output --partial "no test directory"
 }
+
+# ==========================================================================
+# bats_suite_schema / bats_suite_defaults (contract: self-describing plugin)
+# ==========================================================================
+
+@test "suite_schema: pins the runner const, allows root/glob/exclude, names no discovery of its own" {
+  local frag
+  frag="$(bats_suite_schema)"
+  assert_equal "$(@get "$frag" '.properties.runner.const')" "bats"
+  assert_equal "$(@get "$frag" '.additionalProperties')" "false"
+  assert_equal "$(@get "$frag" '.properties.root.type')" "string"
+  # glob and exclude each accept a single pattern or an array of patterns.
+  assert_equal "$(printf '%s' "$frag" | jq -c '.properties.glob.oneOf | map(.type)')" '["string","array"]'
+  assert_equal "$(printf '%s' "$frag" | jq -c '.properties.exclude.oneOf | map(.type)')" '["string","array"]'
+  # bats contributes no discovery strategies of its own; the universal set is
+  # injected into every runner's enum by the composer, so the bare fragment
+  # names none.
+  assert_equal "$(@get "$frag" '.properties.discovery' 'absent')" "absent"
+}
+
+@test "suite_defaults: a bare bats suite resolves to its file/glob conventions" {
+  local d
+  d="$(bats_suite_defaults)"
+  assert_equal "$(@get "$d" '.runner')" "bats"
+  assert_equal "$(@get "$d" '.root')" "test"
+  assert_equal "$(@get "$d" '.glob')" "*.bats"
+  assert_equal "$(printf '%s' "$d" | jq -c '.discovery')" '["colocate","stem"]'
+}

@@ -1,0 +1,271 @@
+#!/usr/bin/env bats
+
+setup() {
+  load helpers/setup.bash
+
+  import "$SHELLOPS_DIR/lib/testing/dispatch.sh"
+
+  TEST_TMP="$(mktemp -d)"
+  export TEST_TMP
+  export AAA_LOG="$TEST_TMP/aaa.log"
+  export BBB_LOG="$TEST_TMP/bbb.log"
+  export AAA_RC=0
+  export BBB_RC=0
+
+  # Stub adapters register fresh in every test's subshell (adapter.sh is
+  # re-source-safe, so the registry starts empty here).
+  testing_adapter_registered aaa || testing_register_adapter aaa
+  testing_adapter_registered bbb || testing_register_adapter bbb
+  testing_adapter_registered ddd || testing_register_adapter ddd
+}
+
+teardown() {
+  rm -rf "${TEST_TMP:-}" "${TEST_PROJ:-}"
+  return 0
+}
+
+setup_proj() {
+  TEST_PROJ="$(mktemp -d)"
+  export PROJ="$TEST_PROJ"
+}
+
+make_file() {
+  local path="$1"
+  mkdir -p "$TEST_PROJ/$(dirname "$path")"
+  touch "$TEST_PROJ/$path"
+}
+
+set_review_context() {
+  export FORGE_REVIEW_IID="$1"
+  export FORGE_API_URL="https://forge.example.com/api/v4"
+  export FORGE_PROJECT_ID="3"
+  export FORGE_TOKEN="secret-token"
+}
+
+set_review_context_without_token() {
+  export FORGE_REVIEW_IID="$1"
+  export FORGE_API_URL="https://forge.example.com/api/v4"
+  export FORGE_PROJECT_ID="3"
+  unset FORGE_TOKEN GITLAB_TOKEN FORGE_PR_TOKEN CI_JOB_TOKEN
+}
+
+# Stub adapters that record the files they were handed and return a controllable
+# exit code, so routing and exit-code aggregation are testable without a real run.
+# Their fragments allow the bats-style root/glob/discovery overrides so the
+# run_impacted fixtures (which set those fields explicitly) validate; their
+# defaults are empty so an explicit manifest config passes through unchanged.
+aaa_run_selected() { printf '%s\n' "$*" >> "$AAA_LOG"; return "${AAA_RC:-0}"; }
+aaa_run_all() { :; }
+aaa_suite_schema() { __stub_suite_schema aaa; }
+aaa_suite_defaults() { echo '{}'; }
+
+bbb_run_selected() { printf '%s\n' "$*" >> "$BBB_LOG"; return "${BBB_RC:-0}"; }
+bbb_run_all() { :; }
+bbb_suite_schema() { __stub_suite_schema bbb; }
+bbb_suite_defaults() { echo '{}'; }
+
+# A runner that owns its layout DEFAULTS, so a runner-only manifest suite still
+# resolves: a bare { "runner": "ddd" } picks up these root/glob/discovery values.
+ddd_run_selected() { printf '%s\n' "$*" >> "$AAA_LOG"; return "${AAA_RC:-0}"; }
+ddd_run_all() { :; }
+ddd_suite_schema() { __stub_suite_schema ddd; }
+ddd_suite_defaults() { echo '{"runner":"ddd","root":"test","glob":"*.bats","discovery":["stem"]}'; }
+
+# A permissive-but-discriminated fragment for a stub runner: pins runner via
+# const, allows root/glob/discovery overrides, rejects everything else.
+__stub_suite_schema() {
+  printf '%s' '{
+    "type": "object",
+    "required": ["runner"],
+    "properties": {
+      "runner": { "const": "'"$1"'" },
+      "root": { "type": "string" },
+      "glob": { "type": "string" },
+      "discovery": { "type": "array", "items": { "type": "string" } }
+    },
+    "additionalProperties": false
+  }'
+}
+
+# ==========================================================================
+# testing_areas_from_labels
+# ==========================================================================
+
+@test "areas_from_labels: keeps area/* labels, strips prefix, sorts, dedupes" {
+  run testing_areas_from_labels '["area/lib","type/feature","area/cli","area/lib"]'
+  assert_success
+  assert_output '["cli","lib"]'
+}
+
+@test "areas_from_labels: no area labels yields an empty array" {
+  run testing_areas_from_labels '["type/feature","quality/test"]'
+  assert_success
+  assert_output '[]'
+}
+
+# ==========================================================================
+# testing_dispatch_selected
+# ==========================================================================
+
+@test "dispatch_selected: routes each suite to its declared runner with its files" {
+  local selected='{"unit":["test/a.bats","test/b.bats"],"crate":["engine/x.rs"]}'
+  local suites='{"unit":{"runner":"aaa"},"crate":{"runner":"bbb"}}'
+
+  run testing_dispatch_selected "$selected" "$suites"
+  assert_success
+  assert_equal "$(cat "$AAA_LOG")" "test/a.bats test/b.bats"
+  assert_equal "$(cat "$BBB_LOG")" "engine/x.rs"
+}
+
+@test "dispatch_selected: runner defaults to the suite name when unconfigured" {
+  local selected='{"aaa":["test/a.bats"]}'
+
+  run testing_dispatch_selected "$selected" '{}'
+  assert_success
+  assert_equal "$(cat "$AAA_LOG")" "test/a.bats"
+}
+
+@test "dispatch_selected: a failing suite fails the overall result but others still run" {
+  export AAA_RC=1
+  local selected='{"unit":["test/a.bats"],"crate":["engine/x.rs"]}'
+  local suites='{"unit":{"runner":"aaa"},"crate":{"runner":"bbb"}}'
+
+  run testing_dispatch_selected "$selected" "$suites"
+  assert_failure
+  assert_equal "$(cat "$BBB_LOG")" "engine/x.rs"
+}
+
+@test "dispatch_selected: an empty selection is a no-op" {
+  run testing_dispatch_selected '{}' '{}'
+  assert_success
+  [ ! -f "$AAA_LOG" ]
+}
+
+@test "dispatch_selected: a suite with no files is skipped" {
+  local selected='{"unit":[]}'
+
+  run testing_dispatch_selected "$selected" '{"unit":{"runner":"aaa"}}'
+  assert_success
+  [ ! -f "$AAA_LOG" ]
+}
+
+@test "dispatch_selected: an unregistered adapter fails with a clear error" {
+  local selected='{"weird":["test/a.bats"]}'
+
+  run testing_dispatch_selected "$selected" '{"weird":{"runner":"ghost"}}'
+  assert_failure
+  assert_output --partial "not registered"
+}
+
+# ==========================================================================
+# testing_area_names_from_review
+# ==========================================================================
+
+@test "area_names_from_review: no review in context yields an empty array" {
+  unset FORGE_REVIEW_IID CI_MERGE_REQUEST_IID
+
+  run testing_area_names_from_review
+  assert_success
+  assert_line --partial "no code review in context"
+  assert_line '[]'
+}
+
+@test "area_names_from_review: reads the review's area/* labels via the fetch seam" {
+  set_review_context "42"
+  __testing_dispatch__fetch_labels() { echo '["area/lib","type/feature","area/cli"]'; }
+
+  run testing_area_names_from_review
+  assert_success
+  assert_line '["cli","lib"]'
+}
+
+@test "area_names_from_review: errors when a token is missing but a review is in context" {
+  set_review_context_without_token "42"
+
+  run testing_area_names_from_review
+  assert_failure
+  assert_output --partial "cannot read review labels"
+}
+
+# ==========================================================================
+# testing_run_impacted (filesystem resolve + dispatch, no network)
+# ==========================================================================
+
+@test "run_impacted: resolves areas to per-suite tests and dispatches them" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "areas": { "source": "lib", "depth": 1,
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["stem"] } } } }
+JSON
+
+  run testing_run_impacted '["alpha"]'
+  assert_success
+  assert_equal "$(cat "$AAA_LOG")" "test/one.bats"
+}
+
+@test "run_impacted: a runner-only suite resolves using the runner's defaults" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "areas": { "source": "lib", "depth": 1,
+  "suites": { "unit": { "runner": "ddd" } } } }
+JSON
+
+  run testing_run_impacted '["alpha"]'
+  assert_success
+  assert_equal "$(cat "$AAA_LOG")" "test/one.bats"
+}
+
+@test "run_impacted: an override is honored over the runner default" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "spec/one.bats"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "areas": { "source": "lib", "depth": 1,
+  "suites": { "unit": { "runner": "ddd", "root": "spec" } } } }
+JSON
+
+  run testing_run_impacted '["alpha"]'
+  assert_success
+  assert_equal "$(cat "$AAA_LOG")" "spec/one.bats"
+}
+
+@test "run_impacted: a suite naming an unknown runner is rejected" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "areas": { "source": "lib", "depth": 1,
+  "suites": { "unit": { "runner": "ghost" } } } }
+JSON
+
+  run testing_run_impacted '["alpha"]'
+  assert_failure
+  assert_output --partial "invalid areas.suites config"
+}
+
+@test "run_impacted: no areas config is a clean no-op" {
+  setup_proj
+  echo '{}' > "$TEST_PROJ/manifest.json"
+
+  run testing_run_impacted '["alpha"]'
+  assert_success
+  assert_output --partial "no areas config"
+  [ ! -f "$AAA_LOG" ]
+}
+
+@test "run_impacted: an area with no matching tests runs nothing" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "areas": { "source": "lib", "depth": 1,
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["stem"] } } } }
+JSON
+
+  run testing_run_impacted '["alpha"]'
+  assert_success
+  assert_output --partial "no impacted tests"
+  [ ! -f "$AAA_LOG" ]
+}

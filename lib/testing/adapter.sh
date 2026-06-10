@@ -6,9 +6,29 @@ and only behind a tiny contract.
 
 An adapter is a set of namespaced functions that know how to run one test
 framework. It is identified by an id (e.g. "bats", "gotest") and must implement
-the contract: for id <X>, the functions <X>_run_selected <file>... and
-<X>_run_all. The contract is a single declared list of suffixes, so growing it
-is a one-line change here rather than edits scattered across forwarders.
+the contract: for id <X>, the functions
+
+  <X>_run_selected <file>...   run the named test files
+  <X>_run_all                  run the whole suite
+  <X>_suite_schema             print this runner's suite-config JSON Schema
+                               fragment (pins runner via const, declares its
+                               override fields, additionalProperties:false)
+  <X>_suite_defaults           print this runner's default suite config (the
+                               effective resolver layout: runner/root/glob/
+                               discovery or whatever the runner consumes)
+  <X>_discover                 (optional) implement runner-specific discovery
+                               strategies; only runners with non-universal
+                               strategies (e.g. cargo's "crate") provide it
+
+The contract is a single declared list of suffixes, so growing it is a one-line
+change here rather than edits scattered across forwarders.
+
+The two schema members make every runner a self-describing plugin: it owns its
+layout DEFAULTS (suite_defaults), the manifest-facing OVERRIDE surface and its
+VALIDATION (suite_schema). The core manifest schema no longer hard-codes any
+runner's layout; the effective `suites` schema is COMPOSED from the registered
+runners' fragments as a discriminated union keyed on `runner` (see
+testing_suites_schema). Adding a framework needs zero edits to the core schema.
 
 Unlike a single-select dispatcher, this is a registry: many adapters register at
 once (no global "active backend" env var), they live inside this module, and the
@@ -18,7 +38,12 @@ DOC
 
 # The adapter contract: every registered adapter <id> must define a function
 # named <id>_<suffix> for each suffix in this struct array.
-__testing_adapter__CONTRACT="${__testing_adapter__CONTRACT:-$(@arr run_selected run_all)}"
+__testing_adapter__CONTRACT="${__testing_adapter__CONTRACT:-$(@arr run_selected run_all suite_schema suite_defaults)}"
+
+# Co-located caller that folds the per-runner fragments into one discriminated-
+# union schema document via the jsonschema module's general primitive, resolved
+# under $SHELLOPS_DIR.
+__testing_adapter__SUITES_SCHEMA="$SHELLOPS_DIR/lib/testing/suites_schema.jq"
 
 # Registry of adapter ids as a struct string array.
 __testing_adapter__REGISTRY="${__testing_adapter__REGISTRY:-$(@arr)}"
@@ -117,4 +142,67 @@ __testing_adapter__missing_fn() {
 DOC
 __testing_adapter__id_eq() {
   [ "$(@unwrap "$1")" = "$2" ]
+}
+
+:<<'DOC'
+Prints a runner's default suite config -- the effective resolver layout it runs
+with when a manifest sets no overrides. Falls back to "{}" for an unknown runner
+(or one that predates the contract), so dispatch can overlay manifest overrides
+uniformly and let the later registration check report a genuinely missing runner.
+
+Usage: testing_suite_defaults "<runner>"
+DOC
+testing_suite_defaults() {
+  if command -v "${1}_suite_defaults" >/dev/null 2>&1; then
+    "${1}_suite_defaults"
+  else
+    @obj
+  fi
+}
+
+:<<'DOC'
+Composes the registered runners' suite-config fragments into ONE discriminated-
+union JSON Schema document for the manifest's `areas.suites` entries.
+
+Each suite value must be an object carrying a `runner` drawn from the registered
+runners (a base-layer enum, so an unknown runner yields a clean error) and must
+match exactly one runner's fragment. The fragments pin `runner` via const and
+set additionalProperties:false, so the const makes the oneOf branches mutually
+exclusive and each runner rejects another runner's fields. The fragments are
+inlined into the oneOf (not $ref'd out) so the in-repo validator -- which
+resolves only same-document refs -- enforces them wherever the block is embedded.
+
+Usage: testing_suites_schema
+DOC
+testing_suites_schema() {
+  __testing_suites_schema__fragments="$(@reduce \
+    __testing_adapter__collect_fragment "$(testing_adapter_ids)" "$(@obj)")"
+  @jq "$__testing_adapter__SUITES_SCHEMA" "$__testing_suites_schema__fragments"
+}
+
+:<<'DOC'
+@reduce callback: sets acc.<id> to runner <id>'s suite-config fragment.
+
+  $1 acc (object)   $2 id (wrapped)
+DOC
+__testing_adapter__collect_fragment() {
+  __testing_adapter__collect_fragment__id="$(@unwrap "$2")"
+  @set "$1" ".\"$__testing_adapter__collect_fragment__id\"" \
+    "$("${__testing_adapter__collect_fragment__id}_suite_schema")"
+}
+
+:<<'DOC'
+Validates a manifest `areas.suites` object against the composed schema (the
+registered-runner universe is the source of truth). Returns 0 when valid, 1 with
+a diagnostic on stderr otherwise.
+
+Usage: testing_validate_suites "$suites"
+DOC
+testing_validate_suites() {
+  __testing_validate_suites__file="$(mktemp)"
+  testing_suites_schema > "$__testing_validate_suites__file"
+  @validate "$1" "$__testing_validate_suites__file"
+  __testing_validate_suites__rc=$?
+  rm -f "$__testing_validate_suites__file"
+  return "$__testing_validate_suites__rc"
 }
