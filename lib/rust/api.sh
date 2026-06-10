@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/sh
 
 import "$SHELLOPS_DIR/lib/cargo/api.sh"
 
@@ -11,28 +11,28 @@ DOC
 
 # ── Toolchain setup ──────────────────────────────────────────────────
 
-function rust_setup() {
-  local toolchain="${1:-stable}"
-  shift || true
-
-  local components=("$@")
+rust_setup() {
+  __rust_setup__toolchain="${1:-stable}"
+  if [ "$#" -gt 0 ]; then
+    shift
+  fi
 
   __rust__ensure_path
-  __rust__ensure_rustup "$toolchain" "${components[@]}"
+  __rust__ensure_rustup "$__rust_setup__toolchain" "$@"
 
-  rustup default "$toolchain"
+  rustup default "$__rust_setup__toolchain"
   rustup show
   log "rust $(rustc --version) ready"
 }
 
-function __rust__ensure_path() {
-  local cargo_bin="${CARGO_HOME:-$HOME/.cargo}/bin"
+__rust__ensure_path() {
+  __rust__ensure_path__cargo_bin="${CARGO_HOME:-$HOME/.cargo}/bin"
 
-  if [[ -n "${GITHUB_PATH:-}" ]]; then
-    echo "$cargo_bin" >> "$GITHUB_PATH"
+  if [ -n "${GITHUB_PATH:-}" ]; then
+    echo "$__rust__ensure_path__cargo_bin" >> "$GITHUB_PATH"
   fi
 
-  export PATH="$cargo_bin:$PATH"
+  export PATH="$__rust__ensure_path__cargo_bin:$PATH"
 }
 
 : <<'DOC'
@@ -44,36 +44,37 @@ current shell and in any action that sources this helper at startup.
 
   rust_prepare_cargo
 DOC
-function rust_prepare_cargo() {
+rust_prepare_cargo() {
   rust_source_cargo_env
   __rust__ensure_path
 }
 
-function rust_source_cargo_env() {
-  local cargo_env="${CARGO_HOME:-$HOME/.cargo}/env"
-  [[ -f "$cargo_env" ]] || return 0
+rust_source_cargo_env() {
+  __rust_source_cargo_env__cargo_env="${CARGO_HOME:-$HOME/.cargo}/env"
+  [ -f "$__rust_source_cargo_env__cargo_env" ] || return 0
   # shellcheck disable=SC1091
-  source "$cargo_env"
+  . "$__rust_source_cargo_env__cargo_env"
 }
 
-function rust_install_rustup() {
-  local version="${1:-}"
-  shift || true
+rust_install_rustup() {
+  __rust_install_rustup__version="${1:-}"
+  if [ "$#" -gt 0 ]; then
+    shift
+  fi
 
-  local installer
-  installer="$(curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs)"
+  __rust_install_rustup__installer="$(curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs)"
 
-  if [[ -n "$version" ]]; then
-    RUSTUP_VERSION="$version" sh -c "$installer" -- "$@"
+  if [ -n "$__rust_install_rustup__version" ]; then
+    RUSTUP_VERSION="$__rust_install_rustup__version" sh -c "$__rust_install_rustup__installer" -- "$@"
   else
-    sh -c "$installer" -- "$@"
+    sh -c "$__rust_install_rustup__installer" -- "$@"
   fi
 
   rust_source_cargo_env
   __rust__ensure_path
 }
 
-function rust_uninstall_rustup() {
+rust_uninstall_rustup() {
   rust_source_cargo_env
 
   if command -v rustup >/dev/null 2>&1; then
@@ -81,134 +82,139 @@ function rust_uninstall_rustup() {
   fi
 }
 
-function __rust__ensure_rustup() {
-  local toolchain="$1"
+__rust__ensure_rustup() {
+  __rust__ensure_rustup__toolchain="$1"
   shift
 
-  if command -v rustup &>/dev/null; then
-    __rust__install_toolchain "$toolchain" "$@"
+  if command -v rustup >/dev/null 2>&1; then
+    __rust__install_toolchain "$__rust__ensure_rustup__toolchain" "$@"
     return
   fi
 
-  __rust__install_rustup_toolchain "$toolchain" "$@"
+  __rust__install_rustup_toolchain "$__rust__ensure_rustup__toolchain" "$@"
 }
 
-function __rust__install_rustup_toolchain() {
-  local toolchain="$1"
+__rust__install_rustup_toolchain() {
+  __rust__install_rustup_toolchain__toolchain="$1"
   shift
 
-  local args=(-y --default-toolchain "$toolchain" --profile minimal)
-  local component
+  # Render the components as "-c <name>" installer flags via a templated
+  # @join. Component names are single tokens, so the word split is safe.
+  __rust__install_rustup_toolchain__flags="$(@join "$(@arr "$@")" " " '"-c \(.)"')"
 
-  for component in "$@"; do
-    args+=(-c "$component")
-  done
-
-  rust_install_rustup "" "${args[@]}"
+  # shellcheck disable=SC2086
+  rust_install_rustup "" -y --default-toolchain "$__rust__install_rustup_toolchain__toolchain" --profile minimal $__rust__install_rustup_toolchain__flags
 }
 
-function __rust__install_toolchain() {
-  local toolchain="$1"
+__rust__install_toolchain() {
+  __rust__install_toolchain__toolchain="$1"
   shift
 
-  local component
+  rustup toolchain install "$__rust__install_toolchain__toolchain" --profile minimal
 
-  rustup toolchain install "$toolchain" --profile minimal
+  @foreach __rust__add_component "$(@arr "$@")" "$__rust__install_toolchain__toolchain"
+}
 
-  for component in "$@"; do
-    rustup component add "$component" --toolchain "$toolchain"
-  done
+__rust__add_component() {
+  rustup component add "$(@unwrap "$1")" --toolchain "$2"
 }
 
 # ── Cargo operations ─────────────────────────────────────────────────
 
-function rust_fmt_check() {
+rust_fmt_check() {
   cargo fmt --all -- --check
 }
 
-function rust_clippy_workspace() {
+rust_clippy_workspace() {
   cargo clippy --workspace --all-targets --no-default-features -- -D warnings
 }
 
-function rust_test_workspace() {
+rust_test_workspace() {
   cargo test --workspace --no-default-features
 }
 
-function rust_coverage_workspace() {
-  local threshold="${1:-90}"
-  local tarpaulin_version="${RUST_TARPAULIN_VERSION:-0.35.4}"
+rust_coverage_workspace() {
+  __rust_coverage_workspace__threshold="${1:-90}"
+  __rust_coverage_workspace__tarpaulin_version="${RUST_TARPAULIN_VERSION:-0.35.4}"
 
-  rust_cargo_install_locked cargo-tarpaulin "$tarpaulin_version"
-  cargo tarpaulin --engine llvm --workspace --no-default-features --branch --fail-under "$threshold" --out xml
+  rust_cargo_install_locked cargo-tarpaulin "$__rust_coverage_workspace__tarpaulin_version"
+  cargo tarpaulin --engine llvm --workspace --no-default-features --branch --fail-under "$__rust_coverage_workspace__threshold" --out xml
 }
 
-function rust_fuzz_check() {
-  local project_dir="${1:?usage: rust_fuzz_check <project-dir> <target>}"
-  local target="${2:?usage: rust_fuzz_check <project-dir> <target>}"
+rust_fuzz_check() {
+  __rust_fuzz_check__project_dir="${1:?usage: rust_fuzz_check <project-dir> <target>}"
+  __rust_fuzz_check__target="${2:?usage: rust_fuzz_check <project-dir> <target>}"
 
   rust_install_cargo_fuzz
   (
-    cd "$project_dir" || exit
-    cargo +nightly fuzz check "$target"
+    cd "$__rust_fuzz_check__project_dir" || exit
+    cargo +nightly fuzz check "$__rust_fuzz_check__target"
   )
 }
 
-function rust_fuzz_replay() {
-  local project_dir="${1:?usage: rust_fuzz_replay <project-dir> <target>}"
-  local target="${2:?usage: rust_fuzz_replay <project-dir> <target>}"
+rust_fuzz_replay() {
+  __rust_fuzz_replay__project_dir="${1:?usage: rust_fuzz_replay <project-dir> <target>}"
+  __rust_fuzz_replay__target="${2:?usage: rust_fuzz_replay <project-dir> <target>}"
 
   rust_install_cargo_fuzz
   (
-    cd "$project_dir" || exit
-    cargo +nightly fuzz run "$target" -- -runs=0
+    cd "$__rust_fuzz_replay__project_dir" || exit
+    cargo +nightly fuzz run "$__rust_fuzz_replay__target" -- -runs=0
   )
 }
 
-function rust_fuzz_explore() {
-  local project_dir="${1:?usage: rust_fuzz_explore <project-dir> <target> <seconds>}"
-  local target="${2:?usage: rust_fuzz_explore <project-dir> <target> <seconds>}"
-  local seconds="${3:?usage: rust_fuzz_explore <project-dir> <target> <seconds>}"
+rust_fuzz_explore() {
+  __rust_fuzz_explore__project_dir="${1:?usage: rust_fuzz_explore <project-dir> <target> <seconds>}"
+  __rust_fuzz_explore__target="${2:?usage: rust_fuzz_explore <project-dir> <target> <seconds>}"
+  __rust_fuzz_explore__seconds="${3:?usage: rust_fuzz_explore <project-dir> <target> <seconds>}"
 
-  rust_fuzz_validate_positive_integer "$seconds" "seconds"
+  rust_fuzz_validate_positive_integer "$__rust_fuzz_explore__seconds" "seconds"
   rust_install_cargo_fuzz
   (
-    cd "$project_dir" || exit
-    mkdir -p "fuzz/artifacts/$target" "fuzz/corpus/$target"
-    cargo +nightly fuzz run "$target" -- -max_total_time="$seconds"
+    cd "$__rust_fuzz_explore__project_dir" || exit
+    mkdir -p "fuzz/artifacts/$__rust_fuzz_explore__target" "fuzz/corpus/$__rust_fuzz_explore__target"
+    cargo +nightly fuzz run "$__rust_fuzz_explore__target" -- -max_total_time="$__rust_fuzz_explore__seconds"
   )
 }
 
-function rust_fuzz_explore_minutes() {
-  local project_dir="${1:?usage: rust_fuzz_explore_minutes <project-dir> <target> <minutes>}"
-  local target="${2:?usage: rust_fuzz_explore_minutes <project-dir> <target> <minutes>}"
-  local minutes="${3:?usage: rust_fuzz_explore_minutes <project-dir> <target> <minutes>}"
+rust_fuzz_explore_minutes() {
+  __rust_fuzz_explore_minutes__project_dir="${1:?usage: rust_fuzz_explore_minutes <project-dir> <target> <minutes>}"
+  __rust_fuzz_explore_minutes__target="${2:?usage: rust_fuzz_explore_minutes <project-dir> <target> <minutes>}"
+  __rust_fuzz_explore_minutes__minutes="${3:?usage: rust_fuzz_explore_minutes <project-dir> <target> <minutes>}"
 
-  rust_fuzz_validate_positive_integer "$minutes" "minutes"
-  rust_fuzz_explore "$project_dir" "$target" "$((minutes * 60))"
+  rust_fuzz_validate_positive_integer "$__rust_fuzz_explore_minutes__minutes" "minutes"
+  rust_fuzz_explore "$__rust_fuzz_explore_minutes__project_dir" "$__rust_fuzz_explore_minutes__target" "$((__rust_fuzz_explore_minutes__minutes * 60))"
 }
 
-function rust_fuzz_explore_minutes_nonblocking() {
-  local project_dir="${1:?usage: rust_fuzz_explore_minutes_nonblocking <project-dir> <target> <minutes>}"
-  local target="${2:?usage: rust_fuzz_explore_minutes_nonblocking <project-dir> <target> <minutes>}"
-  local minutes="${3:?usage: rust_fuzz_explore_minutes_nonblocking <project-dir> <target> <minutes>}"
+rust_fuzz_explore_minutes_nonblocking() {
+  __rust_fuzz_explore_minutes_nonblocking__project_dir="${1:?usage: rust_fuzz_explore_minutes_nonblocking <project-dir> <target> <minutes>}"
+  __rust_fuzz_explore_minutes_nonblocking__target="${2:?usage: rust_fuzz_explore_minutes_nonblocking <project-dir> <target> <minutes>}"
+  __rust_fuzz_explore_minutes_nonblocking__minutes="${3:?usage: rust_fuzz_explore_minutes_nonblocking <project-dir> <target> <minutes>}"
 
-  rust_fuzz_validate_positive_integer "$minutes" "minutes"
-  if ! rust_fuzz_explore_minutes "$project_dir" "$target" "$minutes"; then
+  rust_fuzz_validate_positive_integer "$__rust_fuzz_explore_minutes_nonblocking__minutes" "minutes"
+  if ! rust_fuzz_explore_minutes "$__rust_fuzz_explore_minutes_nonblocking__project_dir" "$__rust_fuzz_explore_minutes_nonblocking__target" "$__rust_fuzz_explore_minutes_nonblocking__minutes"; then
     log "Fuzz exploration exited non-zero; continuing so crash submission can collect artifacts."
   fi
 }
 
-function rust_fuzz_validate_positive_integer() {
-  local value="${1:?usage: rust_fuzz_validate_positive_integer <value> <label>}"
-  local label="${2:?usage: rust_fuzz_validate_positive_integer <value> <label>}"
+rust_fuzz_validate_positive_integer() {
+  __rust_fuzz_validate_positive_integer__value="${1:?usage: rust_fuzz_validate_positive_integer <value> <label>}"
+  __rust_fuzz_validate_positive_integer__label="${2:?usage: rust_fuzz_validate_positive_integer <value> <label>}"
 
-  if [[ ! "$value" =~ ^[0-9]+$ || "$value" -eq 0 ]]; then
-    error "Fuzz $label must be a positive integer: $value"
+  case "$__rust_fuzz_validate_positive_integer__value" in
+    *[!0-9]*|'')
+      error "Fuzz $__rust_fuzz_validate_positive_integer__label must be a positive integer: $__rust_fuzz_validate_positive_integer__value"
+      exit 1
+      ;;
+  esac
+
+  if [ "$__rust_fuzz_validate_positive_integer__value" -eq 0 ]; then
+    error "Fuzz $__rust_fuzz_validate_positive_integer__label must be a positive integer: $__rust_fuzz_validate_positive_integer__value"
     exit 1
   fi
 }
 
-function rust_install_cargo_fuzz() {
+rust_install_cargo_fuzz() {
   if rust_cargo_tool_installed cargo-fuzz; then
     return 0
   fi
@@ -226,58 +232,52 @@ function rust_install_cargo_fuzz() {
   CARGO_PROFILE_RELEASE_LTO=false cargo install cargo-fuzz
 }
 
-function rust_audit() {
+rust_audit() {
   rust_cargo_install_locked cargo-audit
   cargo audit
 }
 
-function rust_cargo_install_locked() {
-  local crate="${1:?usage: rust_cargo_install_locked <crate> [version]}"
-  local version="${2:-}"
-  local cargo_home="${CARGO_HOME:-$HOME/.cargo}"
-  local bin="$cargo_home/bin/$crate"
+rust_cargo_install_locked() {
+  __rust_cargo_install_locked__crate="${1:?usage: rust_cargo_install_locked <crate> [version]}"
+  __rust_cargo_install_locked__version="${2:-}"
 
-  if rust_cargo_tool_installed "$crate" "$version"; then
+  if rust_cargo_tool_installed "$__rust_cargo_install_locked__crate" "$__rust_cargo_install_locked__version"; then
     return 0
   fi
 
-  local -a install_args=(install "$crate" --locked)
-  if [[ -n "$version" ]]; then
-    install_args+=(--version "$version")
+  set -- install "$__rust_cargo_install_locked__crate" --locked
+  if [ -n "$__rust_cargo_install_locked__version" ]; then
+    set -- "$@" --version "$__rust_cargo_install_locked__version"
   fi
 
   # Release-profile LTO has segfaulted while building coverage tools on CI runners.
-  CARGO_PROFILE_RELEASE_LTO=false cargo "${install_args[@]}"
+  CARGO_PROFILE_RELEASE_LTO=false cargo "$@"
 }
 
-function rust_cargo_tool_installed() {
-  local crate="${1:?usage: rust_cargo_tool_installed <crate> [version]}"
-  local version="${2:-}"
-  local cargo_home="${CARGO_HOME:-$HOME/.cargo}"
-  local bin="$cargo_home/bin/$crate"
+rust_cargo_tool_installed() {
+  __rust_cargo_tool_installed__crate="${1:?usage: rust_cargo_tool_installed <crate> [version]}"
+  __rust_cargo_tool_installed__version="${2:-}"
+  __rust_cargo_tool_installed__bin="${CARGO_HOME:-$HOME/.cargo}/bin/$__rust_cargo_tool_installed__crate"
 
-  if [[ -x "$bin" ]]; then
-    __rust__cargo_tool_matches_version "$bin" "$version"
+  if [ -x "$__rust_cargo_tool_installed__bin" ]; then
+    __rust__cargo_tool_matches_version "$__rust_cargo_tool_installed__bin" "$__rust_cargo_tool_installed__version"
     return
   fi
 
-  if command -v "$crate" >/dev/null 2>&1; then
-    __rust__cargo_tool_matches_version "$crate" "$version"
+  if command -v "$__rust_cargo_tool_installed__crate" >/dev/null 2>&1; then
+    __rust__cargo_tool_matches_version "$__rust_cargo_tool_installed__crate" "$__rust_cargo_tool_installed__version"
     return
   fi
 
   return 1
 }
 
-function __rust__cargo_tool_matches_version() {
-  local tool="$1"
-  local version="${2:-}"
-
-  if [[ -z "$version" ]]; then
+__rust__cargo_tool_matches_version() {
+  if [ -z "${2:-}" ]; then
     return 0
   fi
 
-  "$tool" --version 2>/dev/null | grep -q "$version"
+  "$1" --version 2>/dev/null | grep -q "$2"
 }
 
 : <<'DOC'
@@ -287,12 +287,9 @@ Returns the platform-appropriate shared library filename for a given name.
   # => libgodot.so  (Linux)
   # => libgodot.dylib (macOS)
 DOC
-function rust_shared_lib_filename() {
-  local name="$1"
+rust_shared_lib_filename() {
   case "$(uname -s)" in
-    Darwin) echo "lib${name}.dylib" ;;
-    *)      echo "lib${name}.so" ;;
+    Darwin) echo "lib${1}.dylib" ;;
+    *)      echo "lib${1}.so" ;;
   esac
 }
-
-
