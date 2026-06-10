@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/sh
 
 import "$SHELLOPS_DIR/lib/shell_rc/api.sh"
 
@@ -20,7 +20,7 @@ Directory uv installs its own binary and `uv tool` shims into.
 Honors UV_INSTALL_DIR (also consumed by the official installer) and falls back
 to the XDG default the installer would otherwise pick.
 DOC
-function uv_bin_dir() {
+uv_bin_dir() {
   echo "${UV_INSTALL_DIR:-${XDG_BIN_HOME:-$HOME/.local/bin}}"
 }
 
@@ -34,10 +34,9 @@ rustup installer pattern.
   uv_install_uv
   uv_install_uv "0.11.19"
 DOC
-function uv_install_uv() {
-  local version="${1:-$UV_DEFAULT_VERSION}"
-  local install_dir
-  install_dir="$(uv_bin_dir)"
+uv_install_uv() {
+  __uv_install_uv__version="${1:-$UV_DEFAULT_VERSION}"
+  __uv_install_uv__install_dir="$(uv_bin_dir)"
 
   if command -v uv >/dev/null 2>&1; then
     log "uv $(uv --version) already installed"
@@ -45,10 +44,9 @@ function uv_install_uv() {
     return 0
   fi
 
-  local installer
-  installer="$(curl --proto '=https' --tlsv1.2 -fsSL "${UV_BASE_URL}/${version}/install.sh")"
+  __uv_install_uv__installer="$(curl --proto '=https' --tlsv1.2 -fsSL "${UV_BASE_URL}/${__uv_install_uv__version}/install.sh")"
 
-  UV_NO_MODIFY_PATH=1 UV_INSTALL_DIR="$install_dir" sh -c "$installer"
+  UV_NO_MODIFY_PATH=1 UV_INSTALL_DIR="$__uv_install_uv__install_dir" sh -c "$__uv_install_uv__installer"
 
   uv_ensure_path
   log "$(uv --version) ready"
@@ -59,7 +57,7 @@ Removes uv and everything it installed (managed Pythons, tools, cache).
 
   uv_uninstall_uv
 DOC
-function uv_uninstall_uv() {
+uv_uninstall_uv() {
   uv_ensure_path
 
   command -v uv >/dev/null 2>&1 || return 0
@@ -76,17 +74,16 @@ this is all that is needed for `command -v <tool>` to resolve.
 
   uv_ensure_path
 DOC
-function uv_ensure_path() {
-  local install_dir
-  install_dir="$(uv_bin_dir)"
+uv_ensure_path() {
+  __uv_ensure_path__install_dir="$(uv_bin_dir)"
 
-  export PATH="${install_dir}:${PATH}"
+  export PATH="${__uv_ensure_path__install_dir}:${PATH}"
 
-  if [[ -n "${GITHUB_PATH:-}" ]]; then
-    echo "$install_dir" >> "$GITHUB_PATH"
+  if [ -n "${GITHUB_PATH:-}" ]; then
+    echo "$__uv_ensure_path__install_dir" >> "$GITHUB_PATH"
   fi
 
   shell_rc_offer_line \
     "the uv tool bin directory" \
-    "export PATH=\"${install_dir}:\$PATH\""
+    "export PATH=\"${__uv_ensure_path__install_dir}:\$PATH\""
 }

@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/sh
 
 :<<'DOC'
 Common base for the forge adaptors (the bottom of the forge "sandwich"):
@@ -41,7 +41,7 @@ other backends ignore it.
 
 Usage: forge_new_release_options
 DOC
-function forge_new_release_options() {
+forge_new_release_options() {
   @set "{}" \
     '.owner'      "$(manifest_get org)" \
     '.repo'       "$(manifest_get repo)" \
@@ -63,7 +63,7 @@ backends ignore them.
 
 Usage: forge_new_upload_options
 DOC
-function forge_new_upload_options() {
+forge_new_upload_options() {
   @set "{}" \
     '.owner'      "$(manifest_get org)" \
     '.repo'       "$(manifest_get repo)" \
@@ -81,7 +81,7 @@ owner/repo from manifest.json.
 
 Usage: forge_new_pull_request_options
 DOC
-function forge_new_pull_request_options() {
+forge_new_pull_request_options() {
   @set "{}" \
     '.owner'     "$(manifest_get org)" \
     '.repo'      "$(manifest_get repo)" \
@@ -99,7 +99,7 @@ Default label options populated with owner/repo from manifest.json.
 
 Usage: forge_new_label_options
 DOC
-function forge_new_label_options() {
+forge_new_label_options() {
   @set "{}" \
     '.owner' "$(manifest_get org)" \
     '.repo'  "$(manifest_get repo)" \
@@ -111,7 +111,7 @@ Default org options for project discovery.
 
 Usage: forge_new_org_options
 DOC
-function forge_new_org_options() {
+forge_new_org_options() {
   @set '{}' \
     '.org'   "$(manifest_get org)" \
     '.token' ""

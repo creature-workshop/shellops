@@ -2,12 +2,12 @@
 
 :<<'DOC'
 Cursor Cloud Agents API client for launching and polling headless agents.
-Built on http_request from http.api.sh.
+Built on http_request from http/api.sh.
 
 API reference: https://cursor.com/docs-static/cloud-agents-openapi.yaml
 DOC
 
-import "$SHELLOPS_DIR/lib/http.api.sh"
+import "$SHELLOPS_DIR/lib/http/api.sh"
 
 __cursor_api__BASE="https://api.cursor.com"
 __cursor_api__AGENTS_ENDPOINT="/v0/agents"

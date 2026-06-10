@@ -1,0 +1,358 @@
+#!/bin/sh
+
+:<<'DOC'
+HTTP request primitives with retry and status-code classification.
+
+Behavior:
+  2xx → succeed, echo response body
+  4xx → fail immediately (client error, not retryable)
+  5xx → retry with escalating timeouts
+  curl error → warn and retry
+
+All functions echo the response body on success and return 1 on failure.
+DOC
+
+__http_api__RETRIES=3
+__http_api__COOLDOWN_SECS=1
+__http_api__TIMEOUT_STEP_SECS=2
+__http_api__LAST_HTTP_CODE=""
+__http_api__LAST_CURL_ERR=""
+
+__http_api__reset_failure_detail() {
+  __http_api__LAST_HTTP_CODE=""
+  __http_api__LAST_CURL_ERR=""
+}
+
+__http_api__format_failure_detail() {
+  __http_api__format_failure_detail__detail=""
+
+  if [ -n "${__http_api__LAST_HTTP_CODE:-}" ]; then
+    __http_api__format_failure_detail__detail="last status ${__http_api__LAST_HTTP_CODE}"
+  fi
+
+  if [ -n "${__http_api__LAST_CURL_ERR:-}" ]; then
+    if [ -n "$__http_api__format_failure_detail__detail" ]; then
+      __http_api__format_failure_detail__detail="${__http_api__format_failure_detail__detail}; curl: ${__http_api__LAST_CURL_ERR}"
+    else
+      __http_api__format_failure_detail__detail="curl: ${__http_api__LAST_CURL_ERR}"
+    fi
+  fi
+
+  if [ -n "$__http_api__format_failure_detail__detail" ]; then
+    printf ' (%s)' "$__http_api__format_failure_detail__detail"
+  fi
+}
+
+:<<'DOC'
+Convenience wrapper for GET requests.
+
+Usage:
+  http_get "$url"
+  http_get "$url" '{"auth":"Bearer x"}'
+DOC
+http_get() {
+  __http_get__options="${2:-}"
+  [ -n "$__http_get__options" ] || __http_get__options='{}'
+  http_request "GET" "$1" "" "$__http_get__options"
+}
+
+:<<'DOC'
+Convenience wrapper for POST requests. Sets Content-Type to
+application/json unless options.content_type overrides it.
+
+Usage:
+  http_post "$url" "$json_body"
+  http_post "$url" "$json_body" '{"auth":"Bearer x"}'
+DOC
+http_post() {
+  __http_post__body="${2:-}"
+  __http_post__options="${3:-}"
+  [ -n "$__http_post__options" ] || __http_post__options='{}'
+
+  __http_post__content_type="$(@get "$__http_post__options" '.content_type' 'application/json')"
+  __http_post__options="$(@set "$__http_post__options" '.content_type' "$__http_post__content_type")"
+
+  http_request "POST" "$1" "$__http_post__body" "$__http_post__options"
+}
+
+:<<'DOC'
+Convenience wrapper for PATCH requests. Sets Content-Type to
+application/json unless options.content_type overrides it.
+
+Usage:
+  http_patch "$url" "$json_body" '{"auth":"token x"}'
+DOC
+http_patch() {
+  __http_patch__body="${2:-}"
+  __http_patch__options="${3:-}"
+  [ -n "$__http_patch__options" ] || __http_patch__options='{}'
+
+  __http_patch__content_type="$(@get "$__http_patch__options" '.content_type' 'application/json')"
+  __http_patch__options="$(@set "$__http_patch__options" '.content_type' "$__http_patch__content_type")"
+
+  http_request "PATCH" "$1" "$__http_patch__body" "$__http_patch__options"
+}
+
+:<<'DOC'
+Convenience wrapper for DELETE requests.
+
+Usage:
+  http_delete "$url" '{"auth":"Bearer x"}'
+DOC
+http_delete() {
+  __http_delete__options="${2:-}"
+  [ -n "$__http_delete__options" ] || __http_delete__options='{}'
+  http_request "DELETE" "$1" "" "$__http_delete__options"
+}
+
+:<<'DOC'
+Uploads a file via POST. Supports two modes via options.upload_mode:
+
+  "form"   (default) — multipart form upload (-F). Field name controlled
+           by options.form_field (default "file").
+  "binary" — raw body upload (--data-binary). Content-Type set from
+           options.content_type (default "application/octet-stream").
+
+Usage:
+  http_upload "$url" "$filepath" '{"auth":"Bearer x","upload_mode":"binary"}'
+  http_upload "$url" "$filepath" '{"auth":"token x","form_field":"attachment"}'
+DOC
+http_upload() {
+  __http_upload__url="$1"
+  __http_upload__filepath="$2"
+  __http_upload__options="${3:-}"
+  [ -n "$__http_upload__options" ] || __http_upload__options='{}'
+
+  __http_api__reset_failure_detail
+
+  __http_upload__auth="$(@get "$__http_upload__options" '.auth' '')"
+  __http_upload__accept="$(@get "$__http_upload__options" '.accept' 'application/json')"
+  __http_upload__upload_mode="$(@get "$__http_upload__options" '.upload_mode' 'form')"
+
+  # The curl argv is built in the positional parameters (POSIX sh has no
+  # arrays): reset them with set -- and append per option.
+  set -- -s -w '\n%{http_code}' -X POST -H "Accept: $__http_upload__accept"
+
+  if [ -n "$__http_upload__auth" ]; then
+    set -- "$@" -H "Authorization: $__http_upload__auth"
+  fi
+
+  case "$__http_upload__upload_mode" in
+    binary)
+      __http_upload__content_type="$(@get "$__http_upload__options" '.content_type' 'application/octet-stream')"
+      set -- "$@" -H "Content-Type: $__http_upload__content_type" --data-binary "@$__http_upload__filepath"
+      ;;
+    form)
+      __http_upload__form_field="$(@get "$__http_upload__options" '.form_field' 'file')"
+      set -- "$@" -F "${__http_upload__form_field}=@${__http_upload__filepath}"
+      ;;
+    *)
+      error "http_upload: unknown upload_mode '$__http_upload__upload_mode'"
+      return 1
+      ;;
+  esac
+
+  if ! __http_api__with_retry "$__http_upload__options" __http_api__request_attempt "POST" "$__http_upload__url" "$@"; then
+    error "HTTP POST $__http_upload__url failed after retries$(__http_api__format_failure_detail)"
+    return 1
+  fi
+}
+
+:<<'DOC'
+Downloads a file from a URL to a local path with retry on failure.
+
+Unlike http_get, this writes directly to disk via curl -o, making it
+safe for binary content (tarballs, images, etc.).
+
+Parameters:
+  url       Full download URL
+  dest      Local file path to write to
+  options   Optional JSON object with any of:
+              auth     - Authorization header value
+              retries  - Number of attempts. Defaults to 3.
+              max_time - Fixed curl --max-time in seconds.
+
+Usage:
+  http_download "$url" "/tmp/archive.tar.xz"
+  http_download "$url" "$dest" '{"retries":5}'
+DOC
+http_download() {
+  __http_download__url="$1"
+  __http_download__dest="$2"
+  __http_download__options="${3:-}"
+  [ -n "$__http_download__options" ] || __http_download__options='{}'
+
+  __http_download__auth="$(@get "$__http_download__options" '.auth' '')"
+
+  set -- -fSL -o "$__http_download__dest"
+
+  if [ -n "$__http_download__auth" ]; then
+    set -- "$@" -H "Authorization: $__http_download__auth"
+  fi
+
+  if ! __http_api__with_retry "$__http_download__options" __http_api__download_attempt "$__http_download__url" "$@"; then
+    rm -f "$__http_download__dest"
+    error "download failed: $__http_download__url"
+    return 1
+  fi
+}
+
+__http_api__download_attempt() {
+  __http_api__download_attempt__attempt="$1"
+  __http_api__download_attempt__retries="$2"
+  __http_api__download_attempt__timeout="$3"
+  __http_api__download_attempt__max_time="$4"
+  __http_api__download_attempt__url="$5"
+  shift 5
+
+  __http_api__download_attempt__curl_err="$(mktemp)"
+
+  if curl "$@" --connect-timeout "$__http_api__download_attempt__timeout" --max-time "$__http_api__download_attempt__max_time" "$__http_api__download_attempt__url" 2>"$__http_api__download_attempt__curl_err"; then
+    rm -f "$__http_api__download_attempt__curl_err"
+    return 0
+  fi
+
+  if [ -s "$__http_api__download_attempt__curl_err" ]; then
+    warn "Attempt $__http_api__download_attempt__attempt/$__http_api__download_attempt__retries: $(cat "$__http_api__download_attempt__curl_err")"
+  fi
+  rm -f "$__http_api__download_attempt__curl_err"
+  return 1
+}
+
+:<<'DOC'
+Low-level HTTP request with automatic retry on server errors.
+
+Prefer the method wrappers (http_get, http_post, http_patch, http_delete)
+for standard usage. Call http_request directly only for methods that lack
+a wrapper (PUT, etc.).
+
+Parameters:
+  method   HTTP method (GET, POST, PATCH, DELETE, etc.)
+  url      Full request URL
+  body     Optional. Request body.
+  options  Optional JSON object with any of:
+             auth         - Authorization header value (e.g. "token abc", "Bearer abc")
+             accept       - Accept header value. Defaults to "application/json".
+             content_type - Content-Type header value. Set by http_post/http_patch; omitted if absent.
+             max_time     - Fixed curl --max-time in seconds. Overrides escalating default.
+             retries      - Number of attempts. Defaults to 3.
+DOC
+http_request() {
+  __http_request__method="$1"
+  __http_request__url="$2"
+  __http_request__body="${3:-}"
+  __http_request__options="${4:-}"
+  [ -n "$__http_request__options" ] || __http_request__options='{}'
+
+  __http_api__reset_failure_detail
+
+  __http_request__auth="$(@get "$__http_request__options" '.auth' '')"
+  __http_request__accept="$(@get "$__http_request__options" '.accept' 'application/json')"
+  __http_request__content_type="$(@get "$__http_request__options" '.content_type' '')"
+
+  set -- -s -w '\n%{http_code}' -X "$__http_request__method" -H "Accept: $__http_request__accept"
+
+  if [ -n "$__http_request__auth" ]; then
+    set -- "$@" -H "Authorization: $__http_request__auth"
+  fi
+
+  if [ -n "$__http_request__content_type" ]; then
+    set -- "$@" -H "Content-Type: $__http_request__content_type"
+  fi
+
+  if [ -n "$__http_request__body" ]; then
+    set -- "$@" --data "$__http_request__body"
+  fi
+
+  if ! __http_api__with_retry "$__http_request__options" __http_api__request_attempt "$__http_request__method" "$__http_request__url" "$@"; then
+    error "HTTP $__http_request__method $__http_request__url failed after retries$(__http_api__format_failure_detail)"
+    return 1
+  fi
+}
+
+__http_api__request_attempt() {
+  __http_api__request_attempt__attempt="$1"
+  __http_api__request_attempt__retries="$2"
+  __http_api__request_attempt__timeout="$3"
+  __http_api__request_attempt__max_time="$4"
+  __http_api__request_attempt__method="$5"
+  __http_api__request_attempt__url="$6"
+  shift 6
+
+  __http_api__request_attempt__curl_err="$(mktemp)"
+
+  __http_api__request_attempt__raw="$(curl "$@" --connect-timeout "$__http_api__request_attempt__timeout" --max-time "$__http_api__request_attempt__max_time" "$__http_api__request_attempt__url" 2>"$__http_api__request_attempt__curl_err")" || true
+  __http_api__request_attempt__http_code="$(printf '%s\n' "$__http_api__request_attempt__raw" | tail -n1)"
+  __http_api__request_attempt__result="$(printf '%s\n' "$__http_api__request_attempt__raw" | sed '$d')"
+
+  case "$__http_api__request_attempt__http_code" in
+    2*)
+      rm -f "$__http_api__request_attempt__curl_err"
+      echo "$__http_api__request_attempt__result"
+      return 0
+      ;;
+  esac
+
+  __http_api__LAST_HTTP_CODE="${__http_api__request_attempt__http_code:-}"
+
+  if [ -s "$__http_api__request_attempt__curl_err" ]; then
+    __http_api__LAST_CURL_ERR="$(cat "$__http_api__request_attempt__curl_err")"
+    warn "Attempt $__http_api__request_attempt__attempt/$__http_api__request_attempt__retries: ${__http_api__LAST_CURL_ERR}"
+  fi
+  rm -f "$__http_api__request_attempt__curl_err"
+
+  case "$__http_api__request_attempt__http_code" in
+    5*|"") return 1 ;;
+    *) return 2 ;;
+  esac
+}
+
+: <<'DOC'
+Retry loop with escalating timeouts. Delegates each attempt to a callback.
+
+Callback signature:
+  callback "$attempt" "$retries" "$timeout" "$max_time" [extra_args...]
+
+Callback return codes:
+  0 — success, stop retrying
+  1 — retryable failure, try again (e.g. 5xx, network error)
+  2 — non-retryable failure, bail immediately (e.g. 4xx)
+DOC
+__http_api__with_retry() {
+  __http_api__with_retry__options="$1"
+  __http_api__with_retry__callback="$2"
+  shift 2
+
+  __http_api__with_retry__retries="$(@get "$__http_api__with_retry__options" '.retries' "$__http_api__RETRIES")"
+  __http_api__with_retry__max_time_override="$(@get "$__http_api__with_retry__options" '.max_time' '')"
+
+  __http_api__with_retry__attempt=1
+  while [ "$__http_api__with_retry__attempt" -le "$__http_api__with_retry__retries" ]; do
+    [ "$__http_api__with_retry__attempt" -gt 1 ] && sleep "$__http_api__COOLDOWN_SECS"
+
+    __http_api__with_retry__timeout=$(( __http_api__TIMEOUT_STEP_SECS * __http_api__with_retry__attempt ))
+    if [ -n "$__http_api__with_retry__max_time_override" ]; then
+      __http_api__with_retry__max_time="$__http_api__with_retry__max_time_override"
+    else
+      __http_api__with_retry__max_time=$(( __http_api__with_retry__timeout * 4 ))
+    fi
+
+    __http_api__with_retry__rc=0
+    "$__http_api__with_retry__callback" \
+      "$__http_api__with_retry__attempt" \
+      "$__http_api__with_retry__retries" \
+      "$__http_api__with_retry__timeout" \
+      "$__http_api__with_retry__max_time" \
+      "$@" || __http_api__with_retry__rc=$?
+
+    case $__http_api__with_retry__rc in
+      0) return 0 ;;
+      2) return 1 ;;
+      *) ;;
+    esac
+
+    __http_api__with_retry__attempt=$(( __http_api__with_retry__attempt + 1 ))
+  done
+
+  return 1
+}

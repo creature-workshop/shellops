@@ -42,8 +42,8 @@ DOC
 import \
   "$SHELLOPS_DIR/lib/forge/base.sh" \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
-  "$SHELLOPS_DIR/lib/http.api.sh" \
-  "$SHELLOPS_DIR/lib/graphql.api.sh"
+  "$SHELLOPS_DIR/lib/http/api.sh" \
+  "$SHELLOPS_DIR/lib/graphql/api.sh"
 
 # ── Endpoint constants ───────────────────────────────────────────────
 
@@ -740,7 +740,7 @@ function gitlab_edit_label() {
   fi
 
   body="$(__gitlab_api__normalize_label_body "$edit_data")"
-  # GitLab labels API uses PUT, not PATCH. http.api.sh doesn't expose
+  # GitLab labels API uses PUT, not PATCH. http/api.sh doesn't expose
   # an http_put wrapper yet, so we drop down to http_request directly.
   http_request "PUT" "$endpoint" "$body" "$(@set "$http_opts" '.content_type' 'application/json')"
 }

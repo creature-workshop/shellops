@@ -1,14 +1,14 @@
-#!/usr/bin/env bash
+#!/bin/sh
 
-function assert_exists() {
-  local val="$1"
-  local message="${2:-}"
-  if [[ -z "$val" ]]; then
-    if [[ -n "$message" ]]; then
-      echo "$message" >&2
-    else
-      echo "ERROR: unset variable" >&2
-    fi
+:<<'DOC'
+Exits the process when a required value is empty, printing the given message
+(or a generic one) to stderr.
+
+Usage: assert_exists "$value" ["$message"]
+DOC
+assert_exists() {
+  if [ -z "$1" ]; then
+    echo "${2:-ERROR: unset variable}" >&2
     exit 1
   fi
 }

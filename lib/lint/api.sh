@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/sh
 
 : <<'DOC'
 API for linting and formatting checks.
@@ -15,22 +15,18 @@ DOC
   If no files are provided, checks all Go files under go/.
   Returns 0 if all files are formatted, 1 otherwise.
 DOC
-function lint_go() {
-  local repo_root files unformatted
+lint_go() {
+  __lint_go__repo_root="$(git rev-parse --show-toplevel)"
 
-  repo_root="$(git rev-parse --show-toplevel)"
-
-  if [[ $# -gt 0 ]]; then
-    files=("$@")
-  else
-    files=("$repo_root/go/")
+  if [ "$#" -eq 0 ]; then
+    set -- "$__lint_go__repo_root/go/"
   fi
 
-  unformatted="$(gofmt -l "${files[@]}" 2>/dev/null || true)"
+  __lint_go__unformatted="$(gofmt -l "$@" 2>/dev/null || true)"
 
-  if [[ -n "$unformatted" ]]; then
+  if [ -n "$__lint_go__unformatted" ]; then
     echo "The following Go files need formatting:"
-    echo "$unformatted"
+    echo "$__lint_go__unformatted"
     echo ""
     echo "Run 'gofmt -w go/' to fix."
     return 1
@@ -47,12 +43,10 @@ function lint_go() {
   Checks all Rust files in the crates workspace.
   Returns 0 if all files are formatted, 1 otherwise.
 DOC
-function lint_rust() {
-  local repo_root
+lint_rust() {
+  __lint_rust__repo_root="$(git rev-parse --show-toplevel)"
 
-  repo_root="$(git rev-parse --show-toplevel)"
-
-  if ! cargo fmt --manifest-path "$repo_root/crates/Cargo.toml" --all -- --check; then
+  if ! cargo fmt --manifest-path "$__lint_rust__repo_root/crates/Cargo.toml" --all -- --check; then
     echo ""
     echo "Run 'cargo fmt --manifest-path crates/Cargo.toml --all' to fix."
     return 1

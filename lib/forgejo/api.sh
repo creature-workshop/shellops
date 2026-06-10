@@ -11,7 +11,7 @@ DOC
 import \
   "$SHELLOPS_DIR/lib/forge/base.sh" \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
-  "$SHELLOPS_DIR/lib/http.api.sh"
+  "$SHELLOPS_DIR/lib/http/api.sh"
 
 __forgejo_api__BASE="${FORGEJO_API_BASE:-https://creature-workshop.kernelle-soft.com}"
 __forgejo_api__RELEASE_ENDPOINT="/api/v1/repos/:owner:/:repo:/releases"

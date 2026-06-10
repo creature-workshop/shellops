@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/sh
 
 :<<'DOC'
 Local git repository helpers for shallow fetch and diff operations.
@@ -7,7 +7,7 @@ Uses PROJ (or GIT_REPO) as the repository root and GIT_REMOTE (default origin)
 for fetch operations.
 DOC
 
-function __git_api__repo() {
+__git_api__repo() {
   printf '%s\n' "${GIT_REPO:-${PROJ:-.}}"
 }
 
@@ -16,9 +16,8 @@ Returns 0 when ref resolves to a commit object.
 
 Usage: git_ref_exists <ref>
 DOC
-function git_ref_exists() {
-  local ref="$1"
-  git -C "$(__git_api__repo)" cat-file -e "${ref}^{commit}" 2>/dev/null
+git_ref_exists() {
+  git -C "$(__git_api__repo)" cat-file -e "${1}^{commit}" 2>/dev/null
 }
 
 :<<'DOC'
@@ -28,19 +27,23 @@ falls back to a depth-1 fetch of base when it is still missing.
 
 Usage: git_ensure_refs_for_diff <base-ref> <head-ref> [since]
 DOC
-function git_ensure_refs_for_diff() {
-  local base="$1" head="$2"
-  local since="${3:-${SHELLOPS_DIFF_SINCE:-90.days.ago}}"
-  local repo remote
-  repo="$(__git_api__repo)"
-  remote="${GIT_REMOTE:-origin}"
+git_ensure_refs_for_diff() {
+  __git_ensure_refs_for_diff__base="$1"
+  __git_ensure_refs_for_diff__head="$2"
+  __git_ensure_refs_for_diff__since="${3:-${SHELLOPS_DIFF_SINCE:-90.days.ago}}"
+  __git_ensure_refs_for_diff__repo="$(__git_api__repo)"
+  __git_ensure_refs_for_diff__remote="${GIT_REMOTE:-origin}"
 
-  git_ref_exists "$base" && git_ref_exists "$head" && return 0
+  git_ref_exists "$__git_ensure_refs_for_diff__base" && git_ref_exists "$__git_ensure_refs_for_diff__head" && return 0
 
-  git -C "$repo" fetch --quiet --shallow-since="$since" "$remote" "$base" "$head" 2>/dev/null || true
+  git -C "$__git_ensure_refs_for_diff__repo" fetch --quiet \
+    --shallow-since="$__git_ensure_refs_for_diff__since" \
+    "$__git_ensure_refs_for_diff__remote" \
+    "$__git_ensure_refs_for_diff__base" "$__git_ensure_refs_for_diff__head" 2>/dev/null || true
 
-  if ! git_ref_exists "$base"; then
-    git -C "$repo" fetch --quiet --depth=1 "$remote" "$base"
+  if ! git_ref_exists "$__git_ensure_refs_for_diff__base"; then
+    git -C "$__git_ensure_refs_for_diff__repo" fetch --quiet --depth=1 \
+      "$__git_ensure_refs_for_diff__remote" "$__git_ensure_refs_for_diff__base"
   fi
 }
 
@@ -49,9 +52,8 @@ List paths changed on the head side since base diverged (three-dot diff).
 
 Usage: git_diff_name_only <base-ref> <head-ref>
 DOC
-function git_diff_name_only() {
-  local base="$1" head="$2"
-  git -C "$(__git_api__repo)" diff --name-only "${base}...${head}"
+git_diff_name_only() {
+  git -C "$(__git_api__repo)" diff --name-only "${1}...${2}"
 }
 
 :<<'DOC'
@@ -59,9 +61,8 @@ Print the first line of path at ref (for shebang checks on deleted files).
 
 Usage: git_show_first_line <ref> <path>
 DOC
-function git_show_first_line() {
-  local ref="$1" path="$2"
-  git -C "$(__git_api__repo)" show "${ref}:${path}" 2>/dev/null | head -n1
+git_show_first_line() {
+  git -C "$(__git_api__repo)" show "${1}:${2}" 2>/dev/null | head -n1
 }
 
 :<<'DOC'
@@ -69,11 +70,10 @@ Print submodule paths declared in .gitmodules.
 
 Usage: git_submodule_paths
 DOC
-function git_submodule_paths() {
-  local repo modules
-  repo="$(__git_api__repo)"
-  modules="$repo/.gitmodules"
-  [[ -f "$modules" ]] || return 0
-  git -C "$repo" config --file "$modules" --get-regexp 'submodule\..*\.path' \
+git_submodule_paths() {
+  __git_submodule_paths__repo="$(__git_api__repo)"
+  __git_submodule_paths__modules="$__git_submodule_paths__repo/.gitmodules"
+  [ -f "$__git_submodule_paths__modules" ] || return 0
+  git -C "$__git_submodule_paths__repo" config --file "$__git_submodule_paths__modules" --get-regexp 'submodule\..*\.path' \
     | awk '{print $2}'
 }

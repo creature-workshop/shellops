@@ -2,14 +2,14 @@
 
 :<<'DOC'
 Linear API client for issue queries, label management, and workflow operations.
-Built on graphql.api.sh for query execution.
+Built on graphql/api.sh for query execution.
 
 Operations are defined in lib/graphql/linear/*.graphql and loaded at
 call time via graphql_load.
 DOC
 
 import \
-  "$SHELLOPS_DIR/lib/graphql.api.sh" \
+  "$SHELLOPS_DIR/lib/graphql/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
 __linear_api__ENDPOINT="https://api.linear.app/graphql"

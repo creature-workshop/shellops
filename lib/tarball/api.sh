@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/sh
 
 : <<'DOC'
 Language-agnostic release artifact packaging.
@@ -17,23 +17,21 @@ that every listed file path exists on disk.
   tarball_validate_artifacts "$json"
   tarball_validate_artifacts "$(cat artifacts.json)"
 DOC
-function tarball_validate_artifacts() {
-  local json="$1"
-
-  if ! @validate "$json" "$TARBALL_ARTIFACTS_SCHEMA"; then
+tarball_validate_artifacts() {
+  if ! @validate "$1" "$TARBALL_ARTIFACTS_SCHEMA"; then
     return 1
   fi
 
-  local paths
-  paths="$(@get "$json" '.[]')"
+  __tarball_validate_artifacts__missing="$(@find __tarball__artifact_missing "$1")"
+  if @defined "$__tarball_validate_artifacts__missing"; then
+    error "artifact not found: $(@unwrap "$__tarball_validate_artifacts__missing")"
+    return 1
+  fi
+}
 
-  while IFS= read -r path; do
-    [[ -n "$path" ]] || continue
-    if [[ ! -f "$path" && ! -d "$path" ]]; then
-      error "artifact not found: $path"
-      return 1
-    fi
-  done <<< "$paths"
+__tarball__artifact_missing() {
+  __tarball__artifact_missing__path="$(@unwrap "$1")"
+  [ ! -f "$__tarball__artifact_missing__path" ] && [ ! -d "$__tarball__artifact_missing__path" ]
 }
 
 : <<'DOC'
@@ -42,48 +40,44 @@ directory. Prints the validated JSON array to stdout.
 
   tarball_save_artifacts "./dist" path/to/a.tar.gz path/to/b.tar.gz
 DOC
-function tarball_save_artifacts() {
-  local outdir="$1"
+tarball_save_artifacts() {
+  __tarball_save_artifacts__outdir="$1"
   shift
 
-  if [[ $# -eq 0 ]]; then
+  if [ $# -eq 0 ]; then
     error "no artifact paths provided"
     return 1
   fi
 
-  local json
-  json="$(@arr "$@")"
+  __tarball_save_artifacts__json="$(@arr "$@")"
 
-  if ! tarball_validate_artifacts "$json"; then
+  if ! tarball_validate_artifacts "$__tarball_save_artifacts__json"; then
     return 1
   fi
 
-  mkdir -p "$outdir"
-  echo "$json" | tee "${outdir}/artifacts.json"
+  mkdir -p "$__tarball_save_artifacts__outdir"
+  echo "$__tarball_save_artifacts__json" | tee "${__tarball_save_artifacts__outdir}/artifacts.json"
 }
 
 : <<'DOC'
 Reads an artifacts JSON file, validates it, and prints each path line-by-line.
 
-  mapfile -t paths < <(tarball_load_artifacts "./dist/artifacts.json")
+  paths="$(tarball_load_artifacts "./dist/artifacts.json")"
 DOC
-function tarball_load_artifacts() {
-  local file="$1"
-
-  if [[ ! -f "$file" ]]; then
-    error "artifacts file not found: $file"
+tarball_load_artifacts() {
+  if [ ! -f "$1" ]; then
+    error "artifacts file not found: $1"
     return 1
   fi
 
-  local json
-  json="$(<"$file")"
+  __tarball_load_artifacts__json="$(cat "$1")"
 
-  if ! tarball_validate_artifacts "$json"; then
-    error "invalid artifacts file: $file"
+  if ! tarball_validate_artifacts "$__tarball_load_artifacts__json"; then
+    error "invalid artifacts file: $1"
     return 1
   fi
 
-  @get "$json" '.[]'
+  @get "$__tarball_load_artifacts__json" '.[]'
 }
 
 : <<'DOC'
@@ -95,10 +89,8 @@ Returns the canonical artifact filename for a release tarball.
   tarball_artifact_name "violet" "0.3.1" "aarch64-unknown-linux-gnu" "tar.xz"
   # => violet-0.3.1-aarch64-unknown-linux-gnu.tar.xz
 DOC
-function tarball_artifact_name() {
-  local name="$1" version="$2" triple="$3"
-  local format="${4:-$TARBALL_DEFAULT_FORMAT}"
-  echo "${name}-${version}-${triple}.${format}"
+tarball_artifact_name() {
+  echo "${1}-${2}-${3}.${4:-$TARBALL_DEFAULT_FORMAT}"
 }
 
 : <<'DOC'
@@ -108,14 +100,13 @@ tarball_create_all.
   tarball_stage "/path/to/binary" "$build_dir" "x86_64-apple-darwin"
   tarball_stage "/path/to/dir" "$build_dir" "x86_64-apple-darwin"
 DOC
-function tarball_stage() {
-  local source="$1" build_dir="$2" triple="$3"
-  mkdir -p "${build_dir}/${triple}"
+tarball_stage() {
+  mkdir -p "${2}/${3}"
 
-  if [[ -d "$source" ]]; then
-    cp -r "$source" "${build_dir}/${triple}/"
+  if [ -d "$1" ]; then
+    cp -r "$1" "${2}/${3}/"
   else
-    cp "$source" "${build_dir}/${triple}/"
+    cp "$1" "${2}/${3}/"
   fi
 }
 
@@ -127,19 +118,21 @@ extra args, and should echo the path to the artifact to stage.
   tarball_stage_all "$build_dir" "$triples" my_source_callback [extra_args...]
   # callback signature: my_source_callback "x86_64-apple-darwin" [extra_args...] -> echoes path
 DOC
-function tarball_stage_all() {
-  local build_dir="$1" triples="$2" source_callback="$3"
+tarball_stage_all() {
+  __tarball_stage_all__build_dir="$1"
+  __tarball_stage_all__triples="$2"
+  __tarball_stage_all__source_callback="$3"
   shift 3
-  @foreach __tarball__stage_one "$triples" "$build_dir" "$source_callback" "$@"
+  @foreach __tarball__stage_one "$__tarball_stage_all__triples" "$__tarball_stage_all__build_dir" "$__tarball_stage_all__source_callback" "$@"
 }
 
-function __tarball__stage_one() {
-  local triple build_dir="$2" source_callback="$3"
-  triple="$(@unwrap "$1")"
+__tarball__stage_one() {
+  __tarball__stage_one__triple="$(@unwrap "$1")"
+  __tarball__stage_one__build_dir="$2"
+  __tarball__stage_one__source_callback="$3"
   shift 3
-  local source
-  source="$("$source_callback" "$triple" "$@")"
-  tarball_stage "$source" "$build_dir" "$triple"
+  __tarball__stage_one__source="$("$__tarball__stage_one__source_callback" "$__tarball__stage_one__triple" "$@")"
+  tarball_stage "$__tarball__stage_one__source" "$__tarball__stage_one__build_dir" "$__tarball__stage_one__triple"
 }
 
 : <<'DOC'
@@ -153,51 +146,53 @@ so extraction produces a single predictable folder.
 
 Returns the path to the created tarball.
 DOC
-function tarball_create() {
-  local source="$1" name="$2" version="$3" triple="$4" outdir="$5"
-  local format="${6:-$TARBALL_DEFAULT_FORMAT}"
+tarball_create() {
+  __tarball_create__source="$1"
+  __tarball_create__name="$2"
+  __tarball_create__version="$3"
+  __tarball_create__triple="$4"
+  __tarball_create__outdir="$5"
+  __tarball_create__format="${6:-$TARBALL_DEFAULT_FORMAT}"
 
-  local artifact_name stem
-  artifact_name="$(tarball_artifact_name "$name" "$version" "$triple" "$format")"
-  stem="${artifact_name%."${format}"}"
+  __tarball_create__artifact_name="$(tarball_artifact_name "$__tarball_create__name" "$__tarball_create__version" "$__tarball_create__triple" "$__tarball_create__format")"
+  __tarball_create__stem="${__tarball_create__artifact_name%."${__tarball_create__format}"}"
 
-  local staging
-  staging="$(mktemp -d)"
-  mkdir -p "${staging}/${stem}"
+  __tarball_create__staging="$(mktemp -d)"
+  mkdir -p "${__tarball_create__staging}/${__tarball_create__stem}"
 
-  if [[ -d "$source" ]]; then
-    cp -r "$source"/. "${staging}/${stem}/"
+  if [ -d "$__tarball_create__source" ]; then
+    cp -r "$__tarball_create__source"/. "${__tarball_create__staging}/${__tarball_create__stem}/"
   else
-    cp "$source" "${staging}/${stem}/"
+    cp "$__tarball_create__source" "${__tarball_create__staging}/${__tarball_create__stem}/"
   fi
 
-  mkdir -p "$outdir"
+  mkdir -p "$__tarball_create__outdir"
 
-  local -a tar_cmd=(tar -C "$staging")
-  local tar_flag
-  tar_flag="$(__tarball__compression_flag "$format")"
-  [[ -n "$tar_flag" ]] && tar_cmd+=("$tar_flag")
-  tar_cmd+=(-cf "${outdir}/${artifact_name}" "$stem")
-  "${tar_cmd[@]}"
+  __tarball_create__tar_flag="$(__tarball__compression_flag "$__tarball_create__format")"
 
-  rm -rf "$staging"
+  # The tar argv is built in the positional parameters (POSIX sh has no
+  # arrays).
+  set -- tar -C "$__tarball_create__staging"
+  [ -n "$__tarball_create__tar_flag" ] && set -- "$@" "$__tarball_create__tar_flag"
+  set -- "$@" -cf "${__tarball_create__outdir}/${__tarball_create__artifact_name}" "$__tarball_create__stem"
+  "$@"
 
-  local dest="${outdir}/${artifact_name}"
-  local size
-  size="$(__tarball__human_size "$dest")"
-  log "packaged ${dest} (${size})"
-  echo "$dest"
+  rm -rf "$__tarball_create__staging"
+
+  __tarball_create__dest="${__tarball_create__outdir}/${__tarball_create__artifact_name}"
+  __tarball_create__size="$(__tarball__human_size "$__tarball_create__dest")"
+  log "packaged ${__tarball_create__dest} (${__tarball_create__size})"
+  echo "$__tarball_create__dest"
 }
 
-function __tarball__compression_flag() {
-  local format="$1"
-  case "$format" in
+__tarball__compression_flag() {
+  case "$1" in
     tar.gz)  echo "-z" ;;
     tar.xz)  echo "-J" ;;
     tar.bz2) echo "-j" ;;
     tar)     echo "" ;;
     *)
-      error "tarball: unsupported format '$format'"
+      error "tarball: unsupported format '$1'"
       return 1
       ;;
   esac
@@ -219,54 +214,52 @@ containing the file(s) to package:
 
 Creates one tarball per subdirectory. Returns a JSON array of output paths.
 DOC
-function tarball_create_all() {
-  local build_dir="$1" name="$2" version="$3" outdir="$4"
-  local format="${5:-$TARBALL_DEFAULT_FORMAT}"
+tarball_create_all() {
+  __tarball_create_all__build_dir="$1"
+  __tarball_create_all__name="$2"
+  __tarball_create_all__version="$3"
+  __tarball_create_all__outdir="$4"
+  __tarball_create_all__format="${5:-$TARBALL_DEFAULT_FORMAT}"
 
-  local results="[]"
+  __tarball_create_all__results="[]"
 
-  for triple_dir in "$build_dir"/*/; do
-    [[ -d "$triple_dir" ]] || continue
+  for __tarball_create_all__triple_dir in "$__tarball_create_all__build_dir"/*/; do
+    [ -d "$__tarball_create_all__triple_dir" ] || continue
 
-    local triple
-    triple="$(basename "$triple_dir")"
+    __tarball_create_all__triple="$(basename "$__tarball_create_all__triple_dir")"
 
-    local dest
-    dest="$(tarball_create "$triple_dir" "$name" "$version" "$triple" "$outdir" "$format")"
-    results="$(@push "$results" '.' "$(@wrap "$dest")")"
+    __tarball_create_all__dest="$(tarball_create "$__tarball_create_all__triple_dir" "$__tarball_create_all__name" "$__tarball_create_all__version" "$__tarball_create_all__triple" "$__tarball_create_all__outdir" "$__tarball_create_all__format")"
+    __tarball_create_all__results="$(@push "$__tarball_create_all__results" '.' "$(@wrap "$__tarball_create_all__dest")")"
   done
 
-  echo "$results"
+  echo "$__tarball_create_all__results"
 }
 
-function __tarball__human_size() {
-  local file="$1"
-  local bytes_per_kb=1024
-  local bytes_per_mb=$(( 1024 * 1024 ))
-  local bytes_per_gb=$(( 1024 * 1024 * 1024 ))
+__tarball__human_size() {
+  __tarball__human_size__bytes_per_kb=1024
+  __tarball__human_size__bytes_per_mb=$(( 1024 * 1024 ))
+  __tarball__human_size__bytes_per_gb=$(( 1024 * 1024 * 1024 ))
 
-  if [[ ! -f "$file" ]]; then
-    error "not a file: $file"
+  if [ ! -f "$1" ]; then
+    error "not a file: $1"
     return 1
   fi
 
-  local bytes
-  bytes="$(stat --printf='%s' "$file" 2>/dev/null || stat -f '%z' "$file" 2>/dev/null)"
+  __tarball__human_size__bytes="$(stat --printf='%s' "$1" 2>/dev/null || stat -f '%z' "$1" 2>/dev/null)"
 
-  if (( bytes >= bytes_per_gb )); then
-    __tarball__fmt_size "$bytes" "$bytes_per_gb" "G"
-  elif (( bytes >= bytes_per_mb )); then
-    __tarball__fmt_size "$bytes" "$bytes_per_mb" "M"
-  elif (( bytes >= bytes_per_kb )); then
-    __tarball__fmt_size "$bytes" "$bytes_per_kb" "K"
+  if [ "$__tarball__human_size__bytes" -ge "$__tarball__human_size__bytes_per_gb" ]; then
+    __tarball__fmt_size "$__tarball__human_size__bytes" "$__tarball__human_size__bytes_per_gb" "G"
+  elif [ "$__tarball__human_size__bytes" -ge "$__tarball__human_size__bytes_per_mb" ]; then
+    __tarball__fmt_size "$__tarball__human_size__bytes" "$__tarball__human_size__bytes_per_mb" "M"
+  elif [ "$__tarball__human_size__bytes" -ge "$__tarball__human_size__bytes_per_kb" ]; then
+    __tarball__fmt_size "$__tarball__human_size__bytes" "$__tarball__human_size__bytes_per_kb" "K"
   else
-    echo "${bytes}B"
+    echo "${__tarball__human_size__bytes}B"
   fi
 }
 
-function __tarball__fmt_size() {
-  local bytes="$1" divisor="$2" suffix="$3"
-  local whole=$(( bytes / divisor ))
-  local remainder=$(( (bytes % divisor) * 10 / divisor ))
-  echo "${whole}.${remainder}${suffix}"
+__tarball__fmt_size() {
+  __tarball__fmt_size__whole=$(( $1 / $2 ))
+  __tarball__fmt_size__remainder=$(( ($1 % $2) * 10 / $2 ))
+  echo "${__tarball__fmt_size__whole}.${__tarball__fmt_size__remainder}${3}"
 }

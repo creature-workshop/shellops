@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/sh
 
 :<<'DOC'
 Forge facade -- the top of the forge "sandwich":
@@ -60,9 +60,8 @@ callers can set it loosely (FORGEJO, GitLab, ...).
 
 Usage: forge_selected
 DOC
-function forge_selected() {
-  local raw="${SHELLOPS_FORGE:-gitlab}"
-  printf '%s\n' "${raw,,}"
+forge_selected() {
+  printf '%s\n' "${SHELLOPS_FORGE:-gitlab}" | tr '[:upper:]' '[:lower:]'
 }
 
 :<<'DOC'
@@ -71,8 +70,8 @@ Returns 0 if the selected forge equals "$1", 1 otherwise.
 Usage:
   if forge_is gitlab; then ... fi
 DOC
-function forge_is() {
-  [[ "$(forge_selected)" == "$1" ]]
+forge_is() {
+  [ "$(forge_selected)" = "$1" ]
 }
 
 :<<'DOC'
@@ -87,7 +86,7 @@ once regardless of which forge is active.
 
 Usage: forge_token_env_name
 DOC
-function forge_token_env_name() {
+forge_token_env_name() {
   printf '%s\n' "FORGE_ADMIN_TOKEN"
 }
 
@@ -98,7 +97,7 @@ across both forges for the same reason as forge_token_env_name.
 
 Usage: forge_pr_token_env_name
 DOC
-function forge_pr_token_env_name() {
+forge_pr_token_env_name() {
   printf '%s\n' "FORGE_PR_TOKEN"
 }
 
@@ -127,17 +126,17 @@ esac
 
 __forge_api__BACKEND="$(forge_selected)"
 
-function forge_api_base()            { "${__forge_api__BACKEND}_api_base" "$@"; }
-function forge_create_release()      { "${__forge_api__BACKEND}_create_release" "$@"; }
-function forge_upload_artifact()     { "${__forge_api__BACKEND}_upload_artifact" "$@"; }
-function forge_get_pull_request()    { "${__forge_api__BACKEND}_get_pull_request" "$@"; }
-function forge_create_pull_request() { "${__forge_api__BACKEND}_create_pull_request" "$@"; }
-function forge_list_comments()       { "${__forge_api__BACKEND}_list_comments" "$@"; }
-function forge_create_comment()      { "${__forge_api__BACKEND}_create_comment" "$@"; }
-function forge_list_pr_comments()    { "${__forge_api__BACKEND}_list_pr_comments" "$@"; }
-function forge_create_pr_comment()   { "${__forge_api__BACKEND}_create_pr_comment" "$@"; }
-function forge_list_labels()         { "${__forge_api__BACKEND}_list_labels" "$@"; }
-function forge_create_label()        { "${__forge_api__BACKEND}_create_label" "$@"; }
-function forge_edit_label()          { "${__forge_api__BACKEND}_edit_label" "$@"; }
-function forge_list_org_repos()      { "${__forge_api__BACKEND}_list_org_repos" "$@"; }
-function forge_get_raw_file()        { "${__forge_api__BACKEND}_get_raw_file" "$@"; }
+forge_api_base()            { "${__forge_api__BACKEND}_api_base" "$@"; }
+forge_create_release()      { "${__forge_api__BACKEND}_create_release" "$@"; }
+forge_upload_artifact()     { "${__forge_api__BACKEND}_upload_artifact" "$@"; }
+forge_get_pull_request()    { "${__forge_api__BACKEND}_get_pull_request" "$@"; }
+forge_create_pull_request() { "${__forge_api__BACKEND}_create_pull_request" "$@"; }
+forge_list_comments()       { "${__forge_api__BACKEND}_list_comments" "$@"; }
+forge_create_comment()      { "${__forge_api__BACKEND}_create_comment" "$@"; }
+forge_list_pr_comments()    { "${__forge_api__BACKEND}_list_pr_comments" "$@"; }
+forge_create_pr_comment()   { "${__forge_api__BACKEND}_create_pr_comment" "$@"; }
+forge_list_labels()         { "${__forge_api__BACKEND}_list_labels" "$@"; }
+forge_create_label()        { "${__forge_api__BACKEND}_create_label" "$@"; }
+forge_edit_label()          { "${__forge_api__BACKEND}_edit_label" "$@"; }
+forge_list_org_repos()      { "${__forge_api__BACKEND}_list_org_repos" "$@"; }
+forge_get_raw_file()        { "${__forge_api__BACKEND}_get_raw_file" "$@"; }
