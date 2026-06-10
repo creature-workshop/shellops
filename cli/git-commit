@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source "$SHELLOPS_DIR/.envrc"
+. "$SHELLOPS_DIR/.envrc"
 
 USAGE="$(cat <<EOF
 Handler for CI/CD git operations. Not generally for manual use.
@@ -21,12 +21,14 @@ This commit was made automatically via Github Actions.
 EOF
 )"
 
-function main() {
-  local -a commit_args=()
+main() {
   parse_args "$@"
 
-  if [[ $FLAG_ALL = true ]]; then
-    commit_args+=(-a)
+  # The commit argv is rebuilt in the positional parameters (no arrays in
+  # POSIX sh).
+  set --
+  if [ "$FLAG_ALL" = true ]; then
+    set -- -a
     git add -A
   fi
 
@@ -36,15 +38,15 @@ function main() {
     exit 0
   fi
 
-  git commit "${commit_args[@]}" -m "$STR_COMMIT_MSG"
+  git commit "$@" -m "$STR_COMMIT_MSG"
 }
 
 : <<'DOC'
   Parses CLI flags.
   See USAGE for flag descriptions.
 DOC
-function parse_args() {
-  while [[ $# -gt 0 ]]; do
+parse_args() {
+  while [ "$#" -gt 0 ]; do
     case "$1" in
       -a|--all)
         FLAG_ALL=true
