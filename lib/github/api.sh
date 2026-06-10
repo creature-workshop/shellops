@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/sh
 
 :<<'DOC'
 GitHub API client for releases.
@@ -8,6 +8,7 @@ DOC
 
 import "$SHELLOPS_DIR/lib/manifest/api.sh"
 import "$SHELLOPS_DIR/lib/http/api.sh"
+import "$SHELLOPS_DIR/lib/string/api.sh"
 
 __github_api__BASE="https://api.github.com"
 __github_api__UPLOAD_BASE="https://uploads.github.com"
@@ -18,24 +19,24 @@ __github_api__WORKFLOW_RUNS_ENDPOINT="/repos/:owner:/:repo:/actions/workflows/:w
 __github_api__RUN_ENDPOINT="/repos/:owner:/:repo:/actions/runs/:run_id:"
 __github_api__TAG_REF_ENDPOINT="/repos/:owner:/:repo:/git/ref/tags/:tag:"
 
-function __github_api__validate_token() {
-  local options="$1"
-  local token
+__github_api__NL="
+"
 
-  token="$(@get "$options" '.token')"
-  if [[ -z "$token" ]]; then
+__github_api__validate_token() {
+  __github_api__validate_token__token="$(@get "$1" '.token')"
+  if [ -z "$__github_api__validate_token__token" ]; then
     error "No authorization token set"
     return 1
   fi
 
-  echo "$token"
+  echo "$__github_api__validate_token__token"
 }
 
-function __github_api__http_opts() {
+__github_api__http_opts() {
   @set '{}' '.auth' "Bearer $1" '.accept' "application/vnd.github+json"
 }
 
-function new_github_release_options() {
+new_github_release_options() {
   @set "{}" \
     '.owner'      "$(manifest_get org)" \
     '.repo'       "$(manifest_get repo)" \
@@ -46,7 +47,7 @@ function new_github_release_options() {
     '.token'      ""
 }
 
-function new_github_upload_options() {
+new_github_upload_options() {
   @set "{}" \
     '.owner'        "$(manifest_get org)" \
     '.repo'         "$(manifest_get repo)" \
@@ -56,39 +57,28 @@ function new_github_upload_options() {
     '.token'        ""
 }
 
-function __github_api__release_endpoint() {
-  local options="$1"
-  local owner repo endpoint
-
-  owner="$(@get "$options" '.owner')"
-  repo="$(@get "$options" '.repo')"
-
-  endpoint="${__github_api__BASE}${__github_api__RELEASE_ENDPOINT}"
-  endpoint="${endpoint//:owner:/$owner}"
-  endpoint="${endpoint//:repo:/$repo}"
-  echo "$endpoint"
+# Substitutes one :marker: in an endpoint template with the value read from
+# the options object at the same key.
+__github_api__fill() {
+  string_replace "$1" ":$2:" "$(@get "$3" ".$2")"
 }
 
-function __github_api__upload_endpoint() {
-  local options="$1"
-  local owner repo release_id filename endpoint
-
-  owner="$(@get "$options" '.owner')"
-  repo="$(@get "$options" '.repo')"
-  release_id="$(@get "$options" '.release_id')"
-  filename="$(@get "$options" '.filename')"
-
-  endpoint="${__github_api__UPLOAD_BASE}${__github_api__UPLOAD_ENDPOINT}"
-  endpoint="${endpoint//:owner:/$owner}"
-  endpoint="${endpoint//:repo:/$repo}"
-  endpoint="${endpoint//:release_id:/$release_id}"
-  endpoint="${endpoint//:filename:/$filename}"
-  echo "$endpoint"
+__github_api__release_endpoint() {
+  __github_api__release_endpoint__endpoint="${__github_api__BASE}${__github_api__RELEASE_ENDPOINT}"
+  __github_api__release_endpoint__endpoint="$(__github_api__fill "$__github_api__release_endpoint__endpoint" owner "$1")"
+  __github_api__fill "$__github_api__release_endpoint__endpoint" repo "$1"
 }
 
-function __github_api__release_body() {
-  local options="$1"
-  @dump "$options" "{tag_name,name,body,prerelease}"
+__github_api__upload_endpoint() {
+  __github_api__upload_endpoint__endpoint="${__github_api__UPLOAD_BASE}${__github_api__UPLOAD_ENDPOINT}"
+  __github_api__upload_endpoint__endpoint="$(__github_api__fill "$__github_api__upload_endpoint__endpoint" owner "$1")"
+  __github_api__upload_endpoint__endpoint="$(__github_api__fill "$__github_api__upload_endpoint__endpoint" repo "$1")"
+  __github_api__upload_endpoint__endpoint="$(__github_api__fill "$__github_api__upload_endpoint__endpoint" release_id "$1")"
+  __github_api__fill "$__github_api__upload_endpoint__endpoint" filename "$1"
+}
+
+__github_api__release_body() {
+  @dump "$1" "{tag_name,name,body,prerelease}"
 }
 
 :<<'DOC'
@@ -96,16 +86,13 @@ Creates a release via the GitHub API.
 
 Usage: github_create_release "$release_options"
 DOC
-function github_create_release() {
-  local options="$1"
-  local token endpoint body http_opts
+github_create_release() {
+  __github_create_release__token="$(__github_api__validate_token "$1")" || return 1
+  __github_create_release__http_opts="$(__github_api__http_opts "$__github_create_release__token")"
+  __github_create_release__endpoint="$(__github_api__release_endpoint "$1")"
+  __github_create_release__body="$(__github_api__release_body "$1")"
 
-  token="$(__github_api__validate_token "$options")" || return 1
-  http_opts="$(__github_api__http_opts "$token")"
-  endpoint="$(__github_api__release_endpoint "$options")"
-  body="$(__github_api__release_body "$options")"
-
-  http_post "$endpoint" "$body" "$http_opts"
+  http_post "$__github_create_release__endpoint" "$__github_create_release__body" "$__github_create_release__http_opts"
 }
 
 :<<'DOC'
@@ -113,31 +100,28 @@ Uploads a file as a release asset on GitHub.
 
 Usage: github_upload_artifact "$upload_options"
 DOC
-function github_upload_artifact() {
-  local options="$1"
-  local filepath filename token endpoint http_opts
+github_upload_artifact() {
+  __github_upload_artifact__filepath="$(@get "$1" '.filepath')"
+  __github_upload_artifact__filename="$(@get "$1" '.filename')"
+  __github_upload_artifact__token="$(__github_api__validate_token "$1")" || return 1
 
-  filepath="$(@get "$options" '.filepath')"
-  filename="$(@get "$options" '.filename')"
-  token="$(__github_api__validate_token "$options")" || return 1
-
-  if [[ -z "$filepath" || -z "$filename" ]]; then
-    error "Incomplete file upload information. name: '$filename', path: '$filepath'"
+  if [ -z "$__github_upload_artifact__filepath" ] || [ -z "$__github_upload_artifact__filename" ]; then
+    error "Incomplete file upload information. name: '$__github_upload_artifact__filename', path: '$__github_upload_artifact__filepath'"
     return 1
   fi
 
-  endpoint="$(__github_api__upload_endpoint "$options")"
-  http_opts="$(__github_api__http_opts "$token")"
-  http_opts="$(@set "$http_opts" '.upload_mode' 'binary')"
+  __github_upload_artifact__endpoint="$(__github_api__upload_endpoint "$1")"
+  __github_upload_artifact__http_opts="$(__github_api__http_opts "$__github_upload_artifact__token")"
+  __github_upload_artifact__http_opts="$(@set "$__github_upload_artifact__http_opts" '.upload_mode' 'binary')"
 
-  http_upload "$endpoint" "$filepath" "$http_opts"
+  http_upload "$__github_upload_artifact__endpoint" "$__github_upload_artifact__filepath" "$__github_upload_artifact__http_opts"
 }
 
 # ==========================================================================
 # Workflow Dispatch
 # ==========================================================================
 
-function new_github_dispatch_options() {
+new_github_dispatch_options() {
   @set "{}" \
     '.owner'    "$(manifest_get org)" \
     '.repo'     "$(manifest_get repo)" \
@@ -146,19 +130,11 @@ function new_github_dispatch_options() {
     '.token'    ""
 }
 
-function __github_api__dispatch_endpoint() {
-  local options="$1"
-  local owner repo workflow endpoint
-
-  owner="$(@get "$options" '.owner')"
-  repo="$(@get "$options" '.repo')"
-  workflow="$(@get "$options" '.workflow')"
-
-  endpoint="${__github_api__BASE}${__github_api__DISPATCH_ENDPOINT}"
-  endpoint="${endpoint//:owner:/$owner}"
-  endpoint="${endpoint//:repo:/$repo}"
-  endpoint="${endpoint//:workflow:/$workflow}"
-  echo "$endpoint"
+__github_api__dispatch_endpoint() {
+  __github_api__dispatch_endpoint__endpoint="${__github_api__BASE}${__github_api__DISPATCH_ENDPOINT}"
+  __github_api__dispatch_endpoint__endpoint="$(__github_api__fill "$__github_api__dispatch_endpoint__endpoint" owner "$1")"
+  __github_api__dispatch_endpoint__endpoint="$(__github_api__fill "$__github_api__dispatch_endpoint__endpoint" repo "$1")"
+  __github_api__fill "$__github_api__dispatch_endpoint__endpoint" workflow "$1"
 }
 
 :<<'DOC'
@@ -166,24 +142,21 @@ Dispatches a GitHub Actions workflow on a given ref.
 
 Usage: github_dispatch_workflow "$dispatch_options"
 DOC
-function github_dispatch_workflow() {
-  local options="$1"
-  local token endpoint ref body http_opts
+github_dispatch_workflow() {
+  __github_dispatch_workflow__token="$(__github_api__validate_token "$1")" || return 1
+  __github_dispatch_workflow__http_opts="$(__github_api__http_opts "$__github_dispatch_workflow__token")"
+  __github_dispatch_workflow__ref="$(@get "$1" '.ref')"
+  __github_dispatch_workflow__endpoint="$(__github_api__dispatch_endpoint "$1")"
+  __github_dispatch_workflow__body="$(@set '{}' '.ref' "$__github_dispatch_workflow__ref")"
 
-  token="$(__github_api__validate_token "$options")" || return 1
-  http_opts="$(__github_api__http_opts "$token")"
-  ref="$(@get "$options" '.ref')"
-  endpoint="$(__github_api__dispatch_endpoint "$options")"
-  body="$(@set '{}' '.ref' "$ref")"
-
-  http_post "$endpoint" "$body" "$http_opts"
+  http_post "$__github_dispatch_workflow__endpoint" "$__github_dispatch_workflow__body" "$__github_dispatch_workflow__http_opts"
 }
 
 # ==========================================================================
 # Workflow Runs
 # ==========================================================================
 
-function new_github_run_options() {
+new_github_run_options() {
   @set "{}" \
     '.owner'  "$(manifest_get org)" \
     '.repo'   "$(manifest_get repo)" \
@@ -197,30 +170,23 @@ Returns the raw JSON response from the GitHub API.
 
 Usage: github_list_workflow_runs "$dispatch_options"
 DOC
-function github_list_workflow_runs() {
-  local options="$1"
-  local owner repo workflow token endpoint http_opts
+github_list_workflow_runs() {
+  __github_list_workflow_runs__token="$(__github_api__validate_token "$1")" || return 1
+  __github_list_workflow_runs__http_opts="$(__github_api__http_opts "$__github_list_workflow_runs__token")"
 
-  owner="$(@get "$options" '.owner')"
-  repo="$(@get "$options" '.repo')"
-  workflow="$(@get "$options" '.workflow')"
-  token="$(__github_api__validate_token "$options")" || return 1
-  http_opts="$(__github_api__http_opts "$token")"
+  __github_list_workflow_runs__endpoint="${__github_api__BASE}${__github_api__WORKFLOW_RUNS_ENDPOINT}"
+  __github_list_workflow_runs__endpoint="$(__github_api__fill "$__github_list_workflow_runs__endpoint" owner "$1")"
+  __github_list_workflow_runs__endpoint="$(__github_api__fill "$__github_list_workflow_runs__endpoint" repo "$1")"
+  __github_list_workflow_runs__endpoint="$(__github_api__fill "$__github_list_workflow_runs__endpoint" workflow "$1")"
 
-  endpoint="${__github_api__BASE}${__github_api__WORKFLOW_RUNS_ENDPOINT}"
-  endpoint="${endpoint//:owner:/$owner}"
-  endpoint="${endpoint//:repo:/$repo}"
-  endpoint="${endpoint//:workflow:/$workflow}"
-
-  local ref
-  ref="$(@get "$options" '.ref')"
-  if [[ -n "$ref" && "$ref" != "null" ]]; then
-    endpoint="${endpoint}?branch=${ref}&per_page=10"
+  __github_list_workflow_runs__ref="$(@get "$1" '.ref')"
+  if [ -n "$__github_list_workflow_runs__ref" ] && [ "$__github_list_workflow_runs__ref" != "null" ]; then
+    __github_list_workflow_runs__endpoint="${__github_list_workflow_runs__endpoint}?branch=${__github_list_workflow_runs__ref}&per_page=10"
   else
-    endpoint="${endpoint}?per_page=10"
+    __github_list_workflow_runs__endpoint="${__github_list_workflow_runs__endpoint}?per_page=10"
   fi
 
-  http_get "$endpoint" "$http_opts"
+  http_get "$__github_list_workflow_runs__endpoint" "$__github_list_workflow_runs__http_opts"
 }
 
 :<<'DOC'
@@ -233,25 +199,33 @@ Optional third argument: interval in seconds (default 5).
 
 Usage: github_wait_for_run_start "$dispatch_options" [attempts] [interval]
 DOC
-function github_wait_for_run_start() {
-  local options="$1"
-  local max_attempts="${2:-10}"
-  local interval="${3:-5}"
+github_wait_for_run_start() {
+  __github_wait_for_run_start__options="$1"
+  __github_wait_for_run_start__max_attempts="${2:-10}"
+  __github_wait_for_run_start__interval="${3:-5}"
 
-  for _ in $(seq 1 "$max_attempts"); do
-    local runs_json run_id
-    runs_json="$(github_list_workflow_runs "$options")"
-    run_id="$(@get "$runs_json" '.workflow_runs[0].id' "")"
+  __github_wait_for_run_start__attempt=1
+  while [ "$__github_wait_for_run_start__attempt" -le "$__github_wait_for_run_start__max_attempts" ]; do
+    __github_wait_for_run_start__runs_json="$(github_list_workflow_runs "$__github_wait_for_run_start__options")"
+    __github_wait_for_run_start__run_id="$(@get "$__github_wait_for_run_start__runs_json" '.workflow_runs[0].id' "")"
 
-    if [[ -n "$run_id" && "$run_id" != "null" ]]; then
-      @get "$runs_json" '.workflow_runs[0]'
+    if [ -n "$__github_wait_for_run_start__run_id" ] && [ "$__github_wait_for_run_start__run_id" != "null" ]; then
+      @get "$__github_wait_for_run_start__runs_json" '.workflow_runs[0]'
       return 0
     fi
 
-    sleep "$interval"
+    sleep "$__github_wait_for_run_start__interval"
+    __github_wait_for_run_start__attempt=$((__github_wait_for_run_start__attempt + 1))
   done
 
   return 1
+}
+
+__github_api__run_endpoint() {
+  __github_api__run_endpoint__endpoint="${__github_api__BASE}${__github_api__RUN_ENDPOINT}"
+  __github_api__run_endpoint__endpoint="$(__github_api__fill "$__github_api__run_endpoint__endpoint" owner "$1")"
+  __github_api__run_endpoint__endpoint="$(__github_api__fill "$__github_api__run_endpoint__endpoint" repo "$1")"
+  __github_api__fill "$__github_api__run_endpoint__endpoint" run_id "$1"
 }
 
 :<<'DOC'
@@ -259,22 +233,12 @@ Gets a single workflow run by ID.
 
 Usage: github_get_run "$run_options"
 DOC
-function github_get_run() {
-  local options="$1"
-  local owner repo run_id token endpoint http_opts
+github_get_run() {
+  __github_get_run__token="$(__github_api__validate_token "$1")" || return 1
+  __github_get_run__http_opts="$(__github_api__http_opts "$__github_get_run__token")"
+  __github_get_run__endpoint="$(__github_api__run_endpoint "$1")"
 
-  owner="$(@get "$options" '.owner')"
-  repo="$(@get "$options" '.repo')"
-  run_id="$(@get "$options" '.run_id')"
-  token="$(__github_api__validate_token "$options")" || return 1
-  http_opts="$(__github_api__http_opts "$token")"
-
-  endpoint="${__github_api__BASE}${__github_api__RUN_ENDPOINT}"
-  endpoint="${endpoint//:owner:/$owner}"
-  endpoint="${endpoint//:repo:/$repo}"
-  endpoint="${endpoint//:run_id:/$run_id}"
-
-  http_get "$endpoint" "$http_opts"
+  http_get "$__github_get_run__endpoint" "$__github_get_run__http_opts"
 }
 
 :<<'DOC'
@@ -282,22 +246,12 @@ Re-runs a workflow run. Returns 0 on success, 1 on failure.
 
 Usage: github_rerun_workflow "$run_options"
 DOC
-function github_rerun_workflow() {
-  local options="$1"
-  local owner repo run_id token endpoint http_opts
+github_rerun_workflow() {
+  __github_rerun_workflow__token="$(__github_api__validate_token "$1")" || return 1
+  __github_rerun_workflow__http_opts="$(__github_api__http_opts "$__github_rerun_workflow__token")"
+  __github_rerun_workflow__endpoint="$(__github_api__run_endpoint "$1")"
 
-  owner="$(@get "$options" '.owner')"
-  repo="$(@get "$options" '.repo')"
-  run_id="$(@get "$options" '.run_id')"
-  token="$(__github_api__validate_token "$options")" || return 1
-  http_opts="$(__github_api__http_opts "$token")"
-
-  endpoint="${__github_api__BASE}${__github_api__RUN_ENDPOINT}"
-  endpoint="${endpoint//:owner:/$owner}"
-  endpoint="${endpoint//:repo:/$repo}"
-  endpoint="${endpoint//:run_id:/$run_id}"
-
-  http_post "${endpoint}/rerun" "" "$http_opts" > /dev/null
+  http_post "${__github_rerun_workflow__endpoint}/rerun" "" "$__github_rerun_workflow__http_opts" > /dev/null
 }
 
 :<<'DOC'
@@ -305,22 +259,12 @@ Cancels a workflow run. Returns 0 on success, 1 on failure.
 
 Usage: github_cancel_run "$run_options"
 DOC
-function github_cancel_run() {
-  local options="$1"
-  local owner repo run_id token endpoint http_opts
+github_cancel_run() {
+  __github_cancel_run__token="$(__github_api__validate_token "$1")" || return 1
+  __github_cancel_run__http_opts="$(__github_api__http_opts "$__github_cancel_run__token")"
+  __github_cancel_run__endpoint="$(__github_api__run_endpoint "$1")"
 
-  owner="$(@get "$options" '.owner')"
-  repo="$(@get "$options" '.repo')"
-  run_id="$(@get "$options" '.run_id')"
-  token="$(__github_api__validate_token "$options")" || return 1
-  http_opts="$(__github_api__http_opts "$token")"
-
-  endpoint="${__github_api__BASE}${__github_api__RUN_ENDPOINT}"
-  endpoint="${endpoint//:owner:/$owner}"
-  endpoint="${endpoint//:repo:/$repo}"
-  endpoint="${endpoint//:run_id:/$run_id}"
-
-  http_post "${endpoint}/cancel" "" "$http_opts" > /dev/null
+  http_post "${__github_cancel_run__endpoint}/cancel" "" "$__github_cancel_run__http_opts" > /dev/null
 }
 
 :<<'DOC'
@@ -332,25 +276,26 @@ Optional third argument: interval in seconds (default 15).
 
 Usage: github_wait_for_run_result "$run_options" [attempts] [interval]
 DOC
-function github_wait_for_run_result() {
-  local options="$1"
-  local max_attempts="${2:-60}"
-  local interval="${3:-15}"
+github_wait_for_run_result() {
+  __github_wait_for_run_result__options="$1"
+  __github_wait_for_run_result__max_attempts="${2:-60}"
+  __github_wait_for_run_result__interval="${3:-15}"
 
-  for _ in $(seq 1 "$max_attempts"); do
-    local run_json status
-    run_json="$(github_get_run "$options")"
-    status="$(@get "$run_json" '.status')"
+  __github_wait_for_run_result__attempt=1
+  while [ "$__github_wait_for_run_result__attempt" -le "$__github_wait_for_run_result__max_attempts" ]; do
+    __github_wait_for_run_result__run_json="$(github_get_run "$__github_wait_for_run_result__options")"
+    __github_wait_for_run_result__status="$(@get "$__github_wait_for_run_result__run_json" '.status')"
 
-    if [[ "$status" == "completed" ]]; then
-      echo "$run_json"
+    if [ "$__github_wait_for_run_result__status" = "completed" ]; then
+      echo "$__github_wait_for_run_result__run_json"
       return 0
     fi
 
-    sleep "$interval"
+    sleep "$__github_wait_for_run_result__interval"
+    __github_wait_for_run_result__attempt=$((__github_wait_for_run_result__attempt + 1))
   done
 
-  error "Timed out waiting for run $(@get "$options" '.run_id') to complete"
+  error "Timed out waiting for run $(@get "$__github_wait_for_run_result__options" '.run_id') to complete"
   return 1
 }
 
@@ -358,7 +303,7 @@ function github_wait_for_run_result() {
 # Repository Queries
 # ==========================================================================
 
-function new_github_repo_options() {
+new_github_repo_options() {
   @set "{}" \
     '.owner' "$(manifest_get org)" \
     '.repo'  "$(manifest_get repo)" \
@@ -366,19 +311,11 @@ function new_github_repo_options() {
     '.token' ""
 }
 
-function __github_api__tag_ref_endpoint() {
-  local options="$1"
-  local owner repo tag endpoint
-
-  owner="$(@get "$options" '.owner')"
-  repo="$(@get "$options" '.repo')"
-  tag="$(@get "$options" '.tag')"
-
-  endpoint="${__github_api__BASE}${__github_api__TAG_REF_ENDPOINT}"
-  endpoint="${endpoint//:owner:/$owner}"
-  endpoint="${endpoint//:repo:/$repo}"
-  endpoint="${endpoint//:tag:/$tag}"
-  echo "$endpoint"
+__github_api__tag_ref_endpoint() {
+  __github_api__tag_ref_endpoint__endpoint="${__github_api__BASE}${__github_api__TAG_REF_ENDPOINT}"
+  __github_api__tag_ref_endpoint__endpoint="$(__github_api__fill "$__github_api__tag_ref_endpoint__endpoint" owner "$1")"
+  __github_api__tag_ref_endpoint__endpoint="$(__github_api__fill "$__github_api__tag_ref_endpoint__endpoint" repo "$1")"
+  __github_api__fill "$__github_api__tag_ref_endpoint__endpoint" tag "$1"
 }
 
 :<<'DOC'
@@ -387,15 +324,12 @@ Returns 0 if the tag exists, 1 otherwise.
 
 Usage: github_tag_exists "$repo_options"
 DOC
-function github_tag_exists() {
-  local options="$1"
-  local token endpoint http_opts
+github_tag_exists() {
+  __github_tag_exists__token="$(__github_api__validate_token "$1")" || return 1
+  __github_tag_exists__http_opts="$(__github_api__http_opts "$__github_tag_exists__token")"
+  __github_tag_exists__endpoint="$(__github_api__tag_ref_endpoint "$1")"
 
-  token="$(__github_api__validate_token "$options")" || return 1
-  http_opts="$(__github_api__http_opts "$token")"
-  endpoint="$(__github_api__tag_ref_endpoint "$options")"
-
-  http_get "$endpoint" "$http_opts" > /dev/null 2>&1
+  http_get "$__github_tag_exists__endpoint" "$__github_tag_exists__http_opts" > /dev/null 2>&1
 }
 
 :<<'DOC'
@@ -403,21 +337,17 @@ Lists all v* tags on a GitHub repository.
 
 Usage: github_list_tags "$repo_options"
 DOC
-function github_list_tags() {
-  local options="$1"
-  local owner repo token http_opts
+github_list_tags() {
+  __github_list_tags__owner="$(@get "$1" '.owner')"
+  __github_list_tags__repo="$(@get "$1" '.repo')"
+  __github_list_tags__token="$(__github_api__validate_token "$1")" || return 1
+  __github_list_tags__http_opts="$(__github_api__http_opts "$__github_list_tags__token")"
 
-  owner="$(@get "$options" '.owner')"
-  repo="$(@get "$options" '.repo')"
-  token="$(__github_api__validate_token "$options")" || return 1
-  http_opts="$(__github_api__http_opts "$token")"
+  __github_list_tags__response="$(http_get \
+    "${__github_api__BASE}/repos/${__github_list_tags__owner}/${__github_list_tags__repo}/tags?per_page=100" \
+    "$__github_list_tags__http_opts")"
 
-  local response
-  response="$(http_get \
-    "${__github_api__BASE}/repos/${owner}/${repo}/tags?per_page=100" \
-    "$http_opts")"
-
-  @join "$(@filter "$(@pluck "$response" '.name')" 'startswith("v")')" $'\n'
+  @join "$(@filter "$(@pluck "$__github_list_tags__response" '.name')" 'startswith("v")')" "$__github_api__NL"
 }
 
 :<<'DOC'
@@ -425,19 +355,15 @@ Lists all release tag names on a GitHub repository.
 
 Usage: github_list_release_tags "$repo_options"
 DOC
-function github_list_release_tags() {
-  local options="$1"
-  local owner repo token http_opts
+github_list_release_tags() {
+  __github_list_release_tags__owner="$(@get "$1" '.owner')"
+  __github_list_release_tags__repo="$(@get "$1" '.repo')"
+  __github_list_release_tags__token="$(__github_api__validate_token "$1")" || return 1
+  __github_list_release_tags__http_opts="$(__github_api__http_opts "$__github_list_release_tags__token")"
 
-  owner="$(@get "$options" '.owner')"
-  repo="$(@get "$options" '.repo')"
-  token="$(__github_api__validate_token "$options")" || return 1
-  http_opts="$(__github_api__http_opts "$token")"
+  __github_list_release_tags__response="$(http_get \
+    "${__github_api__BASE}/repos/${__github_list_release_tags__owner}/${__github_list_release_tags__repo}/releases?per_page=100" \
+    "$__github_list_release_tags__http_opts")"
 
-  local response
-  response="$(http_get \
-    "${__github_api__BASE}/repos/${owner}/${repo}/releases?per_page=100" \
-    "$http_opts")"
-
-  @join "$(@pluck "$response" '.tag_name')" $'\n'
+  @join "$(@pluck "$__github_list_release_tags__response" '.tag_name')" "$__github_api__NL"
 }
