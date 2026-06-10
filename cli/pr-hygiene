@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source "$SHELLOPS_DIR/.envrc"
+. "$SHELLOPS_DIR/.envrc"
 
 : <<'DOC'
 Validates pull request metadata in CI environments.
@@ -34,20 +34,19 @@ Environment:
 EOF
 )"
 
-function main() {
+main() {
   parse_args "$@"
   validate_env
 
-  local pr_json
-  pr_json="$(fetch_pr)"
+  __main__pr_json="$(fetch_pr)"
 
-  local failed=0
+  __main__failed=0
 
-  check_description "$pr_json" || failed=1
-  check_labels                 || failed=1
-  check_assignees "$pr_json"   || failed=1
+  check_description "$__main__pr_json" || __main__failed=1
+  check_labels                         || __main__failed=1
+  check_assignees "$__main__pr_json"   || __main__failed=1
 
-  if [[ "$failed" -eq 1 ]]; then
+  if [ "$__main__failed" -eq 1 ]; then
     log ""
     log "Please add a description, at least one label, and an assignee to the PR."
     exit 1
@@ -56,82 +55,74 @@ function main() {
   log "PASS: pr-hygiene"
 }
 
-function fetch_pr() {
-  local options token
-  token="${FORGE_PR_TOKEN:-${FORGEJO_PR_TOKEN:-}}"
-  options="$(@set "{}" '.pr_number' "$CI_COMMIT_PULL_REQUEST")"
-  options="$(@set "$options" '.token' "$token")"
-  forge_get_pull_request "$options"
+fetch_pr() {
+  __fetch_pr__token="${FORGE_PR_TOKEN:-${FORGEJO_PR_TOKEN:-}}"
+  __fetch_pr__options="$(@set "{}" '.pr_number' "$CI_COMMIT_PULL_REQUEST")"
+  __fetch_pr__options="$(@set "$__fetch_pr__options" '.token' "$__fetch_pr__token")"
+  forge_get_pull_request "$__fetch_pr__options"
 }
 
-function validate_env() {
-  if [[ -z "${CI_COMMIT_PULL_REQUEST:-}" ]]; then
+validate_env() {
+  if [ -z "${CI_COMMIT_PULL_REQUEST:-}" ]; then
     try_auto_detect_pr_env
   fi
 
-  if [[ -z "${CI_COMMIT_PULL_REQUEST:-}" ]]; then
+  if [ -z "${CI_COMMIT_PULL_REQUEST:-}" ]; then
     error "CI_COMMIT_PULL_REQUEST is not set. Is this running in a PR pipeline?"
     exit 1
   fi
 }
 
-function try_auto_detect_pr_env() {
+try_auto_detect_pr_env() {
   # GitLab CI auto-detection: $CI_MERGE_REQUEST_IID is set on MR pipelines.
-  if [[ -n "${CI_MERGE_REQUEST_IID:-}" ]]; then
+  if [ -n "${CI_MERGE_REQUEST_IID:-}" ]; then
     CI_COMMIT_PULL_REQUEST="${CI_COMMIT_PULL_REQUEST:-$CI_MERGE_REQUEST_IID}"
     CI_COMMIT_PULL_REQUEST_LABELS="${CI_COMMIT_PULL_REQUEST_LABELS:-${CI_MERGE_REQUEST_LABELS:-}}"
     export CI_COMMIT_PULL_REQUEST CI_COMMIT_PULL_REQUEST_LABELS
     return
   fi
 
-  if [[ -z "${GITHUB_ACTIONS:-}" || -z "${GITHUB_EVENT_PATH:-}" ]]; then
+  if [ -z "${GITHUB_ACTIONS:-}" ] || [ -z "${GITHUB_EVENT_PATH:-}" ]; then
     return
   fi
 
   log "Auto-detecting PR environment from GitHub Actions context..."
-  local event
-  event="$(cat "$GITHUB_EVENT_PATH")"
-  CI_COMMIT_PULL_REQUEST="$(@get "$event" '.pull_request.number')"
-  CI_COMMIT_PULL_REQUEST_LABELS="$(@join "$(@pluck "$(@get "$event" '.pull_request.labels')" '.name')" ",")"
+  __try_auto_detect_pr_env__event="$(cat "$GITHUB_EVENT_PATH")"
+  CI_COMMIT_PULL_REQUEST="$(@get "$__try_auto_detect_pr_env__event" '.pull_request.number')"
+  CI_COMMIT_PULL_REQUEST_LABELS="$(@join "$(@pluck "$(@get "$__try_auto_detect_pr_env__event" '.pull_request.labels')" '.name')" ",")"
   export CI_COMMIT_PULL_REQUEST CI_COMMIT_PULL_REQUEST_LABELS
 }
 
-function check_description() {
-  local pr_json="$1"
-  local body
-  body="$(@get "$pr_json" '.body')"
+check_description() {
+  __check_description__body="$(@get "$1" '.body')"
 
-  if [[ -z "$body" ]]; then
+  if [ -z "$__check_description__body" ]; then
     log "FAIL: PR has no description"
     return 1
   fi
 }
 
-function check_labels() {
-  local labels="${CI_COMMIT_PULL_REQUEST_LABELS:-}"
-
-  if [[ -z "$labels" ]]; then
+check_labels() {
+  if [ -z "${CI_COMMIT_PULL_REQUEST_LABELS:-}" ]; then
     log "FAIL: PR has no labels"
     return 1
   fi
 }
 
-function check_assignees() {
-  local pr_json="$1"
-  local count
+check_assignees() {
   # Both Forgejo (REST) and GitLab (via flatten_merge_request.jq) expose
   # the assignees as a top-level array of objects, so this expression
   # works against either response.
-  count="$(@len "$(@get "$pr_json" '.assignees')")"
+  __check_assignees__count="$(@len "$(@get "$1" '.assignees')")"
 
-  if [[ "$count" -eq 0 ]]; then
+  if [ "$__check_assignees__count" -eq 0 ]; then
     log "FAIL: PR has no assignee"
     return 1
   fi
 }
 
-function parse_args() {
-  while [[ $# -gt 0 ]]; do
+parse_args() {
+  while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help) log "$USAGE" && exit 0 ;;
       -*)
@@ -144,6 +135,7 @@ function parse_args() {
   done
 }
 
-if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
-  main "$@"
-fi
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  *pr-hygiene) main "$@" ;;
+esac
