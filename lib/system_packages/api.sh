@@ -35,39 +35,47 @@ DOC
 
 __system_packages__MANAGERS="apt brew dnf pacman"
 
+# Each manager's command set is its own nested @obj, composed into the
+# top-level config under the manager's key — @obj within @obj, so a
+# manager's keys/values live in one self-contained object rather than as
+# flat dotted paths on the parent.
 __system_packages__CONFIG="$(@obj \
-  '.apt.detect'          "apt" \
-  '.apt.exists'          "apt-cache show" \
-  '.apt.installed'       "dpkg -s" \
-  '.apt.install'         "sudo apt install -y" \
-  '.apt.remove'          "sudo apt remove -y" \
-  '.apt.update'          "sudo apt update" \
-  '.apt.version_check'   "apt-cache madison" \
-  '.apt.version_format'  "{package}={version}*" \
-  '.apt.add_repo'        "__system_packages__add_repo_apt" \
-  '.brew.detect'         "brew" \
-  '.brew.exists'         "brew info" \
-  '.brew.installed'      "brew list --versions" \
-  '.brew.install'        "brew install" \
-  '.brew.remove'         "brew uninstall" \
-  '.brew.update'         "brew update" \
-  '.brew.add_repo'       "__system_packages__add_repo_brew" \
-  '.dnf.detect'          "dnf" \
-  '.dnf.exists'          "dnf info" \
-  '.dnf.installed'       "rpm -q" \
-  '.dnf.install'         "sudo dnf install -y" \
-  '.dnf.remove'          "sudo dnf remove -y" \
-  '.dnf.update'          "sudo dnf check-update || true" \
-  '.dnf.version_check'   "dnf list available" \
-  '.dnf.version_format'  "{package}-{version}*" \
-  '.dnf.add_repo'        "__system_packages__add_repo_dnf" \
-  '.pacman.detect'       "pacman" \
-  '.pacman.exists'       "pacman -Si" \
-  '.pacman.installed'    "pacman -Q" \
-  '.pacman.install'      "sudo pacman -S --noconfirm" \
-  '.pacman.remove'       "sudo pacman -R --noconfirm" \
-  '.pacman.update'       "sudo pacman -Sy" \
-  '.pacman.add_repo'     "__system_packages__add_repo_pacman"
+  '.apt' "$(@obj \
+    '.detect'         "apt" \
+    '.exists'         "apt-cache show" \
+    '.installed'      "dpkg -s" \
+    '.install'        "sudo apt install -y" \
+    '.remove'         "sudo apt remove -y" \
+    '.update'         "sudo apt update" \
+    '.version_check'  "apt-cache madison" \
+    '.version_format' "{package}={version}*" \
+    '.add_repo'       "__system_packages__add_repo_apt")" \
+  '.brew' "$(@obj \
+    '.detect'         "brew" \
+    '.exists'         "brew info" \
+    '.installed'      "brew list --versions" \
+    '.install'        "brew install" \
+    '.remove'         "brew uninstall" \
+    '.update'         "brew update" \
+    '.add_repo'       "__system_packages__add_repo_brew")" \
+  '.dnf' "$(@obj \
+    '.detect'         "dnf" \
+    '.exists'         "dnf info" \
+    '.installed'      "rpm -q" \
+    '.install'        "sudo dnf install -y" \
+    '.remove'         "sudo dnf remove -y" \
+    '.update'         "sudo dnf check-update || true" \
+    '.version_check'  "dnf list available" \
+    '.version_format' "{package}-{version}*" \
+    '.add_repo'       "__system_packages__add_repo_dnf")" \
+  '.pacman' "$(@obj \
+    '.detect'         "pacman" \
+    '.exists'         "pacman -Si" \
+    '.installed'      "pacman -Q" \
+    '.install'        "sudo pacman -S --noconfirm" \
+    '.remove'         "sudo pacman -R --noconfirm" \
+    '.update'         "sudo pacman -Sy" \
+    '.add_repo'       "__system_packages__add_repo_pacman")"
 )"
 
 # ── Distro → manager priority ───────────────────────────────────────
