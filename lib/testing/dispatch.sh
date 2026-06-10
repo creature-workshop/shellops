@@ -9,7 +9,7 @@ runner.
 
 The selection logic is pure and framework-agnostic -- it reuses the resolver
 (testing_attach_tests, testing_tests_for_areas) and the filesystem area model
-(areas.api.sh). Only the label read touches the network, behind a single seam
+(areas/api.sh). Only the label read touches the network, behind a single seam
 (__testing_dispatch__fetch_labels) so the routing logic is unit-testable without
 a live forge or a real test run.
 
@@ -31,7 +31,7 @@ DOC
 
 import \
   "$SHELLOPS_DIR/lib/testing/api.sh" \
-  "$SHELLOPS_DIR/lib/areas.api.sh" \
+  "$SHELLOPS_DIR/lib/areas/api.sh" \
   "$SHELLOPS_DIR/lib/http/api.sh"
 
 :<<'DOC'
