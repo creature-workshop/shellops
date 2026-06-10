@@ -5,7 +5,7 @@ setup() {
 }
 
 @test "linear_find_done_state: returns Done state ID for OPS team" {
-  source "$SHELLOPS_DIR/lib/linear.api.sh"
+  source "$SHELLOPS_DIR/lib/linear/api.sh"
 
   local teams_json
   teams_json='[{"id":"team-ops-id","name":"Operations","key":"OPS","states":{"nodes":[{"id":"state-backlog","name":"Backlog","type":"backlog"},{"id":"state-done","name":"Done","type":"completed"}]}}]'
@@ -16,7 +16,7 @@ setup() {
 }
 
 @test "linear_find_done_state: returns empty for unknown team" {
-  source "$SHELLOPS_DIR/lib/linear.api.sh"
+  source "$SHELLOPS_DIR/lib/linear/api.sh"
 
   local teams_json='[{"id":"t1","name":"Ops","key":"OPS","states":{"nodes":[{"id":"s1","name":"Done","type":"completed"}]}}]'
 

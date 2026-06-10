@@ -1,0 +1,349 @@
+#!/bin/sh
+
+:<<'DOC'
+Linear API client for issue queries, label management, and workflow operations.
+Built on graphql/api.sh for query execution.
+
+Operations are defined in lib/graphql/linear/*.graphql and loaded at
+call time via graphql_load.
+DOC
+
+import \
+  "$SHELLOPS_DIR/lib/graphql/api.sh" \
+  "$SHELLOPS_DIR/lib/structs/api.sh"
+
+__linear_api__ENDPOINT="https://api.linear.app/graphql"
+__linear_api__SERVICE="linear"
+
+:<<'DOC'
+Creates default Linear options.
+
+Usage: new_linear_options
+DOC
+new_linear_options() {
+  @set '{}' \
+    '.token' ""
+}
+
+:<<'DOC'
+Creates a default attachment object for linear_add_attachment.
+
+Usage:
+  att="$(@set "$(new_attachment)" '.title' "repo" '.url' "https://...")"
+DOC
+new_attachment() {
+  @set '{}'\
+    '.title' "" \
+    '.url' ""
+}
+
+__linear_api__validate_token() {
+  __linear_api__validate_token__token="$(@get "$1" '.token')"
+  if [ -z "$__linear_api__validate_token__token" ]; then
+    error "No Linear API token set"
+    return 1
+  fi
+
+  echo "$__linear_api__validate_token__token"
+}
+
+__linear_api__http_opts() {
+  @set '{}' '.auth' "$1"
+}
+
+__linear_api__check_success() {
+  __linear_api__check_success__success="$(@get "$1" ".$2.success")"
+  if [ "$__linear_api__check_success__success" != "true" ]; then
+    error "Linear $2 failed"
+    return 1
+  fi
+}
+
+:<<'DOC'
+Fetches a Linear issue by its identifier (e.g. "SHSH-48").
+
+Returns a JSON object with: identifier, title, description, priority,
+priorityLabel, state, and labels.
+
+Usage: linear_get_issue "$issue_id" "$options"
+DOC
+linear_get_issue() {
+  __linear_get_issue__token="$(__linear_api__validate_token "$2")" || return 1
+  __linear_get_issue__http_opts="$(__linear_api__http_opts "$__linear_get_issue__token")"
+  __linear_get_issue__query="$(graphql_load "$__linear_api__SERVICE" "get-issue")" || return 1
+  __linear_get_issue__variables="$(@set '{}' '.id' "$1")"
+
+  __linear_get_issue__result="$(
+    graphql_request \
+      "$__linear_api__ENDPOINT" \
+      "$__linear_get_issue__http_opts" \
+      "$__linear_get_issue__query" \
+      "$__linear_get_issue__variables"
+  )" || return 1
+
+  @get "$__linear_get_issue__result" '.issue'
+}
+
+:<<'DOC'
+Lists all teams in the workspace, including their workflow states.
+
+Returns a JSON array of team objects with: id, name, key, states.
+
+Usage: linear_list_teams "$options"
+DOC
+linear_list_teams() {
+  __linear_list_teams__token="$(__linear_api__validate_token "$1")" || return 1
+  __linear_list_teams__http_opts="$(__linear_api__http_opts "$__linear_list_teams__token")"
+  __linear_list_teams__query="$(graphql_load "$__linear_api__SERVICE" "list-teams")" || return 1
+
+  __linear_list_teams__result="$(
+    graphql_request \
+      "$__linear_api__ENDPOINT" \
+      "$__linear_list_teams__http_opts" \
+      "$__linear_list_teams__query"
+  )" || return 1
+
+  @get "$__linear_list_teams__result" '.teams.nodes'
+}
+
+:<<'DOC'
+Lists untriaged issues scoped to the given team IDs. Paginated.
+
+Excludes issues that are completed, cancelled, started, or already
+carry a blizz/* label.
+
+Returns a JSON array of issue objects.
+
+Usage: linear_list_untriaged_issues "$options" "$team_ids_json"
+DOC
+linear_list_untriaged_issues() {
+  __linear_list_untriaged_issues__token="$(__linear_api__validate_token "$1")" || return 1
+  __linear_list_untriaged_issues__http_opts="$(__linear_api__http_opts "$__linear_list_untriaged_issues__token")"
+  __linear_list_untriaged_issues__query="$(graphql_load "$__linear_api__SERVICE" "list-untriaged-issues")" || return 1
+  __linear_list_untriaged_issues__variables="$(@set '{}' '.teamIds' "$2")"
+
+  graphql_paginate \
+    "$__linear_api__ENDPOINT" \
+    "$__linear_list_untriaged_issues__http_opts" \
+    "$__linear_list_untriaged_issues__query" \
+    "$__linear_list_untriaged_issues__variables" \
+    '.issues'
+}
+
+:<<'DOC'
+Returns the current labels attached to an issue.
+
+Returns a JSON array of {id, name} objects.
+
+Usage: linear_get_issue_labels "$issue_id" "$options"
+DOC
+linear_get_issue_labels() {
+  __linear_get_issue_labels__token="$(__linear_api__validate_token "$2")" || return 1
+  __linear_get_issue_labels__http_opts="$(__linear_api__http_opts "$__linear_get_issue_labels__token")"
+  __linear_get_issue_labels__query="$(graphql_load "$__linear_api__SERVICE" "get-issue-labels")" || return 1
+  __linear_get_issue_labels__variables="$(@set '{}' '.id' "$1")"
+
+  __linear_get_issue_labels__result="$(
+    graphql_request \
+      "$__linear_api__ENDPOINT" \
+      "$__linear_get_issue_labels__http_opts" \
+      "$__linear_get_issue_labels__query" \
+      "$__linear_get_issue_labels__variables"
+  )" || return 1
+
+  @get "$__linear_get_issue_labels__result" '.issue.labels.nodes'
+}
+
+:<<'DOC'
+Lists all workspace-level issue labels. Paginated.
+
+Returns a JSON array of {id, name, color} objects.
+
+Usage: linear_list_labels "$options"
+DOC
+linear_list_labels() {
+  __linear_list_labels__token="$(__linear_api__validate_token "$1")" || return 1
+  __linear_list_labels__http_opts="$(__linear_api__http_opts "$__linear_list_labels__token")"
+  __linear_list_labels__query="$(graphql_load "$__linear_api__SERVICE" "list-labels")" || return 1
+
+  graphql_paginate \
+    "$__linear_api__ENDPOINT" \
+    "$__linear_list_labels__http_opts" \
+    "$__linear_list_labels__query" \
+    '{}' \
+    '.issueLabels'
+}
+
+:<<'DOC'
+Creates a comment on a Linear issue.
+
+Usage: linear_add_comment "$issue_id" "$body" "$options"
+DOC
+linear_add_comment() {
+  __linear_add_comment__token="$(__linear_api__validate_token "$3")" || return 1
+  __linear_add_comment__http_opts="$(__linear_api__http_opts "$__linear_add_comment__token")"
+  __linear_add_comment__query="$(graphql_load "$__linear_api__SERVICE" "comment-create")" || return 1
+  __linear_add_comment__variables="$(@set '{}' '.issueId' "$1" '.body' "$2")"
+
+  __linear_add_comment__result="$(
+    graphql_request \
+      "$__linear_api__ENDPOINT" \
+      "$__linear_add_comment__http_opts" \
+      "$__linear_add_comment__query" \
+      "$__linear_add_comment__variables"
+  )" || return 1
+
+  __linear_api__check_success "$__linear_add_comment__result" "commentCreate"
+}
+
+:<<'DOC'
+Creates or updates an attachment on a Linear issue.
+
+URL is idempotent per issue — re-creating with the same URL updates the
+existing attachment instead of duplicating.
+
+Attachment object fields:
+  .title     (required) Display title for the attachment card
+  .url       (required) Link URL — idempotent key per issue
+  .subtitle  (optional) Subtitle text below the title
+  .metadata  (optional) JSON object stored as structured metadata
+
+Usage:
+  attachment="$(@set '{}' '.title' "repo" '.url' "https://..." '.subtitle' "info" '.metadata' "$meta")"
+  linear_add_attachment "$issue_id" "$attachment" "$options"
+DOC
+linear_add_attachment() {
+  __linear_add_attachment__token="$(__linear_api__validate_token "$3")" || return 1
+  __linear_add_attachment__http_opts="$(__linear_api__http_opts "$__linear_add_attachment__token")"
+  __linear_add_attachment__query="$(graphql_load "$__linear_api__SERVICE" "attachment-create")" || return 1
+  __linear_add_attachment__variables="$(@set "$2" '.issueId' "$1")"
+
+  __linear_add_attachment__result="$(
+    graphql_request \
+      "$__linear_api__ENDPOINT" \
+      "$__linear_add_attachment__http_opts" \
+      "$__linear_add_attachment__query" \
+      "$__linear_add_attachment__variables"
+  )" || return 1
+
+  __linear_api__check_success "$__linear_add_attachment__result" "attachmentCreate"
+}
+
+:<<'DOC'
+Creates a workspace-level issue label.
+
+Returns the created label object with id and name.
+
+Usage: linear_create_label "$name" "$color" "$options"
+DOC
+linear_create_label() {
+  __linear_create_label__token="$(__linear_api__validate_token "$3")" || return 1
+  __linear_create_label__http_opts="$(__linear_api__http_opts "$__linear_create_label__token")"
+  __linear_create_label__query="$(graphql_load "$__linear_api__SERVICE" "label-create")" || return 1
+  __linear_create_label__variables="$(@set '{}' '.name' "$1" '.color' "$2")"
+
+  __linear_create_label__result="$(
+    graphql_request \
+      "$__linear_api__ENDPOINT" \
+      "$__linear_create_label__http_opts" \
+      "$__linear_create_label__query" \
+      "$__linear_create_label__variables"
+  )" || return 1
+
+  __linear_api__check_success "$__linear_create_label__result" "issueLabelCreate" || return 1
+  @get "$__linear_create_label__result" '.issueLabelCreate.issueLabel'
+}
+
+:<<'DOC'
+Adds labels to an issue, preserving existing ones.
+
+Fetches the issue's current labels, merges with the provided IDs,
+and updates the issue with the deduplicated combined set.
+
+Usage: linear_add_labels "$issue_id" "$label_ids_json" "$options"
+DOC
+linear_add_labels() {
+  __linear_add_labels__current_labels="$(linear_get_issue_labels "$1" "$3")" || return 1
+  __linear_add_labels__current_ids="$(@pluck "$__linear_add_labels__current_labels" '.id')"
+  __linear_add_labels__combined="$(@unique "$(@concat "$__linear_add_labels__current_ids" "$2")")"
+
+  __linear_add_labels__token="$(__linear_api__validate_token "$3")" || return 1
+  __linear_add_labels__http_opts="$(__linear_api__http_opts "$__linear_add_labels__token")"
+  __linear_add_labels__query="$(graphql_load "$__linear_api__SERVICE" "issue-update-labels")" || return 1
+  __linear_add_labels__variables="$(@set '{}' '.id' "$1" '.labelIds' "$__linear_add_labels__combined")"
+
+  __linear_add_labels__result="$(
+    graphql_request \
+      "$__linear_api__ENDPOINT" \
+      "$__linear_add_labels__http_opts" \
+      "$__linear_add_labels__query" \
+      "$__linear_add_labels__variables"
+  )" || return 1
+
+  __linear_api__check_success "$__linear_add_labels__result" "issueUpdate"
+}
+
+:<<'DOC'
+Transitions an issue to a new workflow state.
+
+Usage: linear_update_issue_state "$issue_id" "$state_id" "$options"
+DOC
+linear_update_issue_state() {
+  __linear_update_issue_state__token="$(__linear_api__validate_token "$3")" || return 1
+  __linear_update_issue_state__http_opts="$(__linear_api__http_opts "$__linear_update_issue_state__token")"
+  __linear_update_issue_state__query="$(graphql_load "$__linear_api__SERVICE" "issue-update-state")" || return 1
+  __linear_update_issue_state__variables="$(@set '{}' '.id' "$1" '.stateId' "$2")"
+
+  __linear_update_issue_state__result="$(
+    graphql_request \
+      "$__linear_api__ENDPOINT" \
+      "$__linear_update_issue_state__http_opts" \
+      "$__linear_update_issue_state__query" \
+      "$__linear_update_issue_state__variables"
+  )" || return 1
+
+  __linear_api__check_success "$__linear_update_issue_state__result" "issueUpdate"
+}
+
+:<<'DOC'
+Finds the "Done" state ID for a team, given the teams JSON from
+linear_list_teams and a team key (e.g. "OPS").
+
+Returns the state ID, or fails if no completed state is found.
+
+Usage: linear_find_done_state "$teams_json" "$team_key"
+DOC
+linear_find_done_state() {
+  __linear_find_done_state__matched_teams="$(@filter "$1" ".key == \"$2\"")"
+  __linear_find_done_state__team="$(@first "$__linear_find_done_state__matched_teams")"
+  @defined "$__linear_find_done_state__team" || return 0
+
+  __linear_find_done_state__states="$(@get "$__linear_find_done_state__team" '.states.nodes')"
+  __linear_find_done_state__matched_states="$(@filter "$__linear_find_done_state__states" '.type == "completed" and .name == "Done"')"
+  __linear_find_done_state__done_state="$(@first "$__linear_find_done_state__matched_states")"
+  @get "$__linear_find_done_state__done_state" '.id'
+}
+
+:<<'DOC'
+Moves an issue to a different team, setting it to the given workflow state.
+
+The caller is responsible for looking up the target team's backlog state ID.
+
+Usage: linear_move_issue_to_team "$issue_id" "$team_id" "$state_id" "$options"
+DOC
+linear_move_issue_to_team() {
+  __linear_move_issue_to_team__token="$(__linear_api__validate_token "$4")" || return 1
+  __linear_move_issue_to_team__http_opts="$(__linear_api__http_opts "$__linear_move_issue_to_team__token")"
+  __linear_move_issue_to_team__query="$(graphql_load "$__linear_api__SERVICE" "issue-move-team")" || return 1
+  __linear_move_issue_to_team__variables="$(@set '{}' '.id' "$1" '.teamId' "$2" '.stateId' "$3")"
+
+  __linear_move_issue_to_team__result="$(
+    graphql_request \
+      "$__linear_api__ENDPOINT" \
+      "$__linear_move_issue_to_team__http_opts" \
+      "$__linear_move_issue_to_team__query" \
+      "$__linear_move_issue_to_team__variables"
+  )" || return 1
+
+  __linear_api__check_success "$__linear_move_issue_to_team__result" "issueUpdate"
+}

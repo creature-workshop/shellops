@@ -28,7 +28,7 @@ __triage_active_cursor_options=""
 
 import \
   "$SHELLOPS_DIR/lib/blizz/api.sh" \
-  "$SHELLOPS_DIR/lib/linear.api.sh" \
+  "$SHELLOPS_DIR/lib/linear/api.sh" \
   "$SHELLOPS_DIR/lib/cursor/api.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh"
 
