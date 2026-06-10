@@ -3,9 +3,9 @@
 
 setup() {
   load helpers/json_setup.bash
-  source "$SHELLOPS_DIR/lib/system_packages.api.sh"
+  source "$SHELLOPS_DIR/lib/system_packages/api.sh"
 
-  __system_packages__available=()
+  __system_packages__available=""
   __system_packages__distro=""
   __system_packages__detected=false
   __system_packages__indexes_refreshed=false
@@ -20,7 +20,7 @@ setup() {
 @test "detect distro: reads ID from /etc/os-release" {
   function __system_packages__read_distro_id() { echo "ubuntu"; }
   function __system_packages__read_os_release_fields() { true; }
-  function __system_packages__collect_available() { __system_packages__available=("apt"); }
+  function __system_packages__collect_available() { __system_packages__available="apt"; }
   function __system_packages__collect_remaining() { true; }
 
   __system_packages__detect_distro
@@ -30,7 +30,7 @@ setup() {
 @test "detect distro: identifies macos" {
   function __system_packages__read_distro_id() { echo "macos"; }
   function __system_packages__read_os_release_fields() { true; }
-  function __system_packages__collect_available() { __system_packages__available=("brew"); }
+  function __system_packages__collect_available() { __system_packages__available="brew"; }
   function __system_packages__collect_remaining() { true; }
 
   __system_packages__detect_distro
@@ -40,11 +40,11 @@ setup() {
 @test "detect distro: caches result across calls" {
   __system_packages__detected=true
   __system_packages__distro="fedora"
-  __system_packages__available=("dnf")
+  __system_packages__available="dnf"
 
   __system_packages__detect_distro
   [[ "$__system_packages__distro" == "fedora" ]]
-  [[ "${__system_packages__available[0]}" == "dnf" ]]
+  [[ "$__system_packages__available" == "dnf" ]]
 }
 
 @test "detect distro: errors when no manager found" {
@@ -72,8 +72,7 @@ setup() {
   export -f command
 
   __system_packages__collect_available "apt" "brew"
-  [[ "${__system_packages__available[0]}" == "apt" ]]
-  [[ "${__system_packages__available[1]}" == "brew" ]]
+  [[ "$__system_packages__available" == "apt brew" ]]
 }
 
 @test "collect: skips unavailable managers" {
@@ -83,8 +82,7 @@ setup() {
   export -f command
 
   __system_packages__collect_available "apt" "brew"
-  (( ${#__system_packages__available[@]} == 1 ))
-  [[ "${__system_packages__available[0]}" == "brew" ]]
+  [[ "$__system_packages__available" == "brew" ]]
 }
 
 @test "collect remaining: picks up managers not in priority list" {
@@ -94,19 +92,19 @@ setup() {
   export -f command
 
   __system_packages__collect_remaining "apt"
-  [[ "${__system_packages__available[*]}" == *"brew"* ]]
+  [[ "$__system_packages__available" == *"brew"* ]]
 }
 
 @test "collect remaining: does not duplicate priority managers" {
   function command() { return 0; }
   export -f command
 
-  __system_packages__available=("apt")
+  __system_packages__available="apt"
   __system_packages__collect_remaining "apt"
 
   local count=0
   local m
-  for m in "${__system_packages__available[@]}"; do
+  for m in $__system_packages__available; do
     [[ "$m" == "apt" ]] && (( count++ )) || true
   done
   (( count == 1 ))
@@ -117,7 +115,7 @@ setup() {
 # ==========================================================================
 
 @test "refresh indexes: runs update for available managers" {
-  __system_packages__available=("apt")
+  __system_packages__available="apt"
 
   local update_called=""
   function sudo() { update_called="$*"; }
@@ -128,7 +126,7 @@ setup() {
 }
 
 @test "refresh indexes: skips on second call" {
-  __system_packages__available=("apt")
+  __system_packages__available="apt"
   __system_packages__indexes_refreshed=true
 
   local update_called=""
@@ -139,7 +137,7 @@ setup() {
 }
 
 @test "refresh indexes: tolerates update failures gracefully" {
-  __system_packages__available=("apt")
+  __system_packages__available="apt"
 
   function sudo() { return 1; }
 
@@ -154,7 +152,7 @@ setup() {
 @test "install: uses primary manager when package exists" {
   __system_packages__detected=true
   __system_packages__indexes_refreshed=true
-  __system_packages__available=("apt" "brew")
+  __system_packages__available="apt brew"
 
   local install_called=""
   function __system_packages__package_exists() { [[ "$1" == "apt" ]]; }
@@ -167,7 +165,7 @@ setup() {
 @test "install: passes version through" {
   __system_packages__detected=true
   __system_packages__indexes_refreshed=true
-  __system_packages__available=("apt")
+  __system_packages__available="apt"
 
   local install_called=""
   function __system_packages__package_exists() { return 0; }
@@ -180,7 +178,7 @@ setup() {
 @test "install: falls back to secondary with prompt" {
   __system_packages__detected=true
   __system_packages__indexes_refreshed=true
-  __system_packages__available=("apt" "brew")
+  __system_packages__available="apt brew"
 
   local install_called=""
   function __system_packages__package_exists() { [[ "$1" == "brew" ]]; }
@@ -194,7 +192,7 @@ setup() {
 @test "install: fails when fallback declined" {
   __system_packages__detected=true
   __system_packages__indexes_refreshed=true
-  __system_packages__available=("apt" "brew")
+  __system_packages__available="apt brew"
 
   function __system_packages__package_exists() { [[ "$1" == "brew" ]]; }
   function __system_packages__confirm_fallback() { return 1; }
@@ -206,7 +204,7 @@ setup() {
 @test "install: fails when no manager has package" {
   __system_packages__detected=true
   __system_packages__indexes_refreshed=true
-  __system_packages__available=("apt" "brew")
+  __system_packages__available="apt brew"
 
   function __system_packages__package_exists() { return 1; }
 
@@ -267,7 +265,7 @@ setup() {
 
 @test "exists: returns success when any manager has the package" {
   __system_packages__detected=true
-  __system_packages__available=("apt" "brew")
+  __system_packages__available="apt brew"
 
   function __system_packages__package_exists() { [[ "$1" == "brew" ]]; }
 
@@ -276,7 +274,7 @@ setup() {
 
 @test "exists: returns failure when no manager has the package" {
   __system_packages__detected=true
-  __system_packages__available=("apt" "brew")
+  __system_packages__available="apt brew"
 
   function __system_packages__package_exists() { return 1; }
 
@@ -290,7 +288,7 @@ setup() {
 
 @test "installed: returns success when a manager reports the package installed" {
   __system_packages__detected=true
-  __system_packages__available=("apt")
+  __system_packages__available="apt"
 
   function __system_packages__cfg() { echo "true"; }
 
@@ -299,7 +297,7 @@ setup() {
 
 @test "installed: returns failure when no manager reports it installed" {
   __system_packages__detected=true
-  __system_packages__available=("apt")
+  __system_packages__available="apt"
 
   function __system_packages__cfg() { echo "false"; }
 
@@ -309,7 +307,7 @@ setup() {
 
 @test "installed: queries the installed db, not repo availability" {
   __system_packages__detected=true
-  __system_packages__available=("apt")
+  __system_packages__available="apt"
 
   # A package available in the repo but not installed must not be reported
   # as installed (this is the regression that made ops install a no-op).
@@ -322,7 +320,7 @@ setup() {
 
 @test "installed: succeeds if any available manager reports installed" {
   __system_packages__detected=true
-  __system_packages__available=("apt" "brew")
+  __system_packages__available="apt brew"
 
   function __system_packages__cfg() {
     case "$1" in
@@ -347,7 +345,7 @@ setup() {
 
 @test "remove: delegates to primary manager" {
   __system_packages__detected=true
-  __system_packages__available=("apt" "brew")
+  __system_packages__available="apt brew"
 
   local remove_called=""
   function sudo() { remove_called="$*"; }
@@ -358,7 +356,7 @@ setup() {
 
 @test "update: delegates to primary manager" {
   __system_packages__detected=true
-  __system_packages__available=("apt" "brew")
+  __system_packages__available="apt brew"
 
   local update_called=""
   function sudo() { update_called="$*"; }
@@ -418,7 +416,7 @@ setup() {
 
 @test "add_repo: dispatches to handler for detected manager" {
   __system_packages__detected=true
-  __system_packages__available=("apt")
+  __system_packages__available="apt"
 
   local handler_called=""
   function __system_packages__add_repo_apt() { handler_called="$1:$2"; }
@@ -430,7 +428,7 @@ setup() {
 
 @test "add_repo: no-op when manager has no config entry" {
   __system_packages__detected=true
-  __system_packages__available=("apt")
+  __system_packages__available="apt"
 
   local handler_called=false
   function __system_packages__add_repo_apt() { handler_called=true; }
@@ -441,10 +439,10 @@ setup() {
 
 @test "add_repo: no-op when manager has no add_repo handler" {
   __system_packages__detected=true
-  __system_packages__available=("apt")
+  __system_packages__available="apt"
 
   # Remove the handler registration
-  unset '__system_packages__config[apt~add_repo]'
+  __system_packages__CONFIG="$(jq 'del(.apt.add_repo)' <<<"$__system_packages__CONFIG")"
 
   local repo_json='{"apt":{"url":"https://example.com"}}'
   system_packages_add_repo "myrepo" "$repo_json"
@@ -549,7 +547,7 @@ setup() {
 @test "distro: triggers detection when not yet detected" {
   function __system_packages__read_distro_id() { echo "fedora"; }
   function __system_packages__read_os_release_fields() { true; }
-  function __system_packages__collect_available() { __system_packages__available=("dnf"); }
+  function __system_packages__collect_available() { __system_packages__available="dnf"; }
   function __system_packages__collect_remaining() { true; }
 
   local result
