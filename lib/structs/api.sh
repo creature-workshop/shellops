@@ -959,8 +959,92 @@ DOC
 }
 
 :<<'DOC'
-Validates a struct value against a JSON Schema file. Returns 0 on success, 1 on
-failure with diagnostic on stderr.
+Reads the schema document keyed <key> under <dir>, echoing its JSON. Returns
+non-zero (echoing nothing) when the file is absent or does not parse, so the
+caller can skip it and let validation report the $ref as unresolvable.
+
+Usage: __structs__read_schema_doc "$dir" "$key"
+DOC
+__structs__read_schema_doc() {
+  __structs__read_schema_doc__file="$1/$2"
+  [ -f "$__structs__read_schema_doc__file" ] || return 1
+  __structs__read_schema_doc__json="$(cat "$__structs__read_schema_doc__file")" || return 1
+  @is_valid "$__structs__read_schema_doc__json" || return 1
+  printf '%s\n' "$__structs__read_schema_doc__json"
+}
+
+:<<'DOC'
+Echoes the next batch of document keys (a struct array) referenced by
+cross-document $refs from <schema> and every loaded document in <doc_entries>,
+minus the keys already attempted in <tried>. <doc_entries> is the loader's
+{key, value} entry array.
+
+Usage: __structs__pending_ref_keys "$schema" "$doc_entries" "$tried"
+DOC
+__structs__pending_ref_keys() {
+  __structs__filter jsonschema_pending.jq -n -c \
+    --argjson schema "$1" \
+    --argjson docs "$2" \
+    --argjson tried "$3"
+}
+
+:<<'DOC'
+@foreach callback that loads one referenced document. <key_value> is a struct
+string holding the document key; <dir> is the resolution base. Records the key
+in the loader's `tried` accumulator and, when the file loads, appends a
+{key, value} entry to its `doc_entries` accumulator -- both live in the calling
+__structs__ref_documents frame, which @foreach runs in this shell so the
+mutations stick. Building entries (rather than setting a dynamic object key)
+keeps keys like "../lib/x.json" out of the structs path mini-language.
+
+Usage: __structs__absorb_ref_doc "$key_value" "$dir"
+DOC
+__structs__absorb_ref_doc() {
+  __structs__absorb_ref_doc__key="$(@unwrap "$1")"
+
+  __structs__ref_documents__tried="$(@push "$__structs__ref_documents__tried" "$1")"
+
+  __structs__absorb_ref_doc__doc="$(__structs__read_schema_doc "$2" "$__structs__absorb_ref_doc__key")" || return 0
+  __structs__ref_documents__doc_entries="$(@push "$__structs__ref_documents__doc_entries" \
+    "$(@obj '.key' "$__structs__absorb_ref_doc__key" '.value' "$__structs__absorb_ref_doc__doc")")"
+}
+
+:<<'DOC'
+Loads the closure of schema documents referenced by cross-document $refs,
+starting from <schema> and resolving document keys relative to <schema_dir>.
+Echoes a struct array of {key, value} document entries; the validator turns it
+into a key -> document map. A referenced file that is missing or holds invalid
+JSON is omitted, so validation reports the offending $ref as unresolvable.
+
+The closure grows as documents load (a freshly loaded document can reference
+further documents), so each pass reloads the pending set until it is empty.
+
+Usage: __structs__ref_documents "$schema" "$schema_dir"
+DOC
+__structs__ref_documents() {
+  __structs__ref_documents__schema="$1"
+  __structs__ref_documents__dir="$2"
+  # Raw [] literals are the structs API's own backend representation (the one
+  # layer where they belong); @arr here would just re-enter this module.
+  __structs__ref_documents__doc_entries='[]'
+  __structs__ref_documents__tried='[]'
+
+  while :; do
+    __structs__ref_documents__pending="$(__structs__pending_ref_keys \
+      "$__structs__ref_documents__schema" \
+      "$__structs__ref_documents__doc_entries" \
+      "$__structs__ref_documents__tried")"
+    [ "$(@len "$__structs__ref_documents__pending")" -gt 0 ] || break
+    @foreach __structs__absorb_ref_doc "$__structs__ref_documents__pending" "$__structs__ref_documents__dir"
+  done
+
+  printf '%s\n' "$__structs__ref_documents__doc_entries"
+}
+
+:<<'DOC'
+Validates a struct value against a JSON Schema file. Cross-document $refs in
+the schema resolve against files relative to the schema file's directory.
+Returns 0 on success, 1 on failure with diagnostic on stderr.
 
 Usage: @validate "$struct" "$schema_file"
 DOC
@@ -975,9 +1059,22 @@ DOC
 
   __structs__validate__schema="$(cat "$__structs__validate__schema_file")"
 
+  __structs__validate__schema_dir="$(dirname -- "$__structs__validate__schema_file")"
+
+  # shellcheck disable=SC2016
+  case "$__structs__validate__schema" in
+    *'"$ref"'*)
+      __structs__validate__docs="$(__structs__ref_documents "$__structs__validate__schema" "$__structs__validate__schema_dir")"
+      ;;
+    *)
+      __structs__validate__docs='[]'
+      ;;
+  esac
+
   __structs__filter jsonschema.jq -n \
     --argjson data "$__structs__validate__json" \
-    --argjson schema "$__structs__validate__schema" >/dev/null
+    --argjson schema "$__structs__validate__schema" \
+    --argjson docs "$__structs__validate__docs" >/dev/null
 }
 
 :<<'DOC'
