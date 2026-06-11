@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source "$SHELLOPS_DIR/.envrc"
+. "$SHELLOPS_DIR/.envrc"
 
 :<<'DOC'
 Computes the planned next version from PR labels and updates manifest.json.
@@ -35,121 +35,109 @@ Environment:
 EOF
 )"
 
-function __plan_version__pr_token() {
+__plan_version__pr_token() {
   printf '%s\n' "${FORGE_PR_TOKEN:-${FORGEJO_PR_TOKEN:-}}"
 }
 
-function main() {
+main() {
   parse_args "$@"
 
-  local labels
-  labels="$(read_labels)"
+  __main__labels="$(read_labels)"
 
-  if [[ -z "$labels" ]]; then
+  if [ -z "$__main__labels" ]; then
     log "No labels found, skipping version planning."
     exit 0
   fi
 
-  if ! validate_meta_labels "$labels"; then
-    post_conflict_comment "$labels"
+  if ! validate_meta_labels "$__main__labels"; then
+    post_conflict_comment "$__main__labels"
     exit 1
   fi
 
-  local base_version manifest_latest next_version
-  base_version="$(latest_version)"
-  manifest_latest="$(manifest_get latest)"
-  next_version="$(compute_next_version "$base_version" "$labels")" || exit 1
+  __main__base_version="$(latest_version)"
+  __main__manifest_latest="$(manifest_get latest)"
+  __main__next_version="$(compute_next_version "$__main__base_version" "$__main__labels")" || exit 1
 
-  if [[ "$next_version" == "$manifest_latest" ]]; then
-    log "Version already planned at $manifest_latest, no update needed."
+  if [ "$__main__next_version" = "$__main__manifest_latest" ]; then
+    log "Version already planned at $__main__manifest_latest, no update needed."
     exit 0
   fi
 
-  update_manifest "$next_version"
-  log "Planned version: $manifest_latest -> $next_version (base: $base_version)"
+  update_manifest "$__main__next_version"
+  log "Planned version: $__main__manifest_latest -> $__main__next_version (base: $__main__base_version)"
 }
 
-function read_labels() {
-  if [[ -z "${CI_COMMIT_PULL_REQUEST_LABELS:-}" ]]; then
+read_labels() {
+  if [ -z "${CI_COMMIT_PULL_REQUEST_LABELS:-}" ]; then
     try_auto_detect_labels
   fi
 
   echo "${CI_COMMIT_PULL_REQUEST_LABELS:-}"
 }
 
-function try_auto_detect_labels() {
+try_auto_detect_labels() {
   # GitLab CI already exports CI_MERGE_REQUEST_IID / CI_MERGE_REQUEST_LABELS;
   # map them onto our forge-agnostic names without overwriting an explicit set.
-  if [[ -n "${CI_MERGE_REQUEST_IID:-}" ]]; then
+  if [ -n "${CI_MERGE_REQUEST_IID:-}" ]; then
     CI_COMMIT_PULL_REQUEST="${CI_COMMIT_PULL_REQUEST:-$CI_MERGE_REQUEST_IID}"
     CI_COMMIT_PULL_REQUEST_LABELS="${CI_COMMIT_PULL_REQUEST_LABELS:-${CI_MERGE_REQUEST_LABELS:-}}"
     export CI_COMMIT_PULL_REQUEST CI_COMMIT_PULL_REQUEST_LABELS
     return
   fi
 
-  if [[ -z "${GITHUB_ACTIONS:-}" || -z "${GITHUB_EVENT_PATH:-}" ]]; then
+  if [ -z "${GITHUB_ACTIONS:-}" ] || [ -z "${GITHUB_EVENT_PATH:-}" ]; then
     return
   fi
 
   log "Auto-detecting labels from GitHub Actions context..."
-  local event
-  event="$(cat "$GITHUB_EVENT_PATH")"
-  CI_COMMIT_PULL_REQUEST="${CI_COMMIT_PULL_REQUEST:-$(@get "$event" '.pull_request.number')}"
-  CI_COMMIT_PULL_REQUEST_LABELS="$(@join "$(@pluck "$(@get "$event" '.pull_request.labels')" '.name')" ",")"
+  __try_auto_detect_labels__event="$(cat "$GITHUB_EVENT_PATH")"
+  CI_COMMIT_PULL_REQUEST="${CI_COMMIT_PULL_REQUEST:-$(@get "$__try_auto_detect_labels__event" '.pull_request.number')}"
+  CI_COMMIT_PULL_REQUEST_LABELS="$(@join "$(@pluck "$(@get "$__try_auto_detect_labels__event" '.pull_request.labels')" '.name')" ",")"
   export CI_COMMIT_PULL_REQUEST CI_COMMIT_PULL_REQUEST_LABELS
 }
 
-function update_manifest() {
-  local next_version="$1"
+update_manifest() {
+  manifest_set latest "$1"
 
-  manifest_set latest "$next_version"
-
-  if is_release_version "$next_version"; then
-    manifest_set stable "$next_version"
+  if is_release_version "$1"; then
+    manifest_set stable "$1"
   fi
 }
 
-function post_conflict_comment() {
-  local labels="$1"
-  local token
-  token="$(__plan_version__pr_token)"
+post_conflict_comment() {
+  __post_conflict_comment__token="$(__plan_version__pr_token)"
 
-  if [[ -z "${CI_COMMIT_PULL_REQUEST:-}" || -z "$token" ]]; then
+  if [ -z "${CI_COMMIT_PULL_REQUEST:-}" ] || [ -z "$__post_conflict_comment__token" ]; then
     return
   fi
 
-  local body
-  body="$(format_conflict_message "$labels")"
+  __post_conflict_comment__body="$(format_conflict_message "$1")"
 
   case "$(forge_selected)" in
     gitlab)
-      local options
       # GitLab MRs and issues are both noteable: on MRs we use the
       # MR-scoped helper so the GID lookup hits the right resource.
-      options="$(@set "$(forge_new_pull_request_options)" \
+      __post_conflict_comment__options="$(@set "$(forge_new_pull_request_options)" \
         '.pr_number' "$CI_COMMIT_PULL_REQUEST" \
-        '.token' "$token")"
-      gitlab_create_mr_comment "$options" "$body" \
+        '.token' "$__post_conflict_comment__token")"
+      gitlab_create_mr_comment "$__post_conflict_comment__options" "$__post_conflict_comment__body" \
         || warn "Failed to post conflict comment"
       ;;
     *)
-      local options
-      options="$(@set "{}" \
+      __post_conflict_comment__options="$(@set "{}" \
         '.issue_number' "$CI_COMMIT_PULL_REQUEST" \
-        '.token' "$token")"
-      forgejo_create_comment "$options" "$body" \
+        '.token' "$__post_conflict_comment__token")"
+      forgejo_create_comment "$__post_conflict_comment__options" "$__post_conflict_comment__body" \
         || warn "Failed to post conflict comment"
       ;;
   esac
 }
 
-function format_conflict_message() {
-  local labels="$1"
-
+format_conflict_message() {
   cat <<MSG
 **Version Planning Failed: Contradictory Labels**
 
-This PR has multiple version-transition labels: \`${labels}\`
+This PR has multiple version-transition labels: \`${1}\`
 
 Only one of these is allowed per PR:
 - \`meta/experimental\` — Start a prerelease dev series
@@ -160,8 +148,8 @@ Please remove the conflicting labels and re-run CI.
 MSG
 }
 
-function parse_args() {
-  while [[ $# -gt 0 ]]; do
+parse_args() {
+  while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help) log "$USAGE" && exit 0 ;;
       -*)
@@ -174,6 +162,7 @@ function parse_args() {
   done
 }
 
-if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
-  main "$@"
-fi
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  *plan-version) main "$@" ;;
+esac

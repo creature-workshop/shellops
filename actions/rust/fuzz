@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source "$SHELLOPS_DIR/.envrc"
+. "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/rust/api.sh"
 
 USAGE="$(cat <<EOF
@@ -19,49 +19,46 @@ Flags:
 EOF
 )"
 
-function main() {
-  local mode="" project_dir="engine/parser" target="lexer" seconds="300"
+main() {
+  __main__mode=""
+  __main__project_dir="engine/parser"
+  __main__target="lexer"
+  __main__seconds="300"
 
-  parse_args mode project_dir target seconds "$@"
+  parse_args "$@"
 
-  case "$mode" in
-    check) rust_fuzz_check "$project_dir" "$target" ;;
-    replay) rust_fuzz_replay "$project_dir" "$target" ;;
-    explore) rust_fuzz_explore "$project_dir" "$target" "$seconds" ;;
-    explore-minutes) rust_fuzz_explore_minutes_nonblocking "$project_dir" "$target" "$seconds" ;;
+  case "$__main__mode" in
+    check) rust_fuzz_check "$__main__project_dir" "$__main__target" ;;
+    replay) rust_fuzz_replay "$__main__project_dir" "$__main__target" ;;
+    explore) rust_fuzz_explore "$__main__project_dir" "$__main__target" "$__main__seconds" ;;
+    explore-minutes) rust_fuzz_explore_minutes_nonblocking "$__main__project_dir" "$__main__target" "$__main__seconds" ;;
     *)
-      error "Unknown fuzz mode: $mode"
+      error "Unknown fuzz mode: $__main__mode"
       log "$USAGE"
       exit 1
       ;;
   esac
 }
 
-function parse_args() {
-  local -n _mode=$1
-  local -n _project_dir=$2
-  local -n _target=$3
-  local -n _seconds=$4
-  shift 4
-
-  if [[ $# -eq 0 ]]; then
+parse_args() {
+  if [ "$#" -eq 0 ]; then
     log "$USAGE"
     exit 1
   fi
 
-  if [[ "$1" == "-h" || "$1" == "--help" ]]; then
+  if [ "$1" = "-h" ] || [ "$1" = "--help" ]; then
     log "$USAGE"
     exit 0
   fi
 
-  _mode="$1"
+  __main__mode="$1"
   shift
 
-  [[ $# -gt 0 ]] && _project_dir="$1" && shift
-  [[ $# -gt 0 ]] && _target="$1" && shift
-  [[ $# -gt 0 ]] && _seconds="$1" && shift
+  if [ "$#" -gt 0 ]; then __main__project_dir="$1"; shift; fi
+  if [ "$#" -gt 0 ]; then __main__target="$1"; shift; fi
+  if [ "$#" -gt 0 ]; then __main__seconds="$1"; shift; fi
 
-  while [[ $# -gt 0 ]]; do
+  while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help) log "$USAGE"; exit 0 ;;
       *)
@@ -73,6 +70,7 @@ function parse_args() {
   done
 }
 
-if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
-  main "$@"
-fi
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  *fuzz) main "$@" ;;
+esac

@@ -46,31 +46,34 @@ main() {
 }
 
 parse_args() {
-  local positional=()
+  # Flags are consumed in place; positionals are assigned to the ARG_*
+  # globals in order as they appear.
+  __parse_args__npos=0
 
-  while [[ $# -gt 0 ]]; do
+  while [ "$#" -gt 0 ]; do
     case "$1" in
       -a|--attempts) FLAG_ATTEMPTS="${2:?--attempts requires a value}"; shift ;;
       -i|--interval) FLAG_INTERVAL="${2:?--interval requires a value}"; shift ;;
       -w|--wait)     FLAG_WAIT=true ;;
       -h|--help)     log "$USAGE"; exit 0 ;;
       -*)            error "Unknown option: $1"; log "$USAGE"; exit 1 ;;
-      *)             positional+=("$1") ;;
+      *)
+        __parse_args__npos=$((__parse_args__npos + 1))
+        case "$__parse_args__npos" in
+          1) ARG_OWNER="$1" ;;
+          2) ARG_REPO="$1" ;;
+          3) ARG_WORKFLOW="$1" ;;
+          4) ARG_TAG="$1" ;;
+        esac
+        ;;
     esac
     shift
   done
 
-  ARG_OWNER="${positional[0]:-}"
-  ARG_REPO="${positional[1]:-}"
-  ARG_WORKFLOW="${positional[2]:-}"
-  ARG_TAG="${positional[3]:-}"
-
-  if [[
-    -z "$ARG_OWNER"     ||
-    -z "$ARG_REPO"      ||
-    -z "$ARG_WORKFLOW"  ||
-    -z "$ARG_TAG"
-  ]]; then
+  if [ -z "$ARG_OWNER" ] ||
+    [ -z "$ARG_REPO" ] ||
+    [ -z "$ARG_WORKFLOW" ] ||
+    [ -z "$ARG_TAG" ]; then
     error "<owner>, <repo>, <workflow>, and <tag> are all required."
     log "$USAGE"
     exit 1
@@ -78,23 +81,21 @@ parse_args() {
 }
 
 require_token() {
-  if [[ -z "${GITHUB_TOKEN:-}" ]]; then
+  if [ -z "${GITHUB_TOKEN:-}" ]; then
     error "GITHUB_TOKEN is not set."
     exit 1
   fi
 }
 
 poll_and_dispatch() {
-  local tag_opts dispatch_opts
-
-  tag_opts="$(@set "$(new_github_repo_options)" \
+  __poll_and_dispatch__tag_opts="$(@set "$(new_github_repo_options)" \
     '.owner' "$ARG_OWNER" \
     '.repo'  "$ARG_REPO" \
     '.tag'   "$ARG_TAG" \
     '.token' "$GITHUB_TOKEN"
   )"
 
-  dispatch_opts="$(@set "$(new_github_dispatch_options)" \
+  __poll_and_dispatch__dispatch_opts="$(@set "$(new_github_dispatch_options)" \
     '.owner'    "$ARG_OWNER" \
     '.repo'     "$ARG_REPO" \
     '.workflow' "$ARG_WORKFLOW" \
@@ -102,62 +103,56 @@ poll_and_dispatch() {
     '.token'    "$GITHUB_TOKEN"
   )"
 
-  if ! wait_for_tag "$tag_opts"; then
+  if ! wait_for_tag "$__poll_and_dispatch__tag_opts"; then
     log "Tag ${ARG_TAG} did not appear on GitHub within timeout. Skipping."
     exit 0
   fi
 
-  github_dispatch_workflow "$dispatch_opts"
+  github_dispatch_workflow "$__poll_and_dispatch__dispatch_opts"
   log "Dispatched ${ARG_WORKFLOW} for ${ARG_TAG}"
 
-  track_run "$dispatch_opts"
+  track_run "$__poll_and_dispatch__dispatch_opts"
 }
 
 wait_for_tag() {
-  local tag_opts="$1"
-
-  for i in $(seq 1 "$FLAG_ATTEMPTS"); do
-    if github_tag_exists "$tag_opts"; then
+  __wait_for_tag__i=1
+  while [ "$__wait_for_tag__i" -le "$FLAG_ATTEMPTS" ]; do
+    if github_tag_exists "$1"; then
       return 0
     fi
-    log "Waiting for ${ARG_TAG} on GitHub (${i}/${FLAG_ATTEMPTS})..."
+    log "Waiting for ${ARG_TAG} on GitHub (${__wait_for_tag__i}/${FLAG_ATTEMPTS})..."
     sleep "$FLAG_INTERVAL"
+    __wait_for_tag__i=$((__wait_for_tag__i + 1))
   done
 
   return 1
 }
 
 track_run() {
-  local dispatch_opts="$1"
-
-  local run_json
-  run_json="$(github_wait_for_run_start "$dispatch_opts" "$RUN_POLL_ATTEMPTS" "$RUN_POLL_INTERVAL")" || {
+  __track_run__run_json="$(github_wait_for_run_start "$1" "$RUN_POLL_ATTEMPTS" "$RUN_POLL_INTERVAL")" || {
     log "Could not locate workflow run. Check GitHub Actions manually."
     return 0
   }
 
-  local run_url run_id
-  run_url="$(@get "$run_json" '.html_url')"
-  run_id="$(@get "$run_json" '.id')"
-  log "Run: ${run_url}"
+  __track_run__run_url="$(@get "$__track_run__run_json" '.html_url')"
+  __track_run__run_id="$(@get "$__track_run__run_json" '.id')"
+  log "Run: ${__track_run__run_url}"
 
-  if [[ "$FLAG_WAIT" = false ]]; then
+  if [ "$FLAG_WAIT" = false ]; then
     return 0
   fi
 
-  local run_opts
-  run_opts="$(@set "$(new_github_run_options)" \
+  __track_run__run_opts="$(@set "$(new_github_run_options)" \
     '.owner'  "$ARG_OWNER" \
     '.repo'   "$ARG_REPO" \
-    '.run_id' "$run_id" \
+    '.run_id' "$__track_run__run_id" \
     '.token'  "$GITHUB_TOKEN"
   )"
 
   log "Waiting for run to complete..."
-  local final_json conclusion
-  final_json="$(github_wait_for_run_result "$run_opts")" || {
+  __track_run__final_json="$(github_wait_for_run_result "$__track_run__run_opts")" || {
     log "Timed out waiting for run to complete. Cancelling..."
-    if github_cancel_run "$run_opts"; then
+    if github_cancel_run "$__track_run__run_opts"; then
       log "Run cancelled."
     else
       error "Failed to cancel run."
@@ -165,10 +160,10 @@ track_run() {
     exit 1
   }
 
-  conclusion="$(@get "$final_json" '.conclusion')"
-  log "Run completed: ${conclusion}"
+  __track_run__conclusion="$(@get "$__track_run__final_json" '.conclusion')"
+  log "Run completed: ${__track_run__conclusion}"
 
-  [[ "$conclusion" = "success" ]]
+  [ "$__track_run__conclusion" = "success" ]
 }
 
 main "$@"

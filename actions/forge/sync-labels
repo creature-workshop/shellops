@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source "$SHELLOPS_DIR/.envrc"
+. "$SHELLOPS_DIR/.envrc"
 
 : <<'DOC'
 Synchronizes repository labels on the active forge to match the merged
@@ -35,125 +35,97 @@ EOF
 
 FLAG_DRY_RUN=false
 
-function main() {
+main() {
   parse_args "$@"
 
-  local token="${FORGE_ADMIN_TOKEN:-}"
-  if [[ -z "$token" ]]; then
+  if [ -z "${FORGE_ADMIN_TOKEN:-}" ]; then
     error "FORGE_ADMIN_TOKEN is not set"
     exit 1
   fi
 
-  local options desired actual diff
-  options="$(@set "$(forge_new_label_options)" '.token' "$token")"
-  desired="$(load_desired)"
-  actual="$(forge_list_labels "$options")"
-  diff="$(diff_labels "$desired" "$actual")"
+  __main__options="$(@set "$(forge_new_label_options)" '.token' "${FORGE_ADMIN_TOKEN:-}")"
+  __main__desired="$(load_desired)"
+  __main__actual="$(forge_list_labels "$__main__options")"
+  __main__diff="$(diff_labels "$__main__desired" "$__main__actual")"
 
-  if is_in_sync "$diff"; then
+  if is_in_sync "$__main__diff"; then
     log "Labels are in sync."
     exit 0
   fi
 
-  print_summary "$diff"
+  print_summary "$__main__diff"
 
-  if [[ "$FLAG_DRY_RUN" == "true" ]]; then
+  if [ "$FLAG_DRY_RUN" = "true" ]; then
     log "(dry run -- no changes applied)"
     exit 0
   fi
 
-  apply_changes "$options" "$diff"
+  apply_changes "$__main__options" "$__main__diff"
   log "Label sync complete."
 }
 
-function load_desired() {
-  local merged
-  merged="$(manifest_get labels)"
-  flatten_labels "$merged"
+load_desired() {
+  flatten_labels "$(manifest_get labels)"
 }
 
-function is_in_sync() {
-  local diff="$1"
-  local total
+is_in_sync() {
+  __is_in_sync__total=$(( $(@len "$(@get "$1" '.create')") \
+          + $(@len "$(@get "$1" '.update')") \
+          + $(@len "$(@get "$1" '.archive')") ))
 
-  total=$(( $(@len "$(@get "$diff" '.create')") \
-          + $(@len "$(@get "$diff" '.update')") \
-          + $(@len "$(@get "$diff" '.archive')") ))
-
-  (( total == 0 ))
+  [ "$__is_in_sync__total" -eq 0 ]
 }
 
-function print_summary() {
-  local diff="$1"
-
-  print_section "Create" "$(@get "$diff" '.create')" '.name'
-  print_section "Update" "$(@get "$diff" '.update')" '.name'
-  print_section "Archive/Delete" "$(@get "$diff" '.archive')" '.name'
+print_summary() {
+  print_section "Create" "$(@get "$1" '.create')" '.name'
+  print_section "Update" "$(@get "$1" '.update')" '.name'
+  print_section "Archive/Delete" "$(@get "$1" '.archive')" '.name'
 }
 
-function print_section() {
-  local heading="$1" items="$2" field="$3"
-  local count
-
-  count="$(@len "$items")"
-  if (( count == 0 )); then
+print_section() {
+  __print_section__count="$(@len "$2")"
+  if [ "$__print_section__count" -eq 0 ]; then
     return
   fi
 
   log ""
-  log "$heading ($count):"
-  @foreach __sync_labels__print_item "$items" "$field"
+  log "$1 ($__print_section__count):"
+  @foreach __sync_labels__print_item "$2" "$3"
 }
 
-function __sync_labels__print_item() {
-  local item="$1" field="$2"
-  log "  $(@get "$item" "$field")"
+__sync_labels__print_item() {
+  log "  $(@get "$1" "$2")"
 }
 
-function apply_changes() {
-  local options="$1" diff="$2"
-
-  @foreach __sync_labels__apply_create "$(@get "$diff" '.create')" "$options"
-  @foreach __sync_labels__apply_update "$(@get "$diff" '.update')" "$options"
-  @foreach __sync_labels__apply_archive "$(@get "$diff" '.archive')" "$options"
+apply_changes() {
+  @foreach __sync_labels__apply_create "$(@get "$2" '.create')" "$1"
+  @foreach __sync_labels__apply_update "$(@get "$2" '.update')" "$1"
+  @foreach __sync_labels__apply_archive "$(@get "$2" '.archive')" "$1"
 }
 
-function __sync_labels__apply_create() {
-  local label="$1" options="$2"
-  local name
-
-  name="$(@get "$label" '.name')"
-  log "  Creating $name"
-  forge_create_label "$options" "$label" > /dev/null
+__sync_labels__apply_create() {
+  log "  Creating $(@get "$1" '.name')"
+  forge_create_label "$2" "$1" > /dev/null
 }
 
-function __sync_labels__apply_update() {
-  local label="$1" options="$2"
-  local name label_id edit_options
+__sync_labels__apply_update() {
+  __sync_labels__apply_update__label_id="$(@get "$1" '.id')"
+  __sync_labels__apply_update__edit_options="$(@set "$2" '.label_id' "$__sync_labels__apply_update__label_id")"
 
-  name="$(@get "$label" '.name')"
-  label_id="$(@get "$label" '.id')"
-  edit_options="$(@set "$options" '.label_id' "$label_id")"
-
-  log "  Updating $name"
-  forge_edit_label "$edit_options" "$label" > /dev/null
+  log "  Updating $(@get "$1" '.name')"
+  forge_edit_label "$__sync_labels__apply_update__edit_options" "$1" > /dev/null
 }
 
-function __sync_labels__apply_archive() {
-  local label="$1" options="$2"
-  local name label_id edit_options archive_body
+__sync_labels__apply_archive() {
+  __sync_labels__apply_archive__label_id="$(@get "$1" '.id')"
+  __sync_labels__apply_archive__edit_options="$(@set "$2" '.label_id' "$__sync_labels__apply_archive__label_id")"
 
-  name="$(@get "$label" '.name')"
-  label_id="$(@get "$label" '.id')"
-  edit_options="$(@set "$options" '.label_id' "$label_id")"
-  archive_body='{"is_archived":true}'
-
-  log "  Removing $name"
-  forge_edit_label "$edit_options" "$archive_body" > /dev/null
+  log "  Removing $(@get "$1" '.name')"
+  forge_edit_label "$__sync_labels__apply_archive__edit_options" '{"is_archived":true}' > /dev/null
 }
 
-function parse_args() {
-  while [[ $# -gt 0 ]]; do
+parse_args() {
+  while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help) log "$USAGE" && exit 0 ;;
       -n|--dry-run) FLAG_DRY_RUN=true ;;

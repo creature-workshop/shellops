@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source "$SHELLOPS_DIR/.envrc"
+. "$SHELLOPS_DIR/.envrc"
 
 : <<'DOC'
 Release orchestration: sync labels, plan the next version, guard against a
@@ -57,28 +57,25 @@ bump_flag() {
 
 # Echo the planned version; non-zero exit means no bump is warranted.
 plan_version() {
-  local flag
-  flag="$(bump_flag)"
+  __plan_version__flag="$(bump_flag)"
   # Intentional word-split: empty -> no flag, otherwise a single --<bump> flag.
   # shellcheck disable=SC2086
-  "$SHELLOPS_DIR/cli/git-bump" --dry-run $flag
+  "$SHELLOPS_DIR/cli/git-bump" --dry-run $__plan_version__flag
 }
 
 # Sync the rust workspace versions to match the release version.
 sync_language_manifests() {
-  local version="$1"
   "$SHELLOPS_DIR/action" rust setup stable
-  "$SHELLOPS_DIR/cli/sync-manifest" "$version"
+  "$SHELLOPS_DIR/cli/sync-manifest" "$1"
   "$SHELLOPS_DIR/action" cargo sync-version \
-    --workspace --cargo-path engine/Cargo.toml "$version"
+    --workspace --cargo-path engine/Cargo.toml "$1"
 }
 
 # Commit the bump, tag it, and push the branch + tag to the default branch.
 commit_tag_push() {
-  local version="$1"
-  "$SHELLOPS_DIR/cli/git-commit" -a -m "chore: bump to v${version} [skip ci]"
-  git tag -a "v${version}" -m "v${version}"
-  git push origin "HEAD:${CI_DEFAULT_BRANCH}" "v${version}"
+  "$SHELLOPS_DIR/cli/git-commit" -a -m "chore: bump to v${1} [skip ci]"
+  git tag -a "v${1}" -m "v${1}"
+  git push origin "HEAD:${CI_DEFAULT_BRANCH}" "v${1}"
 }
 
 # True once prepare actually cut a release, so a bare `action release` knows
@@ -90,20 +87,19 @@ RELEASE_PREPARED=false
 prepare() {
   "$SHELLOPS_DIR/action" forge sync-labels
 
-  local version
-  if ! version="$(plan_version)"; then
+  if ! __prepare__version="$(plan_version)"; then
     echo "No bump needed; skipping release."
     return 0
   fi
-  echo "Planned version: $version"
+  echo "Planned version: $__prepare__version"
 
-  if ! "$SHELLOPS_DIR/action" git version-guard "v${version}"; then
-    echo "Tag already exists for v${version}; skipping release."
+  if ! "$SHELLOPS_DIR/action" git version-guard "v${__prepare__version}"; then
+    echo "Tag already exists for v${__prepare__version}; skipping release."
     return 0
   fi
 
-  sync_language_manifests "$version"
-  commit_tag_push "$version"
+  sync_language_manifests "$__prepare__version"
+  commit_tag_push "$__prepare__version"
   RELEASE_PREPARED=true
 }
 
@@ -118,7 +114,7 @@ main() {
     publish) publish ;;
     "")
       prepare
-      if [[ "$RELEASE_PREPARED" == true ]]; then
+      if [ "$RELEASE_PREPARED" = true ]; then
         publish
       fi
       ;;

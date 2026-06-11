@@ -419,6 +419,12 @@ setup() {
   assert_equal "$(jq -c '.' <<< "$output")" '[]'
 }
 
+@test "@set: no pairs returns the input unchanged" {
+  run @set '{"a":1}'
+  assert_success
+  assert_equal "$(jq -c '.' <<< "$output")" '{"a":1}'
+}
+
 @test "@arr: single element" {
   run @arr "alpha"
   assert_success

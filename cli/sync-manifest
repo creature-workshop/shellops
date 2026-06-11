@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source "$SHELLOPS_DIR/.envrc"
+. "$SHELLOPS_DIR/.envrc"
 
 : <<'DOC'
 Syncs the project manifest to a given semver version.
@@ -33,7 +33,7 @@ EOF
 
 ARG_VERSION=""
 
-function main() {
+main() {
   parse_args "$@"
   validate_version
 
@@ -49,8 +49,8 @@ function main() {
   log "Synced project manifest to v$(manifest_get latest)"
 }
 
-function validate_version() {
-  if [[ -z "$ARG_VERSION" ]]; then
+validate_version() {
+  if [ -z "$ARG_VERSION" ]; then
     error "version not supplied"
     log "$USAGE"
     exit 1
@@ -62,8 +62,8 @@ function validate_version() {
   fi
 }
 
-function parse_args() {
-  while [[ $# -gt 0 ]]; do
+parse_args() {
+  while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help) log "$USAGE" && exit 0 ;;
       -*)

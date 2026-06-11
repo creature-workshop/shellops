@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source "$SHELLOPS_DIR/.envrc"
+. "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/cargo/api.sh"
 import "$SHELLOPS_DIR/lib/manifest/api.sh"
 
@@ -30,39 +30,38 @@ ARG_CARGO_PATH=""
 ARG_CONFIDENCE_GATE=""
 ARG_INTERNAL_REGISTRY=""
 
-function main() {
+main() {
   parse_args "$@"
 
-  local metadata
-  metadata="$(cargo_metadata "${ARG_CARGO_PATH:-}")"
+  __main__metadata="$(cargo_metadata "${ARG_CARGO_PATH:-}")"
 
-  local publishable_members
-  publishable_members="$(cargo_workspace_get_publishable_count "${ARG_CARGO_PATH:-}")"
+  __main__publishable_members="$(cargo_workspace_get_publishable_count "${ARG_CARGO_PATH:-}")"
 
-  local version
-  version="$(@get "$metadata" '.packages[0].version')"
+  __main__version="$(@get "$__main__metadata" '.packages[0].version')"
 
-  if [[ "$publishable_members" -le 1 ]]; then
+  if [ "$__main__publishable_members" -le 1 ]; then
     log "Single crate detected, publishing directly..."
-    local flags=""
-    [[ -n "$ARG_REGISTRY" ]] && flags="--registry $ARG_REGISTRY"
-    [[ -n "$ARG_DRY_RUN" ]] && flags="$flags --dry-run"
+    __main__flags=""
+    [ -n "$ARG_REGISTRY" ] && __main__flags="--registry $ARG_REGISTRY"
+    [ -n "$ARG_DRY_RUN" ] && __main__flags="$__main__flags --dry-run"
     # shellcheck disable=SC2086
-    cargo publish $flags ${ARG_CARGO_PATH:+--manifest-path "$ARG_CARGO_PATH"}
+    cargo publish $__main__flags ${ARG_CARGO_PATH:+--manifest-path "$ARG_CARGO_PATH"}
   else
-    log "Workspace with $publishable_members publishable members detected"
-    local ws_args=()
-    [[ -n "$ARG_REGISTRY" ]] && ws_args+=(--registry "$ARG_REGISTRY")
-    [[ -n "$ARG_DRY_RUN" ]] && ws_args+=(--dry-run)
-    [[ -n "$ARG_CARGO_PATH" ]] && ws_args+=(--cargo-path "$ARG_CARGO_PATH")
-    [[ -n "$ARG_CONFIDENCE_GATE" ]] && ws_args+=(--confidence-gate "$ARG_CONFIDENCE_GATE")
-    [[ -n "$ARG_INTERNAL_REGISTRY" ]] && ws_args+=(--internal-registry "$ARG_INTERNAL_REGISTRY")
-    cargo_workspace_publish "$version" "${ws_args[@]}"
+    log "Workspace with $__main__publishable_members publishable members detected"
+    # The workspace-publish argv is built in the positional parameters
+    # (POSIX sh has no arrays).
+    set --
+    [ -n "$ARG_REGISTRY" ] && set -- "$@" --registry "$ARG_REGISTRY"
+    [ -n "$ARG_DRY_RUN" ] && set -- "$@" --dry-run
+    [ -n "$ARG_CARGO_PATH" ] && set -- "$@" --cargo-path "$ARG_CARGO_PATH"
+    [ -n "$ARG_CONFIDENCE_GATE" ] && set -- "$@" --confidence-gate "$ARG_CONFIDENCE_GATE"
+    [ -n "$ARG_INTERNAL_REGISTRY" ] && set -- "$@" --internal-registry "$ARG_INTERNAL_REGISTRY"
+    cargo_workspace_publish "$__main__version" "$@"
   fi
 }
 
-function parse_args() {
-  while [[ $# -gt 0 ]]; do
+parse_args() {
+  while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help) log "$USAGE" && exit 0 ;;
       --registry) ARG_REGISTRY="$2"; shift ;;

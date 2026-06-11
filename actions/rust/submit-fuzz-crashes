@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source "$SHELLOPS_DIR/.envrc"
+. "$SHELLOPS_DIR/.envrc"
 
 USAGE="$(cat <<EOF
 Commits cargo-fuzz crash artifacts to the corpus and opens a Forgejo PR.
@@ -25,43 +25,50 @@ EOF
 DEFAULT_FUZZ_CRASH_PR_ASSIGNEE="jerrod"
 DEFAULT_FUZZ_CRASH_PR_LABELS="area/lexer,quality/test"
 
-COPIED_CRASHES=()
+# Newline-separated list of corpus paths added this run.
+COPIED_CRASHES=""
 
-function main() {
-  local project_dir="engine/parser" target="lexer" base="main"
+__submit_fuzz__NL="
+"
 
-  parse_args project_dir target base "$@"
+main() {
+  __main__project_dir="engine/parser"
+  __main__target="lexer"
+  __main__base="main"
 
-  local corpus_dir artifacts_dir
-  corpus_dir="$project_dir/fuzz/corpus/$target"
-  artifacts_dir="$project_dir/fuzz/artifacts/$target"
+  parse_args "$@"
 
-  copy_crashes_to_corpus "$artifacts_dir" "$corpus_dir"
-  (( ${#COPIED_CRASHES[@]} == 0 )) && exit 0
+  __main__corpus_dir="$__main__project_dir/fuzz/corpus/$__main__target"
+  __main__artifacts_dir="$__main__project_dir/fuzz/artifacts/$__main__target"
+
+  copy_crashes_to_corpus "$__main__artifacts_dir" "$__main__corpus_dir"
+  [ -z "$COPIED_CRASHES" ] && exit 0
   require_token
 
-  local branch
-  branch="$(fuzz_crash_branch "$target")"
-  git switch -c "$branch"
-  git add "${COPIED_CRASHES[@]}"
+  __main__branch="$(fuzz_crash_branch "$__main__target")"
+  git switch -c "$__main__branch"
+
+  # Rebuild the git-add argv from the newline-separated list.
+  set -f
+  IFS="$__submit_fuzz__NL"
+  # shellcheck disable=SC2086
+  set -- $COPIED_CRASHES
+  unset IFS
+  set +f
+  git add "$@"
 
   if git diff --cached --quiet; then
     log "No new fuzz crash corpus entries to submit."
     exit 0
   fi
 
-  cli/git-commit -m "test: add $target fuzz crash regression [skip ci]"
-  git push -u origin "$branch"
-  create_crash_pr "$target" "$branch" "$base" "$corpus_dir"
+  cli/git-commit -m "test: add $__main__target fuzz crash regression [skip ci]"
+  git push -u origin "$__main__branch"
+  create_crash_pr "$__main__target" "$__main__branch" "$__main__base" "$__main__corpus_dir"
 }
 
-function parse_args() {
-  local -n _project_dir=$1
-  local -n _target=$2
-  local -n _base=$3
-  shift 3
-
-  while [[ $# -gt 0 ]]; do
+parse_args() {
+  while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help) log "$USAGE"; exit 0 ;;
       -*)
@@ -70,169 +77,157 @@ function parse_args() {
         exit 1
         ;;
       *)
-        _project_dir="$1"
+        __main__project_dir="$1"
         shift
-        [[ $# -gt 0 ]] && _target="$1" && shift
-        [[ $# -gt 0 ]] && _base="$1" && shift
+        if [ "$#" -gt 0 ]; then __main__target="$1"; shift; fi
+        if [ "$#" -gt 0 ]; then __main__base="$1"; shift; fi
         ;;
     esac
   done
 }
 
-function require_token() {
-  if [[ -z "${FORGE_ADMIN_TOKEN:-}" ]]; then
+require_token() {
+  if [ -z "${FORGE_ADMIN_TOKEN:-}" ]; then
     error "FORGE_ADMIN_TOKEN is not set"
     exit 1
   fi
 }
 
-function copy_crashes_to_corpus() {
-  local artifacts_dir="$1" corpus_dir="$2"
-  local artifacts=()
+copy_crashes_to_corpus() {
+  __copy_crashes_to_corpus__corpus_dir="$2"
 
-  shopt -s nullglob
-  artifacts=("$artifacts_dir"/crash-*)
-  shopt -u nullglob
-
-  if (( ${#artifacts[@]} == 0 )); then
+  # Glob into the positional parameters; an unmatched glob stays literal,
+  # which the -e test below detects (POSIX has no nullglob).
+  set -- "$1"/crash-*
+  if [ ! -e "$1" ]; then
     log "No fuzz crash artifacts found."
     exit 0
   fi
 
-  mkdir -p "$corpus_dir"
+  mkdir -p "$__copy_crashes_to_corpus__corpus_dir"
 
-  local artifact
-  for artifact in "${artifacts[@]}"; do
-    copy_crash_to_corpus "$artifact" "$corpus_dir"
+  for __copy_crashes_to_corpus__artifact in "$@"; do
+    copy_crash_to_corpus "$__copy_crashes_to_corpus__artifact" "$__copy_crashes_to_corpus__corpus_dir"
   done
 }
 
-function copy_crash_to_corpus() {
-  local artifact="$1" corpus_dir="$2"
-  local hash destination
+copy_crash_to_corpus() {
+  __copy_crash_to_corpus__hash="$(sha256sum "$1" | awk '{print $1}')"
+  __copy_crash_to_corpus__destination="$2/$__copy_crash_to_corpus__hash"
 
-  hash="$(sha256sum "$artifact" | awk '{print $1}')"
-  destination="$corpus_dir/$hash"
-
-  if [[ -f "$destination" ]]; then
-    log "Crash already exists in corpus: $hash"
+  if [ -f "$__copy_crash_to_corpus__destination" ]; then
+    log "Crash already exists in corpus: $__copy_crash_to_corpus__hash"
     return
   fi
 
-  cp "$artifact" "$destination"
-  COPIED_CRASHES+=("$destination")
-  log "Added fuzz crash corpus entry: $hash"
+  cp "$1" "$__copy_crash_to_corpus__destination"
+  COPIED_CRASHES="${COPIED_CRASHES}${__copy_crash_to_corpus__destination}${__submit_fuzz__NL}"
+  log "Added fuzz crash corpus entry: $__copy_crash_to_corpus__hash"
 }
 
-function fuzz_crash_branch() {
-  local target="$1"
-  local run_id="${GITHUB_RUN_ID:-manual}"
-  local attempt="${GITHUB_RUN_ATTEMPT:-1}"
-
-  echo "automation/fuzz-$target-$run_id-$attempt"
+fuzz_crash_branch() {
+  echo "automation/fuzz-$1-${GITHUB_RUN_ID:-manual}-${GITHUB_RUN_ATTEMPT:-1}"
 }
 
-function create_crash_pr() {
-  local target="$1" branch="$2" base="$3" corpus_dir="$4"
-  local title body assignees labels options result url
-
+create_crash_pr() {
   import "$SHELLOPS_DIR/lib/forgejo/api.sh"
 
-  title="test: add $target fuzz crash regression"
-  body="$(crash_pr_body "$target" "$corpus_dir")"
-  assignees="$(fuzz_crash_pr_assignees)"
-  labels="$(fuzz_crash_pr_labels "$FORGE_ADMIN_TOKEN")"
+  __create_crash_pr__title="test: add $1 fuzz crash regression"
+  __create_crash_pr__body="$(crash_pr_body "$1" "$4")"
+  __create_crash_pr__assignees="$(fuzz_crash_pr_assignees)"
+  __create_crash_pr__labels="$(fuzz_crash_pr_labels "$FORGE_ADMIN_TOKEN")"
 
-  options="$(@set "$(forge_new_pull_request_options)" \
-    '.title' "$title" \
-    '.head' "$branch" \
-    '.base' "$base" \
-    '.body' "$body" \
-    '.assignees' "$assignees" \
-    '.labels' "$labels" \
+  __create_crash_pr__options="$(@set "$(forge_new_pull_request_options)" \
+    '.title' "$__create_crash_pr__title" \
+    '.head' "$2" \
+    '.base' "$3" \
+    '.body' "$__create_crash_pr__body" \
+    '.assignees' "$__create_crash_pr__assignees" \
+    '.labels' "$__create_crash_pr__labels" \
     '.token' "$FORGE_ADMIN_TOKEN")"
 
-  result="$(forgejo_create_pull_request "$options")"
-  url="$(@get "$result" '.html_url' '.url' '')"
-  log "Opened fuzz crash PR: $url"
+  __create_crash_pr__result="$(forgejo_create_pull_request "$__create_crash_pr__options")"
+  __create_crash_pr__url="$(@get "$__create_crash_pr__result" '.html_url' '.url' '')"
+  log "Opened fuzz crash PR: $__create_crash_pr__url"
 }
 
-function fuzz_crash_pr_assignees() {
-  local assignee="${FUZZ_CRASH_PR_ASSIGNEE:-$DEFAULT_FUZZ_CRASH_PR_ASSIGNEE}"
+fuzz_crash_pr_assignees() {
+  __fuzz_crash_pr_assignees__assignee="${FUZZ_CRASH_PR_ASSIGNEE:-$DEFAULT_FUZZ_CRASH_PR_ASSIGNEE}"
 
-  if [[ -z "$assignee" ]]; then
+  if [ -z "$__fuzz_crash_pr_assignees__assignee" ]; then
     echo "[]"
     return
   fi
 
-  @arr "$assignee"
+  @arr "$__fuzz_crash_pr_assignees__assignee"
 }
 
-function fuzz_crash_pr_labels() {
-  local token="$1"
-  local label_names="${FUZZ_CRASH_PR_LABELS:-$DEFAULT_FUZZ_CRASH_PR_LABELS}"
+fuzz_crash_pr_labels() {
+  __fuzz_crash_pr_labels__names="${FUZZ_CRASH_PR_LABELS:-$DEFAULT_FUZZ_CRASH_PR_LABELS}"
 
-  if [[ -z "$label_names" ]]; then
+  if [ -z "$__fuzz_crash_pr_labels__names" ]; then
     echo "[]"
     return
   fi
 
-  local label_options labels ids
-  label_options="$(@set "$(forge_new_label_options)" '.token' "$token")"
-  labels="$(forgejo_list_labels "$label_options")"
-  ids="[]"
+  __fuzz_crash_pr_labels__label_options="$(@set "$(forge_new_label_options)" '.token' "$1")"
+  __fuzz_crash_pr_labels__labels="$(forgejo_list_labels "$__fuzz_crash_pr_labels__label_options")"
+  __fuzz_crash_pr_labels__ids="[]"
 
-  local label_name label_id
-  local -a label_name_parts=()
-  IFS=',' read -r -a label_name_parts <<< "$label_names"
-  for label_name in "${label_name_parts[@]}"; do
-    label_name="$(trim_label_name "$label_name")"
-    [[ -z "$label_name" ]] && continue
+  # Split the comma-separated names into the positional parameters (they
+  # are function-scoped, so the caller's argv is untouched).
+  set -f
+  IFS=','
+  # shellcheck disable=SC2086
+  set -- $__fuzz_crash_pr_labels__names
+  unset IFS
+  set +f
 
-    label_id="$(label_id_by_name "$labels" "$label_name")"
-    if [[ -z "$label_id" ]]; then
-      warn "Skipping unknown Forgejo label: $label_name"
+  for __fuzz_crash_pr_labels__name in "$@"; do
+    __fuzz_crash_pr_labels__name="$(trim_label_name "$__fuzz_crash_pr_labels__name")"
+    [ -z "$__fuzz_crash_pr_labels__name" ] && continue
+
+    __fuzz_crash_pr_labels__id="$(label_id_by_name "$__fuzz_crash_pr_labels__labels" "$__fuzz_crash_pr_labels__name")"
+    if [ -z "$__fuzz_crash_pr_labels__id" ]; then
+      warn "Skipping unknown Forgejo label: $__fuzz_crash_pr_labels__name"
       continue
     fi
 
-    ids="$(@push "$ids" "$label_id")"
+    __fuzz_crash_pr_labels__ids="$(@push "$__fuzz_crash_pr_labels__ids" "$__fuzz_crash_pr_labels__id")"
   done
 
-  echo "$ids"
+  echo "$__fuzz_crash_pr_labels__ids"
 }
 
-function trim_label_name() {
-  local label_name="$1"
-  label_name="${label_name#"${label_name%%[![:space:]]*}"}"
-  label_name="${label_name%"${label_name##*[![:space:]]}"}"
-  echo "$label_name"
+trim_label_name() {
+  __trim_label_name__name="$1"
+  __trim_label_name__name="${__trim_label_name__name#"${__trim_label_name__name%%[![:space:]]*}"}"
+  __trim_label_name__name="${__trim_label_name__name%"${__trim_label_name__name##*[![:space:]]}"}"
+  echo "$__trim_label_name__name"
 }
 
-function label_id_by_name() {
-  local labels="$1" label_name="$2"
-  local match
-  match="$(@find __label_named "$labels" "$label_name")"
-  [[ "$match" == "null" ]] && return 0
-  @scalar "$match" '.id'
+label_id_by_name() {
+  __label_id_by_name__match="$(@find __label_named "$1" "$2")"
+  [ "$__label_id_by_name__match" = "null" ] && return 0
+  @scalar "$__label_id_by_name__match" '.id'
 }
 
-function __label_named() {
-  local label="$1" name="$2"
-  [[ "$(@scalar "$label" '.name')" == "$name" ]]
+__label_named() {
+  [ "$(@scalar "$1" '.name')" = "$2" ]
 }
 
-function crash_pr_body() {
-  local target="$1" corpus_dir="$2"
-  local run_url
-  run_url="$(workflow_run_url)"
+crash_pr_body() {
+  __crash_pr_body__run_url="$(workflow_run_url)"
 
-  printf '%s\n\n' "\`cargo-fuzz\` found a crash for the \`$target\` target."
-  printf '%s\n\n' "This PR commits the crash artifact into \`$corpus_dir\` so fuzz replay catches the regression."
-  [[ -n "$run_url" ]] && printf '%s\n' "Workflow run: $run_url"
+  printf '%s\n\n' "\`cargo-fuzz\` found a crash for the \`$1\` target."
+  printf '%s\n\n' "This PR commits the crash artifact into \`$2\` so fuzz replay catches the regression."
+  if [ -n "$__crash_pr_body__run_url" ]; then
+    printf '%s\n' "Workflow run: $__crash_pr_body__run_url"
+  fi
 }
 
-function workflow_run_url() {
-  if [[ -z "${GITHUB_SERVER_URL:-}" || -z "${GITHUB_REPOSITORY:-}" || -z "${GITHUB_RUN_ID:-}" ]]; then
+workflow_run_url() {
+  if [ -z "${GITHUB_SERVER_URL:-}" ] || [ -z "${GITHUB_REPOSITORY:-}" ] || [ -z "${GITHUB_RUN_ID:-}" ]; then
     echo ""
     return
   fi
@@ -240,6 +235,7 @@ function workflow_run_url() {
   echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 }
 
-if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
-  main "$@"
-fi
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  *submit-fuzz-crashes) main "$@" ;;
+esac

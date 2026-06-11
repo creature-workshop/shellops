@@ -252,6 +252,12 @@ DOC
     __structs__set__i=$((__structs__set__i + 1))
   done
 
+  # With no pairs the filter is empty; pass the input through so bare
+  # @set/@obj act as identity/empty constructors.
+  if [ -z "$__structs__set__filter" ]; then
+    __structs__set__filter='.'
+  fi
+
   printf '%s\n' "$__structs__set__json" | jq "$@" "$__structs__set__filter"
 }
 
