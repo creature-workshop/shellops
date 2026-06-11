@@ -2239,14 +2239,361 @@ SCHEMA
   __validate_teardown
 }
 
-@test "@validate: external \$ref is left unresolved (forward-compatible)" {
+@test "@validate: \$ref into a nested pointer resolves" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"object","properties":{"x":{"$ref":"#/$defs/outer/inner"}},"$defs":{"outer":{"inner":{"type":"number"}}}}
+SCHEMA
+
+  run @validate '{"x":7}' "$SCHEMA_DIR/s.json"
+  assert_success
+
+  run @validate '{"x":"seven"}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial '$.x: expected number, got string'
+  __validate_teardown
+}
+
+@test "@validate: \$ref alongside sibling keywords enforces both" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"properties":{"x":{"$ref":"#/$defs/word","maxLength":3}},"$defs":{"word":{"type":"string"}}}
+SCHEMA
+
+  run @validate '{"x":"abc"}' "$SCHEMA_DIR/s.json"
+  assert_success
+
+  run @validate '{"x":"abcd"}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial 'exceeds maxLength 3'
+
+  run @validate '{"x":42}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial 'expected string, got number'
+  __validate_teardown
+}
+
+@test "@validate: unresolvable \$ref is a validation error" {
   __validate_setup
   cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
 {"type":"object","properties":{"x":{"$ref":"other.schema.json#/$defs/x"}}}
 SCHEMA
 
   run @validate '{"x":{"anything":true}}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "unresolvable \$ref 'other.schema.json#/\$defs/x'"
+  __validate_teardown
+}
+
+@test "@validate: \$ref to a missing \$defs pointer is a validation error" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"object","properties":{"x":{"$ref":"#/$defs/nope"}},"$defs":{}}
+SCHEMA
+
+  run @validate '{"x":1}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "does not resolve to a schema"
+  __validate_teardown
+}
+
+@test "@validate: cross-document \$ref resolves against a sibling file" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"object","properties":{"x":{"$ref":"defs.schema.json#/$defs/entry"}}}
+SCHEMA
+  cat > "$SCHEMA_DIR/defs.schema.json" <<'SCHEMA'
+{"$defs":{"entry":{"type":"object","required":["version"],"properties":{"version":{"type":"string"}}}}}
+SCHEMA
+
+  run @validate '{"x":{"version":"1.0"}}' "$SCHEMA_DIR/s.json"
   assert_success
+
+  run @validate '{"x":{"crate":"jq"}}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "$.x: missing required field 'version'"
+  __validate_teardown
+}
+
+@test "@validate: cross-document \$ref without a fragment uses the whole document" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"object","properties":{"x":{"$ref":"entry.schema.json"}}}
+SCHEMA
+  cat > "$SCHEMA_DIR/entry.schema.json" <<'SCHEMA'
+{"type":"string","minLength":2}
+SCHEMA
+
+  run @validate '{"x":"ok"}' "$SCHEMA_DIR/s.json"
+  assert_success
+
+  run @validate '{"x":"a"}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial 'below minLength 2'
+  __validate_teardown
+}
+
+@test "@validate: nested cross-document \$refs resolve relative to each document" {
+  __validate_setup
+  mkdir -p "$SCHEMA_DIR/sub"
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"object","properties":{"t":{"$ref":"sub/b.schema.json#/$defs/thing"}}}
+SCHEMA
+  cat > "$SCHEMA_DIR/sub/b.schema.json" <<'SCHEMA'
+{"$defs":{"thing":{"type":"object","properties":{"s":{"$ref":"../shared.schema.json#/$defs/short"}}}}}
+SCHEMA
+  cat > "$SCHEMA_DIR/shared.schema.json" <<'SCHEMA'
+{"$defs":{"short":{"type":"string","maxLength":3}}}
+SCHEMA
+
+  run @validate '{"t":{"s":"ab"}}' "$SCHEMA_DIR/s.json"
+  assert_success
+
+  run @validate '{"t":{"s":"abcdef"}}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial '$.t.s: string length 6 exceeds maxLength 3'
+  __validate_teardown
+}
+
+@test "@validate: \$ref by declared \$id resolves a loaded document" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"object","properties":{"a":{"$ref":"shared.schema.json#/$defs/short"},"b":{"$ref":"urn:shared#/$defs/short"}}}
+SCHEMA
+  cat > "$SCHEMA_DIR/shared.schema.json" <<'SCHEMA'
+{"$id":"urn:shared","$defs":{"short":{"type":"string","maxLength":3}}}
+SCHEMA
+
+  run @validate '{"a":"ab","b":"cd"}' "$SCHEMA_DIR/s.json"
+  assert_success
+
+  run @validate '{"a":"ab","b":"cdef"}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial '$.b: string length 4 exceeds maxLength 3'
+  __validate_teardown
+}
+
+@test "@validate: self-referencing \$ref reports a circular error instead of hanging" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"$ref":"#"}
+SCHEMA
+
+  run @validate '5' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "circular \$ref '#'"
+  __validate_teardown
+}
+
+@test "@validate: mutually recursive \$refs report a circular error instead of hanging" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"$ref":"#/$defs/a","$defs":{"a":{"$ref":"#/$defs/b"},"b":{"$ref":"#/$defs/a"}}}
+SCHEMA
+
+  run @validate '5' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "circular \$ref"
+  __validate_teardown
+}
+
+@test "@validate: recursive schema over nested data terminates and validates" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"$ref":"#/$defs/node","$defs":{"node":{"type":"object","required":["name"],"properties":{"name":{"type":"string"},"children":{"type":"array","items":{"$ref":"#/$defs/node"}}}}}}
+SCHEMA
+
+  run @validate '{"name":"root","children":[{"name":"leaf"},{"name":"mid","children":[{"name":"deep"}]}]}' "$SCHEMA_DIR/s.json"
+  assert_success
+
+  run @validate '{"name":"root","children":[{"name":"mid","children":[{"nope":true}]}]}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "missing required field 'name'"
+  __validate_teardown
+}
+
+@test "@validate: boolean subschemas are honored" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"object","properties":{"open":{"$ref":"#/$defs/anything"},"closed":{"$ref":"#/$defs/nothing"}},"$defs":{"anything":true,"nothing":false}}
+SCHEMA
+
+  run @validate '{"open":[1,2,3]}' "$SCHEMA_DIR/s.json"
+  assert_success
+
+  run @validate '{"closed":1}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "disallowed by 'false' schema"
+  __validate_teardown
+}
+
+@test "@validate: \$ref must be a string" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"properties":{"x":{"$ref":["#/$defs/a"]}},"$defs":{"a":{"type":"number"}}}
+SCHEMA
+
+  run @validate '{"x":1}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "\$ref must be a string"
+  __validate_teardown
+}
+
+@test "@validate: \$ref pointer unescapes ~1 (slash) and ~0 (tilde) tokens" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"properties":{"x":{"$ref":"#/$defs/a~1b~0c"}},"$defs":{"a/b~c":{"type":"number"}}}
+SCHEMA
+
+  run @validate '{"x":1}' "$SCHEMA_DIR/s.json"
+  assert_success
+
+  run @validate '{"x":"no"}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial '$.x: expected number, got string'
+  __validate_teardown
+}
+
+@test "@validate: \$ref into an array-index pointer resolves" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"properties":{"x":{"$ref":"#/$defs/choices/1"}},"$defs":{"choices":[{"type":"string"},{"type":"number"}]}}
+SCHEMA
+
+  run @validate '{"x":7}' "$SCHEMA_DIR/s.json"
+  assert_success
+
+  run @validate '{"x":"seven"}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial '$.x: expected number, got string'
+  __validate_teardown
+}
+
+@test "@validate: chained \$refs (ref to a ref) resolve to the final schema" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"properties":{"x":{"$ref":"#/$defs/a"}},"$defs":{"a":{"$ref":"#/$defs/b"},"b":{"type":"boolean"}}}
+SCHEMA
+
+  run @validate '{"x":true}' "$SCHEMA_DIR/s.json"
+  assert_success
+
+  run @validate '{"x":"nope"}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial '$.x: expected boolean, got string'
+  __validate_teardown
+}
+
+@test "@validate: \$ref to a non-schema node is a validation error" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"title":"Doc","properties":{"x":{"$ref":"#/title"}}}
+SCHEMA
+
+  run @validate '{"x":1}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "does not resolve to a schema"
+  __validate_teardown
+}
+
+@test "@validate: \$ref drives additionalProperties and items subschemas" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"object","properties":{"tags":{"type":"array","items":{"$ref":"#/$defs/tag"}}},"additionalProperties":{"$ref":"#/$defs/tag"},"$defs":{"tag":{"type":"string","minLength":2}}}
+SCHEMA
+
+  run @validate '{"tags":["ok","fine"],"extra":"yes"}' "$SCHEMA_DIR/s.json"
+  assert_success
+
+  run @validate '{"tags":["ok","x"]}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial '$.tags[1]: string length 1 is below minLength 2'
+
+  run @validate '{"extra":"x"}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial '$.extra: string length 1 is below minLength 2'
+  __validate_teardown
+}
+
+@test "@validate: anyOf branch containing a \$ref matches" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"anyOf":[{"$ref":"#/$defs/num"},{"type":"string"}],"$defs":{"num":{"type":"number"}}}
+SCHEMA
+
+  run @validate '42' "$SCHEMA_DIR/s.json"
+  assert_success
+
+  run @validate 'true' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "does not match any of anyOf"
+  __validate_teardown
+}
+
+@test "@validate: multiple \$refs into one external document load it once and both enforce" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"object","properties":{"a":{"$ref":"defs.schema.json#/$defs/short"},"b":{"$ref":"defs.schema.json#/$defs/long"}}}
+SCHEMA
+  cat > "$SCHEMA_DIR/defs.schema.json" <<'SCHEMA'
+{"$defs":{"short":{"type":"string","maxLength":2},"long":{"type":"string","minLength":4}}}
+SCHEMA
+
+  run @validate '{"a":"ab","b":"abcd"}' "$SCHEMA_DIR/s.json"
+  assert_success
+
+  run @validate '{"a":"abc","b":"ab"}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial '$.a: string length 3 exceeds maxLength 2'
+  __validate_teardown
+}
+
+@test "@validate: transitive cross-document cycle terminates with a circular error" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/a.schema.json" <<'SCHEMA'
+{"$ref":"b.schema.json#/$defs/start"}
+SCHEMA
+  cat > "$SCHEMA_DIR/b.schema.json" <<'SCHEMA'
+{"$defs":{"start":{"$ref":"a.schema.json"}}}
+SCHEMA
+
+  run @validate '5' "$SCHEMA_DIR/a.schema.json"
+  assert_failure
+  assert_output --partial "circular \$ref"
+  __validate_teardown
+}
+
+@test "@validate: cross-document \$ref to a missing pointer is a validation error" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"properties":{"x":{"$ref":"defs.schema.json#/$defs/absent"}}}
+SCHEMA
+  cat > "$SCHEMA_DIR/defs.schema.json" <<'SCHEMA'
+{"$defs":{"present":{"type":"number"}}}
+SCHEMA
+
+  run @validate '{"x":1}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "does not resolve to a schema"
+  __validate_teardown
+}
+
+@test "@validate: recursive cross-file schema validates a deeply nested error path" {
+  __validate_setup
+  mkdir -p "$SCHEMA_DIR/nodes"
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"$ref":"nodes/node.schema.json"}
+SCHEMA
+  cat > "$SCHEMA_DIR/nodes/node.schema.json" <<'SCHEMA'
+{"type":"object","required":["name"],"properties":{"name":{"type":"string"},"child":{"$ref":"node.schema.json"}}}
+SCHEMA
+
+  run @validate '{"name":"a","child":{"name":"b","child":{"name":"c"}}}' "$SCHEMA_DIR/s.json"
+  assert_success
+
+  run @validate '{"name":"a","child":{"name":"b","child":{"child":{}}}}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "$.child.child: missing required field 'name'"
   __validate_teardown
 }
 

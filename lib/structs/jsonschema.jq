@@ -1,10 +1,12 @@
 # Entrypoint: validate $data against the JSON Schema $schema.
 # Args: -n --argjson data <value> --argjson schema <schema>
+#       [--argjson docs <array of {key, value} document entries>]
 #
 # Emits the first validation error to stderr and exits non-zero when the value
-# is invalid; produces no output and exits 0 when it is valid. $schema is passed
-# as both the schema to check and the document root so same-document `$ref`
-# pointers resolve.
+# is invalid; produces no output and exits 0 when it is valid. $schema is both
+# the schema to check and the root document; cross-document `$ref`s resolve
+# through the docs entries, keyed by document path relative to the schema dir.
 include "jsonschema";
-($data | jsonschema_errors($schema; $schema; "$")) as $errors
+(($ARGS.named.docs // []) | from_entries) as $docs
+| ($data | jsonschema_errors($schema; $schema; "$"; $docs)) as $errors
 | if ($errors | length) > 0 then ($errors[0] | halt_error(1)) else empty end
