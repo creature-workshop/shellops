@@ -1,0 +1,309 @@
+# Test Selection: Lifecycle, Rollout, and Operations
+
+How the testing module's impact-based selection is rolled out, kept safe,
+maintained, and evaluated. The mechanism is what the industry calls test
+impact analysis; here it is simply how testing works — the vocabulary
+everywhere is `testing`, never an acronym. The architecture lives in code
+(`lib/testing/`, `lib/labels/`); this document is the management plan around
+it: the front-door CLI, the order things go live, the invariants that must
+hold before each step, and the runbooks for the day-to-day.
+
+## Architecture recap
+
+Selection maps changed files to areas, areas to test files, and test files
+to a framework runner.
+
+Three layers, only the last of which may know a framework:
+
+| Layer | Home | Role |
+| -- | -- | -- |
+| Resolver | `lib/testing/resolver.sh` | Pure file/path/area logic |
+| Adapter | `lib/testing/adapter.sh` | Framework registry + 2-function contract (`<id>_run_selected`, `<id>_run_all`) |
+| Frameworks | `lib/testing/frameworks/<id>/` | Concrete adapters (bats, cargo), one per framework |
+
+**Labels are the contract between stages.** The applier
+(`lib/labels/apply.sh`, `cli/apply-labels`, CI job `shellops/labels/apply`)
+reconciles `area/*` onto the merge request as a closed namespace owned by the
+diff: stale labels are dropped, touched-area labels a human removed are
+re-added, and labels outside `area/*` are never touched. Dispatch
+(`lib/testing/dispatch.sh`) reads the review's *live* labels through the
+forge API — never `CI_*_LABELS`, which snapshot at pipeline start — so a
+human can add `area/*` labels mid-review to pull in more tests.
+
+Each repo opts in through the `areas` block in its `manifest.json`
+(`schema/manifest.optional.schema.json`): `source` + `depth` for scanning,
+`overrides` for explicit paths and tests. Consumers vendor shellops at
+`shell/.ops/`, so every consumer pins the selection semantics it runs.
+
+## The front door: `ops test`
+
+One CLI owns everything a human or pipeline does with tests: `cli/test`,
+POSIX sh-clean bash dispatched by the `ops` wrapper (`shell/ops test` in
+consumer repos). The existing `cli/run-impacted-tests` (MR !43) becomes the
+dispatch core behind it; `cli/test` adds the analysis verbs and the
+context-aware default.
+
+```
+ops test                      Context-aware run. In review CI (review id +
+                              areas config): resolve the review's area/*
+                              labels and run the impacted tests. Anywhere
+                              else, or with no areas block: full suite.
+ops test all                  Explicit full suite (every registered
+                              framework's _run_all).
+ops test area <name>...       Run named areas per the manifest.
+ops test files <path>...      Run what would be selected if these files had
+                              changed — feeds hand-picked paths through the
+                              same resolver chain CI uses.
+ops test plan [paths...]      Dry-run: print the selection (areas → suites →
+                              files) without running anything.
+ops test scorecard [--json]   The readiness report (see below).
+ops test suggest              Walk the repo and propose area updates:
+                              unmapped directories that look like areas,
+                              and (later) blast-radius candidates from
+                              dependency scans.
+```
+
+The safety invariants below are `cli/test`'s documented default behavior,
+not CI-job special cases — `ops test` on a laptop and in a pipeline obey the
+same rules.
+
+## The scorecard: readiness as a number, not a vibe
+
+`ops test scorecard` is the instrument the whole rollout reads from — the
+*whole* scorecard, one report covering the testing state of the repo:
+
+- **Mapping health** — top-level directories no area covers (unmapped
+  paths), area paths that no longer exist on disk, test globs matching zero
+  files, and **orphan tests**: test files no area would ever select — tests
+  that silently never run under selection.
+- **Per-area rows** — for every area: its paths, suites/framework, test
+  count, coverage threshold vs actual, coverage mode (branch vs line), and
+  flags (`full_suite` tag, inert).
+- **Rollout metrics** — once shadow data exists: selection ratio, wall-time
+  saved, and would-be-escape / escape counts (joined from the per-run
+  metrics artifact `ops test` emits).
+
+Render targets: a human table on the terminal, `--json` for the
+machine-readable artifact the promotion gates and CI reference, and a
+rendered card (see Coverage below) for public-facing communication. It runs
+as a non-blocking MR warning and as a scheduled job that opens an issue
+when the mapping drifts. The mapping-health core is pure read-only over the
+manifest and tree — no CI behavior change — so it lands *first*, and
+immediately sizes the real unmapped gap on shellops; the coverage and
+rollout rows fill in as those sources come online.
+
+## Build order
+
+1. **`ops test scorecard`** — the instrument. No dependency on anything
+   else; its first report drives step 2.
+2. **Inert areas + blast-radius tags** — map `planning/`, docs, and other
+   no-code paths as explicit no-test areas; tag `lib` (and any area the
+   scorecard shows with wide fan-in) `full_suite: true`. Driven by scorecard
+   findings, not guesses.
+3. **Remaining safety invariants** — status-aware `area/new` policy,
+   zero-labels guard, testing meta-area, full-suite overrides.
+4. **`cli/test` front door + metrics artifact** — the command tree above,
+   wrapping the MR !43 dispatch core; every run emits the metrics artifact
+   the scorecard aggregates.
+5. **Phase 1 → 2 → 3 of the rollout** (below).
+6. **Per-area coverage gates** — can trail the cutover; the existing global
+   gate keeps running on full-suite pipelines until the per-area gates
+   replace it.
+
+## Rollout phases
+
+Each phase has a promotion gate read from the scorecard. No phase starts
+until the previous phase's gate is met. shellops dogfoods every phase before
+any consumer sees it.
+
+### Phase 0 — labels only (MR !85)
+
+The `areas` block lands in the shellops manifest; `labels/apply` reconciles
+`area/*` on every MR. Nothing consumes the labels yet, so risk is near zero.
+
+Watch passively: do the applied labels match what a reviewer would assign by
+hand? Does the reconciler flap (add/remove churn across pushes)?
+
+**Gate to phase 1:** ~15–20 MRs with accurate, stable labels, and a
+scorecard showing every top-level path mapped or explicitly inert with zero
+orphan tests.
+
+### Phase 1 — shadow dispatch (MR !43)
+
+The `testing--impacted` job runs the selected tests *alongside* the full
+suites. Every pipeline is a free experiment: the metrics artifact records
+the selection ratio and any **would-be escape** — a full-suite failure whose
+failing test was not in the selected set. A would-be escape is a mapping
+bug; fix the mapping before counting restarts.
+
+**Gate to phase 2:** ~20 MRs with zero would-be escapes, all safety
+invariants implemented, and a meaningful selection ratio.
+
+### Phase 2 — selection gates merge requests
+
+MR pipelines run only impacted tests. The full suite moves to every merge to
+main as the **escape detector**: a main failure whose test was not in the
+merged MR's selection is an *escape* — a recorded incident. Fix the mapping,
+note the cause. Escapes are the only metric that can kill the project, so
+they are the promotion currency.
+
+**Gate to phase 3:** several consecutive weeks of zero escapes on shellops.
+
+### Phase 3 — consumer rollout
+
+One repo at a time: bump the `shell/.ops` submodule, add an `areas` block,
+pass through a short shadow phase (phase 1 in miniature) before gating.
+First pilot should be a small Rust repo (gimme or git-fu) to exercise the
+cargo adapter outside the dogfood repo. A consumer reverts by removing its
+`areas` block — `ops test` degrades to the full suite.
+
+## Safety invariants
+
+These must hold before phase 2. Today the system fails *closed* on unmapped
+paths: files matching no area contribute no labels, and dispatch treats "no
+impacted tests" as a clean no-op (exit 0). Once selection gates pipelines,
+that combination means an MR touching only unmapped paths runs zero tests,
+green. The invariants close that hole and its neighbors.
+
+1. **Status-aware unmapped policy.** A changed file under no area is handled
+   by its git diff status:
+   - **Added** files map to an `area/new` label whose selection runs only
+     those files' own colocated/derived tests. Net-new code has no
+     dependents by definition, so it must not pay full-suite cost.
+   - **Modified or deleted** files under no area mean mapping drift —
+     existing code the areas config has lost track of. Fall back to the
+     full suite and flag it on the scorecard.
+2. **Zero labels never means zero tests.** If the repo has an areas config
+   but the review carries no `area/*` labels (e.g. `labels/apply` failed —
+   it is `allow_failure` by design), `ops test` runs the full suite, never
+   a no-op.
+3. **The testing module never trusts its own selection.** Changes under
+   `lib/testing/`, `lib/labels/`, the manifest `areas` block, or
+   `.gitlab-ci/` run the full suite (a meta-area whose answer is
+   "everything").
+4. **Overrides and the escape hatch.** `TESTING_FULL_SUITE=1` (equivalently
+   `ops test all`) forces the full suite at the environment level; a
+   `testing/full-suite` label forces it for one review; humans may add
+   extra `area/*` labels to widen selection (already supported by reading
+   live labels).
+5. **Inert paths are mapped, not unmapped.** `planning/`, top-level docs,
+   and similar no-code paths get explicit areas with no tests, so a docs
+   change neither triggers the drift fallback nor runs tests.
+
+Activation is split so labeling can run without gating: the presence of an
+`areas` block opts a repo into labeling; a separate `areas.dispatch` boolean
+(default `false`) opts it into label-driven dispatch, letting a consumer sit
+in phase 0/1 before phase 2.
+
+## Load-bearing areas
+
+Some areas are depended on by everything (`lib` — the structs/log/import
+root modules are imported by every entrypoint). Path-based selection alone
+would under-test changes to them.
+
+The mechanism is a manual blast-radius tag: a per-area `full_suite: true`
+field in the manifest `areas` block. Touching a tagged area runs the full
+suite. It is easy to configure, safe by definition, and works identically
+for every consumer regardless of language. In shellops, `lib` gets the tag.
+
+Finer-grained dependency closure is an explicit **non-goal for v1**. It
+cannot be done generically — it requires hooking each ecosystem's dependency
+model (cargo: reverse deps via `cargo metadata`; bash: a static scan of
+`import "$SHELLOPS_DIR/..."` lines, which is ~95% derivable — only the
+`import_glob` calls in `cli/install` and the forge-backend conditional in
+`lib/forge/api.sh` need conservative both-edges handling). When those
+scanners exist they feed `ops test suggest` as *suggestions* for which areas
+deserve the tag, not as selection inputs.
+
+## Coverage: per-area gates
+
+A global coverage gate is meaningless against a partial test run — and once
+coverage is gated per area, it is redundant outright. If every area meets
+its threshold, the aggregate takes care of itself. The one precondition is
+**mapping totality**: code in no area gets no per-area gate, so per-area
+gating is only sound when every path is mapped or explicitly inert — which
+is exactly the invariant the scorecard enforces. The scorecard's
+unmapped-path lint is what makes retiring the global gate safe.
+
+Thresholds are declared in the manifest, mirroring the existing
+global-with-overrides pattern: a default under `areas` (e.g.
+`coverage: {min: 90, mode: branch}`) with per-area overrides under
+`overrides.<area>.coverage`. Inert areas carry no coverage requirement —
+which is why inert is reserved for genuinely no-code paths.
+
+- **Full-suite pipelines** (main post-merge, and any MR that hit a
+  full-suite fallback) measure every area and gate every area against its
+  threshold. The standalone workspace-wide tarpaulin `--fail-under` gate
+  retires.
+- **Selective MR pipelines** instrument only the selected run and gate the
+  *touched* areas against their thresholds. Untouched areas carry forward
+  their last full-suite measurement (stored alongside the metrics artifact)
+  for scorecard display — measurements are records, the manifest is the
+  gate.
+
+**Public communication is display, not gating.** The README badge keeps its
+familiar meaning — the global percentage, computed as the aggregate of
+per-area measurements — it just no longer gates anything. The schmancier
+sibling is a rendered scorecard card (SVG): per-area threshold vs actual at
+a glance, generated from the same `--json` artifact.
+
+Rust goes first: tarpaulin per-package, with area-to-package attribution
+through the cargo adapter's existing file-to-package mapping. Bash coverage
+(kcov, already named in `testing.md`) joins the same per-area model when a
+bash coverage job exists at all.
+
+Dropping workspace-wide tarpaulin from selective MR pipelines is itself a
+major performance win: today it re-runs the entire test suite under
+instrumentation on every MR.
+
+## Maintenance
+
+- **The scorecard is the drift detector** — MR warning + scheduled
+  issue-opener, as above. Mapping problems surface as scorecard findings,
+  not as escaped failures.
+- **Label universe** — `sync-labels` keeps the forge's `area/*` label set in
+  step with the manifest. Renames self-heal: the reconciler owns `area/*` as
+  a closed namespace, so the next push drops the old label and applies the
+  new one.
+- **Contract stability** — the adapter 2-function contract is frozen; a new
+  framework is a directory drop under `lib/testing/frameworks/`, never a
+  dispatcher change. Changes to *selection semantics* (resolver matching,
+  stem/colocate derivation, fallback behavior) are minor-version-worthy and
+  called out in release notes, because consumers inherit them on submodule
+  bump.
+- **Reporting stays light** — a scheduled monthly job posts the scorecard
+  summary (selection ratio, escape count, mapping findings) as an issue
+  comment. No dashboard; a JSON artifact plus an occasional review beats
+  infrastructure at this scale.
+
+## Runbooks
+
+**Add an area.** Add the path under `areas.overrides` (or let the scanner
+pick it up within `source`/`depth`). Run `ops test scorecard` to confirm no
+orphan tests or uncovered directories. `sync-labels` creates the forge
+label on the next release.
+
+**Rename an area.** Rename the override key. The reconciler drops the old
+`area/*` label and applies the new one on each open MR's next push;
+`sync-labels` retires the old label from the forge universe.
+
+**Add a framework.** Create `lib/testing/frameworks/<id>/api.sh`
+implementing `<id>_run_selected <files...>` and `<id>_run_all`, plus a
+`suite.schema.json` for its config. Import it from the consumer's
+entrypoint. No dispatcher changes.
+
+**Debug a wrong selection.** `ops test plan <paths...>` prints the selection
+for a hand-picked file set; `ops apply-labels <paths...>` previews the label
+plan. Check the manifest `areas` block for the path prefix that should have
+matched (longest prefix wins), then the per-suite derivation
+(colocate/stem/explicit overrides).
+
+**Pull the escape hatch.** Set `TESTING_FULL_SUITE=1` at the project or
+pipeline level (or run `ops test all`). For one review, apply the
+`testing/full-suite` label instead.
+
+**Respond to an escape.** Record the failing test and the merged MR whose
+selection missed it. Identify the gap (unmapped path, missing blast-radius
+tag, stale override, derivation miss). Fix the mapping in the same change
+that fixes the breakage when possible. An escape during phase 1/2 resets
+the promotion clock.
