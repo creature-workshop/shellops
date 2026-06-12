@@ -78,6 +78,22 @@ commit_tag_push() {
   git push origin "HEAD:${CI_DEFAULT_BRANCH}" "v${1}"
 }
 
+# CI containment: prepare pushes to the default branch, so in CI it may only
+# run from a pipeline ON that branch. Any other ref reaching here is a
+# misrouted pipeline (e.g. an api/web-source trigger on a feature branch, or a
+# rules regression) and the only safe response is a hard refusal. Outside CI
+# (no $CI), local/manual use is untouched.
+assert_default_branch_ci() {
+  if [ -z "${CI:-}" ]; then
+    return 0
+  fi
+  if [ -n "${CI_COMMIT_BRANCH:-}" ] && [ "$CI_COMMIT_BRANCH" = "${CI_DEFAULT_BRANCH:-}" ]; then
+    return 0
+  fi
+  fatal "release prepare: refusing to run off the default branch (CI_COMMIT_BRANCH='${CI_COMMIT_BRANCH:-}', CI_DEFAULT_BRANCH='${CI_DEFAULT_BRANCH:-}')."
+  exit 1
+}
+
 # True once prepare actually cut a release, so a bare `action release` knows
 # whether the publish phase has anything to publish.
 RELEASE_PREPARED=false
@@ -85,6 +101,8 @@ RELEASE_PREPARED=false
 # Phase 1: everything through commit_tag_push. Exits 0 (no-op) when no bump is
 # due or the tag already exists, so a CI prepare job stays green either way.
 prepare() {
+  assert_default_branch_ci
+
   "$SHELLOPS_DIR/action" forge sync-labels
 
   if ! __prepare__version="$(plan_version)"; then

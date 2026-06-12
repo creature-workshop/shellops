@@ -16,13 +16,19 @@
       when: never
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
 
+# Main-build jobs mutate the default branch (create-release pushes a bump and
+# a tag), so they run ONLY on default-branch pipelines, regardless of source.
+# The branch guard comes first so no source arm can readmit a pipeline on any
+# other ref (api/web/trigger pipelines on a feature branch, tag pipelines).
 .rules--main-build:
   rules:
+    - if: $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH
+      when: never
     - if: $CI_PIPELINE_SOURCE == "schedule"
       when: never
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       when: never
-    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "push"
     - if: $CI_PIPELINE_SOURCE == "web"
     - if: $CI_PIPELINE_SOURCE == "trigger"
     - if: $CI_PIPELINE_SOURCE == "api"
