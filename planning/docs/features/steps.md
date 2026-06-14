@@ -103,7 +103,7 @@ Bats tests for each modifier, combined modifiers, and multiline invocations.
 
 ## Design Decisions
 
-- **`as` captures** are immutable — duplicate `as name` in the same scope is a compile error. Block-scoped: captures inside `if` / `try` / `match` / `with` do not survive their enclosing block.
+- **`as` captures** are immutable — duplicate `as name` in the same scope is a compile error. Block-scoped: captures inside `if` / `try` / `match` / `with` do not survive their enclosing block. *(Forward design: `as` retires into a unified `@step NAME = step()` capture so all captures read name-first, and `@step` is the value-less handle type for named/drillable/guarded steps; see [step-results.md](step-results.md) §2.)*
 - **`export`** is cross-group value sharing via `needs [$VAR]`.
 - **Inline Bash:** `bash { ... }` is an imperative-block-style op for inline shell. Stdout is the return value when assigned: `OK = bash { command }`. Non-zero exit is a failure. Unlike `.op.sh` files, `echo` and `return` are allowed in inline bash — it's the escape hatch where normal bash semantics apply. `@out.type`, `@return.out`, `@throw`, and type constructors are not available in inline bash blocks.
 

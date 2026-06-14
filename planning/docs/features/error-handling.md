@@ -104,25 +104,29 @@ Every error — whether thrown by the engine, an op, or DSL `throw` — conforms
 | `key` | string | yes | Kebab-case identifier, <32 chars, no spaces. |
 | `message` | string | yes | What went wrong. |
 | `help` | string | structured | What to do about it (Rust/Elm philosophy). Required in `@error` blocks; absent on simple throws unless the engine fills it. |
-| `origin` | string | auto | Where the error originated. Auto-populated by the engine; `custom` for all user errors. |
+| `origin` | string | auto | Where the error originated. Auto-populated by the engine; generic user throws surface as `pipeline`. |
 | `context` | object | no | Arbitrary key-value pairs for structured metadata. |
 | `location` | location | auto | `file:line:col` — filled by the engine at throw site. |
 | `stack` | array | auto | Structured error stack. Appended on rethrow. |
 
 ### Origin values
 
-The `origin` field is auto-populated based on where the error surfaces. Users never set it — all user throws get `custom`.
+The `origin` field is auto-populated based on where the error surfaces; users
+never set it. These are the values the engine actually emits (the `ErrorOrigin`
+enum in `engine/errors`), which is **authoritative for `--json` consumers**.
+Generic user `throw`s currently surface with origin `pipeline`.
 
 | Origin | Meaning |
 |--------|---------|
-| `custom` | User-defined error (any `e`-prefixed throw) |
-| `syntax` | `.ops` file syntax or semantic error |
-| `lower` | AST → IR lowering error |
-| `resolve` | Dependency graph, env merging, validation |
-| `emit` | POSIX codegen error |
+| `syntax` | `.ops` lexing / parsing error |
+| `semantic` | `.ops` semantic error (well-formed but invalid) |
 | `type` | Type validation error (built-in or custom) |
+| `dependency` | Dependency graph / `needs` / export resolution |
+| `environment` | Env-block resolution, merging, flag provenance |
+| `emission` | POSIX codegen error |
 | `operation` | `.op.sh` file structural issue (definition, contracts) |
-| `runtime` | Pipeline execution (emitted scripts) |
+| `pipeline` | Pipeline execution; also the origin of generic user `throw`s |
+| `unknown` | Uncategorized / not yet classified |
 
 ### Error code format: `<c>###`
 
@@ -210,6 +214,18 @@ Canonical control-flow and value constraints live in [control-flow](../ir/contro
 - **Non-zero exit** from inline `bash { ... }` generates an `@error` with key `bash-exit`, the exit code in context, and a help string pointing to `try`/`catch` wrapping. Wrap in `try` / `catch` when recovery is needed.
 - **Catch variable** is optional. When present, it binds the `@error` object as a bare identifier (no `$` — binding position, not a dereference). Referenced as `$error` inside the catch body, with dotted access to fields: `$error.key`, `$error.message`, `$error.help`, `$error.code`, `$error.context`, `$error.stack`.
 - **Rethrow** preserves the original error object and appends the rethrow location to the stack. This enables tracing error propagation through nested try/catch.
+
+## Errors as values (forward design)
+
+`try` / `catch` above is *throw-mode*: with no guard, a failing capture propagates
+to the enclosing handler. A capture can instead **trap** its own failure with a
+`catch` guard as a binding suffix — `@type V = step() catch err { … }` — reusing
+the same `catch err` shape and `@error` value as the `try`/`catch` here. A value
+capture's guard must diverge (so `$V` stays valid); a `@step` capture's may
+`continue`. The full model — capture kinds, propagate-vs-trap, must-diverge, and
+the retired sketches (`Poll`/`lazy`, the value/reference kind split,
+`needs-then-catch`) — is in [step-results.md](step-results.md) §3–5.
+**Provisional**; not yet implemented.
 
 ## Caveats
 

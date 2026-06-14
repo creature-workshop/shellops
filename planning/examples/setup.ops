@@ -48,11 +48,11 @@ Installs pre-commit hooks for the project.
 @install-hooks needs [install.go-install.lefthook] {
   ## Developers can opt out of lefthook with USE_LEFTHOOK=false or USE_LEFTHOOK=0 ##
   if $USE_HOOKS {
-    OK = bash {
-      lefthook install
-    }
-
-    if !$OK {
+    try {
+      bash {
+        lefthook install
+      }
+    } catch error {
       throw hook-install-failed "Issue installing project hooks"
     }
   }

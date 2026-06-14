@@ -63,7 +63,7 @@ WithBlock       = 'with' Step '{' Statement* '}'
 
 MatchBlock      = 'match' '$' IDENT '{' MatchArm* '}'
 MatchArm        = MatchPattern '{' Statement* '}'
-MatchPattern    = Literal | IDENT | '*' | '_'
+MatchPattern    = Literal | IDENT | '*'
 
 EachBlock       = 'each' '$' IDENT 'in' Iterable '{' Statement* '}'
 
@@ -73,7 +73,7 @@ NeedsThenBlock  = 'needs' '[' NeedRef* ']' 'then' '{' Statement* '}'
 HasBlock        = 'has' '[' NeedRef* ']' 'then' '{' Statement* '}'
                   ('missing' IDENT '{' Statement* '}')?
 
-BlockOpStmt     = BLOCK_OP Invocation '{' Statement* '}'
+BlockOpStmt     = BLOCK_OP Invocation? '{' Statement* '}'   # argless block op omits parens: op { body }
 
 ThrowStmt       = 'throw' ErrorKeyLit (STRING_LIT | TEMPLATE_LIT)
                 | 'throw' VarRef                                        # rethrow: throw $error
