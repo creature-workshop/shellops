@@ -1,0 +1,20 @@
+{
+  "$comment": "The unit suite excludes *_helper_spec.sh. spec/db_helper_spec.sh matches the glob but is excluded, so it drops out of the suite's file universe and is NOT an orphan; spec/lexer_spec.sh (not excluded, not in any area's tests) is the only orphan. Verifies exclude flows through the orphan check.",
+  "areas": {
+    "source": "src",
+    "depth": 1,
+    "suites": {
+      "unit": {
+        "runner": "shellspec",
+        "root": "spec",
+        "glob": "*_spec.sh",
+        "exclude": "*_helper_spec.sh"
+      }
+    },
+    "overrides": {
+      "parser": { "paths": ["src/parser"], "tests": { "unit": ["spec/parser_spec.sh"] } },
+      "specs": { "paths": ["spec"], "tests": {} },
+      "docs": { "paths": ["manifest.json", "README.md"], "tests": {} }
+    }
+  }
+}

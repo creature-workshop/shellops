@@ -1,0 +1,7 @@
+services/api/main.go
+services/api/api_test.go
+services/api/extra_test.go
+services/web/app.js
+services/web/web.spec.js
+libs/core/core.sh
+README.md

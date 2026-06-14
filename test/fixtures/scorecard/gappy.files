@@ -1,0 +1,3 @@
+src/parser/parse.sh
+spec/parser_spec.sh
+spec/lexer_spec.sh

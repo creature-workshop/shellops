@@ -1,0 +1,81 @@
+{
+  "areas": [
+    {
+      "full_suite": false,
+      "name": "parser",
+      "paths": [
+        "src/parser"
+      ],
+      "tests": {},
+      "total": 0
+    },
+    {
+      "full_suite": false,
+      "name": "lexer",
+      "paths": [
+        "src/lexer"
+      ],
+      "tests": {},
+      "total": 0
+    },
+    {
+      "full_suite": false,
+      "name": "codegen",
+      "paths": [
+        "src/codegen/backend"
+      ],
+      "tests": {},
+      "total": 0
+    },
+    {
+      "full_suite": false,
+      "name": "vendor",
+      "paths": [
+        "third_party/vendor/lib"
+      ],
+      "tests": {},
+      "total": 0
+    },
+    {
+      "full_suite": false,
+      "name": "docs",
+      "paths": [
+        "README.md",
+        "manifest.json"
+      ],
+      "tests": {},
+      "total": 0
+    }
+  ],
+  "configured": true,
+  "gaps": {
+    "dead_tests": [],
+    "missing_paths": [
+      {
+        "area": "lexer",
+        "path": "src/lexer"
+      },
+      {
+        "area": "codegen",
+        "path": "src/codegen/backend"
+      },
+      {
+        "area": "vendor",
+        "path": "third_party/vendor/lib"
+      }
+    ],
+    "orphans": {},
+    "unmapped": {
+      "files": [],
+      "top_level": {}
+    }
+  },
+  "summary": {
+    "areas": 5,
+    "dead_tests": 0,
+    "missing_paths": 3,
+    "orphan_tests": 0,
+    "ready": false,
+    "unmapped_files": 0
+  }
+}

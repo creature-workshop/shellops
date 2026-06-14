@@ -1,0 +1,79 @@
+{
+  "areas": [
+    {
+      "full_suite": false,
+      "name": "parser",
+      "paths": [
+        "src/parser"
+      ],
+      "tests": {
+        "unit": 2
+      },
+      "total": 2
+    },
+    {
+      "full_suite": false,
+      "name": "specs",
+      "paths": [
+        "spec"
+      ],
+      "tests": {},
+      "total": 0
+    },
+    {
+      "full_suite": false,
+      "name": "lexer",
+      "paths": [
+        "src/lexer"
+      ],
+      "tests": {},
+      "total": 0
+    },
+    {
+      "full_suite": false,
+      "name": "docs",
+      "paths": [
+        "manifest.json"
+      ],
+      "tests": {},
+      "total": 0
+    }
+  ],
+  "configured": true,
+  "gaps": {
+    "dead_tests": [
+      {
+        "area": "parser",
+        "entry": "spec/ghost_spec.sh",
+        "suite": "unit"
+      }
+    ],
+    "missing_paths": [
+      {
+        "area": "lexer",
+        "path": "src/lexer"
+      }
+    ],
+    "orphans": {
+      "unit": [
+        "spec/orphan_spec.sh"
+      ]
+    },
+    "unmapped": {
+      "files": [
+        "README.md"
+      ],
+      "top_level": {
+        "README.md": 1
+      }
+    }
+  },
+  "summary": {
+    "areas": 4,
+    "dead_tests": 1,
+    "missing_paths": 1,
+    "orphan_tests": 1,
+    "ready": false,
+    "unmapped_files": 1
+  }
+}

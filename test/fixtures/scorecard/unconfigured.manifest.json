@@ -1,0 +1,4 @@
+{
+  "$comment": "A manifest with no areas block at all -- the scorecard has nothing to score and reports configured=false.",
+  "org": "kernelle-soft"
+}

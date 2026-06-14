@@ -1,0 +1,154 @@
+#!/usr/bin/env bats
+
+# Most cases are golden-file fixtures under test/fixtures/scorecard/: a
+# <name>.manifest.json, a <name>.files listing the tree to materialize, and a
+# <name>.scorecard.json holding the expected report. The first test iterates
+# every golden and diffs the live output against it, so a new case is three
+# data files, no new test code. The remaining tests cover what a full-output
+# diff can't: a config that must fail, the text renderer, and the CLI.
+
+FIXTURES="$BATS_TEST_DIRNAME/fixtures/scorecard"
+
+setup() {
+  load helpers/setup.bash
+
+  import "$SHELLOPS_DIR/lib/testing/scorecard/api.sh"
+
+  testing_adapter_registered shellspec || testing_register_adapter shellspec
+  testing_adapter_registered gotest || testing_register_adapter gotest
+}
+
+teardown() {
+  rm -rf "${TEST_PROJ:-}"
+  return 0
+}
+
+# Stub runners standing in for real frameworks: enough contract for
+# registration, plus the suite-config fragment the scorecard's suites validation
+# composes. Two of them so the polyglot fixtures exercise multi-runner
+# composition. Empty defaults so the fixtures' explicit root/glob pass through.
+__stub_suite_schema() {
+  printf '%s' '{
+    "type": "object",
+    "required": ["runner"],
+    "properties": {
+      "runner": { "const": "'"$1"'" },
+      "root": { "type": "string" },
+      "glob": { "type": "string" },
+      "exclude": { "type": ["string", "array"] },
+      "discovery": { "type": "array", "items": { "type": "string" } }
+    },
+    "additionalProperties": false
+  }'
+}
+
+shellspec_run_selected() { :; }
+shellspec_run_all() { :; }
+shellspec_suite_defaults() { echo '{}'; }
+shellspec_suite_schema() { __stub_suite_schema shellspec; }
+
+gotest_run_selected() { :; }
+gotest_run_all() { :; }
+gotest_suite_defaults() { echo '{}'; }
+gotest_suite_schema() { __stub_suite_schema gotest; }
+
+# Materializes a fixture into a throwaway $PROJ: the file tree from <name>.files,
+# then its manifest.
+load_fixture() {
+  TEST_PROJ="$(mktemp -d)"
+  export PROJ="$TEST_PROJ"
+
+  while IFS= read -r path; do
+    [ -n "$path" ] || continue
+    mkdir -p "$TEST_PROJ/$(dirname "$path")"
+    touch "$TEST_PROJ/$path"
+  done < "$FIXTURES/$name.files"
+
+  cp "$FIXTURES/$name.manifest.json" "$TEST_PROJ/manifest.json"
+}
+
+@test "scorecard matches each golden fixture" {
+  failed=""
+  for golden in "$FIXTURES"/*.scorecard.json; do
+    name="$(basename "$golden" .scorecard.json)"
+    load_fixture
+
+    actual="$(testing_scorecard)"
+    if ! diff <(jq -S . "$golden") <(jq -S . <<<"$actual") >/dev/null; then
+      echo "## scorecard mismatch for fixture: $name"
+      diff <(jq -S . "$golden") <(jq -S . <<<"$actual") || true
+      failed="$failed $name"
+    fi
+    rm -rf "$TEST_PROJ"
+  done
+  [ -z "$failed" ] || { echo "mismatched fixtures:$failed"; false; }
+}
+
+# The golden fixtures run in mktemp dirs (not git work trees), so they exercise
+# the find fallback. In a real repo the scorecard reads `git ls-files`, which
+# sees only tracked files -- an untracked scratch file must not read as
+# unmapped. This is the only test that hits the git branch of tracked_files.
+@test "in a git work tree, only tracked files are scored" {
+  TEST_PROJ="$(mktemp -d)"
+  export PROJ="$TEST_PROJ"
+  git -C "$TEST_PROJ" init -q
+  mkdir -p "$TEST_PROJ/src/parser"
+  touch "$TEST_PROJ/src/parser/parse.sh"
+  cp "$FIXTURES/cli-smoke.manifest.json" "$TEST_PROJ/manifest.json"
+  touch "$TEST_PROJ/extra.txt"     # tracked, covered by no area -> unmapped
+  touch "$TEST_PROJ/scratch.tmp"   # untracked -> must not be scored at all
+  git -C "$TEST_PROJ" add src/parser/parse.sh manifest.json extra.txt
+
+  run testing_scorecard
+  [ "$status" -eq 0 ]
+  # The tracked, unmapped file IS reported -> git ls-files saw the tracked
+  # set (so the exclusion below isn't passing on an empty list).
+  [ "$(jq -r '.gaps.unmapped.files | index("extra.txt")' <<<"$output")" != "null" ]
+  # The untracked file is omitted by git ls-files -> never reported.
+  [ "$(jq -r '.gaps.unmapped.files | index("scratch.tmp")' <<<"$output")" = "null" ]
+}
+
+@test "an invalid suites config fails" {
+  name=invalid-suites
+  load_fixture
+
+  run testing_scorecard
+  [ "$status" -ne 0 ]
+}
+
+@test "render reports gaps and the verdict" {
+  name=gappy
+  load_fixture
+  scorecard="$(testing_scorecard)"
+
+  run testing_scorecard_render "$scorecard"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"unmapped files"* ]]
+  [[ "$output" == *"orphan tests (unit"* ]]
+  [[ "$output" == *"ready: no"* ]]
+}
+
+@test "render reports ready on a total mapping" {
+  name=ready
+  load_fixture
+  scorecard="$(testing_scorecard)"
+
+  run testing_scorecard_render "$scorecard"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"ready: yes"* ]]
+}
+
+@test "cli/test scorecard --json emits the report" {
+  name=cli-smoke
+  load_fixture
+
+  run "$SHELLOPS_DIR/cli/test" scorecard --json
+  [ "$status" -eq 0 ]
+  [ "$(jq -r '.configured' <<<"$output")" = "true" ]
+}
+
+@test "cli/test rejects an unknown verb" {
+  run "$SHELLOPS_DIR/cli/test" frobnicate
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"unknown verb"* ]]
+}
