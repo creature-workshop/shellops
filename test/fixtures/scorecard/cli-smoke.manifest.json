@@ -1,0 +1,17 @@
+{
+  "$comment": "Minimal parser-project areas config (no suites) for the cli/test --json smoke test: just enough that the scorecard reports configured=true.",
+  "areas": {
+    "source": "src",
+    "depth": 1,
+    "overrides": {
+      "parser": {
+        "paths": ["src/parser"],
+        "tests": {}
+      },
+      "docs": {
+        "paths": ["manifest.json"],
+        "tests": {}
+      }
+    }
+  }
+}

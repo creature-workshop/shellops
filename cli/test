@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$SHELLOPS_DIR/.envrc"
+
+PROJ="${PROJ:-$SHELLOPS_DIR}"
+export PROJ
+
+import \
+  "$SHELLOPS_DIR/lib/testing/scorecard/api.sh" \
+  "$SHELLOPS_DIR/lib/testing/frameworks/bats/api.sh" \
+  "$SHELLOPS_DIR/lib/testing/frameworks/cargo/api.sh"
+
+USAGE="$(cat <<EOF
+The front door for everything a human or pipeline does with tests.
+
+Usage: ops test <verb> [args...]
+
+Verbs:
+  scorecard [--json]   The readiness report: mapping health (unmapped paths,
+                       missing area paths, dead test entries, orphan tests)
+                       and per-area rows. --json emits the machine-readable
+                       form CI and the promotion gates consume.
+EOF
+)"
+
+main() {
+  case "${1:-}" in
+    scorecard)
+      shift
+      cmd_scorecard "$@"
+      ;;
+    -h|--help)
+      log "$USAGE"
+      ;;
+    '')
+      log "$USAGE"
+      exit 1
+      ;;
+    *)
+      log "ops test: unknown verb '$1'"
+      log "$USAGE"
+      exit 1
+      ;;
+  esac
+}
+
+cmd_scorecard() {
+  __cmd_scorecard__json=false
+  case "${1:-}" in
+    --json) __cmd_scorecard__json=true ;;
+    '') ;;
+    *)
+      log "ops test scorecard: unknown option '$1'"
+      log "$USAGE"
+      exit 1
+      ;;
+  esac
+  if [ "$#" -gt 1 ]; then
+    log "ops test scorecard: unexpected argument '$2'"
+    log "$USAGE"
+    exit 1
+  fi
+
+  __cmd_scorecard__report="$(testing_scorecard)" || exit 1
+  if [ "$__cmd_scorecard__json" = "true" ]; then
+    printf '%s\n' "$__cmd_scorecard__report"
+    return 0
+  fi
+  testing_scorecard_render "$__cmd_scorecard__report"
+}
+
+main "$@"

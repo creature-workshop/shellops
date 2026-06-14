@@ -206,3 +206,83 @@ testing_validate_suites() {
   rm -f "$__testing_validate_suites__file"
   return "$__testing_validate_suites__rc"
 }
+
+# ── Shared suite-config normalizers ───────────────────────────────────
+#
+# Used by both the dispatch path and the scorecard so selection and scoring
+# agree on the effective config. TODO(OPS-274): point lib/testing/dispatch.sh
+# and lib/testing/resolver.sh at these too and drop their private copies; left
+# untouched here because MR !43 is rewriting both files.
+
+:<<'DOC'
+Expands a manifest `suites` object into effective suite configs: each suite is
+its runner's defaults (testing_suite_defaults) overlaid with the manifest's
+overrides, the runner defaulting to the suite key.
+
+  suites  {"<suite>": {"runner": <id>, <overrides>}, ...}
+
+Usage: testing_effective_suites "$suites"
+DOC
+testing_effective_suites() {
+  @reduce __testing_adapter__merge_effective "$(@entries "$1")" "$(@obj)"
+}
+
+:<<'DOC'
+@reduce callback: writes one suite's effective config (runner defaults overlaid
+with the manifest overrides) into the accumulating object.
+
+args:
+  $1  The accumulator (effective-suites object)
+  $2  The suite entry ({key, value})
+DOC
+__testing_adapter__merge_effective() {
+  __testing_adapter__merge_effective__suite="$(@get "$2" '.key')"
+  __testing_adapter__merge_effective__cfg="$(@get "$2" '.value')"
+  __testing_adapter__merge_effective__runner="$(@get \
+    "$__testing_adapter__merge_effective__cfg" \
+    '.runner' \
+    "$__testing_adapter__merge_effective__suite")"
+  __testing_adapter__merge_effective__cfg="$(@set \
+    "$__testing_adapter__merge_effective__cfg" \
+    '.runner' \
+    "$__testing_adapter__merge_effective__runner")"
+  __testing_adapter__merge_effective__defaults="$(testing_suite_defaults \
+    "$__testing_adapter__merge_effective__runner")"
+
+  @set "$1" ".\"$__testing_adapter__merge_effective__suite\"" \
+    "$(@merge "$__testing_adapter__merge_effective__defaults" "$__testing_adapter__merge_effective__cfg")"
+}
+
+:<<'DOC'
+Normalizes a suite-config pattern field (glob/exclude) to a struct array: a
+string becomes a single-element array, an array passes through, anything absent
+becomes []. Pure jq, so a pattern whose text is itself valid JSON (e.g. "true")
+stays a string and is not re-parsed.
+
+args:
+  $1  The suite definition
+  $2  The field path (e.g. '.glob')
+
+Usage: testing_suite_patterns "$suite_def" '.glob'
+DOC
+testing_suite_patterns() {
+  @get "$1" "$2 | if type == \"array\" then . elif type == \"string\" then [.] else [] end" "$(@arr)"
+}
+
+:<<'DOC'
+Normalizes an area value's tests to a suite-keyed object: a missing or
+non-object value (e.g. the legacy "[]") becomes "{}".
+
+args:
+  $1  The area value
+
+Usage: testing_normalize_tests "$area_value"
+DOC
+testing_normalize_tests() {
+  __testing_normalize_tests__tests="$(@get "$1" '.tests' "$(@obj)")"
+  if [ "$(@typeof "$__testing_normalize_tests__tests")" = "object" ]; then
+    @compact "$__testing_normalize_tests__tests"
+  else
+    @obj
+  fi
+}

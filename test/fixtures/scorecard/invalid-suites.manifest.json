@@ -1,0 +1,29 @@
+{
+  "$comment": "The ready parser project with an unknown field on the suite -- the areas.suites config fails schema validation and the scorecard returns non-zero. (Targeted test; no golden.)",
+  "areas": {
+    "source": "src",
+    "depth": 1,
+    "suites": {
+      "unit": {
+        "runner": "shellspec",
+        "root": "spec",
+        "glob": "*_spec.sh",
+        "bogus": true
+      }
+    },
+    "overrides": {
+      "parser": {
+        "paths": ["src/parser"],
+        "tests": { "unit": ["spec/parser_spec.sh"] }
+      },
+      "specs": {
+        "paths": ["spec"],
+        "tests": {}
+      },
+      "docs": {
+        "paths": ["manifest.json", "README.md"],
+        "tests": {}
+      }
+    }
+  }
+}

@@ -77,3 +77,22 @@ git_submodule_paths() {
   git -C "$__git_submodule_paths__repo" config --file "$__git_submodule_paths__modules" --get-regexp 'submodule\..*\.path' \
     | awk '{print $2}'
 }
+
+:<<'DOC'
+Print the files under a directory, one per line, relative to it: the git index
+when the directory is inside a work tree, otherwise a hidden-path-pruned find
+(for non-repo trees, e.g. test fixtures).
+
+args:
+  $1  The directory to list (defaults to the repo root)
+
+Usage: git_tracked_files "$dir"
+DOC
+git_tracked_files() {
+  __git_tracked_files__dir="${1:-$(__git_api__repo)}"
+  if git -C "$__git_tracked_files__dir" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    git -C "$__git_tracked_files__dir" ls-files
+  else
+    ( cd "$__git_tracked_files__dir" && find . -type f ! -path '*/.*' | sed 's|^\./||' )
+  fi
+}

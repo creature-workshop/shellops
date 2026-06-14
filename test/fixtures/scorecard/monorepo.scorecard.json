@@ -1,0 +1,67 @@
+{
+  "areas": [
+    {
+      "full_suite": false,
+      "name": "api",
+      "paths": [
+        "services/api"
+      ],
+      "tests": {
+        "go": 1
+      },
+      "total": 1
+    },
+    {
+      "full_suite": false,
+      "name": "web",
+      "paths": [
+        "services/web"
+      ],
+      "tests": {
+        "js": 1
+      },
+      "total": 1
+    },
+    {
+      "full_suite": false,
+      "name": "core",
+      "paths": [
+        "libs/core"
+      ],
+      "tests": {},
+      "total": 0
+    },
+    {
+      "full_suite": false,
+      "name": "docs",
+      "paths": [
+        "README.md",
+        "manifest.json"
+      ],
+      "tests": {},
+      "total": 0
+    }
+  ],
+  "configured": true,
+  "gaps": {
+    "dead_tests": [],
+    "missing_paths": [],
+    "orphans": {
+      "go": [
+        "services/api/extra_test.go"
+      ]
+    },
+    "unmapped": {
+      "files": [],
+      "top_level": {}
+    }
+  },
+  "summary": {
+    "areas": 4,
+    "dead_tests": 0,
+    "missing_paths": 0,
+    "orphan_tests": 1,
+    "ready": false,
+    "unmapped_files": 0
+  }
+}

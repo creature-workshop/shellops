@@ -1,0 +1,32 @@
+{
+  "$comment": "Every gap category at once, to check they compose: lexer points at a missing path (src/lexer), parser declares a dead test (spec/ghost_spec.sh), spec/orphan_spec.sh is an orphan under the suite root, and README.md is unmapped (docs covers only the manifest). ready must be false.",
+  "areas": {
+    "source": "src",
+    "depth": 1,
+    "suites": {
+      "unit": {
+        "runner": "shellspec",
+        "root": "spec",
+        "glob": "*_spec.sh"
+      }
+    },
+    "overrides": {
+      "parser": {
+        "paths": ["src/parser"],
+        "tests": { "unit": ["spec/parser_spec.sh", "spec/ghost_spec.sh"] }
+      },
+      "specs": {
+        "paths": ["spec"],
+        "tests": {}
+      },
+      "lexer": {
+        "paths": ["src/lexer"],
+        "tests": {}
+      },
+      "docs": {
+        "paths": ["manifest.json"],
+        "tests": {}
+      }
+    }
+  }
+}

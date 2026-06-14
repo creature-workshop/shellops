@@ -1,0 +1,54 @@
+{
+  "$comment": "A polyglot monorepo: a Go service (services/api) and a JS service (services/web), each with its own runner/suite, plus a shared lib (libs/core). services/api/extra_test.go is an orphan -- it matches the go suite's glob under the suite root but no area's tests select it. Exercises multiple runners, nested areas, and scan+override merge.",
+  "areas": {
+    "source": "services",
+    "depth": 1,
+    "suites": {
+      "go": {
+        "runner": "gotest",
+        "root": "services",
+        "glob": "*_test.go"
+      },
+      "js": {
+        "runner": "shellspec",
+        "root": "services",
+        "glob": "*.spec.js"
+      }
+    },
+    "overrides": {
+      "api": {
+        "paths": [
+          "services/api"
+        ],
+        "tests": {
+          "go": [
+            "services/api/api_test.go"
+          ]
+        }
+      },
+      "web": {
+        "paths": [
+          "services/web"
+        ],
+        "tests": {
+          "js": [
+            "services/web/web.spec.js"
+          ]
+        }
+      },
+      "core": {
+        "paths": [
+          "libs/core"
+        ],
+        "tests": {}
+      },
+      "docs": {
+        "paths": [
+          "README.md",
+          "manifest.json"
+        ],
+        "tests": {}
+      }
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "areas": [
+    {
+      "full_suite": false,
+      "name": "core",
+      "paths": [
+        "packages/core"
+      ],
+      "tests": {},
+      "total": 0
+    },
+    {
+      "full_suite": false,
+      "name": "api",
+      "paths": [
+        "services/api"
+      ],
+      "tests": {},
+      "total": 0
+    },
+    {
+      "full_suite": false,
+      "name": "web",
+      "paths": [
+        "services/web"
+      ],
+      "tests": {},
+      "total": 0
+    },
+    {
+      "full_suite": false,
+      "name": "docs",
+      "paths": [
+        "manifest.json"
+      ],
+      "tests": {},
+      "total": 0
+    }
+  ],
+  "configured": true,
+  "gaps": {
+    "dead_tests": [],
+    "missing_paths": [],
+    "orphans": {},
+    "unmapped": {
+      "files": [],
+      "top_level": {}
+    }
+  },
+  "summary": {
+    "areas": 4,
+    "dead_tests": 0,
+    "missing_paths": 0,
+    "orphan_tests": 0,
+    "ready": true,
+    "unmapped_files": 0
+  }
+}

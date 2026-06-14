@@ -1,0 +1,66 @@
+{
+  "areas": [
+    {
+      "full_suite": false,
+      "name": "parser",
+      "paths": [
+        "src/parser"
+      ],
+      "tests": {
+        "unit": 1
+      },
+      "total": 1
+    },
+    {
+      "full_suite": false,
+      "name": "specs",
+      "paths": [
+        "spec"
+      ],
+      "tests": {},
+      "total": 0
+    },
+    {
+      "full_suite": false,
+      "name": "docs",
+      "paths": [
+        "manifest.json",
+        "README.md"
+      ],
+      "tests": {},
+      "total": 0
+    },
+    {
+      "full_suite": false,
+      "name": "renderer",
+      "paths": [
+        "src/renderer"
+      ],
+      "tests": {},
+      "total": 0
+    }
+  ],
+  "configured": true,
+  "gaps": {
+    "dead_tests": [],
+    "missing_paths": [
+      {
+        "area": "renderer",
+        "path": "src/renderer"
+      }
+    ],
+    "orphans": {},
+    "unmapped": {
+      "files": [],
+      "top_level": {}
+    }
+  },
+  "summary": {
+    "areas": 4,
+    "dead_tests": 0,
+    "missing_paths": 1,
+    "orphan_tests": 0,
+    "ready": false,
+    "unmapped_files": 0
+  }
+}

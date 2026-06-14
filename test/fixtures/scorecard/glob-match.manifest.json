@@ -1,0 +1,28 @@
+{
+  "$comment": "The ready parser project, but parser declares its test as a glob (spec/*_spec.sh) that matches a real file -- a glob entry that resolves on disk must NOT be reported as a dead test. (Targeted test; no golden.)",
+  "areas": {
+    "source": "src",
+    "depth": 1,
+    "suites": {
+      "unit": {
+        "runner": "shellspec",
+        "root": "spec",
+        "glob": "*_spec.sh"
+      }
+    },
+    "overrides": {
+      "parser": {
+        "paths": ["src/parser"],
+        "tests": { "unit": ["spec/*_spec.sh"] }
+      },
+      "specs": {
+        "paths": ["spec"],
+        "tests": {}
+      },
+      "docs": {
+        "paths": ["manifest.json", "README.md"],
+        "tests": {}
+      }
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "$comment": "A parser project whose mapping is total: the 'parser' area owns src/parser and its spec, 'specs' covers the rest of the spec tree, and 'docs' covers the loose top-level files. No unmapped paths, no orphan specs -- the scorecard's ready verdict should be true.",
+  "areas": {
+    "source": "src",
+    "depth": 1,
+    "suites": {
+      "unit": {
+        "runner": "shellspec",
+        "root": "spec",
+        "glob": "*_spec.sh"
+      }
+    },
+    "overrides": {
+      "parser": {
+        "paths": ["src/parser"],
+        "tests": { "unit": ["spec/parser_spec.sh"] }
+      },
+      "specs": {
+        "paths": ["spec"],
+        "tests": {}
+      },
+      "docs": {
+        "paths": ["manifest.json", "README.md"],
+        "tests": {}
+      }
+    }
+  }
+}

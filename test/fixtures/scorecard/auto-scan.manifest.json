@@ -1,0 +1,10 @@
+{
+  "$comment": "Areas are auto-scanned, and the scanner emits directories exactly `depth` levels below `source`. With source=. and depth=2 the areas live two levels down: services/api, services/web, packages/core -- none are declared in overrides (only docs is). Exercises a depth>1 scan where the depth-1 dirs (services, packages) are just containers.",
+  "areas": {
+    "source": ".",
+    "depth": 2,
+    "overrides": {
+      "docs": { "paths": ["manifest.json"], "tests": {} }
+    }
+  }
+}
