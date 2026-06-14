@@ -72,7 +72,7 @@ Condition       = '!'? (InfixExpr | Step | VarRef)
 
 MatchBlock      = 'match' '$' IDENT '{' MatchArm* '}'
 MatchArm        = MatchPattern '{' Statement* '}'
-MatchPattern    = Literal | IDENT | '*' | '_'
+MatchPattern    = Literal | IDENT | '*'
 
 EachBlock       = 'each' '$' IDENT 'in' Iterable '{' Statement* '}'
 Iterable        = STRING_LIT | TEMPLATE_LIT | '$' IDENT | Step
@@ -178,6 +178,8 @@ Canonical control-flow node shapes live in [control-flow](../ir/control-flow.md)
 ## Types
 
 **Match expression types (settled):** scalar types with meaningful equality — string, int, number, bool, enum, semver. Excludes `time-*` types and structured/opaque types (json, glob, command, secret).
+
+**Match pattern forms (settled):** a bare identifier pattern is resolved against the scrutinee's type — for an `@enum` scrutinee it must name a declared variant; for `@string`/scalar scrutinees, patterns are quoted literals. Quoting a literal against an enum, or using a bare identifier against a string/scalar, is a type error. `*` is the sole wildcard / default arm (`_` is not a pattern).
 
 ## Implementation
 

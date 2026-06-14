@@ -26,11 +26,11 @@ main @ship {
 
 ### Block ops
 
-Block ops are registry-driven ops that wrap a body of statements. They always use `op(args) { body }` syntax. All ops that were previously "decorators" or "imperative ops" use this uniform form.
+Block ops are registry-driven ops that wrap a body of statements. An argless block op is written `op { body }` — **no parentheses**; one that takes arguments is written `op(args) { body }`. Empty parens (`op() { body }`) are not used. All ops that were previously "decorators" or "imperative ops" use this uniform form.
 
 ```ops
 @release {
-  parallel.all() {
+  parallel.all {
     lint()
     test()
   }
@@ -39,7 +39,7 @@ Block ops are registry-driven ops that wrap a body of statements. They always us
     deploy-single(datacenter: $dc)
   }
 
-  optional() {
+  optional {
     timeout(30) {
       bash.shellcheck()
     }
@@ -172,11 +172,11 @@ Diff against bash compile output; main keyword tests; multiple-main error; same-
 
 ## Design Decisions
 
-- Imperative blocks use `@`-prefixed names **without** parentheses for definition. Parentheses are reserved for invocation.
+- Imperative blocks use `@`-prefixed names **without** parentheses for definition. Parentheses carry invocation **arguments** — an argless invocation (including an argless block op) omits them.
 - Block modifiers — `needs` and `wants` — follow the block name. They accept `@`-prefixed group references, `$`-prefixed variable references, or plain identifiers.
 - **`main` modifier:** Declares the entry point. Exactly one per file (compile error otherwise). Only affects direct invocation (`./ops <pipeline>`); no effect on imports. No same-file group may reference `main` via `needs` or direct invocation — both are compile errors. Without `main`: falls back to terminal-group detection with a deprecation warning.
 - **Pipelines as functions:** Pipelines, ops, and CLIs are all functions. A group can be invoked as a step in the same file — the compiler emits `.op.sh` per group, so same-file groups are indistinguishable from external ops at resolve time. Pipelines do not declare parameter lists; the resolver discovers their interface bottom-up from consumed env vars and deps.
-- **Block ops are uniform:** All ops that wrap a body use `op(args) { body }`. No decorator/descriptor distinction. The registry `--block` flag is the only classification needed. This replaces the former `--decorator`, `--descriptor`, and `--imperative` flags.
+- **Block ops are uniform:** All ops that wrap a body use `op { body }` (argless) or `op(args) { body }` (with arguments) — never empty `op() { body }`. No decorator/descriptor distinction. The registry `--block` flag is the only classification needed. This replaces the former `--decorator`, `--descriptor`, and `--imperative` flags.
 - **Metadata annotations** (e.g. deprecated, timed) that were previously descriptors are now handled via doc-comment `@keyword` tags (see [doc-comments.md](doc-comments.md)).
 
 ## Caveats

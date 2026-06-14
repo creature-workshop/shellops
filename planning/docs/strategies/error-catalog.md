@@ -28,7 +28,7 @@ Two prefixes: `e` for user/consumer errors, `E` for engine/shellops errors. Thre
 | `e` | User / consumer |
 | `E` | Engine / shellops internals |
 
-`e000` is the generic user throw. Engine codes are assigned as features land. The `origin` field on the error object (auto-populated) carries detail about where the error originated (syntax, resolve, runtime, etc.) — the code itself just distinguishes user vs engine.
+`e000` is the generic user throw. Engine codes are assigned as features land. The `origin` field on the error object (auto-populated) carries detail about where the error originated (`syntax`, `semantic`, `type`, `dependency`, `environment`, `emission`, `operation`, `pipeline`, `unknown` — see [error-handling.md](../features/error-handling.md)) — the code itself just distinguishes user vs engine.
 
 ### Key naming convention
 
@@ -38,6 +38,11 @@ Two prefixes: `e` for user/consumer errors, `E` for engine/shellops errors. Thre
 
 ### Examples
 
+*These codes are illustrative — they show the code/key/origin shape, not the live
+allocation. The authoritative, shipped catalog is `engine/errors/error_catalog.en.txt`
+(see [Catalog growth](#catalog-growth)); where this table and the `.txt` disagree
+(e.g. `E001`, `E002`), the `.txt` wins.*
+
 | Code | Key | Origin | Typical situation |
 |------|-----|--------|-------------------|
 | `E001` | `unresolved-import` | syntax | Import path does not resolve |
@@ -45,12 +50,12 @@ Two prefixes: `e` for user/consumer errors, `E` for engine/shellops errors. Thre
 | `E003` | `unexpected-token` | syntax | Token not valid in current parse context |
 | `E004` | `type-mismatch` | type | Value does not match expected type |
 | `E005` | `duplicate-enum` | syntax | Same enum name declared twice |
-| `E006` | `missing-dependency` | resolve | Required dependency not satisfied |
-| `E007` | `duplicate-export` | resolve | Same name exported twice |
-| `E008` | `unused-import` | resolve | Import never used (warning) |
+| `E006` | `missing-dependency` | dependency | Required dependency not satisfied |
+| `E007` | `duplicate-export` | dependency | Same name exported twice |
+| `E008` | `unused-import` | dependency | Import never used (warning) |
 | `E009` | `deprecated-syntax` | syntax | Construct deprecated, still accepted with warning |
-| `E00A` | `ambiguous-env` | resolve | Multiple ops declare same env key without explicit `env = {}` |
-| `E00B` | `posix-violation` | emit | Emitted code contains non-POSIX construct |
+| `E00A` | `ambiguous-env` | environment | Multiple ops declare same env key without explicit `env = {}` |
+| `E00B` | `posix-violation` | emission | Emitted code contains non-POSIX construct |
 
 ## Error structure
 

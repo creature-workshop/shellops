@@ -4,7 +4,7 @@ Canonical reference for DSL types: scalar base types, list modifiers, enums, reg
 
 ## Usage
 
-Types annotate env entries (`@int THRESHOLD: 80`), operation inputs (`@in.type name`), and outputs (`@out.type field`). Untyped env keys default to `string` (see [env-block.md](env-block.md)).
+Types annotate env entries (`@int THRESHOLD: 80`), operation inputs (`@in.type name`), and outputs (`@out.type field`). Env entries are mandatorily typed — the type is part of the pipeline's public contract, never inferred (see [env-block.md](env-block.md)).
 
 ## Grammar
 
@@ -115,6 +115,15 @@ Declared at top level (`@enum datacenter(alpha, beta, production)`) and referenc
 - **Top-level typed declarations**: `@type NAME = value` at the top level, private and non-configurable. Not part of `env = {}`, not in `--help`, not overridable by callers. Referenced locally as `$type.NAME` and from imports as `$<ns>.type.NAME` — the type segment is part of the qualified path, making every reference self-documenting. Follows the same `@use` import conventions as `@enum`. Compile error if a top-level declaration name collides with an env key.
 
 - **File-level custom type definitions**: see [custom-types.md](custom-types.md). `@type <name> = ({ ... })` for user-defined validation types, analogous to `@enum`. Referenced locally as `@type.<name>`, from imports as `@<ns>.type.<name>`. `@type` declarations with imperative validation blocks, `@<type>.is()` composition, runtime validation. Follows the same `@use` import pattern as `@enum`. The `@` sigil accesses type/structure definitions; the `$` sigil accesses values — two sigils with two clear purposes.
+
+## Forward design
+
+- **`@step`, the handle type:** every type yields a *value* except `@step`, which
+  yields a value-less *handle* — the step itself, carrying metadata (`.ok`,
+  `.error`, …) for naming/drilling/guarding a step whose output you don't consume.
+  `@step` is the one type with no value and no `ListMod`. (This is simpler than an
+  earlier "value-kind vs reference-kind" split, which is retired.) See
+  [step-results.md](step-results.md) §2. Provisional; not implemented.
 
 ## Open questions
 

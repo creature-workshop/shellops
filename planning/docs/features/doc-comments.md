@@ -37,7 +37,7 @@ Doc-comment `@keyword` tags provide metadata annotations on steps and blocks. Th
 
 ## @timed ##
 @benchmark {
-  parallel.all() {
+  parallel.all {
     lint()
     test()
   }

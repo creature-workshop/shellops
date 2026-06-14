@@ -4,7 +4,7 @@
 
 ```ops
 @ci {
-  condition.all(git.bump bash.shellcheck bash.bats)
+  log.info("ci start" $BRANCH)
   bash.coverage(threshold: 80 overrides: { "foo.sh": 50 "bar.sh": 60 })
   self.bake(...$STAGED_FILES)
 }

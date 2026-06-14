@@ -116,6 +116,23 @@ Canonical dependency graph and safety semantics live in [dependency-and-safety](
 
 - **Commas in `needs […] then {`:** commas are not stripped in bash. Rust standardizes: commas are optional, whitespace-equivalent separators.
 
+## Forward design
+
+- **The pipeline header as a signature.** Dependencies and parameters are slated
+  to be *declared* in the header and enforced (used-but-undeclared = error), across
+  two axes each with a required/optional keyword: ordering `needs` (hard) / `wants`
+  (soft) over `@pipeline` referents, and parameters `requires` (required) /
+  `supports` (optional) over `$value` referents. A sigil-per-axis rule (`$` only in
+  `requires`/`supports`, `@` only in `needs`/`wants`) makes the near-synonyms
+  unambiguous. See [step-results.md](step-results.md) §8. Provisional; soft-ordering
+  `wants` still to be validated against real use (it overlaps with `has`).
+
+- **`needs … then { } catch { }` is slated to retire.** Declarative `needs`/`wants`
+  (header + step-modifier) covers ordering; the inline await-and-recover case the
+  statement form served is rare in operations and falls to a capture + `catch`
+  guard. Cutting it leaves `catch` with one consistent meaning (handle the failure
+  of the preceding `try` block or capture). See [step-results.md](step-results.md) §5.
+
 ## Open questions
 
 None recorded for this feature.
