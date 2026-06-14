@@ -100,28 +100,13 @@ __testing_resolver__attach_area() {
   __testing_resolver__attach_area__name="$(@get "$2" '.key')"
   __testing_resolver__attach_area__value="$(@get "$2" '.value')"
   __testing_resolver__attach_area__paths="$(@get "$__testing_resolver__attach_area__value" '.paths' "$(@arr)")"
-  __testing_resolver__attach_area__existing="$(__testing_resolver__existing_tests "$__testing_resolver__attach_area__value")"
+  __testing_resolver__attach_area__existing="$(testing_normalize_tests "$__testing_resolver__attach_area__value")"
 
   __testing_resolver__attach_area__new="$(__testing_resolver__tests_for_area \
     "$__testing_resolver__attach_area__paths" "$__testing_resolver__attach_area__existing" "$3")"
   __testing_resolver__attach_area__updated="$(@set "$__testing_resolver__attach_area__value" \
     '.tests' "$__testing_resolver__attach_area__new")"
   @set "$1" ".\"$__testing_resolver__attach_area__name\"" "$__testing_resolver__attach_area__updated"
-}
-
-:<<'DOC'
-Normalizes an area's pre-existing tests to a suite-keyed object: a missing or
-non-object value (e.g. the legacy "[]") becomes "{}".
-
-  $1 area value
-DOC
-__testing_resolver__existing_tests() {
-  __testing_resolver__existing_tests__tests="$(@get "$1" '.tests' "$(@obj)")"
-  if [ "$(@typeof "$__testing_resolver__existing_tests__tests")" = "object" ]; then
-    @compact "$__testing_resolver__existing_tests__tests"
-  else
-    @obj
-  fi
 }
 
 :<<'DOC'
@@ -170,25 +155,14 @@ __testing_resolver__derive_suite_tests() {
   __testing_resolver__derive_suite_tests__spec="$(@obj \
     '.paths' "$1" \
     '.root' "$(@get "$2" '.root' '')" \
-    '.globs' "$(__testing_resolver__as_patterns "$2" '.glob')" \
-    '.excludes' "$(__testing_resolver__as_patterns "$2" '.exclude')" \
+    '.globs' "$(testing_suite_patterns "$2" '.glob')" \
+    '.excludes' "$(testing_suite_patterns "$2" '.exclude')" \
     '.runner' "$__testing_resolver__derive_suite_tests__runner")"
   __testing_resolver__derive_suite_tests__discovery="$(__testing_resolver__expand_discovery \
     "$(@get "$2" '.discovery' "$(@arr)")" "$__testing_resolver__derive_suite_tests__runner")"
 
   @reduce __testing_resolver__union_strategy "$__testing_resolver__derive_suite_tests__discovery" "$(@arr)" \
     "$__testing_resolver__derive_suite_tests__spec"
-}
-
-:<<'DOC'
-Normalizes a suite-config pattern field (glob/exclude) to a struct array: a
-string becomes a single-element array, an array passes through, anything absent
-becomes [].
-
-  $1 suite_def   $2 path (e.g. '.glob')
-DOC
-__testing_resolver__as_patterns() {
-  @get "$1" "$2 | if type == \"array\" then . elif type == \"string\" then [.] else [] end" "$(@arr)"
 }
 
 :<<'DOC'

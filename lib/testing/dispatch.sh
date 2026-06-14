@@ -87,7 +87,7 @@ testing_run_impacted() {
   # Expand each suite to its effective config -- the runner's defaults overlaid
   # with the manifest's overrides -- so the resolver and dispatch both see a
   # complete suite even when the manifest only names a runner.
-  __testing_dispatch__run_impacted__suites="$(__testing_dispatch__effective_suites \
+  __testing_dispatch__run_impacted__suites="$(testing_effective_suites \
     "$__testing_dispatch__run_impacted__suites")"
 
   __testing_dispatch__run_impacted__areas="$(compute_areas "$__testing_dispatch__run_impacted__config")" || return 1
@@ -104,39 +104,6 @@ testing_run_impacted() {
   testing_dispatch_selected \
     "$__testing_dispatch__run_impacted__selected" \
     "$__testing_dispatch__run_impacted__suites"
-}
-
-:<<'DOC'
-Expands a manifest `suites` object into effective suite configs: each suite is
-its runner's defaults (testing_suite_defaults) overlaid with the manifest's
-overrides, so a runner-only suite like { "runner": "cargo" } gains the layout the
-resolver needs. The `runner` defaults to the suite key when the manifest omits it.
-
-  suites  {"<suite>": {"runner": <id>, <overrides>}, ...}
-
-Usage: __testing_dispatch__effective_suites "$suites"
-DOC
-__testing_dispatch__effective_suites() {
-  @reduce __testing_dispatch__merge_suite_defaults "$(@entries "$1")" "$(@obj)"
-}
-
-:<<'DOC'
-@reduce callback: writes one suite's effective config (runner defaults overlaid
-with the manifest overrides) into the accumulating object.
-
-  $1 acc (object)   $2 suite entry ({key, value})
-DOC
-__testing_dispatch__merge_suite_defaults() {
-  __testing_dispatch__merge__suite="$(@get "$2" '.key')"
-  __testing_dispatch__merge__cfg="$(@get "$2" '.value')"
-  __testing_dispatch__merge__runner="$(@get "$__testing_dispatch__merge__cfg" \
-    '.runner' "$__testing_dispatch__merge__suite")"
-  __testing_dispatch__merge__cfg="$(@set "$__testing_dispatch__merge__cfg" \
-    '.runner' "$__testing_dispatch__merge__runner")"
-  __testing_dispatch__merge__defaults="$(testing_suite_defaults "$__testing_dispatch__merge__runner")"
-
-  @set "$1" ".\"$__testing_dispatch__merge__suite\"" \
-    "$(@merge "$__testing_dispatch__merge__defaults" "$__testing_dispatch__merge__cfg")"
 }
 
 :<<'DOC'
