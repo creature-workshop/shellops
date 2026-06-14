@@ -1,0 +1,3 @@
+@release {
+  @string BRANCH git.current-branch()
+}

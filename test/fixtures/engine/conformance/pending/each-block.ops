@@ -1,0 +1,3 @@
+@release {
+  each $target in "linux darwin" { bash.shellcheck() }
+}

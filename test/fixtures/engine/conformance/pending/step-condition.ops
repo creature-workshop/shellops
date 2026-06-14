@@ -1,0 +1,3 @@
+@release {
+  if git.bump() { tag() }
+}

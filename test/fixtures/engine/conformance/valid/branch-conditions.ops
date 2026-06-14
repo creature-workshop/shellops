@@ -1,0 +1,9 @@
+@checks {
+  if $READY { deploy() }
+
+  if $BRANCH == "main" {
+    log.info("on main")
+  }
+
+  if $A == $B == $C { log.info("left-associative chain") }
+}

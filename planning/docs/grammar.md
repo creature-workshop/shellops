@@ -17,8 +17,8 @@ UseDecl         = '@use' Path ('as' Alias)?
 Path            = IDENT ('.' IDENT)* ('/' IDENT)* ('.ops')?
 Alias           = IDENT
 
-EnvBlock        = 'env' '=' '{' EnvEntry* '}'
-EnvEntry        = ('@' DslType)? ENV_KEY (':' EnvDefault)?
+EnvBlock        = 'env' '=' '{' EnvEntry* '}'     # entries separated by newline or comma; trailing comma allowed
+EnvEntry        = '@' DslType ENV_KEY (':' EnvDefault)?
 EnvDefault      = '[' (Atom ','?)* ']' | Literal
 ENV_KEY         = [A-Z_][A-Z0-9_]*
 

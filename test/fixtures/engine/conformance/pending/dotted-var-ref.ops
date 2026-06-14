@@ -1,0 +1,3 @@
+@release {
+  if $info.pending == "0" { log.info("up to date") }
+}

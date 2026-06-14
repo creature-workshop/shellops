@@ -1,0 +1,9 @@
+remote dangerous @sync { git.fetch() }
+
+deprecated @old-deploy {
+  deploy()
+}
+
+main @ship {
+  build()
+}

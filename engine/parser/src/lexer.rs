@@ -71,7 +71,7 @@ impl<'file> Lexer<'file> {
       '{' => self.brace_left(),
       '}' => self.brace_right(),
       ':' => self.symbol(Kind::Colon),
-      '=' => self.symbol(Kind::Equals),
+      '=' => self.equals(),
       '.' => self.symbol(Kind::Dot),
       '$' => self.symbol(Kind::Dollar),
       '@' => self.symbol(Kind::At),
@@ -423,6 +423,16 @@ impl<'file> Lexer<'file> {
       let span = Span::new(file, cursor.pos(), next.pos());
       (Token::new(kind, span, text), next)
     })
+  }
+
+  /// Lex `=` vs `==`: a single equals is assignment, a double is the
+  /// equality infix.
+  fn equals(&mut self) -> Token<'file> {
+    let rest = &self.file.source()[self.file.cursor().here()..];
+    if rest.starts_with("==") {
+      return self.symbol_n(Kind::EqEq, 2);
+    }
+    self.symbol(Kind::Equals)
   }
 
   fn symbol_n(&mut self, kind: Kind, n: usize) -> Token<'file> {
@@ -1036,6 +1046,47 @@ mod tests {
       let tok = lex.next();
       assert_eq!(tok.kind(), &kind);
     }
+  }
+
+  #[test]
+  fn double_equals_lexes_as_one_eqeq_token() {
+    let mut lex = test_lexer("==");
+    let tok = lex.next();
+    assert_eq!(tok.kind(), &Kind::EqEq);
+    assert_eq!(tok.text(), "==");
+    assert_span(&tok, (1, 1), (1, 3));
+    assert_eq!(lex.next().kind(), &Kind::EOF);
+  }
+
+  #[test]
+  fn single_equals_stays_assignment() {
+    let mut lex = test_lexer("= =");
+    assert_eq!(lex.next().kind(), &Kind::Equals);
+    assert_eq!(lex.next().kind(), &Kind::Whitespace);
+    assert_eq!(lex.next().kind(), &Kind::Equals);
+    assert_eq!(lex.next().kind(), &Kind::EOF);
+  }
+
+  #[test]
+  fn eqeq_between_vars() {
+    let mut lex = test_lexer("$A == $B");
+
+    let expected = [
+      (Kind::Dollar, "$"),
+      (Kind::Identifier, "A"),
+      (Kind::Whitespace, " "),
+      (Kind::EqEq, "=="),
+      (Kind::Whitespace, " "),
+      (Kind::Dollar, "$"),
+      (Kind::Identifier, "B"),
+    ];
+
+    for (kind, text) in expected {
+      let tok = lex.next();
+      assert_eq!(tok.kind(), &kind);
+      assert_eq!(tok.text(), text);
+    }
+    assert_eq!(lex.next().kind(), &Kind::EOF);
   }
 
   #[test]

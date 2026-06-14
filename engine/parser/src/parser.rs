@@ -166,6 +166,7 @@ impl<'file> Parser<'file> {
         Ok(ast::TopLevel::Comment(self.parse_comment()))
       }
       Kind::At => self.parse_at_top_level(),
+      Kind::Identifier if self.current.text() == "env" => self.parse_env_block(),
       Kind::Identifier => self.parse_prefixed_pipeline(),
       _ => Err(self.syntax_error(
         ParserErrorCode::UnexpectedTopLevelToken,
@@ -371,6 +372,105 @@ impl<'file> Parser<'file> {
     Ok(())
   }
 
+  /// Top-level `env = { @<type> NAME: <default>, ... }` block.
+  fn parse_env_block(&mut self) -> Result<ast::TopLevel, OpXError<'file>> {
+    let start = self.current.span();
+    self.advance(); // consume "env"
+    self.skip_whitespace();
+
+    self.expect(&Kind::Equals)?;
+    self.skip_trivia();
+    self.expect(&Kind::BraceLeft)?;
+
+    let mut entries = Vec::new();
+    loop {
+      self.skip_trivia();
+      if self.at(&Kind::BraceRight) {
+        self.advance();
+        break;
+      }
+
+      if self.at_eof() {
+        return Err(self.syntax_error(
+          ParserErrorCode::UnclosedBlock,
+          &[
+            ("expected", "BraceRight"),
+            ("got", &format!("{:?}", self.kind())),
+          ],
+        ));
+      }
+
+      entries.push(self.parse_env_entry()?);
+      self.expect_env_entry_end()?;
+    }
+
+    Ok(ast::TopLevel::Env(ast::EnvBlock {
+      entries,
+      span: self.span_from(start),
+    }))
+  }
+
+  /// Env defaults are literals (grammar `EnvDefault`), not expressions:
+  /// `$var` refs are rejected so the accepted surface stays inside the spec.
+  /// Number, bool, and list defaults arrive with their tiers.
+  fn parse_env_default(&mut self) -> Result<ast::Expr, OpXError<'file>> {
+    match self.kind() {
+      Kind::StringLit => self.parse_string_expr(),
+      _ => Err(self.syntax_error(
+        ParserErrorCode::ExpectedIdentifier,
+        &[
+          ("expected", "literal default"),
+          ("got", &format!("{:?}", self.kind())),
+        ],
+      )),
+    }
+  }
+
+  /// Entries end with a comma, a newline, or the closing brace — the env
+  /// block's analogue of `expect_statement_end`.
+  fn expect_env_entry_end(&mut self) -> Result<(), OpXError<'file>> {
+    self.skip_whitespace();
+    match self.kind() {
+      Kind::Comma => {
+        self.advance();
+        Ok(())
+      }
+      Kind::Newline | Kind::BraceRight | Kind::EOF => Ok(()),
+      _ => Err(self.syntax_error(
+        ParserErrorCode::MissingStatementBreak,
+        &[("got", &format!("{:?}", self.kind()))],
+      )),
+    }
+  }
+
+  fn parse_env_entry(&mut self) -> Result<ast::EnvEntry, OpXError<'file>> {
+    let start = self.current.span();
+    self.expect(&Kind::At)?;
+
+    self.assert_at(&Kind::Identifier, "expected type after @")?;
+    let ty = self.advance().text().to_string();
+    self.skip_whitespace();
+
+    self.assert_at(&Kind::Identifier, "expected env entry name")?;
+    let name = self.advance().text().to_string();
+    self.skip_whitespace();
+
+    let default = if self.at(&Kind::Colon) {
+      self.advance();
+      self.skip_whitespace();
+      Some(self.parse_env_default()?)
+    } else {
+      None
+    };
+
+    Ok(ast::EnvEntry {
+      name,
+      ty,
+      default,
+      span: self.span_from(start),
+    })
+  }
+
   fn parse_pipeline_decl(
     &mut self,
     start: Span<'file>,
@@ -382,6 +482,19 @@ impl<'file> Parser<'file> {
     let name = self.advance().text().to_string();
 
     self.skip_trivia();
+    let block = self.parse_imper_block()?;
+    let span = span_to(start, &block.span);
+
+    Ok(ast::PipelineDecl {
+      name,
+      markers,
+      is_main,
+      block,
+      span,
+    })
+  }
+
+  fn parse_imper_block(&mut self) -> Result<ast::ImperBlock, OpXError<'file>> {
     let block_start = self.expect(&Kind::BraceLeft)?.span();
 
     let mut body = Vec::new();
@@ -399,15 +512,9 @@ impl<'file> Parser<'file> {
 
     let block_end = self.expect(&Kind::BraceRight)?.span();
 
-    Ok(ast::PipelineDecl {
-      name,
-      markers,
-      is_main,
-      block: ast::ImperBlock {
-        body,
-        span: to_ast_span(block_start, block_end),
-      },
-      span: to_ast_span(start, block_end),
+    Ok(ast::ImperBlock {
+      body,
+      span: to_ast_span(block_start, block_end),
     })
   }
 
@@ -416,7 +523,11 @@ impl<'file> Parser<'file> {
       Kind::InlineComment | Kind::BlockComment | Kind::DocComment => {
         Ok(ast::Statement::Comment(self.parse_comment()))
       }
-      Kind::Identifier => self.parse_step(),
+      Kind::At => Ok(ast::Statement::Binding(self.parse_binding()?)),
+      Kind::Identifier if self.current.text() == "if" => {
+        Ok(ast::Statement::Branch(self.parse_branch()?))
+      }
+      Kind::Identifier => Ok(ast::Statement::Step(self.parse_step()?)),
       _ => Err(self.syntax_error(
         ParserErrorCode::UnexpectedBlockToken,
         &[("token", &format!("{:?}", self.kind()))],
@@ -424,7 +535,7 @@ impl<'file> Parser<'file> {
     }
   }
 
-  fn parse_step(&mut self) -> Result<ast::Statement, OpXError<'file>> {
+  fn parse_step(&mut self) -> Result<ast::Step, OpXError<'file>> {
     let start = self.current.span();
     let mut path = vec![self.advance().text().to_string()];
 
@@ -435,21 +546,196 @@ impl<'file> Parser<'file> {
     }
 
     self.skip_whitespace();
-    self.parse_step_invocation()?;
+    let args = self.parse_step_invocation()?;
     let (needs, wants, export, name) = self.parse_step_modifiers()?;
 
-    Ok(ast::Statement::Step(ast::Step {
+    Ok(ast::Step {
       path,
+      args,
       needs,
       wants,
       export,
       name,
       span: self.span_from(start),
-    }))
+    })
   }
 
-  fn parse_step_invocation(&mut self) -> Result<(), OpXError<'file>> {
+  /// Typed capture of a step result: `@<type> NAME = step()`.
+  fn parse_binding(&mut self) -> Result<ast::Binding, OpXError<'file>> {
+    let start = self.current.span();
+    self.advance(); // consume @
+
+    self.assert_at(&Kind::Identifier, "expected type after @")?;
+    let ty = self.advance().text().to_string();
+    self.skip_whitespace();
+
+    self.assert_at(&Kind::Identifier, "expected binding name")?;
+    let name = self.advance().text().to_string();
+    self.skip_whitespace();
+
+    self.expect(&Kind::Equals)?;
+    self.skip_whitespace();
+
+    self.assert_at(&Kind::Identifier, "expected step after =")?;
+    let step = self.parse_step()?;
+
+    Ok(ast::Binding {
+      ty,
+      name,
+      step,
+      span: self.span_from(start),
+    })
+  }
+
+  /// Surface `if` lowers into a branch with a single conditioned case, per
+  /// the IR `branch`/`case`/`when` shape.
+  fn parse_branch(&mut self) -> Result<ast::Branch, OpXError<'file>> {
+    let start = self.current.span();
+    self.advance(); // consume "if"
+    self.skip_whitespace();
+
+    let when = self.parse_expr()?;
+    self.skip_trivia();
+
+    let body = self.parse_imper_block()?;
+    // Each case spans its own keyword-through-body region so that when
+    // `else if` / `else` cases arrive, every case keeps a distinct anchor.
+    // A single surface `if` is one case, so the branch covers the same text.
+    let case_span = span_to(start, &body.span);
+    let branch_span = case_span.clone();
+
+    Ok(ast::Branch {
+      cases: vec![ast::Case {
+        when: Some(when),
+        body,
+        span: case_span,
+      }],
+      span: branch_span,
+    })
+  }
+
+  fn parse_expr(&mut self) -> Result<ast::Expr, OpXError<'file>> {
+    self.parse_infix_expr(0)
+  }
+
+  /// Precedence-climbing over the infix table. Left-associative: operands
+  /// bind to the tightest operator at or above `min_bp`.
+  fn parse_infix_expr(&mut self, min_bp: u8) -> Result<ast::Expr, OpXError<'file>> {
+    let mut left = self.parse_atom_expr()?;
+
+    loop {
+      self.skip_whitespace();
+      let Some((op, bp)) = infix_binding(self.kind()) else {
+        break;
+      };
+      if bp < min_bp {
+        break;
+      }
+
+      self.advance(); // consume the operator
+      self.skip_whitespace();
+      let right = self.parse_infix_expr(bp + 1)?;
+
+      let span = join_spans(&left.span, &right.span);
+      left = ast::Expr {
+        kind: ast::ExprKind::Infix(ast::InfixExpr {
+          op,
+          left: Box::new(left),
+          right: Box::new(right),
+        }),
+        span,
+      };
+    }
+
+    Ok(left)
+  }
+
+  fn parse_atom_expr(&mut self) -> Result<ast::Expr, OpXError<'file>> {
+    match self.kind() {
+      Kind::Dollar => self.parse_var_expr(),
+      Kind::StringLit => self.parse_string_expr(),
+      _ => Err(self.expected_expression_error()),
+    }
+  }
+
+  fn parse_var_expr(&mut self) -> Result<ast::Expr, OpXError<'file>> {
+    let start = self.current.span();
+    self.advance(); // consume $
+    let name = self.expect(&Kind::Identifier)?;
+
+    Ok(ast::Expr {
+      kind: ast::ExprKind::Var(name.text().to_string()),
+      span: self.span_from(start),
+    })
+  }
+
+  fn parse_string_expr(&mut self) -> Result<ast::Expr, OpXError<'file>> {
+    let start = self.current.span();
+    let text = self.advance().text().to_string();
+
+    Ok(ast::Expr {
+      kind: ast::ExprKind::StringLit(text),
+      span: self.span_from(start),
+    })
+  }
+
+  fn expected_expression_error(&self) -> OpXError<'file> {
+    self.syntax_error(
+      ParserErrorCode::ExpectedIdentifier,
+      &[
+        ("expected", "expression"),
+        ("got", &format!("{:?}", self.kind())),
+      ],
+    )
+  }
+
+  /// Parse invocation arguments. Simple positional atoms (string literals
+  /// and `$var` refs) are modeled as `Some(args)`; any richer argument shape
+  /// is tolerated as a balanced-paren blob and yields `None`, so downstream
+  /// passes can tell an opaque invocation from a genuinely empty `()`.
+  fn parse_step_invocation(&mut self) -> Result<Option<Vec<ast::Expr>>, OpXError<'file>> {
     self.expect(&Kind::ParenLeft)?;
+
+    let mut args = Vec::new();
+    loop {
+      self.skip_trivia();
+      match self.kind() {
+        Kind::ParenRight => {
+          self.advance();
+          return Ok(Some(args));
+        }
+        Kind::StringLit | Kind::Dollar => self.parse_invocation_arg(&mut args)?,
+        Kind::EOF => return Err(self.unclosed_call_error()),
+        _ => {
+          self.skip_opaque_invocation()?;
+          return Ok(None);
+        }
+      }
+    }
+  }
+
+  fn parse_invocation_arg(&mut self, args: &mut Vec<ast::Expr>) -> Result<(), OpXError<'file>> {
+    args.push(self.parse_atom_expr()?);
+    self.skip_trivia();
+    if self.at(&Kind::Comma) {
+      self.advance();
+    }
+    Ok(())
+  }
+
+  fn unclosed_call_error(&self) -> OpXError<'file> {
+    self.syntax_error(
+      ParserErrorCode::UnclosedCall,
+      &[
+        ("expected", "ParenRight"),
+        ("got", &format!("{:?}", self.kind())),
+      ],
+    )
+  }
+
+  /// Consume the remainder of an invocation as an unmodeled balanced-paren
+  /// blob (named args, nested calls). Assumes the opening paren is consumed.
+  fn skip_opaque_invocation(&mut self) -> Result<(), OpXError<'file>> {
     let mut paren_depth = 1;
 
     while paren_depth > 0 {
@@ -462,15 +748,7 @@ impl<'file> Parser<'file> {
           paren_depth -= 1;
           self.advance();
         }
-        Kind::EOF => {
-          return Err(self.syntax_error(
-            ParserErrorCode::UnclosedCall,
-            &[
-              ("expected", "ParenRight"),
-              ("got", &format!("{:?}", self.kind())),
-            ],
-          ));
-        }
+        Kind::EOF => return Err(self.unclosed_call_error()),
         _ => {
           self.advance();
         }
@@ -601,6 +879,16 @@ impl<'file> Parser<'file> {
   }
 }
 
+/// The infix operator table: token kind -> (operator, binding power).
+/// Operators will eventually be registry-declared (`infix`/`precedence`/
+/// `symbol` in the registry contract); the slice ships `==` only.
+fn infix_binding(kind: &Kind) -> Option<(ast::InfixOp, u8)> {
+  match kind {
+    Kind::EqEq => Some((ast::InfixOp::Eq, 1)),
+    _ => None,
+  }
+}
+
 fn to_ast_span(start: Span, end: Span) -> ast::AstSpan {
   ast::AstSpan {
     file: start.file().display().to_string(),
@@ -611,6 +899,29 @@ fn to_ast_span(start: Span, end: Span) -> ast::AstSpan {
   }
 }
 
+/// Span from a token's start through the end of an already-built node span.
+fn span_to(start: Span, end: &ast::AstSpan) -> ast::AstSpan {
+  ast::AstSpan {
+    file: end.file.clone(),
+    start_line: start.start().line,
+    start_col: start.start().column,
+    end_line: end.end_line,
+    end_col: end.end_col,
+  }
+}
+
+/// Span covering two adjacent node spans, from the start of the first
+/// through the end of the second.
+fn join_spans(start: &ast::AstSpan, end: &ast::AstSpan) -> ast::AstSpan {
+  ast::AstSpan {
+    file: start.file.clone(),
+    start_line: start.start_line,
+    start_col: start.start_col,
+    end_line: end.end_line,
+    end_col: end.end_col,
+  }
+}
+
 pub fn parse<'a>(path: &'a Path, source: &'a str) -> Result<ast::File, OpXError<'a>> {
   Parser::new(path, source).parse_file()
 }
@@ -618,8 +929,38 @@ pub fn parse<'a>(path: &'a Path, source: &'a str) -> Result<ast::File, OpXError<
 #[cfg(test)]
 mod tests {
   use super::*;
-  use ast::{CommentKind, File, NeedRef, PipelineMarker, Statement, TopLevel};
+  use ast::{
+    AstSpan, CommentKind, Expr, ExprKind, File, InfixExpr, InfixOp, NeedRef, PipelineMarker,
+    Statement, TopLevel,
+  };
   use std::path::Path;
+
+  /// Expected-value constructors. Expr equality is structural (spans are not
+  /// compared), so dummy spans suffice.
+  fn var(name: &str) -> Expr {
+    Expr {
+      kind: ExprKind::Var(name.to_string()),
+      span: AstSpan::dummy(),
+    }
+  }
+
+  fn lit(value: &str) -> Expr {
+    Expr {
+      kind: ExprKind::StringLit(value.to_string()),
+      span: AstSpan::dummy(),
+    }
+  }
+
+  fn eq_infix(left: Expr, right: Expr) -> Expr {
+    Expr {
+      kind: ExprKind::Infix(InfixExpr {
+        op: InfixOp::Eq,
+        left: Box::new(left),
+        right: Box::new(right),
+      }),
+      span: AstSpan::dummy(),
+    }
+  }
 
   fn test_parse(input: &str) -> File {
     parse(Path::new("test.ops"), input).expect("parse failed")
@@ -901,6 +1242,325 @@ mod tests {
     assert_eq!(b.block.body.len(), 1);
   }
 
+  // --- env blocks ---
+
+  #[test]
+  fn env_block_single_typed_entry() {
+    let file = test_parse("env = {\n  @string MAIN_BRANCH: \"main\"\n}");
+    let TopLevel::Env(env) = &file.items[0] else {
+      panic!("expected Env");
+    };
+
+    assert_eq!(env.entries.len(), 1);
+    assert_eq!(env.entries[0].name, "MAIN_BRANCH");
+    assert_eq!(env.entries[0].ty, "string");
+    assert_eq!(env.entries[0].default, Some(lit("main")));
+  }
+
+  #[test]
+  fn env_block_multiple_entries() {
+    let file = test_parse("env = {\n  @string A: \"x\",\n  @secret TOKEN\n}");
+    let TopLevel::Env(env) = &file.items[0] else {
+      panic!("expected Env");
+    };
+
+    assert_eq!(env.entries.len(), 2);
+    assert_eq!(env.entries[0].name, "A");
+    assert_eq!(env.entries[1].name, "TOKEN");
+    assert_eq!(env.entries[1].ty, "secret");
+    assert_eq!(env.entries[1].default, None);
+  }
+
+  #[test]
+  fn env_block_inline() {
+    let file = test_parse("env = { @string GREETING: \"hello\" }");
+    let TopLevel::Env(env) = &file.items[0] else {
+      panic!("expected Env");
+    };
+
+    assert_eq!(env.entries.len(), 1);
+    assert_eq!(env.entries[0].name, "GREETING");
+  }
+
+  #[test]
+  fn error_env_block_requires_equals() {
+    let err = test_parse_err("env { }");
+    assert_eq!(err.code.to_string(), "E003");
+  }
+
+  #[test]
+  fn error_env_block_unclosed() {
+    let err = test_parse_err("env = {\n  @string A: \"x\"");
+    assert_eq!(err.code.to_string(), "E00D");
+  }
+
+  #[test]
+  fn error_env_entry_requires_at() {
+    let err = test_parse_err("env = { string A }");
+    assert_eq!(err.code.to_string(), "E003");
+  }
+
+  #[test]
+  fn error_env_default_rejects_var_ref() {
+    let err = test_parse_err("env = { @string A: $B }");
+    assert_eq!(err.key.as_str(), "expected-identifier");
+    assert_eq!(err.code.to_string(), "E010");
+  }
+
+  #[test]
+  fn env_entries_separated_by_newline() {
+    let file = test_parse("env = {\n  @string A: \"x\"\n  @string B: \"y\"\n}");
+    let TopLevel::Env(env) = &file.items[0] else {
+      panic!("expected Env");
+    };
+
+    assert_eq!(env.entries.len(), 2);
+    assert_eq!(env.entries[1].name, "B");
+  }
+
+  #[test]
+  fn error_env_entries_require_separator() {
+    let err = test_parse_err("env = { @string A: \"x\" @string B: \"y\" }");
+    assert_eq!(err.key.as_str(), "missing-statement-break");
+    assert_eq!(err.code.to_string(), "E00F");
+  }
+
+  // --- typed bindings ---
+
+  #[test]
+  fn binding_typed_capture_of_step() {
+    let file = test_parse("@release {\n  @string BRANCH = git.current-branch()\n}");
+    let TopLevel::Pipeline(b) = &file.items[0] else {
+      panic!("expected Pipeline");
+    };
+    let Statement::Binding(binding) = &b.block.body[0] else {
+      panic!("expected Binding");
+    };
+
+    assert_eq!(binding.ty, "string");
+    assert_eq!(binding.name, "BRANCH");
+    assert_eq!(binding.step.path, vec!["git", "current-branch"]);
+    assert_eq!(binding.step.args, Some(Vec::new()));
+  }
+
+  #[test]
+  fn binding_step_keeps_modifiers() {
+    let file = test_parse("@release {\n  @string V = git.bump() needs [sync]\n}");
+    let TopLevel::Pipeline(b) = &file.items[0] else {
+      panic!("expected Pipeline");
+    };
+    let Statement::Binding(binding) = &b.block.body[0] else {
+      panic!("expected Binding");
+    };
+
+    assert_eq!(binding.step.needs, vec![NeedRef::Name("sync".to_string())]);
+  }
+
+  #[test]
+  fn error_binding_requires_equals() {
+    let err = test_parse_err("@release {\n  @string BRANCH git.current-branch()\n}");
+    assert_eq!(err.code.to_string(), "E003");
+  }
+
+  #[test]
+  fn error_binding_requires_step() {
+    let err = test_parse_err("@release {\n  @string BRANCH = $OTHER\n}");
+    assert_eq!(err.key.as_str(), "expected-identifier");
+  }
+
+  // --- branches ---
+
+  #[test]
+  fn if_eqeq_vars_lowers_to_branch_case_when() {
+    let file =
+      test_parse("@release {\n  if $BRANCH == $MAIN_BRANCH {\n    log.info(\"on main\")\n  }\n}");
+    let TopLevel::Pipeline(b) = &file.items[0] else {
+      panic!("expected Pipeline");
+    };
+    let Statement::Branch(branch) = &b.block.body[0] else {
+      panic!("expected Branch");
+    };
+
+    assert_eq!(branch.cases.len(), 1);
+    let case = &branch.cases[0];
+    assert_eq!(case.when, Some(eq_infix(var("BRANCH"), var("MAIN_BRANCH"))));
+
+    let Statement::Step(s) = &case.body.body[0] else {
+      panic!("expected Step in case body");
+    };
+    assert_eq!(s.path, vec!["log", "info"]);
+    assert_eq!(s.args, Some(vec![lit("on main")]));
+  }
+
+  #[test]
+  fn if_var_eqeq_string_literal() {
+    let file = test_parse("@release {\n  if $BRANCH == \"main\" { deploy() }\n}");
+    let TopLevel::Pipeline(b) = &file.items[0] else {
+      panic!("expected Pipeline");
+    };
+    let Statement::Branch(branch) = &b.block.body[0] else {
+      panic!("expected Branch");
+    };
+
+    let Some(Expr {
+      kind: ExprKind::Infix(infix),
+      ..
+    }) = &branch.cases[0].when
+    else {
+      panic!("expected infix when");
+    };
+    assert_eq!(*infix.right, lit("main"));
+  }
+
+  #[test]
+  fn if_bare_var_condition() {
+    let file = test_parse("@release {\n  if $READY { deploy() }\n}");
+    let TopLevel::Pipeline(b) = &file.items[0] else {
+      panic!("expected Pipeline");
+    };
+    let Statement::Branch(branch) = &b.block.body[0] else {
+      panic!("expected Branch");
+    };
+
+    assert_eq!(branch.cases[0].when, Some(var("READY")));
+  }
+
+  #[test]
+  fn infix_chains_left_associative() {
+    let file = test_parse("@release {\n  if $A == $B == $C { deploy() }\n}");
+    let TopLevel::Pipeline(b) = &file.items[0] else {
+      panic!("expected Pipeline");
+    };
+    let Statement::Branch(branch) = &b.block.body[0] else {
+      panic!("expected Branch");
+    };
+
+    let Some(Expr {
+      kind: ExprKind::Infix(outer),
+      ..
+    }) = &branch.cases[0].when
+    else {
+      panic!("expected infix when");
+    };
+    assert_eq!(*outer.right, var("C"));
+    let ExprKind::Infix(inner) = &outer.left.kind else {
+      panic!("expected nested infix on the left");
+    };
+    assert_eq!(*inner.left, var("A"));
+    assert_eq!(*inner.right, var("B"));
+  }
+
+  #[test]
+  fn expr_spans_anchor_to_source() {
+    let file = test_parse("@release {\n  if $BRANCH == \"main\" { deploy() }\n}");
+    let TopLevel::Pipeline(b) = &file.items[0] else {
+      panic!("expected Pipeline");
+    };
+    let Statement::Branch(branch) = &b.block.body[0] else {
+      panic!("expected Branch");
+    };
+
+    let when = branch.cases[0].when.as_ref().expect("expected when expr");
+    assert_eq!(
+      (
+        when.span.start_line,
+        when.span.start_col,
+        when.span.end_line,
+        when.span.end_col
+      ),
+      (2, 6, 2, 23),
+      "infix span covers `$BRANCH == \"main\"`"
+    );
+  }
+
+  #[test]
+  fn error_if_requires_expression() {
+    let err = test_parse_err("@release {\n  if == { }\n}");
+    assert_eq!(err.key.as_str(), "expected-identifier");
+  }
+
+  #[test]
+  fn error_if_requires_block() {
+    let err = test_parse_err("@release {\n  if $A == $B deploy()\n}");
+    assert_eq!(err.code.to_string(), "E00C");
+  }
+
+  // --- call args ---
+
+  #[test]
+  fn call_args_capture_positional_atoms() {
+    let file = test_parse("@release {\n  deploy(\"prod\", $TARGET)\n}");
+    let TopLevel::Pipeline(b) = &file.items[0] else {
+      panic!("expected Pipeline");
+    };
+    let Statement::Step(s) = &b.block.body[0] else {
+      panic!("expected Step");
+    };
+
+    assert_eq!(s.args, Some(vec![lit("prod"), var("TARGET")]));
+  }
+
+  #[test]
+  fn call_args_richer_shapes_stay_opaque() {
+    let file = test_parse("@release {\n  bash.coverage(threshold: 80)\n}");
+    let TopLevel::Pipeline(b) = &file.items[0] else {
+      panic!("expected Pipeline");
+    };
+    let Statement::Step(s) = &b.block.body[0] else {
+      panic!("expected Step");
+    };
+
+    assert_eq!(s.path, vec!["bash", "coverage"]);
+    assert_eq!(s.args, None);
+  }
+
+  #[test]
+  fn call_args_atoms_before_richer_shapes_stay_opaque() {
+    let file = test_parse("@release {\n  deploy(\"prod\", threshold: 80)\n}");
+    let TopLevel::Pipeline(b) = &file.items[0] else {
+      panic!("expected Pipeline");
+    };
+    let Statement::Step(s) = &b.block.body[0] else {
+      panic!("expected Step");
+    };
+
+    assert_eq!(s.args, None);
+  }
+
+  #[test]
+  fn call_args_empty_parens_are_modeled() {
+    let file = test_parse("@release {\n  deploy()\n}");
+    let TopLevel::Pipeline(b) = &file.items[0] else {
+      panic!("expected Pipeline");
+    };
+    let Statement::Step(s) = &b.block.body[0] else {
+      panic!("expected Step");
+    };
+
+    assert_eq!(s.args, Some(Vec::new()));
+  }
+
+  // --- smoke-test slice fixture ---
+
+  #[test]
+  fn parses_engine_smoke_test_fixture() {
+    let source = include_str!("../../../test/fixtures/engine/basic.ops");
+    let file = test_parse(source);
+
+    let TopLevel::Env(env) = &file.items[1] else {
+      panic!("expected Env after leading comment");
+    };
+    assert_eq!(env.entries[0].name, "MAIN_BRANCH");
+
+    let TopLevel::Pipeline(b) = &file.items[2] else {
+      panic!("expected Pipeline");
+    };
+    assert!(b.is_main);
+    assert_eq!(b.name, "release");
+    assert!(matches!(&b.block.body[0], Statement::Binding(_)));
+    assert!(matches!(&b.block.body[1], Statement::Branch(_)));
+  }
+
   // --- pipeline markers ---
 
   #[test]
@@ -1164,9 +1824,16 @@ main @ship {
 
   #[test]
   fn error_unexpected_block_token() {
-    let err = test_parse_err("@release { @ }");
+    let err = test_parse_err("@release { : }");
     assert_eq!(err.key.as_str(), "unexpected-block-token");
     assert_eq!(err.code.to_string(), "E013");
+  }
+
+  #[test]
+  fn error_binding_requires_type_after_at() {
+    let err = test_parse_err("@release { @ }");
+    assert_eq!(err.key.as_str(), "expected-identifier");
+    assert_eq!(err.code.to_string(), "E010");
   }
 
   #[test]

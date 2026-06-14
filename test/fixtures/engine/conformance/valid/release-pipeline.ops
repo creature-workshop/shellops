@@ -1,0 +1,15 @@
+# A realistic release pipeline: env surface, typed capture, branch, steps.
+
+env = {
+  @string MAIN_BRANCH: "main"
+  @secret DEPLOY_TOKEN
+}
+
+main @release {
+  @string BRANCH = git.current-branch()
+
+  if $BRANCH == $MAIN_BRANCH {
+    log.info("releasing from main")
+    deploy("prod", $DEPLOY_TOKEN)
+  }
+}
