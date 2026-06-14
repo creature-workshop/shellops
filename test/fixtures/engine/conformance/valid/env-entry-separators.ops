@@ -1,0 +1,9 @@
+# Entries end with a newline or a comma; trailing commas are allowed.
+
+env = { @string INLINE: "solo" }
+
+env = {
+  @string A: "first", @string B: "second",
+  @secret TOKEN,
+  @string C
+}

@@ -1,0 +1,3 @@
+@release {
+  if $A == $B deploy()
+}

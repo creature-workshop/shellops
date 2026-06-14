@@ -1,0 +1,20 @@
+# Inline comment at top level.
+#
+
+### a block comment
+that spans several physical lines
+
+with a blank line in the middle
+and reserved words — env, main, if, elif, else, needs, wants,
+export, match, each, try, catch, @release — that must stay text ###
+
+## a doc comment
+also spanning multiple lines
+with an empty line above this one ##
+
+main @ship {
+  # comment as a statement
+  #
+  ### inline block: if $X == "y" { deploy() } needs [@sync] ###
+  build()
+}

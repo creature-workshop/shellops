@@ -10,7 +10,7 @@ File-level and group-level environment parameter surface: typed keys, defaults, 
 
 env = {
   @string GIT_USER: "Blizz"
-  DEPLOY_TARGET
+  @string DEPLOY_TARGET
   @int THRESHOLD: 80
   @bool VERBOSE
   @enum.datacenter[space] DATACENTERS: [alpha beta production]
@@ -29,8 +29,8 @@ env = {
 ## Grammar
 
 ```
-EnvBlock        = 'env' '=' '{' EnvEntry* '}'
-EnvEntry        = ('@' DslType)? ENV_KEY (':' EnvDefault)?
+EnvBlock        = 'env' '=' '{' EnvEntry* '}'     # entries separated by newline or comma; trailing comma allowed
+EnvEntry        = '@' DslType ENV_KEY (':' EnvDefault)?
 EnvDefault      = '[' (Atom ','?)* ']' | Literal
 ENV_KEY         = [A-Z_][A-Z0-9_]*
 
@@ -108,14 +108,19 @@ All types from the type system are usable in env blocks. See [type-system.md](ty
 | --- | --- |
 | `ast.rs` | `TopLevel::EnumDecl`, `EnvEntry { key, type_ann, default }` |
 | `parser.rs` | `@enum NAME(...)` at top level; `env = {` → entries; `@type` prefix for annotation; `:` for default; `[]` on type for list + optional separator |
-| `lower.rs` | Resolve named enums by lookup; emit rich env schema; untyped entries → `string`; list without separator → comma default |
+| `lower.rs` | Resolve named enums by lookup; emit rich env schema; list without separator → comma default |
 
 **Validates:** Rust tests for typed env, list types, enum resolution, error cases. Duplicate enum names → error. Unresolved enum refs → error.
 
 ## Design decisions
 
 - **`env = { }`:** disambiguates env parameter blocks from declarative `name = { }` blocks.
-- **Untyped entries:** default to `string`.
+- **Mandatory typing:** every entry carries an explicit `@type`. The env block is the
+  pipeline's public API, and its types are part of that contract — never inferred.
+- **Entry separators:** entries end with a newline or a comma (trailing comma allowed),
+  mirroring statement termination in imperative blocks. Invocation argument lists keep
+  their whitespace-equivalent commas; env entries are declarations, not args.
+- **Literal defaults:** defaults are literals (or lists of atoms), never `$var` references.
 - **Lists:** omitting separator uses comma default (aligned with `@<type>[]` CLI encoding).
 
 ## Caveats

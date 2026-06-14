@@ -18,6 +18,7 @@ pub enum Kind {
   BracketRight,
   Colon,
   Equals,
+  EqEq,
   Dot,
   Dollar,
   At,

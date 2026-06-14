@@ -1,0 +1,1 @@
+env = { @string[space] TARGETS: [linux darwin] }

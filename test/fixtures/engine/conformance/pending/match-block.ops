@@ -1,0 +1,6 @@
+@release {
+  match $BRANCH {
+    "main" { ci.deploy() }
+    * { ci.validate() }
+  }
+}
