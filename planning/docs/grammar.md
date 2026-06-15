@@ -144,3 +144,19 @@ HEX             = [0-9A-F]
 REGEX_BODY      = ([^/] | '\\/')*
 CUSTOM_BODY     = ([^{}] | '{' CUSTOM_BODY '}')*
 ```
+
+## Notes
+
+The PEG above is the structure; two cross-cutting rules are not expressible in it:
+
+- **Newline significance.** Newlines terminate statements: after a step, `@use`, or a
+  compound statement, the next token on its line must be a newline, `}`, a comment, or
+  EOF. Newlines inside balanced `()` are whitespace — multi-line conditions and argument
+  lists are fine; an opening `{` may sit on its own line; and a continuation keyword
+  (`elif` / `else` / `catch` / `finally`) may follow a closing `}` across newlines. Full
+  rules: [features/control-flow.md](features/control-flow.md).
+- **Registry-driven productions.** `BLOCK_OP` and `INFIX_OP` are not fixed token sets —
+  their members come from the op **registry**: `BLOCK_OP` is any op declared `--block`,
+  `INFIX_OP` any op declared `--infix` (with `--symbol` surface aliases and a
+  `--precedence` tier). See [registry.md](registry.md) and
+  [features/infix-expressions.md](features/infix-expressions.md).
