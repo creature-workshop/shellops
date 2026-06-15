@@ -8,8 +8,8 @@ setup() {
   load helpers/setup.bash
 
   import "$SHELLOPS_DIR/lib/testing/api.sh"
-  import "$SHELLOPS_DIR/lib/testing/frameworks/bats/api.sh"
-  import "$SHELLOPS_DIR/lib/testing/frameworks/cargo/api.sh"
+  import "$SHELLOPS_DIR/lib/testing/frameworks/bats/bats.runner.op.sh"
+  import "$SHELLOPS_DIR/lib/testing/frameworks/cargo/cargo.runner.op.sh"
 }
 
 # ==========================================================================
@@ -55,17 +55,28 @@ setup() {
   assert_equal "$refs" "0"
 }
 
-@test "suites_schema: the universal discovery set is injected into every runner's enum" {
-  local schema allcarry
+@test "suites_schema: every runner's discovery enum carries the universal default plus its opted-in strategies" {
+  local schema alldefault bats_enum cargo_enum
   schema="$(testing_suites_schema)"
-  # Each oneOf branch's discovery enum must carry colocate/stem/default; runners
-  # never re-enumerate the universal set in their fragments.
-  allcarry="$(printf '%s' "$schema" | jq -c '
+
+  # "default" is the only UNIVERSAL strategy -- every branch's discovery enum
+  # carries it, and runners never re-enumerate it in their fragments.
+  alldefault="$(printf '%s' "$schema" | jq -c '
     [ .additionalProperties.oneOf[]
       | .properties.discovery.items.enum
-      | (index("colocate") != null and index("stem") != null and index("default") != null) ]
+      | index("default") != null ]
     | all')"
-  assert_equal "$allcarry" "true"
+  assert_equal "$alldefault" "true"
+
+  # Beyond default, each runner's enum carries exactly the strategies it opts into
+  # (composer = ["default"] + <runner>_strategies): bats the resolver-owned
+  # sibling/filename, cargo its package-based crate -- and not each other's.
+  bats_enum="$(printf '%s' "$schema" | jq -c '.additionalProperties.oneOf[]
+    | select(.properties.runner.const == "bats") | .properties.discovery.items.enum')"
+  cargo_enum="$(printf '%s' "$schema" | jq -c '.additionalProperties.oneOf[]
+    | select(.properties.runner.const == "cargo") | .properties.discovery.items.enum')"
+  assert_equal "$bats_enum" '["default","sibling","filename"]'
+  assert_equal "$cargo_enum" '["default","crate"]'
 }
 
 # ==========================================================================
@@ -121,19 +132,19 @@ setup() {
   assert_success
 }
 
-@test "validate_suites: bats accepts the universal discovery strategies" {
-  run testing_validate_suites '{"unit":{"runner":"bats","discovery":["colocate","stem","default"]}}'
+@test "validate_suites: bats accepts default plus its opted-in sibling/filename strategies" {
+  run testing_validate_suites '{"unit":{"runner":"bats","discovery":["sibling","filename","default"]}}'
   assert_success
 }
 
-@test "validate_suites: cargo's package-based crate strategy is accepted" {
+@test "validate_suites: cargo accepts default plus its package-based crate strategy" {
   run testing_validate_suites '{"pkg":{"runner":"cargo","discovery":["crate","default"]}}'
   assert_success
 }
 
-@test "validate_suites: the universal strategies are valid for every runner (cargo too)" {
-  run testing_validate_suites '{"pkg":{"runner":"cargo","discovery":["colocate","stem","default"]}}'
-  assert_success
+@test "validate_suites: a cargo suite naming bats's sibling/filename strategies is rejected" {
+  run testing_validate_suites '{"pkg":{"runner":"cargo","discovery":["sibling","filename"]}}'
+  assert_failure
 }
 
 @test "validate_suites: a bats suite naming cargo's idiosyncratic crate strategy is rejected" {

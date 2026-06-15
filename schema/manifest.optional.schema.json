@@ -125,13 +125,13 @@
             "oneOf": [
               {
                 "type": "object",
-                "description": "Bats suite: file/glob-based test selection. Tests are discovered by filename glob, either co-located under the area's own paths or under a central root whose stem matches a changed source file.",
+                "description": "Bats suite: file/glob-based test selection. Tests are discovered by filename glob, either as siblings under the area's own paths or under a central root whose filename stem matches a changed source file.",
                 "required": ["runner"],
                 "properties": {
                   "runner": { "const": "bats" },
                   "root": {
                     "type": "string",
-                    "description": "Directory under which the \"stem\" strategy looks for centralized tests (e.g. \"test\"). Defaults to \"test\"."
+                    "description": "Directory under which the \"filename\" strategy looks for centralized tests (e.g. \"test\"). Defaults to \"test\"."
                   },
                   "glob": {
                     "description": "Filename glob(s) identifying this suite's test files: a single pattern or an array of patterns whose matches are unioned. Defaults to \"*.bats\".",
@@ -149,8 +149,8 @@
                   },
                   "discovery": {
                     "type": "array",
-                    "items": { "type": "string", "enum": ["colocate", "stem", "default"] },
-                    "description": "Test-discovery strategies to union: \"colocate\" (tests under the area's own paths), \"stem\" (tests under the runner's root whose stem matches an area source file), and \"default\" (expands to the runner's own default discovery)."
+                    "items": { "type": "string", "enum": ["default", "sibling", "filename"] },
+                    "description": "Test-discovery strategies to union. \"default\" expands to the runner's own suite_defaults.discovery; the rest are the strategies this runner supports (resolver-owned \"sibling\"/\"filename\", or runner-specific)."
                   }
                 },
                 "additionalProperties": false
@@ -163,8 +163,8 @@
                   "runner": { "const": "cargo" },
                   "discovery": {
                     "type": "array",
-                    "items": { "type": "string", "enum": ["colocate", "stem", "default", "crate"] },
-                    "description": "Cargo's own package-based discovery strategy: \"crate\" maps the area's Rust sources to their owning cargo package(s). The universal strategies (colocate/stem/default) are available to every runner and are added by the composer. Defaults to [\"crate\"]."
+                    "items": { "type": "string", "enum": ["default", "crate"] },
+                    "description": "Test-discovery strategies to union. \"default\" expands to the runner's own suite_defaults.discovery; the rest are the strategies this runner supports (resolver-owned \"sibling\"/\"filename\", or runner-specific)."
                   }
                 },
                 "additionalProperties": false

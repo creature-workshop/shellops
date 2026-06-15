@@ -17,9 +17,9 @@ Three layers, only the last of which may know a framework:
 
 | Layer | Home | Role |
 | -- | -- | -- |
-| Resolver | `lib/testing/resolver.sh` | Pure file/path/area logic |
-| Adapter | `lib/testing/adapter.sh` | Framework registry + 2-function contract (`<id>_run_selected`, `<id>_run_all`) |
-| Frameworks | `lib/testing/frameworks/<id>/` | Concrete adapters (bats, cargo), one per framework |
+| Resolver | `lib/testing/resolver.sh` | Pure file/path/area logic; owns the `sibling`/`filename` strategies |
+| Adapter | `lib/testing/adapter.sh` | Framework registry + runner contract (`<id>_run_selected`, `<id>_run_all`, `<id>_suite_schema`, `<id>_suite_defaults`, optional `<id>_strategies`/`<id>_discover`) |
+| Frameworks | `lib/testing/frameworks/<id>/<id>.runner.op.sh` | A `@runner.<id>` plugin per framework (bats, cargo), desugared to the flat contract by the interpreter |
 
 **Labels are the contract between stages.** The applier
 (`lib/labels/apply.sh`, `cli/apply-labels`, CI job `shellops/labels/apply`)
@@ -34,6 +34,32 @@ Each repo opts in through the `areas` block in its `manifest.json`
 (`schema/manifest.optional.schema.json`): `source` + `depth` for scanning,
 `overrides` for explicit paths and tests. Consumers vendor shellops at
 `shell/.ops/`, so every consumer pins the selection semantics it runs.
+
+## Discovery taxonomy
+
+A suite's `discovery` array names how that suite maps an area's changed source
+files to test files. Strategies fall into three tiers:
+
+- **Universal.** `default` is the only strategy every runner has — it expands to
+  that runner's own `suite_defaults.discovery`. A bare suite (no `discovery`)
+  behaves as `["default"]`.
+- **Common pool (opt-in).** `sibling` (tests co-located under the area's own
+  paths) and `filename` (tests under a central `root` whose filename stem
+  matches a changed source file) are implemented once by the *resolver*, but a
+  runner must opt into them by listing them in `<id>_strategies`. bats opts into
+  both; cargo opts into neither. `embedded` (an in-source `#[cfg(test)]`-style
+  scan) is a reserved common name, not yet implemented — see OPS-270.
+- **Runner-specific.** A runner may define a strategy only it understands via
+  `<id>_strategies` + an `<id>_discover` callback the resolver dispatches to for
+  any strategy it does not own itself. cargo's package-based `crate` is the
+  example.
+
+The composer (`lib/testing/suites_schema.jq`) generates each runner's `discovery`
+enum as `["default"] + <id>_strategies`, so the manifest schema accepts exactly
+the strategies a runner supports and rejects the rest (a cargo suite naming
+`sibling` fails validation, and vice versa). The static mirror in
+`schema/manifest.optional.schema.json` is kept in step by the drift guard in
+`test/testing-suite-schema.bats`.
 
 ## The front door: `ops test`
 
@@ -265,10 +291,11 @@ instrumentation on every MR.
   step with the manifest. Renames self-heal: the reconciler owns `area/*` as
   a closed namespace, so the next push drops the old label and applies the
   new one.
-- **Contract stability** — the adapter 2-function contract is frozen; a new
-  framework is a directory drop under `lib/testing/frameworks/`, never a
+- **Contract stability** — the runner contract (`@runner.<id>` with its
+  required roles, desugaring to flat `<id>_<role>` functions) is frozen; a new
+  framework is a `.op.sh` plugin drop under `lib/testing/frameworks/`, never a
   dispatcher change. Changes to *selection semantics* (resolver matching,
-  stem/colocate derivation, fallback behavior) are minor-version-worthy and
+  sibling/filename derivation, fallback behavior) are minor-version-worthy and
   called out in release notes, because consumers inherit them on submodule
   bump.
 - **Reporting stays light** — a scheduled monthly job posts the scorecard
@@ -287,16 +314,24 @@ label on the next release.
 `area/*` label and applies the new one on each open MR's next push;
 `sync-labels` retires the old label from the forge universe.
 
-**Add a framework.** Create `lib/testing/frameworks/<id>/api.sh`
-implementing `<id>_run_selected <files...>` and `<id>_run_all`, plus a
-`suite.schema.json` for its config. Import it from the consumer's
-entrypoint. No dispatcher changes.
+**Add a framework.** Author a runner plugin at
+`lib/testing/frameworks/<id>/<id>.runner.op.sh` as a `@runner.<id>()`
+structural contract whose inner `@`-roles are the runner's behavior:
+`@run_selected`, `@run_all`, `@suite_schema`, `@suite_defaults` (required),
+plus optional `@strategies` (the common discovery strategies it opts into —
+`sibling`/`filename` — see [Discovery taxonomy](#discovery-taxonomy)) and
+`@discover` (a runner-specific strategy, like cargo's `crate`). Co-locate a
+`suite.schema.json` for its config. The plugin's footer self-loads via the
+interpreter (`interpreter_load_runner`), which desugars the contract into the
+flat `<id>_<role>` functions the resolver and adapter call by name (the engine's
+emit path does the same to POSIX sh), then registers the runner. Import the
+`.op.sh` from the consumer's entrypoint. No dispatcher changes.
 
 **Debug a wrong selection.** `ops test plan <paths...>` prints the selection
 for a hand-picked file set; `ops apply-labels <paths...>` previews the label
 plan. Check the manifest `areas` block for the path prefix that should have
 matched (longest prefix wins), then the per-suite derivation
-(colocate/stem/explicit overrides).
+(sibling/filename/explicit overrides).
 
 **Pull the escape hatch.** Set `TESTING_FULL_SUITE=1` at the project or
 pipeline level (or run `ops test all`). For one review, apply the

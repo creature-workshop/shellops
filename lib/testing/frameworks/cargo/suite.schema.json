@@ -3,12 +3,7 @@
   "description": "Cargo suite: package-based test selection. Changed files are mapped to their owning cargo package (the nearest ancestor Cargo.toml) and the package's tests are run; there is no file glob to configure.",
   "required": ["runner"],
   "properties": {
-    "runner": { "const": "cargo" },
-    "discovery": {
-      "type": "array",
-      "items": { "type": "string", "enum": ["crate"] },
-      "description": "Cargo's own package-based discovery strategy: \"crate\" maps the area's Rust sources to their owning cargo package(s). The universal strategies (colocate/stem/default) are available to every runner and are added by the composer. Defaults to [\"crate\"]."
-    }
+    "runner": { "const": "cargo" }
   },
   "additionalProperties": false
 }

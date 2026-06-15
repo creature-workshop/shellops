@@ -113,6 +113,58 @@ setup() {
 }
 
 # ==========================================================================
+# interpreter_load_runner: desugar a @runner.<id> contract to flat <id>_<role>
+# functions (the authoring surface for test-framework runner plugins)
+# ==========================================================================
+
+@test "load_runner: desugars a @runner contract to the flat <id>_<role> functions runners are called by" {
+  @runner.demo() {
+    @run_selected() { printf 'selected: %s\n' "$*"; }
+    @run_all() { printf 'all\n'; }
+    @suite_schema() { printf '{"const":"demo"}\n'; }
+    @suite_defaults() { printf '{"runner":"demo"}\n'; }
+    @strategies() { printf '["sibling"]\n'; }
+  }
+  interpreter_load_runner demo @runner.demo
+
+  local role
+  for role in run_selected run_all suite_schema suite_defaults strategies; do
+    assert declare -F "demo_$role"
+  done
+
+  run demo_run_selected a.bats b.bats
+  assert_success
+  assert_output 'selected: a.bats b.bats'
+}
+
+@test "load_runner: re-homes the inner @-roles away, leaving no @-named functions behind" {
+  @runner.demo() {
+    @run_selected() { :; }
+    @run_all() { :; }
+    @suite_schema() { :; }
+    @suite_defaults() { :; }
+  }
+  interpreter_load_runner demo @runner.demo
+
+  local fn
+  for fn in @run_selected @run_all @suite_schema @suite_defaults; do
+    refute declare -F "$fn"
+  done
+}
+
+@test "load_runner: a runner missing a required role fails loudly, naming the gap" {
+  @runner.broken() {
+    @run_selected() { :; }
+  }
+  run interpreter_load_runner broken @runner.broken
+  assert_failure
+  assert_output --partial "missing required role"
+  assert_output --partial "run_all"
+  assert_output --partial "suite_schema"
+  assert_output --partial "suite_defaults"
+}
+
+# ==========================================================================
 # registry snapshot: the committed fixture is a verbatim, CI-enforced capture
 # ==========================================================================
 

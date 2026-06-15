@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+
+# Cargo runner plugin for Test Impact Analysis (TIA).
+
+import \
+  "$SHELLOPS_DIR/lib/structs/api.sh" \
+  "$SHELLOPS_DIR/lib/cargo/api.sh" \
+  "$SHELLOPS_DIR/lib/testing/resolver.sh" \
+  "$SHELLOPS_DIR/lib/testing/adapter.sh"
+
+:<<'DOC'
+The sorted, unique set of cargo package names owning the given files, as a struct
+array; files with no owning package are skipped. A top-level helper shared by the
+run_selected role, not a contract role.
+
+args:
+  $@  Test file paths, relative to $PROJ
+DOC
+__cargo__packages_for_files() {
+  __cargo__packages_for_files__acc="$(@arr)"
+
+  for __cargo__packages_for_files__file in "$@"; do
+    __cargo__packages_for_files__name="$(cargo_package_for_file "$__cargo__packages_for_files__file")"
+    if [ -n "$__cargo__packages_for_files__name" ]; then
+      __cargo__packages_for_files__acc="$(@push "$__cargo__packages_for_files__acc" \
+        "$(@wrap "$__cargo__packages_for_files__name")")"
+    fi
+  done
+
+  @unique "$__cargo__packages_for_files__acc"
+}
+
+:<<'DOC'
+@map callback: a candidate source path when it resolves to an owning cargo
+package, or "" otherwise (so non-crate files drop out of "crate" discovery). A
+top-level helper shared by the discover role.
+
+args:
+  $1  File (wrapped)
+DOC
+__cargo__discover__crate_file() {
+  __cargo__discover__crate_file__path="$(@unwrap "$1")"
+  if [ -n "$(cargo_package_for_file "$__cargo__discover__crate_file__path")" ]; then
+    printf '%s' "$__cargo__discover__crate_file__path"
+  else
+    printf ''
+  fi
+}
+
+:<<'DOC'
+The cargo framework runner; inner @-roles re-home to cargo_<role> on load.
+DOC
+@runner.cargo() {
+  :<<'DOC'
+Runs cargo tests for the packages owning the selected files (each a
+$PROJ-relative path); with no resolvable package, runs the whole suite. Passes the
+cargo exit code through.
+DOC
+  @run_selected() {
+    __cargo_run_selected__packages="$(__cargo__packages_for_files "$@")"
+
+    if [ "$__cargo_run_selected__packages" = "$(@arr)" ]; then
+      cargo test
+      return
+    fi
+
+    __cargo_run_selected__count="$(@len "$__cargo_run_selected__packages")"
+    __cargo_run_selected__i=0
+    set --
+    while [ "$__cargo_run_selected__i" -lt "$__cargo_run_selected__count" ]; do
+      __cargo_run_selected__pkg="$(@get "$__cargo_run_selected__packages" ".[$__cargo_run_selected__i]")"
+      set -- "$@" -p "$__cargo_run_selected__pkg"
+      __cargo_run_selected__i=$((__cargo_run_selected__i + 1))
+    done
+
+    cargo test "$@"
+  }
+
+  :<<'DOC'
+Runs the whole workspace's tests, passing the cargo exit code through.
+DOC
+  @run_all() {
+    cargo test --workspace
+  }
+
+  :<<'DOC'
+The manifest-facing JSON Schema fragment for a cargo suite.
+DOC
+  @suite_schema() {
+    cat "$SHELLOPS_DIR/lib/testing/frameworks/cargo/suite.schema.json"
+  }
+
+  :<<'DOC'
+The discovery strategy cargo opts into beyond "default": its package-based
+"crate" ("embedded" is reserved, not yet implemented -- see OPS-270).
+DOC
+  @strategies() {
+    @arr crate
+  }
+
+  :<<'DOC'
+cargo's default suite config; gathers the area's Rust sources ("*.rs") for the
+package walk. `glob` is an internal default, not a manifest override.
+DOC
+  @suite_defaults() {
+    @obj \
+      '.runner' "cargo" \
+      '.glob' "*.rs" \
+      '.discovery' "$(@arr crate)"
+  }
+
+  :<<'DOC'
+Runner-specific discovery: "crate" keeps the area's Rust sources that resolve to
+an owning cargo package; any other strategy yields [].
+
+args:
+  $1  Strategy   $2  paths   $3  globs   $4  excludes (struct arrays)
+DOC
+  @discover() {
+    if [ "$1" != "crate" ]; then
+      @arr
+      return 0
+    fi
+
+    __cargo__discover__files="$(testing_glob_files "$2" "$3" "$4")"
+    @filter "$(@map __cargo__discover__crate_file "$__cargo__discover__files")" '. != ""'
+  }
+}
+
+# Desugar @runner.cargo into the flat cargo_<role> functions, then register under
+# "cargo". Guarded so a re-import sources the interpreter, desugars, and registers
+# at most once.
+command -v interpreter_load_runner >/dev/null 2>&1 \
+  || import "$SHELLOPS_DIR/interpreter/api.sh"
+command -v cargo_run_selected >/dev/null 2>&1 \
+  || interpreter_load_runner cargo @runner.cargo
+testing_adapter_registered cargo || testing_register_adapter cargo

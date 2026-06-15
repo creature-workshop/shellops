@@ -58,6 +58,7 @@ aaa_run_selected() { printf '%s\n' "$*" >> "$AAA_LOG"; return "${AAA_RC:-0}"; }
 aaa_run_all() { :; }
 aaa_suite_schema() { __stub_suite_schema aaa; }
 aaa_suite_defaults() { echo '{}'; }
+aaa_strategies() { echo '["filename"]'; }   # opts into the resolver-owned filename strategy
 
 bbb_run_selected() { printf '%s\n' "$*" >> "$BBB_LOG"; return "${BBB_RC:-0}"; }
 bbb_run_all() { :; }
@@ -69,7 +70,8 @@ bbb_suite_defaults() { echo '{}'; }
 ddd_run_selected() { printf '%s\n' "$*" >> "$AAA_LOG"; return "${AAA_RC:-0}"; }
 ddd_run_all() { :; }
 ddd_suite_schema() { __stub_suite_schema ddd; }
-ddd_suite_defaults() { echo '{"runner":"ddd","root":"test","glob":"*.bats","discovery":["stem"]}'; }
+ddd_suite_defaults() { echo '{"runner":"ddd","root":"test","glob":"*.bats","discovery":["filename"]}'; }
+ddd_strategies() { echo '["filename"]'; }   # opts into the resolver-owned filename strategy
 
 # A permissive-but-discriminated fragment for a stub runner: pins runner via
 # const, allows root/glob/discovery overrides, rejects everything else.
@@ -197,7 +199,7 @@ __stub_suite_schema() {
   make_file "test/one.bats"
   cat > "$TEST_PROJ/manifest.json" <<'JSON'
 { "areas": { "source": "lib", "depth": 1,
-  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["stem"] } } } }
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
 JSON
 
   run testing_run_impacted '["alpha"]'
@@ -261,7 +263,7 @@ JSON
   make_file "lib/alpha/one.sh"
   cat > "$TEST_PROJ/manifest.json" <<'JSON'
 { "areas": { "source": "lib", "depth": 1,
-  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["stem"] } } } }
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
 JSON
 
   run testing_run_impacted '["alpha"]'

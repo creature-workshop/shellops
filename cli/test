@@ -7,8 +7,8 @@ export PROJ
 
 import \
   "$SHELLOPS_DIR/lib/testing/scorecard/api.sh" \
-  "$SHELLOPS_DIR/lib/testing/frameworks/bats/api.sh" \
-  "$SHELLOPS_DIR/lib/testing/frameworks/cargo/api.sh"
+  "$SHELLOPS_DIR/lib/testing/frameworks/bats/bats.runner.op.sh" \
+  "$SHELLOPS_DIR/lib/testing/frameworks/cargo/cargo.runner.op.sh"
 
 USAGE="$(cat <<EOF
 The front door for everything a human or pipeline does with tests.

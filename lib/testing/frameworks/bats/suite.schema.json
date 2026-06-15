@@ -1,12 +1,12 @@
 {
   "type": "object",
-  "description": "Bats suite: file/glob-based test selection. Tests are discovered by filename glob, either co-located under the area's own paths or under a central root whose stem matches a changed source file.",
+  "description": "Bats suite: file/glob-based test selection. Tests are discovered by filename glob, either as siblings under the area's own paths or under a central root whose filename stem matches a changed source file.",
   "required": ["runner"],
   "properties": {
     "runner": { "const": "bats" },
     "root": {
       "type": "string",
-      "description": "Directory under which the \"stem\" strategy looks for centralized tests (e.g. \"test\"). Defaults to \"test\"."
+      "description": "Directory under which the \"filename\" strategy looks for centralized tests (e.g. \"test\"). Defaults to \"test\"."
     },
     "glob": {
       "description": "Filename glob(s) identifying this suite's test files: a single pattern or an array of patterns whose matches are unioned. Defaults to \"*.bats\".",

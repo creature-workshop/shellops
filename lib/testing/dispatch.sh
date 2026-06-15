@@ -22,8 +22,8 @@ registered <runner>_run_selected consumes.
 
 Usage:
   import "$SHELLOPS_DIR/lib/testing/dispatch.sh"
-  import "$SHELLOPS_DIR/lib/testing/frameworks/bats/api.sh"   # register runners
-  import "$SHELLOPS_DIR/lib/testing/frameworks/cargo/api.sh"
+  import "$SHELLOPS_DIR/lib/testing/frameworks/bats/bats.runner.op.sh"   # register runners
+  import "$SHELLOPS_DIR/lib/testing/frameworks/cargo/cargo.runner.op.sh"
 
   testing_run_impacted "$area_names"           # resolve + dispatch for explicit areas
   names="$(testing_area_names_from_review)"    # read area/* labels off the review

@@ -8,7 +8,7 @@ setup() {
   setup_cargo_stub
   setup_proj
 
-  import "$SHELLOPS_DIR/lib/testing/frameworks/cargo/api.sh"
+  import "$SHELLOPS_DIR/lib/testing/frameworks/cargo/cargo.runner.op.sh"
 }
 
 teardown() {
@@ -76,7 +76,7 @@ make_file() {
 }
 
 @test "cargo: re-importing the module does not double-register" {
-  import "$SHELLOPS_DIR/lib/testing/frameworks/cargo/api.sh"
+  import "$SHELLOPS_DIR/lib/testing/frameworks/cargo/cargo.runner.op.sh"
 
   run testing_adapter_ids
   assert_success
@@ -214,12 +214,12 @@ make_file() {
   assert_equal "$(printf '%s' "$d" | jq -c '.discovery')" '["crate"]'
 }
 
-@test "suite_schema: discovery enum is cargo's own package-based strategy (crate), not the universal set" {
-  local frag
-  frag="$(cargo_suite_schema)"
-  # The fragment names only cargo's idiosyncratic strategy; the universal set
-  # (colocate/stem/default) is injected by the composer, not re-enumerated here.
-  assert_equal "$(printf '%s' "$frag" | jq -c '.properties.discovery.items.enum')" '["crate"]'
+@test "strategies: cargo opts into its package-based crate strategy; the fragment names no discovery" {
+  # The opt-in lives in cargo_strategies, not the fragment: the composer
+  # generates cargo's discovery enum as "default" plus these opted-in strategies,
+  # so the bare fragment carries no discovery property of its own.
+  assert_equal "$(@get "$(cargo_suite_schema)" '.properties.discovery' 'absent')" "absent"
+  assert_equal "$(printf '%s' "$(cargo_strategies)" | jq -c '.')" '["crate"]'
 }
 
 # ==========================================================================
@@ -253,10 +253,12 @@ make_file() {
   assert_output '["crates/foo/src/lib.rs"]'
 }
 
-@test "discover: an unknown strategy yields an empty array" {
+@test "discover: a strategy cargo does not own yields an empty array" {
   make_crate "crates/foo" "foo"
 
-  run cargo_discover "stem" '["crates"]' '["*.rs"]' '[]'
+  # "filename" is resolver-owned and cargo does not opt into it, so cargo_discover
+  # contributes nothing for it.
+  run cargo_discover "filename" '["crates"]' '["*.rs"]' '[]'
   assert_success
   assert_output '[]'
 }

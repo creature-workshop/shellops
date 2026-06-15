@@ -16,9 +16,22 @@ the contract: for id <X>, the functions
   <X>_suite_defaults           print this runner's default suite config (the
                                effective resolver layout: runner/root/glob/
                                discovery or whatever the runner consumes)
-  <X>_discover                 (optional) implement runner-specific discovery
-                               strategies; only runners with non-universal
-                               strategies (e.g. cargo's "crate") provide it
+  <X>_strategies               (optional) the discovery strategies this runner
+                               opts into beyond "default": the common ones it
+                               supports (sibling/filename/embedded) and any of
+                               its own. The schema composer enumerates these in
+                               the runner's `discovery`; absent -> default only
+  <X>_discover                 (optional) implement the runner's non-resolver
+                               strategies -- its own (e.g. cargo's "crate") and
+                               any common strategy it implements itself (e.g.
+                               "embedded"). sibling/filename are resolver-owned
+
+A runner is authored as a @runner.<X> structural-contract plugin (in
+lib/testing/frameworks/<X>/<X>.runner.op.sh) whose inner roles -- @run_selected,
+@run_all, @suite_schema, @suite_defaults, @strategies, @discover -- the
+interpreter desugars into the flat <X>_<role> functions above (so the manifest's
+@runner.<X>.strategies/@runner.<X>.discover are what an author writes; the adapter
+only ever calls the desugared flat names).
 
 The contract is a single declared list of suffixes, so growing it is a one-line
 change here rather than edits scattered across forwarders.
@@ -161,6 +174,23 @@ testing_suite_defaults() {
 }
 
 :<<'DOC'
+The discovery strategies a runner opts into, beyond the universal "default":
+the common strategies it supports ("sibling"/"filename" implemented by the
+resolver, "embedded" implemented by the runner) plus any of its own (e.g.
+cargo's "crate"). A runner declares them via the optional <id>_strategies
+contract function; a runner that defines none yields [].
+
+Usage: testing_runner_strategies "<runner>"
+DOC
+testing_runner_strategies() {
+  if command -v "${1}_strategies" >/dev/null 2>&1; then
+    "${1}_strategies"
+  else
+    @arr
+  fi
+}
+
+:<<'DOC'
 Composes the registered runners' suite-config fragments into ONE discriminated-
 union JSON Schema document for the manifest's `areas.suites` entries.
 
@@ -181,14 +211,28 @@ testing_suites_schema() {
 }
 
 :<<'DOC'
-@reduce callback: sets acc.<id> to runner <id>'s suite-config fragment.
+@reduce callback: sets acc.<id> to {schema, discovery} for runner <id> -- its
+suite-config fragment plus the full ordered discovery enum ("default" followed
+by the runner's opted-in strategies). The schema composer generates the
+fragment's `discovery` property from this enum.
 
   $1 acc (object)   $2 id (wrapped)
 DOC
 __testing_adapter__collect_fragment() {
   __testing_adapter__collect_fragment__id="$(@unwrap "$2")"
+
+  __testing_adapter__collect_fragment__discovery="$(@concat \
+    "$(@arr default)" \
+    "$(testing_runner_strategies "$__testing_adapter__collect_fragment__id")"
+  )"
+
+  __testing_adapter__collect_fragment__entry="$(@obj \
+    '.schema' "$("${__testing_adapter__collect_fragment__id}_suite_schema")" \
+    '.discovery' "$__testing_adapter__collect_fragment__discovery"
+  )"
+
   @set "$1" ".\"$__testing_adapter__collect_fragment__id\"" \
-    "$("${__testing_adapter__collect_fragment__id}_suite_schema")"
+    "$__testing_adapter__collect_fragment__entry"
 }
 
 :<<'DOC'

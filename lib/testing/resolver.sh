@@ -65,18 +65,25 @@ tests already present on the area, so explicit overrides survive. `glob` and
 `exclude` are each a single pattern or an array of patterns; matched files whose
 basename matches any exclude pattern are dropped.
 
-Universal strategies (owned by the resolver, available to any runner):
+Discovery strategies. The only UNIVERSAL strategy is `default`. `sibling` and
+`filename` are COMMON strategies the resolver implements, but a runner must opt
+into them (via <id>_strategies) for them to appear in its suite schema.
+`embedded` is a common strategy a runner implements itself. A runner may also
+add its own one-off strategies (e.g. cargo's "crate").
 
-  colocate  Files under the area's own paths matching the suite glob, emitted
-            relative to $PROJ.
-  stem      Tests under the suite root matching the glob whose stem matches a
-            source file's stem in the area. A test stem is its basename with the
-            matching glob's literal suffix removed (*.bats -> ".bats"); a source
-            stem is its basename with the final extension removed (string.api.sh
-            -> "string.api"; pr-hygiene -> "pr-hygiene").
   default   Expands to the runner's own default discovery (its suite_defaults
             .discovery), so a manifest can say "use this runner's conventions"
             explicitly.
+  sibling   Files under the area's own paths matching the suite glob, emitted
+            relative to $PROJ. (Resolver-owned; formerly "colocate".)
+  filename  Tests under the suite root matching the glob whose stem matches a
+            source file's stem in the area. A test stem is its basename with the
+            matching glob's literal suffix removed (*.bats -> ".bats"); a source
+            stem is its basename with the final extension removed (string.api.sh
+            -> "string.api"; pr-hygiene -> "pr-hygiene"). (Resolver-owned;
+            formerly "stem".)
+  embedded  In-source tests (e.g. Rust #[cfg(test)]). Runner-implemented via
+            <id>_discover; a reserved common name (no runner ships it yet).
 
 Any other strategy is runner-specific: it is dispatched to the runner's
 <runner>_discover callback (e.g. cargo's "crate"), which yields [] when the
@@ -204,7 +211,7 @@ __testing_resolver__union_strategy() {
 
 :<<'DOC'
 Dispatches one strategy to its file-array producer. The universal strategies
-(colocate/stem) are owned here; any other strategy is dispatched to the runner's
+(sibling/filename) are owned here; any other strategy is dispatched to the runner's
 <runner>_discover callback so a runner can contribute its own strategy (e.g.
 cargo's "crate"). A runner with no such callback yields []. Each producer unpacks
 what it needs from the spec, so the dispatch stays a flat one-line-per-strategy
@@ -214,19 +221,19 @@ case.
 DOC
 __testing_resolver__strategy_files() {
   case "$1" in
-    colocate) __testing_resolver__colocate_files "$2" ;;
-    stem) __testing_resolver__spec_stem_files "$2" ;;
+    sibling) __testing_resolver__sibling_files "$2" ;;
+    filename) __testing_resolver__spec_filename_files "$2" ;;
     *) __testing_resolver__spec_runner_discover "$1" "$2" ;;
   esac
 }
 
 :<<'DOC'
-colocate: files under the area's own paths matching the suite globs (minus
+sibling: files under the area's own paths matching the suite globs (minus
 excludes), unpacked from the spec.
 
   $1 spec
 DOC
-__testing_resolver__colocate_files() {
+__testing_resolver__sibling_files() {
   testing_glob_files \
     "$(@get "$1" '.paths' "$(@arr)")" \
     "$(@get "$1" '.globs' "$(@arr)")" \
@@ -234,13 +241,13 @@ __testing_resolver__colocate_files() {
 }
 
 :<<'DOC'
-stem: centralized tests under the suite root matching by source stem, unpacked
+filename: centralized tests under the suite root matching by source stem, unpacked
 from the spec.
 
   $1 spec
 DOC
-__testing_resolver__spec_stem_files() {
-  __testing_resolver__stem_files \
+__testing_resolver__spec_filename_files() {
+  __testing_resolver__filename_files \
     "$(@get "$1" '.paths' "$(@arr)")" \
     "$(@get "$1" '.root' '')" \
     "$(@get "$1" '.globs' "$(@arr)")" \
@@ -279,7 +286,7 @@ __testing_resolver__runner_discover() {
 :<<'DOC'
 Files under the given area paths matching any of the globs, minus any whose
 basename matches an exclude pattern, as a sorted, unique struct array of
-$PROJ-relative paths. Shared by the colocate strategy and by runner-specific
+$PROJ-relative paths. Shared by the sibling strategy and by runner-specific
 strategies (e.g. cargo's "crate") so multi-glob/exclude semantics live in one
 place.
 
@@ -365,25 +372,25 @@ __testing_resolver__glob_match() {
 }
 
 :<<'DOC'
-stem: tests under the suite root (matching any glob, minus excludes) whose stem
+filename: tests under the suite root (matching any glob, minus excludes) whose stem
 matches a source stem in the area, as a struct array of $PROJ-relative paths.
 
   $1 paths   $2 root   $3 globs (struct array)   $4 excludes (struct array)
 DOC
-__testing_resolver__stem_files() {
+__testing_resolver__filename_files() {
   if [ -z "$2" ] || [ ! -d "$PROJ/$2" ]; then
     @arr
     return
   fi
 
-  __testing_resolver__stem_files__stems="$(__testing_resolver__collect_source_stems "$1")"
-  __testing_resolver__stem_files__candidates="$(__testing_resolver__apply_excludes \
+  __testing_resolver__filename_files__stems="$(__testing_resolver__collect_source_stems "$1")"
+  __testing_resolver__filename_files__candidates="$(__testing_resolver__apply_excludes \
     "$(__testing_resolver__rel_files_globs "$PROJ/$2" "$3")" "$4")"
-  __testing_resolver__stem_files__matched="$(@map __testing_resolver__stem_match \
-    "$__testing_resolver__stem_files__candidates" \
-    "$__testing_resolver__stem_files__stems" \
+  __testing_resolver__filename_files__matched="$(@map __testing_resolver__stem_match \
+    "$__testing_resolver__filename_files__candidates" \
+    "$__testing_resolver__filename_files__stems" \
     "$3")"
-  @filter "$__testing_resolver__stem_files__matched" '. != ""'
+  @filter "$__testing_resolver__filename_files__matched" '. != ""'
 }
 
 :<<'DOC'
