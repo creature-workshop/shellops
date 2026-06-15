@@ -546,12 +546,12 @@ impl<'file> Parser<'file> {
     }
 
     self.skip_whitespace();
-    let args = self.parse_step_invocation()?;
+    let invocation = self.parse_invocation()?;
     let (needs, wants, export, name) = self.parse_step_modifiers()?;
 
     Ok(ast::Step {
       path,
-      args,
+      invocation,
       needs,
       wants,
       export,
@@ -689,33 +689,182 @@ impl<'file> Parser<'file> {
     )
   }
 
-  /// Parse invocation arguments. Simple positional atoms (string literals
-  /// and `$var` refs) are modeled as `Some(args)`; any richer argument shape
-  /// is tolerated as a balanced-paren blob and yields `None`, so downstream
-  /// passes can tell an opaque invocation from a genuinely empty `()`.
-  fn parse_step_invocation(&mut self) -> Result<Option<Vec<ast::Expr>>, OpXError<'file>> {
-    self.expect(&Kind::ParenLeft)?;
+  /// Parse a step's `( ArgList? )` invocation. Every surface form is modeled:
+  /// positional atoms, `key: value` named args, `...$x` spreads,
+  /// and object-literal arg values — no opaque balanced-paren blob remains.
+  /// Commas between args are whitespace-equivalent per `invocation-arguments`.
+  fn parse_invocation(&mut self) -> Result<ast::Invocation, OpXError<'file>> {
+    let open = self.expect(&Kind::ParenLeft)?.span();
 
     let mut args = Vec::new();
     loop {
       self.skip_trivia();
-      match self.kind() {
-        Kind::ParenRight => {
-          self.advance();
-          return Ok(Some(args));
-        }
-        Kind::StringLit | Kind::Dollar => self.parse_invocation_arg(&mut args)?,
-        Kind::EOF => return Err(self.unclosed_call_error()),
-        _ => {
-          self.skip_opaque_invocation()?;
-          return Ok(None);
-        }
+      if self.at(&Kind::ParenRight) {
+        let close = self.advance().span();
+        return Ok(ast::Invocation {
+          args,
+          span: to_ast_span(open, close),
+        });
       }
+      // EOF or a block-closing `}` means the call never reached its `)` — a
+      // bare `}` can't begin an arg (only `{` opens an object value).
+      if self.at_eof() || self.at(&Kind::BraceRight) {
+        return Err(self.unclosed_call_error());
+      }
+      args.push(self.parse_invocation_arg()?);
+      self.expect_arg_separator()?;
     }
   }
 
-  fn parse_invocation_arg(&mut self, args: &mut Vec<ast::Expr>) -> Result<(), OpXError<'file>> {
-    args.push(self.parse_atom_expr()?);
+  /// One argument: a `...$x` spread, an identifier-led arg (named or a bare
+  /// positional ident), or any other positional atom value.
+  fn parse_invocation_arg(&mut self) -> Result<ast::InvocationArg, OpXError<'file>> {
+    let start = self.current.span();
+    let kind = match self.kind() {
+      Kind::Dot => self.parse_spread_arg_kind()?,
+      Kind::Identifier => self.parse_identifier_led_arg_kind()?,
+      _ => ast::InvocationArgKind::Positional(self.parse_arg_value()?),
+    };
+
+    Ok(ast::InvocationArg {
+      kind,
+      span: self.span_from(start),
+    })
+  }
+
+  /// `SpreadArg = '...' '$' IDENT`. The lexer emits three separate `Dot`
+  /// tokens for `...`, so we consume them one at a time.
+  fn parse_spread_arg_kind(&mut self) -> Result<ast::InvocationArgKind, OpXError<'file>> {
+    self.expect(&Kind::Dot)?;
+    self.expect(&Kind::Dot)?;
+    self.expect(&Kind::Dot)?;
+    self.expect(&Kind::Dollar)?;
+    let name = self.expect(&Kind::Identifier)?;
+    Ok(ast::InvocationArgKind::Spread(name.text().to_string()))
+  }
+
+  /// An identifier followed by `:` is a `NamedArg` (a single-segment key);
+  /// otherwise it is a positional ident atom, which may be a dotted op path
+  /// such as `git.bump`.
+  fn parse_identifier_led_arg_kind(&mut self) -> Result<ast::InvocationArgKind, OpXError<'file>> {
+    let head = self.advance().text().to_string();
+
+    // A `key:` named arg keys off a single bare identifier; a `.` instead
+    // continues a dotted positional atom (e.g. `condition.all(git.bump)`).
+    if self.at(&Kind::Colon) {
+      self.advance();
+      self.skip_whitespace();
+      return Ok(ast::InvocationArgKind::Named {
+        name: head,
+        value: self.parse_arg_value()?,
+      });
+    }
+
+    let ident = self.continue_dotted_ident(head);
+    Ok(ast::InvocationArgKind::Positional(ast::ArgValue::Atom(
+      ast::ArgAtom::Ident(ident),
+    )))
+  }
+
+  /// Extend an already-consumed identifier head with any `.segment` tail so a
+  /// dotted op path (`git.bump`) lexed as `IDENT '.' IDENT` reads as one atom.
+  fn continue_dotted_ident(&mut self, head: String) -> String {
+    let mut ident = head;
+    while self.at(&Kind::Dot) {
+      self.advance();
+      ident.push('.');
+      if self.at(&Kind::Identifier) {
+        ident.push_str(self.advance().text());
+      }
+    }
+    ident
+  }
+
+  /// `ArgValue = '{' (ObjKey ':' Atom)* '}' | Atom`.
+  fn parse_arg_value(&mut self) -> Result<ast::ArgValue, OpXError<'file>> {
+    if self.at(&Kind::BraceLeft) {
+      return Ok(ast::ArgValue::Object(self.parse_object_arg()?));
+    }
+    Ok(ast::ArgValue::Atom(self.parse_arg_atom()?))
+  }
+
+  /// The `'{' (ObjKey ':' Atom)* '}'` object-literal body. Entry separators
+  /// are whitespace-equivalent commas, matching the outer arg list.
+  fn parse_object_arg(&mut self) -> Result<Vec<ast::ObjectEntry>, OpXError<'file>> {
+    self.expect(&Kind::BraceLeft)?;
+
+    let mut entries = Vec::new();
+    loop {
+      self.skip_trivia();
+      if self.at(&Kind::BraceRight) {
+        self.advance();
+        return Ok(entries);
+      }
+      if self.at_eof() {
+        return Err(self.syntax_error(
+          ParserErrorCode::UnclosedBlock,
+          &[
+            ("expected", "BraceRight"),
+            ("got", &format!("{:?}", self.kind())),
+          ],
+        ));
+      }
+      entries.push(self.parse_object_entry()?);
+      self.expect_arg_separator()?;
+    }
+  }
+
+  fn parse_object_entry(&mut self) -> Result<ast::ObjectEntry, OpXError<'file>> {
+    let key = self.parse_object_key()?;
+    self.skip_whitespace();
+    self.expect(&Kind::Colon)?;
+    self.skip_whitespace();
+    let value = self.parse_arg_atom()?;
+    Ok(ast::ObjectEntry { key, value })
+  }
+
+  /// `ObjKey = IDENT | STRING_LIT`.
+  fn parse_object_key(&mut self) -> Result<ast::ObjectKey, OpXError<'file>> {
+    match self.kind() {
+      Kind::Identifier => Ok(ast::ObjectKey::Ident(self.advance().text().to_string())),
+      Kind::StringLit => Ok(ast::ObjectKey::Literal(self.advance().text().to_string())),
+      _ => Err(self.syntax_error(
+        ParserErrorCode::ExpectedIdentifier,
+        &[
+          ("expected", "object key"),
+          ("got", &format!("{:?}", self.kind())),
+        ],
+      )),
+    }
+  }
+
+  /// `Atom = Literal | VarRef | IDENT`. A bare identifier may be a dotted op
+  /// path (`git.bump`), kept as a single atom.
+  fn parse_arg_atom(&mut self) -> Result<ast::ArgAtom, OpXError<'file>> {
+    match self.kind() {
+      Kind::Identifier => {
+        let head = self.advance().text().to_string();
+        Ok(ast::ArgAtom::Ident(self.continue_dotted_ident(head)))
+      }
+      Kind::StringLit => Ok(ast::ArgAtom::Literal(self.advance().text().to_string())),
+      Kind::Dollar => {
+        self.advance();
+        let name = self.expect(&Kind::Identifier)?;
+        Ok(ast::ArgAtom::Var(name.text().to_string()))
+      }
+      _ => Err(self.syntax_error(
+        ParserErrorCode::ExpectedIdentifier,
+        &[
+          ("expected", "argument atom"),
+          ("got", &format!("{:?}", self.kind())),
+        ],
+      )),
+    }
+  }
+
+  /// Args are separated by whitespace, an optional comma, or the closing
+  /// paren/brace — commas are whitespace-equivalent per `invocation-arguments`.
+  fn expect_arg_separator(&mut self) -> Result<(), OpXError<'file>> {
     self.skip_trivia();
     if self.at(&Kind::Comma) {
       self.advance();
@@ -731,31 +880,6 @@ impl<'file> Parser<'file> {
         ("got", &format!("{:?}", self.kind())),
       ],
     )
-  }
-
-  /// Consume the remainder of an invocation as an unmodeled balanced-paren
-  /// blob (named args, nested calls). Assumes the opening paren is consumed.
-  fn skip_opaque_invocation(&mut self) -> Result<(), OpXError<'file>> {
-    let mut paren_depth = 1;
-
-    while paren_depth > 0 {
-      match self.kind() {
-        Kind::ParenLeft => {
-          paren_depth += 1;
-          self.advance();
-        }
-        Kind::ParenRight => {
-          paren_depth -= 1;
-          self.advance();
-        }
-        Kind::EOF => return Err(self.unclosed_call_error()),
-        _ => {
-          self.advance();
-        }
-      }
-    }
-
-    Ok(())
   }
 
   fn parse_step_modifiers(
@@ -930,8 +1054,9 @@ pub fn parse<'a>(path: &'a Path, source: &'a str) -> Result<ast::File, OpXError<
 mod tests {
   use super::*;
   use ast::{
-    AstSpan, CommentKind, Expr, ExprKind, File, InfixExpr, InfixOp, NeedRef, PipelineMarker,
-    Statement, TopLevel,
+    ArgAtom, ArgValue, AstSpan, CommentKind, Expr, ExprKind, File, InfixExpr, InfixOp,
+    InvocationArg, InvocationArgKind, NeedRef, ObjectEntry, ObjectKey, PipelineMarker, Statement,
+    TopLevel,
   };
   use std::path::Path;
 
@@ -960,6 +1085,44 @@ mod tests {
       }),
       span: AstSpan::dummy(),
     }
+  }
+
+  /// Invocation-arg expected-value constructors. `InvocationArg` equality is
+  /// structural too, so dummy spans suffice on the wrapper.
+  fn arg(kind: InvocationArgKind) -> InvocationArg {
+    InvocationArg {
+      kind,
+      span: AstSpan::dummy(),
+    }
+  }
+
+  fn pos_ident(name: &str) -> InvocationArg {
+    arg(InvocationArgKind::Positional(ArgValue::Atom(
+      ArgAtom::Ident(name.to_string()),
+    )))
+  }
+
+  fn pos_lit(value: &str) -> InvocationArg {
+    arg(InvocationArgKind::Positional(ArgValue::Atom(
+      ArgAtom::Literal(value.to_string()),
+    )))
+  }
+
+  fn pos_var(name: &str) -> InvocationArg {
+    arg(InvocationArgKind::Positional(ArgValue::Atom(ArgAtom::Var(
+      name.to_string(),
+    ))))
+  }
+
+  fn named_ident(name: &str, value: &str) -> InvocationArg {
+    arg(InvocationArgKind::Named {
+      name: name.to_string(),
+      value: ArgValue::Atom(ArgAtom::Ident(value.to_string())),
+    })
+  }
+
+  fn spread(name: &str) -> InvocationArg {
+    arg(InvocationArgKind::Spread(name.to_string()))
   }
 
   fn test_parse(input: &str) -> File {
@@ -1226,9 +1389,9 @@ mod tests {
   }
 
   #[test]
-  fn step_multiline_invocation_continues_until_balanced_parens() {
+  fn step_multiline_invocation_then_modifier() {
     let file = test_parse(
-      "@release {\n  bash.coverage(\n    threshold: 80,\n    nested(call: other())\n  ) needs [lint]\n}",
+      "@release {\n  bash.coverage(\n    threshold: 80,\n    overrides: { foo: 50 }\n  ) needs [lint]\n}",
     );
     let TopLevel::Pipeline(b) = &file.items[0] else {
       panic!("expected Pipeline");
@@ -1238,6 +1401,7 @@ mod tests {
     };
 
     assert_eq!(s.path, vec!["bash", "coverage"]);
+    assert_eq!(s.invocation.args.len(), 2);
     assert_eq!(s.needs, vec![NeedRef::Name("lint".to_string())]);
     assert_eq!(b.block.body.len(), 1);
   }
@@ -1340,7 +1504,7 @@ mod tests {
     assert_eq!(binding.ty, "string");
     assert_eq!(binding.name, "BRANCH");
     assert_eq!(binding.step.path, vec!["git", "current-branch"]);
-    assert_eq!(binding.step.args, Some(Vec::new()));
+    assert!(binding.step.invocation.args.is_empty());
   }
 
   #[test]
@@ -1389,7 +1553,7 @@ mod tests {
       panic!("expected Step in case body");
     };
     assert_eq!(s.path, vec!["log", "info"]);
-    assert_eq!(s.args, Some(vec![lit("on main")]));
+    assert_eq!(s.invocation.args, vec![pos_lit("on main")]);
   }
 
   #[test]
@@ -1485,59 +1649,148 @@ mod tests {
     assert_eq!(err.code.to_string(), "E00C");
   }
 
-  // --- call args ---
+  // --- invocation args ---
 
-  #[test]
-  fn call_args_capture_positional_atoms() {
-    let file = test_parse("@release {\n  deploy(\"prod\", $TARGET)\n}");
+  /// Pull the single step out of a one-statement `@release { ... }` fixture.
+  fn parse_single_step(input: &str) -> ast::Step {
+    let file = test_parse(input);
     let TopLevel::Pipeline(b) = &file.items[0] else {
       panic!("expected Pipeline");
     };
     let Statement::Step(s) = &b.block.body[0] else {
       panic!("expected Step");
     };
-
-    assert_eq!(s.args, Some(vec![lit("prod"), var("TARGET")]));
-  }
-
-  #[test]
-  fn call_args_richer_shapes_stay_opaque() {
-    let file = test_parse("@release {\n  bash.coverage(threshold: 80)\n}");
-    let TopLevel::Pipeline(b) = &file.items[0] else {
-      panic!("expected Pipeline");
-    };
-    let Statement::Step(s) = &b.block.body[0] else {
-      panic!("expected Step");
-    };
-
-    assert_eq!(s.path, vec!["bash", "coverage"]);
-    assert_eq!(s.args, None);
-  }
-
-  #[test]
-  fn call_args_atoms_before_richer_shapes_stay_opaque() {
-    let file = test_parse("@release {\n  deploy(\"prod\", threshold: 80)\n}");
-    let TopLevel::Pipeline(b) = &file.items[0] else {
-      panic!("expected Pipeline");
-    };
-    let Statement::Step(s) = &b.block.body[0] else {
-      panic!("expected Step");
-    };
-
-    assert_eq!(s.args, None);
+    s.clone()
   }
 
   #[test]
   fn call_args_empty_parens_are_modeled() {
-    let file = test_parse("@release {\n  deploy()\n}");
-    let TopLevel::Pipeline(b) = &file.items[0] else {
-      panic!("expected Pipeline");
-    };
-    let Statement::Step(s) = &b.block.body[0] else {
-      panic!("expected Step");
-    };
+    let s = parse_single_step("@release {\n  deploy()\n}");
+    assert!(s.invocation.args.is_empty());
+  }
 
-    assert_eq!(s.args, Some(Vec::new()));
+  #[test]
+  fn call_args_positional_literal_and_var() {
+    let s = parse_single_step("@release {\n  deploy(\"prod\", $TARGET)\n}");
+    assert_eq!(s.invocation.args, vec![pos_lit("prod"), pos_var("TARGET")]);
+  }
+
+  #[test]
+  fn call_args_positional_dotted_idents() {
+    let s = parse_single_step("@release {\n  condition.all(git.bump bash.shellcheck)\n}");
+    assert_eq!(
+      s.invocation.args,
+      vec![pos_ident("git.bump"), pos_ident("bash.shellcheck")]
+    );
+  }
+
+  #[test]
+  fn call_args_named_atom() {
+    let s = parse_single_step("@release {\n  bash.coverage(threshold: 80)\n}");
+    assert_eq!(s.path, vec!["bash", "coverage"]);
+    assert_eq!(s.invocation.args, vec![named_ident("threshold", "80")]);
+  }
+
+  #[test]
+  fn call_args_named_var_value() {
+    let s = parse_single_step("@release {\n  deploy(env: $ENV)\n}");
+    assert_eq!(
+      s.invocation.args,
+      vec![arg(InvocationArgKind::Named {
+        name: "env".to_string(),
+        value: ArgValue::Atom(ArgAtom::Var("ENV".to_string())),
+      })]
+    );
+  }
+
+  #[test]
+  fn call_args_spread() {
+    let s = parse_single_step("@release {\n  self.bake(...$STAGED_FILES)\n}");
+    assert_eq!(s.invocation.args, vec![spread("STAGED_FILES")]);
+  }
+
+  #[test]
+  fn call_args_object_literal_value() {
+    let s =
+      parse_single_step("@release {\n  bash.coverage(overrides: { \"foo.sh\": 50 bar: $BAR })\n}");
+    assert_eq!(
+      s.invocation.args,
+      vec![arg(InvocationArgKind::Named {
+        name: "overrides".to_string(),
+        value: ArgValue::Object(vec![
+          ObjectEntry {
+            key: ObjectKey::Literal("foo.sh".to_string()),
+            value: ArgAtom::Ident("50".to_string()),
+          },
+          ObjectEntry {
+            key: ObjectKey::Ident("bar".to_string()),
+            value: ArgAtom::Var("BAR".to_string()),
+          },
+        ]),
+      })]
+    );
+  }
+
+  #[test]
+  fn call_args_mixed_positional_named_spread() {
+    let s = parse_single_step("@release {\n  run(first threshold: 80 ...$REST)\n}");
+    assert_eq!(
+      s.invocation.args,
+      vec![
+        pos_ident("first"),
+        named_ident("threshold", "80"),
+        spread("REST"),
+      ]
+    );
+  }
+
+  #[test]
+  fn call_args_commas_are_whitespace_equivalent() {
+    let with_commas = parse_single_step("@release {\n  run(a, b, c)\n}");
+    let without_commas = parse_single_step("@release {\n  run(a b c)\n}");
+    assert_eq!(with_commas.invocation.args, without_commas.invocation.args);
+    assert_eq!(
+      with_commas.invocation.args,
+      vec![pos_ident("a"), pos_ident("b"), pos_ident("c")]
+    );
+  }
+
+  #[test]
+  fn call_args_multiline_invocation() {
+    let s = parse_single_step(
+      "@release {\n  bash.coverage(\n    threshold: 80\n    overrides: { foo: 50 }\n  )\n}",
+    );
+    assert_eq!(
+      s.invocation.args,
+      vec![
+        named_ident("threshold", "80"),
+        arg(InvocationArgKind::Named {
+          name: "overrides".to_string(),
+          value: ArgValue::Object(vec![ObjectEntry {
+            key: ObjectKey::Ident("foo".to_string()),
+            value: ArgAtom::Ident("50".to_string()),
+          }]),
+        }),
+      ]
+    );
+  }
+
+  #[test]
+  fn error_invocation_spread_requires_var() {
+    let err = test_parse_err("@release {\n  run(...REST)\n}");
+    assert_eq!(err.code.to_string(), "E003");
+  }
+
+  #[test]
+  fn error_invocation_object_requires_key() {
+    let err = test_parse_err("@release {\n  run(opts: { : 50 })\n}");
+    assert_eq!(err.key.as_str(), "expected-identifier");
+  }
+
+  #[test]
+  fn error_invocation_unclosed_object() {
+    let err = test_parse_err("@release {\n  run(opts: { foo: 50");
+    assert_eq!(err.code.to_string(), "E00D");
   }
 
   // --- smoke-test slice fixture ---

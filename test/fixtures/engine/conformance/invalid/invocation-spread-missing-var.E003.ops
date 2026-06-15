@@ -1,0 +1,5 @@
+# `...` spread requires a `$var` (SpreadArg = '...' '$' IDENT); a bare ident
+# after the ellipsis is rejected.
+@ci {
+  self.bake(...STAGED_FILES)
+}

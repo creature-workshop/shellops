@@ -1,0 +1,4 @@
+# An object-literal entry needs an `ObjKey` (IDENT | STRING_LIT) before `:`.
+@ci {
+  bash.coverage(overrides: { : 50 })
+}

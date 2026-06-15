@@ -82,10 +82,9 @@ pub enum Statement {
 #[derive(Debug, Clone)]
 pub struct Step {
   pub path: Vec<String>,
-  /// `Some(args)` when the invocation's arguments are modeled (possibly an
-  /// empty `()`); `None` when the parser tolerated a richer shape as an
-  /// opaque balanced-paren blob, so downstream passes can tell the two apart.
-  pub args: Option<Vec<Expr>>,
+  /// The fully modeled `( ArgList? )` call. An empty `()` is an `Invocation`
+  /// with no args — the opaque balanced-paren blob is gone.
+  pub invocation: Invocation,
   pub needs: Vec<NeedRef>,
   pub wants: Vec<NeedRef>,
   pub export: Option<String>,
@@ -97,6 +96,68 @@ impl Step {
   pub fn qualified_name(&self) -> String {
     self.path.join(".")
   }
+}
+
+/// A step's `( ArgList? )` argument list, modeling every surface form:
+/// positional atoms, `key: value` named args, `...$x` spreads, and object
+/// literal arg values. The span covers the parens inclusive.
+#[derive(Debug, Clone)]
+pub struct Invocation {
+  pub args: Vec<InvocationArg>,
+  pub span: AstSpan,
+}
+
+/// One argument inside an `Invocation`: a kind plus the source span it
+/// covers. Equality is structural — spans are not compared — mirroring
+/// `Expr`, so tests can match on shape alone.
+#[derive(Debug, Clone)]
+pub struct InvocationArg {
+  pub kind: InvocationArgKind,
+  pub span: AstSpan,
+}
+
+impl PartialEq for InvocationArg {
+  fn eq(&self, other: &Self) -> bool {
+    self.kind == other.kind
+  }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum InvocationArgKind {
+  Positional(ArgValue),
+  Named { name: String, value: ArgValue },
+  Spread(String),
+}
+
+/// A named or positional argument's value: a single atom, or an object
+/// literal `{ key: atom ... }` (the `ArgValue` grammar production).
+#[derive(Debug, Clone, PartialEq)]
+pub enum ArgValue {
+  Atom(ArgAtom),
+  Object(Vec<ObjectEntry>),
+}
+
+/// A leaf argument atom (`Atom = Literal | VarRef | IDENT`). Unquoted
+/// identifiers cover the spec's `[a-zA-Z0-9._/@:+-]+` unquoted-atom surface.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ArgAtom {
+  Ident(String),
+  Literal(String),
+  Var(String),
+}
+
+/// One `ObjKey ':' Atom` entry inside an object-literal arg value.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ObjectEntry {
+  pub key: ObjectKey,
+  pub value: ArgAtom,
+}
+
+/// An object-literal key (`ObjKey = IDENT | STRING_LIT`).
+#[derive(Debug, Clone, PartialEq)]
+pub enum ObjectKey {
+  Ident(String),
+  Literal(String),
 }
 
 /// Typed capture of a step's result: `@<type> NAME = step()`.
@@ -228,6 +289,8 @@ impl_spanned!(
   PipelineDecl,
   ImperBlock,
   Step,
+  Invocation,
+  InvocationArg,
   Binding,
   Branch,
   Case,
