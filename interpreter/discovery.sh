@@ -1,5 +1,8 @@
 # shellcheck shell=bash
 
+# TODO(OPS-281): POSIXify this loader -- drop local/[[ ]]/<<</process-subst from
+# the parts not touched by OPS-270.
+
 # --- Helpers ---
 
 __shellops_interpreter__snap() {
@@ -21,116 +24,220 @@ __shellops_interpreter__discover_new() {
 
 # --- load_ops framework ---
 
-# Re-home a discovered contract function under a collision-free mangled name and
-# point its dispatch key at it. Functions are global, so the eval'd copy outlives
-# this call; the original @-prefixed name is unset to keep it out of scope.
+:<<'DOC'
+Re-homes a discovered function under a new name and drops the original. The
+function is global, so the eval'd copy outlives this call; the @-prefixed name is
+unset to keep it out of scope.
+
+args:
+  $1  The discovered function name (e.g. @do)
+  $2  The name to re-home it under
+DOC
+__shellops_interpreter__rehome_fn() {
+  eval "$(declare -f "$1" | sed "1s/.*/${2} ()/")"
+  unset -f "$1"
+}
+
+:<<'DOC'
+Re-homes a discovered contract function under a collision-free mangled name and
+points its dispatch key at it (the dispatcher invokes ops and types through this
+table).
+
+args:
+  $1  The discovered function name
+  $2  The mangled target name
+  $3  The dispatch key (e.g. git.current-branch.do)
+DOC
 __shellops_interpreter__bind_contract_fn() {
-  local fn="$1"
-  local mangled="$2"
-  local dispatch_key="$3"
-
-  eval "$(declare -f "$fn" | sed "1s/.*/${mangled} ()/")"
-  __dispatch["$dispatch_key"]="$mangled"
-  unset -f "$fn"
+  __shellops_interpreter__rehome_fn "$1" "$2"
+  __dispatch["$3"]="$2"
 }
 
-# Register an operation under its fully-qualified registry name.
-#
-#   interpreter_load_op <fqn> <outer-fn>
-#
-# <fqn>      the path-derived registry name (e.g. git.current-branch). Discovery
-#            composes it from the module path + filename stem and passes it in;
-#            interpreter_load_op no longer infers the name from the outer function.
-#            The dispatch mangling (prefix below) consumes this full dotted FQN, so
-#            mangled inner names stay collision-free across modules
-#            (git.current-branch → __op__git__current_branch__do).
-# <outer-fn> the module-relative outer function to invoke (e.g.
-#            @operation.current-branch). Its inner declaration names only the
-#            LOCAL op; the namespace is supplied by the path, not the function
-#            name.
+:<<'DOC'
+Generic structural-contract loader, shared by ops, types, and runners. Snapshots
+the function namespace, calls <outer> (which defines its inner @-roles), and for
+each newly-defined function whose role is in <roles> invokes <binder> <inner-fn>
+<role>. Records the bound role list in __reg_contracts[<key>]. The kind-specific
+wrapper stages its naming context in globals before calling this, and the
+<binder> reads them back. __cur_op/__phase are set around the outer call.
+
+args:
+  $1  The __cur_op value to set around the outer call
+  $2  The __reg_contracts key under which to record the bound roles
+  $3  The outer function to invoke (defines the inner @-roles)
+  $4  The space-separated set of role names to bind
+  $5  The binder applied to each (inner-fn, role)
+DOC
+__shellops_interpreter__load_contract() {
+  __shellops_interpreter__load_contract__cur="$1"
+  __shellops_interpreter__load_contract__key="$2"
+  __shellops_interpreter__load_contract__outer="$3"
+  __shellops_interpreter__load_contract__roles="$4"
+  __shellops_interpreter__load_contract__binder="$5"
+  __shellops_interpreter__load_contract__contracts=""
+
+  __cur_op="$__shellops_interpreter__load_contract__cur"
+  __phase="register"
+  __shellops_interpreter__load_contract__before=$(__shellops_interpreter__snap)
+  "$__shellops_interpreter__load_contract__outer"
+  __shellops_interpreter__load_contract__after=$(__shellops_interpreter__snap)
+  __shellops_interpreter__load_contract__new=$(__shellops_interpreter__discover_new "$__shellops_interpreter__load_contract__before" "$__shellops_interpreter__load_contract__after")
+
+  while IFS= read -r __shellops_interpreter__load_contract__fn; do
+    [[ -z "$__shellops_interpreter__load_contract__fn" ]] && continue
+    __shellops_interpreter__load_contract__cname="${__shellops_interpreter__load_contract__fn#@}"
+    case " $__shellops_interpreter__load_contract__roles " in
+      *" $__shellops_interpreter__load_contract__cname "*) ;;
+      *) continue ;;
+    esac
+    "$__shellops_interpreter__load_contract__binder" \
+      "$__shellops_interpreter__load_contract__fn" \
+      "$__shellops_interpreter__load_contract__cname"
+    __shellops_interpreter__load_contract__contracts="${__shellops_interpreter__load_contract__contracts}${__shellops_interpreter__load_contract__cname} "
+  done <<< "$__shellops_interpreter__load_contract__new"
+
+  __reg_contracts["$__shellops_interpreter__load_contract__key"]="$__shellops_interpreter__load_contract__contracts"
+  __cur_op=""
+  __phase=""
+}
+
+:<<'DOC'
+Registers an operation under its fully-qualified registry name. The dispatch
+mangling consumes the full dotted FQN, so mangled inner names stay collision-free
+across modules (git.current-branch -> __op__git__current_branch__do).
+
+args:
+  $1  The path-derived registry FQN (e.g. git.current-branch)
+  $2  The module-relative outer function to invoke (e.g. @operation.current-branch);
+      its inner declaration names only the local op, the namespace comes from the path
+DOC
 interpreter_load_op() {
-  local fqn="$1"
-  local outer="$2"
-  local name="$fqn"
-  local before
-  local after
-  local new_fns
-  local contracts=""
-  local prefix="${name//\./__}"
-  local fn
+  __shellops_interpreter__load_op__name="$1"
+  __shellops_interpreter__load_op__prefix="${1//\./__}"
 
-  __cur_op="$name"
-  __phase="register"
-  before=$(__shellops_interpreter__snap)
-  "$outer"
-  after=$(__shellops_interpreter__snap)
-  new_fns=$(__shellops_interpreter__discover_new "$before" "$after")
-
-  while IFS= read -r fn; do
-    [[ -z "$fn" ]] && continue
-    case "$fn" in
-      @do|@undo|@is-done) ;;
-      *) continue ;;
-    esac
-
-    local cname="${fn#@}"
-    __shellops_interpreter__bind_contract_fn "$fn" "__op__${prefix}__${cname//-/_}" "${name}.${cname}"
-    contracts+="${cname} "
-  done <<< "$new_fns"
-
-  __reg_contracts["$name"]="$contracts"
-  __cur_op=""
-  __phase=""
+  __shellops_interpreter__load_contract \
+    "$1" "$1" "$2" "do undo is-done" __shellops_interpreter__bind_op
 }
 
-# Register a type. Module types are namespaced like ops: the FQN is
-# <module-path-dotted>.<local-name>, derived from the folder and passed in by
-# discovery. <fqn> defaults to the bare local name (top-level / inline use).
-#
-#   interpreter_load_type <outer-fn> [<fqn>]
+:<<'DOC'
+Binder for op roles: re-homes to __op__<prefix>__<role> and keys the dispatcher
+on <name>.<role>. Reads the name/prefix staged by interpreter_load_op.
+
+args:
+  $1  The inner contract function (e.g. @do)
+  $2  The role name (e.g. do)
+DOC
+__shellops_interpreter__bind_op() {
+  __shellops_interpreter__bind_contract_fn "$1" \
+    "__op__${__shellops_interpreter__load_op__prefix}__${2//-/_}" \
+    "${__shellops_interpreter__load_op__name}.${2}"
+}
+
+:<<'DOC'
+Registers a type. Module types are namespaced like ops: the FQN is
+<module-path-dotted>.<local-name>, derived from the folder and passed in by
+discovery; <fqn> defaults to the bare local name (top-level / inline use).
+
+args:
+  $1  The outer @type.<local-name> function to invoke
+  $2  The fully-qualified type name (optional; defaults to the bare local name)
+DOC
 interpreter_load_type() {
-  local outer="$1"
-  local local_name="${outer#@type.}"
-  local name="${2:-$local_name}"
-  local before
-  local after
-  local new_fns
-  local prefix="type__${name//[.-]/_}"
-  local fn
-  local is_fn=""
-  local default_fn=""
-  local contracts=""
+  __shellops_interpreter__load_type__local_name="${1#@type.}"
+  __shellops_interpreter__load_type__name="${2:-$__shellops_interpreter__load_type__local_name}"
+  __shellops_interpreter__load_type__prefix="type__${__shellops_interpreter__load_type__name//[.-]/_}"
+  __shellops_interpreter__load_type__is_fn=""
+  __shellops_interpreter__load_type__default_fn=""
 
-  __cur_op="type:$name"
-  __phase="register"
-  before=$(__shellops_interpreter__snap)
-  "$outer"
-  after=$(__shellops_interpreter__snap)
-  new_fns=$(__shellops_interpreter__discover_new "$before" "$after")
+  __shellops_interpreter__load_contract \
+    "type:$__shellops_interpreter__load_type__name" \
+    "type:$__shellops_interpreter__load_type__name" \
+    "$1" "is default" __shellops_interpreter__bind_type
 
-  while IFS= read -r fn; do
-    [[ -z "$fn" ]] && continue
-    case "$fn" in
-      @is|@default) ;;
-      *) continue ;;
-    esac
+  [[ -n "$__shellops_interpreter__load_type__is_fn" ]] && __shellops_interpreter__type_register \
+    "$__shellops_interpreter__load_type__name" \
+    "$__shellops_interpreter__load_type__is_fn" \
+    "$__shellops_interpreter__load_type__default_fn"
+}
 
-    local cname="${fn#@}"
-    local mangled="__${prefix}__${cname//-/_}"
-    __shellops_interpreter__bind_contract_fn "$fn" "$mangled" "type:${name}.${cname}"
-    contracts+="${cname} "
-    if [[ "$cname" == "is" ]]; then
-      is_fn="$mangled"
-    else
-      default_fn="$mangled"
-    fi
-  done <<< "$new_fns"
+:<<'DOC'
+Binder for type roles: re-homes to __<prefix>__<role>, keys the dispatcher on
+type:<name>.<role>, and records the is/default mangled names for type_register.
+Reads name/prefix and writes is_fn/default_fn in interpreter_load_type's globals.
 
-  [[ -n "$is_fn" ]] && __shellops_interpreter__type_register "$name" "$is_fn" "$default_fn"
+args:
+  $1  The inner contract function (@is or @default)
+  $2  The role name (is or default)
+DOC
+__shellops_interpreter__bind_type() {
+  __shellops_interpreter__bind_type__mangled="__${__shellops_interpreter__load_type__prefix}__${2//-/_}"
+  __shellops_interpreter__bind_contract_fn "$1" \
+    "$__shellops_interpreter__bind_type__mangled" \
+    "type:${__shellops_interpreter__load_type__name}.${2}"
+  if [[ "$2" == "is" ]]; then
+    __shellops_interpreter__load_type__is_fn="$__shellops_interpreter__bind_type__mangled"
+  else
+    __shellops_interpreter__load_type__default_fn="$__shellops_interpreter__bind_type__mangled"
+  fi
+}
 
-  __reg_contracts["type:$name"]="$contracts"
-  __cur_op=""
-  __phase=""
+:<<'DOC'
+Loads a @runner.<id>() structural contract: re-homes its inner roles to the flat
+<id>_<role> functions the testing adapter and resolver call directly. Runners are
+invoked by name (command -v <id>_<role>), not through the op dispatcher, so the
+roles are re-homed without a __dispatch entry. A missing required role is a loud
+failure naming the runner and the gap.
+
+Required roles: run_selected, run_all, suite_schema, suite_defaults.
+Optional roles: strategies (opted-in discovery strategies), discover (the
+runner's own / non-resolver strategies).
+
+args:
+  $1  The runner id (e.g. bats)
+  $2  The outer @runner.<id> function to invoke
+DOC
+interpreter_load_runner() {
+  __shellops_interpreter__load_runner__id="$1"
+
+  __shellops_interpreter__load_contract \
+    "runner:$1" "runner:$1" "$2" \
+    "run_selected run_all suite_schema suite_defaults strategies discover" \
+    __shellops_interpreter__bind_runner
+
+  __shellops_interpreter__load_runner__missing=$(__shellops_interpreter__runner_missing "$1")
+  if [[ -n "$__shellops_interpreter__load_runner__missing" ]]; then
+    printf 'interpreter_load_runner: runner %s missing required role(s): %s\n' \
+      "$1" "$__shellops_interpreter__load_runner__missing" >&2
+    return 1
+  fi
+}
+
+:<<'DOC'
+Binder for runner roles: re-homes @<role> to the flat <id>_<role> name (no
+dispatch entry). Reads the id staged by interpreter_load_runner.
+
+args:
+  $1  The inner contract function (e.g. @run_selected)
+  $2  The role name (e.g. run_selected)
+DOC
+__shellops_interpreter__bind_runner() {
+  __shellops_interpreter__rehome_fn "$1" "${__shellops_interpreter__load_runner__id}_${2//-/_}"
+}
+
+:<<'DOC'
+Echoes the required runner roles not defined as <id>_<role> after a load,
+space-joined (empty when all four are present).
+
+args:
+  $1  The runner id
+DOC
+__shellops_interpreter__runner_missing() {
+  __shellops_interpreter__runner_missing__missing=""
+  for __shellops_interpreter__runner_missing__role in run_selected run_all suite_schema suite_defaults; do
+    command -v "${1}_${__shellops_interpreter__runner_missing__role}" >/dev/null 2>&1 \
+      || __shellops_interpreter__runner_missing__missing="${__shellops_interpreter__runner_missing__missing}${__shellops_interpreter__runner_missing__role} "
+  done
+  printf '%s' "${__shellops_interpreter__runner_missing__missing% }"
 }
 
 # --- Path-based op discovery ---

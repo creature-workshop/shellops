@@ -4,7 +4,7 @@ setup() {
   load helpers/setup.bash
 
   import "$SHELLOPS_DIR/lib/testing/api.sh"
-  import "$SHELLOPS_DIR/lib/testing/frameworks/bats/api.sh"
+  import "$SHELLOPS_DIR/lib/testing/frameworks/bats/bats.runner.op.sh"
 }
 
 teardown() {
@@ -54,7 +54,7 @@ write_fixture() {
 }
 
 @test "register: re-importing the adapter does not double-register" {
-  import "$SHELLOPS_DIR/lib/testing/frameworks/bats/api.sh"
+  import "$SHELLOPS_DIR/lib/testing/frameworks/bats/bats.runner.op.sh"
 
   run testing_adapter_ids
   assert_success
@@ -145,9 +145,9 @@ write_fixture() {
   # glob and exclude each accept a single pattern or an array of patterns.
   assert_equal "$(printf '%s' "$frag" | jq -c '.properties.glob.oneOf | map(.type)')" '["string","array"]'
   assert_equal "$(printf '%s' "$frag" | jq -c '.properties.exclude.oneOf | map(.type)')" '["string","array"]'
-  # bats contributes no discovery strategies of its own; the universal set is
-  # injected into every runner's enum by the composer, so the bare fragment
-  # names none.
+  # bats names no discovery in its bare fragment: the composer generates the
+  # discovery property (default plus bats's opted-in sibling/filename) into the
+  # runner's enum, so the fragment itself carries none.
   assert_equal "$(@get "$frag" '.properties.discovery' 'absent')" "absent"
 }
 
@@ -157,5 +157,11 @@ write_fixture() {
   assert_equal "$(@get "$d" '.runner')" "bats"
   assert_equal "$(@get "$d" '.root')" "test"
   assert_equal "$(@get "$d" '.glob')" "*.bats"
-  assert_equal "$(printf '%s' "$d" | jq -c '.discovery')" '["colocate","stem"]'
+  assert_equal "$(printf '%s' "$d" | jq -c '.discovery')" '["sibling","filename"]'
+}
+
+@test "strategies: bats opts into the resolver-owned sibling and filename strategies" {
+  # The opt-in lives in bats_strategies, not the fragment: the composer generates
+  # bats's discovery enum as "default" plus these opted-in strategies.
+  assert_equal "$(printf '%s' "$(bats_strategies)" | jq -c '.')" '["sibling","filename"]'
 }

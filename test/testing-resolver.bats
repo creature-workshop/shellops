@@ -136,39 +136,39 @@ make_file() {
 # testing_attach_tests
 # ==========================================================================
 
-@test "attach_tests: stem strategy matches centralized tests by source stem" {
+@test "attach_tests: filename strategy matches centralized tests by source stem" {
   setup_proj
   make_file "lib/string.api.sh"
   make_file "test/string.api.bats"
 
   local areas='{"lib":{"paths":["lib"]}}'
-  local suites='{"bats":{"runner":"bats","root":"test","glob":"*.bats","discovery":["stem"]}}'
+  local suites='{"bats":{"runner":"bats","root":"test","glob":"*.bats","discovery":["filename"]}}'
 
   run testing_attach_tests "$areas" "$suites"
   assert_success
   assert_equal "$(jq -c '.lib.tests.bats' <<< "$output")" '["test/string.api.bats"]'
 }
 
-@test "attach_tests: stem strategy matches an extensionless source file" {
+@test "attach_tests: filename strategy matches an extensionless source file" {
   setup_proj
   make_file "shell/pr-hygiene"
   make_file "test/pr-hygiene.bats"
 
   local areas='{"shell":{"paths":["shell"]}}'
-  local suites='{"bats":{"runner":"bats","root":"test","glob":"*.bats","discovery":["stem"]}}'
+  local suites='{"bats":{"runner":"bats","root":"test","glob":"*.bats","discovery":["filename"]}}'
 
   run testing_attach_tests "$areas" "$suites"
   assert_success
   assert_equal "$(jq -c '.shell.tests.bats' <<< "$output")" '["test/pr-hygiene.bats"]'
 }
 
-@test "attach_tests: colocate strategy finds tests under the area paths" {
+@test "attach_tests: sibling strategy finds tests under the area paths" {
   setup_proj
   make_file "pkg/parser/parser.go"
   make_file "pkg/parser/parser_test.go"
 
   local areas='{"parser":{"paths":["pkg/parser"]}}'
-  local suites='{"go":{"runner":"gotest","root":"","glob":"*_test.go","discovery":["colocate"]}}'
+  local suites='{"go":{"runner":"gotest","root":"","glob":"*_test.go","discovery":["sibling"]}}'
 
   run testing_attach_tests "$areas" "$suites"
   assert_success
@@ -181,7 +181,7 @@ make_file() {
   make_file "test/string.api.bats"
 
   local areas='{"lib":{"paths":["lib"],"tests":{"bats":["test/manual.bats"]}}}'
-  local suites='{"bats":{"runner":"bats","root":"test","glob":"*.bats","discovery":["stem"]}}'
+  local suites='{"bats":{"runner":"bats","root":"test","glob":"*.bats","discovery":["filename"]}}'
 
   run testing_attach_tests "$areas" "$suites"
   assert_success
@@ -196,7 +196,7 @@ make_file() {
   make_file "pkg/parser/parser_test.go"
 
   local areas='{"lib":{"paths":["lib"]},"parser":{"paths":["pkg/parser"]}}'
-  local suites='{"bats":{"runner":"bats","root":"test","glob":"*.bats","discovery":["stem"]},"go":{"runner":"gotest","root":"","glob":"*_test.go","discovery":["colocate"]}}'
+  local suites='{"bats":{"runner":"bats","root":"test","glob":"*.bats","discovery":["filename"]},"go":{"runner":"gotest","root":"","glob":"*_test.go","discovery":["sibling"]}}'
 
   run testing_attach_tests "$areas" "$suites"
   assert_success
@@ -210,7 +210,7 @@ make_file() {
   make_file "lib/foo.sh"
 
   local areas='{"lib":{"paths":["lib"]}}'
-  local suites='{"bats":{"runner":"bats","root":"test","glob":"*.bats","discovery":["stem"]}}'
+  local suites='{"bats":{"runner":"bats","root":"test","glob":"*.bats","discovery":["filename"]}}'
 
   run testing_attach_tests "$areas" "$suites"
   assert_success
@@ -221,14 +221,14 @@ make_file() {
 # multi-glob, exclude, and the "default" strategy
 # ==========================================================================
 
-@test "attach_tests: colocate unions matches across an array of globs" {
+@test "attach_tests: sibling unions matches across an array of globs" {
   setup_proj
   make_file "pkg/a_test.go"
   make_file "pkg/a_test.rs"
   make_file "pkg/a.md"
 
   local areas='{"pkg":{"paths":["pkg"]}}'
-  local suites='{"t":{"runner":"gotest","glob":["*_test.go","*_test.rs"],"discovery":["colocate"]}}'
+  local suites='{"t":{"runner":"gotest","glob":["*_test.go","*_test.rs"],"discovery":["sibling"]}}'
 
   run testing_attach_tests "$areas" "$suites"
   assert_success
@@ -241,7 +241,7 @@ make_file() {
   make_file "pkg/gen_test.go"
 
   local areas='{"pkg":{"paths":["pkg"]}}'
-  local suites='{"t":{"runner":"gotest","glob":"*_test.go","exclude":"gen_*","discovery":["colocate"]}}'
+  local suites='{"t":{"runner":"gotest","glob":"*_test.go","exclude":"gen_*","discovery":["sibling"]}}'
 
   run testing_attach_tests "$areas" "$suites"
   assert_success
@@ -255,7 +255,7 @@ make_file() {
   make_file "pkg/snap_test.go"
 
   local areas='{"pkg":{"paths":["pkg"]}}'
-  local suites='{"t":{"runner":"gotest","glob":"*_test.go","exclude":["gen_*","snap_*"],"discovery":["colocate"]}}'
+  local suites='{"t":{"runner":"gotest","glob":"*_test.go","exclude":["gen_*","snap_*"],"discovery":["sibling"]}}'
 
   run testing_attach_tests "$areas" "$suites"
   assert_success
@@ -264,9 +264,9 @@ make_file() {
 
 @test "attach_tests: \"default\" expands to the runner's own default discovery" {
   setup_proj
-  # bats's default discovery is [colocate, stem]; register the real runner so
+  # bats's default discovery is [sibling, filename]; register the real runner so
   # testing_suite_defaults can supply it.
-  import "$SHELLOPS_DIR/lib/testing/frameworks/bats/api.sh"
+  import "$SHELLOPS_DIR/lib/testing/frameworks/bats/bats.runner.op.sh"
   make_file "lib/string.api.sh"
   make_file "test/string.api.bats"
 

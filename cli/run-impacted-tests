@@ -16,8 +16,8 @@ DOC
 
 import \
   "$SHELLOPS_DIR/lib/testing/dispatch.sh" \
-  "$SHELLOPS_DIR/lib/testing/frameworks/bats/api.sh" \
-  "$SHELLOPS_DIR/lib/testing/frameworks/cargo/api.sh"
+  "$SHELLOPS_DIR/lib/testing/frameworks/bats/bats.runner.op.sh" \
+  "$SHELLOPS_DIR/lib/testing/frameworks/cargo/cargo.runner.op.sh"
 
 USAGE="$(cat <<EOF
 Runs the tests impacted by the current code review.

@@ -15,8 +15,8 @@ A consumer imports only the adapter(s) its project actually runs, so a project
 never loads frameworks it has no tests for:
 
   import "$SHELLOPS_DIR/lib/testing/api.sh"
-  import "$SHELLOPS_DIR/lib/testing/frameworks/bats/api.sh"
-  import "$SHELLOPS_DIR/lib/testing/frameworks/cargo/api.sh"
+  import "$SHELLOPS_DIR/lib/testing/frameworks/bats/bats.runner.op.sh"
+  import "$SHELLOPS_DIR/lib/testing/frameworks/cargo/cargo.runner.op.sh"
 DOC
 
 import \
