@@ -1,0 +1,5 @@
+# A named arg `key:` must be followed by an `ArgValue`; a bare `key:` with no
+# value is rejected.
+@ci {
+  bash.coverage(threshold: )
+}

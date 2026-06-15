@@ -1,0 +1,12 @@
+# Full invocation argument forms: positional atoms (literals,
+# `$var` refs, and dotted idents), `key: value` named args, object-literal
+# arg values, and `...$x` spreads. Commas between args are
+# whitespace-equivalent.
+
+@ci {
+  log.info("ci start" $BRANCH)
+  bash.coverage(threshold: 80 overrides: { "foo.sh": 50 "bar.sh": 60 })
+  condition.all(git.bump bash.shellcheck)
+  deploy("prod", threshold: 80, $TOKEN)
+  self.bake(...$STAGED_FILES)
+}

@@ -1,9 +1,0 @@
-# Richer argument shapes are tolerated as opaque blobs until Tier 4
-# (invocation arguments) models them. Commas in args stay
-# whitespace-equivalent.
-
-@ci {
-  bash.coverage(threshold: 80)
-  condition.all(git.bump bash.shellcheck)
-  deploy("prod", threshold: 80)
-}
