@@ -1,10 +1,25 @@
 {
-  "$comment": "Areas are auto-scanned, and the scanner emits directories exactly `depth` levels below `source`. With source=. and depth=2 the areas live two levels down: services/api, services/web, packages/core -- none are declared in overrides (only docs is). Exercises a depth>1 scan where the depth-1 dirs (services, packages) are just containers.",
-  "areas": {
-    "source": ".",
-    "depth": 2,
-    "overrides": {
-      "docs": { "paths": ["manifest.json"], "tests": {} }
+  "$comment": "v2 has no filesystem scan: the areas the old depth=2 scan would have discovered (services/api, services/web, packages/core) are now enumerated explicitly as nested sub-areas under virtual container areas. 'services' (source null) sets full_suite true, which cascades to its api/web children; 'packages' (source null) leaves full_suite false, inherited by core. 'docs' maps the loose manifest. Exercises virtual grouping areas, nesting, and full_suite cascade. Everything is mapped, so ready is true.",
+  "testing": {
+    "areas": {
+      "services": {
+        "source": null,
+        "full_suite": true,
+        "areas": {
+          "api": { "source": "services/api", "tests": {} },
+          "web": { "source": "services/web", "tests": {} }
+        }
+      },
+      "packages": {
+        "source": null,
+        "areas": {
+          "core": { "source": "packages/core", "tests": {} }
+        }
+      },
+      "docs": {
+        "source": "manifest.json",
+        "tests": {}
+      }
     }
   }
 }

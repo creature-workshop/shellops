@@ -24,7 +24,15 @@
       "full_suite": false,
       "name": "docs",
       "paths": [
-        "manifest.json",
+        "manifest.json"
+      ],
+      "tests": {},
+      "total": 0
+    },
+    {
+      "full_suite": false,
+      "name": "readme",
+      "paths": [
         "README.md"
       ],
       "tests": {},
@@ -56,7 +64,7 @@
     }
   },
   "summary": {
-    "areas": 4,
+    "areas": 5,
     "dead_tests": 0,
     "missing_paths": 1,
     "orphan_tests": 0,

@@ -169,7 +169,7 @@ setup() {
 @test "drift: the static manifest suites block mirrors the runtime composition" {
   local runtime static
   runtime="$(testing_suites_schema | jq -S .)"
-  static="$(jq -S '.properties.areas.properties.suites' \
+  static="$(jq -S '.properties.testing.properties.suites' \
     "$SHELLOPS_DIR/schema/manifest.optional.schema.json")"
 
   assert_equal "$runtime" "$static"

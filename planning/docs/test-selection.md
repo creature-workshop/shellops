@@ -30,10 +30,16 @@ re-added, and labels outside `area/*` are never touched. Dispatch
 forge API — never `CI_*_LABELS`, which snapshot at pipeline start — so a
 human can add `area/*` labels mid-review to pull in more tests.
 
-Each repo opts in through the `areas` block in its `manifest.json`
-(`schema/manifest.optional.schema.json`): `source` + `depth` for scanning,
-`overrides` for explicit paths and tests. Consumers vendor shellops at
-`shell/.ops/`, so every consumer pins the selection semantics it runs.
+Each repo opts in through the `testing` block in its `manifest.json`
+(`schema/manifest.optional.schema.json`). `testing.areas` declares the areas
+**explicitly**, each with its own `source` path — there is no filesystem scan.
+Areas may nest, and a sub-area inherits its parent's `full_suite` and `coverage`
+unless it overrides them; a changed file maps to the area whose `source` is the
+deepest matching prefix. `testing.suites` is the per-runner config, and
+`testing.dispatch` gates label-driven dispatch (off until rollout phase 2).
+Area labels are `area/<name>`, with nested areas surfaced as a dotted
+`area/parent.child`. Consumers vendor shellops at `shell/.ops/`, so every
+consumer pins the selection semantics it runs.
 
 ## Discovery taxonomy
 
@@ -71,9 +77,9 @@ context-aware default.
 
 ```
 ops test                      Context-aware run. In review CI (review id +
-                              areas config): resolve the review's area/*
+                              testing config): resolve the review's area/*
                               labels and run the impacted tests. Anywhere
-                              else, or with no areas block: full suite.
+                              else, or with no testing block: full suite.
 ops test all                  Explicit full suite (every registered
                               framework's _run_all).
 ops test area <name>...       Run named areas per the manifest.
@@ -144,7 +150,7 @@ any consumer sees it.
 
 ### Phase 0 — labels only (MR !85)
 
-The `areas` block lands in the shellops manifest; `labels/apply` reconciles
+The `testing` block lands in the shellops manifest; `labels/apply` reconciles
 `area/*` on every MR. Nothing consumes the labels yet, so risk is near zero.
 
 Watch passively: do the applied labels match what a reviewer would assign by
@@ -177,11 +183,11 @@ they are the promotion currency.
 
 ### Phase 3 — consumer rollout
 
-One repo at a time: bump the `shell/.ops` submodule, add an `areas` block,
+One repo at a time: bump the `shell/.ops` submodule, add an `testing` block,
 pass through a short shadow phase (phase 1 in miniature) before gating.
 First pilot should be a small Rust repo (gimme or git-fu) to exercise the
 cargo adapter outside the dogfood repo. A consumer reverts by removing its
-`areas` block — `ops test` degrades to the full suite.
+`testing` block — `ops test` degrades to the full suite.
 
 ## Safety invariants
 
@@ -197,14 +203,14 @@ green. The invariants close that hole and its neighbors.
      those files' own colocated/derived tests. Net-new code has no
      dependents by definition, so it must not pay full-suite cost.
    - **Modified or deleted** files under no area mean mapping drift —
-     existing code the areas config has lost track of. Fall back to the
+     existing code the testing config has lost track of. Fall back to the
      full suite and flag it on the scorecard.
-2. **Zero labels never means zero tests.** If the repo has an areas config
+2. **Zero labels never means zero tests.** If the repo has an testing config
    but the review carries no `area/*` labels (e.g. `labels/apply` failed —
    it is `allow_failure` by design), `ops test` runs the full suite, never
    a no-op.
 3. **The testing module never trusts its own selection.** Changes under
-   `lib/testing/`, `lib/labels/`, the manifest `areas` block, or
+   `lib/testing/`, `lib/labels/`, the manifest `testing` block, or
    `.gitlab-ci/` run the full suite (a meta-area whose answer is
    "everything").
 4. **Overrides and the escape hatch.** `TESTING_FULL_SUITE=1` (equivalently
@@ -216,8 +222,8 @@ green. The invariants close that hole and its neighbors.
    and similar no-code paths get explicit areas with no tests, so a docs
    change neither triggers the drift fallback nor runs tests.
 
-Activation is split so labeling can run without gating: the presence of an
-`areas` block opts a repo into labeling; a separate `areas.dispatch` boolean
+Activation is split so labeling can run without gating: the presence of a
+`testing` block opts a repo into labeling; a separate `testing.dispatch` boolean
 (default `false`) opts it into label-driven dispatch, letting a consumer sit
 in phase 0/1 before phase 2.
 
@@ -228,7 +234,7 @@ root modules are imported by every entrypoint). Path-based selection alone
 would under-test changes to them.
 
 The mechanism is a manual blast-radius tag: a per-area `full_suite: true`
-field in the manifest `areas` block. Touching a tagged area runs the full
+field in the manifest `testing` block. Touching a tagged area runs the full
 suite. It is easy to configure, safe by definition, and works identically
 for every consumer regardless of language. In shellops, `lib` gets the tag.
 
@@ -251,11 +257,11 @@ gating is only sound when every path is mapped or explicitly inert — which
 is exactly the invariant the scorecard enforces. The scorecard's
 unmapped-path lint is what makes retiring the global gate safe.
 
-Thresholds are declared in the manifest, mirroring the existing
-global-with-overrides pattern: a default under `areas` (e.g.
-`coverage: {min: 90, mode: branch}`) with per-area overrides under
-`overrides.<area>.coverage`. Inert areas carry no coverage requirement —
-which is why inert is reserved for genuinely no-code paths.
+Thresholds are declared in the manifest as a default with per-area overrides:
+`testing.coverage` (e.g. `{min: 90, mode: branch}`) is inherited by every area,
+and a per-area `coverage` overrides it field-by-field (nested sub-areas inherit
+down the tree). Inert areas (`tests: {}`) carry no coverage requirement — which
+is why inert is reserved for genuinely no-code paths.
 
 - **Full-suite pipelines** (main post-merge, and any MR that hit a
   full-suite fallback) measure every area and gate every area against its
@@ -305,8 +311,8 @@ instrumentation on every MR.
 
 ## Runbooks
 
-**Add an area.** Add the path under `areas.overrides` (or let the scanner
-pick it up within `source`/`depth`). Run `ops test scorecard` to confirm no
+**Add an area.** Declare it under `testing.areas` with its own `source` path
+(nest it under a parent area to inherit `full_suite`/`coverage`). Run `ops test scorecard` to confirm no
 orphan tests or uncovered directories. `sync-labels` creates the forge
 label on the next release.
 
@@ -329,7 +335,7 @@ emit path does the same to POSIX sh), then registers the runner. Import the
 
 **Debug a wrong selection.** `ops test plan <paths...>` prints the selection
 for a hand-picked file set; `ops apply-labels <paths...>` previews the label
-plan. Check the manifest `areas` block for the path prefix that should have
+plan. Check the manifest `testing` block for the path prefix that should have
 matched (longest prefix wins), then the per-suite derivation
 (sibling/filename/explicit overrides).
 

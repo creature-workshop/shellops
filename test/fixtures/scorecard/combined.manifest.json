@@ -1,8 +1,7 @@
 {
-  "$comment": "Every gap category at once, to check they compose: lexer points at a missing path (src/lexer), parser declares a dead test (spec/ghost_spec.sh), spec/orphan_spec.sh is an orphan under the suite root, and README.md is unmapped (docs covers only the manifest). ready must be false.",
-  "areas": {
-    "source": "src",
-    "depth": 1,
+  "$comment": "Every gap category at once, to check they compose: lexer points at a missing path (src/lexer), parser declares a dead test (spec/ghost_spec.sh), spec/orphan_spec.sh is an orphan under the suite root, and README.md is unmapped (docs covers only the manifest). Also carries a per-area full_suite override, so the golden exercises v2 full_suite inheritance: parser sets full_suite true, the rest inherit full_suite false. (It also carries coverage defaults/overrides, which compute_areas resolves but the scorecard row does not surface -- the coverage-inheritance assertion lives in test/areas.api.bats; coverage gating is OPS-259.) ready must be false.",
+  "testing": {
+    "coverage": { "min": 90, "mode": "line" },
     "suites": {
       "unit": {
         "runner": "shellspec",
@@ -10,21 +9,23 @@
         "glob": "*_spec.sh"
       }
     },
-    "overrides": {
+    "areas": {
       "parser": {
-        "paths": ["src/parser"],
+        "source": "src/parser",
+        "full_suite": true,
+        "coverage": { "min": 95 },
         "tests": { "unit": ["spec/parser_spec.sh", "spec/ghost_spec.sh"] }
       },
       "specs": {
-        "paths": ["spec"],
+        "source": "spec",
         "tests": {}
       },
       "lexer": {
-        "paths": ["src/lexer"],
+        "source": "src/lexer",
         "tests": {}
       },
       "docs": {
-        "paths": ["manifest.json"],
+        "source": "manifest.json",
         "tests": {}
       }
     }

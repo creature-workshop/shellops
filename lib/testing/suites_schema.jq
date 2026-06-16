@@ -1,5 +1,5 @@
 # suites_schema.jq -- assemble the registered runners' suite-config fragments
-# into the manifest `areas.suites` schema.
+# into the manifest `testing.suites` schema.
 #
 # This is the TIA-specific glue around the general primitive
 # `jsonschema_discriminated_union` (in the jsonschema module): it keys the union

@@ -45,10 +45,10 @@ main() {
     return
   fi
 
-  # Review mode: skip the network read when this repo has no areas config,
+  # Review mode: skip the network read when this repo has no testing config,
   # so an unconfigured repo never needs a token just to no-op.
   if ! has_areas_config; then
-    log "run-impacted-tests: no areas config in manifest; nothing to run."
+    log "run-impacted-tests: no testing config in manifest; nothing to run."
     return 0
   fi
 

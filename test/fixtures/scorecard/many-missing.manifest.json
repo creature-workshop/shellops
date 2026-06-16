@@ -1,8 +1,6 @@
 {
-  "$comment": "Several areas point at paths that do not exist, at different nesting depths (src/lexer, src/codegen/backend, third_party/vendor/lib) -- the scorecard lists all of them under missing_paths. Only parser and docs map to real files.",
-  "areas": {
-    "source": "src",
-    "depth": 1,
+  "$comment": "Several areas point at paths that do not exist, at different nesting depths (src/lexer, src/codegen/backend, third_party/vendor/lib) -- the scorecard lists all of them under missing_paths. Only parser, docs and readme map to real files.",
+  "testing": {
     "suites": {
       "unit": {
         "runner": "shellspec",
@@ -10,36 +8,29 @@
         "glob": "*_spec.sh"
       }
     },
-    "overrides": {
+    "areas": {
       "parser": {
-        "paths": [
-          "src/parser"
-        ],
+        "source": "src/parser",
         "tests": {}
       },
       "lexer": {
-        "paths": [
-          "src/lexer"
-        ],
+        "source": "src/lexer",
         "tests": {}
       },
       "codegen": {
-        "paths": [
-          "src/codegen/backend"
-        ],
+        "source": "src/codegen/backend",
         "tests": {}
       },
       "vendor": {
-        "paths": [
-          "third_party/vendor/lib"
-        ],
+        "source": "third_party/vendor/lib",
         "tests": {}
       },
       "docs": {
-        "paths": [
-          "README.md",
-          "manifest.json"
-        ],
+        "source": "manifest.json",
+        "tests": {}
+      },
+      "readme": {
+        "source": "README.md",
         "tests": {}
       }
     }

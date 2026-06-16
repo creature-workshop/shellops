@@ -1,8 +1,7 @@
 {
-  "$comment": "A polyglot monorepo: a Go service (services/api) and a JS service (services/web), each with its own runner/suite, plus a shared lib (libs/core). services/api/extra_test.go is an orphan -- it matches the go suite's glob under the suite root but no area's tests select it. Exercises multiple runners, nested areas, and scan+override merge.",
-  "areas": {
-    "source": "services",
-    "depth": 1,
+  "$comment": "A polyglot monorepo: a Go service (services/api) and a JS service (services/web) nested under a virtual 'services' container, each with its own runner/suite, plus a shared lib (libs/core). services/api/extra_test.go is an orphan -- it matches the go suite's glob under the suite root but no area's tests select it. A top-level branch-mode coverage default is inherited by every area; api tightens min to 95 (keeping the inherited branch mode). Exercises multiple runners, nested/virtual areas, and per-field coverage inheritance.",
+  "testing": {
+    "coverage": { "min": 80, "mode": "branch" },
     "suites": {
       "go": {
         "runner": "gotest",
@@ -15,38 +14,35 @@
         "glob": "*.spec.js"
       }
     },
-    "overrides": {
-      "api": {
-        "paths": [
-          "services/api"
-        ],
-        "tests": {
-          "go": [
-            "services/api/api_test.go"
-          ]
-        }
-      },
-      "web": {
-        "paths": [
-          "services/web"
-        ],
-        "tests": {
-          "js": [
-            "services/web/web.spec.js"
-          ]
+    "areas": {
+      "services": {
+        "source": null,
+        "areas": {
+          "api": {
+            "source": "services/api",
+            "coverage": { "min": 95 },
+            "tests": {
+              "go": ["services/api/api_test.go"]
+            }
+          },
+          "web": {
+            "source": "services/web",
+            "tests": {
+              "js": ["services/web/web.spec.js"]
+            }
+          }
         }
       },
       "core": {
-        "paths": [
-          "libs/core"
-        ],
+        "source": "libs/core",
         "tests": {}
       },
       "docs": {
-        "paths": [
-          "README.md",
-          "manifest.json"
-        ],
+        "source": "manifest.json",
+        "tests": {}
+      },
+      "readme": {
+        "source": "README.md",
         "tests": {}
       }
     }

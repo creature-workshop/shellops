@@ -47,6 +47,9 @@
     "labels": {
       "$ref": "manifest.optional.schema.json#/properties/labels"
     },
+    "testing": {
+      "$ref": "manifest.optional.schema.json#/properties/testing"
+    },
     "build-targets": {
       "$ref": "manifest.optional.schema.json#/properties/build-targets"
     },

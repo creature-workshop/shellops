@@ -1,17 +1,15 @@
 {
   "areas": [
     {
-      "full_suite": false,
-      "name": "core",
-      "paths": [
-        "packages/core"
-      ],
+      "full_suite": true,
+      "name": "services",
+      "paths": [],
       "tests": {},
       "total": 0
     },
     {
-      "full_suite": false,
-      "name": "api",
+      "full_suite": true,
+      "name": "services.api",
       "paths": [
         "services/api"
       ],
@@ -19,10 +17,26 @@
       "total": 0
     },
     {
-      "full_suite": false,
-      "name": "web",
+      "full_suite": true,
+      "name": "services.web",
       "paths": [
         "services/web"
+      ],
+      "tests": {},
+      "total": 0
+    },
+    {
+      "full_suite": false,
+      "name": "packages",
+      "paths": [],
+      "tests": {},
+      "total": 0
+    },
+    {
+      "full_suite": false,
+      "name": "packages.core",
+      "paths": [
+        "packages/core"
       ],
       "tests": {},
       "total": 0
@@ -48,7 +62,7 @@
     }
   },
   "summary": {
-    "areas": 4,
+    "areas": 6,
     "dead_tests": 0,
     "missing_paths": 0,
     "orphan_tests": 0,
