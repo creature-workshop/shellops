@@ -1,4 +1,4 @@
-# Fuzz exploration (lexer/parser): check, replay, explore, submit crashes.
+# Fuzz exploration (lexer/parser/lowering): check, replay, explore, submit crashes.
 
 .fuzz-base:
   extends: .shellops-rust
@@ -24,14 +24,16 @@
     - if: $CI_PIPELINE_SOURCE == "schedule"
   variables:
     GIT_DEPTH: "0"
+    # Fuzz crate dir; per-target jobs override it (e.g. engine/lowering).
+    FUZZ_CRATE: engine/parser
   script:
     - ./action git config "Blizz" "blizz@kernelle-soft.com"
     - ./action git auth "blizz" "$FORGE_ADMIN_TOKEN"
     - ./action rust setup nightly
-    - ./action rust fuzz check engine/parser "$FUZZ_TARGET"
-    - ./action rust fuzz replay engine/parser "$FUZZ_TARGET"
-    - ./action rust fuzz explore-minutes engine/parser "$FUZZ_TARGET" "$FUZZ_DURATION_MINUTES"
-    - ./action rust submit-fuzz-crashes engine/parser "$FUZZ_TARGET" main
+    - ./action rust fuzz check "$FUZZ_CRATE" "$FUZZ_TARGET"
+    - ./action rust fuzz replay "$FUZZ_CRATE" "$FUZZ_TARGET"
+    - ./action rust fuzz explore-minutes "$FUZZ_CRATE" "$FUZZ_TARGET" "$FUZZ_DURATION_MINUTES"
+    - ./action rust submit-fuzz-crashes "$FUZZ_CRATE" "$FUZZ_TARGET" main
 
 "shellops/lexer-explore":
   extends: .fuzz-explore
@@ -70,3 +72,23 @@
     - key: "rust-fuzz-corpus-parser-$CI_PIPELINE_ID"
       paths:
         - engine/parser/fuzz/corpus/parser
+
+"shellops/lowering-explore":
+  extends: .fuzz-explore
+  variables:
+    FUZZ_CRATE: engine/lowering
+    FUZZ_TARGET: lowering
+  cache:
+    - key:
+        files:
+          - engine/Cargo.lock
+          - engine/lowering/fuzz/Cargo.toml
+        prefix: rust-fuzz
+      paths:
+        - .cargo/registry
+        - .cargo/git
+        - engine/target
+        - engine/lowering/fuzz/target
+    - key: "rust-fuzz-corpus-lowering-$CI_PIPELINE_ID"
+      paths:
+        - engine/lowering/fuzz/corpus/lowering

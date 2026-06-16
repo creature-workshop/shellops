@@ -20,10 +20,13 @@
 
 .fuzz-regression:
   extends: .fuzz-base
+  variables:
+    # Fuzz crate dir; per-target jobs override it (e.g. engine/lowering).
+    FUZZ_CRATE: engine/parser
   script:
     - ./action rust setup nightly
-    - ./action rust fuzz check engine/parser "$FUZZ_TARGET"
-    - ./action rust fuzz replay engine/parser "$FUZZ_TARGET"
+    - ./action rust fuzz check "$FUZZ_CRATE" "$FUZZ_TARGET"
+    - ./action rust fuzz replay "$FUZZ_CRATE" "$FUZZ_TARGET"
 
 "shellops/lexer-regression":
   extends: .fuzz-regression
@@ -40,3 +43,23 @@
   rules:
     - if: $CI_PIPELINE_SOURCE == "push"
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME =~ /^automation\/fuzz-parser-/
+
+"shellops/lowering-regression":
+  extends: .fuzz-regression
+  variables:
+    FUZZ_CRATE: engine/lowering
+    FUZZ_TARGET: lowering
+  cache:
+    - key:
+        files:
+          - engine/Cargo.lock
+          - engine/lowering/fuzz/Cargo.toml
+        prefix: rust-fuzz
+      paths:
+        - .cargo/registry
+        - .cargo/git
+        - engine/target
+        - engine/lowering/fuzz/target
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME =~ /^automation\/fuzz-lowering-/

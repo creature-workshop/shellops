@@ -1,0 +1,16 @@
+[package]
+name = "lowering"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "lowering"
+path = "src/lib.rs"
+
+[dependencies]
+ast = { path = "../ast", version = "=0.7.1" }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+parser = { path = "../parser", version = "=0.7.1" }
