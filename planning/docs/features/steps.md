@@ -4,10 +4,8 @@
 
 ```ops
 @deploy {
-  bash.shellcheck() needs [lint test]
-  git.bump() export VERSION
-  git.config() as configure
-  git.bump() needs [sync] export VERSION
+  bash.shellcheck()
+  @version VERSION = git.bump()
   bash.coverage(
     threshold: 80
   )
@@ -21,19 +19,22 @@
 }
 ```
 
+A step is a pure call — `path(args)` — with no trailing modifiers. A step's
+result is captured by binding it: `@<type> NAME = step()`. Block-level
+dependencies are declared on the block (`needs [...]` after the block name),
+not on individual steps.
+
 ## Grammar
 
 ```
-Step            = OpPath Invocation StepMods?
+Step            = OpPath Invocation
 OpPath          = IDENT ('.' IDENT)*
-StepMods        = (NeedsClause | ExportClause | AsClause)*
-ExportClause    = 'export' ENV_KEY
-AsClause        = 'as' IDENT
 TypedAssign     = '@' DslType ENV_KEY '=' Step
 ExportAssign    = ENV_KEY '=' Step
 ```
 
-(`NeedsClause` / `NeedRef` are shared with imperative blocks; see [imperative-blocks.md](./imperative-blocks.md).)
+(`NeedsClause` / `NeedRef` are block-level dependency clauses shared with
+imperative blocks; see [imperative-blocks.md](./imperative-blocks.md).)
 
 ## IR Representation
 
@@ -45,7 +46,7 @@ Bare step (string):
 "qualified.op.name"
 ```
 
-Step with modifiers:
+Captured step with args (`@<type> my_step = qualified.op.name(...)`):
 
 ```json
 {
@@ -57,15 +58,13 @@ Step with modifiers:
       { "role": "positional", "payload": "arg2" },
       { "role": "named", "name": "threshold", "payload": 80 }
     ]},
-    { "role": "need", "payload": [
-      { "role": "pipeline", "payload": "dep1" },
-      { "role": "var", "payload": "VAR_NAME" }
-    ]},
-    { "role": "export", "payload": "VERSION" },
     { "role": "capture", "payload": "my_step" }
   ]
 }
 ```
+
+The `capture` node comes from the binding, not the step. Block-level `need`
+clauses lower onto the enclosing block, not onto each step's `call`.
 
 ## Types
 
@@ -80,17 +79,16 @@ Optional DSL type annotation on assignment: `TypedAssign` allows `('@' DslType)?
 - `@throw message` — clears result buffer, sets error context, exits non-zero. Caught by `try`/`catch`.
 - `@export` — produces a cross-group value. Writes to `__OPS_EXPORTS[VAR]`, or to a FIFO in parallel branches.
 
-The runtime captures the return value (delivered via `@return.out` or an explicit `@return "$(@result.get path)"`) into `__OPS_OUTPUTS[step]` on success. `as` captures read from there. On failure (`@throw`), the error context routes to catch handlers.
+The runtime captures the return value (delivered via `@return.out` or an explicit `@return "$(@result.get path)"`) into `__OPS_OUTPUTS[step]` on success. Binding captures (`@<type> NAME = step()`) read from there. On failure (`@throw`), the error context routes to catch handlers.
 
 ## Implementation
 
-### Build tier (Tier 3 — step modifiers)
+### Build tier
 
-- `token.rs`: keyword recognition for `needs`, `export`, `as`.
-- `ast.rs`: `Step` gains `needs`, `export`, `name`.
-- `parser.rs`: after `)`, parse modifier chain. Multi-line: keep reading while parens are unbalanced.
-- `ir.rs`: `StepIr` — `Bare(String)` | `Full { call, decorators, bindings, ... }`.
-- `lower.rs`: modifiers → object form (bare string when unmodified). `$VAR` in `needs` → `{"var": "VAR"}` inside a dependency decorator.
+- `ast.rs`: `Step` is `path` + `invocation` + `span`; result capture lives on `Binding` (`@<type> NAME = step()`).
+- `parser.rs`: a step parses to path + invocation. Multi-line: keep reading while parens are unbalanced.
+- `ir.rs`: a step lowers to a `call` node — `target`, optional `args`, `source`. A binding adds a `capture`.
+- `lower.rs`: `$VAR` in a block-level `needs` → `{"var": "VAR"}` inside the block's dependency decorator.
 
 ### Behavioral reference
 
@@ -99,11 +97,11 @@ The runtime captures the return value (delivered via `@return.out` or an explici
 
 ### Validation
 
-Bats tests for each modifier, combined modifiers, and multiline invocations.
+Bats tests for bare steps, captured steps, and multiline invocations.
 
 ## Design Decisions
 
-- **`as` captures** are immutable — duplicate `as name` in the same scope is a compile error. Block-scoped: captures inside `if` / `try` / `match` / `with` do not survive their enclosing block. *(Forward design: `as` retires into a unified `@step NAME = step()` capture so all captures read name-first, and `@step` is the value-less handle type for named/drillable/guarded steps; see [step-results.md](step-results.md) §2.)*
+- **Captures** bind a step to a name with `@<type> NAME = step()` — the name-first form. They are immutable: rebinding a name in the same scope is a compile error. Block-scoped: captures inside `if` / `try` / `match` / `with` do not survive their enclosing block. The `@step` handle type covers named/drillable/guarded steps; see [step-results.md](step-results.md) §2.
 - **`export`** is cross-group value sharing via `needs [$VAR]`.
 - **Inline Bash:** `bash { ... }` is an imperative-block-style op for inline shell. Stdout is the return value when assigned: `OK = bash { command }`. Non-zero exit is a failure. Unlike `.op.sh` files, `echo` and `return` are allowed in inline bash — it's the escape hatch where normal bash semantics apply. `@out.type`, `@return.out`, `@throw`, and type constructors are not available in inline bash blocks.
 
@@ -111,12 +109,12 @@ Bats tests for each modifier, combined modifiers, and multiline invocations.
 
 - **env** — file surface, `$UPPER_CASE`
 - **export** — cross-group, `$UPPER_CASE` via `needs`
-- **as** — within group, `$lower.key.path`
+- **capture** — within group, `$lower.key.path` via `@<type> NAME = step()`
 
 ## Caveats
 
-- Modifier order and interaction with control-flow blocks must stay consistent with the scoping rules above.
+- Capture scoping and interaction with control-flow blocks must stay consistent with the rules above.
 
 ## Open questions
 
-- **Parallel `as` captures** (settled): disallowed outside the `parallel` call. Captures are only valid on individual steps, not on the parallel group itself.
+- **Parallel captures** (settled): disallowed outside the `parallel` call. Captures are only valid on individual steps, not on the parallel group itself.

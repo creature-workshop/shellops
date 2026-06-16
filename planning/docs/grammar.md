@@ -84,7 +84,7 @@ ErrorField      = ('key' | 'code' | 'message' | 'help' | 'context') ':' Atom
 TypedAssign     = '@' DslType ENV_KEY '=' Step
 ExportAssign    = ENV_KEY '=' Step
 
-Step            = OpPath Invocation StepMods?
+Step            = OpPath Invocation
 
 OpPath          = IDENT ('.' IDENT)*
 Invocation      = '(' ArgList? ')'
@@ -94,10 +94,6 @@ SpreadArg       = '...' '$' IDENT
 PositionalArg   = Atom
 ArgValue        = '{' (ObjKey ':' Atom)* '}' | Atom
 ObjKey          = IDENT | STRING_LIT
-
-StepMods        = (NeedsClause | ExportClause | AsClause)*
-ExportClause    = 'export' ENV_KEY
-AsClause        = 'as' IDENT
 
 InfixExpr       = InfixAtom (INFIX_OP InfixAtom)*
 InfixAtom       = '(' InfixExpr ')' | Step | VarRef | Literal

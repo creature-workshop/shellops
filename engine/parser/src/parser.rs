@@ -547,15 +547,10 @@ impl<'file> Parser<'file> {
 
     self.skip_whitespace();
     let invocation = self.parse_invocation()?;
-    let (needs, wants, export, name) = self.parse_step_modifiers()?;
 
     Ok(ast::Step {
       path,
       invocation,
-      needs,
-      wants,
-      export,
-      name,
       span: self.span_from(start),
     })
   }
@@ -882,111 +877,6 @@ impl<'file> Parser<'file> {
     )
   }
 
-  fn parse_step_modifiers(
-    &mut self,
-  ) -> Result<
-    (
-      Vec<ast::NeedRef>,
-      Vec<ast::NeedRef>,
-      Option<String>,
-      Option<String>,
-    ),
-    OpXError<'file>,
-  > {
-    let mut needs = Vec::new();
-    let mut wants = Vec::new();
-    let mut export = None;
-    let mut name = None;
-
-    loop {
-      self.skip_whitespace();
-      if !self.at(&Kind::Identifier) {
-        break;
-      }
-
-      match self.current.text() {
-        "needs" => needs.extend(self.parse_need_modifier()?),
-        "wants" => wants.extend(self.parse_need_modifier()?),
-        "export" => export = Some(self.parse_named_step_modifier("export name")?),
-        "as" => name = Some(self.parse_named_step_modifier("capture name")?),
-        _ => break,
-      }
-    }
-
-    Ok((needs, wants, export, name))
-  }
-
-  fn parse_need_modifier(&mut self) -> Result<Vec<ast::NeedRef>, OpXError<'file>> {
-    self.advance();
-    self.skip_whitespace();
-    self.expect(&Kind::BracketLeft)?;
-
-    let mut refs = Vec::new();
-    loop {
-      self.skip_trivia();
-      if self.at(&Kind::BracketRight) {
-        self.advance();
-        break;
-      }
-
-      if self.at_eof() {
-        return Err(self.syntax_error(
-          ParserErrorCode::UnexpectedToken,
-          &[
-            ("expected", "BracketRight"),
-            ("got", &format!("{:?}", self.kind())),
-          ],
-        ));
-      }
-
-      refs.push(self.parse_need_ref()?);
-      self.skip_trivia();
-      if self.at(&Kind::Comma) {
-        self.advance();
-      }
-    }
-
-    Ok(refs)
-  }
-
-  fn parse_need_ref(&mut self) -> Result<ast::NeedRef, OpXError<'file>> {
-    match self.kind() {
-      Kind::Dollar => {
-        self.advance();
-        let name = self.expect(&Kind::Identifier)?;
-        Ok(ast::NeedRef::Var(name.text().to_string()))
-      }
-      Kind::At => {
-        self.advance();
-        let name = self.expect(&Kind::Identifier)?;
-        Ok(ast::NeedRef::Pipeline(name.text().to_string()))
-      }
-      Kind::Identifier => Ok(ast::NeedRef::Name(self.advance().text().to_string())),
-      _ => Err(self.syntax_error(
-        ParserErrorCode::ExpectedIdentifier,
-        &[
-          ("expected", "dependency reference"),
-          ("got", &format!("{:?}", self.kind())),
-        ],
-      )),
-    }
-  }
-
-  fn parse_named_step_modifier(&mut self, expected: &str) -> Result<String, OpXError<'file>> {
-    self.advance();
-    self.skip_whitespace();
-    let tok = self.expect(&Kind::Identifier).map_err(|_| {
-      self.syntax_error(
-        ParserErrorCode::ExpectedIdentifier,
-        &[
-          ("expected", expected),
-          ("got", &format!("{:?}", self.kind())),
-        ],
-      )
-    })?;
-    Ok(tok.text().to_string())
-  }
-
   fn parse_comment(&mut self) -> ast::Comment {
     let tok = self.advance();
     let kind = match tok.kind() {
@@ -1055,8 +945,7 @@ mod tests {
   use super::*;
   use ast::{
     ArgAtom, ArgValue, AstSpan, CommentKind, Expr, ExprKind, File, InfixExpr, InfixOp,
-    InvocationArg, InvocationArgKind, NeedRef, ObjectEntry, ObjectKey, PipelineMarker, Statement,
-    TopLevel,
+    InvocationArg, InvocationArgKind, ObjectEntry, ObjectKey, PipelineMarker, Statement, TopLevel,
   };
   use std::path::Path;
 
@@ -1284,114 +1173,9 @@ mod tests {
   }
 
   #[test]
-  fn step_needs_modifier_accepts_commas() {
-    let file = test_parse("@release {\n  bash.shellcheck() needs [lint, test]\n}");
-    let TopLevel::Pipeline(b) = &file.items[0] else {
-      panic!("expected Pipeline");
-    };
-    let Statement::Step(s) = &b.block.body[0] else {
-      panic!("expected Step");
-    };
-
-    assert_eq!(
-      s.needs,
-      vec![
-        NeedRef::Name("lint".to_string()),
-        NeedRef::Name("test".to_string())
-      ]
-    );
-    assert!(s.wants.is_empty());
-  }
-
-  #[test]
-  fn step_needs_modifier_accepts_whitespace_separated_refs() {
-    let file = test_parse("@release {\n  bash.shellcheck() needs [lint test]\n}");
-    let TopLevel::Pipeline(b) = &file.items[0] else {
-      panic!("expected Pipeline");
-    };
-    let Statement::Step(s) = &b.block.body[0] else {
-      panic!("expected Step");
-    };
-
-    assert_eq!(
-      s.needs,
-      vec![
-        NeedRef::Name("lint".to_string()),
-        NeedRef::Name("test".to_string())
-      ]
-    );
-  }
-
-  #[test]
-  fn step_export_modifier() {
-    let file = test_parse("@release {\n  git.bump() export VERSION\n}");
-    let TopLevel::Pipeline(b) = &file.items[0] else {
-      panic!("expected Pipeline");
-    };
-    let Statement::Step(s) = &b.block.body[0] else {
-      panic!("expected Step");
-    };
-
-    assert_eq!(s.export, Some("VERSION".to_string()));
-    assert!(s.name.is_none());
-  }
-
-  #[test]
-  fn step_as_modifier() {
-    let file = test_parse("@release {\n  git.config() as configure\n}");
-    let TopLevel::Pipeline(b) = &file.items[0] else {
-      panic!("expected Pipeline");
-    };
-    let Statement::Step(s) = &b.block.body[0] else {
-      panic!("expected Step");
-    };
-
-    assert_eq!(s.name, Some("configure".to_string()));
-    assert!(s.export.is_none());
-  }
-
-  #[test]
-  fn step_wants_modifier_accepts_all_need_ref_forms() {
-    let file = test_parse("@release {\n  deploy() wants [cache, $VERSION, @remote-deploy]\n}");
-    let TopLevel::Pipeline(b) = &file.items[0] else {
-      panic!("expected Pipeline");
-    };
-    let Statement::Step(s) = &b.block.body[0] else {
-      panic!("expected Step");
-    };
-
-    assert_eq!(
-      s.wants,
-      vec![
-        NeedRef::Name("cache".to_string()),
-        NeedRef::Var("VERSION".to_string()),
-        NeedRef::Pipeline("remote-deploy".to_string())
-      ]
-    );
-    assert!(s.needs.is_empty());
-  }
-
-  #[test]
-  fn step_combined_modifiers() {
-    let file =
-      test_parse("@release {\n  git.bump() needs [sync] wants [notify] export VERSION as bump\n}");
-    let TopLevel::Pipeline(b) = &file.items[0] else {
-      panic!("expected Pipeline");
-    };
-    let Statement::Step(s) = &b.block.body[0] else {
-      panic!("expected Step");
-    };
-
-    assert_eq!(s.needs, vec![NeedRef::Name("sync".to_string())]);
-    assert_eq!(s.wants, vec![NeedRef::Name("notify".to_string())]);
-    assert_eq!(s.export, Some("VERSION".to_string()));
-    assert_eq!(s.name, Some("bump".to_string()));
-  }
-
-  #[test]
-  fn step_multiline_invocation_then_modifier() {
+  fn step_multiline_invocation() {
     let file = test_parse(
-      "@release {\n  bash.coverage(\n    threshold: 80,\n    overrides: { foo: 50 }\n  ) needs [lint]\n}",
+      "@release {\n  bash.coverage(\n    threshold: 80,\n    overrides: { foo: 50 }\n  )\n}",
     );
     let TopLevel::Pipeline(b) = &file.items[0] else {
       panic!("expected Pipeline");
@@ -1402,7 +1186,6 @@ mod tests {
 
     assert_eq!(s.path, vec!["bash", "coverage"]);
     assert_eq!(s.invocation.args.len(), 2);
-    assert_eq!(s.needs, vec![NeedRef::Name("lint".to_string())]);
     assert_eq!(b.block.body.len(), 1);
   }
 
@@ -1505,19 +1288,6 @@ mod tests {
     assert_eq!(binding.name, "BRANCH");
     assert_eq!(binding.step.path, vec!["git", "current-branch"]);
     assert!(binding.step.invocation.args.is_empty());
-  }
-
-  #[test]
-  fn binding_step_keeps_modifiers() {
-    let file = test_parse("@release {\n  @string V = git.bump() needs [sync]\n}");
-    let TopLevel::Pipeline(b) = &file.items[0] else {
-      panic!("expected Pipeline");
-    };
-    let Statement::Binding(binding) = &b.block.body[0] else {
-      panic!("expected Binding");
-    };
-
-    assert_eq!(binding.step.needs, vec![NeedRef::Name("sync".to_string())]);
   }
 
   #[test]
