@@ -6,7 +6,7 @@ use ast::{Binding, Branch, Case, Expr, ImperBlock, PipelineDecl, PipelineMarker,
 
 use super::Lowerer;
 use super::args::call_args;
-use super::helpers::{insert_before_source, lower_need_refs, safety_marker_name};
+use super::helpers::{insert_before_source, safety_marker_name};
 use super::sourcemap::StatementIndex;
 
 impl Lowerer {
@@ -108,25 +108,13 @@ impl Lowerer {
     items
   }
 
-  /// The canonical `call` node: a `target`, optional `args`, dependency and
-  /// binding modifiers, and a `source` link to `map_name`.
+  /// The canonical `call` node: a `target`, optional `args`, and a `source`
+  /// link to `map_name`. A binding's `capture` is inserted by its caller.
   fn lower_call(&self, step: &Step, map_name: &str) -> Node {
     let mut payload = vec![Node::string("target", step.qualified_name()).into_item()];
 
     if let Some(args) = call_args(step) {
       payload.push(args.into_item());
-    }
-    if let Some(need) = lower_need_refs("need", &step.needs) {
-      payload.push(need.into_item());
-    }
-    if let Some(want) = lower_need_refs("want", &step.wants) {
-      payload.push(want.into_item());
-    }
-    if let Some(export) = &step.export {
-      payload.push(Node::string("export", export.clone()).into_item());
-    }
-    if let Some(name) = &step.name {
-      payload.push(Node::string("capture", name.clone()).into_item());
     }
     payload.push(self.source_link(map_name).into_item());
     Node::composite("call", payload)

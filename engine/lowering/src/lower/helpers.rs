@@ -20,27 +20,6 @@ pub(super) fn pipelines(file: &File) -> impl Iterator<Item = &PipelineDecl> {
   })
 }
 
-/// Build a `need`/`want` node from dependency refs, or `None` when empty.
-pub(super) fn lower_need_refs(role: &'static str, refs: &[ast::NeedRef]) -> Option<Node> {
-  if refs.is_empty() {
-    return None;
-  }
-  let items = refs
-    .iter()
-    .map(|need| need_ref_node(need).into_item())
-    .collect();
-  Some(Node::composite(role, items))
-}
-
-/// One dependency ref: `var`, `pipeline`, or a bare named ref.
-fn need_ref_node(need: &ast::NeedRef) -> Node {
-  match need {
-    ast::NeedRef::Var(name) => Node::string("var", name.clone()),
-    ast::NeedRef::Pipeline(name) => Node::string("pipeline", name.clone()),
-    ast::NeedRef::Name(name) => Node::string("pipeline", name.clone()),
-  }
-}
-
 /// A `span` node carrying `start`/`end` `[line, column, byte]` tuples.
 ///
 /// The AST span tracks line/column but not byte offsets, so byte is emitted as

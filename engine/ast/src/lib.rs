@@ -85,10 +85,6 @@ pub struct Step {
   /// The fully modeled `( ArgList? )` call. An empty `()` is an `Invocation`
   /// with no args — the opaque balanced-paren blob is gone.
   pub invocation: Invocation,
-  pub needs: Vec<NeedRef>,
-  pub wants: Vec<NeedRef>,
-  pub export: Option<String>,
-  pub name: Option<String>,
   pub span: AstSpan,
 }
 
@@ -217,13 +213,6 @@ pub struct InfixExpr {
 #[derive(Debug, Clone, PartialEq)]
 pub enum InfixOp {
   Eq,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub enum NeedRef {
-  Var(String),
-  Pipeline(String),
-  Name(String),
 }
 
 #[derive(Debug, Clone)]

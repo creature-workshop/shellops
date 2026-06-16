@@ -1,6 +1,0 @@
-@ci {
-  git.fetch() as fetch
-  git.bump() needs [fetch] export VERSION
-  bash.bats() wants [$VERSION] needs [@sync]
-  bash.shellcheck() needs [lint-prep, fetch] as shellcheck
-}
