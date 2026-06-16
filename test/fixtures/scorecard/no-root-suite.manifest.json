@@ -1,17 +1,16 @@
 {
   "$comment": "A layout-less suite: the unit suite names a runner but no root, so orphan detection has no file universe to scan and skips it. spec/loose_spec.sh exists and is in no area's tests, yet is NOT reported as an orphan precisely because the suite has no root. Everything is mapped, so ready is true.",
-  "areas": {
-    "source": "src",
-    "depth": 1,
+  "testing": {
     "suites": {
       "unit": {
         "runner": "shellspec"
       }
     },
-    "overrides": {
-      "parser": { "paths": ["src/parser"], "tests": { "unit": ["spec/parser_spec.sh"] } },
-      "specs": { "paths": ["spec"], "tests": {} },
-      "docs": { "paths": ["manifest.json", "README.md"], "tests": {} }
+    "areas": {
+      "parser": { "source": "src/parser", "tests": { "unit": ["spec/parser_spec.sh"] } },
+      "specs": { "source": "spec", "tests": {} },
+      "docs": { "source": "manifest.json", "tests": {} },
+      "readme": { "source": "README.md", "tests": {} }
     }
   }
 }

@@ -1,8 +1,6 @@
 {
   "$comment": "The ready parser project plus a 'renderer' area pointing at src/renderer, which does not exist on disk -- the scorecard flags it under missing_paths and the ready verdict drops to false.",
-  "areas": {
-    "source": "src",
-    "depth": 1,
+  "testing": {
     "suites": {
       "unit": {
         "runner": "shellspec",
@@ -10,21 +8,25 @@
         "glob": "*_spec.sh"
       }
     },
-    "overrides": {
+    "areas": {
       "parser": {
-        "paths": ["src/parser"],
+        "source": "src/parser",
         "tests": { "unit": ["spec/parser_spec.sh"] }
       },
       "specs": {
-        "paths": ["spec"],
+        "source": "spec",
         "tests": {}
       },
       "docs": {
-        "paths": ["manifest.json", "README.md"],
+        "source": "manifest.json",
+        "tests": {}
+      },
+      "readme": {
+        "source": "README.md",
         "tests": {}
       },
       "renderer": {
-        "paths": ["src/renderer"],
+        "source": "src/renderer",
         "tests": {}
       }
     }

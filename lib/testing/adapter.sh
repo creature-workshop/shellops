@@ -192,7 +192,7 @@ testing_runner_strategies() {
 
 :<<'DOC'
 Composes the registered runners' suite-config fragments into ONE discriminated-
-union JSON Schema document for the manifest's `areas.suites` entries.
+union JSON Schema document for the manifest's `testing.suites` entries.
 
 Each suite value must be an object carrying a `runner` drawn from the registered
 runners (a base-layer enum, so an unknown runner yields a clean error) and must
@@ -236,7 +236,7 @@ __testing_adapter__collect_fragment() {
 }
 
 :<<'DOC'
-Validates a manifest `areas.suites` object against the composed schema (the
+Validates a manifest `testing.suites` object against the composed schema (the
 registered-runner universe is the source of truth). Returns 0 when valid, 1 with
 a diagnostic on stderr otherwise.
 

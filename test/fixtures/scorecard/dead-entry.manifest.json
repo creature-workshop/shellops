@@ -1,8 +1,6 @@
 {
   "$comment": "The ready parser project, but parser declares an extra explicit test spec/missing_spec.sh that does not exist on disk -- the scorecard flags it under dead_tests and the ready verdict drops to false.",
-  "areas": {
-    "source": "src",
-    "depth": 1,
+  "testing": {
     "suites": {
       "unit": {
         "runner": "shellspec",
@@ -10,17 +8,21 @@
         "glob": "*_spec.sh"
       }
     },
-    "overrides": {
+    "areas": {
       "parser": {
-        "paths": ["src/parser"],
+        "source": "src/parser",
         "tests": { "unit": ["spec/parser_spec.sh", "spec/missing_spec.sh"] }
       },
       "specs": {
-        "paths": ["spec"],
+        "source": "spec",
         "tests": {}
       },
       "docs": {
-        "paths": ["manifest.json", "README.md"],
+        "source": "manifest.json",
+        "tests": {}
+      },
+      "readme": {
+        "source": "README.md",
         "tests": {}
       }
     }

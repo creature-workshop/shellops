@@ -1,8 +1,6 @@
 {
   "$comment": "The same parser project, mapped incompletely: only the 'parser' area exists. The spec/ tree and the top-level manifest are unmapped, and spec/lexer_spec.sh is an orphan -- a spec under the suite root that no area would ever select, because nobody mapped a 'lexer' area for it. The scorecard's ready verdict should be false.",
-  "areas": {
-    "source": "src",
-    "depth": 1,
+  "testing": {
     "suites": {
       "unit": {
         "runner": "shellspec",
@@ -10,9 +8,9 @@
         "glob": "*_spec.sh"
       }
     },
-    "overrides": {
+    "areas": {
       "parser": {
-        "paths": ["src/parser"],
+        "source": "src/parser",
         "tests": { "unit": ["spec/parser_spec.sh"] }
       }
     }

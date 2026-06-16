@@ -15,13 +15,6 @@ write_manifest() {
   echo "$1" > "$TEST_PROJ/manifest.json"
 }
 
-create_source_area() {
-  local name="$1"
-
-  mkdir -p "$TEST_PROJ/src/$name"
-  touch "$TEST_PROJ/src/$name/$name.sh"
-}
-
 # ==========================================================================
 # merged_labels: backwards compatibility
 # ==========================================================================
@@ -206,10 +199,8 @@ create_source_area() {
 # merged_labels: computed areas integration (OPS-66)
 # ==========================================================================
 
-@test "merged_labels: injects computed areas from filesystem when areas config present" {
-  create_source_area parser
-  create_source_area lexer
-  write_manifest '{"areas":{"source":"src","depth":1},"labels":{}}'
+@test "merged_labels: injects computed areas from explicit testing config" {
+  write_manifest '{"testing":{"areas":{"parser":{"source":"src/parser"},"lexer":{"source":"src/lexer"}}},"labels":{}}'
 
   run merged_labels
   assert_success
@@ -220,8 +211,7 @@ create_source_area() {
 }
 
 @test "merged_labels: computed areas union with manual area items" {
-  create_source_area parser
-  write_manifest '{"areas":{"source":"src","depth":1},"labels":{"area":{"docs":"Documentation"}}}'
+  write_manifest '{"testing":{"areas":{"parser":{"source":"src/parser"}}},"labels":{"area":{"docs":"Documentation"}}}'
 
   run merged_labels
   assert_success
@@ -236,8 +226,7 @@ create_source_area() {
 }
 
 @test "merged_labels: computed areas win on conflict with manual items" {
-  create_source_area parser
-  write_manifest '{"areas":{"source":"src","depth":1},"labels":{"area":{"parser":"Old description"}}}'
+  write_manifest '{"testing":{"areas":{"parser":{"source":"src/parser"}}},"labels":{"area":{"parser":"Old description"}}}'
 
   run merged_labels
   assert_success
@@ -268,8 +257,7 @@ create_source_area() {
 }
 
 @test "merged_labels: areas config preserves area base color" {
-  create_source_area parser
-  write_manifest '{"areas":{"source":"src","depth":1}}'
+  write_manifest '{"testing":{"areas":{"parser":{"source":"src/parser"}}}}'
 
   run merged_labels
   assert_success
@@ -279,9 +267,8 @@ create_source_area() {
   assert_equal "$color" "#4477aa"
 }
 
-@test "merged_labels: areas with overrides adds virtual areas" {
-  create_source_area parser
-  write_manifest '{"areas":{"source":"src","depth":1,"overrides":{"dispatchers":{"paths":["shell/ops"],"tests":[]}}}}'
+@test "merged_labels: virtual areas (source null) get a virtual description" {
+  write_manifest '{"testing":{"areas":{"dispatchers":{"source":"shell/ops"},"parser":{"source":null}}}}'
 
   run merged_labels
   assert_success
@@ -292,5 +279,5 @@ create_source_area() {
 
   local parser_desc
   parser_desc="$(jq -r '.area.items.parser' <<< "$output")"
-  [[ "$parser_desc" == *"src/parser"* ]]
+  assert_equal "$parser_desc" "Virtual area (no source path)"
 }

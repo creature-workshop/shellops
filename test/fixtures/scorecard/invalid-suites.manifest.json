@@ -1,8 +1,6 @@
 {
-  "$comment": "The ready parser project with an unknown field on the suite -- the areas.suites config fails schema validation and the scorecard returns non-zero. (Targeted test; no golden.)",
-  "areas": {
-    "source": "src",
-    "depth": 1,
+  "$comment": "The ready parser project with an unknown field on the suite -- the testing.suites config fails schema validation and the scorecard returns non-zero. (Targeted test; no golden.)",
+  "testing": {
     "suites": {
       "unit": {
         "runner": "shellspec",
@@ -11,17 +9,21 @@
         "bogus": true
       }
     },
-    "overrides": {
+    "areas": {
       "parser": {
-        "paths": ["src/parser"],
+        "source": "src/parser",
         "tests": { "unit": ["spec/parser_spec.sh"] }
       },
       "specs": {
-        "paths": ["spec"],
+        "source": "spec",
         "tests": {}
       },
       "docs": {
-        "paths": ["manifest.json", "README.md"],
+        "source": "manifest.json",
+        "tests": {}
+      },
+      "readme": {
+        "source": "README.md",
         "tests": {}
       }
     }

@@ -62,25 +62,25 @@ runner. The overall exit code is non-zero if any suite failed.
 
   area_names  [<area>, ...]  bare area names (e.g. from testing_areas_from_labels)
 
-Reads the areas config from the manifest. With no areas config, or no impacted
-tests for the named areas, this is a clean no-op (logs and returns 0) so a repo
-without a TIA `areas` block never fails the job. Areas, suites, and the resolver
-derive .tests from the filesystem before selection, so explicit test overrides
-and filesystem-derived tests both count.
+Reads the testing config from the manifest. With no testing config, or no
+impacted tests for the named areas, this is a clean no-op (logs and returns 0) so
+a repo without a TIA `testing` block never fails the job. Areas declare their own
+sources; the resolver derives .tests from the filesystem before selection, so
+explicit test overrides and filesystem-derived tests both count.
 
 Usage: testing_run_impacted "$area_names"
 DOC
 testing_run_impacted() {
   __testing_dispatch__run_impacted__config="$(load_areas_config)"
   if ! @defined "$__testing_dispatch__run_impacted__config"; then
-    log "testing/dispatch: no areas config in manifest; nothing to run."
+    log "testing/dispatch: no testing config in manifest; nothing to run."
     return 0
   fi
 
   __testing_dispatch__run_impacted__suites="$(@get "$__testing_dispatch__run_impacted__config" '.suites' "$(@obj)")"
 
   if ! testing_validate_suites "$__testing_dispatch__run_impacted__suites"; then
-    error "testing/dispatch: invalid areas.suites config (see schema errors above)."
+    error "testing/dispatch: invalid testing.suites config (see schema errors above)."
     return 1
   fi
 

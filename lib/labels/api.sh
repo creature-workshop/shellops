@@ -36,7 +36,7 @@ __labels_api__BASE_FILE="$SHELLOPS_DIR/schema/labels.base.json"
 :<<'DOC'
 Returns the fully merged label set as a JSON object.
 
-When the manifest defines an "areas" config, computed area labels are injected
+When the manifest defines a "testing" config, computed area labels are injected
 into the repo labels before merging. Computed areas are unioned with any
 manually declared area items (computed wins on conflict).
 

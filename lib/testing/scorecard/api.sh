@@ -67,7 +67,7 @@ __scorecard__report() {
 }
 
 :<<'DOC'
-The report for a repo with no areas config -- nothing to score.
+The report for a repo with no testing config -- nothing to score.
 DOC
 __scorecard__unconfigured_report() {
   @obj '.configured' false
@@ -163,8 +163,8 @@ __scorecard__summary_block() {
 
 :<<'DOC'
 Builds the full scorecard for $PROJ as a JSON struct (see the constructors
-above for the shape). A repo with no `areas` block yields
-{"configured": false}. Returns 1 when the manifest's areas.suites config
+above for the shape). A repo with no `testing` block yields
+{"configured": false}. Returns 1 when the manifest's testing.suites config
 fails schema validation.
 
 Usage: testing_scorecard
@@ -178,7 +178,7 @@ testing_scorecard() {
 
   __scorecard__suites_cfg="$(@get "$__scorecard__config" '.suites' "$(@obj)")"
   if ! testing_validate_suites "$__scorecard__suites_cfg"; then
-    error "testing/scorecard: invalid areas.suites config (see schema errors above)."
+    error "testing/scorecard: invalid testing.suites config (see schema errors above)."
     return 1
   fi
   __scorecard__suites="$(testing_effective_suites "$__scorecard__suites_cfg")"
@@ -216,7 +216,7 @@ Usage: testing_scorecard_render "$scorecard"
 DOC
 testing_scorecard_render() {
   if [ "$(@get "$1" '.configured' 'false')" != "true" ]; then
-    log "testing scorecard: no areas config in manifest.json -- nothing to score."
+    log "testing scorecard: no testing config in manifest.json -- nothing to score."
     return 0
   fi
 

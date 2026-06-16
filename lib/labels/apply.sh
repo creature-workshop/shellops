@@ -73,7 +73,7 @@ and which to remove so the MR's area/* labels match the diff.
   changed_paths [<file>, ...]  paths relative to the repo root
 
 Returns {"add": [<label>, ...], "remove": [<label>, ...]}. When the repo has no
-areas config (or the scan yields nothing) both lists are empty, so applying the
+testing config (or it declares no areas) both lists are empty, so applying the
 plan is a no-op.
 
 Usage: labels_plan "$changed_paths"

@@ -1,7 +1,7 @@
 {
   "areas": [
     {
-      "full_suite": false,
+      "full_suite": true,
       "name": "parser",
       "paths": [
         "src/parser"

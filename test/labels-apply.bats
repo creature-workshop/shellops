@@ -24,13 +24,17 @@ make_file() {
   touch "$TEST_PROJ/$path"
 }
 
-# A repo whose lib/ holds two areas (alpha, beta), discovered by a depth-1 scan.
+# A repo with two explicitly declared areas (alpha, beta), each rooted at its
+# own source path under lib/.
 make_two_area_proj() {
   setup_proj
   make_file "lib/alpha/one.sh"
   make_file "lib/beta/two.sh"
   cat > "$TEST_PROJ/manifest.json" <<'JSON'
-{ "areas": { "source": "lib", "depth": 1 } }
+{ "testing": { "areas": {
+  "alpha": { "source": "lib/alpha" },
+  "beta":  { "source": "lib/beta" }
+} } }
 JSON
 }
 

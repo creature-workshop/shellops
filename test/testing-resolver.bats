@@ -55,6 +55,15 @@ make_file() {
   assert_output '["structs"]'
 }
 
+@test "areas_for_paths: a nested area wins by its dotted name over its parent" {
+  local areas='{"engine":{"paths":["engine"]},"engine.parser":{"paths":["engine/parser"]}}'
+  local changed='["engine/parser/lex.sh"]'
+
+  run testing_areas_for_paths "$areas" "$changed"
+  assert_success
+  assert_output '["engine.parser"]'
+}
+
 @test "areas_for_paths: unions and sorts area names across files" {
   local areas='{"lib":{"paths":["lib"]},"cli":{"paths":["cli"]}}'
   local changed='["cli/run.sh","lib/foo.sh"]'
@@ -93,6 +102,15 @@ make_file() {
   run testing_tests_for_areas "$areas" "$names"
   assert_success
   assert_equal "$(jq -c '.bats' <<< "$output")" '["test/a.bats","test/b.bats"]'
+}
+
+@test "tests_for_areas: selects by dotted area name" {
+  local areas='{"engine":{"tests":{"bats":["test/engine.bats"]}},"engine.parser":{"tests":{"bats":["test/parser.bats"]}}}'
+  local names='["engine.parser"]'
+
+  run testing_tests_for_areas "$areas" "$names"
+  assert_success
+  assert_output '{"bats":["test/parser.bats"]}'
 }
 
 @test "tests_for_areas: groups files by suite" {

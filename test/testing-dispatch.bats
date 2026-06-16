@@ -198,7 +198,8 @@ __stub_suite_schema() {
   make_file "lib/alpha/one.sh"
   make_file "test/one.bats"
   cat > "$TEST_PROJ/manifest.json" <<'JSON'
-{ "areas": { "source": "lib", "depth": 1,
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" } },
   "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
 JSON
 
@@ -212,7 +213,8 @@ JSON
   make_file "lib/alpha/one.sh"
   make_file "test/one.bats"
   cat > "$TEST_PROJ/manifest.json" <<'JSON'
-{ "areas": { "source": "lib", "depth": 1,
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" } },
   "suites": { "unit": { "runner": "ddd" } } } }
 JSON
 
@@ -226,7 +228,8 @@ JSON
   make_file "lib/alpha/one.sh"
   make_file "spec/one.bats"
   cat > "$TEST_PROJ/manifest.json" <<'JSON'
-{ "areas": { "source": "lib", "depth": 1,
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" } },
   "suites": { "unit": { "runner": "ddd", "root": "spec" } } } }
 JSON
 
@@ -239,22 +242,23 @@ JSON
   setup_proj
   make_file "lib/alpha/one.sh"
   cat > "$TEST_PROJ/manifest.json" <<'JSON'
-{ "areas": { "source": "lib", "depth": 1,
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" } },
   "suites": { "unit": { "runner": "ghost" } } } }
 JSON
 
   run testing_run_impacted '["alpha"]'
   assert_failure
-  assert_output --partial "invalid areas.suites config"
+  assert_output --partial "invalid testing.suites config"
 }
 
-@test "run_impacted: no areas config is a clean no-op" {
+@test "run_impacted: no testing config is a clean no-op" {
   setup_proj
   echo '{}' > "$TEST_PROJ/manifest.json"
 
   run testing_run_impacted '["alpha"]'
   assert_success
-  assert_output --partial "no areas config"
+  assert_output --partial "no testing config"
   [ ! -f "$AAA_LOG" ]
 }
 
@@ -262,7 +266,8 @@ JSON
   setup_proj
   make_file "lib/alpha/one.sh"
   cat > "$TEST_PROJ/manifest.json" <<'JSON'
-{ "areas": { "source": "lib", "depth": 1,
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" } },
   "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
 JSON
 
@@ -270,4 +275,20 @@ JSON
   assert_success
   assert_output --partial "no impacted tests"
   [ ! -f "$AAA_LOG" ]
+}
+
+@test "run_impacted: a nested area resolves by its dotted name" {
+  setup_proj
+  make_file "lib/alpha/beta/two.sh"
+  make_file "test/two.bats"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha",
+    "areas": { "beta": { "source": "lib/alpha/beta" } } } },
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
+JSON
+
+  run testing_run_impacted "$(testing_areas_from_labels '["area/alpha.beta"]')"
+  assert_success
+  assert_equal "$(cat "$AAA_LOG")" "test/two.bats"
 }

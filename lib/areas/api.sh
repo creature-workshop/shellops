@@ -1,34 +1,30 @@
 #!/bin/sh
 
 :<<'DOC'
-API for filesystem-driven area label generation.
+API for the manifest "testing" block: the explicit, nested area tree that drives
+area-label generation and test selection.
 
-Scans a repo's source directory tree and produces area definitions that feed
-into the label taxonomy. Optionally merges with manual overrides from
-manifest.json's "areas.overrides" block.
-
-Designed to replace hand-maintained labels.area items with auto-discovered
-directory-based areas, while still supporting virtual areas (overrides that
-don't map to a physical directory).
+Each area declares its own `source` path (repo-relative) and may nest sub-areas
+under `areas`. compute_areas flattens that tree to a flat map keyed by the
+area's dotted name (parent.child), resolving inheritance top-down: a child
+inherits its parent's full_suite and coverage unless it overrides them. The
+output feeds the label taxonomy (areas_to_label_items), the resolver, and the
+scorecard. There is no filesystem scan -- areas are authored explicitly.
 DOC
 
-import "$SHELLOPS_DIR/lib/string/api.sh"
-
-__areas_api__EMPTY_AREAS='{}'
-
 :<<'DOC'
-Loads the areas config from manifest.json. Returns the JSON object or "null".
+Loads the testing config from manifest.json. Returns the JSON object or "null".
 
 Usage: load_areas_config
 DOC
 load_areas_config() {
   __load_areas_config__manifest="$(cat "$PROJ/manifest.json")"
-  __load_areas_config__config="$(@get "$__load_areas_config__manifest" '.areas' 'null')"
+  __load_areas_config__config="$(@get "$__load_areas_config__manifest" '.testing' 'null')"
   @compact "$__load_areas_config__config"
 }
 
 :<<'DOC'
-Returns true (0) if the manifest has an areas config block.
+Returns true (0) if the manifest has a testing config block.
 
 Usage: has_areas_config
 DOC
@@ -36,316 +32,187 @@ has_areas_config() {
   @defined "$(load_areas_config)"
 }
 
-# ── Scanning ──────────────────────────────────────────────────────────
+# ── Flattening + inheritance ──────────────────────────────────────────
 
 :<<'DOC'
-Scans directories under a source path up to the given depth.
+Computes the canonical area set from a manifest testing config.
 
-Returns a JSON object keyed by area name (directory basename) with default
-metadata: {"paths": ["<relative_path>"], "tests": []}.
+Reads testing.areas (the explicit nested tree) and testing.coverage (the default
+gate), flattens the tree to a flat map keyed by dotted area name, and resolves
+inheritance. Each emitted area carries: paths (a one-element list of its source,
+or empty for a virtual area), tests (suite-keyed test globs), full_suite (a
+bool), and coverage (min and mode, present only when an effective gate exists).
 
-Usage: scan_areas "$source" "$depth"
-DOC
-scan_areas() {
-  if ! __areas_api__is_scan_enabled "$1" "$2"; then
-    echo "$__areas_api__EMPTY_AREAS"
-    return
-  fi
-
-  __scan_areas__base_dir="$(__areas_api__resolve_source "$1")"
-  __areas_api__scan_at_depth "$__scan_areas__base_dir" "$2"
-}
-
-__areas_api__is_scan_enabled() {
-  if [ -z "$1" ] || [ "$1" = "null" ]; then
-    return 1
-  fi
-
-  case "$2" in
-    *[!0-9]*|'') return 1 ;;
-  esac
-
-  if [ "$2" -lt 1 ]; then
-    return 1
-  fi
-
-  [ -d "$(__areas_api__resolve_source "$1")" ]
-}
-
-__areas_api__resolve_source() {
-  case "$1" in
-    /*) echo "$1" ;;
-    *)  echo "$PROJ/$1" ;;
-  esac
-}
-
-__areas_api__scan_at_depth() {
-  __areas_api__scan_at_depth__dir_paths="$(__areas_api__dir_paths_at_depth "$1" "$2")"
-  @reduce __areas_api__add_scanned_area "$__areas_api__scan_at_depth__dir_paths" '{}' "$__areas_api__scan_at_depth__dir_paths"
-}
-
-__areas_api__dir_paths_at_depth() {
-  __areas_api__dir_paths_at_depth__paths="$(__areas_api__walk_dirs "$1" "$2" 0 | sort)"
-  @split "$__areas_api__dir_paths_at_depth__paths"
-}
-
-__areas_api__walk_dirs() {
-  __areas_api__walk_dirs__dir_path="$1"
-  __areas_api__walk_dirs__target_depth="$2"
-  __areas_api__walk_dirs__current_depth="$3"
-
-  if [ "$__areas_api__walk_dirs__current_depth" -eq "$__areas_api__walk_dirs__target_depth" ]; then
-    if ! __areas_api__has_scannable_file "$__areas_api__walk_dirs__dir_path"; then
-      return
-    fi
-
-    echo "$__areas_api__walk_dirs__dir_path"
-    return
-  fi
-
-  @foreach __areas_api__walk_child_dir \
-    "$(__areas_api__child_dirs "$__areas_api__walk_dirs__dir_path")" \
-    "$__areas_api__walk_dirs__target_depth" \
-    "$((__areas_api__walk_dirs__current_depth + 1))"
-}
-
-__areas_api__walk_child_dir() {
-  __areas_api__walk_child_dir__child_dir="$(@unwrap "$1")"
-  if __areas_api__should_skip_dir "$__areas_api__walk_child_dir__child_dir"; then
-    return 0
-  fi
-
-  __areas_api__walk_dirs "$__areas_api__walk_child_dir__child_dir" "$2" "$3"
-}
-
-__areas_api__has_scannable_file() {
-  __areas_api__has_scannable_file__file="$(@find __areas_api__file_is_scannable "$(__areas_api__child_files "$1")")"
-  if @defined "$__areas_api__has_scannable_file__file"; then
-    return 0
-  fi
-
-  __areas_api__has_scannable_file__dir="$(@find __areas_api__dir_contains_scannable_file "$(__areas_api__child_dirs "$1")")"
-  @defined "$__areas_api__has_scannable_file__dir"
-}
-
-__areas_api__file_is_scannable() {
-  ! __areas_api__should_skip_file "$(@unwrap "$1")"
-}
-
-__areas_api__dir_contains_scannable_file() {
-  __areas_api__dir_contains_scannable_file__child_dir="$(@unwrap "$1")"
-  if __areas_api__should_skip_dir "$__areas_api__dir_contains_scannable_file__child_dir"; then
-    return 1
-  fi
-
-  __areas_api__has_scannable_file "$__areas_api__dir_contains_scannable_file__child_dir"
-}
-
-__areas_api__child_dirs() {
-  __areas_api__child_paths "$1" d
-}
-
-__areas_api__child_files() {
-  __areas_api__child_paths "$1" f
-}
-
-__areas_api__child_paths() {
-  __areas_api__child_paths__paths="$(find "$1" -mindepth 1 -maxdepth 1 -type "$2" -print | sort)"
-  @split "$__areas_api__child_paths__paths"
-}
-
-__areas_api__should_skip_dir() {
-  case "$(basename "$1")" in
-    .*) return 0 ;;
-  esac
-
-  __areas_api__is_git_ignored_dir "$1"
-}
-
-__areas_api__should_skip_file() {
-  case "$(basename "$1")" in
-    .*) return 0 ;;
-  esac
-
-  __areas_api__is_git_ignored_path "$1"
-}
-
-__areas_api__is_git_ignored_dir() {
-  case "$1" in
-    "$PROJ"/*) ;;
-    *) return 1 ;;
-  esac
-
-  __areas_api__is_git_ignored_dir__rel_path="$(__areas_api__relative_path "$1" "$PROJ")"
-  __areas_api__is_git_ignored_path "$1" ||
-  git -C "$PROJ" check-ignore -q -- "$__areas_api__is_git_ignored_dir__rel_path/" 2>/dev/null
-}
-
-__areas_api__is_git_ignored_path() {
-  case "$1" in
-    "$PROJ"/*) ;;
-    *) return 1 ;;
-  esac
-
-  __areas_api__is_git_ignored_path__rel_path="$(__areas_api__relative_path "$1" "$PROJ")"
-  git -C "$PROJ" check-ignore -q -- "$__areas_api__is_git_ignored_path__rel_path" 2>/dev/null
-}
-
-__areas_api__add_scanned_area() {
-  __areas_api__add_scanned_area__dir_path="$(@unwrap "$2")"
-  __areas_api__add_scanned_area__name="$(__areas_api__area_name "$__areas_api__add_scanned_area__dir_path" "$3")"
-  __areas_api__add_scanned_area__rel_path="$(__areas_api__relative_path "$__areas_api__add_scanned_area__dir_path" "$PROJ")"
-
-  __areas_api__add_scanned_area__area_entry="$(@set '{}' \
-    '.paths' "[\"$__areas_api__add_scanned_area__rel_path\"]" \
-    '.tests' '[]')"
-
-  @set "$1" ".\"$__areas_api__add_scanned_area__name\"" "$__areas_api__add_scanned_area__area_entry"
-}
-
-__areas_api__area_name() {
-  __areas_api__area_name__rel_path="$(__areas_api__relative_path "$1" "$PROJ")"
-  __areas_api__area_name__part_count="$(__areas_api__path_part_count "$__areas_api__area_name__rel_path")"
-
-  __areas_api__area_name__suffix_len=1
-  while [ "$__areas_api__area_name__suffix_len" -le "$__areas_api__area_name__part_count" ]; do
-    __areas_api__area_name__candidate="$(__areas_api__path_suffix_name "$__areas_api__area_name__rel_path" "$__areas_api__area_name__suffix_len")"
-    if __areas_api__is_unique_area_name "$__areas_api__area_name__candidate" "$__areas_api__area_name__suffix_len" "$2"; then
-      echo "$__areas_api__area_name__candidate"
-      return
-    fi
-    __areas_api__area_name__suffix_len=$((__areas_api__area_name__suffix_len + 1))
-  done
-
-  string_replace "$__areas_api__area_name__rel_path" "/" "-"
-}
-
-__areas_api__path_part_count() {
-  # Split on '/' via the positional parameters in a subshell so the IFS and
-  # globbing changes stay contained.
-  (
-    IFS='/'
-    set -f
-    # shellcheck disable=SC2086
-    set -- $1
-    echo "$#"
-  )
-}
-
-__areas_api__path_suffix_name() {
-  # Keep the last <suffix_len> path components and join them with '-'
-  # (IFS-driven "$*" join in a subshell).
-  (
-    suffix_len="$2"
-    IFS='/'
-    set -f
-    # shellcheck disable=SC2086
-    set -- $1
-    shift $(( $# - suffix_len ))
-    IFS='-'
-    printf '%s\n' "$*"
-  )
-}
-
-__areas_api__is_unique_area_name() {
-  __areas_api__is_unique_area_name__match_count="$(@reduce __areas_api__count_area_name_match "$3" 0 "$1" "$2")"
-
-  [ "$__areas_api__is_unique_area_name__match_count" -eq 1 ]
-}
-
-__areas_api__count_area_name_match() {
-  __areas_api__count_area_name_match__dir_path="$(@unwrap "$2")"
-  __areas_api__count_area_name_match__rel_path="$(__areas_api__relative_path "$__areas_api__count_area_name_match__dir_path" "$PROJ")"
-  __areas_api__count_area_name_match__other="$(__areas_api__path_suffix_name "$__areas_api__count_area_name_match__rel_path" "$4")"
-
-  if [ "$3" = "$__areas_api__count_area_name_match__other" ]; then
-    echo $(($1 + 1))
-    return
-  fi
-
-  echo "$1"
-}
-
-__areas_api__relative_path() {
-  __areas_api__relative_path__rel="${1#"$2"/}"
-  __areas_api__relative_path__rel="${__areas_api__relative_path__rel#./}"
-  echo "$__areas_api__relative_path__rel"
-}
-
-# ── Override merging ──────────────────────────────────────────────────
-
-:<<'DOC'
-Combines scanned areas with manual overrides from the manifest.
-
-Rules:
-  - Override matches scanned area -> replace paths and tests
-  - Override has no matching scanned area -> add as virtual area
-  - Scanned area with no override -> keep defaults
-
-Usage: merge_area_overrides "$scanned" "$overrides"
-DOC
-merge_area_overrides() {
-  if ! @defined "$2" || [ "$2" = "{}" ]; then
-    echo "$1"
-    return
-  fi
-
-  __merge_area_overrides__entries="$(@entries "$2")"
-  @reduce __areas_api__apply_override "$__merge_area_overrides__entries" "$1"
-}
-
-__areas_api__apply_override() {
-  __areas_api__apply_override__name="$(@get "$2" '.key')"
-  __areas_api__apply_override__value="$(@get "$2" '.value')"
-
-  __areas_api__apply_override__paths="$(@get "$__areas_api__apply_override__value" '.paths' '[]')"
-  __areas_api__apply_override__tests="$(@get "$__areas_api__apply_override__value" '.tests' '[]')"
-
-  __areas_api__apply_override__area_entry="$(@set '{}' '.paths' "$__areas_api__apply_override__paths" '.tests' "$__areas_api__apply_override__tests")"
-  @set "$1" ".\"$__areas_api__apply_override__name\"" "$__areas_api__apply_override__area_entry"
-}
-
-# ── Orchestration ─────────────────────────────────────────────────────
-
-:<<'DOC'
-Computes the canonical area set from a manifest areas config.
-
-Reads source/depth/overrides, runs the scan, merges overrides, and returns
-the final area definitions.
-
-Usage: compute_areas "$areas_config"
+args:
+  $1  The testing config object (from load_areas_config)
 DOC
 compute_areas() {
-  __compute_areas__source="$(@get "$1" '.source')"
-  __compute_areas__depth="$(@get "$1" '.depth')"
-  __compute_areas__overrides="$(@get "$1" '.overrides' 'null')"
+  __compute_areas__areas="$(@get "$1" '.areas' "$(@obj)")"
+  __compute_areas__coverage="$(@get "$1" '.coverage' 'null')"
 
-  if ! __areas_api__is_scan_enabled "$__compute_areas__source" "$__compute_areas__depth"; then
-    echo "$__areas_api__EMPTY_AREAS"
-    return
-  fi
-
-  __compute_areas__scanned="$(scan_areas "$__compute_areas__source" "$__compute_areas__depth")" || return 1
-  merge_area_overrides "$__compute_areas__scanned" "$__compute_areas__overrides"
+  __areas_api__flatten "$__compute_areas__areas" "" "false" "$__compute_areas__coverage"
 }
 
 :<<'DOC'
-Converts a canonical area set into the flat {"name": "description"} format
-that merged_labels() expects for injection into the area category.
+Flattens one level of the area tree into the canonical flat map, recursing into
+each node's sub-areas. Inheritance flows in via the last three args.
 
-Description is auto-generated from the area's paths.
-
-Usage: areas_to_label_items "$canonical_areas"
+args:
+  $1  The areas object at this level (area name to area node)
+  $2  The dotted name prefix ("" at the top level)
+  $3  The inherited full_suite ("true"/"false")
+  $4  The inherited coverage object (or "null")
 DOC
-areas_to_label_items() {
-  __areas_to_label_items__entries="$(@entries "$1")"
-  @reduce __areas_api__area_to_label_item "$__areas_to_label_items__entries" '{}'
+__areas_api__flatten() {
+  @reduce __areas_api__flatten_entry "$(@entries "$1")" "$(@obj)" "$2" "$3" "$4"
 }
 
+:<<'DOC'
+@reduce callback: materializes one area node (with inheritance resolved) into the
+accumulator under its dotted name, then merges in its flattened sub-areas.
+
+args:
+  $1  The accumulator (flat area map)
+  $2  The entry (its key is the area name, its value the area node)
+  $3  The dotted name prefix
+  $4  The inherited full_suite
+  $5  The inherited coverage
+DOC
+__areas_api__flatten_entry() {
+  __areas_api__flatten_entry__acc="$1"
+  __areas_api__flatten_entry__name="$(@get "$2" '.key')"
+  __areas_api__flatten_entry__node="$(@get "$2" '.value')"
+  __areas_api__flatten_entry__prefix="$3"
+
+  if [ -z "$__areas_api__flatten_entry__prefix" ]; then
+    __areas_api__flatten_entry__dotted="$__areas_api__flatten_entry__name"
+  else
+    __areas_api__flatten_entry__dotted="${__areas_api__flatten_entry__prefix}.${__areas_api__flatten_entry__name}"
+  fi
+
+  # Effective full_suite: the node's own value if present, else inherited. The
+  # sentinel default distinguishes an explicit "full_suite": false (an override)
+  # from an absent key (inherit) -- @get alone cannot, and there is no @has.
+  __areas_api__flatten_entry__fs="$(@get "$__areas_api__flatten_entry__node" '.full_suite' '__INHERIT__')"
+  if [ "$__areas_api__flatten_entry__fs" = "__INHERIT__" ]; then
+    __areas_api__flatten_entry__fs="$4"
+  fi
+
+  # Effective coverage: inherited overlaid per-field with the node's own.
+  __areas_api__flatten_entry__own_cov="$(@get "$__areas_api__flatten_entry__node" '.coverage' 'null')"
+  __areas_api__flatten_entry__cov="$(__areas_api__merge_coverage "$5" "$__areas_api__flatten_entry__own_cov")"
+
+  __areas_api__flatten_entry__entry="$(__areas_api__area_entry "$__areas_api__flatten_entry__node" "$__areas_api__flatten_entry__fs" "$__areas_api__flatten_entry__cov")"
+  __areas_api__flatten_entry__acc="$(@set "$__areas_api__flatten_entry__acc" ".\"$__areas_api__flatten_entry__dotted\"" "$__areas_api__flatten_entry__entry")"
+
+  __areas_api__flatten_entry__children="$(@get "$__areas_api__flatten_entry__node" '.areas' 'null')"
+  if @defined "$__areas_api__flatten_entry__children"; then
+    __areas_api__flatten_entry__sub="$(__areas_api__flatten "$__areas_api__flatten_entry__children" "$__areas_api__flatten_entry__dotted" "$__areas_api__flatten_entry__fs" "$__areas_api__flatten_entry__cov")"
+    __areas_api__flatten_entry__acc="$(@merge "$__areas_api__flatten_entry__acc" "$__areas_api__flatten_entry__sub")"
+  fi
+
+  printf '%s' "$__areas_api__flatten_entry__acc"
+}
+
+:<<'DOC'
+Builds one area's canonical entry -- paths, tests, full_suite, and (only when an
+effective gate exists) coverage. The coverage key is omitted for an empty gate.
+
+args:
+  $1  The area node
+  $2  The resolved full_suite ("true"/"false")
+  $3  The resolved coverage object (possibly empty)
+DOC
+__areas_api__area_entry() {
+  __areas_api__area_entry__paths="$(__areas_api__node_paths "$1")"
+  __areas_api__area_entry__tests="$(@get "$1" '.tests' "$(@obj)")"
+  __areas_api__area_entry__entry="$(@obj '.paths' "$__areas_api__area_entry__paths" '.tests' "$__areas_api__area_entry__tests" '.full_suite' "$2")"
+
+  if [ "$3" != "$(@obj)" ]; then
+    __areas_api__area_entry__entry="$(@set "$__areas_api__area_entry__entry" '.coverage' "$3")"
+  fi
+
+  printf '%s' "$__areas_api__area_entry__entry"
+}
+
+:<<'DOC'
+The area's paths array: a one-element source list for a real area, or an empty
+list for a virtual area (source null or absent). The schema forbids an
+empty-string source, so an empty value here always means virtual.
+
+args:
+  $1  The area node
+DOC
+__areas_api__node_paths() {
+  __areas_api__node_paths__source="$(@get "$1" '.source' '')"
+  if [ -z "$__areas_api__node_paths__source" ]; then
+    @arr
+  else
+    @arr "$__areas_api__node_paths__source"
+  fi
+}
+
+:<<'DOC'
+Per-field merge of two coverage objects (inherited overlaid by own): the own
+object's fields win, missing fields fall through to inherited. "null"/absent on
+either side is treated as the empty object, so the result is empty when neither
+declares a gate.
+
+args:
+  $1  The inherited coverage (or "null")
+  $2  The own coverage (or "null")
+DOC
+__areas_api__merge_coverage() {
+  @merge "$(__areas_api__or_empty "$1")" "$(__areas_api__or_empty "$2")"
+}
+
+:<<'DOC'
+Echoes the argument unchanged, or the empty object when it is absent/"null".
+
+args:
+  $1  A struct object or "null"
+DOC
+__areas_api__or_empty() {
+  if [ -z "$1" ] || [ "$1" = "null" ]; then
+    @obj
+  else
+    printf '%s' "$1"
+  fi
+}
+
+# ── Label items ───────────────────────────────────────────────────────
+
+:<<'DOC'
+Converts a canonical area set into the flat name-to-description format that
+merged_labels() expects for injection into the area category. The name is the
+dotted area name (parent.child); the description is auto-generated from the
+area's source path (or marked virtual when it has none).
+
+args:
+  $1  The canonical area set (from compute_areas)
+DOC
+areas_to_label_items() {
+  @reduce __areas_api__area_to_label_item "$(@entries "$1")" '{}'
+}
+
+:<<'DOC'
+@reduce callback: one canonical area entry to a dotted-name to description label
+item.
+
+args:
+  $1  The accumulator (label items object)
+  $2  The entry (its key is the dotted area name, its value the area)
+DOC
 __areas_api__area_to_label_item() {
   __areas_api__area_to_label_item__name="$(@get "$2" '.key')"
   __areas_api__area_to_label_item__paths="$(@get "$2" '.value.paths')"
-  __areas_api__area_to_label_item__description="$(@join "$__areas_api__area_to_label_item__paths" ", ")"
+  __areas_api__area_to_label_item__joined="$(@join "$__areas_api__area_to_label_item__paths" ", ")"
 
-  @set "$1" ".\"$__areas_api__area_to_label_item__name\"" "Source: $__areas_api__area_to_label_item__description"
+  if [ -z "$__areas_api__area_to_label_item__joined" ]; then
+    __areas_api__area_to_label_item__desc="Virtual area (no source path)"
+  else
+    __areas_api__area_to_label_item__desc="Source: $__areas_api__area_to_label_item__joined"
+  fi
+
+  @set "$1" ".\"$__areas_api__area_to_label_item__name\"" "$__areas_api__area_to_label_item__desc"
 }

@@ -1,8 +1,6 @@
 {
-  "$comment": "A parser project whose mapping is total: the 'parser' area owns src/parser and its spec, 'specs' covers the rest of the spec tree, and 'docs' covers the loose top-level files. No unmapped paths, no orphan specs -- the scorecard's ready verdict should be true.",
-  "areas": {
-    "source": "src",
-    "depth": 1,
+  "$comment": "A parser project whose mapping is total: the 'parser' area owns src/parser and its spec, 'specs' covers the rest of the spec tree, and 'docs'/'readme' cover the loose top-level files. No unmapped paths, no orphan specs -- the scorecard's ready verdict should be true.",
+  "testing": {
     "suites": {
       "unit": {
         "runner": "shellspec",
@@ -10,17 +8,21 @@
         "glob": "*_spec.sh"
       }
     },
-    "overrides": {
+    "areas": {
       "parser": {
-        "paths": ["src/parser"],
+        "source": "src/parser",
         "tests": { "unit": ["spec/parser_spec.sh"] }
       },
       "specs": {
-        "paths": ["spec"],
+        "source": "spec",
         "tests": {}
       },
       "docs": {
-        "paths": ["manifest.json", "README.md"],
+        "source": "manifest.json",
+        "tests": {}
+      },
+      "readme": {
+        "source": "README.md",
         "tests": {}
       }
     }

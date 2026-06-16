@@ -4,6 +4,58 @@
   "title": "Optional Manifest Properties",
   "description": "Standardized optional properties that projects may include in manifest.json.",
   "type": "object",
+  "$defs": {
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Coverage gate for an area: minimum percentage and measurement mode. Inherited per-field by nested sub-areas, so a child overriding only \"min\" keeps the inherited \"mode\".",
+      "properties": {
+        "min": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Minimum coverage percentage (0-100) required for this area."
+        },
+        "mode": {
+          "enum": ["line", "branch"],
+          "description": "Coverage measurement mode. Defaults to \"line\" when omitted."
+        }
+      }
+    },
+    "areaNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "One testing area. Its source path roots the diff->area mapping (the deepest source prefix wins); nested \"areas\" are sub-areas that inherit this area's full_suite/coverage unless they override them.",
+      "properties": {
+        "source": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "description": "Repo-relative source path this area owns (e.g. \"lib/testing\"). null marks a virtual grouping area that owns no path: it contributes no prefix to the diff->area map but still passes its inherited full_suite/coverage down to children."
+        },
+        "tests": {
+          "type": "object",
+          "description": "Explicit test selection, keyed by suite name -> array of test-file globs. An explicit empty object {} marks an inert area (no tests; never trips the unmapped-file fallback).",
+          "additionalProperties": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        },
+        "full_suite": {
+          "type": "boolean",
+          "description": "Blast-radius tag: a change touching this area runs every registered runner's full suite. Cascades to nested sub-areas unless a child overrides it. (Honoring the tag is OPS-254; v2 only carries it.)"
+        },
+        "coverage": { "$ref": "#/$defs/coverage" },
+        "areas": {
+          "type": "object",
+          "description": "Nested sub-areas; each inherits this area's full_suite/coverage as defaults. Keys are single segments matching ^[a-z0-9][a-z0-9-]*$ (no \"/\" or \".\"; \"new\" reserved).",
+          "patternProperties": {
+            "^(?!new$)[a-z0-9][a-z0-9-]*$": { "$ref": "#/$defs/areaNode" }
+          },
+          "additionalProperties": false
+        }
+      }
+    }
+  },
   "properties": {
     "command-name": {
       "type": "string",
@@ -76,39 +128,26 @@
         ]
       }
     },
-    "areas": {
+    "testing": {
       "type": "object",
-      "description": "Filesystem-driven area label generation. Scans source directories to auto-create area/* labels.",
-      "required": ["source", "depth"],
+      "additionalProperties": false,
+      "description": "Test Impact Analysis (TIA) configuration: the areas a change maps to, the per-suite runner config, and the dispatch/coverage gates. Replaces the legacy filesystem-scan \"areas\" block; areas are now declared explicitly, each with its own source path.",
       "properties": {
-        "source": {
-          "type": "string",
-          "description": "Path to the source code root within the repo (e.g. 'src/')."
+        "dispatch": {
+          "type": "boolean",
+          "description": "Opt-in toggle for label-driven impacted-test dispatch. Defaults to false: labeling and the scorecard still run, but selection does not gate the pipeline until this is true (rollout phase 2)."
         },
-        "depth": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "How many directory levels deep to scan for area names."
+        "coverage": {
+          "$ref": "#/$defs/coverage",
+          "description": "Default coverage gate inherited by every area (overridable per area)."
         },
-        "overrides": {
+        "areas": {
           "type": "object",
-          "description": "Per-area overrides keyed by area name. Extends or replaces scanned areas.",
-          "additionalProperties": {
-            "type": "object",
-            "properties": {
-              "paths": {
-                "type": "array",
-                "items": { "type": "string" },
-                "description": "Source paths that belong to this area."
-              },
-              "tests": {
-                "type": "array",
-                "items": { "type": "string" },
-                "description": "Test file globs to run for this area."
-              }
-            },
-            "additionalProperties": false
-          }
+          "description": "The repo's testing areas, keyed by area name. Each declares its own source path; the diff->area map picks the deepest source prefix. Areas may nest (sub-areas inherit full_suite/coverage). Area names are single segments matching ^[a-z0-9][a-z0-9-]*$ (no \"/\" or \".\"; \"new\" is reserved for the area/new label for added-unmapped files).",
+          "patternProperties": {
+            "^(?!new$)[a-z0-9][a-z0-9-]*$": { "$ref": "#/$defs/areaNode" }
+          },
+          "additionalProperties": false
         },
         "suites": {
           "type": "object",
@@ -173,8 +212,7 @@
             "description": "One test suite. `runner` selects the framework runner; the remaining fields are validated by that runner's contributed fragment."
           }
         }
-      },
-      "additionalProperties": false
+      }
     },
     "build-targets": {
       "$ref": "../lib/xplat/build_targets.schema.json",
