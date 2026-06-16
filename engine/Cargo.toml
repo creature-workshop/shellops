@@ -4,6 +4,7 @@ members = [
   "cache",
   "cli",
   "errors",
+  "lowering",
   "opgen",
   "parser",
   "posix",

@@ -181,16 +181,14 @@ fn compile(entrypoints: Vec<PathBuf>, json: bool) {
       }
     };
 
-    match parser::parse(path, &source) {
-      Ok(_) => {}
+    let ast = match parser::parse(path, &source) {
+      Ok(ast) => ast,
       Err(e) => exit_with_error(e.with_source(&source), json),
-    }
-  }
+    };
 
-  eprintln!(
-    "compile output is unavailable until the shellops IR schema is defined; use `ops parse` to inspect the AST"
-  );
-  std::process::exit(1);
+    let document = lowering::lower(&path.display().to_string(), &source, &ast);
+    println!("{}", document.to_json());
+  }
 }
 
 fn exit_with_error(error: errors::OpXError<'_>, json: bool) -> ! {

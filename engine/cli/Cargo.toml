@@ -11,6 +11,7 @@ path = "src/main.rs"
 anyhow = { workspace = true }
 clap = { workspace = true, features = ["derive", "unicode"] }
 errors = { path = "../errors", version = "=0.7.1" }
+lowering = { path = "../lowering", version = "=0.7.1" }
 parser = { path = "../parser", version = "=0.7.1" }
 serde = { workspace = true }
 serde_json = { workspace = true }

@@ -300,7 +300,7 @@ The IR is shaped around a small compositional vocabulary rather than bespoke fie
 - **`safety`** attaches safety markers (`remote`, `dangerous`, `deprecated`) as payload strings.
 - **`source`** links any node back to a sourcemap entry. The payload is the sourcemap path.
 - **`when`** conditions on branch clauses. Scalar payload for simple conditions (`"always"`), composite for expressions and calls.
-- **`args`** groups invocation arguments: `positional` and `named` sub-roles.
+- **`args`** groups invocation arguments as `positional`, `named` (carrying a `name` attribute), and `spread` sub-roles. A literal or bare-ident value is a string scalar payload (the current lowering slice does not type literals — the `int` payloads in the example below arrive with a later tier); a `$var` reference is a wrapped `var` operand; an object value is a list of `entry` nodes (each a `name` plus its value); a `spread` (`...$var`) wraps its `var` source.
 
 This is intentionally not a full ECS runtime. The goal is a small IR vocabulary where each compiler or emitter component declares the roles it understands and contributes generation/validation for that subset. Query optimization (role indexing, caching) is a consumer concern, not a schema concern.
 
