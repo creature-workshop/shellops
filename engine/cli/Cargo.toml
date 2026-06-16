@@ -10,9 +10,9 @@ path = "src/main.rs"
 [dependencies]
 anyhow = { workspace = true }
 clap = { workspace = true, features = ["derive", "unicode"] }
-errors = { path = "../errors", version = "=0.7.1" }
-lowering = { path = "../lowering", version = "=0.7.1" }
-parser = { path = "../parser", version = "=0.7.1" }
+errors = { path = "../errors", version = "=0.8.0" }
+lowering = { path = "../lowering", version = "=0.8.0" }
+parser = { path = "../parser", version = "=0.8.0" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
