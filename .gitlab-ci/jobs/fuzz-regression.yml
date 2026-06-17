@@ -24,7 +24,7 @@
     # Fuzz crate dir; per-target jobs override it (e.g. engine/lowering).
     FUZZ_CRATE: engine/parser
   script:
-    - ./action rust setup nightly
+    - ./cli/install rustup@nightly
     - ./action rust fuzz check "$FUZZ_CRATE" "$FUZZ_TARGET"
     - ./action rust fuzz replay "$FUZZ_CRATE" "$FUZZ_TARGET"
 

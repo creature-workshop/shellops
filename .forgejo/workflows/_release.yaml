@@ -64,7 +64,7 @@ jobs:
 
       - name: setup-rust
         if: steps.guard-version.outputs.release_allowed == 'true'
-        run: ./action rust setup stable
+        run: ./cli/install rustup
 
       - name: sync-version-files
         if: steps.guard-version.outputs.release_allowed == 'true'

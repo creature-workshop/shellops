@@ -50,7 +50,7 @@ cargo_metadata() {
   __cargo__metadata__manifest_path="$(__cargo__resolve_manifest_path "$@")" || return 1
 
   if ! command -v cargo >/dev/null 2>&1; then
-    error "cargo not found on PATH; run 'action rust setup' (or rust_prepare_cargo) first"
+    error "cargo not found on PATH; run 'ops install' to provision the rust toolchain (or rust_prepare_cargo in-process) first"
     return 1
   fi
 

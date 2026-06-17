@@ -1,6 +1,7 @@
 #!/bin/sh
 
 import "$SHELLOPS_DIR/lib/cargo/api.sh"
+import "$SHELLOPS_DIR/lib/self/api.sh"
 
 : <<'DOC'
 Rust project automation API.
@@ -11,20 +12,6 @@ DOC
 
 # ── Toolchain setup ──────────────────────────────────────────────────
 
-rust_setup() {
-  __rust_setup__toolchain="${1:-stable}"
-  if [ "$#" -gt 0 ]; then
-    shift
-  fi
-
-  __rust__ensure_path
-  __rust__ensure_rustup "$__rust_setup__toolchain" "$@"
-
-  rustup default "$__rust_setup__toolchain"
-  rustup show
-  log "rust $(rustc --version) ready"
-}
-
 __rust__ensure_path() {
   __rust__ensure_path__cargo_bin="${CARGO_HOME:-$HOME/.cargo}/bin"
 
@@ -32,15 +19,16 @@ __rust__ensure_path() {
     echo "$__rust__ensure_path__cargo_bin" >> "$GITHUB_PATH"
   fi
 
+  self_add_persistent_path "$__rust__ensure_path__cargo_bin"
   export PATH="$__rust__ensure_path__cargo_bin:$PATH"
 }
 
 : <<'DOC'
 Sources the rustup/cargo env file and prepends cargo's bin dir to PATH.
 
-Call after `rust setup` in a subprocess when a follow-on action needs cargo.
-`rust setup` only persists PATH via GITHUB_PATH; this re-exports it in the
-current shell and in any action that sources this helper at startup.
+For an action that needs cargo in a fresh subprocess. `ops install` provisions
+cargo and records it to .opcache/env.sh (sourced by .envrc); this is the
+in-process equivalent for code paths that run before that activation.
 
   rust_prepare_cargo
 DOC
@@ -233,7 +221,6 @@ rust_install_cargo_fuzz() {
 }
 
 rust_audit() {
-  rust_cargo_install_locked cargo-audit
   cargo audit
 }
 

@@ -36,6 +36,15 @@
           "type": "string",
           "description": "Crate name when it differs from the binary name (cargo channels)."
         },
+        "toolchain": {
+          "type": "string",
+          "description": "Rust toolchain to install and select (rustup channel)."
+        },
+        "components": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "rustup components to add (rustup channel)."
+        },
         "pkg": {
           "type": "string",
           "description": "Full Go module path (required for go-install channel)."

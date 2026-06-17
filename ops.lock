@@ -32,6 +32,16 @@
     }
   },
   "script": {
+    "rustup": {
+      "version": "1.28.2",
+      "toolchain": "1.95.0",
+      "components": ["rustfmt", "clippy"],
+      "needs": ["build-essential", "curl", "ca-certificates"]
+    },
+    "cargo-binstall": {
+      "version": "1.18.0",
+      "needs": ["rustup"]
+    },
     "llvm-strip": {
       "version": "14"
     },
@@ -44,6 +54,12 @@
     "cargo-zigbuild": {
       "version": "0.22.1",
       "needs": ["rustup"]
+    }
+  },
+  "cargo-binstall": {
+    "cargo-audit": {
+      "version": "0.22.2",
+      "args": "--disable-strategies compile"
     }
   },
   "uv-tool": {
