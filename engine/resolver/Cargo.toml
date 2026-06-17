@@ -8,10 +8,10 @@ name = "resolver"
 path = "src/lib.rs"
 
 [dependencies]
-errors = { path = "../errors", version = "=0.8.3" }
+errors = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 
 [dev-dependencies]
-lowering = { path = "../lowering", version = "=0.8.3" }
-parser = { path = "../parser", version = "=0.8.3" }
+lowering = { workspace = true }
+parser = { workspace = true }
