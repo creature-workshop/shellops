@@ -36,13 +36,11 @@ Parse comments, `@use` declarations, and imperative blocks with bare steps.
 
 **Validates**: diff against bash `compile` output. Port compile.api.bats.
 
-### Tier 3 — Step Modifiers
+### Tier 3 — Step Modifiers (retired — OPS-286)
 
 → [steps](./features/steps.md)
 
-Post-step modifiers (`needs`, `export`, `as`) with paren-balanced line continuation.
-
-**Validates**: bats tests for each modifier, combined modifiers, multiline invocations
+Step-level `needs`/`wants`/`as`/`export` were built at this tier, then **retired**: a step is a pure call. Capture moved to `@<type> NAME = step()` bindings, dependencies to the block level (OPS-287), and explicit export to its own statement (OPS-288). Paren-balanced multiline invocations carry over into Tier 4 (invocation arguments).
 
 ### Tier 4 — Invocation Arguments
 
