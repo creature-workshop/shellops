@@ -1,0 +1,31 @@
+{
+  "$schema": "shellops-ir",
+  "ir_version": "1.0",
+  "role": "file",
+  "payload": [
+    {
+      "role": "pipeline",
+      "name": "alpha",
+      "payload": [
+        { "role": "need", "payload": [{ "role": "pipeline", "payload": "beta" }] },
+        { "role": "call", "payload": [{ "role": "target", "payload": "log.info" }] }
+      ]
+    },
+    {
+      "role": "pipeline",
+      "name": "beta",
+      "payload": [
+        { "role": "need", "payload": [{ "role": "pipeline", "payload": "gamma" }] },
+        { "role": "call", "payload": [{ "role": "target", "payload": "log.info" }] }
+      ]
+    },
+    {
+      "role": "pipeline",
+      "name": "gamma",
+      "payload": [
+        { "role": "need", "payload": [{ "role": "pipeline", "payload": "alpha" }] },
+        { "role": "call", "payload": [{ "role": "target", "payload": "log.info" }] }
+      ]
+    }
+  ]
+}

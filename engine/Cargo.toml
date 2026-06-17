@@ -8,6 +8,7 @@ members = [
   "opgen",
   "parser",
   "posix",
+  "resolver",
 ]
 
 resolver = "2"

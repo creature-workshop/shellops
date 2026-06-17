@@ -1,0 +1,25 @@
+{
+  "ops": {
+    "git.current-branch": {
+      "params": {},
+      "returns": { "branch": { "type": "string" } },
+      "contract": { "do": true }
+    },
+    "log.info": {
+      "params": { "message": { "type": "string" } },
+      "returns": {},
+      "contract": { "do": true }
+    },
+    "infra.deploy": {
+      "params": {
+        "version": { "type": "string" },
+        "token": { "type": "secret" }
+      },
+      "returns": { "url": { "type": "string" } },
+      "contract": { "do": true },
+      "safety": ["remote"]
+    }
+  },
+  "primitives": ["bool", "int", "secret", "string"],
+  "types": {}
+}

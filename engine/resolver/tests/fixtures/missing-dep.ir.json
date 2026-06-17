@@ -1,0 +1,18 @@
+{
+  "$schema": "shellops-ir",
+  "ir_version": "1.0",
+  "role": "file",
+  "payload": [
+    {
+      "role": "pipeline",
+      "name": "release",
+      "payload": [
+        {
+          "role": "need",
+          "payload": [{ "role": "pipeline", "payload": "configure" }]
+        },
+        { "role": "call", "payload": [{ "role": "target", "payload": "log.info" }] }
+      ]
+    }
+  ]
+}
