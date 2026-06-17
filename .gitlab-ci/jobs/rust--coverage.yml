@@ -7,6 +7,5 @@
   stage: validation
   needs: []
   script:
-    - ./action rust setup stable
     - ./action rust coverage engine
   coverage: '/^Total coverage: \d+\.\d+%/'

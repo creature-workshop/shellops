@@ -25,6 +25,6 @@ jobs:
           restore-keys: |
             rust-engine-
 
-      - run: ./action rust setup stable
+      - run: ./cli/install rustup cargo-audit
 
       - run: ./action rust security engine

@@ -257,6 +257,12 @@ __tools_api__skip_installed() {
     return 1
   fi
 
+  # An override (tool@variant) must always run the installer so the variant is
+  # applied, even when the base tool is already present.
+  if @defined "$(@get "$resolver" ".registry.\"$1\".override")"; then
+    return 1
+  fi
+
   __tools_api__skip_installed__channel=$(@get "$resolver" ".registry.\"$1\".channel")
   if [ "$__tools_api__skip_installed__channel" = "system" ]; then
     if system_packages_installed "$1"; then
@@ -336,20 +342,66 @@ __tools_api__parse_args() {
         exit 1
         ;;
       *)
-        if ! @defined "$(@get "$resolver" ".registry.\"$1\"")"; then
-          error "Unknown tool: $1"
-          log "Registered tools: $(@get "$resolver" '.registry|keys|join(" ")')"
-          exit 1
-        fi
-        resolver=$(@push "$resolver" '.tools' "\"$1\"")
+        __tools_api__add_target "$1" || exit 1
         ;;
     esac
     shift
   done
 }
 
+: <<'DOC'
+The tool name from a `name@override` target arg — the whole arg when there is no
+`@` (e.g. `rustup@nightly` -> `rustup`, `cargo-audit` -> `cargo-audit`).
+DOC
+__tools_api__target_name() {
+  printf '%s' "${1%%@*}"
+}
+
+: <<'DOC'
+The override from a `name@override` target arg, empty when there is no `@`
+(e.g. `rustup@nightly` -> `nightly`, `rustup` -> ``).
+DOC
+__tools_api__target_override() {
+  case "$1" in
+    *@*) printf '%s' "${1#*@}" ;;
+  esac
+}
+
+: <<'DOC'
+Space-separated names of every tool registered in the resolver, for the
+"unknown tool" error and the usage text.
+DOC
+__tools_api__registered_tools() {
+  @join "$(@keys "$(@get "$resolver" '.registry')")" " "
+}
+
+: <<'DOC'
+Registers a positional install target. A `tool@override` arg records `.override`
+on the tool so its channel installer can select a non-default variant (e.g.
+rustup@nightly picks a different toolchain).
+
+args:
+  $1  The tool name, optionally suffixed with @<override>
+DOC
+__tools_api__add_target() {
+  __tools_api__add_target__name="$(__tools_api__target_name "$1")"
+  __tools_api__add_target__override="$(__tools_api__target_override "$1")"
+
+  if ! @defined "$(@get "$resolver" ".registry.\"$__tools_api__add_target__name\"")"; then
+    error "Unknown tool: $__tools_api__add_target__name"
+    log "Registered tools: $(__tools_api__registered_tools)"
+    return 1
+  fi
+
+  if [ -n "$__tools_api__add_target__override" ]; then
+    resolver=$(@set "$resolver" ".registry.\"$__tools_api__add_target__name\".override" "$__tools_api__add_target__override")
+  fi
+
+  resolver=$(@push "$resolver" '.tools' "\"$__tools_api__add_target__name\"")
+}
+
 __tools_api__usage() {
-  __tools_api__usage__tools=$(@get "$resolver" '.registry|keys|join(" ")')
+  __tools_api__usage__tools=$(__tools_api__registered_tools)
 
   cat >&2 <<EOF
 Tool installer powered by shellops.
@@ -357,8 +409,9 @@ Tool installer powered by shellops.
 Usage: ops install [flags...] [tools...]
 
 Arguments:
-  tools...          Install only the specified tools.
-                    If omitted, all registered tools are installed.
+  tools...          Install only the specified tools (all registered tools if
+                    omitted). Append @<variant> to a tool to select a non-default
+                    variant, e.g. rustup@nightly for a different toolchain.
 
 Flags:
   -c, --check       Check install status without installing

@@ -7,5 +7,5 @@
   stage: auditing
   needs: []
   script:
-    - ./action rust setup stable
+    - ./cli/install cargo-audit
     - ./action rust security engine

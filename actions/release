@@ -65,7 +65,7 @@ plan_version() {
 
 # Sync the rust workspace versions to match the release version.
 sync_language_manifests() {
-  "$SHELLOPS_DIR/action" rust setup stable
+  "$SHELLOPS_DIR/cli/install" rustup
   "$SHELLOPS_DIR/cli/sync-manifest" "$1"
   "$SHELLOPS_DIR/action" cargo sync-version \
     --workspace --cargo-path engine/Cargo.toml "$1"

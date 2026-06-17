@@ -28,9 +28,9 @@ variables:
 
 .shellops-rust:
   extends: .shellops
-  image: rust:1.85-bookworm
   variables:
     CARGO_HOME: "$CI_PROJECT_DIR/.cargo"
+    RUSTUP_HOME: "$CI_PROJECT_DIR/.rustup"
     CARGO_TERM_COLOR: always
     CARGO_INCREMENTAL: "0"
   cache:
@@ -41,10 +41,14 @@ variables:
     paths:
       - .cargo/registry
       - .cargo/git
+      - .cargo/bin
+      - .rustup
       - engine/target
   before_script:
     - apt-get update -qq
     - apt-get install -y --no-install-recommends jq sudo > /dev/null
-    - ./cli/install git ca-certificates curl openssh-client pkg-config libssl-dev
+    - ./cli/install git ca-certificates curl openssh-client pkg-config libssl-dev rustup
+    # Activate provisioned tools (cargo, rustup) for every step below.
+    - '[ -f "$CI_PROJECT_DIR/.opcache/env.sh" ] && . "$CI_PROJECT_DIR/.opcache/env.sh"'
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
     - git submodule update --init --recursive --depth 1 || true
