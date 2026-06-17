@@ -9,6 +9,6 @@ path = "src/lib.rs"
 
 [dependencies]
 anyhow = { workspace = true }
-ast = { path = "../ast", version = "=0.8.2" }
-errors = { path = "../errors", version = "=0.8.2" }
+ast = { path = "../ast", version = "=0.8.3" }
+errors = { path = "../errors", version = "=0.8.3" }
 regex = "1.12.3"
