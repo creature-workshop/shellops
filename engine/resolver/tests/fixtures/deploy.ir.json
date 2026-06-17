@@ -1,0 +1,99 @@
+{
+  "$schema": "shellops-ir",
+  "ir_version": "1.0",
+  "role": "file",
+  "payload": [
+    {
+      "role": "unit",
+      "payload": [
+        { "role": "id", "payload": "file:ci.ops" },
+        { "role": "path", "payload": "ci.ops" }
+      ]
+    },
+    { "role": "entrypoint", "payload": "deploy" },
+    {
+      "role": "env",
+      "payload": [
+        {
+          "role": "entry",
+          "name": "VERSION",
+          "payload": [
+            { "role": "type", "payload": "string" },
+            { "role": "required", "payload": true }
+          ]
+        },
+        {
+          "role": "entry",
+          "name": "DEPLOY_TOKEN",
+          "payload": [
+            { "role": "type", "payload": "secret" },
+            { "role": "required", "payload": true }
+          ]
+        }
+      ]
+    },
+    {
+      "role": "pipeline",
+      "name": "build",
+      "payload": [
+        {
+          "role": "call",
+          "payload": [
+            { "role": "target", "payload": "git.current-branch" },
+            { "role": "export", "payload": "VERSION" }
+          ]
+        }
+      ]
+    },
+    {
+      "role": "pipeline",
+      "name": "notify",
+      "payload": [
+        {
+          "role": "call",
+          "payload": [{ "role": "target", "payload": "log.info" }]
+        }
+      ]
+    },
+    {
+      "role": "pipeline",
+      "name": "deploy",
+      "payload": [
+        { "role": "entrypoint" },
+        { "role": "safety", "payload": "remote" },
+        {
+          "role": "need",
+          "payload": [
+            { "role": "pipeline", "payload": "build" },
+            { "role": "var", "payload": "VERSION" }
+          ]
+        },
+        {
+          "role": "want",
+          "payload": [{ "role": "pipeline", "payload": "notify" }]
+        },
+        {
+          "role": "call",
+          "payload": [
+            { "role": "target", "payload": "infra.deploy" },
+            {
+              "role": "args",
+              "payload": [
+                {
+                  "role": "named",
+                  "name": "version",
+                  "payload": [{ "role": "var", "payload": "VERSION" }]
+                }
+              ]
+            },
+            {
+              "role": "need",
+              "payload": [{ "role": "var", "payload": "DEPLOY_TOKEN" }]
+            },
+            { "role": "export", "payload": "DEPLOY_URL" }
+          ]
+        }
+      ]
+    }
+  ]
+}
