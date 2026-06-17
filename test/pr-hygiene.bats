@@ -117,3 +117,35 @@ JSON
   run validate_env
   assert_success
 }
+
+# ==========================================================================
+# check_area_label
+# ==========================================================================
+
+# Writes a manifest.json (with or without a testing block) into a temp PROJ.
+_write_manifest() {
+  PROJ="$(mktemp -d)"
+  printf '%s' "$1" > "$PROJ/manifest.json"
+}
+
+@test "check_area_label: skips (passes) when the manifest has no testing block" {
+  _write_manifest '{}'
+
+  run check_area_label '{"labels": [{"name": "type/fix"}]}'
+  assert_success
+}
+
+@test "check_area_label: passes when a testing block is declared and an area/* label is present" {
+  _write_manifest '{"testing": {"areas": {"lib": {"source": "lib"}}}}'
+
+  run check_area_label '{"labels": [{"name": "type/fix"}, {"name": "area/lib"}]}'
+  assert_success
+}
+
+@test "check_area_label: fails when a testing block is declared but no area/* label is present" {
+  _write_manifest '{"testing": {"areas": {"lib": {"source": "lib"}}}}'
+
+  run check_area_label '{"labels": [{"name": "type/fix"}]}'
+  assert_failure
+  assert_output --partial "no area/* label"
+}

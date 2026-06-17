@@ -1,15 +1,21 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2119  # bare @arr/@obj are the structs empty constructors
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
 : <<'DOC'
 Validates pull request metadata in CI environments.
 
-Checks that the PR has a description, at least one label, and an assignee.
-Fetches PR metadata from the Forgejo API using CI environment variables.
+Checks that the PR has a description, at least one label, and an assignee. When
+the repo declares a testing block (areas config), it additionally requires at
+least one area/* label -- apply-labels supplies these from the diff, so a missing
+one signals the labeling automation is broken rather than author oversight.
+Fetches PR metadata from the forge API using CI environment variables.
 DOC
 
-import "$SHELLOPS_DIR/lib/forge/api.sh"
+import \
+  "$SHELLOPS_DIR/lib/forge/api.sh" \
+  "$SHELLOPS_DIR/lib/areas/api.sh"
 
 USAGE="$(cat <<EOF
 Validates pull request hygiene in CI.
@@ -20,6 +26,8 @@ Checks:
   - PR has a description (body)
   - PR has at least one label
   - PR has an assignee
+  - PR has at least one area/* label (only when the repo declares a testing
+    block; apply-labels supplies these from the diff)
 
 Environment:
   CI_COMMIT_PULL_REQUEST          Pull/merge request number
@@ -45,6 +53,7 @@ main() {
   check_description "$__main__pr_json" || __main__failed=1
   check_labels                         || __main__failed=1
   check_assignees "$__main__pr_json"   || __main__failed=1
+  check_area_label "$__main__pr_json"  || __main__failed=1
 
   if [ "$__main__failed" -eq 1 ]; then
     log ""
@@ -117,6 +126,31 @@ check_assignees() {
 
   if [ "$__check_assignees__count" -eq 0 ]; then
     log "FAIL: PR has no assignee"
+    return 1
+  fi
+}
+
+: <<'DOC'
+Requires an area/* label, but only once the repo has adopted the testing block.
+With the block, apply-labels maps the diff to area/* labels automatically, so a
+missing one means the labeling automation broke -- a defense-in-depth check, not
+an author-oversight one. Repos without the block have no diff-to-area mapping
+yet, so they are exempt. Reads the PR's live labels (the fetched PR json), not
+the CI_*_LABELS env, which snapshots at pipeline start before apply-labels runs.
+
+args:
+  $1  The fetched PR JSON; its .labels[].name are the PR's live labels
+DOC
+check_area_label() {
+  if ! has_areas_config; then
+    return 0
+  fi
+
+  __check_area_label__names="$(@pluck "$(@get "$1" '.labels' "$(@arr)")" '.name')"
+  __check_area_label__area="$(@filter "$__check_area_label__names" 'startswith("area/")')"
+
+  if [ "$(@len "$__check_area_label__area")" -eq 0 ]; then
+    fatal "PR has no area/* label, but the manifest declares a testing block -- apply-labels should have applied one. Check the labeling automation."
     return 1
   fi
 }
