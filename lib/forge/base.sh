@@ -12,9 +12,8 @@ that are identical across adaptors so they are written once:
 
   - The option constructors (forge_new_*_options). These return a JSON blob
     of defaults that callers populate with @set before invoking an
-    operation. The shapes are a *superset* across forges: forgejo ignores
-    GitLab-only keys (.ref on a release; .tag_name/.link_type on an upload)
-    and vice versa, so a single constructor serves every backend.
+    operation. The shape is a *superset* across forges: a backend ignores
+    the keys it has no use for, so a single constructor serves every backend.
 
 Adaptor contract -- every lib/<forge>/api.sh must implement these namespaced
 functions, which the facade dispatches to as forge_<op>:
@@ -45,8 +44,7 @@ import "$SHELLOPS_DIR/lib/manifest/api.sh"
 :<<'DOC'
 Default release options populated with owner/repo from manifest.json.
 
-The .ref key is consumed only by the GitLab adaptor (release commit/branch);
-other backends ignore it.
+The .ref key is the commit or branch the release targets.
 
 Usage: forge_new_release_options
 DOC
@@ -66,9 +64,8 @@ forge_new_release_options() {
 Default release-asset upload options populated with owner/repo from
 manifest.json.
 
-The .tag_name and .link_type keys are consumed only by the GitLab adaptor
-(GitLab keys releases by tag and registers assets as typed links); other
-backends ignore them.
+The .tag_name key identifies the release by tag; .link_type is the uploaded
+asset's link type.
 
 Usage: forge_new_upload_options
 DOC
