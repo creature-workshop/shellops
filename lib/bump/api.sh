@@ -83,22 +83,22 @@ Validates that no contradictory meta labels are present.
 
 Returns 0 on success, 1 on conflict with a message describing the issue.
 
-Usage: validate_meta_labels "$labels_csv"
+Usage: validate_meta_labels "$labels"
 DOC
 validate_meta_labels() {
-  __validate_meta_labels__csv="$1"
+  __validate_meta_labels__labels="$1"
   __validate_meta_labels__count=0
   __validate_meta_labels__found=""
 
-  if __bump_api__has_label "$__validate_meta_labels__csv" "meta/experimental"; then
+  if __bump_api__has_label "$__validate_meta_labels__labels" "meta/experimental"; then
     __validate_meta_labels__found="${__validate_meta_labels__found:+$__validate_meta_labels__found,}meta/experimental"
     __validate_meta_labels__count=$((__validate_meta_labels__count + 1))
   fi
-  if __bump_api__has_label "$__validate_meta_labels__csv" "meta/promote"; then
+  if __bump_api__has_label "$__validate_meta_labels__labels" "meta/promote"; then
     __validate_meta_labels__found="${__validate_meta_labels__found:+$__validate_meta_labels__found,}meta/promote"
     __validate_meta_labels__count=$((__validate_meta_labels__count + 1))
   fi
-  if __bump_api__has_label "$__validate_meta_labels__csv" "meta/release"; then
+  if __bump_api__has_label "$__validate_meta_labels__labels" "meta/release"; then
     __validate_meta_labels__found="${__validate_meta_labels__found:+$__validate_meta_labels__found,}meta/release"
     __validate_meta_labels__count=$((__validate_meta_labels__count + 1))
   fi
@@ -113,12 +113,12 @@ validate_meta_labels() {
 
 : <<'DOC'
 Folds the label arrays of every merged code review into a single
-de-duplicated CSV.
+de-duplicated JSON array.
 
 Pure function: no side effects, no API calls. Takes a JSON array of
 merged-code-review records -- each shaped {iid, merged_at, labels:[...]}, where
-.labels is the array of label name strings -- unions every record's labels,
-removes duplicates, and joins the result into a comma-separated label list.
+.labels is the array of label name strings -- unions every record's labels and
+removes duplicates, yielding one label array.
 
 The union + de-dup matches how the bump logic reads labels:
 __bump_api__infer_bump_level is presence-based (a single max bump), so N feature
@@ -126,12 +126,12 @@ code reviews collapse to one minor, and a label repeated across code reviews
 (e.g. meta/promote on two) does not false-trip validate_meta_labels, which
 counts distinct meta labels.
 
-Usage: aggregate_code_review_labels "$merged_code_reviews_json"  # -> "type/feature,crit/breaking"
+Usage: aggregate_code_review_labels "$merged_code_reviews_json"  # -> ["type/feature","crit/breaking"]
 DOC
 aggregate_code_review_labels() {
   __aggregate_code_review_labels__label_lists="$(@pluck "$1" '.labels')"
   __aggregate_code_review_labels__union="$(@reduce __bump_api__concat_labels "$__aggregate_code_review_labels__label_lists" "$(@arr)")"
-  @join "$(@unique "$__aggregate_code_review_labels__union")" ","
+  @unique "$__aggregate_code_review_labels__union"
 }
 
 : <<'DOC'
@@ -148,27 +148,27 @@ Computes the next version from the current version and PR labels.
 
 Pure function: no side effects, no API calls.
 
-Usage: compute_next_version "$latest" "$labels_csv"
+Usage: compute_next_version "$latest" "$labels"
 
-  latest:     current version string (e.g. "1.0.0" or "1.1.0-dev.3")
-  labels_csv: comma-separated PR label names
+  latest: current version string (e.g. "1.0.0" or "1.1.0-dev.3")
+  labels: JSON array of PR label names
 
 Outputs the next version string.
 DOC
 compute_next_version() {
   __compute_next_version__latest="$1"
-  __compute_next_version__csv="$2"
+  __compute_next_version__labels="$2"
 
-  validate_meta_labels "$__compute_next_version__csv" || return 1
+  validate_meta_labels "$__compute_next_version__labels" || return 1
 
   __compute_next_version__version="$(parse_version "$__compute_next_version__latest")" || return 1
 
-  __compute_next_version__level="$(__bump_api__infer_bump_level "$__compute_next_version__csv" "$__compute_next_version__version")"
+  __compute_next_version__level="$(__bump_api__infer_bump_level "$__compute_next_version__labels" "$__compute_next_version__version")"
 
   if [ -n "$(@get "$__compute_next_version__version" '.pre_type' '')" ]; then
-    __compute_next_version__version="$(__bump_api__plan_prerelease "$__compute_next_version__version" "$__compute_next_version__csv" "$__compute_next_version__level")"
+    __compute_next_version__version="$(__bump_api__plan_prerelease "$__compute_next_version__version" "$__compute_next_version__labels" "$__compute_next_version__level")"
   else
-    __compute_next_version__version="$(__bump_api__plan_release "$__compute_next_version__version" "$__compute_next_version__csv" "$__compute_next_version__level")"
+    __compute_next_version__version="$(__bump_api__plan_release "$__compute_next_version__version" "$__compute_next_version__labels" "$__compute_next_version__level")"
   fi
 
   __bump_api__format_version "$__compute_next_version__version"
@@ -177,14 +177,14 @@ compute_next_version() {
 # ── Bump level inference ──────────────────────────────────────────────
 
 __bump_api__infer_bump_level() {
-  __bump_api__infer_bump_level__csv="$1"
+  __bump_api__infer_bump_level__labels="$1"
   __bump_api__infer_bump_level__version="$2"
 
   __bump_api__infer_bump_level__raw_level="patch"
 
-  if __bump_api__has_any_label "$__bump_api__infer_bump_level__csv" "crit/breaking" "crit/removal"; then
+  if __bump_api__has_any_label "$__bump_api__infer_bump_level__labels" "crit/breaking" "crit/removal"; then
     __bump_api__infer_bump_level__raw_level="major"
-  elif __bump_api__has_any_label "$__bump_api__infer_bump_level__csv" "type/feature" "area/new"; then
+  elif __bump_api__has_any_label "$__bump_api__infer_bump_level__labels" "type/feature" "area/new"; then
     __bump_api__infer_bump_level__raw_level="minor"
   fi
 
@@ -258,10 +258,10 @@ __bump_api__plan_auto_bump() {
 # Takes a version struct + labels + bump level; echoes the bumped struct.
 __bump_api__plan_release() {
   __bump_api__plan_release__version="$1"
-  __bump_api__plan_release__csv="$2"
+  __bump_api__plan_release__labels="$2"
   __bump_api__plan_release__level="$3"
 
-  if __bump_api__has_label "$__bump_api__plan_release__csv" "meta/experimental"; then
+  if __bump_api__has_label "$__bump_api__plan_release__labels" "meta/experimental"; then
     __bump_api__plan_release__version="$(__bump_api__apply_bump "$__bump_api__plan_release__version" "$__bump_api__plan_release__level")"
     @set "$__bump_api__plan_release__version" '.pre_type' "dev" '.pre_inc' 1
     return
@@ -275,7 +275,7 @@ __bump_api__plan_release() {
 # Takes a version struct + labels + bump level; echoes the planned struct.
 __bump_api__plan_prerelease() {
   __bump_api__plan_prerelease__version="$1"
-  __bump_api__plan_prerelease__csv="$2"
+  __bump_api__plan_prerelease__labels="$2"
   __bump_api__plan_prerelease__level="$3"
   __bump_api__plan_prerelease__retargeted=false
 
@@ -284,12 +284,12 @@ __bump_api__plan_prerelease() {
     __bump_api__plan_prerelease__retargeted=true
   fi
 
-  if __bump_api__has_label "$__bump_api__plan_prerelease__csv" "meta/release"; then
+  if __bump_api__has_label "$__bump_api__plan_prerelease__labels" "meta/release"; then
     @set "$__bump_api__plan_prerelease__version" '.pre_type' "" '.pre_inc' ""
     return
   fi
 
-  if __bump_api__has_label "$__bump_api__plan_prerelease__csv" "meta/promote"; then
+  if __bump_api__has_label "$__bump_api__plan_prerelease__labels" "meta/promote"; then
     __bump_api__promote_channel "$__bump_api__plan_prerelease__version"
     return
   fi
@@ -591,18 +591,29 @@ __bump_api__tag_exists() {
   git tag -l "v$1" | grep -q .
 }
 
+:<<'DOC'
+Returns 0 when the label name $2 is an element of the JSON label array $1.
+
+Usage: __bump_api__has_label "$labels" "meta/release"
+DOC
 __bump_api__has_label() {
-  case ",$1," in
-    *",$2,"*) return 0 ;;
-  esac
-  return 1
+  [ "$(@find __bump_api__label_eq "$1" "$2")" != "null" ]
+}
+
+:<<'DOC'
+@find predicate: true when a label element equals the target name.
+
+  $1 element (wrapped)   $2 target label
+DOC
+__bump_api__label_eq() {
+  [ "$(@unwrap "$1")" = "$2" ]
 }
 
 __bump_api__has_any_label() {
-  __bump_api__has_any_label__csv="$1"
+  __bump_api__has_any_label__labels="$1"
   shift
   for __bump_api__has_any_label__label in "$@"; do
-    if __bump_api__has_label "$__bump_api__has_any_label__csv" "$__bump_api__has_any_label__label"; then
+    if __bump_api__has_label "$__bump_api__has_any_label__labels" "$__bump_api__has_any_label__label"; then
       return 0
     fi
   done
