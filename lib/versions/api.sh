@@ -9,6 +9,9 @@ prerelease-precedence ladder) is expressed through the structs API rather than
 bash associative arrays, so the backend stays swappable.
 DOC
 
+import \
+  "$SHELLOPS_DIR/lib/git/api.sh"
+
 # ============================================================================
 # Parsing
 # ============================================================================
@@ -16,7 +19,7 @@ DOC
 : <<'DOC'
 Parses a semver string into a version struct on stdout.
 
-The struct mirrors the old associative-array keys; read fields with @get:
+Read fields with @get:
 
   ver="$(parse_version "1.2.3-alpha.4")"
   @get "$ver" '.major'      # 1
@@ -263,6 +266,18 @@ latest_version() {
 
   # Strip leading 'v' if there is one
   echo "${__latest_version__tag#v}"
+}
+
+: <<'DOC'
+  ISO-8601 timestamp of the latest tag (the one latest_version resolves to).
+
+  Echoes empty when there is no tag (latest_version is then "0.0.0", whose
+  refs/tags/v0.0.0 does not exist).
+
+  Usage: latest_tag_date  # -> "2026-06-17T12:40:00+00:00"
+DOC
+latest_tag_date() {
+  git_tag_date "v$(latest_version)"
 }
 
 : <<'DOC'

@@ -12,7 +12,8 @@ import \
   "$SHELLOPS_DIR/lib/forge/base.sh" \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/http/api.sh" \
-  "$SHELLOPS_DIR/lib/string/api.sh"
+  "$SHELLOPS_DIR/lib/string/api.sh" \
+  "$SHELLOPS_DIR/lib/git/api.sh"
 
 __forgejo_api__BASE="${FORGEJO_API_BASE:-https://creature-workshop.kernelle-soft.com}"
 __forgejo_api__RELEASE_ENDPOINT="/api/v1/repos/:owner:/:repo:/releases"
@@ -449,4 +450,19 @@ forgejo_list_pr_comments() {
 
 forgejo_create_pr_comment() {
   forgejo_create_comment "$(__forgejo_api__normalize_pr_options "$1")" "$2"
+}
+
+forgejo_merged_reviews_since() {
+  error "forge_merged_reviews_since is not implemented for Forgejo"
+  return 1
+}
+
+: <<'DOC'
+The Forgejo repository's default branch, resolved from git (Forgejo CI exposes no
+dedicated default-branch variable).
+
+Usage: forgejo_default_branch   # -> main
+DOC
+forgejo_default_branch() {
+  git_default_branch
 }

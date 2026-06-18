@@ -21,6 +21,28 @@ git_ref_exists() {
 }
 
 :<<'DOC'
+ISO-8601 creation date of a tag (creatordate), or empty when the tag does not
+exist.
+
+Usage: git_tag_date <tag>   # git_tag_date v0.8.0 -> 2026-06-17T12:40:00+00:00
+DOC
+git_tag_date() {
+  git -C "$(__git_api__repo)" for-each-ref --format='%(creatordate:iso-strict)' "refs/tags/$1"
+}
+
+:<<'DOC'
+The repository's default branch, resolved from origin/HEAD. Falls back to "main"
+when origin/HEAD is unset (e.g. a shallow clone that did not fetch it).
+
+Usage: git_default_branch   # -> main
+DOC
+git_default_branch() {
+  __git_default_branch__ref="$(git -C "$(__git_api__repo)" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null)"
+  __git_default_branch__ref="${__git_default_branch__ref#origin/}"
+  printf '%s\n' "${__git_default_branch__ref:-main}"
+}
+
+:<<'DOC'
 Fetch refs needed for a three-dot diff without cloning full history. Prefers
 --shallow-since (override with SHELLOPS_DIFF_SINCE or the since argument);
 falls back to a depth-1 fetch of base when it is still missing.

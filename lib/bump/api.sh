@@ -8,23 +8,21 @@ POSIX sh-clean (no local/[[ ]]/(( ))/arrays/namerefs): parsed versions flow
 through the structs API as immutable struct strings rather than bash
 associative arrays. Mutating helpers take a version struct and echo a new one;
 readers take a struct and read its fields with @get -- mirroring how
-lib/versions.api.sh models parsed versions.
+lib/versions/api.sh models parsed versions.
 DOC
 
 import \
-  "$SHELLOPS_DIR/lib/versions.api.sh" \
+  "$SHELLOPS_DIR/lib/versions/api.sh" \
   "$SHELLOPS_DIR/lib/manifest/api.sh"
 
 # Maps a prerelease channel to its order rank (dev<alpha<beta<rc). Unknown
-# channels rank 0. Backed by a struct literal read through @get, replacing the
-# old __bump_api__CHANNEL_ORDER associative array.
+# channels rank 0. Backed by a struct literal read through @get.
 __bump_api__channel_order() {
   @get '{"dev":0,"alpha":1,"beta":2,"rc":3}' "$1" 0
 }
 
 # Inverse of __bump_api__channel_order: maps an order index back to its channel
-# name, replacing the old __bump_api__CHANNELS indexed array. Indices outside
-# 0-3 echo nothing.
+# name. Indices outside 0-3 echo nothing.
 __bump_api__channel_at() {
   case "$1" in
     0) echo "dev" ;;
@@ -109,6 +107,38 @@ validate_meta_labels() {
     error "Contradictory meta labels: $__validate_meta_labels__found. Only one version-transition label is allowed per PR."
     return 1
   fi
+}
+
+# ── Label aggregation ─────────────────────────────────────────────────
+
+: <<'DOC'
+Folds the label arrays of every merged code review into a single
+de-duplicated CSV.
+
+Pure function: no side effects, no API calls. Takes a JSON array of
+merged-code-review records -- each shaped {iid, merged_at, labels:[...]}, where
+.labels is the array of label name strings -- unions every record's labels,
+removes duplicates, and joins the result into a comma-separated label list.
+
+The union + de-dup matches how the bump logic reads labels:
+__bump_api__infer_bump_level is presence-based (a single max bump), so N feature
+code reviews collapse to one minor, and a label repeated across code reviews
+(e.g. meta/promote on two) does not false-trip validate_meta_labels, which
+counts distinct meta labels.
+
+Usage: aggregate_code_review_labels "$merged_code_reviews_json"  # -> "type/feature,crit/breaking"
+DOC
+aggregate_code_review_labels() {
+  __aggregate_code_review_labels__label_lists="$(@pluck "$1" '.labels')"
+  __aggregate_code_review_labels__union="$(@reduce __bump_api__concat_labels "$__aggregate_code_review_labels__label_lists" "$(@arr)")"
+  @join "$(@unique "$__aggregate_code_review_labels__union")" ","
+}
+
+: <<'DOC'
+@reduce callback: appends one code review's label array onto the running union.
+DOC
+__bump_api__concat_labels() {
+  @concat "$1" "$2"
 }
 
 # ── Core state machine ────────────────────────────────────────────────

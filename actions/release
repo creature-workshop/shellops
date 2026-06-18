@@ -6,18 +6,15 @@ set -euo pipefail
 Release orchestration: sync labels, plan the next version, guard against a
 re-release, sync the per-language manifests, then commit/tag/push and publish.
 
-This is pure sequencing/gating over cli/* and sibling actions -- the GitLab
-release jobs just wire up the bot credentials and call this. Each phase is a
+This is pure sequencing/gating over cli/* and sibling actions. Each phase is a
 function so the flow reads top-to-bottom and short-circuits cleanly when no
 bump is due, rather than living as loose inline bash in the pipeline YAML.
 
-The flow splits into two separately-invocable phases so a tag-triggered,
-two-phase pipeline can run them in different jobs:
+The flow splits into two separately-invocable phases:
   prepare   sync-labels, plan, guard, manifest-sync, commit, tag, and push.
-            Pushing the tag is what triggers the publish phase in CI.
-  publish   create the forge release for the tag recorded in the manifest.
-Bare `action release` runs prepare then publish, preserving single-shot
-local/manual use (publish only happens when prepare actually cut a release).
+  publish   create the forge release for the tag prepare pushed.
+Bare `action release` runs prepare then publish (publish only when prepare
+actually cut a release), preserving single-shot local/manual use.
 
 Environment:
   RELEASE_BUMP        Bump type. "auto" (default) is label-driven; otherwise one
@@ -55,12 +52,39 @@ bump_flag() {
   esac
 }
 
-# Echo the planned version; non-zero exit means no bump is warranted.
+: <<'DOC'
+Echoes the version to release on stdout, or nothing when no bump is due.
+
+A forced RELEASE_BUMP (major/minor/...) drives cli/git-bump directly, bypassing
+the label-driven planner. Otherwise: when PLANNED_VERSION is set in the
+environment it is the already-planned version (empty => nothing to release);
+otherwise plan it inline via cli/plan-version. The picked version is validated
+against existing tags via cli/git-bump --from-plan.
+
+Returns non-zero only on a hard planning failure (a contradictory-labels exit or
+an invalid picked version), which prepare surfaces as a red pipeline.
+DOC
 plan_version() {
   __plan_version__flag="$(bump_flag)"
-  # Intentional word-split: empty -> no flag, otherwise a single --<bump> flag.
-  # shellcheck disable=SC2086
-  "$SHELLOPS_DIR/cli/git-bump" --dry-run $__plan_version__flag
+
+  if [ -n "$__plan_version__flag" ]; then
+    # Intentional word-split: a single --<bump> flag.
+    # shellcheck disable=SC2086
+    "$SHELLOPS_DIR/cli/git-bump" --dry-run $__plan_version__flag
+    return
+  fi
+
+  if [ -n "${CI:-}" ]; then
+    __plan_version__picked="${PLANNED_VERSION:-}"
+  else
+    __plan_version__picked="$("$SHELLOPS_DIR/cli/plan-version")" || return 1
+  fi
+
+  if [ -z "$__plan_version__picked" ]; then
+    return 0
+  fi
+
+  "$SHELLOPS_DIR/cli/git-bump" --dry-run --from-plan "$__plan_version__picked"
 }
 
 # Sync the rust workspace versions to match the release version.
@@ -98,14 +122,16 @@ assert_default_branch_ci() {
 # whether the publish phase has anything to publish.
 RELEASE_PREPARED=false
 
-# Phase 1: everything through commit_tag_push. Exits 0 (no-op) when no bump is
-# due or the tag already exists, so a CI prepare job stays green either way.
 prepare() {
   assert_default_branch_ci
 
   "$SHELLOPS_DIR/action" forge sync-labels
 
   if ! __prepare__version="$(plan_version)"; then
+    echo "Version planning failed (see log above)." >&2
+    exit 1
+  fi
+  if [ -z "$__prepare__version" ]; then
     echo "No bump needed; skipping release."
     return 0
   fi

@@ -24,9 +24,13 @@ include:
   - local: /.gitlab-ci/stages/auditing.yml
   - local: /.gitlab-ci/stages/publishing.yml
 
-# create-release + close-issues wait on every check job to pass.
+# create-release + close-issues wait on every check job to pass. plan-version
+# also feeds it PLANNED_VERSION via its dotenv artifact (artifacts: true).
 "shellops/govern/create-release":
   needs:
+    - job: "shellops/govern/plan-version"
+      optional: false
+      artifacts: true
     - job: "shellops/shell/test"
       optional: false
     - job: "shellops/shell/lint"

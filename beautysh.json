@@ -6,7 +6,7 @@
     "lib/assert_exists.func.sh",
     "lib/time/api.sh",
     "lib/blizz/api.sh",
-    "lib/bump.api.sh",
+    "lib/bump/api.sh",
     "lib/cursor/api.sh",
     "lib/forge/api.sh",
     "lib/forge/base.sh",
@@ -59,7 +59,7 @@
     "lib/releases/api.sh",
     "lib/linear/api.sh",
     "lib/string/api.sh",
-    "lib/versions.api.sh",
+    "lib/versions/api.sh",
     ".scripts",
     "*.bats",
     "*.channel.sh"

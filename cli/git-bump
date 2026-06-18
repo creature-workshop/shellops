@@ -18,6 +18,9 @@ Flags:
   -c, --rc         Start (or increment) the pre-release rc version (1.0.0 -> 1.0.1-rc.1 -> 1.0.1-rc.2)
   -r, --release    Transition from pre-release to release (1.0.0-rc.1 -> 1.0.0)
   --dry-run        Output the planned version bump without creating a tag
+  --from-plan <v>  Use an already-planned version <v> verbatim: validate it
+                   against existing tags and echo it, bypassing manifest/auto-bump
+                   inference. --dry-run only.
   --confidence-gate <ch>  Minimum channel for release without warning (default: beta)
   --strict-release        Treat below-gate releases as errors instead of warnings
 
@@ -37,7 +40,7 @@ EOF
 )"
 
 import \
-  "$SHELLOPS_DIR/lib/bump.api.sh"
+  "$SHELLOPS_DIR/lib/bump/api.sh"
 
 REGEX_SEMVER='^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z]+(\.[0-9]+)?)?$'
 REGEX_SEMVER_GIT_TAG="^v${REGEX_SEMVER#^}"  # ^v[0-9]+...
@@ -53,9 +56,15 @@ FLAG_RELEASE=false
 FLAG_DRY_RUN=false
 FLAG_CONFIDENCE_GATE=""
 FLAG_STRICT_RELEASE=false
+FLAG_FROM_PLAN=""
 
 main() {
   parse_args "$@"
+
+  if ! from_plan_bump; then
+    exit 0
+  fi
+
   if ! release_flags_valid; then
     log "Only one release flag may be specified at a time. Use --help for more information."
     exit 1
@@ -87,6 +96,30 @@ main() {
 }
 
 : <<'DOC'
+  --from-plan short-circuit. With --from-plan set, validates the supplied
+  version against existing tags (the orphan-tag collision guard) and echoes it,
+  then returns 1 so main exits without further inference. Returns 0 when
+  --from-plan is absent, so main falls through to flag/auto inference.
+  See USAGE for the flag itself.
+DOC
+from_plan_bump() {
+  [ -n "$FLAG_FROM_PLAN" ] || return 0
+
+  if [ "$FLAG_DRY_RUN" != true ]; then
+    log "--from-plan requires --dry-run"
+    exit 1
+  fi
+  if ! is_valid_semver "$FLAG_FROM_PLAN"; then
+    log "Invalid --from-plan version: $FLAG_FROM_PLAN"
+    exit 1
+  fi
+
+  __from_plan_bump__version="$(__bump_api__ensure_tag_available "$FLAG_FROM_PLAN" "$(bump_options)")" || exit 1
+  echo "$__from_plan_bump__version"
+  return 1
+}
+
+: <<'DOC'
   Parses CLI flags.
   See USAGE for flag descriptions.
 DOC
@@ -102,6 +135,7 @@ parse_args() {
       -c|--rc)       FLAG_RC=true;;
       -r|--release) FLAG_RELEASE=true;;
       --dry-run) FLAG_DRY_RUN=true;;
+      --from-plan) FLAG_FROM_PLAN="$2"; shift;;
       --confidence-gate) FLAG_CONFIDENCE_GATE="$2"; shift;;
       --strict-release) FLAG_STRICT_RELEASE=true;;
       -h|--help)  log "$USAGE" && exit 0;;

@@ -26,6 +26,15 @@ functions, which the facade dispatches to as forge_<op>:
   <forge>_list_pr_comments      <forge>_create_pr_comment
   <forge>_list_labels           <forge>_create_label        <forge>_edit_label
   <forge>_list_org_repos        <forge>_get_raw_file
+  <forge>_merged_reviews_since  <forge>_default_branch
+
+<forge>_merged_reviews_since "$since" "$branch" returns a JSON array of
+the code reviews merged into <branch> at or after the ISO timestamp <since>,
+each shaped {iid, merged_at, labels:[title...]}. An empty <since> means
+"from genesis". GitLab implements it; Forgejo errors (not yet implemented).
+
+<forge>_default_branch returns the repository's default branch (the release
+line). GitLab reads it from CI; both forges fall back to git.
 
 Adaptors source this file so their direct callers (e.g. a CLI pinned to one
 backend) also get the option constructors.

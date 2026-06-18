@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
-import "$SHELLOPS_DIR/lib/versions.api.sh"
+import "$SHELLOPS_DIR/lib/versions/api.sh"
 
 USAGE="$(cat <<EOF
 Remove orphaned tags whose commits are not reachable from any branch.
