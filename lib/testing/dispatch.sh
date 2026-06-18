@@ -69,19 +69,25 @@ runner. The overall exit code is non-zero if any suite failed.
 
   area_names  [<area>, ...]  bare area names (e.g. from testing_areas_from_labels)
 
-Reads the testing config from the manifest. With no testing config, or no
-impacted tests for the named areas, this is a clean no-op (logs and returns 0) so
-a repo without a TIA `testing` block never fails the job. Areas declare their own
-sources; the resolver derives .tests from the filesystem before selection, so
-explicit test overrides and filesystem-derived tests both count.
+Reads the testing config from the manifest and dispatches by what it finds. With
+no testing config it runs the full suite (every registered framework) -- a repo
+opts into selection by adding a testing block, never out of testing. With a
+config: empty area_names runs every configured suite in full; named areas that
+resolve to no tests run nothing; named areas with tests run just their suites.
+The resolver derives .tests from the filesystem before selection, so explicit
+overrides and filesystem-derived tests both count.
 
 Usage: testing_run_impacted "$area_names"
 DOC
 testing_run_impacted() {
   __testing_dispatch__run_impacted__config="$(load_areas_config)"
+
+  # No testing config: the repo has not opted into selection, so run the full
+  # suite rather than nothing.
   if ! @defined "$__testing_dispatch__run_impacted__config"; then
-    log "testing/dispatch: no testing config in manifest; nothing to run."
-    return 0
+    log "testing/dispatch: no testing config -- running the full suite for every framework."
+    testing_run_all_frameworks
+    return
   fi
 
   __testing_dispatch__run_impacted__suites="$(@get "$__testing_dispatch__run_impacted__config" '.suites' "$(@obj)")"
@@ -96,6 +102,14 @@ testing_run_impacted() {
   # complete suite even when the manifest only names a runner.
   __testing_dispatch__run_impacted__suites="$(testing_effective_suites \
     "$__testing_dispatch__run_impacted__suites")"
+
+  # Config present but no area/* labels: run the full suite, not nothing -- an
+  # unlabeled review must never reduce to a zero-test run.
+  if [ "$(@len "$1")" -eq 0 ]; then
+    log "testing/dispatch: no area/* labels on the review -- running the full suite for every runner."
+    testing_run_full_suites "$__testing_dispatch__run_impacted__suites"
+    return
+  fi
 
   # area/new is the fail-safe: a diff that resolves to new or unmappable areas
   # runs every suite in full via the runners' run_all role, rather than a scoped
@@ -180,6 +194,37 @@ testing_run_full_suites() {
   done
 
   return "$__testing_dispatch__full__failed"
+}
+
+:<<'DOC'
+Runs every registered framework's full suite -- the full-suite path for a repo
+with no testing config, where there are no configured suites to scope to. Only
+the adapters the repo imported are registered, so it runs exactly the repo's
+frameworks, never another project's.
+
+Every framework is attempted; returns 1 if any run fails, 0 when all succeed or
+none is registered.
+
+Usage: testing_run_all_frameworks
+DOC
+testing_run_all_frameworks() {
+  __testing_dispatch__all_frameworks__ids="$(testing_adapter_ids)"
+  __testing_dispatch__all_frameworks__count="$(@len "$__testing_dispatch__all_frameworks__ids")"
+  __testing_dispatch__all_frameworks__i=0
+  __testing_dispatch__all_frameworks__failed=0
+
+  while [ "$__testing_dispatch__all_frameworks__i" -lt "$__testing_dispatch__all_frameworks__count" ]; do
+    __testing_dispatch__all_frameworks__id="$(@get "$__testing_dispatch__all_frameworks__ids" ".[$__testing_dispatch__all_frameworks__i]")"
+    __testing_dispatch__all_frameworks__i=$((__testing_dispatch__all_frameworks__i + 1))
+
+    log "testing/dispatch: $__testing_dispatch__all_frameworks__id: running full suite."
+    if ! testing_run "$__testing_dispatch__all_frameworks__id" \
+      "$(testing_suite_defaults "$__testing_dispatch__all_frameworks__id")"; then
+      __testing_dispatch__all_frameworks__failed=1
+    fi
+  done
+
+  return "$__testing_dispatch__all_frameworks__failed"
 }
 
 :<<'DOC'

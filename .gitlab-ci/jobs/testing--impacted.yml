@@ -8,7 +8,7 @@
 #
 # This GATES: a failing impacted test fails the pipeline, matching the full
 # bats job (shellops/shell/test). A repo with no `areas` block in its manifest
-# is a clean no-op.
+# runs its full suite, so it never silently runs zero tests.
 
 "shellops/testing/impacted":
   # .shellops-rust (not .shellops) so the dispatcher can run cargo-backed suites
