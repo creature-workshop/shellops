@@ -114,11 +114,11 @@ rust_fmt_check() {
 }
 
 rust_clippy_workspace() {
-  cargo clippy --workspace --all-targets --no-default-features -- -D warnings
+  cargo clippy --workspace --all-targets --no-default-features --locked -- -D warnings
 }
 
 rust_test_workspace() {
-  cargo test --workspace --no-default-features
+  cargo test --workspace --no-default-features --locked
 }
 
 rust_coverage_workspace() {
@@ -126,7 +126,7 @@ rust_coverage_workspace() {
   __rust_coverage_workspace__tarpaulin_version="${RUST_TARPAULIN_VERSION:-0.35.4}"
 
   rust_cargo_install_locked cargo-tarpaulin "$__rust_coverage_workspace__tarpaulin_version"
-  cargo tarpaulin --engine llvm --workspace --no-default-features --branch --fail-under "$__rust_coverage_workspace__threshold" --out xml
+  cargo tarpaulin --engine llvm --workspace --no-default-features --locked --branch --fail-under "$__rust_coverage_workspace__threshold" --out xml
 }
 
 rust_fuzz_check() {
