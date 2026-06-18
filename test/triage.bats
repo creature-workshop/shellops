@@ -290,7 +290,25 @@ EOF
   manifest="$(cat "$TEST_DIR/fixtures/triage/forgejo-manifest-repo-one.json")"
   run build_repo_entry "repo-one" "$manifest"
   assert_success
-  run jq -e '.name == "repo-one" and .linear_team == "MOCK"' <<< "$output"
+  # Legacy ".labels.area" repo: areas pass through unchanged.
+  run jq -e '.name == "repo-one" and .linear_team == "MOCK" and .areas.lib == "Library code"' <<< "$output"
+  assert_success
+}
+
+@test "build_repo_entry: derives areas from the testing block when present" {
+  local manifest
+  manifest="$(cat "$TEST_DIR/fixtures/triage/forgejo-manifest-repo-testing.json")"
+  run build_repo_entry "repo-testing" "$manifest"
+  assert_success
+  # The testing block wins over legacy ".labels.area": areas are the flattened,
+  # dotted-name set from compute_areas (a dotted key cannot come from legacy),
+  # and the stale legacy area is absent.
+  run jq -e '
+    .areas.lib == "Source: lib"
+    and .areas["lib.testing"] == "Source: lib/testing"
+    and .areas.cli == "Source: cli"
+    and (.areas | has("legacy") | not)
+  ' <<< "$output"
   assert_success
 }
 

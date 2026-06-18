@@ -33,7 +33,8 @@ import \
   "$SHELLOPS_DIR/lib/blizz/api.sh" \
   "$SHELLOPS_DIR/lib/linear/api.sh" \
   "$SHELLOPS_DIR/lib/cursor/api.sh" \
-  "$SHELLOPS_DIR/lib/forge/api.sh"
+  "$SHELLOPS_DIR/lib/forge/api.sh" \
+  "$SHELLOPS_DIR/lib/areas/api.sh"
 
 __triage__scalar_field() {
   __triage__scalar_field__json="$1"
@@ -219,7 +220,7 @@ build_repo_entry() {
   __build_repo_entry__manifest="$2"
 
   __build_repo_entry__description="$(@get "$__build_repo_entry__manifest" '.description' '')"
-  __build_repo_entry__areas="$(@get "$__build_repo_entry__manifest" '.labels.area' '{}')"
+  __build_repo_entry__areas="$(__triage__manifest_areas "$__build_repo_entry__manifest")"
   __build_repo_entry__linear_team="$(__triage__normalize_linear_team "$__build_repo_entry__manifest")"
 
   @set '{}' \
@@ -227,6 +228,28 @@ build_repo_entry() {
     '.description' "$__build_repo_entry__description" \
     '.areas'       "$__build_repo_entry__areas" \
     '.linear_team' "$__build_repo_entry__linear_team"
+}
+
+:<<'DOC'
+Derives a repo's area-label set from its in-memory manifest, dual-source. A
+"testing" block wins when present: compute_areas flattens it filesystem-free
+(it takes the config object directly, so it works on a remote manifest), and
+areas_to_label_items renders the name-to-description map the triage view wants.
+Repos not yet migrated fall back to the legacy ".labels.area" map.
+
+args:
+  $1  The repo's manifest JSON (in-memory string)
+DOC
+__triage__manifest_areas() {
+  __triage__manifest_areas__manifest="$1"
+
+  __triage__manifest_areas__testing="$(@get "$__triage__manifest_areas__manifest" '.testing' 'null')"
+  if @defined "$__triage__manifest_areas__testing"; then
+    areas_to_label_items "$(compute_areas "$__triage__manifest_areas__testing")"
+    return
+  fi
+
+  @get "$__triage__manifest_areas__manifest" '.labels.area' "$(@obj)"
 }
 
 __triage__normalize_linear_team() {
