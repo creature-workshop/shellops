@@ -151,6 +151,19 @@ stub_established_alpha_beta() {
   assert_equal "$(jq -c '.remove' <<< "$output")" '[]'
 }
 
+@test "labels_plan: a changed test file maps to its area, not area/new" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "areas": {
+  "alpha": { "source": "lib/alpha", "tests": { "unit": ["test/alpha.bats"] } } } } }
+JSON
+
+  run labels_plan '["test/alpha.bats"]' '["area/alpha","area/new"]'
+  assert_success
+  assert_equal "$(jq -c '.add' <<< "$output")" '["area/alpha"]'
+}
+
 # ==========================================================================
 # labels_apply
 # ==========================================================================
