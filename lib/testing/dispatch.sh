@@ -90,7 +90,25 @@ testing_run_impacted() {
   __testing_dispatch__run_impacted__suites="$(testing_effective_suites \
     "$__testing_dispatch__run_impacted__suites")"
 
+  # area/new is the fail-safe: a diff that resolves to new or unmappable areas
+  # runs every suite in full via the runners' run_all role, rather than a scoped
+  # (and possibly incomplete) per-area selection. Skips derive/select entirely.
+  if [ "$(@len "$(@intersect "$1" "$(@arr new)")")" -gt 0 ]; then
+    log "testing/dispatch: area/new impacted -- running the full suite for every runner."
+    testing_run_full_suites "$__testing_dispatch__run_impacted__suites"
+    return
+  fi
+
   __testing_dispatch__run_impacted__areas="$(compute_areas "$__testing_dispatch__run_impacted__config")" || return 1
+
+  # Discovery is per-area and can be expensive (cargo resolves each Rust file's
+  # owning crate), so scope it to the impacted areas -- never derive tests for
+  # areas the review did not touch. The selection below sees the same result it
+  # would from the full map, since it only ever reads the impacted names.
+  __testing_dispatch__run_impacted__areas="$(testing_pick_areas \
+    "$__testing_dispatch__run_impacted__areas" "$1")"
+
+  log "testing/dispatch: deriving test files for the impacted areas..."
   __testing_dispatch__run_impacted__attached="$(testing_attach_tests \
     "$__testing_dispatch__run_impacted__areas" "$__testing_dispatch__run_impacted__suites")"
   __testing_dispatch__run_impacted__selected="$(testing_tests_for_areas \
@@ -104,6 +122,48 @@ testing_run_impacted() {
   testing_dispatch_selected \
     "$__testing_dispatch__run_impacted__selected" \
     "$__testing_dispatch__run_impacted__suites"
+}
+
+:<<'DOC'
+Runs every configured suite in full via its runner's run_all role -- the
+fail-safe path for area/new. testing_run with no files invokes <runner>_run_all
+(bats runs all of test/; cargo runs the whole workspace), so this never depends
+on the per-area mapping being complete.
+
+  suites  {"<suite>": {"runner": <id>, ...}, ...}  the areas `suites` config
+
+Every suite is attempted; returns 1 if any runner is unregistered or its run
+fails, 0 only when all succeed.
+
+Usage: testing_run_full_suites "$suites"
+DOC
+testing_run_full_suites() {
+  __testing_dispatch__full__names="$(@keys "$1")"
+  __testing_dispatch__full__count="$(@len "$__testing_dispatch__full__names")"
+  __testing_dispatch__full__i=0
+  __testing_dispatch__full__failed=0
+
+  while [ "$__testing_dispatch__full__i" -lt "$__testing_dispatch__full__count" ]; do
+    __testing_dispatch__full__suite="$(@get "$__testing_dispatch__full__names" ".[$__testing_dispatch__full__i]")"
+    __testing_dispatch__full__i=$((__testing_dispatch__full__i + 1))
+
+    __testing_dispatch__full__runner="$(@get "$1" \
+      ".\"$__testing_dispatch__full__suite\".runner" "$__testing_dispatch__full__suite")"
+
+    if ! testing_adapter_registered "$__testing_dispatch__full__runner"; then
+      error "testing/dispatch: suite '$__testing_dispatch__full__suite' needs runner '$__testing_dispatch__full__runner', which is not registered."
+      __testing_dispatch__full__failed=1
+      continue
+    fi
+
+    log "testing/dispatch: running full suite '$__testing_dispatch__full__suite' via runner '$__testing_dispatch__full__runner'."
+    if ! testing_run "$__testing_dispatch__full__runner" \
+      "$(@get "$1" ".\"$__testing_dispatch__full__suite\"")"; then
+      __testing_dispatch__full__failed=1
+    fi
+  done
+
+  return "$__testing_dispatch__full__failed"
 }
 
 :<<'DOC'
@@ -159,6 +219,8 @@ __testing_dispatch__run_suite() {
 
   __testing_dispatch__run_suite__runner="$(@get "$3" \
     ".\"$__testing_dispatch__run_suite__suite\".runner" "$__testing_dispatch__run_suite__suite")"
+  __testing_dispatch__run_suite__cfg="$(@get "$3" \
+    ".\"$__testing_dispatch__run_suite__suite\"" "$(@obj)")"
 
   if ! testing_adapter_registered "$__testing_dispatch__run_suite__runner"; then
     error "testing/dispatch: suite '$__testing_dispatch__run_suite__suite' needs runner '$__testing_dispatch__run_suite__runner', which is not registered."
@@ -173,7 +235,7 @@ __testing_dispatch__run_suite() {
   done
 
   log "testing/dispatch: running suite '$__testing_dispatch__run_suite__suite' via runner '$__testing_dispatch__run_suite__runner' ($__testing_dispatch__run_suite__count file(s))."
-  testing_run "$__testing_dispatch__run_suite__runner" "$@"
+  testing_run "$__testing_dispatch__run_suite__runner" "$__testing_dispatch__run_suite__cfg" "$@"
 }
 
 :<<'DOC'

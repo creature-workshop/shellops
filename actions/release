@@ -55,8 +55,8 @@ bump_flag() {
 : <<'DOC'
 Echoes the version to release on stdout, or nothing when no bump is due.
 
-A forced RELEASE_BUMP (major/minor/...) drives cli/git-bump directly, bypassing
-the label-driven planner. Otherwise: when PLANNED_VERSION is set in the
+A forced RELEASE_BUMP (major/minor/...) drives cli/git-bump directly with that
+bump type. Otherwise: when PLANNED_VERSION is set in the
 environment it is the already-planned version (empty => nothing to release);
 otherwise plan it inline via cli/plan-version. The picked version is validated
 against existing tags via cli/git-bump --from-plan.

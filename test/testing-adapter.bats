@@ -12,7 +12,7 @@ setup() {
 # only one member; "ghost" defines none; "noschema" defines everything but
 # suite_schema, to exercise the schema member of the contract specifically.
 
-demo_run_selected() { echo "selected: $*"; }
+demo_run_selected() { shift; echo "selected: $*"; }
 demo_run_all() { echo "all"; }
 demo_suite_schema() { echo '{"properties":{"runner":{"const":"demo"}},"additionalProperties":false}'; }
 demo_suite_defaults() { echo '{"runner":"demo"}'; }
@@ -104,7 +104,7 @@ noschema_suite_defaults() { echo '{"runner":"noschema"}'; }
 @test "run: dispatches to run_all when no files are given" {
   testing_register_adapter "demo"
 
-  run testing_run "demo"
+  run testing_run "demo" "{}"
   assert_success
   assert_output "all"
 }
@@ -112,13 +112,13 @@ noschema_suite_defaults() { echo '{"runner":"noschema"}'; }
 @test "run: dispatches to run_selected when files are given" {
   testing_register_adapter "demo"
 
-  run testing_run "demo" "a.bats" "b.bats"
+  run testing_run "demo" "{}" "a.bats" "b.bats"
   assert_success
   assert_output "selected: a.bats b.bats"
 }
 
 @test "run: fails when the adapter id is not registered" {
-  run testing_run "missing"
+  run testing_run "missing" "{}"
   assert_failure
   assert_output --partial "no adapter registered"
 }

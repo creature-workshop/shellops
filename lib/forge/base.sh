@@ -31,10 +31,10 @@ functions, which the facade dispatches to as forge_<op>:
 <forge>_merged_reviews_since "$since" "$branch" returns a JSON array of
 the code reviews merged into <branch> at or after the ISO timestamp <since>,
 each shaped {iid, merged_at, labels:[title...]}. An empty <since> means
-"from genesis". GitLab implements it; Forgejo errors (not yet implemented).
+"from genesis".
 
 <forge>_default_branch returns the repository's default branch (the release
-line). GitLab reads it from CI; both forges fall back to git.
+line).
 
 Adaptors source this file so their direct callers (e.g. a CLI pinned to one
 backend) also get the option constructors.

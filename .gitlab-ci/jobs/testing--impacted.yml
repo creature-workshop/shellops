@@ -11,8 +11,10 @@
 # is a clean no-op.
 
 "shellops/testing/impacted":
+  # .shellops-rust (not .shellops) so the dispatcher can run cargo-backed suites
+  # such as engine, not just bats.
   extends:
-    - .shellops
+    - .shellops-rust
     - .rules--mr
   stage: validation
   needs:

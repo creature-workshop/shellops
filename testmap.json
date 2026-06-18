@@ -1,0 +1,297 @@
+{
+  "suites": {
+    "unit": {
+      "runner": "bats",
+      "root": "test",
+      "glob": "*.bats"
+    },
+    "engine": {
+      "runner": "cargo",
+      "manifest": "engine/Cargo.toml"
+    }
+  },
+  "areas": {
+    "lib": {
+      "source": "lib",
+      "full_suite": true,
+      "areas": {
+        "areas": {
+          "source": "lib/areas",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/areas.api.bats"
+            ]
+          }
+        },
+        "blizz": {
+          "source": "lib/blizz",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/blizz.api.bats"
+            ]
+          }
+        },
+        "bump": {
+          "source": "lib/bump.api.sh",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/bump.api.bats"
+            ]
+          }
+        },
+        "cargo": {
+          "source": "lib/cargo",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/cargo.api.bats"
+            ]
+          }
+        },
+        "gitlab": {
+          "source": "lib/gitlab",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/gitlab.api.bats"
+            ]
+          }
+        },
+        "graphql": {
+          "source": "lib/graphql",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/graphql.api.bats"
+            ]
+          }
+        },
+        "homebrew": {
+          "source": "lib/homebrew",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/homebrew.api.bats"
+            ]
+          }
+        },
+        "http": {
+          "source": "lib/http",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/http_mock.bats"
+            ]
+          }
+        },
+        "labels": {
+          "source": "lib/labels",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/labels.api.bats",
+              "test/labels-apply.bats",
+              "test/sync-labels.bats"
+            ]
+          }
+        },
+        "linear": {
+          "source": "lib/linear",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/linear-close-mentioned-issues.bats"
+            ]
+          }
+        },
+        "manifest": {
+          "source": "lib/manifest",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/manifest.api.bats"
+            ]
+          }
+        },
+        "releases": {
+          "source": "lib/releases",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/releases.api.bats"
+            ]
+          }
+        },
+        "string": {
+          "source": "lib/string",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/string.api.bats"
+            ]
+          }
+        },
+        "structs": {
+          "source": "lib/structs",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/structs.api.bats"
+            ]
+          }
+        },
+        "system-packages": {
+          "source": "lib/system_packages",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/system_packages.api.bats"
+            ]
+          }
+        },
+        "tarball": {
+          "source": "lib/tarball",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/tarball.api.bats"
+            ]
+          }
+        },
+        "testing": {
+          "source": "lib/testing",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/testing-adapter.bats",
+              "test/testing-bats-framework.bats",
+              "test/testing-cargo-framework.bats",
+              "test/testing-dispatch.bats",
+              "test/testing-resolver.bats",
+              "test/testing-scorecard.bats",
+              "test/testing-suite-schema.bats"
+            ]
+          }
+        },
+        "toml": {
+          "source": "lib/toml",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/toml.api.bats"
+            ]
+          }
+        },
+        "versions": {
+          "source": "lib/versions.api.sh",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/versions.api.bats"
+            ]
+          }
+        },
+        "xplat": {
+          "source": "lib/xplat",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/xplat.api.bats"
+            ]
+          }
+        },
+        "zigbuild": {
+          "source": "lib/zigbuild",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/zigbuild.api.bats"
+            ]
+          }
+        }
+      }
+    },
+    "engine": {
+      "source": "engine",
+      "areas": {
+        "ast": {
+          "source": "engine/ast"
+        },
+        "cache": {
+          "source": "engine/cache"
+        },
+        "cli": {
+          "source": "engine/cli"
+        },
+        "errors": {
+          "source": "engine/errors"
+        },
+        "lowering": {
+          "source": "engine/lowering"
+        },
+        "opgen": {
+          "source": "engine/opgen"
+        },
+        "parser": {
+          "source": "engine/parser"
+        },
+        "posix": {
+          "source": "engine/posix"
+        }
+      }
+    },
+    "cli": {
+      "source": "cli",
+      "tests": {
+        "unit": [
+          "test/install.bats",
+          "test/plan-version.bats",
+          "test/pr-hygiene.bats",
+          "test/shellcheck-cli.bats"
+        ]
+      }
+    },
+    "actions": {
+      "source": "actions",
+      "tests": {
+        "unit": [
+          "test/git-auth.bats",
+          "test/triage.bats",
+          "test/linear-prompt-refs.bats"
+        ]
+      }
+    },
+    "schema": {
+      "source": "schema",
+      "tests": {
+        "unit": [
+          "test/manifest-schema.bats"
+        ]
+      }
+    },
+    "interpreter": {
+      "source": "interpreter",
+      "tests": {
+        "unit": [
+          "test/interpreter.bats"
+        ]
+      }
+    },
+    "builtins": {
+      "source": "builtins"
+    },
+    "channels": {
+      "source": "plugins/channels"
+    },
+    "tools": {
+      "source": "plugins/tools"
+    },
+    "planning": {
+      "source": "planning",
+      "tests": {}
+    }
+  }
+}

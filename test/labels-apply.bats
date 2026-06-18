@@ -59,6 +59,15 @@ use_stub_request_log() {
   export STUB_OUT="$TEST_PROJ/request.txt"
 }
 
+# Stub the established-area-labels read (its real args are base/project/token,
+# which it ignores) so labels_apply never hits the network. alpha/beta/new are
+# treated as already defined on the project unless a test overrides this.
+stub_established_alpha_beta() {
+  __labels_apply__fetch_established_labels() {
+    echo '["area/alpha","area/beta","area/new"]'
+  }
+}
+
 # ==========================================================================
 # labels_for_areas
 # ==========================================================================
@@ -82,33 +91,53 @@ use_stub_request_log() {
 }
 
 # ==========================================================================
-# labels_plan
+# labels_plan  (second arg: the area/* labels already defined on the project)
 # ==========================================================================
 
-@test "labels_plan: adds touched-area labels and removes the rest of the universe" {
+@test "labels_plan: adds an established touched-area label and removes the rest (incl. area/new)" {
   make_two_area_proj
 
-  run labels_plan '["lib/alpha/one.sh"]'
+  run labels_plan '["lib/alpha/one.sh"]' '["area/alpha","area/beta","area/new"]'
   assert_success
   assert_equal "$(jq -c '.add' <<< "$output")" '["area/alpha"]'
+  assert_equal "$(jq -c '.remove' <<< "$output")" '["area/beta","area/new"]'
+}
+
+@test "labels_plan: multiple established areas leave only area/new to remove" {
+  make_two_area_proj
+
+  run labels_plan '["lib/alpha/one.sh","lib/beta/two.sh"]' '["area/alpha","area/beta","area/new"]'
+  assert_success
+  assert_equal "$(jq -c '.add' <<< "$output")" '["area/alpha","area/beta"]'
+  assert_equal "$(jq -c '.remove' <<< "$output")" '["area/new"]'
+}
+
+@test "labels_plan: an unestablished touched-area label falls back to area/new" {
+  make_two_area_proj
+
+  # alpha is touched but not yet defined on the project (only beta/new are).
+  run labels_plan '["lib/alpha/one.sh"]' '["area/beta","area/new"]'
+  assert_success
+  assert_equal "$(jq -c '.add' <<< "$output")" '["area/new"]'
+  assert_equal "$(jq -c '.remove' <<< "$output")" '["area/alpha","area/beta"]'
+}
+
+@test "labels_plan: a mix keeps the established label and adds area/new for the rest" {
+  make_two_area_proj
+
+  # alpha established, beta not -> add area/alpha precisely + area/new for beta.
+  run labels_plan '["lib/alpha/one.sh","lib/beta/two.sh"]' '["area/alpha","area/new"]'
+  assert_success
+  assert_equal "$(jq -c '.add' <<< "$output")" '["area/alpha","area/new"]'
   assert_equal "$(jq -c '.remove' <<< "$output")" '["area/beta"]'
 }
 
-@test "labels_plan: multiple touched areas leave nothing to remove" {
+@test "labels_plan: a diff touching an unmapped file adds area/new" {
   make_two_area_proj
 
-  run labels_plan '["lib/alpha/one.sh","lib/beta/two.sh"]'
+  run labels_plan '["README.md"]' '["area/alpha","area/beta","area/new"]'
   assert_success
-  assert_equal "$(jq -c '.add' <<< "$output")" '["area/alpha","area/beta"]'
-  assert_equal "$(jq -c '.remove' <<< "$output")" '[]'
-}
-
-@test "labels_plan: a diff touching no area adds nothing and removes the universe" {
-  make_two_area_proj
-
-  run labels_plan '["README.md"]'
-  assert_success
-  assert_equal "$(jq -c '.add' <<< "$output")" '[]'
+  assert_equal "$(jq -c '.add' <<< "$output")" '["area/new"]'
   assert_equal "$(jq -c '.remove' <<< "$output")" '["area/alpha","area/beta"]'
 }
 
@@ -116,7 +145,7 @@ use_stub_request_log() {
   setup_proj
   echo '{}' > "$TEST_PROJ/manifest.json"
 
-  run labels_plan '["lib/alpha/one.sh"]'
+  run labels_plan '["lib/alpha/one.sh"]' '[]'
   assert_success
   assert_equal "$(jq -c '.add' <<< "$output")" '[]'
   assert_equal "$(jq -c '.remove' <<< "$output")" '[]'
@@ -135,22 +164,24 @@ use_stub_request_log() {
   assert_output --partial "no merge request in context"
 }
 
-@test "labels_apply: no-ops when there are no areas to reconcile" {
+@test "labels_apply: no-ops (no network) when there is no testing config" {
   setup_proj
   echo '{}' > "$TEST_PROJ/manifest.json"
   set_mr_context "7"
 
   __labels_apply__send_request() { echo "UNEXPECTED REQUEST" >&2; return 1; }
+  __labels_apply__fetch_established_labels() { echo "UNEXPECTED FETCH" >&2; return 1; }
 
   run labels_apply '["lib/alpha/one.sh"]'
   assert_success
   assert_output --partial "nothing to reconcile"
 }
 
-@test "labels_apply: a diff touching no area still removes stale area labels" {
+@test "labels_apply: an unmapped diff adds area/new and removes stale area labels" {
   make_two_area_proj
   set_mr_context "42"
   use_stub_request_log
+  stub_established_alpha_beta
 
   __labels_apply__send_request() {
     printf '%s\n%s\n' "$5" "$6" > "$STUB_OUT"
@@ -158,7 +189,7 @@ use_stub_request_log() {
 
   labels_apply '["README.md"]'
 
-  run sed -n '1p' "$STUB_OUT"; assert_output ""
+  run sed -n '1p' "$STUB_OUT"; assert_output "area/new"
   run sed -n '2p' "$STUB_OUT"; assert_output "area/alpha,area/beta"
 }
 
@@ -166,6 +197,7 @@ use_stub_request_log() {
   make_two_area_proj
   set_mr_context "42"
   use_stub_request_log
+  stub_established_alpha_beta
 
   __labels_apply__send_request() {
     printf '%s\n%s\n%s\n%s\n%s\n%s\n' "$1" "$2" "$3" "$4" "$5" "$6" > "$STUB_OUT"
@@ -178,7 +210,24 @@ use_stub_request_log() {
   run sed -n '3p' "$STUB_OUT"; assert_output "42"
   run sed -n '4p' "$STUB_OUT"; assert_output "secret-token"
   run sed -n '5p' "$STUB_OUT"; assert_output "area/alpha"
-  run sed -n '6p' "$STUB_OUT"; assert_output "area/beta"
+  run sed -n '6p' "$STUB_OUT"; assert_output "area/beta,area/new"
+}
+
+@test "labels_apply: an unestablished touched area falls back to area/new on the MR" {
+  make_two_area_proj
+  set_mr_context "42"
+  use_stub_request_log
+  # Only beta/new are defined on the project; alpha is brand new.
+  __labels_apply__fetch_established_labels() { echo '["area/beta","area/new"]'; }
+
+  __labels_apply__send_request() {
+    printf '%s\n%s\n' "$5" "$6" > "$STUB_OUT"
+  }
+
+  labels_apply '["lib/alpha/one.sh"]'
+
+  run sed -n '1p' "$STUB_OUT"; assert_output "area/new"
+  run sed -n '2p' "$STUB_OUT"; assert_output "area/alpha,area/beta"
 }
 
 @test "labels_apply: errors when a token is missing but labels are due" {

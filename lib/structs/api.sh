@@ -829,6 +829,22 @@ DOC
 }
 
 :<<'DOC'
+Flattens a nested tree object -- name -> node where a node may nest a child tree
+under <child-key> -- into a flat map keyed by the dot-joined path from the root
+("lib", "lib.areas", "engine.ast"). Each value is its node with the child key
+removed; parents precede their descendants. The dotted keys carry the ancestry,
+so a caller resolves any inheritance from them. The separator defaults to ".".
+
+Usage:
+  @flatten "$tree" "areas"
+  @flatten "$tree" "children" "/"
+DOC
+@flatten() {
+  printf '%s\n' "$1" | __structs__filter flatten.jq -c \
+    --arg child_key "$2" --arg sep "${3:-.}"
+}
+
+:<<'DOC'
 Returns a struct array of an object's values (or an array's elements).
 
 Usage: @values "$object"

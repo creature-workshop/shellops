@@ -149,3 +149,49 @@ _write_manifest() {
   assert_failure
   assert_output --partial "no area/* label"
 }
+
+# ==========================================================================
+# check_area_new_mapped
+# ==========================================================================
+
+@test "check_area_new_mapped: skips (passes) when the manifest has no testing block" {
+  _write_manifest '{}'
+
+  run check_area_new_mapped '{"labels": [{"name": "area/new"}]}'
+  assert_success
+}
+
+@test "check_area_new_mapped: passes when area/new is not on the PR" {
+  _write_manifest '{"testing": {"areas": {"lib": {"source": "lib"}}}}'
+
+  run check_area_new_mapped '{"labels": [{"name": "area/lib"}]}'
+  assert_success
+}
+
+@test "check_area_new_mapped: passes when area/new is present and the diff updates the config" {
+  _write_manifest '{"testing": {"areas": {"lib": {"source": "lib"}}}}'
+  export CI_MERGE_REQUEST_DIFF_BASE_SHA="base"
+  __pr_hygiene__diff_touches_config() { return 0; }
+
+  run check_area_new_mapped '{"labels": [{"name": "area/new"}]}'
+  assert_success
+}
+
+@test "check_area_new_mapped: fails when area/new is present but the config is untouched" {
+  _write_manifest '{"testing": {"areas": {"lib": {"source": "lib"}}}}'
+  export CI_MERGE_REQUEST_DIFF_BASE_SHA="base"
+  __pr_hygiene__diff_touches_config() { return 1; }
+
+  run check_area_new_mapped '{"labels": [{"name": "area/new"}]}'
+  assert_failure
+  assert_output --partial "does not update the testing config"
+}
+
+@test "check_area_new_mapped: skips when area/new is present but the diff range is unavailable" {
+  _write_manifest '{"testing": {"areas": {"lib": {"source": "lib"}}}}'
+  unset CI_MERGE_REQUEST_DIFF_BASE_SHA
+  __pr_hygiene__diff_touches_config() { echo "UNEXPECTED DIFF" >&2; return 1; }
+
+  run check_area_new_mapped '{"labels": [{"name": "area/new"}]}'
+  assert_success
+}

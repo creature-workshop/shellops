@@ -18,7 +18,7 @@
 # strategies come from one source (the adapter, via testing_runner_strategies).
 #
 # Runners are fed in sorted (jq `keys`) order so the composition is deterministic
-# and the static mirror in schema/manifest.optional.schema.json stays byte-stable.
+# and the static mirror in schema/testmap.schema.json stays byte-stable.
 
 include "jsonschema";
 

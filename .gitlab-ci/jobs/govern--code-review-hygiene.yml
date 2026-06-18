@@ -1,4 +1,7 @@
 # PR/MR hygiene check (MR pipelines only).
+#
+# GIT_DEPTH 0 gives the check_area_new_mapped gate the MR diff base commit, so it
+# can tell whether an area/new PR also updates the testing config.
 
 "shellops/govern/code-review-hygiene":
   extends:
@@ -7,5 +10,7 @@
   stage: auditing
   needs: []
   allow_failure: true
+  variables:
+    GIT_DEPTH: "0"
   script:
     - cli/pr-hygiene

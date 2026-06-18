@@ -9,28 +9,42 @@ the GitLab API.
 
 Layering: the path/area logic is pure and framework-agnostic. It reuses the
 resolver (testing_areas_for_paths) and the filesystem area model (areas/api.sh
-compute_areas), and only the apply step touches the network -- through a single
-seam (__labels_apply__send_request) so the planning logic is unit-testable
-without a live GitLab.
+compute_areas), and only the apply step touches the network -- through two seams
+(__labels_apply__send_request for the write, __labels_apply__fetch_established_labels
+for the read) so the planning logic is unit-testable without a live GitLab.
 
 Reconcile semantics: area/* is treated as a closed namespace owned by the diff.
-The plan's "add" set is exactly the labels for the touched areas; the "remove"
-set is every other area label in the repo's area universe. Applying both makes
-the MR's area/* labels match the current diff -- stale labels from earlier
-pushes are dropped and any touched-area label a human removed is re-added.
-Labels outside the area/* universe are never touched.
+The plan's "add" set is the labels for the touched areas; the "remove" set is
+every other area label in the repo's area universe. Applying both makes the MR's
+area/* labels match the current diff -- stale labels from earlier pushes are
+dropped and any touched-area label a human removed is re-added. Labels outside
+the area/* universe are never touched.
+
+area/new fallback: a computed area label only sticks if the project already
+defines it (GitLab silently drops add_labels for an undefined label). A touched
+area whose label is not yet established (a new area not yet synced from main),
+and any file the testmap maps to no area, both fall back to area/new -- the
+reserved, always-defined label that runs the full suite -- rather than silently
+selecting nothing. area/new is part of the managed namespace, so a stale one is
+reconciled away once it is no longer due.
 
 Usage:
   import "$SHELLOPS_DIR/lib/labels/apply.sh"
 
-  plan="$(labels_plan "$changed_paths_json")"   # {add:[...],remove:[...]}
-  labels_apply "$changed_paths_json"            # reconcile onto the MR
+  plan="$(labels_plan "$changed_paths_json" "$established_labels")"  # {add,remove}
+  labels_apply "$changed_paths_json"                                # reconcile onto the MR
 DOC
 
 import \
   "$SHELLOPS_DIR/lib/testing/resolver.sh" \
   "$SHELLOPS_DIR/lib/areas/api.sh" \
   "$SHELLOPS_DIR/lib/http/api.sh"
+
+# The reserved fall-back label. Always defined by sync-labels and wired to the
+# full-suite run, so an undefined precise label never silently drops a touched
+# area from the selection.
+__labels_apply__NEW_LABEL="area/new"
+__labels_apply__AREA_LABELS="$SHELLOPS_DIR/lib/labels/area_labels.jq"
 
 :<<'DOC'
 Maps a sorted, unique struct array of area names to the matching area/* label
@@ -55,28 +69,31 @@ __labels_apply__to_label() {
 
 :<<'DOC'
 The full area/* label universe for an areas object: every defined area mapped to
-its label, regardless of whether the diff touched it. This is the set the
-reconcile is allowed to remove from.
+its label, plus the reserved area/new. This is the set the reconcile is allowed
+to remove from, so area/new is dropped when no longer due.
 
   areas  the manifest `areas` object (area name -> {paths, ...})
 
 Usage: labels_universe "$areas"
 DOC
 labels_universe() {
-  labels_for_areas "$(@keys "$1")"
+  @unique "$(@push "$(labels_for_areas "$(@keys "$1")")" "$__labels_apply__NEW_LABEL")"
 }
 
 :<<'DOC'
 Builds the reconcile plan for a set of changed files: which area labels to add
 and which to remove so the MR's area/* labels match the diff.
 
-  changed_paths [<file>, ...]  paths relative to the repo root
+  changed_paths       [<file>, ...]  paths relative to the repo root
+  established_labels  [<label>, ...] the area/* labels already defined on the
+                      project; a computed label outside this set falls back to
+                      area/new (GitLab drops add_labels for undefined labels)
 
 Returns {"add": [<label>, ...], "remove": [<label>, ...]}. When the repo has no
 testing config (or it declares no areas) both lists are empty, so applying the
 plan is a no-op.
 
-Usage: labels_plan "$changed_paths"
+Usage: labels_plan "$changed_paths" "$established_labels"
 DOC
 labels_plan() {
   __labels_apply__plan__config="$(load_areas_config)"
@@ -87,7 +104,19 @@ labels_plan() {
 
   __labels_apply__plan__areas="$(compute_areas "$__labels_apply__plan__config")" || return 1
   __labels_apply__plan__names="$(testing_areas_for_paths "$__labels_apply__plan__areas" "$1")"
-  __labels_apply__plan__add="$(labels_for_areas "$__labels_apply__plan__names")"
+  __labels_apply__plan__precise="$(labels_for_areas "$__labels_apply__plan__names")"
+
+  # Only labels the project already defines can be applied; the rest, plus any
+  # unmapped file, fall back to area/new (the fail-safe that runs the full suite).
+  __labels_apply__plan__established="$(@intersect "$__labels_apply__plan__precise" "$2")"
+  __labels_apply__plan__unestablished="$(@difference "$__labels_apply__plan__precise" "$2")"
+  __labels_apply__plan__unmapped="$(testing_unmapped_for_paths "$__labels_apply__plan__areas" "$1")"
+
+  __labels_apply__plan__add="$__labels_apply__plan__established"
+  if [ "$(@len "$__labels_apply__plan__unestablished")" -gt 0 ] || [ "$(@len "$__labels_apply__plan__unmapped")" -gt 0 ]; then
+    __labels_apply__plan__add="$(@unique "$(@push "$__labels_apply__plan__established" "$__labels_apply__NEW_LABEL")")"
+  fi
+
   __labels_apply__plan__universe="$(labels_universe "$__labels_apply__plan__areas")"
   __labels_apply__plan__remove="$(@difference "$__labels_apply__plan__universe" "$__labels_apply__plan__add")"
 
@@ -125,7 +154,28 @@ labels_apply() {
     return 0
   fi
 
-  __labels_apply__plan="$(labels_plan "$1")" || return 1
+  # Cheap manifest check before any network read: a repo with no testing config
+  # has nothing to reconcile.
+  if ! has_areas_config; then
+    log "labels/apply: no areas config; nothing to reconcile."
+    return 0
+  fi
+
+  __labels_apply__base="${CI_API_V4_URL:-}"
+  __labels_apply__project="${CI_PROJECT_ID:-}"
+  __labels_apply__token="${GITLAB_TOKEN:-${FORGE_PR_TOKEN:-${CI_JOB_TOKEN:-}}}"
+
+  # The established area/* labels gate the area/new fallback. Read them when we
+  # have creds; without creds treat none as established, so the plan still
+  # surfaces whether anything is due (and we error below only if it is).
+  if [ -n "$__labels_apply__base" ] && [ -n "$__labels_apply__project" ] && [ -n "$__labels_apply__token" ]; then
+    __labels_apply__established="$(__labels_apply__fetch_established_labels \
+      "$__labels_apply__base" "$__labels_apply__project" "$__labels_apply__token")"
+  else
+    __labels_apply__established="$(@arr)"
+  fi
+
+  __labels_apply__plan="$(labels_plan "$1" "$__labels_apply__established")" || return 1
   __labels_apply__add="$(@get "$__labels_apply__plan" '.add' '[]')"
   __labels_apply__remove="$(@get "$__labels_apply__plan" '.remove' '[]')"
 
@@ -136,10 +186,6 @@ labels_apply() {
     log "labels/apply: no area labels touched by this diff; nothing to reconcile."
     return 0
   fi
-
-  __labels_apply__base="${CI_API_V4_URL:-}"
-  __labels_apply__project="${CI_PROJECT_ID:-}"
-  __labels_apply__token="${GITLAB_TOKEN:-${FORGE_PR_TOKEN:-${CI_JOB_TOKEN:-}}}"
 
   if [ -z "$__labels_apply__base" ] || [ -z "$__labels_apply__project" ] || [ -z "$__labels_apply__token" ]; then
     error "labels/apply: cannot apply labels -- need CI_API_V4_URL, CI_PROJECT_ID, and a token (GITLAB_TOKEN/FORGE_PR_TOKEN/CI_JOB_TOKEN)."
@@ -188,4 +234,29 @@ __labels_apply__send_request() {
     "$__labels_apply__send_request__url" \
     "$__labels_apply__send_request__body" \
     "$__labels_apply__send_request__opts"
+}
+
+:<<'DOC'
+Network seam: reads the project's defined area/* labels (the "established" set
+the plan gates the area/new fallback on). Isolated so the planner stays
+unit-testable without a live API.
+
+A failed or forbidden read returns an empty array rather than erroring, so a
+transient label read never blocks the reconcile: worst case every computed label
+reads as unestablished and the diff falls back to area/new (the safe direction).
+Reads the first page (per_page=100); a project with more than 100 labels would
+under-report, again only ever erring toward area/new.
+
+  $1 api_base   $2 project_id   $3 token
+DOC
+__labels_apply__fetch_established_labels() {
+  __labels_apply__fetch__url="${1}/projects/${2}/labels?per_page=100"
+  __labels_apply__fetch__opts="$(@set '{}' '.auth' "Bearer $3")"
+
+  if ! __labels_apply__fetch__resp="$(http_request "GET" "$__labels_apply__fetch__url" "" "$__labels_apply__fetch__opts")"; then
+    @arr
+    return 0
+  fi
+
+  @jq "$__labels_apply__AREA_LABELS" "$__labels_apply__fetch__resp"
 }

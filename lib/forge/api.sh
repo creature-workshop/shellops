@@ -79,10 +79,9 @@ Returns the canonical name of the env var holding the API admin token
 for the selected forge. CLIs use this to print a helpful error when the
 token is missing.
 
-Both Forgejo and GitLab consume the same FORGE_ADMIN_TOKEN name -- the
-secret value behind it is what differs per environment. Keeping the env
-name stable means workflow YAMLs only need to wire FORGE_ADMIN_TOKEN
-once regardless of which forge is active.
+The name (FORGE_ADMIN_TOKEN) is stable regardless of which forge is active
+-- only the secret value behind it differs per environment, so workflow
+YAMLs wire one name.
 
 Usage: forge_token_env_name
 DOC
@@ -91,9 +90,9 @@ forge_token_env_name() {
 }
 
 :<<'DOC'
-Returns the env var holding the bot token used for PR/MR-context
-operations (PR hygiene, plan-version conflict comments). Same name
-across both forges for the same reason as forge_token_env_name.
+Returns the env var holding the bot token used for code-review-context
+operations. The name (FORGE_PR_TOKEN) is stable regardless of which forge
+is active; only the secret value differs per environment.
 
 Usage: forge_pr_token_env_name
 DOC
