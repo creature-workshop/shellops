@@ -518,3 +518,99 @@ EOF
   assert_failure
   assert_output --partial "Unknown SHELLOPS_FORGE value"
 }
+
+# ==========================================================================
+# gitlab_merged_reviews_since
+# ==========================================================================
+
+@test "gitlab_merged_reviews_since: flattens nodes to {iid,merged_at,labels}" {
+  export FORGE_ADMIN_TOKEN="x"
+  export CI_PROJECT_PATH="group/sub/repo"
+
+  http_mock_enqueue '{"data":{"project":{"mergeRequests":{"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[{"iid":"42","mergedAt":"2026-02-01T00:00:00Z","labels":{"nodes":[{"title":"type/feature"},{"title":"area/cli"}]}}]}}}}'
+
+  run gitlab_merged_reviews_since "2026-01-01T00:00:00Z" "main"
+  assert_success
+
+  local iid labels merged_at
+  iid="$(jq -r '.[0].iid' <<< "$output")"
+  merged_at="$(jq -r '.[0].merged_at' <<< "$output")"
+  labels="$(jq -rc '.[0].labels' <<< "$output")"
+  assert_equal "$iid" "42"
+  assert_equal "$merged_at" "2026-02-01T00:00:00Z"
+  assert_equal "$labels" '["type/feature","area/cli"]'
+
+  run http_mock_request_log
+  assert_output --partial "/api/graphql"
+}
+
+@test "gitlab_merged_reviews_since: filters out MRs merged before since" {
+  export FORGE_ADMIN_TOKEN="x"
+  export CI_PROJECT_PATH="group/sub/repo"
+
+  # GitLab's updatedAfter over-includes (it filters updated_at), so the server
+  # can return an MR merged before the anchor. The client-side mergedAt filter
+  # must drop it.
+  http_mock_enqueue '{"data":{"project":{"mergeRequests":{"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[{"iid":"42","mergedAt":"2026-02-01T00:00:00Z","labels":{"nodes":[{"title":"type/feature"}]}},{"iid":"7","mergedAt":"2025-12-01T00:00:00Z","labels":{"nodes":[{"title":"type/fix"}]}}]}}}}'
+
+  run gitlab_merged_reviews_since "2026-01-01T00:00:00Z" "main"
+  assert_success
+
+  local count iids
+  count="$(jq 'length' <<< "$output")"
+  iids="$(jq -rc '[.[].iid]' <<< "$output")"
+  assert_equal "$count" "1"
+  assert_equal "$iids" '["42"]'
+}
+
+@test "gitlab_merged_reviews_since: paginates across two pages" {
+  export FORGE_ADMIN_TOKEN="x"
+  export CI_PROJECT_PATH="group/sub/repo"
+
+  http_mock_enqueue '{"data":{"project":{"mergeRequests":{"pageInfo":{"hasNextPage":true,"endCursor":"CURSOR1"},"nodes":[{"iid":"1","mergedAt":"2026-02-01T00:00:00Z","labels":{"nodes":[{"title":"type/feature"}]}}]}}}}'
+  http_mock_enqueue '{"data":{"project":{"mergeRequests":{"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[{"iid":"2","mergedAt":"2026-02-02T00:00:00Z","labels":{"nodes":[{"title":"type/fix"}]}}]}}}}'
+
+  run gitlab_merged_reviews_since "2026-01-01T00:00:00Z" "main"
+  assert_success
+
+  local count iids
+  count="$(jq 'length' <<< "$output")"
+  iids="$(jq -rc '[.[].iid]' <<< "$output")"
+  assert_equal "$count" "2"
+  assert_equal "$iids" '["1","2"]'
+}
+
+@test "gitlab_merged_reviews_since: empty since selects every merged MR" {
+  export FORGE_ADMIN_TOKEN="x"
+  export CI_PROJECT_PATH="group/sub/repo"
+
+  http_mock_enqueue '{"data":{"project":{"mergeRequests":{"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[{"iid":"1","mergedAt":"2024-01-01T00:00:00Z","labels":{"nodes":[{"title":"type/feature"}]}}]}}}}'
+
+  run gitlab_merged_reviews_since "" "main"
+  assert_success
+
+  local count
+  count="$(jq 'length' <<< "$output")"
+  assert_equal "$count" "1"
+}
+
+# ==========================================================================
+# gitlab_default_branch
+# ==========================================================================
+
+@test "gitlab_default_branch: returns CI_DEFAULT_BRANCH when set" {
+  export CI_DEFAULT_BRANCH="release/2.x"
+
+  run gitlab_default_branch
+  assert_success
+  assert_output "release/2.x"
+}
+
+@test "gitlab_default_branch: falls back to git when CI_DEFAULT_BRANCH is unset" {
+  unset CI_DEFAULT_BRANCH
+  git_default_branch() { echo "trunk"; }
+
+  run gitlab_default_branch
+  assert_success
+  assert_output "trunk"
+}

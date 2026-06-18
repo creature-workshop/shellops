@@ -2,7 +2,7 @@
 
 import \
   "$SHELLOPS_DIR/lib/toml/api.sh" \
-  "$SHELLOPS_DIR/lib/versions.api.sh"
+  "$SHELLOPS_DIR/lib/versions/api.sh"
 
 : <<'DOC'
 Cargo workspace and manifest management.

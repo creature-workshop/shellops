@@ -7,7 +7,7 @@
 setup() {
   load helpers/setup.bash
 
-  import "$SHELLOPS_DIR/lib/bump.api.sh"
+  import "$SHELLOPS_DIR/lib/bump/api.sh"
 }
 
 # ==========================================================================
@@ -655,4 +655,78 @@ setup() {
   run plan_bump '{"release_type":"","prerelease_type":"","release":"true","confidence_gate":"","strict_release":"false"}'
   assert_success
   assert_output --partial "2.0.0"
+}
+
+# ==========================================================================
+# aggregate_code_review_labels (main-side merged-code-review label union)
+# ==========================================================================
+
+@test "aggregate_code_review_labels: two type/feature code reviews union to one minor bump" {
+  local mrs
+  mrs='[{"iid":1,"merged_at":"2026-01-01T00:00:00Z","labels":["type/feature","area/cli"]},{"iid":2,"merged_at":"2026-01-02T00:00:00Z","labels":["type/feature"]}]'
+
+  local labels
+  labels="$(aggregate_code_review_labels "$mrs")"
+
+  # The union de-dups the repeated type/feature; the bump state machine then
+  # collapses N features into a single minor.
+  run compute_next_version "1.0.0" "$labels"
+  assert_success
+  assert_output "1.1.0"
+}
+
+@test "aggregate_code_review_labels: crit/breaking across code reviews yields a major bump" {
+  local mrs
+  mrs='[{"iid":1,"merged_at":"2026-01-01T00:00:00Z","labels":["type/feature"]},{"iid":2,"merged_at":"2026-01-02T00:00:00Z","labels":["crit/breaking"]}]'
+
+  local labels
+  labels="$(aggregate_code_review_labels "$mrs")"
+
+  run compute_next_version "1.0.0" "$labels"
+  assert_success
+  assert_output "2.0.0"
+}
+
+@test "aggregate_code_review_labels: crit/breaking across code reviews caps at minor pre-1.0.0" {
+  local mrs
+  mrs='[{"iid":1,"merged_at":"2026-01-01T00:00:00Z","labels":["type/feature"]},{"iid":2,"merged_at":"2026-01-02T00:00:00Z","labels":["crit/breaking"]}]'
+
+  local labels
+  labels="$(aggregate_code_review_labels "$mrs")"
+
+  # Pre-1.0.0 the 0ver ceiling caps a breaking change at a minor bump, so the
+  # aggregated crit/breaking advances 0.x by a minor -- not a major.
+  run compute_next_version "0.3.0" "$labels"
+  assert_success
+  assert_output "0.4.0"
+}
+
+@test "aggregate_code_review_labels: repeated meta/promote across code reviews does not false-conflict" {
+  local mrs
+  mrs='[{"iid":1,"merged_at":"2026-01-01T00:00:00Z","labels":["meta/promote"]},{"iid":2,"merged_at":"2026-01-02T00:00:00Z","labels":["meta/promote"]}]'
+
+  local labels
+  labels="$(aggregate_code_review_labels "$mrs")"
+  assert_equal "$labels" "meta/promote"
+
+  run validate_meta_labels "$labels"
+  assert_success
+}
+
+@test "aggregate_code_review_labels: two distinct meta labels fail validate_meta_labels" {
+  local mrs
+  mrs='[{"iid":1,"merged_at":"2026-01-01T00:00:00Z","labels":["meta/promote"]},{"iid":2,"merged_at":"2026-01-02T00:00:00Z","labels":["meta/release"]}]'
+
+  local labels
+  labels="$(aggregate_code_review_labels "$mrs")"
+
+  run validate_meta_labels "$labels"
+  assert_failure
+  assert_output --partial "Contradictory"
+}
+
+@test "aggregate_code_review_labels: no merged code reviews yields empty labels" {
+  run aggregate_code_review_labels '[]'
+  assert_success
+  assert_output ""
 }

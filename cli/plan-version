@@ -3,148 +3,66 @@ set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
 :<<'DOC'
-Computes the planned next version from PR labels and updates manifest.json.
+Computes the planned next version on the default branch and prints it to stdout.
 
-Runs at PR time (CI step). Reads PR labels from environment, computes the
-next version using the bump state machine, and updates latest/stable in the
-manifest. Posts a PR comment on label conflicts.
+Aggregates the labels of every code review merged since the last tag and
+computes the next version from them. Prints the version on stdout and writes
+nothing -- in particular it never touches manifest.json.
 
-Idempotent: skips the commit if latest is already at the computed version.
+Exits 0 with no output when no merged code reviews carry labels (nothing to
+bump). Exits 1 on contradictory channel labels across the merged code reviews --
+a hard, release-blocking error.
 DOC
 
 import \
-  "$SHELLOPS_DIR/lib/bump.api.sh" \
+  "$SHELLOPS_DIR/lib/bump/api.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh"
 
 USAGE="$(cat <<EOF
-Plans the next version from PR labels and updates manifest.json.
+Plans the next version from the labels of code reviews merged since the last tag
+and prints it to stdout.
 
 Usage: ops plan-version [-h,--help]
 
 Environment:
-  CI_COMMIT_PULL_REQUEST          Pull request (or merge request) number
-  CI_COMMIT_PULL_REQUEST_LABELS   Comma-separated label names
-  SHELLOPS_FORGE                  Active forge for conflict-comment posting
-                                  (\"forgejo\" or \"gitlab\"). Defaults to forgejo.
-  FORGE_PR_TOKEN                  PR/MR bot token used to post conflict comments.
-                                  Falls back to FORGEJO_PR_TOKEN for back-compat.
-
-  CI_COMMIT_PULL_REQUEST and *_LABELS are auto-detected from GitHub
-  Actions / GitLab CI event context if not already set.
-
+  FORGE_ADMIN_TOKEN   Forge admin token for the merged-code-review query.
 EOF
 )"
-
-__plan_version__pr_token() {
-  printf '%s\n' "${FORGE_PR_TOKEN:-${FORGEJO_PR_TOKEN:-}}"
-}
 
 main() {
   parse_args "$@"
 
-  __main__labels="$(read_labels)"
+  __main__labels="$(aggregate_code_review_labels "$(forge_merged_reviews_since "$(latest_tag_date)" "$(forge_default_branch)")")"
 
   if [ -z "$__main__labels" ]; then
-    log "No labels found, skipping version planning."
+    log "No labels on merged code reviews since the last tag; nothing to plan."
     exit 0
   fi
 
   if ! validate_meta_labels "$__main__labels"; then
-    post_conflict_comment "$__main__labels"
+    error "$(format_conflict_message "$__main__labels")"
     exit 1
   fi
 
   __main__base_version="$(latest_version)"
-  __main__manifest_latest="$(manifest_get latest)"
   __main__next_version="$(compute_next_version "$__main__base_version" "$__main__labels")" || exit 1
 
-  if [ "$__main__next_version" = "$__main__manifest_latest" ]; then
-    log "Version already planned at $__main__manifest_latest, no update needed."
-    exit 0
-  fi
-
-  update_manifest "$__main__next_version"
-  log "Planned version: $__main__manifest_latest -> $__main__next_version (base: $__main__base_version)"
-}
-
-read_labels() {
-  if [ -z "${CI_COMMIT_PULL_REQUEST_LABELS:-}" ]; then
-    try_auto_detect_labels
-  fi
-
-  echo "${CI_COMMIT_PULL_REQUEST_LABELS:-}"
-}
-
-try_auto_detect_labels() {
-  # GitLab CI already exports CI_MERGE_REQUEST_IID / CI_MERGE_REQUEST_LABELS;
-  # map them onto our forge-agnostic names without overwriting an explicit set.
-  if [ -n "${CI_MERGE_REQUEST_IID:-}" ]; then
-    CI_COMMIT_PULL_REQUEST="${CI_COMMIT_PULL_REQUEST:-$CI_MERGE_REQUEST_IID}"
-    CI_COMMIT_PULL_REQUEST_LABELS="${CI_COMMIT_PULL_REQUEST_LABELS:-${CI_MERGE_REQUEST_LABELS:-}}"
-    export CI_COMMIT_PULL_REQUEST CI_COMMIT_PULL_REQUEST_LABELS
-    return
-  fi
-
-  if [ -z "${GITHUB_ACTIONS:-}" ] || [ -z "${GITHUB_EVENT_PATH:-}" ]; then
-    return
-  fi
-
-  log "Auto-detecting labels from GitHub Actions context..."
-  __try_auto_detect_labels__event="$(cat "$GITHUB_EVENT_PATH")"
-  CI_COMMIT_PULL_REQUEST="${CI_COMMIT_PULL_REQUEST:-$(@get "$__try_auto_detect_labels__event" '.pull_request.number')}"
-  CI_COMMIT_PULL_REQUEST_LABELS="$(@join "$(@pluck "$(@get "$__try_auto_detect_labels__event" '.pull_request.labels')" '.name')" ",")"
-  export CI_COMMIT_PULL_REQUEST CI_COMMIT_PULL_REQUEST_LABELS
-}
-
-update_manifest() {
-  manifest_set latest "$1"
-
-  if is_release_version "$1"; then
-    manifest_set stable "$1"
-  fi
-}
-
-post_conflict_comment() {
-  __post_conflict_comment__token="$(__plan_version__pr_token)"
-
-  if [ -z "${CI_COMMIT_PULL_REQUEST:-}" ] || [ -z "$__post_conflict_comment__token" ]; then
-    return
-  fi
-
-  __post_conflict_comment__body="$(format_conflict_message "$1")"
-
-  case "$(forge_selected)" in
-    gitlab)
-      # GitLab MRs and issues are both noteable: on MRs we use the
-      # MR-scoped helper so the GID lookup hits the right resource.
-      __post_conflict_comment__options="$(@set "$(forge_new_pull_request_options)" \
-        '.pr_number' "$CI_COMMIT_PULL_REQUEST" \
-        '.token' "$__post_conflict_comment__token")"
-      gitlab_create_mr_comment "$__post_conflict_comment__options" "$__post_conflict_comment__body" \
-        || warn "Failed to post conflict comment"
-      ;;
-    *)
-      __post_conflict_comment__options="$(@set "{}" \
-        '.issue_number' "$CI_COMMIT_PULL_REQUEST" \
-        '.token' "$__post_conflict_comment__token")"
-      forgejo_create_comment "$__post_conflict_comment__options" "$__post_conflict_comment__body" \
-        || warn "Failed to post conflict comment"
-      ;;
-  esac
+  log "Planned version: $__main__base_version -> $__main__next_version (labels: $__main__labels)"
+  echo "$__main__next_version"
 }
 
 format_conflict_message() {
   cat <<MSG
 **Version Planning Failed: Contradictory Labels**
 
-This PR has multiple version-transition labels: \`${1}\`
+The code reviews merged since the last tag carry multiple version-transition labels: \`${1}\`
 
-Only one of these is allowed per PR:
+Only one of these is allowed across a release line:
 - \`meta/experimental\` — Start a prerelease dev series
 - \`meta/promote\` — Graduate one channel up (dev→alpha→beta→rc→stable)
 - \`meta/release\` — Promote any prerelease directly to stable
 
-Please remove the conflicting labels and re-run CI.
+Resolve the conflicting labels on the contributing code reviews and re-run the release.
 MSG
 }
 

@@ -1,0 +1,15 @@
+"shellops/govern/plan-version":
+  extends:
+    - .shellops
+    - .rules--main-build
+  stage: auditing
+  needs: []
+  variables:
+    GIT_DEPTH: "0"
+    GIT_STRATEGY: clone
+  script:
+    - PLANNED_VERSION="$(cli/plan-version)"
+    - echo "PLANNED_VERSION=${PLANNED_VERSION}" > plan.env
+  artifacts:
+    reports:
+      dotenv: plan.env

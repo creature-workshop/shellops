@@ -44,7 +44,8 @@ import \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/http/api.sh" \
   "$SHELLOPS_DIR/lib/graphql/api.sh" \
-  "$SHELLOPS_DIR/lib/string/api.sh"
+  "$SHELLOPS_DIR/lib/string/api.sh" \
+  "$SHELLOPS_DIR/lib/git/api.sh"
 
 # ── Endpoint constants ───────────────────────────────────────────────
 
@@ -757,6 +758,85 @@ gitlab_list_org_repos() {
   )" || return 1
 
   @jq "$__gitlab_api__GRAPHQL_DIR/flatten_group_projects.jq" "$__gitlab_list_org_repos__all_nodes"
+}
+
+# ── Default branch ───────────────────────────────────────────────────
+
+:<<'DOC'
+The GitLab project's default branch. GitLab CI provides it as CI_DEFAULT_BRANCH;
+outside CI, fall back to the repository's default branch from git.
+
+Usage: gitlab_default_branch   # -> main
+DOC
+gitlab_default_branch() {
+  printf '%s\n' "${CI_DEFAULT_BRANCH:-$(git_default_branch)}"
+}
+
+# ── Merged merge-request discovery ───────────────────────────────────
+
+:<<'DOC'
+Lists the code reviews (GitLab merge requests) merged into a branch at or after
+an ISO timestamp, flattened to records shaped:
+
+  [{iid, merged_at, labels:[title...]}]
+
+GraphQL-first: paginate project.mergeRequests via graphql_paginate, then flatten
+with flatten_merged_mrs.jq. Token comes from the active forge admin token via the
+options blob.
+
+Args:
+  $1 since    ISO-8601 timestamp (the last tag's date); only code reviews
+              merged at or after it are returned. Empty selects every merged
+              code review (no prior tag -- aggregate from genesis).
+  $2 branch   Target branch whose merged code reviews to list.
+
+Usage:
+  forge_merged_reviews_since "$since" "$branch"
+  gitlab_merged_reviews_since "$since" "$branch"
+DOC
+gitlab_merged_reviews_since() {
+  __gitlab_merged_crs__since="$1"
+  __gitlab_merged_crs__branch="$2"
+
+  # Token-only options: leave owner/repo unset so __gitlab_api__project_path
+  # resolves the (subgroup-correct) path from CI_PROJECT_PATH / the git remote
+  # rather than the flat manifest identity -- same reasoning as
+  # __gitlab_api__normalize_pr_options.
+  __gitlab_merged_crs__options="$(@set "$(@obj)" '.token' "${FORGE_ADMIN_TOKEN:-}")"
+  __gitlab_merged_crs__token="$(__gitlab_api__validate_token "$__gitlab_merged_crs__options")" || return 1
+  __gitlab_merged_crs__path="$(__gitlab_api__project_path "$__gitlab_merged_crs__options")" || return 1
+
+  __gitlab_merged_crs__query="$(__gitlab_api__load_graphql 'list-merged-mrs')" || return 1
+  __gitlab_merged_crs__variables="$(@set "$(@obj)" \
+    '.fullPath' "$__gitlab_merged_crs__path" \
+    '.branch' "$__gitlab_merged_crs__branch" \
+    '.since' "$(__gitlab_api__since_var "$__gitlab_merged_crs__since")")"
+  __gitlab_merged_crs__http_opts="$(__gitlab_api__http_opts "$__gitlab_merged_crs__token")"
+
+  __gitlab_merged_crs__nodes="$(
+    graphql_paginate \
+      "$__gitlab_api__GRAPHQL_ENDPOINT" \
+      "$__gitlab_merged_crs__http_opts" \
+      "$__gitlab_merged_crs__query" \
+      "$__gitlab_merged_crs__variables" \
+      '.project.mergeRequests'
+  )" || return 1
+
+  @jq "$__gitlab_api__GRAPHQL_DIR/flatten_merged_mrs.jq" "$__gitlab_merged_crs__nodes" \
+    --arg since "$__gitlab_merged_crs__since"
+}
+
+: <<'DOC'
+Encodes the optional $since timestamp as a GraphQL variable value: the raw ISO
+string when present, or JSON null when empty (no prior tag) so the optional Time
+arg is omitted rather than sent as an invalid empty string.
+DOC
+__gitlab_api__since_var() {
+  if [ -z "$1" ]; then
+    printf 'null'
+    return
+  fi
+  @encode_string "$1"
 }
 
 # ── Raw file fetch ───────────────────────────────────────────────────
