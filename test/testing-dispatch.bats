@@ -252,14 +252,15 @@ JSON
   assert_output --partial "invalid testing.suites config"
 }
 
-@test "run_impacted: no testing config is a clean no-op" {
+@test "run_impacted: no testing config runs every registered framework in full" {
   setup_proj
   echo '{}' > "$TEST_PROJ/manifest.json"
 
   run testing_run_impacted '["alpha"]'
   assert_success
   assert_output --partial "no testing config"
-  [ ! -f "$AAA_LOG" ]
+  assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
+  assert_equal "$(cat "$BBB_LOG")" "RUN_ALL"
 }
 
 @test "run_impacted: an area with no matching tests runs nothing" {
@@ -338,6 +339,48 @@ JSON
   run testing_run_impacted '["new"]'
   assert_success
   assert_output --partial "area/new impacted"
+  assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
+  assert_equal "$(cat "$BBB_LOG")" "RUN_ALL"
+}
+
+@test "run_impacted: an areas config with no area/* labels runs every suite in full" {
+  setup_proj
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" } },
+  "suites": {
+    "one": { "runner": "aaa" },
+    "two": { "runner": "bbb" } } } }
+JSON
+
+  run testing_run_impacted '[]'
+  assert_success
+  assert_output --partial "no area/* labels"
+  assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
+  assert_equal "$(cat "$BBB_LOG")" "RUN_ALL"
+}
+
+# ==========================================================================
+# testing_run_all_frameworks
+# ==========================================================================
+
+@test "run_all_frameworks: runs every registered framework's run_all" {
+  run testing_run_all_frameworks
+  assert_success
+  assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
+  assert_equal "$(cat "$BBB_LOG")" "RUN_ALL"
+}
+
+@test "run_all_frameworks: a failing framework fails the result but others still run" {
+  # A fourth adapter whose run_all fails, registered for this test only.
+  eee_run_selected() { shift; return 0; }
+  eee_run_all() { return 1; }
+  eee_suite_schema() { __stub_suite_schema eee; }
+  eee_suite_defaults() { echo '{}'; }
+  testing_register_adapter eee
+
+  run testing_run_all_frameworks
+  assert_failure
   assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
   assert_equal "$(cat "$BBB_LOG")" "RUN_ALL"
 }

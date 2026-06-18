@@ -11,7 +11,8 @@ The pipeline fails if any impacted suite fails.
 
 Area names come from the positional arguments when given (handy for local runs),
 otherwise from the review's live area/* labels read through the forge API. A
-repo with no `areas` block in its manifest is a clean no-op.
+repo with no `areas` block in its manifest runs its full suite, so dropping the
+block degrades to whole-suite testing, never to none.
 DOC
 
 import \
@@ -46,11 +47,10 @@ main() {
     return
   fi
 
-  # Review mode: skip the network read when this repo has no testing config,
-  # so an unconfigured repo never needs a token just to no-op.
   if ! has_areas_config; then
-    log "run-impacted-tests: no testing config in manifest; nothing to run."
-    return 0
+    log "run-impacted-tests: no testing config in manifest; running the full suite."
+    testing_run_all_frameworks
+    return
   fi
 
   # Two-step so the progress is legible (and the forge read is bracketed): the
