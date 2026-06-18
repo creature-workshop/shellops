@@ -1,0 +1,54 @@
+# compute_areas -- the canonical flat area set from a manifest testing config,
+# resolved in a single jq pass.
+#
+# Flattens testing.areas to a flat map keyed by dotted area name (via the structs
+# `flatten` primitive), then resolves inheritance from the dotted ancestry:
+#   full_suite  the nearest ancestor (incl. self) that sets it, else false.
+#   coverage    testing.coverage overlaid per-field by each ancestor's own
+#               coverage, root -> self (nearer wins); omitted when empty.
+# Each emitted area carries paths (a one-element source list, or [] for a virtual
+# area), tests (suite-keyed globs), full_suite, and coverage (only when gated).
+#
+# Input: the testing config object (.areas tree, optional .coverage default gate).
+
+include "structs";
+
+# The ancestor keys of a dotted area name, root -> self:
+# "engine.parser" -> ["engine", "engine.parser"].
+def ancestry_chain:
+  split(".") as $parts
+  | [range(1; ($parts | length) + 1) | $parts[:.] | join(".")];
+
+# full_suite resolved by inheritance: the value set by the nearest ancestor (self
+# included) along $chain, or false when no ancestor in $flat sets it.
+def inherited_full_suite($flat; $chain):
+  ([$chain[] | $flat[.] | select(has("full_suite")) | .full_suite] | last) as $own
+  | if $own == null then false else $own end;
+
+# coverage resolved by inheritance: the root default overlaid per-field by each
+# ancestor's own coverage from root down to self, so nearer ancestors win.
+def inherited_coverage($flat; $chain; $rootcov):
+  reduce $chain[] as $a ($rootcov; . + ($flat[$a].coverage // {}));
+
+# A source path as an area's one-element paths list, or [] for a virtual area.
+def paths_for($source):
+  if $source == "" then [] else [$source] end;
+
+# An effective coverage gate as a {coverage: ...} fragment, or {} when ungated.
+def coverage_field($cov):
+  if ($cov | length) > 0 then { coverage: $cov } else {} end;
+
+# One flattened area's resolved entry: paths, tests, inherited full_suite, and
+# coverage (present only when an effective gate exists).
+def area_entry($flat; $key; $chain; $rootcov):
+  { paths: paths_for($flat[$key].source // ""),
+    tests: ($flat[$key].tests // {}),
+    full_suite: inherited_full_suite($flat; $chain) }
+  + coverage_field(inherited_coverage($flat; $chain; $rootcov));
+
+. as $cfg
+| ($cfg.coverage // {}) as $rootcov
+| ($cfg.areas // {} | flatten("areas"; ".")) as $flat
+| reduce ($flat | keys_unsorted[]) as $key ({};
+    . + { ($key): area_entry($flat; $key; ($key | ancestry_chain); $rootcov) }
+  )

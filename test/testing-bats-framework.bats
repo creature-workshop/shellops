@@ -68,7 +68,7 @@ write_fixture() {
 @test "run_selected: passes through success for a passing test file" {
   setup_proj
 
-  run bats_run_selected "$(write_fixture pass.bats pass)"
+  run bats_run_selected "{}" "$(write_fixture pass.bats pass)"
   assert_success
   assert_output --partial "pass.bats"
 }
@@ -76,7 +76,7 @@ write_fixture() {
 @test "run_selected: passes through failure for a failing test file" {
   setup_proj
 
-  run bats_run_selected "$(write_fixture fail.bats fail)"
+  run bats_run_selected "{}" "$(write_fixture fail.bats fail)"
   assert_failure
 }
 
@@ -86,14 +86,14 @@ write_fixture() {
   selected="$(write_fixture selected.bats pass)"
   write_fixture other.bats fail >/dev/null
 
-  run bats_run_selected "$selected"
+  run bats_run_selected "{}" "$selected"
   assert_success
   assert_output --partial "selected.bats"
   refute_output --partial "other.bats"
 }
 
 @test "run_selected: fails when no test files are given" {
-  run bats_run_selected
+  run bats_run_selected "{}"
   assert_failure
   assert_output --partial "no test files"
 }

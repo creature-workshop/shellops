@@ -41,6 +41,7 @@ main() {
   parse_args "$@"
 
   if [ "$#" -gt 0 ]; then
+    log "run-impacted-tests: resolving impacted tests for areas: $*"
     testing_run_impacted "$(areas_to_json "$@")"
     return
   fi
@@ -52,7 +53,13 @@ main() {
     return 0
   fi
 
-  testing_run_impacted "$(testing_area_names_from_review)"
+  # Two-step so the progress is legible (and the forge read is bracketed): the
+  # label read is the only network hop, so a hang between these two lines points
+  # at the forge, and a hang after the second points at resolution/dispatch.
+  log "run-impacted-tests: reading the review's area/* labels from the forge..."
+  __main__areas="$(testing_area_names_from_review)"
+  log "run-impacted-tests: impacted areas from review: $__main__areas"
+  testing_run_impacted "$__main__areas"
 }
 
 areas_to_json() {

@@ -30,9 +30,13 @@ re-added, and labels outside `area/*` are never touched. Dispatch
 forge API — never `CI_*_LABELS`, which snapshot at pipeline start — so a
 human can add `area/*` labels mid-review to pull in more tests.
 
-Each repo opts in through the `testing` block in its `manifest.json`
-(`schema/manifest.optional.schema.json`). `testing.areas` declares the areas
-**explicitly**, each with its own `source` path — there is no filesystem scan.
+Each repo opts in through the `testing` key in its `manifest.json`. That key is
+either the block inline, or a repo-relative path to a sibling testmap file
+(`"testing": "testmap.json"`) holding the same block; a bare sibling `testmap.json`
+is picked up even with no `testing` key. The block is validated against
+`schema/testmap.schema.json` either way (`load_areas_config` resolves the source).
+`testing.areas` declares the areas **explicitly**, each with its own `source`
+path — there is no filesystem scan.
 Areas may nest, and a sub-area inherits its parent's `full_suite` and `coverage`
 unless it overrides them; a changed file maps to the area whose `source` is the
 deepest matching prefix. `testing.suites` is the per-runner config, and
@@ -64,7 +68,7 @@ The composer (`lib/testing/suites_schema.jq`) generates each runner's `discovery
 enum as `["default"] + <id>_strategies`, so the manifest schema accepts exactly
 the strategies a runner supports and rejects the rest (a cargo suite naming
 `sibling` fails validation, and vice versa). The static mirror in
-`schema/manifest.optional.schema.json` is kept in step by the drift guard in
+`schema/testmap.schema.json` is kept in step by the drift guard in
 `test/testing-suite-schema.bats`.
 
 ## The front door: `ops test`

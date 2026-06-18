@@ -88,14 +88,20 @@ make_file() {
 # ==========================================================================
 
 @test "run_all: runs the whole workspace" {
-  run cargo_run_all
+  run cargo_run_all '{}'
   assert_success
   assert_output "cargo test --workspace"
 }
 
 @test "run_all: passes the cargo exit code through" {
-  CARGO_STUB_EXIT=7 run cargo_run_all
+  CARGO_STUB_EXIT=7 run cargo_run_all '{}'
   assert_failure 7
+}
+
+@test "run_all: targets the workspace named by the suite manifest" {
+  run cargo_run_all '{"manifest":"engine/Cargo.toml"}'
+  assert_success
+  assert_output "cargo test --workspace --manifest-path $PROJ/engine/Cargo.toml"
 }
 
 # ==========================================================================
@@ -105,7 +111,7 @@ make_file() {
 @test "run_selected: maps a file to its owning package and runs -p" {
   make_crate "crates/foo" "foo"
 
-  run cargo_run_selected "crates/foo/src/lib.rs"
+  run cargo_run_selected '{}' "crates/foo/src/lib.rs"
   assert_success
   assert_output "cargo test -p foo"
 }
@@ -115,7 +121,7 @@ make_file() {
   # would pick "cache" and select the wrong (or no) package.
   make_crate "engine/cache" "opcache"
 
-  run cargo_run_selected "engine/cache/src/state.rs"
+  run cargo_run_selected '{}' "engine/cache/src/state.rs"
   assert_success
   assert_output "cargo test -p opcache"
 }
@@ -124,7 +130,7 @@ make_file() {
   make_crate "engine/parser" "parser"
   make_file "engine/parser/src/grammar/expr.rs"
 
-  run cargo_run_selected "engine/parser/src/grammar/expr.rs"
+  run cargo_run_selected '{}' "engine/parser/src/grammar/expr.rs"
   assert_success
   assert_output "cargo test -p parser"
 }
@@ -134,7 +140,7 @@ make_file() {
   make_file "crates/foo/src/a.rs"
   make_file "crates/foo/src/b.rs"
 
-  run cargo_run_selected "crates/foo/src/a.rs" "crates/foo/src/b.rs"
+  run cargo_run_selected '{}' "crates/foo/src/a.rs" "crates/foo/src/b.rs"
   assert_success
   assert_output "cargo test -p foo"
 }
@@ -143,7 +149,7 @@ make_file() {
   make_crate "crates/zeta" "zeta"
   make_crate "crates/alpha" "alpha"
 
-  run cargo_run_selected "crates/zeta/src/lib.rs" "crates/alpha/src/lib.rs"
+  run cargo_run_selected '{}' "crates/zeta/src/lib.rs" "crates/alpha/src/lib.rs"
   assert_success
   assert_output "cargo test -p alpha -p zeta"
 }
@@ -151,7 +157,7 @@ make_file() {
 @test "run_selected: falls back to a full run when no file maps to a package" {
   make_file "docs/readme.md"
 
-  run cargo_run_selected "docs/readme.md"
+  run cargo_run_selected '{}' "docs/readme.md"
   assert_success
   assert_output "cargo test"
 }
@@ -160,7 +166,7 @@ make_file() {
   make_crate "crates/foo" "foo"
   make_file "docs/readme.md"
 
-  run cargo_run_selected "docs/readme.md" "crates/foo/src/lib.rs"
+  run cargo_run_selected '{}' "docs/readme.md" "crates/foo/src/lib.rs"
   assert_success
   assert_output "cargo test -p foo"
 }
@@ -168,8 +174,16 @@ make_file() {
 @test "run_selected: passes the cargo exit code through" {
   make_crate "crates/foo" "foo"
 
-  CARGO_STUB_EXIT=3 run cargo_run_selected "crates/foo/src/lib.rs"
+  CARGO_STUB_EXIT=3 run cargo_run_selected '{}' "crates/foo/src/lib.rs"
   assert_failure 3
+}
+
+@test "run_selected: targets the suite manifest while selecting packages" {
+  make_crate "engine/cache" "opcache"
+
+  run cargo_run_selected '{"manifest":"engine/Cargo.toml"}' "engine/cache/src/state.rs"
+  assert_success
+  assert_output "cargo test --manifest-path $PROJ/engine/Cargo.toml -p opcache"
 }
 
 # ==========================================================================

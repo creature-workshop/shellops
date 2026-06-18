@@ -1,6 +1,6 @@
 # Tracked files no area covers, plus a top-level rollup.
 #
-# Input: the manifest `areas` object (see schema/manifest.optional.schema.json).
+# Input: the manifest `areas` object (see schema/testmap.schema.json).
 # Args:  --argjson files [<file>, ...]
 #
 # Matching mirrors areas_for_paths.jq: a file belongs to an area when an area

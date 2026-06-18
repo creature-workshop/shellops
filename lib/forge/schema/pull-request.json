@@ -1,5 +1,5 @@
 {
-  "$comment": "Canonical pull request / merge request shape. Both Forgejo and GitLab backends flatten their responses to this structure.",
+  "$comment": "Canonical code-review (PR/MR) shape that every forge backend flattens its responses to.",
   "number": 42,
   "title": "feat: example",
   "body": "Description text",

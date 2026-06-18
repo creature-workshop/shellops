@@ -41,6 +41,57 @@ write_manifest() {
 }
 
 # ==========================================================================
+# load_areas_config: testmap file resolution
+# ==========================================================================
+
+@test "load_areas_config: a .testing string resolves a testmap file by path" {
+  write_manifest '{"testing":"testmap.json"}'
+  echo '{"areas":{"engine":{"source":"engine"}}}' > "$TEST_PROJ/testmap.json"
+
+  run load_areas_config
+  assert_success
+  assert_equal "$(jq -r '.areas.engine.source' <<< "$output")" "engine"
+}
+
+@test "load_areas_config: the .testing string path is honored verbatim, not hardcoded" {
+  write_manifest '{"testing":"custom-map.json"}'
+  echo '{"areas":{"lib":{"source":"lib"}}}' > "$TEST_PROJ/custom-map.json"
+
+  run load_areas_config
+  assert_success
+  assert_equal "$(jq -r '.areas.lib.source' <<< "$output")" "lib"
+}
+
+@test "load_areas_config: a sibling testmap.json is used when .testing is absent" {
+  write_manifest '{"org":"test"}'
+  echo '{"areas":{"engine":{"source":"engine"}}}' > "$TEST_PROJ/testmap.json"
+
+  run load_areas_config
+  assert_success
+  assert_equal "$(jq -r '.areas.engine.source' <<< "$output")" "engine"
+}
+
+@test "load_areas_config: an inline .testing object wins over a sibling testmap.json" {
+  write_manifest '{"testing":{"areas":{"inline":{"source":"lib"}}}}'
+  echo '{"areas":{"sibling":{"source":"engine"}}}' > "$TEST_PROJ/testmap.json"
+
+  run load_areas_config
+  assert_success
+  assert_equal "$(jq -r '.areas | keys[0]' <<< "$output")" "inline"
+}
+
+@test "load_areas_config: a missing testmap path logs an error and resolves to none" {
+  write_manifest '{"testing":"nope.json"}'
+
+  run load_areas_config
+  assert_success
+  assert_output --partial "testmap file not found"
+
+  run has_areas_config
+  assert_failure
+}
+
+# ==========================================================================
 # has_areas_config
 # ==========================================================================
 
@@ -382,4 +433,41 @@ write_manifest() {
   assert_equal "$engine_desc" "Source: engine"
   assert_equal "$parser_desc" "Source: engine/parser"
   assert_equal "$dispatch_desc" "Virtual area (no source path)"
+}
+
+# ==========================================================================
+# areas_config_path
+# ==========================================================================
+
+@test "areas_config_path: an inline .testing object resolves to manifest.json" {
+  write_manifest '{"testing":{"areas":{"lib":{"source":"lib"}}}}'
+
+  run areas_config_path
+  assert_success
+  assert_output "manifest.json"
+}
+
+@test "areas_config_path: a .testing string resolves to that path" {
+  write_manifest '{"testing":"config/testmap.json"}'
+
+  run areas_config_path
+  assert_success
+  assert_output "config/testmap.json"
+}
+
+@test "areas_config_path: a sibling testmap.json resolves to testmap.json" {
+  write_manifest '{"org":"test"}'
+  echo '{"areas":{}}' > "$TEST_PROJ/testmap.json"
+
+  run areas_config_path
+  assert_success
+  assert_output "testmap.json"
+}
+
+@test "areas_config_path: no testing config resolves to empty" {
+  write_manifest '{"org":"test"}'
+
+  run areas_config_path
+  assert_success
+  assert_output ""
 }

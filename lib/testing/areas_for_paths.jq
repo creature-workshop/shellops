@@ -1,6 +1,6 @@
 # Touched area names for a set of changed files.
 #
-# Input: the manifest `areas` object (see schema/manifest.optional.schema.json).
+# Input: the manifest `areas` object (see schema/testmap.schema.json).
 # Args:  --argjson changed [<file>, ...]
 #
 # A file belongs to an area when an area path equals the file or is a directory

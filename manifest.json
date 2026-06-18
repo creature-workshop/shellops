@@ -15,25 +15,5 @@
   },
   "blizz": {
     "triage": true
-  },
-  "labels": {
-    "area": {
-      "errors": "Error handling and reporting",
-      "lexer": "Lexer implementation and tests",
-      "parser": "Parser implementation and tests",
-      "ast": "AST implementation and tests",
-      "ir": "IR implementation and tests",
-      "codegen": "Code generation implementation and tests",
-      "optimizer": "Optimizer implementation and tests",
-      "actions": "Woodpecker CI actions",
-      "cli": "CLI subcommands",
-      "init": "Project initialization",
-      "lib": "Shared libraries",
-      "graphql": "GraphQL endpoints",
-      "schema": "JSON schemas",
-      "dispatchers": "The shell/ops and shell/action CLI dispatchers",
-      "tools": "Custom installers for shellops tool dependencies",
-      "channels": "Plugins that define where operational tools can/should be downloaded from."
-    }
   }
 }

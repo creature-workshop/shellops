@@ -48,25 +48,46 @@ __cargo__discover__crate_file() {
 }
 
 :<<'DOC'
+The absolute path to the cargo workspace manifest named by the suite config's
+`manifest` field (joined under $PROJ), or empty when the field is absent -- in
+which case cargo runs against whatever workspace the working directory roots. A
+top-level helper shared by the run roles.
+
+args:
+  $1  The effective suite config
+DOC
+__cargo__manifest_path() {
+  __cargo__manifest_path__rel="$(@get "$1" '.manifest' '')"
+  if [ -n "$__cargo__manifest_path__rel" ]; then
+    printf '%s' "$PROJ/$__cargo__manifest_path__rel"
+  fi
+}
+
+:<<'DOC'
 The cargo framework runner; inner @-roles re-home to cargo_<role> on load.
 DOC
 @runner.cargo() {
   :<<'DOC'
 Runs cargo tests for the packages owning the selected files (each a
-$PROJ-relative path); with no resolvable package, runs the whole suite. Passes the
-cargo exit code through.
+$PROJ-relative path), in the workspace named by the suite config; with no
+resolvable package, runs the whole suite. Passes the cargo exit code through.
 DOC
   @run_selected() {
+    __cargo_run_selected__manifest="$(__cargo__manifest_path "$1")"
+    shift
     __cargo_run_selected__packages="$(__cargo__packages_for_files "$@")"
 
+    set --
+    [ -n "$__cargo_run_selected__manifest" ] \
+      && set -- --manifest-path "$__cargo_run_selected__manifest"
+
     if [ "$__cargo_run_selected__packages" = "$(@arr)" ]; then
-      cargo test
+      cargo test "$@"
       return
     fi
 
     __cargo_run_selected__count="$(@len "$__cargo_run_selected__packages")"
     __cargo_run_selected__i=0
-    set --
     while [ "$__cargo_run_selected__i" -lt "$__cargo_run_selected__count" ]; do
       __cargo_run_selected__pkg="$(@get "$__cargo_run_selected__packages" ".[$__cargo_run_selected__i]")"
       set -- "$@" -p "$__cargo_run_selected__pkg"
@@ -77,10 +98,15 @@ DOC
   }
 
   :<<'DOC'
-Runs the whole workspace's tests, passing the cargo exit code through.
+Runs the whole workspace's tests in the workspace named by the suite config,
+passing the cargo exit code through.
 DOC
   @run_all() {
-    cargo test --workspace
+    __cargo_run_all__manifest="$(__cargo__manifest_path "$1")"
+    set -- --workspace
+    [ -n "$__cargo_run_all__manifest" ] \
+      && set -- "$@" --manifest-path "$__cargo_run_all__manifest"
+    cargo test "$@"
   }
 
   :<<'DOC'

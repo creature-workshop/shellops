@@ -54,20 +54,20 @@ set_review_context_without_token() {
 # Their fragments allow the bats-style root/glob/discovery overrides so the
 # run_impacted fixtures (which set those fields explicitly) validate; their
 # defaults are empty so an explicit manifest config passes through unchanged.
-aaa_run_selected() { printf '%s\n' "$*" >> "$AAA_LOG"; return "${AAA_RC:-0}"; }
+aaa_run_selected() { shift; printf '%s\n' "$*" >> "$AAA_LOG"; return "${AAA_RC:-0}"; }
 aaa_run_all() { :; }
 aaa_suite_schema() { __stub_suite_schema aaa; }
 aaa_suite_defaults() { echo '{}'; }
 aaa_strategies() { echo '["filename"]'; }   # opts into the resolver-owned filename strategy
 
-bbb_run_selected() { printf '%s\n' "$*" >> "$BBB_LOG"; return "${BBB_RC:-0}"; }
+bbb_run_selected() { shift; printf '%s\n' "$*" >> "$BBB_LOG"; return "${BBB_RC:-0}"; }
 bbb_run_all() { :; }
 bbb_suite_schema() { __stub_suite_schema bbb; }
 bbb_suite_defaults() { echo '{}'; }
 
 # A runner that owns its layout DEFAULTS, so a runner-only manifest suite still
 # resolves: a bare { "runner": "ddd" } picks up these root/glob/discovery values.
-ddd_run_selected() { printf '%s\n' "$*" >> "$AAA_LOG"; return "${AAA_RC:-0}"; }
+ddd_run_selected() { shift; printf '%s\n' "$*" >> "$AAA_LOG"; return "${AAA_RC:-0}"; }
 ddd_run_all() { :; }
 ddd_suite_schema() { __stub_suite_schema ddd; }
 ddd_suite_defaults() { echo '{"runner":"ddd","root":"test","glob":"*.bats","discovery":["filename"]}'; }

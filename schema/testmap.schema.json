@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/kernelle-soft/shellops/schema/testmap.schema.json",
+  "title": "Testmap",
+  "description": "A repo's Test Impact Analysis (TIA) block: the areas a change maps to, the per-suite runner config, and the dispatch/coverage gates. Used either inline as manifest.json's \"testing\" value, or hoisted into a sibling testmap file that \"testing\" names by path.",
+  "type": "object",
+  "additionalProperties": false,
+  "$defs": {
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Coverage gate for an area: minimum percentage and measurement mode. Inherited per-field by nested sub-areas, so a child overriding only \"min\" keeps the inherited \"mode\".",
+      "properties": {
+        "min": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Minimum coverage percentage (0-100) required for this area."
+        },
+        "mode": {
+          "enum": ["line", "branch"],
+          "description": "Coverage measurement mode. Defaults to \"line\" when omitted."
+        }
+      }
+    },
+    "areaNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "One testing area. Its source path roots the diff->area mapping (the deepest source prefix wins); nested \"areas\" are sub-areas that inherit this area's full_suite/coverage unless they override them.",
+      "properties": {
+        "source": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "description": "Repo-relative source path this area owns (e.g. \"lib/testing\"). null marks a virtual grouping area that owns no path: it contributes no prefix to the diff->area map but still passes its inherited full_suite/coverage down to children."
+        },
+        "tests": {
+          "type": "object",
+          "description": "Explicit test selection, keyed by suite name -> array of test-file globs. An explicit empty object {} marks an inert area (no tests; never trips the unmapped-file fallback).",
+          "additionalProperties": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        },
+        "full_suite": {
+          "type": "boolean",
+          "description": "Blast-radius tag: a change touching this area runs every registered runner's full suite. Cascades to nested sub-areas unless a child overrides it. (Honoring the tag is OPS-254; v2 only carries it.)"
+        },
+        "coverage": { "$ref": "#/$defs/coverage" },
+        "areas": {
+          "type": "object",
+          "description": "Nested sub-areas; each inherits this area's full_suite/coverage as defaults. Keys are single segments matching ^[a-z0-9][a-z0-9-]*$ (no \"/\" or \".\"; \"new\" reserved).",
+          "patternProperties": {
+            "^(?!new$)[a-z0-9][a-z0-9-]*$": { "$ref": "#/$defs/areaNode" }
+          },
+          "additionalProperties": false
+        }
+      }
+    }
+  },
+  "properties": {
+    "dispatch": {
+      "type": "boolean",
+      "description": "Opt-in toggle for label-driven impacted-test dispatch. Defaults to false: labeling and the scorecard still run, but selection does not gate the pipeline until this is true (rollout phase 2)."
+    },
+    "coverage": {
+      "$ref": "#/$defs/coverage",
+      "description": "Default coverage gate inherited by every area (overridable per area)."
+    },
+    "areas": {
+      "type": "object",
+      "description": "The repo's testing areas, keyed by area name. Each declares its own source path; the diff->area map picks the deepest source prefix. Areas may nest (sub-areas inherit full_suite/coverage). Area names are single segments matching ^[a-z0-9][a-z0-9-]*$ (no \"/\" or \".\"; \"new\" is reserved for the area/new label for added-unmapped files).",
+      "patternProperties": {
+        "^(?!new$)[a-z0-9][a-z0-9-]*$": { "$ref": "#/$defs/areaNode" }
+      },
+      "additionalProperties": false
+    },
+    "suites": {
+      "type": "object",
+      "description": "Test suites for impacted-test dispatch, keyed by suite name. Each suite's shape is contributed by its framework runner; this block is composed from the registered runners' schema fragments (see lib/testing/adapter.sh testing_suites_schema). Do not hand-edit beyond mirroring that composition.",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["runner"],
+        "properties": {
+          "runner": {
+            "enum": ["bats", "cargo"],
+            "description": "Framework runner id that executes this suite. Must be one of the registered runners."
+          }
+        },
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "Bats suite: file/glob-based test selection. Tests are discovered by filename glob, either as siblings under the area's own paths or under a central root whose filename stem matches a changed source file.",
+            "required": ["runner"],
+            "properties": {
+              "runner": { "const": "bats" },
+              "root": {
+                "type": "string",
+                "description": "Directory under which the \"filename\" strategy looks for centralized tests (e.g. \"test\"). Defaults to \"test\"."
+              },
+              "glob": {
+                "description": "Filename glob(s) identifying this suite's test files: a single pattern or an array of patterns whose matches are unioned. Defaults to \"*.bats\".",
+                "oneOf": [
+                  { "type": "string" },
+                  { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+                ]
+              },
+              "exclude": {
+                "description": "Filename glob(s) to drop from the matched test files: a single pattern or an array of patterns (e.g. \"*_generated.bats\").",
+                "oneOf": [
+                  { "type": "string" },
+                  { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+                ]
+              },
+              "discovery": {
+                "type": "array",
+                "items": { "type": "string", "enum": ["default", "sibling", "filename"] },
+                "description": "Test-discovery strategies to union. \"default\" expands to the runner's own suite_defaults.discovery; the rest are the strategies this runner supports (resolver-owned \"sibling\"/\"filename\", or runner-specific)."
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "Cargo suite: package-based test selection. Changed files are mapped to their owning cargo package (the nearest ancestor Cargo.toml) and the package's tests are run; there is no file glob to configure.",
+            "required": ["runner"],
+            "properties": {
+              "runner": { "const": "cargo" },
+              "manifest": {
+                "type": "string",
+                "description": "Repo-relative path to the Cargo workspace manifest (e.g. \"engine/Cargo.toml\") for a workspace that is not at the repo root. Omitted, cargo runs against whatever workspace the working directory roots."
+              },
+              "discovery": {
+                "type": "array",
+                "items": { "type": "string", "enum": ["default", "crate"] },
+                "description": "Test-discovery strategies to union. \"default\" expands to the runner's own suite_defaults.discovery; the rest are the strategies this runner supports (resolver-owned \"sibling\"/\"filename\", or runner-specific)."
+              }
+            },
+            "additionalProperties": false
+          }
+        ],
+        "description": "One test suite. `runner` selects the framework runner; the remaining fields are validated by that runner's contributed fragment."
+      }
+    }
+  }
+}

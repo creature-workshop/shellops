@@ -8,8 +8,13 @@ An adapter is a set of namespaced functions that know how to run one test
 framework. It is identified by an id (e.g. "bats", "gotest") and must implement
 the contract: for id <X>, the functions
 
-  <X>_run_selected <file>...   run the named test files
-  <X>_run_all                  run the whole suite
+  <X>_run_selected <suite_cfg> <file>...   run the named test files
+  <X>_run_all      <suite_cfg>             run the whole suite
+
+Both run roles receive the effective suite config (the runner's defaults overlaid
+with the manifest's overrides) as their first argument. A runner reads whatever
+layout it needs from it (e.g. cargo's workspace manifest path) or ignores it
+(bats discovers its own files under $PROJ/test).
   <X>_suite_schema             print this runner's suite-config JSON Schema
                                fragment (pins runner via const, declares its
                                override fields, additionalProperties:false)
@@ -98,16 +103,18 @@ testing_adapter_ids() {
 }
 
 :<<'DOC'
-Runs an adapter. With no files, invokes <id>_run_all; with files, invokes
-<id>_run_selected "$@". Fails (returns 1) when the id is not registered.
+Runs an adapter, forwarding the suite config to its run role. With no files,
+invokes <id>_run_all "$suite_cfg"; with files, invokes <id>_run_selected
+"$suite_cfg" "$@". Fails (returns 1) when the id is not registered.
 
 Usage:
-  testing_run "<id>"
-  testing_run "<id>" file...
+  testing_run "<id>" "<suite_cfg>"
+  testing_run "<id>" "<suite_cfg>" file...
 DOC
 testing_run() {
   __testing_run__id="$1"
-  shift
+  __testing_run__config="$2"
+  shift 2
 
   if ! testing_adapter_registered "$__testing_run__id"; then
     error "testing_run: no adapter registered for '$__testing_run__id'"
@@ -115,9 +122,9 @@ testing_run() {
   fi
 
   if [ "$#" -eq 0 ]; then
-    "${__testing_run__id}_run_all"
+    "${__testing_run__id}_run_all" "$__testing_run__config"
   else
-    "${__testing_run__id}_run_selected" "$@"
+    "${__testing_run__id}_run_selected" "$__testing_run__config" "$@"
   fi
 }
 

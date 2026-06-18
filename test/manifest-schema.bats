@@ -2,9 +2,10 @@
 
 # Validation matrix for the Manifest Schema v2 "testing" block.
 #
-# Pulls the standalone testing sub-schema out of the static manifest mirror
-# (schema/manifest.optional.schema.json) and runs concrete instances through
-# shellops' own validator (@validate). Locks down the v2 shape: explicit,
+# Runs concrete testing-block instances through shellops' own validator
+# (@validate) against schema/testmap.schema.json -- the standalone testing/testmap
+# schema (the block plus the areaNode/coverage $defs it references), which the
+# manifest's .testing oneOf reuses by $ref. Locks down the v2 shape: explicit,
 # possibly-nested areas each carrying their own source, plus per-field
 # coverage/full_suite inheritance -- and the legacy filesystem-scan shape
 # (top-level source/depth, tests-as-array) it replaces.
@@ -14,17 +15,7 @@ setup() {
 
   import "$SHELLOPS_DIR/lib/structs/api.sh"
 
-  SCHEMA_DIR="$(mktemp -d)"
-  TESTING_SCHEMA="$SCHEMA_DIR/testing.schema.json"
-
-  # The standalone testing sub-schema: the testing block plus the shared $defs
-  # (areaNode/coverage) it $refs, hoisted to a self-contained root document.
-  jq '{ "$schema": ."$schema", "$defs": ."$defs" } + .properties.testing' \
-    "$SHELLOPS_DIR/schema/manifest.optional.schema.json" > "$TESTING_SCHEMA"
-}
-
-teardown() {
-  rm -rf "$SCHEMA_DIR"
+  TESTING_SCHEMA="$SHELLOPS_DIR/schema/testmap.schema.json"
 }
 
 # ==========================================================================

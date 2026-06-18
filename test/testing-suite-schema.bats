@@ -166,11 +166,11 @@ setup() {
 # static-schema drift guard
 # ==========================================================================
 
-@test "drift: the static manifest suites block mirrors the runtime composition" {
+@test "drift: the static testmap suites block mirrors the runtime composition" {
   local runtime static
   runtime="$(testing_suites_schema | jq -S .)"
-  static="$(jq -S '.properties.testing.properties.suites' \
-    "$SHELLOPS_DIR/schema/manifest.optional.schema.json")"
+  static="$(jq -S '.properties.suites' \
+    "$SHELLOPS_DIR/schema/testmap.schema.json")"
 
   assert_equal "$runtime" "$static"
 }

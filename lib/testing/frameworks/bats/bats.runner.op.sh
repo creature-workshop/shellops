@@ -32,9 +32,11 @@ The bats framework runner; inner @-roles re-home to bats_<role> on load.
 DOC
 @runner.bats() {
   :<<'DOC'
-Runs bats against the given $PROJ-relative test files, passing its exit code.
+Runs bats against the given $PROJ-relative test files, passing its exit code. The
+leading suite config is unused -- bats runs exactly the files it is handed.
 DOC
   @run_selected() {
+    shift
     if [ "$#" -eq 0 ]; then
       error "bats_run_selected: no test files specified"
       return 1
@@ -51,7 +53,7 @@ DOC
 
   :<<'DOC'
 Runs the whole bats suite under $PROJ/test, skipping vendored libs and hidden
-paths.
+paths. The suite config it is handed is unused.
 DOC
   @run_all() {
     if [ ! -d "$PROJ/test" ]; then

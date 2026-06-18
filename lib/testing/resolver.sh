@@ -19,7 +19,12 @@ DOC
 # Co-located filters, resolved under $SHELLOPS_DIR rather than a captured
 # BASH_SOURCE dir.
 __testing_resolver__AREAS_FOR_PATHS="$SHELLOPS_DIR/lib/testing/areas_for_paths.jq"
+__testing_resolver__UNMAPPED_FOR_PATHS="$SHELLOPS_DIR/lib/testing/unmapped_for_paths.jq"
 __testing_resolver__TESTS_FOR_AREAS="$SHELLOPS_DIR/lib/testing/tests_for_areas.jq"
+__testing_resolver__PICK_AREAS="$SHELLOPS_DIR/lib/testing/pick_areas.jq"
+__testing_resolver__FILENAME_MATCH="$SHELLOPS_DIR/lib/testing/filename_match.jq"
+__testing_resolver__STRIP_PREFIX="$SHELLOPS_DIR/lib/testing/strip_prefix.jq"
+__testing_resolver__ATTACH_MERGE="$SHELLOPS_DIR/lib/testing/attach_merge.jq"
 
 :<<'DOC'
 Returns the sorted, unique set of area names touched by a list of changed files.
@@ -38,6 +43,20 @@ testing_areas_for_paths() {
 }
 
 :<<'DOC'
+Returns the changed files that belong to no area -- the inverse of
+testing_areas_for_paths. A diff with unmapped files is touching code the testmap
+does not cover, which the area/* reconcile flags with area/new.
+
+  areas         the manifest `areas` object
+  changed_files [<file>, ...]
+
+Usage: testing_unmapped_for_paths "$areas" "$changed_files"
+DOC
+testing_unmapped_for_paths() {
+  @jq "$__testing_resolver__UNMAPPED_FOR_PATHS" "$1" --argjson changed "$2"
+}
+
+:<<'DOC'
 Returns the test files for a set of areas, grouped by suite.
 
   areas      the manifest `areas` object with per-suite tests attached
@@ -50,6 +69,21 @@ Usage: testing_tests_for_areas "$areas" "$area_names"
 DOC
 testing_tests_for_areas() {
   @jq "$__testing_resolver__TESTS_FOR_AREAS" "$1" --argjson names "$2"
+}
+
+:<<'DOC'
+Restricts a flat area map to a set of area names, dropping the rest. Lets a
+caller scope expensive per-area work (test discovery -- especially cargo's
+per-file crate resolution) to just the areas it cares about, instead of deriving
+it for all areas and selecting afterwards.
+
+  areas      the flat area map (from compute_areas)
+  area_names [<area>, ...]
+
+Usage: testing_pick_areas "$areas" "$area_names"
+DOC
+testing_pick_areas() {
+  @jq "$__testing_resolver__PICK_AREAS" "$1" --argjson names "$2"
 }
 
 :<<'DOC'
@@ -94,82 +128,97 @@ Hidden paths are skipped and an empty or missing root/dir yields no matches.
 Usage: testing_attach_tests "$areas" "$suites"
 DOC
 testing_attach_tests() {
-  @reduce __testing_resolver__attach_area "$(@entries "$1")" "$1" "$2"
+  __testing_resolver__attach_tests__derived="$(__testing_resolver__derive_all "$1" "$2")"
+  @jq "$__testing_resolver__ATTACH_MERGE" "$1" \
+    --argjson derived "$__testing_resolver__attach_tests__derived"
 }
 
 :<<'DOC'
-Fills one area's .tests (from an @entries pair) and writes it back into the
-accumulating areas object. Areas are independent, so order does not matter.
+The filesystem-derived test files for every area x suite, as a map
+{<area>: {<suite>: [files]}}. The per-area finds stay in the shell; attach_merge.jq
+unions the result with each area's explicit tests in one pass.
 
-  $1 acc (areas)   $2 area entry   $3 suites
+  $1 areas   $2 suites
 DOC
-__testing_resolver__attach_area() {
-  __testing_resolver__attach_area__name="$(@get "$2" '.key')"
-  __testing_resolver__attach_area__value="$(@get "$2" '.value')"
-  __testing_resolver__attach_area__paths="$(@get "$__testing_resolver__attach_area__value" '.paths' "$(@arr)")"
-  __testing_resolver__attach_area__existing="$(testing_normalize_tests "$__testing_resolver__attach_area__value")"
-
-  __testing_resolver__attach_area__new="$(__testing_resolver__tests_for_area \
-    "$__testing_resolver__attach_area__paths" "$__testing_resolver__attach_area__existing" "$3")"
-  __testing_resolver__attach_area__updated="$(@set "$__testing_resolver__attach_area__value" \
-    '.tests' "$__testing_resolver__attach_area__new")"
-  @set "$1" ".\"$__testing_resolver__attach_area__name\"" "$__testing_resolver__attach_area__updated"
+__testing_resolver__derive_all() {
+  # Resolve each suite's patterns + discovery once up front, so the per-area loop
+  # below reuses them rather than recomputing them for every area.
+  __testing_resolver__derive_all__resolved="$(__testing_resolver__resolve_suites "$2")"
+  @reduce __testing_resolver__derive_all_area "$(@entries "$1")" "$(@obj)" \
+    "$__testing_resolver__derive_all__resolved"
 }
 
 :<<'DOC'
-Reduces over the suites, unioning each suite's derived tests with whatever the
-area already declared; starts from the existing tests so overrides survive.
+@reduce callback: one area's per-suite derived files, keyed under its name.
 
-  $1 paths   $2 existing_tests   $3 suites
+  $1 acc   $2 area entry   $3 suites
 DOC
-__testing_resolver__tests_for_area() {
-  @reduce __testing_resolver__attach_suite "$(@entries "$3")" "$2" "$1"
+__testing_resolver__derive_all_area() {
+  @set "$1" ".\"$(@get "$2" '.key')\"" \
+    "$(__testing_resolver__derive_all_suites "$(@get "$2" '.value.paths' "$(@arr)")" "$3")"
 }
 
 :<<'DOC'
-Unions one suite's derived files with any already on the accumulator. Empty
-unions are not written, so a suite that matched nothing stays absent.
+The derived files per suite for one area's paths, as {<suite>: [files]}.
+
+  $1 paths   $2 suites
+DOC
+__testing_resolver__derive_all_suites() {
+  @reduce __testing_resolver__derive_all_suite "$(@entries "$2")" "$(@obj)" "$1"
+}
+
+:<<'DOC'
+@reduce callback: one suite's derived files, keyed under the suite name.
 
   $1 acc   $2 suite entry   $3 paths
 DOC
-__testing_resolver__attach_suite() {
-  __testing_resolver__attach_suite__suite="$(@get "$2" '.key')"
-  __testing_resolver__attach_suite__def="$(@get "$2" '.value')"
-  __testing_resolver__attach_suite__derived="$(__testing_resolver__derive_suite_tests \
-    "$3" "$__testing_resolver__attach_suite__def")"
-  __testing_resolver__attach_suite__existing="$(@get "$1" ".\"$__testing_resolver__attach_suite__suite\"" "$(@arr)")"
-  __testing_resolver__attach_suite__union="$(@unique "$(@concat \
-    "$__testing_resolver__attach_suite__existing" "$__testing_resolver__attach_suite__derived")")"
+__testing_resolver__derive_all_suite() {
+  @set "$1" ".\"$(@get "$2" '.key')\"" \
+    "$(__testing_resolver__derive_suite_tests "$3" "$(@get "$2" '.value')")"
+}
 
-  if [ "$__testing_resolver__attach_suite__union" = "$(@arr)" ]; then
-    echo "$1"
-    return
-  fi
-  @set "$1" ".\"$__testing_resolver__attach_suite__suite\"" "$__testing_resolver__attach_suite__union"
+:<<'DOC'
+Resolves each suite's per-area-independent context once -- its glob/exclude
+patterns and its discovery list ("default" expanded to the runner's own) --
+keyed by suite name, so the per-area derivation reuses it.
+
+  $1 suites
+DOC
+__testing_resolver__resolve_suites() {
+  @reduce __testing_resolver__resolve_suite "$(@entries "$1")" "$(@obj)"
+}
+
+:<<'DOC'
+@reduce callback: one suite's resolved context ({root, globs, excludes, runner,
+discovery}), keyed under the suite name.
+
+  $1 acc   $2 suite entry
+DOC
+__testing_resolver__resolve_suite() {
+  __testing_resolver__resolve_suite__def="$(@get "$2" '.value')"
+  __testing_resolver__resolve_suite__runner="$(@get "$__testing_resolver__resolve_suite__def" '.runner' '')"
+  __testing_resolver__resolve_suite__raw_discovery="$(@get "$__testing_resolver__resolve_suite__def" '.discovery' "$(@arr)")"
+  __testing_resolver__resolve_suite__discovery="$(__testing_resolver__expand_discovery "$__testing_resolver__resolve_suite__raw_discovery" "$__testing_resolver__resolve_suite__runner")"
+  __testing_resolver__resolve_suite__resolved="$(@obj \
+    '.root' "$(@get "$__testing_resolver__resolve_suite__def" '.root' '')" \
+    '.globs' "$(testing_suite_patterns "$__testing_resolver__resolve_suite__def" '.glob')" \
+    '.excludes' "$(testing_suite_patterns "$__testing_resolver__resolve_suite__def" '.exclude')" \
+    '.runner' "$__testing_resolver__resolve_suite__runner" \
+    '.discovery' "$__testing_resolver__resolve_suite__discovery")"
+  @set "$1" ".\"$(@get "$2" '.key')\"" "$__testing_resolver__resolve_suite__resolved"
 }
 
 :<<'DOC'
 Derives one suite's test files for an area as a sorted, unique struct array by
-unioning the files of every strategy named in the suite's "discovery" list. A
-"default" strategy is first expanded to the runner's own default discovery.
+unioning the files of every strategy in the suite's resolved discovery list. The
+strategy callbacks see the resolved suite with this area's paths plugged in.
 
-  $1 paths   $2 suite_def
+  $1 paths   $2 resolved suite ({root, globs, excludes, runner, discovery})
 DOC
 __testing_resolver__derive_suite_tests() {
-  __testing_resolver__derive_suite_tests__runner="$(@get "$2" '.runner' '')"
-  # Bundle the per-suite resolution context into one struct so the strategy
-  # callbacks take a single spec rather than a long positional parameter list.
-  __testing_resolver__derive_suite_tests__spec="$(@obj \
-    '.paths' "$1" \
-    '.root' "$(@get "$2" '.root' '')" \
-    '.globs' "$(testing_suite_patterns "$2" '.glob')" \
-    '.excludes' "$(testing_suite_patterns "$2" '.exclude')" \
-    '.runner' "$__testing_resolver__derive_suite_tests__runner")"
-  __testing_resolver__derive_suite_tests__discovery="$(__testing_resolver__expand_discovery \
-    "$(@get "$2" '.discovery' "$(@arr)")" "$__testing_resolver__derive_suite_tests__runner")"
-
-  @reduce __testing_resolver__union_strategy "$__testing_resolver__derive_suite_tests__discovery" "$(@arr)" \
-    "$__testing_resolver__derive_suite_tests__spec"
+  @reduce __testing_resolver__union_strategy \
+    "$(@get "$2" '.discovery')" "$(@arr)" \
+    "$(@set "$2" '.paths' "$1")"
 }
 
 :<<'DOC'
@@ -383,114 +432,34 @@ __testing_resolver__filename_files() {
     return
   fi
 
-  __testing_resolver__filename_files__stems="$(__testing_resolver__collect_source_stems "$1")"
+  # Match in a single jq pass over the candidate + source lists rather than a
+  # fork per file: filename_match.jq derives the source and candidate stems and
+  # keeps the candidates whose stem matches a source stem.
   __testing_resolver__filename_files__candidates="$(__testing_resolver__apply_excludes \
     "$(__testing_resolver__rel_files_globs "$PROJ/$2" "$3")" "$4")"
-  __testing_resolver__filename_files__matched="$(@map __testing_resolver__stem_match \
+  @jq "$__testing_resolver__FILENAME_MATCH" \
     "$__testing_resolver__filename_files__candidates" \
-    "$__testing_resolver__filename_files__stems" \
-    "$3")"
-  @filter "$__testing_resolver__filename_files__matched" '. != ""'
+    --argjson sources "$(__testing_resolver__source_files "$1")" \
+    --argjson globs "$3"
 }
 
 :<<'DOC'
-@map callback: a candidate test path when its stem is among the area's source
-stems, or "" otherwise. The stem is the basename with the matching glob's literal
-suffix removed.
+Every non-hidden source file under the area's paths, as a struct array of absolute
+paths. Only the basenames matter -- the filename match derives stems from them.
 
-  $1 candidate (wrapped)   $2 stems   $3 globs
+  $1 paths (struct array)
 DOC
-__testing_resolver__stem_match() {
-  __testing_resolver__stem_match__path="$(@unwrap "$1")"
-  __testing_resolver__stem_match__base="${__testing_resolver__stem_match__path##*/}"
-  __testing_resolver__stem_match__stem="$(__testing_resolver__strip_glob_suffix \
-    "$__testing_resolver__stem_match__base" "$3")"
-  if [ "$(@find __testing_resolver__stem_eq "$2" "$__testing_resolver__stem_match__stem")" != "null" ]; then
-    printf '%s' "$__testing_resolver__stem_match__path"
-  else
-    printf ''
-  fi
+__testing_resolver__source_files() {
+  @reduce __testing_resolver__source_files_under "$1" "$(@arr)"
 }
 
 :<<'DOC'
-The basename with the literal suffix of the first matching glob removed (a glob's
-literal suffix is the pattern with its leading "*" dropped). Returns the basename
-unchanged when no glob suffix matches.
-
-  $1 base   $2 globs (struct array)
-DOC
-__testing_resolver__strip_glob_suffix() {
-  __testing_resolver__strip_glob_suffix__glob="$(@find __testing_resolver__suffix_matches "$2" "$1")"
-  if [ "$__testing_resolver__strip_glob_suffix__glob" = "null" ]; then
-    printf '%s' "$1"
-    return
-  fi
-  __testing_resolver__strip_glob_suffix__suffix="$(@unwrap "$__testing_resolver__strip_glob_suffix__glob")"
-  __testing_resolver__strip_glob_suffix__suffix="${__testing_resolver__strip_glob_suffix__suffix#\*}"
-  printf '%s' "${1%"$__testing_resolver__strip_glob_suffix__suffix"}"
-}
-
-:<<'DOC'
-@find predicate: true when a basename ends with a glob's literal suffix.
-
-  $1 glob (wrapped)   $2 basename
-DOC
-__testing_resolver__suffix_matches() {
-  __testing_resolver__suffix_matches__suffix="$(@unwrap "$1")"
-  __testing_resolver__suffix_matches__suffix="${__testing_resolver__suffix_matches__suffix#\*}"
-  case "$2" in
-    *"$__testing_resolver__suffix_matches__suffix") return 0 ;;
-  esac
-  return 1
-}
-
-:<<'DOC'
-@find predicate: true when a source-stem element equals the target stem.
-
-  $1 element (wrapped)   $2 target stem
-DOC
-__testing_resolver__stem_eq() {
-  [ "$(@unwrap "$1")" = "$2" ]
-}
-
-:<<'DOC'
-The source stems of every non-hidden file under the area's paths, as a struct
-string array.
-
-  $1 paths
-DOC
-__testing_resolver__collect_source_stems() {
-  @reduce __testing_resolver__path_stems "$1" "$(@arr)"
-}
-
-:<<'DOC'
-@reduce callback: unions the source stems of files under one area path.
+@reduce callback: unions the source files under one area path.
 
   $1 acc   $2 path (wrapped)
 DOC
-__testing_resolver__path_stems() {
-  @concat "$1" "$(__testing_resolver__stems_under "$PROJ/$(@unwrap "$2")")"
-}
-
-:<<'DOC'
-The source stems (basename minus final extension) of files under <dir>, as a
-struct string array.
-
-  $1 dir
-DOC
-__testing_resolver__stems_under() {
-  @map __testing_resolver__file_stem "$(@split "$(__testing_resolver__find_all "$1")")"
-}
-
-:<<'DOC'
-@map callback: a file's source stem (basename with the final extension removed).
-
-  $1 file (wrapped)
-DOC
-__testing_resolver__file_stem() {
-  __testing_resolver__file_stem__base="$(@unwrap "$1")"
-  __testing_resolver__file_stem__base="${__testing_resolver__file_stem__base##*/}"
-  printf '%s' "${__testing_resolver__file_stem__base%.*}"
+__testing_resolver__source_files_under() {
+  @concat "$1" "$(@split "$(__testing_resolver__find_all "$PROJ/$(@unwrap "$2")")")"
 }
 
 :<<'DOC'
@@ -499,36 +468,29 @@ Files under <dir> matching <glob>, as a struct array of $PROJ-relative paths.
   $1 dir   $2 glob
 DOC
 __testing_resolver__rel_files() {
-  @map __testing_resolver__strip_proj "$(@split "$(__testing_resolver__find_glob "$1" "$2")")"
+  @jq "$__testing_resolver__STRIP_PREFIX" \
+    "$(@split "$(__testing_resolver__find_glob "$1" "$2")")" \
+    --arg prefix "$PROJ/"
 }
 
 :<<'DOC'
-@map callback: a file path made relative to $PROJ.
-
-  $1 file (wrapped)
-DOC
-__testing_resolver__strip_proj() {
-  __testing_resolver__strip_proj__file="$(@unwrap "$1")"
-  printf '%s' "${__testing_resolver__strip_proj__file#"$PROJ"/}"
-}
-
-:<<'DOC'
-Prints files under <dir> matching <glob>, skipping hidden paths. A missing
-directory yields nothing.
+Prints files under <dir> matching <glob>, skipping hidden paths and vendored
+test-framework libs. A missing directory yields nothing.
 
   $1 dir   $2 glob
 DOC
 __testing_resolver__find_glob() {
   [ -d "$1" ] || return 0
-  find "$1" -type f -name "$2" -not -path '*/.*' -print
+  find "$1" -type f -name "$2" -not -path '*/.*' -not -path '*/lib/bats-*/*' -print
 }
 
 :<<'DOC'
-Prints every non-hidden file under <dir>. A missing directory yields nothing.
+Prints every non-hidden file under <dir>, skipping vendored test-framework libs.
+A missing directory yields nothing.
 
   $1 dir
 DOC
 __testing_resolver__find_all() {
   [ -d "$1" ] || return 0
-  find "$1" -type f -not -path '*/.*' -print
+  find "$1" -type f -not -path '*/.*' -not -path '*/lib/bats-*/*' -print
 }

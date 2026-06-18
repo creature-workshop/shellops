@@ -28,6 +28,8 @@ Checks:
   - PR has an assignee
   - PR has at least one area/* label (only when the repo declares a testing
     block; apply-labels supplies these from the diff)
+  - When area/new is applied, the diff also updates the testing config (the
+    testmap) -- area/new flags code mapped to no established area
 
 Environment:
   CI_COMMIT_PULL_REQUEST          Pull/merge request number
@@ -53,7 +55,8 @@ main() {
   check_description "$__main__pr_json" || __main__failed=1
   check_labels                         || __main__failed=1
   check_assignees "$__main__pr_json"   || __main__failed=1
-  check_area_label "$__main__pr_json"  || __main__failed=1
+  check_area_label "$__main__pr_json"      || __main__failed=1
+  check_area_new_mapped "$__main__pr_json" || __main__failed=1
 
   if [ "$__main__failed" -eq 1 ]; then
     log ""
@@ -153,6 +156,54 @@ check_area_label() {
     fatal "PR has no area/* label, but the manifest declares a testing block -- apply-labels should have applied one. Check the labeling automation."
     return 1
   fi
+}
+
+: <<'DOC'
+Requires a testing-config change whenever area/new is on the PR. area/new is the
+reconcile's fail-safe -- it flags a diff that touches code mapped to no
+established area -- so the author must map it into testing.areas in the same
+change, or the label is spurious and the new code stays untracked. Keeps area/new
+transient. Exempt when the repo declares no testing block, when area/new is
+absent, or when the diff range is unavailable (a violation can't be proven).
+
+args:
+  $1  The fetched PR JSON; its .labels[].name are the PR's live labels
+DOC
+check_area_new_mapped() {
+  if ! has_areas_config; then
+    return 0
+  fi
+
+  __check_area_new_mapped__names="$(@pluck "$(@get "$1" '.labels' "$(@arr)")" '.name')"
+  if [ "$(@len "$(@filter "$__check_area_new_mapped__names" '. == "area/new"')")" -eq 0 ]; then
+    return 0
+  fi
+
+  if [ -z "${CI_MERGE_REQUEST_DIFF_BASE_SHA:-}" ]; then
+    log "pr-hygiene: area/new is applied but the MR diff range is unavailable; skipping the testmap-change check."
+    return 0
+  fi
+
+  if __pr_hygiene__diff_touches_config; then
+    return 0
+  fi
+
+  fatal "area/new is applied but the diff does not update the testing config ($(areas_config_path)) -- area/new flags code mapped to no established area; add it to testing.areas so it resolves to a real area instead."
+  return 1
+}
+
+: <<'DOC'
+True when the MR diff (CI_MERGE_REQUEST_DIFF_BASE_SHA...CI_COMMIT_SHA) touches the
+file that holds the testing config (areas_config_path). Returns non-zero when the
+config path is unknown or the file is untouched.
+DOC
+__pr_hygiene__diff_touches_config() {
+  __pr_hygiene__diff_touches_config__path="$(areas_config_path)"
+  [ -n "$__pr_hygiene__diff_touches_config__path" ] || return 1
+
+  git -C "$PROJ" diff --name-only \
+    "${CI_MERGE_REQUEST_DIFF_BASE_SHA}...${CI_COMMIT_SHA:-HEAD}" 2>/dev/null \
+    | grep -qxF "$__pr_hygiene__diff_touches_config__path"
 }
 
 parse_args() {

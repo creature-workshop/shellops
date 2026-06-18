@@ -43,6 +43,7 @@ import \
   "$SHELLOPS_DIR/lib/git/api.sh"
 
 __scorecard__UNMAPPED="$SHELLOPS_DIR/lib/testing/scorecard/unmapped_files.jq"
+__scorecard__AREA_ROWS="$SHELLOPS_DIR/lib/testing/scorecard/area_rows.jq"
 
 # -- constructors ----------------------------------------------------------
 #
@@ -88,26 +89,6 @@ __scorecard__gaps() {
     '.missing_paths' "$2" \
     '.dead_tests' "$3" \
     '.orphans' "$4"
-}
-
-:<<'DOC'
-One per-area row. An area is "inert" (no tests run for it) exactly when total
-is 0, so that is derived at read time rather than stored.
-
-args:
-  $1  The area name
-  $2  The area's paths (array)
-  $3  The per-suite test counts ({"<suite>": <count>})
-  $4  The total test count
-  $5  The full_suite flag (true/false)
-DOC
-__scorecard__row() {
-  @obj \
-    '.name' "$1" \
-    '.paths' "$2" \
-    '.tests' "$3" \
-    '.total' "$4" \
-    '.full_suite' "$5"
 }
 
 :<<'DOC'
@@ -540,50 +521,7 @@ args:
   $1  The attached areas
 DOC
 __scorecard__area_rows() {
-  @reduce __scorecard__area_row "$(@entries "$1")" "$(@arr)"
-}
-
-:<<'DOC'
-@reduce callback: appends one area's row.
-
-args:
-  $1  The accumulator (rows array)
-  $2  The area entry ({key, value})
-DOC
-__scorecard__area_row() {
-  __scorecard__area_row__value="$(@get "$2" '.value')"
-  __scorecard__area_row__tests="$(testing_normalize_tests \
-    "$__scorecard__area_row__value"
-  )"
-  __scorecard__area_row__counts="$(@reduce \
-    __scorecard__count_suite \
-    "$(@entries "$__scorecard__area_row__tests")" \
-    "$(@obj)"
-  )"
-  __scorecard__area_row__total="$(@reduce \
-    __scorecard__add_len \
-    "$(@values "$__scorecard__area_row__tests")" \
-    0
-  )"
-
-  @push "$1" "$(__scorecard__row \
-    "$(@get "$2" '.key')" \
-    "$(@get "$__scorecard__area_row__value" '.paths' "$(@arr)")" \
-    "$__scorecard__area_row__counts" \
-    "$__scorecard__area_row__total" \
-    "$(@get "$__scorecard__area_row__value" '.full_suite' 'false')"
-  )"
-}
-
-:<<'DOC'
-@reduce callback: writes one suite's test count into the accumulating object.
-
-args:
-  $1  The accumulator (counts object)
-  $2  The suite entry ({key, value})
-DOC
-__scorecard__count_suite() {
-  @set "$1" ".\"$(@get "$2" '.key')\"" "$(@len "$(@get "$2" '.value')")"
+  @jq "$__scorecard__AREA_ROWS" "$1"
 }
 
 :<<'DOC'
