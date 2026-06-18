@@ -384,3 +384,97 @@ JSON
   assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
   assert_equal "$(cat "$BBB_LOG")" "RUN_ALL"
 }
+
+# ==========================================================================
+# testing_config_changed
+# ==========================================================================
+
+@test "config_changed: true when the diff includes the inline config (manifest.json)" {
+  setup_proj
+  echo '{ "testing": { "areas": { "alpha": { "source": "lib/alpha" } } } }' > "$TEST_PROJ/manifest.json"
+
+  run testing_config_changed '["lib/alpha/one.sh","manifest.json"]'
+  assert_success
+}
+
+@test "config_changed: false when the diff misses the config file" {
+  setup_proj
+  echo '{ "testing": { "areas": { "alpha": { "source": "lib/alpha" } } } }' > "$TEST_PROJ/manifest.json"
+
+  run testing_config_changed '["lib/alpha/one.sh"]'
+  assert_failure
+}
+
+@test "config_changed: a sibling testmap.json is the config, not manifest.json" {
+  setup_proj
+  echo '{ "org": "test" }' > "$TEST_PROJ/manifest.json"
+  echo '{ "areas": { "alpha": { "source": "lib/alpha" } } }' > "$TEST_PROJ/testmap.json"
+
+  run testing_config_changed '["testmap.json"]'
+  assert_success
+
+  # A manifest.json edit that does not change the testmap must NOT trip the guard.
+  run testing_config_changed '["manifest.json"]'
+  assert_failure
+}
+
+@test "config_changed: false when the repo has no testing config" {
+  setup_proj
+  echo '{ "org": "test" }' > "$TEST_PROJ/manifest.json"
+
+  run testing_config_changed '["manifest.json"]'
+  assert_failure
+}
+
+# ==========================================================================
+# testing_run_impacted: testing-config-change guard
+# ==========================================================================
+
+@test "run_impacted: a changed testing config runs every suite in full" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha", "full_suite": false } },
+  "suites": {
+    "one": { "runner": "aaa" },
+    "two": { "runner": "bbb" } } } }
+JSON
+
+  run testing_run_impacted '["alpha"]' '["lib/alpha/one.sh","manifest.json"]'
+  assert_success
+  assert_output --partial "testing config (manifest.json) changed"
+  assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
+  assert_equal "$(cat "$BBB_LOG")" "RUN_ALL"
+}
+
+@test "run_impacted: a non-config change selects per-area, never run_all" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha", "full_suite": false } },
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
+JSON
+
+  run testing_run_impacted '["alpha"]' '["lib/alpha/one.sh"]'
+  assert_success
+  assert_equal "$(cat "$AAA_LOG")" "test/one.bats"
+}
+
+@test "run_impacted: with no changed paths the config guard is inert" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha", "full_suite": false } },
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
+JSON
+
+  run testing_run_impacted '["alpha"]'
+  assert_success
+  assert_equal "$(cat "$AAA_LOG")" "test/one.bats"
+}
