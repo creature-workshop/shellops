@@ -1,8 +1,10 @@
 # compute_areas -- the canonical flat area set from a manifest testing config,
 # resolved in a single jq pass.
 #
-# Flattens testing.areas to a flat map keyed by dotted area name (via the structs
-# `flatten` primitive), then resolves inheritance from the dotted ancestry:
+# Expands any string-shorthand child ("name": "path") to its full node
+# {source: "path"}, flattens testing.areas to a flat map keyed by dotted area name
+# (via the structs `flatten` primitive), then resolves inheritance from the dotted
+# ancestry:
 #   full_suite  the nearest ancestor (incl. self) that sets it, else false.
 #   coverage    testing.coverage overlaid per-field by each ancestor's own
 #               coverage, root -> self (nearer wins); omitted when empty.
@@ -12,6 +14,18 @@
 # Input: the testing config object (.areas tree, optional .coverage default gate).
 
 include "structs";
+
+# An areas map with each string-shorthand entry ("name": "path") expanded to its
+# full node {source: "path"}, recursively through nested areas, so the flatten and
+# inheritance pass downstream sees only object nodes.
+def normalize_areas:
+  with_entries(
+    .value |= (
+      if type == "string" then { source: . }
+      else (if has("areas") then .areas |= normalize_areas else . end)
+      end
+    )
+  );
 
 # The ancestor keys of a dotted area name, root -> self:
 # "engine.parser" -> ["engine", "engine.parser"].
@@ -48,7 +62,7 @@ def area_entry($flat; $key; $chain; $rootcov):
 
 . as $cfg
 | ($cfg.coverage // {}) as $rootcov
-| ($cfg.areas // {} | flatten("areas"; ".")) as $flat
+| ($cfg.areas // {} | normalize_areas | flatten("areas"; ".")) as $flat
 | reduce ($flat | keys_unsorted[]) as $key ({};
     . + { ($key): area_entry($flat; $key; ($key | ancestry_chain); $rootcov) }
   )

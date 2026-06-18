@@ -225,6 +225,60 @@ write_manifest() {
 }
 
 # ==========================================================================
+# compute_areas: string-shorthand areas ("name": "path")
+# ==========================================================================
+
+@test "compute_areas: a string-shorthand child expands to its source path" {
+  local config='{"areas":{"engine":{"source":"engine","areas":{"ast":"engine/ast"}}}}'
+
+  run compute_areas "$config"
+  assert_success
+
+  local path
+  path="$(jq -r '."engine.ast".paths | join(",")' <<< "$output")"
+  assert_equal "$path" "engine/ast"
+}
+
+@test "compute_areas: shorthand and object forms yield identical output" {
+  local shorthand object
+  shorthand="$(compute_areas '{"areas":{"engine":{"source":"engine","areas":{"ast":"engine/ast","cache":"engine/cache"}}}}')"
+  object="$(compute_areas '{"areas":{"engine":{"source":"engine","areas":{"ast":{"source":"engine/ast"},"cache":{"source":"engine/cache"}}}}}')"
+
+  assert_equal "$(jq -cS . <<< "$shorthand")" "$(jq -cS . <<< "$object")"
+}
+
+@test "compute_areas: a shorthand child sits beside a full-object sibling (mixed)" {
+  local config='{"areas":{"engine":{"source":"engine","areas":{"ast":"engine/ast","parser":{"source":"engine/parser","tests":{"unit":["test/p.bats"]}}}}}}'
+
+  run compute_areas "$config"
+  assert_success
+
+  assert_equal "$(jq -r '."engine.ast".paths | join(",")' <<< "$output")" "engine/ast"
+  assert_equal "$(jq -r '."engine.parser".paths | join(",")' <<< "$output")" "engine/parser"
+  assert_equal "$(jq -r '."engine.parser".tests.unit | join(",")' <<< "$output")" "test/p.bats"
+}
+
+@test "compute_areas: a shorthand child inherits full_suite and coverage" {
+  local config='{"coverage":{"min":90,"mode":"line"},"areas":{"engine":{"source":"engine","full_suite":true,"areas":{"ast":"engine/ast"}}}}'
+
+  run compute_areas "$config"
+  assert_success
+
+  assert_equal "$(jq -r '."engine.ast".full_suite' <<< "$output")" "true"
+  assert_equal "$(jq -cS '."engine.ast".coverage' <<< "$output")" '{"min":90,"mode":"line"}'
+}
+
+@test "compute_areas: shorthand nests at every level (a.b.c)" {
+  local config='{"areas":{"a":{"source":"lib/a","areas":{"b":{"source":"lib/a/b","areas":{"c":"lib/a/b/c"}}}}}}'
+
+  run compute_areas "$config"
+  assert_success
+
+  assert_equal "$(jq -r 'keys | sort | join(",")' <<< "$output")" "a,a.b,a.b.c"
+  assert_equal "$(jq -r '."a.b.c".paths | join(",")' <<< "$output")" "lib/a/b/c"
+}
+
+# ==========================================================================
 # compute_areas: full_suite inheritance
 # ==========================================================================
 

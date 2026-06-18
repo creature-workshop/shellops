@@ -217,30 +217,14 @@
     "engine": {
       "source": "engine",
       "areas": {
-        "ast": {
-          "source": "engine/ast"
-        },
-        "cache": {
-          "source": "engine/cache"
-        },
-        "cli": {
-          "source": "engine/cli"
-        },
-        "errors": {
-          "source": "engine/errors"
-        },
-        "lowering": {
-          "source": "engine/lowering"
-        },
-        "opgen": {
-          "source": "engine/opgen"
-        },
-        "parser": {
-          "source": "engine/parser"
-        },
-        "posix": {
-          "source": "engine/posix"
-        }
+        "ast": "engine/ast",
+        "cache": "engine/cache",
+        "cli": "engine/cli",
+        "errors": "engine/errors",
+        "lowering": "engine/lowering",
+        "opgen": "engine/opgen",
+        "parser": "engine/parser",
+        "posix": "engine/posix"
       }
     },
     "cli": {

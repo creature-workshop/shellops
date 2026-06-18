@@ -5,7 +5,9 @@ API for the manifest "testing" block: the explicit, nested area tree that drives
 area-label generation and test selection.
 
 Each area declares its own `source` path (repo-relative) and may nest sub-areas
-under `areas`. compute_areas flattens that tree to a flat map keyed by the
+under `areas`. An area whose only field is its source may be written in shorthand
+as that source string ("name": "path"), sugar for {"source": "path"}.
+compute_areas flattens that tree to a flat map keyed by the
 area's dotted name (parent.child), resolving inheritance top-down: a child
 inherits its parent's full_suite and coverage unless it overrides them. The
 output feeds the label taxonomy (areas_to_label_items), the resolver, and the
@@ -164,7 +166,9 @@ Computes the canonical area set from a manifest testing config.
 
 Reads testing.areas (the explicit nested tree) and testing.coverage (the default
 gate), flattens the tree to a flat map keyed by dotted area name, and resolves
-inheritance. Each emitted area carries: paths (a one-element list of its source,
+inheritance. A string-shorthand area (a child written as its source string,
+"name": "path") is expanded to {source: "path"} before flattening. Each emitted
+area carries: paths (a one-element list of its source,
 or empty for a virtual area), tests (suite-keyed test globs), full_suite (a
 bool), and coverage (min and mode, present only when an effective gate exists).
 

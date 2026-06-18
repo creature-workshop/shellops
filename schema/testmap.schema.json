@@ -50,11 +50,22 @@
           "type": "object",
           "description": "Nested sub-areas; each inherits this area's full_suite/coverage as defaults. Keys are single segments matching ^[a-z0-9][a-z0-9-]*$ (no \"/\" or \".\"; \"new\" reserved).",
           "patternProperties": {
-            "^(?!new$)[a-z0-9][a-z0-9-]*$": { "$ref": "#/$defs/areaNode" }
+            "^(?!new$)[a-z0-9][a-z0-9-]*$": { "$ref": "#/$defs/areaEntry" }
           },
           "additionalProperties": false
         }
       }
+    },
+    "areaEntry": {
+      "description": "An entry in an areas map: either a full area object, or a non-empty string naming the area's source path -- shorthand equivalent to {\"source\": <that string>} with no other fields. Use the object form to set tests, full_suite, coverage, nested areas, or a null (virtual) source.",
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "description": "Source-path shorthand: \"name\": \"path\" declares an area whose only field is source: \"path\"."
+        },
+        { "$ref": "#/$defs/areaNode" }
+      ]
     }
   },
   "properties": {
@@ -70,7 +81,7 @@
       "type": "object",
       "description": "The repo's testing areas, keyed by area name. Each declares its own source path; the diff->area map picks the deepest source prefix. Areas may nest (sub-areas inherit full_suite/coverage). Area names are single segments matching ^[a-z0-9][a-z0-9-]*$ (no \"/\" or \".\"; \"new\" is reserved for the area/new label for added-unmapped files).",
       "patternProperties": {
-        "^(?!new$)[a-z0-9][a-z0-9-]*$": { "$ref": "#/$defs/areaNode" }
+        "^(?!new$)[a-z0-9][a-z0-9-]*$": { "$ref": "#/$defs/areaEntry" }
       },
       "additionalProperties": false
     },

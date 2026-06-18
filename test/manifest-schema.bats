@@ -65,6 +65,45 @@ setup() {
 }
 
 # ==========================================================================
+# string-shorthand areas ("name": "path" == {"source": "path"})
+# ==========================================================================
+
+@test "valid: a nested area may be a string shorthand for its source path" {
+  run @validate \
+    '{"areas":{"engine":{"source":"engine","areas":{"ast":"engine/ast"}}}}' \
+    "$TESTING_SCHEMA"
+  assert_success
+}
+
+@test "valid: a top-level area may be a string shorthand for its source path" {
+  run @validate \
+    '{"areas":{"cli":"cli"}}' \
+    "$TESTING_SCHEMA"
+  assert_success
+}
+
+@test "valid: shorthand and full-object areas mix in one areas map" {
+  run @validate \
+    '{"areas":{"engine":{"source":"engine","areas":{"ast":"engine/ast","parser":{"source":"engine/parser","full_suite":true}}}}}' \
+    "$TESTING_SCHEMA"
+  assert_success
+}
+
+@test "invalid: an empty-string shorthand is rejected (non-empty path only)" {
+  run @validate \
+    '{"areas":{"engine":{"source":"engine","areas":{"ast":""}}}}' \
+    "$TESTING_SCHEMA"
+  assert_failure
+}
+
+@test "invalid: a non-string, non-object shorthand value is rejected" {
+  run @validate \
+    '{"areas":{"engine":{"source":"engine","areas":{"ast":42}}}}' \
+    "$TESTING_SCHEMA"
+  assert_failure
+}
+
+# ==========================================================================
 # reserved area name "new"
 # ==========================================================================
 
