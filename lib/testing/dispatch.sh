@@ -57,6 +57,13 @@ __testing_dispatch__strip_area_prefix() {
 }
 
 :<<'DOC'
+True when any area in a picked area map carries full_suite: true.
+DOC
+__testing_dispatch__any_full_suite() {
+  [ "$(@len "$(@filter "$(@values "$1")" '.full_suite == true')")" -gt 0 ]
+}
+
+:<<'DOC'
 Resolves the impacted tests for a set of areas and dispatches each suite to its
 runner. The overall exit code is non-zero if any suite failed.
 
@@ -107,6 +114,15 @@ testing_run_impacted() {
   # would from the full map, since it only ever reads the impacted names.
   __testing_dispatch__run_impacted__areas="$(testing_pick_areas \
     "$__testing_dispatch__run_impacted__areas" "$1")"
+
+  # An impacted area tagged full_suite has a blast radius wider than its own
+  # paths -- its sources are imported across the repo, so a path-scoped selection
+  # would under-test it. Run every suite in full instead.
+  if __testing_dispatch__any_full_suite "$__testing_dispatch__run_impacted__areas"; then
+    log "testing/dispatch: an impacted area is tagged full_suite -- running the full suite for every runner."
+    testing_run_full_suites "$__testing_dispatch__run_impacted__suites"
+    return
+  fi
 
   log "testing/dispatch: deriving test files for the impacted areas..."
   __testing_dispatch__run_impacted__attached="$(testing_attach_tests \

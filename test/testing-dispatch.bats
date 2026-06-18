@@ -55,13 +55,13 @@ set_review_context_without_token() {
 # run_impacted fixtures (which set those fields explicitly) validate; their
 # defaults are empty so an explicit manifest config passes through unchanged.
 aaa_run_selected() { shift; printf '%s\n' "$*" >> "$AAA_LOG"; return "${AAA_RC:-0}"; }
-aaa_run_all() { :; }
+aaa_run_all() { printf 'RUN_ALL\n' >> "$AAA_LOG"; }
 aaa_suite_schema() { __stub_suite_schema aaa; }
 aaa_suite_defaults() { echo '{}'; }
 aaa_strategies() { echo '["filename"]'; }   # opts into the resolver-owned filename strategy
 
 bbb_run_selected() { shift; printf '%s\n' "$*" >> "$BBB_LOG"; return "${BBB_RC:-0}"; }
-bbb_run_all() { :; }
+bbb_run_all() { printf 'RUN_ALL\n' >> "$BBB_LOG"; }
 bbb_suite_schema() { __stub_suite_schema bbb; }
 bbb_suite_defaults() { echo '{}'; }
 
@@ -291,4 +291,53 @@ JSON
   run testing_run_impacted "$(testing_areas_from_labels '["area/alpha.beta"]')"
   assert_success
   assert_equal "$(cat "$AAA_LOG")" "test/two.bats"
+}
+
+@test "run_impacted: an impacted full_suite area runs every suite in full" {
+  setup_proj
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "lib": { "source": "lib", "full_suite": true } },
+  "suites": {
+    "one": { "runner": "aaa" },
+    "two": { "runner": "bbb" } } } }
+JSON
+
+  run testing_run_impacted '["lib"]'
+  assert_success
+  assert_output --partial "tagged full_suite"
+  assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
+  assert_equal "$(cat "$BBB_LOG")" "RUN_ALL"
+}
+
+@test "run_impacted: a non-full_suite area selects per-area, never run_all" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha", "full_suite": false } },
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
+JSON
+
+  run testing_run_impacted '["alpha"]'
+  assert_success
+  assert_equal "$(cat "$AAA_LOG")" "test/one.bats"
+}
+
+@test "run_impacted: area/new runs every suite in full (the unmappable fail-safe)" {
+  setup_proj
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" } },
+  "suites": {
+    "one": { "runner": "aaa" },
+    "two": { "runner": "bbb" } } } }
+JSON
+
+  run testing_run_impacted '["new"]'
+  assert_success
+  assert_output --partial "area/new impacted"
+  assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
+  assert_equal "$(cat "$BBB_LOG")" "RUN_ALL"
 }
