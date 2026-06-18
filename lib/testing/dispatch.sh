@@ -64,10 +64,31 @@ __testing_dispatch__any_full_suite() {
 }
 
 :<<'DOC'
+True when a set of changed paths includes the active testing-config file -- the
+file load_areas_config resolves the areas/suites from (areas_config_path: an
+inline manifest, a named testmap, or the sibling testmap.json). A config in flux
+cannot be trusted to map its own change, so the caller runs the full suite.
+False when the repo resolves no config path or the config file is untouched.
+
+  changed_paths  [<file>, ...]
+
+Usage: testing_config_changed "$changed_paths"
+DOC
+testing_config_changed() {
+  __testing_dispatch__config_changed__path="$(areas_config_path)"
+  [ -n "$__testing_dispatch__config_changed__path" ] || return 1
+
+  __testing_dispatch__config_changed__hits="$(@intersect "$1" \
+    "$(@arr "$__testing_dispatch__config_changed__path")")"
+  [ "$(@len "$__testing_dispatch__config_changed__hits")" -gt 0 ]
+}
+
+:<<'DOC'
 Resolves the impacted tests for a set of areas and dispatches each suite to its
 runner. The overall exit code is non-zero if any suite failed.
 
-  area_names  [<area>, ...]  bare area names (e.g. from testing_areas_from_labels)
+  area_names    [<area>, ...]  bare area names (e.g. from testing_areas_from_labels)
+  changed_paths [<file>, ...]  the diff's changed files (optional, defaults to empty)
 
 Reads the testing config from the manifest and dispatches by what it finds. With
 no testing config it runs the full suite (every registered framework) -- a repo
@@ -77,9 +98,10 @@ resolve to no tests run nothing; named areas with tests run just their suites.
 The resolver derives .tests from the filesystem before selection, so explicit
 overrides and filesystem-derived tests both count.
 
-Usage: testing_run_impacted "$area_names"
+Usage: testing_run_impacted "$area_names" ["$changed_paths"]
 DOC
 testing_run_impacted() {
+  __testing_dispatch__run_impacted__changed="${2:-$(@arr)}"
   __testing_dispatch__run_impacted__config="$(load_areas_config)"
 
   # No testing config: the repo has not opted into selection, so run the full
@@ -102,6 +124,12 @@ testing_run_impacted() {
   # complete suite even when the manifest only names a runner.
   __testing_dispatch__run_impacted__suites="$(testing_effective_suites \
     "$__testing_dispatch__run_impacted__suites")"
+
+  if testing_config_changed "$__testing_dispatch__run_impacted__changed"; then
+    log "testing/dispatch: the testing config ($(areas_config_path)) changed -- running the full suite for every runner."
+    testing_run_full_suites "$__testing_dispatch__run_impacted__suites"
+    return
+  fi
 
   # Config present but no area/* labels: run the full suite, not nothing -- an
   # unlabeled review must never reduce to a zero-test run.

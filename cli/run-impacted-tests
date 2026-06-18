@@ -17,6 +17,7 @@ DOC
 
 import \
   "$SHELLOPS_DIR/lib/testing/dispatch.sh" \
+  "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/testing/frameworks/bats/bats.runner.op.sh" \
   "$SHELLOPS_DIR/lib/testing/frameworks/cargo/cargo.runner.op.sh"
 
@@ -59,11 +60,23 @@ main() {
   log "run-impacted-tests: reading the review's area/* labels from the forge..."
   __main__areas="$(testing_area_names_from_review)"
   log "run-impacted-tests: impacted areas from review: $__main__areas"
-  testing_run_impacted "$__main__areas"
+  testing_run_impacted "$__main__areas" "$(changed_paths_from_diff)"
 }
 
 areas_to_json() {
   @unique "$(@arr "$@")"
+}
+
+:<<'DOC'
+The code review's changed files as a struct array, empty outside a code review.
+DOC
+changed_paths_from_diff() {
+  __changed_paths_from_diff__base="${FORGE_REVIEW_BASE_SHA:-${CI_MERGE_REQUEST_DIFF_BASE_SHA:-}}"
+  if [ -z "$__changed_paths_from_diff__base" ]; then
+    @arr
+    return 0
+  fi
+  @split "$(git_diff_name_only "$__changed_paths_from_diff__base" "${FORGE_REVIEW_HEAD_SHA:-${CI_COMMIT_SHA:-HEAD}}" 2>/dev/null || true)"
 }
 
 parse_args() {

@@ -9,6 +9,9 @@
 # This GATES: a failing impacted test fails the pipeline, matching the full
 # bats job (shellops/shell/test). A repo with no `areas` block in its manifest
 # runs its full suite, so it never silently runs zero tests.
+#
+# GIT_DEPTH 0 makes the MR diff base present so the dispatcher can tell whether
+# the diff touched the testing config (which forces the full suite).
 
 "shellops/testing/impacted":
   # .shellops-rust (not .shellops) so the dispatcher can run cargo-backed suites
@@ -19,5 +22,7 @@
   stage: validation
   needs:
     - "shellops/labels/apply"
+  variables:
+    GIT_DEPTH: "0"
   script:
     - cli/run-impacted-tests

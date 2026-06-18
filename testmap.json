@@ -89,7 +89,7 @@
         },
         "labels": {
           "source": "lib/labels",
-          "full_suite": false,
+          "full_suite": true,
           "tests": {
             "unit": [
               "test/labels.api.bats",
@@ -163,7 +163,7 @@
         },
         "testing": {
           "source": "lib/testing",
-          "full_suite": false,
+          "full_suite": true,
           "tests": {
             "unit": [
               "test/testing-adapter.bats",
@@ -276,6 +276,13 @@
     "planning": {
       "source": "planning",
       "tests": {}
+    },
+    "testing-infra": {
+      "full_suite": true,
+      "areas": {
+        "ci": ".gitlab-ci",
+        "pipeline": ".gitlab-ci.yml"
+      }
     }
   }
 }
