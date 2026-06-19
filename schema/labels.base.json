@@ -50,6 +50,12 @@
       "release": "Promote any prerelease directly to stable"
     }
   },
+  "testing": {
+    "color": "#aa7744",
+    "items": {
+      "full-suite": "Force the full test suite for this review, bypassing impacted-test selection"
+    }
+  },
   "area": {
     "color": "#4477aa",
     "items": {

@@ -79,6 +79,16 @@ git_diff_name_only() {
 }
 
 :<<'DOC'
+List the paths git reports as added (status A) on the head side since base
+diverged. A rename or copy is not an addition, so it is excluded.
+
+Usage: git_diff_added_name_only <base-ref> <head-ref>
+DOC
+git_diff_added_name_only() {
+  git -C "$(__git_api__repo)" diff --diff-filter=A --name-only "${1}...${2}"
+}
+
+:<<'DOC'
 Print the first line of path at ref (for shebang checks on deleted files).
 
 Usage: git_show_first_line <ref> <path>

@@ -26,6 +26,11 @@ __testing_resolver__FILENAME_MATCH="$SHELLOPS_DIR/lib/testing/filename_match.jq"
 __testing_resolver__STRIP_PREFIX="$SHELLOPS_DIR/lib/testing/strip_prefix.jq"
 __testing_resolver__ATTACH_MERGE="$SHELLOPS_DIR/lib/testing/attach_merge.jq"
 
+# The key the ad-hoc derivation (testing_derive_for_files) files its synthetic
+# area under. "new" is the reserved area name, never a real area, so it cannot
+# collide with a manifest area.
+__testing_resolver__ADHOC_AREA="new"
+
 :<<'DOC'
 Returns the sorted, unique set of area names touched by a list of changed files.
 
@@ -69,6 +74,29 @@ Usage: testing_tests_for_areas "$areas" "$area_names"
 DOC
 testing_tests_for_areas() {
   @jq "$__testing_resolver__TESTS_FOR_AREAS" "$1" --argjson names "$2"
+}
+
+:<<'DOC'
+The per-suite test files derived for an ad-hoc set of source files, as if they
+formed one area -- "for these files, what tests does a suite's discovery claim?".
+
+Each suite's discovery strategies run against the files (the resolver-owned
+sibling/filename, plus any the runner contributes). The result is the suite-keyed
+union of what they derive, "{}" when no strategy matches any of the files.
+
+  files   [<file>, ...]  source files, $PROJ-relative
+  suites  the effective `suites` config (as testing_attach_tests takes)
+
+Usage: testing_derive_for_files "$files" "$suites"
+DOC
+testing_derive_for_files() {
+  __testing_resolver__derive_for_files__area="$(@obj \
+    ".\"$__testing_resolver__ADHOC_AREA\".paths" "$1")"
+  __testing_resolver__derive_for_files__attached="$(testing_attach_tests \
+    "$__testing_resolver__derive_for_files__area" "$2")"
+  testing_tests_for_areas \
+    "$__testing_resolver__derive_for_files__attached" \
+    "$(@arr "$__testing_resolver__ADHOC_AREA")"
 }
 
 :<<'DOC'
@@ -474,23 +502,26 @@ __testing_resolver__rel_files() {
 }
 
 :<<'DOC'
-Prints files under <dir> matching <glob>, skipping hidden paths and vendored
-test-framework libs. A missing directory yields nothing.
+Prints the files matching <glob> at or under <path>, skipping hidden paths and
+vendored test-framework libs. <path> may be a directory (scanned) or a single
+file (matched as itself); a missing path yields nothing -- so an area whose
+source is one file derives from just that file.
 
-  $1 dir   $2 glob
+  $1 path   $2 glob
 DOC
 __testing_resolver__find_glob() {
-  [ -d "$1" ] || return 0
+  [ -e "$1" ] || return 0
   find "$1" -type f -name "$2" -not -path '*/.*' -not -path '*/lib/bats-*/*' -print
 }
 
 :<<'DOC'
-Prints every non-hidden file under <dir>, skipping vendored test-framework libs.
-A missing directory yields nothing.
+Prints every non-hidden file at or under <path>, skipping vendored test-framework
+libs. <path> may be a directory (scanned) or a single file (itself); a missing
+path yields nothing.
 
-  $1 dir
+  $1 path
 DOC
 __testing_resolver__find_all() {
-  [ -d "$1" ] || return 0
+  [ -e "$1" ] || return 0
   find "$1" -type f -not -path '*/.*' -not -path '*/lib/bats-*/*' -print
 }

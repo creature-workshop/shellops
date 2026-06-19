@@ -17,25 +17,23 @@ reconciles those labels onto the MR via the GitLab API. A later stage reads
 the labels back to decide which tests to run.
 
 Changed files are taken from the positional arguments when given (handy for
-local runs), otherwise computed from the MR diff range
-($CI_MERGE_REQUEST_DIFF_BASE_SHA...$CI_COMMIT_SHA).
+local runs), otherwise from the review's diff range.
 DOC
 
-import "$SHELLOPS_DIR/lib/labels/apply.sh"
+import \
+  "$SHELLOPS_DIR/lib/git/api.sh" \
+  "$SHELLOPS_DIR/lib/labels/apply.sh"
 
 USAGE="$(cat <<EOF
 Applies area/* labels to the current merge request.
 
 Usage: ops apply-labels [-h,--help] [path...]
 
-With no path arguments, the changed files are computed from the MR diff range
-\$CI_MERGE_REQUEST_DIFF_BASE_SHA...\$CI_COMMIT_SHA. Pass explicit paths to
-preview the reconcile for a hand-picked file set.
+With no path arguments, the changed files come from the review's diff range.
+Pass explicit paths to preview the reconcile for a hand-picked file set.
 
 Environment (GitLab CI):
   CI_MERGE_REQUEST_IID           MR iid (no MR in context -> graceful skip)
-  CI_MERGE_REQUEST_DIFF_BASE_SHA Diff base for the changed-file computation
-  CI_COMMIT_SHA                  Diff head
   CI_API_V4_URL                  GitLab REST v4 base
   CI_PROJECT_ID                  Numeric project id
   GITLAB_TOKEN                   Write-scoped token (falls back to
@@ -47,31 +45,54 @@ main() {
   parse_args "$@"
 
   if [ "$#" -gt 0 ]; then
-    __main__paths_json="$(paths_to_json "$@")"
+    __main__changed="$(paths_to_json "$@")"
+    __main__added="$__main__changed"
   else
-    __main__paths_json="$(changed_paths_from_diff)"
+    __main__changed="$(changed_paths_from_diff)"
+    __main__added="$(added_paths_from_diff)"
   fi
 
-  labels_apply "$__main__paths_json"
+  labels_apply "$__main__changed" "$__main__added"
+}
+
+review_diff_base() {
+  printf '%s' "${FORGE_REVIEW_BASE_SHA:-${CI_MERGE_REQUEST_DIFF_BASE_SHA:-}}"
+}
+
+review_diff_head() {
+  printf '%s' "${FORGE_REVIEW_HEAD_SHA:-${CI_COMMIT_SHA:-HEAD}}"
 }
 
 changed_paths_from_diff() {
-  __changed_paths_from_diff__base="${CI_MERGE_REQUEST_DIFF_BASE_SHA:-}"
-  __changed_paths_from_diff__head="${CI_COMMIT_SHA:-HEAD}"
-
+  __changed_paths_from_diff__base="$(review_diff_base)"
   if [ -z "$__changed_paths_from_diff__base" ]; then
-    warn "apply-labels: CI_MERGE_REQUEST_DIFF_BASE_SHA unset; cannot compute a diff range."
-    echo '[]'
+    @split ""
     return 0
   fi
-
-  __changed_paths_from_diff__names="$(git -C "$PROJ" diff --name-only "${__changed_paths_from_diff__base}...${__changed_paths_from_diff__head}" 2>/dev/null || true)"
-  if [ -z "$__changed_paths_from_diff__names" ]; then
-    echo '[]'
-    return 0
-  fi
-
+  __changed_paths_from_diff__head="$(review_diff_head)"
+  __changed_paths_from_diff__names="$(git_diff_name_only \
+    "$__changed_paths_from_diff__base" \
+    "$__changed_paths_from_diff__head" \
+    2>/dev/null \
+    || true
+  )"
   @split "$__changed_paths_from_diff__names"
+}
+
+added_paths_from_diff() {
+  __added_paths_from_diff__base="$(review_diff_base)"
+  if [ -z "$__added_paths_from_diff__base" ]; then
+    @split ""
+    return 0
+  fi
+  __added_paths_from_diff__head="$(review_diff_head)"
+  __added_paths_from_diff__names="$(git_diff_added_name_only \
+    "$__added_paths_from_diff__base" \
+    "$__added_paths_from_diff__head" \
+    2>/dev/null \
+    || true
+  )"
+  @split "$__added_paths_from_diff__names"
 }
 
 paths_to_json() {
