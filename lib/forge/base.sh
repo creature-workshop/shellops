@@ -26,6 +26,7 @@ functions, which the facade dispatches to as forge_<op>:
   <forge>_list_labels           <forge>_create_label        <forge>_edit_label
   <forge>_list_org_repos        <forge>_get_raw_file
   <forge>_merged_reviews_since  <forge>_default_branch
+  <forge>_change_request_refs
 
 <forge>_merged_reviews_since "$since" "$branch" returns a JSON array of
 the code reviews merged into <branch> at or after the ISO timestamp <since>,
@@ -34,6 +35,10 @@ each shaped {iid, merged_at, labels:[title...]}. An empty <since> means
 
 <forge>_default_branch returns the repository's default branch (the release
 line).
+
+<forge>_change_request_refs "$commit_text" returns the change-request
+numbers (pull/merge request iids) referenced in the given commit-message
+text, one per line, per the forge's own merge/commit reference convention.
 
 Adaptors source this file so their direct callers (e.g. a CLI pinned to one
 backend) also get the option constructors.

@@ -49,8 +49,61 @@ EOF
   assert_output --partial "FORGE_ADMIN_TOKEN not set"
 }
 
-@test "close-mentioned-issues: extract_pr_numbers parses merge commit messages" {
-  run env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
+@test "forge_change_request_refs (gitlab): reads the merge-request footer" {
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" SHELLOPS_FORGE=gitlab bash -euo pipefail <<'EOF'
+export PROJ="$SHELLOPS_DIR"
+source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
+forge_change_request_refs "See merge request kernelle-soft/shellops!123"
+EOF
+  assert_success
+  assert_output "123"
+}
+
+@test "forge_change_request_refs (forgejo): reads the (#N) suffix" {
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" SHELLOPS_FORGE=forgejo bash -euo pipefail <<'EOF'
+export PROJ="$SHELLOPS_DIR"
+source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
+forge_change_request_refs "feat: system package installer API (#39)"
+EOF
+  assert_success
+  assert_output "39"
+}
+
+@test "close-mentioned-issues (gitlab): collect_change_request_numbers reads the merge-request footer" {
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" SHELLOPS_FORGE=gitlab bash -euo pipefail <<'EOF'
+export PROJ="$SHELLOPS_DIR"
+source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
+
+TMPGIT="$(mktemp -d)"
+cd "$TMPGIT"
+git init -q -b main
+git config user.email "test@test.local"
+git config user.name "Test"
+git commit --allow-empty -m "initial" -q
+
+git checkout -b feature -q
+git commit --allow-empty -m "feat: body-only ref" -q
+git checkout main -q
+before="$(git rev-parse HEAD)"
+git merge --no-ff feature \
+  -m "Merge branch 'feature' into 'main'" \
+  -m "feat: do the thing" \
+  -m "See merge request kernelle-soft/shellops!123" -q
+after="$(git rev-parse HEAD)"
+
+export CI_COMMIT_BEFORE_SHA="$before"
+export CI_COMMIT_SHA="$after"
+unset GITHUB_EVENT_BEFORE GITHUB_SHA
+
+collect_change_request_numbers
+rm -rf "$TMPGIT"
+EOF
+  assert_success
+  assert_output "123"
+}
+
+@test "close-mentioned-issues (forgejo): collect_change_request_numbers reads (#N) merge subjects" {
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" SHELLOPS_FORGE=forgejo bash -euo pipefail <<'EOF'
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
 
@@ -70,15 +123,15 @@ unset CI_COMMIT_BEFORE_SHA CI_COMMIT_SHA
 export GITHUB_SHA="$(git rev-parse HEAD)"
 export GITHUB_EVENT_BEFORE="$(git rev-parse HEAD~1)"
 
-extract_pr_numbers
+collect_change_request_numbers
 rm -rf "$TMPGIT"
 EOF
   assert_success
   assert_output "42"
 }
 
-@test "close-mentioned-issues: extract_pr_numbers uses GitLab push SHAs when set" {
-  run env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
+@test "close-mentioned-issues: collect_change_request_numbers is empty when range has no references" {
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" SHELLOPS_FORGE=gitlab bash -euo pipefail <<'EOF'
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
 
@@ -88,67 +141,15 @@ git init -q -b main
 git config user.email "test@test.local"
 git config user.name "Test"
 git commit --allow-empty -m "initial" -q
-
-git checkout -b feature -q
-git commit --allow-empty -m "feat: gitlab work" -q
-git checkout main -q
 before="$(git rev-parse HEAD)"
-git merge --no-ff feature -m "Merge branch 'feature' (#99)" -q
+git commit --allow-empty -m "chore: nothing here" -q
 after="$(git rev-parse HEAD)"
 
 export CI_COMMIT_BEFORE_SHA="$before"
 export CI_COMMIT_SHA="$after"
 unset GITHUB_EVENT_BEFORE GITHUB_SHA
 
-extract_pr_numbers
-rm -rf "$TMPGIT"
-EOF
-  assert_success
-  assert_output "99"
-}
-
-@test "close-mentioned-issues: extract_pr_numbers parses squash commit messages" {
-  run env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
-export PROJ="$SHELLOPS_DIR"
-source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
-
-TMPGIT="$(mktemp -d)"
-cd "$TMPGIT"
-git init -q -b main
-git config user.email "test@test.local"
-git config user.name "Test"
-git commit --allow-empty -m "initial" -q
-git commit --allow-empty -m "feature: system package installer API (#39)" -q
-
-unset CI_COMMIT_BEFORE_SHA CI_COMMIT_SHA
-export GITHUB_SHA="$(git rev-parse HEAD)"
-export GITHUB_EVENT_BEFORE="$(git rev-parse HEAD~1)"
-
-extract_pr_numbers
-rm -rf "$TMPGIT"
-EOF
-  assert_success
-  assert_output "39"
-}
-
-@test "close-mentioned-issues: extract_pr_numbers succeeds with empty output when no merge commits in range" {
-  run env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
-export PROJ="$SHELLOPS_DIR"
-source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
-
-TMPGIT="$(mktemp -d)"
-cd "$TMPGIT"
-git init -q -b main
-git config user.email "test@test.local"
-git config user.name "Test"
-git commit --allow-empty -m "initial" -q
-git commit --allow-empty -m "direct push, no merge" -q
-
-unset CI_COMMIT_BEFORE_SHA CI_COMMIT_SHA
-export GITHUB_SHA="$(git rev-parse HEAD)"
-export GITHUB_EVENT_BEFORE="$(git rev-parse HEAD~1)"
-
-extract_pr_numbers
+collect_change_request_numbers
 rm -rf "$TMPGIT"
 EOF
   assert_success
@@ -235,4 +236,18 @@ EOF
   # MR-notes REST endpoint must have been hit (proves we did NOT route the
   # GitLab MR through gitlab_list_comments which only knows about issues).
   assert_output --partial "/merge_requests/42/notes"
+}
+
+@test "close-mentioned-issues: fails loudly when Linear rejects the API key" {
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
+export PROJ="$SHELLOPS_DIR"
+export FORGE_ADMIN_TOKEN="test-token"
+export LINEAR_API_KEY="bad-token"
+source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
+# Stand in for Linear rejecting the key (e.g. HTTP 401).
+linear_list_teams() { return 1; }
+main
+EOF
+  assert_failure
+  assert_output --partial "Linear rejected LINEAR_API_KEY"
 }
