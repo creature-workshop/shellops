@@ -1,0 +1,171 @@
+#!/usr/bin/env bash
+set -euo pipefail
+. "$SHELLOPS_DIR/.envrc"
+
+: <<'DOC'
+Line-level indentation gate for first-party shell sources.
+
+Rejects hard tabs in leading whitespace, leading-space runs that are not a
+multiple of two, and trailing whitespace. Heredoc bodies are skipped, so
+doc-comments and embedded usage text are never policed; the scan tracks only
+heredoc terminators and never parses shell structure, so $(...), inline
+case/esac, multi-line continuations, and quoted programs cannot confuse it. The
+check itself lives in lib/lint/api.sh (lint_indent).
+
+Files are discovered the way cli/shellcheck discovers them: by shebang
+(#!/*bash) and extension (.sh, .bats). .git, submodules, generated coverage
+output, the planning prototypes, and the Rust engine tree are never visited.
+The scan tolerates every shape of valid bash, so there is no per-file exclude
+list.
+
+Usage: ops indent-check [-h,--help] [files...]
+
+With no files, discovers and checks every first-party shell source. Given files
+(as lefthook passes staged files), checks only those that belong to the
+discovered set -- anything else (non-shell files, excluded paths) is skipped --
+so the inclusion rules stay identical to a full scan, just narrower.
+
+Flags:
+  -h, --help    Show this help text
+DOC
+
+import "$SHELLOPS_DIR/lib/lint/api.sh"
+
+USAGE="$(cat <<EOF
+Enforces tab-free, 2-space indentation on first-party shell sources.
+
+Files are discovered by shebang (#!/*bash) and extension (.sh, .bats). .git,
+submodules, generated coverage output, planning prototypes, and the Rust engine
+tree are never visited. Heredoc bodies are exempt from the indentation rules.
+
+Usage: ops indent-check [-h,--help] [files...]
+
+With no files, discovers and checks every first-party shell source. Given files
+(as lefthook passes staged files), checks only those that belong to the
+discovered set -- anything else is skipped -- so the inclusion rules stay
+identical to a full scan, just narrower.
+
+Flags:
+  -h, --help    Show this help text
+EOF
+)"
+
+__cli__NL="
+"
+
+main() {
+  parse_args "$@"
+
+  if [ -n "$INPUT_FILES" ]; then
+    __main__files="$(select_discovered "$INPUT_FILES")"
+  else
+    __main__files="$(discover_files)"
+  fi
+
+  if [ -z "$__main__files" ]; then
+    log "No files to check."
+    exit 0
+  fi
+
+  # Rebuild the argv from the newline-separated file list (POSIX sh has no
+  # arrays); IFS is restored right after the split.
+  set -f
+  IFS="$__cli__NL"
+  # shellcheck disable=SC2086
+  set -- $__main__files
+  unset IFS
+  set +f
+
+  lint_indent "$@"
+}
+
+# Collects file arguments into the INPUT_FILES newline-separated global (POSIX
+# sh functions cannot write the caller's argv).
+parse_args() {
+  INPUT_FILES=""
+
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      -h|--help)
+        log "$USAGE"
+        exit 0
+        ;;
+      -*)
+        error "Unknown option: $1"
+        exit 1
+        ;;
+      *)
+        INPUT_FILES="$INPUT_FILES$1$__cli__NL"
+        ;;
+    esac
+    shift
+  done
+}
+
+discover_files() {
+  __discover_files__find_args="$(build_find_args)"
+
+  {
+    eval "find '$PROJ' $__discover_files__find_args -type f -print0" | xargs -0 grep -l '#!/.*bash' 2>/dev/null
+    eval "find '$PROJ' $__discover_files__find_args -name '*.sh' -print"
+    eval "find '$PROJ' $__discover_files__find_args -name '*.bats' -print"
+  } | sort -u
+}
+
+# Narrows the discovered set to the given newline-separated file list (compared
+# by PROJ-relative path), so include/exclude/shell-detection rules match a full
+# scan exactly -- a staged file that the full scan would not check is silently
+# dropped.
+select_discovered() {
+  printf '%s' "$1" | {
+    wanted="$__cli__NL"
+    while IFS= read -r f; do
+      [ -n "$f" ] || continue
+      wanted="$wanted${f#"$PROJ"/}$__cli__NL"
+    done
+
+    discover_files | while IFS= read -r disc; do
+      [ -n "$disc" ] || continue
+      case "$wanted" in
+        *"$__cli__NL${disc#"$PROJ"/}$__cli__NL"*) printf '%s\n' "$disc" ;;
+      esac
+    done
+  }
+
+  return 0
+}
+
+build_find_args() {
+  __build_find_args__excludes="$(default_excludes; extra_excludes)"
+
+  printf '%s\n' "$__build_find_args__excludes" | while IFS= read -r dir; do
+    [ -n "$dir" ] && printf "%s " "-path '$PROJ/$dir' -prune -o"
+  done
+
+  return 0
+}
+
+default_excludes() {
+  echo ".git"
+  submodule_paths
+}
+
+# Paths the gate never visits beyond .git and submodules: generated coverage
+# output, the experimental prototypes, and the Rust engine tree (its own
+# toolchain owns its sources).
+extra_excludes() {
+  echo ".coverage"
+  echo "planning"
+  echo "engine"
+}
+
+submodule_paths() {
+  [ -f "$PROJ/.gitmodules" ] || return 0
+  git -C "$PROJ" config --file .gitmodules --get-regexp 'submodule\..*\.path' \
+    | awk '{print $2}'
+}
+
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  *indent-check) main "$@" ;;
+esac
