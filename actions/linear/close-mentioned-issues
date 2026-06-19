@@ -3,14 +3,11 @@ set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
 :<<'DOC'
-Scans merged, squashed, and direct pushes for Linear issue references and
-transitions each to Done.
+Transitions every Linear issue referenced by the pushed commit range to its
+team's Done state. The team is the manifest's linear-team.
 
-Gathers text from PR titles, descriptions, comments, and commit messages,
-then regex-scans for <team-key>-<number> patterns.
-
-Designed to run after a successful release as part of publish.yaml.
-Errors are logged but never fail the pipeline.
+A missing LINEAR_API_KEY or FORGE_ADMIN_TOKEN is a no-op skip; a Linear
+request rejected with the key present fails the action.
 DOC
 
 import \
@@ -34,18 +31,19 @@ main() {
     log "No linear-team in manifest.json, skipping."; return 0
   }
 
-  __main__pr_numbers="$(extract_pr_numbers || true)"
+  __main__cr_numbers="$(collect_change_request_numbers || true)"
   __main__linear_options="$(@set '{}' '.token' "${LINEAR_API_KEY:-}")"
   __main__forge_options="$(@set '{}' '.token' "${FORGE_ADMIN_TOKEN:-}")"
 
   __main__teams_json="$(linear_list_teams "$__main__linear_options")" || {
-    log "Failed to fetch Linear teams, skipping."; return 0
+    error "Linear rejected LINEAR_API_KEY (HTTP status above)."
+    return 1
   }
 
-  __main__issue_ids="$(collect_issue_ids "$__main__pr_numbers" "$__main__team_key" "$__main__forge_options")"
+  __main__issue_ids="$(collect_issue_ids "$__main__cr_numbers" "$__main__team_key" "$__main__forge_options")"
   if [ "$(@len "$__main__issue_ids")" -eq 0 ]; then
-    if [ -z "$__main__pr_numbers" ]; then
-      log "No PR numbers found in recent commits."
+    if [ -z "$__main__cr_numbers" ]; then
+      log "No change-request references found in recent commits."
     fi
     log "No Linear issue references found."; return 0
   fi
@@ -66,16 +64,12 @@ resolve_commit_range() {
   echo "${__resolve_commit_range__before}..${__resolve_commit_range__after}"
 }
 
-extract_pr_numbers() {
-  __extract_pr_numbers__range="$(resolve_commit_range)" || return
-
-  # POSIX grep has no \K lookarounds: match the whole "(#123)" and strip
-  # the punctuation after.
-  git log --format='%s' "$__extract_pr_numbers__range" 2>/dev/null \
-    | grep -oE '\(#[0-9]+\)' \
-    | tr -d '(#)' \
-    | sort -u \
-    || true
+:<<'DOC'
+Prints the change-request numbers (pull/merge requests) the pushed commit
+range references, one per line, deduplicated.
+DOC
+collect_change_request_numbers() {
+  forge_change_request_refs "$(extract_commit_text)" | sort -u || true
 }
 
 collect_issue_ids() {
@@ -84,10 +78,10 @@ collect_issue_ids() {
 
   # The heredoc keeps the loop in the current shell so the accumulator
   # survives (a pipeline would run it in a subshell).
-  while IFS= read -r __collect_issue_ids__pr_num; do
-    [ -z "$__collect_issue_ids__pr_num" ] && continue
+  while IFS= read -r __collect_issue_ids__cr_num; do
+    [ -z "$__collect_issue_ids__cr_num" ] && continue
     __collect_issue_ids__all_text="$__collect_issue_ids__all_text
-$(gather_pr_text "$__collect_issue_ids__pr_num" "$3")"
+$(gather_pr_text "$__collect_issue_ids__cr_num" "$3")"
   done <<EOF
 $1
 EOF

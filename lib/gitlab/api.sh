@@ -500,6 +500,21 @@ gitlab_create_pull_request() {
   @get "$__gitlab_create_pull_request__result" '.mergeRequestCreate.mergeRequest'
 }
 
+:<<'DOC'
+Prints the merge-request iids referenced in the given commit-message text,
+one per line. Recognizes GitLab's "See merge request <path>!<iid>" footer,
+which GitLab writes into the merge commit of an accepted merge request.
+
+Usage: gitlab_change_request_refs "$commit_text"
+DOC
+gitlab_change_request_refs() {
+  printf '%s\n' "$1" \
+    | grep -oiE 'merge request [^[:space:]]*![0-9]+' \
+    | grep -oE '![0-9]+' \
+    | tr -d '!' \
+    || true
+}
+
 # ── Issue/MR notes (comments) ────────────────────────────────────────
 
 :<<'DOC'

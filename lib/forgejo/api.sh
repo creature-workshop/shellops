@@ -452,6 +452,20 @@ forgejo_create_pr_comment() {
   forgejo_create_comment "$(__forgejo_api__normalize_pr_options "$1")" "$2"
 }
 
+:<<'DOC'
+Prints the pull-request numbers referenced in the given commit-message text,
+one per line. Recognizes the "(#123)" suffix Forgejo appends to squash and
+merge commit subjects.
+
+Usage: forgejo_change_request_refs "$commit_text"
+DOC
+forgejo_change_request_refs() {
+  printf '%s\n' "$1" \
+    | grep -oE '\(#[0-9]+\)' \
+    | tr -d '(#)' \
+    || true
+}
+
 forgejo_merged_reviews_since() {
   error "forge_merged_reviews_since is not implemented for Forgejo"
   return 1
