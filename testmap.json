@@ -243,6 +243,7 @@
       "tests": {
         "unit": [
           "test/git-auth.bats",
+          "test/release-prepare.bats",
           "test/triage.bats",
           "test/linear-prompt-refs.bats"
         ]
