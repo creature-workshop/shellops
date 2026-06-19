@@ -231,6 +231,7 @@
       "source": "cli",
       "tests": {
         "unit": [
+          "test/indent-check-cli.bats",
           "test/install.bats",
           "test/plan-version.bats",
           "test/pr-hygiene.bats",
