@@ -16,10 +16,18 @@ The flow splits into two separately-invocable phases:
 Bare `action release` runs prepare then publish (publish only when prepare
 actually cut a release), preserving single-shot local/manual use.
 
+prepare lands the bump on the default branch under a bounded retry: when
+concurrent merges move the branch out from under the push, it re-resolves the
+version against the new tip and pushes again. The commit and its tag push
+atomically, so a rejected push never leaves an orphan tag -- a version gap --
+behind.
+
 Environment:
-  RELEASE_BUMP        Bump type. "auto" (default) is label-driven; otherwise one
-                      of major/minor/patch/... to force a specific bump.
-  FORGE_ADMIN_TOKEN   Required. Bot token for label sync, the push, and publish.
+  RELEASE_BUMP           Bump type. "auto" (default) is label-driven; otherwise
+                         one of major/minor/patch/... to force a specific bump.
+  RELEASE_PUSH_ATTEMPTS  Max attempts to land the bump when the default branch
+                         keeps moving (default: 5).
+  FORGE_ADMIN_TOKEN      Required. Bot token for label sync, the push, and publish.
 DOC
 
 USAGE="$(cat <<EOF
@@ -31,18 +39,18 @@ Subcommands:
   (none)    Run prepare then publish (single-shot; publishes only if a release
             was actually cut). Preserves local/manual behavior.
   prepare   Sync labels, plan version, guard, sync manifests, commit, tag, push.
-            Exits 0 when no bump is due or the tag already exists.
+            Retries the push onto a moved default branch; exits 0 when no bump
+            is due or the tag already exists.
   publish   Create the forge release for the tag recorded in the manifest.
 
 Environment:
-  RELEASE_BUMP        Bump type ("auto" by default; or major/minor/patch/...).
-  FORGE_ADMIN_TOKEN   Required. Bot token for label sync, push, and publish.
+  RELEASE_BUMP           Bump type ("auto" by default; or major/minor/patch/...).
+  RELEASE_PUSH_ATTEMPTS  Max push attempts when the branch keeps moving (default 5).
+  FORGE_ADMIN_TOKEN      Required. Bot token for label sync, push, and publish.
 EOF
 )"
 
-case "${1:-}" in
-  -h|--help) echo "$USAGE"; exit 0 ;;
-esac
+RELEASE_PUSH_ATTEMPTS="${RELEASE_PUSH_ATTEMPTS:-5}"
 
 # Map RELEASE_BUMP onto a cli/git-bump flag; "auto"/empty stays label-driven.
 bump_flag() {
@@ -55,16 +63,22 @@ bump_flag() {
 : <<'DOC'
 Echoes the version to release on stdout, or nothing when no bump is due.
 
+  plan_version [fresh]
+
 A forced RELEASE_BUMP (major/minor/...) drives cli/git-bump directly with that
-bump type. Otherwise: when PLANNED_VERSION is set in the
-environment it is the already-planned version (empty => nothing to release);
-otherwise plan it inline via cli/plan-version. The picked version is validated
-against existing tags via cli/git-bump --from-plan.
+bump type. Otherwise the version is planned from the labels of the code reviews
+merged since the last tag: in CI the first pass trusts the PLANNED_VERSION the
+plan-version job already computed (empty => nothing to release), while "fresh"
+-- used on a push retry, after the branch moved -- always re-plans inline via
+cli/plan-version, so a concurrent release that already consumed those labels
+collapses to an empty result rather than cutting a duplicate. The picked
+version is validated against existing tags via cli/git-bump --from-plan.
 
 Returns non-zero only on a hard planning failure (a contradictory-labels exit or
 an invalid picked version), which prepare surfaces as a red pipeline.
 DOC
 plan_version() {
+  __plan_version__mode="${1:-}"
   __plan_version__flag="$(bump_flag)"
 
   if [ -n "$__plan_version__flag" ]; then
@@ -74,7 +88,7 @@ plan_version() {
     return
   fi
 
-  if [ -n "${CI:-}" ]; then
+  if [ -n "${CI:-}" ] && [ "$__plan_version__mode" != fresh ]; then
     __plan_version__picked="${PLANNED_VERSION:-}"
   else
     __plan_version__picked="$("$SHELLOPS_DIR/cli/plan-version")" || return 1
@@ -95,11 +109,88 @@ sync_language_manifests() {
     --workspace --cargo-path engine/Cargo.toml "$1"
 }
 
-# Commit the bump, tag it, and push the branch + tag to the default branch.
-commit_tag_push() {
+: <<'DOC'
+Succeeds when version $1 has no tag yet, so the release may proceed.
+DOC
+version_guard() {
+  "$SHELLOPS_DIR/action" git version-guard "v${1}"
+}
+
+: <<'DOC'
+Commits the synced manifests as the v$1 release bump and tags it.
+DOC
+commit_and_tag() {
   "$SHELLOPS_DIR/cli/git-commit" -a -m "chore: bump to v${1} [skip ci]"
   git tag -a "v${1}" -m "v${1}"
-  git push origin "HEAD:${CI_DEFAULT_BRANCH}" "v${1}"
+}
+
+: <<'DOC'
+Pushes the bump commit and its tag to the default branch atomically. Non-zero
+when the push is rejected.
+DOC
+push_release() {
+  git push --atomic origin "HEAD:${CI_DEFAULT_BRANCH}" "v${1}"
+}
+
+: <<'DOC'
+Re-resolves the version to release against the current tip of the default
+branch, for use after a rejected push. Echoes that version, or nothing when a
+concurrent release has already cut it. Non-zero on a fetch/reset or planning
+failure.
+DOC
+resync_onto_default_branch() {
+  git tag -d "v${1}" >/dev/null 2>&1 || true
+  git fetch --quiet --tags origin "$CI_DEFAULT_BRANCH" || return 1
+  git reset --hard --quiet FETCH_HEAD || return 1
+  plan_version fresh
+}
+
+: <<'DOC'
+Lands the release for version $1 on the default branch, re-resolving and
+retrying up to RELEASE_PUSH_ATTEMPTS times when concurrent merges move the
+branch under the push. Sets RELEASE_PREPARED once a release is pushed.
+
+Returns 0 on a push or a clean no-op (the tag already exists, or a concurrent
+run already cut the version); exits non-zero once the attempts are exhausted or
+re-planning fails.
+DOC
+cut_release() {
+  __cut_release__version="$1"
+  __cut_release__attempt=1
+
+  while : ; do
+    if ! version_guard "$__cut_release__version"; then
+      echo "Tag already exists for v${__cut_release__version}; skipping release."
+      return 0
+    fi
+
+    echo "Releasing v${__cut_release__version} (attempt ${__cut_release__attempt}/${RELEASE_PUSH_ATTEMPTS})."
+    sync_language_manifests "$__cut_release__version"
+    commit_and_tag "$__cut_release__version"
+
+    if push_release "$__cut_release__version"; then
+      RELEASE_PREPARED=true
+      return 0
+    fi
+
+    if [ "$__cut_release__attempt" -ge "$RELEASE_PUSH_ATTEMPTS" ]; then
+      fatal "release prepare: push rejected after ${RELEASE_PUSH_ATTEMPTS} attempts; the default branch kept moving."
+      exit 1
+    fi
+
+    echo "Push rejected; the default branch moved. Re-planning onto its new tip."
+    __cut_release__attempt=$((__cut_release__attempt + 1))
+
+    if ! __cut_release__version="$(resync_onto_default_branch "$__cut_release__version")"; then
+      echo "Re-planning failed during push retry (see log above)." >&2
+      exit 1
+    fi
+
+    if [ -z "$__cut_release__version" ]; then
+      echo "A concurrent release already cut the pending version; nothing to push."
+      return 0
+    fi
+  done
 }
 
 # CI containment: prepare pushes to the default branch, so in CI it may only
@@ -137,14 +228,7 @@ prepare() {
   fi
   echo "Planned version: $__prepare__version"
 
-  if ! "$SHELLOPS_DIR/action" git version-guard "v${__prepare__version}"; then
-    echo "Tag already exists for v${__prepare__version}; skipping release."
-    return 0
-  fi
-
-  sync_language_manifests "$__prepare__version"
-  commit_tag_push "$__prepare__version"
-  RELEASE_PREPARED=true
+  cut_release "$__prepare__version"
 }
 
 # Phase 2: publish the forge release for the tag recorded in the manifest.
@@ -154,6 +238,7 @@ publish() {
 
 main() {
   case "${1:-}" in
+    -h|--help) echo "$USAGE"; exit 0 ;;
     prepare) prepare ;;
     publish) publish ;;
     "")
@@ -170,4 +255,7 @@ main() {
   esac
 }
 
-main "$@"
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  */release|release) main "$@" ;;
+esac
