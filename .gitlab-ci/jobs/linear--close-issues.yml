@@ -7,7 +7,6 @@
   stage: cleanup
   allow_failure: true
   variables:
-    LINEAR_API_KEY: "$LINEAR_API_KEY"
     GIT_DEPTH: "0"
     GIT_STRATEGY: clone
   script:
