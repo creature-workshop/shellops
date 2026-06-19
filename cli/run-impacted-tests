@@ -54,13 +54,18 @@ main() {
     return
   fi
 
-  # Two-step so the progress is legible (and the forge read is bracketed): the
-  # label read is the only network hop, so a hang between these two lines points
-  # at the forge, and a hang after the second points at resolution/dispatch.
-  log "run-impacted-tests: reading the review's area/* labels from the forge..."
-  __main__areas="$(testing_area_names_from_review)"
+  log "run-impacted-tests: reading the review's labels from the forge..."
+  __main__labels="$(testing_review_labels)" || return 1
+
+  if testing_labels_force_full "$__main__labels"; then
+    log "run-impacted-tests: testing/full-suite label present -- forcing the full suite."
+    export TESTING_FULL_SUITE=1
+  fi
+
+  __main__areas="$(testing_areas_from_labels "$__main__labels")"
   log "run-impacted-tests: impacted areas from review: $__main__areas"
-  testing_run_impacted "$__main__areas" "$(changed_paths_from_diff)"
+  testing_run_impacted "$__main__areas" \
+    "$(changed_paths_from_diff)" "$(added_paths_from_diff)"
 }
 
 areas_to_json() {
@@ -68,15 +73,56 @@ areas_to_json() {
 }
 
 :<<'DOC'
+The review's diff base ref, or empty outside a code review.
+DOC
+review_diff_base() {
+  printf '%s' "${FORGE_REVIEW_BASE_SHA:-${CI_MERGE_REQUEST_DIFF_BASE_SHA:-}}"
+}
+
+:<<'DOC'
+The review's diff head ref, defaulting to the checked-out commit.
+DOC
+review_diff_head() {
+  printf '%s' "${FORGE_REVIEW_HEAD_SHA:-${CI_COMMIT_SHA:-HEAD}}"
+}
+
+:<<'DOC'
 The code review's changed files as a struct array, empty outside a code review.
 DOC
 changed_paths_from_diff() {
-  __changed_paths_from_diff__base="${FORGE_REVIEW_BASE_SHA:-${CI_MERGE_REQUEST_DIFF_BASE_SHA:-}}"
+  __changed_paths_from_diff__base="$(review_diff_base)"
   if [ -z "$__changed_paths_from_diff__base" ]; then
-    @arr
+    @split ""
     return 0
   fi
-  @split "$(git_diff_name_only "$__changed_paths_from_diff__base" "${FORGE_REVIEW_HEAD_SHA:-${CI_COMMIT_SHA:-HEAD}}" 2>/dev/null || true)"
+  __changed_paths_from_diff__head="$(review_diff_head)"
+  __changed_paths_from_diff__names="$(git_diff_name_only \
+    "$__changed_paths_from_diff__base" \
+    "$__changed_paths_from_diff__head" \
+    2>/dev/null \
+    || true
+  )"
+  @split "$__changed_paths_from_diff__names"
+}
+
+:<<'DOC'
+The code review's added (status A) files as a struct array, empty outside a
+review -- a rename or copy is not an addition, so it is excluded.
+DOC
+added_paths_from_diff() {
+  __added_paths_from_diff__base="$(review_diff_base)"
+  if [ -z "$__added_paths_from_diff__base" ]; then
+    @split ""
+    return 0
+  fi
+  __added_paths_from_diff__head="$(review_diff_head)"
+  __added_paths_from_diff__names="$(git_diff_added_name_only \
+    "$__added_paths_from_diff__base" \
+    "$__added_paths_from_diff__head" \
+    2>/dev/null \
+    || true
+  )"
+  @split "$__added_paths_from_diff__names"
 }
 
 parse_args() {

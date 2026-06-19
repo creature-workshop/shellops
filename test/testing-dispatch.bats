@@ -12,6 +12,10 @@ setup() {
   export AAA_RC=0
   export BBB_RC=0
 
+  # The escape-hatch env must not leak in from the surrounding shell, or every
+  # selection test would force the full suite.
+  unset TESTING_FULL_SUITE
+
   # Stub adapters register fresh in every test's subshell (adapter.sh is
   # re-source-safe, so the registry starts empty here).
   testing_adapter_registered aaa || testing_register_adapter aaa
@@ -326,7 +330,7 @@ JSON
   assert_equal "$(cat "$AAA_LOG")" "test/one.bats"
 }
 
-@test "run_impacted: area/new runs every suite in full (the unmappable fail-safe)" {
+@test "run_impacted: area/new with no net-new files runs every suite in full" {
   setup_proj
   cat > "$TEST_PROJ/manifest.json" <<'JSON'
 { "testing": { "dispatch": false,
@@ -338,7 +342,131 @@ JSON
 
   run testing_run_impacted '["new"]'
   assert_success
-  assert_output --partial "area/new impacted"
+  assert_output --partial "area/new with no net-new files"
+  assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
+  assert_equal "$(cat "$BBB_LOG")" "RUN_ALL"
+}
+
+# ==========================================================================
+# testing_run_impacted -- status-aware unmapped policy (OPS-250).
+# The changed/added file lists are passed as positional args ($2/$3).
+# ==========================================================================
+
+@test "run_impacted: a purely net-new review runs only the added files' own derived tests" {
+  setup_proj
+  make_file "lib/newmod/foo.sh"   # added, under no area
+  make_file "test/foo.bats"       # its filename-derived test (also added)
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" } },
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
+JSON
+
+  run testing_run_impacted '["new"]' \
+    '["lib/newmod/foo.sh","test/foo.bats"]' '["lib/newmod/foo.sh","test/foo.bats"]'
+  assert_success
+  assert_output --partial "purely net-new"
+  assert_equal "$(cat "$AAA_LOG")" "test/foo.bats"
+}
+
+@test "run_impacted: net-new files no runner claims floor to the full suite" {
+  setup_proj
+  make_file "docs/guide.md"       # added, unmapped, no runner derives a test for it
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" } },
+  "suites": {
+    "one": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] },
+    "two": { "runner": "bbb" } } } }
+JSON
+
+  run testing_run_impacted '["new"]' '["docs/guide.md"]' '["docs/guide.md"]'
+  assert_success
+  assert_output --partial "no runner claims"
+  assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
+  assert_equal "$(cat "$BBB_LOG")" "RUN_ALL"
+}
+
+@test "run_impacted: an edited unmapped file (mapping drift) runs the full suite" {
+  setup_proj
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" } },
+  "suites": {
+    "one": { "runner": "aaa" },
+    "two": { "runner": "bbb" } } } }
+JSON
+  # An area label is present (so the zero-labels guard does not fire first); the
+  # edited README is unmapped and not added, so it is drift.
+  run testing_run_impacted '["alpha"]' '["README.md"]' '[]'
+  assert_success
+  assert_output --partial "mapping drift"
+  assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
+  assert_equal "$(cat "$BBB_LOG")" "RUN_ALL"
+}
+
+@test "run_impacted: a net-new file alongside edited code folds into the full suite" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/foo.bats"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" } },
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
+JSON
+  # foo.sh added but unmapped; one.sh edited -> not purely net-new.
+  run testing_run_impacted '["alpha","new"]' \
+    '["lib/newmod/foo.sh","lib/alpha/one.sh"]' '["lib/newmod/foo.sh"]'
+  assert_success
+  assert_output --partial "alongside edited code"
+  assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
+}
+
+@test "run_impacted: a net-new review also runs an impacted mapped area's tests" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  make_file "lib/newmod/foo.sh"
+  make_file "test/foo.bats"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" } },
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
+JSON
+  run testing_run_impacted '["alpha","new"]' \
+    '["lib/alpha/one.sh","lib/newmod/foo.sh","test/one.bats","test/foo.bats"]' \
+    '["lib/alpha/one.sh","lib/newmod/foo.sh","test/one.bats","test/foo.bats"]'
+  assert_success
+  assert_output --partial "purely net-new"
+  assert_equal "$(cat "$AAA_LOG")" "test/foo.bats test/one.bats"
+}
+
+@test "labels_force_full: true when the testing/full-suite label is present" {
+  run testing_labels_force_full '["type/feature","testing/full-suite","area/lib"]'
+  assert_success
+}
+
+@test "labels_force_full: false when the testing/full-suite label is absent" {
+  run testing_labels_force_full '["type/feature","area/lib","area/new"]'
+  assert_failure
+}
+
+@test "run_impacted: TESTING_FULL_SUITE forces the full suite over per-area selection" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" } },
+  "suites": {
+    "one": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] },
+    "two": { "runner": "bbb" } } } }
+JSON
+  export TESTING_FULL_SUITE=1
+
+  run testing_run_impacted '["alpha"]'
+  assert_success
+  assert_output --partial "full suite forced"
   assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
   assert_equal "$(cat "$BBB_LOG")" "RUN_ALL"
 }

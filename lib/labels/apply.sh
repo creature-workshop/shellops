@@ -22,17 +22,20 @@ the area/* universe are never touched.
 
 area/new fallback: a computed area label only sticks if the project already
 defines it (GitLab silently drops add_labels for an undefined label). A touched
-area whose label is not yet established (a new area not yet synced from main),
-and any file the testmap maps to no area, both fall back to area/new -- the
-reserved, always-defined label that runs the full suite -- rather than silently
-selecting nothing. area/new is part of the managed namespace, so a stale one is
-reconciled away once it is no longer due.
+area whose label is not yet established, and an added file under no area, both
+fall back to area/new -- the reserved, always-defined fallback label -- rather
+than silently selecting nothing. area/new is part of the managed namespace, so a
+stale one is reconciled away once it is no longer due.
+
+A changed file under no area is split by git status: only an added file (net-new
+code wanting its own area) earns area/new; an edited or removed file earns no
+label.
 
 Usage:
   import "$SHELLOPS_DIR/lib/labels/apply.sh"
 
-  plan="$(labels_plan "$changed_paths_json" "$established_labels")"  # {add,remove}
-  labels_apply "$changed_paths_json"                                # reconcile onto the MR
+  plan="$(labels_plan "$changed" "$added" "$established_labels")"  # add/remove lists
+  labels_apply "$changed" "$added"                                # reconcile onto the MR
 DOC
 
 import \
@@ -40,9 +43,8 @@ import \
   "$SHELLOPS_DIR/lib/areas/api.sh" \
   "$SHELLOPS_DIR/lib/http/api.sh"
 
-# The reserved fall-back label. Always defined by sync-labels and wired to the
-# full-suite run, so an undefined precise label never silently drops a touched
-# area from the selection.
+# The reserved, always-defined fall-back label, so an undefined precise label
+# never silently drops a touched area from the selection.
 __labels_apply__NEW_LABEL="area/new"
 __labels_apply__AREA_LABELS="$SHELLOPS_DIR/lib/labels/area_labels.jq"
 
@@ -81,19 +83,20 @@ labels_universe() {
 }
 
 :<<'DOC'
-Builds the reconcile plan for a set of changed files: which area labels to add
-and which to remove so the MR's area/* labels match the diff.
+The reconcile plan for a review: which area/* labels to add and which to remove
+so the MR's labels match the diff.
 
-  changed_paths       [<file>, ...]  paths relative to the repo root
-  established_labels  [<label>, ...] the area/* labels already defined on the
-                      project; a computed label outside this set falls back to
-                      area/new (GitLab drops add_labels for undefined labels)
+  changed             [<file>, ...]  the review's changed files, repo-relative
+  added               [<file>, ...]  the subset git reports as added
+  established_labels  the area/* labels already defined on the project; a
+                      computed label outside this set falls back to area/new
 
-Returns {"add": [<label>, ...], "remove": [<label>, ...]}. When the repo has no
-testing config (or it declares no areas) both lists are empty, so applying the
-plan is a no-op.
+Returns the add and remove label lists; both empty when the repo declares no
+areas, so applying the plan is a no-op. area/new is due when a touched area's
+label is not yet established, or an added file maps to no area; an edited or
+removed file under no area earns no label.
 
-Usage: labels_plan "$changed_paths" "$established_labels"
+Usage: labels_plan "$changed" "$added" "$established_labels"
 DOC
 labels_plan() {
   __labels_apply__plan__config="$(load_areas_config)"
@@ -106,14 +109,18 @@ labels_plan() {
   __labels_apply__plan__names="$(testing_areas_for_paths "$__labels_apply__plan__areas" "$1")"
   __labels_apply__plan__precise="$(labels_for_areas "$__labels_apply__plan__names")"
 
-  # Only labels the project already defines can be applied; the rest, plus any
-  # unmapped file, fall back to area/new (the fail-safe that runs the full suite).
-  __labels_apply__plan__established="$(@intersect "$__labels_apply__plan__precise" "$2")"
-  __labels_apply__plan__unestablished="$(@difference "$__labels_apply__plan__precise" "$2")"
+  # Only labels the project already defines can be applied; the rest fall back to
+  # area/new (GitLab drops add_labels for undefined labels).
+  __labels_apply__plan__established="$(@intersect "$__labels_apply__plan__precise" "$3")"
+  __labels_apply__plan__unestablished="$(@difference "$__labels_apply__plan__precise" "$3")"
+
+  # Only an added unmapped file earns area/new; an edited or removed one is drift
+  # and earns no label.
   __labels_apply__plan__unmapped="$(testing_unmapped_for_paths "$__labels_apply__plan__areas" "$1")"
+  __labels_apply__plan__unmapped_added="$(@intersect "$__labels_apply__plan__unmapped" "$2")"
 
   __labels_apply__plan__add="$__labels_apply__plan__established"
-  if [ "$(@len "$__labels_apply__plan__unestablished")" -gt 0 ] || [ "$(@len "$__labels_apply__plan__unmapped")" -gt 0 ]; then
+  if [ "$(@len "$__labels_apply__plan__unestablished")" -gt 0 ] || [ "$(@len "$__labels_apply__plan__unmapped_added")" -gt 0 ]; then
     __labels_apply__plan__add="$(@unique "$(@push "$__labels_apply__plan__established" "$__labels_apply__NEW_LABEL")")"
   fi
 
@@ -126,10 +133,11 @@ labels_plan() {
 }
 
 :<<'DOC'
-Reconciles the area/* labels for a set of changed files onto the current merge
-request via the GitLab API.
+Reconciles the area/* labels for a review onto the current merge request via the
+GitLab API.
 
-  changed_paths [<file>, ...]  paths relative to the repo root
+  changed  [<file>, ...]  the review's changed files, repo-relative
+  added    [<file>, ...]  the subset git reports as added
 
 Reads its GitLab context from the standard CI environment:
   CI_API_V4_URL          GitLab REST v4 base (e.g. https://host/api/v4)
@@ -145,7 +153,7 @@ caller can stay non-blocking. Returns 1 only on a genuine misconfiguration
 (missing API base/project/token while there are labels to apply) or an API
 failure.
 
-Usage: labels_apply "$changed_paths"
+Usage: labels_apply "$changed" "$added"
 DOC
 labels_apply() {
   __labels_apply__iid="${CI_MERGE_REQUEST_IID:-}"
@@ -175,7 +183,7 @@ labels_apply() {
     __labels_apply__established="$(@arr)"
   fi
 
-  __labels_apply__plan="$(labels_plan "$1" "$__labels_apply__established")" || return 1
+  __labels_apply__plan="$(labels_plan "$1" "$2" "$__labels_apply__established")" || return 1
   __labels_apply__add="$(@get "$__labels_apply__plan" '.add' '[]')"
   __labels_apply__remove="$(@get "$__labels_apply__plan" '.remove' '[]')"
 

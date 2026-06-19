@@ -34,6 +34,13 @@ import \
   "$SHELLOPS_DIR/lib/areas/api.sh" \
   "$SHELLOPS_DIR/lib/http/api.sh"
 
+# Co-located filter that unions two suite-keyed selection maps, resolved under
+# $SHELLOPS_DIR.
+__testing_dispatch__MERGE_SELECTED="$SHELLOPS_DIR/lib/testing/merge_selected.jq"
+
+# The review label that forces a full run, bypassing impacted-test selection.
+__testing_dispatch__FULL_SUITE_LABEL="testing/full-suite"
+
 :<<'DOC'
 Maps a list of code-review label names to the sorted, unique area names they
 encode: keeps only the area/* labels and strips the prefix.
@@ -57,10 +64,55 @@ __testing_dispatch__strip_area_prefix() {
 }
 
 :<<'DOC'
-True when any area in a picked area map carries full_suite: true.
+True (0) when a review's label set carries the testing/full-suite label.
+
+  labels  [<label>, ...]  the review's full label set
+
+Usage: testing_labels_force_full "$labels"
+DOC
+testing_labels_force_full() {
+  [ "$(@len "$(@intersect "$1" "$(@arr "$__testing_dispatch__FULL_SUITE_LABEL")")")" -gt 0 ]
+}
+
+:<<'DOC'
+True (0) when the full suite is forced for the run, bypassing selection. Set
+TESTING_FULL_SUITE in the environment to force it.
+DOC
+__testing_dispatch__full_suite_forced() {
+  [ -n "${TESTING_FULL_SUITE:-}" ]
+}
+
+:<<'DOC'
+True (0) when an area in a picked area map carries full_suite: true. Such an area
+is depended on more widely than its own paths, so a path-scoped selection would
+under-test it.
 DOC
 __testing_dispatch__any_full_suite() {
   [ "$(@len "$(@filter "$(@values "$1")" '.full_suite == true')")" -gt 0 ]
+}
+
+:<<'DOC'
+True (0) when the review has mapping drift: an unmapped changed file git did not
+report as added -- an edit, removal, rename, or copy of code the config lost
+track of, whose dependents are unknown.
+
+  $1 unmapped files (struct array)   $2 added files (struct array)
+DOC
+__testing_dispatch__has_drift() {
+  [ "$(@len "$(@difference "$1" "$2")")" -gt 0 ]
+}
+
+:<<'DOC'
+True (0) when the review changes at least one file and every changed file is
+added; false for an empty review or one with any edit, removal, rename, or copy.
+
+  $1 changed files (struct array)   $2 added files (struct array)
+DOC
+__testing_dispatch__pure_net_new() {
+  if [ "$1" = "$(@arr)" ]; then
+    return 1
+  fi
+  [ "$(@difference "$1" "$2")" = "$(@arr)" ]
 }
 
 :<<'DOC'
@@ -88,20 +140,25 @@ Resolves the impacted tests for a set of areas and dispatches each suite to its
 runner. The overall exit code is non-zero if any suite failed.
 
   area_names    [<area>, ...]  bare area names (e.g. from testing_areas_from_labels)
-  changed_paths [<file>, ...]  the diff's changed files (optional, defaults to empty)
+  changed_paths [<file>, ...]  the review's changed files (optional, empty default)
+  added_paths   [<file>, ...]  the subset git reports as added (optional, empty)
 
 Reads the testing config from the manifest and dispatches by what it finds. With
 no testing config it runs the full suite (every registered framework) -- a repo
-opts into selection by adding a testing block, never out of testing. With a
-config: empty area_names runs every configured suite in full; named areas that
-resolve to no tests run nothing; named areas with tests run just their suites.
-The resolver derives .tests from the filesystem before selection, so explicit
-overrides and filesystem-derived tests both count.
+opts into selection by adding a testing block, never out of it. With a config:
+the full suite runs when it is forced, when the config itself changed, or when no
+area/* label is present. Otherwise selection narrows to the labelled areas.
 
-Usage: testing_run_impacted "$area_names" ["$changed_paths"]
+A changed file under no area is handled by its git status: an edit, removal,
+rename, or copy is mapping drift and runs the full suite; an added file in a
+purely net-new review runs only those files' own derived tests (the full suite
+when no runner claims them, or when the review also edits code).
+
+Usage: testing_run_impacted "$area_names" ["$changed_paths" ["$added_paths"]]
 DOC
 testing_run_impacted() {
   __testing_dispatch__run_impacted__changed="${2:-$(@arr)}"
+  __testing_dispatch__run_impacted__added="${3:-$(@arr)}"
   __testing_dispatch__run_impacted__config="$(load_areas_config)"
 
   # No testing config: the repo has not opted into selection, so run the full
@@ -119,11 +176,16 @@ testing_run_impacted() {
     return 1
   fi
 
-  # Expand each suite to its effective config -- the runner's defaults overlaid
-  # with the manifest's overrides -- so the resolver and dispatch both see a
-  # complete suite even when the manifest only names a runner.
+  # Overlay each suite's manifest overrides on its runner defaults, so resolution
+  # and dispatch see a complete suite even when the manifest only names a runner.
   __testing_dispatch__run_impacted__suites="$(testing_effective_suites \
     "$__testing_dispatch__run_impacted__suites")"
+
+  if __testing_dispatch__full_suite_forced; then
+    log "testing/dispatch: full suite forced -- running every runner in full."
+    testing_run_full_suites "$__testing_dispatch__run_impacted__suites"
+    return
+  fi
 
   if testing_config_changed "$__testing_dispatch__run_impacted__changed"; then
     log "testing/dispatch: the testing config ($(areas_config_path)) changed -- running the full suite for every runner."
@@ -131,55 +193,128 @@ testing_run_impacted() {
     return
   fi
 
-  # Config present but no area/* labels: run the full suite, not nothing -- an
-  # unlabeled review must never reduce to a zero-test run.
+  # No area/* labels on the review: run the full suite, never zero tests.
   if [ "$(@len "$1")" -eq 0 ]; then
     log "testing/dispatch: no area/* labels on the review -- running the full suite for every runner."
     testing_run_full_suites "$__testing_dispatch__run_impacted__suites"
     return
   fi
 
-  # area/new is the fail-safe: a diff that resolves to new or unmappable areas
-  # runs every suite in full via the runners' run_all role, rather than a scoped
-  # (and possibly incomplete) per-area selection. Skips derive/select entirely.
-  if [ "$(@len "$(@intersect "$1" "$(@arr new)")")" -gt 0 ]; then
-    log "testing/dispatch: area/new impacted -- running the full suite for every runner."
+  __testing_dispatch__run_impacted__areas="$(compute_areas "$__testing_dispatch__run_impacted__config")" || return 1
+  __testing_dispatch__run_impacted__unmapped="$(testing_unmapped_for_paths \
+    "$__testing_dispatch__run_impacted__areas" \
+    "$__testing_dispatch__run_impacted__changed")"
+
+  # Scope discovery to the impacted areas (per-area, can be expensive). "new" is
+  # the reserved unmapped label, not a real area, so it is dropped.
+  __testing_dispatch__run_impacted__names="$(@difference "$1" "$(@arr new)")"
+  __testing_dispatch__run_impacted__picked="$(testing_pick_areas \
+    "$__testing_dispatch__run_impacted__areas" "$__testing_dispatch__run_impacted__names")"
+
+  if __testing_dispatch__has_drift \
+    "$__testing_dispatch__run_impacted__unmapped" \
+    "$__testing_dispatch__run_impacted__added"; then
+    log "testing/dispatch: mapping drift -- running the full suite for every runner."
     testing_run_full_suites "$__testing_dispatch__run_impacted__suites"
     return
   fi
 
-  __testing_dispatch__run_impacted__areas="$(compute_areas "$__testing_dispatch__run_impacted__config")" || return 1
-
-  # Discovery is per-area and can be expensive (cargo resolves each Rust file's
-  # owning crate), so scope it to the impacted areas -- never derive tests for
-  # areas the review did not touch. The selection below sees the same result it
-  # would from the full map, since it only ever reads the impacted names.
-  __testing_dispatch__run_impacted__areas="$(testing_pick_areas \
-    "$__testing_dispatch__run_impacted__areas" "$1")"
-
-  # An impacted area tagged full_suite has a blast radius wider than its own
-  # paths -- its sources are imported across the repo, so a path-scoped selection
-  # would under-test it. Run every suite in full instead.
-  if __testing_dispatch__any_full_suite "$__testing_dispatch__run_impacted__areas"; then
+  if __testing_dispatch__any_full_suite "$__testing_dispatch__run_impacted__picked"; then
     log "testing/dispatch: an impacted area is tagged full_suite -- running the full suite for every runner."
     testing_run_full_suites "$__testing_dispatch__run_impacted__suites"
     return
   fi
 
-  log "testing/dispatch: deriving test files for the impacted areas..."
-  __testing_dispatch__run_impacted__attached="$(testing_attach_tests \
-    "$__testing_dispatch__run_impacted__areas" "$__testing_dispatch__run_impacted__suites")"
-  __testing_dispatch__run_impacted__selected="$(testing_tests_for_areas \
-    "$__testing_dispatch__run_impacted__attached" "$1")"
-
-  if [ "$(@len "$(@keys "$__testing_dispatch__run_impacted__selected")")" -eq 0 ]; then
-    log "testing/dispatch: no impacted tests for areas $1; nothing to run."
-    return 0
+  if [ "$(@len "$__testing_dispatch__run_impacted__unmapped")" -gt 0 ]; then
+    __testing_dispatch__run_impacted_net_new \
+      "$__testing_dispatch__run_impacted__changed" \
+      "$__testing_dispatch__run_impacted__added" \
+      "$__testing_dispatch__run_impacted__unmapped" \
+      "$__testing_dispatch__run_impacted__picked" \
+      "$__testing_dispatch__run_impacted__names" \
+      "$__testing_dispatch__run_impacted__suites"
+    return
   fi
 
-  testing_dispatch_selected \
-    "$__testing_dispatch__run_impacted__selected" \
-    "$__testing_dispatch__run_impacted__suites"
+  if [ "$(@len "$(@intersect "$1" "$(@arr new)")")" -gt 0 ]; then
+    log "testing/dispatch: area/new with no net-new files -- running the full suite for every runner."
+    testing_run_full_suites "$__testing_dispatch__run_impacted__suites"
+    return
+  fi
+
+  __testing_dispatch__run_impacted_scoped \
+    "$__testing_dispatch__run_impacted__picked" \
+    "$__testing_dispatch__run_impacted__suites" \
+    "$__testing_dispatch__run_impacted__names"
+}
+
+:<<'DOC'
+Handles a review with net-new (added-and-unmapped) files. A purely net-new
+review runs only the added files' own derived tests, alongside any impacted
+mapped area's tests; a review that also edits code, or whose added files no
+runner claims, runs the full suite (zero tests is never safe).
+
+  $1 changed   $2 added   $3 unmapped (all added here)   $4 picked mapped areas
+  $5 mapped area names   $6 effective suites
+DOC
+__testing_dispatch__run_impacted_net_new() {
+  if ! __testing_dispatch__pure_net_new "$1" "$2"; then
+    log "testing/dispatch: net-new files alongside edited code -- running the full suite for every runner."
+    testing_run_full_suites "$6"
+    return
+  fi
+
+  __testing_dispatch__net_new__derived="$(testing_derive_for_files "$3" "$6")"
+  if [ "$(@len "$(@keys "$__testing_dispatch__net_new__derived")")" -eq 0 ]; then
+    log "testing/dispatch: net-new files no runner claims -- running the full suite for every runner."
+    testing_run_full_suites "$6"
+    return
+  fi
+
+  __testing_dispatch__net_new__mapped="$(__testing_dispatch__resolve_selected "$4" "$6" "$5")"
+  __testing_dispatch__net_new__selected="$(__testing_dispatch__merge_selected \
+    "$__testing_dispatch__net_new__mapped" \
+    "$__testing_dispatch__net_new__derived")"
+
+  log "testing/dispatch: purely net-new review -- running the added files' own derived tests."
+  testing_dispatch_selected "$__testing_dispatch__net_new__selected" "$6"
+}
+
+:<<'DOC'
+Resolves the impacted areas' tests and dispatches them; a clean no-op (returns 0)
+when no test files resolve.
+
+  $1 picked areas   $2 effective suites   $3 area names
+DOC
+__testing_dispatch__run_impacted_scoped() {
+  log "testing/dispatch: deriving test files for the impacted areas..."
+  __testing_dispatch__scoped__selected="$(__testing_dispatch__resolve_selected "$1" "$2" "$3")"
+  if [ "$(@len "$(@keys "$__testing_dispatch__scoped__selected")")" -eq 0 ]; then
+    log "testing/dispatch: no impacted tests for areas $3; nothing to run."
+    return 0
+  fi
+  testing_dispatch_selected "$__testing_dispatch__scoped__selected" "$2"
+}
+
+:<<'DOC'
+Resolves the per-suite test files for a set of impacted areas: derives each
+area's tests from the filesystem, then unions the named areas' per-suite lists.
+
+  $1 picked areas (scoped to the impacted names)   $2 effective suites
+  $3 area names
+DOC
+__testing_dispatch__resolve_selected() {
+  __testing_dispatch__resolve_selected__attached="$(testing_attach_tests "$1" "$2")"
+  testing_tests_for_areas "$__testing_dispatch__resolve_selected__attached" "$3"
+}
+
+:<<'DOC'
+Unions two suite-keyed selection maps into one, per suite and de-duplicated.
+
+  $1 selection map   $2 other selection map
+DOC
+__testing_dispatch__merge_selected() {
+  @jq "$__testing_dispatch__MERGE_SELECTED" "$1" --argjson other "$2"
 }
 
 :<<'DOC'
@@ -328,7 +463,7 @@ __testing_dispatch__run_suite() {
 }
 
 :<<'DOC'
-Reads the current code review's area/* labels and returns the bare area names.
+Reads the current code review's full label set as a struct array.
 
 Reads its forge context from environment variables:
   FORGE_REVIEW_IID       code review identifier (falls back to CI_MERGE_REQUEST_IID)
@@ -337,15 +472,14 @@ Reads its forge context from environment variables:
   FORGE_TOKEN            read-scoped auth token (falls back to GITLAB_TOKEN,
                          FORGE_PR_TOKEN, CI_JOB_TOKEN)
 
-Returns the sorted, unique area-name array on stdout. Outside a code-review
-pipeline it logs and returns "[]" (so the caller stays non-blocking); it returns
-1 only on a genuine misconfiguration (missing API URL/project/token) or an API
-failure. Unlike snapshotted CI label variables, this reads the live label set
-from the API.
+Outside a code-review pipeline it logs and returns an empty array (so the caller
+stays non-blocking); it returns 1 only on a genuine misconfiguration (missing API
+URL/project/token) or an API failure. This reads the live label set from the
+API, so a label added mid-review counts.
 
-Usage: testing_area_names_from_review
+Usage: testing_review_labels
 DOC
-testing_area_names_from_review() {
+testing_review_labels() {
   __testing_dispatch__from_review__iid="${FORGE_REVIEW_IID:-${CI_MERGE_REQUEST_IID:-}}"
   if [ -z "$__testing_dispatch__from_review__iid" ]; then
     log "testing/dispatch: no code review in context (FORGE_REVIEW_IID unset); no labels to read."
@@ -362,13 +496,22 @@ testing_area_names_from_review() {
     return 1
   fi
 
-  __testing_dispatch__from_review__labels="$(__testing_dispatch__fetch_labels \
+  __testing_dispatch__fetch_labels \
     "$__testing_dispatch__from_review__base" \
     "$__testing_dispatch__from_review__project" \
     "$__testing_dispatch__from_review__iid" \
-    "$__testing_dispatch__from_review__token")" || return 1
+    "$__testing_dispatch__from_review__token"
+}
 
-  testing_areas_from_labels "$__testing_dispatch__from_review__labels"
+:<<'DOC'
+Reads the current code review's area/* labels and returns the bare area names.
+Thin wrapper over testing_review_labels + testing_areas_from_labels.
+
+Usage: testing_area_names_from_review
+DOC
+testing_area_names_from_review() {
+  __testing_dispatch__area_names_from_review__labels="$(testing_review_labels)" || return 1
+  testing_areas_from_labels "$__testing_dispatch__area_names_from_review__labels"
 }
 
 :<<'DOC'

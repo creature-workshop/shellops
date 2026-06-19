@@ -44,11 +44,15 @@ write_manifest() {
   run merged_labels
   assert_success
 
+  local labels="$output"
   local count
-  count="$(jq 'keys | length' <<< "$output")"
-  assert_equal "$count" "7"
+  count="$(jq 'keys | length' <<< "$labels")"
+  assert_equal "$count" "8"
 
-  run jq -e 'has("blizz") | not' <<< "$output"
+  run jq -e 'has("testing")' <<< "$labels"
+  assert_success
+
+  run jq -e 'has("blizz") | not' <<< "$labels"
   assert_success
 }
 
