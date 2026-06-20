@@ -32,7 +32,6 @@
     "lib/tarball/api.sh",
     "lib/cursor/api.sh",
     "lib/toml/api.sh",
-    "lib/uv/api.sh",
     "lib/versions/api.sh",
     "lib/violet/api.sh",
     "lib/xplat/api.sh",
