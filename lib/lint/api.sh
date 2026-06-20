@@ -12,23 +12,19 @@ DOC
   lib/lint/indent_scan.awk (which exempts heredoc bodies, so doc-comments and
   embedded usage text are never policed).
 
-  Honors two optional caller globals: INDENT_WIDTH, the required leading-space
-  multiple (default 2), and INDENT_TABS, which permits leading tabs when true
-  (default false rejects them). Trailing whitespace is always rejected.
+  <width> is the required leading-space multiple; <allow_tabs> is 1 to permit
+  leading tabs or 0 to reject them. Trailing whitespace is always rejected.
 
-  Usage: lint_indent <files...>
+  Usage: lint_indent <width> <allow_tabs> <files...>
 
   Returns 0 when every file is clean, 1 otherwise (offenders printed to stderr).
 DOC
 lint_indent() {
+  __lint_indent__width="$1"
+  __lint_indent__allow_tabs="$2"
+  shift 2
+
   __lint_indent__found=0
-  __lint_indent__width="${INDENT_WIDTH:-2}"
-
-  __lint_indent__allow_tabs=0
-  case "${INDENT_TABS:-false}" in
-    true | 1 | yes) __lint_indent__allow_tabs=1 ;;
-  esac
-
   for __lint_indent__file in "$@"; do
     [ -f "$__lint_indent__file" ] || continue
 

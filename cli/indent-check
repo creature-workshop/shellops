@@ -25,6 +25,7 @@ EOF
 )"
 
 CONFIG="$PROJ/lint.json"
+SCHEMA="$SHELLOPS_DIR/schema/lint.schema.json"
 
 __cli__NL="
 "
@@ -32,7 +33,7 @@ __cli__NL="
 main() {
   parse_args "$@"
 
-  validate_config
+  LINT_CONFIG="$(load_config)"
 
   if [ -n "$INPUT_FILES" ]; then
     __main__files="$(select_discovered "$INPUT_FILES")"
@@ -54,9 +55,9 @@ main() {
   unset IFS
   set +f
 
-  INDENT_WIDTH="$(config_indent_width)" \
-    INDENT_TABS="$(config_indent_tabs)" \
-    lint_indent "$@"
+  __main__width="$(config_indent_width)"
+  __main__allow_tabs="$(config_allow_tabs)"
+  lint_indent "$__main__width" "$__main__allow_tabs" "$@"
 }
 
 : <<'DOC'
@@ -84,11 +85,13 @@ parse_args() {
   done
 }
 
-validate_config() {
-  if [ ! -f "$CONFIG" ]; then
-    error "lint.json not found at $CONFIG"
-    exit 1
-  fi
+: <<'DOC'
+Reads and schema-validates lint.json once, echoing it as a compact struct for
+the config readers below. @load exits the run (diagnostic on stderr) when the
+file is missing, is not valid JSON, or fails the schema.
+DOC
+load_config() {
+  @load "$CONFIG" "$SCHEMA"
 }
 
 discover_files() {
@@ -147,25 +150,23 @@ submodule_paths() {
 }
 
 config_indent_width() {
-  config_value '.indent.width' '2'
-}
-
-config_indent_tabs() {
-  config_value '.indent.tabs' 'false'
+  @get "$LINT_CONFIG" '.indent.width' '2'
 }
 
 : <<'DOC'
-Reads the scalar at the given struct path from lint.json, falling back to the
-given default when the key is absent.
+Echoes 1 when leading tabs are allowed, 0 otherwise -- the form
+indent_scan.awk's -v allow_tabs expects.
 DOC
-config_value() {
-  __config_value__json="$(cat "$CONFIG")"
-  @get "$__config_value__json" "$1" "$2"
+config_allow_tabs() {
+  __config_allow_tabs__tabs="$(@get "$LINT_CONFIG" '.indent.tabs' 'false')"
+  case "$__config_allow_tabs__tabs" in
+    true) echo 1 ;;
+    *) echo 0 ;;
+  esac
 }
 
 read_config_array() {
-  __read_config_array__json="$(cat "$CONFIG")"
-  __read_config_array__items="$(@get "$__read_config_array__json" "$1" '[]')"
+  __read_config_array__items="$(@get "$LINT_CONFIG" "$1" '[]')"
   @join "$__read_config_array__items" "$__cli__NL"
 }
 

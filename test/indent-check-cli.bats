@@ -11,7 +11,7 @@ setup() {
 # ==========================================================================
 
 @test "lint_indent: accepts a clean fixture (exploded \$() form + heredoc prose)" {
-  run lint_indent "$CLEAN_FIXTURE"
+  run lint_indent 2 0 "$CLEAN_FIXTURE"
   assert_success
   assert_output ""
 }
@@ -28,7 +28,7 @@ collect() {
 }
 FIX
 
-  run lint_indent "$__fixture"
+  run lint_indent 2 0 "$__fixture"
   assert_success
   assert_output ""
 }
@@ -44,7 +44,7 @@ EOF
 }
 FIX
 
-  run lint_indent "$__fixture"
+  run lint_indent 2 0 "$__fixture"
   assert_success
   assert_output ""
 }
@@ -57,7 +57,7 @@ FIX
   __fixture="$BATS_TEST_TMPDIR/tabbed.sh"
   printf 'main() {\n\techo hi\n}\n' > "$__fixture"
 
-  run lint_indent "$__fixture"
+  run lint_indent 2 0 "$__fixture"
   assert_failure
   assert_output --partial "tab in indentation"
 }
@@ -66,7 +66,7 @@ FIX
   __fixture="$BATS_TEST_TMPDIR/odd.sh"
   printf 'main() {\n   echo hi\n}\n' > "$__fixture"
 
-  run lint_indent "$__fixture"
+  run lint_indent 2 0 "$__fixture"
   assert_failure
   assert_output --partial "not a multiple of 2"
 }
@@ -75,7 +75,7 @@ FIX
   __fixture="$BATS_TEST_TMPDIR/trailing.sh"
   printf 'echo hi \n' > "$__fixture"
 
-  run lint_indent "$__fixture"
+  run lint_indent 2 0 "$__fixture"
   assert_failure
   assert_output --partial "trailing whitespace"
 }
@@ -84,31 +84,74 @@ FIX
   __fixture="$BATS_TEST_TMPDIR/anchored.sh"
   printf 'a=1\n   b=2\n' > "$__fixture"
 
-  run lint_indent "$__fixture"
+  run lint_indent 2 0 "$__fixture"
   assert_failure
   assert_output --partial "anchored.sh:2:"
 }
 
 # ==========================================================================
-# lint_indent -- honors the lint.json indent settings
+# lint_indent -- width and tab arguments
 # ==========================================================================
 
-@test "lint_indent: INDENT_WIDTH changes the required leading-space multiple" {
+@test "lint_indent: the width argument sets the required leading-space multiple" {
   __fixture="$BATS_TEST_TMPDIR/width.sh"
   printf 'main() {\n  echo hi\n}\n' > "$__fixture"
 
-  INDENT_WIDTH=4 run lint_indent "$__fixture"
+  run lint_indent 4 0 "$__fixture"
   assert_failure
   assert_output --partial "not a multiple of 4"
 }
 
-@test "lint_indent: INDENT_TABS=true allows leading tabs" {
+@test "lint_indent: allow_tabs=1 permits leading tabs" {
   __fixture="$BATS_TEST_TMPDIR/tabs-ok.sh"
   printf 'main() {\n\techo hi\n}\n' > "$__fixture"
 
-  INDENT_TABS=true run lint_indent "$__fixture"
+  run lint_indent 2 1 "$__fixture"
   assert_success
   assert_output ""
+}
+
+# ==========================================================================
+# config -- load + read lint.json (schema-validated)
+# ==========================================================================
+
+@test "load_config: reads and validates the repo lint.json" {
+  CONFIG="$SHELLOPS_DIR/lint.json"
+  SCHEMA="$SHELLOPS_DIR/schema/lint.schema.json"
+
+  run load_config
+  assert_success
+}
+
+@test "load_config: rejects a config that violates the schema" {
+  CONFIG="$BATS_TEST_TMPDIR/bad.json"
+  SCHEMA="$SHELLOPS_DIR/schema/lint.schema.json"
+  echo '{"indent":{"width":"two"}}' > "$CONFIG"
+
+  run load_config
+  assert_failure
+}
+
+@test "config readers: width and allow_tabs come from the loaded config" {
+  LINT_CONFIG='{"indent":{"width":4,"tabs":true}}'
+
+  run config_indent_width
+  assert_success
+  assert_output "4"
+
+  run config_allow_tabs
+  assert_success
+  assert_output "1"
+}
+
+@test "config readers: defaults apply when keys are absent" {
+  LINT_CONFIG='{}'
+
+  run config_indent_width
+  assert_output "2"
+
+  run config_allow_tabs
+  assert_output "0"
 }
 
 # ==========================================================================
@@ -118,6 +161,7 @@ FIX
 @test "discover_files: includes first-party shell and excludes vendored submodules" {
   # The submodule prune reads the repo-root .gitmodules, so point PROJ there
   # (the bats harness defaults PROJ to the test/ directory).
+  LINT_CONFIG="$(@load "$SHELLOPS_DIR/lint.json" "$SHELLOPS_DIR/schema/lint.schema.json")"
   PROJ="$SHELLOPS_DIR" run discover_files
   assert_success
   assert_output --partial "/cli/indent-check"
