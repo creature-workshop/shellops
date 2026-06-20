@@ -5,3 +5,4 @@ include:
   - local: /.gitlab-ci/jobs/govern--code-review-hygiene.yml
   - local: /.gitlab-ci/jobs/govern--plan-version.yml
   - local: /.gitlab-ci/jobs/linear--prompt-refs.yml
+  - local: /.gitlab-ci/jobs/testing--scorecard.yml
