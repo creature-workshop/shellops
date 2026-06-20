@@ -4,10 +4,10 @@
 # is always 0 (the caller decides severity from the presence of output).
 #
 # Two rules apply to every line that carries indentation: the leading
-# whitespace must contain no hard tabs, and a leading run of spaces must be a
-# multiple of two. Trailing whitespace is reported as well. Heredoc bodies are
-# skipped, so doc-comments and embedded usage text -- which align prose freely
-# -- are never policed.
+# whitespace must contain no hard tabs (unless -v allow_tabs=1), and a leading
+# run of spaces must be a multiple of -v width (default 2). Trailing whitespace
+# is reported as well. Heredoc bodies are skipped, so doc-comments and embedded
+# usage text -- which align prose freely -- are never policed.
 #
 # Heredoc handling tracks only the terminator word (delimiter matching). It
 # never counts parentheses, tracks nesting, or reindents, so -- unlike a
@@ -45,6 +45,12 @@ function opens_heredoc(line,   rest) {
   return 1
 }
 
+# Default the indentation width when the caller leaves -v width unset (an empty
+# or non-positive value), so the modulo rule below never divides by zero.
+BEGIN {
+  if (width + 0 <= 0) width = 2
+}
+
 # Reset per-file state so a single awk run can scan many files.
 FNR == 1 { in_heredoc = 0 }
 
@@ -61,10 +67,10 @@ FNR == 1 { in_heredoc = 0 }
   match($0, /^[ \t]*/)
   indent = substr($0, 1, RLENGTH)
 
-  if (index(indent, "\t") > 0)
+  if (!allow_tabs && index(indent, "\t") > 0)
     note("tab in indentation (use spaces)")
-  else if (RLENGTH < length($0) && (RLENGTH % 2) != 0)
-    note("indentation is not a multiple of 2 (" RLENGTH " spaces)")
+  else if (index(indent, "\t") == 0 && RLENGTH < length($0) && (RLENGTH % width) != 0)
+    note("indentation is not a multiple of " width " (" RLENGTH " spaces)")
 
   if (length($0) > 0 && $0 ~ /[ \t]$/)
     note("trailing whitespace")

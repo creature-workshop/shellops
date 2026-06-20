@@ -1,11 +1,12 @@
 # Line-level indentation gate for shell sources.
 #
 # Runs `cli/indent-check` across first-party shell sources: it rejects hard tabs
-# in leading whitespace, leading-space runs that are not a multiple of two, and
-# trailing whitespace. Heredoc bodies are skipped, so it never trips on
-# doc-comments, $(...), inline case/esac, or quoted programs -- and needs no
-# per-file exclude list. The only tool it requires is the base image's awk; git
-# is provisioned so file discovery can read .gitmodules.
+# in leading whitespace, leading-space runs that are not a multiple of the
+# configured width, and trailing whitespace. Heredoc bodies are skipped, so it
+# never trips on doc-comments, $(...), inline case/esac, or quoted programs. The
+# indentation width and excluded paths come from $PROJ/lint.json. It needs awk
+# for the scan and jq to read the config; git is provisioned so file discovery
+# can read .gitmodules.
 
 "shellops/shell/indent":
   extends:

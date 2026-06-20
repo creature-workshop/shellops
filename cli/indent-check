@@ -2,21 +2,15 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
-: <<'DOC'
-Line-level indentation gate for first-party shell sources.
+import "$SHELLOPS_DIR/lib/lint/api.sh"
 
-Rejects hard tabs in leading whitespace, leading-space runs that are not a
-multiple of two, and trailing whitespace. Heredoc bodies are skipped, so
-doc-comments and embedded usage text are never policed; the scan tracks only
-heredoc terminators and never parses shell structure, so $(...), inline
-case/esac, multi-line continuations, and quoted programs cannot confuse it. The
-check itself lives in lib/lint/api.sh (lint_indent).
+USAGE="$(cat <<EOF
+Enforces tab-free, 2-space indentation on first-party shell sources.
 
-Files are discovered the way cli/shellcheck discovers them: by shebang
-(#!/*bash) and extension (.sh, .bats). .git, submodules, generated coverage
-output, the planning prototypes, and the Rust engine tree are never visited.
-The scan tolerates every shape of valid bash, so there is no per-file exclude
-list.
+Files are discovered by shebang (#!/*bash) and extension (.sh, .bats). .git and
+submodule paths are skipped automatically; the indentation width, whether tabs
+are allowed, and any extra excluded paths are read from \$PROJ/lint.json.
+Heredoc bodies are exempt from the indentation rules.
 
 Usage: ops indent-check [-h,--help] [files...]
 
@@ -27,34 +21,18 @@ so the inclusion rules stay identical to a full scan, just narrower.
 
 Flags:
   -h, --help    Show this help text
-DOC
-
-import "$SHELLOPS_DIR/lib/lint/api.sh"
-
-USAGE="$(cat <<EOF
-Enforces tab-free, 2-space indentation on first-party shell sources.
-
-Files are discovered by shebang (#!/*bash) and extension (.sh, .bats). .git,
-submodules, generated coverage output, planning prototypes, and the Rust engine
-tree are never visited. Heredoc bodies are exempt from the indentation rules.
-
-Usage: ops indent-check [-h,--help] [files...]
-
-With no files, discovers and checks every first-party shell source. Given files
-(as lefthook passes staged files), checks only those that belong to the
-discovered set -- anything else is skipped -- so the inclusion rules stay
-identical to a full scan, just narrower.
-
-Flags:
-  -h, --help    Show this help text
 EOF
 )"
+
+CONFIG="$PROJ/lint.json"
 
 __cli__NL="
 "
 
 main() {
   parse_args "$@"
+
+  validate_config
 
   if [ -n "$INPUT_FILES" ]; then
     __main__files="$(select_discovered "$INPUT_FILES")"
@@ -76,11 +54,15 @@ main() {
   unset IFS
   set +f
 
-  lint_indent "$@"
+  INDENT_WIDTH="$(config_indent_width)" \
+    INDENT_TABS="$(config_indent_tabs)" \
+    lint_indent "$@"
 }
 
-# Collects file arguments into the INPUT_FILES newline-separated global (POSIX
-# sh functions cannot write the caller's argv).
+: <<'DOC'
+Collects file arguments into the INPUT_FILES newline-separated global (POSIX sh
+functions cannot write the caller's argv).
+DOC
 parse_args() {
   INPUT_FILES=""
 
@@ -102,6 +84,13 @@ parse_args() {
   done
 }
 
+validate_config() {
+  if [ ! -f "$CONFIG" ]; then
+    error "lint.json not found at $CONFIG"
+    exit 1
+  fi
+}
+
 discover_files() {
   __discover_files__find_args="$(build_find_args)"
 
@@ -112,10 +101,11 @@ discover_files() {
   } | sort -u
 }
 
-# Narrows the discovered set to the given newline-separated file list (compared
-# by PROJ-relative path), so include/exclude/shell-detection rules match a full
-# scan exactly -- a staged file that the full scan would not check is silently
-# dropped.
+: <<'DOC'
+Narrows the discovered set to the given newline-separated file list (compared by
+PROJ-relative path), so include/exclude/shell-detection rules match a full scan
+exactly -- a staged file that the full scan would not check is silently dropped.
+DOC
 select_discovered() {
   printf '%s' "$1" | {
     wanted="$__cli__NL"
@@ -136,7 +126,7 @@ select_discovered() {
 }
 
 build_find_args() {
-  __build_find_args__excludes="$(default_excludes; extra_excludes)"
+  __build_find_args__excludes="$(default_excludes; read_config_array '.exclude')"
 
   printf '%s\n' "$__build_find_args__excludes" | while IFS= read -r dir; do
     [ -n "$dir" ] && printf "%s " "-path '$PROJ/$dir' -prune -o"
@@ -150,19 +140,33 @@ default_excludes() {
   submodule_paths
 }
 
-# Paths the gate never visits beyond .git and submodules: generated coverage
-# output, the experimental prototypes, and the Rust engine tree (its own
-# toolchain owns its sources).
-extra_excludes() {
-  echo ".coverage"
-  echo "planning"
-  echo "engine"
-}
-
 submodule_paths() {
   [ -f "$PROJ/.gitmodules" ] || return 0
   git -C "$PROJ" config --file .gitmodules --get-regexp 'submodule\..*\.path' \
     | awk '{print $2}'
+}
+
+config_indent_width() {
+  config_value '.indent.width' '2'
+}
+
+config_indent_tabs() {
+  config_value '.indent.tabs' 'false'
+}
+
+: <<'DOC'
+Reads the scalar at the given struct path from lint.json, falling back to the
+given default when the key is absent.
+DOC
+config_value() {
+  __config_value__json="$(cat "$CONFIG")"
+  @get "$__config_value__json" "$1" "$2"
+}
+
+read_config_array() {
+  __read_config_array__json="$(cat "$CONFIG")"
+  __read_config_array__items="$(@get "$__read_config_array__json" "$1" '[]')"
+  @join "$__read_config_array__items" "$__cli__NL"
 }
 
 # Run only when executed directly; sourcing (e.g. from bats) skips main.

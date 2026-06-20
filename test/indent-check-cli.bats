@@ -90,6 +90,28 @@ FIX
 }
 
 # ==========================================================================
+# lint_indent -- honors the lint.json indent settings
+# ==========================================================================
+
+@test "lint_indent: INDENT_WIDTH changes the required leading-space multiple" {
+  __fixture="$BATS_TEST_TMPDIR/width.sh"
+  printf 'main() {\n  echo hi\n}\n' > "$__fixture"
+
+  INDENT_WIDTH=4 run lint_indent "$__fixture"
+  assert_failure
+  assert_output --partial "not a multiple of 4"
+}
+
+@test "lint_indent: INDENT_TABS=true allows leading tabs" {
+  __fixture="$BATS_TEST_TMPDIR/tabs-ok.sh"
+  printf 'main() {\n\techo hi\n}\n' > "$__fixture"
+
+  INDENT_TABS=true run lint_indent "$__fixture"
+  assert_success
+  assert_output ""
+}
+
+# ==========================================================================
 # discovery
 # ==========================================================================
 
