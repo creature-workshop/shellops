@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/kernelle-soft/shellops/schema/lint.schema.json",
+  "$id": "https://github.com/kernelle-soft/shellops/lib/lint/lint.schema.json",
   "title": "Lint config",
   "description": "Configuration for cli/indent-check, read from $PROJ/lint.json: the indentation rules it enforces and the paths it never visits.",
   "type": "object",

@@ -5,12 +5,12 @@ set -euo pipefail
 import "$SHELLOPS_DIR/lib/lint/api.sh"
 
 USAGE="$(cat <<EOF
-Enforces tab-free, 2-space indentation on first-party shell sources.
+Checks indentation on first-party shell sources, per the rules in \$PROJ/lint.json.
 
 Files are discovered by shebang (#!/*bash) and extension (.sh, .bats). .git and
-submodule paths are skipped automatically; the indentation width, whether tabs
-are allowed, and any extra excluded paths are read from \$PROJ/lint.json.
-Heredoc bodies are exempt from the indentation rules.
+submodule paths are skipped automatically; lint.json sets the indentation width,
+whether tabs are allowed, and any extra excluded paths. Heredoc bodies are exempt
+from the indentation rules.
 
 Usage: ops indent-check [-h,--help] [files...]
 
@@ -25,7 +25,7 @@ EOF
 )"
 
 CONFIG="$PROJ/lint.json"
-SCHEMA="$SHELLOPS_DIR/schema/lint.schema.json"
+SCHEMA="$SHELLOPS_DIR/lib/lint/lint.schema.json"
 
 __cli__NL="
 "

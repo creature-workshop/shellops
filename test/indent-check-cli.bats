@@ -117,7 +117,7 @@ FIX
 
 @test "load_config: reads and validates the repo lint.json" {
   CONFIG="$SHELLOPS_DIR/lint.json"
-  SCHEMA="$SHELLOPS_DIR/schema/lint.schema.json"
+  SCHEMA="$SHELLOPS_DIR/lib/lint/lint.schema.json"
 
   run load_config
   assert_success
@@ -125,7 +125,7 @@ FIX
 
 @test "load_config: rejects a config that violates the schema" {
   CONFIG="$BATS_TEST_TMPDIR/bad.json"
-  SCHEMA="$SHELLOPS_DIR/schema/lint.schema.json"
+  SCHEMA="$SHELLOPS_DIR/lib/lint/lint.schema.json"
   echo '{"indent":{"width":"two"}}' > "$CONFIG"
 
   run load_config
@@ -161,7 +161,7 @@ FIX
 @test "discover_files: includes first-party shell and excludes vendored submodules" {
   # The submodule prune reads the repo-root .gitmodules, so point PROJ there
   # (the bats harness defaults PROJ to the test/ directory).
-  LINT_CONFIG="$(@load "$SHELLOPS_DIR/lint.json" "$SHELLOPS_DIR/schema/lint.schema.json")"
+  LINT_CONFIG="$(@load "$SHELLOPS_DIR/lint.json" "$SHELLOPS_DIR/lib/lint/lint.schema.json")"
   PROJ="$SHELLOPS_DIR" run discover_files
   assert_success
   assert_output --partial "/cli/indent-check"
