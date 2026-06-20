@@ -16,10 +16,13 @@ The front door for everything a human or pipeline does with tests.
 Usage: ops test <verb> [args...]
 
 Verbs:
-  scorecard [--json]   The readiness report: mapping health (unmapped paths,
+  scorecard [--json|--check]
+                       The readiness report: mapping health (unmapped paths,
                        missing area paths, dead test entries, orphan tests)
                        and per-area rows. --json emits the machine-readable
-                       form CI and the promotion gates consume.
+                       form CI and the promotion gates consume. --check renders
+                       the report and exits non-zero when the mapping is
+                       incomplete, for use as a CI gate.
 EOF
 )"
 
@@ -46,8 +49,10 @@ main() {
 
 cmd_scorecard() {
   __cmd_scorecard__json=false
+  __cmd_scorecard__check=false
   case "${1:-}" in
     --json) __cmd_scorecard__json=true ;;
+    --check) __cmd_scorecard__check=true ;;
     '') ;;
     *)
       log "ops test scorecard: unknown option '$1'"
@@ -66,7 +71,31 @@ cmd_scorecard() {
     printf '%s\n' "$__cmd_scorecard__report"
     return 0
   fi
+
   testing_scorecard_render "$__cmd_scorecard__report"
+
+  if [ "$__cmd_scorecard__check" = "true" ]; then
+    cmd_scorecard_gate "$__cmd_scorecard__report"
+  fi
+}
+
+:<<'DOC'
+The --check gate: succeed when the area mapping is complete, or when the repo
+has no testing config to score; exit non-zero otherwise so a CI job can block
+(or, under allow_failure, warn) on an incomplete mapping. The report has already
+been rendered, so the gaps are in the log above.
+
+  $1  The scorecard report (from testing_scorecard)
+DOC
+cmd_scorecard_gate() {
+  if [ "$(@get "$1" '.configured' 'false')" != "true" ]; then
+    return 0
+  fi
+  if [ "$(@get "$1" '.summary.ready' 'false')" = "true" ]; then
+    return 0
+  fi
+  log "ops test scorecard: mapping incomplete -- see gaps above."
+  exit 1
 }
 
 main "$@"

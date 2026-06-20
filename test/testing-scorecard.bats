@@ -67,6 +67,24 @@ load_fixture() {
   cp "$FIXTURES/$name.manifest.json" "$TEST_PROJ/manifest.json"
 }
 
+# Self-contained throwaway projects for the inline (no-fixture) CLI cases. All
+# $PROJ/$TEST_PROJ handling stays inside these helpers so shellcheck does not
+# flag the exports/uses as subshell-local (SC2030/SC2031); the @tests only call
+# a helper, then run cli/test. Same convention as load_fixture.
+make_incomplete_proj() {
+  TEST_PROJ="$(mktemp -d)"
+  export PROJ="$TEST_PROJ"
+  mkdir -p "$TEST_PROJ/lib"
+  touch "$TEST_PROJ/lib/covered.sh" "$TEST_PROJ/stray.sh"
+  echo '{ "testing": { "areas": { "lib": { "source": "lib" } } } }' > "$TEST_PROJ/manifest.json"
+}
+
+make_unconfigured_proj() {
+  TEST_PROJ="$(mktemp -d)"
+  export PROJ="$TEST_PROJ"
+  echo '{}' > "$TEST_PROJ/manifest.json"
+}
+
 @test "scorecard matches each golden fixture" {
   failed=""
   for golden in "$FIXTURES"/*.scorecard.json; do
@@ -151,4 +169,28 @@ load_fixture() {
   run "$SHELLOPS_DIR/cli/test" frobnicate
   [ "$status" -ne 0 ]
   [[ "$output" == *"unknown verb"* ]]
+}
+
+@test "cli/test scorecard --check passes on a total mapping" {
+  name=cli-smoke
+  load_fixture
+
+  run "$SHELLOPS_DIR/cli/test" scorecard --check
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"ready: yes"* ]]
+}
+
+@test "cli/test scorecard --check fails on an incomplete mapping" {
+  make_incomplete_proj
+
+  run "$SHELLOPS_DIR/cli/test" scorecard --check
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"ready: no"* ]]
+}
+
+@test "cli/test scorecard --check passes when there is no testing config" {
+  make_unconfigured_proj
+
+  run "$SHELLOPS_DIR/cli/test" scorecard --check
+  [ "$status" -eq 0 ]
 }
