@@ -2,16 +2,17 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
+import "$SHELLOPS_DIR/lib/lint/api.sh"
+
 USAGE="$(cat <<EOF
-Enforces 2-space indentation on first-party shell sources via beautysh.
+Checks indentation on first-party shell sources, per the rules in \$PROJ/lint.json.
 
-Files are discovered the same way cli/shellcheck discovers them: by shebang
-(#!/*bash) and extension (.bats), plus the explicit include list in
-\$PROJ/beautysh.json. .git, submodules, and the config's exclude paths (vendored
-test libs, coverage output, planning prototypes, and the Rust engine) are never
-touched.
+Files are discovered by shebang (#!/*bash) and extension (.sh, .bats). .git and
+submodule paths are skipped automatically; lint.json sets the indentation width,
+whether tabs are allowed, and any extra excluded paths. Heredoc bodies are exempt
+from the indentation rules.
 
-Usage: ops beautysh [-h,--help] [--fix] [files...]
+Usage: ops indent-check [-h,--help] [files...]
 
 With no files, discovers and checks every first-party shell source. Given files
 (as lefthook passes staged files), checks only those that belong to the
@@ -20,13 +21,11 @@ so the inclusion rules stay identical to a full scan, just narrower.
 
 Flags:
   -h, --help    Show this help text
-  --fix         Reindent files in place (default is a non-mutating check)
 EOF
 )"
 
-CONFIG="$PROJ/beautysh.json"
-INDENT_SIZE=2
-MODE="check"
+CONFIG="$PROJ/lint.json"
+SCHEMA="$SHELLOPS_DIR/lib/lint/lint.schema.json"
 
 __cli__NL="
 "
@@ -34,8 +33,7 @@ __cli__NL="
 main() {
   parse_args "$@"
 
-  require_beautysh
-  validate_config
+  LINT_CONFIG="$(load_config)"
 
   if [ -n "$INPUT_FILES" ]; then
     __main__files="$(select_discovered "$INPUT_FILES")"
@@ -44,21 +42,28 @@ main() {
   fi
 
   if [ -z "$__main__files" ]; then
-    log "No files to format."
+    log "No files to check."
     exit 0
   fi
 
-  # The beautysh argv is built in the positional parameters (POSIX sh has
-  # no arrays).
-  set -- --indent-size "$INDENT_SIZE"
-  [ "$MODE" = "check" ] && set -- "$@" --check
+  # Rebuild the argv from the newline-separated file list (POSIX sh has no
+  # arrays); IFS is restored right after the split.
+  set -f
+  IFS="$__cli__NL"
+  # shellcheck disable=SC2086
+  set -- $__main__files
+  unset IFS
+  set +f
 
-  echo "$__main__files" | xargs beautysh "$@"
+  __main__width="$(config_indent_width)"
+  __main__allow_tabs="$(config_allow_tabs)"
+  lint_indent "$__main__width" "$__main__allow_tabs" "$@"
 }
 
-# Collects file arguments into the INPUT_FILES newline-separated global and
-# the mode flag into MODE (POSIX sh functions cannot write the caller's
-# argv).
+: <<'DOC'
+Collects file arguments into the INPUT_FILES newline-separated global (POSIX sh
+functions cannot write the caller's argv).
+DOC
 parse_args() {
   INPUT_FILES=""
 
@@ -67,9 +72,6 @@ parse_args() {
       -h|--help)
         log "$USAGE"
         exit 0
-        ;;
-      --fix)
-        MODE="fix"
         ;;
       -*)
         error "Unknown option: $1"
@@ -83,21 +85,13 @@ parse_args() {
   done
 }
 
-require_beautysh() {
-  if command -v beautysh >/dev/null 2>&1; then
-    return
-  fi
-
-  error "beautysh is not installed."
-  hint "Install it with: ops install beautysh"
-  exit 1
-}
-
-validate_config() {
-  if [ ! -f "$CONFIG" ]; then
-    error "beautysh.json not found at $CONFIG"
-    exit 1
-  fi
+: <<'DOC'
+Reads and schema-validates lint.json once, echoing it as a compact struct for
+the config readers below. @load exits the run (diagnostic on stderr) when the
+file is missing, is not valid JSON, or fails the schema.
+DOC
+load_config() {
+  @load "$CONFIG" "$SCHEMA"
 }
 
 discover_files() {
@@ -105,15 +99,16 @@ discover_files() {
 
   {
     eval "find '$PROJ' $__discover_files__find_args -type f -print0" | xargs -0 grep -l '#!/.*bash' 2>/dev/null
+    eval "find '$PROJ' $__discover_files__find_args -name '*.sh' -print"
     eval "find '$PROJ' $__discover_files__find_args -name '*.bats' -print"
-    read_config_array '.include'
   } | sort -u
 }
 
-# Narrows the discovered set to the given newline-separated file list
-# (compared by PROJ-relative path), so include/exclude/shell-detection rules
-# match a full scan exactly -- a staged file that the full scan would not
-# check is silently dropped.
+: <<'DOC'
+Narrows the discovered set to the given newline-separated file list (compared by
+PROJ-relative path), so include/exclude/shell-detection rules match a full scan
+exactly -- a staged file that the full scan would not check is silently dropped.
+DOC
 select_discovered() {
   printf '%s' "$1" | {
     wanted="$__cli__NL"
@@ -154,11 +149,28 @@ submodule_paths() {
     | awk '{print $2}'
 }
 
+config_indent_width() {
+  @get "$LINT_CONFIG" '.indent.width' '2'
+}
+
+: <<'DOC'
+Echoes 1 when leading tabs are allowed, 0 otherwise -- the form
+indent_scan.awk's -v allow_tabs expects.
+DOC
+config_allow_tabs() {
+  __config_allow_tabs__tabs="$(@get "$LINT_CONFIG" '.indent.tabs' 'false')"
+  case "$__config_allow_tabs__tabs" in
+    true) echo 1 ;;
+    *) echo 0 ;;
+  esac
+}
+
 read_config_array() {
-  @join "$(@get "$(cat "$CONFIG")" "$1" '[]')" "$__cli__NL"
+  __read_config_array__items="$(@get "$LINT_CONFIG" "$1" '[]')"
+  @join "$__read_config_array__items" "$__cli__NL"
 }
 
 # Run only when executed directly; sourcing (e.g. from bats) skips main.
 case "$0" in
-  *beautysh) main "$@" ;;
+  *indent-check) main "$@" ;;
 esac

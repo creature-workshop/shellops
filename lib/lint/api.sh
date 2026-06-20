@@ -8,6 +8,48 @@ polices, in lib/structs/lint/api.sh.
 DOC
 
 : <<'DOC'
+  Line-level indentation check for shell sources, backed by
+  lib/lint/indent_scan.awk (which exempts heredoc bodies, so doc-comments and
+  embedded usage text are never policed).
+
+  <width> is the required leading-space multiple; <allow_tabs> is 1 to permit
+  leading tabs or 0 to reject them. Trailing whitespace is always rejected.
+
+  Usage: lint_indent <width> <allow_tabs> <files...>
+
+  Returns 0 when every file is clean, 1 otherwise (offenders printed to stderr).
+DOC
+lint_indent() {
+  __lint_indent__width="$1"
+  __lint_indent__allow_tabs="$2"
+  shift 2
+
+  __lint_indent__found=0
+  for __lint_indent__file in "$@"; do
+    [ -f "$__lint_indent__file" ] || continue
+
+    __lint_indent__hits="$(awk \
+      -v width="$__lint_indent__width" \
+      -v allow_tabs="$__lint_indent__allow_tabs" \
+      -f "$SHELLOPS_DIR/lib/lint/indent_scan.awk" \
+      "$__lint_indent__file"
+    )"
+    if [ -n "$__lint_indent__hits" ]; then
+      log "$__lint_indent__hits"
+      __lint_indent__found=1
+    fi
+  done
+
+  if [ "$__lint_indent__found" -ne 0 ]; then
+    error "Indentation must be a multiple of $__lint_indent__width spaces."
+    hint "Reindent the flagged lines; heredoc bodies are exempt."
+    return 1
+  fi
+
+  return 0
+}
+
+: <<'DOC'
   Checks Go files for formatting issues using gofmt.
 
   Usage: lint_go [files...]

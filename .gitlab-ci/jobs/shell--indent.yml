@@ -1,0 +1,24 @@
+# Line-level indentation gate for shell sources.
+#
+# Runs `cli/indent-check` across first-party shell sources: it rejects hard tabs
+# in leading whitespace, leading-space runs that are not a multiple of the
+# configured width, and trailing whitespace. Heredoc bodies are skipped, so it
+# never trips on doc-comments, $(...), inline case/esac, or quoted programs. The
+# indentation width and excluded paths come from $PROJ/lint.json. It needs awk
+# for the scan and jq to read the config; git is provisioned so file discovery
+# can read .gitmodules.
+
+"shellops/shell/indent":
+  extends:
+    - .shellops
+    - .rules--check
+  stage: linting
+  needs: []
+  allow_failure: false
+  before_script:
+    - apt-get update -qq
+    - apt-get install -y --no-install-recommends jq sudo > /dev/null
+    - ./cli/install git ca-certificates curl
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+  script:
+    - cli/indent-check

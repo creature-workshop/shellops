@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/kernelle-soft/shellops/lib/lint/lint.schema.json",
+  "title": "Lint config",
+  "description": "Configuration for cli/indent-check, read from $PROJ/lint.json: the indentation rules it enforces and the paths it never visits.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "indent": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Indentation rules applied to every discovered shell source (heredoc bodies exempt).",
+      "properties": {
+        "tabs": {
+          "type": "boolean",
+          "description": "Whether leading tabs are allowed. false rejects any hard tab in leading whitespace. Defaults to false when omitted."
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Required leading-space multiple: a leading run of spaces must be a multiple of this width. Defaults to 2 when omitted."
+        }
+      }
+    },
+    "exclude": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Repo-relative directory paths the scan never visits, beyond the always-pruned .git and submodules (e.g. \".coverage\", \"planning\", \"engine\"). Each is matched as a top-level prune path under $PROJ."
+    }
+  }
+}

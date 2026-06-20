@@ -1,0 +1,11 @@
+{
+  "indent": {
+    "tabs": false,
+    "width": 2
+  },
+  "exclude": [
+    ".coverage",
+    "planning",
+    "engine"
+  ]
+}

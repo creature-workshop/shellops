@@ -61,10 +61,5 @@
       "version": "0.22.2",
       "args": "--disable-strategies compile"
     }
-  },
-  "uv-tool": {
-    "beautysh": {
-      "version": "6.4.3"
-    }
   }
 }
