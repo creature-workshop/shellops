@@ -26,6 +26,13 @@ __testing_resolver__FILENAME_MATCH="$SHELLOPS_DIR/lib/testing/filename_match.jq"
 __testing_resolver__STRIP_PREFIX="$SHELLOPS_DIR/lib/testing/strip_prefix.jq"
 __testing_resolver__ATTACH_MERGE="$SHELLOPS_DIR/lib/testing/attach_merge.jq"
 
+: <<'DOC'
+The testing jq module library, handed to jq with -L so a co-located filter can
+`include "testmap"` -- the shared area-coverage predicate the resolver and the
+scorecard both match on.
+DOC
+__testing_resolver__JQLIB="$SHELLOPS_DIR/lib/testing/jq"
+
 # The key the ad-hoc derivation (testing_derive_for_files) files its synthetic
 # area under. "new" is the reserved area name, never a real area, so it cannot
 # collide with a manifest area.
@@ -44,7 +51,10 @@ area never shadows a nested one. Files matching no area contribute nothing.
 Usage: testing_areas_for_paths "$areas" "$changed_files"
 DOC
 testing_areas_for_paths() {
-  @jq "$__testing_resolver__AREAS_FOR_PATHS" "$1" --argjson changed "$2"
+  @jq "$__testing_resolver__AREAS_FOR_PATHS" \
+    "$1" \
+    -L "$__testing_resolver__JQLIB" \
+    --argjson changed "$2"
 }
 
 :<<'DOC'
@@ -58,7 +68,10 @@ does not cover, which the area/* reconcile flags with area/new.
 Usage: testing_unmapped_for_paths "$areas" "$changed_files"
 DOC
 testing_unmapped_for_paths() {
-  @jq "$__testing_resolver__UNMAPPED_FOR_PATHS" "$1" --argjson changed "$2"
+  @jq "$__testing_resolver__UNMAPPED_FOR_PATHS" \
+    "$1" \
+    -L "$__testing_resolver__JQLIB" \
+    --argjson changed "$2"
 }
 
 :<<'DOC'

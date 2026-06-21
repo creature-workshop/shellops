@@ -23,13 +23,10 @@
     },
     "unmapped": {
       "files": [
-        "manifest.json",
-        "spec/lexer_spec.sh",
-        "spec/parser_spec.sh"
+        "manifest.json"
       ],
       "top_level": {
-        "manifest.json": 1,
-        "spec": 2
+        "manifest.json": 1
       }
     }
   },
@@ -39,6 +36,6 @@
     "missing_paths": 0,
     "orphan_tests": 1,
     "ready": false,
-    "unmapped_files": 3
+    "unmapped_files": 1
   }
 }
