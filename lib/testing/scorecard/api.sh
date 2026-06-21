@@ -8,7 +8,7 @@ measures that completeness. This module computes the report the rollout's
 promotion gates read (planning/docs/test-selection.md), entirely read-only
 from the manifest and tree:
 
-  unmapped       tracked files no area covers
+  unmapped       tracked source files (outside the test trees) no area covers
   missing_paths  area paths that no longer exist on disk
   dead_tests     explicit test entries matching nothing on disk
   orphans        test files under a suite root that no area would ever select
@@ -44,6 +44,13 @@ import \
 
 __scorecard__UNMAPPED="$SHELLOPS_DIR/lib/testing/scorecard/unmapped_files.jq"
 __scorecard__AREA_ROWS="$SHELLOPS_DIR/lib/testing/scorecard/area_rows.jq"
+
+: <<'DOC'
+The testing jq module library, handed to jq with -L so unmapped_files.jq can
+`include "testmap"` -- the shared area-coverage predicate the resolver matches
+on too.
+DOC
+__scorecard__JQLIB="$SHELLOPS_DIR/lib/testing/jq"
 
 # -- constructors ----------------------------------------------------------
 #
@@ -171,7 +178,7 @@ testing_scorecard() {
   )"
 
   __scorecard__gaps_block="$(__scorecard__gaps \
-    "$(__scorecard__unmapped "$__scorecard__areas")" \
+    "$(__scorecard__unmapped "$__scorecard__areas" "$__scorecard__suites")" \
     "$(__scorecard__missing_paths "$__scorecard__areas")" \
     "$(__scorecard__dead_tests "$__scorecard__areas")" \
     "$(__scorecard__orphans "$__scorecard__attached" "$__scorecard__suites")"
@@ -230,14 +237,20 @@ __scorecard__tracked_files() {
 }
 
 :<<'DOC'
-Unmapped tracked files for an areas object: {files: [...], top_level: {...}}.
+Unmapped tracked source files for an areas object: {files: [...], top_level:
+{...}}. Files under a suite root are excluded -- the orphan check owns the test
+trees -- so the effective suites are passed through to read those roots from.
 
 args:
   $1  The areas object
+  $2  The effective suites
 DOC
 __scorecard__unmapped() {
-  @jq "$__scorecard__UNMAPPED" "$1" \
-    --argjson files "$(__scorecard__tracked_files)"
+  @jq "$__scorecard__UNMAPPED" \
+    "$1" \
+    -L "$__scorecard__JQLIB" \
+    --argjson files "$(__scorecard__tracked_files)" \
+    --argjson suites "$2"
 }
 
 :<<'DOC'

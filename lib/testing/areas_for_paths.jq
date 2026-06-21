@@ -11,13 +11,15 @@
 # file to every area that lists it. A file matching neither contributes nothing.
 # The result is sorted and de-duplicated.
 
+include "testmap";
+
 # The single area whose source path most specifically covers $file, or empty.
 def source_area($areas; $file):
   [ $areas
     | to_entries[]
     | .key as $area
     | (.value.paths // [])[] as $path
-    | select($file == $path or ($file | startswith($path + "/")))
+    | select(covers($path; $file))
     | {area: $area, length: ($path | length)}
   ]
   | if length > 0 then [ max_by(.length) | .area ] else [] end;

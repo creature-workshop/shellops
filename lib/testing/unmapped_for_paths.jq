@@ -6,10 +6,7 @@
 #   input            the flat {<dotted-name>: <area>} map (from compute_areas)
 #   --argjson changed [<file>, ...]  the changed files, repo-relative
 
-# True when one of an area's source paths equals $file or is a directory prefix.
-def path_covers($area; $file):
-  any(($area.paths // [])[];
-    . as $path | $file == $path or ($file | startswith($path + "/")));
+include "testmap";
 
 # True when $file is one of an area's declared tests.
 def test_covers($area; $file):
@@ -17,7 +14,7 @@ def test_covers($area; $file):
 
 # True when some area covers $file by source path or as a declared test.
 def mapped($areas; $file):
-  any($areas | to_entries[]; path_covers(.value; $file) or test_covers(.value; $file));
+  any($areas | to_entries[]; area_covers(.value; $file) or test_covers(.value; $file));
 
 . as $areas
 | [ $changed[] | select(mapped($areas; .) | not) ]

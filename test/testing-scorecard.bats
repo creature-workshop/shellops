@@ -85,6 +85,16 @@ make_unconfigured_proj() {
   echo '{}' > "$TEST_PROJ/manifest.json"
 }
 
+# A complete mapping with a test file listed under an area: lib/covered.sh is the
+# source, test/covered.bats its declared unit test under the suite root.
+make_tests_listed_proj() {
+  TEST_PROJ="$(mktemp -d)"
+  export PROJ="$TEST_PROJ"
+  mkdir -p "$TEST_PROJ/lib" "$TEST_PROJ/test"
+  touch "$TEST_PROJ/lib/covered.sh" "$TEST_PROJ/test/covered.bats"
+  echo '{ "testing": { "suites": { "unit": { "runner": "bats", "root": "test", "glob": "*.bats" } }, "areas": { "lib": { "source": "lib", "tests": { "unit": ["test/covered.bats"] } } } } }' > "$TEST_PROJ/manifest.json"
+}
+
 @test "scorecard matches each golden fixture" {
   failed=""
   for golden in "$FIXTURES"/*.scorecard.json; do
@@ -193,4 +203,15 @@ make_unconfigured_proj() {
 
   run "$SHELLOPS_DIR/cli/test" scorecard --check
   [ "$status" -eq 0 ]
+}
+
+# Regression guard for OPS-298: a test file lives under the suite root, so the
+# orphan check owns it -- the source-only unmapped predicate used to report it as
+# unmapped, disagreeing with the resolver, which maps it via the area's tests.
+@test "a file listed in an area's tests is not reported as unmapped" {
+  make_tests_listed_proj
+
+  run "$SHELLOPS_DIR/cli/test" scorecard --json
+  [ "$status" -eq 0 ]
+  [ "$(jq -r '.gaps.unmapped.files | index("test/covered.bats")' <<<"$output")" = "null" ]
 }
