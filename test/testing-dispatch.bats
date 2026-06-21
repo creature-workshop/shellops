@@ -282,6 +282,25 @@ JSON
   [ ! -f "$AAA_LOG" ]
 }
 
+# OPS-255: an inert area (explicit empty tests) is selected and resolves to zero
+# tests, so a change to it runs nothing -- distinct from the unmapped case, which
+# would fall back to the full suite. This is the contract the testmap's repo.*
+# inert areas (docs, dotfiles, repo config) rely on.
+@test "run_impacted: an inert area with empty tests runs nothing, not the full suite" {
+  setup_proj
+  make_file "docs/guide.md"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "docs": { "source": "docs", "tests": {} } },
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
+JSON
+
+  run testing_run_impacted '["docs"]'
+  assert_success
+  assert_output --partial "no impacted tests"
+  [ ! -f "$AAA_LOG" ]
+}
+
 @test "run_impacted: a nested area resolves by its dotted name" {
   setup_proj
   make_file "lib/alpha/beta/two.sh"
