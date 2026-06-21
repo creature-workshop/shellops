@@ -7,6 +7,12 @@ Note: structs API enforcement (rejecting raw jq/opx) lives with the module it
 polices, in lib/structs/lint/api.sh.
 DOC
 
+import "$SHELLOPS_DIR/lib/git/api.sh"
+
+# Absolute path to this module's directory so the awk scanners resolve
+# regardless of the caller's cwd.
+__lint__DIR="$SHELLOPS_DIR/lib/lint"
+
 : <<'DOC'
   Line-level indentation check for shell sources, backed by
   lib/lint/indent_scan.awk (which exempts heredoc bodies, so doc-comments and
@@ -28,10 +34,12 @@ lint_indent() {
   for __lint_indent__file in "$@"; do
     [ -f "$__lint_indent__file" ] || continue
 
+    # scan.awk is the shared scanner runtime (heredoc tracking + note emitter).
     __lint_indent__hits="$(awk \
       -v width="$__lint_indent__width" \
       -v allow_tabs="$__lint_indent__allow_tabs" \
-      -f "$SHELLOPS_DIR/lib/lint/indent_scan.awk" \
+      -f "$__lint__DIR/scan.awk" \
+      -f "$__lint__DIR/indent_scan.awk" \
       "$__lint_indent__file"
     )"
     if [ -n "$__lint_indent__hits" ]; then
@@ -43,6 +51,82 @@ lint_indent() {
   if [ "$__lint_indent__found" -ne 0 ]; then
     error "Indentation must be a multiple of $__lint_indent__width spaces."
     hint "Reindent the flagged lines; heredoc bodies are exempt."
+    return 1
+  fi
+
+  return 0
+}
+
+# Scans a whole file for function doc-blocks written as multi-line # comments.
+__lint__doc_scan_file() {
+  awk \
+    -v fname="$1" \
+    -f "$__lint__DIR/scan.awk" \
+    -f "$__lint__DIR/doc_comment_scan.awk" \
+    "$1"
+}
+
+: <<'DOC'
+Scans the staged version of <file>, reporting only blocks whose first line was
+added in the staged diff -- the --added-only mode.
+DOC
+__lint__doc_scan_staged() {
+  __lint__doc_scan_staged__added="$(git_staged_added_lines "$1" | tr '\n' ',')"
+  [ -n "$__lint__doc_scan_staged__added" ] || return 0
+
+  git -C "$PROJ" show ":$1" \
+    | awk \
+      -v fname="$1" \
+      -v added="$__lint__doc_scan_staged__added" \
+      -f "$__lint__DIR/scan.awk" \
+      -f "$__lint__DIR/doc_comment_scan.awk" \
+      -
+}
+
+# Shared rejection guidance for the doc-comment linters.
+__lint__doc_reject() {
+  error "$1"
+  hint "Convert the flagged block to a heredoc doc block (: <<'DOC' ... DOC) above the function."
+  hint "If a block genuinely cannot, mark it '# doc-comment-check: allow' and explain why."
+}
+
+: <<'DOC'
+  Flags multi-line `#` comment doc-blocks that document a function -- a run of
+  two or more `#` comment lines immediately above a function definition -- which
+  the shell house style requires to be heredoc (`: <<'DOC' ... DOC`) doc blocks.
+  Heredoc bodies are exempt; a `# doc-comment-check: allow` marker on a block, or
+  within three lines above it, exempts it.
+
+  <opts> is an options object (see @obj). With `.added_only` true, only blocks
+  whose first line was added in the staged diff are flagged -- the pre-commit
+  mode that polices new code without blocking on the pre-existing backlog.
+
+  Usage: lint_doc_comments <opts> <files...>
+
+  Returns 0 when every file is clean, 1 otherwise (offenders printed to stderr).
+DOC
+lint_doc_comments() {
+  __lint_doc_comments__opts="$1"
+  shift
+  __lint_doc_comments__added_only="$(@option "$__lint_doc_comments__opts" 'added_only' false)"
+  __lint_doc_comments__found=0
+
+  for __lint_doc_comments__file in "$@"; do
+    if [ "$__lint_doc_comments__added_only" = true ]; then
+      __lint_doc_comments__hits="$(__lint__doc_scan_staged "$__lint_doc_comments__file")"
+    else
+      [ -f "$__lint_doc_comments__file" ] || continue
+      __lint_doc_comments__hits="$(__lint__doc_scan_file "$__lint_doc_comments__file")"
+    fi
+
+    if [ -n "$__lint_doc_comments__hits" ]; then
+      log "$__lint_doc_comments__hits"
+      __lint_doc_comments__found=1
+    fi
+  done
+
+  if [ "$__lint_doc_comments__found" -ne 0 ]; then
+    __lint__doc_reject "Function doc-comments must be heredoc doc blocks, not multi-line #."
     return 1
   fi
 

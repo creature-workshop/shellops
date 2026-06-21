@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+set -euo pipefail
+. "$SHELLOPS_DIR/.envrc"
+
+import "$SHELLOPS_DIR/lib/lint/api.sh"
+
+USAGE="$(cat <<EOF
+Flags multi-line # doc-comments on functions; they must be heredoc doc blocks.
+
+A run of two or more # comment lines immediately above a function definition is
+a function doc-block, which the shell house style requires to be a heredoc
+(: <<'DOC' ... DOC). Heredoc bodies, the shebang, and # shellcheck directives
+are never flagged; a '# doc-comment-check: allow' marker exempts a block.
+
+Usage: ops doc-comment-check [-h,--help] [--added-only] [files...]
+
+With no files, audits all first-party shell sources. With files (as lefthook
+passes staged files), checks only those (non-shell files and tests are skipped).
+
+  --added-only  Only flag blocks introduced in the staged diff, ignoring the
+                pre-existing backlog. This is the pre-commit mode.
+
+Flags:
+  -h, --help    Show this help text
+EOF
+)"
+
+main() {
+  __main__added_only=false
+
+  if [ "$#" -gt 0 ] && { [ "$1" = "-h" ] || [ "$1" = "--help" ]; }; then
+    log "$USAGE"
+    exit 0
+  fi
+
+  if [ "$#" -gt 0 ] && [ "$1" = "--added-only" ]; then
+    __main__added_only=true
+    shift
+  fi
+
+  if [ "$#" -gt 0 ]; then
+    __main__files="$(filter_shell_files "$@")"
+  else
+    __main__files="$(discover_files)"
+  fi
+
+  if [ -z "$__main__files" ]; then
+    exit 0
+  fi
+
+  # Rebuild the argv from the newline-separated file list (POSIX sh has no
+  # arrays); IFS is restored right after the split.
+  set -f
+  IFS='
+'
+  # shellcheck disable=SC2086
+  set -- $__main__files
+  unset IFS
+  set +f
+
+  __main__opts="$(@obj)"
+  if [ "$__main__added_only" = true ]; then
+    __main__opts="$(@obj '.added_only' true)"
+  fi
+  lint_doc_comments "$__main__opts" "$@"
+}
+
+: <<'DOC'
+Narrows explicit arguments to existing shell files, skipping tests (their
+fixtures and helpers do not follow the function doc-comment rule).
+DOC
+filter_shell_files() {
+  for __filter_shell_files__f in "$@"; do
+    [ -f "$__filter_shell_files__f" ] || continue
+    case "$__filter_shell_files__f" in */test/*|test/*|*/tests/*|tests/*) continue ;; esac
+    case "$__filter_shell_files__f" in
+      *.sh|*.bats)
+        printf '%s\n' "$__filter_shell_files__f"
+        continue
+        ;;
+    esac
+    if head -n1 "$__filter_shell_files__f" 2>/dev/null | grep -q '#!/.*bash'; then
+      printf '%s\n' "$__filter_shell_files__f"
+    fi
+  done
+}
+
+discover_files() {
+  {
+    find "$PROJ" \
+      -path "$PROJ/.git" -prune -o \
+      -path "$PROJ/test" -prune -o \
+      -path "$PROJ/planning" -prune -o \
+      -path "$PROJ/engine" -prune -o \
+      -path "$PROJ/.coverage" -prune -o \
+      -type f -print0 | xargs -0 grep -l '#!/.*bash' 2>/dev/null
+    find "$PROJ" \
+      -path "$PROJ/test" -prune -o \
+      -path "$PROJ/planning" -prune -o \
+      -path "$PROJ/engine" -prune -o \
+      -path "$PROJ/.coverage" -prune -o \
+      -name '*.sh' -print
+  } | sort -u
+}
+
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  *doc-comment-check) main "$@" ;;
+esac
