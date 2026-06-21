@@ -34,7 +34,7 @@
           }
         },
         "bump": {
-          "source": "lib/bump.api.sh",
+          "source": "lib/bump",
           "full_suite": false,
           "tests": {
             "unit": [
@@ -186,7 +186,7 @@
           }
         },
         "versions": {
-          "source": "lib/versions.api.sh",
+          "source": "lib/versions",
           "full_suite": false,
           "tests": {
             "unit": [
@@ -278,6 +278,29 @@
     "planning": {
       "source": "planning",
       "tests": {}
+    },
+    "repo": {
+      "areas": {
+        "forgejo": { "source": ".forgejo", "tests": {} },
+        "scripts": { "source": ".scripts", "tests": {} },
+        "envrc": { "source": ".envrc", "tests": {} },
+        "gitignore": { "source": ".gitignore", "tests": {} },
+        "gitmodules": { "source": ".gitmodules", "tests": {} },
+        "graphqlrc": { "source": ".graphqlrc", "tests": {} },
+        "shellcheckrc": { "source": ".shellcheckrc", "tests": {} },
+        "version": { "source": ".version", "tests": {} },
+        "readme": { "source": "README.md", "tests": {} },
+        "action": { "source": "action", "tests": {} },
+        "init": { "source": "init", "tests": {} },
+        "ops": { "source": "ops", "tests": {} },
+        "ops-lock": { "source": "ops.lock", "tests": {} },
+        "lefthook": { "source": "lefthook.yml", "tests": {} },
+        "lint": { "source": "lint.json", "tests": {} },
+        "manifest": { "source": "manifest.json", "tests": {} },
+        "renovate": { "source": "renovate.json", "tests": {} },
+        "shellcheck": { "source": "shellcheck.json", "tests": {} },
+        "testmap": { "source": "testmap.json", "tests": {} }
+      }
     },
     "testing-infra": {
       "full_suite": true,
