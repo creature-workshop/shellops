@@ -98,6 +98,18 @@ git_show_first_line() {
 }
 
 :<<'DOC'
+Print the new-file line numbers added to <path> in the staged diff (--cached),
+one per line. Read from the -U0 hunk headers: `@@ -a,b +c,d @@` adds the d lines
+starting at c (a single-line hunk omits ,d and adds one line at c).
+
+Usage: git_staged_added_lines <path>
+DOC
+git_staged_added_lines() {
+  git -C "$(__git_api__repo)" diff --cached -U0 -- "$1" \
+    | awk -f "$SHELLOPS_DIR/lib/git/added_lines.awk"
+}
+
+:<<'DOC'
 Print submodule paths declared in .gitmodules.
 
 Usage: git_submodule_paths
