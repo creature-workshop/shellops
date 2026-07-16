@@ -172,7 +172,8 @@
               "test/testing-dispatch.bats",
               "test/testing-resolver.bats",
               "test/testing-scorecard.bats",
-              "test/testing-suite-schema.bats"
+              "test/testing-suite-schema.bats",
+              "test/testmap-full-suite.bats"
             ]
           }
         },
