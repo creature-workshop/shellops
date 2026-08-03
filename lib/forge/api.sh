@@ -143,3 +143,5 @@ forge_get_raw_file()        { "${__forge_api__BACKEND}_get_raw_file" "$@"; }
 forge_merged_reviews_since() { "${__forge_api__BACKEND}_merged_reviews_since" "$@"; }
 forge_default_branch()       { "${__forge_api__BACKEND}_default_branch" "$@"; }
 forge_change_request_refs()  { "${__forge_api__BACKEND}_change_request_refs" "$@"; }
+forge_current_review()       { "${__forge_api__BACKEND}_current_review" "$@"; }
+forge_review_labels()        { "${__forge_api__BACKEND}_review_labels" "$@"; }

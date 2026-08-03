@@ -26,12 +26,26 @@ functions, which the facade dispatches to as forge_<op>:
   <forge>_list_labels           <forge>_create_label        <forge>_edit_label
   <forge>_list_org_repos        <forge>_get_raw_file
   <forge>_merged_reviews_since  <forge>_default_branch
-  <forge>_change_request_refs
+  <forge>_change_request_refs   <forge>_current_review
+  <forge>_review_labels
 
 <forge>_merged_reviews_since "$since" "$branch" returns a JSON array of
 the code reviews merged into <branch> at or after the ISO timestamp <since>,
 each shaped {iid, merged_at, labels:[title...]}. An empty <since> means
 "from genesis".
+
+<forge>_current_review returns the iid of the code review the CI run is
+building, and nothing at all when it is building a branch instead. Exit status is
+reserved for failure, so callers read it through a bare assignment -- that form
+carries the substitution's status, and so still aborts under set -e if the lookup
+genuinely breaks:
+
+  review="$(forge_current_review)"
+  [ -n "$review" ] || ...    # no review, not an error
+
+<forge>_review_labels returns the labels of that code review as a struct array
+of label names -- empty when the review carries none, which is a real answer and
+not an absence. Call it only where <forge>_current_review named one.
 
 <forge>_default_branch returns the repository's default branch (the release
 line).

@@ -471,6 +471,16 @@ forgejo_merged_reviews_since() {
   return 1
 }
 
+forgejo_current_review() {
+  error "forge_current_review is not implemented for Forgejo"
+  return 1
+}
+
+forgejo_review_labels() {
+  error "forge_review_labels is not implemented for Forgejo"
+  return 1
+}
+
 : <<'DOC'
 The Forgejo repository's default branch, resolved from git (Forgejo CI exposes no
 dedicated default-branch variable).

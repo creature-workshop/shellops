@@ -614,3 +614,61 @@ EOF
   assert_success
   assert_output "trunk"
 }
+
+# ==========================================================================
+# gitlab_current_review
+# ==========================================================================
+
+@test "gitlab_current_review: returns the iid on a merge-request pipeline" {
+  export CI_MERGE_REQUEST_IID="42"
+
+  run gitlab_current_review
+  assert_success
+  assert_output "42"
+}
+
+@test "gitlab_current_review: returns nothing on a branch pipeline" {
+  unset CI_MERGE_REQUEST_IID
+
+  run gitlab_current_review
+  assert_success
+  assert_output ""
+}
+
+@test "gitlab_current_review: names the MR even when it carries no labels" {
+  export CI_MERGE_REQUEST_IID="42"
+  unset CI_MERGE_REQUEST_LABELS
+
+  run gitlab_current_review
+  assert_success
+  assert_output "42"
+}
+
+# ==========================================================================
+# gitlab_review_labels
+# ==========================================================================
+
+@test "gitlab_review_labels: splits CI_MERGE_REQUEST_LABELS" {
+  export CI_MERGE_REQUEST_LABELS="type/fix,area/cli"
+
+  # @unique sorts; labels are consumed as a set, so order carries no meaning.
+  run gitlab_review_labels
+  assert_success
+  assert_output '["area/cli","type/fix"]'
+}
+
+@test "gitlab_review_labels: an MR carrying no labels is an empty array, not a failure" {
+  unset CI_MERGE_REQUEST_LABELS
+
+  run gitlab_review_labels
+  assert_success
+  assert_output "[]"
+}
+
+@test "gitlab_review_labels: de-duplicates repeated labels" {
+  export CI_MERGE_REQUEST_LABELS="meta/promote,type/fix,meta/promote"
+
+  run gitlab_review_labels
+  assert_success
+  assert_output '["meta/promote","type/fix"]'
+}
