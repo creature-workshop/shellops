@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+set -euo pipefail
+. "$SHELLOPS_DIR/.envrc"
+
+: <<'DOC'
+The code-review counterpart to `action release prepare`: plans the next version
+from the review being built, records it in manifest.json, and pushes that commit
+back to the review's branch, so the bump lands in the diff that earned it.
+
+Pure sequencing over cli/plan-version, cli/sync-manifest and cli/git-commit,
+living here rather than as inline pipeline YAML so the flow reads top-to-bottom
+and each no-op short-circuits where it is stated.
+
+Committer identity and push credentials are the caller's to arrange (`action git
+config` and `action git auth`), the same split the release jobs use.
+DOC
+
+import "$SHELLOPS_DIR/lib/manifest/api.sh"
+
+USAGE="$(cat <<EOF
+Plans the next version for the current code review and records it.
+
+Usage: action govern suggest-version [<branch>] [-h,--help]
+
+Arguments:
+  branch          Branch to push the planned-version commit to. Defaults to
+                  CI_MERGE_REQUEST_SOURCE_BRANCH_NAME.
+
+Flags:
+  -h, --help      Show this help text.
+
+Writes nothing and exits 0 in the two cases that are not errors: the review
+carries no version-affecting labels, so there is nothing to plan; or
+manifest.json already records the planned version, so an earlier run planned
+this cycle. The second case is not merely an optimization -- cli/sync-manifest
+increments .releases on every call, so a re-plan has to be skipped rather than
+repeated, or every rerun would add a commit that changed only that counter.
+
+Environment:
+  FORGE_ADMIN_TOKEN                    Forge token for the label lookup.
+  CI_MERGE_REQUEST_SOURCE_BRANCH_NAME  Default push target.
+EOF
+)"
+
+ARG_BRANCH="${CI_MERGE_REQUEST_SOURCE_BRANCH_NAME:-}"
+
+main() {
+  parse_args "$@"
+
+  # Status is checked rather than left to set -e: a hard planning failure and
+  # "no labels to plan from" both leave the substitution empty, and only the
+  # exit status tells them apart. Leaning on errexit would let the former
+  # collapse into the latter wherever it is not in effect.
+  if ! __main__planned="$("$SHELLOPS_DIR/cli/plan-version")"; then
+    error "version planning failed (see log above)"
+    exit 1
+  fi
+
+  if [ -z "$__main__planned" ]; then
+    log "No version-affecting labels on this code review; nothing to plan."
+    return 0
+  fi
+
+  if ! __main__recorded="$(manifest_get latest)"; then
+    error "could not read .latest from manifest.json (see log above)"
+    exit 1
+  fi
+
+  if [ "$__main__planned" = "$__main__recorded" ]; then
+    log "manifest.json already records the planned version ($__main__planned)."
+    return 0
+  fi
+
+  assert_push_target
+
+  log "Planning $__main__recorded -> $__main__planned"
+  "$SHELLOPS_DIR/cli/sync-manifest" "$__main__planned"
+  commit_and_push "$__main__planned"
+}
+
+: <<'DOC'
+Fails when no push target is known. Checked before anything is written, so a
+misconfigured job cannot leave a recorded version it has no way to push.
+
+Usage: assert_push_target
+DOC
+assert_push_target() {
+  if [ -z "$ARG_BRANCH" ]; then
+    error "no branch to push to; pass one or set CI_MERGE_REQUEST_SOURCE_BRANCH_NAME"
+    exit 1
+  fi
+}
+
+: <<'DOC'
+Commits the recorded version $1 and pushes it to the review's branch.
+
+Only manifest.json is staged: cli/git-commit -a runs `git add -A`, not `git
+commit -a`, so it would sweep whatever the job's own setup left untracked in the
+tree (.opcache/env.sh, build output) into the bot's commit.
+
+Usage: commit_and_push <version>
+DOC
+commit_and_push() {
+  git add manifest.json
+  "$SHELLOPS_DIR/cli/git-commit" -m "chore: plan version $1 [skip ci]"
+  git push origin "HEAD:$ARG_BRANCH"
+}
+
+: <<'DOC'
+Parses CLI arguments.
+See USAGE for flag descriptions.
+DOC
+parse_args() {
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      -h|--help) log "$USAGE" && exit 0 ;;
+      -*)
+        log "Unknown option: $1"
+        log "$USAGE"
+        exit 1
+        ;;
+      *) ARG_BRANCH="$1" ;;
+    esac
+    shift
+  done
+}
+
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  */suggest-version|suggest-version) main "$@" ;;
+esac
