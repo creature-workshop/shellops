@@ -45,10 +45,3 @@ jobs:
     runs-on: ubuntu-22.04
     uses: ./.forgejo/workflows/_pr-hygiene.yaml
     secrets: inherit
-
-  plan-version:
-    name: plan-version
-    needs: [pr-hygiene]
-    runs-on: ubuntu-22.04
-    uses: ./.forgejo/workflows/_plan-version.yaml
-    secrets: inherit

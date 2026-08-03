@@ -787,6 +787,41 @@ gitlab_default_branch() {
   printf '%s\n' "${CI_DEFAULT_BRANCH:-$(git_default_branch)}"
 }
 
+# ── The merge request under CI ────────────────────────────────────────
+
+:<<'DOC'
+The iid of the merge request this pipeline is building, or nothing when it is
+building a branch.
+
+GitLab sets CI_MERGE_REQUEST_IID only on merge-request pipelines, so its presence
+is what distinguishes the two, and the iid is the useful form of that answer.
+
+Usage:
+  review="$(forge_current_review)"    # -> 136, or ""
+  review="$(gitlab_current_review)"
+DOC
+gitlab_current_review() {
+  printf '%s\n' "${CI_MERGE_REQUEST_IID:-}"
+}
+
+:<<'DOC'
+The labels of the merge request this pipeline is building, as a struct array of
+label names. Empty when the merge request carries none, which is why callers
+establish context with gitlab_current_review first rather than reading emptiness
+as absence.
+
+GitLab supplies them comma-separated in CI_MERGE_REQUEST_LABELS. Names come back
+de-duplicated and sorted; labels are consumed as a set, so order carries no
+meaning.
+
+Usage:
+  forge_review_labels    # -> ["area/cli","type/fix"]
+  gitlab_review_labels
+DOC
+gitlab_review_labels() {
+  @unique "$(@split "${CI_MERGE_REQUEST_LABELS:-}" ",")"
+}
+
 # ── Merged merge-request discovery ───────────────────────────────────
 
 :<<'DOC'

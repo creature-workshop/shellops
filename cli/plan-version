@@ -2,40 +2,56 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
-:<<'DOC'
-Computes the planned next version on the default branch and prints it to stdout.
-
-Aggregates the labels of every code review merged since the last tag and
-computes the next version from them. Prints the version on stdout and writes
-nothing -- in particular it never touches manifest.json.
-
-Exits 0 with no output when no merged code reviews carry labels (nothing to
-bump). Exits 1 on contradictory channel labels across the merged code reviews --
-a hard, release-blocking error.
-DOC
-
 import \
   "$SHELLOPS_DIR/lib/bump/api.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh"
 
 USAGE="$(cat <<EOF
-Plans the next version from the labels of code reviews merged since the last tag
-and prints it to stdout.
+Computes the next version and prints it to stdout. Writes nothing -- in
+particular it never touches manifest.json; pass the result to sync-manifest to
+record it.
 
-Usage: ops plan-version [-h,--help]
+Usage: ops plan-version [--labels <csv>] [-h,--help]
+
+Serves both planning contexts, choosing its label source in this order:
+
+  1. --labels, when given.
+  2. The labels of the code review the CI run is building, so a review can
+     carry its own bump and the planned version lands in its own diff.
+  3. The union of labels across every code review merged since the last tag,
+     which is the release-time view on the default branch.
+
+manifest.json holds the intended version, so a .latest already outranking the
+newest tag is taken verbatim: that cycle was planned on an earlier run, and
+re-planning must neither lower it nor bump it a second time.
+
+Prints nothing and exits 0 when no labels are in play, so there is nothing to
+bump. Exits 1 on contradictory channel labels, a hard, release-blocking error.
+
+Flags:
+  --labels <csv>  Plan from these labels instead of discovering them.
+  -h, --help      Show this help text.
 
 Environment:
   FORGE_ADMIN_TOKEN   Forge admin token for the merged-code-review query.
 EOF
 )"
 
+FLAG_LABELS=""
+
 main() {
   parse_args "$@"
 
-  __main__labels="$(aggregate_code_review_labels "$(forge_merged_reviews_since "$(latest_tag_date)" "$(forge_default_branch)")")"
+  if __main__base_version="$(use_project_manifest)"; then
+    log "manifest.json already plans $__main__base_version; keeping it."
+    echo "$__main__base_version"
+    exit 0
+  fi
+
+  __main__labels="$(resolve_labels)"
 
   if [ "$(@len "$__main__labels")" -eq 0 ]; then
-    log "No labels on merged code reviews since the last tag; nothing to plan."
+    log "No labels to plan from; nothing to bump."
     exit 0
   fi
 
@@ -44,11 +60,34 @@ main() {
     exit 1
   fi
 
-  __main__base_version="$(latest_version)"
   __main__next_version="$(compute_next_version "$__main__base_version" "$__main__labels")" || exit 1
 
   log "Planned version: $__main__base_version -> $__main__next_version (labels: $(@join "$__main__labels" ","))"
   echo "$__main__next_version"
+}
+
+: <<'DOC'
+The labels to plan from, in precedence order: the ones supplied explicitly, then
+those of the code review the CI run is building, then the union across every code
+review merged since the last tag.
+
+A review carrying no labels is a legitimate answer -- plan nothing -- so the
+review branch is chosen by whether the run names a review, not by whether any
+labels came back.
+DOC
+resolve_labels() {
+  if [ -n "$FLAG_LABELS" ]; then
+    @unique "$(@split "$FLAG_LABELS" ",")"
+    return
+  fi
+
+  __resolve_labels__review="$(forge_current_review)"
+  if [ -n "$__resolve_labels__review" ]; then
+    forge_review_labels
+    return
+  fi
+
+  aggregate_code_review_labels "$(forge_merged_reviews_since "$(latest_tag_date)" "$(forge_default_branch)")"
 }
 
 format_conflict_message() {
@@ -56,7 +95,7 @@ format_conflict_message() {
   cat <<MSG
 **Version Planning Failed: Contradictory Labels**
 
-The code reviews merged since the last tag carry multiple version-transition labels: \`${__format_conflict_message__labels}\`
+The labels in play carry multiple version-transition labels: \`${__format_conflict_message__labels}\`
 
 Only one of these is allowed across a release line:
 - \`meta/experimental\` — Start a prerelease dev series
@@ -71,6 +110,7 @@ parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help) log "$USAGE" && exit 0 ;;
+      --labels) FLAG_LABELS="${2-}"; shift ;;
       -*)
         log "Unknown option: $1"
         log "$USAGE"

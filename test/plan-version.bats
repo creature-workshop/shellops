@@ -16,6 +16,14 @@ setup() {
   latest_tag_date() { echo "2026-01-01T00:00:00Z"; }
   __bump_api__tag_exists() { return 1; }
 
+  # Level with the last tag, so the manifest is not ahead and planning proceeds
+  # from labels. Tests that exercise the precedence rule override this.
+  manifest_get() { echo "0.0.8"; }
+
+  # No code review in context by default, so planning falls through to the
+  # merged-review source. Tests of the review-time path override this.
+  forge_current_review() { printf '%s\n' ""; }
+
   export CI_DEFAULT_BRANCH="main"
 }
 
@@ -67,4 +75,89 @@ stub_one_feature_review() {
   run main
   assert_success
   refute_output --partial "Contradictory"
+}
+
+# Fails loudly if the merged-code-review path is taken, so the --labels tests
+# prove they never reach the forge.
+refuse_merged_reviews() {
+  forge_merged_reviews_since() {
+    echo "forge_merged_reviews_since should not be called" >&2
+    return 1
+  }
+}
+
+@test "main: --labels plans from the supplied labels without querying the forge" {
+  refuse_merged_reviews
+
+  run --separate-stderr main --labels "type/feature"
+  assert_success
+  assert_output "0.1.0"
+}
+
+@test "main: --labels takes a comma-separated set" {
+  refuse_merged_reviews
+
+  run --separate-stderr main --labels "ops/chore,meta/experimental"
+  assert_success
+  assert_output "0.0.9-dev.1"
+}
+
+@test "main: --labels still rejects contradictory channel labels" {
+  refuse_merged_reviews
+
+  run main --labels "meta/promote,meta/release"
+  assert_failure 1
+  assert_output --partial "Contradictory"
+}
+
+@test "main: a manifest ahead of the last tag is taken verbatim, not bumped again" {
+  refuse_merged_reviews
+  manifest_get() { echo "0.9.0"; }
+
+  run --separate-stderr main --labels "type/feature"
+  assert_success
+  assert_output "0.9.0"
+}
+
+@test "main: a manifest behind the last tag does not lower the plan" {
+  manifest_get() { echo "0.0.1"; }
+  stub_one_feature_review
+
+  run --separate-stderr main
+  assert_success
+  assert_output "0.1.0"
+}
+
+# Put a code review in context carrying the given labels.
+stub_review_under_ci() {
+  REVIEW_LABELS="$1"
+  forge_current_review() { printf '%s\n' "42"; }
+  forge_review_labels() { echo "$REVIEW_LABELS"; }
+}
+
+@test "main: plans from the review under CI without querying the forge" {
+  refuse_merged_reviews
+  stub_review_under_ci '["type/feature"]'
+
+  run --separate-stderr main
+  assert_success
+  assert_output "0.1.0"
+}
+
+@test "main: a review carrying no labels plans nothing and does not fall through" {
+  refuse_merged_reviews
+  stub_review_under_ci '[]'
+
+  run --separate-stderr main
+  assert_success
+  assert_output ""
+}
+
+@test "main: --labels overrides the labels of the review under CI" {
+  refuse_merged_reviews
+  stub_review_under_ci '["crit/breaking"]'
+
+  run --separate-stderr main --labels "type/feature"
+  assert_success
+  assert_output "0.1.0"
 }
