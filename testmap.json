@@ -248,7 +248,8 @@
           "test/git-auth.bats",
           "test/release-prepare.bats",
           "test/triage.bats",
-          "test/linear-prompt-refs.bats"
+          "test/linear-prompt-refs.bats",
+          "test/govern-suggest-version.bats"
         ]
       }
     },
