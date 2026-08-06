@@ -2,23 +2,14 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
-: <<'DOC'
-The code-review counterpart to `action release prepare`: plans the next version
-from the review being built, records it in manifest.json, and pushes that commit
-back to the review's branch, so the bump lands in the diff that earned it.
-
-Pure sequencing over cli/plan-version, cli/sync-manifest and cli/git-commit,
-living here rather than as inline pipeline YAML so the flow reads top-to-bottom
-and each no-op short-circuits where it is stated.
-
-Committer identity and push credentials are the caller's to arrange (`action git
-config` and `action git auth`), the same split the release jobs use.
-DOC
-
 import "$SHELLOPS_DIR/lib/manifest/api.sh"
 
 USAGE="$(cat <<EOF
 Plans the next version for the current code review and records it.
+
+The code-review counterpart to 'action release prepare': plans the next version
+from the review being built, records it in manifest.json, and pushes that commit
+back to the review's branch, so the bump lands in the diff that earned it.
 
 Usage: action govern suggest-version [<branch>] [-h,--help]
 
@@ -28,6 +19,9 @@ Arguments:
 
 Flags:
   -h, --help      Show this help text.
+
+Committer identity and push credentials are the caller's to arrange, via
+'action git config' and 'action git auth'.
 
 Writes nothing and exits 0 in the two cases that are not errors: the review
 carries no version-affecting labels, so there is nothing to plan; or
