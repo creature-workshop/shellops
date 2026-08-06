@@ -132,6 +132,57 @@ make_repo_with_manifest() {
 # commit_and_push -- staging narrowness
 # ======================================================================
 
+# ======================================================================
+# assert_push_target
+# ======================================================================
+
+@test "assert_push_target: fails when no branch is known" {
+  ARG_BRANCH="" run assert_push_target
+
+  assert_failure
+  assert_output --partial "no branch to push to"
+}
+
+@test "assert_push_target: passes when a branch is set" {
+  ARG_BRANCH="review" run assert_push_target
+
+  assert_success
+}
+
+# ======================================================================
+# parse_args
+# ======================================================================
+
+@test "parse_args: a positional argument overrides the CI default" {
+  ARG_BRANCH="from-ci"
+
+  parse_args "explicit-branch"
+
+  [ "$ARG_BRANCH" = "explicit-branch" ]
+}
+
+@test "parse_args: no argument leaves the CI default in place" {
+  ARG_BRANCH="from-ci"
+
+  parse_args
+
+  [ "$ARG_BRANCH" = "from-ci" ]
+}
+
+@test "parse_args: an unknown flag is rejected" {
+  run parse_args --nope
+
+  assert_failure
+  assert_output --partial "Unknown option: --nope"
+}
+
+@test "parse_args: --help prints the usage and exits 0" {
+  run parse_args --help
+
+  assert_success
+  assert_output --partial "action govern suggest-version"
+}
+
 @test "commit_and_push: stages manifest.json alone, not the job's leftovers" {
   make_repo_with_manifest
   cd "$WORK"
