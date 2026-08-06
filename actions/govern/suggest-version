@@ -88,15 +88,14 @@ assert_push_target() {
 : <<'DOC'
 Commits the recorded version $1 and pushes it to the review's branch.
 
-Only manifest.json is staged: cli/git-commit -a runs `git add -A`, not `git
-commit -a`, so it would sweep whatever the job's own setup left untracked in the
+manifest.json is named explicitly rather than passing --all, which runs
+`git add -A` and would sweep whatever the job's own setup left untracked in the
 tree (.opcache/env.sh, build output) into the bot's commit.
 
 Usage: commit_and_push <version>
 DOC
 commit_and_push() {
-  git add manifest.json
-  "$SHELLOPS_DIR/cli/git-commit" -m "chore: plan version $1 [skip ci]"
+  "$SHELLOPS_DIR/cli/git-commit" -m "chore: plan version $1 [skip ci]" -- manifest.json
   git push origin "HEAD:$ARG_BRANCH"
 }
 

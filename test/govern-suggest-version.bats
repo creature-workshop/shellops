@@ -113,7 +113,8 @@ make_repo_with_manifest() {
   stub_cli plan-version 'echo 1.3.0'
   stub_cli sync-manifest \
     'tmp=$(mktemp); jq --arg v "$1" ".latest=\$v" manifest.json > "$tmp"; mv "$tmp" manifest.json'
-  stub_cli git-commit 'git commit -q -m "$2"'
+  # Mirrors the real contract: -m <msg> -- <path>...
+  stub_cli git-commit 'msg="$2"; shift 3; git add -- "$@"; git commit -q -m "$msg"'
   manifest_get() { echo "1.2.3"; }
 
   SHELLOPS_DIR="$STUBS" ARG_BRANCH="main" run main
@@ -192,12 +193,16 @@ make_repo_with_manifest() {
   echo 'export PATH="/root/.cargo/bin:$PATH"' > .opcache/env.sh
   echo '{"latest":"1.3.0"}' > manifest.json
 
-  stub_cli git-commit 'git commit -q -m "$2"'
-
-  SHELLOPS_DIR="$STUBS" ARG_BRANCH="main" run commit_and_push 1.3.0
+  # Deliberately the real cli/git-commit, not a stub: the guarantee under test is
+  # that its pathspec keeps the artifact out of the commit, which a stub would
+  # only restate.
+  ARG_BRANCH="main" run commit_and_push 1.3.0
 
   assert_success
 
   run git show --name-only --format= HEAD
   assert_output "manifest.json"
+
+  run git status --porcelain --untracked-files=all .opcache/env.sh
+  assert_output "?? .opcache/env.sh"
 }
