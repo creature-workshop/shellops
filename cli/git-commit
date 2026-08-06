@@ -5,15 +5,27 @@ set -euo pipefail
 USAGE="$(cat <<EOF
 Handler for CI/CD git operations. Not generally for manual use.
 
-Usage: ops git-commit [flags...]
+Usage: ops git-commit [flags...] [-- <path>...]
 
 Flags:
   -a, --all      Commit all changed files, including added and deleted files.
   -m, --message  Supply a custom git message.
+
+Paths after -- are staged and committed on their own. Prefer this over --all
+whenever the set of files is known: --all runs 'git add -A', which also sweeps up
+anything untracked the job happens to have left in the tree (build output, tool
+caches) and puts it in the commit.
+
+With neither --all nor paths, whatever is already staged is committed. Exits 0
+without committing when there is nothing staged.
 EOF
 )"
 
 FLAG_ALL=false
+STR_PATHS=""
+
+__git_commit__NL="
+"
 STR_COMMIT_MSG="$(cat <<EOF
 chore: automated commit [skip ci]
 
@@ -24,6 +36,11 @@ EOF
 main() {
   parse_args "$@"
 
+  if [ "$FLAG_ALL" = true ] && [ -n "$STR_PATHS" ]; then
+    error "--all and explicit paths are mutually exclusive"
+    exit 1
+  fi
+
   # The commit argv is rebuilt in the positional parameters (no arrays in
   # POSIX sh).
   set --
@@ -32,6 +49,8 @@ main() {
     git add -A
   fi
 
+  stage_paths
+
   # Skip if nothing to commit
   if git diff --cached --quiet; then
     log "Nothing to commit"
@@ -39,6 +58,37 @@ main() {
   fi
 
   git commit "$@" -m "$STR_COMMIT_MSG"
+}
+
+: <<'DOC'
+Stages the paths collected from the argv tail, if any.
+
+They are staged in one git call so an unmatched path fails before any of the
+others are staged, rather than leaving a half-staged index behind. The status is
+checked rather than left to set -e: a staging failure otherwise falls through to
+the empty-index check and reports "Nothing to commit" with a zero exit, turning a
+real error into a silent no-op.
+
+Usage: stage_paths
+DOC
+stage_paths() {
+  if [ -z "$STR_PATHS" ]; then
+    return 0
+  fi
+
+  # Rebuild the git-add argv from the newline-separated list. Splitting on
+  # newlines alone keeps paths containing spaces intact.
+  set -f
+  IFS="$__git_commit__NL"
+  # shellcheck disable=SC2086
+  set -- $STR_PATHS
+  unset IFS
+  set +f
+
+  if ! git add -- "$@"; then
+    error "failed to stage the requested paths"
+    exit 1
+  fi
 }
 
 : <<'DOC'
@@ -58,6 +108,11 @@ parse_args() {
       -h|--help)
         log "$USAGE" && exit 0
         ;;
+      --)
+        shift
+        collect_paths "$@"
+        return 0
+        ;;
       *)
         log "Unknown option: $1"
         log "$USAGE"
@@ -69,4 +124,23 @@ parse_args() {
   done
 }
 
-main "$@"
+: <<'DOC'
+Collects the pathspecs following -- into STR_PATHS, newline-separated.
+
+Usage: collect_paths <path>...
+DOC
+collect_paths() {
+  while [ "$#" -gt 0 ]; do
+    if [ -z "$STR_PATHS" ]; then
+      STR_PATHS="$1"
+    else
+      STR_PATHS="$STR_PATHS$__git_commit__NL$1"
+    fi
+    shift
+  done
+}
+
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  *git-commit) main "$@" ;;
+esac
