@@ -13,10 +13,10 @@ setup() {
   source "$SHELLOPS_DIR/lib/markdown/api.sh"
 }
 
-# Prints the declared-closed IDs for $1 as compact JSON, fences already stripped
-# the way the action strips them.
+# Prints the declared-closed IDs for $1 as compact JSON, code already stripped
+# the way the action strips it.
 closing() {
-  linear_extract_closing_ids "$(printf '%s\n' "$1" | markdown_strip_code_blocks)" "OPS" | jq -c .
+  linear_extract_closing_ids "$(printf '%s\n' "$1" | markdown_strip_code)" "OPS" | jq -c .
 }
 
 # ======================================================================
@@ -28,6 +28,23 @@ closing() {
 
   assert_success
   assert_output "[]"
+}
+
+@test "linear_extract_closing_ids: a keyword shown in a backtick span declares nothing" {
+  # What this pattern reads is the reason to write about it, and writing about it
+  # means quoting it. Three issues were closed by review comments doing exactly
+  # this before markdown_strip_code took spans as well as fences.
+  run closing "A comment reading \`Closes OPS-1\` is a declaration."
+
+  assert_success
+  assert_output "[]"
+}
+
+@test "linear_extract_closing_ids: a declaration beside a quoted one still closes" {
+  run closing "Write \`Closes OPS-1\` to declare it. Closes OPS-2."
+
+  assert_success
+  assert_output '["OPS-2"]'
 }
 
 @test "linear_extract_closing_ids: every conjugation of every verb family closes" {

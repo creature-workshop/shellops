@@ -184,7 +184,7 @@ unset GITHUB_EVENT_BEFORE GITHUB_SHA
 forge_options="$(@obj '.token' 'test-gitlab')"
 reviews="$(@arr)"
 comments="$(review_comments "$reviews" "$forge_options")"
-text="$(gather_reference_text "$reviews" "$forge_options" "$comments" | markdown_strip_code_blocks)"
+text="$(gather_reference_text "$reviews" "$forge_options" "$comments" | markdown_strip_code)"
 declared_closed "$text" "$comments" "OPS" | jq -r '.[]'
 rm -rf "$TMPGIT"
 EOF
@@ -215,7 +215,7 @@ unset GITHUB_SHA
 forge_options="\$(@obj '.token' 'test-forgejo')"
 reviews="\$(@arr 42)"
 comments="\$(review_comments "\$reviews" "\$forge_options")"
-text="\$(gather_reference_text "\$reviews" "\$forge_options" "\$comments" | markdown_strip_code_blocks)"
+text="\$(gather_reference_text "\$reviews" "\$forge_options" "\$comments" | markdown_strip_code)"
 declared_closed "\$text" "\$comments" "OPS" | jq -r '.[]'
 EOF
   assert_success
@@ -243,7 +243,7 @@ unset GITHUB_SHA
 forge_options="\$(@obj '.token' 'test-gitlab' '.owner' 'kernelle-soft' '.repo' 'shellops')"
 reviews="\$(@arr 42)"
 comments="\$(review_comments "\$reviews" "\$forge_options")"
-text="\$(gather_reference_text "\$reviews" "\$forge_options" "\$comments" | markdown_strip_code_blocks)"
+text="\$(gather_reference_text "\$reviews" "\$forge_options" "\$comments" | markdown_strip_code)"
 declared_closed "\$text" "\$comments" "OPS" | jq -r '.[]'
 
 http_mock_request_log
@@ -421,8 +421,24 @@ one_comment() {
   assert_output --partial "Skipping a comment of 600 lines"
 }
 
+@test "declared_closed: a keyword quoted in a backtick span declares nothing" {
+  # The incident this guards: review comments on the matcher itself wrote
+  # `Closes OPS-1` as an example of the syntax, and the merge closed OPS-1.
+  source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
+
+  run bash -c "
+    source '$SHELLOPS_DIR/actions/linear/close-mentioned-issues'
+    text=\"\$(printf '%s\n' 'A comment reading \`Closes OPS-1\` declares it.' \
+      | markdown_strip_code)\"
+    declared_closed \"\$text\" '[]' OPS | jq -c .
+  "
+
+  assert_success
+  assert_output "[]"
+}
+
 @test "declared_closed: a quoted job log declares nothing" {
-  # markdown_strip_code_blocks runs in main, so this checks the same way main
+  # markdown_strip_code runs in main, so this checks the same way main
   # feeds it: fences already gone by the time declared_closed sees the prose.
   fence='```'
   source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
@@ -430,7 +446,7 @@ one_comment() {
   run bash -c "
     source '$SHELLOPS_DIR/actions/linear/close-mentioned-issues'
     text=\"\$(printf '%s\n' 'The job reported:' '$fence' '  Closed OPS-299' '$fence' \
-      | markdown_strip_code_blocks)\"
+      | markdown_strip_code)\"
     declared_closed \"\$text\" '[]' OPS | jq -c .
   "
 

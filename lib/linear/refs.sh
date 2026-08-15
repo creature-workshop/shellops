@@ -84,7 +84,8 @@ A declaration is a closing keyword followed by the ID: "Closes OPS-1",
 "fixes OPS-1, OPS-2 and OPS-3", or a bulleted list beneath a bare "Closes:".
 An ID merely mentioned is not returned -- see linear_extract_mentioned_ids.
 
-Expects fenced code blocks to be gone already, via markdown_strip_code_blocks.
+Expects code to be gone already, via markdown_strip_code: a keyword shown as
+an example declares nothing.
 
 Usage: linear_extract_closing_ids "$text" "OPS"
 DOC

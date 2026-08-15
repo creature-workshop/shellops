@@ -62,7 +62,7 @@ main() {
   __main__comments="$(review_comments "$__main__review_numbers" "$__main__forge_options")"
   __main__text="$(
     gather_reference_text "$__main__review_numbers" "$__main__forge_options" "$__main__comments" \
-      | markdown_strip_code_blocks
+      | markdown_strip_code
   )"
 
   __main__closing="$(declared_closed "$__main__text" "$__main__comments" "$__main__team_key")"

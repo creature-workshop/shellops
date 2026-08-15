@@ -6,10 +6,11 @@
 # removed nothing -- which downstream is indistinguishable from a comment that
 # never had a quotation.
 #
-# The same holds for code: what markdown_strip_code_blocks removes decides which
-# text can declare an issue closed, and what strip_prose removes decides how long
-# that text is judged to be. Two ideas of "code" would let a block be a quotation
-# to one reader and a sentence to the other.
+# The same holds for code, and there it has already gone wrong: what
+# markdown_strip_code removes decides which text can declare an issue closed,
+# and what strip_prose removes decides how long that text is judged to be. Two
+# ideas of "code" meant a backtick span was a quotation to one reader and a
+# sentence to the other, and an issue nobody mentioned went to Done for it.
 
 function is_blank(line) {
   return line ~ /^[[:space:]]*$/
