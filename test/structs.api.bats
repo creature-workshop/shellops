@@ -438,6 +438,44 @@ setup() {
 }
 
 # ==========================================================================
+# @true / @false / @succeeds
+# ==========================================================================
+
+@test "@true / @false: the struct booleans" {
+  assert_equal "$(@true)" 'true'
+  assert_equal "$(@false)" 'false'
+}
+
+@test "@true / @false: structs reads them back as booleans" {
+  assert_equal "$(@typeof "$(@true)")" 'boolean'
+  assert_equal "$(@typeof "$(@false)")" 'boolean'
+}
+
+@test "@succeeds: a command that exits zero is true" {
+  run @succeeds [ alpha = alpha ]
+  assert_success
+  assert_output 'true'
+}
+
+@test "@succeeds: a command that exits non-zero is false" {
+  run @succeeds [ alpha = beta ]
+  assert_success
+  assert_output 'false'
+}
+
+@test "@succeeds: the failing command does not take a set -e caller down" {
+  run bash -c ". '$SHELLOPS_DIR/lib/structs/api.sh'; set -e; @succeeds false; echo reached"
+  assert_success
+  assert_line --index 0 'false'
+  assert_line --index 1 'reached'
+}
+
+@test "@succeeds: stdin reaches the command" {
+  assert_equal "$(printf 'alpha\n' | @succeeds grep -q alpha)" 'true'
+  assert_equal "$(printf 'beta\n' | @succeeds grep -q alpha)" 'false'
+}
+
+# ==========================================================================
 # @defined
 # ==========================================================================
 

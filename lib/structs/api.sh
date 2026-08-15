@@ -208,6 +208,49 @@ DOC
 }
 
 :<<'DOC'
+Construct the struct booleans.
+
+Structs owns this representation: @typeof answers "boolean" for them and options
+objects already carry them (@obj '.compact' true), so a hand-written
+printf 'true' is a struct scalar spelled by hand -- the same leak as the bare []
+that @arr replaced.
+
+Usage: @true
+       @false
+DOC
+@true() {
+  printf 'true\n'
+}
+
+@false() {
+  printf 'false\n'
+}
+
+:<<'DOC'
+Prints the struct boolean for whether <command> succeeded.
+
+The bridge for predicates whose answer arrives as an exit status, which per
+shell/return-values has to be republished as a value. Without it every such
+predicate carries the same five-line if/else.
+
+The command is taken as arguments rather than converted from $? afterwards:
+under set -e a failing command aborts before the next line runs, so there is no
+status left to read. `[` is an ordinary command, so a test goes straight in.
+Stdin passes through, which is what a wrapped filter needs.
+
+Usage:
+  @succeeds [ "$(@get "$1" '.type' '')" = DiscussionNote ]
+  printf '%s\n' "$text" | @succeeds awk -f is_quoted.awk
+DOC
+@succeeds() {
+  if "$@"; then
+    @true
+  else
+    @false
+  fi
+}
+
+:<<'DOC'
 Variadic setter.
 
 Usage: @set "$struct" '.<path1>' "val1" '.<path2>' "val2" ...

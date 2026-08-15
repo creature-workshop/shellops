@@ -50,7 +50,10 @@ Usage:
   forge_create_release "$options"
 DOC
 
-import "$SHELLOPS_DIR/lib/manifest/api.sh"
+import \
+  "$SHELLOPS_DIR/lib/manifest/api.sh" \
+  "$SHELLOPS_DIR/lib/markdown/api.sh" \
+  "$SHELLOPS_DIR/lib/structs/api.sh"
 
 :<<'DOC'
 Returns the currently selected forge: "gitlab" or "forgejo".
@@ -142,6 +145,83 @@ forge_get_raw_file()        { "${__forge_api__BACKEND}_get_raw_file" "$@"; }
 
 forge_merged_reviews_since() { "${__forge_api__BACKEND}_merged_reviews_since" "$@"; }
 forge_default_branch()       { "${__forge_api__BACKEND}_default_branch" "$@"; }
-forge_change_request_refs()  { "${__forge_api__BACKEND}_change_request_refs" "$@"; }
+forge_code_review_refs()     { "${__forge_api__BACKEND}_code_review_refs" "$@"; }
 forge_current_review()       { "${__forge_api__BACKEND}_current_review" "$@"; }
 forge_review_labels()        { "${__forge_api__BACKEND}_review_labels" "$@"; }
+forge_comment_is_reply()     { "${__forge_api__BACKEND}_comment_is_reply" "$@"; }
+forge_pushed_range()         { "${__forge_api__BACKEND}_pushed_range" "$@"; }
+
+# ── Composites ───────────────────────────────────────────────────────
+#
+# Assembled from the dispatchers above rather than forwarded to a backend, so
+# there is one definition of each and it reads the same on every forge. They
+# belong here rather than in a caller because "the text of a code review" and
+# "the words a comment's author wrote" are forge concepts, wanted by everything
+# that reads author-written text.
+
+:<<'DOC'
+Prints a code review's title and body, one per line.
+
+A review that cannot be read prints nothing rather than failing. A commit can
+name a code review that has since been deleted, or one on a host the token
+cannot reach, and that is a gap in what is legible rather than a broken run.
+
+Usage: forge_code_review_description "$options" "$number"
+DOC
+forge_code_review_description() {
+  __forge_code_review_description__options="$(@set "$1" '.pr_number' "$2")"
+  __forge_code_review_description__review="$(
+    forge_get_pull_request "$__forge_code_review_description__options" 2>/dev/null
+  )" || true
+
+  @defined "$__forge_code_review_description__review" || return 0
+
+  @get "$__forge_code_review_description__review" '.title'
+  @get "$__forge_code_review_description__review" '.body'
+}
+
+:<<'DOC'
+Prints a code review's comments, as a struct array of comment objects.
+
+Whole objects rather than bodies, because a body is not all a reader needs:
+forge_comment_authored_body has to ask the backend whether the comment is a
+reply, which only the object can answer.
+
+A review that cannot be read prints an empty array, for the reason given in
+forge_code_review_description.
+
+Usage: forge_code_review_comments "$options" "$number"
+DOC
+forge_code_review_comments() {
+  __forge_code_review_comments__options="$(@set "$1" '.pr_number' "$2")"
+  __forge_code_review_comments__comments="$(
+    forge_list_pr_comments "$__forge_code_review_comments__options" 2>/dev/null
+  )" || true
+
+  @defined "$__forge_code_review_comments__comments" || { @arr; return 0; }
+
+  printf '%s\n' "$__forge_code_review_comments__comments"
+}
+
+:<<'DOC'
+Prints the words a comment's author actually wrote, dropping the quotation a
+reply opens with: those are the words of whoever wrote them first, and
+crediting them to the replier misleads anything reading a comment for what it
+declares.
+
+Whether a comment is a reply is the forge's question; what a quotation looks
+like is markdown's, and identical everywhere. Outside a reply the quotation is
+deliberate, so it stays.
+
+Usage: forge_comment_authored_body "$comment"
+DOC
+forge_comment_authored_body() {
+  __forge_comment_authored_body__body="$(@get "$1" '.body' '')"
+
+  if [ "$(forge_comment_is_reply "$1")" = true ]; then
+    printf '%s\n' "$__forge_comment_authored_body__body" | markdown_strip_leading_quote
+    return 0
+  fi
+
+  printf '%s\n' "$__forge_comment_authored_body__body"
+}

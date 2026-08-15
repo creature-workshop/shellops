@@ -1,4 +1,8 @@
 #!/usr/bin/env bats
+# SC2030/SC2031 are waived because sourcing the action pulls in .envrc, which
+# assigns SHELLOPS_DIR. shellcheck reads that as a subshell clobbering the value
+# the tests then read; bats gives each test its own process, so it does not.
+# shellcheck disable=SC2030,SC2031
 
 setup() {
   load helpers/json_setup.bash
@@ -49,33 +53,34 @@ EOF
   assert_output --partial "FORGE_ADMIN_TOKEN not set"
 }
 
-@test "forge_change_request_refs (gitlab): reads the merge-request footer" {
+@test "forge_code_review_refs (gitlab): reads the merge-request footer" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" SHELLOPS_FORGE=gitlab bash -euo pipefail <<'EOF'
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
-forge_change_request_refs "See merge request kernelle-soft/shellops!123"
+forge_code_review_refs "See merge request kernelle-soft/shellops!123"
 EOF
   assert_success
   assert_output "123"
 }
 
-@test "forge_change_request_refs (forgejo): reads the (#N) suffix" {
+@test "forge_code_review_refs (forgejo): reads the (#N) suffix" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" SHELLOPS_FORGE=forgejo bash -euo pipefail <<'EOF'
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
-forge_change_request_refs "feat: system package installer API (#39)"
+forge_code_review_refs "feat: system package installer API (#39)"
 EOF
   assert_success
   assert_output "39"
 }
 
-@test "close-mentioned-issues (gitlab): collect_change_request_numbers reads the merge-request footer" {
+@test "close-mentioned-issues (gitlab): collect_review_numbers reads the merge-request footer" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" SHELLOPS_FORGE=gitlab bash -euo pipefail <<'EOF'
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
 
 TMPGIT="$(mktemp -d)"
 cd "$TMPGIT"
+export GIT_REPO="$TMPGIT"
 git init -q -b main
 git config user.email "test@test.local"
 git config user.name "Test"
@@ -95,20 +100,21 @@ export CI_COMMIT_BEFORE_SHA="$before"
 export CI_COMMIT_SHA="$after"
 unset GITHUB_EVENT_BEFORE GITHUB_SHA
 
-collect_change_request_numbers
+collect_review_numbers
 rm -rf "$TMPGIT"
 EOF
   assert_success
-  assert_output "123"
+  assert_output '["123"]'
 }
 
-@test "close-mentioned-issues (forgejo): collect_change_request_numbers reads (#N) merge subjects" {
+@test "close-mentioned-issues (forgejo): collect_review_numbers reads (#N) merge subjects" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" SHELLOPS_FORGE=forgejo bash -euo pipefail <<'EOF'
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
 
 TMPGIT="$(mktemp -d)"
 cd "$TMPGIT"
+export GIT_REPO="$TMPGIT"
 git init -q -b main
 git config user.email "test@test.local"
 git config user.name "Test"
@@ -123,20 +129,21 @@ unset CI_COMMIT_BEFORE_SHA CI_COMMIT_SHA
 export GITHUB_SHA="$(git rev-parse HEAD)"
 export GITHUB_EVENT_BEFORE="$(git rev-parse HEAD~1)"
 
-collect_change_request_numbers
+collect_review_numbers
 rm -rf "$TMPGIT"
 EOF
   assert_success
-  assert_output "42"
+  assert_output '["42"]'
 }
 
-@test "close-mentioned-issues: collect_change_request_numbers is empty when range has no references" {
+@test "close-mentioned-issues: collect_review_numbers is empty when range has no references" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" SHELLOPS_FORGE=gitlab bash -euo pipefail <<'EOF'
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
 
 TMPGIT="$(mktemp -d)"
 cd "$TMPGIT"
+export GIT_REPO="$TMPGIT"
 git init -q -b main
 git config user.email "test@test.local"
 git config user.name "Test"
@@ -149,63 +156,74 @@ export CI_COMMIT_BEFORE_SHA="$before"
 export CI_COMMIT_SHA="$after"
 unset GITHUB_EVENT_BEFORE GITHUB_SHA
 
-collect_change_request_numbers
+collect_review_numbers
 rm -rf "$TMPGIT"
 EOF
   assert_success
-  assert_output ""
+  assert_output "[]"
 }
 
-@test "close-mentioned-issues: collect_issue_ids finds refs in direct push commits without PR numbers" {
-  run env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
+@test "close-mentioned-issues: a declaration in a direct push commit closes, without a PR number" {
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" SHELLOPS_FORGE=gitlab bash -euo pipefail <<'EOF'
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
 
 TMPGIT="$(mktemp -d)"
 cd "$TMPGIT"
+export GIT_REPO="$TMPGIT"
 git init -q -b main
 git config user.email "test@test.local"
 git config user.name "Test"
 git commit --allow-empty -m "initial" -q
 git commit --allow-empty -m "docs: mention issue" -m "Closes OPS-51 directly from a push." -q
 
-unset CI_COMMIT_BEFORE_SHA CI_COMMIT_SHA
-export GITHUB_SHA="$(git rev-parse HEAD)"
-export GITHUB_EVENT_BEFORE="$(git rev-parse HEAD~1)"
+export CI_COMMIT_BEFORE_SHA="$(git rev-parse HEAD~1)"
+export CI_COMMIT_SHA="$(git rev-parse HEAD)"
+unset GITHUB_EVENT_BEFORE GITHUB_SHA
 
-forge_options="$(@set '{}' '.token' 'test-forgejo')"
-result="$(collect_issue_ids "" "OPS" "$forge_options")"
-echo "$result" | jq -r '.[]'
+forge_options="$(@obj '.token' 'test-gitlab')"
+reviews="$(@arr)"
+comments="$(review_comments "$reviews" "$forge_options")"
+text="$(gather_reference_text "$reviews" "$forge_options" "$comments" | markdown_strip_code_blocks)"
+declared_closed "$text" "$comments" "OPS" | jq -r '.[]'
 rm -rf "$TMPGIT"
 EOF
   assert_success
   assert_output "OPS-51"
 }
 
-@test "close-mentioned-issues: collect_issue_ids finds refs in comments and PR body" {
-  run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" bash -euo pipefail <<EOF
+@test "close-mentioned-issues (forgejo): declarations in the PR body and in a comment both close" {
+  # SHELLOPS_FORGE is explicit because it defaults to gitlab: without it this
+  # ran the GitLab backend over Forgejo fixtures, found nothing in the body, and
+  # passed only on the bare OPS-51 in the comments.
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE=forgejo \
+    bash -euo pipefail <<EOF
 export PROJ="$SHELLOPS_DIR"
 export LINEAR_API_KEY="test-linear"
 export FORGE_ADMIN_TOKEN="test-forgejo"
 source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
-http_mock_enqueue_file "$TEST_DIR/fixtures/linear/forgejo-pr-body.json"
+# Comments are fetched before the description now, so refs_only_comment_ids can
+# weigh each comment on its own.
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/forgejo-pr-comments.json"
+http_mock_enqueue_file "$TEST_DIR/fixtures/linear/forgejo-pr-body.json"
 
 unset GITHUB_EVENT_BEFORE
 unset GITHUB_SHA
 
-forge_options="\$(@set '{}' '.token' 'test-forgejo')"
-result="\$(collect_issue_ids "42" "OPS" "\$forge_options")"
-echo "\$result" | jq -r '.[]'
+forge_options="\$(@obj '.token' 'test-forgejo')"
+reviews="\$(@arr 42)"
+comments="\$(review_comments "\$reviews" "\$forge_options")"
+text="\$(gather_reference_text "\$reviews" "\$forge_options" "\$comments" | markdown_strip_code_blocks)"
+declared_closed "\$text" "\$comments" "OPS" | jq -r '.[]'
 EOF
   assert_success
   assert_output --partial "OPS-51"
   assert_output --partial "OPS-84"
 }
 
-@test "close-mentioned-issues (gitlab): collect_issue_ids finds refs across MR body + notes" {
+@test "close-mentioned-issues (gitlab): declarations across MR body + notes both close" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE=gitlab \
     bash -euo pipefail <<EOF
 export PROJ="$SHELLOPS_DIR"
@@ -214,17 +232,19 @@ export FORGE_ADMIN_TOKEN="test-gitlab"
 source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
-  # forge_get_pull_request -> single GraphQL POST returning the MR.
-  http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-body.json"
-  # forge_list_pr_comments -> REST GET /merge_requests/:iid/notes (one page).
+# forge_list_pr_comments -> REST GET /merge_requests/:iid/notes (one page).
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes.json"
+# forge_get_pull_request -> single GraphQL POST returning the MR.
+http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-body.json"
 
 unset GITHUB_EVENT_BEFORE
 unset GITHUB_SHA
 
-forge_options="\$(@set '{}' '.token' 'test-gitlab' '.owner' 'kernelle-soft' '.repo' 'shellops')"
-result="\$(collect_issue_ids "42" "OPS" "\$forge_options")"
-echo "\$result" | jq -r '.[]'
+forge_options="\$(@obj '.token' 'test-gitlab' '.owner' 'kernelle-soft' '.repo' 'shellops')"
+reviews="\$(@arr 42)"
+comments="\$(review_comments "\$reviews" "\$forge_options")"
+text="\$(gather_reference_text "\$reviews" "\$forge_options" "\$comments" | markdown_strip_code_blocks)"
+declared_closed "\$text" "\$comments" "OPS" | jq -r '.[]'
 
 http_mock_request_log
 EOF
@@ -236,6 +256,213 @@ EOF
   # MR-notes REST endpoint must have been hit (proves we did NOT route the
   # GitLab MR through gitlab_list_comments which only knows about issues).
   assert_output --partial "/merge_requests/42/notes"
+}
+
+# ======================================================================
+# declared_closed -- the union of the two declaration forms
+#
+# The spellings themselves live in test/linear.api.bats, alongside the
+# lib/linear functions that implement them. These cover the action's own job:
+# combining a keyword declaration with a refs-only comment, and reporting what
+# it left alone.
+# ======================================================================
+
+# Prints the IDs declared closed by prose $1 and comment bodies $2 (a JSON array
+# of strings, defaulting to none), as compact JSON.
+#
+# The bodies are wrapped into comment objects here so that the cases below stay
+# about the text. What shape a comment arrives in is the forge's business, and
+# it is covered where that is the subject: test/forge.api.bats.
+declared() {
+  source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
+  declared_closed "$1" "$(as_comments "${2:-[]}")" "OPS" | jq -c .
+}
+
+as_comments() {
+  printf '%s' "$1" | jq -c 'map({body: .})'
+}
+
+@test "declared_closed: a keyword in the prose closes" {
+  run declared "Closes OPS-1"
+
+  assert_success
+  assert_output '["OPS-1"]'
+}
+
+@test "declared_closed: a bare mention in the prose closes nothing" {
+  run declared "This is unrelated to OPS-319."
+
+  assert_success
+  assert_output "[]"
+}
+
+@test "declared_closed: a comment that is only a reference closes it" {
+  # The prompt-refs path: someone answers "which issues does this address?" with
+  # a bare identifier, and that counts.
+  run declared "no declarations here" '["OPS-320"]'
+
+  assert_success
+  assert_output '["OPS-320"]'
+}
+
+@test "declared_closed: a comment with prose around a reference closes nothing" {
+  run declared "no declarations here" '["we should revisit OPS-1 later"]'
+
+  assert_success
+  assert_output "[]"
+}
+
+@test "declared_closed: a comment needs no keyword, but prose still does" {
+  # Same text in both places, opposite outcomes -- which is the whole point of
+  # scoping the bare-reference rule to a comment that says nothing else.
+  run declared "OPS-1" '["OPS-2"]'
+
+  assert_success
+  assert_output '["OPS-2"]'
+}
+
+@test "declared_closed: both forms union, without duplicates" {
+  run declared "Closes OPS-1" '["OPS-1","OPS-2"]'
+
+  assert_success
+  assert_output '["OPS-1","OPS-2"]'
+}
+
+@test "declared_closed: one refs-only comment among several still counts" {
+  run declared "" '["looks good to me","OPS-5","thanks!"]'
+
+  assert_success
+  assert_output '["OPS-5"]'
+}
+
+# As declared(), but with a backend selected and comments given whole. The
+# facade binds its backend when it is imported, so this needs its own shell.
+declared_on() {
+  env SHELLOPS_DIR="$SHELLOPS_DIR" SHELLOPS_FORGE="$1" bash -euo pipefail <<EOF
+export PROJ="\$SHELLOPS_DIR"
+source "\$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
+declared_closed '$2' '$3' 'OPS' | jq -c .
+EOF
+}
+
+# A single comment whose body is the given lines.
+one_comment() {
+  jq -cn --arg body "$(printf '%s\n' "$@")" '[{body: $body}]'
+}
+
+@test "declared_closed (forgejo): a quote-reply with only a reference closes it" {
+  # Answering prompt-refs on Forgejo means quoting it, since there are no reply
+  # threads to answer into. The quoted prompt is not the replier's words, so
+  # what they actually said is the bare reference -- and that declares it.
+  run declared_on forgejo "" \
+    "$(one_comment '> **What Linear issue(s) does this PR address?**' '' 'OPS-320')"
+
+  assert_success
+  assert_output '["OPS-320"]'
+}
+
+@test "declared_closed (forgejo): a quote-reply that says something else closes nothing" {
+  run declared_on forgejo "" \
+    "$(one_comment '> **What Linear issue(s) does this PR address?**' '' 'not sure, maybe OPS-320')"
+
+  assert_success
+  assert_output "[]"
+}
+
+@test "declared_closed (gitlab): a threaded reply of one reference closes it" {
+  run declared_on gitlab "" \
+    "$(jq -cn '[{type: "DiscussionNote", body: "OPS-320"}]')"
+
+  assert_success
+  assert_output '["OPS-320"]'
+}
+
+@test "declared_closed (gitlab): a quotation outside a thread is prose, not a reply" {
+  # Nothing marks this as answering anything, so the quoted question counts as
+  # text the author wrote -- which makes the comment prose rather than a bare
+  # reference, and prose needs a keyword.
+  run declared_on gitlab "" \
+    "$(one_comment '> **What Linear issue(s) does this PR address?**' '' 'OPS-320')"
+
+  assert_success
+  assert_output "[]"
+}
+
+@test "declared_closed: a comment too long to have been written is not read" {
+  # Six hundred lines of references is a paste, and a paste declares nothing.
+  # The skip is announced on stderr, which `run` folds into the output here.
+  run declared_on gitlab "" \
+    "$(jq -cn '[{body: ([range(0;600)] | map("OPS-9") | join("\n"))}]')"
+
+  assert_success
+  assert_line --index 0 "Skipping a comment of 600 lines; too long to be a declaration."
+  assert_line --index 1 "[]"
+}
+
+@test "scannable: text under the limit passes through" {
+  source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
+
+  run scannable "a line" "a comment"
+
+  assert_success
+  assert_output "a line"
+}
+
+@test "scannable: text over the limit is dropped, and says so" {
+  source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
+
+  run bash -c "
+    source '$SHELLOPS_DIR/actions/linear/close-mentioned-issues'
+    scannable \"\$(seq 600)\" 'a comment' 2>&1
+  "
+
+  assert_success
+  refute_output --partial "599"
+  assert_output --partial "Skipping a comment of 600 lines"
+}
+
+@test "declared_closed: a quoted job log declares nothing" {
+  # markdown_strip_code_blocks runs in main, so this checks the same way main
+  # feeds it: fences already gone by the time declared_closed sees the prose.
+  fence='```'
+  source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
+
+  run bash -c "
+    source '$SHELLOPS_DIR/actions/linear/close-mentioned-issues'
+    text=\"\$(printf '%s\n' 'The job reported:' '$fence' '  Closed OPS-299' '$fence' \
+      | markdown_strip_code_blocks)\"
+    declared_closed \"\$text\" '[]' OPS | jq -c .
+  "
+
+  assert_success
+  assert_output "[]"
+}
+
+# ======================================================================
+# report_unclaimed
+# ======================================================================
+
+@test "report_unclaimed: names the issues left open" {
+  source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
+
+  run bash -c "
+    source '$SHELLOPS_DIR/actions/linear/close-mentioned-issues'
+    mentioned=\"\$(linear_extract_mentioned_ids 'Closes OPS-1. Also see OPS-2.' OPS)\"
+    closing=\"\$(declared_closed 'Closes OPS-1. Also see OPS-2.' '[]' OPS)\"
+    report_unclaimed \"\$(@difference \"\$mentioned\" \"\$closing\")\"
+  "
+
+  assert_success
+  assert_output --partial "left open: OPS-2"
+}
+
+@test "report_unclaimed: says nothing when everything was declared" {
+  source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
+
+  run report_unclaimed "[]"
+
+  assert_success
+  assert_output ""
 }
 
 @test "close-mentioned-issues: fails loudly when Linear rejects the API key" {

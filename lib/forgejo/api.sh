@@ -12,6 +12,7 @@ import \
   "$SHELLOPS_DIR/lib/forge/base.sh" \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/http/api.sh" \
+  "$SHELLOPS_DIR/lib/markdown/api.sh" \
   "$SHELLOPS_DIR/lib/string/api.sh" \
   "$SHELLOPS_DIR/lib/git/api.sh"
 
@@ -453,13 +454,32 @@ forgejo_create_pr_comment() {
 }
 
 :<<'DOC'
+Prints true when the comment is a reply to another, false otherwise.
+
+Forgejo's comments are a flat list with no parent link, so a reply leaves no
+structural trace and this has to read the convention instead: quoting what you
+are answering. That makes the answer a good guess rather than a fact, and it is
+wrong in the one direction you would expect -- someone quoting for emphasis
+looks like they are replying.
+
+Erring that way is the safe side. A caller uses this to decide how much of a
+comment its author actually wrote, and mistaking emphasis for a reply drops a
+quotation the author did not write either way.
+
+Usage: forgejo_comment_is_reply "$comment"
+DOC
+forgejo_comment_is_reply() {
+  printf '%s\n' "$(@get "$1" '.body' '')" | markdown_has_leading_quote
+}
+
+:<<'DOC'
 Prints the pull-request numbers referenced in the given commit-message text,
 one per line. Recognizes the "(#123)" suffix Forgejo appends to squash and
 merge commit subjects.
 
-Usage: forgejo_change_request_refs "$commit_text"
+Usage: forgejo_code_review_refs "$commit_text"
 DOC
-forgejo_change_request_refs() {
+forgejo_code_review_refs() {
   printf '%s\n' "$1" \
     | grep -oE '\(#[0-9]+\)' \
     | tr -d '(#)' \
@@ -489,4 +509,20 @@ Usage: forgejo_default_branch   # -> main
 DOC
 forgejo_default_branch() {
   git_default_branch
+}
+
+: <<'DOC'
+The commit range this run was triggered for, or nothing when there is no
+baseline to compare against.
+
+Forgejo Actions mirrors GitHub's variables, which is where these names come
+from. GITHUB_EVENT_BEFORE is the weak half: GitHub itself carries the pushed-from
+commit in the event payload at $GITHUB_EVENT_PATH rather than a variable of that
+name, as .scripts/has-bash-changes reads it. Reviving the Forgejo path means
+confirming which of the two its runner actually sets.
+
+Usage: range="$(forgejo_pushed_range)"   # -> abc123..def456, or ""
+DOC
+forgejo_pushed_range() {
+  __forge_base__range "${GITHUB_EVENT_BEFORE:-}" "${GITHUB_SHA:-HEAD}"
 }

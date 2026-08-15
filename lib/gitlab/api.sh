@@ -505,9 +505,9 @@ Prints the merge-request iids referenced in the given commit-message text,
 one per line. Recognizes GitLab's "See merge request <path>!<iid>" footer,
 which GitLab writes into the merge commit of an accepted merge request.
 
-Usage: gitlab_change_request_refs "$commit_text"
+Usage: gitlab_code_review_refs "$commit_text"
 DOC
-gitlab_change_request_refs() {
+gitlab_code_review_refs() {
   printf '%s\n' "$1" \
     | grep -oiE 'merge request [^[:space:]]*![0-9]+' \
     | grep -oE '![0-9]+' \
@@ -805,6 +805,20 @@ gitlab_current_review() {
 }
 
 :<<'DOC'
+The commit range this pipeline was triggered for, or nothing when there is no
+baseline to compare against.
+
+GitLab gives both ends directly: CI_COMMIT_BEFORE_SHA is what the ref pointed at
+before the push, all zeros on the first one. CI_COMMIT_SHA is unset outside CI,
+where HEAD is the honest reading of "as far as the range goes".
+
+Usage: range="$(gitlab_pushed_range)"   # -> abc123..def456, or ""
+DOC
+gitlab_pushed_range() {
+  __forge_base__range "${CI_COMMIT_BEFORE_SHA:-}" "${CI_COMMIT_SHA:-HEAD}"
+}
+
+:<<'DOC'
 The labels of the merge request this pipeline is building, as a struct array of
 label names. Empty when the merge request carries none, which is why callers
 establish context with gitlab_current_review first rather than reading emptiness
@@ -998,6 +1012,24 @@ gitlab_list_pr_comments() {
   __gitlab_list_pr_comments__http_opts="$(__gitlab_api__http_opts "$__gitlab_list_pr_comments__token")"
 
   __gitlab_api__rest_paginate "$__gitlab_list_pr_comments__endpoint" "$__gitlab_list_pr_comments__http_opts"
+}
+
+:<<'DOC'
+Prints true when the comment is a reply to another, false otherwise.
+
+GitLab threads replies, so this is structural rather than a guess: a note
+carries type "DiscussionNote" exactly when it belongs to a thread, and a
+standalone note carries no type at all.
+
+The thread's opening note is a DiscussionNote too, so this reads nearer to
+"belongs to a conversation" than "is not the first thing said in one". That is
+the useful sense for callers, who ask in order to tell whether a quotation in
+the body is the author's own or an echo of what they are answering.
+
+Usage: gitlab_comment_is_reply "$comment"
+DOC
+gitlab_comment_is_reply() {
+  @succeeds [ "$(@get "$1" '.type' '')" = "DiscussionNote" ]
 }
 
 gitlab_create_pr_comment() {

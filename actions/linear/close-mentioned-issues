@@ -1,10 +1,22 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2119  # bare @arr is the structs empty constructor
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
 :<<'DOC'
-Transitions every Linear issue referenced by the pushed commit range to its
+Transitions the Linear issues a pushed commit range declares closed to their
 team's Done state. The team is the manifest's linear-team.
+
+A declaration is a closing keyword followed by the issue ID, using a superset of
+GitLab's own keyword set: "Closes OPS-1", "fixes OPS-1, OPS-2 and OPS-3", or a
+bulleted list beneath a bare "Closes:" line. A comment consisting of nothing but
+issue IDs also declares them, which is what makes answering linear/prompt-refs
+with a bare "OPS-1" work. An issue merely mentioned in prose is reported and
+left alone.
+
+Commit messages, the code review's description and its comments are all read.
+Fenced code blocks are not, so a quoted job log is inert, and neither is a
+comment or description too long to be anything but a paste.
 
 A missing LINEAR_API_KEY or FORGE_ADMIN_TOKEN is a no-op skip; a Linear
 request rejected with the key present fails the action.
@@ -13,10 +25,17 @@ DOC
 import \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/linear/api.sh" \
-  "$SHELLOPS_DIR/lib/forge/api.sh"
+  "$SHELLOPS_DIR/lib/linear/refs.sh" \
+  "$SHELLOPS_DIR/lib/markdown/api.sh" \
+  "$SHELLOPS_DIR/lib/forge/api.sh" \
+  "$SHELLOPS_DIR/lib/git/api.sh"
 
-__close_mentioned__NULL_SHA="0000000000000000000000000000000000000000"
+# How far back to read when the forge reports no baseline, which is a first push.
 __close_mentioned__FALLBACK_DEPTH=10
+
+# Past a few hundred lines, a comment or description is a paste -- a job log, a
+# diff, a stack trace -- rather than something written to be read.
+__close_mentioned__MAX_SCAN_LINES=500
 
 main() {
   if [ -z "${FORGE_ADMIN_TOKEN:-}" ]; then
@@ -31,84 +50,173 @@ main() {
     log "No linear-team in manifest.json, skipping."; return 0
   }
 
-  __main__cr_numbers="$(collect_change_request_numbers || true)"
-  __main__linear_options="$(@set '{}' '.token' "${LINEAR_API_KEY:-}")"
-  __main__forge_options="$(@set '{}' '.token' "${FORGE_ADMIN_TOKEN:-}")"
+  __main__review_numbers="$(collect_review_numbers)"
+  __main__linear_options="$(@obj '.token' "${LINEAR_API_KEY:-}")"
+  __main__forge_options="$(@obj '.token' "${FORGE_ADMIN_TOKEN:-}")"
 
   __main__teams_json="$(linear_list_teams "$__main__linear_options")" || {
     error "Linear rejected LINEAR_API_KEY (HTTP status above)."
     return 1
   }
 
-  __main__issue_ids="$(collect_issue_ids "$__main__cr_numbers" "$__main__team_key" "$__main__forge_options")"
-  if [ "$(@len "$__main__issue_ids")" -eq 0 ]; then
-    if [ -z "$__main__cr_numbers" ]; then
-      log "No change-request references found in recent commits."
+  __main__comments="$(review_comments "$__main__review_numbers" "$__main__forge_options")"
+  __main__text="$(
+    gather_reference_text "$__main__review_numbers" "$__main__forge_options" "$__main__comments" \
+      | markdown_strip_code_blocks
+  )"
+
+  __main__closing="$(declared_closed "$__main__text" "$__main__comments" "$__main__team_key")"
+  __main__mentioned="$(linear_extract_mentioned_ids "$__main__text" "$__main__team_key")"
+
+  report_unclaimed "$(@difference "$__main__mentioned" "$__main__closing")"
+
+  if [ "$(@len "$__main__closing")" -eq 0 ]; then
+    if [ "$(@len "$__main__review_numbers")" -eq 0 ]; then
+      log "No code review references found in recent commits."
     fi
-    log "No Linear issue references found."; return 0
+    log "No issues declared closed."; return 0
   fi
 
-  log "Found Linear references: $(@join "$__main__issue_ids" ", ")"
-  close_mentioned_issues "$__main__issue_ids" "$__main__team_key" "$__main__teams_json" "$__main__linear_options"
+  log "Declared closed: $(@join "$__main__closing" ", ")"
+  close_mentioned_issues "$__main__closing" "$__main__team_key" "$__main__teams_json" "$__main__linear_options"
 }
 
-resolve_commit_range() {
-  __resolve_commit_range__before="${CI_COMMIT_BEFORE_SHA:-${GITHUB_EVENT_BEFORE:-}}"
-  __resolve_commit_range__after="${CI_COMMIT_SHA:-${GITHUB_SHA:-HEAD}}"
+: <<'DOC'
+Prints the issue IDs this merge declares closed, as a struct array.
 
-  if [ -z "$__resolve_commit_range__before" ] || [ "$__resolve_commit_range__before" = "$__close_mentioned__NULL_SHA" ]; then
-    __resolve_commit_range__before="$(git rev-parse "HEAD~${__close_mentioned__FALLBACK_DEPTH}" 2>/dev/null || echo "")"
+Two ways to declare one, unioned: a closing keyword anywhere in the prose, or a
+comment that is nothing but issue IDs. The second exists so that answering
+linear/prompt-refs with a bare "OPS-1" does what the prompt implies, without
+letting prose that merely names an issue close it.
+
+Usage: declared_closed "$text" "$comments" "$team_key"
+DOC
+declared_closed() {
+  @unique "$(@concat \
+    "$(linear_extract_closing_ids "$1" "$3")" \
+    "$(refs_only_comment_ids "$2" "$3")")"
+}
+
+: <<'DOC'
+Prints the IDs declared by comments that consist of nothing but issue IDs.
+
+Usage: refs_only_comment_ids "$comments" "$team_key"
+DOC
+refs_only_comment_ids() {
+  @unique "$(@reduce collect_refs_only_ids "$1" "$(@arr)" "$2")"
+}
+
+collect_refs_only_ids() {
+  @concat "$1" "$(linear_extract_refs_only_ids "$(declaring_text "$2")" "$3")"
+}
+
+: <<'DOC'
+Prints the text of a comment that its author is answerable for: their own
+words, and only if there are few enough of them to be worth reading.
+
+Usage: declaring_text "$comment"
+DOC
+declaring_text() {
+  scannable "$(forge_comment_authored_body "$1")" "a comment"
+}
+
+: <<'DOC'
+Prints the text when it is short enough to be worth reading, and nothing when
+it is not, naming what it skipped. See __close_mentioned__MAX_SCAN_LINES.
+
+Usage: scannable "$text" "$what_it_is"
+DOC
+scannable() {
+  __scannable__lines="$(printf '%s\n' "$1" | wc -l | tr -d '[:space:]')"
+
+  if [ "$__scannable__lines" -le "$__close_mentioned__MAX_SCAN_LINES" ]; then
+    printf '%s\n' "$1"
+    return 0
   fi
 
-  [ -z "$__resolve_commit_range__before" ] && return 1
-  echo "${__resolve_commit_range__before}..${__resolve_commit_range__after}"
+  log "Skipping ${2} of ${__scannable__lines} lines; too long to be a declaration."
+}
+
+: <<'DOC'
+Logs the issues that were referenced without being declared closed.
+
+They are named rather than silently dropped: an author who wrote "see OPS-1"
+meaning "Closes OPS-1" otherwise gets no signal that nothing happened.
+
+Usage: report_unclaimed "$issue_ids"
+DOC
+report_unclaimed() {
+  if [ "$(@len "$1")" -eq 0 ]; then
+    return 0
+  fi
+
+  log "Mentioned without a closing keyword, left open: $(@join "$1" ", ")"
+}
+
+: <<'DOC'
+Prints the commit messages the push introduced.
+
+The forge reports the range it was triggered for. A first push has no baseline to
+report, and reading the last few commits instead is this action's guess rather
+than something the forge could know: the commits are already merged, so a
+declaration among them has not been acted on yet.
+DOC
+commit_text() {
+  __commit_text__range="$(forge_pushed_range)"
+
+  if [ -z "$__commit_text__range" ]; then
+    __commit_text__range="$(git_recent_range "$__close_mentioned__FALLBACK_DEPTH")"
+  fi
+
+  if [ -n "$__commit_text__range" ]; then
+    git_commit_text "$__commit_text__range"
+  fi
 }
 
 :<<'DOC'
-Prints the change-request numbers (pull/merge requests) the pushed commit
-range references, one per line, deduplicated.
+Prints the code-review numbers the pushed commit range references, as a struct
+array, deduplicated.
 DOC
-collect_change_request_numbers() {
-  forge_change_request_refs "$(extract_commit_text)" | sort -u || true
+collect_review_numbers() {
+  @unique "$(@split "$(forge_code_review_refs "$(commit_text)" || true)")"
 }
 
-collect_issue_ids() {
-  __collect_issue_ids__pattern="${2}-[0-9]+"
-  __collect_issue_ids__all_text="$(extract_commit_text)"
+: <<'DOC'
+Prints every piece of text a merge can declare a closure in: the commit range,
+each referenced code review's title and description, and the words each
+comment's author wrote.
 
-  # The heredoc keeps the loop in the current shell so the accumulator
-  # survives (a pipeline would run it in a subshell).
-  while IFS= read -r __collect_issue_ids__cr_num; do
-    [ -z "$__collect_issue_ids__cr_num" ] && continue
-    __collect_issue_ids__all_text="$__collect_issue_ids__all_text
-$(gather_pr_text "$__collect_issue_ids__cr_num" "$3")"
-  done <<EOF
-$1
-EOF
+Comments arrive as an argument rather than being fetched here because
+refs_only_comment_ids needs them kept apart -- whether a comment is nothing but
+IDs is a question about that one comment, which a concatenated blob cannot
+answer.
 
-  __collect_issue_ids__matches="$(echo "$__collect_issue_ids__all_text" | grep -ioE "$__collect_issue_ids__pattern" | tr '[:lower:]' '[:upper:]' | sort -u || true)"
-  @split "$__collect_issue_ids__matches"
+Usage: gather_reference_text "$review_numbers" "$forge_options" "$comments"
+DOC
+gather_reference_text() {
+  commit_text
+  @foreach print_review_description "$1" "$2"
+  @foreach declaring_text "$3"
 }
 
-extract_commit_text() {
-  __extract_commit_text__range="$(resolve_commit_range)" || return
-  git log --format='%s%n%b' "$__extract_commit_text__range" 2>/dev/null || true
+print_review_description() {
+  __print_review_description__number="$(@unwrap "$1")"
+  scannable \
+    "$(forge_code_review_description "$2" "$__print_review_description__number")" \
+    "the description of review ${__print_review_description__number}"
 }
 
-gather_pr_text() {
-  __gather_pr_text__opts="$(@set "$2" '.pr_number' "$1")"
-  __gather_pr_text__pr_json="$(forge_get_pull_request "$__gather_pr_text__opts" 2>/dev/null)" || true
-  if @defined "$__gather_pr_text__pr_json"; then
-    @get "$__gather_pr_text__pr_json" '.title'
-    @get "$__gather_pr_text__pr_json" '.body'
-  fi
+: <<'DOC'
+Prints every comment on the referenced code reviews, as a struct array.
 
-  __gather_pr_text__comments="$(forge_list_pr_comments "$__gather_pr_text__opts" 2>/dev/null)" || true
-  if @defined "$__gather_pr_text__comments"; then
-    __gather_pr_text__bodies="$(@filter "$(@pluck "$__gather_pr_text__comments" '.body')" '. != null')"
-    @join "$__gather_pr_text__bodies" "
-"
-  fi
+Usage: review_comments "$review_numbers" "$forge_options"
+DOC
+review_comments() {
+  @reduce collect_review_comments "$1" "$(@arr)" "$2"
+}
+
+collect_review_comments() {
+  @concat "$1" "$(forge_code_review_comments "$3" "$(@unwrap "$2")")"
 }
 
 close_mentioned_issues() {

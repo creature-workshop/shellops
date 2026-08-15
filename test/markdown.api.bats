@@ -1,0 +1,161 @@
+#!/usr/bin/env bats
+# shellcheck disable=SC2030,SC2031
+
+setup() {
+  load helpers/json_setup.bash
+  source "$SHELLOPS_DIR/lib/markdown/api.sh"
+}
+
+# Feeds its arguments as lines through the stripper. A function rather than
+# `bash -c`, which would lose the sourced definition.
+stripped() {
+  printf '%s\n' "$@" | markdown_strip_code_blocks
+}
+
+# ======================================================================
+# markdown_strip_code_blocks
+# ======================================================================
+
+@test "markdown_strip_code_blocks: drops a fenced block and its fences" {
+  run stripped 'before' '```' 'inside' '```' 'after'
+
+  assert_success
+  assert_output "$(printf '%s\n' 'before' 'after')"
+}
+
+@test "markdown_strip_code_blocks: keeps prose when there is no fence" {
+  run stripped 'just' 'prose'
+
+  assert_success
+  assert_output "$(printf '%s\n' 'just' 'prose')"
+}
+
+@test "markdown_strip_code_blocks: a tagged fence is still a fence" {
+  run stripped 'before' '```sh' 'echo hi' '```' 'after'
+
+  assert_success
+  assert_output "$(printf '%s\n' 'before' 'after')"
+}
+
+@test "markdown_strip_code_blocks: an indented fence is still a fence" {
+  run stripped 'before' '  ```' 'inside' '  ```' 'after'
+
+  assert_success
+  assert_output "$(printf '%s\n' 'before' 'after')"
+}
+
+@test "markdown_strip_code_blocks: two blocks both go" {
+  run stripped 'a' '```' 'x' '```' 'b' '```' 'y' '```' 'c'
+
+  assert_success
+  assert_output "$(printf '%s\n' 'a' 'b' 'c')"
+}
+
+@test "markdown_strip_code_blocks: an unterminated fence swallows the rest" {
+  # Matches how every markdown renderer treats it, so what we scan agrees with
+  # what the author sees.
+  run stripped 'before' '```' 'inside' 'still inside'
+
+  assert_success
+  assert_output "before"
+}
+
+# ======================================================================
+# markdown_has_leading_quote / markdown_strip_leading_quote
+# ======================================================================
+
+quoted() {
+  printf '%s\n' "$@" | markdown_has_leading_quote
+}
+
+unquoted() {
+  printf '%s\n' "$@" | markdown_strip_leading_quote
+}
+
+@test "markdown_has_leading_quote: a quotation on the first line" {
+  run quoted '> which issues?' '' 'ABC-1'
+
+  assert_success
+  assert_output "true"
+}
+
+@test "markdown_has_leading_quote: a blank line above the quotation is looked past" {
+  run quoted '' '> which issues?' 'ABC-1'
+
+  assert_success
+  assert_output "true"
+}
+
+@test "markdown_has_leading_quote: prose above the quotation is not a reply" {
+  run quoted 'as you said:' '> which issues?'
+
+  assert_success
+  assert_output "false"
+}
+
+@test "markdown_has_leading_quote: unquoted text is not a reply" {
+  run quoted 'ABC-1'
+
+  assert_success
+  assert_output "false"
+}
+
+@test "markdown_has_leading_quote: empty text is not a reply" {
+  run quoted ''
+
+  assert_success
+  assert_output "false"
+}
+
+@test "markdown_strip_leading_quote: the quotation and its blank lines go" {
+  run unquoted '> which issues?' '' 'ABC-1'
+
+  assert_success
+  assert_output "ABC-1"
+}
+
+@test "markdown_strip_leading_quote: a multi-line quotation goes whole" {
+  run unquoted '> which issues?' '> reply with identifiers' '' 'ABC-1'
+
+  assert_success
+  assert_output "ABC-1"
+}
+
+@test "markdown_strip_leading_quote: a quotation mid-thought is the author's and stays" {
+  run unquoted 'you wrote:' '> which issues?' 'ABC-1'
+
+  assert_success
+  assert_output "$(printf '%s\n' 'you wrote:' '> which issues?' 'ABC-1')"
+}
+
+@test "markdown_strip_leading_quote: a reply that quotes and says nothing else is empty" {
+  run unquoted '> which issues?'
+
+  assert_success
+  assert_output ""
+}
+
+@test "markdown_strip_leading_quote: unquoted text passes through" {
+  run unquoted 'ABC-1' 'and some prose'
+
+  assert_success
+  assert_output "$(printf '%s\n' 'ABC-1' 'and some prose')"
+}
+
+# ======================================================================
+# markdown_link
+# ======================================================================
+
+@test "markdown_link: text defaults to the target" {
+  run markdown_link "https://example.test/x"
+
+  assert_success
+  assert_output "[https://example.test/x](https://example.test/x)"
+}
+
+@test "markdown_link: explicit text wins" {
+  run markdown_link "https://example.test/x" "OPS-1"
+
+  assert_success
+  assert_output "[OPS-1](https://example.test/x)"
+}
