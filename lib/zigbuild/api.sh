@@ -16,17 +16,6 @@ ZIGBUILD_DEFAULT_ZIG_VERSION="0.16.0"
 ZIGBUILD_ZIG_BASE_URL="https://ziglang.org/download"
 
 : <<'DOC'
-Installs both Zig and cargo-zigbuild.
-
-  zigbuild_install
-  zigbuild_install "0.16.0"
-DOC
-zigbuild_install() {
-  zigbuild_install_zig "${1:-$ZIGBUILD_DEFAULT_ZIG_VERSION}"
-  zigbuild_install_cargo_zigbuild
-}
-
-: <<'DOC'
 Downloads and extracts a Zig binary release for the host platform.
 Sets ZIG_DIR in the environment and adds it to PATH.
 
@@ -119,15 +108,6 @@ zigbuild_uninstall_zig() {
 }
 
 : <<'DOC'
-Installs cargo-zigbuild via cargo install.
-
-  zigbuild_install_cargo_zigbuild
-DOC
-zigbuild_install_cargo_zigbuild() {
-  rust_cargo_install_locked cargo-zigbuild
-}
-
-: <<'DOC'
 Adds the Rust standard library stub for each target triple via rustup.
 
   zigbuild_add_targets '["x86_64-apple-darwin","aarch64-unknown-linux-gnu"]'
@@ -153,6 +133,8 @@ DOC
 zigbuild_build() {
   __zigbuild_build__triple="$1"
   shift
+
+  rust_assert_cargo_tool cargo-zigbuild || return 1
 
   log "building for ${__zigbuild_build__triple}"
   cargo zigbuild --release --target "$__zigbuild_build__triple" "$@"

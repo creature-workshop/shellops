@@ -25,5 +25,5 @@ jobs:
           restore-keys: |
             rust-engine-
 
-      - run: ./cli/install rustup
+      - run: ./cli/install rustup cargo-tarpaulin
       - run: ./action rust coverage engine

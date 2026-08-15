@@ -36,6 +36,10 @@
           "type": "string",
           "description": "Crate name when it differs from the binary name (cargo channels)."
         },
+        "musl": {
+          "type": "boolean",
+          "description": "Prefer the statically linked musl build on Linux, for crates whose default build needs a newer glibc than the host has (cargo-binstall channel)."
+        },
         "toolchain": {
           "type": "string",
           "description": "Rust toolchain to install and select (rustup channel)."

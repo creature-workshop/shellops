@@ -29,7 +29,7 @@
   script:
     - ./action git config "Blizz" "blizz@kernelle-soft.com"
     - ./action git auth "blizz" "$FORGE_ADMIN_TOKEN"
-    - ./cli/install rustup@nightly
+    - ./cli/install rustup@nightly cargo-fuzz
     - ./action rust fuzz check "$FUZZ_CRATE" "$FUZZ_TARGET"
     - ./action rust fuzz replay "$FUZZ_CRATE" "$FUZZ_TARGET"
     - ./action rust fuzz explore-minutes "$FUZZ_CRATE" "$FUZZ_TARGET" "$FUZZ_DURATION_MINUTES"
