@@ -1,8 +1,10 @@
 #!/bin/sh
-# Markdown document builder for shellops.
+# Markdown documents for shellops.
 #
 # A document is a struct string array of lines; the builder verbs append to it
-# and markdown_render joins it into a single string.
+# and markdown_render joins it into a single string. The prose verbs read in the
+# other direction, measuring rendered markdown by the text a reader actually
+# reads.
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
@@ -133,4 +135,27 @@ markdown_link() {
   __markdown_link__link="$1"
   __markdown_link__text="${2:-$1}"
   echo "[$__markdown_link__text]($__markdown_link__link)"
+}
+
+:<<'DOC'
+Reduces markdown to the prose a reader reads, as one whitespace-normalized line.
+Quoted text, code, and the markup that carries structure rather than meaning are
+dropped, so the result measures what was written rather than how it was
+formatted.
+
+Usage: markdown_prose_text "$markdown"
+DOC
+markdown_prose_text() {
+  printf '%s\n' "$1" | awk -f "$SHELLOPS_DIR/lib/markdown/strip_prose.awk"
+}
+
+:<<'DOC'
+Counts the characters of prose in markdown -- the budget a length limit is
+measured against.
+
+Usage: markdown_prose_len "$markdown"
+DOC
+markdown_prose_len() {
+  __markdown_prose_len__text="$(markdown_prose_text "$1")"
+  printf '%s' "$__markdown_prose_len__text" | wc -m | tr -d ' '
 }
