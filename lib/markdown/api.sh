@@ -2,9 +2,9 @@
 # Markdown documents for shellops.
 #
 # A document is a struct string array of lines; the builder verbs append to it
-# and markdown_render joins it into a single string. The prose verbs read in the
-# other direction, measuring rendered markdown by the text a reader actually
-# reads.
+# and markdown_render joins it into a single string. The reader verbs go the
+# other direction over already-rendered markdown: dropping the parts that are
+# someone else's words, and measuring what is left.
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
@@ -135,6 +135,70 @@ markdown_link() {
   __markdown_link__link="$1"
   __markdown_link__text="${2:-$1}"
   echo "[$__markdown_link__text]($__markdown_link__link)"
+}
+
+:<<'DOC'
+Runs the named lib/markdown awk program over stdin, with lines.awk loaded ahead
+of it so its shared classifications are in scope.
+
+Repeating -f is how awk spells "load this library": there is no include in the
+language, and the one gawk added is an extension mawk rejects. Naming the
+program here keeps that spelling in one place instead of at every call site.
+
+Usage: ... | __markdown__awk strip_code_blocks
+DOC
+__markdown__awk() {
+  awk \
+    -f "$SHELLOPS_DIR/lib/markdown/lines.awk" \
+    -f "$SHELLOPS_DIR/lib/markdown/$1.awk"
+}
+
+:<<'DOC'
+Drops fenced code blocks from stdin, printing the prose around them.
+
+For readers of markdown the rest of this module builds: a fenced block is
+quoted material -- a pasted log, a sample -- so anything scanning a document
+for statements the author is making should not see inside one. Without this,
+an MR whose description quotes a log line reading "Closed OPS-299" is
+indistinguishable from one declaring that closure.
+
+Usage: ... | markdown_strip_code_blocks
+DOC
+markdown_strip_code_blocks() {
+  __markdown__awk strip_code_blocks
+}
+
+:<<'DOC'
+Prints true when stdin opens with a blockquote, false otherwise.
+
+Leading blank lines are looked past, so the question is about the first line
+with anything on it.
+
+The awk program signals by exit status, as a command must; this is the boundary
+where that becomes a value.
+
+Usage: if [ "$(printf '%s\n' "$body" | markdown_has_leading_quote)" = true ]; then
+DOC
+markdown_has_leading_quote() {
+  @succeeds __markdown__awk has_leading_quote
+}
+
+:<<'DOC'
+Drops a leading blockquote from stdin, printing what follows it.
+
+The reader half of the same idea as markdown_strip_code_blocks: quoted text is
+someone else's words. Here it is specifically the quoted parent of a reply,
+which is how a reply is spelled on a forge that has no real reply threads.
+
+Only a leading run of quoted lines is dropped, so a quote the author uses
+mid-thought survives. Blank lines above and below that run go with it, and
+leading blank lines are dropped whether or not a quote follows them -- pair
+this with markdown_has_leading_quote when the distinction matters.
+
+Usage: ... | markdown_strip_leading_quote
+DOC
+markdown_strip_leading_quote() {
+  __markdown__awk strip_leading_quote
 }
 
 :<<'DOC'

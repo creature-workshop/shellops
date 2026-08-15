@@ -26,8 +26,8 @@ functions, which the facade dispatches to as forge_<op>:
   <forge>_list_labels           <forge>_create_label        <forge>_edit_label
   <forge>_list_org_repos        <forge>_get_raw_file
   <forge>_merged_reviews_since  <forge>_default_branch
-  <forge>_change_request_refs   <forge>_current_review
-  <forge>_review_labels
+  <forge>_code_review_refs      <forge>_current_review
+  <forge>_review_labels         <forge>_pushed_range
 
 <forge>_merged_reviews_since "$since" "$branch" returns a JSON array of
 the code reviews merged into <branch> at or after the ISO timestamp <since>,
@@ -50,15 +50,41 @@ not an absence. Call it only where <forge>_current_review named one.
 <forge>_default_branch returns the repository's default branch (the release
 line).
 
-<forge>_change_request_refs "$commit_text" returns the change-request
-numbers (pull/merge request iids) referenced in the given commit-message
-text, one per line, per the forge's own merge/commit reference convention.
+<forge>_code_review_refs "$commit_text" returns the code review numbers
+(pull/merge request iids) referenced in the given commit-message text, one per
+line, per the forge's own merge/commit reference convention.
+
+<forge>_pushed_range returns the commit range the run was triggered for, as
+<before>..<after>, and nothing at all when the runner reports no baseline -- a
+first push, where the pushed-from commit does not exist. Like
+<forge>_current_review, empty is a real answer read through a bare assignment.
+What to read instead of a range that was never pushed is the caller's policy: a
+forge knows what its runner told it and nothing more.
 
 Adaptors source this file so their direct callers (e.g. a CLI pinned to one
 backend) also get the option constructors.
 DOC
 
 import "$SHELLOPS_DIR/lib/manifest/api.sh"
+
+# Both forges spell "there was no previous commit" as an all-zero SHA in the
+# variable they push it through, so the adaptors read it from here.
+__forge_base__NULL_SHA="0000000000000000000000000000000000000000"
+
+:<<'DOC'
+Assembles the range an adaptor read out of its own variables, for adaptors
+implementing <forge>_pushed_range. Prints nothing when <before> is absent or the
+all-zero SHA, which is the contract's "no baseline".
+
+Usage: __forge_base__range "$before" "$after"
+DOC
+__forge_base__range() {
+  if [ -z "$1" ] || [ "$1" = "$__forge_base__NULL_SHA" ]; then
+    return 0
+  fi
+
+  printf '%s..%s\n' "$1" "$2"
+}
 
 :<<'DOC'
 Default release options populated with owner/repo from manifest.json.

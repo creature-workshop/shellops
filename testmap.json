@@ -51,12 +51,40 @@
             ]
           }
         },
+        "forge": {
+          "source": "lib/forge",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/forge.api.bats"
+            ]
+          }
+        },
+        "forgejo": {
+          "source": "lib/forgejo",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/forge.api.bats"
+            ]
+          }
+        },
+        "git": {
+          "source": "lib/git",
+          "full_suite": true,
+          "tests": {
+            "unit": [
+              "test/git.api.bats"
+            ]
+          }
+        },
         "gitlab": {
           "source": "lib/gitlab",
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/gitlab.api.bats"
+              "test/gitlab.api.bats",
+              "test/forge.api.bats"
             ]
           }
         },
@@ -103,6 +131,7 @@
           "full_suite": false,
           "tests": {
             "unit": [
+              "test/linear.refs.bats",
               "test/linear-close-mentioned-issues.bats"
             ]
           }
@@ -118,10 +147,11 @@
         },
         "markdown": {
           "source": "lib/markdown",
-          "full_suite": false,
+          "full_suite": true,
           "tests": {
             "unit": [
-              "test/markdown-prose.bats"
+              "test/markdown-prose.bats",
+              "test/markdown.api.bats"
             ]
           }
         },
@@ -259,6 +289,7 @@
           "test/release-prepare.bats",
           "test/triage.bats",
           "test/linear-prompt-refs.bats",
+          "test/linear-close-mentioned-issues.bats",
           "test/govern-suggest-version.bats"
         ]
       }

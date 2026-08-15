@@ -89,6 +89,41 @@ git_diff_added_name_only() {
 }
 
 :<<'DOC'
+Print the subject and body of every commit in <range>, one after another.
+
+A range git cannot resolve prints nothing rather than failing. The baseline of a
+pushed range can be missing for reasons that are not this caller's problem: a
+force-push that dropped it, or a shallow clone that never fetched it.
+
+Usage: git_commit_text "abc123..def456"
+DOC
+git_commit_text() {
+  git -C "$(__git_api__repo)" log --format='%s%n%b' "$1" 2>/dev/null || true
+}
+
+:<<'DOC'
+Print the range covering the last <depth> commits, as <sha>..HEAD, or nothing
+when the history does not reach back that far.
+
+For callers with no better baseline to work from. Emptiness has to be the answer
+for a young or shallow repository, since HEAD~<depth> would otherwise name a
+commit git cannot resolve and every reader of the range would have to cope.
+
+--verify --quiet is what makes that reliable: a bare `rev-parse HEAD~10` prints
+its own argument back when it cannot resolve it, so the caller gets the string
+"HEAD~10" and a failure at the same time.
+
+Usage: git_recent_range 10
+DOC
+git_recent_range() {
+  __git_recent_range__base="$(git -C "$(__git_api__repo)" rev-parse --verify --quiet "HEAD~${1}" || true)"
+
+  if [ -n "$__git_recent_range__base" ]; then
+    printf '%s..HEAD\n' "$__git_recent_range__base"
+  fi
+}
+
+:<<'DOC'
 Print the first line of path at ref (for shebang checks on deleted files).
 
 Usage: git_show_first_line <ref> <path>

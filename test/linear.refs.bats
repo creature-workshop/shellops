@@ -1,0 +1,368 @@
+#!/usr/bin/env bats
+# Reading issue references out of prose.
+#
+# The closing pattern is ported from GitLab's default issue_closing_pattern, so
+# these double as a record of which spellings that pattern accepts:
+#   https://docs.gitlab.com/administration/issue_closing_pattern/
+#
+# shellcheck disable=SC2030,SC2031
+
+setup() {
+  load helpers/json_setup.bash
+  source "$SHELLOPS_DIR/lib/linear/refs.sh"
+  source "$SHELLOPS_DIR/lib/markdown/api.sh"
+}
+
+# Prints the declared-closed IDs for $1 as compact JSON, fences already stripped
+# the way the action strips them.
+closing() {
+  linear_extract_closing_ids "$(printf '%s\n' "$1" | markdown_strip_code_blocks)" "OPS" | jq -c .
+}
+
+# ======================================================================
+# linear_extract_closing_ids -- the verb
+# ======================================================================
+
+@test "linear_extract_closing_ids: a bare mention declares nothing" {
+  run closing "This is unrelated to OPS-319."
+
+  assert_success
+  assert_output "[]"
+}
+
+@test "linear_extract_closing_ids: every conjugation of every verb family closes" {
+  # Four families times four spellings. GitLab accepts all sixteen, and a
+  # regression in any one of them is silent -- the issue just stays open.
+  for verb in \
+    close closes closed closing \
+    fix fixes fixed fixing \
+    resolve resolves resolved resolving \
+    implement implements implemented implementing
+  do
+    run closing "$verb OPS-1"
+    assert_success
+    assert_output "[\"OPS-1\"]"
+  done
+}
+
+@test "linear_extract_closing_ids: a verb inside a longer word is not a declaration" {
+  # Each of these contains a closing verb as a substring: prefixes/fixes,
+  # discloses/closes, unfixed/fixed, refixing/fixing. Without a word boundary
+  # they all close, and "unfixed OPS-3" closing OPS-3 is the opposite of what
+  # the sentence says.
+  for prose in \
+    "prefixes OPS-1" \
+    "discloses OPS-1" \
+    "unfixed OPS-1" \
+    "refixing OPS-1" \
+    "foreclosed OPS-1"
+  do
+    run closing "$prose"
+    assert_success
+    assert_output "[]"
+  done
+}
+
+@test "linear_extract_closing_ids: an all-caps verb closes" {
+  # Deliberately more generous than upstream, whose [Cc]los only accepts two
+  # spellings. Nobody typing in caps means something different.
+  run closing "CLOSES OPS-4"
+
+  assert_success
+  assert_output '["OPS-4"]'
+}
+
+@test "linear_extract_closing_ids: a lowercase reference is normalized" {
+  run closing "fixes ops-298"
+
+  assert_success
+  assert_output '["OPS-298"]'
+}
+
+@test "linear_extract_closing_ids: a branch name is not a declaration" {
+  run closing "Rebased onto fix/ops-312-attach-testmap before merging."
+
+  assert_success
+  assert_output "[]"
+}
+
+# ======================================================================
+# linear_extract_closing_ids -- the reference chain
+# ======================================================================
+
+@test "linear_extract_closing_ids: a chain of references all close" {
+  run closing "Closes OPS-1, OPS-2 and OPS-3"
+
+  assert_success
+  assert_output '["OPS-1","OPS-2","OPS-3"]'
+}
+
+@test "linear_extract_closing_ids: an Oxford comma does not break the chain" {
+  # ", and" is the form upstream's separator allows and an earlier version of
+  # ours did not, silently dropping every reference after the comma.
+  run closing "Closes OPS-1, and OPS-2"
+
+  assert_success
+  assert_output '["OPS-1","OPS-2"]'
+}
+
+@test "linear_extract_closing_ids: whitespace alone chains references" {
+  run closing "Closes OPS-1 OPS-2"
+
+  assert_success
+  assert_output '["OPS-1","OPS-2"]'
+}
+
+@test "linear_extract_closing_ids: a chain stops at the first non-reference" {
+  run closing "Closes OPS-1, then we should look at OPS-99"
+
+  assert_success
+  assert_output '["OPS-1"]'
+}
+
+@test "linear_extract_closing_ids: a colon and an issue filler word are tolerated" {
+  run closing "Closes: issue OPS-7"
+
+  assert_success
+  assert_output '["OPS-7"]'
+}
+
+@test "linear_extract_closing_ids: a markdown-linked reference still closes" {
+  run closing "Closes [OPS-1](https://linear.app/example/issue/OPS-1)"
+
+  assert_success
+  assert_output '["OPS-1"]'
+}
+
+@test "linear_extract_closing_ids: a chain of linked references closes every one" {
+  # An earlier version stepped over the "[" but not the "](url)" after it, so a
+  # clause ended at the first link and every reference past it was dropped. The
+  # linkifier turns bare chains into exactly this shape, which would have made
+  # it change what an author's own sentence meant.
+  run closing "Closes [OPS-1](https://x/issue/OPS-1) and [OPS-2](https://x/issue/OPS-2)"
+
+  assert_success
+  assert_output '["OPS-1","OPS-2"]'
+}
+
+@test "linear_extract_closing_ids: linked and bare references chain together" {
+  run closing "Closes OPS-1, [OPS-2](https://x/issue/OPS-2), and OPS-3"
+
+  assert_success
+  assert_output '["OPS-1","OPS-2","OPS-3"]'
+}
+
+@test "linear_extract_closing_ids: a linked reference closes what its text names" {
+  # A hand-written link whose halves disagree closes the reference the author
+  # wrote, not the one the target happens to spell. The URL is plumbing.
+  run closing "Closes [OPS-1](https://x/issue/OPS-99)"
+
+  assert_success
+  assert_output '["OPS-1"]'
+}
+
+@test "linear_extract_closing_ids: a reference only in a link target closes nothing" {
+  # Prose link text means the verb is not followed by a reference at all, so
+  # there is no declaration -- the issue is merely mentioned.
+  run closing "Closes [the auth bug](https://x/issue/OPS-42)"
+
+  assert_success
+  assert_output "[]"
+}
+
+@test "linear_extract_closing_ids: a bulleted list takes linked references" {
+  run closing "Closes:
+- [OPS-1](https://x/issue/OPS-1)
+- [OPS-2](https://x/issue/OPS-2)"
+
+  assert_success
+  assert_output '["OPS-1","OPS-2"]'
+}
+
+# ======================================================================
+# linear_extract_closing_ids -- bulleted lists
+# ======================================================================
+
+@test "linear_extract_closing_ids: a bulleted list closes every item" {
+  run closing "Closes:
+- OPS-1
+- OPS-2"
+
+  assert_success
+  assert_output '["OPS-1","OPS-2"]'
+}
+
+@test "linear_extract_closing_ids: every closing verb opens a bulleted list" {
+  # The normalizer shares its verb set with the inline matcher, so these come
+  # for free -- and a test is what keeps them free.
+  for verb in Closes Fixes Resolves Implements; do
+    run closing "$verb:
+- OPS-1
+- OPS-2"
+    assert_success
+    assert_output '["OPS-1","OPS-2"]'
+  done
+}
+
+@test "linear_extract_closing_ids: a bulleted Relates list closes nothing" {
+  # "Relates" is not a closing verb, and it is what an author writes precisely
+  # when they want the link without the state change.
+  run closing "Relates:
+- OPS-1
+- OPS-2"
+
+  assert_success
+  assert_output "[]"
+}
+
+@test "linear_extract_closing_ids: a blank line between opener and list is tolerated" {
+  run closing "Closes:
+
+- OPS-1
+- OPS-2"
+
+  assert_success
+  assert_output '["OPS-1","OPS-2"]'
+}
+
+@test "linear_extract_closing_ids: asterisk and plus bullets work too" {
+  run closing "Closes:
+* OPS-1
++ OPS-2"
+
+  assert_success
+  assert_output '["OPS-1","OPS-2"]'
+}
+
+@test "linear_extract_closing_ids: the first non-bullet line ends the list" {
+  run closing "Closes:
+
+- OPS-1
+
+## Test plan
+
+Relates to OPS-99"
+
+  assert_success
+  assert_output '["OPS-1"]'
+}
+
+@test "linear_extract_closing_ids: only the leading reference in a bullet closes" {
+  run closing "Closes:
+- OPS-1 (supersedes OPS-2)"
+
+  assert_success
+  assert_output '["OPS-1"]'
+}
+
+@test "linear_extract_closing_ids: prose ending in a colon opens no list" {
+  run closing "This changes what the parser closes:
+- OPS-77"
+
+  assert_success
+  assert_output "[]"
+}
+
+# ======================================================================
+# linear_extract_mentioned_ids
+# ======================================================================
+
+@test "linear_extract_mentioned_ids: reports declared and undeclared alike" {
+  run linear_extract_mentioned_ids "Closes OPS-1. Also see OPS-2." "OPS"
+
+  assert_success
+  assert_output --partial "OPS-1"
+  assert_output --partial "OPS-2"
+}
+
+@test "linear_extract_mentioned_ids: sees a reference the list normalizer drops" {
+  # Normalization keeps only a bullet's leading token, so the tail would vanish
+  # if this read normalized text.
+  run linear_extract_mentioned_ids "Closes:
+- OPS-1 (supersedes OPS-2)" "OPS"
+
+  assert_success
+  assert_output --partial "OPS-2"
+}
+
+@test "linear_extract_mentioned_ids: de-duplicates and canonicalizes case" {
+  run linear_extract_mentioned_ids "OPS-1 ops-1 OPS-1" "OPS"
+
+  assert_success
+  assert_output '["OPS-1"]'
+}
+
+# ======================================================================
+# linear_extract_refs_only_ids
+#
+# The one place a bare reference declares a closure, which is what makes
+# answering linear/prompt-refs with "OPS-1" work.
+# ======================================================================
+
+@test "linear_extract_refs_only_ids: a lone reference declares itself" {
+  run linear_extract_refs_only_ids "OPS-320" "OPS"
+
+  assert_success
+  assert_output '["OPS-320"]'
+}
+
+@test "linear_extract_refs_only_ids: several references with separators declare all" {
+  run linear_extract_refs_only_ids "OPS-1, OPS-2 and OPS-3" "OPS"
+
+  assert_success
+  assert_output '["OPS-1","OPS-2","OPS-3"]'
+}
+
+@test "linear_extract_refs_only_ids: surrounding whitespace is not content" {
+  run linear_extract_refs_only_ids "
+  OPS-1
+" "OPS"
+
+  assert_success
+  assert_output '["OPS-1"]'
+}
+
+@test "linear_extract_refs_only_ids: a lowercase reference is normalized" {
+  run linear_extract_refs_only_ids "ops-7" "OPS"
+
+  assert_success
+  assert_output '["OPS-7"]'
+}
+
+@test "linear_extract_refs_only_ids: prose around a reference declares nothing" {
+  # The whole point of the rule: a sentence naming an issue is not an answer to
+  # "which issues does this close", however short the sentence is.
+  for prose in \
+    "we should revisit OPS-1 later" \
+    "OPS-1 is done" \
+    "see OPS-1" \
+    "OPS-1?"
+  do
+    run linear_extract_refs_only_ids "$prose" "OPS"
+    assert_success
+    assert_output "[]"
+  done
+}
+
+@test "linear_extract_refs_only_ids: text with no reference declares nothing" {
+  run linear_extract_refs_only_ids "looks good to me" "OPS"
+
+  assert_success
+  assert_output "[]"
+}
+
+@test "linear_extract_refs_only_ids: empty text declares nothing" {
+  # Guards the degenerate case: with no references, there is no residue either,
+  # so a naive check would call an empty comment a declaration.
+  run linear_extract_refs_only_ids "" "OPS"
+
+  assert_success
+  assert_output "[]"
+}
+
+@test "linear_extract_refs_only_ids: another team's reference is not ours" {
+  run linear_extract_refs_only_ids "BLIZZ-1" "OPS"
+
+  assert_success
+  assert_output "[]"
+}

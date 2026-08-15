@@ -18,11 +18,11 @@ function note(line, msg) {
 
 # True when LINE closes the open heredoc. A plain heredoc closes on a line equal
 # to the terminator word; the <<- form additionally allows leading tabs.
-function closes_heredoc(line,   trimmed) {
+function closes_heredoc(line, __trimmed) {
   if (dashed) {
-    trimmed = line
-    sub(/^\t+/, "", trimmed)
-    return (trimmed == term)
+    __trimmed = line
+    sub(/^\t+/, "", __trimmed)
+    return (__trimmed == term)
   }
   return (line == term)
 }
@@ -30,14 +30,14 @@ function closes_heredoc(line,   trimmed) {
 # Records the heredoc opened on LINE, if any, and returns 1. Recognizes
 # `<< WORD`, `<<-WORD`, and the quoted `<<'WORD'` / `<<"WORD"` forms; here-
 # strings (<<<) and arithmetic shifts (`<< 2`) are not heredocs and return 0.
-function opens_heredoc(line,   rest) {
+function opens_heredoc(line, __rest) {
   if (line ~ /<<</) return 0
   if (line !~ /<<-?[ \t]*["']?[A-Za-z_]/) return 0
 
   dashed = (line ~ /<<-/)
-  rest = line
-  sub(/^.*<<-?[ \t]*["']?/, "", rest)
-  match(rest, /[A-Za-z_][A-Za-z0-9_]*/)
-  term = substr(rest, 1, RLENGTH)
+  __rest = line
+  sub(/^.*<<-?[ \t]*["']?/, "", __rest)
+  match(__rest, /[A-Za-z_][A-Za-z0-9_]*/)
+  term = substr(__rest, 1, RLENGTH)
   return 1
 }
