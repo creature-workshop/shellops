@@ -16,6 +16,9 @@ graphql_request wraps it in $(...)); a pure in-memory queue would replay the
 first response in every subshell.
 
 Method + URL lines are appended to a log for assertions via http_mock_request_log.
+Request bodies go to a second log, one compact line each, read with
+http_mock_body_log -- the two logs stay in step, so line N of one belongs to
+line N of the other.
 
 http_get and http_post delegate to http_request, so the mock intercepts
 them automatically. Parameters $3–$4 match the real http_request (body,
@@ -26,16 +29,20 @@ DOC
 __http_mock__ROOT=""
 export __http_mock__QUEUE_FILE=""
 export __http_mock__REQUEST_LOG=""
+export __http_mock__BODY_LOG=""
 
 function http_mock_reset() {
   rm -rf "${__http_mock__ROOT:-}"
   __http_mock__ROOT="$(mktemp -d)"
   __http_mock__QUEUE_FILE="$__http_mock__ROOT/queue"
   __http_mock__REQUEST_LOG="$__http_mock__ROOT/requests.log"
+  __http_mock__BODY_LOG="$__http_mock__ROOT/bodies.log"
   export __http_mock__QUEUE_FILE
   export __http_mock__REQUEST_LOG
+  export __http_mock__BODY_LOG
   : > "$__http_mock__QUEUE_FILE"
   : > "$__http_mock__REQUEST_LOG"
+  : > "$__http_mock__BODY_LOG"
 }
 
 function http_mock_enqueue() {
@@ -64,11 +71,18 @@ function http_mock_request_log() {
   cat "$__http_mock__REQUEST_LOG"
 }
 
+function http_mock_body_log() {
+  cat "$__http_mock__BODY_LOG"
+}
+
 function __http_mock__dispatch() {
-  local method="$1" url="$2"
+  local method="$1" url="$2" body="${3:-}"
   local first rest
 
   printf '%s\n' "$method $url" >> "$__http_mock__REQUEST_LOG"
+  # One line per request so the two logs stay index-aligned; a body that is not
+  # valid JSON is logged as-is with newlines squeezed out.
+  printf '%s\n' "$(jq -c . <<< "$body" 2>/dev/null || printf '%s' "$body" | tr -d '\n')" >> "$__http_mock__BODY_LOG"
 
   if [[ ! -s "$__http_mock__QUEUE_FILE" ]]; then
     error "http_mock: empty queue (unexpected $method $url)"

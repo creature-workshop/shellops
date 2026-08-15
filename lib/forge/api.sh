@@ -133,10 +133,12 @@ forge_create_release()      { "${__forge_api__BACKEND}_create_release" "$@"; }
 forge_upload_artifact()     { "${__forge_api__BACKEND}_upload_artifact" "$@"; }
 forge_get_pull_request()    { "${__forge_api__BACKEND}_get_pull_request" "$@"; }
 forge_create_pull_request() { "${__forge_api__BACKEND}_create_pull_request" "$@"; }
+forge_update_pull_request() { "${__forge_api__BACKEND}_update_pull_request" "$@"; }
 forge_list_comments()       { "${__forge_api__BACKEND}_list_comments" "$@"; }
 forge_create_comment()      { "${__forge_api__BACKEND}_create_comment" "$@"; }
 forge_list_pr_comments()    { "${__forge_api__BACKEND}_list_pr_comments" "$@"; }
 forge_create_pr_comment()   { "${__forge_api__BACKEND}_create_pr_comment" "$@"; }
+forge_update_pr_comment()   { "${__forge_api__BACKEND}_update_pr_comment" "$@"; }
 forge_list_labels()         { "${__forge_api__BACKEND}_list_labels" "$@"; }
 forge_create_label()        { "${__forge_api__BACKEND}_create_label" "$@"; }
 forge_edit_label()          { "${__forge_api__BACKEND}_edit_label" "$@"; }

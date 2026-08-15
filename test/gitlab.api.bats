@@ -213,6 +213,103 @@ setup() {
 }
 
 # ==========================================================================
+# gitlab_update_pr_comment / gitlab_update_pull_request (REST)
+# ==========================================================================
+
+@test "gitlab_update_pr_comment: PUTs the new body to the note endpoint" {
+  http_mock_enqueue '{"id":4070}'
+
+  run gitlab_update_pr_comment '{"pr_number":"7","comment_id":"4070","token":"gl-xxx"}' 'rewritten'
+  assert_success
+
+  run http_mock_request_log
+  assert_output --partial "PUT"
+  assert_output --partial "/merge_requests/7/notes/4070"
+}
+
+@test "gitlab_update_pr_comment: sends the body as a JSON body field" {
+  http_mock_enqueue '{"id":4070}'
+
+  run gitlab_update_pr_comment '{"pr_number":"7","comment_id":"4070","token":"gl-xxx"}' 'rewritten'
+  assert_success
+
+  run http_mock_body_log
+  assert_output '{"body":"rewritten"}'
+}
+
+@test "gitlab_update_pr_comment: resolves a subgroup-aware endpoint" {
+  http_mock_enqueue '{}'
+  export CI_PROJECT_PATH="group/sub/repo"
+
+  run gitlab_update_pr_comment '{"pr_number":"7","comment_id":"1","token":"gl-xxx"}' 'x'
+  assert_success
+
+  run http_mock_request_log
+  assert_output --partial "projects/group%2Fsub%2Frepo/merge_requests/7/notes/1"
+}
+
+@test "gitlab_update_pr_comment: refuses a missing comment_id" {
+  run gitlab_update_pr_comment '{"pr_number":"7","token":"gl-xxx"}' 'x'
+  assert_failure
+  assert_output --partial "missing comment_id"
+}
+
+@test "gitlab_update_pr_comment: refuses a missing pr_number" {
+  run gitlab_update_pr_comment '{"comment_id":"1","token":"gl-xxx"}' 'x'
+  assert_failure
+  assert_output --partial "missing pr_number"
+}
+
+@test "gitlab_update_pull_request: PUTs to the merge-request endpoint" {
+  http_mock_enqueue '{"iid":7}'
+
+  run gitlab_update_pull_request '{"pr_number":"7","body":"new description","token":"gl-xxx"}'
+  assert_success
+
+  run http_mock_request_log
+  assert_output --partial "PUT"
+  assert_output --partial "/merge_requests/7"
+}
+
+@test "gitlab_update_pull_request: maps body onto GitLab's description field" {
+  http_mock_enqueue '{"iid":7}'
+
+  run gitlab_update_pull_request '{"pr_number":"7","body":"new description","token":"gl-xxx"}'
+  assert_success
+
+  run http_mock_body_log
+  assert_output '{"description":"new description"}'
+}
+
+@test "gitlab_update_pull_request: an empty title is left out, not cleared" {
+  http_mock_enqueue '{"iid":7}'
+
+  # forge_new_pull_request_options pre-fills title with "", so a
+  # description-only update must not blank the real title.
+  run gitlab_update_pull_request '{"pr_number":"7","title":"","body":"desc","token":"gl-xxx"}'
+  assert_success
+
+  run http_mock_body_log
+  assert_output '{"description":"desc"}'
+}
+
+@test "gitlab_update_pull_request: sends title and description together" {
+  http_mock_enqueue '{"iid":7}'
+
+  run gitlab_update_pull_request '{"pr_number":"7","title":"t","body":"d","token":"gl-xxx"}'
+  assert_success
+
+  run http_mock_body_log
+  assert_output '{"title":"t","description":"d"}'
+}
+
+@test "gitlab_update_pull_request: refuses an update with no fields" {
+  run gitlab_update_pull_request '{"pr_number":"7","title":"","body":"","token":"gl-xxx"}'
+  assert_failure
+  assert_output --partial "nothing to update"
+}
+
+# ==========================================================================
 # Label CRUD (REST)
 # ==========================================================================
 
@@ -321,6 +418,11 @@ setup() {
   run http_mock_request_log
   assert_output --partial "PUT"
   assert_output --partial "/labels/42"
+
+  # Pins the payload through http_put, which replaced a hand-rolled
+  # http_request "PUT" here.
+  run http_mock_body_log
+  assert_output --partial '"color":"#aabbcc"'
 }
 
 # ==========================================================================

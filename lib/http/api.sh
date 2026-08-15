@@ -76,6 +76,24 @@ http_post() {
 }
 
 :<<'DOC'
+Convenience wrapper for PUT requests. Sets Content-Type to
+application/json unless options.content_type overrides it.
+
+Usage:
+  http_put "$url" "$json_body" '{"auth":"Bearer x"}'
+DOC
+http_put() {
+  __http_put__body="${2:-}"
+  __http_put__options="${3:-}"
+  [ -n "$__http_put__options" ] || __http_put__options="$(@obj)"
+
+  __http_put__content_type="$(@get "$__http_put__options" '.content_type' 'application/json')"
+  __http_put__options="$(@set "$__http_put__options" '.content_type' "$__http_put__content_type")"
+
+  http_request "PUT" "$1" "$__http_put__body" "$__http_put__options"
+}
+
+:<<'DOC'
 Convenience wrapper for PATCH requests. Sets Content-Type to
 application/json unless options.content_type overrides it.
 

@@ -1,10 +1,11 @@
 #!/usr/bin/env bats
-# Covers the forge facade's reading of comments: whether one is a reply, and
-# what its author actually wrote.
+# Covers the forge facade: what it reads out of a comment, what it reports about
+# the range a run was triggered for, and that every dispatcher reaches a real
+# implementation on both backends.
 #
-# The two backends answer the reply question from different evidence -- GitLab
-# from the thread a note belongs to, Forgejo from the convention of quoting what
-# you are answering -- so almost every case below is asserted against both.
+# The backends answer the reply question from different evidence -- GitLab from
+# the thread a note belongs to, Forgejo from the convention of quoting what you
+# are answering -- so almost every reading case below is asserted against both.
 #
 # The facade resolves its backend once at import time from SHELLOPS_FORGE, so
 # each case imports it in a child shell with that variable already set.
@@ -27,6 +28,90 @@ EOF
 # A comment whose body is the given lines, as the backends hand it to us.
 comment() {
   jq -cn --arg body "$(printf '%s\n' "$@")" '{body: $body}'
+}
+
+# Imports the facade with SHELLOPS_FORGE=$1 and prints the method + URL of every
+# request $2 makes, against a stubbed transport.
+dispatch_log() {
+  env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE="$1" \
+    bash -euo pipefail <<EOF
+source "\$SHELLOPS_DIR/.envrc"
+import "\$SHELLOPS_DIR/lib/forge/api.sh"
+source "\$SHELLOPS_DIR/lib/http/api.sh"
+source "\$TEST_DIR/helpers/http_mock.bash"
+http_mock_reset
+
+http_mock_enqueue '{}'
+$2
+
+http_mock_request_log
+EOF
+}
+
+# Shared owner/repo/token plus the ids each writer addresses. Built with @obj
+# so a case that needs a different field @set's it rather than reserializing.
+gitlab_comment_opts() {
+  @obj \
+    '.owner' 'a' \
+    '.repo' 'b' \
+    '.pr_number' '7' \
+    '.comment_id' '4070' \
+    '.token' 'x'
+}
+
+forgejo_comment_opts() {
+  @obj \
+    '.owner' 'a' \
+    '.repo' 'b' \
+    '.comment_id' '4070' \
+    '.token' 'x'
+}
+
+gitlab_review_opts() {
+  @obj \
+    '.owner' 'a' \
+    '.repo' 'b' \
+    '.pr_number' '7' \
+    '.body' 'd' \
+    '.token' 'x'
+}
+
+forgejo_review_opts() {
+  @obj \
+    '.owner' 'a' \
+    '.repo' 'b' \
+    '.pr_number' '42' \
+    '.body' 'd' \
+    '.token' 'x'
+}
+
+# Prints "complete" when every forge_* dispatcher has a gitlab_* and forgejo_*
+# implementation. A dispatcher is one line forwarding to the backend; matching
+# that shape keeps the facade's own helpers out of the list.
+dispatch_surface() {
+  env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
+source "$SHELLOPS_DIR/.envrc"
+
+dispatchers() {
+  grep -oE '^forge_[a-z_]+\(\)[[:space:]]*\{[[:space:]]*"\$\{__forge_api__BACKEND\}_[a-z_]+"' \
+    "$SHELLOPS_DIR/lib/forge/api.sh" \
+    | sed 's/^forge_//; s/().*//'
+}
+
+ops="$(dispatchers)"
+[ -n "$ops" ] || { echo "no dispatchers matched -- has the facade's shape changed?"; exit 1; }
+
+missing=""
+for backend in gitlab forgejo; do
+  for op in $ops; do
+    grep -qE "^${backend}_${op}\(\)" "$SHELLOPS_DIR/lib/${backend}/api.sh" \
+      || missing="$missing ${backend}_${op}"
+  done
+done
+
+[ -z "$missing" ] || { echo "missing:$missing"; exit 1; }
+echo "complete"
+EOF
 }
 
 # ======================================================================
@@ -207,4 +292,51 @@ ABC-1' '{type: "DiscussionNote", body: $b}')'"
 
   assert_success
   assert_output ""
+}
+
+# ======================================================================
+# The update writers, and the dispatch surface as a whole
+# ======================================================================
+
+@test "forge_update_pr_comment: dispatches to the gitlab backend" {
+  run dispatch_log gitlab \
+    "forge_update_pr_comment '$(gitlab_comment_opts)' 'new' >/dev/null"
+
+  assert_success
+  assert_output --partial "PUT"
+  assert_output --partial "/merge_requests/7/notes/4070"
+}
+
+@test "forge_update_pr_comment: dispatches to the forgejo backend" {
+  run dispatch_log forgejo \
+    "forge_update_pr_comment '$(forgejo_comment_opts)' 'new' >/dev/null"
+
+  assert_success
+  assert_output --partial "PATCH"
+  assert_output --partial "/repos/a/b/issues/comments/4070"
+}
+
+@test "forge_update_pull_request: dispatches to the gitlab backend" {
+  run dispatch_log gitlab \
+    "forge_update_pull_request '$(gitlab_review_opts)' >/dev/null"
+
+  assert_success
+  assert_output --partial "PUT"
+  assert_output --partial "/merge_requests/7"
+}
+
+@test "forge_update_pull_request: dispatches to the forgejo backend" {
+  run dispatch_log forgejo \
+    "forge_update_pull_request '$(forgejo_review_opts)' >/dev/null"
+
+  assert_success
+  assert_output --partial "PATCH"
+  assert_output --partial "/repos/a/b/pulls/42"
+}
+
+@test "forge facade: every dispatcher has an implementation on both backends" {
+  run dispatch_surface
+
+  assert_success
+  assert_output "complete"
 }

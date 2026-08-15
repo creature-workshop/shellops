@@ -65,3 +65,46 @@ EOF
   assert_success
   assert_output "$(printf '%s\n' 'GET https://a.test/x' 'POST https://b.test/y')"
 }
+
+@test "http_mock: body_log records one line per request, aligned with request_log" {
+  http_mock_enqueue '{}'
+  http_mock_enqueue '{}'
+
+  http_get "https://a.test/x" '{"auth":"Bearer x"}'
+  http_put "https://b.test/y" '{"k":1}' '{"auth":"Bearer z"}'
+
+  run http_mock_body_log
+  assert_success
+  assert_output "$(printf '%s\n' '' '{"k":1}')"
+}
+
+@test "http_put: sends PUT with the given body" {
+  http_mock_enqueue '{"ok":true}'
+
+  run http_put "https://a.test/thing" '{"description":"new"}' '{"auth":"Bearer x"}'
+  assert_success
+  assert_output '{"ok":true}'
+}
+
+@test "http_put: defaults Content-Type to application/json" {
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
+source "$SHELLOPS_DIR/.envrc"
+source "$SHELLOPS_DIR/lib/http/api.sh"
+
+# Shadow http_request to report what the wrapper decided, rather than send it.
+http_request() { @get "$4" '.content_type'; }
+
+http_put "https://a.test/thing" '{}' '{"auth":"Bearer x"}'
+http_put "https://a.test/thing" '{}' '{"auth":"Bearer x","content_type":"text/plain"}'
+EOF
+  assert_success
+  assert_output "$(printf '%s\n' 'application/json' 'text/plain')"
+}
+
+@test "http_put: tolerates omitted options" {
+  http_mock_enqueue '{"ok":true}'
+
+  run http_put "https://a.test/thing" '{}'
+  assert_success
+  assert_output '{"ok":true}'
+}
