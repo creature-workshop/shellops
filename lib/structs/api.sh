@@ -232,6 +232,30 @@ DOC
 }
 
 :<<'DOC'
+Succeeds when <value> is the struct boolean true.
+
+Only that spelling matches. Shell-truthy stand-ins (1, yes, TRUE) fail, as do
+false, empty, and null.
+
+Usage: if @is_true "$flag"; then ...
+DOC
+@is_true() {
+  [ "$1" = true ]
+}
+
+:<<'DOC'
+Succeeds when <value> is the struct boolean false.
+
+Only that spelling matches. Shell-falsey stand-ins (0, empty, null) fail, as
+does true.
+
+Usage: if @is_false "$flag"; then ...
+DOC
+@is_false() {
+  [ "$1" = false ]
+}
+
+:<<'DOC'
 Prints the struct boolean for whether <command> succeeded.
 
 The bridge for predicates whose answer arrives as an exit status, which per

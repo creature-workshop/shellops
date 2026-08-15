@@ -46,7 +46,7 @@ jobs:
           echo "SHELLOPS_DIR=$(pwd)" >> $GITHUB_ENV
 
       - name: setup-rust
-        run: ./cli/install rustup@nightly
+        run: ./cli/install rustup@nightly cargo-fuzz
 
       - name: check-fuzz-target
         run: ./action rust fuzz check engine/parser lexer
@@ -84,7 +84,7 @@ jobs:
           echo "SHELLOPS_DIR=$(pwd)" >> $GITHUB_ENV
 
       - name: setup-rust
-        run: ./cli/install rustup@nightly
+        run: ./cli/install rustup@nightly cargo-fuzz
 
       - name: check-fuzz-target
         run: ./action rust fuzz check engine/parser parser
@@ -139,7 +139,7 @@ jobs:
         run: ./action git auth "blizz" "${{ secrets.BLIZZ_TOKEN }}"
 
       - name: setup-rust
-        run: ./cli/install rustup@nightly
+        run: ./cli/install rustup@nightly cargo-fuzz
 
       - name: check-fuzz-target
         run: ./action rust fuzz check engine/parser lexer
@@ -200,7 +200,7 @@ jobs:
         run: ./action git auth "blizz" "${{ secrets.BLIZZ_TOKEN }}"
 
       - name: setup-rust
-        run: ./cli/install rustup@nightly
+        run: ./cli/install rustup@nightly cargo-fuzz
 
       - name: check-fuzz-target
         run: ./action rust fuzz check engine/parser parser

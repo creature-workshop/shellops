@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 
+import "$SHELLOPS_DIR/lib/xplat/api.sh"
+
 : <<'DOC'
 Channel plugin for installing Rust crates with `cargo binstall`.
 
@@ -7,6 +9,7 @@ Requirements:
   version   crate version to install
   crate     optional crate name override
   args      optional extra arguments passed to `cargo binstall`
+  musl      optional; prefer the statically linked musl build on Linux
 DOC
 
 function __cargo_binstall__install() {
@@ -22,8 +25,35 @@ function __cargo_binstall__install() {
     args=""
   fi
 
+  if __cargo_binstall__wants_musl "$requirements"; then
+    args="$args --target $(__cargo_binstall__musl_target)"
+  fi
+
   # shellcheck disable=SC2086
   cargo binstall -y $args "${crate}@${version}"
+}
+
+: <<'DOC'
+Succeeds when the entry asks for the statically linked musl build.
+DOC
+function __cargo_binstall__wants_musl() {
+  local musl default
+  default="$(@false)"
+  musl="$(@get "$1" '.musl' "$default")"
+  @is_true "$musl"
+}
+
+: <<'DOC'
+Target triple for the host's statically linked musl build.
+
+A crate's default (gnu) artifact is built against whatever glibc its release
+runner had, so it can refuse to start on an older distro -- cargo-tarpaulin's
+0.35.4 gnu build needs GLIBC 2.38 and dies on Ubuntu 22.04's 2.35. The musl
+build is static and runs anywhere. Derived from the host arch rather than
+hardcoded, so aarch64 machines resolve their own artifact.
+DOC
+function __cargo_binstall__musl_target() {
+  xplat_target_triple "$(xplat_arch_uname)" "unknown" "linux" "musl"
 }
 
 function __cargo_binstall__uninstall() {

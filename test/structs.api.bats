@@ -451,6 +451,48 @@ setup() {
   assert_equal "$(@typeof "$(@false)")" 'boolean'
 }
 
+@test "@is_true: the struct true succeeds" {
+  run @is_true "$(@true)"
+  assert_success
+}
+
+@test "@is_true: false, empty, and null fail" {
+  run @is_true "$(@false)"
+  assert_failure
+  run @is_true ""
+  assert_failure
+  run @is_true "null"
+  assert_failure
+}
+
+@test "@is_true: truthy stand-ins fail" {
+  run @is_true 1
+  assert_failure
+  run @is_true yes
+  assert_failure
+  run @is_true TRUE
+  assert_failure
+}
+
+@test "@is_false: the struct false succeeds" {
+  run @is_false "$(@false)"
+  assert_success
+}
+
+@test "@is_false: true fails" {
+  run @is_false "$(@true)"
+  assert_failure
+}
+
+@test "@is_false: falsey stand-ins fail" {
+  run @is_false 0
+  assert_failure
+  run @is_false ""
+  assert_failure
+  run @is_false "null"
+  assert_failure
+}
+
 @test "@succeeds: a command that exits zero is true" {
   run @succeeds [ alpha = alpha ]
   assert_success

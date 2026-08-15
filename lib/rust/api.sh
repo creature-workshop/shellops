@@ -7,7 +7,9 @@ import "$SHELLOPS_DIR/lib/self/api.sh"
 Rust project automation API.
 
 Provides rustup setup helpers plus common Cargo checks used by CI jobs and
-repository scripts.
+repository scripts. Cargo tooling (tarpaulin, cargo-fuzz, cargo-audit) is
+pinned in ops.lock and provisioned by `ops install`; this API only asserts
+that it is present.
 DOC
 
 # ── Toolchain setup ──────────────────────────────────────────────────
@@ -123,9 +125,8 @@ rust_test_workspace() {
 
 rust_coverage_workspace() {
   __rust_coverage_workspace__threshold="${1:-90}"
-  __rust_coverage_workspace__tarpaulin_version="${RUST_TARPAULIN_VERSION:-0.35.4}"
 
-  rust_cargo_install_locked cargo-tarpaulin "$__rust_coverage_workspace__tarpaulin_version"
+  rust_assert_cargo_tool cargo-tarpaulin || return 1
   cargo tarpaulin --engine llvm --workspace --no-default-features --locked --branch --fail-under "$__rust_coverage_workspace__threshold" --out xml
 }
 
@@ -133,7 +134,7 @@ rust_fuzz_check() {
   __rust_fuzz_check__project_dir="${1:?usage: rust_fuzz_check <project-dir> <target>}"
   __rust_fuzz_check__target="${2:?usage: rust_fuzz_check <project-dir> <target>}"
 
-  rust_install_cargo_fuzz
+  rust_assert_cargo_tool cargo-fuzz || return 1
   (
     cd "$__rust_fuzz_check__project_dir" || exit
     cargo +nightly fuzz check "$__rust_fuzz_check__target"
@@ -144,7 +145,7 @@ rust_fuzz_replay() {
   __rust_fuzz_replay__project_dir="${1:?usage: rust_fuzz_replay <project-dir> <target>}"
   __rust_fuzz_replay__target="${2:?usage: rust_fuzz_replay <project-dir> <target>}"
 
-  rust_install_cargo_fuzz
+  rust_assert_cargo_tool cargo-fuzz || return 1
   (
     cd "$__rust_fuzz_replay__project_dir" || exit
     cargo +nightly fuzz run "$__rust_fuzz_replay__target" -- -runs=0
@@ -157,7 +158,7 @@ rust_fuzz_explore() {
   __rust_fuzz_explore__seconds="${3:?usage: rust_fuzz_explore <project-dir> <target> <seconds>}"
 
   rust_fuzz_validate_positive_integer "$__rust_fuzz_explore__seconds" "seconds"
-  rust_install_cargo_fuzz
+  rust_assert_cargo_tool cargo-fuzz || return 1
   (
     cd "$__rust_fuzz_explore__project_dir" || exit
     mkdir -p "fuzz/artifacts/$__rust_fuzz_explore__target" "fuzz/corpus/$__rust_fuzz_explore__target"
@@ -202,69 +203,41 @@ rust_fuzz_validate_positive_integer() {
   fi
 }
 
-rust_install_cargo_fuzz() {
-  if rust_cargo_tool_installed cargo-fuzz; then
-    return 0
-  fi
-
-  # Install unlocked, unlike our other cargo tools. cargo-fuzz's published
-  # Cargo.lock pins rustix 0.36.5, which no longer compiles on current nightly:
-  # it gates internal `rustc_*` attributes behind a `rustc_attrs` cfg probe that
-  # newer rustc rejects ("attributes starting with `rustc` are reserved"). The
-  # cargo-fuzz manifest itself already allows a current rustix; only the bundled
-  # lockfile held it back. Resolving fresh (no --locked) picks an up-to-date
-  # rustix that builds cleanly. Pinning an older nightly to match the stale lock
-  # isn't an option -- the fuzz jobs intentionally track nightly.
-  #
-  # Release-profile LTO has segfaulted building cargo tools on CI runners.
-  CARGO_PROFILE_RELEASE_LTO=false cargo install cargo-fuzz
-}
-
 rust_audit() {
+  rust_assert_cargo_tool cargo-audit || return 1
   cargo audit
 }
 
-rust_cargo_install_locked() {
-  __rust_cargo_install_locked__crate="${1:?usage: rust_cargo_install_locked <crate> [version]}"
-  __rust_cargo_install_locked__version="${2:-}"
+: <<'DOC'
+Asserts that a cargo tool is available. Returns 1 with a hint pointing at the
+ops.lock entry that provisions it if it is missing.
 
-  if rust_cargo_tool_installed "$__rust_cargo_install_locked__crate" "$__rust_cargo_install_locked__version"; then
+Cargo tools are pinned in ops.lock and installed by `ops install`, the same as
+every other tool in every other ecosystem. Building them on demand from inside
+an action puts an unrelated dependency tree on the critical path of the job
+that needs it, and hides the pin from the lockfile that is supposed to own it.
+
+  rust_assert_cargo_tool cargo-tarpaulin
+DOC
+rust_assert_cargo_tool() {
+  __rust_assert_cargo_tool__crate="${1:?usage: rust_assert_cargo_tool <crate>}"
+
+  if command -v "$__rust_assert_cargo_tool__crate" >/dev/null 2>&1; then
     return 0
   fi
 
-  set -- install "$__rust_cargo_install_locked__crate" --locked
-  if [ -n "$__rust_cargo_install_locked__version" ]; then
-    set -- "$@" --version "$__rust_cargo_install_locked__version"
-  fi
-
-  # Release-profile LTO has segfaulted while building coverage tools on CI runners.
-  CARGO_PROFILE_RELEASE_LTO=false cargo "$@"
-}
-
-rust_cargo_tool_installed() {
-  __rust_cargo_tool_installed__crate="${1:?usage: rust_cargo_tool_installed <crate> [version]}"
-  __rust_cargo_tool_installed__version="${2:-}"
-  __rust_cargo_tool_installed__bin="${CARGO_HOME:-$HOME/.cargo}/bin/$__rust_cargo_tool_installed__crate"
-
-  if [ -x "$__rust_cargo_tool_installed__bin" ]; then
-    __rust__cargo_tool_matches_version "$__rust_cargo_tool_installed__bin" "$__rust_cargo_tool_installed__version"
-    return
-  fi
-
-  if command -v "$__rust_cargo_tool_installed__crate" >/dev/null 2>&1; then
-    __rust__cargo_tool_matches_version "$__rust_cargo_tool_installed__crate" "$__rust_cargo_tool_installed__version"
-    return
-  fi
-
+  error "$__rust_assert_cargo_tool__crate is not installed"
+  hint "Provision it with: shell/ops install $__rust_assert_cargo_tool__crate"
+  hint ""
+  hint "To pin your own version, add it to your ops.lock:"
+  hint ""
+  hint '  "cargo-binstall": {'
+  hint "    \"$__rust_assert_cargo_tool__crate\": {"
+  hint '      "version": "<version>",'
+  hint '      "args": "--disable-strategies compile"'
+  hint '    }'
+  hint '  }'
   return 1
-}
-
-__rust__cargo_tool_matches_version() {
-  if [ -z "${2:-}" ]; then
-    return 0
-  fi
-
-  "$1" --version 2>/dev/null | grep -q "$2"
 }
 
 : <<'DOC'

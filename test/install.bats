@@ -356,6 +356,72 @@ write_lockfile() {
 }
 
 # ==========================================================================
+# cargo-binstall channel
+# ==========================================================================
+
+@test "cargo_binstall: installs the pinned version of the crate" {
+  function cargo() { echo "cargo $*"; }
+
+  run __cargo_binstall__install cargo-tarpaulin "$(@obj '.version' '0.35.4')"
+  assert_success
+  assert_output --partial "cargo-tarpaulin@0.35.4"
+}
+
+@test "cargo_binstall: targets musl when the entry asks for it" {
+  function cargo() { echo "cargo $*"; }
+
+  run __cargo_binstall__install cargo-tarpaulin "$(@obj \
+    '.version' '0.35.4' \
+    '.musl'    "$(@true)"
+  )"
+  assert_success
+  assert_output --partial "--target $(uname -m)-unknown-linux-musl"
+}
+
+@test "cargo_binstall: leaves the target alone by default" {
+  function cargo() { echo "cargo $*"; }
+
+  run __cargo_binstall__install cargo-audit "$(@obj '.version' '0.22.2')"
+  assert_success
+  refute_output --partial "--target"
+}
+
+@test "cargo_binstall: leaves the target alone when musl is false" {
+  function cargo() { echo "cargo $*"; }
+
+  run __cargo_binstall__install cargo-audit "$(@obj \
+    '.version' '0.22.2' \
+    '.musl'    "$(@false)"
+  )"
+  assert_success
+  refute_output --partial "--target"
+}
+
+@test "cargo_binstall: keeps explicit args alongside the musl target" {
+  function cargo() { echo "cargo $*"; }
+
+  run __cargo_binstall__install cargo-fuzz "$(@obj \
+    '.version' '0.13.2' \
+    '.args'    '--disable-strategies compile' \
+    '.musl'    "$(@true)"
+  )"
+  assert_success
+  assert_output --partial "--disable-strategies compile"
+  assert_output --partial "--target $(uname -m)-unknown-linux-musl"
+}
+
+@test "cargo_binstall: honours a crate name override" {
+  function cargo() { echo "cargo $*"; }
+
+  run __cargo_binstall__install some-binary "$(@obj \
+    '.version' '1.2.3' \
+    '.crate'   'some-crate'
+  )"
+  assert_success
+  assert_output --partial "some-crate@1.2.3"
+}
+
+# ==========================================================================
 # shell rc helpers
 # ==========================================================================
 

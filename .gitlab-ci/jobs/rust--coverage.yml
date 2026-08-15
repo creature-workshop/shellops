@@ -7,5 +7,6 @@
   stage: validation
   needs: []
   script:
+    - ./cli/install cargo-tarpaulin
     - ./action rust coverage engine
   coverage: '/^Total coverage: \d+\.\d+%/'

@@ -165,6 +165,15 @@
             ]
           }
         },
+        "rust": {
+          "source": "lib/rust",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/rust.api.bats"
+            ]
+          }
+        },
         "string": {
           "source": "lib/string",
           "full_suite": false,
@@ -316,7 +325,12 @@
       "source": "builtins"
     },
     "channels": {
-      "source": "plugins/channels"
+      "source": "plugins/channels",
+      "tests": {
+        "unit": [
+          "test/install.bats"
+        ]
+      }
     },
     "tools": {
       "source": "plugins/tools"
