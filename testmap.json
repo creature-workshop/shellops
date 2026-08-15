@@ -116,6 +116,15 @@
             ]
           }
         },
+        "markdown": {
+          "source": "lib/markdown",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/markdown-prose.bats"
+            ]
+          }
+        },
         "releases": {
           "source": "lib/releases",
           "full_suite": false,
