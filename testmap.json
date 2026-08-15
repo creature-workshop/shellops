@@ -53,7 +53,7 @@
         },
         "forge": {
           "source": "lib/forge",
-          "full_suite": false,
+          "full_suite": true,
           "tests": {
             "unit": [
               "test/forge.api.bats"
@@ -62,9 +62,10 @@
         },
         "forgejo": {
           "source": "lib/forgejo",
-          "full_suite": false,
+          "full_suite": true,
           "tests": {
             "unit": [
+              "test/forgejo.api.bats",
               "test/forge.api.bats"
             ]
           }

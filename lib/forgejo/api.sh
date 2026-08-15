@@ -24,6 +24,8 @@ __forgejo_api__PULL_REQUEST_ENDPOINT="/api/v1/repos/:owner:/:repo:/pulls/:pr_num
 __forgejo_api__LABELS_ENDPOINT="/api/v1/repos/:owner:/:repo:/labels"
 __forgejo_api__LABEL_ENDPOINT="/api/v1/repos/:owner:/:repo:/labels/:label_id:"
 __forgejo_api__ISSUE_COMMENTS_ENDPOINT="/api/v1/repos/:owner:/:repo:/issues/:issue_number:/comments"
+# Comments are addressed repo-wide, not under their issue, once you have the id.
+__forgejo_api__ISSUE_COMMENT_ENDPOINT="/api/v1/repos/:owner:/:repo:/issues/comments/:comment_id:"
 __forgejo_api__COMMENT_PAGE_LIMIT=50
 __forgejo_api__ORG_REPOS_ENDPOINT="/api/v1/orgs/:org:/repos"
 __forgejo_api__RAW_FILE_ENDPOINT="/api/v1/repos/:owner:/:repo:/raw/:filepath:"
@@ -111,6 +113,36 @@ __forgejo_api__pull_request_endpoint() {
 
 __forgejo_api__pull_request_body() {
   @dump "$1" '{title,head,base,body,assignees,labels} | with_entries(select(.value != "" and .value != null))'
+}
+
+:<<'DOC'
+The title and body a caller asked to change, as Forgejo's REST fields. An empty
+field is omitted so a PATCH never blanks one it was not given.
+DOC
+__forgejo_api__pull_request_update_body() {
+  __forgejo_api__pull_request_update_body__title="$(@get "$1" '.title')"
+  __forgejo_api__pull_request_update_body__body="$(@get "$1" '.body')"
+  __forgejo_api__pull_request_update_body__out="$(@obj)"
+
+  if @defined "$__forgejo_api__pull_request_update_body__title"; then
+    __forgejo_api__pull_request_update_body__out="$(
+      @set \
+        "$__forgejo_api__pull_request_update_body__out" \
+        '.title' \
+        "$__forgejo_api__pull_request_update_body__title"
+    )"
+  fi
+
+  if @defined "$__forgejo_api__pull_request_update_body__body"; then
+    __forgejo_api__pull_request_update_body__out="$(
+      @set \
+        "$__forgejo_api__pull_request_update_body__out" \
+        '.body' \
+        "$__forgejo_api__pull_request_update_body__body"
+    )"
+  fi
+
+  printf '%s\n' "$__forgejo_api__pull_request_update_body__out"
 }
 
 :<<'DOC'
@@ -470,6 +502,69 @@ Usage: forgejo_comment_is_reply "$comment"
 DOC
 forgejo_comment_is_reply() {
   printf '%s\n' "$(@get "$1" '.body' '')" | markdown_has_leading_quote
+}
+
+:<<'DOC'
+Replaces the body of an existing comment on a pull request.
+
+Usage: forgejo_update_pr_comment "$options" "$body"
+
+  options must include .comment_id and .token. Forgejo addresses a comment by
+  its own id, so no pull-request number is needed.
+DOC
+forgejo_update_pr_comment() {
+  __forgejo_update_pr_comment__options="$(__forgejo_api__normalize_pr_options "$1")"
+  __forgejo_update_pr_comment__token="$(__forgejo_api__validate_token "$__forgejo_update_pr_comment__options")" || return 1
+
+  if ! @defined "$(@get "$__forgejo_update_pr_comment__options" '.comment_id')"; then
+    error "forgejo_update_pr_comment: missing comment_id"
+    return 1
+  fi
+
+  __forgejo_update_pr_comment__endpoint="$(__forgejo_api__render_endpoint \
+    "$__forgejo_api__ISSUE_COMMENT_ENDPOINT" "$__forgejo_update_pr_comment__options")"
+  __forgejo_update_pr_comment__http_opts="$(__forgejo_api__http_opts "$__forgejo_update_pr_comment__token")"
+
+  http_patch \
+    "$__forgejo_update_pr_comment__endpoint" \
+    "$(@set "$(@obj)" '.body' "$2")" \
+    "$__forgejo_update_pr_comment__http_opts"
+}
+
+:<<'DOC'
+Updates a pull request's title, description, or both.
+
+Usage: forgejo_update_pull_request "$options"
+
+  options must include .pr_number and .token, plus at least one of .title and
+  .body.
+
+An empty field means "leave this alone", not "clear it", matching
+forgejo_create_pull_request's own body filter and keeping a description-only
+update from blanking the title that forge_new_pull_request_options pre-filled
+with "".
+DOC
+forgejo_update_pull_request() {
+  __forgejo_update_pull_request__options="$(__forgejo_api__normalize_pr_options "$1")"
+  __forgejo_update_pull_request__token="$(__forgejo_api__validate_token "$__forgejo_update_pull_request__options")" || return 1
+
+  __forgejo_update_pull_request__endpoint="$(__forgejo_api__pull_request_endpoint \
+    "$__forgejo_update_pull_request__options")" || return 1
+
+  __forgejo_update_pull_request__body="$(
+    __forgejo_api__pull_request_update_body "$__forgejo_update_pull_request__options"
+  )"
+  if [ "$(@len "$(@keys "$__forgejo_update_pull_request__body")")" -eq 0 ]; then
+    error "forgejo_update_pull_request: nothing to update (expected title or body)"
+    return 1
+  fi
+
+  __forgejo_update_pull_request__http_opts="$(__forgejo_api__http_opts "$__forgejo_update_pull_request__token")"
+
+  http_patch \
+    "$__forgejo_update_pull_request__endpoint" \
+    "$__forgejo_update_pull_request__body" \
+    "$__forgejo_update_pull_request__http_opts"
 }
 
 :<<'DOC'

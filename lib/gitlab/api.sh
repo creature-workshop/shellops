@@ -714,9 +714,7 @@ gitlab_edit_label() {
   fi
 
   __gitlab_edit_label__body="$(__gitlab_api__normalize_label_body "$2")"
-  # GitLab labels API uses PUT, not PATCH. http/api.sh doesn't expose
-  # an http_put wrapper yet, so we drop down to http_request directly.
-  http_request "PUT" "$__gitlab_edit_label__endpoint" "$__gitlab_edit_label__body" "$(@set "$__gitlab_edit_label__http_opts" '.content_type' 'application/json')"
+  http_put "$__gitlab_edit_label__endpoint" "$__gitlab_edit_label__body" "$__gitlab_edit_label__http_opts"
 }
 
 __gitlab_api__normalize_label_body() {
@@ -1034,4 +1032,109 @@ gitlab_comment_is_reply() {
 
 gitlab_create_pr_comment() {
   gitlab_create_mr_comment "$(__gitlab_api__normalize_pr_options "$1")" "$2"
+}
+
+:<<'DOC'
+Replaces the body of an existing note on a merge request.
+
+Usage: gitlab_update_pr_comment "$options" "$body"
+
+  options must include .pr_number (MR iid), .comment_id, and .token.
+DOC
+gitlab_update_pr_comment() {
+  __gitlab_update_pr_comment__options="$(__gitlab_api__normalize_pr_options "$1")"
+  __gitlab_update_pr_comment__token="$(__gitlab_api__validate_token "$__gitlab_update_pr_comment__options")" || return 1
+
+  __gitlab_update_pr_comment__iid="$(@get "$__gitlab_update_pr_comment__options" '.pr_number')"
+  if ! @defined "$__gitlab_update_pr_comment__iid"; then
+    error "gitlab_update_pr_comment: missing pr_number (MR iid)"
+    return 1
+  fi
+
+  __gitlab_update_pr_comment__note_id="$(@get "$__gitlab_update_pr_comment__options" '.comment_id')"
+  if ! @defined "$__gitlab_update_pr_comment__note_id"; then
+    error "gitlab_update_pr_comment: missing comment_id (note id)"
+    return 1
+  fi
+
+  # Subgroup-aware project id (CI_PROJECT_PATH -> remote -> manifest).
+  __gitlab_update_pr_comment__project_id="$(__gitlab_api__project_id "$__gitlab_update_pr_comment__options")" || return 1
+  __gitlab_update_pr_comment__endpoint="$(gitlab_api_base)/api/v4/projects/${__gitlab_update_pr_comment__project_id}/merge_requests/${__gitlab_update_pr_comment__iid}/notes/${__gitlab_update_pr_comment__note_id}"
+  __gitlab_update_pr_comment__http_opts="$(__gitlab_api__http_opts "$__gitlab_update_pr_comment__token")"
+
+  http_put \
+    "$__gitlab_update_pr_comment__endpoint" \
+    "$(@set "$(@obj)" '.body' "$2")" \
+    "$__gitlab_update_pr_comment__http_opts"
+}
+
+:<<'DOC'
+Maps the adaptor-neutral {title, body} onto GitLab's REST field names, dropping
+whatever the caller left out so a PUT never blanks a field it was not given.
+
+Usage: __gitlab_api__merge_request_update_body "$options"
+DOC
+__gitlab_api__merge_request_update_body() {
+  __gitlab_api__merge_request_update_body__title="$(@get "$1" '.title')"
+  __gitlab_api__merge_request_update_body__body="$(@get "$1" '.body')"
+  __gitlab_api__merge_request_update_body__out="$(@obj)"
+
+  if @defined "$__gitlab_api__merge_request_update_body__title"; then
+    __gitlab_api__merge_request_update_body__out="$(
+      @set \
+        "$__gitlab_api__merge_request_update_body__out" \
+        '.title' \
+        "$__gitlab_api__merge_request_update_body__title"
+    )"
+  fi
+
+  if @defined "$__gitlab_api__merge_request_update_body__body"; then
+    __gitlab_api__merge_request_update_body__out="$(
+      @set \
+        "$__gitlab_api__merge_request_update_body__out" \
+        '.description' \
+        "$__gitlab_api__merge_request_update_body__body"
+    )"
+  fi
+
+  printf '%s\n' "$__gitlab_api__merge_request_update_body__out"
+}
+
+:<<'DOC'
+Updates a merge request's title, description, or both.
+
+Usage: gitlab_update_pull_request "$options"
+
+  options must include .pr_number (MR iid) and .token, plus at least one of
+  .title and .body.
+
+An empty field means "leave this alone", not "clear it", because
+forge_new_pull_request_options pre-fills both with "" -- so updating only the
+description would otherwise blank the title. Clearing a field is therefore not
+expressible here, which no caller has wanted.
+DOC
+gitlab_update_pull_request() {
+  __gitlab_update_pull_request__options="$(__gitlab_api__normalize_pr_options "$1")"
+  __gitlab_update_pull_request__token="$(__gitlab_api__validate_token "$__gitlab_update_pull_request__options")" || return 1
+
+  __gitlab_update_pull_request__iid="$(@get "$__gitlab_update_pull_request__options" '.pr_number')"
+  if ! @defined "$__gitlab_update_pull_request__iid"; then
+    error "gitlab_update_pull_request: missing pr_number (MR iid)"
+    return 1
+  fi
+
+  __gitlab_update_pull_request__body="$(__gitlab_api__merge_request_update_body "$__gitlab_update_pull_request__options")"
+  if [ "$(@len "$(@keys "$__gitlab_update_pull_request__body")")" -eq 0 ]; then
+    error "gitlab_update_pull_request: nothing to update (expected title or body)"
+    return 1
+  fi
+
+  __gitlab_update_pull_request__project_id="$(__gitlab_api__project_id "$__gitlab_update_pull_request__options")" || return 1
+  __gitlab_update_pull_request__endpoint="$(gitlab_api_base)/api/v4/projects/${__gitlab_update_pull_request__project_id}/merge_requests/${__gitlab_update_pull_request__iid}"
+  __gitlab_update_pull_request__http_opts="$(__gitlab_api__http_opts "$__gitlab_update_pull_request__token")"
+
+  http_put \
+    "$__gitlab_update_pull_request__endpoint" \
+    "$__gitlab_update_pull_request__body" \
+    "$__gitlab_update_pull_request__http_opts"
 }
