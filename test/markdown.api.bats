@@ -9,55 +9,99 @@ setup() {
 # Feeds its arguments as lines through the stripper. A function rather than
 # `bash -c`, which would lose the sourced definition.
 stripped() {
-  printf '%s\n' "$@" | markdown_strip_code_blocks
+  printf '%s\n' "$@" | markdown_strip_code
 }
 
 # ======================================================================
-# markdown_strip_code_blocks
+# markdown_strip_code
 # ======================================================================
 
-@test "markdown_strip_code_blocks: drops a fenced block and its fences" {
+@test "markdown_strip_code: drops a fenced block and its fences" {
   run stripped 'before' '```' 'inside' '```' 'after'
 
   assert_success
   assert_output "$(printf '%s\n' 'before' 'after')"
 }
 
-@test "markdown_strip_code_blocks: keeps prose when there is no fence" {
+@test "markdown_strip_code: keeps prose when there is no fence" {
   run stripped 'just' 'prose'
 
   assert_success
   assert_output "$(printf '%s\n' 'just' 'prose')"
 }
 
-@test "markdown_strip_code_blocks: a tagged fence is still a fence" {
+@test "markdown_strip_code: a tagged fence is still a fence" {
   run stripped 'before' '```sh' 'echo hi' '```' 'after'
 
   assert_success
   assert_output "$(printf '%s\n' 'before' 'after')"
 }
 
-@test "markdown_strip_code_blocks: an indented fence is still a fence" {
+@test "markdown_strip_code: an indented fence is still a fence" {
   run stripped 'before' '  ```' 'inside' '  ```' 'after'
 
   assert_success
   assert_output "$(printf '%s\n' 'before' 'after')"
 }
 
-@test "markdown_strip_code_blocks: two blocks both go" {
+@test "markdown_strip_code: two blocks both go" {
   run stripped 'a' '```' 'x' '```' 'b' '```' 'y' '```' 'c'
 
   assert_success
   assert_output "$(printf '%s\n' 'a' 'b' 'c')"
 }
 
-@test "markdown_strip_code_blocks: an unterminated fence swallows the rest" {
+@test "markdown_strip_code: an unterminated fence swallows the rest" {
   # Matches how every markdown renderer treats it, so what we scan agrees with
   # what the author sees.
   run stripped 'before' '```' 'inside' 'still inside'
 
   assert_success
   assert_output "before"
+}
+
+@test "markdown_strip_code: a tilde fence is still a fence" {
+  run stripped 'before' '~~~' 'inside' '~~~' 'after'
+
+  assert_success
+  assert_output "$(printf '%s\n' 'before' 'after')"
+}
+
+@test "markdown_strip_code: a shorter fence inside a longer one is content" {
+  # The block holds until its own run is repeated, so a document showing a fence
+  # as a sample does not end early on it.
+  run stripped 'before' '````' '```' 'inside' '````' 'after'
+
+  assert_success
+  assert_output "$(printf '%s\n' 'before' 'after')"
+}
+
+@test "markdown_strip_code: an inline span goes, and the prose around it stays" {
+  run stripped "the \`Closes OPS-1\` example"
+
+  assert_success
+  assert_output "the  example"
+}
+
+@test "markdown_strip_code: a span closes on a run of equal length" {
+  run stripped "a \`\`code with \` tick\`\` b"
+
+  assert_success
+  assert_output "a  b"
+}
+
+@test "markdown_strip_code: text after an unmatched backtick stays" {
+  run stripped "a \` stray tick b"
+
+  assert_success
+  assert_output "a  stray tick b"
+}
+
+@test "markdown_strip_code: a declaration outside a span survives one inside it" {
+  run stripped "write \`Closes OPS-1\` to declare it. Closes OPS-2."
+
+  assert_success
+  assert_output "write  to declare it. Closes OPS-2."
 }
 
 # ======================================================================

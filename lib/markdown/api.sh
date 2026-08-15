@@ -145,7 +145,7 @@ Repeating -f is how awk spells "load this library": there is no include in the
 language, and the one gawk added is an extension mawk rejects. Naming the
 program here keeps that spelling in one place instead of at every call site.
 
-Usage: ... | __markdown__awk strip_code_blocks
+Usage: ... | __markdown__awk strip_code
 DOC
 __markdown__awk() {
   awk \
@@ -154,18 +154,24 @@ __markdown__awk() {
 }
 
 :<<'DOC'
-Drops fenced code blocks from stdin, printing the prose around them.
+Drops code from stdin -- fenced blocks and inline backtick spans alike --
+printing the prose around it.
 
-For readers of markdown the rest of this module builds: a fenced block is
-quoted material -- a pasted log, a sample -- so anything scanning a document
-for statements the author is making should not see inside one. Without this,
-an MR whose description quotes a log line reading "Closed OPS-299" is
+For readers of markdown the rest of this module builds: code is quoted material,
+a pasted log or a sample of syntax, so anything scanning a document for
+statements its author is making should not see inside it. An MR whose
+description quotes a log line reading "Closed OPS-299" is otherwise
 indistinguishable from one declaring that closure.
 
-Usage: ... | markdown_strip_code_blocks
+Spans count for the same reason, and learning that cost three issues: review
+comments explaining this matcher wrote `Closes OPS-1` as an example, and the
+merge closed OPS-1. A span is how anyone writes syntax they are talking about
+rather than using.
+
+Usage: ... | markdown_strip_code
 DOC
-markdown_strip_code_blocks() {
-  __markdown__awk strip_code_blocks
+markdown_strip_code() {
+  __markdown__awk strip_code
 }
 
 :<<'DOC'
@@ -186,7 +192,7 @@ markdown_has_leading_quote() {
 :<<'DOC'
 Drops a leading blockquote from stdin, printing what follows it.
 
-The reader half of the same idea as markdown_strip_code_blocks: quoted text is
+The reader half of the same idea as markdown_strip_code: quoted text is
 someone else's words. Here it is specifically the quoted parent of a reply,
 which is how a reply is spelled on a forge that has no real reply threads.
 
@@ -210,7 +216,7 @@ formatted.
 Usage: markdown_prose_text "$markdown"
 DOC
 markdown_prose_text() {
-  printf '%s\n' "$1" | awk -f "$SHELLOPS_DIR/lib/markdown/strip_prose.awk"
+  printf '%s\n' "$1" | __markdown__awk strip_prose
 }
 
 :<<'DOC'

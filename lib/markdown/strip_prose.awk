@@ -7,7 +7,8 @@
 #
 # Code is free in whichever notation carries it -- a fence, a backtick span, or a
 # <pre> or <code> container -- so that reaching for HTML neither adds cost nor
-# escapes it.
+# escapes it. The fence and span readers come from lines.awk, shared with the
+# program that strips code for a reader of declarations.
 
 # Removes HTML comments from s, opening or closing the multi-line comment state
 # as the delimiters demand. A comment that opens without closing swallows the
@@ -29,28 +30,6 @@ function strip_html_comments(s,   at, rest, closes_at) {
     s = substr(s, 1, at - 1) substr(rest, closes_at + 3)
   }
   return s
-}
-
-# True when s is a code fence, toggling the fence state as a side effect. A
-# closing fence must repeat the opening character at least as many times, so a
-# ~~~ line inside a ``` block reads as content rather than a terminator.
-function is_code_fence(s,   fence, ch, run) {
-  if (!match(s, /^[ \t]*(```|~~~)/)) return 0
-
-  fence = s
-  sub(/^[ \t]*/, "", fence)
-  ch = substr(fence, 1, 1)
-  run = 0
-  while (substr(fence, run + 1, 1) == ch) run++
-
-  if (!in_fence) {
-    in_fence = 1
-    fence_char = ch
-    fence_run = run
-    return 1
-  }
-  if (ch == fence_char && run >= fence_run) in_fence = 0
-  return 1
 }
 
 # Position of the earliest <pre> or <code> opener in s, recording which tag opens
@@ -120,28 +99,6 @@ function is_dropped_line(s) {
   if (match(s, /^[ \t]*(---+|===+|\*\*\*+|___+)[ \t]*$/)) return 1
   if (match(s, /^[ \t|:-]+$/) && index(s, "|") > 0) return 1
   return 0
-}
-
-# Removes inline code spans from s. A run of backticks closes on a run of equal
-# length, matching how markdown lets `` ` `` hold a literal backtick. An unclosed
-# run is treated as stray punctuation and its text is kept.
-function strip_code_spans(s,   kept, at, rest, run, delim, body, closes_at) {
-  kept = ""
-  while ((at = index(s, "`")) > 0) {
-    kept = kept substr(s, 1, at - 1)
-    rest = substr(s, at)
-    run = 0
-    while (substr(rest, run + 1, 1) == "`") run++
-    delim = substr(rest, 1, run)
-    body = substr(rest, run + 1)
-    closes_at = index(body, delim)
-    if (closes_at == 0) {
-      s = body
-      break
-    }
-    s = substr(body, closes_at + run)
-  }
-  return kept s
 }
 
 # Reduces s to the text a reader sees: images vanish, links and reference links
