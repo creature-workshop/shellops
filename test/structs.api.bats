@@ -1841,6 +1841,95 @@ SCHEMA
 }
 
 # ==========================================================================
+# @validate: full error reporting
+# ==========================================================================
+
+@test "@validate: reports every error in one pass" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"object","required":["name","age"],"additionalProperties":false,
+ "properties":{"name":{"type":"string"},"age":{"type":"number"},
+ "tags":{"type":"array","items":{"type":"string"}}}}
+SCHEMA
+
+  run @validate '{"name":42,"tags":["a",7],"bonus":true}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_output --partial "\$: missing required field 'age'"
+  assert_output --partial '$.name: expected string, got number'
+  assert_output --partial '$.tags[1]: expected string, got number'
+  assert_output --partial "\$: unexpected property 'bonus'"
+  __validate_teardown
+}
+
+@test "@validate: required lists every missing field, in schema order" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"object","required":["alpha","beta","gamma"]}
+SCHEMA
+
+  run @validate '{"beta":1}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_line --index 0 "\$: missing required field 'alpha'"
+  assert_line --index 1 "\$: missing required field 'gamma'"
+  [ "${#lines[@]}" -eq 2 ]
+  __validate_teardown
+}
+
+@test "@validate: additionalProperties false lists every unexpected property" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"object","additionalProperties":false,"properties":{"known":{"type":"string"}}}
+SCHEMA
+
+  run @validate '{"known":"ok","one":1,"two":2}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_line --index 0 "\$: unexpected property 'one'"
+  assert_line --index 1 "\$: unexpected property 'two'"
+  [ "${#lines[@]}" -eq 2 ]
+  __validate_teardown
+}
+
+@test "@validate: errors nested under a property carry their own path" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"object","properties":{"meta":{"type":"object","required":["a","b"]}}}
+SCHEMA
+
+  run @validate '{"meta":{}}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_line --index 0 "\$.meta: missing required field 'a'"
+  assert_line --index 1 "\$.meta: missing required field 'b'"
+  [ "${#lines[@]}" -eq 2 ]
+  __validate_teardown
+}
+
+@test "@validate: identical errors from allOf branches are reported once" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"allOf":[{"type":"object","required":["id"]},{"type":"object","required":["id"]}]}
+SCHEMA
+
+  run @validate '{}' "$SCHEMA_DIR/s.json"
+  assert_failure
+  assert_line --index 0 "\$: missing required field 'id'"
+  [ "${#lines[@]}" -eq 1 ]
+  __validate_teardown
+}
+
+@test "@validate: a valid value still reports nothing" {
+  __validate_setup
+  cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
+{"type":"object","required":["a","b"],"additionalProperties":false,
+ "properties":{"a":{"type":"string"},"b":{"type":"number"}}}
+SCHEMA
+
+  run @validate '{"a":"x","b":1}' "$SCHEMA_DIR/s.json"
+  assert_success
+  assert_output ''
+  __validate_teardown
+}
+
+# ==========================================================================
 # @load
 # ==========================================================================
 

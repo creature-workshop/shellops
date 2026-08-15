@@ -1143,7 +1143,9 @@ __structs__ref_documents() {
 :<<'DOC'
 Validates a struct value against a JSON Schema file. Cross-document $refs in
 the schema resolve against files relative to the schema file's directory.
-Returns 0 on success, 1 on failure with diagnostic on stderr.
+Returns 0 on success, 1 on failure with every validation error on stderr, one
+per line, so a malformed value can be fixed in one pass rather than one
+error at a time.
 
 Usage: @validate "$struct" "$schema_file"
 DOC
