@@ -60,6 +60,22 @@ stripped() {
   assert_output "before"
 }
 
+@test "markdown_strip_code_blocks: a tilde fence is still a fence" {
+  run stripped 'before' '~~~' 'inside' '~~~' 'after'
+
+  assert_success
+  assert_output "$(printf '%s\n' 'before' 'after')"
+}
+
+@test "markdown_strip_code_blocks: a shorter fence inside a longer one is content" {
+  # The block holds until its own run is repeated, so a document showing a fence
+  # as a sample does not end early on it.
+  run stripped 'before' '````' '```' 'inside' '````' 'after'
+
+  assert_success
+  assert_output "$(printf '%s\n' 'before' 'after')"
+}
+
 # ======================================================================
 # markdown_has_leading_quote / markdown_strip_leading_quote
 # ======================================================================

@@ -210,7 +210,7 @@ formatted.
 Usage: markdown_prose_text "$markdown"
 DOC
 markdown_prose_text() {
-  printf '%s\n' "$1" | awk -f "$SHELLOPS_DIR/lib/markdown/strip_prose.awk"
+  printf '%s\n' "$1" | __markdown__awk strip_prose
 }
 
 :<<'DOC'

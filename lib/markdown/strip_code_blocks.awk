@@ -6,5 +6,6 @@
 # every markdown implementation, so treating the tail as prose would disagree
 # with what the author sees.
 
-is_fence($0) { fenced = !fenced; next }
-!fenced      { print }
+is_code_fence($0) { next }
+in_fence          { next }
+{ print }
