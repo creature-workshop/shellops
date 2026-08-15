@@ -2,9 +2,10 @@
 # backend.
 #
 # This module is the single home for working WITH JSON Schema documents:
-# `jsonschema_errors` validates a value against a schema, and
+# `jsonschema_errors` validates a value against a schema,
+# `jsonschema_error_report` renders what it collected for human consumption, and
 # `jsonschema_discriminated_union` builds a schema (a tagged-union type) from a
-# set of typed branch fragments. Both are reached by external filters and the
+# set of typed branch fragments. All are reached by external filters and the
 # backend alike via `include "jsonschema"` (the `-L <dir>/jq` search path).
 #
 # `jsonschema_errors` walks a value against a schema and returns an array of
@@ -12,7 +13,8 @@
 # Collecting errors rather than halting on the first is what makes the
 # composition keywords (allOf/anyOf/oneOf/not) and `$ref` expressible: a
 # candidate subschema can be probed for validity simply by asking whether the
-# errors it produces are empty.
+# errors it produces are empty. Every keyword reports each offending item it
+# finds, so a value with several problems yields several errors in one pass.
 #
 # The validator targets the draft 2020-12 subset listed below. In particular,
 # `$ref` is evaluated alongside its sibling keywords (2019-09+ semantics, not
@@ -236,8 +238,7 @@ def jsonschema_ctx_errors($schema; $ctx; path):
   def check_required:
     if ($schema | has("required") | not) then [] else
       ($schema.required - keys) as $missing
-      | if ($missing | length) == 0 then []
-        else err("missing required field '\($missing[0])'") end
+      | [ $missing[] | err("missing required field '\(.)'")[] ]
     end;
 
   def check_properties:
@@ -268,8 +269,7 @@ def jsonschema_ctx_errors($schema; $ctx; path):
     if ($schema | has("additionalProperties") | not) then [] else
       . as $obj | ($obj | extra_keys) as $extra
       | if $schema.additionalProperties == false then
-          if ($extra | length) == 0 then []
-          else err("unexpected property '\($extra[0])'") end
+          [ $extra[] | err("unexpected property '\(.)'")[] ]
         elif ($schema.additionalProperties | type) == "object" then
           [ $extra[] as $k
             | ($obj[$k] | jsonschema_ctx_errors($schema.additionalProperties; $ctx + {seen: []}; "\(path).\($k)"))[] ]
@@ -360,6 +360,19 @@ def jsonschema_errors($schema; $root; path; $docs):
 # Single-document validation: cross-document refs are unresolvable errors.
 def jsonschema_errors($schema; $root; path):
   jsonschema_errors($schema; $root; path; {});
+
+# Duplicate-free array keeping first-seen order. jq's `unique` sorts, which
+# would scatter the error list's instance-path grouping.
+def jsonschema_ordered_unique:
+  reduce .[] as $item ([]; if index($item) then . else . + [$item] end);
+
+# Renders a collected error array as the report a caller writes to stderr: one
+# error per line, in traversal order, which already walks the value depth-first
+# and so groups errors by instance path. Exact duplicates are dropped because
+# `allOf` branches failing the same way at the same location repeat a line
+# verbatim.
+def jsonschema_error_report:
+  jsonschema_ordered_unique | join("\n") + "\n";
 
 # jsonschema_discriminated_union($discriminator; $branches)
 #
