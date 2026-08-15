@@ -166,7 +166,7 @@ config_allow_tabs() {
 }
 
 read_config_array() {
-  __read_config_array__items="$(@get "$LINT_CONFIG" "$1" '[]')"
+  __read_config_array__items="$(@get "$LINT_CONFIG" "$1" "$(@arr)")"
   @join "$__read_config_array__items" "$__cli__NL"
 }
 

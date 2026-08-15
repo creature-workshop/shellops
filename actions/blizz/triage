@@ -100,7 +100,7 @@ main() {
   __main__team_map="$(build_repo_team_map "$__main__repos" "$__main__teams")"
   __main__issues="$(collect_issues "$__main__linear_options" "$__main__team_map")"
 
-  __main__ctx="$(@set '{}' \
+  __main__ctx="$(@obj \
     '.repos'       "$__main__repos" \
     '.base_labels' "$__main__base_labels" \
     '.label_map'   "$__main__label_map" \
@@ -173,7 +173,7 @@ discover_repos() {
   __discover_repos__repos="$(forge_list_org_repos "$__discover_repos__org_options")"
   __discover_repos__repo_names="$(@pluck "$__discover_repos__repos" '.name')"
 
-  __discover_repos__eligible="$(@reduce __triage__reduce_eligible "$__discover_repos__repo_names" '[]')"
+  __discover_repos__eligible="$(@reduce __triage__reduce_eligible "$__discover_repos__repo_names" "$(@arr)")"
 
   log "Found $(@len "$__discover_repos__eligible") eligible repo(s)."
   echo "$__discover_repos__eligible"
@@ -195,7 +195,7 @@ __triage__reduce_eligible() {
 try_eligible_repo() {
   __try_eligible_repo__repo_name="$1"
 
-  __try_eligible_repo__file_options="$(@set '{}' \
+  __try_eligible_repo__file_options="$(@obj \
     '.owner' "$(manifest_get org)" \
     '.repo'  "$__try_eligible_repo__repo_name" \
     '.token' "$FORGE_ADMIN_TOKEN")"
@@ -223,7 +223,7 @@ build_repo_entry() {
   __build_repo_entry__areas="$(__triage__manifest_areas "$__build_repo_entry__manifest")"
   __build_repo_entry__linear_team="$(__triage__normalize_linear_team "$__build_repo_entry__manifest")"
 
-  @set '{}' \
+  @obj \
     '.name'        "$__build_repo_entry__repo_name" \
     '.description' "$__build_repo_entry__description" \
     '.areas'       "$__build_repo_entry__areas" \
@@ -293,7 +293,7 @@ collect_issues() {
   __collect_issues__team_ids="$(__triage__extract_team_ids "$__collect_issues__team_map")"
   if [ "$(@len "$__collect_issues__team_ids")" -eq 0 ]; then
     log "No teams to triage (no repos opted in)."
-    echo "[]"
+    @arr
     return 0
   fi
 
@@ -319,7 +319,7 @@ ensure_linear_labels() {
   __ensure_linear_labels__existing="$(linear_list_labels "$__ensure_linear_labels__linear_options")"
   __ensure_linear_labels__needed="$(build_needed_label_names "$__ensure_linear_labels__repos" "$__ensure_linear_labels__base_labels")"
 
-  __ensure_linear_labels__label_map="$(@reduce __triage__reduce_ensure_label "$__ensure_linear_labels__needed" '{}' \
+  __ensure_linear_labels__label_map="$(@reduce __triage__reduce_ensure_label "$__ensure_linear_labels__needed" "$(@obj)" \
     "$__ensure_linear_labels__linear_options" "$__ensure_linear_labels__existing" "$__ensure_linear_labels__base_labels")"
 
   echo "$__ensure_linear_labels__label_map"
@@ -401,7 +401,7 @@ __triage__label_color_for() {
 build_repo_team_map() {
   __build_repo_team_map__repos="$1"
   __build_repo_team_map__teams="$2"
-  @reduce __triage__reduce_team_map "$__build_repo_team_map__repos" '{}' "$__build_repo_team_map__teams"
+  @reduce __triage__reduce_team_map "$__build_repo_team_map__repos" "$(@obj)" "$__build_repo_team_map__teams"
 }
 
 __triage__reduce_team_map() {
@@ -438,7 +438,7 @@ resolve_team_entry() {
   __resolve_team_entry__team_id="$(@get "$__resolve_team_entry__team_info" '.id')"
   __resolve_team_entry__backlog_state_id="$(__triage__find_backlog_state "$__resolve_team_entry__team_info")"
 
-  @set '{}' \
+  @obj \
     '.team_id'          "$__resolve_team_entry__team_id" \
     '.team_key'         "$__resolve_team_entry__team_key" \
     '.backlog_state_id' "$__resolve_team_entry__backlog_state_id"
@@ -718,7 +718,7 @@ resolve_label_ids() {
   __resolve_label_ids__repo_id="$(@get "$__resolve_label_ids__label_map" ".\"$__resolve_label_ids__target_repo\"" '')"
   __resolve_label_ids__blizz_id="$(@get "$__resolve_label_ids__label_map" ".\"$__resolve_label_ids__blizz_label\"" '')"
 
-  __resolve_label_ids__ids="[]"
+  __resolve_label_ids__ids="$(@arr)"
   [ -n "$__resolve_label_ids__repo_id" ] && __resolve_label_ids__ids="$(@push "$__resolve_label_ids__ids" "\"$__resolve_label_ids__repo_id\"")"
   [ -n "$__resolve_label_ids__blizz_id" ] && __resolve_label_ids__ids="$(@push "$__resolve_label_ids__ids" "\"$__resolve_label_ids__blizz_id\"")"
 
@@ -761,7 +761,7 @@ build_triage_metadata() {
   __build_triage_metadata__confidence="$(@get "$__build_triage_metadata__agent_result" '.agentic_confidence')"
   __build_triage_metadata__rationale="$(@get "$__build_triage_metadata__agent_result" '.agentic_rationale')"
 
-  @set '{}' \
+  @obj \
     '.blizz_label'      "$__build_triage_metadata__blizz_label" \
     '.suggested_labels' "$__build_triage_metadata__suggested_labels" \
     '.changelog_summary' "$__build_triage_metadata__summary" \

@@ -96,7 +96,7 @@ added_paths_from_diff() {
 }
 
 paths_to_json() {
-  __paths_to_json__acc='[]'
+  __paths_to_json__acc="$(@arr)"
   for __paths_to_json__path in "$@"; do
     __paths_to_json__acc="$(@push "$__paths_to_json__acc" "$__paths_to_json__path")"
   done

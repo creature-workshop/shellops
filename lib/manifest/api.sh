@@ -16,7 +16,7 @@ __manifest_api_schema_file="$SHELLOPS_DIR/schema/manifest.schema.json"
 # the bash associative array we can't use in POSIX sh; cached values are always
 # defined (the read path only caches after the null/missing guard), so a missing
 # key is indistinguishable from an uncached one.
-__manifest_api_cache='{}'
+__manifest_api_cache="$(@obj)"
 
 : <<'DOC'
 Resolves a logical manifest key to its schema entry: either a jq path or the

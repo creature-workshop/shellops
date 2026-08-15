@@ -9,7 +9,7 @@ __envrc_api__file="$PROJ/.envrc"
 __envrc_api__slug_begin="@managed:begin"
 __envrc_api__slug_end="@managed:end"
 __envrc_api__schema='{"godot_url":"GODOT_URL","godot_version":"GODOT_VERSION"}'
-__envrc_api__cache='{}'
+__envrc_api__cache="$(@obj)"
 
 : <<'DOC'
   Gets a particular variable from the project environment
@@ -66,7 +66,7 @@ __envrc_api__get_managed_section() {
 
 __envrc_api__load_variables() {
   __envrc__load__section="$(__envrc_api__get_managed_section)"
-  __envrc__load__vars='{}'
+  __envrc__load__vars="$(@obj)"
   __envrc__load__key_list="$(@keys "$__envrc_api__schema")"
   __envrc__load__n="$(@len "$__envrc__load__key_list")"
   __envrc__load__i=0

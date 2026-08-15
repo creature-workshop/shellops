@@ -87,7 +87,7 @@ __gitlab_api__validate_token() {
 # GitLab accepts personal access tokens, deploy tokens, and OAuth tokens
 # via the "Bearer" Authorization header. Project access tokens work too.
 __gitlab_api__http_opts() {
-  @set '{}' '.auth' "Bearer $1"
+  @obj '.auth' "Bearer $1"
 }
 
 # ── Project identifier helpers ───────────────────────────────────────
@@ -294,7 +294,7 @@ __gitlab_api__rest_paginate() {
   __gitlab_api__rest_paginate__http_opts="$2"
   __gitlab_api__rest_paginate__limit="${3:-100}"
   __gitlab_api__rest_paginate__page=1
-  __gitlab_api__rest_paginate__all="[]"
+  __gitlab_api__rest_paginate__all="$(@arr)"
 
   while true; do
     __gitlab_api__rest_paginate__result="$(http_get "${__gitlab_api__rest_paginate__endpoint}?page=${__gitlab_api__rest_paginate__page}&per_page=${__gitlab_api__rest_paginate__limit}" "$__gitlab_api__rest_paginate__http_opts")" || return 1
@@ -337,7 +337,7 @@ gitlab_create_release() {
   __gitlab_create_release__ref="$(@get "$1" '.ref' '')"
 
   __gitlab_create_release__query="$(__gitlab_api__load_graphql 'create-release')" || return 1
-  __gitlab_create_release__variables="$(@set '{}' \
+  __gitlab_create_release__variables="$(@obj \
     '.projectPath' "$__gitlab_create_release__project_path" \
     '.tagName'     "$__gitlab_create_release__tag_name" \
     '.name'        "$__gitlab_create_release__name" \
@@ -403,7 +403,7 @@ gitlab_upload_artifact() {
   __gitlab_upload_artifact__asset_url="${__gitlab_api__BASE}/${__gitlab_upload_artifact__project_path}${__gitlab_upload_artifact__relative_url}"
 
   __gitlab_upload_artifact__query="$(__gitlab_api__load_graphql 'create-release-asset-link')" || return 1
-  __gitlab_upload_artifact__variables="$(@set '{}' \
+  __gitlab_upload_artifact__variables="$(@obj \
     '.projectPath' "$__gitlab_upload_artifact__project_path" \
     '.tagName'     "$__gitlab_upload_artifact__tag_name" \
     '.name'        "$__gitlab_upload_artifact__filename" \
@@ -440,7 +440,7 @@ gitlab_get_pull_request() {
   fi
 
   __gitlab_get_pull_request__query="$(__gitlab_api__load_graphql 'get-merge-request')" || return 1
-  __gitlab_get_pull_request__variables="$(@set '{}' \
+  __gitlab_get_pull_request__variables="$(@obj \
     '.projectPath' "$__gitlab_get_pull_request__project_path" \
     '.iid'         "$(__gitlab_api__iid_var "$__gitlab_get_pull_request__iid")"
   )"
@@ -473,8 +473,8 @@ gitlab_create_pull_request() {
   __gitlab_create_pull_request__head="$(@get "$1" '.head')"
   __gitlab_create_pull_request__base="$(@get "$1" '.base' 'main')"
   __gitlab_create_pull_request__body="$(@get "$1" '.body' '')"
-  __gitlab_create_pull_request__labels="$(@get "$1" '.labels' '[]')"
-  __gitlab_create_pull_request__assignees="$(@get "$1" '.assignees' '[]')"
+  __gitlab_create_pull_request__labels="$(@get "$1" '.labels' "$(@arr)")"
+  __gitlab_create_pull_request__assignees="$(@get "$1" '.assignees' "$(@arr)")"
 
   if ! @defined "$__gitlab_create_pull_request__title" || ! @defined "$__gitlab_create_pull_request__head"; then
     error "Cannot create merge request. Missing title or head (source branch)."
@@ -482,7 +482,7 @@ gitlab_create_pull_request() {
   fi
 
   __gitlab_create_pull_request__query="$(__gitlab_api__load_graphql 'create-merge-request')" || return 1
-  __gitlab_create_pull_request__variables="$(@set '{}' \
+  __gitlab_create_pull_request__variables="$(@obj \
     '.projectPath'  "$__gitlab_create_pull_request__project_path" \
     '.title'        "$__gitlab_create_pull_request__title" \
     '.sourceBranch' "$__gitlab_create_pull_request__head" \
@@ -535,7 +535,7 @@ gitlab_list_comments() {
   fi
 
   __gitlab_list_comments__query="$(__gitlab_api__load_graphql 'list-issue-notes')" || return 1
-  __gitlab_list_comments__variables="$(@set '{}' \
+  __gitlab_list_comments__variables="$(@obj \
     '.projectPath' "$__gitlab_list_comments__project_path" \
     '.iid'         "$(__gitlab_api__iid_var "$__gitlab_list_comments__iid")"
   )"
@@ -575,7 +575,7 @@ gitlab_create_comment() {
   __gitlab_create_comment__http_opts="$(__gitlab_api__http_opts "$__gitlab_create_comment__token")"
 
   __gitlab_create_comment__id_query="$(__gitlab_api__load_graphql 'get-issue-id')" || return 1
-  __gitlab_create_comment__variables="$(@set '{}' \
+  __gitlab_create_comment__variables="$(@obj \
     '.projectPath' "$__gitlab_create_comment__project_path" \
     '.iid'         "$(__gitlab_api__iid_var "$__gitlab_create_comment__iid")"
   )"
@@ -589,7 +589,7 @@ gitlab_create_comment() {
   fi
 
   __gitlab_create_comment__create_query="$(__gitlab_api__load_graphql 'create-note')" || return 1
-  __gitlab_create_comment__create_variables="$(@set '{}' \
+  __gitlab_create_comment__create_variables="$(@obj \
     '.noteableId' "$__gitlab_create_comment__issue_gid" \
     '.body'       "$__gitlab_create_comment__body"
   )"
@@ -624,7 +624,7 @@ gitlab_create_mr_comment() {
   __gitlab_create_mr_comment__http_opts="$(__gitlab_api__http_opts "$__gitlab_create_mr_comment__token")"
 
   __gitlab_create_mr_comment__id_query="$(__gitlab_api__load_graphql 'get-mr-id')" || return 1
-  __gitlab_create_mr_comment__variables="$(@set '{}' \
+  __gitlab_create_mr_comment__variables="$(@obj \
     '.projectPath' "$__gitlab_create_mr_comment__project_path" \
     '.iid'         "$(__gitlab_api__iid_var "$__gitlab_create_mr_comment__iid")"
   )"
@@ -638,7 +638,7 @@ gitlab_create_mr_comment() {
   fi
 
   __gitlab_create_mr_comment__create_query="$(__gitlab_api__load_graphql 'create-note')" || return 1
-  __gitlab_create_mr_comment__create_variables="$(@set '{}' \
+  __gitlab_create_mr_comment__create_variables="$(@obj \
     '.noteableId' "$__gitlab_create_mr_comment__mr_gid" \
     '.body'       "$__gitlab_create_mr_comment__body"
   )"
@@ -731,7 +731,7 @@ __gitlab_api__normalize_label_body() {
     esac
   fi
 
-  __gitlab_api__normalize_label_body__payload="$(@set '{}' \
+  __gitlab_api__normalize_label_body__payload="$(@obj \
     '.name'        "$__gitlab_api__normalize_label_body__name" \
     '.color'       "$__gitlab_api__normalize_label_body__color" \
     '.description' "$__gitlab_api__normalize_label_body__description"
@@ -760,7 +760,7 @@ gitlab_list_org_repos() {
   fi
 
   __gitlab_list_org_repos__query="$(__gitlab_api__load_graphql 'list-group-projects')" || return 1
-  __gitlab_list_org_repos__variables="$(@set '{}' '.groupPath' "$__gitlab_list_org_repos__org")"
+  __gitlab_list_org_repos__variables="$(@obj '.groupPath' "$__gitlab_list_org_repos__org")"
   __gitlab_list_org_repos__http_opts="$(__gitlab_api__http_opts "$__gitlab_list_org_repos__token")"
 
   __gitlab_list_org_repos__all_nodes="$(
@@ -962,7 +962,7 @@ __gitlab_api__url_encode() {
 # payload (separate from the top-level GraphQL .errors that graphql_request
 # already handles). Surface them with the operation name for debugging.
 __gitlab_api__check_mutation_errors() {
-  __gitlab_api__check_mutation_errors__errors="$(@get "$1" ".${2}.errors" '[]')"
+  __gitlab_api__check_mutation_errors__errors="$(@get "$1" ".${2}.errors" "$(@arr)")"
   __gitlab_api__check_mutation_errors__count="$(@len "$__gitlab_api__check_mutation_errors__errors")"
 
   if [ "$__gitlab_api__check_mutation_errors__count" -gt 0 ]; then

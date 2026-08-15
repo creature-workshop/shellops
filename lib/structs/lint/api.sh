@@ -1,16 +1,24 @@
 #!/bin/sh
 
 : <<'DOC'
-Enforcement for the structs API: rejects raw structured-data backend commands
-(`jq`, `opx`) used outside the sanctioned `@`-sigil verb surface. Lives under
-the structs module because it polices that module's boundary -- the structs
-module (lib/structs/**) and `*.jq` script files are the only place the backend
-is allowed to surface directly; @jq is the runtime escape hatch.
+Enforcement for the structs API boundary: the backend's representation must not
+leak into consumer code. Two checks police that one boundary, so they share the
+scanners, the exemptions, and the allow-marker escape hatch:
+
+  * raw backend commands (`jq`, `opx`) used outside the `@`-sigil verb surface
+  * bare empty `[]` / `{}` literals where `@obj` / `@arr` belong
+
+Lives under the structs module because it guards that module's boundary --
+lib/structs/** and `*.jq` script files are the only place the backend is allowed
+to surface directly; @jq is the runtime escape hatch.
 DOC
 
-# Absolute path to this module's directory so the awk detectors resolve
-# regardless of the caller's cwd.
+import "$SHELLOPS_DIR/lib/git/api.sh"
+
+# Absolute paths so the awk programs resolve regardless of the caller's cwd.
+# Heredoc tracking comes from the shared lib/lint scanner runtime.
 __structs_lint__DIR="$SHELLOPS_DIR/lib/structs/lint"
+__structs_lint__RUNTIME="$SHELLOPS_DIR/lib/lint/scan.awk"
 
 # The structs module and *.jq scripts are the sanctioned backend surface.
 __structs_lint__is_surface() {
@@ -21,26 +29,123 @@ __structs_lint__is_surface() {
   return 1
 }
 
-# Prints "<file>:<lineno>:<line>" for each raw jq/opx command-position call in
-# the file not covered by a nearby '# structs-lint: allow' marker.
+: <<'DOC'
+The interpreter and op builtins predate the structs API and never import it:
+their `{}` is a value handed straight to raw jq, so routing it through @obj would
+bolt a structs dependency onto the interpreter runtime. OPS-236 replaces that
+layer wholesale; until then its literals belong to the backend, not to consumer
+code. Their raw jq/opx calls stay reported -- that is the OPS-236 backlog, and
+hiding it here would erase the only record of it.
+DOC
+__structs_lint__is_raw_backend_layer() {
+  case "$1" in
+    */interpreter/*|interpreter/*) return 0 ;;
+    */builtins/*|builtins/*) return 0 ;;
+  esac
+  return 1
+}
+
+# True when <file> is out of scope for the check driven by <detector>.
+__structs_lint__is_exempt() {
+  __structs_lint__is_surface "$2" && return 0
+  [ "$1" = empty_literal.awk ] && __structs_lint__is_raw_backend_layer "$2"
+}
+
+: <<'DOC'
+Prints "<file>:<lineno>:<line>" for each line of <file> that <detector> rejects
+and no '# structs-lint: allow' marker covers.
+DOC
 __structs_lint__scan_file() {
-  awk -f "$__structs_lint__DIR/raw_backend.awk" -f "$__structs_lint__DIR/scan_file.awk" "$1"
+  [ -f "$2" ] || return 0
+
+  awk \
+    -v fname="$2" \
+    -f "$__structs_lint__RUNTIME" \
+    -f "$__structs_lint__DIR/$1" \
+    -f "$__structs_lint__DIR/boundary_scan.awk" \
+    "$2"
 }
 
-# Prints offending added lines for raw jq/opx introduced in the staged diff of
-# <file> (empty when there are none).
+: <<'DOC'
+Same as __structs_lint__scan_file, but reports only lines added in <file>'s
+staged diff.
+
+It scans the whole staged blob and filters by added line number rather than
+scanning the diff text, because a diff shows too little context to tell whether
+a hunk sits inside a heredoc -- and prose mentioning "{}" is not a violation.
+DOC
 __structs_lint__scan_staged() {
-  git -C "$PROJ" diff --cached -U0 -- "$1" \
-    | awk -f "$__structs_lint__DIR/raw_backend.awk" -f "$__structs_lint__DIR/scan_diff.awk"
+  __structs_lint__scan_staged__added="$(git_staged_added_lines "$2" | tr '\n' ',')"
+  [ -n "$__structs_lint__scan_staged__added" ] || return 0
+
+  git -C "$PROJ" show ":$2" \
+    | awk \
+      -v fname="$2" \
+      -v added="$__structs_lint__scan_staged__added" \
+      -f "$__structs_lint__RUNTIME" \
+      -f "$__structs_lint__DIR/$1" \
+      -f "$__structs_lint__DIR/boundary_scan.awk" \
+      -
 }
 
-# Shared rejection guidance for the two public linters; <headline> is the
-# one-line summary, followed by the standard remediation hints.
+: <<'DOC'
+  Runs <detector> over <files...> via <scanner>, printing every offender it
+  finds. Both scanners detect the same way -- one detector, one awk run, the
+  same heredoc and allow-marker handling -- and differ only in which lines they
+  will report: __structs_lint__scan_file any line, __structs_lint__scan_staged
+  only the lines the staged diff added.
+
+  Usage: __structs_lint__audit <scanner> <detector> <files...>
+
+  Returns 0 when every file is clean, 1 otherwise.
+DOC
+__structs_lint__audit() {
+  __structs_lint__audit__scanner="$1"
+  __structs_lint__audit__detector="$2"
+  shift 2
+  __structs_lint__audit__violations=0
+
+  for __structs_lint__audit__file in "$@"; do
+    __structs_lint__is_exempt \
+      "$__structs_lint__audit__detector" "$__structs_lint__audit__file" && continue
+
+    __structs_lint__audit__hits="$(
+      "$__structs_lint__audit__scanner" \
+        "$__structs_lint__audit__detector" "$__structs_lint__audit__file"
+    )"
+
+    [ -n "$__structs_lint__audit__hits" ] || continue
+    log "$__structs_lint__audit__hits"
+    __structs_lint__audit__violations=1
+  done
+
+  return "$__structs_lint__audit__violations"
+}
+
+# Reports <headline> as an error, then each remaining argument as a hint line.
 __structs_lint__reject() {
   error "$1"
-  hint "Use the @-sigil verbs (@get, @set, @map, ...) or @jq for arbitrary filters."
-  hint "If a call genuinely cannot be expressed via the API, mark it with"
-  hint "'# structs-lint: allow' and explain why."
+  shift
+
+  for __structs_lint__reject__hint in "$@"; do
+    hint "$__structs_lint__reject__hint"
+  done
+}
+
+__structs_lint__reject_raw_jq() {
+  __structs_lint__reject "$1" \
+    "Use the @-sigil verbs (@get, @set, @map, ...) or @jq for arbitrary filters." \
+    "If a call genuinely cannot be expressed via the API, mark it with" \
+    "'# structs-lint: allow' and explain why."
+}
+
+__structs_lint__reject_empty_literal() {
+  __structs_lint__reject "$1" \
+    "Build them with the constructors: @arr for an array, @obj for an object." \
+    "Writing one out spells the backend's representation, so it only stays correct" \
+    "for as long as jq stays the backend; the constructors survive swapping it." \
+    "If a literal genuinely cannot be replaced, mark it with" \
+    "'# structs-lint: allow' and explain why."
 }
 
 : <<'DOC'
@@ -59,25 +164,10 @@ __structs_lint__reject() {
   to stderr).
 DOC
 structs_lint_no_raw_jq() {
-  __structs_lint_no_raw_jq__violations=0
+  __structs_lint__audit __structs_lint__scan_file raw_backend.awk "$@" && return 0
 
-  for __structs_lint_no_raw_jq__file in "$@"; do
-    [ -f "$__structs_lint_no_raw_jq__file" ] || continue
-    __structs_lint__is_surface "$__structs_lint_no_raw_jq__file" && continue
-
-    __structs_lint_no_raw_jq__hits="$(__structs_lint__scan_file "$__structs_lint_no_raw_jq__file")"
-    if [ -n "$__structs_lint_no_raw_jq__hits" ]; then
-      log "$__structs_lint_no_raw_jq__hits"
-      __structs_lint_no_raw_jq__violations=1
-    fi
-  done
-
-  if [ "$__structs_lint_no_raw_jq__violations" -ne 0 ]; then
-    __structs_lint__reject "Raw jq/opx is not allowed outside the structs API."
-    return 1
-  fi
-
-  return 0
+  __structs_lint__reject_raw_jq "Raw jq/opx is not allowed outside the structs API."
+  return 1
 }
 
 : <<'DOC'
@@ -91,23 +181,50 @@ structs_lint_no_raw_jq() {
   Returns 0 if no newly added unsanctioned calls are found, 1 otherwise.
 DOC
 structs_lint_no_raw_jq_staged() {
-  __structs_lint_no_raw_jq_staged__violations=0
+  __structs_lint__audit __structs_lint__scan_staged raw_backend.awk "$@" && return 0
 
-  for __structs_lint_no_raw_jq_staged__file in "$@"; do
-    __structs_lint__is_surface "$__structs_lint_no_raw_jq_staged__file" && continue
+  __structs_lint__reject_raw_jq "New raw jq/opx is not allowed outside the structs API."
+  return 1
+}
 
-    __structs_lint_no_raw_jq_staged__hits="$(__structs_lint__scan_staged "$__structs_lint_no_raw_jq_staged__file")"
-    if [ -n "$__structs_lint_no_raw_jq_staged__hits" ]; then
-      log "$__structs_lint_no_raw_jq_staged__file:"
-      log "$__structs_lint_no_raw_jq_staged__hits"
-      __structs_lint_no_raw_jq_staged__violations=1
-    fi
-  done
+: <<'DOC'
+  Rejects bare empty array and object literals in consumer code, where `@arr`
+  and `@obj` are the house idiom. A literal spells out how the current backend
+  renders an empty struct, which hard-codes jq into every caller; the
+  constructors keep that detail behind the API.
 
-  if [ "$__structs_lint_no_raw_jq_staged__violations" -ne 0 ]; then
-    __structs_lint__reject "New raw jq/opx is not allowed outside the structs API."
-    return 1
-  fi
+  Exempt: the structs module and `*.jq` scripts (there the literal *is* the
+  backend representation), and the pre-API interpreter/builtins layer that feeds
+  raw jq directly and is slated for replacement under OPS-236.
 
-  return 0
+  A literal the constructors cannot express may be kept by marking it with a
+  `# structs-lint: allow` comment on, or within three lines above, the offending
+  line (and explaining why, per house style).
+
+  Usage: structs_lint_no_empty_literals <files...>
+
+  Returns 0 if no bare empty literals are found, 1 otherwise (offenders printed
+  to stderr).
+DOC
+structs_lint_no_empty_literals() {
+  __structs_lint__audit __structs_lint__scan_file empty_literal.awk "$@" && return 0
+
+  __structs_lint__reject_empty_literal "Bare empty array and object literals are not allowed outside the structs API."
+  return 1
+}
+
+: <<'DOC'
+  Like structs_lint_no_empty_literals, but only flags literals introduced on
+  lines newly added in the staged diff -- the pre-commit mode. An added line
+  carrying a `# structs-lint: allow` marker is exempt.
+
+  Usage: structs_lint_no_empty_literals_staged <files...>
+
+  Returns 0 if no newly added bare empty literals are found, 1 otherwise.
+DOC
+structs_lint_no_empty_literals_staged() {
+  __structs_lint__audit __structs_lint__scan_staged empty_literal.awk "$@" && return 0
+
+  __structs_lint__reject_empty_literal "New bare empty array and object literals are not allowed outside the structs API."
+  return 1
 }

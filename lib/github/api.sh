@@ -33,11 +33,11 @@ __github_api__validate_token() {
 }
 
 __github_api__http_opts() {
-  @set '{}' '.auth' "Bearer $1" '.accept' "application/vnd.github+json"
+  @obj '.auth' "Bearer $1" '.accept' "application/vnd.github+json"
 }
 
 new_github_release_options() {
-  @set "{}" \
+  @obj \
     '.owner'      "$(manifest_get org)" \
     '.repo'       "$(manifest_get repo)" \
     '.tag_name'   "" \
@@ -48,7 +48,7 @@ new_github_release_options() {
 }
 
 new_github_upload_options() {
-  @set "{}" \
+  @obj \
     '.owner'        "$(manifest_get org)" \
     '.repo'         "$(manifest_get repo)" \
     '.release_id'   "" \
@@ -122,7 +122,7 @@ github_upload_artifact() {
 # ==========================================================================
 
 new_github_dispatch_options() {
-  @set "{}" \
+  @obj \
     '.owner'    "$(manifest_get org)" \
     '.repo'     "$(manifest_get repo)" \
     '.workflow' "" \
@@ -147,7 +147,7 @@ github_dispatch_workflow() {
   __github_dispatch_workflow__http_opts="$(__github_api__http_opts "$__github_dispatch_workflow__token")"
   __github_dispatch_workflow__ref="$(@get "$1" '.ref')"
   __github_dispatch_workflow__endpoint="$(__github_api__dispatch_endpoint "$1")"
-  __github_dispatch_workflow__body="$(@set '{}' '.ref' "$__github_dispatch_workflow__ref")"
+  __github_dispatch_workflow__body="$(@obj '.ref' "$__github_dispatch_workflow__ref")"
 
   http_post "$__github_dispatch_workflow__endpoint" "$__github_dispatch_workflow__body" "$__github_dispatch_workflow__http_opts"
 }
@@ -157,7 +157,7 @@ github_dispatch_workflow() {
 # ==========================================================================
 
 new_github_run_options() {
-  @set "{}" \
+  @obj \
     '.owner'  "$(manifest_get org)" \
     '.repo'   "$(manifest_get repo)" \
     '.run_id' "" \
@@ -304,7 +304,7 @@ github_wait_for_run_result() {
 # ==========================================================================
 
 new_github_repo_options() {
-  @set "{}" \
+  @obj \
     '.owner' "$(manifest_get org)" \
     '.repo'  "$(manifest_get repo)" \
     '.tag'   "" \

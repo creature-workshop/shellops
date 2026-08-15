@@ -89,7 +89,7 @@ Example:
 - 1.0.0-rc.20 -> false
 DOC
 is_release_version() {
-  __is_release_version__parsed="$(parse_version "$1")" || __is_release_version__parsed='{}'
+  __is_release_version__parsed="$(parse_version "$1")" || __is_release_version__parsed="$(@obj)"
   [ -z "$(@get "$__is_release_version__parsed" '.pre_type' '')" ]
 }
 
@@ -105,7 +105,7 @@ Example:
 - etc
 DOC
 get_release_type() {
-  __get_release_type__parsed="$(parse_version "$1")" || __get_release_type__parsed='{}'
+  __get_release_type__parsed="$(parse_version "$1")" || __get_release_type__parsed="$(@obj)"
 
   __get_release_type__pre_type="$(@get "$__get_release_type__parsed" '.pre_type' '')"
   if [ -n "$__get_release_type__pre_type" ]; then
@@ -328,21 +328,21 @@ list_commits() {
 
   __list_commits__lines="$(git log --oneline --no-merges "${__list_commits__begin}..${__list_commits__end}")"
   if [ -z "$__list_commits__lines" ]; then
-    echo "[]"
+    @arr
     return
   fi
 
   # Pipe into the loop (no here-strings/process substitution) and echo the
   # accumulated array from inside the subshell so it reaches stdout.
   printf '%s\n' "$__list_commits__lines" | {
-    objects="[]"
+    objects="$(@arr)"
     while IFS= read -r line; do
       hash="${line%% *}"
       message="${line#* }"
       pr_number="$(__versions_api__extract_pr_number "$message")"
 
       objects="$(@push "$objects" "$(
-        @set '{}' \
+        @obj \
           '.hash' "$hash" \
           '.message' "$message" \
           '.pr_number' "$pr_number"

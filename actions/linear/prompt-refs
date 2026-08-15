@@ -34,7 +34,7 @@ main() {
     return 0
   fi
 
-  __main__options="$(@set '{}' '.pr_number' "$__main__pr_number" '.token' "$__main__token")"
+  __main__options="$(@obj '.pr_number' "$__main__pr_number" '.token' "$__main__token")"
 
   if already_prompted "$__main__options"; then
     log "Blizz prompt already posted on PR #${__main__pr_number}, skipping."

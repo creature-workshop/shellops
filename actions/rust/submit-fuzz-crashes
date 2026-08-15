@@ -155,7 +155,7 @@ fuzz_crash_pr_assignees() {
   __fuzz_crash_pr_assignees__assignee="${FUZZ_CRASH_PR_ASSIGNEE:-$DEFAULT_FUZZ_CRASH_PR_ASSIGNEE}"
 
   if [ -z "$__fuzz_crash_pr_assignees__assignee" ]; then
-    echo "[]"
+    @arr
     return
   fi
 
@@ -166,13 +166,13 @@ fuzz_crash_pr_labels() {
   __fuzz_crash_pr_labels__names="${FUZZ_CRASH_PR_LABELS:-$DEFAULT_FUZZ_CRASH_PR_LABELS}"
 
   if [ -z "$__fuzz_crash_pr_labels__names" ]; then
-    echo "[]"
+    @arr
     return
   fi
 
   __fuzz_crash_pr_labels__label_options="$(@set "$(forge_new_label_options)" '.token' "$1")"
   __fuzz_crash_pr_labels__labels="$(forgejo_list_labels "$__fuzz_crash_pr_labels__label_options")"
-  __fuzz_crash_pr_labels__ids="[]"
+  __fuzz_crash_pr_labels__ids="$(@arr)"
 
   # Split the comma-separated names into the positional parameters (they
   # are function-scoped, so the caller's argv is untouched).

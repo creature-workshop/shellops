@@ -3,46 +3,50 @@ set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
 : <<'DOC'
-Rejects raw structured-data backend commands (jq/opx) outside the structs API.
+Guards the structs API boundary in consumer shell code: rejects raw backend
+commands (jq/opx) and bare empty array and object literals outside the structs
+API.
 
 With no file arguments it audits every shell file in the project (excluding
 tests, planning prototypes, submodules, and the structs surface itself). Given
 explicit file arguments (as lefthook passes staged files), it checks only those,
-skipping anything that is not a shell file. Backed by structs_lint_no_raw_jq in
-lib/structs/lint/api.sh; see that for the allow-marker escape hatch.
+skipping anything that is not a shell file. Backed by lib/structs/lint/api.sh;
+see that for the exemptions and the allow-marker escape hatch.
 DOC
 
 import "$SHELLOPS_DIR/lib/structs/lint/api.sh"
 
 USAGE="$(cat <<EOF
-Rejects raw jq/opx outside the structs API (@get, @set, @map, ... or @jq).
+Guards the structs API boundary outside the structs API itself.
 
-Usage: ops structs-lint [-h,--help] [--added-only] [files...]
+Usage: ops structs-lint [-h,--help] [--check <name>] [--added-only] [files...]
 
 With no files, audits all project shell files. With files, checks only those
-(non-shell files and tests are skipped).
+(non-shell files and tests are skipped). Both checks run unless --check narrows
+to one; the exit status covers every check that ran.
 
-  --added-only  Only flag raw jq/opx on lines newly added in the staged diff,
-                ignoring pre-existing calls. This is the pre-commit mode: it
-                polices new code without blocking on the existing backlog.
+Flags:
+  --check <name>  Run a single check instead of both:
+                    raw-jq          raw jq/opx outside the @-sigil verb surface
+                    empty-literals  empty arrays and objects written out instead
+                                    of built with @arr / @obj
+  --added-only    Only flag violations on lines newly added in the staged diff,
+                  ignoring pre-existing ones. This is the pre-commit mode: it
+                  polices new code without blocking on the existing backlog.
+  -h, --help      Show this help text
 EOF
 )"
 
+CHECKS="raw-jq empty-literals"
+
+__cli__NL="
+"
+
 main() {
-  __main__added_only=false
+  parse_args "$@"
 
-  if [ "$#" -gt 0 ] && { [ "$1" = "-h" ] || [ "$1" = "--help" ]; }; then
-    log "$USAGE"
-    exit 0
-  fi
-
-  if [ "$#" -gt 0 ] && [ "$1" = "--added-only" ]; then
-    __main__added_only=true
-    shift
-  fi
-
-  if [ "$#" -gt 0 ]; then
-    __main__files="$(filter_shell_files "$@")"
+  if [ -n "$INPUT_FILES" ]; then
+    __main__files="$(filter_shell_files "$INPUT_FILES")"
   else
     __main__files="$(discover_files)"
   fi
@@ -54,25 +58,111 @@ main() {
   # Rebuild the argv from the newline-separated file list (POSIX sh has
   # no arrays); IFS is restored right after the split.
   set -f
-  IFS='
-'
+  IFS="$__cli__NL"
   # shellcheck disable=SC2086
   set -- $__main__files
   unset IFS
   set +f
 
-  if [ "$__main__added_only" = true ]; then
-    structs_lint_no_raw_jq_staged "$@"
-  else
-    structs_lint_no_raw_jq "$@"
-  fi
+  run_selected_checks "$@"
 }
 
+: <<'DOC'
+Collects file arguments into the INPUT_FILES newline-separated global (POSIX sh
+functions cannot write the caller's argv), and the flags into ADDED_ONLY /
+SELECTED_CHECK.
+DOC
+parse_args() {
+  INPUT_FILES=""
+  ADDED_ONLY=false
+  SELECTED_CHECK=all
+
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      -h|--help)
+        log "$USAGE"
+        exit 0
+        ;;
+      --added-only)
+        ADDED_ONLY=true
+        ;;
+      --check)
+        SELECTED_CHECK="$(assert_check_name "${2:-}")"
+        shift
+        ;;
+      -*)
+        error "Unknown option: $1"
+        exit 1
+        ;;
+      *)
+        INPUT_FILES="$INPUT_FILES$1$__cli__NL"
+        ;;
+    esac
+    shift
+  done
+}
+
+: <<'DOC'
+Echoes <name> back when it is a known check, so parse_args can assign and
+validate in one step; exits with usage guidance otherwise.
+DOC
+assert_check_name() {
+  case " $CHECKS " in
+    *" $1 "*)
+      printf '%s' "$1"
+      return 0
+      ;;
+  esac
+
+  error "Unknown --check name: '$1'"
+  hint "Expected one of: $CHECKS"
+  exit 1
+}
+
+: <<'DOC'
+Runs every selected check over <files...>, reporting all of them rather than
+stopping at the first failure, and exits non-zero if any found violations.
+DOC
+run_selected_checks() {
+  __run_selected_checks__status=0
+
+  for __run_selected_checks__check in $CHECKS; do
+    is_selected "$__run_selected_checks__check" || continue
+    run_check "$__run_selected_checks__check" "$@" || __run_selected_checks__status=1
+  done
+
+  exit "$__run_selected_checks__status"
+}
+
+is_selected() {
+  [ "$SELECTED_CHECK" = all ] || [ "$SELECTED_CHECK" = "$1" ]
+}
+
+: <<'DOC'
+Dispatches <check> to its lib/structs/lint entrypoint, picking the staged variant
+under --added-only. CLI names are hyphenated, function names are not.
+DOC
+run_check() {
+  __run_check__fn="structs_lint_no_$(printf '%s' "$1" | tr '-' '_')"
+  shift
+
+  if [ "$ADDED_ONLY" = true ]; then
+    __run_check__fn="${__run_check__fn}_staged"
+  fi
+
+  "$__run_check__fn" "$@"
+}
+
+: <<'DOC'
+Narrows a newline-separated file list to the shell files the boundary rules apply
+to.
+DOC
 filter_shell_files() {
-  for __filter_shell_files__f in "$@"; do
+  printf '%s' "$1" | while IFS= read -r __filter_shell_files__f; do
+    [ -n "$__filter_shell_files__f" ] || continue
     [ -f "$__filter_shell_files__f" ] || continue
-    # Tests legitimately use raw jq for assertions/fixtures and cannot dogfood
-    # the API circularly, so the structs surface rule does not apply to them.
+    # Tests legitimately use raw jq and literal fixtures for assertions and
+    # cannot dogfood the API circularly, so the boundary rules do not apply.
     case "$__filter_shell_files__f" in */test/*|test/*|*/tests/*|tests/*) continue ;; esac
     case "$__filter_shell_files__f" in
       *.sh|*.bats)

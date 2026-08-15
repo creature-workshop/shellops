@@ -224,7 +224,7 @@ DOC
 forgejo_list_comments() {
   __forgejo_list_comments__page=1
   __forgejo_list_comments__limit="$__forgejo_api__COMMENT_PAGE_LIMIT"
-  __forgejo_list_comments__all_comments="[]"
+  __forgejo_list_comments__all_comments="$(@arr)"
 
   __forgejo_list_comments__token="$(__forgejo_api__validate_token "$1")" || return 1
   __forgejo_list_comments__endpoint="$(__forgejo_api__comments_endpoint "$1")" || return 1
@@ -255,7 +255,7 @@ forgejo_create_comment() {
   __forgejo_create_comment__token="$(__forgejo_api__validate_token "$1")" || return 1
   __forgejo_create_comment__endpoint="$(__forgejo_api__comments_endpoint "$1")" || return 1
   __forgejo_create_comment__http_opts="$(__forgejo_api__http_opts "$__forgejo_create_comment__token")"
-  __forgejo_create_comment__payload="$(@set '{}' '.body' "$2")"
+  __forgejo_create_comment__payload="$(@obj '.body' "$2")"
 
   http_post "$__forgejo_create_comment__endpoint" "$__forgejo_create_comment__payload" "$__forgejo_create_comment__http_opts"
 }
@@ -291,7 +291,7 @@ __forgejo_api__validate_token() {
 }
 
 __forgejo_api__http_opts() {
-  @set '{}' '.auth' "token $1"
+  @obj '.auth' "token $1"
 }
 
 :<<'DOC'
@@ -306,7 +306,7 @@ forgejo_list_labels() {
 
   __forgejo_list_labels__page=1
   __forgejo_list_labels__limit=50
-  __forgejo_list_labels__all_labels="[]"
+  __forgejo_list_labels__all_labels="$(@arr)"
 
   while true; do
     __forgejo_list_labels__query="page=${__forgejo_list_labels__page}&limit=${__forgejo_list_labels__limit}"
@@ -366,7 +366,7 @@ DOC
 forgejo_list_org_repos() {
   __forgejo_list_org_repos__page=1
   __forgejo_list_org_repos__limit=50
-  __forgejo_list_org_repos__all_repos="[]"
+  __forgejo_list_org_repos__all_repos="$(@arr)"
 
   __forgejo_list_org_repos__token="$(__forgejo_api__validate_token "$1")" || return 1
   __forgejo_list_org_repos__endpoint="$(__forgejo_api__org_repos_endpoint "$1")" || return 1

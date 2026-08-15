@@ -191,7 +191,7 @@ args:
   $1  The canonical area set (from compute_areas)
 DOC
 areas_to_label_items() {
-  @reduce __areas_api__area_to_label_item "$(@entries "$1")" '{}'
+  @reduce __areas_api__area_to_label_item "$(@entries "$1")" "$(@obj)"
 }
 
 :<<'DOC'

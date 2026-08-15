@@ -221,7 +221,7 @@ tarball_create_all() {
   __tarball_create_all__outdir="$4"
   __tarball_create_all__format="${5:-$TARBALL_DEFAULT_FORMAT}"
 
-  __tarball_create_all__results="[]"
+  __tarball_create_all__results="$(@arr)"
 
   for __tarball_create_all__triple_dir in "$__tarball_create_all__build_dir"/*/; do
     [ -d "$__tarball_create_all__triple_dir" ] || continue

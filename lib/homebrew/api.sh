@@ -157,7 +157,7 @@ homebrew_update_tap() {
   __homebrew_update_tap__name="$3"
   __homebrew_update_tap__version="$4"
   __homebrew_update_tap__options="${5:-}"
-  [ -n "$__homebrew_update_tap__options" ] || __homebrew_update_tap__options='{}'
+  [ -n "$__homebrew_update_tap__options" ] || __homebrew_update_tap__options="$(@obj)"
 
   __homebrew_update_tap__branch="$(@get "$__homebrew_update_tap__options" '.branch' 'main')"
   __homebrew_update_tap__workdir="$(@get "$__homebrew_update_tap__options" '.dir' '')"

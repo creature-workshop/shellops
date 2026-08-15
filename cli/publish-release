@@ -25,8 +25,8 @@ Environment:
 EOF
 )"
 
-# JSON array of artifact paths (POSIX sh has no arrays).
-ARG_ARTIFACTS="[]"
+# Struct array of artifact paths (POSIX sh has no arrays).
+ARG_ARTIFACTS="$(@arr)"
 FLAG_DRY_RUN=false
 FLAG_GITHUB=false
 FLAG_ARTIFACTS_FILE=""
@@ -151,7 +151,7 @@ build_body() {
   fi
 
   __build_body__commits="$(list_commits "$__build_body__prev_tag" "$1")"
-  if [ "$__build_body__commits" = "[]" ]; then
+  if [ "$(@len "$__build_body__commits")" -eq 0 ]; then
     echo "No changes."
     return
   fi

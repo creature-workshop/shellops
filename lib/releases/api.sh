@@ -47,7 +47,7 @@ fetch_pull_request() {
     return
   fi
 
-  __fetch_pull_request__pr_data="$(forge_get_pull_request "$(@set "{}" \
+  __fetch_pull_request__pr_data="$(forge_get_pull_request "$(@obj \
     '.pr_number' "$__fetch_pull_request__pr_number" \
     '.token' "$__fetch_pull_request__token"
   )")"
@@ -56,7 +56,7 @@ fetch_pull_request() {
   __fetch_pull_request__author="$(@get "$__fetch_pull_request__pr_data" '.user.login')"
   __fetch_pull_request__labels="$(@pluck "$(@get "$__fetch_pull_request__pr_data" '.labels')" '.name')"
 
-  @set "{}" \
+  @obj \
     '.pr_number' "$__fetch_pull_request__pr_number" \
     '.title' "$__fetch_pull_request__title" \
     '.author' "$__fetch_pull_request__author" \
@@ -116,7 +116,7 @@ __releases_api__classify_pr() {
 
   if ! @defined "$__releases_api__classify_pr__matched_header"; then
     __releases_api__classify_pr__matched_header="$__releases_api__classify_pr__default_group"
-    __releases_api__classify_pr__matched_labels="[]"
+    __releases_api__classify_pr__matched_labels="$(@arr)"
   fi
 
   __releases_api__classify_pr__inline_labels="$(
@@ -129,13 +129,13 @@ __releases_api__classify_pr() {
 }
 
 create_empty_groups() {
-  __create_empty_groups__buckets="$(@reduce __releases_api__add_empty_bucket "$1" "{}")"
-  @set "$__create_empty_groups__buckets" "$2" "[]"
+  __create_empty_groups__buckets="$(@reduce __releases_api__add_empty_bucket "$1" "$(@obj)")"
+  @set "$__create_empty_groups__buckets" "$2" "$(@arr)"
 }
 
 __releases_api__add_empty_bucket() {
   __releases_api__add_empty_bucket__header="$(@get "$2" '.header')"
-  @set "$1" "$__releases_api__add_empty_bucket__header" "[]"
+  @set "$1" "$__releases_api__add_empty_bucket__header" "$(@arr)"
 }
 
 find_matching_group() {
@@ -187,7 +187,7 @@ build_release_doc() {
   __build_release_doc__config="$(load_release_config)"
   __build_release_doc__groups="$(@get "$__build_release_doc__config" '.groups')"
 
-  __build_release_doc__doc="[]"
+  __build_release_doc__doc="$(@arr)"
   __build_release_doc__doc="$(markdown_line "$__build_release_doc__doc" "Released on $__build_release_doc__date_string")"
   __build_release_doc__doc="$(markdown_nl "$__build_release_doc__doc")"
 
