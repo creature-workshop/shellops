@@ -21,7 +21,7 @@ Creates default Linear options.
 Usage: new_linear_options
 DOC
 new_linear_options() {
-  @set '{}' \
+  @obj \
     '.token' ""
 }
 
@@ -32,7 +32,7 @@ Usage:
   att="$(@set "$(new_attachment)" '.title' "repo" '.url' "https://...")"
 DOC
 new_attachment() {
-  @set '{}'\
+  @obj\
     '.title' "" \
     '.url' ""
 }
@@ -48,7 +48,7 @@ __linear_api__validate_token() {
 }
 
 __linear_api__http_opts() {
-  @set '{}' '.auth' "$1"
+  @obj '.auth' "$1"
 }
 
 __linear_api__check_success() {
@@ -71,7 +71,7 @@ linear_get_issue() {
   __linear_get_issue__token="$(__linear_api__validate_token "$2")" || return 1
   __linear_get_issue__http_opts="$(__linear_api__http_opts "$__linear_get_issue__token")"
   __linear_get_issue__query="$(graphql_load "$__linear_api__SERVICE" "get-issue")" || return 1
-  __linear_get_issue__variables="$(@set '{}' '.id' "$1")"
+  __linear_get_issue__variables="$(@obj '.id' "$1")"
 
   __linear_get_issue__result="$(
     graphql_request \
@@ -120,7 +120,7 @@ linear_list_untriaged_issues() {
   __linear_list_untriaged_issues__token="$(__linear_api__validate_token "$1")" || return 1
   __linear_list_untriaged_issues__http_opts="$(__linear_api__http_opts "$__linear_list_untriaged_issues__token")"
   __linear_list_untriaged_issues__query="$(graphql_load "$__linear_api__SERVICE" "list-untriaged-issues")" || return 1
-  __linear_list_untriaged_issues__variables="$(@set '{}' '.teamIds' "$2")"
+  __linear_list_untriaged_issues__variables="$(@obj '.teamIds' "$2")"
 
   graphql_paginate \
     "$__linear_api__ENDPOINT" \
@@ -141,7 +141,7 @@ linear_get_issue_labels() {
   __linear_get_issue_labels__token="$(__linear_api__validate_token "$2")" || return 1
   __linear_get_issue_labels__http_opts="$(__linear_api__http_opts "$__linear_get_issue_labels__token")"
   __linear_get_issue_labels__query="$(graphql_load "$__linear_api__SERVICE" "get-issue-labels")" || return 1
-  __linear_get_issue_labels__variables="$(@set '{}' '.id' "$1")"
+  __linear_get_issue_labels__variables="$(@obj '.id' "$1")"
 
   __linear_get_issue_labels__result="$(
     graphql_request \
@@ -170,7 +170,7 @@ linear_list_labels() {
     "$__linear_api__ENDPOINT" \
     "$__linear_list_labels__http_opts" \
     "$__linear_list_labels__query" \
-    '{}' \
+    "$(@obj)" \
     '.issueLabels'
 }
 
@@ -183,7 +183,7 @@ linear_add_comment() {
   __linear_add_comment__token="$(__linear_api__validate_token "$3")" || return 1
   __linear_add_comment__http_opts="$(__linear_api__http_opts "$__linear_add_comment__token")"
   __linear_add_comment__query="$(graphql_load "$__linear_api__SERVICE" "comment-create")" || return 1
-  __linear_add_comment__variables="$(@set '{}' '.issueId' "$1" '.body' "$2")"
+  __linear_add_comment__variables="$(@obj '.issueId' "$1" '.body' "$2")"
 
   __linear_add_comment__result="$(
     graphql_request \
@@ -240,7 +240,7 @@ linear_create_label() {
   __linear_create_label__token="$(__linear_api__validate_token "$3")" || return 1
   __linear_create_label__http_opts="$(__linear_api__http_opts "$__linear_create_label__token")"
   __linear_create_label__query="$(graphql_load "$__linear_api__SERVICE" "label-create")" || return 1
-  __linear_create_label__variables="$(@set '{}' '.name' "$1" '.color' "$2")"
+  __linear_create_label__variables="$(@obj '.name' "$1" '.color' "$2")"
 
   __linear_create_label__result="$(
     graphql_request \
@@ -270,7 +270,7 @@ linear_add_labels() {
   __linear_add_labels__token="$(__linear_api__validate_token "$3")" || return 1
   __linear_add_labels__http_opts="$(__linear_api__http_opts "$__linear_add_labels__token")"
   __linear_add_labels__query="$(graphql_load "$__linear_api__SERVICE" "issue-update-labels")" || return 1
-  __linear_add_labels__variables="$(@set '{}' '.id' "$1" '.labelIds' "$__linear_add_labels__combined")"
+  __linear_add_labels__variables="$(@obj '.id' "$1" '.labelIds' "$__linear_add_labels__combined")"
 
   __linear_add_labels__result="$(
     graphql_request \
@@ -292,7 +292,7 @@ linear_update_issue_state() {
   __linear_update_issue_state__token="$(__linear_api__validate_token "$3")" || return 1
   __linear_update_issue_state__http_opts="$(__linear_api__http_opts "$__linear_update_issue_state__token")"
   __linear_update_issue_state__query="$(graphql_load "$__linear_api__SERVICE" "issue-update-state")" || return 1
-  __linear_update_issue_state__variables="$(@set '{}' '.id' "$1" '.stateId' "$2")"
+  __linear_update_issue_state__variables="$(@obj '.id' "$1" '.stateId' "$2")"
 
   __linear_update_issue_state__result="$(
     graphql_request \
@@ -335,7 +335,7 @@ linear_move_issue_to_team() {
   __linear_move_issue_to_team__token="$(__linear_api__validate_token "$4")" || return 1
   __linear_move_issue_to_team__http_opts="$(__linear_api__http_opts "$__linear_move_issue_to_team__token")"
   __linear_move_issue_to_team__query="$(graphql_load "$__linear_api__SERVICE" "issue-move-team")" || return 1
-  __linear_move_issue_to_team__variables="$(@set '{}' '.id' "$1" '.teamId' "$2" '.stateId' "$3")"
+  __linear_move_issue_to_team__variables="$(@obj '.id' "$1" '.teamId' "$2" '.stateId' "$3")"
 
   __linear_move_issue_to_team__result="$(
     graphql_request \

@@ -101,7 +101,7 @@ DOC
 labels_plan() {
   __labels_apply__plan__config="$(load_areas_config)"
   if ! @defined "$__labels_apply__plan__config"; then
-    @set '{}' '.add' '[]' '.remove' '[]'
+    @obj '.add' "$(@arr)" '.remove' "$(@arr)"
     return 0
   fi
 
@@ -127,7 +127,7 @@ labels_plan() {
   __labels_apply__plan__universe="$(labels_universe "$__labels_apply__plan__areas")"
   __labels_apply__plan__remove="$(@difference "$__labels_apply__plan__universe" "$__labels_apply__plan__add")"
 
-  @set '{}' \
+  @obj \
     '.add' "$__labels_apply__plan__add" \
     '.remove' "$__labels_apply__plan__remove"
 }
@@ -184,8 +184,8 @@ labels_apply() {
   fi
 
   __labels_apply__plan="$(labels_plan "$1" "$2" "$__labels_apply__established")" || return 1
-  __labels_apply__add="$(@get "$__labels_apply__plan" '.add' '[]')"
-  __labels_apply__remove="$(@get "$__labels_apply__plan" '.remove' '[]')"
+  __labels_apply__add="$(@get "$__labels_apply__plan" '.add' "$(@arr)")"
+  __labels_apply__remove="$(@get "$__labels_apply__plan" '.remove' "$(@arr)")"
 
   __labels_apply__add_csv="$(@join "$__labels_apply__add" ",")"
   __labels_apply__remove_csv="$(@join "$__labels_apply__remove" ",")"
@@ -226,7 +226,7 @@ DOC
 __labels_apply__send_request() {
   __labels_apply__send_request__url="${1}/projects/${2}/merge_requests/${3}"
 
-  __labels_apply__send_request__body='{}'
+  __labels_apply__send_request__body="$(@obj)"
   if [ -n "$5" ]; then
     __labels_apply__send_request__body="$(@set "$__labels_apply__send_request__body" '.add_labels' "$5")"
   fi
@@ -234,7 +234,7 @@ __labels_apply__send_request() {
     __labels_apply__send_request__body="$(@set "$__labels_apply__send_request__body" '.remove_labels' "$6")"
   fi
 
-  __labels_apply__send_request__opts="$(@set '{}' \
+  __labels_apply__send_request__opts="$(@obj \
     '.auth' "Bearer $4" \
     '.content_type' 'application/json')"
 
@@ -259,7 +259,7 @@ under-report, again only ever erring toward area/new.
 DOC
 __labels_apply__fetch_established_labels() {
   __labels_apply__fetch__url="${1}/projects/${2}/labels?per_page=100"
-  __labels_apply__fetch__opts="$(@set '{}' '.auth' "Bearer $3")"
+  __labels_apply__fetch__opts="$(@obj '.auth' "Bearer $3")"
 
   if ! __labels_apply__fetch__resp="$(http_request "GET" "$__labels_apply__fetch__url" "" "$__labels_apply__fetch__opts")"; then
     @arr

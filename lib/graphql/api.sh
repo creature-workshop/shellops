@@ -11,7 +11,7 @@ DOC
 import "$SHELLOPS_DIR/lib/http/api.sh"
 
 __graphql_api__QUERIES_DIR="$SHELLOPS_DIR/lib/graphql"
-__graphql_api__EMPTY_VARS='{}'
+__graphql_api__EMPTY_VARS="$(@obj)"
 
 :<<'DOC'
 Reads a .graphql file from lib/graphql/<service>/<operation>.graphql.
@@ -45,7 +45,7 @@ graphql_request() {
   __graphql_request__query="$3"
   __graphql_request__variables="${4:-$__graphql_api__EMPTY_VARS}"
 
-  __graphql_request__body="$(@set '{}' \
+  __graphql_request__body="$(@obj \
     '.query' "$__graphql_request__query" \
     '.variables' "$__graphql_request__variables"
   )"
@@ -78,7 +78,7 @@ graphql_paginate() {
   __graphql_paginate__query="$3"
   __graphql_paginate__variables="${4:-$__graphql_api__EMPTY_VARS}"
   __graphql_paginate__data_path="$5"
-  __graphql_paginate__all_nodes="[]"
+  __graphql_paginate__all_nodes="$(@arr)"
   __graphql_paginate__cursor="null"
 
   while true; do
@@ -92,7 +92,7 @@ graphql_paginate() {
     )" || return 1
 
     __graphql_paginate__connection="$(@get "$__graphql_paginate__data" "$__graphql_paginate__data_path")"
-    __graphql_paginate__nodes="$(@get "$__graphql_paginate__connection" '.nodes' '.edges' '[]')"
+    __graphql_paginate__nodes="$(@get "$__graphql_paginate__connection" '.nodes' '.edges' "$(@arr)")"
     __graphql_paginate__has_next="$(@get "$__graphql_paginate__connection" '.pageInfo.hasNextPage')"
     __graphql_paginate__end_cursor="$(@get "$__graphql_paginate__connection" '.pageInfo.endCursor')"
 
@@ -109,12 +109,12 @@ graphql_paginate() {
 }
 
 __graphql_api__has_errors() {
-  __graphql_api__has_errors__errors="$(@get "$1" '.errors' '[]')"
+  __graphql_api__has_errors__errors="$(@get "$1" '.errors' "$(@arr)")"
   [ "$(@len "$__graphql_api__has_errors__errors")" -gt 0 ]
 }
 
 __graphql_api__log_errors() {
-  __graphql_api__log_errors__errors="$(@get "$1" '.errors' '[]')"
+  __graphql_api__log_errors__errors="$(@get "$1" '.errors' "$(@arr)")"
   __graphql_api__log_errors__messages="$(@join "$(@pluck "$__graphql_api__log_errors__errors" '.message')" "; ")"
   error "GraphQL query to $2 failed: $__graphql_api__log_errors__messages"
 }

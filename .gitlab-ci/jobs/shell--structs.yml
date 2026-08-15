@@ -1,0 +1,28 @@
+# Structs API boundary gate for shell sources.
+#
+# Runs `cli/structs-lint --check empty-literals`, which rejects bare empty array
+# and object literals in consumer code and steers them to the `@arr` / `@obj`
+# constructors, so callers do not hard-code how the backend happens to render an
+# empty struct. Heredoc bodies are skipped (prose naming a literal is not code),
+# and the structs module, `*.jq` scripts, and the pre-API interpreter/builtins
+# layer are exempt. It needs jq for the structs API and awk for the scanners;
+# git is provisioned so file discovery can read .gitmodules.
+#
+# Only the empty-literal check is gated here. Its sibling raw-jq check still
+# reports a pre-existing backlog (tracked as OPS-236), so gating that too would
+# fail from day one; fold it into this job once that backlog is cleared.
+
+"shellops/shell/structs":
+  extends:
+    - .shellops
+    - .rules--check
+  stage: linting
+  needs: []
+  allow_failure: false
+  before_script:
+    - apt-get update -qq
+    - apt-get install -y --no-install-recommends jq sudo > /dev/null
+    - ./cli/install git ca-certificates curl
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+  script:
+    - cli/structs-lint --check empty-literals

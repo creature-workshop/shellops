@@ -12,6 +12,11 @@ changing. Treat values as opaque structs and pass them only through this API.
 Raw `jq` outside this module is rejected by lint; the sanctioned escape hatch
 for arbitrary filters is @jq.
 
+Swapping the backend means changing two things outside these functions, and this
+is where to find them: the co-located .jq filter files, and lib/structs/lint,
+whose detectors recognise the backend by name (`jq`, `opx`) and its empty values
+by their JSON spelling.
+
 Each verb's fixed jq program lives in a co-located .jq file and is run via
 __structs__filter; only verbs whose filter is dynamic (caller-supplied path,
 condition, template, or a filter built at runtime) keep jq inline. This keeps
@@ -345,8 +350,13 @@ DOC
 :<<'DOC'
 Construct a struct array from variadic elements.
 
+A bare `@arr` is the empty-array constructor, so the zero-argument call is
+intended rather than a forgotten "$@" -- hence the SC2120 waiver, which also
+silences SC2119 at those call sites.
+
 Usage: @arr "val1" "val2" ...
 DOC
+# shellcheck disable=SC2120
 @arr() {
   if [ $# -eq 0 ]; then
     printf '%s\n' '[]'

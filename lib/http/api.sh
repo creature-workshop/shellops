@@ -52,7 +52,7 @@ Usage:
 DOC
 http_get() {
   __http_get__options="${2:-}"
-  [ -n "$__http_get__options" ] || __http_get__options='{}'
+  [ -n "$__http_get__options" ] || __http_get__options="$(@obj)"
   http_request "GET" "$1" "" "$__http_get__options"
 }
 
@@ -67,7 +67,7 @@ DOC
 http_post() {
   __http_post__body="${2:-}"
   __http_post__options="${3:-}"
-  [ -n "$__http_post__options" ] || __http_post__options='{}'
+  [ -n "$__http_post__options" ] || __http_post__options="$(@obj)"
 
   __http_post__content_type="$(@get "$__http_post__options" '.content_type' 'application/json')"
   __http_post__options="$(@set "$__http_post__options" '.content_type' "$__http_post__content_type")"
@@ -85,7 +85,7 @@ DOC
 http_patch() {
   __http_patch__body="${2:-}"
   __http_patch__options="${3:-}"
-  [ -n "$__http_patch__options" ] || __http_patch__options='{}'
+  [ -n "$__http_patch__options" ] || __http_patch__options="$(@obj)"
 
   __http_patch__content_type="$(@get "$__http_patch__options" '.content_type' 'application/json')"
   __http_patch__options="$(@set "$__http_patch__options" '.content_type' "$__http_patch__content_type")"
@@ -101,7 +101,7 @@ Usage:
 DOC
 http_delete() {
   __http_delete__options="${2:-}"
-  [ -n "$__http_delete__options" ] || __http_delete__options='{}'
+  [ -n "$__http_delete__options" ] || __http_delete__options="$(@obj)"
   http_request "DELETE" "$1" "" "$__http_delete__options"
 }
 
@@ -121,7 +121,7 @@ http_upload() {
   __http_upload__url="$1"
   __http_upload__filepath="$2"
   __http_upload__options="${3:-}"
-  [ -n "$__http_upload__options" ] || __http_upload__options='{}'
+  [ -n "$__http_upload__options" ] || __http_upload__options="$(@obj)"
 
   __http_api__reset_failure_detail
 
@@ -180,7 +180,7 @@ http_download() {
   __http_download__url="$1"
   __http_download__dest="$2"
   __http_download__options="${3:-}"
-  [ -n "$__http_download__options" ] || __http_download__options='{}'
+  [ -n "$__http_download__options" ] || __http_download__options="$(@obj)"
 
   __http_download__auth="$(@get "$__http_download__options" '.auth' '')"
 
@@ -242,7 +242,7 @@ http_request() {
   __http_request__url="$2"
   __http_request__body="${3:-}"
   __http_request__options="${4:-}"
-  [ -n "$__http_request__options" ] || __http_request__options='{}'
+  [ -n "$__http_request__options" ] || __http_request__options="$(@obj)"
 
   __http_api__reset_failure_detail
 

@@ -109,7 +109,7 @@ DOC
 xplat_build_triples() {
   __xplat_build_triples__targets="$(__xplat__resolve_build_target_config)"
 
-  @reduce __xplat__concat_target_triples "$__xplat_build_triples__targets" "[]"
+  @reduce __xplat__concat_target_triples "$__xplat_build_triples__targets" "$(@arr)"
 }
 
 __xplat__concat_target_triples() {

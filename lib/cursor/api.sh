@@ -45,11 +45,11 @@ __cursor_api__agent_url() {
 }
 
 __cursor_api__http_opts() {
-  @set '{}' '.auth' "Bearer $1"
+  @obj '.auth' "Bearer $1"
 }
 
 __cursor_api__launch_http_opts() {
-  @set '{}' '.auth' "Bearer $1" '.max_time' 30 '.retries' 1
+  @obj '.auth' "Bearer $1" '.max_time' 30 '.retries' 1
 }
 
 :<<'DOC'
@@ -73,7 +73,7 @@ cursor_launch_agent() {
   __cursor_launch_agent__ref="$(@option "$__cursor_launch_agent__options" 'ref' 'main')"
   __cursor_launch_agent__model="$(@option "$__cursor_launch_agent__options" 'model' '')"
 
-  __cursor_launch_agent__body="$(@set '{}' \
+  __cursor_launch_agent__body="$(@obj \
     '.prompt.text'          "$__cursor_launch_agent__prompt_text" \
     '.source.repository'    "$__cursor_launch_agent__repository" \
     '.source.ref'           "$__cursor_launch_agent__ref" \
@@ -194,7 +194,7 @@ cursor_followup_agent() {
   __cursor_followup_agent__api_key="$(__cursor_api__validate_key "$__cursor_followup_agent__options")" || return 1
   __cursor_followup_agent__http_opts="$(__cursor_api__http_opts "$__cursor_followup_agent__api_key")"
   __cursor_followup_agent__url="$(__cursor_api__agent_url "$__cursor_followup_agent__agent_id")/followup"
-  __cursor_followup_agent__body="$(@set '{}' '.prompt.text' "$__cursor_followup_agent__followup_text")"
+  __cursor_followup_agent__body="$(@obj '.prompt.text' "$__cursor_followup_agent__followup_text")"
 
   http_post "$__cursor_followup_agent__url" "$__cursor_followup_agent__body" "$__cursor_followup_agent__http_opts" > /dev/null || return 1
   log "Followup sent to agent $__cursor_followup_agent__agent_id"

@@ -191,7 +191,7 @@ function shellcheck_config_entries() {
   [[ -f "$CONFIG" ]] || return 0
   local config_json json
   config_json="$(<"$CONFIG")"
-  json="$(@get "$config_json" "$key" '[]')"
+  json="$(@get "$config_json" "$key" "$(@arr)")"
   @foreach __has_bash_changes__emit_path "$json"
 }
 

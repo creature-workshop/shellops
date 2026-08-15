@@ -94,7 +94,7 @@ The .ref key is the commit or branch the release targets.
 Usage: forge_new_release_options
 DOC
 forge_new_release_options() {
-  @set "{}" \
+  @obj \
     '.owner'      "$(manifest_get org)" \
     '.repo'       "$(manifest_get repo)" \
     '.tag_name'   "" \
@@ -115,7 +115,7 @@ asset's link type.
 Usage: forge_new_upload_options
 DOC
 forge_new_upload_options() {
-  @set "{}" \
+  @obj \
     '.owner'      "$(manifest_get org)" \
     '.repo'       "$(manifest_get repo)" \
     '.release_id' "" \
@@ -133,15 +133,15 @@ owner/repo from manifest.json.
 Usage: forge_new_pull_request_options
 DOC
 forge_new_pull_request_options() {
-  @set "{}" \
+  @obj \
     '.owner'     "$(manifest_get org)" \
     '.repo'      "$(manifest_get repo)" \
     '.title'     "" \
     '.head'      "" \
     '.base'      "main" \
     '.body'      "" \
-    '.assignees' "[]" \
-    '.labels'    "[]" \
+    '.assignees' "$(@arr)" \
+    '.labels'    "$(@arr)" \
     '.token'     ""
 }
 
@@ -151,7 +151,7 @@ Default label options populated with owner/repo from manifest.json.
 Usage: forge_new_label_options
 DOC
 forge_new_label_options() {
-  @set "{}" \
+  @obj \
     '.owner' "$(manifest_get org)" \
     '.repo'  "$(manifest_get repo)" \
     '.token' ""
@@ -163,7 +163,7 @@ Default org options for project discovery.
 Usage: forge_new_org_options
 DOC
 forge_new_org_options() {
-  @set '{}' \
+  @obj \
     '.org'   "$(manifest_get org)" \
     '.token' ""
 }

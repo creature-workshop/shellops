@@ -161,7 +161,7 @@ submodule_paths() {
 }
 
 read_config_array() {
-  @join "$(@get "$(cat "$CONFIG")" "$1" '[]')" "$__cli__NL"
+  @join "$(@get "$(cat "$CONFIG")" "$1" "$(@arr)")" "$__cli__NL"
 }
 
 # Run only when executed directly; sourcing (e.g. from bats) skips main.

@@ -66,7 +66,7 @@ __labels_api__inject_computed_areas() {
   }
   __labels_api__inject_computed_areas__label_items="$(areas_to_label_items "$__labels_api__inject_computed_areas__canonical_areas")"
 
-  __labels_api__inject_computed_areas__existing_area="$(@get "$__labels_api__inject_computed_areas__repo_labels" '.area' '{}')"
+  __labels_api__inject_computed_areas__existing_area="$(@get "$__labels_api__inject_computed_areas__repo_labels" '.area' "$(@obj)")"
   __labels_api__inject_computed_areas__merged_area="$(@merge "$__labels_api__inject_computed_areas__existing_area" "$__labels_api__inject_computed_areas__label_items")"
 
   @set "$__labels_api__inject_computed_areas__repo_labels" '.area' "$__labels_api__inject_computed_areas__merged_area"
@@ -84,7 +84,7 @@ __labels_api__load_base() {
 
 __labels_api__load_repo_labels() {
   __labels_api__load_repo_labels__manifest="$(cat "$PROJ/manifest.json")"
-  @get "$__labels_api__load_repo_labels__manifest" '.labels' '{}'
+  @get "$__labels_api__load_repo_labels__manifest" '.labels' "$(@obj)"
 }
 
 # ── Validation ───────────────────────────────────────────────────────
@@ -94,7 +94,7 @@ __labels_api__validate() {
   __labels_api__validate__repo_labels="$2"
 
   __labels_api__validate__entries="$(@entries "$__labels_api__validate__repo_labels")"
-  __labels_api__validate__missing="$(@reduce __labels_api__find_missing_colors "$__labels_api__validate__entries" '[]' "$__labels_api__validate__base")"
+  __labels_api__validate__missing="$(@reduce __labels_api__find_missing_colors "$__labels_api__validate__entries" "$(@arr)" "$__labels_api__validate__base")"
   __labels_api__validate__count="$(@len "$__labels_api__validate__missing")"
 
   if [ "$__labels_api__validate__count" -gt 0 ]; then
@@ -183,7 +183,7 @@ __labels_api__add_new() {
   __labels_api__add_new__color="$3"
   __labels_api__add_new__items="$4"
 
-  __labels_api__add_new__new_cat="$(@set '{}' '.color' "$__labels_api__add_new__color" '.items' "$__labels_api__add_new__items")"
+  __labels_api__add_new__new_cat="$(@obj '.color' "$__labels_api__add_new__color" '.items' "$__labels_api__add_new__items")"
   @set "$__labels_api__add_new__acc" ".\"$__labels_api__add_new__key\"" "$__labels_api__add_new__new_cat"
 }
 

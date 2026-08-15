@@ -178,7 +178,8 @@
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/structs.api.bats"
+              "test/structs.api.bats",
+              "test/structs-lint-cli.bats"
             ]
           }
         },
