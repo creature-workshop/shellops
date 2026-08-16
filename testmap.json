@@ -282,6 +282,7 @@
       "source": "cli",
       "tests": {
         "unit": [
+          "test/awk-style-lint-cli.bats",
           "test/doc-comment-check-cli.bats",
           "test/git-commit.bats",
           "test/indent-check-cli.bats",

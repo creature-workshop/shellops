@@ -9,6 +9,9 @@ pre-commit:
       run: .scripts/indent-check {staged_files}
     doc-comment-check:
       run: .scripts/doc-comment-check --added-only {staged_files}
+    awk-style-lint:
+      glob: "*.awk"
+      run: .scripts/awk-style-lint {staged_files}
     rust-fmt:
       glob: "*.rs"
       run: cargo fmt --all --check --manifest-path engine/Cargo.toml
