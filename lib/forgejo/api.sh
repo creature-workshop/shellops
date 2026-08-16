@@ -532,6 +532,32 @@ forgejo_update_pr_comment() {
 }
 
 :<<'DOC'
+Removes a comment from a pull request.
+
+Usage: forgejo_delete_pr_comment "$options"
+
+  options must include .comment_id and .token. Forgejo addresses a comment by
+  its own id, so no pull-request number is needed.
+DOC
+forgejo_delete_pr_comment() {
+  __forgejo_delete_pr_comment__options="$(__forgejo_api__normalize_pr_options "$1")"
+  __forgejo_delete_pr_comment__token="$(__forgejo_api__validate_token "$__forgejo_delete_pr_comment__options")" || return 1
+
+  if ! @defined "$(@get "$__forgejo_delete_pr_comment__options" '.comment_id')"; then
+    error "forgejo_delete_pr_comment: missing comment_id"
+    return 1
+  fi
+
+  __forgejo_delete_pr_comment__endpoint="$(__forgejo_api__render_endpoint \
+    "$__forgejo_api__ISSUE_COMMENT_ENDPOINT" "$__forgejo_delete_pr_comment__options")"
+  __forgejo_delete_pr_comment__http_opts="$(__forgejo_api__http_opts "$__forgejo_delete_pr_comment__token")"
+
+  http_delete \
+    "$__forgejo_delete_pr_comment__endpoint" \
+    "$__forgejo_delete_pr_comment__http_opts"
+}
+
+:<<'DOC'
 Updates a pull request's title, description, or both.
 
 Usage: forgejo_update_pull_request "$options"
@@ -586,9 +612,23 @@ forgejo_merged_reviews_since() {
   return 1
 }
 
+: <<'DOC'
+The number of the pull request this run is building, or nothing when it is
+building a branch.
+
+Forgejo Actions mirrors GitHub, which carries the number in the event payload at
+$GITHUB_EVENT_PATH rather than in a variable of its own: a pull_request event
+names it under .pull_request, and a payload whose subject is the review itself
+names it at the top level.
+
+Usage: review="$(forgejo_current_review)"   # -> 42, or ""
+DOC
 forgejo_current_review() {
-  error "forge_current_review is not implemented for Forgejo"
-  return 1
+  [ -n "${GITHUB_EVENT_PATH:-}" ] || return 0
+  [ -f "$GITHUB_EVENT_PATH" ] || return 0
+
+  __forgejo_current_review__event="$(cat "$GITHUB_EVENT_PATH")"
+  @get "$__forgejo_current_review__event" '.pull_request.number' '.number' ''
 }
 
 forgejo_review_labels() {

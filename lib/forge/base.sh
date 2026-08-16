@@ -34,6 +34,11 @@ the code reviews merged into <branch> at or after the ISO timestamp <since>,
 each shaped {iid, merged_at, labels:[title...]}. An empty <since> means
 "from genesis".
 
+<forge>_list_pr_comments returns a code review's comments oldest first. The
+forges disagree on their default order, so each adaptor asks for this one:
+"which comment came first" is a question about the review, and it should not
+have a different answer per backend.
+
 <forge>_current_review returns the iid of the code review the CI run is
 building, and nothing at all when it is building a branch instead. Exit status is
 reserved for failure, so callers read it through a bare assignment -- that form

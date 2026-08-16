@@ -1,0 +1,11 @@
+# Linear ref sync (MR pipelines only).
+
+"shellops/linear/sync-refs":
+  extends:
+    - .shellops
+    - .rules--mr
+  stage: auditing
+  needs: []
+  allow_failure: true
+  script:
+    - ./action linear sync-refs

@@ -1,8 +1,7 @@
 #!/usr/bin/env bats
-# Covers the Forgejo adaptor's update writers. The rest of this adaptor is
-# exercised indirectly through the actions that drive it (see
-# test/linear-close-mentioned-issues.bats); this file is the home for the
-# writers, which no action reaches yet.
+# Covers the Forgejo adaptor's update writers and its reading of the CI event
+# payload. The rest of this adaptor is exercised indirectly through the actions
+# that drive it (see test/linear-close-mentioned-issues.bats).
 #
 # shellcheck disable=SC2030,SC2031
 
@@ -52,6 +51,27 @@ setup() {
 
 @test "forgejo_update_pr_comment: refuses a missing comment_id" {
   run forgejo_update_pr_comment '{"owner":"a","repo":"b","token":"x"}' 'x'
+  assert_failure
+  assert_output --partial "missing comment_id"
+}
+
+# ==========================================================================
+# forgejo_delete_pr_comment
+# ==========================================================================
+
+@test "forgejo_delete_pr_comment: DELETEs the repo-wide comment endpoint" {
+  http_mock_enqueue ''
+
+  run forgejo_delete_pr_comment '{"owner":"a","repo":"b","comment_id":"4070","token":"x"}'
+  assert_success
+
+  run http_mock_request_log
+  assert_output --partial "DELETE"
+  assert_output --partial "/repos/a/b/issues/comments/4070"
+}
+
+@test "forgejo_delete_pr_comment: refuses a missing comment_id" {
+  run forgejo_delete_pr_comment '{"owner":"a","repo":"b","token":"x"}'
   assert_failure
   assert_output --partial "missing comment_id"
 }
@@ -113,4 +133,44 @@ setup() {
   run forgejo_update_pull_request '{"owner":"a","repo":"b","body":"d","token":"x"}'
   assert_failure
   assert_output --partial "Pull request number is undefined"
+}
+
+# ==========================================================================
+# forgejo_current_review
+# ==========================================================================
+
+@test "forgejo_current_review: reads the number from a pull_request payload" {
+  echo '{"pull_request":{"number":42}}' > "$BATS_TEST_TMPDIR/event.json"
+
+  GITHUB_EVENT_PATH="$BATS_TEST_TMPDIR/event.json" run forgejo_current_review
+  assert_success
+  assert_output "42"
+}
+
+@test "forgejo_current_review: falls back to a top-level number" {
+  echo '{"number":7}' > "$BATS_TEST_TMPDIR/event.json"
+
+  GITHUB_EVENT_PATH="$BATS_TEST_TMPDIR/event.json" run forgejo_current_review
+  assert_success
+  assert_output "7"
+}
+
+@test "forgejo_current_review: prints nothing for a payload naming no review" {
+  echo '{"ref":"refs/heads/main"}' > "$BATS_TEST_TMPDIR/event.json"
+
+  GITHUB_EVENT_PATH="$BATS_TEST_TMPDIR/event.json" run forgejo_current_review
+  assert_success
+  assert_output ""
+}
+
+@test "forgejo_current_review: prints nothing off a workflow run" {
+  GITHUB_EVENT_PATH="" run forgejo_current_review
+  assert_success
+  assert_output ""
+}
+
+@test "forgejo_current_review: prints nothing when the payload is missing" {
+  GITHUB_EVENT_PATH="$BATS_TEST_TMPDIR/absent.json" run forgejo_current_review
+  assert_success
+  assert_output ""
 }

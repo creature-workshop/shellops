@@ -147,3 +147,19 @@ setup() {
   run string_replace_file "/no/such/file" '{{m}}' '"x"'
   assert_failure
 }
+
+# ==========================================================================
+# string_trim_newlines
+# ==========================================================================
+
+@test "string_trim_newlines: drops trailing newlines" {
+  run string_trim_newlines "$(printf 'keep\n\n')"
+  assert_success
+  assert_output "keep"
+}
+
+@test "string_trim_newlines: leaves interior newlines" {
+  run string_trim_newlines "$(printf 'a\nb\n')"
+  assert_success
+  assert_output "$(printf 'a\nb')"
+}

@@ -1,4 +1,5 @@
 #!/bin/sh
+# shellcheck disable=SC2119  # bare @arr is the structs empty constructor
 
 :<<'DOC'
 Linear API client for issue queries, label management, and workflow operations.
@@ -82,6 +83,34 @@ linear_get_issue() {
   )" || return 1
 
   @get "$__linear_get_issue__result" '.issue'
+}
+
+:<<'DOC'
+Fetches each of IDENTIFIERS, as a struct array of issues.
+
+An identifier Linear will not answer for is logged and left out rather than
+failing the batch: one deleted or mistyped reference among ten should cost that
+one reference. The array is therefore no longer than IDENTIFIERS.
+
+Usage: linear_get_issues "$identifiers" "$options"
+DOC
+linear_get_issues() {
+  @reduce __linear_api__collect_issue "$1" "$(@arr)" "$2"
+}
+
+__linear_api__collect_issue() {
+  __linear_api__collect_issue__ref="$(@unwrap "$2")"
+  __linear_api__collect_issue__issue="$(
+    linear_get_issue "$__linear_api__collect_issue__ref" "$3" 2>/dev/null || true
+  )"
+
+  if ! @defined "$__linear_api__collect_issue__issue"; then
+    log "  Could not fetch ${__linear_api__collect_issue__ref}, skipping."
+    printf '%s\n' "$1"
+    return 0
+  fi
+
+  @push "$1" "$__linear_api__collect_issue__issue"
 }
 
 :<<'DOC'

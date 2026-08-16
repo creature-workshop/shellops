@@ -41,6 +41,22 @@ string_ends_with() {
   esac
 }
 
+:<<'DOC'
+Prints TEXT with trailing newlines removed.
+
+Usage: string_trim_newlines "$text"
+DOC
+string_trim_newlines() {
+  __string_trim_newlines__text="$1"
+  __string_trim_newlines__nl="$(printf '\n')"
+  while [ -n "$__string_trim_newlines__text" ] \
+    && [ "${__string_trim_newlines__text%"$__string_trim_newlines__nl"}" != "$__string_trim_newlines__text" ]
+  do
+    __string_trim_newlines__text="${__string_trim_newlines__text%"$__string_trim_newlines__nl"}"
+  done
+  printf '%s' "$__string_trim_newlines__text"
+}
+
 # ── Substitution ──────────────────────────────────────────────────────
 
 :<<'DOC'

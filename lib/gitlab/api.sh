@@ -288,16 +288,20 @@ __gitlab_api__graphql() {
 
 # Fetches every page of a page/per_page REST endpoint and concatenates the
 # records into a single JSON array, stopping once a page returns fewer than
-# $limit. The endpoint must not already carry a query string.
+# $limit. The endpoint must not already carry a query string; $4 is any extra
+# query the endpoint needs (e.g. "sort=asc"), spliced in beside the paging.
 __gitlab_api__rest_paginate() {
   __gitlab_api__rest_paginate__endpoint="$1"
   __gitlab_api__rest_paginate__http_opts="$2"
   __gitlab_api__rest_paginate__limit="${3:-100}"
+  __gitlab_api__rest_paginate__query="${4:-}"
+  [ -z "$__gitlab_api__rest_paginate__query" ] \
+    || __gitlab_api__rest_paginate__query="&${__gitlab_api__rest_paginate__query}"
   __gitlab_api__rest_paginate__page=1
   __gitlab_api__rest_paginate__all="$(@arr)"
 
   while true; do
-    __gitlab_api__rest_paginate__result="$(http_get "${__gitlab_api__rest_paginate__endpoint}?page=${__gitlab_api__rest_paginate__page}&per_page=${__gitlab_api__rest_paginate__limit}" "$__gitlab_api__rest_paginate__http_opts")" || return 1
+    __gitlab_api__rest_paginate__result="$(http_get "${__gitlab_api__rest_paginate__endpoint}?page=${__gitlab_api__rest_paginate__page}&per_page=${__gitlab_api__rest_paginate__limit}${__gitlab_api__rest_paginate__query}" "$__gitlab_api__rest_paginate__http_opts")" || return 1
     __gitlab_api__rest_paginate__count="$(@len "$__gitlab_api__rest_paginate__result")"
     __gitlab_api__rest_paginate__all="$(@concat "$__gitlab_api__rest_paginate__all" "$__gitlab_api__rest_paginate__result")"
 
@@ -994,6 +998,17 @@ __gitlab_api__normalize_pr_options() {
     '.repo'         "$__gitlab_api__normalize_pr_options__repo"
 }
 
+:<<'DOC'
+Lists the notes on a merge request, oldest first.
+
+Usage: gitlab_list_pr_comments "$options"
+
+  options must include .pr_number (MR iid) and .token.
+
+GitLab answers newest-first by default, where Forgejo answers oldest-first, so
+the order is asked for rather than left to the backend: a caller reasoning about
+which comment came first would otherwise read one forge backwards.
+DOC
 gitlab_list_pr_comments() {
   __gitlab_list_pr_comments__options="$(__gitlab_api__normalize_pr_options "$1")"
   __gitlab_list_pr_comments__token="$(__gitlab_api__validate_token "$__gitlab_list_pr_comments__options")" || return 1
@@ -1009,7 +1024,11 @@ gitlab_list_pr_comments() {
   __gitlab_list_pr_comments__endpoint="$(gitlab_api_base)/api/v4/projects/${__gitlab_list_pr_comments__project_id}/merge_requests/${__gitlab_list_pr_comments__iid}/notes"
   __gitlab_list_pr_comments__http_opts="$(__gitlab_api__http_opts "$__gitlab_list_pr_comments__token")"
 
-  __gitlab_api__rest_paginate "$__gitlab_list_pr_comments__endpoint" "$__gitlab_list_pr_comments__http_opts"
+  __gitlab_api__rest_paginate \
+    "$__gitlab_list_pr_comments__endpoint" \
+    "$__gitlab_list_pr_comments__http_opts" \
+    "" \
+    "order_by=created_at&sort=asc"
 }
 
 :<<'DOC'
@@ -1066,6 +1085,39 @@ gitlab_update_pr_comment() {
     "$__gitlab_update_pr_comment__endpoint" \
     "$(@set "$(@obj)" '.body' "$2")" \
     "$__gitlab_update_pr_comment__http_opts"
+}
+
+:<<'DOC'
+Removes a note from a merge request.
+
+Usage: gitlab_delete_pr_comment "$options"
+
+  options must include .pr_number (MR iid), .comment_id, and .token.
+DOC
+gitlab_delete_pr_comment() {
+  __gitlab_delete_pr_comment__options="$(__gitlab_api__normalize_pr_options "$1")"
+  __gitlab_delete_pr_comment__token="$(__gitlab_api__validate_token "$__gitlab_delete_pr_comment__options")" || return 1
+
+  __gitlab_delete_pr_comment__iid="$(@get "$__gitlab_delete_pr_comment__options" '.pr_number')"
+  if ! @defined "$__gitlab_delete_pr_comment__iid"; then
+    error "gitlab_delete_pr_comment: missing pr_number (MR iid)"
+    return 1
+  fi
+
+  __gitlab_delete_pr_comment__note_id="$(@get "$__gitlab_delete_pr_comment__options" '.comment_id')"
+  if ! @defined "$__gitlab_delete_pr_comment__note_id"; then
+    error "gitlab_delete_pr_comment: missing comment_id (note id)"
+    return 1
+  fi
+
+  # Subgroup-aware project id (CI_PROJECT_PATH -> remote -> manifest).
+  __gitlab_delete_pr_comment__project_id="$(__gitlab_api__project_id "$__gitlab_delete_pr_comment__options")" || return 1
+  __gitlab_delete_pr_comment__endpoint="$(gitlab_api_base)/api/v4/projects/${__gitlab_delete_pr_comment__project_id}/merge_requests/${__gitlab_delete_pr_comment__iid}/notes/${__gitlab_delete_pr_comment__note_id}"
+  __gitlab_delete_pr_comment__http_opts="$(__gitlab_api__http_opts "$__gitlab_delete_pr_comment__token")"
+
+  http_delete \
+    "$__gitlab_delete_pr_comment__endpoint" \
+    "$__gitlab_delete_pr_comment__http_opts"
 }
 
 :<<'DOC'
