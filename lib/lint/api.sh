@@ -134,6 +134,45 @@ lint_doc_comments() {
 }
 
 : <<'DOC'
+  Flags awk that breaks the house style: an `if`/`else`/`for`/`while` body
+  without braces, a wide-gap local parameter, or an unprefixed parameter that
+  sits after a local. Pattern-action rules and fence/container globals are not
+  findings. The scanner skips strings, regexes, and `#` comments; it is
+  conservative and will miss a rare site rather than flag a literal.
+
+  Usage: lint_awk_style <files...>
+
+  Every finding in every file is reported before the non-zero return.
+  Returns 0 when every file is clean, 1 otherwise (offenders printed to stderr).
+DOC
+lint_awk_style() {
+  __lint_awk_style__found=0
+
+  for __lint_awk_style__file in "$@"; do
+    [ -f "$__lint_awk_style__file" ] || continue
+
+    __lint_awk_style__hits="$(awk \
+      -v fname="$__lint_awk_style__file" \
+      -f "$__lint__DIR/scan.awk" \
+      -f "$__lint__DIR/awk_style_scan.awk" \
+      "$__lint_awk_style__file"
+    )"
+    if [ -n "$__lint_awk_style__hits" ]; then
+      log "$__lint_awk_style__hits"
+      __lint_awk_style__found=1
+    fi
+  done
+
+  if [ "$__lint_awk_style__found" -ne 0 ]; then
+    error "awk house style: brace if/else/for/while bodies; locals are unpassed __ parameters."
+    hint "Pattern-action rules are already braced. Fence/container state stays global."
+    return 1
+  fi
+
+  return 0
+}
+
+: <<'DOC'
   Checks Go files for formatting issues using gofmt.
 
   Usage: lint_go [files...]

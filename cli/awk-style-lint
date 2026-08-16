@@ -1,0 +1,177 @@
+#!/usr/bin/env bash
+set -euo pipefail
+. "$SHELLOPS_DIR/.envrc"
+
+import "$SHELLOPS_DIR/lib/lint/api.sh"
+
+USAGE="$(cat <<EOF
+Flags awk that breaks the house style for braces and function locals.
+
+if/else/for/while bodies must be braced, even one-liners. Function locals are
+unpassed parameters prefixed __. The wide-gap idiom (function f(line,   item))
+is a finding; real arguments and fence/container globals are not. Pattern-action
+rules are already braced by the language.
+
+Usage: ops awk-style-lint [-h,--help] [files...]
+
+With no files, checks every git-tracked *.awk (tests skipped). Given files (as
+lefthook passes staged files), checks only those that are awk sources --
+anything else is skipped.
+
+Every finding in every scanned file is reported. The command exits 1 when any
+finding was printed.
+
+The scanner skips strings, regexes, and # comments. It is conservative: a
+missed site is preferred to a false positive on a literal.
+
+Flags:
+  -h, --help    Show this help text
+EOF
+)"
+
+main() {
+  parse_args "$@"
+
+  if [ "$(@len "$INPUT_FILES")" -gt 0 ]; then
+    __main__files="$(filter_awk_files "$INPUT_FILES")"
+  else
+    __main__files="$(discover_files)"
+  fi
+
+  if [ "$(@len "$__main__files")" -eq 0 ]; then
+    if [ "$(@len "$INPUT_FILES")" -eq 0 ]; then
+      log "No files to check."
+    fi
+    exit 0
+  fi
+
+  invoke_lint_awk_style "$__main__files"
+}
+
+: <<'DOC'
+Collects file arguments into the INPUT_FILES struct array.
+DOC
+parse_args() {
+  INPUT_FILES="$(@arr)"
+
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      -h|--help)
+        log "$USAGE"
+        exit 0
+        ;;
+      -*)
+        error "Unknown option: $1"
+        exit 1
+        ;;
+      *)
+        INPUT_FILES="$(@push "$INPUT_FILES" "$1")"
+        ;;
+    esac
+    shift
+  done
+}
+
+: <<'DOC'
+True when PATH sits under a test tree the scanner does not police.
+DOC
+is_test_path() {
+  case "$1" in
+    */test/*|test/*|*/tests/*|tests/*)
+      return 0
+      ;;
+  esac
+  return 1
+}
+
+: <<'DOC'
+True when PATH is an awk source by extension.
+DOC
+is_awk_source() {
+  case "$1" in
+    *.awk)
+      return 0
+      ;;
+  esac
+  return 1
+}
+
+: <<'DOC'
+True when PATH is an awk source outside a test tree.
+DOC
+is_lintable_awk_path() {
+  [ -n "$1" ] || return 1
+  is_awk_source "$1" || return 1
+  if is_test_path "$1"; then
+    return 1
+  fi
+  return 0
+}
+
+: <<'DOC'
+Narrows a struct array of paths to existing awk sources, skipping tests
+(their fixtures do not follow production house style).
+DOC
+filter_awk_files() {
+  @reduce keep_named_awk "$1" "$(@arr)"
+}
+
+: <<'DOC'
+@reduce callback: keeps one named path when it is an existing lintable awk source.
+DOC
+keep_named_awk() {
+  __keep_named_awk__acc="$1"
+  __keep_named_awk__f="$(@unwrap "$2")"
+  if [ ! -f "$__keep_named_awk__f" ] || ! is_lintable_awk_path "$__keep_named_awk__f"; then
+    printf '%s\n' "$__keep_named_awk__acc"
+    return
+  fi
+  @push "$__keep_named_awk__acc" "$__keep_named_awk__f"
+}
+
+: <<'DOC'
+Lists git-tracked *.awk paths under PROJ, skipping tests. Uses the git index
+when PROJ is a work tree so ignored checkouts are not scanned.
+DOC
+discover_files() {
+  __discover_files__tracked="$(@split "$(git_tracked_files "$PROJ")")"
+  @reduce keep_tracked_awk "$__discover_files__tracked" "$(@arr)"
+}
+
+: <<'DOC'
+@reduce callback: keeps one index-relative path when it is a lintable awk source,
+prefixed with PROJ.
+DOC
+keep_tracked_awk() {
+  __keep_tracked_awk__acc="$1"
+  __keep_tracked_awk__rel="$(@unwrap "$2")"
+  if ! is_lintable_awk_path "$__keep_tracked_awk__rel"; then
+    printf '%s\n' "$__keep_tracked_awk__acc"
+    return
+  fi
+  @push "$__keep_tracked_awk__acc" "$PROJ/$__keep_tracked_awk__rel"
+}
+
+: <<'DOC'
+Expands a struct array of paths and runs lint_awk_style on them as argv.
+DOC
+invoke_lint_awk_style() {
+  __invoke_lint_awk_style__files="$1"
+  __invoke_lint_awk_style__n="$(@len "$__invoke_lint_awk_style__files")"
+  __invoke_lint_awk_style__i=0
+  set --
+  while [ "$__invoke_lint_awk_style__i" -lt "$__invoke_lint_awk_style__n" ]; do
+    __invoke_lint_awk_style__path="$(@get \
+      "$__invoke_lint_awk_style__files" \
+      ".[$__invoke_lint_awk_style__i]"
+    )"
+    set -- "$@" "$__invoke_lint_awk_style__path"
+    __invoke_lint_awk_style__i=$((__invoke_lint_awk_style__i + 1))
+  done
+  lint_awk_style "$@"
+}
+
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  *awk-style-lint) main "$@" ;;
+esac
