@@ -5,8 +5,8 @@
 # configured width, and trailing whitespace. Heredoc bodies are skipped, so it
 # never trips on doc-comments, $(...), inline case/esac, or quoted programs. The
 # indentation width and excluded paths come from $PROJ/lint.json. It needs awk
-# for the scan and jq to read the config; git is provisioned so file discovery
-# can read .gitmodules.
+# for the scan and jq to read the config; git is provisioned so the no-argument
+# sweep can read the index (git_tracked_files).
 
 "shellops/shell/indent":
   extends:

@@ -168,19 +168,49 @@ filter_shell_files() {
   done
 }
 
+: <<'DOC'
+Tracked project shell sources: bash-shebang files and *.sh. Skips test
+trees (fixtures use raw jq and literals) and planning prototypes. Ignored
+and untracked paths are not in the git index, so they are not discovered.
+DOC
 discover_files() {
-  {
-    find "$PROJ" \
-      -path "$PROJ/.git" -prune -o \
-      -path "$PROJ/test" -prune -o \
-      -path "$PROJ/planning" -prune -o \
-      -path "$PROJ/lib/structs" -prune -o \
-      -type f -print0 | xargs -0 grep -l '#!/.*bash' 2>/dev/null
-    find "$PROJ" \
-      -path "$PROJ/test" -prune -o \
-      -path "$PROJ/planning" -prune -o \
-      -name '*.sh' -print
+  git_tracked_files "$PROJ" | {
+    while IFS= read -r __discover_files__rel; do
+      [ -n "$__discover_files__rel" ] || continue
+      if discover_skip_rel "$__discover_files__rel"; then
+        continue
+      fi
+      __discover_files__abs="$PROJ/$__discover_files__rel"
+      [ -f "$__discover_files__abs" ] || continue
+      if discover_is_shell "$__discover_files__abs" "$__discover_files__rel"; then
+        printf '%s\n' "$__discover_files__abs"
+      fi
+    done
   } | sort -u
+}
+
+: <<'DOC'
+Succeeds when a repo-relative path is outside this check's scope.
+DOC
+discover_skip_rel() {
+  case "$1" in
+    test/*|tests/*|planning/*)
+      return 0
+      ;;
+  esac
+  return 1
+}
+
+: <<'DOC'
+Succeeds when <abs> is a *.sh path or a bash-shebang file.
+DOC
+discover_is_shell() {
+  case "$2" in
+    *.sh)
+      return 0
+      ;;
+  esac
+  head -n1 "$1" 2>/dev/null | grep -q '#!/.*bash'
 }
 
 # Run only when executed directly; sourcing (e.g. from bats) skips main.

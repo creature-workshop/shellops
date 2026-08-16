@@ -159,11 +159,134 @@ FIX
 # ==========================================================================
 
 @test "discover_files: includes first-party shell and excludes vendored submodules" {
-  # The submodule prune reads the repo-root .gitmodules, so point PROJ there
-  # (the bats harness defaults PROJ to the test/ directory).
+  # The no-argument sweep reads the repo index, so point PROJ at the
+  # checkout (the bats harness defaults PROJ to the test/ directory).
   LINT_CONFIG="$(@load "$SHELLOPS_DIR/lint.json" "$SHELLOPS_DIR/lib/lint/lint.schema.json")"
   PROJ="$SHELLOPS_DIR" run discover_files
   assert_success
   assert_output --partial "/cli/indent-check"
   refute_output --partial "/test/lib/"
+}
+
+@test "discover_files: skips git-ignored directories" {
+  __repo="$BATS_TEST_TMPDIR/repo"
+  mkdir -p "$__repo/cli" "$__repo/junk"
+  git -C "$__repo" init -q
+  git -C "$__repo" config user.email t@example.com
+  git -C "$__repo" config user.name tester
+  printf '#!/usr/bin/env bash\ntrue\n' > "$__repo/cli/ok"
+  printf '#!/usr/bin/env bash\ntrue\n' > "$__repo/junk/stale"
+  printf 'junk/\n' > "$__repo/.gitignore"
+  git -C "$__repo" add cli/ok .gitignore
+  git -C "$__repo" commit -qm init
+
+  LINT_CONFIG='{"exclude":[]}'
+  PROJ="$__repo" run discover_files
+  assert_success
+  assert_output --partial "/cli/ok"
+  refute_output --partial "junk"
+}
+
+@test "select_named: an explicit untracked shell file is still kept" {
+  __f="$BATS_RUN_TMPDIR/indent-check-cli/$BATS_TEST_NUMBER/untracked.sh"
+  mkdir -p "$(dirname "$__f")"
+  printf '#!/usr/bin/env bash\ntrue\n' > "$__f"
+
+  LINT_CONFIG='{"exclude":[]}'
+  run select_named "$(@arr "$__f")"
+  assert_success
+  assert_output --partial "untracked.sh"
+}
+
+# ==========================================================================
+# paths that a newline-separated file list cannot represent
+# ==========================================================================
+
+: <<'DOC'
+Carrying the file list as a struct array is what makes these two cases work. A
+newline-joined string cannot represent a path that itself contains a newline:
+the join is ambiguous, both halves fail the -f test, and the file is dropped
+without a word -- a lint gate reporting success on a file it never opened.
+DOC
+
+@test "select_named: keeps a path containing a space" {
+  __f="$BATS_TEST_TMPDIR/has space.sh"
+  printf '#!/usr/bin/env bash\ntrue\n' > "$__f"
+
+  LINT_CONFIG='{"exclude":[]}'
+  run select_named "$(@arr "$__f")"
+  assert_success
+  assert_equal "$(@len "$output")" 1
+  assert_equal "$(@get "$output" '.[0]')" "$__f"
+}
+
+@test "select_named: keeps a path containing a newline" {
+  __f="$(printf '%s/has\nnewline.sh' "$BATS_TEST_TMPDIR")"
+  printf '#!/usr/bin/env bash\ntrue\n' > "$__f"
+
+  LINT_CONFIG='{"exclude":[]}'
+  run select_named "$(@arr "$__f")"
+  assert_success
+  assert_equal "$(@len "$output")" 1
+  assert_equal "$(@get "$output" '.[0]')" "$__f"
+}
+
+@test "main: lints a named path containing a newline instead of skipping it" {
+  __f="$(printf '%s/bad\nname.sh' "$BATS_TEST_TMPDIR")"
+  printf '#!/usr/bin/env bash\nif true; then\n   echo x\nfi\n' > "$__f"
+  CONFIG="$SHELLOPS_DIR/lint.json"
+
+  run main "$__f"
+  assert_failure
+  assert_output --partial "indentation is not a multiple of 2"
+  refute_output --partial "No files to check."
+}
+
+# ==========================================================================
+# exclusion
+# ==========================================================================
+
+@test "rel_has_prefix: matches the directory itself and paths beneath it" {
+  run rel_has_prefix "test" "test"
+  assert_success
+
+  run rel_has_prefix "test/lib/helper.sh" "test"
+  assert_success
+}
+
+@test "rel_has_prefix: does not match a sibling sharing a name prefix" {
+  run rel_has_prefix "testing/helper.sh" "test"
+  assert_failure
+
+  run rel_has_prefix "cli/indent-check" "test"
+  assert_failure
+}
+
+@test "rel_is_excluded: matches any prefix given as an argument" {
+  run rel_is_excluded "engine/run.sh" test planning engine
+  assert_success
+
+  run rel_is_excluded "cli/indent-check" test planning engine
+  assert_failure
+}
+
+@test "rel_is_excluded: no prefixes excludes nothing" {
+  run rel_is_excluded "cli/indent-check"
+  assert_failure
+}
+
+@test "rel_is_excluded: matches a prefix containing a space" {
+  run rel_is_excluded "my dir/run.sh" "my dir"
+  assert_success
+
+  run rel_is_excluded "my other/run.sh" "my dir"
+  assert_failure
+}
+
+@test "read_config_array: reads .exclude as a struct array" {
+  LINT_CONFIG='{"exclude":["planning","my dir"]}'
+  run read_config_array '.exclude'
+  assert_success
+  assert_equal "$(@len "$output")" 2
+  assert_equal "$(@get "$output" '.[1]')" "my dir"
 }
