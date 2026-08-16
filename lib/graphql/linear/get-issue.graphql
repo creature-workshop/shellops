@@ -2,6 +2,7 @@ query($id: String!) {
   issue(id: $id) {
     id
     identifier
+    url
     title
     description
     priority

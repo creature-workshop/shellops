@@ -185,3 +185,37 @@ linear_extract_refs_only_ids() {
 
   printf '%s' "$__linear_extract_refs_only_ids__ids"
 }
+
+:<<'DOC'
+Prints TEXT with each bare reference to team KEY rewritten as a markdown
+link under PREFIX.
+
+A reference that is already a link, or that lives in a fenced block or a
+backtick span, is left alone -- so a second pass is a no-op, and an
+identifier shown as an example stays an example. Another team's
+identifier is not ours.
+
+Usage: linear_linkify_refs "$text" "OPS" "https://linear.app/example/issue"
+DOC
+linear_linkify_refs() {
+  __linear_linkify_refs__prefix="${3%/}"
+
+  # Feed the text as-is so a trailing newline in the source is not doubled;
+  # awk still sees a last line that has none.
+  printf '%s' "$1" \
+    | awk \
+      -v team="$2" \
+      -v prefix="$__linear_linkify_refs__prefix" \
+      -f "$SHELLOPS_DIR/lib/markdown/lines.awk" \
+      -f "$SHELLOPS_DIR/lib/linear/linkify_refs.awk"
+}
+
+:<<'DOC'
+Prints the directory an issue URL sits in. PREFIX/OPS-51 is then that
+issue; a title slug after the identifier is discarded.
+
+Usage: linear_issue_url_prefix "$url"
+DOC
+linear_issue_url_prefix() {
+  printf '%s' "$1" | sed -E 's|/[^/]+-[0-9]+(/.*)?$||'
+}
