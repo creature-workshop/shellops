@@ -26,3 +26,5 @@ pre-push:
     rust-test:
       glob: "*.rs"
       run: cargo test --workspace --no-default-features --manifest-path engine/Cargo.toml
+    test-scorecard:
+      run: SHELLOPS_DIR="$PWD" PROJ="$PWD" cli/test scorecard --check

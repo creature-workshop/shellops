@@ -1,14 +1,13 @@
-# Surface the test-mapping readiness report on merge requests (non-blocking).
+# Gate merge requests on the test-mapping readiness report.
 #
 # Runs `ops test scorecard --check`: the read-only mapping-health audit
 # (unmapped paths, missing area paths, dead test entries, orphan tests) over the
 # manifest and tree, exiting non-zero when the mapping is incomplete. The same
 # report's `--json` form is the artifact the promotion gates consume.
 #
-# allow_failure keeps this ADVISORY -- a warning that the area mapping is
-# incomplete, not a merge blocker -- until the mapping reaches the phase-1
-# readiness bar. It becomes a hard gate (drop allow_failure) once `.summary.ready`
-# holds.
+# The mapping sits at the phase-1 readiness bar -- every top-level path mapped or
+# explicitly inert, zero orphan tests -- so anything this job reports is a gap the
+# merge request introduced, and it blocks the merge.
 #
 # Reads the checked-out tree, not a diff, so no GIT_DEPTH override; bash + jq
 # only (the scorecard runs no suites), so .shellops rather than .shellops-rust.
@@ -18,6 +17,5 @@
     - .shellops
     - .rules--mr
   stage: auditing
-  allow_failure: true
   script:
     - cli/test scorecard --check
