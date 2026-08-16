@@ -383,3 +383,100 @@ Relates to OPS-99"
   assert_success
   assert_output "[]"
 }
+
+# ======================================================================
+# linear_linkify_refs
+# ======================================================================
+
+OPS_ISSUE_PREFIX="https://linear.app/example/issue"
+
+@test "linear_linkify_refs: a bare identifier becomes a markdown link" {
+  run linear_linkify_refs "See OPS-51 for context." "OPS" "$OPS_ISSUE_PREFIX"
+
+  assert_success
+  assert_output "See [OPS-51](https://linear.app/example/issue/OPS-51) for context."
+}
+
+@test "linear_linkify_refs: an already-linked identifier is left alone" {
+  run linear_linkify_refs \
+    "See [OPS-51](https://linear.app/example/issue/OPS-51) for context." \
+    "OPS" \
+    "$OPS_ISSUE_PREFIX"
+
+  assert_success
+  assert_output "See [OPS-51](https://linear.app/example/issue/OPS-51) for context."
+}
+
+@test "linear_linkify_refs: an identifier inside a link URL is left alone" {
+  run linear_linkify_refs \
+    "See [the ticket](https://linear.app/example/issue/OPS-51) please." \
+    "OPS" \
+    "$OPS_ISSUE_PREFIX"
+
+  assert_success
+  assert_output "See [the ticket](https://linear.app/example/issue/OPS-51) please."
+}
+
+@test "linear_linkify_refs: a fenced block is left alone" {
+  run linear_linkify_refs "$(printf '%s\n' 'before' '```' 'OPS-51' '```' 'after')" \
+    "OPS" \
+    "$OPS_ISSUE_PREFIX"
+
+  assert_success
+  assert_output "$(printf '%s\n' 'before' '```' 'OPS-51' '```' 'after')"
+}
+
+@test "linear_linkify_refs: a backtick span is left alone" {
+  run linear_linkify_refs "Write \`OPS-51\` in the body." "OPS" "$OPS_ISSUE_PREFIX"
+
+  assert_success
+  assert_output "Write \`OPS-51\` in the body."
+}
+
+@test "linear_linkify_refs: prose beside a span still wraps" {
+  run linear_linkify_refs \
+    "Write \`OPS-51\` in the body. Refs OPS-51." \
+    "OPS" \
+    "$OPS_ISSUE_PREFIX"
+
+  assert_success
+  assert_output "Write \`OPS-51\` in the body. Refs [OPS-51](https://linear.app/example/issue/OPS-51)."
+}
+
+@test "linear_linkify_refs: a second pass is a no-op" {
+  first="$(linear_linkify_refs "See OPS-51." "OPS" "$OPS_ISSUE_PREFIX")"
+  run linear_linkify_refs "$first" "OPS" "$OPS_ISSUE_PREFIX"
+
+  assert_success
+  assert_output "$first"
+}
+
+@test "linear_linkify_refs: a declaration stays a declaration after wrapping" {
+  linked="$(linear_linkify_refs "Closes OPS-51." "OPS" "$OPS_ISSUE_PREFIX")"
+  run closing "$linked"
+
+  assert_success
+  assert_output '["OPS-51"]'
+}
+
+@test "linear_linkify_refs: another team's identifier is left bare" {
+  run linear_linkify_refs "See BLIZZ-1 and OPS-51." "OPS" "$OPS_ISSUE_PREFIX"
+
+  assert_success
+  assert_output "See BLIZZ-1 and [OPS-51](https://linear.app/example/issue/OPS-51)."
+}
+
+@test "linear_issue_url_prefix: drops the identifier and a title slug" {
+  run linear_issue_url_prefix \
+    "https://linear.app/example/issue/OPS-51/auto-close"
+
+  assert_success
+  assert_output "https://linear.app/example/issue"
+}
+
+@test "linear_issue_url_prefix: an identifier-only path is enough" {
+  run linear_issue_url_prefix "https://linear.app/example/issue/OPS-51"
+
+  assert_success
+  assert_output "https://linear.app/example/issue"
+}

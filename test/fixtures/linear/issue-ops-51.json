@@ -1,1 +1,1 @@
-{"data":{"issue":{"id":"issue-ops-51-uuid","identifier":"OPS-51","title":"Auto-close Linear issue on successful main pipeline","description":"Test issue","priority":3,"priorityLabel":"Medium","state":{"name":"Todo","type":"unstarted"},"labels":{"nodes":[]}}}}
+{"data":{"issue":{"id":"issue-ops-51-uuid","identifier":"OPS-51","url":"https://linear.app/example/issue/OPS-51/auto-close","title":"Auto-close Linear issue on successful main pipeline","description":"Test issue","priority":3,"priorityLabel":"Medium","state":{"name":"Todo","type":"unstarted"},"labels":{"nodes":[]}}}}

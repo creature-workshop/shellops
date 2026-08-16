@@ -62,7 +62,7 @@ __linear_api__check_success() {
 :<<'DOC'
 Fetches a Linear issue by its identifier (e.g. "SHSH-48").
 
-Returns a JSON object with: identifier, title, description, priority,
+Returns a JSON object with: identifier, url, title, description, priority,
 priorityLabel, state, and labels.
 
 Usage: linear_get_issue "$issue_id" "$options"
