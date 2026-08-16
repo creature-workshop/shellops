@@ -904,6 +904,87 @@ is_at_even_index() {
 }
 
 # ==========================================================================
+# Nested iteration
+#
+# The verbs whose callbacks run in the caller's shell have to survive a
+# callback that calls the same verb again: the inner loop owns the same
+# globals as the outer one.
+# ==========================================================================
+
+foreach_inner_pair() {
+  local elem="$1" tag="$2"
+  echo "  $tag:$elem"
+}
+
+foreach_outer() {
+  local elem="$1"
+  echo "outer:$elem"
+  @foreach foreach_inner_pair '["x","y"]' "inner"
+}
+
+@test "@foreach: a callback that iterates in turn does not derail the outer loop" {
+  run @foreach foreach_outer '["a","b"]'
+  assert_success
+  assert_output 'outer:"a"
+  inner:"x"
+  inner:"y"
+outer:"b"
+  inner:"x"
+  inner:"y"'
+}
+
+foreachi_outer() {
+  local elem="$1" idx="$2"
+  echo "outer $idx=$elem"
+  @foreachi echo_indexed '["x","y"]'
+}
+
+@test "@foreachi: a callback that iterates in turn does not disturb the outer index" {
+  run @foreachi foreachi_outer '["a","b"]'
+  assert_success
+  assert_line --index 0 'outer 0="a"'
+  assert_line --index 3 'outer 1="b"'
+}
+
+# Searches a throwaway array before answering, so the outer @find has to hold
+# its own candidate across the call.
+find_even_after_searching() {
+  local elem="$1"
+  @find is_even '[7,9]' >/dev/null
+  is_even "$elem"
+}
+
+@test "@find: a callback that searches in turn still returns the outer match" {
+  run @find find_even_after_searching '[1,3,4,6]'
+  assert_success
+  assert_output "4"
+}
+
+@test "@find: a callback that searches in turn still returns null when nothing matches" {
+  run @find find_even_after_searching '[1,3,5]'
+  assert_success
+  assert_output "null"
+}
+
+findi_at_index_two() {
+  local _elem="$1" idx="$2"
+  @findi is_at_even_index '["x","y"]' >/dev/null
+  (( idx == 2 ))
+}
+
+@test "@findi: a callback that searches in turn still returns the outer match" {
+  run @findi findi_at_index_two '["a","b","c"]'
+  assert_success
+  assert_output '"c"'
+}
+
+@test "@findi: a callback that searches in turn still returns null when nothing matches" {
+  run @findi findi_at_index_two '["a","b"]'
+  assert_success
+  assert_output "null"
+}
+
+# ==========================================================================
 # @pluck
 # ==========================================================================
 
