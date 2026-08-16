@@ -6,7 +6,8 @@
 # empty struct. Heredoc bodies are skipped (prose naming a literal is not code),
 # and the structs module, `*.jq` scripts, and the pre-API interpreter/builtins
 # layer are exempt. It needs jq for the structs API and awk for the scanners;
-# git is provisioned so file discovery can read .gitmodules.
+# git is provisioned so the no-argument sweep can read the index
+# (git_tracked_files).
 #
 # Only the empty-literal check is gated here. Its sibling raw-jq check still
 # reports a pre-existing backlog (tracked as OPS-236), so gating that too would

@@ -457,3 +457,27 @@ FIX
   assert_success
   assert_output ""
 }
+
+# ==========================================================================
+# discovery
+# ==========================================================================
+
+@test "discover_files: skips git-ignored directories" {
+  source "$SHELLOPS_DIR/cli/structs-lint"
+
+  __repo="$BATS_TEST_TMPDIR/repo"
+  mkdir -p "$__repo/cli" "$__repo/junk"
+  git -C "$__repo" init -q
+  git -C "$__repo" config user.email t@example.com
+  git -C "$__repo" config user.name tester
+  printf '#!/usr/bin/env bash\ntrue\n' > "$__repo/cli/ok"
+  printf '#!/usr/bin/env bash\ntrue\n' > "$__repo/junk/stale"
+  printf 'junk/\n' > "$__repo/.gitignore"
+  git -C "$__repo" add cli/ok .gitignore
+  git -C "$__repo" commit -qm init
+
+  PROJ="$__repo" run discover_files
+  assert_success
+  assert_output --partial "/cli/ok"
+  refute_output --partial "junk"
+}

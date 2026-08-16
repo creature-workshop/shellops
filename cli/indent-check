@@ -7,17 +7,17 @@ import "$SHELLOPS_DIR/lib/lint/api.sh"
 USAGE="$(cat <<EOF
 Checks indentation on first-party shell sources, per the rules in \$PROJ/lint.json.
 
-Files are discovered by shebang (#!/*bash) and extension (.sh, .bats). .git and
-submodule paths are skipped automatically; lint.json sets the indentation width,
-whether tabs are allowed, and any extra excluded paths. Heredoc bodies are exempt
+Files are discovered by shebang (#!/*bash) and extension (.sh, .bats). A
+no-argument run is the git-tracked set; lint.json sets the indentation width,
+whether tabs are allowed, and extra excluded paths. Heredoc bodies are exempt
 from the indentation rules.
 
 Usage: ops indent-check [-h,--help] [files...]
 
-With no files, discovers and checks every first-party shell source. Given files
-(as lefthook passes staged files), checks only those that belong to the
-discovered set -- anything else (non-shell files, excluded paths) is skipped --
-so the inclusion rules stay identical to a full scan, just narrower.
+With no files, checks every tracked first-party shell source. Given files
+(as lefthook passes staged files), checks those that match the same
+shell-detection and exclude rules — named paths are checked whether or not
+they are tracked.
 
 Flags:
   -h, --help    Show this help text
@@ -27,45 +27,33 @@ EOF
 CONFIG="$PROJ/lint.json"
 SCHEMA="$SHELLOPS_DIR/lib/lint/lint.schema.json"
 
-__cli__NL="
-"
-
 main() {
   parse_args "$@"
 
   LINT_CONFIG="$(load_config)"
 
-  if [ -n "$INPUT_FILES" ]; then
-    __main__files="$(select_discovered "$INPUT_FILES")"
+  if [ "$(@len "$INPUT_FILES")" -gt 0 ]; then
+    __main__files="$(select_named "$INPUT_FILES")"
   else
     __main__files="$(discover_files)"
   fi
 
-  if [ -z "$__main__files" ]; then
+  if [ "$(@len "$__main__files")" -eq 0 ]; then
     log "No files to check."
     exit 0
   fi
 
-  # Rebuild the argv from the newline-separated file list (POSIX sh has no
-  # arrays); IFS is restored right after the split.
-  set -f
-  IFS="$__cli__NL"
-  # shellcheck disable=SC2086
-  set -- $__main__files
-  unset IFS
-  set +f
-
   __main__width="$(config_indent_width)"
   __main__allow_tabs="$(config_allow_tabs)"
-  lint_indent "$__main__width" "$__main__allow_tabs" "$@"
+  invoke_lint_indent "$__main__files" "$__main__width" "$__main__allow_tabs"
 }
 
 : <<'DOC'
-Collects file arguments into the INPUT_FILES newline-separated global (POSIX sh
-functions cannot write the caller's argv).
+Collects file arguments into the INPUT_FILES struct array (POSIX sh functions
+cannot write the caller's argv).
 DOC
 parse_args() {
-  INPUT_FILES=""
+  INPUT_FILES="$(@arr)"
 
   while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -78,11 +66,38 @@ parse_args() {
         exit 1
         ;;
       *)
-        INPUT_FILES="$INPUT_FILES$1$__cli__NL"
+        INPUT_FILES="$(@push "$INPUT_FILES" "$1")"
         ;;
     esac
     shift
   done
+}
+
+: <<'DOC'
+Expands a struct array of paths into argv and runs lint_indent on them, the one
+boundary where the collection becomes positional parameters.
+DOC
+invoke_lint_indent() {
+  __invoke_lint_indent__files="$1"
+  __invoke_lint_indent__width="$2"
+  __invoke_lint_indent__allow_tabs="$3"
+  __invoke_lint_indent__n="$(@len "$__invoke_lint_indent__files")"
+  __invoke_lint_indent__i=0
+
+  set --
+  while [ "$__invoke_lint_indent__i" -lt "$__invoke_lint_indent__n" ]; do
+    __invoke_lint_indent__path="$(@get \
+      "$__invoke_lint_indent__files" \
+      ".[$__invoke_lint_indent__i]"
+    )"
+    set -- "$@" "$__invoke_lint_indent__path"
+    __invoke_lint_indent__i=$((__invoke_lint_indent__i + 1))
+  done
+
+  lint_indent \
+    "$__invoke_lint_indent__width" \
+    "$__invoke_lint_indent__allow_tabs" \
+    "$@"
 }
 
 : <<'DOC'
@@ -94,59 +109,152 @@ load_config() {
   @load "$CONFIG" "$SCHEMA"
 }
 
+: <<'DOC'
+Tracked first-party shell sources: bash-shebang files, *.sh, and *.bats,
+minus lint.json exclude prefixes. Ignored and untracked paths are not in
+the git index, so they are not discovered.
+DOC
 discover_files() {
-  __discover_files__find_args="$(build_find_args)"
-
-  {
-    eval "find '$PROJ' $__discover_files__find_args -type f -print0" | xargs -0 grep -l '#!/.*bash' 2>/dev/null
-    eval "find '$PROJ' $__discover_files__find_args -name '*.sh' -print"
-    eval "find '$PROJ' $__discover_files__find_args -name '*.bats' -print"
-  } | sort -u
+  __discover_files__listing="$(git_tracked_files "$PROJ" | sort -u)"
+  __discover_files__tracked="$(@split "$__discover_files__listing")"
+  reduce_with_excludes keep_tracked_shell "$__discover_files__tracked"
 }
 
 : <<'DOC'
-Narrows the discovered set to the given newline-separated file list (compared by
-PROJ-relative path), so include/exclude/shell-detection rules match a full scan
-exactly -- a staged file that the full scan would not check is silently dropped.
+@reduce callback: keeps one index-relative path, prefixed with PROJ, when it is
+a shell source in scope. Trailing arguments are the exclude prefixes.
 DOC
-select_discovered() {
-  printf '%s' "$1" | {
-    wanted="$__cli__NL"
-    while IFS= read -r f; do
-      [ -n "$f" ] || continue
-      wanted="$wanted${f#"$PROJ"/}$__cli__NL"
-    done
+keep_tracked_shell() {
+  __keep_tracked_shell__acc="$1"
+  __keep_tracked_shell__rel="$(@unwrap "$2")"
+  shift 2
 
-    discover_files | while IFS= read -r disc; do
-      [ -n "$disc" ] || continue
-      case "$wanted" in
-        *"$__cli__NL${disc#"$PROJ"/}$__cli__NL"*) printf '%s\n' "$disc" ;;
-      esac
-    done
-  }
+  if rel_is_excluded "$__keep_tracked_shell__rel" "$@"; then
+    printf '%s\n' "$__keep_tracked_shell__acc"
+    return
+  fi
 
-  return 0
+  __keep_tracked_shell__abs="$PROJ/$__keep_tracked_shell__rel"
+  if [ ! -f "$__keep_tracked_shell__abs" ]; then
+    printf '%s\n' "$__keep_tracked_shell__acc"
+    return
+  fi
+  if ! discover_is_shell "$__keep_tracked_shell__abs" "$__keep_tracked_shell__rel"; then
+    printf '%s\n' "$__keep_tracked_shell__acc"
+    return
+  fi
+
+  @push "$__keep_tracked_shell__acc" "$__keep_tracked_shell__abs"
 }
 
-build_find_args() {
-  __build_find_args__excludes="$(default_excludes; read_config_array '.exclude')"
+: <<'DOC'
+Narrows a struct array of named paths to the shell files this check applies to,
+using the same exclude and shell-detection rules as a full scan. A named path is
+checked whether or not it is tracked.
+DOC
+select_named() {
+  reduce_with_excludes keep_named_shell "$1"
+}
 
-  printf '%s\n' "$__build_find_args__excludes" | while IFS= read -r dir; do
-    [ -n "$dir" ] && printf "%s " "-path '$PROJ/$dir' -prune -o"
+: <<'DOC'
+@reduce callback: keeps one named path as given when it is a shell source in
+scope. Excludes apply only to a path inside the project; one named from outside
+it is the caller's to choose. Trailing arguments are the exclude prefixes.
+DOC
+keep_named_shell() {
+  __keep_named_shell__acc="$1"
+  __keep_named_shell__f="$(@unwrap "$2")"
+  shift 2
+
+  if [ ! -f "$__keep_named_shell__f" ]; then
+    printf '%s\n' "$__keep_named_shell__acc"
+    return
+  fi
+
+  __keep_named_shell__rel="${__keep_named_shell__f#"$PROJ"/}"
+  case "$__keep_named_shell__f" in
+    "$PROJ"/*)
+      if rel_is_excluded "$__keep_named_shell__rel" "$@"; then
+        printf '%s\n' "$__keep_named_shell__acc"
+        return
+      fi
+      ;;
+  esac
+
+  if ! discover_is_shell "$__keep_named_shell__f" "$__keep_named_shell__rel"; then
+    printf '%s\n' "$__keep_named_shell__acc"
+    return
+  fi
+
+  @push "$__keep_named_shell__acc" "$__keep_named_shell__f"
+}
+
+: <<'DOC'
+Reduces <paths> through the <keep> callback into a struct array, passing the
+lint.json exclude prefixes to it as trailing arguments. The prefixes become argv
+once per sweep rather than per path, which keeps the callback free of jq.
+DOC
+reduce_with_excludes() {
+  __reduce_with_excludes__keep="$1"
+  __reduce_with_excludes__paths="$2"
+  __reduce_with_excludes__excludes="$(read_config_array '.exclude')"
+  __reduce_with_excludes__n="$(@len "$__reduce_with_excludes__excludes")"
+  __reduce_with_excludes__i=0
+
+  set --
+  while [ "$__reduce_with_excludes__i" -lt "$__reduce_with_excludes__n" ]; do
+    __reduce_with_excludes__dir="$(@get \
+      "$__reduce_with_excludes__excludes" \
+      ".[$__reduce_with_excludes__i]"
+    )"
+    set -- "$@" "$__reduce_with_excludes__dir"
+    __reduce_with_excludes__i=$((__reduce_with_excludes__i + 1))
   done
 
-  return 0
+  @reduce \
+    "$__reduce_with_excludes__keep" \
+    "$__reduce_with_excludes__paths" \
+    "$(@arr)" \
+    "$@"
 }
 
-default_excludes() {
-  echo ".git"
-  submodule_paths
+: <<'DOC'
+Succeeds when <rel> is one of the <prefixes> or a path under one of them.
+DOC
+rel_is_excluded() {
+  __rel_is_excluded__rel="$1"
+  shift
+
+  for __rel_is_excluded__dir in "$@"; do
+    if rel_has_prefix "$__rel_is_excluded__rel" "$__rel_is_excluded__dir"; then
+      return 0
+    fi
+  done
+  return 1
 }
 
-submodule_paths() {
-  [ -f "$PROJ/.gitmodules" ] || return 0
-  git -C "$PROJ" config --file .gitmodules --get-regexp 'submodule\..*\.path' \
-    | awk '{print $2}'
+: <<'DOC'
+Succeeds when <rel> is <dir> itself or a path beneath it.
+DOC
+rel_has_prefix() {
+  case "$1" in
+    "$2"|"$2"/*)
+      return 0
+      ;;
+  esac
+  return 1
+}
+
+: <<'DOC'
+Succeeds when <abs> is a *.sh or *.bats path, or a bash-shebang file.
+DOC
+discover_is_shell() {
+  case "$2" in
+    *.sh|*.bats)
+      return 0
+      ;;
+  esac
+  head -n1 "$1" 2>/dev/null | grep -q '#!/.*bash'
 }
 
 config_indent_width() {
@@ -166,8 +274,7 @@ config_allow_tabs() {
 }
 
 read_config_array() {
-  __read_config_array__items="$(@get "$LINT_CONFIG" "$1" "$(@arr)")"
-  @join "$__read_config_array__items" "$__cli__NL"
+  @get "$LINT_CONFIG" "$1" "$(@arr)"
 }
 
 # Run only when executed directly; sourcing (e.g. from bats) skips main.

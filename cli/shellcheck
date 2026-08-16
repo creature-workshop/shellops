@@ -2,19 +2,20 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
+import "$SHELLOPS_DIR/lib/git/api.sh"
+
 USAGE="$(cat <<EOF
 Runs shellcheck against bash files in the project.
 
-Files are discovered automatically by shebang (#!/*bash) and extension
-(.bats). .git and submodule paths are excluded automatically.
-Additional include/exclude paths are configured in \$PROJ/shellcheck.json.
+A no-argument run is the git-tracked set: bash-shebang files, *.bats, and
+the include list in \$PROJ/shellcheck.json, minus its exclude prefixes.
 
 Usage: ops shellcheck [-h,--help] [files...] [-- shellcheck-args...]
 
-With no files, discovers and lints every project bash file. Given files (as
-lefthook passes staged files), lints only those that belong to the discovered
-set -- anything else (non-shell files, excluded paths) is skipped -- so the
-inclusion rules stay identical to a full scan, just narrower.
+With no files, lints every tracked project bash file. Given files (as
+lefthook passes staged files), lints those that match the same
+shell-detection, include, and exclude rules — named paths are checked
+whether or not they are tracked.
 
 Flags:
   -h, --help    Show this help text
@@ -34,7 +35,7 @@ main() {
   validate_config
 
   if [ -n "$INPUT_FILES" ]; then
-    __main__files="$(select_discovered "$INPUT_FILES")"
+    __main__files="$(select_named "$INPUT_FILES")"
   else
     __main__files="$(discover_files)"
   fi
@@ -56,9 +57,11 @@ main() {
   echo "$__main__files" | xargs shellcheck "$@"
 }
 
-# Collects file arguments into INPUT_FILES and everything after -- into
-# SC_ARGS (both newline-separated globals; POSIX sh functions cannot write
-# the caller's argv).
+: <<'DOC'
+Collects file arguments into INPUT_FILES and everything after -- into
+SC_ARGS (both newline-separated globals; POSIX sh functions cannot write
+the caller's argv).
+DOC
 parse_args() {
   INPUT_FILES=""
   SC_ARGS=""
@@ -106,58 +109,109 @@ validate_config() {
   fi
 }
 
+: <<'DOC'
+Tracked project bash sources: bash-shebang files, *.bats, and the
+shellcheck.json include list, minus its exclude prefixes. Ignored and
+untracked paths are not in the git index, so they are not discovered.
+DOC
 discover_files() {
-  __discover_files__find_args="$(build_find_args)"
+  __discover_files__excludes="$(read_config_array '.exclude')"
 
   {
-    eval "find '$PROJ' $__discover_files__find_args -type f -print0" | xargs -0 grep -l '#!/.*bash' 2>/dev/null
-    eval "find '$PROJ' $__discover_files__find_args -name '*.bats' -print"
-    read_config_array '.include'
+    git_tracked_files "$PROJ" | while IFS= read -r __discover_files__rel; do
+      [ -n "$__discover_files__rel" ] || continue
+      if rel_is_excluded "$__discover_files__rel" "$__discover_files__excludes"; then
+        continue
+      fi
+      __discover_files__abs="$PROJ/$__discover_files__rel"
+      [ -f "$__discover_files__abs" ] || continue
+      if discover_is_shell "$__discover_files__abs" "$__discover_files__rel"; then
+        printf '%s\n' "$__discover_files__abs"
+      fi
+    done
+    read_config_array '.include' | while IFS= read -r __discover_files__inc; do
+      [ -n "$__discover_files__inc" ] || continue
+      [ -f "$PROJ/$__discover_files__inc" ] || continue
+      printf '%s/%s\n' "$PROJ" "$__discover_files__inc"
+    done
   } | sort -u
 }
 
-# Narrows the discovered set to the given newline-separated file list
-# (compared by PROJ-relative path), so include/exclude/shell-detection rules
-# match a full scan exactly -- a staged file that the full scan would not
-# lint is silently dropped.
-select_discovered() {
-  printf '%s' "$1" | {
-    wanted="$__cli__NL"
-    while IFS= read -r f; do
-      [ -n "$f" ] || continue
-      wanted="$wanted${f#"$PROJ"/}$__cli__NL"
-    done
+: <<'DOC'
+Narrows a newline-separated file list to the shell files this check applies
+to, using the same include/exclude and shell-detection rules as a full scan.
+A named path is checked whether or not it is tracked.
+DOC
+select_named() {
+  __select_named__excludes="$(read_config_array '.exclude')"
+  __select_named__includes="$(read_config_array '.include')"
 
-    discover_files | while IFS= read -r disc; do
-      [ -n "$disc" ] || continue
-      case "$wanted" in
-        *"$__cli__NL${disc#"$PROJ"/}$__cli__NL"*) printf '%s\n' "$disc" ;;
+  printf '%s\n' "$1" | while IFS= read -r __select_named__f; do
+    [ -n "$__select_named__f" ] || continue
+    [ -f "$__select_named__f" ] || continue
+    __select_named__rel="${__select_named__f#"$PROJ"/}"
+    case "$__select_named__f" in
+      "$PROJ"/*)
+        if rel_is_excluded "$__select_named__rel" "$__select_named__excludes"; then
+          continue
+        fi
+        ;;
+    esac
+    if discover_is_included "$__select_named__rel" "$__select_named__includes"; then
+      printf '%s\n' "$__select_named__f"
+      continue
+    fi
+    if discover_is_shell "$__select_named__f" "$__select_named__rel"; then
+      printf '%s\n' "$__select_named__f"
+    fi
+  done
+}
+
+: <<'DOC'
+Succeeds when <rel> is <prefixes> or a path under one of them. <prefixes>
+is a newline-separated list.
+DOC
+rel_is_excluded() {
+  __rel_is_excluded__rel="$1"
+  printf '%s\n' "$2" | {
+    while IFS= read -r __rel_is_excluded__dir; do
+      [ -n "$__rel_is_excluded__dir" ] || continue
+      case "$__rel_is_excluded__rel" in
+        "$__rel_is_excluded__dir"|"$__rel_is_excluded__dir"/*)
+          exit 0
+          ;;
       esac
     done
+    exit 1
   }
-
-  return 0
 }
 
-build_find_args() {
-  __build_find_args__excludes="$(default_excludes; read_config_array '.exclude')"
-
-  printf '%s\n' "$__build_find_args__excludes" | while IFS= read -r dir; do
-    [ -n "$dir" ] && printf "%s " "-path '$PROJ/$dir' -prune -o"
-  done
-
-  return 0
+: <<'DOC'
+Succeeds when <rel> is listed in the newline-separated include list.
+DOC
+discover_is_included() {
+  __discover_is_included__rel="$1"
+  printf '%s\n' "$2" | {
+    while IFS= read -r __discover_is_included__inc; do
+      [ -n "$__discover_is_included__inc" ] || continue
+      if [ "$__discover_is_included__rel" = "$__discover_is_included__inc" ]; then
+        exit 0
+      fi
+    done
+    exit 1
+  }
 }
 
-default_excludes() {
-  echo ".git"
-  submodule_paths
-}
-
-submodule_paths() {
-  [ -f "$PROJ/.gitmodules" ] || return 0
-  git -C "$PROJ" config --file .gitmodules --get-regexp 'submodule\..*\.path' \
-    | awk '{print $2}'
+: <<'DOC'
+Succeeds when <abs> is a *.bats path or a bash-shebang file.
+DOC
+discover_is_shell() {
+  case "$2" in
+    *.bats)
+      return 0
+      ;;
+  esac
+  head -n1 "$1" 2>/dev/null | grep -q '#!/.*bash'
 }
 
 read_config_array() {
