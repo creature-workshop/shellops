@@ -9,14 +9,13 @@ team's Done state. The team is the manifest's linear-team.
 
 A declaration is a closing keyword followed by the issue ID, using a superset of
 GitLab's own keyword set: "Closes OPS-1", "fixes OPS-1, OPS-2 and OPS-3", or a
-bulleted list beneath a bare "Closes:" line. A comment consisting of nothing but
-issue IDs also declares them, which is what makes answering linear/prompt-refs
-with a bare "OPS-1" work. An issue merely mentioned in prose is reported and
-left alone.
+bulleted list beneath a bare "Closes:" line. Only the commit messages and each
+referenced review's description can carry one; a comment declares only by being
+nothing but issue IDs, the reply linear/sync-refs asks for. Anything merely
+mentioned, wherever it is mentioned, is reported and left alone.
 
-Commit messages, the code review's description and its comments are all read.
-Fenced code blocks are not, so a quoted job log is inert, and neither is a
-comment or description too long to be anything but a paste.
+Fenced code blocks and backtick spans are not read, and neither is a comment or
+description too long to be anything but a paste.
 
 A missing LINEAR_API_KEY or FORGE_ADMIN_TOKEN is a no-op skip; a Linear
 request rejected with the key present fails the action.
@@ -26,7 +25,6 @@ import \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/linear/api.sh" \
   "$SHELLOPS_DIR/lib/linear/refs.sh" \
-  "$SHELLOPS_DIR/lib/markdown/api.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
   "$SHELLOPS_DIR/lib/git/api.sh"
 
@@ -60,13 +58,20 @@ main() {
   }
 
   __main__comments="$(review_comments "$__main__review_numbers" "$__main__forge_options")"
-  __main__text="$(
-    gather_reference_text "$__main__review_numbers" "$__main__forge_options" "$__main__comments" \
-      | markdown_strip_code
+  __main__declaring="$(
+    declaring_texts "$__main__review_numbers" "$__main__forge_options"
+  )"
+  __main__comment_texts="$(comment_texts "$__main__comments")"
+  __main__mention_texts="$(
+    @concat "$__main__declaring" "$__main__comment_texts"
   )"
 
-  __main__closing="$(declared_closed "$__main__text" "$__main__comments" "$__main__team_key")"
-  __main__mentioned="$(linear_extract_mentioned_ids "$__main__text" "$__main__team_key")"
+  __main__closing="$(
+    declared_closed "$__main__declaring" "$__main__comments" "$__main__team_key"
+  )"
+  __main__mentioned="$(
+    linear_mentions_in_texts "$__main__mention_texts" "$__main__team_key"
+  )"
 
   report_unclaimed "$(@difference "$__main__mentioned" "$__main__closing")"
 
@@ -84,17 +89,21 @@ main() {
 : <<'DOC'
 Prints the issue IDs this merge declares closed, as a struct array.
 
-Two ways to declare one, unioned: a closing keyword anywhere in the prose, or a
-comment that is nothing but issue IDs. The second exists so that answering
-linear/prompt-refs with a bare "OPS-1" does what the prompt implies, without
-letting prose that merely names an issue close it.
+Two ways to declare one, unioned: a closing keyword in a text whose author wrote
+it as the author (see declaring_texts), or a comment that is nothing but issue
+IDs. The second exists so that answering linear/sync-refs with a bare "OPS-1"
+does what the prompt implies, without letting prose that merely names an issue
+close it.
 
-Usage: declared_closed "$text" "$comments" "$team_key"
+Usage: declared_closed "$declaring_texts" "$comments" "$team_key"
 DOC
 declared_closed() {
-  @unique "$(@concat \
-    "$(linear_extract_closing_ids "$1" "$3")" \
-    "$(refs_only_comment_ids "$2" "$3")")"
+  __declared_closed__declared="$(linear_closings_in_texts "$1" "$3")"
+  __declared_closed__answered="$(refs_only_comment_ids "$2" "$3")"
+
+  @unique "$(
+    @concat "$__declared_closed__declared" "$__declared_closed__answered"
+  )"
 }
 
 : <<'DOC'
@@ -107,17 +116,24 @@ refs_only_comment_ids() {
 }
 
 collect_refs_only_ids() {
-  @concat "$1" "$(linear_extract_refs_only_ids "$(declaring_text "$2")" "$3")"
+  __collect_refs_only_ids__text="$(authored_text "$2")"
+  __collect_refs_only_ids__ids="$(
+    linear_extract_refs_only_ids "$__collect_refs_only_ids__text" "$3"
+  )"
+
+  @concat "$1" "$__collect_refs_only_ids__ids"
 }
 
 : <<'DOC'
 Prints the text of a comment that its author is answerable for: their own
 words, and only if there are few enough of them to be worth reading.
 
-Usage: declaring_text "$comment"
+Usage: authored_text "$comment"
 DOC
-declaring_text() {
-  scannable "$(forge_comment_authored_body "$1")" "a comment"
+authored_text() {
+  __authored_text__body="$(forge_comment_authored_body "$1")"
+
+  scannable "$__authored_text__body" "a comment"
 }
 
 : <<'DOC'
@@ -182,28 +198,54 @@ collect_review_numbers() {
 }
 
 : <<'DOC'
-Prints every piece of text a merge can declare a closure in: the commit range,
-each referenced code review's title and description, and the words each
-comment's author wrote.
+Prints the texts whose author can declare a closure, as a struct array: the
+commit messages the push introduced, and the description of each referenced code
+review.
 
-Comments arrive as an argument rather than being fetched here because
-refs_only_comment_ids needs them kept apart -- whether a comment is nothing but
-IDs is a question about that one comment, which a concatenated blob cannot
-answer.
+A comment is not among them. Review is a conversation, and a keyword inside
+somebody's sentence about a neighbouring ticket describes work rather than
+claiming this merge did it. Comment text comes from comment_texts, which feeds
+the mention report.
 
-Usage: gather_reference_text "$review_numbers" "$forge_options" "$comments"
+Usage: declaring_texts "$review_numbers" "$forge_options"
 DOC
-gather_reference_text() {
-  commit_text
-  @foreach print_review_description "$1" "$2"
-  @foreach declaring_text "$3"
+declaring_texts() {
+  __declaring_texts__commits="$(commit_text)"
+  __declaring_texts__texts="$(@arr "$__declaring_texts__commits")"
+
+  @reduce collect_review_description "$1" "$__declaring_texts__texts" "$2"
 }
 
-print_review_description() {
-  __print_review_description__number="$(@unwrap "$1")"
-  scannable \
-    "$(forge_code_review_description "$2" "$__print_review_description__number")" \
-    "the description of review ${__print_review_description__number}"
+collect_review_description() {
+  __collect_review_description__number="$(@unwrap "$2")"
+  __collect_review_description__body="$(
+    forge_code_review_description "$3" "$__collect_review_description__number"
+  )"
+  __collect_review_description__text="$(
+    scannable \
+      "$__collect_review_description__body" \
+      "the description of review ${__collect_review_description__number}"
+  )"
+
+  @push "$1" "$__collect_review_description__text"
+}
+
+: <<'DOC'
+Prints what each comment's author wrote, as a struct array.
+
+Kept per comment rather than concatenated: whether a comment is nothing but IDs
+is a question about that one comment, which a blob cannot answer.
+
+Usage: comment_texts "$comments"
+DOC
+comment_texts() {
+  @reduce collect_comment_text "$1" "$(@arr)"
+}
+
+collect_comment_text() {
+  __collect_comment_text__text="$(authored_text "$2")"
+
+  @push "$1" "$__collect_comment_text__text"
 }
 
 : <<'DOC'
