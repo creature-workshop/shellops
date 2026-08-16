@@ -209,22 +209,16 @@ cursor_followup_agent() {
 }
 
 :<<'DOC'
-Deletes a cloud agent (HTTP DELETE on the agent resource). Permanent and
-cannot be undone.
+Deletes a cloud agent, permanently. The provider stops any server-side work
+tied to the id, so this also tears down an agent still RUNNING or CREATING.
 
-The [Cursor Cloud Agents OpenAPI](https://cursor.com/docs-static/cloud-agents-openapi.yaml)
-documents this as deleting the agent resource; in practice the provider
-stops server-side work tied to that id, so calling this while status is
-still RUNNING/CREATING is the right way to tear down an agent when a CI job
-is cancelled—e.g. `trap 'cursor_cleanup_agent "$opts" "$agent_id"' EXIT`
-after launch, or a dedicated cleanup step that reads the last agent id from
-job state.
+Call it once you have the result you need, or to discard a failed run so the
+agent does not linger in the Cursor dashboard -- never on an agent you still
+mean to poll or read the conversation from. A cancelled CI job is the case
+worth wiring up in advance:
 
-Use after you have fetched the result you need (e.g. FINISHED) or when
-discarding a failed run so the agent does not linger in the Cursor
-dashboard. For CI and headless pipelines this is the appropriate cleanup
-once polling ends; do not DELETE an agent you still need to poll or read
-conversation from.
+Example:
+  trap 'cursor_cleanup_agent "$opts" "$agent_id"' EXIT
 
 Usage: cursor_cleanup_agent "$options" "$agent_id"
 DOC

@@ -31,22 +31,18 @@ layout it needs from it (e.g. cargo's workspace manifest path) or ignores it
                                any common strategy it implements itself (e.g.
                                "embedded"). sibling/filename are resolver-owned
 
-A runner is authored as a @runner.<X> structural-contract plugin (in
-lib/testing/frameworks/<X>/<X>.runner.op.sh) whose inner roles -- @run_selected,
+A runner is authored as a @runner.<X> structural-contract plugin, in
+lib/testing/frameworks/<X>/<X>.runner.op.sh, whose inner roles -- @run_selected,
 @run_all, @suite_schema, @suite_defaults, @strategies, @discover -- the
-interpreter desugars into the flat <X>_<role> functions above (so the manifest's
-@runner.<X>.strategies/@runner.<X>.discover are what an author writes; the adapter
-only ever calls the desugared flat names).
-
-The contract is a single declared list of suffixes, so growing it is a one-line
-change here rather than edits scattered across forwarders.
+interpreter desugars into the flat <X>_<role> functions above. An author writes
+the inner spelling; the adapter only ever calls the flat one.
 
 The two schema members make every runner a self-describing plugin: it owns its
-layout DEFAULTS (suite_defaults), the manifest-facing OVERRIDE surface and its
-VALIDATION (suite_schema). The core manifest schema no longer hard-codes any
-runner's layout; the effective `suites` schema is COMPOSED from the registered
-runners' fragments as a discriminated union keyed on `runner` (see
-testing_suites_schema). Adding a framework needs zero edits to the core schema.
+layout DEFAULTS (suite_defaults), and the manifest-facing OVERRIDE surface plus
+its VALIDATION (suite_schema). Runner layout lives entirely in those fragments,
+which the effective `suites` schema COMPOSES into a discriminated union keyed on
+`runner` (see testing_suites_schema), so adding a framework needs no edit to the
+core manifest schema.
 
 Unlike a single-select dispatcher, this is a registry: many adapters register at
 once (no global "active backend" env var), they live inside this module, and the

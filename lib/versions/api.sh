@@ -70,9 +70,6 @@ Checks whether the provided string is valid project semver.
 
 This is the canonical project semver pattern. An optional leading 'v' (git tag
 form) is accepted, plus an optional prerelease channel and increment.
-
-TODO(OPS-237): builtins/semver.op.sh duplicates this pattern; have it reuse
-this checker once the op-loading path can depend on the POSIX versions API.
 DOC
 is_valid_semver() {
   printf '%s' "$1" \
