@@ -60,6 +60,17 @@ make_file() {
   touch "$TEST_PROJ/$path"
 }
 
+# Declares the members of the workspace the suite manifest names, standing in
+# for `cargo metadata` so the runner's membership filter can be asserted without
+# a Rust toolchain (and without the manifest existing on disk).
+mock_workspace_members() {
+  MOCK_WORKSPACE_MEMBERS="$*"
+  cargo_workspace_member_names() {
+    # shellcheck disable=SC2086
+    @arr $MOCK_WORKSPACE_MEMBERS
+  }
+}
+
 # ==========================================================================
 # registration
 # ==========================================================================
@@ -180,10 +191,48 @@ make_file() {
 
 @test "run_selected: targets the suite manifest while selecting packages" {
   make_crate "engine/cache" "opcache"
+  mock_workspace_members opcache
 
   run cargo_run_selected '{"manifest":"engine/Cargo.toml"}' "engine/cache/src/state.rs"
   assert_success
   assert_output "cargo test --manifest-path $PROJ/engine/Cargo.toml -p opcache"
+}
+
+@test "run_selected: a source outside the target workspace contributes no -p" {
+  # engine/lowering/fuzz declares its own [workspace], so lowering-fuzz owns
+  # sources under engine/ without being a member of the engine workspace --
+  # `-p lowering-fuzz` there aborts the whole run.
+  make_crate "engine/cache" "opcache"
+  make_crate "engine/lowering/fuzz" "lowering-fuzz"
+  make_file "engine/lowering/fuzz/fuzz_targets/lowering.rs"
+  mock_workspace_members opcache lowering
+
+  run cargo_run_selected '{"manifest":"engine/Cargo.toml"}' \
+    "engine/cache/src/state.rs" "engine/lowering/fuzz/fuzz_targets/lowering.rs"
+  assert_success
+  assert_output "cargo test --manifest-path $PROJ/engine/Cargo.toml -p opcache"
+}
+
+@test "run_selected: falls back to a full run when every package is a non-member" {
+  make_crate "engine/lowering/fuzz" "lowering-fuzz"
+  mock_workspace_members opcache lowering
+
+  run cargo_run_selected '{"manifest":"engine/Cargo.toml"}' \
+    "engine/lowering/fuzz/src/lib.rs"
+  assert_success
+  assert_output "cargo test --manifest-path $PROJ/engine/Cargo.toml"
+}
+
+@test "run_selected: skips the membership lookup when the suite names no manifest" {
+  make_crate "crates/foo" "foo"
+  cargo_workspace_member_names() {
+    echo "membership lookup should not run without a manifest" >&2
+    return 1
+  }
+
+  run cargo_run_selected '{}' "crates/foo/src/lib.rs"
+  assert_success
+  assert_output "cargo test -p foo"
 }
 
 # ==========================================================================

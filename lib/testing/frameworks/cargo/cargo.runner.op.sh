@@ -64,18 +64,45 @@ __cargo__manifest_path() {
 }
 
 :<<'DOC'
+The given package names narrowed to the members of the workspace rooted at the
+given manifest. `cargo -p NAME` resolves only against that workspace's members,
+yet a crate nested inside an area can declare its own `[workspace]` and so own
+sources without joining it; passing such a name through would abort the run
+with "did not match any packages". With no manifest cargo resolves against
+whatever workspace the working directory roots, and with no names there is
+nothing to narrow, so both cases skip the metadata lookup and pass the names
+straight back. A top-level helper shared by the run_selected role.
+
+args:
+  $1  Manifest path, or "" for the working directory's workspace
+  $2  Package names (struct array)
+DOC
+__cargo__workspace_members_only() {
+  if [ -z "$1" ] || [ "$2" = "$(@arr)" ]; then
+    printf '%s' "$2"
+    return 0
+  fi
+
+  __cargo__members_only__members="$(cargo_workspace_member_names "$1")" || return 1
+  @intersect "$2" "$__cargo__members_only__members"
+}
+
+:<<'DOC'
 The cargo framework runner; inner @-roles re-home to cargo_<role> on load.
 DOC
 @runner.cargo() {
   :<<'DOC'
 Runs cargo tests for the packages owning the selected files (each a
-$PROJ-relative path), in the workspace named by the suite config; with no
-resolvable package, runs the whole suite. Passes the cargo exit code through.
+$PROJ-relative path), in the workspace named by the suite config. Only that
+workspace's own members are selectable; with no member left to select, runs the
+whole suite. Passes the cargo exit code through.
 DOC
   @run_selected() {
     __cargo_run_selected__manifest="$(__cargo__manifest_path "$1")"
     shift
     __cargo_run_selected__packages="$(__cargo__packages_for_files "$@")"
+    __cargo_run_selected__packages="$(__cargo__workspace_members_only \
+      "$__cargo_run_selected__manifest" "$__cargo_run_selected__packages")" || return 1
 
     set --
     [ -n "$__cargo_run_selected__manifest" ] \

@@ -332,6 +332,27 @@ TOML
 }
 
 # ==========================================================================
+# cargo_workspace_member_names
+# ==========================================================================
+
+@test "member_names: returns every member of the workspace" {
+  write_blizz_workspace_metadata
+
+  run cargo_workspace_member_names
+  assert_success
+  assert_output '["blizz","blizz-derive"]'
+}
+
+@test "member_names: keeps members that opt out of publishing" {
+  # Membership is what `-p NAME` accepts; publishability is a separate axis.
+  write_with_unpublishable_metadata
+
+  run cargo_workspace_member_names
+  assert_success
+  assert_output '["app","app-fuzz"]'
+}
+
+# ==========================================================================
 # cargo_workspace_sync_versions
 # ==========================================================================
 
