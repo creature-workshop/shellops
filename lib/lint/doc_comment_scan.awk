@@ -17,8 +17,12 @@
 # A whole-line `#` comment that counts as documentation prose -- not the shebang
 # and not a `# shellcheck` directive.
 function is_doc_comment(line) {
-  if (line ~ /^[ \t]*#!/) return 0
-  if (line ~ /^[ \t]*#[ \t]*shellcheck/) return 0
+  if (line ~ /^[ \t]*#!/) {
+    return 0
+  }
+  if (line ~ /^[ \t]*#[ \t]*shellcheck/) {
+    return 0
+  }
   return (line ~ /^[ \t]*#/)
 }
 
@@ -40,15 +44,21 @@ function in_scope(start) {
 # function definition (unless an allow marker covers it).
 function scan_line() {
   if (in_heredoc) {
-    if (closes_heredoc($0)) in_heredoc = 0
+    if (closes_heredoc($0)) {
+      in_heredoc = 0
+    }
     run_len = 0
     return
   }
 
-  if ($0 ~ /doc-comment-check:[ \t]*allow/) allow_at = FNR
+  if ($0 ~ /doc-comment-check:[ \t]*allow/) {
+    allow_at = FNR
+  }
 
   if (is_doc_comment($0)) {
-    if (run_len == 0) run_start = FNR
+    if (run_len == 0) {
+      run_start = FNR
+    }
     run_len++
     return
   }
@@ -57,20 +67,26 @@ function scan_line() {
   # immediately above a function definition is a function doc-block that must be
   # a heredoc -- unless an allow marker covers it (within three lines above the
   # block start, or anywhere inside it).
-  if (run_len >= 2 && is_func_def($0) && allow_at < run_start - 3 && in_scope(run_start))
+  if (run_len >= 2 && is_func_def($0) && allow_at < run_start - 3 && in_scope(run_start)) {
     note(run_start, "multi-line # doc-comment for a function; use a heredoc doc block (: <<'DOC' ... DOC)")
+  }
 
   run_len = 0
 
-  if (opens_heredoc($0)) in_heredoc = 1
+  if (opens_heredoc($0)) {
+    in_heredoc = 1
+  }
 }
 
 BEGIN {
   have_filter = (added != "")
   if (have_filter) {
     __n = split(added, __a, ",")
-    for (__i = 1; __i <= __n; __i++)
-      if (__a[__i] != "") added_set[__a[__i] + 0] = 1
+    for (__i = 1; __i <= __n; __i++) {
+      if (__a[__i] != "") {
+        added_set[__a[__i] + 0] = 1
+      }
+    }
   }
 }
 

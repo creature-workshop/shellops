@@ -13,21 +13,23 @@
 # Removes HTML comments from s, opening or closing the multi-line comment state
 # as the delimiters demand. A comment that opens without closing swallows the
 # rest of the line.
-function strip_html_comments(s,   at, rest, closes_at) {
+function strip_html_comments(s, __at, __rest, __closes_at) {
   if (in_comment) {
-    closes_at = index(s, "-->")
-    if (closes_at == 0) return ""
-    in_comment = 0
-    s = substr(s, closes_at + 3)
-  }
-  while ((at = index(s, "<!--")) > 0) {
-    rest = substr(s, at + 4)
-    closes_at = index(rest, "-->")
-    if (closes_at == 0) {
-      in_comment = 1
-      return substr(s, 1, at - 1)
+    __closes_at = index(s, "-->")
+    if (__closes_at == 0) {
+      return ""
     }
-    s = substr(s, 1, at - 1) substr(rest, closes_at + 3)
+    in_comment = 0
+    s = substr(s, __closes_at + 3)
+  }
+  while ((__at = index(s, "<!--")) > 0) {
+    __rest = substr(s, __at + 4)
+    __closes_at = index(__rest, "-->")
+    if (__closes_at == 0) {
+      in_comment = 1
+      return substr(s, 1, __at - 1)
+    }
+    s = substr(s, 1, __at - 1) substr(__rest, __closes_at + 3)
   }
   return s
 }
@@ -35,17 +37,17 @@ function strip_html_comments(s,   at, rest, closes_at) {
 # Position of the earliest <pre> or <code> opener in s, recording which tag opens
 # there so the matching closer can be found. Zero when neither opens. The trailing
 # character class holds the tag to its own name, leaving <precious> alone.
-function html_code_open_at(s,   pre_at, code_at) {
-  pre_at = match(s, /<pre[ \t>]/) ? RSTART : 0
-  code_at = match(s, /<code[ \t>]/) ? RSTART : 0
+function html_code_open_at(s, __pre_at, __code_at) {
+  __pre_at = match(s, /<pre[ \t>]/) ? RSTART : 0
+  __code_at = match(s, /<code[ \t>]/) ? RSTART : 0
 
-  if (pre_at > 0 && (code_at == 0 || pre_at < code_at)) {
+  if (__pre_at > 0 && (__code_at == 0 || __pre_at < __code_at)) {
     html_code_tag = "pre"
-    return pre_at
+    return __pre_at
   }
-  if (code_at > 0) {
+  if (__code_at > 0) {
     html_code_tag = "code"
-    return code_at
+    return __code_at
   }
   return 0
 }
@@ -53,23 +55,25 @@ function html_code_open_at(s,   pre_at, code_at) {
 # Removes the content of HTML code containers from s, so that code wrapped in
 # <pre> or <code> costs what fenced code costs: nothing. A container that opens
 # without closing swallows the lines that follow, as an unclosed fence does.
-function strip_html_code(s,   at, rest, closer, closes_at) {
+function strip_html_code(s, __at, __rest, __closer, __closes_at) {
   if (in_html_code) {
-    closer = "</" html_code_tag ">"
-    closes_at = index(s, closer)
-    if (closes_at == 0) return ""
-    in_html_code = 0
-    s = substr(s, closes_at + length(closer))
-  }
-  while ((at = html_code_open_at(s)) > 0) {
-    closer = "</" html_code_tag ">"
-    rest = substr(s, at)
-    closes_at = index(rest, closer)
-    if (closes_at == 0) {
-      in_html_code = 1
-      return substr(s, 1, at - 1)
+    __closer = "</" html_code_tag ">"
+    __closes_at = index(s, __closer)
+    if (__closes_at == 0) {
+      return ""
     }
-    s = substr(s, 1, at - 1) substr(rest, closes_at + length(closer))
+    in_html_code = 0
+    s = substr(s, __closes_at + length(__closer))
+  }
+  while ((__at = html_code_open_at(s)) > 0) {
+    __closer = "</" html_code_tag ">"
+    __rest = substr(s, __at)
+    __closes_at = index(__rest, __closer)
+    if (__closes_at == 0) {
+      in_html_code = 1
+      return substr(s, 1, __at - 1)
+    }
+    s = substr(s, 1, __at - 1) substr(__rest, __closes_at + length(__closer))
   }
   return s
 }
@@ -94,23 +98,31 @@ function decode_entities(s) {
 # The rule patterns spell their repetition out rather than using an {n,}
 # interval, which the awk on some platforms matches as literal text.
 function is_dropped_line(s) {
-  if (match(s, /^[ \t]*>/)) return 1
-  if (match(s, /^[ \t]*\[[^]]+\][ \t]*:[ \t]*[^ \t]/)) return 1
-  if (match(s, /^[ \t]*(---+|===+|\*\*\*+|___+)[ \t]*$/)) return 1
-  if (match(s, /^[ \t|:-]+$/) && index(s, "|") > 0) return 1
+  if (match(s, /^[ \t]*>/)) {
+    return 1
+  }
+  if (match(s, /^[ \t]*\[[^]]+\][ \t]*:[ \t]*[^ \t]/)) {
+    return 1
+  }
+  if (match(s, /^[ \t]*(---+|===+|\*\*\*+|___+)[ \t]*$/)) {
+    return 1
+  }
+  if (match(s, /^[ \t|:-]+$/) && index(s, "|") > 0) {
+    return 1
+  }
   return 0
 }
 
 # Reduces s to the text a reader sees: images vanish, links and reference links
 # keep their visible text, URLs and HTML tags vanish.
-function strip_links_and_tags(s,   match_text) {
+function strip_links_and_tags(s, __match_text) {
   gsub(/!\[[^]]*\]\([^()]*\)/, "", s)
   gsub(/!\[[^]]*\]\[[^][]*\]/, "", s)
 
   while (match(s, /\[[^][]*\]\([^()]*\)/) || match(s, /\[[^][]*\]\[[^][]*\]/)) {
-    match_text = substr(s, RSTART + 1, RLENGTH - 1)
-    sub(/\].*$/, "", match_text)
-    s = substr(s, 1, RSTART - 1) match_text substr(s, RSTART + RLENGTH)
+    __match_text = substr(s, RSTART + 1, RLENGTH - 1)
+    sub(/\].*$/, "", __match_text)
+    s = substr(s, 1, RSTART - 1) __match_text substr(s, RSTART + RLENGTH)
   }
 
   gsub(/<[^ \t>]+:\/\/[^ \t>]*>/, "", s)
@@ -142,13 +154,21 @@ function squeeze(s) {
   # example -- fenced or in a backtick span -- reads as the sample it is, rather
   # than opening a container that swallows the prose after it.
   line = strip_html_comments($0)
-  if (is_code_fence(line)) next
-  if (in_fence) next
-  if (is_dropped_line(line)) next
+  if (is_code_fence(line)) {
+    next
+  }
+  if (in_fence) {
+    next
+  }
+  if (is_dropped_line(line)) {
+    next
+  }
   line = strip_html_code(strip_code_spans(line))
 
   line = squeeze(decode_entities(strip_line_markers(strip_links_and_tags(line))))
-  if (line == "") next
+  if (line == "") {
+    next
+  }
 
   prose = (prose == "" ? line : prose " " line)
 }

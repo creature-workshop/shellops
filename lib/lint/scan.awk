@@ -31,8 +31,12 @@ function closes_heredoc(line, __trimmed) {
 # `<< WORD`, `<<-WORD`, and the quoted `<<'WORD'` / `<<"WORD"` forms; here-
 # strings (<<<) and arithmetic shifts (`<< 2`) are not heredocs and return 0.
 function opens_heredoc(line, __rest) {
-  if (line ~ /<<</) return 0
-  if (line !~ /<<-?[ \t]*["']?[A-Za-z_]/) return 0
+  if (line ~ /<<</) {
+    return 0
+  }
+  if (line !~ /<<-?[ \t]*["']?[A-Za-z_]/) {
+    return 0
+  }
 
   dashed = (line ~ /<<-/)
   __rest = line

@@ -24,8 +24,10 @@ function is_quoted(line) {
 # closing fence must repeat the opening character at least as many times, so a
 # ~~~ line inside a ``` block reads as content rather than a terminator, and a
 # ``` line inside a ```` block is the sample it looks like.
-function is_code_fence(line,   __fence, __ch, __run) {
-  if (!match(line, /^[ \t]*(```|~~~)/)) return 0
+function is_code_fence(line, __fence, __ch, __run) {
+  if (!match(line, /^[ \t]*(```|~~~)/)) {
+    return 0
+  }
 
   __fence = line
   sub(/^[ \t]*/, "", __fence)
@@ -50,7 +52,7 @@ function is_code_fence(line,   __fence, __ch, __run) {
 # Removes inline code spans from line. A run of backticks closes on a run of
 # equal length, matching how markdown lets `` ` `` hold a literal backtick. An
 # unclosed run is treated as stray punctuation and its text is kept.
-function strip_code_spans(line,   __kept, __at, __rest, __run, __delim, __body, __closes_at) {
+function strip_code_spans(line, __kept, __at, __rest, __run, __delim, __body, __closes_at) {
   __kept = ""
   while ((__at = index(line, "`")) > 0) {
     __kept = __kept substr(line, 1, __at - 1)
