@@ -139,6 +139,7 @@ forge_create_comment()      { "${__forge_api__BACKEND}_create_comment" "$@"; }
 forge_list_pr_comments()    { "${__forge_api__BACKEND}_list_pr_comments" "$@"; }
 forge_create_pr_comment()   { "${__forge_api__BACKEND}_create_pr_comment" "$@"; }
 forge_update_pr_comment()   { "${__forge_api__BACKEND}_update_pr_comment" "$@"; }
+forge_delete_pr_comment()   { "${__forge_api__BACKEND}_delete_pr_comment" "$@"; }
 forge_list_labels()         { "${__forge_api__BACKEND}_list_labels" "$@"; }
 forge_create_label()        { "${__forge_api__BACKEND}_create_label" "$@"; }
 forge_edit_label()          { "${__forge_api__BACKEND}_edit_label" "$@"; }

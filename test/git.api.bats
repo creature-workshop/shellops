@@ -95,3 +95,28 @@ commit() {
   assert_success
   assert_line "two: the subject"
 }
+
+@test "git_index_path: an absolute path becomes the one the index knows" {
+  run git_index_path "$REPO/lib/thing.sh"
+
+  assert_success
+  assert_output "lib/thing.sh"
+}
+
+@test "git_index_path: a path already relative is left alone" {
+  run git_index_path "lib/thing.sh"
+
+  assert_success
+  assert_output "lib/thing.sh"
+}
+
+@test "git_index_path: the result is a path git show can read from the index" {
+  mkdir -p "$REPO/lib"
+  printf 'x\n' > "$REPO/lib/thing.sh"
+  git -C "$REPO" add lib/thing.sh
+
+  run git -C "$REPO" show ":$(git_index_path "$REPO/lib/thing.sh")"
+
+  assert_success
+  assert_output "x"
+}

@@ -56,7 +56,8 @@
           "full_suite": true,
           "tests": {
             "unit": [
-              "test/forge.api.bats"
+              "test/forge.api.bats",
+              "test/forge.managed-comment.bats"
             ]
           }
         },
@@ -133,6 +134,9 @@
           "tests": {
             "unit": [
               "test/linear.refs.bats",
+              "test/linear.links.bats",
+              "test/linear.api.bats",
+              "test/linear-sync-refs.bats",
               "test/linear-close-mentioned-issues.bats"
             ]
           }
@@ -300,7 +304,7 @@
           "test/git-auth.bats",
           "test/release-prepare.bats",
           "test/triage.bats",
-          "test/linear-prompt-refs.bats",
+          "test/linear-sync-refs.bats",
           "test/linear-close-mentioned-issues.bats",
           "test/govern-suggest-version.bats"
         ]

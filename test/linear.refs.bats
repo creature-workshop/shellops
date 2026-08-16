@@ -5,7 +5,7 @@
 # these double as a record of which spellings that pattern accepts:
 #   https://docs.gitlab.com/administration/issue_closing_pattern/
 #
-# shellcheck disable=SC2030,SC2031
+# shellcheck disable=SC2030,SC2031,SC2016
 
 setup() {
   load helpers/json_setup.bash
@@ -479,4 +479,46 @@ OPS_ISSUE_PREFIX="https://linear.app/example/issue"
 
   assert_success
   assert_output "https://linear.app/example/issue"
+}
+
+# ======================================================================
+# linear_mentions_in_texts
+# ======================================================================
+
+@test "linear_mentions_in_texts: reads every text it is given" {
+  texts="$(@arr "touch OPS-10" "See OPS-51" "feat/ops-99-branch")"
+
+  run linear_mentions_in_texts "$texts" "OPS"
+
+  assert_success
+  assert_output --partial '"OPS-10"'
+  assert_output --partial '"OPS-51"'
+  assert_output --partial '"OPS-99"'
+}
+
+@test "linear_mentions_in_texts: an identifier named twice is one identifier" {
+  texts="$(@arr "Closes OPS-51" "still OPS-51, and ops-51 again")"
+
+  run linear_mentions_in_texts "$texts" "OPS"
+
+  assert_success
+  assert_output '["OPS-51"]'
+}
+
+@test "linear_mentions_in_texts: an identifier shown as code is an example" {
+  texts="$(@arr 'Write `OPS-51` like this. Refs OPS-10.')"
+
+  run linear_mentions_in_texts "$texts" "OPS"
+
+  assert_success
+  assert_output '["OPS-10"]'
+}
+
+@test "linear_mentions_in_texts: nothing to read means no mentions" {
+  texts="$(@arr "" "no identifiers here")"
+
+  run linear_mentions_in_texts "$texts" "OPS"
+
+  assert_success
+  assert_output "[]"
 }

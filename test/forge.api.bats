@@ -295,7 +295,7 @@ ABC-1' '{type: "DiscussionNote", body: $b}')'"
 }
 
 # ======================================================================
-# The update writers, and the dispatch surface as a whole
+# The writers, and the dispatch surface as a whole
 # ======================================================================
 
 @test "forge_update_pr_comment: dispatches to the gitlab backend" {
@@ -313,6 +313,24 @@ ABC-1' '{type: "DiscussionNote", body: $b}')'"
 
   assert_success
   assert_output --partial "PATCH"
+  assert_output --partial "/repos/a/b/issues/comments/4070"
+}
+
+@test "forge_delete_pr_comment: dispatches to the gitlab backend" {
+  run dispatch_log gitlab \
+    "forge_delete_pr_comment '$(gitlab_comment_opts)' >/dev/null"
+
+  assert_success
+  assert_output --partial "DELETE"
+  assert_output --partial "/merge_requests/7/notes/4070"
+}
+
+@test "forge_delete_pr_comment: dispatches to the forgejo backend" {
+  run dispatch_log forgejo \
+    "forge_delete_pr_comment '$(forgejo_comment_opts)' >/dev/null"
+
+  assert_success
+  assert_output --partial "DELETE"
   assert_output --partial "/repos/a/b/issues/comments/4070"
 }
 

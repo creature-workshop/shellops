@@ -133,6 +133,20 @@ git_show_first_line() {
 }
 
 :<<'DOC'
+Print <path> as the index spells it: relative to the repository root.
+
+A pathspec on the command line may be absolute, but an index or tree lookup
+(`git show :<path>`) may not, so anything reading a staged blob converts first.
+A path already relative is returned unchanged.
+
+Usage: git_index_path <path>
+DOC
+git_index_path() {
+  __git_index_path__repo="$(__git_api__repo)"
+  printf '%s\n' "${1#"$__git_index_path__repo"/}"
+}
+
+:<<'DOC'
 Print the new-file line numbers added to <path> in the staged diff (--cached),
 one per line. Read from the -U0 hunk headers: `@@ -a,b +c,d @@` adds the d lines
 starting at c (a single-line hunk omits ,d and adds one line at c).

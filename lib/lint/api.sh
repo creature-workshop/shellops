@@ -74,7 +74,9 @@ __lint__doc_scan_staged() {
   __lint__doc_scan_staged__added="$(git_staged_added_lines "$1" | tr '\n' ',')"
   [ -n "$__lint__doc_scan_staged__added" ] || return 0
 
-  git -C "$PROJ" show ":$1" \
+  __lint__doc_scan_staged__indexed="$(git_index_path "$1")"
+
+  git -C "$PROJ" show ":$__lint__doc_scan_staged__indexed" \
     | awk \
       -v fname="$1" \
       -v added="$__lint__doc_scan_staged__added" \

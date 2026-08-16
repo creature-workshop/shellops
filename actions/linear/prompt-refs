@@ -1,100 +1,14 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2119  # bare @arr is the structs empty constructor
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
 :<<'DOC'
-Posts a Blizz comment on a PR asking for Linear issue references.
-
-Pre-fills with any issue ID detected in the head branch name
-(e.g. jeff/ops-82-some-description -> OPS-82).
-
-Skips if Blizz has already posted a prompt comment on this PR.
+Runs linear/sync-refs under the catalog name prompt-refs.
 DOC
 
-import \
-  "$SHELLOPS_DIR/lib/manifest/api.sh" \
-  "$SHELLOPS_DIR/lib/forge/api.sh"
+. "$SHELLOPS_DIR/actions/linear/sync-refs"
 
-__prompt_refs__MARKER="<!-- blizz:linear-prompt -->"
-
-main() {
-  __main__pr_number="${CI_COMMIT_PULL_REQUEST:-}"
-  [ -z "$__main__pr_number" ] && __main__pr_number="$(detect_pr_number)"
-
-  if [ -z "$__main__pr_number" ]; then
-    error "No PR number available. Is this running in a PR pipeline?"
-    exit 1
-  fi
-
-  # Posting an MR/PR comment is a PR-context operation, so it uses the
-  # PR bot token. Fall back to the admin token for back-compat.
-  __main__token="${FORGE_PR_TOKEN:-${FORGE_ADMIN_TOKEN:-}}"
-  if [ -z "$__main__token" ]; then
-    warn "FORGE_PR_TOKEN is not set, skipping prompt-refs."
-    return 0
-  fi
-
-  __main__options="$(@obj '.pr_number' "$__main__pr_number" '.token' "$__main__token")"
-
-  if already_prompted "$__main__options"; then
-    log "Blizz prompt already posted on PR #${__main__pr_number}, skipping."
-    return 0
-  fi
-
-  __main__body="$(build_prompt)"
-  forge_create_pr_comment "$__main__options" "$__main__body" > /dev/null
-  log "Posted Linear issue prompt on PR #${__main__pr_number}"
-}
-
-detect_pr_number() {
-  if [ -n "${CI_MERGE_REQUEST_IID:-}" ]; then
-    printf '%s\n' "$CI_MERGE_REQUEST_IID"
-    return
-  fi
-
-  [ -z "${GITHUB_EVENT_PATH:-}" ] && return
-  [ ! -f "$GITHUB_EVENT_PATH" ] && return
-
-  __detect_pr_number__event_json="$(cat "$GITHUB_EVENT_PATH")"
-  @get "$__detect_pr_number__event_json" '.pull_request.number' '.number' ''
-}
-
-already_prompted() {
-  __already_prompted__comments="$(forge_list_pr_comments "$1")" || return 1
-  __already_prompted__matching="$(@filter "$__already_prompted__comments" ".body | contains(\"$__prompt_refs__MARKER\")")"
-  [ "$(@len "$__already_prompted__matching")" -gt 0 ]
-}
-
-build_prompt() {
-  __build_prompt__team_key="$(manifest_get linear_team)" || __build_prompt__team_key=""
-  __build_prompt__prefill_line="$(detect_branch_ref "$__build_prompt__team_key")"
-
-  __build_prompt__hint=""
-  [ -n "$__build_prompt__team_key" ] && __build_prompt__hint=" (e.g. \`ABC-###\`)"
-
-  __build_prompt__detection=""
-  [ -n "$__build_prompt__prefill_line" ] && __build_prompt__detection="
-
-Detected from branch name: \`${__build_prompt__prefill_line}\`"
-
-  cat <<EOF
-${__prompt_refs__MARKER}
-**What Linear issue(s) does this PR address?**
-
-Reply to this comment with issue identifiers${__build_prompt__hint}.${__build_prompt__detection}
-EOF
-}
-
-detect_branch_ref() {
-  __detect_branch_ref__branch="${GITHUB_HEAD_REF:-${CI_MERGE_REQUEST_SOURCE_BRANCH_NAME:-}}"
-  [ -z "$__detect_branch_ref__branch" ] && return 0
-  [ -z "$1" ] && return 0
-
-  __detect_branch_ref__upper="$(echo "$__detect_branch_ref__branch" | tr '[:lower:]' '[:upper:]')"
-  printf '%s\n' "$__detect_branch_ref__upper" | grep -oE "${1}-[0-9]+" | head -n1 || true
-}
-
-# Run only when executed directly; sourcing (e.g. from bats) skips main.
 case "$0" in
   *prompt-refs) main "$@" ;;
 esac

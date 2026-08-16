@@ -260,6 +260,40 @@ setup() {
   assert_output --partial "missing pr_number"
 }
 
+@test "gitlab_list_pr_comments: asks for oldest-first, since GitLab defaults to newest" {
+  http_mock_enqueue '[]'
+
+  run gitlab_list_pr_comments '{"pr_number":"7","token":"gl-xxx"}'
+  assert_success
+
+  run http_mock_request_log
+  assert_output --partial "order_by=created_at&sort=asc"
+  assert_output --partial "/merge_requests/7/notes?page=1&per_page=100"
+}
+
+@test "gitlab_delete_pr_comment: DELETEs the note endpoint" {
+  http_mock_enqueue ''
+
+  run gitlab_delete_pr_comment '{"pr_number":"7","comment_id":"4070","token":"gl-xxx"}'
+  assert_success
+
+  run http_mock_request_log
+  assert_output --partial "DELETE"
+  assert_output --partial "/merge_requests/7/notes/4070"
+}
+
+@test "gitlab_delete_pr_comment: refuses a missing comment_id" {
+  run gitlab_delete_pr_comment '{"pr_number":"7","token":"gl-xxx"}'
+  assert_failure
+  assert_output --partial "missing comment_id"
+}
+
+@test "gitlab_delete_pr_comment: refuses a missing pr_number" {
+  run gitlab_delete_pr_comment '{"comment_id":"1","token":"gl-xxx"}'
+  assert_failure
+  assert_output --partial "missing pr_number"
+}
+
 @test "gitlab_update_pull_request: PUTs to the merge-request endpoint" {
   http_mock_enqueue '{"iid":7}'
 

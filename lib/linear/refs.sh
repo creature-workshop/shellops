@@ -8,7 +8,9 @@ Its own module because nothing here talks to Linear -- the IDs are text until
 lib/linear/api.sh is asked to do something with them.
 DOC
 
-import "$SHELLOPS_DIR/lib/structs/api.sh"
+import \
+  "$SHELLOPS_DIR/lib/structs/api.sh" \
+  "$SHELLOPS_DIR/lib/markdown/api.sh"
 
 # Ported from GitLab's default issue_closing_pattern:
 # https://docs.gitlab.com/administration/issue_closing_pattern/
@@ -136,6 +138,36 @@ linear_extract_mentioned_ids() {
   )"
 
   @split "$__linear_extract_mentioned_ids__found"
+}
+
+:<<'DOC'
+Prints every issue ID the given texts name, as one canonical struct array.
+
+TEXTS is a struct array of whatever a reader wrote: a title, a description, a
+comment, a branch name. Each is read as prose -- fenced blocks and backtick
+spans are dropped first, so an identifier shown as an example is an example --
+and an ID named in several of them is one ID.
+
+Usage: linear_mentions_in_texts "$texts" "OPS"
+DOC
+linear_mentions_in_texts() {
+  __linear_mentions_in_texts__found="$(
+    @reduce __linear_refs__add_text_mentions "$1" "$(@arr)" "$2"
+  )"
+
+  @unique "$__linear_mentions_in_texts__found"
+}
+
+__linear_refs__add_text_mentions() {
+  __linear_refs__add_text_mentions__text="$(@unwrap "$2")"
+  __linear_refs__add_text_mentions__prose="$(
+    printf '%s\n' "$__linear_refs__add_text_mentions__text" | markdown_strip_code
+  )"
+  __linear_refs__add_text_mentions__ids="$(
+    linear_extract_mentioned_ids "$__linear_refs__add_text_mentions__prose" "$3"
+  )"
+
+  @concat "$1" "$__linear_refs__add_text_mentions__ids"
 }
 
 :<<'DOC'

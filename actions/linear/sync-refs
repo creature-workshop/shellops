@@ -1,0 +1,443 @@
+#!/usr/bin/env bash
+# shellcheck disable=SC2119  # bare @arr is the structs empty constructor
+set -euo pipefail
+. "$SHELLOPS_DIR/.envrc"
+
+:<<'DOC'
+Projects the Linear issues a code review names onto a managed comment
+and, when a Linear key is present, onto those issues.
+
+A managed comment (<!-- shellops:linear-prompt -->) lists every referenced
+issue as a link, rewritten as the set changes, or asks for identifiers
+when none have been named yet. Each referenced issue gets an attachment
+whose URL is the code review; the same URL is idempotent, so a rerun
+does not duplicate. Bare identifiers in the description become markdown
+links.
+
+A mention is a mention. Every identifier in the title, the description,
+the head branch name, or the conversation is recorded, and nothing here
+weighs whether it deserves to be: an issue raised in passing, or one that
+turns out to be unrelated, is still worth seeing from that issue's side.
+Whether the review closes it is a separate question, asked by
+linear/close-mentioned-issues.
+
+The projection runs one way. An attachment is not removed if a mention
+disappears, and mentions that live only on the Linear issue are not
+copied onto the code review. Fenced blocks and backtick spans are not
+prose, so they name nothing and are not rewritten.
+
+A missing FORGE_PR_TOKEN (or FORGE_ADMIN_TOKEN) skips the action. A
+missing LINEAR_API_KEY still keeps the comment, listing bare identifiers:
+every link is built under one issue's URL, which is also what the
+attachments and the description rewrite need.
+DOC
+
+import \
+  "$SHELLOPS_DIR/lib/manifest/api.sh" \
+  "$SHELLOPS_DIR/lib/linear/api.sh" \
+  "$SHELLOPS_DIR/lib/linear/refs.sh" \
+  "$SHELLOPS_DIR/lib/linear/links.sh" \
+  "$SHELLOPS_DIR/lib/markdown/api.sh" \
+  "$SHELLOPS_DIR/lib/string/api.sh" \
+  "$SHELLOPS_DIR/lib/forge/api.sh" \
+  "$SHELLOPS_DIR/lib/forge/managed_comment.sh"
+
+__sync_refs__MARKER="<!-- shellops:linear-prompt -->"
+
+main() {
+  __main__review_number="$(current_review_number)"
+  if ! @defined "$__main__review_number"; then
+    error "No code review number available. Is this running in a code-review pipeline?"
+    exit 1
+  fi
+
+  __main__token="$(comment_token)"
+  if ! @defined "$__main__token"; then
+    warn "FORGE_PR_TOKEN is not set, skipping sync-refs."
+    return 0
+  fi
+
+  __main__forge_options="$(@obj \
+    '.pr_number' "$__main__review_number" \
+    '.token' "$__main__token"
+  )"
+  __main__team_key="$(team_key)"
+
+  __main__review="$(read_review "$__main__forge_options")" || return 1
+  __main__comments="$(read_review_comments "$__main__forge_options")"
+
+  __main__mentioned="$(collect_mentioned_ids \
+    "$__main__review" \
+    "$__main__comments" \
+    "$__main__team_key"
+  )"
+  __main__resolved="$(resolve_mentioned_issues "$__main__mentioned" "$__main__team_key")"
+
+  sync_managed_comment \
+    "$__main__forge_options" \
+    "$__main__comments" \
+    "$__main__mentioned" \
+    "$__main__resolved"
+
+  project_onto_issues \
+    "$__main__forge_options" \
+    "$__main__review" \
+    "$__main__team_key" \
+    "$__main__mentioned" \
+    "$__main__resolved"
+}
+
+:<<'DOC'
+Prints the code review this run is for: the number the environment already
+carries, or else the one the forge reports for this pipeline.
+DOC
+current_review_number() {
+  __current_review_number__given="${CI_COMMIT_PULL_REQUEST:-}"
+  if @defined "$__current_review_number__given"; then
+    printf '%s\n' "$__current_review_number__given"
+    return 0
+  fi
+
+  forge_current_review
+}
+
+:<<'DOC'
+Prints the token this action comments with: the review bot's, falling back to
+the admin token where no bot identity is configured.
+DOC
+comment_token() {
+  printf '%s\n' "${FORGE_PR_TOKEN:-${FORGE_ADMIN_TOKEN:-}}"
+}
+
+:<<'DOC'
+Prints the Linear team whose identifiers this repository uses, and nothing when
+the manifest names none -- in which case no text can name an issue.
+DOC
+team_key() {
+  manifest_get linear_team || true
+}
+
+:<<'DOC'
+Prints the code review, failing loudly: without it there is nothing to read
+mentions out of.
+DOC
+read_review() {
+  forge_get_pull_request "$1" || {
+    error "Could not read code review #$(@get "$1" '.pr_number')."
+    return 1
+  }
+}
+
+:<<'DOC'
+Prints the code review's comments, oldest first, and an empty array when it has
+none or the forge would not say -- a review with no conversation is not an error.
+DOC
+read_review_comments() {
+  __read_review_comments__comments="$(forge_list_pr_comments "$1")" \
+    || __read_review_comments__comments=""
+
+  if ! @defined "$__read_review_comments__comments"; then
+    @arr
+    return 0
+  fi
+
+  printf '%s\n' "$__read_review_comments__comments"
+}
+
+:<<'DOC'
+Prints the issue IDs the code review names, as a struct array.
+DOC
+collect_mentioned_ids() {
+  if ! @defined "$3"; then
+    @arr
+    return 0
+  fi
+
+  __collect_mentioned_ids__texts="$(mention_sources "$1" "$2")"
+  linear_mentions_in_texts "$__collect_mentioned_ids__texts" "$3"
+}
+
+:<<'DOC'
+Prints every text on the code review a mention can appear in, as a struct array:
+its title, its description, the head branch name, and each comment as its author
+wrote it.
+
+The managed comment is the one comment left out. It is a projection of this set,
+so reading it back would pin an identifier the author had since removed.
+DOC
+mention_sources() {
+  __mention_sources__title="$(@get "$1" '.title' '')"
+  __mention_sources__body="$(@get "$1" '.body' '')"
+  __mention_sources__branch="$(head_branch)"
+  __mention_sources__comments="$(comment_bodies "$2")"
+
+  __mention_sources__review="$(@arr \
+    "$__mention_sources__title" \
+    "$__mention_sources__body" \
+    "$__mention_sources__branch"
+  )"
+
+  @concat "$__mention_sources__review" "$__mention_sources__comments"
+}
+
+comment_bodies() {
+  @reduce collect_authored_body "$1" "$(@arr)"
+}
+
+collect_authored_body() {
+  if forge_is_managed_comment "$2" "$__sync_refs__MARKER"; then
+    printf '%s\n' "$1"
+    return 0
+  fi
+
+  __collect_authored_body__body="$(forge_comment_authored_body "$2")"
+
+  @push "$1" "$__collect_authored_body__body"
+}
+
+:<<'DOC'
+Prints the issues Linear knows about among the mentioned identifiers, and an
+empty array when nothing can be asked -- no key, no team, or no mentions.
+DOC
+resolve_mentioned_issues() {
+  if ! @defined "${LINEAR_API_KEY:-}" || ! @defined "$2"; then
+    @arr
+    return 0
+  fi
+  if [ "$(@len "$1")" -eq 0 ]; then
+    @arr
+    return 0
+  fi
+
+  __resolve_mentioned_issues__options="$(linear_options)"
+
+  linear_get_issues "$1" "$__resolve_mentioned_issues__options"
+}
+
+linear_options() {
+  @obj '.token' "${LINEAR_API_KEY:-}"
+}
+
+:<<'DOC'
+Writes the managed comment so it matches the current references, and says in
+the log which comment now carries them.
+DOC
+sync_managed_comment() {
+  __sync_managed_comment__body="$(managed_comment_body "$3" "$4")"
+  __sync_managed_comment__written="$(
+    forge_sync_managed_comment \
+      "$1" \
+      "$2" \
+      "$__sync_refs__MARKER" \
+      "$__sync_managed_comment__body"
+  )"
+
+  if ! @defined "$__sync_managed_comment__written"; then
+    log "Linear issue prompt already matches the referenced issues."
+    return 0
+  fi
+
+  __sync_managed_comment__review="$(@get "$1" '.pr_number')"
+  __sync_managed_comment__said="$(
+    printf 'Wrote the Linear issue prompt as comment %s on code review #%s' \
+      "$__sync_managed_comment__written" \
+      "$__sync_managed_comment__review"
+  )"
+
+  log "$__sync_managed_comment__said"
+}
+
+:<<'DOC'
+Prints the managed comment's body: the list of references, or the ask when
+nothing has been named yet.
+DOC
+managed_comment_body() {
+  if [ "$(@len "$1")" -eq 0 ]; then
+    build_prompt
+    return 0
+  fi
+
+  __managed_comment_body__panel="$(linear_reference_panel "$1" "$2")"
+  __managed_comment_body__listed="$(
+    string_trim_newlines "$__managed_comment_body__panel"
+  )"
+
+  printf '%s\n\nReply with more identifiers to add them.\n' \
+    "$__managed_comment_body__listed"
+}
+
+:<<'DOC'
+Says on each mentioned issue that this code review names it, and links the
+identifiers in the review's own description.
+
+Both need a URL, so both wait on a resolved issue to take one from: with no
+Linear key the comment still lists what was mentioned, and that is all.
+DOC
+project_onto_issues() {
+  if ! @defined "${LINEAR_API_KEY:-}"; then
+    if [ "$(@len "$4")" -gt 0 ]; then
+      log "LINEAR_API_KEY is not set; skipping attachments and description links."
+    fi
+    return 0
+  fi
+  if [ "$(@len "$5")" -eq 0 ]; then
+    return 0
+  fi
+
+  __project_onto_issues__options="$(linear_options)"
+
+  attach_review_to_issues "$5" "$2" "$__project_onto_issues__options"
+  linkify_review_description "$1" "$2" "$3" "$5"
+}
+
+:<<'DOC'
+Attaches the code review to each resolved issue. The attachment URL is
+the review's html_url, which Linear treats as idempotent per issue.
+DOC
+attach_review_to_issues() {
+  __attach_review_to_issues__url="$(@get "$2" '.html_url')"
+  __attach_review_to_issues__title="$(@get "$2" '.title')"
+  if ! @defined "$__attach_review_to_issues__url"; then
+    log "Code review has no html_url; skipping attachments."
+    return 0
+  fi
+  if ! @defined "$__attach_review_to_issues__title"; then
+    __attach_review_to_issues__title="$__attach_review_to_issues__url"
+  fi
+
+  @foreach try_attach_review \
+    "$1" \
+    "$__attach_review_to_issues__url" \
+    "$__attach_review_to_issues__title" \
+    "$3"
+}
+
+try_attach_review() {
+  __try_attach_review__issue_id="$(@get "$1" '.id')"
+  __try_attach_review__ref="$(@get "$1" '.identifier')"
+  if ! @defined "$__try_attach_review__issue_id"; then
+    return 0
+  fi
+
+  __try_attach_review__attachment="$(
+    @obj \
+      '.title' "$3" \
+      '.url' "$2"
+  )"
+  if linear_add_attachment \
+    "$__try_attach_review__issue_id" \
+    "$__try_attach_review__attachment" \
+    "$4"
+  then
+    log "  Attached code review on ${__try_attach_review__ref}"
+  else
+    log "  Failed to attach code review on ${__try_attach_review__ref}"
+  fi
+}
+
+:<<'DOC'
+Rewrites bare references in the description into markdown links when the
+text actually changes.
+DOC
+linkify_review_description() {
+  __linkify_review_description__body="$(@get "$2" '.body' '')"
+  __linkify_review_description__prefix="$(linear_issues_url_prefix "$4")"
+  if ! @defined "$__linkify_review_description__prefix"; then
+    log "Resolved issues have no url; skipping description links."
+    return 0
+  fi
+
+  __linkify_review_description__linked="$(
+    linear_linkify_refs \
+      "$__linkify_review_description__body" \
+      "$3" \
+      "$__linkify_review_description__prefix"
+  )"
+  if description_is_unchanged \
+    "$__linkify_review_description__body" \
+    "$__linkify_review_description__linked"
+  then
+    log "Description already linkifies the referenced issues."
+    return 0
+  fi
+
+  __linkify_review_description__options="$(
+    @set "$1" '.body' "$__linkify_review_description__linked"
+  )"
+  forge_update_pull_request "$__linkify_review_description__options" > /dev/null
+  log "Linkified Linear references in the description of code review #$(@get "$1" '.pr_number')"
+}
+
+:<<'DOC'
+Returns 0 when the rewritten description says the same thing as the original.
+
+Compared without their surrounding blank lines, so a trailing newline the rewrite
+added or dropped does not read as an edit worth sending.
+DOC
+description_is_unchanged() {
+  __description_is_unchanged__before="$(string_trim_newlines "$1")"
+  __description_is_unchanged__after="$(string_trim_newlines "$2")"
+
+  [ "$__description_is_unchanged__before" = "$__description_is_unchanged__after" ]
+}
+
+:<<'DOC'
+Prints the comment asking which issues the review addresses, naming any
+identifier the branch already hints at.
+DOC
+build_prompt() {
+  __build_prompt__team_key="$(team_key)"
+  __build_prompt__detected="$(detect_branch_ref "$__build_prompt__team_key")"
+
+  __build_prompt__hint=""
+  if @defined "$__build_prompt__team_key"; then
+    __build_prompt__hint=" (e.g. \`ABC-###\`)"
+  fi
+
+  __build_prompt__detection=""
+  if @defined "$__build_prompt__detected"; then
+    __build_prompt__detection="
+
+Detected from branch name: \`${__build_prompt__detected}\`"
+  fi
+
+  cat <<EOF
+**What Linear issue(s) does this code review address?**
+
+Reply to this comment with issue identifiers${__build_prompt__hint}.${__build_prompt__detection}
+EOF
+}
+
+:<<'DOC'
+Prints the first identifier the head branch name carries, and nothing when it
+carries none.
+DOC
+detect_branch_ref() {
+  __detect_branch_ref__branch="$(head_branch)"
+  if ! @defined "$__detect_branch_ref__branch" || ! @defined "$1"; then
+    return 0
+  fi
+
+  __detect_branch_ref__ids="$(
+    linear_extract_mentioned_ids "$__detect_branch_ref__branch" "$1"
+  )"
+  if [ "$(@len "$__detect_branch_ref__ids")" -eq 0 ]; then
+    return 0
+  fi
+
+  __detect_branch_ref__first="$(@first "$__detect_branch_ref__ids")"
+
+  @unwrap "$__detect_branch_ref__first"
+}
+
+:<<'DOC'
+Prints the branch the code review is merging, as the runner names it.
+DOC
+head_branch() {
+  printf '%s\n' "${GITHUB_HEAD_REF:-${CI_MERGE_REQUEST_SOURCE_BRANCH_NAME:-}}"
+}
+
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  *sync-refs) main "$@" ;;
+esac
