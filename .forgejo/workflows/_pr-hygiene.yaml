@@ -19,8 +19,8 @@ jobs:
           echo "PROJ=$(pwd)" >> $GITHUB_ENV
           echo "SHELLOPS_DIR=$(pwd)" >> $GITHUB_ENV
 
-      - name: prompt-linear-refs
-        run: ./action linear prompt-refs
+      - name: sync-linear-refs
+        run: ./action linear sync-refs
 
       - name: check-hygiene
         run: cli/pr-hygiene

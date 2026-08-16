@@ -333,18 +333,3 @@ EOF
   assert_output --partial "[OPS-51](https://linear.app/example/issue/OPS-51) — Auto-close on merge"
   assert_output --partial "[OPS-84](https://linear.app/example/issue/OPS-84)"
 }
-
-@test "prompt-refs: shim loads sync-refs helpers" {
-  run env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
-export PROJ="$SHELLOPS_DIR"
-source "$SHELLOPS_DIR/actions/linear/prompt-refs"
-unset GITHUB_HEAD_REF
-
-manifest_get() { echo "OPS"; }
-export -f manifest_get
-
-build_prompt
-EOF
-  assert_success
-  assert_output --partial "What Linear issue"
-}
