@@ -107,17 +107,51 @@ __structs__arg_flag() {
 }
 
 :<<'DOC'
-Streams each element of <array> (compact, one JSON value per line) to a fresh
-temp file and prints its path. The iteration verbs loop over this file with a
-plain `< "$file"` redirect rather than a pipe, so the loop body runs in the
-caller's shell -- callbacks can mutate caller-scope state and `return` from the
-verb, exactly as the original `done < <(...)` process substitution did. Callers
-remove the file when finished.
+Streams each element of <array>, compact, one JSON value per line.
+
+The iteration verbs capture this once and feed their `while read` loop from a
+heredoc rather than a pipe, so the loop body runs in the caller's shell --
+callbacks can mutate caller-scope state and `return` from the verb.
+
+A value there is nothing to iterate -- null, a scalar, malformed JSON -- yields
+no elements and succeeds, so an absent field is an empty loop rather than an
+`errexit` abort in the caller. jq still reports it on stderr.
+
+Usage: __structs__each "$array"
 DOC
-__structs__each_to_tmp() {
-  __structs__each_to_tmp__file="$(mktemp)"
-  printf '%s\n' "$1" | __structs__filter each.jq -c > "$__structs__each_to_tmp__file"
-  printf '%s\n' "$__structs__each_to_tmp__file"
+__structs__each() {
+  printf '%s\n' "$1" | __structs__filter each.jq -c || true
+}
+
+:<<'DOC'
+Invokes an iteration callback on one element.
+
+Verbs whose callbacks run in the caller's shell route every invocation through
+these helpers and hold their own loop state in positional parameters, because a
+callback is free to call the same verb again and the nested call overwrites
+every global the outer loop owns -- down to the name of the callback itself.
+The helpers' own variables survive that, since they are expanded into the
+invocation and never read once it returns.
+
+Usage:
+  __structs__call "$element" "$callback" [extra_args...]
+  __structs__call_indexed "$element" "$index" "$callback" [extra_args...]
+DOC
+__structs__call() {
+  __structs__call__element="$1"
+  __structs__call__func="$2"
+  shift 2
+
+  "$__structs__call__func" "$__structs__call__element" "$@"
+}
+
+__structs__call_indexed() {
+  __structs__call_indexed__element="$1"
+  __structs__call_indexed__index="$2"
+  __structs__call_indexed__func="$3"
+  shift 3
+
+  "$__structs__call_indexed__func" "$__structs__call_indexed__element" "$__structs__call_indexed__index" "$@"
 }
 
 :<<'DOC'
@@ -547,16 +581,18 @@ Usage: @map callback_func "$array" [extra_args...]
 DOC
 @map() {
   __structs__map__func="$1"
-  __structs__map__tmp="$(__structs__each_to_tmp "$2")"
+  __structs__map__each="$(__structs__each "$2")"
   shift 2
 
   __structs__map__result="[]"
   while IFS= read -r __structs__map__element; do
+    [ -n "$__structs__map__element" ] || continue
     __structs__map__transformed="$("$__structs__map__func" "$__structs__map__element" "$@")"
     __structs__map__result="$(@push "$__structs__map__result" '.' "$__structs__map__transformed")"
-  done < "$__structs__map__tmp"
+  done <<EOF
+$__structs__map__each
+EOF
 
-  rm -f "$__structs__map__tmp"
   printf '%s\n' "$__structs__map__result"
 }
 
@@ -570,18 +606,20 @@ Usage: @mapi callback_func "$array" [extra_args...]
 DOC
 @mapi() {
   __structs__mapi__func="$1"
-  __structs__mapi__tmp="$(__structs__each_to_tmp "$2")"
+  __structs__mapi__each="$(__structs__each "$2")"
   shift 2
 
   __structs__mapi__result="[]"
   __structs__mapi__index=0
   while IFS= read -r __structs__mapi__element; do
+    [ -n "$__structs__mapi__element" ] || continue
     __structs__mapi__transformed="$("$__structs__mapi__func" "$__structs__mapi__element" "$__structs__mapi__index" "$@")"
     __structs__mapi__result="$(@push "$__structs__mapi__result" '.' "$__structs__mapi__transformed")"
     __structs__mapi__index=$((__structs__mapi__index + 1))
-  done < "$__structs__mapi__tmp"
+  done <<EOF
+$__structs__mapi__each
+EOF
 
-  rm -f "$__structs__mapi__tmp"
   printf '%s\n' "$__structs__mapi__result"
 }
 
@@ -595,15 +633,17 @@ Usage: @reduce callback_func "$array" initial_accumulator [extra_args...]
 DOC
 @reduce() {
   __structs__reduce__func="$1"
-  __structs__reduce__tmp="$(__structs__each_to_tmp "$2")"
+  __structs__reduce__each="$(__structs__each "$2")"
   __structs__reduce__accumulator="${3:-'{}'}"
   shift 3 2>/dev/null || shift $#
 
   while IFS= read -r __structs__reduce__element; do
+    [ -n "$__structs__reduce__element" ] || continue
     __structs__reduce__accumulator="$("$__structs__reduce__func" "$__structs__reduce__accumulator" "$__structs__reduce__element" "$@")"
-  done < "$__structs__reduce__tmp"
+  done <<EOF
+$__structs__reduce__each
+EOF
 
-  rm -f "$__structs__reduce__tmp"
   printf '%s\n' "$__structs__reduce__accumulator"
 }
 
@@ -617,17 +657,19 @@ Usage: @reducei callback_func "$array" initial_accumulator [extra_args...]
 DOC
 @reducei() {
   __structs__reducei__func="$1"
-  __structs__reducei__tmp="$(__structs__each_to_tmp "$2")"
+  __structs__reducei__each="$(__structs__each "$2")"
   __structs__reducei__accumulator="${3:-'{}'}"
   shift 3 2>/dev/null || shift $#
 
   __structs__reducei__index=0
   while IFS= read -r __structs__reducei__element; do
+    [ -n "$__structs__reducei__element" ] || continue
     __structs__reducei__accumulator="$("$__structs__reducei__func" "$__structs__reducei__accumulator" "$__structs__reducei__element" "$__structs__reducei__index" "$@")"
     __structs__reducei__index=$((__structs__reducei__index + 1))
-  done < "$__structs__reducei__tmp"
+  done <<EOF
+$__structs__reducei__each
+EOF
 
-  rm -f "$__structs__reducei__tmp"
   printf '%s\n' "$__structs__reducei__accumulator"
 }
 
@@ -643,19 +685,23 @@ Usage: @foreach callback_func "$array" [extra_args...]
 DOC
 @foreach() {
   __structs__foreach__func="$1"
-  __structs__foreach__tmp="$(__structs__each_to_tmp "$2")"
+  __structs__foreach__each="$(__structs__each "$2")"
   shift 2
+  # $1 is the callback, $2... the extra args, held here so a nested @foreach
+  # cannot take them out from under the loop.
+  set -- "$__structs__foreach__func" "$@"
 
-  # A failing callback stops iteration and propagates its status, matching the
-  # original `|| return $?`. The temp file is removed once, after the loop.
+  # A failing callback stops iteration and propagates its status.
   __structs__foreach__rc=0
   while IFS= read -r __structs__foreach__element; do
-    "$__structs__foreach__func" "$__structs__foreach__element" "$@"
+    [ -n "$__structs__foreach__element" ] || continue
+    __structs__call "$__structs__foreach__element" "$@"
     __structs__foreach__rc=$?
     [ "$__structs__foreach__rc" -eq 0 ] || break
-  done < "$__structs__foreach__tmp"
+  done <<EOF
+$__structs__foreach__each
+EOF
 
-  rm -f "$__structs__foreach__tmp"
   return "$__structs__foreach__rc"
 }
 
@@ -669,16 +715,22 @@ Usage: @foreachi callback_func "$array" [extra_args...]
 DOC
 @foreachi() {
   __structs__foreachi__func="$1"
-  __structs__foreachi__tmp="$(__structs__each_to_tmp "$2")"
+  __structs__foreachi__each="$(__structs__each "$2")"
   shift 2
+  # $1 is the current element and $2 its index, rotated once per iteration
+  # because the count has to outlive a callback that iterates in turn. $3 is
+  # the callback, $4... the extra args.
+  set -- "" -1 "$__structs__foreachi__func" "$@"
 
-  __structs__foreachi__index=0
   while IFS= read -r __structs__foreachi__element; do
-    "$__structs__foreachi__func" "$__structs__foreachi__element" "$__structs__foreachi__index" "$@"
-    __structs__foreachi__index=$((__structs__foreachi__index + 1))
-  done < "$__structs__foreachi__tmp"
-
-  rm -f "$__structs__foreachi__tmp"
+    [ -n "$__structs__foreachi__element" ] || continue
+    __structs__foreachi__index=$(($2 + 1))
+    shift 2
+    set -- "$__structs__foreachi__element" "$__structs__foreachi__index" "$@"
+    __structs__call_indexed "$@"
+  done <<EOF
+$__structs__foreachi__each
+EOF
 }
 
 :<<'DOC'
@@ -693,19 +745,25 @@ Usage: @find callback_func "$array" [extra_args...]
 DOC
 @find() {
   __structs__find__func="$1"
-  __structs__find__tmp="$(__structs__each_to_tmp "$2")"
+  __structs__find__each="$(__structs__each "$2")"
   shift 2
+  # $1 holds the current element, and so the match once the loop breaks on one;
+  # it has to outlive a callback that searches in turn. $2 is the callback,
+  # $3... the extra args.
+  set -- "null" "$__structs__find__func" "$@"
 
-  __structs__find__match="null"
   while IFS= read -r __structs__find__element; do
-    if "$__structs__find__func" "$__structs__find__element" "$@"; then
-      __structs__find__match="$__structs__find__element"
-      break
-    fi
-  done < "$__structs__find__tmp"
+    [ -n "$__structs__find__element" ] || continue
+    shift
+    set -- "$__structs__find__element" "$@"
+    __structs__call "$@" && break
+    shift
+    set -- "null" "$@"
+  done <<EOF
+$__structs__find__each
+EOF
 
-  rm -f "$__structs__find__tmp"
-  printf '%s\n' "$__structs__find__match"
+  printf '%s\n' "$1"
 }
 
 :<<'DOC'
@@ -720,21 +778,26 @@ Usage: @findi callback_func "$array" [extra_args...]
 DOC
 @findi() {
   __structs__findi__func="$1"
-  __structs__findi__tmp="$(__structs__each_to_tmp "$2")"
+  __structs__findi__each="$(__structs__each "$2")"
   shift 2
+  # $1 holds the current element, and so the match once the loop breaks on one,
+  # with its index in $2; both have to outlive a callback that searches in
+  # turn. $3 is the callback, $4... the extra args.
+  set -- "null" -1 "$__structs__findi__func" "$@"
 
-  __structs__findi__match="null"
-  __structs__findi__index=0
   while IFS= read -r __structs__findi__element; do
-    if "$__structs__findi__func" "$__structs__findi__element" "$__structs__findi__index" "$@"; then
-      __structs__findi__match="$__structs__findi__element"
-      break
-    fi
-    __structs__findi__index=$((__structs__findi__index + 1))
-  done < "$__structs__findi__tmp"
+    [ -n "$__structs__findi__element" ] || continue
+    __structs__findi__index=$(($2 + 1))
+    shift 2
+    set -- "$__structs__findi__element" "$__structs__findi__index" "$@"
+    __structs__call_indexed "$@" && break
+    shift
+    set -- "null" "$@"
+  done <<EOF
+$__structs__findi__each
+EOF
 
-  rm -f "$__structs__findi__tmp"
-  printf '%s\n' "$__structs__findi__match"
+  printf '%s\n' "$1"
 }
 
 :<<'DOC'
