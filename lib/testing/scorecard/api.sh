@@ -29,11 +29,6 @@ human view):
                   MR that adds an area, to confirm no orphans or dead entries.
   README render   `--json` feeds the badge / SVG card renderer (OPS-266); the
                   coverage rows below are what make that worth rendering.
-
-TODO(OPS-259/OPS-260, OPS-263): two report blocks join as their data sources
-land -- per-area coverage rows (threshold vs actual, branch vs line) and
-selection/escape metrics from the per-run artifact. Remove this note when both
-are wired in.
 DOC
 
 import \

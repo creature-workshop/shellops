@@ -187,6 +187,362 @@ FIX
 }
 
 # ==========================================================================
+# comment_lint_no_oversized_doc_block
+# ==========================================================================
+
+@test "oversized doc block: flags a function doc past the twelve-line cap" {
+  __f="$(fixture lib/wordy.sh <<'FIX'
+: <<'DOC'
+One line of it.
+Two lines of it.
+Three lines of it.
+Four lines of it.
+Five lines of it.
+Six lines of it.
+Seven lines of it.
+Eight lines of it.
+Nine lines of it.
+Ten lines of it.
+Eleven lines of it.
+Twelve lines of it.
+Thirteen lines of it.
+DOC
+speak() {
+  printf 'spoken\n'
+}
+FIX
+)"
+
+  run comment_lint_no_oversized_doc_block "$__f"
+  assert_failure
+  assert_output --partial "function doc doc block runs 13 prose lines (cap 12)"
+}
+
+@test "oversized doc block: gives the module header the wider cap" {
+  __f="$(fixture lib/header.sh <<'FIX'
+#!/bin/sh
+
+: <<'DOC'
+One line of it.
+Two lines of it.
+Three lines of it.
+Four lines of it.
+Five lines of it.
+Six lines of it.
+Seven lines of it.
+Eight lines of it.
+Nine lines of it.
+Ten lines of it.
+Eleven lines of it.
+Twelve lines of it.
+Thirteen lines of it.
+DOC
+
+import "$SHELLOPS_DIR/lib/thing/api.sh"
+
+speak() {
+  printf 'spoken\n'
+}
+FIX
+)"
+
+  run comment_lint_no_oversized_doc_block "$__f"
+  assert_success
+  assert_output ""
+}
+
+@test "oversized doc block: treats a block sitting on a function as a function doc" {
+  __f="$(fixture lib/first_is_a_function.sh <<'FIX'
+#!/bin/sh
+
+: <<'DOC'
+One line of it.
+Two lines of it.
+Three lines of it.
+Four lines of it.
+Five lines of it.
+Six lines of it.
+Seven lines of it.
+Eight lines of it.
+Nine lines of it.
+Ten lines of it.
+Eleven lines of it.
+Twelve lines of it.
+Thirteen lines of it.
+DOC
+speak() {
+  printf 'spoken\n'
+}
+FIX
+)"
+
+  run comment_lint_no_oversized_doc_block "$__f"
+  assert_failure
+  assert_output --partial "function doc doc block runs 13 prose lines (cap 12)"
+}
+
+@test "oversized doc block: does not count blank lines, sections, or their content" {
+  __f="$(fixture lib/tabulated.sh <<'FIX'
+: <<'DOC'
+One line of it.
+Two lines of it.
+Three lines of it.
+
+Parameters:
+  first   the first of them
+  second  the second of them
+  third   the third of them
+  fourth  the fourth of them
+  fifth   the fifth of them
+  sixth   the sixth of them
+  seventh the seventh of them
+  eighth  the eighth of them
+  ninth   the ninth of them
+  tenth   the tenth of them
+
+Returns:
+  the tabulated thing
+DOC
+tabulate() {
+  printf 'tabulated\n'
+}
+FIX
+)"
+
+  run comment_lint_no_oversized_doc_block "$__f"
+  assert_success
+  assert_output ""
+}
+
+@test "oversized doc block: measures indentation against the block's own baseline" {
+  __f="$(fixture lib/indented.sh <<'FIX'
+: <<'DOC'
+  One line of it.
+  Two lines of it.
+  Three lines of it.
+  Four lines of it.
+  Five lines of it.
+  Six lines of it.
+  Seven lines of it.
+  Eight lines of it.
+  Nine lines of it.
+  Ten lines of it.
+  Eleven lines of it.
+  Twelve lines of it.
+  Thirteen lines of it.
+DOC
+speak() {
+  printf 'spoken\n'
+}
+FIX
+)"
+
+  run comment_lint_no_oversized_doc_block "$__f"
+  assert_failure
+  assert_output --partial "runs 13 prose lines"
+}
+
+@test "oversized doc block: leaves a long run of # comments alone" {
+  __f="$(fixture lib/rationale.sh <<'FIX'
+# One line of it.
+# Two lines of it.
+# Three lines of it.
+# Four lines of it.
+# Five lines of it.
+# Six lines of it.
+# Seven lines of it.
+# Eight lines of it.
+# Nine lines of it.
+# Ten lines of it.
+# Eleven lines of it.
+# Twelve lines of it.
+# Thirteen lines of it.
+git config --global http.extraheader "$AUTH"
+FIX
+)"
+
+  run comment_lint_no_oversized_doc_block "$__f"
+  assert_success
+  assert_output ""
+}
+
+@test "oversized doc block: leaves a long data heredoc alone" {
+  __f="$(fixture lib/usage_text.sh <<'FIX'
+speak() {
+  cat <<EOF
+One line of it.
+Two lines of it.
+Three lines of it.
+Four lines of it.
+Five lines of it.
+Six lines of it.
+Seven lines of it.
+Eight lines of it.
+Nine lines of it.
+Ten lines of it.
+Eleven lines of it.
+Twelve lines of it.
+Thirteen lines of it.
+EOF
+}
+FIX
+)"
+
+  run comment_lint_no_oversized_doc_block "$__f"
+  assert_success
+  assert_output ""
+}
+
+# ==========================================================================
+# comment_lint_no_backward_reference
+# ==========================================================================
+
+@test "backward reference: flags the markers in a doc block" {
+  __f="$(fixture lib/history.sh <<'FIX'
+: <<'DOC'
+Resolves a suite, formerly "colocate".
+DOC
+resolve() {
+  printf 'resolved\n'
+}
+FIX
+)"
+
+  run comment_lint_no_backward_reference "$__f"
+  assert_failure
+  assert_output --partial "lib/history.sh:2:"
+  assert_output --partial "Comments describe what the code does now"
+}
+
+@test "backward reference: flags the markers in a # comment" {
+  __f="$(fixture lib/inline.sh <<'FIX'
+resolve() {
+  # This used to be a lookup table.
+  printf 'resolved\n'
+}
+FIX
+)"
+
+  run comment_lint_no_backward_reference "$__f"
+  assert_failure
+  assert_output --partial "lib/inline.sh:2:"
+}
+
+@test "backward reference: accepts 'used to' meaning a purpose" {
+  __f="$(fixture lib/purpose.sh <<'FIX'
+# The type pattern, used to guard mutations against the wrong container.
+resolve() {
+  printf 'resolved\n'
+}
+FIX
+)"
+
+  run comment_lint_no_backward_reference "$__f"
+  assert_success
+  assert_output ""
+}
+
+@test "backward reference: accepts 'no longer' describing a present condition" {
+  __f="$(fixture lib/condition.sh <<'FIX'
+: <<'DOC'
+Drops the area paths that no longer exist on disk.
+DOC
+prune() {
+  printf 'pruned\n'
+}
+FIX
+)"
+
+  run comment_lint_no_backward_reference "$__f"
+  assert_success
+  assert_output ""
+}
+
+@test "backward reference: accepts hyphen-joined 'previously' modifying a noun" {
+  __f="$(fixture lib/adjective.sh <<'FIX'
+: <<'DOC'
+Reports when a previously-clean repo grows unmapped paths.
+DOC
+report() {
+  printf 'reported\n'
+}
+FIX
+)"
+
+  run comment_lint_no_backward_reference "$__f"
+  assert_success
+  assert_output ""
+}
+
+@test "backward reference: leaves data heredocs alone, being output not commentary" {
+  __f="$(fixture lib/help_text.sh <<'FIX'
+speak() {
+  cat <<EOF
+Reads the manifest, formerly known as the lockfile.
+EOF
+}
+FIX
+)"
+
+  run comment_lint_no_backward_reference "$__f"
+  assert_success
+  assert_output ""
+}
+
+# ==========================================================================
+# comment_lint_no_doc_block_tracker
+# ==========================================================================
+
+@test "doc block tracker: flags a marker inside a doc block" {
+  __f="$(fixture lib/pending.sh <<'FIX'
+: <<'DOC'
+Reports whether the version parses.
+
+TODO(OPS-237): the builtin duplicates this and should reuse it.
+DOC
+is_valid() {
+  printf 'true\n'
+}
+FIX
+)"
+
+  run comment_lint_no_doc_block_tracker "$__f"
+  assert_failure
+  assert_output --partial "lib/pending.sh:4:"
+  assert_output --partial "Doc blocks state the contract"
+}
+
+@test "doc block tracker: leaves a marker beside code alone" {
+  __f="$(fixture lib/beside.sh <<'FIX'
+is_valid() {
+  # TODO(OPS-237): fold this into the shared matcher.
+  printf 'true\n'
+}
+FIX
+)"
+
+  run comment_lint_no_doc_block_tracker "$__f"
+  assert_success
+  assert_output ""
+}
+
+@test "doc block tracker: leaves a bare issue id in a doc block alone" {
+  __f="$(fixture lib/example.sh <<'FIX'
+: <<'DOC'
+Pre-fills from the branch name (e.g. jeff/ops-82-something -> OPS-82).
+DOC
+prefill() {
+  printf 'OPS-82\n'
+}
+FIX
+)"
+
+  run comment_lint_no_doc_block_tracker "$__f"
+  assert_success
+  assert_output ""
+}
+
+# ==========================================================================
 # cli/comment-lint -- check selection and file filtering
 # ==========================================================================
 
@@ -194,33 +550,46 @@ FIX
   run "$SHELLOPS_DIR/cli/comment-lint" --check bogus
   assert_failure
   assert_output --partial "Unknown --check name: 'bogus'"
-  assert_output --partial "Expected one of: duplicate-file-doc"
+  assert_output --partial "duplicate-file-doc oversized-doc-block"
 }
 
-@test "cli: reports an entrypoint that documents itself twice" {
-  __f="$(cli_fixture cli/both.sh <<'FIX'
-#!/usr/bin/env bash
-
+@test "cli: --check narrows to the one check named" {
+  __f="$(cli_fixture lib/tracked.sh <<'FIX'
 : <<'DOC'
-Applies the labels a review earned.
+Reports whether the version parses.
+
+TODO(OPS-237): the builtin duplicates this.
 DOC
-
-import "$SHELLOPS_DIR/lib/labels/api.sh"
-
-USAGE="$(cat <<EOF
-Applies the labels a review earned.
-EOF
+is_valid() {
+  printf 'true\n'
+}
+FIX
 )"
 
-main() {
-  log "$USAGE"
+  run "$SHELLOPS_DIR/cli/comment-lint" --check backward-reference "$__f"
+  assert_success
+
+  run "$SHELLOPS_DIR/cli/comment-lint" --check doc-block-tracker "$__f"
+  assert_failure
+}
+
+@test "cli: with no --check, every check runs and each is reported" {
+  __f="$(cli_fixture lib/messy.sh <<'FIX'
+: <<'DOC'
+Reports whether the version parses, formerly "is_semver".
+
+TODO(OPS-237): the builtin duplicates this.
+DOC
+is_valid() {
+  printf 'true\n'
 }
 FIX
 )"
 
   run "$SHELLOPS_DIR/cli/comment-lint" "$__f"
   assert_failure
-  assert_output --partial "An entrypoint's usage is its file doc"
+  assert_output --partial "Comments describe what the code does now"
+  assert_output --partial "Doc blocks state the contract"
 }
 
 @test "cli: skips files that are not shell sources" {
@@ -237,7 +606,7 @@ FIX
 @test "cli: skips test sources, which document themselves as cases" {
   __f="$(cli_fixture test/some_helper.sh <<'FIX'
 : <<'DOC'
-Applies the labels a review earned.
+Builds a fixture, formerly "make_file".
 DOC
 build() {
   printf 'built\n'

@@ -29,42 +29,41 @@ functions, which the facade dispatches to as forge_<op>:
   <forge>_code_review_refs      <forge>_current_review
   <forge>_review_labels         <forge>_pushed_range
 
-<forge>_merged_reviews_since "$since" "$branch" returns a JSON array of
-the code reviews merged into <branch> at or after the ISO timestamp <since>,
-each shaped {iid, merged_at, labels:[title...]}. An empty <since> means
-"from genesis".
-
-<forge>_list_pr_comments returns a code review's comments oldest first. The
-forges disagree on their default order, so each adaptor asks for this one:
-"which comment came first" is a question about the review, and it should not
-have a different answer per backend.
-
-<forge>_current_review returns the iid of the code review the CI run is
-building, and nothing at all when it is building a branch instead. Exit status is
-reserved for failure, so callers read it through a bare assignment -- that form
-carries the substitution's status, and so still aborts under set -e if the lookup
-genuinely breaks:
+Two of them answer with nothing at all where the question has no answer, and
+that emptiness is a real answer rather than a failure: exit status is reserved
+for failure, so a caller reads them through a bare assignment, which carries the
+substitution's status and still aborts under set -e if the lookup genuinely
+breaks.
 
   review="$(forge_current_review)"
   [ -n "$review" ] || ...    # no review, not an error
 
-<forge>_review_labels returns the labels of that code review as a struct array
-of label names -- empty when the review carries none, which is a real answer and
-not an absence. Call it only where <forge>_current_review named one.
-
-<forge>_default_branch returns the repository's default branch (the release
-line).
-
-<forge>_code_review_refs "$commit_text" returns the code review numbers
-(pull/merge request iids) referenced in the given commit-message text, one per
-line, per the forge's own merge/commit reference convention.
-
-<forge>_pushed_range returns the commit range the run was triggered for, as
-<before>..<after>, and nothing at all when the runner reports no baseline -- a
-first push, where the pushed-from commit does not exist. Like
-<forge>_current_review, empty is a real answer read through a bare assignment.
-What to read instead of a range that was never pushed is the caller's policy: a
-forge knows what its runner told it and nothing more.
+Returns:
+  <forge>_merged_reviews_since "$since" "$branch"
+      A JSON array of the code reviews merged into <branch> at or after the ISO
+      timestamp <since>, each shaped {iid, merged_at, labels:[title...]}. An
+      empty <since> means "from genesis".
+  <forge>_list_pr_comments
+      A code review's comments oldest first. The forges disagree on default
+      order, so each adaptor asks for this one: which comment came first is a
+      question about the review, not the backend.
+  <forge>_current_review
+      The iid of the code review the CI run is building, and nothing when it is
+      building a branch instead.
+  <forge>_review_labels
+      The labels of that code review as a struct array of label names, empty
+      when it carries none. Call it only where <forge>_current_review named one.
+  <forge>_default_branch
+      The repository's default branch: the release line.
+  <forge>_code_review_refs "$commit_text"
+      The code review numbers (pull/merge request iids) the given commit-message
+      text refers to, one per line, per the forge's own reference convention.
+  <forge>_pushed_range
+      The commit range the run was triggered for, as <before>..<after>, and
+      nothing when the runner reports no baseline -- a first push, where the
+      pushed-from commit does not exist. What to read instead of a range that
+      was never pushed is the caller's policy: a forge knows what its runner
+      told it and nothing more.
 
 Adaptors source this file so their direct callers (e.g. a CLI pinned to one
 backend) also get the option constructors.

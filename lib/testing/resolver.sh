@@ -130,39 +130,36 @@ testing_pick_areas() {
 :<<'DOC'
 Returns the areas object with every area's .tests filled in from the filesystem.
 
-  areas  the manifest `areas` object
-  suites {"<suite>": {"runner": .., "root": .., "glob": .., "exclude": ..,
-                      "discovery": [..]}}
+Parameters:
+  areas   the manifest `areas` object
+  suites  {"<suite>": {"runner": .., "root": .., "glob": .., "exclude": ..,
+                       "discovery": [..]}}
 
-For each area x suite, test files are derived by the strategies named in the
-suite's "discovery" list (their results are unioned) and then unioned with any
-tests already present on the area, so explicit overrides survive. `glob` and
-`exclude` are each a single pattern or an array of patterns; matched files whose
-basename matches any exclude pattern are dropped.
+For each area x suite, test files come from the strategies named in the suite's
+"discovery" list, unioned with each other and with any tests already on the
+area, so explicit overrides survive. `glob` and `exclude` are each a single
+pattern or an array of them, and a matched file whose basename matches an
+exclude pattern is dropped.
 
-Discovery strategies. The only UNIVERSAL strategy is `default`. `sibling` and
-`filename` are COMMON strategies the resolver implements, but a runner must opt
-into them (via <id>_strategies) for them to appear in its suite schema.
-`embedded` is a common strategy a runner implements itself. A runner may also
-add its own one-off strategies (e.g. cargo's "crate").
+Only `default` is universal. `sibling` and `filename` are common strategies the
+resolver owns, though a runner opts into them (via <id>_strategies) for them to
+appear in its suite schema, and `embedded` is a common name a runner implements
+itself. Anything else is runner-specific and dispatched to <runner>_discover
+(e.g. cargo's "crate"), which yields [] when the runner defines no such callback.
 
+Options:
   default   Expands to the runner's own default discovery (its suite_defaults
             .discovery), so a manifest can say "use this runner's conventions"
             explicitly.
   sibling   Files under the area's own paths matching the suite glob, emitted
-            relative to $PROJ. (Resolver-owned; formerly "colocate".)
+            relative to $PROJ. Resolver-owned.
   filename  Tests under the suite root matching the glob whose stem matches a
             source file's stem in the area. A test stem is its basename with the
             matching glob's literal suffix removed (*.bats -> ".bats"); a source
             stem is its basename with the final extension removed (string.api.sh
-            -> "string.api"; pr-hygiene -> "pr-hygiene"). (Resolver-owned;
-            formerly "stem".)
+            -> "string.api"; pr-hygiene -> "pr-hygiene"). Resolver-owned.
   embedded  In-source tests (e.g. Rust #[cfg(test)]). Runner-implemented via
-            <id>_discover; a reserved common name (no runner ships it yet).
-
-Any other strategy is runner-specific: it is dispatched to the runner's
-<runner>_discover callback (e.g. cargo's "crate"), which yields [] when the
-runner defines no such callback.
+            <id>_discover; a reserved common name no runner ships.
 
 Hidden paths are skipped and an empty or missing root/dir yields no matches.
 

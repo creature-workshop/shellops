@@ -7,9 +7,9 @@ import "$SHELLOPS_DIR/lib/lint/comments/api.sh"
 USAGE="$(cat <<EOF
 Checks the shape of the comments in shell sources.
 
-The checks police where documentation lives and what belongs in it. Each is
-exact -- it names a construct -- so a finding is something to change rather than
-something to weigh.
+Four checks police where documentation lives, how much of it there is, and what
+belongs in it. All four are exact: each one names a construct, so a finding is
+something to change rather than something to weigh.
 
 Usage: ops comment-lint [-h,--help] [--check <name>] [files...]
 
@@ -18,14 +18,22 @@ product interface. With files, checks only those. Every check runs unless
 --check narrows to one, and the exit status covers all of them.
 
 Flags:
-  --check <name>  Run a single check instead of all of them:
+  --check <name>  Run a single check instead of all four:
                     duplicate-file-doc   an entrypoint carrying a doc block
                                          above the code as well as a usage
+                    oversized-doc-block  a doc block whose prose runs past the
+                                         cap for its kind
+                    backward-reference   comment prose about what the code used
+                                         to do, on the phrases "formerly",
+                                         "previously", "used to be" and
+                                         "renamed from"
+                    doc-block-tracker    a TODO or FIXME marker inside a doc
+                                         block
   -h, --help      Show this help text
 EOF
 )"
 
-CHECKS="duplicate-file-doc"
+CHECKS="duplicate-file-doc oversized-doc-block backward-reference doc-block-tracker"
 
 __cli__NL="
 "
