@@ -17,7 +17,7 @@ function inside_markdown_url(before) {
 # Same close-on-equal-run walk as strip_code_spans in lines.awk: a span is
 # copied through, and only the prose around it is rewritten. An unclosed
 # opener is stray punctuation and the remainder is left untouched.
-function map_prose(line,   __kept, __at, __rest, __run, __delim, __body, __closes_at) {
+function map_prose(line, __kept, __at, __rest, __run, __delim, __body, __closes_at) {
   __kept = ""
   while ((__at = index(line, "`")) > 0) {
     __kept = __kept rewrite_prose(substr(line, 1, __at - 1))
@@ -38,7 +38,7 @@ function map_prose(line,   __kept, __at, __rest, __run, __delim, __body, __close
   return __kept rewrite_prose(line)
 }
 
-function rewrite_prose(text,   __out, __id, __key, __before, __after) {
+function rewrite_prose(text, __out, __id, __key, __before, __after) {
   __out = ""
   while (match(text, /[A-Za-z]+-[0-9]+/)) {
     __id = substr(text, RSTART, RLENGTH)
