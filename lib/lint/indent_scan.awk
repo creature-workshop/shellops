@@ -12,7 +12,9 @@
 # Default the indentation width when the caller leaves -v width unset (an empty
 # or non-positive value), so the modulo rule below never divides by zero.
 BEGIN {
-  if (width + 0 <= 0) width = 2
+  if (width + 0 <= 0) {
+    width = 2
+  }
 }
 
 # Reset per-file state so a single awk run can scan many files.
@@ -20,22 +22,28 @@ FNR == 1 { in_heredoc = 0 }
 
 {
   if (in_heredoc) {
-    if (closes_heredoc($0)) in_heredoc = 0
+    if (closes_heredoc($0)) {
+      in_heredoc = 0
+    }
     next
   }
 
   # The opener line is real code: check its own indentation below, then skip
   # its body on the following lines.
-  if (opens_heredoc($0)) in_heredoc = 1
+  if (opens_heredoc($0)) {
+    in_heredoc = 1
+  }
 
   match($0, /^[ \t]*/)
   indent = substr($0, 1, RLENGTH)
 
-  if (!allow_tabs && index(indent, "\t") > 0)
+  if (!allow_tabs && index(indent, "\t") > 0) {
     note(FNR, "tab in indentation (use spaces)")
-  else if (index(indent, "\t") == 0 && RLENGTH < length($0) && (RLENGTH % width) != 0)
+  } else if (index(indent, "\t") == 0 && RLENGTH < length($0) && (RLENGTH % width) != 0) {
     note(FNR, "indentation is not a multiple of " width " (" RLENGTH " spaces)")
+  }
 
-  if (length($0) > 0 && $0 ~ /[ \t]$/)
+  if (length($0) > 0 && $0 ~ /[ \t]$/) {
     note(FNR, "trailing whitespace")
+  }
 }
