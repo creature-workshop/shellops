@@ -325,7 +325,7 @@ as_comments() {
 }
 
 @test "declared_closed: a comment that is only a reference closes it" {
-  # The prompt-refs path: someone answers "which issues does this address?" with
+  # The sync-refs path: someone answers "which issues does this address?" with
   # a bare identifier, and that counts.
   run declared "no declarations here" '["OPS-320"]'
 
@@ -410,7 +410,7 @@ one_comment() {
 }
 
 @test "declared_closed (forgejo): a quote-reply with only a reference closes it" {
-  # Answering prompt-refs on Forgejo means quoting it, since there are no reply
+  # Answering sync-refs on Forgejo means quoting it, since there are no reply
   # threads to answer into. The quoted prompt is not the replier's words, so
   # what they actually said is the bare reference -- and that declares it.
   run declared_on forgejo "" \

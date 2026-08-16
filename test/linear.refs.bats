@@ -313,7 +313,7 @@ Relates to OPS-99"
 # linear_extract_refs_only_ids
 #
 # The one place a bare reference declares a closure, which is what makes
-# answering linear/prompt-refs with "OPS-1" work.
+# answering linear/sync-refs with "OPS-1" work.
 # ======================================================================
 
 @test "linear_extract_refs_only_ids: a lone reference declares itself" {
