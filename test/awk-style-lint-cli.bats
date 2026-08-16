@@ -548,3 +548,80 @@ FIX
   run main "$__sh"
   assert_success
 }
+
+# ==========================================================================
+# Regression cover for the shapes that reached main unflagged
+#
+# The scanner already handles each of these; nothing here asks it to change.
+# They are the cases whose absence let a wide-gap declaration land on main
+# behind an already-prefixed local, and they pin the whole-tree state so the
+# next one is caught by the suite rather than by the next author's commit.
+# ==========================================================================
+
+@test "lint_awk_style: flags a wide gap before an already-prefixed local" {
+  __f="$(fixture gap-prefixed.awk <<'FIX'
+function f(line,   __item) {
+  __item = line
+  return __item
+}
+FIX
+)"
+
+  run lint_awk_style "$__f"
+  assert_failure
+  assert_output --partial "wide-gap before parameter '__item'"
+}
+
+@test "lint_awk_style: flags an if body sitting on the line below" {
+  __f="$(fixture next-line-if.awk <<'FIX'
+BEGIN {
+  if (x)
+    y = 1
+}
+FIX
+)"
+
+  run lint_awk_style "$__f"
+  assert_failure
+  assert_output --partial "next-line-if.awk:2:"
+  assert_output --partial "unbraced if body"
+}
+
+@test "lint_awk_style: flags an unbraced body under a condition that wraps" {
+  __f="$(fixture wrapped-condition.awk <<'FIX'
+BEGIN {
+  if (u &&
+      v)
+    w = 1
+}
+FIX
+)"
+
+  run lint_awk_style "$__f"
+  assert_failure
+  assert_output --partial "wrapped-condition.awk:2:"
+  assert_output --partial "unbraced if body"
+}
+
+@test "lint_awk_style: accepts an identifier that merely opens with a keyword" {
+  __f="$(fixture keyword-prefix.awk <<'FIX'
+function format_all(line, __iffy) {
+  __iffy = line
+  while (__iffy != "") {
+    __iffy = ""
+  }
+  return __iffy
+}
+FIX
+)"
+
+  run lint_awk_style "$__f"
+  assert_success
+  assert_output ""
+}
+
+@test "lint_awk_style: every first-party awk source is clean" {
+  run bash -c 'PROJ="$SHELLOPS_DIR" "$SHELLOPS_DIR/cli/awk-style-lint"'
+  assert_success
+  assert_output ""
+}
