@@ -1,0 +1,215 @@
+#!/usr/bin/env bash
+set -euo pipefail
+. "$SHELLOPS_DIR/.envrc"
+
+import "$SHELLOPS_DIR/lib/lint/comments/api.sh"
+
+USAGE="$(cat <<EOF
+Checks the shape of the comments in shell sources.
+
+The checks police where documentation lives and what belongs in it. Each is
+exact -- it names a construct -- so a finding is something to change rather than
+something to weigh.
+
+Usage: ops comment-lint [-h,--help] [--check <name>] [files...]
+
+With no files, audits every tracked shell source except trees that are not a
+product interface. With files, checks only those. Every check runs unless
+--check narrows to one, and the exit status covers all of them.
+
+Flags:
+  --check <name>  Run a single check instead of all of them:
+                    duplicate-file-doc   an entrypoint carrying a doc block
+                                         above the code as well as a usage
+  -h, --help      Show this help text
+EOF
+)"
+
+CHECKS="duplicate-file-doc"
+
+__cli__NL="
+"
+
+main() {
+  parse_args "$@"
+
+  if [ -n "$INPUT_FILES" ]; then
+    __main__files="$(filter_shell_files "$INPUT_FILES")"
+  else
+    __main__files="$(discover_files)"
+  fi
+
+  if [ -z "$__main__files" ]; then
+    exit 0
+  fi
+
+  # Rebuild the argv from the newline-separated file list (POSIX sh has no
+  # arrays); IFS is restored right after the split.
+  set -f
+  IFS="$__cli__NL"
+  # shellcheck disable=SC2086
+  set -- $__main__files
+  unset IFS
+  set +f
+
+  run_selected_checks "$@"
+}
+
+: <<'DOC'
+Collects file arguments into the INPUT_FILES newline-separated global (POSIX sh
+functions cannot write the caller's argv), and the flag into SELECTED_CHECK.
+DOC
+parse_args() {
+  INPUT_FILES=""
+  SELECTED_CHECK=all
+
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      -h|--help)
+        log "$USAGE"
+        exit 0
+        ;;
+      --check)
+        SELECTED_CHECK="$(assert_check_name "${2:-}")"
+        shift
+        ;;
+      -*)
+        error "Unknown option: $1"
+        exit 1
+        ;;
+      *)
+        INPUT_FILES="$INPUT_FILES$1$__cli__NL"
+        ;;
+    esac
+    shift
+  done
+}
+
+: <<'DOC'
+Echoes <name> back when it is a known check, so parse_args can assign and
+validate in one step; exits with usage guidance otherwise.
+DOC
+assert_check_name() {
+  case " $CHECKS " in
+    *" $1 "*)
+      printf '%s' "$1"
+      return 0
+      ;;
+  esac
+
+  error "Unknown --check name: '$1'"
+  hint "Expected one of: $CHECKS"
+  exit 1
+}
+
+: <<'DOC'
+Runs every selected check over <files...>, reporting all of them rather than
+stopping at the first failure, and exits non-zero if any found violations.
+DOC
+run_selected_checks() {
+  __run_selected_checks__status=0
+
+  for __run_selected_checks__check in $CHECKS; do
+    is_selected "$__run_selected_checks__check" || continue
+    run_check "$__run_selected_checks__check" "$@" || __run_selected_checks__status=1
+  done
+
+  exit "$__run_selected_checks__status"
+}
+
+is_selected() {
+  [ "$SELECTED_CHECK" = all ] || [ "$SELECTED_CHECK" = "$1" ]
+}
+
+: <<'DOC'
+Dispatches <check> to its lib/lint/comments entrypoint. CLI names are
+hyphenated, function names are not.
+DOC
+run_check() {
+  __run_check__fn="comment_lint_no_$(printf '%s' "$1" | tr '-' '_')"
+  shift
+
+  "$__run_check__fn" "$@"
+}
+
+: <<'DOC'
+True when <name> is a directory whose contents are not a product interface.
+Test trees document themselves as cases; a planning tree is scratch.
+DOC
+is_non_interface_name() {
+  case "$1" in
+    test|tests|planning)
+      return 0
+      ;;
+  esac
+  return 1
+}
+
+: <<'DOC'
+True when <path> sits under a tree that is not a product interface. Matched
+by directory name, so the same names skip wherever they appear in the path.
+DOC
+is_non_interface_tree() {
+  __is_non_interface_tree__rest="$1"
+  case "$__is_non_interface_tree__rest" in
+    ./*)
+      __is_non_interface_tree__rest="${__is_non_interface_tree__rest#./}"
+      ;;
+  esac
+
+  while [ -n "$__is_non_interface_tree__rest" ]; do
+    __is_non_interface_tree__comp="${__is_non_interface_tree__rest%%/*}"
+    if is_non_interface_name "$__is_non_interface_tree__comp"; then
+      return 0
+    fi
+    if [ "$__is_non_interface_tree__comp" = "$__is_non_interface_tree__rest" ]; then
+      break
+    fi
+    __is_non_interface_tree__rest="${__is_non_interface_tree__rest#*/}"
+  done
+  return 1
+}
+
+: <<'DOC'
+Keeps shell sources from a newline-separated file list. Drops a file whose
+path sits under a non-interface tree.
+DOC
+filter_shell_files() {
+  printf '%s' "$1" | while IFS= read -r __filter_shell_files__f; do
+    [ -n "$__filter_shell_files__f" ] || continue
+    [ -f "$__filter_shell_files__f" ] || continue
+    is_non_interface_tree "$__filter_shell_files__f" && continue
+    case "$__filter_shell_files__f" in
+      *.sh)
+        printf '%s\n' "$__filter_shell_files__f"
+        continue
+        ;;
+    esac
+    if head -n1 "$__filter_shell_files__f" 2>/dev/null | grep -q '#!/.*sh'; then
+      printf '%s\n' "$__filter_shell_files__f"
+    fi
+  done
+}
+
+: <<'DOC'
+Every shell source git knows about.
+
+Discovery goes through git rather than a filesystem walk with a prune list: an
+ignored checkout in the tree -- a worktree, a vendored copy, a coverage run --
+is not this repository's code, and walking into one reports findings against
+files nobody here can fix (OPS-319).
+DOC
+discover_files() {
+  __discover_files__tracked="$(git_tracked_files "$PROJ" \
+    | awk \
+      -v root="$PROJ" \
+      '{ print root "/" $0 }'
+  )"
+
+  filter_shell_files "$__discover_files__tracked"
+}
+
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  *comment-lint) main "$@" ;;
+esac

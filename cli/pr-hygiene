@@ -3,16 +3,6 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
-: <<'DOC'
-Validates pull request metadata in CI environments.
-
-Checks that the PR has a description, at least one label, and an assignee. When
-the repo declares a testing block (areas config), it additionally requires at
-least one area/* label -- apply-labels supplies these from the diff, so a missing
-one signals the labeling automation is broken rather than author oversight.
-Fetches PR metadata from the forge API using CI environment variables.
-DOC
-
 import \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
   "$SHELLOPS_DIR/lib/areas/api.sh"
@@ -27,7 +17,8 @@ Checks:
   - PR has at least one label
   - PR has an assignee
   - PR has at least one area/* label (only when the repo declares a testing
-    block; apply-labels supplies these from the diff)
+    block; apply-labels supplies these from the diff, so a missing one means
+    the labeling automation is broken rather than that the author forgot)
   - When area/new is applied, the diff also updates the testing config (the
     testmap) -- area/new flags code mapped to no established area
 

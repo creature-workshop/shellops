@@ -9,23 +9,15 @@ export PROJ
 . "$SHELLOPS_DIR/lib/structs/api.sh"
 . "$SHELLOPS_DIR/lib/string/api.sh"
 
-:<<'DOC'
-Applies area/* labels to the current merge request based on the diff.
-
-Resolves the areas touched by the MR's diff, maps them to area/* labels, and
-reconciles those labels onto the MR via the GitLab API. A later stage reads
-the labels back to decide which tests to run.
-
-Changed files are taken from the positional arguments when given (handy for
-local runs), otherwise from the review's diff range.
-DOC
-
 import \
   "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/labels/apply.sh"
 
 USAGE="$(cat <<EOF
 Applies area/* labels to the current merge request.
+
+The labels say which areas the diff touches, and a later stage reads them back
+to decide which tests to run.
 
 Usage: ops apply-labels [-h,--help] [path...]
 

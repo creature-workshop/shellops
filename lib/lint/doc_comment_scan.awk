@@ -26,13 +26,6 @@ function is_doc_comment(line) {
   return (line ~ /^[ \t]*#/)
 }
 
-# A function-definition opener: `name() ...` or `function name ...`. The name
-# class is permissive enough to cover the @-sigil structs verbs (@get(), ...).
-function is_func_def(line) {
-  return (line ~ /^[ \t]*[A-Za-z_@][A-Za-z0-9_@]*[ \t]*\(\)/ \
-       || line ~ /^[ \t]*function[ \t]+[A-Za-z_@]/)
-}
-
 # True when a block starting at <start> is in scope to report: either no
 # added-line filter is set, or its first line was among the added lines.
 function in_scope(start) {

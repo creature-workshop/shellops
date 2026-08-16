@@ -9,6 +9,8 @@ pre-commit:
       run: .scripts/indent-check {staged_files}
     doc-comment-check:
       run: .scripts/doc-comment-check --added-only {staged_files}
+    comment-lint:
+      run: .scripts/comment-lint {staged_files}
     awk-style-lint:
       glob: "*.awk"
       run: .scripts/awk-style-lint {staged_files}
