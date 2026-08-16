@@ -2,34 +2,6 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
-: <<'DOC'
-Release orchestration: sync labels, plan the next version, guard against a
-re-release, sync the per-language manifests, then commit/tag/push and publish.
-
-This is pure sequencing/gating over cli/* and sibling actions. Each phase is a
-function so the flow reads top-to-bottom and short-circuits cleanly when no
-bump is due, rather than living as loose inline bash in the pipeline YAML.
-
-The flow splits into two separately-invocable phases:
-  prepare   sync-labels, plan, guard, manifest-sync, commit, tag, and push.
-  publish   create the forge release for the tag prepare pushed.
-Bare `action release` runs prepare then publish (publish only when prepare
-actually cut a release), preserving single-shot local/manual use.
-
-prepare lands the bump on the default branch under a bounded retry: when
-concurrent merges move the branch out from under the push, it re-resolves the
-version against the new tip and pushes again. The commit and its tag push
-atomically, so a rejected push never leaves an orphan tag -- a version gap --
-behind.
-
-Environment:
-  RELEASE_BUMP           Bump type. "auto" (default) is label-driven; otherwise
-                         one of major/minor/patch/... to force a specific bump.
-  RELEASE_PUSH_ATTEMPTS  Max attempts to land the bump when the default branch
-                         keeps moving (default: 5).
-  FORGE_ADMIN_TOKEN      Required. Bot token for label sync, the push, and publish.
-DOC
-
 USAGE="$(cat <<EOF
 Runs the release pipeline: plan, guard, sync, tag/push, and publish.
 
@@ -42,6 +14,12 @@ Subcommands:
             Retries the push onto a moved default branch; exits 0 when no bump
             is due or the tag already exists.
   publish   Create the forge release for the tag recorded in the manifest.
+
+prepare lands the bump on the default branch under a bounded retry: when
+concurrent merges move the branch out from under the push, it re-resolves the
+version against the new tip and pushes again. The commit and its tag push
+atomically, so a rejected push never leaves an orphan tag -- a version gap --
+behind.
 
 Environment:
   RELEASE_BUMP           Bump type ("auto" by default; or major/minor/patch/...).

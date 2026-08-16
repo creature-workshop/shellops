@@ -2,13 +2,6 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
-: <<'DOC'
-Syncs the project manifest to a given semver version.
-
-Updates latest, stable, and releases fields in manifest.json based on
-whether the version is a release or prerelease.
-DOC
-
 import \
   "$SHELLOPS_DIR/lib/versions/api.sh" \
   "$SHELLOPS_DIR/lib/manifest/api.sh"

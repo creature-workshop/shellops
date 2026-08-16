@@ -2,18 +2,6 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
-: <<'DOC'
-Guards the structs API boundary in consumer shell code: rejects raw backend
-commands (jq/opx) and bare empty array and object literals outside the structs
-API.
-
-With no file arguments it audits every shell file in the project (excluding
-tests, planning prototypes, submodules, and the structs surface itself). Given
-explicit file arguments (as lefthook passes staged files), it checks only those,
-skipping anything that is not a shell file. Backed by lib/structs/lint/api.sh;
-see that for the exemptions and the allow-marker escape hatch.
-DOC
-
 import "$SHELLOPS_DIR/lib/structs/lint/api.sh"
 
 USAGE="$(cat <<EOF
@@ -24,6 +12,10 @@ Usage: ops structs-lint [-h,--help] [--check <name>] [--added-only] [files...]
 With no files, audits all project shell files. With files, checks only those
 (non-shell files and tests are skipped). Both checks run unless --check narrows
 to one; the exit status covers every check that ran.
+
+The structs module itself and \`*.jq\` scripts are exempt, being the sanctioned
+backend surface. A line that genuinely cannot go through the API is kept with a
+'# structs-lint: allow' comment on it or within three lines above.
 
 Flags:
   --check <name>  Run a single check instead of both:

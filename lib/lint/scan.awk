@@ -10,10 +10,25 @@
 # and `term` state: set in_heredoc=1 after opens_heredoc returns 1, and clear it
 # once closes_heredoc returns 1.
 
-# Emits a finding as "<name>:<line>: <message>" anchored to <line>. The display
-# name is -v fname when set, else the current FILENAME.
+# The display name for findings: -v fname when set, else the current FILENAME.
+function display_name() {
+  return (fname == "" ? FILENAME : fname)
+}
+
+# Emits a finding as "<name>:<line>: <message>" anchored to <line>.
 function note(line, msg) {
-  printf "%s:%d: %s\n", (fname == "" ? FILENAME : fname), line, msg
+  printf "%s:%d: %s\n", display_name(), line, msg
+}
+
+# A function-definition opener: `name() ...` or `function name ...`. The name
+# class is permissive enough to cover the @-sigil structs verbs (@get(), ...).
+# Shared so every detector draws the line between preamble and body in the same
+# place -- two spellings would let one detector see a function where another
+# sees none, and nothing in the output would show the disagreement.
+function is_func_def(line, __name_then_parens, __function_keyword) {
+  __name_then_parens = "^[ \t]*[A-Za-z_@][A-Za-z0-9_@]*[ \t]*\\(\\)"
+  __function_keyword = "^[ \t]*function[ \t]+[A-Za-z_@]"
+  return (line ~ __name_then_parens || line ~ __function_keyword)
 }
 
 # True when LINE closes the open heredoc. A plain heredoc closes on a line equal

@@ -2,19 +2,6 @@
 set -euo pipefail
 source "$SHELLOPS_DIR/.envrc"
 
-:<<'DOC'
-Runs the tests impacted by a code review.
-
-Reads the area/* labels applied to the review, resolves the per-suite test files
-for those areas, and dispatches each suite to its framework runner (bats/cargo).
-The pipeline fails if any impacted suite fails.
-
-Area names come from the positional arguments when given (handy for local runs),
-otherwise from the review's live area/* labels read through the forge API. A
-repo with no `areas` block in its manifest runs its full suite, so dropping the
-block degrades to whole-suite testing, never to none.
-DOC
-
 import \
   "$SHELLOPS_DIR/lib/testing/dispatch.sh" \
   "$SHELLOPS_DIR/lib/git/api.sh" \
@@ -29,6 +16,9 @@ Usage: ops run-impacted-tests [-h,--help] [area...]
 With no area arguments, the impacted areas are read from the review's live
 area/* labels via the forge API. Pass explicit bare area names (e.g. "lib"
 "cli") to run a hand-picked set locally.
+
+A repo whose manifest declares no \`areas\` block runs its full suite, so
+dropping the block degrades to whole-suite testing and never to none.
 
 Environment:
   FORGE_REVIEW_IID   Code review identifier (falls back to CI_MERGE_REQUEST_IID)

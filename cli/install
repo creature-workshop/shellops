@@ -6,46 +6,6 @@ import \
   "$SHELLOPS_DIR/lib/system_packages/api.sh" \
   "$SHELLOPS_DIR/lib/shell_rc/api.sh"
 
-: <<'DOC'
-CLI for declarative tool installation.
-
-Reads tool definitions from ops.lock, discovers script-channel
-.installer.sh/.uninstaller.sh files, loads channel plugins,
-validates parity, resolves dependency ordering, and runs
-install/uninstall/check operations.
-
-When running in a consumer project, $SHELLOPS_DIR/ops.lock is loaded
-as a base layer before $PROJ/ops.lock. Consumer entries take precedence.
-
-Channels are loaded from *.channel.sh plugin files discovered in
-$SHELLOPS_DIR/plugins/channels and $PROJ/plugins/channels. Each plugin
-self-registers by calling register_channel with flags.
-
-The "script" channel (aliased as "local" for backwards compatibility)
-runs .installer.sh/.uninstaller.sh files discovered from
-$SHELLOPS_DIR/plugins/tools, then $PROJ/plugins/tools
-(or TOOLS_SCRIPTS_DIR). Consumer scripts take precedence.
-
-Lockfile format (ops.lock):
-  {
-    "<channel>": {
-      "<tool-binary-name>": {
-        "version": "<version>",
-        "needs": ["<other-tool>"],   // optional
-        "args": "<extra-args>",      // optional, channel-specific
-        "crate": "<crate-name>",     // optional, cargo channels
-        "pkg": "<go-module-path>"    // required for go-install
-      }
-    }
-  }
-
-State lives in plain globals (POSIX sh has no locals or namerefs):
-  resolver                    the registry/order/channels/tools struct
-  __tools_api__installers     script-channel installer paths (struct)
-  __tools_api__uninstallers   script-channel uninstaller paths (struct)
-  __tools_api__errors         validation error counter
-DOC
-
 __tools_api__lockfile="$PROJ/ops.lock"
 __tools_api__scripts_dir="${TOOLS_SCRIPTS_DIR:-$PROJ/shell/scripts}"
 
@@ -406,6 +366,11 @@ __tools_api__usage() {
   cat >&2 <<EOF
 Tool installer powered by shellops.
 
+Declarative: ops.lock names the tools and their versions, and this installs
+whatever is missing in dependency order. In a consumer project shellops' own
+ops.lock is read first as a base layer, and the project's entries win where the
+two name the same tool.
+
 Usage: ops install [flags...] [tools...]
 
 Arguments:
@@ -418,6 +383,24 @@ Flags:
   -f, --force       Force re-installation (uninstall first)
   -u, --uninstall   Uninstall specified tools
   -h, --help        Show this help text
+
+Lockfile (ops.lock):
+  {
+    "<channel>": {
+      "<tool-binary-name>": {
+        "version": "<version>",
+        "needs": ["<other-tool>"],   // optional
+        "args": "<extra-args>",      // optional, channel-specific
+        "crate": "<crate-name>",     // optional, cargo channels
+        "pkg": "<go-module-path>"    // required for go-install
+      }
+    }
+  }
+
+Channels:
+  A channel is a *.channel.sh plugin under plugins/channels, taken from shellops
+  and then from the project. The "script" channel runs the .installer.sh and
+  .uninstaller.sh pair for a tool from plugins/tools, project scripts first.
 
 Registered tools:
   $__tools_api__usage__tools

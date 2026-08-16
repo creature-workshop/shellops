@@ -2,16 +2,6 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
-: <<'DOC'
-Synchronizes repository labels on the active forge to match the merged
-label manifest.
-
-Creates missing labels, updates drifted colors/descriptions, and
-archives (Forgejo) or deletes (GitLab) labels no longer in the manifest.
-The diff/decision logic in labels.api.sh is forge-agnostic; this action
-delegates CRUD to the forge selector in lib/forge/api.sh.
-DOC
-
 import \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/labels/api.sh" \
@@ -19,6 +9,10 @@ import \
 
 USAGE="$(cat <<EOF
 Synchronizes labels with the label manifest on the active forge.
+
+Creates the labels the manifest names and the forge lacks, updates drifted
+colors and descriptions, and retires the ones the manifest dropped -- archiving
+them on Forgejo, deleting them on GitLab, which is as close as each forge gets.
 
 Usage: action forge sync-labels [-h,--help] [-n,--dry-run]
 

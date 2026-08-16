@@ -2,18 +2,6 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
-:<<'DOC'
-Blizz auto-triage pipeline.
-
-Collects untriaged Linear issues org-wide, invokes a Cursor cloud agent
-to assess each one, and writes results back to Linear (labels, comment,
-optional team migration).
-
-Triage-eligible repos are non-archived projects (Forgejo or GitLab,
-selected via SHELLOPS_FORGE) that set "blizz": { "triage": true } in
-their manifest.json.
-DOC
-
 __triage__ACTION_DIR="$SHELLOPS_DIR/actions/blizz"
 __triage__BATCH_PROMPT_YML="$__triage__ACTION_DIR/triage.batch-prompt.yml"
 __triage__SYSTEM_MD="$__triage__ACTION_DIR/triage.system.md"
@@ -63,6 +51,13 @@ __triage__object_keys_prefixed() {
 
 USAGE="$(cat <<EOF
 Blizz auto-triage pipeline.
+
+Collects untriaged Linear issues org-wide, invokes a Cursor cloud agent to
+assess each one, and writes the results back to Linear as labels, a comment,
+and where warranted a move to another team.
+
+Triage-eligible repos are the active forge's non-archived projects that set
+"blizz": { "triage": true } in their manifest.json.
 
 Usage: action blizz triage [options]
 
