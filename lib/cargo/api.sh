@@ -122,6 +122,22 @@ cargo_workspace_toml() {
 }
 
 : <<'DOC'
+Returns a struct array of the package names of every member of the workspace
+rooted at the given manifest. `cargo -p NAME` resolves only against members, so
+callers filter package names through this before handing them to cargo.
+
+  cargo_workspace_member_names
+  cargo_workspace_member_names "./engine/Cargo.toml"
+DOC
+cargo_workspace_member_names() {
+  __cargo__member_names__manifest_path="${1:-}"
+
+  __cargo__member_names__metadata="$(cargo_metadata "$__cargo__member_names__manifest_path")" || return 1
+  __cargo__member_names__packages="$(@get "$__cargo__member_names__metadata" '.packages')"
+  @pluck "$__cargo__member_names__packages" '.name'
+}
+
+: <<'DOC'
 Finds the absolute path to a crate's directory by package name.
 
   cargo_find_crate "blizz"
