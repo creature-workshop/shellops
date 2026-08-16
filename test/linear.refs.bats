@@ -514,6 +514,50 @@ OPS_ISSUE_PREFIX="https://linear.app/example/issue"
   assert_output '["OPS-10"]'
 }
 
+# ======================================================================
+# linear_closings_in_texts
+# ======================================================================
+
+@test "linear_closings_in_texts: reads a declaration out of any of them" {
+  texts="$(@arr "feat: a thing" "Closes OPS-51" "see OPS-10")"
+
+  run linear_closings_in_texts "$texts" "OPS"
+
+  assert_success
+  assert_output '["OPS-51"]'
+}
+
+@test "linear_closings_in_texts: a clause cannot reach into the next text" {
+  # Read as one blob, the bare "Closes:" would collect the bullet under it and
+  # close an issue whose own author only listed it.
+  texts="$(@arr "Rewrote the parser. Closes:" "- OPS-51 is unrelated to this")"
+
+  run linear_closings_in_texts "$texts" "OPS"
+
+  assert_success
+  assert_output "[]"
+}
+
+@test "linear_closings_in_texts: a bulleted list under its own Closes: still counts" {
+  texts="$(@arr "Closes:
+- OPS-51
+- OPS-84")"
+
+  run linear_closings_in_texts "$texts" "OPS"
+
+  assert_success
+  assert_output '["OPS-51","OPS-84"]'
+}
+
+@test "linear_closings_in_texts: a keyword shown as code declares nothing" {
+  texts="$(@arr 'Write `Closes OPS-51` in the description.')"
+
+  run linear_closings_in_texts "$texts" "OPS"
+
+  assert_success
+  assert_output "[]"
+}
+
 @test "linear_mentions_in_texts: nothing to read means no mentions" {
   texts="$(@arr "" "no identifiers here")"
 

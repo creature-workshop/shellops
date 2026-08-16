@@ -152,22 +152,56 @@ Usage: linear_mentions_in_texts "$texts" "OPS"
 DOC
 linear_mentions_in_texts() {
   __linear_mentions_in_texts__found="$(
-    @reduce __linear_refs__add_text_mentions "$1" "$(@arr)" "$2"
+    @reduce __linear_refs__add_text_ids \
+      "$1" \
+      "$(@arr)" \
+      "$2" \
+      linear_extract_mentioned_ids
   )"
 
   @unique "$__linear_mentions_in_texts__found"
 }
 
-__linear_refs__add_text_mentions() {
-  __linear_refs__add_text_mentions__text="$(@unwrap "$2")"
-  __linear_refs__add_text_mentions__prose="$(
-    printf '%s\n' "$__linear_refs__add_text_mentions__text" | markdown_strip_code
-  )"
-  __linear_refs__add_text_mentions__ids="$(
-    linear_extract_mentioned_ids "$__linear_refs__add_text_mentions__prose" "$3"
+:<<'DOC'
+Prints every issue ID the given texts declare closed, as one canonical struct
+array.
+
+Each text is read on its own, which is the point of taking an array rather than
+one string: a clause and the references it chains are a single sentence or a
+single bulleted list, so a "Closes:" ending one author's text must not collect
+the bullets that open the next one's.
+
+Usage: linear_closings_in_texts "$texts" "OPS"
+DOC
+linear_closings_in_texts() {
+  __linear_closings_in_texts__found="$(
+    @reduce __linear_refs__add_text_ids \
+      "$1" \
+      "$(@arr)" \
+      "$2" \
+      linear_extract_closing_ids
   )"
 
-  @concat "$1" "$__linear_refs__add_text_mentions__ids"
+  @unique "$__linear_closings_in_texts__found"
+}
+
+:<<'DOC'
+Adds the IDs EXTRACTOR reads out of one more text to the set so far, the text
+stripped of code first: both extractors want prose, and an identifier shown as
+an example is an example either way.
+
+Usage: __linear_refs__add_text_ids "$ids" "$text" "OPS" linear_extract_closing_ids
+DOC
+__linear_refs__add_text_ids() {
+  __linear_refs__add_text_ids__text="$(@unwrap "$2")"
+  __linear_refs__add_text_ids__prose="$(
+    printf '%s\n' "$__linear_refs__add_text_ids__text" | markdown_strip_code
+  )"
+  __linear_refs__add_text_ids__ids="$(
+    "$4" "$__linear_refs__add_text_ids__prose" "$3"
+  )"
+
+  @concat "$1" "$__linear_refs__add_text_ids__ids"
 }
 
 :<<'DOC'

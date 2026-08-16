@@ -184,15 +184,15 @@ unset GITHUB_EVENT_BEFORE GITHUB_SHA
 forge_options="$(@obj '.token' 'test-gitlab')"
 reviews="$(@arr)"
 comments="$(review_comments "$reviews" "$forge_options")"
-text="$(gather_reference_text "$reviews" "$forge_options" "$comments" | markdown_strip_code)"
-declared_closed "$text" "$comments" "OPS" | jq -r '.[]'
+texts="$(declaring_texts "$reviews" "$forge_options")"
+declared_closed "$texts" "$comments" "OPS" | jq -r '.[]'
 rm -rf "$TMPGIT"
 EOF
   assert_success
   assert_output "OPS-51"
 }
 
-@test "close-mentioned-issues (forgejo): declarations in the PR body and in a comment both close" {
+@test "close-mentioned-issues (forgejo): the body declares, a comment's prose does not" {
   # SHELLOPS_FORGE is explicit because it defaults to gitlab: without it this
   # ran the GitLab backend over Forgejo fixtures, found nothing in the body, and
   # passed only on the bare OPS-51 in the comments.
@@ -209,21 +209,37 @@ http_mock_reset
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/forgejo-pr-comments.json"
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/forgejo-pr-body.json"
 
-unset GITHUB_EVENT_BEFORE
-unset GITHUB_SHA
+# The description is the only declaration here, so the commits have to be a
+# repo of this test's own making: an unpinned range falls back to the last ten
+# commits of whatever repo the suite runs in, and any of them may say
+# "closes OPS-something".
+TMPGIT="\$(mktemp -d)"
+cd "\$TMPGIT"
+export GIT_REPO="\$TMPGIT"
+git init -q -b main
+git config user.email "test@test.local"
+git config user.name "Test"
+git commit --allow-empty -m "initial" -q
+export GITHUB_EVENT_BEFORE="\$(git rev-parse HEAD)"
+git commit --allow-empty -m "chore: a push that declares nothing" -q
+export GITHUB_SHA="\$(git rev-parse HEAD)"
+unset CI_COMMIT_BEFORE_SHA CI_COMMIT_SHA
 
 forge_options="\$(@obj '.token' 'test-forgejo')"
 reviews="\$(@arr 42)"
 comments="\$(review_comments "\$reviews" "\$forge_options")"
-text="\$(gather_reference_text "\$reviews" "\$forge_options" "\$comments" | markdown_strip_code)"
-declared_closed "\$text" "\$comments" "OPS" | jq -r '.[]'
+texts="\$(declaring_texts "\$reviews" "\$forge_options")"
+declared_closed "\$texts" "\$comments" "OPS" | jq -r '.[]'
+rm -rf "\$TMPGIT"
 EOF
   assert_success
-  assert_output --partial "OPS-51"
-  assert_output --partial "OPS-84"
+  # The body implements OPS-51 and one comment answers with a bare "OPS-51".
+  # The third comment says "also closes OPS-84" -- prose about a neighbouring
+  # ticket, which used to close it.
+  assert_output "OPS-51"
 }
 
-@test "close-mentioned-issues (gitlab): declarations across MR body + notes both close" {
+@test "close-mentioned-issues (gitlab): the MR body declares, a note's prose does not" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE=gitlab \
     bash -euo pipefail <<EOF
 export PROJ="$SHELLOPS_DIR"
@@ -237,22 +253,34 @@ http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes.json"
 # forge_get_pull_request -> single GraphQL POST returning the MR.
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-body.json"
 
-unset GITHUB_EVENT_BEFORE
-unset GITHUB_SHA
+# As above: the commits are this test's own, so the description is the only
+# thing declaring anything.
+TMPGIT="\$(mktemp -d)"
+cd "\$TMPGIT"
+export GIT_REPO="\$TMPGIT"
+git init -q -b main
+git config user.email "test@test.local"
+git config user.name "Test"
+git commit --allow-empty -m "initial" -q
+export CI_COMMIT_BEFORE_SHA="\$(git rev-parse HEAD)"
+git commit --allow-empty -m "chore: a push that declares nothing" -q
+export CI_COMMIT_SHA="\$(git rev-parse HEAD)"
+unset GITHUB_EVENT_BEFORE GITHUB_SHA
 
 forge_options="\$(@obj '.token' 'test-gitlab' '.owner' 'kernelle-soft' '.repo' 'shellops')"
 reviews="\$(@arr 42)"
 comments="\$(review_comments "\$reviews" "\$forge_options")"
-text="\$(gather_reference_text "\$reviews" "\$forge_options" "\$comments" | markdown_strip_code)"
-declared_closed "\$text" "\$comments" "OPS" | jq -r '.[]'
+texts="\$(declaring_texts "\$reviews" "\$forge_options")"
+declared_closed "\$texts" "\$comments" "OPS" | jq -r '.[]'
 
 http_mock_request_log
+rm -rf "\$TMPGIT"
 EOF
   assert_success
-  # OPS-51 is in the MR description (gitlab-mr-body fixture); OPS-84 is in
-  # the second note. Both must be picked up via the gitlab dispatch path.
+  # OPS-51 is declared by the MR description and answered by a bare-reference
+  # note. OPS-84 appears only inside a note's sentence, so it stays open.
   assert_output --partial "OPS-51"
-  assert_output --partial "OPS-84"
+  refute_output --partial "OPS-84"
   # MR-notes REST endpoint must have been hit (proves we did NOT route the
   # GitLab MR through gitlab_list_comments which only knows about issues).
   assert_output --partial "/merge_requests/42/notes"
@@ -275,7 +303,7 @@ EOF
 # it is covered where that is the subject: test/forge.api.bats.
 declared() {
   source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
-  declared_closed "$1" "$(as_comments "${2:-[]}")" "OPS" | jq -c .
+  declared_closed "$(@arr "$1")" "$(as_comments "${2:-[]}")" "OPS" | jq -c .
 }
 
 as_comments() {
@@ -333,6 +361,37 @@ as_comments() {
 
   assert_success
   assert_output '["OPS-5"]'
+}
+
+@test "declared_closed: a keyword a comment writes into a sentence closes nothing" {
+  # The bug this rule exists for: a reviewer describing a neighbouring ticket
+  # transitioned it on merge. Same words in a commit or a description still do.
+  run declared "" '["Nice — this also closes OPS-84 as a side effect."]'
+
+  assert_success
+  assert_output "[]"
+}
+
+@test "declared_closed: a keyword a comment quotes from the description closes nothing" {
+  run declared "" '["> Closes OPS-84","","Did that land?"]'
+
+  assert_success
+  assert_output "[]"
+}
+
+@test "comment_texts: a comment is still read for mentions" {
+  # Left out of the closures, not out of the log: report_unclaimed names what a
+  # review brought up, and a comment is where most of that happens.
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
+export PROJ="$SHELLOPS_DIR"
+source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
+
+comments="$(printf '%s' '["Filed OPS-342 for the wider fix."]' | jq -c 'map({body: .})')"
+texts="$(comment_texts "$comments")"
+linear_mentions_in_texts "$texts" "OPS" | jq -c .
+EOF
+  assert_success
+  assert_output '["OPS-342"]'
 }
 
 # As declared(), but with a backend selected and comments given whole. The
@@ -424,13 +483,11 @@ one_comment() {
 @test "declared_closed: a keyword quoted in a backtick span declares nothing" {
   # The incident this guards: review comments on the matcher itself wrote
   # `Closes OPS-1` as an example of the syntax, and the merge closed OPS-1.
-  source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
-
+  # The text goes in raw, because stripping code is the library's job now.
   run bash -c "
     source '$SHELLOPS_DIR/actions/linear/close-mentioned-issues'
-    text=\"\$(printf '%s\n' 'A comment reading \`Closes OPS-1\` declares it.' \
-      | markdown_strip_code)\"
-    declared_closed \"\$text\" '[]' OPS | jq -c .
+    texts=\"\$(@arr 'A description reading \`Closes OPS-1\` declares it.')\"
+    declared_closed \"\$texts\" '[]' OPS | jq -c .
   "
 
   assert_success
@@ -438,16 +495,12 @@ one_comment() {
 }
 
 @test "declared_closed: a quoted job log declares nothing" {
-  # markdown_strip_code runs in main, so this checks the same way main
-  # feeds it: fences already gone by the time declared_closed sees the prose.
   fence='```'
-  source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
 
   run bash -c "
     source '$SHELLOPS_DIR/actions/linear/close-mentioned-issues'
-    text=\"\$(printf '%s\n' 'The job reported:' '$fence' '  Closed OPS-299' '$fence' \
-      | markdown_strip_code)\"
-    declared_closed \"\$text\" '[]' OPS | jq -c .
+    log_text=\"\$(printf '%s\n' 'The job reported:' '$fence' '  Closed OPS-299' '$fence')\"
+    declared_closed \"\$(@arr \"\$log_text\")\" '[]' OPS | jq -c .
   "
 
   assert_success
@@ -464,7 +517,7 @@ one_comment() {
   run bash -c "
     source '$SHELLOPS_DIR/actions/linear/close-mentioned-issues'
     mentioned=\"\$(linear_extract_mentioned_ids 'Closes OPS-1. Also see OPS-2.' OPS)\"
-    closing=\"\$(declared_closed 'Closes OPS-1. Also see OPS-2.' '[]' OPS)\"
+    closing=\"\$(declared_closed \"\$(@arr 'Closes OPS-1. Also see OPS-2.')\" '[]' OPS)\"
     report_unclaimed \"\$(@difference \"\$mentioned\" \"\$closing\")\"
   "
 
