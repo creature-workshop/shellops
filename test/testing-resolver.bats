@@ -24,6 +24,19 @@ make_file() {
   touch "$TEST_PROJ/$path"
 }
 
+# A $PROJ that is a git work tree, for the cases that turn on what the index
+# holds rather than on what the tree holds.
+setup_git_proj() {
+  setup_proj
+  git -C "$TEST_PROJ" init --quiet
+}
+
+# Puts the named files in the index -- the only way a file becomes discoverable
+# in a git work tree.
+track_files() {
+  git -C "$TEST_PROJ" add -- "$@"
+}
+
 # ==========================================================================
 # testing_areas_for_paths
 # ==========================================================================
@@ -407,6 +420,114 @@ make_file() {
   run testing_attach_tests "$areas" "$suites"
   assert_success
   assert_equal "$(jq -c '.lib.tests.unit' <<< "$output")" '["test/string.api.bats"]'
+}
+
+@test "attach_tests: a glob's ? and character class match the way the shell's do" {
+  setup_proj
+  make_file "pkg/a1_test.go"
+  make_file "pkg/ax_test.go"
+  make_file "pkg/along_test.go"
+
+  local areas='{"pkg":{"paths":["pkg"]}}'
+  local suites='{"t":{"runner":"gotest","glob":"?[0-9]_test.go","discovery":["sibling"]}}'
+
+  run testing_attach_tests "$areas" "$suites"
+  assert_success
+  assert_equal "$(jq -c '.pkg.tests.t' <<< "$output")" '["pkg/a1_test.go"]'
+}
+
+@test "attach_tests: hidden paths are not discovered" {
+  setup_proj
+  make_file "lib/foo.sh"
+  make_file "test/foo.bats"
+  make_file "test/.cache/foo.bats"
+
+  local areas='{"lib":{"paths":["lib"]}}'
+  local suites='{"unit":{"runner":"bats","root":"test","glob":"*.bats","discovery":["filename"]}}'
+
+  run testing_attach_tests "$areas" "$suites"
+  assert_success
+  assert_equal "$(jq -c '.lib.tests.unit' <<< "$output")" '["test/foo.bats"]'
+}
+
+# ==========================================================================
+# discovery is driven by the git index
+# ==========================================================================
+
+@test "attach_tests: an untracked test file is not discovered" {
+  setup_git_proj
+  make_file "lib/foo.sh"
+  make_file "lib/bar.sh"
+  make_file "test/foo.bats"
+  make_file "test/bar.bats"
+  track_files lib/foo.sh lib/bar.sh test/foo.bats
+
+  local areas='{"lib":{"paths":["lib"]}}'
+  local suites='{"unit":{"runner":"bats","root":"test","glob":"*.bats","discovery":["sibling","filename"]}}'
+
+  run testing_attach_tests "$areas" "$suites"
+  assert_success
+  assert_equal "$(jq -c '.lib.tests.unit' <<< "$output")" '["test/foo.bats"]'
+}
+
+@test "attach_tests: an untracked build artifact is not attached as a test" {
+  setup_git_proj
+  make_file "engine/src/lib.rs"
+  make_file "engine/target/package/engine-0.1.0/src/lib.rs"
+  track_files engine/src/lib.rs
+
+  local areas='{"engine":{"paths":["engine"]}}'
+  local suites='{"rust":{"runner":"cargo","glob":"*.rs","discovery":["sibling"]}}'
+
+  run testing_attach_tests "$areas" "$suites"
+  assert_success
+  assert_equal "$(jq -c '.engine.tests.rust' <<< "$output")" '["engine/src/lib.rs"]'
+}
+
+@test "attach_tests: an untracked source file claims no test" {
+  setup_git_proj
+  make_file "lib/foo.sh"
+  make_file "test/foo.bats"
+  track_files test/foo.bats
+
+  local areas='{"lib":{"paths":["lib"]}}'
+  local suites='{"unit":{"runner":"bats","root":"test","glob":"*.bats","discovery":["filename"]}}'
+
+  run testing_attach_tests "$areas" "$suites"
+  assert_success
+  assert_equal "$(jq -c '.lib.tests' <<< "$output")" '{}'
+}
+
+# ==========================================================================
+# oversized payloads -- a jq argument past the kernel's per-argument limit
+# takes the exec down with it, so no list that grows with the repo may ride
+# there, and one that does must say so
+# ==========================================================================
+
+@test "attach_tests: an area with more source files than fit in a jq argument still derives" {
+  setup_proj
+  make_file "test/wide.bats"
+  # Comfortably past MAX_ARG_STRLEN (128 KiB) once rendered as a JSON array.
+  mkdir -p "$TEST_PROJ/lib/wide"
+  ( cd "$TEST_PROJ/lib/wide" && seq 1 4000 | sed 's|^|padding-for-the-argument-limit-|;s|$|.sh|' | xargs touch )
+  touch "$TEST_PROJ/lib/wide/wide.sh"
+
+  local areas='{"lib":{"paths":["lib"]}}'
+  local suites='{"unit":{"runner":"bats","root":"test","glob":"*.bats","discovery":["filename"]}}'
+
+  run testing_attach_tests "$areas" "$suites"
+  assert_success
+  assert_equal "$(jq -c '.lib.tests.unit' <<< "$output")" '["test/wide.bats"]'
+}
+
+@test "areas_for_paths: a changed-file list too large for a jq argument fails loudly" {
+  local areas='{"lib":{"paths":["lib"]}}'
+  local changed
+  changed="$(jq -cn '[range(4000) | "lib/padding/for/the/argument/limit/file-\(.).sh"]')"
+
+  run testing_areas_for_paths "$areas" "$changed"
+  assert_failure
+  assert_output --partial "over the"
 }
 
 # ==========================================================================
