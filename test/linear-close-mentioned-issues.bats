@@ -248,7 +248,7 @@ export FORGE_ADMIN_TOKEN="test-gitlab"
 source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
-# forge_list_pr_comments -> REST GET /merge_requests/:iid/notes (one page).
+# forge_list_pr_comments -> GraphQL POST (list-mr-notes query, one page).
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes.json"
 # forge_get_pull_request -> single GraphQL POST returning the MR.
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-body.json"
@@ -281,9 +281,8 @@ EOF
   # note. OPS-84 appears only inside a note's sentence, so it stays open.
   assert_output --partial "OPS-51"
   refute_output --partial "OPS-84"
-  # MR-notes REST endpoint must have been hit (proves we did NOT route the
-  # GitLab MR through gitlab_list_comments which only knows about issues).
-  assert_output --partial "/merge_requests/42/notes"
+  # MR notes are fetched via GraphQL, not the issue-comments endpoint.
+  assert_output --partial "/api/graphql"
 }
 
 # ======================================================================

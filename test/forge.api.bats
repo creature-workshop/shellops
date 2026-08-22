@@ -55,7 +55,7 @@ gitlab_comment_opts() {
     '.owner' 'a' \
     '.repo' 'b' \
     '.pr_number' '7' \
-    '.comment_id' '4070' \
+    '.comment_id' 'gid://gitlab/Note/4070' \
     '.token' 'x'
 }
 
@@ -299,12 +299,23 @@ ABC-1' '{type: "DiscussionNote", body: $b}')'"
 # ======================================================================
 
 @test "forge_update_pr_comment: dispatches to the gitlab backend" {
-  run dispatch_log gitlab \
-    "forge_update_pr_comment '$(gitlab_comment_opts)' 'new' >/dev/null"
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE=gitlab \
+    bash -euo pipefail <<EOF
+source "\$SHELLOPS_DIR/.envrc"
+import "\$SHELLOPS_DIR/lib/forge/api.sh"
+source "\$SHELLOPS_DIR/lib/http/api.sh"
+source "\$TEST_DIR/helpers/http_mock.bash"
+http_mock_reset
+
+http_mock_enqueue '{"data":{"updateNote":{"note":{"id":"gid://gitlab/Note/4070","body":"new"},"errors":[]}}}'
+forge_update_pr_comment '$(gitlab_comment_opts)' 'new' >/dev/null
+
+http_mock_request_log
+EOF
 
   assert_success
-  assert_output --partial "PUT"
-  assert_output --partial "/merge_requests/7/notes/4070"
+  assert_output --partial "POST"
+  assert_output --partial "/api/graphql"
 }
 
 @test "forge_update_pr_comment: dispatches to the forgejo backend" {
@@ -317,12 +328,23 @@ ABC-1' '{type: "DiscussionNote", body: $b}')'"
 }
 
 @test "forge_delete_pr_comment: dispatches to the gitlab backend" {
-  run dispatch_log gitlab \
-    "forge_delete_pr_comment '$(gitlab_comment_opts)' >/dev/null"
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE=gitlab \
+    bash -euo pipefail <<EOF
+source "\$SHELLOPS_DIR/.envrc"
+import "\$SHELLOPS_DIR/lib/forge/api.sh"
+source "\$SHELLOPS_DIR/lib/http/api.sh"
+source "\$TEST_DIR/helpers/http_mock.bash"
+http_mock_reset
+
+http_mock_enqueue '{"data":{"destroyNote":{"note":{"id":"gid://gitlab/Note/4070"},"errors":[]}}}'
+forge_delete_pr_comment '$(gitlab_comment_opts)' >/dev/null
+
+http_mock_request_log
+EOF
 
   assert_success
-  assert_output --partial "DELETE"
-  assert_output --partial "/merge_requests/7/notes/4070"
+  assert_output --partial "POST"
+  assert_output --partial "/api/graphql"
 }
 
 @test "forge_delete_pr_comment: dispatches to the forgejo backend" {

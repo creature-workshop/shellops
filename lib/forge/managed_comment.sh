@@ -53,8 +53,8 @@ forge_find_managed_comment() {
 
 :<<'DOC'
 Writes BODY as the comment MARKER identifies on the code review OPTIONS names,
-and prints the id of the comment it wrote, as the forge names it: posted when it
-is not there yet, rewritten when the text has changed. Prints nothing when the
+and prints the id of the comment it wrote: posted when it is not there yet,
+rewritten when the text has changed. Prints nothing when the
 text matches what is already there, so a rerun over an unchanged review is not
 an edit -- which is what keeps a long-lived review from collecting a
 notification per pipeline.

@@ -1,1 +1,1 @@
-[{"id":2001,"body":"Looks good","author":{"username":"alice","name":"Alice"}}]
+{"data":{"project":{"mergeRequest":{"notes":{"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[{"id":"gid://gitlab/Note/2001","body":"Looks good","author":{"username":"alice","name":"Alice"},"createdAt":"2024-01-01T00:00:00Z","updatedAt":"2024-01-01T00:00:00Z","system":false}]}}}}}

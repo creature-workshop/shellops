@@ -183,17 +183,15 @@ setup() {
   assert_equal "$(jq -r '.iid' <<< "$vars")" "42"
 }
 
-@test "gitlab_list_pr_comments: resolves a subgroup-aware endpoint from CI_PROJECT_PATH" {
-  http_mock_enqueue '[]'
+@test "gitlab_list_pr_comments: resolves a subgroup-aware project path for the GraphQL query" {
+  http_mock_enqueue '{"data":{"project":{"mergeRequest":{"notes":{"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[]}}}}}'
   export CI_PROJECT_PATH="group/sub/repo"
 
-  # Caller passes no owner/repo (the pr-hygiene case): the manifest must
-  # not collapse the nested path to a flat group%2Frepo.
   run gitlab_list_pr_comments '{"pr_number":"7","token":"gl-xxx"}'
   assert_success
 
-  run http_mock_request_log
-  assert_output --partial "projects/group%2Fsub%2Frepo/merge_requests/7/notes"
+  run http_mock_body_log
+  assert_output --partial '"projectPath":"group/sub/repo"'
 }
 
 @test "normalize_pr_options: does not backfill flat manifest org/repo" {
@@ -213,39 +211,29 @@ setup() {
 }
 
 # ==========================================================================
-# gitlab_update_pr_comment / gitlab_update_pull_request (REST)
+# gitlab_update_pr_comment / gitlab_delete_pr_comment (GraphQL)
 # ==========================================================================
 
-@test "gitlab_update_pr_comment: PUTs the new body to the note endpoint" {
-  http_mock_enqueue '{"id":4070}'
+@test "gitlab_update_pr_comment: sends an updateNote mutation to the GraphQL endpoint" {
+  http_mock_enqueue '{"data":{"updateNote":{"note":{"id":"gid://gitlab/Note/4607","body":"rewritten"},"errors":[]}}}'
 
-  run gitlab_update_pr_comment '{"pr_number":"7","comment_id":"4070","token":"gl-xxx"}' 'rewritten'
+  run gitlab_update_pr_comment '{"pr_number":"7","comment_id":"gid://gitlab/Note/4607","token":"gl-xxx"}' 'rewritten'
   assert_success
 
   run http_mock_request_log
-  assert_output --partial "PUT"
-  assert_output --partial "/merge_requests/7/notes/4070"
+  assert_output --partial "POST"
+  assert_output --partial "/api/graphql"
 }
 
-@test "gitlab_update_pr_comment: sends the body as a JSON body field" {
-  http_mock_enqueue '{"id":4070}'
+@test "gitlab_update_pr_comment: carries the note gid and new body in the mutation variables" {
+  http_mock_enqueue '{"data":{"updateNote":{"note":{"id":"gid://gitlab/Note/4607","body":"rewritten"},"errors":[]}}}'
 
-  run gitlab_update_pr_comment '{"pr_number":"7","comment_id":"4070","token":"gl-xxx"}' 'rewritten'
+  run gitlab_update_pr_comment '{"pr_number":"7","comment_id":"gid://gitlab/Note/4607","token":"gl-xxx"}' 'rewritten'
   assert_success
 
   run http_mock_body_log
-  assert_output '{"body":"rewritten"}'
-}
-
-@test "gitlab_update_pr_comment: resolves a subgroup-aware endpoint" {
-  http_mock_enqueue '{}'
-  export CI_PROJECT_PATH="group/sub/repo"
-
-  run gitlab_update_pr_comment '{"pr_number":"7","comment_id":"1","token":"gl-xxx"}' 'x'
-  assert_success
-
-  run http_mock_request_log
-  assert_output --partial "projects/group%2Fsub%2Frepo/merge_requests/7/notes/1"
+  assert_output --partial '"noteId":"gid://gitlab/Note/4607"'
+  assert_output --partial '"body":"rewritten"'
 }
 
 @test "gitlab_update_pr_comment: refuses a missing comment_id" {
@@ -254,32 +242,28 @@ setup() {
   assert_output --partial "missing comment_id"
 }
 
-@test "gitlab_update_pr_comment: refuses a missing pr_number" {
-  run gitlab_update_pr_comment '{"comment_id":"1","token":"gl-xxx"}' 'x'
-  assert_failure
-  assert_output --partial "missing pr_number"
+@test "gitlab_list_pr_comments: paginates MR notes via GraphQL" {
+  http_mock_enqueue '{"data":{"project":{"mergeRequest":{"notes":{"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[{"id":"gid://gitlab/Note/4917","body":"hello","author":{"username":"blizz","name":"Blizz"},"createdAt":"2026-08-16T22:14:01Z","updatedAt":"2026-08-16T22:14:01Z","system":false}]}}}}}'
+
+  local notes
+  notes="$(gitlab_list_pr_comments '{"pr_number":"7","token":"gl-xxx"}')"
+
+  assert_equal "$(jq -r '.[0].id' <<< "$notes")" "gid://gitlab/Note/4917"
+  assert_equal "$(jq -r '.[0].body' <<< "$notes")" "hello"
 }
 
-@test "gitlab_list_pr_comments: asks for oldest-first, since GitLab defaults to newest" {
-  http_mock_enqueue '[]'
+@test "gitlab_delete_pr_comment: sends a destroyNote mutation to the GraphQL endpoint" {
+  http_mock_enqueue '{"data":{"destroyNote":{"note":{"id":"gid://gitlab/Note/4607"},"errors":[]}}}'
 
-  run gitlab_list_pr_comments '{"pr_number":"7","token":"gl-xxx"}'
+  run gitlab_delete_pr_comment '{"pr_number":"7","comment_id":"gid://gitlab/Note/4607","token":"gl-xxx"}'
   assert_success
 
   run http_mock_request_log
-  assert_output --partial "order_by=created_at&sort=asc"
-  assert_output --partial "/merge_requests/7/notes?page=1&per_page=100"
-}
+  assert_output --partial "POST"
+  assert_output --partial "/api/graphql"
 
-@test "gitlab_delete_pr_comment: DELETEs the note endpoint" {
-  http_mock_enqueue ''
-
-  run gitlab_delete_pr_comment '{"pr_number":"7","comment_id":"4070","token":"gl-xxx"}'
-  assert_success
-
-  run http_mock_request_log
-  assert_output --partial "DELETE"
-  assert_output --partial "/merge_requests/7/notes/4070"
+  run http_mock_body_log
+  assert_output --partial '"noteId":"gid://gitlab/Note/4607"'
 }
 
 @test "gitlab_delete_pr_comment: refuses a missing comment_id" {
@@ -288,10 +272,118 @@ setup() {
   assert_output --partial "missing comment_id"
 }
 
-@test "gitlab_delete_pr_comment: refuses a missing pr_number" {
-  run gitlab_delete_pr_comment '{"comment_id":"1","token":"gl-xxx"}'
-  assert_failure
-  assert_output --partial "missing pr_number"
+# ==========================================================================
+# Note ids are gids
+#
+# Every note the adaptor creates, lists, updates, or deletes is addressed by
+# the gid the GraphQL API returned. The id a caller receives is the id it
+# hands back; nobody parses it.
+# ==========================================================================
+
+@test "gitlab_create_mr_comment: the note carries the gid the API returned" {
+  export CI_PROJECT_PATH="group/repo"
+  http_mock_enqueue '{"data":{"project":{"mergeRequest":{"id":"gid://gitlab/MergeRequest/900"}}}}'
+  http_mock_enqueue '{"data":{"createNote":{"note":{"id":"gid://gitlab/Note/4607","body":"hello"},"errors":[]}}}'
+
+  local note
+  note="$(gitlab_create_mr_comment '{"pr_number":"7","token":"gl-xxx"}' 'hello')"
+
+  assert_equal "$(jq -r '.id' <<< "$note")" "gid://gitlab/Note/4607"
+  assert_equal "$(jq -r '.body' <<< "$note")" "hello"
+}
+
+@test "gitlab_create_mr_comment: the gid round-trips through update" {
+  export CI_PROJECT_PATH="group/repo"
+  http_mock_enqueue '{"data":{"project":{"mergeRequest":{"id":"gid://gitlab/MergeRequest/900"}}}}'
+  http_mock_enqueue '{"data":{"createNote":{"note":{"id":"gid://gitlab/Note/4607","body":"hello"},"errors":[]}}}'
+  http_mock_enqueue '{"data":{"updateNote":{"note":{"id":"gid://gitlab/Note/4607","body":"rewritten"},"errors":[]}}}'
+
+  local note options
+  note="$(gitlab_create_mr_comment '{"pr_number":"7","token":"gl-xxx"}' 'hello')"
+  options="$(@set '{"pr_number":"7","token":"gl-xxx"}' '.comment_id' "$(@get "$note" '.id')")"
+
+  run gitlab_update_pr_comment "$options" 'rewritten'
+  assert_success
+
+  run http_mock_body_log
+  assert_output --partial '"noteId":"gid://gitlab/Note/4607"'
+}
+
+@test "gitlab_create_mr_comment: the gid round-trips through delete" {
+  export CI_PROJECT_PATH="group/repo"
+  http_mock_enqueue '{"data":{"project":{"mergeRequest":{"id":"gid://gitlab/MergeRequest/900"}}}}'
+  http_mock_enqueue '{"data":{"createNote":{"note":{"id":"gid://gitlab/Note/4607","body":"hello"},"errors":[]}}}'
+  http_mock_enqueue '{"data":{"destroyNote":{"note":{"id":"gid://gitlab/Note/4607"},"errors":[]}}}'
+
+  local note options
+  note="$(gitlab_create_mr_comment '{"pr_number":"7","token":"gl-xxx"}' 'hello')"
+  options="$(@set '{"pr_number":"7","token":"gl-xxx"}' '.comment_id' "$(@get "$note" '.id')")"
+
+  run gitlab_delete_pr_comment "$options"
+  assert_success
+
+  run http_mock_body_log
+  assert_output --partial '"noteId":"gid://gitlab/Note/4607"'
+}
+
+@test "gitlab_create_comment: an issue note carries its gid" {
+  export CI_PROJECT_PATH="group/repo"
+  http_mock_enqueue '{"data":{"project":{"issue":{"id":"gid://gitlab/Issue/500"}}}}'
+  http_mock_enqueue '{"data":{"createNote":{"note":{"id":"gid://gitlab/Note/4608","body":"hi"},"errors":[]}}}'
+
+  local note
+  note="$(gitlab_create_comment '{"issue_number":"12","token":"gl-xxx"}' 'hi')"
+
+  assert_equal "$(jq -r '.id' <<< "$note")" "gid://gitlab/Note/4608"
+}
+
+@test "gitlab_list_comments: listed notes carry gids" {
+  export CI_PROJECT_PATH="group/repo"
+  http_mock_enqueue '{"data":{"project":{"issue":{"notes":{"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[{"id":"gid://gitlab/Note/4607","body":"one"},{"id":"gid://gitlab/Note/4608","body":"two"}]}}}}}'
+
+  local notes
+  notes="$(gitlab_list_comments '{"issue_number":"12","token":"gl-xxx"}')"
+
+  assert_equal "$(jq -r '[.[].id] | join(",")' <<< "$notes")" "gid://gitlab/Note/4607,gid://gitlab/Note/4608"
+}
+
+@test "gitlab_list_pr_comments: a DiffNote gid is preserved with type DiffNote" {
+  http_mock_enqueue '{"data":{"project":{"mergeRequest":{"notes":{"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[{"id":"gid://gitlab/DiffNote/4582","body":"diff comment","author":{"username":"blizz","name":"Blizz"},"createdAt":"2026-08-16T22:00:00Z","updatedAt":"2026-08-16T22:00:00Z","system":false}]}}}}}'
+
+  local notes
+  notes="$(gitlab_list_pr_comments '{"pr_number":"7","token":"gl-xxx"}')"
+
+  assert_equal "$(jq -r '.[0].id' <<< "$notes")" "gid://gitlab/DiffNote/4582"
+  assert_equal "$(jq -r '.[0].type' <<< "$notes")" "DiffNote"
+}
+
+@test "gitlab_list_pr_comments: a DiscussionNote gid is preserved with type DiscussionNote" {
+  http_mock_enqueue '{"data":{"project":{"mergeRequest":{"notes":{"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[{"id":"gid://gitlab/DiscussionNote/4635","body":"threaded reply","author":{"username":"jerrod","name":"Jerrod"},"createdAt":"2026-08-16T22:00:00Z","updatedAt":"2026-08-16T22:00:00Z","system":false}]}}}}}'
+
+  local notes
+  notes="$(gitlab_list_pr_comments '{"pr_number":"7","token":"gl-xxx"}')"
+
+  assert_equal "$(jq -r '.[0].id' <<< "$notes")" "gid://gitlab/DiscussionNote/4635"
+  assert_equal "$(jq -r '.[0].type' <<< "$notes")" "DiscussionNote"
+}
+
+@test "gitlab_list_pr_comments: a standalone Note has null type" {
+  http_mock_enqueue '{"data":{"project":{"mergeRequest":{"notes":{"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[{"id":"gid://gitlab/Note/4917","body":"standalone","author":{"username":"blizz","name":"Blizz"},"createdAt":"2026-08-16T22:00:00Z","updatedAt":"2026-08-16T22:00:00Z","system":false}]}}}}}'
+
+  local notes
+  notes="$(gitlab_list_pr_comments '{"pr_number":"7","token":"gl-xxx"}')"
+
+  assert_equal "$(jq -r '.[0].type' <<< "$notes")" "null"
+}
+
+@test "gitlab_comment_is_reply: a DiscussionNote is a reply" {
+  run gitlab_comment_is_reply '{"type":"DiscussionNote","body":"threaded"}'
+  assert_output "true"
+}
+
+@test "gitlab_comment_is_reply: a standalone note is not a reply" {
+  run gitlab_comment_is_reply '{"type":null,"body":"standalone"}'
+  assert_output "false"
 }
 
 @test "gitlab_update_pull_request: PUTs to the merge-request endpoint" {

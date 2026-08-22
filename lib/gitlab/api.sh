@@ -521,6 +521,20 @@ gitlab_code_review_refs() {
 
 # ── Issue/MR notes (comments) ────────────────────────────────────────
 
+: <<'DOC'
+Note id contract: every note this adaptor produces carries the gid the GitLab
+GraphQL API returned, and every operation that accepts a note id — updateNote,
+destroyNote — takes that gid unchanged. Callers must not parse, truncate, or
+compare note ids; the id is an opaque token handed back verbatim.
+
+  Example gid (illustrative, not a value to construct):
+    gid://gitlab/DiffNote/4607
+
+DiffNote and DiscussionNote are STI subclasses of Note. Their gids spell the
+subclass name (gid://gitlab/DiffNote/..., gid://gitlab/DiscussionNote/...) and
+the mutations accept all three interchangeably.
+DOC
+
 :<<'DOC'
 Lists all notes (comments) on a GitLab issue, handling pagination.
 
@@ -975,6 +989,19 @@ __gitlab_api__check_mutation_errors() {
 
 # ── PR-context comment helpers ───────────────────────────────────────
 
+: <<'DOC'
+Canonicalize the caller's options so every PR-comment function sees a
+consistent set of keys regardless of which subset the caller populated.
+
+.pr_number and .issue_number are coalesced to whichever was supplied (PR
+first), so downstream code can read either key without caring which the
+caller set. Owner/repo are passed through when present but never backfilled
+from the manifest — the flat manifest identity would collapse a nested
+project path like group/sub/repo to group/repo, shadowing the subgroup-
+correct fallback chain in __gitlab_api__project_path.
+
+Usage: __gitlab_api__normalize_pr_options "$options"
+DOC
 __gitlab_api__normalize_pr_options() {
   __gitlab_api__normalize_pr_options__pr_num="$(@get "$1" '.pr_number' '')"
   __gitlab_api__normalize_pr_options__issue_num="$(@get "$1" '.issue_number' '')"
@@ -982,12 +1009,6 @@ __gitlab_api__normalize_pr_options() {
   __gitlab_api__normalize_pr_options__chosen="$__gitlab_api__normalize_pr_options__pr_num"
   [ -z "$__gitlab_api__normalize_pr_options__chosen" ] && __gitlab_api__normalize_pr_options__chosen="$__gitlab_api__normalize_pr_options__issue_num"
 
-  # Pass through any caller-supplied owner/repo, but do NOT backfill from
-  # the manifest here. The manifest identity is flat (org/repo) and would
-  # shadow CI_PROJECT_PATH / the git remote in __gitlab_api__project_path,
-  # collapsing a nested path like group/sub/repo to group/repo. Leaving
-  # owner/repo empty lets the resolver use its subgroup-correct fallback
-  # chain (CI_PROJECT_PATH -> remote -> manifest).
   __gitlab_api__normalize_pr_options__owner="$(@get "$1" '.owner' '')"
   __gitlab_api__normalize_pr_options__repo="$(@get "$1" '.repo' '')"
 
@@ -999,19 +1020,17 @@ __gitlab_api__normalize_pr_options() {
 }
 
 :<<'DOC'
-Lists the notes on a merge request, oldest first.
+Lists the notes on a merge request, oldest first, with each note carrying the
+gid the API returned and a .type field for reply detection.
 
 Usage: gitlab_list_pr_comments "$options"
 
   options must include .pr_number (MR iid) and .token.
-
-GitLab answers newest-first by default, where Forgejo answers oldest-first, so
-the order is asked for rather than left to the backend: a caller reasoning about
-which comment came first would otherwise read one forge backwards.
 DOC
 gitlab_list_pr_comments() {
   __gitlab_list_pr_comments__options="$(__gitlab_api__normalize_pr_options "$1")"
   __gitlab_list_pr_comments__token="$(__gitlab_api__validate_token "$__gitlab_list_pr_comments__options")" || return 1
+  __gitlab_list_pr_comments__project_path="$(__gitlab_api__project_path "$__gitlab_list_pr_comments__options")" || return 1
 
   __gitlab_list_pr_comments__iid="$(@get "$__gitlab_list_pr_comments__options" '.pr_number')"
   if ! @defined "$__gitlab_list_pr_comments__iid"; then
@@ -1019,16 +1038,23 @@ gitlab_list_pr_comments() {
     return 1
   fi
 
-  # Subgroup-aware project id (CI_PROJECT_PATH -> remote -> manifest).
-  __gitlab_list_pr_comments__project_id="$(__gitlab_api__project_id "$__gitlab_list_pr_comments__options")" || return 1
-  __gitlab_list_pr_comments__endpoint="$(gitlab_api_base)/api/v4/projects/${__gitlab_list_pr_comments__project_id}/merge_requests/${__gitlab_list_pr_comments__iid}/notes"
+  __gitlab_list_pr_comments__query="$(__gitlab_api__load_graphql 'list-mr-notes')" || return 1
+  __gitlab_list_pr_comments__variables="$(@obj \
+    '.projectPath' "$__gitlab_list_pr_comments__project_path" \
+    '.iid'         "$(__gitlab_api__iid_var "$__gitlab_list_pr_comments__iid")"
+  )"
   __gitlab_list_pr_comments__http_opts="$(__gitlab_api__http_opts "$__gitlab_list_pr_comments__token")"
 
-  __gitlab_api__rest_paginate \
-    "$__gitlab_list_pr_comments__endpoint" \
-    "$__gitlab_list_pr_comments__http_opts" \
-    "" \
-    "order_by=created_at&sort=asc"
+  __gitlab_list_pr_comments__notes="$(
+    graphql_paginate \
+      "$__gitlab_api__GRAPHQL_ENDPOINT" \
+      "$__gitlab_list_pr_comments__http_opts" \
+      "$__gitlab_list_pr_comments__query" \
+      "$__gitlab_list_pr_comments__variables" \
+      '.project.mergeRequest.notes'
+  )" || return 1
+
+  @jq "$__gitlab_api__GRAPHQL_DIR/flatten_mr_notes.jq" "$__gitlab_list_pr_comments__notes"
 }
 
 :<<'DOC'
@@ -1056,68 +1082,76 @@ gitlab_create_pr_comment() {
 :<<'DOC'
 Replaces the body of an existing note on a merge request.
 
+The note is addressed by its gid (.comment_id), so neither the project path
+nor the MR iid is sent to the API — the gid is globally unique.
+
 Usage: gitlab_update_pr_comment "$options" "$body"
 
-  options must include .pr_number (MR iid), .comment_id, and .token.
+  options must include .comment_id (note gid) and .token.
 DOC
 gitlab_update_pr_comment() {
   __gitlab_update_pr_comment__options="$(__gitlab_api__normalize_pr_options "$1")"
   __gitlab_update_pr_comment__token="$(__gitlab_api__validate_token "$__gitlab_update_pr_comment__options")" || return 1
 
-  __gitlab_update_pr_comment__iid="$(@get "$__gitlab_update_pr_comment__options" '.pr_number')"
-  if ! @defined "$__gitlab_update_pr_comment__iid"; then
-    error "gitlab_update_pr_comment: missing pr_number (MR iid)"
-    return 1
-  fi
-
   __gitlab_update_pr_comment__note_id="$(@get "$__gitlab_update_pr_comment__options" '.comment_id')"
   if ! @defined "$__gitlab_update_pr_comment__note_id"; then
-    error "gitlab_update_pr_comment: missing comment_id (note id)"
+    error "gitlab_update_pr_comment: missing comment_id (note gid)"
     return 1
   fi
 
-  # Subgroup-aware project id (CI_PROJECT_PATH -> remote -> manifest).
-  __gitlab_update_pr_comment__project_id="$(__gitlab_api__project_id "$__gitlab_update_pr_comment__options")" || return 1
-  __gitlab_update_pr_comment__endpoint="$(gitlab_api_base)/api/v4/projects/${__gitlab_update_pr_comment__project_id}/merge_requests/${__gitlab_update_pr_comment__iid}/notes/${__gitlab_update_pr_comment__note_id}"
+  __gitlab_update_pr_comment__query="$(__gitlab_api__load_graphql 'update-note')" || return 1
+  __gitlab_update_pr_comment__variables="$(@obj \
+    '.noteId' "$__gitlab_update_pr_comment__note_id" \
+    '.body'   "$2"
+  )"
   __gitlab_update_pr_comment__http_opts="$(__gitlab_api__http_opts "$__gitlab_update_pr_comment__token")"
 
-  http_put \
-    "$__gitlab_update_pr_comment__endpoint" \
-    "$(@set "$(@obj)" '.body' "$2")" \
-    "$__gitlab_update_pr_comment__http_opts"
+  __gitlab_update_pr_comment__result="$(
+    __gitlab_api__graphql \
+      "$__gitlab_update_pr_comment__query" \
+      "$__gitlab_update_pr_comment__variables" \
+      "$__gitlab_update_pr_comment__http_opts"
+  )" || return 1
+
+  __gitlab_api__check_mutation_errors "$__gitlab_update_pr_comment__result" 'updateNote' || return 1
+
+  @get "$__gitlab_update_pr_comment__result" '.updateNote.note'
 }
 
 :<<'DOC'
 Removes a note from a merge request.
 
+The note is addressed by its gid (.comment_id), so neither the project path
+nor the MR iid is sent to the API — the gid is globally unique.
+
 Usage: gitlab_delete_pr_comment "$options"
 
-  options must include .pr_number (MR iid), .comment_id, and .token.
+  options must include .comment_id (note gid) and .token.
 DOC
 gitlab_delete_pr_comment() {
   __gitlab_delete_pr_comment__options="$(__gitlab_api__normalize_pr_options "$1")"
   __gitlab_delete_pr_comment__token="$(__gitlab_api__validate_token "$__gitlab_delete_pr_comment__options")" || return 1
 
-  __gitlab_delete_pr_comment__iid="$(@get "$__gitlab_delete_pr_comment__options" '.pr_number')"
-  if ! @defined "$__gitlab_delete_pr_comment__iid"; then
-    error "gitlab_delete_pr_comment: missing pr_number (MR iid)"
-    return 1
-  fi
-
   __gitlab_delete_pr_comment__note_id="$(@get "$__gitlab_delete_pr_comment__options" '.comment_id')"
   if ! @defined "$__gitlab_delete_pr_comment__note_id"; then
-    error "gitlab_delete_pr_comment: missing comment_id (note id)"
+    error "gitlab_delete_pr_comment: missing comment_id (note gid)"
     return 1
   fi
 
-  # Subgroup-aware project id (CI_PROJECT_PATH -> remote -> manifest).
-  __gitlab_delete_pr_comment__project_id="$(__gitlab_api__project_id "$__gitlab_delete_pr_comment__options")" || return 1
-  __gitlab_delete_pr_comment__endpoint="$(gitlab_api_base)/api/v4/projects/${__gitlab_delete_pr_comment__project_id}/merge_requests/${__gitlab_delete_pr_comment__iid}/notes/${__gitlab_delete_pr_comment__note_id}"
+  __gitlab_delete_pr_comment__query="$(__gitlab_api__load_graphql 'destroy-note')" || return 1
+  __gitlab_delete_pr_comment__variables="$(@obj \
+    '.noteId' "$__gitlab_delete_pr_comment__note_id"
+  )"
   __gitlab_delete_pr_comment__http_opts="$(__gitlab_api__http_opts "$__gitlab_delete_pr_comment__token")"
 
-  http_delete \
-    "$__gitlab_delete_pr_comment__endpoint" \
-    "$__gitlab_delete_pr_comment__http_opts"
+  __gitlab_delete_pr_comment__result="$(
+    __gitlab_api__graphql \
+      "$__gitlab_delete_pr_comment__query" \
+      "$__gitlab_delete_pr_comment__variables" \
+      "$__gitlab_delete_pr_comment__http_opts"
+  )" || return 1
+
+  __gitlab_api__check_mutation_errors "$__gitlab_delete_pr_comment__result" 'destroyNote'
 }
 
 :<<'DOC'
