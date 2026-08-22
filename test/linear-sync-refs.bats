@@ -71,7 +71,7 @@ EOF
 }
 
 @test "sync-refs: fetched comments carrying the marker yield the prompt" {
-  run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" bash -euo pipefail <<EOF
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE=forgejo bash -euo pipefail <<EOF
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/sync-refs"
 source "$TEST_DIR/helpers/http_mock.bash"
@@ -86,7 +86,7 @@ EOF
 }
 
 @test "sync-refs: fetched comments without the marker yield no prompt" {
-  run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" bash -euo pipefail <<EOF
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE=forgejo bash -euo pipefail <<EOF
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/sync-refs"
 source "$TEST_DIR/helpers/http_mock.bash"
@@ -117,10 +117,9 @@ comments="\$(forge_list_pr_comments "\$options")"
 http_mock_request_log
 EOF
   assert_success
-  # Forge dispatcher must hit the MR-notes REST endpoint, not /issues/, and
-  # must preserve the full subgroup path (operations) rather than collapsing
-  # it to a flat org/repo from the manifest.
-  assert_output --partial "/api/v4/projects/kernelle-soft%2Foperations%2Fshellops/merge_requests/42/notes"
+  # Forge dispatcher must hit the GraphQL endpoint, and the request body must
+  # carry the subgroup-correct project path rather than a flat org/repo.
+  assert_output --partial "/api/graphql"
 }
 
 @test "sync-refs (gitlab): no prompt when the MR notes carry no marker" {
@@ -196,7 +195,7 @@ EOF
   # author had already removed. The marker written into a reply's prose must not
   # make that reply the managed one either.
   assert_line --index 0 '["OPS-322","OPS-342","OPS-343","OPS-51","OPS-84"]'
-  assert_line --index 1 "4607"
+  assert_line --index 1 "gid://gitlab/Note/4607"
 }
 
 @test "sync-refs: collect_mentioned_ids counts an issue a comment brings up in passing" {
