@@ -32,22 +32,6 @@ __comment_lint__FUNC_DOC_CAP=12
 __comment_lint__MODULE_DOC_CAP=24
 
 : <<'DOC'
-The usage check applies to entrypoints -- the files under cli/ and actions/ that
-a person runs -- because only those have a usage for a file doc to duplicate.
-DOC
-__comment_lint__is_entrypoint() {
-  case "$1" in
-    */cli/*|cli/*|*/actions/*|actions/*) return 0 ;;
-  esac
-  return 1
-}
-
-# True when <file> is out of scope for the check driven by <detector>.
-__comment_lint__is_exempt() {
-  [ "$1" = duplicate_file_doc.awk ] && ! __comment_lint__is_entrypoint "$2"
-}
-
-: <<'DOC'
 Prints every finding <detector> reports in <file>, as "<file>:<lineno>: <why>".
 
 Both caps are passed to every detector rather than only to the one that reads
@@ -80,9 +64,6 @@ __comment_lint__audit() {
   __comment_lint__audit__violations=0
 
   for __comment_lint__audit__file in "$@"; do
-    __comment_lint__is_exempt \
-      "$__comment_lint__audit__detector" "$__comment_lint__audit__file" && continue
-
     __comment_lint__audit__hits="$(
       __comment_lint__scan_file \
         "$__comment_lint__audit__detector" "$__comment_lint__audit__file"
@@ -111,6 +92,9 @@ __comment_lint__reject() {
   as well as the usage its --help prints. The usage is the file doc -- the same
   subject, addressed to the reader who asked for it -- so the second copy has no
   audience of its own and only drifts from the first.
+
+  Every file is a candidate; carrying a usage is what makes one an entrypoint,
+  so a file without one has nothing to duplicate and passes on that account.
 
   Delete the top-of-file block. The usage already is the file doc; nothing in
   the second copy is needed once that is so.

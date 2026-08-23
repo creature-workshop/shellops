@@ -5,15 +5,12 @@ set -euo pipefail
 import "$SHELLOPS_DIR/lib/lint/api.sh"
 
 USAGE="$(cat <<EOF
-Flags multi-line # doc-comments on functions, and a file-scope DOC when USAGE
-exists.
+Flags multi-line # doc-comments on functions.
 
 A run of two or more # comment lines immediately above a function definition is
 a function doc-block, which the shell house style requires to be a heredoc
-(: <<'DOC' ... DOC). A file that defines USAGE must not also carry a top-of-file
-DOC block — USAGE is the file documentation. Heredoc bodies, the shebang, and
-# shellcheck directives are never flagged; a '# doc-comment-check: allow'
-marker exempts a block.
+(: <<'DOC' ... DOC). Heredoc bodies, the shebang, and # shellcheck directives
+are never flagged; a '# doc-comment-check: allow' marker exempts a block.
 
 Usage: ops doc-comment-check [-h,--help] [--added-only] [files...]
 

@@ -57,17 +57,12 @@ lint_indent() {
   return 0
 }
 
-# Scans a whole file for function # doc-blocks and file-scope USAGE+DOC.
+# Scans a whole file for function # doc-blocks.
 __lint__doc_scan_file() {
   awk \
     -v fname="$1" \
     -f "$__lint__DIR/scan.awk" \
     -f "$__lint__DIR/doc_comment_scan.awk" \
-    "$1"
-  awk \
-    -v fname="$1" \
-    -f "$__lint__DIR/scan.awk" \
-    -f "$__lint__DIR/usage_file_doc_scan.awk" \
     "$1"
 }
 
@@ -116,11 +111,6 @@ __lint__doc_scan_staged() {
     "$__lint__doc_scan_staged__added" \
     "$__lint__doc_scan_staged__blob" \
     "$__lint__DIR/doc_comment_scan.awk"
-  __lint__doc_scan_blob \
-    "$1" \
-    "$__lint__doc_scan_staged__added" \
-    "$__lint__doc_scan_staged__blob" \
-    "$__lint__DIR/usage_file_doc_scan.awk"
 }
 
 # Shared rejection guidance for the doc-comment linters.
@@ -134,10 +124,8 @@ __lint__doc_reject() {
   Flags multi-line `#` comment doc-blocks that document a function -- a run of
   two or more `#` comment lines immediately above a function definition -- which
   the shell house style requires to be heredoc (`: <<'DOC' ... DOC`) doc blocks.
-  Also flags a file-scope heredoc DOC block in any file that defines USAGE
-  (USAGE is the file documentation). Heredoc bodies are exempt; a
-  `# doc-comment-check: allow` marker on a block, or within three lines above
-  it, exempts it.
+  Heredoc bodies are exempt; a `# doc-comment-check: allow` marker on a block,
+  or within three lines above it, exempts it.
 
   <opts> is an options object (see @obj). With `.added_only` true, only blocks
   whose first line was added in the staged diff are flagged -- the pre-commit
@@ -152,7 +140,6 @@ lint_doc_comments() {
   shift
   __lint_doc_comments__added_only="$(@option "$__lint_doc_comments__opts" 'added_only' false)"
   __lint_doc_comments__found=0
-  __lint_doc_comments__all=""
 
   for __lint_doc_comments__file in "$@"; do
     if [ "$__lint_doc_comments__added_only" = true ]; then
@@ -164,24 +151,12 @@ lint_doc_comments() {
 
     if [ -n "$__lint_doc_comments__hits" ]; then
       log "$__lint_doc_comments__hits"
-      __lint_doc_comments__all="$__lint_doc_comments__all$__lint_doc_comments__hits"
       __lint_doc_comments__found=1
     fi
   done
 
   if [ "$__lint_doc_comments__found" -ne 0 ]; then
-    case "$__lint_doc_comments__all" in
-      *'multi-line # doc-comment'*)
-        __lint__doc_reject "Function doc-comments must be heredoc doc blocks, not multi-line #."
-        ;;
-    esac
-    case "$__lint_doc_comments__all" in
-      *'file-scope DOC block'*)
-        error "A file that defines USAGE must not also carry a file-scope DOC block."
-        hint "USAGE is the file documentation; fold user-facing facts into it and drop the top-of-file DOC."
-        hint "If a block genuinely cannot, mark it '# doc-comment-check: allow' and explain why."
-        ;;
-    esac
+    __lint__doc_reject "Function doc-comments must be heredoc doc blocks, not multi-line #."
     return 1
   fi
 

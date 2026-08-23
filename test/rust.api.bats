@@ -116,3 +116,53 @@ setup() {
   assert_failure
   refute_output --partial "ran cargo"
 }
+
+@test "nightly_host_tuple: asks nightly rustc for host-tuple" {
+  function rustc() { echo "rustc $*"; }
+  export -f rustc
+
+  run rust_nightly_host_tuple
+  assert_success
+  assert_output "rustc +nightly --print host-tuple"
+}
+
+@test "fuzz_check: passes the nightly rustc host tuple as --target" {
+  function rust_assert_cargo_tool() { return 0; }
+  function rustc() { echo "x86_64-unknown-linux-gnu"; }
+  function cargo() { echo "ran cargo $*"; }
+  export -f rust_assert_cargo_tool rustc cargo
+
+  run rust_fuzz_check "$BATS_TEST_TMPDIR" lexer
+  assert_success
+  assert_output --partial "+nightly fuzz check --target x86_64-unknown-linux-gnu lexer"
+}
+
+# ==========================================================================
+# rust_fuzz_replay
+# ==========================================================================
+
+@test "fuzz_replay: passes the nightly rustc host tuple as --target" {
+  function rust_assert_cargo_tool() { return 0; }
+  function rustc() { echo "x86_64-unknown-linux-gnu"; }
+  function cargo() { echo "ran cargo $*"; }
+  export -f rust_assert_cargo_tool rustc cargo
+
+  run rust_fuzz_replay "$BATS_TEST_TMPDIR" lexer
+  assert_success
+  assert_output --partial "+nightly fuzz run --target x86_64-unknown-linux-gnu lexer -- -runs=0"
+}
+
+# ==========================================================================
+# rust_fuzz_explore
+# ==========================================================================
+
+@test "fuzz_explore: passes the nightly rustc host tuple as --target" {
+  function rust_assert_cargo_tool() { return 0; }
+  function rustc() { echo "x86_64-unknown-linux-gnu"; }
+  function cargo() { echo "ran cargo $*"; }
+  export -f rust_assert_cargo_tool rustc cargo
+
+  run rust_fuzz_explore "$BATS_TEST_TMPDIR" lexer 5
+  assert_success
+  assert_output --partial "+nightly fuzz run --target x86_64-unknown-linux-gnu lexer -- -max_total_time=5"
+}
