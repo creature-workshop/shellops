@@ -307,7 +307,8 @@
           "test/triage.bats",
           "test/linear-sync-refs.bats",
           "test/linear-close-mentioned-issues.bats",
-          "test/govern-suggest-version.bats"
+          "test/govern-suggest-version.bats",
+          "test/cargo-sync-version.bats"
         ]
       }
     },
