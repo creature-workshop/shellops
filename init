@@ -1,28 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-: <<'DOC'
-Initializes a consumer repository for shellops.
-
-Ensures the project has:
-  - An ops dispatcher at $PROJ/shell/ops
-  - An action dispatcher at $PROJ/shell/action
-  - An .envrc that exports PROJ and sources shellops's .envrc
-  - A .gitignore entry for the copied dispatchers (shell/ops, shell/action)
-
-If an ops.lock file exists, automatically runs `ops install`
-to install declared tools.
-
-Idempotent: safe to re-run on an already-initialized repo.
-
-Usage: shell/.ops/init [-h,--help] [--no-install] [--install tool...]
-
-Flags:
-  --no-install          Skip all tool installation from ops.lock.
-  --install tool...     Install only the specified tools from ops.lock.
-  -h, --help            Show this help text.
-DOC
-
 # compute SHELLOPS_DIR and PROJ from this script's location.
 SHELLOPS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export SHELLOPS_DIR
@@ -46,19 +24,24 @@ fi
 USAGE="$(cat <<'EOF'
 Initializes a consumer repository for shellops.
 
-Usage: shell/.ops/init [-h,--help] [-n, --no-install] [--install tool...]
+Usage: shell/.ops/init [-h,--help] [-n,--no-install] [--install tool...]
+
+Idempotent: safe to re-run on an already-initialized repo.
 
 Sets up:
-  - shell/ops dispatcher
-  - shell/action dispatcher
-  - .envrc (creates or patches)
-  - .gitignore entries for shell/ops and shell/action
-  - Runs tool installation if ops.lock exists (unless --no-install)
+  - An ops dispatcher at $PROJ/shell/ops
+  - An action dispatcher at $PROJ/shell/action
+  - An .envrc that exports PROJ and sources shellops's .envrc, creating the
+    file or appending to an existing one
+  - .gitignore entries for the paths derived from the submodule (shell/ops,
+    shell/action, /.version)
+  - Tool installation from ops.lock, when one exists
 
 Flags:
-  --no-install          Skip all tool installation.
-  --install tool...     Install only the specified tools (implies --no-install
-                        for everything else).
+  -n, --no-install      Skip all tool installation from ops.lock.
+  --install tool...     Install only the specified tools from ops.lock (implies
+                        --no-install for everything else).
+  -h, --help            Show this help text.
 EOF
 )"
 

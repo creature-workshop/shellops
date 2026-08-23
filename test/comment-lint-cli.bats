@@ -165,7 +165,56 @@ FIX
   assert_output ""
 }
 
-@test "duplicate file doc: leaves library modules alone, having no usage to duplicate" {
+@test "duplicate file doc: flags a USAGE before the first function, wherever the file sits" {
+  __f="$(fixture init <<'FIX'
+#!/usr/bin/env bash
+
+: <<'DOC'
+Initializes a consumer repository for shellops.
+DOC
+
+USAGE="$(cat <<EOF
+Initializes a consumer repository for shellops.
+EOF
+)"
+
+main() {
+  log "$USAGE"
+}
+FIX
+)"
+
+  run comment_lint_no_duplicate_file_doc "$__f"
+  assert_failure
+  assert_output --partial "init:3:"
+}
+
+@test "duplicate file doc: flags a usage function defined far below the code it describes" {
+  __f="$(fixture lib/thing/dispatch.sh <<'FIX'
+#!/bin/sh
+
+: <<'DOC'
+Dispatches a thing to the reader that handles it.
+DOC
+
+THINGS_DIR="$SHELLOPS_DIR/things"
+
+main() {
+  dispatch_usage
+}
+
+dispatch_usage() {
+  printf 'Usage: dispatch <thing>\n'
+}
+FIX
+)"
+
+  run comment_lint_no_duplicate_file_doc "$__f"
+  assert_failure
+  assert_output --partial "lib/thing/dispatch.sh:3:"
+}
+
+@test "duplicate file doc: reads a USAGE below the first function as that code's own string" {
   __f="$(fixture lib/thing/api.sh <<'FIX'
 #!/bin/sh
 
@@ -173,11 +222,39 @@ FIX
 Reading things.
 DOC
 
-USAGE="unused"
+THINGS_DIR="$SHELLOPS_DIR/things"
 
 read_thing() {
   printf 'thing\n'
 }
+
+USAGE="unused"
+FIX
+)"
+
+  run comment_lint_no_duplicate_file_doc "$__f"
+  assert_success
+  assert_output ""
+}
+
+@test "duplicate file doc: leaves a floating doc block below the first function alone" {
+  __f="$(fixture cli/late_block.sh <<'FIX'
+#!/usr/bin/env bash
+
+USAGE="$(cat <<EOF
+Applies the labels a review earned.
+EOF
+)"
+
+main() {
+  log "$USAGE"
+}
+
+: <<'DOC'
+The label set a review can earn, in the order they are applied.
+DOC
+
+LABELS="type/feature type/fix"
 FIX
 )"
 
