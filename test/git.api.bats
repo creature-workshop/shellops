@@ -120,3 +120,27 @@ commit() {
   assert_success
   assert_output "x"
 }
+
+# ======================================================================
+# git_current_branch
+# ======================================================================
+
+@test "git_current_branch: reads the checked-out branch" {
+  commit "initial"
+  git -C "$REPO" switch -q -c feat/some-slug
+
+  run git_current_branch
+
+  assert_success
+  assert_output "feat/some-slug"
+}
+
+@test "git_current_branch: a detached HEAD has no branch, and that is not a failure" {
+  commit "initial"
+  git -C "$REPO" checkout -q --detach HEAD
+
+  run git_current_branch
+
+  assert_success
+  assert_output ""
+}

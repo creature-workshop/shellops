@@ -368,6 +368,30 @@ DOC
 }
 
 :<<'DOC'
+Variadic setter with PATCH semantics: a supplied value is written, an omitted
+one leaves the target's field as it was.
+
+Shell has no way to pass "absent" apart from empty, since an unset variable
+expands to "", so an empty value is read as omitted rather than written. Values
+are independent, so a pair cannot read one an earlier pair set.
+
+Usage: @patch "$struct" '.<path1>' "val1" '.<path2>' "val2" ...
+DOC
+@patch() {
+  __structs__patch__json="$1"
+  shift
+
+  while [ "$#" -ge 2 ]; do
+    if [ -n "$2" ]; then
+      __structs__patch__json="$(@set "$__structs__patch__json" "$1" "$2")" || return 1
+    fi
+    shift 2
+  done
+
+  printf '%s\n' "$__structs__patch__json"
+}
+
+:<<'DOC'
 Construct a struct object from variadic key/value pairs.
 
 Usage: @obj '.<path1>' "val1" '.<path2>' "val2" ...

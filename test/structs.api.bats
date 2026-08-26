@@ -330,6 +330,51 @@ setup() {
 }
 
 # ==========================================================================
+# @patch
+# ==========================================================================
+
+@test "@patch: a supplied value is written" {
+  run @patch '{}' '.name' "alice"
+  assert_success
+  assert_equal "$(@get "$output" '.name')" "alice"
+}
+
+@test "@patch: an omitted value is not written as empty" {
+  run @patch '{}' '.name' ""
+  assert_success
+  assert_equal "$(jq -c '.' <<< "$output")" '{}'
+}
+
+@test "@patch: an omitted value leaves the field as it was" {
+  run @patch '{"name":"alice"}' '.name' ""
+  assert_success
+  assert_equal "$(@get "$output" '.name')" "alice"
+}
+
+@test "@patch: each pair is judged on its own" {
+  run @patch '{}' '.name' "alice" '.nick' "" '.age' '25'
+  assert_success
+  assert_equal "$(jq -c '.' <<< "$output")" '{"name":"alice","age":25}'
+}
+
+@test "@patch: no pairs at all is the struct unchanged" {
+  run @patch '{"name":"alice"}'
+  assert_success
+  assert_equal "$(jq -c '.' <<< "$output")" '{"name":"alice"}'
+}
+
+@test "@patch: a JSON value is set as JSON, not as a string" {
+  run @patch '{}' '.tags' '["a","b"]'
+  assert_success
+  assert_equal "$(jq -c '.tags' <<< "$output")" '["a","b"]'
+}
+
+@test "@patch: it inherits @set's type guard" {
+  run @patch '"hello"' '.name' "fail"
+  assert_failure
+}
+
+# ==========================================================================
 # @push
 # ==========================================================================
 
