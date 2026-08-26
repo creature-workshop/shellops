@@ -39,9 +39,6 @@ argv entry at MAX_ARG_STRLEN, 128 KiB counted with its terminating NUL, so the
 largest value that execs is one byte under; past it the exec fails outright.
 A payload that could grow with the size of the repo is checked against this
 first and reported, rather than left to a failure the caller cannot see.
-
-test/testing-resolver.bats pins this to what the running kernel actually
-accepts, so the number cannot quietly drift from the limit it stands for.
 DOC
 __testing_resolver__MAX_ARGV_BYTES=131071
 
@@ -64,10 +61,9 @@ merely killed the jq exec would drop a whole discovery strategy while the run
 still reported a complete map, so the size is checked before the exec rather
 than after.
 
-The count is bytes, which is what the kernel measures. `${#struct}` would be
-characters -- the same number only while every path is ASCII, and an undercount
-the moment one is not, which is the case that needed the check in the first
-place.
+The count is bytes, which is the unit the kernel enforces the limit in. A path
+outside ASCII costs more bytes than it does characters, so the two counts are
+the same number only for a repo that has none.
 
   label  what the payload is, for the error
   struct the payload
