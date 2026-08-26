@@ -7,50 +7,15 @@
 # scorecard's orphan check would read the same tree differently.
 #
 # Reached the same way as testmap.jq: the @jq runner is given `-L <this dir>`,
-# so a co-located filter can `include "discovery"`.
+# so a co-located filter can `include "discovery"`. Glob matching itself is not
+# ours -- `matches_any` and the glob-to-regex translation behind it are structs
+# defs, on the search path @jq always passes.
+
+include "structs";
 
 # A path's basename -- everything after the last slash.
 def basename:
   sub(".*/"; "");
-
-# One character as a regex literal. Alphanumerics stand for themselves;
-# everything else is backslash-escaped, which is inert for a character with no
-# special meaning and disarms one that has.
-def literal_char:
-  if test("[A-Za-z0-9]") then . else "\\" + . end;
-
-# Folds one glob character into a partial translation ({re, open}, where `open`
-# marks a "[...]" class still being read). Inside a class only a backslash is
-# escaped, so ranges and a leading "!" negation keep their meaning.
-def glob_char($c; $classes):
-  if .open then
-    if $c == "]" then { re: (.re + "]"), open: false }
-    elif $c == "!" and (.re | endswith("[")) then { re: (.re + "^"), open: true }
-    elif $c == "\\" then { re: (.re + "\\\\"), open: true }
-    else { re: (.re + $c), open: true }
-    end
-  elif $c == "*" then { re: (.re + ".*"), open: false }
-  elif $c == "?" then { re: (.re + "."), open: false }
-  elif $c == "[" and $classes then { re: (.re + "["), open: true }
-  else { re: (.re + ($c | literal_char)), open: false }
-  end;
-
-# A glob translated to a regex body, with "[...]" read as a character class only
-# when $classes is set.
-def glob_body($classes):
-  reduce (. / "")[] as $c ({ re: "", open: false }; glob_char($c; $classes));
-
-# One shell glob as an anchored regex, matching what fnmatch matches for a name
-# with no slash in it: "*", "?", and "[...]" classes. An unterminated "[" is a
-# literal, as it is to the shell, so the whole glob is re-read that way.
-def glob_regex:
-  glob_body(true) as $with_classes
-  | (if $with_classes.open then (glob_body(false) | .re) else $with_classes.re end)
-  | "^" + . + "$";
-
-# True when the input string matches any of the globs (never, for none).
-def matches_any($globs):
-  . as $name | any($globs[]; . as $glob | $name | test($glob | glob_regex));
 
 # The paths whose basename matches one of $globs and none of $excludes.
 def matching($globs; $excludes):

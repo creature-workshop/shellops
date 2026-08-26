@@ -14,6 +14,15 @@
 def covers($path; $file):
   $file == $path or ($file | startswith($path + "/"));
 
+# The same rule read backwards: every value a path must equal for `covers` to
+# hold of the input file -- each of its ancestor directories, then the file
+# itself. A consumer with many files and an index of declared paths inverts the
+# match this way instead of testing every path against every file, so the two
+# forms have to agree and live together.
+def ancestors:
+  split("/") as $parts
+  | [ range(1; ($parts | length) + 1) | $parts[0:.] | join("/") ];
+
 # True when any of an area's source paths covers $file.
 def area_covers($area; $file):
   any(($area.paths // [])[]; covers(.; $file));

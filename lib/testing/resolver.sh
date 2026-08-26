@@ -18,16 +18,20 @@ DOC
 
 import "$SHELLOPS_DIR/lib/git/api.sh"
 
-# Co-located filters, resolved under $SHELLOPS_DIR rather than a captured
-# BASH_SOURCE dir.
-__testing_resolver__AREAS_FOR_PATHS="$SHELLOPS_DIR/lib/testing/areas_for_paths.jq"
-__testing_resolver__UNMAPPED_FOR_PATHS="$SHELLOPS_DIR/lib/testing/unmapped_for_paths.jq"
-__testing_resolver__TESTS_FOR_AREAS="$SHELLOPS_DIR/lib/testing/tests_for_areas.jq"
-__testing_resolver__PICK_AREAS="$SHELLOPS_DIR/lib/testing/pick_areas.jq"
-__testing_resolver__DERIVE_ALL="$SHELLOPS_DIR/lib/testing/derive_all.jq"
-__testing_resolver__GLOB_FILES="$SHELLOPS_DIR/lib/testing/glob_files.jq"
-__testing_resolver__RUNNER_STRATEGIES="$SHELLOPS_DIR/lib/testing/runner_strategies.jq"
-__testing_resolver__ATTACH_MERGE="$SHELLOPS_DIR/lib/testing/attach_merge.jq"
+# This module's directory, resolved under $SHELLOPS_DIR rather than a captured
+# BASH_SOURCE dir (POSIX sh has none), so a relocated tree resolves the same way.
+__testing_resolver__DIR="$SHELLOPS_DIR/lib/testing"
+
+:<<'DOC'
+The path of a co-located jq filter, by name.
+
+  $1  the filter's basename, without the .jq extension
+
+Usage: @jq "$(__testing_resolver__filter areas_for_paths)" "$areas"
+DOC
+__testing_resolver__filter() {
+  printf '%s\n' "$__testing_resolver__DIR/$1.jq"
+}
 
 : <<'DOC'
 The ceiling on a struct handed to jq as a --argjson value. Linux caps a single
@@ -42,7 +46,7 @@ The testing jq module library, handed to jq with -L so a co-located filter can
 `include "testmap"` -- the shared area-coverage predicate the resolver and the
 scorecard both match on.
 DOC
-__testing_resolver__JQLIB="$SHELLOPS_DIR/lib/testing/jq"
+__testing_resolver__JQLIB="$__testing_resolver__DIR/jq"
 
 # The key the ad-hoc derivation (testing_derive_for_files) files its synthetic
 # area under. "new" is the reserved area name, never a real area, so it cannot
@@ -92,7 +96,7 @@ Usage: testing_areas_for_paths "$areas" "$changed_files"
 DOC
 testing_areas_for_paths() {
   __testing_resolver__fits_argv "the changed-file list" "$2" || return 1
-  @jq "$__testing_resolver__AREAS_FOR_PATHS" \
+  @jq "$(__testing_resolver__filter areas_for_paths)" \
     "$1" \
     -L "$__testing_resolver__JQLIB" \
     --argjson changed "$2"
@@ -110,7 +114,7 @@ Usage: testing_unmapped_for_paths "$areas" "$changed_files"
 DOC
 testing_unmapped_for_paths() {
   __testing_resolver__fits_argv "the changed-file list" "$2" || return 1
-  @jq "$__testing_resolver__UNMAPPED_FOR_PATHS" \
+  @jq "$(__testing_resolver__filter unmapped_for_paths)" \
     "$1" \
     -L "$__testing_resolver__JQLIB" \
     --argjson changed "$2"
@@ -128,7 +132,7 @@ Per suite, the result is the de-duplicated union of the named areas'
 Usage: testing_tests_for_areas "$areas" "$area_names"
 DOC
 testing_tests_for_areas() {
-  @jq "$__testing_resolver__TESTS_FOR_AREAS" "$1" --argjson names "$2"
+  @jq "$(__testing_resolver__filter tests_for_areas)" "$1" --argjson names "$2"
 }
 
 :<<'DOC'
@@ -166,7 +170,7 @@ it for all areas and selecting afterwards.
 Usage: testing_pick_areas "$areas" "$area_names"
 DOC
 testing_pick_areas() {
-  @jq "$__testing_resolver__PICK_AREAS" "$1" --argjson names "$2"
+  @jq "$(__testing_resolver__filter pick_areas)" "$1" --argjson names "$2"
 }
 
 :<<'DOC'
@@ -212,7 +216,7 @@ testing_attach_tests() {
   __testing_resolver__attach_tests__derived="$(__testing_resolver__derive_all "$1" "$2")" || return 1
   __testing_resolver__fits_argv "the derived test map" \
     "$__testing_resolver__attach_tests__derived" || return 1
-  @jq "$__testing_resolver__ATTACH_MERGE" "$1" \
+  @jq "$(__testing_resolver__filter attach_merge)" "$1" \
     --argjson derived "$__testing_resolver__attach_tests__derived"
 }
 
@@ -232,12 +236,20 @@ __testing_resolver__derive_all() {
   __testing_resolver__fits_argv "the runner-derived test map" \
     "$__testing_resolver__derive_all__runner" || return 1
 
-  @jq "$__testing_resolver__DERIVE_ALL" \
+  @jq "$(__testing_resolver__filter derive_all)" \
     "$(__testing_resolver__tracked_files)" \
     -L "$__testing_resolver__JQLIB" \
     --argjson areas "$1" \
     --argjson suites "$__testing_resolver__derive_all__resolved" \
     --argjson runner "$__testing_resolver__derive_all__runner"
+}
+
+:<<'DOC'
+The discovery strategies this module derives itself, in the one batched pass
+over the tracked files -- and so the ones no runner is ever asked for.
+DOC
+__testing_resolver__resolver_owned() {
+  @arr sibling filename
 }
 
 :<<'DOC'
@@ -248,30 +260,33 @@ resolver-owned, which is the only case that costs nothing per area.
   $1 areas   $2 resolved suites
 DOC
 __testing_resolver__runner_derived() {
-  __testing_resolver__runner_derived__suites="$(@jq \
-    "$__testing_resolver__RUNNER_STRATEGIES" "$2")"
-  if [ "$__testing_resolver__runner_derived__suites" = "$(@obj)" ]; then
-    @obj
-    return 0
-  fi
   @reduce __testing_resolver__runner_derived_suite \
-    "$(@entries "$__testing_resolver__runner_derived__suites")" "$(@obj)" \
-    "$(@entries "$1")"
+    "$(@entries "$2")" "$(@obj)" \
+    "$(@entries "$1")" \
+    "$(__testing_resolver__resolver_owned)"
 }
 
 :<<'DOC'
 @reduce callback: one suite's runner-derived files for every area. Suites are
 the outer loop so that everything a suite fixes -- its runner, strategies and
-patterns -- is read once here, leaving an area to pay only for its own paths.
+patterns -- is read once here, leaving an area to pay only for its own paths. A
+suite the resolver answers outright is skipped before any per-area work.
 
-  $1 acc   $2 suite entry   $3 area entries
+  $1 acc   $2 suite entry   $3 area entries   $4 resolver-owned strategies
 DOC
 __testing_resolver__runner_derived_suite() {
   __testing_resolver__runner_derived_suite__def="$(@get "$2" '.value')"
+  __testing_resolver__runner_derived_suite__strategies="$(@difference \
+    "$(@get "$__testing_resolver__runner_derived_suite__def" '.discovery' "$(@arr)")" \
+    "$4")"
+  if [ "$__testing_resolver__runner_derived_suite__strategies" = "$(@arr)" ]; then
+    printf '%s\n' "$1"
+    return 0
+  fi
   @reduce __testing_resolver__runner_derived_area "$3" "$1" \
     "$(@get "$2" '.key')" \
     "$(@get "$__testing_resolver__runner_derived_suite__def" '.runner' '')" \
-    "$(@get "$__testing_resolver__runner_derived_suite__def" '.strategies')" \
+    "$__testing_resolver__runner_derived_suite__strategies" \
     "$(@get "$__testing_resolver__runner_derived_suite__def" '.globs' "$(@arr)")" \
     "$(@get "$__testing_resolver__runner_derived_suite__def" '.excludes' "$(@arr)")"
 }
@@ -391,7 +406,7 @@ $PROJ-relative paths. Shared by runner-specific strategies (e.g. cargo's
 DOC
 testing_glob_files() {
   __testing_resolver__fits_argv "the path list" "$1" || return 1
-  @jq "$__testing_resolver__GLOB_FILES" \
+  @jq "$(__testing_resolver__filter glob_files)" \
     "$(__testing_resolver__tracked_files)" \
     -L "$__testing_resolver__JQLIB" \
     --argjson paths "$1" \

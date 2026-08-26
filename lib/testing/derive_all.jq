@@ -16,12 +16,6 @@
 include "testmap";
 include "discovery";
 
-# Every ancestor directory of a path, plus the path itself -- the values an area
-# path must equal for that area to cover the path.
-def ancestors:
-  split("/") as $parts
-  | [ range(1; ($parts | length) + 1) | $parts[0:.] | join("/") ];
-
 # {<path>: [<area>, ...]} -- the areas each declared source path belongs to.
 def areas_by_path($areas):
   reduce ($areas | to_entries[]) as $area ({};
