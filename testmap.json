@@ -160,6 +160,15 @@
             ]
           }
         },
+        "path": {
+          "source": "lib/path",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/path.api.bats"
+            ]
+          }
+        },
         "releases": {
           "source": "lib/releases",
           "full_suite": false,

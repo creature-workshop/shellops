@@ -516,6 +516,21 @@ require_per_argument_limit() {
   [ "$(uname -s)" = "Linux" ] || skip "no per-argument argv limit on this kernel"
 }
 
+@test "argv limit: MAX_ARGV_BYTES is the kernel's own PAGE_SIZE * 32, less the NUL" {
+  run __testing_resolver__max_argv_bytes
+  assert_success
+  assert_output "$(( $(getconf PAGE_SIZE) * 32 - 1 ))"
+}
+
+@test "argv limit: a getconf that answers with nothing usable falls back to the 4 KiB page" {
+  getconf() { return 1; }
+  export -f getconf
+
+  run __testing_resolver__max_argv_bytes
+  assert_success
+  assert_output "131071"
+}
+
 @test "argv limit: a value of exactly MAX_ARGV_BYTES execs" {
   require_per_argument_limit
 
@@ -550,7 +565,10 @@ require_per_argument_limit() {
 @test "areas_for_paths: a changed-file list too large for a jq argument fails loudly" {
   local areas='{"lib":{"paths":["lib"]}}'
   local changed
-  changed="$(jq -cn '[range(4000) | "lib/padding/for/the/argument/limit/file-\(.).sh"]')"
+  # Sized off the limit rather than a fixed count, so this still overshoots on a
+  # kernel whose pages (and so whose MAX_ARG_STRLEN) are larger than 4 KiB.
+  changed="$(jq -cn --argjson n $((__testing_resolver__MAX_ARGV_BYTES / 40)) \
+    '[range($n) | "lib/padding/for/the/argument/limit/file-\(.).sh"]')"
 
   run testing_areas_for_paths "$areas" "$changed"
   assert_failure
@@ -560,9 +578,11 @@ require_per_argument_limit() {
 @test "areas_for_paths: a non-ASCII list is measured in bytes, not characters" {
   local areas='{"lib":{"paths":["lib"]}}'
   local changed
-  # Three-byte characters, so this is well under the limit counted as characters
-  # and well over it counted the way the kernel counts.
-  changed="$(jq -cn '[range(1200) | "lib/" + ("\u2026" * 45) + "/file-\(.).sh"]')"
+  # Three-byte characters, so at roughly 59 characters and 149 bytes an entry
+  # this lands under the limit counted as characters and over it counted the way
+  # the kernel counts, on any page size.
+  changed="$(jq -cn --argjson n $((__testing_resolver__MAX_ARGV_BYTES / 100)) \
+    '[range($n) | "lib/" + ("\u2026" * 45) + "/file-\(.).sh"]')"
 
   run testing_areas_for_paths "$areas" "$changed"
   assert_failure

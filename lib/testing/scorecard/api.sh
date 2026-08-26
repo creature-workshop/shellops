@@ -35,7 +35,8 @@ import \
   "$SHELLOPS_DIR/lib/testing/resolver.sh" \
   "$SHELLOPS_DIR/lib/testing/adapter.sh" \
   "$SHELLOPS_DIR/lib/areas/api.sh" \
-  "$SHELLOPS_DIR/lib/git/api.sh"
+  "$SHELLOPS_DIR/lib/git/api.sh" \
+  "$SHELLOPS_DIR/lib/path/api.sh"
 
 __scorecard__UNMAPPED="$SHELLOPS_DIR/lib/testing/scorecard/unmapped_files.jq"
 __scorecard__AREA_ROWS="$SHELLOPS_DIR/lib/testing/scorecard/area_rows.jq"
@@ -43,7 +44,9 @@ __scorecard__AREA_ROWS="$SHELLOPS_DIR/lib/testing/scorecard/area_rows.jq"
 : <<'DOC'
 The testing jq module library, handed to jq with -L so unmapped_files.jq can
 `include "testmap"` -- the shared area-coverage predicate the resolver matches
-on too.
+on too. testmap.jq's own `include "path"` needs lib/path's dir passed as well,
+because jq resolves a module's includes against the search path rather than
+inheriting them from the file that included it.
 DOC
 __scorecard__JQLIB="$SHELLOPS_DIR/lib/testing/jq"
 
@@ -244,6 +247,7 @@ __scorecard__unmapped() {
   @jq "$__scorecard__UNMAPPED" \
     "$1" \
     -L "$__scorecard__JQLIB" \
+    -L "$__path__JQLIB" \
     --argjson files "$(__scorecard__tracked_files)" \
     --argjson suites "$2"
 }

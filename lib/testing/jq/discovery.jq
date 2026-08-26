@@ -8,10 +8,9 @@
 #
 # Reached the same way as testmap.jq: the @jq runner is given `-L <this dir>`,
 # so a co-located filter can `include "discovery"`. Neither half is ours all the
-# way down -- glob matching is `matches_any` from structs, and `basename` is
-# path arithmetic from path -- both on the search path @jq always passes.
+# way down -- `basename` and `matches_any` are the lib/path module's, reached by
+# the `-L $__path__JQLIB` the runner passes alongside.
 
-include "structs";
 include "path";
 
 # The paths whose basename matches one of $globs and none of $excludes.
