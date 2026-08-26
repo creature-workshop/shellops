@@ -7,13 +7,9 @@
 #
 # Yields the sorted, unique matches.
 
-include "testmap";
+include "path";
 include "discovery";
 
-# True when any of $paths equals the input path or is a directory prefix of it.
-def under($paths):
-  . as $file | any($paths[]; covers(.; $file));
-
-[ .[] | select(discoverable) | select(under($paths)) ]
+[ .[] | select(discoverable) | select(covered_by($paths)) ]
 | matching($globs; $excludes)
 | unique

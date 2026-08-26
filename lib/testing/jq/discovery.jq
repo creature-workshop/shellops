@@ -7,15 +7,12 @@
 # scorecard's orphan check would read the same tree differently.
 #
 # Reached the same way as testmap.jq: the @jq runner is given `-L <this dir>`,
-# so a co-located filter can `include "discovery"`. Glob matching itself is not
-# ours -- `matches_any` and the glob-to-regex translation behind it are structs
-# defs, on the search path @jq always passes.
+# so a co-located filter can `include "discovery"`. Neither half is ours all the
+# way down -- glob matching is `matches_any` from structs, and `basename` is
+# path arithmetic from path -- both on the search path @jq always passes.
 
 include "structs";
-
-# A path's basename -- everything after the last slash.
-def basename:
-  sub(".*/"; "");
+include "path";
 
 # The paths whose basename matches one of $globs and none of $excludes.
 def matching($globs; $excludes):
@@ -26,11 +23,6 @@ def matching($globs; $excludes):
 def discoverable:
   (split("/") | any(.[]; startswith(".")) | not)
   and (test("(^|/)lib/bats-[^/]*/") | not);
-
-# A source file's stem: its basename minus the final extension
-# (lib/string/api.sh -> api).
-def source_stem:
-  basename | sub("\\.[^.]*$"; "");
 
 # A test file's stem: its basename minus the first glob suffix it ends with,
 # where a glob's suffix is the pattern minus its leading "*" (string.api.bats

@@ -71,36 +71,40 @@ def from_codeblock:
   | try ($raw | trim | fromjson) catch ($raw | strip_fence | fromjson);
 
 # One shell glob as an anchored regex, matching what fnmatch matches for a name
-# with no slash in it: "*", "?", and "[...]" classes. An unterminated "[" is a
-# literal, as it is to the shell, so the whole glob is re-read that way.
+# with no slash in it: "*", "?", and "[...]" classes.
+#
+# The translation is a left fold over the glob's characters carrying
+# {re, open}: the regex so far, and whether a "[...]" class is still open. Which
+# of the two character rules below applies is exactly that `open` flag.
 def glob_regex:
-  # One character as a regex literal. Alphanumerics stand for themselves;
+  # One character as itself. Alphanumerics already stand for themselves;
   # everything else is backslash-escaped, which is inert for a character with no
-  # special meaning and disarms one that has.
-  def literal_char:
-    if test("[A-Za-z0-9]") then . else "\\" + . end;
-  # Folds one glob character into a partial translation ({re, open}, where
-  # `open` marks a "[...]" class still being read). Inside a class only a
-  # backslash is escaped, so ranges and a leading "!" negation keep their
-  # meaning.
-  def glob_char($c; $classes):
-    if .open then
-      if $c == "]" then { re: (.re + "]"), open: false }
-      elif $c == "!" and (.re | endswith("[")) then { re: (.re + "^"), open: true }
-      elif $c == "\\" then { re: (.re + "\\\\"), open: true }
-      else { re: (.re + $c), open: true }
-      end
-    elif $c == "*" then { re: (.re + ".*"), open: false }
+  # regex meaning and disarms one that has.
+  def quoted($c):
+    if $c | test("[A-Za-z0-9]") then $c else "\\" + $c end;
+  # Inside "[...]": only the backslash is escaped, so ranges keep their meaning
+  # and a leading "!" becomes the regex negation.
+  def in_class($c):
+    if $c == "]" then { re: (.re + "]"), open: false }
+    elif $c == "!" and (.re | endswith("[")) then { re: (.re + "^"), open: true }
+    elif $c == "\\" then { re: (.re + "\\\\"), open: true }
+    else { re: (.re + $c), open: true }
+    end;
+  # Outside one: the two wildcards, and "[" opening a class when $classes says
+  # to read it as one.
+  def in_pattern($c; $classes):
+    if $c == "*" then { re: (.re + ".*"), open: false }
     elif $c == "?" then { re: (.re + "."), open: false }
     elif $c == "[" and $classes then { re: (.re + "["), open: true }
-    else { re: (.re + ($c | literal_char)), open: false }
+    else { re: (.re + quoted($c)), open: false }
     end;
-  # A glob translated to a regex body, with "[...]" read as a character class
-  # only when $classes is set.
-  def glob_body($classes):
-    reduce (. / "")[] as $c ({ re: "", open: false }; glob_char($c; $classes));
-  glob_body(true) as $with_classes
-  | (if $with_classes.open then (glob_body(false) | .re) else $with_classes.re end)
+  def translate($classes):
+    reduce (. / "")[] as $c ({ re: "", open: false };
+      if .open then in_class($c) else in_pattern($c; $classes) end);
+  # A "[" the glob never closes is a literal to the shell, so a translation
+  # that ends mid-class is discarded and the glob re-read with classes off.
+  translate(true) as $classed
+  | (if $classed.open then (translate(false) | .re) else $classed.re end)
   | "^" + . + "$";
 
 # All but the last element of an array.

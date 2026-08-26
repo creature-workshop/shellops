@@ -35,11 +35,15 @@ __testing_resolver__filter() {
 
 : <<'DOC'
 The ceiling on a struct handed to jq as a --argjson value. Linux caps a single
-argv entry at MAX_ARG_STRLEN (128 KiB); past it the exec fails outright, so a
-payload that could grow with the size of the repo is checked against this first
-and reported rather than left to a failure the caller cannot see.
+argv entry at MAX_ARG_STRLEN, 128 KiB counted with its terminating NUL, so the
+largest value that execs is one byte under; past it the exec fails outright.
+A payload that could grow with the size of the repo is checked against this
+first and reported, rather than left to a failure the caller cannot see.
+
+test/testing-resolver.bats pins this to what the running kernel actually
+accepts, so the number cannot quietly drift from the limit it stands for.
 DOC
-__testing_resolver__MAX_ARGV_BYTES=131072
+__testing_resolver__MAX_ARGV_BYTES=131071
 
 : <<'DOC'
 The testing jq module library, handed to jq with -L so a co-located filter can
@@ -60,16 +64,22 @@ merely killed the jq exec would drop a whole discovery strategy while the run
 still reported a complete map, so the size is checked before the exec rather
 than after.
 
+The count is bytes, which is what the kernel measures. `${#struct}` would be
+characters -- the same number only while every path is ASCII, and an undercount
+the moment one is not, which is the case that needed the check in the first
+place.
+
   label  what the payload is, for the error
   struct the payload
 
 Usage: __testing_resolver__fits_argv "changed files" "$files" || return 1
 DOC
 __testing_resolver__fits_argv() {
-  if [ "${#2}" -le "$__testing_resolver__MAX_ARGV_BYTES" ]; then
+  __testing_resolver__fits_argv__bytes=$(( $(printf '%s' "$2" | wc -c) ))
+  if [ "$__testing_resolver__fits_argv__bytes" -le "$__testing_resolver__MAX_ARGV_BYTES" ]; then
     return 0
   fi
-  error "testing/resolver: $1 is ${#2} bytes, over the ${__testing_resolver__MAX_ARGV_BYTES}-byte limit for a jq argument."
+  error "testing/resolver: $1 is $__testing_resolver__fits_argv__bytes bytes, over the ${__testing_resolver__MAX_ARGV_BYTES}-byte limit for a jq argument."
   return 1
 }
 

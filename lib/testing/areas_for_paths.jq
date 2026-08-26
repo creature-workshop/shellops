@@ -11,7 +11,7 @@
 # file to every area that lists it. A file matching neither contributes nothing.
 # The result is sorted and de-duplicated.
 
-include "testmap";
+include "path";
 
 # The single area whose source path most specifically covers $file, or empty.
 def source_area($areas; $file):

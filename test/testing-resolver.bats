@@ -504,6 +504,33 @@ track_files() {
 # there, and one that does must say so
 # ==========================================================================
 
+# A string of $1 'a's, built by jq so the size costs one process rather than an
+# argument list of its own.
+argv_filler() {
+  jq -rn --argjson n "$1" '"a" * $n'
+}
+
+# MAX_ARG_STRLEN is a Linux constant. Other kernels bound only the total size of
+# argv, so the per-argument boundary these two pin does not exist to be found.
+require_per_argument_limit() {
+  [ "$(uname -s)" = "Linux" ] || skip "no per-argument argv limit on this kernel"
+}
+
+@test "argv limit: a value of exactly MAX_ARGV_BYTES execs" {
+  require_per_argument_limit
+
+  run jq -n --arg v "$(argv_filler "$__testing_resolver__MAX_ARGV_BYTES")" '$v | length'
+  assert_success
+  assert_output "$__testing_resolver__MAX_ARGV_BYTES"
+}
+
+@test "argv limit: one byte over MAX_ARGV_BYTES does not exec at all" {
+  require_per_argument_limit
+
+  run jq -n --arg v "$(argv_filler $((__testing_resolver__MAX_ARGV_BYTES + 1)))" '$v | length'
+  assert_failure
+}
+
 @test "attach_tests: an area with more source files than fit in a jq argument still derives" {
   setup_proj
   make_file "test/wide.bats"
@@ -524,6 +551,18 @@ track_files() {
   local areas='{"lib":{"paths":["lib"]}}'
   local changed
   changed="$(jq -cn '[range(4000) | "lib/padding/for/the/argument/limit/file-\(.).sh"]')"
+
+  run testing_areas_for_paths "$areas" "$changed"
+  assert_failure
+  assert_output --partial "over the"
+}
+
+@test "areas_for_paths: a non-ASCII list is measured in bytes, not characters" {
+  local areas='{"lib":{"paths":["lib"]}}'
+  local changed
+  # Three-byte characters, so this is well under the limit counted as characters
+  # and well over it counted the way the kernel counts.
+  changed="$(jq -cn '[range(1200) | "lib/" + ("\u2026" * 45) + "/file-\(.).sh"]')"
 
   run testing_areas_for_paths "$areas" "$changed"
   assert_failure

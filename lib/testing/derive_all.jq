@@ -13,7 +13,7 @@
 # one of the area's source stems. Both are indexed once over the whole file list
 # rather than re-scanned per area.
 
-include "testmap";
+include "path";
 include "discovery";
 
 # {<path>: [<area>, ...]} -- the areas each declared source path belongs to.
@@ -29,21 +29,30 @@ def files_by_area($by_path):
       reduce ($by_path[$ancestor] // [])[] as $area (.;
         .[$area] += [$file])));
 
-# One suite's area-independent context: the patterns every area matches against,
-# and the suite root's test files indexed by the stem `filename` matches on.
+# The suite root's own test files: everything under it matching its patterns.
+# A suite with no root (cargo selects by manifest) offers none.
+def root_tests($files; $root; $globs; $excludes):
+  if $root == "" then []
+  else $files | map(select(covers($root; .))) | matching($globs; $excludes)
+  end;
+
+# Those files keyed by the stem `filename` compares against, so an area's
+# lookup is by key rather than a scan.
+def index_by_stem($tests; $globs):
+  ($globs | glob_suffixes) as $suffixes
+  | reduce $tests[] as $test ({};
+      .[$test | candidate_stem($suffixes)] += [$test]);
+
+# One suite's area-independent context: the patterns every area matches
+# against, and the stem index every area looks itself up in.
 def suite_context($files; $suite):
   ($suite.globs // []) as $globs
   | ($suite.excludes // []) as $excludes
-  | ($suite.root // "") as $root
-  | (if $root == "" then []
-     else $files | map(select(covers($root; .))) | matching($globs; $excludes)
-     end) as $candidates
-  | ($globs | glob_suffixes) as $suffixes
+  | root_tests($files; $suite.root // ""; $globs; $excludes) as $tests
   | { globs: $globs,
       excludes: $excludes,
       discovery: ($suite.discovery // []),
-      by_stem: (reduce $candidates[] as $candidate ({};
-                  .[$candidate | candidate_stem($suffixes)] += [$candidate])) };
+      by_stem: index_by_stem($tests; $globs) };
 
 # True when a suite's discovery list names a strategy.
 def runs($ctx; $strategy):
@@ -63,12 +72,12 @@ def derived($ctx; $files; $stems; $extra):
 
 map(select(discoverable)) as $files
 | ($files | files_by_area(areas_by_path($areas))) as $area_files
-| ($area_files | map_values(map(source_stem) | unique)) as $area_stems
+| ($area_files | map_values(map(stem) | unique)) as $area_stems
 | (reduce ($areas | keys_unsorted[]) as $area ({}; .[$area] = {})) as $empty
 | reduce ($suites | to_entries[]) as $suite ($empty;
     suite_context($files; $suite.value) as $ctx
     | reduce ($areas | keys_unsorted[]) as $area (.;
-        .[$area][$suite.key] = derived($ctx;
-                                       $area_files[$area] // [];
-                                       $area_stems[$area] // [];
-                                       $runner[$area][$suite.key] // [])))
+        ($area_files[$area] // []) as $own
+        | ($area_stems[$area] // []) as $stems
+        | ($runner[$area][$suite.key] // []) as $extra
+        | .[$area][$suite.key] = derived($ctx; $own; $stems; $extra)))
