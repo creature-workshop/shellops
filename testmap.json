@@ -57,7 +57,8 @@
           "tests": {
             "unit": [
               "test/forge.api.bats",
-              "test/forge.managed-comment.bats"
+              "test/forge.managed-comment.bats",
+              "test/review-handback.bats"
             ]
           }
         },
@@ -67,7 +68,8 @@
           "tests": {
             "unit": [
               "test/forgejo.api.bats",
-              "test/forge.api.bats"
+              "test/forge.api.bats",
+              "test/review-handback.bats"
             ]
           }
         },
@@ -86,7 +88,8 @@
           "tests": {
             "unit": [
               "test/gitlab.api.bats",
-              "test/forge.api.bats"
+              "test/forge.api.bats",
+              "test/review-handback.bats"
             ]
           }
         },
@@ -294,6 +297,7 @@
           "test/install.bats",
           "test/plan-version.bats",
           "test/pr-hygiene.bats",
+          "test/request-review.bats",
           "test/shellcheck-cli.bats"
         ]
       }

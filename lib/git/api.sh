@@ -43,6 +43,16 @@ git_default_branch() {
 }
 
 :<<'DOC'
+The checked-out branch, or nothing on a detached HEAD.
+
+Usage: git_current_branch   # -> feat/some-slug, or ""
+DOC
+git_current_branch() {
+  __git_current_branch__ref="$(git -C "$(__git_api__repo)" symbolic-ref --short HEAD 2>/dev/null)" || return 0
+  printf '%s\n' "$__git_current_branch__ref"
+}
+
+:<<'DOC'
 Fetch refs needed for a three-dot diff without cloning full history. Prefers
 --shallow-since (override with SHELLOPS_DIFF_SINCE or the since argument);
 falls back to a depth-1 fetch of base when it is still missing.

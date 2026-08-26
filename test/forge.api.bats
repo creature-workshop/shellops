@@ -380,3 +380,96 @@ EOF
   assert_success
   assert_output "complete"
 }
+
+# ==========================================================================
+# Hand-back composites
+# ==========================================================================
+
+@test "forge_mention: a username becomes a mention on either forge" {
+  run on_forge gitlab 'forge_mention jerrod'
+  assert_success
+  assert_output "@jerrod"
+
+  run on_forge forgejo 'forge_mention jerrod'
+  assert_success
+  assert_output "@jerrod"
+}
+
+@test "forge_hand_back_reviews: every waiting reviewer gets the review back" {
+  # shellcheck disable=SC2016  # the $-expressions are for the child shell
+  run on_forge gitlab '
+gitlab_reviews_awaiting_author() {
+  printf "%s\n" "[{\"iid\":\"128\",\"url\":\"u\",\"branch\":\"feat/x\",\"draft\":false,\"reviewers\":[\"jerrod\",\"blizz\"]}]"
+}
+gitlab_request_review() {
+  printf "requested %s from %s\n" "$(@get "$1" ".pr_number")" "$(@get "$1" ".reviewer")" >&2
+  printf "{}\n"
+}
+forge_hand_back_reviews "{\"token\":\"x\"}"
+'
+  assert_success
+  assert_output --partial "requested 128 from jerrod"
+  assert_output --partial "requested 128 from blizz"
+  assert_output --partial '"iid":"128"'
+}
+
+@test "forge_hand_back_reviews: nothing waiting acts on nobody and prints an empty answer" {
+  run on_forge gitlab '
+gitlab_reviews_awaiting_author() { printf "[]\n"; }
+gitlab_request_review() { printf "should not run\n" >&2; return 1; }
+forge_hand_back_reviews "{\"token\":\"x\"}"
+'
+  assert_success
+  refute_output --partial "should not run"
+}
+
+# ==========================================================================
+# Token resolution
+# ==========================================================================
+
+# Imports the facade with SHELLOPS_FORGE=$1, every token variable cleared and
+# only the VAR=VAL pairs in $3.. set, then runs $2 against it.
+with_tokens() {
+  with_tokens__forge="$1"
+  with_tokens__run="$2"
+  shift 2
+
+  env -u GITLAB_TOKEN -u FORGEJO_TOKEN -u FORGE_PR_TOKEN -u FORGE_ADMIN_TOKEN \
+    SHELLOPS_DIR="$SHELLOPS_DIR" SHELLOPS_FORGE="$with_tokens__forge" "$@" \
+    bash -euo pipefail <<EOF
+source "\$SHELLOPS_DIR/.envrc"
+import "\$SHELLOPS_DIR/lib/forge/api.sh"
+$with_tokens__run
+EOF
+}
+
+@test "forge_resolve_token: the bot token wins over the admin token" {
+  run with_tokens gitlab 'forge_resolve_token' FORGE_PR_TOKEN=bot FORGE_ADMIN_TOKEN=admin
+  assert_success
+  assert_output "bot"
+}
+
+@test "forge_resolve_token: the admin token is the last resort" {
+  run with_tokens gitlab 'forge_resolve_token' FORGE_ADMIN_TOKEN=admin
+  assert_success
+  assert_output "admin"
+}
+
+@test "forge_resolve_token: a missing forge token is not an error" {
+  run with_tokens gitlab 'forge_resolve_token'
+  assert_success
+  assert_output ""
+}
+
+@test "forge_require_token: a token is printed like forge_resolve_token" {
+  run with_tokens gitlab 'forge_require_token' FORGE_PR_TOKEN=bot
+  assert_success
+  assert_output "bot"
+}
+
+@test "forge_require_token: a missing forge token names what would supply one" {
+  run with_tokens gitlab 'forge_require_token'
+  assert_failure
+  assert_output --partial "FORGE_PR_TOKEN"
+  assert_output --partial "FORGE_ADMIN_TOKEN"
+}

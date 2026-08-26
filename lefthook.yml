@@ -28,3 +28,5 @@ pre-push:
       run: cargo test --workspace --no-default-features --manifest-path engine/Cargo.toml
     test-scorecard:
       run: SHELLOPS_DIR="$PWD" PROJ="$PWD" cli/test scorecard --check
+    review-handback:
+      run: SHELLOPS_DIR="$PWD" PROJ="$PWD" cli/request-review --check

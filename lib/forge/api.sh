@@ -103,6 +103,38 @@ forge_pr_token_env_name() {
   printf '%s\n' "FORGE_PR_TOKEN"
 }
 
+:<<'DOC'
+The API token to authenticate with: FORGE_PR_TOKEN, then FORGE_ADMIN_TOKEN.
+Prints nothing when neither is set, leaving the caller to decide whether that
+is fatal.
+
+Usage: forge_resolve_token
+DOC
+forge_resolve_token() {
+  if [ -n "${FORGE_PR_TOKEN:-}" ]; then
+    printf '%s\n' "$FORGE_PR_TOKEN"
+    return 0
+  fi
+
+  printf '%s\n' "${FORGE_ADMIN_TOKEN:-}"
+}
+
+:<<'DOC'
+The API token to authenticate with, failing with the names that would supply one
+when there is none. For a caller that cannot do its work unauthenticated.
+
+Usage: forge_require_token
+DOC
+forge_require_token() {
+  __forge_api__require_token__token="$(forge_resolve_token)"
+  if [ -z "$__forge_api__require_token__token" ]; then
+    error "No forge token. Set $(forge_pr_token_env_name) or $(forge_token_env_name)."
+    return 1
+  fi
+
+  printf '%s\n' "$__forge_api__require_token__token"
+}
+
 # ── Import the active backend ────────────────────────────────────────
 
 import "$SHELLOPS_DIR/lib/forge/base.sh"
@@ -153,6 +185,9 @@ forge_current_review()       { "${__forge_api__BACKEND}_current_review" "$@"; }
 forge_review_labels()        { "${__forge_api__BACKEND}_review_labels" "$@"; }
 forge_comment_is_reply()     { "${__forge_api__BACKEND}_comment_is_reply" "$@"; }
 forge_pushed_range()         { "${__forge_api__BACKEND}_pushed_range" "$@"; }
+forge_request_review()       { "${__forge_api__BACKEND}_request_review" "$@"; }
+forge_reviews_awaiting_author() { "${__forge_api__BACKEND}_reviews_awaiting_author" "$@"; }
+forge_mention()              { "${__forge_api__BACKEND}_mention" "$@"; }
 
 # ── Composites ───────────────────────────────────────────────────────
 #
@@ -227,4 +262,45 @@ forge_comment_authored_body() {
   fi
 
   printf '%s\n' "$__forge_comment_authored_body__body"
+}
+
+:<<'DOC'
+Hands every code review awaiting its author back to the reviewers who asked for
+changes, then prints the records it acted on -- shaped as
+forge_reviews_awaiting_author returns them -- so a caller can report what
+happened without repeating the lookup.
+
+Usage: forge_hand_back_reviews "$review_options"
+DOC
+forge_hand_back_reviews() {
+  __forge_hand_back_reviews__found="$(forge_reviews_awaiting_author "$1")" || return 1
+
+  @foreach __forge_api__hand_back_review "$__forge_hand_back_reviews__found" "$1" || return 1
+
+  printf '%s\n' "$__forge_hand_back_reviews__found"
+}
+
+:<<'DOC'
+Hands one code review back to each reviewer waiting on it. @foreach hands the
+review over as JSON, ready to read.
+
+Usage: __forge_api__hand_back_review "$review" "$options"
+DOC
+__forge_api__hand_back_review() {
+  @foreach __forge_api__request_review_from "$(@get "$1" '.reviewers')" "$1" "$2"
+}
+
+:<<'DOC'
+Requests review on one code review from one reviewer. @foreach hands the
+username over still JSON-encoded, so it is unwrapped before it is used.
+
+Usage: __forge_api__request_review_from '"jerrod"' "$review" "$options"
+DOC
+__forge_api__request_review_from() {
+  __forge_api__request_review_from__options="$(@set "$3" \
+    '.pr_number' "$(@get "$2" '.iid')" \
+    '.reviewer'  "$(@unwrap "$1")"
+  )"
+
+  forge_request_review "$__forge_api__request_review_from__options" >/dev/null
 }

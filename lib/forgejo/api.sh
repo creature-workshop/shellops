@@ -661,3 +661,29 @@ DOC
 forgejo_pushed_range() {
   __forge_base__range "${GITHUB_EVENT_BEFORE:-}" "${GITHUB_SHA:-HEAD}"
 }
+
+: <<'DOC'
+Review hand-back is unimplemented here: Forgejo's review-state semantics are
+unverified against a live host, so these fail rather than guess.
+DOC
+
+forgejo_reviews_awaiting_author() {
+  error "forgejo_reviews_awaiting_author: not implemented on the Forgejo backend."
+  return 1
+}
+
+forgejo_request_review() {
+  error "forgejo_request_review: not implemented on the Forgejo backend."
+  return 1
+}
+
+:<<'DOC'
+A username as a Forgejo mention: the markup that makes Forgejo notify that
+user. Plain markup, not review-state API, so it is not stubbed with the two
+above.
+
+Usage: forgejo_mention "jerrod"   # -> @jerrod
+DOC
+forgejo_mention() {
+  printf '@%s\n' "$1"
+}
