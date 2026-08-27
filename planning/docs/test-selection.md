@@ -92,7 +92,9 @@ ops test files <path>...      Run what would be selected if these files had
                               same resolver chain CI uses.
 ops test plan [paths...]      Dry-run: print the selection (areas → suites →
                               files) without running anything.
-ops test scorecard [--json]   The readiness report (see below).
+ops test scorecard [--json|--check|--markdown]
+                              The readiness report (see below). --markdown is
+                              the short form a comment carries.
 ops test suggest              Walk the repo and propose area updates:
                               unmapped directories that look like areas,
                               and (later) blast-radius candidates from
@@ -341,10 +343,12 @@ instrumentation on every MR.
   sibling/filename derivation, fallback behavior) are minor-version-worthy and
   called out in release notes, because consumers inherit them on submodule
   bump.
-- **Reporting stays light** — a scheduled monthly job posts the scorecard
-  summary (selection ratio, escape count, mapping findings) as an issue
-  comment. No dashboard; a JSON artifact plus an occasional review beats
-  infrastructure at this scale.
+- **Reporting stays light.** The scorecard is read on demand: `ops test
+  scorecard` prints the full report, `--markdown` the short form a comment
+  carries, and every merge request already gets the readiness comment.
+  There is no dashboard and no scheduled digest. When a promotion decision
+  comes up, read the scorecard and the recent escape tickets (OPS-256) —
+  that is the whole process.
 
 ## Runbooks
 

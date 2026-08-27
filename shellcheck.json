@@ -35,6 +35,7 @@
     "lib/testing/metrics/aggregate.sh",
     "lib/testing/metrics/display.sh",
     "lib/testing/scorecard/api.sh",
+    "lib/testing/scorecard/summary.sh",
     "lib/labels/apply.sh",
     "lib/rust/api.sh",
     "lib/string/api.sh",

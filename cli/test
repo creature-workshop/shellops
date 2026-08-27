@@ -6,7 +6,7 @@ PROJ="${PROJ:-$SHELLOPS_DIR}"
 export PROJ
 
 import \
-  "$SHELLOPS_DIR/lib/testing/scorecard/api.sh" \
+  "$SHELLOPS_DIR/lib/testing/scorecard/summary.sh" \
   "$SHELLOPS_DIR/lib/testing/frameworks/bats/bats.runner.op.sh" \
   "$SHELLOPS_DIR/lib/testing/frameworks/cargo/cargo.runner.op.sh"
 
@@ -16,7 +16,7 @@ The front door for everything a human or pipeline does with tests.
 Usage: ops test <verb> [args...]
 
 Verbs:
-  scorecard [--json|--check]
+  scorecard [--json|--check|--markdown]
                        The readiness report: mapping health (unmapped paths,
                        missing area paths, dead test entries, orphan tests),
                        per-area rows, and the rollout numbers aggregated from
@@ -24,6 +24,7 @@ Verbs:
                        the machine-readable form CI and the promotion gates
                        consume. --check renders the report and exits non-zero
                        when the mapping is incomplete, for use as a CI gate.
+                       --markdown emits the short summary a comment carries.
 
 Environment:
   TESTING_METRICS_DIR  Where per-run metrics records are read from and written
@@ -55,9 +56,11 @@ main() {
 cmd_scorecard() {
   __cmd_scorecard__json=false
   __cmd_scorecard__check=false
+  __cmd_scorecard__markdown=false
   case "${1:-}" in
     --json) __cmd_scorecard__json=true ;;
     --check) __cmd_scorecard__check=true ;;
+    --markdown) __cmd_scorecard__markdown=true ;;
     '') ;;
     *)
       log "ops test scorecard: unknown option '$1'"
@@ -72,14 +75,19 @@ cmd_scorecard() {
   fi
 
   __cmd_scorecard__report="$(testing_scorecard)" || exit 1
-  if [ "$__cmd_scorecard__json" = "true" ]; then
+  if @is_true "$__cmd_scorecard__json"; then
     printf '%s\n' "$__cmd_scorecard__report"
+    return 0
+  fi
+
+  if @is_true "$__cmd_scorecard__markdown"; then
+    testing_scorecard_summary "$__cmd_scorecard__report"
     return 0
   fi
 
   testing_scorecard_render "$__cmd_scorecard__report"
 
-  if [ "$__cmd_scorecard__check" = "true" ]; then
+  if @is_true "$__cmd_scorecard__check"; then
     cmd_scorecard_gate "$__cmd_scorecard__report"
   fi
 }
@@ -93,10 +101,10 @@ been rendered, so the gaps are in the log above.
   $1  The scorecard report (from testing_scorecard)
 DOC
 cmd_scorecard_gate() {
-  if [ "$(@get "$1" '.configured' 'false')" != "true" ]; then
+  if ! @is_true "$(@get "$1" '.configured' 'false')"; then
     return 0
   fi
-  if [ "$(@get "$1" '.summary.ready' 'false')" = "true" ]; then
+  if @is_true "$(@get "$1" '.summary.ready' 'false')"; then
     return 0
   fi
   log "ops test scorecard: mapping incomplete -- see gaps above."
