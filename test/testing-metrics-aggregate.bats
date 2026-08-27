@@ -1,0 +1,161 @@
+#!/usr/bin/env bats
+
+# Reading a directory of records and rolling them up
+# (lib/testing/metrics/aggregate.sh). Records and rollup are the two halves of
+# the one aggregation job -- what was absorbed, and what it sums to -- so they
+# share this file the way they share that module.
+
+setup() {
+  load helpers/setup.bash
+
+  import "$SHELLOPS_DIR/lib/testing/metrics/fixtures.sh"
+
+  TEST_TMP="$(mktemp -d)"
+  export TEST_TMP
+  export TESTING_METRICS_DIR="$TEST_TMP/metrics"
+}
+
+teardown() {
+  rm -rf "${TEST_TMP:-}"
+  return 0
+}
+
+# The fixtures, bound to this harness's metrics directory.
+write_record() {
+  testing_metrics_fixture_record "$TESTING_METRICS_DIR" "$@"
+}
+
+stage_record() {
+  testing_metrics_fixture_staged_record "$TESTING_METRICS_DIR" "$@"
+}
+
+# jq over what the module read back, and over the rollup of it: both run in the
+# test's own shell, where the module is imported.
+records_field() {
+  testing_metrics_records | jq -c "$1"
+}
+
+rollup_field() {
+  testing_metrics_rollup "$(testing_metrics_records)" | jq -c "$1"
+}
+
+rollup_no_records() {
+  testing_metrics_rollup "$(@arr)" | jq -c '{runs, selection_ratio, top_reason}'
+}
+
+@test "records: an absent directory yields no records" {
+  run testing_metrics_records
+  assert_success
+  assert_output '[]'
+}
+
+@test "records: reads the records it wrote" {
+  write_record selected impacted_areas 3 40 12 passed
+
+  run records_field 'map(.selection.reason)'
+  assert_success
+  assert_output '["impacted_areas"]'
+}
+
+@test "records: a file the schema rejects is skipped, not absorbed" {
+  stage_record one selected impacted_areas 3 40 12
+  printf '%s\n' '{"run":{}}' > "$TESTING_METRICS_DIR/20260816T120000Z-bad.json"
+
+  run --separate-stderr records_field 'length'
+  assert_success
+  assert_output '1'
+}
+
+@test "records: a file that does not parse at all is skipped, not absorbed" {
+  stage_record one selected impacted_areas 3 40 12
+  printf '%s\n' 'not json {' > "$TESTING_METRICS_DIR/20260816T120000Z-broken.json"
+
+  run --separate-stderr records_field 'length'
+  assert_success
+  assert_output '1'
+}
+
+@test "records: come back in name order, so staging order cannot reorder runs" {
+  stage_record b-second selected impacted_areas 4 40 30
+  stage_record a-first full_suite no_labels 40 40 100
+
+  run records_field 'map(.run.id)'
+  assert_success
+  assert_output '["a-first","b-second"]'
+}
+
+@test "rollup: a run that selected nothing counts as a run, not in the ratio" {
+  stage_record nothing none no_impacted_tests 0 40 1
+
+  run rollup_field '{runs, selection_ratio}'
+  assert_success
+  assert_output '{"runs":1,"selection_ratio":null}'
+}
+
+@test "rollup: counts runs by the mode they ran in" {
+  stage_record narrow selected impacted_areas 4 40 30
+  stage_record wide full_suite no_labels 40 40 100
+
+  run rollup_field '{runs, selected_runs, full_suite_runs}'
+  assert_success
+  assert_output '{"runs":2,"selected_runs":1,"full_suite_runs":1}'
+}
+
+@test "rollup: the selection ratio covers only the narrowed runs" {
+  stage_record narrow selected impacted_areas 4 40 30
+  stage_record wide full_suite no_labels 40 40 100
+
+  run rollup_field '{selected_tests, selectable_tests, selection_ratio}'
+  assert_success
+  assert_output '{"selected_tests":4,"selectable_tests":40,"selection_ratio":0.1}'
+}
+
+@test "rollup: with no narrowed run the ratio is unmeasured, not zero" {
+  stage_record wide full_suite no_labels 40 40 100
+
+  run rollup_field '.selection_ratio'
+  assert_success
+  assert_output 'null'
+}
+
+@test "rollup: time saved is measured against the full-suite runs" {
+  stage_record narrow selected impacted_areas 4 40 30
+  stage_record wide full_suite no_labels 40 40 100
+
+  run rollup_field '{full_suite_baseline_seconds, seconds_saved}'
+  assert_success
+  assert_output '{"full_suite_baseline_seconds":100,"seconds_saved":70}'
+}
+
+@test "rollup: with no full-suite baseline time saved is unmeasured" {
+  stage_record narrow selected impacted_areas 4 40 30
+
+  run rollup_field '.seconds_saved'
+  assert_success
+  assert_output 'null'
+}
+
+@test "rollup: a narrowed run slower than the baseline saves nothing, not negative time" {
+  stage_record narrow selected impacted_areas 4 40 120
+  stage_record wide full_suite no_labels 40 40 100
+
+  run rollup_field '.seconds_saved'
+  assert_success
+  assert_output '0'
+}
+
+@test "rollup: reports the decision the most runs reached" {
+  stage_record wide-one full_suite no_labels 40 40 100
+  stage_record wide-two full_suite no_labels 40 40 100 failed
+  stage_record narrow selected impacted_areas 4 40 30
+
+  run rollup_field '{top_reason, failed_runs}'
+  assert_success
+  assert_output '{"top_reason":{"reason":"no_labels","runs":2},"failed_runs":1}'
+}
+
+@test "rollup: no records at all is a zeroed but well-formed block" {
+  run rollup_no_records
+  assert_success
+  assert_output '{"runs":0,"selection_ratio":null,"top_reason":null}'
+}

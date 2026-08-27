@@ -266,6 +266,17 @@ DOC
 }
 
 :<<'DOC'
+Construct the struct null -- the "no value" a record carries on purpose, as
+distinct from a field left out. Owned here for the same reason @true/@false
+are: a hand-written printf 'null' is a struct scalar spelled by hand.
+
+Usage: @null
+DOC
+@null() {
+  printf 'null\n'
+}
+
+:<<'DOC'
 Succeeds when <value> is the struct boolean true.
 
 Only that spelling matches. Shell-truthy stand-ins (1, yes, TRUE) fail, as do

@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/kernelle-soft/shellops/schema/testing-metrics.schema.json",
+  "title": "Testing metrics record",
+  "description": "One test run's selection record: what the run was allowed to select, what it actually ran, and how long that took. Written per run into the metrics directory and aggregated into the scorecard's rollout block.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["run", "selection", "suites"],
+  "$defs": {
+    "count": {
+      "anyOf": [{ "type": "integer", "minimum": 0 }, { "type": "null" }],
+      "description": "A test-file count, or null for a suite whose runner has no file-level layout (a cargo suite counts packages, not files), where a file count would be a fiction."
+    },
+    "status": {
+      "enum": ["passed", "failed"],
+      "description": "Whether everything the run dispatched succeeded."
+    },
+    "suite": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["suite", "runner", "selected", "total", "duration_seconds", "status"],
+      "description": "One suite's share of the run.",
+      "properties": {
+        "suite": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The suite name as the testing config spells it."
+        },
+        "runner": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The runner that executed the suite."
+        },
+        "selected": { "$ref": "#/$defs/count" },
+        "total": { "$ref": "#/$defs/count" },
+        "duration_seconds": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Wall-clock seconds this suite's run took."
+        },
+        "status": { "$ref": "#/$defs/status" },
+        "tests": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "The test files selection narrowed the run to, repo-relative. Present only when the run narrowed: a full-suite run selected everything, so listing it says nothing. This is the field an escape check joins a failing test against."
+        }
+      }
+    }
+  },
+  "properties": {
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "started_at", "duration_seconds", "status", "dispatch"],
+      "description": "The run itself and the forge context it happened in.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Identifier unique among concurrent runs (the CI job id, or the process id locally). Also distinguishes two records written in the same second."
+        },
+        "started_at": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+          "description": "When the run started, UTC."
+        },
+        "duration_seconds": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Wall-clock seconds from selection to the last suite finishing."
+        },
+        "status": { "$ref": "#/$defs/status" },
+        "dispatch": {
+          "type": "boolean",
+          "description": "Whether label-driven dispatch was enabled for the run. False records are the shadow evidence: selection was computed and measured without gating anything."
+        },
+        "review": {
+          "type": ["string", "null"],
+          "description": "The code review this run belongs to, or null outside review CI."
+        },
+        "commit": {
+          "type": ["string", "null"],
+          "description": "The commit the run tested, or null when the run is not in CI."
+        },
+        "pipeline": {
+          "type": ["string", "null"],
+          "description": "The pipeline the run belongs to, or null when the run is not in CI. Joins the record to the full-suite results an escape check reads."
+        }
+      }
+    },
+    "selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "reason", "areas", "selected", "total"],
+      "description": "What the run decided to run, and why.",
+      "properties": {
+        "mode": {
+          "enum": ["selected", "full_suite", "none"],
+          "description": "Whether selection narrowed the run, widened it to everything, or found nothing to run."
+        },
+        "reason": {
+          "enum": [
+            "no_config",
+            "forced",
+            "config_changed",
+            "no_labels",
+            "mapping_drift",
+            "full_suite_area",
+            "net_new_with_edits",
+            "net_new_unclaimed",
+            "area_new_without_new_files",
+            "net_new",
+            "impacted_areas",
+            "no_impacted_tests"
+          ],
+          "description": "The decision that produced the mode. Every widening reason is its own value, so a run that could have been narrow but was not is attributable rather than merely counted."
+        },
+        "areas": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "The area names selection was asked to cover."
+        },
+        "selected": { "$ref": "#/$defs/count" },
+        "total": { "$ref": "#/$defs/count" }
+      }
+    },
+    "suites": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/suite" },
+      "description": "Per-suite breakdown, in dispatch order. Empty when the run dispatched nothing."
+    }
+  }
+}

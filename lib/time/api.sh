@@ -34,6 +34,27 @@ time_get_date() {
     '.timezone' "UTC"
 }
 
+:<<'DOC'
+Returns the current UTC time as an ISO-8601 second-precision timestamp
+(2026-08-16T22:03:01Z) -- the machine-readable sibling of time_get_date, for a
+value another program reads rather than a human.
+
+Usage: stamp="$(time_utc_timestamp)"
+DOC
+time_utc_timestamp() {
+  date -u +%Y-%m-%dT%H:%M:%SZ
+}
+
+:<<'DOC'
+Returns the current time as whole seconds since the epoch, for measuring an
+elapsed duration by subtraction.
+
+Usage: started="$(time_epoch_seconds)"
+DOC
+time_epoch_seconds() {
+  date -u +%s
+}
+
 __time__day_suffix() {
   __time__day_suffix__day="$1"
 

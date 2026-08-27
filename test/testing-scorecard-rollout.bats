@@ -1,0 +1,123 @@
+#!/usr/bin/env bats
+
+# The scorecard's rollout block: the numbers aggregated from the per-run metrics
+# records, and how the report renders them. The mapping half is covered by
+# test/testing-scorecard.bats.
+
+setup() {
+  load helpers/setup.bash
+
+  import "$SHELLOPS_DIR/lib/testing/scorecard/api.sh"
+
+  testing_adapter_registered shellspec || testing_register_adapter shellspec
+
+  TEST_TMP="$(mktemp -d)"
+  export TEST_TMP
+  export TESTING_METRICS_DIR="$TEST_TMP/metrics"
+}
+
+teardown() {
+  rm -rf "${TEST_TMP:-}" "${TEST_PROJ:-}"
+  return 0
+}
+
+shellspec_run_selected() { :; }
+shellspec_run_all() { :; }
+shellspec_suite_defaults() { echo '{}'; }
+shellspec_suite_schema() {
+  printf '%s' '{
+    "type": "object",
+    "required": ["runner"],
+    "properties": {
+      "runner": { "const": "shellspec" },
+      "root": { "type": "string" },
+      "glob": { "type": "string" }
+    },
+    "additionalProperties": false
+  }'
+}
+
+# A repo whose mapping is complete: one code area with its test attached, plus an
+# inert area for the manifest itself, so nothing in the mapping half of the
+# report can be mistaken for a rollout finding.
+make_mapped_proj() {
+  TEST_PROJ="$(mktemp -d)"
+  export PROJ="$TEST_PROJ"
+  mkdir -p "$TEST_PROJ/lib" "$TEST_PROJ/spec"
+  touch "$TEST_PROJ/lib/covered.sh" "$TEST_PROJ/spec/covered.spec"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": {
+  "suites": { "unit": { "runner": "shellspec", "root": "spec", "glob": "*.spec" } },
+  "areas": {
+    "lib": { "source": "lib", "tests": { "unit": ["spec/covered.spec"] } },
+    "manifest": { "source": "manifest.json", "tests": {} } } } }
+JSON
+}
+
+#   $1 name  $2 mode  $3 reason  $4 selected  $5 total  $6 run seconds
+stage_record() {
+  mkdir -p "$TESTING_METRICS_DIR"
+  @obj \
+    '.run' "$(@obj \
+      '.id' "$(@wrap "$1")" \
+      '.started_at' "$(@wrap 2026-08-16T12:00:00Z)" \
+      '.duration_seconds' "$6" \
+      '.status' passed \
+      '.dispatch' "$(@false)"
+    )" \
+    '.selection' "$(@obj \
+      '.mode' "$2" \
+      '.reason' "$3" \
+      '.areas' "$(@arr lib)" \
+      '.selected' "$4" \
+      '.total' "$5"
+    )" \
+    '.suites' "$(@arr)" \
+    > "$TESTING_METRICS_DIR/20260816T120000Z-$1.json"
+}
+
+scorecard_field() {
+  testing_scorecard | jq -c "$1"
+}
+
+# ==========================================================================
+# the report's rollout block
+# ==========================================================================
+
+@test "scorecard: a repo with no recorded run carries no rollout block" {
+  make_mapped_proj
+
+  run scorecard_field 'has("rollout")'
+  assert_success
+  assert_output 'false'
+}
+
+@test "scorecard: recorded runs become the rollout block" {
+  make_mapped_proj
+  stage_record narrow selected impacted_areas 4 40 30
+  stage_record wide full_suite no_labels 40 40 100
+
+  run scorecard_field '.rollout | {runs, selection_ratio, seconds_saved}'
+  assert_success
+  assert_output '{"runs":2,"selection_ratio":0.1,"seconds_saved":70}'
+}
+
+@test "scorecard render: the rollout is reported alongside the gaps" {
+  make_mapped_proj
+  stage_record narrow selected impacted_areas 4 40 30
+  stage_record wide full_suite no_labels 40 40 100
+
+  run testing_scorecard_render "$(testing_scorecard)"
+  assert_success
+  assert_output --partial "rollout (2 runs: 1 selected, 1 full suite):"
+  assert_output --partial "selection ratio: 10.0%"
+  assert_output --partial "time saved: 1m"
+}
+
+@test "scorecard render: with no records the rollout says so rather than zero" {
+  make_mapped_proj
+
+  run testing_scorecard_render "$(testing_scorecard)"
+  assert_success
+  assert_output --partial "rollout: no runs recorded yet"
+}

@@ -1,5 +1,12 @@
 #!/bin/sh
 
+import \
+  "$SHELLOPS_DIR/lib/testing/resolver.sh" \
+  "$SHELLOPS_DIR/lib/testing/adapter.sh" \
+  "$SHELLOPS_DIR/lib/testing/metrics/api.sh" \
+  "$SHELLOPS_DIR/lib/areas/api.sh" \
+  "$SHELLOPS_DIR/lib/git/api.sh"
+
 :<<'DOC'
 Readiness reporting for impact-based test selection.
 
@@ -17,6 +24,11 @@ plus per-area rows (paths, per-suite test counts, flags) and a summary whose
 .ready flag is the phase-1 entry criterion: every tracked path mapped, no dead
 references, no orphans.
 
+Mapping health answers "is selection safe to switch on?". The rollout block
+answers "was it worth switching on?", summed from the per-run metrics records
+(lib/testing/metrics/api.sh). No records, no block: leaving it out entirely
+keeps "never measured" from reading as "measured zero".
+
 Consumers (testing_scorecard is the struct, testing_scorecard_render the
 human view):
 
@@ -30,12 +42,6 @@ human view):
   README render   `--json` feeds the badge / SVG card renderer (OPS-266); the
                   coverage rows below are what make that worth rendering.
 DOC
-
-import \
-  "$SHELLOPS_DIR/lib/testing/resolver.sh" \
-  "$SHELLOPS_DIR/lib/testing/adapter.sh" \
-  "$SHELLOPS_DIR/lib/areas/api.sh" \
-  "$SHELLOPS_DIR/lib/git/api.sh"
 
 __scorecard__UNMAPPED="$SHELLOPS_DIR/lib/testing/scorecard/unmapped_files.jq"
 __scorecard__AREA_ROWS="$SHELLOPS_DIR/lib/testing/scorecard/area_rows.jq"
@@ -180,13 +186,31 @@ testing_scorecard() {
   )"
   __scorecard__rows="$(__scorecard__area_rows "$__scorecard__attached")"
 
-  __scorecard__report \
+  __scorecard__with_rollout "$(__scorecard__report \
     "$__scorecard__rows" \
     "$__scorecard__gaps_block" \
     "$(__scorecard__summary \
       "$__scorecard__rows" \
       "$__scorecard__gaps_block"
     )"
+  )"
+}
+
+:<<'DOC'
+The report with its rollout block, when any run has been recorded; the report
+unchanged when none has.
+
+args:
+  $1  The report
+DOC
+__scorecard__with_rollout() {
+  __scorecard__with_rollout__records="$(testing_metrics_records)"
+  if [ "$(@len "$__scorecard__with_rollout__records")" -eq 0 ]; then
+    printf '%s\n' "$1"
+    return 0
+  fi
+
+  @set "$1" '.rollout' "$(testing_metrics_rollup "$__scorecard__with_rollout__records")"
 }
 
 :<<'DOC'
@@ -214,6 +238,7 @@ testing_scorecard_render() {
   @foreach __scorecard__render_dead "$(@get "$1" '.gaps.dead_tests')"
   @foreach __scorecard__render_orphans "$(@entries "$(@get "$1" '.gaps.orphans')")"
   log ""
+  __scorecard__render_rollout "$(@get "$1" '.rollout' "$(@obj)")"
   if [ "$(@get "$1" '.summary.ready' 'false')" = "true" ]; then
     log "ready: yes"
   else
@@ -649,6 +674,35 @@ __scorecard__render_unmapped() {
     "$(@get "$1" '.top_level' "$(@obj)")"
   )"
   log "  unmapped files ($__scorecard__render_unmapped__count): $__scorecard__render_unmapped__tops"
+}
+
+:<<'DOC'
+The rollout block as the lines the report shows.
+
+args:
+  $1  The rollout block ({} when absent)
+
+Example:
+  rollout: no runs recorded yet
+
+  rollout (2 runs: 1 selected, 1 full suite):
+    selection ratio: 10.0%
+    time saved: 1m
+DOC
+__scorecard__render_rollout() {
+  if [ "$(@len "$1")" -eq 0 ]; then
+    log "rollout: no runs recorded yet"
+    log ""
+    return 0
+  fi
+
+  log "rollout ($(@get "$1" '.runs') runs: $(@get "$1" '.selected_runs') selected, $(@get "$1" '.full_suite_runs') full suite):"
+  log "  selection ratio: $(testing_metrics_ratio_display \
+    "$(@get "$1" '.selected_tests')" \
+    "$(@get "$1" '.selectable_tests')"
+  )"
+  log "  time saved: $(testing_metrics_minutes_display "$(@get "$1" '.seconds_saved')")"
+  log ""
 }
 
 :<<'DOC'
