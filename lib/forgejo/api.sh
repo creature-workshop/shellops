@@ -14,7 +14,8 @@ import \
   "$SHELLOPS_DIR/lib/http/api.sh" \
   "$SHELLOPS_DIR/lib/markdown/api.sh" \
   "$SHELLOPS_DIR/lib/string/api.sh" \
-  "$SHELLOPS_DIR/lib/git/api.sh"
+  "$SHELLOPS_DIR/lib/git/api.sh" \
+  "$SHELLOPS_DIR/lib/forgejo/review_merge_command.sh"
 
 __forgejo_api__BASE="${FORGEJO_API_BASE:-https://creature-workshop.kernelle-soft.com}"
 __forgejo_api__RELEASE_ENDPOINT="/api/v1/repos/:owner:/:repo:/releases"

@@ -9,6 +9,7 @@ DOC
 import "$SHELLOPS_DIR/lib/manifest/api.sh"
 import "$SHELLOPS_DIR/lib/http/api.sh"
 import "$SHELLOPS_DIR/lib/string/api.sh"
+import "$SHELLOPS_DIR/lib/github/review_merge_command.sh"
 
 __github_api__BASE="https://api.github.com"
 __github_api__UPLOAD_BASE="https://uploads.github.com"
