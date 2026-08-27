@@ -58,7 +58,8 @@
             "unit": [
               "test/forge.api.bats",
               "test/forge.managed-comment.bats",
-              "test/review-handback.bats"
+              "test/review-handback.bats",
+              "test/forge-command-class.bats"
             ]
           }
         },
@@ -78,7 +79,8 @@
           "full_suite": true,
           "tests": {
             "unit": [
-              "test/git.api.bats"
+              "test/git.api.bats",
+              "test/git-push-class.bats"
             ]
           }
         },
@@ -358,25 +360,82 @@
     },
     "repo": {
       "areas": {
-        "forgejo": { "source": ".forgejo", "tests": {} },
-        "scripts": { "source": ".scripts", "tests": {} },
-        "envrc": { "source": ".envrc", "tests": {} },
-        "gitignore": { "source": ".gitignore", "tests": {} },
-        "gitmodules": { "source": ".gitmodules", "tests": {} },
-        "graphqlrc": { "source": ".graphqlrc", "tests": {} },
-        "shellcheckrc": { "source": ".shellcheckrc", "tests": {} },
-        "version": { "source": ".version", "tests": {} },
-        "readme": { "source": "README.md", "tests": {} },
-        "action": { "source": "action", "tests": {} },
-        "init": { "source": "init", "tests": {} },
-        "ops": { "source": "ops", "tests": {} },
-        "ops-lock": { "source": "ops.lock", "tests": {} },
-        "lefthook": { "source": "lefthook.yml", "tests": {} },
-        "lint": { "source": "lint.json", "tests": {} },
-        "manifest": { "source": "manifest.json", "tests": {} },
-        "renovate": { "source": "renovate.json", "tests": {} },
-        "shellcheck": { "source": "shellcheck.json", "tests": {} },
-        "testmap": { "source": "testmap.json", "tests": {} }
+        "forgejo": {
+          "source": ".forgejo",
+          "tests": {}
+        },
+        "scripts": {
+          "source": ".scripts",
+          "tests": {}
+        },
+        "envrc": {
+          "source": ".envrc",
+          "tests": {}
+        },
+        "gitignore": {
+          "source": ".gitignore",
+          "tests": {}
+        },
+        "gitmodules": {
+          "source": ".gitmodules",
+          "tests": {}
+        },
+        "graphqlrc": {
+          "source": ".graphqlrc",
+          "tests": {}
+        },
+        "shellcheckrc": {
+          "source": ".shellcheckrc",
+          "tests": {}
+        },
+        "version": {
+          "source": ".version",
+          "tests": {}
+        },
+        "readme": {
+          "source": "README.md",
+          "tests": {}
+        },
+        "action": {
+          "source": "action",
+          "tests": {}
+        },
+        "init": {
+          "source": "init",
+          "tests": {}
+        },
+        "ops": {
+          "source": "ops",
+          "tests": {}
+        },
+        "ops-lock": {
+          "source": "ops.lock",
+          "tests": {}
+        },
+        "lefthook": {
+          "source": "lefthook.yml",
+          "tests": {}
+        },
+        "lint": {
+          "source": "lint.json",
+          "tests": {}
+        },
+        "manifest": {
+          "source": "manifest.json",
+          "tests": {}
+        },
+        "renovate": {
+          "source": "renovate.json",
+          "tests": {}
+        },
+        "shellcheck": {
+          "source": "shellcheck.json",
+          "tests": {}
+        },
+        "testmap": {
+          "source": "testmap.json",
+          "tests": {}
+        }
       }
     },
     "testing-infra": {
