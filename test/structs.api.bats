@@ -330,6 +330,51 @@ setup() {
 }
 
 # ==========================================================================
+# @patch
+# ==========================================================================
+
+@test "@patch: a supplied value is written" {
+  run @patch '{}' '.name' "alice"
+  assert_success
+  assert_equal "$(@get "$output" '.name')" "alice"
+}
+
+@test "@patch: an omitted value is not written as empty" {
+  run @patch '{}' '.name' ""
+  assert_success
+  assert_equal "$(jq -c '.' <<< "$output")" '{}'
+}
+
+@test "@patch: an omitted value leaves the field as it was" {
+  run @patch '{"name":"alice"}' '.name' ""
+  assert_success
+  assert_equal "$(@get "$output" '.name')" "alice"
+}
+
+@test "@patch: each pair is judged on its own" {
+  run @patch '{}' '.name' "alice" '.nick' "" '.age' '25'
+  assert_success
+  assert_equal "$(jq -c '.' <<< "$output")" '{"name":"alice","age":25}'
+}
+
+@test "@patch: no pairs at all is the struct unchanged" {
+  run @patch '{"name":"alice"}'
+  assert_success
+  assert_equal "$(jq -c '.' <<< "$output")" '{"name":"alice"}'
+}
+
+@test "@patch: a JSON value is set as JSON, not as a string" {
+  run @patch '{}' '.tags' '["a","b"]'
+  assert_success
+  assert_equal "$(jq -c '.tags' <<< "$output")" '["a","b"]'
+}
+
+@test "@patch: it inherits @set's type guard" {
+  run @patch '"hello"' '.name' "fail"
+  assert_failure
+}
+
+# ==========================================================================
 # @push
 # ==========================================================================
 
@@ -438,7 +483,7 @@ setup() {
 }
 
 # ==========================================================================
-# @true / @false / @succeeds
+# @true / @false / @null / @succeeds
 # ==========================================================================
 
 @test "@true / @false: the struct booleans" {
@@ -449,6 +494,16 @@ setup() {
 @test "@true / @false: structs reads them back as booleans" {
   assert_equal "$(@typeof "$(@true)")" 'boolean'
   assert_equal "$(@typeof "$(@false)")" 'boolean'
+}
+
+@test "@null: the struct null, read back as one" {
+  assert_equal "$(@null)" 'null'
+  assert_equal "$(@typeof "$(@null)")" 'null'
+}
+
+@test "@null: a value @defined refuses" {
+  run @defined "$(@null)"
+  assert_failure
 }
 
 @test "@is_true: the struct true succeeds" {

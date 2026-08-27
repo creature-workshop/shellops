@@ -57,7 +57,8 @@
           "tests": {
             "unit": [
               "test/forge.api.bats",
-              "test/forge.managed-comment.bats"
+              "test/forge.managed-comment.bats",
+              "test/review-handback.bats"
             ]
           }
         },
@@ -67,7 +68,8 @@
           "tests": {
             "unit": [
               "test/forgejo.api.bats",
-              "test/forge.api.bats"
+              "test/forge.api.bats",
+              "test/review-handback.bats"
             ]
           }
         },
@@ -86,7 +88,8 @@
           "tests": {
             "unit": [
               "test/gitlab.api.bats",
-              "test/forge.api.bats"
+              "test/forge.api.bats",
+              "test/review-handback.bats"
             ]
           }
         },
@@ -224,6 +227,10 @@
               "test/testing-bats-framework.bats",
               "test/testing-cargo-framework.bats",
               "test/testing-dispatch.bats",
+              "test/testing-metrics-aggregate.bats",
+              "test/testing-metrics-display.bats",
+              "test/testing-metrics-emit.bats",
+              "test/testing-metrics-location.bats",
               "test/testing-path-coverage.bats",
               "test/testing-path-globs.bats",
               "test/testing-path-names.bats",
@@ -235,6 +242,7 @@
               "test/testing-resolver-tests-for-areas.bats",
               "test/testing-resolver-unmapped.bats",
               "test/testing-scorecard.bats",
+              "test/testing-scorecard-rollout.bats",
               "test/testing-suite-schema.bats",
               "test/testmap-full-suite.bats"
             ]
@@ -303,6 +311,7 @@
           "test/install.bats",
           "test/plan-version.bats",
           "test/pr-hygiene.bats",
+          "test/request-review.bats",
           "test/shellcheck-cli.bats"
         ]
       }
@@ -316,7 +325,8 @@
           "test/triage.bats",
           "test/linear-sync-refs.bats",
           "test/linear-close-mentioned-issues.bats",
-          "test/govern-suggest-version.bats"
+          "test/govern-suggest-version.bats",
+          "test/cargo-sync-version.bats"
         ]
       }
     },
@@ -324,7 +334,8 @@
       "source": "schema",
       "tests": {
         "unit": [
-          "test/manifest-schema.bats"
+          "test/manifest-schema.bats",
+          "test/testing-metrics-emit.bats"
         ]
       }
     },

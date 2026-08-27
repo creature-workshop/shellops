@@ -1,6 +1,7 @@
 {
   "include": [
     "cli/apply-labels",
+    "cli/request-review",
     "lib/areas/api.sh",
     "lib/assert_exists.func.sh",
     "lib/time/api.sh",
@@ -24,6 +25,14 @@
     "lib/releases/api.sh",
     "lib/markdown/api.sh",
     "lib/testing/dispatch.sh",
+    "lib/testing/metrics/api.sh",
+    "lib/testing/metrics/schema.sh",
+    "lib/testing/metrics/location.sh",
+    "lib/testing/metrics/observation.sh",
+    "lib/testing/metrics/record.sh",
+    "lib/testing/metrics/aggregate.sh",
+    "lib/testing/metrics/display.sh",
+    "lib/testing/scorecard/api.sh",
     "lib/labels/apply.sh",
     "lib/rust/api.sh",
     "lib/string/api.sh",

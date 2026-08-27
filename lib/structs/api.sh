@@ -266,6 +266,17 @@ DOC
 }
 
 :<<'DOC'
+Construct the struct null -- the "no value" a record carries on purpose, as
+distinct from a field left out. Owned here for the same reason @true/@false
+are: a hand-written printf 'null' is a struct scalar spelled by hand.
+
+Usage: @null
+DOC
+@null() {
+  printf 'null\n'
+}
+
+:<<'DOC'
 Succeeds when <value> is the struct boolean true.
 
 Only that spelling matches. Shell-truthy stand-ins (1, yes, TRUE) fail, as do
@@ -365,6 +376,30 @@ DOC
   fi
 
   printf '%s\n' "$__structs__set__json" | jq "$@" "$__structs__set__filter"
+}
+
+:<<'DOC'
+Variadic setter with PATCH semantics: a supplied value is written, an omitted
+one leaves the target's field as it was.
+
+Shell has no way to pass "absent" apart from empty, since an unset variable
+expands to "", so an empty value is read as omitted rather than written. Values
+are independent, so a pair cannot read one an earlier pair set.
+
+Usage: @patch "$struct" '.<path1>' "val1" '.<path2>' "val2" ...
+DOC
+@patch() {
+  __structs__patch__json="$1"
+  shift
+
+  while [ "$#" -ge 2 ]; do
+    if [ -n "$2" ]; then
+      __structs__patch__json="$(@set "$__structs__patch__json" "$1" "$2")" || return 1
+    fi
+    shift 2
+  done
+
+  printf '%s\n' "$__structs__patch__json"
 }
 
 :<<'DOC'

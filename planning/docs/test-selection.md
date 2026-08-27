@@ -115,9 +115,10 @@ same rules.
 - **Per-area rows** — for every area: its paths, suites/framework, test
   count, coverage threshold vs actual, coverage mode (branch vs line), and
   flags (`full_suite` tag, inert).
-- **Rollout metrics** — once shadow data exists: selection ratio, wall-time
-  saved, and would-be-escape / escape counts (joined from the per-run
-  metrics artifact `ops test` emits).
+- **Rollout metrics** — the numbers aggregated from the per-run metrics
+  records below: how many runs, how narrow the narrowed ones were, and the
+  wall clock that bought. Escape counts join them once shadow-mode escape
+  detection records any.
 
 Render targets: a human table on the terminal, `--json` for the
 machine-readable artifact the promotion gates and CI reference, and a
@@ -127,6 +128,37 @@ when the mapping drifts. The mapping-health core is pure read-only over the
 manifest and tree — no CI behavior change — so it lands *first*, and
 immediately sizes the real unmapped gap on shellops; the coverage and
 rollout rows fill in as those sources come online.
+
+## Per-run metrics: the evidence selection is judged on
+
+Selection is a bet that running fewer tests keeps finding the same failures,
+and a job log settles nothing. So every dispatched run writes one small JSON
+record — `schema/testing-metrics.schema.json` — into
+`.ops/testing-metrics/` (`TESTING_METRICS_DIR` moves it), named for when the run
+started and which run it was:
+
+- **the decision** — `selected`, `full_suite`, or `none`, with the *reason*
+  as a distinct value per path (`no_labels`, `mapping_drift`,
+  `full_suite_area`, `net_new`, ...), so a run that could have been narrow
+  but was not is attributable rather than merely counted;
+- **the areas** selection was asked to cover, and the selected-of-total test
+  counts per suite and for the run;
+- **the durations and outcome**, per suite and for the run;
+- **the selected test files**, for a run that narrowed — the field an escape
+  check joins a failing test against;
+- **whether label-driven dispatch was on**, which is what makes a record
+  written before cutover meaningful.
+
+Records are written whether or not `testing.dispatch` is enabled, because the
+evidence has to exist before the decision to gate on selection rather than
+after it: a phase-1 promotion gate reads a history that phase 0 already
+accumulated. Writing one can never fail a run — an unwritable directory is a
+warning.
+
+MR pipelines keep the directory as a job artifact, so a record outlives the
+job that wrote it. The scorecard's rollout block aggregates whatever records
+the directory holds, which is how the same instrument answers both readiness
+questions.
 
 ## Build order
 
@@ -160,19 +192,20 @@ The `testing` block lands in the shellops manifest; `labels/apply` reconciles
 Watch passively: do the applied labels match what a reviewer would assign by
 hand? Does the reconciler flap (add/remove churn across pushes)?
 
-**Gate to phase 1:** ~15–20 MRs with accurate, stable labels, and a
+**Gate to phase 1:** 15–20 MRs with accurate, stable labels, and a
 scorecard showing every top-level path mapped or explicitly inert with zero
 orphan tests.
 
 ### Phase 1 — shadow dispatch (MR !43)
 
 The `testing--impacted` job runs the selected tests *alongside* the full
-suites. Every pipeline is a free experiment: the metrics artifact records
-the selection ratio and any **would-be escape** — a full-suite failure whose
-failing test was not in the selected set. A would-be escape is a mapping
-bug; fix the mapping before counting restarts.
+suites. Every pipeline is a free experiment: the run's metrics record says
+what selection covered, so a **would-be escape** — a full-suite failure whose
+failing test was not in the selected set — is a join away rather than a
+guess. A would-be escape is a mapping bug; fix the mapping before counting
+restarts.
 
-**Gate to phase 2:** ~20 MRs with zero would-be escapes, all safety
+**Gate to phase 2:** 20 MRs with zero would-be escapes, all safety
 invariants implemented, and a meaningful selection ratio.
 
 ### Phase 2 — selection gates merge requests
@@ -245,9 +278,9 @@ for every consumer regardless of language. In shellops, `lib` gets the tag.
 Finer-grained dependency closure is an explicit **non-goal for v1**. It
 cannot be done generically — it requires hooking each ecosystem's dependency
 model (cargo: reverse deps via `cargo metadata`; bash: a static scan of
-`import "$SHELLOPS_DIR/..."` lines, which is ~95% derivable — only the
+`import "$SHELLOPS_DIR/..."` lines, which resolves every edge except the two
 `import_glob` calls in `cli/install` and the forge-backend conditional in
-`lib/forge/api.sh` need conservative both-edges handling). When those
+`lib/forge/api.sh`, which need conservative both-edges handling). When those
 scanners exist they feed `ops test suggest` as *suggestions* for which areas
 deserve the tag, not as selection inputs.
 

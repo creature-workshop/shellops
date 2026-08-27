@@ -919,6 +919,95 @@ __gitlab_api__since_var() {
   @encode_string "$1"
 }
 
+# ── Review hand-back ─────────────────────────────────────────────────
+
+: <<'DOC'
+Encodes the optional branch filter as a GraphQL variable value: a one-element
+list when a branch is named, or JSON null when empty, so sourceBranches is
+omitted rather than sent as a list containing an empty string (which matches no
+branch instead of every branch).
+DOC
+__gitlab_api__branches_var() {
+  if [ -z "$1" ]; then
+    printf 'null'
+    return
+  fi
+  @arr "$1"
+}
+
+:<<'DOC'
+The open merge requests whose reviewers asked for changes and have not been
+asked to look again, flattened to records shaped:
+
+  [{iid, url, branch, draft, reviewers:[username...]}]
+
+Every open merge request in the project is considered, whoever wrote it.
+
+Usage:
+  forge_reviews_awaiting_author "$review_options"
+  gitlab_reviews_awaiting_author "$review_options"
+
+  review_options must include .token; .branch scopes the answer to one source
+  branch and selects every open merge request when empty.
+DOC
+gitlab_reviews_awaiting_author() {
+  __gitlab_awaiting_author__token="$(__gitlab_api__validate_token "$1")" || return 1
+  __gitlab_awaiting_author__path="$(__gitlab_api__project_path "$1")" || return 1
+
+  __gitlab_awaiting_author__query="$(__gitlab_api__load_graphql 'list-mrs-awaiting-author')" || return 1
+  __gitlab_awaiting_author__variables="$(@obj \
+    '.fullPath' "$__gitlab_awaiting_author__path" \
+    '.branches' "$(__gitlab_api__branches_var "$(@get "$1" '.branch' '')")"
+  )"
+
+  __gitlab_awaiting_author__http_opts="$(__gitlab_api__http_opts "$__gitlab_awaiting_author__token")"
+  __gitlab_awaiting_author__http_opts="$(__forge_base__with_budget "$__gitlab_awaiting_author__http_opts" "$1")"
+
+  __gitlab_awaiting_author__nodes="$(
+    graphql_paginate \
+      "$__gitlab_api__GRAPHQL_ENDPOINT" \
+      "$__gitlab_awaiting_author__http_opts" \
+      "$__gitlab_awaiting_author__query" \
+      "$__gitlab_awaiting_author__variables" \
+      '.project.mergeRequests'
+  )" || return 1
+
+  @jq "$__gitlab_api__GRAPHQL_DIR/flatten_mrs_awaiting_author.jq" "$__gitlab_awaiting_author__nodes"
+}
+
+:<<'DOC'
+Hands a merge request back to a reviewer, clearing their changes-requested
+state.
+
+GitLab spells this as the /request_review quick action rather than a field on
+the merge request, so the request is a note whose whole body is the action.
+
+Usage: gitlab_request_review "$review_options"
+
+  review_options must include .pr_number (MR iid), .reviewer (username), and
+  .token.
+DOC
+gitlab_request_review() {
+  __gitlab_request_review__reviewer="$(@get "$1" '.reviewer')"
+  if ! @defined "$__gitlab_request_review__reviewer"; then
+    error "Cannot request review. Missing reviewer username."
+    return 1
+  fi
+
+  gitlab_create_mr_comment \
+    "$(__gitlab_api__normalize_pr_options "$1")" \
+    "/request_review @$__gitlab_request_review__reviewer"
+}
+
+:<<'DOC'
+A username as a GitLab mention: the markup that makes GitLab notify that user.
+
+Usage: gitlab_mention "jerrod"   # -> @jerrod
+DOC
+gitlab_mention() {
+  printf '@%s\n' "$1"
+}
+
 # ── Raw file fetch ───────────────────────────────────────────────────
 
 :<<'DOC'

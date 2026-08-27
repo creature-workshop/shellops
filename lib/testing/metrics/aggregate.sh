@@ -1,0 +1,84 @@
+#!/bin/sh
+
+import "$SHELLOPS_DIR/lib/structs/api.sh"
+
+:<<'DOC'
+Reading a directory of records and aggregating them into the rollout numbers.
+DOC
+
+__testing_metrics__ROLLUP="$SHELLOPS_DIR/lib/testing/metrics/rollup.jq"
+
+:<<'DOC'
+The records in the metrics directory, as a struct array, oldest first. A file
+that does not parse or that the schema rejects is skipped with a warning rather
+than poisoning the aggregate. Yields an empty array when the directory is absent.
+
+Usage: testing_metrics_records
+DOC
+testing_metrics_records() {
+  __testing_metrics__records__dir="$(testing_metrics_dir)"
+  if [ ! -d "$__testing_metrics__records__dir" ]; then
+    @arr
+    return 0
+  fi
+
+  __testing_metrics__records__files="$(__testing_metrics__record_files \
+    "$__testing_metrics__records__dir")"
+  @reduce __testing_metrics__absorb_record \
+    "$(@split "$__testing_metrics__records__files")" \
+    "$(@arr)"
+}
+
+:<<'DOC'
+The record files in <dir>, one path per line, sorted by name (which sorts them
+by run start). No records is no output.
+
+  $1 dir
+DOC
+__testing_metrics__record_files() {
+  (
+    cd "$1" 2>/dev/null || exit 0
+    set +f
+    for __testing_metrics__record_files__f in *.json; do
+      [ -f "$__testing_metrics__record_files__f" ] && printf '%s/%s\n' "$1" "$__testing_metrics__record_files__f"
+    done
+  ) | sort
+  # A directory holding no *.json is a clean empty result, not a failure: the
+  # unmatched glob's [ -f ] test would otherwise leak rc=1 to a `set -e` caller.
+  return 0
+}
+
+:<<'DOC'
+@reduce callback: appends one record file's contents, skipping what it cannot
+trust.
+
+  $1 accumulator (records)   $2 file path (wrapped)
+DOC
+__testing_metrics__absorb_record() {
+  __testing_metrics__absorb_record__file="$(@unwrap "$2")"
+  __testing_metrics__absorb_record__json="$(__testing_metrics__read \
+    "$__testing_metrics__absorb_record__file")" || {
+    warn "testing/metrics: skipping unreadable record $__testing_metrics__absorb_record__file"
+    echo "$1"
+    return 0
+  }
+
+  @push "$1" "$__testing_metrics__absorb_record__json"
+}
+
+:<<'DOC'
+Aggregates records into the rollout numbers: how many runs, how narrow the
+narrowed ones were, and how much wall clock that bought against the full-suite
+runs recorded beside them.
+
+  records  [<record>, ...]
+
+selection_ratio is null until a narrowed run exists, and seconds_saved until a
+full-suite run exists to compare against -- an unmeasured quantity reads as
+unmeasured, never as zero.
+
+Usage: testing_metrics_rollup "$(testing_metrics_records)"
+DOC
+testing_metrics_rollup() {
+  @jq "$__testing_metrics__ROLLUP" "$1"
+}

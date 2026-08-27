@@ -26,6 +26,9 @@ Environment:
   FORGE_PROJECT_ID   Forge project id (falls back to CI_PROJECT_ID)
   FORGE_TOKEN        Read-scoped auth token (falls back to GITLAB_TOKEN,
                      FORGE_PR_TOKEN, CI_JOB_TOKEN)
+  TESTING_METRICS_DIR
+                     Where the run's metrics record is written (default
+                     .ops/testing-metrics under the project root)
 EOF
 )"
 
@@ -38,9 +41,10 @@ main() {
     return
   fi
 
+  # Without a testing config there are no area/* labels to resolve, so skip the
+  # forge read and hand the dispatcher an empty area set.
   if ! has_areas_config; then
-    log "run-impacted-tests: no testing config in manifest; running the full suite."
-    testing_run_all_frameworks
+    testing_run_impacted "$(@arr)"
     return
   fi
 

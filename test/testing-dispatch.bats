@@ -7,6 +7,9 @@ setup() {
 
   TEST_TMP="$(mktemp -d)"
   export TEST_TMP
+  # Somewhere throwaway, so a dispatched run's metrics record does not land in
+  # the checkout the suite is running from.
+  export TESTING_METRICS_DIR="$TEST_TMP/metrics"
   export AAA_LOG="$TEST_TMP/aaa.log"
   export BBB_LOG="$TEST_TMP/bbb.log"
   export AAA_RC=0
@@ -76,6 +79,15 @@ ddd_run_all() { :; }
 ddd_suite_schema() { __stub_suite_schema ddd; }
 ddd_suite_defaults() { echo '{"runner":"ddd","root":"test","glob":"*.bats","discovery":["filename"]}'; }
 ddd_strategies() { echo '["filename"]'; }   # opts into the resolver-owned filename strategy
+
+# A runner that always fails, so a failed run is expressible without a test body
+# reaching for the shared exit-code env the other stubs read. It registers only
+# in the test that wants it, so the run-everything tests stay green.
+fff_run_selected() { shift; printf '%s\n' "$*" >> "$AAA_LOG"; return 1; }
+fff_run_all() { printf 'RUN_ALL\n' >> "$AAA_LOG"; return 1; }
+fff_suite_schema() { __stub_suite_schema fff; }
+fff_suite_defaults() { echo '{}'; }
+fff_strategies() { echo '["filename"]'; }
 
 # A permissive-but-discriminated fragment for a stub runner: pins runner via
 # const, allows root/glob/discovery overrides, rejects everything else.
@@ -624,4 +636,158 @@ JSON
   run testing_run_impacted '["alpha"]'
   assert_success
   assert_equal "$(cat "$AAA_LOG")" "test/one.bats"
+}
+
+# ==========================================================================
+# the metrics record a run leaves behind
+# ==========================================================================
+
+# jq over the record the run under test wrote.
+record_field() {
+  jq -c "$1" "$TESTING_METRICS_DIR"/*.json
+}
+
+records_field() {
+  testing_metrics_records | jq -c "$1"
+}
+
+no_record_written() {
+  [ -z "$(ls -A "$TESTING_METRICS_DIR" 2>/dev/null)" ]
+}
+
+@test "run_impacted: a narrowed run records the decision and what it selected" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha", "full_suite": false } },
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
+JSON
+
+  run testing_run_impacted '["alpha"]'
+  assert_success
+
+  run record_field '{mode: .selection.mode, reason: .selection.reason, areas: .selection.areas, selected: .selection.selected, total: .selection.total, tests: .suites[0].tests}'
+  assert_success
+  assert_output '{"mode":"selected","reason":"impacted_areas","areas":["alpha"],"selected":1,"total":1,"tests":["test/one.bats"]}'
+}
+
+@test "run_impacted: a run widened by missing labels records why" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" } },
+  "suites": { "unit": { "runner": "aaa" } } } }
+JSON
+
+  run testing_run_impacted '[]'
+  assert_success
+
+  run record_field '{mode: .selection.mode, reason: .selection.reason}'
+  assert_success
+  assert_output '{"mode":"full_suite","reason":"no_labels"}'
+}
+
+@test "run_impacted: a repo with no testing config still records its run" {
+  setup_proj
+  echo '{}' > "$TEST_PROJ/manifest.json"
+
+  run testing_run_impacted '[]'
+  assert_success
+
+  run record_field '{mode: .selection.mode, reason: .selection.reason, dispatch: .run.dispatch}'
+  assert_success
+  assert_output '{"mode":"full_suite","reason":"no_config","dispatch":false}'
+}
+
+@test "run_impacted: a run that found nothing to run records that too" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" } },
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
+JSON
+
+  run testing_run_impacted '["alpha"]'
+  assert_success
+
+  run record_field '{mode: .selection.mode, reason: .selection.reason, suites: (.suites | length)}'
+  assert_success
+  assert_output '{"mode":"none","reason":"no_impacted_tests","suites":0}'
+}
+
+# The record exists to prove selection was measured before it was trusted, so
+# dispatch being on or off is part of it.
+@test "run_impacted: label-driven dispatch being enabled is recorded" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": true,
+  "areas": { "alpha": { "source": "lib/alpha", "full_suite": false } },
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
+JSON
+
+  run testing_run_impacted '["alpha"]'
+  assert_success
+
+  run record_field '.run.dispatch'
+  assert_success
+  assert_output 'true'
+}
+
+@test "run_impacted: a failing suite is recorded as a failed run" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  testing_register_adapter fff
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha", "full_suite": false } },
+  "suites": { "unit": { "runner": "fff", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
+JSON
+
+  run testing_run_impacted '["alpha"]'
+  assert_failure
+
+  run record_field '{run: .run.status, suite: .suites[0].status}'
+  assert_success
+  assert_output '{"run":"failed","suite":"failed"}'
+}
+
+@test "run_impacted: a second call in the same shell writes its own record" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha", "full_suite": false } },
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
+JSON
+
+  CI_JOB_ID=1 testing_run_impacted '["alpha"]'
+  CI_JOB_ID=2 testing_run_impacted '[]'
+
+  run records_field 'map({mode: .selection.mode, suites: (.suites | length)})'
+  assert_success
+  assert_output '[{"mode":"selected","suites":1},{"mode":"full_suite","suites":1}]'
+}
+
+@test "run_impacted: a config it could not validate is not recorded as a run" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" } },
+  "suites": { "unit": { "runner": "ghost" } } } }
+JSON
+
+  run testing_run_impacted '["alpha"]'
+  assert_failure
+
+  run no_record_written
+  assert_success
 }

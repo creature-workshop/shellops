@@ -1,0 +1,136 @@
+#!/bin/sh
+
+import \
+  "$SHELLOPS_DIR/lib/structs/api.sh"
+
+:<<'DOC'
+Assembling a run's record out of its context, its decision, and its suite rows,
+and writing it to the metrics directory.
+
+An unwritable directory is logged and the run continues -- measuring a run must
+never be able to fail it.
+DOC
+
+:<<'DOC'
+Writes the run's record and echoes the file it wrote.
+
+  $1 run context   $2 decision   $3 suite rows
+
+Returns 0 even when the record could not be written: the run's own result is
+the only thing its exit status is allowed to mean.
+
+Usage: testing_metrics_emit "$run" "$decision" "$rows"
+DOC
+testing_metrics_emit() {
+  __testing_metrics__emit__run="$1"
+  __testing_metrics__emit__decision="$2"
+  __testing_metrics__emit__rows="$3"
+  __testing_metrics__emit__record="$(__testing_metrics__record \
+    "$__testing_metrics__emit__run" \
+    "$__testing_metrics__emit__decision" \
+    "$__testing_metrics__emit__rows")"
+
+  if ! @is_true "$(__testing_metrics__valid "$__testing_metrics__emit__record")"; then
+    error "testing/metrics: refusing to write a record the schema rejects (errors above)."
+    return 0
+  fi
+
+  __testing_metrics__emit__dir="$(testing_metrics_dir)"
+  if ! mkdir -p "$__testing_metrics__emit__dir" 2>/dev/null; then
+    warn "testing/metrics: cannot create $__testing_metrics__emit__dir; no record written."
+    return 0
+  fi
+
+  __testing_metrics__emit__name="$(__testing_metrics__filename \
+    "$(@get "$__testing_metrics__emit__run" '.started_at')")"
+  __testing_metrics__emit__file="$__testing_metrics__emit__dir/$__testing_metrics__emit__name"
+  if ! printf '%s\n' "$__testing_metrics__emit__record" > "$__testing_metrics__emit__file" 2>/dev/null; then
+    warn "testing/metrics: cannot write $__testing_metrics__emit__file; no record written."
+    return 0
+  fi
+
+  log "testing/metrics: wrote $__testing_metrics__emit__file"
+  printf '%s\n' "$__testing_metrics__emit__file"
+}
+
+:<<'DOC'
+The full record for the run.
+
+  $1 run context   $2 decision   $3 suite rows
+DOC
+__testing_metrics__record() {
+  __testing_metrics__record__run="$(__testing_metrics__run_block "$1" "$2")"
+  __testing_metrics__record__selection="$(__testing_metrics__selection_block "$2" "$3")"
+
+  @obj \
+    '.run' "$__testing_metrics__record__run" \
+    '.selection' "$__testing_metrics__record__selection" \
+    '.suites' "$3"
+}
+
+:<<'DOC'
+The run block: identity, timing, and the forge context that joins this record to
+the pipeline whose full-suite result an escape check reads.
+
+  $1 run context   $2 decision
+DOC
+__testing_metrics__run_block() {
+  __testing_metrics__run_block__id="$(__testing_metrics__run_id)"
+  __testing_metrics__run_block__started="$(@get "$1" '.started')"
+  __testing_metrics__run_block__review="${FORGE_REVIEW_IID:-${CI_MERGE_REQUEST_IID:-}}"
+
+  @obj \
+    '.id' "$(@wrap "$__testing_metrics__run_block__id")" \
+    '.started_at' "$(@get "$1" '.started_at')" \
+    '.duration_seconds' "$(__testing_metrics__elapsed "$__testing_metrics__run_block__started")" \
+    '.status' "$(@get "$2" '.status')" \
+    '.dispatch' "$(@get "$2" '.dispatch')" \
+    '.review' "$(__testing_metrics__context_value "$__testing_metrics__run_block__review")" \
+    '.commit' "$(__testing_metrics__context_value "${CI_COMMIT_SHA:-}")" \
+    '.pipeline' "$(__testing_metrics__context_value "${CI_PIPELINE_ID:-}")"
+}
+
+:<<'DOC'
+A forge context value as a struct string, or null when the run is not in that
+context. Absent is recorded as null rather than "" so a reader cannot mistake
+"outside CI" for "an empty pipeline id".
+
+  $1 value or ""
+DOC
+__testing_metrics__context_value() {
+  if ! @defined "$1"; then
+    @null
+    return 0
+  fi
+  @wrap "$1"
+}
+
+:<<'DOC'
+The selection block: the decision, and the run's totals summed from its suites.
+
+  $1 decision   $2 suite rows
+DOC
+__testing_metrics__selection_block() {
+  @obj \
+    '.mode' "$(@get "$1" '.mode')" \
+    '.reason' "$(@get "$1" '.reason')" \
+    '.areas' "$(@get "$1" '.areas')" \
+    '.selected' "$(__testing_metrics__sum_counts "$2" '.selected')" \
+    '.total' "$(__testing_metrics__sum_counts "$2" '.total')"
+}
+
+:<<'DOC'
+The sum of one count field across the suite rows, or null when no row counted
+it -- a run made entirely of runners without file-level layouts has no file
+count, and reporting 0 would read as "ran nothing".
+
+  $1 suite rows   $2 field path
+DOC
+__testing_metrics__sum_counts() {
+  __testing_metrics__sum_counts__counted="$(@filter "$(@pluck "$1" "$2")" '. != null')"
+  if [ "$(@len "$__testing_metrics__sum_counts__counted")" -eq 0 ]; then
+    @null
+    return 0
+  fi
+  @sum "$__testing_metrics__sum_counts__counted"
+}

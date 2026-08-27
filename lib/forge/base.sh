@@ -28,6 +28,8 @@ functions, which the facade dispatches to as forge_<op>:
   <forge>_merged_reviews_since  <forge>_default_branch
   <forge>_code_review_refs      <forge>_current_review
   <forge>_review_labels         <forge>_pushed_range
+  <forge>_reviews_awaiting_author
+  <forge>_request_review
 
 Two of them answer with nothing at all where the question has no answer, and
 that emptiness is a real answer rather than a failure: exit status is reserved
@@ -64,6 +66,19 @@ Returns:
       pushed-from commit does not exist. What to read instead of a range that
       was never pushed is the caller's policy: a forge knows what its runner
       told it and nothing more.
+  <forge>_reviews_awaiting_author "$options"
+      The open, unmerged code reviews that are waiting on their author: a
+      reviewer asked for changes and has not been asked to look again. Each is
+      shaped {iid, url, branch, draft, reviewers:[username...]}, listing only the
+      reviewers in that state; a review with none of them is left out. An empty
+      .branch selects every open review in the project.
+  <forge>_request_review "$options"
+      Hands a code review (.pr_number) back to a reviewer (.reviewer), which is
+      what takes it out of <forge>_reviews_awaiting_author. Each forge spells this
+      its own way, so it belongs to the adaptor.
+  <forge>_mention "$username"
+      The username as a mention in the forge's own markup, the spelling that
+      makes the forge notify that user.
 
 Adaptors source this file so their direct callers (e.g. a CLI pinned to one
 backend) also get the option constructors.
@@ -88,6 +103,24 @@ __forge_base__range() {
   fi
 
   printf '%s..%s\n' "$1" "$2"
+}
+
+:<<'DOC'
+Copies a caller's request budget -- .max_time and .retries -- out of an options
+blob and onto the HTTP options an adaptor is about to send.
+
+The http layer escalates timeouts across three attempts, which is right for CI
+and wrong for anything a person is waiting on: a caller that must answer inside
+a fixed window, or not at all, sets its own ceiling and gets a fast failure
+instead of a slow one. A key the options blob leaves empty is not copied, so the
+http defaults stand where no ceiling was asked for.
+
+Usage: __forge_base__with_budget "$http_opts" "$options"
+DOC
+__forge_base__with_budget() {
+  @patch "$1" \
+    '.max_time' "$(@get "$2" '.max_time' '')" \
+    '.retries'  "$(@get "$2" '.retries' '')"
 }
 
 :<<'DOC'
@@ -170,4 +203,26 @@ forge_new_org_options() {
   @obj \
     '.org'   "$(manifest_get org)" \
     '.token' ""
+}
+
+:<<'DOC'
+Default review-state options populated with owner/repo from manifest.json.
+
+The .branch key scopes a lookup to one source branch and selects every open code
+review when left empty. The .pr_number and .reviewer keys name the code review
+to hand back and the reviewer to hand it to. The .max_time and .retries keys cap
+the request budget (see __forge_base__with_budget).
+
+Usage: forge_new_review_options
+DOC
+forge_new_review_options() {
+  @obj \
+    '.owner'     "$(manifest_get org)" \
+    '.repo'      "$(manifest_get repo)" \
+    '.branch'    "" \
+    '.pr_number' "" \
+    '.reviewer'  "" \
+    '.max_time'  "" \
+    '.retries'   "" \
+    '.token'     ""
 }

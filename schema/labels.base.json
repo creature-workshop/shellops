@@ -10,7 +10,8 @@
     "color": "#447755",
     "items": {
       "feature": "New functionality",
-      "fix": "Bug fix"
+      "fix": "Bug fix",
+      "ktlo": "Keep-the-lights-on maintenance"
     }
   },
   "quality": {

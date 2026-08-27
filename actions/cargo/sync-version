@@ -13,17 +13,23 @@ Updates the package version in Cargo.toml (and workspace dependency pins
 for workspace crates), then runs cargo update --workspace to ensure
 Cargo.lock reflects the new versions.
 
-Usage: action cargo sync-version [options] <version>
+Usage: action cargo sync-version [options] [<version>]
 
 Arguments:
-  version          Semver version (e.g., 1.2.3 or 1.0.0-rc.1)
+  version          Semver version (e.g., 1.2.3 or 1.0.0-rc.1).
+                   Required unless --from-manifest is set.
 
 Options:
+  --from-manifest       Use manifest.json .latest as the version.
+                        Writes nothing and exits 0 when .latest is empty.
+
   --crate <name>        Target a specific crate by package name.
                         Defaults to manifest command-name.
 
-  --workspace           Update the workspace-level version directly
+  --workspace [true|false]
+                        Update the workspace-level version
                         ([workspace.package] in root Cargo.toml).
+                        Bare --workspace means true. Defaults to false.
 
   --cargo-path <path>   Path to a Cargo.toml to start from.
                         Defaults to project root.
@@ -35,51 +41,182 @@ EOF
 REGEX_SEMVER='^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z]+(\.[0-9]+)?)?$'
 ARG_VERSION=""
 ARG_CRATE=""
-ARG_WORKSPACE=false
+ARG_WORKSPACE="$(@false)"
 ARG_CARGO_PATH=""
+ARG_FROM_MANIFEST="$(@false)"
 
 main() {
   parse_args "$@"
-  rust_prepare_cargo
 
-  if [ "$ARG_WORKSPACE" = true ]; then
-    cargo_set_workspace_version "$ARG_VERSION" "$ARG_CARGO_PATH"
-  else
-    __main__package_name="${ARG_CRATE}"
-    if [ -z "$__main__package_name" ]; then
-      __main__package_name="$(manifest_get command_name)"
+  if @is_true "$ARG_FROM_MANIFEST"; then
+    resolve_version_from_manifest
+    if ! @defined "$ARG_VERSION"; then
+      log "manifest.json has no .latest version; nothing to sync."
+      return 0
     fi
-    cargo_set_crate_version "$__main__package_name" "$ARG_VERSION" "$ARG_CARGO_PATH"
   fi
 
-  cargo update --workspace ${ARG_CARGO_PATH:+--manifest-path "$ARG_CARGO_PATH"}
+  rust_prepare_cargo
+  write_package_version
+  refresh_lockfile
 }
 
+: <<'DOC'
+Reads manifest.json .latest into ARG_VERSION.
+
+Fails when the field cannot be read. An empty .latest is success: the caller
+treats that as nothing to sync. A non-empty value must be semver.
+
+Usage: resolve_version_from_manifest
+DOC
+resolve_version_from_manifest() {
+  if ! ARG_VERSION="$(manifest_get latest)"; then
+    error "could not read .latest from manifest.json (see log above)"
+    exit 1
+  fi
+
+  if @defined "$ARG_VERSION"; then
+    assert_semver "$ARG_VERSION"
+  fi
+}
+
+: <<'DOC'
+Writes ARG_VERSION into the crate or the workspace package table.
+
+Usage: write_package_version
+DOC
+write_package_version() {
+  if @is_true "$ARG_WORKSPACE"; then
+    write_workspace_version
+  else
+    write_crate_version
+  fi
+}
+
+: <<'DOC'
+Writes ARG_VERSION into [workspace.package].
+
+Usage: write_workspace_version
+DOC
+write_workspace_version() {
+  cargo_set_workspace_version "$ARG_VERSION" "$ARG_CARGO_PATH"
+}
+
+: <<'DOC'
+Writes ARG_VERSION into the targeted crate's package table.
+
+Usage: write_crate_version
+DOC
+write_crate_version() {
+  __write_crate_version__package="${ARG_CRATE}"
+  if ! @defined "$__write_crate_version__package"; then
+    __write_crate_version__package="$(manifest_get command_name)"
+  fi
+  cargo_set_crate_version \
+    "$__write_crate_version__package" \
+    "$ARG_VERSION" \
+    "$ARG_CARGO_PATH"
+}
+
+: <<'DOC'
+Refreshes Cargo.lock so it matches the version just written.
+
+Usage: refresh_lockfile
+DOC
+refresh_lockfile() {
+  if @defined "$ARG_CARGO_PATH"; then
+    cargo update --workspace --manifest-path "$ARG_CARGO_PATH"
+  else
+    cargo update --workspace
+  fi
+}
+
+: <<'DOC'
+Fails unless $1 is a semver this action accepts.
+
+Usage: assert_semver <version>
+DOC
+assert_semver() {
+  if ! printf '%s' "$1" | grep -Eq "$REGEX_SEMVER"; then
+    error "Invalid semver: $1"
+    log "$USAGE"
+    exit 1
+  fi
+}
+
+: <<'DOC'
+Parses CLI arguments.
+See USAGE for flag descriptions.
+DOC
 parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help) log "$USAGE" && exit 0 ;;
-      --crate) ARG_CRATE="$2"; shift ;;
-      --workspace) ARG_WORKSPACE=true ;;
-      --cargo-path) ARG_CARGO_PATH="$2"; shift ;;
+      --from-manifest) ARG_FROM_MANIFEST="$(@true)" ;;
+      --crate)
+        ARG_CRATE="$2"
+        shift
+        ;;
+      --workspace)
+        take_workspace_arg "${2:-}"
+        if @is_true "$__take_workspace_arg__consumed"; then
+          shift
+        fi
+        ;;
+      --cargo-path)
+        ARG_CARGO_PATH="$2"
+        shift
+        ;;
       -*)
         error "Unknown option: $1"
         log "$USAGE"
         exit 1
         ;;
       *)
-        if ! printf '%s' "$1" | grep -Eq "$REGEX_SEMVER"; then
-          error "Invalid semver: $1"
-          log "$USAGE"
-          exit 1
-        fi
+        assert_semver "$1"
         ARG_VERSION="$1"
         ;;
     esac
     shift
   done
 
-  if [ -z "$ARG_VERSION" ]; then
+  assert_version_source
+}
+
+: <<'DOC'
+Sets ARG_WORKSPACE from the next token when that token is a struct boolean.
+
+A following true or false is consumed. Any other token is left for the
+caller, and the bare flag means true.
+
+Usage: take_workspace_arg [<token>]
+DOC
+take_workspace_arg() {
+  __take_workspace_arg__consumed="$(@false)"
+  if @is_true "${1:-}"; then
+    ARG_WORKSPACE="$(@true)"
+    __take_workspace_arg__consumed="$(@true)"
+  elif @is_false "${1:-}"; then
+    ARG_WORKSPACE="$(@false)"
+    __take_workspace_arg__consumed="$(@true)"
+  else
+    ARG_WORKSPACE="$(@true)"
+  fi
+}
+
+: <<'DOC'
+Fails when the version source is missing or given twice.
+
+Usage: assert_version_source
+DOC
+assert_version_source() {
+  if @is_true "$ARG_FROM_MANIFEST" && @defined "$ARG_VERSION"; then
+    error "--from-manifest and a positional version are mutually exclusive"
+    log "$USAGE"
+    exit 1
+  fi
+
+  if @is_false "$ARG_FROM_MANIFEST" && ! @defined "$ARG_VERSION"; then
     error "version not supplied"
     log "$USAGE"
     exit 1
