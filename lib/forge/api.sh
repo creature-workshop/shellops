@@ -51,15 +51,9 @@ Usage:
 DOC
 
 import \
-  "$SHELLOPS_DIR/lib/fingerprint/api.sh" \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/markdown/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
-
-# The backend a run talks to when SHELLOPS_FORGE names none. Named once so the
-# fingerprint declaration below reports the default this module actually applies
-# rather than a copy of it that can drift.
-__forge_api__DEFAULT_FORGE="gitlab"
 
 :<<'DOC'
 Returns the currently selected forge: "gitlab" or "forgejo".
@@ -70,8 +64,7 @@ callers can set it loosely (FORGEJO, GitLab, ...).
 Usage: forge_selected
 DOC
 forge_selected() {
-  printf '%s\n' "${SHELLOPS_FORGE:-$__forge_api__DEFAULT_FORGE}" \
-    | tr '[:upper:]' '[:lower:]'
+  printf '%s\n' "${SHELLOPS_FORGE:-gitlab}" | tr '[:upper:]' '[:lower:]'
 }
 
 :<<'DOC'
@@ -141,15 +134,6 @@ forge_require_token() {
 
   printf '%s\n' "$__forge_api__require_token__token"
 }
-
-# ── Fingerprint baseline ─────────────────────────────────────────────
-#
-# Nothing reaches the forge without these three: which forge is being talked
-# to, and the two tokens for talking to it.
-
-fingerprint_input "SHELLOPS_FORGE=$__forge_api__DEFAULT_FORGE"
-fingerprint_secret "$(forge_token_env_name)"
-fingerprint_secret "$(forge_pr_token_env_name)"
 
 # ── Import the active backend ────────────────────────────────────────
 

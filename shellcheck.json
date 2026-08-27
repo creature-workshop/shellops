@@ -8,7 +8,6 @@
     "lib/blizz/api.sh",
     "lib/bump/api.sh",
     "lib/cargo/api.sh",
-    "lib/fingerprint/api.sh",
     "lib/forge/api.sh",
     "lib/forge/base.sh",
     "lib/forgejo/api.sh",
