@@ -295,6 +295,7 @@
       "tests": {
         "unit": [
           "test/awk-style-lint-cli.bats",
+          "test/ci-template-lint-cli.bats",
           "test/comment-lint-cli.bats",
           "test/doc-comment-check-cli.bats",
           "test/git-commit.bats",

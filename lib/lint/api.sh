@@ -203,6 +203,108 @@ lint_awk_style() {
 }
 
 : <<'DOC'
+Echoes 1 for the boolean true and 0 for anything else -- the form
+ci_template_scan.awk's -v allow_before_script expects.
+DOC
+__lint__awk_flag() {
+  case "$1" in
+    true) echo 1 ;;
+    *) echo 0 ;;
+  esac
+}
+
+: <<'DOC'
+Prints <path> the way paths are compared here: relative to PROJ, with a leading
+./ dropped. A caller may then name the base template absolutely and the files
+relatively, or the other way round, and still be understood.
+DOC
+__lint__template_key() {
+  __lint__template_key__path="${1#"$PROJ"/}"
+  printf '%s\n' "${__lint__template_key__path#./}"
+}
+
+: <<'DOC'
+Prints true when <file> is the template named by <base>, false otherwise. An
+empty <base> exempts nothing.
+DOC
+__lint__template_is_base() {
+  if [ -z "$1" ]; then
+    printf 'false\n'
+    return 0
+  fi
+
+  __lint__template_is_base__base="$(__lint__template_key "$1")"
+  __lint__template_is_base__file="$(__lint__template_key "$2")"
+  if [ "$__lint__template_is_base__base" = "$__lint__template_is_base__file" ]; then
+    printf 'true\n'
+  else
+    printf 'false\n'
+  fi
+}
+
+: <<'DOC'
+Runs the template scanner over <file>, exempting it from the before_script rule
+when <allows_before_script> is true. Prints one line per finding.
+DOC
+__lint__template_scan() {
+  __lint__template_scan__allow="$(__lint__awk_flag "$2")"
+  awk \
+    -v fname="$1" \
+    -v allow_before_script="$__lint__template_scan__allow" \
+    -f "$__lint__DIR/scan.awk" \
+    -f "$__lint__DIR/yaml_scan.awk" \
+    -f "$__lint__DIR/ci_template_scan.awk" \
+    "$1"
+}
+
+: <<'DOC'
+  Structural check for GitLab CI/CD component templates. Every template
+  declares a spec.inputs block, and no job defines its own before_script --
+  the bootstrap belongs to the hidden base job that every member extends, and
+  a job redefining the key drops it.
+
+  <base> names the one template allowed a before_script, spelled as a path;
+  every other file is held to the rule. Which template that is, and which
+  files make up the catalog, belong to the catalog rather than here, so both
+  arrive as arguments.
+
+  Usage: lint_ci_templates <base> <files...>
+
+  Every finding in every file is reported before the non-zero return.
+  Returns 0 when every file is clean, 1 otherwise (offenders printed to stderr).
+DOC
+lint_ci_templates() {
+  __lint_ci_templates__base="$1"
+  shift
+
+  __lint_ci_templates__found=0
+  for __lint_ci_templates__file in "$@"; do
+    [ -f "$__lint_ci_templates__file" ] || continue
+
+    __lint_ci_templates__allow="$(__lint__template_is_base \
+      "$__lint_ci_templates__base" \
+      "$__lint_ci_templates__file"
+    )"
+    __lint_ci_templates__hits="$(__lint__template_scan \
+      "$__lint_ci_templates__file" \
+      "$__lint_ci_templates__allow"
+    )"
+    if [ -n "$__lint_ci_templates__hits" ]; then
+      log "$__lint_ci_templates__hits"
+      __lint_ci_templates__found=1
+    fi
+  done
+
+  if [ "$__lint_ci_templates__found" -ne 0 ]; then
+    error "A component template declares spec.inputs, and only the base template defines before_script."
+    hint "Extend the base job rather than redefining before_script; redefining it drops the bootstrap."
+    return 1
+  fi
+
+  return 0
+}
+
+: <<'DOC'
   Checks Go files for formatting issues using gofmt.
 
   Usage: lint_go [files...]
