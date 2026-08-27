@@ -14,6 +14,7 @@
 # unattached test as both unmapped and orphan. top_level counts the unmapped by
 # first path segment so the report points at directories, not file-by-file noise.
 
+include "path";
 include "testmap";
 
 # True when some area's source path covers $file.
@@ -25,17 +26,13 @@ def is_mapped($areas; $file):
 def suite_roots($suites):
   [ $suites[] | .root // empty ];
 
-# True when $file lives under one of the suite roots.
-def under_suite_root($roots; $file):
-  any($roots[]; covers(.; $file));
-
 # The first path segment: "test/foo.bats" -> "test", "README.md" -> "README.md".
 def top_segment: split("/")[0];
 
 suite_roots($suites) as $roots
 | . as $areas
 | [ $files[]
-    | select(under_suite_root($roots; .) | not)
+    | select(covered_by($roots) | not)
     | select(is_mapped($areas; .) | not)
   ]
 | sort

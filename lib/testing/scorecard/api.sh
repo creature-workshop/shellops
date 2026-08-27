@@ -49,7 +49,9 @@ __scorecard__AREA_ROWS="$SHELLOPS_DIR/lib/testing/scorecard/area_rows.jq"
 : <<'DOC'
 The testing jq module library, handed to jq with -L so unmapped_files.jq can
 `include "testmap"` -- the shared area-coverage predicate the resolver matches
-on too.
+on too -- and so testmap.jq's own `include "path"` resolves, since jq reads a
+module's includes off the search path rather than inheriting them from the
+file that included it.
 DOC
 __scorecard__JQLIB="$SHELLOPS_DIR/lib/testing/jq"
 
