@@ -3,44 +3,24 @@
 # errors, the planning failure that is, and the narrow staging that keeps a
 # job's own leftovers out of the bot's commit.
 #
-# The cli/* calls are redirected by pointing SHELLOPS_DIR at a stub tree for the
-# duration of a call; the action is already sourced by then, so this only
-# affects the runtime lookups in main and commit_and_push.
-#
 # SC2016 is waived because stub bodies are single-quoted on purpose: their $1 /
 # $PATH must reach the generated script literally, not expand as it is written.
 # shellcheck disable=SC2317,SC2030,SC2031,SC2016
 
 setup() {
   load helpers/setup.bash
+  load helpers/exec_stub.bash
 
   # The source guard (case "$0") keeps main from running when we source it.
   source "$SHELLOPS_DIR/actions/govern/suggest-version"
 
-  TMPROOT="$(mktemp -d)"
-  STUBS="$TMPROOT/stubs"
-  mkdir -p "$STUBS/cli"
-}
-
-teardown() {
-  rm -rf "$TMPROOT"
-}
-
-# Write an executable stub for $SHELLOPS_DIR/cli/$1 with body $2.
-stub_cli() {
-  printf '#!/bin/sh\n%s\n' "$2" > "$STUBS/cli/$1"
-  chmod +x "$STUBS/cli/$1"
-}
-
-# A stub that fails the test if the real step is ever reached.
-stub_cli_forbidden() {
-  stub_cli "$1" "echo '$1 should not have run' >&2; exit 1"
+  exec_stub_reset
 }
 
 # Build a bare "origin" and a working clone holding a seeded manifest.
 make_repo_with_manifest() {
-  ORIGIN="$TMPROOT/origin.git"
-  WORK="$TMPROOT/work"
+  ORIGIN="$BATS_TEST_TMPDIR/origin.git"
+  WORK="$BATS_TEST_TMPDIR/work"
 
   git init -q --bare -b main "$ORIGIN"
   git init -q -b main "$WORK"
@@ -58,21 +38,21 @@ make_repo_with_manifest() {
 # ======================================================================
 
 @test "main: a review with no version-affecting labels plans nothing" {
-  stub_cli plan-version 'exit 0'
-  stub_cli_forbidden sync-manifest
+  stub_exec cli/plan-version 'exit 0'
+  stub_exec_forbidden cli/sync-manifest
 
-  SHELLOPS_DIR="$STUBS" ARG_BRANCH="review" run main
+  SHELLOPS_DIR="$EXEC_STUBS" ARG_BRANCH="review" run main
 
   assert_success
   assert_output --partial "nothing to plan"
 }
 
 @test "main: a manifest already recording the plan is left untouched" {
-  stub_cli plan-version 'echo 1.2.3'
-  stub_cli_forbidden sync-manifest
+  stub_exec cli/plan-version 'echo 1.2.3'
+  stub_exec_forbidden cli/sync-manifest
   manifest_get() { echo "1.2.3"; }
 
-  SHELLOPS_DIR="$STUBS" ARG_BRANCH="review" run main
+  SHELLOPS_DIR="$EXEC_STUBS" ARG_BRANCH="review" run main
 
   assert_success
   assert_output --partial "already records the planned version (1.2.3)"
@@ -83,20 +63,20 @@ make_repo_with_manifest() {
 # ======================================================================
 
 @test "main: a planning failure is surfaced, not swallowed" {
-  stub_cli plan-version 'echo "contradictory channel labels" >&2; exit 1'
-  stub_cli_forbidden sync-manifest
+  stub_exec cli/plan-version 'echo "contradictory channel labels" >&2; exit 1'
+  stub_exec_forbidden cli/sync-manifest
 
-  SHELLOPS_DIR="$STUBS" ARG_BRANCH="review" run main
+  SHELLOPS_DIR="$EXEC_STUBS" ARG_BRANCH="review" run main
 
   assert_failure
 }
 
 @test "main: a missing push target fails before the manifest is written" {
-  stub_cli plan-version 'echo 1.3.0'
-  stub_cli_forbidden sync-manifest
+  stub_exec cli/plan-version 'echo 1.3.0'
+  stub_exec_forbidden cli/sync-manifest
   manifest_get() { echo "1.2.3"; }
 
-  SHELLOPS_DIR="$STUBS" ARG_BRANCH="" run main
+  SHELLOPS_DIR="$EXEC_STUBS" ARG_BRANCH="" run main
 
   assert_failure
   assert_output --partial "no branch to push to"
@@ -110,14 +90,14 @@ make_repo_with_manifest() {
   make_repo_with_manifest
   cd "$WORK"
 
-  stub_cli plan-version 'echo 1.3.0'
-  stub_cli sync-manifest \
+  stub_exec cli/plan-version 'echo 1.3.0'
+  stub_exec cli/sync-manifest \
     'tmp=$(mktemp); jq --arg v "$1" ".latest=\$v" manifest.json > "$tmp"; mv "$tmp" manifest.json'
   # Mirrors the real contract: -m <msg> -- <path>...
-  stub_cli git-commit 'msg="$2"; shift 3; git add -- "$@"; git commit -q -m "$msg"'
+  stub_exec cli/git-commit 'msg="$2"; shift 3; git add -- "$@"; git commit -q -m "$msg"'
   manifest_get() { echo "1.2.3"; }
 
-  SHELLOPS_DIR="$STUBS" ARG_BRANCH="main" run main
+  SHELLOPS_DIR="$EXEC_STUBS" ARG_BRANCH="main" run main
 
   assert_success
   assert_output --partial "Planning 1.2.3 -> 1.3.0"

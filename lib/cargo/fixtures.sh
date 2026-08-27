@@ -1,0 +1,94 @@
+#!/bin/sh
+
+import "$SHELLOPS_DIR/lib/structs/api.sh"
+
+: <<'DOC'
+The on-disk cargo shapes a test needs standing up before it can assert
+anything.
+
+A fixture is domain knowledge -- what a crate looks like on disk, and what has
+to be there alongside it for a case to mean something -- so it belongs to the
+module that owns the domain rather than to whichever suite needed it first. It
+sits beside api.sh instead of inside it so importing the cargo module does not
+hand production code a set of fixtures.
+
+Nothing here knows what runs it: paths are given, not read out of a harness
+variable, and results come back as structs.
+DOC
+
+: <<'DOC'
+Builds a bare origin and a working clone holding a seeded crate under <dir>, and
+prints their paths as .origin and .work.
+
+<crate> is the crate's directory within the clone, and defaults to its root. A
+nested crate gets the root's own Cargo.toml and Cargo.lock as well, so a case
+about which pair a sync touches has both pairs to distinguish.
+
+The clone is committed and pushed, so it stands on main at the origin's tip with
+a clean tree.
+
+Usage: cargo_fixture_crate_repo <dir> [<crate>]
+DOC
+cargo_fixture_crate_repo() {
+  __cargo_fixture_crate_repo__origin="$1/origin.git"
+  __cargo_fixture_crate_repo__work="$1/work"
+  __cargo_fixture_crate_repo__crate="${2:-.}"
+
+  git init -q --bare -b main "$__cargo_fixture_crate_repo__origin"
+  git init -q -b main "$__cargo_fixture_crate_repo__work"
+  git -C "$__cargo_fixture_crate_repo__work" config user.name test
+  git -C "$__cargo_fixture_crate_repo__work" config user.email test@example.com
+
+  cargo_fixture_crate_files "$__cargo_fixture_crate_repo__work"
+  if [ "$__cargo_fixture_crate_repo__crate" != "." ]; then
+    cargo_fixture_crate_files \
+      "$__cargo_fixture_crate_repo__work/$__cargo_fixture_crate_repo__crate"
+  fi
+
+  git -C "$__cargo_fixture_crate_repo__work" add .
+  git -C "$__cargo_fixture_crate_repo__work" commit -q -m seed
+  git -C "$__cargo_fixture_crate_repo__work" remote add origin \
+    "$__cargo_fixture_crate_repo__origin"
+  git -C "$__cargo_fixture_crate_repo__work" push -q -u origin main
+
+  @obj \
+    '.origin' "$__cargo_fixture_crate_repo__origin" \
+    '.work' "$__cargo_fixture_crate_repo__work"
+}
+
+: <<'DOC'
+Writes a versioned Cargo.toml and Cargo.lock at <dir>, creating it if it is not
+there. <version> defaults to 1.2.3.
+
+The pair is what a crate is for the purposes of a version sync: one file the
+writer edits and one the lock refresh rewrites beside it.
+
+Usage: cargo_fixture_crate_files <dir> [<version>]
+DOC
+cargo_fixture_crate_files() {
+  __cargo_fixture_crate_files__version="${2:-1.2.3}"
+
+  mkdir -p "$1"
+  printf 'version = "%s"\n' "$__cargo_fixture_crate_files__version" > "$1/Cargo.toml"
+  printf 'version = "%s"\n' "$__cargo_fixture_crate_files__version" > "$1/Cargo.lock"
+}
+
+: <<'DOC'
+Writes <version> into <manifest> the way the cargo writer would, so a stubbed
+write leaves the crate genuinely modified.
+
+Usage: cargo_fixture_write_version <version> [<manifest>]
+DOC
+cargo_fixture_write_version() {
+  printf 'version = "%s"\n' "$1" > "${2:-Cargo.toml}"
+}
+
+: <<'DOC'
+Refreshes the lockfile beside <manifest>, the file `cargo update` writes.
+
+Usage: cargo_fixture_lock_beside <manifest>
+DOC
+cargo_fixture_lock_beside() {
+  __cargo_fixture_lock_beside__dir="$(dirname "$1")"
+  printf 'locked\n' > "$__cargo_fixture_lock_beside__dir/Cargo.lock"
+}

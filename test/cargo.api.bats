@@ -4,6 +4,7 @@
 setup() {
   load helpers/json_setup.bash
   source "$SHELLOPS_DIR/lib/cargo/api.sh"
+  import "$SHELLOPS_DIR/lib/cargo/fixtures.sh"
 
   TEST_TMPDIR="$(mktemp -d)"
   export PROJ="$TEST_TMPDIR"

@@ -2,9 +2,11 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 import \
+  "$SHELLOPS_DIR/lib/args/api.sh" \
   "$SHELLOPS_DIR/lib/cargo/api.sh" \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
-  "$SHELLOPS_DIR/lib/rust/api.sh"
+  "$SHELLOPS_DIR/lib/rust/api.sh" \
+  "$SHELLOPS_DIR/lib/versions/api.sh"
 
 USAGE="$(cat <<EOF
 Syncs Cargo.toml and Cargo.lock to a given version.
@@ -34,19 +36,41 @@ Options:
   --cargo-path <path>   Path to a Cargo.toml to start from.
                         Defaults to project root.
 
+  --push [<branch>]     Commit the synced manifest and lockfile and push them
+                        to <branch>. The token after --push is the branch
+                        unless it is a flag or the version, so bare --push
+                        falls back to CI_MERGE_REQUEST_SOURCE_BRANCH_NAME.
+
   -h, --help            Show this help text.
+
+Pushing is opt-in. Without --push the action only writes, which is what a
+caller that commits the sync itself needs -- a release flow that tags its own
+bump would otherwise get that bump split across two commits, with the tag on
+the wrong one.
+
+Under --push, committer identity and push credentials are the caller's to
+arrange, via 'action git config' and 'action git auth', and the working tree
+must already be on the target branch at its current tip.
+
+Environment:
+  CI_MERGE_REQUEST_SOURCE_BRANCH_NAME  Default push target.
 EOF
 )"
 
-REGEX_SEMVER='^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z]+(\.[0-9]+)?)?$'
 ARG_VERSION=""
 ARG_CRATE=""
 ARG_WORKSPACE="$(@false)"
 ARG_CARGO_PATH=""
 ARG_FROM_MANIFEST="$(@false)"
+ARG_PUSH="$(@false)"
+ARG_BRANCH="${CI_MERGE_REQUEST_SOURCE_BRANCH_NAME:-}"
 
 main() {
   parse_args "$@"
+
+  # Before the first write, so a misconfigured job cannot leave behind a synced
+  # crate it has no way to push.
+  assert_push_target
 
   if @is_true "$ARG_FROM_MANIFEST"; then
     resolve_version_from_manifest
@@ -59,6 +83,10 @@ main() {
   rust_prepare_cargo
   write_package_version
   refresh_lockfile
+
+  if @is_true "$ARG_PUSH"; then
+    commit_and_push
+  fi
 }
 
 : <<'DOC'
@@ -132,16 +160,88 @@ refresh_lockfile() {
 }
 
 : <<'DOC'
+Fails when push mode has no branch to push to. A no-op in write-only mode, which
+has nothing to push.
+
+Usage: assert_push_target
+DOC
+assert_push_target() {
+  if @is_false "$ARG_PUSH"; then
+    return 0
+  fi
+
+  if ! @defined "$ARG_BRANCH"; then
+    error "no branch to push to; pass one to --push or set CI_MERGE_REQUEST_SOURCE_BRANCH_NAME"
+    exit 1
+  fi
+}
+
+: <<'DOC'
+Commits the synced manifest and lockfile and pushes them to ARG_BRANCH.
+
+The files are named explicitly rather than passing --all, which runs
+`git add -A` and would sweep whatever the job's own setup left untracked in the
+tree (.opcache/env.sh, build output) into the bot's commit.
+
+Usage: commit_and_push
+DOC
+commit_and_push() {
+  __commit_and_push__manifest="$(synced_manifest_path)"
+  __commit_and_push__lockfile="$(synced_lockfile_path)"
+
+  "$SHELLOPS_DIR/cli/git-commit" \
+    -m "chore: sync crate version [skip ci]" \
+    -- "$__commit_and_push__manifest" "$__commit_and_push__lockfile"
+  git push origin "HEAD:$ARG_BRANCH"
+}
+
+: <<'DOC'
+Prints the path of the Cargo.toml this run syncs.
+
+Usage: synced_manifest_path
+DOC
+synced_manifest_path() {
+  if @defined "$ARG_CARGO_PATH"; then
+    printf '%s\n' "$ARG_CARGO_PATH"
+  else
+    printf 'Cargo.toml\n'
+  fi
+}
+
+: <<'DOC'
+Prints the path of the Cargo.lock this run refreshes.
+
+The lockfile sits beside the manifest it locks, so a nested workspace keeps its
+own rather than sharing the project root's.
+
+Usage: synced_lockfile_path
+DOC
+synced_lockfile_path() {
+  __synced_lockfile_path__manifest="$(synced_manifest_path)"
+  __synced_lockfile_path__dir="$(dirname "$__synced_lockfile_path__manifest")"
+  printf '%s/Cargo.lock\n' "$__synced_lockfile_path__dir"
+}
+
+: <<'DOC'
 Fails unless $1 is a semver this action accepts.
 
 Usage: assert_semver <version>
 DOC
 assert_semver() {
-  if ! printf '%s' "$1" | grep -Eq "$REGEX_SEMVER"; then
-    error "Invalid semver: $1"
-    log "$USAGE"
-    exit 1
+  if ! is_valid_semver "$1"; then
+    fail_usage "Invalid semver: $1"
   fi
+}
+
+: <<'DOC'
+Reports <message> against the usage text and stops.
+
+Usage: fail_usage <message>
+DOC
+fail_usage() {
+  error "$1"
+  log "$USAGE"
+  exit 1
 }
 
 : <<'DOC'
@@ -154,6 +254,7 @@ parse_args() {
       -h|--help) log "$USAGE" && exit 0 ;;
       --from-manifest) ARG_FROM_MANIFEST="$(@true)" ;;
       --crate)
+        assert_flag_value "$@"
         ARG_CRATE="$2"
         shift
         ;;
@@ -164,14 +265,18 @@ parse_args() {
         fi
         ;;
       --cargo-path)
+        assert_flag_value "$@"
         ARG_CARGO_PATH="$2"
         shift
         ;;
-      -*)
-        error "Unknown option: $1"
-        log "$USAGE"
-        exit 1
+      --push)
+        ARG_PUSH="$(@true)"
+        take_push_target "${2:-}"
+        if @is_true "$__take_push_target__consumed"; then
+          shift
+        fi
         ;;
+      -*) fail_usage "Unknown option: $1" ;;
       *)
         assert_semver "$1"
         ARG_VERSION="$1"
@@ -184,23 +289,66 @@ parse_args() {
 }
 
 : <<'DOC'
+Fails when flag $1 is the last token, so a value-taking flag reports itself
+against the usage rather than tripping over an unset $2.
+
+Usage: assert_flag_value <flag> [<rest>...]
+DOC
+assert_flag_value() {
+  if ! @is_true "$(args_has_value "$@")"; then
+    fail_usage "$1 requires a value"
+  fi
+}
+
+: <<'DOC'
 Sets ARG_WORKSPACE from the next token when that token is a struct boolean.
 
-A following true or false is consumed. Any other token is left for the
-caller, and the bare flag means true.
+A following true or false is consumed, and is already the value it stands for.
+Any other token is left for the caller, and the bare flag means true.
 
 Usage: take_workspace_arg [<token>]
 DOC
 take_workspace_arg() {
-  __take_workspace_arg__consumed="$(@false)"
-  if @is_true "${1:-}"; then
-    ARG_WORKSPACE="$(@true)"
+  if @is_true "${1:-}" || @is_false "${1:-}"; then
     __take_workspace_arg__consumed="$(@true)"
-  elif @is_false "${1:-}"; then
-    ARG_WORKSPACE="$(@false)"
-    __take_workspace_arg__consumed="$(@true)"
+    ARG_WORKSPACE="$1"
   else
+    __take_workspace_arg__consumed="$(@false)"
     ARG_WORKSPACE="$(@true)"
+  fi
+}
+
+: <<'DOC'
+Sets ARG_BRANCH from the next token when that token is a branch name.
+
+A branch is consumed. Any other token is left for the caller, and the bare flag
+keeps the CI default.
+
+Usage: take_push_target [<token>]
+DOC
+take_push_target() {
+  __take_push_target__consumed="$(@false)"
+
+  if @is_true "$(token_is_push_target "${1:-}")"; then
+    ARG_BRANCH="$1"
+    __take_push_target__consumed="$(@true)"
+  fi
+}
+
+: <<'DOC'
+Prints true when <token> is a branch name --push can take.
+
+A semver is the positional version, so it claims its own token rather than being
+swallowed as a branch. The cost is that a branch whose name is itself a semver
+has to arrive through CI_MERGE_REQUEST_SOURCE_BRANCH_NAME.
+
+Usage: token_is_push_target <token>
+DOC
+token_is_push_target() {
+  if @is_true "$(args_is_positional "$1")" && ! is_valid_semver "$1"; then
+    @true
+  else
+    @false
   fi
 }
 
@@ -211,15 +359,11 @@ Usage: assert_version_source
 DOC
 assert_version_source() {
   if @is_true "$ARG_FROM_MANIFEST" && @defined "$ARG_VERSION"; then
-    error "--from-manifest and a positional version are mutually exclusive"
-    log "$USAGE"
-    exit 1
+    fail_usage "--from-manifest and a positional version are mutually exclusive"
   fi
 
   if @is_false "$ARG_FROM_MANIFEST" && ! @defined "$ARG_VERSION"; then
-    error "version not supplied"
-    log "$USAGE"
-    exit 1
+    fail_usage "version not supplied"
   fi
 }
 
