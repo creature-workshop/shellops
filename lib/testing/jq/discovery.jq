@@ -8,8 +8,7 @@
 #
 # Reached the same way as testmap.jq: the @jq runner is given `-L <this dir>`,
 # so a co-located filter can `include "discovery"`. Neither half is ours all the
-# way down -- `basename` and `matches_any` are the lib/path module's, reached by
-# the `-L $__path__JQLIB` the runner passes alongside.
+# way down -- `basename` and `matches_any` are path.jq's, one include over.
 
 include "path";
 

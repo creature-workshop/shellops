@@ -10,8 +10,8 @@
 # rule on top of `covered_by`, and discovery.jq the suite-pattern rule on top
 # of `basename` and `matches_any`.
 #
-# A consumer reaches these by passing lib/path/api.sh's $__path__JQLIB to jq as
-# -L and writing `include "path";` in its own filter.
+# A consumer reaches these by passing this directory to jq as -L and writing
+# `include "path";` in its own filter.
 
 # Everything after the last slash.
 def basename:

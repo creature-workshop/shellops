@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 
-import \
-  "$SHELLOPS_DIR/lib/git/api.sh" \
-  "$SHELLOPS_DIR/lib/path/api.sh"
+import "$SHELLOPS_DIR/lib/git/api.sh"
 
 :<<'DOC'
 Pure, framework-agnostic core of Test Impact Analysis (TIA).
@@ -53,9 +51,9 @@ __testing_resolver__MAX_ARGV_BYTES=131071
 : <<'DOC'
 The testing jq module library, handed to jq with -L so a co-located filter can
 `include "testmap"` -- the shared area-coverage predicate the resolver and the
-scorecard both match on. Those modules `include "path"` in turn, so lib/path's
-dir goes on the search path alongside: jq resolves each file's own includes
-against -L rather than inheriting them from the file that included it.
+scorecard both match on -- or `include "path"`, the pathname and glob rules
+those modules build on. jq resolves each file's own includes against -L rather
+than inheriting them from the file that included it.
 DOC
 __testing_resolver__JQLIB="$__testing_resolver__DIR/jq"
 
@@ -115,7 +113,6 @@ testing_areas_for_paths() {
   @jq "$(__testing_resolver__filter areas_for_paths)" \
     "$1" \
     -L "$__testing_resolver__JQLIB" \
-    -L "$__path__JQLIB" \
     --argjson changed "$2"
 }
 
@@ -134,7 +131,6 @@ testing_unmapped_for_paths() {
   @jq "$(__testing_resolver__filter unmapped_for_paths)" \
     "$1" \
     -L "$__testing_resolver__JQLIB" \
-    -L "$__path__JQLIB" \
     --argjson changed "$2"
 }
 
@@ -257,7 +253,6 @@ __testing_resolver__derive_all() {
   @jq "$(__testing_resolver__filter derive_all)" \
     "$(__testing_resolver__tracked_files)" \
     -L "$__testing_resolver__JQLIB" \
-    -L "$__path__JQLIB" \
     --argjson areas "$1" \
     --argjson suites "$__testing_resolver__derive_all__resolved" \
     --argjson runner "$__testing_resolver__derive_all__runner"
@@ -429,7 +424,6 @@ testing_glob_files() {
   @jq "$(__testing_resolver__filter glob_files)" \
     "$(__testing_resolver__tracked_files)" \
     -L "$__testing_resolver__JQLIB" \
-    -L "$__path__JQLIB" \
     --argjson paths "$1" \
     --argjson globs "$2" \
     --argjson excludes "$3"
