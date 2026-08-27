@@ -1,5 +1,12 @@
 #!/bin/sh
 
+import \
+  "$SHELLOPS_DIR/lib/testing/resolver.sh" \
+  "$SHELLOPS_DIR/lib/testing/adapter.sh" \
+  "$SHELLOPS_DIR/lib/areas/api.sh" \
+  "$SHELLOPS_DIR/lib/git/api.sh" \
+  "$SHELLOPS_DIR/lib/path/api.sh"
+
 :<<'DOC'
 Readiness reporting for impact-based test selection.
 
@@ -30,13 +37,6 @@ human view):
   README render   `--json` feeds the badge / SVG card renderer (OPS-266); the
                   coverage rows below are what make that worth rendering.
 DOC
-
-import \
-  "$SHELLOPS_DIR/lib/testing/resolver.sh" \
-  "$SHELLOPS_DIR/lib/testing/adapter.sh" \
-  "$SHELLOPS_DIR/lib/areas/api.sh" \
-  "$SHELLOPS_DIR/lib/git/api.sh" \
-  "$SHELLOPS_DIR/lib/path/api.sh"
 
 __scorecard__UNMAPPED="$SHELLOPS_DIR/lib/testing/scorecard/unmapped_files.jq"
 __scorecard__AREA_ROWS="$SHELLOPS_DIR/lib/testing/scorecard/area_rows.jq"
