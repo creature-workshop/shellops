@@ -10,11 +10,17 @@ call time via graphql_load.
 DOC
 
 import \
+  "$SHELLOPS_DIR/lib/fingerprint/api.sh" \
   "$SHELLOPS_DIR/lib/graphql/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
 __linear_api__ENDPOINT="https://api.linear.app/graphql"
 __linear_api__SERVICE="linear"
+
+# The token reaches this client as an option, but LINEAR_API_KEY is where it
+# comes from: an action reads that variable in order to call the operations
+# below, so importing them is what says a run needs it.
+fingerprint_secret LINEAR_API_KEY
 
 :<<'DOC'
 Creates default Linear options.

@@ -32,7 +32,11 @@ DOC
 import \
   "$SHELLOPS_DIR/lib/testing/api.sh" \
   "$SHELLOPS_DIR/lib/areas/api.sh" \
+  "$SHELLOPS_DIR/lib/fingerprint/api.sh" \
   "$SHELLOPS_DIR/lib/http/api.sh"
+
+# The read token, as the chain testing_review_labels falls back through.
+fingerprint_secret FORGE_TOKEN GITLAB_TOKEN FORGE_PR_TOKEN CI_JOB_TOKEN
 
 # Co-located filter that unions two suite-keyed selection maps, resolved under
 # $SHELLOPS_DIR.

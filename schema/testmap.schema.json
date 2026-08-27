@@ -43,7 +43,7 @@
         },
         "full_suite": {
           "type": "boolean",
-          "description": "Blast-radius tag: a change touching this area runs every registered runner's full suite. Cascades to nested sub-areas unless a child overrides it. (Honoring the tag is OPS-254; v2 only carries it.)"
+          "description": "Blast-radius tag: a change touching this area runs every registered runner's full suite. Cascades to nested sub-areas unless a child overrides it with false."
         },
         "coverage": { "$ref": "#/$defs/coverage" },
         "areas": {
