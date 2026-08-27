@@ -516,19 +516,10 @@ require_per_argument_limit() {
   [ "$(uname -s)" = "Linux" ] || skip "no per-argument argv limit on this kernel"
 }
 
-@test "argv limit: MAX_ARGV_BYTES is the kernel's own PAGE_SIZE * 32, less the NUL" {
-  run __testing_resolver__max_argv_bytes
-  assert_success
-  assert_output "$(( $(getconf PAGE_SIZE) * 32 - 1 ))"
-}
-
-@test "argv limit: a getconf that answers with nothing usable falls back to the 4 KiB page" {
-  getconf() { return 1; }
-  export -f getconf
-
-  run __testing_resolver__max_argv_bytes
-  assert_success
-  assert_output "131071"
+# The constant is the 4 KiB-page figure. A larger-page kernel puts the real
+# boundary higher, so only the exact-fit half of the pin holds there.
+require_4k_pages() {
+  [ "$(getconf PAGE_SIZE)" = "4096" ] || skip "limit is conservative under this kernel's page size"
 }
 
 @test "argv limit: a value of exactly MAX_ARGV_BYTES execs" {
@@ -541,6 +532,7 @@ require_per_argument_limit() {
 
 @test "argv limit: one byte over MAX_ARGV_BYTES does not exec at all" {
   require_per_argument_limit
+  require_4k_pages
 
   run jq -n --arg v "$(argv_filler $((__testing_resolver__MAX_ARGV_BYTES + 1)))" '$v | length'
   assert_failure

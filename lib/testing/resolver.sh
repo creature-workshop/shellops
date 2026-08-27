@@ -37,29 +37,18 @@ __testing_resolver__filter() {
 
 : <<'DOC'
 The ceiling on a struct handed to jq as a --argjson value. Linux caps a single
-argv entry at MAX_ARG_STRLEN, which include/uapi/linux/binfmts.h defines as
-PAGE_SIZE * 32 and which counts the terminating NUL, so the largest value that
-execs is one byte under that. A payload that could grow with the size of the
-repo is checked against it first and reported, rather than left to a failure
-the caller cannot see.
+argv entry at MAX_ARG_STRLEN -- no getconf name, no /proc entry, only the
+kernel's own definition of PAGE_SIZE * 32 counting the terminating NUL, in
+include/uapi/linux/binfmts.h:
 
-Reproducing that arithmetic beats writing 131071: a 16 KiB-page kernel raises
-the real cap to 524287, and the hardcoded figure would reject payloads that
-exec fine. MAX_ARG_STRLEN itself has no getconf name or /proc entry, and
-ARG_MAX is the different, much larger total-argv-plus-environ budget.
+  https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/tree/include/uapi/linux/binfmts.h
 
-Fallback: a getconf that fails or answers with anything but a positive integer
-yields the 4 KiB-page figure.
+This is that figure for 4 KiB pages, less the NUL. A larger-page kernel raises
+the real cap, so the constant only ever errs toward refusing a payload that
+would exec -- and the guard below reports that refusal rather than leaving a
+failure the caller cannot see.
 DOC
-__testing_resolver__max_argv_bytes() {
-  __testing_resolver__max_argv_bytes__page="$(getconf PAGE_SIZE 2>/dev/null)"
-  case "$__testing_resolver__max_argv_bytes__page" in
-    '' | *[!0-9]*) __testing_resolver__max_argv_bytes__page=4096 ;;
-    0) __testing_resolver__max_argv_bytes__page=4096 ;;
-  esac
-  printf '%s\n' "$(( __testing_resolver__max_argv_bytes__page * 32 - 1 ))"
-}
-__testing_resolver__MAX_ARGV_BYTES="$(__testing_resolver__max_argv_bytes)"
+__testing_resolver__MAX_ARGV_BYTES=131071
 
 : <<'DOC'
 The testing jq module library, handed to jq with -L so a co-located filter can
@@ -285,16 +274,8 @@ __testing_resolver__resolver_owned() {
 :<<'DOC'
 The files the runner-specific discovery strategies derive, as a map
 {<area>: {<suite>: [files]}} -- empty when every suite's discovery is
-resolver-owned, which is the only case that costs nothing per area.
-
-This is the one part of attachment that still scales with the area count, and
-the floor on what the batched jq passes can do: only a runner can answer its
-own strategy, so a suite declaring one is asked once per area. The cost to
-watch is therefore areas x runner-owned suites. Measured here under strace (67
-areas, two suites, both resolver-owned) testing_attach_tests forks 1,839
-processes; a cargo-style suite would add a manifest read per area on top. At a
-few hundred areas that stops being cheap, and the fix is a batch entry point on
-the runner -- all areas' paths in, a map out -- not more work here.
+resolver-owned. Only a runner can answer its own strategy, so a suite that
+declares one is asked once per area.
 
   $1 areas   $2 resolved suites
 DOC
