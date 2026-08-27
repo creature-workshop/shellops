@@ -301,6 +301,28 @@ DOC
 }
 
 :<<'DOC'
+Prints the struct boolean opposite to <value>.
+
+Strict in the same way @is_true and @is_false are: only those two spellings have
+an opposite, and anything else fails rather than being resolved to one of them.
+A lax reading would answer true for the empty string, which is the shape an
+unset variable arrives in -- the one answer no caller wants to be given
+confidently.
+
+Usage: @not "$flag"
+DOC
+@not() {
+  if @is_true "$1"; then
+    @false
+  elif @is_false "$1"; then
+    @true
+  else
+    error "@not: not a struct boolean: $1"
+    return 1
+  fi
+}
+
+:<<'DOC'
 Prints the struct boolean for whether <command> succeeded.
 
 The bridge for predicates whose answer arrives as an exit status, which per
