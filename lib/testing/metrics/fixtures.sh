@@ -1,0 +1,79 @@
+#!/bin/sh
+
+import "$SHELLOPS_DIR/lib/testing/metrics/api.sh"
+
+:<<'DOC'
+Test fixtures for the metrics module: records built the way the module builds
+them, for suites that need records on disk without caring how they got there.
+
+Fixtures sit beside the API rather than inside it, so importing the module for
+production use does not also import them. Each takes the directory it builds
+into as an argument and touches nothing else.
+DOC
+
+:<<'DOC'
+Writes one record through the module's own emit path, from a controlled
+decision with one suite row whose duration is fixed by backdating its start.
+Every field a caller asserts on is an argument, so no case depends on
+wall-clock timing.
+
+  $1 dir  $2 mode  $3 reason  $4 selected  $5 total  $6 duration  $7 status
+DOC
+testing_metrics_fixture_record() {
+  __testing_metrics_fixture__record__run="$(testing_metrics_begin)"
+  __testing_metrics_fixture__record__row="$(testing_metrics_suite_row \
+    unit \
+    bats \
+    "$4" \
+    "$5" \
+    "$(( $(time_epoch_seconds) - $6 ))" \
+    "$7" \
+    ""
+  )"
+  __testing_metrics_fixture__record__decision="$(@obj \
+    '.mode' "$2" \
+    '.reason' "$3" \
+    '.areas' "$(@arr lib)" \
+    '.dispatch' "$(@false)" \
+    '.status' "$7"
+  )"
+  # A subshell keeps the directory override out of the caller's environment.
+  (
+    TESTING_METRICS_DIR="$1"
+    export TESTING_METRICS_DIR
+    testing_metrics_emit \
+      "$__testing_metrics_fixture__record__run" \
+      "$__testing_metrics_fixture__record__decision" \
+      "$(@arr "$__testing_metrics_fixture__record__row")" \
+      > /dev/null
+  )
+}
+
+:<<'DOC'
+Places a hand-written record in <dir> directly, for callers exercising reading
+and aggregation rather than writing: the run duration is what the rollup
+measures against, and only a hand-written record can state one.
+
+  $1 dir  $2 name  $3 mode  $4 reason  $5 selected  $6 total  $7 run seconds
+  $8 status (default passed)
+DOC
+testing_metrics_fixture_staged_record() {
+  mkdir -p "$1"
+  @obj \
+    '.run' "$(@obj \
+      '.id' "$(@wrap "$2")" \
+      '.started_at' "$(@wrap 2026-08-16T12:00:00Z)" \
+      '.duration_seconds' "$7" \
+      '.status' "${8:-passed}" \
+      '.dispatch' "$(@false)"
+    )" \
+    '.selection' "$(@obj \
+      '.mode' "$3" \
+      '.reason' "$4" \
+      '.areas' "$(@arr lib)" \
+      '.selected' "$5" \
+      '.total' "$6"
+    )" \
+    '.suites' "$(@arr)" \
+    > "$1/20260816T120000Z-$2.json"
+}

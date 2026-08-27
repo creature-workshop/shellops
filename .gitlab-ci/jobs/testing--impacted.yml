@@ -12,6 +12,14 @@
 #
 # GIT_DEPTH 0 makes the MR diff base present so the dispatcher can tell whether
 # the diff touched the testing config (which forces the full suite).
+#
+# The run's metrics record is kept as an artifact: it is the evidence the rollout
+# is judged on, and it has to outlive the job that produced it. Kept even when the
+# job fails, because a failing run is exactly the one an escape check reads.
+#
+# Retention is a rolling year, so a run stays comparable against any point in the
+# year behind it (planning/docs/test-selection.md). Each record covers only its own
+# run, so a trend over that year is assembled by downloading a span of them.
 
 "shellops/testing/impacted":
   # .shellops-rust (not .shellops) so the dispatcher can run cargo-backed suites
@@ -26,3 +34,8 @@
     GIT_DEPTH: "0"
   script:
     - cli/run-impacted-tests
+  artifacts:
+    when: always
+    expire_in: 1 year
+    paths:
+      - .ops/testing-metrics/

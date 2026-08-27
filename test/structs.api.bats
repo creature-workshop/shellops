@@ -483,7 +483,7 @@ setup() {
 }
 
 # ==========================================================================
-# @true / @false / @succeeds
+# @true / @false / @null / @succeeds
 # ==========================================================================
 
 @test "@true / @false: the struct booleans" {
@@ -494,6 +494,16 @@ setup() {
 @test "@true / @false: structs reads them back as booleans" {
   assert_equal "$(@typeof "$(@true)")" 'boolean'
   assert_equal "$(@typeof "$(@false)")" 'boolean'
+}
+
+@test "@null: the struct null, read back as one" {
+  assert_equal "$(@null)" 'null'
+  assert_equal "$(@typeof "$(@null)")" 'null'
+}
+
+@test "@null: a value @defined refuses" {
+  run @defined "$(@null)"
+  assert_failure
 }
 
 @test "@is_true: the struct true succeeds" {

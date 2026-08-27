@@ -14,6 +14,10 @@ setup() {
 
   import "$SHELLOPS_DIR/lib/testing/scorecard/api.sh"
 
+  # The goldens describe a repo that has recorded no run, so the surrounding
+  # shell must not point the report at a metrics directory that has.
+  unset TESTING_METRICS_DIR
+
   testing_adapter_registered shellspec || testing_register_adapter shellspec
   testing_adapter_registered gotest || testing_register_adapter gotest
 }

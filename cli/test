@@ -18,11 +18,16 @@ Usage: ops test <verb> [args...]
 Verbs:
   scorecard [--json|--check]
                        The readiness report: mapping health (unmapped paths,
-                       missing area paths, dead test entries, orphan tests)
-                       and per-area rows. --json emits the machine-readable
-                       form CI and the promotion gates consume. --check renders
-                       the report and exits non-zero when the mapping is
-                       incomplete, for use as a CI gate.
+                       missing area paths, dead test entries, orphan tests),
+                       per-area rows, and the rollout numbers aggregated from
+                       the metrics records test runs leave behind. --json emits
+                       the machine-readable form CI and the promotion gates
+                       consume. --check renders the report and exits non-zero
+                       when the mapping is incomplete, for use as a CI gate.
+
+Environment:
+  TESTING_METRICS_DIR  Where per-run metrics records are read from and written
+                       to (default .ops/testing-metrics under the project root).
 EOF
 )"
 

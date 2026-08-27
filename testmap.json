@@ -227,8 +227,13 @@
               "test/testing-bats-framework.bats",
               "test/testing-cargo-framework.bats",
               "test/testing-dispatch.bats",
+              "test/testing-metrics-aggregate.bats",
+              "test/testing-metrics-display.bats",
+              "test/testing-metrics-emit.bats",
+              "test/testing-metrics-location.bats",
               "test/testing-resolver.bats",
               "test/testing-scorecard.bats",
+              "test/testing-scorecard-rollout.bats",
               "test/testing-suite-schema.bats",
               "test/testmap-full-suite.bats"
             ]
@@ -320,7 +325,8 @@
       "source": "schema",
       "tests": {
         "unit": [
-          "test/manifest-schema.bats"
+          "test/manifest-schema.bats",
+          "test/testing-metrics-emit.bats"
         ]
       }
     },
