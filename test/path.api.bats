@@ -132,3 +132,31 @@ path_jq() {
   run path_jq 'matches_any(["*.bats"])' '"string.api.bats.orig"'
   assert_output 'false'
 }
+
+# ==========================================================================
+# parity with the shell -- `case` is POSIX's own implementation of this
+# pattern language (Pattern Matching Notation, the rules fnmatch codifies),
+# so it is the reference glob_regex must agree with on every construct
+# ==========================================================================
+
+@test "glob parity: matches_any agrees with sh case across the corpus" {
+  local names=(api.sh string.api.bats a.sh ab.sh '[abc.sh' README x.go)
+  local globs=('*' '*.sh' '?.sh' '[a-c].sh' '[!a].sh' '[abc.sh' '*.bats' README)
+  local name glob want got
+  for name in "${names[@]}"; do
+    for glob in "${globs[@]}"; do
+      # Unquoted on purpose: quoting would make the pattern literal and the
+      # comparison meaningless.
+      # shellcheck disable=SC2254
+      case "$name" in
+        $glob) want='true' ;;
+        *) want='false' ;;
+      esac
+      got="$(jq -cn -L "$__path__JQLIB" --arg n "$name" --arg g "$glob" \
+        'include "path"; $n | matches_any([$g])'
+      )"
+      [ "$got" = "$want" ] ||
+        fail "case and matches_any disagree on name=$name glob=$glob: case=$want jq=$got"
+    done
+  done
+}
