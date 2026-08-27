@@ -256,6 +256,7 @@
               "test/testing-resolver-unmapped.bats",
               "test/testing-scorecard.bats",
               "test/testing-scorecard-rollout.bats",
+              "test/testing-scorecard-summary.bats",
               "test/testing-suite-schema.bats",
               "test/testmap-full-suite.bats"
             ]
