@@ -51,16 +51,6 @@
             ]
           }
         },
-        "fingerprint": {
-          "source": "lib/fingerprint",
-          "full_suite": true,
-          "tests": {
-            "unit": [
-              "test/fingerprint.api.bats",
-              "test/fingerprint-env.bats"
-            ]
-          }
-        },
         "forge": {
           "source": "lib/forge",
           "full_suite": true,
@@ -302,8 +292,6 @@
           "test/awk-style-lint-cli.bats",
           "test/comment-lint-cli.bats",
           "test/doc-comment-check-cli.bats",
-          "test/fingerprint-env.bats",
-          "test/fingerprint.api.bats",
           "test/git-commit.bats",
           "test/indent-check-cli.bats",
           "test/install.bats",

@@ -55,7 +55,6 @@ The engine should treat these as explicit unsafe modes suitable for a trusted ma
 - `@secret TOKEN` declares a secret environment variable (or binding) for the pipeline.
 - **Hardcoded defaults for secrets are forbidden** — a compile error if the source tries to supply a literal default.
 - Values come only from the **environment** or **CLI flags**, never from checked-in source.
-- Forbidding a default does not forbid a **fallback chain** — other bindings to check, in order, when the first is unset. That is the secret's analogue of a default and leaks nothing, since the source names bindings rather than values. Shape and open points are in [env-block.md](../features/env-block.md#fallback-chains-for-secret).
 
 ## Op-level responsibility
 

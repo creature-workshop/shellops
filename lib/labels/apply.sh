@@ -41,13 +41,7 @@ DOC
 import \
   "$SHELLOPS_DIR/lib/testing/resolver.sh" \
   "$SHELLOPS_DIR/lib/areas/api.sh" \
-  "$SHELLOPS_DIR/lib/fingerprint/api.sh" \
   "$SHELLOPS_DIR/lib/http/api.sh"
-
-# The write token, as the chain labels_apply falls back through. A CI_JOB_TOKEN
-# usually lacks the scope to edit labels, so which name the value came from is
-# the difference between a misconfigured job and a rejected one.
-fingerprint_secret GITLAB_TOKEN FORGE_PR_TOKEN CI_JOB_TOKEN
 
 # The reserved, always-defined fall-back label, so an undefined precise label
 # never silently drops a touched area from the selection.
