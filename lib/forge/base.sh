@@ -29,9 +29,9 @@ functions, which the facade dispatches to as forge_<op>:
   <forge>_code_review_refs      <forge>_current_review
   <forge>_review_labels         <forge>_pushed_range
   <forge>_reviews_awaiting_author
-  <forge>_request_review
+  <forge>_request_review        <forge>_review_merge_command
 
-Two of them answer with nothing at all where the question has no answer, and
+Some of them answer with nothing at all where the question has no answer, and
 that emptiness is a real answer rather than a failure: exit status is reserved
 for failure, so a caller reads them through a bare assignment, which carries the
 substitution's status and still aborts under set -e if the lookup genuinely

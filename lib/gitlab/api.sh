@@ -45,7 +45,8 @@ import \
   "$SHELLOPS_DIR/lib/http/api.sh" \
   "$SHELLOPS_DIR/lib/graphql/api.sh" \
   "$SHELLOPS_DIR/lib/string/api.sh" \
-  "$SHELLOPS_DIR/lib/git/api.sh"
+  "$SHELLOPS_DIR/lib/git/api.sh" \
+  "$SHELLOPS_DIR/lib/gitlab/review_merge_command.sh"
 
 # ── Endpoint constants ───────────────────────────────────────────────
 
