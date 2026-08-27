@@ -22,18 +22,10 @@ and, in the filter, `include "path";`. jq resolves includes only for the file
 that writes them, so each filter names the module itself.
 DOC
 
-:<<'DOC'
-Absolute path to this module's directory. POSIX sh has no $BASH_SOURCE, so we
-derive it from SHELLOPS_DIR, which .envrc exports (from its own location) just
-before sourcing this file -- it always tracks the real install location, even
-when callers relocate the tree (e.g. install tests).
-DOC
+# This module's directory, resolved under $SHELLOPS_DIR rather than a captured
+# BASH_SOURCE dir (POSIX sh has none), so a relocated tree resolves the same way.
 __path__DIR="$SHELLOPS_DIR/lib/path"
 
-:<<'DOC'
-The importable jq module library (DEFS-ONLY path.jq lives here). Passed to jq
-via -L by callers whose filters `include "path"`. The -L search-path flag is
-the reliable import mechanism on jq 1.8; relative `include {search:"$ORIGIN"}`
-is broken there.
-DOC
+# The importable jq module library, passed to jq as -L by callers whose filters
+# `include "path"` (jq 1.8 resolves includes reliably only through -L).
 __path__JQLIB="$__path__DIR/jq"
