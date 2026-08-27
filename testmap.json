@@ -160,15 +160,6 @@
             ]
           }
         },
-        "path": {
-          "source": "lib/path",
-          "full_suite": false,
-          "tests": {
-            "unit": [
-              "test/path.api.bats"
-            ]
-          }
-        },
         "releases": {
           "source": "lib/releases",
           "full_suite": false,
@@ -233,7 +224,16 @@
               "test/testing-bats-framework.bats",
               "test/testing-cargo-framework.bats",
               "test/testing-dispatch.bats",
-              "test/testing-resolver.bats",
+              "test/testing-path-coverage.bats",
+              "test/testing-path-globs.bats",
+              "test/testing-path-names.bats",
+              "test/testing-resolver-areas-for-paths.bats",
+              "test/testing-resolver-argv.bats",
+              "test/testing-resolver-attach.bats",
+              "test/testing-resolver-derive.bats",
+              "test/testing-resolver-pick-areas.bats",
+              "test/testing-resolver-tests-for-areas.bats",
+              "test/testing-resolver-unmapped.bats",
               "test/testing-scorecard.bats",
               "test/testing-suite-schema.bats",
               "test/testmap-full-suite.bats"
