@@ -1,7 +1,10 @@
 #!/bin/sh
 
+import "$SHELLOPS_DIR/lib/structs/api.sh"
+
 :<<'DOC'
-Local git repository helpers for shallow fetch and diff operations.
+Local git repository helpers: shallow fetch and diff operations, and
+classification of the git operations a shell command performs.
 
 Uses PROJ (or GIT_REPO) as the repository root and GIT_REMOTE (default origin)
 for fetch operations.
@@ -198,4 +201,22 @@ git_tracked_files() {
   else
     ( cd "$__git_tracked_files__dir" && find . -type f ! -path '*/.*' | sed 's|^\./||' )
   fi
+}
+
+:<<'DOC'
+Prints the push classification of a command against a space-separated
+protected-branch list: "protected" when a push names a protected branch in a
+refspec or branch argument, "bare<TAB>path" when a push gives no refspec (path
+is its `git -C` argument, possibly empty), "none" otherwise. Command operators
+split the command into segments judged alone; a protected finding outranks a
+bare one.
+
+Usage: git_push_class "$command" "main master"
+DOC
+git_push_class() {
+  printf '%s\n' "$1" \
+    | awk \
+      -v branches="$2" \
+      -f "$SHELLOPS_DIR/lib/git/shell_lex.awk" \
+      -f "$SHELLOPS_DIR/lib/git/push_class.awk"
 }

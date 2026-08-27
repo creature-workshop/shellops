@@ -68,7 +68,8 @@
             "unit": [
               "test/forge.api.bats",
               "test/forge.managed-comment.bats",
-              "test/review-handback.bats"
+              "test/review-handback.bats",
+              "test/forge-command-class.bats"
             ]
           }
         },
@@ -88,7 +89,8 @@
           "full_suite": true,
           "tests": {
             "unit": [
-              "test/git.api.bats"
+              "test/git.api.bats",
+              "test/git-push-class.bats"
             ]
           }
         },
