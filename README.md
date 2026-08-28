@@ -1,13 +1,21 @@
-# Shellshock
+# Shellops
 
-Shared scripting framework for [kernelle-soft](https://codeberg.org/kernelle-soft) projects.
+Shell-based CI/CD toolkit and project automation framework for
+[kernelle-soft](https://forge.creature-workshop.com/kernelle-soft) projects.
+
+- Declarative tool installation from a layered, versioned lockfile
+- Test impact analysis: MRs labeled from the diff, only impacted suites run
+- End-to-end release automation: version planning, tagging, forge releases, Homebrew
+- Forge-agnostic API layer (GitLab, Forgejo) with Linear integration
+- Structured data in POSIX sh via the structs `@`-API, with a lint suite that enforces the house style
+- A Rust engine that compiles `.ops` sources to POSIX sh
 
 ## Usage
 
 Add as a git submodule and bootstrap:
 
 ```bash
-git submodule add git@codeberg.org:kernelle-soft/shellops.git shell/.ops
+git submodule add https://forge.creature-workshop.com/kernelle-soft/shellops.git shell/.ops
 shell/.ops/init
 ```
 
@@ -17,51 +25,86 @@ On subsequent clones, initialize and install tools in one shot:
 git submodule update --init shell/.ops && shell/.ops/init
 ```
 
-`init` sets up the consumer `.envrc`, `.gitignore`, copies the `ops`
-dispatcher to `shell/ops`, and runs `ops install` if a `ops.lock` exists.
+`init` is idempotent: it sets up the consumer `.envrc` and `.gitignore`, copies
+the `ops` and `action` dispatchers to `shell/`, and runs the tool installer
+when an `ops.lock` exists (`--no-install` skips that; `--install tool...`
+narrows it).
 
 ```bash
 shell/ops install --check
 shell/ops git-bump --dry-run
-shell/ops git-commit -a
-shell/ops git-config
+shell/ops test scorecard --markdown
+shell/action rust test
 ```
+
+## Dispatchers
+
+- `ops <cmd>` runs `cli/<cmd>` — a flat, one-level resolution. With no
+  arguments it lists every available command.
+- `action <path...>` resolves recursively under `actions/`: argv tokens are
+  consumed as directory segments until an executable is found, so
+  `action git tags prune` runs `actions/git/tags/prune`.
+
+## Commands
+
+| Group | Commands |
+|---|---|
+| Tooling | `install` |
+| Versioning & release | `git-bump`, `plan-version`, `sync-manifest`, `publish-release`, `git-commit`, `git-config` |
+| Review hygiene | `pr-hygiene`, `apply-labels`, `request-review` |
+| Test selection | `run-impacted-tests`, `test` (scorecard) |
+| Lint suite | `shellcheck`, `indent-check`, `doc-comment-check`, `comment-lint`, `awk-style-lint`, `structs-lint`, `ci-template-lint` |
+
+`actions/` holds the CI-facing pipelines: the release pipeline
+(`action release`), cargo publish/sync, git auth/sign/tag maintenance, forge
+label sync, Linear sync, Homebrew tap updates, and the Rust
+build/test/lint/coverage/fuzz actions.
 
 ## Structure
 
 ```
-init                # Standalone bootstrap script (no prerequisites)
-ops                 # CLI dispatcher (copied to shell/ by consumer)
+init                # Consumer bootstrap (idempotent, no prerequisites)
+ops                 # CLI dispatcher (copied to shell/ops by init)
+action              # Action dispatcher (copied to shell/action by init)
 cli/                # Subcommands (standalone executables)
-  install           # Declarative tool installer
-  git-bump          # Semver tag bumping
-  git-commit        # Automated CI commits
-  git-config        # Git user config for CI bots
-  publish-release   # Codeberg/Forgejo release creation with prerelease detection
-lib/                # Sourceable libraries (.api.sh, .func.sh)
+actions/            # CI actions, resolved recursively by `action`
+lib/                # Sourceable libraries, one module per lib/<name>/api.sh
 plugins/
-  tools/            # Built-in .installer.sh/.uninstaller.sh for script channel
-  channels/         # *.channel.sh plugins (system, script, cargo-*, go-install)
-schema/             # JSON schemas for manifest.json and ops.lock
+  channels/         # *.channel.sh install channels
+  tools/            # Built-in .installer.sh/.uninstaller.sh for the script channel
+builtins/           # Global @type declarations for the .op.sh interpreter
+interpreter/        # Bash .op.sh interpreter + registry emitter
+engine/             # Rust workspace: compiles .ops sources to POSIX sh
+schema/             # JSON schemas (ops.lock, manifest, testmap, labels, releases)
+test/               # bats suite, e2e smoke, fixtures
+.scripts/           # Self-hosting wrappers so shellops lints itself
+.gitlab-ci/         # CI contexts and presets consumers include from shell/.ops
 ```
 
 Consumer project layout:
 
 ```
 project/
-  ops.lock                      # declarative tool definitions
+  .envrc                      # export PROJ; source shell/.ops/.envrc (written by init)
+  ops.lock                    # declarative tool definitions
+  manifest.json               # project manifest (identity, version, labels, testing)
+  testmap.json                # optional test-impact map (or manifest .testing)
+  .opcache/env.sh             # PATH activation, generated by `ops install`; gitignored
   shell/
-    ops                         # dispatcher (copied from .ops/)
-    .ops/                       # submodule
-  plugins/
-    tools/                      # project-specific .installer.sh/.uninstaller.sh
-    channels/                   # project-specific channel plugins (optional)
+    ops                       # dispatcher (copied from .ops/)
+    action                    # dispatcher (copied from .ops/)
+    .ops/                     # submodule
+    scripts/                  # project .installer.sh/.uninstaller.sh
+    channels/                 # project channel plugins (optional)
 ```
 
-## Tool Installation
+## Tool installation
 
-`ops install` reads tool definitions from `ops.lock` at the project root.
-Channels are top-level keys; each tool is an object with at least a `version`:
+`ops install` reads tool definitions from `ops.lock` at the project root,
+layered on top of shellops' own `ops.lock`; project entries win where both
+name the same tool. Channels are top-level keys — `system`, `script` (aliased
+`local`), `cargo-install`, `cargo-binstall`, `go-install` — and each tool is
+an object with at least a `version`:
 
 ```json
 {
@@ -72,17 +115,44 @@ Channels are top-level keys; each tool is an object with at least a `version`:
     "govulncheck": { "version": "1.1.4", "pkg": "golang.org/x/vuln/cmd/govulncheck" }
   },
   "script": {
-    "gh": { "version": "latest" }
+    "zig": { "version": "0.16.0" }
   }
 }
 ```
 
-The `script` channel (aliased as `local` for backwards compatibility)
-delegates to `<tool>.installer.sh` / `<tool>.uninstaller.sh` files
-found under `$TOOLS_SCRIPTS_DIR` (defaults to `$PROJ/plugins/tools`).
+The `script` channel delegates to `<tool>.installer.sh` /
+`<tool>.uninstaller.sh` files, searching shellops' `plugins/tools/` first and
+then `$TOOLS_SCRIPTS_DIR` (default `$PROJ/shell/scripts`), with project
+scripts winning. Project-specific channels live beside them in
+`shell/channels/`. `ops install tool@variant` selects a non-default variant
+(e.g. `rustup@nightly`).
+
+Installed tools land on the PATH through `$PROJ/.opcache/env.sh`, which
+`ops install` writes and the consumer `.envrc` sources.
+
+## CI
+
+Consumers include exactly one context entrypoint from the vendored submodule:
+`.gitlab-ci/contexts/{code-review,main-build,scheduled,release}.yml`. The
+`pr-hygiene` job enforces MR description, labels, and assignee; `apply-labels`
+maps the MR diff to `area/*` labels; `run-impacted-tests` reads those labels
+back and runs only the impacted suites (a repo without an area tree runs the
+full suite, never none); `ops test scorecard` reports the health of that
+mapping.
+
+## Conventions
+
+Production shell targets POSIX sh — no `local`, `[[ ]]`, arrays, `declare`,
+process substitution, or the `function` keyword — with structured data going
+through the structs `@`-API (`lib/structs/api.sh`). Function docs are
+`: <<'DOC'` heredocs. Both are enforced by the lint suite, which runs in CI
+and in the lefthook pre-commit hooks; shellops lints itself through the
+wrappers in `.scripts/`.
 
 ## Environment
 
-- `PROJ` -- project root (set by consumer's `.envrc` or CI)
-- `SHELLOPS_DIR` -- path to the shellops submodule (set by `.envrc`)
-- `TOOLS_SCRIPTS_DIR` -- override search path for script-channel installer files (defaults to `$PROJ/plugins/tools`)
+- `PROJ` — project root (set by the consumer `.envrc` or CI)
+- `SHELLOPS_DIR` — path to the shellops checkout (set by `.envrc`)
+- `TOOLS_SCRIPTS_DIR` — script-channel installer search path (default `$PROJ/shell/scripts`)
+- `SHELLOPS_FORGE` — forge backend for API operations: `gitlab` (default) or `forgejo`
+- `FORGE_ADMIN_TOKEN` — token for release creation and other admin forge operations
