@@ -7,3 +7,4 @@ include:
   - local: /.gitlab-ci/jobs/rust--coverage.yml
   - local: /.gitlab-ci/jobs/fuzz-regression.yml
   - local: /.gitlab-ci/jobs/testing--impacted.yml
+  - local: /.gitlab-ci/jobs/testing--escapes.yml
