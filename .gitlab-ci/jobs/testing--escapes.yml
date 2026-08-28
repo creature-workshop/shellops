@@ -1,0 +1,28 @@
+# Record the review's would-be escapes (MR pipelines only).
+#
+# Joins the full-suite junit reports against the impacted run's metrics record:
+# a failing test the narrowed selection would have skipped is a mapping bug,
+# surfaced as a managed comment on the review and a Linear ticket that restarts
+# the escape-free count the phase gates read.
+#
+# `when: always` because the interesting pipeline is the failing one; the full
+# suite already gated it, so this job never does -- allow_failure keeps a
+# reporting hiccup from reading as a broken repo.
+
+"shellops/testing/escapes":
+  extends:
+    - .shellops
+  stage: auditing
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: always
+  needs:
+    - job: "shellops/shell/test"
+      artifacts: true
+    - job: "shellops/testing/impacted"
+      artifacts: true
+  allow_failure: true
+  script:
+    - ./action testing record-escapes

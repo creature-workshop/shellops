@@ -1,4 +1,9 @@
 # Unit tests (bats).
+#
+# The junit report is the escape check's half of the evidence: which tests the
+# full suite failed, spelled repo-relative because the suite is invoked from
+# the repo root. Kept even when the job fails -- a failing run is exactly the
+# one the check reads.
 
 "shellops/shell/test":
   extends:
@@ -12,4 +17,10 @@
     - |
       .scripts/has-bash-changes ci-bats-gate
       unset SHELLOPS_FORGE CI_MERGE_REQUEST_IID CI_MERGE_REQUEST_LABELS CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
-    - test/lib/bats-core/bin/bats test/*.bats
+    - mkdir -p .ops/test-reports
+    - test/lib/bats-core/bin/bats --report-formatter junit --output .ops/test-reports test/*.bats
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths:
+      - .ops/test-reports/

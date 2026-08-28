@@ -226,6 +226,34 @@ linear_add_comment() {
 }
 
 :<<'DOC'
+Creates an issue on a Linear team and prints what was created
+({id, identifier, url, title}).
+
+Usage: linear_create_issue "$team_id" "$title" "$description" "$options"
+DOC
+linear_create_issue() {
+  __linear_create_issue__token="$(__linear_api__validate_token "$4")" || return 1
+  __linear_create_issue__http_opts="$(__linear_api__http_opts "$__linear_create_issue__token")"
+  __linear_create_issue__query="$(graphql_load "$__linear_api__SERVICE" "issue-create")" || return 1
+  __linear_create_issue__variables="$(@obj \
+    '.teamId' "$1" \
+    '.title' "$2" \
+    '.description' "$3"
+  )"
+
+  __linear_create_issue__result="$(
+    graphql_request \
+      "$__linear_api__ENDPOINT" \
+      "$__linear_create_issue__http_opts" \
+      "$__linear_create_issue__query" \
+      "$__linear_create_issue__variables"
+  )" || return 1
+
+  __linear_api__check_success "$__linear_create_issue__result" "issueCreate" || return 1
+  @get "$__linear_create_issue__result" '.issueCreate.issue'
+}
+
+:<<'DOC'
 Creates or updates an attachment on a Linear issue.
 
 URL is idempotent per issue — re-creating with the same URL updates the

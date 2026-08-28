@@ -34,6 +34,7 @@
     "lib/testing/metrics/record.sh",
     "lib/testing/metrics/aggregate.sh",
     "lib/testing/metrics/display.sh",
+    "lib/testing/escapes.sh",
     "lib/testing/scorecard/api.sh",
     "lib/testing/scorecard/summary.sh",
     "lib/labels/apply.sh",

@@ -1,0 +1,217 @@
+#!/usr/bin/env bash
+set -euo pipefail
+. "$SHELLOPS_DIR/.envrc"
+
+:<<'DOC'
+Surfaces the review's would-be escapes: failing full-suite tests the run's
+narrowed selection would have skipped. Each one is a mapping bug, so it lands
+in two places -- a managed comment on the review naming the tests, and a
+Linear ticket whose existence restarts the escape-free count the phase gates
+read. No escapes takes the comment down and files nothing.
+
+The ticket is filed only when the comment was posted or changed, so a retried
+job on an unchanged review does not file the same bug twice.
+
+A pipeline without a review, a token, a metrics record, or junit reports is a
+no-op skip: the job is allow_failure, and the run's own result already gated.
+DOC
+
+import \
+  "$SHELLOPS_DIR/lib/manifest/api.sh" \
+  "$SHELLOPS_DIR/lib/testing/escapes.sh" \
+  "$SHELLOPS_DIR/lib/testing/metrics/api.sh" \
+  "$SHELLOPS_DIR/lib/linear/api.sh" \
+  "$SHELLOPS_DIR/lib/forge/api.sh" \
+  "$SHELLOPS_DIR/lib/forge/managed_comment.sh"
+
+__record_escapes__MARKER="<!-- shellops:testing-escapes -->"
+
+# Where the full-suite jobs leave their junit reports.
+__record_escapes__REPORTS_DIR=".ops/test-reports"
+
+main() {
+  __main__review="${FORGE_REVIEW_IID:-${CI_MERGE_REQUEST_IID:-}}"
+  if [ -z "$__main__review" ]; then
+    log "No code review context, skipping."
+    return 0
+  fi
+
+  __main__token="${FORGE_PR_TOKEN:-${FORGE_ADMIN_TOKEN:-}}"
+  if [ -z "$__main__token" ]; then
+    log "FORGE_PR_TOKEN not set, skipping."
+    return 0
+  fi
+
+  __main__record="$(latest_record)"
+  if ! @defined "$__main__record"; then
+    log "No metrics record in $(testing_metrics_dir), skipping."
+    return 0
+  fi
+
+  __main__failed="$(testing_escapes_failed_tests "$__record_escapes__REPORTS_DIR")"
+  __main__escapes="$(testing_escapes "$__main__record" "$__main__failed")"
+
+  __main__options="$(@obj \
+    '.pr_number' "$__main__review" \
+    '.token' "$__main__token"
+  )"
+  __main__comments="$(forge_list_pr_comments "$__main__options")" || return 1
+
+  if [ "$(@len "$__main__escapes")" -eq 0 ]; then
+    forge_delete_managed_comment \
+      "$__main__options" \
+      "$__main__comments" \
+      "$__record_escapes__MARKER" \
+      > /dev/null
+    log "No would-be escapes."
+    return 0
+  fi
+
+  __main__synced="$(forge_sync_managed_comment \
+    "$__main__options" \
+    "$__main__comments" \
+    "$__record_escapes__MARKER" \
+    "$(comment_body "$__main__escapes" "$__main__record")"
+  )" || return 1
+
+  # Sync prints an id only when it posted or rewrote the comment, so an
+  # unchanged review files no duplicate ticket.
+  if @defined "$__main__synced"; then
+    file_ticket "$__main__escapes" "$__main__record" "$__main__review"
+  fi
+
+  log "Recorded $(@len "$__main__escapes") would-be escape(s) on review $__main__review."
+}
+
+:<<'DOC'
+The newest metrics record in the metrics directory, or nothing when there is
+none. Names sort chronologically, so the newest is the last.
+DOC
+latest_record() {
+  __latest_record__dir="$(testing_metrics_dir)"
+  [ -d "$__latest_record__dir" ] || return 0
+
+  __latest_record__file="$(
+    find "$__latest_record__dir" -name '*.json' \
+    | sort \
+    | tail -n 1
+  )"
+  [ -n "$__latest_record__file" ] || return 0
+  cat "$__latest_record__file"
+}
+
+:<<'DOC'
+The managed comment's body: the failing tests selection would have skipped,
+and what to do about them.
+
+  $1 escapes (struct array)   $2 record
+DOC
+comment_body() {
+  printf '%s\n\n' "## Would-be escape"
+  printf '%s\n\n' "The full suite failed on tests this review's selection (areas: $(@join "$(@get "$2" '.selection.areas')" ", ")) would not have run:"
+  @foreach comment_body_line "$1"
+  printf '\n%s\n' "Each one is a mapping bug: the failing test depends on this change through a path the testmap does not record. Fix the mapping, and the escape-free count restarts."
+}
+
+:<<'DOC'
+@foreach callback: one escaped test as a list line.
+
+  $1 test file (wrapped)
+DOC
+comment_body_line() {
+  printf -- "- \`%s\`\\n" "$(@unwrap "$1")"
+}
+
+:<<'DOC'
+Files the mapping-bug ticket on the manifest's Linear team. A missing key or
+team is a logged skip rather than a failure: the comment already carries the
+finding, and the job must not gate the review.
+
+  $1 escapes (struct array)   $2 record   $3 review number
+DOC
+file_ticket() {
+  if [ -z "${LINEAR_API_KEY:-}" ]; then
+    log "LINEAR_API_KEY not set; escape comment posted, no ticket filed."
+    return 0
+  fi
+
+  __file_ticket__team_key="$(manifest_get linear_team)" || {
+    log "No linear-team in manifest.json; escape comment posted, no ticket filed."
+    return 0
+  }
+
+  __file_ticket__options="$(@obj '.token' "${LINEAR_API_KEY}")"
+  __file_ticket__team_id="$(team_id "$__file_ticket__team_key" "$__file_ticket__options")"
+  if ! @defined "$__file_ticket__team_id"; then
+    log "Linear team '$__file_ticket__team_key' not found; escape comment posted, no ticket filed."
+    return 0
+  fi
+
+  __file_ticket__issue="$(linear_create_issue \
+    "$__file_ticket__team_id" \
+    "$(ticket_title "$1" "$3")" \
+    "$(ticket_body "$1" "$2" "$3")" \
+    "$__file_ticket__options"
+  )" || return 1
+
+  log "Filed $(@get "$__file_ticket__issue" '.identifier') for the mapping bug."
+}
+
+:<<'DOC'
+The id of the Linear team KEY names, or nothing when no team matches.
+
+  $1 team key   $2 linear options
+DOC
+team_id() {
+  __team_id__teams="$(linear_list_teams "$2")" || return 0
+  __team_id__match="$(@find team_has_key \
+    "$(@get "$__team_id__teams" '.teams.nodes' "$(@arr)")" \
+    "$1"
+  )"
+  if ! @defined "$__team_id__match"; then
+    return 0
+  fi
+  @get "$__team_id__match" '.id'
+}
+
+:<<'DOC'
+@find callback: whether one team's key is KEY.
+
+  $1 team   $2 key
+DOC
+team_has_key() {
+  [ "$(@get "$1" '.key' '')" = "$2" ]
+}
+
+:<<'DOC'
+The ticket's title: the first escaped test, and how many more.
+
+  $1 escapes (struct array)   $2 review number
+DOC
+ticket_title() {
+  __ticket_title__count="$(@len "$1")"
+  __ticket_title__first="$(@unwrap "$(@first "$1")")"
+  if [ "$__ticket_title__count" -gt 1 ]; then
+    printf 'Would-be escape: %s (+%s more) on !%s\n' \
+      "$__ticket_title__first" \
+      "$((__ticket_title__count - 1))" \
+      "$2"
+    return 0
+  fi
+  printf 'Would-be escape: %s on !%s\n' "$__ticket_title__first" "$2"
+}
+
+:<<'DOC'
+The ticket's body: the escapes, the run context that proves them, and the
+standing instruction.
+
+  $1 escapes (struct array)   $2 record   $3 review number
+DOC
+ticket_body() {
+  printf '%s\n\n' "The full suite failed on tests review !$3's narrowed selection would not have run:"
+  @foreach comment_body_line "$1"
+  printf '\n%s\n\n' "Selection context: areas $(@join "$(@get "$2" '.selection.areas')" ", "), reason \`$(@get "$2" '.selection.reason')\`, pipeline $(@get "$2" '.run.pipeline'), commit $(@get "$2" '.run.commit')."
+  printf '%s\n' "The failing test depends on the change through a path the testmap does not record. Fix the mapping; the escape-free count the phase gates read restarts at this ticket."
+}
+
+main "$@"
