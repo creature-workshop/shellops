@@ -425,7 +425,11 @@
         },
         "action": {
           "source": "action",
-          "tests": {}
+          "tests": {
+            "unit": [
+              "test/action-bootstrap.bats"
+            ]
+          }
         },
         "init": {
           "source": "init",
