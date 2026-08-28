@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Bootstrap shellops if envrc is not already loaded.
+# Resolve SHELLOPS_DIR when the environment does not supply it.
 if [[ -z "${SHELLOPS_DIR:-}" ]]; then
   # shellcheck disable=SC2155
   _self_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -10,8 +10,12 @@ if [[ -z "${SHELLOPS_DIR:-}" ]]; then
   else
     export SHELLOPS_DIR="$_self_dir"
   fi
-  source "$SHELLOPS_DIR/.envrc"
 fi
+
+# A preset SHELLOPS_DIR (e.g. a CI variable) says nothing about whether .envrc
+# has run, and .envrc is what activates the provisioned toolchain via
+# $PROJ/.opcache/env.sh — so source it unconditionally, as every cli/* tool does.
+source "$SHELLOPS_DIR/.envrc"
 
 ACTIONS_DIR="$SHELLOPS_DIR/actions"
 
