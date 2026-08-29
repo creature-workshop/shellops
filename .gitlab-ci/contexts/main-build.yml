@@ -12,6 +12,7 @@ workflow:
 
 stages:
   - linting
+  - governance
   - validation
   - auditing
   - publishing
@@ -20,7 +21,8 @@ stages:
 include:
   - local: /.gitlab-ci/presets/shellops.yml
   - local: /.gitlab-ci/stages/linting.yml
-  - local: /.gitlab-ci/stages/testing.yml
+  - local: /.gitlab-ci/stages/governance.yml
+  - local: /.gitlab-ci/stages/validation.yml
   - local: /.gitlab-ci/stages/auditing.yml
   - local: /.gitlab-ci/stages/publishing.yml
 

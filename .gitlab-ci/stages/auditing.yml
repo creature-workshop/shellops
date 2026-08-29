@@ -1,8 +1,4 @@
-# Auditing stage jobs.
+# Auditing stage jobs (post-validation reports).
 
 include:
-  - local: /.gitlab-ci/jobs/rust--security.yml
-  - local: /.gitlab-ci/jobs/govern--code-review-hygiene.yml
-  - local: /.gitlab-ci/jobs/govern--plan-version.yml
-  - local: /.gitlab-ci/jobs/linear--sync-refs.yml
-  - local: /.gitlab-ci/jobs/testing--scorecard.yml
+  - local: /.gitlab-ci/jobs/testing--escapes.yml

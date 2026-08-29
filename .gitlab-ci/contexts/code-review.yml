@@ -1,4 +1,4 @@
-# Code-review context: merge-request pipelines (linting, testing, auditing).
+# Code-review context: merge-request pipelines.
 #
 # Consumer entrypoint — include this directly from a host repo's
 # .gitlab-ci.yml to run the MR pipeline.
@@ -9,11 +9,13 @@ workflow:
 
 stages:
   - linting
+  - governance
   - validation
   - auditing
 
 include:
   - local: /.gitlab-ci/presets/shellops.yml
   - local: /.gitlab-ci/stages/linting.yml
-  - local: /.gitlab-ci/stages/testing.yml
+  - local: /.gitlab-ci/stages/governance.yml
+  - local: /.gitlab-ci/stages/validation.yml
   - local: /.gitlab-ci/stages/auditing.yml

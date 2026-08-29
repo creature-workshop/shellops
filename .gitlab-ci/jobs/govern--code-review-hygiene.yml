@@ -7,7 +7,7 @@
   extends:
     - .shellops
     - .rules--mr
-  stage: auditing
+  stage: governance
   needs: []
   allow_failure: true
   variables:
