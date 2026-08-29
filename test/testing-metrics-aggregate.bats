@@ -154,6 +154,16 @@ rollup_no_records() {
   assert_output '{"top_reason":{"reason":"no_labels","runs":2},"failed_runs":1}'
 }
 
+@test "rollup: a deferred full-suite run counts as a run but not in the baseline" {
+  stage_record narrow selected impacted_areas 4 40 30
+  stage_record wide full_suite no_labels 40 40 100
+  stage_record shadow full_suite config_changed 40 40 1 passed true
+
+  run rollup_field '{full_suite_runs, full_suite_baseline_seconds, seconds_saved}'
+  assert_success
+  assert_output '{"full_suite_runs":2,"full_suite_baseline_seconds":100,"seconds_saved":70}'
+}
+
 @test "rollup: no records at all is a zeroed but well-formed block" {
   run rollup_no_records
   assert_success

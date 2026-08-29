@@ -43,7 +43,9 @@ def ratio($selected; $total):
 | ($records | full_runs) as $full
 | ($narrowed | total_of(.selection.selected)) as $selected
 | ($narrowed | total_of(.selection.total)) as $total
-| ($full | mean(.run.duration_seconds)) as $baseline
+# A deferred full-suite run left execution to the pipeline's dedicated jobs, so
+# its duration measures nothing and stays out of the baseline.
+| ($full | map(select(.selection.deferred != true)) | mean(.run.duration_seconds)) as $baseline
 | ($records | map(.selection.reason) | group_by(.) | map({key: .[0], value: length}) | from_entries) as $reasons
 | {
     runs: ($records | length),
