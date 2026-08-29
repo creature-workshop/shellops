@@ -27,7 +27,7 @@ import \
 __record_escapes__MARKER="<!-- shellops:testing-escapes -->"
 
 # Where the full-suite jobs leave their junit reports.
-__record_escapes__REPORTS_DIR=".ops/test-reports"
+__record_escapes__REPORTS_DIR=".opcache/test-reports"
 
 main() {
   __main__review="${FORGE_REVIEW_IID:-${CI_MERGE_REQUEST_IID:-}}"

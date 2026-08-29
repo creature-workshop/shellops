@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Resolve SHELLOPS_DIR when the environment does not supply it.
+# Resolve SHELLOPS_DIR when the environment does not supply it. An embedded
+# shellops at .ops is recognized by its .envrc; a bare .ops directory (CI
+# scratch, stray output) does not capture resolution.
 if [[ -z "${SHELLOPS_DIR:-}" ]]; then
   # shellcheck disable=SC2155
   _self_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-  if [[ -d "$_self_dir/.ops" ]]; then
+  if [[ -f "$_self_dir/.ops/.envrc" ]]; then
     export SHELLOPS_DIR="$_self_dir/.ops"
   else
     export SHELLOPS_DIR="$_self_dir"
