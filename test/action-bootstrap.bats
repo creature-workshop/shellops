@@ -32,3 +32,39 @@ setup() {
 
   [ -f "$PROBE_PROJ/.opcache/ACTIVATED" ]
 }
+
+# Resolution discriminates an embedded shellops from a stray directory by the
+# .envrc inside .ops, probed with a copy of the dispatcher so the fixture owns
+# what sits beside it.
+
+@test "a bare .ops directory beside the dispatcher does not capture resolution" {
+  FAKE_ROOT="$BATS_TEST_TMPDIR/root"
+  mkdir -p "$FAKE_ROOT/.ops"
+  cp "$BATS_TEST_DIRNAME/../action" "$FAKE_ROOT/action"
+  # shellcheck disable=SC2016  # $PROJ expands when the dispatcher sources .envrc, not here
+  printf 'touch "$PROJ/.opcache/SIBLING"\n' > "$FAKE_ROOT/.envrc"
+
+  env -i \
+    HOME="$HOME" \
+    PATH="$PATH" \
+    PROJ="$PROBE_PROJ" \
+    "$FAKE_ROOT/action" >/dev/null 2>&1 || true
+
+  [ -f "$PROBE_PROJ/.opcache/SIBLING" ]
+}
+
+@test "an embedded shellops at .ops captures resolution" {
+  FAKE_ROOT="$BATS_TEST_TMPDIR/consumer"
+  mkdir -p "$FAKE_ROOT/.ops"
+  cp "$BATS_TEST_DIRNAME/../action" "$FAKE_ROOT/action"
+  # shellcheck disable=SC2016  # $PROJ expands when the dispatcher sources .envrc, not here
+  printf 'touch "$PROJ/.opcache/EMBEDDED"\n' > "$FAKE_ROOT/.ops/.envrc"
+
+  env -i \
+    HOME="$HOME" \
+    PATH="$PATH" \
+    PROJ="$PROBE_PROJ" \
+    "$FAKE_ROOT/action" >/dev/null 2>&1 || true
+
+  [ -f "$PROBE_PROJ/.opcache/EMBEDDED" ]
+}
