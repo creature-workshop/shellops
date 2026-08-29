@@ -10,6 +10,7 @@
     "lib/bump/api.sh",
     "lib/cargo/api.sh",
     "lib/cargo/fixtures.sh",
+    "lib/fingerprint/api.sh",
     "lib/forge/api.sh",
     "lib/forge/base.sh",
     "lib/forgejo/api.sh",

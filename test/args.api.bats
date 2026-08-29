@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # Covers lib/args/api.sh: the questions a parser asks about one token of argv,
-# and whether a value-taking flag was given one.
+# and about how many are left.
 
 setup() {
   load helpers/setup.bash
@@ -51,4 +51,17 @@ setup() {
 
 @test "args_has_value: an empty token still counts as given" {
   assert_equal "$(args_has_value --crate "")" true
+}
+
+@test "args_empty: an exhausted argv is empty" {
+  assert_equal "$(args_empty)" true
+}
+
+@test "args_empty: any token means argv is not empty" {
+  assert_equal "$(args_empty review)" false
+  assert_equal "$(args_empty --push demo)" false
+}
+
+@test "args_empty: an empty token still counts as a token" {
+  assert_equal "$(args_empty "")" false
 }

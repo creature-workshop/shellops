@@ -52,3 +52,17 @@ DOC
 args_has_value() {
   @succeeds [ "$#" -ge 2 ]
 }
+
+: <<'DOC'
+Prints true when <argv> carries no tokens at all.
+
+A command that requires at least one argument asks this before reading any.
+The question is arity, not content: an empty token is still a token, the same
+way args_has_value counts one as given. Whether a token says anything is the
+caller's question, asked of the token with @defined.
+
+Usage: args_empty "$@"
+DOC
+args_empty() {
+  @succeeds [ "$#" -eq 0 ]
+}

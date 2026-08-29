@@ -4,6 +4,7 @@ import \
   "$SHELLOPS_DIR/lib/testing/api.sh" \
   "$SHELLOPS_DIR/lib/testing/metrics/api.sh" \
   "$SHELLOPS_DIR/lib/areas/api.sh" \
+  "$SHELLOPS_DIR/lib/fingerprint/api.sh" \
   "$SHELLOPS_DIR/lib/http/api.sh"
 
 :<<'DOC'
@@ -37,6 +38,9 @@ Usage:
   testing_run_impacted "$area_names"           # resolve + dispatch for explicit areas
   names="$(testing_area_names_from_review)"    # read area/* labels off the review
 DOC
+
+# The read token, as the chain testing_review_labels falls back through.
+fingerprint_secret FORGE_TOKEN GITLAB_TOKEN FORGE_PR_TOKEN CI_JOB_TOKEN
 
 # Co-located filter that unions two suite-keyed selection maps, resolved under
 # $SHELLOPS_DIR.
