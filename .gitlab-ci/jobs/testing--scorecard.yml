@@ -16,6 +16,7 @@
   extends:
     - .shellops
     - .rules--mr
-  stage: auditing
+  stage: validation
+  needs: []
   script:
     - cli/test scorecard --check

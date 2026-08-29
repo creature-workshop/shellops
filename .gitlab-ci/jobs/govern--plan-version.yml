@@ -2,7 +2,7 @@
   extends:
     - .shellops
     - .rules--main-build
-  stage: auditing
+  stage: governance
   needs: []
   variables:
     GIT_DEPTH: "0"

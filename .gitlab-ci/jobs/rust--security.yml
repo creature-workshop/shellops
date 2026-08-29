@@ -1,10 +1,10 @@
-# Cargo audit.
+# Cargo audit (static dependency check).
 
 "shellops/rust/security":
   extends:
     - .shellops-rust
     - .rules--check
-  stage: auditing
+  stage: linting
   needs: []
   script:
     - ./cli/install cargo-audit
