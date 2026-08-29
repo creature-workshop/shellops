@@ -6,11 +6,7 @@
 # testing_normalize_tests.
 
 include "structs";
-
-# An area's tests as a suite-keyed object (a non-object .tests -> {}), matching
-# the shell testing_normalize_tests.
-def normalized_tests:
-  if (.tests | type) == "object" then .tests else {} end;
+include "testmap";
 
 # One scorecard row for an area entry ({key: <dotted name>, value: <area>}): its
 # name, source paths, per-suite test counts, the total across suites, and whether

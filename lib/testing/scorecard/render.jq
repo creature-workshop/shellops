@@ -1,0 +1,69 @@
+# A scorecard struct as the finished human report, one raw multi-line string
+# (run with -r). The shell logs it in a single call, so this pass is the whole
+# renderer.
+#
+# Input: the scorecard (configured true; the unconfigured notice stays in
+#        shell).
+# Args:  --arg ratio  the rendered selection ratio ("" when no rollout)
+#        --arg saved  the rendered time saved ("" when no rollout)
+#
+# The two rollout displays arrive pre-rendered because their arithmetic is
+# testing_metrics_ratio_display / testing_metrics_minutes_display's -- the
+# report must show the same figures every other consumer of those helpers
+# shows, so it does not re-derive them here.
+
+# An object as space-separated "key=value" pairs, for the count rollups in
+# the area and unmapped lines.
+def pairs:
+  to_entries | map("\(.key)=\(.value)") | join(" ");
+
+# One area row as its report line.
+def area_line:
+  (.tests // {}) as $tests
+  | "  \(.name)  tests: \(if $tests == {} then "none" else $tests | pairs end)"
+    + (if .full_suite // false then " [full_suite]" else "" end)
+    + (if (.total // 0) == 0 then " [inert]" else "" end);
+
+# The unmapped files as one summary line, or no line when there are none.
+def unmapped_lines:
+  (.files // []) as $files
+  | if $files == [] then []
+    else [ "  unmapped files (\($files | length)): \(.top_level // {} | pairs)" ]
+    end;
+
+def missing_line:
+  "  missing area path: \(.area): \(.path)";
+
+def dead_line:
+  "  dead test entry: \(.area)/\(.suite): \(.entry)";
+
+# One suite's orphans ({key, value}) as a line.
+def orphans_line:
+  "  orphan tests (\(.key), \(.value | length)): \(.value | join(" "))";
+
+# The rollout block's lines, closed by the blank line before the verdict.
+def rollout_lines:
+  if . == null or . == {} then [ "rollout: no runs recorded yet", "" ]
+  else
+    [ "rollout (\(.runs) runs: \(.selected_runs) selected, \(.full_suite_runs) full suite):",
+      "  selection ratio: \($ratio)",
+      "  time saved: \($saved)",
+      "" ]
+  end;
+
+def ready_line:
+  if .summary.ready == true then "ready: yes" else "ready: no" end;
+
+[ "testing scorecard",
+  "",
+  "areas (\(.summary.areas)):" ]
++ (.areas | map(area_line))
++ [ "", "gaps:" ]
++ (.gaps.unmapped | unmapped_lines)
++ (.gaps.missing_paths | map(missing_line))
++ (.gaps.dead_tests | map(dead_line))
++ (.gaps.orphans | to_entries | map(orphans_line))
++ [ "" ]
++ (.rollout | rollout_lines)
++ [ ready_line ]
+| join("\n")

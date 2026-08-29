@@ -99,6 +99,22 @@ make_tests_listed_proj() {
   echo '{ "testing": { "suites": { "unit": { "runner": "bats", "root": "test", "glob": "*.bats" } }, "areas": { "lib": { "source": "lib", "tests": { "unit": ["test/covered.bats"] } } } } }' > "$TEST_PROJ/manifest.json"
 }
 
+# A git work tree where the index and the disk disagree: parser declares an
+# entry whose file exists but was never added, and a second spec under the
+# root is likewise on disk only.
+make_untracked_specs_proj() {
+  TEST_PROJ="$(mktemp -d)"
+  export PROJ="$TEST_PROJ"
+  git -C "$TEST_PROJ" init -q
+  mkdir -p "$TEST_PROJ/src/parser" "$TEST_PROJ/spec"
+  touch "$TEST_PROJ/src/parser/parse.sh"
+  touch "$TEST_PROJ/spec/parser_spec.sh"
+  touch "$TEST_PROJ/spec/untracked_spec.sh"  # declared in the manifest, never added
+  touch "$TEST_PROJ/spec/scratch_spec.sh"    # under the root, never added
+  echo '{ "testing": { "suites": { "unit": { "runner": "shellspec", "root": "spec", "glob": "*_spec.sh" } }, "areas": { "parser": { "source": "src/parser", "tests": { "unit": ["spec/parser_spec.sh", "spec/untracked_spec.sh"] } } } } }' > "$TEST_PROJ/manifest.json"
+  git -C "$TEST_PROJ" add src spec/parser_spec.sh manifest.json
+}
+
 @test "scorecard matches each golden fixture" {
   failed=""
   for golden in "$FIXTURES"/*.scorecard.json; do
@@ -138,6 +154,19 @@ make_tests_listed_proj() {
   [ "$(jq -r '.gaps.unmapped.files | index("extra.txt")' <<<"$output")" != "null" ]
   # The untracked file is omitted by git ls-files -> never reported.
   [ "$(jq -r '.gaps.unmapped.files | index("scratch.tmp")' <<<"$output")" = "null" ]
+}
+
+# The dead-entry and orphan checks read the same tracked set discovery reads:
+# an explicit entry naming an untracked file is dead even though the file is on
+# disk, and an untracked file under the suite root is not an orphan -- a file
+# git does not track is not a test anywhere in the system.
+@test "in a git work tree, entries and orphans are judged against the index" {
+  make_untracked_specs_proj
+
+  run testing_scorecard
+  [ "$status" -eq 0 ]
+  [ "$(jq -r '.gaps.dead_tests[0].entry' <<<"$output")" = "spec/untracked_spec.sh" ]
+  [ "$(jq -r '.gaps.orphans' <<<"$output")" = "{}" ]
 }
 
 @test "an invalid suites config fails" {
