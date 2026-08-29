@@ -41,12 +41,11 @@ forbid_writes() {
   cargo_set_crate_version() { echo 'the crate should not have been written' >&2; exit 1; }
 }
 
-# Stand in for the real writer, which puts the version in the manifest it is
-# handed. Pairs with the `cargo` stub below to leave the crate genuinely
-# modified, so a commit has something to pick up.
+# Stand in for the real writer.
 stub_cargo_writer() {
   cargo_set_workspace_version() { cargo_fixture_write_version "$1" "$2"; }
   cargo_set_crate_version() { cargo_fixture_write_version "$2" "$3"; }
+  cargo_workspace_sync_manifests() { @arr "${1:-$CARGO_MANIFEST_FILE}"; }
   cargo() { refresh_stub_lockfile "$@"; }
 }
 
@@ -55,7 +54,7 @@ stub_cargo_writer() {
 # it is pointed at. That is what makes the project root's lockfile the wrong
 # file for a nested workspace to commit.
 refresh_stub_lockfile() {
-  local manifest=Cargo.toml
+  local manifest="$CARGO_MANIFEST_FILE"
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --manifest-path)
