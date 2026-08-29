@@ -2,9 +2,11 @@
 
 # The testing module never trusts its own selection: a change under the
 # test-selection machinery resolves to a full_suite area, so dispatch runs
-# every suite rather than a path-scoped (and possibly wrong) selection. These
-# assertions run against shellops's OWN testmap.json, so flipping any of these
-# areas back to full_suite:false fails here.
+# every suite rather than a path-scoped (and possibly wrong) selection. An area
+# whose code the other modules source earns the tag for the same reason -- its
+# blast radius is every suite that loads it, not the suites named against it.
+# These assertions run against shellops's OWN testmap.json, so flipping any of
+# these areas back to full_suite:false fails here.
 
 setup() {
   load helpers/setup.bash
@@ -32,6 +34,12 @@ assert_full_suite_path() {
 
 @test "full_suite: a change under lib/labels runs the full suite" {
   assert_full_suite_path "lib/labels/apply.sh" "lib.labels"
+}
+
+# forge, linear, labels, and testing dispatch all import lib/fingerprint, so a
+# break there surfaces in suites area selection would not pick.
+@test "full_suite: a change under lib/fingerprint runs the full suite" {
+  assert_full_suite_path "lib/fingerprint/api.sh" "lib.fingerprint"
 }
 
 @test "full_suite: a change under .gitlab-ci/ runs the full suite" {

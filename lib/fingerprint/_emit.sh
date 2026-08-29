@@ -1,0 +1,61 @@
+#!/bin/sh
+# shellcheck disable=SC2119  # bare @arr/@obj are the structs empty constructors
+
+import "$SHELLOPS_DIR/lib/structs/api.sh"
+
+:<<'DOC'
+Delivering a report's lines: stdout always, FINGERPRINT_OUT additively, so a
+step that fingerprints after another adds to the record rather than replacing
+it.
+DOC
+
+:<<'DOC'
+Prints the lines of <lines> and appends them to FINGERPRINT_OUT. A report of
+nothing says nothing and leaves the file alone.
+DOC
+__fingerprint__emit() {
+  if [ "$(@len "$1")" -eq 0 ]; then
+    return 0
+  fi
+
+  @foreach __fingerprint__print_line "$1"
+  __fingerprint__append_out "$1"
+}
+
+:<<'DOC'
+@foreach callback: prints <line> (wrapped).
+DOC
+__fingerprint__print_line() {
+  @unwrap "$1"
+}
+
+:<<'DOC'
+Appends the lines of <lines> that FINGERPRINT_OUT does not already carry,
+creating its parent directory. A step that fingerprints after another one has to
+add to the record rather than replace it.
+DOC
+__fingerprint__append_out() {
+  if ! @defined "${FINGERPRINT_OUT:-}"; then
+    return 0
+  fi
+
+  __fingerprint__append_out__dir="$(dirname "$FINGERPRINT_OUT")"
+  mkdir -p "$__fingerprint__append_out__dir"
+  touch "$FINGERPRINT_OUT"
+
+  @foreach __fingerprint__append_line "$1"
+}
+
+:<<'DOC'
+@foreach callback: appends <line> (wrapped) to FINGERPRINT_OUT unless it is
+already there.
+DOC
+__fingerprint__append_line() {
+  __fingerprint__append_line__line="$(@unwrap "$1")"
+
+  if grep -qxF "$__fingerprint__append_line__line" "$FINGERPRINT_OUT"; then
+    return 0
+  fi
+
+  printf '%s\n' "$__fingerprint__append_line__line" >> "$FINGERPRINT_OUT"
+}

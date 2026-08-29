@@ -1,0 +1,127 @@
+#!/bin/sh
+# shellcheck disable=SC2119  # bare @arr/@obj are the structs empty constructors
+
+import "$SHELLOPS_DIR/lib/structs/api.sh"
+import "$SHELLOPS_DIR/lib/args/api.sh"
+import "$SHELLOPS_DIR/lib/fingerprint/probe.sh"
+import "$SHELLOPS_DIR/lib/fingerprint/_line.sh"
+import "$SHELLOPS_DIR/lib/fingerprint/report.sh"
+
+:<<'DOC'
+The declaration surface: a module states the inputs it reads, and the chain
+and default each one resolves through.
+DOC
+
+:<<'DOC'
+Declares one secret this module reads, as the chain of variable names it falls
+back through in preference order. A lone name is a chain of one.
+
+A declaration states a fact about the module holding it, so it belongs beside
+that module's imports and carries no default: a literal default for a secret is
+either useless or a leak, and the value comes from the environment.
+
+Usage: fingerprint_secret FORGE_PR_TOKEN CI_JOB_TOKEN
+DOC
+fingerprint_secret() {
+  if @is_true "$(args_empty "$@")"; then
+    error "fingerprint_secret: a secret is at least one variable name"
+    return 1
+  fi
+
+  case "$1" in
+    *=*)
+      error "fingerprint_secret: a secret takes no default: $1"
+      return 1
+      ;;
+  esac
+
+  __fingerprint__declare secret "$(@arr "$@")" ''
+}
+
+:<<'DOC'
+Declares one non-secret input this module reads, as the chain of variable names
+it falls back through in preference order, the first optionally carrying the
+default its reader uses when nothing supplies a value. That default is bound on
+the first name when no name in the chain supplies a value, so later readers
+see it. Binding runs even when reporting is off: owning the variable is not a
+reporting concern.
+
+Its value is reported rather than digested: an input that may appear in a job
+log says more as itself than as a hash of itself. Declaring one is therefore an
+assertion that it holds nothing a log must not carry -- what the DSL says by
+typing an env entry @string rather than @secret.
+
+Usage: fingerprint_input SHELLOPS_FORGE=gitlab
+DOC
+fingerprint_input() {
+  if @is_true "$(args_empty "$@")"; then
+    error "fingerprint_input: an input is at least one variable name"
+    return 1
+  fi
+
+  __fingerprint_input__names="$(@arr "${1%%=*}")"
+  __fingerprint_input__default=''
+  case "$1" in
+    *=*) __fingerprint_input__default="${1#*=}" ;;
+  esac
+
+  shift
+  __fingerprint_input__names="$(@concat \
+    "$__fingerprint_input__names" \
+    "$(@arr "$@")"
+  )"
+
+  __fingerprint__declare \
+    input \
+    "$__fingerprint_input__names" \
+    "$__fingerprint_input__default"
+
+  __fingerprint__bind_default \
+    "$__fingerprint_input__names" \
+    "$__fingerprint_input__default"
+}
+
+:<<'DOC'
+Exports <default> onto the first name in <names> when no name in the chain
+supplies a value.
+DOC
+__fingerprint__bind_default() {
+  if ! @defined "$2"; then
+    return 0
+  fi
+
+  if @defined "$(__fingerprint__winner "$1")"; then
+    return 0
+  fi
+
+  export "$(@unwrap "$(@first "$1")")=$2"
+}
+
+:<<'DOC'
+Holds one declaration of kind <kind> over the chain <names>, whose reader falls
+back to <default> when no name in it supplies a value, for the report to pick
+up. Each name's state and the name the chain resolved to are taken now, so a
+later bind of the default cannot rewrite the line.
+DOC
+__fingerprint__declare() {
+  __fingerprint__declare__mode="$(fingerprint_mode)"
+  if [ "$__fingerprint__declare__mode" = off ]; then
+    return 0
+  fi
+
+  __fingerprint__declare__pending="$(__fingerprint__pending)"
+  __fingerprint__PENDING="$(@push \
+    "$__fingerprint__declare__pending" \
+    "$(@obj \
+      '.kind' "$1" \
+      '.names' "$2" \
+      '.default' "$3" \
+      '.winner' "$(__fingerprint__winner "$2")" \
+      '.seen' "$(__fingerprint__snapshot "$1" "$2" "$3")"
+    )"
+  )"
+
+  if [ "$__fingerprint__declare__mode" = live ]; then
+    fingerprint_report >&2
+  fi
+}

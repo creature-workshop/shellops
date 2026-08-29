@@ -140,4 +140,31 @@ All types from the type system are usable in env blocks. See [type-system.md](ty
 
 ## Open questions
 
-None.
+### Fallback chains for `@secret`
+
+A `@secret` cannot carry a default — [secret-handling.md](../strategies/secret-handling.md) makes a literal one a compile error — but it can still have somewhere else to look. In practice a token is read as a chain: `GITLAB_TOKEN`, else `FORGE_PR_TOKEN`, else `CI_JOB_TOKEN`. That chain is the secret's analogue of a default. Not a value the source supplies, which would be a leak, but other bindings that do the same job.
+
+Sketch, where a list of names means "check these in order":
+
+```ops
+env = {
+  @secret DEPLOY_TOKEN
+  @secret [GITLAB_TOKEN, FORGE_PR_TOKEN, CI_JOB_TOKEN]
+}
+```
+
+Undecided:
+
+- **The name the pipeline sees.** A chain resolves to one of several bindings, so the entry needs one stable name to be referenced by, whichever link supplied the value. Resolving several bindings down to one consistent name is what makes the feature worth having and what makes it awkward. Candidate spellings, each declaring the stable name alongside the chain:
+
+  ```ops
+  @secret DEPLOY_TOKEN from [GITLAB_TOKEN, FORGE_PR_TOKEN]
+  @secret [GITLAB_TOKEN, FORGE_PR_TOKEN] as DEPLOY_TOKEN
+  @secret DEPLOY_TOKEN or [GITLAB_TOKEN, FORGE_PR_TOKEN]
+  ```
+
+  Leaning `from`: the stable name leads, so scanning the block reads the names the pipeline sees; `as` buries the name behind the chain, and `or` reads as the name itself being optional rather than resolved. Whichever spelling wins, the declaration owns the resolution ([OPS-389](https://linear.app/grand-cluster-city/issue/OPS-389)).
+- **Provenance.** Drilling's `--help` and any runtime report want the name the value actually came from — a runtime fact about a compile-time declaration.
+- **Whether non-secret entries want chains too**, or whether `@string KEY: "default"` already covers that ground.
+
+The bash precursor is live and carries chains today: `fingerprint_secret NAME [FALLBACK...]` in `lib/fingerprint/api.sh` declares one, and its report marks the name that supplied the value with a trailing `used`. Treat it as the working prototype of this question rather than a separate mechanism.
