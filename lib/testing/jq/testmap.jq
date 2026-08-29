@@ -16,3 +16,10 @@ include "path";
 # True when any of an area's source paths covers $file.
 def area_covers($area; $file):
   $file | covered_by($area.paths);
+
+# An area value's tests as a suite-keyed object (a missing or non-object
+# .tests -> {}), the same normalization testing_normalize_tests applies in
+# shell. The scorecard's row counts and its dead-entry audit both read
+# entries through this, so they cannot disagree on what an area declares.
+def normalized_tests:
+  if (.tests | type) == "object" then .tests else {} end;

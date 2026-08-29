@@ -84,3 +84,18 @@ def glob_regex:
 # True when the input string matches any of the globs (never, for none).
 def matches_any($globs):
   . as $name | any($globs[]; . as $glob | $name | test($glob | glob_regex));
+
+# True when a word contains a glob metacharacter -- the shell's rule for
+# whether it is a pattern at all rather than a literal name.
+def has_glob_chars:
+  test("[*?\\[]");
+
+# A whole path against a whole path-glob, the way the shell expands one:
+# component by component, so "*" and "?" never cross a "/". The component
+# counts must agree -- a two-segment glob never matches a three-segment path.
+def matches_path_glob($glob):
+  split("/") as $parts
+  | ($glob | split("/")) as $globs
+  | ($parts | length) == ($globs | length)
+    and all(range($globs | length);
+        . as $i | $parts[$i] | test($globs[$i] | glob_regex));
