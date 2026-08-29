@@ -32,6 +32,11 @@
     - "shellops/labels/apply"
   variables:
     GIT_DEPTH: "0"
+    # This pipeline already runs every suite in full (shellops/shell/test,
+    # shellops/rust/test), so a run that widens to full_suite records its
+    # decision and leaves execution to those jobs instead of repeating them.
+    # Dispatch being on (phase 2, where this job is the only gate) overrides.
+    TESTING_SHADOW_DEFER: "1"
   script:
     - cli/run-impacted-tests
   artifacts:

@@ -55,7 +55,7 @@ and aggregation rather than writing: the run duration is what the rollup
 measures against, and only a hand-written record can state one.
 
   $1 dir  $2 name  $3 mode  $4 reason  $5 selected  $6 total  $7 run seconds
-  $8 status (default passed)
+  $8 status (default passed)  $9 deferred ("true" to mark execution deferred)
 DOC
 testing_metrics_fixture_staged_record() {
   mkdir -p "$1"
@@ -67,12 +67,15 @@ testing_metrics_fixture_staged_record() {
       '.status' "${8:-passed}" \
       '.dispatch' "$(@false)"
     )" \
-    '.selection' "$(@obj \
-      '.mode' "$3" \
-      '.reason' "$4" \
-      '.areas' "$(@arr lib)" \
-      '.selected' "$5" \
-      '.total' "$6"
+    '.selection' "$(@patch \
+      "$(@obj \
+        '.mode' "$3" \
+        '.reason' "$4" \
+        '.areas' "$(@arr lib)" \
+        '.selected' "$5" \
+        '.total' "$6"
+      )" \
+      '.deferred' "${9:-}"
     )" \
     '.suites' "$(@arr)" \
     > "$1/20260816T120000Z-$2.json"

@@ -16,8 +16,9 @@ setup() {
   export BBB_RC=0
 
   # The escape-hatch env must not leak in from the surrounding shell, or every
-  # selection test would force the full suite.
-  unset TESTING_FULL_SUITE
+  # selection test would force the full suite. Same for the defer switch the
+  # impacted CI job sets: this suite runs inside that job.
+  unset TESTING_FULL_SUITE TESTING_SHADOW_DEFER
 
   # Stub adapters register fresh in every test's subshell (adapter.sh is
   # re-source-safe, so the registry starts empty here).
@@ -342,6 +343,69 @@ JSON
   run testing_run_impacted '["lib"]'
   assert_success
   assert_output --partial "tagged full_suite"
+  assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
+  assert_equal "$(cat "$BBB_LOG")" "RUN_ALL"
+}
+
+# The export lives in a helper, not a @test body, so shellcheck does not read
+# it as a subshell-local modification of a variable the module reads (SC2030).
+enable_shadow_defer() {
+  export TESTING_SHADOW_DEFER=1
+}
+
+@test "run_impacted: TESTING_SHADOW_DEFER records a widened run without executing it" {
+  setup_proj
+  enable_shadow_defer
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "lib": { "source": "lib", "full_suite": true } },
+  "suites": {
+    "one": { "runner": "aaa" },
+    "two": { "runner": "bbb" } } } }
+JSON
+
+  run testing_run_impacted '["lib"]'
+  assert_success
+  assert_output --partial "deferred to the pipeline's dedicated jobs"
+  [ ! -e "$AAA_LOG" ]
+  [ ! -e "$BBB_LOG" ]
+  run jq -c '{mode: .selection.mode, deferred: .selection.deferred, suites: (.suites | length)}' "$TESTING_METRICS_DIR"/*.json
+  assert_success
+  assert_output '{"mode":"full_suite","deferred":true,"suites":0}'
+}
+
+@test "run_impacted: a narrowed run executes despite TESTING_SHADOW_DEFER, unmarked" {
+  setup_proj
+  enable_shadow_defer
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha", "full_suite": false } },
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
+JSON
+
+  run testing_run_impacted '["alpha"]'
+  assert_success
+  assert_equal "$(cat "$AAA_LOG")" "test/one.bats"
+  run jq -c '.selection | has("deferred")' "$TESTING_METRICS_DIR"/*.json
+  assert_success
+  assert_output 'false'
+}
+
+@test "run_impacted: dispatch being on executes a widened run despite TESTING_SHADOW_DEFER" {
+  setup_proj
+  enable_shadow_defer
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": true,
+  "areas": { "lib": { "source": "lib", "full_suite": true } },
+  "suites": {
+    "one": { "runner": "aaa" },
+    "two": { "runner": "bbb" } } } }
+JSON
+
+  run testing_run_impacted '["lib"]'
+  assert_success
   assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
   assert_equal "$(cat "$BBB_LOG")" "RUN_ALL"
 }
