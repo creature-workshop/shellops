@@ -12,6 +12,9 @@ version management (set/sync versions), dependency helpers, and
 workspace-aware publishing with topological ordering.
 DOC
 
+# The file cargo steers a crate by; paths into a crate default to it.
+CARGO_MANIFEST_FILE='Cargo.toml'
+
 # ── Workspace introspection (via cargo metadata) ─────────────────────
 
 : <<'DOC'
@@ -68,21 +71,21 @@ cargo_metadata() {
 __cargo__find_nearest_manifest() {
   __cargo__find_nearest__proj="${PROJ:-${PWD:-.}}"
 
-  if [ -f "$__cargo__find_nearest__proj/Cargo.toml" ]; then
-    echo "$__cargo__find_nearest__proj/Cargo.toml"
+  if [ -f "$__cargo__find_nearest__proj/$CARGO_MANIFEST_FILE" ]; then
+    echo "$__cargo__find_nearest__proj/$CARGO_MANIFEST_FILE"
     return
   fi
 
   __cargo__find_nearest__dir="$__cargo__find_nearest__proj"
   while [ "$__cargo__find_nearest__dir" != "/" ]; do
     __cargo__find_nearest__dir="$(dirname "$__cargo__find_nearest__dir")"
-    if [ -f "$__cargo__find_nearest__dir/Cargo.toml" ]; then
-      echo "$__cargo__find_nearest__dir/Cargo.toml"
+    if [ -f "$__cargo__find_nearest__dir/$CARGO_MANIFEST_FILE" ]; then
+      echo "$__cargo__find_nearest__dir/$CARGO_MANIFEST_FILE"
       return
     fi
   done
 
-  __cargo__find_nearest__found="$(find "$__cargo__find_nearest__proj" -maxdepth 3 -name Cargo.toml -not -path "*/target/*" -print -quit 2>/dev/null)"
+  __cargo__find_nearest__found="$(find "$__cargo__find_nearest__proj" -maxdepth 3 -name "$CARGO_MANIFEST_FILE" -not -path "*/target/*" -print -quit 2>/dev/null)"
 
   if [ -n "$__cargo__find_nearest__found" ]; then
     echo "$__cargo__find_nearest__found"
@@ -118,7 +121,7 @@ Returns the absolute path to the workspace root Cargo.toml.
   cargo_workspace_toml "./backend/Cargo.toml"
 DOC
 cargo_workspace_toml() {
-  echo "$(cargo_workspace_root "$1")/Cargo.toml"
+  echo "$(cargo_workspace_root "$1")/$CARGO_MANIFEST_FILE"
 }
 
 : <<'DOC'
@@ -179,7 +182,7 @@ cargo_package_for_file() {
   __cargo__package_for_file__dir="$(dirname "$PROJ/$1")"
 
   while :; do
-    __cargo__package_for_file__manifest="$__cargo__package_for_file__dir/Cargo.toml"
+    __cargo__package_for_file__manifest="$__cargo__package_for_file__dir/$CARGO_MANIFEST_FILE"
     if [ -f "$__cargo__package_for_file__manifest" ]; then
       __cargo__package_for_file__name="$(toml_get "$__cargo__package_for_file__manifest" package name)"
       if [ -n "$__cargo__package_for_file__name" ]; then
@@ -242,7 +245,7 @@ cargo_set_crate_version() {
   __cargo__set_ver__manifest_path="${3:-}"
 
   __cargo__set_ver__crate_dir="$(cargo_find_crate "$__cargo__set_ver__package_name" "$__cargo__set_ver__manifest_path")"
-  __cargo__set_ver__cargo_toml="${__cargo__set_ver__crate_dir}/Cargo.toml"
+  __cargo__set_ver__cargo_toml="${__cargo__set_ver__crate_dir}/$CARGO_MANIFEST_FILE"
 
   if __cargo__uses_workspace_version "$__cargo__set_ver__cargo_toml"; then
     cargo_set_workspace_version "$__cargo__set_ver__version" "$__cargo__set_ver__manifest_path"
@@ -449,6 +452,25 @@ __cargo__sync_one_dep() {
   __cargo__sync_dep_version_in_file "$__cargo__sync_one_dep__consumer" "$__cargo__sync_one_dep__dep" "$__cargo__sync_one_dep__version"
 }
 
+: <<'DOC'
+Returns the manifests a workspace version sync writes, as an array of paths:
+the workspace Cargo.toml plus every member manifest that pins an internal
+path dep. A commit carrying a workspace sync names exactly this set.
+
+  cargo_workspace_sync_manifests
+  cargo_workspace_sync_manifests "./backend/Cargo.toml"
+DOC
+cargo_workspace_sync_manifests() {
+  __cargo__sync_manifests__workspace_toml="$(cargo_workspace_toml "${1:-}")"
+  __cargo__sync_manifests__internal_deps="$(cargo_workspace_get_internal_deps "${1:-}")"
+  __cargo__sync_manifests__consumers="$(@pluck "$__cargo__sync_manifests__internal_deps" '.consumer')"
+
+  @unique "$(@concat \
+    "$(@arr "$__cargo__sync_manifests__workspace_toml")" \
+    "$__cargo__sync_manifests__consumers"
+  )"
+}
+
 __cargo__sync_workspace_deps_section() {
   __cargo__sync_ws_deps__cargo_toml="$1"
   __cargo__sync_ws_deps__version="$2"
@@ -543,8 +565,8 @@ __cargo__validate_one_dep() {
   if grep -qE "${__cargo__validate_one__dep}\.workspace[[:space:]]*=[[:space:]]*true|${__cargo__validate_one__dep}[[:space:]]*=.*workspace[[:space:]]*=[[:space:]]*true" "$__cargo__validate_one__consumer" 2>/dev/null; then
     __cargo__validate_one__ws_root="$(dirname "$__cargo__validate_one__consumer")"
     while [ "$__cargo__validate_one__ws_root" != "/" ]; do
-      if grep -q '^\[workspace\]' "${__cargo__validate_one__ws_root}/Cargo.toml" 2>/dev/null; then
-        __cargo__validate_one__check_file="${__cargo__validate_one__ws_root}/Cargo.toml"
+      if grep -q '^\[workspace\]' "${__cargo__validate_one__ws_root}/$CARGO_MANIFEST_FILE" 2>/dev/null; then
+        __cargo__validate_one__check_file="${__cargo__validate_one__ws_root}/$CARGO_MANIFEST_FILE"
         break
       fi
       __cargo__validate_one__ws_root="$(dirname "$__cargo__validate_one__ws_root")"
@@ -639,7 +661,7 @@ __cargo__dual_publish() {
   log "Creating sandbox copy for internal publish..."
   tar -C "$__cargo__dual_pub__workspace_root" --exclude=target --exclude=.git -cf - . | tar -C "$__cargo__dual_pub__tmpdir" -xf -
 
-  __cargo__dual_pub__tmp_manifest="$__cargo__dual_pub__tmpdir/Cargo.toml"
+  __cargo__dual_pub__tmp_manifest="$__cargo__dual_pub__tmpdir/$CARGO_MANIFEST_FILE"
   cargo_workspace_inject_dep_registry "$__CARGO_PUBLISH_INTERNAL_REGISTRY" "$__cargo__dual_pub__tmp_manifest"
 
   log "Publishing to ${__CARGO_PUBLISH_INTERNAL_REGISTRY} registry..."

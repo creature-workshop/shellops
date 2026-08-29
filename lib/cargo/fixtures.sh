@@ -1,6 +1,7 @@
 #!/bin/sh
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
+import "$SHELLOPS_DIR/lib/cargo/api.sh"
 
 : <<'DOC'
 The on-disk cargo shapes a test needs standing up before it can assert
@@ -69,7 +70,7 @@ cargo_fixture_crate_files() {
   __cargo_fixture_crate_files__version="${2:-1.2.3}"
 
   mkdir -p "$1"
-  printf 'version = "%s"\n' "$__cargo_fixture_crate_files__version" > "$1/Cargo.toml"
+  printf 'version = "%s"\n' "$__cargo_fixture_crate_files__version" > "$1/$CARGO_MANIFEST_FILE"
   printf 'version = "%s"\n' "$__cargo_fixture_crate_files__version" > "$1/Cargo.lock"
 }
 
@@ -80,7 +81,7 @@ write leaves the crate genuinely modified.
 Usage: cargo_fixture_write_version <version> [<manifest>]
 DOC
 cargo_fixture_write_version() {
-  printf 'version = "%s"\n' "$1" > "${2:-Cargo.toml}"
+  printf 'version = "%s"\n' "$1" > "${2:-$CARGO_MANIFEST_FILE}"
 }
 
 : <<'DOC'

@@ -289,6 +289,32 @@ TOML
 }
 
 # ==========================================================================
+# cargo_workspace_sync_manifests
+# ==========================================================================
+
+@test "sync_manifests: workspace toml plus each consumer manifest, once each" {
+  write_engine_workspace_metadata
+
+  # shellcheck disable=SC2119  # the bare call exercises the default manifest path
+  result="$(cargo_workspace_sync_manifests)"
+
+  # parser and cli each pin two internal deps; each manifest appears once.
+  assert_equal "$(echo "$result" | jq 'length')" "3"
+  assert_equal "$(echo "$result" | jq -r '.[0]')" "$TEST_TMPDIR/Cargo.toml"
+  assert_equal "$(echo "$result" | jq -r 'sort | join(",")')" \
+    "$TEST_TMPDIR/Cargo.toml,$TEST_TMPDIR/cli/Cargo.toml,$TEST_TMPDIR/parser/Cargo.toml"
+}
+
+@test "sync_manifests: a crate without internal deps is just its own toml" {
+  write_single_crate_metadata
+
+  # shellcheck disable=SC2119  # the bare call exercises the default manifest path
+  result="$(cargo_workspace_sync_manifests)"
+
+  assert_equal "$(echo "$result" | jq -r 'join(",")')" "$TEST_TMPDIR/Cargo.toml"
+}
+
+# ==========================================================================
 # cargo_workspace_get_publishable_members
 # ==========================================================================
 

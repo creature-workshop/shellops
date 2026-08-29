@@ -1,6 +1,7 @@
 #!/usr/bin/env bats
 # The opt-in --push mode: target guard before any write, the commit lands on
-# the review's branch, and the pathspec stages the synced pair alone.
+# the review's branch, and the pathspec stages the synced set alone -- every
+# manifest the sync wrote, and nothing the job left behind.
 # shellcheck disable=SC2317,SC2030,SC2031,SC2034,SC2016
 
 setup() {
@@ -109,4 +110,28 @@ setup() {
 
   run git -C "$ORIGIN" log -1 --format=%s main
   assert_output "seed"
+}
+
+@test "--push commits every manifest a workspace sync writes" {
+  make_repo_with_crate .
+  cd "$WORK"
+  stub_cargo_writer
+  cargo_fixture_crate_files member
+  git add member
+  git commit -qm "member crate"
+  cargo_set_workspace_version() {
+    cargo_fixture_write_version "$1" "Cargo.toml"
+    cargo_fixture_write_version "$1" "member/Cargo.toml"
+  }
+  cargo_workspace_sync_manifests() { @arr "Cargo.toml" "member/Cargo.toml"; }
+  ARG_BRANCH="main"
+
+  run main --workspace true --push 1.3.0
+
+  assert_success
+
+  run git show --name-only --format= HEAD
+  assert_line "Cargo.toml"
+  assert_line "member/Cargo.toml"
+  assert_line "Cargo.lock"
 }

@@ -698,6 +698,42 @@ indexed_sum() {
 }
 
 # ==========================================================================
+# @apply
+# ==========================================================================
+
+print_argv() {
+  printf '%d\n' "$#"
+  printf '%s\n' "$@"
+}
+
+@test "@apply: runs the command with the elements as its last arguments" {
+  run @apply print_argv --fixed '["a.toml","b.toml"]'
+  assert_success
+  assert_line --index 0 '3'
+  assert_line --index 1 '--fixed'
+  assert_line --index 2 'a.toml'
+  assert_line --index 3 'b.toml'
+}
+
+@test "@apply: an empty array runs the bare command" {
+  run @apply print_argv '[]'
+  assert_success
+  assert_output '0'
+}
+
+@test "@apply: an element with spaces stays one argument" {
+  run @apply print_argv '["two words"]'
+  assert_success
+  assert_line --index 0 '1'
+  assert_line --index 1 'two words'
+}
+
+@test "@apply: the command's own status comes back" {
+  run @apply test -f '["ignored"]'
+  assert_failure
+}
+
+# ==========================================================================
 # @foreach
 # ==========================================================================
 

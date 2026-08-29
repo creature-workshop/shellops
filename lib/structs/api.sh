@@ -731,6 +731,42 @@ EOF
 }
 
 :<<'DOC'
+Runs a command with the elements of a struct string array appended to its
+arguments, and returns the command's own status.
+
+Unlike @foreach, the command runs once, seeing the whole array as argv --
+what a command that takes a variable file list wants.
+
+Usage: @apply command [fixed_args...] "$array"
+
+  @apply git add -- "$files"
+runs: git add -- <element>...
+DOC
+@apply() {
+  for __structs__apply__array in "$@"; do :; done
+
+  # Rotate argv so the array (its last argument) drops off the front,
+  # leaving the command and its fixed arguments in order.
+  __structs__apply__fixed=$(($# - 1))
+  __structs__apply__i=0
+  while [ "$__structs__apply__i" -lt "$__structs__apply__fixed" ]; do
+    set -- "$@" "$1"
+    shift
+    __structs__apply__i=$((__structs__apply__i + 1))
+  done
+  shift
+
+  __structs__apply__length="$(@len "$__structs__apply__array")"
+  __structs__apply__i=0
+  while [ "$__structs__apply__i" -lt "$__structs__apply__length" ]; do
+    set -- "$@" "$(@get "$__structs__apply__array" ".[$__structs__apply__i]")"
+    __structs__apply__i=$((__structs__apply__i + 1))
+  done
+
+  "$@"
+}
+
+:<<'DOC'
 Iterates a struct array, calling a bash function for each element.
 
 Unlike @map, this does not collect results -- use for side-effectful operations.
