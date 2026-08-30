@@ -107,21 +107,16 @@ __testing_metrics__context_value() {
 
 :<<'DOC'
 The selection block: the decision, and the run's totals summed from its suites.
-The deferred marker rides along only when the decision carries it, so an
-executed run's record stays free of it.
 
   $1 decision   $2 suite rows
 DOC
 __testing_metrics__selection_block() {
-  @patch \
-    "$(@obj \
-      '.mode' "$(@get "$1" '.mode')" \
-      '.reason' "$(@get "$1" '.reason')" \
-      '.areas' "$(@get "$1" '.areas')" \
-      '.selected' "$(__testing_metrics__sum_counts "$2" '.selected')" \
-      '.total' "$(__testing_metrics__sum_counts "$2" '.total')"
-    )" \
-    '.deferred' "$(@get "$1" '.deferred' '')"
+  @obj \
+    '.mode' "$(@get "$1" '.mode')" \
+    '.reason' "$(@get "$1" '.reason')" \
+    '.areas' "$(@get "$1" '.areas')" \
+    '.selected' "$(__testing_metrics__sum_counts "$2" '.selected')" \
+    '.total' "$(__testing_metrics__sum_counts "$2" '.total')"
 }
 
 :<<'DOC'
