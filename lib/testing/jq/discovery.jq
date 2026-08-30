@@ -22,6 +22,18 @@ def discoverable:
   (split("/") | any(.[]; startswith(".")) | not)
   and (test("(^|/)lib/bats-[^/]*/") | not);
 
+def areas_by_path($paths_by_area):
+  reduce ($paths_by_area | to_entries[]) as $area ({};
+    reduce ($area.value // [])[] as $path (.;
+      .[$path] += [$area.key]));
+
+def files_by_area($paths_by_area):
+  areas_by_path($paths_by_area) as $by_path
+  | reduce .[] as $file ({};
+      reduce ($file | ancestors)[] as $ancestor (.;
+        reduce ($by_path[$ancestor] // [])[] as $area (.;
+          .[$area] += [$file])));
+
 # A test file's stem: its basename minus the first glob suffix it ends with,
 # where a glob's suffix is the pattern minus its leading "*" (string.api.bats
 # with *.bats -> string.api).

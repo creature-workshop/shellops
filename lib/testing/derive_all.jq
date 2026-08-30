@@ -16,19 +16,6 @@
 include "path";
 include "discovery";
 
-# {<path>: [<area>, ...]} -- the areas each declared source path belongs to.
-def areas_by_path($areas):
-  reduce ($areas | to_entries[]) as $area ({};
-    reduce ($area.value.paths // [])[] as $path (.;
-      .[$path] += [$area.key]));
-
-# {<area>: [<file>, ...]} -- each area's own files, in one pass over the input.
-def files_by_area($by_path):
-  reduce .[] as $file ({};
-    reduce ($file | ancestors)[] as $ancestor (.;
-      reduce ($by_path[$ancestor] // [])[] as $area (.;
-        .[$area] += [$file])));
-
 # The suite root's own test files: everything under it matching its patterns.
 # A suite with no root (cargo selects by manifest) offers none.
 def root_tests($files; $root; $globs; $excludes):
@@ -71,7 +58,7 @@ def derived($ctx; $files; $stems; $extra):
   (sibling_files($ctx; $files) + filename_files($ctx; $stems) + $extra) | unique;
 
 map(select(discoverable)) as $files
-| ($files | files_by_area(areas_by_path($areas))) as $area_files
+| ($files | files_by_area($areas | map_values(.paths // []))) as $area_files
 | ($area_files | map_values(map(stem) | unique)) as $area_stems
 | (reduce ($areas | keys_unsorted[]) as $area ({}; .[$area] = {})) as $empty
 | reduce ($suites | to_entries[]) as $suite ($empty;
