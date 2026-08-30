@@ -10,6 +10,12 @@
 # bats job (shellops/shell/test). A repo with no `areas` block in its manifest
 # runs its full suite, so it never silently runs zero tests.
 #
+# A run that widens to full_suite executes it here even though this pipeline's
+# dedicated suite jobs run the same content. The duplication is deliberate: the
+# widened path is the safety net every other selection failure falls back to,
+# and the shadow phase has to rehearse the exact dispatch path that becomes the
+# only MR gate at cutover.
+#
 # GIT_DEPTH 0 makes the MR diff base present so the dispatcher can tell whether
 # the diff touched the testing config (which forces the full suite).
 #
@@ -32,11 +38,6 @@
     - "shellops/labels/apply"
   variables:
     GIT_DEPTH: "0"
-    # This pipeline already runs every suite in full (shellops/shell/test,
-    # shellops/rust/test), so a run that widens to full_suite records its
-    # decision and leaves execution to those jobs instead of repeating them.
-    # Dispatch being on (phase 2, where this job is the only gate) overrides.
-    TESTING_SHADOW_DEFER: "1"
   script:
     - cli/run-impacted-tests
   artifacts:

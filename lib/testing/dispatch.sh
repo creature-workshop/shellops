@@ -189,18 +189,13 @@ testing_run_impacted() {
   # live test output on fd 3, so the capture takes only the rows. The group
   # points fd 3 at the caller's stdout for exactly the capture's duration.
   __testing_dispatch__run_impacted__status=0
-  if __testing_dispatch__defers "$__testing_dispatch__run_impacted__plan"; then
-    log "testing/dispatch: full suite deferred to the pipeline's dedicated jobs (TESTING_SHADOW_DEFER)."
-    __testing_dispatch__run_impacted__rows="$(@arr)"
-  else
-    {
-      __testing_dispatch__run_impacted__rows="$(__testing_dispatch__execute \
-        "$__testing_dispatch__run_impacted__plan"
-      )"
-    } \
-      3>&1 \
-      || __testing_dispatch__run_impacted__status=$?
-  fi
+  {
+    __testing_dispatch__run_impacted__rows="$(__testing_dispatch__execute \
+      "$__testing_dispatch__run_impacted__plan"
+    )"
+  } \
+    3>&1 \
+    || __testing_dispatch__run_impacted__status=$?
 
   __testing_dispatch__record_run \
     "$__testing_dispatch__run_impacted__run" \
@@ -228,43 +223,18 @@ __testing_dispatch__record_run() {
 }
 
 :<<'DOC'
-True (0) when a widened run's execution is deferred to the pipeline's dedicated
-full-suite jobs: the plan went full_suite while dispatch is off -- the shadow
-phase, where those jobs still gate every review -- and the caller set
-TESTING_SHADOW_DEFER to say they exist. A narrowed run always executes, and so
-does every run once dispatch is on, whatever the variable says.
-
-  $1 plan
-DOC
-__testing_dispatch__defers() {
-  [ -n "${TESTING_SHADOW_DEFER:-}" ] || return 1
-  [ "$(@get "$1" '.mode')" = "full_suite" ] || return 1
-  @is_false "$(@get "$1" '.dispatch')"
-}
-
-:<<'DOC'
 The decision testing_metrics_emit records: the plan's mode, reason, and
-dispatch flag, the areas the caller asked for, whether the run passed, and --
-only when execution was deferred -- the deferred marker, so the rollup can
-keep a run that cost nothing out of the full-suite duration baseline.
+dispatch flag, the areas the caller asked for, and whether the run passed.
 
   $1 plan   $2 areas   $3 exit status
 DOC
 __testing_dispatch__decision() {
-  __testing_dispatch__decision__deferred=""
-  if __testing_dispatch__defers "$1"; then
-    __testing_dispatch__decision__deferred="$(@true)"
-  fi
-
-  @patch \
-    "$(@obj \
-      '.mode' "$(@get "$1" '.mode')" \
-      '.reason' "$(@get "$1" '.reason')" \
-      '.dispatch' "$(@get "$1" '.dispatch')" \
-      '.areas' "$2" \
-      '.status' "$(__testing_dispatch__status_word "$3")"
-    )" \
-    '.deferred' "$__testing_dispatch__decision__deferred"
+  @obj \
+    '.mode' "$(@get "$1" '.mode')" \
+    '.reason' "$(@get "$1" '.reason')" \
+    '.dispatch' "$(@get "$1" '.dispatch')" \
+    '.areas' "$2" \
+    '.status' "$(__testing_dispatch__status_word "$3")"
 }
 
 :<<'DOC'
