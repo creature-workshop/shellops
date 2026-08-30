@@ -31,20 +31,47 @@ __cargo__packages_for_files() {
 }
 
 :<<'DOC'
-@map callback: a candidate source path when it resolves to an owning cargo
-package, or "" otherwise (so non-crate files drop out of "crate" discovery). A
-top-level helper shared by the discover role.
+Prints every directory that holds a cargo package, as a struct array of
+$PROJ-relative paths. A directory holds a package when git tracks a Cargo.toml
+there and that manifest declares a [package] name; a manifest that only
+declares [workspace] does not count. A package at the repo root prints as ".".
+Crate discovery judges ownership against this set.
+
+For a repo tracking engine/Cargo.toml (workspace only, no [package]),
+engine/cache/Cargo.toml, and engine/opgen/Cargo.toml:
+
+  __cargo__package_roots  ->  ["engine/cache", "engine/opgen"]
+DOC
+__cargo__package_roots() {
+  __cargo__package_roots__files="$(@split "$(git_tracked_files "$PROJ")")"
+  __cargo__package_roots__manifests="$(@filter \
+    "$__cargo__package_roots__files" \
+    'test("(^|/)Cargo\\.toml$")'
+  )"
+  @filter \
+    "$(@map __cargo__package_root "$__cargo__package_roots__manifests")" \
+    '. != ""'
+}
+
+:<<'DOC'
+@map callback: prints the directory of one tracked Cargo.toml when it declares
+a [package] name, and "" when it does not. The repo root's own manifest prints
+as ".".
 
 args:
-  $1  File (wrapped)
+  $1  Manifest path (wrapped)
 DOC
-__cargo__discover__crate_file() {
-  __cargo__discover__crate_file__path="$(@unwrap "$1")"
-  if [ -n "$(cargo_package_for_file "$__cargo__discover__crate_file__path")" ]; then
-    printf '%s' "$__cargo__discover__crate_file__path"
-  else
+__cargo__package_root() {
+  __cargo__package_root__manifest="$(@unwrap "$1")"
+  if [ -z "$(toml_get "$PROJ/$__cargo__package_root__manifest" package name)" ]; then
     printf ''
+    return 0
   fi
+  if [ "$__cargo__package_root__manifest" = "Cargo.toml" ]; then
+    printf '.'
+    return 0
+  fi
+  printf '%s' "${__cargo__package_root__manifest%/Cargo.toml}"
 }
 
 :<<'DOC'
@@ -163,20 +190,56 @@ DOC
   }
 
   :<<'DOC'
-Runner-specific discovery: "crate" keeps the area's Rust sources that resolve to
-an owning cargo package; any other strategy yields [].
+The "crate" discovery strategy for every area at once. Finds the Rust sources
+under each area's paths, keeps the ones a cargo package owns, and returns
+them keyed by area. Any other strategy returns {}.
+
+In a repo where engine/cache is a package:
+
+  cargo_discover_all crate '{"engine": ["engine"]}' '["*.rs"]' '[]'
+  -> {"engine": ["engine/cache/src/state.rs"]}
 
 args:
-  $1  Strategy   $2  paths   $3  globs   $4  excludes (struct arrays)
+  $1  Strategy
+  $2  Paths by area ({<area>: [<path>, ...]})
+  $3  Globs (struct array)
+  $4  Excludes (struct array)
 DOC
-  @discover() {
+  @discover_all() {
     if [ "$1" != "crate" ]; then
-      @arr
+      @obj
       return 0
     fi
 
-    __cargo__discover__files="$(testing_glob_files "$2" "$3" "$4")"
-    @filter "$(@map __cargo__discover__crate_file "$__cargo__discover__files")" '. != ""'
+    __cargo_discover_all__candidates="$(testing_glob_files_by_area "$2" "$3" "$4")"
+    __cargo_discover_all__roots="$(__cargo__package_roots)"
+
+    @jq "$SHELLOPS_DIR/lib/testing/frameworks/cargo/owned_files.jq" \
+      "$__cargo_discover_all__candidates" \
+      -L "$SHELLOPS_DIR/lib/testing/jq" \
+      --argjson roots "$__cargo_discover_all__roots"
+  }
+
+  :<<'DOC'
+The "crate" discovery strategy for a single area. Wraps the area's paths as a
+one-entry map, resolves it through cargo_discover_all, and returns that one
+answer, so both entry points follow the same rule. Any other strategy
+returns [].
+
+args:
+  $1  Strategy
+  $2  Paths (struct array)
+  $3  Globs (struct array)
+  $4  Excludes (struct array)
+DOC
+  @discover() {
+    __cargo_discover__derived="$(cargo_discover_all \
+      "$1" \
+      "$(@obj '.area' "$2")" \
+      "$3" \
+      "$4"
+    )"
+    @compact "$(@get "$__cargo_discover__derived" '.area' "$(@arr)")"
   }
 }
 

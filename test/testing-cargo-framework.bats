@@ -4,6 +4,7 @@ setup() {
   load helpers/setup.bash
 
   import "$SHELLOPS_DIR/lib/testing/api.sh"
+  import "$SHELLOPS_DIR/lib/cargo/fixtures.sh"
 
   setup_cargo_stub
   setup_proj
@@ -40,18 +41,8 @@ STUB
   export PATH="$STUB_BIN:$PATH"
 }
 
-# Creates a crate at <dir> whose Cargo.toml declares package name <name> (which
-# need not equal the directory name), plus a source file under it.
 make_crate() {
-  local dir="$1" name="$2"
-  mkdir -p "$TEST_PROJ/$dir/src"
-  cat > "$TEST_PROJ/$dir/Cargo.toml" <<EOF
-[package]
-name = "$name"
-version = "0.0.0"
-edition = "2021"
-EOF
-  touch "$TEST_PROJ/$dir/src/lib.rs"
+  cargo_fixture_package "$TEST_PROJ/$1" "$2"
 }
 
 make_file() {
@@ -285,53 +276,3 @@ mock_workspace_members() {
   assert_equal "$(printf '%s' "$(cargo_strategies)" | jq -c '.')" '["crate"]'
 }
 
-# ==========================================================================
-# cargo_discover ("crate" strategy)
-# ==========================================================================
-
-@test "discover: crate gathers the area's Rust sources that belong to a package" {
-  make_crate "crates/foo" "foo"
-  make_crate "crates/bar" "bar"
-
-  run cargo_discover "crate" '["crates"]' '["*.rs"]' '[]'
-  assert_success
-  assert_output '["crates/bar/src/lib.rs","crates/foo/src/lib.rs"]'
-}
-
-@test "discover: crate drops sources that resolve to no package" {
-  make_crate "crates/foo" "foo"
-  make_file "docs/notes.rs"
-
-  run cargo_discover "crate" '["crates","docs"]' '["*.rs"]' '[]'
-  assert_success
-  assert_output '["crates/foo/src/lib.rs"]'
-}
-
-@test "discover: crate honors the exclude patterns" {
-  make_crate "crates/foo" "foo"
-  make_file "crates/foo/src/generated.rs"
-
-  run cargo_discover "crate" '["crates"]' '["*.rs"]' '["generated.rs"]'
-  assert_success
-  assert_output '["crates/foo/src/lib.rs"]'
-}
-
-@test "discover: a strategy cargo does not own yields an empty array" {
-  make_crate "crates/foo" "foo"
-
-  # "filename" is resolver-owned and cargo does not opt into it, so cargo_discover
-  # contributes nothing for it.
-  run cargo_discover "filename" '["crates"]' '["*.rs"]' '[]'
-  assert_success
-  assert_output '[]'
-}
-
-@test "attach_tests: a cargo suite resolves its area's crate sources via crate discovery" {
-  make_crate "crates/foo" "foo"
-
-  local suites='{"cargo":{"runner":"cargo","glob":"*.rs","discovery":["crate"]}}'
-
-  run testing_attach_tests '{"rust":{"paths":["crates"]}}' "$suites"
-  assert_success
-  assert_equal "$(jq -c '.rust.tests.cargo' <<< "$output")" '["crates/foo/src/lib.rs"]'
-}

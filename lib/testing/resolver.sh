@@ -202,10 +202,10 @@ pattern or an array of them, and a matched file whose basename matches an
 exclude pattern is dropped.
 
 Only `default` is universal. `sibling` and `filename` are common strategies the
-resolver owns, though a runner opts into them (via <id>_strategies) for them to
-appear in its suite schema, and `embedded` is a common name a runner implements
-itself. Anything else is runner-specific and dispatched to <runner>_discover
-(e.g. cargo's "crate"), which yields [] when the runner defines no such callback.
+resolver owns (a runner opts in via <id>_strategies), and `embedded` is a common
+name a runner implements itself. Anything else is the runner's: the resolver
+calls <runner>_discover_all once per strategy when the runner defines it, and
+<runner>_discover once per area otherwise.
 
 Options:
   default   Expands to the runner's own default discovery (its suite_defaults
@@ -269,8 +269,9 @@ __testing_resolver__resolver_owned() {
 :<<'DOC'
 The files the runner-specific discovery strategies derive, as a map
 {<area>: {<suite>: [files]}} -- empty when every suite's discovery is
-resolver-owned. Only a runner can answer its own strategy, so a suite that
-declares one is asked once per area.
+resolver-owned. Only a runner can resolve its own strategies: the resolver
+calls <runner>_discover_all once per strategy when the runner defines it, and
+<runner>_discover once per area otherwise.
 
   $1 areas   $2 resolved suites
 DOC
@@ -278,32 +279,204 @@ __testing_resolver__runner_derived() {
   @reduce __testing_resolver__runner_derived_suite \
     "$(@entries "$2")" "$(@obj)" \
     "$(@entries "$1")" \
-    "$(__testing_resolver__resolver_owned)"
+    "$(__testing_resolver__resolver_owned)" \
+    "$(@jq "$(__testing_resolver__filter paths_by_area)" "$1")"
 }
 
 :<<'DOC'
-@reduce callback: one suite's runner-derived files for every area. Suites are
-the outer loop so that everything a suite fixes -- its runner, strategies and
-patterns -- is read once here, leaving an area to pay only for its own paths. A
-suite the resolver answers outright is skipped before any per-area work.
+@reduce callback: one suite's runner-derived files for every area. Decides
+which of the runner's two discovery entry points to use, then hands the work
+to that branch's helper. A suite with no runner-owned strategies contributes
+nothing.
 
-  $1 acc   $2 suite entry   $3 area entries   $4 resolver-owned strategies
+  $1 acc
+  $2 suite entry
+  $3 area entries
+  $4 resolver-owned strategies
+  $5 paths by area
 DOC
 __testing_resolver__runner_derived_suite() {
   __testing_resolver__runner_derived_suite__def="$(@get "$2" '.value')"
-  __testing_resolver__runner_derived_suite__strategies="$(@difference \
-    "$(@get "$__testing_resolver__runner_derived_suite__def" '.discovery' "$(@arr)")" \
-    "$4")"
+
+  __testing_resolver__runner_derived_suite__strategies="$(__testing_resolver__runner_strategies \
+    "$__testing_resolver__runner_derived_suite__def" \
+    "$4"
+  )"
   if [ "$__testing_resolver__runner_derived_suite__strategies" = "$(@arr)" ]; then
     printf '%s\n' "$1"
     return 0
   fi
-  @reduce __testing_resolver__runner_derived_area "$3" "$1" \
-    "$(@get "$2" '.key')" \
-    "$(@get "$__testing_resolver__runner_derived_suite__def" '.runner' '')" \
+
+  __testing_resolver__runner_derived_suite__runner="$(@get \
+    "$__testing_resolver__runner_derived_suite__def" \
+    '.runner' \
+    ''
+  )"
+  if command -v "${__testing_resolver__runner_derived_suite__runner}_discover_all" >/dev/null 2>&1; then
+    __testing_resolver__batch_derived \
+      "$1" \
+      "$2" \
+      "$__testing_resolver__runner_derived_suite__strategies" \
+      "$5"
+    return 0
+  fi
+
+  __testing_resolver__area_derived \
+    "$1" \
+    "$2" \
     "$__testing_resolver__runner_derived_suite__strategies" \
-    "$(@get "$__testing_resolver__runner_derived_suite__def" '.globs' "$(@arr)")" \
-    "$(@get "$__testing_resolver__runner_derived_suite__def" '.excludes' "$(@arr)")"
+    "$3"
+}
+
+:<<'DOC'
+The suite's runner-owned discovery strategies: everything its discovery list
+declares beyond what the resolver resolves itself.
+
+  $1 resolved suite def
+  $2 resolver-owned strategies
+DOC
+__testing_resolver__runner_strategies() {
+  __testing_resolver__runner_strategies__declared="$(@get "$1" '.discovery' "$(@arr)")"
+
+  @difference "$__testing_resolver__runner_strategies__declared" "$2"
+}
+
+:<<'DOC'
+One suite's runner-derived files through the batch entry point: the resolver
+calls <runner>_discover_all once per strategy and merges each answer into
+the map.
+
+  $1 acc
+  $2 suite entry
+  $3 strategies
+  $4 paths by area
+DOC
+__testing_resolver__batch_derived() {
+  __testing_resolver__batch_derived__acc="$1"
+  __testing_resolver__batch_derived__entry="$2"
+  __testing_resolver__batch_derived__strategies="$3"
+  __testing_resolver__batch_derived__areas="$4"
+
+  __testing_resolver__batch_derived__def="$(@get \
+    "$__testing_resolver__batch_derived__entry" \
+    '.value'
+  )"
+  __testing_resolver__batch_derived__suite="$(@get \
+    "$__testing_resolver__batch_derived__entry" \
+    '.key'
+  )"
+  __testing_resolver__batch_derived__runner="$(@get \
+    "$__testing_resolver__batch_derived__def" \
+    '.runner' \
+    ''
+  )"
+  __testing_resolver__batch_derived__globs="$(@get \
+    "$__testing_resolver__batch_derived__def" \
+    '.globs' \
+    "$(@arr)"
+  )"
+  __testing_resolver__batch_derived__excludes="$(@get \
+    "$__testing_resolver__batch_derived__def" \
+    '.excludes' \
+    "$(@arr)"
+  )"
+
+  __testing_resolver__batch_derived__context="$(@obj \
+    '.suite' "$__testing_resolver__batch_derived__suite" \
+    '.runner' "$__testing_resolver__batch_derived__runner" \
+    '.areas' "$__testing_resolver__batch_derived__areas" \
+    '.globs' "$__testing_resolver__batch_derived__globs" \
+    '.excludes' "$__testing_resolver__batch_derived__excludes"
+  )"
+
+  @reduce __testing_resolver__runner_batch_strategy \
+    "$__testing_resolver__batch_derived__strategies" \
+    "$__testing_resolver__batch_derived__acc" \
+    "$__testing_resolver__batch_derived__context"
+}
+
+:<<'DOC'
+One suite's runner-derived files through the per-area entry point: the
+resolver calls <runner>_discover once per area for each strategy.
+
+  $1 acc
+  $2 suite entry
+  $3 strategies
+  $4 area entries
+DOC
+__testing_resolver__area_derived() {
+  __testing_resolver__area_derived__acc="$1"
+  __testing_resolver__area_derived__entry="$2"
+  __testing_resolver__area_derived__strategies="$3"
+  __testing_resolver__area_derived__area_entries="$4"
+
+  __testing_resolver__area_derived__def="$(@get \
+    "$__testing_resolver__area_derived__entry" \
+    '.value'
+  )"
+  __testing_resolver__area_derived__suite="$(@get \
+    "$__testing_resolver__area_derived__entry" \
+    '.key'
+  )"
+  __testing_resolver__area_derived__runner="$(@get \
+    "$__testing_resolver__area_derived__def" \
+    '.runner' \
+    ''
+  )"
+  __testing_resolver__area_derived__globs="$(@get \
+    "$__testing_resolver__area_derived__def" \
+    '.globs' \
+    "$(@arr)"
+  )"
+  __testing_resolver__area_derived__excludes="$(@get \
+    "$__testing_resolver__area_derived__def" \
+    '.excludes' \
+    "$(@arr)"
+  )"
+
+  @reduce __testing_resolver__runner_derived_area \
+    "$__testing_resolver__area_derived__area_entries" \
+    "$__testing_resolver__area_derived__acc" \
+    "$__testing_resolver__area_derived__suite" \
+    "$__testing_resolver__area_derived__runner" \
+    "$__testing_resolver__area_derived__strategies" \
+    "$__testing_resolver__area_derived__globs" \
+    "$__testing_resolver__area_derived__excludes"
+}
+
+:<<'DOC'
+@reduce callback: resolves one strategy through the runner's discover_all and
+merges the answer into the map. The runner receives every area's paths in one
+call and returns {<area>: [files]}; runner_fold.jq places each area's files
+under the context's suite.
+
+  $1 acc ({<area>: {<suite>: [files]}})
+  $2 strategy (wrapped)
+  $3 batch context ({suite, runner, areas, globs, excludes})
+DOC
+__testing_resolver__runner_batch_strategy() {
+  __testing_resolver__runner_batch_strategy__acc="$1"
+  __testing_resolver__runner_batch_strategy__strategy="$(@unwrap "$2")"
+  __testing_resolver__runner_batch_strategy__context="$3"
+
+  __testing_resolver__runner_batch_strategy__runner="$(@get \
+    "$__testing_resolver__runner_batch_strategy__context" \
+    '.runner'
+  )"
+  __testing_resolver__runner_batch_strategy__derived="$( \
+    "${__testing_resolver__runner_batch_strategy__runner}_discover_all" \
+    "$__testing_resolver__runner_batch_strategy__strategy" \
+    "$(@get "$__testing_resolver__runner_batch_strategy__context" '.areas')" \
+    "$(@get "$__testing_resolver__runner_batch_strategy__context" '.globs')" \
+    "$(@get "$__testing_resolver__runner_batch_strategy__context" '.excludes')"
+  )" || return 1
+  __testing_resolver__fits_argv "the batch-derived test map" \
+    "$__testing_resolver__runner_batch_strategy__derived" || return 1
+
+  @jq "$(__testing_resolver__filter runner_fold)" \
+    "$__testing_resolver__runner_batch_strategy__acc" \
+    --arg suite "$(@get "$__testing_resolver__runner_batch_strategy__context" '.suite')" \
+    --argjson derived "$__testing_resolver__runner_batch_strategy__derived"
 }
 
 :<<'DOC'
@@ -425,6 +598,28 @@ testing_glob_files() {
     "$(__testing_resolver__tracked_files)" \
     -L "$__testing_resolver__JQLIB" \
     --argjson paths "$1" \
+    --argjson globs "$2" \
+    --argjson excludes "$3"
+}
+
+:<<'DOC'
+The by-area form of testing_glob_files: the matching files under each area's
+paths, for every area in one pass over the tracked file list, as
+{"<area>": [<file>, ...]}. Each area's list is sorted and unique, and an area
+whose paths match nothing is absent. A runner's batch discovery gathers its
+candidate files with this.
+
+  $1 paths by area ({<area>: [<path>, ...]})
+  $2 globs (struct array)
+  $3 excludes (struct array)
+DOC
+testing_glob_files_by_area() {
+  __testing_resolver__fits_argv "the by-area path map" "$1" || return 1
+
+  @jq "$(__testing_resolver__filter glob_files_by_area)" \
+    "$(__testing_resolver__tracked_files)" \
+    -L "$__testing_resolver__JQLIB" \
+    --argjson areas "$1" \
     --argjson globs "$2" \
     --argjson excludes "$3"
 }

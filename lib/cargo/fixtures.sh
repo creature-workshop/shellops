@@ -75,6 +75,24 @@ cargo_fixture_crate_files() {
 }
 
 : <<'DOC'
+Writes a crate at <dir> whose Cargo.toml declares [package] name <name> (which
+need not equal the directory name), plus a source file under <dir>/src -- the
+shape crate discovery and package lookups resolve against.
+
+Usage: cargo_fixture_package <dir> <name>
+DOC
+cargo_fixture_package() {
+  mkdir -p "$1/src"
+  printf '%s\n' \
+    '[package]' \
+    "name = \"$2\"" \
+    'version = "0.0.0"' \
+    'edition = "2021"' \
+    > "$1/Cargo.toml"
+  touch "$1/src/lib.rs"
+}
+
+: <<'DOC'
 Writes <version> into <manifest> the way the cargo writer would, so a stubbed
 write leaves the crate genuinely modified.
 

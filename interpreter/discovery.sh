@@ -189,8 +189,15 @@ roles are re-homed without a __dispatch entry. A missing required role is a loud
 failure naming the runner and the gap.
 
 Required roles: run_selected, run_all, suite_schema, suite_defaults.
-Optional roles: strategies (opted-in discovery strategies), discover (the
-runner's own / non-resolver strategies).
+Optional roles:
+  strategies    the discovery strategies the runner opts into
+  discover      resolves one runner-owned strategy for one area
+  discover_all  resolves one runner-owned strategy for every area in a single
+                call; when a runner defines it, the resolver calls it instead
+                of calling discover once per area. For example:
+
+                  cargo_discover_all crate '{"engine": ["engine"]}' '["*.rs"]' '[]'
+                  -> {"engine": ["engine/cache/src/state.rs"]}
 
 args:
   $1  The runner id (e.g. bats)
@@ -201,7 +208,7 @@ interpreter_load_runner() {
 
   __shellops_interpreter__load_contract \
     "runner:$1" "runner:$1" "$2" \
-    "run_selected run_all suite_schema suite_defaults strategies discover" \
+    "run_selected run_all suite_schema suite_defaults strategies discover discover_all" \
     __shellops_interpreter__bind_runner
 
   __shellops_interpreter__load_runner__missing=$(__shellops_interpreter__runner_missing "$1")
