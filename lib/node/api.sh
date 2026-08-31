@@ -1,0 +1,304 @@
+#!/bin/sh
+
+import "$SHELLOPS_DIR/lib/http/api.sh"
+import "$SHELLOPS_DIR/lib/self/api.sh"
+import "$SHELLOPS_DIR/lib/structs/api.sh"
+import "$SHELLOPS_DIR/lib/xplat/api.sh"
+
+: <<'DOC'
+Node.js project automation API.
+
+Provides Node toolchain installation plus the package-manager-aware
+dependency install and package.json script runs used by CI jobs. The
+package manager itself (pnpm/yarn) is provisioned through corepack, which
+ships with Node and activates the exact version package.json pins.
+
+The file is one unit rather than sections: toolchain provisioning,
+package-manager activation, and project operations are the stages one CI
+job runs in order, and each exists for the next.
+DOC
+
+NODE_FNM_BASE_URL="https://github.com/Schniz/fnm/releases/download"
+
+: <<'DOC'
+Downloads the fnm binary release for the host platform into the fnm home
+and adds it to PATH, persistently via lib/self.
+
+  node_install_fnm "1.39.0"
+DOC
+node_install_fnm() {
+  __node_install_fnm__version="${1:?usage: node_install_fnm <version>}"
+
+  if __node__fnm_already_installed; then
+    log "fnm already installed"
+    __node__export_fnm_env
+    return
+  fi
+
+  __node_install_fnm__filename="$(__node__fnm_asset_name)"
+  __node_install_fnm__url="${NODE_FNM_BASE_URL}/v${__node_install_fnm__version}/${__node_install_fnm__filename}"
+
+  log "downloading fnm ${__node_install_fnm__version} from ${__node_install_fnm__url}"
+  __node__download_and_unzip "$__node_install_fnm__url"
+  __node__export_fnm_env
+  log "fnm $(fnm --version) ready"
+}
+
+: <<'DOC'
+Removes the fnm home, taking every fnm-managed Node version with it.
+
+  node_uninstall_fnm
+DOC
+node_uninstall_fnm() {
+  __node_uninstall_fnm__home="$(__node__fnm_home)"
+
+  if [ -d "$__node_uninstall_fnm__home" ]; then
+    log "removing fnm and its Node versions"
+    rm -rf "$__node_uninstall_fnm__home"
+  else
+    log "fnm not installed, nothing to remove"
+  fi
+}
+
+: <<'DOC'
+Installs a Node version through fnm and makes it the default. The default
+alias's bin dir goes onto PATH, persistently via lib/self, so later job
+steps reach node without any fnm environment of their own.
+
+  node_install_node "24.20.0"
+DOC
+node_install_node() {
+  __node_install_node__version="${1:?usage: node_install_node <version>}"
+
+  node_assert_fnm || return 1
+  FNM_DIR="$(__node__fnm_home)" fnm install "$__node_install_node__version"
+  FNM_DIR="$(__node__fnm_home)" fnm default "$__node_install_node__version"
+
+  __node_install_node__bin_dir="$(__node__fnm_home)/aliases/default/bin"
+  export PATH="${__node_install_node__bin_dir}:${PATH}"
+  self_add_persistent_path "$__node_install_node__bin_dir"
+  log "node $(node --version) ready"
+}
+
+: <<'DOC'
+Removes a Node version from fnm's store.
+
+  node_uninstall_node "24.20.0"
+DOC
+node_uninstall_node() {
+  __node_uninstall_node__version="${1:?usage: node_uninstall_node <version>}"
+
+  node_assert_fnm || return 1
+  FNM_DIR="$(__node__fnm_home)" fnm uninstall "$__node_uninstall_node__version"
+}
+
+__node__fnm_home() {
+  echo "${NODE_FNM_HOME:-${HOME}/.fnm}"
+}
+
+__node__fnm_already_installed() {
+  [ -x "$(__node__fnm_home)/fnm" ]
+}
+
+: <<'DOC'
+Returns the zip asset fnm publishes for the host platform.
+
+  __node__fnm_asset_name  ->  fnm-linux.zip  (on an x86_64 Linux host)
+DOC
+__node__fnm_asset_name() {
+  if [ "$(xplat_os)" = "darwin" ]; then
+    echo "fnm-macos.zip"
+    return
+  fi
+
+  @get \
+    '{"aarch64": "fnm-arm64.zip", "armv7l": "fnm-arm32.zip"}' \
+    ".\"$(xplat_arch_uname)\"" \
+    "fnm-linux.zip"
+}
+
+__node__download_and_unzip() {
+  __node__download_and_unzip__home="$(__node__fnm_home)"
+
+  mkdir -p "$__node__download_and_unzip__home"
+  __node__download_and_unzip__tmpfile="$(mktemp)"
+
+  if ! http_download "$1" "$__node__download_and_unzip__tmpfile"; then
+    return 1
+  fi
+
+  unzip -o -q "$__node__download_and_unzip__tmpfile" -d "$__node__download_and_unzip__home"
+  rm -f "$__node__download_and_unzip__tmpfile"
+  chmod +x "$__node__download_and_unzip__home/fnm"
+}
+
+__node__export_fnm_env() {
+  __node__export_fnm_env__home="$(__node__fnm_home)"
+
+  export PATH="${__node__export_fnm_env__home}:${PATH}"
+  self_add_persistent_path "$__node__export_fnm_env__home"
+}
+
+: <<'DOC'
+Asserts that the fnm binary is available. Returns 1 with a hint pointing
+at the ops.lock entry that provisions it if it is missing.
+
+  node_assert_fnm
+DOC
+node_assert_fnm() {
+  if command -v fnm >/dev/null 2>&1; then
+    return 0
+  fi
+
+  error "fnm is not installed"
+  hint "Provision it with: shell/ops install fnm"
+  hint 'The node entry already carries "needs": ["fnm"], so installing node pulls it in.'
+  return 1
+}
+
+: <<'DOC'
+Asserts that the node binary is available. Returns 1 with a hint pointing
+at the ops.lock entry that provisions it if it is missing.
+
+  node_assert_node
+DOC
+node_assert_node() {
+  if command -v node >/dev/null 2>&1; then
+    return 0
+  fi
+
+  error "node is not installed"
+  hint "Provision it with: shell/ops install node"
+  hint ""
+  hint "To pin your own version, add it to your ops.lock:"
+  hint ""
+  hint '  "script": {'
+  hint '    "node": {'
+  hint '      "version": "<version>"'
+  hint '    }'
+  hint '  }'
+  return 1
+}
+
+: <<'DOC'
+Prints the package manager the project's lockfile commits it to.
+
+  node_package_manager path/to/project  ->  pnpm
+
+Recognizes pnpm-lock.yaml (pnpm), yarn.lock (yarn), and package-lock.json
+(npm). A project with no recognized lockfile fails: CI installs must be
+reproducible, and only a lockfile makes them so.
+DOC
+node_package_manager() {
+  __node_package_manager__project_dir="${1:?usage: node_package_manager <project-dir>}"
+
+  if [ -f "$__node_package_manager__project_dir/pnpm-lock.yaml" ]; then
+    printf 'pnpm\n'
+  elif [ -f "$__node_package_manager__project_dir/yarn.lock" ]; then
+    printf 'yarn\n'
+  elif [ -f "$__node_package_manager__project_dir/package-lock.json" ]; then
+    printf 'npm\n'
+  else
+    error "No lockfile found in $__node_package_manager__project_dir"
+    hint "Commit a pnpm-lock.yaml, yarn.lock, or package-lock.json so installs are reproducible."
+    return 1
+  fi
+}
+
+: <<'DOC'
+Activates the package manager version package.json pins via corepack.
+
+Corepack ships with Node and reads the `packageManager` field; activating
+through it is what makes the pnpm/yarn on PATH the pinned version rather
+than whatever the image happens to carry. A project without a
+`packageManager` field is left on the bundled npm, which needs no
+activation.
+
+  node_prepare_package_manager path/to/project
+DOC
+node_prepare_package_manager() {
+  __node_prepare_package_manager__project_dir="${1:?usage: node_prepare_package_manager <project-dir>}"
+
+  __node_prepare_package_manager__pin="$(__node__package_manager_pin "$__node_prepare_package_manager__project_dir")"
+  if ! @defined "$__node_prepare_package_manager__pin"; then
+    log "no packageManager pin in package.json, keeping the bundled npm"
+    return 0
+  fi
+
+  export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+  corepack enable
+  (
+    cd "$__node_prepare_package_manager__project_dir" || exit
+    corepack install
+  )
+}
+
+: <<'DOC'
+Prints the package.json packageManager pin, empty when the file or the
+field is absent.
+
+  __node__package_manager_pin path/to/project  ->  pnpm@10.33.3
+DOC
+__node__package_manager_pin() {
+  [ -f "$1/package.json" ] || return 0
+  @get "$(cat "$1/package.json")" '.packageManager' ''
+}
+
+: <<'DOC'
+Installs the project's dependencies exactly as the lockfile records them.
+
+Dispatches on node_package_manager; every branch refuses to update the
+lockfile, so a drifted package.json fails the job instead of silently
+rewriting the pin.
+
+  node_install_deps path/to/project
+DOC
+node_install_deps() {
+  __node_install_deps__project_dir="${1:?usage: node_install_deps <project-dir>}"
+
+  __node_install_deps__pm="$(node_package_manager "$__node_install_deps__project_dir")" || return 1
+  (
+    cd "$__node_install_deps__project_dir" || exit
+    case "$__node_install_deps__pm" in
+      pnpm) __node__install_deps_pnpm ;;
+      yarn) __node__install_deps_yarn ;;
+      npm)  __node__install_deps_npm ;;
+    esac
+  )
+}
+
+__node__install_deps_pnpm() {
+  pnpm install --frozen-lockfile
+}
+
+__node__install_deps_yarn() {
+  yarn install --frozen-lockfile
+}
+
+__node__install_deps_npm() {
+  npm ci
+}
+
+: <<'DOC'
+Runs a package.json script through the project's own package manager.
+
+  node_run_script path/to/project lint
+DOC
+node_run_script() {
+  __node_run_script__project_dir="${1:?usage: node_run_script <project-dir> <script>}"
+  __node_run_script__script="${2:?usage: node_run_script <project-dir> <script>}"
+
+  __node_run_script__pm="$(node_package_manager "$__node_run_script__project_dir")" || return 1
+  (
+    cd "$__node_run_script__project_dir" || exit
+    "$__node_run_script__pm" run "$__node_run_script__script"
+  )
+}
+
+node_lint() {
+  node_run_script "${1:?usage: node_lint <project-dir>}" lint
+}
+
+node_build() {
+  node_run_script "${1:?usage: node_build <project-dir>}" build
+}

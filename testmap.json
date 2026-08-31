@@ -185,6 +185,15 @@
             ]
           }
         },
+        "node": {
+          "source": "lib/node",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/node.api.bats"
+            ]
+          }
+        },
         "releases": {
           "source": "lib/releases",
           "full_suite": false,
@@ -354,7 +363,8 @@
           "test/release-prepare.bats",
           "test/triage.bats",
           "test/linear-sync-refs.bats",
-          "test/linear-close-mentioned-issues.bats","test/testing-record-escapes.bats",
+          "test/linear-close-mentioned-issues.bats",
+          "test/testing-record-escapes.bats",
           "test/govern-suggest-version.bats",
           "test/cargo-sync-version-source.bats",
           "test/cargo-sync-version-workspace.bats",

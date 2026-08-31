@@ -29,25 +29,53 @@
     },
     "libssl-dev": {
       "version": "latest"
+    },
+    "unzip": {
+      "version": "latest"
     }
   },
   "script": {
     "rustup": {
       "version": "1.28.2",
       "toolchain": "1.95.0",
-      "components": ["rustfmt", "clippy"],
-      "needs": ["build-essential", "curl", "ca-certificates"]
+      "components": [
+        "rustfmt",
+        "clippy"
+      ],
+      "needs": [
+        "build-essential",
+        "curl",
+        "ca-certificates"
+      ]
     },
     "cargo-binstall": {
       "version": "1.18.0",
-      "needs": ["rustup"]
+      "needs": [
+        "rustup"
+      ]
     },
     "llvm-strip": {
       "version": "14"
     },
     "zig": {
       "version": "0.16.0",
-      "needs": ["build-essential"]
+      "needs": [
+        "build-essential"
+      ]
+    },
+    "node": {
+      "version": "24.20.0",
+      "needs": [
+        "fnm"
+      ]
+    },
+    "fnm": {
+      "version": "1.39.0",
+      "needs": [
+        "curl",
+        "ca-certificates",
+        "unzip"
+      ]
     }
   },
   "cargo-binstall": {
