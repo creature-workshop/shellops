@@ -61,6 +61,24 @@
             ]
           }
         },
+        "deployment": {
+          "source": "lib/deployment",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/deployment.api.bats"
+            ]
+          }
+        },
+        "env": {
+          "source": "lib/env",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/env.api.bats"
+            ]
+          }
+        },
         "fingerprint": {
           "source": "lib/fingerprint",
           "full_suite": true,
@@ -290,6 +308,15 @@
           "tests": {
             "unit": [
               "test/toml.api.bats"
+            ]
+          }
+        },
+        "vercel": {
+          "source": "lib/vercel",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/vercel.api.bats"
             ]
           }
         },

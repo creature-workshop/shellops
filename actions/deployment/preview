@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+set -euo pipefail
+. "$SHELLOPS_DIR/.envrc"
+import "$SHELLOPS_DIR/lib/deployment/api.sh"
+
+USAGE="$(cat <<EOF
+Deploys the project as a short-lived preview on the selected deployment target.
+
+Usage: action deployment preview [-h,--help] [project-dir]
+
+Arguments:
+  project-dir    Directory containing the deployable project. Defaults to current directory.
+
+Flags:
+  -h, --help     Show this help text.
+
+Environment:
+  SHELLOPS_DEPLOY_TARGET   The deployment target (default: vercel).
+EOF
+)"
+
+main() {
+  __main__project_dir="."
+
+  parse_args "$@"
+
+  deployment_preview "$__main__project_dir"
+}
+
+parse_args() {
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      -h|--help) log "$USAGE"; exit 0 ;;
+      -*)
+        error "Unknown option: $1"
+        exit 1
+        ;;
+      *)
+        __main__project_dir="$1"
+        ;;
+    esac
+    shift
+  done
+}
+
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  *preview) main "$@" ;;
+esac
