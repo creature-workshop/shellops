@@ -76,6 +76,13 @@
         "ca-certificates",
         "unzip"
       ]
+    },
+    "vercel": {
+      "version": "59.10.0",
+      "needs": [
+        "curl",
+        "ca-certificates"
+      ]
     }
   },
   "cargo-binstall": {
