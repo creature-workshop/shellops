@@ -12,6 +12,9 @@
     "jq": {
       "version": "1.6"
     },
+    "sudo": {
+      "version": "latest"
+    },
     "shellcheck": {
       "version": "0.9.0"
     },
