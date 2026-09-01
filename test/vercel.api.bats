@@ -103,36 +103,49 @@ setup() {
   refute_output --partial "ran vercel"
 }
 
-@test "install_cli: downloads the pinned registry tarball and shims vercel" {
+@test "install_cli: prefix-installs the pinned package and shims vercel" {
   export VERCEL_CLI_HOME="$BATS_TEST_TMPDIR/cli"
-  function http_download() { echo "downloaded $1"; }
-  function tar() { echo "ran tar $*"; }
+  function command() { return 0; }
+  function npm() { echo "ran npm $*"; }
   function self_add_persistent_path() { echo "persisted $1"; }
-  export -f http_download tar self_add_persistent_path
+  export -f command npm self_add_persistent_path
 
   run vercel_install_cli "59.10.0"
   assert_success
-  assert_output --partial "downloaded https://registry.npmjs.org/vercel/-/vercel-59.10.0.tgz"
+  assert_output --partial "ran npm install --prefix $VERCEL_CLI_HOME/vercel-59.10.0"
+  assert_output --partial "vercel@59.10.0"
   assert_output --partial "persisted $VERCEL_CLI_HOME/vercel-59.10.0/bin"
 
   run cat "$VERCEL_CLI_HOME/vercel-59.10.0/bin/vercel"
   assert_output --partial 'exec node'
-  assert_output --partial 'package/dist/vc.js'
+  assert_output --partial 'node_modules/vercel/dist/vc.js'
 }
 
-@test "install_cli: skips the download when the shim is already present" {
+@test "install_cli: fails with a node hint when npm is missing" {
+  export VERCEL_CLI_HOME="$BATS_TEST_TMPDIR/cli"
+  function command() { return 1; }
+  function npm() { echo "ran npm $*"; }
+  export -f command npm
+
+  run vercel_install_cli "59.10.0"
+  assert_failure
+  assert_output --partial "npm is not installed"
+  refute_output --partial "ran npm"
+}
+
+@test "install_cli: skips the install when the shim is already present" {
   export VERCEL_CLI_HOME="$BATS_TEST_TMPDIR/cli"
   mkdir -p "$VERCEL_CLI_HOME/vercel-59.10.0/bin"
   touch "$VERCEL_CLI_HOME/vercel-59.10.0/bin/vercel"
   chmod +x "$VERCEL_CLI_HOME/vercel-59.10.0/bin/vercel"
-  function http_download() { echo "downloaded $1"; }
+  function npm() { echo "ran npm $*"; }
   function self_add_persistent_path() { echo "persisted $1"; }
-  export -f http_download self_add_persistent_path
+  export -f npm self_add_persistent_path
 
   run vercel_install_cli "59.10.0"
   assert_success
   assert_output --partial "already installed"
-  refute_output --partial "downloaded"
+  refute_output --partial "ran npm"
 }
 
 @test "install_cli: requires a version" {

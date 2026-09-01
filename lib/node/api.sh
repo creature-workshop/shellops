@@ -181,6 +181,22 @@ node_assert_node() {
 }
 
 : <<'DOC'
+Asserts that the npm binary is available. Returns 1 with a hint: npm is
+not a standalone tool, it ships with Node.
+
+usage: node_assert_npm
+DOC
+node_assert_npm() {
+  if command -v npm >/dev/null 2>&1; then
+    return 0
+  fi
+
+  error "npm is not installed"
+  hint "npm ships with Node; provision it with: shell/ops install node"
+  return 1
+}
+
+: <<'DOC'
 Prints the package manager the project's lockfile commits it to.
 
   node_package_manager path/to/project  ->  pnpm

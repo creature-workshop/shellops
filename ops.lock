@@ -80,8 +80,7 @@
     "vercel": {
       "version": "59.10.0",
       "needs": [
-        "curl",
-        "ca-certificates"
+        "node"
       ]
     }
   },
