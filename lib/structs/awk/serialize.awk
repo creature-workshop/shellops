@@ -40,14 +40,6 @@ function json_serialize_range(id, from, to, __out, __i) {
   return __out
 }
 
-# The i-th child's JSON, or jq's null when there is no i-th child.
-function json_element_or_null(id, i) {
-  if (i >= 1 && i <= J_N[id]) {
-    return json_serialize(J_CHILD[id, i])
-  }
-  return "null"
-}
-
 # A decoded-past-ASCII \uXXXX kept by the parser starts with a lone backslash
 # followed by u; re-escaping the backslash would corrupt it, so those pass
 # through. Everything else follows the JSON string grammar.
