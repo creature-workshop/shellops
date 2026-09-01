@@ -69,10 +69,6 @@ serde = "1.0"
 TOML
 }
 
-# ==========================================================================
-# toml_get
-# ==========================================================================
-
 @test "toml_get: reads string value from section" {
   write_cargo_toml
 
@@ -113,10 +109,6 @@ TOML
   assert_output "blizz"
 }
 
-# ==========================================================================
-# toml_has_key
-# ==========================================================================
-
 @test "toml_has_key: returns 0 for existing key" {
   write_cargo_toml
 
@@ -137,10 +129,6 @@ TOML
   run toml_has_key "$TEST_TMPDIR/Cargo.toml" "nonexistent" "version"
   assert_failure
 }
-
-# ==========================================================================
-# toml_set
-# ==========================================================================
 
 @test "toml_set: updates existing key" {
   write_cargo_toml
@@ -166,10 +154,6 @@ TOML
   assert_output "value"
 }
 
-# ==========================================================================
-# toml_replace
-# ==========================================================================
-
 @test "toml_replace: replaces old value with new in correct section" {
   write_cargo_toml
 
@@ -186,10 +170,6 @@ TOML
   run grep "ast" "$TEST_TMPDIR/Cargo.toml"
   assert_output --partial '= "=0.0.0"'
 }
-
-# ==========================================================================
-# dotted-key section resolution
-# ==========================================================================
 
 @test "toml_get: reads dotted-key under parent section" {
   write_dotted_cargo_toml
@@ -253,10 +233,6 @@ TOML
   assert_output "2.0.1"
 }
 
-# ==========================================================================
-# toml_inline_set
-# ==========================================================================
-
 @test "toml_inline_set: replaces existing field value" {
   run toml_inline_set 'foo = { path = "bar", version = "=1.0.0" }' "version" '"=2.0.0"'
   assert_success
@@ -268,10 +244,6 @@ TOML
   assert_success
   assert_output 'foo = { path = "bar", version = "=2.0.0" }'
 }
-
-# ==========================================================================
-# toml_inline_remove
-# ==========================================================================
 
 @test "toml_inline_remove: removes trailing field" {
   run toml_inline_remove 'foo = { path = "bar", registry = "internal" }' "registry"
@@ -296,10 +268,6 @@ TOML
   assert_success
   assert_output 'foo = { path = "bar" }'
 }
-
-# ==========================================================================
-# TOML spec: whitespace around '=' (per spec, whitespace is optional)
-# ==========================================================================
 
 @test "toml_get: reads value with no spaces around equals" {
   cat > "$TEST_TMPDIR/Cargo.toml" <<'TOML'
@@ -365,10 +333,6 @@ TOML
   assert_output '[".", "blizz-derive"]'
 }
 
-# ==========================================================================
-# toml_inline_set / toml_inline_remove: field-name boundary correctness
-# ==========================================================================
-
 @test "toml_inline_set: inserts field when name only appears inside a value" {
   run toml_inline_set 'foo = { path = "myversion" }' "version" '"=2.0.0"'
   assert_success
@@ -399,10 +363,6 @@ TOML
   assert_output 'foo = { path = "x", subversion = "1" }'
 }
 
-# ==========================================================================
-# cargo_set_dep_version
-# ==========================================================================
-
 @test "cargo_set_dep_version: updates existing version" {
   write_inline_deps_toml
 
@@ -429,10 +389,6 @@ TOML
   run grep "serde" "$TEST_TMPDIR/Cargo.toml"
   assert_output 'serde = "1.0"'
 }
-
-# ==========================================================================
-# cargo_set_workspace_dep_version
-# ==========================================================================
 
 @test "cargo_set_workspace_dep_version: updates in workspace.dependencies" {
   write_cargo_toml

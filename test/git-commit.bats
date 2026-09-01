@@ -14,7 +14,7 @@ setup() {
 
   TMPROOT="$(mktemp -d)"
   make_repo
-  cd "$WORK"
+  cd "$WORK" || return 1
 }
 
 teardown() {
@@ -43,10 +43,6 @@ make_repo() {
 committed_paths() {
   git show --name-only --format= HEAD
 }
-
-# ======================================================================
-# pathspec tail
-# ======================================================================
 
 @test "main: a pathspec commits only that path, leaving artifacts untracked" {
   run main -m "chore: plan version 1.2.3" -- manifest.json
@@ -95,10 +91,6 @@ other.json"
   refute_output --partial "nope"
 }
 
-# ======================================================================
-# --all, and the refusal to mix
-# ======================================================================
-
 @test "main: --all still sweeps untracked artifacts in, as it always has" {
   run main --all -m "chore: everything"
 
@@ -119,10 +111,6 @@ other.json"
   run git log --oneline
   refute_output --partial "both"
 }
-
-# ======================================================================
-# default and no-op paths
-# ======================================================================
 
 @test "main: with no pathspec and no --all, whatever is staged is committed" {
   git add manifest.json

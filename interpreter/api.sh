@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 
-# ============================================================
 # shellops bash op interpreter: loads and runs .op.sh ops directly, and
 # introspects them via load_ops/interpreter_load_type to emit the registry the engine
 # consumes. Distinct from the engine, which compiles .ops to POSIX sh. Ops and
@@ -18,7 +17,6 @@
 # global registry arrays + interpreter state), so it must come first. Every
 # other fragment only defines functions, so their order is logical, not
 # load-bearing.
-# ============================================================
 
 __interpreter_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 

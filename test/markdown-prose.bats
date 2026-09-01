@@ -4,10 +4,6 @@ setup() {
   load helpers/setup.bash
 }
 
-# ==========================================================================
-# markdown_prose_text -- what counts as prose
-# ==========================================================================
-
 @test "markdown_prose_text: passes plain prose through unchanged" {
   run markdown_prose_text "Fix the null deref when the file is empty."
   assert_success
@@ -213,10 +209,6 @@ echo hidden
 \`\`\`"
   assert_output ""
 }
-
-# ==========================================================================
-# markdown_prose_len
-# ==========================================================================
 
 @test "markdown_prose_len: counts the characters a reader reads" {
   run markdown_prose_len "hello world"

@@ -118,10 +118,6 @@ github_upload_artifact() {
   http_upload "$__github_upload_artifact__endpoint" "$__github_upload_artifact__filepath" "$__github_upload_artifact__http_opts"
 }
 
-# ==========================================================================
-# Workflow Dispatch
-# ==========================================================================
-
 new_github_dispatch_options() {
   @obj \
     '.owner'    "$(manifest_get org)" \
@@ -152,10 +148,6 @@ github_dispatch_workflow() {
 
   http_post "$__github_dispatch_workflow__endpoint" "$__github_dispatch_workflow__body" "$__github_dispatch_workflow__http_opts"
 }
-
-# ==========================================================================
-# Workflow Runs
-# ==========================================================================
 
 new_github_run_options() {
   @obj \
@@ -299,10 +291,6 @@ github_wait_for_run_result() {
   error "Timed out waiting for run $(@get "$__github_wait_for_run_result__options" '.run_id') to complete"
   return 1
 }
-
-# ==========================================================================
-# Repository Queries
-# ==========================================================================
 
 new_github_repo_options() {
   @obj \

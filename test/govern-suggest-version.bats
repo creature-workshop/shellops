@@ -33,10 +33,6 @@ make_repo_with_manifest() {
   git -C "$WORK" push -q -u origin main
 }
 
-# ======================================================================
-# main -- the cases that are not errors
-# ======================================================================
-
 @test "main: a review with no version-affecting labels plans nothing" {
   stub_exec cli/plan-version 'exit 0'
   stub_exec_forbidden cli/sync-manifest
@@ -58,10 +54,6 @@ make_repo_with_manifest() {
   assert_output --partial "already records the planned version (1.2.3)"
 }
 
-# ======================================================================
-# main -- the case that is an error
-# ======================================================================
-
 @test "main: a planning failure is surfaced, not swallowed" {
   stub_exec cli/plan-version 'echo "contradictory channel labels" >&2; exit 1'
   stub_exec_forbidden cli/sync-manifest
@@ -81,10 +73,6 @@ make_repo_with_manifest() {
   assert_failure
   assert_output --partial "no branch to push to"
 }
-
-# ======================================================================
-# main -- the happy path
-# ======================================================================
 
 @test "main: a new plan is recorded and pushed to the review's branch" {
   make_repo_with_manifest
@@ -109,14 +97,6 @@ make_repo_with_manifest() {
   assert_output "chore: plan version 1.3.0 [skip ci]"
 }
 
-# ======================================================================
-# commit_and_push -- staging narrowness
-# ======================================================================
-
-# ======================================================================
-# assert_push_target
-# ======================================================================
-
 @test "assert_push_target: fails when no branch is known" {
   ARG_BRANCH="" run assert_push_target
 
@@ -129,10 +109,6 @@ make_repo_with_manifest() {
 
   assert_success
 }
-
-# ======================================================================
-# parse_args
-# ======================================================================
 
 @test "parse_args: a positional argument overrides the CI default" {
   ARG_BRANCH="from-ci"

@@ -72,8 +72,6 @@ __labels_api__inject_computed_areas() {
   @set "$__labels_api__inject_computed_areas__repo_labels" '.area' "$__labels_api__inject_computed_areas__merged_area"
 }
 
-# ── Data loading ─────────────────────────────────────────────────────
-
 __labels_api__load_base() {
   if [ ! -f "$__labels_api__BASE_FILE" ]; then
     error "Base label file not found: $__labels_api__BASE_FILE"
@@ -86,8 +84,6 @@ __labels_api__load_repo_labels() {
   __labels_api__load_repo_labels__manifest="$(cat "$PROJ/manifest.json")"
   @get "$__labels_api__load_repo_labels__manifest" '.labels' "$(@obj)"
 }
-
-# ── Validation ───────────────────────────────────────────────────────
 
 __labels_api__validate() {
   __labels_api__validate__base="$1"
@@ -126,8 +122,6 @@ __labels_api__find_missing_colors() {
 
   echo "$__labels_api__find_missing_colors__acc"
 }
-
-# ── Merge ────────────────────────────────────────────────────────────
 
 __labels_api__merge() {
   __labels_api__merge__base="$1"
@@ -187,8 +181,6 @@ __labels_api__add_new() {
   @set "$__labels_api__add_new__acc" ".\"$__labels_api__add_new__key\"" "$__labels_api__add_new__new_cat"
 }
 
-# ── Flattening ───────────────────────────────────────────────────────
-
 :<<'DOC'
 Converts a merged label tree into a flat array of label objects.
 
@@ -200,8 +192,6 @@ flatten_labels() {
   __flatten_labels__merged="$1"
   @jq "$SHELLOPS_DIR/lib/labels/flatten_labels.jq" "$__flatten_labels__merged"
 }
-
-# ── Diffing ──────────────────────────────────────────────────────────
 
 :<<'DOC'
 Compares desired labels against actual Forgejo labels.

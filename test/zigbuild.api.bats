@@ -1,14 +1,11 @@
 #!/usr/bin/env bats
 # shellcheck disable=SC2317
+# shellcheck disable=SC2034  # globals here configure the sourced code under test
 
 setup() {
   load helpers/json_setup.bash
   source "$SHELLOPS_DIR/lib/zigbuild/api.sh"
 }
-
-# ==========================================================================
-# __zigbuild__zig_os
-# ==========================================================================
 
 @test "zig_os: maps darwin to macos" {
   function xplat_os() { echo "darwin"; }
@@ -27,10 +24,6 @@ setup() {
   assert_success
   assert_output "linux"
 }
-
-# ==========================================================================
-# __zigbuild__zig_tarball_name
-# ==========================================================================
 
 @test "tarball name: linux x86_64" {
   function xplat_os() { echo "linux"; }
@@ -51,10 +44,6 @@ setup() {
   assert_success
   assert_output "zig-aarch64-macos-0.16.0.tar.xz"
 }
-
-# ==========================================================================
-# __zigbuild__zig_install_dir
-# ==========================================================================
 
 @test "install dir: uses ZIGBUILD_ZIG_HOME when set" {
   ZIGBUILD_ZIG_HOME="/tmp/test-zig-home"
@@ -80,10 +69,6 @@ setup() {
   assert_output "${HOME}/.zig/zig-aarch64-macos-0.16.0"
 }
 
-# ==========================================================================
-# __zigbuild__is_darwin_triple
-# ==========================================================================
-
 @test "is_darwin_triple: matches x86_64-apple-darwin" {
   run __zigbuild__is_darwin_triple "x86_64-apple-darwin"
   assert_success
@@ -108,10 +93,6 @@ setup() {
   run __zigbuild__is_darwin_triple ""
   assert_failure
 }
-
-# ==========================================================================
-# zigbuild_strip: ELF targets use zig objcopy
-# ==========================================================================
 
 @test "strip: uses zig objcopy for linux triple" {
   local call_log="${BATS_TEST_TMPDIR}/strip_calls"
@@ -149,10 +130,6 @@ setup() {
   assert_output "zig objcopy -S /fake/binary /fake/binary.stripped"
 }
 
-# ==========================================================================
-# zigbuild_strip: Darwin targets use llvm-strip
-# ==========================================================================
-
 @test "strip: uses llvm-strip for darwin triple" {
   local call_log="${BATS_TEST_TMPDIR}/strip_calls"
 
@@ -177,10 +154,6 @@ setup() {
   assert_output "llvm-strip /fake/binary"
 }
 
-# ==========================================================================
-# zigbuild_strip: Darwin skip when cross-compiling from Linux
-# ==========================================================================
-
 @test "strip: skips darwin binary when no compatible tool on linux" {
   function xplat_os() { echo "linux"; }
   function command() {
@@ -196,10 +169,6 @@ setup() {
   assert_output --partial "no strip tool available for Mach-O binary, skipping"
 }
 
-# ==========================================================================
-# zigbuild_strip_all
-# ==========================================================================
-
 @test "strip_all: uses correct tool per triple" {
   local call_log="${BATS_TEST_TMPDIR}/strip_all_calls"
 
@@ -213,10 +182,6 @@ setup() {
   assert_line --index 0 "llvm-strip target/x86_64-apple-darwin/release/mybin"
   assert_line --index 1 "llvm-strip target/aarch64-unknown-linux-gnu/release/mybin"
 }
-
-# ==========================================================================
-# zigbuild_uninstall_zig
-# ==========================================================================
 
 @test "uninstall_zig: removes install directory" {
   local zig_home

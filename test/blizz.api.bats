@@ -5,10 +5,6 @@ setup() {
   source "$SHELLOPS_DIR/lib/blizz/api.sh"
 }
 
-# ==========================================================================
-# blizz_triage_enabled
-# ==========================================================================
-
 @test "blizz_triage_enabled: true when triage is true" {
   run blizz_triage_enabled '{"blizz":{"triage":true}}'
   assert_success
@@ -34,10 +30,6 @@ setup() {
   assert_failure
 }
 
-# ==========================================================================
-# blizz_review_enabled
-# ==========================================================================
-
 @test "blizz_review_enabled: true when review is true" {
   run blizz_review_enabled '{"blizz":{"review":true}}'
   assert_success
@@ -58,10 +50,6 @@ setup() {
   assert_failure
 }
 
-# ==========================================================================
-# blizz_development_enabled
-# ==========================================================================
-
 @test "blizz_development_enabled: true when development is true" {
   run blizz_development_enabled '{"blizz":{"development":true}}'
   assert_success
@@ -81,10 +69,6 @@ setup() {
   run blizz_development_enabled '{"blizz":{"triage":true,"review":true}}'
   assert_failure
 }
-
-# ==========================================================================
-# combined
-# ==========================================================================
 
 @test "all three enabled in a full manifest" {
   local manifest='{"blizz":{"triage":true,"review":true,"development":true},"description":"test"}'

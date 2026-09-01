@@ -4,10 +4,6 @@ setup() {
   load helpers/json_setup.bash
 }
 
-# ==========================================================================
-# __structs__normalize_path
-# ==========================================================================
-
 @test "normalize_path: dot-prefixed path passes through" {
   run __structs__normalize_path ".foo"
   assert_output ".foo"
@@ -32,10 +28,6 @@ setup() {
   run __structs__normalize_path "My Header"
   assert_output '."My Header"'
 }
-
-# ==========================================================================
-# __structs__arg_flag
-# ==========================================================================
 
 @test "arg_flag: plain string uses --arg" {
   local flags=()
@@ -79,10 +71,6 @@ setup() {
   assert_equal "${flags[0]}" "--arg"
   assert_equal "${flags[2]}" "not json at all"
 }
-
-# ==========================================================================
-# @get
-# ==========================================================================
 
 @test "@get: reads a simple field" {
   run @get '{"name":"alice"}' '.name'
@@ -172,10 +160,6 @@ setup() {
   assert_output 'default_name'
 }
 
-# ==========================================================================
-# @unwrap / @wrap
-# ==========================================================================
-
 @test "@unwrap: decodes JSON string to raw text" {
   run @unwrap '"my-repo"'
   assert_output 'my-repo'
@@ -235,10 +219,6 @@ setup() {
   assert_success
   assert_output '{"a":1}'
 }
-
-# ==========================================================================
-# @set
-# ==========================================================================
 
 @test "@set: single key-value pair" {
   run @set '{}' '.name' "alice"
@@ -329,10 +309,6 @@ setup() {
   assert_equal "$(@get "$output" '.name')" "alice"
 }
 
-# ==========================================================================
-# @patch
-# ==========================================================================
-
 @test "@patch: a supplied value is written" {
   run @patch '{}' '.name' "alice"
   assert_success
@@ -373,10 +349,6 @@ setup() {
   run @patch '"hello"' '.name' "fail"
   assert_failure
 }
-
-# ==========================================================================
-# @push
-# ==========================================================================
 
 @test "@push: 2-arg appends to root array" {
   run @push '[]' '"item"'
@@ -445,10 +417,6 @@ setup() {
   assert_output '{"My List":["val"]}'
 }
 
-# ==========================================================================
-# @obj
-# ==========================================================================
-
 @test "@obj: no args yields an empty object" {
   run @obj
   assert_success
@@ -460,10 +428,6 @@ setup() {
   assert_success
   assert_equal "$(jq -c '.' <<< "$output")" '{"runner":"bats"}'
 }
-
-# ==========================================================================
-# @arr
-# ==========================================================================
 
 @test "@arr: no args yields an empty array" {
   run @arr
@@ -488,10 +452,6 @@ setup() {
   assert_success
   assert_output '["alpha","beta","gamma"]'
 }
-
-# ==========================================================================
-# @defined
-# ==========================================================================
 
 @test "@defined: null string is not defined" {
   run @defined "null"
@@ -523,10 +483,6 @@ setup() {
   assert_success
 }
 
-# ==========================================================================
-# @len
-# ==========================================================================
-
 @test "@len: array length" {
   run @len '[1,2,3]'
   assert_output "3"
@@ -552,10 +508,6 @@ setup() {
   assert_output "5"
 }
 
-# ==========================================================================
-# @dump
-# ==========================================================================
-
 @test "@dump: outputs formatted json" {
   local result
   result="$(@dump '{"a":1}')"
@@ -573,10 +525,6 @@ setup() {
   assert_success
   assert_equal "$(jq -c '.' <<< "$output")" '{"a":1,"b":2}'
 }
-
-# ==========================================================================
-# @map
-# ==========================================================================
 
 double_value() {
   local elem="$1"
@@ -616,10 +564,6 @@ extract_name() {
   assert_output '["alice","bob"]'
 }
 
-# ==========================================================================
-# @mapi
-# ==========================================================================
-
 element_with_index() {
   local elem="$1" idx="$2"
   echo "$(( elem + idx ))"
@@ -641,10 +585,6 @@ tag_with_position() {
   assert_success
   assert_output '[100,201]'
 }
-
-# ==========================================================================
-# @reduce
-# ==========================================================================
 
 sum_reducer() {
   local acc="$1" elem="$2"
@@ -687,10 +627,6 @@ collect_keys() {
   assert_output '["a","b"]'
 }
 
-# ==========================================================================
-# @reducei
-# ==========================================================================
-
 indexed_sum() {
   local acc="$1" elem="$2" idx="$3"
   echo $(( acc + elem * idx ))
@@ -702,10 +638,6 @@ indexed_sum() {
   # 10*0 + 10*1 + 10*2 = 0 + 10 + 20 = 30
   assert_output "30"
 }
-
-# ==========================================================================
-# @apply
-# ==========================================================================
 
 print_argv() {
   printf '%d\n' "$#"
@@ -738,10 +670,6 @@ print_argv() {
   run @apply test -f '["ignored"]'
   assert_failure
 }
-
-# ==========================================================================
-# @foreach
-# ==========================================================================
 
 echo_element() {
   local elem="$1"
@@ -837,10 +765,6 @@ return_one() {
 saw:"stop"'
 }
 
-# ==========================================================================
-# @foreachi
-# ==========================================================================
-
 echo_indexed() {
   local elem="$1" idx="$2"
   echo "$idx=$elem"
@@ -852,10 +776,6 @@ echo_indexed() {
   assert_line --index 0 '0="a"'
   assert_line --index 1 '1="b"'
 }
-
-# ==========================================================================
-# @find
-# ==========================================================================
 
 is_even() {
   local n="$1"
@@ -894,10 +814,6 @@ is_named() {
   assert_output "null"
 }
 
-# ==========================================================================
-# @findi
-# ==========================================================================
-
 is_at_even_index() {
   local _elem="$1" idx="$2"
   (( idx % 2 == 0 ))
@@ -910,14 +826,9 @@ is_at_even_index() {
   assert_output '"a"'
 }
 
-# ==========================================================================
-# Nested iteration
-#
-# The verbs whose callbacks run in the caller's shell have to survive a
-# callback that calls the same verb again: the inner loop owns the same
-# globals as the outer one.
-# ==========================================================================
-
+# The nested-iteration callbacks below exercise the verbs whose callbacks run
+# in the caller's shell: they have to survive a callback that calls the same
+# verb again, because the inner loop owns the same globals as the outer one.
 foreach_inner_pair() {
   local elem="$1" tag="$2"
   echo "  $tag:$elem"
@@ -991,10 +902,6 @@ findi_at_index_two() {
   assert_output "null"
 }
 
-# ==========================================================================
-# @pluck
-# ==========================================================================
-
 @test "@pluck: extracts simple field" {
   local arr='[{"name":"alice","age":30},{"name":"bob","age":25}]'
   run @pluck "$arr" '.name'
@@ -1043,10 +950,6 @@ findi_at_index_two() {
   assert_output '[]'
 }
 
-# ==========================================================================
-# @project
-# ==========================================================================
-
 @test "@project: picks named fields from each element" {
   local input='[{"name":"a","color":"red","extra":1},{"name":"b","color":"blue","extra":2}]'
   run @project "$input" '{name, color}'
@@ -1091,10 +994,6 @@ findi_at_index_two() {
   run @project '"hello"' '{name}'
   assert_failure
 }
-
-# ==========================================================================
-# @sum
-# ==========================================================================
 
 @test "@sum: sums numeric array" {
   run @sum '[1,2,3,4]'
@@ -1147,10 +1046,6 @@ findi_at_index_two() {
   assert_failure
 }
 
-# ==========================================================================
-# @filter
-# ==========================================================================
-
 @test "@filter: keeps matching elements" {
   run @filter '[1,2,3,4,5]' '. > 3'
   assert_success
@@ -1177,10 +1072,6 @@ findi_at_index_two() {
   assert_success
   assert_output '[]'
 }
-
-# ==========================================================================
-# @intersect
-# ==========================================================================
 
 @test "@intersect: returns common elements" {
   local a='["a","b","c"]'
@@ -1220,10 +1111,6 @@ findi_at_index_two() {
   assert_output '["x","y"]'
 }
 
-# ==========================================================================
-# @difference
-# ==========================================================================
-
 @test "@difference: returns elements only in first" {
   run @difference '["a","b","c"]' '["b"]'
   assert_success
@@ -1254,10 +1141,6 @@ findi_at_index_two() {
   assert_output '["a","b"]'
 }
 
-# ==========================================================================
-# @concat
-# ==========================================================================
-
 @test "@concat: merges two arrays" {
   run @concat '["a","b"]' '["c","d"]'
   assert_success
@@ -1281,10 +1164,6 @@ findi_at_index_two() {
   assert_success
   assert_output '[]'
 }
-
-# ==========================================================================
-# @join
-# ==========================================================================
 
 @test "@join: joins with separator" {
   run @join '["a","b","c"]' ", "
@@ -1323,10 +1202,6 @@ findi_at_index_two() {
   assert_success
   assert_output "only"
 }
-
-# ==========================================================================
-# @split
-# ==========================================================================
 
 @test "@split: converts newline-delimited text to JSON array" {
   local input=$'alpha\nbeta\ngamma'
@@ -1401,10 +1276,6 @@ findi_at_index_two() {
   assert_output '["only"]'
 }
 
-# ==========================================================================
-# @typeof
-# ==========================================================================
-
 @test "@typeof: returns object for object" {
   run @typeof '{"a":1}'
   assert_success
@@ -1453,10 +1324,6 @@ findi_at_index_two() {
   assert_output "null"
 }
 
-# ==========================================================================
-# @is_valid
-# ==========================================================================
-
 @test "@is_valid: accepts root null" {
   run @is_valid 'null'
   assert_success
@@ -1479,19 +1346,11 @@ findi_at_index_two() {
   assert_failure
 }
 
-# ==========================================================================
-# @encode_string
-# ==========================================================================
-
 @test "@encode_string: escapes bash text for JSON" {
   run @encode_string $'a\n"b'
   assert_success
   assert_output '"a\n\"b"'
 }
-
-# ==========================================================================
-# @merge
-# ==========================================================================
 
 @test "@merge: combines two objects" {
   run @merge '{"a":1}' '{"b":2}'
@@ -1559,10 +1418,6 @@ findi_at_index_two() {
   assert_output '{"a":1,"b":2}'
 }
 
-# ==========================================================================
-# @deepmerge
-# ==========================================================================
-
 @test "@deepmerge: recursively merges nested objects" {
   run @deepmerge '{"a":{"x":1}}' '{"a":{"y":2}}'
   assert_success
@@ -1599,10 +1454,6 @@ findi_at_index_two() {
   assert_output '{"a":{"x":1,"y":2}}'
 }
 
-# ==========================================================================
-# @option / @option_is
-# ==========================================================================
-
 @test "@option: returns a present value" {
   run @option '{"arrays":"union"}' arrays replace
   assert_success
@@ -1636,10 +1487,6 @@ findi_at_index_two() {
   assert_failure
 }
 
-# ==========================================================================
-# @keys
-# ==========================================================================
-
 @test "@keys: returns object keys sorted" {
   run @keys '{"b":2,"a":1}'
   assert_success
@@ -1651,10 +1498,6 @@ findi_at_index_two() {
   assert_success
   assert_output '[]'
 }
-
-# ==========================================================================
-# @scalar
-# ==========================================================================
 
 @test "@scalar: string passes through" {
   run @scalar '{"name":"alice"}' '.name'
@@ -1679,10 +1522,6 @@ findi_at_index_two() {
   assert_success
   assert_output '42'
 }
-
-# ==========================================================================
-# @take
-# ==========================================================================
 
 @test "@take: first two of three elements" {
   run @take '[1,2,3]' 2
@@ -1713,10 +1552,6 @@ findi_at_index_two() {
   assert_failure
 }
 
-# ==========================================================================
-# @entries
-# ==========================================================================
-
 @test "@entries: converts object to key-value array" {
   run @entries '{"a":1,"b":2}'
   assert_success
@@ -1744,10 +1579,6 @@ findi_at_index_two() {
   run @entries '"hello"'
   assert_failure
 }
-
-# ==========================================================================
-# @validate
-# ==========================================================================
 
 __validate_setup() {
   SCHEMA_DIR="$(mktemp -d)"
@@ -1934,10 +1765,6 @@ SCHEMA
   assert_failure
 }
 
-# ==========================================================================
-# @validate: full error reporting
-# ==========================================================================
-
 @test "@validate: reports every error in one pass" {
   __validate_setup
   cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
@@ -2022,10 +1849,6 @@ SCHEMA
   assert_output ''
   __validate_teardown
 }
-
-# ==========================================================================
-# @load
-# ==========================================================================
 
 __load_setup() {
   LOAD_DIR="$(mktemp -d)"
@@ -2300,10 +2123,6 @@ SCHEMA
   assert_success
   __validate_teardown
 }
-
-# ==========================================================================
-# @validate: expanded JSON Schema coverage
-# ==========================================================================
 
 @test "@validate: minLength rejects short strings" {
   __validate_setup
@@ -2941,10 +2760,6 @@ SCHEMA
   assert_output --partial "does not match pattern"
 }
 
-# --------------------------------------------------------------------------
-# gap coverage: keywords / edge cases not covered above
-# --------------------------------------------------------------------------
-
 @test "@validate: minItems passes with enough elements" {
   __validate_setup
   cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'
@@ -3112,10 +2927,6 @@ SCHEMA
   assert_success
   __validate_teardown
 }
-
-# ==========================================================================
-# @jq
-# ==========================================================================
 
 @test "@jq: runs a .jq file against input" {
   local script_file

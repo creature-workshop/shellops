@@ -15,6 +15,12 @@ never name a backend:
     label / org option constructors.
   - forge_<op> (defined below): each forwards to <selected>_<op> on the
     active adaptor.
+  - composites (defined below, after the dispatchers): assembled from the
+    forge_<op> dispatchers rather than forwarded, so each has one definition
+    that reads the same on every forge. They live here rather than in a
+    caller because "the text of a code review" and "the words a comment's
+    author wrote" are forge concepts, wanted by everything that reads
+    author-written text.
 
 A single env var rather than per-CLI flags: set SHELLOPS_FORGE once at the
 top of the pipeline and every shellops invocation downstream picks the right
@@ -142,16 +148,11 @@ forge_require_token() {
   printf '%s\n' "$__forge_api__require_token__token"
 }
 
-# ── Fingerprint baseline ─────────────────────────────────────────────
-#
 # Nothing reaches the forge without these three: which forge is being talked
 # to, and the two tokens for talking to it.
-
 fingerprint_input "SHELLOPS_FORGE=$__forge_api__DEFAULT_FORGE"
 fingerprint_secret "$(forge_token_env_name)"
 fingerprint_secret "$(forge_pr_token_env_name)"
-
-# ── Import the active backend ────────────────────────────────────────
 
 import "$SHELLOPS_DIR/lib/forge/base.sh"
 
@@ -168,12 +169,9 @@ case "$(forge_selected)" in
     ;;
 esac
 
-# ── Operation dispatchers ────────────────────────────────────────────
-#
 # forge_<op> forwards to <selected>_<op> on the active adaptor. The backend
 # prefix is resolved once here (the selection can't change mid-run), so each
 # dispatch is a plain function call rather than a per-call subshell.
-
 __forge_api__BACKEND="$(forge_selected)"
 
 forge_api_base()            { "${__forge_api__BACKEND}_api_base" "$@"; }
@@ -204,14 +202,6 @@ forge_pushed_range()         { "${__forge_api__BACKEND}_pushed_range" "$@"; }
 forge_request_review()       { "${__forge_api__BACKEND}_request_review" "$@"; }
 forge_reviews_awaiting_author() { "${__forge_api__BACKEND}_reviews_awaiting_author" "$@"; }
 forge_mention()              { "${__forge_api__BACKEND}_mention" "$@"; }
-
-# ── Composites ───────────────────────────────────────────────────────
-#
-# Assembled from the dispatchers above rather than forwarded to a backend, so
-# there is one definition of each and it reads the same on every forge. They
-# belong here rather than in a caller because "the text of a code review" and
-# "the words a comment's author wrote" are forge concepts, wanted by everything
-# that reads author-written text.
 
 :<<'DOC'
 Prints a code review's title and body, one per line.

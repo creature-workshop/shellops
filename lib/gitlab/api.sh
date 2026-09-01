@@ -48,8 +48,6 @@ import \
   "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/gitlab/review_merge_command.sh"
 
-# ── Endpoint constants ───────────────────────────────────────────────
-
 __gitlab_api__BASE="${GITLAB_API_BASE:-${CI_SERVER_URL:-https://forge.creature-workshop.com}}"
 __gitlab_api__GRAPHQL_ENDPOINT="${__gitlab_api__BASE}/api/graphql"
 __gitlab_api__GRAPHQL_DIR="$SHELLOPS_DIR/lib/gitlab"
@@ -61,8 +59,6 @@ __gitlab_api__RELEASE_ASSETS_LINKS_ENDPOINT="/api/v4/projects/:project_id:/relea
 __gitlab_api__UPLOADS_ENDPOINT="/api/v4/projects/:project_id:/uploads"
 __gitlab_api__RAW_FILE_ENDPOINT="/api/v4/projects/:project_id:/repository/files/:filepath:/raw"
 
-# ── API base ─────────────────────────────────────────────────────────
-
 :<<'DOC'
 Resolves the GitLab API base URL from GITLAB_API_BASE (same default as
 internal requests use).
@@ -72,8 +68,6 @@ DOC
 gitlab_api_base() {
   printf '%s\n' "$__gitlab_api__BASE"
 }
-
-# ── Auth & token helpers ─────────────────────────────────────────────
 
 __gitlab_api__validate_token() {
   __gitlab_api__validate_token__token="$(@get "$1" '.token')"
@@ -90,8 +84,6 @@ __gitlab_api__validate_token() {
 __gitlab_api__http_opts() {
   @obj '.auth' "Bearer $1"
 }
-
-# ── Project identifier helpers ───────────────────────────────────────
 
 :<<'DOC'
 Resolves the full project path (e.g. "group/subgroup/repo") for the
@@ -313,8 +305,6 @@ __gitlab_api__rest_paginate() {
   printf '%s\n' "$__gitlab_api__rest_paginate__all"
 }
 
-# ── Release operations ───────────────────────────────────────────────
-
 :<<'DOC'
 Creates a release on GitLab via GraphQL releaseCreate.
 
@@ -423,8 +413,6 @@ gitlab_upload_artifact() {
   @get "$__gitlab_upload_artifact__result" '.releaseAssetLinkCreate.link'
 }
 
-# ── Merge request (pull request) operations ──────────────────────────
-
 :<<'DOC'
 Fetches merge request metadata from GitLab. Returns a shape that matches
 the Forgejo pull request response so forge-agnostic callers can stay
@@ -519,8 +507,6 @@ gitlab_code_review_refs() {
     | tr -d '!' \
     || true
 }
-
-# ── Issue/MR notes (comments) ────────────────────────────────────────
 
 : <<'DOC'
 Note id contract: every note this adaptor produces carries the gid the GitLab
@@ -669,8 +655,6 @@ gitlab_create_mr_comment() {
   @get "$__gitlab_create_mr_comment__create_result" '.createNote.note'
 }
 
-# ── Label operations (REST: GraphQL has no general label CRUD) ───────
-
 :<<'DOC'
 Lists all repository labels, handling pagination automatically.
 
@@ -758,8 +742,6 @@ __gitlab_api__normalize_label_body() {
   @dump "$__gitlab_api__normalize_label_body__payload" 'with_entries(select(.value != "" and .value != null))'
 }
 
-# ── Group (org) project discovery ────────────────────────────────────
-
 :<<'DOC'
 Lists all non-archived projects in a GitLab group, handling pagination.
 
@@ -792,8 +774,6 @@ gitlab_list_org_repos() {
   @jq "$__gitlab_api__GRAPHQL_DIR/flatten_group_projects.jq" "$__gitlab_list_org_repos__all_nodes"
 }
 
-# ── Default branch ───────────────────────────────────────────────────
-
 :<<'DOC'
 The GitLab project's default branch. GitLab CI provides it as CI_DEFAULT_BRANCH;
 outside CI, fall back to the repository's default branch from git.
@@ -803,8 +783,6 @@ DOC
 gitlab_default_branch() {
   printf '%s\n' "${CI_DEFAULT_BRANCH:-$(git_default_branch)}"
 }
-
-# ── The merge request under CI ────────────────────────────────────────
 
 :<<'DOC'
 The iid of the merge request this pipeline is building, or nothing when it is
@@ -852,8 +830,6 @@ DOC
 gitlab_review_labels() {
   @unique "$(@split "${CI_MERGE_REQUEST_LABELS:-}" ",")"
 }
-
-# ── Merged merge-request discovery ───────────────────────────────────
 
 :<<'DOC'
 Lists the code reviews (GitLab merge requests) merged into a branch at or after
@@ -919,8 +895,6 @@ __gitlab_api__since_var() {
   fi
   @encode_string "$1"
 }
-
-# ── Review hand-back ─────────────────────────────────────────────────
 
 : <<'DOC'
 Encodes the optional branch filter as a GraphQL variable value: a one-element
@@ -1009,8 +983,6 @@ gitlab_mention() {
   printf '@%s\n' "$1"
 }
 
-# ── Raw file fetch ───────────────────────────────────────────────────
-
 :<<'DOC'
 Fetches a raw file from a GitLab repository.
 
@@ -1062,8 +1034,6 @@ __gitlab_api__url_encode() {
   printf '%s' "$__gitlab_api__url_encode__encoded"
 }
 
-# ── GraphQL mutation error helper ────────────────────────────────────
-
 # GitLab GraphQL returns user errors as a `.errors` array on the mutation
 # payload (separate from the top-level GraphQL .errors that graphql_request
 # already handles). Surface them with the operation name for debugging.
@@ -1076,8 +1046,6 @@ __gitlab_api__check_mutation_errors() {
     return 1
   fi
 }
-
-# ── PR-context comment helpers ───────────────────────────────────────
 
 : <<'DOC'
 Canonicalize the caller's options so every PR-comment function sees a

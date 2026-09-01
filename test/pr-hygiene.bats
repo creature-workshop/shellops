@@ -14,10 +14,6 @@ teardown() {
   rm -f "$FAKE_EVENT"
 }
 
-# ==========================================================================
-# try_auto_detect_pr_env
-# ==========================================================================
-
 @test "try_auto_detect_pr_env: no-op when GITHUB_ACTIONS is unset" {
   unset GITHUB_ACTIONS GITHUB_EVENT_PATH
   unset CI_COMMIT_PULL_REQUEST CI_COMMIT_PULL_REQUEST_LABELS
@@ -80,10 +76,6 @@ JSON
   assert_equal "$CI_COMMIT_PULL_REQUEST_LABELS" ""
 }
 
-# ==========================================================================
-# validate_env
-# ==========================================================================
-
 @test "validate_env: passes when CI_COMMIT_PULL_REQUEST is already set" {
   export CI_COMMIT_PULL_REQUEST=99
 
@@ -118,10 +110,6 @@ JSON
   assert_success
 }
 
-# ==========================================================================
-# check_area_label
-# ==========================================================================
-
 # Writes a manifest.json (with or without a testing block) into a temp PROJ.
 _write_manifest() {
   PROJ="$(mktemp -d)"
@@ -149,10 +137,6 @@ _write_manifest() {
   assert_failure
   assert_output --partial "no area/* label"
 }
-
-# ==========================================================================
-# check_area_new_mapped
-# ==========================================================================
 
 @test "check_area_new_mapped: skips (passes) when the manifest has no testing block" {
   _write_manifest '{}'

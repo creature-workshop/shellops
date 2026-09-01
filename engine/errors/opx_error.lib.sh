@@ -10,8 +10,6 @@
 # Catalog:     $__OPS_ERROR_CATALOG (file path) or $__OPS_ERROR_CATALOG_INLINE (content)
 # Output:      formatted diagnostic on stderr
 
-# ---- catalog lookup ----
-
 __opx_error__cat_get() {
   if [ -n "$__OPS_ERROR_CATALOG_INLINE" ]; then
     printf '%s\n' "$__OPS_ERROR_CATALOG_INLINE" | sed -n "s/^$1 = //p"
@@ -21,8 +19,6 @@ __opx_error__cat_get() {
     printf ''
   fi
 }
-
-# ---- color detection ----
 
 __opx_error__color_mode() {
   [ -n "${NO_COLOR+x}" ] && echo none && return
@@ -47,8 +43,6 @@ __opx_error__color_mode() {
   esac
 }
 
-# ---- ANSI styling ----
-
 __opx_error__style() {
   # $1 = style name (e.g. "severity_error", "annotation")
   # $2 = text to style
@@ -65,8 +59,6 @@ __opx_error__style() {
   esac
 }
 
-# ---- template expansion ----
-
 __opx_error__expand() {
   _tpl="$1"
   shift
@@ -77,8 +69,6 @@ __opx_error__expand() {
   done
   printf '%s' "$_tpl"
 }
-
-# ---- span helpers ----
 
 __opx_error__repeat_char() {
   _i=0
@@ -108,9 +98,7 @@ __opx_error__truncate_span() {
   fi
 }
 
-# ---- rendering helpers ----
-# All helpers read from _d_* variables set by opx_render_error.
-
+# Parses the render flags into the _d_* variables every rendering helper reads.
 __opx_error__parse_flags() {
   _d_code="" _d_severity="error" _d_message=""
   _d_file="" _d_line="" _d_col="" _d_end_col=""
@@ -244,8 +232,6 @@ __opx_error__render_message() {
 
   printf '%s %s%s\n' "$_styled_label" "$_d_help" "$_hint_after" >&2
 }
-
-# ---- public entry point ----
 
 opx_render_error() {
   __opx_error__parse_flags "$@"

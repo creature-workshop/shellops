@@ -3,8 +3,6 @@
 # TODO(OPS-281): POSIXify this loader -- drop local/[[ ]]/<<</process-subst from
 # the parts not touched by OPS-270.
 
-# --- Helpers ---
-
 __shellops_interpreter__snap() {
   declare -F | awk '{print $3}'
 }
@@ -21,8 +19,6 @@ __shellops_interpreter__discover_new() {
 
   grep -vxF -f <(printf '%s\n' "$before") <(printf '%s\n' "$after") || true
 }
-
-# --- load_ops framework ---
 
 :<<'DOC'
 Re-homes a discovered function under a new name and drops the original. The
@@ -247,17 +243,17 @@ __shellops_interpreter__runner_missing() {
   printf '%s' "${__shellops_interpreter__runner_missing__missing% }"
 }
 
-# --- Path-based op discovery ---
-#
-# The fully-qualified registry name of an op is DERIVED FROM ITS PATH, not from
-# the inner function name. The handle path mirrors the filesystem under the ops
-# root, with '/' becoming '.'. This is the bash interpreter's half of the model
-# documented in planning/docs/stdlib-modules.md; the engine's @use resolution is
-# the other half and uses the same path<->handle mapping.
+:<<'DOC'
+The fully-qualified registry name of an op is DERIVED FROM ITS PATH, not from
+the inner function name. The handle path mirrors the filesystem under the ops
+root, with '/' becoming '.'. This is the bash interpreter's half of the model
+documented in planning/docs/stdlib-modules.md; the engine's @use resolution is
+the other half and uses the same path<->handle mapping.
 
-# Compose an op's FQN from its path relative to <root>:
-#   <root>/git/current-branch.op.sh  ->  git.current-branch
-#   <root>/deploy.op.sh              ->  deploy   (top-level, single segment)
+Compose an op's FQN from its path relative to <root>:
+  <root>/git/current-branch.op.sh  ->  git.current-branch
+  <root>/deploy.op.sh              ->  deploy   (top-level, single segment)
+DOC
 __shellops_interpreter__ops_fqn_for_path() {
   local root="$1"
   local file="$2"

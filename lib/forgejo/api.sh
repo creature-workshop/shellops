@@ -233,8 +233,6 @@ forgejo_upload_artifact() {
   http_upload "$__forgejo_upload_artifact__endpoint" "$__forgejo_upload_artifact__filepath" "$__forgejo_upload_artifact__http_opts"
 }
 
-# ── Comment operations ───────────────────────────────────────────────
-
 __forgejo_api__comments_endpoint() {
   if [ -z "$(@get "$1" '.issue_number')" ]; then
     error "Cannot create comments endpoint. Issue number is undefined"
@@ -292,8 +290,6 @@ forgejo_create_comment() {
 
   http_post "$__forgejo_create_comment__endpoint" "$__forgejo_create_comment__payload" "$__forgejo_create_comment__http_opts"
 }
-
-# ── Label operations ─────────────────────────────────────────────────
 
 __forgejo_api__labels_endpoint() {
   if [ -z "$(@get "$1" '.owner')" ] || [ -z "$(@get "$1" '.repo')" ]; then
@@ -389,8 +385,6 @@ forgejo_edit_label() {
   http_patch "$__forgejo_edit_label__endpoint" "$2" "$__forgejo_edit_label__http_opts"
 }
 
-# ── Repo discovery ───────────────────────────────────────────────────
-
 :<<'DOC'
 Lists all non-archived repositories in the organization, handling pagination.
 
@@ -456,8 +450,6 @@ __forgejo_api__raw_file_endpoint() {
 
   __forgejo_api__render_endpoint "$__forgejo_api__RAW_FILE_ENDPOINT" "$(@set "$1" '.filepath' "$2")"
 }
-
-# ── PR-context comment helpers ───────────────────────────────────────
 
 __forgejo_api__normalize_pr_options() {
   __forgejo_api__normalize_pr_options__pr_num="$(@get "$1" '.pr_number' '')"

@@ -17,10 +17,6 @@ fixture() {
   printf '%s' "$__fixture__path"
 }
 
-# ==========================================================================
-# lint_ci_templates -- accepts a clean catalog
-# ==========================================================================
-
 @test "lint_ci_templates: accepts a catalog whose only before_script is the base's" {
   run lint_ci_templates "$BASE" "$BASE" "$MEMBER"
   assert_success
@@ -32,10 +28,6 @@ fixture() {
   assert_success
   assert_output ""
 }
-
-# ==========================================================================
-# lint_ci_templates -- the spec.inputs rule
-# ==========================================================================
 
 @test "lint_ci_templates: flags a template whose spec declares no inputs" {
   run lint_ci_templates "" "$NO_INPUTS"
@@ -106,10 +98,6 @@ FIX
   assert_failure
   assert_output --partial "no spec.inputs block"
 }
-
-# ==========================================================================
-# lint_ci_templates -- the before_script rule
-# ==========================================================================
 
 @test "lint_ci_templates: flags a member that defines a job-level before_script" {
   run lint_ci_templates "$BASE" "$REDEFINES"
@@ -218,10 +206,6 @@ FIX
   assert_equal "$(printf '%s\n' "$output" | grep -c 'redefines/template.yml:')" 1
 }
 
-# ==========================================================================
-# lint_ci_templates -- before_script nested where it is not a job key
-# ==========================================================================
-
 @test "lint_ci_templates: an include's inputs may be named before_script" {
   __f="$(fixture include-input.yml <<'FIX'
 spec:
@@ -305,10 +289,6 @@ FIX
   assert_output ""
 }
 
-# ==========================================================================
-# lint_ci_templates -- reporting
-# ==========================================================================
-
 @test "lint_ci_templates: reports every file, not just the first offender" {
   run lint_ci_templates "" "$NO_INPUTS" "$REDEFINES"
   assert_failure
@@ -320,10 +300,6 @@ FIX
   run lint_ci_templates "" "$BATS_TEST_TMPDIR/absent.yml"
   assert_success
 }
-
-# ==========================================================================
-# base-template matching
-# ==========================================================================
 
 @test "__lint__template_is_base: an empty base exempts nothing" {
   run __lint__template_is_base "" "templates/base/template.yml"
@@ -352,10 +328,6 @@ FIX
   assert_output "false"
 }
 
-# ==========================================================================
-# argument parsing
-# ==========================================================================
-
 @test "parse_args: collects file arguments and both flags" {
   parse_args --base b.yml --glob 'templates/*/template.yml' one.yml two.yml
 
@@ -383,10 +355,6 @@ FIX
   assert_failure
   assert_output --partial "Unknown option: --nope"
 }
-
-# ==========================================================================
-# file selection
-# ==========================================================================
 
 @test "require_existing: passes when every named path exists" {
   run require_existing "$(@arr "$BASE" "$MEMBER")"
@@ -441,10 +409,6 @@ FIX
   assert_output --partial "templates/tracked/template.yml"
   refute_output --partial "untracked"
 }
-
-# ==========================================================================
-# main
-# ==========================================================================
 
 @test "main: lints the catalog the glob selects" {
   PROJ="$SHELLOPS_DIR" run main \

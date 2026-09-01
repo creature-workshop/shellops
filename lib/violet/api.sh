@@ -8,8 +8,6 @@ to enforce code legibility thresholds on any repository. Installation is
 expected to be handled via ops.lock.
 DOC
 
-# ── Guard ─────────────────────────────────────────────────────────────
-
 : <<'DOC'
 Asserts that violet is available on PATH. Returns 1 with a hint pointing to
 the ops.lock entry needed to install it if it is missing.
@@ -31,8 +29,6 @@ violet_assert_installed() {
   hint '  }'
   return 1
 }
-
-# ── Execution ─────────────────────────────────────────────────────────
 
 : <<'DOC'
 Runs violet on one or more paths and exits non-zero on violations.

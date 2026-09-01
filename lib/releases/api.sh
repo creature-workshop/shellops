@@ -18,10 +18,6 @@ load_release_config() {
   fi
 }
 
-# ==========================================================================
-# PR Metadata
-# ==========================================================================
-
 :<<'DOC'
 Fetches PR metadata from Codeberg for each commit that references a PR number.
 
@@ -62,10 +58,6 @@ fetch_pull_request() {
     '.author' "$__fetch_pull_request__author" \
     '.labels' "$__fetch_pull_request__labels"
 }
-
-# ==========================================================================
-# Grouping
-# ==========================================================================
 
 :<<'DOC'
 Groups PR entries by the priority-ordered groups defined in releases.json.
@@ -165,10 +157,6 @@ get_inline_labels() {
 should_skip_pr() {
   [ "$(@len "$(@intersect "$1" "$2")")" -gt 0 ]
 }
-
-# ==========================================================================
-# Rendering
-# ==========================================================================
 
 :<<'DOC'
 Builds a markdown document (JSON array of lines) from grouped PR entries.

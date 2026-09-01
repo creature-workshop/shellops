@@ -38,10 +38,6 @@ write_fixture() {
   printf '%s' "$TEST_PROJ/$rel"
 }
 
-# ==========================================================================
-# registration
-# ==========================================================================
-
 @test "register: the bats adapter self-registers on import" {
   run testing_adapter_registered "bats"
   assert_success
@@ -60,10 +56,6 @@ write_fixture() {
   assert_success
   assert_output '["bats"]'
 }
-
-# ==========================================================================
-# bats_run_selected
-# ==========================================================================
 
 @test "run_selected: passes through success for a passing test file" {
   setup_proj
@@ -98,10 +90,6 @@ write_fixture() {
   assert_output --partial "no test files"
 }
 
-# ==========================================================================
-# bats_run_all
-# ==========================================================================
-
 @test "run_all: runs every .bats file under \$PROJ/test" {
   setup_proj
   write_fixture test/one.bats pass >/dev/null
@@ -131,10 +119,6 @@ write_fixture() {
   assert_failure
   assert_output --partial "no test directory"
 }
-
-# ==========================================================================
-# bats_suite_schema / bats_suite_defaults (contract: self-describing plugin)
-# ==========================================================================
 
 @test "suite_schema: pins the runner const, allows root/glob/exclude, names no discovery of its own" {
   local frag

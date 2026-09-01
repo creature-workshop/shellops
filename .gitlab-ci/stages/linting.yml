@@ -4,6 +4,7 @@ include:
   - local: /.gitlab-ci/jobs/shell--lint.yml
   - local: /.gitlab-ci/jobs/shell--indent.yml
   - local: /.gitlab-ci/jobs/shell--structs.yml
+  - local: /.gitlab-ci/jobs/shell--banners.yml
   - local: /.gitlab-ci/jobs/shell--awk-style.yml
   - local: /.gitlab-ci/jobs/rust--lint.yml
   - local: /.gitlab-ci/jobs/rust--security.yml

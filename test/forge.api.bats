@@ -114,10 +114,6 @@ echo "complete"
 EOF
 }
 
-# ======================================================================
-# forge_comment_is_reply
-# ======================================================================
-
 @test "forge_comment_is_reply (gitlab): a note in a thread is a reply" {
   run on_forge gitlab "forge_comment_is_reply '{\"type\":\"DiscussionNote\",\"body\":\"ABC-1\"}'"
 
@@ -155,14 +151,9 @@ EOF
   assert_output "false"
 }
 
-# ======================================================================
-# forge_pushed_range
-#
-# Each backend reads its own runner's variables, so a case sets one pair and
-# clears the other: a GitLab pipeline seeing GITHUB_SHA would be reading another
-# forge's environment.
-# ======================================================================
-
+# Each backend reads its own runner's variables, so every pushed_range case
+# sets one pair and clears the other: a GitLab pipeline seeing GITHUB_SHA
+# would be reading another forge's environment.
 @test "forge_pushed_range (gitlab): both ends come from the CI variables" {
   run on_forge gitlab '
     export CI_COMMIT_BEFORE_SHA=abc123 CI_COMMIT_SHA=def456
@@ -222,10 +213,6 @@ EOF
   assert_output ""
 }
 
-# ======================================================================
-# forge_comment_authored_body
-# ======================================================================
-
 @test "forge_comment_authored_body (forgejo): the quoted parent is not the author's" {
   run on_forge forgejo "forge_comment_authored_body '$(comment '> which issues?' '' 'ABC-1')'"
 
@@ -274,10 +261,6 @@ ABC-1' '{type: "DiscussionNote", body: $b}')'"
   assert_output ""
 }
 
-# ======================================================================
-# forge_code_review_comments / forge_code_review_description
-# ======================================================================
-
 @test "forge_code_review_comments: an unreachable review yields no comments" {
   # A commit can name a review that has since been deleted. That is a gap in
   # what we can read, not a reason to fail the run.
@@ -293,10 +276,6 @@ ABC-1' '{type: "DiscussionNote", body: $b}')'"
   assert_success
   assert_output ""
 }
-
-# ======================================================================
-# The writers, and the dispatch surface as a whole
-# ======================================================================
 
 @test "forge_update_pr_comment: dispatches to the gitlab backend" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE=gitlab \
@@ -381,10 +360,6 @@ EOF
   assert_output "complete"
 }
 
-# ==========================================================================
-# Hand-back composites
-# ==========================================================================
-
 @test "forge_mention: a username becomes a mention on either forge" {
   run on_forge gitlab 'forge_mention jerrod'
   assert_success
@@ -422,10 +397,6 @@ forge_hand_back_reviews "{\"token\":\"x\"}"
   assert_success
   refute_output --partial "should not run"
 }
-
-# ==========================================================================
-# Token resolution
-# ==========================================================================
 
 # Imports the facade with SHELLOPS_FORGE=$1, every token variable cleared and
 # only the VAR=VAL pairs in $3.. set, then runs $2 against it.

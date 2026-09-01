@@ -12,10 +12,6 @@ stripped() {
   printf '%s\n' "$@" | markdown_strip_code
 }
 
-# ======================================================================
-# markdown_strip_code
-# ======================================================================
-
 @test "markdown_strip_code: drops a fenced block and its fences" {
   run stripped 'before' '```' 'inside' '```' 'after'
 
@@ -104,10 +100,6 @@ stripped() {
   assert_output "write  to declare it. Closes OPS-2."
 }
 
-# ======================================================================
-# markdown_has_leading_quote / markdown_strip_leading_quote
-# ======================================================================
-
 quoted() {
   printf '%s\n' "$@" | markdown_has_leading_quote
 }
@@ -185,10 +177,6 @@ unquoted() {
   assert_success
   assert_output "$(printf '%s\n' 'ABC-1' 'and some prose')"
 }
-
-# ======================================================================
-# markdown_link
-# ======================================================================
 
 @test "markdown_link: text defaults to the target" {
   run markdown_link "https://example.test/x"

@@ -4,10 +4,6 @@ setup() {
   load helpers/setup.bash
 }
 
-# ==========================================================================
-# load_release_config
-# ==========================================================================
-
 @test "load_release_config: returns consumer config when file exists" {
   run load_release_config
   assert_success
@@ -43,10 +39,6 @@ setup() {
   assert_equal "$skip_count" "1"
 }
 
-# ==========================================================================
-# should_skip_pr
-# ==========================================================================
-
 @test "should_skip_pr: returns true when PR has a skip label" {
   local pr_labels='["fix", "ignore-me"]'
   local skip_labels='["ignore-me"]'
@@ -78,10 +70,6 @@ setup() {
   run should_skip_pr "$pr_labels" "$skip_labels"
   assert_failure
 }
-
-# ==========================================================================
-# find_matching_group
-# ==========================================================================
 
 @test "find_matching_group: matches first group by priority" {
   local pr_labels='["fix", "urgent"]'
@@ -119,10 +107,6 @@ setup() {
   assert_output "null"
 }
 
-# ==========================================================================
-# get_inline_labels
-# ==========================================================================
-
 @test "get_inline_labels: strips matched group and skip labels" {
   local pr_labels='["urgent", "godot", "ignore-me"]'
   local matched_labels='["urgent"]'
@@ -153,10 +137,6 @@ setup() {
   assert_output '["godot","parser"]'
 }
 
-# ==========================================================================
-# create_empty_groups
-# ==========================================================================
-
 @test "create_empty_groups: creates empty buckets for all groups including default" {
   local config groups default_group result
   config="$(load_release_config)"
@@ -183,10 +163,6 @@ setup() {
   assert_equal "$(@get "$result" '.Overflow')" '[]'
   assert_equal "$(@len "$result")"             "3"
 }
-
-# ==========================================================================
-# group_prs
-# ==========================================================================
 
 make_pr() {
   local pr_number="$1" title="$2" author="$3"
@@ -294,10 +270,6 @@ make_pr() {
   assert_equal "$(@len "$(@get "$result" '.Uncategorized')")" "1"
 }
 
-# ==========================================================================
-# format_bullet
-# ==========================================================================
-
 @test "format_bullet: formats with inline labels" {
   local entry
   entry="$(@set "{}" \
@@ -326,10 +298,6 @@ make_pr() {
   assert_success
   assert_output "Fix crash (#42) @dev"
 }
-
-# ==========================================================================
-# build_release_doc
-# ==========================================================================
 
 @test "build_release_doc: empty groups are omitted" {
   local grouped
@@ -417,10 +385,6 @@ make_pr() {
   assert_line --index 0 "Released on March 4, 2026"
 }
 
-# ==========================================================================
-# fetch_pull_request (guard)
-# ==========================================================================
-
 @test "fetch_pull_request: returns null for null pr_number" {
   run fetch_pull_request "null" "fake-token"
   assert_success
@@ -463,10 +427,6 @@ make_pr() {
   assert_equal "$(@get "$output" '.author')"    "alice"
   assert_equal "$(jq -c '.labels' <<< "$output")" '["enhancement","godot"]'
 }
-
-# ==========================================================================
-# fetch_pr_metadata (pipeline)
-# ==========================================================================
 
 @test "fetch_pr_metadata: enriches commits with PR metadata, skipping commits without PRs" {
   forge_get_pull_request() {

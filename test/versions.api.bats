@@ -28,10 +28,6 @@ make_tagged_commit() {
   git tag -a "$tag" -m "$tag"
 }
 
-# ==========================================================================
-# previous_channel_tag: prerelease channels
-# ==========================================================================
-
 @test "previous_channel_tag: dev tag returns previous dev in same series" {
   make_tagged_commit "v1.0.0-dev.1"
   make_tagged_commit "v1.0.0-dev.2"
@@ -70,10 +66,6 @@ make_tagged_commit() {
   assert_output ""
 }
 
-# ==========================================================================
-# previous_channel_tag: patch channel
-# ==========================================================================
-
 @test "previous_channel_tag: patch returns previous patch in same minor" {
   make_tagged_commit "v2.0.0"
   make_tagged_commit "v2.0.1"
@@ -96,10 +88,6 @@ make_tagged_commit() {
   assert_success
   assert_output "v2.0.1"
 }
-
-# ==========================================================================
-# previous_channel_tag: minor channel
-# ==========================================================================
 
 @test "previous_channel_tag: minor returns previous minor-or-major in same major" {
   make_tagged_commit "v2.0.0"
@@ -125,10 +113,6 @@ make_tagged_commit() {
   assert_output "v2.1.0"
 }
 
-# ==========================================================================
-# previous_channel_tag: major channel
-# ==========================================================================
-
 @test "previous_channel_tag: major returns previous major" {
   make_tagged_commit "v1.0.0"
   make_tagged_commit "v1.1.0"
@@ -148,10 +132,6 @@ make_tagged_commit() {
   assert_success
   assert_output ""
 }
-
-# ==========================================================================
-# previous_channel_tag: cross-channel isolation
-# ==========================================================================
 
 @test "previous_channel_tag: channels are fully isolated from each other" {
   make_tagged_commit "v1.0.0"
@@ -175,10 +155,6 @@ make_tagged_commit() {
   run previous_channel_tag "v2.0.0"
   assert_output "v1.0.0"
 }
-
-# ==========================================================================
-# get_relevant_baseline_tag
-# ==========================================================================
 
 @test "get_relevant_baseline_tag: major release looks back to previous major" {
   make_tagged_commit "v3.0.0"
@@ -251,10 +227,6 @@ make_tagged_commit() {
   assert_output ""
 }
 
-# ==========================================================================
-# get_relevant_baseline_tag: release notes baselines with parallel channels
-# ==========================================================================
-
 @test "get_relevant_baseline_tag: alpha.2 with parallel channels looks back to nearest older tag in target" {
   make_tagged_commit "v2.0.0-dev.1"
   make_tagged_commit "v2.0.0-alpha.1"
@@ -278,10 +250,6 @@ make_tagged_commit() {
   assert_success
   assert_output "v2.0.0-dev.3"
 }
-
-# ==========================================================================
-# version_meets_confidence
-# ==========================================================================
 
 @test "version_meets_confidence: stable always meets any gate" {
   run version_meets_confidence "1.0.0" "rc"

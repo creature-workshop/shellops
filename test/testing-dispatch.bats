@@ -105,10 +105,6 @@ __stub_suite_schema() {
   }'
 }
 
-# ==========================================================================
-# testing_areas_from_labels
-# ==========================================================================
-
 @test "areas_from_labels: keeps area/* labels, strips prefix, sorts, dedupes" {
   run testing_areas_from_labels '["area/lib","type/feature","area/cli","area/lib"]'
   assert_success
@@ -120,10 +116,6 @@ __stub_suite_schema() {
   assert_success
   assert_output '[]'
 }
-
-# ==========================================================================
-# testing_dispatch_selected
-# ==========================================================================
 
 @test "dispatch_selected: routes each suite to its declared runner with its files" {
   local selected='{"unit":["test/a.bats","test/b.bats"],"crate":["engine/x.rs"]}'
@@ -175,10 +167,6 @@ __stub_suite_schema() {
   assert_output --partial "not registered"
 }
 
-# ==========================================================================
-# testing_area_names_from_review
-# ==========================================================================
-
 @test "area_names_from_review: no review in context yields an empty array" {
   unset FORGE_REVIEW_IID CI_MERGE_REQUEST_IID
 
@@ -204,10 +192,6 @@ __stub_suite_schema() {
   assert_failure
   assert_output --partial "cannot read review labels"
 }
-
-# ==========================================================================
-# testing_run_impacted (filesystem resolve + dispatch, no network)
-# ==========================================================================
 
 @test "run_impacted: resolves areas to per-suite tests and dispatches them" {
   setup_proj
@@ -378,11 +362,6 @@ JSON
   assert_equal "$(cat "$BBB_LOG")" "RUN_ALL"
 }
 
-# ==========================================================================
-# testing_run_impacted -- status-aware unmapped policy (OPS-250).
-# The changed/added file lists are passed as positional args ($2/$3).
-# ==========================================================================
-
 @test "run_impacted: a purely net-new review runs only the added files' own derived tests" {
   setup_proj
   make_file "lib/newmod/foo.sh"   # added, under no area
@@ -538,10 +517,6 @@ JSON
   assert_equal "$(cat "$BBB_LOG")" "RUN_ALL"
 }
 
-# ==========================================================================
-# testing_run_all_frameworks
-# ==========================================================================
-
 @test "run_all_frameworks: runs every registered framework's run_all" {
   run testing_run_all_frameworks
   assert_success
@@ -562,10 +537,6 @@ JSON
   assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
   assert_equal "$(cat "$BBB_LOG")" "RUN_ALL"
 }
-
-# ==========================================================================
-# testing_config_changed
-# ==========================================================================
 
 @test "config_changed: true when the diff includes the inline config (manifest.json)" {
   setup_proj
@@ -603,10 +574,6 @@ JSON
   run testing_config_changed '["manifest.json"]'
   assert_failure
 }
-
-# ==========================================================================
-# testing_run_impacted: testing-config-change guard
-# ==========================================================================
 
 @test "run_impacted: a changed testing config runs every suite in full" {
   setup_proj
@@ -656,10 +623,6 @@ JSON
   assert_success
   assert_equal "$(cat "$AAA_LOG")" "test/one.bats"
 }
-
-# ==========================================================================
-# the metrics record a run leaves behind
-# ==========================================================================
 
 # jq over the record the run under test wrote.
 record_field() {

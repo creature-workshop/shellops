@@ -23,10 +23,6 @@ commit() {
   git -C "$REPO" commit --allow-empty -q -m "$1" ${2+-m "$2"}
 }
 
-# ======================================================================
-# git_commit_text
-# ======================================================================
-
 @test "git_commit_text: reads the subject and body of every commit in range" {
   commit "initial"
   local before
@@ -58,10 +54,6 @@ commit() {
   assert_success
   assert_output ""
 }
-
-# ======================================================================
-# git_recent_range
-# ======================================================================
 
 @test "git_recent_range: names the commit that many back, ending at HEAD" {
   commit "one"
@@ -120,10 +112,6 @@ commit() {
   assert_success
   assert_output "x"
 }
-
-# ======================================================================
-# git_current_branch
-# ======================================================================
 
 @test "git_current_branch: reads the checked-out branch" {
   commit "initial"

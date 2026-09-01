@@ -33,10 +33,6 @@ graphql_nth_request_body() {
   sed -n "${1}p" "$GRAPHQL_REQUEST_BODIES"
 }
 
-# ==========================================================================
-# graphql_request — variables default ({} / empty-vars gotcha)
-# ==========================================================================
-
 @test "graphql_request: default variables serialize to an empty {} object" {
   http_mock_enqueue '{"data":{"viewer":{"login":"octocat"}}}'
 
@@ -80,10 +76,6 @@ graphql_nth_request_body() {
   assert_equal "$(jq -r '.variables.name' <<< "$body")" "shellops"
 }
 
-# ==========================================================================
-# graphql_request — response handling
-# ==========================================================================
-
 @test "graphql_request: returns the .data portion of a successful response" {
   http_mock_enqueue '{"data":{"viewer":{"login":"octocat"}}}'
 
@@ -112,10 +104,6 @@ graphql_nth_request_body() {
   run graphql_request "https://api.test/graphql" '{}' 'query { x }'
   assert_failure
 }
-
-# ==========================================================================
-# graphql_paginate — cursor-based pagination
-# ==========================================================================
 
 @test "graphql_paginate: follows endCursor across pages and concatenates nodes" {
   http_mock_enqueue '{"data":{"search":{"nodes":[{"id":1},{"id":2}],"pageInfo":{"hasNextPage":true,"endCursor":"CURSOR_1"}}}}'
@@ -169,10 +157,6 @@ graphql_nth_request_body() {
   run graphql_paginate "https://api.test/graphql" '{}' 'query($cursor:String){...}' '{}' '.search'
   assert_failure
 }
-
-# ==========================================================================
-# graphql_load — query document loader
-# ==========================================================================
 
 @test "graphql_load: returns the contents of a .graphql document" {
   run graphql_load "linear" "get-issue"

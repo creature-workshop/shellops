@@ -96,7 +96,7 @@ linear_extract_closing_ids() {
 
   # Every `|| true` below is because grep exits 1 on no match, which under
   # pipefail reads as a failure rather than as "this text declares nothing".
-
+  #
   # Bullets first, rewritten inline, so everything downstream has one shape.
   __linear_extract_closing_ids__inlined="$(
     printf '%s\n' "$1" | __linear_refs__normalize_closing_lists

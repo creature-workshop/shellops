@@ -4,10 +4,6 @@ setup() {
   load helpers/json_setup.bash
 }
 
-# ==========================================================================
-# string_contains
-# ==========================================================================
-
 @test "string_contains: finds substring" {
   run string_contains 'hello world' 'lo wo'
   assert_success
@@ -22,10 +18,6 @@ setup() {
   run string_contains 'hello' ''
   assert_success
 }
-
-# ==========================================================================
-# string_starts_with
-# ==========================================================================
 
 @test "string_starts_with: matching prefix" {
   run string_starts_with 'hello world' 'hello'
@@ -42,10 +34,6 @@ setup() {
   assert_success
 }
 
-# ==========================================================================
-# string_ends_with
-# ==========================================================================
-
 @test "string_ends_with: matching suffix" {
   run string_ends_with 'hello world' 'world'
   assert_success
@@ -61,19 +49,11 @@ setup() {
   assert_success
 }
 
-# ==========================================================================
-# string_replace
-# ==========================================================================
-
 @test "string_replace: plain string replacement" {
   run string_replace 'url={{u}}' '{{u}}' 'https://x.example/y?z=1'
   assert_success
   assert_output 'url=https://x.example/y?z=1'
 }
-
-# ==========================================================================
-# string_replace_json
-# ==========================================================================
 
 @test "string_replace_json: object value uses tojson" {
   run string_replace_json 'A{{m}}B' '{{m}}' '{"k":1}'
@@ -129,10 +109,6 @@ setup() {
   assert_output 'a{{m}}!b'
 }
 
-# ==========================================================================
-# string_replace_file
-# ==========================================================================
-
 @test "string_replace_file: reads file and replaces" {
   local f
   f="$(mktemp)"
@@ -147,10 +123,6 @@ setup() {
   run string_replace_file "/no/such/file" '{{m}}' '"x"'
   assert_failure
 }
-
-# ==========================================================================
-# string_trim_newlines
-# ==========================================================================
 
 @test "string_trim_newlines: drops trailing newlines" {
   run string_trim_newlines "$(printf 'keep\n\n')"

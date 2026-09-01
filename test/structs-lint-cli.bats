@@ -24,10 +24,6 @@ cli_fixture() {
   printf '%s' "$__cli_fixture__path"
 }
 
-# ==========================================================================
-# structs_lint_no_empty_literals -- flags bare literals
-# ==========================================================================
-
 @test "empty literals: flags a bare [] assignment" {
   __f="$(fixture bare_arr.sh <<'FIX'
 build() {
@@ -112,10 +108,6 @@ FIX
   assert_output --partial "$__f:3:"
 }
 
-# ==========================================================================
-# structs_lint_no_empty_literals -- accepts the constructors and non-literals
-# ==========================================================================
-
 @test "empty literals: accepts the @obj / @arr constructors" {
   __f="$(fixture constructors.sh <<'FIX'
 build() {
@@ -176,10 +168,6 @@ FIX
   assert_success
   assert_output ""
 }
-
-# ==========================================================================
-# structs_lint_no_empty_literals -- exemptions
-# ==========================================================================
 
 @test "empty literals: skips heredoc bodies, where a literal is documentation" {
   __f="$(fixture prose.sh <<'FIX'
@@ -270,10 +258,6 @@ FIX
   assert_output ""
 }
 
-# ==========================================================================
-# structs_lint_no_empty_literals_staged -- the --added-only pre-commit mode
-# ==========================================================================
-
 # Stands up a throwaway git repo containing <file> committed with <baseline>
 # content, then stages <staged> content over it, and points PROJ at the repo so
 # the staged scanners read its index. Sets STAGED_FILE to the repo-relative path.
@@ -338,11 +322,8 @@ build() {
   assert_output ""
 }
 
-# ==========================================================================
-# structs_lint_no_raw_jq -- unchanged behavior, and still polices the layer
-# that the empty-literal check exempts
-# ==========================================================================
-
+# structs_lint_no_raw_jq polices the layer that the empty-literal check
+# exempts.
 @test "raw jq: flags a raw jq call in command position" {
   __f="$(fixture raw.sh <<'FIX'
 read_name() {
@@ -381,10 +362,6 @@ FIX
   assert_failure
   assert_output --partial "jq -cr"
 }
-
-# ==========================================================================
-# cli/structs-lint -- check selection
-# ==========================================================================
 
 @test "cli: --check rejects an unknown check name" {
   run "$SHELLOPS_DIR/cli/structs-lint" --check bogus
@@ -457,10 +434,6 @@ FIX
   assert_success
   assert_output ""
 }
-
-# ==========================================================================
-# discovery
-# ==========================================================================
 
 @test "discover_files: skips git-ignored directories" {
   source "$SHELLOPS_DIR/cli/structs-lint"

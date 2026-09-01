@@ -32,10 +32,6 @@ render_color() {
     -- "$RENDERER_DIR/opx_error.lib.sh" "$@" 2>&1
 }
 
-# ---------------------------------------------------------------------------
-# Color detection
-# ---------------------------------------------------------------------------
-
 @test "color: NO_COLOR forces none" {
   NO_COLOR=1 __OPS_TIER="" run __opx_error__color_mode
   [ "$output" = "none" ]
@@ -86,10 +82,6 @@ render_color() {
   [ "$output" = "none" ]
 }
 
-# ---------------------------------------------------------------------------
-# Catalog lookup
-# ---------------------------------------------------------------------------
-
 @test "catalog: looks up known key" {
   run __opx_error__cat_get "catalog.E003.key"
   [ "$output" = "unexpected-token" ]
@@ -112,10 +104,6 @@ render_color() {
   [ "$output" = "hello-world" ]
 }
 
-# ---------------------------------------------------------------------------
-# Header rendering
-# ---------------------------------------------------------------------------
-
 @test "header: shows severity, key, and code" {
   result=$(render --code E003 --severity error --message "bad token")
   [[ "$result" == *"error"* ]]
@@ -134,10 +122,6 @@ render_color() {
   [[ "$result" == *"warn"* ]]
 }
 
-# ---------------------------------------------------------------------------
-# Location
-# ---------------------------------------------------------------------------
-
 @test "location: shows file, line, column" {
   result=$(render --code E003 --severity error --message "oops" \
     --file "deploy.ops" --line 10 --col 5)
@@ -148,10 +132,6 @@ render_color() {
   result=$(render --code E003 --severity error --message "oops")
   [[ "$result" != *"at "* ]]
 }
-
-# ---------------------------------------------------------------------------
-# Source snippet
-# ---------------------------------------------------------------------------
 
 @test "snippet: shows error line with annotation" {
   result=$(render --code E003 --severity error --message "bad" \
@@ -195,10 +175,6 @@ render_color() {
   [[ "$result" == *"<--- The issue is"* ]]
 }
 
-# ---------------------------------------------------------------------------
-# Message and hint
-# ---------------------------------------------------------------------------
-
 @test "message: displayed in output" {
   result=$(render --code E003 --severity error --message "unexpected token } at top level")
   [[ "$result" == *"unexpected token } at top level"* ]]
@@ -219,10 +195,6 @@ render_color() {
   result=$(render --code ZZZZ --severity error --message "mystery")
   [[ "$result" != *"HINT:"* ]]
 }
-
-# ---------------------------------------------------------------------------
-# All catalog error codes render correctly
-# ---------------------------------------------------------------------------
 
 @test "catalog E003: unexpected-token" {
   result=$(render --code E003 --severity error --message "test")
@@ -265,10 +237,6 @@ render_color() {
   [[ "$result" == *"invalid-error-code"* ]]
 }
 
-# ---------------------------------------------------------------------------
-# ANSI color output
-# ---------------------------------------------------------------------------
-
 @test "color output: severity is red+bold" {
   result=$(render_color --code E003 --severity error --message "boom")
   [[ "$result" == *$'\033[1;31m'* ]]
@@ -296,10 +264,6 @@ render_color() {
     --code E003 --severity error --message "clean" 2>&1)
   [[ "$result" != *$'\033['* ]]
 }
-
-# ---------------------------------------------------------------------------
-# Full integration
-# ---------------------------------------------------------------------------
 
 @test "integration: full error with source context" {
   result=$(render \

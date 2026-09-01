@@ -285,17 +285,12 @@ EOF
   assert_output --partial "/api/graphql"
 }
 
-# ======================================================================
-# declared_closed -- the union of the two declaration forms
-#
-# The spellings themselves live in test/linear.api.bats, alongside the
-# lib/linear functions that implement them. These cover the action's own job:
-# combining a keyword declaration with a refs-only comment, and reporting what
-# it left alone.
-# ======================================================================
-
 # Prints the IDs declared closed by prose $1 and comment bodies $2 (a JSON array
-# of strings, defaulting to none), as compact JSON.
+# of strings, defaulting to none), as compact JSON: the union of the two
+# declaration forms. The spellings themselves live in test/linear.api.bats,
+# alongside the lib/linear functions that implement them; the cases here cover
+# the action's own job -- combining a keyword declaration with a refs-only
+# comment, and reporting what it left alone.
 #
 # The bodies are wrapped into comment objects here so that the cases below stay
 # about the text. What shape a comment arrives in is the forge's business, and
@@ -505,10 +500,6 @@ one_comment() {
   assert_success
   assert_output "[]"
 }
-
-# ======================================================================
-# report_unclaimed
-# ======================================================================
 
 @test "report_unclaimed: names the issues left open" {
   source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"

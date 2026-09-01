@@ -16,10 +16,6 @@ setup() {
   http_mock_reset
 }
 
-# ==========================================================================
-# forgejo_update_pr_comment
-# ==========================================================================
-
 @test "forgejo_update_pr_comment: PATCHes the repo-wide comment endpoint" {
   http_mock_enqueue '{"id":4070}'
 
@@ -55,10 +51,6 @@ setup() {
   assert_output --partial "missing comment_id"
 }
 
-# ==========================================================================
-# forgejo_delete_pr_comment
-# ==========================================================================
-
 @test "forgejo_delete_pr_comment: DELETEs the repo-wide comment endpoint" {
   http_mock_enqueue ''
 
@@ -75,10 +67,6 @@ setup() {
   assert_failure
   assert_output --partial "missing comment_id"
 }
-
-# ==========================================================================
-# forgejo_update_pull_request
-# ==========================================================================
 
 @test "forgejo_update_pull_request: PATCHes the pull-request endpoint" {
   http_mock_enqueue '{"number":42}'
@@ -134,10 +122,6 @@ setup() {
   assert_failure
   assert_output --partial "Pull request number is undefined"
 }
-
-# ==========================================================================
-# forgejo_current_review
-# ==========================================================================
 
 @test "forgejo_current_review: reads the number from a pull_request payload" {
   echo '{"pull_request":{"number":42}}' > "$BATS_TEST_TMPDIR/event.json"

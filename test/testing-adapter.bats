@@ -11,7 +11,6 @@ setup() {
 # contract (run_selected/run_all/suite_schema/suite_defaults); "partial" defines
 # only one member; "ghost" defines none; "noschema" defines everything but
 # suite_schema, to exercise the schema member of the contract specifically.
-
 demo_run_selected() { shift; echo "selected: $*"; }
 demo_run_all() { echo "all"; }
 demo_suite_schema() { echo '{"properties":{"runner":{"const":"demo"}},"additionalProperties":false}'; }
@@ -32,10 +31,6 @@ partial_run_all() { :; }
 noschema_run_selected() { :; }
 noschema_run_all() { :; }
 noschema_suite_defaults() { echo '{"runner":"noschema"}'; }
-
-# ==========================================================================
-# testing_register_adapter
-# ==========================================================================
 
 @test "register_adapter: registers an adapter defining both contract functions" {
   run testing_register_adapter "demo"
@@ -61,10 +56,6 @@ noschema_suite_defaults() { echo '{"runner":"noschema"}'; }
   assert_output --partial "noschema_suite_schema"
 }
 
-# ==========================================================================
-# testing_adapter_registered
-# ==========================================================================
-
 @test "adapter_registered: true after a successful registration" {
   testing_register_adapter "demo"
 
@@ -76,10 +67,6 @@ noschema_suite_defaults() { echo '{"runner":"noschema"}'; }
   run testing_adapter_registered "nope"
   assert_failure
 }
-
-# ==========================================================================
-# testing_adapter_ids
-# ==========================================================================
 
 @test "adapter_ids: empty array when nothing is registered" {
   run testing_adapter_ids
@@ -96,10 +83,6 @@ noschema_suite_defaults() { echo '{"runner":"noschema"}'; }
   assert_success
   assert_output '["alpha","demo","zeta"]'
 }
-
-# ==========================================================================
-# testing_run
-# ==========================================================================
 
 @test "run: dispatches to run_all when no files are given" {
   testing_register_adapter "demo"

@@ -22,10 +22,6 @@ review() {
     '{iid: $iid, url: ("https://forge/x/-/merge_requests/" + $iid), branch: $branch, draft: false, reviewers: $reviewers}'
 }
 
-# ==========================================================================
-# target_branch / scope_suffix
-# ==========================================================================
-
 @test "target_branch: an explicit branch is used as given" {
   __request_review__BRANCH="feat/explicit"
 
@@ -61,10 +57,6 @@ review() {
   assert_output ""
 }
 
-# ==========================================================================
-# review_options
-# ==========================================================================
-
 @test "review_options: check mode caps the request budget" {
   export FORGE_PR_TOKEN="t"
   __request_review__FLAG_CHECK=true
@@ -94,10 +86,6 @@ review() {
   assert_failure
   assert_output --partial "FORGE_PR_TOKEN"
 }
-
-# ==========================================================================
-# reminder wording
-# ==========================================================================
 
 @test "reviewer_mentions: one reviewer" {
   run reviewer_mentions "$(review 128 feat/x '["jerrod"]')"
@@ -132,10 +120,6 @@ review() {
   assert_success
   assert_output ""
 }
-
-# ==========================================================================
-# parse_args
-# ==========================================================================
 
 @test "parse_args: --branch takes the following value" {
   parse_args --branch feat/from-flag

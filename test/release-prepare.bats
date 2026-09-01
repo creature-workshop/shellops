@@ -54,10 +54,6 @@ stage_bump() {
   git -C "$WORK" tag -a "v${1}" -m "v${1}"
 }
 
-# ======================================================================
-# push_release -- atomic branch + tag push
-# ======================================================================
-
 @test "push_release: a fast-forward push lands the bump commit and the tag on origin" {
   make_origin_and_clone
   cd "$WORK"
@@ -89,10 +85,6 @@ stage_bump() {
   assert_output ""
 }
 
-# ======================================================================
-# resync_onto_default_branch -- recover after a rejected push
-# ======================================================================
-
 @test "resync_onto_default_branch: drops the local tag+commit, resets onto the moved tip, and re-plans" {
   make_origin_and_clone
   advance_origin
@@ -114,10 +106,6 @@ stage_bump() {
   run git -C "$WORK" rev-parse HEAD
   assert_output "$expected_tip"
 }
-
-# ======================================================================
-# cut_release -- bounded retry loop
-# ======================================================================
 
 @test "cut_release: retries onto the new tip after a rejected push, then succeeds" {
   export RELEASE_PUSH_ATTEMPTS=5
@@ -177,10 +165,6 @@ stage_bump() {
   refute_output --partial "SYNC-RAN"
   refute_output --partial "PUSH-RAN"
 }
-
-# ======================================================================
-# plan_version -- cached PLANNED_VERSION vs fresh re-plan
-# ======================================================================
 
 # Build a fake SHELLOPS_DIR whose cli/plan-version and cli/git-bump are stubs:
 # plan-version always prints 9.9.9, and git-bump echoes its --from-plan value

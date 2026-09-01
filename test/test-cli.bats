@@ -63,10 +63,6 @@ make_unconfigured_proj() {
   cd "$TEST_PROJ" || return 1
 }
 
-# ==========================================================================
-# usage and argument validation
-# ==========================================================================
-
 @test "cli/test --help prints usage" {
   run "$SHELLOPS_DIR/cli/test" --help
   assert_success
@@ -90,10 +86,6 @@ make_unconfigured_proj() {
   assert_failure
   assert_output --partial "unexpected argument 'lib'"
 }
-
-# ==========================================================================
-# plan -- prints the selection, runs nothing
-# ==========================================================================
 
 @test "plan for a mapped path narrows to its area's tests and runs nothing" {
   make_bats_proj
@@ -138,10 +130,6 @@ make_unconfigured_proj() {
   assert_output --partial "plan: full_suite (no_config)"
   assert_output --partial "frameworks (in full): bats cargo"
 }
-
-# ==========================================================================
-# run verbs -- end to end through the bats runner
-# ==========================================================================
 
 @test "area runs the named area's tests" {
   make_bats_proj

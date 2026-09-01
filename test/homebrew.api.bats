@@ -10,10 +10,6 @@ setup() {
   export GIT_COMMITTER_EMAIL="test@test"
 }
 
-# ==========================================================================
-# __homebrew__ruby_class_name
-# ==========================================================================
-
 @test "ruby_class_name: simple name" {
   run __homebrew__ruby_class_name "insights"
   assert_success
@@ -31,10 +27,6 @@ setup() {
   assert_success
   assert_output "MyTool"
 }
-
-# ==========================================================================
-# __homebrew__sha256_for
-# ==========================================================================
 
 @test "sha256_for: computes correct hash" {
   local tmpdir
@@ -60,10 +52,6 @@ setup() {
 
   rm -rf "$tmpdir"
 }
-
-# ==========================================================================
-# homebrew_generate_formula
-# ==========================================================================
 
 @test "generate_formula: produces valid formula structure" {
   local tmpdir
@@ -128,10 +116,6 @@ setup() {
   rm -rf "$tmpdir"
 }
 
-# ==========================================================================
-# homebrew_update_tap (local git round-trip)
-# ==========================================================================
-
 __test__init_bare_repo() {
   local bare="$1"
   local tmp
@@ -191,10 +175,6 @@ end'
 
   rm -rf "$bare_repo" "$checkout"
 }
-
-# ==========================================================================
-# homebrew_build_metadata
-# ==========================================================================
 
 @test "build_metadata: all fields present" {
   local result

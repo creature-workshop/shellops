@@ -118,10 +118,6 @@ require_token() {
   fi
 }
 
-# ==========================================================================
-# Title
-# ==========================================================================
-
 build_title() {
   case "$(get_release_type "$1")" in
     patch) echo "$1: $(get_commit_subject "$1")" ;;
@@ -139,10 +135,6 @@ get_commit_subject() {
   git log --no-merges --invert-grep --grep='^.\?chore' \
     -1 --format='%s' "${__get_commit_subject__prev_tag}..${1}" 2>/dev/null || echo ""
 }
-
-# ==========================================================================
-# Body
-# ==========================================================================
 
 build_body() {
   __build_body__prev_tag="$(get_relevant_baseline_tag "$1")"
@@ -192,10 +184,6 @@ build_github_body() {
 
   echo "See full release notes at ${__build_github_body__canonical_base}/${__build_github_body__org}/${__build_github_body__repo}/releases/tag/${1}"
 }
-
-# ==========================================================================
-# Publishing
-# ==========================================================================
 
 publish_github() {
   __publish_github__release_args="$(@set "$(new_github_release_options)" \
@@ -341,10 +329,6 @@ generate_checksums() {
     ARG_ARTIFACTS="$(@push "$ARG_ARTIFACTS" "$(@wrap "SHA256SUMS")")"
   fi
 }
-
-# ==========================================================================
-# Dry Run
-# ==========================================================================
 
 print_dry_run() {
   log_banner "Dry-Run: $1"

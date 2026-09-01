@@ -1,7 +1,5 @@
 # shellcheck shell=bash
 
-# --- Reporting ---
-
 interpreter_dump_registry() {
   local op
   local type_name
@@ -28,14 +26,6 @@ interpreter_dump_registry() {
     [[ -n "${__type_defaults[$type_name]:-}" ]] && printf '    has default\n'
   done
 }
-
-# --- JSON registry serialization ---
-#
-# interpreter_dump_registry_json emits the same in-memory registry as
-# interpreter_dump_registry, but as the machine-readable JSON the engine reads
-# via --registry. It is the source of
-# the committed basic fixture (test/fixtures/engine/); see planning/docs/registry.md
-# for the contract. No hand-editing: regenerate fixtures from this output.
 
 # Serialize one stored type spec into a field descriptor:
 #   string        -> {"type":"string"}
@@ -116,8 +106,15 @@ __shellops_interpreter__op_entry_with_operator_meta() {
   printf '%s' "$entry"
 }
 
-# Emit the full registry as JSON: {ops, primitives, types}. Derived entirely
-# from the in-memory registry that load_ops/interpreter_load_type populate.
+:<<'DOC'
+Emit the full registry as JSON: {ops, primitives, types}. Derived entirely
+from the in-memory registry that load_ops/interpreter_load_type populate;
+the same registry interpreter_dump_registry prints, but as the
+machine-readable JSON the engine reads via --registry. It is the source of
+the committed basic fixture (test/fixtures/engine/); see
+planning/docs/registry.md for the contract. No hand-editing: regenerate
+fixtures from this output.
+DOC
 interpreter_dump_registry_json() {
   local op type_name
   local ops='{}'
