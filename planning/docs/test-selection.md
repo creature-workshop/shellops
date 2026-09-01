@@ -75,9 +75,8 @@ the strategies a runner supports and rejects the rest (a cargo suite naming
 
 One CLI owns everything a human or pipeline does with tests: `cli/test`,
 POSIX sh-clean bash dispatched by the `ops` wrapper (`shell/ops test` in
-consumer repos). The existing `cli/run-impacted-tests` (MR !43) becomes the
-dispatch core behind it; `cli/test` adds the analysis verbs and the
-context-aware default.
+consumer repos). The dispatch core (`lib/testing/dispatch.sh`) sits behind it;
+`cli/test` adds the analysis verbs and the context-aware default.
 
 ```
 ops test                      Context-aware run. In review CI (review id +

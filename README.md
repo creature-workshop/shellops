@@ -52,7 +52,7 @@ shell/action rust test
 | Tooling | `install` |
 | Versioning & release | `git-bump`, `plan-version`, `sync-manifest`, `publish-release`, `git-commit`, `git-config` |
 | Review hygiene | `pr-hygiene`, `apply-labels`, `request-review` |
-| Test selection | `run-impacted-tests`, `test` (scorecard) |
+| Test selection | `test` (context-aware run, `all`/`area`/`files`/`plan`/`scorecard`) |
 | Lint suite | `shellcheck`, `indent-check`, `doc-comment-check`, `comment-lint`, `awk-style-lint`, `structs-lint`, `ci-template-lint` |
 
 `actions/` holds the CI-facing pipelines: the release pipeline
@@ -135,10 +135,9 @@ Installed tools land on the PATH through `$PROJ/.opcache/env.sh`, which
 Consumers include exactly one context entrypoint from the vendored submodule:
 `.gitlab-ci/contexts/{code-review,main-build,scheduled,release}.yml`. The
 `pr-hygiene` job enforces MR description, labels, and assignee; `apply-labels`
-maps the MR diff to `area/*` labels; `run-impacted-tests` reads those labels
-back and runs only the impacted suites (a repo without an area tree runs the
-full suite, never none); `ops test scorecard` reports the health of that
-mapping.
+maps the MR diff to `area/*` labels; `ops test` reads those labels back and
+runs only the impacted suites (a repo without an area tree runs the full
+suite, never none); `ops test scorecard` reports the health of that mapping.
 
 ## Conventions
 

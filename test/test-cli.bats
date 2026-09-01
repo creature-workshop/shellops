@@ -1,0 +1,179 @@
+#!/usr/bin/env bats
+
+# Verb wiring for cli/test, the testing front door. Selection logic itself is
+# covered by test/testing-dispatch.bats; these cases pin the CLI surface: verb
+# dispatch, argument validation, the plan renderer, and end-to-end runs
+# through the real bats runner on a throwaway project.
+
+setup() {
+  load helpers/setup.bash
+
+  TEST_TMP="$(mktemp -d)"
+  export TEST_TMP
+  # Somewhere throwaway, so a dispatched run's metrics record does not land in
+  # the checkout the suite is running from.
+  export TESTING_METRICS_DIR="$TEST_TMP/metrics"
+
+  # The surrounding shell may be a review pipeline (this suite runs inside
+  # one): the context verbs must not read this run's own review context or
+  # inherit its escape hatches.
+  unset TESTING_FULL_SUITE TESTING_SHADOW_DEFER
+  unset FORGE_REVIEW_IID CI_MERGE_REQUEST_IID
+  unset FORGE_REVIEW_BASE_SHA CI_MERGE_REQUEST_DIFF_BASE_SHA
+}
+
+teardown() {
+  rm -rf "${TEST_TMP:-}" "${TEST_PROJ:-}"
+  return 0
+}
+
+# A throwaway project with a one-suite bats testing config: lib/covered.sh
+# under the lib area with its test listed explicitly, and a stray file no area
+# maps. The runner resolves test paths against the working directory, so the
+# helper leaves the caller cd'd into the project.
+make_bats_proj() {
+  TEST_PROJ="$(mktemp -d)"
+  export PROJ="$TEST_PROJ"
+  mkdir -p "$TEST_PROJ/lib" "$TEST_PROJ/test"
+  touch "$TEST_PROJ/lib/covered.sh" "$TEST_PROJ/stray.sh"
+  cat > "$TEST_PROJ/test/covered.bats" <<'BATS'
+@test "passes" { true; }
+BATS
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": {
+  "suites": { "unit": { "runner": "bats", "root": "test", "glob": "*.bats" } },
+  "areas": { "lib": { "source": "lib", "tests": { "unit": ["test/covered.bats"] } } } } }
+JSON
+  cd "$TEST_PROJ" || return 1
+}
+
+# The same project with its one test failing, so a run's exit status has
+# something real to propagate.
+make_failing_proj() {
+  make_bats_proj
+  cat > "$TEST_PROJ/test/covered.bats" <<'BATS'
+@test "fails" { false; }
+BATS
+}
+
+make_unconfigured_proj() {
+  TEST_PROJ="$(mktemp -d)"
+  export PROJ="$TEST_PROJ"
+  echo '{}' > "$TEST_PROJ/manifest.json"
+  cd "$TEST_PROJ" || return 1
+}
+
+# ==========================================================================
+# usage and argument validation
+# ==========================================================================
+
+@test "cli/test --help prints usage" {
+  run "$SHELLOPS_DIR/cli/test" --help
+  assert_success
+  assert_output --partial "Usage: ops test"
+}
+
+@test "cli/test area without names is rejected" {
+  run "$SHELLOPS_DIR/cli/test" area
+  assert_failure
+  assert_output --partial "at least one area name is required"
+}
+
+@test "cli/test files without paths is rejected" {
+  run "$SHELLOPS_DIR/cli/test" files
+  assert_failure
+  assert_output --partial "at least one path is required"
+}
+
+@test "cli/test all with an argument is rejected" {
+  run "$SHELLOPS_DIR/cli/test" all lib
+  assert_failure
+  assert_output --partial "unexpected argument 'lib'"
+}
+
+# ==========================================================================
+# plan -- prints the selection, runs nothing
+# ==========================================================================
+
+@test "plan for a mapped path narrows to its area's tests and runs nothing" {
+  make_bats_proj
+  run "$SHELLOPS_DIR/cli/test" plan lib/covered.sh
+  assert_success
+  assert_output --partial "plan: selected"
+  assert_output --partial "areas: lib"
+  assert_output --partial "suite unit (1 file(s)):"
+  assert_output --partial "test/covered.bats"
+  [ ! -d "$TESTING_METRICS_DIR" ]
+}
+
+@test "plan for a mapped and an unmapped path is mapping drift" {
+  make_bats_proj
+  run "$SHELLOPS_DIR/cli/test" plan lib/covered.sh stray.sh
+  assert_success
+  assert_output --partial "plan: full_suite (mapping_drift)"
+  assert_output --partial "suites (in full): unit"
+}
+
+@test "plan for only an unmapped path still widens to the full suite" {
+  make_bats_proj
+  run "$SHELLOPS_DIR/cli/test" plan stray.sh
+  assert_success
+  assert_output --partial "plan: full_suite"
+  assert_output --partial "suites (in full): unit"
+}
+
+@test "plan without paths outside a review falls back to the full suite" {
+  make_bats_proj
+  run "$SHELLOPS_DIR/cli/test" plan
+  assert_success
+  assert_output --partial "plan: full_suite (no_labels)"
+  assert_output --partial "areas: (none)"
+  assert_output --partial "suites (in full): unit"
+}
+
+@test "plan without a testing config plans every registered framework" {
+  make_unconfigured_proj
+  run "$SHELLOPS_DIR/cli/test" plan
+  assert_success
+  assert_output --partial "plan: full_suite (no_config)"
+  assert_output --partial "frameworks (in full): bats cargo"
+}
+
+# ==========================================================================
+# run verbs -- end to end through the bats runner
+# ==========================================================================
+
+@test "area runs the named area's tests" {
+  make_bats_proj
+  run "$SHELLOPS_DIR/cli/test" area lib
+  assert_success
+  assert_output --partial "running suite 'unit' via runner 'bats'"
+  [ -d "$TESTING_METRICS_DIR" ]
+}
+
+@test "files runs the tests its paths' areas select" {
+  make_bats_proj
+  run "$SHELLOPS_DIR/cli/test" files lib/covered.sh
+  assert_success
+  assert_output --partial "running suite 'unit' via runner 'bats'"
+}
+
+@test "all runs every suite in the config in full" {
+  make_bats_proj
+  run "$SHELLOPS_DIR/cli/test" all
+  assert_success
+  assert_output --partial "full suite forced"
+}
+
+@test "the bare verb outside a review runs the full suite" {
+  make_bats_proj
+  run "$SHELLOPS_DIR/cli/test"
+  assert_success
+  assert_output --partial "no area/* labels"
+}
+
+@test "a failing suite fails the run" {
+  make_failing_proj
+  run "$SHELLOPS_DIR/cli/test" area lib
+  assert_failure
+}

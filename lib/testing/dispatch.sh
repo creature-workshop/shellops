@@ -36,6 +36,7 @@ Usage:
   import "$SHELLOPS_DIR/lib/testing/frameworks/cargo/cargo.runner.op.sh"
 
   testing_run_impacted "$area_names"           # resolve + dispatch for explicit areas
+  testing_plan "$area_names"                   # resolve only: print the plan, run nothing
   names="$(testing_area_names_from_review)"    # read area/* labels off the review
 DOC
 
@@ -100,11 +101,18 @@ testing_labels_force_full() {
 }
 
 :<<'DOC'
-True (0) when the full suite is forced for the run, bypassing selection. Set
-TESTING_FULL_SUITE in the environment to force it.
+True (0) when the full suite is forced for the run, bypassing selection: the
+caller passed options carrying force_full, or TESTING_FULL_SUITE is set in the
+environment.
+
+  $1 options ({force_full}, optional)
 DOC
 __testing_dispatch__full_suite_forced() {
-  [ -n "${TESTING_FULL_SUITE:-}" ]
+  if @defined "${TESTING_FULL_SUITE:-}"; then
+    return 0
+  fi
+
+  @is_true "$(@get "${1:-$(@obj)}" '.force_full')"
 }
 
 :<<'DOC'
@@ -167,6 +175,8 @@ runner. The overall exit code is non-zero if any suite failed.
   area_names    [<area>, ...]  bare area names (e.g. from testing_areas_from_labels)
   changed_paths [<file>, ...]  the review's changed files (optional, empty default)
   added_paths   [<file>, ...]  the subset git reports as added (optional, empty)
+  options       {force_full}   force_full runs the full suite, as if
+                               TESTING_FULL_SUITE were set (optional)
 
 Reads the testing config from the manifest and dispatches by what it finds. With
 no testing config it runs the full suite (every registered framework) -- a repo
@@ -179,11 +189,11 @@ rename, or copy is mapping drift and runs the full suite; an added file in a
 purely net-new review runs only those files' own derived tests (the full suite
 when no runner claims them, or when the review also edits code).
 
-Usage: testing_run_impacted "$area_names" ["$changed_paths" ["$added_paths"]]
+Usage: testing_run_impacted "$area_names" ["$changed_paths" ["$added_paths" ["$options"]]]
 DOC
 testing_run_impacted() {
   __testing_dispatch__run_impacted__run="$(testing_metrics_begin)"
-  __testing_dispatch__run_impacted__plan="$(__testing_dispatch__plan "$@")" || return $?
+  __testing_dispatch__run_impacted__plan="$(testing_plan "$@")" || return $?
 
   # __testing_dispatch__execute prints the suite rows on stdout and streams the
   # live test output on fd 3, so the capture takes only the rows. The group
@@ -253,119 +263,122 @@ __testing_dispatch__status_word() {
 Resolves the selection and prints the plan; it does not run tests. Same
 arguments as testing_run_impacted. Returns 1 without a plan when the suites
 config is invalid.
+
+Usage: testing_plan "$area_names" ["$changed_paths" ["$added_paths" ["$options"]]]
 DOC
-__testing_dispatch__plan() {
-  __testing_dispatch__run_impacted__changed="${2:-$(@arr)}"
-  __testing_dispatch__run_impacted__added="${3:-$(@arr)}"
-  __testing_dispatch__run_impacted__config="$(load_areas_config)"
+testing_plan() {
+  __testing_plan__changed="${2:-$(@arr)}"
+  __testing_plan__added="${3:-$(@arr)}"
+  __testing_plan__options="${4:-$(@obj)}"
+  __testing_plan__config="$(load_areas_config)"
 
   # No testing config: the repo has not opted into selection, so run the full
   # suite rather than nothing.
-  if ! @defined "$__testing_dispatch__run_impacted__config"; then
+  if ! @defined "$__testing_plan__config"; then
     __testing_dispatch__decide full_suite no_config "$(@false)" \
       "no testing config -- running the full suite for every framework." \
       all_frameworks
     return 0
   fi
 
-  __testing_dispatch__run_impacted__dispatch="$(@get "$__testing_dispatch__run_impacted__config" '.dispatch' "$(@false)")"
-  __testing_dispatch__run_impacted__suites="$(@get "$__testing_dispatch__run_impacted__config" '.suites' "$(@obj)")"
+  __testing_plan__dispatch="$(@get "$__testing_plan__config" '.dispatch' "$(@false)")"
+  __testing_plan__suites="$(@get "$__testing_plan__config" '.suites' "$(@obj)")"
 
-  if ! testing_validate_suites "$__testing_dispatch__run_impacted__suites"; then
+  if ! testing_validate_suites "$__testing_plan__suites"; then
     error "testing/dispatch: invalid testing.suites config (see schema errors above)."
     return 1
   fi
 
   # Overlay each suite's manifest overrides on its runner defaults, so resolution
   # and dispatch see a complete suite even when the manifest only names a runner.
-  __testing_dispatch__run_impacted__suites="$(testing_effective_suites \
-    "$__testing_dispatch__run_impacted__suites")"
+  __testing_plan__suites="$(testing_effective_suites \
+    "$__testing_plan__suites")"
 
-  if __testing_dispatch__full_suite_forced; then
+  if __testing_dispatch__full_suite_forced "$__testing_plan__options"; then
     __testing_dispatch__decide full_suite forced \
-      "$__testing_dispatch__run_impacted__dispatch" \
+      "$__testing_plan__dispatch" \
       "full suite forced -- running every runner in full." \
       full_suites \
-      "$__testing_dispatch__run_impacted__suites"
+      "$__testing_plan__suites"
     return 0
   fi
 
-  if testing_config_changed "$__testing_dispatch__run_impacted__changed"; then
+  if testing_config_changed "$__testing_plan__changed"; then
     __testing_dispatch__decide full_suite config_changed \
-      "$__testing_dispatch__run_impacted__dispatch" \
+      "$__testing_plan__dispatch" \
       "the testing config ($(areas_config_path)) changed -- running the full suite for every runner." \
       full_suites \
-      "$__testing_dispatch__run_impacted__suites"
+      "$__testing_plan__suites"
     return 0
   fi
 
   # No area/* labels on the review: run the full suite, never zero tests.
   if [ "$(@len "$1")" -eq 0 ]; then
     __testing_dispatch__decide full_suite no_labels \
-      "$__testing_dispatch__run_impacted__dispatch" \
+      "$__testing_plan__dispatch" \
       "no area/* labels on the review -- running the full suite for every runner." \
       full_suites \
-      "$__testing_dispatch__run_impacted__suites"
+      "$__testing_plan__suites"
     return 0
   fi
 
-  __testing_dispatch__run_impacted__areas="$(compute_areas "$__testing_dispatch__run_impacted__config")" || return 1
-  __testing_dispatch__run_impacted__unmapped="$(testing_unmapped_for_paths \
-    "$__testing_dispatch__run_impacted__areas" \
-    "$__testing_dispatch__run_impacted__changed")"
+  __testing_plan__areas="$(compute_areas "$__testing_plan__config")" || return 1
+  __testing_plan__unmapped="$(testing_unmapped_for_paths \
+    "$__testing_plan__areas" \
+    "$__testing_plan__changed")"
 
   # Scope discovery to the impacted areas (per-area, can be expensive). "new" is
   # the reserved unmapped label, not a real area, so it is dropped.
-  __testing_dispatch__run_impacted__names="$(@difference "$1" "$(@arr new)")"
-  __testing_dispatch__run_impacted__picked="$(testing_pick_areas \
-    "$__testing_dispatch__run_impacted__areas" "$__testing_dispatch__run_impacted__names")"
+  __testing_plan__names="$(@difference "$1" "$(@arr new)")"
+  __testing_plan__picked="$(testing_pick_areas \
+    "$__testing_plan__areas" "$__testing_plan__names")"
 
   if __testing_dispatch__has_drift \
-    "$__testing_dispatch__run_impacted__unmapped" \
-    "$__testing_dispatch__run_impacted__added"; then
+    "$__testing_plan__unmapped" \
+    "$__testing_plan__added"; then
     __testing_dispatch__decide full_suite mapping_drift \
-      "$__testing_dispatch__run_impacted__dispatch" \
+      "$__testing_plan__dispatch" \
       "mapping drift -- running the full suite for every runner." \
       full_suites \
-      "$__testing_dispatch__run_impacted__suites"
+      "$__testing_plan__suites"
     return 0
   fi
 
-  if __testing_dispatch__any_full_suite "$__testing_dispatch__run_impacted__picked"; then
+  if __testing_dispatch__any_full_suite "$__testing_plan__picked"; then
     __testing_dispatch__decide full_suite full_suite_area \
-      "$__testing_dispatch__run_impacted__dispatch" \
+      "$__testing_plan__dispatch" \
       "an impacted area is tagged full_suite -- running the full suite for every runner." \
       full_suites \
-      "$__testing_dispatch__run_impacted__suites"
+      "$__testing_plan__suites"
     return 0
   fi
 
-  if [ "$(@len "$__testing_dispatch__run_impacted__unmapped")" -gt 0 ]; then
-    __testing_dispatch__run_impacted_net_new \
-      "$__testing_dispatch__run_impacted__changed" \
-      "$__testing_dispatch__run_impacted__added" \
-      "$__testing_dispatch__run_impacted__unmapped" \
-      "$__testing_dispatch__run_impacted__picked" \
-      "$__testing_dispatch__run_impacted__names" \
-      "$__testing_dispatch__run_impacted__suites" \
-      "$__testing_dispatch__run_impacted__dispatch"
+  if [ "$(@len "$__testing_plan__unmapped")" -gt 0 ]; then
+    __testing_dispatch__plan_net_new \
+      "$__testing_plan__changed" \
+      "$__testing_plan__added" \
+      "$__testing_plan__unmapped" \
+      "$__testing_plan__picked" \
+      "$__testing_plan__names" \
+      "$__testing_plan__suites" \
+      "$__testing_plan__dispatch"
     return 0
   fi
 
   if [ "$(@len "$(@intersect "$1" "$(@arr new)")")" -gt 0 ]; then
     __testing_dispatch__decide full_suite area_new_without_new_files \
-      "$__testing_dispatch__run_impacted__dispatch" \
+      "$__testing_plan__dispatch" \
       "area/new with no net-new files -- running the full suite for every runner." \
       full_suites \
-      "$__testing_dispatch__run_impacted__suites"
+      "$__testing_plan__suites"
     return 0
   fi
 
-  __testing_dispatch__run_impacted_scoped \
-    "$__testing_dispatch__run_impacted__picked" \
-    "$__testing_dispatch__run_impacted__suites" \
-    "$__testing_dispatch__run_impacted__names" \
-    "$__testing_dispatch__run_impacted__dispatch"
+  __testing_dispatch__plan_scoped \
+    "$__testing_plan__picked" \
+    "$__testing_plan__suites" \
+    "$__testing_plan__names" \
+    "$__testing_plan__dispatch"
 }
 
 :<<'DOC'
@@ -377,7 +390,7 @@ files no runner claims, plans the full suite (zero tests is never safe).
   $1 changed   $2 added   $3 unmapped (all added here)   $4 picked mapped areas
   $5 mapped area names   $6 effective suites   $7 dispatch
 DOC
-__testing_dispatch__run_impacted_net_new() {
+__testing_dispatch__plan_net_new() {
   if ! __testing_dispatch__pure_net_new "$1" "$2"; then
     __testing_dispatch__decide full_suite net_new_with_edits "$7" \
       "net-new files alongside edited code -- running the full suite for every runner." \
@@ -413,7 +426,7 @@ files resolve.
 
   $1 picked areas   $2 effective suites   $3 area names   $4 dispatch
 DOC
-__testing_dispatch__run_impacted_scoped() {
+__testing_dispatch__plan_scoped() {
   log "testing/dispatch: deriving test files for the impacted areas..."
   __testing_dispatch__scoped__selected="$(__testing_dispatch__resolve_selected "$1" "$2" "$3")"
   if [ "$(@len "$(@keys "$__testing_dispatch__scoped__selected")")" -eq 0 ]; then

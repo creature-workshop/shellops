@@ -502,6 +502,25 @@ JSON
   assert_equal "$(cat "$BBB_LOG")" "RUN_ALL"
 }
 
+@test "run_impacted: force_full in the options forces the full suite over per-area selection" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" } },
+  "suites": {
+    "one": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] },
+    "two": { "runner": "bbb" } } } }
+JSON
+
+  run testing_run_impacted '["alpha"]' '[]' '[]' '{"force_full":true}'
+  assert_success
+  assert_output --partial "full suite forced"
+  assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
+  assert_equal "$(cat "$BBB_LOG")" "RUN_ALL"
+}
+
 @test "run_impacted: an areas config with no area/* labels runs every suite in full" {
   setup_proj
   cat > "$TEST_PROJ/manifest.json" <<'JSON'
