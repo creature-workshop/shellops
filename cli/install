@@ -7,6 +7,11 @@ import \
   "$SHELLOPS_DIR/lib/shell_rc/api.sh"
 
 __tools_api__lockfile="$PROJ/ops.lock"
+
+# One newline, for @join-ing key arrays into the line-per-key form the
+# while-read loops below consume.
+__tools_api__NL="
+"
 __tools_api__scripts_dir="${TOOLS_SCRIPTS_DIR:-$PROJ/shell/scripts}"
 
 __tools_api__FLAG_CHECK=false
@@ -285,7 +290,7 @@ tools_check() {
     printf "%-${__tools_check__col_status}s %-${__tools_check__col_tool}s %-${__tools_check__col_version}s %s\n" \
       "$__tools_check__marker" "$__tools_check__tool" "$__tools_check__version" "$__tools_check__channel" >&2
   done <<EOF
-$(@get "$__tools_check__targets" '.[]')
+$(@join "$__tools_check__targets" "$__tools_api__NL")
 EOF
 }
 
@@ -453,7 +458,7 @@ __tools_api__parse_lockfile() {
     [ -z "$__tools_api__parse_lockfile__channel" ] && continue
     __tools_api__parse_channel "$__tools_api__parse_lockfile__lockfile" "$__tools_api__parse_lockfile__channel" "$__tools_api__parse_lockfile__origin_dir"
   done <<EOF
-$(@get "$__tools_api__parse_lockfile__lockfile" '.|keys[]')
+$(@join "$(@keys "$__tools_api__parse_lockfile__lockfile")" "$__tools_api__NL")
 EOF
 }
 
@@ -468,7 +473,7 @@ __tools_api__parse_channel() {
     __tools_api__parse_channel__tool_json=$(@set "$__tools_api__parse_channel__tool_json" '.origin_dir' "$3")
     resolver=$(@set "$resolver" ".registry.\"$__tools_api__parse_channel__tool\"" "$__tools_api__parse_channel__tool_json")
   done <<EOF
-$(@get "$__tools_api__parse_channel__channel_json" '.|keys[]')
+$(@join "$(@keys "$__tools_api__parse_channel__channel_json")" "$__tools_api__NL")
 EOF
 }
 
@@ -542,7 +547,7 @@ __tools_api__check_registry_has_scripts() {
       __tools_api__errors=$((__tools_api__errors + 1))
     fi
   done <<EOF
-$(@get "$resolver" '.registry|keys[]')
+$(@join "$(@keys "$(@get "$resolver" '.registry')")" "$__tools_api__NL")
 EOF
 }
 
@@ -561,7 +566,7 @@ __tools_api__check_script_pairs() {
       __tools_api__errors=$((__tools_api__errors + 1))
     fi
   done <<EOF
-$(@get "$__tools_api__check_script_pairs__present" '.|keys[]')
+$(@join "$(@keys "$__tools_api__check_script_pairs__present")" "$__tools_api__NL")
 EOF
 }
 
@@ -575,7 +580,7 @@ __tools_api__merge_script_paths() {
       resolver=$(@set "$resolver" ".registry.\"$__tools_api__merge_script_paths__tool\".$__tools_api__merge_script_paths__field" "$__tools_api__merge_script_paths__path")
     fi
   done <<EOF
-$(@get "$__tools_api__merge_script_paths__scripts" '.|keys[]')
+$(@join "$(@keys "$__tools_api__merge_script_paths__scripts")" "$__tools_api__NL")
 EOF
 }
 
@@ -590,7 +595,7 @@ __tools_api__inject_channel_dependencies() {
     __tools_api__ensure_channel_dependency "$__tools_api__inject_channel_dependencies__dependency_tool"
     __tools_api__append_need "$__tools_api__inject_channel_dependencies__tool" "$__tools_api__inject_channel_dependencies__dependency_tool"
   done <<EOF
-$(@get "$resolver" '.registry|keys[]')
+$(@join "$(@keys "$(@get "$resolver" '.registry')")" "$__tools_api__NL")
 EOF
 }
 
@@ -660,7 +665,7 @@ __tools_api__resolve_order() {
       __tools_api__topo_visit "$__tools_api__resolve_order__tool" || return 1
     fi
   done <<EOF
-$(@get "$__tools_api__topo_registry" '.|keys[]')
+$(@join "$(@keys "$__tools_api__topo_registry")" "$__tools_api__NL")
 EOF
 
   echo "$__tools_api__topo_order"
@@ -692,7 +697,7 @@ __tools_api__topo_visit() {
 
       __tools_api__topo_visit "$__tools_api__topo_visit__dep" || return 1
     done <<EOF
-$(@get "$__tools_api__topo_visit__needs_json" '.[]')
+$(@join "$__tools_api__topo_visit__needs_json" "$__tools_api__NL")
 EOF
   fi
 
