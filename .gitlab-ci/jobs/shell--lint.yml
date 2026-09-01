@@ -7,8 +7,7 @@
   stage: linting
   needs: []
   before_script:
-    - ./.scripts/bootstrap-jq
-    - ./cli/install git ca-certificates curl shellcheck
+    - ./cli/install jq sudo git ca-certificates curl shellcheck
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
     - git submodule update --init --recursive --depth 1 || true
   script:

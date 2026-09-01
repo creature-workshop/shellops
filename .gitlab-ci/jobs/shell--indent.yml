@@ -16,8 +16,7 @@
   needs: []
   allow_failure: false
   before_script:
-    - ./.scripts/bootstrap-jq
-    - ./cli/install git ca-certificates curl
+    - ./cli/install jq sudo git ca-certificates curl
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
   script:
     - cli/indent-check
