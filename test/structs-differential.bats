@@ -2,9 +2,14 @@
 
 # The differential suite: one table of structs programs, each run twice --
 # once under STRUCTS_BACKEND=jq and once under STRUCTS_BACKEND=awk, in
-# separate shells -- with the two answers compared. The per-backend suites
-# prove each backend self-consistent; this one proves they agree, and a
-# drift fails the case named for the verb that drifted.
+# separate shells -- with the two answers compared. A drift fails the case
+# named for the verb that drifted.
+#
+# This suite proves only that the backends agree. That jq itself answers
+# per the structs contract is test/structs.api.bats; behavior only the awk
+# backend has (the jq-verb refusal, the bare-machine install) is
+# test/structs-awk-backend.bats. Agreement here plus a correct jq backend
+# there makes the awk backend correct for every verb this table covers.
 #
 # Structured answers are compared semantically, not bytewise: both sides
 # re-parse through one reference serializer (jq -cS), which washes out the
@@ -25,14 +30,23 @@ setup() {
 : <<'DOC'
 Runs one structs program in a fresh shell with the backend forced to $1.
 The child sources .envrc itself, so backend selection happens in that shell
-alone -- the suite's own loaded backend never leaks in.
+alone -- the suite's own loaded backend never leaks in. Before running the
+program, the child verifies the forcing actually took: a broken override
+would otherwise run every case on one backend and pass vacuously.
 
 args:
   $1  The backend to force (jq | awk)
   $2  The program (a bash snippet speaking only structs verbs)
 DOC
 run_on_backend() {
-  STRUCTS_BACKEND="$1" bash -c ". '$SHELLOPS_DIR/.envrc'; $2"
+  STRUCTS_BACKEND="$1" bash -c "
+    . '$SHELLOPS_DIR/.envrc'
+    if [ \"\$__structs__BACKEND\" != '$1' ]; then
+      echo \"backend forcing broke: wanted $1, got \$__structs__BACKEND\" >&2
+      exit 90
+    fi
+    $2
+  "
 }
 
 : <<'DOC'
@@ -46,10 +60,10 @@ reserialize() {
 
 : <<'DOC'
 The differential assertion: runs one program under the jq backend and the
-awk backend and fails unless both print the same answer. $1 picks the
-comparison -- "value" re-parses both answers through one backend first
-(semantic equality for structured output), "raw" compares the printed
-bytes (for verbs that answer in plain text).
+awk backend and fails unless both print the same non-empty answer. $1
+picks the comparison -- "value" re-parses both answers through one backend
+first (semantic equality for structured output), "raw" compares the
+printed bytes (for verbs that answer in plain text).
 
 args:
   $1  The comparison (value | raw)
@@ -64,9 +78,10 @@ differential() {
   __differential__awk="$(run_on_backend awk "$__differential__prog")" \
     || fail "the awk backend refused the program"
 
+  [ -n "$__differential__jq" ] \
+    || fail "the jq backend answered nothing; there is no answer to compare"
+
   if [ "$__differential__mode" = value ]; then
-    [ -n "$__differential__jq" ] \
-      || fail "the jq backend answered nothing; there is no value to compare"
     __differential__jq="$(reserialize "$__differential__jq")" \
       || fail "the jq backend's answer does not re-parse"
     __differential__awk="$(reserialize "$__differential__awk")" \
@@ -76,8 +91,12 @@ differential() {
   assert_equal "$__differential__awk" "$__differential__jq"
 }
 
-@test "obj: builds a document, number lexemes kept" {
+@test "obj: builds a document" {
   differential value '@obj ".name" jq ".version" 1.60'
+}
+
+@test "obj/get: a number lexeme survives build and read, bytewise" {
+  differential raw 'o="$(@obj ".version" 1.60)"; @get "$o" ".version"'
 }
 
 @test "get: a string field answers as raw text" {
