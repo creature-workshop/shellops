@@ -103,7 +103,7 @@ function json_new(type, __id) {
   return __id
 }
 
-function json_parse_object(s, __id, __key, __child) {
+function json_parse_object(s, __id) {
   __id = json_new("object")
   J_POS++
   json_ws(s)
@@ -112,26 +112,9 @@ function json_parse_object(s, __id, __key, __child) {
     return __id
   }
   while (1) {
-    json_ws(s)
-    if (substr(s, J_POS, 1) != "\"") {
-      return json_fail("expected object key at " J_POS)
+    if (json_parse_member(s, __id) < 0) {
+      return -1
     }
-    __key = json_parse_string(s)
-    if (__key < 0) {
-      return __key
-    }
-    json_ws(s)
-    if (substr(s, J_POS, 1) != ":") {
-      return json_fail("expected ':' at " J_POS)
-    }
-    J_POS++
-    __child = json_parse(s)
-    if (__child < 0) {
-      return __child
-    }
-    J_N[__id]++
-    J_KEY[__id, J_N[__id]] = J_STR[__key]
-    J_CHILD[__id, J_N[__id]] = __child
     json_ws(s)
     if (substr(s, J_POS, 1) == ",") {
       J_POS++
@@ -143,6 +126,37 @@ function json_parse_object(s, __id, __key, __child) {
     }
     return json_fail("expected ',' or '}' at " J_POS)
   }
+}
+
+# One `"key": value` member, appended onto the object.
+function json_parse_member(s, obj, __key, __child) {
+  json_ws(s)
+  if (substr(s, J_POS, 1) != "\"") {
+    return json_fail("expected object key at " J_POS)
+  }
+  __key = json_parse_string(s)
+  if (__key < 0) {
+    return __key
+  }
+  json_ws(s)
+  if (substr(s, J_POS, 1) != ":") {
+    return json_fail("expected ':' at " J_POS)
+  }
+  J_POS++
+  __child = json_parse(s)
+  if (__child < 0) {
+    return __child
+  }
+  json_object_append(obj, J_STR[__key], __child)
+  return __child
+}
+
+# Appends a key/child pair without looking for an existing key -- the
+# parser's fast path; json_object_put is the read-modify one.
+function json_object_append(obj, key, child) {
+  J_N[obj]++
+  J_KEY[obj, J_N[obj]] = key
+  J_CHILD[obj, J_N[obj]] = child
 }
 
 function json_parse_array(s, __id, __child) {
@@ -173,7 +187,7 @@ function json_parse_array(s, __id, __child) {
   }
 }
 
-function json_parse_string(s, __id, __out, __c, __esc, __code) {
+function json_parse_string(s, __id, __out, __c, __piece) {
   __id = json_new("string")
   J_POS++
   __out = ""
@@ -188,39 +202,62 @@ function json_parse_string(s, __id, __out, __c, __esc, __code) {
       return __id
     }
     if (__c == "\\") {
-      __esc = substr(s, J_POS + 1, 1)
-      if (__esc == "n") {
-        __out = __out "\n"
-      } else if (__esc == "t") {
-        __out = __out "\t"
-      } else if (__esc == "r") {
-        __out = __out "\r"
-      } else if (__esc == "b") {
-        __out = __out "\b"
-      } else if (__esc == "f") {
-        __out = __out "\f"
-      } else if (__esc == "\"" || __esc == "\\" || __esc == "/") {
-        __out = __out __esc
-      } else if (__esc == "u") {
-        __code = json_hex4(substr(s, J_POS + 2, 4))
-        if (__code < 0) {
-          return json_fail("bad \\u escape at " J_POS)
-        }
-        if (__code < 128) {
-          __out = __out sprintf("%c", __code)
-        } else {
-          __out = __out "\\u" substr(s, J_POS + 2, 4)
-        }
-        J_POS += 4
-      } else {
-        return json_fail("bad escape '\\" __esc "' at " J_POS)
+      __piece = json_decode_escape(s)
+      if (J_ERR != "") {
+        return -1
       }
-      J_POS += 2
+      __out = __out __piece
       continue
     }
     __out = __out __c
     J_POS++
   }
+}
+
+# One backslash escape, decoded: J_POS sits on the backslash coming in and
+# just past the escape going out. Returns the decoded text, or "" with J_ERR
+# set on a form the grammar has no name for.
+function json_decode_escape(s, __esc, __code, __hex) {
+  __esc = substr(s, J_POS + 1, 1)
+  if (__esc == "n") {
+    J_POS += 2
+    return "\n"
+  }
+  if (__esc == "t") {
+    J_POS += 2
+    return "\t"
+  }
+  if (__esc == "r") {
+    J_POS += 2
+    return "\r"
+  }
+  if (__esc == "b") {
+    J_POS += 2
+    return "\b"
+  }
+  if (__esc == "f") {
+    J_POS += 2
+    return "\f"
+  }
+  if (__esc == "\"" || __esc == "\\" || __esc == "/") {
+    J_POS += 2
+    return __esc
+  }
+  if (__esc == "u") {
+    __hex = substr(s, J_POS + 2, 4)
+    __code = json_hex4(__hex)
+    if (__code < 0) {
+      json_fail("bad \\u escape at " J_POS)
+      return ""
+    }
+    J_POS += 6
+    if (__code < 128) {
+      return sprintf("%c", __code)
+    }
+    return "\\u" __hex
+  }
+  json_fail("bad escape '\\" __esc "' at " J_POS)
+  return ""
 }
 
 function json_hex4(h, __i, __c, __v, __n) {
@@ -510,4 +547,58 @@ function json_string_node(s, __id) {
   __id = json_new("string")
   J_STR[__id] = s
   return __id
+}
+
+# --- op-file helpers --------------------------------------------------------
+
+# The document every op's input rule accumulated, parsed -- or the process
+# dies naming the parse error.
+function json_doc() {
+  return json_must(json_parse_doc(json_buf()))
+}
+
+# The node at the path an op received via $SP_PATH, or -1 for absent. Dies
+# on a path the backend does not speak.
+function json_doc_path(root, __n) {
+  __n = json_path_parse(ENVIRON["SP_PATH"])
+  if (__n < 0) {
+    json_must(json_fail("unsupported path: " ENVIRON["SP_PATH"]))
+  }
+  return json_get(root, __n)
+}
+
+# The i-th value an op received: SP_VAL_<i>, parsed as JSON when
+# SP_ISJSON_<i> says it is one and wrapped as a string otherwise.
+function json_env_value(i) {
+  if (ENVIRON["SP_ISJSON_" i] == "1") {
+    J_POS = 1
+    return json_must(json_parse(ENVIRON["SP_VAL_" i]))
+  }
+  return json_string_node(ENVIRON["SP_VAL_" i])
+}
+
+# An object's or array's children serialized and comma-joined -- the inside
+# of a "[...]".
+function json_serialize_children(id, __out, __i) {
+  __out = ""
+  for (__i = 1; __i <= J_N[id]; __i++) {
+    if (__i > 1) {
+      __out = __out ","
+    }
+    __out = __out json_serialize(J_CHILD[id, __i])
+  }
+  return __out
+}
+
+# An object's keys in sorted order, filled into keys[1..n] (insertion sort;
+# POSIX awk has no builtin one).
+function json_sorted_keys(id, keys, __i, __j, __k) {
+  for (__i = 1; __i <= J_N[id]; __i++) {
+    __k = J_KEY[id, __i]
+    for (__j = __i - 1; __j >= 1 && keys[__j] > __k; __j--) {
+      keys[__j + 1] = keys[__j]
+    }
+    keys[__j + 1] = __k
+  }
+  return J_N[id]
 }

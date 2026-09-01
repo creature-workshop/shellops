@@ -1,28 +1,27 @@
 # jq's keys: an object's key names sorted, an array's indices in order.
 { J_BUF = J_BUF $0 "\n" }
 END {
-  __root = json_must(json_parse_doc(json_buf()))
-  __out = "["
-  if (J_TYPE[__root] == "array") {
-    for (__i = 1; __i <= J_N[__root]; __i++) {
-      __out = __out ((__i > 1) ? "," : "") (__i - 1)
-    }
-  } else if (J_TYPE[__root] == "object") {
-    for (__i = 1; __i <= J_N[__root]; __i++) {
-      __k[__i] = J_KEY[__root, __i]
-    }
-    for (__i = 2; __i <= J_N[__root]; __i++) {
-      __v = __k[__i]
-      for (__j = __i - 1; __j >= 1 && __k[__j] > __v; __j--) {
-        __k[__j + 1] = __k[__j]
+  root = json_doc()
+  out = "["
+
+  if (J_TYPE[root] == "array") {
+    for (i = 1; i <= J_N[root]; i++) {
+      if (i > 1) {
+        out = out ","
       }
-      __k[__j + 1] = __v
+      out = out (i - 1)
     }
-    for (__i = 1; __i <= J_N[__root]; __i++) {
-      __out = __out ((__i > 1) ? "," : "") json_encode_string(__k[__i])
+  } else if (J_TYPE[root] == "object") {
+    n = json_sorted_keys(root, sorted)
+    for (i = 1; i <= n; i++) {
+      if (i > 1) {
+        out = out ","
+      }
+      out = out json_encode_string(sorted[i])
     }
   } else {
-    json_must(json_fail("keys of a " J_TYPE[__root]))
+    json_must(json_fail("keys of a " J_TYPE[root]))
   }
-  print __out "]"
+
+  print out "]"
 }

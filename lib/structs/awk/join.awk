@@ -2,18 +2,20 @@
 # empty string, other scalars as their lexeme.
 { J_BUF = J_BUF $0 "\n" }
 END {
-  __root = json_must(json_parse_doc(json_buf()))
-  __out = ""
-  for (__i = 1; __i <= J_N[__root]; __i++) {
-    __id = J_CHILD[__root, __i]
-    if (__i > 1) {
-      __out = __out ENVIRON["SP_SEP"]
+  root = json_doc()
+  out = ""
+
+  for (i = 1; i <= J_N[root]; i++) {
+    node = J_CHILD[root, i]
+    if (i > 1) {
+      out = out ENVIRON["SP_SEP"]
     }
-    if (J_TYPE[__id] == "string") {
-      __out = __out J_STR[__id]
-    } else if (J_TYPE[__id] != "null") {
-      __out = __out J_RAW[__id]
+    if (J_TYPE[node] == "string") {
+      out = out J_STR[node]
+    } else if (J_TYPE[node] != "null") {
+      out = out J_RAW[node]
     }
   }
-  print __out
+
+  print out
 }

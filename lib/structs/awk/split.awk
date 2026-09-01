@@ -2,25 +2,27 @@
 # trimming the one trailing newline the stream carries.
 { J_BUF = J_BUF $0 "\n" }
 END {
-  __s = json_buf()
-  __d = ENVIRON["SP_D"]
-  __out = "["
-  __sep = ""
+  rest = json_buf()
+  d = ENVIRON["SP_D"]
+  out = "["
+  sep = ""
+
   while (1) {
-    __at = index(__s, __d)
-    if (__at == 0) {
-      __piece = __s
+    at = index(rest, d)
+    if (at == 0) {
+      piece = rest
     } else {
-      __piece = substr(__s, 1, __at - 1)
-      __s = substr(__s, __at + length(__d))
+      piece = substr(rest, 1, at - 1)
+      rest = substr(rest, at + length(d))
     }
-    if (length(__piece) > 0) {
-      __out = __out __sep json_encode_string(__piece)
-      __sep = ","
+    if (length(piece) > 0) {
+      out = out sep json_encode_string(piece)
+      sep = ","
     }
-    if (__at == 0) {
+    if (at == 0) {
       break
     }
   }
-  print __out "]"
+
+  print out "]"
 }
