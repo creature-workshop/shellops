@@ -235,6 +235,16 @@ setup() {
   [[ "$install_called" == "apt install -y jq" ]]
 }
 
+@test "run_install: says so when it could not honour the pinned version" {
+  function __system_packages__version_available() { return 1; }
+  function sudo() { true; }
+
+  run __system_packages__run_install "apt" "jq" "1.7.1"
+  assert_output --partial "1.7.1 not available"
+  assert_output --partial "jq"
+  assert_output --partial "installing latest"
+}
+
 @test "run_install: installs without version when none provided" {
   local install_called=""
   function sudo() { install_called="$*"; }
