@@ -23,15 +23,29 @@ function json_serialize(id, __out, __i) {
 
 # An object's or array's children serialized and comma-joined -- the inside
 # of a "[...]".
-function json_serialize_children(id, __out, __i) {
+function json_serialize_children(id) {
+  return json_serialize_range(id, 1, J_N[id])
+}
+
+# The children from..to serialized and comma-joined -- the inside of a
+# slice like "all but the last". An empty range is the empty string.
+function json_serialize_range(id, from, to, __out, __i) {
   __out = ""
-  for (__i = 1; __i <= J_N[id]; __i++) {
-    if (__i > 1) {
+  for (__i = from; __i <= to; __i++) {
+    if (__i > from) {
       __out = __out ","
     }
     __out = __out json_serialize(J_CHILD[id, __i])
   }
   return __out
+}
+
+# The i-th child's JSON, or jq's null when there is no i-th child.
+function json_element_or_null(id, i) {
+  if (i >= 1 && i <= J_N[id]) {
+    return json_serialize(J_CHILD[id, i])
+  }
+  return "null"
 }
 
 # A decoded-past-ASCII \uXXXX kept by the parser starts with a lone backslash

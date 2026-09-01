@@ -610,6 +610,10 @@ Returns the last element of a struct array.
 Usage: @last "$array"
 DOC
 @last() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    printf '%s\n' "$1" | __structs__awk last
+    return
+  fi
   printf '%s\n' "$1" | __structs__filter last.jq -c
 }
 
@@ -636,6 +640,10 @@ Usage:
   { read -r elem; read -r rest; } < <(@pop "$array")
 DOC
 @pop() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    printf '%s\n' "$1" | __structs__awk pop
+    return
+  fi
   printf '%s\n' "$1" | __structs__filter last.jq -c
   printf '%s\n' "$1" | __structs__filter init.jq -c
 }
@@ -649,8 +657,26 @@ Usage:
   { read -r elem; read -r rest; } < <(@shift "$array")
 DOC
 @shift() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    printf '%s\n' "$1" | __structs__awk shift
+    return
+  fi
   printf '%s\n' "$1" | __structs__filter first.jq -c
   printf '%s\n' "$1" | __structs__filter rest.jq -c
+}
+
+:<<'DOC'
+Warns when @take asks for more elements than the array holds; the whole
+array still comes back.
+
+args:
+  $1  The requested element count
+  $2  The array's length
+DOC
+__structs__warn_take_overrun() {
+  if [ "$1" -gt "$2" ]; then
+    warn "@take: requested $1 elements but array only has $2"
+  fi
 }
 
 :<<'DOC'
@@ -676,11 +702,15 @@ DOC
     return 1
   fi
 
-  __structs__take__length="$(printf '%s\n' "$1" | __structs__filter len.jq -r)"
-  if [ "$__structs__take__n" -gt "$__structs__take__length" ]; then
-    warn "@take: requested $__structs__take__n elements but array only has $__structs__take__length"
+  if [ "$__structs__BACKEND" = awk ]; then
+    __structs__take__length="$(printf '%s\n' "$1" | __structs__awk len)"
+    __structs__warn_take_overrun "$__structs__take__n" "$__structs__take__length"
+    printf '%s\n' "$1" | SP_END="$__structs__take__n" __structs__awk take
+    return
   fi
 
+  __structs__take__length="$(printf '%s\n' "$1" | __structs__filter len.jq -r)"
+  __structs__warn_take_overrun "$__structs__take__n" "$__structs__take__length"
   printf '%s\n' "$1" | __structs__filter take.jq -c --argjson _end "$__structs__take__n"
 }
 
@@ -705,6 +735,10 @@ DOC
     return 1
   fi
 
+  if [ "$__structs__BACKEND" = awk ]; then
+    printf '%s\n' "$1" | __structs__awk compact
+    return
+  fi
   printf '%s\n' "$1" | jq -c '.'
 }
 
@@ -1023,6 +1057,10 @@ DOC
     return 1
   fi
 
+  if [ "$__structs__BACKEND" = awk ]; then
+    printf '%s\n' "$1" | __structs__awk sum
+    return
+  fi
   printf '%s\n' "$1" | __structs__filter sum.jq
 }
 
@@ -1055,6 +1093,10 @@ Returns elements in the first struct array that are not in the second.
 Usage: @difference "$array_a" "$array_b"
 DOC
 @difference() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    printf '%s\n' "$1" | SP_B="$2" __structs__awk difference
+    return
+  fi
   printf '%s\n' "$1" | __structs__filter difference.jq -c --argjson b "$2"
 }
 
@@ -1081,6 +1123,10 @@ Returns a struct array with duplicate elements removed (and sorted, per jq's
 Usage: @unique "$array"
 DOC
 @unique() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    printf '%s\n' "$1" | __structs__awk unique
+    return
+  fi
   printf '%s\n' "$1" | __structs__filter unique.jq -c
 }
 
@@ -1137,6 +1183,10 @@ DOC
     return 1
   fi
 
+  if [ "$__structs__BACKEND" = awk ]; then
+    printf '%s\n' "$1" | __structs__awk entries
+    return
+  fi
   printf '%s\n' "$1" | __structs__filter entries.jq -c
 }
 
@@ -1238,6 +1288,10 @@ Returns one of: object, array, string, number, boolean, null
 DOC
 @typeof() {
   __structs__typeof__path="$(__structs__normalize_path "${2:-.}")"
+  if [ "$__structs__BACKEND" = awk ]; then
+    __structs_awk__query_type "$1" "$__structs__typeof__path"
+    return
+  fi
   printf '%s\n' "$1" | jq -r "$__structs__typeof__path | type"
 }
 
