@@ -19,6 +19,23 @@ variables:
     SHELLOPS_DIR: "$CI_PROJECT_DIR"
     FORGE_ADMIN_TOKEN: "$BLIZZ_TOKEN"
     FORGE_PR_TOKEN: "$BLIZZ_PR_TOKEN"
+    # Tool homes live under .opcache so the ops-tools cache below can carry
+    # them; their defaults are $HOME dirs, which no GitLab cache can hold.
+    NODE_FNM_HOME: "$CI_PROJECT_DIR/.opcache/tools/fnm"
+    ZIGBUILD_ZIG_HOME: "$CI_PROJECT_DIR/.opcache/tools/zig"
+    VERCEL_CLI_HOME: "$CI_PROJECT_DIR/.opcache/tools/vercel-cli"
+    GOPATH: "$CI_PROJECT_DIR/.opcache/tools/go"
+  # Provisioned tools ride a cache keyed on ops.lock: cli/install's
+  # presence checks make a warm restore a fast no-op, and those checks being
+  # version-blind is safe here because any ops.lock change changes the key
+  # and starts cold. System (apt) packages are per-container state and stay
+  # uncached.
+  cache:
+    key:
+      files: [ops.lock]
+      prefix: ops-tools
+    paths:
+      - .opcache/
   before_script:
     - ./cli/fingerprint-env
     - ./cli/install jq sudo git ca-certificates curl build-essential openssh-client
@@ -33,16 +50,20 @@ variables:
     CARGO_TERM_COLOR: always
     CARGO_INCREMENTAL: "0"
   cache:
-    key:
-      files:
-        - engine/Cargo.lock
-      prefix: rust-engine
-    paths:
-      - .cargo/registry
-      - .cargo/git
-      - .cargo/bin
-      - .rustup
-      - engine/target
+    - key:
+        files: [engine/Cargo.lock]
+        prefix: rust-engine
+      paths:
+        - .cargo/registry
+        - .cargo/git
+        - .cargo/bin
+        - .rustup
+        - engine/target
+    - key:
+        files: [ops.lock]
+        prefix: ops-tools
+      paths:
+        - .opcache/
   before_script:
     - ./cli/fingerprint-env
     - ./cli/install jq sudo git ca-certificates curl openssh-client pkg-config libssl-dev rustup
