@@ -35,10 +35,16 @@ __structs__awk() {
 }
 
 : <<'DOC'
-Fails a verb that cannot run without jq: its argument is a jq expression,
-which only jq can evaluate.
+Passes on the jq backend; fails the named verb on the awk one. A verb whose
+argument is a jq expression opens with one line of this, and only jq can
+carry it further.
+
+  __structs__require_jq "@filter" || return 1
 DOC
 __structs__require_jq() {
+  if [ "$__structs__BACKEND" != "awk" ]; then
+    return 0
+  fi
   fatal "$1: needs the jq backend; install jq (ops install jq) or drop the jq-expression argument"
   return 1
 }
