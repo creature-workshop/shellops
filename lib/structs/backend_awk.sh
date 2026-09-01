@@ -35,11 +35,9 @@ __structs__awk() {
 }
 
 : <<'DOC'
-Passes on the jq backend; fails the named verb on the awk one. A verb whose
-argument is a jq expression opens with one line of this, and only jq can
-carry it further.
-
-  __structs__require_jq "@filter" || return 1
+Passes on the jq backend; fails the named refusal on the awk one. Unported
+verbs need no guard -- the jq shadow in api.sh catches them -- so this is
+for refusing a specific argument form by name, like @join with a template.
 DOC
 __structs__require_jq() {
   if [ "$__structs__BACKEND" != "awk" ]; then

@@ -55,6 +55,20 @@ fi
 . "$__structs__DIR/backend_awk.sh"
 
 :<<'DOC'
+Under the awk backend, jq itself is shadowed by a function that refuses, so
+a verb this backend does not port fails loudly the moment it reaches for
+jq -- no per-verb guard to write, and none to forget. The shadow lives for
+the whole process: the backend is chosen once at load, even when a jq gets
+installed along the way.
+DOC
+if [ "$__structs__BACKEND" = "awk" ]; then
+  jq() {
+    fatal "structs: this verb needs the jq backend; install jq (ops install jq) or use a data-argument verb"
+    return 127
+  }
+fi
+
+:<<'DOC'
 What jq -r prints for path $2 of document $1, on whichever backend is live.
 DOC
 __structs__query_raw() {
@@ -590,7 +604,6 @@ Returns the last element of a struct array.
 Usage: @last "$array"
 DOC
 @last() {
-  __structs__require_jq "@last" || return 1
   printf '%s\n' "$1" | __structs__filter last.jq -c
 }
 
@@ -617,7 +630,6 @@ Usage:
   { read -r elem; read -r rest; } < <(@pop "$array")
 DOC
 @pop() {
-  __structs__require_jq "@pop" || return 1
   printf '%s\n' "$1" | __structs__filter last.jq -c
   printf '%s\n' "$1" | __structs__filter init.jq -c
 }
@@ -631,7 +643,6 @@ Usage:
   { read -r elem; read -r rest; } < <(@shift "$array")
 DOC
 @shift() {
-  __structs__require_jq "@shift" || return 1
   printf '%s\n' "$1" | __structs__filter first.jq -c
   printf '%s\n' "$1" | __structs__filter rest.jq -c
 }
@@ -644,7 +655,6 @@ If N exceeds the array length, returns the whole array. If N is 0, returns [].
 Usage: @take "$array" "$n"
 DOC
 @take() {
-  __structs__require_jq "@take" || return 1
   __structs__take__n="$2"
 
   case "$__structs__take__n" in
@@ -674,7 +684,6 @@ DOC
   Usage: @dump <struct> [filter]
 DOC
 @dump() {
-  __structs__require_jq "@dump" || return 1
   __structs__dump__filter="${2:-.}"
   printf '%s\n' "$1" | jq "$__structs__dump__filter"
 }
@@ -685,7 +694,6 @@ Returns compact single-line form. Fails if the input is not a valid struct.
 Usage: @compact "$struct"
 DOC
 @compact() {
-  __structs__require_jq "@compact" || return 1
   if ! @is_valid "$1"; then
     fatal "@compact: invalid struct"
     return 1
@@ -966,7 +974,6 @@ Usage: @pluck "$array" '.name'
        @pluck "$array" '.user.id'
 DOC
 @pluck() {
-  __structs__require_jq "@pluck" || return 1
   __structs__pluck__field="$(__structs__normalize_path "$2")"
   printf '%s\n' "$1" | jq -c "[.[] | $__structs__pluck__field]"
 }
@@ -978,7 +985,6 @@ Usage: @project "$array" "{name, color, description}"
        @project "$array" "{label: .name, hex: .color}"
 DOC
 @project() {
-  __structs__require_jq "@project" || return 1
   __structs__project__projection="$2"
 
   case "$__structs__project__projection" in
@@ -1005,7 +1011,6 @@ Usage: @sum "$array"
        @sum "$(@pluck "$objects" '.score')"
 DOC
 @sum() {
-  __structs__require_jq "@sum" || return 1
   __structs__sum__unexpected_type="$(__structs__validate_path_type "$1" "." "^array$")"
   if [ -n "$__structs__sum__unexpected_type" ]; then
     fatal "@sum: expected array, got '$__structs__sum__unexpected_type'"
@@ -1022,7 +1027,6 @@ Usage: @filter "$array" '. != null'
        @filter "$array" '.age > 18'
 DOC
 @filter() {
-  __structs__require_jq "@filter" || return 1
   printf '%s\n' "$1" | jq -c "[.[] | select($2)]"
 }
 
@@ -1045,7 +1049,6 @@ Returns elements in the first struct array that are not in the second.
 Usage: @difference "$array_a" "$array_b"
 DOC
 @difference() {
-  __structs__require_jq "@difference" || return 1
   printf '%s\n' "$1" | __structs__filter difference.jq -c --argjson b "$2"
 }
 
@@ -1072,7 +1075,6 @@ Returns a struct array with duplicate elements removed (and sorted, per jq's
 Usage: @unique "$array"
 DOC
 @unique() {
-  __structs__require_jq "@unique" || return 1
   printf '%s\n' "$1" | __structs__filter unique.jq -c
 }
 
@@ -1087,7 +1089,6 @@ Usage:
   @merge "$object_a" "$object_b" "$(@obj '.arrays' union)"
 DOC
 @merge() {
-  __structs__require_jq "@merge" || return 1
   __structs__merge__opts="${3:-}"
   if [ -z "$__structs__merge__opts" ]; then
     __structs__merge__opts='{}'
@@ -1108,7 +1109,6 @@ Usage:
   @deepmerge "$object_a" "$object_b" "$(@obj '.arrays' union)"
 DOC
 @deepmerge() {
-  __structs__require_jq "@deepmerge" || return 1
   __structs__deepmerge__opts="${3:-}"
   if [ -z "$__structs__deepmerge__opts" ]; then
     __structs__deepmerge__opts='{}'
@@ -1125,7 +1125,6 @@ Usage: @entries "$object"
 Returns: [{"key":"k1","value":"v1"}, ...]
 DOC
 @entries() {
-  __structs__require_jq "@entries" || return 1
   __structs__entries__unexpected_type="$(__structs__validate_path_type "$1" "." "^object$")"
   if [ -n "$__structs__entries__unexpected_type" ]; then
     fatal "@entries: expected object, got '$__structs__entries__unexpected_type'"
@@ -1160,7 +1159,6 @@ Usage:
   @flatten "$tree" "children" "/"
 DOC
 @flatten() {
-  __structs__require_jq "@flatten" || return 1
   printf '%s\n' "$1" | __structs__filter flatten.jq -c \
     --arg child_key "$2" --arg sep "${3:-.}"
 }
@@ -1233,7 +1231,6 @@ Usage: @typeof "$struct"
 Returns one of: object, array, string, number, boolean, null
 DOC
 @typeof() {
-  __structs__require_jq "@typeof" || return 1
   __structs__typeof__path="$(__structs__normalize_path "${2:-.}")"
   printf '%s\n' "$1" | jq -r "$__structs__typeof__path | type"
 }
@@ -1266,7 +1263,6 @@ Fails if no valid struct value remains after normalization.
 Usage: @from_codeblock "$text"
 DOC
 @from_codeblock() {
-  __structs__require_jq "@from_codeblock" || return 1
   printf '%s\n' "$1" | __structs__filter from_codeblock.jq -c -Rs
 }
 
@@ -1415,7 +1411,6 @@ error at a time.
 Usage: @validate "$struct" "$schema_file"
 DOC
 @validate() {
-  __structs__require_jq "@validate" || return 1
   __structs__validate__json="$1"
   __structs__validate__schema_file="$2"
 
@@ -1499,7 +1494,6 @@ Usage:
   @jq "$script_file" "$struct" --arg name "value"
 DOC
 @jq() {
-  __structs__require_jq "@jq" || return 1
   __structs__jq__script_file="$1"
   __structs__jq__json="$2"
   shift 2
