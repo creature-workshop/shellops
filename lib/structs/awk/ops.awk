@@ -7,6 +7,16 @@ function json_doc() {
   return json_must(json_parse_doc(json_buf()))
 }
 
+# json_doc, required to be an array -- the jq verbs the array ops mirror
+# all error on anything else, so the process dies speaking as <op>.
+function json_doc_array(op, __root) {
+  __root = json_doc()
+  if (J_TYPE[__root] != "array") {
+    json_must(json_fail(op ": expected an array, got " J_TYPE[__root]))
+  }
+  return __root
+}
+
 # The node at the path an op received via $SP_PATH, or -1 for absent. Dies
 # on a path the backend does not speak.
 function json_doc_path(root, __n) {

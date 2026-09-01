@@ -1120,6 +1120,12 @@ findi_at_index_two() {
   assert_output "4"
 }
 
+@test "@sum: non-integral totals keep full precision" {
+  run @sum '[10000000.5,1]'
+  assert_success
+  assert_output "10000001.5"
+}
+
 @test "@sum: array with nulls" {
   run @sum '[1,null,3]'
   assert_success
