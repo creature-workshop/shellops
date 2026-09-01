@@ -33,6 +33,23 @@ DOC
 # adding its pairs here, a row in __system_packages__MANAGERS, and an
 # entry in the distro table below.
 
+: <<'DOC'
+True (0) when this shell is root on a machine without sudo -- a fresh
+container, before anything is installed.
+DOC
+__system_packages__root_without_sudo() {
+  [ "$(id -u)" -eq 0 ] && ! command -v sudo >/dev/null 2>&1
+}
+
+# Every privileged command in the config below is spelled through sudo. Root
+# without sudo installed runs them directly: this stand-in strips itself, and
+# installing the sudo package later shadows it back out of use.
+if __system_packages__root_without_sudo; then
+  sudo() {
+    "$@"
+  }
+fi
+
 __system_packages__MANAGERS="apt brew dnf pacman"
 
 # Each manager's command set is its own nested @obj, composed into the
