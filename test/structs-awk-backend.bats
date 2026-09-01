@@ -19,7 +19,7 @@ teardown() {
   [ "$__structs__BACKEND" = awk ]
 }
 
-# --- construction and access ------------------------------------------------
+# construction and access
 
 @test "obj/get: builds and reads back, with number lexemes kept" {
   __o="$(@obj '.name' jq '.version' 1.60)"
@@ -51,7 +51,7 @@ teardown() {
   [ "$__a" = '["one","two"]' ]
 }
 
-# --- interrogation ----------------------------------------------------------
+# interrogation
 
 @test "len: arrays by element, objects by key, strings by character, null 0" {
   [ "$(@len '[1,2,3]')" -eq 3 ]
@@ -92,7 +92,7 @@ teardown() {
   [ "$(@get "$__s" '.k')" = "$(printf 'a\tb\nc')" ]
 }
 
-# --- the shell HOFs ride the backend ----------------------------------------
+# the shell HOFs ride the backend
 
 @test "foreach/reduce: callbacks see each element" {
   __append() { @push "$1" "$2"; }
@@ -104,7 +104,7 @@ teardown() {
   [ "$(@find __is_b '["a","b","c"]')" = '"b"' ]
 }
 
-# --- what the backend refuses -----------------------------------------------
+# what the backend refuses
 
 @test "a jq-expression verb refuses loudly instead of guessing" {
   run @filter '[1,2]' '. > 1'
@@ -112,7 +112,7 @@ teardown() {
   assert_output --partial "needs the jq backend"
 }
 
-# --- parity: the same program, both backends --------------------------------
+# parity: the same program, both backends
 
 # Byte parity cannot hold -- jq's @set pretty-prints where awk stays compact
 # -- so the program's ANSWERS are compared, never its serialized documents.
@@ -130,15 +130,26 @@ teardown() {
   [ "$__awk_out" = "$__jq_out" ]
 }
 
-# --- the point of it all ----------------------------------------------------
+# the point of it all
 
 : <<'DOC'
-Builds a PATH holding a symlink clone of the host's binaries minus jq and
-sudo, with id claiming root and the package manager stubbed to log its argv
-into $1/calls. What a fresh container offers, in one directory.
+Writes one executable stub named $2 into the bare machine at $1, with $3 as
+its body.
+DOC
+stub() {
+  printf '#!/bin/sh\n%s\n' "$3" > "$1/$2"
+  chmod +x "$1/$2"
+}
+
+: <<'DOC'
+Builds a PATH that offers what a fresh container does: a symlink clone of
+the host's binaries minus jq and sudo, id claiming root, and the package
+manager stubbed -- logging its argv into $1/calls, vouching for no installed
+package, and carrying the pinned jq in its archive.
 DOC
 bare_machine() {
   mkdir -p "$1"
+
   for __dir in /usr/bin /bin; do
     for __f in "$__dir"/*; do
       __b="$(basename "$__f")"
@@ -147,17 +158,12 @@ bare_machine() {
     done
   done
   rm -f "$1/apt-get" "$1/apt" "$1/id" "$1/dpkg" "$1/apt-cache"
-  printf '#!/bin/sh\necho "apt-get $*" >> "%s/calls"\nexit 0\n' "$1" > "$1/apt-get"
-  chmod +x "$1/apt-get"
+
+  stub "$1" apt-get "echo \"apt-get \$*\" >> \"$1/calls\""
   ln -s "$1/apt-get" "$1/apt"
-  printf '#!/bin/sh\necho 0\n' > "$1/id"
-  chmod +x "$1/id"
-  # dpkg knows nothing (the host's would vouch for its own jq), and the
-  # archive carries the pinned version.
-  printf '#!/bin/sh\nexit 1\n' > "$1/dpkg"
-  chmod +x "$1/dpkg"
-  printf '#!/bin/sh\necho " jq | 1.6-2.1 | archive"\n' > "$1/apt-cache"
-  chmod +x "$1/apt-cache"
+  stub "$1" id 'echo 0'
+  stub "$1" dpkg 'exit 1'
+  stub "$1" apt-cache 'echo " jq | 1.6-2.1 | archive"'
 }
 
 @test "cli/install: runs on a machine with neither jq nor sudo" {

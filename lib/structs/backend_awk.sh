@@ -24,7 +24,12 @@ __structs__awk() {
   __structs__awk__op="$1"
   shift
   awk \
-    -f "$__structs__DIR/awk/json.awk" \
+    -f "$__structs__DIR/awk/runtime.awk" \
+    -f "$__structs__DIR/awk/nodes.awk" \
+    -f "$__structs__DIR/awk/parse.awk" \
+    -f "$__structs__DIR/awk/serialize.awk" \
+    -f "$__structs__DIR/awk/paths.awk" \
+    -f "$__structs__DIR/awk/ops.awk" \
     -f "$__structs__DIR/awk/$__structs__awk__op.awk" \
     "$@"
 }
