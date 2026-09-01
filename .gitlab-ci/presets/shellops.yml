@@ -20,8 +20,7 @@ variables:
     FORGE_ADMIN_TOKEN: "$BLIZZ_TOKEN"
     FORGE_PR_TOKEN: "$BLIZZ_PR_TOKEN"
   before_script:
-    - apt-get update -qq
-    - apt-get install -y --no-install-recommends jq sudo > /dev/null
+    - ./.scripts/bootstrap-jq
     - ./cli/fingerprint-env
     - ./cli/install git ca-certificates curl build-essential openssh-client
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
@@ -46,8 +45,7 @@ variables:
       - .rustup
       - engine/target
   before_script:
-    - apt-get update -qq
-    - apt-get install -y --no-install-recommends jq sudo > /dev/null
+    - ./.scripts/bootstrap-jq
     - ./cli/fingerprint-env
     - ./cli/install git ca-certificates curl openssh-client pkg-config libssl-dev rustup
     # Activate provisioned tools (cargo, rustup) for every step below.

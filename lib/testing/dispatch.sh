@@ -422,13 +422,27 @@ __testing_dispatch__plan_net_new() {
 
 :<<'DOC'
 Prints the plan for the impacted areas' tests; a clean no-op plan when no test
-files resolve.
+files resolve, and a failure when the resolver could not answer at all.
+
+Those two are not the same outcome. "No tests select for these areas" is a
+plan, and running nothing satisfies it. A resolver that fell over selected
+nothing because it never got as far as looking, and running nothing there
+reports a pass for tests that were never chosen.
 
   $1 picked areas   $2 effective suites   $3 area names   $4 dispatch
 DOC
 __testing_dispatch__plan_scoped() {
   log "testing/dispatch: deriving test files for the impacted areas..."
   __testing_dispatch__scoped__selected="$(__testing_dispatch__resolve_selected "$1" "$2" "$3")"
+
+  # Emptiness checked apart from validity: jq 1.6's -e exits 0 on empty
+  # input where 1.8 does not, and this guard cannot ride that difference.
+  if [ -z "$__testing_dispatch__scoped__selected" ] \
+    || ! @is_valid "$__testing_dispatch__scoped__selected"; then
+    fatal "testing/dispatch: resolving tests for areas $3 produced no selection. This run will be treated as failed to protect from running nothing and passing silently."
+    return 1
+  fi
+
   if [ "$(@len "$(@keys "$__testing_dispatch__scoped__selected")")" -eq 0 ]; then
     __testing_dispatch__decide none no_impacted_tests "$4" \
       "no impacted tests for areas $3; nothing to run." \

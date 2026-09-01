@@ -10,7 +10,7 @@
       "version": "latest"
     },
     "jq": {
-      "version": "latest"
+      "version": "1.6"
     },
     "shellcheck": {
       "version": "0.9.0"
