@@ -146,34 +146,82 @@ enter_crate_path() {
 }
 
 main() {
-  __main__bin_names="$(@arr)"
-  __main__bin_sources="$(@arr)"
-  __main__version=""
-  __main__outdir="./dist"
-  __main__crate_path=""
-  __main__bins_list=0
+  parse_args "$@"
+  shift "$__parse_args__consumed"
 
-  # Flags are consumed here; --bin / --bins names accumulate as a struct array;
-  # everything after -- stays in the positional parameters as the cargo
-  # zigbuild pass-through argv.
+  validate_args \
+    "$__parse_args__bin_sources" \
+    "$__parse_args__version" \
+    "$__parse_args__bins_list"
+
+  __main__start="$PWD"
+  __main__outdir="$(resolve_outdir "$__parse_args__outdir")"
+  if [ "$__parse_args__bins_list" -eq 1 ] && [ "$(@len "$__parse_args__bin_names")" -eq 0 ]; then
+    exit 0
+  fi
+
+  enter_crate_path "$__parse_args__crate_path" "$__main__start"
+
+  __main__first="$(@first "$__parse_args__bin_names")"
+  __main__primary_name="$(@unwrap "$__main__first")"
+
+  build_all \
+    "$__parse_args__bin_names" \
+    "$__main__primary_name" \
+    "$__parse_args__version" \
+    "$__main__outdir" \
+    "$@"
+
+  artifact_argv \
+    "$__build_all__artifacts_json" \
+    tarball_save_artifacts \
+    "$__main__outdir"
+  log "wrote ${__main__outdir}/artifacts.json"
+}
+
+: <<'DOC'
+Parse the action argv: flags are consumed, --bin/--bins names accumulate with
+the input each came from, and -- stops the loop so everything after it is
+left for cargo zigbuild. POSIX sh has no arrays to return one, so the parsed
+state lands in __parse_args__* globals:
+
+  __parse_args__bin_names    The binary names, in argv order (struct array)
+  __parse_args__bin_sources  One {name, input} entry per name, for
+                             validate_args to report against (struct array)
+  __parse_args__version      The --version value ("" when absent)
+  __parse_args__outdir       The --outdir value (defaults to ./dist)
+  __parse_args__crate_path   The --crate-path value ("" when absent)
+  __parse_args__bins_list    1 when --bins was passed, 0 otherwise
+  __parse_args__consumed     Arguments consumed; the caller shifts this many
+                             to stand on the cargo zigbuild pass-through argv
+DOC
+parse_args() {
+  __parse_args__bin_names="$(@arr)"
+  __parse_args__bin_sources="$(@arr)"
+  __parse_args__version=""
+  __parse_args__outdir="./dist"
+  __parse_args__crate_path=""
+  __parse_args__bins_list=0
+  __parse_args__total="$#"
+
   while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help) log "$USAGE"; exit 0 ;;
       --bin)
-        __main__bin_names="$(@push "$__main__bin_names" "$(@wrap "$2")")"
-        __main__bin_sources="$(@push "$__main__bin_sources" "$(bin_source "$2" "--bin $2")")"
+        __parse_args__bin_names="$(@push "$__parse_args__bin_names" "$(@wrap "$2")")"
+        __parse_args__bin_sources="$(@push "$__parse_args__bin_sources" "$(bin_source "$2" "--bin $2")")"
         shift
         ;;
       --bins)
-        __main__bins_list=1
-        __main__added="$(append_bin_names "$2" "$(@arr)")"
-        __main__bin_names="$(@concat "$__main__bin_names" "$__main__added")"
-        __main__bin_sources="$(append_bin_sources "$__main__bin_sources" "$__main__added" "--bins \"$2\"")"
+        __parse_args__bins_list=1
+        __parse_args__added="$(append_bin_names "$2" "$(@arr)")"
+        __parse_args__bin_names="$(@concat "$__parse_args__bin_names" "$__parse_args__added")"
+        __parse_args__bin_sources="$(append_bin_sources "$__parse_args__bin_sources" "$__parse_args__added" "--bins \"$2\"")"
         shift
         ;;
-      --version) __main__version="$2"; shift ;;
-      --outdir) __main__outdir="$2"; shift ;;
-      --crate-path) __main__crate_path="$2"; shift ;;
+      --version) __parse_args__version="$2"; shift ;;
+      --outdir) __parse_args__outdir="$2"; shift ;;
+      --crate-path) __parse_args__crate_path="$2"; shift ;;
       --) shift; break ;;
       -*)
         error "Unknown option: $1"
@@ -183,44 +231,71 @@ main() {
     shift
   done
 
-  validate_args "$__main__bin_sources" "$__main__version" "$__main__bins_list"
-
-  __main__start="$PWD"
-  __main__outdir="$(resolve_outdir "$__main__outdir")"
-  if [ "$__main__bins_list" -eq 1 ] && [ "$(@len "$__main__bin_names")" -eq 0 ]; then
-    exit 0
-  fi
-
-  enter_crate_path "$__main__crate_path" "$__main__start"
-
-  __main__primary_name="$(@unwrap "$(@first "$__main__bin_names")")"
-  __main__triples="$(xplat_build_triples)"
-
-  __main__build_dir="$(mktemp -d)"
-
-  @foreach __build_release__build_one "$__main__bin_names" \
-    "$__main__triples" "$__main__build_dir" "$@"
-
-  __main__artifacts_json="$(tarball_create_all "$__main__build_dir" "$__main__primary_name" "$__main__version" "$__main__outdir")"
-
-  rm -rf "$__main__build_dir"
-
-  # Rebuild the artifact argv from the JSON array via an IFS-newline split
-  # (candidate for a future structs @-verb; see !83 discussion).
-  __main__artifact_list="$(@get "$__main__artifacts_json" '.[]')"
-  set -f
-  IFS="$__build_release__NL"
-  # shellcheck disable=SC2086
-  set -- $__main__artifact_list
-  unset IFS
-  set +f
-
-  tarball_save_artifacts "$__main__outdir" "$@"
-  log "wrote ${__main__outdir}/artifacts.json"
+  __parse_args__consumed=$((__parse_args__total - $#))
 }
 
-# @foreach callback: builds, strips, and stages one binary across all
-# triples; trailing args are the cargo zigbuild pass-through flags.
+: <<'DOC'
+Build every binary across all configured target triples in a scratch
+directory, bundle the staged results into tarballs in the outdir, and leave
+the artifacts JSON array in __build_all__artifacts_json -- the result rides
+a global because stdout belongs to the build tools while cargo runs.
+
+args:
+  $1  The binary names (struct array)
+  $2  The primary binary name; the tarballs take it
+  $3  The release version
+  $4  The output directory (absolute)
+
+Arguments past the fourth are forwarded to cargo zigbuild.
+DOC
+build_all() {
+  __build_all__bin_names="$1"
+  __build_all__primary_name="$2"
+  __build_all__version="$3"
+  __build_all__outdir="$4"
+  shift 4
+
+  __build_all__triples="$(xplat_build_triples)"
+  __build_all__build_dir="$(mktemp -d)"
+
+  @foreach __build_release__build_one "$__build_all__bin_names" \
+    "$__build_all__triples" "$__build_all__build_dir" "$@"
+
+  __build_all__artifacts_json="$(tarball_create_all \
+    "$__build_all__build_dir" \
+    "$__build_all__primary_name" \
+    "$__build_all__version" \
+    "$__build_all__outdir"
+  )"
+
+  rm -rf "$__build_all__build_dir"
+}
+
+: <<'DOC'
+Run the command in $2... once, with one trailing argument per artifact path
+in the JSON array $1.
+
+  artifact_argv '["a.tar.gz","b.tar.gz"]' tarball_save_artifacts ./dist
+    ->  tarball_save_artifacts ./dist a.tar.gz b.tar.gz
+DOC
+artifact_argv() {
+  __artifact_argv__lines="$(@join "$1" "$__build_release__NL")"
+  shift
+
+  while IFS= read -r __artifact_argv__path; do
+    [ -n "$__artifact_argv__path" ] || continue
+    set -- "$@" "$__artifact_argv__path"
+  done <<EOF
+$__artifact_argv__lines
+EOF
+
+  "$@"
+}
+
+: <<'DOC'
+@foreach callback: build, strip, and stage one binary across all triples;
+trailing args are the cargo zigbuild pass-through flags.
+DOC
 __build_release__build_one() {
   __build_release__build_one__bin_name="$(@unwrap "$1")"
   __build_release__build_one__triples="$2"
