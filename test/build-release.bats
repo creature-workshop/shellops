@@ -1,0 +1,194 @@
+#!/usr/bin/env bats
+
+# Covers action rust build-release's CLI contract: exactly which characters
+# separate --bins names and which do not, how --bin and --bins accumulate and
+# which name the tarball takes, and the outdir / crate-path handling.
+
+setup() {
+  load helpers/json_setup.bash
+  source "$SHELLOPS_DIR/actions/rust/build-release"
+  TMP="$(mktemp -d)"
+}
+
+teardown() {
+  rm -rf "$TMP"
+}
+
+: <<'DOC'
+Print the names append_bin_names parses out of $1, joined with "|".
+
+The separator is a character no case below feeds in, so one name containing a
+comma reads differently from two names split on one.
+
+  names_from "api worker"   ->  api|worker
+  names_from "api,worker"   ->  api,worker
+DOC
+names_from() {
+  @join "$(append_bin_names "$1" "$(@arr)")" '|'
+}
+
+: <<'DOC'
+Print one "BIN:<name>" line per binary main would build, in build order,
+followed by "TARBALL:<name>" for the name the tarball takes.
+
+The triple lookup, per-binary build and packaging calls are stubbed, so this
+exercises the flag loop without invoking cargo.
+
+  parsed_bins --bin api --bins worker  ->  BIN:api BIN:worker TARBALL:api
+DOC
+parsed_bins() {
+  bash -c '
+    . "$SHELLOPS_DIR/actions/rust/build-release"
+    xplat_build_triples() { echo "x86_64-unknown-linux-gnu"; }
+    __build_release__build_one() { printf "BIN:%s\n" "$(@unwrap "$1")" >&2; }
+    tarball_create_all() { printf "TARBALL:%s\n" "$2" >&2; @arr; }
+    tarball_save_artifacts() { :; }
+    main "$@"
+  ' _ --version 1.0.0 --outdir "$TMP/out" "$@" 2>&1 \
+    | grep -E '^(BIN|TARBALL):' \
+    | tr '\n' ' ' \
+    | sed 's/ $//'
+}
+
+# --- separators: every one of these splits into two names -------------------
+
+@test "--bins: a space separates names" {
+  [ "$(names_from "api worker")" = "api|worker" ]
+}
+
+@test "--bins: a run of spaces separates names once" {
+  [ "$(names_from "api    worker")" = "api|worker" ]
+}
+
+@test "--bins: a tab separates names" {
+  [ "$(names_from "$(printf 'api\tworker')")" = "api|worker" ]
+}
+
+@test "--bins: a newline separates names" {
+  [ "$(names_from "$(printf 'api\nworker')")" = "api|worker" ]
+}
+
+@test "--bins: a carriage return separates names" {
+  [ "$(names_from "$(printf 'api\rworker')")" = "api|worker" ]
+}
+
+@test "--bins: a CRLF separates names, so Windows-authored YAML splits" {
+  [ "$(names_from "$(printf 'api\r\nworker')")" = "api|worker" ]
+}
+
+@test "--bins: a form feed separates names" {
+  [ "$(names_from "$(printf 'api\fworker')")" = "api|worker" ]
+}
+
+@test "--bins: a vertical tab separates names" {
+  [ "$(names_from "$(printf 'api\vworker')")" = "api|worker" ]
+}
+
+@test "--bins: a non-breaking space separates names like an ASCII one" {
+  [ "$(names_from "$(printf 'api\302\240worker')")" = "api|worker" ]
+}
+
+@test "--bins: leading and trailing whitespace yields no empty name" {
+  [ "$(names_from "   api worker   ")" = "api|worker" ]
+}
+
+# --- non-separators: every one of these stays part of the name --------------
+
+@test "--bins: a comma does not separate, so the pair is one name" {
+  [ "$(names_from "api,worker")" = "api,worker" ]
+}
+
+@test "--bins: a comma then a space leaves the comma stuck to the first name" {
+  [ "$(names_from "api, worker")" = "api,|worker" ]
+}
+
+@test "--bins: a colon does not separate" {
+  [ "$(names_from "api:worker")" = "api:worker" ]
+}
+
+@test "--bins: a semicolon does not separate" {
+  [ "$(names_from "api;worker")" = "api;worker" ]
+}
+
+# --- empty, whitespace-only, single -----------------------------------------
+
+@test "--bins: an empty string yields no names" {
+  [ "$(@len "$(append_bin_names "" "$(@arr)")")" -eq 0 ]
+}
+
+@test "--bins: a whitespace-only string yields no names" {
+  [ "$(@len "$(append_bin_names "$(printf ' \t\n ')" "$(@arr)")")" -eq 0 ]
+}
+
+@test "--bins: a lone name yields exactly that name" {
+  [ "$(names_from "api")" = "api" ]
+}
+
+@test "append_bin_names: appends onto a non-empty array" {
+  run append_bin_names "worker cron" "$(append_bin_names api "$(@arr)")"
+  assert_success
+  [ "$(@join "$output" '|')" = "api|worker|cron" ]
+}
+
+# --- how --bin and --bins accumulate ----------------------------------------
+
+@test "--bin: repeats accumulate in argv order, first is the tarball name" {
+  [ "$(parsed_bins --bin api --bin worker --bin cron)" \
+    = "BIN:api BIN:worker BIN:cron TARBALL:api" ]
+}
+
+@test "--bins: repeats accumulate in argv order" {
+  [ "$(parsed_bins --bins api --bins worker)" \
+    = "BIN:api BIN:worker TARBALL:api" ]
+}
+
+@test "--bin before --bins: names accumulate in argv order" {
+  [ "$(parsed_bins --bin api --bins "worker cron")" \
+    = "BIN:api BIN:worker BIN:cron TARBALL:api" ]
+}
+
+@test "--bins before --bin: the tarball takes the first --bins name" {
+  [ "$(parsed_bins --bins "worker cron" --bin api)" \
+    = "BIN:worker BIN:cron BIN:api TARBALL:worker" ]
+}
+
+# --- outdir, crate path, validation -----------------------------------------
+
+@test "resolve_outdir: creates a relative path under cwd" {
+  output="$(cd "$TMP" && resolve_outdir ./dist)"
+  [ "$output" = "$TMP/dist" ]
+  [ -d "$TMP/dist" ]
+}
+
+@test "build-release: --bins empty creates outdir and exits 0" {
+  run env -C "$TMP" bash "$SHELLOPS_DIR/actions/rust/build-release" \
+    --bins "" \
+    --version 1.0.0 \
+    --outdir ./dist
+  assert_success
+  [ -d "$TMP/dist" ]
+}
+
+@test "build-release: empty --bins still requires --version" {
+  run bash "$SHELLOPS_DIR/actions/rust/build-release" --bins ""
+  assert_failure
+  assert_output --partial "--version is required"
+}
+
+@test "build-release: missing --bin errors" {
+  run bash "$SHELLOPS_DIR/actions/rust/build-release" --version 1.0.0
+  assert_failure
+  assert_output --partial "--bin is required"
+}
+
+@test "build-release: --crate-path leaves a relative outdir at the start cwd" {
+  mkdir -p "$TMP/crate"
+  run env -C "$TMP" bash "$SHELLOPS_DIR/actions/rust/build-release" \
+    --bins "" \
+    --version 1.0.0 \
+    --outdir ./dist \
+    --crate-path crate
+  assert_success
+  [ -d "$TMP/dist" ]
+  [ ! -d "$TMP/crate/dist" ]
+}

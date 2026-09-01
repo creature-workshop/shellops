@@ -399,7 +399,8 @@
           "test/cargo-sync-version-flag-values.bats",
           "test/cargo-sync-version-manifest.bats",
           "test/cargo-sync-version-write-only.bats",
-          "test/cargo-sync-version-push.bats"
+          "test/cargo-sync-version-push.bats",
+          "test/build-release.bats"
         ]
       }
     },
