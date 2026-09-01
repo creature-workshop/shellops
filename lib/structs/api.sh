@@ -58,7 +58,7 @@ if [ -z "${__structs__BACKEND:-}" ]; then
   fi
 fi
 
-. "$__structs__DIR/backend_awk.sh"
+. "$__structs__DIR/awk/backend.sh"
 
 :<<'DOC'
 Under the awk backend, jq itself is shadowed by a function that refuses, so

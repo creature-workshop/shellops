@@ -19,8 +19,6 @@ teardown() {
   [ "$__structs__BACKEND" = awk ]
 }
 
-# construction and access
-
 @test "obj/get: builds and reads back, with number lexemes kept" {
   __o="$(@obj '.name' jq '.version' 1.60)"
   [ "$__o" = '{"name":"jq","version":1.60}' ]
@@ -50,8 +48,6 @@ teardown() {
   __a="$(@push "$__a" "$(@wrap two)")"
   [ "$__a" = '["one","two"]' ]
 }
-
-# interrogation
 
 @test "len: arrays by element, objects by key, strings by character, null 0" {
   [ "$(@len '[1,2,3]')" -eq 3 ]
@@ -92,8 +88,6 @@ teardown() {
   [ "$(@get "$__s" '.k')" = "$(printf 'a\tb\nc')" ]
 }
 
-# the shell HOFs ride the backend
-
 @test "foreach/reduce: callbacks see each element" {
   __append() { @push "$1" "$2"; }
   [ "$(@reduce __append '["a","b"]' '[]')" = '["a","b"]' ]
@@ -104,15 +98,11 @@ teardown() {
   [ "$(@find __is_b '["a","b","c"]')" = '"b"' ]
 }
 
-# what the backend refuses
-
 @test "a jq-expression verb refuses loudly instead of guessing" {
   run @filter '[1,2]' '. > 1'
   assert_failure
   assert_output --partial "needs the jq backend"
 }
-
-# parity: the same program, both backends
 
 # Byte parity cannot hold -- jq's @set pretty-prints where awk stays compact
 # -- so the program's ANSWERS are compared, never its serialized documents.
@@ -129,8 +119,6 @@ teardown() {
   [ -n "$__awk_out" ]
   [ "$__awk_out" = "$__jq_out" ]
 }
-
-# the point of it all
 
 : <<'DOC'
 Writes one executable stub named $2 into the bare machine at $1, with $3 as
