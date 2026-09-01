@@ -99,9 +99,20 @@ teardown() {
 }
 
 @test "a jq-expression verb refuses loudly instead of guessing" {
-  run @filter '[1,2]' '. > 1'
-  assert_failure
+  run -127 @filter '[1,2]' '. > 1'
   assert_output --partial "needs the jq backend"
+}
+
+# The two serialization contracts lib/structs/awk/serialize.awk documents:
+# one compact line, number lexemes verbatim. jq canonicalizes lexemes
+# differently across versions, so this pin lives here, where jq is not
+# involved, rather than in the differential suite.
+@test "obj/get: a number lexeme stays verbatim through compact build and read" {
+  __doc="$(@obj '.name' jq '.version' 1.60)"
+  assert_equal "$__doc" '{"name":"jq","version":1.60}'
+  run @get "$__doc" '.version'
+  assert_success
+  assert_output '1.60'
 }
 
 : <<'DOC'

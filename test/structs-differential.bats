@@ -95,8 +95,14 @@ differential() {
   differential value '@obj ".name" jq ".version" 1.60'
 }
 
-@test "obj/get: a number lexeme survives build and read, bytewise" {
-  differential raw 'o="$(@obj ".version" 1.60)"; @get "$o" ".version"'
+# Lexeme keeping cannot be a differential case: jq 1.6 canonicalizes
+# number lexemes on output (1.60 prints as 1.6) where later jq keeps
+# them, so the reference answer depends on which jq is installed. The
+# verbatim-lexeme contract is the awk backend's alone and is pinned in
+# test/structs-awk-backend.bats; this number is one every jq prints
+# back unchanged.
+@test "obj/get: a canonical number survives build and read, bytewise" {
+  differential raw 'o="$(@obj ".version" 1.5)"; @get "$o" ".version"'
 }
 
 @test "get: a string field answers as raw text" {
