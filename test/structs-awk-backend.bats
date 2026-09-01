@@ -170,7 +170,9 @@ bare_machine() {
   bare_machine "$TMP/bare"
   PATH="$TMP/bare" command -v jq >/dev/null && skip "host jq outside /usr/bin and /bin"
 
-  PROJ="$SHELLOPS_DIR" PATH="$TMP/bare" run "$SHELLOPS_DIR/cli/install" --check jq
+  # env -u: the suite's STRUCTS_BACKEND export must not leak in, or the
+  # child skips real backend detection and the test proves nothing.
+  PROJ="$SHELLOPS_DIR" PATH="$TMP/bare" run env -u STRUCTS_BACKEND "$SHELLOPS_DIR/cli/install" --check jq
   assert_success
   assert_output --partial "jq"
   assert_output --partial "1.6"
@@ -180,7 +182,7 @@ bare_machine() {
   bare_machine "$TMP/bare"
   PATH="$TMP/bare" command -v jq >/dev/null && skip "host jq outside /usr/bin and /bin"
 
-  PROJ="$SHELLOPS_DIR" PATH="$TMP/bare" run "$SHELLOPS_DIR/cli/install" jq
+  PROJ="$SHELLOPS_DIR" PATH="$TMP/bare" run env -u STRUCTS_BACKEND "$SHELLOPS_DIR/cli/install" jq
   assert_success
   run cat "$TMP/bare/calls"
   assert_output --partial "update"

@@ -44,12 +44,18 @@ The active backend: jq when installed, the awk engine when not, so ops
 install can run before jq exists and install it. STRUCTS_BACKEND overrides
 either way; tests pin it, nothing else should.
 DOC
-if [ -n "${STRUCTS_BACKEND:-}" ]; then
-  __structs__BACKEND="$STRUCTS_BACKEND"
-elif command -v jq >/dev/null 2>&1; then
-  __structs__BACKEND="jq"
-else
-  __structs__BACKEND="awk"
+# Chosen once, and sticky: this file is sourced more than once per process
+# (.envrc and imports both reach it), and a later pass must not re-detect --
+# under the awk backend, `command -v jq` would find the shadow function below
+# and flip the backend onto an engine that is deliberately not there.
+if [ -z "${__structs__BACKEND:-}" ]; then
+  if [ -n "${STRUCTS_BACKEND:-}" ]; then
+    __structs__BACKEND="$STRUCTS_BACKEND"
+  elif command -v jq >/dev/null 2>&1; then
+    __structs__BACKEND="jq"
+  else
+    __structs__BACKEND="awk"
+  fi
 fi
 
 . "$__structs__DIR/backend_awk.sh"
