@@ -436,7 +436,7 @@ __testing_dispatch__plan_scoped() {
   __testing_dispatch__scoped__selected="$(__testing_dispatch__resolve_selected "$1" "$2" "$3")"
 
   if ! @is_valid "$__testing_dispatch__scoped__selected"; then
-    fatal "testing/dispatch: resolving tests for areas $3 produced no selection. Refusing to run nothing and call it a pass."
+    fatal "testing/dispatch: resolving tests for areas $3 produced no selection. This run will be treated as failed to protect from running nothing and passing silently."
     return 1
   fi
 

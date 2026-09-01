@@ -21,8 +21,7 @@
   needs: []
   allow_failure: false
   before_script:
-    - apt-get update -qq
-    - apt-get install -y --no-install-recommends jq sudo > /dev/null
+    - ./.scripts/bootstrap-jq
     - ./cli/install git ca-certificates curl
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
   script:

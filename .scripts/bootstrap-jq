@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+: <<'DOC'
+Bring jq up to the version ops.lock pins, starting from a machine without one.
+
+cli/install owns every other package's version but cannot install jq: it is
+shell that reaches for structs, and structs is jq. So apt supplies a jq here,
+and cli/install then replaces it with the pinned one. The hard-coded apt is
+the flaw OPS-430 tracks; until that lands this is the only bootstrap there is.
+DOC
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+export SHELLOPS_DIR="$SCRIPT_DIR/.."
+export PROJ="${PROJ:-$SHELLOPS_DIR}"
+
+apt-get update -qq
+apt-get install -y --no-install-recommends jq sudo > /dev/null
+
+exec "$SHELLOPS_DIR/cli/install" jq
