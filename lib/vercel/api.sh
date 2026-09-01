@@ -2,7 +2,7 @@
 import \
   "$SHELLOPS_DIR/lib/env/api.sh" \
   "$SHELLOPS_DIR/lib/fingerprint/api.sh" \
-  "$SHELLOPS_DIR/lib/http/api.sh" \
+  "$SHELLOPS_DIR/lib/node/api.sh" \
   "$SHELLOPS_DIR/lib/self/api.sh"
 
 : <<'DOC'
@@ -20,12 +20,13 @@ fingerprint_secret VERCEL_TOKEN
 fingerprint_input VERCEL_ORG_ID
 fingerprint_input VERCEL_PROJECT_ID
 
-VERCEL_REGISTRY_BASE_URL="https://registry.npmjs.org/vercel/-"
-
 : <<'DOC'
-Downloads the pinned CLI tarball from the npm registry (no npm in the
-install path) and shims `vercel` onto PATH, persistently via lib/self.
-The shim runs on whatever node PATH carries; installing needs no Node.
+Installs the pinned CLI under the CLI home and shims `vercel` onto
+PATH, persistently via lib/self. Node's bundled npm materializes the
+CLI's dependency tree (the package declares dozens of unbundled runtime
+deps, so a bare tarball cannot run), prefix-scoped under the CLI home —
+nothing global, nothing on PATH beyond the shim. The ecosystem's own
+resolver for the ecosystem's tree, the way cargo is for a crate.
 
 usage: vercel_install_cli "59.10.0"
 DOC
@@ -39,10 +40,14 @@ vercel_install_cli() {
     return
   fi
 
-  __vercel_install_cli__url="${VERCEL_REGISTRY_BASE_URL}/vercel-${__vercel_install_cli__version}.tgz"
-
-  log "downloading vercel CLI ${__vercel_install_cli__version} from ${__vercel_install_cli__url}"
-  __vercel__download_and_extract "$__vercel_install_cli__url" "$__vercel_install_cli__dir"
+  node_assert_npm || return 1
+  log "installing vercel CLI ${__vercel_install_cli__version}"
+  mkdir -p "$__vercel_install_cli__dir"
+  npm install \
+    --prefix "$__vercel_install_cli__dir" \
+    --no-fund \
+    --no-audit \
+    "vercel@${__vercel_install_cli__version}"
   __vercel__write_shim "$__vercel_install_cli__dir"
   __vercel__export_cli_env "$__vercel_install_cli__dir"
   log "vercel CLI ready at $__vercel_install_cli__dir/bin/vercel"
@@ -68,26 +73,15 @@ __vercel__cli_home() {
   echo "${VERCEL_CLI_HOME:-${HOME}/.vercel-cli}"
 }
 
-__vercel__download_and_extract() {
-  mkdir -p "$2"
-  __vercel__download_and_extract__tmpfile="$(mktemp)"
-
-  if ! http_download "$1" "$__vercel__download_and_extract__tmpfile"; then
-    return 1
-  fi
-
-  tar -xzf "$__vercel__download_and_extract__tmpfile" -C "$2"
-  rm -f "$__vercel__download_and_extract__tmpfile"
-}
-
 : <<'DOC'
-Writes the `vercel` shim into the install dir's bin. The npm tarball's
-bin entry is dist/vc.js inside its package/ root; the shim execs it
-through whatever node is on PATH.
+Writes the `vercel` shim into the install dir's bin. The package's bin
+entry is dist/vc.js; the shim execs it through whatever node is on
+PATH, and only the shim's dir goes on PATH — not node_modules/.bin
+with every dependency's binaries.
 DOC
 __vercel__write_shim() {
   mkdir -p "$1/bin"
-  printf '#!/bin/sh\nexec node "%s/package/dist/vc.js" "$@"\n' "$1" \
+  printf '#!/bin/sh\nexec node "%s/node_modules/vercel/dist/vc.js" "$@"\n' "$1" \
     > "$1/bin/vercel"
   chmod +x "$1/bin/vercel"
 }

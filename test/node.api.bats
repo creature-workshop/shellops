@@ -225,3 +225,13 @@ setup() {
   assert_output --partial "fnm is not installed"
   assert_output --partial "shell/ops install fnm"
 }
+
+@test "assert_npm: fails with a node hint when missing" {
+  function command() { return 1; }
+  export -f command
+
+  run node_assert_npm
+  assert_failure
+  assert_output --partial "npm is not installed"
+  assert_output --partial "shell/ops install node"
+}
