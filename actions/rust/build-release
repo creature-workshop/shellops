@@ -2,6 +2,7 @@
 # shellcheck disable=SC2119  # bare @arr is the structs empty constructor
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
+import "$SHELLOPS_DIR/lib/cargo/api.sh"
 import "$SHELLOPS_DIR/lib/xplat/api.sh"
 import "$SHELLOPS_DIR/lib/zigbuild/api.sh"
 import "$SHELLOPS_DIR/lib/tarball/api.sh"
@@ -18,8 +19,9 @@ Usage: action rust build-release --bin <name> [--bin <name2> ...] --version <ver
 Options:
   --bin <name>         Binary to build and package. Repeatable; first is the tarball name.
   --bins <names>       Whitespace-separated binary names ("api worker"). Only
-                       whitespace separates names. Empty skips the build.
-                       Names use only letters, digits, - and _.
+                       ASCII whitespace separates names. Empty skips the build.
+                       Names use only letters, digits, - and _, and do not
+                       start with -.
   --version <ver>      Release version for tarball naming (required).
   --outdir <dir>       Output directory for tarballs. Defaults to ./dist.
   --crate-path <dir>   Directory to run the build from. Defaults to the current directory.
@@ -29,41 +31,22 @@ Everything after -- is forwarded to cargo zigbuild (e.g. --no-default-features).
 EOF
 )"
 
-__build_release__NL="
-"
-
-__build_release__BIN_NAMES="$SHELLOPS_DIR/actions/rust/bin_names.jq"
-
 : <<'DOC'
-Append the binary names in $1 onto the struct array $2. Any run of whitespace
-separates two names -- space, tab, newline, carriage return, form feed, vertical
-tab, and Unicode spaces such as U+00A0 -- so leading, trailing and repeated
-separators yield no empty name. Nothing else separates them: a comma- or
-colon-delimited list arrives as a single name.
+Append the binary names in $1 onto the struct array $2. Any run of ASCII
+whitespace separates two names -- space, tab, newline, carriage return, form
+feed, vertical tab -- so leading, trailing and repeated separators yield no
+empty name. Nothing else separates them: a comma-delimited list, or names
+joined by a Unicode space such as U+00A0, arrive as a single name for
+validation to reject.
 
   append_bin_names "foo bar" '[]'      ->  ["foo","bar"]
   append_bin_names "  foo  bar " '[]'  ->  ["foo","bar"]
   append_bin_names "foo,bar" '[]'      ->  ["foo,bar"]
 DOC
 append_bin_names() {
-  @concat \
-    "$2" \
-    "$(@jq "$__build_release__BIN_NAMES" "$1" -R -s)"
-}
-
-: <<'DOC'
-Print true when $1 is a name cargo accepts for a binary -- letters, digits,
-hyphen and underscore only -- and false otherwise.
-
-  bin_name_is_valid api-v2      ->  true
-  bin_name_is_valid api,worker  ->  false
-DOC
-bin_name_is_valid() {
-  if printf '%s\n' "$1" | grep -qE '^[A-Za-z0-9_-]+$'; then
-    printf 'true\n'
-  else
-    printf 'false\n'
-  fi
+  __append_bin_names__spaced="$(printf '%s' "$1" | tr '\t\n\r\f\v' '     ')"
+  __append_bin_names__added="$(@split "$__append_bin_names__spaced" ' ')"
+  @concat "$2" "$__append_bin_names__added"
 }
 
 : <<'DOC'
@@ -76,8 +59,8 @@ whitespace alone -- and false otherwise.
 DOC
 bin_name_looks_like_list() {
   case "$1" in
-    *[',;:']*) printf 'true\n' ;;
-    *) printf 'false\n' ;;
+    *[',;:']*) @true ;;
+    *) @false ;;
   esac
 }
 
@@ -157,6 +140,7 @@ main() {
   __main__start="$PWD"
   __main__outdir="$(resolve_outdir "$__parse_args__outdir")"
   if [ "$__parse_args__bins_list" -eq 1 ] && [ "$(@len "$__parse_args__bin_names")" -eq 0 ]; then
+    log "--bins is empty: nothing to build"
     exit 0
   fi
 
@@ -172,10 +156,10 @@ main() {
     "$__main__outdir" \
     "$@"
 
-  artifact_argv \
-    "$__build_all__artifacts_json" \
+  @apply \
     tarball_save_artifacts \
-    "$__main__outdir"
+    "$__main__outdir" \
+    "$__build_all__artifacts_json"
   log "wrote ${__main__outdir}/artifacts.json"
 }
 
@@ -258,8 +242,11 @@ build_all() {
   __build_all__triples="$(xplat_build_triples)"
   __build_all__build_dir="$(mktemp -d)"
 
-  @foreach __build_release__build_one "$__build_all__bin_names" \
-    "$__build_all__triples" "$__build_all__build_dir" "$@"
+  @foreach __build_release__build_one \
+    "$__build_all__bin_names" \
+    "$__build_all__triples" \
+    "$__build_all__build_dir" \
+    "$@"
 
   __build_all__artifacts_json="$(tarball_create_all \
     "$__build_all__build_dir" \
@@ -269,27 +256,6 @@ build_all() {
   )"
 
   rm -rf "$__build_all__build_dir"
-}
-
-: <<'DOC'
-Run the command in $2... once, with one trailing argument per artifact path
-in the JSON array $1.
-
-  artifact_argv '["a.tar.gz","b.tar.gz"]' tarball_save_artifacts ./dist
-    ->  tarball_save_artifacts ./dist a.tar.gz b.tar.gz
-DOC
-artifact_argv() {
-  __artifact_argv__lines="$(@join "$1" "$__build_release__NL")"
-  shift
-
-  while IFS= read -r __artifact_argv__path; do
-    [ -n "$__artifact_argv__path" ] || continue
-    set -- "$@" "$__artifact_argv__path"
-  done <<EOF
-$__artifact_argv__lines
-EOF
-
-  "$@"
 }
 
 : <<'DOC'
@@ -345,13 +311,13 @@ form --bins expects.
 DOC
 __build_release__reject_bad_name() {
   __build_release__reject_bad_name__name="$(@get "$1" '.name')"
-  if [ "$(bin_name_is_valid "$__build_release__reject_bad_name__name")" = true ]; then
+  if @is_true "$(cargo_bin_name_is_valid "$__build_release__reject_bad_name__name")"; then
     return 0
   fi
 
   __build_release__reject_bad_name__input="$(@get "$1" '.input')"
-  error "invalid binary name '${__build_release__reject_bad_name__name}' (from ${__build_release__reject_bad_name__input}): binary names use only letters, digits, - and _"
-  if [ "$(bin_name_looks_like_list "$__build_release__reject_bad_name__name")" = true ]; then
+  error "invalid binary name '${__build_release__reject_bad_name__name}' (from ${__build_release__reject_bad_name__input}): binary names use only letters, digits, - and _, and do not start with -"
+  if @is_true "$(bin_name_looks_like_list "$__build_release__reject_bad_name__name")"; then
     hint 'whitespace separates binary names: --bins "api worker"'
   fi
   exit 1

@@ -15,6 +15,23 @@ DOC
 # The file cargo steers a crate by; paths into a crate default to it.
 CARGO_MANIFEST_FILE='Cargo.toml'
 
+: <<'DOC'
+Print true when $1 is a name cargo accepts for a binary target -- letters,
+digits, hyphen and underscore only -- and false otherwise. The whole value is
+judged at once, so a name with an embedded newline is rejected rather than
+matched line by line. A leading hyphen is rejected too: cargo would read such
+a name as a flag, not a target.
+
+  cargo_bin_name_is_valid api-v2  ->  true
+  cargo_bin_name_is_valid -api    ->  false
+DOC
+cargo_bin_name_is_valid() {
+  case "$1" in
+    '' | -* | *[!A-Za-z0-9_-]*) @false ;;
+    *) @true ;;
+  esac
+}
+
 # ── Workspace introspection (via cargo metadata) ─────────────────────
 
 : <<'DOC'
