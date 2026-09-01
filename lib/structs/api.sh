@@ -601,7 +601,7 @@ DOC
     __structs__push__i=$((__structs__push__i + 1))
   done
 
-  printf '%s\n' "$__structs__push__json" | jq "$@" "$__structs__push__filter"
+  printf '%s\n' "$__structs__push__json" | jq -c "$@" "$__structs__push__filter"
 }
 
 :<<'DOC'
