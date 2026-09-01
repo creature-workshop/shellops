@@ -152,3 +152,15 @@ setup() {
   run vercel_install_cli
   assert_failure
 }
+
+@test "preview_url: picks the last https line out of mixed output" {
+  run vercel_preview_url "$(printf 'Building...\nhttps://old.vercel.app\ndone\nhttps://site-abc123.vercel.app')"
+  assert_success
+  assert_output "https://site-abc123.vercel.app"
+}
+
+@test "preview_url: prints nothing when the output carries no URL" {
+  run vercel_preview_url "$(printf 'Building...\nerror: nope')"
+  assert_success
+  assert_output ""
+}

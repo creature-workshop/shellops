@@ -43,5 +43,6 @@ esac
 # Resolved once; the selection can't change mid-run.
 __deployment_api__TARGET="$(deployment_selected)"
 
-deployment_preview()    { "${__deployment_api__TARGET}_preview" "$@"; }
-deployment_production() { "${__deployment_api__TARGET}_production" "$@"; }
+deployment_preview()     { "${__deployment_api__TARGET}_preview" "$@"; }
+deployment_production()  { "${__deployment_api__TARGET}_production" "$@"; }
+deployment_preview_url() { "${__deployment_api__TARGET}_preview_url" "$@"; }

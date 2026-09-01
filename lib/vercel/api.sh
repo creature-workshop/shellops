@@ -162,3 +162,17 @@ vercel_production() {
     vercel deploy --prebuilt --prod --token "$VERCEL_TOKEN"
   )
 }
+
+: <<'DOC'
+Prints the deployment URL out of a deploy's captured output: the last
+https line, which is how the CLI reports the deployment it created.
+Prints nothing when no such line exists.
+
+usage: vercel_preview_url "$output"
+DOC
+vercel_preview_url() {
+  printf '%s\n' "$1" \
+    | grep -E '^https://' \
+    | tail -n 1 \
+    || true
+}
