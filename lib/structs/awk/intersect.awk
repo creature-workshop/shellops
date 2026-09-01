@@ -1,24 +1,23 @@
-# Elements of the input array also present in the $SP_B array, input order,
-# compared by their serialized form.
-{ J_BUF = J_BUF $0 "\n" }
-END {
-  root = json_doc()
+# Elements of the input array also present in the $SP_B array, input order
+# kept. Elements count as the same when their serialized JSON matches.
 
-  J_POS = 1
-  b = json_must(json_parse(ENVIRON["SP_B"]))
-  for (i = 1; i <= J_N[b]; i++) {
-    wanted[json_serialize(J_CHILD[b, i])] = 1
-  }
-
-  out = "["
-  sep = ""
-  for (i = 1; i <= J_N[root]; i++) {
-    element = json_serialize(J_CHILD[root, i])
-    if (element in wanted) {
-      out = out sep element
-      sep = ","
+# The kept elements serialized and comma-joined -- the inside of the
+# answer. wanted[] holds the serialized elements of $SP_B.
+function intersect_emit(root, wanted, __out, __sep, __i, __element) {
+  __out = ""
+  __sep = ""
+  for (__i = 1; __i <= J_N[root]; __i++) {
+    __element = json_serialize(J_CHILD[root, __i])
+    if (__element in wanted) {
+      __out = __out __sep __element
+      __sep = ","
     }
   }
+  return __out
+}
 
-  print out "]"
+{ J_BUF = J_BUF $0 "\n" }
+END {
+  json_element_set(json_env_doc("SP_B"), wanted)
+  print "[" intersect_emit(json_doc(), wanted) "]"
 }

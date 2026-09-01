@@ -16,6 +16,16 @@ Values re-parse identically either way.
 DOC
 
 : <<'DOC'
+Every verb this backend ports, one name per word. api.sh generates each
+public @<verb> from this list as a call to the live backend's
+implementation -- __structs_jq__<verb> in api.sh, or __structs_awk__<verb>
+here. Porting a verb is exactly: write the two implementations and add its
+name here. A name missing from this list means no @<verb> is defined at
+all, which fails loudly on first use.
+DOC
+__structs__PORTED_VERBS='unwrap scalar set push last first pop shift take compact sum intersect difference concat unique entries keys values join split is_valid encode_string len'
+
+: <<'DOC'
 Runs one awk op (a program file in awk/ beside the engine). Arguments reach
 the op through SP_* environment variables, exported by each caller -- never
 -v, which rewrites backslash escapes in values.
@@ -89,39 +99,216 @@ __structs_awk__set() {
 }
 
 : <<'DOC'
-@push's backend half: appends values to the array at path $2 of $1.
+@push's marshaling half: appends values to the array at the already
+normalized path $2 of $1. Pair marshaling happens in a subshell so the SP_*
+exports die with the call.
 DOC
-__structs_awk__push() {
-  __structs_awk__push__json="$1"
-  __structs_awk__push__path="$2"
+__structs_awk__push_at() {
+  __structs_awk__push_at__json="$1"
+  __structs_awk__push_at__path="$2"
   shift 2
   (
-    __structs_awk__push__i=0
-    for __structs_awk__push__value in "$@"; do
-      export "SP_VAL_$__structs_awk__push__i=$__structs_awk__push__value"
-      if __structs__is_json "$__structs_awk__push__value"; then
-        export "SP_ISJSON_$__structs_awk__push__i=1"
+    __structs_awk__push_at__i=0
+    for __structs_awk__push_at__value in "$@"; do
+      export "SP_VAL_$__structs_awk__push_at__i=$__structs_awk__push_at__value"
+      if __structs__is_json "$__structs_awk__push_at__value"; then
+        export "SP_ISJSON_$__structs_awk__push_at__i=1"
       else
-        export "SP_ISJSON_$__structs_awk__push__i=0"
+        export "SP_ISJSON_$__structs_awk__push_at__i=0"
       fi
-      __structs_awk__push__i=$((__structs_awk__push__i + 1))
+      __structs_awk__push_at__i=$((__structs_awk__push_at__i + 1))
     done
-    export SP_N="$__structs_awk__push__i"
-    export SP_PATH="$__structs_awk__push__path"
-    printf '%s\n' "$__structs_awk__push__json" | __structs__awk push
+    export SP_N="$__structs_awk__push_at__i"
+    export SP_PATH="$__structs_awk__push_at__path"
+    printf '%s\n' "$__structs_awk__push_at__json" | __structs__awk push
   )
 }
 
 : <<'DOC'
-@push's argument juggling: the path is optional and defaults to the root.
+The awk half of @push: resolves the optional path (defaulting to the root),
+then hands off to __structs_awk__push_at.
 DOC
-__structs_awk__push_dispatch() {
+__structs_awk__push() {
   if [ $# -eq 2 ]; then
-    __structs_awk__push "$1" "." "$2"
+    __structs_awk__push_at "$1" "." "$2"
   else
-    __structs_awk__push_dispatch__json="$1"
-    __structs_awk__push_dispatch__path="$(__structs__normalize_path "$2")"
+    __structs_awk__push__json="$1"
+    __structs_awk__push__path="$(__structs__normalize_path "$2")"
     shift 2
-    __structs_awk__push "$__structs_awk__push_dispatch__json" "$__structs_awk__push_dispatch__path" "$@"
+    __structs_awk__push_at "$__structs_awk__push__json" "$__structs_awk__push__path" "$@"
   fi
+}
+
+: <<'DOC'
+The awk half of __structs__is_json.
+DOC
+__structs_awk__is_json() {
+  [ -n "$1" ] && printf '%s\n' "$1" | __structs__awk is_valid >/dev/null 2>&1
+}
+
+: <<'DOC'
+The awk half of __structs__each.
+DOC
+__structs_awk__each() {
+  printf '%s\n' "$1" | __structs__awk each || true
+}
+
+: <<'DOC'
+The awk half of @unwrap. The options object goes unread: this backend
+already prints structured values compact, so the "compact" toggle changes
+nothing.
+DOC
+__structs_awk__unwrap() {
+  printf '%s\n' "$1" | __structs__awk unwrap
+}
+
+: <<'DOC'
+The awk half of @scalar.
+DOC
+__structs_awk__scalar() {
+  __structs_awk__scalar__query="$(__structs__normalize_path "${2:-.}")"
+  printf '%s\n' "$1" | SP_PATH="$__structs_awk__scalar__query" __structs__awk scalar
+}
+
+: <<'DOC'
+The awk half of @last.
+DOC
+__structs_awk__last() {
+  printf '%s\n' "$1" | __structs__awk last
+}
+
+: <<'DOC'
+The awk half of @first.
+DOC
+__structs_awk__first() {
+  printf '%s\n' "$1" | __structs__awk first
+}
+
+: <<'DOC'
+The awk half of @pop.
+DOC
+__structs_awk__pop() {
+  printf '%s\n' "$1" | __structs__awk pop
+}
+
+: <<'DOC'
+The awk half of @shift.
+DOC
+__structs_awk__shift() {
+  printf '%s\n' "$1" | __structs__awk shift
+}
+
+: <<'DOC'
+The awk half of @take.
+DOC
+__structs_awk__take() {
+  __structs__take_guard "$1" "$2" || return 1
+  printf '%s\n' "$1" | SP_END="$2" __structs__awk take
+}
+
+: <<'DOC'
+The awk half of @compact.
+DOC
+__structs_awk__compact() {
+  __structs__require_valid "@compact" "$1" || return 1
+  printf '%s\n' "$1" | __structs__awk compact
+}
+
+: <<'DOC'
+The awk half of @sum.
+DOC
+__structs_awk__sum() {
+  __structs__require_root_type "@sum" "$1" array || return 1
+  printf '%s\n' "$1" | __structs__awk sum
+}
+
+: <<'DOC'
+The awk half of @intersect.
+DOC
+__structs_awk__intersect() {
+  printf '%s\n' "$1" | SP_B="$2" __structs__awk intersect
+}
+
+: <<'DOC'
+The awk half of @difference.
+DOC
+__structs_awk__difference() {
+  printf '%s\n' "$1" | SP_B="$2" __structs__awk difference
+}
+
+: <<'DOC'
+The awk half of @concat. Both arrays stream through stdin for the same
+ARG_MAX reason the jq half slurps them.
+DOC
+__structs_awk__concat() {
+  printf '%s\n%s\n' "$1" "$2" | __structs__awk concat
+}
+
+: <<'DOC'
+The awk half of @unique.
+DOC
+__structs_awk__unique() {
+  printf '%s\n' "$1" | __structs__awk unique
+}
+
+: <<'DOC'
+The awk half of @entries.
+DOC
+__structs_awk__entries() {
+  __structs__require_root_type "@entries" "$1" object || return 1
+  printf '%s\n' "$1" | __structs__awk entries
+}
+
+: <<'DOC'
+The awk half of @keys.
+DOC
+__structs_awk__keys() {
+  printf '%s\n' "$1" | __structs__awk keys
+}
+
+: <<'DOC'
+The awk half of @values.
+DOC
+__structs_awk__values() {
+  printf '%s\n' "$1" | __structs__awk values
+}
+
+: <<'DOC'
+The awk half of @join. A template argument is a jq expression, which only
+the jq backend can evaluate, so one refuses by name here.
+DOC
+__structs_awk__join() {
+  if [ "${3:-.}" != "." ]; then
+    __structs__require_jq "@join with a template" || return 1
+  fi
+  printf '%s\n' "$1" | SP_SEP="${2:-}" __structs__awk join
+}
+
+: <<'DOC'
+The awk half of @split.
+DOC
+__structs_awk__split() {
+  __structs__split_delimiter "${2-}"
+  printf '%s\n' "$1" | SP_D="$__structs__split_delimiter__result" __structs__awk split
+}
+
+: <<'DOC'
+The awk half of @is_valid.
+DOC
+__structs_awk__is_valid() {
+  printf '%s\n' "$1" | __structs__awk is_valid >/dev/null 2>&1
+}
+
+: <<'DOC'
+The awk half of @encode_string.
+DOC
+__structs_awk__encode_string() {
+  SP_V="$1" __structs__awk encode_string < /dev/null
+}
+
+: <<'DOC'
+The awk half of @len.
+DOC
+__structs_awk__len() {
+  printf '%s\n' "$1" | __structs__awk len
 }

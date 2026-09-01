@@ -98,6 +98,82 @@ teardown() {
   [ "$(@find __is_b '["a","b","c"]')" = '"b"' ]
 }
 
+@test "last/pop/shift: the array's ends, with the remainder" {
+  [ "$(@last '["a","b","c"]')" = '"c"' ]
+  [ "$(@last '[]')" = "null" ]
+  [ "$(@pop '[1,2,3]')" = "$(printf '3\n[1,2]')" ]
+  [ "$(@pop '[]')" = "$(printf 'null\n[]')" ]
+  [ "$(@shift '[1,2,3]')" = "$(printf '1\n[2,3]')" ]
+  [ "$(@shift '[]')" = "$(printf 'null\n[]')" ]
+}
+
+@test "last/first/pop/shift: a non-array is fatal, as it errors under jq" {
+  run @last '{"a":1,"b":2}'
+  assert_failure
+  assert_output --partial "expected an array"
+  run @first '{"a":1}'
+  assert_failure
+  run @pop '{"a":1}'
+  assert_failure
+  run @shift '"abc"'
+  assert_failure
+}
+
+@test "take: a prefix, the whole array when short and a warning, a loud bad n" {
+  [ "$(@take '[1,2,3]' 2)" = '[1,2]' ]
+  [ "$(@take '[1,2,3]' 0)" = '[]' ]
+  run --separate-stderr @take '[1,2]' 5
+  assert_success
+  assert_output '[1,2]'
+  assert [ "$stderr" = "WARN: @take: requested 5 elements but array only has 2" ]
+  run @take '[1]' x
+  assert_failure
+}
+
+@test "sum: numbers summed, null skipped, empty 0, non-numbers loud" {
+  [ "$(@sum '[1,2,3]')" = 6 ]
+  [ "$(@sum '[1,null,3]')" = 4 ]
+  [ "$(@sum '[]')" = 0 ]
+  run @sum '["a"]'
+  assert_failure
+}
+
+# Pinned to what jq's add prints for the same arrays: totals must not lose
+# precision to awk's default OFMT ("%.6g"), and the notation (plain vs
+# exponent, shortest round-trip digits) must agree across backends.
+@test "sum: full precision and jq's number notation survive the total" {
+  [ "$(@sum '[10000000.5,1]')" = "10000001.5" ]
+  [ "$(@sum '[0.1,0.2]')" = "0.30000000000000004" ]
+  [ "$(@sum '[1.5,2.5]')" = "4" ]
+  [ "$(@sum '[-0.5,-0.25]')" = "-0.75" ]
+  [ "$(@sum '[10000000000000000,0]')" = "1e+16" ]
+  [ "$(@sum '[0.00001,0]')" = "1e-05" ]
+}
+
+@test "unique: sorted per jq's value ordering, duplicates dropped" {
+  [ "$(@unique '[3,1,2,1]')" = '[1,2,3]' ]
+  [ "$(@unique '["b","a","b"]')" = '["a","b"]' ]
+  [ "$(@unique '["a",true,null,2,false]')" = '[null,false,true,2,"a"]' ]
+  [ "$(@unique '[{"b":1},{"a":2},{"a":2}]')" = '[{"a":2},{"b":1}]' ]
+}
+
+@test "difference/entries: subtraction and object entries agree with jq" {
+  [ "$(@difference '["a","b","c"]' '["b"]')" = '["a","c"]' ]
+  [ "$(@difference '["a"]' '[]')" = '["a"]' ]
+  [ "$(@entries '{"b":1,"a":"x"}')" = '[{"key":"b","value":1},{"key":"a","value":"x"}]' ]
+  [ "$(@entries '{}')" = '[]' ]
+}
+
+@test "typeof/compact: the type name at a path, one-line reserialization" {
+  __pretty='{
+  "a": 1
+}'
+  [ "$(@typeof '{"a":[1]}')" = "object" ]
+  [ "$(@typeof '{"a":[1]}' '.a')" = "array" ]
+  [ "$(@typeof '{"a":1}' '.missing')" = "null" ]
+  [ "$(@compact "$__pretty")" = '{"a":1}' ]
+}
+
 @test "a jq-expression verb refuses loudly instead of guessing" {
   run @filter '[1,2]' '. > 1'
   assert_failure

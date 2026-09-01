@@ -381,39 +381,46 @@ setup() {
 @test "@push: 2-arg appends to root array" {
   run @push '[]' '"item"'
   assert_success
-  assert_equal "$(jq -c '.' <<< "$output")" '["item"]'
+  assert_output '["item"]'
 }
 
 @test "@push: 3-arg variadic appends multiple to root with explicit path" {
   run @push '[]' '.' '"a"' '"b"' '"c"'
   assert_success
-  assert_equal "$(jq -c '.' <<< "$output")" '["a","b","c"]'
+  assert_output '["a","b","c"]'
 }
 
 @test "@push: 3-arg appends at specified path" {
   local json='{"items":[]}'
   run @push "$json" '.items' '"x"'
   assert_success
-  assert_equal "$(jq -c '.items' <<< "$output")" '["x"]'
+  assert_output '{"items":["x"]}'
 }
 
 @test "@push: 3-arg variadic appends multiple at path" {
   local json='{"items":[]}'
   run @push "$json" '.items' '"x"' '"y"'
   assert_success
-  assert_equal "$(jq -c '.items' <<< "$output")" '["x","y"]'
+  assert_output '{"items":["x","y"]}'
 }
 
 @test "@push: appends JSON objects via explicit root path" {
   run @push '[]' '.' '{"id":1}' '{"id":2}'
   assert_success
-  assert_equal "$(jq -c '.' <<< "$output")" '[{"id":1},{"id":2}]'
+  assert_output '[{"id":1},{"id":2}]'
 }
 
 @test "@push: preserves existing elements" {
   run @push '["existing"]' '"new"'
   assert_success
-  assert_equal "$(jq -c '.' <<< "$output")" '["existing","new"]'
+  assert_output '["existing","new"]'
+}
+
+@test "@push: output is compact, one line" {
+  run @push '{"items":[]}' '.items' '{"id":1}'
+  assert_success
+  assert_output '{"items":[{"id":1}]}'
+  assert_equal "${#lines[@]}" 1
 }
 
 @test "@push: type guard rejects push on object" {
@@ -435,7 +442,7 @@ setup() {
   local json='{"My List":[]}'
   run @push "$json" "My List" '"val"'
   assert_success
-  assert_equal "$(jq -c '.["My List"]' <<< "$output")" '["val"]'
+  assert_output '{"My List":["val"]}'
 }
 
 # ==========================================================================
@@ -473,13 +480,13 @@ setup() {
 @test "@arr: single element" {
   run @arr "alpha"
   assert_success
-  assert_equal "$(jq -c '.' <<< "$output")" '["alpha"]'
+  assert_output '["alpha"]'
 }
 
 @test "@arr: multiple elements preserve order" {
   run @arr "alpha" "beta" "gamma"
   assert_success
-  assert_equal "$(jq -c '.' <<< "$output")" '["alpha","beta","gamma"]'
+  assert_output '["alpha","beta","gamma"]'
 }
 
 # ==========================================================================
@@ -588,25 +595,25 @@ extract_name() {
 @test "@map: transforms each element" {
   run @map double_value '[1,2,3]'
   assert_success
-  assert_equal "$(jq -c '.' <<< "$output")" '[2,4,6]'
+  assert_output '[2,4,6]'
 }
 
 @test "@map: forwards extra_args to callback" {
   run @map add_offset '[10,20,30]' "5"
   assert_success
-  assert_equal "$(jq -c '.' <<< "$output")" '[15,25,35]'
+  assert_output '[15,25,35]'
 }
 
 @test "@map: empty array returns empty array" {
   run @map double_value '[]'
   assert_success
-  assert_equal "$(jq -c '.' <<< "$output")" '[]'
+  assert_output '[]'
 }
 
 @test "@map: works with object elements" {
   run @map extract_name '[{"name":"alice"},{"name":"bob"}]'
   assert_success
-  assert_equal "$(jq -c '.' <<< "$output")" '["alice","bob"]'
+  assert_output '["alice","bob"]'
 }
 
 # ==========================================================================
@@ -621,7 +628,7 @@ element_with_index() {
 @test "@mapi: passes index to callback" {
   run @mapi element_with_index '[10,20,30]'
   assert_success
-  assert_equal "$(jq -c '.' <<< "$output")" '[10,21,32]'
+  assert_output '[10,21,32]'
 }
 
 tag_with_position() {
@@ -632,8 +639,7 @@ tag_with_position() {
 @test "@mapi: index and extra_args both forwarded" {
   run @mapi element_with_index '[100,200]'
   assert_success
-  assert_equal "$(jq -c '.[0]' <<< "$output")" '100'
-  assert_equal "$(jq -c '.[1]' <<< "$output")" '201'
+  assert_output '[100,201]'
 }
 
 # ==========================================================================
@@ -678,7 +684,7 @@ collect_keys() {
 @test "@reduce: builds up a JSON array accumulator" {
   run @reduce collect_keys '[{"k":"a"},{"k":"b"}]' '[]'
   assert_success
-  assert_equal "$(jq -c '.' <<< "$output")" '["a","b"]'
+  assert_output '["a","b"]'
 }
 
 # ==========================================================================
@@ -1112,6 +1118,12 @@ findi_at_index_two() {
   run @sum '[1.5,2.5]'
   assert_success
   assert_output "4"
+}
+
+@test "@sum: non-integral totals keep full precision" {
+  run @sum '[10000000.5,1]'
+  assert_success
+  assert_output "10000001.5"
 }
 
 @test "@sum: array with nulls" {
