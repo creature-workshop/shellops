@@ -6,16 +6,30 @@ PROJ="${PROJ:-$SHELLOPS_DIR}"
 export PROJ
 
 import \
+  "$SHELLOPS_DIR/lib/testing/dispatch.sh" \
   "$SHELLOPS_DIR/lib/testing/scorecard/summary.sh" \
+  "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/testing/frameworks/bats/bats.runner.op.sh" \
   "$SHELLOPS_DIR/lib/testing/frameworks/cargo/cargo.runner.op.sh"
 
 USAGE="$(cat <<EOF
 The front door for everything a human or pipeline does with tests.
 
-Usage: ops test <verb> [args...]
+Usage: ops test [verb] [args...]
 
 Verbs:
+  (none)               Context-aware run. In a code review with a testing
+                       config: resolve the review's live area/* labels and run
+                       the impacted tests. Anywhere else, or with no testing
+                       config: the full suite.
+  all                  The full suite, explicitly: every suite in the testing
+                       config, or every registered framework without one.
+  area <name>...       Run the named areas' tests per the manifest.
+  files <path>...      Run what selection would pick if these paths had
+                       changed, through the same resolver chain a review uses.
+  plan [path...]       Dry-run: print the selection (areas -> suites -> files)
+                       and run nothing. With paths, plans as if they had
+                       changed; without, plans the context-aware run.
   scorecard [--json|--check|--markdown]
                        The readiness report: mapping health (unmapped paths,
                        missing area paths, dead test entries, orphan tests),
@@ -27,6 +41,12 @@ Verbs:
                        --markdown emits the short summary a comment carries.
 
 Environment:
+  FORGE_REVIEW_IID     Code review identifier (falls back to CI_MERGE_REQUEST_IID)
+  FORGE_API_URL        Forge REST API base URL (falls back to CI_API_V4_URL)
+  FORGE_PROJECT_ID     Forge project id (falls back to CI_PROJECT_ID)
+  FORGE_TOKEN          Read-scoped auth token (falls back to GITLAB_TOKEN,
+                       FORGE_PR_TOKEN, CI_JOB_TOKEN)
+  TESTING_FULL_SUITE   Set to force the full suite, bypassing selection
   TESTING_METRICS_DIR  Where per-run metrics records are read from and written
                        to (default .ops/testing-metrics under the project root).
 EOF
@@ -34,16 +54,31 @@ EOF
 
 main() {
   case "${1:-}" in
+    '')
+      cmd_context
+      ;;
+    all)
+      shift
+      cmd_all "$@"
+      ;;
+    area)
+      shift
+      cmd_area "$@"
+      ;;
+    files)
+      shift
+      cmd_files "$@"
+      ;;
+    plan)
+      shift
+      cmd_plan "$@"
+      ;;
     scorecard)
       shift
       cmd_scorecard "$@"
       ;;
     -h|--help)
       log "$USAGE"
-      ;;
-    '')
-      log "$USAGE"
-      exit 1
       ;;
     *)
       log "ops test: unknown verb '$1'"
@@ -53,14 +88,290 @@ main() {
   esac
 }
 
+:<<'DOC'
+The context-aware run: read the review's live area/* labels and run the tests
+they select. Outside a code review the label set is empty and selection widens
+to the full suite; a repo with no testing config runs its full suite outright.
+DOC
+cmd_context() {
+  # Without a testing config there are no area/* labels to resolve, so skip the
+  # forge read and hand the dispatcher an empty area set.
+  if ! has_areas_config; then
+    testing_run_impacted "$(@arr)"
+    return
+  fi
+
+  log "ops test: reading the review's labels from the forge..."
+  __cmd_context__labels="$(testing_review_labels)" || return 1
+  __cmd_context__options="$(options_from_labels "$__cmd_context__labels")"
+
+  __cmd_context__areas="$(testing_areas_from_labels "$__cmd_context__labels")"
+  log "ops test: impacted areas from review: $__cmd_context__areas"
+
+  testing_run_impacted "$__cmd_context__areas" \
+    "$(changed_paths_from_diff)" \
+    "$(added_paths_from_diff)" \
+    "$__cmd_context__options"
+}
+
+:<<'DOC'
+The full suite, explicitly: every suite in the testing config runs in full, and
+a repo with no config runs every registered framework.
+DOC
+cmd_all() {
+  if [ "$#" -gt 0 ]; then
+    log "ops test all: unexpected argument '$1'"
+    log "$USAGE"
+    exit 1
+  fi
+
+  testing_run_impacted \
+    "$(@arr)" \
+    "$(@arr)" \
+    "$(@arr)" \
+    "$(@obj '.force_full' "$(@true)")"
+}
+
+:<<'DOC'
+Run the named areas' tests, as if the review carried exactly their area/*
+labels. Names are bare area names from the manifest (e.g. "lib" "cli").
+DOC
+cmd_area() {
+  if [ "$#" -eq 0 ]; then
+    log "ops test area: at least one area name is required"
+    log "$USAGE"
+    exit 1
+  fi
+
+  __cmd_area__names="$(@arr "$@")"
+  testing_run_impacted "$(@unique "$__cmd_area__names")"
+}
+
+:<<'DOC'
+Run what selection would pick had the given paths changed: map them to areas
+through the resolver and dispatch those areas' tests, treating every path as an
+edit. A path no area maps is mapping drift, so it widens the run to the full
+suite -- the same judgement a review gets.
+DOC
+cmd_files() {
+  if [ "$#" -eq 0 ]; then
+    log "ops test files: at least one path is required"
+    log "$USAGE"
+    exit 1
+  fi
+
+  __cmd_files__paths="$(@arr "$@")"
+  __cmd_files__names="$(names_for_paths "$__cmd_files__paths")" || return 1
+  log "ops test: impacted areas for the given paths: $__cmd_files__names"
+
+  testing_run_impacted "$__cmd_files__names" "$__cmd_files__paths"
+}
+
+:<<'DOC'
+Print the selection without running it. With paths, the plan as if those paths
+had changed; without, the plan for the current context (the review's labels, or
+the full-suite fallback outside one).
+DOC
+cmd_plan() {
+  if [ "$#" -gt 0 ]; then
+    plan_for_paths "$@"
+    return
+  fi
+
+  plan_for_context
+}
+
+:<<'DOC'
+The plan as if the given paths had changed, rendered.
+DOC
+plan_for_paths() {
+  __plan_for_paths__paths="$(@arr "$@")"
+  __plan_for_paths__names="$(names_for_paths "$__plan_for_paths__paths")" || return 1
+
+  __plan_for_paths__plan="$(testing_plan \
+    "$__plan_for_paths__names" \
+    "$__plan_for_paths__paths"
+  )" || return 1
+
+  render_plan "$__plan_for_paths__plan" "$__plan_for_paths__names"
+}
+
+:<<'DOC'
+The plan for the current context, rendered: the review's area/* labels when one
+is in scope, the full-suite fallback otherwise.
+DOC
+plan_for_context() {
+  if ! has_areas_config; then
+    __plan_for_context__plan="$(testing_plan "$(@arr)")" || return 1
+    render_plan "$__plan_for_context__plan" "$(@arr)"
+    return
+  fi
+
+  __plan_for_context__labels="$(testing_review_labels)" || return 1
+  __plan_for_context__options="$(options_from_labels "$__plan_for_context__labels")"
+  __plan_for_context__names="$(testing_areas_from_labels "$__plan_for_context__labels")"
+
+  __plan_for_context__plan="$(testing_plan \
+    "$__plan_for_context__names" \
+    "$(changed_paths_from_diff)" \
+    "$(added_paths_from_diff)" \
+    "$__plan_for_context__options"
+  )" || return 1
+
+  render_plan "$__plan_for_context__plan" "$__plan_for_context__names"
+}
+
+:<<'DOC'
+The dispatch options a review's label set asks for: force_full when the
+review carries the testing/full-suite label, empty otherwise.
+
+  $1 labels (struct array)
+DOC
+options_from_labels() {
+  if testing_labels_force_full "$1"; then
+    log "ops test: testing/full-suite label present -- forcing the full suite."
+    @obj '.force_full' "$(@true)"
+    return 0
+  fi
+
+  @obj
+}
+
+:<<'DOC'
+The bare area names the resolver maps a set of paths to; empty when no path is
+mapped, and when the repo has no testing config.
+
+  $1 paths (struct array)
+DOC
+names_for_paths() {
+  if ! has_areas_config; then
+    @arr
+    return 0
+  fi
+
+  __names_for_paths__config="$(load_areas_config)"
+  __names_for_paths__areas="$(compute_areas "$__names_for_paths__config")" || return 1
+
+  testing_areas_for_paths "$__names_for_paths__areas" "$1"
+}
+
+:<<'DOC'
+Render a plan for a human: the decision line, the areas selection started from,
+and what would run.
+
+  $1 plan   $2 area names
+DOC
+render_plan() {
+  __render_plan__plan="$1"
+  __render_plan__names="$2"
+
+  printf 'plan: %s (%s)\n' \
+    "$(@get "$__render_plan__plan" '.mode')" \
+    "$(@get "$__render_plan__plan" '.reason')"
+  render_plan_areas "$__render_plan__names"
+
+  case "$(@get "$__render_plan__plan" '.run')" in
+    none|'')
+      render_plan_none
+      ;;
+    all_frameworks)
+      render_plan_frameworks
+      ;;
+    full_suites)
+      render_plan_full_suites "$__render_plan__plan"
+      ;;
+    selected)
+      render_plan_selected "$__render_plan__plan"
+      ;;
+  esac
+}
+
+:<<'DOC'
+The areas line: the names selection started from, or none.
+
+  $1 area names
+DOC
+render_plan_areas() {
+  if [ "$1" = "$(@arr)" ]; then
+    printf 'areas: (none)\n'
+    return
+  fi
+
+  printf 'areas: %s\n' "$(@join "$1" " ")"
+}
+
+:<<'DOC'
+The no-op plan: selection resolved to nothing.
+DOC
+render_plan_none() {
+  printf 'nothing to run.\n'
+}
+
+:<<'DOC'
+The widest plan: every registered framework in full.
+DOC
+render_plan_frameworks() {
+  __render_plan_frameworks__ids="$(testing_adapter_ids)"
+
+  printf 'frameworks (in full): %s\n' "$(@join "$__render_plan_frameworks__ids" " ")"
+}
+
+:<<'DOC'
+A full-suite plan: every suite in the testing config, in full.
+
+  $1 plan
+DOC
+render_plan_full_suites() {
+  __render_plan_full_suites__suites="$(@get "$1" '.suites')"
+  __render_plan_full_suites__names="$(@keys "$__render_plan_full_suites__suites")"
+
+  printf 'suites (in full): %s\n' "$(@join "$__render_plan_full_suites__names" " ")"
+}
+
+:<<'DOC'
+A narrowed plan: each selected suite with the test files it would run.
+
+  $1 plan
+DOC
+render_plan_selected() {
+  __render_plan_selected__selected="$(@get "$1" '.selected')"
+
+  @foreach render_plan_suite "$(@entries "$__render_plan_selected__selected")"
+}
+
+:<<'DOC'
+@foreach callback: one selected suite's heading and test files, one file per
+line.
+
+  $1 suite entry ({key: <suite>, value: [files]})
+DOC
+render_plan_suite() {
+  __render_plan_suite__files="$(@get "$1" '.value')"
+
+  printf 'suite %s (%s file(s)):\n' \
+    "$(@get "$1" '.key')" \
+    "$(@len "$__render_plan_suite__files")"
+  @foreach render_plan_file "$__render_plan_suite__files"
+}
+
+:<<'DOC'
+@foreach callback: one selected test file, indented under its suite heading.
+
+  $1 file (wrapped)
+DOC
+render_plan_file() {
+  printf '  %s\n' "$(@unwrap "$1")"
+}
+
 cmd_scorecard() {
-  __cmd_scorecard__json=false
-  __cmd_scorecard__check=false
-  __cmd_scorecard__markdown=false
+  __cmd_scorecard__json="$(@false)"
+  __cmd_scorecard__check="$(@false)"
+  __cmd_scorecard__markdown="$(@false)"
+
   case "${1:-}" in
-    --json) __cmd_scorecard__json=true ;;
-    --check) __cmd_scorecard__check=true ;;
-    --markdown) __cmd_scorecard__markdown=true ;;
+    --json) __cmd_scorecard__json="$(@true)" ;;
+    --check) __cmd_scorecard__check="$(@true)" ;;
+    --markdown) __cmd_scorecard__markdown="$(@true)" ;;
     '') ;;
     *)
       log "ops test scorecard: unknown option '$1'"
@@ -68,6 +379,7 @@ cmd_scorecard() {
       exit 1
       ;;
   esac
+
   if [ "$#" -gt 1 ]; then
     log "ops test scorecard: unexpected argument '$2'"
     log "$USAGE"
@@ -75,6 +387,7 @@ cmd_scorecard() {
   fi
 
   __cmd_scorecard__report="$(testing_scorecard)" || exit 1
+
   if @is_true "$__cmd_scorecard__json"; then
     printf '%s\n' "$__cmd_scorecard__report"
     return 0
@@ -101,14 +414,75 @@ been rendered, so the gaps are in the log above.
   $1  The scorecard report (from testing_scorecard)
 DOC
 cmd_scorecard_gate() {
-  if ! @is_true "$(@get "$1" '.configured' 'false')"; then
+  if ! @is_true "$(@get "$1" '.configured')"; then
     return 0
   fi
-  if @is_true "$(@get "$1" '.summary.ready' 'false')"; then
+
+  if @is_true "$(@get "$1" '.summary.ready')"; then
     return 0
   fi
+
   log "ops test scorecard: mapping incomplete -- see gaps above."
   exit 1
+}
+
+:<<'DOC'
+The review's diff base ref, or empty outside a code review.
+DOC
+review_diff_base() {
+  printf '%s' "${FORGE_REVIEW_BASE_SHA:-${CI_MERGE_REQUEST_DIFF_BASE_SHA:-}}"
+}
+
+:<<'DOC'
+The review's diff head ref, defaulting to the checked-out commit.
+DOC
+review_diff_head() {
+  printf '%s' "${FORGE_REVIEW_HEAD_SHA:-${CI_COMMIT_SHA:-HEAD}}"
+}
+
+:<<'DOC'
+The code review's changed files as a struct array, empty outside a code review.
+DOC
+changed_paths_from_diff() {
+  __changed_paths_from_diff__base="$(review_diff_base)"
+  if ! @defined "$__changed_paths_from_diff__base"; then
+    @arr
+    return 0
+  fi
+
+  __changed_paths_from_diff__head="$(review_diff_head)"
+  __changed_paths_from_diff__names="$(git_diff_name_only \
+    "$__changed_paths_from_diff__base" \
+    "$__changed_paths_from_diff__head" \
+    2>/dev/null \
+    || true
+  )"
+
+  @split "$__changed_paths_from_diff__names"
+}
+
+:<<'DOC'
+The code review's added files (git status A) as a struct array, empty outside
+a review. Dispatch compares these against the unmapped changed files to tell
+net-new code from mapping drift; a rename or copy edits code the mapping may
+already track, so neither counts as added.
+DOC
+added_paths_from_diff() {
+  __added_paths_from_diff__base="$(review_diff_base)"
+  if ! @defined "$__added_paths_from_diff__base"; then
+    @arr
+    return 0
+  fi
+
+  __added_paths_from_diff__head="$(review_diff_head)"
+  __added_paths_from_diff__names="$(git_diff_added_name_only \
+    "$__added_paths_from_diff__base" \
+    "$__added_paths_from_diff__head" \
+    2>/dev/null \
+    || true
+  )"
+
+  @split "$__added_paths_from_diff__names"
 }
 
 main "$@"
