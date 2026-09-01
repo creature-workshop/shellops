@@ -39,6 +39,32 @@ on jq 1.8; relative `include {search:"$ORIGIN"}` is broken there.
 DOC
 __structs__JQLIB="$__structs__DIR/jq"
 
+:<<'DOC'
+The active backend: jq when installed, the awk engine when not, so ops
+install can run before jq exists and install it. STRUCTS_BACKEND overrides
+either way; tests pin it, nothing else should.
+DOC
+if [ -n "${STRUCTS_BACKEND:-}" ]; then
+  __structs__BACKEND="$STRUCTS_BACKEND"
+elif command -v jq >/dev/null 2>&1; then
+  __structs__BACKEND="jq"
+else
+  __structs__BACKEND="awk"
+fi
+
+. "$__structs__DIR/backend_awk.sh"
+
+:<<'DOC'
+What jq -r prints for path $2 of document $1, on whichever backend is live.
+DOC
+__structs__query_raw() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    __structs_awk__query_raw "$1" "$2"
+  else
+    printf '%s\n' "$1" | jq -r "$2"
+  fi
+}
+
 # Runs a co-located backend filter. Flags/args ($@ after the script name) pass
 # straight through to jq; input, if any, comes from stdin. The structs module
 # library is on the jq search path so filters can `include "structs"`.
@@ -67,7 +93,11 @@ __structs__parent_path() {
 # <type_rgx>; used to guard mutations against the wrong container type.
 __structs__validate_path_type() {
   __structs__validate_path_type__path="$(__structs__normalize_path "$2")"
-  __structs__validate_path_type__type="$(printf '%s\n' "$1" | jq -r "${__structs__validate_path_type__path} | type" 2>/dev/null)"
+  if [ "$__structs__BACKEND" = awk ]; then
+    __structs__validate_path_type__type="$(__structs_awk__query_type "$1" "$__structs__validate_path_type__path" 2>/dev/null)"
+  else
+    __structs__validate_path_type__type="$(printf '%s\n' "$1" | jq -r "${__structs__validate_path_type__path} | type" 2>/dev/null)"
+  fi
   if printf '%s' "$__structs__validate_path_type__type" | grep -Eq "$3"; then
     return 0
   else
@@ -80,6 +110,10 @@ __structs__validate_path_type() {
 # typing predicate behind @set/@push (typed values via --argjson, plain strings
 # via --arg) and __structs__arg_flag.
 __structs__is_json() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    [ -n "$1" ] && printf '%s\n' "$1" | __structs__awk is_valid >/dev/null 2>&1
+    return
+  fi
   [ -n "$1" ] && printf '%s\n' "$1" | jq '.' >/dev/null 2>&1
 }
 
@@ -120,6 +154,10 @@ no elements and succeeds, so an absent field is an empty loop rather than an
 Usage: __structs__each "$array"
 DOC
 __structs__each() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    printf '%s\n' "$1" | __structs__awk each || true
+    return
+  fi
   printf '%s\n' "$1" | __structs__filter each.jq -c || true
 }
 
@@ -172,7 +210,7 @@ DOC
 
   if [ $# -eq 1 ]; then
     __structs__get__query="$(__structs__normalize_path "$1")"
-    printf '%s\n' "$__structs__get__json" | jq -r "$__structs__get__query"
+    __structs__query_raw "$__structs__get__json" "$__structs__get__query"
     return
   fi
 
@@ -186,7 +224,7 @@ DOC
       break
     fi
     __structs__get__query="$(__structs__normalize_path "$__structs__get__path")"
-    __structs__get__value="$(printf '%s\n' "$__structs__get__json" | jq -r "$__structs__get__query")"
+    __structs__get__value="$(__structs__query_raw "$__structs__get__json" "$__structs__get__query")"
     if @defined "$__structs__get__value"; then
       printf '%s\n' "$__structs__get__value"
       return
@@ -219,6 +257,10 @@ DOC
   if [ -z "$__structs__unwrap__opts" ]; then
     __structs__unwrap__opts='{}'
   fi
+  if [ "$__structs__BACKEND" = awk ]; then
+    printf '%s\n' "$__structs__unwrap__json" | __structs__awk unwrap
+    return
+  fi
   printf '%s\n' "$__structs__unwrap__json" | __structs__filter unwrap.jq -r --argjson opts "$__structs__unwrap__opts"
 }
 
@@ -233,6 +275,10 @@ Usage:
 DOC
 @scalar() {
   __structs__scalar__query="$(__structs__normalize_path "${2:-.}")"
+  if [ "$__structs__BACKEND" = awk ]; then
+    printf '%s\n' "$1" | SP_PATH="$__structs__scalar__query" __structs__awk scalar
+    return
+  fi
   printf '%s\n' "$1" | jq -c "$__structs__scalar__query" | __structs__filter scalar.jq -r
 }
 
@@ -352,6 +398,11 @@ Variadic setter.
 Usage: @set "$struct" '.<path1>' "val1" '.<path2>' "val2" ...
 DOC
 @set() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    __structs_awk__set "$@"
+    return
+  fi
+
   __structs__set__json="$1"
   shift
   __structs__set__expected_type="^(null|object|array)$"
@@ -490,6 +541,11 @@ When called with 2 args, appends to the root array.
 When called with 3+ args, the second arg is the path.
 DOC
 @push() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    __structs_awk__push_dispatch "$@"
+    return
+  fi
+
   __structs__push__json="$1"
 
   if [ $# -eq 2 ]; then
@@ -534,6 +590,10 @@ Returns the last element of a struct array.
 Usage: @last "$array"
 DOC
 @last() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    __structs__require_jq "@last"
+    return 1
+  fi
   printf '%s\n' "$1" | __structs__filter last.jq -c
 }
 
@@ -543,6 +603,10 @@ Returns the first element of a struct array.
 Usage: @first "$array"
 DOC
 @first() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    printf '%s\n' "$1" | __structs__awk first
+    return
+  fi
   printf '%s\n' "$1" | __structs__filter first.jq -c
 }
 
@@ -556,6 +620,10 @@ Usage:
   { read -r elem; read -r rest; } < <(@pop "$array")
 DOC
 @pop() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    __structs__require_jq "@pop"
+    return 1
+  fi
   printf '%s\n' "$1" | __structs__filter last.jq -c
   printf '%s\n' "$1" | __structs__filter init.jq -c
 }
@@ -569,6 +637,10 @@ Usage:
   { read -r elem; read -r rest; } < <(@shift "$array")
 DOC
 @shift() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    __structs__require_jq "@shift"
+    return 1
+  fi
   printf '%s\n' "$1" | __structs__filter first.jq -c
   printf '%s\n' "$1" | __structs__filter rest.jq -c
 }
@@ -581,6 +653,10 @@ If N exceeds the array length, returns the whole array. If N is 0, returns [].
 Usage: @take "$array" "$n"
 DOC
 @take() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    __structs__require_jq "@take"
+    return 1
+  fi
   __structs__take__n="$2"
 
   case "$__structs__take__n" in
@@ -610,6 +686,10 @@ DOC
   Usage: @dump <struct> [filter]
 DOC
 @dump() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    __structs__require_jq "@dump"
+    return 1
+  fi
   __structs__dump__filter="${2:-.}"
   printf '%s\n' "$1" | jq "$__structs__dump__filter"
 }
@@ -620,6 +700,10 @@ Returns compact single-line form. Fails if the input is not a valid struct.
 Usage: @compact "$struct"
 DOC
 @compact() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    __structs__require_jq "@compact"
+    return 1
+  fi
   if ! @is_valid "$1"; then
     fatal "@compact: invalid struct"
     return 1
@@ -900,6 +984,10 @@ Usage: @pluck "$array" '.name'
        @pluck "$array" '.user.id'
 DOC
 @pluck() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    __structs__require_jq "@pluck"
+    return 1
+  fi
   __structs__pluck__field="$(__structs__normalize_path "$2")"
   printf '%s\n' "$1" | jq -c "[.[] | $__structs__pluck__field]"
 }
@@ -911,6 +999,10 @@ Usage: @project "$array" "{name, color, description}"
        @project "$array" "{label: .name, hex: .color}"
 DOC
 @project() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    __structs__require_jq "@project"
+    return 1
+  fi
   __structs__project__projection="$2"
 
   case "$__structs__project__projection" in
@@ -937,6 +1029,10 @@ Usage: @sum "$array"
        @sum "$(@pluck "$objects" '.score')"
 DOC
 @sum() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    __structs__require_jq "@sum"
+    return 1
+  fi
   __structs__sum__unexpected_type="$(__structs__validate_path_type "$1" "." "^array$")"
   if [ -n "$__structs__sum__unexpected_type" ]; then
     fatal "@sum: expected array, got '$__structs__sum__unexpected_type'"
@@ -953,6 +1049,10 @@ Usage: @filter "$array" '. != null'
        @filter "$array" '.age > 18'
 DOC
 @filter() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    __structs__require_jq "@filter"
+    return 1
+  fi
   printf '%s\n' "$1" | jq -c "[.[] | select($2)]"
 }
 
@@ -962,6 +1062,10 @@ Returns elements present in both struct arrays.
 Usage: @intersect "$array_a" "$array_b"
 DOC
 @intersect() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    printf '%s\n' "$1" | SP_B="$2" __structs__awk intersect
+    return
+  fi
   printf '%s\n' "$1" | __structs__filter intersect.jq -c --argjson b "$2"
 }
 
@@ -971,6 +1075,10 @@ Returns elements in the first struct array that are not in the second.
 Usage: @difference "$array_a" "$array_b"
 DOC
 @difference() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    __structs__require_jq "@difference"
+    return 1
+  fi
   printf '%s\n' "$1" | __structs__filter difference.jq -c --argjson b "$2"
 }
 
@@ -983,6 +1091,10 @@ DOC
   # Stream both arrays through stdin (slurped) rather than passing one via
   # --argjson on argv: large arrays (e.g. a fully paginated comment list)
   # can exceed ARG_MAX and make jq fail with "Argument list too long".
+  if [ "$__structs__BACKEND" = awk ]; then
+    printf '%s\n%s\n' "$1" "$2" | __structs__awk concat
+    return
+  fi
   printf '%s\n%s\n' "$1" "$2" | __structs__filter concat.jq -cs
 }
 
@@ -993,6 +1105,10 @@ Returns a struct array with duplicate elements removed (and sorted, per jq's
 Usage: @unique "$array"
 DOC
 @unique() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    __structs__require_jq "@unique"
+    return 1
+  fi
   printf '%s\n' "$1" | __structs__filter unique.jq -c
 }
 
@@ -1007,6 +1123,10 @@ Usage:
   @merge "$object_a" "$object_b" "$(@obj '.arrays' union)"
 DOC
 @merge() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    __structs__require_jq "@merge"
+    return 1
+  fi
   __structs__merge__opts="${3:-}"
   if [ -z "$__structs__merge__opts" ]; then
     __structs__merge__opts='{}'
@@ -1027,6 +1147,10 @@ Usage:
   @deepmerge "$object_a" "$object_b" "$(@obj '.arrays' union)"
 DOC
 @deepmerge() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    __structs__require_jq "@deepmerge"
+    return 1
+  fi
   __structs__deepmerge__opts="${3:-}"
   if [ -z "$__structs__deepmerge__opts" ]; then
     __structs__deepmerge__opts='{}'
@@ -1043,6 +1167,10 @@ Usage: @entries "$object"
 Returns: [{"key":"k1","value":"v1"}, ...]
 DOC
 @entries() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    __structs__require_jq "@entries"
+    return 1
+  fi
   __structs__entries__unexpected_type="$(__structs__validate_path_type "$1" "." "^object$")"
   if [ -n "$__structs__entries__unexpected_type" ]; then
     fatal "@entries: expected object, got '$__structs__entries__unexpected_type'"
@@ -1058,6 +1186,10 @@ Returns a struct array of an object's keys (sorted), or an array's indices.
 Usage: @keys "$object"
 DOC
 @keys() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    printf '%s\n' "$1" | __structs__awk keys
+    return
+  fi
   printf '%s\n' "$1" | __structs__filter keys.jq -c
 }
 
@@ -1073,6 +1205,10 @@ Usage:
   @flatten "$tree" "children" "/"
 DOC
 @flatten() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    __structs__require_jq "@flatten"
+    return 1
+  fi
   printf '%s\n' "$1" | __structs__filter flatten.jq -c \
     --arg child_key "$2" --arg sep "${3:-.}"
 }
@@ -1083,6 +1219,10 @@ Returns a struct array of an object's values (or an array's elements).
 Usage: @values "$object"
 DOC
 @values() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    printf '%s\n' "$1" | __structs__awk values
+    return
+  fi
   printf '%s\n' "$1" | __structs__filter values.jq -c
 }
 
@@ -1097,6 +1237,14 @@ DOC
 @join() {
   __structs__join__separator="${2:-}"
   __structs__join__template="${3:-.}"
+  if [ "$__structs__BACKEND" = awk ]; then
+    if [ "$__structs__join__template" != "." ]; then
+      __structs__require_jq "@join with a template"
+      return 1
+    fi
+    printf '%s\n' "$1" | SP_SEP="$__structs__join__separator" __structs__awk join
+    return
+  fi
   printf '%s\n' "$1" | jq -r --arg sep "$__structs__join__separator" "map($__structs__join__template) | join(\$sep)"
 }
 
@@ -1118,6 +1266,10 @@ DOC
     __structs__split__delimiter="${__structs__split__delimiter%_}"
   fi
 
+  if [ "$__structs__BACKEND" = awk ]; then
+    printf '%s\n' "$1" | SP_D="$__structs__split__delimiter" __structs__awk split
+    return
+  fi
   printf '%s\n' "$1" | __structs__filter split.jq -c -R -s --arg d "$__structs__split__delimiter"
 }
 
@@ -1130,6 +1282,10 @@ Usage: @typeof "$struct"
 Returns one of: object, array, string, number, boolean, null
 DOC
 @typeof() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    __structs__require_jq "@typeof"
+    return 1
+  fi
   __structs__typeof__path="$(__structs__normalize_path "${2:-.}")"
   printf '%s\n' "$1" | jq -r "$__structs__typeof__path | type"
 }
@@ -1143,6 +1299,10 @@ Unlike `jq -e .`, root `null` is accepted.
 Usage: @is_valid "$string"
 DOC
 @is_valid() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    printf '%s\n' "$1" | __structs__awk is_valid >/dev/null 2>&1
+    return
+  fi
   printf '%s\n' "$1" | __structs__filter is_valid.jq -e >/dev/null 2>&1
 }
 
@@ -1158,6 +1318,10 @@ Fails if no valid struct value remains after normalization.
 Usage: @from_codeblock "$text"
 DOC
 @from_codeblock() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    __structs__require_jq "@from_codeblock"
+    return 1
+  fi
   printf '%s\n' "$1" | __structs__filter from_codeblock.jq -c -Rs
 }
 
@@ -1306,6 +1470,10 @@ error at a time.
 Usage: @validate "$struct" "$schema_file"
 DOC
 @validate() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    __structs__require_jq "@validate"
+    return 1
+  fi
   __structs__validate__json="$1"
   __structs__validate__schema_file="$2"
 
@@ -1341,6 +1509,10 @@ delegates here.
 Usage: @encode_string "$bash_string"
 DOC
 @encode_string() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    SP_V="$1" __structs__awk encode_string < /dev/null
+    return
+  fi
   __structs__filter encode_string.jq -n --arg v "$1"
 }
 
@@ -1359,6 +1531,10 @@ Returns the length of a struct array, object (key count), or string.
 Usage: @len "$struct"
 DOC
 @len() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    printf '%s\n' "$1" | __structs__awk len
+    return
+  fi
   printf '%s\n' "$1" | __structs__filter len.jq
 }
 
@@ -1381,6 +1557,10 @@ Usage:
   @jq "$script_file" "$struct" --arg name "value"
 DOC
 @jq() {
+  if [ "$__structs__BACKEND" = awk ]; then
+    __structs__require_jq "@jq"
+    return 1
+  fi
   __structs__jq__script_file="$1"
   __structs__jq__json="$2"
   shift 2

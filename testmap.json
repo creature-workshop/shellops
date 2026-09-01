@@ -245,6 +245,7 @@
           "tests": {
             "unit": [
               "test/structs.api.bats",
+              "test/structs-awk-backend.bats",
               "test/structs-booleans.bats",
               "test/structs-lint-cli.bats"
             ]

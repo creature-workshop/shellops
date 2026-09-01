@@ -1,0 +1,118 @@
+#!/bin/sh
+
+: <<'DOC'
+The awk backend: the structs verbs ops install needs, with no jq behind them.
+
+api.sh picks this backend when jq is absent (or when STRUCTS_BACKEND=awk
+forces it), which is what lets ops install run on a machine that has nothing
+yet and install jq like any other pinned package. It covers the path and
+callback verbs -- the ones whose arguments are data. A verb whose argument is
+a jq expression has no meaning without jq and refuses loudly instead.
+
+Two knowing divergences from the jq backend, both formatting: structured
+values print compact where jq -r would pretty-print, and object keys keep
+insertion order in serialized output (keys are still sorted by @keys).
+Values re-parse identically either way.
+DOC
+
+: <<'DOC'
+Runs one awk op (a program file in awk/ beside the engine). Arguments reach
+the op through SP_* environment variables, exported by each caller -- never
+-v, which rewrites backslash escapes in values.
+DOC
+__structs__awk() {
+  __structs__awk__op="$1"
+  shift
+  awk \
+    -f "$__structs__DIR/awk/json.awk" \
+    -f "$__structs__DIR/awk/$__structs__awk__op.awk" \
+    "$@"
+}
+
+: <<'DOC'
+Fails a verb that cannot run without jq: its argument is a jq expression,
+which only jq can evaluate.
+DOC
+__structs__require_jq() {
+  fatal "$1: needs the jq backend; install jq (ops install jq) or drop the jq-expression argument"
+  return 1
+}
+
+: <<'DOC'
+What jq -r prints for the value at path $2 of document $1.
+DOC
+__structs_awk__query_raw() {
+  printf '%s\n' "$1" \
+    | SP_PATH="$2" __structs__awk get
+}
+
+: <<'DOC'
+The jq type name of the value at path $2 of document $1 (null when absent).
+DOC
+__structs_awk__query_type() {
+  printf '%s\n' "$1" \
+    | SP_PATH="$2" __structs__awk type
+}
+
+: <<'DOC'
+@set's backend half: applies path/value pairs to $1 and prints the document.
+Pair marshaling happens in a subshell so the SP_* exports die with the call.
+DOC
+__structs_awk__set() {
+  __structs_awk__set__json="$1"
+  shift
+  (
+    __structs_awk__set__i=0
+    while [ $# -ge 2 ]; do
+      export "SP_PATH_$__structs_awk__set__i=$(__structs__normalize_path "$1")"
+      export "SP_VAL_$__structs_awk__set__i=$2"
+      if __structs__is_json "$2"; then
+        export "SP_ISJSON_$__structs_awk__set__i=1"
+      else
+        export "SP_ISJSON_$__structs_awk__set__i=0"
+      fi
+      __structs_awk__set__i=$((__structs_awk__set__i + 1))
+      shift 2
+    done
+    export SP_N="$__structs_awk__set__i"
+    printf '%s\n' "$__structs_awk__set__json" | __structs__awk set
+  )
+}
+
+: <<'DOC'
+@push's backend half: appends values to the array at path $2 of $1.
+DOC
+__structs_awk__push() {
+  __structs_awk__push__json="$1"
+  __structs_awk__push__path="$2"
+  shift 2
+  (
+    __structs_awk__push__i=0
+    for __structs_awk__push__value in "$@"; do
+      export "SP_VAL_$__structs_awk__push__i=$__structs_awk__push__value"
+      if __structs__is_json "$__structs_awk__push__value"; then
+        export "SP_ISJSON_$__structs_awk__push__i=1"
+      else
+        export "SP_ISJSON_$__structs_awk__push__i=0"
+      fi
+      __structs_awk__push__i=$((__structs_awk__push__i + 1))
+    done
+    export SP_N="$__structs_awk__push__i"
+    export SP_PATH="$__structs_awk__push__path"
+    printf '%s\n' "$__structs_awk__push__json" | __structs__awk push
+  )
+}
+
+: <<'DOC'
+@push's argument juggling: the path is optional and defaults to the root.
+DOC
+__structs_awk__push_dispatch() {
+  if [ $# -eq 2 ]; then
+    __structs_awk__push "$1" "." "$2"
+  else
+    __structs_awk__push_dispatch__json="$1"
+    __structs_awk__push_dispatch__path="$(__structs__normalize_path "$2")"
+    shift 2
+    __structs_awk__push "$__structs_awk__push_dispatch__json" "$__structs_awk__push_dispatch__path" "$@"
+  fi
+}
