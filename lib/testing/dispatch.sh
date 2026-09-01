@@ -435,7 +435,10 @@ __testing_dispatch__plan_scoped() {
   log "testing/dispatch: deriving test files for the impacted areas..."
   __testing_dispatch__scoped__selected="$(__testing_dispatch__resolve_selected "$1" "$2" "$3")"
 
-  if ! @is_valid "$__testing_dispatch__scoped__selected"; then
+  # Emptiness checked apart from validity: jq 1.6's -e exits 0 on empty
+  # input where 1.8 does not, and this guard cannot ride that difference.
+  if [ -z "$__testing_dispatch__scoped__selected" ] \
+    || ! @is_valid "$__testing_dispatch__scoped__selected"; then
     fatal "testing/dispatch: resolving tests for areas $3 produced no selection. This run will be treated as failed to protect from running nothing and passing silently."
     return 1
   fi
