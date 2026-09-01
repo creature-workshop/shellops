@@ -16,10 +16,13 @@ ops.lock and run \`shell/install\` first).
 Usage: action rust build-release --bin <name> [--bin <name2> ...] --version <version> [options] [-- cargo-flags...]
 
 Options:
-  --bin <name>       Binary to build and package. Repeatable; first is the tarball name.
-  --version <ver>    Release version for tarball naming (required).
-  --outdir <dir>     Output directory for tarballs. Defaults to ./dist.
-  -h, --help         Show this help text.
+  --bin <name>         Binary to build and package. Repeatable; first is the tarball name.
+  --bins <names>       Whitespace-separated binary names ("api worker"). Only
+                       whitespace separates names. Empty skips the build.
+  --version <ver>      Release version for tarball naming (required).
+  --outdir <dir>       Output directory for tarballs. Defaults to ./dist.
+  --crate-path <dir>   Directory to run the build from. Defaults to the current directory.
+  -h, --help           Show this help text.
 
 Everything after -- is forwarded to cargo zigbuild (e.g. --no-default-features).
 EOF
@@ -28,20 +31,83 @@ EOF
 __build_release__NL="
 "
 
+__build_release__BIN_NAMES="$SHELLOPS_DIR/actions/rust/bin_names.jq"
+
+: <<'DOC'
+Append the binary names in $1 onto the struct array $2. Any run of whitespace
+separates two names -- space, tab, newline, carriage return, form feed, vertical
+tab, and Unicode spaces such as U+00A0 -- so leading, trailing and repeated
+separators yield no empty name. Nothing else separates them: a comma- or
+colon-delimited list arrives as a single name.
+
+  append_bin_names "foo bar" '[]'      ->  ["foo","bar"]
+  append_bin_names "  foo  bar " '[]'  ->  ["foo","bar"]
+  append_bin_names "foo,bar" '[]'      ->  ["foo,bar"]
+DOC
+append_bin_names() {
+  @concat \
+    "$2" \
+    "$(@jq "$__build_release__BIN_NAMES" "$1" -R -s)"
+}
+
+: <<'DOC'
+Print $1 resolved against the current working directory when it is relative,
+and create the directory.
+
+  resolve_outdir ./dist  ->  /abs/cwd/dist
+DOC
+resolve_outdir() {
+  __resolve_outdir__dir="$1"
+  case "$__resolve_outdir__dir" in
+    /*) ;;
+    *) __resolve_outdir__dir="$PWD/${__resolve_outdir__dir#./}" ;;
+  esac
+  mkdir -p "$__resolve_outdir__dir"
+  printf '%s\n' "$__resolve_outdir__dir"
+}
+
+: <<'DOC'
+Change into $1 when it is set. Relative paths resolve against $2 so the
+caller can resolve outdir at the repo root first.
+
+  enter_crate_path crates/app /repo
+DOC
+enter_crate_path() {
+  __enter_crate_path__path="$1"
+  __enter_crate_path__root="$2"
+  [ -n "$__enter_crate_path__path" ] || return 0
+
+  case "$__enter_crate_path__path" in
+    /*) cd "$__enter_crate_path__path" ;;
+    *) cd "$__enter_crate_path__root/$__enter_crate_path__path" ;;
+  esac
+}
+
 main() {
   __main__bin_names="$(@arr)"
   __main__version=""
   __main__outdir="./dist"
+  __main__crate_path=""
+  __main__bins_list=0
 
-  # Flags are consumed here; --bin names accumulate as a struct array;
+  # Flags are consumed here; --bin / --bins names accumulate as a struct array;
   # everything after -- stays in the positional parameters as the cargo
   # zigbuild pass-through argv.
   while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help) log "$USAGE"; exit 0 ;;
-      --bin) __main__bin_names="$(@push "$__main__bin_names" "$(@wrap "$2")")"; shift ;;
+      --bin)
+        __main__bin_names="$(@push "$__main__bin_names" "$(@wrap "$2")")"
+        shift
+        ;;
+      --bins)
+        __main__bins_list=1
+        __main__bin_names="$(append_bin_names "$2" "$__main__bin_names")"
+        shift
+        ;;
       --version) __main__version="$2"; shift ;;
       --outdir) __main__outdir="$2"; shift ;;
+      --crate-path) __main__crate_path="$2"; shift ;;
       --) shift; break ;;
       -*)
         error "Unknown option: $1"
@@ -51,7 +117,15 @@ main() {
     shift
   done
 
-  validate_args "$__main__bin_names" "$__main__version"
+  validate_args "$__main__bin_names" "$__main__version" "$__main__bins_list"
+
+  __main__start="$PWD"
+  __main__outdir="$(resolve_outdir "$__main__outdir")"
+  if [ "$__main__bins_list" -eq 1 ] && [ "$(@len "$__main__bin_names")" -eq 0 ]; then
+    exit 0
+  fi
+
+  enter_crate_path "$__main__crate_path" "$__main__start"
 
   __main__primary_name="$(@unwrap "$(@first "$__main__bin_names")")"
   __main__triples="$(xplat_build_triples)"
@@ -92,14 +166,22 @@ __build_release__build_one() {
   tarball_stage_all "$__build_release__build_one__build_dir" "$__build_release__build_one__triples" __cargo_release_path "$__build_release__build_one__bin_name"
 }
 
+: <<'DOC'
+Require --version, and require at least one binary unless --bins was passed
+(an empty --bins list is a no-op after validate).
+DOC
 validate_args() {
-  if [ "$(@len "$1")" -eq 0 ]; then
+  __validate_args__names="$1"
+  __validate_args__version="$2"
+  __validate_args__bins_list="$3"
+
+  if [ "$__validate_args__bins_list" -eq 0 ] && [ "$(@len "$__validate_args__names")" -eq 0 ]; then
     error "--bin is required"
     log "$USAGE"
     exit 1
   fi
 
-  if [ -z "$2" ]; then
+  if [ -z "$__validate_args__version" ]; then
     error "--version is required"
     log "$USAGE"
     exit 1
