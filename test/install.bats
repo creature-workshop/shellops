@@ -475,3 +475,25 @@ GO
 
   grep -qF "$BATS_TEST_TMPDIR/gopath/bin" "$PROJ/.opcache/env.sh"
 }
+
+@test "cache-coverage-check: names an uncached PATH entry, stays exit 0" {
+  PROJ="$BATS_TEST_TMPDIR/proj"
+  mkdir -p "$PROJ/.opcache"
+  cat > "$PROJ/.opcache/env.sh" <<ENV
+# header
+export PATH="$PROJ/.opcache/tools/zig/zig-1:\$PATH"
+export PATH="/root/.cargo/bin:\$PATH"
+ENV
+  PROJ="$PROJ" run "$SHELLOPS_DIR/.scripts/cache-coverage-check"
+  assert_success
+  assert_output --partial "/root/.cargo/bin"
+  refute_output --partial "tools/zig"
+}
+
+@test "cache-coverage-check: silent when everything is cached or absent" {
+  PROJ="$BATS_TEST_TMPDIR/proj"
+  mkdir -p "$PROJ"
+  PROJ="$PROJ" run "$SHELLOPS_DIR/.scripts/cache-coverage-check"
+  assert_success
+  [ -z "$output" ]
+}

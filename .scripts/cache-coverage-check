@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+: <<'DOC'
+Warn when a provisioned tool landed outside the CI tool cache.
+
+The ops-tools cache carries $PROJ/.opcache; a tool whose home defaults to
+$HOME still works but silently reprovisions every job. This makes that decay
+visible in the job log instead of only in the pipeline's runtime, so a new
+channel that forgot its redirect gets noticed the first week, not the month
+the pipeline got slow.
+
+Exit 0 always: an uncached tool is a cost, not a failure.
+DOC
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJ="${PROJ:-$(cd "$SCRIPT_DIR/.." && pwd)}"
+
+env_file="$PROJ/.opcache/env.sh"
+[ -f "$env_file" ] || exit 0
+
+outside="$(grep -v '^#' "$env_file" | grep -v -F "$PROJ/.opcache" || true)"
+if [ -n "$outside" ]; then
+  echo "WARN: provisioned PATH entries outside the ops-tools cache — these reinstall every job:" >&2
+  printf '%s\n' "$outside" >&2
+fi
