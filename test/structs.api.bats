@@ -3127,3 +3127,23 @@ SCHEMA
   assert_output '{"result":42,"label":"hello"}'
   rm -f "$script_file"
 }
+
+@test "@jq: a filter that succeeds prints its result" {
+  printf '.a\n' > "$BATS_TEST_TMPDIR/ok.jq"
+  run @jq "$BATS_TEST_TMPDIR/ok.jq" '{"a":1}'
+  assert_success
+  assert_output "1"
+}
+
+@test "@jq: a filter that exits non-zero fails instead of printing nothing" {
+  printf 'error("boom")\n' > "$BATS_TEST_TMPDIR/fail.jq"
+  run @jq "$BATS_TEST_TMPDIR/fail.jq" '{}'
+  assert_failure
+}
+
+@test "@jq: a failing filter is named, so the failure is not silent" {
+  printf 'error("boom")\n' > "$BATS_TEST_TMPDIR/fail.jq"
+  run @jq "$BATS_TEST_TMPDIR/fail.jq" '{}'
+  assert_output --partial "fail.jq"
+  assert_output --partial "produced no result"
+}

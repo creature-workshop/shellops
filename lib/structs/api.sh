@@ -1372,6 +1372,10 @@ backend (a future OPX backend would get its own @opx hatch).
 External filters may `include "structs"` to reuse the structs jq module
 library: the structs lib dir is always on the jq search path here.
 
+A filter that exits non-zero produced no answer, so this reports the failure
+and returns that status rather than printing nothing: an empty result is a
+value a caller will happily carry on with, and the failure would vanish.
+
 Usage:
   @jq "$script_file" "$struct"
   @jq "$script_file" "$struct" --arg name "value"
@@ -1380,5 +1384,14 @@ DOC
   __structs__jq__script_file="$1"
   __structs__jq__json="$2"
   shift 2
-  printf '%s\n' "$__structs__jq__json" | jq -L "$__structs__JQLIB" -c "$@" -f "$__structs__jq__script_file"
+
+  __structs__jq__status=0
+  printf '%s\n' "$__structs__jq__json" \
+    | jq -L "$__structs__JQLIB" -c "$@" -f "$__structs__jq__script_file" \
+    || __structs__jq__status=$?
+
+  if [ "$__structs__jq__status" -ne 0 ]; then
+    fatal "@jq: $__structs__jq__script_file exited $__structs__jq__status; it produced no result. Treating its empty output as data would hide the failure."
+    return "$__structs__jq__status"
+  fi
 }
