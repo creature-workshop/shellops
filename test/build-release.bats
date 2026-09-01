@@ -92,22 +92,53 @@ parsed_bins() {
   [ "$(names_from "   api worker   ")" = "api|worker" ]
 }
 
-# --- non-separators: every one of these stays part of the name --------------
+# --- list punctuation: never a separator, an up-front error at validate -----
 
-@test "--bins: a comma does not separate, so the pair is one name" {
-  [ "$(names_from "api,worker")" = "api,worker" ]
+@test "--bins: a comma-delimited list errors up front, citing name and input" {
+  run bash "$SHELLOPS_DIR/actions/rust/build-release" \
+    --bins "api,worker" \
+    --version 1.0.0
+  assert_failure
+  assert_output --partial "invalid binary name 'api,worker'"
+  assert_output --partial 'from --bins "api,worker"'
+  assert_output --partial '--bins "api worker"'
 }
 
-@test "--bins: a comma then a space leaves the comma stuck to the first name" {
-  [ "$(names_from "api, worker")" = "api,|worker" ]
+@test "--bins: a comma then a space leaves the comma on the first name, which errors" {
+  run bash "$SHELLOPS_DIR/actions/rust/build-release" \
+    --bins "api, worker" \
+    --version 1.0.0
+  assert_failure
+  assert_output --partial "invalid binary name 'api,'"
+  assert_output --partial 'from --bins "api, worker"'
 }
 
-@test "--bins: a colon does not separate" {
-  [ "$(names_from "api:worker")" = "api:worker" ]
+@test "--bins: a colon-delimited list errors up front with the whitespace hint" {
+  run bash "$SHELLOPS_DIR/actions/rust/build-release" \
+    --bins "api:worker" \
+    --version 1.0.0
+  assert_failure
+  assert_output --partial "invalid binary name 'api:worker'"
+  assert_output --partial '--bins "api worker"'
 }
 
-@test "--bins: a semicolon does not separate" {
-  [ "$(names_from "api;worker")" = "api;worker" ]
+@test "--bins: a semicolon-delimited list errors up front with the whitespace hint" {
+  run bash "$SHELLOPS_DIR/actions/rust/build-release" \
+    --bins "api;worker" \
+    --version 1.0.0
+  assert_failure
+  assert_output --partial "invalid binary name 'api;worker'"
+  assert_output --partial '--bins "api worker"'
+}
+
+@test "--bin: a name cargo would refuse errors up front, without the list hint" {
+  run bash "$SHELLOPS_DIR/actions/rust/build-release" \
+    --bin "api.worker" \
+    --version 1.0.0
+  assert_failure
+  assert_output --partial "invalid binary name 'api.worker'"
+  assert_output --partial "from --bin api.worker"
+  refute_output --partial "HINT:"
 }
 
 # --- empty, whitespace-only, single -----------------------------------------

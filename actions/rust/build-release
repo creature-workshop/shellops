@@ -19,6 +19,7 @@ Options:
   --bin <name>         Binary to build and package. Repeatable; first is the tarball name.
   --bins <names>       Whitespace-separated binary names ("api worker"). Only
                        whitespace separates names. Empty skips the build.
+                       Names use only letters, digits, - and _.
   --version <ver>      Release version for tarball naming (required).
   --outdir <dir>       Output directory for tarballs. Defaults to ./dist.
   --crate-path <dir>   Directory to run the build from. Defaults to the current directory.
@@ -48,6 +49,67 @@ append_bin_names() {
   @concat \
     "$2" \
     "$(@jq "$__build_release__BIN_NAMES" "$1" -R -s)"
+}
+
+: <<'DOC'
+Print true when $1 is a name cargo accepts for a binary -- letters, digits,
+hyphen and underscore only -- and false otherwise.
+
+  bin_name_is_valid api-v2      ->  true
+  bin_name_is_valid api,worker  ->  false
+DOC
+bin_name_is_valid() {
+  if printf '%s\n' "$1" | grep -qE '^[A-Za-z0-9_-]+$'; then
+    printf 'true\n'
+  else
+    printf 'false\n'
+  fi
+}
+
+: <<'DOC'
+Print true when $1 contains list punctuation (a comma, colon or semicolon) --
+the shape of a delimited list handed to --bins, which separates names on
+whitespace alone -- and false otherwise.
+
+  bin_name_looks_like_list api,worker  ->  true
+  bin_name_looks_like_list api.worker  ->  false
+DOC
+bin_name_looks_like_list() {
+  case "$1" in
+    *[',;:']*) printf 'true\n' ;;
+    *) printf 'false\n' ;;
+  esac
+}
+
+: <<'DOC'
+Print a {name, input} entry pairing one binary name with the --bin/--bins
+input that supplied it, for validate_args to cite when it rejects the name.
+
+  bin_source api '--bin api'  ->  {"name":"api","input":"--bin api"}
+DOC
+bin_source() {
+  @obj \
+    '.name' "$(@wrap "$1")" \
+    '.input' "$(@wrap "$2")"
+}
+
+: <<'DOC'
+Append one {name, input} entry per name in the struct array $2 onto the
+sources array $1, all citing $3 as the input the names came from.
+
+  append_bin_sources '[]' '["api"]' '--bins "api"'
+    ->  [{"name":"api","input":"--bins \"api\""}]
+DOC
+append_bin_sources() {
+  __append_bin_sources__added="$(@map __build_release__name_source "$2" "$3")"
+  @concat "$1" "$__append_bin_sources__added"
+}
+
+: <<'DOC'
+@map callback: pair one wrapped binary name with the --bins input in $2.
+DOC
+__build_release__name_source() {
+  bin_source "$(@unwrap "$1")" "$2"
 }
 
 : <<'DOC'
@@ -85,6 +147,7 @@ enter_crate_path() {
 
 main() {
   __main__bin_names="$(@arr)"
+  __main__bin_sources="$(@arr)"
   __main__version=""
   __main__outdir="./dist"
   __main__crate_path=""
@@ -98,11 +161,14 @@ main() {
       -h|--help) log "$USAGE"; exit 0 ;;
       --bin)
         __main__bin_names="$(@push "$__main__bin_names" "$(@wrap "$2")")"
+        __main__bin_sources="$(@push "$__main__bin_sources" "$(bin_source "$2" "--bin $2")")"
         shift
         ;;
       --bins)
         __main__bins_list=1
-        __main__bin_names="$(append_bin_names "$2" "$__main__bin_names")"
+        __main__added="$(append_bin_names "$2" "$(@arr)")"
+        __main__bin_names="$(@concat "$__main__bin_names" "$__main__added")"
+        __main__bin_sources="$(append_bin_sources "$__main__bin_sources" "$__main__added" "--bins \"$2\"")"
         shift
         ;;
       --version) __main__version="$2"; shift ;;
@@ -117,7 +183,7 @@ main() {
     shift
   done
 
-  validate_args "$__main__bin_names" "$__main__version" "$__main__bins_list"
+  validate_args "$__main__bin_sources" "$__main__version" "$__main__bins_list"
 
   __main__start="$PWD"
   __main__outdir="$(resolve_outdir "$__main__outdir")"
@@ -167,15 +233,21 @@ __build_release__build_one() {
 }
 
 : <<'DOC'
-Require --version, and require at least one binary unless --bins was passed
-(an empty --bins list is a no-op after validate).
+Require --version, require at least one binary unless --bins was passed (an
+empty --bins list is a no-op after validate), and reject any accumulated
+binary name cargo would refuse, citing the --bin/--bins input it came from.
+
+args:
+  $1  The {name, input} source entries, one per accumulated binary name
+  $2  The --version value
+  $3  1 when --bins was passed, 0 otherwise
 DOC
 validate_args() {
-  __validate_args__names="$1"
+  __validate_args__sources="$1"
   __validate_args__version="$2"
   __validate_args__bins_list="$3"
 
-  if [ "$__validate_args__bins_list" -eq 0 ] && [ "$(@len "$__validate_args__names")" -eq 0 ]; then
+  if [ "$__validate_args__bins_list" -eq 0 ] && [ "$(@len "$__validate_args__sources")" -eq 0 ]; then
     error "--bin is required"
     log "$USAGE"
     exit 1
@@ -186,6 +258,28 @@ validate_args() {
     log "$USAGE"
     exit 1
   fi
+
+  @foreach __build_release__reject_bad_name "$__validate_args__sources"
+}
+
+: <<'DOC'
+@foreach callback: exit 1 when the name in a {name, input} entry is not a
+name cargo accepts for a binary, citing the --bin/--bins input the name came
+from. A name holding list punctuation earns a hint showing the whitespace
+form --bins expects.
+DOC
+__build_release__reject_bad_name() {
+  __build_release__reject_bad_name__name="$(@get "$1" '.name')"
+  if [ "$(bin_name_is_valid "$__build_release__reject_bad_name__name")" = true ]; then
+    return 0
+  fi
+
+  __build_release__reject_bad_name__input="$(@get "$1" '.input')"
+  error "invalid binary name '${__build_release__reject_bad_name__name}' (from ${__build_release__reject_bad_name__input}): binary names use only letters, digits, - and _"
+  if [ "$(bin_name_looks_like_list "$__build_release__reject_bad_name__name")" = true ]; then
+    hint 'whitespace separates binary names: --bins "api worker"'
+  fi
+  exit 1
 }
 
 __cargo_release_path() {
