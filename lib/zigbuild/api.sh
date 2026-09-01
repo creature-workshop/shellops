@@ -3,6 +3,7 @@
 import "$SHELLOPS_DIR/lib/xplat/api.sh"
 import "$SHELLOPS_DIR/lib/rust/api.sh"
 import "$SHELLOPS_DIR/lib/http/api.sh"
+import "$SHELLOPS_DIR/lib/self/api.sh"
 
 : <<'DOC'
 Cross-compilation API built on Zig and cargo-zigbuild.
@@ -84,6 +85,7 @@ __zigbuild__export_zig_env() {
 
   export ZIG_DIR="$__zigbuild__export_zig_env__install_dir"
   export PATH="${__zigbuild__export_zig_env__install_dir}:${PATH}"
+  self_add_persistent_path "$__zigbuild__export_zig_env__install_dir"
 
   if [ -n "${GITHUB_PATH:-}" ]; then
     echo "$__zigbuild__export_zig_env__install_dir" >> "$GITHUB_PATH"

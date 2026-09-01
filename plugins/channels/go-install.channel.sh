@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 
+import "$SHELLOPS_DIR/lib/self/api.sh"
+
 : <<'DOC'
 Channel plugin for installing Go tools with `go install`.
 
@@ -28,6 +30,7 @@ function __go_install__install() {
 
   # shellcheck disable=SC2155
   export PATH="$(go env GOPATH)/bin:$PATH"
+  self_add_persistent_path "$(go env GOPATH)/bin"
   go install "${pkg}@v${version}"
 }
 
