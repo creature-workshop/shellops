@@ -88,9 +88,14 @@ __rust__install_rustup_toolchain() {
   __rust__install_rustup_toolchain__toolchain="$1"
   shift
 
-  # Render the components as "-c <name>" installer flags via a templated
-  # @join. Component names are single tokens, so the word split is safe.
-  __rust__install_rustup_toolchain__flags="$(@join "$(@arr "$@")" " " '"-c \(.)"')"
+  # Render the components as "-c <name>" installer flags. Component names are
+  # single tokens, so the word split below is safe. Plain shell, because this
+  # runs while cli/install may still be on the awk structs backend, which
+  # answers no jq-expression verb.
+  __rust__install_rustup_toolchain__flags=""
+  for __rust__install_rustup_toolchain__component in "$@"; do
+    __rust__install_rustup_toolchain__flags="$__rust__install_rustup_toolchain__flags -c $__rust__install_rustup_toolchain__component"
+  done
 
   # shellcheck disable=SC2086
   rust_install_rustup "" -y --default-toolchain "$__rust__install_rustup_toolchain__toolchain" --profile minimal $__rust__install_rustup_toolchain__flags

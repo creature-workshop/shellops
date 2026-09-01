@@ -96,8 +96,11 @@ is given. A line is its fields joined by a space, and an absent marker is not a
 field.
 DOC
 __fingerprint__compose() {
-  __fingerprint__compose__fields="$(@arr "$1" "$2" "$3")"
-  __fingerprint__compose__present="$(@filter "$__fingerprint__compose__fields" 'length > 0')"
-
-  @join "$__fingerprint__compose__present" ' '
+  __fingerprint__compose__line=""
+  for __fingerprint__compose__field in "$1" "$2" "$3"; do
+    if [ -n "$__fingerprint__compose__field" ]; then
+      __fingerprint__compose__line="${__fingerprint__compose__line:+$__fingerprint__compose__line }$__fingerprint__compose__field"
+    fi
+  done
+  printf '%s\n' "$__fingerprint__compose__line"
 }
