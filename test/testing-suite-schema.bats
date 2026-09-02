@@ -1,8 +1,9 @@
 #!/usr/bin/env bats
 
 # Composition + cross-runner validation for the runner-contributed suite schemas.
-# Registers the real bats and cargo runners so the composed discriminated union
-# is exercised end to end, and guards the static manifest mirror against drift.
+# Registers every real runner (bats, cargo, vitest) so the composed discriminated
+# union is exercised end to end, and guards the static manifest mirror against
+# drift: a runner missing here is a runner the mirror never learns about.
 
 setup() {
   load helpers/setup.bash
@@ -10,6 +11,7 @@ setup() {
   import "$SHELLOPS_DIR/lib/testing/api.sh"
   import "$SHELLOPS_DIR/lib/testing/frameworks/bats/bats.runner.op.sh"
   import "$SHELLOPS_DIR/lib/testing/frameworks/cargo/cargo.runner.op.sh"
+  import "$SHELLOPS_DIR/lib/testing/frameworks/vitest/vitest.runner.op.sh"
 }
 
 @test "discriminated_union: base enum + inlined oneOf from each branch's const" {
@@ -34,10 +36,10 @@ setup() {
 
   # Base layer: an object map whose values carry a runner drawn from a known enum.
   assert_equal "$(@get "$schema" '.type')" "object"
-  assert_equal "$(printf '%s' "$schema" | jq -c '.additionalProperties.properties.runner.enum')" '["bats","cargo"]'
+  assert_equal "$(printf '%s' "$schema" | jq -c '.additionalProperties.properties.runner.enum')" '["bats","cargo","vitest"]'
 
   # One oneOf branch per registered runner.
-  assert_equal "$(@len "$(@get "$schema" '.additionalProperties.oneOf')")" "2"
+  assert_equal "$(@len "$(@get "$schema" '.additionalProperties.oneOf')")" "3"
 }
 
 @test "suites_schema: each branch is inlined (no \$ref), so the validator enforces it" {
@@ -48,7 +50,7 @@ setup() {
 }
 
 @test "suites_schema: every runner's discovery enum carries the universal default plus its opted-in strategies" {
-  local schema alldefault bats_enum cargo_enum
+  local schema alldefault bats_enum cargo_enum vitest_enum
   schema="$(testing_suites_schema)"
 
   # "default" is the only UNIVERSAL strategy -- every branch's discovery enum
@@ -62,13 +64,17 @@ setup() {
 
   # Beyond default, each runner's enum carries exactly the strategies it opts into
   # (composer = ["default"] + <runner>_strategies): bats the resolver-owned
-  # sibling/filename, cargo its package-walk native -- and not each other's.
+  # sibling/filename, cargo its package-walk native, vitest its own native -- and
+  # not each other's.
   bats_enum="$(printf '%s' "$schema" | jq -c '.additionalProperties.oneOf[]
     | select(.properties.runner.const == "bats") | .properties.discovery.items.enum')"
   cargo_enum="$(printf '%s' "$schema" | jq -c '.additionalProperties.oneOf[]
     | select(.properties.runner.const == "cargo") | .properties.discovery.items.enum')"
+  vitest_enum="$(printf '%s' "$schema" | jq -c '.additionalProperties.oneOf[]
+    | select(.properties.runner.const == "vitest") | .properties.discovery.items.enum')"
   assert_equal "$bats_enum" '["default","sibling","filename"]'
   assert_equal "$cargo_enum" '["default","native"]'
+  assert_equal "$vitest_enum" '["default","native"]'
 }
 
 @test "validate_suites: accepts a valid bats suite and a valid cargo suite" {
