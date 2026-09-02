@@ -2,15 +2,8 @@
 set -euo pipefail
 
 : <<'DOC'
-Warn when a provisioned tool landed outside the CI tool cache.
-
-The ops-tools cache carries $PROJ/.opcache; a tool whose home defaults to
-$HOME still works but silently reprovisions every job. This makes that decay
-visible in the job log instead of only in the pipeline's runtime, so a new
-channel that forgot its redirect gets noticed the first week, not the month
-the pipeline got slow.
-
-Exit 0 always: an uncached tool is a cost, not a failure.
+Warn when an installed tool sits outside .opcache, where the CI cache cannot
+carry it, so it reinstalls on every job. Never fails the job.
 DOC
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

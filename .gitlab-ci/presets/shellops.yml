@@ -19,15 +19,10 @@ variables:
     SHELLOPS_DIR: "$CI_PROJECT_DIR"
     FORGE_ADMIN_TOKEN: "$BLIZZ_TOKEN"
     FORGE_PR_TOKEN: "$BLIZZ_PR_TOKEN"
-    # Every tool home derives from this root (lib/self self_tool_home), so
-    # the ops-tools cache below carries them all; the defaults are $HOME
-    # dirs, which no GitLab cache can hold.
+    # Tools install under this dir so the cache below can carry them.
     SHELLOPS_TOOLS_HOME: "$CI_PROJECT_DIR/.opcache/tools"
-  # Provisioned tools ride a cache keyed on ops.lock: cli/install's
-  # presence checks make a warm restore a fast no-op, and those checks being
-  # version-blind is safe here because any ops.lock change changes the key
-  # and starts cold. System (apt) packages are per-container state and stay
-  # uncached.
+  # Keeps installed tools between jobs. A changed ops.lock starts fresh;
+  # apt packages are not cached.
   cache:
     key:
       files: [ops.lock]
