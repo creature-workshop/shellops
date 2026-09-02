@@ -19,9 +19,20 @@ variables:
     SHELLOPS_DIR: "$CI_PROJECT_DIR"
     FORGE_ADMIN_TOKEN: "$BLIZZ_TOKEN"
     FORGE_PR_TOKEN: "$BLIZZ_PR_TOKEN"
+    # Tools install under this dir so the cache below can carry them.
+    SHELLOPS_TOOLS_HOME: "$CI_PROJECT_DIR/.opcache/tools"
+  # Keeps installed tools between jobs. A changed ops.lock starts fresh;
+  # apt packages are not cached.
+  cache:
+    key:
+      files: [ops.lock]
+      prefix: ops-tools
+    paths:
+      - .opcache/
   before_script:
     - ./cli/fingerprint-env
     - ./cli/install jq sudo git ca-certificates curl build-essential openssh-client
+    - ./.scripts/cache-coverage-check
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
     - git submodule update --init --recursive --depth 1 || true
 
@@ -33,20 +44,25 @@ variables:
     CARGO_TERM_COLOR: always
     CARGO_INCREMENTAL: "0"
   cache:
-    key:
-      files:
-        - engine/Cargo.lock
-      prefix: rust-engine
-    paths:
-      - .cargo/registry
-      - .cargo/git
-      - .cargo/bin
-      - .rustup
-      - engine/target
+    - key:
+        files: [engine/Cargo.lock]
+        prefix: rust-engine
+      paths:
+        - .cargo/registry
+        - .cargo/git
+        - .cargo/bin
+        - .rustup
+        - engine/target
+    - key:
+        files: [ops.lock]
+        prefix: ops-tools
+      paths:
+        - .opcache/
   before_script:
     - ./cli/fingerprint-env
     - ./cli/install jq sudo git ca-certificates curl openssh-client pkg-config libssl-dev rustup
     # Activate provisioned tools (cargo, rustup) for every step below.
     - '[ -f "$CI_PROJECT_DIR/.opcache/env.sh" ] && . "$CI_PROJECT_DIR/.opcache/env.sh"'
+    - ./.scripts/cache-coverage-check
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
     - git submodule update --init --recursive --depth 1 || true

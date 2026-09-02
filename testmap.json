@@ -230,6 +230,15 @@
             ]
           }
         },
+        "self": {
+          "source": "lib/self",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/self.api.bats"
+            ]
+          }
+        },
         "string": {
           "source": "lib/string",
           "full_suite": false,

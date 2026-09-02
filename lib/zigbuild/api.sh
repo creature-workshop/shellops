@@ -3,6 +3,7 @@
 import "$SHELLOPS_DIR/lib/xplat/api.sh"
 import "$SHELLOPS_DIR/lib/rust/api.sh"
 import "$SHELLOPS_DIR/lib/http/api.sh"
+import "$SHELLOPS_DIR/lib/self/api.sh"
 
 : <<'DOC'
 Cross-compilation API built on Zig and cargo-zigbuild.
@@ -44,10 +45,14 @@ __zigbuild__zig_already_installed() {
   [ -x "$(__zigbuild__zig_install_dir "$1")/zig" ]
 }
 
+__zigbuild__zig_home() {
+  echo "${ZIGBUILD_ZIG_HOME:-$(self_tool_home .zig)}"
+}
+
 __zigbuild__zig_install_dir() {
   __zigbuild__zig_install_dir__os="$(__zigbuild__zig_os)"
   __zigbuild__zig_install_dir__arch="$(xplat_arch_uname)"
-  echo "${ZIGBUILD_ZIG_HOME:-${HOME}/.zig}/zig-${__zigbuild__zig_install_dir__arch}-${__zigbuild__zig_install_dir__os}-${1}"
+  echo "$(__zigbuild__zig_home)/zig-${__zigbuild__zig_install_dir__arch}-${__zigbuild__zig_install_dir__os}-${1}"
 }
 
 __zigbuild__zig_tarball_name() {
@@ -66,7 +71,7 @@ __zigbuild__zig_os() {
 
 __zigbuild__download_and_extract() {
   __zigbuild__download_and_extract__url="$1"
-  __zigbuild__download_and_extract__zig_home="${ZIGBUILD_ZIG_HOME:-${HOME}/.zig}"
+  __zigbuild__download_and_extract__zig_home="$(__zigbuild__zig_home)"
 
   mkdir -p "$__zigbuild__download_and_extract__zig_home"
   __zigbuild__download_and_extract__tmpfile="$(mktemp)"
@@ -84,6 +89,7 @@ __zigbuild__export_zig_env() {
 
   export ZIG_DIR="$__zigbuild__export_zig_env__install_dir"
   export PATH="${__zigbuild__export_zig_env__install_dir}:${PATH}"
+  self_add_persistent_path "$__zigbuild__export_zig_env__install_dir"
 
   if [ -n "${GITHUB_PATH:-}" ]; then
     echo "$__zigbuild__export_zig_env__install_dir" >> "$GITHUB_PATH"

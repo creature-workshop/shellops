@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
 
+import "$SHELLOPS_DIR/lib/self/api.sh"
+
 : <<'DOC'
 Channel plugin for installing Go tools with `go install`.
+
+Installs into $GOPATH/bin, which defaults to the `go` tool home (lib/self
+self_tool_home) and records that bin dir for warm runs; an exported GOPATH
+wins over the default.
 
 Requirements:
   version   module version to install
@@ -26,8 +32,9 @@ function __go_install__install() {
     return 1
   fi
 
-  # shellcheck disable=SC2155
-  export PATH="$(go env GOPATH)/bin:$PATH"
+  export GOPATH="${GOPATH:-$(self_tool_home go)}"
+  export PATH="$GOPATH/bin:$PATH"
+  self_add_persistent_path "$GOPATH/bin"
   go install "${pkg}@v${version}"
 }
 

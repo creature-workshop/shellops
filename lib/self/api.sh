@@ -8,6 +8,9 @@ uv, go, zig...). Rather than each runner needing its own PATH plumbing
 ($GITHUB_PATH on GitHub, nothing on GitLab), shellops records each provisioned
 bin dir into $PROJ/.opcache/env.sh — a sourced fragment that .envrc loads, so
 every action and CI step sees the tools with no per-action PATH patching.
+
+It also decides where those tools live: every channel derives its default
+install location from self_tool_home, so one root variable moves them all.
 DOC
 
 : <<'DOC'
@@ -37,4 +40,27 @@ self_add_persistent_path() {
   fi
 
   printf '%s\n' "$__self_add_persistent_path__line" >> "$__self_add_persistent_path__file"
+}
+
+: <<'DOC'
+Prints the home directory for a provisioned tool. In a developer shell that is
+the tool's dot-dir in $HOME. When SHELLOPS_TOOLS_HOME is set it is the same
+name without the dot under that root, so a CI job that points the root at a
+cached directory carries every tool in one place. Channels and libs derive
+their default install location from this rather than from $HOME, and an
+explicit per-tool override (NODE_FNM_HOME, ZIGBUILD_ZIG_HOME...) still wins.
+
+    self_tool_home .fnm                                        ->  /home/me/.fnm
+    SHELLOPS_TOOLS_HOME=/p/.opcache/tools self_tool_home .fnm  ->  /p/.opcache/tools/fnm
+    SHELLOPS_TOOLS_HOME=/p/.opcache/tools self_tool_home go    ->  /p/.opcache/tools/go
+
+args:
+  $1  The tool's directory name as it sits in $HOME (.fnm, .zig, go)
+DOC
+self_tool_home() {
+  if [ -n "${SHELLOPS_TOOLS_HOME:-}" ]; then
+    printf '%s/%s\n' "$SHELLOPS_TOOLS_HOME" "${1#.}"
+  else
+    printf '%s/%s\n' "$HOME" "$1"
+  fi
 }

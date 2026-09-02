@@ -59,7 +59,7 @@ setup() {
 }
 
 @test "install dir: defaults to HOME/.zig" {
-  unset ZIGBUILD_ZIG_HOME
+  unset ZIGBUILD_ZIG_HOME SHELLOPS_TOOLS_HOME
   function xplat_os() { echo "darwin"; }
   function xplat_arch_uname() { echo "aarch64"; }
   export -f xplat_os xplat_arch_uname
@@ -67,6 +67,18 @@ setup() {
   run __zigbuild__zig_install_dir "0.16.0"
   assert_success
   assert_output "${HOME}/.zig/zig-aarch64-macos-0.16.0"
+}
+
+@test "install dir: derives from SHELLOPS_TOOLS_HOME" {
+  unset ZIGBUILD_ZIG_HOME
+  export SHELLOPS_TOOLS_HOME="$BATS_TEST_TMPDIR/tools"
+  function xplat_os() { echo "linux"; }
+  function xplat_arch_uname() { echo "x86_64"; }
+  export -f xplat_os xplat_arch_uname
+
+  run __zigbuild__zig_install_dir "0.16.0"
+  assert_success
+  assert_output "$BATS_TEST_TMPDIR/tools/zig/zig-x86_64-linux-0.16.0"
 }
 
 @test "is_darwin_triple: matches x86_64-apple-darwin" {
@@ -216,5 +228,20 @@ setup() {
   assert_success
 
   rm -rf "$zig_home"
+  unset ZIGBUILD_ZIG_HOME
+}
+
+@test "export_zig_env: records the install dir for warm runs" {
+  ZIGBUILD_ZIG_HOME="$BATS_TEST_TMPDIR/zig-home"
+  PROJ="$BATS_TEST_TMPDIR/proj"
+  mkdir -p "$PROJ"
+  function xplat_os() { echo "linux"; }
+  function xplat_arch_uname() { echo "x86_64"; }
+  export -f xplat_os xplat_arch_uname
+
+  __zigbuild__export_zig_env "0.16.0"
+
+  grep -qF "$BATS_TEST_TMPDIR/zig-home/zig-x86_64-linux-0.16.0" "$PROJ/.opcache/env.sh"
+
   unset ZIGBUILD_ZIG_HOME
 }

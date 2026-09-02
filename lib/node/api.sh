@@ -93,7 +93,7 @@ node_uninstall_node() {
 }
 
 __node__fnm_home() {
-  echo "${NODE_FNM_HOME:-${HOME}/.fnm}"
+  echo "${NODE_FNM_HOME:-$(self_tool_home .fnm)}"
 }
 
 __node__fnm_already_installed() {

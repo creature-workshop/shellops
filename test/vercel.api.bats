@@ -103,6 +103,15 @@ setup() {
   refute_output --partial "ran vercel"
 }
 
+@test "cli_home: derives from SHELLOPS_TOOLS_HOME" {
+  unset VERCEL_CLI_HOME
+  export SHELLOPS_TOOLS_HOME="$BATS_TEST_TMPDIR/tools"
+
+  run __vercel__cli_home
+  assert_success
+  assert_output "$BATS_TEST_TMPDIR/tools/vercel-cli"
+}
+
 @test "install_cli: prefix-installs the pinned package and shims vercel" {
   export VERCEL_CLI_HOME="$BATS_TEST_TMPDIR/cli"
   function command() { return 0; }
