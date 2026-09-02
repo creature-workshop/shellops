@@ -40,6 +40,17 @@ list_commands() {
   done
 }
 
+: <<'DOC'
+Prints a line naming the forge area when the unknown command is forgejo or gitlab.
+DOC
+__action__forge_area_hint() {
+  case "$1" in
+    forgejo|gitlab)
+      echo "action: use 'forge' in place of '$1'" >&2
+      ;;
+  esac
+}
+
 show_usage() {
   local label="$1" dir="$2"
   echo "Usage: action ${label}<command> [args...]" >&2
@@ -68,6 +79,7 @@ while [[ $# -gt 0 ]]; do
     shift
   else
     echo "action: unknown command '${breadcrumb[*]:+${breadcrumb[*]} }$1'" >&2
+    __action__forge_area_hint "${breadcrumb[0]:-$1}"
     exit 1
   fi
 done

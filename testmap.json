@@ -491,7 +491,8 @@
           "source": "action",
           "tests": {
             "unit": [
-              "test/action-bootstrap.bats"
+              "test/action-bootstrap.bats",
+              "test/action-dispatch.bats"
             ]
           }
         },
