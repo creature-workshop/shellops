@@ -70,7 +70,7 @@ vercel_uninstall_cli() {
 }
 
 __vercel__cli_home() {
-  echo "${VERCEL_CLI_HOME:-${HOME}/.vercel-cli}"
+  echo "${VERCEL_CLI_HOME:-$(self_tool_home .vercel-cli)}"
 }
 
 : <<'DOC'

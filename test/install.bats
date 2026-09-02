@@ -38,6 +38,13 @@ write_lockfile() {
   cat > "$dir/ops.lock" <<< "$2"
 }
 
+stub_go() {
+  mkdir -p "$BATS_TEST_TMPDIR/bin"
+  printf '#!/bin/sh\nexit 0\n' > "$BATS_TEST_TMPDIR/bin/go"
+  chmod +x "$BATS_TEST_TMPDIR/bin/go"
+  PATH="$BATS_TEST_TMPDIR/bin:$PATH"
+}
+
 @test "parse_manifest: reads consumer lockfile" {
   reset_state
   export SHELLOPS_DIR="$FAKE_PROJ"
@@ -461,19 +468,29 @@ write_lockfile() {
 
 @test "go-install channel: records the GOPATH bin dir for warm runs" {
   PROJ="$BATS_TEST_TMPDIR/proj"
-  mkdir -p "$PROJ" "$BATS_TEST_TMPDIR/gopath/bin" "$BATS_TEST_TMPDIR/bin"
-  cat > "$BATS_TEST_TMPDIR/bin/go" <<GO
-#!/bin/sh
-case "\$1" in env) echo "$BATS_TEST_TMPDIR/gopath" ;; install) exit 0 ;; esac
-GO
-  chmod +x "$BATS_TEST_TMPDIR/bin/go"
-  PATH="$BATS_TEST_TMPDIR/bin:$PATH"
+  export GOPATH="$BATS_TEST_TMPDIR/gopath"
+  mkdir -p "$PROJ"
+  stub_go
 
   register_channel() { :; }
   source "$SHELLOPS_DIR/plugins/channels/go-install.channel.sh"
   __go_install__install sometool "$(@obj '.version' 1.0.0 '.pkg' example.com/sometool)"
 
   grep -qF "$BATS_TEST_TMPDIR/gopath/bin" "$PROJ/.opcache/env.sh"
+}
+
+@test "go-install channel: defaults GOPATH under the tools home" {
+  PROJ="$BATS_TEST_TMPDIR/proj"
+  unset GOPATH
+  export SHELLOPS_TOOLS_HOME="$BATS_TEST_TMPDIR/tools"
+  mkdir -p "$PROJ"
+  stub_go
+
+  register_channel() { :; }
+  source "$SHELLOPS_DIR/plugins/channels/go-install.channel.sh"
+  __go_install__install sometool "$(@obj '.version' 1.0.0 '.pkg' example.com/sometool)"
+
+  grep -qF "$BATS_TEST_TMPDIR/tools/go/bin" "$PROJ/.opcache/env.sh"
 }
 
 @test "cache-coverage-check: names an uncached PATH entry, stays exit 0" {

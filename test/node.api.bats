@@ -191,6 +191,15 @@ setup() {
   assert_output "fnm-macos.zip"
 }
 
+@test "fnm_home: derives from SHELLOPS_TOOLS_HOME" {
+  unset NODE_FNM_HOME
+  export SHELLOPS_TOOLS_HOME="$BATS_TEST_TMPDIR/tools"
+
+  run __node__fnm_home
+  assert_success
+  assert_output "$BATS_TEST_TMPDIR/tools/fnm"
+}
+
 @test "install_node: installs and defaults the version through fnm" {
   function command() { return 0; }
   function fnm() { echo "ran fnm $* dir=$FNM_DIR"; }

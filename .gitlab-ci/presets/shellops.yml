@@ -19,12 +19,10 @@ variables:
     SHELLOPS_DIR: "$CI_PROJECT_DIR"
     FORGE_ADMIN_TOKEN: "$BLIZZ_TOKEN"
     FORGE_PR_TOKEN: "$BLIZZ_PR_TOKEN"
-    # Tool homes live under .opcache so the ops-tools cache below can carry
-    # them; their defaults are $HOME dirs, which no GitLab cache can hold.
-    NODE_FNM_HOME: "$CI_PROJECT_DIR/.opcache/tools/fnm"
-    ZIGBUILD_ZIG_HOME: "$CI_PROJECT_DIR/.opcache/tools/zig"
-    VERCEL_CLI_HOME: "$CI_PROJECT_DIR/.opcache/tools/vercel-cli"
-    GOPATH: "$CI_PROJECT_DIR/.opcache/tools/go"
+    # Every tool home derives from this root (lib/self self_tool_home), so
+    # the ops-tools cache below carries them all; the defaults are $HOME
+    # dirs, which no GitLab cache can hold.
+    SHELLOPS_TOOLS_HOME: "$CI_PROJECT_DIR/.opcache/tools"
   # Provisioned tools ride a cache keyed on ops.lock: cli/install's
   # presence checks make a warm restore a fast no-op, and those checks being
   # version-blind is safe here because any ops.lock change changes the key
