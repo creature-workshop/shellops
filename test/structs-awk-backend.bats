@@ -1,9 +1,12 @@
 #!/usr/bin/env bats
 
-# Covers the structs awk backend: the verbs ops install needs, run with
-# STRUCTS_BACKEND=awk, against the values the jq backend produces -- plus the
-# loud refusal of jq-expression verbs, and the end-to-end claim the backend
-# exists for: cli/install standing up a machine that has neither jq nor sudo.
+# Covers the awk backend on its own: that forcing it takes effect, that a
+# jq-expression verb refuses loudly instead of guessing, the ported verbs'
+# awk-side contract pins -- error and warning paths, number notation, jq's
+# value ordering -- and the end-to-end claim the backend exists for:
+# cli/install standing up a machine that has neither jq nor sudo.
+# Verb-by-verb agreement with the jq backend lives in
+# test/structs-differential.bats.
 
 setup() {
   export STRUCTS_BACKEND=awk
@@ -17,85 +20,6 @@ teardown() {
 
 @test "backend: awk is live when forced" {
   [ "$__structs__BACKEND" = awk ]
-}
-
-@test "obj/get: builds and reads back, with number lexemes kept" {
-  __o="$(@obj '.name' jq '.version' 1.60)"
-  [ "$__o" = '{"name":"jq","version":1.60}' ]
-  [ "$(@get "$__o" '.name')" = "jq" ]
-  [ "$(@get "$__o" '.version')" = "1.60" ]
-}
-
-@test "get: an absent path is null, and the default answers for it" {
-  [ "$(@get '{"a":1}' '.missing')" = "null" ]
-  [ "$(@get '{"a":1}' '.missing' fallback)" = "fallback" ]
-}
-
-@test "get: quoted keys reach names a bare segment cannot" {
-  [ "$(@get '{"a-b.c":{"x":1}}' '."a-b.c".x')" = "1" ]
-}
-
-@test "set: creates missing parents the way jq assignment does" {
-  [ "$(@set '{}' '.a.b' deep)" = '{"a":{"b":"deep"}}' ]
-}
-
-@test "set: a JSON value stays structured, a plain string stays a string" {
-  [ "$(@set '{}' '.n' '[1,2]' '.s' 'not json')" = '{"n":[1,2],"s":"not json"}' ]
-}
-
-@test "arr/push: accumulates in order" {
-  __a="$(@arr one)"
-  __a="$(@push "$__a" "$(@wrap two)")"
-  [ "$__a" = '["one","two"]' ]
-}
-
-@test "len: arrays by element, objects by key, strings by character, null 0" {
-  [ "$(@len '[1,2,3]')" -eq 3 ]
-  [ "$(@len '{"a":1,"b":2}')" -eq 2 ]
-  [ "$(@len '"abcd"')" -eq 4 ]
-  [ "$(@len 'null')" -eq 0 ]
-}
-
-@test "keys: sorted for objects, indices for arrays" {
-  [ "$(@keys '{"b":1,"a":2}')" = '["a","b"]' ]
-  [ "$(@keys '["x","y"]')" = '[0,1]' ]
-}
-
-@test "values/first/unwrap/scalar: the small readers agree with jq" {
-  [ "$(@values '{"a":1,"b":"x"}')" = '[1,"x"]' ]
-  [ "$(@first '["a","b"]')" = '"a"' ]
-  [ "$(@unwrap '"text"')" = "text" ]
-  [ "$(@scalar '{"v":["one","two"]}' '.v')" = "one" ]
-}
-
-@test "concat/intersect/split/join: the array combinators agree with jq" {
-  [ "$(@concat '[1]' '[2,3]')" = '[1,2,3]' ]
-  [ "$(@intersect '["a","b","c"]' '["c","a"]')" = '["a","c"]' ]
-  [ "$(@split 'x y z' ' ')" = '["x","y","z"]' ]
-  [ "$(@join '["x","y"]' ,)" = "x,y" ]
-}
-
-@test "is_valid/is_json: judge text, not trust it" {
-  @is_valid '{"a":1}'
-  run @is_valid 'not json'
-  assert_failure
-  [ "$(@encode_string 'say "hi"')" = '"say \"hi\""' ]
-}
-
-@test "strings: escapes survive a round trip" {
-  __s="$(@obj '.k' "$(printf 'a\tb\nc')")"
-  [ "$__s" = '{"k":"a\tb\nc"}' ]
-  [ "$(@get "$__s" '.k')" = "$(printf 'a\tb\nc')" ]
-}
-
-@test "foreach/reduce: callbacks see each element" {
-  __append() { @push "$1" "$2"; }
-  [ "$(@reduce __append '["a","b"]' '[]')" = '["a","b"]' ]
-}
-
-@test "find: a bash predicate picks the element" {
-  __is_b() { [ "$(@unwrap "$1")" = b ]; }
-  [ "$(@find __is_b '["a","b","c"]')" = '"b"' ]
 }
 
 @test "last/pop/shift: the array's ends, with the remainder" {
@@ -175,25 +99,20 @@ teardown() {
 }
 
 @test "a jq-expression verb refuses loudly instead of guessing" {
-  run @filter '[1,2]' '. > 1'
-  assert_failure
+  run -127 @filter '[1,2]' '. > 1'
   assert_output --partial "needs the jq backend"
 }
 
-# Byte parity cannot hold -- jq's @set pretty-prints where awk stays compact
-# -- so the program's ANSWERS are compared, never its serialized documents.
-@test "parity: a build-and-read program answers the same as jq" {
-  # shellcheck disable=SC2016  # the program expands inside the child shell
-  __prog='
-    o="$(@obj ".name" jq ".ver" 1.6)"
-    o="$(@set "$o" ".tags" "[]")"
-    o="$(@push "$o" ".tags" "$(@wrap fast)")"
-    printf "%s|%s|%s|%s\n" "$(@get "$o" ".name")" "$(@get "$o" ".ver")" "$(@len "$(@get "$o" ".tags")")" "$(@keys "$o")"
-  '
-  __awk_out="$(bash -c ". '$SHELLOPS_DIR/.envrc'; $__prog")"
-  __jq_out="$(STRUCTS_BACKEND=jq bash -c ". '$SHELLOPS_DIR/.envrc'; $__prog")"
-  [ -n "$__awk_out" ]
-  [ "$__awk_out" = "$__jq_out" ]
+# The two serialization contracts lib/structs/awk/serialize.awk documents:
+# one compact line, number lexemes verbatim. jq canonicalizes lexemes
+# differently across versions, so this pin lives here, where jq is not
+# involved, rather than in the differential suite.
+@test "obj/get: a number lexeme stays verbatim through compact build and read" {
+  __doc="$(@obj '.name' jq '.version' 1.60)"
+  assert_equal "$__doc" '{"name":"jq","version":1.60}'
+  run @get "$__doc" '.version'
+  assert_success
+  assert_output '1.60'
 }
 
 : <<'DOC'

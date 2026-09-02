@@ -6,7 +6,9 @@
 # is the cursor into the path text, distinct from the value parser's J_POS.
 
 # Parses p into J_SEG; returns the segment count, or -1 on a form the
-# backend does not speak. `.` alone is the empty path.
+# backend does not speak. `.` alone is the empty path, and a dot directly
+# before `[` belongs to the index segment that follows, so jq's canonical
+# `.[0]` spelling reads the same as `.list[0]`.
 function json_path_parse(p, __n, __c) {
   __n = 0
   P_POS = 1
@@ -16,6 +18,10 @@ function json_path_parse(p, __n, __c) {
   while (P_POS <= length(p)) {
     __c = substr(p, P_POS, 1)
     if (__c == ".") {
+      if (substr(p, P_POS + 1, 1) == "[") {
+        P_POS++
+        continue
+      }
       if (json_path_key(p, __n + 1) < 0) {
         return -1
       }
