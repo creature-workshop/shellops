@@ -1,13 +1,22 @@
 #!/usr/bin/env bats
 
 # The differential suite: one table of rows, each a verb, a structs
-# program, and the literal answer the program must print. Each row runs
+# program, and the literal answer each backend must print. Each row runs
 # twice -- once under STRUCTS_BACKEND=jq and once under
-# STRUCTS_BACKEND=awk, in separate shells -- and asserts three legs: the
-# jq backend answers the literal, the awk backend answers the literal, and
-# the two backends agree. The absolute legs validate each backend
-# independently, so agreement can never rot into two backends sharing the
-# same wrong answer; the agreement leg names a drift as a drift.
+# STRUCTS_BACKEND=awk, in separate shells. Most rows declare one shared
+# literal and assert three legs: the jq backend answers the literal, the
+# awk backend answers the literal, and the two backends agree. The
+# absolute legs validate each backend independently, so agreement can
+# never rot into two backends sharing the same wrong answer; the
+# agreement leg names a drift as a drift.
+#
+# A row may instead declare two literals, pinning an answer per backend
+# where the backends intentionally diverge; the agreement leg is
+# deliberately absent there, because the divergence is the row's point.
+# Only version-stable divergence qualifies: behavior that shifts with the
+# installed jq (number lexeme keeping -- jq 1.6 canonicalizes 1.60 to
+# 1.6, jq 1.8 keeps it) cannot be table-pinned on the jq side at all and
+# lives in the backend-specific suites.
 #
 # The registry case at the bottom pins the table to
 # __structs__PORTED_VERBS: a verb ported to the awk backend without a row
@@ -20,11 +29,11 @@
 # install) is test/structs-awk-backend.bats.
 #
 # Structured answers are compared semantically, not bytewise: both
-# backends' answers and the expected literal re-parse through one
+# backends' answers and the expected literals re-parse through one
 # reference serializer (jq -cS), which washes out the two knowing
 # formatting divergences -- the awk backend prints compact where jq
 # pretty-prints, and object key order may differ. Raw text answers (@get
-# of a string, @join, @unwrap) compare bytewise, the literal included.
+# of a string, @join, @unwrap) compare bytewise, the literals included.
 
 # The case programs are single-quoted on purpose: they expand inside the
 # child shell each backend runs in, never here.
@@ -68,31 +77,36 @@ reserialize() {
 }
 
 : <<'DOC'
-The three-legged assertion for one table row: runs the program under the
-jq backend and the awk backend, then fails unless the jq answer matches
-the expected literal, the awk answer matches it too, and the two backends
-agree with each other. The agreement leg is implied by the absolute ones
-and asserted anyway: each leg fails on its own, so a stale literal and a
-backend drift surface as distinct failures.
+The assertion for one table row: runs the program under the jq backend
+and the awk backend, then fails unless each backend's answer matches its
+expected literal. When the row declares one shared literal, the two
+backends must also agree with each other -- that leg is implied by the
+absolute ones and asserted anyway, so a stale literal and a backend
+drift surface as distinct failures. When the row declares two literals,
+the agreement leg is deliberately absent: the divergence is the row's
+point.
 
-$2 picks the comparison -- "value" re-parses both answers and the literal
-through the reference serializer (semantic equality for structured
-output), "raw" compares the printed bytes (for verbs that answer in plain
-text).
+$2 picks the comparison -- "value" re-parses both answers and the
+literals through the reference serializer (semantic equality for
+structured output), "raw" compares the printed bytes (for verbs that
+answer in plain text).
 
 args:
   $1  The verb the row covers -- the table's verb column, read by the
       registry completeness case, so spell it as the registry does
   $2  The comparison (value | raw)
   $3  The program (a bash snippet speaking only structs verbs)
-  $4  The answer the program must print, literal
+  $4  The answer the jq backend must print, literal
+  $5  The answer the awk backend must print, literal; omit it when both
+      backends answer $4
 DOC
 differential() {
   __differential__mode="$2"
   __differential__prog="$3"
-  __differential__want="$4"
+  __differential__want_jq="$4"
+  __differential__want_awk="${5-$4}"
 
-  [ -n "$__differential__want" ] \
+  { [ -n "$__differential__want_jq" ] && [ -n "$__differential__want_awk" ]; } \
     || fail "the row declares no expected answer; the case would prove nothing"
 
   __differential__jq="$(run_on_backend jq "$__differential__prog")" \
@@ -105,13 +119,17 @@ differential() {
       || fail "the jq backend's answer does not re-parse"
     __differential__awk="$(reserialize "$__differential__awk")" \
       || fail "the awk backend's answer does not re-parse"
-    __differential__want="$(reserialize "$__differential__want")" \
-      || fail "the expected literal does not re-parse"
+    __differential__want_jq="$(reserialize "$__differential__want_jq")" \
+      || fail "the jq expectation does not re-parse"
+    __differential__want_awk="$(reserialize "$__differential__want_awk")" \
+      || fail "the awk expectation does not re-parse"
   fi
 
-  assert_equal "$__differential__jq" "$__differential__want"
-  assert_equal "$__differential__awk" "$__differential__want"
-  assert_equal "$__differential__awk" "$__differential__jq"
+  assert_equal "$__differential__jq" "$__differential__want_jq"
+  assert_equal "$__differential__awk" "$__differential__want_awk"
+  if [ "$__differential__want_jq" = "$__differential__want_awk" ]; then
+    assert_equal "$__differential__awk" "$__differential__jq"
+  fi
 }
 
 # The table's numbers stay canonical (1.6, never 1.60): jq 1.6
@@ -149,6 +167,17 @@ differential() {
 
 @test "get: a nested object answers the same value" {
   differential get value '@get "{\"a\":{\"b\":{\"c\":1}}}" ".a"' '{"b":{"c":1}}'
+}
+
+# The divergent row: one value, two prints. The jq backend pretty-prints
+# a structured answer where the awk backend prints compact -- the
+# formatting divergence the value rows wash out through the reference
+# serializer, pinned here per backend by comparing the raw bytes.
+@test "get: a structured answer pretty-prints on jq, compact on awk" {
+  differential get raw \
+    '@get "{\"a\":{\"b\":1}}" ".a"' \
+    "$(printf '{\n  "b": 1\n}')" \
+    '{"b":1}'
 }
 
 @test "get: an array index" {
@@ -360,7 +389,7 @@ ported_verbs() {
 The table's verb column: the verb named by each differential row in this
 file, deduplicated. Reading it depends on every row keeping its verb and
 comparison on the `differential` line itself; wrapped rows put only the
-program and the literal on continuation lines.
+program and the expected literals on continuation lines.
 DOC
 table_verbs() {
   awk '$1 == "differential" && ($3 == "value" || $3 == "raw") { print $2 }' \
