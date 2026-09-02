@@ -1,8 +1,10 @@
 #!/usr/bin/env bats
 
 # Covers action rust build-release's CLI contract: exactly which characters
-# separate --bins names and which do not, how --bin and --bins accumulate and
-# which name the tarball takes, and the outdir / crate-path handling.
+# separate --bins names and which do not, the up-front validate error a name
+# cargo would refuse gets (list punctuation earns a whitespace hint), how
+# --bin and --bins accumulate and which name the tarball takes, and the
+# outdir / crate-path handling.
 
 setup() {
   load helpers/json_setup.bash
@@ -99,8 +101,6 @@ parsed_bins() {
 @test "--bins: leading and trailing whitespace yields no empty name" {
   [ "$(names_from "   api worker   ")" = "api|worker" ]
 }
-
-# --- list punctuation: never a separator, an up-front error at validate -----
 
 @test "--bins: a comma-delimited list errors up front, citing name and input" {
   run bash "$SHELLOPS_DIR/actions/rust/build-release" \

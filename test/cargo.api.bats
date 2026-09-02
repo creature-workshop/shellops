@@ -217,10 +217,6 @@ tempfile = "3"
 TOML
 }
 
-# ==========================================================================
-# cargo_bin_name_is_valid
-# ==========================================================================
-
 @test "cargo_bin_name_is_valid: accepts mixed case, digits, hyphen and underscore" {
   [ "$(cargo_bin_name_is_valid "Api2-worker_v3")" = true ]
 }
