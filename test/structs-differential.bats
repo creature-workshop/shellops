@@ -1,21 +1,30 @@
 #!/usr/bin/env bats
 
-# The differential suite: one table of structs programs, each run twice --
-# once under STRUCTS_BACKEND=jq and once under STRUCTS_BACKEND=awk, in
-# separate shells -- with the two answers compared. A drift fails the case
-# named for the verb that drifted.
+# The differential suite: one table of rows, each a verb, a structs
+# program, and the literal answer the program must print. Each row runs
+# twice -- once under STRUCTS_BACKEND=jq and once under
+# STRUCTS_BACKEND=awk, in separate shells -- and asserts three legs: the
+# jq backend answers the literal, the awk backend answers the literal, and
+# the two backends agree. The absolute legs validate each backend
+# independently, so agreement can never rot into two backends sharing the
+# same wrong answer; the agreement leg names a drift as a drift.
 #
-# This suite proves only that the backends agree. That jq itself answers
-# per the structs contract is test/structs.api.bats; behavior only the awk
-# backend has (the jq-verb refusal, the bare-machine install) is
-# test/structs-awk-backend.bats. Agreement here plus a correct jq backend
-# there makes the awk backend correct for every verb this table covers.
+# The registry case at the bottom pins the table to
+# __structs__PORTED_VERBS: a verb ported to the awk backend without a row
+# in the table fails that case, so a new port cannot silently dodge
+# differential coverage.
 #
-# Structured answers are compared semantically, not bytewise: both sides
-# re-parse through one reference serializer (jq -cS), which washes out the
-# two knowing formatting divergences -- the awk backend prints compact
-# where jq pretty-prints, and object key order may differ. Raw text
-# answers (@get of a string, @join, @unwrap) compare bytewise.
+# That the jq backend answers per the structs contract is also
+# test/structs.api.bats; behavior only the awk backend has (the jq-verb
+# refusal, error and warning paths, number notation, the bare-machine
+# install) is test/structs-awk-backend.bats.
+#
+# Structured answers are compared semantically, not bytewise: both
+# backends' answers and the expected literal re-parse through one
+# reference serializer (jq -cS), which washes out the two knowing
+# formatting divergences -- the awk backend prints compact where jq
+# pretty-prints, and object key order may differ. Raw text answers (@get
+# of a string, @join, @unwrap) compare bytewise, the literal included.
 
 # The case programs are single-quoted on purpose: they expand inside the
 # child shell each backend runs in, never here.
@@ -50,206 +59,327 @@ run_on_backend() {
 }
 
 : <<'DOC'
-Re-parses one backend's answer through the reference serializer (jq -cS)
-so the comparison sees the value rather than the formatting. An answer
-that does not parse fails here instead of comparing as garbage.
+Re-parses one answer through the reference serializer (jq -cS) so the
+comparison sees the value rather than the formatting. An answer that does
+not parse fails here instead of comparing as garbage.
 DOC
 reserialize() {
   printf '%s\n' "$1" | jq -cS .
 }
 
 : <<'DOC'
-The differential assertion: runs one program under the jq backend and the
-awk backend and fails unless both print the same non-empty answer. $1
-picks the comparison -- "value" re-parses both answers through one backend
-first (semantic equality for structured output), "raw" compares the
-printed bytes (for verbs that answer in plain text).
+The three-legged assertion for one table row: runs the program under the
+jq backend and the awk backend, then fails unless the jq answer matches
+the expected literal, the awk answer matches it too, and the two backends
+agree with each other. The agreement leg is implied by the absolute ones
+and asserted anyway: each leg fails on its own, so a stale literal and a
+backend drift surface as distinct failures.
+
+$2 picks the comparison -- "value" re-parses both answers and the literal
+through the reference serializer (semantic equality for structured
+output), "raw" compares the printed bytes (for verbs that answer in plain
+text).
 
 args:
-  $1  The comparison (value | raw)
-  $2  The program
+  $1  The verb the row covers -- the table's verb column, read by the
+      registry completeness case, so spell it as the registry does
+  $2  The comparison (value | raw)
+  $3  The program (a bash snippet speaking only structs verbs)
+  $4  The answer the program must print, literal
 DOC
 differential() {
-  __differential__mode="$1"
-  __differential__prog="$2"
+  __differential__mode="$2"
+  __differential__prog="$3"
+  __differential__want="$4"
+
+  [ -n "$__differential__want" ] \
+    || fail "the row declares no expected answer; the case would prove nothing"
 
   __differential__jq="$(run_on_backend jq "$__differential__prog")" \
     || fail "the jq backend refused the program"
   __differential__awk="$(run_on_backend awk "$__differential__prog")" \
     || fail "the awk backend refused the program"
 
-  [ -n "$__differential__jq" ] \
-    || fail "the jq backend answered nothing; there is no answer to compare"
-
   if [ "$__differential__mode" = value ]; then
     __differential__jq="$(reserialize "$__differential__jq")" \
       || fail "the jq backend's answer does not re-parse"
     __differential__awk="$(reserialize "$__differential__awk")" \
       || fail "the awk backend's answer does not re-parse"
+    __differential__want="$(reserialize "$__differential__want")" \
+      || fail "the expected literal does not re-parse"
   fi
 
+  assert_equal "$__differential__jq" "$__differential__want"
+  assert_equal "$__differential__awk" "$__differential__want"
   assert_equal "$__differential__awk" "$__differential__jq"
 }
 
+# The table's numbers stay canonical (1.6, never 1.60): jq 1.6
+# canonicalizes number lexemes on output where later jq keeps them, so a
+# non-canonical lexeme would make a row's answer depend on which jq is
+# installed. The verbatim-lexeme contract is the awk backend's alone and
+# is pinned in test/structs-awk-backend.bats.
 @test "obj: builds a document" {
-  differential value '@obj ".name" jq ".version" 1.60'
+  differential obj value '@obj ".name" jq ".version" 1.6' '{"name":"jq","version":1.6}'
 }
 
-# Lexeme keeping cannot be a differential case: jq 1.6 canonicalizes
-# number lexemes on output (1.60 prints as 1.6) where later jq keeps
-# them, so the reference answer depends on which jq is installed. The
-# verbatim-lexeme contract is the awk backend's alone and is pinned in
-# test/structs-awk-backend.bats; this number is one every jq prints
-# back unchanged.
 @test "obj/get: a canonical number survives build and read, bytewise" {
-  differential raw 'o="$(@obj ".version" 1.5)"; @get "$o" ".version"'
+  differential get raw 'o="$(@obj ".version" 1.5)"; @get "$o" ".version"' '1.5'
 }
 
 @test "get: a string field answers as raw text" {
-  differential raw '@get "{\"name\":\"jq\"}" ".name"'
+  differential get raw '@get "{\"name\":\"jq\"}" ".name"' 'jq'
 }
 
 @test "get: an absent path answers null" {
-  differential raw '@get "{\"a\":1}" ".missing"'
+  differential get raw '@get "{\"a\":1}" ".missing"' 'null'
 }
 
 @test "get: the default answers for an absent path" {
-  differential raw '@get "{\"a\":1}" ".missing" fallback'
+  differential get raw '@get "{\"a\":1}" ".missing" fallback' 'fallback'
 }
 
 @test "get: fallback paths try in order" {
-  differential value '@get "{\"edges\":[1,2]}" ".nodes" ".edges" "[]"'
+  differential get value '@get "{\"edges\":[1,2]}" ".nodes" ".edges" "[]"' '[1,2]'
 }
 
 @test "get: quoted keys reach names a bare segment cannot" {
-  differential raw '@get "{\"a-b.c\":{\"x\":1}}" ".\"a-b.c\".x"'
+  differential get raw '@get "{\"a-b.c\":{\"x\":1}}" ".\"a-b.c\".x"' '1'
 }
 
 @test "get: a nested object answers the same value" {
-  differential value '@get "{\"a\":{\"b\":{\"c\":1}}}" ".a"'
+  differential get value '@get "{\"a\":{\"b\":{\"c\":1}}}" ".a"' '{"b":{"c":1}}'
 }
 
 @test "get: an array index" {
-  differential raw '@get "[\"x\",\"y\"]" ".[1]"'
+  differential get raw '@get "[\"x\",\"y\"]" ".[1]"' 'y'
 }
 
 @test "get: the root path answers the whole document" {
-  differential value '@get "{\"b\":1,\"a\":2}" "."'
+  differential get value '@get "{\"b\":1,\"a\":2}" "."' '{"a":2,"b":1}'
 }
 
 @test "set: creates missing parents" {
-  differential value '@set "{}" ".a.b" deep'
+  differential set value '@set "{}" ".a.b" deep' '{"a":{"b":"deep"}}'
 }
 
 @test "set: a JSON value stays structured, a plain string stays a string" {
-  differential value '@set "{}" ".n" "[1,2]" ".s" "not json"'
+  differential set value \
+    '@set "{}" ".n" "[1,2]" ".s" "not json"' \
+    '{"n":[1,2],"s":"not json"}'
 }
 
 @test "set: overwrites an existing field" {
-  differential value '@set "{\"a\":1,\"k\":\"old\"}" ".k" new'
+  differential set value '@set "{\"a\":1,\"k\":\"old\"}" ".k" new' '{"a":1,"k":"new"}'
 }
 
 @test "arr/push: accumulates in order" {
-  differential value 'a="$(@arr one)"; @push "$a" "$(@wrap two)"'
+  differential push value 'a="$(@arr one)"; @push "$a" "$(@wrap two)"' '["one","two"]'
 }
 
 @test "push: appends at a path" {
-  differential value '@push "{\"tags\":[]}" ".tags" "$(@wrap fast)" "$(@wrap small)"'
+  differential push value \
+    '@push "{\"tags\":[]}" ".tags" "$(@wrap fast)" "$(@wrap small)"' \
+    '{"tags":["fast","small"]}'
 }
 
 @test "len: arrays by element, objects by key, strings by character, null 0" {
-  differential raw '@len "[1,2,3]"; @len "{\"a\":1,\"b\":2}"; @len "\"abcd\""; @len null'
+  differential len raw \
+    '@len "[1,2,3]"; @len "{\"a\":1,\"b\":2}"; @len "\"abcd\""; @len null' \
+    "$(printf '3\n2\n4\n0')"
 }
 
 @test "keys: sorted for objects" {
-  differential value '@keys "{\"b\":1,\"a\":2}"'
+  differential keys value '@keys "{\"b\":1,\"a\":2}"' '["a","b"]'
 }
 
 @test "keys: indices for arrays" {
-  differential value '@keys "[\"x\",\"y\"]"'
+  differential keys value '@keys "[\"x\",\"y\"]"' '[0,1]'
 }
 
 @test "values: an object's values in key order" {
-  differential value '@values "{\"a\":1,\"b\":\"x\"}"'
+  differential values value '@values "{\"a\":1,\"b\":\"x\"}"' '[1,"x"]'
 }
 
 @test "first: the leading element" {
-  differential value '@first "[\"a\",\"b\"]"'
+  differential first value '@first "[\"a\",\"b\"]"' '"a"'
+}
+
+@test "last: the trailing element" {
+  differential last value '@last "[\"a\",\"b\",\"c\"]"' '"c"'
+}
+
+@test "pop: the last element, then the remainder" {
+  differential pop raw '@pop "[1,2,3]"' "$(printf '3\n[1,2]')"
+}
+
+@test "shift: the first element, then the remainder" {
+  differential shift raw '@shift "[1,2,3]"' "$(printf '1\n[2,3]')"
+}
+
+@test "take: a prefix of the array" {
+  differential take value '@take "[1,2,3]" 2' '[1,2]'
+}
+
+@test "sum: numbers total" {
+  differential sum raw '@sum "[1,2,3]"' '6'
+}
+
+@test "unique: sorted, duplicates dropped" {
+  differential unique value '@unique "[3,1,2,1]"' '[1,2,3]'
+}
+
+@test "difference: the first array minus the second" {
+  differential difference value \
+    '@difference "[\"a\",\"b\",\"c\"]" "[\"b\"]"' \
+    '["a","c"]'
+}
+
+@test "entries: key/value pairs in insertion order" {
+  differential entries value \
+    '@entries "{\"b\":1,\"a\":\"x\"}"' \
+    '[{"key":"b","value":1},{"key":"a","value":"x"}]'
+}
+
+@test "typeof: the type name at a path" {
+  differential typeof raw '@typeof "{\"a\":[1]}" ".a"' 'array'
+}
+
+@test "compact: a pretty document reserializes to one line" {
+  differential compact raw '@compact "$(printf "{\n  \"a\": 1\n}")"' '{"a":1}'
 }
 
 @test "unwrap: a string decodes to raw text" {
-  differential raw '@unwrap "\"text\""'
+  differential unwrap raw '@unwrap "\"text\""' 'text'
 }
 
 @test "unwrap/wrap: escapes survive a round trip" {
-  differential raw '@unwrap "$(@wrap "$(printf "a\tb\nc")")"'
+  differential unwrap raw \
+    '@unwrap "$(@wrap "$(printf "a\tb\nc")")"' \
+    "$(printf 'a\tb\nc')"
 }
 
 @test "strings: an escaped field serializes the same" {
-  differential value '@obj ".k" "$(printf "a\tb\nc")"'
+  differential obj value '@obj ".k" "$(printf "a\tb\nc")"' '{"k":"a\tb\nc"}'
 }
 
 @test "strings: an escaped field reads back through get" {
-  differential raw 's="$(@obj ".k" "$(printf "a\tb\nc")")"; @get "$s" ".k"'
+  differential get raw \
+    's="$(@obj ".k" "$(printf "a\tb\nc")")"; @get "$s" ".k"' \
+    "$(printf 'a\tb\nc')"
 }
 
 @test "scalar: an array field coerces to its first element" {
-  differential raw '@scalar "{\"v\":[\"one\",\"two\"]}" ".v"'
+  differential scalar raw '@scalar "{\"v\":[\"one\",\"two\"]}" ".v"' 'one'
 }
 
 @test "scalar: a string field passes through" {
-  differential raw '@scalar "{\"v\":\"solo\"}" ".v"'
+  differential scalar raw '@scalar "{\"v\":\"solo\"}" ".v"' 'solo'
 }
 
 @test "encode_string: quotes and escapes agree" {
-  differential value '@encode_string "say \"hi\""'
+  differential encode_string value '@encode_string "say \"hi\""' '"say \"hi\""'
 }
 
 @test "concat: joins two arrays" {
-  differential value '@concat "[1]" "[2,3]"'
+  differential concat value '@concat "[1]" "[2,3]"' '[1,2,3]'
 }
 
 @test "intersect: the common elements" {
-  differential value '@intersect "[\"a\",\"b\",\"c\"]" "[\"c\",\"a\"]"'
+  differential intersect value \
+    '@intersect "[\"a\",\"b\",\"c\"]" "[\"c\",\"a\"]"' \
+    '["a","c"]'
 }
 
 @test "split: on a delimiter" {
-  differential value '@split "x y z" " "'
+  differential split value '@split "x y z" " "' '["x","y","z"]'
 }
 
 @test "split: defaults to newline" {
-  differential value '@split "$(printf "l1\nl2")"'
+  differential split value '@split "$(printf "l1\nl2")"' '["l1","l2"]'
 }
 
 @test "join: elements with a separator" {
-  differential raw '@join "[\"x\",\"y\"]" ,'
+  differential join raw '@join "[\"x\",\"y\"]" ,' 'x,y'
 }
 
 @test "is_valid: judges text the same on both backends" {
-  differential raw '@succeeds @is_valid "{\"a\":1}"; @succeeds @is_valid "not json"'
+  differential is_valid raw \
+    '@succeeds @is_valid "{\"a\":1}"; @succeeds @is_valid "not json"' \
+    "$(printf 'true\nfalse')"
 }
 
 @test "reduce: the callback threads the accumulator" {
-  differential value '__append() { @push "$1" "$2"; }; @reduce __append "[\"a\",\"b\"]" "[]"'
+  differential reduce value \
+    '__append() { @push "$1" "$2"; }; @reduce __append "[\"a\",\"b\"]" "[]"' \
+    '["a","b"]'
 }
 
 @test "map: transforms each element" {
-  differential value '__len_of() { @len "$1"; }; @map __len_of "[\"ab\",\"c\"]"'
+  differential map value \
+    '__len_of() { @len "$1"; }; @map __len_of "[\"ab\",\"c\"]"' \
+    '[2,1]'
 }
 
 @test "foreach: visits each element in order" {
-  differential raw '__say() { @unwrap "$1"; }; @foreach __say "[\"a\",\"b\"]"'
+  differential foreach raw \
+    '__say() { @unwrap "$1"; }; @foreach __say "[\"a\",\"b\"]"' \
+    "$(printf 'a\nb')"
 }
 
 @test "find: a bash predicate picks the element" {
-  differential value '__is_b() { [ "$(@unwrap "$1")" = b ]; }; @find __is_b "[\"a\",\"b\",\"c\"]"'
+  differential find value \
+    '__is_b() { [ "$(@unwrap "$1")" = b ]; }; @find __is_b "[\"a\",\"b\",\"c\"]"' \
+    '"b"'
 }
 
 @test "composition: a build-and-read program answers the same" {
-  differential raw '
+  differential composition raw '
     o="$(@obj ".name" jq ".ver" 1.6)"
     o="$(@set "$o" ".tags" "[]")"
     o="$(@push "$o" ".tags" "$(@wrap fast)")"
     printf "%s|%s|%s|%s\n" "$(@get "$o" ".name")" "$(@get "$o" ".ver")" "$(@len "$(@get "$o" ".tags")")" "$(@keys "$o")"
-  '
+  ' 'jq|1.6|1|["name","tags","ver"]'
+}
+
+: <<'DOC'
+The awk backend's ported-verb registry, read fresh from the file that
+declares it, so the completeness case tracks the declaration itself rather
+than a copy that could go stale. One verb per line.
+DOC
+ported_verbs() {
+  (
+    . "$SHELLOPS_DIR/lib/structs/awk/backend.sh"
+    for __ported_verbs__verb in $__structs__PORTED_VERBS; do
+      printf '%s\n' "$__ported_verbs__verb"
+    done
+  )
+}
+
+: <<'DOC'
+The table's verb column: the verb named by each differential row in this
+file, deduplicated. Reading it depends on every row keeping its verb and
+comparison on the `differential` line itself; wrapped rows put only the
+program and the literal on continuation lines.
+DOC
+table_verbs() {
+  awk '$1 == "differential" && ($3 == "value" || $3 == "raw") { print $2 }' \
+    "$BATS_TEST_FILENAME" \
+    | sort -u
+}
+
+@test "registry: every ported verb has a row in the table" {
+  __registry="$(ported_verbs)"
+  [ -n "$__registry" ] \
+    || fail "read no verbs from the awk backend's registry"
+
+  __covered="$(table_verbs)"
+  __missing=""
+  for __verb in $__registry; do
+    if ! printf '%s\n' "$__covered" | grep -qx "$__verb"; then
+      __missing="$__missing $__verb"
+    fi
+  done
+  [ -z "$__missing" ] \
+    || fail "ported verbs with no differential row:$__missing"
 }
