@@ -60,6 +60,13 @@ setup() {
   assert_success
 }
 
+@test "valid: a suites-only block naming the vitest runner (a manifest with no areas yet)" {
+  run @validate \
+    '{"suites":{"unit":{"runner":"vitest"}}}' \
+    "$TESTING_SCHEMA"
+  assert_success
+}
+
 @test "valid: a nested area may be a string shorthand for its source path" {
   run @validate \
     '{"areas":{"engine":{"source":"engine","areas":{"ast":"engine/ast"}}}}' \
