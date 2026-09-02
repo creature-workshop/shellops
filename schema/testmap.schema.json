@@ -142,7 +142,7 @@
               },
               "discovery": {
                 "type": "array",
-                "items": { "type": "string", "enum": ["default", "crate"] },
+                "items": { "type": "string", "enum": ["default", "native"] },
                 "description": "Test-discovery strategies to union. \"default\" expands to the runner's own suite_defaults.discovery; the rest are the strategies this runner supports (resolver-owned \"sibling\"/\"filename\", or runner-specific)."
               }
             },

@@ -171,11 +171,12 @@ DOC
   }
 
   :<<'DOC'
-The discovery strategy cargo opts into beyond "default": its package-based
-"crate" ("embedded" is reserved, not yet implemented -- see OPS-270).
+The discovery strategy cargo opts into beyond "default": the common
+"native", implemented as a package walk over the framework's own metadata
+("embedded" is reserved, not yet implemented -- see OPS-270).
 DOC
   @strategies() {
-    @arr crate
+    @arr native
   }
 
   :<<'DOC'
@@ -186,17 +187,19 @@ DOC
     @obj \
       '.runner' "cargo" \
       '.glob' "*.rs" \
-      '.discovery' "$(@arr crate)"
+      '.discovery' "$(@arr native)"
   }
 
   :<<'DOC'
-The "crate" discovery strategy for every area at once. Finds the Rust sources
+The "native" discovery strategy for every area at once -- cargo's test set
+is its package structure, so the framework's own metadata (the tracked
+Cargo.tomls) answers without executing cargo. Finds the Rust sources
 under each area's paths, keeps the ones a cargo package owns, and returns
 them keyed by area. Any other strategy returns {}.
 
 In a repo where engine/cache is a package:
 
-  cargo_discover_all crate '{"engine": ["engine"]}' '["*.rs"]' '[]'
+  cargo_discover_all native '{"engine": ["engine"]}' '["*.rs"]' '[]'
   -> {"engine": ["engine/cache/src/state.rs"]}
 
 args:
@@ -206,7 +209,7 @@ args:
   $4  Excludes (struct array)
 DOC
   @discover_all() {
-    if [ "$1" != "crate" ]; then
+    if [ "$1" != "native" ]; then
       @obj
       return 0
     fi
@@ -221,7 +224,7 @@ DOC
   }
 
   :<<'DOC'
-The "crate" discovery strategy for a single area. Wraps the area's paths as a
+The "native" discovery strategy for a single area. Wraps the area's paths as a
 one-entry map, resolves it through cargo_discover_all, and returns that one
 answer, so both entry points follow the same rule. Any other strategy
 returns [].

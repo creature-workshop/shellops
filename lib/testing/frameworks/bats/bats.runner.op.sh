@@ -4,27 +4,18 @@
 
 import \
   "$SHELLOPS_DIR/lib/structs/api.sh" \
-  "$SHELLOPS_DIR/lib/testing/adapter.sh"
+  "$SHELLOPS_DIR/lib/testing/adapter.sh" \
+  "$SHELLOPS_DIR/lib/testing/binary.sh"
 
 :<<'DOC'
-Echoes the bats binary to run, preferring the project's vendored copy, then
-shellops' own, then any bats on PATH; returns 1 (echoing nothing) when none is
-found. A top-level helper shared by the run_* roles, not a contract role.
+Echoes the bats binary to run: the project's vendored copy, then shellops'
+own, then any bats on PATH, per lib/testing/binary.sh. A top-level helper
+shared by the run_* roles, not a contract role.
 DOC
 __bats__binary() {
-  if [ -x "$PROJ/test/lib/bats-core/bin/bats" ]; then
-    printf '%s' "$PROJ/test/lib/bats-core/bin/bats"
-    return 0
-  fi
-  if [ -x "$SHELLOPS_DIR/test/lib/bats-core/bin/bats" ]; then
-    printf '%s' "$SHELLOPS_DIR/test/lib/bats-core/bin/bats"
-    return 0
-  fi
-  if command -v bats >/dev/null 2>&1; then
-    command -v bats
-    return 0
-  fi
-  return 1
+  testing_resolve_binary bats \
+    "$PROJ/test/lib/bats-core/bin/bats" \
+    "$SHELLOPS_DIR/test/lib/bats-core/bin/bats"
 }
 
 :<<'DOC'
@@ -43,7 +34,7 @@ DOC
     fi
 
     __bats_run_selected__bin="$(__bats__binary)"
-    if [ -z "$__bats_run_selected__bin" ]; then
+    if ! @defined "$__bats_run_selected__bin"; then
       error "bats_run_selected: no bats binary found"
       return 1
     fi
@@ -62,7 +53,7 @@ DOC
     fi
 
     __bats_run_all__bin="$(__bats__binary)"
-    if [ -z "$__bats_run_all__bin" ]; then
+    if ! @defined "$__bats_run_all__bin"; then
       error "bats_run_all: no bats binary found"
       return 1
     fi

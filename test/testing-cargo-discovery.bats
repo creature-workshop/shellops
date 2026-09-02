@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 
-# Cargo's "crate" discovery (lib/testing/frameworks/cargo/cargo.runner.op.sh):
+# Cargo's "native" discovery (lib/testing/frameworks/cargo/cargo.runner.op.sh):
 # given areas' paths, find the Rust sources that belong to some cargo package.
 # cargo_discover_all answers every area in one call; cargo_discover is the
 # same rule for a single area. A package is a tracked Cargo.toml declaring a
@@ -33,7 +33,7 @@ make_crate() {
   make_crate "crates/foo" "foo"
   make_crate "vendor/bar" "bar"
 
-  run cargo_discover_all "crate" '{"a":["crates"],"b":["vendor"]}' '["*.rs"]' '[]'
+  run cargo_discover_all "native" '{"a":["crates"],"b":["vendor"]}' '["*.rs"]' '[]'
   assert_success
   assert_output '{"a":["crates/foo/src/lib.rs"],"b":["vendor/bar/src/lib.rs"]}'
 }
@@ -42,7 +42,7 @@ make_crate() {
   make_crate "crates/foo" "foo"
   make_file "docs/notes.rs"
 
-  run cargo_discover_all "crate" '{"a":["crates"],"b":["docs"]}' '["*.rs"]' '[]'
+  run cargo_discover_all "native" '{"a":["crates"],"b":["docs"]}' '["*.rs"]' '[]'
   assert_success
   assert_equal "$(jq -c '.a' <<< "$output")" '["crates/foo/src/lib.rs"]'
   assert_equal "$(jq -c '.b' <<< "$output")" '[]'
@@ -51,7 +51,7 @@ make_crate() {
 @test "discover_all: a crate with its own [workspace] still owns its files" {
   make_crate "engine/lowering/fuzz" "lowering-fuzz"
 
-  run cargo_discover_all "crate" '{"engine":["engine"]}' '["*.rs"]' '[]'
+  run cargo_discover_all "native" '{"engine":["engine"]}' '["*.rs"]' '[]'
   assert_success
   assert_equal "$(jq -c '.engine' <<< "$output")" '["engine/lowering/fuzz/src/lib.rs"]'
 }
@@ -59,12 +59,12 @@ make_crate() {
 @test "discover_all: a package at the repo root owns files anywhere in the repo" {
   cargo_fixture_package "$TEST_PROJ" "root-crate"
 
-  run cargo_discover_all "crate" '{"src":["src"]}' '["*.rs"]' '[]'
+  run cargo_discover_all "native" '{"src":["src"]}' '["*.rs"]' '[]'
   assert_success
   assert_equal "$(jq -c '.src' <<< "$output")" '["src/lib.rs"]'
 }
 
-@test "discover_all: returns {} for any strategy other than crate" {
+@test "discover_all: returns {} for any strategy other than native" {
   make_crate "crates/foo" "foo"
 
   run cargo_discover_all "filename" '{"a":["crates"]}' '["*.rs"]' '[]'
@@ -80,7 +80,7 @@ make_crate() {
   # [package] above them, they resolve to no package.
   track_files crates/foo crates/bar/src
 
-  run cargo_discover_all "crate" '{"a":["crates"]}' '["*.rs"]' '[]'
+  run cargo_discover_all "native" '{"a":["crates"]}' '["*.rs"]' '[]'
   assert_success
   assert_equal "$(jq -c '.a' <<< "$output")" '["crates/foo/src/lib.rs"]'
 }
@@ -89,7 +89,7 @@ make_crate() {
   make_crate "crates/foo" "foo"
   make_crate "crates/bar" "bar"
 
-  run cargo_discover "crate" '["crates"]' '["*.rs"]' '[]'
+  run cargo_discover "native" '["crates"]' '["*.rs"]' '[]'
   assert_success
   assert_output '["crates/bar/src/lib.rs","crates/foo/src/lib.rs"]'
 }
@@ -98,7 +98,7 @@ make_crate() {
   make_crate "crates/foo" "foo"
   make_file "docs/notes.rs"
 
-  run cargo_discover "crate" '["crates","docs"]' '["*.rs"]' '[]'
+  run cargo_discover "native" '["crates","docs"]' '["*.rs"]' '[]'
   assert_success
   assert_output '["crates/foo/src/lib.rs"]'
 }
@@ -107,12 +107,12 @@ make_crate() {
   make_crate "crates/foo" "foo"
   make_file "crates/foo/src/generated.rs"
 
-  run cargo_discover "crate" '["crates"]' '["*.rs"]' '["generated.rs"]'
+  run cargo_discover "native" '["crates"]' '["*.rs"]' '["generated.rs"]'
   assert_success
   assert_output '["crates/foo/src/lib.rs"]'
 }
 
-@test "discover: returns [] for any strategy other than crate" {
+@test "discover: returns [] for any strategy other than native" {
   make_crate "crates/foo" "foo"
 
   # "filename" is resolver-owned and cargo does not opt into it, so cargo_discover
@@ -122,10 +122,10 @@ make_crate() {
   assert_output '[]'
 }
 
-@test "attach_tests: attaches crate-discovered files to the area's cargo suite" {
+@test "attach_tests: attaches native-discovered files to the area's cargo suite" {
   make_crate "crates/foo" "foo"
 
-  local suites='{"cargo":{"runner":"cargo","glob":"*.rs","discovery":["crate"]}}'
+  local suites='{"cargo":{"runner":"cargo","glob":"*.rs","discovery":["native"]}}'
 
   run testing_attach_tests '{"rust":{"paths":["crates"]}}' "$suites"
   assert_success

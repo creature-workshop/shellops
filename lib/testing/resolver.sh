@@ -135,6 +135,21 @@ testing_unmapped_for_paths() {
 }
 
 :<<'DOC'
+Keys a flat file list by the areas whose paths cover each file -- the
+area-keying half of the "native" discovery strategy. A runner asks its
+framework for the test files it would run and hands them here; a file under
+no area's paths is dropped.
+
+  testing_files_by_area '["src/gl/a.test.ts"]' '{"panorama": ["src/gl"]}'
+  -> {"panorama": ["src/gl/a.test.ts"]}
+
+Usage: testing_files_by_area "$files" "$paths_by_area"
+DOC
+testing_files_by_area() {
+  @jq "$(__testing_resolver__filter files_by_area)"     "$1"     -L "$__testing_resolver__JQLIB"     --argjson areas "$2"
+}
+
+:<<'DOC'
 Returns the test files for a set of areas, grouped by suite.
 
   areas      the manifest `areas` object with per-suite tests attached
@@ -220,6 +235,12 @@ Options:
             -> "string.api"; pr-hygiene -> "pr-hygiene"). Resolver-owned.
   embedded  In-source tests (e.g. Rust #[cfg(test)]). Runner-implemented via
             <id>_discover; a reserved common name no runner ships.
+  native    The framework's own definition of its test set: by executing a
+            list command (vitest: `vitest list`) or by reading the framework's
+            metadata (cargo: the tracked Cargo.tomls), keyed to areas via
+            testing_files_by_area or the runner's own ownership rule. The
+            framework stays the one answer to "what is a test?".
+            Runner-implemented via <id>_discover; vitest and cargo ship it.
 
 Only tracked files are candidates, hidden paths and vendored test-framework libs
 are skipped, and an empty or unpopulated root yields no matches.
@@ -587,8 +608,8 @@ __testing_resolver__runner_discover() {
 :<<'DOC'
 Files at or under the given paths whose basename matches any of the globs, minus
 any matching an exclude pattern, as a sorted, unique struct array of
-$PROJ-relative paths. Shared by runner-specific strategies (e.g. cargo's
-"crate") so multi-glob/exclude semantics live in one place.
+$PROJ-relative paths. Shared by runner-implemented strategies (e.g. cargo's
+native package walk) so multi-glob/exclude semantics live in one place.
 
   $1 paths (struct array)   $2 globs (struct array)   $3 excludes (struct array)
 DOC
