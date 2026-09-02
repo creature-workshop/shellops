@@ -265,14 +265,14 @@ mock_workspace_members() {
   d="$(cargo_suite_defaults)"
   assert_equal "$(@get "$d" '.runner')" "cargo"
   assert_equal "$(@get "$d" '.glob')" "*.rs"
-  assert_equal "$(printf '%s' "$d" | jq -c '.discovery')" '["crate"]'
+  assert_equal "$(printf '%s' "$d" | jq -c '.discovery')" '["native"]'
 }
 
-@test "strategies: cargo opts into its package-based crate strategy; the fragment names no discovery" {
+@test "strategies: cargo opts into native via its package walk; the fragment names no discovery" {
   # The opt-in lives in cargo_strategies, not the fragment: the composer
   # generates cargo's discovery enum as "default" plus these opted-in strategies,
   # so the bare fragment carries no discovery property of its own.
   assert_equal "$(@get "$(cargo_suite_schema)" '.properties.discovery' 'absent')" "absent"
-  assert_equal "$(printf '%s' "$(cargo_strategies)" | jq -c '.')" '["crate"]'
+  assert_equal "$(printf '%s' "$(cargo_strategies)" | jq -c '.')" '["native"]'
 }
 

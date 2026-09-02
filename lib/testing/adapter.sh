@@ -27,9 +27,14 @@ layout it needs from it (e.g. cargo's workspace manifest path) or ignores it
                                its own. The schema composer enumerates these in
                                the runner's `discovery`; absent -> default only
   <X>_discover                 (optional) implement the runner's non-resolver
-                               strategies -- its own (e.g. cargo's "crate") and
-                               any common strategy it implements itself (e.g.
-                               "embedded"). sibling/filename are resolver-owned
+                               strategies -- any of its own, and any common
+                               strategy it implements itself: "embedded", or
+                               "native" -- the framework's own definition of
+                               its test set, whether by executing a list
+                               command (vitest) or by reading the framework's
+                               metadata (cargo's package walk), keyed by area
+                               via testing_files_by_area. sibling/filename are
+                               resolver-owned
 
 A runner is authored as a @runner.<X> structural-contract plugin, in
 lib/testing/frameworks/<X>/<X>.runner.op.sh, whose inner roles -- @run_selected,
@@ -179,8 +184,8 @@ testing_suite_defaults() {
 :<<'DOC'
 The discovery strategies a runner opts into, beyond the universal "default":
 the common strategies it supports ("sibling"/"filename" implemented by the
-resolver, "embedded" implemented by the runner) plus any of its own (e.g.
-cargo's "crate"). A runner declares them via the optional <id>_strategies
+resolver, "embedded"/"native" implemented by the runner) plus any of its
+own. A runner declares them via the optional <id>_strategies
 contract function; a runner that defines none yields [].
 
 Usage: testing_runner_strategies "<runner>"

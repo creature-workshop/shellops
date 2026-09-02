@@ -70,13 +70,13 @@ setup() {
 
   # Beyond default, each runner's enum carries exactly the strategies it opts into
   # (composer = ["default"] + <runner>_strategies): bats the resolver-owned
-  # sibling/filename, cargo its package-based crate -- and not each other's.
+  # sibling/filename, cargo its package-walk native -- and not each other's.
   bats_enum="$(printf '%s' "$schema" | jq -c '.additionalProperties.oneOf[]
     | select(.properties.runner.const == "bats") | .properties.discovery.items.enum')"
   cargo_enum="$(printf '%s' "$schema" | jq -c '.additionalProperties.oneOf[]
     | select(.properties.runner.const == "cargo") | .properties.discovery.items.enum')"
   assert_equal "$bats_enum" '["default","sibling","filename"]'
-  assert_equal "$cargo_enum" '["default","crate"]'
+  assert_equal "$cargo_enum" '["default","native"]'
 }
 
 # ==========================================================================
@@ -137,8 +137,8 @@ setup() {
   assert_success
 }
 
-@test "validate_suites: cargo accepts default plus its package-based crate strategy" {
-  run testing_validate_suites '{"pkg":{"runner":"cargo","discovery":["crate","default"]}}'
+@test "validate_suites: cargo accepts default plus its package-walk native strategy" {
+  run testing_validate_suites '{"pkg":{"runner":"cargo","discovery":["native","default"]}}'
   assert_success
 }
 
@@ -147,8 +147,8 @@ setup() {
   assert_failure
 }
 
-@test "validate_suites: a bats suite naming cargo's idiosyncratic crate strategy is rejected" {
-  run testing_validate_suites '{"unit":{"runner":"bats","discovery":["crate"]}}'
+@test "validate_suites: a bats suite naming the native strategy it lacks is rejected" {
+  run testing_validate_suites '{"unit":{"runner":"bats","discovery":["native"]}}'
   assert_failure
 }
 

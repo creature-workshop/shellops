@@ -287,11 +287,13 @@
               "test/testing-path-coverage.bats",
               "test/testing-path-globs.bats",
               "test/testing-path-names.bats",
+              "test/testing-resolve-binary.bats",
               "test/testing-resolver-areas-for-paths.bats",
               "test/testing-resolver-argv.bats",
               "test/testing-resolver-attach.bats",
               "test/testing-resolver-batch-discovery.bats",
               "test/testing-resolver-derive.bats",
+              "test/testing-resolver-files-by-area.bats",
               "test/testing-resolver-pick-areas.bats",
               "test/testing-resolver-tests-for-areas.bats",
               "test/testing-resolver-unmapped.bats",
@@ -299,6 +301,7 @@
               "test/testing-scorecard-rollout.bats",
               "test/testing-scorecard-summary.bats",
               "test/testing-suite-schema.bats",
+              "test/testing-vitest-framework.bats",
               "test/testmap-full-suite.bats"
             ]
           }
@@ -436,6 +439,10 @@
     },
     "tools": {
       "source": "plugins/tools"
+    },
+    "docs": {
+      "source": "docs",
+      "tests": {}
     },
     "planning": {
       "source": "planning",

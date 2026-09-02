@@ -61,7 +61,7 @@ files to test files. Strategies fall into three tiers:
   scan) is a reserved common name, not yet implemented — see OPS-270.
 - **Runner-specific.** A runner may define a strategy only it understands via
   `<id>_strategies` + an `<id>_discover` callback the resolver dispatches to for
-  any strategy it does not own itself. cargo's package-based `crate` is the
+  any strategy it does not own itself. cargo's package-walk `native` is the
   example.
 
 The composer (`lib/testing/suites_schema.jq`) generates each runner's `discovery`
@@ -366,7 +366,7 @@ structural contract whose inner `@`-roles are the runner's behavior:
 `@run_selected`, `@run_all`, `@suite_schema`, `@suite_defaults` (required),
 plus optional `@strategies` (the common discovery strategies it opts into —
 `sibling`/`filename` — see [Discovery taxonomy](#discovery-taxonomy)) and
-`@discover` (a runner-specific strategy, like cargo's `crate`). Co-locate a
+`@discover` (a runner-implemented strategy, like cargo's `native`). Co-locate a
 `suite.schema.json` for its config. The plugin's footer self-loads via the
 interpreter (`interpreter_load_runner`), which desugars the contract into the
 flat `<id>_<role>` functions the resolver and adapter call by name (the engine's
