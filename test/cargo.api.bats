@@ -217,6 +217,34 @@ tempfile = "3"
 TOML
 }
 
+@test "cargo_bin_name_is_valid: accepts mixed case, digits, hyphen and underscore" {
+  [ "$(cargo_bin_name_is_valid "Api2-worker_v3")" = true ]
+}
+
+@test "cargo_bin_name_is_valid: accepts a lone lowercase name" {
+  [ "$(cargo_bin_name_is_valid "api")" = true ]
+}
+
+@test "cargo_bin_name_is_valid: rejects an embedded newline in the whole value" {
+  [ "$(cargo_bin_name_is_valid "$(printf 'api\nworker')")" = false ]
+}
+
+@test "cargo_bin_name_is_valid: rejects a leading hyphen, which cargo reads as a flag" {
+  [ "$(cargo_bin_name_is_valid "-api")" = false ]
+}
+
+@test "cargo_bin_name_is_valid: rejects an empty name" {
+  [ "$(cargo_bin_name_is_valid "")" = false ]
+}
+
+@test "cargo_bin_name_is_valid: rejects list punctuation" {
+  [ "$(cargo_bin_name_is_valid "api,worker")" = false ]
+}
+
+@test "cargo_bin_name_is_valid: rejects a dot" {
+  [ "$(cargo_bin_name_is_valid "api.worker")" = false ]
+}
+
 # ==========================================================================
 # cargo_has_dep
 # ==========================================================================
