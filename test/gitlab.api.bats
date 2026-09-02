@@ -15,10 +15,6 @@ setup() {
   http_mock_reset
 }
 
-# ==========================================================================
-# forge_new_release_options
-# ==========================================================================
-
 @test "forge_new_release_options: includes a ref field (GitLab-specific)" {
   local opts
   opts="$(forge_new_release_options)"
@@ -38,10 +34,6 @@ setup() {
   assert_equal "$keys" "body,name,owner,prerelease,ref,repo,tag_name,token"
 }
 
-# ==========================================================================
-# forge_new_upload_options
-# ==========================================================================
-
 @test "forge_new_upload_options: includes tag_name (GitLab keys releases by tag)" {
   local opts
   opts="$(forge_new_upload_options)"
@@ -59,10 +51,6 @@ setup() {
   link_type="$(jq -r '.link_type' <<< "$opts")"
   assert_equal "$link_type" "other"
 }
-
-# ==========================================================================
-# gitlab_create_release
-# ==========================================================================
 
 @test "gitlab_create_release: requires token" {
   local opts
@@ -123,10 +111,6 @@ setup() {
   assert_output --partial "tag already exists"
 }
 
-# ==========================================================================
-# gitlab_get_pull_request (merge request)
-# ==========================================================================
-
 @test "gitlab_get_pull_request: requires pr_number" {
   local opts='{"owner":"a","repo":"b","token":"x"}'
 
@@ -170,10 +154,6 @@ setup() {
   assert_output --partial "not found"
 }
 
-# ==========================================================================
-# iid typing + subgroup-aware comment endpoints (pr-hygiene regressions)
-# ==========================================================================
-
 @test "__gitlab_api__iid_var: keeps iid a JSON string for GraphQL String! vars" {
   # A bare numeric iid would be promoted to a JSON number by @set's
   # --argjson, which GitLab rejects ("Variable \$iid of type String!").
@@ -209,10 +189,6 @@ setup() {
   run __gitlab_api__project_path "$norm"
   assert_output "group/sub/repo"
 }
-
-# ==========================================================================
-# gitlab_update_pr_comment / gitlab_delete_pr_comment (GraphQL)
-# ==========================================================================
 
 @test "gitlab_update_pr_comment: sends an updateNote mutation to the GraphQL endpoint" {
   http_mock_enqueue '{"data":{"updateNote":{"note":{"id":"gid://gitlab/Note/4607","body":"rewritten"},"errors":[]}}}'
@@ -272,14 +248,9 @@ setup() {
   assert_output --partial "missing comment_id"
 }
 
-# ==========================================================================
-# Note ids are gids
-#
 # Every note the adaptor creates, lists, updates, or deletes is addressed by
 # the gid the GraphQL API returned. The id a caller receives is the id it
 # hands back; nobody parses it.
-# ==========================================================================
-
 @test "gitlab_create_mr_comment: the note carries the gid the API returned" {
   export CI_PROJECT_PATH="group/repo"
   http_mock_enqueue '{"data":{"project":{"mergeRequest":{"id":"gid://gitlab/MergeRequest/900"}}}}'
@@ -435,10 +406,6 @@ setup() {
   assert_output --partial "nothing to update"
 }
 
-# ==========================================================================
-# Label CRUD (REST)
-# ==========================================================================
-
 @test "gitlab_list_labels: handles single page and normalizes color (strips '#')" {
   http_mock_enqueue '[{"id":1,"name":"type/fix","color":"#447755","description":"Fix"}]'
 
@@ -551,10 +518,6 @@ setup() {
   assert_output --partial '"color":"#aabbcc"'
 }
 
-# ==========================================================================
-# Project identifier helpers
-# ==========================================================================
-
 @test "__gitlab_api__project_path: explicit owner/repo takes precedence" {
   CI_PROJECT_PATH="should/not/win"
   run __gitlab_api__project_path '{"owner":"kernelle","repo":"shellops"}'
@@ -648,10 +611,6 @@ setup() {
   rm -rf "$repo"
 }
 
-# ==========================================================================
-# gitlab_get_raw_file
-# ==========================================================================
-
 @test "gitlab_get_raw_file: requests REST raw endpoint with URL-encoded path" {
   http_mock_enqueue 'file contents'
 
@@ -665,10 +624,6 @@ setup() {
   run http_mock_request_log
   assert_output --partial "/api/v4/projects/kernelle%2Fshellops/repository/files/shell%2Fmanifest.json/raw?ref=HEAD"
 }
-
-# ==========================================================================
-# gitlab_list_org_repos
-# ==========================================================================
 
 @test "gitlab_list_org_repos: paginates GraphQL and flattens to Forgejo-like shape" {
   http_mock_enqueue '{"data":{"group":{"projects":{"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[{"id":"gid://gitlab/Project/1","name":"Shellops","fullPath":"kernelle/shellops","path":"shellops","archived":false,"webUrl":"https://gl/kernelle/shellops","sshUrlToRepo":"git@gl:kernelle/shellops.git","httpUrlToRepo":"https://gl/kernelle/shellops.git","description":"d"}]}}}}'
@@ -690,10 +645,6 @@ setup() {
   assert_equal "$full_name" "kernelle/shellops"
   assert_equal "$archived" "false"
 }
-
-# ==========================================================================
-# Forge selector parity (forge.api.sh)
-# ==========================================================================
 
 @test "forge.api.sh: defaults to gitlab when SHELLOPS_FORGE is unset" {
   run env -u SHELLOPS_FORGE bash -euo pipefail <<EOF
@@ -746,10 +697,6 @@ EOF
   assert_failure
   assert_output --partial "Unknown SHELLOPS_FORGE value"
 }
-
-# ==========================================================================
-# gitlab_merged_reviews_since
-# ==========================================================================
 
 @test "gitlab_merged_reviews_since: flattens nodes to {iid,merged_at,labels}" {
   export FORGE_ADMIN_TOKEN="x"
@@ -822,10 +769,6 @@ EOF
   assert_equal "$count" "1"
 }
 
-# ==========================================================================
-# gitlab_default_branch
-# ==========================================================================
-
 @test "gitlab_default_branch: returns CI_DEFAULT_BRANCH when set" {
   export CI_DEFAULT_BRANCH="release/2.x"
 
@@ -842,10 +785,6 @@ EOF
   assert_success
   assert_output "trunk"
 }
-
-# ==========================================================================
-# gitlab_current_review
-# ==========================================================================
 
 @test "gitlab_current_review: returns the iid on a merge-request pipeline" {
   export CI_MERGE_REQUEST_IID="42"
@@ -871,10 +810,6 @@ EOF
   assert_success
   assert_output "42"
 }
-
-# ==========================================================================
-# gitlab_review_labels
-# ==========================================================================
 
 @test "gitlab_review_labels: splits CI_MERGE_REQUEST_LABELS" {
   export CI_MERGE_REQUEST_LABELS="type/fix,area/cli"

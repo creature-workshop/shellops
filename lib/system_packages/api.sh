@@ -24,14 +24,12 @@ support {distro}, {arch}, {version}, and {codename} placeholders.
 
 Supported managers: apt, brew, dnf, pacman
 Supported distros:  ubuntu, debian, fedora, rhel, centos, arch, manjaro, macos
-DOC
 
-# ── Manager config ───────────────────────────────────────────────────
-#
-# Each manager defines its commands in a structs object keyed
-# manager.operation, built inline via @obj. Adding a new manager means
-# adding its pairs here, a row in __system_packages__MANAGERS, and an
-# entry in the distro table below.
+Each manager defines its commands in a structs object keyed
+manager.operation, built inline via @obj. Adding a new manager means adding
+its pairs, a row in __system_packages__MANAGERS, and an entry in the distro
+table.
+DOC
 
 : <<'DOC'
 True (0) when this shell is root on a machine without sudo -- a fresh
@@ -95,11 +93,8 @@ __system_packages__CONFIG="$(@obj \
     '.add_repo'       "__system_packages__add_repo_pacman")"
 )"
 
-# ── Distro → manager priority ───────────────────────────────────────
-#
 # Space-separated list of managers in order of preference per distro.
 # Native package manager first, third-party (brew) last.
-
 __system_packages__DISTROS="$(@obj \
   '.ubuntu'    "apt brew" \
   '.debian'    "apt brew" \
@@ -113,19 +108,14 @@ __system_packages__DISTROS="$(@obj \
   '.macos'     "brew"
 )"
 
-# ── State ────────────────────────────────────────────────────────────
-#
 # __system_packages__available is a space-separated manager list in
 # priority order (POSIX sh has no arrays).
-
 __system_packages__available=""
 __system_packages__distro=""
 __system_packages__detected=false
 __system_packages__indexes_refreshed=false
 __system_packages__os_version=""
 __system_packages__os_codename=""
-
-# ── Helpers ──────────────────────────────────────────────────────────
 
 __system_packages__cfg() {
   @get "$__system_packages__CONFIG" ".\"$1\".\"$2\"" ''
@@ -135,8 +125,6 @@ __system_packages__cfg() {
 __system_packages__primary() {
   echo "${__system_packages__available%% *}"
 }
-
-# ── Detection ────────────────────────────────────────────────────────
 
 __system_packages__detect_distro() {
   if [ "$__system_packages__detected" = true ]; then
@@ -218,8 +206,6 @@ __system_packages__collect_remaining() {
   done
 }
 
-# ── Index refresh ────────────────────────────────────────────────────
-
 __system_packages__refresh_indexes() {
   if [ "$__system_packages__indexes_refreshed" = true ]; then
     return 0
@@ -234,8 +220,6 @@ __system_packages__refresh_indexes() {
 
   __system_packages__indexes_refreshed=true
 }
-
-# ── Manager operations ───────────────────────────────────────────────
 
 __system_packages__package_exists() {
   __system_packages__package_exists__cmd=$(__system_packages__cfg "$1" "exists")
@@ -286,8 +270,6 @@ __system_packages__version_available() {
   $__system_packages__version_available__check_cmd "$2" 2>/dev/null | grep -q "$3"
 }
 
-# ── Fallback resolution ─────────────────────────────────────────────
-
 __system_packages__find_manager_for() {
   __system_packages__find_manager_for__package="$1"
   __system_packages__find_manager_for__primary="$(__system_packages__primary)"
@@ -324,8 +306,6 @@ __system_packages__confirm_fallback() {
   esac
 }
 
-# ── Placeholder expansion ────────────────────────────────────────
-
 __system_packages__expand_placeholders() {
   __system_packages__expand_placeholders__str="$1"
 
@@ -334,8 +314,6 @@ __system_packages__expand_placeholders() {
   __system_packages__expand_placeholders__str="$(string_replace "$__system_packages__expand_placeholders__str" "{version}" "$__system_packages__os_version")"
   string_replace "$__system_packages__expand_placeholders__str" "{codename}" "$__system_packages__os_codename"
 }
-
-# ── Repo setup: apt ─────────────────────────────────────────────
 
 __system_packages__add_repo_apt() {
   __system_packages__add_repo_apt__name="$1"
@@ -365,16 +343,12 @@ __system_packages__add_repo_apt() {
   __system_packages__indexes_refreshed=false
 }
 
-# ── Repo setup: brew ─────────────────────────────────────────────
-
 __system_packages__add_repo_brew() {
   __system_packages__add_repo_brew__tap=$(@get "$2" '.tap')
   @defined "$__system_packages__add_repo_brew__tap" || return 0
 
   brew tap "$__system_packages__add_repo_brew__tap" 2>/dev/null || true
 }
-
-# ── Repo setup: dnf ─────────────────────────────────────────────
 
 __system_packages__add_repo_dnf() {
   __system_packages__add_repo_dnf__repo_file=$(@get "$2" '.repo_file' '')
@@ -418,8 +392,6 @@ EOF
   sudo rpm --import "$__system_packages__add_repo_dnf_manual__gpg"
 }
 
-# ── Repo setup: pacman ──────────────────────────────────────────
-
 __system_packages__add_repo_pacman() {
   __system_packages__add_repo_pacman__name="$1"
 
@@ -445,8 +417,6 @@ EOF
 
   __system_packages__indexes_refreshed=false
 }
-
-# ── Public API ───────────────────────────────────────────────────────
 
 __system_packages__normalize_build_tool() {
   __system_packages__normalize_build_tool__dist="$(__system_packages__read_distro_id)"

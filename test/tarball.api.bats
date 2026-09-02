@@ -5,10 +5,6 @@ setup() {
   source "$SHELLOPS_DIR/lib/tarball/api.sh"
 }
 
-# ==========================================================================
-# tarball_artifact_name
-# ==========================================================================
-
 @test "artifact_name: default tar.gz format" {
   run tarball_artifact_name "insights" "1.2.0" "x86_64-apple-darwin"
   assert_success
@@ -20,10 +16,6 @@ setup() {
   assert_success
   assert_output "violet-0.3.1-aarch64-unknown-linux-gnu.tar.xz"
 }
-
-# ==========================================================================
-# tarball_create: single file
-# ==========================================================================
 
 @test "package: creates tarball from a single file" {
   local tmpdir outdir
@@ -62,10 +54,6 @@ setup() {
   rm -rf "$tmpdir" "$outdir"
 }
 
-# ==========================================================================
-# tarball_create: directory
-# ==========================================================================
-
 @test "package: creates tarball from a directory" {
   local tmpdir outdir
   tmpdir="$(mktemp -d)"
@@ -90,10 +78,6 @@ setup() {
   rm -rf "$tmpdir" "$outdir" "$extract_dir"
 }
 
-# ==========================================================================
-# tarball_create_all
-# ==========================================================================
-
 @test "package_all: packages each triple subdirectory" {
   local build_dir outdir
   build_dir="$(mktemp -d)"
@@ -117,10 +101,6 @@ setup() {
 
   rm -rf "$build_dir" "$outdir"
 }
-
-# ==========================================================================
-# __tarball__compression_flag
-# ==========================================================================
 
 @test "compression_flag: tar.gz" {
   run __tarball__compression_flag "tar.gz"
@@ -151,10 +131,6 @@ setup() {
   assert_failure
 }
 
-# ==========================================================================
-# tarball_create: tar.xz format
-# ==========================================================================
-
 @test "create: tar.xz format produces valid archive" {
   local tmpdir outdir
   tmpdir="$(mktemp -d)"
@@ -176,10 +152,6 @@ setup() {
   rm -rf "$tmpdir" "$outdir" "$extract_dir"
 }
 
-# ==========================================================================
-# tarball_create_all: empty build dir
-# ==========================================================================
-
 @test "create_all: empty build dir returns empty array" {
   local build_dir outdir
   build_dir="$(mktemp -d)"
@@ -192,10 +164,6 @@ setup() {
 
   rm -rf "$build_dir" "$outdir"
 }
-
-# ==========================================================================
-# __tarball__human_size
-# ==========================================================================
 
 @test "human_size: bytes" {
   local tmpfile
@@ -220,10 +188,6 @@ setup() {
 
   rm -f "$tmpfile"
 }
-
-# ==========================================================================
-# tarball_stage
-# ==========================================================================
 
 @test "stage: copies file into triple subdirectory" {
   local build_dir source_dir
@@ -272,10 +236,6 @@ setup() {
   rm -rf "$build_dir" "$source_dir"
 }
 
-# ==========================================================================
-# tarball_stage_all
-# ==========================================================================
-
 @test "stage_all: stages files for each triple via callback" {
   local build_dir source_dir
   build_dir="$(mktemp -d)"
@@ -301,10 +261,6 @@ setup() {
 
   rm -rf "$build_dir" "$source_dir"
 }
-
-# ==========================================================================
-# tarball_validate_artifacts
-# ==========================================================================
 
 @test "validate_artifacts: valid array of existing files passes" {
   local tmpdir
@@ -411,14 +367,6 @@ setup() {
   assert_failure
 }
 
-# ==========================================================================
-# tarball_load_artifacts
-# ==========================================================================
-
-# ==========================================================================
-# tarball_save_artifacts
-# ==========================================================================
-
 @test "save_artifacts: writes artifacts.json and prints json" {
   local tmpdir outdir
   tmpdir="$(mktemp -d)"
@@ -477,10 +425,6 @@ setup() {
   rm -rf "$tmpdir"
 }
 
-# ==========================================================================
-# tarball_load_artifacts
-# ==========================================================================
-
 @test "load_artifacts: reads and prints paths from valid file" {
   local tmpdir
   tmpdir="$(mktemp -d)"
@@ -526,10 +470,6 @@ setup() {
 
   rm -f "$tmpfile"
 }
-
-# ==========================================================================
-# tarball_stage_all (continued)
-# ==========================================================================
 
 @test "stage_all: passes extra args through to callback" {
   local build_dir source_dir

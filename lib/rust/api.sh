@@ -12,8 +12,6 @@ pinned in ops.lock and provisioned by `ops install`; this API only asserts
 that it is present.
 DOC
 
-# ── Toolchain setup ──────────────────────────────────────────────────
-
 __rust__ensure_path() {
   __rust__ensure_path__cargo_bin="${CARGO_HOME:-$HOME/.cargo}/bin"
 
@@ -113,8 +111,6 @@ __rust__install_toolchain() {
 __rust__add_component() {
   rustup component add "$(@unwrap "$1")" --toolchain "$2"
 }
-
-# ── Cargo operations ─────────────────────────────────────────────────
 
 rust_fmt_check() {
   cargo fmt --all -- --check

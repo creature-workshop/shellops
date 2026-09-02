@@ -5,10 +5,6 @@ setup() {
   source "$SHELLOPS_DIR/lib/xplat/api.sh"
 }
 
-# ==========================================================================
-# xplat_target_triple
-# ==========================================================================
-
 @test "xplat_target_triple: 3-part triple without abi" {
   run xplat_target_triple "aarch64" "apple" "darwin"
   assert_success
@@ -26,10 +22,6 @@ setup() {
   assert_success
   assert_output "x86_64-apple-darwin"
 }
-
-# ==========================================================================
-# xplat_build_triples: default config
-# ==========================================================================
 
 @test "xplat_build_triples: default config produces 4 triples" {
   PROJ="$(mktemp -d)"
@@ -57,10 +49,6 @@ setup() {
 
   rm -rf "$PROJ"
 }
-
-# ==========================================================================
-# xplat_build_triples: manifest override
-# ==========================================================================
 
 @test "xplat_build_triples: manifest override replaces defaults" {
   PROJ="$(mktemp -d)"
@@ -101,10 +89,6 @@ JSON
 
   rm -rf "$PROJ"
 }
-
-# ==========================================================================
-# schema validation
-# ==========================================================================
 
 @test "schema: default config validates against schema" {
   local config default_config schema

@@ -14,10 +14,6 @@ init_repo() {
   git -C "$__repo" config user.name tester
 }
 
-# ==========================================================================
-# lint_doc_comments -- flags function doc-blocks written as multi-line #
-# ==========================================================================
-
 @test "lint_doc_comments: flags a multi-line # doc-block above a function" {
   __fixture="$BATS_TEST_TMPDIR/f.sh"
   cat > "$__fixture" <<'FIX'
@@ -48,10 +44,6 @@ FIX
   assert_failure
   assert_output --partial "at.sh:1:"
 }
-
-# ==========================================================================
-# lint_doc_comments -- accepts the conforming and non-doc cases
-# ==========================================================================
 
 @test "lint_doc_comments: accepts a heredoc doc block above a function" {
   __fixture="$BATS_TEST_TMPDIR/ok.sh"
@@ -126,10 +118,6 @@ FIX
   assert_output ""
 }
 
-# ==========================================================================
-# lint_doc_comments -- .added_only only flags newly added blocks
-# ==========================================================================
-
 @test "lint_doc_comments .added_only: flags a block added in the staged diff" {
   init_repo
   printf 'echo base\n' > "$__repo/f.sh"
@@ -170,10 +158,6 @@ FIX
   assert_output ""
 }
 
-# ==========================================================================
-# git_staged_added_lines -- new-file line numbers of staged additions
-# ==========================================================================
-
 @test "git_staged_added_lines: reports the new-file line numbers added" {
   init_repo
   printf 'a\nb\nc\n' > "$__repo/f.txt"
@@ -187,10 +171,6 @@ FIX
   assert_success
   assert_output "3"
 }
-
-# ==========================================================================
-# discovery
-# ==========================================================================
 
 @test "discover_files: includes first-party shell and excludes vendored tests" {
   PROJ="$SHELLOPS_DIR" run discover_files

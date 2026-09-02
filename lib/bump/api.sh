@@ -76,8 +76,6 @@ use_project_manifest() {
   return 1
 }
 
-# ── Validation ────────────────────────────────────────────────────────
-
 : <<'DOC'
 Validates that no contradictory meta labels are present.
 
@@ -109,8 +107,6 @@ validate_meta_labels() {
   fi
 }
 
-# ── Label aggregation ─────────────────────────────────────────────────
-
 : <<'DOC'
 Folds the label arrays of every merged code review into a single
 de-duplicated JSON array.
@@ -140,8 +136,6 @@ DOC
 __bump_api__concat_labels() {
   @concat "$1" "$2"
 }
-
-# ── Core state machine ────────────────────────────────────────────────
 
 : <<'DOC'
 Computes the next version from the current version and PR labels.
@@ -173,8 +167,6 @@ compute_next_version() {
 
   __bump_api__format_version "$__compute_next_version__version"
 }
-
-# ── Bump level inference ──────────────────────────────────────────────
 
 __bump_api__infer_bump_level() {
   __bump_api__infer_bump_level__labels="$1"
@@ -253,8 +245,6 @@ __bump_api__plan_auto_bump() {
   @set "$__bump_api__plan_auto_bump__version" '.patch' "$((__bump_api__plan_auto_bump__patch + 1))"
 }
 
-# ── Release planning ──────────────────────────────────────────────────
-
 # Takes a version struct + labels + bump level; echoes the bumped struct.
 __bump_api__plan_release() {
   __bump_api__plan_release__version="$1"
@@ -269,8 +259,6 @@ __bump_api__plan_release() {
 
   __bump_api__apply_bump "$__bump_api__plan_release__version" "$__bump_api__plan_release__level"
 }
-
-# ── Prerelease planning ──────────────────────────────────────────────
 
 # Takes a version struct + labels + bump level; echoes the planned struct.
 __bump_api__plan_prerelease() {
@@ -397,8 +385,6 @@ __bump_api__level_rank() {
   esac
 }
 
-# ── Dev channel resolution ────────────────────────────────────────────
-
 : <<'DOC'
 Finds the next available dev increment for a given target release by
 scanning existing git tags. Falls back to 1 when no git repo is
@@ -425,8 +411,6 @@ __bump_api__next_dev_inc_for() {
   __bump_api__next_dev_inc_for__patch="$(@get "$1" '.patch')"
   __bump_api__next_dev_inc "$__bump_api__next_dev_inc_for__major" "$__bump_api__next_dev_inc_for__minor" "$__bump_api__next_dev_inc_for__patch"
 }
-
-# ── Release safety ────────────────────────────────────────────────────
 
 : <<'DOC'
 Checks whether releasing from the current prerelease channel is below the
@@ -463,8 +447,6 @@ check_release_safety() {
     warn "$__check_release_safety__message"
   fi
 }
-
-# ── Shared helpers ────────────────────────────────────────────────────
 
 __bump_api__is_release_bump() {
   [ -n "$(__bump_api__release_type "$1")" ]

@@ -3,8 +3,6 @@
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
-# ── Predicates ────────────────────────────────────────────────────────
-
 :<<'DOC'
 Returns 0 if text contains the given substring, 1 otherwise.
 
@@ -56,8 +54,6 @@ string_trim_newlines() {
   done
   printf '%s' "$__string_trim_newlines__text"
 }
-
-# ── Substitution ──────────────────────────────────────────────────────
 
 :<<'DOC'
 Replaces every literal occurrence of a marker in text with a replacement,

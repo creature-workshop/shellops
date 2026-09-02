@@ -68,10 +68,6 @@ stub_established_alpha_beta() {
   }
 }
 
-# ==========================================================================
-# labels_for_areas
-# ==========================================================================
-
 @test "labels_for_areas: maps area names to area/* labels, sorted and unique" {
   run labels_for_areas '["lib","cli"]'
   assert_success
@@ -90,13 +86,9 @@ stub_established_alpha_beta() {
   assert_output '["area/lib"]'
 }
 
-# ==========================================================================
-# labels_plan  (args: changed, added, established area/* labels)
-#
-# `add` treats a file as added so a touched-but-unmapped file earns area/new;
-# pass an explicit added list to model edits/removals (drift).
-# ==========================================================================
-
+# labels_plan takes changed, added, and the established area/* labels. `add`
+# treats a file as added so a touched-but-unmapped file earns area/new; pass
+# an explicit added list to model edits/removals (drift).
 @test "labels_plan: adds an established touched-area label and removes the rest (incl. area/new)" {
   make_two_area_proj
 
@@ -186,10 +178,6 @@ JSON
   assert_success
   assert_equal "$(jq -c '.add' <<< "$output")" '["area/alpha"]'
 }
-
-# ==========================================================================
-# labels_apply
-# ==========================================================================
 
 @test "labels_apply: skips gracefully when no MR is in context" {
   make_two_area_proj

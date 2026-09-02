@@ -12,10 +12,6 @@ DOC
 import \
   "$SHELLOPS_DIR/lib/git/api.sh"
 
-# ============================================================================
-# Parsing
-# ============================================================================
-
 : <<'DOC'
 Parses a semver string into a version struct on stdout.
 
@@ -60,10 +56,6 @@ parse_version() {
     '.pre_type' "$__parse_version__pre_type" \
     '.pre_inc' "$__parse_version__pre_inc"
 }
-
-# ============================================================================
-# Validation
-# ============================================================================
 
 : <<'DOC'
 Checks whether the provided string is valid project semver.
@@ -119,10 +111,6 @@ get_release_type() {
   fi
 }
 
-# ============================================================================
-# Confidence gate
-# ============================================================================
-
 : <<'DOC'
 Maps a prerelease channel to its precedence rank (higher means more confident).
 Unknown channels rank 0. Backed by a struct literal read through the structs API.
@@ -153,10 +141,6 @@ version_meets_confidence() {
   [ "$(__versions_api__precedence "$__version_meets_confidence__pre_type")" \
     -ge "$(__versions_api__precedence "$2")" ]
 }
-
-# ============================================================================
-# Comparison
-# ============================================================================
 
 : <<'DOC'
   Compares two semver strings. This also accounts for prerelease precedence and increments:
@@ -247,10 +231,6 @@ __versions_api__compare_prerelease() {
     "$(@get "$__versions_api__compare_prerelease__left" '.pre_inc' 0)" \
     "$(@get "$__versions_api__compare_prerelease__right" '.pre_inc' 0)"
 }
-
-# ============================================================================
-# Git Tag Queries
-# ============================================================================
 
 : <<'DOC'
   Gets the latest tagged version from git. This can be either a pre-release or full release.

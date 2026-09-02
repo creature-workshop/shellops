@@ -33,10 +33,6 @@ flatten_gitlab() {
   @jq "$SHELLOPS_DIR/lib/gitlab/flatten_mrs_awaiting_author.jq" "$1"
 }
 
-# ==========================================================================
-# __forge_base__with_budget
-# ==========================================================================
-
 @test "__forge_base__with_budget: a caller's ceiling reaches the http options" {
   run __forge_base__with_budget '{"auth":"Bearer x"}' '{"max_time":3,"retries":1}'
   assert_success
@@ -61,10 +57,6 @@ flatten_gitlab() {
   assert_equal "$(printf '%s' "$output" | jq -c '.')" '{"auth":"Bearer x","retries":2}'
 }
 
-# ==========================================================================
-# __gitlab_api__branches_var
-# ==========================================================================
-
 @test "__gitlab_api__branches_var: a named branch becomes a one-element list" {
   run __gitlab_api__branches_var "feat/x"
   assert_success
@@ -79,10 +71,6 @@ flatten_gitlab() {
   assert_success
   assert_output "null"
 }
-
-# ==========================================================================
-# flatten_mrs_awaiting_author.jq (GitLab)
-# ==========================================================================
 
 @test "flatten (gitlab): a reviewer asking for changes is who is waiting on us" {
   nodes="[$(gitlab_node 128 "feat/x" "[$(gitlab_reviewer jerrod REQUESTED_CHANGES)]")]"
@@ -128,10 +116,6 @@ flatten_gitlab() {
   assert_success
   assert_output "[]"
 }
-
-# ==========================================================================
-# The Forgejo arm is deliberately absent
-# ==========================================================================
 
 @test "forgejo_reviews_awaiting_author: refuses rather than answering emptily" {
   # An unverifiable implementation would read as working code. Failing is the

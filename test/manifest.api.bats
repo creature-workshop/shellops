@@ -48,10 +48,6 @@ write_test_manifest() {
 JSON
 }
 
-# ==========================================================================
-# manifest_get: scalar fields
-# ==========================================================================
-
 @test "manifest_get: reads simple string field" {
   run manifest_get org
   assert_success
@@ -119,10 +115,6 @@ JSON
   assert_output "test-org"
 }
 
-# ==========================================================================
-# manifest_get: function dispatch
-# ==========================================================================
-
 @test "manifest_get: dispatches to function for labels key" {
   run manifest_get labels
   assert_success
@@ -161,10 +153,6 @@ JSON
   run manifest_get labels
   assert_failure
 }
-
-# ==========================================================================
-# manifest_set
-# ==========================================================================
 
 @test "manifest_set: updates string field in file" {
   manifest_set org "new-org"

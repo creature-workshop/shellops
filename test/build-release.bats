@@ -52,8 +52,6 @@ parsed_bins() {
     | sed 's/ $//'
 }
 
-# --- separators: every one of these splits into two names -------------------
-
 @test "--bins: a space separates names" {
   [ "$(names_from "api worker")" = "api|worker" ]
 }
@@ -165,8 +163,6 @@ parsed_bins() {
   assert_output --partial "invalid binary name '-api'"
 }
 
-# --- empty, whitespace-only, single -----------------------------------------
-
 @test "--bins: an empty string yields no names" {
   [ "$(@len "$(append_bin_names "" "$(@arr)")")" -eq 0 ]
 }
@@ -184,8 +180,6 @@ parsed_bins() {
   assert_success
   [ "$(@join "$output" '|')" = "api|worker|cron" ]
 }
-
-# --- how --bin and --bins accumulate ----------------------------------------
 
 @test "--bin: repeats accumulate in argv order, first is the tarball name" {
   [ "$(parsed_bins --bin api --bin worker --bin cron)" \
@@ -224,8 +218,6 @@ parsed_bins() {
   )"
   [ "$result" = "BIN:api CARGO:--no-default-features --locked" ]
 }
-
-# --- outdir, crate path, validation -----------------------------------------
 
 @test "resolve_outdir: creates a relative path under cwd" {
   output="$(cd "$TMP" && resolve_outdir ./dist)"

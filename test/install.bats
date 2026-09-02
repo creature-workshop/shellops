@@ -38,10 +38,6 @@ write_lockfile() {
   cat > "$dir/ops.lock" <<< "$2"
 }
 
-# ==========================================================================
-# __tools_api__parse_manifest: lockfile layering
-# ==========================================================================
-
 @test "parse_manifest: reads consumer lockfile" {
   reset_state
   export SHELLOPS_DIR="$FAKE_PROJ"
@@ -206,10 +202,6 @@ write_lockfile() {
   assert_equal "$count" "3"
 }
 
-# ==========================================================================
-# channel dependency injection
-# ==========================================================================
-
 @test "inject_channel_dependencies: cargo-install injects rustup dependency" {
   reset_state
 
@@ -305,10 +297,6 @@ write_lockfile() {
   assert_equal "$(jq -c '.registry."cargo-binstall".needs' <<< "$resolver")" '["rustup"]'
 }
 
-# ==========================================================================
-# register_channel: plugin registration
-# ==========================================================================
-
 @test "register_channel: registers install and uninstall functions" {
   reset_state
 
@@ -354,10 +342,6 @@ write_lockfile() {
 
   [[ -z "$(@get "$resolver" '.channels["simple"].dependency' '')" ]]
 }
-
-# ==========================================================================
-# cargo-binstall channel
-# ==========================================================================
 
 @test "cargo_binstall: installs the pinned version of the crate" {
   function cargo() { echo "cargo $*"; }
@@ -420,10 +404,6 @@ write_lockfile() {
   assert_success
   assert_output --partial "some-crate@1.2.3"
 }
-
-# ==========================================================================
-# shell rc helpers
-# ==========================================================================
 
 @test "shell_rc: appends line when interactive and accepted" {
   reset_state

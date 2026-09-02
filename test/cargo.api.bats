@@ -14,10 +14,6 @@ teardown() {
   rm -rf "$TEST_TMPDIR"
 }
 
-# ==========================================================================
-# Helpers
-# ==========================================================================
-
 mock_metadata() {
   local json_file="$TEST_TMPDIR/.metadata.json"
   cat > "$json_file"
@@ -245,10 +241,6 @@ TOML
   [ "$(cargo_bin_name_is_valid "api.worker")" = false ]
 }
 
-# ==========================================================================
-# cargo_has_dep
-# ==========================================================================
-
 @test "cargo_has_dep: finds dep in dependencies section" {
   write_cargo_toml
 
@@ -276,10 +268,6 @@ TOML
   run cargo_has_dep "$TEST_TMPDIR/Cargo.toml" "nonexistent"
   assert_failure
 }
-
-# ==========================================================================
-# cargo_workspace_get_internal_deps
-# ==========================================================================
 
 @test "internal_deps: detects blizz -> blizz-derive" {
   write_blizz_workspace_metadata
@@ -316,10 +304,6 @@ TOML
   assert_equal "$count" "0"
 }
 
-# ==========================================================================
-# cargo_workspace_sync_manifests
-# ==========================================================================
-
 @test "sync_manifests: workspace toml plus each consumer manifest, once each" {
   write_engine_workspace_metadata
 
@@ -341,10 +325,6 @@ TOML
 
   assert_equal "$(echo "$result" | jq -r 'join(",")')" "$TEST_TMPDIR/Cargo.toml"
 }
-
-# ==========================================================================
-# cargo_workspace_get_publishable_members
-# ==========================================================================
 
 @test "publishable_members: returns both members of blizz workspace" {
   write_blizz_workspace_metadata
@@ -386,10 +366,6 @@ TOML
   refute_output --partial "app-fuzz"
 }
 
-# ==========================================================================
-# cargo_workspace_member_names
-# ==========================================================================
-
 @test "member_names: returns every member of the workspace" {
   write_blizz_workspace_metadata
 
@@ -406,10 +382,6 @@ TOML
   assert_success
   assert_output '["app","app-fuzz"]'
 }
-
-# ==========================================================================
-# cargo_workspace_sync_versions
-# ==========================================================================
 
 @test "sync_versions: updates version in workspace.dependencies section" {
   write_blizz_workspace_metadata
@@ -455,10 +427,6 @@ TOML
   assert_output --partial '= "=0.1.0"'
   refute_output --partial '= "=0.0.0"'
 }
-
-# ==========================================================================
-# cargo_workspace_validate_versions
-# ==========================================================================
 
 @test "validate: passes when versions match" {
   write_blizz_workspace_metadata
@@ -538,10 +506,6 @@ TOML
   assert_output --partial "stale version spec"
 }
 
-# ==========================================================================
-# cargo_workspace_get_publishable_count
-# ==========================================================================
-
 @test "publishable_count: counts both members in workspace" {
   write_blizz_workspace_metadata
 
@@ -588,10 +552,6 @@ EOF
   assert_output "1"
 }
 
-# ==========================================================================
-# cargo_workspace_root
-# ==========================================================================
-
 @test "workspace_root: returns workspace_root from metadata" {
   write_insights_metadata
 
@@ -607,10 +567,6 @@ EOF
   assert_success
   assert_output "$TEST_TMPDIR"
 }
-
-# ==========================================================================
-# cargo_workspace_toml
-# ==========================================================================
 
 @test "workspace_toml: appends Cargo.toml to workspace root" {
   write_insights_metadata
@@ -659,10 +615,6 @@ EOF
   assert_output --partial "cargo"
 }
 
-# ==========================================================================
-# cargo_find_crate
-# ==========================================================================
-
 @test "find_crate: finds crate by name in single-crate project" {
   write_insights_metadata
 
@@ -688,10 +640,6 @@ EOF
   assert_output --partial "not found"
 }
 
-# ==========================================================================
-# cargo_get_crate_version
-# ==========================================================================
-
 @test "get_crate_version: returns version for named crate" {
   write_multi_crate_workspace_metadata
 
@@ -715,10 +663,6 @@ EOF
   assert_failure
   assert_output --partial "not found"
 }
-
-# ==========================================================================
-# cargo_set_crate_version
-# ==========================================================================
 
 @test "set_crate_version: updates version in crate Cargo.toml" {
   mkdir -p "$TEST_TMPDIR/crates/myapp"
@@ -862,10 +806,6 @@ TOML
   assert_success
 }
 
-# ==========================================================================
-# cargo_set_workspace_version
-# ==========================================================================
-
 @test "set_workspace_version: updates workspace.package version" {
   cat > "$TEST_TMPDIR/Cargo.toml" <<'TOML'
 [workspace]
@@ -912,10 +852,6 @@ EOF
   assert_output --partial "already at"
 }
 
-# ==========================================================================
-# __cargo__uses_workspace_version
-# ==========================================================================
-
 @test "uses_workspace_version: true for version.workspace = true" {
   cat > "$TEST_TMPDIR/Cargo.toml" <<'TOML'
 [package]
@@ -937,10 +873,6 @@ TOML
   run __cargo__uses_workspace_version "$TEST_TMPDIR/Cargo.toml"
   assert_failure
 }
-
-# ==========================================================================
-# __cargo__read_workspace_package_version
-# ==========================================================================
 
 @test "read_workspace_package_version: reads from workspace.package section" {
   cat > "$TEST_TMPDIR/Cargo.toml" <<'TOML'
@@ -967,10 +899,6 @@ TOML
   assert_success
   assert_output "0.0.0"
 }
-
-# ==========================================================================
-# __cargo__dual_publish
-# ==========================================================================
 
 setup_dual_publish() {
   __CARGO_PUBLISH_CONFIDENCE_GATE="beta"

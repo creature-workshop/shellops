@@ -17,10 +17,6 @@ write_manifest() {
   echo "$1" > "$TEST_PROJ/manifest.json"
 }
 
-# ==========================================================================
-# load_areas_config
-# ==========================================================================
-
 @test "load_areas_config: returns null when testing not defined" {
   write_manifest '{"org":"test"}'
 
@@ -39,10 +35,6 @@ write_manifest() {
   source="$(jq -r '.areas.engine.source' <<< "$output")"
   assert_equal "$source" "engine"
 }
-
-# ==========================================================================
-# load_areas_config: testmap file resolution
-# ==========================================================================
 
 @test "load_areas_config: a .testing string resolves a testmap file by path" {
   write_manifest '{"testing":"testmap.json"}'
@@ -91,10 +83,6 @@ write_manifest() {
   assert_failure
 }
 
-# ==========================================================================
-# has_areas_config
-# ==========================================================================
-
 @test "has_areas_config: false when no testing block" {
   write_manifest '{"org":"test"}'
 
@@ -109,10 +97,6 @@ write_manifest() {
   assert_success
 }
 
-# ==========================================================================
-# compute_areas: empty / degenerate configs
-# ==========================================================================
-
 @test "compute_areas: returns empty object when areas absent" {
   run compute_areas '{}'
   assert_success
@@ -124,10 +108,6 @@ write_manifest() {
   assert_success
   assert_output "{}"
 }
-
-# ==========================================================================
-# compute_areas: single area (paths is [its own source])
-# ==========================================================================
 
 @test "compute_areas: single area carries paths, empty tests, default full_suite" {
   local config='{"areas":{"engine":{"source":"engine"}}}'
@@ -183,10 +163,6 @@ write_manifest() {
   assert_equal "$has_coverage" "false"
 }
 
-# ==========================================================================
-# compute_areas: nested tree flattens to dotted names
-# ==========================================================================
-
 @test "compute_areas: nested tree flattens to dotted names" {
   local config='{"areas":{"engine":{"source":"engine","areas":{"parser":{"source":"engine/parser"},"ast":{"source":"engine/ast"}}}}}'
 
@@ -223,10 +199,6 @@ write_manifest() {
   assert_equal "$b_path" "lib/a/b"
   assert_equal "$c_path" "lib/a/b/c"
 }
-
-# ==========================================================================
-# compute_areas: string-shorthand areas ("name": "path")
-# ==========================================================================
 
 @test "compute_areas: a string-shorthand child expands to its source path" {
   local config='{"areas":{"engine":{"source":"engine","areas":{"ast":"engine/ast"}}}}'
@@ -277,10 +249,6 @@ write_manifest() {
   assert_equal "$(jq -r 'keys | sort | join(",")' <<< "$output")" "a,a.b,a.b.c"
   assert_equal "$(jq -r '."a.b.c".paths | join(",")' <<< "$output")" "lib/a/b/c"
 }
-
-# ==========================================================================
-# compute_areas: full_suite inheritance
-# ==========================================================================
 
 @test "compute_areas: full_suite cascades from parent to children" {
   local config='{"areas":{"engine":{"source":"engine","full_suite":true,"areas":{"parser":{"source":"engine/parser"}}}}}'
@@ -336,10 +304,6 @@ write_manifest() {
   assert_equal "$child" "false"
 }
 
-# ==========================================================================
-# compute_areas: coverage inheritance (per-field merge)
-# ==========================================================================
-
 @test "compute_areas: default coverage gate is inherited by all areas" {
   local config='{"coverage":{"min":90,"mode":"line"},"areas":{"engine":{"source":"engine","areas":{"parser":{"source":"engine/parser"}}}}}'
 
@@ -388,10 +352,6 @@ write_manifest() {
   assert_equal "$child_cov" '{"min":80,"mode":"branch"}'
 }
 
-# ==========================================================================
-# compute_areas: virtual areas (source: null)
-# ==========================================================================
-
 @test "compute_areas: virtual area has empty paths" {
   local config='{"areas":{"dispatchers":{"source":null}}}'
 
@@ -425,10 +385,6 @@ write_manifest() {
   child_cov="$(jq -cS '."group.child".coverage' <<< "$output")"
   assert_equal "$child_cov" '{"min":90,"mode":"line"}'
 }
-
-# ==========================================================================
-# areas_to_label_items
-# ==========================================================================
 
 @test "areas_to_label_items: converts areas to flat label item map" {
   local areas='{"cli":{"paths":["cli"],"tests":{}},"lib":{"paths":["lib"],"tests":{}}}'
@@ -467,10 +423,6 @@ write_manifest() {
   assert_equal "$desc" "Virtual area (no source path)"
 }
 
-# ==========================================================================
-# compute_areas -> areas_to_label_items: end-to-end dotted labels
-# ==========================================================================
-
 @test "compute_areas to areas_to_label_items: dotted names with sources and virtual marker" {
   local config='{"areas":{"engine":{"source":"engine","areas":{"parser":{"source":"engine/parser"}}},"dispatchers":{"source":null}}}'
 
@@ -488,10 +440,6 @@ write_manifest() {
   assert_equal "$parser_desc" "Source: engine/parser"
   assert_equal "$dispatch_desc" "Virtual area (no source path)"
 }
-
-# ==========================================================================
-# areas_config_path
-# ==========================================================================
 
 @test "areas_config_path: an inline .testing object resolves to manifest.json" {
   write_manifest '{"testing":{"areas":{"lib":{"source":"lib"}}}}'

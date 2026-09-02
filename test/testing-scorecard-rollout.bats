@@ -80,10 +80,6 @@ scorecard_field() {
   testing_scorecard | jq -c "$1"
 }
 
-# ==========================================================================
-# the report's rollout block
-# ==========================================================================
-
 @test "scorecard: a repo with no recorded run carries no rollout block" {
   make_mapped_proj
 

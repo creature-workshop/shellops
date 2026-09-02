@@ -32,8 +32,6 @@ cargo_bin_name_is_valid() {
   esac
 }
 
-# ── Workspace introspection (via cargo metadata) ─────────────────────
-
 : <<'DOC'
 Returns the full cargo metadata JSON (no deps). Accepts an explicit
 manifest path, or auto-detects from $PROJ by searching at, above, and
@@ -246,8 +244,6 @@ cargo_get_crate_version() {
   @get "$__cargo__get_ver__pkg" '.version'
 }
 
-# ── Version management ────────────────────────────────────────────────
-
 : <<'DOC'
 Sets the version for a specific crate and updates the lockfile. Detects
 whether the crate uses workspace-inherited versioning and updates the
@@ -321,8 +317,6 @@ __cargo__read_workspace_package_version() {
   __cargo__read_ws_ver__version="$(toml_get "$1" "workspace.package" "version")"
   echo "${__cargo__read_ws_ver__version:-0.0.0}"
 }
-
-# ── Dependency helpers ────────────────────────────────────────────────
 
 : <<'DOC'
 Returns 0 if dep_name appears as a key under any [*dependencies*] section.
@@ -422,8 +416,6 @@ __cargo__inject_one_dep_registry() {
   __cargo__inject_one_reg__dep="$(@get "$__cargo__inject_one_reg__element" '.dep')"
   __cargo__set_dep_field_in_section "$__cargo__inject_one_reg__consumer" "$__cargo__inject_one_reg__dep" "registry" "\"${__cargo__inject_one_reg__registry}\""
 }
-
-# ── Workspace publishing ──────────────────────────────────────────────
 
 : <<'DOC'
 Returns a JSON array of internal path dependencies in the workspace.

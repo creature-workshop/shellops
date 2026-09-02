@@ -19,10 +19,6 @@ closing() {
   linear_extract_closing_ids "$(printf '%s\n' "$1" | markdown_strip_code)" "OPS" | jq -c .
 }
 
-# ======================================================================
-# linear_extract_closing_ids -- the verb
-# ======================================================================
-
 @test "linear_extract_closing_ids: a bare mention declares nothing" {
   run closing "This is unrelated to OPS-319."
 
@@ -102,10 +98,6 @@ closing() {
   assert_success
   assert_output "[]"
 }
-
-# ======================================================================
-# linear_extract_closing_ids -- the reference chain
-# ======================================================================
 
 @test "linear_extract_closing_ids: a chain of references all close" {
   run closing "Closes OPS-1, OPS-2 and OPS-3"
@@ -196,10 +188,6 @@ closing() {
   assert_output '["OPS-1","OPS-2"]'
 }
 
-# ======================================================================
-# linear_extract_closing_ids -- bulleted lists
-# ======================================================================
-
 @test "linear_extract_closing_ids: a bulleted list closes every item" {
   run closing "Closes:
 - OPS-1
@@ -256,8 +244,6 @@ closing() {
 
 - OPS-1
 
-## Test plan
-
 Relates to OPS-99"
 
   assert_success
@@ -279,10 +265,6 @@ Relates to OPS-99"
   assert_success
   assert_output "[]"
 }
-
-# ======================================================================
-# linear_extract_mentioned_ids
-# ======================================================================
 
 @test "linear_extract_mentioned_ids: reports declared and undeclared alike" {
   run linear_extract_mentioned_ids "Closes OPS-1. Also see OPS-2." "OPS"
@@ -309,13 +291,8 @@ Relates to OPS-99"
   assert_output '["OPS-1"]'
 }
 
-# ======================================================================
-# linear_extract_refs_only_ids
-#
-# The one place a bare reference declares a closure, which is what makes
-# answering linear/sync-refs with "OPS-1" work.
-# ======================================================================
-
+# linear_extract_refs_only_ids is the one place a bare reference declares a
+# closure, which is what makes answering linear/sync-refs with "OPS-1" work.
 @test "linear_extract_refs_only_ids: a lone reference declares itself" {
   run linear_extract_refs_only_ids "OPS-320" "OPS"
 
@@ -383,10 +360,6 @@ Relates to OPS-99"
   assert_success
   assert_output "[]"
 }
-
-# ======================================================================
-# linear_linkify_refs
-# ======================================================================
 
 OPS_ISSUE_PREFIX="https://linear.app/example/issue"
 
@@ -481,10 +454,6 @@ OPS_ISSUE_PREFIX="https://linear.app/example/issue"
   assert_output "https://linear.app/example/issue"
 }
 
-# ======================================================================
-# linear_mentions_in_texts
-# ======================================================================
-
 @test "linear_mentions_in_texts: reads every text it is given" {
   texts="$(@arr "touch OPS-10" "See OPS-51" "feat/ops-99-branch")"
 
@@ -513,10 +482,6 @@ OPS_ISSUE_PREFIX="https://linear.app/example/issue"
   assert_success
   assert_output '["OPS-10"]'
 }
-
-# ======================================================================
-# linear_closings_in_texts
-# ======================================================================
 
 @test "linear_closings_in_texts: reads a declaration out of any of them" {
   texts="$(@arr "feat: a thing" "Closes OPS-51" "see OPS-10")"

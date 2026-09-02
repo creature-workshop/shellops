@@ -8,8 +8,6 @@ Cargo.toml and similar configuration files. Operates on files directly
 with atomic temp-file-then-mv writes.
 DOC
 
-# ── Private helpers ──────────────────────────────────────────────────
-
 __toml__is_header() {
   case "$1" in
     "["*) return 0 ;;
@@ -242,8 +240,6 @@ __toml__inline_remove__strip_field() {
   echo "$__toml__inline_remove__line" \
     | sed -E "s/,[[:space:]]*${__toml__inline_remove__field}[[:space:]]*=[[:space:]]*\"[^\"]*\"//; s/(\{[[:space:]]*)${__toml__inline_remove__field}[[:space:]]*=[[:space:]]*\"[^\"]*\"[[:space:]]*(,[[:space:]]*)*/\\1/"
 }
-
-# ── Public API ───────────────────────────────────────────────────────
 
 : <<'DOC'
 Reads a value from a [section] by key name.

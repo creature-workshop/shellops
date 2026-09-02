@@ -31,8 +31,6 @@
   return 1
 }
 
-# --- Metadata calls ---
-
 @note() {
   __reg_notes["$__cur_op"]+="$1 "
 }

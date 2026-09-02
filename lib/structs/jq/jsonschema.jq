@@ -15,6 +15,9 @@
 # candidate subschema can be probed for validity simply by asking whether the
 # errors it produces are empty. Every keyword reports each offending item it
 # finds, so a value with several problems yields several errors in one pass.
+# Each per-keyword validator returns [] when its keyword is absent or
+# satisfied, and a single-element error array otherwise; guards come first so
+# the happy path stays flat.
 #
 # The validator targets the draft 2020-12 subset listed below. In particular,
 # `$ref` is evaluated alongside its sibling keywords (2019-09+ semantics, not
@@ -88,8 +91,6 @@ def jsonschema_pending_refs($docs; $tried):
 #   seen: ref targets already expanded at this instance location (cycle guard)
 def jsonschema_ctx_errors($schema; $ctx; path):
 
-  # --- shared primitives --------------------------------------------------
-
   # Walks the JSON-pointer fragment $frag (RFC 6901, with ~1/~0 unescaping) from
   # the current value, yielding the targeted node or null when a step is absent.
   def pointer($frag):
@@ -112,12 +113,6 @@ def jsonschema_ctx_errors($schema; $ctx; path):
         or (. == "integer" and $actual == "number" and ($v == ($v | floor))));
 
   def err(msg): ["\(path): \(msg)"];
-
-  # --- per-keyword validators ---------------------------------------------
-  # Each returns [] when the keyword is absent or satisfied, else a
-  # single-element error array.  Guards go first so the happy path is flat.
-
-  # -- $ref ----------------------------------------------------------------
 
   # Looks up the document a ref URI points at, by joined key first and then by
   # a declared "$id" match; null when no loaded document answers to the URI.
@@ -167,8 +162,6 @@ def jsonschema_ctx_errors($schema; $ctx; path):
     elif ($schema["$ref"] | type) != "string" then err("$ref must be a string")
     else follow_ref(ref_resolution($schema["$ref"])) end;
 
-  # -- type / enum / const -------------------------------------------------
-
   def check_type:
     if ($schema | has("type") | not) or type_matches($schema.type) then []
     else err("expected \($schema.type), got \(type)") end;
@@ -183,8 +176,6 @@ def jsonschema_ctx_errors($schema; $ctx; path):
   def check_const:
     if ($schema | has("const") | not) or (. == $schema.const) then []
     else err("value \(.) does not equal const \($schema.const)") end;
-
-  # -- string keywords -----------------------------------------------------
 
   def check_min_length:
     if ($schema | has("minLength") | not) or (length >= $schema.minLength) then []
@@ -201,8 +192,6 @@ def jsonschema_ctx_errors($schema; $ctx; path):
   def check_string:
     if type != "string" then []
     else check_min_length + check_max_length + check_pattern end;
-
-  # -- numeric keywords ----------------------------------------------------
 
   def check_minimum:
     if ($schema | has("minimum") | not) or (. >= $schema.minimum) then []
@@ -230,17 +219,16 @@ def jsonschema_ctx_errors($schema; $ctx; path):
     else check_minimum + check_maximum + check_exclusive_minimum
          + check_exclusive_maximum + check_multiple_of end;
 
-  # -- object keywords -----------------------------------------------------
-  # Descents into a property reset the cycle guard: the instance location
-  # moved, so a recursive schema consuming nested data is progress, not a
-  # cycle.
-
   def check_required:
     if ($schema | has("required") | not) then [] else
       ($schema.required - keys) as $missing
       | [ $missing[] | err("missing required field '\(.)'")[] ]
     end;
 
+  # A descent into a property resets the cycle guard: the instance location
+  # moved, so a recursive schema consuming nested data is progress, not a
+  # cycle. check_pattern_properties and check_additional_properties reset it
+  # the same way.
   def check_properties:
     if ($schema | has("properties") | not) then [] else
       . as $obj
@@ -281,8 +269,6 @@ def jsonschema_ctx_errors($schema; $ctx; path):
     else check_required + check_properties + check_pattern_properties
          + check_additional_properties end;
 
-  # -- array keywords ------------------------------------------------------
-
   def check_min_items:
     if ($schema | has("minItems") | not) or (length >= $schema.minItems) then []
     else err("array has \(length) items, minimum is \($schema.minItems)") end;
@@ -306,10 +292,8 @@ def jsonschema_ctx_errors($schema; $ctx; path):
     if type != "array" then []
     else check_min_items + check_max_items + check_unique_items + check_items end;
 
-  # -- composition keywords ------------------------------------------------
   # Composition stays at the same instance location, so the cycle guard is
-  # threaded through unchanged.
-
+  # threaded through unchanged in the four composition validators below.
   def check_allof:
     if ($schema | has("allOf") | not) then [] else
       . as $v | [ $schema.allOf[] as $s | ($v | jsonschema_ctx_errors($s; $ctx; path))[] ]
@@ -341,8 +325,6 @@ def jsonschema_ctx_errors($schema; $ctx; path):
 
   def check_composition:
     check_allof + check_anyof + check_oneof + check_not;
-
-  # --- compose all validators ---------------------------------------------
 
   if $schema == true then []
   elif $schema == false then err("value disallowed by 'false' schema")

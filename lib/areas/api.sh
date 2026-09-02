@@ -159,8 +159,6 @@ __areas_api__testmap_config_path() {
   @get "$1" '.testing' ''
 }
 
-# ── Flattening + inheritance ──────────────────────────────────────────
-
 :<<'DOC'
 Computes the canonical area set from a manifest testing config.
 
@@ -178,8 +176,6 @@ DOC
 compute_areas() {
   @jq "$SHELLOPS_DIR/lib/areas/compute_areas.jq" "$1"
 }
-
-# ── Label items ───────────────────────────────────────────────────────
 
 :<<'DOC'
 Converts a canonical area set into the flat name-to-description format that

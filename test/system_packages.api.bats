@@ -13,10 +13,6 @@ setup() {
   __system_packages__os_codename=""
 }
 
-# ==========================================================================
-# distro detection
-# ==========================================================================
-
 @test "detect distro: reads ID from /etc/os-release" {
   function __system_packages__read_distro_id() { echo "ubuntu"; }
   function __system_packages__read_os_release_fields() { true; }
@@ -57,10 +53,6 @@ setup() {
   assert_failure
   assert_output --partial "No supported system package manager found"
 }
-
-# ==========================================================================
-# manager priority ordering
-# ==========================================================================
 
 @test "collect: finds managers in distro priority order" {
   function command() {
@@ -110,10 +102,6 @@ setup() {
   (( count == 1 ))
 }
 
-# ==========================================================================
-# index refresh
-# ==========================================================================
-
 @test "refresh indexes: runs update for available managers" {
   __system_packages__available="apt"
 
@@ -144,10 +132,6 @@ setup() {
   __system_packages__refresh_indexes
   [[ "$__system_packages__indexes_refreshed" == true ]]
 }
-
-# ==========================================================================
-# install delegation
-# ==========================================================================
 
 @test "install: uses primary manager when package exists" {
   __system_packages__detected=true
@@ -213,10 +197,6 @@ setup() {
   assert_output --partial "not found in any available package manager"
 }
 
-# ==========================================================================
-# version pinning
-# ==========================================================================
-
 @test "run_install: pins version when format available and version exists" {
   local install_called=""
   function __system_packages__version_available() { return 0; }
@@ -269,10 +249,6 @@ setup() {
   [[ "$install_called" == "dnf install -y jq-1.7.1*" ]]
 }
 
-# ==========================================================================
-# exists
-# ==========================================================================
-
 @test "exists: returns success when any manager has the package" {
   __system_packages__detected=true
   __system_packages__available="apt brew"
@@ -291,10 +267,6 @@ setup() {
   run system_packages_exists "nonexistent"
   assert_failure
 }
-
-# ==========================================================================
-# installed
-# ==========================================================================
 
 @test "installed: returns success when a manager reports the package installed" {
   __system_packages__detected=true
@@ -349,10 +321,6 @@ setup() {
   system_packages_installed "build-essential"
 }
 
-# ==========================================================================
-# remove / update
-# ==========================================================================
-
 @test "remove: delegates to primary manager" {
   __system_packages__detected=true
   __system_packages__available="apt brew"
@@ -375,18 +343,10 @@ setup() {
   [[ "$update_called" == "apt update" ]]
 }
 
-# ==========================================================================
-# fallback confirmation
-# ==========================================================================
-
 @test "confirm fallback: rejects in non-interactive shell" {
   run __system_packages__confirm_fallback "jq" "brew" < /dev/null
   assert_failure
 }
-
-# ==========================================================================
-# placeholder expansion
-# ==========================================================================
 
 @test "expand placeholders: substitutes all supported tokens" {
   __system_packages__distro="ubuntu"
@@ -419,10 +379,6 @@ setup() {
   result=$(__system_packages__expand_placeholders "https://dl.example.com/{distro}")
   [[ "$result" == "https://dl.example.com/" ]]
 }
-
-# ==========================================================================
-# add_repo dispatch
-# ==========================================================================
 
 @test "add_repo: dispatches to handler for detected manager" {
   __system_packages__detected=true
@@ -458,10 +414,6 @@ setup() {
   system_packages_add_repo "myrepo" "$repo_json"
 }
 
-# ==========================================================================
-# repo setup: brew
-# ==========================================================================
-
 @test "add_repo brew: taps the specified repository" {
   local tap_called=""
   function brew() { tap_called="$*"; }
@@ -478,10 +430,6 @@ setup() {
   [[ -z "$tap_called" ]]
 }
 
-# ==========================================================================
-# repo setup: dnf
-# ==========================================================================
-
 @test "add_repo dnf: routes to repo_file handler when repo_file is defined" {
   local from_file_called=""
   function __system_packages__add_repo_dnf_from_file() { from_file_called="$1:$2"; }
@@ -497,10 +445,6 @@ setup() {
   __system_packages__add_repo_dnf "myrepo" '{"url":"https://example.com","gpg":"https://example.com/key"}'
   [[ "$manual_called" == "myrepo" ]]
 }
-
-# ==========================================================================
-# repo setup: pacman
-# ==========================================================================
 
 @test "add_repo pacman: imports key when provided" {
   __system_packages__distro="arch"
@@ -540,10 +484,6 @@ setup() {
 
   [[ "$__system_packages__indexes_refreshed" == false ]]
 }
-
-# ==========================================================================
-# distro getter
-# ==========================================================================
 
 @test "distro: returns detected distro name" {
   __system_packages__detected=true

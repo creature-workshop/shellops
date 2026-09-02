@@ -15,10 +15,6 @@ write_manifest() {
   echo "$1" > "$TEST_PROJ/manifest.json"
 }
 
-# ==========================================================================
-# flatten_labels: basic flattening
-# ==========================================================================
-
 @test "flatten_labels: converts single category to flat array" {
   local merged='{"crit":{"color":"#aa2222","items":{"breaking":"Breaking changes"}}}'
 
@@ -91,10 +87,6 @@ write_manifest() {
   assert_equal "$colors" "#446655"
 }
 
-# ==========================================================================
-# diff_labels: create
-# ==========================================================================
-
 @test "diff_labels: labels in desired but not actual go to create" {
   local desired='[{"name":"crit/breaking","color":"#aa2222","description":"Breaking"}]'
   local actual='[]'
@@ -122,10 +114,6 @@ write_manifest() {
   total="$(jq '.create + .update + .archive | length' <<< "$output")"
   assert_equal "$total" "0"
 }
-
-# ==========================================================================
-# diff_labels: update
-# ==========================================================================
 
 @test "diff_labels: color drift triggers update" {
   local desired='[{"name":"crit/breaking","color":"#bb3333","description":"Breaking"}]'
@@ -167,10 +155,6 @@ write_manifest() {
   assert_equal "$total" "0"
 }
 
-# ==========================================================================
-# diff_labels: archive
-# ==========================================================================
-
 @test "diff_labels: labels in actual but not desired go to archive" {
   local desired='[]'
   local actual='[{"id":1,"name":"old/stale","color":"aabbcc","description":"Stale"}]'
@@ -198,10 +182,6 @@ write_manifest() {
   archive_count="$(jq '.archive | length' <<< "$output")"
   assert_equal "$archive_count" "0"
 }
-
-# ==========================================================================
-# diff_labels: mixed scenarios
-# ==========================================================================
 
 @test "diff_labels: handles create, update, and archive in one diff" {
   local desired='[

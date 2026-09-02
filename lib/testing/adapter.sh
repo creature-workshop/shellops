@@ -259,17 +259,14 @@ testing_validate_suites() {
   return "$__testing_validate_suites__rc"
 }
 
-# ── Shared suite-config normalizers ───────────────────────────────────
-#
-# Used by both the dispatch path and the scorecard so selection and scoring
-# agree on the effective config. TODO(OPS-274): point lib/testing/dispatch.sh
-# and lib/testing/resolver.sh at these too and drop their private copies; left
-# untouched here because MR !43 is rewriting both files.
-
 :<<'DOC'
 Expands a manifest `suites` object into effective suite configs: each suite is
 its runner's defaults (testing_suite_defaults) overlaid with the manifest's
 overrides, the runner defaulting to the suite key.
+
+Both the dispatch path and the scorecard normalize through here so selection
+and scoring agree on the effective config (OPS-274 tracks pointing
+lib/testing/dispatch.sh and lib/testing/resolver.sh here too).
 
   suites  {"<suite>": {"runner": <id>, <overrides>}, ...}
 

@@ -1,14 +1,11 @@
 #!/usr/bin/env bats
+# shellcheck disable=SC2034  # globals here configure the sourced code under test
 
 setup() {
   load helpers/setup.bash
   source "$SHELLOPS_DIR/cli/indent-check"
   CLEAN_FIXTURE="$SHELLOPS_DIR/test/fixtures/indent/clean.sh"
 }
-
-# ==========================================================================
-# lint_indent -- accepts clean input
-# ==========================================================================
 
 @test "lint_indent: accepts a clean fixture (exploded \$() form + heredoc prose)" {
   run lint_indent 2 0 "$CLEAN_FIXTURE"
@@ -49,10 +46,6 @@ FIX
   assert_output ""
 }
 
-# ==========================================================================
-# lint_indent -- flags violations
-# ==========================================================================
-
 @test "lint_indent: flags a hard tab in indentation" {
   __fixture="$BATS_TEST_TMPDIR/tabbed.sh"
   printf 'main() {\n\techo hi\n}\n' > "$__fixture"
@@ -89,10 +82,6 @@ FIX
   assert_output --partial "anchored.sh:2:"
 }
 
-# ==========================================================================
-# lint_indent -- width and tab arguments
-# ==========================================================================
-
 @test "lint_indent: the width argument sets the required leading-space multiple" {
   __fixture="$BATS_TEST_TMPDIR/width.sh"
   printf 'main() {\n  echo hi\n}\n' > "$__fixture"
@@ -110,10 +99,6 @@ FIX
   assert_success
   assert_output ""
 }
-
-# ==========================================================================
-# config -- load + read lint.json (schema-validated)
-# ==========================================================================
 
 @test "load_config: reads and validates the repo lint.json" {
   CONFIG="$SHELLOPS_DIR/lint.json"
@@ -153,10 +138,6 @@ FIX
   run config_allow_tabs
   assert_output "0"
 }
-
-# ==========================================================================
-# discovery
-# ==========================================================================
 
 @test "discover_files: includes first-party shell and excludes vendored submodules" {
   # The no-argument sweep reads the repo index, so point PROJ at the
@@ -198,10 +179,6 @@ FIX
   assert_output --partial "untracked.sh"
 }
 
-# ==========================================================================
-# paths that a newline-separated file list cannot represent
-# ==========================================================================
-
 : <<'DOC'
 Carrying the file list as a struct array is what makes these two cases work. A
 newline-joined string cannot represent a path that itself contains a newline:
@@ -241,10 +218,6 @@ DOC
   assert_output --partial "indentation is not a multiple of 2"
   refute_output --partial "No files to check."
 }
-
-# ==========================================================================
-# exclusion
-# ==========================================================================
 
 @test "rel_has_prefix: matches the directory itself and paths beneath it" {
   run rel_has_prefix "test" "test"

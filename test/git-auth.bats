@@ -1,6 +1,11 @@
 #!/usr/bin/env bats
 # shellcheck disable=SC2030,SC2031
 
+# actions/git/auth -- HTTPS Authorization-extraheader auth (forge-agnostic)
+#
+# Credentials are attached as a server-scoped HTTP Basic extraheader, never
+# embedded in the remote URL, so the token can't leak via `git remote -v`.
+
 setup() {
   load helpers/json_setup.bash
 
@@ -14,13 +19,6 @@ setup() {
 teardown() {
   rm -rf "$REPO_DIR"
 }
-
-# ======================================================================
-# actions/git/auth -- HTTPS Authorization-extraheader auth (forge-agnostic)
-#
-# Credentials are attached as a server-scoped HTTP Basic extraheader, never
-# embedded in the remote URL, so the token can't leak via `git remote -v`.
-# ======================================================================
 
 @test "auth: attaches a Basic extraheader and leaves the origin URL clean" {
   git -C "$REPO_DIR" remote set-url origin "https://forge.example.com/org/repo.git"

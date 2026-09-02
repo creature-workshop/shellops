@@ -19,10 +19,6 @@ cli_fixture() {
   printf '%s' "$__cli_fixture__path"
 }
 
-# ==========================================================================
-# lint_awk_style -- flags unbraced control-flow
-# ==========================================================================
-
 @test "lint_awk_style: flags an unbraced if body" {
   __f="$(fixture unbraced-if.awk <<'FIX'
 BEGIN {
@@ -95,10 +91,6 @@ FIX
   refute_output --partial "unbraced else body"
 }
 
-# ==========================================================================
-# lint_awk_style -- flags local-parameter style
-# ==========================================================================
-
 @test "lint_awk_style: flags a wide-gap local parameter" {
   __f="$(fixture wide-gap.awk <<'FIX'
 function strip_html_comments(s,   at, rest) {
@@ -125,10 +117,6 @@ FIX
   assert_failure
   assert_output --partial "local parameter 'token' must be prefixed with __"
 }
-
-# ==========================================================================
-# lint_awk_style -- accepts conforming and non-control-flow forms
-# ==========================================================================
 
 @test "lint_awk_style: accepts __ locals and braced bodies" {
   __f="$(fixture dunder.awk <<'FIX'
@@ -236,10 +224,6 @@ FIX
   assert_success
   assert_output ""
 }
-
-# ==========================================================================
-# lint_awk_style -- scanner branches
-# ==========================================================================
 
 @test "lint_awk_style: reports every finding in one file" {
   __f="$(fixture multi.awk <<'FIX'
@@ -457,10 +441,6 @@ FIX
   assert_output ""
 }
 
-# ==========================================================================
-# CLI -- help, filter, discovery
-# ==========================================================================
-
 @test "main: --help prints usage and exits 0" {
   run main --help
   assert_success
@@ -548,15 +528,6 @@ FIX
   run main "$__sh"
   assert_success
 }
-
-# ==========================================================================
-# Regression cover for the shapes that reached main unflagged
-#
-# The scanner already handles each of these; nothing here asks it to change.
-# They are the cases whose absence let a wide-gap declaration land on main
-# behind an already-prefixed local, and they pin the whole-tree state so the
-# next one is caught by the suite rather than by the next author's commit.
-# ==========================================================================
 
 @test "lint_awk_style: flags a wide gap before an already-prefixed local" {
   __f="$(fixture gap-prefixed.awk <<'FIX'

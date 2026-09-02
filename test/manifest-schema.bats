@@ -18,10 +18,6 @@ setup() {
   TESTING_SCHEMA="$SHELLOPS_DIR/schema/testmap.schema.json"
 }
 
-# ==========================================================================
-# valid v2 instances
-# ==========================================================================
-
 @test "valid: areas nest three levels deep, each with its own source" {
   run @validate \
     '{"areas":{"engine":{"source":"engine","areas":{"parser":{"source":"engine/parser","areas":{"ast":{"source":"engine/parser/ast"}}}}}}}' \
@@ -64,10 +60,6 @@ setup() {
   assert_success
 }
 
-# ==========================================================================
-# string-shorthand areas ("name": "path" == {"source": "path"})
-# ==========================================================================
-
 @test "valid: a nested area may be a string shorthand for its source path" {
   run @validate \
     '{"areas":{"engine":{"source":"engine","areas":{"ast":"engine/ast"}}}}' \
@@ -103,10 +95,6 @@ setup() {
   assert_failure
 }
 
-# ==========================================================================
-# reserved area name "new"
-# ==========================================================================
-
 @test "invalid: the reserved key \"new\" is rejected at the top level" {
   run @validate \
     '{"areas":{"new":{"source":"lib/x"}}}' \
@@ -120,10 +108,6 @@ setup() {
     "$TESTING_SCHEMA"
   assert_failure
 }
-
-# ==========================================================================
-# area-name pattern (^[a-z0-9][a-z0-9-]*$ -- single segment)
-# ==========================================================================
 
 @test "invalid: a \"/\" in an area key is rejected" {
   run @validate \
@@ -145,10 +129,6 @@ setup() {
     "$TESTING_SCHEMA"
   assert_failure
 }
-
-# ==========================================================================
-# field-shape regressions vs. the legacy block
-# ==========================================================================
 
 @test "invalid: legacy tests-as-array (tests:[]) is rejected" {
   run @validate \
@@ -178,10 +158,6 @@ setup() {
   assert_failure
 }
 
-# ==========================================================================
-# coverage gate bounds + mode enum
-# ==========================================================================
-
 @test "invalid: a coverage min above 100 is rejected" {
   run @validate \
     '{"coverage":{"min":101},"areas":{"engine":{"source":"engine"}}}' \
@@ -195,10 +171,6 @@ setup() {
     "$TESTING_SCHEMA"
   assert_failure
 }
-
-# ==========================================================================
-# typo keys closed off at every nesting level (additionalProperties:false)
-# ==========================================================================
 
 @test "invalid: a typo key (\"sources\") on an area node is rejected" {
   run @validate \

@@ -1,13 +1,10 @@
 #!/bin/sh
-set -eu
-
 # PoC OPX-to-POSIX generator
 # Reads an .opx file, finds the first pipeline, and emits a POSIX shell script.
 # This is a smoke test for the serialization format — not production quality.
+set -eu
 
 OPX_FILE="${1:?usage: opx-gen.sh <file.opx>}"
-
-# --- Parser ---
 
 parse_id() { printf '%s' "$1" | cut -d' ' -f1; }
 
@@ -59,8 +56,6 @@ child_value() {
   _cnode="$(sed -n "${_cline}p" "$OPX_FILE")"
   parse_value "$_cnode"
 }
-
-# --- Emitter ---
 
 emit_header() {
   printf '#!/bin/sh\n'
@@ -187,8 +182,6 @@ emit_branch() {
   done
   printf '  fi\n\n'
 }
-
-# --- Main ---
 
 # Find the first pipeline
 PIPELINE_LINE=""

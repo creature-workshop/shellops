@@ -15,10 +15,6 @@ write_manifest() {
   echo "$1" > "$TEST_PROJ/manifest.json"
 }
 
-# ==========================================================================
-# merged_labels: backwards compatibility
-# ==========================================================================
-
 @test "merged_labels: returns base unchanged when manifest has no labels" {
   write_manifest '{"org":"test","repo":"test"}'
 
@@ -66,10 +62,6 @@ write_manifest() {
   meta_labels="$(jq -r '.meta.items | keys | sort | join(",")' <<< "$output")"
   assert_equal "$meta_labels" "experimental,promote,release,skip-changelog"
 }
-
-# ==========================================================================
-# merged_labels: flat form (extending base categories)
-# ==========================================================================
 
 @test "merged_labels: flat form adds items to existing base category" {
   write_manifest '{"labels":{"area":{"cli":"CLI subcommands","lib":"Shared libraries"}}}'
@@ -123,10 +115,6 @@ write_manifest() {
   assert_equal "$coverage_desc" "Test coverage metrics"
 }
 
-# ==========================================================================
-# merged_labels: full form (net-new categories)
-# ==========================================================================
-
 @test "merged_labels: full form adds net-new category with color" {
   write_manifest '{"labels":{"platform":{"color":"#33aa88","items":{"linux":"Linux support","macos":"macOS support"}}}}'
 
@@ -157,10 +145,6 @@ write_manifest() {
   assert_equal "$sec_desc" "Critical security issue"
 }
 
-# ==========================================================================
-# merged_labels: mixed forms
-# ==========================================================================
-
 @test "merged_labels: handles flat and full form in same manifest" {
   write_manifest '{"labels":{"area":{"cli":"CLI"},"platform":{"color":"#33aa88","items":{"linux":"Linux"}}}}'
 
@@ -175,10 +159,6 @@ write_manifest() {
   plat_color="$(jq -r '.platform.color' <<< "$output")"
   assert_equal "$plat_color" "#33aa88"
 }
-
-# ==========================================================================
-# merged_labels: error cases
-# ==========================================================================
 
 @test "merged_labels: errors on net-new category without color" {
   write_manifest '{"labels":{"bogus":{"oops":"no color defined"}}}'
@@ -198,10 +178,6 @@ write_manifest() {
   assert_failure
   assert_output --partial "Base label file not found"
 }
-
-# ==========================================================================
-# merged_labels: computed areas integration (OPS-66)
-# ==========================================================================
 
 @test "merged_labels: injects computed areas from explicit testing config" {
   write_manifest '{"testing":{"areas":{"parser":{"source":"src/parser"},"lexer":{"source":"src/lexer"}}},"labels":{}}'

@@ -62,12 +62,9 @@ file that included it.
 DOC
 __scorecard__JQLIB="$SHELLOPS_DIR/lib/testing/jq"
 
-# -- constructors ----------------------------------------------------------
-#
 # TODO(OPS-269): boolean struct values here (and the '.configured'/'.ready'/
 # '.full_suite' flags below) are bare true/false literals pending @true/@false
 # in the structs API. Swap them when those land.
-
 :<<'DOC'
 A full scorecard report.
 
@@ -141,8 +138,6 @@ __scorecard__summary_block() {
     '.orphan_tests' "$5" \
     '.ready' "$6"
 }
-
-# -- the report ------------------------------------------------------------
 
 :<<'DOC'
 Builds the full scorecard for $PROJ as a JSON struct (see the constructors
@@ -254,8 +249,6 @@ testing_scorecard_render() {
   )"
 }
 
-# -- mapping health --------------------------------------------------------
-
 :<<'DOC'
 The repo's tracked files as a struct array of $PROJ-relative paths. Delegates
 to git_tracked_files (git index in a work tree, hidden-pruned find otherwise).
@@ -348,8 +341,6 @@ __scorecard__orphans() {
     --argjson files "$3"
 }
 
-# -- rows and summary ------------------------------------------------------
-
 :<<'DOC'
 Per-area summary rows from the attached areas, as an array of rows.
 
@@ -410,4 +401,3 @@ __scorecard__summary() {
     "$__scorecard__summary__orphans" \
     "$__scorecard__summary__ready"
 }
-

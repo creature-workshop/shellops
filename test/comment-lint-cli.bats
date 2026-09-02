@@ -24,10 +24,6 @@ cli_fixture() {
   printf '%s' "$__cli_fixture__path"
 }
 
-# ==========================================================================
-# comment_lint_no_duplicate_file_doc
-# ==========================================================================
-
 @test "duplicate file doc: flags an entrypoint carrying a doc block and a USAGE" {
   __f="$(fixture cli/both.sh <<'FIX'
 #!/usr/bin/env bash
@@ -263,10 +259,6 @@ FIX
   assert_output ""
 }
 
-# ==========================================================================
-# comment_lint_no_oversized_doc_block
-# ==========================================================================
-
 @test "oversized doc block: flags a function doc past the twelve-line cap" {
   __f="$(fixture lib/wordy.sh <<'FIX'
 : <<'DOC'
@@ -470,10 +462,6 @@ FIX
   assert_output ""
 }
 
-# ==========================================================================
-# comment_lint_no_backward_reference
-# ==========================================================================
-
 @test "backward reference: flags the markers in a doc block" {
   __f="$(fixture lib/history.sh <<'FIX'
 : <<'DOC'
@@ -566,10 +554,6 @@ FIX
   assert_output ""
 }
 
-# ==========================================================================
-# comment_lint_no_doc_block_tracker
-# ==========================================================================
-
 @test "doc block tracker: flags a marker inside a doc block" {
   __f="$(fixture lib/pending.sh <<'FIX'
 : <<'DOC'
@@ -618,10 +602,6 @@ FIX
   assert_success
   assert_output ""
 }
-
-# ==========================================================================
-# cli/comment-lint -- check selection and file filtering
-# ==========================================================================
 
 @test "cli: --check rejects an unknown check name" {
   run "$SHELLOPS_DIR/cli/comment-lint" --check bogus

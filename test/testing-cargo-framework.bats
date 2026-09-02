@@ -62,10 +62,6 @@ mock_workspace_members() {
   }
 }
 
-# ==========================================================================
-# registration
-# ==========================================================================
-
 @test "cargo: registers itself under the 'cargo' id" {
   run testing_adapter_registered "cargo"
   assert_success
@@ -85,10 +81,6 @@ mock_workspace_members() {
   assert_output '["cargo"]'
 }
 
-# ==========================================================================
-# cargo_run_all
-# ==========================================================================
-
 @test "run_all: runs the whole workspace" {
   run cargo_run_all '{}'
   assert_success
@@ -105,10 +97,6 @@ mock_workspace_members() {
   assert_success
   assert_output "cargo test --workspace --manifest-path $PROJ/engine/Cargo.toml"
 }
-
-# ==========================================================================
-# cargo_run_selected
-# ==========================================================================
 
 @test "run_selected: maps a file to its owning package and runs -p" {
   make_crate "crates/foo" "foo"
@@ -226,10 +214,6 @@ mock_workspace_members() {
   assert_output "cargo test -p foo"
 }
 
-# ==========================================================================
-# cargo_package_for_file
-# ==========================================================================
-
 @test "package_for_file: returns the owning package name" {
   make_crate "engine/opgen" "op_gen"
 
@@ -245,10 +229,6 @@ mock_workspace_members() {
   assert_success
   assert_output ""
 }
-
-# ==========================================================================
-# cargo_suite_schema / cargo_suite_defaults (contract: self-describing plugin)
-# ==========================================================================
 
 @test "suite_schema: pins the runner const and exposes no glob (package-based)" {
   local frag
@@ -275,4 +255,3 @@ mock_workspace_members() {
   assert_equal "$(@get "$(cargo_suite_schema)" '.properties.discovery' 'absent')" "absent"
   assert_equal "$(printf '%s' "$(cargo_strategies)" | jq -c '.')" '["native"]'
 }
-

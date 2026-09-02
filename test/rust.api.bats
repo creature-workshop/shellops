@@ -6,10 +6,6 @@ setup() {
   source "$SHELLOPS_DIR/lib/rust/api.sh"
 }
 
-# ==========================================================================
-# rust_assert_cargo_tool
-# ==========================================================================
-
 @test "assert_cargo_tool: succeeds quietly when the tool is on PATH" {
   function command() { return 0; }
   export -f command
@@ -45,10 +41,6 @@ setup() {
   assert_failure
 }
 
-# ==========================================================================
-# rust_coverage_workspace
-# ==========================================================================
-
 @test "coverage_workspace: refuses to run when tarpaulin is missing" {
   function rust_assert_cargo_tool() { return 1; }
   function cargo() { echo "ran cargo $*"; }
@@ -79,10 +71,6 @@ setup() {
   assert_output --partial "--fail-under 90"
 }
 
-# ==========================================================================
-# rust_audit
-# ==========================================================================
-
 @test "audit: refuses to run when cargo-audit is missing" {
   function rust_assert_cargo_tool() { return 1; }
   function cargo() { echo "ran cargo $*"; }
@@ -102,10 +90,6 @@ setup() {
   assert_success
   assert_output "ran cargo audit"
 }
-
-# ==========================================================================
-# rust_fuzz_check
-# ==========================================================================
 
 @test "fuzz_check: refuses to run when cargo-fuzz is missing" {
   function rust_assert_cargo_tool() { return 1; }
@@ -137,10 +121,6 @@ setup() {
   assert_output --partial "+nightly fuzz check --target x86_64-unknown-linux-gnu lexer"
 }
 
-# ==========================================================================
-# rust_fuzz_replay
-# ==========================================================================
-
 @test "fuzz_replay: passes the nightly rustc host tuple as --target" {
   function rust_assert_cargo_tool() { return 0; }
   function rustc() { echo "x86_64-unknown-linux-gnu"; }
@@ -151,10 +131,6 @@ setup() {
   assert_success
   assert_output --partial "+nightly fuzz run --target x86_64-unknown-linux-gnu lexer -- -runs=0"
 }
-
-# ==========================================================================
-# rust_fuzz_explore
-# ==========================================================================
 
 @test "fuzz_explore: passes the nightly rustc host tuple as --target" {
   function rust_assert_cargo_tool() { return 0; }

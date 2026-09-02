@@ -12,10 +12,6 @@ setup() {
   import "$SHELLOPS_DIR/lib/testing/frameworks/cargo/cargo.runner.op.sh"
 }
 
-# ==========================================================================
-# jsonschema_discriminated_union (general primitive, no domain vocabulary)
-# ==========================================================================
-
 @test "discriminated_union: base enum + inlined oneOf from each branch's const" {
   local out
   out="$(jq -n -L "$SHELLOPS_DIR/lib/structs/jq" 'include "jsonschema";
@@ -31,10 +27,6 @@ setup() {
   # discriminator is whatever the caller named (here "kind", not "runner").
   assert_equal "$(jq -r 'has("description")' <<< "$out")" "false"
 }
-
-# ==========================================================================
-# testing_suites_schema (composition)
-# ==========================================================================
 
 @test "suites_schema: composes a discriminated union over the registered runners" {
   local schema
@@ -79,10 +71,6 @@ setup() {
   assert_equal "$cargo_enum" '["default","native"]'
 }
 
-# ==========================================================================
-# testing_validate_suites (per-runner enforcement)
-# ==========================================================================
-
 @test "validate_suites: accepts a valid bats suite and a valid cargo suite" {
   run testing_validate_suites '{"unit":{"runner":"bats","root":"test","glob":"*.bats"},"crate":{"runner":"cargo"}}'
   assert_success
@@ -123,10 +111,6 @@ setup() {
   assert_failure
 }
 
-# ==========================================================================
-# discovery strategies + multi-glob/exclude (per-runner enumeration)
-# ==========================================================================
-
 @test "validate_suites: bats accepts an array glob and an exclude" {
   run testing_validate_suites '{"unit":{"runner":"bats","glob":["*.bats","*.bash"],"exclude":"*_gen.bats"}}'
   assert_success
@@ -161,10 +145,6 @@ setup() {
   run testing_validate_suites '{"pkg":{"runner":"cargo","glob":"*.rs"}}'
   assert_failure
 }
-
-# ==========================================================================
-# static-schema drift guard
-# ==========================================================================
 
 @test "drift: the static testmap suites block mirrors the runtime composition" {
   local runtime static

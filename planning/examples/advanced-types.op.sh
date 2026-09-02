@@ -3,8 +3,6 @@
 
 # Example infra module: module types (infra.*), global primitives, and the cross-module cloud.datacenter type.
 
-# --- Module types (infra.*) ---
-
 @type.infra.endpoint() {
   @is() {
     local value="$1"
@@ -46,8 +44,6 @@
     @return.out
   }
 }
-
-# --- Operation (infra.provision) ---
 
 @operation.infra.provision() {
   @in.string                  name

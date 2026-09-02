@@ -5,10 +5,6 @@ setup() {
   source "$SHELLOPS_DIR/cli/shellcheck"
 }
 
-# ==========================================================================
-# require_shellcheck
-# ==========================================================================
-
 @test "require_shellcheck: passes when shellcheck is on PATH" {
   command -v shellcheck &>/dev/null || skip "shellcheck not installed"
 
@@ -27,10 +23,6 @@ setup() {
   assert_output --partial "shellcheck is not installed"
   assert_output --partial "ops install shellcheck"
 }
-
-# ==========================================================================
-# discovery
-# ==========================================================================
 
 @test "discover_files: skips git-ignored directories" {
   __repo="$BATS_TEST_TMPDIR/repo"

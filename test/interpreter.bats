@@ -14,10 +14,6 @@ setup() {
   interpreter_load_basic
 }
 
-# ==========================================================================
-# dispatch
-# ==========================================================================
-
 @test "dispatch: condition.eq returns true for equal operands" {
   run interpreter_dispatch condition.eq 'do' "main" "main"
   assert_success
@@ -42,10 +38,6 @@ setup() {
   assert_output ""
   assert_equal "$stderr" "INFO: hello from the contract test"
 }
-
-# ==========================================================================
-# global primitives: construction + validation
-# ==========================================================================
 
 @test "primitive int: accepts integers, rejects non-integers" {
   run @int "42"
@@ -101,21 +93,12 @@ setup() {
   assert_failure
 }
 
-# ==========================================================================
-# load-time hygiene: inner contract functions must not leak globally
-# ==========================================================================
-
 @test "inner contract functions are renamed away, not left in the namespace" {
   local fn
   for fn in @do @undo @is-done @is @default; do
     refute declare -F "$fn"
   done
 }
-
-# ==========================================================================
-# interpreter_load_runner: desugar a @runner.<id> contract to flat <id>_<role>
-# functions (the authoring surface for test-framework runner plugins)
-# ==========================================================================
 
 @test "load_runner: desugars a @runner contract to the flat <id>_<role> functions runners are called by" {
   @runner.demo() {
@@ -163,10 +146,6 @@ setup() {
   assert_output --partial "suite_schema"
   assert_output --partial "suite_defaults"
 }
-
-# ==========================================================================
-# registry snapshot: the committed fixture is a verbatim, CI-enforced capture
-# ==========================================================================
 
 @test "basic registry fixture is byte-identical to a fresh capture" {
   local fixture="$INTERPRETER_ROOT/test/fixtures/engine/registry.basic.json"

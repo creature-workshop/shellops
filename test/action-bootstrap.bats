@@ -36,7 +36,6 @@ setup() {
 # Resolution discriminates an embedded shellops from a stray directory by the
 # .envrc inside .ops, probed with a copy of the dispatcher so the fixture owns
 # what sits beside it.
-
 @test "a bare .ops directory beside the dispatcher does not capture resolution" {
   FAKE_ROOT="$BATS_TEST_TMPDIR/root"
   mkdir -p "$FAKE_ROOT/.ops"

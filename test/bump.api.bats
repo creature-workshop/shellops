@@ -10,10 +10,6 @@ setup() {
   import "$SHELLOPS_DIR/lib/bump/api.sh"
 }
 
-# ==========================================================================
-# validate_meta_labels
-# ==========================================================================
-
 @test "validate_meta_labels: passes with no meta labels" {
   run validate_meta_labels '["type/feature","area/cli"]'
   assert_success
@@ -41,10 +37,6 @@ setup() {
   assert_failure
   assert_output --partial "Contradictory"
 }
-
-# ==========================================================================
-# release -> release (default path)
-# ==========================================================================
 
 @test "compute_next_version: patch bump from fix label" {
   run compute_next_version "1.0.0" '["type/fix"]'
@@ -100,10 +92,6 @@ setup() {
   assert_output "2.3.6"
 }
 
-# ==========================================================================
-# release -> prerelease (meta/experimental)
-# ==========================================================================
-
 @test "compute_next_version: experimental starts dev.1 at inferred level" {
   run compute_next_version "1.0.0" '["type/feature","meta/experimental"]'
   assert_success
@@ -122,10 +110,6 @@ setup() {
   assert_output "1.0.1-dev.1"
 }
 
-# ==========================================================================
-# prerelease -> prerelease (default: increment counter)
-# ==========================================================================
-
 @test "compute_next_version: increments dev counter" {
   run compute_next_version "1.1.0-dev.1" '["type/fix"]'
   assert_success
@@ -143,10 +127,6 @@ setup() {
   assert_success
   assert_output "1.0.1-dev.1"
 }
-
-# ==========================================================================
-# prerelease -> prerelease (retarget)
-# ==========================================================================
 
 @test "compute_next_version: retargets patch to minor on feature label" {
   run compute_next_version "1.0.1-beta.3" '["type/feature"]'
@@ -172,10 +152,6 @@ setup() {
   assert_output "1.1.0-dev.3"
 }
 
-# ==========================================================================
-# prerelease channel promotion (meta/promote)
-# ==========================================================================
-
 @test "compute_next_version: promote dev to alpha" {
   run compute_next_version "1.1.0-dev.3" '["meta/promote"]'
   assert_success
@@ -200,10 +176,6 @@ setup() {
   assert_output "1.1.0"
 }
 
-# ==========================================================================
-# prerelease -> stable (meta/release)
-# ==========================================================================
-
 @test "compute_next_version: release from dev goes to stable" {
   run compute_next_version "1.1.0-dev.5" '["meta/release"]'
   assert_success
@@ -221,10 +193,6 @@ setup() {
   assert_success
   assert_output "1.0.1"
 }
-
-# ==========================================================================
-# pre-1.0.0 bump ceiling
-# ==========================================================================
 
 @test "compute_next_version: breaking caps at minor pre-1.0.0" {
   run compute_next_version "0.3.0" '["crit/breaking"]'
@@ -261,10 +229,6 @@ setup() {
   assert_success
   assert_output "0.4.0-dev.1"
 }
-
-# ==========================================================================
-# meta + retarget interaction
-# ==========================================================================
 
 @test "compute_next_version: release retargets before stripping suffix" {
   run compute_next_version "1.1.0-dev.1" '["crit/breaking","meta/release"]'
@@ -314,10 +278,6 @@ setup() {
   assert_output "0.4.0"
 }
 
-# ==========================================================================
-# Edge cases
-# ==========================================================================
-
 @test "compute_next_version: rejects contradictory meta labels" {
   run compute_next_version "1.0.0" '["meta/experimental","meta/release"]'
   assert_failure
@@ -329,10 +289,6 @@ setup() {
   assert_success
   assert_output "1.5.4"
 }
-
-# ==========================================================================
-# plan_bump: git-bump planning
-# ==========================================================================
 
 @test "plan_bump: uses manifest version when it is ahead of git" {
   latest_version() { echo "1.0.0"; }
@@ -364,10 +320,6 @@ setup() {
   assert_output "1.0.1-dev.1"
 }
 
-# ==========================================================================
-# dev-gravity: auto-bump (compute_next_version, no meta labels)
-# ==========================================================================
-
 @test "dev-gravity: alpha auto-bump reverts to dev" {
   run compute_next_version "2.0.0-alpha.1" '["type/fix"]'
   assert_success
@@ -397,10 +349,6 @@ setup() {
   assert_success
   assert_output "1.0.1"
 }
-
-# ==========================================================================
-# dev-gravity: tag-aware increment (skips existing dev tags)
-# ==========================================================================
 
 @test "dev-gravity: skips existing dev tags when reverting from alpha" {
   local repo
@@ -444,10 +392,6 @@ setup() {
   rm -rf "$repo"
 }
 
-# ==========================================================================
-# dev-gravity: plan_bump (git-bump with no flags)
-# ==========================================================================
-
 @test "plan_bump: dev-gravity reverts alpha to dev" {
   latest_version() { echo "2.0.0-alpha.1"; }
   manifest_get() { echo "2.0.0-alpha.1"; }
@@ -465,10 +409,6 @@ setup() {
   assert_success
   assert_output "2.0.0-dev.6"
 }
-
-# ==========================================================================
-# Explicit channel selection (plan_bump with prerelease flags)
-# ==========================================================================
 
 @test "plan_bump: --dev from alpha downgrades to dev" {
   latest_version() { echo "2.0.0-alpha.1"; }
@@ -524,19 +464,11 @@ setup() {
   assert_output "2.0.0-alpha.3"
 }
 
-# ==========================================================================
-# Retarget + dev gravity
-# ==========================================================================
-
 @test "retarget + dev gravity: breaking retargets beta to major dev" {
   run compute_next_version "2.0.1-beta.1" '["crit/breaking"]'
   assert_success
   assert_output "3.0.0-dev.1"
 }
-
-# ==========================================================================
-# Release safety
-# ==========================================================================
 
 @test "release safety: releasing from dev emits warning" {
   latest_version() { echo "1.0.1-dev.5"; }
@@ -592,10 +524,6 @@ setup() {
   assert_success
   assert_output --partial "Warning: releasing from beta (below rc confidence)"
 }
-
-# ==========================================================================
-# Full lifecycle (design section example)
-# ==========================================================================
 
 @test "full lifecycle: walk through example flow" {
   # v1.0.0 -> v2.0.0-dev.1 (meta/experimental + breaking)
@@ -656,10 +584,6 @@ setup() {
   assert_success
   assert_output --partial "2.0.0"
 }
-
-# ==========================================================================
-# aggregate_code_review_labels (main-side merged-code-review label union)
-# ==========================================================================
 
 @test "aggregate_code_review_labels: two type/feature code reviews union to one minor bump" {
   local mrs
