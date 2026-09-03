@@ -7,7 +7,7 @@
 # A package owns a file when one of the file's parent directories is a
 # package root. Files no package owns are dropped from their area.
 
-include "path";
+include "testing";
 
 # True when some ancestor directory of the path is a package root. A root of
 # "." owns everything, since ancestors never include the repo root itself.

@@ -22,7 +22,7 @@ reimplements.
     testing_files_by_area      keying: which areas cover these files
     testing_glob_files         glob/exclude matching over tracked files
     testing_resolve_binary     binary resolution: candidates, then PATH
-    lib/testing/jq/path.jq     pathname arithmetic (basename, stem, covers)
+    lib/testing/jq/testing.jq  pathname, glob and area-coverage rules in jq
 
 The boundary rule: a runner implements only the framework conversation —
 enumerating or executing tests. Any selection mechanic that does not need

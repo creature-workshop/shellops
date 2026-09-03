@@ -9,8 +9,7 @@
 # Yields {<area>: [<file>, ...]}, sorted and unique per area; areas whose
 # paths match nothing are absent. The by-area form of glob_files.jq.
 
-include "path";
-include "discovery";
+include "testing";
 
 [ .[] | select(discoverable) ]
 | matching($globs; $excludes)

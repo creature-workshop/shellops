@@ -6,7 +6,7 @@
 #   input            the flat {<dotted-name>: <area>} map (from compute_areas)
 #   --argjson changed [<file>, ...]  the changed files, repo-relative
 
-include "testmap";
+include "testing";
 
 # True when $file is one of an area's declared tests.
 def test_covers($area; $file):

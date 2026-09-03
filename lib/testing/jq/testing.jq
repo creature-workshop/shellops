@@ -1,17 +1,17 @@
-# path.jq -- pathname arithmetic, and the glob patterns that match a pathname
-# component, as plain string work.
+# testing.jq -- the selection commons in jq: pathname arithmetic, the glob
+# rules a name or a path matches a suite's patterns by, the file-shaped half of
+# discovery, and the area-coverage predicate the resolver and the scorecard
+# both ask. Every filter that selects tests reads its shared rules here, so two
+# of them cannot answer "does this area cover that file?" differently.
 #
-# DEFS-ONLY (see lib/structs/jq/structs.jq for why a library must be): these
-# are the rules unrelated consumers answer "what is this file called?", "is it
-# under that path?" and "does this name match that pattern?" by, and they have
-# to agree.
+# DEFS-ONLY (see lib/structs/jq/structs.jq for why a library must be). A
+# consumer reaches these by passing this directory to jq as -L and writing
+# `include "testing";` in its own filter.
 #
-# Nothing here knows about areas, suites or tests. testmap.jq layers the area
-# rule on top of `covered_by`, and discovery.jq the suite-pattern rule on top
-# of `basename` and `matches_any`.
-#
-# A consumer reaches these by passing this directory to jq as -L and writing
-# `include "path";` in its own filter.
+# One file rather than one per facet, because jq resolves every file's includes
+# against -L instead of inheriting them from the file that included it: a def is
+# shared only across an include, and jq 1.8.2 miscompiles a module two includes
+# from the consumer -- calls to its own siblings go unlinked and jq aborts.
 
 # Everything after the last slash.
 def basename:
@@ -99,3 +99,48 @@ def matches_path_glob($glob):
   | ($parts | length) == ($globs | length)
     and all(range($globs | length);
         . as $i | $parts[$i] | test($globs[$i] | glob_regex));
+
+# The paths whose basename matches one of $globs and none of $excludes.
+def matching($globs; $excludes):
+  map(select(basename | matches_any($globs) and (matches_any($excludes) | not)));
+
+# True when a $PROJ-relative path is eligible for discovery: nothing hidden, and
+# nothing inside a vendored test-framework lib.
+def discoverable:
+  (split("/") | any(.[]; startswith(".")) | not)
+  and (test("(^|/)lib/bats-[^/]*/") | not);
+
+def areas_by_path($paths_by_area):
+  reduce ($paths_by_area | to_entries[]) as $area ({};
+    reduce ($area.value // [])[] as $path (.;
+      .[$path] += [$area.key]));
+
+def files_by_area($paths_by_area):
+  areas_by_path($paths_by_area) as $by_path
+  | reduce .[] as $file ({};
+      reduce ($file | ancestors)[] as $ancestor (.;
+        reduce ($by_path[$ancestor] // [])[] as $area (.;
+          .[$area] += [$file])));
+
+# A test file's stem: its basename minus the first glob suffix it ends with,
+# where a glob's suffix is the pattern minus its leading "*" (string.api.bats
+# with *.bats -> string.api).
+def candidate_stem($suffixes):
+  basename as $b
+  | ([$suffixes[] | select(. as $s | $b | endswith($s))][0] // "") as $suf
+  | $b | rtrimstr($suf);
+
+# The literal suffixes a suite's globs end with, for candidate_stem.
+def glob_suffixes:
+  map(sub("^\\*"; ""));
+
+# True when any of an area's source paths covers $file.
+def area_covers($area; $file):
+  $file | covered_by($area.paths);
+
+# An area value's tests as a suite-keyed object (a missing or non-object
+# .tests -> {}), the same normalization testing_normalize_tests applies in
+# shell. The scorecard's row counts and its dead-entry audit both read
+# entries through this, so they cannot disagree on what an area declares.
+def normalized_tests:
+  if (.tests | type) == "object" then .tests else {} end;

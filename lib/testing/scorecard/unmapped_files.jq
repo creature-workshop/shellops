@@ -14,8 +14,7 @@
 # unattached test as both unmapped and orphan. top_level counts the unmapped by
 # first path segment so the report points at directories, not file-by-file noise.
 
-include "path";
-include "testmap";
+include "testing";
 
 # True when some area's source path covers $file.
 def is_mapped($areas; $file):

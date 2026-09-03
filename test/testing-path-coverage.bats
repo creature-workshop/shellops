@@ -1,16 +1,16 @@
 #!/usr/bin/env bats
 
 # Path coverage: a path's ancestors, and whether a declared path covers a
-# file (lib/testing/jq/path.jq, ancestors / covers / covered_by).
+# file (lib/testing/jq/testing.jq, ancestors / covers / covered_by).
 
 setup() {
   load helpers/json_setup.bash
 }
 
-# Runs one path.jq def over a JSON input and prints the compact result, through
-# the same -L wiring a production caller uses.
+# Runs one testing.jq def over a JSON input and prints the compact result,
+# through the same -L wiring a production caller uses.
 path_jq() {
-  printf '%s' "$2" | jq -c -L "$SHELLOPS_DIR/lib/testing/jq" "include \"path\"; $1"
+  printf '%s' "$2" | jq -c -L "$SHELLOPS_DIR/lib/testing/jq" "include \"testing\"; $1"
 }
 
 @test "ancestors: lists the path and every directory above it, root first" {
