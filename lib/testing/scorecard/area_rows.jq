@@ -6,7 +6,7 @@
 # testing_normalize_tests.
 
 include "structs";
-include "testmap";
+include "testing";
 
 # One scorecard row for an area entry ({key: <dotted name>, value: <area>}): its
 # name, source paths, per-suite test counts, the total across suites, and whether

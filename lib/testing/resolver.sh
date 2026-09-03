@@ -50,10 +50,8 @@ __testing_resolver__MAX_ARGV_BYTES=131071
 
 : <<'DOC'
 The testing jq module library, handed to jq with -L so a co-located filter can
-`include "testmap"` -- the shared area-coverage predicate the resolver and the
-scorecard both match on -- or `include "path"`, the pathname and glob rules
-those modules build on. jq resolves each file's own includes against -L rather
-than inheriting them from the file that included it.
+`include "testing"` -- the pathname, glob and area-coverage rules the resolver
+and the scorecard both select by.
 DOC
 __testing_resolver__JQLIB="$__testing_resolver__DIR/jq"
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 
-# Glob matching (lib/testing/jq/path.jq, glob_regex / matches_any). The
+# Glob matching (lib/testing/jq/testing.jq, glob_regex / matches_any). The
 # construct cases and the sh-case parity sweep share this file: parity is
 # the same matcher held against its reference, not a separate concern.
 
@@ -8,10 +8,10 @@ setup() {
   load helpers/json_setup.bash
 }
 
-# Runs one path.jq def over a JSON input and prints the compact result, through
-# the same -L wiring a production caller uses.
+# Runs one testing.jq def over a JSON input and prints the compact result,
+# through the same -L wiring a production caller uses.
 path_jq() {
-  printf '%s' "$2" | jq -c -L "$SHELLOPS_DIR/lib/testing/jq" "include \"path\"; $1"
+  printf '%s' "$2" | jq -c -L "$SHELLOPS_DIR/lib/testing/jq" "include \"testing\"; $1"
 }
 
 @test "glob_regex: a literal name anchors and escapes the dot" {
@@ -78,7 +78,7 @@ path_jq() {
         *) want='false' ;;
       esac
       got="$(jq -cn -L "$SHELLOPS_DIR/lib/testing/jq" --arg n "$name" --arg g "$glob" \
-        'include "path"; $n | matches_any([$g])'
+        'include "testing"; $n | matches_any([$g])'
       )"
       [ "$got" = "$want" ] ||
         fail "case and matches_any disagree on name=$name glob=$glob: case=$want jq=$got"

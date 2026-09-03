@@ -13,8 +13,7 @@
 # one of the area's source stems. Both are indexed once over the whole file list
 # rather than re-scanned per area.
 
-include "path";
-include "discovery";
+include "testing";
 
 # The suite root's own test files: everything under it matching its patterns.
 # A suite with no root (cargo selects by manifest) offers none.

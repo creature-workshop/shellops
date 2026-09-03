@@ -1,16 +1,16 @@
 #!/usr/bin/env bats
 
 # Pathname arithmetic: the name after the last slash, and its stem
-# (lib/testing/jq/path.jq, basename / stem).
+# (lib/testing/jq/testing.jq, basename / stem).
 
 setup() {
   load helpers/json_setup.bash
 }
 
-# Runs one path.jq def over a JSON input and prints the compact result, through
-# the same -L wiring a production caller uses.
+# Runs one testing.jq def over a JSON input and prints the compact result,
+# through the same -L wiring a production caller uses.
 path_jq() {
-  printf '%s' "$2" | jq -c -L "$SHELLOPS_DIR/lib/testing/jq" "include \"path\"; $1"
+  printf '%s' "$2" | jq -c -L "$SHELLOPS_DIR/lib/testing/jq" "include \"testing\"; $1"
 }
 
 @test "basename: takes everything after the last slash" {

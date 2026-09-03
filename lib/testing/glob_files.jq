@@ -7,8 +7,7 @@
 #
 # Yields the sorted, unique matches.
 
-include "path";
-include "discovery";
+include "testing";
 
 [ .[] | select(discoverable) | select(covered_by($paths)) ]
 | matching($globs; $excludes)

@@ -9,7 +9,7 @@
 # strategy -- the framework answers "what are the test files?", this answers
 # "whose are they?".
 
-include "path";
+include "testing";
 
 . as $files
 | $areas

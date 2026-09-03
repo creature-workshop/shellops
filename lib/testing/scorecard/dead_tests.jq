@@ -10,8 +10,7 @@
 # file is the entry or sits under it, so an entry naming a directory of tests
 # still counts. Every area x suite x entry is judged in this one pass.
 
-include "path";
-include "testmap";
+include "testing";
 
 # True when some tracked file satisfies the entry.
 def alive($files):
