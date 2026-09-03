@@ -203,7 +203,7 @@ setup() {
   function sudo() { install_called="$*"; }
 
   __system_packages__run_install "apt" "jq" "1.7.1"
-  [[ "$install_called" == "apt install -y jq=1.7.1*" ]]
+  [[ "$install_called" == "env DEBIAN_FRONTEND=noninteractive apt install -y --no-install-recommends jq=1.7.1*" ]]
 }
 
 @test "run_install: falls back to latest when pinned version unavailable" {
@@ -212,7 +212,7 @@ setup() {
   function sudo() { install_called="$*"; }
 
   __system_packages__run_install "apt" "jq" "1.7.1"
-  [[ "$install_called" == "apt install -y jq" ]]
+  [[ "$install_called" == "env DEBIAN_FRONTEND=noninteractive apt install -y --no-install-recommends jq" ]]
 }
 
 @test "run_install: says so when it could not honour the pinned version" {
@@ -230,7 +230,23 @@ setup() {
   function sudo() { install_called="$*"; }
 
   __system_packages__run_install "apt" "jq" ""
-  [[ "$install_called" == "apt install -y jq" ]]
+  [[ "$install_called" == "env DEBIAN_FRONTEND=noninteractive apt install -y --no-install-recommends jq" ]]
+}
+
+@test "run_install: apt leaves recommended packages out of the install" {
+  local install_called=""
+  function sudo() { install_called="$*"; }
+
+  __system_packages__run_install "apt" "jq" ""
+  [[ "$install_called" == *" --no-install-recommends "* ]]
+}
+
+@test "run_install: apt installs without stopping for a prompt" {
+  local install_called=""
+  function sudo() { install_called="$*"; }
+
+  __system_packages__run_install "apt" "jq" ""
+  [[ "$install_called" == "env DEBIAN_FRONTEND=noninteractive "* ]]
 }
 
 @test "run_install: warns when manager lacks version support" {

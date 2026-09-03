@@ -54,12 +54,19 @@ __system_packages__MANAGERS="apt brew dnf pacman"
 # top-level config under the manager's key — @obj within @obj, so a
 # manager's keys/values live in one self-contained object rather than as
 # flat dotted paths on the parent.
+#
+# apt's install line is written for a machine with nobody watching it.
+# --no-install-recommends holds the install down to what the requested
+# tools actually need; a recommended package a tool merely suggests is
+# one nothing here calls. DEBIAN_FRONTEND travels through env because
+# sudo clears the environment it inherits, and without it a package whose
+# configure step asks a question waits for an answer that never comes.
 __system_packages__CONFIG="$(@obj \
   '.apt' "$(@obj \
     '.detect'         "apt" \
     '.exists'         "apt-cache show" \
     '.installed'      "dpkg -s" \
-    '.install'        "sudo apt install -y" \
+    '.install'        "sudo env DEBIAN_FRONTEND=noninteractive apt install -y --no-install-recommends" \
     '.remove'         "sudo apt remove -y" \
     '.update'         "sudo apt update" \
     '.version_check'  "apt-cache madison" \
