@@ -41,3 +41,45 @@ setup() {
   run grep -c 'export PATH="/opt/tool/bin:$PATH"' "$PROJ/.opcache/env.sh"
   assert_output "1"
 }
+
+@test "add_persistent_env: records an export of the name and value" {
+  export PROJ="$BATS_TEST_TMPDIR/proj"
+  mkdir -p "$PROJ"
+
+  self_add_persistent_env CARGO_HOME "/p/.opcache/tools/cargo"
+
+  run cat "$PROJ/.opcache/env.sh"
+  assert_line 'export CARGO_HOME="/p/.opcache/tools/cargo"'
+}
+
+@test "add_persistent_env: records the same name and value once" {
+  export PROJ="$BATS_TEST_TMPDIR/proj"
+  mkdir -p "$PROJ"
+
+  self_add_persistent_env CARGO_HOME "/p/.opcache/tools/cargo"
+  self_add_persistent_env CARGO_HOME "/p/.opcache/tools/cargo"
+
+  run grep -c 'export CARGO_HOME=' "$PROJ/.opcache/env.sh"
+  assert_output "1"
+}
+
+@test "add_persistent_env: appends a changed value below the old one, so the later export wins" {
+  export PROJ="$BATS_TEST_TMPDIR/proj"
+  mkdir -p "$PROJ"
+
+  self_add_persistent_env CARGO_HOME "/first/cargo"
+  self_add_persistent_env CARGO_HOME "/second/cargo"
+
+  run tail -n 1 "$PROJ/.opcache/env.sh"
+  assert_output 'export CARGO_HOME="/second/cargo"'
+}
+
+@test "add_persistent_env: writes nothing when given no name" {
+  export PROJ="$BATS_TEST_TMPDIR/proj"
+  mkdir -p "$PROJ"
+
+  self_add_persistent_env "" "/p/.opcache/tools/cargo"
+
+  run test -f "$PROJ/.opcache/env.sh"
+  assert_failure
+}

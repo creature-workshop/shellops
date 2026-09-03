@@ -12,8 +12,59 @@ pinned in ops.lock and provisioned by `ops install`; this API only asserts
 that it is present.
 DOC
 
+: <<'DOC'
+Prints the directory cargo keeps its binaries and registry in. A CARGO_HOME the
+caller set wins; otherwise it is the shellops tool home for cargo, so a CI job
+that points SHELLOPS_TOOLS_HOME at a cached directory keeps the toolchain in
+the cache, and a developer shell keeps ~/.cargo.
+
+    rust_cargo_home                                        ->  /home/me/.cargo
+    SHELLOPS_TOOLS_HOME=/p/.opcache/tools rust_cargo_home  ->  /p/.opcache/tools/cargo
+DOC
+rust_cargo_home() {
+  echo "${CARGO_HOME:-$(self_tool_home .cargo)}"
+}
+
+: <<'DOC'
+Prints the directory rustup keeps its toolchains in, on the same terms as
+rust_cargo_home: a RUSTUP_HOME the caller set wins, otherwise the shellops tool
+home for rustup.
+
+    rust_rustup_home                                        ->  /home/me/.rustup
+    SHELLOPS_TOOLS_HOME=/p/.opcache/tools rust_rustup_home  ->  /p/.opcache/tools/rustup
+DOC
+rust_rustup_home() {
+  echo "${RUSTUP_HOME:-$(self_tool_home .rustup)}"
+}
+
+: <<'DOC'
+Puts CARGO_HOME and RUSTUP_HOME in the environment of everything this process
+runs from here on, at the homes rust_cargo_home and rust_rustup_home name.
+
+rustup, cargo and every crate installed through them read those two variables
+to find the toolchain, so a caller that is about to run one of them exports
+both first and they all agree on one location.
+DOC
+__rust__export_rust_homes() {
+  CARGO_HOME="$(rust_cargo_home)"
+  RUSTUP_HOME="$(rust_rustup_home)"
+  export CARGO_HOME RUSTUP_HOME
+}
+
+: <<'DOC'
+Settles where the Rust toolchain lives before an installer writes it there:
+exports both homes for this process, and records them in .opcache/env.sh so
+every later job step reads the same two values and finds the toolchain the
+cache restored.
+DOC
+__rust__adopt_rust_homes() {
+  __rust__export_rust_homes
+  self_add_persistent_env CARGO_HOME "$CARGO_HOME"
+  self_add_persistent_env RUSTUP_HOME "$RUSTUP_HOME"
+}
+
 __rust__ensure_path() {
-  __rust__ensure_path__cargo_bin="${CARGO_HOME:-$HOME/.cargo}/bin"
+  __rust__ensure_path__cargo_bin="$(rust_cargo_home)/bin"
 
   if [ -n "${GITHUB_PATH:-}" ]; then
     echo "$__rust__ensure_path__cargo_bin" >> "$GITHUB_PATH"
@@ -24,7 +75,8 @@ __rust__ensure_path() {
 }
 
 : <<'DOC'
-Sources the rustup/cargo env file and prepends cargo's bin dir to PATH.
+Points CARGO_HOME and RUSTUP_HOME at the toolchain, sources the rustup/cargo
+env file and prepends cargo's bin dir to PATH.
 
 For an action that needs cargo in a fresh subprocess. `ops install` provisions
 cargo and records it to .opcache/env.sh (sourced by .envrc); this is the
@@ -33,22 +85,36 @@ in-process equivalent for code paths that run before that activation.
   rust_prepare_cargo
 DOC
 rust_prepare_cargo() {
+  __rust__export_rust_homes
   rust_source_cargo_env
   __rust__ensure_path
 }
 
 rust_source_cargo_env() {
-  __rust_source_cargo_env__cargo_env="${CARGO_HOME:-$HOME/.cargo}/env"
+  __rust_source_cargo_env__cargo_env="$(rust_cargo_home)/env"
   [ -f "$__rust_source_cargo_env__cargo_env" ] || return 0
   # shellcheck disable=SC1091
   . "$__rust_source_cargo_env__cargo_env"
 }
 
+: <<'DOC'
+Runs the upstream rustup installer, into the homes __rust__adopt_rust_homes
+settles on, and leaves cargo on PATH for this process and for the steps after
+it.
+
+  rust_install_rustup "1.28.2" -y --profile minimal
+
+args:
+  $1  The rustup version to install, or "" for whatever upstream serves
+  $@  The remaining arguments, passed to the installer script
+DOC
 rust_install_rustup() {
   __rust_install_rustup__version="${1:-}"
   if [ "$#" -gt 0 ]; then
     shift
   fi
+
+  __rust__adopt_rust_homes
 
   __rust_install_rustup__installer="$(curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs)"
 
@@ -62,7 +128,13 @@ rust_install_rustup() {
   __rust__ensure_path
 }
 
+: <<'DOC'
+Hands the rustup installation the two homes it was installed under and asks it
+to remove itself, so `ops uninstall rustup` takes out the toolchain this
+project provisioned rather than one in the developer's $HOME.
+DOC
 rust_uninstall_rustup() {
+  __rust__export_rust_homes
   rust_source_cargo_env
 
   if command -v rustup >/dev/null 2>&1; then
@@ -99,10 +171,20 @@ __rust__install_rustup_toolchain() {
   rust_install_rustup "" -y --default-toolchain "$__rust__install_rustup_toolchain__toolchain" --profile minimal $__rust__install_rustup_toolchain__flags
 }
 
+: <<'DOC'
+Adds a toolchain and its components to an existing rustup, in the homes
+__rust__adopt_rust_homes settles on — the warm path, where a cache restored
+rustup itself and only the toolchain is missing.
+
+args:
+  $1  The toolchain to install (stable, nightly, 1.90.0...)
+  $@  The components to add to it
+DOC
 __rust__install_toolchain() {
   __rust__install_toolchain__toolchain="$1"
   shift
 
+  __rust__adopt_rust_homes
   rustup toolchain install "$__rust__install_toolchain__toolchain" --profile minimal
 
   @foreach __rust__add_component "$(@arr "$@")" "$__rust__install_toolchain__toolchain"

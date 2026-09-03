@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# shellcheck disable=SC2317
+# shellcheck disable=SC2030,SC2031,SC2317
 
 setup() {
   load helpers/json_setup.bash
@@ -141,4 +141,128 @@ setup() {
   run rust_fuzz_explore "$BATS_TEST_TMPDIR" lexer 5
   assert_success
   assert_output --partial "+nightly fuzz run --target x86_64-unknown-linux-gnu lexer -- -max_total_time=5"
+}
+
+@test "cargo_home: is ~/.cargo when neither an override nor a tools root is set" {
+  unset CARGO_HOME SHELLOPS_TOOLS_HOME
+  HOME="$BATS_TEST_TMPDIR/home"
+
+  run rust_cargo_home
+  assert_success
+  assert_output "$BATS_TEST_TMPDIR/home/.cargo"
+}
+
+@test "cargo_home: is the cargo dir under SHELLOPS_TOOLS_HOME" {
+  unset CARGO_HOME
+  export SHELLOPS_TOOLS_HOME="$BATS_TEST_TMPDIR/tools"
+
+  run rust_cargo_home
+  assert_success
+  assert_output "$BATS_TEST_TMPDIR/tools/cargo"
+}
+
+@test "cargo_home: an explicitly set CARGO_HOME wins over the tools root" {
+  export SHELLOPS_TOOLS_HOME="$BATS_TEST_TMPDIR/tools"
+  export CARGO_HOME="$BATS_TEST_TMPDIR/mine/cargo"
+
+  run rust_cargo_home
+  assert_success
+  assert_output "$BATS_TEST_TMPDIR/mine/cargo"
+}
+
+@test "rustup_home: is ~/.rustup when neither an override nor a tools root is set" {
+  unset RUSTUP_HOME SHELLOPS_TOOLS_HOME
+  HOME="$BATS_TEST_TMPDIR/home"
+
+  run rust_rustup_home
+  assert_success
+  assert_output "$BATS_TEST_TMPDIR/home/.rustup"
+}
+
+@test "rustup_home: is the rustup dir under SHELLOPS_TOOLS_HOME" {
+  unset RUSTUP_HOME
+  export SHELLOPS_TOOLS_HOME="$BATS_TEST_TMPDIR/tools"
+
+  run rust_rustup_home
+  assert_success
+  assert_output "$BATS_TEST_TMPDIR/tools/rustup"
+}
+
+@test "rustup_home: an explicitly set RUSTUP_HOME wins over the tools root" {
+  export SHELLOPS_TOOLS_HOME="$BATS_TEST_TMPDIR/tools"
+  export RUSTUP_HOME="$BATS_TEST_TMPDIR/mine/rustup"
+
+  run rust_rustup_home
+  assert_success
+  assert_output "$BATS_TEST_TMPDIR/mine/rustup"
+}
+
+@test "install_rustup: runs the upstream installer with both homes under the tools root" {
+  unset CARGO_HOME RUSTUP_HOME
+  export SHELLOPS_TOOLS_HOME="$BATS_TEST_TMPDIR/tools"
+  export PROJ="$BATS_TEST_TMPDIR/proj"
+  mkdir -p "$PROJ"
+  function curl() { echo ":"; }
+  function sh() { echo "installer CARGO_HOME=$CARGO_HOME RUSTUP_HOME=$RUSTUP_HOME"; }
+  export -f curl sh
+
+  run rust_install_rustup "" -y
+  assert_success
+  assert_output --partial "installer CARGO_HOME=$BATS_TEST_TMPDIR/tools/cargo RUSTUP_HOME=$BATS_TEST_TMPDIR/tools/rustup"
+}
+
+@test "install_rustup: records both homes for later job steps" {
+  unset CARGO_HOME RUSTUP_HOME
+  export SHELLOPS_TOOLS_HOME="$BATS_TEST_TMPDIR/tools"
+  export PROJ="$BATS_TEST_TMPDIR/proj"
+  mkdir -p "$PROJ"
+  function curl() { echo ":"; }
+  function sh() { :; }
+  export -f curl sh
+
+  rust_install_rustup "" -y
+
+  run cat "$PROJ/.opcache/env.sh"
+  assert_line "export CARGO_HOME=\"$BATS_TEST_TMPDIR/tools/cargo\""
+  assert_line "export RUSTUP_HOME=\"$BATS_TEST_TMPDIR/tools/rustup\""
+}
+
+@test "install_rustup: leaves an explicitly set CARGO_HOME alone" {
+  unset RUSTUP_HOME
+  export CARGO_HOME="$BATS_TEST_TMPDIR/mine/cargo"
+  export SHELLOPS_TOOLS_HOME="$BATS_TEST_TMPDIR/tools"
+  export PROJ="$BATS_TEST_TMPDIR/proj"
+  mkdir -p "$PROJ"
+  function curl() { echo ":"; }
+  function sh() { echo "installer CARGO_HOME=$CARGO_HOME"; }
+  export -f curl sh
+
+  run rust_install_rustup "" -y
+  assert_success
+  assert_output --partial "installer CARGO_HOME=$BATS_TEST_TMPDIR/mine/cargo"
+}
+
+@test "install_toolchain: adds the toolchain with both homes under the tools root" {
+  unset CARGO_HOME RUSTUP_HOME
+  export SHELLOPS_TOOLS_HOME="$BATS_TEST_TMPDIR/tools"
+  export PROJ="$BATS_TEST_TMPDIR/proj"
+  mkdir -p "$PROJ"
+  function rustup() { echo "rustup $* CARGO_HOME=$CARGO_HOME RUSTUP_HOME=$RUSTUP_HOME"; }
+  export -f rustup
+
+  run __rust__install_toolchain stable
+  assert_success
+  assert_output --partial "rustup toolchain install stable --profile minimal CARGO_HOME=$BATS_TEST_TMPDIR/tools/cargo RUSTUP_HOME=$BATS_TEST_TMPDIR/tools/rustup"
+}
+
+@test "uninstall_rustup: asks the rustup in the tool home to remove itself" {
+  unset CARGO_HOME RUSTUP_HOME
+  export SHELLOPS_TOOLS_HOME="$BATS_TEST_TMPDIR/tools"
+  function command() { return 0; }
+  function rustup() { echo "rustup $* CARGO_HOME=$CARGO_HOME RUSTUP_HOME=$RUSTUP_HOME"; }
+  export -f command rustup
+
+  run rust_uninstall_rustup
+  assert_success
+  assert_output "rustup self uninstall -y CARGO_HOME=$BATS_TEST_TMPDIR/tools/cargo RUSTUP_HOME=$BATS_TEST_TMPDIR/tools/rustup"
 }
