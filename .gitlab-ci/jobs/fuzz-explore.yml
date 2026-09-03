@@ -1,22 +1,7 @@
 # Fuzz exploration (lexer/parser/lowering): check, replay, explore, submit crashes.
 
-.fuzz-base:
-  extends: .shellops-rust
-  stage: validation
-  needs: []
-  tags:
-    - fuzz-runner
-  cache:
-    key:
-      files:
-        - engine/Cargo.lock
-        - engine/parser/fuzz/Cargo.toml
-      prefix: rust-fuzz
-    paths:
-      - .cargo/registry
-      - .cargo/git
-      - engine/target
-      - engine/parser/fuzz/target
+include:
+  - local: /.gitlab-ci/presets/fuzz.yml
 
 .fuzz-explore:
   extends: .fuzz-base
@@ -42,13 +27,20 @@
   cache:
     - key:
         files:
+          - ops.lock
+        prefix: fuzz-tools
+      paths:
+        - .opcache/
+        - .cargo/bin
+        - .rustup
+    - key:
+        files:
           - engine/Cargo.lock
           - engine/parser/fuzz/Cargo.toml
         prefix: rust-fuzz
       paths:
         - .cargo/registry
         - .cargo/git
-        - engine/target
         - engine/parser/fuzz/target
     - key: "rust-fuzz-corpus-lexer-$CI_PIPELINE_ID"
       paths:
@@ -61,13 +53,20 @@
   cache:
     - key:
         files:
+          - ops.lock
+        prefix: fuzz-tools
+      paths:
+        - .opcache/
+        - .cargo/bin
+        - .rustup
+    - key:
+        files:
           - engine/Cargo.lock
           - engine/parser/fuzz/Cargo.toml
         prefix: rust-fuzz
       paths:
         - .cargo/registry
         - .cargo/git
-        - engine/target
         - engine/parser/fuzz/target
     - key: "rust-fuzz-corpus-parser-$CI_PIPELINE_ID"
       paths:
@@ -81,13 +80,20 @@
   cache:
     - key:
         files:
+          - ops.lock
+        prefix: fuzz-tools
+      paths:
+        - .opcache/
+        - .cargo/bin
+        - .rustup
+    - key:
+        files:
           - engine/Cargo.lock
           - engine/lowering/fuzz/Cargo.toml
         prefix: rust-fuzz
       paths:
         - .cargo/registry
         - .cargo/git
-        - engine/target
         - engine/lowering/fuzz/target
     - key: "rust-fuzz-corpus-lowering-$CI_PIPELINE_ID"
       paths:

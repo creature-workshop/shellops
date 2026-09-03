@@ -1,0 +1,29 @@
+# Fuzz preset: the base every fuzz job extends.
+#
+# The toolchain cache carries its own key because these jobs make nightly the
+# default toolchain, which must not reach the stable jobs' cache.
+
+.fuzz-base:
+  extends: .shellops-rust
+  stage: validation
+  needs: []
+  tags:
+    - fuzz-runner
+  cache:
+    - key:
+        files:
+          - ops.lock
+        prefix: fuzz-tools
+      paths:
+        - .opcache/
+        - .cargo/bin
+        - .rustup
+    - key:
+        files:
+          - engine/Cargo.lock
+          - engine/parser/fuzz/Cargo.toml
+        prefix: rust-fuzz
+      paths:
+        - .cargo/registry
+        - .cargo/git
+        - engine/parser/fuzz/target
