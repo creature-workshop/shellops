@@ -25,6 +25,10 @@ Flags:
   --name NAME              Channel name (repeatable for aliases)
   --installer FN           Function name for install
   --uninstaller FN         Function name for uninstall
+  --probe FN               (optional) Function that prints true when a tool of
+                           this channel is installed, given the tool and its
+                           requirements; without one a tool is installed when
+                           a command of its name is on PATH
   --dependency TOOL        (optional) Tool this channel requires
   --dependency-default JSON (optional) Default registration for that tool
 DOC
@@ -32,6 +36,7 @@ register_channel() {
   __register_channel__names=""
   __register_channel__install_fn=""
   __register_channel__uninstall_fn=""
+  __register_channel__probe_fn=""
   __register_channel__dependency=""
   __register_channel__dependency_default=""
 
@@ -40,6 +45,7 @@ register_channel() {
       --name)               __register_channel__names="${__register_channel__names:+$__register_channel__names }$2"; shift ;;
       --installer)          __register_channel__install_fn="$2"; shift ;;
       --uninstaller)        __register_channel__uninstall_fn="$2"; shift ;;
+      --probe)              __register_channel__probe_fn="$2"; shift ;;
       --dependency)         __register_channel__dependency="$2"; shift ;;
       --dependency-default) __register_channel__dependency_default="$2"; shift ;;
       *) error "register_channel: unknown flag '$1'"; return 1 ;;
@@ -69,6 +75,8 @@ register_channel() {
     )"
   done
 
+  [ -z "$__register_channel__probe_fn" ] || __register_channel__record_probe
+
   [ -z "$__register_channel__dependency" ] && return 0
 
   for __register_channel__name in $__register_channel__names; do
@@ -82,6 +90,17 @@ register_channel() {
   for __register_channel__name in $__register_channel__names; do
     resolver="$(@set "$resolver" \
       ".channels.\"$__register_channel__name\".dependency_default" "$__register_channel__dependency_default"
+    )"
+  done
+}
+
+: <<'DOC'
+Records the channel's installed probe under every name it registers.
+DOC
+__register_channel__record_probe() {
+  for __register_channel__record_probe__name in $__register_channel__names; do
+    resolver="$(@set "$resolver" \
+      ".channels.\"$__register_channel__record_probe__name\".probe_fn" "$__register_channel__probe_fn"
     )"
   done
 }
@@ -199,7 +218,9 @@ __tools_api__dispatch_tool() {
   __tools_api__dispatch_tool__tool=$(@unwrap "$1")
   [ -z "$__tools_api__dispatch_tool__tool" ] && return 0
 
-  "$__tools_api__dispatch_tool__should_skip" "$__tools_api__dispatch_tool__tool" && return 0
+  if @is_true "$("$__tools_api__dispatch_tool__should_skip" "$__tools_api__dispatch_tool__tool")"; then
+    return 0
+  fi
 
   __tools_api__dispatch_tool__requirements=$(@get "$resolver" ".registry.\"$__tools_api__dispatch_tool__tool\"")
   __tools_api__dispatch_tool__channel=$(@get "$__tools_api__dispatch_tool__requirements" '.channel')
@@ -217,48 +238,69 @@ __tools_api__dispatch_tool() {
   fi
 }
 
+: <<'DOC'
+Prints true when installing the tool is a no-op to skip: it is installed
+already, and neither --force nor a tool@variant override asks for the
+installer to run regardless.
+DOC
 __tools_api__skip_installed() {
-  if [ "$__tools_api__FLAG_FORCE" = true ]; then
-    return 1
+  if @is_true "$__tools_api__FLAG_FORCE"; then
+    @false
+    return 0
   fi
 
   # An override (tool@variant) must always run the installer so the variant is
   # applied, even when the base tool is already present.
   if @defined "$(@get "$resolver" ".registry.\"$1\".override")"; then
-    return 1
-  fi
-
-  __tools_api__skip_installed__channel=$(@get "$resolver" ".registry.\"$1\".channel")
-  if [ "$__tools_api__skip_installed__channel" = "system" ]; then
-    if system_packages_installed "$1"; then
-      log "  $1: already installed, skipping"
-      return 0
-    fi
-    return 1
-  fi
-
-  if command -v "$1" >/dev/null 2>&1; then
-    log "  $1: already installed, skipping"
+    @false
     return 0
   fi
-  return 1
+
+  __tools_api__skip_installed__installed="$(__tools_api__tool_installed "$1")"
+  if @is_true "$__tools_api__skip_installed__installed"; then
+    log "  $1: already installed, skipping"
+  fi
+  printf '%s\n' "$__tools_api__skip_installed__installed"
 }
 
+: <<'DOC'
+Prints true when uninstalling the tool is a no-op to skip: nothing of it is
+installed.
+DOC
 __tools_api__skip_not_installed() {
-  __tools_api__skip_not_installed__channel=$(@get "$resolver" ".registry.\"$1\".channel")
-  if [ "$__tools_api__skip_not_installed__channel" = "system" ]; then
-    if ! system_packages_installed "$1"; then
-      log "  $1: not installed, skipping"
-      return 0
-    fi
-    return 1
-  fi
+  __tools_api__skip_not_installed__installed="$(__tools_api__tool_installed "$1")"
 
-  if ! command -v "$1" >/dev/null 2>&1; then
+  if @is_false "$__tools_api__skip_not_installed__installed"; then
     log "  $1: not installed, skipping"
-    return 0
   fi
-  return 1
+  @not "$__tools_api__skip_not_installed__installed"
+}
+
+: <<'DOC'
+Prints true when a tool is installed, as its channel judges it. A channel
+registered with --probe answers for its own tools -- system asks the host's
+package manager, npm reads the version under the tool's home -- and a tool
+of any other channel is installed when a command of its name is on PATH.
+
+  __tools_api__tool_installed jq  ->  true
+DOC
+__tools_api__tool_installed() {
+  __tools_api__tool_installed__requirements=$(@get "$resolver" ".registry.\"$1\"")
+  __tools_api__tool_installed__channel=$(@get "$__tools_api__tool_installed__requirements" '.channel')
+  __tools_api__tool_installed__probe=$(@get "$resolver" ".channels.\"$__tools_api__tool_installed__channel\".probe_fn" '')
+
+  if @defined "$__tools_api__tool_installed__probe"; then
+    "$__tools_api__tool_installed__probe" "$1" "$__tools_api__tool_installed__requirements"
+  else
+    @succeeds __tools_api__on_path "$1"
+  fi
+}
+
+: <<'DOC'
+Succeeds when a command of the name is on PATH, printing nothing either way.
+DOC
+__tools_api__on_path() {
+  command -v "$1" >/dev/null 2>&1
 }
 
 tools_check() {
@@ -281,7 +323,7 @@ tools_check() {
     __tools_check__channel=$(@get "$resolver" ".registry.\"$__tools_check__tool\".channel")
     __tools_check__version=$(@get "$resolver" ".registry.\"$__tools_check__tool\".version")
 
-    if command -v "$__tools_check__tool" >/dev/null 2>&1; then
+    if @is_true "$(__tools_api__tool_installed "$__tools_check__tool")"; then
       __tools_check__marker="  ✓"
     else
       __tools_check__marker="  ✗"
@@ -397,7 +439,10 @@ Lockfile (ops.lock):
         "needs": ["<other-tool>"],   // optional
         "args": "<extra-args>",      // optional, channel-specific
         "crate": "<crate-name>",     // optional, cargo channels
-        "pkg": "<go-module-path>"    // required for go-install
+        "pkg": "<package>",          // go module path (required for go-install),
+                                     // npm package when it differs from the tool
+        "bin": "<script>"            // optional, npm: the script the tool's
+                                     // executable runs, shimmed onto PATH
       }
     }
   }
@@ -406,6 +451,9 @@ Channels:
   A channel is a *.channel.sh plugin under plugins/channels, taken from shellops
   and then from the project. The "script" channel runs the .installer.sh and
   .uninstaller.sh pair for a tool from plugins/tools, project scripts first.
+  The "npm" channel installs a package under a home of its own with Node's
+  bundled npm and counts it installed by the version there, so a library with
+  nothing on PATH is a tool like any other.
 
 Registered tools:
   $__tools_api__usage__tools

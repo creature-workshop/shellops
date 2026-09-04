@@ -103,8 +103,8 @@ project/
 `ops install` reads tool definitions from `ops.lock` at the project root,
 layered on top of shellops' own `ops.lock`; project entries win where both
 name the same tool. Channels are top-level keys — `system`, `script` (aliased
-`local`), `cargo-install`, `cargo-binstall`, `go-install` — and each tool is
-an object with at least a `version`:
+`local`), `cargo-install`, `cargo-binstall`, `go-install`, `npm` — and each
+tool is an object with at least a `version`:
 
 ```json
 {
@@ -113,6 +113,9 @@ an object with at least a `version`:
   },
   "go-install": {
     "govulncheck": { "version": "1.1.4", "pkg": "golang.org/x/vuln/cmd/govulncheck" }
+  },
+  "npm": {
+    "prettier": { "version": "3.6.2", "bin": "bin/prettier.cjs" }
   },
   "script": {
     "zig": { "version": "0.16.0" }

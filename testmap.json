@@ -210,7 +210,8 @@
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/node.api.bats"
+              "test/node.api.bats",
+              "test/node.packages.bats"
             ]
           }
         },
