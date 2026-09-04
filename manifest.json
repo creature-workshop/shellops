@@ -5,9 +5,9 @@
   "linear-team": "OPS",
   "org": "kernelle-soft",
   "repo": "shellops",
-  "latest": "0.47.4",
-  "stable": "0.47.4",
-  "releases": 106,
+  "latest": "0.48.0",
+  "stable": "0.48.0",
+  "releases": 107,
   "naming": {
     "major": "Shellops Official Release",
     "minor": "Library Expansion",
