@@ -2,18 +2,15 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/kernelle-soft/shellops/schema/shellops.schema.json",
   "title": "ops.lock",
-  "description": "Shellshock tool lockfile. Channels at the root, each containing tool entries keyed by binary name.",
+  "description": "Shellshock tool lockfile. Channels at the root, each containing tool entries keyed by tool name.",
   "type": "object",
-  "patternProperties": {
-    "^(system|script|local|cargo-install|cargo-binstall|go-install)$": {
-      "type": "object",
-      "description": "Tools installed via this channel. Keys are binary names.",
-      "additionalProperties": {
-        "$ref": "#/$defs/toolEntry"
-      }
+  "additionalProperties": {
+    "type": "object",
+    "description": "Tools installed via this channel, a *.channel.sh plugin of the same name. Keys are tool names.",
+    "additionalProperties": {
+      "$ref": "#/$defs/toolEntry"
     }
   },
-  "additionalProperties": false,
   "$defs": {
     "toolEntry": {
       "type": "object",
@@ -51,7 +48,11 @@
         },
         "pkg": {
           "type": "string",
-          "description": "Full Go module path (required for go-install channel)."
+          "description": "The package when it differs from the tool name: the full Go module path (required for go-install channel), or the npm package name (npm channel)."
+        },
+        "bin": {
+          "type": "string",
+          "description": "Script inside the package that the tool's executable runs, relative to the package root (npm channel); a shim of the tool's name goes onto PATH. A library leaves it out."
         }
       },
       "additionalProperties": false

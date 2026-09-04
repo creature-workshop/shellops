@@ -4,6 +4,7 @@ import "$SHELLOPS_DIR/lib/http/api.sh"
 import "$SHELLOPS_DIR/lib/self/api.sh"
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 import "$SHELLOPS_DIR/lib/xplat/api.sh"
+import "$SHELLOPS_DIR/lib/node/packages.sh"
 
 : <<'DOC'
 Node.js project automation API.
@@ -15,7 +16,9 @@ ships with Node and activates the exact version package.json pins.
 
 The file is one unit rather than sections: toolchain provisioning,
 package-manager activation, and project operations are the stages one CI
-job runs in order, and each exists for the next.
+job runs in order, and each exists for the next. npm packages installed as
+ops.lock tools are another concern and live in lib/node/packages.sh, loaded
+here so one import brings the whole module.
 DOC
 
 NODE_FNM_BASE_URL="https://github.com/Schniz/fnm/releases/download"

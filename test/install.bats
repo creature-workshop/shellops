@@ -350,6 +350,258 @@ stub_go() {
   [[ -z "$(@get "$resolver" '.channels["simple"].dependency' '')" ]]
 }
 
+@test "register_channel: records the installed probe under every name" {
+  reset_state
+
+  function test__install() { :; }
+  function test__uninstall() { :; }
+  function test__installed() { @true; }
+
+  register_channel \
+    --name "probed" \
+    --name "probed-alias" \
+    --installer test__install \
+    --uninstaller test__uninstall \
+    --probe test__installed
+
+  assert_equal "$(@get "$resolver" '.channels["probed"].probe_fn' '')" "test__installed"
+  assert_equal "$(@get "$resolver" '.channels["probed-alias"].probe_fn' '')" "test__installed"
+}
+
+@test "register_channel: channel without a probe records none" {
+  reset_state
+
+  function test__install() { :; }
+  function test__uninstall() { :; }
+
+  register_channel \
+    --name "simple" \
+    --installer test__install \
+    --uninstaller test__uninstall
+
+  [[ -z "$(@get "$resolver" '.channels["simple"].probe_fn' '')" ]]
+}
+
+@test "tool_installed: asks the channel's probe, handing it the tool and its entry" {
+  reset_state
+
+  function test__install() { :; }
+  function test__uninstall() { :; }
+  function test__installed() { @succeeds [ "$1 $(@get "$2" '.version')" = "lib-tool 1.0.0" ]; }
+
+  register_channel \
+    --name "probed" \
+    --installer test__install \
+    --uninstaller test__uninstall \
+    --probe test__installed
+  resolver=$(@set "$resolver" '.registry."lib-tool"' "$(@obj '.channel' probed '.version' 1.0.0)")
+  resolver=$(@set "$resolver" '.registry."other-tool"' "$(@obj '.channel' probed '.version' 1.0.0)")
+
+  assert_equal "$(__tools_api__tool_installed lib-tool)" true
+  assert_equal "$(__tools_api__tool_installed other-tool)" false
+}
+
+@test "tool_installed: a channel without a probe looks for the tool on PATH" {
+  reset_state
+  resolver=$(@set "$resolver" '.registry."sh"' "$(@obj '.channel' cargo-install '.version' 1.0.0)")
+  resolver=$(@set "$resolver" '.registry."no-such-tool-here"' "$(@obj '.channel' cargo-install '.version' 1.0.0)")
+
+  assert_equal "$(__tools_api__tool_installed sh)" true
+  assert_equal "$(__tools_api__tool_installed no-such-tool-here)" false
+}
+
+@test "skip_installed: an installed tool is skipped, a missing one is not" {
+  reset_state
+  resolver=$(@set "$resolver" '.registry."sh"' "$(@obj '.channel' cargo-install '.version' 1.0.0)")
+  resolver=$(@set "$resolver" '.registry."no-such-tool-here"' "$(@obj '.channel' cargo-install '.version' 1.0.0)")
+
+  assert_equal "$(__tools_api__skip_installed sh)" true
+  assert_equal "$(__tools_api__skip_installed no-such-tool-here)" false
+}
+
+@test "skip_installed: --force and a variant override never skip" {
+  reset_state
+  resolver=$(@set "$resolver" '.registry."sh"' "$(@obj '.channel' cargo-install '.version' 1.0.0 '.override' nightly)")
+  assert_equal "$(__tools_api__skip_installed sh)" false
+
+  resolver=$(@set "$resolver" '.registry."sh"' "$(@obj '.channel' cargo-install '.version' 1.0.0)")
+  __tools_api__FLAG_FORCE=true
+  assert_equal "$(__tools_api__skip_installed sh)" false
+}
+
+@test "skip_not_installed: a missing tool is skipped, an installed one is not" {
+  reset_state
+  resolver=$(@set "$resolver" '.registry."sh"' "$(@obj '.channel' cargo-install '.version' 1.0.0)")
+  resolver=$(@set "$resolver" '.registry."no-such-tool-here"' "$(@obj '.channel' cargo-install '.version' 1.0.0)")
+
+  assert_equal "$(__tools_api__skip_not_installed no-such-tool-here)" true
+  assert_equal "$(__tools_api__skip_not_installed sh)" false
+}
+
+@test "inject_channel_dependencies: an npm tool needs the node the lock pins" {
+  reset_state
+
+  write_lockfile "$FAKE_SHELLOPS" '{
+    "script": {
+      "node": { "version": "24.20.0" }
+    }
+  }'
+  write_lockfile "$FAKE_PROJ" '{
+    "npm": {
+      "puppeteer-core": { "version": "25.9.0" }
+    }
+  }'
+
+  __tools_api__parse_manifest
+  __tools_api__inject_channel_dependencies
+
+  assert_equal "$(@get "$resolver" '.registry."node".version')" "24.20.0"
+  assert_equal "$(@join "$(@get "$resolver" '.registry."puppeteer-core".needs')" ",")" "node"
+}
+
+@test "inject_channel_dependencies: an npm tool with no node in any lock is refused by name" {
+  reset_state
+
+  write_lockfile "$FAKE_PROJ" '{
+    "npm": {
+      "puppeteer-core": { "version": "25.9.0" }
+    }
+  }'
+
+  __tools_api__parse_manifest
+  # Names the missing node and fails; the need it recorded is what matters here.
+  __tools_api__inject_channel_dependencies 2>/dev/null || true
+
+  run __tools_api__resolve_order "$(@get "$resolver" '.registry')"
+  assert_failure
+  assert_output --partial "'puppeteer-core' needs 'node'"
+}
+
+# A package of the given version under an npm tool's home, as npm leaves it.
+#
+# args:
+#   $1  The tool
+#   $2  The package
+#   $3  The version
+npm_fixture() {
+  mkdir -p "$NODE_PACKAGES_HOME/$1/node_modules/$2"
+  @obj '.name' "$2" '.version' "$3" > "$NODE_PACKAGES_HOME/$1/node_modules/$2/package.json"
+}
+
+stub_npm() {
+  function command() { return 0; }
+  function npm() { echo "ran npm $*"; }
+  export -f command npm
+}
+
+@test "npm channel: installs the pinned package under the tool's home" {
+  export NODE_PACKAGES_HOME="$BATS_TEST_TMPDIR/packages"
+  stub_npm
+
+  run __npm_channel__install puppeteer-core "$(@obj '.version' 25.9.0)"
+  assert_success
+  assert_output --partial "ran npm install --prefix $NODE_PACKAGES_HOME/puppeteer-core"
+  assert_output --partial "puppeteer-core@25.9.0"
+}
+
+@test "npm channel: honours a package name override" {
+  export NODE_PACKAGES_HOME="$BATS_TEST_TMPDIR/packages"
+  stub_npm
+
+  run __npm_channel__install tsc "$(@obj '.version' 5.9.2 '.pkg' typescript)"
+  assert_success
+  assert_output --partial "--prefix $NODE_PACKAGES_HOME/tsc"
+  assert_output --partial "typescript@5.9.2"
+}
+
+@test "npm channel: a bin is shimmed onto PATH under the tool's name" {
+  export NODE_PACKAGES_HOME="$BATS_TEST_TMPDIR/packages"
+  export PROJ="$BATS_TEST_TMPDIR/proj"
+  mkdir -p "$PROJ"
+  stub_npm
+
+  __npm_channel__install vercel "$(@obj '.version' 59.10.0 '.bin' dist/vc.js)"
+
+  [ -x "$NODE_PACKAGES_HOME/vercel/bin/vercel" ]
+  grep -qF "$NODE_PACKAGES_HOME/vercel/node_modules/vercel/dist/vc.js" "$NODE_PACKAGES_HOME/vercel/bin/vercel"
+  grep -qF "$NODE_PACKAGES_HOME/vercel/bin" "$PROJ/.opcache/env.sh"
+}
+
+@test "npm channel: a library gets no shim" {
+  export NODE_PACKAGES_HOME="$BATS_TEST_TMPDIR/packages"
+  stub_npm
+
+  __npm_channel__install puppeteer-core "$(@obj '.version' 25.9.0)"
+
+  [ ! -e "$NODE_PACKAGES_HOME/puppeteer-core/bin" ]
+}
+
+@test "npm channel: the probe is true for the pinned version and false otherwise" {
+  export NODE_PACKAGES_HOME="$BATS_TEST_TMPDIR/packages"
+  entry="$(@obj '.version' 25.9.0)"
+
+  assert_equal "$(__npm_channel__installed puppeteer-core "$entry")" false
+  npm_fixture puppeteer-core puppeteer-core 24.0.0
+  assert_equal "$(__npm_channel__installed puppeteer-core "$entry")" false
+  npm_fixture puppeteer-core puppeteer-core 25.9.0
+  assert_equal "$(__npm_channel__installed puppeteer-core "$entry")" true
+}
+
+@test "npm channel: the probe reads the package the entry names" {
+  export NODE_PACKAGES_HOME="$BATS_TEST_TMPDIR/packages"
+  npm_fixture tsc typescript 5.9.2
+
+  assert_equal "$(__npm_channel__installed tsc "$(@obj '.version' 5.9.2 '.pkg' typescript)")" true
+}
+
+@test "npm channel: uninstall removes the tool's home" {
+  export NODE_PACKAGES_HOME="$BATS_TEST_TMPDIR/packages"
+  npm_fixture puppeteer-core puppeteer-core 25.9.0
+
+  run __npm_channel__uninstall puppeteer-core "$(@obj '.version' 25.9.0)"
+  assert_success
+  [ ! -d "$NODE_PACKAGES_HOME/puppeteer-core" ]
+}
+
+@test "check: an npm library with nothing on PATH shows installed once its version is there" {
+  reset_state
+  export NODE_PACKAGES_HOME="$BATS_TEST_TMPDIR/packages"
+  write_lockfile "$FAKE_PROJ" '{
+    "npm": {
+      "puppeteer-core": { "version": "25.9.0" }
+    }
+  }'
+  __tools_api__parse_manifest
+
+  run tools_check "$(@arr puppeteer-core)"
+  assert_success
+  assert_line --partial "✗"
+
+  npm_fixture puppeteer-core puppeteer-core 25.9.0
+  run tools_check "$(@arr puppeteer-core)"
+  assert_success
+  assert_line --partial "✓"
+  assert_line --partial "puppeteer-core"
+}
+
+@test "install: an npm library already at its pinned version is skipped" {
+  reset_state
+  export NODE_PACKAGES_HOME="$BATS_TEST_TMPDIR/packages"
+  write_lockfile "$FAKE_PROJ" '{
+    "npm": {
+      "puppeteer-core": { "version": "25.9.0" }
+    }
+  }'
+  __tools_api__parse_manifest
+  npm_fixture puppeteer-core puppeteer-core 25.9.0
+  stub_npm
+
+  run __tools_api__install_tool "$(@wrap puppeteer-core)"
+  assert_success
+  assert_output --partial "already installed, skipping"
+  refute_output --partial "ran npm"
+}
+
 @test "cargo_binstall: installs the pinned version of the crate" {
   function cargo() { echo "cargo $*"; }
 

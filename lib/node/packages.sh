@@ -1,0 +1,171 @@
+#!/bin/sh
+
+import \
+  "$SHELLOPS_DIR/lib/self/api.sh" \
+  "$SHELLOPS_DIR/lib/structs/api.sh"
+
+: <<'DOC'
+npm packages as ops.lock tools, for the npm channel.
+
+Each tool is installed into a home of its own with Node's bundled npm,
+prefix-scoped: the package and its dependency tree land under that home's
+node_modules and nothing goes global. A CLI package names the script its
+executable runs and gets a shim of the tool's name onto PATH; a library
+package gets no shim, and the lib that drives it asks node_package_modules
+where to resolve it. Installed means the pinned version sits under the home,
+which is how a library with nothing on PATH is a tool like any other.
+
+The homes share one root -- NODE_PACKAGES_HOME when set, otherwise the
+node-packages tool home lib/self derives -- so a CI job caches every npm tool
+in one place. lib/node/api.sh loads this file and lends it node_assert_npm.
+DOC
+
+: <<'DOC'
+Prints the home an npm-channel tool is installed under.
+
+  node_package_home puppeteer-core                     ->  /home/me/.node-packages/puppeteer-core
+  NODE_PACKAGES_HOME=/p/npm node_package_home vercel   ->  /p/npm/vercel
+
+args:
+  $1  The tool name, its ops.lock key
+DOC
+node_package_home() {
+  __node_package_home__tool="${1:?usage: node_package_home <tool>}"
+
+  printf '%s/%s\n' "$(__node__packages_root)" "$__node_package_home__tool"
+}
+
+__node__packages_root() {
+  printf '%s\n' "${NODE_PACKAGES_HOME:-$(self_tool_home .node-packages)}"
+}
+
+: <<'DOC'
+Prints the node_modules directory a tool's package resolves from.
+
+  node_package_modules puppeteer-core  ->  /home/me/.node-packages/puppeteer-core/node_modules
+DOC
+node_package_modules() {
+  __node_package_modules__tool="${1:?usage: node_package_modules <tool>}"
+
+  printf '%s/node_modules\n' "$(node_package_home "$__node_package_modules__tool")"
+}
+
+: <<'DOC'
+Prints the version of the package installed under a tool's home, nothing when
+there is none.
+
+  node_package_version puppeteer-core puppeteer-core  ->  25.9.0
+
+args:
+  $1  The tool name
+  $2  The npm package name
+DOC
+node_package_version() {
+  __node_package_version__tool="${1:?usage: node_package_version <tool> <package>}"
+  __node_package_version__package="${2:?usage: node_package_version <tool> <package>}"
+  __node_package_version__manifest="$(node_package_modules "$__node_package_version__tool")/$__node_package_version__package/package.json"
+
+  [ -f "$__node_package_version__manifest" ] || return 0
+  @get "$(cat "$__node_package_version__manifest")" '.version' ''
+}
+
+: <<'DOC'
+Prints true when the pinned version of the package is installed under the
+tool's home, false for another version or none.
+
+  node_package_installed puppeteer-core puppeteer-core 25.9.0  ->  true
+
+args:
+  $1  The tool name
+  $2  The npm package name
+  $3  The pinned version
+DOC
+node_package_installed() {
+  __node_package_installed__tool="${1:?usage: node_package_installed <tool> <package> <version>}"
+  __node_package_installed__package="${2:?usage: node_package_installed <tool> <package> <version>}"
+  __node_package_installed__version="${3:?usage: node_package_installed <tool> <package> <version>}"
+
+  @succeeds [ "$(node_package_version "$__node_package_installed__tool" "$__node_package_installed__package")" = "$__node_package_installed__version" ]
+}
+
+: <<'DOC'
+Installs the pinned version of a package under the tool's home. A home
+already holding that version is left alone; any other version is replaced in
+place, so a home holds one version and nothing downstream has to choose.
+
+  node_package_install puppeteer-core puppeteer-core 25.9.0
+
+args:
+  $1  The tool name
+  $2  The npm package name
+  $3  The version to install
+DOC
+node_package_install() {
+  __node_package_install__tool="${1:?usage: node_package_install <tool> <package> <version>}"
+  __node_package_install__package="${2:?usage: node_package_install <tool> <package> <version>}"
+  __node_package_install__version="${3:?usage: node_package_install <tool> <package> <version>}"
+  __node_package_install__home="$(node_package_home "$__node_package_install__tool")"
+
+  if @is_true "$(node_package_installed "$__node_package_install__tool" "$__node_package_install__package" "$__node_package_install__version")"; then
+    log "$__node_package_install__package $__node_package_install__version already installed"
+    return 0
+  fi
+
+  node_assert_npm || return 1
+  log "installing $__node_package_install__package $__node_package_install__version"
+  mkdir -p "$__node_package_install__home"
+  npm install \
+    --prefix "$__node_package_install__home" \
+    --no-fund \
+    --no-audit \
+    "${__node_package_install__package}@${__node_package_install__version}"
+  log "$__node_package_install__package ready under $(node_package_modules "$__node_package_install__tool")"
+}
+
+: <<'DOC'
+Removes a tool's home and the package in it.
+
+  node_package_uninstall puppeteer-core
+DOC
+node_package_uninstall() {
+  __node_package_uninstall__tool="${1:?usage: node_package_uninstall <tool>}"
+  __node_package_uninstall__home="$(node_package_home "$__node_package_uninstall__tool")"
+
+  if [ -d "$__node_package_uninstall__home" ]; then
+    log "removing $__node_package_uninstall__tool"
+    rm -rf "$__node_package_uninstall__home"
+  else
+    log "$__node_package_uninstall__tool not installed, nothing to remove"
+  fi
+}
+
+: <<'DOC'
+Writes a shim of the tool's name that runs a script of the installed package
+through whatever node is on PATH, and puts the shim's directory on PATH,
+persistently via lib/self. Only that directory goes on PATH -- not
+node_modules/.bin with every dependency's executables.
+
+  node_package_shim vercel vercel dist/vc.js
+  # /home/me/.node-packages/vercel/bin/vercel:
+  #   exec node "/home/me/.node-packages/vercel/node_modules/vercel/dist/vc.js" "$@"
+
+args:
+  $1  The tool name, which names the shim
+  $2  The npm package name
+  $3  The script inside the package the executable runs
+DOC
+node_package_shim() {
+  __node_package_shim__tool="${1:?usage: node_package_shim <tool> <package> <script>}"
+  __node_package_shim__package="${2:?usage: node_package_shim <tool> <package> <script>}"
+  __node_package_shim__script="${3:?usage: node_package_shim <tool> <package> <script>}"
+  __node_package_shim__bin="$(node_package_home "$__node_package_shim__tool")/bin"
+  __node_package_shim__target="$(node_package_modules "$__node_package_shim__tool")/$__node_package_shim__package/$__node_package_shim__script"
+
+  mkdir -p "$__node_package_shim__bin"
+  printf '#!/bin/sh\nexec node "%s" "$@"\n' "$__node_package_shim__target" \
+    > "$__node_package_shim__bin/$__node_package_shim__tool"
+  chmod +x "$__node_package_shim__bin/$__node_package_shim__tool"
+
+  export PATH="$__node_package_shim__bin:$PATH"
+  self_add_persistent_path "$__node_package_shim__bin"
+}
