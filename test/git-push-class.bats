@@ -102,3 +102,21 @@ setup() {
   run git_push_class "insights add shellops x 'about git push origin main' 'gh pr merge 7; git push origin HEAD:main'" 'main master'
   [ "$output" = "none" ]
 }
+
+@test "git_push_class: a redirection is no refspec, so a redirected bare push is bare" {
+  run git_push_class 'git push >log 2>&1' 'main master'
+  [ "$output" = "bare	" ]
+  run git_push_class 'git push origin main > /dev/null' 'main master'
+  [ "$output" = "protected" ]
+}
+
+@test "git_push_class: a push inside a substitution still classifies" {
+  # The command under test is data: the substitution is meant to reach the
+  # classifier unexpanded.
+  # shellcheck disable=SC2016
+  run git_push_class 'echo "$(git push origin main)"' 'main master'
+  [ "$output" = "protected" ]
+  # shellcheck disable=SC2016
+  run git_push_class 'out=`git push origin main`' 'main master'
+  [ "$output" = "protected" ]
+}

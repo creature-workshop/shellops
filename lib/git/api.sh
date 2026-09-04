@@ -1,14 +1,21 @@
 #!/bin/sh
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
+import "$SHELLOPS_DIR/lib/os/api.sh"
 
 :<<'DOC'
-Local git repository helpers: shallow fetch and diff operations, and
-classification of the git operations a shell command performs.
+Local git repository helpers: shallow fetch and diff operations, worktree
+detection, and the reading and classification of the git operations a shell
+command performs.
 
 Uses PROJ (or GIT_REPO) as the repository root and GIT_REMOTE (default origin)
 for fetch operations.
 DOC
+
+# The lexer output's separators: a tab between an invocation's fields, and a
+# control character no shell word contains between its arguments.
+__git_api__TAB="$(printf '\t')"
+__git_api__WORD_SEPARATOR="$(printf '\037')"
 
 __git_api__repo() {
   printf '%s\n' "${GIT_REPO:-${PROJ:-.}}"
@@ -204,6 +211,32 @@ git_tracked_files() {
 }
 
 :<<'DOC'
+Prints the root of the main worktree <path> lies in -- the primary checkout,
+whose <root>/.git is a directory, unlike a linked worktree's .git file -- or
+nothing for a path in a linked worktree or outside any repository. A path that
+does not exist yet resolves through its nearest existing ancestor.
+
+Usage: git_main_worktree_root /repo/new/file.txt   # -> /repo
+DOC
+git_main_worktree_root() {
+  __git_main_worktree_root__dir="$(os_existing_dir "$1")"
+  [ -d "$__git_main_worktree_root__dir" ] || return 0
+  __git_main_worktree_root__root="$(git -C "$__git_main_worktree_root__dir" rev-parse --show-toplevel 2>/dev/null)" || return 0
+  [ -d "$__git_main_worktree_root__root/.git" ] || return 0
+  printf '%s\n' "$__git_main_worktree_root__root"
+}
+
+:<<'DOC'
+Prints true when <path> lies in a main worktree, false for a linked worktree
+and for a path outside any repository.
+
+Usage: git_is_main_worktree "$dir"
+DOC
+git_is_main_worktree() {
+  @succeeds [ -n "$(git_main_worktree_root "$1")" ]
+}
+
+:<<'DOC'
 Prints the push classification of a command against a space-separated
 protected-branch list: "protected" when a push names a protected branch in a
 refspec or branch argument, "bare<TAB>path" when a push gives no refspec (path
@@ -218,5 +251,66 @@ git_push_class() {
     | awk \
       -v branches="$2" \
       -f "$SHELLOPS_DIR/lib/git/shell_lex.awk" \
+      -f "$SHELLOPS_DIR/lib/git/git_lex.awk" \
       -f "$SHELLOPS_DIR/lib/git/push_class.awk"
+}
+
+:<<'DOC'
+Prints the git invocations a shell command runs as a struct array, one element
+per simple command whose command word is git, in command order:
+
+  dir   the path given to `git -C`, or empty
+  verb  the git verb, or empty for a bare `git`
+  args  the verb's arguments, a string array
+
+The shell-aware lexer does the reading: command operators and `$( )`,
+backtick, and process substitutions split the command; an assignment or
+wrapper before the command word, git's own flags before the verb (-C and -c
+carry an argument), and redirections are no part of the invocation; quoted
+arguments and heredoc bodies never stand as commands.
+
+  git_command_invocations 'cd x && git -C /r pull --ff-only 2>&1; echo "$(git log -1)"'
+  -> [{"dir":"/r","verb":"pull","args":["--ff-only"]},
+      {"dir":"","verb":"log","args":["-1"]}]
+DOC
+git_command_invocations() {
+  printf '%s\n' "$1" \
+    | awk \
+      -v sep="$__git_api__WORD_SEPARATOR" \
+      -f "$SHELLOPS_DIR/lib/git/shell_lex.awk" \
+      -f "$SHELLOPS_DIR/lib/git/git_lex.awk" \
+      -f "$SHELLOPS_DIR/lib/git/invocations.awk" \
+    | __git_api__collect_invocations
+}
+
+:<<'DOC'
+Reads the lexer's invocation lines on stdin into the struct array
+git_command_invocations prints. Runs at the end of that pipeline, so it prints
+the accumulator itself rather than handing it back to a caller in another
+shell.
+DOC
+__git_api__collect_invocations() {
+  __git_api__collect_invocations__list="$(@arr)"
+  while IFS= read -r __git_api__collect_invocations__line; do
+    __git_api__collect_invocations__one="$(__git_api__invocation "$__git_api__collect_invocations__line")"
+    __git_api__collect_invocations__list="$(@push "$__git_api__collect_invocations__list" "$__git_api__collect_invocations__one")"
+  done
+  printf '%s\n' "$__git_api__collect_invocations__list"
+}
+
+:<<'DOC'
+Builds one invocation struct from the lexer's <dir>TAB<verb>TAB<args> line.
+
+  __git_api__invocation "/r<TAB>pull<TAB>--ff-only<SEP>origin"
+  -> {"dir":"/r","verb":"pull","args":["--ff-only","origin"]}
+DOC
+__git_api__invocation() {
+  __git_api__invocation__dir="${1%%"$__git_api__TAB"*}"
+  __git_api__invocation__rest="${1#*"$__git_api__TAB"}"
+  __git_api__invocation__verb="${__git_api__invocation__rest%%"$__git_api__TAB"*}"
+  __git_api__invocation__args="${__git_api__invocation__rest#*"$__git_api__TAB"}"
+  @obj \
+    '.dir' "$__git_api__invocation__dir" \
+    '.verb' "$__git_api__invocation__verb" \
+    '.args' "$(@split "$__git_api__invocation__args" "$__git_api__WORD_SEPARATOR")"
 }

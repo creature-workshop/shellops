@@ -118,7 +118,9 @@
           "tests": {
             "unit": [
               "test/git.api.bats",
-              "test/git-push-class.bats"
+              "test/git-push-class.bats",
+              "test/git-invocations.bats",
+              "test/git-worktree.bats"
             ]
           }
         },
@@ -209,6 +211,15 @@
           "tests": {
             "unit": [
               "test/node.api.bats"
+            ]
+          }
+        },
+        "os": {
+          "source": "lib/os",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/os.api.bats"
             ]
           }
         },

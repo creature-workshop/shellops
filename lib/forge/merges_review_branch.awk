@@ -68,13 +68,14 @@ function matches_signature(s, ci, k, __i, __j) {
   return 1
 }
 
-# The index of the next non-flag word of segment s after index i, or 0.
+# The index of the next non-flag command word of segment s after index i, or
+# 0; redirections and their targets are no positionals.
 function next_positional(s, i, __j) {
   for (__j = i + 1; __j <= nwords; __j++) {
     if (seg[__j] != s) {
       return 0
     }
-    if (words[__j] ~ /^-/) {
+    if (!is_command_word(__j) || words[__j] ~ /^-/) {
       continue
     }
     return __j
