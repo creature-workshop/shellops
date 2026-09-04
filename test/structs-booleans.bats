@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # The struct boolean family and its strictness: @true / @false / @null / @not /
-# @succeeds, plus the @is_true / @is_false readers. Only the canonical
+# @succeeds / @fails, plus the @is_true / @is_false readers. Only the canonical
 # spellings pass; shell-truthy stand-ins and the empty string fail.
 
 setup() {
@@ -121,4 +121,28 @@ setup() {
 @test "@succeeds: stdin reaches the command" {
   assert_equal "$(printf 'alpha\n' | @succeeds grep -q alpha)" 'true'
   assert_equal "$(printf 'beta\n' | @succeeds grep -q alpha)" 'false'
+}
+
+@test "@fails: a command that exits non-zero is true" {
+  run @fails [ alpha = beta ]
+  assert_success
+  assert_output 'true'
+}
+
+@test "@fails: a command that exits zero is false" {
+  run @fails [ alpha = alpha ]
+  assert_success
+  assert_output 'false'
+}
+
+@test "@fails: the failing command does not take a set -e caller down" {
+  run bash -c ". '$SHELLOPS_DIR/lib/structs/api.sh'; set -e; @fails false; echo reached"
+  assert_success
+  assert_line --index 0 'true'
+  assert_line --index 1 'reached'
+}
+
+@test "@fails: stdin reaches the command" {
+  assert_equal "$(printf 'alpha\n' | @fails grep -q alpha)" 'false'
+  assert_equal "$(printf 'beta\n' | @fails grep -q alpha)" 'true'
 }

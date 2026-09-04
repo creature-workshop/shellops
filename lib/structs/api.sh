@@ -432,6 +432,28 @@ DOC
 }
 
 :<<'DOC'
+Prints the struct boolean for whether <command> failed.
+
+The counterpart of @succeeds for a predicate whose "yes" is the command not
+succeeding -- an install check that exits non-zero on drift, a grep -q that
+finds nothing. Spelling that with @succeeds leaves the reader negating the
+answer at every call site, or the predicate carrying the swapped if/else.
+Takes the command as arguments, and passes stdin through, for the same reasons
+@succeeds does.
+
+Usage:
+  @fails "$repo/agents/install.sh" --check
+  printf '%s\n' "$text" | @fails grep -q '^#'
+DOC
+@fails() {
+  if "$@"; then
+    @false
+  else
+    @true
+  fi
+}
+
+:<<'DOC'
 Variadic setter.
 
 Usage: @set "$struct" '.<path1>' "val1" '.<path2>' "val2" ...
