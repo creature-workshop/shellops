@@ -54,6 +54,14 @@ setup() {
   [ "$output" = "false" ]
 }
 
+@test "forge_command_merges_review_branch: finds the merge inside a quoted substitution" {
+  # The command under test is data: the substitution is meant to reach the
+  # classifier unexpanded.
+  # shellcheck disable=SC2016
+  run forge_command_merges_review_branch 'echo "$(gh pr merge 7 2>&1)"'
+  [ "$output" = "true" ]
+}
+
 @test "gitlab adaptor: names its review-merge command" {
   run gitlab_review_merge_command
   [ "$output" = "glab mr merge" ]

@@ -27,6 +27,7 @@
     "lib/manifest/api.sh",
     "lib/releases/api.sh",
     "lib/markdown/api.sh",
+    "lib/os/api.sh",
     "lib/testing/dispatch.sh",
     "lib/testing/metrics/api.sh",
     "lib/testing/metrics/schema.sh",

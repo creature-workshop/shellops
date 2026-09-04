@@ -4,8 +4,9 @@
 #                 possibly empty
 #   none          no push does either
 # A protected finding outranks a bare one; the first bare finding wins.
-# Loaded after shell_lex.awk, whose lexing keeps quoted arguments and heredoc
-# bodies from ever standing as commands.
+# Loaded after shell_lex.awk and git_lex.awk: the lexing keeps quoted
+# arguments and heredoc bodies from ever standing as commands, and
+# git_verb_index finds each segment's verb and `git -C` path.
 
 BEGIN {
   split(branches, __b, /[ \t]+/)
@@ -45,31 +46,14 @@ function judge_segment(s, __start) {
 }
 
 # The index of segment s's first word after a `git ... push`, or 0 when the
-# segment runs no push. Records the segment's `git -C` path in segment_cpath;
-# -C and -c carry an argument, other flags skip.
-function push_args_start(s, __ci, __i) {
-  __ci = command_index(s)
-  if (__ci == 0 || !is_program(words[__ci], "git")) {
+# segment runs no push. git_verb_index leaves the segment's `git -C` path in
+# segment_cpath.
+function push_args_start(s, __vi) {
+  __vi = git_verb_index(s)
+  if (__vi == 0 || words[__vi] != "push") {
     return 0
   }
-  segment_cpath = ""
-  for (__i = __ci + 1; __i <= nwords && seg[__i] == s; __i++) {
-    if (words[__i] == "-C" || words[__i] == "-c") {
-      if (words[__i] == "-C") {
-        segment_cpath = words[__i + 1]
-      }
-      __i++
-      continue
-    }
-    if (words[__i] ~ /^-/) {
-      continue
-    }
-    if (words[__i] == "push") {
-      return __i + 1
-    }
-    return 0
-  }
-  return 0
+  return __vi + 1
 }
 
 # Grade the push whose arguments start at index start: count positionals (the
@@ -79,6 +63,9 @@ function grade_push(s, start, __i, __positionals, __protected) {
   __positionals = 0
   __protected = 0
   for (__i = start; __i <= nwords && seg[__i] == s; __i++) {
+    if (!is_command_word(__i)) {
+      continue
+    }
     if (words[__i] == "-o" || words[__i] == "--push-option") {
       __i++
       continue
