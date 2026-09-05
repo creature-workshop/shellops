@@ -115,6 +115,63 @@ __cargo__workspace_members_only() {
 }
 
 :<<'DOC'
+The packages a run selects for the given files: the sorted, unique names of the
+packages owning them, narrowed to the members of the suite's workspace. Empty
+when no file maps to a member, which every runner reads as "run the whole
+suite". Shared by every cargo-based runner so the selection rule is written once
+and runners cannot disagree on it.
+
+args:
+  $1  The effective suite config
+  $@  Test file paths, relative to $PROJ
+DOC
+__cargo__selected_packages() {
+  __cargo__selected_packages__manifest="$(__cargo__manifest_path "$1")"
+  shift
+  __cargo__selected_packages__names="$(__cargo__packages_for_files "$@")"
+  __cargo__workspace_members_only \
+    "$__cargo__selected_packages__manifest" \
+    "$__cargo__selected_packages__names"
+}
+
+:<<'DOC'
+Prints the cargo arguments naming the suite's workspace manifest, one per line
+(--manifest-path, then the absolute path), or nothing when the suite names no
+manifest. Shared by every cargo-based runner.
+
+args:
+  $1  The effective suite config
+DOC
+__cargo__manifest_args() {
+  __cargo__manifest_args__path="$(__cargo__manifest_path "$1")"
+  if [ -n "$__cargo__manifest_args__path" ]; then
+    printf '%s\n%s\n' --manifest-path "$__cargo__manifest_args__path"
+  fi
+}
+
+:<<'DOC'
+Prints the cargo arguments selecting the given packages, one per line (-p, then
+a name, per package), or nothing for an empty selection. Shared by every
+cargo-based runner.
+
+  __cargo__package_args '["alpha","zeta"]'  ->  -p
+                                                alpha
+                                                -p
+                                                zeta
+
+args:
+  $1  Package names (struct array)
+DOC
+__cargo__package_args() {
+  __cargo__package_args__count="$(@len "$1")"
+  __cargo__package_args__i=0
+  while [ "$__cargo__package_args__i" -lt "$__cargo__package_args__count" ]; do
+    printf '%s\n%s\n' -p "$(@get "$1" ".[$__cargo__package_args__i]")"
+    __cargo__package_args__i=$((__cargo__package_args__i + 1))
+  done
+}
+
+:<<'DOC'
 The cargo framework runner; inner @-roles re-home to cargo_<role> on load.
 DOC
 @runner.cargo() {
@@ -125,30 +182,16 @@ workspace's own members are selectable; with no member left to select, runs the
 whole suite. Passes the cargo exit code through.
 DOC
   @run_selected() {
-    __cargo_run_selected__manifest="$(__cargo__manifest_path "$1")"
+    __cargo_run_selected__cfg="$1"
     shift
-    __cargo_run_selected__packages="$(__cargo__packages_for_files "$@")"
-    __cargo_run_selected__packages="$(__cargo__workspace_members_only \
-      "$__cargo_run_selected__manifest" "$__cargo_run_selected__packages")" || return 1
+    __cargo_run_selected__packages="$(__cargo__selected_packages "$__cargo_run_selected__cfg" "$@")" || return 1
 
-    set --
-    [ -n "$__cargo_run_selected__manifest" ] \
-      && set -- --manifest-path "$__cargo_run_selected__manifest"
+    mapfile -t __cargo_run_selected__args < <(
+      __cargo__manifest_args "$__cargo_run_selected__cfg"
+      __cargo__package_args "$__cargo_run_selected__packages"
+    )
 
-    if [ "$__cargo_run_selected__packages" = "$(@arr)" ]; then
-      cargo test "$@"
-      return
-    fi
-
-    __cargo_run_selected__count="$(@len "$__cargo_run_selected__packages")"
-    __cargo_run_selected__i=0
-    while [ "$__cargo_run_selected__i" -lt "$__cargo_run_selected__count" ]; do
-      __cargo_run_selected__pkg="$(@get "$__cargo_run_selected__packages" ".[$__cargo_run_selected__i]")"
-      set -- "$@" -p "$__cargo_run_selected__pkg"
-      __cargo_run_selected__i=$((__cargo_run_selected__i + 1))
-    done
-
-    cargo test "$@"
+    cargo test "${__cargo_run_selected__args[@]}"
   }
 
   :<<'DOC'
@@ -156,11 +199,8 @@ Runs the whole workspace's tests in the workspace named by the suite config,
 passing the cargo exit code through.
 DOC
   @run_all() {
-    __cargo_run_all__manifest="$(__cargo__manifest_path "$1")"
-    set -- --workspace
-    [ -n "$__cargo_run_all__manifest" ] \
-      && set -- "$@" --manifest-path "$__cargo_run_all__manifest"
-    cargo test "$@"
+    mapfile -t __cargo_run_all__args < <(__cargo__manifest_args "$1")
+    cargo test --workspace "${__cargo_run_all__args[@]}"
   }
 
   :<<'DOC'
