@@ -304,6 +304,48 @@ stub_go() {
   assert_equal "$(jq -c '.registry."cargo-binstall".needs' <<< "$resolver")" '["rustup"]'
 }
 
+# An installer or uninstaller script under $FAKE_PROJ/plugins/tools whose
+# last command exits with the given status.
+write_tool_script() {
+  mkdir -p "$FAKE_PROJ/plugins/tools"
+  printf '#!/usr/bin/env bash\necho "ran %s"\nexit %s\n' "$1" "$2" > "$FAKE_PROJ/plugins/tools/$1"
+}
+
+@test "script channel: an installer that succeeds installs quietly" {
+  reset_state
+  write_tool_script mytool.installer.sh 0
+
+  run __script_channel__install mytool "$(@obj '.installer_path' "$FAKE_PROJ/plugins/tools/mytool.installer.sh")"
+  assert_success
+  assert_output "ran mytool.installer.sh"
+}
+
+@test "script channel: an installer that fails fails the install" {
+  reset_state
+  write_tool_script mytool.installer.sh 3
+
+  run __script_channel__install mytool "$(@obj '.installer_path' "$FAKE_PROJ/plugins/tools/mytool.installer.sh")"
+  assert_failure 3
+  assert_output "ran mytool.installer.sh"
+}
+
+@test "script channel: an uninstaller that succeeds uninstalls quietly" {
+  reset_state
+  write_tool_script mytool.uninstaller.sh 0
+
+  run __script_channel__uninstall mytool "$(@obj '.uninstaller_path' "$FAKE_PROJ/plugins/tools/mytool.uninstaller.sh")"
+  assert_success
+  assert_output "ran mytool.uninstaller.sh"
+}
+
+@test "script channel: an uninstaller that fails fails the uninstall" {
+  reset_state
+  write_tool_script mytool.uninstaller.sh 1
+
+  run __script_channel__uninstall mytool "$(@obj '.uninstaller_path' "$FAKE_PROJ/plugins/tools/mytool.uninstaller.sh")"
+  assert_failure
+}
+
 @test "register_channel: registers install and uninstall functions" {
   reset_state
 

@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 
 : <<'DOC'
-Channel plugin for installer scripts sourced from `plugins/tools`.
+Channel plugin for installer scripts sourced from `plugins/tools`. A
+script's exit status is the tool's: an installer that ends in a failing
+command fails the install, and `ops install` reports the tool as failed.
 
 Requirements:
   installer_path    path to the installer script
@@ -18,8 +20,10 @@ function __script_channel__install() {
   export SHELLOPS_TOOL_REQUIREMENTS="$requirements"
   # shellcheck disable=SC1090
   source "$script"
+  local status=$?
   unset SHELLOPS_TOOL_NAME
   unset SHELLOPS_TOOL_REQUIREMENTS
+  return "$status"
 }
 
 function __script_channel__uninstall() {
@@ -33,8 +37,10 @@ function __script_channel__uninstall() {
   export SHELLOPS_TOOL_REQUIREMENTS="$requirements"
   # shellcheck disable=SC1090
   source "$script"
+  local status=$?
   unset SHELLOPS_TOOL_NAME
   unset SHELLOPS_TOOL_REQUIREMENTS
+  return "$status"
 }
 
 register_channel \
