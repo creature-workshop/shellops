@@ -41,6 +41,31 @@ setup() {
   assert_failure
 }
 
+@test "assert_rustup_component: succeeds quietly when rustup lists the component" {
+  function rustup() { echo "llvm-tools-x86_64-unknown-linux-gnu"; }
+  export -f rustup
+
+  run rust_assert_rustup_component llvm-tools
+  assert_success
+  assert_output ""
+}
+
+@test "assert_rustup_component: fails with an ops.lock hint when missing" {
+  function rustup() { echo "clippy-x86_64-unknown-linux-gnu"; }
+  export -f rustup
+
+  run rust_assert_rustup_component llvm-tools
+  assert_failure
+  assert_output --partial "rustup component llvm-tools is not installed"
+  assert_output --partial "shell/ops install rustup"
+  assert_output --partial '"components"'
+}
+
+@test "assert_rustup_component: requires a component name" {
+  run rust_assert_rustup_component
+  assert_failure
+}
+
 @test "coverage_workspace: refuses to run when tarpaulin is missing" {
   function rust_assert_cargo_tool() { return 1; }
   function cargo() { echo "ran cargo $*"; }
