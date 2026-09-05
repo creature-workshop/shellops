@@ -1,15 +1,16 @@
 #!/bin/sh
 
-import "$SHELLOPS_DIR/lib/cargo/api.sh"
-import "$SHELLOPS_DIR/lib/self/api.sh"
+import \
+  "$SHELLOPS_DIR/lib/cargo/api.sh" \
+  "$SHELLOPS_DIR/lib/self/api.sh" \
+  "$SHELLOPS_DIR/lib/rust/tools.sh"
 
 : <<'DOC'
 Rust project automation API.
 
 Provides rustup setup helpers plus common Cargo checks used by CI jobs and
-repository scripts. Cargo tooling (tarpaulin, cargo-fuzz, cargo-audit) is
-pinned in ops.lock and provisioned by `ops install`; this API only asserts
-that it is present.
+repository scripts. Tool presence is asserted by lib/rust/tools.sh, imported
+here so a caller reaches it from this file.
 DOC
 
 : <<'DOC'
@@ -314,38 +315,6 @@ rust_fuzz_validate_positive_integer() {
 rust_audit() {
   rust_assert_cargo_tool cargo-audit || return 1
   cargo audit
-}
-
-: <<'DOC'
-Asserts that a cargo tool is available. Returns 1 with a hint pointing at the
-ops.lock entry that provisions it if it is missing.
-
-Cargo tools are pinned in ops.lock and installed by `ops install`, the same as
-every other tool in every other ecosystem. Building them on demand from inside
-an action puts an unrelated dependency tree on the critical path of the job
-that needs it, and hides the pin from the lockfile that is supposed to own it.
-
-  rust_assert_cargo_tool cargo-tarpaulin
-DOC
-rust_assert_cargo_tool() {
-  __rust_assert_cargo_tool__crate="${1:?usage: rust_assert_cargo_tool <crate>}"
-
-  if command -v "$__rust_assert_cargo_tool__crate" >/dev/null 2>&1; then
-    return 0
-  fi
-
-  error "$__rust_assert_cargo_tool__crate is not installed"
-  hint "Provision it with: shell/ops install $__rust_assert_cargo_tool__crate"
-  hint ""
-  hint "To pin your own version, add it to your ops.lock:"
-  hint ""
-  hint '  "cargo-binstall": {'
-  hint "    \"$__rust_assert_cargo_tool__crate\": {"
-  hint '      "version": "<version>",'
-  hint '      "args": "--disable-strategies compile"'
-  hint '    }'
-  hint '  }'
-  return 1
 }
 
 : <<'DOC'
