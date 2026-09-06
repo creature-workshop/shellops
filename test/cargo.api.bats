@@ -907,6 +907,7 @@ setup_dual_publish() {
   __CARGO_PUBLISH_NO_VERIFY=""
   __CARGO_PUBLISH_DRY_RUN=""
   __CARGO_PUBLISH_MANIFEST=""
+  unset CARGO_REGISTRIES_INTERNAL_TOKEN CARGO_REGISTRY_TOKEN 2>/dev/null || true
 
   function cargo_workspace_root() { echo "$TEST_TMPDIR/workspace"; }
   function tar() { echo "TAR_CALLED"; }
@@ -916,14 +917,54 @@ setup_dual_publish() {
   }
 }
 
-@test "dual_publish: skips when token is missing" {
+@test "dual_publish: fails when neither token is set" {
   setup_dual_publish
-  unset CARGO_REGISTRIES_INTERNAL_TOKEN 2>/dev/null || true
+
+  run __cargo__dual_publish "1.0.0-beta.1"
+  assert_failure
+  assert_output --partial "cannot publish"
+  assert_output --partial "CARGO_REGISTRIES_INTERNAL_TOKEN"
+  assert_output --partial "CARGO_REGISTRY_TOKEN"
+  refute_output --partial "PUBLISH:"
+}
+
+@test "dual_publish: reaches crates.io with only CARGO_REGISTRY_TOKEN" {
+  setup_dual_publish
+  export CARGO_REGISTRY_TOKEN="fake-crates-token"
+
+  run __cargo__dual_publish "1.0.0-beta.1"
+  assert_success
+  assert_output --partial "CARGO_REGISTRIES_INTERNAL_TOKEN is not set"
+  refute_output --partial "TAR_CALLED"
+  refute_output --partial "PUBLISH:REGISTRY=internal"
+  assert_output --partial "PUBLISH:REGISTRY=crates-io,NO_VERIFY=,MANIFEST="
+
+  unset CARGO_REGISTRY_TOKEN
+}
+
+@test "dual_publish: only CARGO_REGISTRY_TOKEN and a version below the gate publishes nothing" {
+  setup_dual_publish
+  export CARGO_REGISTRY_TOKEN="fake-crates-token"
 
   run __cargo__dual_publish "1.0.0-dev.5"
   assert_success
-  assert_output --partial "cannot publish"
-  assert_output --partial "CARGO_REGISTRIES_INTERNAL_TOKEN"
+  assert_output --partial "not publishing to crates.io"
+  refute_output --partial "PUBLISH:"
+
+  unset CARGO_REGISTRY_TOKEN
+}
+
+@test "dual_publish: internal token alone skips crates.io with a warning" {
+  setup_dual_publish
+  export CARGO_REGISTRIES_INTERNAL_TOKEN="fake-token"
+
+  run __cargo__dual_publish "1.0.0"
+  assert_success
+  assert_output --partial "PUBLISH:REGISTRY=internal,NO_VERIFY=--no-verify,MANIFEST="
+  assert_output --partial "CARGO_REGISTRY_TOKEN is not set"
+  refute_output --partial "crates-io"
+
+  unset CARGO_REGISTRIES_INTERNAL_TOKEN
 }
 
 @test "dual_publish: phase 1 creates sandbox and injects registry" {
@@ -976,6 +1017,7 @@ setup_dual_publish() {
 @test "dual_publish: phase 2 fires when version meets gate" {
   setup_dual_publish
   export CARGO_REGISTRIES_INTERNAL_TOKEN="fake-token"
+  export CARGO_REGISTRY_TOKEN="fake-crates-token"
 
   run __cargo__dual_publish "1.0.0-beta.1"
   assert_success
@@ -983,12 +1025,13 @@ setup_dual_publish() {
   assert_output --partial "also publishing to crates.io"
   assert_output --partial "PUBLISH:REGISTRY=crates-io,NO_VERIFY=,MANIFEST="
 
-  unset CARGO_REGISTRIES_INTERNAL_TOKEN
+  unset CARGO_REGISTRIES_INTERNAL_TOKEN CARGO_REGISTRY_TOKEN
 }
 
 @test "dual_publish: phase 2 restores original manifest" {
   setup_dual_publish
   export CARGO_REGISTRIES_INTERNAL_TOKEN="fake-token"
+  export CARGO_REGISTRY_TOKEN="fake-crates-token"
 
   run __cargo__dual_publish "1.0.0-beta.1"
   assert_success
@@ -997,19 +1040,20 @@ setup_dual_publish() {
   last_publish="$(echo "$output" | grep "^PUBLISH:" | tail -1)"
   [[ "$last_publish" != *"/tmp/"* ]]
 
-  unset CARGO_REGISTRIES_INTERNAL_TOKEN
+  unset CARGO_REGISTRIES_INTERNAL_TOKEN CARGO_REGISTRY_TOKEN
 }
 
 @test "dual_publish: stable version fires both phases" {
   setup_dual_publish
   export CARGO_REGISTRIES_INTERNAL_TOKEN="fake-token"
+  export CARGO_REGISTRY_TOKEN="fake-crates-token"
 
   run __cargo__dual_publish "1.0.0"
   assert_success
   assert_output --partial "PUBLISH:REGISTRY=internal,NO_VERIFY=--no-verify,MANIFEST="
   assert_output --partial "PUBLISH:REGISTRY=crates-io,NO_VERIFY=,MANIFEST="
 
-  unset CARGO_REGISTRIES_INTERNAL_TOKEN
+  unset CARGO_REGISTRIES_INTERNAL_TOKEN CARGO_REGISTRY_TOKEN
 }
 
 @test "dual_publish: respects custom internal registry name" {
@@ -1031,13 +1075,13 @@ setup_dual_publish() {
   unset CARGO_REGISTRIES_FORGEJO_TOKEN 2>/dev/null || true
 
   run __cargo__dual_publish "1.0.0-dev.1"
-  assert_success
+  assert_failure
   assert_output --partial "CARGO_REGISTRIES_FORGEJO_TOKEN"
 
   # wrong token var should not satisfy it
   export CARGO_REGISTRIES_INTERNAL_TOKEN="fake-token"
   run __cargo__dual_publish "1.0.0-dev.1"
-  assert_success
+  assert_failure
   assert_output --partial "cannot publish"
   unset CARGO_REGISTRIES_INTERNAL_TOKEN
 }
