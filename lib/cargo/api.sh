@@ -606,8 +606,9 @@ remain idempotent.
 
 When --confidence-gate is set, every version is published to
 --internal-registry first from a sandbox copy (with --no-verify, since the
-verify step would otherwise resolve internal deps from crates.io). Versions
-at or above the gate are then also published to crates.io with full
+verify step would otherwise resolve internal deps from crates.io), provided
+CARGO_REGISTRIES_<REGISTRY>_TOKEN is set. Versions at or above the gate are
+then also published to crates.io with full
 verification. Cargo handles dependency ordering, batching, and index waits.
 
 Without --confidence-gate, publishes go to --registry (or the default).
@@ -651,45 +652,109 @@ cargo_workspace_publish() {
     __CARGO_PUBLISH_EXCLUDE_ARGS __CARGO_PUBLISH_PENDING
 }
 
-__cargo__dual_publish() {
-  __cargo__dual_pub__version="$1"
+: <<'DOC'
+Prints the name of the variable that carries the internal registry's token:
+CARGO_REGISTRIES_<REGISTRY>_TOKEN, with the registry name upper-cased.
 
-  __cargo__dual_pub__registry_upper="$(printf '%s' "$__CARGO_PUBLISH_INTERNAL_REGISTRY" | tr '[:lower:]' '[:upper:]')"
-  __cargo__dual_pub__token_var="CARGO_REGISTRIES_${__cargo__dual_pub__registry_upper}_TOKEN"
-  eval "__cargo__dual_pub__token_value=\"\${${__cargo__dual_pub__token_var}:-}\""
-  if [ -z "$__cargo__dual_pub__token_value" ]; then
-    warn "${__cargo__dual_pub__token_var} is not set — cannot publish to ${__CARGO_PUBLISH_INTERNAL_REGISTRY} registry, skipping"
-    return 0
-  fi
+  __cargo__internal_registry_token_var  ->  CARGO_REGISTRIES_INTERNAL_TOKEN
+DOC
+__cargo__internal_registry_token_var() {
+  __cargo__internal_token_var__upper="$(printf '%s' "$__CARGO_PUBLISH_INTERNAL_REGISTRY" | tr '[:lower:]' '[:upper:]')"
+  printf 'CARGO_REGISTRIES_%s_TOKEN\n' "$__cargo__internal_token_var__upper"
+}
 
-  __cargo__dual_pub__workspace_root="$(cargo_workspace_root "$__CARGO_PUBLISH_MANIFEST")"
+: <<'DOC'
+Prints the internal registry's token, or nothing when its variable is unset.
+DOC
+__cargo__internal_registry_token() {
+  __cargo__internal_token__var="$(__cargo__internal_registry_token_var)"
+  eval "printf '%s\n' \"\${${__cargo__internal_token__var}:-}\""
+}
 
-  __cargo__dual_pub__tmpdir="$(mktemp -d)"
-  trap 'rm -rf "$__cargo__dual_pub__tmpdir"' EXIT
+: <<'DOC'
+Publishes every pending workspace member to the internal registry from a
+sandbox copy of the workspace whose path dependencies name that registry,
+with --no-verify since verification would resolve them from crates.io.
+
+args:
+  $1  The version being published
+DOC
+__cargo__publish_to_internal() {
+  __cargo__publish_internal__version="$1"
+  __cargo__publish_internal__workspace_root="$(cargo_workspace_root "$__CARGO_PUBLISH_MANIFEST")"
+
+  __cargo__publish_internal__tmpdir="$(mktemp -d)"
+  trap 'rm -rf "$__cargo__publish_internal__tmpdir"' EXIT
 
   log "Creating sandbox copy for internal publish..."
-  tar -C "$__cargo__dual_pub__workspace_root" --exclude=target --exclude=.git -cf - . | tar -C "$__cargo__dual_pub__tmpdir" -xf -
+  tar -C "$__cargo__publish_internal__workspace_root" --exclude=target --exclude=.git -cf - . | tar -C "$__cargo__publish_internal__tmpdir" -xf -
 
-  __cargo__dual_pub__tmp_manifest="$__cargo__dual_pub__tmpdir/$CARGO_MANIFEST_FILE"
-  cargo_workspace_inject_dep_registry "$__CARGO_PUBLISH_INTERNAL_REGISTRY" "$__cargo__dual_pub__tmp_manifest"
+  __cargo__publish_internal__tmp_manifest="$__cargo__publish_internal__tmpdir/$CARGO_MANIFEST_FILE"
+  cargo_workspace_inject_dep_registry "$__CARGO_PUBLISH_INTERNAL_REGISTRY" "$__cargo__publish_internal__tmp_manifest"
 
   log "Publishing to ${__CARGO_PUBLISH_INTERNAL_REGISTRY} registry..."
   __CARGO_PUBLISH_REGISTRY="$__CARGO_PUBLISH_INTERNAL_REGISTRY"
   __CARGO_PUBLISH_NO_VERIFY="--no-verify"
-  __cargo__dual_pub__saved_manifest="$__CARGO_PUBLISH_MANIFEST"
-  __CARGO_PUBLISH_MANIFEST="$__cargo__dual_pub__tmp_manifest"
-  __cargo__run_workspace_publish "$__cargo__dual_pub__version"
+  __cargo__publish_internal__saved_manifest="$__CARGO_PUBLISH_MANIFEST"
+  __CARGO_PUBLISH_MANIFEST="$__cargo__publish_internal__tmp_manifest"
+  __cargo__run_workspace_publish "$__cargo__publish_internal__version"
 
-  rm -rf "$__cargo__dual_pub__tmpdir"
+  rm -rf "$__cargo__publish_internal__tmpdir"
   trap - EXIT
-  __CARGO_PUBLISH_MANIFEST="$__cargo__dual_pub__saved_manifest"
+  __CARGO_PUBLISH_MANIFEST="$__cargo__publish_internal__saved_manifest"
+}
 
-  if version_meets_confidence "$__cargo__dual_pub__version" "$__CARGO_PUBLISH_CONFIDENCE_GATE"; then
-    log "Version $__cargo__dual_pub__version meets ${__CARGO_PUBLISH_CONFIDENCE_GATE} confidence — also publishing to crates.io"
-    __CARGO_PUBLISH_REGISTRY="crates-io"
-    __CARGO_PUBLISH_NO_VERIFY=""
-    __cargo__run_workspace_publish "$__cargo__dual_pub__version"
+: <<'DOC'
+Publishes every pending workspace member to crates.io with full verification.
+
+args:
+  $1  The version being published
+DOC
+__cargo__publish_to_crates_io() {
+  __CARGO_PUBLISH_REGISTRY="crates-io"
+  __CARGO_PUBLISH_NO_VERIFY=""
+  __cargo__run_workspace_publish "$1"
+}
+
+: <<'DOC'
+Publishes to the internal registry when its token is present, then to
+crates.io when the version's channel reaches the confidence gate and
+CARGO_REGISTRY_TOKEN is present. Each registry is decided on its own: one
+whose token is missing is skipped with a warning, so a repo with no internal
+registry still reaches crates.io. Fails only when neither token is set, since
+then nothing it was asked for can happen.
+
+args:
+  $1  The version being published
+DOC
+__cargo__dual_publish() {
+  __cargo__dual_pub__version="$1"
+  __cargo__dual_pub__internal_token_var="$(__cargo__internal_registry_token_var)"
+  __cargo__dual_pub__internal_token="$(__cargo__internal_registry_token)"
+
+  if [ -z "$__cargo__dual_pub__internal_token" ] && [ -z "${CARGO_REGISTRY_TOKEN:-}" ]; then
+    error "Neither ${__cargo__dual_pub__internal_token_var} nor CARGO_REGISTRY_TOKEN is set — cannot publish anywhere"
+    return 1
   fi
+
+  if [ -n "$__cargo__dual_pub__internal_token" ]; then
+    __cargo__publish_to_internal "$__cargo__dual_pub__version"
+  else
+    warn "${__cargo__dual_pub__internal_token_var} is not set — skipping the ${__CARGO_PUBLISH_INTERNAL_REGISTRY} registry"
+  fi
+
+  if ! version_meets_confidence "$__cargo__dual_pub__version" "$__CARGO_PUBLISH_CONFIDENCE_GATE"; then
+    log "Version $__cargo__dual_pub__version is below ${__CARGO_PUBLISH_CONFIDENCE_GATE} confidence — not publishing to crates.io"
+    return 0
+  fi
+
+  if [ -z "${CARGO_REGISTRY_TOKEN:-}" ]; then
+    warn "CARGO_REGISTRY_TOKEN is not set — skipping crates.io for $__cargo__dual_pub__version"
+    return 0
+  fi
+
+  log "Version $__cargo__dual_pub__version meets ${__CARGO_PUBLISH_CONFIDENCE_GATE} confidence — also publishing to crates.io"
+  __cargo__publish_to_crates_io "$__cargo__dual_pub__version"
 }
 
 __cargo__collect_publish_excludes() {
