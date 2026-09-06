@@ -45,9 +45,8 @@ include:
         - .rustup
     - key:
         files:
-          - engine/Cargo.lock
           - engine/lowering/fuzz/Cargo.toml
-        prefix: rust-fuzz
+        prefix: rust-fuzz-lowering
       paths:
         - .cargo/registry
         - .cargo/git
