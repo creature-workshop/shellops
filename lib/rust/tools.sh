@@ -1,16 +1,18 @@
 #!/bin/sh
 
-import "$SHELLOPS_DIR/lib/log/api.sh"
+import \
+  "$SHELLOPS_DIR/lib/log/api.sh" \
+  "$SHELLOPS_DIR/lib/self/assert.sh" \
+  "$SHELLOPS_DIR/lib/structs/api.sh"
 
 : <<'DOC'
 Asserting that provisioned Rust tooling is present.
 
 Cargo tools and rustup components are pinned in ops.lock and installed by
-`ops install`, the same as every other tool in every other ecosystem. Building
-them on demand from inside an action puts an unrelated dependency tree on the
-critical path of the job that needs it, and hides the pin from the lockfile that
-is supposed to own it. So the functions here only assert, and every failure
-names the ops.lock entry that provisions the missing piece.
+`ops install` (lib/self/assert.sh owns the assert-don't-build rationale).
+rust_assert_rustup_component keeps its own hint block: it suggests editing the
+components array inside the existing rustup entry, not adding a whole entry,
+which is a shape self_hint_lock_entry does not render.
 DOC
 
 : <<'DOC'
@@ -22,22 +24,10 @@ DOC
 rust_assert_cargo_tool() {
   __rust_assert_cargo_tool__crate="${1:?usage: rust_assert_cargo_tool <crate>}"
 
-  if command -v "$__rust_assert_cargo_tool__crate" >/dev/null 2>&1; then
-    return 0
-  fi
-
-  error "$__rust_assert_cargo_tool__crate is not installed"
-  hint "Provision it with: shell/ops install $__rust_assert_cargo_tool__crate"
-  hint ""
-  hint "To pin your own version, add it to your ops.lock:"
-  hint ""
-  hint '  "cargo-binstall": {'
-  hint "    \"$__rust_assert_cargo_tool__crate\": {"
-  hint '      "version": "<version>",'
-  hint '      "args": "--disable-strategies compile"'
-  hint '    }'
-  hint '  }'
-  return 1
+  self_assert_tool \
+    "$__rust_assert_cargo_tool__crate" \
+    cargo-binstall \
+    "$(@obj '.version' '<version>' '.args' '--disable-strategies compile')"
 }
 
 : <<'DOC'

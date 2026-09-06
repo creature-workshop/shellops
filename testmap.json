@@ -266,7 +266,8 @@
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/self.api.bats"
+              "test/self.api.bats",
+              "test/self.assert.bats"
             ]
           }
         },
