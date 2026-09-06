@@ -71,6 +71,15 @@
             ]
           }
         },
+        "coverage": {
+          "source": "lib/coverage",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/coverage.api.bats"
+            ]
+          }
+        },
         "deployment": {
           "source": "lib/deployment",
           "full_suite": false,

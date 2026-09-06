@@ -105,3 +105,80 @@ noschema_suite_defaults() { echo '{"runner":"noschema"}'; }
   assert_failure
   assert_output --partial "no adapter registered"
 }
+
+# A coverage-measuring adapter: the whole contract plus the optional
+# coverage_summary role.
+measured_run_selected() { :; }
+measured_run_all() { :; }
+measured_suite_schema() { echo '{"properties":{"runner":{"const":"measured"}},"additionalProperties":false}'; }
+measured_suite_defaults() { echo '{"runner":"measured"}'; }
+measured_coverage_summary() { echo "summary for $(@get "$1" '.suite')"; }
+
+@test "coverage_summary: dispatches to the runner's optional role with the suite config" {
+  testing_register_adapter measured
+
+  run testing_coverage_summary measured "$(@obj '.runner' measured '.suite' unit)"
+  assert_success
+  assert_output "summary for unit"
+}
+
+@test "coverage_summary: fails for a runner that measures no coverage" {
+  testing_register_adapter demo
+
+  run testing_coverage_summary demo "$(@obj '.runner' demo)"
+  assert_failure
+  assert_output --partial "measures no coverage"
+}
+
+@test "coverage_summary: fails for an unregistered runner" {
+  run testing_coverage_summary ghost "$(@obj)"
+  assert_failure
+}
+
+@test "effective_suites: records each suite's name and runner on its config" {
+  testing_register_adapter demo
+
+  effective="$(testing_effective_suites "$(@obj '.unit' "$(@obj '.runner' demo)")")"
+  assert_equal "$(@get "$effective" '.unit.suite')" "unit"
+  assert_equal "$(@get "$effective" '.unit.runner')" "demo"
+}
+
+# An adapter whose coverage_summary role fails, so the dispatch's status
+# passthrough can be asserted.
+failing_run_selected() { :; }
+failing_run_all() { :; }
+failing_suite_schema() { echo '{"properties":{"runner":{"const":"failing"}},"additionalProperties":false}'; }
+failing_suite_defaults() { echo '{"runner":"failing"}'; }
+failing_coverage_summary() { echo "no report"; return 1; }
+
+@test "coverage_summary: a failing role fails the dispatch and keeps its output" {
+  testing_register_adapter failing
+
+  run testing_coverage_summary failing "$(@obj '.runner' failing)"
+  assert_failure
+  assert_output "no report"
+}
+
+@test "effective_suites: a suite naming no runner takes its key as runner and suite" {
+  testing_register_adapter demo
+
+  effective="$(testing_effective_suites "$(@obj '.demo' "$(@obj)")")"
+  assert_equal "$(@get "$effective" '.demo.runner')" "demo"
+  assert_equal "$(@get "$effective" '.demo.suite')" "demo"
+}
+
+@test "effective_suites: manifest overrides survive and the suite name is stamped" {
+  testing_register_adapter demo
+
+  effective="$(testing_effective_suites "$(@obj '.unit' "$(@obj '.runner' demo '.root' custom)")")"
+  assert_equal "$(@get "$effective" '.unit.root')" "custom"
+  assert_equal "$(@get "$effective" '.unit.suite')" "unit"
+}
+
+@test "effective_suites: two suites on one runner keep their own names" {
+  testing_register_adapter demo
+
+  effective="$(testing_effective_suites "$(@obj '.fast' "$(@obj '.runner' demo)" '.slow' "$(@obj '.runner' demo)")")"
+  assert_equal "$(@get "$effective" '.fast.suite')" "fast"
+  assert_equal "$(@get "$effective" '.slow.suite')" "slow"
+}

@@ -35,12 +35,15 @@ layout it needs from it (e.g. cargo's workspace manifest path) or ignores it
                                metadata (cargo's package walk), keyed by area
                                via testing_files_by_area. sibling/filename are
                                resolver-owned
+  <X>_coverage_summary         (optional) print the suite's last run as the
+                               normalized report lib/coverage/api.sh gates on;
+                               only instrumenting runners define it
 
 A runner is authored as a @runner.<X> structural-contract plugin, in
-lib/testing/frameworks/<X>/<X>.runner.op.sh, whose inner roles -- @run_selected,
-@run_all, @suite_schema, @suite_defaults, @strategies, @discover -- the
-interpreter desugars into the flat <X>_<role> functions above. An author writes
-the inner spelling; the adapter only ever calls the flat one.
+lib/testing/frameworks/<X>/<X>.runner.op.sh, whose inner roles (@run_selected,
+@run_all, @suite_schema, @suite_defaults, @strategies, @discover, @discover_all,
+@coverage_summary) the interpreter desugars into the flat <X>_<role> functions
+above. An author writes the inner spelling; the adapter only calls the flat one.
 
 The two schema members make every runner a self-describing plugin: it owns its
 layout DEFAULTS (suite_defaults), and the manifest-facing OVERRIDE surface plus
@@ -127,6 +130,27 @@ testing_run() {
   else
     "${__testing_run__id}_run_selected" "$__testing_run__config" "$@"
   fi
+}
+
+:<<'DOC'
+Prints a runner's coverage report for the suite's last run, normalized to the
+shape lib/coverage/api.sh gates on, by invoking its optional coverage_summary
+role. Fails (returns 1) when the id is not registered or the runner measures no
+coverage.
+
+Usage: testing_coverage_summary "<id>" "<suite_cfg>"
+DOC
+testing_coverage_summary() {
+  if ! testing_adapter_registered "$1"; then
+    error "testing_coverage_summary: no adapter registered for '$1'"
+    return 1
+  fi
+  if ! command -v "${1}_coverage_summary" >/dev/null 2>&1; then
+    error "testing_coverage_summary: runner '$1' measures no coverage (no ${1}_coverage_summary role)"
+    return 1
+  fi
+
+  "${1}_coverage_summary" "$2"
 }
 
 :<<'DOC'
@@ -293,8 +317,8 @@ __testing_adapter__merge_effective() {
     "$__testing_adapter__merge_effective__suite")"
   __testing_adapter__merge_effective__cfg="$(@set \
     "$__testing_adapter__merge_effective__cfg" \
-    '.runner' \
-    "$__testing_adapter__merge_effective__runner")"
+    '.runner' "$__testing_adapter__merge_effective__runner" \
+    '.suite' "$__testing_adapter__merge_effective__suite")"
   __testing_adapter__merge_effective__defaults="$(testing_suite_defaults \
     "$__testing_adapter__merge_effective__runner")"
 
