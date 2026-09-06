@@ -1,0 +1,409 @@
+#!/bin/sh
+
+: <<'DOC'
+The frame driver: chromedriver_frame takes the frames an options struct
+describes, one PNG per state, in Chrome on the GPU. What every page shares
+is here: Chrome on the card with vsync off, the software-renderer refusal,
+settle-then-shoot, and deadlines that say what the page was doing when they
+ran out. What is the page's own arrives in the options as JavaScript the
+caller wrote, run in the page: how it is put in a state (.state, a function
+of one .at value), how it says it is ready (.ready, a regex the text of
+.ready_in has to match), and what a rate counts (.count, a function handed
+a tick to call per unit).
+
+The options are the struct `action browser frame` builds from its flags;
+its usage names every field.
+DOC
+
+__chromedriver_frame__SOFTWARE_RENDERERS='swiftshader|llvmpipe|softpipe|software'
+
+__chromedriver_frame__DEFAULT_COUNT='tick => {
+  const loop = () => { tick(); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+}'
+
+__chromedriver_frame__RENDERER_SCRIPT='const gl = document.createElement("canvas").getContext("webgl2");
+if (!gl) { return null; }
+const info = gl.getExtension("WEBGL_debug_renderer_info");
+return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);'
+
+__chromedriver_frame__WAIT_FOR_SCRIPT='const [selector, done] = arguments;
+const look = () => { if (document.querySelector(selector)) { done(true); } else { setTimeout(look, 100); } };
+look();'
+
+__chromedriver_frame__READY_SCRIPT='const [selector, pattern, done] = arguments;
+const ready = () => new RegExp(pattern).test(document.querySelector(selector)?.textContent ?? "");
+const look = () => { if (ready()) { done(true); } else { setTimeout(look, 100); } };
+look();'
+
+__chromedriver_frame__READOUT_SCRIPT='const [selector] = arguments;
+return (document.querySelector(selector)?.textContent ?? "").replace(/\s+/g, " ").trim();'
+
+__chromedriver_frame__HIDE_SCRIPT='const [selector] = arguments;
+document.querySelectorAll(selector).forEach((element) => { element.style.display = "none"; });'
+
+__chromedriver_frame__RATE_SCRIPT='const [seconds, done] = arguments;
+const from = window.__frame_ticks;
+const startedAt = performance.now();
+setTimeout(() => { done((window.__frame_ticks - from) / ((performance.now() - startedAt) / 1000)); }, seconds * 1000);'
+
+: <<'DOC'
+Takes the frames the options describe and prints one report line per
+frame: the state, the file, and the rate when one was asked for. Fails
+before launching anything when chromedriver or Chrome is missing, and
+stops the browser however the run ends.
+
+  chromedriver_frame "$(@obj '.url' 'http://localhost:3000' '.chrome' /usr/bin/google-chrome ...)"
+DOC
+chromedriver_frame() {
+  __chromedriver_frame__options="${1:?usage: chromedriver_frame <options>}"
+
+  chromedriver_assert "$(@get "$__chromedriver_frame__options" '.chrome')" || return 1
+  mkdir -p "$(@get "$__chromedriver_frame__options" '.out_dir')"
+
+  __chromedriver_frame__session="$(chromedriver_start \
+    "$(__chromedriver_frame__capabilities "$__chromedriver_frame__options")"
+  )" || return 1
+
+  # Judged in an if so a failed run reaches the stop under errexit too.
+  if __chromedriver_frame__run "$__chromedriver_frame__session" "$__chromedriver_frame__options"; then
+    __chromedriver_frame__status=0
+  else
+    __chromedriver_frame__status=$?
+  fi
+  chromedriver_stop "$__chromedriver_frame__session"
+  return "$__chromedriver_frame__status"
+}
+
+__chromedriver_frame__run() {
+  __chromedriver_frame__prepare "$1" "$2" \
+    && __chromedriver_frame__open "$1" "$2" \
+    && __chromedriver_frame__shoot_all "$1" "$2"
+}
+
+: <<'DOC'
+Prints the capabilities that launch the options' Chrome headless on the
+card: the ANGLE backend the options name, the GPU blocklist ignored, vsync
+and the frame-rate limit off so a rate reports throughput, and no
+scrollbars in the picture.
+DOC
+__chromedriver_frame__capabilities() {
+  chromedriver_capabilities \
+    "$(@get "$1" '.chrome')" \
+    "$(@arr \
+      '--headless=new' \
+      '--hide-scrollbars' \
+      "--use-angle=$(@get "$1" '.angle')" \
+      '--ignore-gpu-blocklist' \
+      '--enable-gpu-rasterization' \
+      '--disable-gpu-vsync' \
+      '--disable-frame-rate-limit' \
+      "--window-size=$(@get "$1" '.width'),$(@get "$1" '.height')"
+    )"
+}
+
+: <<'DOC'
+Sets the viewport before the page loads, since resizing later would start
+the page over, and installs the tick counter ahead of the page's own
+scripts when a rate is asked for.
+DOC
+__chromedriver_frame__prepare() {
+  chromedriver_cdp "$1" Emulation.setDeviceMetricsOverride "$(@obj \
+    '.width' "$(@get "$2" '.width')" \
+    '.height' "$(@get "$2" '.height')" \
+    '.deviceScaleFactor' 1 \
+    '.mobile' "$(@false)"
+  )" >/dev/null || return 1
+
+  if [ "$(__chromedriver_frame__wants_rate "$2")" = false ]; then
+    return 0
+  fi
+
+  chromedriver_cdp "$1" Page.addScriptToEvaluateOnNewDocument "$(@obj \
+    '.source' "$(@wrap "$(__chromedriver_frame__count_preamble "$(@get "$2" '.count' '')")")"
+  )" >/dev/null
+}
+
+: <<'DOC'
+Prints true when the options ask for a rate at each state.
+DOC
+__chromedriver_frame__wants_rate() {
+  @succeeds [ "$(awk -v rate="$(@get "$1" '.rate')" 'BEGIN { print (rate > 0) }')" = 1 ]
+}
+
+: <<'DOC'
+Prints the script that counts ticks from before the page's scripts run:
+the count function the options carry, or one tick per animation frame,
+handed a tick that bumps window.__frame_ticks.
+
+  __chromedriver_frame__count_preamble 'tick => setInterval(tick, 10)'
+DOC
+__chromedriver_frame__count_preamble() {
+  __chromedriver_frame__count_preamble__count="$1"
+  @defined "$__chromedriver_frame__count_preamble__count" \
+    || __chromedriver_frame__count_preamble__count="$__chromedriver_frame__DEFAULT_COUNT"
+
+  printf 'window.__frame_ticks = 0;\n(%s)(() => { window.__frame_ticks += 1; });\n' \
+    "$__chromedriver_frame__count_preamble__count"
+}
+
+: <<'DOC'
+Loads the page and judges it: the element waited for is there, the
+renderer is hardware unless a software one is allowed, the readout says
+ready, and whatever is to be hidden is hidden.
+DOC
+__chromedriver_frame__open() {
+  chromedriver_navigate "$1" "$(@get "$2" '.url')" || return 1
+  __chromedriver_frame__wait_for "$1" "$2" || return 1
+  __chromedriver_frame__judge_renderer "$1" "$2" || return 1
+  __chromedriver_frame__await_ready "$1" "$2" || return 1
+  __chromedriver_frame__hide "$1" "$2"
+}
+
+__chromedriver_frame__wait_for() {
+  __chromedriver_frame__wait_for__selector="$(@get "$2" '.wait_for' '')"
+  @defined "$__chromedriver_frame__wait_for__selector" || return 0
+  __chromedriver_frame__wait_for__seconds="$(@get "$2" '.ready_seconds')"
+
+  chromedriver_execute_async "$1" \
+    "$__chromedriver_frame__WAIT_FOR_SCRIPT" \
+    "$(@arr "$(@wrap "$__chromedriver_frame__wait_for__selector")")" \
+    "$__chromedriver_frame__wait_for__seconds" \
+    >/dev/null 2>&1 && return 0
+
+  error "no $__chromedriver_frame__wait_for__selector on the page within ${__chromedriver_frame__wait_for__seconds}s"
+  return 1
+}
+
+: <<'DOC'
+Reports the WebGL2 renderer Chrome settled on and refuses a software one
+unless the options allow it. Both ways this can go wrong are silent: no
+WebGL2 leaves a canvas blank, and a software renderer fills it with
+something that is not what a visitor sees, slowly.
+DOC
+__chromedriver_frame__judge_renderer() {
+  __chromedriver_frame__judge_renderer__renderer="$(chromedriver_execute "$1" "$__chromedriver_frame__RENDERER_SCRIPT")" || return 1
+
+  if ! @defined "$__chromedriver_frame__judge_renderer__renderer"; then
+    error "no WebGL2 in this Chrome; try another --angle backend"
+    return 1
+  fi
+
+  if @is_false "$(__chromedriver_frame__is_software "$__chromedriver_frame__judge_renderer__renderer")"; then
+    info "renderer: $__chromedriver_frame__judge_renderer__renderer"
+    return 0
+  fi
+
+  if @is_true "$(@get "$2" '.allow_software')"; then
+    warn "renderer: $__chromedriver_frame__judge_renderer__renderer (software; the picture is layout, not what a visitor sees)"
+    return 0
+  fi
+
+  error "software renderer ($__chromedriver_frame__judge_renderer__renderer); frames and timings would be meaningless. --allow-software accepts it"
+  return 1
+}
+
+: <<'DOC'
+Prints true when a renderer string names a software rasterizer.
+
+  __chromedriver_frame__is_software 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)))'  ->  true
+  __chromedriver_frame__is_software 'ANGLE (NVIDIA, Vulkan 1.3 (NVIDIA GeForce RTX 4090))'         ->  false
+DOC
+__chromedriver_frame__is_software() {
+  if printf '%s' "$1" | grep -qiE "$__chromedriver_frame__SOFTWARE_RENDERERS"; then
+    @true
+  else
+    @false
+  fi
+}
+
+: <<'DOC'
+Waits for the readout to match the ready regex, for as long as the options
+allow. Past that, fails quoting what the readout said instead: how long a
+page takes to be ready is its own business, and the readout says whether
+it was getting there.
+DOC
+__chromedriver_frame__await_ready() {
+  __chromedriver_frame__await_ready__pattern="$(@get "$2" '.ready' '')"
+  @defined "$__chromedriver_frame__await_ready__pattern" || return 0
+  __chromedriver_frame__await_ready__selector="$(@get "$2" '.ready_in')"
+  __chromedriver_frame__await_ready__seconds="$(@get "$2" '.ready_seconds')"
+
+  chromedriver_execute_async "$1" \
+    "$__chromedriver_frame__READY_SCRIPT" \
+    "$(@arr \
+      "$(@wrap "$__chromedriver_frame__await_ready__selector")" \
+      "$(@wrap "$__chromedriver_frame__await_ready__pattern")"
+    )" \
+    "$__chromedriver_frame__await_ready__seconds" \
+    >/dev/null 2>&1 && return 0
+
+  __chromedriver_frame__await_ready__readout="$(__chromedriver_frame__readout "$1" "$__chromedriver_frame__await_ready__selector")"
+  error "the page was not ready in ${__chromedriver_frame__await_ready__seconds}s ($__chromedriver_frame__await_ready__selector: $__chromedriver_frame__await_ready__readout); raise --ready-seconds, or take this as the finding"
+  return 1
+}
+
+: <<'DOC'
+Prints the text of the readout element on one line.
+DOC
+__chromedriver_frame__readout() {
+  __chromedriver_frame__readout__text="$(chromedriver_execute "$1" \
+    "$__chromedriver_frame__READOUT_SCRIPT" \
+    "$(@arr "$(@wrap "$2")")" \
+    2>/dev/null
+  )" || return 0
+  printf '%s\n' "$__chromedriver_frame__readout__text"
+}
+
+__chromedriver_frame__hide() {
+  __chromedriver_frame__hide__selector="$(@get "$2" '.hide' '')"
+  @defined "$__chromedriver_frame__hide__selector" || return 0
+
+  chromedriver_execute "$1" \
+    "$__chromedriver_frame__HIDE_SCRIPT" \
+    "$(@arr "$(@wrap "$__chromedriver_frame__hide__selector")")" \
+    >/dev/null
+}
+
+: <<'DOC'
+Takes one frame per .at value, or one of the page as loaded when there
+are none.
+DOC
+__chromedriver_frame__shoot_all() {
+  __chromedriver_frame__shoot_all__states="$(@get "$2" '.at')"
+
+  if [ "$(@len "$__chromedriver_frame__shoot_all__states")" -eq 0 ]; then
+    __chromedriver_frame__shoot "$1" "$2" ""
+    return $?
+  fi
+
+  @foreach __chromedriver_frame__shoot_at "$__chromedriver_frame__shoot_all__states" "$1" "$2"
+}
+
+__chromedriver_frame__shoot_at() {
+  __chromedriver_frame__shoot "$2" "$3" "$(@unwrap "$1")"
+}
+
+: <<'DOC'
+Puts the page in the state <at> names (none when empty), lets it settle,
+counts the rate when one is asked for, writes the frame, and prints the
+report line.
+
+args:
+  $1  The session
+  $2  The options
+  $3  The --at value handed to the state function, or empty for none
+DOC
+__chromedriver_frame__shoot() {
+  __chromedriver_frame__shoot__at="$3"
+  __chromedriver_frame__shoot__file="$(__chromedriver_frame__file "$2" "$3")"
+
+  __chromedriver_frame__enter "$1" "$2" "$3" || return 1
+  sleep "$(@get "$2" '.settle')"
+
+  __chromedriver_frame__shoot__rate="$(__chromedriver_frame__rate "$1" "$2")" || return 1
+  __chromedriver_frame__take "$1" "$2" "$3" "$__chromedriver_frame__shoot__file" || return 1
+
+  __chromedriver_frame__report "$3" "$__chromedriver_frame__shoot__file" "$__chromedriver_frame__shoot__rate"
+}
+
+: <<'DOC'
+Runs the state function with <at>, or nothing when there is no state.
+DOC
+__chromedriver_frame__enter() {
+  @defined "$3" || return 0
+
+  chromedriver_execute "$1" \
+    "($(@get "$2" '.state'))(arguments[0]);" \
+    "$(__chromedriver_frame__js_args "$3")" \
+    >/dev/null
+}
+
+: <<'DOC'
+Prints a one-element struct array carrying <value> as the page's script
+sees it: a number when it is one, a string otherwise.
+
+  __chromedriver_frame__js_args 0.5    ->  [0.5]
+  __chromedriver_frame__js_args intro  ->  ["intro"]
+DOC
+__chromedriver_frame__js_args() {
+  case "$1" in
+    ''|.*|*.|*.*.*|*[!0-9.]*) @arr "$(@wrap "$1")" ;;
+    *) @arr "$1" ;;
+  esac
+}
+
+: <<'DOC'
+Prints the rate counted at the page's state, to one decimal, or nothing
+when none was asked for.
+DOC
+__chromedriver_frame__rate() {
+  if [ "$(__chromedriver_frame__wants_rate "$2")" = false ]; then
+    return 0
+  fi
+  __chromedriver_frame__rate__seconds="$(@get "$2" '.rate')"
+
+  __chromedriver_frame__rate__ticks="$(chromedriver_execute_async "$1" \
+    "$__chromedriver_frame__RATE_SCRIPT" \
+    "$(@arr "$__chromedriver_frame__rate__seconds")" \
+    "$(__chromedriver_frame__grace "$__chromedriver_frame__rate__seconds")"
+  )" || return 1
+
+  awk -v rate="$__chromedriver_frame__rate__ticks" 'BEGIN { printf "%.1f\n", rate }'
+}
+
+: <<'DOC'
+Prints a count's seconds with five more for the page to hand the count
+back, so the count runs its full length before its deadline can.
+
+  __chromedriver_frame__grace 3  ->  8
+DOC
+__chromedriver_frame__grace() {
+  awk -v seconds="$1" 'BEGIN { print seconds + 5 }'
+}
+
+: <<'DOC'
+Writes the frame, or says what it means that there is not one: the page
+hands the card its draws and carries on, so a frame the card is minutes
+behind on looks healthy until something asks for the pixels.
+DOC
+__chromedriver_frame__take() {
+  __chromedriver_frame__take__seconds="$(@get "$2" '.frame_seconds')"
+
+  chromedriver_screenshot "$1" "$4" "$__chromedriver_frame__take__seconds" && return 0
+
+  error "no frame at ${3:-the page as loaded} within ${__chromedriver_frame__take__seconds}s: the scene is issuing draws the card has not finished. Raise --frame-seconds, or take this as the finding"
+  return 1
+}
+
+: <<'DOC'
+Prints the file a frame goes to: the prefix under the out dir, with the
+--at value after a dash, dots and anything else unfit for a file name
+turned to underscores.
+
+  __chromedriver_frame__file "$(@obj '.out_dir' shots '.prefix' frame)" 0.9  ->  shots/frame-0_9.png
+  __chromedriver_frame__file "$(@obj '.out_dir' shots '.prefix' frame)" ''   ->  shots/frame.png
+DOC
+__chromedriver_frame__file() {
+  __chromedriver_frame__file__stem="$(@get "$1" '.out_dir')/$(@get "$1" '.prefix')"
+
+  if @defined "$2"; then
+    __chromedriver_frame__file__stem="$__chromedriver_frame__file__stem-$(printf '%s' "$2" | tr -c 'A-Za-z0-9_-' '_')"
+  fi
+
+  printf '%s.png\n' "$__chromedriver_frame__file__stem"
+}
+
+: <<'DOC'
+Prints the report line for one frame: the state (a dash for the page as
+loaded), the file, and the rate per second when one was counted.
+
+  __chromedriver_frame__report 0.9 shots/frame-0_9.png 28.3  ->  0.9  shots/frame-0_9.png  28.3/s
+DOC
+__chromedriver_frame__report() {
+  if @defined "$3"; then
+    printf '%s  %s  %s/s\n' "${1:--}" "$2" "$3"
+  else
+    printf '%s  %s\n' "${1:--}" "$2"
+  fi
+}

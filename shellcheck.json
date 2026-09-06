@@ -7,6 +7,8 @@
     "lib/assert_exists.func.sh",
     "lib/time/api.sh",
     "lib/blizz/api.sh",
+    "lib/chromedriver/api.sh",
+    "lib/chromedriver/frame.sh",
     "lib/bump/api.sh",
     "lib/cargo/api.sh",
     "lib/cargo/fixtures.sh",

@@ -57,8 +57,13 @@ shell/action rust test
 
 `actions/` holds the CI-facing pipelines: the release pipeline
 (`action release`), cargo publish/sync, git auth/sign/tag maintenance, forge
-label sync, Linear sync, Homebrew tap updates, and the Rust
-build/test/lint/coverage/fuzz actions.
+label sync, Linear sync, Homebrew tap updates, the Rust
+build/test/lint/coverage/fuzz actions, the Node install/lint/build and
+deployment actions, and `action browser frame`, which takes headless frames
+of a web page in Chrome on the GPU (the page supplies how it is put in a
+state, how it says it is ready, and what a frame rate counts; it drives
+Chrome through chromedriver, which a project that wants frames names in its
+`ops.lock` and `ops install chromedriver` matches to the installed Chrome).
 
 ## Structure
 
