@@ -2,6 +2,10 @@
 #
 # The toolchain cache carries its own key because these jobs make nightly the
 # default toolchain, which must not reach the stable jobs' cache.
+#
+# The rust-fuzz caches key on the fuzz crates' own files, never on
+# engine/Cargo.lock: the release bot rewrites that lock on every version bump,
+# which would leave the cache cold on every pipeline that follows a release.
 
 .fuzz-base:
   extends: .shellops-rust
@@ -20,9 +24,9 @@
         - .rustup
     - key:
         files:
-          - engine/Cargo.lock
+          - engine/parser/fuzz/Cargo.lock
           - engine/parser/fuzz/Cargo.toml
-        prefix: rust-fuzz
+        prefix: rust-fuzz-parser
       paths:
         - .cargo/registry
         - .cargo/git
