@@ -2,6 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/http/api.sh"
 import "$SHELLOPS_DIR/lib/self/api.sh"
+import "$SHELLOPS_DIR/lib/self/assert.sh"
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 import "$SHELLOPS_DIR/lib/xplat/api.sh"
 import "$SHELLOPS_DIR/lib/node/packages.sh"
@@ -149,14 +150,8 @@ at the ops.lock entry that provisions it if it is missing.
   node_assert_fnm
 DOC
 node_assert_fnm() {
-  if command -v fnm >/dev/null 2>&1; then
-    return 0
-  fi
-
-  error "fnm is not installed"
-  hint "Provision it with: shell/ops install fnm"
-  hint 'The node entry already carries "needs": ["fnm"], so installing node pulls it in.'
-  return 1
+  self_assert_tool fnm "" "" \
+    'The node entry already carries "needs": ["fnm"], so installing node pulls it in.'
 }
 
 : <<'DOC'
@@ -166,21 +161,7 @@ at the ops.lock entry that provisions it if it is missing.
   node_assert_node
 DOC
 node_assert_node() {
-  if command -v node >/dev/null 2>&1; then
-    return 0
-  fi
-
-  error "node is not installed"
-  hint "Provision it with: shell/ops install node"
-  hint ""
-  hint "To pin your own version, add it to your ops.lock:"
-  hint ""
-  hint '  "script": {'
-  hint '    "node": {'
-  hint '      "version": "<version>"'
-  hint '    }'
-  hint '  }'
-  return 1
+  self_assert_tool node script "$(@obj '.version' '<version>')"
 }
 
 : <<'DOC'

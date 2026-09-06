@@ -3,7 +3,9 @@ import \
   "$SHELLOPS_DIR/lib/env/api.sh" \
   "$SHELLOPS_DIR/lib/fingerprint/api.sh" \
   "$SHELLOPS_DIR/lib/node/api.sh" \
-  "$SHELLOPS_DIR/lib/self/api.sh"
+  "$SHELLOPS_DIR/lib/self/api.sh" \
+  "$SHELLOPS_DIR/lib/self/assert.sh" \
+  "$SHELLOPS_DIR/lib/structs/api.sh"
 
 : <<'DOC'
 Vercel deployment adaptor.
@@ -98,23 +100,9 @@ at the ops.lock entry that provisions it if it is missing.
 usage: vercel_assert_cli
 DOC
 vercel_assert_cli() {
-  if command -v vercel >/dev/null 2>&1; then
-    return 0
-  fi
-
-  error "vercel is not installed"
-  hint "Provision it with: shell/ops install vercel"
-  hint ""
-  hint "To pin your own version, add it to your ops.lock:"
-  hint ""
-  hint '  "script": {'
-  hint '    "vercel": {'
-  hint '      "version": "<version>"'
-  hint '    }'
-  hint '  }'
-  hint ""
-  hint "The CLI runs on Node; provision that with the node tool."
-  return 1
+  self_assert_tool vercel script "$(@obj '.version' '<version>')" \
+    "" \
+    "The CLI runs on Node; provision that with the node tool."
 }
 
 : <<'DOC'

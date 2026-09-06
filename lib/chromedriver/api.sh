@@ -3,6 +3,7 @@
 import \
   "$SHELLOPS_DIR/lib/http/api.sh" \
   "$SHELLOPS_DIR/lib/self/api.sh" \
+  "$SHELLOPS_DIR/lib/self/assert.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh" \
   "$SHELLOPS_DIR/lib/xplat/api.sh" \
   "$SHELLOPS_DIR/lib/chromedriver/frame.sh"
@@ -248,13 +249,7 @@ chromedriver_assert() {
     error "chromedriver is not installed"
     hint "Provision it with: shell/ops install chromedriver"
     hint ""
-    hint "To pin your own version, add it to your ops.lock:"
-    hint ""
-    hint '  "script": {'
-    hint '    "chromedriver": {'
-    hint '      "version": "<version>"'
-    hint '    }'
-    hint '  }'
+    self_hint_lock_entry chromedriver script "$(@obj '.version' '<version>')"
     hint ""
     hint 'A version of "latest" follows the installed Chrome.'
     return 1
