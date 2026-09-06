@@ -1,0 +1,536 @@
+#!/bin/sh
+
+import \
+  "$SHELLOPS_DIR/lib/http/api.sh" \
+  "$SHELLOPS_DIR/lib/self/api.sh" \
+  "$SHELLOPS_DIR/lib/structs/api.sh" \
+  "$SHELLOPS_DIR/lib/xplat/api.sh" \
+  "$SHELLOPS_DIR/lib/chromedriver/frame.sh"
+
+: <<'DOC'
+ChromeDriver API: real Chrome on the GPU, driven over WebDriver with curl.
+
+chromedriver is Chrome's own WebDriver server. It launches the browser and
+answers HTTP with JSON, so a page is driven from shell with curl and read
+with structs, with no runtime beyond the browser itself. This file
+provisions the binary and speaks the protocol; lib/chromedriver/frame.sh,
+loaded here so one import brings the whole module, is the frame driver
+built on it.
+
+A session is a struct the primitives pass around: the server's base URL
+and process, and the id of the one session open in it. chromedriver_start
+launches a server on a free port and opens a session in the Chrome the
+capabilities name; chromedriver_call sends one WebDriver command and prints
+the value it answers with; chromedriver_stop ends both.
+
+`ops install chromedriver` is a script-channel tool whose pin is either a
+Chrome for Testing version or `latest`, which means the build matching the
+installed Chrome: chromedriver refuses a browser of another major, and a
+desktop Chrome updates itself, so following it is the pin that holds.
+DOC
+
+CHROMEDRIVER_DOWNLOAD_BASE_URL="https://storage.googleapis.com/chrome-for-testing-public"
+
+__chromedriver__CALL_SECONDS=30
+__chromedriver__CURL_TIMED_OUT=28
+
+: <<'DOC'
+Installs chromedriver under its home and puts its bin dir on PATH,
+persistently via lib/self. `latest` follows the installed Chrome; a version
+is downloaded as pinned. Returns 1 when no Chrome is there to follow, or
+Chrome for Testing has no build of the version.
+
+  chromedriver_install latest
+  chromedriver_install 154.0.8037.0
+DOC
+chromedriver_install() {
+  __chromedriver_install__pin="${1:?usage: chromedriver_install <version|latest>}"
+  __chromedriver_install__version="$(chromedriver_resolve_version \
+    "$__chromedriver_install__pin" \
+    "$(chromedriver_chrome_default)"
+  )" || return 1
+  __chromedriver_install__bin="$(__chromedriver__home)/bin"
+
+  if [ "$(chromedriver_version_of "$__chromedriver_install__bin/chromedriver")" = "$__chromedriver_install__version" ]; then
+    log "chromedriver $__chromedriver_install__version already installed"
+    __chromedriver__export_env "$__chromedriver_install__bin"
+    return 0
+  fi
+
+  log "downloading chromedriver $__chromedriver_install__version"
+  __chromedriver__download "$__chromedriver_install__version" "$__chromedriver_install__bin" || return 1
+  __chromedriver__export_env "$__chromedriver_install__bin"
+  log "chromedriver $(chromedriver_version_of "$__chromedriver_install__bin/chromedriver") ready"
+}
+
+: <<'DOC'
+Removes the chromedriver home.
+
+  chromedriver_uninstall
+DOC
+chromedriver_uninstall() {
+  __chromedriver_uninstall__home="$(__chromedriver__home)"
+
+  if [ -d "$__chromedriver_uninstall__home" ]; then
+    log "removing chromedriver"
+    rm -rf "$__chromedriver_uninstall__home"
+  else
+    log "chromedriver not installed, nothing to remove"
+  fi
+}
+
+__chromedriver__home() {
+  printf '%s\n' "${CHROMEDRIVER_HOME:-$(self_tool_home .chromedriver)}"
+}
+
+__chromedriver__export_env() {
+  export PATH="$1:${PATH}"
+  self_add_persistent_path "$1"
+}
+
+: <<'DOC'
+Downloads a version's build for this platform and leaves the binary alone
+in <bin dir>; the zip's licence files stay behind.
+
+args:
+  $1  The version to download
+  $2  The bin dir the binary lands in
+DOC
+__chromedriver__download() {
+  __chromedriver__download__unpacked="$(mktemp -d)"
+  __chromedriver__download__zip="$__chromedriver__download__unpacked/chromedriver.zip"
+
+  http_download "$(chromedriver_download_url "$1")" "$__chromedriver__download__zip" || return 1
+  unzip -o -q "$__chromedriver__download__zip" -d "$__chromedriver__download__unpacked"
+  mkdir -p "$2"
+  mv "$__chromedriver__download__unpacked/chromedriver-$(chromedriver_platform)/chromedriver" "$2/chromedriver"
+  chmod +x "$2/chromedriver"
+  rm -rf "$__chromedriver__download__unpacked"
+}
+
+: <<'DOC'
+Prints the version an ops.lock pin resolves to: the pin itself, or for
+`latest` the version of the Chrome at <chrome>. Returns 1 when `latest` has
+no Chrome to follow.
+
+  chromedriver_resolve_version 154.0.8037.0 /usr/bin/google-chrome  ->  154.0.8037.0
+  chromedriver_resolve_version latest /usr/bin/google-chrome        ->  154.0.8037.0
+DOC
+chromedriver_resolve_version() {
+  case "$1" in
+    latest) chromedriver_chrome_version "$2" ;;
+    *) printf '%s\n' "$1" ;;
+  esac
+}
+
+: <<'DOC'
+Prints the version of the Chrome at <chrome>. Returns 1 with a hint when
+nothing runs there.
+
+  chromedriver_chrome_version /usr/bin/google-chrome  ->  154.0.8037.0
+DOC
+chromedriver_chrome_version() {
+  if [ ! -x "$1" ]; then
+    error "no Chrome at $1"
+    hint "Point BROWSER_CHROME at one, or name it with --chrome."
+    return 1
+  fi
+
+  "$1" --version 2>/dev/null | __chromedriver__version_in
+}
+
+: <<'DOC'
+Prints the version a chromedriver binary reports, or nothing when there is
+no binary at the path.
+
+  chromedriver_version_of "$(command -v chromedriver)"  ->  154.0.8037.0
+DOC
+chromedriver_version_of() {
+  if [ ! -x "$1" ]; then
+    return 0
+  fi
+
+  "$1" --version 2>/dev/null | __chromedriver__version_in
+}
+
+: <<'DOC'
+Prints the version of the chromedriver on PATH, or nothing when there is
+none.
+
+  chromedriver_installed_version  ->  154.0.8037.0
+DOC
+chromedriver_installed_version() {
+  chromedriver_version_of "$(command -v chromedriver 2>/dev/null || true)"
+}
+
+: <<'DOC'
+Prints the first dotted four-part version in the text on stdin.
+
+  printf 'Google Chrome 154.0.8037.0 beta\n' | __chromedriver__version_in  ->  154.0.8037.0
+DOC
+__chromedriver__version_in() {
+  grep -oE '[0-9]+(\.[0-9]+){3}' | head -n 1
+}
+
+: <<'DOC'
+Prints the Chrome for Testing URL of a version's chromedriver for this
+platform.
+
+  chromedriver_download_url 154.0.8037.0
+    ->  https://storage.googleapis.com/chrome-for-testing-public/154.0.8037.0/linux64/chromedriver-linux64.zip
+DOC
+chromedriver_download_url() {
+  __chromedriver_download_url__platform="$(chromedriver_platform)"
+
+  printf '%s/%s/%s/chromedriver-%s.zip\n' \
+    "$CHROMEDRIVER_DOWNLOAD_BASE_URL" \
+    "$1" \
+    "$__chromedriver_download_url__platform" \
+    "$__chromedriver_download_url__platform"
+}
+
+: <<'DOC'
+Prints the Chrome for Testing platform name of this host.
+
+  chromedriver_platform  ->  linux64   (on an x86_64 Linux host)
+DOC
+chromedriver_platform() {
+  case "$(xplat_os)/$(xplat_arch_uname)" in
+    darwin/arm64|darwin/aarch64) printf 'mac-arm64\n' ;;
+    darwin/*) printf 'mac-x64\n' ;;
+    *) printf 'linux64\n' ;;
+  esac
+}
+
+: <<'DOC'
+Prints the Chrome a session launches when none is named: BROWSER_CHROME
+when set, otherwise where the OS's Google Chrome installs.
+
+  chromedriver_chrome_default  ->  /usr/bin/google-chrome
+DOC
+chromedriver_chrome_default() {
+  if [ -n "${BROWSER_CHROME:-}" ]; then
+    printf '%s\n' "$BROWSER_CHROME"
+    return 0
+  fi
+
+  case "$(xplat_os)" in
+    darwin) printf '%s\n' "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" ;;
+    *) printf '%s\n' "/usr/bin/google-chrome" ;;
+  esac
+}
+
+: <<'DOC'
+Prints true when the chromedriver on PATH and the Chrome at <chrome> share
+a major version, which is what chromedriver requires of the browser it
+drives.
+
+  chromedriver_matches_chrome /usr/bin/google-chrome  ->  true
+DOC
+chromedriver_matches_chrome() {
+  __chromedriver_matches_chrome__driver="$(chromedriver_installed_version)"
+  __chromedriver_matches_chrome__chrome="$(chromedriver_chrome_version "$1" 2>/dev/null)"
+
+  @succeeds [ "${__chromedriver_matches_chrome__driver%%.*}" = "${__chromedriver_matches_chrome__chrome%%.*}" ]
+}
+
+: <<'DOC'
+Asserts that a chromedriver is on PATH, a Chrome runs at <chrome>, and the
+two share a major. Returns 1 with a hint at what provisions the missing
+piece.
+
+  chromedriver_assert /usr/bin/google-chrome
+DOC
+chromedriver_assert() {
+  __chromedriver_assert__driver="$(chromedriver_installed_version)"
+
+  if ! @defined "$__chromedriver_assert__driver"; then
+    error "chromedriver is not installed"
+    hint "Provision it with: shell/ops install chromedriver"
+    hint ""
+    hint "To pin your own version, add it to your ops.lock:"
+    hint ""
+    hint '  "script": {'
+    hint '    "chromedriver": {'
+    hint '      "version": "<version>"'
+    hint '    }'
+    hint '  }'
+    hint ""
+    hint 'A version of "latest" follows the installed Chrome.'
+    return 1
+  fi
+
+  __chromedriver_assert__chrome="$(chromedriver_chrome_version "$1")" || return 1
+
+  if @is_true "$(chromedriver_matches_chrome "$1")"; then
+    return 0
+  fi
+
+  error "chromedriver $__chromedriver_assert__driver drives Chrome ${__chromedriver_assert__driver%%.*}, not the Chrome $__chromedriver_assert__chrome at $1"
+  hint "Match it to the installed Chrome with: shell/ops install --force chromedriver"
+  return 1
+}
+
+: <<'DOC'
+Prints the WebDriver capabilities that launch the Chrome at <chrome> with
+the flags in <args>, a struct array of strings.
+
+  chromedriver_capabilities /usr/bin/google-chrome "$(@arr '--headless=new')"
+    ->  {"alwaysMatch":{"browserName":"chrome","goog:chromeOptions":{"binary":"/usr/bin/google-chrome","args":["--headless=new"]}}}
+DOC
+chromedriver_capabilities() {
+  @obj '.alwaysMatch' "$(@obj \
+    '.browserName' 'chrome' \
+    '."goog:chromeOptions"' "$(@obj \
+      '.binary' "$(@wrap "$1")" \
+      '.args' "$2"
+    )"
+  )"
+}
+
+: <<'DOC'
+Starts a chromedriver on a free port and opens a session in it with
+<capabilities> (chromedriver_capabilities). Prints the session struct.
+Returns 1, with what chromedriver said, when the server does not come up
+or the browser refuses to launch; nothing is left running either way.
+
+  session="$(chromedriver_start "$(chromedriver_capabilities "$chrome" "$args")")"
+DOC
+chromedriver_start() {
+  __chromedriver_start__log="$(mktemp)"
+  chromedriver --port=0 >"$__chromedriver_start__log" 2>&1 &
+  __chromedriver_start__server="$(@obj \
+    '.pid' "$!" \
+    '.log' "$(@wrap "$__chromedriver_start__log")"
+  )"
+
+  __chromedriver_start__port="$(__chromedriver__await_port "$__chromedriver_start__log")" || {
+    chromedriver_stop "$__chromedriver_start__server"
+    return 1
+  }
+  __chromedriver_start__server="$(@set "$__chromedriver_start__server" \
+    '.base' "$(@wrap "http://127.0.0.1:$__chromedriver_start__port")"
+  )"
+
+  __chromedriver_start__opened="$(__chromedriver__request \
+    "$__chromedriver_start__server" \
+    POST \
+    /session \
+    "$(@obj '.capabilities' "$1")"
+  )" || {
+    chromedriver_stop "$__chromedriver_start__server"
+    return 1
+  }
+
+  @set "$__chromedriver_start__server" '.id' "$(@get "$__chromedriver_start__opened" '.sessionId')"
+}
+
+: <<'DOC'
+Prints the port a starting chromedriver reports in its log, polling for up
+to ten seconds. Returns 1 with the log's contents when it never does.
+DOC
+__chromedriver__await_port() {
+  __chromedriver__await_port__tries=0
+
+  while [ "$__chromedriver__await_port__tries" -lt 50 ]; do
+    __chromedriver__await_port__port="$(grep -oE 'successfully on port [0-9]+' "$1" | grep -oE '[0-9]+$' | head -n 1)"
+    if @defined "$__chromedriver__await_port__port"; then
+      printf '%s\n' "$__chromedriver__await_port__port"
+      return 0
+    fi
+    __chromedriver__await_port__tries=$((__chromedriver__await_port__tries + 1))
+    sleep 0.2
+  done
+
+  error "chromedriver did not start: $(tr '\n' ' ' < "$1")"
+  return 1
+}
+
+: <<'DOC'
+Ends the session and the server behind it. Safe on a server that never
+opened a session.
+
+  chromedriver_stop "$session"
+DOC
+chromedriver_stop() {
+  __chromedriver_stop__id="$(@get "$1" '.id' '')"
+
+  if @defined "$__chromedriver_stop__id"; then
+    __chromedriver__request "$1" DELETE "/session/$__chromedriver_stop__id" >/dev/null 2>&1 || true
+  fi
+
+  kill "$(@get "$1" '.pid')" 2>/dev/null || true
+  wait "$(@get "$1" '.pid')" 2>/dev/null || true
+  rm -f "$(@get "$1" '.log')"
+}
+
+: <<'DOC'
+Sends one WebDriver command to the session and prints the value it
+answers with. Returns 1 with the reason when the command fails, or when
+no answer comes within <seconds> (default 30).
+
+  chromedriver_call "$session" POST /url "$(@obj '.url' 'http://localhost:3000')"
+  chromedriver_call "$session" GET /screenshot '' 180
+
+args:
+  $1  The session
+  $2  The HTTP method
+  $3  The path under the session, such as /execute/sync
+  $4  The JSON body, or empty for none
+  $5  How many seconds to wait for the answer
+DOC
+chromedriver_call() {
+  __chromedriver__request "$1" "$2" "/session/$(@get "$1" '.id')$3" "${4:-}" "${5:-}"
+}
+
+: <<'DOC'
+Sends one request to the server and prints the value in its answer.
+WebDriver reports a failed command as an error status carrying the reason
+in the body, which lib/http's retry-and-classify would hide, so this speaks
+curl directly. Returns 1 with the reason when the command fails, when the
+server cannot be reached, or when no answer comes within the seconds given
+(default 30).
+
+args:
+  $1  The server (a session struct, with or without an id)
+  $2  The HTTP method
+  $3  The absolute path
+  $4  The JSON body, or empty for none
+  $5  How many seconds to wait for the answer
+DOC
+__chromedriver__request() {
+  __chromedriver__request__body="$(printf '%s' "${4:-}" | curl \
+    --silent \
+    --max-time "${5:-$__chromedriver__CALL_SECONDS}" \
+    --request "$2" \
+    --header 'Content-Type: application/json' \
+    --data-binary @- \
+    "$(@get "$1" '.base')$3"
+  )" || {
+    __chromedriver__request_failed "$?" "$2" "$3" "${5:-$__chromedriver__CALL_SECONDS}"
+    return 1
+  }
+
+  __chromedriver__request__value="$(@get "$__chromedriver__request__body" '.value' 2>/dev/null)" || {
+    error "chromedriver answered $2 $3 with: $__chromedriver__request__body"
+    return 1
+  }
+
+  __chromedriver__request__error="$(@get "$__chromedriver__request__value" '.error' '' 2>/dev/null || true)"
+  if @defined "$__chromedriver__request__error"; then
+    error "$2 $3: $(@get "$__chromedriver__request__value" '.message' | head -n 1)"
+    return 1
+  fi
+
+  printf '%s\n' "$__chromedriver__request__value"
+}
+
+: <<'DOC'
+Says why curl came back without an answer: the deadline passed, or the
+server could not be reached at all.
+
+args:
+  $1  curl's exit status
+  $2  The HTTP method
+  $3  The path
+  $4  The seconds the answer had
+DOC
+__chromedriver__request_failed() {
+  if [ "$1" -eq "$__chromedriver__CURL_TIMED_OUT" ]; then
+    error "chromedriver did not answer $2 $3 in ${4}s"
+  else
+    error "chromedriver could not be reached for $2 $3 (curl exit $1)"
+  fi
+}
+
+: <<'DOC'
+Sends a Chrome DevTools Protocol command through the session, for what
+WebDriver has no verb for.
+
+  chromedriver_cdp "$session" Page.addScriptToEvaluateOnNewDocument "$(@obj '.source' "$(@wrap "$js")")"
+DOC
+chromedriver_cdp() {
+  chromedriver_call "$1" POST /goog/cdp/execute "$(@obj \
+    '.cmd' "$(@wrap "$2")" \
+    '.params' "$3"
+  )"
+}
+
+: <<'DOC'
+Runs a JavaScript function body in the page and prints what it returns.
+<args> is a struct array the body reads as `arguments`.
+
+  chromedriver_execute "$session" 'return document.title;'
+  chromedriver_execute "$session" 'return arguments[0] * 2;' "$(@arr 21)"  ->  42
+DOC
+chromedriver_execute() {
+  chromedriver_call "$1" POST /execute/sync "$(__chromedriver__script_body "$2" "${3:-}")"
+}
+
+: <<'DOC'
+Runs a JavaScript function body in the page that finishes by calling its
+last argument, and prints what it was called with. Gives the body
+<seconds> to do so; past that the call fails with a script timeout.
+
+  chromedriver_execute_async "$session" 'setTimeout(() => arguments[0](1), 500);' '' 5  ->  1
+
+args:
+  $1  The session
+  $2  The function body
+  $3  A struct array the body reads as `arguments`, before the callback
+  $4  How many seconds the body may take
+DOC
+chromedriver_execute_async() {
+  __chromedriver_execute_async__whole="$(__chromedriver__whole "$4")"
+  __chromedriver_execute_async__deadline="$((__chromedriver_execute_async__whole + 10))"
+
+  chromedriver_call "$1" POST /timeouts "$(@obj '.script' "$(__chromedriver__ms "$4")")" >/dev/null || return 1
+  chromedriver_call "$1" POST /execute/async "$(__chromedriver__script_body "$2" "${3:-}")" "$__chromedriver_execute_async__deadline"
+}
+
+__chromedriver__script_body() {
+  __chromedriver__script_body__args="${2:-}"
+  @defined "$__chromedriver__script_body__args" || __chromedriver__script_body__args="$(@arr)"
+
+  @obj \
+    '.script' "$(@wrap "$1")" \
+    '.args' "$__chromedriver__script_body__args"
+}
+
+: <<'DOC'
+Prints a number of seconds as whole milliseconds.
+
+  __chromedriver__ms 1.5  ->  1500
+DOC
+__chromedriver__ms() {
+  awk -v seconds="$1" 'BEGIN { printf "%d\n", seconds * 1000 }'
+}
+
+: <<'DOC'
+Prints a number of seconds rounded up to a whole one.
+
+  __chromedriver__whole 1.5  ->  2
+DOC
+__chromedriver__whole() {
+  awk -v seconds="$1" 'BEGIN { printf "%d\n", seconds + 0.999999 }'
+}
+
+: <<'DOC'
+Loads a URL in the page and returns once the document has loaded.
+
+  chromedriver_navigate "$session" 'http://localhost:3000/?debug'
+DOC
+chromedriver_navigate() {
+  chromedriver_call "$1" POST /url "$(@obj '.url' "$(@wrap "$2")")" >/dev/null
+}
+
+: <<'DOC'
+Writes a PNG of the page's viewport to <file>, waiting up to <seconds> for
+the frame to come back.
+
+  chromedriver_screenshot "$session" shots/frame.png 180
+DOC
+chromedriver_screenshot() {
+  __chromedriver_screenshot__encoded="$(chromedriver_call "$1" GET /screenshot '' "$3")" || return 1
+  printf '%s' "$__chromedriver_screenshot__encoded" | base64 -d > "$2"
+}

@@ -7,8 +7,10 @@ The grammar of a command line: what shape a token in argv has, and whether a
 flag that takes a value was given one.
 
 Every question here is about one token, or about how many are left. Deciding
-what a token means, consuming it, and reporting the error are the parser's,
-since only the parser knows what its own flags accept.
+what a token means and consuming it are the parser's, since only the parser
+knows what its own flags accept. Two things every parser says the same way
+live here too: that a flag is missing its value, and that the options it
+collected have problems -- every one of them named before it refuses.
 DOC
 
 : <<'DOC'
@@ -65,4 +67,73 @@ Usage: args_empty "$@"
 DOC
 args_empty() {
   @succeeds [ "$#" -eq 0 ]
+}
+
+: <<'DOC'
+Succeeds quietly when the flag at the head of <argv> has a value after it;
+otherwise names the flag that is missing one and returns 1.
+
+  args_require_value --url http://localhost:3000   # returns 0
+  args_require_value --url                         # Missing value for --url
+
+Usage: args_require_value "$@" || <refuse>
+DOC
+args_require_value() {
+  if @is_true "$(args_has_value "$@")"; then
+    return 0
+  fi
+
+  error "Missing value for ${1:-}"
+  return 1
+}
+
+: <<'DOC'
+Prints the struct field a flag writes: the flag's name with its dashes turned
+to underscores.
+
+  args_field_of --ready-in  ->  .ready_in
+
+Usage: args_field_of "$1"
+DOC
+args_field_of() {
+  printf '.%s\n' "$(printf '%s' "${1#--}" | tr '-' '_')"
+}
+
+: <<'DOC'
+Prints the <problems> array with <message> appended, unless <answer> is true,
+in which case the array is printed as it came. A validator threads its
+problems through one call per rule and hands the result to args_refuse.
+
+  args_problem_unless "$problems" "$(is_url "$url")" "--url must be http(s)"
+
+args:
+  $1  The problems so far, a struct array of messages
+  $2  A struct boolean: true when the rule holds
+  $3  The message to note when it does not
+DOC
+args_problem_unless() {
+  if @is_true "$2"; then
+    printf '%s\n' "$1"
+  else
+    @push "$1" "$(@wrap "$3")"
+  fi
+}
+
+: <<'DOC'
+Refuses a struct array of problems: names every one as an error and returns 1.
+An empty array prints nothing and returns 0.
+
+Usage: args_refuse "$problems" || exit 1
+DOC
+args_refuse() {
+  if [ "$(@len "$1")" -eq 0 ]; then
+    return 0
+  fi
+
+  @foreach __args__report_problem "$1"
+  return 1
+}
+
+__args__report_problem() {
+  error "$(@unwrap "$1")"
 }

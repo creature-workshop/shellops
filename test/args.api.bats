@@ -65,3 +65,52 @@ setup() {
 @test "args_empty: an empty token still counts as a token" {
   assert_equal "$(args_empty "")" false
 }
+
+@test "args_require_value: a flag with a value passes quietly" {
+  run args_require_value --url http://localhost:3000
+  assert_success
+  assert_output ""
+}
+
+@test "args_require_value: a flag standing last is named" {
+  run args_require_value --url
+  assert_failure
+  assert_output --partial "Missing value for --url"
+}
+
+@test "args_field_of: a flag names its field" {
+  assert_equal "$(args_field_of --url)" ".url"
+  assert_equal "$(args_field_of --ready-in)" ".ready_in"
+  assert_equal "$(args_field_of --frame-seconds)" ".frame_seconds"
+}
+
+@test "args_problem_unless: a true answer leaves the problems as they came" {
+  problems="$(args_problem_unless "$(@arr)" "$(@true)" "--url is required")"
+
+  assert_equal "$(@len "$problems")" 0
+}
+
+@test "args_problem_unless: any other answer notes the problem" {
+  problems="$(args_problem_unless "$(@arr)" "$(@false)" "--url is required")"
+  problems="$(args_problem_unless "$problems" "" "--width is pixels")"
+
+  assert_equal "$(@len "$problems")" 2
+  assert_equal "$(@get "$problems" '.[0]')" "--url is required"
+  assert_equal "$(@get "$problems" '.[1]')" "--width is pixels"
+}
+
+@test "args_refuse: no problems is a quiet success" {
+  run args_refuse "$(@arr)"
+  assert_success
+  assert_output ""
+}
+
+@test "args_refuse: names every problem and fails" {
+  problems="$(args_problem_unless "$(@arr)" "$(@false)" "--url is required")"
+  problems="$(args_problem_unless "$problems" "$(@false)" "--width is pixels")"
+
+  run args_refuse "$problems"
+  assert_failure
+  assert_output --partial "--url is required"
+  assert_output --partial "--width is pixels"
+}

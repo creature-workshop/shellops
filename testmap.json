@@ -42,6 +42,16 @@
             ]
           }
         },
+        "chromedriver": {
+          "source": "lib/chromedriver",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/chromedriver.api.bats",
+              "test/chromedriver.frame.bats"
+            ]
+          }
+        },
         "bump": {
           "source": "lib/bump",
           "full_suite": false,
@@ -430,7 +440,8 @@
           "test/cargo-sync-version-write-only.bats",
           "test/cargo-sync-version-push.bats",
           "test/build-release.bats",
-          "test/deployment-preview.bats"
+          "test/deployment-preview.bats",
+          "test/browser-frame.bats"
         ]
       }
     },
