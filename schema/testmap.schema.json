@@ -93,7 +93,7 @@
         "required": ["runner"],
         "properties": {
           "runner": {
-            "enum": ["bats", "cargo", "vitest"],
+            "enum": ["bats", "cargo", "llvm_cov", "tarpaulin", "vitest"],
             "description": "Framework runner id that executes this suite. Must be one of the registered runners."
           }
         },
@@ -103,7 +103,9 @@
             "description": "Bats suite: file/glob-based test selection. Tests are discovered by filename glob, either as siblings under the area's own paths or under a central root whose filename stem matches a changed source file.",
             "required": ["runner"],
             "properties": {
-              "runner": { "const": "bats" },
+              "runner": {
+                "const": "bats"
+              },
               "root": {
                 "type": "string",
                 "description": "Directory under which the \"filename\" strategy looks for centralized tests (e.g. \"test\"). Defaults to \"test\"."
@@ -111,20 +113,39 @@
               "glob": {
                 "description": "Filename glob(s) identifying this suite's test files: a single pattern or an array of patterns whose matches are unioned. Defaults to \"*.bats\".",
                 "oneOf": [
-                  { "type": "string" },
-                  { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "minItems": 1
+                  }
                 ]
               },
               "exclude": {
                 "description": "Filename glob(s) to drop from the matched test files: a single pattern or an array of patterns (e.g. \"*_generated.bats\").",
                 "oneOf": [
-                  { "type": "string" },
-                  { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "minItems": 1
+                  }
                 ]
               },
               "discovery": {
                 "type": "array",
-                "items": { "type": "string", "enum": ["default", "sibling", "filename"] },
+                "items": {
+                  "type": "string",
+                  "enum": ["default", "sibling", "filename"]
+                },
                 "description": "Test-discovery strategies to union. \"default\" expands to the runner's own suite_defaults.discovery; the rest are the strategies this runner supports (resolver-owned \"sibling\"/\"filename\", or runner-specific)."
               }
             },
@@ -135,14 +156,101 @@
             "description": "Cargo suite: package-based test selection. Changed files are mapped to their owning cargo package (the nearest ancestor Cargo.toml) and the package's tests are run; there is no file glob to configure.",
             "required": ["runner"],
             "properties": {
-              "runner": { "const": "cargo" },
+              "runner": {
+                "const": "cargo"
+              },
               "manifest": {
                 "type": "string",
                 "description": "Repo-relative path to the Cargo workspace manifest (e.g. \"engine/Cargo.toml\") for a workspace that is not at the repo root. Omitted, cargo runs against whatever workspace the working directory roots."
               },
               "discovery": {
                 "type": "array",
-                "items": { "type": "string", "enum": ["default", "native"] },
+                "items": {
+                  "type": "string",
+                  "enum": ["default", "native"]
+                },
+                "description": "Test-discovery strategies to union. \"default\" expands to the runner's own suite_defaults.discovery; the rest are the strategies this runner supports (resolver-owned \"sibling\"/\"filename\", or runner-specific)."
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "llvm-cov suite. Runs the cargo tests under cargo-llvm-cov and measures region coverage: which LLVM code regions (a match arm, an early return, each side of &&) the tests executed. Test selection is cargo's (a changed file maps to its owning package), so an llvm-cov suite takes the same manifest a cargo suite does. After a run, the runner's coverage_summary reads the JSON export cargo-llvm-cov wrote to report_dir/llvm-cov.json.",
+            "required": ["runner"],
+            "properties": {
+              "runner": {
+                "const": "llvm_cov"
+              },
+              "manifest": {
+                "type": "string",
+                "description": "$PROJ-relative path to the Cargo.toml of the workspace to measure, for a workspace below the repo root (e.g. \"engine/Cargo.toml\"). Omitted, cargo measures whatever workspace the working directory is in."
+              },
+              "ignore": {
+                "type": ["string", "array"],
+                "items": {
+                  "type": "string"
+                },
+                "description": "Source files to leave out of the measurement, as regular expressions matched against the file path (e.g. \"src/bin/\"). One regex or a list; a list is joined with | into cargo-llvm-cov's single --ignore-filename-regex."
+              },
+              "report_dir": {
+                "type": "string",
+                "description": "$PROJ-relative directory the JSON export is written into, as llvm-cov.json. Defaults to \"target/coverage/llvm-cov\"."
+              },
+              "cargo_args": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Extra arguments for the instrumented cargo build, one shell word per element (e.g. [\"--features\", \"ml\"]). Defaults to [\"--no-default-features\", \"--locked\"]."
+              },
+              "discovery": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": ["default", "native"]
+                },
+                "description": "Test-discovery strategies to union. \"default\" expands to the runner's own suite_defaults.discovery; the rest are the strategies this runner supports (resolver-owned \"sibling\"/\"filename\", or runner-specific)."
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "Tarpaulin suite. Runs the cargo tests under cargo-tarpaulin and measures line coverage: which source lines the tests executed. Test selection is cargo's (a changed file maps to its owning package), so a tarpaulin suite takes the same manifest a cargo suite does. After a run, the runner's coverage_summary reads the JSON report tarpaulin left in report_dir.",
+            "required": ["runner"],
+            "properties": {
+              "runner": {
+                "const": "tarpaulin"
+              },
+              "manifest": {
+                "type": "string",
+                "description": "$PROJ-relative path to the Cargo.toml of the workspace to measure, for a workspace below the repo root (e.g. \"engine/Cargo.toml\"). Omitted, cargo measures whatever workspace the working directory is in."
+              },
+              "ignore": {
+                "type": ["string", "array"],
+                "items": {
+                  "type": "string"
+                },
+                "description": "Source files to leave out of the measurement, as tarpaulin file globs (e.g. \"src/bin/*\"). One glob or a list; each is passed to tarpaulin as its own --exclude-files."
+              },
+              "report_dir": {
+                "type": "string",
+                "description": "$PROJ-relative directory tarpaulin writes tarpaulin-report.json into. Defaults to \"target/coverage/tarpaulin\"."
+              },
+              "cargo_args": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Extra arguments for the instrumented cargo build, one shell word per element (e.g. [\"--features\", \"ml\"]). Defaults to [\"--no-default-features\", \"--locked\"]."
+              },
+              "discovery": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": ["default", "native"]
+                },
                 "description": "Test-discovery strategies to union. \"default\" expands to the runner's own suite_defaults.discovery; the rest are the strategies this runner supports (resolver-owned \"sibling\"/\"filename\", or runner-specific)."
               }
             },
@@ -153,14 +261,19 @@
             "description": "Vitest suite. What counts as a test file is vitest's own answer (the project's vitest config), asked via native discovery; TIA adds only the mapping from areas to the files their paths cover.",
             "required": ["runner"],
             "properties": {
-              "runner": { "const": "vitest" },
+              "runner": {
+                "const": "vitest"
+              },
               "project_dir": {
                 "type": "string",
                 "description": "$PROJ-relative directory holding package.json and the vitest config, for repos whose app lives below the repo root. The runner resolves its binary and runs from here. Defaults to \".\"."
               },
               "discovery": {
                 "type": "array",
-                "items": { "type": "string", "enum": ["default", "native"] },
+                "items": {
+                  "type": "string",
+                  "enum": ["default", "native"]
+                },
                 "description": "Test-discovery strategies to union. \"default\" expands to the runner's own suite_defaults.discovery; the rest are the strategies this runner supports (resolver-owned \"sibling\"/\"filename\", or runner-specific)."
               }
             },

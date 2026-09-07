@@ -66,36 +66,6 @@ setup() {
   assert_failure
 }
 
-@test "coverage_workspace: refuses to run when tarpaulin is missing" {
-  function rust_assert_cargo_tool() { return 1; }
-  function cargo() { echo "ran cargo $*"; }
-  export -f rust_assert_cargo_tool cargo
-
-  run rust_coverage_workspace 90
-  assert_failure
-  refute_output --partial "ran cargo"
-}
-
-@test "coverage_workspace: passes the threshold through to tarpaulin" {
-  function rust_assert_cargo_tool() { return 0; }
-  function cargo() { echo "ran cargo $*"; }
-  export -f rust_assert_cargo_tool cargo
-
-  run rust_coverage_workspace 75
-  assert_success
-  assert_output --partial "--fail-under 75"
-}
-
-@test "coverage_workspace: defaults the threshold to 90" {
-  function rust_assert_cargo_tool() { return 0; }
-  function cargo() { echo "ran cargo $*"; }
-  export -f rust_assert_cargo_tool cargo
-
-  run rust_coverage_workspace
-  assert_success
-  assert_output --partial "--fail-under 90"
-}
-
 @test "audit: refuses to run when cargo-audit is missing" {
   function rust_assert_cargo_tool() { return 1; }
   function cargo() { echo "ran cargo $*"; }

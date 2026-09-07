@@ -118,8 +118,8 @@ __cargo__workspace_members_only() {
 The packages a run selects for the given files: the sorted, unique names of the
 packages owning them, narrowed to the members of the suite's workspace. Empty
 when no file maps to a member, which every runner reads as "run the whole
-suite". Shared by every cargo-based runner so the selection rule is written once
-and runners cannot disagree on it.
+suite". Shared by every cargo-based runner (cargo, tarpaulin, llvm_cov) so the
+selection rule is written once and the runners cannot disagree on it.
 
 args:
   $1  The effective suite config
@@ -168,6 +168,51 @@ __cargo__package_args() {
   while [ "$__cargo__package_args__i" -lt "$__cargo__package_args__count" ]; do
     printf '%s\n%s\n' -p "$(@get "$1" ".[$__cargo__package_args__i]")"
     __cargo__package_args__i=$((__cargo__package_args__i + 1))
+  done
+}
+
+:<<'DOC'
+The extra arguments a suite config hands to cargo for its run (`cargo_args`), as
+a struct array; [] when the suite sets none. Shared by the instrumented runners.
+
+args:
+  $1  The effective suite config
+DOC
+__cargo__extra_args() {
+  @get "$1" '.cargo_args' "$(@arr)"
+}
+
+:<<'DOC'
+The ignore patterns a suite config names (`ignore`, a string or a list), as a
+struct array with empty patterns dropped: an empty pattern would reach a tool as
+an argument of its own, and for a regex engine a stray "" widens the pattern to
+everything. Shared by the instrumented runners.
+
+  __cargo__ignore_patterns '{"ignore": ["src/bin/", ""]}'  ->  ["src/bin/"]
+
+args:
+  $1  The effective suite config
+DOC
+__cargo__ignore_patterns() {
+  @filter "$(testing_suite_patterns "$1" '.ignore')" '. != ""'
+}
+
+:<<'DOC'
+Prints a struct array's elements one per line, so a caller can load them into
+positional arguments with mapfile. Shared by every cargo-based runner.
+
+  __cargo__lines '["--locked","--no-default-features"]'  ->  --locked
+                                                            --no-default-features
+
+args:
+  $1  A struct array of strings
+DOC
+__cargo__lines() {
+  __cargo__lines__count="$(@len "$1")"
+  __cargo__lines__i=0
+  while [ "$__cargo__lines__i" -lt "$__cargo__lines__count" ]; do
+    printf '%s\n' "$(@get "$1" ".[$__cargo__lines__i]")"
+    __cargo__lines__i=$((__cargo__lines__i + 1))
   done
 }
 

@@ -255,3 +255,14 @@ mock_workspace_members() {
   assert_equal "$(@get "$(cargo_suite_schema)" '.properties.discovery' 'absent')" "absent"
   assert_equal "$(printf '%s' "$(cargo_strategies)" | jq -c '.')" '["native"]'
 }
+
+@test "ignore_patterns: a string is one pattern, a list is itself, empties drop out" {
+  run @join "$(__cargo__ignore_patterns "$(@obj '.ignore' 'src/bin/*')")" ','
+  assert_output "src/bin/*"
+
+  run @join "$(__cargo__ignore_patterns "$(@obj '.ignore' "$(@arr a '' b)")")" ','
+  assert_output "a,b"
+
+  run @len "$(__cargo__ignore_patterns "$(@obj '.runner' cargo)")"
+  assert_output "0"
+}
