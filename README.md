@@ -1,7 +1,7 @@
 # Shellops
 
 Shell-based CI/CD toolkit and project automation framework for
-[kernelle-soft](https://forge.creature-workshop.com/kernelle-soft) projects.
+[ksoft](https://gitlab.creature-workshop.com/ksoft) projects.
 
 - Declarative tool installation from a layered, versioned lockfile
 - Test impact analysis: MRs labeled from the diff, only impacted suites run
@@ -15,7 +15,7 @@ Shell-based CI/CD toolkit and project automation framework for
 Add as a git submodule and bootstrap:
 
 ```bash
-git submodule add https://forge.creature-workshop.com/kernelle-soft/shellops.git shell/.ops
+git submodule add https://gitlab.creature-workshop.com/ksoft/shellops.git shell/.ops
 shell/.ops/init
 ```
 
