@@ -1,7 +1,8 @@
 #!/usr/bin/env bats
 # Covers `action release` prepare's resilience to a moving default branch:
 # the atomic branch+tag push, the bounded retry loop, the resync-and-re-plan
-# recovery, and plan_version's cached-vs-fresh resolution.
+# recovery, plan_version's cached-vs-fresh resolution, and the bump commit
+# naming only the files the sync wrote.
 #
 # The loop tests stub the side-effecting helpers (version_guard,
 # sync_language_manifests, commit_and_tag, push_release, resync_...) so the
@@ -48,6 +49,24 @@ advance_origin() {
   git -C "$OTHER" push -q origin main
 }
 
+# Give the working clone the tracked tree a release syncs: the project
+# manifest, a cargo workspace, and the lockfile beside it.
+make_release_tree() {
+  make_origin_and_clone
+  mkdir -p "$WORK/engine"
+  echo '{"latest":"1.2.2"}' > "$WORK/manifest.json"
+  printf '[workspace]\nmembers = []\n' > "$WORK/engine/Cargo.toml"
+  : > "$WORK/engine/Cargo.lock"
+  git -C "$WORK" add -A
+  git -C "$WORK" commit -q -m "release tree"
+}
+
+# Stand in for the cargo lib, which needs a cargo binary to list the manifests
+# a workspace sync writes: here that is the workspace manifest alone.
+stub_cargo_sync_manifests() {
+  cargo_workspace_sync_manifests() { @arr "$WORK/engine/Cargo.toml"; }
+}
+
 # Stage a local bump commit + tag for v$1 on top of the working clone's tip.
 stage_bump() {
   git -C "$WORK" commit -q --allow-empty -m "chore: bump to v${1} [skip ci]"
@@ -83,6 +102,45 @@ stage_bump() {
   # The whole push is atomic: the tag must not have landed on its own.
   run git ls-remote --tags "$ORIGIN" "refs/tags/v1.2.3"
   assert_output ""
+}
+
+@test "release_files: names the project manifest, the lockfile, and every synced Cargo.toml" {
+  make_release_tree
+  cd "$WORK"
+  stub_cargo_sync_manifests
+
+  run release_files
+  assert_success
+  assert_output "$(@arr manifest.json engine/Cargo.lock "$WORK/engine/Cargo.toml")"
+}
+
+@test "commit_and_tag: commits the synced files alone and leaves the job's untracked tree out" {
+  make_release_tree
+  cd "$WORK"
+  stub_cargo_sync_manifests
+  # What the sync wrote...
+  echo '{"latest":"1.2.3"}' > manifest.json
+  printf '[workspace]\nmembers = []\n\n[workspace.package]\nversion = "1.2.3"\n' > engine/Cargo.toml
+  echo 'version = 4' > engine/Cargo.lock
+  # ...and what the job left behind: the toolchain it provisioned, and output.
+  mkdir -p .rustup/toolchains/stable/bin
+  : > .rustup/toolchains/stable/bin/cargo
+  : > stray.log
+
+  run commit_and_tag 1.2.3
+  assert_success
+
+  run git show --name-only --format= HEAD
+  assert_output "engine/Cargo.lock
+engine/Cargo.toml
+manifest.json"
+
+  run git tag -l v1.2.3
+  assert_output "v1.2.3"
+
+  run git status --porcelain
+  assert_output "?? .rustup/
+?? stray.log"
 }
 
 @test "resync_onto_default_branch: drops the local tag+commit, resets onto the moved tip, and re-plans" {
