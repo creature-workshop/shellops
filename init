@@ -57,7 +57,10 @@ source "$PROJ/shell/.ops/.envrc"
 TMPL
 )"
 
-GITIGNORE_ENTRIES=("shell/ops" "shell/action" "/.version")
+# /.opcache is runner and local scratch — provisioned tools (SHELLOPS_TOOLS_HOME
+# in the creatures shellops-base template) and the env.sh PATH fragment; it must
+# never be tracked or linted. Committed pipeline output lives in ops/.
+GITIGNORE_ENTRIES=("shell/ops" "shell/action" "/.version" "/.opcache")
 GITIGNORE_COMMENT="# Derived from shellops submodule"
 
 FLAG_NO_INSTALL=false

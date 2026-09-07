@@ -16,7 +16,7 @@ The **emitted scripts** (compiled output from the Rust engine) target **POSIX sh
 **JSON handling in emitted scripts** uses two strategies, both POSIX-compliant:
 
 1. **Compile-time flattening** — types with known schemas (the common case) are flattened to shell variables by the emitter. Inter-step data passes through indexed variable names (e.g. `__result_endpoint_host`, `__result_nodes_0_port`, `__result_nodes_count`) rather than JSON blobs. No JSON parsing at runtime.
-2. **`__json.awk`** — a POSIX awk program emitted to `.opcache` that handles drill-and-extract for opaque JSON (`@json`, `@file-json` types) and dotted path access into untyped `as` captures. Accessed via a shim function: `__json_get "$blob" "config.host"`. Shared across all emitted scripts via `.opcache`; no external dependencies.
+2. **`__json.awk`** — a POSIX awk program emitted to `ops/` that handles drill-and-extract for opaque JSON (`@json`, `@file-json` types) and dotted path access into untyped `as` captures. Accessed via a shim function: `__json_get "$blob" "config.host"`. Shared across all emitted scripts via `ops/`; no external dependencies.
 
 **POSIX compliance** — emitted scripts avoid all bash-isms:
 

@@ -12,13 +12,13 @@
 5. Root function with flag parser (declaration env only)
 6. `__context__do "$@"`
 
-Single portable POSIX script, `chmod +x`. Standalone scripts inline the `__json.awk` program so they remain single-file artifacts with no `.opcache` dependency.
+Single portable POSIX script, `chmod +x`. Standalone scripts inline the `__json.awk` program so they remain single-file artifacts with no `ops/` dependency.
 
-Standalone assembly reads the same resolved `.op.sh` files from `.opcache` that `./ops` uses for drilling. No separate emission pass — if the pipeline has been drilled locally, the standalone script is built from the same artifacts.
+Standalone assembly reads the same resolved `.op.sh` files from `ops/` that `./ops` uses for drilling. No separate emission pass — if the pipeline has been drilled locally, the standalone script is built from the same artifacts.
 
 ### Environment Freshness
 
-`ops init` generates a `.envrc` with a lightweight freshness check. On `cd`, compares installed tool versions against a manifest emitted by the resolver to opcache. Stale/missing → suggests `ops development`. Must be fast (<200ms, version lookups only, no network). `ops init` bootstraps direnv if missing.
+`ops init` generates a `.envrc` with a lightweight freshness check. On `cd`, compares installed tool versions against a manifest emitted by the resolver to ops/. Stale/missing → suggests `ops development`. Must be fast (<200ms, version lookups only, no network). `ops init` bootstraps direnv if missing.
 
 ### Compilation & Discovery
 

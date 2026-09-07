@@ -7,7 +7,7 @@ The IR is designed around a POSIX sh target, not bash source generation. Emitter
 ## Producers
 
 - **Resolver:** provides validated graph, env surface, safety gates, hooks, and operation metadata.
-- **Emitter:** consumes IR and writes root scripts, group scripts, standalone `scripts = {}` outputs, drill files, and shared `.opcache` helpers.
+- **Emitter:** consumes IR and writes root scripts, group scripts, standalone `scripts = {}` outputs, drill files, and shared `ops/` helpers.
 
 ## Consumers
 
@@ -140,5 +140,5 @@ Before treating the schema as stable implementation ground, add a tiny pre-v1 PO
 
 - [architecture](../architecture.md) defines the POSIX target and JSON handling strategies.
 - [build_tiers](../build_tiers.md) tiers 16-21 define the emitter, shim, drill files, scripts, and build flow.
-- [drilling](../drilling.md) defines `.opcache`, help, skip behavior, and drill artifacts.
+- [drilling](../drilling.md) defines `ops/`, help, skip behavior, and drill artifacts.
 - [sources-and-provenance](./sources-and-provenance.md) defines source-map requirements.
