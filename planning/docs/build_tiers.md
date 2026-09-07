@@ -151,7 +151,7 @@ Warnings: unused imports, dead groups, plausible typos, unused env keys.
 
 - `emit/posix.rs`: proper shell quoting, name mangling, `@`-prefixed function references (`@out`, `@export`, `@defer`, `@throw`) in generated code
 - `emit/flatten.rs`: compile-time type flattening — known-schema types become shell variable assignments (e.g. `__result_endpoint_host`, `__result_nodes_0_port`, `__result_nodes_count`). No JSON parsing at runtime for typed data.
-- `emit/json.rs`: `__json.awk` program generation for opaque JSON access (`@json`, `@file-json`, untyped `as` captures). Emits to `.opcache` for shared use; inlined for standalone scripts. Shim functions: `__json_get "$blob" "path.to.field"`, `__json_set`.
+- `emit/json.rs`: `__json.awk` program generation for opaque JSON access (`@json`, `@file-json`, untyped `as` captures). Emits to `ops/` for shared use; inlined for standalone scripts. Shim functions: `__json_get "$blob" "path.to.field"`, `__json_set`.
 - `emit/root.rs`: root .op.sh dispatches main group, generates typed flag parser from env surface
 - `emit/manifest.rs`: `.exports.json`
 
@@ -175,7 +175,7 @@ Emitter tiers consume [posix-emission](./ir/posix-emission.md) and [sources-and-
 
 ### Tier 19 — Emitter: Parallel, Skip & Defer
 
-- `as` capture wiring: typed captures use flattened shell variables; opaque/untyped captures use `__json_get` from `.opcache/__json.awk`
+- `as` capture wiring: typed captures use flattened shell variables; opaque/untyped captures use `__json_get` from `ops/__json.awk`
 - Parallel emission: FIFO setup/teardown, `@export` → FIFO writes in subshell branches, parent reads after `wait`
 - Skip condition emission: `__ops_check_skip` calls, `__SKIPPED__` propagation through exports
 - Defer drain: `@defer` stack drained at group completion or via `trap ... EXIT`
@@ -184,7 +184,7 @@ Emitter tiers consume [posix-emission](./ir/posix-emission.md) and [sources-and-
 
 ### Tier 20 — Emitter: Shim & Drill Files
 
-- `emit/shim.rs`: runtime shim template — embeds definitions for `@out`, `@export`, `@defer`, `@throw`, logging functions (`@print`/`@debug`/`@info`/`@warn`/`@error`/`@fatal`), `__ops_check_skip`, parallel helpers, FIFO setup/teardown, `__json_get`/`__json_set` wrappers (sourcing `__json.awk` from `.opcache`)
+- `emit/shim.rs`: runtime shim template — embeds definitions for `@out`, `@export`, `@defer`, `@throw`, logging functions (`@print`/`@debug`/`@info`/`@warn`/`@error`/`@fatal`), `__ops_check_skip`, parallel helpers, FIFO setup/teardown, `__json_get`/`__json_set` wrappers (sourcing `__json.awk` from `ops/`)
 - `emit/steps.rs`: per-step drill files for named steps
 
 **Validates**: shim contains all required function definitions, drill file prefix chains are correct

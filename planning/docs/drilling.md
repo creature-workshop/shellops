@@ -3,13 +3,13 @@
 
 ### Execution model
 
-`./ops` runs pipelines by dispatching to resolved POSIX sh files in `.opcache`. On invocation:
+`./ops` runs pipelines by dispatching to resolved POSIX sh files in `ops/`. On invocation:
 
-1. Check `.opcache` for an already-resolved `.op.sh` matching the target group/pipeline.
+1. Check `ops/` for an already-resolved `.op.sh` matching the target group/pipeline.
 2. If present and fresh, execute it directly — no compilation or resolution step.
-3. If missing or stale, resolve the needed portion of the pipeline (compile → lower → resolve → emit) and write the result to `.opcache`, then execute.
+3. If missing or stale, resolve the needed portion of the pipeline (compile → lower → resolve → emit) and write the result to `ops/`, then execute.
 
-The same emitted `.op.sh` files in `.opcache` are the ones assembled into standalone scripts by `scripts = {}`. Drilling and standalone generation share identical artifacts — you never run different code locally than what gets used in CI/CD.
+The same emitted `.op.sh` files in `ops/` are the ones assembled into standalone scripts by `scripts = {}`. Drilling and standalone generation share identical artifacts — you never run different code locally than what gets used in CI/CD.
 
 Drilling consumes the canonical [IR schema](./ir_schema.md), especially [tier-consumers](./ir/tier-consumers.md), [dependency-and-safety](./ir/dependency-and-safety.md), and [posix-emission](./ir/posix-emission.md).
 
