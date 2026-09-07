@@ -10,7 +10,8 @@ Rust project automation API.
 
 Provides rustup setup helpers plus common Cargo checks used by CI jobs and
 repository scripts. Tool presence is asserted by lib/rust/tools.sh, imported
-here so a caller reaches it from this file.
+here so a caller reaches it from this file. Coverage is a TIA runner concern:
+see lib/testing/frameworks/{tarpaulin,llvm_cov} and lib/coverage/api.sh.
 DOC
 
 : <<'DOC'
@@ -205,13 +206,6 @@ rust_clippy_workspace() {
 
 rust_test_workspace() {
   cargo test --workspace --no-default-features --locked
-}
-
-rust_coverage_workspace() {
-  __rust_coverage_workspace__threshold="${1:-90}"
-
-  rust_assert_cargo_tool cargo-tarpaulin || return 1
-  cargo tarpaulin --engine llvm --workspace --no-default-features --locked --branch --fail-under "$__rust_coverage_workspace__threshold" --out xml
 }
 
 : <<'DOC'

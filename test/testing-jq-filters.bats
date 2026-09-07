@@ -10,12 +10,13 @@ setup() {
   load helpers/json_setup.bash
 }
 
-# The jq search paths every production caller passes: the testing module library
-# and the structs one.
+# The jq search paths every production caller passes: the testing module
+# library, the structs one, and the coverage report library.
 jq_search_paths() {
   printf '%s\n' \
     -L "$SHELLOPS_DIR/lib/testing/jq" \
-    -L "$SHELLOPS_DIR/lib/structs/jq"
+    -L "$SHELLOPS_DIR/lib/structs/jq" \
+    -L "$SHELLOPS_DIR/lib/coverage/jq"
 }
 
 # The argument names a filter reads, each bound to null so nothing but

@@ -323,6 +323,7 @@
               "test/testing-dispatch.bats",
               "test/testing-escapes.bats",
               "test/testing-jq-filters.bats",
+              "test/testing-llvm-cov-framework.bats",
               "test/testing-metrics-aggregate.bats",
               "test/testing-metrics-display.bats",
               "test/testing-metrics-emit.bats",
@@ -340,11 +341,12 @@
               "test/testing-resolver-pick-areas.bats",
               "test/testing-resolver-tests-for-areas.bats",
               "test/testing-resolver-unmapped.bats",
-              "test/testing-scorecard.bats",
               "test/testing-scorecard-fail-closed.bats",
               "test/testing-scorecard-rollout.bats",
               "test/testing-scorecard-summary.bats",
+              "test/testing-scorecard.bats",
               "test/testing-suite-schema.bats",
+              "test/testing-tarpaulin-framework.bats",
               "test/testing-vitest-framework.bats",
               "test/testmap-full-suite.bats"
             ]
@@ -451,7 +453,8 @@
           "test/cargo-sync-version-push.bats",
           "test/build-release.bats",
           "test/deployment-preview.bats",
-          "test/browser-frame.bats"
+          "test/browser-frame.bats",
+          "test/rust-coverage.bats"
         ]
       }
     },

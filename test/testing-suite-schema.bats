@@ -1,9 +1,10 @@
 #!/usr/bin/env bats
 
 # Composition + cross-runner validation for the runner-contributed suite schemas.
-# Registers every real runner (bats, cargo, vitest) so the composed discriminated
-# union is exercised end to end, and guards the static manifest mirror against
-# drift: a runner missing here is a runner the mirror never learns about.
+# Registers every real runner (bats, cargo, vitest, tarpaulin, llvm_cov) so the
+# composed discriminated union is exercised end to end, and guards the static
+# manifest mirror against drift: a runner missing here is a runner the mirror
+# never learns about.
 
 setup() {
   load helpers/setup.bash
@@ -12,6 +13,8 @@ setup() {
   import "$SHELLOPS_DIR/lib/testing/frameworks/bats/bats.runner.op.sh"
   import "$SHELLOPS_DIR/lib/testing/frameworks/cargo/cargo.runner.op.sh"
   import "$SHELLOPS_DIR/lib/testing/frameworks/vitest/vitest.runner.op.sh"
+  import "$SHELLOPS_DIR/lib/testing/frameworks/tarpaulin/tarpaulin.runner.op.sh"
+  import "$SHELLOPS_DIR/lib/testing/frameworks/llvm_cov/llvm_cov.runner.op.sh"
 }
 
 @test "discriminated_union: base enum + inlined oneOf from each branch's const" {
@@ -36,10 +39,10 @@ setup() {
 
   # Base layer: an object map whose values carry a runner drawn from a known enum.
   assert_equal "$(@get "$schema" '.type')" "object"
-  assert_equal "$(printf '%s' "$schema" | jq -c '.additionalProperties.properties.runner.enum')" '["bats","cargo","vitest"]'
+  assert_equal "$(printf '%s' "$schema" | jq -c '.additionalProperties.properties.runner.enum')" '["bats","cargo","llvm_cov","tarpaulin","vitest"]'
 
   # One oneOf branch per registered runner.
-  assert_equal "$(@len "$(@get "$schema" '.additionalProperties.oneOf')")" "3"
+  assert_equal "$(@len "$(@get "$schema" '.additionalProperties.oneOf')")" "5"
 }
 
 @test "suites_schema: each branch is inlined (no \$ref), so the validator enforces it" {
@@ -159,4 +162,43 @@ setup() {
     "$SHELLOPS_DIR/schema/testmap.schema.json")"
 
   assert_equal "$runtime" "$static"
+}
+
+@test "validate_suites: fully specified coverage suites validate" {
+  run testing_validate_suites '{"cov":{"runner":"tarpaulin","manifest":"engine/Cargo.toml","ignore":["src/bin/*"],"report_dir":"reports/cov","cargo_args":["--locked"]},"regions":{"runner":"llvm_cov","manifest":"engine/Cargo.toml","ignore":"src/bin/","report_dir":"reports/regions","cargo_args":[]}}'
+  assert_success
+}
+
+@test "validate_suites: ignore accepts a string or a list on both coverage runners" {
+  run testing_validate_suites '{"a":{"runner":"tarpaulin","ignore":"src/bin/*"},"b":{"runner":"tarpaulin","ignore":["a","b"]},"c":{"runner":"llvm_cov","ignore":"x"},"d":{"runner":"llvm_cov","ignore":["x","y"]}}'
+  assert_success
+}
+
+@test "validate_suites: cargo_args must be a list" {
+  run testing_validate_suites '{"cov":{"runner":"tarpaulin","cargo_args":"--locked"}}'
+  assert_failure
+}
+
+@test "validate_suites: a coverage suite rejects bats's layout fields" {
+  run testing_validate_suites '{"cov":{"runner":"llvm_cov","root":"test"}}'
+  assert_failure
+}
+
+@test "validate_suites: a coverage suite rejects a threshold, which belongs to the gate" {
+  run testing_validate_suites '{"cov":{"runner":"llvm_cov","threshold":90}}'
+  assert_failure
+}
+
+@test "validate_suites: both coverage runners accept default plus cargo's native strategy" {
+  run testing_validate_suites '{"a":{"runner":"tarpaulin","discovery":["native","default"]},"b":{"runner":"llvm_cov","discovery":["native"]}}'
+  assert_success
+}
+
+@test "suites_schema: the coverage runners inherit cargo's discovery enum" {
+  local schema tarpaulin_enum llvm_enum
+  schema="$(testing_suites_schema)"
+  tarpaulin_enum="$(printf '%s' "$schema" | jq -c '.additionalProperties.oneOf[] | select(.properties.runner.const == "tarpaulin") | .properties.discovery.items.enum')"
+  llvm_enum="$(printf '%s' "$schema" | jq -c '.additionalProperties.oneOf[] | select(.properties.runner.const == "llvm_cov") | .properties.discovery.items.enum')"
+  assert_equal "$tarpaulin_enum" '["default","native"]'
+  assert_equal "$llvm_enum" '["default","native"]'
 }
