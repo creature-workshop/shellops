@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
+import "$SHELLOPS_DIR/lib/cargo/api.sh"
 
 USAGE="$(cat <<EOF
 Runs the release pipeline: plan, guard, sync, tag/push, and publish.
@@ -29,6 +30,7 @@ EOF
 )"
 
 RELEASE_PUSH_ATTEMPTS="${RELEASE_PUSH_ATTEMPTS:-5}"
+RELEASE_CARGO_PATH="engine/Cargo.toml"
 
 # Map RELEASE_BUMP onto a cli/git-bump flag; "auto"/empty stays label-driven.
 bump_flag() {
@@ -84,7 +86,7 @@ sync_language_manifests() {
   "$SHELLOPS_DIR/cli/install" rustup
   "$SHELLOPS_DIR/cli/sync-manifest" "$1"
   "$SHELLOPS_DIR/action" cargo sync-version \
-    --workspace --cargo-path engine/Cargo.toml "$1"
+    --workspace --cargo-path "$RELEASE_CARGO_PATH" "$1"
 }
 
 : <<'DOC'
@@ -95,10 +97,35 @@ version_guard() {
 }
 
 : <<'DOC'
+Returns the files a release bump writes, as an array of paths: the project
+manifest, the lockfile beside the workspace manifest, and every Cargo.toml a
+workspace version sync writes.
+
+  release_files  ->  ["manifest.json", "engine/Cargo.lock", "/p/engine/Cargo.toml"]
+
+The bump commit names exactly this set. Committing --all would run git add -A
+and sweep whatever the job left untracked in the tree, such as the toolchain
+it provisioned to run the sync, into the release.
+DOC
+release_files() {
+  __release_files__manifests="$(cargo_workspace_sync_manifests "$RELEASE_CARGO_PATH")"
+  __release_files__lockfile="$(dirname "$RELEASE_CARGO_PATH")/Cargo.lock"
+  __release_files__own="$(@arr manifest.json "$__release_files__lockfile")"
+
+  @concat "$__release_files__own" "$__release_files__manifests"
+}
+
+: <<'DOC'
 Commits the synced manifests as the v$1 release bump and tags it.
 DOC
 commit_and_tag() {
-  "$SHELLOPS_DIR/cli/git-commit" -a -m "chore: bump to v${1} [skip ci]"
+  __commit_and_tag__files="$(release_files)"
+
+  @apply \
+    "$SHELLOPS_DIR/cli/git-commit" \
+    -m "chore: bump to v${1} [skip ci]" \
+    -- \
+    "$__commit_and_tag__files"
   git tag -a "v${1}" -m "v${1}"
 }
 
