@@ -21,7 +21,7 @@ __forgejo_api__BASE="${FORGEJO_API_BASE:-https://creature-workshop.kernelle-soft
 __forgejo_api__RELEASE_ENDPOINT="/api/v1/repos/:owner:/:repo:/releases"
 __forgejo_api__UPLOAD_ENDPOINT="/api/v1/repos/:owner:/:repo:/releases/:release_id:/assets?name=:filename:"
 __forgejo_api__PULL_REQUESTS_ENDPOINT="/api/v1/repos/:owner:/:repo:/pulls"
-__forgejo_api__PULL_REQUEST_ENDPOINT="/api/v1/repos/:owner:/:repo:/pulls/:pr_number:"
+__forgejo_api__PULL_REQUEST_ENDPOINT="/api/v1/repos/:owner:/:repo:/pulls/:review_number:"
 __forgejo_api__LABELS_ENDPOINT="/api/v1/repos/:owner:/:repo:/labels"
 __forgejo_api__LABEL_ENDPOINT="/api/v1/repos/:owner:/:repo:/labels/:label_id:"
 __forgejo_api__ISSUE_COMMENTS_ENDPOINT="/api/v1/repos/:owner:/:repo:/issues/:issue_number:/comments"
@@ -41,10 +41,12 @@ forgejo_api_base() {
   printf '%s\n' "$__forgejo_api__BASE"
 }
 
-# Renders an endpoint template against an options struct: every :marker:
-# in the template is filled from the same-named options key via @get, with
-# owner/repo falling back to the manifest identity. The template drives the
-# scan, so endpoint builders reduce to validation plus one render call.
+:<<'DOC'
+Renders an endpoint template against an options struct: every :marker:
+in the template is filled from the same-named options key via @get, with
+owner/repo falling back to the manifest identity. The template drives the
+scan, so endpoint builders reduce to validation plus one render call.
+DOC
 __forgejo_api__render_endpoint() {
   __forgejo_api__render_endpoint__url="${__forgejo_api__BASE}${1}"
   __forgejo_api__render_endpoint__rest="$1"
@@ -104,7 +106,7 @@ __forgejo_api__pull_requests_endpoint() {
 }
 
 __forgejo_api__pull_request_endpoint() {
-  if [ -z "$(@get "$1" '.pr_number')" ]; then
+  if [ -z "$(@get "$1" '.review_number')" ]; then
     error "Cannot create PR endpoint. Pull request number is undefined"
     return 1
   fi
@@ -149,37 +151,37 @@ __forgejo_api__pull_request_update_body() {
 :<<'DOC'
 Fetches pull request metadata from the Forgejo API.
 
-Usage: forgejo_get_pull_request '{"pr_number":1, "token":"xxx"}'
+Usage: forgejo_get_review '{"review_number":1, "token":"xxx"}'
 
   owner and repo fall back to manifest.json if not provided.
 DOC
-forgejo_get_pull_request() {
-  __forgejo_get_pull_request__token="$(__forgejo_api__validate_token "$1")" || return 1
-  __forgejo_get_pull_request__http_opts="$(__forgejo_api__http_opts "$__forgejo_get_pull_request__token")"
+forgejo_get_review() {
+  __forgejo_get_review__token="$(__forgejo_api__validate_token "$1")" || return 1
+  __forgejo_get_review__http_opts="$(__forgejo_api__http_opts "$__forgejo_get_review__token")"
 
-  __forgejo_get_pull_request__endpoint="$(__forgejo_api__pull_request_endpoint "$1")"
-  if [ -z "$__forgejo_get_pull_request__endpoint" ]; then
+  __forgejo_get_review__endpoint="$(__forgejo_api__pull_request_endpoint "$1")"
+  if [ -z "$__forgejo_get_review__endpoint" ]; then
     error "Cannot create pull request endpoint for options: $(@dump "$1" 'del(.token)')"
     return 1
   fi
 
-  http_get "$__forgejo_get_pull_request__endpoint" "$__forgejo_get_pull_request__http_opts"
+  http_get "$__forgejo_get_review__endpoint" "$__forgejo_get_review__http_opts"
 }
 
 :<<'DOC'
 Creates a pull request via the Forgejo API.
 
-Usage: forgejo_create_pull_request "$pull_request_options"
+Usage: forgejo_create_review "$pull_request_options"
 
   pull_request_options must include .title, .head, .base, and .token.
 DOC
-forgejo_create_pull_request() {
-  __forgejo_create_pull_request__token="$(__forgejo_api__validate_token "$1")" || return 1
-  __forgejo_create_pull_request__endpoint="$(__forgejo_api__pull_requests_endpoint "$1")" || return 1
-  __forgejo_create_pull_request__body="$(__forgejo_api__pull_request_body "$1")"
-  __forgejo_create_pull_request__http_opts="$(__forgejo_api__http_opts "$__forgejo_create_pull_request__token")"
+forgejo_create_review() {
+  __forgejo_create_review__token="$(__forgejo_api__validate_token "$1")" || return 1
+  __forgejo_create_review__endpoint="$(__forgejo_api__pull_requests_endpoint "$1")" || return 1
+  __forgejo_create_review__body="$(__forgejo_api__pull_request_body "$1")"
+  __forgejo_create_review__http_opts="$(__forgejo_api__http_opts "$__forgejo_create_review__token")"
 
-  http_post "$__forgejo_create_pull_request__endpoint" "$__forgejo_create_pull_request__body" "$__forgejo_create_pull_request__http_opts"
+  http_post "$__forgejo_create_review__endpoint" "$__forgejo_create_review__body" "$__forgejo_create_review__http_opts"
 }
 
 :<<'DOC'
@@ -245,7 +247,7 @@ __forgejo_api__comments_endpoint() {
 :<<'DOC'
 Lists all comments on a Forgejo issue/PR, handling pagination.
 
-PRs are issues in Forgejo's API, so pr_number and issue_number are
+PRs are issues in Forgejo's API, so review_number and issue_number are
 interchangeable.
 
 Usage: forgejo_list_comments "$comment_options"
@@ -451,31 +453,31 @@ __forgejo_api__raw_file_endpoint() {
   __forgejo_api__render_endpoint "$__forgejo_api__RAW_FILE_ENDPOINT" "$(@set "$1" '.filepath' "$2")"
 }
 
-__forgejo_api__normalize_pr_options() {
-  __forgejo_api__normalize_pr_options__pr_num="$(@get "$1" '.pr_number' '')"
-  __forgejo_api__normalize_pr_options__issue_num="$(@get "$1" '.issue_number' '')"
+__forgejo_api__normalize_review_options() {
+  __forgejo_api__normalize_review_options__pr_num="$(@get "$1" '.review_number' '')"
+  __forgejo_api__normalize_review_options__issue_num="$(@get "$1" '.issue_number' '')"
 
-  __forgejo_api__normalize_pr_options__chosen="$__forgejo_api__normalize_pr_options__pr_num"
-  [ -z "$__forgejo_api__normalize_pr_options__chosen" ] && __forgejo_api__normalize_pr_options__chosen="$__forgejo_api__normalize_pr_options__issue_num"
+  __forgejo_api__normalize_review_options__chosen="$__forgejo_api__normalize_review_options__pr_num"
+  [ -z "$__forgejo_api__normalize_review_options__chosen" ] && __forgejo_api__normalize_review_options__chosen="$__forgejo_api__normalize_review_options__issue_num"
 
-  __forgejo_api__normalize_pr_options__owner="$(@get "$1" '.owner' '')"
-  __forgejo_api__normalize_pr_options__repo="$(@get "$1" '.repo' '')"
-  [ -z "$__forgejo_api__normalize_pr_options__owner" ] && __forgejo_api__normalize_pr_options__owner="$(manifest_get org 2>/dev/null || echo '')"
-  [ -z "$__forgejo_api__normalize_pr_options__repo" ] && __forgejo_api__normalize_pr_options__repo="$(manifest_get repo 2>/dev/null || echo '')"
+  __forgejo_api__normalize_review_options__owner="$(@get "$1" '.owner' '')"
+  __forgejo_api__normalize_review_options__repo="$(@get "$1" '.repo' '')"
+  [ -z "$__forgejo_api__normalize_review_options__owner" ] && __forgejo_api__normalize_review_options__owner="$(manifest_get org 2>/dev/null || echo '')"
+  [ -z "$__forgejo_api__normalize_review_options__repo" ] && __forgejo_api__normalize_review_options__repo="$(manifest_get repo 2>/dev/null || echo '')"
 
   @set "$1" \
-    '.pr_number'    "$__forgejo_api__normalize_pr_options__chosen" \
-    '.issue_number' "$__forgejo_api__normalize_pr_options__chosen" \
-    '.owner'        "$__forgejo_api__normalize_pr_options__owner" \
-    '.repo'         "$__forgejo_api__normalize_pr_options__repo"
+    '.review_number'    "$__forgejo_api__normalize_review_options__chosen" \
+    '.issue_number' "$__forgejo_api__normalize_review_options__chosen" \
+    '.owner'        "$__forgejo_api__normalize_review_options__owner" \
+    '.repo'         "$__forgejo_api__normalize_review_options__repo"
 }
 
-forgejo_list_pr_comments() {
-  forgejo_list_comments "$(__forgejo_api__normalize_pr_options "$1")"
+forgejo_list_review_comments() {
+  forgejo_list_comments "$(__forgejo_api__normalize_review_options "$1")"
 }
 
-forgejo_create_pr_comment() {
-  forgejo_create_comment "$(__forgejo_api__normalize_pr_options "$1")" "$2"
+forgejo_create_review_comment() {
+  forgejo_create_comment "$(__forgejo_api__normalize_review_options "$1")" "$2"
 }
 
 :<<'DOC'
@@ -500,90 +502,90 @@ forgejo_comment_is_reply() {
 :<<'DOC'
 Replaces the body of an existing comment on a pull request.
 
-Usage: forgejo_update_pr_comment "$options" "$body"
+Usage: forgejo_update_review_comment "$options" "$body"
 
   options must include .comment_id and .token. Forgejo addresses a comment by
   its own id, so no pull-request number is needed.
 DOC
-forgejo_update_pr_comment() {
-  __forgejo_update_pr_comment__options="$(__forgejo_api__normalize_pr_options "$1")"
-  __forgejo_update_pr_comment__token="$(__forgejo_api__validate_token "$__forgejo_update_pr_comment__options")" || return 1
+forgejo_update_review_comment() {
+  __forgejo_update_review_comment__options="$(__forgejo_api__normalize_review_options "$1")"
+  __forgejo_update_review_comment__token="$(__forgejo_api__validate_token "$__forgejo_update_review_comment__options")" || return 1
 
-  if ! @defined "$(@get "$__forgejo_update_pr_comment__options" '.comment_id')"; then
-    error "forgejo_update_pr_comment: missing comment_id"
+  if ! @defined "$(@get "$__forgejo_update_review_comment__options" '.comment_id')"; then
+    error "forgejo_update_review_comment: missing comment_id"
     return 1
   fi
 
-  __forgejo_update_pr_comment__endpoint="$(__forgejo_api__render_endpoint \
-    "$__forgejo_api__ISSUE_COMMENT_ENDPOINT" "$__forgejo_update_pr_comment__options")"
-  __forgejo_update_pr_comment__http_opts="$(__forgejo_api__http_opts "$__forgejo_update_pr_comment__token")"
+  __forgejo_update_review_comment__endpoint="$(__forgejo_api__render_endpoint \
+    "$__forgejo_api__ISSUE_COMMENT_ENDPOINT" "$__forgejo_update_review_comment__options")"
+  __forgejo_update_review_comment__http_opts="$(__forgejo_api__http_opts "$__forgejo_update_review_comment__token")"
 
   http_patch \
-    "$__forgejo_update_pr_comment__endpoint" \
+    "$__forgejo_update_review_comment__endpoint" \
     "$(@set "$(@obj)" '.body' "$2")" \
-    "$__forgejo_update_pr_comment__http_opts"
+    "$__forgejo_update_review_comment__http_opts"
 }
 
 :<<'DOC'
 Removes a comment from a pull request.
 
-Usage: forgejo_delete_pr_comment "$options"
+Usage: forgejo_delete_review_comment "$options"
 
   options must include .comment_id and .token. Forgejo addresses a comment by
   its own id, so no pull-request number is needed.
 DOC
-forgejo_delete_pr_comment() {
-  __forgejo_delete_pr_comment__options="$(__forgejo_api__normalize_pr_options "$1")"
-  __forgejo_delete_pr_comment__token="$(__forgejo_api__validate_token "$__forgejo_delete_pr_comment__options")" || return 1
+forgejo_delete_review_comment() {
+  __forgejo_delete_review_comment__options="$(__forgejo_api__normalize_review_options "$1")"
+  __forgejo_delete_review_comment__token="$(__forgejo_api__validate_token "$__forgejo_delete_review_comment__options")" || return 1
 
-  if ! @defined "$(@get "$__forgejo_delete_pr_comment__options" '.comment_id')"; then
-    error "forgejo_delete_pr_comment: missing comment_id"
+  if ! @defined "$(@get "$__forgejo_delete_review_comment__options" '.comment_id')"; then
+    error "forgejo_delete_review_comment: missing comment_id"
     return 1
   fi
 
-  __forgejo_delete_pr_comment__endpoint="$(__forgejo_api__render_endpoint \
-    "$__forgejo_api__ISSUE_COMMENT_ENDPOINT" "$__forgejo_delete_pr_comment__options")"
-  __forgejo_delete_pr_comment__http_opts="$(__forgejo_api__http_opts "$__forgejo_delete_pr_comment__token")"
+  __forgejo_delete_review_comment__endpoint="$(__forgejo_api__render_endpoint \
+    "$__forgejo_api__ISSUE_COMMENT_ENDPOINT" "$__forgejo_delete_review_comment__options")"
+  __forgejo_delete_review_comment__http_opts="$(__forgejo_api__http_opts "$__forgejo_delete_review_comment__token")"
 
   http_delete \
-    "$__forgejo_delete_pr_comment__endpoint" \
-    "$__forgejo_delete_pr_comment__http_opts"
+    "$__forgejo_delete_review_comment__endpoint" \
+    "$__forgejo_delete_review_comment__http_opts"
 }
 
 :<<'DOC'
 Updates a pull request's title, description, or both.
 
-Usage: forgejo_update_pull_request "$options"
+Usage: forgejo_update_review "$options"
 
-  options must include .pr_number and .token, plus at least one of .title and
+  options must include .review_number and .token, plus at least one of .title and
   .body.
 
 An empty field means "leave this alone", not "clear it", matching
-forgejo_create_pull_request's own body filter and keeping a description-only
-update from blanking the title that forge_new_pull_request_options pre-filled
+forgejo_create_review's own body filter and keeping a description-only
+update from blanking the title that forge_new_review_options pre-filled
 with "".
 DOC
-forgejo_update_pull_request() {
-  __forgejo_update_pull_request__options="$(__forgejo_api__normalize_pr_options "$1")"
-  __forgejo_update_pull_request__token="$(__forgejo_api__validate_token "$__forgejo_update_pull_request__options")" || return 1
+forgejo_update_review() {
+  __forgejo_update_review__options="$(__forgejo_api__normalize_review_options "$1")"
+  __forgejo_update_review__token="$(__forgejo_api__validate_token "$__forgejo_update_review__options")" || return 1
 
-  __forgejo_update_pull_request__endpoint="$(__forgejo_api__pull_request_endpoint \
-    "$__forgejo_update_pull_request__options")" || return 1
+  __forgejo_update_review__endpoint="$(__forgejo_api__pull_request_endpoint \
+    "$__forgejo_update_review__options")" || return 1
 
-  __forgejo_update_pull_request__body="$(
-    __forgejo_api__pull_request_update_body "$__forgejo_update_pull_request__options"
+  __forgejo_update_review__body="$(
+    __forgejo_api__pull_request_update_body "$__forgejo_update_review__options"
   )"
-  if [ "$(@len "$(@keys "$__forgejo_update_pull_request__body")")" -eq 0 ]; then
-    error "forgejo_update_pull_request: nothing to update (expected title or body)"
+  if [ "$(@len "$(@keys "$__forgejo_update_review__body")")" -eq 0 ]; then
+    error "forgejo_update_review: nothing to update (expected title or body)"
     return 1
   fi
 
-  __forgejo_update_pull_request__http_opts="$(__forgejo_api__http_opts "$__forgejo_update_pull_request__token")"
+  __forgejo_update_review__http_opts="$(__forgejo_api__http_opts "$__forgejo_update_review__token")"
 
   http_patch \
-    "$__forgejo_update_pull_request__endpoint" \
-    "$__forgejo_update_pull_request__body" \
-    "$__forgejo_update_pull_request__http_opts"
+    "$__forgejo_update_review__endpoint" \
+    "$__forgejo_update_review__body" \
+    "$__forgejo_update_review__http_opts"
 }
 
 :<<'DOC'

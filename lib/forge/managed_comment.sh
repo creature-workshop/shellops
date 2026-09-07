@@ -71,7 +71,7 @@ forge_sync_managed_comment() {
 
   if ! @defined "$__forge_sync_managed_comment__existing"; then
     __forge_sync_managed_comment__posted="$(
-      forge_create_pr_comment "$1" "$__forge_sync_managed_comment__body"
+      forge_create_review_comment "$1" "$__forge_sync_managed_comment__body"
     )" || return 1
 
     @get "$__forge_sync_managed_comment__posted" '.id'
@@ -94,7 +94,7 @@ forge_sync_managed_comment() {
 
   # The rewritten comment is the one we just found, so the response says nothing
   # the caller does not have; a failed write is reported by the adaptor.
-  forge_update_pr_comment \
+  forge_update_review_comment \
     "$__forge_sync_managed_comment__options" \
     "$__forge_sync_managed_comment__body" \
     > /dev/null || return 1
@@ -123,7 +123,7 @@ forge_delete_managed_comment() {
 
   # Both forges answer a delete with an empty body; a refusal is reported by the
   # adaptor rather than carried in what is printed here.
-  forge_delete_pr_comment "$__forge_delete_managed_comment__options" > /dev/null \
+  forge_delete_review_comment "$__forge_delete_managed_comment__options" > /dev/null \
     || return 1
 
   printf '%s\n' "$__forge_delete_managed_comment__id"

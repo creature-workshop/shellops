@@ -19,9 +19,9 @@ sources the common base for the shared option constructors.
 gitlab_* contract implemented here:
   gitlab_api_base,
   gitlab_create_release, gitlab_upload_artifact,
-  gitlab_get_pull_request, gitlab_create_pull_request,
+  gitlab_get_review, gitlab_create_review,
   gitlab_list_comments, gitlab_create_comment,
-  gitlab_list_pr_comments, gitlab_create_pr_comment,
+  gitlab_list_review_comments, gitlab_create_review_comment,
   gitlab_list_labels, gitlab_create_label, gitlab_edit_label,
   gitlab_list_org_repos, gitlab_get_raw_file
 
@@ -35,7 +35,7 @@ Notable differences from other forges:
     with an archive body deletes the label instead.
   - Change-request noun: what GitHub and Forgejo/Gitea call a "pull
     request", GitLab calls a "merge request". The
-    forge_new_pull_request_options and gitlab_get_pull_request names are
+    forge_new_review_options and gitlab_get_review names are
     kept for cross-forge parity, but they operate on MR iids.
 DOC
 
@@ -79,8 +79,10 @@ __gitlab_api__validate_token() {
   echo "$__gitlab_api__validate_token__token"
 }
 
-# GitLab accepts personal access tokens, deploy tokens, and OAuth tokens
-# via the "Bearer" Authorization header. Project access tokens work too.
+:<<'DOC'
+GitLab accepts personal access tokens, deploy tokens, and OAuth tokens
+via the "Bearer" Authorization header. Project access tokens work too.
+DOC
 __gitlab_api__http_opts() {
   @obj '.auth' "Bearer $1"
 }
@@ -233,9 +235,11 @@ __gitlab_api__iid_var() {
   @encode_string "$1"
 }
 
-# Read a sibling .graphql file. Mirrors graphql_load but resolves to the
-# folder-style barrel layout (siblings of api.sh) instead of the central
-# lib/graphql/<service>/ directory used by older clients.
+:<<'DOC'
+Read a sibling .graphql file. Mirrors graphql_load but resolves to the
+folder-style barrel layout (siblings of api.sh) instead of the central
+lib/graphql/<service>/ directory used by older clients.
+DOC
 __gitlab_api__load_graphql() {
   __gitlab_api__load_graphql__filepath="$__gitlab_api__GRAPHQL_DIR/$1.graphql"
 
@@ -247,8 +251,10 @@ __gitlab_api__load_graphql() {
   cat "$__gitlab_api__load_graphql__filepath"
 }
 
-# REST URL builder. Substitutes :placeholder: tokens against the values
-# read out of $options.
+:<<'DOC'
+REST URL builder. Substitutes :placeholder: tokens against the values
+read out of $options.
+DOC
 __gitlab_api__rest_url() {
   __gitlab_api__rest_url__project_id="$(__gitlab_api__project_id "$1")" || return 1
 
@@ -268,9 +274,11 @@ __gitlab_api__rest_url() {
   echo "$__gitlab_api__rest_url__url"
 }
 
-# Runs a GraphQL operation against the GitLab endpoint with the given auth
-# opts. Centralizes the request boilerplate shared by every gitlab_* GraphQL
-# call so the call sites read as one line.
+:<<'DOC'
+Runs a GraphQL operation against the GitLab endpoint with the given auth
+opts. Centralizes the request boilerplate shared by every gitlab_* GraphQL
+call so the call sites read as one line.
+DOC
 __gitlab_api__graphql() {
   graphql_request \
     "$__gitlab_api__GRAPHQL_ENDPOINT" \
@@ -279,10 +287,12 @@ __gitlab_api__graphql() {
     "$2"
 }
 
-# Fetches every page of a page/per_page REST endpoint and concatenates the
-# records into a single JSON array, stopping once a page returns fewer than
-# $limit. The endpoint must not already carry a query string; $4 is any extra
-# query the endpoint needs (e.g. "sort=asc"), spliced in beside the paging.
+:<<'DOC'
+Fetches every page of a page/per_page REST endpoint and concatenates the
+records into a single JSON array, stopping once a page returns fewer than
+$limit. The endpoint must not already carry a query string; $4 is any extra
+query the endpoint needs (e.g. "sort=asc"), spliced in beside the paging.
+DOC
 __gitlab_api__rest_paginate() {
   __gitlab_api__rest_paginate__endpoint="$1"
   __gitlab_api__rest_paginate__http_opts="$2"
@@ -418,79 +428,79 @@ Fetches merge request metadata from GitLab. Returns a shape that matches
 the Forgejo pull request response so forge-agnostic callers can stay
 unchanged.
 
-Usage: gitlab_get_pull_request '{"pr_number":1, "token":"xxx"}'
+Usage: gitlab_get_review '{"review_number":1, "token":"xxx"}'
 
-  pr_number is the MR iid. owner/repo fall back to manifest.json.
+  review_number is the MR iid. owner/repo fall back to manifest.json.
 DOC
-gitlab_get_pull_request() {
-  __gitlab_get_pull_request__token="$(__gitlab_api__validate_token "$1")" || return 1
-  __gitlab_get_pull_request__project_path="$(__gitlab_api__project_path "$1")" || return 1
+gitlab_get_review() {
+  __gitlab_get_review__token="$(__gitlab_api__validate_token "$1")" || return 1
+  __gitlab_get_review__project_path="$(__gitlab_api__project_path "$1")" || return 1
 
-  __gitlab_get_pull_request__iid="$(@get "$1" '.pr_number')"
-  if ! @defined "$__gitlab_get_pull_request__iid"; then
-    error "Cannot fetch pull request. Missing pr_number (MR iid)."
+  __gitlab_get_review__iid="$(@get "$1" '.review_number')"
+  if ! @defined "$__gitlab_get_review__iid"; then
+    error "Cannot fetch code review. Missing review_number (MR iid)."
     return 1
   fi
 
-  __gitlab_get_pull_request__query="$(__gitlab_api__load_graphql 'get-merge-request')" || return 1
-  __gitlab_get_pull_request__variables="$(@obj \
-    '.projectPath' "$__gitlab_get_pull_request__project_path" \
-    '.iid'         "$(__gitlab_api__iid_var "$__gitlab_get_pull_request__iid")"
+  __gitlab_get_review__query="$(__gitlab_api__load_graphql 'get-merge-request')" || return 1
+  __gitlab_get_review__variables="$(@obj \
+    '.projectPath' "$__gitlab_get_review__project_path" \
+    '.iid'         "$(__gitlab_api__iid_var "$__gitlab_get_review__iid")"
   )"
-  __gitlab_get_pull_request__http_opts="$(__gitlab_api__http_opts "$__gitlab_get_pull_request__token")"
+  __gitlab_get_review__http_opts="$(__gitlab_api__http_opts "$__gitlab_get_review__token")"
 
-  __gitlab_get_pull_request__result="$(__gitlab_api__graphql "$__gitlab_get_pull_request__query" "$__gitlab_get_pull_request__variables" "$__gitlab_get_pull_request__http_opts")" || return 1
+  __gitlab_get_review__result="$(__gitlab_api__graphql "$__gitlab_get_review__query" "$__gitlab_get_review__variables" "$__gitlab_get_review__http_opts")" || return 1
 
-  __gitlab_get_pull_request__mr="$(@get "$__gitlab_get_pull_request__result" '.project.mergeRequest')"
-  if ! @defined "$__gitlab_get_pull_request__mr"; then
-    error "GitLab merge request !${__gitlab_get_pull_request__iid} not found in ${__gitlab_get_pull_request__project_path}"
+  __gitlab_get_review__mr="$(@get "$__gitlab_get_review__result" '.project.mergeRequest')"
+  if ! @defined "$__gitlab_get_review__mr"; then
+    error "GitLab merge request !${__gitlab_get_review__iid} not found in ${__gitlab_get_review__project_path}"
     return 1
   fi
 
-  @jq "$__gitlab_api__GRAPHQL_DIR/flatten_merge_request.jq" "$__gitlab_get_pull_request__mr"
+  @jq "$__gitlab_api__GRAPHQL_DIR/flatten_merge_request.jq" "$__gitlab_get_review__mr"
 }
 
 :<<'DOC'
 Creates a merge request via GitLab GraphQL.
 
-Usage: gitlab_create_pull_request "$pull_request_options"
+Usage: gitlab_create_review "$pull_request_options"
 
   pull_request_options must include .title, .head (sourceBranch),
   .base (targetBranch), and .token.
 DOC
-gitlab_create_pull_request() {
-  __gitlab_create_pull_request__token="$(__gitlab_api__validate_token "$1")" || return 1
-  __gitlab_create_pull_request__project_path="$(__gitlab_api__project_path "$1")" || return 1
+gitlab_create_review() {
+  __gitlab_create_review__token="$(__gitlab_api__validate_token "$1")" || return 1
+  __gitlab_create_review__project_path="$(__gitlab_api__project_path "$1")" || return 1
 
-  __gitlab_create_pull_request__title="$(@get "$1" '.title')"
-  __gitlab_create_pull_request__head="$(@get "$1" '.head')"
-  __gitlab_create_pull_request__base="$(@get "$1" '.base' 'main')"
-  __gitlab_create_pull_request__body="$(@get "$1" '.body' '')"
-  __gitlab_create_pull_request__labels="$(@get "$1" '.labels' "$(@arr)")"
-  __gitlab_create_pull_request__assignees="$(@get "$1" '.assignees' "$(@arr)")"
+  __gitlab_create_review__title="$(@get "$1" '.title')"
+  __gitlab_create_review__head="$(@get "$1" '.head')"
+  __gitlab_create_review__base="$(@get "$1" '.base' 'main')"
+  __gitlab_create_review__body="$(@get "$1" '.body' '')"
+  __gitlab_create_review__labels="$(@get "$1" '.labels' "$(@arr)")"
+  __gitlab_create_review__assignees="$(@get "$1" '.assignees' "$(@arr)")"
 
-  if ! @defined "$__gitlab_create_pull_request__title" || ! @defined "$__gitlab_create_pull_request__head"; then
+  if ! @defined "$__gitlab_create_review__title" || ! @defined "$__gitlab_create_review__head"; then
     error "Cannot create merge request. Missing title or head (source branch)."
     return 1
   fi
 
-  __gitlab_create_pull_request__query="$(__gitlab_api__load_graphql 'create-merge-request')" || return 1
-  __gitlab_create_pull_request__variables="$(@obj \
-    '.projectPath'  "$__gitlab_create_pull_request__project_path" \
-    '.title'        "$__gitlab_create_pull_request__title" \
-    '.sourceBranch' "$__gitlab_create_pull_request__head" \
-    '.targetBranch' "$__gitlab_create_pull_request__base" \
-    '.description'  "$__gitlab_create_pull_request__body" \
-    '.labels'       "$__gitlab_create_pull_request__labels" \
-    '.assigneeIds'  "$__gitlab_create_pull_request__assignees"
+  __gitlab_create_review__query="$(__gitlab_api__load_graphql 'create-merge-request')" || return 1
+  __gitlab_create_review__variables="$(@obj \
+    '.projectPath'  "$__gitlab_create_review__project_path" \
+    '.title'        "$__gitlab_create_review__title" \
+    '.sourceBranch' "$__gitlab_create_review__head" \
+    '.targetBranch' "$__gitlab_create_review__base" \
+    '.description'  "$__gitlab_create_review__body" \
+    '.labels'       "$__gitlab_create_review__labels" \
+    '.assigneeIds'  "$__gitlab_create_review__assignees"
   )"
-  __gitlab_create_pull_request__http_opts="$(__gitlab_api__http_opts "$__gitlab_create_pull_request__token")"
+  __gitlab_create_review__http_opts="$(__gitlab_api__http_opts "$__gitlab_create_review__token")"
 
-  __gitlab_create_pull_request__result="$(__gitlab_api__graphql "$__gitlab_create_pull_request__query" "$__gitlab_create_pull_request__variables" "$__gitlab_create_pull_request__http_opts")" || return 1
+  __gitlab_create_review__result="$(__gitlab_api__graphql "$__gitlab_create_review__query" "$__gitlab_create_review__variables" "$__gitlab_create_review__http_opts")" || return 1
 
-  __gitlab_api__check_mutation_errors "$__gitlab_create_pull_request__result" 'mergeRequestCreate' || return 1
+  __gitlab_api__check_mutation_errors "$__gitlab_create_review__result" 'mergeRequestCreate' || return 1
 
-  @get "$__gitlab_create_pull_request__result" '.mergeRequestCreate.mergeRequest'
+  @get "$__gitlab_create_review__result" '.mergeRequestCreate.mergeRequest'
 }
 
 :<<'DOC'
@@ -612,7 +622,7 @@ variant but resolves the MR GID instead.
 
 Usage: gitlab_create_mr_comment "$options" "$body"
 
-  options must include .pr_number (MR iid) and .token.
+  options must include .review_number (MR iid) and .token.
 DOC
 gitlab_create_mr_comment() {
   __gitlab_create_mr_comment__body="$2"
@@ -620,9 +630,9 @@ gitlab_create_mr_comment() {
   __gitlab_create_mr_comment__token="$(__gitlab_api__validate_token "$1")" || return 1
   __gitlab_create_mr_comment__project_path="$(__gitlab_api__project_path "$1")" || return 1
 
-  __gitlab_create_mr_comment__iid="$(@get "$1" '.pr_number')"
+  __gitlab_create_mr_comment__iid="$(@get "$1" '.review_number')"
   if ! @defined "$__gitlab_create_mr_comment__iid"; then
-    error "Cannot create MR comment. Missing pr_number (MR iid)."
+    error "Cannot create MR comment. Missing review_number (MR iid)."
     return 1
   fi
 
@@ -858,7 +868,7 @@ gitlab_merged_reviews_since() {
   # Token-only options: leave owner/repo unset so __gitlab_api__project_path
   # resolves the (subgroup-correct) path from CI_PROJECT_PATH / the git remote
   # rather than the flat manifest identity -- same reasoning as
-  # __gitlab_api__normalize_pr_options.
+  # __gitlab_api__normalize_review_options.
   __gitlab_merged_crs__options="$(@set "$(@obj)" '.token' "${FORGE_ADMIN_TOKEN:-}")"
   __gitlab_merged_crs__token="$(__gitlab_api__validate_token "$__gitlab_merged_crs__options")" || return 1
   __gitlab_merged_crs__path="$(__gitlab_api__project_path "$__gitlab_merged_crs__options")" || return 1
@@ -959,7 +969,7 @@ the merge request, so the request is a note whose whole body is the action.
 
 Usage: gitlab_request_review "$review_options"
 
-  review_options must include .pr_number (MR iid), .reviewer (username), and
+  review_options must include .review_number (MR iid), .reviewer (username), and
   .token.
 DOC
 gitlab_request_review() {
@@ -970,7 +980,7 @@ gitlab_request_review() {
   fi
 
   gitlab_create_mr_comment \
-    "$(__gitlab_api__normalize_pr_options "$1")" \
+    "$(__gitlab_api__normalize_review_options "$1")" \
     "/request_review @$__gitlab_request_review__reviewer"
 }
 
@@ -1013,8 +1023,10 @@ gitlab_get_raw_file() {
   http_get "$__gitlab_get_raw_file__endpoint" "$__gitlab_get_raw_file__http_opts"
 }
 
-# Minimal URL-encoder for path segments. Encodes characters that are
-# unsafe in URL segments according to RFC 3986; in particular `/`.
+:<<'DOC'
+Minimal URL-encoder for path segments. Encodes characters that are
+unsafe in URL segments according to RFC 3986; in particular `/`.
+DOC
 __gitlab_api__url_encode() {
   __gitlab_api__url_encode__rest="$1"
   __gitlab_api__url_encode__encoded=""
@@ -1034,9 +1046,11 @@ __gitlab_api__url_encode() {
   printf '%s' "$__gitlab_api__url_encode__encoded"
 }
 
-# GitLab GraphQL returns user errors as a `.errors` array on the mutation
-# payload (separate from the top-level GraphQL .errors that graphql_request
-# already handles). Surface them with the operation name for debugging.
+:<<'DOC'
+GitLab GraphQL returns user errors as a `.errors` array on the mutation
+payload (separate from the top-level GraphQL .errors that graphql_request
+already handles). Surface them with the operation name for debugging.
+DOC
 __gitlab_api__check_mutation_errors() {
   __gitlab_api__check_mutation_errors__errors="$(@get "$1" ".${2}.errors" "$(@arr)")"
   __gitlab_api__check_mutation_errors__count="$(@len "$__gitlab_api__check_mutation_errors__errors")"
@@ -1051,68 +1065,68 @@ __gitlab_api__check_mutation_errors() {
 Canonicalize the caller's options so every PR-comment function sees a
 consistent set of keys regardless of which subset the caller populated.
 
-.pr_number and .issue_number are coalesced to whichever was supplied (PR
+.review_number and .issue_number are coalesced to whichever was supplied (PR
 first), so downstream code can read either key without caring which the
 caller set. Owner/repo are passed through when present but never backfilled
 from the manifest — the flat manifest identity would collapse a nested
 project path like group/sub/repo to group/repo, shadowing the subgroup-
 correct fallback chain in __gitlab_api__project_path.
 
-Usage: __gitlab_api__normalize_pr_options "$options"
+Usage: __gitlab_api__normalize_review_options "$options"
 DOC
-__gitlab_api__normalize_pr_options() {
-  __gitlab_api__normalize_pr_options__pr_num="$(@get "$1" '.pr_number' '')"
-  __gitlab_api__normalize_pr_options__issue_num="$(@get "$1" '.issue_number' '')"
+__gitlab_api__normalize_review_options() {
+  __gitlab_api__normalize_review_options__pr_num="$(@get "$1" '.review_number' '')"
+  __gitlab_api__normalize_review_options__issue_num="$(@get "$1" '.issue_number' '')"
 
-  __gitlab_api__normalize_pr_options__chosen="$__gitlab_api__normalize_pr_options__pr_num"
-  [ -z "$__gitlab_api__normalize_pr_options__chosen" ] && __gitlab_api__normalize_pr_options__chosen="$__gitlab_api__normalize_pr_options__issue_num"
+  __gitlab_api__normalize_review_options__chosen="$__gitlab_api__normalize_review_options__pr_num"
+  [ -z "$__gitlab_api__normalize_review_options__chosen" ] && __gitlab_api__normalize_review_options__chosen="$__gitlab_api__normalize_review_options__issue_num"
 
-  __gitlab_api__normalize_pr_options__owner="$(@get "$1" '.owner' '')"
-  __gitlab_api__normalize_pr_options__repo="$(@get "$1" '.repo' '')"
+  __gitlab_api__normalize_review_options__owner="$(@get "$1" '.owner' '')"
+  __gitlab_api__normalize_review_options__repo="$(@get "$1" '.repo' '')"
 
   @set "$1" \
-    '.pr_number'    "$__gitlab_api__normalize_pr_options__chosen" \
-    '.issue_number' "$__gitlab_api__normalize_pr_options__chosen" \
-    '.owner'        "$__gitlab_api__normalize_pr_options__owner" \
-    '.repo'         "$__gitlab_api__normalize_pr_options__repo"
+    '.review_number'    "$__gitlab_api__normalize_review_options__chosen" \
+    '.issue_number' "$__gitlab_api__normalize_review_options__chosen" \
+    '.owner'        "$__gitlab_api__normalize_review_options__owner" \
+    '.repo'         "$__gitlab_api__normalize_review_options__repo"
 }
 
 :<<'DOC'
 Lists the notes on a merge request, oldest first, with each note carrying the
 gid the API returned and a .type field for reply detection.
 
-Usage: gitlab_list_pr_comments "$options"
+Usage: gitlab_list_review_comments "$options"
 
-  options must include .pr_number (MR iid) and .token.
+  options must include .review_number (MR iid) and .token.
 DOC
-gitlab_list_pr_comments() {
-  __gitlab_list_pr_comments__options="$(__gitlab_api__normalize_pr_options "$1")"
-  __gitlab_list_pr_comments__token="$(__gitlab_api__validate_token "$__gitlab_list_pr_comments__options")" || return 1
-  __gitlab_list_pr_comments__project_path="$(__gitlab_api__project_path "$__gitlab_list_pr_comments__options")" || return 1
+gitlab_list_review_comments() {
+  __gitlab_list_review_comments__options="$(__gitlab_api__normalize_review_options "$1")"
+  __gitlab_list_review_comments__token="$(__gitlab_api__validate_token "$__gitlab_list_review_comments__options")" || return 1
+  __gitlab_list_review_comments__project_path="$(__gitlab_api__project_path "$__gitlab_list_review_comments__options")" || return 1
 
-  __gitlab_list_pr_comments__iid="$(@get "$__gitlab_list_pr_comments__options" '.pr_number')"
-  if ! @defined "$__gitlab_list_pr_comments__iid"; then
-    error "gitlab_list_pr_comments: missing pr_number (MR iid)"
+  __gitlab_list_review_comments__iid="$(@get "$__gitlab_list_review_comments__options" '.review_number')"
+  if ! @defined "$__gitlab_list_review_comments__iid"; then
+    error "gitlab_list_review_comments: missing review_number (MR iid)"
     return 1
   fi
 
-  __gitlab_list_pr_comments__query="$(__gitlab_api__load_graphql 'list-mr-notes')" || return 1
-  __gitlab_list_pr_comments__variables="$(@obj \
-    '.projectPath' "$__gitlab_list_pr_comments__project_path" \
-    '.iid'         "$(__gitlab_api__iid_var "$__gitlab_list_pr_comments__iid")"
+  __gitlab_list_review_comments__query="$(__gitlab_api__load_graphql 'list-mr-notes')" || return 1
+  __gitlab_list_review_comments__variables="$(@obj \
+    '.projectPath' "$__gitlab_list_review_comments__project_path" \
+    '.iid'         "$(__gitlab_api__iid_var "$__gitlab_list_review_comments__iid")"
   )"
-  __gitlab_list_pr_comments__http_opts="$(__gitlab_api__http_opts "$__gitlab_list_pr_comments__token")"
+  __gitlab_list_review_comments__http_opts="$(__gitlab_api__http_opts "$__gitlab_list_review_comments__token")"
 
-  __gitlab_list_pr_comments__notes="$(
+  __gitlab_list_review_comments__notes="$(
     graphql_paginate \
       "$__gitlab_api__GRAPHQL_ENDPOINT" \
-      "$__gitlab_list_pr_comments__http_opts" \
-      "$__gitlab_list_pr_comments__query" \
-      "$__gitlab_list_pr_comments__variables" \
+      "$__gitlab_list_review_comments__http_opts" \
+      "$__gitlab_list_review_comments__query" \
+      "$__gitlab_list_review_comments__variables" \
       '.project.mergeRequest.notes'
   )" || return 1
 
-  @jq "$__gitlab_api__GRAPHQL_DIR/flatten_mr_notes.jq" "$__gitlab_list_pr_comments__notes"
+  @jq "$__gitlab_api__GRAPHQL_DIR/flatten_mr_notes.jq" "$__gitlab_list_review_comments__notes"
 }
 
 :<<'DOC'
@@ -1133,8 +1147,8 @@ gitlab_comment_is_reply() {
   @succeeds [ "$(@get "$1" '.type' '')" = "DiscussionNote" ]
 }
 
-gitlab_create_pr_comment() {
-  gitlab_create_mr_comment "$(__gitlab_api__normalize_pr_options "$1")" "$2"
+gitlab_create_review_comment() {
+  gitlab_create_mr_comment "$(__gitlab_api__normalize_review_options "$1")" "$2"
 }
 
 :<<'DOC'
@@ -1143,37 +1157,37 @@ Replaces the body of an existing note on a merge request.
 The note is addressed by its gid (.comment_id), so neither the project path
 nor the MR iid is sent to the API — the gid is globally unique.
 
-Usage: gitlab_update_pr_comment "$options" "$body"
+Usage: gitlab_update_review_comment "$options" "$body"
 
   options must include .comment_id (note gid) and .token.
 DOC
-gitlab_update_pr_comment() {
-  __gitlab_update_pr_comment__options="$(__gitlab_api__normalize_pr_options "$1")"
-  __gitlab_update_pr_comment__token="$(__gitlab_api__validate_token "$__gitlab_update_pr_comment__options")" || return 1
+gitlab_update_review_comment() {
+  __gitlab_update_review_comment__options="$(__gitlab_api__normalize_review_options "$1")"
+  __gitlab_update_review_comment__token="$(__gitlab_api__validate_token "$__gitlab_update_review_comment__options")" || return 1
 
-  __gitlab_update_pr_comment__note_id="$(@get "$__gitlab_update_pr_comment__options" '.comment_id')"
-  if ! @defined "$__gitlab_update_pr_comment__note_id"; then
-    error "gitlab_update_pr_comment: missing comment_id (note gid)"
+  __gitlab_update_review_comment__note_id="$(@get "$__gitlab_update_review_comment__options" '.comment_id')"
+  if ! @defined "$__gitlab_update_review_comment__note_id"; then
+    error "gitlab_update_review_comment: missing comment_id (note gid)"
     return 1
   fi
 
-  __gitlab_update_pr_comment__query="$(__gitlab_api__load_graphql 'update-note')" || return 1
-  __gitlab_update_pr_comment__variables="$(@obj \
-    '.noteId' "$__gitlab_update_pr_comment__note_id" \
+  __gitlab_update_review_comment__query="$(__gitlab_api__load_graphql 'update-note')" || return 1
+  __gitlab_update_review_comment__variables="$(@obj \
+    '.noteId' "$__gitlab_update_review_comment__note_id" \
     '.body'   "$2"
   )"
-  __gitlab_update_pr_comment__http_opts="$(__gitlab_api__http_opts "$__gitlab_update_pr_comment__token")"
+  __gitlab_update_review_comment__http_opts="$(__gitlab_api__http_opts "$__gitlab_update_review_comment__token")"
 
-  __gitlab_update_pr_comment__result="$(
+  __gitlab_update_review_comment__result="$(
     __gitlab_api__graphql \
-      "$__gitlab_update_pr_comment__query" \
-      "$__gitlab_update_pr_comment__variables" \
-      "$__gitlab_update_pr_comment__http_opts"
+      "$__gitlab_update_review_comment__query" \
+      "$__gitlab_update_review_comment__variables" \
+      "$__gitlab_update_review_comment__http_opts"
   )" || return 1
 
-  __gitlab_api__check_mutation_errors "$__gitlab_update_pr_comment__result" 'updateNote' || return 1
+  __gitlab_api__check_mutation_errors "$__gitlab_update_review_comment__result" 'updateNote' || return 1
 
-  @get "$__gitlab_update_pr_comment__result" '.updateNote.note'
+  @get "$__gitlab_update_review_comment__result" '.updateNote.note'
 }
 
 :<<'DOC'
@@ -1182,34 +1196,34 @@ Removes a note from a merge request.
 The note is addressed by its gid (.comment_id), so neither the project path
 nor the MR iid is sent to the API — the gid is globally unique.
 
-Usage: gitlab_delete_pr_comment "$options"
+Usage: gitlab_delete_review_comment "$options"
 
   options must include .comment_id (note gid) and .token.
 DOC
-gitlab_delete_pr_comment() {
-  __gitlab_delete_pr_comment__options="$(__gitlab_api__normalize_pr_options "$1")"
-  __gitlab_delete_pr_comment__token="$(__gitlab_api__validate_token "$__gitlab_delete_pr_comment__options")" || return 1
+gitlab_delete_review_comment() {
+  __gitlab_delete_review_comment__options="$(__gitlab_api__normalize_review_options "$1")"
+  __gitlab_delete_review_comment__token="$(__gitlab_api__validate_token "$__gitlab_delete_review_comment__options")" || return 1
 
-  __gitlab_delete_pr_comment__note_id="$(@get "$__gitlab_delete_pr_comment__options" '.comment_id')"
-  if ! @defined "$__gitlab_delete_pr_comment__note_id"; then
-    error "gitlab_delete_pr_comment: missing comment_id (note gid)"
+  __gitlab_delete_review_comment__note_id="$(@get "$__gitlab_delete_review_comment__options" '.comment_id')"
+  if ! @defined "$__gitlab_delete_review_comment__note_id"; then
+    error "gitlab_delete_review_comment: missing comment_id (note gid)"
     return 1
   fi
 
-  __gitlab_delete_pr_comment__query="$(__gitlab_api__load_graphql 'destroy-note')" || return 1
-  __gitlab_delete_pr_comment__variables="$(@obj \
-    '.noteId' "$__gitlab_delete_pr_comment__note_id"
+  __gitlab_delete_review_comment__query="$(__gitlab_api__load_graphql 'destroy-note')" || return 1
+  __gitlab_delete_review_comment__variables="$(@obj \
+    '.noteId' "$__gitlab_delete_review_comment__note_id"
   )"
-  __gitlab_delete_pr_comment__http_opts="$(__gitlab_api__http_opts "$__gitlab_delete_pr_comment__token")"
+  __gitlab_delete_review_comment__http_opts="$(__gitlab_api__http_opts "$__gitlab_delete_review_comment__token")"
 
-  __gitlab_delete_pr_comment__result="$(
+  __gitlab_delete_review_comment__result="$(
     __gitlab_api__graphql \
-      "$__gitlab_delete_pr_comment__query" \
-      "$__gitlab_delete_pr_comment__variables" \
-      "$__gitlab_delete_pr_comment__http_opts"
+      "$__gitlab_delete_review_comment__query" \
+      "$__gitlab_delete_review_comment__variables" \
+      "$__gitlab_delete_review_comment__http_opts"
   )" || return 1
 
-  __gitlab_api__check_mutation_errors "$__gitlab_delete_pr_comment__result" 'destroyNote'
+  __gitlab_api__check_mutation_errors "$__gitlab_delete_review_comment__result" 'destroyNote'
 }
 
 :<<'DOC'
@@ -1247,38 +1261,38 @@ __gitlab_api__merge_request_update_body() {
 :<<'DOC'
 Updates a merge request's title, description, or both.
 
-Usage: gitlab_update_pull_request "$options"
+Usage: gitlab_update_review "$options"
 
-  options must include .pr_number (MR iid) and .token, plus at least one of
+  options must include .review_number (MR iid) and .token, plus at least one of
   .title and .body.
 
 An empty field means "leave this alone", not "clear it", because
-forge_new_pull_request_options pre-fills both with "" -- so updating only the
+forge_new_review_options pre-fills both with "" -- so updating only the
 description would otherwise blank the title. Clearing a field is therefore not
 expressible here, which no caller has wanted.
 DOC
-gitlab_update_pull_request() {
-  __gitlab_update_pull_request__options="$(__gitlab_api__normalize_pr_options "$1")"
-  __gitlab_update_pull_request__token="$(__gitlab_api__validate_token "$__gitlab_update_pull_request__options")" || return 1
+gitlab_update_review() {
+  __gitlab_update_review__options="$(__gitlab_api__normalize_review_options "$1")"
+  __gitlab_update_review__token="$(__gitlab_api__validate_token "$__gitlab_update_review__options")" || return 1
 
-  __gitlab_update_pull_request__iid="$(@get "$__gitlab_update_pull_request__options" '.pr_number')"
-  if ! @defined "$__gitlab_update_pull_request__iid"; then
-    error "gitlab_update_pull_request: missing pr_number (MR iid)"
+  __gitlab_update_review__iid="$(@get "$__gitlab_update_review__options" '.review_number')"
+  if ! @defined "$__gitlab_update_review__iid"; then
+    error "gitlab_update_review: missing review_number (MR iid)"
     return 1
   fi
 
-  __gitlab_update_pull_request__body="$(__gitlab_api__merge_request_update_body "$__gitlab_update_pull_request__options")"
-  if [ "$(@len "$(@keys "$__gitlab_update_pull_request__body")")" -eq 0 ]; then
-    error "gitlab_update_pull_request: nothing to update (expected title or body)"
+  __gitlab_update_review__body="$(__gitlab_api__merge_request_update_body "$__gitlab_update_review__options")"
+  if [ "$(@len "$(@keys "$__gitlab_update_review__body")")" -eq 0 ]; then
+    error "gitlab_update_review: nothing to update (expected title or body)"
     return 1
   fi
 
-  __gitlab_update_pull_request__project_id="$(__gitlab_api__project_id "$__gitlab_update_pull_request__options")" || return 1
-  __gitlab_update_pull_request__endpoint="$(gitlab_api_base)/api/v4/projects/${__gitlab_update_pull_request__project_id}/merge_requests/${__gitlab_update_pull_request__iid}"
-  __gitlab_update_pull_request__http_opts="$(__gitlab_api__http_opts "$__gitlab_update_pull_request__token")"
+  __gitlab_update_review__project_id="$(__gitlab_api__project_id "$__gitlab_update_review__options")" || return 1
+  __gitlab_update_review__endpoint="$(gitlab_api_base)/api/v4/projects/${__gitlab_update_review__project_id}/merge_requests/${__gitlab_update_review__iid}"
+  __gitlab_update_review__http_opts="$(__gitlab_api__http_opts "$__gitlab_update_review__token")"
 
   http_put \
-    "$__gitlab_update_pull_request__endpoint" \
-    "$__gitlab_update_pull_request__body" \
-    "$__gitlab_update_pull_request__http_opts"
+    "$__gitlab_update_review__endpoint" \
+    "$__gitlab_update_review__body" \
+    "$__gitlab_update_review__http_opts"
 }

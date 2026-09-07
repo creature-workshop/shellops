@@ -126,7 +126,7 @@ flatten_gitlab() {
 }
 
 @test "forgejo_request_review: refuses rather than silently doing nothing" {
-  run forgejo_request_review '{"token":"x","pr_number":1,"reviewer":"jerrod"}'
+  run forgejo_request_review '{"token":"x","review_number":1,"reviewer":"jerrod"}'
   assert_failure
   assert_output --partial "not implemented"
 }

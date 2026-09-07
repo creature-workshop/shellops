@@ -137,7 +137,7 @@ create_crash_pr() {
   __create_crash_pr__assignees="$(fuzz_crash_pr_assignees)"
   __create_crash_pr__labels="$(fuzz_crash_pr_labels "$FORGE_ADMIN_TOKEN")"
 
-  __create_crash_pr__options="$(@set "$(forge_new_pull_request_options)" \
+  __create_crash_pr__options="$(@set "$(forge_new_review_options)" \
     '.title' "$__create_crash_pr__title" \
     '.head' "$2" \
     '.base' "$3" \
@@ -146,7 +146,7 @@ create_crash_pr() {
     '.labels' "$__create_crash_pr__labels" \
     '.token' "$FORGE_ADMIN_TOKEN")"
 
-  __create_crash_pr__result="$(forgejo_create_pull_request "$__create_crash_pr__options")"
+  __create_crash_pr__result="$(forgejo_create_review "$__create_crash_pr__options")"
   __create_crash_pr__url="$(@get "$__create_crash_pr__result" '.html_url' '.url' '')"
   log "Opened fuzz crash PR: $__create_crash_pr__url"
 }

@@ -165,12 +165,12 @@ setup() {
 }
 
 make_pr() {
-  local pr_number="$1" title="$2" author="$3"
+  local review_number="$1" title="$2" author="$3"
   shift 3
   local labels
   labels="$(printf '%s\n' "$@" | jq -R . | jq -sc .)"
   @set "{}" \
-    '.pr_number' "$pr_number" \
+    '.review_number' "$review_number" \
     '.title' "$title" \
     '.author' "$author" \
     '.labels' "$labels"
@@ -274,7 +274,7 @@ make_pr() {
   local entry
   entry="$(@set "{}" \
     '.title' "Fix crash" \
-    '.pr_number' "42" \
+    '.review_number' "42" \
     '.author' "dev" \
     '.inline_labels' '["godot", "parser"]'
   )"
@@ -289,7 +289,7 @@ make_pr() {
   local entry
   entry="$(@set "{}" \
     '.title' "Fix crash" \
-    '.pr_number' "42" \
+    '.review_number' "42" \
     '.author' "dev" \
     '.inline_labels' '[]'
   )"
@@ -319,7 +319,7 @@ make_pr() {
   local pr grouped
   pr="$(@set "{}" \
     '.title' "New feature" \
-    '.pr_number' "10" \
+    '.review_number' "10" \
     '.author' "dev" \
     '.inline_labels' '[]'
   )"
@@ -343,13 +343,13 @@ make_pr() {
   local critical_pr feature_pr grouped
   critical_pr="$(@set "{}" \
     '.title' "Urgent fix" \
-    '.pr_number' "1" \
+    '.review_number' "1" \
     '.author' "alice" \
     '.inline_labels' '[]'
   )"
   feature_pr="$(@set "{}" \
     '.title' "New widget" \
-    '.pr_number' "2" \
+    '.review_number' "2" \
     '.author' "bob" \
     '.inline_labels' '[]'
   )"
@@ -385,33 +385,33 @@ make_pr() {
   assert_line --index 0 "Released on March 4, 2026"
 }
 
-@test "fetch_pull_request: returns null for null pr_number" {
-  run fetch_pull_request "null" "fake-token"
+@test "fetch_review: returns null for null review_number" {
+  run fetch_review "null" "fake-token"
   assert_success
   assert_output "null"
 }
 
-@test "fetch_pull_request: returns null for empty pr_number" {
-  run fetch_pull_request "" "fake-token"
+@test "fetch_review: returns null for empty review_number" {
+  run fetch_review "" "fake-token"
   assert_success
   assert_output "null"
 }
 
-@test "fetch_pull_request: treats 0 as a valid pr_number" {
+@test "fetch_review: treats 0 as a valid review_number" {
   # shellcheck disable=SC2317
-  forge_get_pull_request() {
+  forge_get_review() {
     echo '{"title":"Zero PR","user":{"login":"bot"},"labels":[]}'
   }
 
-  run fetch_pull_request "0" "fake-token"
+  run fetch_review "0" "fake-token"
   assert_success
-  assert_equal "$(@get "$output" '.pr_number')" "0"
+  assert_equal "$(@get "$output" '.review_number')" "0"
   assert_equal "$(@get "$output" '.title')"     "Zero PR"
 }
 
-@test "fetch_pull_request: returns normalized PR object from API response" {
+@test "fetch_review: returns normalized PR object from API response" {
   # shellcheck disable=SC2317
-  forge_get_pull_request() {
+  forge_get_review() {
     echo '{
       "title": "Add feature",
       "user": {"login": "alice"},
@@ -419,22 +419,22 @@ make_pr() {
     }'
   }
 
-  run fetch_pull_request "42" "fake-token"
+  run fetch_review "42" "fake-token"
   assert_success
 
-  assert_equal "$(@get "$output" '.pr_number')" "42"
+  assert_equal "$(@get "$output" '.review_number')" "42"
   assert_equal "$(@get "$output" '.title')"     "Add feature"
   assert_equal "$(@get "$output" '.author')"    "alice"
   assert_equal "$(jq -c '.labels' <<< "$output")" '["enhancement","godot"]'
 }
 
-@test "fetch_pr_metadata: enriches commits with PR metadata, skipping commits without PRs" {
-  forge_get_pull_request() {
+@test "fetch_review_metadata: enriches commits with PR metadata, skipping commits without PRs" {
+  forge_get_review() {
     local args="$1"
-    local pr_number
-    pr_number="$(@get "$args" '.pr_number')"
+    local review_number
+    review_number="$(@get "$args" '.review_number')"
 
-    case "$pr_number" in
+    case "$review_number" in
       10) echo '{"title":"Feature A","user":{"login":"alice"},"labels":[{"name":"enhancement"}]}' ;;
       20) echo '{"title":"Fix B","user":{"login":"bob"},"labels":[{"name":"bug"}]}' ;;
       *)  echo '{}' ;;
@@ -443,12 +443,12 @@ make_pr() {
 
   local commits
   commits='[
-    {"hash":"aaa","message":"feat (#10)","pr_number":10},
-    {"hash":"bbb","message":"no pr ref","pr_number":null},
-    {"hash":"ccc","message":"fix (#20)","pr_number":20}
+    {"hash":"aaa","message":"feat (#10)","review_number":10},
+    {"hash":"bbb","message":"no pr ref","review_number":null},
+    {"hash":"ccc","message":"fix (#20)","review_number":20}
   ]'
 
-  run fetch_pr_metadata "$commits" "fake-token"
+  run fetch_review_metadata "$commits" "fake-token"
   assert_success
 
   local count
@@ -459,11 +459,11 @@ make_pr() {
   first="$(jq -c '.[0]' <<< "$output")"
   second="$(jq -c '.[1]' <<< "$output")"
 
-  assert_equal "$(@get "$first" '.pr_number')" "10"
+  assert_equal "$(@get "$first" '.review_number')" "10"
   assert_equal "$(@get "$first" '.title')"     "Feature A"
   assert_equal "$(@get "$first" '.author')"    "alice"
 
-  assert_equal "$(@get "$second" '.pr_number')" "20"
+  assert_equal "$(@get "$second" '.review_number')" "20"
   assert_equal "$(@get "$second" '.title')"     "Fix B"
   assert_equal "$(@get "$second" '.author')"    "bob"
 }

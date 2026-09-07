@@ -65,11 +65,11 @@ sync_preview_comment() {
   fi
 
   __sync_preview_comment__options="$(@obj \
-    '.pr_number' "$__sync_preview_comment__review" \
+    '.review_number' "$__sync_preview_comment__review" \
     '.token' "$__sync_preview_comment__token"
   )"
   __sync_preview_comment__comments="$(
-    forge_list_pr_comments "$__sync_preview_comment__options"
+    forge_list_review_comments "$__sync_preview_comment__options"
   )" || return 1
 
   forge_sync_managed_comment \

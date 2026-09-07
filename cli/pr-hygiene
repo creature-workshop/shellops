@@ -60,9 +60,9 @@ main() {
 
 fetch_pr() {
   __fetch_pr__token="${FORGE_PR_TOKEN:-${FORGEJO_PR_TOKEN:-}}"
-  __fetch_pr__options="$(@obj '.pr_number' "$CI_COMMIT_PULL_REQUEST")"
+  __fetch_pr__options="$(@obj '.review_number' "$CI_COMMIT_PULL_REQUEST")"
   __fetch_pr__options="$(@set "$__fetch_pr__options" '.token' "$__fetch_pr__token")"
-  forge_get_pull_request "$__fetch_pr__options"
+  forge_get_review "$__fetch_pr__options"
 }
 
 validate_env() {

@@ -54,7 +54,7 @@ gitlab_comment_opts() {
   @obj \
     '.owner' 'a' \
     '.repo' 'b' \
-    '.pr_number' '7' \
+    '.review_number' '7' \
     '.comment_id' 'gid://gitlab/Note/4070' \
     '.token' 'x'
 }
@@ -71,7 +71,7 @@ gitlab_review_opts() {
   @obj \
     '.owner' 'a' \
     '.repo' 'b' \
-    '.pr_number' '7' \
+    '.review_number' '7' \
     '.body' 'd' \
     '.token' 'x'
 }
@@ -80,7 +80,7 @@ forgejo_review_opts() {
   @obj \
     '.owner' 'a' \
     '.repo' 'b' \
-    '.pr_number' '42' \
+    '.review_number' '42' \
     '.body' 'd' \
     '.token' 'x'
 }
@@ -277,7 +277,7 @@ ABC-1' '{type: "DiscussionNote", body: $b}')'"
   assert_output ""
 }
 
-@test "forge_update_pr_comment: dispatches to the gitlab backend" {
+@test "forge_update_review_comment: dispatches to the gitlab backend" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE=gitlab \
     bash -euo pipefail <<EOF
 source "\$SHELLOPS_DIR/.envrc"
@@ -287,7 +287,7 @@ source "\$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 
 http_mock_enqueue '{"data":{"updateNote":{"note":{"id":"gid://gitlab/Note/4070","body":"new"},"errors":[]}}}'
-forge_update_pr_comment '$(gitlab_comment_opts)' 'new' >/dev/null
+forge_update_review_comment '$(gitlab_comment_opts)' 'new' >/dev/null
 
 http_mock_request_log
 EOF
@@ -297,16 +297,16 @@ EOF
   assert_output --partial "/api/graphql"
 }
 
-@test "forge_update_pr_comment: dispatches to the forgejo backend" {
+@test "forge_update_review_comment: dispatches to the forgejo backend" {
   run dispatch_log forgejo \
-    "forge_update_pr_comment '$(forgejo_comment_opts)' 'new' >/dev/null"
+    "forge_update_review_comment '$(forgejo_comment_opts)' 'new' >/dev/null"
 
   assert_success
   assert_output --partial "PATCH"
   assert_output --partial "/repos/a/b/issues/comments/4070"
 }
 
-@test "forge_delete_pr_comment: dispatches to the gitlab backend" {
+@test "forge_delete_review_comment: dispatches to the gitlab backend" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE=gitlab \
     bash -euo pipefail <<EOF
 source "\$SHELLOPS_DIR/.envrc"
@@ -316,7 +316,7 @@ source "\$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 
 http_mock_enqueue '{"data":{"destroyNote":{"note":{"id":"gid://gitlab/Note/4070"},"errors":[]}}}'
-forge_delete_pr_comment '$(gitlab_comment_opts)' >/dev/null
+forge_delete_review_comment '$(gitlab_comment_opts)' >/dev/null
 
 http_mock_request_log
 EOF
@@ -326,27 +326,27 @@ EOF
   assert_output --partial "/api/graphql"
 }
 
-@test "forge_delete_pr_comment: dispatches to the forgejo backend" {
+@test "forge_delete_review_comment: dispatches to the forgejo backend" {
   run dispatch_log forgejo \
-    "forge_delete_pr_comment '$(forgejo_comment_opts)' >/dev/null"
+    "forge_delete_review_comment '$(forgejo_comment_opts)' >/dev/null"
 
   assert_success
   assert_output --partial "DELETE"
   assert_output --partial "/repos/a/b/issues/comments/4070"
 }
 
-@test "forge_update_pull_request: dispatches to the gitlab backend" {
+@test "forge_update_review: dispatches to the gitlab backend" {
   run dispatch_log gitlab \
-    "forge_update_pull_request '$(gitlab_review_opts)' >/dev/null"
+    "forge_update_review '$(gitlab_review_opts)' >/dev/null"
 
   assert_success
   assert_output --partial "PUT"
   assert_output --partial "/merge_requests/7"
 }
 
-@test "forge_update_pull_request: dispatches to the forgejo backend" {
+@test "forge_update_review: dispatches to the forgejo backend" {
   run dispatch_log forgejo \
-    "forge_update_pull_request '$(forgejo_review_opts)' >/dev/null"
+    "forge_update_review '$(forgejo_review_opts)' >/dev/null"
 
   assert_success
   assert_output --partial "PATCH"
@@ -377,7 +377,7 @@ gitlab_reviews_awaiting_author() {
   printf "%s\n" "[{\"iid\":\"128\",\"url\":\"u\",\"branch\":\"feat/x\",\"draft\":false,\"reviewers\":[\"jerrod\",\"blizz\"]}]"
 }
 gitlab_request_review() {
-  printf "requested %s from %s\n" "$(@get "$1" ".pr_number")" "$(@get "$1" ".reviewer")" >&2
+  printf "requested %s from %s\n" "$(@get "$1" ".review_number")" "$(@get "$1" ".reviewer")" >&2
   printf "{}\n"
 }
 forge_hand_back_reviews "{\"token\":\"x\"}"

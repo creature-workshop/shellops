@@ -21,22 +21,22 @@ with_managed_comment() {
 source "\$SHELLOPS_DIR/.envrc"
 import "\$SHELLOPS_DIR/lib/forge/managed_comment.sh"
 
-forge_create_pr_comment() {
+forge_create_review_comment() {
   printf 'created: %s\n' "\$2" >&2
   @obj '.id' '77'
 }
 
-forge_update_pr_comment() {
+forge_update_review_comment() {
   printf 'updated %s: %s\n' "\$(@get "\$1" '.comment_id')" "\$2" >&2
   @obj '.id' "\$(@get "\$1" '.comment_id')"
 }
 
-forge_delete_pr_comment() {
+forge_delete_review_comment() {
   printf 'deleted %s\n' "\$(@get "\$1" '.comment_id')" >&2
 }
 
 marker='<!-- shellops:linear-prompt -->'
-options="\$(@obj '.pr_number' '42' '.token' 'x')"
+options="\$(@obj '.review_number' '42' '.token' 'x')"
 $1
 EOF
 }

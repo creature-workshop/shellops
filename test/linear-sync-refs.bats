@@ -79,7 +79,7 @@ http_mock_reset
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/forgejo-pr-comments.json"
 
 options="\$(@set '{}' '.issue_number' '42' '.token' 'test')"
-comments="\$(forge_list_pr_comments "\$options")"
+comments="\$(forge_list_review_comments "\$options")"
 @defined "\$(forge_find_managed_comment "\$comments" "\$__sync_refs__MARKER")"
 EOF
   assert_success
@@ -94,7 +94,7 @@ http_mock_reset
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/forgejo-pr-comments-empty.json"
 
 options="\$(@set '{}' '.issue_number' '42' '.token' 'test')"
-comments="\$(forge_list_pr_comments "\$options")"
+comments="\$(forge_list_review_comments "\$options")"
 @defined "\$(forge_find_managed_comment "\$comments" "\$__sync_refs__MARKER")" && exit 1 || exit 0
 EOF
   assert_success
@@ -110,8 +110,8 @@ source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes.json"
 
-options="\$(@set '{}' '.pr_number' '42' '.token' 'test')"
-comments="\$(forge_list_pr_comments "\$options")"
+options="\$(@set '{}' '.review_number' '42' '.token' 'test')"
+comments="\$(forge_list_review_comments "\$options")"
 @defined "\$(forge_find_managed_comment "\$comments" "\$__sync_refs__MARKER")"
 
 http_mock_request_log
@@ -131,8 +131,8 @@ source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes-empty.json"
 
-options="\$(@set '{}' '.pr_number' '42' '.token' 'test')"
-comments="\$(forge_list_pr_comments "\$options")"
+options="\$(@set '{}' '.review_number' '42' '.token' 'test')"
+comments="\$(forge_list_review_comments "\$options")"
 @defined "\$(forge_find_managed_comment "\$comments" "\$__sync_refs__MARKER")" && exit 1 || exit 0
 EOF
   assert_success
@@ -180,8 +180,8 @@ unset GITHUB_HEAD_REF CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
 http_mock_reset
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes-conversation.json"
 
-options="\$(@set '{}' '.pr_number' '147' '.token' 'test')"
-comments="\$(forge_list_pr_comments "\$options")"
+options="\$(@set '{}' '.review_number' '147' '.token' 'test')"
+comments="\$(forge_list_review_comments "\$options")"
 review="\$(@obj '.title' 'Rename prompt-refs' '.body' 'Closes OPS-322')"
 
 collect_mentioned_ids "\$review" "\$comments" "OPS" | jq -c .

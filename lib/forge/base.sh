@@ -20,9 +20,9 @@ functions, which the facade dispatches to as forge_<op>:
 
   <forge>_api_base
   <forge>_create_release        <forge>_upload_artifact
-  <forge>_get_pull_request      <forge>_create_pull_request
+  <forge>_get_review      <forge>_create_review
   <forge>_list_comments         <forge>_create_comment
-  <forge>_list_pr_comments      <forge>_create_pr_comment
+  <forge>_list_review_comments      <forge>_create_review_comment
   <forge>_list_labels           <forge>_create_label        <forge>_edit_label
   <forge>_list_org_repos        <forge>_get_raw_file
   <forge>_merged_reviews_since  <forge>_default_branch
@@ -45,7 +45,7 @@ Returns:
       A JSON array of the code reviews merged into <branch> at or after the ISO
       timestamp <since>, each shaped {iid, merged_at, labels:[title...]}. An
       empty <since> means "from genesis".
-  <forge>_list_pr_comments
+  <forge>_list_review_comments
       A code review's comments oldest first. The forges disagree on default
       order, so each adaptor asks for this one: which comment came first is a
       question about the review, not the backend.
@@ -73,7 +73,7 @@ Returns:
       reviewers in that state; a review with none of them is left out. An empty
       .branch selects every open review in the project.
   <forge>_request_review "$options"
-      Hands a code review (.pr_number) back to a reviewer (.reviewer), which is
+      Hands a code review (.review_number) back to a reviewer (.reviewer), which is
       what takes it out of <forge>_reviews_awaiting_author. Each forge spells this
       its own way, so it belongs to the adaptor.
   <forge>_mention "$username"
@@ -164,12 +164,12 @@ forge_new_upload_options() {
 }
 
 :<<'DOC'
-Default pull-request (GitLab: merge-request) options populated with
-owner/repo from manifest.json.
+Default code-review (Forgejo: pull-request, GitLab: merge-request) options
+populated with owner/repo from manifest.json.
 
-Usage: forge_new_pull_request_options
+Usage: forge_new_review_options
 DOC
-forge_new_pull_request_options() {
+forge_new_review_options() {
   @obj \
     '.owner'     "$(manifest_get org)" \
     '.repo'      "$(manifest_get repo)" \
@@ -209,7 +209,7 @@ forge_new_org_options() {
 Default review-state options populated with owner/repo from manifest.json.
 
 The .branch key scopes a lookup to one source branch and selects every open code
-review when left empty. The .pr_number and .reviewer keys name the code review
+review when left empty. The .review_number and .reviewer keys name the code review
 to hand back and the reviewer to hand it to. The .max_time and .retries keys cap
 the request budget (see __forge_base__with_budget).
 
@@ -220,7 +220,7 @@ forge_new_review_options() {
     '.owner'     "$(manifest_get org)" \
     '.repo'      "$(manifest_get repo)" \
     '.branch'    "" \
-    '.pr_number' "" \
+    '.review_number' "" \
     '.reviewer'  "" \
     '.max_time'  "" \
     '.retries'   "" \

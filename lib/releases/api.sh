@@ -1,7 +1,7 @@
 #!/bin/sh
 
 :<<'DOC'
-API for generating release notes from git history and PR metadata.
+API for generating release notes from git history and code-review metadata.
 Reads .forgejo/releases.json to determine grouping and formatting.
 Falls back to shellops's default config if the consumer doesn't provide one.
 DOC
@@ -19,58 +19,59 @@ load_release_config() {
 }
 
 :<<'DOC'
-Fetches PR metadata from Codeberg for each commit that references a PR number.
+Fetches code-review metadata from the forge for each commit that references
+a review number.
 
-Usage: fetch_pr_metadata "\$commits_json" "\$token"
+Usage: fetch_review_metadata "\$commits_json" "\$token"
 
-  commits_json: JSON array of {hash, message, pr_number} from list_commits
-  token: Codeberg API token
+  commits_json: JSON array of {hash, message, review_number} from list_commits
+  token: forge API token
 
-  Returns a JSON array of {pr_number, title, author, labels} objects.
+  Returns a JSON array of {review_number, title, author, labels} objects.
 DOC
-fetch_pr_metadata() {
-  __fetch_pr_metadata__pr_numbers="$(@pluck "$1" '.pr_number')"
-  __fetch_pr_metadata__pr_numbers="$(@filter "$__fetch_pr_metadata__pr_numbers" '. != null')"
-  @map fetch_pull_request "$__fetch_pr_metadata__pr_numbers" "$2"
+fetch_review_metadata() {
+  __fetch_review_metadata__review_numbers="$(@pluck "$1" '.review_number')"
+  __fetch_review_metadata__review_numbers="$(@filter "$__fetch_review_metadata__review_numbers" '. != null')"
+  @map fetch_review "$__fetch_review_metadata__review_numbers" "$2"
 }
 
-fetch_pull_request() {
-  __fetch_pull_request__pr_number="$1"
-  __fetch_pull_request__token="$2"
+fetch_review() {
+  __fetch_review__review_number="$1"
+  __fetch_review__token="$2"
 
-  if ! @defined "$__fetch_pull_request__pr_number"; then
+  if ! @defined "$__fetch_review__review_number"; then
     echo "null"
     return
   fi
 
-  __fetch_pull_request__pr_data="$(forge_get_pull_request "$(@obj \
-    '.pr_number' "$__fetch_pull_request__pr_number" \
-    '.token' "$__fetch_pull_request__token"
+  __fetch_review__review="$(forge_get_review "$(@obj \
+    '.review_number' "$__fetch_review__review_number" \
+    '.token' "$__fetch_review__token"
   )")"
 
-  __fetch_pull_request__title="$(@get "$__fetch_pull_request__pr_data" '.title')"
-  __fetch_pull_request__author="$(@get "$__fetch_pull_request__pr_data" '.user.login')"
-  __fetch_pull_request__labels="$(@pluck "$(@get "$__fetch_pull_request__pr_data" '.labels')" '.name')"
+  __fetch_review__title="$(@get "$__fetch_review__review" '.title')"
+  __fetch_review__author="$(@get "$__fetch_review__review" '.user.login')"
+  __fetch_review__labels="$(@pluck "$(@get "$__fetch_review__review" '.labels')" '.name')"
 
   @obj \
-    '.pr_number' "$__fetch_pull_request__pr_number" \
-    '.title' "$__fetch_pull_request__title" \
-    '.author' "$__fetch_pull_request__author" \
-    '.labels' "$__fetch_pull_request__labels"
+    '.review_number' "$__fetch_review__review_number" \
+    '.title' "$__fetch_review__title" \
+    '.author' "$__fetch_review__author" \
+    '.labels' "$__fetch_review__labels"
 }
 
 :<<'DOC'
-Groups PR entries by the priority-ordered groups defined in releases.json.
+Groups review entries by the priority-ordered groups defined in releases.json.
 
 Usage: group_prs "\$prs_json"
 
   First matching group wins (top-to-bottom priority).
-  Labels that placed the PR into a group are stripped from inline display.
+  Labels that placed the review into a group are stripped from inline display.
   PRs with skip labels are excluded entirely.
 
   Returns a JSON object keyed by group header, each value an array of entries:
     {
-      "Impact": [{"title":"...","pr_number":"1","author":"...","labels":[...],"inline_labels":[...]}],
+      "Impact": [{"title":"...","review_number":"1","author":"...","labels":[...],"inline_labels":[...]}],
       "Development": [],
       ...
     }
@@ -159,7 +160,7 @@ should_skip_pr() {
 }
 
 :<<'DOC'
-Builds a markdown document (JSON array of lines) from grouped PR entries.
+Builds a markdown document (JSON array of lines) from grouped review entries.
 
 Usage: build_release_doc "\$grouped_json" "\$date_string"
 
@@ -210,10 +211,10 @@ format_bullet() {
   __format_bullet__label_template='"`\(.)`"'
 
   __format_bullet__title="$(@get "$__format_bullet__entry" '.title')"
-  __format_bullet__pr_number="$(@get "$__format_bullet__entry" '.pr_number')"
+  __format_bullet__review_number="$(@get "$__format_bullet__entry" '.review_number')"
   __format_bullet__author="$(@get "$__format_bullet__entry" '.author')"
   __format_bullet__inline_labels="$(@get "$__format_bullet__entry" '.inline_labels')"
 
   __format_bullet__prefix="$(@join "$__format_bullet__inline_labels" " " "$__format_bullet__label_template")"
-  echo "${__format_bullet__prefix:+$__format_bullet__prefix }${__format_bullet__title} (#${__format_bullet__pr_number}) @${__format_bullet__author}"
+  echo "${__format_bullet__prefix:+$__format_bullet__prefix }${__format_bullet__title} (#${__format_bullet__review_number}) @${__format_bullet__author}"
 }
