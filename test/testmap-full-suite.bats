@@ -5,8 +5,10 @@
 # every suite rather than a path-scoped (and possibly wrong) selection. An area
 # whose code the other modules source earns the tag for the same reason -- its
 # blast radius is every suite that loads it, not the suites named against it.
-# These assertions run against shellops's OWN testmap.json, so flipping any of
-# these areas back to full_suite:false fails here.
+# These assertions run against shellops's OWN testmap.json and pin the policy
+# in both directions: flipping a tagged area back to full_suite:false fails
+# here, and so does re-tagging an area whose blast radius its own and
+# multi-mapped consumer suites already cover.
 
 setup() {
   load helpers/setup.bash
@@ -36,10 +38,23 @@ assert_full_suite_path() {
   assert_full_suite_path "lib/labels/apply.sh" "lib.labels"
 }
 
-# forge, linear, labels, and testing dispatch all import lib/fingerprint, so a
-# break there surfaces in suites area selection would not pick.
-@test "full_suite: a change under lib/fingerprint runs the full suite" {
-  assert_full_suite_path "lib/fingerprint/api.sh" "lib.fingerprint"
+# cli/test computes changed and added paths with git_diff_name_only /
+# git_diff_added_name_only and the resolver walks git_tracked_files, so a
+# lib/git regression can silently mis-select. Selection cannot police itself.
+@test "full_suite: a change under lib/git runs the full suite" {
+  assert_full_suite_path "lib/git/api.sh" "lib.git"
+}
+
+# The structs @-API is the data plane of every module; a behavior change that
+# slips its own suites breaks consumers path-scoped selection would not pick.
+@test "full_suite: a change under lib/structs runs the full suite" {
+  assert_full_suite_path "lib/structs/api.sh" "lib.structs"
+}
+
+# The root lib modules (import machinery, shared function files) load into
+# every entrypoint.
+@test "full_suite: a change to a root lib module runs the full suite" {
+  assert_full_suite_path "lib/import.api.sh" "lib"
 }
 
 @test "full_suite: a change under .gitlab-ci/ runs the full suite" {
@@ -50,7 +65,38 @@ assert_full_suite_path() {
   assert_full_suite_path ".gitlab-ci.yml" "testing-infra.pipeline"
 }
 
+# Asserts a changed path resolves to the named area and that area is
+# path-scoped: its own suites (plus the consumer suites multi-mapped into it)
+# cover the blast radius, so it does not pay full-suite cost.
+assert_path_scoped() {
+  local path="$1" expected="$2"
+
+  assert_equal "$(testing_areas_for_paths "$AREAS" "$(@arr "$path")" | jq -r '.[0]')" "$expected"
+  assert_equal "$(jq -r --arg a "$expected" '.[$a].full_suite' <<< "$AREAS")" "false"
+}
+
 @test "full_suite: a non-infra lib area stays path-scoped" {
-  assert_equal "$(testing_areas_for_paths "$AREAS" "$(@arr "lib/http/api.sh")" | jq -r '.[0]')" "lib.http"
-  assert_equal "$(jq -r '."lib.http".full_suite' <<< "$AREAS")" "false"
+  assert_path_scoped "lib/http/api.sh" "lib.http"
+}
+
+# lib/fingerprint's consumers call it once at import to declare inputs, and two
+# of them (labels/apply, testing/dispatch) run in every MR pipeline regardless
+# of selection, so a break there fails those jobs loudly; report content is
+# covered by the area's own suites.
+@test "full_suite: lib/fingerprint stays path-scoped" {
+  assert_path_scoped "lib/fingerprint/api.sh" "lib.fingerprint"
+}
+
+# The forge facade and its adaptors fail loudly in the jobs that drive them;
+# their areas carry the direct consumer suites instead of the tag.
+@test "full_suite: lib/forge stays path-scoped" {
+  assert_path_scoped "lib/forge/api.sh" "lib.forge"
+}
+
+@test "full_suite: lib/forgejo stays path-scoped" {
+  assert_path_scoped "lib/forgejo/api.sh" "lib.forgejo"
+}
+
+@test "full_suite: lib/markdown stays path-scoped" {
+  assert_path_scoped "lib/markdown/api.sh" "lib.markdown"
 }
