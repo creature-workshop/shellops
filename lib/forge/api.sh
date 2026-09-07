@@ -11,7 +11,7 @@ Imports the common base plus exactly one concrete adaptor (chosen by
 SHELLOPS_FORGE) and exposes a forge-agnostic surface so downstream callers
 never name a backend:
 
-  - forge_new_*_options (from the base): release / upload / pull-request /
+  - forge_new_*_options (from the base): release / upload / review /
     label / org option constructors.
   - forge_<op> (defined below): each forwards to <selected>_<op> on the
     active adaptor.
@@ -177,15 +177,15 @@ __forge_api__BACKEND="$(forge_selected)"
 forge_api_base()            { "${__forge_api__BACKEND}_api_base" "$@"; }
 forge_create_release()      { "${__forge_api__BACKEND}_create_release" "$@"; }
 forge_upload_artifact()     { "${__forge_api__BACKEND}_upload_artifact" "$@"; }
-forge_get_pull_request()    { "${__forge_api__BACKEND}_get_pull_request" "$@"; }
-forge_create_pull_request() { "${__forge_api__BACKEND}_create_pull_request" "$@"; }
-forge_update_pull_request() { "${__forge_api__BACKEND}_update_pull_request" "$@"; }
+forge_get_review()    { "${__forge_api__BACKEND}_get_review" "$@"; }
+forge_create_review() { "${__forge_api__BACKEND}_create_review" "$@"; }
+forge_update_review() { "${__forge_api__BACKEND}_update_review" "$@"; }
 forge_list_comments()       { "${__forge_api__BACKEND}_list_comments" "$@"; }
 forge_create_comment()      { "${__forge_api__BACKEND}_create_comment" "$@"; }
-forge_list_pr_comments()    { "${__forge_api__BACKEND}_list_pr_comments" "$@"; }
-forge_create_pr_comment()   { "${__forge_api__BACKEND}_create_pr_comment" "$@"; }
-forge_update_pr_comment()   { "${__forge_api__BACKEND}_update_pr_comment" "$@"; }
-forge_delete_pr_comment()   { "${__forge_api__BACKEND}_delete_pr_comment" "$@"; }
+forge_list_review_comments()    { "${__forge_api__BACKEND}_list_review_comments" "$@"; }
+forge_create_review_comment()   { "${__forge_api__BACKEND}_create_review_comment" "$@"; }
+forge_update_review_comment()   { "${__forge_api__BACKEND}_update_review_comment" "$@"; }
+forge_delete_review_comment()   { "${__forge_api__BACKEND}_delete_review_comment" "$@"; }
 forge_list_labels()         { "${__forge_api__BACKEND}_list_labels" "$@"; }
 forge_create_label()        { "${__forge_api__BACKEND}_create_label" "$@"; }
 forge_edit_label()          { "${__forge_api__BACKEND}_edit_label" "$@"; }
@@ -213,9 +213,9 @@ cannot reach, and that is a gap in what is legible rather than a broken run.
 Usage: forge_code_review_description "$options" "$number"
 DOC
 forge_code_review_description() {
-  __forge_code_review_description__options="$(@set "$1" '.pr_number' "$2")"
+  __forge_code_review_description__options="$(@set "$1" '.review_number' "$2")"
   __forge_code_review_description__review="$(
-    forge_get_pull_request "$__forge_code_review_description__options" 2>/dev/null
+    forge_get_review "$__forge_code_review_description__options" 2>/dev/null
   )" || true
 
   @defined "$__forge_code_review_description__review" || return 0
@@ -237,9 +237,9 @@ forge_code_review_description.
 Usage: forge_code_review_comments "$options" "$number"
 DOC
 forge_code_review_comments() {
-  __forge_code_review_comments__options="$(@set "$1" '.pr_number' "$2")"
+  __forge_code_review_comments__options="$(@set "$1" '.review_number' "$2")"
   __forge_code_review_comments__comments="$(
-    forge_list_pr_comments "$__forge_code_review_comments__options" 2>/dev/null
+    forge_list_review_comments "$__forge_code_review_comments__options" 2>/dev/null
   )" || true
 
   @defined "$__forge_code_review_comments__comments" || { @arr; return 0; }
@@ -304,7 +304,7 @@ Usage: __forge_api__request_review_from '"jerrod"' "$review" "$options"
 DOC
 __forge_api__request_review_from() {
   __forge_api__request_review_from__options="$(@set "$3" \
-    '.pr_number' "$(@get "$2" '.iid')" \
+    '.review_number' "$(@get "$2" '.iid')" \
     '.reviewer'  "$(@unwrap "$1")"
   )"
 

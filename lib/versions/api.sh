@@ -295,7 +295,7 @@ latest_zero_version() {
 
 : <<'DOC'
 Returns a JSON array of commit objects between two tags.
-Each object contains {hash, message, pr_number}.
+Each object contains {hash, message, review_number}.
 
 Usage: list_commits "v0.0.1-dev.1" "v0.0.1-dev.2"
 DOC
@@ -316,25 +316,27 @@ list_commits() {
     while IFS= read -r line; do
       hash="${line%% *}"
       message="${line#* }"
-      pr_number="$(__versions_api__extract_pr_number "$message")"
+      review_number="$(__versions_api__extract_review_number "$message")"
 
       objects="$(@push "$objects" "$(
         @obj \
           '.hash' "$hash" \
           '.message' "$message" \
-          '.pr_number' "$pr_number"
+          '.review_number' "$review_number"
       )")"
     done
     printf '%s\n' "$objects"
   }
 }
 
-# Extracts the first "#<n>" PR reference from a commit message, echoing the
-# bare number. Echoes the JSON token "null" when no reference is present.
-__versions_api__extract_pr_number() {
-  __versions_api__extract_pr_number__match="$(printf '%s' "$1" | grep -oE '#[0-9]+' | head -n1)"
-  if [ -n "$__versions_api__extract_pr_number__match" ]; then
-    printf '%s' "${__versions_api__extract_pr_number__match#\#}"
+:<<'DOC'
+Extracts the first "#<n>" code-review reference from a commit message,
+echoing the bare number. Echoes the JSON token "null" when none is present.
+DOC
+__versions_api__extract_review_number() {
+  __versions_api__extract_review_number__match="$(printf '%s' "$1" | grep -oE '#[0-9]+' | head -n1)"
+  if [ -n "$__versions_api__extract_review_number__match" ]; then
+    printf '%s' "${__versions_api__extract_review_number__match#\#}"
   else
     printf 'null'
   fi
@@ -452,8 +454,10 @@ initial_commit() {
   git rev-list --max-parents=0 HEAD
 }
 
-# Returns 0 when <tag_version> belongs to the same channel as <cur_struct>,
-# per the release type (dev/alpha/beta/rc | patch | minor | major).
+:<<'DOC'
+Returns 0 when <tag_version> belongs to the same channel as <cur_struct>,
+per the release type (dev/alpha/beta/rc | patch | minor | major).
+DOC
 __versions_api__is_same_channel() {
   __versions_api__is_same_channel__candidate="$(parse_version "$1")" || return 1
   __versions_api__is_same_channel__current="$2"

@@ -16,10 +16,10 @@ setup() {
   http_mock_reset
 }
 
-@test "forgejo_update_pr_comment: PATCHes the repo-wide comment endpoint" {
+@test "forgejo_update_review_comment: PATCHes the repo-wide comment endpoint" {
   http_mock_enqueue '{"id":4070}'
 
-  run forgejo_update_pr_comment '{"owner":"a","repo":"b","comment_id":"4070","token":"x"}' 'rewritten'
+  run forgejo_update_review_comment '{"owner":"a","repo":"b","comment_id":"4070","token":"x"}' 'rewritten'
   assert_success
 
   run http_mock_request_log
@@ -28,33 +28,33 @@ setup() {
   assert_output --partial "/repos/a/b/issues/comments/4070"
 }
 
-@test "forgejo_update_pr_comment: sends the body as a JSON body field" {
+@test "forgejo_update_review_comment: sends the body as a JSON body field" {
   http_mock_enqueue '{"id":4070}'
 
-  run forgejo_update_pr_comment '{"owner":"a","repo":"b","comment_id":"4070","token":"x"}' 'rewritten'
+  run forgejo_update_review_comment '{"owner":"a","repo":"b","comment_id":"4070","token":"x"}' 'rewritten'
   assert_success
 
   run http_mock_body_log
   assert_output '{"body":"rewritten"}'
 }
 
-@test "forgejo_update_pr_comment: needs no pr_number" {
+@test "forgejo_update_review_comment: needs no review_number" {
   http_mock_enqueue '{}'
 
-  run forgejo_update_pr_comment '{"owner":"a","repo":"b","comment_id":"9","token":"x"}' 'x'
+  run forgejo_update_review_comment '{"owner":"a","repo":"b","comment_id":"9","token":"x"}' 'x'
   assert_success
 }
 
-@test "forgejo_update_pr_comment: refuses a missing comment_id" {
-  run forgejo_update_pr_comment '{"owner":"a","repo":"b","token":"x"}' 'x'
+@test "forgejo_update_review_comment: refuses a missing comment_id" {
+  run forgejo_update_review_comment '{"owner":"a","repo":"b","token":"x"}' 'x'
   assert_failure
   assert_output --partial "missing comment_id"
 }
 
-@test "forgejo_delete_pr_comment: DELETEs the repo-wide comment endpoint" {
+@test "forgejo_delete_review_comment: DELETEs the repo-wide comment endpoint" {
   http_mock_enqueue ''
 
-  run forgejo_delete_pr_comment '{"owner":"a","repo":"b","comment_id":"4070","token":"x"}'
+  run forgejo_delete_review_comment '{"owner":"a","repo":"b","comment_id":"4070","token":"x"}'
   assert_success
 
   run http_mock_request_log
@@ -62,16 +62,16 @@ setup() {
   assert_output --partial "/repos/a/b/issues/comments/4070"
 }
 
-@test "forgejo_delete_pr_comment: refuses a missing comment_id" {
-  run forgejo_delete_pr_comment '{"owner":"a","repo":"b","token":"x"}'
+@test "forgejo_delete_review_comment: refuses a missing comment_id" {
+  run forgejo_delete_review_comment '{"owner":"a","repo":"b","token":"x"}'
   assert_failure
   assert_output --partial "missing comment_id"
 }
 
-@test "forgejo_update_pull_request: PATCHes the pull-request endpoint" {
+@test "forgejo_update_review: PATCHes the pull-request endpoint" {
   http_mock_enqueue '{"number":42}'
 
-  run forgejo_update_pull_request '{"owner":"a","repo":"b","pr_number":"42","body":"new","token":"x"}'
+  run forgejo_update_review '{"owner":"a","repo":"b","review_number":"42","body":"new","token":"x"}'
   assert_success
 
   run http_mock_request_log
@@ -79,46 +79,46 @@ setup() {
   assert_output --partial "/repos/a/b/pulls/42"
 }
 
-@test "forgejo_update_pull_request: keeps Forgejo's own body field name" {
+@test "forgejo_update_review: keeps Forgejo's own body field name" {
   http_mock_enqueue '{"number":42}'
 
-  run forgejo_update_pull_request '{"owner":"a","repo":"b","pr_number":"42","body":"new","token":"x"}'
+  run forgejo_update_review '{"owner":"a","repo":"b","review_number":"42","body":"new","token":"x"}'
   assert_success
 
   run http_mock_body_log
   assert_output '{"body":"new"}'
 }
 
-@test "forgejo_update_pull_request: an empty title is left out, not cleared" {
+@test "forgejo_update_review: an empty title is left out, not cleared" {
   http_mock_enqueue '{"number":42}'
 
-  # forge_new_pull_request_options pre-fills title with "", so a
+  # forge_new_review_options pre-fills title with "", so a
   # description-only update must not blank the real title.
-  run forgejo_update_pull_request '{"owner":"a","repo":"b","pr_number":"42","title":"","body":"d","token":"x"}'
+  run forgejo_update_review '{"owner":"a","repo":"b","review_number":"42","title":"","body":"d","token":"x"}'
   assert_success
 
   run http_mock_body_log
   assert_output '{"body":"d"}'
 }
 
-@test "forgejo_update_pull_request: sends title and body together" {
+@test "forgejo_update_review: sends title and body together" {
   http_mock_enqueue '{"number":42}'
 
-  run forgejo_update_pull_request '{"owner":"a","repo":"b","pr_number":"42","title":"t","body":"d","token":"x"}'
+  run forgejo_update_review '{"owner":"a","repo":"b","review_number":"42","title":"t","body":"d","token":"x"}'
   assert_success
 
   run http_mock_body_log
   assert_output '{"title":"t","body":"d"}'
 }
 
-@test "forgejo_update_pull_request: refuses an update with no fields" {
-  run forgejo_update_pull_request '{"owner":"a","repo":"b","pr_number":"42","title":"","body":"","token":"x"}'
+@test "forgejo_update_review: refuses an update with no fields" {
+  run forgejo_update_review '{"owner":"a","repo":"b","review_number":"42","title":"","body":"","token":"x"}'
   assert_failure
   assert_output --partial "nothing to update"
 }
 
-@test "forgejo_update_pull_request: refuses a missing pr_number" {
-  run forgejo_update_pull_request '{"owner":"a","repo":"b","body":"d","token":"x"}'
+@test "forgejo_update_review: refuses a missing review_number" {
+  run forgejo_update_review '{"owner":"a","repo":"b","body":"d","token":"x"}'
   assert_failure
   assert_output --partial "Pull request number is undefined"
 }

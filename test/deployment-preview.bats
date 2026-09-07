@@ -29,9 +29,9 @@ setup() {
 @test "sync_preview_comment: syncs the marked comment with the URL" {
   export FORGE_REVIEW_IID=42
   export FORGE_PR_TOKEN=tok
-  function forge_list_pr_comments() { @arr; }
+  function forge_list_review_comments() { @arr; }
   function forge_sync_managed_comment() { echo "synced marker=$3 body=$4" >&2; echo "77"; }
-  export -f forge_list_pr_comments forge_sync_managed_comment
+  export -f forge_list_review_comments forge_sync_managed_comment
 
   run sync_preview_comment "https://site-abc123.vercel.app"
   assert_success

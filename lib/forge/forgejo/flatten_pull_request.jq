@@ -1,5 +1,5 @@
 # Reshape a Forgejo REST pull-request response into the canonical
-# pull-request shape (see lib/forge/schema/pull-request.json).
+# code-review shape (see lib/forge/schema/review.json).
 #
 # Input: Forgejo GET /repos/:owner/:repo/pulls/:number response
 

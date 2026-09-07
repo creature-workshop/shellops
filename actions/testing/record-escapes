@@ -52,10 +52,10 @@ main() {
   __main__escapes="$(testing_escapes "$__main__record" "$__main__failed")"
 
   __main__options="$(@obj \
-    '.pr_number' "$__main__review" \
+    '.review_number' "$__main__review" \
     '.token' "$__main__token"
   )"
-  __main__comments="$(forge_list_pr_comments "$__main__options")" || return 1
+  __main__comments="$(forge_list_review_comments "$__main__options")" || return 1
 
   if [ "$(@len "$__main__escapes")" -eq 0 ]; then
     forge_delete_managed_comment \

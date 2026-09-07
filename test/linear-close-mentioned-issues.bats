@@ -248,9 +248,9 @@ export FORGE_ADMIN_TOKEN="test-gitlab"
 source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
-# forge_list_pr_comments -> GraphQL POST (list-mr-notes query, one page).
+# forge_list_review_comments -> GraphQL POST (list-mr-notes query, one page).
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes.json"
-# forge_get_pull_request -> single GraphQL POST returning the MR.
+# forge_get_review -> single GraphQL POST returning the MR.
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-body.json"
 
 # As above: the commits are this test's own, so the description is the only

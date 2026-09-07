@@ -58,7 +58,7 @@ main() {
   fi
 
   __main__forge_options="$(@obj \
-    '.pr_number' "$__main__review_number" \
+    '.review_number' "$__main__review_number" \
     '.token' "$__main__token"
   )"
   __main__team_key="$(team_key)"
@@ -122,8 +122,8 @@ Prints the code review, failing loudly: without it there is nothing to read
 mentions out of.
 DOC
 read_review() {
-  forge_get_pull_request "$1" || {
-    error "Could not read code review #$(@get "$1" '.pr_number')."
+  forge_get_review "$1" || {
+    error "Could not read code review #$(@get "$1" '.review_number')."
     return 1
   }
 }
@@ -133,7 +133,7 @@ Prints the code review's comments, oldest first, and an empty array when it has
 none or the forge would not say -- a review with no conversation is not an error.
 DOC
 read_review_comments() {
-  __read_review_comments__comments="$(forge_list_pr_comments "$1")" \
+  __read_review_comments__comments="$(forge_list_review_comments "$1")" \
     || __read_review_comments__comments=""
 
   if ! @defined "$__read_review_comments__comments"; then
@@ -237,7 +237,7 @@ sync_managed_comment() {
     return 0
   fi
 
-  __sync_managed_comment__review="$(@get "$1" '.pr_number')"
+  __sync_managed_comment__review="$(@get "$1" '.review_number')"
   __sync_managed_comment__said="$(
     printf 'Wrote the Linear issue prompt as comment %s on code review #%s' \
       "$__sync_managed_comment__written" \
@@ -364,8 +364,8 @@ linkify_review_description() {
   __linkify_review_description__options="$(
     @set "$1" '.body' "$__linkify_review_description__linked"
   )"
-  forge_update_pull_request "$__linkify_review_description__options" > /dev/null
-  log "Linkified Linear references in the description of code review #$(@get "$1" '.pr_number')"
+  forge_update_review "$__linkify_review_description__options" > /dev/null
+  log "Linkified Linear references in the description of code review #$(@get "$1" '.review_number')"
 }
 
 :<<'DOC'
