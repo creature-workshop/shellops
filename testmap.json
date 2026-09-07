@@ -100,7 +100,7 @@
         },
         "fingerprint": {
           "source": "lib/fingerprint",
-          "full_suite": true,
+          "full_suite": false,
           "tests": {
             "unit": [
               "test/fingerprint.api.bats",
@@ -110,19 +110,27 @@
         },
         "forge": {
           "source": "lib/forge",
-          "full_suite": true,
+          "full_suite": false,
           "tests": {
             "unit": [
               "test/forge.api.bats",
               "test/forge.managed-comment.bats",
               "test/review-handback.bats",
-              "test/forge-command-class.bats"
+              "test/forge-command-class.bats",
+              "test/triage.bats",
+              "test/request-review.bats",
+              "test/pr-hygiene.bats",
+              "test/plan-version.bats",
+              "test/linear-sync-refs.bats",
+              "test/linear-close-mentioned-issues.bats",
+              "test/deployment-preview.bats",
+              "test/testing-record-escapes.bats"
             ]
           }
         },
         "forgejo": {
           "source": "lib/forgejo",
-          "full_suite": true,
+          "full_suite": false,
           "tests": {
             "unit": [
               "test/forgejo.api.bats",
@@ -216,11 +224,15 @@
         },
         "markdown": {
           "source": "lib/markdown",
-          "full_suite": true,
+          "full_suite": false,
           "tests": {
             "unit": [
               "test/markdown-prose.bats",
-              "test/markdown.api.bats"
+              "test/markdown.api.bats",
+              "test/linear.links.bats",
+              "test/linear.refs.bats",
+              "test/linear-sync-refs.bats",
+              "test/forge.managed-comment.bats"
             ]
           }
         },
@@ -282,7 +294,7 @@
         },
         "structs": {
           "source": "lib/structs",
-          "full_suite": false,
+          "full_suite": true,
           "tests": {
             "unit": [
               "test/structs.api.bats",
