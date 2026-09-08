@@ -4,6 +4,9 @@
 # full suite failed, spelled repo-relative because the suite is invoked from
 # the repo root. Kept even when the job fails -- a failing run is exactly the
 # one the check reads.
+#
+# The suite takes about 50 minutes beside shellops/testing/impacted on the same
+# runner; the timeout leaves it room to write the report.
 
 "shellops/shell/test":
   extends:
@@ -11,6 +14,7 @@
     - .rules--check
   stage: validation
   needs: []
+  timeout: 2h
   variables:
     SHELLOPS_FORGE: ""
   script:
