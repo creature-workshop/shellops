@@ -191,3 +191,81 @@ unquoted() {
   assert_success
   assert_output "[OPS-1](https://example.test/x)"
 }
+
+# Feeds its arguments as lines through the paragraph reader for the heading
+# named first.
+paragraph_under() {
+  heading="$1"
+  shift
+  printf '%s\n' "$@" | markdown_paragraph_under_heading "$heading"
+}
+
+@test "markdown_paragraph_under_heading: joins the paragraph's lines into one" {
+  run paragraph_under 'About' '# Title' '' '## About' 'Two lines' 'of text.' '' '## Next' 'other'
+
+  assert_success
+  assert_output "Two lines of text."
+}
+
+@test "markdown_paragraph_under_heading: blank lines between heading and paragraph are looked past" {
+  run paragraph_under 'About' '## About' '' '' 'Text.'
+
+  assert_success
+  assert_output "Text."
+}
+
+@test "markdown_paragraph_under_heading: the next heading ends the paragraph" {
+  run paragraph_under 'About' '## About' 'Text.' '## Next' 'more'
+
+  assert_success
+  assert_output "Text."
+}
+
+@test "markdown_paragraph_under_heading: only the first paragraph is printed" {
+  run paragraph_under 'About' '## About' 'First.' '' 'Second.'
+
+  assert_success
+  assert_output "First."
+}
+
+@test "markdown_paragraph_under_heading: a fenced block under the heading is not the paragraph" {
+  run paragraph_under 'About' '## About' '```' 'code' '```' 'Text.'
+
+  assert_success
+  assert_output "Text."
+}
+
+@test "markdown_paragraph_under_heading: a fence after the paragraph starts ends it" {
+  run paragraph_under 'About' '## About' 'Text.' '```' 'code' '```' 'more'
+
+  assert_success
+  assert_output "Text."
+}
+
+@test "markdown_paragraph_under_heading: the heading matches at any level and with closing hashes" {
+  run paragraph_under 'About' '### About ###' 'Text.'
+
+  assert_success
+  assert_output "Text."
+}
+
+@test "markdown_paragraph_under_heading: whitespace inside the lines is squeezed" {
+  run paragraph_under 'About' '## About' '  Two   words  ' 'more'
+
+  assert_success
+  assert_output "Two words more"
+}
+
+@test "markdown_paragraph_under_heading: an absent heading prints an empty line" {
+  run paragraph_under 'About' '## Other' 'Text.'
+
+  assert_success
+  assert_output ""
+}
+
+@test "markdown_paragraph_under_heading: a heading followed only by another heading prints an empty line" {
+  run paragraph_under 'About' '## About' '## Next' 'Text.'
+
+  assert_success
+  assert_output ""
+}

@@ -145,12 +145,18 @@ Repeating -f is how awk spells "load this library": there is no include in the
 language, and the one gawk added is an extension mawk rejects. Naming the
 program here keeps that spelling in one place instead of at every call site.
 
+Arguments after the program name go to awk as they are, which is how a program
+takes a parameter: __markdown__awk paragraph_under_heading -v heading=About.
+
 Usage: ... | __markdown__awk strip_code
 DOC
 __markdown__awk() {
+  __markdown__awk__program="$1"
+  shift
   awk \
     -f "$SHELLOPS_DIR/lib/markdown/lines.awk" \
-    -f "$SHELLOPS_DIR/lib/markdown/$1.awk"
+    -f "$SHELLOPS_DIR/lib/markdown/$__markdown__awk__program.awk" \
+    "$@"
 }
 
 :<<'DOC'
@@ -228,4 +234,21 @@ DOC
 markdown_prose_len() {
   __markdown_prose_len__text="$(markdown_prose_text "$1")"
   printf '%s' "$__markdown_prose_len__text" | wc -m | tr -d ' '
+}
+
+:<<'DOC'
+Prints the first paragraph under the named heading, from the markdown on stdin,
+as one line with its line breaks turned into single spaces. The heading matches
+on its text at any level; the paragraph ends at a blank line, the next heading,
+or a code fence. Prints an empty line when the heading is absent or nothing but
+another heading follows it.
+
+The reader for a document that keeps one paragraph in step with a source
+elsewhere -- a profile's About beside a resume's summary -- so the two can be
+compared as values.
+
+Usage: markdown_paragraph_under_heading "About" < profile.md
+DOC
+markdown_paragraph_under_heading() {
+  __markdown__awk paragraph_under_heading -v heading="$1"
 }

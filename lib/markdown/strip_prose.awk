@@ -141,14 +141,6 @@ function strip_line_markers(s) {
   return s
 }
 
-# Collapses whitespace runs to one space and trims the ends.
-function squeeze(s) {
-  gsub(/[ \t]+/, " ", s)
-  sub(/^ /, "", s)
-  sub(/ $/, "", s)
-  return s
-}
-
 {
   # Code notation is settled before HTML containers so that a <pre> shown as an
   # example -- fenced or in a backtick span -- reads as the sample it is, rather
