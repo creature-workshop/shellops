@@ -35,6 +35,24 @@ __tarball__artifact_missing() {
 }
 
 : <<'DOC'
+Validates the artifacts JSON array $2 and writes it to <outdir>/artifacts.json,
+creating the output directory $1. Prints the validated JSON array to stdout.
+
+  tarball_save_artifacts_json "./dist" "$json"
+DOC
+tarball_save_artifacts_json() {
+  __tarball_save_artifacts_json__outdir="$1"
+  __tarball_save_artifacts_json__json="$2"
+
+  if ! tarball_validate_artifacts "$__tarball_save_artifacts_json__json"; then
+    return 1
+  fi
+
+  mkdir -p "$__tarball_save_artifacts_json__outdir"
+  echo "$__tarball_save_artifacts_json__json" | tee "${__tarball_save_artifacts_json__outdir}/artifacts.json"
+}
+
+: <<'DOC'
 Validates variadic file paths and writes an artifacts.json to the given output
 directory. Prints the validated JSON array to stdout.
 
@@ -49,14 +67,7 @@ tarball_save_artifacts() {
     return 1
   fi
 
-  __tarball_save_artifacts__json="$(@arr "$@")"
-
-  if ! tarball_validate_artifacts "$__tarball_save_artifacts__json"; then
-    return 1
-  fi
-
-  mkdir -p "$__tarball_save_artifacts__outdir"
-  echo "$__tarball_save_artifacts__json" | tee "${__tarball_save_artifacts__outdir}/artifacts.json"
+  tarball_save_artifacts_json "$__tarball_save_artifacts__outdir" "$(@arr "$@")"
 }
 
 : <<'DOC'

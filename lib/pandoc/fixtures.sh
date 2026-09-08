@@ -1,0 +1,26 @@
+#!/bin/sh
+
+: <<'DOC'
+Fixtures for the pandoc domain: a markdown document with front matter and a
+pandoc LaTeX template, each a real file under fixtures/.
+DOC
+
+: <<'DOC'
+Copies the fixture markdown document into directory $1, creating it, and
+prints the document's path.
+DOC
+pandoc_fixture_markdown() {
+  mkdir -p "$1"
+  cp "$SHELLOPS_DIR/lib/pandoc/fixtures/one-pager.md" "$1/one-pager.md"
+  echo "$1/one-pager.md"
+}
+
+: <<'DOC'
+Copies the fixture pandoc template into directory $1, creating it, and prints
+the template's path.
+DOC
+pandoc_fixture_template() {
+  mkdir -p "$1"
+  cp "$SHELLOPS_DIR/lib/pandoc/fixtures/house.tex" "$1/house.tex"
+  echo "$1/house.tex"
+}

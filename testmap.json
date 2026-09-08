@@ -124,7 +124,8 @@
               "test/linear-sync-refs.bats",
               "test/linear-close-mentioned-issues.bats",
               "test/deployment-preview.bats",
-              "test/testing-record-escapes.bats"
+              "test/testing-record-escapes.bats",
+              "test/attach-artifacts.bats"
             ]
           }
         },
@@ -408,6 +409,26 @@
               "test/zigbuild.api.bats"
             ]
           }
+        },
+        "tectonic": {
+          "source": "lib/tectonic",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/tectonic.api.bats",
+              "test/render.bats"
+            ]
+          }
+        },
+        "pandoc": {
+          "source": "lib/pandoc",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/pandoc.api.bats",
+              "test/render.bats"
+            ]
+          }
         }
       }
     },
@@ -466,7 +487,9 @@
           "test/build-release.bats",
           "test/deployment-preview.bats",
           "test/browser-frame.bats",
-          "test/rust-coverage.bats"
+          "test/rust-coverage.bats",
+          "test/render.bats",
+          "test/attach-artifacts.bats"
         ]
       }
     },
