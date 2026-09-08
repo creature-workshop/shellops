@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# shellcheck disable=SC2119  # bare @arr is the structs empty constructor
+set -euo pipefail
+. "$SHELLOPS_DIR/.envrc"
+
+import \
+  "$SHELLOPS_DIR/lib/forge/api.sh" \
+  "$SHELLOPS_DIR/lib/tarball/api.sh"
+
+USAGE="$(cat <<EOF
+Attaches files to the release for a tag on the active forge, as release
+assets: every path in the artifacts.json a build wrote beside its outputs, and any given directly. The
+release must already exist; on a tag pipeline forge--publish-release creates
+it.
+
+Usage: action forge attach-artifacts --tag <tag> [--artifacts <file>] [artifact...]
+
+Arguments:
+  artifact          A file to attach. Repeatable.
+
+Flags:
+  --tag <tag>       Required. The tag whose release the files attach to.
+  --artifacts <f>   Load artifact paths from a JSON array file (e.g. artifacts.json).
+  -h, --help        Show this help text.
+
+Environment:
+  FORGE_ADMIN_TOKEN   Required. API token for the upload.
+  SHELLOPS_FORGE      Active forge; only "gitlab" keys a release by its tag.
+EOF
+)"
+
+ARG_TAG=""
+ARG_ARTIFACTS="$(@arr)"
+
+main() {
+  parse_args "$@"
+  validate_args
+
+  @foreach attach_one "$ARG_ARTIFACTS" "$ARG_TAG"
+  log "Attached $(@len "$ARG_ARTIFACTS") artifact(s) to release $ARG_TAG"
+}
+
+: <<'DOC'
+Uploads the file at the wrapped path $1 as a release asset on the release for
+tag $2, named after its base name.
+DOC
+attach_one() {
+  __attach_one__path="$(@unwrap "$1")"
+  __attach_one__filename="${__attach_one__path##*/}"
+  __attach_one__options="$(@set "$(forge_new_upload_options)" \
+    '.tag_name' "$2" \
+    '.filename' "$__attach_one__filename" \
+    '.filepath' "$__attach_one__path" \
+    '.token'    "$FORGE_ADMIN_TOKEN"
+  )"
+
+  log "Uploading $__attach_one__filename..."
+  forge_upload_artifact "$__attach_one__options" > /dev/null
+}
+
+: <<'DOC'
+Appends every path the manifest file $1 names to the artifacts to attach. A
+manifest naming a missing file fails the call before anything uploads.
+DOC
+load_manifest() {
+  __load_manifest__paths="$(tarball_load_artifacts "$1")" || exit 1
+  ARG_ARTIFACTS="$(@concat "$ARG_ARTIFACTS" "$(@split "$__load_manifest__paths")")"
+}
+
+validate_args() {
+  if ! @defined "$ARG_TAG"; then
+    error "--tag is required"
+    log "$USAGE"
+    exit 1
+  fi
+  if ! @defined "${FORGE_ADMIN_TOKEN:-}"; then
+    error "FORGE_ADMIN_TOKEN is not set"
+    exit 1
+  fi
+  if [ "$(forge_selected)" != gitlab ]; then
+    error "attach-artifacts: only the gitlab forge keys a release by its tag (SHELLOPS_FORGE=$(forge_selected))"
+    exit 1
+  fi
+  if [ "$(@len "$ARG_ARTIFACTS")" -eq 0 ]; then
+    error "nothing to attach: give --artifacts <file> or artifact paths"
+    log "$USAGE"
+    exit 1
+  fi
+}
+
+parse_args() {
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      -h|--help) log "$USAGE"; exit 0 ;;
+      --tag) ARG_TAG="$2"; shift ;;
+      --artifacts) load_manifest "$2"; shift ;;
+      -*)
+        error "Unknown option: $1"
+        log "$USAGE"
+        exit 1
+        ;;
+      *) ARG_ARTIFACTS="$(@push "$ARG_ARTIFACTS" "$(@wrap "$1")")" ;;
+    esac
+    shift
+  done
+}
+
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  */forge/attach-artifacts) main "$@" ;;
+esac

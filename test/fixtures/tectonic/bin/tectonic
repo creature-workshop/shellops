@@ -1,0 +1,21 @@
+#!/bin/sh
+# Stands in for tectonic under test: records its argv and the cache home it
+# was given, and writes an empty PDF where a real compile would. Like the
+# real binary it chatters on stdout, so a caller that captures stdout for
+# the PDF path has to keep the two apart.
+set -eu
+printf 'note: "version 2" Tectonic command-line interface activated\n'
+printf 'tectonic %s\nXDG_CACHE_HOME=%s\n' "$*" "${XDG_CACHE_HOME:-}" >> "$TOOL_STUB_LOG"
+outdir=""
+source=""
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --outdir) outdir="$2"; shift ;;
+    -X|compile) ;;
+    *) source="$1" ;;
+  esac
+  shift
+done
+name="$(basename "$source")"
+name="${name%.tex}"
+printf '%%PDF-stub %s\n' "$source" > "$outdir/$name.pdf"

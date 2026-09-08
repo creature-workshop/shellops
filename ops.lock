@@ -35,6 +35,9 @@
     },
     "unzip": {
       "version": "latest"
+    },
+    "pandoc": {
+      "version": "latest"
     }
   },
   "script": {
@@ -84,6 +87,13 @@
       "version": "59.10.0",
       "needs": [
         "node"
+      ]
+    },
+    "tectonic": {
+      "version": "0.15.0",
+      "needs": [
+        "curl",
+        "ca-certificates"
       ]
     }
   },

@@ -1,0 +1,19 @@
+#!/bin/sh
+# Stands in for pandoc under test: records its argv and writes a LaTeX file
+# naming the source and the template where a real render would.
+set -eu
+printf 'pandoc %s\n' "$*" >> "$TOOL_STUB_LOG"
+output=""
+template=""
+source=""
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --output) output="$2"; shift ;;
+    --template) template="$2"; shift ;;
+    --from|--to) shift ;;
+    --standalone) ;;
+    *) source="$1" ;;
+  esac
+  shift
+done
+printf '%% rendered from %s through %s\n' "$source" "${template:-default}" > "$output"
