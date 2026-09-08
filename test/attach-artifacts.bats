@@ -64,6 +64,13 @@ setup() {
   assert_output --partial "FORGE_ADMIN_TOKEN"
 }
 
+@test "attach-artifacts: an artifacts file that does not exist attaches nothing and succeeds" {
+  run main --tag v1 --artifacts "$DIST/absent.json"
+  assert_success
+  assert_output --partial "nothing to attach"
+  [ ! -f "$UPLOAD_LOG" ]
+}
+
 @test "attach-artifacts: a manifest naming a missing file fails before any upload" {
   echo "[\"$DIST/gone.pdf\"]" > "$DIST/artifacts.json"
   run main --tag v1 --artifacts "$DIST/artifacts.json"
@@ -76,6 +83,14 @@ setup() {
   run main --tag v1 --artifacts "$DIST/artifacts.json"
   assert_failure
   assert_output --partial "only the gitlab forge"
+  [ ! -f "$UPLOAD_LOG" ]
+}
+
+@test "attach-artifacts: a directory is refused with a pointer at packaging it in the build" {
+  mkdir -p "$DIST/bundle"
+  run main --tag v1 "$DIST/bundle"
+  assert_failure
+  assert_output --partial "is a directory"
   [ ! -f "$UPLOAD_LOG" ]
 }
 

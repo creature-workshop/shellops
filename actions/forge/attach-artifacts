@@ -21,6 +21,8 @@ Arguments:
 Flags:
   --tag <tag>       Required. The tag whose release the files attach to.
   --artifacts <f>   Load artifact paths from a JSON array file (e.g. artifacts.json).
+                    A file that does not exist attaches nothing and succeeds: a
+                    build with nothing to ship writes none.
   -h, --help        Show this help text.
 
 Environment:
@@ -42,10 +44,15 @@ main() {
 
 : <<'DOC'
 Uploads the file at the wrapped path $1 as a release asset on the release for
-tag $2, named after its base name.
+tag $2, named after its base name. A directory is refused: packaging is the
+build's job (lib/tarball), and this action ships only what a build produced.
 DOC
 attach_one() {
   __attach_one__path="$(@unwrap "$1")"
+  if [ -d "$__attach_one__path" ]; then
+    error "attach-artifacts: $__attach_one__path is a directory; package it in the build (tarball_package) and attach the archive"
+    exit 1
+  fi
   __attach_one__filename="${__attach_one__path##*/}"
   __attach_one__options="$(@set "$(forge_new_upload_options)" \
     '.tag_name' "$2" \
@@ -59,10 +66,16 @@ attach_one() {
 }
 
 : <<'DOC'
-Appends every path the manifest file $1 names to the artifacts to attach. A
-manifest naming a missing file fails the call before anything uploads.
+Appends every path the artifacts file $1 names to the artifacts to attach. A
+file that does not exist is a build that shipped nothing: the action logs it
+and exits clean. A file naming a missing path fails the call before anything
+uploads.
 DOC
 load_manifest() {
+  if [ ! -f "$1" ]; then
+    log "no artifacts file at $1: nothing to attach"
+    exit 0
+  fi
   __load_manifest__paths="$(tarball_load_artifacts "$1")" || exit 1
   ARG_ARTIFACTS="$(@concat "$ARG_ARTIFACTS" "$(@split "$__load_manifest__paths")")"
 }
