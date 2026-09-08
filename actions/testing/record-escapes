@@ -12,8 +12,12 @@ read. No escapes takes the comment down and files nothing.
 The ticket is filed only when the comment was posted or changed, so a retried
 job on an unchanged review does not file the same bug twice.
 
-A pipeline without a review, a token, a metrics record, or junit reports is a
-no-op skip: the job is allow_failure, and the run's own result already gated.
+A pipeline without a review or a token is a no-op skip: the job is
+allow_failure, and the run's own result already gated. A pipeline whose
+impacted run left no metrics record, or whose full suite left no junit
+report, carries no verdict at all: the managed comment says so and names the
+job to retry, and the action fails so the pipeline shows the gap rather than
+reading as clean.
 DOC
 
 import \
@@ -42,20 +46,31 @@ main() {
     return 0
   fi
 
-  __main__record="$(latest_record)"
-  if ! @defined "$__main__record"; then
-    log "No metrics record in $(testing_metrics_dir), skipping."
-    return 0
-  fi
-
-  __main__failed="$(testing_escapes_failed_tests "$__record_escapes__REPORTS_DIR")"
-  __main__escapes="$(testing_escapes "$__main__record" "$__main__failed")"
-
   __main__options="$(@obj \
     '.review_number' "$__main__review" \
     '.token' "$__main__token"
   )"
   __main__comments="$(forge_list_review_comments "$__main__options")" || return 1
+
+  __main__record="$(latest_record)"
+  if ! @defined "$__main__record"; then
+    no_verdict \
+      "$__main__options" \
+      "$__main__comments" \
+      "the impacted run left no metrics record in $(testing_metrics_dir)"
+    return 1
+  fi
+
+  if [ "$(reports_present "$__record_escapes__REPORTS_DIR")" != true ]; then
+    no_verdict \
+      "$__main__options" \
+      "$__main__comments" \
+      "the full suite left no junit report in $__record_escapes__REPORTS_DIR"
+    return 1
+  fi
+
+  __main__failed="$(testing_escapes_failed_tests "$__record_escapes__REPORTS_DIR")"
+  __main__escapes="$(testing_escapes "$__main__record" "$__main__failed")"
 
   if [ "$(@len "$__main__escapes")" -eq 0 ]; then
     forge_delete_managed_comment \
@@ -98,6 +113,52 @@ latest_record() {
   )"
   [ -n "$__latest_record__file" ] || return 0
   cat "$__latest_record__file"
+}
+
+:<<'DOC'
+Prints true when the reports directory holds at least one junit report, false
+otherwise.
+
+  $1 reports directory
+DOC
+reports_present() {
+  __reports_present__first="$(
+    find "$1" -name '*.xml' 2>/dev/null \
+    | head -n 1
+  )"
+  if [ -n "$__reports_present__first" ]; then
+    printf 'true\n'
+  else
+    printf 'false\n'
+  fi
+}
+
+:<<'DOC'
+Marks the review as carrying no escape verdict: rewrites the managed comment
+to say why and which job to retry, and logs the same.
+
+  $1 forge options   $2 review comments   $3 the reason, as a clause
+DOC
+no_verdict() {
+  forge_sync_managed_comment \
+    "$1" \
+    "$2" \
+    "$__record_escapes__MARKER" \
+    "$(no_verdict_body "$3")" \
+    > /dev/null || return 1
+  log "No escape verdict: $3."
+}
+
+:<<'DOC'
+The managed comment's body when the pipeline carries no verdict: the reason,
+and the retry that produces one.
+
+  $1 the reason, as a clause
+DOC
+no_verdict_body() {
+  printf '%s\n\n' "## No escape verdict"
+  printf '%s\n\n' "This pipeline carries no would-be-escape check: $1."
+  printf '%s\n' "The check reads the record and reports present when it starts, and retrying the impacted or full-suite job alone does not run it again. Once those jobs have finished, retry \`shellops/testing/escapes\` for the verdict."
 }
 
 :<<'DOC'

@@ -26,6 +26,11 @@
 # Retention is a rolling year, so a run stays comparable against any point in the
 # year behind it (planning/docs/test-selection.md). Each record covers only its own
 # run, so a trend over that year is assembled by downloading a span of them.
+#
+# A widened run executes the full bats suite, which takes about 50 minutes
+# beside shellops/shell/test on the same runner. The timeout leaves the run
+# room to write its record; a run cut off by the timeout writes none, and the
+# escape check then has no verdict to give.
 
 "shellops/testing/impacted":
   # .shellops-rust (not .shellops) so the dispatcher can run cargo-backed suites
@@ -36,6 +41,7 @@
   stage: validation
   needs:
     - "shellops/labels/apply"
+  timeout: 2h
   variables:
     GIT_DEPTH: "0"
   script:

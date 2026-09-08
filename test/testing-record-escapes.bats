@@ -39,15 +39,59 @@ run_action() {
   assert_output --partial "FORGE_PR_TOKEN not set, skipping."
 }
 
-@test "record-escapes: no metrics record is a skip" {
+# Runs main with the forge stubbed: comment listing returns an empty review,
+# and the managed-comment sync prints the body it was handed on stderr so a
+# test can read what was posted. Everything under $TEST_TMP stands in for the
+# job's working tree.
+run_main_with_stubbed_forge() {
   run env \
     SHELLOPS_DIR="$SHELLOPS_DIR" \
-    FORGE_REVIEW_IID=42 \
-    FORGE_PR_TOKEN=tok \
     TESTING_METRICS_DIR="$TESTING_METRICS_DIR" \
-    "$SHELLOPS_DIR/actions/testing/record-escapes"
+    TEST_TMP="$TEST_TMP" \
+    bash -uo pipefail <<'EOF'
+export PROJ="$SHELLOPS_DIR"
+unset FORGE_REVIEW_IID CI_MERGE_REQUEST_IID
+source "$SHELLOPS_DIR/actions/testing/record-escapes" > /dev/null 2>&1
+forge_list_review_comments() { @arr; }
+forge_sync_managed_comment() { printf 'SYNCED: %s\n' "$4" >&2; printf '7\n'; }
+cd "$TEST_TMP"
+export FORGE_REVIEW_IID=42 FORGE_PR_TOKEN=tok
+main
+EOF
+}
+
+write_record() {
+  mkdir -p "$TESTING_METRICS_DIR"
+  echo '{"selection":{"mode":"selected","areas":["lib.structs"],"reason":"impacted_areas"},"suites":[{"tests":["test/a.bats"]}],"run":{"pipeline":"9","commit":"abc"}}' \
+    > "$TESTING_METRICS_DIR/2026-01-01T00-00-00Z-1.json"
+}
+
+@test "record-escapes: no metrics record posts a no-verdict comment and fails" {
+  run_main_with_stubbed_forge
+  assert_failure
+  assert_output --partial "SYNCED: ## No escape verdict"
+  assert_output --partial "the impacted run left no metrics record"
+  assert_output --partial "retry \`shellops/testing/escapes\`"
+  assert_output --partial "No escape verdict: the impacted run left no metrics record"
+}
+
+@test "record-escapes: no junit report posts a no-verdict comment and fails" {
+  write_record
+  run_main_with_stubbed_forge
+  assert_failure
+  assert_output --partial "SYNCED: ## No escape verdict"
+  assert_output --partial "the full suite left no junit report"
+  refute_output --partial "left no metrics record"
+}
+
+@test "record-escapes: a record and a report with no failures is a clean verdict" {
+  write_record
+  mkdir -p "$TEST_TMP/.opcache/test-reports"
+  echo '<testsuites></testsuites>' > "$TEST_TMP/.opcache/test-reports/bats.xml"
+  run_main_with_stubbed_forge
   assert_success
-  assert_output --partial "No metrics record"
+  assert_output --partial "No would-be escapes."
+  refute_output --partial "No escape verdict"
 }
 
 @test "record-escapes: the comment names each escaped test and the areas" {

@@ -8,6 +8,12 @@
 # `when: always` because the interesting pipeline is the failing one; the full
 # suite already gated it, so this job never does -- allow_failure keeps a
 # reporting hiccup from reading as a broken repo.
+#
+# The job runs once, off whatever record and reports its needs left when they
+# finished; retrying one of them alone does not run it again. When either is
+# missing the action fails, so the pipeline shows a warning instead of a
+# clean verdict, and its comment on the review names this job as the one to
+# retry once the needs have been.
 
 "shellops/testing/escapes":
   extends:
