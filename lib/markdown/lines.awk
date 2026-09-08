@@ -72,3 +72,12 @@ function strip_code_spans(line, __kept, __at, __rest, __run, __delim, __body, __
   }
   return __kept line
 }
+
+# Collapses whitespace runs to one space and trims the ends, so that two
+# programs printing prose as one line agree on what one line looks like.
+function squeeze(s) {
+  gsub(/[ \t]+/, " ", s)
+  sub(/^ /, "", s)
+  sub(/ $/, "", s)
+  return s
+}
