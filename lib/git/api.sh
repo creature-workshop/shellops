@@ -237,6 +237,156 @@ git_is_main_worktree() {
 }
 
 :<<'DOC'
+Prints true when <branch> is a local branch of the repository, false otherwise.
+
+Usage: git_branch_exists feat/some-slug
+DOC
+git_branch_exists() {
+  @succeeds git -C "$(__git_api__repo)" show-ref --verify --quiet "refs/heads/$1"
+}
+
+:<<'DOC'
+Prints true when the worktree at <path> has no uncommitted or untracked
+changes, false otherwise. Submodule state does not count: a submodule's HEAD
+is the pointer's business, not the worktree's.
+
+Usage: git_worktree_clean "$path"
+DOC
+git_worktree_clean() {
+  __git_worktree_clean__status="$(git -C "$1" status --porcelain --ignore-submodules=all)"
+  if @defined "$__git_worktree_clean__status"; then
+    @false
+  else
+    @true
+  fi
+}
+
+:<<'DOC'
+Prints true when <branch> tracks a remote branch that no longer exists, false
+when it tracks nothing or the remote branch is still there. Reads the
+tracking state as of the last fetch; fetch with --prune first for a current
+answer.
+
+Usage: git_remote_branch_gone feat/some-slug
+DOC
+git_remote_branch_gone() {
+  __git_remote_branch_gone__upstream="$(git -C "$(__git_api__repo)" for-each-ref --format='%(upstream)' "refs/heads/$1")"
+  __git_remote_branch_gone__track="$(git -C "$(__git_api__repo)" for-each-ref --format='%(upstream:track)' "refs/heads/$1")"
+  if ! @defined "$__git_remote_branch_gone__upstream"; then
+    @false
+    return 0
+  fi
+  @succeeds [ "$__git_remote_branch_gone__track" = "[gone]" ]
+}
+
+:<<'DOC'
+Fetches <remote> (default: GIT_REMOTE or origin) and drops the tracking refs
+of branches it has deleted, so git_remote_branch_gone and git_branch_merged
+answer for the remote as it is now. A repository with no such remote fetches
+nothing.
+
+Usage: git_fetch_prune
+       git_fetch_prune upstream
+DOC
+git_fetch_prune() {
+  __git_fetch_prune__remote="${1:-${GIT_REMOTE:-origin}}"
+  if git -C "$(__git_api__repo)" remote get-url "$__git_fetch_prune__remote" >/dev/null 2>&1; then
+    git -C "$(__git_api__repo)" fetch --quiet --prune "$__git_fetch_prune__remote"
+  fi
+}
+
+:<<'DOC'
+Deletes the local <branch>, merged or not. Deleting a branch that does not
+exist is not an error: the state asked for is the state reached either way.
+
+Usage: git_branch_delete feat/some-slug
+DOC
+git_branch_delete() {
+  if @is_true "$(git_branch_exists "$1")"; then
+    git -C "$(__git_api__repo)" branch -D "$1"
+  fi
+}
+
+:<<'DOC'
+Checks out the submodule at <path> in the worktree at <root> (default: the
+repository) when its checkout is missing, at the commit the worktree records.
+An existing checkout is left as it stands, however its HEAD sits: moving it
+back to the recorded commit would discard a bump in progress.
+
+Usage: git_submodule_init shell/.ops
+       git_submodule_init shell/.ops "$worktree"
+DOC
+git_submodule_init() {
+  __git_submodule_init__root="${2:-$(__git_api__repo)}"
+  if [ -e "$__git_submodule_init__root/$1/.git" ]; then
+    return 0
+  fi
+  git -C "$__git_submodule_init__root" submodule update --init --recursive "$1"
+}
+
+:<<'DOC'
+Prints true when <branch>'s work is on <target> (default: the remote's default
+branch), false otherwise. The work is there when the branch's tip is an
+ancestor of the target, or when the branch was pushed and the remote has since
+deleted it -- which is what a squash merge leaves, since the squashed commit is
+not the branch's own.
+
+Usage: git_branch_merged feat/some-slug            # against origin/main
+       git_branch_merged feat/some-slug origin/dev
+DOC
+git_branch_merged() {
+  __git_branch_merged__target="${2:-${GIT_REMOTE:-origin}/$(git_default_branch)}"
+  if git -C "$(__git_api__repo)" merge-base --is-ancestor "$1" "$__git_branch_merged__target" 2>/dev/null; then
+    @true
+    return 0
+  fi
+  git_remote_branch_gone "$1"
+}
+
+:<<'DOC'
+Checks out <branch> at <path> as a linked worktree of the repository. A branch
+that does not exist yet is created from <start-point> (default: the remote's
+default branch, fetched first so it starts at the remote's current tip).
+
+Usage: git_worktree_add "$path" feat/some-slug
+       git_worktree_add "$path" feat/some-slug origin/dev
+DOC
+git_worktree_add() {
+  __git_worktree_add__start="${3:-${GIT_REMOTE:-origin}/$(git_default_branch)}"
+  if @is_true "$(git_branch_exists "$2")"; then
+    git -C "$(__git_api__repo)" worktree add "$1" "$2"
+    return 0
+  fi
+  __git_api__fetch_remote_of "$__git_worktree_add__start"
+  git -C "$(__git_api__repo)" worktree add -b "$2" "$1" "$__git_worktree_add__start"
+}
+
+:<<'DOC'
+Fetches the remote a ref such as origin/main names. A ref naming no configured
+remote fetches nothing.
+DOC
+__git_api__fetch_remote_of() {
+  __git_api__fetch_remote_of__remote="${1%%/*}"
+  if git -C "$(__git_api__repo)" remote get-url "$__git_api__fetch_remote_of__remote" >/dev/null 2>&1; then
+    git -C "$(__git_api__repo)" fetch --quiet "$__git_api__fetch_remote_of__remote"
+  fi
+}
+
+:<<'DOC'
+Deletes the linked worktree at <path> and drops it from the repository's
+worktree list. This is the sequence `git worktree remove` refuses on a tree
+holding a submodule, --force included. The branch the worktree had checked
+out is left in place. No safety check is made here: the caller decides what a
+tree must satisfy before it goes.
+
+Usage: git_worktree_remove "$path"
+DOC
+git_worktree_remove() {
+  rm -rf "$1"
+  git -C "$(__git_api__repo)" worktree prune
+}
+
+:<<'DOC'
 Prints the push classification of a command against a space-separated
 protected-branch list: "protected" when a push names a protected branch in a
 refspec or branch argument, "bare<TAB>path" when a push gives no refspec (path
