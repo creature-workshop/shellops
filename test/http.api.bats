@@ -1,0 +1,26 @@
+#!/usr/bin/env bats
+# Covers what lib/http keeps of a failed request. curl is a stub that answers
+# with a fixed status and body, the way the real one prints them for -w.
+
+setup() {
+  load helpers/json_setup.bash
+  source "$SHELLOPS_DIR/lib/http/api.sh"
+  __http_api__RETRIES=1
+  __http_api__COOLDOWN_SECS=0
+  curl() { printf '{"error":"invalid_grant","error_description":"Invalid JWT Signature."}\n400'; }
+}
+
+@test "http_last_body: holds the body of a non-2xx answer for the caller that ran the request in its own shell" {
+  if http_post "https://example.test/token" "grant_type=x" > "$BATS_TEST_TMPDIR/out" 2>/dev/null; then
+    fail "a 400 should fail the request"
+  fi
+  [ "$(@get "$(http_last_body)" '.error_description')" = "Invalid JWT Signature." ]
+  [ ! -s "$BATS_TEST_TMPDIR/out" ]
+}
+
+@test "http_last_body: is empty again once a request succeeds" {
+  http_post "https://example.test/token" "x" > /dev/null 2>&1 || true
+  curl() { printf '{"ok":true}\n200'; }
+  http_get "https://example.test/ok" > /dev/null
+  [ -z "$(http_last_body)" ]
+}

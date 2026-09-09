@@ -1,0 +1,205 @@
+#!/bin/sh
+# shellcheck disable=SC2119  # bare @obj is the structs empty constructor
+
+import \
+  "$SHELLOPS_DIR/lib/fingerprint/api.sh" \
+  "$SHELLOPS_DIR/lib/http/api.sh" \
+  "$SHELLOPS_DIR/lib/structs/api.sh"
+
+: <<'DOC'
+Bearer tokens for a Google service account.
+
+A service account authenticates with a signed JWT: the account's key file
+names who it is (client_email), where to ask (token_uri), and the private
+key that signs the claim. This library signs that claim for the Drive and
+Sheets scopes, trades it for an access token at token_uri, and keeps the
+token on disk until a minute before it expires, so a run makes one token
+request however many calls it goes on to make. The Drive and Sheets clients
+take the token through __google_auth__http_opts and never see the key.
+DOC
+
+# The key reaches this client as an option, but GOOGLE_SERVICE_ACCOUNT_KEY is
+# where it comes from: a run that imports the clients needs the variable set.
+fingerprint_secret GOOGLE_SERVICE_ACCOUNT_KEY
+
+GOOGLE_AUTH_SCOPES="https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/spreadsheets"
+GOOGLE_AUTH_TOKEN_TTL_SECS=3600
+GOOGLE_AUTH_REFRESH_MARGIN_SECS=60
+
+: <<'DOC'
+Creates default Google options: the key path from GOOGLE_SERVICE_ACCOUNT_KEY
+and the Drive and Sheets scopes.
+
+    new_google_options  ->  {"key_path":"/keys/sa.json","scopes":"https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/spreadsheets"}
+DOC
+new_google_options() {
+  @obj \
+    '.key_path' "${GOOGLE_SERVICE_ACCOUNT_KEY:-}" \
+    '.scopes' "$GOOGLE_AUTH_SCOPES"
+}
+
+: <<'DOC'
+Prints the file the minted token is cached in: GOOGLE_TOKEN_CACHE when set,
+otherwise google-token.json under the shellops cache directory.
+DOC
+google_token_cache() {
+  echo "${GOOGLE_TOKEN_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/shellops/google-token.json}"
+}
+
+: <<'DOC'
+Encodes stdin as base64url, the alphabet a JWT is written in: no padding,
+- and _ for + and /.
+DOC
+__google_auth__base64url() {
+  openssl base64 -A | tr '+/' '-_' | tr -d '='
+}
+
+: <<'DOC'
+Prints the key file named by the options $1, or fails naming what is
+missing: the variable, or the file it points at.
+DOC
+__google_auth__key() {
+  __google_auth__key__path="$(@get "$1" '.key_path' '')"
+  if ! @defined "$__google_auth__key__path"; then
+    error "GOOGLE_SERVICE_ACCOUNT_KEY is not set: it names the service account's key file"
+    return 1
+  fi
+  if [ ! -f "$__google_auth__key__path" ]; then
+    error "service account key not found: $__google_auth__key__path"
+    return 1
+  fi
+  cat "$__google_auth__key__path"
+}
+
+: <<'DOC'
+Prints the claims the service account in key $1 asserts for the scopes in
+options $2, issued now and good for GOOGLE_AUTH_TOKEN_TTL_SECS.
+
+    {"iss":"sa@project.iam.gserviceaccount.com","scope":"…","aud":"https://oauth2.googleapis.com/token","iat":1757300000,"exp":1757303600}
+DOC
+__google_auth__claims() {
+  __google_auth__claims__now="$(date +%s)"
+  @obj \
+    '.iss' "$(@get "$1" '.client_email')" \
+    '.scope' "$(@get "$2" '.scopes')" \
+    '.aud' "$(@get "$1" '.token_uri')" \
+    '.iat' "$__google_auth__claims__now" \
+    '.exp' "$((__google_auth__claims__now + GOOGLE_AUTH_TOKEN_TTL_SECS))"
+}
+
+: <<'DOC'
+Signs the string $1 with the private key in key $2 (RS256) and prints the
+signature as base64url. The key touches disk only as a 0600 temp file that
+is removed before the function returns.
+DOC
+__google_auth__sign() {
+  __google_auth__sign__pem="$(mktemp)"
+  chmod 600 "$__google_auth__sign__pem"
+  @get "$2" '.private_key' > "$__google_auth__sign__pem"
+  __google_auth__sign__signature="$(printf '%s' "$1" | openssl dgst -sha256 -sign "$__google_auth__sign__pem" -binary | __google_auth__base64url)"
+  rm -f "$__google_auth__sign__pem"
+  printf '%s\n' "$__google_auth__sign__signature"
+}
+
+: <<'DOC'
+Prints the signed JWT the service account in key $1 presents for the
+options $2: header.claims.signature, each part base64url.
+DOC
+__google_auth__jwt() {
+  __google_auth__jwt__header="$(printf '%s' "$(@obj '.alg' 'RS256' '.typ' 'JWT')" | __google_auth__base64url)"
+  __google_auth__jwt__claims="$(printf '%s' "$(__google_auth__claims "$1" "$2")" | __google_auth__base64url)"
+  __google_auth__jwt__input="${__google_auth__jwt__header}.${__google_auth__jwt__claims}"
+  printf '%s.%s\n' "$__google_auth__jwt__input" "$(__google_auth__sign "$__google_auth__jwt__input" "$1")"
+}
+
+: <<'DOC'
+Prints the cached token for options $1 when the cache was minted for the
+same key and scopes and is still good for more than the refresh margin;
+prints nothing otherwise.
+DOC
+__google_auth__cached_token() {
+  __google_auth__cached_token__file="$(google_token_cache)"
+  [ -f "$__google_auth__cached_token__file" ] || return 0
+  __google_auth__cached_token__cache="$(cat "$__google_auth__cached_token__file")"
+  if [ "$(@get "$__google_auth__cached_token__cache" '.key_path' '')" != "$(@get "$1" '.key_path' '')" ]; then
+    return 0
+  fi
+  if [ "$(@get "$__google_auth__cached_token__cache" '.scopes' '')" != "$(@get "$1" '.scopes' '')" ]; then
+    return 0
+  fi
+  __google_auth__cached_token__expires="$(@get "$__google_auth__cached_token__cache" '.expires_at' '0')"
+  if [ "$((__google_auth__cached_token__expires - GOOGLE_AUTH_REFRESH_MARGIN_SECS))" -le "$(date +%s)" ]; then
+    return 0
+  fi
+  @get "$__google_auth__cached_token__cache" '.access_token'
+}
+
+: <<'DOC'
+Writes token $2, good for $3 seconds from now, to the cache for options $1,
+readable by the owner alone.
+DOC
+__google_auth__cache_token() {
+  __google_auth__cache_token__file="$(google_token_cache)"
+  mkdir -p "$(dirname "$__google_auth__cache_token__file")"
+  __google_auth__cache_token__entry="$(@obj \
+    '.access_token' "$2" \
+    '.expires_at' "$(($(date +%s) + $3))" \
+    '.key_path' "$(@get "$1" '.key_path')" \
+    '.scopes' "$(@get "$1" '.scopes')"
+  )"
+  (umask 077; printf '%s\n' "$__google_auth__cache_token__entry" > "$__google_auth__cache_token__file")
+}
+
+: <<'DOC'
+Trades the JWT for key $1 and options $2 for an access token at the key's
+token_uri and prints the token response. A refusal fails with Google's
+error_description.
+DOC
+__google_auth__mint() {
+  __google_auth__mint__uri="$(@get "$1" '.token_uri')"
+  __google_auth__mint__body="grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=$(__google_auth__jwt "$1" "$2")"
+  __google_auth__mint__response="$(mktemp)"
+  if ! http_post "$__google_auth__mint__uri" "$__google_auth__mint__body" "$(@obj '.content_type' 'application/x-www-form-urlencoded')" > "$__google_auth__mint__response"; then
+    __google_auth__mint__reason="$(@get "$(http_last_body)" '.error_description' '')"
+    rm -f "$__google_auth__mint__response"
+    error "google: token request refused for $(@get "$1" '.client_email'): ${__google_auth__mint__reason:-no error_description in the response}"
+    return 1
+  fi
+  cat "$__google_auth__mint__response"
+  rm -f "$__google_auth__mint__response"
+}
+
+: <<'DOC'
+Prints a bearer token for the service account the options $1 name, minting
+one when the cache holds none that is still good.
+
+    google_access_token "$(new_google_options)"  ->  ya29.c.…
+DOC
+google_access_token() {
+  __google_access_token__cached="$(__google_auth__cached_token "$1")"
+  if @defined "$__google_access_token__cached"; then
+    printf '%s\n' "$__google_access_token__cached"
+    return 0
+  fi
+
+  __google_access_token__key="$(__google_auth__key "$1")" || return 1
+  __google_access_token__response="$(__google_auth__mint "$__google_access_token__key" "$1")" || return 1
+  __google_access_token__token="$(@get "$__google_access_token__response" '.access_token' '')"
+  if ! @defined "$__google_access_token__token"; then
+    error "google: token response carries no access_token"
+    return 1
+  fi
+  __google_auth__cache_token "$1" "$__google_access_token__token" "$(@get "$__google_access_token__response" '.expires_in' "$GOOGLE_AUTH_TOKEN_TTL_SECS")"
+  printf '%s\n' "$__google_access_token__token"
+}
+
+: <<'DOC'
+Prints the http options the Drive and Sheets clients hand to http_*: the
+bearer token for the options $1.
+
+    __google_auth__http_opts "$opts"  ->  {"auth":"Bearer ya29.c.…"}
+DOC
+__google_auth__http_opts() {
+  __google_auth__http_opts__token="$(google_access_token "$1")" || return 1
+  @obj '.auth' "Bearer $__google_auth__http_opts__token"
+}

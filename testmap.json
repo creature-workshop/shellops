@@ -189,7 +189,8 @@
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/http_mock.bats"
+              "test/http_mock.bats",
+              "test/http.api.bats"
             ]
           }
         },
@@ -444,6 +445,15 @@
             "unit": [
               "test/pandoc.api.bats",
               "test/render.bats"
+            ]
+          }
+        },
+        "google": {
+          "source": "lib/google",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/google.auth.bats"
             ]
           }
         }

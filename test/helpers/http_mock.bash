@@ -62,6 +62,12 @@ function http_mock_enqueue_fail() {
   printf '%s\n' '{"__http_mock_fail__":true}' >> "$__http_mock__QUEUE_FILE"
 }
 
+# A non-2xx answer: the request fails the way the real one does, with the
+# status and body left where http_last_body reads them.
+function http_mock_enqueue_error() {
+  jq -n -c --arg status "$1" --arg body "$2" '{"__http_mock_error__":{"status":$status,"body":$body}}' >> "$__http_mock__QUEUE_FILE"
+}
+
 function http_mock_enqueue_file() {
   local f="$1"
   http_mock_enqueue "$(cat "$f")"
@@ -95,6 +101,13 @@ function __http_mock__dispatch() {
 
   if [[ "$first" == '{"__http_mock_fail__":true}' ]]; then
     error "http_mock: simulated failure for $method $url"
+    return 1
+  fi
+
+  if [[ "$first" == '{"__http_mock_error__":'* ]]; then
+    __http_api__LAST_HTTP_CODE="$(jq -r '.__http_mock_error__.status' <<< "$first")"
+    __http_api__LAST_BODY="$(jq -r '.__http_mock_error__.body' <<< "$first")"
+    error "HTTP $method $url failed after retries (last status $__http_api__LAST_HTTP_CODE)"
     return 1
   fi
 
