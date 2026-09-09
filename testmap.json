@@ -150,7 +150,8 @@
               "test/git.api.bats",
               "test/git-push-class.bats",
               "test/git-invocations.bats",
-              "test/git-worktree.bats"
+              "test/git-worktree.bats",
+              "test/git-worktree-lifecycle.bats"
             ]
           }
         },
