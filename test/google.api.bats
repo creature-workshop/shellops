@@ -179,6 +179,17 @@ rpc_error() {
   [ -z "$(@get "$request" '.content_type')" ]
 }
 
+@test "__google_api__http_opts: a JSON body goes out as application/json, a named type wins, and a bodiless request sends none" {
+  json="$(__google_api__http_opts "$(@set "$(new_google_request POST sheets spreadsheets)" '.body' "$(@obj '.properties.title' 'x')")" "$OPTS")"
+  [ "$(@get "$json" '.content_type')" = "application/json" ]
+  typed="$(__google_api__http_opts "$(@set "$(new_google_request PATCH upload files/1)" '.body' 'a,b' '.content_type' 'text/csv')" "$OPTS")"
+  [ "$(@get "$typed" '.content_type')" = "text/csv" ]
+  bare="$(__google_api__http_opts "$(new_google_request GET drive files/1)" "$OPTS")"
+  [ -z "$(@get "$bare" '.content_type' '')" ]
+  [ "$(@get "$bare" '.auth')" = "Bearer ya29.test" ]
+  [ "$(@get "$bare" '.retries')" = "1" ]
+}
+
 @test "google_paginate: follows nextPageToken, joins the named array, and asks Drive for items from every shared drive" {
   http_mock_enqueue '{"files":[{"id":"a"},{"id":"b"}],"nextPageToken":"p2"}'
   http_mock_enqueue '{"files":[{"id":"c"}]}'

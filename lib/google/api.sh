@@ -207,17 +207,34 @@ __google_api__failure() {
 }
 
 : <<'DOC'
-Prints the http options for request $1 as the account in options $2: the bearer token, the content type the context asks for, and a
-single attempt, since the retrying is done here.
+Prints the http options for request $1 as the account in options $2: the
+bearer token, the content type, and a single attempt, since the retrying
+is done here. The content type is the one the request names, else
+application/json for a request carrying a body, since Google reads an
+untyped body as no body at all; a request without one sends no type.
 DOC
 __google_api__http_opts() {
   __google_api__http_opts__opts="$(__google_auth__http_opts "$2")" || return 1
   __google_api__http_opts__opts="$(@set "$__google_api__http_opts__opts" '.retries' 1)"
-  __google_api__http_opts__content_type="$(@get "$1" '.content_type' '')"
+  __google_api__http_opts__content_type="$(__google_api__content_type "$1")"
   if @defined "$__google_api__http_opts__content_type"; then
     __google_api__http_opts__opts="$(@set "$__google_api__http_opts__opts" '.content_type' "$__google_api__http_opts__content_type")"
   fi
   printf '%s\n' "$__google_api__http_opts__opts"
+}
+
+: <<'DOC'
+Prints the content type request $1 goes out under: its own when it names
+one, application/json when it carries a body without naming one, nothing
+when it carries no body.
+DOC
+__google_api__content_type() {
+  __google_api__content_type__named="$(@get "$1" '.content_type' '')"
+  if @defined "$__google_api__content_type__named"; then
+    printf '%s\n' "$__google_api__content_type__named"
+  elif @defined "$(@get "$1" '.body' '')"; then
+    printf 'application/json\n'
+  fi
 }
 
 : <<'DOC'
