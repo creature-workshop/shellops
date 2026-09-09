@@ -146,8 +146,8 @@ persistently via lib/self. Only that directory goes on PATH -- not
 node_modules/.bin with every dependency's executables.
 
   node_package_shim vercel vercel dist/vc.js
-  # /home/me/.node-packages/vercel/bin/vercel:
-  #   exec node "/home/me/.node-packages/vercel/node_modules/vercel/dist/vc.js" "$@"
+  # /home/me/.node-packages/vercel/bin/vercel runs
+  #   node_modules/vercel/dist/vc.js from beside itself
 
 args:
   $1  The tool name, which names the shim
@@ -158,14 +158,39 @@ node_package_shim() {
   __node_package_shim__tool="${1:?usage: node_package_shim <tool> <package> <script>}"
   __node_package_shim__package="${2:?usage: node_package_shim <tool> <package> <script>}"
   __node_package_shim__script="${3:?usage: node_package_shim <tool> <package> <script>}"
-  __node_package_shim__bin="$(node_package_home "$__node_package_shim__tool")/bin"
-  __node_package_shim__target="$(node_package_modules "$__node_package_shim__tool")/$__node_package_shim__package/$__node_package_shim__script"
+  __node_package_shim__home="$(node_package_home "$__node_package_shim__tool")"
 
-  mkdir -p "$__node_package_shim__bin"
-  printf '#!/bin/sh\nexec node "%s" "$@"\n' "$__node_package_shim__target" \
-    > "$__node_package_shim__bin/$__node_package_shim__tool"
-  chmod +x "$__node_package_shim__bin/$__node_package_shim__tool"
+  node_write_shim \
+    "$__node_package_shim__home" \
+    "$__node_package_shim__tool" \
+    "$__node_package_shim__package/$__node_package_shim__script"
 
-  export PATH="$__node_package_shim__bin:$PATH"
-  self_add_persistent_path "$__node_package_shim__bin"
+  export PATH="$__node_package_shim__home/bin:$PATH"
+  self_add_persistent_path "$__node_package_shim__home/bin"
+}
+
+: <<'DOC'
+Writes a shim into a package home's bin that runs a script under that home's
+node_modules through whatever node is on PATH. The shim locates the script
+from its own path rather than an absolute one, so a home that moves -- a CI
+cache restored under another checkout path -- still runs.
+
+  node_write_shim /p/npm/vercel vercel vercel/dist/vc.js
+  # /p/npm/vercel/bin/vercel
+
+args:
+  $1  The package home, holding node_modules
+  $2  The shim's name
+  $3  The script's path under node_modules
+DOC
+node_write_shim() {
+  __node_write_shim__home="${1:?usage: node_write_shim <home> <name> <script>}"
+  __node_write_shim__name="${2:?usage: node_write_shim <home> <name> <script>}"
+  __node_write_shim__script="${3:?usage: node_write_shim <home> <name> <script>}"
+
+  mkdir -p "$__node_write_shim__home/bin"
+  sed "s|__PACKAGE_SCRIPT__|$__node_write_shim__script|" \
+    "$SHELLOPS_DIR/lib/node/package-shim.template.sh" \
+    > "$__node_write_shim__home/bin/$__node_write_shim__name"
+  chmod +x "$__node_write_shim__home/bin/$__node_write_shim__name"
 }

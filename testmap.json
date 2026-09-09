@@ -243,7 +243,8 @@
           "tests": {
             "unit": [
               "test/node.api.bats",
-              "test/node.packages.bats"
+              "test/node.packages.bats",
+              "test/install.bats"
             ]
           }
         },
@@ -280,7 +281,8 @@
           "tests": {
             "unit": [
               "test/self.api.bats",
-              "test/self.assert.bats"
+              "test/self.assert.bats",
+              "test/install.bats"
             ]
           }
         },

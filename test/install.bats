@@ -565,7 +565,8 @@ stub_npm() {
   __npm_channel__install vercel "$(@obj '.version' 59.10.0 '.bin' dist/vc.js)"
 
   [ -x "$NODE_PACKAGES_HOME/vercel/bin/vercel" ]
-  grep -qF "$NODE_PACKAGES_HOME/vercel/node_modules/vercel/dist/vc.js" "$NODE_PACKAGES_HOME/vercel/bin/vercel"
+  grep -qF "node_modules/vercel/dist/vc.js" "$NODE_PACKAGES_HOME/vercel/bin/vercel"
+  run ! grep -qF "$NODE_PACKAGES_HOME" "$NODE_PACKAGES_HOME/vercel/bin/vercel"
   grep -qF "$NODE_PACKAGES_HOME/vercel/bin" "$PROJ/.opcache/env.sh"
 }
 
@@ -799,6 +800,19 @@ ENV
   assert_success
   assert_output --partial "/root/.cargo/bin"
   refute_output --partial "tools/zig"
+}
+
+@test "cache-coverage-check: counts an entry spelled from \${PROJ} as cached" {
+  PROJ="$BATS_TEST_TMPDIR/proj"
+  mkdir -p "$PROJ/.opcache"
+  cat > "$PROJ/.opcache/env.sh" <<'ENV'
+# header
+export PATH="${PROJ}/.opcache/tools/fnm:$PATH"
+export CARGO_HOME="${PROJ}/.opcache/tools/cargo"
+ENV
+  PROJ="$PROJ" run "$SHELLOPS_DIR/.scripts/cache-coverage-check"
+  assert_success
+  [ -z "$output" ]
 }
 
 @test "cache-coverage-check: silent when everything is cached or absent" {

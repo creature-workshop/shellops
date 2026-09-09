@@ -1,6 +1,7 @@
 #!/usr/bin/env bats
 # shellcheck disable=SC2317
 # shellcheck disable=SC2030,SC2031  # bats runs each test in its own subshell
+# shellcheck disable=SC2016  # shim text is asserted unexpanded
 
 setup() {
   load helpers/json_setup.bash
@@ -126,8 +127,8 @@ setup() {
   assert_output --partial "persisted $VERCEL_CLI_HOME/vercel-59.10.0/bin"
 
   run cat "$VERCEL_CLI_HOME/vercel-59.10.0/bin/vercel"
-  assert_output --partial 'exec node'
-  assert_output --partial 'node_modules/vercel/dist/vc.js'
+  assert_output --partial 'exec node "$(dirname "$0")/../node_modules/vercel/dist/vc.js"'
+  refute_output --partial "$VERCEL_CLI_HOME"
 }
 
 @test "install_cli: fails with a node hint when npm is missing" {

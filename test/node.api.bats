@@ -1,5 +1,6 @@
 #!/usr/bin/env bats
 # shellcheck disable=SC2317
+# shellcheck disable=SC2030,SC2031  # bats runs each test in its own subshell
 
 setup() {
   load helpers/json_setup.bash
@@ -243,4 +244,71 @@ setup() {
   assert_failure
   assert_output --partial "npm is not installed"
   assert_output --partial "shell/ops install node"
+}
+
+# An fnm home holding one installed version, with aliases/default pointing at
+# it the way `fnm default` leaves it: by absolute path.
+#
+# args:
+#   $1  The fnm home
+#   $2  The version
+fnm_home_fixture() {
+  mkdir -p "$1/node-versions/v$2/installation/bin" "$1/aliases"
+  printf '#!/bin/sh\necho "v%s"\n' "$2" > "$1/node-versions/v$2/installation/bin/node"
+  chmod +x "$1/node-versions/v$2/installation/bin/node"
+  ln -s "$1/node-versions/v$2/installation" "$1/aliases/default"
+}
+
+@test "relink_default_alias: makes fnm's absolute default alias relative to the home" {
+  export NODE_FNM_HOME="$BATS_TEST_TMPDIR/fnm"
+  fnm_home_fixture "$NODE_FNM_HOME" 24.20.0
+
+  __node__relink_default_alias
+
+  [ "$(readlink "$NODE_FNM_HOME/aliases/default")" = "../node-versions/v24.20.0/installation" ]
+}
+
+@test "relink_default_alias: the alias still resolves after the home moves" {
+  export NODE_FNM_HOME="$BATS_TEST_TMPDIR/fnm"
+  fnm_home_fixture "$NODE_FNM_HOME" 24.20.0
+  __node__relink_default_alias
+
+  mv "$NODE_FNM_HOME" "$BATS_TEST_TMPDIR/moved"
+
+  run "$BATS_TEST_TMPDIR/moved/aliases/default/bin/node" --version
+  assert_success
+  assert_output "v24.20.0"
+}
+
+@test "relink_default_alias: leaves a missing alias alone" {
+  export NODE_FNM_HOME="$BATS_TEST_TMPDIR/fnm"
+  mkdir -p "$NODE_FNM_HOME/aliases"
+
+  run __node__relink_default_alias
+  assert_success
+  [ ! -e "$NODE_FNM_HOME/aliases/default" ]
+}
+
+@test "relink_default_alias: leaves an alias pointing outside the home alone" {
+  export NODE_FNM_HOME="$BATS_TEST_TMPDIR/fnm"
+  mkdir -p "$NODE_FNM_HOME/aliases" "$BATS_TEST_TMPDIR/elsewhere"
+  ln -s "$BATS_TEST_TMPDIR/elsewhere" "$NODE_FNM_HOME/aliases/default"
+
+  __node__relink_default_alias
+
+  [ "$(readlink "$NODE_FNM_HOME/aliases/default")" = "$BATS_TEST_TMPDIR/elsewhere" ]
+}
+
+@test "install_node: relinks the default alias after fnm sets it" {
+  export NODE_FNM_HOME="$BATS_TEST_TMPDIR/fnm"
+  export PROJ="$BATS_TEST_TMPDIR/proj"
+  mkdir -p "$PROJ"
+  function node_assert_fnm() { return 0; }
+  function fnm() { [ "$1" = default ] && fnm_home_fixture "$NODE_FNM_HOME" 24.20.0; return 0; }
+  export -f node_assert_fnm fnm fnm_home_fixture
+
+  run node_install_node 24.20.0
+  assert_success
+  assert_output --partial "node v24.20.0 ready"
+  [ "$(readlink "$NODE_FNM_HOME/aliases/default")" = "../node-versions/v24.20.0/installation" ]
 }

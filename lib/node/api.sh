@@ -67,7 +67,8 @@ node_uninstall_fnm() {
 : <<'DOC'
 Installs a Node version through fnm and makes it the default. The default
 alias's bin dir goes onto PATH, persistently via lib/self, so later job
-steps reach node without any fnm environment of their own.
+steps reach node without any fnm environment of their own. The alias is
+relinked relative to the fnm home, so the home can move with a CI cache.
 
   node_install_node "24.20.0"
 DOC
@@ -77,6 +78,7 @@ node_install_node() {
   node_assert_fnm || return 1
   FNM_DIR="$(__node__fnm_home)" fnm install "$__node_install_node__version"
   FNM_DIR="$(__node__fnm_home)" fnm default "$__node_install_node__version"
+  __node__relink_default_alias
 
   __node_install_node__bin_dir="$(__node__fnm_home)/aliases/default/bin"
   export PATH="${__node_install_node__bin_dir}:${PATH}"
@@ -98,6 +100,27 @@ node_uninstall_node() {
 
 __node__fnm_home() {
   echo "${NODE_FNM_HOME:-$(self_tool_home .fnm)}"
+}
+
+: <<'DOC'
+Point aliases/default at its Node version by a path relative to the fnm home.
+`fnm default` writes the link absolute, which pins the home to the directory
+it was installed in; relative, a cache restored elsewhere still resolves. A
+link that is missing or already points outside the home is left alone.
+DOC
+__node__relink_default_alias() {
+  __node__relink_default_alias__home="$(__node__fnm_home)"
+  __node__relink_default_alias__alias="$__node__relink_default_alias__home/aliases/default"
+  __node__relink_default_alias__target="$(readlink "$__node__relink_default_alias__alias")" || return 0
+
+  case "$__node__relink_default_alias__target" in
+    "$__node__relink_default_alias__home"/*)
+      rm -f "$__node__relink_default_alias__alias"
+      ln -s \
+        "..${__node__relink_default_alias__target#"$__node__relink_default_alias__home"}" \
+        "$__node__relink_default_alias__alias"
+      ;;
+  esac
 }
 
 __node__fnm_already_installed() {

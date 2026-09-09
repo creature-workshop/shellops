@@ -82,10 +82,7 @@ PATH, and only the shim's dir goes on PATH — not node_modules/.bin
 with every dependency's binaries.
 DOC
 __vercel__write_shim() {
-  mkdir -p "$1/bin"
-  printf '#!/bin/sh\nexec node "%s/node_modules/vercel/dist/vc.js" "$@"\n' "$1" \
-    > "$1/bin/vercel"
-  chmod +x "$1/bin/vercel"
+  node_write_shim "$1" vercel vercel/dist/vc.js
 }
 
 __vercel__export_cli_env() {
