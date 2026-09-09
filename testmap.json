@@ -104,7 +104,9 @@
           "tests": {
             "unit": [
               "test/fingerprint.api.bats",
-              "test/fingerprint-env.bats"
+              "test/fingerprint-env.bats",
+              "test/google.auth.bats",
+              "test/google.api.bats"
             ]
           }
         },
@@ -190,7 +192,9 @@
           "tests": {
             "unit": [
               "test/http_mock.bats",
-              "test/http.api.bats"
+              "test/http.api.bats",
+              "test/google.auth.bats",
+              "test/google.api.bats"
             ]
           }
         },
@@ -453,7 +457,8 @@
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/google.auth.bats"
+              "test/google.auth.bats",
+              "test/google.api.bats"
             ]
           }
         }

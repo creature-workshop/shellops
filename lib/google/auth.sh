@@ -47,6 +47,15 @@ google_token_cache() {
 }
 
 : <<'DOC'
+Forgets the cached token, so the next google_access_token mints a fresh
+one: what a client does when Google answers 401 to a token the cache still
+held as good.
+DOC
+google_forget_token() {
+  rm -f "$(google_token_cache)"
+}
+
+: <<'DOC'
 Encodes stdin as base64url, the alphabet a JWT is written in: no padding,
 - and _ for + and /.
 DOC
