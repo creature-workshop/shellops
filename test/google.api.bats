@@ -1,0 +1,200 @@
+#!/usr/bin/env bats
+# shellcheck disable=SC2034  # the retry knobs are read by the library under test
+# Covers lib/google/api.sh: how a Google URL is built, what a request carries,
+# which refusals are retried and how the last one reads, and how a listing is
+# paged. The token comes from the throwaway key under lib/google/fixtures and
+# every request goes to the http mock.
+
+setup() {
+  load helpers/json_setup.bash
+  import "$SHELLOPS_DIR/lib/google/api.sh"
+  source "$TEST_DIR/helpers/http_mock.bash"
+  http_mock_reset
+
+  export GOOGLE_SERVICE_ACCOUNT_KEY="$SHELLOPS_DIR/lib/google/fixtures/service-account.json"
+  export GOOGLE_TOKEN_CACHE="$BATS_TEST_TMPDIR/google-token.json"
+  GOOGLE_API_BACKOFF_BASE_SECS=0
+  GOOGLE_API_JITTER_MAX_SECS=0
+  OPTS="$(new_google_options)"
+  http_mock_enqueue '{"access_token":"ya29.test","expires_in":3599,"token_type":"Bearer"}'
+}
+
+# The request log without the token mint that opens every test.
+requests_after_token() {
+  http_mock_request_log | tail -n +2
+}
+
+@test "google_base_url: names the three services and refuses any other" {
+  [ "$(google_base_url drive)" = "https://www.googleapis.com/drive/v3" ]
+  [ "$(google_base_url sheets)" = "https://sheets.googleapis.com/v4" ]
+  [ "$(google_base_url upload)" = "https://www.googleapis.com/upload/drive/v3" ]
+  run google_base_url docs
+  assert_failure
+  assert_output --partial "unknown service 'docs'"
+}
+
+@test "google_url: a Drive URL carries the encoded query and supportsAllDrives; a Sheets URL only the query" {
+  url="$(google_url drive "files/1OtM" "$(@obj '.fields' 'id,name' '.q' "name = 'a b'")")"
+  [ "$url" = "https://www.googleapis.com/drive/v3/files/1OtM?fields=id%2Cname&q=name%20%3D%20%27a%20b%27&supportsAllDrives=true" ]
+  [ "$(google_url upload "files/1OtM" "$(@obj '.uploadType' 'media')")" = "https://www.googleapis.com/upload/drive/v3/files/1OtM?uploadType=media&supportsAllDrives=true" ]
+  [ "$(google_url sheets "spreadsheets/1OtM" "$(@obj)")" = "https://sheets.googleapis.com/v4/spreadsheets/1OtM" ]
+}
+
+@test "google_get: mints the token once, sends the request and prints the body" {
+  http_mock_enqueue '{"id":"1OtM","name":"Job Targets (BIZ-29)"}'
+  run google_get drive "files/1OtM" "$(@obj '.fields' 'id,name')" "$OPTS"
+  assert_success
+  [ "$(@get "$output" '.name')" = "Job Targets (BIZ-29)" ]
+  [ "$(http_mock_request_log | head -n1)" = "POST https://oauth2.googleapis.com/token" ]
+  [ "$(requests_after_token)" = "GET https://www.googleapis.com/drive/v3/files/1OtM?fields=id%2Cname&supportsAllDrives=true" ]
+}
+
+@test "google_post, google_patch, google_put, google_delete: each sends its method, path and body" {
+  http_mock_enqueue '{"id":"new"}'
+  http_mock_enqueue '{"id":"1OtM","name":"renamed"}'
+  http_mock_enqueue '{"updatedRange":"Sheet1!A1"}'
+  http_mock_enqueue '""'
+  [ "$(@get "$(google_post sheets spreadsheets "$(@obj '.properties.title' 'Pipeline')" "$(@obj)" "$OPTS")" '.id')" = "new" ]
+  [ "$(@get "$(google_patch drive "files/1OtM" "$(@obj '.name' 'renamed')" "$(@obj '.fields' 'id,name')" "$OPTS")" '.name')" = "renamed" ]
+  google_put sheets "spreadsheets/1OtM/values/Sheet1!A1" "$(@obj '.values' '[["x"]]')" "$(@obj '.valueInputOption' 'RAW')" "$OPTS" > /dev/null
+  google_delete drive "files/1OtM" "$(@obj)" "$OPTS" > /dev/null
+  [ "$(requests_after_token | sed -n 1p)" = "POST https://sheets.googleapis.com/v4/spreadsheets" ]
+  [ "$(requests_after_token | sed -n 2p)" = "PATCH https://www.googleapis.com/drive/v3/files/1OtM?fields=id%2Cname&supportsAllDrives=true" ]
+  [ "$(requests_after_token | sed -n 3p)" = "PUT https://sheets.googleapis.com/v4/spreadsheets/1OtM/values/Sheet1!A1?valueInputOption=RAW" ]
+  [ "$(requests_after_token | sed -n 4p)" = "DELETE https://www.googleapis.com/drive/v3/files/1OtM?supportsAllDrives=true" ]
+  [ "$(http_mock_body_log | sed -n 2p)" = '{"properties":{"title":"Pipeline"}}' ]
+  [ "$(http_mock_body_log | sed -n 3p)" = '{"name":"renamed"}' ]
+}
+
+@test "google_get: a 429 is retried and the retry's answer is printed" {
+  http_mock_enqueue_error 429 '{"error":{"code":429,"message":"Quota exceeded for quota metric Read requests","status":"RESOURCE_EXHAUSTED"}}'
+  http_mock_enqueue '{"id":"1OtM"}'
+  run google_get sheets "spreadsheets/1OtM" "$(@obj)" "$OPTS"
+  assert_success
+  assert_output --partial '"id"'
+  assert_output --partial "Quota exceeded for quota metric Read requests (RESOURCE_EXHAUSTED, HTTP 429); retrying in 0s (1/5)"
+  [ "$(requests_after_token | wc -l)" -eq 2 ]
+}
+
+# Google's envelopes: Drive's reason list, and the google.rpc status Sheets answers with.
+drive_error() {
+  jq -n -c --arg code "$1" --arg reason "$2" '{"error":{"code":($code|tonumber),"message":$reason,"errors":[{"domain":"usageLimits","reason":$reason,"message":$reason}]}}'
+}
+rpc_error() {
+  jq -n -c --arg code "$1" --arg status "$2" '{"error":{"code":($code|tonumber),"message":$status,"status":$status}}'
+}
+
+@test "__google_api__retryable: the refusals Google's error guide says to retry with backoff" {
+  for status in 429 500 502 503 504 ""; do
+    [ "$(__google_api__retryable "$status" "")" = true ] || fail "HTTP '$status' should be retried"
+  done
+  [ "$(__google_api__retryable 429 "$(rpc_error 429 RESOURCE_EXHAUSTED)")" = true ]
+  [ "$(__google_api__retryable 403 "$(drive_error 403 rateLimitExceeded)")" = true ]
+  [ "$(__google_api__retryable 403 "$(drive_error 403 userRateLimitExceeded)")" = true ]
+}
+
+@test "__google_api__retryable: the refusals Google's error guide says to fix instead, and a body that is no envelope" {
+  for reason in dailyLimitExceeded sharingRateLimitExceeded storageQuotaExceeded insufficientFilePermissions domainPolicy; do
+    [ "$(__google_api__retryable 403 "$(drive_error 403 "$reason")")" = false ] || fail "403 $reason should not be retried"
+  done
+  [ "$(__google_api__retryable 401 "$(drive_error 401 authError)")" = false ]
+  [ "$(__google_api__retryable 404 "$(drive_error 404 notFound)")" = false ]
+  [ "$(__google_api__retryable 400 "$(rpc_error 400 INVALID_ARGUMENT)")" = false ]
+  [ "$(__google_api__retryable 403 '<html>Forbidden</html>')" = false ]
+}
+
+@test "google_get: a 401 is answered once by forgetting the cached token, minting afresh and sending again" {
+  http_mock_enqueue_error 401 "$(drive_error 401 authError)"
+  http_mock_enqueue '{"access_token":"ya29.fresh","expires_in":3599,"token_type":"Bearer"}'
+  http_mock_enqueue '{"id":"1OtM"}'
+  run google_get drive "files/1OtM" "$(@obj)" "$OPTS"
+  assert_success
+  assert_output --partial "minting a fresh token"
+  [ "$(http_mock_request_log | sed -n 3p)" = "POST https://oauth2.googleapis.com/token" ]
+  [ "$(http_mock_request_log | wc -l)" -eq 4 ]
+  [ "$(@get "$(cat "$GOOGLE_TOKEN_CACHE")" '.access_token')" = "ya29.fresh" ]
+
+  http_mock_enqueue_error 401 "$(drive_error 401 authError)"
+  http_mock_enqueue '{"access_token":"ya29.again","expires_in":3599,"token_type":"Bearer"}'
+  http_mock_enqueue_error 401 "$(drive_error 401 authError)"
+  run google_get drive "files/1OtM" "$(@obj)" "$OPTS"
+  assert_failure
+  assert_output --partial "failed: authError (authError, HTTP 401)"
+}
+
+@test "google_get: a 403 over a rate limit is retried; any other 403 fails at once with Google's message" {
+  http_mock_enqueue_error 403 '{"error":{"errors":[{"domain":"usageLimits","reason":"userRateLimitExceeded","message":"User Rate Limit Exceeded"}],"code":403,"message":"User Rate Limit Exceeded"}}'
+  http_mock_enqueue '{"id":"1OtM"}'
+  run google_get drive "files/1OtM" "$(@obj)" "$OPTS"
+  assert_success
+  [ "$(requests_after_token | wc -l)" -eq 2 ]
+
+  http_mock_enqueue_error 403 '{"error":{"errors":[{"domain":"global","reason":"insufficientFilePermissions","message":"The user does not have sufficient permissions for this file."}],"code":403,"message":"The user does not have sufficient permissions for this file."}}'
+  run google_get drive "files/1OtM" "$(@obj)" "$OPTS"
+  assert_failure
+  assert_output --partial "google: GET drive/files/1OtM failed: The user does not have sufficient permissions for this file. (insufficientFilePermissions, HTTP 403)"
+  [ "$(requests_after_token | wc -l)" -eq 3 ]
+}
+
+@test "google_get: a server error is retried GOOGLE_API_RETRIES times and the last one fails with its message" {
+  GOOGLE_API_RETRIES=3
+  http_mock_enqueue_error 503 '{"error":{"code":503,"message":"The service is currently unavailable.","status":"UNAVAILABLE"}}'
+  http_mock_enqueue_error 503 '{"error":{"code":503,"message":"The service is currently unavailable.","status":"UNAVAILABLE"}}'
+  http_mock_enqueue_error 503 '{"error":{"code":503,"message":"The service is currently unavailable.","status":"UNAVAILABLE"}}'
+  run google_get drive "files/1OtM" "$(@obj)" "$OPTS"
+  assert_failure
+  assert_output --partial "google: GET drive/files/1OtM failed: The service is currently unavailable. (UNAVAILABLE, HTTP 503)"
+  [ "$(requests_after_token | wc -l)" -eq 3 ]
+}
+
+@test "google_get: a 404 fails at once with Google's message; a body that is no envelope is shown as it came" {
+  http_mock_enqueue_error 404 '{"error":{"code":404,"message":"File not found: 1OtM.","status":"NOT_FOUND"}}'
+  run google_get drive "files/1OtM" "$(@obj)" "$OPTS"
+  assert_failure
+  assert_output --partial "File not found: 1OtM. (NOT_FOUND, HTTP 404)"
+
+  http_mock_enqueue_error 400 '<html>Bad Request</html>'
+  run google_get drive "files/1OtM" "$(@obj)" "$OPTS"
+  assert_failure
+  assert_output --partial "failed: HTTP 400: <html>Bad Request</html>"
+}
+
+@test "google_request: sends a request built field by field, its body under the caller's content type" {
+  http_mock_enqueue '{"id":"1OtM"}'
+  request="$(@set "$(new_google_request PATCH upload "files/1OtM")" '.query.uploadType' 'media' '.body' 'a,b,c' '.content_type' 'text/csv')"
+  run google_request "$request" "$OPTS"
+  assert_success
+  [ "$(requests_after_token)" = "PATCH https://www.googleapis.com/upload/drive/v3/files/1OtM?uploadType=media&supportsAllDrives=true" ]
+  [ "$(http_mock_body_log | sed -n 2p)" = "a,b,c" ]
+  [ "$(@get "$(__google_api__http_opts "$request" "$OPTS")" '.content_type')" = "text/csv" ]
+}
+
+@test "new_google_request: carries the method, service and path with an empty query and no body" {
+  request="$(new_google_request GET drive "files/1OtM")"
+  [ "$(@get "$request" '.method')" = "GET" ]
+  [ "$(@get "$request" '.service')" = "drive" ]
+  [ "$(@get "$request" '.path')" = "files/1OtM" ]
+  [ "$(@get "$request" '.query')" = "{}" ]
+  [ -z "$(@get "$request" '.body')" ]
+  [ -z "$(@get "$request" '.content_type')" ]
+}
+
+@test "google_paginate: follows nextPageToken, joins the named array, and asks Drive for items from every shared drive" {
+  http_mock_enqueue '{"files":[{"id":"a"},{"id":"b"}],"nextPageToken":"p2"}'
+  http_mock_enqueue '{"files":[{"id":"c"}]}'
+  run google_paginate drive files "$(@obj '.q' "'f' in parents")" files "$OPTS"
+  assert_success
+  [ "$(@pluck "$output" '.id')" = '["a","b","c"]' ]
+  [ "$(requests_after_token | sed -n 1p)" = "GET https://www.googleapis.com/drive/v3/files?q=%27f%27%20in%20parents&includeItemsFromAllDrives=true&supportsAllDrives=true" ]
+  [ "$(requests_after_token | sed -n 2p)" = "GET https://www.googleapis.com/drive/v3/files?q=%27f%27%20in%20parents&includeItemsFromAllDrives=true&pageToken=p2&supportsAllDrives=true" ]
+}
+
+@test "__google_api__backoff_secs: doubles the base per attempt, plus a jitter no larger than the cap" {
+  GOOGLE_API_BACKOFF_BASE_SECS=1
+  [ "$(__google_api__backoff_secs 1)" = "1" ]
+  [ "$(__google_api__backoff_secs 2)" = "2" ]
+  [ "$(__google_api__backoff_secs 4)" = "8" ]
+  GOOGLE_API_JITTER_MAX_SECS=2
+  wait="$(__google_api__backoff_secs 1)"
+  [ "$wait" -ge 1 ] && [ "$wait" -le 3 ]
+}

@@ -24,3 +24,11 @@ setup() {
   http_get "https://example.test/ok" > /dev/null
   [ -z "$(http_last_body)" ]
 }
+
+@test "http_last_status: holds the status of a non-2xx answer, and is empty again once a request succeeds" {
+  http_post "https://example.test/token" "x" > /dev/null 2>&1 || true
+  [ "$(http_last_status)" = "400" ]
+  curl() { printf '{"ok":true}\n200'; }
+  http_get "https://example.test/ok" > /dev/null
+  [ -z "$(http_last_status)" ]
+}

@@ -40,6 +40,16 @@ http_last_body() {
   printf '%s\n' "${__http_api__LAST_BODY:-}"
 }
 
+:<<'DOC'
+Prints the status code of the last request that failed on a non-2xx status,
+empty when curl got no status at all, for a caller deciding whether the
+failure is worth another try. It lives in the caller's shell the way
+http_last_body does, so the request must have run there.
+DOC
+http_last_status() {
+  printf '%s\n' "${__http_api__LAST_HTTP_CODE:-}"
+}
+
 __http_api__format_failure_detail() {
   __http_api__format_failure_detail__detail=""
 
