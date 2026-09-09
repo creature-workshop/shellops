@@ -42,6 +42,50 @@ setup() {
   assert_output "1"
 }
 
+@test "add_persistent_path: spells a dir under PROJ from \${PROJ}, so the fragment survives a moved checkout" {
+  export PROJ="$BATS_TEST_TMPDIR/proj"
+  mkdir -p "$PROJ"
+
+  self_add_persistent_path "$PROJ/.opcache/tools/fnm"
+
+  run cat "$PROJ/.opcache/env.sh"
+  assert_line 'export PATH="${PROJ}/.opcache/tools/fnm:$PATH"'
+  refute_output --partial "$BATS_TEST_TMPDIR"
+}
+
+@test "add_persistent_path: a recorded dir resolves after the checkout moves" {
+  export PROJ="$BATS_TEST_TMPDIR/before"
+  mkdir -p "$PROJ/.opcache/tools/fnm"
+  self_add_persistent_path "$PROJ/.opcache/tools/fnm"
+
+  mv "$PROJ" "$BATS_TEST_TMPDIR/after"
+  export PROJ="$BATS_TEST_TMPDIR/after"
+  # shellcheck source=/dev/null
+  . "$PROJ/.opcache/env.sh"
+
+  [ "${PATH%%:*}" = "$BATS_TEST_TMPDIR/after/.opcache/tools/fnm" ]
+}
+
+@test "add_persistent_path: leaves a dir outside PROJ as it is" {
+  export PROJ="$BATS_TEST_TMPDIR/proj"
+  mkdir -p "$PROJ"
+
+  self_add_persistent_path "$BATS_TEST_TMPDIR/projects/other/bin"
+
+  run cat "$PROJ/.opcache/env.sh"
+  assert_line "export PATH=\"$BATS_TEST_TMPDIR/projects/other/bin:\$PATH\""
+}
+
+@test "add_persistent_env: spells a value under PROJ from \${PROJ}" {
+  export PROJ="$BATS_TEST_TMPDIR/proj"
+  mkdir -p "$PROJ"
+
+  self_add_persistent_env CARGO_HOME "$PROJ/.opcache/tools/cargo"
+
+  run cat "$PROJ/.opcache/env.sh"
+  assert_line 'export CARGO_HOME="${PROJ}/.opcache/tools/cargo"'
+}
+
 @test "add_persistent_env: records an export of the name and value" {
   export PROJ="$BATS_TEST_TMPDIR/proj"
   mkdir -p "$PROJ"

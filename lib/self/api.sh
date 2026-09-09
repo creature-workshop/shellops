@@ -9,6 +9,9 @@ uv, go, zig...). Rather than each runner needing its own PATH plumbing
 bin dir — and any variable a tool reads to find its own install, such as
 CARGO_HOME — into $PROJ/.opcache/env.sh: a sourced fragment that .envrc loads,
 so every action and CI step sees the tools with no per-action PATH patching.
+A path under $PROJ is recorded from ${PROJ} rather than spelled out, so the
+fragment holds wherever the checkout lands -- a CI cache restored under a
+renamed group path still resolves.
 
 It also decides where those tools live: every channel derives its default
 install location from self_tool_home, so one root variable moves them all.
@@ -24,7 +27,7 @@ DOC
 self_add_persistent_path() {
   [ -n "$1" ] || return 0
 
-  __self__append_export "export PATH=\"${1}:\$PATH\""
+  __self__append_export "export PATH=\"$(__self__portable_path "$1"):\$PATH\""
 }
 
 : <<'DOC'
@@ -32,8 +35,8 @@ Record an environment variable for every shell that sources .envrc, so the job
 step after an installer reads the value that installer picked. Idempotent — a
 name and value already recorded are not appended twice.
 
-    self_add_persistent_env CARGO_HOME /p/.opcache/tools/cargo
-    # appends: export CARGO_HOME="/p/.opcache/tools/cargo"
+    PROJ=/p self_add_persistent_env CARGO_HOME /p/.opcache/tools/cargo
+    # appends: export CARGO_HOME="${PROJ}/.opcache/tools/cargo"
 
 args:
   $1  The variable name
@@ -42,7 +45,31 @@ DOC
 self_add_persistent_env() {
   [ -n "$1" ] || return 0
 
-  __self__append_export "export ${1}=\"${2}\""
+  __self__append_export "export ${1}=\"$(__self__portable_path "$2")\""
+}
+
+: <<'DOC'
+Print a path as env.sh records it: under $PROJ it is spelled from ${PROJ},
+which .envrc has set by the time it sources the fragment; anywhere else it is
+unchanged.
+
+    PROJ=/p __self__portable_path /p/.opcache/tools/fnm  ->  ${PROJ}/.opcache/tools/fnm
+    PROJ=/p __self__portable_path /root/.cargo/bin        ->  /root/.cargo/bin
+
+args:
+  $1  The path to record
+DOC
+__self__portable_path() {
+  __self__portable_path__root="${PROJ:-.}"
+
+  case "$1" in
+    "$__self__portable_path__root"/*)
+      printf '${PROJ}%s\n' "${1#"$__self__portable_path__root"}"
+      ;;
+    *)
+      printf '%s\n' "$1"
+      ;;
+  esac
 }
 
 : <<'DOC'

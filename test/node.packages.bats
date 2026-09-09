@@ -5,6 +5,7 @@
 #
 # shellcheck disable=SC2317
 # shellcheck disable=SC2030,SC2031  # bats runs each test in its own subshell
+# shellcheck disable=SC2016  # shim and stub text is written and asserted unexpanded
 
 setup() {
   load helpers/json_setup.bash
@@ -153,7 +154,29 @@ stub_npm() {
 
   shim="$NODE_PACKAGES_HOME/vercel/bin/vercel"
   [ -x "$shim" ]
-  grep -qF "exec node \"$NODE_PACKAGES_HOME/vercel/node_modules/vercel/dist/vc.js\" \"\$@\"" "$shim"
+  grep -qF 'exec node "$(dirname "$0")/../node_modules/vercel/dist/vc.js" "$@"' "$shim"
+  run ! grep -qF "$NODE_PACKAGES_HOME" "$shim"
+}
+
+# A node on PATH that prints the script it was asked to run, so a shim's
+# resolution can be read without running anything.
+stub_node_on_path() {
+  mkdir -p "$BATS_TEST_TMPDIR/bin"
+  printf '#!/bin/sh\necho "node ran $1"\n' > "$BATS_TEST_TMPDIR/bin/node"
+  chmod +x "$BATS_TEST_TMPDIR/bin/node"
+  export PATH="$BATS_TEST_TMPDIR/bin:$PATH"
+}
+
+@test "package_shim: still finds its script after the home moves" {
+  node_package_shim vercel vercel dist/vc.js
+  mkdir -p "$NODE_PACKAGES_HOME/vercel/node_modules/vercel/dist"
+  stub_node_on_path
+
+  mv "$NODE_PACKAGES_HOME" "$BATS_TEST_TMPDIR/moved"
+
+  run "$BATS_TEST_TMPDIR/moved/vercel/bin/vercel" --version
+  assert_success
+  assert_output "node ran $BATS_TEST_TMPDIR/moved/vercel/bin/../node_modules/vercel/dist/vc.js"
 }
 
 @test "package_shim: records the shim's directory for warm runs" {
