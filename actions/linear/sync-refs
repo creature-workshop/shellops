@@ -14,13 +14,6 @@ whose URL is the code review; the same URL is idempotent, so a rerun
 does not duplicate. Bare identifiers in the description become markdown
 links.
 
-A mention is a mention. Every identifier in the title, the description,
-the head branch name, or the conversation is recorded, and nothing here
-weighs whether it deserves to be: an issue raised in passing, or one that
-turns out to be unrelated, is still worth seeing from that issue's side.
-Whether the review closes it is a separate question, asked by
-linear/close-mentioned-issues.
-
 The projection runs one way. An attachment is not removed if a mention
 disappears, and mentions that live only on the Linear issue are not
 copied onto the code review. Fenced blocks and backtick spans are not
@@ -36,22 +29,23 @@ import \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/linear/api.sh" \
   "$SHELLOPS_DIR/lib/linear/refs.sh" \
+  "$SHELLOPS_DIR/lib/linear/mentions.sh" \
   "$SHELLOPS_DIR/lib/linear/links.sh" \
   "$SHELLOPS_DIR/lib/markdown/api.sh" \
   "$SHELLOPS_DIR/lib/string/api.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
   "$SHELLOPS_DIR/lib/forge/managed_comment.sh"
 
-__sync_refs__MARKER="<!-- shellops:linear-prompt -->"
+__sync_refs__MARKER="$(linear_prompt_marker)"
 
 main() {
-  __main__review_number="$(current_review_number)"
+  __main__review_number="$(forge_review_in_context)"
   if ! @defined "$__main__review_number"; then
     error "No code review number available. Is this running in a code-review pipeline?"
     exit 1
   fi
 
-  __main__token="$(comment_token)"
+  __main__token="$(forge_comment_token)"
   if ! @defined "$__main__token"; then
     warn "FORGE_PR_TOKEN is not set, skipping sync-refs."
     return 0
@@ -64,14 +58,14 @@ main() {
   __main__team_key="$(team_key)"
 
   __main__review="$(read_review "$__main__forge_options")" || return 1
-  __main__comments="$(read_review_comments "$__main__forge_options")"
+  __main__comments="$(forge_code_review_comments "$__main__forge_options" "$__main__review_number")"
 
-  __main__mentioned="$(collect_mentioned_ids \
+  __main__mentioned="$(linear_review_mentions \
     "$__main__review" \
     "$__main__comments" \
     "$__main__team_key"
   )"
-  __main__resolved="$(resolve_mentioned_issues "$__main__mentioned" "$__main__team_key")"
+  __main__resolved="$(linear_resolve_mentions "$__main__mentioned" "$__main__team_key")"
 
   sync_managed_comment \
     "$__main__forge_options" \
@@ -85,28 +79,6 @@ main() {
     "$__main__team_key" \
     "$__main__mentioned" \
     "$__main__resolved"
-}
-
-:<<'DOC'
-Prints the code review this run is for: the number the environment already
-carries, or else the one the forge reports for this pipeline.
-DOC
-current_review_number() {
-  __current_review_number__given="${CI_COMMIT_PULL_REQUEST:-}"
-  if @defined "$__current_review_number__given"; then
-    printf '%s\n' "$__current_review_number__given"
-    return 0
-  fi
-
-  forge_current_review
-}
-
-:<<'DOC'
-Prints the token this action comments with: the review bot's, falling back to
-the admin token where no bot identity is configured.
-DOC
-comment_token() {
-  printf '%s\n' "${FORGE_PR_TOKEN:-${FORGE_ADMIN_TOKEN:-}}"
 }
 
 :<<'DOC'
@@ -126,96 +98,6 @@ read_review() {
     error "Could not read code review #$(@get "$1" '.review_number')."
     return 1
   }
-}
-
-:<<'DOC'
-Prints the code review's comments, oldest first, and an empty array when it has
-none or the forge would not say -- a review with no conversation is not an error.
-DOC
-read_review_comments() {
-  __read_review_comments__comments="$(forge_list_review_comments "$1")" \
-    || __read_review_comments__comments=""
-
-  if ! @defined "$__read_review_comments__comments"; then
-    @arr
-    return 0
-  fi
-
-  printf '%s\n' "$__read_review_comments__comments"
-}
-
-:<<'DOC'
-Prints the issue IDs the code review names, as a struct array.
-DOC
-collect_mentioned_ids() {
-  if ! @defined "$3"; then
-    @arr
-    return 0
-  fi
-
-  __collect_mentioned_ids__texts="$(mention_sources "$1" "$2")"
-  linear_mentions_in_texts "$__collect_mentioned_ids__texts" "$3"
-}
-
-:<<'DOC'
-Prints every text on the code review a mention can appear in, as a struct array:
-its title, its description, the head branch name, and each comment as its author
-wrote it.
-
-The managed comment is the one comment left out. It is a projection of this set,
-so reading it back would pin an identifier the author had since removed.
-DOC
-mention_sources() {
-  __mention_sources__title="$(@get "$1" '.title' '')"
-  __mention_sources__body="$(@get "$1" '.body' '')"
-  __mention_sources__branch="$(head_branch)"
-  __mention_sources__comments="$(comment_bodies "$2")"
-
-  __mention_sources__review="$(@arr \
-    "$__mention_sources__title" \
-    "$__mention_sources__body" \
-    "$__mention_sources__branch"
-  )"
-
-  @concat "$__mention_sources__review" "$__mention_sources__comments"
-}
-
-comment_bodies() {
-  @reduce collect_authored_body "$1" "$(@arr)"
-}
-
-collect_authored_body() {
-  if forge_is_managed_comment "$2" "$__sync_refs__MARKER"; then
-    printf '%s\n' "$1"
-    return 0
-  fi
-
-  __collect_authored_body__body="$(forge_comment_authored_body "$2")"
-
-  @push "$1" "$__collect_authored_body__body"
-}
-
-:<<'DOC'
-Prints the issues Linear knows about among the mentioned identifiers, and an
-empty array when nothing can be asked -- no key, no team, or no mentions.
-DOC
-resolve_mentioned_issues() {
-  if ! @defined "${LINEAR_API_KEY:-}" || ! @defined "$2"; then
-    @arr
-    return 0
-  fi
-  if [ "$(@len "$1")" -eq 0 ]; then
-    @arr
-    return 0
-  fi
-
-  __resolve_mentioned_issues__options="$(linear_options)"
-
-  linear_get_issues "$1" "$__resolve_mentioned_issues__options"
-}
-
-linear_options() {
-  @obj '.token' "${LINEAR_API_KEY:-}"
 }
 
 :<<'DOC'
@@ -284,7 +166,7 @@ project_onto_issues() {
     return 0
   fi
 
-  __project_onto_issues__options="$(linear_options)"
+  __project_onto_issues__options="$(linear_key_options)"
 
   attach_review_to_issues "$5" "$2" "$__project_onto_issues__options"
   linkify_review_description "$1" "$2" "$3" "$5"
@@ -413,7 +295,7 @@ Prints the first identifier the head branch name carries, and nothing when it
 carries none.
 DOC
 detect_branch_ref() {
-  __detect_branch_ref__branch="$(head_branch)"
+  __detect_branch_ref__branch="$(linear_review_head_branch)"
   if ! @defined "$__detect_branch_ref__branch" || ! @defined "$1"; then
     return 0
   fi
@@ -428,13 +310,6 @@ detect_branch_ref() {
   __detect_branch_ref__first="$(@first "$__detect_branch_ref__ids")"
 
   @unwrap "$__detect_branch_ref__first"
-}
-
-:<<'DOC'
-Prints the branch the code review is merging, as the runner names it.
-DOC
-head_branch() {
-  printf '%s\n' "${GITHUB_HEAD_REF:-${CI_MERGE_REQUEST_SOURCE_BRANCH_NAME:-}}"
 }
 
 # Run only when executed directly; sourcing (e.g. from bats) skips main.

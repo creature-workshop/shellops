@@ -444,3 +444,17 @@ EOF
   assert_output --partial "FORGE_PR_TOKEN"
   assert_output --partial "FORGE_ADMIN_TOKEN"
 }
+
+@test "forge_review_in_context: the number the environment carries wins" {
+  run on_forge gitlab 'CI_COMMIT_PULL_REQUEST=42 forge_review_in_context'
+  assert_success
+  assert_output "42"
+}
+
+@test "forge_comment_token: the review bot's token, else the admin token, else nothing" {
+  run on_forge gitlab 'FORGE_PR_TOKEN=bot FORGE_ADMIN_TOKEN=admin forge_comment_token; FORGE_PR_TOKEN= FORGE_ADMIN_TOKEN=admin forge_comment_token; FORGE_PR_TOKEN= FORGE_ADMIN_TOKEN= forge_comment_token'
+  assert_success
+  assert_line --index 0 "bot"
+  assert_line --index 1 "admin"
+  assert_equal "${#lines[@]}" 2
+}

@@ -122,6 +122,8 @@
               "test/pr-hygiene.bats",
               "test/plan-version.bats",
               "test/linear-sync-refs.bats",
+              "test/linear.mentions.bats",
+              "test/agents-sync-role.bats",
               "test/linear-close-mentioned-issues.bats",
               "test/deployment-preview.bats",
               "test/testing-record-escapes.bats",
@@ -208,9 +210,21 @@
             "unit": [
               "test/linear.refs.bats",
               "test/linear.links.bats",
+              "test/linear.mentions.bats",
               "test/linear.api.bats",
               "test/linear-sync-refs.bats",
-              "test/linear-close-mentioned-issues.bats"
+              "test/linear-close-mentioned-issues.bats",
+              "test/agents-sync-role.bats"
+            ]
+          }
+        },
+        "roles": {
+          "source": "lib/roles",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/roles.api.bats",
+              "test/agents-sync-role.bats"
             ]
           }
         },
@@ -232,7 +246,7 @@
               "test/markdown.api.bats",
               "test/linear.links.bats",
               "test/linear.refs.bats",
-              "test/linear-sync-refs.bats",
+              "test/linear.mentions.bats",
               "test/forge.managed-comment.bats"
             ]
           }
@@ -477,6 +491,7 @@
           "test/release-prepare.bats",
           "test/triage.bats",
           "test/linear-sync-refs.bats",
+          "test/agents-sync-role.bats",
           "test/linear-close-mentioned-issues.bats",
           "test/testing-record-escapes.bats",
           "test/govern-suggest-version.bats",

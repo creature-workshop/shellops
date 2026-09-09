@@ -632,6 +632,15 @@ forgejo_review_labels() {
 }
 
 : <<'DOC'
+Label changes on a pull request are not implemented for Forgejo, whose update
+takes label ids rather than names.
+DOC
+forgejo_reconcile_review_labels() {
+  error "forge_reconcile_review_labels is not implemented for Forgejo"
+  return 1
+}
+
+: <<'DOC'
 The Forgejo repository's default branch, resolved from git (Forgejo CI exposes no
 dedicated default-branch variable).
 

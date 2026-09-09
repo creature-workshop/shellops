@@ -835,3 +835,43 @@ EOF
   assert_success
   assert_output '["meta/promote","type/fix"]'
 }
+
+@test "gitlab_reconcile_review_labels: PUTs add_labels and remove_labels as comma lists" {
+  http_mock_enqueue '{"iid":7}'
+
+  run gitlab_reconcile_review_labels '{"review_number":"7","token":"gl-xxx"}' '["role/platform"]' '["role/unknown","role/ktlo"]'
+  assert_success
+
+  run http_mock_request_log
+  assert_output --partial "PUT"
+  assert_output --partial "/merge_requests/7"
+
+  run http_mock_body_log
+  assert_output --partial '"add_labels":"role/platform"'
+  assert_output --partial '"remove_labels":"role/unknown,role/ktlo"'
+}
+
+@test "gitlab_reconcile_review_labels: leaves an empty side out of the body" {
+  http_mock_enqueue '{"iid":7}'
+
+  run gitlab_reconcile_review_labels '{"review_number":"7","token":"gl-xxx"}' '["role/platform"]' '[]'
+  assert_success
+
+  run http_mock_body_log
+  assert_output --partial '"add_labels":"role/platform"'
+  refute_output --partial 'remove_labels'
+}
+
+@test "gitlab_reconcile_review_labels: sends nothing when both sides are empty" {
+  run gitlab_reconcile_review_labels '{"review_number":"7","token":"gl-xxx"}' '[]' '[]'
+  assert_success
+
+  run http_mock_request_log
+  assert_output ""
+}
+
+@test "gitlab_reconcile_review_labels: refuses a missing review_number" {
+  run gitlab_reconcile_review_labels '{"token":"gl-xxx"}' '["role/platform"]' '[]'
+  assert_failure
+  assert_output --partial "missing review_number"
+}
