@@ -17,10 +17,27 @@ __http_api__COOLDOWN_SECS=1
 __http_api__TIMEOUT_STEP_SECS=2
 __http_api__LAST_HTTP_CODE=""
 __http_api__LAST_CURL_ERR=""
+__http_api__LAST_BODY=""
 
 __http_api__reset_failure_detail() {
   __http_api__LAST_HTTP_CODE=""
   __http_api__LAST_CURL_ERR=""
+  __http_api__LAST_BODY=""
+}
+
+:<<'DOC'
+Prints the response body of the last request that failed on a non-2xx status,
+for a caller that reads the server's own error out of it. The request must
+have run in the caller's shell: a request inside command substitution keeps
+its failure detail in that subshell, so redirect its output to a file instead.
+
+Usage:
+  if ! http_post "$url" "$body" "$opts" > "$tmp"; then
+    error "token request refused: $(@get "$(http_last_body)" '.error_description' '')"
+  fi
+DOC
+http_last_body() {
+  printf '%s\n' "${__http_api__LAST_BODY:-}"
 }
 
 __http_api__format_failure_detail() {
@@ -312,6 +329,7 @@ __http_api__request_attempt() {
   esac
 
   __http_api__LAST_HTTP_CODE="${__http_api__request_attempt__http_code:-}"
+  __http_api__LAST_BODY="$__http_api__request_attempt__result"
 
   if [ -s "$__http_api__request_attempt__curl_err" ]; then
     __http_api__LAST_CURL_ERR="$(cat "$__http_api__request_attempt__curl_err")"

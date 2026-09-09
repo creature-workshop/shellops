@@ -38,6 +38,9 @@
     },
     "pandoc": {
       "version": "latest"
+    },
+    "openssl": {
+      "version": "latest"
     }
   },
   "script": {
