@@ -654,3 +654,34 @@ setup() {
   assert_success
   assert_output "[]"
 }
+
+# A throwaway repository for the helpers that read real tags.
+tagged_repo() {
+  TAG_REPO="$(mktemp -d)"
+  git -C "$TAG_REPO" init -q
+  git -C "$TAG_REPO" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
+  for tag in "$@"; do
+    git -C "$TAG_REPO" -c user.email=t@t -c user.name=t -c tag.gpgSign=false tag -a -m "$tag" "$tag"
+  done
+  cd "$TAG_REPO" || return 1
+}
+
+@test "__bump_api__tag_exists: sees a bare tag and a v-prefixed one" {
+  tagged_repo "1.0.0" "v1.1.0"
+
+  run __bump_api__tag_exists "1.0.0"
+  assert_success
+  run __bump_api__tag_exists "1.1.0"
+  assert_success
+  run __bump_api__tag_exists "1.2.0"
+  assert_failure
+  rm -rf "$TAG_REPO"
+}
+
+@test "__bump_api__next_dev_inc: counts dev tags in either form" {
+  tagged_repo "v1.2.0-dev.1" "1.2.0-dev.2" "v1.2.0-dev.3"
+
+  run __bump_api__next_dev_inc 1 2 0
+  assert_output "4"
+  rm -rf "$TAG_REPO"
+}
