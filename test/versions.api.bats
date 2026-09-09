@@ -6,6 +6,8 @@ setup() {
   export GIT_EDITOR=:
 
   TEST_REPO="$(mktemp -d)"
+  # lib/git reads the repository from the environment; point it at this one.
+  export GIT_REPO="$TEST_REPO"
   cd "$TEST_REPO" || return
   git init -q
   git config user.email "test@test.com"
@@ -284,4 +286,96 @@ make_tagged_commit() {
 @test "version_meets_confidence: alpha below rc gate" {
   run version_meets_confidence "1.0.0-alpha.1" "rc"
   assert_failure
+}
+
+@test "tag_for_version: finds a bare tag, a v-prefixed tag, and neither" {
+  make_tagged_commit "1.0.0"
+  make_tagged_commit "v1.1.0"
+
+  run tag_for_version "1.0.0"
+  assert_output "1.0.0"
+  run tag_for_version "1.1.0"
+  assert_output "v1.1.0"
+  run tag_for_version "9.9.9"
+  assert_success
+  assert_output ""
+}
+
+@test "latest_tag_date: a bare latest tag has a date" {
+  make_tagged_commit "v1.0.0"
+  make_tagged_commit "1.1.0"
+
+  run --separate-stderr latest_tag_date
+  assert_success
+  assert_output --regexp '^20[0-9]{2}-[0-9]{2}-[0-9]{2}T'
+}
+
+@test "latest_tag_date: a v-prefixed latest tag has a date" {
+  make_tagged_commit "1.0.0"
+  make_tagged_commit "v1.1.0"
+
+  run --separate-stderr latest_tag_date
+  assert_success
+  assert_output --regexp '^20[0-9]{2}-[0-9]{2}-[0-9]{2}T'
+}
+
+@test "latest_tag_date: prints nothing and says so when no tag records the version" {
+  run --separate-stderr latest_tag_date
+  assert_success
+  assert_output ""
+  [[ "$stderr" == *"no tag named 0.0.0 or v0.0.0"* ]]
+}
+
+@test "latest_release_version: bare and v-prefixed release tags rank by version" {
+  make_tagged_commit "v1.0.0"
+  make_tagged_commit "1.1.0"
+  make_tagged_commit "1.2.0-dev.1"
+
+  run latest_release_version
+  assert_output "1.1.0"
+}
+
+@test "latest_prerelease_version: a bare prerelease tag counts" {
+  make_tagged_commit "v1.1.0-dev.2"
+  make_tagged_commit "1.1.0-dev.3"
+
+  run latest_prerelease_version
+  assert_output "1.1.0-dev.3"
+}
+
+@test "latest_zero_version: a bare 0.x tag counts" {
+  make_tagged_commit "v0.2.0"
+  make_tagged_commit "0.3.0"
+  make_tagged_commit "1.0.0"
+
+  run latest_zero_version
+  assert_output "0.3.0"
+}
+
+@test "latest_version: a tag that is not a version is not the latest version" {
+  make_tagged_commit "1.4.0"
+  make_tagged_commit "nightly"
+  make_tagged_commit "tectonic@0.15.0"
+
+  run latest_version
+  assert_output "1.4.0"
+}
+
+@test "latest_release_version: tags that are not versions are left out" {
+  make_tagged_commit "v1.0.0"
+  make_tagged_commit "nightly"
+  make_tagged_commit "tectonic@0.15.0"
+  make_tagged_commit "1.1.0"
+
+  run latest_release_version
+  assert_output "1.1.0"
+  run latest_prerelease_version
+  assert_output ""
+}
+
+@test "tag_for_version: asks for a version, so a tag named otherwise is never found" {
+  make_tagged_commit "nightly"
+
+  run tag_for_version "nightly"
+  assert_output ""
 }

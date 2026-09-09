@@ -393,10 +393,11 @@ available or no prior dev tags exist.
   __bump_api__next_dev_inc <major> <minor> <patch>
 DOC
 __bump_api__next_dev_inc() {
-  __bump_api__next_dev_inc__prefix="v$1.$2.$3-dev."
+  __bump_api__next_dev_inc__prefix="$1.$2.$3-dev."
 
-  __bump_api__next_dev_inc__max="$(git tag -l "${__bump_api__next_dev_inc__prefix}*" 2>/dev/null \
-    | sed "s|^${__bump_api__next_dev_inc__prefix}||" \
+  # Both tag forms count, since a repository may carry either or be mid-move.
+  __bump_api__next_dev_inc__max="$(git tag -l "${__bump_api__next_dev_inc__prefix}*" "v${__bump_api__next_dev_inc__prefix}*" 2>/dev/null \
+    | sed "s|^v\{0,1\}${__bump_api__next_dev_inc__prefix}||" \
     | sort -rn \
     | head -1)"
 
@@ -543,7 +544,7 @@ __bump_api__ensure_tag_available() {
   fi
 
   while __bump_api__tag_exists "$__bump_api__ensure_tag_available__version"; do
-    log "Tag v${__bump_api__ensure_tag_available__version} already exists, advancing..."
+    log "Tag ${__bump_api__ensure_tag_available__version} already exists, advancing..."
     case "$__bump_api__ensure_tag_available__level" in
       major)
         __bump_api__ensure_tag_available__next="$(( $(@get "$__bump_api__ensure_tag_available__parsed" '.major' 0) + 1 ))"
@@ -569,8 +570,13 @@ __bump_api__ensure_tag_available() {
   echo "$__bump_api__ensure_tag_available__version"
 }
 
+:<<'DOC'
+Returns 0 when a tag records the version, bare or v-prefixed.
+
+Usage: __bump_api__tag_exists "1.2.3"
+DOC
 __bump_api__tag_exists() {
-  git tag -l "v$1" | grep -q .
+  git tag -l "$1" "v$1" | grep -q .
 }
 
 :<<'DOC'

@@ -239,58 +239,98 @@ __versions_api__compare_prerelease() {
   with the leading 'v' stripped.
 DOC
 latest_version() {
-  __latest_version__tag="$(git describe --tags --abbrev=0 2>/dev/null || echo "v0.0.0")"
+  # Only tags that look like versions, bare or v-prefixed: a repository may
+  # also carry tags naming a tool or a nightly, and those are not releases.
+  __latest_version__tag="$(git describe --tags --abbrev=0 --match '[0-9]*' --match 'v[0-9]*' 2>/dev/null || echo "v0.0.0")"
 
   # Strip leading 'v' if there is one
   echo "${__latest_version__tag#v}"
 }
 
 : <<'DOC'
-  ISO-8601 timestamp of the latest tag (the one latest_version resolves to).
+  Prints the name of the tag that records VERSION, in whichever form the
+  repository wrote it: the bare version first, then the v-prefixed one, so a
+  repository that has moved from one form to the other resolves either way.
+  Empty when neither exists, and empty for anything that is not a version:
+  a tag naming a tool or a nightly is not a release, whatever it is called.
 
-  Echoes empty when there is no tag (latest_version is then "0.0.0", whose
-  refs/tags/v0.0.0 does not exist).
+  Usage: tag_for_version "0.8.0"  # -> "v0.8.0" where the repository tags with the prefix
+DOC
+tag_for_version() {
+  is_valid_semver "$1" || return 0
+
+  if git rev-parse -q --verify "refs/tags/$1" >/dev/null 2>&1; then
+    printf '%s\n' "$1"
+    return 0
+  fi
+  if git rev-parse -q --verify "refs/tags/v$1" >/dev/null 2>&1; then
+    printf 'v%s\n' "$1"
+    return 0
+  fi
+
+  return 0
+}
+
+: <<'DOC'
+  ISO-8601 timestamp of the latest tag (the one latest_version resolves to),
+  whether the repository wrote it bare or v-prefixed.
+
+  Echoes empty, and says so on stderr, when no tag records that version, which
+  is the case with no tags at all (latest_version is then "0.0.0"), so a caller
+  bounding a "since the last release" window knows the window is open.
 
   Usage: latest_tag_date  # -> "2026-06-17T12:40:00+00:00"
 DOC
 latest_tag_date() {
-  git_tag_date "v$(latest_version)"
+  __latest_tag_date__version="$(latest_version)"
+  __latest_tag_date__tag="$(tag_for_version "$__latest_tag_date__version")"
+  if ! @defined "$__latest_tag_date__tag"; then
+    log "no tag named ${__latest_tag_date__version} or v${__latest_tag_date__version}: no date to bound the window with"
+    return 0
+  fi
+
+  git_tag_date "$__latest_tag_date__tag"
 }
 
 : <<'DOC'
-  Gets the latest release version tag from git (no pre-release suffix).
-  Matches tags like v1.0.0, v0.5.0 but not v1.0.0-alpha or v1.0.0-rc1.
+  Prints the repository's semver tags newest first, any leading 'v' stripped,
+  so a repository that tags bare and one that tags v-prefixed read the same.
+  Ordered by the numeric parts; prerelease types of one target keep name order.
+
+  Usage: __versions_api__versions_desc  # -> 1.2.0-dev.1, 1.1.0, 1.0.0, ...
+DOC
+__versions_api__versions_desc() {
+  git tag -l \
+    | sed 's/^v//' \
+    | grep -E '^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z]+(\.[0-9]+)?)?$' \
+    | sort -t. -k1,1nr -k2,2nr -k3,3nr -k4,4nr
+}
+
+: <<'DOC'
+  Gets the latest release version tag from git (no pre-release suffix), bare or
+  v-prefixed. Matches 1.0.0 and v0.5.0 but not v1.0.0-alpha or 1.0.0-rc1.
   Returns the version without the 'v' prefix, or empty string if no release tags exist.
 DOC
 latest_release_version() {
-  __latest_release_version__tag="$(git tag --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -1)"
-
-  # Strip leading 'v' if there is one
-  echo "${__latest_release_version__tag#v}"
+  __versions_api__versions_desc | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | head -1
 }
 
 : <<'DOC'
-  Gets the latest pre-release version tag from git (has a - suffix).
-  Matches tags like v1.0.0-alpha, v1.0.0-rc1, v0.5.0-beta.1
+  Gets the latest pre-release version tag from git (has a - suffix), bare or
+  v-prefixed. Matches 1.0.0-alpha, v1.0.0-rc1, 0.5.0-beta.1.
   Returns the version without the 'v' prefix, or empty string if no pre-release tags exist.
 DOC
 latest_prerelease_version() {
-  __latest_prerelease_version__tag="$(git tag --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+-' | head -1)"
-
-  # Strip leading 'v' if there is one
-  echo "${__latest_prerelease_version__tag#v}"
+  __versions_api__versions_desc | grep -E '^[0-9]+\.[0-9]+\.[0-9]+-' | head -1
 }
 
 : <<'DOC'
-  Gets the latest v0.x.x release version tag from git (genesis/unfinished).
-  Matches tags like v0.0.1, v0.5.0 but not v0.1.0-alpha.
-  Returns the version without the 'v' prefix, or empty string if no v0.x.x release tags exist.
+  Gets the latest 0.x.x release version tag from git (genesis/unfinished), bare
+  or v-prefixed. Matches 0.0.1 and v0.5.0 but not 0.1.0-alpha.
+  Returns the version without the 'v' prefix, or empty string if no 0.x.x release tags exist.
 DOC
 latest_zero_version() {
-  __latest_zero_version__tag="$(git tag --sort=-v:refname | grep -E '^v0\.[0-9]+\.[0-9]+$' | head -1)"
-
-  # Strip leading 'v' if there is one
-  echo "${__latest_zero_version__tag#v}"
+  __versions_api__versions_desc | grep -E '^0\.[0-9]+\.[0-9]+$' | head -1
 }
 
 : <<'DOC'
