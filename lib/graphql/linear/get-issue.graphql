@@ -8,6 +8,6 @@ query($id: String!) {
     priority
     priorityLabel
     state { name type }
-    labels { nodes { name } }
+    labels { nodes { name parent { name } } }
   }
 }

@@ -195,8 +195,10 @@ forge_get_raw_file()        { "${__forge_api__BACKEND}_get_raw_file" "$@"; }
 forge_merged_reviews_since() { "${__forge_api__BACKEND}_merged_reviews_since" "$@"; }
 forge_default_branch()       { "${__forge_api__BACKEND}_default_branch" "$@"; }
 forge_code_review_refs()     { "${__forge_api__BACKEND}_code_review_refs" "$@"; }
+# shellcheck disable=SC2120  # forwarded "$@" is the dispatcher shape; forge_review_in_context calls it bare
 forge_current_review()       { "${__forge_api__BACKEND}_current_review" "$@"; }
 forge_review_labels()        { "${__forge_api__BACKEND}_review_labels" "$@"; }
+forge_reconcile_review_labels() { "${__forge_api__BACKEND}_reconcile_review_labels" "$@"; }
 forge_comment_is_reply()     { "${__forge_api__BACKEND}_comment_is_reply" "$@"; }
 forge_pushed_range()         { "${__forge_api__BACKEND}_pushed_range" "$@"; }
 forge_request_review()       { "${__forge_api__BACKEND}_request_review" "$@"; }
@@ -268,6 +270,35 @@ forge_comment_authored_body() {
   fi
 
   printf '%s\n' "$__forge_comment_authored_body__body"
+}
+
+:<<'DOC'
+Prints the number of the code review this run is for: the one the environment
+already carries, or else the one the forge reports for this pipeline. Nothing
+outside a code-review pipeline.
+
+Usage: forge_review_in_context
+DOC
+forge_review_in_context() {
+  __forge_review_in_context__given="${CI_COMMIT_PULL_REQUEST:-}"
+  if @defined "$__forge_review_in_context__given"; then
+    printf '%s\n' "$__forge_review_in_context__given"
+    return 0
+  fi
+
+  # shellcheck disable=SC2119  # the dispatcher forwards "$@"; there is nothing to pass
+  forge_current_review
+}
+
+:<<'DOC'
+Prints the token an action comments and labels with: the review bot's, falling
+back to the admin token where no bot identity is configured. Nothing when
+neither is set.
+
+Usage: forge_comment_token
+DOC
+forge_comment_token() {
+  printf '%s\n' "${FORGE_PR_TOKEN:-${FORGE_ADMIN_TOKEN:-}}"
 }
 
 :<<'DOC'

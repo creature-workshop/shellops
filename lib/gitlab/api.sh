@@ -842,6 +842,67 @@ gitlab_review_labels() {
 }
 
 :<<'DOC'
+Adds and removes labels on a merge request in one update, leaving every other
+label as it is. ADD and REMOVE are struct arrays of label names; an empty one
+is left out of the request, and when both are empty nothing is sent.
+
+A name the project has not defined is dropped by GitLab without a word, so a
+caller that wants a label to stick has the project define it first (action
+forge sync-labels).
+
+Usage: gitlab_reconcile_review_labels "$options" "$add" "$remove"
+DOC
+gitlab_reconcile_review_labels() {
+  __gitlab_reconcile_review_labels__options="$(__gitlab_api__normalize_review_options "$1")"
+  __gitlab_reconcile_review_labels__token="$(__gitlab_api__validate_token "$__gitlab_reconcile_review_labels__options")" || return 1
+
+  __gitlab_reconcile_review_labels__iid="$(@get "$__gitlab_reconcile_review_labels__options" '.review_number')"
+  if ! @defined "$__gitlab_reconcile_review_labels__iid"; then
+    error "gitlab_reconcile_review_labels: missing review_number (MR iid)"
+    return 1
+  fi
+
+  __gitlab_reconcile_review_labels__body="$(__gitlab_api__label_change_body "$2" "$3")"
+  if [ "$(@len "$(@keys "$__gitlab_reconcile_review_labels__body")")" -eq 0 ]; then
+    return 0
+  fi
+
+  __gitlab_reconcile_review_labels__project_id="$(__gitlab_api__project_id "$__gitlab_reconcile_review_labels__options")" || return 1
+  __gitlab_reconcile_review_labels__endpoint="$(gitlab_api_base)/api/v4/projects/${__gitlab_reconcile_review_labels__project_id}/merge_requests/${__gitlab_reconcile_review_labels__iid}"
+  __gitlab_reconcile_review_labels__http_opts="$(__gitlab_api__http_opts "$__gitlab_reconcile_review_labels__token")"
+
+  http_put \
+    "$__gitlab_reconcile_review_labels__endpoint" \
+    "$__gitlab_reconcile_review_labels__body" \
+    "$__gitlab_reconcile_review_labels__http_opts"
+}
+
+:<<'DOC'
+The body of a label change: add_labels and remove_labels as the comma-separated
+lists GitLab reads, each present only when it names something.
+
+  __gitlab_api__label_change_body '["role/platform"]' '[]'  ->  {"add_labels":"role/platform"}
+DOC
+__gitlab_api__label_change_body() {
+  __gitlab_api__label_change_body__out="$(@obj)"
+  __gitlab_api__label_change_body__add="$(@join "$1" ",")"
+  __gitlab_api__label_change_body__remove="$(@join "$2" ",")"
+
+  if @defined "$__gitlab_api__label_change_body__add"; then
+    __gitlab_api__label_change_body__out="$(
+      @set "$__gitlab_api__label_change_body__out" '.add_labels' "$__gitlab_api__label_change_body__add"
+    )"
+  fi
+  if @defined "$__gitlab_api__label_change_body__remove"; then
+    __gitlab_api__label_change_body__out="$(
+      @set "$__gitlab_api__label_change_body__out" '.remove_labels' "$__gitlab_api__label_change_body__remove"
+    )"
+  fi
+
+  printf '%s\n' "$__gitlab_api__label_change_body__out"
+}
+
+:<<'DOC'
 Lists the code reviews (GitLab merge requests) merged into a branch at or after
 an ISO timestamp, flattened to records shaped:
 

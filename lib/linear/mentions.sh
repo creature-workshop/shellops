@@ -1,0 +1,130 @@
+#!/bin/sh
+# shellcheck disable=SC2119  # bare @arr is the structs empty constructor
+
+import \
+  "$SHELLOPS_DIR/lib/structs/api.sh" \
+  "$SHELLOPS_DIR/lib/linear/api.sh" \
+  "$SHELLOPS_DIR/lib/linear/refs.sh" \
+  "$SHELLOPS_DIR/lib/forge/api.sh" \
+  "$SHELLOPS_DIR/lib/forge/managed_comment.sh"
+
+:<<'DOC'
+Which Linear issues a code review names, and what Linear knows about them.
+
+A mention is a mention: every identifier in the title, the description, the
+head branch name, or a comment as its author wrote it counts, and nothing here
+weighs whether it deserves to. The one comment left out is the prompt
+linear/sync-refs maintains, which is a projection of this set and would pin an
+identifier the author had since removed.
+DOC
+
+__linear_mentions__PROMPT_MARKER="<!-- shellops:linear-prompt -->"
+
+:<<'DOC'
+Prints the marker the Linear prompt comment opens with.
+
+Usage: linear_prompt_marker
+DOC
+linear_prompt_marker() {
+  printf '%s\n' "$__linear_mentions__PROMPT_MARKER"
+}
+
+:<<'DOC'
+Prints the branch the code review is merging, as the runner names it, and
+nothing outside a code-review pipeline.
+
+Usage: linear_review_head_branch
+DOC
+linear_review_head_branch() {
+  printf '%s\n' "${GITHUB_HEAD_REF:-${CI_MERGE_REQUEST_SOURCE_BRANCH_NAME:-}}"
+}
+
+:<<'DOC'
+Prints the issue IDs the code review names, as a canonical struct array, and
+an empty array when TEAM_KEY is empty: without a team no text can name an
+issue.
+
+  linear_review_mentions "$review" "$comments" "OPS"  ->  ["OPS-10","OPS-51"]
+
+Usage: linear_review_mentions "$review" "$comments" "$team_key"
+DOC
+linear_review_mentions() {
+  if ! @defined "$3"; then
+    @arr
+    return 0
+  fi
+
+  __linear_review_mentions__texts="$(__linear_mentions__sources "$1" "$2")"
+
+  linear_mentions_in_texts "$__linear_review_mentions__texts" "$3"
+}
+
+:<<'DOC'
+Prints every text on the code review a mention can appear in, as a struct
+array: its title, its description, the head branch name, and each comment as
+its author wrote it, the prompt comment left out.
+DOC
+__linear_mentions__sources() {
+  __linear_mentions__sources__title="$(@get "$1" '.title' '')"
+  __linear_mentions__sources__body="$(@get "$1" '.body' '')"
+  __linear_mentions__sources__branch="$(linear_review_head_branch)"
+  __linear_mentions__sources__comments="$(__linear_mentions__comment_bodies "$2")"
+
+  __linear_mentions__sources__review="$(@arr \
+    "$__linear_mentions__sources__title" \
+    "$__linear_mentions__sources__body" \
+    "$__linear_mentions__sources__branch"
+  )"
+
+  @concat "$__linear_mentions__sources__review" "$__linear_mentions__sources__comments"
+}
+
+__linear_mentions__comment_bodies() {
+  @reduce __linear_mentions__add_authored_body "$1" "$(@arr)"
+}
+
+:<<'DOC'
+@reduce callback: the bodies so far plus one comment's, as its author wrote
+it. The prompt comment adds nothing.
+DOC
+__linear_mentions__add_authored_body() {
+  if forge_is_managed_comment "$2" "$__linear_mentions__PROMPT_MARKER"; then
+    printf '%s\n' "$1"
+    return 0
+  fi
+
+  __linear_mentions__add_authored_body__body="$(forge_comment_authored_body "$2")"
+
+  @push "$1" "$__linear_mentions__add_authored_body__body"
+}
+
+:<<'DOC'
+Prints the issues Linear knows about among the mentioned identifiers, and an
+empty array when nothing can be asked: no LINEAR_API_KEY, no team, or no
+mentions. An identifier Linear will not answer for is left out.
+
+Usage: linear_resolve_mentions "$mentioned" "$team_key"
+DOC
+linear_resolve_mentions() {
+  if ! @defined "${LINEAR_API_KEY:-}" || ! @defined "$2"; then
+    @arr
+    return 0
+  fi
+  if [ "$(@len "$1")" -eq 0 ]; then
+    @arr
+    return 0
+  fi
+
+  __linear_resolve_mentions__options="$(linear_key_options)"
+
+  linear_get_issues "$1" "$__linear_resolve_mentions__options"
+}
+
+:<<'DOC'
+Prints Linear options carrying the key from the environment.
+
+Usage: linear_key_options
+DOC
+linear_key_options() {
+  @obj '.token' "${LINEAR_API_KEY:-}"
+}
