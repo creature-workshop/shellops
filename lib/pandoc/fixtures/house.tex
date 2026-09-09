@@ -1,6 +1,17 @@
+% A house template: the article look, the title block from the source's front
+% matter, and the definitions a pandoc body relies on. pandoc fills the
+% dollar-delimited variables and drops the rendered body where the body
+% variable sits.
 \documentclass{article}
+\usepackage[hidelinks]{hyperref}
 \title{$title$}
 \author{$author$}
+% pandoc emits \tightlist for compact lists and \passthrough for raw spans.
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\providecommand{\passthrough}[1]{#1}
+$for(header-includes)$
+$header-includes$
+$endfor$
 \begin{document}
 \maketitle
 $body$
