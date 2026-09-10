@@ -111,6 +111,18 @@ sheets_grid_range() {
 }
 
 : <<'DOC'
+Prints the cell A1 range $2 of spreadsheet $1 starts on as Google's
+GridCoordinate, as the account in options $3: the tab, and the row and
+column counted from 0; where a chart is anchored or a pivot is written.
+
+    sheets_anchor_cell 1OtM "'Dashboard'!B2" "$opts"  ->  {"sheetId":7,"rowIndex":1,"columnIndex":1}
+DOC
+sheets_anchor_cell() {
+  __sheets_anchor_cell__grid="$(sheets_grid_range "$1" "$2" "$3")" || return 1
+  @jq "$__sheets_ranges__DIR/anchor.jq" "$__sheets_anchor_cell__grid" -c
+}
+
+: <<'DOC'
 Prints the path of range $2 in spreadsheet $1 on the values endpoint, the
 range percent-encoded so it stands as one segment of the URL.
 

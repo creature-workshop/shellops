@@ -1,0 +1,14 @@
+{
+  "title": "Applications per week",
+  "basicChart": {
+    "chartType": "COLUMN",
+    "legendPosition": "NO_LEGEND",
+    "headerCount": 1,
+    "domains": [
+      {"domain": {"sourceRange": {"sources": [{"sheetId": 7, "startRowIndex": 0, "endRowIndex": 9, "startColumnIndex": 0, "endColumnIndex": 1}]}}}
+    ],
+    "series": [
+      {"series": {"sourceRange": {"sources": [{"sheetId": 7, "startRowIndex": 0, "endRowIndex": 9, "startColumnIndex": 1, "endColumnIndex": 2}]}}, "targetAxis": "LEFT_AXIS"}
+    ]
+  }
+}

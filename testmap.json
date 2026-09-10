@@ -129,7 +129,9 @@
               "test/google.sheets.formatting.bats",
               "test/google.sheets.filters.bats",
               "test/google.sheets.sort.bats",
-              "test/google.sheets.conditional.bats"
+              "test/google.sheets.conditional.bats",
+              "test/google.sheets.charts.bats",
+              "test/google.sheets.pivots.bats"
             ]
           }
         },
@@ -240,7 +242,9 @@
               "test/google.sheets.formatting.bats",
               "test/google.sheets.filters.bats",
               "test/google.sheets.sort.bats",
-              "test/google.sheets.conditional.bats"
+              "test/google.sheets.conditional.bats",
+              "test/google.sheets.charts.bats",
+              "test/google.sheets.pivots.bats"
             ]
           }
         },
@@ -556,6 +560,8 @@
               "test/google.sheets.filters.bats",
               "test/google.sheets.sort.bats",
               "test/google.sheets.conditional.bats",
+              "test/google.sheets.charts.bats",
+              "test/google.sheets.pivots.bats",
               "test/google-cli.bats"
             ]
           }

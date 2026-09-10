@@ -36,6 +36,13 @@ body() {
   [ "$(sheets_a1 Roles "")" = "'Roles'" ]
 }
 
+@test "sheets_anchor_cell: the cell a range starts on as a GridCoordinate, 0 for an open side" {
+  http_mock_enqueue '{"sheets":[{"properties":{"sheetId":7,"title":"Dashboard","index":0,"gridProperties":{"rowCount":100,"columnCount":26}}}]}'
+  http_mock_enqueue '{"sheets":[{"properties":{"sheetId":7,"title":"Dashboard","index":0,"gridProperties":{"rowCount":100,"columnCount":26}}}]}'
+  [ "$(sheets_anchor_cell 1OtM "'Dashboard'!B2" "$OPTS")" = '{"sheetId":7,"rowIndex":1,"columnIndex":1}' ]
+  [ "$(sheets_anchor_cell 1OtM "'Dashboard'!C:C" "$OPTS")" = '{"sheetId":7,"rowIndex":0,"columnIndex":2}' ]
+}
+
 @test "sheets_get_range: the rows a read answers, typed unless the options say otherwise, and none for an empty range" {
   http_mock_enqueue '{"range":"Roles!Q2:R3","majorDimension":"ROWS","values":[[true,false],[true,12]]}'
   http_mock_enqueue '{"range":"Roles!Z9","majorDimension":"ROWS"}'

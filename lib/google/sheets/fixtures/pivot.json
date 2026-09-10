@@ -1,0 +1,5 @@
+{
+  "source": {"sheetId": 7, "startRowIndex": 0, "endRowIndex": 9, "startColumnIndex": 0, "endColumnIndex": 2},
+  "rows": [{"sourceColumnOffset": 1, "showTotals": true, "sortOrder": "ASCENDING"}],
+  "values": [{"summarizeFunction": "COUNTA", "sourceColumnOffset": 0}]
+}
