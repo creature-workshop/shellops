@@ -120,6 +120,22 @@ drive_create_file() {
 }
 
 : <<'DOC'
+Creates a Google-type file named $1 of type $2 (a Sheet, a Doc) under
+parent $3 as the account in options $4, and prints it. A Google type has
+no bytes to upload, so this is one metadata request; a file with bytes
+goes through drive_create_file.
+
+    drive_create_native "Pipeline Outreach (BIZ-18)" "$DRIVE_SPREADSHEET_MIME" "$folder" "$opts"  ->  {"id":"19wK…","name":"Pipeline Outreach (BIZ-18)","mimeType":"application/vnd.google-apps.spreadsheet",…}
+DOC
+drive_create_native() {
+  __drive_create_native__fields="$(__drive_api__fields "$4")"
+  __drive_create_native__query="$(@obj '.fields' "$__drive_create_native__fields")"
+  __drive_create_native__parents="$(@arr "$3")"
+  __drive_create_native__body="$(@obj '.name' "$1" '.mimeType' "$2" '.parents' "$__drive_create_native__parents")"
+  google_post drive files "$__drive_create_native__body" "$__drive_create_native__query" "$4"
+}
+
+: <<'DOC'
 Prints the metadata of file $1 as the account in options $2, the fields
 the options ask for.
 

@@ -49,6 +49,14 @@ requests_after_token() {
   [ "$(@get "$opts" '.content_type')" = "multipart/related; boundary=shellops_google_drive_multipart" ]
 }
 
+@test "drive_create_native: a Google type made under its parent in one metadata request, with no bytes" {
+  http_mock_enqueue '{"id":"19wK","name":"Pipeline Outreach (BIZ-18)","mimeType":"application/vnd.google-apps.spreadsheet"}'
+  made="$(drive_create_native "Pipeline Outreach (BIZ-18)" "$DRIVE_SPREADSHEET_MIME" 1M3D "$OPTS")"
+  [ "$(@get "$made" '.id')" = 19wK ]
+  [ "$(requests_after_token)" = "POST https://www.googleapis.com/drive/v3/files?fields=id%2Cname%2CmimeType%2CmodifiedTime%2CwebViewLink&supportsAllDrives=true" ]
+  [ "$(http_mock_body_log | sed -n 2p)" = '{"name":"Pipeline Outreach (BIZ-18)","mimeType":"application/vnd.google-apps.spreadsheet","parents":["1M3D"]}' ]
+}
+
 @test "drive_get_file: asks for the default fields, or the ones the options name" {
   http_mock_enqueue '{"id":"1OtM","name":"Job Targets"}'
   http_mock_enqueue '{"id":"1OtM","parents":["1Folder"]}'

@@ -26,13 +26,17 @@ DOC
 __sheets_api__DIR="$SHELLOPS_DIR/lib/google/sheets"
 
 : <<'DOC'
-Prints the spreadsheet $1, the fields mask $2 of it, as the account in
-options $3.
+Prints spreadsheet $1 as the account in options $2, the fields the
+options name, else the ones spreadsheet.fields names: its id and URL,
+its properties, its tabs, and its named ranges.
 
-    sheets_get 1OtM "properties.title" "$opts"  ->  {"properties":{"title":"Job Targets (BIZ-29)"}}
+    sheets_get 1OtM "$opts"  ->  {"spreadsheetId":"1OtM…","spreadsheetUrl":"https://docs.google.com/…","properties":{"title":"Job Targets (BIZ-29)","locale":"en_US","timeZone":"Etc/GMT"},"sheets":[{"properties":{"sheetId":0,"title":"Roles","index":0}}]}
 DOC
 sheets_get() {
-  google_get sheets "spreadsheets/$1" "$(@obj '.fields' "$2")" "$3"
+  __sheets_get__default="$(google_fields "$__sheets_api__DIR/spreadsheet.fields")"
+  __sheets_get__fields="$(@get "$2" '.fields' "$__sheets_get__default")"
+  __sheets_get__query="$(@obj '.fields' "$__sheets_get__fields")"
+  google_get sheets "spreadsheets/$1" "$__sheets_get__query" "$2"
 }
 
 : <<'DOC'
@@ -76,7 +80,8 @@ the frozenRows and frozenColumns that stay put while the rest scrolls.
 DOC
 sheets_list_tabs() {
   __sheets_list_tabs__fields="$(google_fields "$__sheets_api__DIR/tabs.fields")"
-  __sheets_list_tabs__spreadsheet="$(sheets_get "$1" "$__sheets_list_tabs__fields" "$2")" || return 1
+  __sheets_list_tabs__opts="$(@set "$2" '.fields' "$__sheets_list_tabs__fields")"
+  __sheets_list_tabs__spreadsheet="$(sheets_get "$1" "$__sheets_list_tabs__opts")" || return 1
   @jq "$__sheets_api__DIR/tabs.jq" "$__sheets_list_tabs__spreadsheet"
 }
 
