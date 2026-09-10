@@ -507,7 +507,8 @@
               "test/google.sheets.bats",
               "test/google.sheets.ranges.bats",
               "test/google.sheets.csv.bats",
-              "test/google.sheets.dimensions.bats"
+              "test/google.sheets.dimensions.bats",
+              "test/google-cli.bats"
             ]
           }
         }
@@ -533,6 +534,7 @@
           "test/ci-template-lint-cli.bats",
           "test/fingerprint-env.bats",
           "test/fingerprint.api.bats",
+          "test/google-cli.bats",
           "test/git-commit.bats",
           "test/install.bats",
           "test/lint-cli.bats",

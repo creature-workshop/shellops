@@ -1,0 +1,254 @@
+#!/usr/bin/env bash
+# shellcheck disable=SC2119  # bare @arr/@obj are the structs empty constructors
+set -euo pipefail
+. "$SHELLOPS_DIR/.envrc"
+
+import \
+  "$SHELLOPS_DIR/lib/args/api.sh" \
+  "$SHELLOPS_DIR/lib/google/drive/api.sh" \
+  "$SHELLOPS_DIR/lib/google/drive/comments.sh" \
+  "$SHELLOPS_DIR/lib/google/drive/replies.sh" \
+  "$SHELLOPS_DIR/lib/google/sheets/csv.sh"
+
+USAGE="$(cat <<EOF
+The trackers on the business shared drive, from a shell: a file pushed or
+replaced in place, a tab replaced from a CSV or written out as one, and a
+file's review threads read and answered. Every byte stays on disk or on
+the wire, so nothing a tracker holds passes through an agent's context.
+
+Usage: ops google <service> <verb> [args...] [-h,--help]
+
+Verbs:
+  drive push <path> --into <folderId> [--as <name>] [--convert sheet]
+        Creates a file in the folder, as a Google Sheet on request, and
+        prints it with its id and link.
+  drive replace <fileId> <path>
+        Replaces a file's content in place, so its id and link survive,
+        and prints it.
+  drive comments <fileId>
+        Prints the file's review threads, each with its replies and
+        whether it is resolved.
+  drive reply <fileId> <commentId> <text> [--resolve] [--from <attribution>]
+        Answers a thread, resolving it on request, the attribution in
+        front of the words, and prints the reply.
+  sheets put <spreadsheetId> <tab> <csv>
+        Replaces the tab with the CSV's table, adding the tab when it is
+        missing, and prints the size written.
+  sheets get <spreadsheetId> <tab>
+        Writes the tab to stdout as CSV, and its size to stderr.
+
+Environment:
+  GOOGLE_SERVICE_ACCOUNT_KEY   The service account's key file
+EOF
+)"
+
+main() {
+  case "${1:-}" in
+    -h|--help)
+      log "$USAGE"
+      exit 0
+      ;;
+  esac
+
+  __main__verb="${1:-} ${2:-}"
+  case "$__main__verb" in
+    "drive push")     shift 2; cmd_drive_push "$@" ;;
+    "drive replace")  shift 2; cmd_drive_replace "$@" ;;
+    "drive comments") shift 2; cmd_drive_comments "$@" ;;
+    "drive reply")    shift 2; cmd_drive_reply "$@" ;;
+    "sheets put")     shift 2; cmd_sheets_put "$@" ;;
+    "sheets get")     shift 2; cmd_sheets_get "$@" ;;
+    *)
+      error "Unknown verb: ${__main__verb}"
+      refuse_usage
+      ;;
+  esac
+}
+
+: <<'DOC'
+Exits 1 with the usage, once the caller has named what was wrong.
+DOC
+refuse_usage() {
+  log "$USAGE"
+  exit 1
+}
+
+: <<'DOC'
+Refuses with the usage when argument $3, the one verb $1 reads as its $2,
+is missing.
+
+    need "drive replace" fileId "${1:-}"
+DOC
+need() {
+  if ! @defined "${3:-}"; then
+    error "$1 needs a $2"
+    refuse_usage
+  fi
+}
+
+: <<'DOC'
+Refuses with the usage when verb $1 was given more than it reads: the
+first token left over is $2.
+DOC
+refuse_extra() {
+  if @defined "${2:-}"; then
+    error "$1 does not take: $2"
+    refuse_usage
+  fi
+}
+
+: <<'DOC'
+Prints the MIME type the conversion $1 asks for: sheet is a Google Sheet,
+and nothing else is a conversion, which fails naming it.
+DOC
+conversion_mime() {
+  case "$1" in
+    sheet)
+      printf '%s\n' "$DRIVE_SPREADSHEET_MIME"
+      ;;
+    *)
+      error "Unknown conversion: $1 (only sheet)"
+      return 1
+      ;;
+  esac
+}
+
+: <<'DOC'
+Creates local file $1 in the folder --into names, under the name --as
+gives it, converted as --convert asks, and prints the file.
+DOC
+cmd_drive_push() {
+  need "drive push" path "${1:-}"
+  __cmd_drive_push__path="$1"
+  shift
+  __cmd_drive_push__metadata="$(@obj)"
+  __cmd_drive_push__folder=""
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --into)
+        args_require_value "$@" || refuse_usage
+        __cmd_drive_push__folder="$2"
+        shift
+        ;;
+      --as)
+        args_require_value "$@" || refuse_usage
+        __cmd_drive_push__metadata="$(@set "$__cmd_drive_push__metadata" '.name' "$2")"
+        shift
+        ;;
+      --convert)
+        args_require_value "$@" || refuse_usage
+        __cmd_drive_push__mime="$(conversion_mime "$2")" || refuse_usage
+        __cmd_drive_push__metadata="$(@set "$__cmd_drive_push__metadata" '.mimeType' "$__cmd_drive_push__mime")"
+        shift
+        ;;
+      -*)
+        error "Unknown option: $1"
+        refuse_usage
+        ;;
+      *)
+        error "Unexpected argument: $1"
+        refuse_usage
+        ;;
+    esac
+    shift
+  done
+  need "drive push" "--into <folderId>" "$__cmd_drive_push__folder"
+  __cmd_drive_push__metadata="$(@set "$__cmd_drive_push__metadata" '.parents' "$(@arr "$__cmd_drive_push__folder")")"
+  drive_create_file "$__cmd_drive_push__path" "$__cmd_drive_push__metadata" "$(new_google_options)"
+}
+
+: <<'DOC'
+Replaces the content of file $1 with local file $2, keeping its id and
+link, and prints the file.
+DOC
+cmd_drive_replace() {
+  need "drive replace" fileId "${1:-}"
+  need "drive replace" path "${2:-}"
+  refuse_extra "drive replace" "${3:-}"
+  drive_update_file_content "$1" "$2" "$(new_google_options)"
+}
+
+: <<'DOC'
+Prints the review threads on file $1.
+DOC
+cmd_drive_comments() {
+  need "drive comments" fileId "${1:-}"
+  refuse_extra "drive comments" "${2:-}"
+  drive_list_comments "$1" "$(new_google_options)"
+}
+
+: <<'DOC'
+Answers thread $2 on file $1 with $3, behind the attribution --from names,
+resolving the thread when --resolve says so, and prints the reply.
+DOC
+cmd_drive_reply() {
+  need "drive reply" fileId "${1:-}"
+  need "drive reply" commentId "${2:-}"
+  need "drive reply" text "${3:-}"
+  __cmd_drive_reply__file="$1"
+  __cmd_drive_reply__comment="$2"
+  __cmd_drive_reply__text="$3"
+  shift 3
+  __cmd_drive_reply__options="$(new_google_options)"
+  __cmd_drive_reply__resolve=false
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --resolve)
+        __cmd_drive_reply__resolve=true
+        ;;
+      --from)
+        args_require_value "$@" || refuse_usage
+        __cmd_drive_reply__options="$(@set "$__cmd_drive_reply__options" '.attribution' "$2")"
+        shift
+        ;;
+      -*)
+        error "Unknown option: $1"
+        refuse_usage
+        ;;
+      *)
+        error "Unexpected argument: $1"
+        refuse_usage
+        ;;
+    esac
+    shift
+  done
+  if @is_true "$__cmd_drive_reply__resolve"; then
+    drive_resolve_comment "$__cmd_drive_reply__file" "$__cmd_drive_reply__comment" "$__cmd_drive_reply__text" "$__cmd_drive_reply__options"
+  else
+    drive_create_reply "$__cmd_drive_reply__file" "$__cmd_drive_reply__comment" "$__cmd_drive_reply__text" "$__cmd_drive_reply__options"
+  fi
+}
+
+: <<'DOC'
+Replaces tab $2 of spreadsheet $1 with the table in CSV file $3 and
+prints the size written.
+DOC
+cmd_sheets_put() {
+  need "sheets put" spreadsheetId "${1:-}"
+  need "sheets put" tab "${2:-}"
+  need "sheets put" csv "${3:-}"
+  refuse_extra "sheets put" "${4:-}"
+  sheets_put_csv "$1" "$2" "$3" "$(new_google_options)"
+}
+
+: <<'DOC'
+Writes tab $2 of spreadsheet $1 to stdout as CSV, its size to stderr.
+DOC
+cmd_sheets_get() {
+  need "sheets get" spreadsheetId "${1:-}"
+  need "sheets get" tab "${2:-}"
+  refuse_extra "sheets get" "${3:-}"
+  __cmd_sheets_get__file="$(mktemp)"
+  __cmd_sheets_get__size="$(sheets_get_csv "$1" "$2" "$__cmd_sheets_get__file" "$(new_google_options)")" || {
+    rm -f "$__cmd_sheets_get__file"
+    return 1
+  }
+  cat "$__cmd_sheets_get__file"
+  rm -f "$__cmd_sheets_get__file"
+  log "$__cmd_sheets_get__size"
+}
+
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  *google) main "$@" ;;
+esac
