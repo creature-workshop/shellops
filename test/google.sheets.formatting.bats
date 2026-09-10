@@ -35,6 +35,11 @@ body() {
   [ "$(sheets_color '#FFFFFF')" = '{"red":1.000,"green":1.000,"blue":1.000}' ]
 }
 
+@test "sheets_cell_format: the look alone as a CellFormat, an empty struct for a format naming nothing" {
+  [ "$(@compact "$(sheets_cell_format "$(@obj '.bold' true '.background' '#e8f5e9')")")" = '{"textFormat":{"bold":true},"backgroundColor":{"red":0.910,"green":0.961,"blue":0.914}}' ]
+  [ "$(@compact "$(sheets_cell_format "$(@obj)")")" = '{}' ]
+}
+
 @test "sheets_format_range: one repeatCell carrying only what the format names, the mask to match" {
   lookup_then_reply
   lookup_then_reply

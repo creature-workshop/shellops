@@ -174,6 +174,18 @@ __sheets_formatting__cell() {
 }
 
 : <<'DOC'
+Prints the look format $1 names as Google's CellFormat alone, for a rule
+or a request that takes one without a mask; a format naming nothing
+prints an empty struct.
+
+    sheets_cell_format "$(@obj '.bold' true '.background' '#e8f5e9')"  ->  {"textFormat":{"bold":true},"backgroundColor":{"red":0.910,"green":0.961,"blue":0.914}}
+DOC
+sheets_cell_format() {
+  __sheets_cell_format__cell="$(__sheets_formatting__cell "$1")"
+  @get "$__sheets_cell_format__cell" '.format'
+}
+
+: <<'DOC'
 Sends the repeatCell request that gives every cell of A1 range $2 in
 spreadsheet $1 the userEnteredFormat $3 under fields mask $4, as the
 account in options $5.

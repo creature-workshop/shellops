@@ -34,7 +34,7 @@ __sheets_filters__criteria() {
     __sheets_filters__criteria__many="$(@arr "$1")"
   fi
   __sheets_filters__criteria__indexed="$(@map sheets_with_column_index "$__sheets_filters__criteria__many")"
-  @jq "$__sheets_filters__DIR/criteria.jq" "$__sheets_filters__criteria__indexed" -c
+  @jq "$__sheets_filters__DIR/criteria.jq" "$__sheets_filters__criteria__indexed" -c -L "$__sheets_filters__DIR"
 }
 
 : <<'DOC'
