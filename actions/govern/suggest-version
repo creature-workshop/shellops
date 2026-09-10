@@ -1,58 +1,62 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2119  # bare @arr is the structs empty constructor
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
-import "$SHELLOPS_DIR/lib/manifest/api.sh"
+import \
+  "$SHELLOPS_DIR/lib/manifest/api.sh" \
+  "$SHELLOPS_DIR/lib/forge/api.sh" \
+  "$SHELLOPS_DIR/lib/forge/managed_comment.sh"
 
 USAGE="$(cat <<EOF
-Plans the next version for the current code review and records it.
+Plans the next version for the current code review and says so on the review.
 
 The code-review counterpart to 'action release prepare': plans the next version
-from the review being built, records it in manifest.json, and pushes that commit
-back to the review's branch, so the bump lands in the diff that earned it.
+from the review's labels and keeps one managed comment on the review current
+with the plan: the version, the labels it came from, and the version it was
+planned against. The branch itself is never written to; the version is
+recorded on the default branch when the review lands.
 
-Usage: action govern suggest-version [<branch>] [-h,--help]
-
-Arguments:
-  branch          Branch to push the planned-version commit to. Defaults to
-                  CI_MERGE_REQUEST_SOURCE_BRANCH_NAME.
+Usage: action govern suggest-version [-h,--help]
 
 Flags:
   -h, --help      Show this help text.
 
-Committer identity and push credentials are the caller's to arrange, via
-'action git config' and 'action git auth'.
-
-Writes nothing and exits 0 in the two cases that are not errors: the review
-carries no version-affecting labels, so there is nothing to plan; or
-manifest.json already records the planned version, so an earlier run planned
-this cycle. The second case is not merely an optimization -- cli/sync-manifest
-increments .releases on every call, so a re-plan has to be skipped rather than
-repeated, or every rerun would add a commit that changed only that counter.
+Refreshed on every pipeline of the review, so the comment is never more than
+one push stale. A review with no version-affecting labels gets a comment saying
+no release comes of it. Contradictory channel labels fail the run, as
+cli/plan-version exits 1 on them.
 
 Environment:
-  FORGE_ADMIN_TOKEN                    Forge token for the label lookup.
-  CI_MERGE_REQUEST_SOURCE_BRANCH_NAME  Default push target.
+  FORGE_ADMIN_TOKEN   Forge token for the label lookup, and for the comment
+                      when FORGE_PR_TOKEN is not set.
+  FORGE_PR_TOKEN      The review bot's token, preferred for the comment.
 EOF
 )"
 
-ARG_BRANCH="${CI_MERGE_REQUEST_SOURCE_BRANCH_NAME:-}"
+__suggest_version__MARKER="<!-- shellops:planned-version -->"
 
 main() {
   parse_args "$@"
 
-  # Status is checked rather than left to set -e: a hard planning failure and
-  # "no labels to plan from" both leave the substitution empty, and only the
-  # exit status tells them apart. Leaning on errexit would let the former
-  # collapse into the latter wherever it is not in effect.
-  if ! __main__planned="$("$SHELLOPS_DIR/cli/plan-version")"; then
-    error "version planning failed (see log above)"
+  __main__review_number="$(forge_review_in_context)"
+  if ! @defined "$__main__review_number"; then
+    error "No code review number available. Is this running in a code-review pipeline?"
     exit 1
   fi
 
-  if [ -z "$__main__planned" ]; then
-    log "No version-affecting labels on this code review; nothing to plan."
-    return 0
+  __main__token="$(forge_comment_token)"
+  if ! @defined "$__main__token"; then
+    error "no token to comment with; set FORGE_PR_TOKEN or FORGE_ADMIN_TOKEN"
+    exit 1
+  fi
+
+  # Status is checked rather than left to set -e: a hard planning failure and
+  # "no labels to plan from" both leave the substitution empty, and only the
+  # exit status tells them apart.
+  if ! __main__planned="$("$SHELLOPS_DIR/cli/plan-version")"; then
+    error "version planning failed (see log above)"
+    exit 1
   fi
 
   if ! __main__recorded="$(manifest_get latest)"; then
@@ -60,43 +64,107 @@ main() {
     exit 1
   fi
 
-  if [ "$__main__planned" = "$__main__recorded" ]; then
-    log "manifest.json already records the planned version ($__main__planned)."
+  __main__labels="$(forge_review_labels)"
+  __main__body="$(planned_version_comment "$__main__planned" "$__main__recorded" "$__main__labels")"
+  __main__forge_options="$(@obj \
+    '.review_number' "$__main__review_number" \
+    '.token' "$__main__token"
+  )"
+
+  sync_plan_comment "$__main__forge_options" "$__main__body" "$__main__planned"
+}
+
+: <<'DOC'
+Prints the comment that states the plan.
+
+  PLANNED   the version cli/plan-version printed, empty when nothing bumps
+  RECORDED  the version manifest.json records, which the plan was made against
+  LABELS    the review's labels, as a struct array
+
+  planned_version_comment "1.3.0" "1.2.3" '["type/feature"]'
+    ->  **Planned version: 1.3.0** ...
+
+Usage: planned_version_comment "$planned" "$recorded" "$labels"
+DOC
+planned_version_comment() {
+  if ! @defined "$1"; then
+    no_release_comment "$2"
     return 0
   fi
 
-  assert_push_target
+  __planned_version_comment__labels="$(labels_said "$3")"
 
-  log "Planning $__main__recorded -> $__main__planned"
-  "$SHELLOPS_DIR/cli/sync-manifest" "$__main__planned"
-  commit_and_push "$__main__planned"
+  cat <<EOF
+**Planned version: $1**
+
+Planned against \`$2\`, the version manifest.json records, from the labels ${__planned_version_comment__labels}.
+
+Refreshed on every pipeline of this merge request; change the labels to change the plan. The version is recorded on the default branch when this lands.
+EOF
 }
 
 : <<'DOC'
-Fails when no push target is known. Checked before anything is written, so a
-misconfigured job cannot leave a recorded version it has no way to push.
+Prints the comment for a review that bumps nothing.
 
-Usage: assert_push_target
+Usage: no_release_comment "$recorded"
 DOC
-assert_push_target() {
-  if [ -z "$ARG_BRANCH" ]; then
-    error "no branch to push to; pass one or set CI_MERGE_REQUEST_SOURCE_BRANCH_NAME"
-    exit 1
+no_release_comment() {
+  cat <<EOF
+**No release from this merge request**
+
+No version-affecting label is set, so the version stays at \`$1\`. Add a type/, crit/ or meta/ label to plan one; this comment is refreshed on every pipeline.
+EOF
+}
+
+: <<'DOC'
+Prints the labels as a comma-separated list of code spans, or "none" for an
+empty array.
+
+  labels_said '["type/feature","area/cli"]'  ->  \`type/feature\`, \`area/cli\`
+
+Usage: labels_said "$labels"
+DOC
+labels_said() {
+  if [ "$(@len "$1")" -eq 0 ]; then
+    printf 'none\n'
+    return 0
   fi
+
+  __labels_said__spans="$(@map __suggest_version__code_span "$1")"
+
+  @join "$__labels_said__spans" ", "
+}
+
+__suggest_version__code_span() {
+  printf '\140%s\140' "$(@unwrap "$1")"
 }
 
 : <<'DOC'
-Commits the recorded version $1 and pushes it to the review's branch.
+Posts the plan comment, or rewrites the one already there when the plan has
+changed, and says in the log which happened.
 
-manifest.json is named explicitly rather than passing --all, which runs
-`git add -A` and would sweep whatever the job's own setup left untracked in the
-tree (.opcache/env.sh, build output) into the bot's commit.
-
-Usage: commit_and_push <version>
+Usage: sync_plan_comment "$forge_options" "$body" "$planned"
 DOC
-commit_and_push() {
-  "$SHELLOPS_DIR/cli/git-commit" -m "chore: plan version $1 [skip ci]" -- manifest.json
-  git push origin "HEAD:$ARG_BRANCH"
+sync_plan_comment() {
+  __sync_plan_comment__review="$(@get "$1" '.review_number')"
+  __sync_plan_comment__comments="$(forge_code_review_comments "$1" "$__sync_plan_comment__review")"
+  __sync_plan_comment__written="$(
+    forge_sync_managed_comment \
+      "$1" \
+      "$__sync_plan_comment__comments" \
+      "$__suggest_version__MARKER" \
+      "$2"
+  )" || {
+    error "could not write the planned-version comment on code review #${__sync_plan_comment__review}"
+    exit 1
+  }
+
+  if ! @defined "$__sync_plan_comment__written"; then
+    log "Planned-version comment already current (${3:-no release})."
+    return 0
+  fi
+
+  log "Wrote the planned version (${3:-no release}) as comment ${__sync_plan_comment__written} on code review #${__sync_plan_comment__review}"
 }
 
 : <<'DOC'
@@ -107,12 +175,11 @@ parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help) log "$USAGE" && exit 0 ;;
-      -*)
+      *)
         log "Unknown option: $1"
         log "$USAGE"
         exit 1
         ;;
-      *) ARG_BRANCH="$1" ;;
     esac
     shift
   done

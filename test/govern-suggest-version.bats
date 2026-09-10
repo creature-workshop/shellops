@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
-# Covers `action govern suggest-version`: the two short-circuits that are not
-# errors, the planning failure that is, and the narrow staging that keeps a
-# job's own leftovers out of the bot's commit.
+# Covers `action govern suggest-version`: the comment it keeps on a code review
+# for a plan, for no release, and unchanged on a rerun; the planning failure
+# that fails the run; and that nothing here pushes.
 #
 # SC2016 is waived because stub bodies are single-quoted on purpose: their $1 /
 # $PATH must reach the generated script literally, not expand as it is written.
@@ -15,115 +15,122 @@ setup() {
   source "$SHELLOPS_DIR/actions/govern/suggest-version"
 
   exec_stub_reset
+  export COMMENT_LOG="$BATS_TEST_TMPDIR/comments.log"
+  : > "$COMMENT_LOG"
 }
 
-# Build a bare "origin" and a working clone holding a seeded manifest.
-make_repo_with_manifest() {
-  ORIGIN="$BATS_TEST_TMPDIR/origin.git"
-  WORK="$BATS_TEST_TMPDIR/work"
-
-  git init -q --bare -b main "$ORIGIN"
-  git init -q -b main "$WORK"
-  git -C "$WORK" config user.name test
-  git -C "$WORK" config user.email test@example.com
-  echo '{"latest":"1.2.3"}' > "$WORK/manifest.json"
-  git -C "$WORK" add manifest.json
-  git -C "$WORK" commit -q -m "seed"
-  git -C "$WORK" remote add origin "$ORIGIN"
-  git -C "$WORK" push -q -u origin main
+# The forge as the action sees it: a review in context, a token, the review's
+# labels from the environment, and a comment store that records every write.
+# EXISTING is the comments already on the review, oldest first.
+stub_forge() {
+  forge_review_in_context() { echo "7"; }
+  forge_comment_token() { echo "bot-token"; }
+  forge_code_review_comments() { printf '%s\n' "${EXISTING:-[]}"; }
+  forge_create_review_comment() {
+    printf 'create\n%s\n' "$2" >> "$COMMENT_LOG"
+    @obj '.id' 'gid://gitlab/Note/9001'
+  }
+  forge_update_review_comment() {
+    printf 'update %s\n%s\n' "$(@get "$1" '.comment_id')" "$2" >> "$COMMENT_LOG"
+    @obj '.id' "$(@get "$1" '.comment_id')"
+  }
+  manifest_get() { echo "1.2.3"; }
 }
 
-@test "main: a review with no version-affecting labels plans nothing" {
+@test "main: a plan is posted as a comment naming the version, its base and its labels" {
+  stub_forge
+  stub_exec cli/plan-version 'echo 1.3.0'
+  stub_exec_forbidden cli/sync-manifest
+  export CI_MERGE_REQUEST_LABELS="type/feature,area/cli"
+
+  SHELLOPS_DIR="$EXEC_STUBS" run main
+
+  assert_success
+  assert_output --partial "Wrote the planned version (1.3.0) as comment gid://gitlab/Note/9001 on code review #7"
+
+  run cat "$COMMENT_LOG"
+  assert_line --index 0 "create"
+  assert_line --index 1 "<!-- shellops:planned-version -->"
+  assert_output --partial "**Planned version: 1.3.0**"
+  assert_output --partial 'Planned against `1.2.3`'
+  assert_output --partial '`area/cli`, `type/feature`'
+}
+
+@test "main: a review that bumps nothing says so, and still gets the comment" {
+  stub_forge
   stub_exec cli/plan-version 'exit 0'
-  stub_exec_forbidden cli/sync-manifest
+  export CI_MERGE_REQUEST_LABELS="ops/docs"
 
-  SHELLOPS_DIR="$EXEC_STUBS" ARG_BRANCH="review" run main
-
-  assert_success
-  assert_output --partial "nothing to plan"
-}
-
-@test "main: a manifest already recording the plan is left untouched" {
-  stub_exec cli/plan-version 'echo 1.2.3'
-  stub_exec_forbidden cli/sync-manifest
-  manifest_get() { echo "1.2.3"; }
-
-  SHELLOPS_DIR="$EXEC_STUBS" ARG_BRANCH="review" run main
+  SHELLOPS_DIR="$EXEC_STUBS" run main
 
   assert_success
-  assert_output --partial "already records the planned version (1.2.3)"
+  assert_output --partial "Wrote the planned version (no release)"
+
+  run cat "$COMMENT_LOG"
+  assert_output --partial "**No release from this merge request**"
+  assert_output --partial 'the version stays at `1.2.3`'
 }
 
-@test "main: a planning failure is surfaced, not swallowed" {
+@test "main: an unchanged plan is not rewritten" {
+  stub_forge
+  stub_exec cli/plan-version 'echo 1.3.0'
+  export CI_MERGE_REQUEST_LABELS="type/feature"
+  body="$(planned_version_comment "1.3.0" "1.2.3" "$(@arr 'type/feature')")"
+  existing="$(@obj '.id' 'gid://gitlab/Note/1001' '.body' "$(printf '%s\n%s' "$__suggest_version__MARKER" "$body")")"
+  export EXISTING
+  EXISTING="$(@push "$(@arr)" "$existing")"
+
+  SHELLOPS_DIR="$EXEC_STUBS" run main
+
+  assert_success
+  assert_output --partial "Planned-version comment already current (1.3.0)."
+  [ ! -s "$COMMENT_LOG" ]
+}
+
+@test "main: a changed plan rewrites the comment in place" {
+  stub_forge
+  stub_exec cli/plan-version 'echo 2.0.0'
+  export CI_MERGE_REQUEST_LABELS="crit/breaking"
+  body="$(planned_version_comment "1.3.0" "1.2.3" "$(@arr 'type/feature')")"
+  existing="$(@obj '.id' 'gid://gitlab/Note/1001' '.body' "$(printf '%s\n%s' "$__suggest_version__MARKER" "$body")")"
+  export EXISTING
+  EXISTING="$(@push "$(@arr)" "$existing")"
+
+  SHELLOPS_DIR="$EXEC_STUBS" run main
+
+  assert_success
+  run cat "$COMMENT_LOG"
+  assert_line --index 0 "update gid://gitlab/Note/1001"
+  assert_output --partial "**Planned version: 2.0.0**"
+}
+
+@test "main: a planning failure fails the run before any comment" {
+  stub_forge
   stub_exec cli/plan-version 'echo "contradictory channel labels" >&2; exit 1'
-  stub_exec_forbidden cli/sync-manifest
 
-  SHELLOPS_DIR="$EXEC_STUBS" ARG_BRANCH="review" run main
-
-  assert_failure
-}
-
-@test "main: a missing push target fails before the manifest is written" {
-  stub_exec cli/plan-version 'echo 1.3.0'
-  stub_exec_forbidden cli/sync-manifest
-  manifest_get() { echo "1.2.3"; }
-
-  SHELLOPS_DIR="$EXEC_STUBS" ARG_BRANCH="" run main
+  SHELLOPS_DIR="$EXEC_STUBS" run main
 
   assert_failure
-  assert_output --partial "no branch to push to"
+  assert_output --partial "version planning failed"
+  [ ! -s "$COMMENT_LOG" ]
 }
 
-@test "main: a new plan is recorded and pushed to the review's branch" {
-  make_repo_with_manifest
-  cd "$WORK"
+@test "main: no code review in context is an error" {
+  stub_forge
+  forge_review_in_context() { :; }
 
-  stub_exec cli/plan-version 'echo 1.3.0'
-  stub_exec cli/sync-manifest \
-    'tmp=$(mktemp); jq --arg v "$1" ".latest=\$v" manifest.json > "$tmp"; mv "$tmp" manifest.json'
-  # Mirrors the real contract: -m <msg> -- <path>...
-  stub_exec cli/git-commit 'msg="$2"; shift 3; git add -- "$@"; git commit -q -m "$msg"'
-  manifest_get() { echo "1.2.3"; }
-
-  SHELLOPS_DIR="$EXEC_STUBS" ARG_BRANCH="main" run main
-
-  assert_success
-  assert_output --partial "Planning 1.2.3 -> 1.3.0"
-
-  run jq -r .latest manifest.json
-  assert_output "1.3.0"
-
-  run git -C "$ORIGIN" log -1 --format=%s main
-  assert_output "chore: plan version 1.3.0 [skip ci]"
-}
-
-@test "assert_push_target: fails when no branch is known" {
-  ARG_BRANCH="" run assert_push_target
+  run main
 
   assert_failure
-  assert_output --partial "no branch to push to"
+  assert_output --partial "No code review number available"
 }
 
-@test "assert_push_target: passes when a branch is set" {
-  ARG_BRANCH="review" run assert_push_target
+@test "labels_said: code spans, comma-separated, or none" {
+  run labels_said "$(@arr 'type/feature' 'area/cli')"
+  assert_output '`type/feature`, `area/cli`'
 
-  assert_success
-}
-
-@test "parse_args: a positional argument overrides the CI default" {
-  ARG_BRANCH="from-ci"
-
-  parse_args "explicit-branch"
-
-  [ "$ARG_BRANCH" = "explicit-branch" ]
-}
-
-@test "parse_args: no argument leaves the CI default in place" {
-  ARG_BRANCH="from-ci"
-
-  parse_args
-
-  [ "$ARG_BRANCH" = "from-ci" ]
+  run labels_said "$(@arr)"
+  assert_output "none"
 }
 
 @test "parse_args: an unknown flag is rejected" {
@@ -140,25 +147,7 @@ make_repo_with_manifest() {
   assert_output --partial "action govern suggest-version"
 }
 
-@test "commit_and_push: stages manifest.json alone, not the job's leftovers" {
-  make_repo_with_manifest
-  cd "$WORK"
-
-  # What `ops install` leaves behind mid-job, and what `git add -A` would sweep.
-  mkdir -p .opcache
-  echo 'export PATH="/root/.cargo/bin:$PATH"' > .opcache/env.sh
-  echo '{"latest":"1.3.0"}' > manifest.json
-
-  # Deliberately the real cli/git-commit, not a stub: the guarantee under test is
-  # that its pathspec keeps the artifact out of the commit, which a stub would
-  # only restate.
-  ARG_BRANCH="main" run commit_and_push 1.3.0
-
-  assert_success
-
-  run git show --name-only --format= HEAD
-  assert_output "manifest.json"
-
-  run git status --porcelain --untracked-files=all .opcache/env.sh
-  assert_output "?? .opcache/env.sh"
+@test "the action never pushes" {
+  run grep -c 'git push' "$SHELLOPS_DIR/actions/govern/suggest-version"
+  assert_output "0"
 }
