@@ -420,6 +420,18 @@ google_download() {
 }
 
 : <<'DOC'
+Downloads the bytes at URL $1 to path $2 as the account in options $3: a
+link Google handed out, such as a revision's export link, which names its
+own host and query and so takes no service or path.
+
+    google_download_link "https://docs.google.com/spreadsheets/export?id=1OtM&revision=3&exportFormat=csv" week_ago.csv "$opts"
+DOC
+google_download_link() {
+  __google_download_link__http_opts="$(__google_auth__http_opts "$3")" || return 1
+  http_download "$1" "$2" "$__google_download_link__http_opts"
+}
+
+: <<'DOC'
 Uploads local file $2 as the body of request $1 as the account in options
 $3 and prints the response: the inverse of google_download, and how every
 upload sends its bytes, which never pass through a shell variable. The

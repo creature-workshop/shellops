@@ -1,0 +1,8 @@
+# The fields a revision verb answers with unless the options name others.
+id,
+modifiedTime,
+lastModifyingUser(displayName, emailAddress),
+keepForever,
+size,
+mimeType,
+originalFilename

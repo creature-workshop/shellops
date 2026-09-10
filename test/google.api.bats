@@ -288,3 +288,10 @@ rpc_error() {
   wait="$(__google_api__backoff_secs 1)"
   [ "$wait" -ge 1 ] && [ "$wait" -le 3 ]
 }
+
+@test "google_download_link: the bytes at a link Google handed out through http_download, with the bearer and nothing added" {
+  http_download() { printf '%s\n%s\n' "$1" "$(@get "$3" '.auth')" > "$2"; }
+  google_download_link "https://docs.google.com/spreadsheets/export?id=1OtM&revision=3&exportFormat=csv" "$BATS_TEST_TMPDIR/week_ago.csv" "$OPTS"
+  [ "$(sed -n 1p "$BATS_TEST_TMPDIR/week_ago.csv")" = "https://docs.google.com/spreadsheets/export?id=1OtM&revision=3&exportFormat=csv" ]
+  [ "$(sed -n 2p "$BATS_TEST_TMPDIR/week_ago.csv")" = "Bearer ya29.test" ]
+}
