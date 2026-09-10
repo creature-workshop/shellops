@@ -86,9 +86,20 @@ http_query_string() {
 }
 
 :<<'DOC'
+Prints string $1 percent-encoded as one URL component, fit to stand as a
+path segment or a parameter value.
+
+  http_encode "'Over cap'!A1:Y"  ->  %27Over%20cap%27%21A1%3AY
+DOC
+http_encode() {
+  __http_encode__string="$(@wrap "$1")"
+  @jq "$__http_api__DIR/encode.jq" "$__http_encode__string" -r
+}
+
+:<<'DOC'
 Prints string $1 with its percent-escapes decoded, the inverse of the
-encoding http_query_string applies. A reader of a recorded URL uses it to
-compare the parameters a request meant.
+encoding http_query_string and http_encode apply. A reader of a recorded
+URL uses it to compare the parameters a request meant.
 
   http_query_decode 'q=name%20%3D%20%27a%27'  ->  q=name = 'a'
 DOC
