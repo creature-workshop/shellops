@@ -52,6 +52,35 @@ setup() {
   assert_equal "$link_type" "other"
 }
 
+@test "gitlab_upload_artifact: sends link_type as GitLab's upper-case ReleaseAssetLinkType" {
+  http_mock_enqueue '{"url":"/uploads/abc/report.pdf"}'
+  http_mock_enqueue '{"data":{"releaseAssetLinkCreate":{"link":{"id":"gid://gitlab/Releases::Link/1","linkType":"OTHER"},"errors":[]}}}'
+  printf 'pdf\n' > "$BATS_TEST_TMPDIR/report.pdf"
+
+  local opts
+  opts="$(@set '{}' \
+    '.owner'    'kernelle' \
+    '.repo'     'docs' \
+    '.tag_name' 'v1.2.3' \
+    '.filename' 'report.pdf' \
+    '.filepath' "$BATS_TEST_TMPDIR/report.pdf" \
+    '.token'    'gl-xxx')"
+
+  run gitlab_upload_artifact "$opts"
+  assert_success
+
+  run http_mock_body_log
+  assert_output --partial '"linkType":"OTHER"'
+  assert_output --partial '"tagName":"v1.2.3"'
+}
+
+@test "__gitlab_api__link_type_enum: upper-cases every option word onto the enum" {
+  assert_equal "$(__gitlab_api__link_type_enum other)" "OTHER"
+  assert_equal "$(__gitlab_api__link_type_enum runbook)" "RUNBOOK"
+  assert_equal "$(__gitlab_api__link_type_enum package)" "PACKAGE"
+  assert_equal "$(__gitlab_api__link_type_enum image)" "IMAGE"
+}
+
 @test "gitlab_create_release: requires token" {
   local opts
   opts='{"owner":"a","repo":"b","tag_name":"v1.0.0"}'

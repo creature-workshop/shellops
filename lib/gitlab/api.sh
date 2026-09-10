@@ -363,6 +363,17 @@ gitlab_create_release() {
 }
 
 :<<'DOC'
+Prints a link_type option word as GitLab's ReleaseAssetLinkType enum value:
+the enum is upper case (OTHER, RUNBOOK, PACKAGE, IMAGE) and rejects the
+lower-case word the options carry.
+
+Usage: __gitlab_api__link_type_enum "other"   # -> OTHER
+DOC
+__gitlab_api__link_type_enum() {
+  printf '%s' "$1" | tr '[:lower:]' '[:upper:]'
+}
+
+:<<'DOC'
 Uploads a file as a release asset on GitLab. Two-step process: upload the
 binary via the REST /uploads endpoint (which returns a URL), then attach
 that URL to the release via the releaseAssetLinkCreate GraphQL mutation.
@@ -370,7 +381,8 @@ that URL to the release via the releaseAssetLinkCreate GraphQL mutation.
 Usage: gitlab_upload_artifact "$upload_options"
 
   Required: tag_name (NOT release_id), filename, filepath, token
-  Optional: link_type (default "other"; also "runbook", "package", "image")
+  Optional: link_type (default "other"; also "runbook", "package", "image"),
+  given in lower case and sent to GitLab as its ReleaseAssetLinkType enum.
 DOC
 gitlab_upload_artifact() {
   __gitlab_upload_artifact__token="$(__gitlab_api__validate_token "$1")" || return 1
@@ -413,7 +425,7 @@ gitlab_upload_artifact() {
     '.tagName'     "$__gitlab_upload_artifact__tag_name" \
     '.name'        "$__gitlab_upload_artifact__filename" \
     '.url'         "$__gitlab_upload_artifact__asset_url" \
-    '.linkType'    "$__gitlab_upload_artifact__link_type"
+    '.linkType'    "$(__gitlab_api__link_type_enum "$__gitlab_upload_artifact__link_type")"
   )"
 
   __gitlab_upload_artifact__result="$(__gitlab_api__graphql "$__gitlab_upload_artifact__query" "$__gitlab_upload_artifact__variables" "$__gitlab_upload_artifact__http_opts")" || return 1
