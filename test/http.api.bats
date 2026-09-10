@@ -32,3 +32,12 @@ setup() {
   http_get "https://example.test/ok" > /dev/null
   [ -z "$(http_last_status)" ]
 }
+
+@test "http_upload: sends the method the options name, POST when they name none" {
+  curl() { printf '%s\n' "$*" >> "$BATS_TEST_TMPDIR/argv"; printf '{"ok":true}\n200'; }
+  printf 'a,b\n' > "$BATS_TEST_TMPDIR/body.csv"
+  http_upload "https://example.test/files" "$BATS_TEST_TMPDIR/body.csv" "$(@obj '.upload_mode' 'binary' '.method' 'PATCH' '.content_type' 'text/csv')" > /dev/null
+  http_upload "https://example.test/files" "$BATS_TEST_TMPDIR/body.csv" "$(@obj '.upload_mode' 'binary')" > /dev/null
+  grep -q -- '-X PATCH .*Content-Type: text/csv' "$BATS_TEST_TMPDIR/argv"
+  grep -q -- '-X POST ' "$BATS_TEST_TMPDIR/argv"
+}

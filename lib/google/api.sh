@@ -225,15 +225,31 @@ __google_api__http_opts() {
 
 : <<'DOC'
 Prints the content type request $1 goes out under: its own when it names
-one, application/json when it carries a body without naming one, nothing
-when it carries no body.
+one, application/json when it carries a body or a body file without
+naming one, nothing when it carries neither.
 DOC
 __google_api__content_type() {
   __google_api__content_type__named="$(@get "$1" '.content_type' '')"
   if @defined "$__google_api__content_type__named"; then
     printf '%s\n' "$__google_api__content_type__named"
-  elif @defined "$(@get "$1" '.body' '')"; then
+  elif @defined "$(@get "$1" '.body' '')" || @defined "$(@get "$1" '.body_file' '')"; then
     printf 'application/json\n'
+  fi
+}
+
+: <<'DOC'
+Makes one attempt at request $1 against URL $2 with http options $3: an
+upload through http_upload when the request names a body_file, otherwise
+http_request with the body in the struct. Prints the response body.
+DOC
+__google_api__send() {
+  __google_api__send__method="$(@get "$1" '.method')"
+  __google_api__send__body_file="$(@get "$1" '.body_file' '')"
+  if @defined "$__google_api__send__body_file"; then
+    __google_api__send__opts="$(@set "$3" '.upload_mode' 'binary' '.method' "$__google_api__send__method")"
+    http_upload "$2" "$__google_api__send__body_file" "$__google_api__send__opts"
+  else
+    http_request "$__google_api__send__method" "$2" "$(@get "$1" '.body' '')" "$3"
   fi
 }
 
@@ -248,7 +264,6 @@ __google_api__request() {
   __google_api__request__service="$(@get "$1" '.service')"
   __google_api__request__path="$(@get "$1" '.path')"
   __google_api__request__url="$(google_url "$__google_api__request__service" "$__google_api__request__path" "$(@get "$1" '.query' "$(@obj)")")" || return 1
-  __google_api__request__body="$(@get "$1" '.body' '')"
   __google_api__request__http_opts="$(__google_api__http_opts "$1" "$2")" || return 1
   __google_api__request__out="$(mktemp)"
   __google_api__request__err="$(mktemp)"
@@ -256,10 +271,9 @@ __google_api__request() {
   __google_api__request__attempt=1
   __google_api__request__reminted=false
   while true; do
-    if http_request \
-      "$__google_api__request__method" \
+    if __google_api__send \
+      "$1" \
       "$__google_api__request__url" \
-      "$__google_api__request__body" \
       "$__google_api__request__http_opts" \
       > "$__google_api__request__out" \
       2> "$__google_api__request__err"
@@ -297,10 +311,11 @@ __google_api__request() {
 : <<'DOC'
 Creates a request to path $3 on service $2 by method $1 with an empty query
 and no body, the struct google_request sends. A caller sets the fields it
-needs before sending: query (the URL's parameters), body, and content_type
-for a body that is not JSON.
+needs before sending: query (the URL's parameters), body, body_file for a
+body read from disk instead (an upload), and content_type for a body that
+is not JSON.
 
-    new_google_request GET drive "files/1OtM"  ->  {"method":"GET","service":"drive","path":"files/1OtM","query":{},"body":"","content_type":""}
+    new_google_request GET drive "files/1OtM"  ->  {"method":"GET","service":"drive","path":"files/1OtM","query":{},"body":"","body_file":"","content_type":""}
 DOC
 new_google_request() {
   @obj \
@@ -309,6 +324,7 @@ new_google_request() {
     '.path' "$3" \
     '.query' "$(@obj)" \
     '.body' '' \
+    '.body_file' '' \
     '.content_type' ''
 }
 
@@ -331,6 +347,33 @@ content type, is built field by field and sent here.
 DOC
 google_request() {
   __google_api__request "$1" "$2"
+}
+
+: <<'DOC'
+Downloads the bytes that request $1 addresses to path $2 as the account in
+options $3, through http_download: a file's content, or an export of a
+Google type. http_download retries on its own and reports a failure by
+status alone, since bytes carry no envelope.
+
+    google_download "$(@set "$(new_google_request GET drive "files/$id")" '.query.alt' 'media')" job_targets.csv "$opts"
+DOC
+google_download() {
+  __google_download__url="$(google_url "$(@get "$1" '.service')" "$(@get "$1" '.path')" "$(@get "$1" '.query' "$(@obj)")")" || return 1
+  __google_download__http_opts="$(__google_auth__http_opts "$3")" || return 1
+  http_download "$__google_download__url" "$2" "$__google_download__http_opts"
+}
+
+: <<'DOC'
+Uploads local file $2 as the body of request $1 as the account in options
+$3 and prints the response: the inverse of google_download, and how every
+upload sends its bytes, which never pass through a shell variable. The
+request names the upload type and the content type; this sets the body.
+
+    google_upload "$request" job_targets.csv "$opts"  ->  {"id":"1OtM…","modifiedTime":"2026-09-09T…"}
+DOC
+google_upload() {
+  __google_upload__request="$(@set "$1" '.body_file' "$2")"
+  google_request "$__google_upload__request" "$3"
 }
 
 : <<'DOC'

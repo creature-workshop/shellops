@@ -190,6 +190,18 @@ rpc_error() {
   [ "$(@get "$bare" '.retries')" = "1" ]
 }
 
+@test "google_upload: sends the local file as the request's body, the inverse of google_download" {
+  http_mock_enqueue '{"id":"1OtM","modifiedTime":"2026-09-09T17:00:00.000Z"}'
+  printf 'a,b,c\n' > "$BATS_TEST_TMPDIR/rows.csv"
+  base="$(new_google_request PATCH upload "files/1OtM")"
+  request="$(@set "$base" '.query.uploadType' 'media' '.content_type' 'text/csv')"
+  run google_upload "$request" "$BATS_TEST_TMPDIR/rows.csv" "$OPTS"
+  assert_success
+  [ "$(@get "$output" '.id')" = "1OtM" ]
+  [ "$(requests_after_token)" = "PATCH https://www.googleapis.com/upload/drive/v3/files/1OtM?uploadType=media&supportsAllDrives=true" ]
+  [ "$(cat "$(http_mock_last_upload)")" = "a,b,c" ]
+}
+
 @test "google_paginate: follows nextPageToken, joins the named array, and asks Drive for items from every shared drive" {
   http_mock_enqueue '{"files":[{"id":"a"},{"id":"b"}],"nextPageToken":"p2"}'
   http_mock_enqueue '{"files":[{"id":"c"}]}'

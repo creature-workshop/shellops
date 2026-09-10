@@ -119,8 +119,20 @@ function http_request() {
   __http_mock__dispatch "$@"
 }
 
+# An upload is logged under its method (options.method, POST by default) with
+# the file's contents as its body, and the file itself is kept so a test can
+# compare it byte for byte through http_mock_last_upload.
 function http_upload() {
-  __http_mock__dispatch "POST" "$1"
+  local method count
+  method="$(@get "${3:-}" '.method' 'POST')"
+  count="$(( $(cat "$__http_mock__ROOT/uploads" 2>/dev/null || echo 0) + 1 ))"
+  printf '%s\n' "$count" > "$__http_mock__ROOT/uploads"
+  cp "$2" "$__http_mock__ROOT/upload.$count"
+  __http_mock__dispatch "$method" "$1" "$(cat "$2")"
+}
+
+function http_mock_last_upload() {
+  printf '%s/upload.%s\n' "$__http_mock__ROOT" "$(cat "$__http_mock__ROOT/uploads")"
 }
 
 http_mock_reset

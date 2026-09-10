@@ -106,7 +106,8 @@
               "test/fingerprint.api.bats",
               "test/fingerprint-env.bats",
               "test/google.auth.bats",
-              "test/google.api.bats"
+              "test/google.api.bats",
+              "test/google.drive.bats"
             ]
           }
         },
@@ -194,7 +195,8 @@
               "test/http_mock.bats",
               "test/http.api.bats",
               "test/google.auth.bats",
-              "test/google.api.bats"
+              "test/google.api.bats",
+              "test/google.drive.bats"
             ]
           }
         },
@@ -458,7 +460,8 @@
           "tests": {
             "unit": [
               "test/google.auth.bats",
-              "test/google.api.bats"
+              "test/google.api.bats",
+              "test/google.drive.bats"
             ]
           }
         }
