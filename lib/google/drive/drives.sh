@@ -1,0 +1,156 @@
+#!/bin/sh
+# shellcheck disable=SC2119  # bare @obj is the structs empty constructor
+
+import \
+  "$SHELLOPS_DIR/lib/fingerprint/api.sh" \
+  "$SHELLOPS_DIR/lib/google/api.sh" \
+  "$SHELLOPS_DIR/lib/structs/api.sh"
+
+: <<'DOC'
+Shared drives: the ones the account can see, listed and read, and the
+business drive found by its name once a run.
+
+A shared drive owns its files, so a search narrowed to one, or a path
+walked from its root, starts from the drive's id. The business drive is
+the one the trackers live on: its name comes from the options'
+business_drive, else GOOGLE_BUSINESS_DRIVE, and the id that name resolves
+to is kept in a cache file beside the token's, so no caller carries the
+raw id and no run looks it up twice. A drive keeps its id for life, so
+the cache only misleads once a different drive takes the name, which
+drive_forget_drives answers.
+DOC
+
+fingerprint_input GOOGLE_BUSINESS_DRIVE
+
+__drive_drives__DIR="$SHELLOPS_DIR/lib/google/drive"
+
+: <<'DOC'
+Prints the file the drives found by name are kept in: GOOGLE_DRIVE_CACHE
+when set, else google-drives.json in the shellops cache directory.
+DOC
+google_drive_cache() {
+  printf '%s\n' "${GOOGLE_DRIVE_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/shellops/google-drives.json}"
+}
+
+: <<'DOC'
+Forgets every drive found by name, so the next lookup asks Google again.
+DOC
+drive_forget_drives() {
+  rm -f "$(google_drive_cache)"
+}
+
+: <<'DOC'
+Prints the drives kept in the cache, an array of {name, id}, empty when
+nothing has been kept.
+DOC
+__drive_drives__cached() {
+  __drive_drives__cached__file="$(google_drive_cache)"
+  if [ -f "$__drive_drives__cached__file" ]; then
+    cat "$__drive_drives__cached__file"
+  else
+    @arr
+  fi
+}
+
+: <<'DOC'
+Prints the cached id of the drive named $1, or nothing when none is kept.
+DOC
+__drive_drives__cached_id() {
+  __drive_drives__cached_id__matches="$(@filter "$(__drive_drives__cached)" ".name == $(@wrap "$1")")"
+  __drive_drives__cached_id__match="$(@first "$__drive_drives__cached_id__matches")"
+  if @defined "$__drive_drives__cached_id__match"; then
+    @get "$__drive_drives__cached_id__match" '.id'
+  fi
+}
+
+: <<'DOC'
+Keeps drive id $2 under name $1 in the cache, the file readable by its
+owner alone as the token's is.
+DOC
+__drive_drives__remember() {
+  __drive_drives__remember__file="$(google_drive_cache)"
+  mkdir -p "$(dirname "$__drive_drives__remember__file")"
+  __drive_drives__remember__entry="$(@obj '.name' "$1" '.id' "$2")"
+  __drive_drives__remember__kept="$(@push "$(__drive_drives__cached)" "$__drive_drives__remember__entry")"
+  (umask 077; printf '%s\n' "$__drive_drives__remember__kept" > "$__drive_drives__remember__file")
+}
+
+: <<'DOC'
+The fields mask a drive verb answers with: options $1's .fields when
+set, else the ones drive.fields names.
+DOC
+__drive_drives__fields() {
+  @get "$1" '.fields' "$(google_fields "$__drive_drives__DIR/drive.fields")"
+}
+
+: <<'DOC'
+Prints the shared drives the account can see as the account in options
+$1, every page joined into one array.
+
+    drive_list_drives "$opts"  ->  [{"id":"0ADTr…","name":"kernelle-soft"}]
+DOC
+drive_list_drives() {
+  __drive_list_drives__fields="$(__drive_drives__fields "$1")"
+  google_paginate drive drives "$(@obj '.fields' "$__drive_list_drives__fields")" drives "$1"
+}
+
+: <<'DOC'
+Prints shared drive $1 as the account in options $2.
+
+    drive_get_drive 0ADTr "$opts"  ->  {"id":"0ADTr…","name":"kernelle-soft"}
+DOC
+drive_get_drive() {
+  __drive_get_drive__fields="$(__drive_drives__fields "$2")"
+  google_get drive "drives/$1" "$(@obj '.fields' "$__drive_get_drive__fields")" "$2"
+}
+
+: <<'DOC'
+Prints the name of the business drive the options $1 name, else the one
+GOOGLE_BUSINESS_DRIVE names, or fails when neither does.
+DOC
+__drive_drives__business_name() {
+  __drive_drives__business_name__name="$(@get "$1" '.business_drive' "${GOOGLE_BUSINESS_DRIVE:-}")"
+  if ! @defined "$__drive_drives__business_name__name"; then
+    error "GOOGLE_BUSINESS_DRIVE is not set: it names the business shared drive"
+    return 1
+  fi
+  printf '%s\n' "$__drive_drives__business_name__name"
+}
+
+: <<'DOC'
+Prints the id of the one shared drive named $1 as the account in options
+$2, or fails naming it when none or several carry the name.
+DOC
+__drive_drives__id_named() {
+  __drive_drives__id_named__drives="$(drive_list_drives "$2")" || return 1
+  __drive_drives__id_named__matches="$(@filter "$__drive_drives__id_named__drives" ".name == $(@wrap "$1")")"
+  __drive_drives__id_named__count="$(@len "$__drive_drives__id_named__matches")"
+  if [ "$__drive_drives__id_named__count" -eq 0 ]; then
+    error "drive: no shared drive named '$1'"
+    return 1
+  fi
+  if [ "$__drive_drives__id_named__count" -gt 1 ]; then
+    error "drive: $__drive_drives__id_named__count shared drives are named '$1'; expected one"
+    return 1
+  fi
+  __drive_drives__id_named__drive="$(@first "$__drive_drives__id_named__matches")"
+  @get "$__drive_drives__id_named__drive" '.id'
+}
+
+: <<'DOC'
+Prints the id of the business drive as the account in options $1, found
+by name the first time and read from the cache after.
+
+    drive_business_drive "$opts"  ->  0ADTr0e9bzGxtUk9PVA
+DOC
+drive_business_drive() {
+  __drive_business_drive__name="$(__drive_drives__business_name "$1")" || return 1
+  __drive_business_drive__cached="$(__drive_drives__cached_id "$__drive_business_drive__name")"
+  if @defined "$__drive_business_drive__cached"; then
+    printf '%s\n' "$__drive_business_drive__cached"
+    return 0
+  fi
+  __drive_business_drive__id="$(__drive_drives__id_named "$__drive_business_drive__name" "$1")" || return 1
+  __drive_drives__remember "$__drive_business_drive__name" "$__drive_business_drive__id"
+  printf '%s\n' "$__drive_business_drive__id"
+}
