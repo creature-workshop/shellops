@@ -151,7 +151,8 @@ http_delete() {
 }
 
 :<<'DOC'
-Uploads a file via POST. Supports two modes via options.upload_mode:
+Uploads a file, via POST unless options.method names another verb. Supports
+two modes via options.upload_mode:
 
   "form"   (default) — multipart form upload (-F). Field name controlled
            by options.form_field (default "file").
@@ -173,10 +174,11 @@ http_upload() {
   __http_upload__auth="$(@get "$__http_upload__options" '.auth' '')"
   __http_upload__accept="$(@get "$__http_upload__options" '.accept' 'application/json')"
   __http_upload__upload_mode="$(@get "$__http_upload__options" '.upload_mode' 'form')"
+  __http_upload__method="$(@get "$__http_upload__options" '.method' 'POST')"
 
   # The curl argv is built in the positional parameters (POSIX sh has no
   # arrays): reset them with set -- and append per option.
-  set -- -s -w '\n%{http_code}' -X POST -H "Accept: $__http_upload__accept"
+  set -- -s -w '\n%{http_code}' -X "$__http_upload__method" -H "Accept: $__http_upload__accept"
 
   if [ -n "$__http_upload__auth" ]; then
     set -- "$@" -H "Authorization: $__http_upload__auth"
@@ -197,8 +199,8 @@ http_upload() {
       ;;
   esac
 
-  if ! __http_api__with_retry "$__http_upload__options" __http_api__request_attempt "POST" "$__http_upload__url" "$@"; then
-    error "HTTP POST $__http_upload__url failed after retries$(__http_api__format_failure_detail)"
+  if ! __http_api__with_retry "$__http_upload__options" __http_api__request_attempt "$__http_upload__method" "$__http_upload__url" "$@"; then
+    error "HTTP $__http_upload__method $__http_upload__url failed after retries$(__http_api__format_failure_detail)"
     return 1
   fi
 }

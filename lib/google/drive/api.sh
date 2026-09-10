@@ -1,0 +1,200 @@
+#!/bin/sh
+# shellcheck disable=SC2119  # bare @obj is the structs empty constructor
+
+import \
+  "$SHELLOPS_DIR/lib/google/api.sh" \
+  "$SHELLOPS_DIR/lib/structs/api.sh"
+
+: <<'DOC'
+Drive files: create, read, update in place, update metadata, trash.
+
+A file keeps its id and URL through drive_update_file_content, so a tracker
+edited from a shell keeps every comment thread and every link that points
+at it. Metadata is Google's File resource as a struct (name, parents,
+mimeType, description, trashed): a caller passes the fields it sets and
+reads the fields it asks for. Uploads go as multipart or media bodies of
+5 MB or less, the ceiling Google puts on a single request.
+
+There is no permanent delete, on purpose. The service account is a Content
+manager on the shared drive, a role Google refuses that call, so an agent
+can only trash and a human Manager empties the trash. Promoting the
+account is a separate decision with its own caution; until then the verb
+stays absent rather than aliased to trash under a name that lies.
+DOC
+
+__drive_api__DIR="$SHELLOPS_DIR/lib/google/drive"
+__drive_api__BOUNDARY="shellops_google_drive_multipart"
+
+DRIVE_FILE_FIELDS="id,name,mimeType,modifiedTime,webViewLink"
+# shellcheck disable=SC2034  # the mimeType a caller converts an upload to
+DRIVE_SPREADSHEET_MIME="application/vnd.google-apps.spreadsheet"
+
+: <<'DOC'
+The content types Drive is told for a local file, by extension; anything
+else uploads as application/octet-stream.
+DOC
+__drive_api__content_types() {
+  @obj \
+    '.csv' 'text/csv' \
+    '.tsv' 'text/tab-separated-values' \
+    '.json' 'application/json' \
+    '.txt' 'text/plain' \
+    '.md' 'text/markdown' \
+    '.html' 'text/html' \
+    '.pdf' 'application/pdf' \
+    '.png' 'image/png' \
+    '.jpg' 'image/jpeg' \
+    '.jpeg' 'image/jpeg' \
+    '.xlsx' 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' \
+    '.docx' 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+}
+
+: <<'DOC'
+Prints the content type Drive is told for local file $1, from its
+extension.
+
+    drive_content_type job_targets.csv  ->  text/csv
+DOC
+drive_content_type() {
+  __drive_content_type__name="$(basename "$1")"
+  __drive_content_type__extension="${__drive_content_type__name##*.}"
+  if [ "$__drive_content_type__extension" = "$__drive_content_type__name" ]; then
+    printf 'application/octet-stream\n'
+    return 0
+  fi
+  __drive_content_type__key="$(printf '%s' "$__drive_content_type__extension" | tr '[:upper:]' '[:lower:]')"
+  @get "$(__drive_api__content_types)" ".$__drive_content_type__key" 'application/octet-stream'
+}
+
+: <<'DOC'
+Writes the multipart/related body Drive reads for a create: metadata $1 as
+JSON, then the bytes of file $2 typed as $3, each part behind the boundary.
+Prints the path of the temp file holding it; the caller removes it.
+DOC
+__drive_api__multipart() {
+  __drive_api__multipart__file="$(mktemp)"
+  {
+    printf -- '--%s\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n%s\r\n' "$__drive_api__BOUNDARY" "$(@compact "$1")"
+    printf -- '--%s\r\nContent-Type: %s\r\n\r\n' "$__drive_api__BOUNDARY" "$3"
+    cat "$2"
+    printf '\r\n--%s--\r\n' "$__drive_api__BOUNDARY"
+  } > "$__drive_api__multipart__file"
+  printf '%s\n' "$__drive_api__multipart__file"
+}
+
+: <<'DOC'
+The fields mask a call answers with: options $1's .fields when set, else
+DRIVE_FILE_FIELDS.
+DOC
+__drive_api__fields() {
+  @get "$1" '.fields' "$DRIVE_FILE_FIELDS"
+}
+
+: <<'DOC'
+Uploads local file $1 as a new Drive file described by metadata $2 (name,
+parents, and mimeType to convert into a Google type) as the account in
+options $3, and prints the file. A name absent from the metadata is the
+local file's.
+
+    drive_create_file job_targets.csv "$(@obj '.parents' "$(@arr "$folder")" '.mimeType' "$DRIVE_SPREADSHEET_MIME")" "$opts"  ->  {"id":"1OtM…","name":"job_targets.csv","mimeType":"application/vnd.google-apps.spreadsheet",…}
+DOC
+drive_create_file() {
+  __drive_create_file__metadata="$2"
+  if ! @defined "$(@get "$__drive_create_file__metadata" '.name' '')"; then
+    __drive_create_file__metadata="$(@set "$__drive_create_file__metadata" '.name' "$(basename "$1")")"
+  fi
+  __drive_create_file__body="$(__drive_api__multipart "$__drive_create_file__metadata" "$1" "$(drive_content_type "$1")")"
+  __drive_create_file__request="$(@set "$(new_google_request POST upload files)" \
+    '.query.uploadType' 'multipart' \
+    '.query.fields' "$(__drive_api__fields "$3")" \
+    '.content_type' "multipart/related; boundary=$__drive_api__BOUNDARY"
+  )"
+  __drive_create_file__status=0
+  google_upload "$__drive_create_file__request" "$__drive_create_file__body" "$3" || __drive_create_file__status=$?
+  rm -f "$__drive_create_file__body"
+  return "$__drive_create_file__status"
+}
+
+: <<'DOC'
+Prints the metadata of file $1 as the account in options $2, the fields
+the options ask for.
+
+    drive_get_file 1OtM "$opts"  ->  {"id":"1OtM…","name":"Job Targets (BIZ-29)","mimeType":"application/vnd.google-apps.spreadsheet",…}
+DOC
+drive_get_file() {
+  google_get drive "files/$1" "$(@obj '.fields' "$(__drive_api__fields "$2")")" "$2"
+}
+
+: <<'DOC'
+Downloads the bytes of file $1 to path $2 as the account in options $3.
+Only a file with content downloads; a Google type is exported instead.
+DOC
+drive_download_file() {
+  google_download "$(@set "$(new_google_request GET drive "files/$1")" '.query.alt' 'media')" "$2" "$3"
+}
+
+: <<'DOC'
+Exports Google-type file $1 as $2 (text/csv, application/pdf, or the xlsx
+type) to path $3 as the account in options $4. Google caps an export at
+10 MB.
+
+    drive_export_file 1OtM text/csv job_targets.csv "$opts"
+DOC
+drive_export_file() {
+  google_download "$(@set "$(new_google_request GET drive "files/$1/export")" '.query.mimeType' "$2")" "$3" "$4"
+}
+
+: <<'DOC'
+Replaces the content of file $1 with local file $2 as the account in
+options $3, keeping the id and the URL, and prints the file. A CSV sent to
+a Sheet replaces its first tab.
+
+    drive_update_file_content 1OtM job_targets.csv "$opts"  ->  {"id":"1OtM…","modifiedTime":"2026-09-09T…","webViewLink":"https://docs.google.com/…",…}
+DOC
+drive_update_file_content() {
+  __drive_update_file_content__request="$(@set "$(new_google_request PATCH upload "files/$1")" \
+    '.query.uploadType' 'media' \
+    '.query.fields' "$(__drive_api__fields "$3")" \
+    '.content_type' "$(drive_content_type "$2")"
+  )"
+  google_upload "$__drive_update_file_content__request" "$2" "$3"
+}
+
+: <<'DOC'
+Updates the metadata of file $1 from patch $2 as the account in options $3
+and prints the file. A patch is the File resource's writable fields (name,
+description, mimeType, trashed) plus addParents and removeParents, which
+move the file and travel as parameters rather than in the body.
+
+    drive_update_file 1OtM "$(@obj '.name' 'Job Targets (BIZ-29)' '.addParents' "$folder" '.removeParents' "$old")" "$opts"
+DOC
+drive_update_file() {
+  __drive_update_file__query="$(@obj '.fields' "$(__drive_api__fields "$3")")"
+  __drive_update_file__query="$(__drive_api__lift_parents "$__drive_update_file__query" "$2" addParents)"
+  __drive_update_file__query="$(__drive_api__lift_parents "$__drive_update_file__query" "$2" removeParents)"
+  __drive_update_file__body="$(@jq "$__drive_api__DIR/without_parents.jq" "$2")"
+  google_patch drive "files/$1" "$__drive_update_file__body" "$__drive_update_file__query" "$3"
+}
+
+: <<'DOC'
+Prints query $1 with the parents key $3 of patch $2 copied in when the
+patch sets it, since Drive reads addParents and removeParents as
+parameters.
+DOC
+__drive_api__lift_parents() {
+  __drive_api__lift_parents__value="$(@get "$2" ".$3" '')"
+  if @defined "$__drive_api__lift_parents__value"; then
+    @set "$1" ".$3" "$__drive_api__lift_parents__value"
+  else
+    printf '%s\n' "$1"
+  fi
+}
+
+: <<'DOC'
+Moves file $1 to the trash as the account in options $2, where anyone
+with access can restore it for thirty days; the one removal an agent
+makes.
+DOC
+drive_trash_file() {
+  drive_update_file "$1" "$(@obj '.trashed' true)" "$2"
+}
