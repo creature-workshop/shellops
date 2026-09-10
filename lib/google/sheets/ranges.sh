@@ -3,6 +3,7 @@
 
 import \
   "$SHELLOPS_DIR/lib/google/api.sh" \
+  "$SHELLOPS_DIR/lib/google/sheets/api.sh" \
   "$SHELLOPS_DIR/lib/http/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
@@ -28,7 +29,8 @@ from a row down (B2:C), a row from a column across (B2:2), one cell, R1C1
 order and either case. Google refuses an open end with nothing after the
 colon (A2:), a union (A1:B2,C3), and a tab it cannot find. A range names
 its tab in quotes, and sheets_a1 builds one so a caller never hand-quotes
-a title with a space in it.
+a title with a space in it; sheets_grid_range reads one back into the
+tab's id and the indexes a structural request takes.
 DOC
 
 __sheets_ranges__DIR="$SHELLOPS_DIR/lib/google/sheets"
@@ -48,6 +50,64 @@ sheets_a1() {
   else
     printf "'%s'\n" "$__sheets_a1__title"
   fi
+}
+
+: <<'DOC'
+Prints the title of the tab A1 range $1 names, its quotes and doubled
+apostrophes undone; empty when the range names no tab.
+
+    __sheets_ranges__title "'Q3 ''26'!A1:B2"  ->  Q3 '26
+DOC
+__sheets_ranges__title() {
+  case "$1" in
+    *!*) __sheets_ranges__title__tab="${1%!*}" ;;
+    *)   __sheets_ranges__title__tab="$1" ;;
+  esac
+  case "$__sheets_ranges__title__tab" in
+    "'"*"'")
+      __sheets_ranges__title__tab="${__sheets_ranges__title__tab#\'}"
+      __sheets_ranges__title__tab="${__sheets_ranges__title__tab%\'}"
+      printf '%s\n' "$__sheets_ranges__title__tab" | sed "s/''/'/g"
+      ;;
+    *)
+      printf '%s\n' "$__sheets_ranges__title__tab"
+      ;;
+  esac
+}
+
+: <<'DOC'
+Prints the cells of A1 range $1, the part after the tab's name; empty
+when the range is the tab alone.
+
+    __sheets_ranges__cells "'Roles'!A2:B200"  ->  A2:B200
+DOC
+__sheets_ranges__cells() {
+  case "$1" in
+    *!*) printf '%s\n' "${1#*!}" ;;
+    *)   printf '\n' ;;
+  esac
+}
+
+: <<'DOC'
+Prints the grid range Google addresses for A1 range $2 in spreadsheet $1
+as the account in options $3: the tab's id, and its rows and columns as
+indexes from 0 with ends exclusive, each side left out where the range
+is open that way. The range must name its tab.
+
+    sheets_grid_range 1OtM "'Roles'!A2:B200" "$opts"  ->  {"sheetId":7,"startRowIndex":1,"endRowIndex":200,"startColumnIndex":0,"endColumnIndex":2}
+    sheets_grid_range 1OtM "'Roles'" "$opts"          ->  {"sheetId":7}
+DOC
+sheets_grid_range() {
+  __sheets_grid_range__title="$(__sheets_ranges__title "$2")"
+  __sheets_grid_range__id="$(sheets_tab_id "$1" "$__sheets_grid_range__title" "$3")" || return 1
+  __sheets_grid_range__cells="$(__sheets_ranges__cells "$2")"
+  __sheets_grid_range__grid="$(@obj '.sheetId' "$__sheets_grid_range__id")"
+  if ! @defined "$__sheets_grid_range__cells"; then
+    printf '%s\n' "$__sheets_grid_range__grid"
+    return 0
+  fi
+  __sheets_grid_range__indexes="$(printf '%s\n' "$__sheets_grid_range__cells" | awk -f "$__sheets_ranges__DIR/grid.awk")"
+  @merge "$__sheets_grid_range__grid" "$__sheets_grid_range__indexes"
 }
 
 : <<'DOC'

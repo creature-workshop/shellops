@@ -117,7 +117,8 @@
               "test/google.sheets.bats",
               "test/google.sheets.ranges.bats",
               "test/google.sheets.csv.bats",
-              "test/google.sheets.dimensions.bats"
+              "test/google.sheets.dimensions.bats",
+              "test/google.sheets.validation.bats"
             ]
           }
         },
@@ -216,7 +217,8 @@
               "test/google.sheets.bats",
               "test/google.sheets.ranges.bats",
               "test/google.sheets.csv.bats",
-              "test/google.sheets.dimensions.bats"
+              "test/google.sheets.dimensions.bats",
+              "test/google.sheets.validation.bats"
             ]
           }
         },
@@ -520,6 +522,7 @@
               "test/google.sheets.ranges.bats",
               "test/google.sheets.csv.bats",
               "test/google.sheets.dimensions.bats",
+              "test/google.sheets.validation.bats",
               "test/google-cli.bats"
             ]
           }

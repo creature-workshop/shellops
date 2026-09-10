@@ -1,0 +1,109 @@
+#!/bin/sh
+# shellcheck disable=SC2119  # bare @obj is the structs empty constructor
+
+import \
+  "$SHELLOPS_DIR/lib/google/sheets/api.sh" \
+  "$SHELLOPS_DIR/lib/google/sheets/ranges.sh" \
+  "$SHELLOPS_DIR/lib/structs/api.sh"
+
+: <<'DOC'
+Sheets data validation: what the cells of a range accept, and the
+checkbox that is how a boolean column looks.
+
+A rule is Google's DataValidationRule: a condition, whether it is strict
+(a value outside it refused rather than flagged), and whether the cell
+shows the rule as a control. A checkbox is the boolean condition on a
+column of TRUE and FALSE; a dropdown is a list the cell offers; the
+general verb takes any rule the caller builds, and clearing removes
+whatever rule the range carries. Each is one request through
+sheets_update over the grid range the A1 range names.
+DOC
+
+: <<'DOC'
+Sends the setDataValidation request for A1 range $2 in spreadsheet $1
+carrying rule $3, or no rule when $3 is empty, as the account in options
+$4.
+DOC
+__sheets_validation__set() {
+  __sheets_validation__set__grid="$(sheets_grid_range "$1" "$2" "$4")" || return 1
+  __sheets_validation__set__request="$(@obj '.setDataValidation.range' "$__sheets_validation__set__grid")"
+  if @defined "$3"; then
+    __sheets_validation__set__request="$(@set "$__sheets_validation__set__request" '.setDataValidation.rule' "$3")"
+  fi
+  sheets_update "$1" "$__sheets_validation__set__request" "$4" > /dev/null
+}
+
+: <<'DOC'
+Sets rule $3, a DataValidationRule struct, on A1 range $2 in spreadsheet
+$1 as the account in options $4: the general case, for a number range, a
+date, or a custom formula. A condition's values are strings to Google,
+so a number among them is wrapped, as the example does.
+
+    sheets_set_validation 1OtM "'Roles'!I2:I200" "$(@obj '.condition.type' NUMBER_GREATER '.condition.values' "$(@arr "$(@obj '.userEnteredValue' "$(@wrap 0)")")" '.strict' true)" "$opts"
+DOC
+sheets_set_validation() {
+  __sheets_validation__set "$1" "$2" "$3" "$4"
+}
+
+: <<'DOC'
+Turns A1 range $2 in spreadsheet $1 into checkboxes as the account in
+options $3: a boolean rule, strict, shown as the control, so a column of
+TRUE and FALSE reads as ticks.
+
+    sheets_set_checkbox 1OtM "'Roles'!Q2:R200" "$opts"
+DOC
+sheets_set_checkbox() {
+  __sheets_set_checkbox__rule="$(@obj \
+    '.condition.type' BOOLEAN \
+    '.strict' true \
+    '.showCustomUi' true
+  )"
+  __sheets_validation__set "$1" "$2" "$__sheets_set_checkbox__rule" "$3"
+}
+
+: <<'DOC'
+Prints the list condition's values for choices $1, an array of strings,
+each as Google's ConditionValue.
+DOC
+__sheets_validation__choices() {
+  @map __sheets_validation__choice "$1"
+}
+
+: <<'DOC'
+Prints choice $1 as a ConditionValue, its text kept as text even when it
+looks like a number, since Google reads the value as a string.
+DOC
+__sheets_validation__choice() {
+  __sheets_validation__choice__text="$(@unwrap "$1")"
+  __sheets_validation__choice__value="$(@wrap "$__sheets_validation__choice__text")"
+  @obj '.userEnteredValue' "$__sheets_validation__choice__value"
+}
+
+: <<'DOC'
+Offers choices $3, an array of strings, as a dropdown on A1 range $2 in
+spreadsheet $1 as the account in options $4: strict, so any other value
+is refused, unless the options set strict false, in which case it is
+flagged.
+
+    sheets_set_dropdown 1OtM "'Roles'!W2:W200" "$(@arr 'Not started' Applied Screen Interviewing Offer Closed)" "$opts"
+DOC
+sheets_set_dropdown() {
+  __sheets_set_dropdown__strict="$(@get "$4" '.strict' true)"
+  __sheets_set_dropdown__rule="$(@obj \
+    '.condition.type' ONE_OF_LIST \
+    '.condition.values' "$(__sheets_validation__choices "$3")" \
+    '.strict' "$__sheets_set_dropdown__strict" \
+    '.showCustomUi' true
+  )"
+  __sheets_validation__set "$1" "$2" "$__sheets_set_dropdown__rule" "$4"
+}
+
+: <<'DOC'
+Removes whatever rule A1 range $2 in spreadsheet $1 carries as the
+account in options $3, the inverse of every set here.
+
+    sheets_clear_validation 1OtM "'Roles'!Q2:R200" "$opts"
+DOC
+sheets_clear_validation() {
+  __sheets_validation__set "$1" "$2" "" "$3"
+}
