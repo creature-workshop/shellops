@@ -94,11 +94,9 @@ requests_after_token() {
   run ! command -v drive_delete_file
 }
 
-@test "drive_download_file and drive_export_file: bytes through http_download, alt=media or an export by MIME type, with the bearer" {
+@test "drive_download_file: bytes through http_download, alt=media, with the bearer" {
   http_download() { printf '%s\n%s\n' "$1" "$(@get "$3" '.auth')" > "$2"; }
   drive_download_file 1OtM "$BATS_TEST_TMPDIR/bytes" "$OPTS"
-  drive_export_file 1OtM text/csv "$BATS_TEST_TMPDIR/export.csv" "$OPTS"
   [ "$(sed -n 1p "$BATS_TEST_TMPDIR/bytes")" = "https://www.googleapis.com/drive/v3/files/1OtM?alt=media&supportsAllDrives=true" ]
   [ "$(sed -n 2p "$BATS_TEST_TMPDIR/bytes")" = "Bearer ya29.test" ]
-  [ "$(sed -n 1p "$BATS_TEST_TMPDIR/export.csv")" = "https://www.googleapis.com/drive/v3/files/1OtM/export?mimeType=text%2Fcsv&supportsAllDrives=true" ]
 }

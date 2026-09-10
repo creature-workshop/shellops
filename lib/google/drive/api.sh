@@ -142,19 +142,6 @@ drive_download_file() {
 }
 
 : <<'DOC'
-Exports Google-type file $1 as $2 (text/csv, application/pdf, or the xlsx
-type) to path $3 as the account in options $4. Google caps an export at
-10 MB.
-
-    drive_export_file 1OtM text/csv job_targets.csv "$opts"
-DOC
-drive_export_file() {
-  __drive_export_file__request="$(new_google_request GET drive "files/$1/export")"
-  __drive_export_file__request="$(@set "$__drive_export_file__request" '.query.mimeType' "$2")"
-  google_download "$__drive_export_file__request" "$3" "$4"
-}
-
-: <<'DOC'
 Replaces the content of file $1 with local file $2 as the account in
 options $3, keeping the id and the URL, and prints the file. A CSV sent to
 a Sheet replaces its first tab.
