@@ -15,5 +15,11 @@
   },
   "blizz": {
     "triage": true
+  },
+  "ecosystems": {
+    "cargo": {
+      "path": "engine/Cargo.toml",
+      "workspace": true
+    }
   }
 }

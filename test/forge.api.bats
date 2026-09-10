@@ -458,3 +458,11 @@ EOF
   assert_line --index 1 "admin"
   assert_equal "${#lines[@]}" 2
 }
+
+@test "forge_review_ref: spells a review the way each forge writes it" {
+  run on_forge gitlab 'forge_review_ref 12'
+  assert_output "!12"
+
+  run on_forge forgejo 'forge_review_ref 12'
+  assert_output "#12"
+}

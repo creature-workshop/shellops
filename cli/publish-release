@@ -45,7 +45,12 @@ main() {
   parse_args "$@"
   require_token
 
-  __main__tag="v$(manifest_get latest)"
+  __main__latest="$(manifest_get latest)"
+  __main__tag="$(tag_for_version "$__main__latest")"
+  if [ -z "$__main__tag" ]; then
+    error "no tag records manifest.json's latest version ($__main__latest); tried $__main__latest and v$__main__latest"
+    exit 1
+  fi
   __main__version="$(parse_version "$__main__tag")"
 
   __main__prerelease=false

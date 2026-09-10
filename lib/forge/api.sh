@@ -204,6 +204,7 @@ forge_pushed_range()         { "${__forge_api__BACKEND}_pushed_range" "$@"; }
 forge_request_review()       { "${__forge_api__BACKEND}_request_review" "$@"; }
 forge_reviews_awaiting_author() { "${__forge_api__BACKEND}_reviews_awaiting_author" "$@"; }
 forge_mention()              { "${__forge_api__BACKEND}_mention" "$@"; }
+forge_review_ref()           { "${__forge_api__BACKEND}_review_ref" "$@"; }
 
 :<<'DOC'
 Prints a code review's title and body, one per line.

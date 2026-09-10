@@ -6,6 +6,11 @@
     - .shellops
     - .rules--main-build
   stage: publishing
+  # One release at a time per project, and never yanked mid-push: the
+  # commit-plus-tag push is atomic, this only keeps two pipelines from doing
+  # the same work.
+  resource_group: release
+  interruptible: false
   variables:
     GIT_DEPTH: "0"
     GIT_STRATEGY: clone
