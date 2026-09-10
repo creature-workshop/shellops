@@ -32,7 +32,7 @@ helper() {
 FIX
 )"
 
-  run banner_lint_no_banner_comment "$__f"
+  run banner_lint_no_banner_comment "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "sectioned.sh:5:"
   assert_output --partial "sectioned.sh:7:"
@@ -48,7 +48,7 @@ read_labels() {
 FIX
 )"
 
-  run banner_lint_no_banner_comment "$__f"
+  run banner_lint_no_banner_comment "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "boxed.sh:1:"
 }
@@ -64,7 +64,7 @@ helper() {
 FIX
 )"
 
-  run banner_lint_no_banner_comment "$__f"
+  run banner_lint_no_banner_comment "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "hashes.sh:1:"
   assert_output --partial "hashes.sh:3:"
@@ -81,7 +81,7 @@ FIX
 FIX
 )"
 
-  run banner_lint_no_banner_comment "$__f"
+  run banner_lint_no_banner_comment "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "prog.awk:1:"
 }
@@ -97,7 +97,7 @@ FIX
 FIX
 )"
 
-  run banner_lint_no_banner_comment "$__f"
+  run banner_lint_no_banner_comment "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "suite.bats:1:"
 }
@@ -114,7 +114,7 @@ say() {
 FIX
 )"
 
-  run banner_lint_no_banner_comment "$__f"
+  run banner_lint_no_banner_comment "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -127,7 +127,7 @@ rule() {
 FIX
 )"
 
-  run banner_lint_no_banner_comment "$__f"
+  run banner_lint_no_banner_comment "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -148,7 +148,7 @@ main() {
 FIX
 )"
 
-  run banner_lint_no_banner_comment "$__f"
+  run banner_lint_no_banner_comment "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -162,7 +162,7 @@ frame_top() {
 FIX
 )"
 
-  run banner_lint_no_banner_comment "$__f"
+  run banner_lint_no_banner_comment "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -179,7 +179,7 @@ frame() {
 FIX
 )"
 
-  run banner_lint_no_banner_comment "$__f"
+  run banner_lint_no_banner_comment "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -197,7 +197,7 @@ frame() {
 FIX
 )"
 
-  run banner_lint_no_banner_comment "$__f"
+  run banner_lint_no_banner_comment "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "marked_too_far.sh:5:"
 }
@@ -220,7 +220,7 @@ helper() {
 FIX
 )"
 
-  run banner_lint_no_banner_comment "$__f"
+  run banner_lint_no_banner_comment "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "marked_run_too_far.sh:9:"
   assert_output --partial "floating comment"
@@ -240,7 +240,7 @@ helper() {
 FIX
 )"
 
-  run banner_lint_no_banner_comment "$__f"
+  run banner_lint_no_banner_comment "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "floating.sh:5:"
   assert_output --partial "floating comment"
@@ -262,7 +262,7 @@ FIX
     | fixture labeled.bats
   )"
 
-  run banner_lint_no_banner_comment "$__f"
+  run banner_lint_no_banner_comment "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "labeled.bats:5:"
 }
@@ -281,7 +281,7 @@ helper() {
 FIX
 )"
 
-  run banner_lint_no_banner_comment "$__f"
+  run banner_lint_no_banner_comment "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "stealth.sh:5:"
   assert_output --partial "floating comment"
@@ -298,7 +298,7 @@ rm -f ./scratch
 FIX
 )"
 
-  run banner_lint_no_banner_comment "$__f"
+  run banner_lint_no_banner_comment "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "script.sh:4:"
   assert_output --partial "floating comment"
@@ -314,7 +314,7 @@ say() {
 FIX
 )"
 
-  run banner_lint_no_banner_comment "$__f"
+  run banner_lint_no_banner_comment "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "trailing.sh:5:"
 }
@@ -332,7 +332,7 @@ helper() {
 FIX
 )"
 
-  run banner_lint_no_banner_comment "$__f"
+  run banner_lint_no_banner_comment "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -354,7 +354,7 @@ say() {
 FIX
 )"
 
-  run banner_lint_no_banner_comment "$__f"
+  run banner_lint_no_banner_comment "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -376,7 +376,7 @@ function emit(line) {
 FIX
 )"
 
-  run banner_lint_no_banner_comment "$__f"
+  run banner_lint_no_banner_comment "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "labeled.awk:8:"
   refute_output --partial "labeled.awk:1:"
@@ -394,7 +394,7 @@ def note_id: .id;
 FIX
 )"
 
-  run banner_lint_no_banner_comment "$__f"
+  run banner_lint_no_banner_comment "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "labeled.jq:5:"
   refute_output --partial "labeled.jq:1:"
@@ -415,7 +415,7 @@ helper() {
 FIX
 )"
 
-  run banner_lint_no_banner_comment "$__f"
+  run banner_lint_no_banner_comment "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -435,12 +435,12 @@ FIX
     | fixture directives.bats
   )"
 
-  run banner_lint_no_banner_comment "$__f"
+  run banner_lint_no_banner_comment "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
 
-@test "cli: flags an extensionless shebang file under a cli/ tree" {
+@test "cli: flags an extensionless shebang file, wherever it sits" {
   __f="$(fixture cli/publish <<'FIX'
 #!/usr/bin/env bash
 # ==========================================================================
@@ -457,13 +457,12 @@ FIX
   assert_output --partial "cli/publish:2:"
 }
 
-@test "cli: skips an extensionless file outside the entrypoint trees" {
+@test "cli: skips an extensionless file with no shell shebang" {
   __f="$(fixture bin/publish <<'FIX'
-#!/usr/bin/env bash
+#!/usr/bin/env python3
 # ==========================================================================
-main() {
-  printf 'published\n'
-}
+def main():
+    print("published")
 FIX
 )"
 

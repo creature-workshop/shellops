@@ -1,0 +1,152 @@
+#!/bin/sh
+
+import \
+  "$SHELLOPS_DIR/lib/args/api.sh" \
+  "$SHELLOPS_DIR/lib/git/api.sh" \
+  "$SHELLOPS_DIR/lib/lint/classify.sh" \
+  "$SHELLOPS_DIR/lib/lint/config.sh"
+
+: <<'DOC'
+Which files a lint run looks at.
+
+A run builds one listing up front: one line per file, with its language,
+scope and path (see classify.sh). Each check then takes the lines whose
+language and scope it reads. Building the listing once means every file is
+classified once, and every check agrees on what each file is.
+
+With no files named, the listing is the git index under PROJ. The index rather
+than a directory walk, because an ignored checkout inside the tree -- a
+worktree, a vendored copy, a coverage run -- is not this repository's code,
+and findings against it are findings nobody here can fix. With files named,
+each is listed as given, tracked or not. lint.json's `exclude` directories
+apply to files under PROJ and never to a file named from outside it.
+DOC
+
+__lint_discovery__NL="
+"
+__lint_discovery__TAB="$(printf '\t')"
+
+: <<'DOC'
+Prints lint.json's exclude directories, one per line.
+DOC
+__lint_discovery__exclude_lines() {
+  @join "$(lint_config_excludes "$1")" "$__lint_discovery__NL"
+}
+
+: <<'DOC'
+Prints lint.json's test tree names, one per line.
+DOC
+__lint_discovery__test_tree_lines() {
+  @join "$(lint_config_test_trees "$1")" "$__lint_discovery__NL"
+}
+
+: <<'DOC'
+Prints the listing of every tracked shell, awk and jq file under PROJ, as
+absolute paths, leaving out <config>'s exclude directories.
+
+Usage: lint_discover_tracked <config>
+DOC
+lint_discover_tracked() {
+  git_tracked_files "$PROJ" \
+    | __lint_discovery__classify_tracked \
+      "$(__lint_discovery__exclude_lines "$1")" \
+      "$(__lint_discovery__test_tree_lines "$1")"
+}
+
+: <<'DOC'
+Reads PROJ-relative paths on stdin. Prints the listing line of each that
+exists, is a shell, awk or jq file, and is not under one of the <excludes>.
+Files under one of the test <trees> are scope tests. Both lists are one name
+per line.
+DOC
+__lint_discovery__classify_tracked() {
+  while IFS= read -r __lint_discovery__classify_tracked__rel; do
+    @defined "$__lint_discovery__classify_tracked__rel" || continue
+    if @is_true "$(args_call_with_lines lint_rel_is_excluded "$1" "$__lint_discovery__classify_tracked__rel")"; then
+      continue
+    fi
+    [ -f "$PROJ/$__lint_discovery__classify_tracked__rel" ] || continue
+    lint_classify "$PROJ/$__lint_discovery__classify_tracked__rel" "$2"
+  done
+}
+
+: <<'DOC'
+Prints the listing of the named <paths>, given one per line: each that exists
+and is a shell, awk or jq file, as named. <config>'s exclude directories apply
+to a path under PROJ; a path from outside PROJ is the caller's to choose.
+
+Usage: lint_select_named <config> <paths>
+DOC
+lint_select_named() {
+  printf '%s\n' "$2" \
+    | __lint_discovery__classify_named \
+      "$(__lint_discovery__exclude_lines "$1")" \
+      "$(__lint_discovery__test_tree_lines "$1")"
+}
+
+: <<'DOC'
+Reads paths on stdin. Prints the listing line of each that exists, is a
+shell, awk or jq file, and -- when under PROJ -- is not under one of the
+<excludes>. Files under one of the test <trees> are scope tests. Both lists
+are one name per line.
+DOC
+__lint_discovery__classify_named() {
+  while IFS= read -r __lint_discovery__classify_named__path; do
+    @defined "$__lint_discovery__classify_named__path" || continue
+    [ -f "$__lint_discovery__classify_named__path" ] || continue
+    if @is_true "$(__lint_discovery__named_is_excluded "$__lint_discovery__classify_named__path" "$1")"; then
+      continue
+    fi
+    lint_classify "$__lint_discovery__classify_named__path" "$2"
+  done
+}
+
+: <<'DOC'
+Prints true when <path> is under PROJ and under one of the <excludes> (one per
+line), false otherwise.
+DOC
+__lint_discovery__named_is_excluded() {
+  __lint_discovery__named_is_excluded__rel="$(lint_rel_path "$1")"
+  if [ "$__lint_discovery__named_is_excluded__rel" = "$1" ]; then
+    @false
+    return 0
+  fi
+
+  args_call_with_lines lint_rel_is_excluded "$2" "$__lint_discovery__named_is_excluded__rel"
+}
+
+: <<'DOC'
+Prints, one per line, the paths in <listing> whose language is in <languages>
+and whose scope is in <scopes>. Both are struct arrays: what a check's
+@languages and @scopes roles return.
+
+Usage: lint_files_for <listing> <languages> <scopes>
+DOC
+lint_files_for() {
+  printf '%s\n' "$1" \
+    | __lint_discovery__select_lines "$(@join "$2" ' ')" "$(@join "$3" ' ')"
+}
+
+: <<'DOC'
+Reads listing lines on stdin. Prints the path of each whose language is one of
+the space-separated <languages> and whose scope is one of the space-separated
+<scopes>.
+DOC
+__lint_discovery__select_lines() {
+  while IFS="$__lint_discovery__TAB" read -r \
+    __lint_discovery__select_lines__language \
+    __lint_discovery__select_lines__scope \
+    __lint_discovery__select_lines__path
+  do
+    @defined "$__lint_discovery__select_lines__path" || continue
+    case " $1 " in
+      *" $__lint_discovery__select_lines__language "*) ;;
+      *) continue ;;
+    esac
+    case " $2 " in
+      *" $__lint_discovery__select_lines__scope "*) ;;
+      *) continue ;;
+    esac
+    printf '%s\n' "$__lint_discovery__select_lines__path"
+  done
+}

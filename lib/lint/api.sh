@@ -7,7 +7,9 @@ Note: structs API enforcement (rejecting raw jq/opx) lives with the module it
 polices, in lib/structs/lint/api.sh.
 DOC
 
-import "$SHELLOPS_DIR/lib/git/api.sh"
+import \
+  "$SHELLOPS_DIR/lib/git/api.sh" \
+  "$SHELLOPS_DIR/lib/lint/config.sh"
 
 # Absolute path to this module's directory so the awk scanners resolve
 # regardless of the caller's cwd.
@@ -18,17 +20,21 @@ __lint__DIR="$SHELLOPS_DIR/lib/lint"
   lib/lint/indent_scan.awk (which exempts heredoc bodies, so doc-comments and
   embedded usage text are never policed).
 
-  <width> is the required leading-space multiple; <allow_tabs> is 1 to permit
-  leading tabs or 0 to reject them. Trailing whitespace is always rejected.
+  <opts>.config is the repository's lint.json: its `indent.width` is the
+  required leading-space multiple (2 by default) and `indent.tabs` whether
+  leading tabs are allowed (false by default). Trailing whitespace is always
+  rejected.
 
-  Usage: lint_indent <width> <allow_tabs> <files...>
+  Usage: lint_indent <opts> <files...>
 
   Returns 0 when every file is clean, 1 otherwise (offenders printed to stderr).
 DOC
 lint_indent() {
-  __lint_indent__width="$1"
-  __lint_indent__allow_tabs="$2"
-  shift 2
+  __lint_indent__config="$(@get "$1" '.config' "$(@obj)")"
+  __lint_indent__width="$(lint_config_indent_width "$__lint_indent__config")"
+  __lint_indent__tabs="$(lint_config_allow_tabs "$__lint_indent__config")"
+  __lint_indent__allow_tabs="$(__lint__awk_flag "$__lint_indent__tabs")"
+  shift
 
   __lint_indent__found=0
   for __lint_indent__file in "$@"; do
@@ -170,12 +176,15 @@ lint_doc_comments() {
   findings. The scanner skips strings, regexes, and `#` comments; it is
   conservative and will miss a rare site rather than flag a literal.
 
-  Usage: lint_awk_style <files...>
+  Usage: lint_awk_style <opts> <files...>
+
+  <opts> is the run's options object; this check reads nothing from it.
 
   Every finding in every file is reported before the non-zero return.
   Returns 0 when every file is clean, 1 otherwise (offenders printed to stderr).
 DOC
 lint_awk_style() {
+  shift
   __lint_awk_style__found=0
 
   for __lint_awk_style__file in "$@"; do
@@ -203,8 +212,8 @@ lint_awk_style() {
 }
 
 : <<'DOC'
-Echoes 1 for the boolean true and 0 for anything else -- the form
-ci_template_scan.awk's -v allow_before_script expects.
+Echoes 1 for the boolean true and 0 for anything else -- the form the scanners
+take a flag in through -v.
 DOC
 __lint__awk_flag() {
   case "$1" in

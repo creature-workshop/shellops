@@ -114,3 +114,16 @@ setup() {
   assert_output --partial "--url is required"
   assert_output --partial "--width is pixels"
 }
+
+@test "args_call_with_lines: one argument per line, after the leading ones, spaces and globs intact" {
+  count() { printf '%s\n' "$#"; }
+  run args_call_with_lines count "$(printf 'a b\n*\nc')" lead
+  assert_output "4"
+
+  second() { printf '%s\n' "$2"; }
+  run args_call_with_lines second "$(printf 'a b\n*')" lead
+  assert_output "a b"
+
+  run args_call_with_lines count "" lead
+  assert_output "1"
+}

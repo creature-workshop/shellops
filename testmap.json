@@ -245,6 +245,24 @@
             ]
           }
         },
+        "lint": {
+          "source": "lib/lint",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/lint.config.bats",
+              "test/lint.discovery.bats",
+              "test/lint.registry.bats",
+              "test/lint-cli.bats",
+              "test/awk-style-lint-cli.bats",
+              "test/banner-lint-cli.bats",
+              "test/ci-template-lint-cli.bats",
+              "test/comment-lint-cli.bats",
+              "test/doc-comment-check-cli.bats",
+              "test/indent-check-cli.bats"
+            ]
+          }
+        },
         "markdown": {
           "source": "lib/markdown",
           "full_suite": false,
@@ -494,6 +512,7 @@
           "test/git-commit.bats",
           "test/indent-check-cli.bats",
           "test/install.bats",
+          "test/lint-cli.bats",
           "test/plan-version.bats",
           "test/pr-hygiene.bats",
           "test/request-review.bats",

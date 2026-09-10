@@ -2,14 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/kernelle-soft/shellops/lib/lint/lint.schema.json",
   "title": "Lint config",
-  "description": "Configuration for cli/indent-check, read from $PROJ/lint.json: the indentation rules it enforces and the paths it never visits.",
+  "description": "Configuration for ops lint, read from $PROJ/lint.json: the indentation rules, the directories that mark a test tree, the paths no check visits, and the checks held to new lines only.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
     "indent": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Indentation rules applied to every discovered shell source (heredoc bodies exempt).",
+      "description": "Indentation rules applied to every shell source in scope (heredoc bodies exempt).",
       "properties": {
         "tabs": {
           "type": "boolean",
@@ -22,10 +22,22 @@
         }
       }
     },
+    "tests": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Directory names that mark a test tree: a source with one of these as a path component is in the tests scope, which a check reads only when it declares it. Matched by component, wherever it sits. Defaults to [\"test\", \"tests\"] when omitted."
+    },
     "exclude": {
       "type": "array",
       "items": { "type": "string", "minLength": 1 },
-      "description": "Repo-relative directory paths the scan never visits, beyond the always-pruned .git and submodules (e.g. \".coverage\", \"planning\", \"engine\"). Each is matched as a top-level prune path under $PROJ."
+      "description": "Repo-relative directory paths no check visits, beyond the always-pruned .git and submodules (e.g. \".coverage\", \"planning\", \"engine\"). Each is matched as a top-level prune path under $PROJ."
+    },
+    "added_only": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Names of registered checks that run only under --added-only. List a check here when its pre-existing findings are a tracked backlog: new lines are still held to it, while a full sweep leaves it out rather than failing on the backlog."
     }
   }
 }

@@ -53,7 +53,7 @@ shell/action rust test
 | Versioning & release | `git-bump`, `plan-version`, `sync-manifest`, `publish-release`, `git-commit`, `git-config` |
 | Review hygiene | `pr-hygiene`, `apply-labels`, `request-review` |
 | Test selection | `test` (context-aware run, `all`/`area`/`files`/`plan`/`scorecard`) |
-| Lint suite | `shellcheck`, `indent-check`, `doc-comment-check`, `comment-lint`, `awk-style-lint`, `structs-lint`, `ci-template-lint` |
+| Lint suite | `lint` (every registered house-style check; `--list` names them), `shellcheck`, `ci-template-lint` |
 
 `actions/` holds the CI-facing pipelines: the release pipeline
 (`action release`), cargo publish/sync, git auth/sign/tag maintenance, forge
@@ -152,9 +152,17 @@ suite, never none); `ops test scorecard` reports the health of that mapping.
 Production shell targets POSIX sh — no `local`, `[[ ]]`, arrays, `declare`,
 process substitution, or the `function` keyword — with structured data going
 through the structs `@`-API (`lib/structs/api.sh`). Function docs are
-`: <<'DOC'` heredocs. Both are enforced by the lint suite, which runs in CI
-and in the lefthook pre-commit hooks; shellops lints itself through the
-wrappers in `.scripts/`.
+`: <<'DOC'` heredocs. Both are enforced by `ops lint`, which runs in CI and in
+the lefthook pre-commit hooks; shellops lints itself through the wrappers in
+`.scripts/`. A lint check is a plugin: a file named `<name>.check.op.sh`
+under `lib/`, next to the code it checks, holding one `@check.<name>()`
+function with four roles -- `@run <opts> <files...>`, `@languages`, `@scopes`
+and `@summary` (`lib/lint/registry.sh` explains each). The detection itself is
+an awk program over the shared scanner in `lib/lint/scan.awk`. Every such file
+is found and loaded automatically; to add a check, add the file. `lint.json`
+at the project root sets the indent width, the test directory names, the
+directories no check looks in, and the checks held to new lines only while the
+code is brought up to them.
 
 ## Environment
 

@@ -2,7 +2,7 @@
 
 setup() {
   load helpers/setup.bash
-  source "$SHELLOPS_DIR/cli/doc-comment-check"
+  source "$SHELLOPS_DIR/lib/lint/api.sh"
 }
 
 # A throwaway git repo so the staged-mode tests have an index to diff against.
@@ -172,34 +172,3 @@ FIX
   assert_output "3"
 }
 
-@test "discover_files: includes first-party shell and excludes vendored tests" {
-  PROJ="$SHELLOPS_DIR" run discover_files
-  assert_success
-  assert_output --partial "/cli/doc-comment-check"
-  refute_output --partial "/test/lib/"
-}
-
-@test "discover_files: skips git-ignored directories" {
-  init_repo
-  mkdir -p "$__repo/cli" "$__repo/junk"
-  printf '#!/usr/bin/env bash\ntrue\n' > "$__repo/cli/ok"
-  printf '#!/usr/bin/env bash\ntrue\n' > "$__repo/junk/stale"
-  printf 'junk/\n' > "$__repo/.gitignore"
-  git -C "$__repo" add cli/ok .gitignore
-  git -C "$__repo" commit -qm init
-
-  PROJ="$__repo" run discover_files
-  assert_success
-  assert_output --partial "/cli/ok"
-  refute_output --partial "junk"
-}
-
-@test "filter_shell_files: an explicit untracked shell file is still kept" {
-  __f="$BATS_RUN_TMPDIR/doc-comment-check-cli/$BATS_TEST_NUMBER/untracked.sh"
-  mkdir -p "$(dirname "$__f")"
-  printf '#!/usr/bin/env bash\ntrue\n' > "$__f"
-
-  run filter_shell_files "$__f"
-  assert_success
-  assert_output --partial "untracked.sh"
-}

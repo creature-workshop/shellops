@@ -3,7 +3,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-export SHELLOPS_DIR="$SCRIPT_DIR/.."
+SHELLOPS_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+export SHELLOPS_DIR
 export PROJ="$SHELLOPS_DIR"
 
-exec "$SHELLOPS_DIR/cli/doc-comment-check" "$@"
+exec "$SHELLOPS_DIR/cli/lint" "$@"

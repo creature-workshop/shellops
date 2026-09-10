@@ -33,7 +33,7 @@ build() {
 FIX
 )"
 
-  run structs_lint_no_empty_literals "$__f"
+  run structs_lint_no_empty_literals "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "acc='[]'"
   assert_output --partial "@arr for an array, @obj for an object"
@@ -49,7 +49,7 @@ build() {
 FIX
 )"
 
-  run structs_lint_no_empty_literals "$__f"
+  run structs_lint_no_empty_literals "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "single='{}'"
   assert_output --partial 'double="{}"'
@@ -63,7 +63,7 @@ build() {
 FIX
 )"
 
-  run structs_lint_no_empty_literals "$__f"
+  run structs_lint_no_empty_literals "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "@set '{}'"
 }
@@ -76,7 +76,7 @@ read_items() {
 FIX
 )"
 
-  run structs_lint_no_empty_literals "$__f"
+  run structs_lint_no_empty_literals "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "'.items' '[]'"
 }
@@ -90,7 +90,7 @@ build() {
 FIX
 )"
 
-  run structs_lint_no_empty_literals "$__f"
+  run structs_lint_no_empty_literals "$(@obj)" "$__f"
   assert_failure
 }
 
@@ -103,7 +103,7 @@ build() {
 FIX
 )"
 
-  run structs_lint_no_empty_literals "$__f"
+  run structs_lint_no_empty_literals "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "$__f:3:"
 }
@@ -119,7 +119,7 @@ build() {
 FIX
 )"
 
-  run structs_lint_no_empty_literals "$__f"
+  run structs_lint_no_empty_literals "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -134,7 +134,7 @@ build() {
 FIX
 )"
 
-  run structs_lint_no_empty_literals "$__f"
+  run structs_lint_no_empty_literals "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -151,7 +151,7 @@ strip_array_suffix() {
 FIX
 )"
 
-  run structs_lint_no_empty_literals "$__f"
+  run structs_lint_no_empty_literals "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -164,7 +164,7 @@ build() {
 FIX
 )"
 
-  run structs_lint_no_empty_literals "$__f"
+  run structs_lint_no_empty_literals "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -180,7 +180,7 @@ build() {
 FIX
 )"
 
-  run structs_lint_no_empty_literals "$__f"
+  run structs_lint_no_empty_literals "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -194,7 +194,7 @@ build() {
 FIX
 )"
 
-  run structs_lint_no_empty_literals "$__f"
+  run structs_lint_no_empty_literals "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -210,7 +210,7 @@ build() {
 FIX
 )"
 
-  run structs_lint_no_empty_literals "$__f"
+  run structs_lint_no_empty_literals "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -223,7 +223,7 @@ FIX
 FIX
 )"
 
-  run structs_lint_no_empty_literals "$__f"
+  run structs_lint_no_empty_literals "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -234,7 +234,7 @@ def empty_bucket: {};
 FIX
 )"
 
-  run structs_lint_no_empty_literals "$__f"
+  run structs_lint_no_empty_literals "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -253,7 +253,7 @@ default_object() {
 FIX
 )"
 
-  run structs_lint_no_empty_literals "$__interp" "$__builtin"
+  run structs_lint_no_empty_literals "$(@obj)" "$__interp" "$__builtin"
   assert_success
   assert_output ""
 }
@@ -289,7 +289,7 @@ stage_over_baseline() {
   extra="{}"
 }'
 
-  run structs_lint_no_empty_literals_staged "$STAGED_FILE"
+  run structs_lint_no_empty_literals "$(@obj '.added_only' true)" "$STAGED_FILE"
   assert_failure
   assert_output --partial 'mod.sh:3:  extra="{}"'
 }
@@ -302,7 +302,7 @@ stage_over_baseline() {
   printf x
 }'
 
-  run structs_lint_no_empty_literals_staged "$STAGED_FILE"
+  run structs_lint_no_empty_literals "$(@obj '.added_only' true)" "$STAGED_FILE"
   assert_success
   assert_output ""
 }
@@ -317,7 +317,7 @@ build() {
   printf x
 }'
 
-  run structs_lint_no_empty_literals_staged "$STAGED_FILE"
+  run structs_lint_no_empty_literals "$(@obj '.added_only' true)" "$STAGED_FILE"
   assert_success
   assert_output ""
 }
@@ -332,7 +332,7 @@ read_name() {
 FIX
 )"
 
-  run structs_lint_no_raw_jq "$__f"
+  run structs_lint_no_raw_jq "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "jq -r"
 }
@@ -345,7 +345,7 @@ read_name() {
 FIX
 )"
 
-  run structs_lint_no_raw_jq "$__f"
+  run structs_lint_no_raw_jq "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -358,7 +358,7 @@ read_field() {
 FIX
 )"
 
-  run structs_lint_no_raw_jq "$__f"
+  run structs_lint_no_raw_jq "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "jq -cr"
 }
@@ -366,8 +366,8 @@ FIX
 @test "cli: --check rejects an unknown check name" {
   run "$SHELLOPS_DIR/cli/structs-lint" --check bogus
   assert_failure
-  assert_output --partial "Unknown --check name: 'bogus'"
-  assert_output --partial "raw-jq empty-literals"
+  assert_output --partial "Unknown --check name: bogus"
+  assert_output --partial "empty-literals raw-jq"
 }
 
 @test "cli: --check empty-literals ignores a raw jq violation" {
@@ -435,22 +435,3 @@ FIX
   assert_output ""
 }
 
-@test "discover_files: skips git-ignored directories" {
-  source "$SHELLOPS_DIR/cli/structs-lint"
-
-  __repo="$BATS_TEST_TMPDIR/repo"
-  mkdir -p "$__repo/cli" "$__repo/junk"
-  git -C "$__repo" init -q
-  git -C "$__repo" config user.email t@example.com
-  git -C "$__repo" config user.name tester
-  printf '#!/usr/bin/env bash\ntrue\n' > "$__repo/cli/ok"
-  printf '#!/usr/bin/env bash\ntrue\n' > "$__repo/junk/stale"
-  printf 'junk/\n' > "$__repo/.gitignore"
-  git -C "$__repo" add cli/ok .gitignore
-  git -C "$__repo" commit -qm init
-
-  PROJ="$__repo" run discover_files
-  assert_success
-  assert_output --partial "/cli/ok"
-  refute_output --partial "junk"
-}

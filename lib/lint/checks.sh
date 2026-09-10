@@ -1,0 +1,56 @@
+#!/bin/sh
+
+import \
+  "$SHELLOPS_DIR/lib/args/api.sh" \
+  "$SHELLOPS_DIR/lib/lint/registry.sh"
+
+: <<'DOC'
+Finds and loads every lint check.
+
+A check lives in a file named <name>.check.op.sh somewhere under lib/. Sourcing
+this file finds them all, imports each one and registers it under the name in
+its filename. Nothing lists the checks anywhere: to add one, add the file. The
+files load in sorted path order, so the checks run and --list prints in the
+same order on every machine.
+DOC
+
+: <<'DOC'
+Finds every *.check.op.sh under <root>, imports each and registers it under
+the name its filename carries, in sorted path order. Fails when a plugin does
+not load.
+
+Usage: lint_load_checks <root>
+DOC
+lint_load_checks() {
+  __lint_load_checks__files="$(
+    find "$1" -name '*.check.op.sh' \
+      | LC_ALL=C sort
+  )"
+
+  args_call_with_lines __lint_checks__load_each "$__lint_load_checks__files"
+}
+
+: <<'DOC'
+Imports each plugin <file> and registers the check it defines. Runs in the
+importing shell, not a pipeline, so the functions a plugin defines stay
+defined.
+DOC
+__lint_checks__load_each() {
+  for __lint_checks__load_each__file in "$@"; do
+    import "$__lint_checks__load_each__file" || return 1
+    lint_load_check "$(lint_check_name_of "$__lint_checks__load_each__file")" || return 1
+  done
+}
+
+: <<'DOC'
+Prints the check name a plugin <file> carries: its filename without the
+directory and without the .check.op.sh suffix.
+
+    lint_check_name_of lib/lint/doc-comment.check.op.sh  ->  doc-comment
+DOC
+lint_check_name_of() {
+  __lint_check_name_of__base="${1##*/}"
+  printf '%s\n' "${__lint_check_name_of__base%.check.op.sh}"
+}
+
+lint_load_checks "$SHELLOPS_DIR/lib"

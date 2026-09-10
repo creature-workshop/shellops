@@ -1,146 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
-. "$SHELLOPS_DIR/.envrc"
-
-import "$SHELLOPS_DIR/lib/lint/banners/api.sh"
-
-USAGE="$(cat <<EOF
-Rejects banner comments in shell, awk, jq, and bats sources.
-
-A banner marks a section boundary nothing enforces, and it comes in two
-shapes. Drawn: a run of five or more identical divider characters (hyphen,
-equals sign, hash, or the box-drawing dash) after the character that opens
-the comment. Floating: a run of whole-line comments followed by a blank line
-or EOF instead of the code it documents -- a detached label is a banner
-whatever it is drawn with. The banners-mean-split rule wants the boundary
-made real: split the concern the banner names into its own file.
-
-Usage: ops banner-lint [-h,--help] [files...]
-
-With no files, audits every tracked shell, awk, jq, and bats source, including
-the extensionless entrypoints under cli/, actions/, and .scripts/. With files,
-checks only those (anything out of scope is skipped). Heredoc bodies are never
-policed, so usage text and embedded fixtures stay free. The file preamble --
-the comment runs above the first code line -- is exempt from the floating
-check, as are directive comments (shellcheck, bats tags) and inline trailing
-comments.
-
-A banner that is load-bearing data is kept with a '# banner-lint: allow'
-comment on the line or within three lines above it.
-
-Flags:
-  -h, --help      Show this help text
-EOF
-)"
-
-__cli__NL="
-"
-
-main() {
-  parse_args "$@"
-
-  if [ -n "$INPUT_FILES" ]; then
-    __main__files="$(filter_lintable_files "$INPUT_FILES")"
-  else
-    __main__files="$(discover_files)"
-  fi
-
-  if [ -z "$__main__files" ]; then
-    exit 0
-  fi
-
-  # Rebuild the argv from the newline-separated file list (POSIX sh has no
-  # arrays); IFS is restored right after the split.
-  set -f
-  IFS="$__cli__NL"
-  # shellcheck disable=SC2086
-  set -- $__main__files
-  unset IFS
-  set +f
-
-  banner_lint_no_banner_comment "$@"
-}
 
 : <<'DOC'
-Collects file arguments into the INPUT_FILES newline-separated global (POSIX sh
-functions cannot write the caller's argv).
-DOC
-parse_args() {
-  INPUT_FILES=""
+Runs the banner-comment check of ops lint over shell, awk, jq and bats sources.
 
-  while [ "$#" -gt 0 ]; do
-    case "$1" in
-      -h|--help)
-        log "$USAGE"
-        exit 0
-        ;;
-      -*)
-        error "Unknown option: $1"
-        exit 1
-        ;;
-      *)
-        INPUT_FILES="$INPUT_FILES$1$__cli__NL"
-        ;;
-    esac
-    shift
-  done
-}
-
-: <<'DOC'
-True when <path> sits under one of the entrypoint trees whose files carry no
-extension: cli/, actions/, and .scripts/. There a shell shebang, not a suffix,
-is what marks a file as shell source.
+Every argument is handed to ops lint. A --check of its own narrows the run to
+that check alone; without one the run is this group of checks.
 DOC
-is_entrypoint_tree() {
-  case "$1" in
-    */cli/*|cli/*|*/actions/*|actions/*|*/.scripts/*|.scripts/*)
-      return 0
+
+for __arg in "$@"; do
+  case "$__arg" in
+    --check)
+      exec "$SHELLOPS_DIR/cli/lint" "$@"
       ;;
   esac
-  return 1
-}
+done
 
-: <<'DOC'
-Keeps the sources the banner rule applies to from a newline-separated file
-list: *.sh, *.awk, *.jq, and *.bats anywhere, plus shell-shebang files under
-the entrypoint trees.
-DOC
-filter_lintable_files() {
-  printf '%s' "$1" | while IFS= read -r __filter_lintable_files__f; do
-    [ -n "$__filter_lintable_files__f" ] || continue
-    [ -f "$__filter_lintable_files__f" ] || continue
-    case "$__filter_lintable_files__f" in
-      *.sh|*.awk|*.jq|*.bats)
-        printf '%s\n' "$__filter_lintable_files__f"
-        continue
-        ;;
-    esac
-    is_entrypoint_tree "$__filter_lintable_files__f" || continue
-    if head -n1 "$__filter_lintable_files__f" 2>/dev/null | grep -q '#!/.*sh'; then
-      printf '%s\n' "$__filter_lintable_files__f"
-    fi
-  done
-}
-
-: <<'DOC'
-Every tracked source the banner rule applies to.
-
-Discovery goes through git rather than a filesystem walk with a prune list: an
-ignored checkout in the tree -- a worktree, a vendored copy, a coverage run --
-is not this repository's code, and walking into one reports findings against
-files nobody here can fix (OPS-319).
-DOC
-discover_files() {
-  __discover_files__tracked="$(git_tracked_files "$PROJ" \
-    | awk \
-      -v root="$PROJ" \
-      '{ print root "/" $0 }'
-  )"
-
-  filter_lintable_files "$__discover_files__tracked"
-}
-
-# Run only when executed directly; sourcing (e.g. from bats) skips main.
-case "$0" in
-  *banner-lint) main "$@" ;;
-esac
+exec "$SHELLOPS_DIR/cli/lint" --check banner-comment "$@"

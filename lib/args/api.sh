@@ -137,3 +137,33 @@ args_refuse() {
 __args__report_problem() {
   error "$(@unwrap "$1")"
 }
+
+__args__NL="
+"
+
+: <<'DOC'
+Calls <fn> with <leading...> first and then one argument per line of <lines>.
+This is how a newline-separated list -- file paths from git, names from a
+config file -- becomes arguments without splitting on spaces or expanding
+globs. Empty <lines> passes only the leading arguments. Returns what <fn>
+returns.
+
+  args_call_with_lines printf 'a
+  b' '%s|'                       # a|b|
+
+Usage: args_call_with_lines <fn> <lines> [leading...]
+DOC
+args_call_with_lines() {
+  __args_call_with_lines__fn="$1"
+  __args_call_with_lines__lines="$2"
+  shift 2
+
+  set -f
+  IFS="$__args__NL"
+  # shellcheck disable=SC2086
+  set -- "$@" $__args_call_with_lines__lines
+  unset IFS
+  set +f
+
+  "$__args_call_with_lines__fn" "$@"
+}

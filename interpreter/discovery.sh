@@ -211,12 +211,9 @@ interpreter_load_runner() {
     "run_selected run_all suite_schema suite_defaults strategies discover discover_all coverage_summary" \
     __shellops_interpreter__bind_runner
 
-  __shellops_interpreter__load_runner__missing=$(__shellops_interpreter__runner_missing "$1")
-  if [[ -n "$__shellops_interpreter__load_runner__missing" ]]; then
-    printf 'interpreter_load_runner: runner %s missing required role(s): %s\n' \
-      "$1" "$__shellops_interpreter__load_runner__missing" >&2
-    return 1
-  fi
+  __shellops_interpreter__require_roles \
+    "interpreter_load_runner: runner $1" \
+    "$1" "run_selected run_all suite_schema suite_defaults"
 }
 
 :<<'DOC'
@@ -232,19 +229,79 @@ __shellops_interpreter__bind_runner() {
 }
 
 :<<'DOC'
-Echoes the required runner roles not defined as <id>_<role> after a load,
-space-joined (empty when all four are present).
+Loads one lint check: a @check.<name>() function whose inner @-functions are
+its roles. Each inner @<role> becomes a plain function named <prefix>_<role>,
+where <prefix> is the check name with dashes turned to underscores
+(doc-comment -> doc_comment_run). Checks are called by name, not through the op
+dispatcher, so no __dispatch entry is made. A missing role fails the load and
+says which.
+
+Roles, all required: run, languages, scopes, summary. lib/lint/registry.sh says
+what each means.
 
 args:
-  $1  The runner id
+  $1  The check name (e.g. doc-comment)
+  $2  The outer @check.<name> function to invoke
 DOC
-__shellops_interpreter__runner_missing() {
-  __shellops_interpreter__runner_missing__missing=""
-  for __shellops_interpreter__runner_missing__role in run_selected run_all suite_schema suite_defaults; do
-    command -v "${1}_${__shellops_interpreter__runner_missing__role}" >/dev/null 2>&1 \
-      || __shellops_interpreter__runner_missing__missing="${__shellops_interpreter__runner_missing__missing}${__shellops_interpreter__runner_missing__role} "
+interpreter_load_check() {
+  __shellops_interpreter__load_check__prefix="${1//-/_}"
+
+  __shellops_interpreter__load_contract \
+    "check:$1" "check:$1" "$2" \
+    "run languages scopes summary" \
+    __shellops_interpreter__bind_check
+
+  __shellops_interpreter__require_roles \
+    "interpreter_load_check: check $1" \
+    "$__shellops_interpreter__load_check__prefix" "run languages scopes summary"
+}
+
+:<<'DOC'
+Binder for check roles: re-homes @<role> to the flat <prefix>_<role> name (no
+dispatch entry). Reads the prefix staged by interpreter_load_check.
+
+args:
+  $1  The inner contract function (e.g. @run)
+  $2  The role name (e.g. run)
+DOC
+__shellops_interpreter__bind_check() {
+  __shellops_interpreter__rehome_fn "$1" "${__shellops_interpreter__load_check__prefix}_${2//-/_}"
+}
+
+:<<'DOC'
+Fails, printing "<who> missing required role(s): <roles>" to stderr, when any
+of the space-separated <roles> is not defined as <prefix>_<role> after a load.
+Succeeds quietly when all are.
+
+args:
+  $1  Who is asking, as the error's prefix (e.g. "interpreter_load_check: check indent")
+  $2  The function prefix the roles were re-homed under (e.g. indent)
+  $3  The space-separated required roles
+DOC
+__shellops_interpreter__require_roles() {
+  __shellops_interpreter__require_roles__missing=$(__shellops_interpreter__missing_roles "$2" "$3")
+  @defined "$__shellops_interpreter__require_roles__missing" || return 0
+
+  printf '%s missing required role(s): %s\n' \
+    "$1" "$__shellops_interpreter__require_roles__missing" >&2
+  return 1
+}
+
+:<<'DOC'
+Echoes the <roles> not defined as <prefix>_<role> after a load, space-joined
+(empty when every one is present).
+
+args:
+  $1  The function prefix the roles were re-homed under (e.g. bats)
+  $2  The space-separated required roles
+DOC
+__shellops_interpreter__missing_roles() {
+  __shellops_interpreter__missing_roles__missing=""
+  for __shellops_interpreter__missing_roles__role in $2; do
+    command -v "${1}_${__shellops_interpreter__missing_roles__role}" >/dev/null 2>&1 \
+      || __shellops_interpreter__missing_roles__missing="${__shellops_interpreter__missing_roles__missing}${__shellops_interpreter__missing_roles__role} "
   done
-  printf '%s' "${__shellops_interpreter__runner_missing__missing% }"
+  printf '%s' "${__shellops_interpreter__missing_roles__missing% }"
 }
 
 :<<'DOC'

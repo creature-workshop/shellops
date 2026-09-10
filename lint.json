@@ -7,5 +7,9 @@
     ".coverage",
     "planning",
     "engine"
+  ],
+  "added_only": [
+    "doc-comment",
+    "raw-jq"
   ]
 }

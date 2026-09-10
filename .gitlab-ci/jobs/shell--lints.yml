@@ -1,0 +1,21 @@
+# House-style gate for shell, awk, and jq sources.
+#
+# Runs `cli/lint`, which runs every registered check over the tracked sources
+# lint.json leaves in scope: indentation, doc-comment shape, banner comments,
+# awk style, and the structs API boundary. Checks lint.json lists under
+# added_only are held to new lines by the pre-commit hook and left out here.
+# It needs jq for the structs API and awk for the scanners; git is provisioned
+# so the sweep can read the index (git_tracked_files).
+
+"shellops/shell/lints":
+  extends:
+    - .shellops
+    - .rules--check
+  stage: linting
+  needs: []
+  allow_failure: false
+  before_script:
+    - ./cli/install jq sudo git ca-certificates curl
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+  script:
+    - cli/lint

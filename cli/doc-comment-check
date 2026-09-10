@@ -1,138 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
-. "$SHELLOPS_DIR/.envrc"
-
-import "$SHELLOPS_DIR/lib/lint/api.sh"
-
-USAGE="$(cat <<EOF
-Flags multi-line # doc-comments on functions.
-
-A run of two or more # comment lines immediately above a function definition is
-a function doc-block, which the shell house style requires to be a heredoc
-(: <<'DOC' ... DOC). Heredoc bodies, the shebang, and # shellcheck directives
-are never flagged; a '# doc-comment-check: allow' marker exempts a block.
-
-Usage: ops doc-comment-check [-h,--help] [--added-only] [files...]
-
-With no files, audits tracked first-party shell sources. With files (as
-lefthook passes staged files), checks only those — named paths are checked
-whether or not they are tracked (non-shell files and tests are skipped).
-
-  --added-only  Only flag blocks introduced in the staged diff, ignoring the
-                pre-existing backlog. This is the pre-commit mode.
-
-Flags:
-  -h, --help    Show this help text
-EOF
-)"
-
-main() {
-  __main__added_only=false
-
-  if [ "$#" -gt 0 ] && { [ "$1" = "-h" ] || [ "$1" = "--help" ]; }; then
-    log "$USAGE"
-    exit 0
-  fi
-
-  if [ "$#" -gt 0 ] && [ "$1" = "--added-only" ]; then
-    __main__added_only=true
-    shift
-  fi
-
-  if [ "$#" -gt 0 ]; then
-    __main__files="$(filter_shell_files "$@")"
-  else
-    __main__files="$(discover_files)"
-  fi
-
-  if [ -z "$__main__files" ]; then
-    exit 0
-  fi
-
-  # Rebuild the argv from the newline-separated file list (POSIX sh has no
-  # arrays); IFS is restored right after the split.
-  set -f
-  IFS='
-'
-  # shellcheck disable=SC2086
-  set -- $__main__files
-  unset IFS
-  set +f
-
-  __main__opts="$(@obj)"
-  if [ "$__main__added_only" = true ]; then
-    __main__opts="$(@obj '.added_only' true)"
-  fi
-  lint_doc_comments "$__main__opts" "$@"
-}
 
 : <<'DOC'
-Narrows explicit arguments to existing shell files, skipping tests (their
-fixtures and helpers do not follow the function doc-comment rule).
-DOC
-filter_shell_files() {
-  for __filter_shell_files__f in "$@"; do
-    [ -f "$__filter_shell_files__f" ] || continue
-    case "$__filter_shell_files__f" in */test/*|test/*|*/tests/*|tests/*) continue ;; esac
-    case "$__filter_shell_files__f" in
-      *.sh|*.bats)
-        printf '%s\n' "$__filter_shell_files__f"
-        continue
-        ;;
-    esac
-    if head -n1 "$__filter_shell_files__f" 2>/dev/null | grep -q '#!/.*bash'; then
-      printf '%s\n' "$__filter_shell_files__f"
-    fi
-  done
-}
+Runs the doc-comment check of ops lint over shell sources.
 
-: <<'DOC'
-Tracked first-party shell sources: bash-shebang files and *.sh. Skips test
-trees (fixtures do not follow the function doc-comment rule) and the
-planning/engine prototype trees. Ignored and untracked paths are not in
-the git index, so they are not discovered.
+Every argument is handed to ops lint. A --check of its own narrows the run to
+that check alone; without one the run is this group of checks.
 DOC
-discover_files() {
-  git_tracked_files "$PROJ" | {
-    while IFS= read -r __discover_files__rel; do
-      [ -n "$__discover_files__rel" ] || continue
-      if discover_skip_rel "$__discover_files__rel"; then
-        continue
-      fi
-      __discover_files__abs="$PROJ/$__discover_files__rel"
-      [ -f "$__discover_files__abs" ] || continue
-      if discover_is_shell "$__discover_files__abs" "$__discover_files__rel"; then
-        printf '%s\n' "$__discover_files__abs"
-      fi
-    done
-  } | sort -u
-}
 
-: <<'DOC'
-Succeeds when a repo-relative path is outside this check's scope.
-DOC
-discover_skip_rel() {
-  case "$1" in
-    test/*|tests/*|planning/*|engine/*)
-      return 0
+for __arg in "$@"; do
+  case "$__arg" in
+    --check)
+      exec "$SHELLOPS_DIR/cli/lint" "$@"
       ;;
   esac
-  return 1
-}
+done
 
-: <<'DOC'
-Succeeds when <abs> is a *.sh path or a bash-shebang file.
-DOC
-discover_is_shell() {
-  case "$2" in
-    *.sh)
-      return 0
-      ;;
-  esac
-  head -n1 "$1" 2>/dev/null | grep -q '#!/.*bash'
-}
-
-# Run only when executed directly; sourcing (e.g. from bats) skips main.
-case "$0" in
-  *doc-comment-check) main "$@" ;;
-esac
+exec "$SHELLOPS_DIR/cli/lint" --check doc-comment "$@"
