@@ -5,7 +5,8 @@ set -euo pipefail
 
 import \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
-  "$SHELLOPS_DIR/lib/areas/api.sh"
+  "$SHELLOPS_DIR/lib/areas/api.sh" \
+  "$SHELLOPS_DIR/lib/roles/api.sh"
 
 USAGE="$(cat <<EOF
 Validates pull request hygiene in CI.
@@ -21,6 +22,9 @@ Checks:
     the labeling automation is broken rather than that the author forgot)
   - When area/new is applied, the diff also updates the testing config (the
     testmap) -- area/new flags code mapped to no established area
+  - PR has exactly one role/* label, the lane that owns it (sync-role
+    supplies it from the Linear issues the PR names, so a missing one means
+    the PR names no issue or the role automation broke)
 
 Environment:
   CI_COMMIT_PULL_REQUEST          Pull/merge request number
@@ -48,10 +52,11 @@ main() {
   check_assignees "$__main__pr_json"   || __main__failed=1
   check_area_label "$__main__pr_json"      || __main__failed=1
   check_area_new_mapped "$__main__pr_json" || __main__failed=1
+  check_role_label "$__main__pr_json"      || __main__failed=1
 
   if [ "$__main__failed" -eq 1 ]; then
     log ""
-    log "Please add a description, at least one label, and an assignee to the PR."
+    log "Please add a description, at least one label, and an assignee to the PR, and name its Linear issue so the role label is set."
     exit 1
   fi
 
@@ -181,6 +186,33 @@ check_area_new_mapped() {
 
   fatal "area/new is applied but the diff does not update the testing config ($(areas_config_path)) -- area/new flags code mapped to no established area; add it to testing.areas so it resolves to a real area instead."
   return 1
+}
+
+: <<'DOC'
+Requires exactly one role/* label: the lane that owns the change, which
+sync-role sets from the Linear issues the PR names. None means the PR names no
+issue or the role automation has not run; two means two lanes claim it. Reads
+the PR's live labels, not the CI_*_LABELS env, which snapshots at pipeline
+start before sync-role runs.
+
+args:
+  $1  The fetched PR JSON; its .labels[].name are the PR's live labels
+DOC
+check_role_label() {
+  __check_role_label__labels="$(@get "$1" '.labels' "$(@arr)")"
+  __check_role_label__names="$(@pluck "$__check_role_label__labels" '.name')"
+  __check_role_label__roles="$(role_labels_among "$__check_role_label__names")"
+  __check_role_label__count="$(@len "$__check_role_label__roles")"
+
+  if [ "$__check_role_label__count" -eq 0 ]; then
+    log "FAIL: PR has no role/* label -- sync-role sets one from the Linear issues the PR names. Name the issue, or check the role automation."
+    return 1
+  fi
+
+  if [ "$__check_role_label__count" -gt 1 ]; then
+    log "FAIL: PR has more than one role/* label ($(@join "$__check_role_label__roles" ", ")) -- one lane owns a change."
+    return 1
+  fi
 }
 
 : <<'DOC'
