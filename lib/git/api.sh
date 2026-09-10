@@ -192,9 +192,11 @@ git_submodule_paths() {
 }
 
 :<<'DOC'
-Print the files under a directory, one per line, relative to it: the git index
-when the directory is inside a work tree, otherwise a hidden-path-pruned find
-(for non-repo trees, e.g. test fixtures).
+Print the files under a directory, one per line, relative to it and in byte
+order: the git index when the directory is inside a work tree, otherwise a
+hidden-path-pruned find (for non-repo trees, e.g. test fixtures). Both
+branches list in the same order, so a caller's output never depends on the
+filesystem.
 
 args:
   $1  The directory to list (defaults to the repo root)
@@ -206,8 +208,23 @@ git_tracked_files() {
   if git -C "$__git_tracked_files__dir" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     git -C "$__git_tracked_files__dir" ls-files
   else
-    ( cd "$__git_tracked_files__dir" && find . -type f ! -path '*/.*' | sed 's|^\./||' )
+    __git_tracked_files__find "$__git_tracked_files__dir"
   fi
+}
+
+:<<'DOC'
+Print the non-hidden files under a directory outside any work tree, relative
+to it and in byte order -- the order `git ls-files` lists in.
+
+Usage: __git_tracked_files__find "$dir"
+DOC
+__git_tracked_files__find() {
+  (
+    cd "$1" \
+      && find . -type f ! -path '*/.*' \
+      | sed 's|^\./||' \
+      | LC_ALL=C sort
+  )
 }
 
 :<<'DOC'

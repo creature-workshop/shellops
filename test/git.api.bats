@@ -132,3 +132,37 @@ commit() {
   assert_success
   assert_output ""
 }
+
+# Lays the same small tree under $1: two areas whose names sort the other way
+# round from the order they are created in, and a hidden file.
+lay_tree() {
+  mkdir -p "$1/vendor/bar/src" "$1/crates/foo/src" "$1/.hidden"
+  printf 'b\n' > "$1/vendor/bar/src/lib.rs"
+  printf 'a\n' > "$1/crates/foo/src/lib.rs"
+  printf 'x\n' > "$1/.hidden/x"
+  printf 'z\n' > "$1/Cargo.toml"
+}
+
+@test "git_tracked_files: a plain directory lists in byte order, hidden paths pruned" {
+  local dir="$BATS_TEST_TMPDIR/plain"
+  lay_tree "$dir"
+
+  run git_tracked_files "$dir"
+
+  assert_success
+  assert_output "$(printf 'Cargo.toml\ncrates/foo/src/lib.rs\nvendor/bar/src/lib.rs')"
+}
+
+@test "git_tracked_files: a plain directory and a work tree list the same tree in the same order" {
+  local dir="$BATS_TEST_TMPDIR/plain"
+  lay_tree "$dir"
+  lay_tree "$REPO"
+  git -C "$REPO" add -A
+  git -C "$REPO" rm -q --cached -r .hidden
+
+  local plain tracked
+  plain="$(git_tracked_files "$dir")"
+  tracked="$(git_tracked_files "$REPO")"
+
+  assert_equal "$plain" "$tracked"
+}
