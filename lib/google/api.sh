@@ -487,17 +487,36 @@ google_delete() {
 }
 
 : <<'DOC'
+Prints the fields mask a page of the listing named $1 carries when the
+query asks for the items' fields $2: those fields under the array's name,
+with nextPageToken beside them so the page after is found.
+
+    __google_api__page_fields comments 'id,content'  ->  nextPageToken,comments(id,content)
+DOC
+__google_api__page_fields() {
+  printf 'nextPageToken,%s(%s)\n' "$1" "$2"
+}
+
+: <<'DOC'
 GETs every page of the listing at path $2 on service $1 with query $3,
 following nextPageToken, and prints the array named $4 from every page
-joined into one, as the account in options $5. A Drive listing also asks
-for items from every shared drive.
+joined into one, as the account in options $5. A fields mask in the query
+names one item's fields; each page asks for them under the array's name
+with nextPageToken beside, so a listing never ends at its first page for
+want of the token. A Drive listing also asks for items from every shared
+drive.
 
-    google_paginate drive files "$(@obj '.q' "'$folder' in parents")" files "$opts"  ->  [{"id":"1OtM…",…},{"id":"1PqR…",…}]
+    google_paginate drive files "$(@obj '.q' "'$folder' in parents" '.fields' 'id,name')" files "$opts"  ->  [{"id":"1OtM…","name":"Job Targets (BIZ-29)"},{"id":"1PqR…","name":"…"}]
 DOC
 google_paginate() {
   __google_paginate__query="$3"
   if @is_true "$(__google_api__is_drive "$1")"; then
     __google_paginate__query="$(@set "$__google_paginate__query" '.includeItemsFromAllDrives' 'true')"
+  fi
+  __google_paginate__fields="$(@get "$__google_paginate__query" '.fields' '')"
+  if @defined "$__google_paginate__fields"; then
+    __google_paginate__page_fields="$(__google_api__page_fields "$4" "$__google_paginate__fields")"
+    __google_paginate__query="$(@set "$__google_paginate__query" '.fields' "$__google_paginate__page_fields")"
   fi
   __google_paginate__items="$(@arr)"
 

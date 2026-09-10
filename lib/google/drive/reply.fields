@@ -1,0 +1,9 @@
+# The fields a reply answers with: what it says, the action it carries,
+# and who left it.
+id,
+content,
+action,
+deleted,
+createdTime,
+modifiedTime,
+author(displayName, emailAddress, me)

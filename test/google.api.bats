@@ -253,6 +253,8 @@ rpc_error() {
   [ "$(google_fields "$SHELLOPS_DIR/lib/google/fixtures/example.fields")" = "files(id,name,parents),nextPageToken" ]
   [ "$(google_fields "$SHELLOPS_DIR/lib/google/sheets/tabs.fields")" = "sheets.properties(sheetId,title,index,hidden,gridProperties(rowCount,columnCount))" ]
   [ "$(google_fields "$SHELLOPS_DIR/lib/google/drive/file.fields")" = "id,name,mimeType,modifiedTime,webViewLink" ]
+  [ "$(google_fields "$SHELLOPS_DIR/lib/google/drive/comment.fields")" = "id,content,resolved,deleted,anchor,createdTime,modifiedTime,author(displayName,emailAddress,me),quotedFileContent(mimeType,value),replies(id,content,action,deleted,createdTime,modifiedTime,author(displayName,emailAddress,me))" ]
+  [ "$(google_fields "$SHELLOPS_DIR/lib/google/drive/reply.fields")" = "id,content,action,deleted,createdTime,modifiedTime,author(displayName,emailAddress,me)" ]
 }
 
 @test "google_paginate: follows nextPageToken, joins the named array, and asks Drive for items from every shared drive" {
@@ -263,6 +265,18 @@ rpc_error() {
   [ "$(@pluck "$output" '.id')" = '["a","b","c"]' ]
   [ "$(requests_after_token | sed -n 1p)" = "GET https://www.googleapis.com/drive/v3/files?q=%27f%27%20in%20parents&includeItemsFromAllDrives=true&supportsAllDrives=true" ]
   [ "$(requests_after_token | sed -n 2p)" = "GET https://www.googleapis.com/drive/v3/files?q=%27f%27%20in%20parents&includeItemsFromAllDrives=true&pageToken=p2&supportsAllDrives=true" ]
+}
+
+@test "google_paginate: a fields mask names one item's fields, and every page asks for them with nextPageToken beside" {
+  http_mock_enqueue '{"comments":[{"id":"a"}],"nextPageToken":"p2"}'
+  http_mock_enqueue '{"comments":[{"id":"b"}]}'
+  run google_paginate drive files/1OtM/comments "$(@obj '.fields' 'id,content')" comments "$OPTS"
+  assert_success
+  [ "$(@pluck "$output" '.id')" = '["a","b"]' ]
+  first_page="$(requests_after_token | sed -n 1p)"
+  second_page="$(requests_after_token | sed -n 2p)"
+  [ "$(http_query_decode "$first_page")" = "GET https://www.googleapis.com/drive/v3/files/1OtM/comments?fields=nextPageToken,comments(id,content)&includeItemsFromAllDrives=true&supportsAllDrives=true" ]
+  [ "$(http_query_decode "$second_page")" = "GET https://www.googleapis.com/drive/v3/files/1OtM/comments?fields=nextPageToken,comments(id,content)&includeItemsFromAllDrives=true&pageToken=p2&supportsAllDrives=true" ]
 }
 
 @test "__google_api__backoff_secs: doubles the base per attempt, plus a jitter no larger than the cap" {

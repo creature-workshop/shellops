@@ -108,6 +108,7 @@
               "test/google.auth.bats",
               "test/google.api.bats",
               "test/google.drive.bats",
+              "test/google.drive.comments.bats",
               "test/google.sheets.bats"
             ]
           }
@@ -198,6 +199,7 @@
               "test/google.auth.bats",
               "test/google.api.bats",
               "test/google.drive.bats",
+              "test/google.drive.comments.bats",
               "test/google.sheets.bats"
             ]
           }
@@ -482,6 +484,7 @@
               "test/google.auth.bats",
               "test/google.api.bats",
               "test/google.drive.bats",
+              "test/google.drive.comments.bats",
               "test/google.sheets.bats"
             ]
           }
