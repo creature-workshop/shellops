@@ -1046,6 +1046,16 @@ gitlab_request_review() {
 }
 
 :<<'DOC'
+Prints the reference a merge request is written as in prose and commit
+messages: its iid behind a bang.
+
+Usage: gitlab_review_ref 12  # -> !12
+DOC
+gitlab_review_ref() {
+  printf '!%s\n' "$1"
+}
+
+:<<'DOC'
 A username as a GitLab mention: the markup that makes GitLab notify that user.
 
 Usage: gitlab_mention "jerrod"   # -> @jerrod

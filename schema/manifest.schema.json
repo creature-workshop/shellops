@@ -4,7 +4,15 @@
   "title": "Project Manifest",
   "description": "Standard manifest for kernelle-soft projects consumed by shellops scripts.",
   "type": "object",
-  "required": ["name", "description", "org", "repo", "latest", "stable", "naming"],
+  "required": [
+    "name",
+    "description",
+    "org",
+    "repo",
+    "latest",
+    "stable",
+    "naming"
+  ],
   "properties": {
     "name": {
       "type": "string",
@@ -56,7 +64,10 @@
     "naming": {
       "type": "object",
       "description": "Human-readable names for semver tiers, used in changelogs and release notes.",
-      "required": ["major", "minor"],
+      "required": [
+        "major",
+        "minor"
+      ],
       "properties": {
         "major": {
           "type": "string",
@@ -70,6 +81,16 @@
           "type": "string",
           "deprecated": true,
           "description": "Deprecated. Patch titles are now derived from the tagged commit subject."
+        }
+      },
+      "additionalProperties": false
+    },
+    "ecosystems": {
+      "type": "object",
+      "description": "The ecosystems this repository is written in, declared once (ADR 000006), keyed by ecosystem id. Each id's block is described by the ecosystem's own fragment beside its module (lib/<id>/ecosystem.schema.json); this block mirrors that composition, so an id with no fragment is rejected. Registries that select by ecosystem read this, and a release syncs every version file the declared ecosystems name.",
+      "properties": {
+        "cargo": {
+          "$ref": "../lib/cargo/ecosystem.schema.json"
         }
       },
       "additionalProperties": false

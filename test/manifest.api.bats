@@ -183,3 +183,28 @@ JSON
   assert_failure
   assert_output --partial "Unknown manifest.json key"
 }
+
+@test "manifest_get: a declared cargo ecosystem, with its defaults" {
+  jq '.ecosystems = {cargo: {path: "engine/Cargo.toml"}}' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
+
+  run manifest_get cargo_declared
+  assert_output "true"
+  run manifest_get cargo_path
+  assert_output "engine/Cargo.toml"
+  run manifest_get cargo_workspace
+  assert_output "true"
+}
+
+@test "manifest_get: an ecosystem with no fragment is rejected" {
+  jq '.ecosystems = {node: {}}' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
+
+  run manifest_get cargo_declared
+  assert_failure
+}
+
+@test "manifest_get: no cargo ecosystem declared" {
+  run manifest_get cargo_declared
+  assert_output "false"
+}

@@ -682,6 +682,16 @@ forgejo_request_review() {
 }
 
 :<<'DOC'
+Prints the reference a pull request is written as in prose and commit
+messages: its number behind a hash.
+
+Usage: forgejo_review_ref 12  # -> #12
+DOC
+forgejo_review_ref() {
+  printf '#%s\n' "$1"
+}
+
+:<<'DOC'
 A username as a Forgejo mention: the markup that makes Forgejo notify that
 user. Plain markup, not review-state API, so it is not stubbed with the two
 above.
