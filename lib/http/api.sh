@@ -178,7 +178,7 @@ http_upload() {
 
   # The curl argv is built in the positional parameters (POSIX sh has no
   # arrays): reset them with set -- and append per option.
-  set -- -s -w '\n%{http_code}' -X "$__http_upload__method" -H "Accept: $__http_upload__accept"
+  set -- -sS -w '\n%{http_code}' -X "$__http_upload__method" -H "Accept: $__http_upload__accept"
 
   if [ -n "$__http_upload__auth" ]; then
     set -- "$@" -H "Authorization: $__http_upload__auth"
@@ -297,7 +297,7 @@ http_request() {
   __http_request__accept="$(@get "$__http_request__options" '.accept' 'application/json')"
   __http_request__content_type="$(@get "$__http_request__options" '.content_type' '')"
 
-  set -- -s -w '\n%{http_code}' -X "$__http_request__method" -H "Accept: $__http_request__accept"
+  set -- -sS -w '\n%{http_code}' -X "$__http_request__method" -H "Accept: $__http_request__accept"
 
   if [ -n "$__http_request__auth" ]; then
     set -- "$@" -H "Authorization: $__http_request__auth"
@@ -317,6 +317,20 @@ http_request() {
   fi
 }
 
+:<<'DOC'
+Prints the status code on the last line of curl's output $1, the line -w
+'\n%{http_code}' appends; empty when curl got no answer, which it writes
+as 000 and this treats as no status, so a connection failure is retried
+and reported as curl's own reason rather than as a status.
+DOC
+__http_api__status_of() {
+  __http_api__status_of__code="$(printf '%s\n' "$1" | tail -n1)"
+  case "$__http_api__status_of__code" in
+    000) printf '\n' ;;
+    *) printf '%s\n' "$__http_api__status_of__code" ;;
+  esac
+}
+
 __http_api__request_attempt() {
   __http_api__request_attempt__attempt="$1"
   __http_api__request_attempt__retries="$2"
@@ -329,7 +343,7 @@ __http_api__request_attempt() {
   __http_api__request_attempt__curl_err="$(mktemp)"
 
   __http_api__request_attempt__raw="$(curl "$@" --connect-timeout "$__http_api__request_attempt__timeout" --max-time "$__http_api__request_attempt__max_time" "$__http_api__request_attempt__url" 2>"$__http_api__request_attempt__curl_err")" || true
-  __http_api__request_attempt__http_code="$(printf '%s\n' "$__http_api__request_attempt__raw" | tail -n1)"
+  __http_api__request_attempt__http_code="$(__http_api__status_of "$__http_api__request_attempt__raw")"
   __http_api__request_attempt__result="$(printf '%s\n' "$__http_api__request_attempt__raw" | sed '$d')"
 
   case "$__http_api__request_attempt__http_code" in

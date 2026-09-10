@@ -41,3 +41,28 @@ setup() {
   grep -q -- '-X PATCH .*Content-Type: text/csv' "$BATS_TEST_TMPDIR/argv"
   grep -q -- '-X POST ' "$BATS_TEST_TMPDIR/argv"
 }
+
+@test "http_request: curl's 000 is no status, so a connection failure retries and reports curl's reason" {
+  __http_api__RETRIES=2
+  curl() {
+    printf 'curl: (7) Failed to connect to example.test port 443\n' >&2
+    printf '\n000'
+    printf 'x\n' >> "$BATS_TEST_TMPDIR/attempts"
+  }
+  run http_get "https://example.test/down"
+  assert_failure
+  [ "$(wc -l < "$BATS_TEST_TMPDIR/attempts")" -eq 2 ]
+  assert_output --partial "failed after retries (curl: curl: (7) Failed to connect to example.test port 443)"
+  refute_output --partial "last status 000"
+
+  http_get "https://example.test/down" > /dev/null 2>&1 || true
+  [ -z "$(http_last_status)" ]
+}
+
+@test "http_request: the request path is clean under set -u" {
+  curl() { printf '{"ok":true}\n200'; }
+  export -f curl
+  run bash -uc 'source "$SHELLOPS_DIR/lib/structs/api.sh"; source "$SHELLOPS_DIR/lib/http/api.sh"; http_post "https://example.test/ok" "{}" "$(@obj ".auth" "Bearer t")"'
+  assert_success
+  assert_output '{"ok":true}'
+}

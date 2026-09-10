@@ -159,6 +159,28 @@ rpc_error() {
   assert_output --partial "failed: HTTP 400: <html>Bad Request</html>"
 }
 
+@test "google_get: no answer at all is retried and reads as curl's reason, never as a status" {
+  GOOGLE_API_RETRIES=3
+  http_mock_enqueue_fail
+  http_mock_enqueue_fail
+  http_mock_enqueue '{"id":"1OtM"}'
+  run google_get drive "files/1OtM" "$(@obj)" "$OPTS"
+  assert_success
+  assert_output --partial "no response: ERROR: http_mock: simulated failure for GET https://www.googleapis.com/drive/v3/files/1OtM?supportsAllDrives=true; retrying"
+  refute_output --partial "HTTP 000"
+  refute_output --partial "HTTP :"
+  [ "$(requests_after_token | wc -l)" -eq 3 ]
+}
+
+@test "google_get: the request path is clean under set -u" {
+  __google_auth__cache_token "$OPTS" ya29.cached 3600
+  curl() { printf '{"id":"1OtM"}\n200'; }
+  export -f curl
+  run bash -uc '. "$SHELLOPS_DIR/.envrc" > /dev/null 2>&1; import "$SHELLOPS_DIR/lib/google/api.sh"; google_post drive files "$(@obj ".name" "scratch")" "$(@obj ".fields" "id")" "$(new_google_options)"'
+  assert_success
+  assert_output '{"id":"1OtM"}'
+}
+
 @test "google_request: sends a request built field by field, its body under the caller's content type" {
   http_mock_enqueue '{"id":"1OtM"}'
   request="$(@set "$(new_google_request PATCH upload "files/1OtM")" '.query.uploadType' 'media' '.body' 'a,b,c' '.content_type' 'text/csv')"
