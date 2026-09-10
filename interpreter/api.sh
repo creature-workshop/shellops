@@ -20,6 +20,14 @@
 
 __interpreter_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+# The loader speaks structs booleans (@defined); .envrc normally loads them
+# first, and a caller that came another way gets them here.
+if ! command -v @defined >/dev/null 2>&1; then
+  SHELLOPS_DIR="${SHELLOPS_DIR:-$(cd "$__interpreter_dir/.." && pwd)}"
+  # shellcheck source=../lib/structs/api.sh
+  source "$SHELLOPS_DIR/lib/structs/api.sh"
+fi
+
 # shellcheck source=registry_state.sh
 source "$__interpreter_dir/registry_state.sh"
 # shellcheck source=op_api.sh

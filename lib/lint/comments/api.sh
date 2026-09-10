@@ -99,12 +99,15 @@ __comment_lint__reject() {
   Delete the top-of-file block. The usage already is the file doc; nothing in
   the second copy is needed once that is so.
 
-  Usage: comment_lint_no_duplicate_file_doc <files...>
+  Usage: comment_lint_no_duplicate_file_doc <opts> <files...>
+
+  <opts> is the run's options object; this check reads nothing from it.
 
   Returns 0 if no entrypoint carries both, 1 otherwise (offenders printed to
   stderr).
 DOC
 comment_lint_no_duplicate_file_doc() {
+  shift
   __comment_lint__audit duplicate_file_doc.awk "$@" && return 0
 
   __comment_lint__reject "An entrypoint's usage is its file doc; it must not also carry one above the code." \
@@ -118,12 +121,15 @@ comment_lint_no_duplicate_file_doc() {
   long as the interface they describe, and a cap on those would be a cap on
   documenting an interface properly.
 
-  Usage: comment_lint_no_oversized_doc_block <files...>
+  Usage: comment_lint_no_oversized_doc_block <opts> <files...>
+
+  <opts> is the run's options object; this check reads nothing from it.
 
   Returns 0 if every block is within its cap, 1 otherwise (offenders printed to
   stderr).
 DOC
 comment_lint_no_oversized_doc_block() {
+  shift
   __comment_lint__audit oversized_doc_block.awk "$@" && return 0
 
   __comment_lint__reject "Doc block prose runs past the cap for its kind." \
@@ -139,12 +145,15 @@ comment_lint_no_oversized_doc_block() {
   sentence about an earlier shape sends them hunting for something that is not
   there. Doc blocks and `#` comments are both prose; heredoc data is not.
 
-  Usage: comment_lint_no_backward_reference <files...>
+  Usage: comment_lint_no_backward_reference <opts> <files...>
+
+  <opts> is the run's options object; this check reads nothing from it.
 
   Returns 0 if no comment looks backward, 1 otherwise (offenders printed to
   stderr).
 DOC
 comment_lint_no_backward_reference() {
+  shift
   __comment_lint__audit backward_reference.awk "$@" && return 0
 
   __comment_lint__reject "Comments describe what the code does now, not what it did before." \
@@ -158,12 +167,15 @@ comment_lint_no_backward_reference() {
   audience for work that has not happened yet. Beside a line of code the same
   marker is fine: there it addresses whoever edits that line.
 
-  Usage: comment_lint_no_doc_block_tracker <files...>
+  Usage: comment_lint_no_doc_block_tracker <opts> <files...>
+
+  <opts> is the run's options object; this check reads nothing from it.
 
   Returns 0 if no doc block carries one, 1 otherwise (offenders printed to
   stderr).
 DOC
 comment_lint_no_doc_block_tracker() {
+  shift
   __comment_lint__audit doc_block_tracker.awk "$@" && return 0
 
   __comment_lint__reject "Doc blocks state the contract; pending work belongs in the tracker." \

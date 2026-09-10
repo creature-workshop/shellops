@@ -2,7 +2,7 @@
 
 setup() {
   load helpers/setup.bash
-  source "$SHELLOPS_DIR/cli/awk-style-lint"
+  source "$SHELLOPS_DIR/lib/lint/api.sh"
 }
 
 fixture() {
@@ -27,7 +27,7 @@ BEGIN {
 FIX
 )"
 
-  run lint_awk_style "$__f"
+  run lint_awk_style "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "unbraced-if.awk:2:"
   assert_output --partial "unbraced if body"
@@ -41,7 +41,7 @@ BEGIN {
 FIX
 )"
 
-  run lint_awk_style "$__f"
+  run lint_awk_style "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "unbraced for body"
 }
@@ -54,7 +54,7 @@ BEGIN {
 FIX
 )"
 
-  run lint_awk_style "$__f"
+  run lint_awk_style "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "unbraced while body"
 }
@@ -70,7 +70,7 @@ BEGIN {
 FIX
 )"
 
-  run lint_awk_style "$__f"
+  run lint_awk_style "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "unbraced else body"
 }
@@ -85,7 +85,7 @@ BEGIN {
 FIX
 )"
 
-  run lint_awk_style "$__f"
+  run lint_awk_style "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "unbraced if body"
   refute_output --partial "unbraced else body"
@@ -99,7 +99,7 @@ function strip_html_comments(s,   at, rest) {
 FIX
 )"
 
-  run lint_awk_style "$__f"
+  run lint_awk_style "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "wide-gap before parameter 'at'"
   assert_output --partial "local parameter 'rest' must be prefixed with __"
@@ -113,7 +113,7 @@ function f(line, __item, token) {
 FIX
 )"
 
-  run lint_awk_style "$__f"
+  run lint_awk_style "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "local parameter 'token' must be prefixed with __"
 }
@@ -130,7 +130,7 @@ function bullet_reference(line, __item, __token) {
 FIX
 )"
 
-  run lint_awk_style "$__f"
+  run lint_awk_style "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -143,7 +143,7 @@ function note(line, msg) {
 FIX
 )"
 
-  run lint_awk_style "$__f"
+  run lint_awk_style "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -155,7 +155,7 @@ is_fence($0) { fenced = !fenced; next }
 FIX
 )"
 
-  run lint_awk_style "$__f"
+  run lint_awk_style "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -176,7 +176,7 @@ function is_code_fence(line, __ch) {
 FIX
 )"
 
-  run lint_awk_style "$__f"
+  run lint_awk_style "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -192,7 +192,7 @@ $1 == "if (x) return" { print }
 FIX
 )"
 
-  run lint_awk_style "$__f"
+  run lint_awk_style "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -208,19 +208,19 @@ function f(
 FIX
 )"
 
-  run lint_awk_style "$__f"
+  run lint_awk_style "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
 
 @test "lint_awk_style: accepts a clean first-party file" {
-  run lint_awk_style "$SHELLOPS_DIR/lib/linear/normalize_closing_lists.awk"
+  run lint_awk_style "$(@obj)" "$SHELLOPS_DIR/lib/linear/normalize_closing_lists.awk"
   assert_success
   assert_output ""
 }
 
 @test "lint_awk_style: the scanner is clean under its own rules" {
-  run lint_awk_style "$SHELLOPS_DIR/lib/lint/awk_style_scan.awk"
+  run lint_awk_style "$(@obj)" "$SHELLOPS_DIR/lib/lint/awk_style_scan.awk"
   assert_success
   assert_output ""
 }
@@ -234,7 +234,7 @@ BEGIN {
 FIX
 )"
 
-  run lint_awk_style "$__f"
+  run lint_awk_style "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "unbraced if body"
   assert_output --partial "unbraced for body"
@@ -250,7 +250,7 @@ BEGIN { while (z) z-- }
 FIX
 )"
 
-  run lint_awk_style "$__a" "$__b"
+  run lint_awk_style "$(@obj)" "$__a" "$__b"
   assert_failure
   assert_output --partial "unbraced if body"
   assert_output --partial "unbraced while body"
@@ -264,7 +264,7 @@ BEGIN {
 FIX
 )"
 
-  run lint_awk_style "$__f"
+  run lint_awk_style "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "unbraced if body"
 }
@@ -279,7 +279,7 @@ BEGIN {
 FIX
 )"
 
-  run lint_awk_style "$__f"
+  run lint_awk_style "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "unbraced else body"
 }
@@ -296,7 +296,7 @@ BEGIN {
 FIX
 )"
 
-  run lint_awk_style "$__f"
+  run lint_awk_style "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -311,7 +311,7 @@ BEGIN {
 FIX
 )"
 
-  run lint_awk_style "$__f"
+  run lint_awk_style "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -326,7 +326,7 @@ BEGIN {
 FIX
 )"
 
-  run lint_awk_style "$__f"
+  run lint_awk_style "$(@obj)" "$__f"
   refute_output --partial "unbraced do"
 }
 
@@ -338,7 +338,7 @@ BEGIN {
 FIX
 )"
 
-  run lint_awk_style "$__f"
+  run lint_awk_style "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -351,7 +351,7 @@ function f(  item) {
 FIX
 )"
 
-  run lint_awk_style "$__f"
+  run lint_awk_style "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "wide-gap before parameter 'item'"
 }
@@ -364,7 +364,7 @@ function f() {
 FIX
 )"
 
-  run lint_awk_style "$__f"
+  run lint_awk_style "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -379,7 +379,7 @@ function f(line, # locals
 FIX
 )"
 
-  run lint_awk_style "$__f"
+  run lint_awk_style "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -395,7 +395,7 @@ BEGIN {
 FIX
 )"
 
-  run lint_awk_style "$__f"
+  run lint_awk_style "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -408,7 +408,7 @@ BEGIN {
 FIX
 )"
 
-  run lint_awk_style "$__f"
+  run lint_awk_style "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -421,7 +421,7 @@ BEGIN {
 FIX
 )"
 
-  run lint_awk_style "$__f"
+  run lint_awk_style "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -436,68 +436,12 @@ BEGIN {
 FIX
 )"
 
-  run lint_awk_style "$__f"
+  run lint_awk_style "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
 
-@test "main: --help prints usage and exits 0" {
-  run main --help
-  assert_success
-  assert_output --partial "Usage: ops awk-style-lint"
-}
-
-@test "main: unknown option exits 1" {
-  run main --nope
-  assert_failure
-  assert_output --partial "Unknown option"
-}
-
-@test "filter_awk_files: keeps awk sources and drops everything else" {
-  __awk="$(cli_fixture keep.awk <<'FIX'
-BEGIN { print 1 }
-FIX
-)"
-  __sh="$(cli_fixture drop.sh <<'FIX'
-echo hi
-FIX
-)"
-
-  run filter_awk_files "$(@arr "$__awk" "$__sh")"
-  assert_success
-  assert_output --partial "keep.awk"
-  refute_output --partial "drop.sh"
-  [ "$(@len "$output")" -eq 1 ]
-}
-
-@test "filter_awk_files: skips test trees and missing paths" {
-  __keep="$(cli_fixture keep.awk <<'FIX'
-BEGIN { print 1 }
-FIX
-)"
-  __test_dir="$BATS_RUN_TMPDIR/awk-style-lint-cli/$BATS_TEST_NUMBER/test"
-  mkdir -p "$__test_dir"
-  __skip="$__test_dir/skip.awk"
-  cat > "$__skip" <<'FIX'
-BEGIN { if (x) y = 1 }
-FIX
-
-  run filter_awk_files "$(@arr "$__keep" "$__skip" "/no/such.awk")"
-  assert_success
-  assert_output --partial "keep.awk"
-  refute_output --partial "skip.awk"
-  refute_output --partial "/no/such.awk"
-  [ "$(@len "$output")" -eq 1 ]
-}
-
-@test "discover_files: lists git-tracked awk and skips tests" {
-  PROJ="$SHELLOPS_DIR" run discover_files
-  assert_success
-  assert_output --partial "/lib/lint/scan.awk"
-  refute_output --partial "/test/"
-}
-
-@test "main: reports every finding in every file" {
+@test "cli: reports every finding in every file" {
   __a="$(cli_fixture one.awk <<'FIX'
 BEGIN {
   if (x) y = 1
@@ -512,21 +456,34 @@ function f(line,   item) {
 FIX
 )"
 
-  run main "$__a" "$__b"
+  run "$SHELLOPS_DIR/cli/awk-style-lint" "$__a" "$__b"
   assert_failure
   assert_output --partial "unbraced if body"
   assert_output --partial "unbraced while body"
   assert_output --partial "wide-gap before parameter 'item'"
 }
 
-@test "main: non-awk named args exit 0 with no scan" {
+@test "cli: non-awk named args exit 0 with no scan" {
   __sh="$(cli_fixture drop.sh <<'FIX'
 echo hi
 FIX
 )"
 
-  run main "$__sh"
+  run "$SHELLOPS_DIR/cli/awk-style-lint" "$__sh"
   assert_success
+}
+
+@test "cli: skips an awk source under a test tree" {
+  __test_dir="$BATS_RUN_TMPDIR/awk-style-lint-cli/$BATS_TEST_NUMBER/test"
+  mkdir -p "$__test_dir"
+  __skip="$__test_dir/skip.awk"
+  cat > "$__skip" <<'FIX'
+BEGIN { if (x) y = 1 }
+FIX
+
+  run "$SHELLOPS_DIR/cli/awk-style-lint" "$__skip"
+  assert_success
+  assert_output ""
 }
 
 @test "lint_awk_style: flags a wide gap before an already-prefixed local" {
@@ -538,7 +495,7 @@ function f(line,   __item) {
 FIX
 )"
 
-  run lint_awk_style "$__f"
+  run lint_awk_style "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "wide-gap before parameter '__item'"
 }
@@ -552,7 +509,7 @@ BEGIN {
 FIX
 )"
 
-  run lint_awk_style "$__f"
+  run lint_awk_style "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "next-line-if.awk:2:"
   assert_output --partial "unbraced if body"
@@ -568,7 +525,7 @@ BEGIN {
 FIX
 )"
 
-  run lint_awk_style "$__f"
+  run lint_awk_style "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "wrapped-condition.awk:2:"
   assert_output --partial "unbraced if body"
@@ -586,7 +543,7 @@ function format_all(line, __iffy) {
 FIX
 )"
 
-  run lint_awk_style "$__f"
+  run lint_awk_style "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }

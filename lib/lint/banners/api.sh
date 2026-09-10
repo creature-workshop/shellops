@@ -88,7 +88,9 @@ __banner_lint__reject() {
   Exempt from the floating check: the file preamble (the comment runs above
   the first code line), directive comments, and inline trailing comments.
 
-  Usage: banner_lint_no_banner_comment <files...>
+  Usage: banner_lint_no_banner_comment <opts> <files...>
+
+  <opts> is the run's options object; this check reads nothing from it.
 
   Waiver: a banner that is load-bearing data is kept with a
     `# banner-lint: allow` comment on, or within three lines above, the
@@ -98,6 +100,7 @@ __banner_lint__reject() {
   stderr).
 DOC
 banner_lint_no_banner_comment() {
+  shift
   __banner_lint__audit "$@" && return 0
 
   __banner_lint__reject "Banner comments draw a boundary the language cannot enforce." \

@@ -43,7 +43,7 @@ main() {
 FIX
 )"
 
-  run comment_lint_no_duplicate_file_doc "$__f"
+  run comment_lint_no_duplicate_file_doc "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "cli/both.sh:3:"
   assert_output --partial "An entrypoint's usage is its file doc"
@@ -71,7 +71,7 @@ __tools_api__usage() {
 FIX
 )"
 
-  run comment_lint_no_duplicate_file_doc "$__f"
+  run comment_lint_no_duplicate_file_doc "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "cli/dynamic.sh:3:"
 }
@@ -94,7 +94,7 @@ read_labels() {
 FIX
 )"
 
-  run comment_lint_no_duplicate_file_doc "$__f"
+  run comment_lint_no_duplicate_file_doc "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -114,7 +114,7 @@ main() {
 FIX
 )"
 
-  run comment_lint_no_duplicate_file_doc "$__f"
+  run comment_lint_no_duplicate_file_doc "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -137,7 +137,7 @@ read_labels() {
 FIX
 )"
 
-  run comment_lint_no_duplicate_file_doc "$__f"
+  run comment_lint_no_duplicate_file_doc "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -156,7 +156,7 @@ main() {
 FIX
 )"
 
-  run comment_lint_no_duplicate_file_doc "$__f"
+  run comment_lint_no_duplicate_file_doc "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -180,7 +180,7 @@ main() {
 FIX
 )"
 
-  run comment_lint_no_duplicate_file_doc "$__f"
+  run comment_lint_no_duplicate_file_doc "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "init:3:"
 }
@@ -205,7 +205,7 @@ dispatch_usage() {
 FIX
 )"
 
-  run comment_lint_no_duplicate_file_doc "$__f"
+  run comment_lint_no_duplicate_file_doc "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "lib/thing/dispatch.sh:3:"
 }
@@ -228,7 +228,7 @@ USAGE="unused"
 FIX
 )"
 
-  run comment_lint_no_duplicate_file_doc "$__f"
+  run comment_lint_no_duplicate_file_doc "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -254,7 +254,7 @@ LABELS="type/feature type/fix"
 FIX
 )"
 
-  run comment_lint_no_duplicate_file_doc "$__f"
+  run comment_lint_no_duplicate_file_doc "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -282,7 +282,7 @@ speak() {
 FIX
 )"
 
-  run comment_lint_no_oversized_doc_block "$__f"
+  run comment_lint_no_oversized_doc_block "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "function doc doc block runs 13 prose lines (cap 12)"
 }
@@ -315,7 +315,7 @@ speak() {
 FIX
 )"
 
-  run comment_lint_no_oversized_doc_block "$__f"
+  run comment_lint_no_oversized_doc_block "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -345,7 +345,7 @@ speak() {
 FIX
 )"
 
-  run comment_lint_no_oversized_doc_block "$__f"
+  run comment_lint_no_oversized_doc_block "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "function doc doc block runs 13 prose lines (cap 12)"
 }
@@ -378,7 +378,7 @@ tabulate() {
 FIX
 )"
 
-  run comment_lint_no_oversized_doc_block "$__f"
+  run comment_lint_no_oversized_doc_block "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -406,7 +406,7 @@ speak() {
 FIX
 )"
 
-  run comment_lint_no_oversized_doc_block "$__f"
+  run comment_lint_no_oversized_doc_block "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "runs 13 prose lines"
 }
@@ -430,7 +430,7 @@ git config --global http.extraheader "$AUTH"
 FIX
 )"
 
-  run comment_lint_no_oversized_doc_block "$__f"
+  run comment_lint_no_oversized_doc_block "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -457,7 +457,7 @@ EOF
 FIX
 )"
 
-  run comment_lint_no_oversized_doc_block "$__f"
+  run comment_lint_no_oversized_doc_block "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -473,7 +473,7 @@ resolve() {
 FIX
 )"
 
-  run comment_lint_no_backward_reference "$__f"
+  run comment_lint_no_backward_reference "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "lib/history.sh:2:"
   assert_output --partial "Comments describe what the code does now"
@@ -488,7 +488,7 @@ resolve() {
 FIX
 )"
 
-  run comment_lint_no_backward_reference "$__f"
+  run comment_lint_no_backward_reference "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "lib/inline.sh:2:"
 }
@@ -502,7 +502,7 @@ resolve() {
 FIX
 )"
 
-  run comment_lint_no_backward_reference "$__f"
+  run comment_lint_no_backward_reference "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -518,7 +518,7 @@ prune() {
 FIX
 )"
 
-  run comment_lint_no_backward_reference "$__f"
+  run comment_lint_no_backward_reference "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -534,7 +534,7 @@ report() {
 FIX
 )"
 
-  run comment_lint_no_backward_reference "$__f"
+  run comment_lint_no_backward_reference "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -549,7 +549,7 @@ EOF
 FIX
 )"
 
-  run comment_lint_no_backward_reference "$__f"
+  run comment_lint_no_backward_reference "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -567,7 +567,7 @@ is_valid() {
 FIX
 )"
 
-  run comment_lint_no_doc_block_tracker "$__f"
+  run comment_lint_no_doc_block_tracker "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "lib/pending.sh:4:"
   assert_output --partial "Doc blocks state the contract"
@@ -582,7 +582,7 @@ is_valid() {
 FIX
 )"
 
-  run comment_lint_no_doc_block_tracker "$__f"
+  run comment_lint_no_doc_block_tracker "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -598,7 +598,7 @@ prefill() {
 FIX
 )"
 
-  run comment_lint_no_doc_block_tracker "$__f"
+  run comment_lint_no_doc_block_tracker "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -606,7 +606,7 @@ FIX
 @test "cli: --check rejects an unknown check name" {
   run "$SHELLOPS_DIR/cli/comment-lint" --check bogus
   assert_failure
-  assert_output --partial "Unknown --check name: 'bogus'"
+  assert_output --partial "Unknown --check name: bogus"
   assert_output --partial "duplicate-file-doc oversized-doc-block"
 }
 

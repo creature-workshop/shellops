@@ -1,9 +1,0 @@
-"shellops/shell/awk-style":
-  extends:
-    - .shellops
-    - .rules--check
-  stage: linting
-  needs: []
-  allow_failure: false
-  script:
-    - cli/awk-style-lint
