@@ -5,5 +5,5 @@ sheets.properties(
   title,
   index,
   hidden,
-  gridProperties(rowCount, columnCount)
+  gridProperties(rowCount, columnCount, frozenRowCount, frozenColumnCount)
 )

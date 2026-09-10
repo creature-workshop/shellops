@@ -251,7 +251,7 @@ rpc_error() {
 
 @test "google_fields: a mask laid out across lines with comments becomes the one line a query carries" {
   [ "$(google_fields "$SHELLOPS_DIR/lib/google/fixtures/example.fields")" = "files(id,name,parents),nextPageToken" ]
-  [ "$(google_fields "$SHELLOPS_DIR/lib/google/sheets/tabs.fields")" = "sheets.properties(sheetId,title,index,hidden,gridProperties(rowCount,columnCount))" ]
+  [ "$(google_fields "$SHELLOPS_DIR/lib/google/sheets/tabs.fields")" = "sheets.properties(sheetId,title,index,hidden,gridProperties(rowCount,columnCount,frozenRowCount,frozenColumnCount))" ]
   [ "$(google_fields "$SHELLOPS_DIR/lib/google/drive/file.fields")" = "id,name,mimeType,modifiedTime,webViewLink" ]
   [ "$(google_fields "$SHELLOPS_DIR/lib/google/drive/comment.fields")" = "id,content,resolved,deleted,anchor,createdTime,modifiedTime,author(displayName,emailAddress,me),quotedFileContent(mimeType,value),replies(id,content,action,deleted,createdTime,modifiedTime,author(displayName,emailAddress,me))" ]
   [ "$(google_fields "$SHELLOPS_DIR/lib/google/drive/reply.fields")" = "id,content,action,deleted,createdTime,modifiedTime,author(displayName,emailAddress,me)" ]

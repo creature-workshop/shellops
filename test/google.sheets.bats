@@ -37,7 +37,7 @@ body() {
   run sheets_list_tabs 1OtM "$OPTS"
   assert_success
   [ "$(@len "$output")" -eq 2 ]
-  [ "$(@get "$output" '.[0]')" = "$(@obj '.sheetId' 0 '.title' 'Targets' '.index' 0 '.hidden' false '.rowCount' 1000 '.columnCount' 26)" ]
+  [ "$(@get "$output" '.[0]')" = "$(@obj '.sheetId' 0 '.title' 'Targets' '.index' 0 '.hidden' false '.rowCount' 1000 '.columnCount' 26 '.frozenRows' 0 '.frozenColumns' 0)" ]
   [ "$(@get "$output" '.[1].hidden')" = "true" ]
   [ "$(requests_after_token)" = "$LIST_URL" ]
 }

@@ -69,9 +69,10 @@ sheets_update() {
 
 : <<'DOC'
 Prints the tabs of spreadsheet $1 as the account in options $2: one row
-per tab with sheetId, title, index, hidden, rowCount and columnCount.
+per tab with sheetId, title, index, hidden, rowCount, columnCount, and
+the frozenRows and frozenColumns that stay put while the rest scrolls.
 
-    sheets_list_tabs 1OtM "$opts"  ->  [{"sheetId":0,"title":"Targets","index":0,"hidden":false,"rowCount":1000,"columnCount":26},…]
+    sheets_list_tabs 1OtM "$opts"  ->  [{"sheetId":0,"title":"Targets","index":0,"hidden":false,"rowCount":1000,"columnCount":26,"frozenRows":1,"frozenColumns":0},…]
 DOC
 sheets_list_tabs() {
   __sheets_list_tabs__fields="$(google_fields "$__sheets_api__DIR/tabs.fields")"
