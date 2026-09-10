@@ -39,6 +39,18 @@ sheets_column_index() {
 }
 
 : <<'DOC'
+Prints struct $1 with the index of the column its column letter names
+beside it, under index, for a spec or criterion Google keys by index.
+
+    sheets_with_column_index "$(@obj '.column' R '.equals' TRUE)"  ->  {"column":"R","equals":"TRUE","index":17}
+DOC
+sheets_with_column_index() {
+  __sheets_with_column_index__column="$(@get "$1" '.column')"
+  __sheets_with_column_index__index="$(sheets_column_index "$__sheets_with_column_index__column")"
+  @set "$1" '.index' "$__sheets_with_column_index__index"
+}
+
+: <<'DOC'
 Prints the range Google addresses: $3 through $4 of dimension $2 (ROWS or
 COLUMNS) on tab $1, the end exclusive, as a struct.
 DOC

@@ -42,6 +42,10 @@ body() {
   [ "$(sheets_column_index BA)" = 52 ]
 }
 
+@test "sheets_with_column_index: the column letter's index set beside it under index" {
+  [ "$(@compact "$(sheets_with_column_index "$(@obj '.column' R '.equals' TRUE)")")" = '{"column":"R","equals":"TRUE","index":17}' ]
+}
+
 @test "sheets_insert_rows: one insertDimension over the rows from the sheet's number, inheriting from before unless at the top" {
   lookup_then_reply
   lookup_then_reply
