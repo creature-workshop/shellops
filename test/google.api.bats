@@ -54,8 +54,10 @@ requests_after_token() {
   http_mock_enqueue '{"id":"1OtM","name":"renamed"}'
   http_mock_enqueue '{"updatedRange":"Sheet1!A1"}'
   http_mock_enqueue '""'
-  [ "$(@get "$(google_post sheets spreadsheets "$(@obj '.properties.title' 'Pipeline')" "$(@obj)" "$OPTS")" '.id')" = "new" ]
-  [ "$(@get "$(google_patch drive "files/1OtM" "$(@obj '.name' 'renamed')" "$(@obj '.fields' 'id,name')" "$OPTS")" '.name')" = "renamed" ]
+  created="$(google_post sheets spreadsheets "$(@obj '.properties.title' 'Pipeline')" "$(@obj)" "$OPTS")"
+  [ "$(@get "$created" '.id')" = "new" ]
+  renamed="$(google_patch drive "files/1OtM" "$(@obj '.name' 'renamed')" "$(@obj '.fields' 'id,name')" "$OPTS")"
+  [ "$(@get "$renamed" '.name')" = "renamed" ]
   google_put sheets "spreadsheets/1OtM/values/Sheet1!A1" "$(@obj '.values' '[["x"]]')" "$(@obj '.valueInputOption' 'RAW')" "$OPTS" > /dev/null
   google_delete drive "files/1OtM" "$(@obj)" "$OPTS" > /dev/null
   [ "$(requests_after_token | sed -n 1p)" = "POST https://sheets.googleapis.com/v4/spreadsheets" ]
@@ -112,7 +114,8 @@ rpc_error() {
   assert_output --partial "minting a fresh token"
   [ "$(http_mock_request_log | sed -n 3p)" = "POST https://oauth2.googleapis.com/token" ]
   [ "$(http_mock_request_log | wc -l)" -eq 4 ]
-  [ "$(@get "$(cat "$GOOGLE_TOKEN_CACHE")" '.access_token')" = "ya29.fresh" ]
+  cached="$(cat "$GOOGLE_TOKEN_CACHE")"
+  [ "$(@get "$cached" '.access_token')" = "ya29.fresh" ]
 
   http_mock_enqueue_error 401 "$(drive_error 401 authError)"
   http_mock_enqueue '{"access_token":"ya29.again","expires_in":3599,"token_type":"Bearer"}'
@@ -183,12 +186,14 @@ rpc_error() {
 
 @test "google_request: sends a request built field by field, its body under the caller's content type" {
   http_mock_enqueue '{"id":"1OtM"}'
-  request="$(@set "$(new_google_request PATCH upload "files/1OtM")" '.query.uploadType' 'media' '.body' 'a,b,c' '.content_type' 'text/csv')"
+  base="$(new_google_request PATCH upload "files/1OtM")"
+  request="$(@set "$base" '.query.uploadType' 'media' '.body' 'a,b,c' '.content_type' 'text/csv')"
   run google_request "$request" "$OPTS"
   assert_success
   [ "$(requests_after_token)" = "PATCH https://www.googleapis.com/upload/drive/v3/files/1OtM?uploadType=media&supportsAllDrives=true" ]
   [ "$(http_mock_body_log | sed -n 2p)" = "a,b,c" ]
-  [ "$(@get "$(__google_api__http_opts "$request" "$OPTS")" '.content_type')" = "text/csv" ]
+  opts="$(__google_api__http_opts "$request" "$OPTS")"
+  [ "$(@get "$opts" '.content_type')" = "text/csv" ]
 }
 
 @test "new_google_request: carries the method, service and path with an empty query and no body" {
@@ -202,11 +207,14 @@ rpc_error() {
 }
 
 @test "__google_api__http_opts: a JSON body goes out as application/json, a named type wins, and a bodiless request sends none" {
-  json="$(__google_api__http_opts "$(@set "$(new_google_request POST sheets spreadsheets)" '.body' "$(@obj '.properties.title' 'x')")" "$OPTS")"
+  json_request="$(@set "$(new_google_request POST sheets spreadsheets)" '.body' "$(@obj '.properties.title' 'x')")"
+  json="$(__google_api__http_opts "$json_request" "$OPTS")"
   [ "$(@get "$json" '.content_type')" = "application/json" ]
-  typed="$(__google_api__http_opts "$(@set "$(new_google_request PATCH upload files/1)" '.body' 'a,b' '.content_type' 'text/csv')" "$OPTS")"
+  typed_request="$(@set "$(new_google_request PATCH upload files/1)" '.body' 'a,b' '.content_type' 'text/csv')"
+  typed="$(__google_api__http_opts "$typed_request" "$OPTS")"
   [ "$(@get "$typed" '.content_type')" = "text/csv" ]
-  bare="$(__google_api__http_opts "$(new_google_request GET drive files/1)" "$OPTS")"
+  bare_request="$(new_google_request GET drive files/1)"
+  bare="$(__google_api__http_opts "$bare_request" "$OPTS")"
   [ -z "$(@get "$bare" '.content_type' '')" ]
   [ "$(@get "$bare" '.auth')" = "Bearer ya29.test" ]
   [ "$(@get "$bare" '.retries')" = "1" ]
@@ -221,7 +229,30 @@ rpc_error() {
   assert_success
   [ "$(@get "$output" '.id')" = "1OtM" ]
   [ "$(requests_after_token)" = "PATCH https://www.googleapis.com/upload/drive/v3/files/1OtM?uploadType=media&supportsAllDrives=true" ]
-  [ "$(cat "$(http_mock_last_upload)")" = "a,b,c" ]
+  uploaded="$(http_mock_last_upload)"
+  [ "$(cat "$uploaded")" = "a,b,c" ]
+}
+
+@test "__google_api__valid_fields: the grammar admits paths, groups and commas, and nothing else" {
+  [ "$(__google_api__valid_fields 'files(id,name),nextPageToken')" = true ]
+  [ "$(__google_api__valid_fields 'sheets.properties(sheetId,gridProperties(rowCount))')" = true ]
+  [ "$(__google_api__valid_fields '*')" = true ]
+  [ "$(__google_api__valid_fields 'files(id,name')" = false ]
+  [ "$(__google_api__valid_fields 'files(id,,name)')" = false ]
+  [ "$(__google_api__valid_fields 'id,name,')" = false ]
+  [ "$(__google_api__valid_fields 'files(id name)')" = false ]
+}
+
+@test "google_fields: a mask the grammar does not admit is an error naming the file" {
+  run google_fields "$SHELLOPS_DIR/lib/google/fixtures/malformed.fields"
+  assert_failure
+  assert_output --partial "is not a well-formed field mask: files(id,name"
+}
+
+@test "google_fields: a mask laid out across lines with comments becomes the one line a query carries" {
+  [ "$(google_fields "$SHELLOPS_DIR/lib/google/fixtures/example.fields")" = "files(id,name,parents),nextPageToken" ]
+  [ "$(google_fields "$SHELLOPS_DIR/lib/google/sheets/tabs.fields")" = "sheets.properties(sheetId,title,index,hidden,gridProperties(rowCount,columnCount))" ]
+  [ "$(google_fields "$SHELLOPS_DIR/lib/google/drive/file.fields")" = "id,name,mimeType,modifiedTime,webViewLink" ]
 }
 
 @test "google_paginate: follows nextPageToken, joins the named array, and asks Drive for items from every shared drive" {

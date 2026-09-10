@@ -66,3 +66,15 @@ setup() {
   assert_success
   assert_output '{"ok":true}'
 }
+
+@test "http_query_string and http_query_decode: an object becomes an encoded query string, and back" {
+  query="$(@obj '.q' "name = 'a b'" '.fields' 'id,name' '.pageSize' 100)"
+  encoded="$(http_query_string "$query")"
+  [ "$encoded" = "q=name%20%3D%20%27a%20b%27&fields=id%2Cname&pageSize=100" ]
+  [ "$(http_query_decode "$encoded")" = "q=name = 'a b'&fields=id,name&pageSize=100" ]
+}
+
+@test "http_query_decode: leaves a string with no escapes alone, and decodes every escape in one" {
+  [ "$(http_query_decode 'fields=id,name')" = "fields=id,name" ]
+  [ "$(http_query_decode '%48%65%6C%6c%6F')" = "Hello" ]
+}

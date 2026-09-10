@@ -115,8 +115,10 @@ Prints the signed JWT the service account in key $1 presents for the
 options $2: header.claims.signature, each part base64url.
 DOC
 __google_auth__jwt() {
-  __google_auth__jwt__header="$(printf '%s' "$(@obj '.alg' 'RS256' '.typ' 'JWT')" | __google_auth__base64url)"
-  __google_auth__jwt__claims="$(printf '%s' "$(__google_auth__claims "$1" "$2")" | __google_auth__base64url)"
+  __google_auth__jwt__header_json="$(@obj '.alg' 'RS256' '.typ' 'JWT')"
+  __google_auth__jwt__header="$(printf '%s' "$__google_auth__jwt__header_json" | __google_auth__base64url)"
+  __google_auth__jwt__claims_json="$(__google_auth__claims "$1" "$2")"
+  __google_auth__jwt__claims="$(printf '%s' "$__google_auth__jwt__claims_json" | __google_auth__base64url)"
   __google_auth__jwt__input="${__google_auth__jwt__header}.${__google_auth__jwt__claims}"
   printf '%s.%s\n' "$__google_auth__jwt__input" "$(__google_auth__sign "$__google_auth__jwt__input" "$1")"
 }
@@ -149,10 +151,12 @@ readable by the owner alone.
 DOC
 __google_auth__cache_token() {
   __google_auth__cache_token__file="$(google_token_cache)"
-  mkdir -p "$(dirname "$__google_auth__cache_token__file")"
+  __google_auth__cache_token__dir="$(dirname "$__google_auth__cache_token__file")"
+  mkdir -p "$__google_auth__cache_token__dir"
+  __google_auth__cache_token__now="$(date +%s)"
   __google_auth__cache_token__entry="$(@obj \
     '.access_token' "$2" \
-    '.expires_at' "$(($(date +%s) + $3))" \
+    '.expires_at' "$((__google_auth__cache_token__now + $3))" \
     '.key_path' "$(@get "$1" '.key_path')" \
     '.scopes' "$(@get "$1" '.scopes')"
   )"
@@ -169,7 +173,8 @@ __google_auth__mint() {
   __google_auth__mint__body="grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=$(__google_auth__jwt "$1" "$2")"
   __google_auth__mint__response="$(mktemp)"
   if ! http_post "$__google_auth__mint__uri" "$__google_auth__mint__body" "$(@obj '.content_type' 'application/x-www-form-urlencoded')" > "$__google_auth__mint__response"; then
-    __google_auth__mint__reason="$(@get "$(http_last_body)" '.error_description' '')"
+    __google_auth__mint__body="$(http_last_body)"
+    __google_auth__mint__reason="$(@get "$__google_auth__mint__body" '.error_description' '')"
     rm -f "$__google_auth__mint__response"
     error "google: token request refused for $(@get "$1" '.client_email'): ${__google_auth__mint__reason:-no error_description in the response}"
     return 1

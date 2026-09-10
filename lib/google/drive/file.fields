@@ -1,0 +1,6 @@
+# The fields a Drive file verb answers with unless the options name others.
+id,
+name,
+mimeType,
+modifiedTime,
+webViewLink

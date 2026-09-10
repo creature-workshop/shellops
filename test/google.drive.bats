@@ -43,15 +43,19 @@ requests_after_token() {
   http_mock_enqueue '{"id":"1OtM"}'
   drive_create_file "$FIXTURES/job_targets.csv" "$(@obj '.name' 'Job Targets (BIZ-29)')" "$OPTS" > /dev/null
   grep -q '"name":"Job Targets (BIZ-29)"' "$(http_mock_last_upload)"
-  request="$(@set "$(new_google_request POST upload files)" '.body_file' x '.content_type' "multipart/related; boundary=$__drive_api__BOUNDARY")"
-  [ "$(@get "$(__google_api__http_opts "$request" "$OPTS")" '.content_type')" = "multipart/related; boundary=shellops_google_drive_multipart" ]
+  base="$(new_google_request POST upload files)"
+  request="$(@set "$base" '.body_file' x '.content_type' "multipart/related; boundary=$__drive_api__BOUNDARY")"
+  opts="$(__google_api__http_opts "$request" "$OPTS")"
+  [ "$(@get "$opts" '.content_type')" = "multipart/related; boundary=shellops_google_drive_multipart" ]
 }
 
 @test "drive_get_file: asks for the default fields, or the ones the options name" {
   http_mock_enqueue '{"id":"1OtM","name":"Job Targets"}'
   http_mock_enqueue '{"id":"1OtM","parents":["1Folder"]}'
-  [ "$(@get "$(drive_get_file 1OtM "$OPTS")" '.name')" = "Job Targets" ]
-  [ "$(@get "$(drive_get_file 1OtM "$(@set "$OPTS" '.fields' 'id,parents')")" '.parents[0]')" = "1Folder" ]
+  default_fields="$(drive_get_file 1OtM "$OPTS")"
+  [ "$(@get "$default_fields" '.name')" = "Job Targets" ]
+  chosen_fields="$(drive_get_file 1OtM "$(@set "$OPTS" '.fields' 'id,parents')")"
+  [ "$(@get "$chosen_fields" '.parents[0]')" = "1Folder" ]
   [ "$(requests_after_token | sed -n 1p)" = "GET https://www.googleapis.com/drive/v3/files/1OtM?fields=id%2Cname%2CmimeType%2CmodifiedTime%2CwebViewLink&supportsAllDrives=true" ]
   [ "$(requests_after_token | sed -n 2p)" = "GET https://www.googleapis.com/drive/v3/files/1OtM?fields=id%2Cparents&supportsAllDrives=true" ]
 }
@@ -63,8 +67,11 @@ requests_after_token() {
   [ "$(@get "$output" '.id')" = "1OtM" ]
   [ "$(requests_after_token)" = "PATCH https://www.googleapis.com/upload/drive/v3/files/1OtM?uploadType=media&fields=id%2Cname%2CmimeType%2CmodifiedTime%2CwebViewLink&supportsAllDrives=true" ]
   cmp "$(http_mock_last_upload)" "$FIXTURES/job_targets.csv"
-  request="$(@set "$(new_google_request PATCH upload files/1OtM)" '.body_file' "$FIXTURES/job_targets.csv" '.content_type' "$(drive_content_type "$FIXTURES/job_targets.csv")")"
-  [ "$(@get "$(__google_api__http_opts "$request" "$OPTS")" '.content_type')" = "text/csv" ]
+  base="$(new_google_request PATCH upload files/1OtM)"
+  type="$(drive_content_type "$FIXTURES/job_targets.csv")"
+  request="$(@set "$base" '.body_file' "$FIXTURES/job_targets.csv" '.content_type' "$type")"
+  opts="$(__google_api__http_opts "$request" "$OPTS")"
+  [ "$(@get "$opts" '.content_type')" = "text/csv" ]
 }
 
 @test "drive_update_file: renames in the body and moves through addParents and removeParents in the query" {
@@ -75,11 +82,15 @@ requests_after_token() {
   [ "$(http_mock_body_log | sed -n 2p)" = '{"name":"Job Targets (BIZ-29)"}' ]
 }
 
-@test "drive_trash_file: a PATCH of trashed, the reversible removal and the only one" {
+@test "drive_trash_file and drive_restore_file: a PATCH of trashed each way, the reversible removal and its inverse" {
+  http_mock_enqueue '{"id":"1OtM"}'
   http_mock_enqueue '{"id":"1OtM"}'
   drive_trash_file 1OtM "$OPTS" > /dev/null
+  drive_restore_file 1OtM "$OPTS" > /dev/null
   [ "$(http_mock_body_log | sed -n 2p)" = '{"trashed":true}' ]
-  [ "$(requests_after_token)" = "PATCH https://www.googleapis.com/drive/v3/files/1OtM?fields=id%2Cname%2CmimeType%2CmodifiedTime%2CwebViewLink&supportsAllDrives=true" ]
+  [ "$(http_mock_body_log | sed -n 3p)" = '{"trashed":false}' ]
+  [ "$(requests_after_token | sed -n 1p)" = "PATCH https://www.googleapis.com/drive/v3/files/1OtM?fields=id%2Cname%2CmimeType%2CmodifiedTime%2CwebViewLink&supportsAllDrives=true" ]
+  [ "$(requests_after_token | sed -n 2p)" = "PATCH https://www.googleapis.com/drive/v3/files/1OtM?fields=id%2Cname%2CmimeType%2CmodifiedTime%2CwebViewLink&supportsAllDrives=true" ]
   run ! command -v drive_delete_file
 }
 

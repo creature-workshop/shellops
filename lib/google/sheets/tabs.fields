@@ -1,0 +1,9 @@
+# The tab properties a listing asks spreadsheets.get for: what tabs.jq
+# flattens into one row per tab.
+sheets.properties(
+  sheetId,
+  title,
+  index,
+  hidden,
+  gridProperties(rowCount, columnCount)
+)

@@ -70,13 +70,58 @@ __google_api__bases() {
 }
 
 : <<'DOC'
+Prints true when mask $1 is a well-formed FieldMask: dotted paths of
+names, grouped with parentheses, separated by commas, and nothing else.
+
+    __google_api__valid_fields 'files(id,name),nextPageToken'  ->  true
+    __google_api__valid_fields 'files(id,name'                 ->  false
+DOC
+__google_api__valid_fields() {
+  if printf '%s' "$1" | grep -q '[^A-Za-z0-9_.,()*]'; then
+    @false
+    return 0
+  fi
+  case "$1" in
+    ,*|*,|*,,*|*..*)
+      @false
+      return 0
+      ;;
+  esac
+  __google_api__valid_fields__opened="$(printf '%s' "$1" | tr -cd '(' | wc -c)"
+  __google_api__valid_fields__closed="$(printf '%s' "$1" | tr -cd ')' | wc -c)"
+  if [ "$__google_api__valid_fields__opened" -ne "$__google_api__valid_fields__closed" ]; then
+    @false
+    return 0
+  fi
+  @true
+}
+
+: <<'DOC'
+Prints the fields mask written in file $1, Google's mask syntax laid out
+across lines with # comments, as the one line a query carries: comments,
+blank lines and whitespace dropped. A mask the grammar does not admit is
+an error here rather than a 400 from Google.
+
+    google_fields "$SHELLOPS_DIR/lib/google/sheets/tabs.fields"  ->  sheets.properties(sheetId,title,index,hidden,gridProperties(rowCount,columnCount))
+DOC
+google_fields() {
+  __google_fields__mask="$(grep -v '^[[:space:]]*#' "$1" | tr -d ' \t\n')"
+  if ! @is_true "$(__google_api__valid_fields "$__google_fields__mask")"; then
+    error "google: $1 is not a well-formed field mask: $__google_fields__mask"
+    return 1
+  fi
+  printf '%s\n' "$__google_fields__mask"
+}
+
+: <<'DOC'
 Prints the base URL of service $1, or fails naming the service when it is
 not one this library knows.
 
     google_base_url sheets  ->  https://sheets.googleapis.com/v4
 DOC
 google_base_url() {
-  __google_base_url__base="$(@get "$(__google_api__bases)" ".$1" '')"
+  __google_base_url__bases="$(__google_api__bases)"
+  __google_base_url__base="$(@get "$__google_base_url__bases" ".$1" '')"
   if ! @defined "$__google_base_url__base"; then
     error "google: unknown service '$1'; expected drive, sheets or upload"
     return 1
@@ -106,7 +151,7 @@ __google_api__query_string() {
   if @is_true "$(__google_api__is_drive "$1")"; then
     __google_api__query_string__query="$(@set "$__google_api__query_string__query" '.supportsAllDrives' 'true')"
   fi
-  @jq "$__google_api__DIR/query_string.jq" "$__google_api__query_string__query" -r
+  http_query_string "$__google_api__query_string__query"
 }
 
 : <<'DOC'
@@ -135,7 +180,8 @@ together.
 DOC
 __google_api__backoff_secs() {
   __google_api__backoff_secs__base=$((GOOGLE_API_BACKOFF_BASE_SECS << ($1 - 1)))
-  printf '%s\n' "$((__google_api__backoff_secs__base + $(__google_api__jitter_secs)))"
+  __google_api__backoff_secs__jitter="$(__google_api__jitter_secs)"
+  printf '%s\n' "$((__google_api__backoff_secs__base + __google_api__backoff_secs__jitter))"
 }
 
 : <<'DOC'
@@ -197,7 +243,10 @@ DOC
 __google_api__failure() {
   if @is_true "$(__google_api__is_envelope "$2")"; then
     __google_api__failure__message="$(@get "$2" '.error.message' 'no message in the error envelope')"
-    __google_api__failure__status="$(@get "$2" '.error.status' "$(@get "$2" '.error.errors[0].reason' 'error')")"
+    __google_api__failure__reasons="$(@get "$2" '.error.errors' "$(@arr)")"
+    __google_api__failure__first="$(@first "$__google_api__failure__reasons")"
+    __google_api__failure__reason="$(@get "$__google_api__failure__first" '.reason' 'error')"
+    __google_api__failure__status="$(@get "$2" '.error.status' "$__google_api__failure__reason")"
     printf '%s (%s, HTTP %s)\n' "$__google_api__failure__message" "$__google_api__failure__status" "$1"
   elif @defined "$1"; then
     printf 'HTTP %s: %s\n' "$1" "$2"
@@ -263,7 +312,8 @@ __google_api__request() {
   __google_api__request__method="$(@get "$1" '.method')"
   __google_api__request__service="$(@get "$1" '.service')"
   __google_api__request__path="$(@get "$1" '.path')"
-  __google_api__request__url="$(google_url "$__google_api__request__service" "$__google_api__request__path" "$(@get "$1" '.query' "$(@obj)")")" || return 1
+  __google_api__request__query="$(@get "$1" '.query' "$(@obj)")"
+  __google_api__request__url="$(google_url "$__google_api__request__service" "$__google_api__request__path" "$__google_api__request__query")" || return 1
   __google_api__request__http_opts="$(__google_api__http_opts "$1" "$2")" || return 1
   __google_api__request__out="$(mktemp)"
   __google_api__request__err="$(mktemp)"
@@ -284,7 +334,9 @@ __google_api__request() {
     fi
 
     __google_api__request__status="$(http_last_status)"
-    __google_api__request__failure="$(__google_api__failure "$__google_api__request__status" "$(http_last_body)" "$(cat "$__google_api__request__err")")"
+    __google_api__request__body="$(http_last_body)"
+    __google_api__request__stderr="$(cat "$__google_api__request__err")"
+    __google_api__request__failure="$(__google_api__failure "$__google_api__request__status" "$__google_api__request__body" "$__google_api__request__stderr")"
     if [ "$__google_api__request__status" = 401 ] && ! @is_true "$__google_api__request__reminted"; then
       warn "google: $__google_api__request__method $__google_api__request__service/$__google_api__request__path: $__google_api__request__failure; minting a fresh token"
       __google_api__request__reminted=true
@@ -294,7 +346,8 @@ __google_api__request() {
       rm -f "$__google_api__request__out" "$__google_api__request__err"
       return 1
     fi
-    if [ "$__google_api__request__attempt" -lt "$GOOGLE_API_RETRIES" ] && @is_true "$(__google_api__retryable "$__google_api__request__status" "$(http_last_body)")"; then
+    __google_api__request__retryable="$(__google_api__retryable "$__google_api__request__status" "$__google_api__request__body")"
+    if [ "$__google_api__request__attempt" -lt "$GOOGLE_API_RETRIES" ] && @is_true "$__google_api__request__retryable"; then
       __google_api__request__wait="$(__google_api__backoff_secs "$__google_api__request__attempt")"
       warn "google: $__google_api__request__method $__google_api__request__service/$__google_api__request__path: $__google_api__request__failure; retrying in ${__google_api__request__wait}s ($__google_api__request__attempt/$GOOGLE_API_RETRIES)"
       sleep "$__google_api__request__wait"
@@ -358,7 +411,10 @@ status alone, since bytes carry no envelope.
     google_download "$(@set "$(new_google_request GET drive "files/$id")" '.query.alt' 'media')" job_targets.csv "$opts"
 DOC
 google_download() {
-  __google_download__url="$(google_url "$(@get "$1" '.service')" "$(@get "$1" '.path')" "$(@get "$1" '.query' "$(@obj)")")" || return 1
+  __google_download__service="$(@get "$1" '.service')"
+  __google_download__path="$(@get "$1" '.path')"
+  __google_download__query="$(@get "$1" '.query' "$(@obj)")"
+  __google_download__url="$(google_url "$__google_download__service" "$__google_download__path" "$__google_download__query")" || return 1
   __google_download__http_opts="$(__google_auth__http_opts "$3")" || return 1
   http_download "$__google_download__url" "$2" "$__google_download__http_opts"
 }
@@ -447,7 +503,8 @@ google_paginate() {
 
   while true; do
     __google_paginate__page="$(google_get "$1" "$2" "$__google_paginate__query" "$5")" || return 1
-    __google_paginate__items="$(@concat "$__google_paginate__items" "$(@get "$__google_paginate__page" ".$4" "$(@arr)")")"
+    __google_paginate__found="$(@get "$__google_paginate__page" ".$4" "$(@arr)")"
+    __google_paginate__items="$(@concat "$__google_paginate__items" "$__google_paginate__found")"
     __google_paginate__token="$(@get "$__google_paginate__page" '.nextPageToken' '')"
     if ! @defined "$__google_paginate__token"; then
       break

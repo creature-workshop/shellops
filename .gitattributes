@@ -1,0 +1,5 @@
+# A .fields file holds a Google FieldMask, a grammar no highlighter knows.
+# GraphQL is the nearest lexer that reads it without inventing structure: it
+# colours the # comments and leaves the paths plain. The colouring is a
+# convenience, never a check -- google_fields validates the mask it loads.
+*.fields gitlab-language=graphql
