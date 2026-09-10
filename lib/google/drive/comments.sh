@@ -27,7 +27,8 @@ is done with is resolved, not removed.
 
 Every call names its fields, since Google refuses a comment request
 without them; a read also asks for deleted comments when the options say
-includeDeleted.
+includeDeleted. What the account writes goes out behind the attribution
+the options name, since the account is no person.
 DOC
 
 __drive_comments__DIR="$SHELLOPS_DIR/lib/google/drive"
@@ -41,6 +42,23 @@ __drive_comments__fields() {
 }
 
 : <<'DOC'
+Prints content $1 as it goes out from the account in options $2: behind
+the attribution the options name, when they name one, since the account
+is no person and a reader should know who is speaking. Empty content
+stays empty, so an action alone carries no signature.
+
+    drive_attributed_content "Split into four columns in v2." "$(@set "$opts" '.attribution' 'From the bizdev session:')"  ->  From the bizdev session: Split into four columns in v2.
+DOC
+drive_attributed_content() {
+  __drive_attributed_content__attribution="$(@get "$2" '.attribution' '')"
+  if @defined "$1" && @defined "$__drive_attributed_content__attribution"; then
+    printf '%s %s\n' "$__drive_attributed_content__attribution" "$1"
+  else
+    printf '%s\n' "$1"
+  fi
+}
+
+: <<'DOC'
 Prints the query a read sends as the account in options $1: the fields
 mask $2, and includeDeleted=true when the options ask for deleted
 comments too.
@@ -51,6 +69,18 @@ __drive_comments__read_query() {
     __drive_comments__read_query__query="$(@set "$__drive_comments__read_query__query" '.includeDeleted' true)"
   fi
   printf '%s\n' "$__drive_comments__read_query__query"
+}
+
+: <<'DOC'
+Fails naming verb $1 when content $2 is empty. Google posts a blank
+comment or reply for an empty content rather than refusing it, and a
+blank thread helps nobody, so the refusal happens here.
+DOC
+drive_require_content() {
+  if ! @defined "$2"; then
+    error "drive: $1 needs content"
+    return 1
+  fi
 }
 
 : <<'DOC'
@@ -88,30 +118,35 @@ drive_get_comment() {
 }
 
 : <<'DOC'
-Opens a thread on file $1 with content $2 as the account in options $3 and
-prints it. On a Sheet the thread is on the file, not on a cell.
+Opens a thread on file $1 with content $2 as the account in options $3,
+behind the attribution the options name, and prints it. On a Sheet the
+thread is on the file, not on a cell. Empty content is refused.
 
     drive_create_comment 1OtM "Comp is one column here; v2 splits it in four." "$opts"  ->  {"id":"AAAB…","content":"Comp is one column here; v2 splits it in four.","resolved":false,…}
 DOC
 drive_create_comment() {
+  drive_require_content drive_create_comment "$2" || return 1
   __drive_create_comment__fields="$(__drive_comments__fields "$3")"
   __drive_create_comment__query="$(@obj '.fields' "$__drive_create_comment__fields")"
-  __drive_create_comment__body="$(@obj '.content' "$2")"
+  __drive_create_comment__content="$(drive_attributed_content "$2" "$3")"
+  __drive_create_comment__body="$(@obj '.content' "$__drive_create_comment__content")"
   __drive_create_comment__comment="$(google_post drive "files/$1/comments" "$__drive_create_comment__body" "$__drive_create_comment__query" "$3")" || return 1
   __drive_comments__marked "$__drive_create_comment__comment"
 }
 
 : <<'DOC'
-Replaces the content of comment $2 on file $1 with $3 as the account in
-options $4 and prints the comment. The content is the one thing a thread
-lets its author change; a reply is how it moves on.
+Replaces the content of comment $2 on file $1 with $3, behind the
+attribution the options name, as the account in options $4, and prints
+the comment. The content is the one thing a thread lets its author
+change; a reply is how it moves on.
 
     drive_update_comment 1OtM AAAB "Comp is one column here; v2 splits it in four, base and equity apart." "$opts"  ->  {"id":"AAAB…","content":"…","modifiedTime":"2026-09-…",…}
 DOC
 drive_update_comment() {
   __drive_update_comment__fields="$(__drive_comments__fields "$4")"
   __drive_update_comment__query="$(@obj '.fields' "$__drive_update_comment__fields")"
-  __drive_update_comment__body="$(@obj '.content' "$3")"
+  __drive_update_comment__content="$(drive_attributed_content "$3" "$4")"
+  __drive_update_comment__body="$(@obj '.content' "$__drive_update_comment__content")"
   __drive_update_comment__comment="$(google_patch drive "files/$1/comments/$2" "$__drive_update_comment__body" "$__drive_update_comment__query" "$4")" || return 1
   __drive_comments__marked "$__drive_update_comment__comment"
 }
@@ -119,14 +154,16 @@ drive_update_comment() {
 : <<'DOC'
 Posts a reply carrying action $3, resolve or reopen, on comment $2 of file
 $1 as the account in options $5 and prints it. Content $4 goes with the
-action when there is any; an empty $4 sends the action alone.
+action when there is any, behind the attribution the options name; an
+empty $4 sends the action alone.
 DOC
 __drive_comments__act() {
   __drive_comments__act__fields="$(google_fields "$__drive_comments__DIR/reply.fields")"
   __drive_comments__act__query="$(@obj '.fields' "$__drive_comments__act__fields")"
   __drive_comments__act__body="$(@obj '.action' "$3")"
-  if @defined "$4"; then
-    __drive_comments__act__body="$(@set "$__drive_comments__act__body" '.content' "$4")"
+  __drive_comments__act__content="$(drive_attributed_content "$4" "$5")"
+  if @defined "$__drive_comments__act__content"; then
+    __drive_comments__act__body="$(@set "$__drive_comments__act__body" '.content' "$__drive_comments__act__content")"
   fi
   google_post drive "files/$1/comments/$2/replies" "$__drive_comments__act__body" "$__drive_comments__act__query" "$5"
 }

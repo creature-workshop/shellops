@@ -3,8 +3,9 @@
 # the wire and the fields it names, a listing joined across pages with
 # resolved marked on every thread and the anchor passed through as it came,
 # deleted comments asked for only on request, a thread resolved and
-# reopened by one reply each, and the absence of a delete verb. Every
-# request goes to the http mock.
+# reopened by one reply each, what the account writes behind its
+# attribution, and the absence of a delete verb. Every request goes to
+# the http mock.
 
 setup() {
   load helpers/json_setup.bash
@@ -105,6 +106,36 @@ body() {
   [ "$(requests_after_token | sed -n 2p)" = "POST $COMMENTS_URL/AAAB/replies?fields=$REPLY_FIELDS&supportsAllDrives=true" ]
   [ "$(body 1)" = '{"action":"resolve","content":"Split into four comp columns in v2."}' ]
   [ "$(body 2)" = '{"action":"reopen"}' ]
+}
+
+@test "drive_attributed_content: content goes out behind the attribution the options name; empty content stays empty" {
+  signed="$(@set "$OPTS" '.attribution' 'From the bizdev session:')"
+  [ "$(drive_attributed_content "Split the comp column" "$OPTS")" = "Split the comp column" ]
+  [ "$(drive_attributed_content "Split the comp column" "$signed")" = "From the bizdev session: Split the comp column" ]
+  [ "$(drive_attributed_content "" "$signed")" = "" ]
+}
+
+@test "drive_create_comment, drive_update_comment and drive_resolve_comment: what the account writes carries the attribution" {
+  http_mock_enqueue '{"id":"AAAE"}'
+  http_mock_enqueue '{"id":"AAAE"}'
+  http_mock_enqueue '{"id":"AAAF","action":"resolve"}'
+  http_mock_enqueue '{"id":"AAAG","action":"reopen"}'
+  signed="$(@set "$OPTS" '.attribution' 'From the bizdev session:')"
+  drive_create_comment 1OtM "Comp is one column here." "$signed" > /dev/null
+  drive_update_comment 1OtM AAAE "Comp is one column here; v2 splits it." "$signed" > /dev/null
+  drive_resolve_comment 1OtM AAAE "Split in v2." "$signed" > /dev/null
+  drive_reopen_comment 1OtM AAAE "" "$signed" > /dev/null
+  [ "$(body 1)" = '{"content":"From the bizdev session: Comp is one column here."}' ]
+  [ "$(body 2)" = '{"content":"From the bizdev session: Comp is one column here; v2 splits it."}' ]
+  [ "$(body 3)" = '{"action":"resolve","content":"From the bizdev session: Split in v2."}' ]
+  [ "$(body 4)" = '{"action":"reopen"}' ]
+}
+
+@test "drive_create_comment: refuses empty content before any request goes out" {
+  run drive_create_comment 1OtM "" "$OPTS"
+  assert_failure
+  assert_output --partial "drive_create_comment needs content"
+  [ "$(requests_after_token)" = "" ]
 }
 
 @test "drive comments: no delete verb, since a deleted comment loses its content for good" {
