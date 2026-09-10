@@ -50,14 +50,18 @@ sheets_batch_update() {
 
 : <<'DOC'
 Sends the one batchUpdate request $2 to spreadsheet $1 as the account in
-options $3 and prints its reply.
+options $3 and prints its reply, an empty struct where Google answers with
+none. Every structural verb, here and in the modules beside this one,
+sends its one request through here.
+
+    sheets_update 1OtM "$(@obj '.addSheet.properties.title' 'Over cap')" "$opts"  ->  {"addSheet":{"properties":{"sheetId":1834721,"title":"Over cap",…}}}
 DOC
-__sheets_api__update() {
-  __sheets_api__update__requests="$(@arr "$2")"
-  __sheets_api__update__replies="$(sheets_batch_update "$1" "$__sheets_api__update__requests" "$3")" || return 1
-  __sheets_api__update__reply="$(@first "$__sheets_api__update__replies")"
-  if @defined "$__sheets_api__update__reply"; then
-    printf '%s\n' "$__sheets_api__update__reply"
+sheets_update() {
+  __sheets_update__requests="$(@arr "$2")"
+  __sheets_update__replies="$(sheets_batch_update "$1" "$__sheets_update__requests" "$3")" || return 1
+  __sheets_update__reply="$(@first "$__sheets_update__replies")"
+  if @defined "$__sheets_update__reply"; then
+    printf '%s\n' "$__sheets_update__reply"
   else
     @obj
   fi
@@ -128,7 +132,7 @@ prints its properties, sheetId included.
 DOC
 sheets_add_tab() {
   __sheets_add_tab__request="$(@obj '.addSheet.properties.title' "$2")"
-  __sheets_add_tab__reply="$(__sheets_api__update "$1" "$__sheets_add_tab__request" "$3")" || return 1
+  __sheets_add_tab__reply="$(sheets_update "$1" "$__sheets_add_tab__request" "$3")" || return 1
   @get "$__sheets_add_tab__reply" '.addSheet.properties'
 }
 
@@ -161,7 +165,7 @@ __sheets_api__set_tab_properties() {
     '.updateSheetProperties.properties' "$(@set "$3" '.sheetId' "$__sheets_api__set_tab_properties__id")" \
     '.updateSheetProperties.fields' "$4"
   )"
-  __sheets_api__update "$1" "$__sheets_api__set_tab_properties__request" "$5" > /dev/null
+  sheets_update "$1" "$__sheets_api__set_tab_properties__request" "$5" > /dev/null
 }
 
 : <<'DOC'
@@ -213,7 +217,7 @@ sheets_duplicate_tab() {
     '.duplicateSheet.insertSheetIndex' "$((__sheets_duplicate_tab__source_index + 1))" \
     '.duplicateSheet.newSheetName' "$3"
   )"
-  __sheets_duplicate_tab__reply="$(__sheets_api__update "$1" "$__sheets_duplicate_tab__request" "$4")" || return 1
+  __sheets_duplicate_tab__reply="$(sheets_update "$1" "$__sheets_duplicate_tab__request" "$4")" || return 1
   @get "$__sheets_duplicate_tab__reply" '.duplicateSheet.properties'
 }
 
@@ -226,5 +230,5 @@ the last tab.
 DOC
 sheets_delete_tab() {
   __sheets_delete_tab__id="$(sheets_tab_id "$1" "$2" "$3")" || return 1
-  __sheets_api__update "$1" "$(@obj '.deleteSheet.sheetId' "$__sheets_delete_tab__id")" "$3" > /dev/null
+  sheets_update "$1" "$(@obj '.deleteSheet.sheetId' "$__sheets_delete_tab__id")" "$3" > /dev/null
 }

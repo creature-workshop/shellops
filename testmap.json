@@ -112,7 +112,8 @@
               "test/google.drive.replies.bats",
               "test/google.sheets.bats",
               "test/google.sheets.ranges.bats",
-              "test/google.sheets.csv.bats"
+              "test/google.sheets.csv.bats",
+              "test/google.sheets.dimensions.bats"
             ]
           }
         },
@@ -206,7 +207,8 @@
               "test/google.drive.replies.bats",
               "test/google.sheets.bats",
               "test/google.sheets.ranges.bats",
-              "test/google.sheets.csv.bats"
+              "test/google.sheets.csv.bats",
+              "test/google.sheets.dimensions.bats"
             ]
           }
         },
@@ -504,7 +506,8 @@
               "test/google.drive.replies.bats",
               "test/google.sheets.bats",
               "test/google.sheets.ranges.bats",
-              "test/google.sheets.csv.bats"
+              "test/google.sheets.csv.bats",
+              "test/google.sheets.dimensions.bats"
             ]
           }
         }
