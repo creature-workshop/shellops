@@ -1,14 +1,19 @@
 # PR/MR hygiene check (MR pipelines only).
 #
-# GIT_DEPTH 0 gives the check_area_new_mapped gate the MR diff base commit, so it
-# can tell whether an area/new PR also updates the testing config.
+# The area/* gate reads the review's live labels, which shellops/labels/apply
+# writes in this same stage; `needs` waits for it so the check sees the applied
+# set, not the one the review opened with (it is allow_failure, so this still
+# runs if that job failed). GIT_DEPTH 0 gives the check_area_new_mapped gate the
+# MR diff base commit, so it can tell whether an area/new PR also updates the
+# testing config.
 
 "shellops/govern/code-review-hygiene":
   extends:
     - .shellops
     - .rules--mr
   stage: governance
-  needs: []
+  needs:
+    - "shellops/labels/apply"
   allow_failure: true
   variables:
     GIT_DEPTH: "0"
