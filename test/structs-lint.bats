@@ -18,7 +18,6 @@ FIX
   run structs_lint_no_empty_literals "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "acc='[]'"
-  assert_output --partial "@arr for an array, @obj for an object"
 }
 
 @test "empty literals: flags a bare {} assignment in either quote style" {
@@ -361,8 +360,8 @@ FIX
 
   run "$SHELLOPS_DIR/cli/lint" --check empty-literals --check raw-jq "$__f"
   assert_failure
-  assert_output --partial "Raw jq/opx is not allowed"
-  assert_output --partial "Bare empty array and object literals are not allowed"
+  assert_output --partial "No raw jq or opx outside the structs API"
+  assert_output --partial "Empty arrays and objects are built with @arr and @obj"
 }
 
 @test "cli: skips files that are not shell sources" {
@@ -403,7 +402,6 @@ FIX
   run structs_lint_no_subshell_let "$(@obj)" "$__f"
   assert_failure
   assert_output --partial 'title="$(@let "$1" __read_title__ title)"'
-  assert_output --partial "must not run in a subshell"
 }
 
 @test "let in subshell: flags @unlet on the right of a pipe" {

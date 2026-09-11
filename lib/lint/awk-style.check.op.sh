@@ -19,6 +19,13 @@ DOC
     @arr code
   }
 
+  @hint() {
+    printf '%s\n' \
+      "Brace every if, else, for and while body, and declare a function's locals" \
+      "as trailing parameters no caller passes, prefixed __. Pattern-action rules" \
+      "are already braced; fence and container state stays global."
+  }
+
   @run() {
     lint_awk_style "$@"
   }

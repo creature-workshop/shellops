@@ -75,10 +75,22 @@ __lint_run__one() {
     __lint_run__on_added_lines "$__lint_run__one__name" "$__lint_run__one__files" \
       || __lint_run__status=1
   else
-    args_call_with_lines lint_check_run "$__lint_run__one__files" \
-      "$__lint_run__one__name" "$__lint_run__opts" \
+    __lint_run__whole "$__lint_run__one__name" "$__lint_run__one__files" \
       || __lint_run__status=1
   fi
+}
+
+: <<'DOC'
+Runs the check <name> over <files>, its findings followed by its verdict when
+it has any. Returns what the check returns.
+
+Usage: __lint_run__whole <name> <files>
+DOC
+__lint_run__whole() {
+  args_call_with_lines lint_check_run "$2" "$1" "$__lint_run__opts" && return 0
+
+  lint_check_verdict "$1"
+  return 1
 }
 
 : <<'DOC'
@@ -91,12 +103,12 @@ Returns 1 when a finding stays, 0 otherwise.
 Usage: __lint_run__on_added_lines <name> <files>
 DOC
 __lint_run__on_added_lines() {
-  __lint_run__on_added_lines__report="$(
+  __lint_run__on_added_lines__findings="$(
     args_call_with_lines lint_check_run "$2" "$1" "$__lint_run__opts" 2>&1 \
       || true
   )"
   __lint_run__on_added_lines__kept="$(
-    printf '%s\n' "$__lint_run__on_added_lines__report" \
+    printf '%s\n' "$__lint_run__on_added_lines__findings" \
       | awk \
         -v added="$(args_call_with_lines __lint_run__added_lines "$2")" \
         -f "$SHELLOPS_DIR/lib/lint/added_only_filter.awk"
@@ -104,6 +116,7 @@ __lint_run__on_added_lines() {
   @defined "$__lint_run__on_added_lines__kept" || return 0
 
   log "$__lint_run__on_added_lines__kept"
+  lint_check_verdict "$1"
   return 1
 }
 

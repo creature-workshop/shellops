@@ -40,8 +40,8 @@ FIX
 
   run lint_run "$(@obj '.added_only' false '.config' '{}')" "$(@arr)" "$__listing"
   assert_failure
-  assert_output --partial "Comments describe what the code does now"
-  assert_output --partial "Doc blocks state the contract"
+  assert_output --partial "Comment prose describes what the code does now"
+  assert_output --partial "A doc block carries no TODO"
   assert_output --partial "indentation is not a multiple of 2"
 }
 
@@ -61,8 +61,8 @@ FIX
 
   run lint_run "$(@obj '.added_only' false '.config' '{}')" "$(@arr backward-reference)" "$__listing"
   assert_failure
-  assert_output --partial "Comments describe what the code does now"
-  refute_output --partial "Doc blocks state the contract"
+  assert_output --partial "Comment prose describes what the code does now"
+  refute_output --partial "A doc block carries no TODO"
 }
 
 @test "lint_run: a check held to new lines is skipped in a full run and named once" {
@@ -107,6 +107,35 @@ FIX
   assert_line --regexp '^awk-style +awk +code +awk control-flow'
 }
 
+@test "cli: --explain prints a check's rule and how to satisfy it, and refuses a stranger" {
+  run "$SHELLOPS_DIR/cli/lint" --explain empty-literals
+  assert_success
+  assert_line --index 0 --regexp '^Empty arrays and objects are built with @arr and @obj'
+  assert_line --index 1 --regexp '^Build them with the constructors'
+
+  run "$SHELLOPS_DIR/cli/lint" --explain bogus
+  assert_failure
+  assert_output --partial "Unknown --check name: bogus"
+
+  run "$SHELLOPS_DIR/cli/lint" --explain
+  assert_failure
+}
+
+@test "cli: a failing check's findings come first, then its rule as the error and its hint" {
+  __f="$(project_file lib/raw.sh <<'FIX'
+read_name() {
+  printf '%s' "$1" | jq -r '.name'
+}
+FIX
+)"
+
+  run lint --check raw-jq "$__f"
+  assert_failure
+  assert_line --index 0 --regexp 'lib/raw.sh:2:'
+  assert_line --index 1 --regexp '^ERROR: No raw jq or opx outside the structs API'
+  assert_line --index 2 --regexp '^HINT: Use the @-sigil verbs'
+}
+
 @test "cli: --help prints the usage" {
   run "$SHELLOPS_DIR/cli/lint" --help
   assert_success
@@ -145,13 +174,13 @@ FIX
 
   run lint --check doc-block-tracker "$__f"
   assert_failure
-  assert_output --partial "Doc blocks state the contract"
-  refute_output --partial "Comments describe what the code does now"
+  assert_output --partial "A doc block carries no TODO"
+  refute_output --partial "Comment prose describes what the code does now"
 
   run lint --check doc-block-tracker --check backward-reference "$__f"
   assert_failure
-  assert_output --partial "Doc blocks state the contract"
-  assert_output --partial "Comments describe what the code does now"
+  assert_output --partial "A doc block carries no TODO"
+  assert_output --partial "Comment prose describes what the code does now"
 }
 
 @test "cli: reads \$PROJ/lint.json and holds its added_only checks to new lines" {
@@ -196,7 +225,7 @@ FIX
   run lint --added-only lib/mod.sh
   assert_failure
   assert_output --partial 'lib/mod.sh:3:'
-  assert_output --partial "New raw jq/opx is not allowed"
+  assert_output --partial "ERROR: No raw jq or opx outside the structs API"
   refute_output --partial 'lib/mod.sh:2:'
   refute_output --partial "held to new lines only"
 }
@@ -299,7 +328,7 @@ FIX
   assert_output --partial 'lib/mod.sh:15:'
   refute_output --partial 'lib/mod.sh:5:'
   refute_output --partial 'lib/mod.sh:7:'
-  assert_output --partial "ERROR: Banner comments draw a boundary"
+  assert_output --partial "ERROR: No divider or free-floating banner comments"
 }
 
 @test "cli: skips a named file that is not a shell, awk, or jq source" {
@@ -329,8 +358,8 @@ FIX
 
   run lint "$__f"
   assert_failure
-  assert_output --partial "Banner comments draw a boundary"
-  refute_output --partial "Comments describe what the code does now"
+  assert_output --partial "No divider or free-floating banner comments"
+  refute_output --partial "Comment prose describes what the code does now"
 }
 
 @test "cli: an excluded directory is skipped for a named path under PROJ" {

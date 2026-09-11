@@ -19,6 +19,13 @@ DOC
     @arr code tests
   }
 
+  @hint() {
+    printf '%s\n' \
+      "Reindent the flagged lines to the configured width, drop trailing" \
+      "whitespace, and use tabs only where lint.json allows them; heredoc bodies" \
+      "are exempt."
+  }
+
   @run() {
     lint_indent "$@"
   }

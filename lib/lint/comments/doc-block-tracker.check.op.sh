@@ -19,6 +19,12 @@ DOC
     @arr code
   }
 
+  @hint() {
+    printf '%s\n' \
+      "Open an issue for the outstanding work and take the paragraph out of the" \
+      "doc."
+  }
+
   @run() {
     comment_lint_no_doc_block_tracker "$@"
   }

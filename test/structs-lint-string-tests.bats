@@ -238,7 +238,7 @@ FIX
 
   run "$SHELLOPS_DIR/cli/lint" --check string-tests "$__f"
   assert_failure
-  assert_output --partial "where @defined is the question"
+  assert_output --partial "A structs value is asked with @defined"
 }
 
 @test "string tests: every first-party shell source is clean" {

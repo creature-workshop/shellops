@@ -336,7 +336,7 @@ FIX
 
   run "$SHELLOPS_DIR/cli/lint" --check boolean-literals "$__f"
   assert_failure
-  assert_output --partial "Hand-spelled true and false are not allowed"
+  assert_output --partial "A boolean answer is @true, @false or @succeeds"
   assert_output --partial "$__f:2:"
   assert_output --partial "$__f:5:"
 }

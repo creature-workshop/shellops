@@ -65,8 +65,6 @@ lint_indent() {
   [ -n "$__lint_indent__hits" ] || return 0
 
   log "$__lint_indent__hits"
-  error "Indentation must be a multiple of $__lint_indent__width spaces."
-  hint "Reindent the flagged lines; heredoc bodies are exempt."
   return 1
 }
 
@@ -139,13 +137,6 @@ __lint__doc_scan_staged() {
     "$__lint__DIR/doc_comment_scan.awk"
 }
 
-# Shared rejection guidance for the doc-comment linters.
-__lint__doc_reject() {
-  error "$1"
-  hint "Convert the flagged block to a heredoc doc block (: <<'DOC' ... DOC) above the function."
-  hint "If a block genuinely cannot, mark it '# doc-comment-check: allow' and explain why."
-}
-
 : <<'DOC'
   Flags multi-line `#` comment doc-blocks that document a function -- a run of
   two or more `#` comment lines immediately above a function definition -- which
@@ -174,7 +165,6 @@ lint_doc_comments() {
   [ -n "$__lint_doc_comments__hits" ] || return 0
 
   log "$__lint_doc_comments__hits"
-  __lint__doc_reject "Function doc-comments must be heredoc doc blocks, not multi-line #."
   return 1
 }
 
@@ -208,8 +198,6 @@ lint_awk_style() {
   [ -n "$__lint_awk_style__hits" ] || return 0
 
   log "$__lint_awk_style__hits"
-  error "awk house style: brace if/else/for/while bodies; locals are unpassed __ parameters."
-  hint "Pattern-action rules are already braced. Fence/container state stays global."
   return 1
 }
 

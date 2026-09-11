@@ -157,8 +157,10 @@ through the structs `@`-API (`lib/structs/api.sh`). Function docs are
 the lefthook pre-commit hooks; shellops lints itself through the wrappers in
 `.scripts/`. A lint check is a plugin: a file named `<name>.check.op.sh`
 under `lib/`, next to the code it checks, holding one `@check.<name>()`
-function with four roles -- `@run <opts> <files...>`, `@languages`, `@scopes`
-and `@summary` (`lib/lint/registry.sh` explains each). The detection itself is
+function with five roles -- `@run <opts> <files...>`, `@languages`, `@scopes`,
+`@summary` and `@hint` (`lib/lint/registry.sh` explains each). `@run` prints
+findings only; the engine follows them with the summary and hint, and
+`ops lint --explain <name>` prints both on their own. The detection itself is
 an awk program over the shared scanner in `lib/lint/scan.awk`. Every such file
 is found and loaded automatically; to add a check, add the file. `lint.json`
 at the project root sets the indent width, the test directory names, the

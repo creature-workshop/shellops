@@ -19,6 +19,12 @@ DOC
     @arr code
   }
 
+  @hint() {
+    printf '%s\n' \
+      "Rewrite the sentence in the present tense; the change itself belongs in" \
+      "the commit message."
+  }
+
   @run() {
     comment_lint_no_backward_reference "$@"
   }

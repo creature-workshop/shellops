@@ -13,10 +13,10 @@ Every check runs over the files it reads. A file is shell by its .sh or .bats
 suffix or its shebang, awk or jq by suffix. Files under a test directory
 (test/ and tests/, or the names lint.json gives under "tests") go only to the
 checks that read tests. Every finding is printed before the verdict, as
-"<file>:<line>: <message>", followed by the rule and how to fix it. Text
-inside heredocs is never checked.
+"<file>:<line>: <message>", followed by the check's rule and how to satisfy
+it. Text inside heredocs is never checked.
 
-Usage: ops lint [-h,--help] [--list] [--check <name>]... [--added-only] [files...]
+Usage: ops lint [-h,--help] [--list] [--explain <name>] [--check <name>]... [--added-only] [files...]
 
 With no files, checks every file git tracks under the project, minus the
 directories \$PROJ/lint.json excludes. With files (as lefthook passes staged
@@ -30,6 +30,9 @@ yet, so new lines are held to it while a full sweep leaves it out.
 
 Flags:
   --list          Print every check: its name, languages, scopes and rule.
+  --explain <name>
+                  Print the named check's rule and how to satisfy it, for a
+                  reader with one of its findings in hand.
   --check <name>  Run only the named check; repeat to run several.
   --added-only    Pre-commit mode: report only lines the staged diff added,
                   and run the checks lint.json holds to new lines too.
@@ -49,6 +52,11 @@ main() {
   fi
 
   reject_unknown_checks
+
+  if @defined "$EXPLAIN"; then
+    lint_explain_check "$EXPLAIN"
+    exit 0
+  fi
 
   CONFIG="$(lint_config_load)" || exit 1
 
@@ -78,6 +86,7 @@ parse_args() {
   SELECTED="$(@arr)"
   ADDED_ONLY="$(@false)"
   LIST="$(@false)"
+  EXPLAIN=""
 
   while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -90,6 +99,12 @@ parse_args() {
         ;;
       --check)
         args_require_value "$@" || exit 1
+        SELECTED="$(@push "$SELECTED" "$2")"
+        shift
+        ;;
+      --explain)
+        args_require_value "$@" || exit 1
+        EXPLAIN="$2"
         SELECTED="$(@push "$SELECTED" "$2")"
         shift
         ;;

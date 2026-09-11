@@ -19,6 +19,15 @@ DOC
     @arr code
   }
 
+  @hint() {
+    printf '%s\n' \
+      "Ask @defined \"\$value\" (or ! @defined) instead." \
+      "@get answers the string null for a missing key, and -z / -n read null" \
+      "as present; @defined is false for both null and the empty string." \
+      "If the test genuinely wants the string's length, mark it with" \
+      "'# structs-lint: allow' and explain why."
+  }
+
   @run() {
     structs_lint_no_string_tests "$@"
   }

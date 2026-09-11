@@ -20,6 +20,14 @@ DOC
     @arr code tests
   }
 
+  @hint() {
+    printf '%s\n' \
+      "Split the concern the banner names into its own file (banners-mean-split);" \
+      "a comment must document the code directly beneath it, or fold what it" \
+      "says into the file's doc comment. If the line is load-bearing data," \
+      "mark it with '# banner-lint: allow' and explain why."
+  }
+
   @run() {
     banner_lint_no_banner_comment "$@"
   }

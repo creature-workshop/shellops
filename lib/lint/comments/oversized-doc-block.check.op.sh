@@ -19,6 +19,13 @@ DOC
     @arr code
   }
 
+  @hint() {
+    printf '%s\n' \
+      "State the contract and stop; the mechanics are in the code underneath." \
+      "Reference material stays free: put it under a labelled section (Usage," \
+      "Flags, Parameters, Returns, Environment, ...) and it is not counted."
+  }
+
   @run() {
     comment_lint_no_oversized_doc_block "$@"
   }

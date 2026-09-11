@@ -19,6 +19,11 @@ DOC
     @arr code
   }
 
+  @hint() {
+    printf '%s\n' \
+      "Delete the top-of-file doc block; the usage already is the file doc."
+  }
+
   @run() {
     comment_lint_no_duplicate_file_doc "$@"
   }
