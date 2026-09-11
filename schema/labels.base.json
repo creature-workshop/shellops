@@ -73,6 +73,7 @@
       "platform": "The substrate: shellops, creatures, CI, the release chain",
       "product": "The products: releases, roadmaps, docs",
       "ktlo": "Bugs, debt, CI and dependency breakage",
+      "research": "Research lanes: an open question scoped before it is run, reviewed in Notion",
       "shepherd": "Approved merge requests, from approval until they land",
       "unknown": "No Linear issue named, or its role is unset or disputed"
     }
