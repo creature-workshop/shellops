@@ -55,6 +55,7 @@
     "lib/agents/api.sh",
     "lib/agents/cursor/http.sh",
     "lib/agents/cursor/payloads.sh",
+    "lib/agents/incident.sh",
     "lib/cursor/api.sh",
     "lib/toml/api.sh",
     "lib/versions/api.sh",

@@ -678,7 +678,8 @@
           "tests": {
             "unit": [
               "test/agents.api.bats",
-              "test/agents.cursor.bats"
+              "test/agents.cursor.bats",
+              "test/agents.incident.bats"
             ]
           }
         }
