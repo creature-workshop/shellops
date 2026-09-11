@@ -12,7 +12,8 @@ __triage__REPO_LABEL_COLOR="#668899"
 __triage__COMMENT_LABEL_BULLET_TEMPLATE='"- `\(.)`"'
 
 __triage_active_agent_id=""
-__triage_active_cursor_options=""
+__triage_active_options=""
+__triage_active_run_id=""
 
 __triage__NL="
 "
@@ -20,7 +21,7 @@ __triage__NL="
 import \
   "$SHELLOPS_DIR/lib/blizz/api.sh" \
   "$SHELLOPS_DIR/lib/linear/api.sh" \
-  "$SHELLOPS_DIR/lib/cursor/api.sh" \
+  "$SHELLOPS_DIR/lib/agents/api.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
   "$SHELLOPS_DIR/lib/areas/api.sh"
 
@@ -515,10 +516,7 @@ recover_missing_results() {
   __recover_missing_results__followup_text="$(printf 'You missed %d issue(s). Triage these identifiers: %s' \
     "$__recover_missing_results__missing_count" "$(echo "$__recover_missing_results__missing_ids" | paste -sd', ')")"
 
-  __recover_missing_results__followup_raw="$(cursor_followup_agent \
-    "$__triage_active_cursor_options" \
-    "$__triage_active_agent_id" \
-    "$__recover_missing_results__followup_text")" || {
+  __recover_missing_results__followup_raw="$(followup_agent "$__recover_missing_results__followup_text")" || {
     warn "Followup failed; missing issues will be retried next run."
     echo "$__recover_missing_results__batch_result"
     return 0
@@ -586,12 +584,29 @@ render_system_prompt() {
 __triage_dispose_active_agent() {
   [ -z "${__triage_active_agent_id:-}" ] && return 0
 
-  cursor_cleanup_agent \
-    "$__triage_active_cursor_options" \
+  agents_archive \
+    "$__triage_active_options" \
     "$__triage_active_agent_id" \
-    2>/dev/null || true
+    >/dev/null 2>&1 || true
 
   __triage_active_agent_id=""
+  __triage_active_run_id=""
+}
+
+: <<'DOC'
+Sends the follow-up $1 to the active agent, waits for that run, and prints
+its final reply. Fails when the run ends in any state but FINISHED.
+DOC
+followup_agent() {
+  __followup_agent__started="$(agents_followup "$__triage_active_options" "$__triage_active_agent_id" "$1")" || return 1
+  __followup_agent__run_id="$(@get "$__followup_agent__started" '.run_id')"
+  log "Followup sent to agent $__triage_active_agent_id: run $__followup_agent__run_id"
+  __followup_agent__status="$(agents_poll "$__triage_active_options" "$__triage_active_agent_id" "$__followup_agent__run_id")" || return 1
+  if [ "$__followup_agent__status" != "FINISHED" ]; then
+    error "Agent $__triage_active_agent_id followup ended with status: $__followup_agent__status"
+    return 1
+  fi
+  agents_result "$__triage_active_options" "$__triage_active_agent_id" "$__followup_agent__run_id"
 }
 
 __triage_on_agent_signal() {
@@ -614,20 +629,23 @@ __triage_on_agent_signal() {
 invoke_agent() {
   __invoke_agent__prompt="$1"
 
-  __invoke_agent__cursor_options="$(@set "$(new_cursor_options)" \
-    '.api_key'    "$CURSOR_AGENT_API_KEY" \
-    '.repository' "$__triage__BOOTSTRAP_REPO" \
-    '.model'      "${CURSOR_AGENT_MODEL:-composer-2}")"
+  __invoke_agent__options="$(@set "$(agents_new_run_options cursor)" \
+    '.api_key'  "$CURSOR_AGENT_API_KEY" \
+    '.repo'     "$__triage__BOOTSTRAP_REPO" \
+    '.model'    "${CURSOR_AGENT_MODEL:-composer-2}")"
 
-  __invoke_agent__agent_id="$(cursor_launch_agent "$__invoke_agent__cursor_options" "$__invoke_agent__prompt")" || return 1
-  log "Agent launched: $__invoke_agent__agent_id"
+  __invoke_agent__started="$(agents_run "$__invoke_agent__options" "$__invoke_agent__prompt")" || return 1
+  __invoke_agent__agent_id="$(@get "$__invoke_agent__started" '.agent_id')"
+  __invoke_agent__run_id="$(@get "$__invoke_agent__started" '.run_id')"
+  log "Agent launched: $__invoke_agent__agent_id (run $__invoke_agent__run_id)"
 
-  __triage_active_cursor_options="$__invoke_agent__cursor_options"
+  __triage_active_options="$__invoke_agent__options"
   __triage_active_agent_id="$__invoke_agent__agent_id"
+  __triage_active_run_id="$__invoke_agent__run_id"
   trap '__triage_on_agent_signal INT' INT
   trap '__triage_on_agent_signal TERM' TERM
 
-  __invoke_agent__status="$(cursor_poll_agent "$__invoke_agent__cursor_options" "$__invoke_agent__agent_id")" || {
+  __invoke_agent__status="$(agents_poll "$__invoke_agent__options" "$__invoke_agent__agent_id" "$__invoke_agent__run_id")" || {
     trap - INT TERM
     __triage_dispose_active_agent
     return 1
@@ -640,7 +658,7 @@ invoke_agent() {
     return 1
   fi
 
-  __invoke_agent__raw_result="$(cursor_get_result "$__invoke_agent__cursor_options" "$__invoke_agent__agent_id")" || {
+  __invoke_agent__raw_result="$(agents_result "$__invoke_agent__options" "$__invoke_agent__agent_id" "$__invoke_agent__run_id")" || {
     trap - INT TERM
     __triage_dispose_active_agent
     return 1

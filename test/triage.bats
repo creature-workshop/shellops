@@ -154,7 +154,7 @@ __followup_called=false
 invoke_agent() {
   echo '{"KTEST-20":{"target_repo":"repo-one","suggested_labels":[],"changelog_summary":"test","agentic_confidence":80,"agentic_rationale":"test","blizz_disposition":"candidate","blizz_disposition_rationale":"test"}}'
 }
-cursor_followup_agent() {
+followup_agent() {
   __followup_called=true
   echo '{"KTEST-10":{"target_repo":"repo-one","suggested_labels":[],"changelog_summary":"test","agentic_confidence":70,"agentic_rationale":"test","blizz_disposition":"no-thanks","blizz_disposition_rationale":"test"}}'
 }
