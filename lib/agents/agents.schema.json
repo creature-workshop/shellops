@@ -1,0 +1,33 @@
+{
+  "type": "object",
+  "description": "The agent providers this repository may dispatch a run to, keyed by registered adaptor id, each with the defaults a run on it takes (ADR 000004: the manifest declares, an argument overrides). No model is declared here: a model depends on the task, so the caller names it per run.",
+  "properties": {
+    "providers": {
+      "type": "object",
+      "description": "One entry per provider a run may reach, keyed by adaptor id: cursor. With exactly one entry a run needs no provider named; with several, the caller names one.",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "env": {
+            "type": "object",
+            "description": "Where a run executes: the provider's own machines, or a pool or machine the repository's owner hosts.",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": ["cloud", "pool", "machine"],
+                "default": "cloud"
+              },
+              "name": {
+                "type": "string",
+                "description": "The pool, machine or named environment; empty is the provider's default."
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

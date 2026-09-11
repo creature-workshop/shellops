@@ -46,6 +46,7 @@ __manifest_api_schema_path() {
     cargo_declared)  echo '.ecosystems.cargo != null' ;;
     cargo_path)      echo '.ecosystems.cargo.path // "Cargo.toml"' ;;
     cargo_workspace) echo '.ecosystems.cargo.workspace // true' ;;
+    agents_providers) echo '.agents.providers // {}' ;;
     labels)          echo 'merged_labels' ;;
     *)               return 1 ;;
   esac

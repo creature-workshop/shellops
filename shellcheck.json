@@ -51,6 +51,8 @@
     "lib/structs/lint/api.sh",
     "lib/system_packages/api.sh",
     "lib/tarball/api.sh",
+    "lib/agents/base.sh",
+    "lib/agents/api.sh",
     "lib/cursor/api.sh",
     "lib/toml/api.sh",
     "lib/versions/api.sh",

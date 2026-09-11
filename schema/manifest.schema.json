@@ -100,6 +100,9 @@
         }
       },
       "additionalProperties": false
+    },
+    "agents": {
+      "$ref": "../lib/agents/agents.schema.json"
     }
   },
   "additionalProperties": true

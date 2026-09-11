@@ -671,6 +671,15 @@
               "test/language.api.bats"
             ]
           }
+        },
+        "agents": {
+          "source": "lib/agents",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/agents.api.bats"
+            ]
+          }
         }
       }
     },
