@@ -1,6 +1,6 @@
 # 000014 — A role's signature is declared on the kind, not carried by the body
 
-Status: proposed · 2026-09-09
+2026-09-09
 
 ## Context
 

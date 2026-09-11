@@ -1,6 +1,6 @@
 # 000001 — Native discovery: the framework enumerates its own tests
 
-Status: accepted · 2026-09-01
+2026-09-01
 
 ## Context
 

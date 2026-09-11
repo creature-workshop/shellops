@@ -1,6 +1,6 @@
 # 000016 — Shim strictness is a compiler setting: warn open at the desk, fail closed in CI
 
-Status: proposed · 2026-09-09
+2026-09-09
 
 ## Context
 

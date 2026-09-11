@@ -1,6 +1,6 @@
 # 000018 — An ecosystem's manifest block is its own, and shares only `path`
 
-Status: proposed · 2026-09-09
+2026-09-09
 
 ## Context
 

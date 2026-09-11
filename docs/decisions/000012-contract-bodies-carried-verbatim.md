@@ -1,6 +1,6 @@
 # 000012 — A contract function's body is carried verbatim, with provenance
 
-Status: proposed · 2026-09-09
+2026-09-09
 
 ## Context
 

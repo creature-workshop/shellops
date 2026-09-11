@@ -1,6 +1,6 @@
 # 000005 — Every adaptor is addressable by name
 
-Status: accepted · 2026-09-02
+2026-09-02
 
 ## Context
 

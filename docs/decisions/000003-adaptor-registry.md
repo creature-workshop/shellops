@@ -1,6 +1,6 @@
 # 000003 — One dispatch pattern: a registry of named adaptors
 
-Status: accepted · 2026-09-02
+2026-09-02
 
 ## Context
 
