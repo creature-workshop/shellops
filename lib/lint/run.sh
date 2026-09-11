@@ -14,11 +14,6 @@ Every check runs and prints its findings before the verdict, so one run shows
 everything there is to fix. A check that lint.json holds to new lines only
 (`added_only`) is skipped in a full sweep and named once at the end, so nobody
 wonders where it went.
-
-Under --added-only every check is held to the lines the staged diff added: the
-run keeps a finding only when its line is one of them, and a check's verdict
-only when a finding stays. A check reads the file as the working tree has it,
-so a file staged in part is judged by the tree, not the index.
 DOC
 
 : <<'DOC'
@@ -88,8 +83,8 @@ __lint_run__one() {
 
 : <<'DOC'
 Runs the check <name> over <files> and reports only the findings on lines the
-staged diff added, with the check's verdict when one stays. A check that
-filters for itself loses nothing here: its findings already sit on added lines.
+staged diff added, with the check's verdict when one stays. The check reads
+the working tree, so a file staged in part is judged by the tree.
 
 Returns 1 when a finding stays, 0 otherwise.
 
