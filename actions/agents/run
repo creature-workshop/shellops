@@ -2,15 +2,20 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
-import "$SHELLOPS_DIR/lib/agents/api.sh"
+import \
+  "$SHELLOPS_DIR/lib/agents/api.sh" \
+  "$SHELLOPS_DIR/lib/agents/incident.sh" \
+  "$SHELLOPS_DIR/lib/forge/api.sh"
 
 USAGE="$(cat <<EOF
 Runs a cloud agent over a prompt and waits for it, under the house
-guardrails: a budget and a throttle.
+guardrails: a budget, a throttle, the hand-back of anything it opened for
+review, and one incident ticket when it cannot start.
 
 Usage: action agents run (--prompt <file> | --text <prompt>) [--repo <url>] [--ref <ref>]
          [--model <id>] [--provider <id>] [--env <type[:name]>] [--name <text>] [--open-review]
-         [--budget <secs>] [--max-running <n>] [-h,--help]
+         [--budget <secs>] [--max-running <n>] [--no-hand-back] [--reviewer <user>]
+         [--incident-team <KEY>] [--incident-title <text>] [-h,--help]
 
 Prints the run as a struct: agent_id, run_id, status, url, the reviews it
 opened, and its final reply. Exits 0 when the run FINISHED; 1 when
@@ -35,9 +40,18 @@ Run:
 Guardrails:
   --budget <secs>        Give up waiting after this long and cancel the run (default 1800).
   --max-running <n>      Refuse to start while the provider already has n runs in flight.
+  --no-hand-back         Do not comment on, and request review for, the reviews the run
+                         opened. With it on, every review gets a comment carrying the
+                         run's reply and a review request to --reviewer.
+  --reviewer <user>      Whose review the hand-back requests.
+  --incident-team <KEY>  When the run cannot start, open one Linear ticket on this team,
+                         found by title so a streak makes one; close it on the next start.
+  --incident-title <t>   The ticket's title (default "<name>: cannot run").
 
 Environment:
   The selected provider's key variable (cursor: CURSOR_AGENT_API_KEY).
+  FORGE_ADMIN_TOKEN   For the hand-back; without it the hand-back is skipped and said so.
+  LINEAR_API_KEY      For the incident ticket.
 EOF
 )"
 
@@ -52,6 +66,10 @@ ARG_NAME=""
 ARG_OPEN_REVIEW="$(@false)"
 ARG_BUDGET=""
 ARG_MAX_RUNNING=0
+ARG_HAND_BACK="$(@true)"
+ARG_REVIEWER=""
+ARG_INCIDENT_TEAM=""
+ARG_INCIDENT_TITLE=""
 
 main() {
   parse_args "$@"
@@ -61,7 +79,7 @@ main() {
   __main__prompt="$(read_prompt)"
 
   refuse_when_saturated "$__main__options"
-  __main__started="$(agents_run "$__main__options" "$__main__prompt")" || exit 1
+  __main__started="$(start_run "$__main__options" "$__main__prompt")" || exit 1
   __main__agent="$(@get "$__main__started" '.agent_id')"
   __main__run="$(@get "$__main__started" '.run_id')"
   log "agents: started run $__main__run on agent $__main__agent"
@@ -69,6 +87,7 @@ main() {
   __main__status="$(wait_for_run "$__main__options" "$__main__agent" "$__main__run")"
   __main__record="$(agents_get_run "$__main__options" "$__main__agent" "$__main__run")" || exit 1
   report "$__main__started" "$__main__status" "$__main__record"
+  hand_back "$__main__options" "$__main__started" "$__main__record"
 
   if [ "$__main__status" != FINISHED ]; then
     error "agents: run $__main__run ended $__main__status"
@@ -152,6 +171,20 @@ count_in_flight() {
 }
 
 : <<'DOC'
+Starts the run and prints what started. A start that fails opens the
+incident when a team is named; a start that succeeds closes one left open.
+DOC
+start_run() {
+  if __start_run__started="$(agents_run "$1" "$2")"; then
+    incident_close
+    printf '%s\n' "$__start_run__started"
+  else
+    incident_open "the provider refused to start a run; see the job log"
+    return 1
+  fi
+}
+
+: <<'DOC'
 Waits for the run $3 on the agent $2 and prints its terminal status. Past the
 budget the run is cancelled and the status is CANCELLED.
 DOC
@@ -179,6 +212,98 @@ report() {
     '.result'   "$(@get "$3" '.result' '')"
 }
 
+: <<'DOC'
+Comments on every review the run opened with the run's reply, and requests
+the reviewer's review, so nothing an automation authored lands on a standing
+approval. Skipped, and said so, without the hand-back flag, without a forge
+token, or when the run opened nothing.
+DOC
+hand_back() {
+  if ! @is_true "$ARG_HAND_BACK"; then
+    return 0
+  fi
+  __hand_back__reviews="$(@get "$3" '.reviews' "$(@arr)")"
+  if [ "$(@len "$__hand_back__reviews")" -eq 0 ]; then
+    return 0
+  fi
+  if ! @defined "${FORGE_ADMIN_TOKEN:-}"; then
+    warn "agents: hand-back skipped, FORGE_ADMIN_TOKEN is not set; the run opened $(@len "$__hand_back__reviews") review(s)"
+    return 0
+  fi
+  __hand_back__body="$(hand_back_body "$2" "$3")"
+  @foreach hand_back_one "$__hand_back__reviews" "$__hand_back__body"
+}
+
+: <<'DOC'
+Prints the hand-back comment for the run that started as $1 and ended as the
+record $2: which run, where to see it, and its final reply.
+DOC
+hand_back_body() {
+  printf 'Opened by an automation: run %s on agent %s (%s).\n\n%s\n\nA human reads this before it lands; approve again once you have.\n' \
+    "$(@get "$1" '.run_id')" "$(@get "$1" '.agent_id')" "$(@get "$1" '.url' '')" "$(@get "$2" '.result' '')"
+}
+
+: <<'DOC'
+Comments the body $2 on the review at the wrapped URL $1 and requests
+the reviewer's review on it, through the active forge. The review number is
+the URL's last segment.
+DOC
+hand_back_one() {
+  __hand_back_one__url="$(@unwrap "$1")"
+  __hand_back_one__number="${__hand_back_one__url##*/}"
+  __hand_back_one__options="$(@set "$(forge_new_review_options)" \
+    '.review_number' "$__hand_back_one__number" \
+    '.reviewer'      "$ARG_REVIEWER" \
+    '.token'         "$FORGE_ADMIN_TOKEN")"
+  forge_create_review_comment "$__hand_back_one__options" "$2" >/dev/null || warn "agents: could not comment on $__hand_back_one__url"
+  if @defined "$ARG_REVIEWER"; then
+    forge_request_review "$__hand_back_one__options" >/dev/null || warn "agents: could not request review on $__hand_back_one__url"
+  else
+    warn "agents: no --reviewer, so $__hand_back_one__url carries the comment but no review request"
+  fi
+  log "agents: handed back $__hand_back_one__url"
+}
+
+: <<'DOC'
+Prints the incident's title: the one given, else "<name>: cannot run" over the
+agent's name or the word agent.
+DOC
+incident_title() {
+  if @defined "$ARG_INCIDENT_TITLE"; then
+    printf '%s\n' "$ARG_INCIDENT_TITLE"
+  else
+    printf '%s: cannot run\n' "${ARG_NAME:-agent}"
+  fi
+}
+
+: <<'DOC'
+Opens the incident with the reason $1 when a team is named; otherwise says
+nothing.
+DOC
+incident_open() {
+  if ! @defined "$ARG_INCIDENT_TEAM"; then
+    return 0
+  fi
+  agents_incident_open "$ARG_INCIDENT_TEAM" "$(incident_title)" "$1" "$(linear_options)" >/dev/null || warn "agents: could not open the incident ticket"
+}
+
+: <<'DOC'
+Closes the incident when a team is named and one is open.
+DOC
+incident_close() {
+  if ! @defined "$ARG_INCIDENT_TEAM"; then
+    return 0
+  fi
+  agents_incident_close "$ARG_INCIDENT_TEAM" "$(incident_title)" "$(linear_options)" >/dev/null || warn "agents: could not close the incident ticket"
+}
+
+: <<'DOC'
+Prints the Linear options carrying LINEAR_API_KEY.
+DOC
+linear_options() {
+  @set "$(new_linear_options)" '.token' "${LINEAR_API_KEY:-}"
+}
+
 validate_args() {
   if ! @defined "$ARG_PROMPT_FILE" && ! @defined "$ARG_TEXT"; then
     error "a prompt is required: --prompt <file> or --text <prompt>"
@@ -187,6 +312,10 @@ validate_args() {
   fi
   if @defined "$ARG_PROMPT_FILE" && [ ! -f "$ARG_PROMPT_FILE" ]; then
     error "no prompt file at $ARG_PROMPT_FILE"
+    exit 1
+  fi
+  if @defined "$ARG_INCIDENT_TEAM" && ! @defined "${LINEAR_API_KEY:-}"; then
+    error "--incident-team needs LINEAR_API_KEY"
     exit 1
   fi
 }
@@ -206,6 +335,10 @@ parse_args() {
       --open-review) ARG_OPEN_REVIEW="$(@true)" ;;
       --budget) ARG_BUDGET="$2"; shift ;;
       --max-running) ARG_MAX_RUNNING="$2"; shift ;;
+      --no-hand-back) ARG_HAND_BACK="$(@false)" ;;
+      --reviewer) ARG_REVIEWER="$2"; shift ;;
+      --incident-team) ARG_INCIDENT_TEAM="$2"; shift ;;
+      --incident-title) ARG_INCIDENT_TITLE="$2"; shift ;;
       *)
         error "Unknown option: $1"
         log "$USAGE"
