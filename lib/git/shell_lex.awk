@@ -192,21 +192,34 @@ function is_command_word(i) {
   return !redirect[i]
 }
 
-# Arm the heredoc skip when this record's words open one: <<WORD as one word
-# (its quotes already bound away), or << followed by the delimiter word.
-function note_heredoc_open(__i, __delim) {
+# Arm the heredoc skip when this record's words open one: << followed by the
+# delimiter word, or a word carrying the operator and its delimiter (the
+# quotes already bound away).
+function note_heredoc_open(__i) {
   for (__i = 1; __i <= nwords; __i++) {
     if (words[__i] == "<<" || words[__i] == "<<-") {
       in_heredoc = words[__i + 1]
       return
     }
-    if (words[__i] ~ /^<<-?./) {
-      __delim = words[__i]
-      sub(/^<<-?/, "", __delim)
-      in_heredoc = __delim
+    if (is_heredoc_word(words[__i])) {
+      in_heredoc = heredoc_delimiter(words[__i])
       return
     }
   }
+}
+
+# True when word carries a heredoc operator and its delimiter: `<<EOF`,
+# `<<-EOF`, or the operator glued to the word before it, as in `:<<'DOC'`.
+# A here-string (`<<<`) is not one.
+function is_heredoc_word(word) {
+  return word ~ /<<-?[^<]/ && word !~ /<<</
+}
+
+# The delimiter a heredoc word carries: everything after its operator.
+function heredoc_delimiter(word, __delim) {
+  __delim = word
+  sub(/^.*<<-?/, "", __delim)
+  return __delim
 }
 
 # The index of segment s's command word — the first word that is not an

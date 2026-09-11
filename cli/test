@@ -34,13 +34,16 @@ Verbs:
                        changed; without, plans the context-aware run.
   scorecard [--json|--check|--markdown]
                        The readiness report: mapping health (unmapped paths,
-                       missing area paths, dead test entries, orphan tests),
-                       per-area rows, and the rollout numbers aggregated from
-                       the metrics records test runs leave behind. --json emits
-                       the machine-readable form CI and the promotion gates
-                       consume. --check renders the report and exits non-zero
-                       when the mapping is incomplete, for use as a CI gate.
-                       --markdown emits the short summary a comment carries.
+                       missing area paths, dead test entries, orphan tests,
+                       and the tests an importing area attaches that the area
+                       it loads from does not), per-area rows, and the rollout
+                       numbers aggregated from the metrics records test runs
+                       leave behind. --json emits the machine-readable form CI
+                       and the promotion gates consume. --check renders the
+                       report and exits non-zero when the mapping is
+                       incomplete, for use as a CI gate; the importer findings
+                       are reported without failing it. --markdown emits the
+                       short summary a comment carries.
 
 Environment:
   FORGE_REVIEW_IID     Code review identifier (falls back to CI_MERGE_REQUEST_IID)

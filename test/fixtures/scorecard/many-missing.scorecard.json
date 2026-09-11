@@ -83,7 +83,8 @@
       "files": [],
       "top_level": {}
     },
-    "untested_areas": []
+    "untested_areas": [],
+    "importers": []
   },
   "summary": {
     "areas": 6,
@@ -92,6 +93,7 @@
     "orphan_tests": 0,
     "ready": false,
     "unmapped_files": 0,
-    "untested_areas": 0
+    "untested_areas": 0,
+    "unlisted_importer_tests": 0
   }
 }

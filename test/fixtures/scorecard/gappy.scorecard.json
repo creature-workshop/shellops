@@ -30,7 +30,8 @@
         "manifest.json": 1
       }
     },
-    "untested_areas": []
+    "untested_areas": [],
+    "importers": []
   },
   "summary": {
     "areas": 1,
@@ -39,6 +40,7 @@
     "orphan_tests": 1,
     "ready": false,
     "unmapped_files": 1,
-    "untested_areas": 0
+    "untested_areas": 0,
+    "unlisted_importer_tests": 0
   }
 }

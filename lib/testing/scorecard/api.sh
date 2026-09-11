@@ -4,6 +4,7 @@ import \
   "$SHELLOPS_DIR/lib/testing/resolver.sh" \
   "$SHELLOPS_DIR/lib/testing/adapter.sh" \
   "$SHELLOPS_DIR/lib/testing/metrics/api.sh" \
+  "$SHELLOPS_DIR/lib/testing/imports/api.sh" \
   "$SHELLOPS_DIR/lib/areas/api.sh" \
   "$SHELLOPS_DIR/lib/git/api.sh"
 
@@ -19,10 +20,15 @@ from the manifest and tree:
   missing_paths  area paths that no longer exist on disk
   dead_tests     explicit test entries matching nothing on disk
   orphans        test files under a suite root that no area would ever select
+  untested_areas areas that are code no test speaks for
+  importers      tests an importing area attaches that the area it loads
+                 from does not, so a change there would not run them
 
 plus per-area rows (paths, per-suite test counts, flags) and a summary whose
 .ready flag is the phase-1 entry criterion: every tracked path mapped, no dead
-references, no orphans.
+references, no orphans. The untested-area and importers findings are reported
+and counted but stay out of the verdict: untested areas until OPS-748, and
+importers until the testmap is swept (OPS-618).
 
 Mapping health answers "is selection safe to switch on?". The rollout block
 answers "was it worth switching on?", summed from the per-run metrics records
@@ -47,6 +53,8 @@ __scorecard__UNMAPPED="$SHELLOPS_DIR/lib/testing/scorecard/unmapped_files.jq"
 __scorecard__AREA_PATHS="$SHELLOPS_DIR/lib/testing/scorecard/area_paths.jq"
 __scorecard__DEAD_TESTS="$SHELLOPS_DIR/lib/testing/scorecard/dead_tests.jq"
 __scorecard__ORPHANS="$SHELLOPS_DIR/lib/testing/scorecard/orphans.jq"
+__scorecard__IMPORTERS="$SHELLOPS_DIR/lib/testing/scorecard/importers.jq"
+__scorecard__IMPORTER_COUNT="$SHELLOPS_DIR/lib/testing/scorecard/importer_count.jq"
 __scorecard__AREA_ROWS="$SHELLOPS_DIR/lib/testing/scorecard/area_rows.jq"
 __scorecard__UNTESTED_AREAS="$SHELLOPS_DIR/lib/testing/scorecard/untested_areas.jq"
 __scorecard__RENDER="$SHELLOPS_DIR/lib/testing/scorecard/render.jq"
@@ -93,6 +101,7 @@ args:
   $3  The dead-test findings (array)
   $4  The orphans block ({"<suite>": [<file>, ...]})
   $5  The untested areas (array of names)
+  $6  The importers findings (array of {area, importer, tests})
 DOC
 __scorecard__gaps() {
   @obj \
@@ -100,7 +109,8 @@ __scorecard__gaps() {
     '.missing_paths' "$2" \
     '.dead_tests' "$3" \
     '.orphans' "$4" \
-    '.untested_areas' "$5"
+    '.untested_areas' "$5" \
+    '.importers' "$6"
 }
 
 :<<'DOC'
@@ -117,26 +127,18 @@ __scorecard__missing_path_finding() {
 }
 
 :<<'DOC'
-The summary block of a report.
+The summary block of a report: the area count, the gap counts, and the
+ready verdict.
 
 args:
   $1  The area count
-  $2  The unmapped-file count
-  $3  The missing-path count
-  $4  The dead-test count
-  $5  The orphan-test count
-  $6  The untested-area count
-  $7  The ready verdict (true/false)
+  $2  The gap counts ({unmapped_files, missing_paths, dead_tests,
+      orphan_tests, untested_areas, unlisted_importer_tests})
+  $3  The ready verdict (true/false)
 DOC
 __scorecard__summary_block() {
-  @obj \
-    '.areas' "$1" \
-    '.unmapped_files' "$2" \
-    '.missing_paths' "$3" \
-    '.dead_tests' "$4" \
-    '.orphan_tests' "$5" \
-    '.untested_areas' "$6" \
-    '.ready' "$7"
+  __scorecard__summary_block__with_areas="$(@set "$2" '.areas' "$1")" || return 1
+  @set "$__scorecard__summary_block__with_areas" '.ready' "$3"
 }
 
 :<<'DOC'
@@ -209,13 +211,15 @@ __scorecard__gap_checks() {
   __scorecard__gap_checks__dead="$(__scorecard__dead_tests "$1" "$4")" || return 1
   __scorecard__gap_checks__orphans="$(__scorecard__orphans "$2" "$3" "$4")" || return 1
   __scorecard__gap_checks__untested="$(__scorecard__untested_areas "$2")" || return 1
+  __scorecard__gap_checks__importers="$(__scorecard__importers "$2" "$4")" || return 1
 
   __scorecard__gaps \
     "$__scorecard__gap_checks__unmapped" \
     "$__scorecard__gap_checks__missing" \
     "$__scorecard__gap_checks__dead" \
     "$__scorecard__gap_checks__orphans" \
-    "$__scorecard__gap_checks__untested"
+    "$__scorecard__gap_checks__untested" \
+    "$__scorecard__gap_checks__importers"
 }
 
 :<<'DOC'
@@ -431,6 +435,25 @@ __scorecard__orphans() {
 }
 
 :<<'DOC'
+Tests an importing area attaches that the area it loads from does not, as an
+array of {area, importer, tests} findings, one per pair of areas. The import
+graph is read once from the tracked files (testing_import_edges) and every
+edge judged in the one importers.jq pass.
+
+args:
+  $1  The attached areas (every .tests filled in)
+  $2  The tracked files (struct array)
+DOC
+__scorecard__importers() {
+  __scorecard__importers__edges="$(testing_import_edges "$2")" || return 1
+
+  @jq "$__scorecard__IMPORTERS" \
+    "$1" \
+    -L "$__scorecard__JQLIB" \
+    --argjson edges "$__scorecard__importers__edges"
+}
+
+:<<'DOC'
 Per-area summary rows from the attached areas, as an array of rows.
 
 args:
@@ -480,38 +503,78 @@ __scorecard__orphan_count() {
 }
 
 :<<'DOC'
-The summary block: per-category gap counts and the ready verdict. The verdict
-reads the mapping gaps -- unmapped files, missing paths, dead entries, orphans
--- and is true when each is zero. The untested-area count sits beside them
-without being read: it names the gap while repos still carry it.
+The number of unlisted importer tests across every finding.
+
+args:
+  $1  The gaps block
+DOC
+__scorecard__importer_count() {
+  __scorecard__importer_count__findings="$(@get "$1" '.importers' "$(@arr)")" || return 1
+  @jq "$__scorecard__IMPORTER_COUNT" "$__scorecard__importer_count__findings"
+}
+
+:<<'DOC'
+The gap counts of a report, one per category, as a struct object.
+
+args:
+  $1  The gaps block
+DOC
+__scorecard__gap_counts() {
+  __scorecard__gap_counts__unmapped="$(__scorecard__gap_count "$1" '.unmapped.files')" || return 1
+  __scorecard__gap_counts__missing="$(__scorecard__gap_count "$1" '.missing_paths')" || return 1
+  __scorecard__gap_counts__dead="$(__scorecard__gap_count "$1" '.dead_tests')" || return 1
+  __scorecard__gap_counts__orphans="$(__scorecard__orphan_count "$1")" || return 1
+  __scorecard__gap_counts__untested="$(__scorecard__gap_count "$1" '.untested_areas')" || return 1
+  __scorecard__gap_counts__importers="$(__scorecard__importer_count "$1")" || return 1
+
+  @obj \
+    '.unmapped_files' "$__scorecard__gap_counts__unmapped" \
+    '.missing_paths' "$__scorecard__gap_counts__missing" \
+    '.dead_tests' "$__scorecard__gap_counts__dead" \
+    '.orphan_tests' "$__scorecard__gap_counts__orphans" \
+    '.untested_areas' "$__scorecard__gap_counts__untested" \
+    '.unlisted_importer_tests' "$__scorecard__gap_counts__importers"
+}
+
+:<<'DOC'
+The ready verdict for a set of gap counts: true when every gating count is
+zero. The untested-area and importers counts are reported, not gated.
+
+args:
+  $1  The gap counts
+DOC
+__scorecard__ready() {
+  __scorecard__ready__gaps="$(( \
+    $(@get "$1" '.unmapped_files') \
+    + $(@get "$1" '.missing_paths') \
+    + $(@get "$1" '.dead_tests') \
+    + $(@get "$1" '.orphan_tests') \
+  ))"
+
+  if [ "$__scorecard__ready__gaps" -eq 0 ]; then
+    @true
+  else
+    @false
+  fi
+}
+
+:<<'DOC'
+The summary block: the area count, the per-category gap counts and the ready
+verdict. The verdict reads the mapping gaps -- unmapped files, missing paths,
+dead entries, orphans -- and is true when each is zero. The untested-area and
+importers counts sit beside them without being read.
 
 args:
   $1  The area rows
   $2  The gaps block
 DOC
 __scorecard__summary() {
-  __scorecard__summary__unmapped="$(__scorecard__gap_count "$2" '.unmapped.files')" || return 1
-  __scorecard__summary__missing="$(__scorecard__gap_count "$2" '.missing_paths')" || return 1
-  __scorecard__summary__dead="$(__scorecard__gap_count "$2" '.dead_tests')" || return 1
-  __scorecard__summary__orphans="$(__scorecard__orphan_count "$2")" || return 1
-  __scorecard__summary__untested="$(__scorecard__gap_count "$2" '.untested_areas')" || return 1
+  __scorecard__summary__counts="$(__scorecard__gap_counts "$2")" || return 1
   __scorecard__summary__areas="$(@len "$1")" || return 1
-
-  __scorecard__summary__gaps="$(( \
-    __scorecard__summary__unmapped \
-    + __scorecard__summary__missing \
-    + __scorecard__summary__dead \
-    + __scorecard__summary__orphans \
-  ))"
-  __scorecard__summary__ready="$(@false)"
-  [ "$__scorecard__summary__gaps" -eq 0 ] && __scorecard__summary__ready="$(@true)"
+  __scorecard__summary__ready="$(__scorecard__ready "$__scorecard__summary__counts")" || return 1
 
   __scorecard__summary_block \
     "$__scorecard__summary__areas" \
-    "$__scorecard__summary__unmapped" \
-    "$__scorecard__summary__missing" \
-    "$__scorecard__summary__dead" \
-    "$__scorecard__summary__orphans" \
-    "$__scorecard__summary__untested" \
+    "$__scorecard__summary__counts" \
     "$__scorecard__summary__ready"
 }

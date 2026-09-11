@@ -1,0 +1,100 @@
+{
+  "areas": [
+    {
+      "full_suite": false,
+      "name": "parser",
+      "paths": [
+        "src/parser"
+      ],
+      "tests": {
+        "unit": 1
+      },
+      "total": 1,
+      "inert": false
+    },
+    {
+      "full_suite": false,
+      "name": "lexer",
+      "paths": [
+        "src/lexer"
+      ],
+      "tests": {
+        "unit": 1
+      },
+      "total": 1,
+      "inert": false
+    },
+    {
+      "full_suite": false,
+      "name": "util",
+      "paths": [
+        "src/util"
+      ],
+      "tests": {
+        "unit": 2
+      },
+      "total": 2,
+      "inert": false
+    },
+    {
+      "full_suite": true,
+      "name": "core",
+      "paths": [
+        "src/core"
+      ],
+      "tests": {},
+      "total": 0,
+      "inert": true
+    },
+    {
+      "full_suite": false,
+      "name": "specs",
+      "paths": [
+        "spec"
+      ],
+      "tests": {},
+      "total": 0,
+      "inert": true
+    },
+    {
+      "full_suite": false,
+      "name": "docs",
+      "paths": [
+        "manifest.json"
+      ],
+      "tests": {},
+      "total": 0,
+      "inert": true
+    }
+  ],
+  "configured": true,
+  "gaps": {
+    "dead_tests": [],
+    "importers": [
+      {
+        "area": "lexer",
+        "importer": "parser",
+        "tests": [
+          "spec/parser_spec.sh"
+        ]
+      }
+    ],
+    "missing_paths": [],
+    "orphans": {},
+    "unmapped": {
+      "files": [],
+      "top_level": {}
+    },
+    "untested_areas": []
+  },
+  "summary": {
+    "areas": 6,
+    "dead_tests": 0,
+    "missing_paths": 0,
+    "orphan_tests": 0,
+    "ready": true,
+    "unlisted_importer_tests": 1,
+    "unmapped_files": 0,
+    "untested_areas": 0
+  }
+}

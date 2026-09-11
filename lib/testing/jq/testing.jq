@@ -138,6 +138,21 @@ def glob_suffixes:
 def area_covers($area; $file):
   $file | covered_by($area.paths);
 
+# The single area whose source path most specifically covers $file -- the
+# longest matching path, so a catch-all never shadows a nested one -- as a
+# one-element list, or empty when no area's source covers it. The resolver
+# selects by this and the scorecard's importers check reads areas by it, so
+# the two cannot place a file in different areas.
+def source_area($areas; $file):
+  [ $areas
+    | to_entries[]
+    | .key as $area
+    | (.value.paths // [])[] as $path
+    | select(covers($path; $file))
+    | {area: $area, length: ($path | length)}
+  ]
+  | if length > 0 then [ max_by(.length) | .area ] else [] end;
+
 # An area value's tests as a suite-keyed object (a missing or non-object
 # .tests -> {}), the same normalization testing_normalize_tests applies in
 # shell. The scorecard's row counts and its dead-entry audit both read
