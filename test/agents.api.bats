@@ -1,8 +1,8 @@
 #!/usr/bin/env bats
 # Covers the agents facade: the registry's contract check and ids, the three
 # selection sources in their order of authority, the refusals when none
-# answers, several are declared, or a stranger is named, the defaults the
-# manifest's provider block supplies, the key filled from the adaptor's variable,
+# answers, several are declared, or a stranger is named, the provider block
+# the manifest seeds and a caller writes into, the key filled from the adaptor's variable,
 # and dispatch to the selected adaptor. A fake adaptor with the full
 # contract stands in for a provider.
 # shellcheck disable=SC2317,SC2030,SC2031
@@ -52,9 +52,28 @@ fake_options() {
   assert_output --partial "half_run"
 }
 
-@test "agents_adaptor_ids: the registered ids, as an array" {
+@test "agents_load_adaptors: scans a directory for the kind, imports each contract and loads it by its stem, once" {
+  run agents_load_adaptors "$SHELLOPS_DIR/lib/agents/fixtures"
+  assert_success
+  agents_load_adaptors "$SHELLOPS_DIR/lib/agents/fixtures"
+  assert_equal "$(kinded_token_env_name)" "KINDED_KEY"
+  assert_equal "$(agents_adaptor_registered kinded)" true
+  assert_equal "$(jq -r 'map(select(. == "kinded")) | length' <<< "$(agents_adaptor_ids)")" "1"
+  run agents_load_adaptors "$BATS_TEST_TMPDIR/nothing-here"
+  assert_success
+}
+
+@test "agents_register_adaptor: declares the adaptor's key variable as a fingerprinted secret" {
+  export FINGERPRINT_OUT="$BATS_TEST_TMPDIR/fingerprint"
+  agents_load_adaptors "$SHELLOPS_DIR/lib/agents/fixtures"
+  run cat "$FINGERPRINT_OUT"
+  assert_output --partial "KINDED_KEY"
+}
+
+@test "agents_adaptor_ids: cursor is registered on import, and the fake beside it" {
   run agents_adaptor_ids
   assert_success
+  assert_output --partial '"cursor"'
   assert_output --partial '"fake"'
 }
 
@@ -79,23 +98,31 @@ fake_options() {
   assert_output --partial "declared: cursor, fake"
 }
 
-@test "agents_new_run_options: the sole provider and its env block are the defaults; a named provider takes its own block" {
+@test "agents_new_run_options: the sole provider's manifest block sits under its id; a named provider takes its own; none named carries no block" {
   declare_providers '{"fake":{"env":{"type":"pool","name":"workers"}}}'
   run agents_new_run_options
   assert_success
   assert_equal "$(jq -r .provider <<< "$output")" "fake"
-  assert_equal "$(jq -r .env_type <<< "$output")" "pool"
-  assert_equal "$(jq -r .env_name <<< "$output")" "workers"
+  assert_equal "$(jq -c .fake <<< "$output")" '{"env":{"type":"pool","name":"workers"}}'
   assert_equal "$(jq -r .model <<< "$output")" ""
 
-  declare_providers '{"fake":{"env":{"type":"pool"}},"cursor":{"env":{"type":"machine","name":"m1"}}}'
+  declare_providers '{"fake":{"env":{"type":"pool"}},"cursor":{"env":{"type":"machine"}}}'
   run agents_new_run_options
   assert_equal "$(jq -r .provider <<< "$output")" ""
-  assert_equal "$(jq -r .env_type <<< "$output")" "cloud"
+  assert_equal "$(jq -c '[has("fake"), has("cursor")]' <<< "$output")" '[false,false]'
   run agents_new_run_options cursor
   assert_equal "$(jq -r .provider <<< "$output")" "cursor"
-  assert_equal "$(jq -r .env_type <<< "$output")" "machine"
-  assert_equal "$(jq -r .env_name <<< "$output")" "m1"
+  assert_equal "$(jq -c .cursor <<< "$output")" '{"env":{"type":"machine"}}'
+  assert_equal "$(jq -c .fake <<< "$output")" 'null'
+}
+
+@test "agents_set_provider_option: writes under the selected provider's block, and fails as selection does" {
+  run agents_set_provider_option "$(fake_options)" '.env.type' pool
+  assert_success
+  assert_equal "$(jq -r .fake.env.type <<< "$output")" "pool"
+  run agents_set_provider_option "$(@set "$(agents_new_run_options)" '.provider' '')" '.env.type' pool
+  assert_failure
+  assert_output --partial "no provider selected"
 }
 
 @test "agents_selected: SHELLOPS_AGENTS answers when neither the options nor the manifest do" {
@@ -108,7 +135,7 @@ fake_options() {
   run agents_selected "$(@set "$(agents_new_run_options)" '.provider' '')"
   assert_failure
   assert_output --partial "no provider selected"
-  assert_output --partial "registered: fake"
+  assert_output --partial "registered: cursor, fake"
 }
 
 @test "agents_selected: a provider nobody registered is refused by name" {

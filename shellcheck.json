@@ -53,6 +53,8 @@
     "lib/tarball/api.sh",
     "lib/agents/base.sh",
     "lib/agents/api.sh",
+    "lib/agents/cursor/http.sh",
+    "lib/agents/cursor/payloads.sh",
     "lib/cursor/api.sh",
     "lib/toml/api.sh",
     "lib/versions/api.sh",

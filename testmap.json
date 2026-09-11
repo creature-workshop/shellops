@@ -677,7 +677,8 @@
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/agents.api.bats"
+              "test/agents.api.bats",
+              "test/agents.cursor.bats"
             ]
           }
         }

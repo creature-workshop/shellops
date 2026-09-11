@@ -1,6 +1,8 @@
 #!/bin/sh
 
-import "$SHELLOPS_DIR/lib/agents/base.sh"
+import \
+  "$SHELLOPS_DIR/lib/agents/base.sh" \
+  "$SHELLOPS_DIR/lib/fingerprint/api.sh"
 
 :<<'DOC'
 Agents facade, the top of the agents sandwich: a registry of provider
@@ -12,8 +14,12 @@ name a provider.
   started="$(agents_run "$options" "$prompt_text")"
   record="$(agents_get_run "$options" "$(@get "$started" '.agent_id')" "$(@get "$started" '.run_id')")"
 
-Every registered adaptor is also callable under its own name (ADR 000005):
-import lib/agents/<id>/api.sh and call <id>_<op> directly.
+An adaptor is authored as an @agent.<id> structural contract in
+lib/agents/<id>/<id>.agent.op.sh and found by being there: on import this
+facade scans lib/agents for the kind, re-homes each contract's roles to
+<id>_<op> and registers it, fingerprinting the key variable it names. Every
+registered adaptor is also callable under its own name (ADR 000005): import
+this facade and call <id>_<op> directly.
 
 Selection, first source that answers wins: the options' .provider, then the
 manifest's sole entry under agents.providers, then SHELLOPS_AGENTS. None of
@@ -49,8 +55,10 @@ __agents_api__missing_fn() {
 }
 
 :<<'DOC'
-Registers the adaptor $1 so the facade can select it. Fails naming the
-contract functions it lacks.
+Registers the adaptor $1 so the facade can select it, and declares the
+variable carrying its key as a fingerprinted secret, so a job's report shows
+the key's digest and never its value. Fails naming the contract functions
+the adaptor lacks.
 
 Usage: agents_register_adaptor cursor
 DOC
@@ -60,7 +68,45 @@ agents_register_adaptor() {
     error "agents_register_adaptor: adaptor '$1' missing contract function(s): $__agents_register_adaptor__missing"
     return 1
   fi
+  fingerprint_secret "$("${1}_token_env_name")"
   __agents_api__REGISTRY="$(@push "$__agents_api__REGISTRY" "$(@wrap "$1")")"
+}
+
+:<<'DOC'
+Loads the @agent.<id> contract, whose plugin file this facade has imported,
+and registers it: the interpreter re-homes its roles to <id>_<role>, once,
+and the registry checks the contract. A second call is a no-op.
+
+Usage: agents_load_adaptors
+DOC
+agents_load_adaptor() {
+  if @is_true "$(agents_adaptor_registered "$1")"; then
+    return 0
+  fi
+  command -v interpreter_load_agent >/dev/null 2>&1 \
+    || import "$SHELLOPS_DIR/interpreter/api.sh"
+  command -v "${1}_run" >/dev/null 2>&1 \
+    || interpreter_load_agent "$1" "@agent.$1" \
+    || return 1
+  agents_register_adaptor "$1"
+}
+
+:<<'DOC'
+Scans the directory $1, lib/agents by default, for the @agent contracts,
+one <id>/<id>.agent.op.sh each; imports every one and loads it by its stem,
+so an adaptor is found by being there rather than named here.
+
+Usage: agents_load_adaptors [dir]
+DOC
+# shellcheck disable=SC2120  # the directory is optional; the tail below passes none
+agents_load_adaptors() {
+  __agents_load_adaptors__dir="${1:-$SHELLOPS_DIR/lib/agents}"
+  for __agents_load_adaptors__file in "$__agents_load_adaptors__dir"/*/*.agent.op.sh; do
+    [ -f "$__agents_load_adaptors__file" ] || continue
+    import "$__agents_load_adaptors__file" || return 1
+    __agents_load_adaptors__id="${__agents_load_adaptors__file##*/}"
+    agents_load_adaptor "${__agents_load_adaptors__id%.agent.op.sh}" || return 1
+  done
 }
 
 :<<'DOC'
@@ -127,6 +173,18 @@ agents_with_key() {
 }
 
 :<<'DOC'
+Prints the run options $1 with the key $2 set to $3 inside the selected
+provider's own block, so a caller can set a provider option without naming
+the provider. Fails as agents_selected does.
+
+  agents_set_provider_option "$options" '.env.type' pool  ->  {..., "cursor":{"env":{"type":"pool"}}}
+DOC
+agents_set_provider_option() {
+  __agents_set_provider_option__id="$(agents_selected "$1")" || return 1
+  @set "$1" ".\"$__agents_set_provider_option__id\"$2" "$3"
+}
+
+:<<'DOC'
 Dispatches the contract verb $1 on the adaptor the options $2 select, with
 the options and every following argument.
 DOC
@@ -147,3 +205,6 @@ agents_cancel()         { __agents_api__dispatch cancel "$@"; }
 agents_archive()        { __agents_api__dispatch archive "$@"; }
 agents_artifacts()      { __agents_api__dispatch artifacts "$@"; }
 agents_list_models()    { __agents_api__dispatch list_models "$@"; }
+
+# shellcheck disable=SC2119
+agents_load_adaptors
