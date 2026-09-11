@@ -1,0 +1,222 @@
+#!/usr/bin/env bash
+set -euo pipefail
+. "$SHELLOPS_DIR/.envrc"
+
+import "$SHELLOPS_DIR/lib/agents/api.sh"
+
+USAGE="$(cat <<EOF
+Runs a cloud agent over a prompt and waits for it, under the house
+guardrails: a budget and a throttle.
+
+Usage: action agents run (--prompt <file> | --text <prompt>) [--repo <url>] [--ref <ref>]
+         [--model <id>] [--provider <id>] [--env <type[:name]>] [--name <text>] [--open-review]
+         [--budget <secs>] [--max-running <n>] [-h,--help]
+
+Prints the run as a struct: agent_id, run_id, status, url, the reviews it
+opened, and its final reply. Exits 0 when the run FINISHED; 1 when
+it ended otherwise, could not start, or outran the budget; 3 when the
+throttle refused it.
+
+Prompt:
+  --prompt <file>        The prompt text, read from a file.
+  --text <prompt>        The prompt text, given directly.
+
+Run:
+  --repo <url>           The repository the agent works in; none runs without one.
+  --ref <ref>            The branch or commit it starts from (default main).
+  --model <id>           An explicit model id; else the provider's default.
+  --provider <id>        The adaptor; else the manifest's sole entry under agents.providers,
+                         else SHELLOPS_AGENTS.
+  --env <type[:name]>    The provider's execution environment in its own words (cursor:
+                         cloud, pool or machine, with a name); else its manifest block.
+  --name <text>          The agent's display name.
+  --open-review          Ask the provider to open a review when the run ends.
+
+Guardrails:
+  --budget <secs>        Give up waiting after this long and cancel the run (default 1800).
+  --max-running <n>      Refuse to start while the provider already has n runs in flight.
+
+Environment:
+  The selected provider's key variable (cursor: CURSOR_AGENT_API_KEY).
+EOF
+)"
+
+ARG_PROMPT_FILE=""
+ARG_TEXT=""
+ARG_REPO=""
+ARG_REF=""
+ARG_MODEL=""
+ARG_PROVIDER=""
+ARG_ENV=""
+ARG_NAME=""
+ARG_OPEN_REVIEW="$(@false)"
+ARG_BUDGET=""
+ARG_MAX_RUNNING=0
+
+main() {
+  parse_args "$@"
+  validate_args
+  __main__options="$(build_options)" || exit 1
+  __main__options="$(agents_with_key "$__main__options")" || exit 1
+  __main__prompt="$(read_prompt)"
+
+  refuse_when_saturated "$__main__options"
+  __main__started="$(agents_run "$__main__options" "$__main__prompt")" || exit 1
+  __main__agent="$(@get "$__main__started" '.agent_id')"
+  __main__run="$(@get "$__main__started" '.run_id')"
+  log "agents: started run $__main__run on agent $__main__agent"
+
+  __main__status="$(wait_for_run "$__main__options" "$__main__agent" "$__main__run")"
+  __main__record="$(agents_get_run "$__main__options" "$__main__agent" "$__main__run")" || exit 1
+  report "$__main__started" "$__main__status" "$__main__record"
+
+  if [ "$__main__status" != FINISHED ]; then
+    error "agents: run $__main__run ended $__main__status"
+    exit 1
+  fi
+}
+
+: <<'DOC'
+Prints the run options the flags describe over the provider's manifest
+defaults: a flag given patches its key, one left empty leaves the default;
+--env lands in the provider's own block, so it fails as selection does when
+no provider answers.
+DOC
+build_options() {
+  __build_options__options="$(@patch "$(agents_new_run_options "$ARG_PROVIDER")" \
+    '.repo'        "$ARG_REPO" \
+    '.ref'         "$ARG_REF" \
+    '.model'       "$ARG_MODEL" \
+    '.name'        "$ARG_NAME" \
+    '.open_review' "$ARG_OPEN_REVIEW" \
+    '.budget_secs' "$ARG_BUDGET")"
+  if @defined "$ARG_ENV"; then
+    __build_options__options="$(agents_set_provider_option "$__build_options__options" '.env.type' "${ARG_ENV%%:*}")" || return 1
+    case "$ARG_ENV" in
+      *:*) __build_options__options="$(agents_set_provider_option "$__build_options__options" '.env.name' "${ARG_ENV#*:}")" || return 1 ;;
+    esac
+  fi
+  printf '%s\n' "$__build_options__options"
+}
+
+: <<'DOC'
+Prints the prompt: the file's text, or the text given directly.
+DOC
+read_prompt() {
+  if @defined "$ARG_PROMPT_FILE"; then
+    cat "$ARG_PROMPT_FILE"
+  else
+    printf '%s\n' "$ARG_TEXT"
+  fi
+}
+
+: <<'DOC'
+Exits 3 when the throttle is on and the provider already has as many runs
+in flight as it allows.
+DOC
+refuse_when_saturated() {
+  if [ "$ARG_MAX_RUNNING" -le 0 ]; then
+    return 0
+  fi
+  __refuse_when_saturated__count="$(in_flight_count "$1")" || exit 1
+  if [ "$__refuse_when_saturated__count" -ge "$ARG_MAX_RUNNING" ]; then
+    error "agents: $__refuse_when_saturated__count run(s) in flight, at the limit of $ARG_MAX_RUNNING; not starting another"
+    exit 3
+  fi
+}
+
+: <<'DOC'
+Prints how many of the provider's agents have a run still going.
+DOC
+in_flight_count() {
+  __in_flight_count__agents="$(agents_list_agents "$1")" || return 1
+  @reduce count_in_flight "$__in_flight_count__agents" 0 "$1"
+}
+
+: <<'DOC'
+Adds one to the count $1 when the agent $2's latest run is still going, read
+with the options $3.
+DOC
+count_in_flight() {
+  __count_in_flight__run_id="$(@get "$2" '.latestRunId' '')"
+  if ! @defined "$__count_in_flight__run_id"; then
+    printf '%s\n' "$1"
+    return 0
+  fi
+  __count_in_flight__run="$(agents_get_run "$3" "$(@get "$2" '.id')" "$__count_in_flight__run_id")" || return 1
+  if @is_true "$(agents_run_is_terminal "$(@get "$__count_in_flight__run" '.status' '')")"; then
+    printf '%s\n' "$1"
+  else
+    printf '%s\n' "$(( $1 + 1 ))"
+  fi
+}
+
+: <<'DOC'
+Waits for the run $3 on the agent $2 and prints its terminal status. Past the
+budget the run is cancelled and the status is CANCELLED.
+DOC
+wait_for_run() {
+  if __wait_for_run__status="$(agents_poll "$1" "$2" "$3")"; then
+    printf '%s\n' "$__wait_for_run__status"
+    return 0
+  fi
+  warn "agents: cancelling run $3 on agent $2"
+  agents_cancel "$1" "$2" "$3" >/dev/null || true
+  printf 'CANCELLED\n'
+}
+
+: <<'DOC'
+Prints the run as a struct: what started ($1), the status ($2), and from the
+record ($3) the reviews opened and the final reply.
+DOC
+report() {
+  @obj \
+    '.agent_id' "$(@get "$1" '.agent_id')" \
+    '.run_id'   "$(@get "$1" '.run_id')" \
+    '.status'   "$2" \
+    '.url'      "$(@get "$1" '.url' '')" \
+    '.reviews'  "$(@get "$3" '.reviews' "$(@arr)")" \
+    '.result'   "$(@get "$3" '.result' '')"
+}
+
+validate_args() {
+  if ! @defined "$ARG_PROMPT_FILE" && ! @defined "$ARG_TEXT"; then
+    error "a prompt is required: --prompt <file> or --text <prompt>"
+    log "$USAGE"
+    exit 1
+  fi
+  if @defined "$ARG_PROMPT_FILE" && [ ! -f "$ARG_PROMPT_FILE" ]; then
+    error "no prompt file at $ARG_PROMPT_FILE"
+    exit 1
+  fi
+}
+
+parse_args() {
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      -h|--help) log "$USAGE"; exit 0 ;;
+      --prompt) ARG_PROMPT_FILE="$2"; shift ;;
+      --text) ARG_TEXT="$2"; shift ;;
+      --repo) ARG_REPO="$2"; shift ;;
+      --ref) ARG_REF="$2"; shift ;;
+      --model) ARG_MODEL="$2"; shift ;;
+      --provider) ARG_PROVIDER="$2"; shift ;;
+      --env) ARG_ENV="$2"; shift ;;
+      --name) ARG_NAME="$2"; shift ;;
+      --open-review) ARG_OPEN_REVIEW="$(@true)" ;;
+      --budget) ARG_BUDGET="$2"; shift ;;
+      --max-running) ARG_MAX_RUNNING="$2"; shift ;;
+      *)
+        error "Unknown option: $1"
+        log "$USAGE"
+        exit 1
+        ;;
+    esac
+    shift
+  done
+}
+
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  */agents/run) main "$@" ;;
+esac

@@ -679,7 +679,8 @@
             "unit": [
               "test/agents.api.bats",
               "test/agents.cursor.bats",
-              "test/agents.incident.bats"
+              "test/agents.incident.bats",
+              "test/agents-run.bats"
             ]
           }
         }
@@ -746,7 +747,8 @@
           "test/rust-coverage.bats",
           "test/render.bats",
           "test/attach-artifacts.bats",
-          "test/forge-wait-for-run.bats"
+          "test/forge-wait-for-run.bats",
+          "test/agents-run.bats"
         ]
       }
     },
