@@ -2964,6 +2964,22 @@ SCHEMA
   assert_failure
 }
 
+@test "@awk: runs an awk program over stdin with the structs JSON runtime ahead of it" {
+  # shellcheck disable=SC2016
+  printf '{ print json_encode_string($0) }\n' > "$BATS_TEST_TMPDIR/quote.awk"
+  run @awk "$BATS_TEST_TMPDIR/quote.awk" <<< 'a "b" c'
+  assert_success
+  assert_output '"a \"b\" c"'
+}
+
+@test "@awk: extra arguments reach awk, so a -v assignment does" {
+  # shellcheck disable=SC2016
+  printf '{ print name ":" $0 }\n' > "$BATS_TEST_TMPDIR/name.awk"
+  run @awk "$BATS_TEST_TMPDIR/name.awk" -v name=row <<< 'x'
+  assert_success
+  assert_output 'row:x'
+}
+
 @test "@jq: a failing filter is named, so the failure is not silent" {
   printf 'error("boom")\n' > "$BATS_TEST_TMPDIR/fail.jq"
   run @jq "$BATS_TEST_TMPDIR/fail.jq" '{}'

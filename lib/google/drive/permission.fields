@@ -1,0 +1,8 @@
+# The fields a permission answers with unless the options name others:
+# who it is for, as what, and how it was given.
+id,
+type,
+role,
+emailAddress,
+domain,
+displayName

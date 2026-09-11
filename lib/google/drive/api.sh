@@ -25,7 +25,6 @@ DOC
 __drive_api__DIR="$SHELLOPS_DIR/lib/google/drive"
 __drive_api__BOUNDARY="shellops_google_drive_multipart"
 
-DRIVE_FILE_FIELDS="id,name,mimeType,modifiedTime,webViewLink"
 # shellcheck disable=SC2034  # the mimeType a caller converts an upload to
 DRIVE_SPREADSHEET_MIME="application/vnd.google-apps.spreadsheet"
 
@@ -84,10 +83,10 @@ __drive_api__multipart() {
 
 : <<'DOC'
 The fields mask a call answers with: options $1's .fields when set, else
-DRIVE_FILE_FIELDS.
+the ones file.fields names.
 DOC
 __drive_api__fields() {
-  @get "$1" '.fields' "$DRIVE_FILE_FIELDS"
+  @get "$1" '.fields' "$(google_fields "$__drive_api__DIR/file.fields")"
 }
 
 : <<'DOC'
@@ -100,13 +99,18 @@ local file's.
 DOC
 drive_create_file() {
   __drive_create_file__metadata="$2"
-  if ! @defined "$(@get "$__drive_create_file__metadata" '.name' '')"; then
-    __drive_create_file__metadata="$(@set "$__drive_create_file__metadata" '.name' "$(basename "$1")")"
+  __drive_create_file__name="$(@get "$__drive_create_file__metadata" '.name' '')"
+  if ! @defined "$__drive_create_file__name"; then
+    __drive_create_file__name="$(basename "$1")"
+    __drive_create_file__metadata="$(@set "$__drive_create_file__metadata" '.name' "$__drive_create_file__name")"
   fi
-  __drive_create_file__body="$(__drive_api__multipart "$__drive_create_file__metadata" "$1" "$(drive_content_type "$1")")"
-  __drive_create_file__request="$(@set "$(new_google_request POST upload files)" \
+  __drive_create_file__type="$(drive_content_type "$1")"
+  __drive_create_file__body="$(__drive_api__multipart "$__drive_create_file__metadata" "$1" "$__drive_create_file__type")"
+  __drive_create_file__fields="$(__drive_api__fields "$3")"
+  __drive_create_file__request="$(new_google_request POST upload files)"
+  __drive_create_file__request="$(@set "$__drive_create_file__request" \
     '.query.uploadType' 'multipart' \
-    '.query.fields' "$(__drive_api__fields "$3")" \
+    '.query.fields' "$__drive_create_file__fields" \
     '.content_type' "multipart/related; boundary=$__drive_api__BOUNDARY"
   )"
   __drive_create_file__status=0
@@ -116,13 +120,31 @@ drive_create_file() {
 }
 
 : <<'DOC'
+Creates a Google-type file named $1 of type $2 (a Sheet, a Doc) under
+parent $3 as the account in options $4, and prints it. A Google type has
+no bytes to upload, so this is one metadata request; a file with bytes
+goes through drive_create_file.
+
+    drive_create_native "Pipeline Outreach (BIZ-18)" "$DRIVE_SPREADSHEET_MIME" "$folder" "$opts"  ->  {"id":"19wK…","name":"Pipeline Outreach (BIZ-18)","mimeType":"application/vnd.google-apps.spreadsheet",…}
+DOC
+drive_create_native() {
+  __drive_create_native__fields="$(__drive_api__fields "$4")"
+  __drive_create_native__query="$(@obj '.fields' "$__drive_create_native__fields")"
+  __drive_create_native__parents="$(@arr "$3")"
+  __drive_create_native__body="$(@obj '.name' "$1" '.mimeType' "$2" '.parents' "$__drive_create_native__parents")"
+  google_post drive files "$__drive_create_native__body" "$__drive_create_native__query" "$4"
+}
+
+: <<'DOC'
 Prints the metadata of file $1 as the account in options $2, the fields
 the options ask for.
 
     drive_get_file 1OtM "$opts"  ->  {"id":"1OtM…","name":"Job Targets (BIZ-29)","mimeType":"application/vnd.google-apps.spreadsheet",…}
 DOC
 drive_get_file() {
-  google_get drive "files/$1" "$(@obj '.fields' "$(__drive_api__fields "$2")")" "$2"
+  __drive_get_file__fields="$(__drive_api__fields "$2")"
+  __drive_get_file__query="$(@obj '.fields' "$__drive_get_file__fields")"
+  google_get drive "files/$1" "$__drive_get_file__query" "$2"
 }
 
 : <<'DOC'
@@ -130,18 +152,9 @@ Downloads the bytes of file $1 to path $2 as the account in options $3.
 Only a file with content downloads; a Google type is exported instead.
 DOC
 drive_download_file() {
-  google_download "$(@set "$(new_google_request GET drive "files/$1")" '.query.alt' 'media')" "$2" "$3"
-}
-
-: <<'DOC'
-Exports Google-type file $1 as $2 (text/csv, application/pdf, or the xlsx
-type) to path $3 as the account in options $4. Google caps an export at
-10 MB.
-
-    drive_export_file 1OtM text/csv job_targets.csv "$opts"
-DOC
-drive_export_file() {
-  google_download "$(@set "$(new_google_request GET drive "files/$1/export")" '.query.mimeType' "$2")" "$3" "$4"
+  __drive_download_file__request="$(new_google_request GET drive "files/$1")"
+  __drive_download_file__request="$(@set "$__drive_download_file__request" '.query.alt' 'media')"
+  google_download "$__drive_download_file__request" "$2" "$3"
 }
 
 : <<'DOC'
@@ -152,10 +165,13 @@ a Sheet replaces its first tab.
     drive_update_file_content 1OtM job_targets.csv "$opts"  ->  {"id":"1OtM…","modifiedTime":"2026-09-09T…","webViewLink":"https://docs.google.com/…",…}
 DOC
 drive_update_file_content() {
-  __drive_update_file_content__request="$(@set "$(new_google_request PATCH upload "files/$1")" \
+  __drive_update_file_content__fields="$(__drive_api__fields "$3")"
+  __drive_update_file_content__type="$(drive_content_type "$2")"
+  __drive_update_file_content__request="$(new_google_request PATCH upload "files/$1")"
+  __drive_update_file_content__request="$(@set "$__drive_update_file_content__request" \
     '.query.uploadType' 'media' \
-    '.query.fields' "$(__drive_api__fields "$3")" \
-    '.content_type' "$(drive_content_type "$2")"
+    '.query.fields' "$__drive_update_file_content__fields" \
+    '.content_type' "$__drive_update_file_content__type"
   )"
   google_upload "$__drive_update_file_content__request" "$2" "$3"
 }
@@ -169,7 +185,8 @@ move the file and travel as parameters rather than in the body.
     drive_update_file 1OtM "$(@obj '.name' 'Job Targets (BIZ-29)' '.addParents' "$folder" '.removeParents' "$old")" "$opts"
 DOC
 drive_update_file() {
-  __drive_update_file__query="$(@obj '.fields' "$(__drive_api__fields "$3")")"
+  __drive_update_file__fields="$(__drive_api__fields "$3")"
+  __drive_update_file__query="$(@obj '.fields' "$__drive_update_file__fields")"
   __drive_update_file__query="$(__drive_api__lift_parents "$__drive_update_file__query" "$2" addParents)"
   __drive_update_file__query="$(__drive_api__lift_parents "$__drive_update_file__query" "$2" removeParents)"
   __drive_update_file__body="$(@jq "$__drive_api__DIR/without_parents.jq" "$2")"
@@ -197,4 +214,12 @@ makes.
 DOC
 drive_trash_file() {
   drive_update_file "$1" "$(@obj '.trashed' true)" "$2"
+}
+
+: <<'DOC'
+Brings file $1 back from the trash as the account in options $2, the
+inverse of drive_trash_file.
+DOC
+drive_restore_file() {
+  drive_update_file "$1" "$(@obj '.trashed' false)" "$2"
 }

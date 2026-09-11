@@ -1,0 +1,138 @@
+#!/bin/sh
+# shellcheck disable=SC2119  # bare @obj is the structs empty constructor
+
+import \
+  "$SHELLOPS_DIR/lib/google/sheets/api.sh" \
+  "$SHELLOPS_DIR/lib/google/sheets/ranges.sh" \
+  "$SHELLOPS_DIR/lib/google/sheets/formatting.sh" \
+  "$SHELLOPS_DIR/lib/structs/api.sh"
+
+: <<'DOC'
+Sheets conditional formats: a rule that colours cells by their value.
+
+A rule names one test, the same tests a filter criterion takes plus a
+formula (=$W2="Applied", written for the range's first row), and the
+look the cells take when it holds, in the words a cell format takes:
+bold, background, and the rest. Google keeps a tab's rules in an ordered
+list and addresses each by its index, which shifts when one before it
+goes; so an add lands at the end unless the options say where, a delete
+prints the rules left as they now stand, and a caller never trusts an
+index it read before a change.
+DOC
+
+__sheets_conditional__DIR="$SHELLOPS_DIR/lib/google/sheets"
+
+: <<'DOC'
+Prints the rules of tab $2, its sheetId, in spreadsheet $1 as the
+account in options $3, each with its index.
+DOC
+__sheets_conditional__rules() {
+  __sheets_conditional__rules__fields="$(google_fields "$__sheets_conditional__DIR/conditional.fields")"
+  __sheets_conditional__rules__opts="$(@set "$3" '.fields' "$__sheets_conditional__rules__fields")"
+  __sheets_conditional__rules__spreadsheet="$(sheets_get "$1" "$__sheets_conditional__rules__opts")" || return 1
+  @jq "$__sheets_conditional__DIR/conditional.jq" "$__sheets_conditional__rules__spreadsheet" -c --argjson sheet_id "$2"
+}
+
+: <<'DOC'
+Prints the conditional-format rules of the tab titled $2 in spreadsheet
+$1 as the account in options $3, in the order they apply, each with the
+index Google addresses it by.
+
+    sheets_list_conditional_formats 1OtM Roles "$opts"  ->  [{"index":0,"ranges":[{…}],"booleanRule":{"condition":{…},"format":{…}}}]
+DOC
+sheets_list_conditional_formats() {
+  __sheets_list_conditional_formats__id="$(sheets_tab_id "$1" "$2" "$3")" || return 1
+  __sheets_conditional__rules "$1" "$__sheets_list_conditional_formats__id" "$3"
+}
+
+: <<'DOC'
+Prints the rule Google takes for rule $2 over grid range $1: the range,
+the condition the rule's test names, and the look it applies. A rule
+naming no look is refused, since it would show nothing.
+
+    __sheets_conditional__rule "$grid" "$(@obj '.formula' '=$W2="Applied"' '.background' '#e8f5e9')"  ->  {"ranges":[{…}],"booleanRule":{"condition":{"type":"CUSTOM_FORMULA",…},"format":{"backgroundColor":{…}}}}
+DOC
+__sheets_conditional__rule() {
+  __sheets_conditional__rule__condition="$(@jq "$__sheets_conditional__DIR/rule_condition.jq" "$2" -c -L "$__sheets_conditional__DIR")" || return 1
+  __sheets_conditional__rule__format="$(sheets_cell_format "$2")"
+  if [ "$(@compact "$__sheets_conditional__rule__format")" = "$(@compact "$(@obj)")" ]; then
+    error "sheets: the rule names no look to apply"
+    return 1
+  fi
+  __sheets_conditional__rule__ranges="$(@arr "$1")"
+  @obj \
+    '.ranges' "$__sheets_conditional__rule__ranges" \
+    '.booleanRule.condition' "$__sheets_conditional__rule__condition" \
+    '.booleanRule.format' "$__sheets_conditional__rule__format"
+}
+
+: <<'DOC'
+Prints the index a new rule for the tab grid range $2 sits on takes in
+spreadsheet $1 as the account in options $3: the one the options name
+under index, else the end of the tab's rules as they now stand.
+DOC
+__sheets_conditional__next_index() {
+  __sheets_conditional__next_index__named="$(@get "$3" '.index' '')"
+  if @defined "$__sheets_conditional__next_index__named"; then
+    printf '%s\n' "$__sheets_conditional__next_index__named"
+    return 0
+  fi
+  __sheets_conditional__next_index__sheet="$(@get "$2" '.sheetId')"
+  __sheets_conditional__next_index__rules="$(__sheets_conditional__rules "$1" "$__sheets_conditional__next_index__sheet" "$3")" || return 1
+  @len "$__sheets_conditional__next_index__rules"
+}
+
+: <<'DOC'
+Adds rule $3 over A1 range $2 of spreadsheet $1 as the account in
+options $4, at the index the options name or after the tab's last rule,
+and prints the index it took.
+
+    sheets_add_conditional_format 1OtM "'Roles'!A2:Y200" "$(@obj '.formula' '=$W2="Applied"' '.background' '#e8f5e9')" "$opts"  ->  0
+DOC
+sheets_add_conditional_format() {
+  __sheets_add_conditional_format__grid="$(sheets_grid_range "$1" "$2" "$4")" || return 1
+  __sheets_add_conditional_format__rule="$(__sheets_conditional__rule "$__sheets_add_conditional_format__grid" "$3")" || return 1
+  __sheets_add_conditional_format__index="$(__sheets_conditional__next_index "$1" "$__sheets_add_conditional_format__grid" "$4")" || return 1
+  __sheets_add_conditional_format__request="$(@obj \
+    '.addConditionalFormatRule.rule' "$__sheets_add_conditional_format__rule" \
+    '.addConditionalFormatRule.index' "$__sheets_add_conditional_format__index"
+  )"
+  sheets_update "$1" "$__sheets_add_conditional_format__request" "$4" > /dev/null || return 1
+  printf '%s\n' "$__sheets_add_conditional_format__index"
+}
+
+: <<'DOC'
+Replaces the rule at index $3 of the tab A1 range $2 names in
+spreadsheet $1 with rule $4 over that range, as the account in options
+$5. Prints nothing.
+
+    sheets_update_conditional_format 1OtM "'Roles'!A2:Y200" 0 "$(@obj '.formula' '=$W2="Applied"' '.bold' true)" "$opts"
+DOC
+sheets_update_conditional_format() {
+  __sheets_update_conditional_format__grid="$(sheets_grid_range "$1" "$2" "$5")" || return 1
+  __sheets_update_conditional_format__rule="$(__sheets_conditional__rule "$__sheets_update_conditional_format__grid" "$4")" || return 1
+  __sheets_update_conditional_format__sheet="$(@get "$__sheets_update_conditional_format__grid" '.sheetId')"
+  __sheets_update_conditional_format__request="$(@obj \
+    '.updateConditionalFormatRule.sheetId' "$__sheets_update_conditional_format__sheet" \
+    '.updateConditionalFormatRule.index' "$3" \
+    '.updateConditionalFormatRule.rule' "$__sheets_update_conditional_format__rule"
+  )"
+  sheets_update "$1" "$__sheets_update_conditional_format__request" "$5" > /dev/null
+}
+
+: <<'DOC'
+Deletes the rule at index $3 of the tab titled $2 in spreadsheet $1 as
+the account in options $4, and prints the tab's rules as they now stand,
+since every index after the one gone has moved up by one.
+
+    sheets_delete_conditional_format 1OtM Roles 0 "$opts"  ->  [{"index":0,…}]
+DOC
+sheets_delete_conditional_format() {
+  __sheets_delete_conditional_format__id="$(sheets_tab_id "$1" "$2" "$4")" || return 1
+  __sheets_delete_conditional_format__request="$(@obj \
+    '.deleteConditionalFormatRule.sheetId' "$__sheets_delete_conditional_format__id" \
+    '.deleteConditionalFormatRule.index' "$3"
+  )"
+  sheets_update "$1" "$__sheets_delete_conditional_format__request" "$4" > /dev/null || return 1
+  __sheets_conditional__rules "$1" "$__sheets_delete_conditional_format__id" "$4"
+}

@@ -1,0 +1,148 @@
+#!/bin/sh
+# shellcheck disable=SC2119  # bare @obj is the structs empty constructor
+
+import \
+  "$SHELLOPS_DIR/lib/google/api.sh" \
+  "$SHELLOPS_DIR/lib/google/drive/api.sh" \
+  "$SHELLOPS_DIR/lib/google/drive/search.sh" \
+  "$SHELLOPS_DIR/lib/structs/api.sh"
+
+: <<'DOC'
+Drive folders: created, listed, renamed, moved and trashed, found or made
+by name under a parent, and a path walked from a shared drive's root to
+the id at its end.
+
+A folder is a file of the folder type, so it is read, renamed, moved and
+trashed the way a file is; what is its own is the listing of its
+children and the walk. A path names one file per segment under the one
+before, starting at the drive, whose id is also its root folder's, and
+the walk fails on a segment that names nothing or two things rather than
+pick one. There is no delete here, as there is none for a file.
+DOC
+
+__drive_folders__DIR="$SHELLOPS_DIR/lib/google/drive"
+
+# shellcheck disable=SC2034  # the mimeType a folder is created as, and searched by
+DRIVE_FOLDER_MIME="application/vnd.google-apps.folder"
+
+: <<'DOC'
+The fields mask a folder verb answers with: options $1's .fields when
+set, else the ones file.fields names.
+DOC
+__drive_folders__fields() {
+  @get "$1" '.fields' "$(google_fields "$__drive_folders__DIR/file.fields")"
+}
+
+: <<'DOC'
+Creates a folder named $1 under parent $2 as the account in options $3
+and prints it.
+
+    drive_create_folder "2026 Q4" 1M3D "$opts"  ->  {"id":"1Fld…","name":"2026 Q4","mimeType":"application/vnd.google-apps.folder",…}
+DOC
+drive_create_folder() {
+  __drive_create_folder__fields="$(__drive_folders__fields "$3")"
+  __drive_create_folder__body="$(@obj \
+    '.name' "$1" \
+    '.mimeType' "$DRIVE_FOLDER_MIME" \
+    '.parents' "$(@arr "$2")"
+  )"
+  google_post drive files "$__drive_create_folder__body" "$(@obj '.fields' "$__drive_create_folder__fields")" "$3"
+}
+
+: <<'DOC'
+Prints the files and folders directly under folder $1 as the account in
+options $2, trashed ones left out.
+
+    drive_list_children 1M3D "$opts"  ->  [{"id":"1OtM…","name":"Job Targets (BIZ-29)",…},…]
+DOC
+drive_list_children() {
+  drive_search "$(@obj '.parent' "$1")" "$2"
+}
+
+: <<'DOC'
+Renames folder $1 to $2 as the account in options $3 and prints it.
+DOC
+drive_rename_folder() {
+  drive_update_file "$1" "$(@obj '.name' "$2")" "$3"
+}
+
+: <<'DOC'
+Moves folder $1 under parent $2 as the account in options $3, out of the
+parent it is under now, and prints it.
+DOC
+drive_move_folder() {
+  __drive_move_folder__folder="$(drive_get_file "$1" "$(@set "$3" '.fields' 'id,parents')")" || return 1
+  __drive_move_folder__parents="$(@get "$__drive_move_folder__folder" '.parents' "$(@arr)")"
+  __drive_move_folder__from="$(@first "$__drive_move_folder__parents")"
+  __drive_move_folder__patch="$(@obj '.addParents' "$2" '.removeParents' "$__drive_move_folder__from")"
+  drive_update_file "$1" "$__drive_move_folder__patch" "$3"
+}
+
+: <<'DOC'
+Moves folder $1 to the trash as the account in options $2, with
+everything under it; drive_restore_file brings it back.
+DOC
+drive_trash_folder() {
+  drive_trash_file "$1" "$2"
+}
+
+: <<'DOC'
+Prints the id of the folder named $2 under parent $1 as the account in
+options $3, creating it when there is none, so a caller placing files
+never branches on whether the folder exists; two folders of the name
+are refused.
+
+    drive_ensure_folder 1M3D "2026 Q4" "$opts"  ->  1Fld…
+DOC
+drive_ensure_folder() {
+  __drive_ensure_folder__criteria="$(@obj '.name' "$2" '.parent' "$1" '.mime_type' "$DRIVE_FOLDER_MIME")"
+  __drive_ensure_folder__found="$(drive_search "$__drive_ensure_folder__criteria" "$3")" || return 1
+  __drive_ensure_folder__count="$(@len "$__drive_ensure_folder__found")"
+  if [ "$__drive_ensure_folder__count" -gt 1 ]; then
+    error "drive: $__drive_ensure_folder__count folders named '$2' under $1; expected one"
+    return 1
+  fi
+  if [ "$__drive_ensure_folder__count" -eq 1 ]; then
+    @get "$(@first "$__drive_ensure_folder__found")" '.id'
+    return 0
+  fi
+  __drive_ensure_folder__created="$(drive_create_folder "$2" "$1" "$3")" || return 1
+  @get "$__drive_ensure_folder__created" '.id'
+}
+
+: <<'DOC'
+Prints the id of the one file or folder named $2 under parent $1 on
+shared drive $3 as the account in options $4, or fails naming the segment
+when none or several carry the name.
+DOC
+__drive_folders__step() {
+  __drive_folders__step__criteria="$(@obj '.name' "$2" '.parent' "$1" '.drive_id' "$3")"
+  __drive_folders__step__found="$(drive_find_one "$__drive_folders__step__criteria" "$4")" || return 1
+  @get "$__drive_folders__step__found" '.id'
+}
+
+: <<'DOC'
+Prints the id at the end of path $2, segments separated by slashes,
+walked from the root of shared drive $1 as the account in options $3,
+one lookup per segment; an empty path is the root itself.
+
+    drive_resolve_path 0ADTr "business-development/Job Targets (BIZ-29)" "$opts"  ->  1OtM…
+DOC
+drive_resolve_path() {
+  __drive_resolve_path__at="$1"
+  __drive_resolve_path__rest="$2"
+  while @defined "$__drive_resolve_path__rest"; do
+    case "$__drive_resolve_path__rest" in
+      */*)
+        __drive_resolve_path__segment="${__drive_resolve_path__rest%%/*}"
+        __drive_resolve_path__rest="${__drive_resolve_path__rest#*/}"
+        ;;
+      *)
+        __drive_resolve_path__segment="$__drive_resolve_path__rest"
+        __drive_resolve_path__rest=""
+        ;;
+    esac
+    __drive_resolve_path__at="$(__drive_folders__step "$__drive_resolve_path__at" "$__drive_resolve_path__segment" "$1" "$3")" || return 1
+  done
+  printf '%s\n' "$__drive_resolve_path__at"
+}

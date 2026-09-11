@@ -1,0 +1,102 @@
+#!/bin/sh
+# shellcheck disable=SC2119  # bare @obj is the structs empty constructor
+
+import \
+  "$SHELLOPS_DIR/lib/google/api.sh" \
+  "$SHELLOPS_DIR/lib/google/drive/comments.sh" \
+  "$SHELLOPS_DIR/lib/structs/api.sh"
+
+: <<'DOC'
+Drive replies: the answers under a comment thread, listed, read, posted
+and edited.
+
+A reply is Google's Reply resource under the fields reply.fields names:
+what it says, the action it carries when it resolved or reopened the
+thread, and who left it. Replies post as the service account, which is
+no person, so what one says goes out behind the attribution the options
+name, the way a comment does.
+
+There is no delete: a deleted reply loses its content for good, the way
+a deleted comment does, so a reply that should not stand is edited.
+
+Every call names its fields, since Google refuses a reply request
+without them; a read also asks for deleted replies when the options say
+includeDeleted.
+DOC
+
+__drive_replies__DIR="$SHELLOPS_DIR/lib/google/drive"
+
+: <<'DOC'
+The fields mask a reply verb answers with: options $1's .fields when set,
+else the ones reply.fields names.
+DOC
+__drive_replies__fields() {
+  @get "$1" '.fields' "$(google_fields "$__drive_replies__DIR/reply.fields")"
+}
+
+: <<'DOC'
+Prints the query a read sends as the account in options $1: the fields
+mask $2, and includeDeleted=true when the options ask for deleted replies
+too.
+DOC
+__drive_replies__read_query() {
+  __drive_replies__read_query__query="$(@obj '.fields' "$2")"
+  if @is_true "$(@get "$1" '.includeDeleted' false)"; then
+    __drive_replies__read_query__query="$(@set "$__drive_replies__read_query__query" '.includeDeleted' true)"
+  fi
+  printf '%s\n' "$__drive_replies__read_query__query"
+}
+
+: <<'DOC'
+Prints the replies under comment $2 on file $1 as the account in options
+$3, every page joined into one array, oldest first.
+
+    drive_list_replies 1OtM AAAB "$opts"  ->  [{"id":"AAAD…","content":"Split into four comp columns in v2.","action":"resolve",…},…]
+DOC
+drive_list_replies() {
+  __drive_list_replies__fields="$(__drive_replies__fields "$3")"
+  __drive_list_replies__query="$(__drive_replies__read_query "$3" "$__drive_list_replies__fields")"
+  google_paginate drive "files/$1/comments/$2/replies" "$__drive_list_replies__query" replies "$3"
+}
+
+: <<'DOC'
+Prints reply $3 under comment $2 on file $1 as the account in options $4.
+
+    drive_get_reply 1OtM AAAB AAAD "$opts"  ->  {"id":"AAAD…","content":"Split into four comp columns in v2.","action":"resolve",…}
+DOC
+drive_get_reply() {
+  __drive_get_reply__fields="$(__drive_replies__fields "$4")"
+  __drive_get_reply__query="$(__drive_replies__read_query "$4" "$__drive_get_reply__fields")"
+  google_get drive "files/$1/comments/$2/replies/$3" "$__drive_get_reply__query" "$4"
+}
+
+: <<'DOC'
+Posts content $3 as a reply under comment $2 on file $1, behind the
+attribution the options name, as the account in options $4, and prints
+the reply. Empty content is refused.
+
+    drive_create_reply 1OtM AAAB "Noted; the split lands in v2." "$(@set "$opts" '.attribution' 'From the bizdev session:')"  ->  {"id":"AAAE…","content":"From the bizdev session: Noted; the split lands in v2.",…}
+DOC
+drive_create_reply() {
+  drive_require_content drive_create_reply "$3" || return 1
+  __drive_create_reply__fields="$(__drive_replies__fields "$4")"
+  __drive_create_reply__query="$(@obj '.fields' "$__drive_create_reply__fields")"
+  __drive_create_reply__content="$(drive_attributed_content "$3" "$4")"
+  __drive_create_reply__body="$(@obj '.content' "$__drive_create_reply__content")"
+  google_post drive "files/$1/comments/$2/replies" "$__drive_create_reply__body" "$__drive_create_reply__query" "$4"
+}
+
+: <<'DOC'
+Replaces the content of reply $3 under comment $2 on file $1 with $4,
+behind the attribution the options name, as the account in options $5,
+and prints the reply.
+
+    drive_update_reply 1OtM AAAB AAAE "Noted; the split landed in v2." "$opts"  ->  {"id":"AAAE…","content":"Noted; the split landed in v2.",…}
+DOC
+drive_update_reply() {
+  __drive_update_reply__fields="$(__drive_replies__fields "$5")"
+  __drive_update_reply__query="$(@obj '.fields' "$__drive_update_reply__fields")"
+  __drive_update_reply__content="$(drive_attributed_content "$4" "$5")"
+  __drive_update_reply__body="$(@obj '.content' "$__drive_update_reply__content")"
+  google_patch drive "files/$1/comments/$2/replies/$3" "$__drive_update_reply__body" "$__drive_update_reply__query" "$5"
+}

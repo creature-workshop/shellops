@@ -1,0 +1,17 @@
+# The fields a comment verb answers with unless the options name others:
+# the thread's content and state, who opened it, the anchor Google gave it,
+# what it quotes, and every reply under it.
+id,
+content,
+resolved,
+deleted,
+anchor,
+createdTime,
+modifiedTime,
+author(displayName, emailAddress, me),
+quotedFileContent(mimeType, value),
+replies(
+  id, content, action, deleted,
+  createdTime, modifiedTime,
+  author(displayName, emailAddress, me)
+)

@@ -1,0 +1,6 @@
+# The fields a spreadsheet read answers with unless the options name others.
+spreadsheetId,
+spreadsheetUrl,
+properties(title, locale, timeZone),
+sheets(properties(sheetId, title, index)),
+namedRanges

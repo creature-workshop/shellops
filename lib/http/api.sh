@@ -12,6 +12,10 @@ Behavior:
 All functions echo the response body on success and return 1 on failure.
 DOC
 
+# Structs and the log verbs arrive from .envrc, which sources them before any
+# library; this file names no import so a test may source it on its own.
+__http_api__DIR="$SHELLOPS_DIR/lib/http"
+
 __http_api__RETRIES=3
 __http_api__COOLDOWN_SECS=1
 __http_api__TIMEOUT_STEP_SECS=2
@@ -68,6 +72,39 @@ __http_api__format_failure_detail() {
   if [ -n "$__http_api__format_failure_detail__detail" ]; then
     printf ' (%s)' "$__http_api__format_failure_detail__detail"
   fi
+}
+
+:<<'DOC'
+Prints query $1, an object of parameters, as the query string a URL
+carries: every value percent-encoded, the pairs joined with &.
+
+  http_query_string "$(@obj '.q' "name = 'a'" '.fields' 'id,name')"
+    -> q=name%20%3D%20%27a%27&fields=id%2Cname
+DOC
+http_query_string() {
+  @jq "$__http_api__DIR/query_string.jq" "$1" -r -L "$__http_api__DIR"
+}
+
+:<<'DOC'
+Prints string $1 percent-encoded as one URL component, fit to stand as a
+path segment or a parameter value.
+
+  http_encode "'Over cap'!A1:Y"  ->  %27Over%20cap%27%21A1%3AY
+DOC
+http_encode() {
+  __http_encode__string="$(@wrap "$1")"
+  @jq "$__http_api__DIR/encode.jq" "$__http_encode__string" -r -L "$__http_api__DIR"
+}
+
+:<<'DOC'
+Prints string $1 with its percent-escapes decoded, the inverse of the
+encoding http_query_string and http_encode apply. A reader of a recorded
+URL uses it to compare the parameters a request meant.
+
+  http_query_decode 'q=name%20%3D%20%27a%27'  ->  q=name = 'a'
+DOC
+http_query_decode() {
+  printf '%s\n' "$1" | awk -f "$__http_api__DIR/query_decode.awk"
 }
 
 :<<'DOC'

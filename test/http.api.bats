@@ -66,3 +66,25 @@ setup() {
   assert_success
   assert_output '{"ok":true}'
 }
+
+@test "http_query_string and http_query_decode: an object becomes an encoded query string, and back" {
+  query="$(@obj '.q' "name = 'a b'" '.fields' 'id,name' '.pageSize' 100)"
+  encoded="$(http_query_string "$query")"
+  [ "$encoded" = "q=name%20%3D%20%27a%20b%27&fields=id%2Cname&pageSize=100" ]
+  [ "$(http_query_decode "$encoded")" = "q=name = 'a b'&fields=id,name&pageSize=100" ]
+}
+
+@test "http_query_string: an array value repeats its key once per element" {
+  [ "$(http_query_string "$(@obj '.ranges' "$(@arr "'Roles'!A1:B2" "'Over cap'!A1")" '.valueRenderOption' 'UNFORMATTED_VALUE')")" = "ranges=%27Roles%27%21A1%3AB2&ranges=%27Over%20cap%27%21A1&valueRenderOption=UNFORMATTED_VALUE" ]
+}
+
+@test "http_encode: percent-encodes one URL component, the sub-delims ! * ' ( ) included, and http_query_decode reads it back" {
+  [ "$(http_encode "'Over cap'!A1:Y")" = "%27Over%20cap%27%21A1%3AY" ]
+  [ "$(http_encode "a*(b)")" = "a%2A%28b%29" ]
+  [ "$(http_query_decode "$(http_encode "'Over cap'!A1:Y")")" = "'Over cap'!A1:Y" ]
+}
+
+@test "http_query_decode: leaves a string with no escapes alone, and decodes every escape in one" {
+  [ "$(http_query_decode 'fields=id,name')" = "fields=id,name" ]
+  [ "$(http_query_decode '%48%65%6C%6c%6F')" = "Hello" ]
+}

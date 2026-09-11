@@ -1546,6 +1546,30 @@ DOC
 }
 
 :<<'DOC'
+Runs awk program $1 over stdin with the structs JSON runtime loaded ahead of
+it, so a program that emits JSON spells a string with json_encode_string the
+way structs does and the two never disagree on an escape. Extra arguments
+reach awk as they are, so a -v assignment or an input file may follow.
+
+Usage:
+  @awk "$program_file" < input
+  @awk "$program_file" -v name=value < input
+DOC
+@awk() {
+  __structs__awk_run__program="$1"
+  shift
+  awk \
+    -f "$__structs__DIR/awk/runtime.awk" \
+    -f "$__structs__DIR/awk/nodes.awk" \
+    -f "$__structs__DIR/awk/parse.awk" \
+    -f "$__structs__DIR/awk/serialize.awk" \
+    -f "$__structs__DIR/awk/paths.awk" \
+    -f "$__structs__DIR/awk/ops.awk" \
+    -f "$__structs__awk_run__program" \
+    "$@"
+}
+
+:<<'DOC'
 The ported verbs' public faces, generated: for each name in
 __structs__PORTED_VERBS (declared beside the awk engine in awk/backend.sh),
 @<verb> is defined here as a call to the implementation belonging to the

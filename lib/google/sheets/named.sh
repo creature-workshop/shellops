@@ -1,0 +1,92 @@
+#!/bin/sh
+# shellcheck disable=SC2119  # bare @obj is the structs empty constructor
+
+import \
+  "$SHELLOPS_DIR/lib/google/sheets/api.sh" \
+  "$SHELLOPS_DIR/lib/google/sheets/ranges.sh" \
+  "$SHELLOPS_DIR/lib/structs/api.sh"
+
+: <<'DOC'
+Sheets named ranges: a range with a name, so a caller addresses Targets
+and never Roles!A2:Y72 again. Listed, found by name, added, updated and
+deleted, each change one batchUpdate request over the grid range an A1
+range names. A deleted name comes back through the spreadsheet's version
+history, which is what lets an agent delete one.
+DOC
+
+: <<'DOC'
+Prints the named ranges of spreadsheet $1 as the account in options $2:
+each {namedRangeId, name, range}, the range as Google's grid indexes.
+
+    sheets_list_named_ranges 1OtM "$opts"  ->  [{"namedRangeId":"n1a2","name":"Targets","range":{"sheetId":7,"startRowIndex":1,"endRowIndex":72,"startColumnIndex":0,"endColumnIndex":25}}]
+DOC
+sheets_list_named_ranges() {
+  __sheets_list_named_ranges__opts="$(@set "$2" '.fields' 'namedRanges')"
+  __sheets_list_named_ranges__spreadsheet="$(sheets_get "$1" "$__sheets_list_named_ranges__opts")" || return 1
+  @get "$__sheets_list_named_ranges__spreadsheet" '.namedRanges' "$(@arr)"
+}
+
+: <<'DOC'
+Prints the id of the named range called $2 in spreadsheet $1 as the
+account in options $3. A name the spreadsheet lacks is an error, never
+an empty id.
+
+    sheets_named_range_id 1OtM Targets "$opts"  ->  n1a2
+DOC
+sheets_named_range_id() {
+  __sheets_named_range_id__all="$(sheets_list_named_ranges "$1" "$3")" || return 1
+  __sheets_named_range_id__matches="$(@filter "$__sheets_named_range_id__all" ".name == \"$2\"")"
+  __sheets_named_range_id__match="$(@first "$__sheets_named_range_id__matches")"
+  if ! @defined "$__sheets_named_range_id__match"; then
+    error "sheets: no named range called '$2' in $1"
+    return 1
+  fi
+  @get "$__sheets_named_range_id__match" '.namedRangeId'
+}
+
+: <<'DOC'
+Names A1 range $3 of spreadsheet $1 as $2, as the account in options $4,
+and prints the named range Google made: {namedRangeId, name, range}.
+
+    sheets_add_named_range 1OtM Targets "'Roles'!A2:Y72" "$opts"  ->  {"namedRangeId":"n1a2","name":"Targets","range":{…}}
+DOC
+sheets_add_named_range() {
+  __sheets_add_named_range__grid="$(sheets_grid_range "$1" "$3" "$4")" || return 1
+  __sheets_add_named_range__request="$(@obj \
+    '.addNamedRange.namedRange.name' "$2" \
+    '.addNamedRange.namedRange.range' "$__sheets_add_named_range__grid"
+  )"
+  __sheets_add_named_range__reply="$(sheets_update "$1" "$__sheets_add_named_range__request" "$4")" || return 1
+  @get "$__sheets_add_named_range__reply" '.addNamedRange.namedRange'
+}
+
+: <<'DOC'
+Gives named range $2 of spreadsheet $1 the name $3 and the A1 range $4,
+as the account in options $5. Prints nothing; Google answers an update
+with an empty reply.
+
+    sheets_update_named_range 1OtM n1a2 Targets "'Roles'!A2:Y120" "$opts"
+DOC
+sheets_update_named_range() {
+  __sheets_update_named_range__grid="$(sheets_grid_range "$1" "$4" "$5")" || return 1
+  __sheets_update_named_range__id="$(@wrap "$2")"
+  __sheets_update_named_range__request="$(@obj \
+    '.updateNamedRange.namedRange.namedRangeId' "$__sheets_update_named_range__id" \
+    '.updateNamedRange.namedRange.name' "$3" \
+    '.updateNamedRange.namedRange.range' "$__sheets_update_named_range__grid" \
+    '.updateNamedRange.fields' 'name,range'
+  )"
+  sheets_update "$1" "$__sheets_update_named_range__request" "$5" > /dev/null
+}
+
+: <<'DOC'
+Deletes named range $2 of spreadsheet $1 as the account in options $3,
+the name only and never the cells. Prints nothing.
+
+    sheets_delete_named_range 1OtM n1a2 "$opts"
+DOC
+sheets_delete_named_range() {
+  __sheets_delete_named_range__id="$(@wrap "$2")"
+  __sheets_delete_named_range__request="$(@obj '.deleteNamedRange.namedRangeId' "$__sheets_delete_named_range__id")"
+  sheets_update "$1" "$__sheets_delete_named_range__request" "$3" > /dev/null
+}

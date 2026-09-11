@@ -26,22 +26,15 @@ DOC
 __structs__PORTED_VERBS='unwrap scalar set push last first pop shift take compact sum intersect difference concat unique entries keys values join split is_valid encode_string len'
 
 : <<'DOC'
-Runs one awk op (a program file in awk/ beside the engine). Arguments reach
-the op through SP_* environment variables, exported by each caller -- never
--v, which rewrites backslash escapes in values.
+Runs one awk op (a program file in awk/ beside the engine) under @awk, which
+loads the runtime ahead of it. Arguments reach the op through SP_*
+environment variables, exported by each caller -- never -v, which rewrites
+backslash escapes in values.
 DOC
 __structs__awk() {
   __structs__awk__op="$1"
   shift
-  awk \
-    -f "$__structs__DIR/awk/runtime.awk" \
-    -f "$__structs__DIR/awk/nodes.awk" \
-    -f "$__structs__DIR/awk/parse.awk" \
-    -f "$__structs__DIR/awk/serialize.awk" \
-    -f "$__structs__DIR/awk/paths.awk" \
-    -f "$__structs__DIR/awk/ops.awk" \
-    -f "$__structs__DIR/awk/$__structs__awk__op.awk" \
-    "$@"
+  @awk "$__structs__DIR/awk/$__structs__awk__op.awk" "$@"
 }
 
 : <<'DOC'
