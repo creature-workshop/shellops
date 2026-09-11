@@ -214,6 +214,94 @@ FIX
   assert_output --partial 'lib/mod.sh:3:'
 }
 
+@test "cli: --added-only holds a check with no staged scanner of its own to the added lines" {
+  __base="$(cat <<'FIX'
+say() {
+  printf hi
+}
+
+# ==========
+# helpers
+# ==========
+
+helper() {
+  printf help
+}
+FIX
+)"
+  __staged="$(cat <<'FIX'
+say() {
+  printf hi
+}
+
+# ==========
+# helpers
+# ==========
+
+helper() {
+  printf help
+}
+
+other() {
+  printf other
+}
+FIX
+)"
+  stage_over_baseline lib/mod.sh "$__base" "$__staged"
+
+  run lint --added-only --check banner-comment lib/mod.sh
+  assert_success
+  assert_output ""
+}
+
+@test "cli: --added-only reports such a check's new finding on its line alone, with the verdict" {
+  __base="$(cat <<'FIX'
+say() {
+  printf hi
+}
+
+# ==========
+# helpers
+# ==========
+
+helper() {
+  printf help
+}
+FIX
+)"
+  __staged="$(cat <<'FIX'
+say() {
+  printf hi
+}
+
+# ==========
+# helpers
+# ==========
+
+helper() {
+  printf help
+}
+
+# ----------
+# more
+# ----------
+
+other() {
+  printf other
+}
+FIX
+)"
+  stage_over_baseline lib/mod.sh "$__base" "$__staged"
+
+  run lint --added-only --check banner-comment "$PROJ_DIR/lib/mod.sh"
+  assert_failure
+  assert_output --partial 'lib/mod.sh:13:'
+  assert_output --partial 'lib/mod.sh:15:'
+  refute_output --partial 'lib/mod.sh:5:'
+  refute_output --partial 'lib/mod.sh:7:'
+  assert_output --partial "ERROR: Banner comments draw a boundary"
+}
+
 @test "cli: skips a named file that is not a shell, awk, or jq source" {
   __f="$(project_file notes.md <<'FIX'
 # ==========================================================================
