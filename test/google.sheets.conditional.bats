@@ -20,7 +20,7 @@ setup() {
   RULE_FIELDS="$(google_fields "$SHELLOPS_DIR/lib/google/sheets/conditional.fields")"
   TABS='{"sheets":[{"properties":{"sheetId":7,"title":"Roles","index":0,"gridProperties":{"rowCount":1000,"columnCount":26}}}]}'
   GRID='{"sheetId":7,"startRowIndex":1,"endRowIndex":200,"startColumnIndex":0,"endColumnIndex":25}'
-  APPLIED='{"condition":{"type":"CUSTOM_FORMULA","values":[{"userEnteredValue":"=$W2=\"Applied\""}]},"format":{"backgroundColor":{"red":0.910,"green":0.961,"blue":0.914}}}'
+  APPLIED='{"condition":{"type":"CUSTOM_FORMULA","values":[{"userEnteredValue":"=$W2=\"Applied\""}]},"format":{"backgroundColor":{"red":0.91,"green":0.961,"blue":0.914}}}'
   ONE_RULE="{\"sheets\":[{\"properties\":{\"sheetId\":7,\"title\":\"Roles\"},\"conditionalFormats\":[{\"ranges\":[$GRID],\"booleanRule\":$APPLIED}]}]}"
   NO_RULES='{"sheets":[{"properties":{"sheetId":7,"title":"Roles"}}]}'
 }

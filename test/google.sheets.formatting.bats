@@ -30,13 +30,13 @@ body() {
 }
 
 @test "sheets_color: a #rrggbb colour as red, green and blue shares of 255" {
-  [ "$(sheets_color '#e8eaed')" = '{"red":0.910,"green":0.918,"blue":0.929}' ]
-  [ "$(sheets_color '#000000')" = '{"red":0.000,"green":0.000,"blue":0.000}' ]
-  [ "$(sheets_color '#FFFFFF')" = '{"red":1.000,"green":1.000,"blue":1.000}' ]
+  [ "$(sheets_color '#e8eaed')" = '{"red":0.91,"green":0.918,"blue":0.929}' ]
+  [ "$(sheets_color '#000000')" = '{"red":0,"green":0,"blue":0}' ]
+  [ "$(sheets_color '#FFFFFF')" = '{"red":1,"green":1,"blue":1}' ]
 }
 
 @test "sheets_cell_format: the look alone as a CellFormat, an empty struct for a format naming nothing" {
-  [ "$(@compact "$(sheets_cell_format "$(@obj '.bold' true '.background' '#e8f5e9')")")" = '{"textFormat":{"bold":true},"backgroundColor":{"red":0.910,"green":0.961,"blue":0.914}}' ]
+  [ "$(@compact "$(sheets_cell_format "$(@obj '.bold' true '.background' '#e8f5e9')")")" = '{"textFormat":{"bold":true},"backgroundColor":{"red":0.91,"green":0.961,"blue":0.914}}' ]
   [ "$(@compact "$(sheets_cell_format "$(@obj)")")" = '{}' ]
 }
 
@@ -46,7 +46,7 @@ body() {
   sheets_format_range 1OtM "'Roles'!I2:L200" "$(@obj '.number_format' '$#,##0' '.number_type' CURRENCY)" "$OPTS"
   sheets_format_range 1OtM "'Roles'!A1:Y1" "$(@obj '.bold' true '.wrap' false '.background' '#e8eaed' '.horizontal' CENTER '.vertical' MIDDLE)" "$OPTS"
   [ "$(body 2)" = '{"requests":[{"repeatCell":{"range":{"sheetId":7,"startRowIndex":1,"endRowIndex":200,"startColumnIndex":8,"endColumnIndex":12},"cell":{"userEnteredFormat":{"numberFormat":{"type":"CURRENCY","pattern":"$#,##0"}}},"fields":"userEnteredFormat.numberFormat"}}]}' ]
-  [ "$(body 4)" = '{"requests":[{"repeatCell":{"range":{"sheetId":7,"startRowIndex":0,"endRowIndex":1,"startColumnIndex":0,"endColumnIndex":25},"cell":{"userEnteredFormat":{"textFormat":{"bold":true},"wrapStrategy":"OVERFLOW_CELL","backgroundColor":{"red":0.910,"green":0.918,"blue":0.929},"horizontalAlignment":"CENTER","verticalAlignment":"MIDDLE"}},"fields":"userEnteredFormat.textFormat.bold,userEnteredFormat.wrapStrategy,userEnteredFormat.backgroundColor,userEnteredFormat.horizontalAlignment,userEnteredFormat.verticalAlignment"}}]}' ]
+  [ "$(body 4)" = '{"requests":[{"repeatCell":{"range":{"sheetId":7,"startRowIndex":0,"endRowIndex":1,"startColumnIndex":0,"endColumnIndex":25},"cell":{"userEnteredFormat":{"textFormat":{"bold":true},"wrapStrategy":"OVERFLOW_CELL","backgroundColor":{"red":0.91,"green":0.918,"blue":0.929},"horizontalAlignment":"CENTER","verticalAlignment":"MIDDLE"}},"fields":"userEnteredFormat.textFormat.bold,userEnteredFormat.wrapStrategy,userEnteredFormat.backgroundColor,userEnteredFormat.horizontalAlignment,userEnteredFormat.verticalAlignment"}}]}' ]
 }
 
 @test "sheets_format_range: a format naming nothing is refused before any request" {
@@ -67,6 +67,6 @@ body() {
   http_mock_enqueue "$TABS"
   lookup_then_reply
   sheets_style_header 1OtM Roles "$OPTS"
-  [ "$(body 2)" = '{"requests":[{"repeatCell":{"range":{"sheetId":7,"startRowIndex":0,"endRowIndex":1},"cell":{"userEnteredFormat":{"textFormat":{"bold":true},"wrapStrategy":"WRAP","backgroundColor":{"red":0.910,"green":0.918,"blue":0.929}}},"fields":"userEnteredFormat.textFormat.bold,userEnteredFormat.wrapStrategy,userEnteredFormat.backgroundColor"}}]}' ]
+  [ "$(body 2)" = '{"requests":[{"repeatCell":{"range":{"sheetId":7,"startRowIndex":0,"endRowIndex":1},"cell":{"userEnteredFormat":{"textFormat":{"bold":true},"wrapStrategy":"WRAP","backgroundColor":{"red":0.91,"green":0.918,"blue":0.929}}},"fields":"userEnteredFormat.textFormat.bold,userEnteredFormat.wrapStrategy,userEnteredFormat.backgroundColor"}}]}' ]
   [ "$(body 5)" = '{"requests":[{"updateSheetProperties":{"properties":{"sheetId":7,"gridProperties":{"frozenRowCount":1,"frozenColumnCount":3}},"fields":"gridProperties.frozenRowCount,gridProperties.frozenColumnCount"}}]}' ]
 }

@@ -27,7 +27,7 @@ __sheets_formatting__HEADER_FILL="#e8eaed"
 Prints colour $1, written #rrggbb, as Google's Color: red, green and
 blue as shares of 255.
 
-    sheets_color "#e8eaed"  ->  {"red":0.910,"green":0.918,"blue":0.929}
+    sheets_color "#e8eaed"  ->  {"red":0.91,"green":0.918,"blue":0.929}
 DOC
 sheets_color() {
   printf '%s\n' "$1" | awk -f "$__sheets_formatting__DIR/rgb.awk"
@@ -178,7 +178,7 @@ Prints the look format $1 names as Google's CellFormat alone, for a rule
 or a request that takes one without a mask; a format naming nothing
 prints an empty struct.
 
-    sheets_cell_format "$(@obj '.bold' true '.background' '#e8f5e9')"  ->  {"textFormat":{"bold":true},"backgroundColor":{"red":0.910,"green":0.961,"blue":0.914}}
+    sheets_cell_format "$(@obj '.bold' true '.background' '#e8f5e9')"  ->  {"textFormat":{"bold":true},"backgroundColor":{"red":0.91,"green":0.961,"blue":0.914}}
 DOC
 sheets_cell_format() {
   __sheets_cell_format__cell="$(__sheets_formatting__cell "$1")"
