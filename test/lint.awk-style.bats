@@ -456,7 +456,7 @@ function f(line,   item) {
 FIX
 )"
 
-  run "$SHELLOPS_DIR/cli/awk-style-lint" "$__a" "$__b"
+  run "$SHELLOPS_DIR/cli/lint" --check awk-style "$__a" "$__b"
   assert_failure
   assert_output --partial "unbraced if body"
   assert_output --partial "unbraced while body"
@@ -469,7 +469,7 @@ echo hi
 FIX
 )"
 
-  run "$SHELLOPS_DIR/cli/awk-style-lint" "$__sh"
+  run "$SHELLOPS_DIR/cli/lint" --check awk-style "$__sh"
   assert_success
 }
 
@@ -481,7 +481,7 @@ FIX
 BEGIN { if (x) y = 1 }
 FIX
 
-  run "$SHELLOPS_DIR/cli/awk-style-lint" "$__skip"
+  run "$SHELLOPS_DIR/cli/lint" --check awk-style "$__skip"
   assert_success
   assert_output ""
 }
@@ -549,7 +549,7 @@ FIX
 }
 
 @test "lint_awk_style: every first-party awk source is clean" {
-  run bash -c 'PROJ="$SHELLOPS_DIR" "$SHELLOPS_DIR/cli/awk-style-lint"'
+  run bash -c 'PROJ="$SHELLOPS_DIR" "$SHELLOPS_DIR/cli/lint" --check awk-style'
   assert_success
   assert_output ""
 }

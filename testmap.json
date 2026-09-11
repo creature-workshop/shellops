@@ -254,12 +254,12 @@
               "test/lint.discovery.bats",
               "test/lint.registry.bats",
               "test/lint-cli.bats",
-              "test/awk-style-lint-cli.bats",
-              "test/banner-lint-cli.bats",
-              "test/ci-template-lint-cli.bats",
-              "test/comment-lint-cli.bats",
-              "test/doc-comment-check-cli.bats",
-              "test/indent-check-cli.bats"
+              "test/lint.awk-style.bats",
+              "test/lint.banners.bats",
+              "test/lint.comments.bats",
+              "test/lint.doc-comment.bats",
+              "test/lint.indent.bats",
+              "test/ci-template-lint-cli.bats"
             ]
           }
         },
@@ -344,7 +344,7 @@
               "test/structs-awk-backend.bats",
               "test/structs-differential.bats",
               "test/structs-booleans.bats",
-              "test/structs-lint-cli.bats"
+              "test/structs-lint.bats"
             ]
           }
         },
@@ -502,15 +502,10 @@
       "source": "cli",
       "tests": {
         "unit": [
-          "test/awk-style-lint-cli.bats",
-          "test/banner-lint-cli.bats",
           "test/ci-template-lint-cli.bats",
-          "test/comment-lint-cli.bats",
-          "test/doc-comment-check-cli.bats",
           "test/fingerprint-env.bats",
           "test/fingerprint.api.bats",
           "test/git-commit.bats",
-          "test/indent-check-cli.bats",
           "test/install.bats",
           "test/lint-cli.bats",
           "test/plan-version.bats",

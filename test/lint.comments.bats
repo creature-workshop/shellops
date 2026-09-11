@@ -15,7 +15,7 @@ fixture() {
 }
 
 # Like fixture, but outside any directory named "test": BATS_TEST_TMPDIR sits at
-# <run tmpdir>/test/<n>, and cli/comment-lint skips test paths, so a fixture
+# <run tmpdir>/test/<n>, and cli/lint skips test paths, so a fixture
 # written there would be silently dropped and the assertion would pass vacuously.
 cli_fixture() {
   __cli_fixture__path="$BATS_RUN_TMPDIR/comment-lint-cli/$BATS_TEST_NUMBER/${1}"
@@ -603,13 +603,6 @@ FIX
   assert_output ""
 }
 
-@test "cli: --check rejects an unknown check name" {
-  run "$SHELLOPS_DIR/cli/comment-lint" --check bogus
-  assert_failure
-  assert_output --partial "Unknown --check name: bogus"
-  assert_output --partial "duplicate-file-doc oversized-doc-block"
-}
-
 @test "cli: --check narrows to the one check named" {
   __f="$(cli_fixture lib/tracked.sh <<'FIX'
 : <<'DOC'
@@ -623,10 +616,10 @@ is_valid() {
 FIX
 )"
 
-  run "$SHELLOPS_DIR/cli/comment-lint" --check backward-reference "$__f"
+  run "$SHELLOPS_DIR/cli/lint" --check backward-reference "$__f"
   assert_success
 
-  run "$SHELLOPS_DIR/cli/comment-lint" --check doc-block-tracker "$__f"
+  run "$SHELLOPS_DIR/cli/lint" --check doc-block-tracker "$__f"
   assert_failure
 }
 
@@ -643,7 +636,7 @@ is_valid() {
 FIX
 )"
 
-  run "$SHELLOPS_DIR/cli/comment-lint" "$__f"
+  run "$SHELLOPS_DIR/cli/lint" --check duplicate-file-doc --check oversized-doc-block --check backward-reference --check doc-block-tracker "$__f"
   assert_failure
   assert_output --partial "Comments describe what the code does now"
   assert_output --partial "Doc blocks state the contract"
@@ -655,7 +648,7 @@ A doc block opens with `: <<'DOC'`.
 FIX
 )"
 
-  run "$SHELLOPS_DIR/cli/comment-lint" "$__f"
+  run "$SHELLOPS_DIR/cli/lint" --check duplicate-file-doc --check oversized-doc-block --check backward-reference --check doc-block-tracker "$__f"
   assert_success
   assert_output ""
 }
@@ -671,7 +664,7 @@ build() {
 FIX
 )"
 
-  run "$SHELLOPS_DIR/cli/comment-lint" "$__f"
+  run "$SHELLOPS_DIR/cli/lint" --check duplicate-file-doc --check oversized-doc-block --check backward-reference --check doc-block-tracker "$__f"
   assert_success
   assert_output ""
 }
@@ -687,7 +680,7 @@ build() {
 FIX
 )"
 
-  run "$SHELLOPS_DIR/cli/comment-lint" "$__f"
+  run "$SHELLOPS_DIR/cli/lint" --check duplicate-file-doc --check oversized-doc-block --check backward-reference --check doc-block-tracker "$__f"
   assert_success
   assert_output ""
 }
