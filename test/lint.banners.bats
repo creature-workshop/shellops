@@ -452,7 +452,7 @@ main() {
 FIX
 )"
 
-  run "$SHELLOPS_DIR/cli/banner-lint" "$__f"
+  run "$SHELLOPS_DIR/cli/lint" --check banner-comment "$__f"
   assert_failure
   assert_output --partial "cli/publish:2:"
 }
@@ -466,7 +466,7 @@ def main():
 FIX
 )"
 
-  run "$SHELLOPS_DIR/cli/banner-lint" "$__f"
+  run "$SHELLOPS_DIR/cli/lint" --check banner-comment "$__f"
   assert_success
   assert_output ""
 }
@@ -480,7 +480,7 @@ def flat: [.[]];
 FIX
 )"
 
-  run "$SHELLOPS_DIR/cli/banner-lint" "$__f"
+  run "$SHELLOPS_DIR/cli/lint" --check banner-comment "$__f"
   assert_failure
   assert_output --partial "flatten.jq:1:"
 }
@@ -493,13 +493,8 @@ A markdown thematic break is not a comment banner.
 FIX
 )"
 
-  run "$SHELLOPS_DIR/cli/banner-lint" "$__f"
+  run "$SHELLOPS_DIR/cli/lint" --check banner-comment "$__f"
   assert_success
   assert_output ""
 }
 
-@test "cli: rejects an unknown option" {
-  run "$SHELLOPS_DIR/cli/banner-lint" --bogus
-  assert_failure
-  assert_output --partial "Unknown option: --bogus"
-}

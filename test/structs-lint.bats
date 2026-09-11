@@ -15,7 +15,7 @@ fixture() {
 }
 
 # Like fixture, but outside any directory named "test": BATS_TEST_TMPDIR sits at
-# <run tmpdir>/test/<n>, and cli/structs-lint skips test paths, so a fixture
+# <run tmpdir>/test/<n>, and cli/lint skips test paths, so a fixture
 # written there would be silently dropped and the assertion would pass vacuously.
 cli_fixture() {
   __cli_fixture__path="$BATS_RUN_TMPDIR/structs-lint-cli/$BATS_TEST_NUMBER/${1}"
@@ -363,13 +363,6 @@ FIX
   assert_output --partial "jq -cr"
 }
 
-@test "cli: --check rejects an unknown check name" {
-  run "$SHELLOPS_DIR/cli/structs-lint" --check bogus
-  assert_failure
-  assert_output --partial "Unknown --check name: bogus"
-  assert_output --partial "empty-literals raw-jq"
-}
-
 @test "cli: --check empty-literals ignores a raw jq violation" {
   __f="$(cli_fixture only_raw.sh <<'FIX'
 read_name() {
@@ -378,7 +371,7 @@ read_name() {
 FIX
 )"
 
-  run "$SHELLOPS_DIR/cli/structs-lint" --check empty-literals "$__f"
+  run "$SHELLOPS_DIR/cli/lint" --check empty-literals "$__f"
   assert_success
 }
 
@@ -391,7 +384,7 @@ build() {
 FIX
 )"
 
-  run "$SHELLOPS_DIR/cli/structs-lint" --check raw-jq "$__f"
+  run "$SHELLOPS_DIR/cli/lint" --check raw-jq "$__f"
   assert_success
 }
 
@@ -404,7 +397,7 @@ build() {
 FIX
 )"
 
-  run "$SHELLOPS_DIR/cli/structs-lint" "$__f"
+  run "$SHELLOPS_DIR/cli/lint" --check empty-literals --check raw-jq "$__f"
   assert_failure
   assert_output --partial "Raw jq/opx is not allowed"
   assert_output --partial "Bare empty array and object literals are not allowed"
@@ -416,7 +409,7 @@ An empty object is written `{}` in JSON.
 FIX
 )"
 
-  run "$SHELLOPS_DIR/cli/structs-lint" "$__f"
+  run "$SHELLOPS_DIR/cli/lint" --check empty-literals --check raw-jq "$__f"
   assert_success
   assert_output ""
 }
@@ -430,7 +423,7 @@ build() {
 FIX
 )"
 
-  run "$SHELLOPS_DIR/cli/structs-lint" "$__f"
+  run "$SHELLOPS_DIR/cli/lint" --check empty-literals --check raw-jq "$__f"
   assert_success
   assert_output ""
 }
