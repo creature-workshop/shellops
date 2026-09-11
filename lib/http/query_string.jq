@@ -5,11 +5,11 @@
 #
 #   {"q":"name = 'a'","fields":"id,name"}  ->  q=name%20%3D%20%27a%27&fields=id%2Cname
 #   {"ranges":["A1","B2"]}                  ->  ranges=A1&ranges=B2
+include "uri";
 
-# A value percent-encoded. jq 1.6's @uri leaves an apostrophe alone, so
-# encode it here and a Drive q= reads the same on 1.6 as on 1.7.
+# A value percent-encoded, a number or a boolean by its text.
 def encoded:
-  tostring | @uri | gsub("'"; "%27");
+  tostring | uri_component;
 
 # One key=value pair.
 def pair($key; $value):

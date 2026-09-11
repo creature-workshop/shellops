@@ -78,8 +78,9 @@ setup() {
   [ "$(http_query_string "$(@obj '.ranges' "$(@arr "'Roles'!A1:B2" "'Over cap'!A1")" '.valueRenderOption' 'UNFORMATTED_VALUE')")" = "ranges=%27Roles%27%21A1%3AB2&ranges=%27Over%20cap%27%21A1&valueRenderOption=UNFORMATTED_VALUE" ]
 }
 
-@test "http_encode: percent-encodes one URL component, apostrophe included, and http_query_decode reads it back" {
+@test "http_encode: percent-encodes one URL component, the sub-delims ! * ' ( ) included, and http_query_decode reads it back" {
   [ "$(http_encode "'Over cap'!A1:Y")" = "%27Over%20cap%27%21A1%3AY" ]
+  [ "$(http_encode "a*(b)")" = "a%2A%28b%29" ]
   [ "$(http_query_decode "$(http_encode "'Over cap'!A1:Y")")" = "'Over cap'!A1:Y" ]
 }
 

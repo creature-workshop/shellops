@@ -82,7 +82,7 @@ carries: every value percent-encoded, the pairs joined with &.
     -> q=name%20%3D%20%27a%27&fields=id%2Cname
 DOC
 http_query_string() {
-  @jq "$__http_api__DIR/query_string.jq" "$1" -r
+  @jq "$__http_api__DIR/query_string.jq" "$1" -r -L "$__http_api__DIR"
 }
 
 :<<'DOC'
@@ -93,7 +93,7 @@ path segment or a parameter value.
 DOC
 http_encode() {
   __http_encode__string="$(@wrap "$1")"
-  @jq "$__http_api__DIR/encode.jq" "$__http_encode__string" -r
+  @jq "$__http_api__DIR/encode.jq" "$__http_encode__string" -r -L "$__http_api__DIR"
 }
 
 :<<'DOC'
