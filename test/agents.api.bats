@@ -2,9 +2,11 @@
 # Covers the agents facade: the registry's contract check and ids, the three
 # selection sources in their order of authority, the refusals when none
 # answers, several are declared, or a stranger is named, the provider block
-# the manifest seeds and a caller writes into, the key filled from the adaptor's variable,
-# and dispatch to the selected adaptor. A fake adaptor with the full
-# contract stands in for a provider.
+# the manifest seeds and a caller writes into, the key filled from the
+# adaptor's variable, dispatch to the selected adaptor, and the composites
+# over get_run: the poll to a terminal status and its budget, the result,
+# the review URLs. A fake adaptor with the full contract stands in for a
+# provider.
 # shellcheck disable=SC2317,SC2030,SC2031
 
 setup() {
@@ -31,7 +33,7 @@ define_fake() {
   fake_artifacts() { @arr; }
   fake_list_models() { @arr; }
   agents_register_adaptor fake
-  printf '{"id":"r1","status":"FINISHED","result":"done","git":{"branches":[{"repoUrl":"x","branch":"b","prUrl":"https://x/-/merge_requests/7"},{"repoUrl":"x","branch":"c"}]}}\n' > "$BATS_TEST_TMPDIR/run.json"
+  printf '{"id":"r1","status":"FINISHED","result":"done","reviews":["https://x/-/merge_requests/7"]}\n' > "$BATS_TEST_TMPDIR/run.json"
 }
 
 # The manifest as the facade reads it: the providers object $1.
@@ -41,7 +43,7 @@ declare_providers() {
 }
 
 fake_options() {
-  @set "$(agents_new_run_options)" '.provider' fake '.api_key' k
+  @set "$(agents_new_run_options)" '.provider' fake '.api_key' k '.poll_secs' 0 '.budget_secs' "${1:-60}"
 }
 
 @test "agents_register_adaptor: an adaptor missing contract functions is refused, naming them" {
@@ -166,4 +168,43 @@ fake_options() {
   assert_line --index 0 "run do it"
   assert_line --index 1 "followup a1 more"
   assert_line --index 2 "cancel a1 r1"
+}
+
+@test "agents_poll: reads until a terminal status and prints it" {
+  printf '{"status":"RUNNING"}\n' > "$BATS_TEST_TMPDIR/run.json"
+  fake_get_run() {
+    echo "get_run" >> "$CALLS"
+    if [ "$(wc -l < "$CALLS")" -ge 3 ]; then printf '{"status":"FINISHED"}\n'; else printf '{"status":"RUNNING"}\n'; fi
+  }
+  run agents_poll "$(fake_options)" a1 r1
+  assert_success
+  assert_output --partial "FINISHED"
+  [ "$(wc -l < "$CALLS")" -eq 3 ]
+}
+
+@test "agents_poll: past the budget it fails naming the status and the budget" {
+  fake_get_run() { printf '{"status":"RUNNING"}\n'; }
+  run agents_poll "$(fake_options 0)" a1 r1
+  assert_failure
+  assert_output --partial "still RUNNING after the budget of 0s"
+}
+
+@test "agents_run_is_terminal: the four terminal statuses are, the others are not" {
+  for s in FINISHED ERROR CANCELLED EXPIRED; do
+    assert_equal "$(agents_run_is_terminal "$s")" true
+  done
+  assert_equal "$(agents_run_is_terminal RUNNING)" false
+  assert_equal "$(agents_run_is_terminal CREATING)" false
+}
+
+@test "agents_result: the run's final reply" {
+  run agents_result "$(fake_options)" a1 r1
+  assert_success
+  assert_output "done"
+}
+
+@test "agents_review_urls: the reviews the agent opened on the run" {
+  run agents_review_urls "$(fake_options)" a1 r1
+  assert_success
+  assert_equal "$(jq -c . <<< "$output")" '["https://x/-/merge_requests/7"]'
 }

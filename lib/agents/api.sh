@@ -12,7 +12,7 @@ name a provider.
 
   options="$(@set "$(agents_new_run_options)" '.repo' "$url")"
   started="$(agents_run "$options" "$prompt_text")"
-  record="$(agents_get_run "$options" "$(@get "$started" '.agent_id')" "$(@get "$started" '.run_id')")"
+  status="$(agents_poll "$options" "$(@get "$started" '.agent_id')" "$(@get "$started" '.run_id')")"
 
 An adaptor is authored as an @agent.<id> structural contract in
 lib/agents/<id>/<id>.agent.op.sh and found by being there: on import this
@@ -30,6 +30,7 @@ DOC
 
 __agents_api__CONTRACT="$(@arr token_env_name run followup get_run list_agents list_runs cancel archive artifacts list_models)"
 __agents_api__REGISTRY="${__agents_api__REGISTRY:-$(@arr)}"
+__agents_api__TERMINAL="$(@arr FINISHED ERROR CANCELLED EXPIRED)"
 __agents_api__NL="$(printf '\nx')"
 __agents_api__NL="${__agents_api__NL%x}"
 
@@ -205,6 +206,60 @@ agents_cancel()         { __agents_api__dispatch cancel "$@"; }
 agents_archive()        { __agents_api__dispatch archive "$@"; }
 agents_artifacts()      { __agents_api__dispatch artifacts "$@"; }
 agents_list_models()    { __agents_api__dispatch list_models "$@"; }
+
+:<<'DOC'
+Prints true when the run status $1 is one a run never leaves, false while
+the run is still going.
+DOC
+agents_run_is_terminal() {
+  @join "$__agents_api__TERMINAL" "$__agents_api__NL" | @succeeds grep -qxF -- "$1"
+}
+
+:<<'DOC'
+Reads the run $3 on the agent $2 until it reaches a terminal status, sleeping
+the options' poll_secs between reads, and prints that status. Gives up after
+the options' budget_secs and fails; the run itself is left to the caller,
+who may cancel it.
+
+Usage: status="$(agents_poll "$options" "$agent_id" "$run_id")"
+DOC
+agents_poll() {
+  __agents_poll__budget="$(@option "$1" 'budget_secs' 1800)"
+  __agents_poll__interval="$(@option "$1" 'poll_secs' 10)"
+  __agents_poll__deadline=$(( $(date +%s) + __agents_poll__budget ))
+  while :; do
+    __agents_poll__run="$(agents_get_run "$1" "$2" "$3")" || return 1
+    __agents_poll__status="$(@get "$__agents_poll__run" '.status' '')"
+    if @is_true "$(agents_run_is_terminal "$__agents_poll__status")"; then
+      printf '%s\n' "$__agents_poll__status"
+      return 0
+    fi
+    if [ "$(date +%s)" -ge "$__agents_poll__deadline" ]; then
+      error "agents: run $3 on $2 still $__agents_poll__status after the budget of ${__agents_poll__budget}s"
+      return 1
+    fi
+    log "agents: run $3 on $2 is $__agents_poll__status"
+    sleep "$__agents_poll__interval"
+  done
+}
+
+:<<'DOC'
+Prints the final reply of the run $3 on the agent $2, nothing while it has
+none.
+DOC
+agents_result() {
+  __agents_result__run="$(agents_get_run "$1" "$2" "$3")" || return 1
+  @get "$__agents_result__run" '.result' ''
+}
+
+:<<'DOC'
+Prints the URLs of the reviews the agent $2 opened on the run $3, as an
+array; empty when it opened none.
+DOC
+agents_review_urls() {
+  __agents_review_urls__run="$(agents_get_run "$1" "$2" "$3")" || return 1
+  @get "$__agents_review_urls__run" '.reviews' "$(@arr)"
+}
 
 # shellcheck disable=SC2119
 agents_load_adaptors
