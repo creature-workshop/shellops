@@ -197,14 +197,15 @@ make_untracked_specs_proj() {
   [[ "$output" == *"ready: no"* ]]
 }
 
-@test "render names each importer's unlisted tests on the area that has to list them" {
+@test "render shows the tests an area's importers brought" {
   name=importers
   load_fixture
   scorecard="$(testing_scorecard)"
 
   run testing_scorecard_render "$scorecard"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"unlisted importer tests (lexer, 1): parser(1)"* ]]
+  [[ "$output" == *"lexer  tests: unit=2 (1 from importers)"* ]]
+  [[ "$output" == *"core  tests: none [full_suite]"* ]]
   [[ "$output" == *"ready: yes"* ]]
 }
 

@@ -6,7 +6,8 @@
       "paths": [],
       "tests": {},
       "total": 0,
-      "inert": false
+      "inert": false,
+      "importer_tests": 0
     },
     {
       "full_suite": true,
@@ -16,7 +17,8 @@
       ],
       "tests": {},
       "total": 0,
-      "inert": true
+      "inert": true,
+      "importer_tests": 0
     },
     {
       "full_suite": true,
@@ -26,7 +28,8 @@
       ],
       "tests": {},
       "total": 0,
-      "inert": true
+      "inert": true,
+      "importer_tests": 0
     },
     {
       "full_suite": false,
@@ -34,7 +37,8 @@
       "paths": [],
       "tests": {},
       "total": 0,
-      "inert": false
+      "inert": false,
+      "importer_tests": 0
     },
     {
       "full_suite": false,
@@ -44,7 +48,8 @@
       ],
       "tests": {},
       "total": 0,
-      "inert": true
+      "inert": true,
+      "importer_tests": 0
     },
     {
       "full_suite": false,
@@ -54,7 +59,8 @@
       ],
       "tests": {},
       "total": 0,
-      "inert": true
+      "inert": true,
+      "importer_tests": 0
     }
   ],
   "configured": true,
@@ -66,8 +72,7 @@
       "files": [],
       "top_level": {}
     },
-    "untested_areas": [],
-    "importers": []
+    "untested_areas": []
   },
   "summary": {
     "areas": 6,
@@ -76,7 +81,6 @@
     "orphan_tests": 0,
     "ready": true,
     "unmapped_files": 0,
-    "untested_areas": 0,
-    "unlisted_importer_tests": 0
+    "untested_areas": 0
   }
 }

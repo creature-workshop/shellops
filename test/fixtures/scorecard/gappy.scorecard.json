@@ -10,7 +10,8 @@
         "unit": 1
       },
       "total": 1,
-      "inert": false
+      "inert": false,
+      "importer_tests": 0
     }
   ],
   "configured": true,
@@ -30,8 +31,7 @@
         "manifest.json": 1
       }
     },
-    "untested_areas": [],
-    "importers": []
+    "untested_areas": []
   },
   "summary": {
     "areas": 1,
@@ -40,7 +40,6 @@
     "orphan_tests": 1,
     "ready": false,
     "unmapped_files": 1,
-    "untested_areas": 0,
-    "unlisted_importer_tests": 0
+    "untested_areas": 0
   }
 }

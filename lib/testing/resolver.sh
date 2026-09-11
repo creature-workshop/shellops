@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 
-import "$SHELLOPS_DIR/lib/git/api.sh"
+import \
+  "$SHELLOPS_DIR/lib/git/api.sh" \
+  "$SHELLOPS_DIR/lib/testing/imports/api.sh"
 
 :<<'DOC'
 Pure, framework-agnostic core of Test Impact Analysis (TIA).
@@ -201,18 +203,21 @@ testing_pick_areas() {
 }
 
 :<<'DOC'
-Returns the areas object with every area's .tests filled in from the filesystem.
+Returns the areas object with every area's .tests filled in from the filesystem
+per suite, then from the areas that load it (__testing_resolver__attach_importers).
 
 Parameters:
   areas   the manifest `areas` object
   suites  {"<suite>": {"runner": .., "root": .., "glob": .., "exclude": ..,
                        "discovery": [..]}}
+          `glob` and `exclude` are each a single pattern or an array of them;
+          a matched file whose basename matches an exclude pattern is dropped.
 
 For each area x suite, test files come from the strategies named in the suite's
 "discovery" list, unioned with each other and with any tests already on the
-area, so explicit overrides survive. `glob` and `exclude` are each a single
-pattern or an array of them, and a matched file whose basename matches an
-exclude pattern is dropped.
+area, so explicit overrides survive. Only tracked files are candidates, hidden
+paths and vendored test-framework libs are skipped, and an empty or unpopulated
+root yields no matches.
 
 Only `default` is universal. `sibling` and `filename` are common strategies the
 resolver owns (a runner opts in via <id>_strategies), and `embedded` is a common
@@ -240,17 +245,38 @@ Options:
             framework stays the one answer to "what is a test?".
             Runner-implemented via <id>_discover; vitest and cargo ship it.
 
-Only tracked files are candidates, hidden paths and vendored test-framework libs
-are skipped, and an empty or unpopulated root yields no matches.
-
 Usage: testing_attach_tests "$areas" "$suites"
 DOC
 testing_attach_tests() {
   __testing_resolver__attach_tests__derived="$(__testing_resolver__derive_all "$1" "$2")" || return 1
   __testing_resolver__fits_argv "the derived test map" \
     "$__testing_resolver__attach_tests__derived" || return 1
-  @jq "$(__testing_resolver__filter attach_merge)" "$1" \
+  __testing_resolver__attach_tests__own="$(@jq "$(__testing_resolver__filter attach_merge)" "$1" \
     --argjson derived "$__testing_resolver__attach_tests__derived"
+  )" || return 1
+
+  __testing_resolver__attach_importers "$__testing_resolver__attach_tests__own"
+}
+
+:<<'DOC'
+The attached areas with every area's .tests grown by the tests of the areas
+that load it, followed to every transitive importer over the import graph of
+the tracked files, so a change to a module runs what depends on it and the
+manifest only names a module's own tests. Each area's .importer_tests counts
+the files that added; an area that runs the full suite gains none.
+
+  $1 attached areas (each area's own tests filled in)
+DOC
+__testing_resolver__attach_importers() {
+  __testing_resolver__attach_importers__edges="$(testing_import_edges \
+    "$(__testing_resolver__tracked_files)"
+  )" || return 1
+  __testing_resolver__fits_argv "the import edges" \
+    "$__testing_resolver__attach_importers__edges" || return 1
+
+  @jq "$(__testing_resolver__filter attach_importers)" "$1" \
+    -L "$__testing_resolver__JQLIB" \
+    --argjson edges "$__testing_resolver__attach_importers__edges"
 }
 
 :<<'DOC'

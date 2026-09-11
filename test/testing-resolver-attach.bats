@@ -228,3 +228,43 @@ teardown() {
   assert_success
   assert_equal "$(jq -c '.lib.tests' <<< "$output")" '{}'
 }
+
+# Writes one load line to <path> under the project, so the file loads <target>.
+make_loader() {
+  make_file "$1"
+  printf '. %s\n' "$2" > "$TEST_PROJ/$1"
+}
+
+@test "attach_tests: an area gains the tests of every area that loads it, however many hops away" {
+  setup_proj
+  make_loader "lib/parser/parse.sh" "lib/lexer/lex.sh"
+  make_loader "lib/lexer/lex.sh" "lib/chars/chars.sh"
+  make_file "lib/chars/chars.sh"
+  make_file "test/parser.bats"
+  make_file "test/lexer.bats"
+
+  local areas='{"parser":{"paths":["lib/parser"],"tests":{"unit":["test/parser.bats"]}},"lexer":{"paths":["lib/lexer"],"tests":{"unit":["test/lexer.bats"]}},"chars":{"paths":["lib/chars"]}}'
+  local suites='{"unit":{"runner":"bats","root":"test","glob":"*.bats","discovery":[]}}'
+
+  run testing_attach_tests "$areas" "$suites"
+  assert_success
+  assert_equal "$(jq -c '.chars.tests.unit' <<< "$output")" '["test/lexer.bats","test/parser.bats"]'
+  assert_equal "$(jq -c '.chars.importer_tests' <<< "$output")" 2
+  assert_equal "$(jq -c '.lexer.tests.unit' <<< "$output")" '["test/lexer.bats","test/parser.bats"]'
+  assert_equal "$(jq -c '.parser.importer_tests' <<< "$output")" 0
+}
+
+@test "attach_tests: an area that runs the full suite gains no importers' tests" {
+  setup_proj
+  make_loader "lib/parser/parse.sh" "lib/core/core.sh"
+  make_file "lib/core/core.sh"
+  make_file "test/parser.bats"
+
+  local areas='{"parser":{"paths":["lib/parser"],"tests":{"unit":["test/parser.bats"]}},"core":{"paths":["lib/core"],"full_suite":true}}'
+  local suites='{"unit":{"runner":"bats","root":"test","glob":"*.bats","discovery":[]}}'
+
+  run testing_attach_tests "$areas" "$suites"
+  assert_success
+  assert_equal "$(jq -c '.core.tests' <<< "$output")" '{}'
+  assert_equal "$(jq -c '.core.importer_tests' <<< "$output")" 0
+}

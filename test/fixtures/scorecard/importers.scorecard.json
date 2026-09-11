@@ -2,6 +2,7 @@
   "areas": [
     {
       "full_suite": false,
+      "importer_tests": 0,
       "name": "parser",
       "paths": [
         "src/parser"
@@ -14,18 +15,20 @@
     },
     {
       "full_suite": false,
+      "importer_tests": 1,
       "name": "lexer",
       "paths": [
         "src/lexer"
       ],
       "tests": {
-        "unit": 1
+        "unit": 2
       },
-      "total": 1,
+      "total": 2,
       "inert": false
     },
     {
       "full_suite": false,
+      "importer_tests": 0,
       "name": "util",
       "paths": [
         "src/util"
@@ -38,6 +41,7 @@
     },
     {
       "full_suite": true,
+      "importer_tests": 0,
       "name": "core",
       "paths": [
         "src/core"
@@ -48,6 +52,7 @@
     },
     {
       "full_suite": false,
+      "importer_tests": 0,
       "name": "specs",
       "paths": [
         "spec"
@@ -58,6 +63,7 @@
     },
     {
       "full_suite": false,
+      "importer_tests": 0,
       "name": "docs",
       "paths": [
         "manifest.json"
@@ -70,15 +76,6 @@
   "configured": true,
   "gaps": {
     "dead_tests": [],
-    "importers": [
-      {
-        "area": "lexer",
-        "importer": "parser",
-        "tests": [
-          "spec/parser_spec.sh"
-        ]
-      }
-    ],
     "missing_paths": [],
     "orphans": {},
     "unmapped": {
@@ -93,7 +90,6 @@
     "missing_paths": 0,
     "orphan_tests": 0,
     "ready": true,
-    "unlisted_importer_tests": 1,
     "unmapped_files": 0,
     "untested_areas": 0
   }

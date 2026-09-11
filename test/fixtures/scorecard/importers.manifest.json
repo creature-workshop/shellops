@@ -1,5 +1,5 @@
 {
-  "$comment": "A parser project whose import graph the testmap only half honours. parse.sh loads the lexer, the string helpers and the core: util lists parser's spec as the convention asks, core runs the full suite, and lexer lists nothing of parser's -- the one finding. Loads no static read can resolve, and loads of files outside the project, contribute nothing, and the finding stays out of the ready verdict.",
+  "$comment": "A parser project whose tests attach follows the import graph for. parse.sh loads the lexer, the string helpers and the core: lexer gains parser's spec from the graph, util already lists it by hand so gains nothing, and core runs the full suite so is left alone. Loads no static read can resolve, and loads of files outside the project, contribute nothing.",
   "testing": {
     "suites": {
       "unit": {

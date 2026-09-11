@@ -111,7 +111,6 @@ summary() {
   assert_output --partial "**Mapping:** 2 areas, complete"
   assert_output --partial "- unmapped files: 0"
   assert_output --partial "- orphan tests: 0"
-  assert_output --partial "- unlisted importer tests: 0"
 }
 
 @test "summary: an incomplete mapping is named as incomplete" {

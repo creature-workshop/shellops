@@ -17,10 +17,15 @@
 def pairs:
   to_entries | map("\(.key)=\(.value)") | join(" ");
 
+# The share of an area's tests its importers brought, or nothing when none.
+def importer_note:
+  if (.importer_tests // 0) > 0 then " (\(.importer_tests) from importers)" else "" end;
+
 # One area row as its report line.
 def area_line:
   (.tests // {}) as $tests
   | "  \(.name)  tests: \(if $tests == {} then "none" else $tests | pairs end)"
+    + importer_note
     + (if .full_suite // false then " [full_suite]" else "" end)
     + (if .inert // false then " [inert]"
        elif (.total // 0) == 0 and ((.full_suite // false) | not) and ((.paths // []) != []) then " [untested]"
@@ -49,14 +54,6 @@ def untested_lines:
 def orphans_line:
   "  orphan tests (\(.key), \(.value | length)): \(.value | join(" "))";
 
-# The importer findings, one line per area that has to list tests, naming
-# each importer with the count of its tests the area is missing:
-#   unlisted importer tests (lib.http, 5): lib.forge(3) lib.git(2)
-def importers_lines:
-  group_by(.area)
-  | map("  unlisted importer tests (\(.[0].area), \(map(.tests | length) | add)): "
-        + (map("\(.importer)(\(.tests | length))") | join(" ")));
-
 # The rollout block's lines, closed by the blank line before the verdict.
 def rollout_lines:
   if . == null or . == {} then [ "rollout: no runs recorded yet", "" ]
@@ -81,7 +78,6 @@ def ready_line:
 + (.gaps.dead_tests | map(dead_line))
 + (.gaps.orphans | to_entries | map(orphans_line))
 + (.gaps.untested_areas // [] | untested_lines)
-+ (.gaps.importers // [] | importers_lines)
 + [ "" ]
 + (.rollout | rollout_lines)
 + [ ready_line ]

@@ -37,7 +37,6 @@ Example, this repo over a month of recorded runs:
   - dead test entries: 0
   - orphan tests: 0
   - untested areas: 0
-  - unlisted importer tests: 12
 
   **Rollout:** 24 runs (19 selected, 5 full suite)
 
@@ -79,7 +78,6 @@ __scorecard_summary__mapping() {
   printf -- '- dead test entries: %s\n' "$(@get "$1" '.dead_tests')"
   printf -- '- orphan tests: %s\n' "$(@get "$1" '.orphan_tests')"
   printf -- '- untested areas: %s\n' "$(@get "$1" '.untested_areas' 0)"
-  printf -- '- unlisted importer tests: %s\n' "$(@get "$1" '.unlisted_importer_tests')"
 }
 
 :<<'DOC'
