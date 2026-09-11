@@ -10,8 +10,8 @@ Finds and loads every import provider.
 A provider lives in a file named <id>.imports.op.sh somewhere under lib/.
 Sourcing this file finds them all, imports each one and registers it under
 the id in its filename. Nothing lists the providers anywhere: to add one, add
-the file. A dialect imports the plugin it extends itself, so the order the
-files are found in never decides which provider a language ends up with.
+the file. A dialect composes over a vocabulary plugin by calling its roles
+when asked, so the order the files are found in never matters.
 DOC
 
 : <<'DOC'

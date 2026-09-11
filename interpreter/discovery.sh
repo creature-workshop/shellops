@@ -374,11 +374,11 @@ __shellops_interpreter__bind_kind() {
 :<<'DOC'
 Loads one import provider: an @imports.<id>() function whose inner
 @-functions are its roles. Each inner @<role> becomes a plain function named
-<id>_<role> (shell_words). Providers are called by name, not through the op
+<id>_<role> (shell_loaders). Providers are called by name, not through the op
 dispatcher, so no __dispatch entry is made. A missing required role fails the
 load and says which.
 
-Roles: language and words are required; roots and extends are optional.
+Roles: loaders is required; language and roots are optional.
 lib/testing/imports/registry.sh says what each means.
 
 args:
@@ -390,12 +390,12 @@ interpreter_load_imports() {
 
   __shellops_interpreter__load_contract \
     "imports:$1" "imports:$1" "$2" \
-    "language words roots extends" \
+    "loaders language roots" \
     __shellops_interpreter__bind_imports
 
   __shellops_interpreter__require_roles \
     "interpreter_load_imports: provider $1" \
-    "$1" "language words"
+    "$1" "loaders"
 }
 
 :<<'DOC'
@@ -403,8 +403,8 @@ Binder for import-provider roles: re-homes @<role> to the flat <id>_<role>
 name (no dispatch entry). Reads the id staged by interpreter_load_imports.
 
 args:
-  $1  The inner contract function (e.g. @words)
-  $2  The role name (e.g. words)
+  $1  The inner contract function (e.g. @loaders)
+  $2  The role name (e.g. loaders)
 DOC
 __shellops_interpreter__bind_imports() {
   __shellops_interpreter__rehome_fn "$1" "${__shellops_interpreter__load_imports__id}_${2//-/_}"

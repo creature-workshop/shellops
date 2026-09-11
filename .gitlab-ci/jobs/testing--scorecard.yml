@@ -5,7 +5,8 @@
 # manifest and tree, exiting non-zero when the mapping is incomplete. The same
 # report's `--json` form is the artifact the promotion gates consume. The
 # report also lists the tests an importing area attaches that the area it
-# loads from does not; those are advisory and never fail the job.
+# loads from does not. Those are advisory: the tree carries more of them than
+# a gate could hold, and OPS-618 tracks listing them.
 #
 # The mapping sits at the phase-1 readiness bar -- every top-level path mapped or
 # explicitly inert, zero orphan tests -- so anything this job reports is a gap the

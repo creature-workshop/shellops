@@ -8,7 +8,7 @@ DOC
     printf 'demo\n'
   }
 
-  @words() {
+  @loaders() {
     @arr require
   }
 }

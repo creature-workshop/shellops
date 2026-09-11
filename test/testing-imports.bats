@@ -24,22 +24,22 @@ teardown() {
   return 0
 }
 
-# A provider for shell files that extends nothing, standing in for a second
-# plugin someone drops beside shellops's.
+# A second provider for shell files, standing in for a plugin someone drops
+# beside shellops's.
 stranger_language() { printf 'shell\n'; }
-stranger_words() { @arr require; }
+stranger_loaders() { @arr require; }
 
-@test "providers: shellops reads shell files, composed over the shell provider" {
+@test "providers: shellops reads shell files, composing over the shell vocabulary" {
   run imports_provider_for shell
   assert_output shellops
 
-  run imports_provider_extends shellops
-  assert_output shell
+  run imports_provider_languages
+  assert_output '["shell"]'
 
-  run imports_provider_words shell
+  run shell_loaders
   assert_output '[".","source"]'
 
-  run imports_provider_words shellops
+  run imports_provider_loaders shellops
   assert_output '[".","source","import"]'
 
   run imports_provider_roots shell
@@ -47,7 +47,10 @@ stranger_words() { @arr require; }
   assert_equal "$(@get "$(imports_provider_roots shellops)" SHELLOPS_DIR)" "$SHELLOPS_DIR"
 }
 
-@test "providers: the base a dialect replaced is not registered, and loading it again keeps the dialect" {
+@test "providers: a vocabulary names no language and is never registered; loading twice is harmless" {
+  run imports_provider_language shell
+  assert_output ""
+
   run imports_provider_registered shell
   assert_output false
 
@@ -55,6 +58,7 @@ stranger_words() { @arr require; }
   assert_output true
 
   imports_load_provider shell
+  imports_load_provider shellops
   run imports_provider_for shell
   assert_output shellops
 }
@@ -66,11 +70,11 @@ stranger_words() { @arr require; }
   run imports_provider_for demo
   assert_output demo
 
-  run imports_provider_words demo
+  run imports_provider_loaders demo
   assert_output '["require"]'
 }
 
-@test "imports_register_provider: two unrelated providers for one language fail, naming both" {
+@test "imports_register_provider: a second provider for one language fails, naming both" {
   run imports_register_provider stranger
   assert_failure
   assert_output --partial "'shellops' and 'stranger' both read shell files"

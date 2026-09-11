@@ -98,7 +98,7 @@ DOC
 __imports__edges_read_by() {
   __imports__edges_read_by__targets="$(imports_scan_targets \
     "$PROJ" \
-    "$(imports_provider_words "$1")" \
+    "$(imports_provider_loaders "$1")" \
     "$2"
   )" || return 1
   __imports__edges_read_by__lines="$(@split "$__imports__edges_read_by__targets")" || return 1

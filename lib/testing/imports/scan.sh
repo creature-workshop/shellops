@@ -19,15 +19,15 @@ __imports_scan__DIR="$SHELLOPS_DIR/lib/testing/imports"
 : <<'DOC'
 Prints the loads the files under <root> make, one per line as
 "<file>TAB<target>": the file relative to <root>, and the target as written,
-quotes bound away but variables unexpanded. <words> is the struct array of
-loading words and <files> the files to read, one per line, relative to
+quotes bound away but variables unexpanded. <loaders> is the struct array
+of loading words and <files> the files to read, one per line, relative to
 <root>.
 
   imports_scan_targets "$PROJ" '[".", "import"]' 'lib/git/api.sh'
   ->  lib/git/api.sh<TAB>$SHELLOPS_DIR/lib/structs/api.sh
       lib/git/api.sh<TAB>$SHELLOPS_DIR/lib/string/api.sh
 
-Usage: imports_scan_targets <root> <words> <files>
+Usage: imports_scan_targets <root> <loaders> <files>
 DOC
 imports_scan_targets() {
   __imports_scan_targets__loaders="$(@join "$2" ' ')"

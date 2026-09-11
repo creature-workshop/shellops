@@ -10,6 +10,10 @@ cannot disagree on what a shell file is.
   language_of_path lib/markdown/lines.awk  ->  awk
   language_of_path cli/test                ->  shell   (by its shebang)
   language_of_path README.md               ->  (nothing)
+
+Nothing is the answer for a file written in none of the three: the linter
+lists no checks for it and the scanner reads it with no provider. The three
+are the languages this tree is written in, so a fourth is added here, once.
 DOC
 
 __language__LINES="$SHELLOPS_DIR/lib/language/lines.awk"
