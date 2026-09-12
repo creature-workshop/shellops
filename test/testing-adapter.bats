@@ -189,19 +189,19 @@ pkg_run_selected() { :; }
 pkg_run_all() { :; }
 pkg_suite_schema() { echo '{"properties":{"runner":{"const":"pkg"}},"additionalProperties":false}'; }
 pkg_suite_defaults() { echo '{"runner":"pkg"}'; }
-pkg_escape_key() { echo "package"; }
+pkg_escape_key() { echo "package for $(@get "$1" '.suite')"; }
 pkg_selected_packages() { shift; echo "packages for: $*"; }
 
 @test "runner_escape_key: a runner without the role joins by file path" {
-  run testing_runner_escape_key demo
+  run testing_runner_escape_key demo '{"suite":"unit"}'
   assert_success
   assert_output "file-path"
 }
 
-@test "runner_escape_key: a runner with the role names its own key" {
-  run testing_runner_escape_key pkg
+@test "runner_escape_key: a runner with the role names its own key, reading the suite config" {
+  run testing_runner_escape_key pkg '{"suite":"engine"}'
   assert_success
-  assert_output "package"
+  assert_output "package for engine"
 }
 
 @test "runner_selected_packages: a runner without the role has no packages" {

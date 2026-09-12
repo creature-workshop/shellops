@@ -38,8 +38,8 @@ layout it needs from it (e.g. cargo's workspace manifest path) or ignores it
   <X>_coverage_summary         (optional) print the suite's last run as the
                                normalized report lib/coverage/api.sh gates on;
                                only instrumenting runners define it
-  <X>_escape_key               (optional) print how the escape join reads a
-                               JUnit classname this runner wrote: "file-path",
+  <X>_escape_key               (optional) <suite_cfg> print how the escape join
+                               reads a JUnit classname this suite's run wrote: "file-path",
                                a repo-relative test file matched against the
                                record's selected files (the default when the
                                role is absent), or "package", a cargo package
@@ -257,14 +257,15 @@ testing_runner_strategies() {
 }
 
 :<<'DOC'
-How the escape join reads a JUnit classname the runner wrote, by its optional
-<id>_escape_key role: "file-path" when the runner defines none.
+How the escape join reads a JUnit classname a suite's run wrote, by its
+runner's optional <id>_escape_key role, which reads the suite config for a
+runner whose key depends on it: "file-path" when the runner defines none.
 
-Usage: testing_runner_escape_key "<runner>"
+Usage: testing_runner_escape_key "<runner>" "<suite_cfg>"
 DOC
 testing_runner_escape_key() {
   if command -v "${1}_escape_key" >/dev/null 2>&1; then
-    "${1}_escape_key"
+    "${1}_escape_key" "$2"
   else
     printf 'file-path\n'
   fi

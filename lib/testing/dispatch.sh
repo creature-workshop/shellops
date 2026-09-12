@@ -918,7 +918,7 @@ __testing_dispatch__note_skipped_row() {
     passed \
     "$(@arr)"
   )"
-  @set "$__testing_dispatch__skipped_row__row" '.escape_key' "$(testing_runner_escape_key "$3")"
+  @set "$__testing_dispatch__skipped_row__row" '.escape_key' "$(testing_runner_escape_key "$3" "$4")"
 }
 
 :<<'DOC'
@@ -938,7 +938,9 @@ __testing_dispatch__note_joined_row() {
   __testing_dispatch__joined_row__cfg="$4"
   shift 4
 
-  __testing_dispatch__joined_row__key="$(testing_runner_escape_key "$__testing_dispatch__joined_row__runner")"
+  __testing_dispatch__joined_row__key="$(testing_runner_escape_key \
+    "$__testing_dispatch__joined_row__runner" \
+    "$__testing_dispatch__joined_row__cfg")"
   __testing_dispatch__joined_row__row="$(@set "$__testing_dispatch__joined_row__row" \
     '.escape_key' "$__testing_dispatch__joined_row__key")"
   if [ "$__testing_dispatch__joined_row__key" != package ]; then

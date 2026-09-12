@@ -75,9 +75,9 @@ DOC
   }
 
   :<<'DOC'
-The escape join reads a nextest classname as a package: it is the binary id,
-the package name with a ::binary suffix for a test binary other than the
-library's own.
+The escape join reads a nextest classname as a package, whatever the suite
+config says: it is the binary id, the package name with a ::binary suffix for
+a test binary other than the library's own.
 DOC
   @escape_key() {
     printf 'package\n'

@@ -198,10 +198,11 @@ Optional roles:
   coverage_summary  prints the suite's last run as a normalized coverage report
                     (the shape lib/coverage/api.sh gates on); only a runner that
                     instruments its run defines it
-  escape_key        names how the escape join reads a JUnit classname the
-                    runner wrote: "file-path" (a repo-relative test file, the
-                    default when the role is absent) or "package" (a cargo
-                    package, with an optional ::binary suffix)
+  escape_key        names, for a suite config, how the escape join reads a
+                    JUnit classname the suite's run wrote: "file-path" (a
+                    repo-relative test file, the default when the role is
+                    absent) or "package" (a cargo package, with an optional
+                    ::binary suffix)
   selected_packages the packages a selection of test files narrows the run
                     to; a runner whose escape_key is "package" defines it so
                     the record can carry what the join matches against
