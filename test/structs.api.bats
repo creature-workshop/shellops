@@ -493,13 +493,19 @@ setup() {
   assert_success
 }
 
-@test "@empty: an empty string and null are empty" {
-  run @empty '""'
-  assert_success
-  run @empty ''
-  assert_success
+@test "@empty: null, a scalar and a bare string are type errors, not empties" {
   run @empty 'null'
-  assert_success
+  assert_failure 2
+  assert_output --partial "not a struct array or object"
+
+  run @empty ''
+  assert_failure 2
+
+  run @empty '""'
+  assert_failure 2
+
+  run @empty '0'
+  assert_failure 2
 }
 
 @test "@empty: an array with an element is not empty" {
