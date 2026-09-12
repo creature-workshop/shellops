@@ -10,22 +10,40 @@
 # full-suite ones say what leaving nothing out costs. A quantity no record
 # measures is null, never 0.
 
-def narrowed: map(select(.selection.mode == "selected"));
-def full: map(select(.selection.mode == "full_suite"));
+def narrowed:
+  map(select(.selection.mode == "selected"));
 
-def counted(f): map(f) | map(select(. != null));
-def total_of(f): counted(f) | if length == 0 then null else add end;
+def full:
+  map(select(.selection.mode == "full_suite"));
+
+def counted(f):
+  map(f) | map(select(. != null));
+
+def total_of(f):
+  counted(f)
+  | if length == 0 then null
+    else add
+    end;
 
 def mean(f):
   counted(f)
-  | if length == 0 then null else ((add / length) | round) end;
+  | if length == 0 then null
+    else ((add / length) | round)
+    end;
 
 # Wall clock the narrowed runs did not spend, measured against what a full-suite
 # run of the same repo cost. Each narrowed run is credited the difference, floored
 # at zero: a narrowed run that somehow ran longer did not save negative time.
+def floor_at_zero:
+  if . < 0 then 0
+  else .
+  end;
+
 def saved($baseline):
   if $baseline == null then null
-  else map(($baseline - .run.duration_seconds) | if . < 0 then 0 else . end) | add // 0
+  else
+    map(($baseline - .run.duration_seconds) | floor_at_zero)
+    | add // 0
   end;
 
 # Which reason the most runs gave. Actionable in a way the raw map is not: runs
@@ -34,7 +52,9 @@ def saved($baseline):
 # reason's name, so the answer is stable across runs of this filter.
 def top_reason($counts):
   ($counts | to_entries | sort_by([.value, .key]) | last)
-  | if . == null then null else {reason: .key, runs: .value} end;
+  | if . == null then null
+    else {reason: .key, runs: .value}
+    end;
 
 def ratio($selected; $total):
   if $selected == null or $total == null or $total == 0 then null
@@ -42,13 +62,31 @@ def ratio($selected; $total):
   end;
 
 # The figures the block is built from, each read off the whole record set.
-def selected_tests: narrowed | total_of(.selection.selected);
-def selectable_tests: narrowed | total_of(.selection.total);
-def baseline_seconds: full | mean(.run.duration_seconds);
-def reasons: map(.selection.reason) | group_by(.) | map({key: .[0], value: length}) | from_entries;
-def failed_runs: map(select(.run.status == "failed")) | length;
-def flaky_tests: map(.suites[] | .flaky // 0) | add // 0;
-def seconds_saved: baseline_seconds as $baseline | narrowed | saved($baseline);
+def selected_tests:
+  narrowed | total_of(.selection.selected);
+
+def selectable_tests:
+  narrowed | total_of(.selection.total);
+
+def baseline_seconds:
+  full | mean(.run.duration_seconds);
+
+def reasons:
+  map(.selection.reason)
+  | group_by(.)
+  | map({key: .[0], value: length})
+  | from_entries;
+
+def failed_runs:
+  map(select(.run.status == "failed")) | length;
+
+def flaky_tests:
+  map(.suites[] | .flaky // 0) | add // 0;
+
+def seconds_saved:
+  baseline_seconds as $baseline
+  | narrowed
+  | saved($baseline);
 
 {
   runs: length,
