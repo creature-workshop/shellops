@@ -52,7 +52,7 @@ DOC
 __drive_permissions__on_shared_drive() {
   __drive_permissions__on_shared_drive__file="$(drive_get_file "$1" "$(@set "$2" '.fields' 'id,driveId')")" || return 1
   __drive_permissions__on_shared_drive__drive="$(@get "$__drive_permissions__on_shared_drive__file" '.driveId' '')"
-  @succeeds [ -n "$__drive_permissions__on_shared_drive__drive" ]
+  @succeeds @defined "$__drive_permissions__on_shared_drive__drive"
 }
 
 : <<'DOC'

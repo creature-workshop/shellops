@@ -196,7 +196,8 @@ labels_apply() {
   __labels_apply__add_csv="$(@join "$__labels_apply__add" ",")"
   __labels_apply__remove_csv="$(@join "$__labels_apply__remove" ",")"
 
-  if [ -z "$__labels_apply__add_csv" ] && [ -z "$__labels_apply__remove_csv" ]; then
+  if ! @defined "$__labels_apply__add_csv" \
+    && ! @defined "$__labels_apply__remove_csv"; then
     log "labels/apply: no area labels touched by this diff; nothing to reconcile."
     return 0
   fi

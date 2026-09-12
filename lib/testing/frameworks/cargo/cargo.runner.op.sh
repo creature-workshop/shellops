@@ -85,7 +85,7 @@ args:
 DOC
 __cargo__manifest_path() {
   __cargo__manifest_path__rel="$(@get "$1" '.manifest' '')"
-  if [ -n "$__cargo__manifest_path__rel" ]; then
+  if @defined "$__cargo__manifest_path__rel"; then
     printf '%s' "$PROJ/$__cargo__manifest_path__rel"
   fi
 }

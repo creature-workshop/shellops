@@ -203,7 +203,7 @@ __areas_api__area_to_label_item() {
   __areas_api__area_to_label_item__paths="$(@get "$2" '.value.paths')"
   __areas_api__area_to_label_item__joined="$(@join "$__areas_api__area_to_label_item__paths" ", ")"
 
-  if [ -z "$__areas_api__area_to_label_item__joined" ]; then
+  if ! @defined "$__areas_api__area_to_label_item__joined"; then
     __areas_api__area_to_label_item__desc="Virtual area (no source path)"
   else
     __areas_api__area_to_label_item__desc="Source: $__areas_api__area_to_label_item__joined"

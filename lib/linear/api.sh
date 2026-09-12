@@ -46,7 +46,7 @@ new_attachment() {
 
 __linear_api__validate_token() {
   __linear_api__validate_token__token="$(@get "$1" '.token')"
-  if [ -z "$__linear_api__validate_token__token" ]; then
+  if ! @defined "$__linear_api__validate_token__token"; then
     error "No Linear API token set"
     return 1
   fi

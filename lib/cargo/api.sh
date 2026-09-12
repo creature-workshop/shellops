@@ -121,7 +121,7 @@ cargo_workspace_root() {
   __cargo__ws_root__metadata="$(cargo_metadata "$@")" || return 1
   __cargo__ws_root__root="$(@get "$__cargo__ws_root__metadata" '.workspace_root')"
 
-  if [ -z "$__cargo__ws_root__root" ] || [ "$__cargo__ws_root__root" = "null" ]; then
+  if ! @defined "$__cargo__ws_root__root"; then
     error "cargo metadata did not return workspace_root"
     return 1
   fi
