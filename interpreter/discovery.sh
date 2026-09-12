@@ -198,6 +198,13 @@ Optional roles:
   coverage_summary  prints the suite's last run as a normalized coverage report
                     (the shape lib/coverage/api.sh gates on); only a runner that
                     instruments its run defines it
+  escape_key        names how the escape join reads a JUnit classname the
+                    runner wrote: "file-path" (a repo-relative test file, the
+                    default when the role is absent) or "package" (a cargo
+                    package, with an optional ::binary suffix)
+  selected_packages the packages a selection of test files narrows the run
+                    to; a runner whose escape_key is "package" defines it so
+                    the record can carry what the join matches against
 
 args:
   $1  The runner id (e.g. bats)
@@ -208,7 +215,7 @@ interpreter_load_runner() {
 
   __shellops_interpreter__load_contract \
     "runner:$1" "runner:$1" "$2" \
-    "run_selected run_all suite_schema suite_defaults strategies discover discover_all coverage_summary" \
+    "run_selected run_all suite_schema suite_defaults strategies discover discover_all coverage_summary escape_key selected_packages" \
     __shellops_interpreter__bind_runner
 
   __shellops_interpreter__require_roles \

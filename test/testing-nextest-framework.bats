@@ -239,6 +239,29 @@ run_args_prefix() {
   assert_equal "$(@get "$schema" '.additionalProperties')" "false"
 }
 
+@test "escape_key: a nextest classname joins as a package" {
+  run nextest_escape_key
+  assert_output "package"
+}
+
+@test "selected_packages: the packages the files narrow the run to, members only, sorted" {
+  make_crate engine/zeta zeta
+  make_crate engine/alpha alpha
+  make_crate tools/gen gen
+  cfg="$(@set "$(defaults)" '.manifest' 'engine/Cargo.toml')"
+  cargo_workspace_member_names() { @arr alpha zeta; }
+
+  run nextest_selected_packages "$cfg" engine/zeta/src/lib.rs engine/alpha/src/lib.rs tools/gen/src/lib.rs
+  assert_success
+  assert_output '["alpha","zeta"]'
+}
+
+@test "selected_packages: empty when no file maps to a package, as run_selected runs everything" {
+  run nextest_selected_packages "$(defaults)" README.md
+  assert_success
+  assert_output '[]'
+}
+
 @test "strategies: delegates to cargo's" {
   run nextest_strategies
   assert_output "$(cargo_strategies)"

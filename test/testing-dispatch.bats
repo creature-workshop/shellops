@@ -797,3 +797,73 @@ JSON
   assert_success
   assert_output --partial "nothing to run"
 }
+
+# A runner keyed by package for the escape join: its rows carry the packages
+# the selected files narrow the run to.
+ccc_run_selected() { shift; printf '%s\n' "$*" >> "$AAA_LOG"; return 0; }
+ccc_run_all() { :; }
+ccc_suite_schema() { __stub_suite_schema ccc; }
+ccc_suite_defaults() { echo '{}'; }
+ccc_strategies() { echo '["filename"]'; }
+ccc_escape_key() { echo "package"; }
+ccc_selected_packages() { shift; echo '["pkg_one"]'; }
+
+@test "run_impacted: a narrowed row names the runner's escape key" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha", "full_suite": false } },
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
+JSON
+
+  run testing_run_impacted '["alpha"]'
+  assert_success
+
+  run record_field '.suites[0] | {escape_key, packages}'
+  assert_success
+  assert_output '{"escape_key":"file-path","packages":null}'
+}
+
+@test "run_impacted: a package-keyed row carries the packages the files narrowed to" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "crates/one.rs"
+  testing_register_adapter ccc
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha", "full_suite": false } },
+  "suites": { "engine": { "runner": "ccc", "root": "crates", "glob": "*.rs", "discovery": ["filename"] } } } }
+JSON
+
+  run testing_run_impacted '["alpha"]'
+  assert_success
+
+  run record_field '.suites[0] | {suite, escape_key, packages, tests}'
+  assert_success
+  assert_output '{"suite":"engine","escape_key":"package","packages":["pkg_one"],"tests":["crates/one.rs"]}'
+}
+
+@test "run_impacted: a suite selection skipped records that it ran nothing" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha", "full_suite": false } },
+  "suites": {
+    "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] },
+    "spec": { "runner": "aaa", "root": "spec", "glob": "*.spec", "discovery": ["filename"] } } } }
+JSON
+
+  run testing_run_impacted '["alpha"]'
+  assert_success
+
+  run cat "$AAA_LOG"
+  assert_output "test/one.bats"
+
+  run record_field '.suites | map({suite, selected, status, tests, escape_key})'
+  assert_success
+  assert_output '[{"suite":"spec","selected":0,"status":"passed","tests":[],"escape_key":"file-path"},{"suite":"unit","selected":1,"status":"passed","tests":["test/one.bats"],"escape_key":"file-path"}]'
+}

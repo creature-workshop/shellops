@@ -30,7 +30,8 @@ import \
 
 __record_escapes__MARKER="<!-- shellops:testing-escapes -->"
 
-# Where the full-suite jobs leave their junit reports.
+# Where the full-suite jobs leave their junit reports, one directory per suite
+# named as the testing config spells the suite.
 __record_escapes__REPORTS_DIR=".ops/cache/test-reports"
 
 main() {
@@ -69,7 +70,7 @@ main() {
     return 1
   fi
 
-  __main__failed="$(testing_escapes_failed_tests "$__record_escapes__REPORTS_DIR")"
+  __main__failed="$(testing_escapes_failed_by_suite "$__record_escapes__REPORTS_DIR" "$__main__record")"
   __main__escapes="$(testing_escapes "$__main__record" "$__main__failed")"
 
   if [ "$(@len "$__main__escapes")" -eq 0 ]; then

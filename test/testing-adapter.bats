@@ -182,3 +182,36 @@ failing_coverage_summary() { echo "no report"; return 1; }
   assert_equal "$(@get "$effective" '.fast.suite')" "fast"
   assert_equal "$(@get "$effective" '.slow.suite')" "slow"
 }
+
+# A runner keyed by package for the escape join, beside the file-keyed ones
+# above that define neither optional role.
+pkg_run_selected() { :; }
+pkg_run_all() { :; }
+pkg_suite_schema() { echo '{"properties":{"runner":{"const":"pkg"}},"additionalProperties":false}'; }
+pkg_suite_defaults() { echo '{"runner":"pkg"}'; }
+pkg_escape_key() { echo "package"; }
+pkg_selected_packages() { shift; echo "packages for: $*"; }
+
+@test "runner_escape_key: a runner without the role joins by file path" {
+  run testing_runner_escape_key demo
+  assert_success
+  assert_output "file-path"
+}
+
+@test "runner_escape_key: a runner with the role names its own key" {
+  run testing_runner_escape_key pkg
+  assert_success
+  assert_output "package"
+}
+
+@test "runner_selected_packages: a runner without the role has no packages" {
+  run testing_runner_selected_packages demo '{}' test/a.bats
+  assert_success
+  assert_output '[]'
+}
+
+@test "runner_selected_packages: a runner with the role answers for the suite config and files" {
+  run testing_runner_selected_packages pkg '{"runner":"pkg"}' crates/a/src/lib.rs crates/b/src/lib.rs
+  assert_success
+  assert_output "packages for: crates/a/src/lib.rs crates/b/src/lib.rs"
+}

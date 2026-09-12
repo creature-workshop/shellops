@@ -38,11 +38,22 @@ layout it needs from it (e.g. cargo's workspace manifest path) or ignores it
   <X>_coverage_summary         (optional) print the suite's last run as the
                                normalized report lib/coverage/api.sh gates on;
                                only instrumenting runners define it
+  <X>_escape_key               (optional) print how the escape join reads a
+                               JUnit classname this runner wrote: "file-path",
+                               a repo-relative test file matched against the
+                               record's selected files (the default when the
+                               role is absent), or "package", a cargo package
+                               with an optional ::binary suffix, matched against
+                               the record's selected packages
+  <X>_selected_packages        (optional) <suite_cfg> <file>... print the
+                               packages the files narrow a run to, as a struct
+                               array; a runner keyed by package defines it so
+                               the record carries what the join matches
 
 A runner is authored as a @runner.<X> structural-contract plugin, in
 lib/testing/frameworks/<X>/<X>.runner.op.sh, whose inner roles (@run_selected,
 @run_all, @suite_schema, @suite_defaults, @strategies, @discover, @discover_all,
-@coverage_summary) the interpreter desugars into the flat <X>_<role> functions
+@coverage_summary, @escape_key, @selected_packages) the interpreter desugars into the flat <X>_<role> functions
 above. A plugin holds the contract only; frameworks.sh finds and loads it.
 
 The two schema members make every runner a self-describing plugin: it owns its
@@ -240,6 +251,37 @@ DOC
 testing_runner_strategies() {
   if command -v "${1}_strategies" >/dev/null 2>&1; then
     "${1}_strategies"
+  else
+    @arr
+  fi
+}
+
+:<<'DOC'
+How the escape join reads a JUnit classname the runner wrote, by its optional
+<id>_escape_key role: "file-path" when the runner defines none.
+
+Usage: testing_runner_escape_key "<runner>"
+DOC
+testing_runner_escape_key() {
+  if command -v "${1}_escape_key" >/dev/null 2>&1; then
+    "${1}_escape_key"
+  else
+    printf 'file-path\n'
+  fi
+}
+
+:<<'DOC'
+The packages a runner narrows a run to for the given test files, by its
+optional <id>_selected_packages role: [] when the runner defines none, since a
+runner without the role selects by file and has no packages to record.
+
+Usage: testing_runner_selected_packages "<runner>" "<suite_cfg>" file...
+DOC
+testing_runner_selected_packages() {
+  __testing_runner_selected_packages__runner="$1"
+  shift
+  if command -v "${__testing_runner_selected_packages__runner}_selected_packages" >/dev/null 2>&1; then
+    "${__testing_runner_selected_packages__runner}_selected_packages" "$@"
   else
     @arr
   fi

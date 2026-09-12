@@ -75,6 +75,28 @@ DOC
   }
 
   :<<'DOC'
+The escape join reads a nextest classname as a package: it is the binary id,
+the package name with a ::binary suffix for a test binary other than the
+library's own.
+DOC
+  @escape_key() {
+    printf 'package\n'
+  }
+
+  :<<'DOC'
+The packages a selection of files (each a $PROJ-relative path) narrows the run
+to, exactly as run_selected picks them; [] when it would run the whole
+workspace.
+
+args:
+  $1  The effective suite config
+  $@  Test file paths, relative to $PROJ
+DOC
+  @selected_packages() {
+    __cargo__selected_packages "$@"
+  }
+
+  :<<'DOC'
 cargo's "native" discovery for every area at once.
 DOC
   @discover_all() {
