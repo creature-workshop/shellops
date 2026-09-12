@@ -38,7 +38,7 @@ PLUGIN
 @test "frameworks: importing the module loads every runner under lib/testing/frameworks" {
   run testing_adapter_ids
   assert_success
-  assert_output '["bats","cargo","llvm_cov","nextest","tarpaulin","vitest"]'
+  assert_output '["bats","cargo","doctest","llvm_cov","nextest","tarpaulin","vitest"]'
 }
 
 @test "runner_id_of: the filename without its .runner.op.sh suffix" {

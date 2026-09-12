@@ -34,10 +34,10 @@ setup() {
 
   # Base layer: an object map whose values carry a runner drawn from a known enum.
   assert_equal "$(@get "$schema" '.type')" "object"
-  assert_equal "$(printf '%s' "$schema" | jq -c '.additionalProperties.properties.runner.enum')" '["bats","cargo","llvm_cov","nextest","tarpaulin","vitest"]'
+  assert_equal "$(printf '%s' "$schema" | jq -c '.additionalProperties.properties.runner.enum')" '["bats","cargo","doctest","llvm_cov","nextest","tarpaulin","vitest"]'
 
   # One oneOf branch per registered runner.
-  assert_equal "$(@len "$(@get "$schema" '.additionalProperties.oneOf')")" "6"
+  assert_equal "$(@len "$(@get "$schema" '.additionalProperties.oneOf')")" "7"
 }
 
 @test "suites_schema: each branch is inlined (no \$ref), so the validator enforces it" {

@@ -1,5 +1,5 @@
-# Rust unit tests: the engine suite in full through its configured runner, its
-# JUnit kept for the escape check.
+# Rust unit tests and doctests: the engine and doctest suites in full through
+# their configured runners, their JUnit kept for the escape check.
 
 "shellops/rust/test":
   extends:
@@ -10,9 +10,11 @@
   script:
     - ./cli/install cargo-nextest
     - cli/test suite engine
+    - cli/test suite doctest
   after_script:
-    - mkdir -p .opcache/test-reports/engine
+    - mkdir -p .opcache/test-reports/engine .opcache/test-reports/doctest
     - cp engine/target/nextest/tia/junit.xml .opcache/test-reports/engine/ || true
+    - cp engine/target/doctest/junit.xml .opcache/test-reports/doctest/ || true
   artifacts:
     when: always
     expire_in: 1 week

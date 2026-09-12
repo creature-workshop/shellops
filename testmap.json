@@ -9,6 +9,11 @@
       "runner": "nextest",
       "manifest": "engine/Cargo.toml",
       "cargo_args": ["--no-default-features", "--locked"]
+    },
+    "doctest": {
+      "runner": "doctest",
+      "manifest": "engine/Cargo.toml",
+      "cargo_args": ["--no-default-features", "--locked"]
     }
   },
   "areas": {
@@ -425,6 +430,7 @@
               "test/testing-cargo-discovery.bats",
               "test/testing-cargo-framework.bats",
               "test/testing-dispatch.bats",
+              "test/testing-doctest-framework.bats",
               "test/testing-escapes.bats",
               "test/testing-frameworks.bats",
               "test/testing-jq-filters.bats",

@@ -27,23 +27,6 @@ __nextest__profile() {
 }
 
 :<<'DOC'
-The absolute root of the workspace the suite runs in: the directory of the
-manifest the suite config names, or $PROJ when it names none. A top-level
-helper shared by the report path.
-
-args:
-  $1  The effective suite config
-DOC
-__nextest__workspace_root() {
-  __nextest__workspace_root__manifest="$(__cargo__manifest_path "$1")"
-  if @defined "$__nextest__workspace_root__manifest"; then
-    dirname "$__nextest__workspace_root__manifest"
-    return 0
-  fi
-  printf '%s' "$PROJ"
-}
-
-:<<'DOC'
 The absolute path of the JUnit report a run of the suite leaves behind:
 junit.xml under nextest's store directory for the profile, which sits in the
 workspace's target directory (CARGO_TARGET_DIR when set). This is the path the
@@ -56,7 +39,7 @@ args:
   $1  The effective suite config
 DOC
 __nextest__junit_path() {
-  __nextest__junit_path__target="${CARGO_TARGET_DIR:-$(__nextest__workspace_root "$1")/target}"
+  __nextest__junit_path__target="${CARGO_TARGET_DIR:-$(__cargo__workspace_root "$1")/target}"
   printf '%s/nextest/%s/junit.xml' \
     "$__nextest__junit_path__target" \
     "$(__nextest__profile "$1")"

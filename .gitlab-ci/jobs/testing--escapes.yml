@@ -2,7 +2,7 @@
 #
 # Joins the full-suite junit reports against the impacted run's metrics record,
 # suite by suite -- the bats job's reports under unit/, the rust job's under
-# engine/ -- so each is read under its own runner's join key. A failing test
+# engine/ and doctest/ -- so each is read under its own runner's join key. A failing test
 # the narrowed selection would have skipped is a mapping bug,
 # surfaced as a managed comment on the review and a Linear ticket that restarts
 # the escape-free count the phase gates read.
