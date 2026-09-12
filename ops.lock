@@ -111,7 +111,12 @@
       "musl": true
     },
     "cargo-llvm-cov": {
-      "version": "0.6.24",
+      "version": "0.9.1",
+      "args": "--disable-strategies compile",
+      "musl": true
+    },
+    "cargo-nextest": {
+      "version": "0.9.144",
       "args": "--disable-strategies compile",
       "musl": true
     },
