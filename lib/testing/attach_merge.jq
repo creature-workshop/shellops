@@ -10,7 +10,7 @@
 # area declared explicitly but that aren't in the derived map pass through. Suite
 # order follows the explicit tests first, then any new derived suites.
 
-include "structs";
+include "array";
 
 # An area's declared tests as a suite-keyed object (a non-object .tests -> {}).
 def explicit_tests:

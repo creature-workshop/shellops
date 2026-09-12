@@ -1,3 +1,3 @@
 # Entrypoint: first element of an array.
-include "structs";
+include "array";
 first

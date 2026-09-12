@@ -12,7 +12,7 @@
 # its component-wise matches, a literal to itself. A resolved match outside
 # the universe subtracts nothing, so over-approximating there is harmless.
 
-include "structs";
+include "array";
 include "testing";
 
 # A suite pattern field as a list -- a string becomes one entry, anything

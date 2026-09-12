@@ -32,10 +32,11 @@ DOC
 __structs__DIR="$SHELLOPS_DIR/lib/structs"
 
 :<<'DOC'
-The importable jq module library (DEFS-ONLY structs.jq lives here). Passed to
-jq via -L so backend program files and external @jq filters can resolve
-`include "structs"`. The -L search-path flag is the reliable import mechanism
-on jq 1.8; relative `include {search:"$ORIGIN"}` is broken there.
+The importable jq module library, one DEFS-ONLY file per concern (array,
+text, let, merge, flatten). Passed to jq via -L so backend program files and
+external @jq filters can `include "array"` and the like. The -L search-path
+flag is the reliable import mechanism on jq 1.8; relative
+`include {search:"$ORIGIN"}` is broken there.
 DOC
 __structs__JQLIB="$__structs__DIR/jq"
 
@@ -134,13 +135,13 @@ __structs_jq__query_first() {
       -L "$__structs__JQLIB" \
       -r \
       --arg default "$__structs_jq__query_first__default" \
-      "include \"structs\"; [$__structs_jq__query_first__paths] | first_defined(\$default)"
+      "include \"array\"; [$__structs_jq__query_first__paths] | first_defined(\$default)"
 }
 
 :<<'DOC'
 Runs a co-located backend filter. Flags/args ($@ after the script name) pass
 straight through to jq; input, if any, comes from stdin. The structs module
-library is on the jq search path so filters can `include "structs"`.
+library is on the jq search path so filters can include a concern.
 DOC
 __structs__filter() {
   __structs__filter__script="$1"
@@ -1764,8 +1765,8 @@ parameterized scripts. This is the sanctioned place for arbitrary filters the
 verb surface doesn't expose -- and the one verb that intentionally names the
 backend (a future OPX backend would get its own @opx hatch).
 
-External filters may `include "structs"` to reuse the structs jq module
-library: the structs lib dir is always on the jq search path here.
+External filters may include a concern of the structs jq module library,
+`include "array"` and the like: its dir is always on the jq search path here.
 
 A filter that exits non-zero produced no answer, so this reports the failure
 and returns that status rather than printing nothing: an empty result is a

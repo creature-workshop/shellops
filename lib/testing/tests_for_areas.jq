@@ -4,7 +4,8 @@
 #        with each area's per-suite tests filled in by testing_attach_tests.
 # Args:  --argjson names [<area>, ...]
 
-include "structs";
+include "array";
+include "merge";
 
 # Per-suite union of the named areas' .tests, folded with the structs merge
 # module (array-union, shallow) so array-union has a single source of truth.

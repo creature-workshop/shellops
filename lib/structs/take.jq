@@ -1,3 +1,3 @@
 # Entrypoint: first $_end elements of an array. Args: --argjson _end <n>
-include "structs";
+include "array";
 take($_end)
