@@ -169,6 +169,7 @@
               "test/agents-sync-role.bats",
               "test/linear-close-mentioned-issues.bats",
               "test/deployment-preview.bats",
+              "test/profile-report.bats",
               "test/testing-record-escapes.bats",
               "test/attach-artifacts.bats",
               "test/forge.wait-for-run.bats",

@@ -38,21 +38,11 @@ setup() {
   assert_output "Measures how many subprocesses a command spawns."
 }
 
-@test "profile_missing_needs: the needs off the PATH, empty when all are present" {
-  @profile.needy() {
-    @summary() { :; }
-    @needs() { @arr sh no-such-program-here; }
-    @run() { :; }
-    @report() { :; }
-  }
-  profile_load needy
-
-  run profile_missing_needs needy
-  assert_output '["no-such-program-here"]'
-
+@test "forks declares strace as its need, and the kind holds it to that" {
   command -v strace >/dev/null 2>&1 || skip "strace is not installed"
-  run profile_missing_needs forks
-  assert_output '[]'
+  run kinds_assert_needs profile forks
+  assert_success
+  assert_equal "$(forks_needs)" '["strace"]'
 }
 
 @test "profile_run / profile_report: the roles run by name" {

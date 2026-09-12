@@ -1,4 +1,0 @@
-# Auditing stage jobs (post-validation reports).
-
-include:
-  - local: /.gitlab-ci/jobs/testing--escapes.yml

@@ -1,0 +1,5 @@
+# Profile stage jobs: the reports read after validation.
+
+include:
+  - local: /.gitlab-ci/jobs/testing--escapes.yml
+  - local: /.gitlab-ci/jobs/profile--forks.yml

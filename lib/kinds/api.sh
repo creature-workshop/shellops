@@ -16,8 +16,8 @@ roles exist, and adds the name to the kind's list. kinds_scan finds every
 plugin of a kind under a root and loads it; nothing lists plugins anywhere.
 
 Every plugin may declare @needs, the programs it runs, as a struct array; a
-kind's contract need not mention it. kinds_missing_needs answers with the
-ones off the PATH, empty for a plugin that declares none.
+kind's contract need not mention it. kinds_assert_needs holds a plugin to
+them before it runs, naming what to install when one is off the PATH.
 
 A kind's own module names its roles, says what each means, and wraps these
 in its own words (lib/profile/api.sh is one).
@@ -153,20 +153,38 @@ kinds_require_known() {
 }
 
 : <<'DOC'
+Succeeds quietly when every program the plugin <name> of kind <kind> declares
+in @needs is on the PATH, and for a plugin that declares none. Otherwise says
+what is missing and what installs it, and returns 1.
+
+    kinds_assert_needs profile forks   # ERROR: forks needs strace; install with ops install strace
+
+Usage: kinds_assert_needs <kind> <name> || exit 1
+DOC
+kinds_assert_needs() {
+  __kinds_assert_needs__missing="$(__kinds__needs_missing "$1" "$2")"
+  if [ "$(@len "$__kinds_assert_needs__missing")" -eq 0 ]; then
+    return 0
+  fi
+
+  __kinds_assert_needs__names="$(@join "$__kinds_assert_needs__missing" ' ')"
+  error "$2 needs $__kinds_assert_needs__names; install with ops install $__kinds_assert_needs__names"
+  return 1
+}
+
+: <<'DOC'
 Prints the programs the plugin <name> of kind <kind> declares in @needs that
 are not on the PATH, as a struct array. Empty when the plugin can run, and
 for a plugin that declares no needs.
-
-    kinds_missing_needs profile forks  ->  ["strace"]   (strace not installed)
 DOC
-kinds_missing_needs() {
-  __kinds_missing_needs__fn="$(kinds_fn "$2" needs)"
-  if ! command -v "$__kinds_missing_needs__fn" >/dev/null 2>&1; then
+__kinds__needs_missing() {
+  __kinds__needs_missing__fn="$(kinds_fn "$2" needs)"
+  if ! command -v "$__kinds__needs_missing__fn" >/dev/null 2>&1; then
     @arr
     return 0
   fi
 
-  @reduce __kinds__collect_missing "$("$__kinds_missing_needs__fn")" "$(@arr)"
+  @reduce __kinds__collect_missing "$("$__kinds__needs_missing__fn")" "$(@arr)"
 }
 
 : <<'DOC'

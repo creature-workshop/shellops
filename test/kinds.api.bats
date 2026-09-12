@@ -101,7 +101,7 @@ setup() {
   assert_output --partial "Unknown kind: gadget"
 }
 
-@test "kinds_missing_needs: needs off the PATH; empty for a plugin that declares none" {
+@test "kinds_assert_needs: quiet when the needs are present or none are declared, else names the install" {
   @widget.needy() {
     @run() { :; }
     @needs() { @arr sh no-such-program-here; }
@@ -109,13 +109,22 @@ setup() {
   @widget.needless() {
     @run() { :; }
   }
+  @widget.fed() {
+    @run() { :; }
+    @needs() { @arr sh; }
+  }
   kinds_load widget needy "run" "run"
   kinds_load widget needless "run" "run"
+  kinds_load widget fed "run" "run"
 
-  run kinds_missing_needs widget needy
-  assert_output '["no-such-program-here"]'
-  run kinds_missing_needs widget needless
-  assert_output '[]'
+  run kinds_assert_needs widget needy
+  assert_failure
+  assert_output "ERROR: needy needs no-such-program-here; install with ops install no-such-program-here"
+  run kinds_assert_needs widget needless
+  assert_success
+  assert_output ""
+  run kinds_assert_needs widget fed
+  assert_success
 }
 
 @test "kinds_scan: finds every plugin of the kind under a root, a space in the path included" {

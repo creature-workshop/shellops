@@ -55,14 +55,6 @@ profile_summary() {
 }
 
 : <<'DOC'
-Prints the programs the profiler <name> needs that are off the PATH, as a
-struct array. Empty when it can run.
-DOC
-profile_missing_needs() {
-  kinds_missing_needs profile "$1"
-}
-
-: <<'DOC'
 Runs the profiler <name>'s @run: records <command> to <trace>, returning the
 command's own status.
 

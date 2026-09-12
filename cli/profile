@@ -73,14 +73,7 @@ require_command() {
 }
 
 require_needs() {
-  __require_needs__missing="$(profile_missing_needs "$1")"
-  if [ "$(@len "$__require_needs__missing")" -eq 0 ]; then
-    return 0
-  fi
-
-  __require_needs__names="$(@join "$__require_needs__missing" ' ')"
-  error "$1 needs $__require_needs__names; install with ops install $__require_needs__names"
-  exit 1
+  kinds_assert_needs profile "$1" || exit 1
 }
 
 parse_args() {

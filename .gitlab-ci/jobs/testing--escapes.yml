@@ -20,7 +20,7 @@
 "shellops/testing/escapes":
   extends:
     - .shellops
-  stage: auditing
+  stage: profile
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
       when: never

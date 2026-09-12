@@ -1,0 +1,13 @@
+# Forks per command on the review, base against head, kept as a managed
+# comment; advisory, so allow_failure and never a gate.
+
+"shellops/profile/forks":
+  extends:
+    - .shellops
+    - .rules--mr
+  stage: profile
+  needs: []
+  allow_failure: true
+  script:
+    - ./cli/install strace
+    - ./action profile report
