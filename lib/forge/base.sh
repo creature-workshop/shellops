@@ -15,8 +15,9 @@ that are identical across adaptors so they are written once:
     operation. The shape is a *superset* across forges: a backend ignores
     the keys it has no use for, so a single constructor serves every backend.
 
-Adaptor contract -- every lib/<forge>/api.sh must implement these namespaced
-functions, which the facade dispatches to as forge_<op>:
+Adaptor contract -- the roles an adaptor's @forge.<forge> structural contract
+declares, re-homed to these namespaced functions when it loads and dispatched
+to as forge_<op>:
 
   <forge>_api_base
   <forge>_create_release        <forge>_upload_artifact
@@ -236,6 +237,25 @@ forge_new_review_options() {
     '.max_time'  "" \
     '.retries'   "" \
     '.token'     ""
+}
+
+:<<'DOC'
+Desugars the @forge.<id> contract whose plugin file has been imported: its
+inner roles become the flat <id>_<role> functions, through the interpreter's
+forge binder. Does nothing when the adaptor's functions are already in the
+process, so importing a plugin twice is harmless. Fails, saying which, when
+the contract lacks a required role.
+
+Usage: forge_load_contract gitlab
+DOC
+forge_load_contract() {
+  if command -v "${1}_api_base" >/dev/null 2>&1; then
+    return 0
+  fi
+
+  command -v interpreter_load_forge >/dev/null 2>&1 \
+    || import "$SHELLOPS_DIR/interpreter/api.sh"
+  interpreter_load_forge "$1" "@forge.$1"
 }
 
 :<<'DOC'

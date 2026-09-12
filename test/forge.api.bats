@@ -88,11 +88,13 @@ forgejo_review_opts() {
 }
 
 # Prints "complete" when every forge_* dispatcher has a gitlab_* and forgejo_*
-# implementation. A dispatcher is one line handing its op to the registry;
-# matching that shape keeps the facade's own helpers out of the list.
+# implementation once those adaptors are loaded. A dispatcher is one line
+# handing its op to the registry; matching that shape keeps the facade's own
+# helpers out of the list.
 dispatch_surface() {
   env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
 source "$SHELLOPS_DIR/.envrc"
+import "$SHELLOPS_DIR/lib/forge/api.sh"
 
 dispatchers() {
   grep -oE '^forge_[a-z_]+\(\)[[:space:]]*\{[[:space:]]*__forge_api__dispatch [a-z_]+' \
@@ -105,8 +107,9 @@ ops="$(dispatchers)"
 
 missing=""
 for backend in gitlab forgejo; do
+  forge_load_adaptor "$backend"
   for op in $ops; do
-    grep -qE "^${backend}_${op}\(\)" "$SHELLOPS_DIR/lib/${backend}/api.sh" \
+    command -v "${backend}_${op}" >/dev/null 2>&1 \
       || missing="$missing ${backend}_${op}"
   done
 done

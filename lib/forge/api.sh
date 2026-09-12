@@ -145,7 +145,8 @@ fingerprint_secret "$(forge_pr_token_env_name)"
 import "$SHELLOPS_DIR/lib/forge/base.sh"
 
 # The adaptors shellops ships, by the name a call selects one with; each lives
-# at lib/<name>/api.sh beside this file and defines the <name>_<op> functions.
+# under lib/<name>/, entered through its api.sh, and defines the <name>_<op>
+# functions once its contract has loaded.
 # The directory is fixed here, at load, so a caller that points SHELLOPS_DIR
 # elsewhere afterwards still gets the adaptors this facade came with.
 __forge_api__ADAPTOR_IDS="$(@arr gitlab forgejo github)"

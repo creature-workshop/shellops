@@ -202,8 +202,15 @@ EOF
   assert_output $'7\n2\n1'
 }
 
-@test "forge facade: every adaptor answers run_status" {
-  for backend in gitlab forgejo github; do
-    grep -qE "^${backend}_run_status\(\)" "$SHELLOPS_DIR/lib/${backend}/api.sh"
-  done
+@test "forge facade: every adaptor answers run_status once loaded" {
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" SHELLOPS_FORGE=gitlab bash -euo pipefail <<'EOF'
+source "$SHELLOPS_DIR/.envrc"
+import "$SHELLOPS_DIR/lib/forge/api.sh"
+for backend in gitlab forgejo github; do
+  forge_load_adaptor "$backend"
+  command -v "${backend}_run_status" >/dev/null && echo "$backend: yes"
+done
+EOF
+  assert_success
+  assert_output $'gitlab: yes\nforgejo: yes\ngithub: yes'
 }

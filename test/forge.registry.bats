@@ -115,3 +115,16 @@ forge_mention jerrod
   assert_success
   assert_output $'gitlab\nforgejo\ngithub'
 }
+
+@test "forge facade: github loads through its @forge contract, its roles re-homed" {
+  run on_forge gitlab '
+forge_load_adaptor github
+command -v github_api_base >/dev/null && echo "github_api_base: yes"
+command -v @api_base >/dev/null && echo "@api_base: still here" || echo "@api_base: gone"
+command -v @forge.github >/dev/null && echo "@forge.github: declared"
+'
+  assert_success
+  assert_line "github_api_base: yes"
+  assert_line "@api_base: gone"
+  assert_line "@forge.github: declared"
+}
