@@ -67,8 +67,10 @@ make_release_tree() {
 }
 
 # Stand in for the cargo lib, which needs a cargo binary to list the manifests
-# a workspace sync writes: here that is the workspace manifest alone.
+# a workspace sync writes: here that is the workspace manifest alone. The
+# listing path activates cargo in-process first; that is a no-op here.
 stub_cargo_sync_manifests() {
+  rust_prepare_cargo() { :; }
   cargo_workspace_sync_manifests() { @arr "$WORK/engine/Cargo.toml"; }
 }
 
@@ -155,6 +157,20 @@ stub_manifest_crate() {
   run release_files
   assert_success
   assert_output "$(@arr manifest.json)"
+}
+
+@test "crate_manifests: activates cargo in this process before listing workspace manifests" {
+  stub_manifest_crate engine/Cargo.toml
+  CRATE_MANIFESTS_PREPARED=
+  rust_prepare_cargo() { CRATE_MANIFESTS_PREPARED=1; }
+  cargo_workspace_sync_manifests() {
+    [ "$CRATE_MANIFESTS_PREPARED" = 1 ] || return 1
+    @arr engine/Cargo.toml
+  }
+
+  run crate_manifests
+  assert_success
+  assert_output "$(@arr engine/Cargo.toml)"
 }
 
 @test "release_files: names the project manifest, the lockfile, and every synced Cargo.toml" {
