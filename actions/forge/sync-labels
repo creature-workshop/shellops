@@ -27,7 +27,7 @@ Environment:
 EOF
 )"
 
-FLAG_DRY_RUN=false
+FLAG_DRY_RUN="$(@false)"
 
 main() {
   parse_args "$@"
@@ -49,7 +49,7 @@ main() {
 
   print_summary "$__main__diff"
 
-  if [ "$FLAG_DRY_RUN" = "true" ]; then
+  if @is_true "$FLAG_DRY_RUN"; then
     log "(dry run -- no changes applied)"
     exit 0
   fi
@@ -122,7 +122,7 @@ parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help) log "$USAGE" && exit 0 ;;
-      -n|--dry-run) FLAG_DRY_RUN=true ;;
+      -n|--dry-run) FLAG_DRY_RUN="$(@true)" ;;
       -*)
         log "Unknown option: $1"
         log "$USAGE"

@@ -437,7 +437,7 @@ is a gate reporting perfect health it did not measure.
   $1  The scorecard report (from testing_scorecard)
 DOC
 cmd_scorecard_gate() {
-  if [ "$(testing_scorecard_is_well_formed "$1")" != true ]; then
+  if ! @is_true "$(testing_scorecard_is_well_formed "$1")"; then
     log "ops test scorecard: the report is malformed -- a check produced no answer."
     exit 1
   fi

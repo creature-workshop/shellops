@@ -1047,6 +1047,62 @@ EOF
 }
 
 :<<'DOC'
+Prints the struct boolean for whether the callback returns 0 (true) for at
+least one element of a struct array. An empty array answers false.
+
+Usage: @any callback_func "$array" [extra_args...]
+
+  Callback signature:
+    callback "$element" [extra_args...] -> return 0 for match, non-zero to skip
+DOC
+@any() {
+  __structs__any__func="$1"
+  __structs__any__each="$(__structs__each "$2")"
+  shift 2
+  set -- "$__structs__any__func" "$@"
+
+  while IFS= read -r __structs__any__element; do
+    [ -n "$__structs__any__element" ] || continue
+    if __structs__call "$__structs__any__element" "$@"; then
+      @true
+      return
+    fi
+  done <<EOF
+$__structs__any__each
+EOF
+
+  @false
+}
+
+:<<'DOC'
+Prints the struct boolean for whether the callback returns 0 (true) for every
+element of a struct array. An empty array answers true.
+
+Usage: @all callback_func "$array" [extra_args...]
+
+  Callback signature:
+    callback "$element" [extra_args...] -> return 0 for match, non-zero to skip
+DOC
+@all() {
+  __structs__all__func="$1"
+  __structs__all__each="$(__structs__each "$2")"
+  shift 2
+  set -- "$__structs__all__func" "$@"
+
+  while IFS= read -r __structs__all__element; do
+    [ -n "$__structs__all__element" ] || continue
+    if ! __structs__call "$__structs__all__element" "$@"; then
+      @false
+      return
+    fi
+  done <<EOF
+$__structs__all__each
+EOF
+
+  @true
+}
+
+:<<'DOC'
 Extracts a single field from each element of a struct array.
 
 Usage: @pluck "$array" '.name'

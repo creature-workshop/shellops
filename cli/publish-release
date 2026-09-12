@@ -27,8 +27,8 @@ EOF
 
 # Struct array of artifact paths (POSIX sh has no arrays).
 ARG_ARTIFACTS="$(@arr)"
-FLAG_DRY_RUN=false
-FLAG_GITHUB=false
+FLAG_DRY_RUN="$(@false)"
+FLAG_GITHUB="$(@false)"
 FLAG_ARTIFACTS_FILE=""
 
 import \
@@ -55,27 +55,27 @@ main() {
 
   __main__pre_type="$(@get "$__main__version" '.pre_type' '')"
 
-  __main__prerelease=false
+  __main__prerelease="$(@false)"
   if @defined "$__main__pre_type"; then
-    __main__prerelease=true
+    __main__prerelease="$(@true)"
   fi
 
   __main__title="$(build_title "$__main__tag")"
 
-  if [ "$FLAG_GITHUB" = true ]; then
+  if @is_true "$FLAG_GITHUB"; then
     __main__body="$(build_github_body "$__main__tag")"
   else
     __main__body="$(build_body "$__main__tag")"
   fi
 
-  if [ "$FLAG_DRY_RUN" = true ]; then
+  if @is_true "$FLAG_DRY_RUN"; then
     print_dry_run "$__main__tag" "$__main__title" "$__main__body" "$__main__prerelease"
     exit 0
   fi
 
   generate_checksums
 
-  if [ "$FLAG_GITHUB" = true ]; then
+  if @is_true "$FLAG_GITHUB"; then
     publish_github "$__main__tag" "$__main__title" "$__main__body" "$__main__prerelease"
     return
   fi
@@ -90,8 +90,8 @@ parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --artifacts) FLAG_ARTIFACTS_FILE="$2"; shift ;;
-      -d|--dry-run) FLAG_DRY_RUN=true ;;
-      -g|--github) FLAG_GITHUB=true ;;
+      -d|--dry-run) FLAG_DRY_RUN="$(@true)" ;;
+      -g|--github) FLAG_GITHUB="$(@true)" ;;
       -h|--help) log "$USAGE" && exit 0 ;;
       -*) log "Unknown option: $1" && log "$USAGE" && exit 1 ;;
       *) ARG_ARTIFACTS="$(@push "$ARG_ARTIFACTS" "$(@wrap "$1")")" ;;
@@ -111,7 +111,7 @@ load_artifacts_from_json() {
 }
 
 require_token() {
-  if [ "$FLAG_GITHUB" = true ]; then
+  if @is_true "$FLAG_GITHUB"; then
     if [ -z "${GITHUB_TOKEN:-}" ]; then
       error "GITHUB_TOKEN is not set. Cannot create GitHub release."
       exit 1

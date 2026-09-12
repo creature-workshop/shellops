@@ -79,7 +79,7 @@ Environment:
 EOF
 )"
 
-ARG_DRY_RUN=false
+ARG_DRY_RUN="$(@false)"
 ARG_LIMIT=50
 
 main() {
@@ -101,7 +101,7 @@ main() {
     '.label_map'   "$__main__label_map" \
     '.team_map'    "$__main__team_map")"
 
-  if [ "$ARG_DRY_RUN" = "true" ]; then
+  if @is_true "$ARG_DRY_RUN"; then
     __main__count="$(@len "$__main__issues")"
     __main__to_process="$ARG_LIMIT"
     if [ "$__main__count" -lt "$ARG_LIMIT" ]; then
@@ -156,7 +156,7 @@ validate_env() {
     error "FORGE_ADMIN_TOKEN is not set"; exit 1
   fi
 
-  if [ "$ARG_DRY_RUN" != "true" ] && [ -z "${CURSOR_AGENT_API_KEY:-}" ]; then
+  if @is_false "$ARG_DRY_RUN" && [ -z "${CURSOR_AGENT_API_KEY:-}" ]; then
     error "CURSOR_AGENT_API_KEY is not set (required unless --dry-run)"; exit 1
   fi
 }
@@ -848,7 +848,7 @@ parse_args() {
         exit 0
         ;;
       --dry-run)
-        ARG_DRY_RUN=true
+        ARG_DRY_RUN="$(@true)"
         ;;
       --limit)
         if [ -z "${2:-}" ]; then

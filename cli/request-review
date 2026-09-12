@@ -39,19 +39,19 @@ EOF
 __request_review__CHECK_MAX_TIME=3
 __request_review__CHECK_RETRIES=1
 
-__request_review__FLAG_CHECK=false
-__request_review__FLAG_LIST=false
+__request_review__FLAG_CHECK="$(@false)"
+__request_review__FLAG_LIST="$(@false)"
 __request_review__BRANCH=""
 
 main() {
   parse_args "$@"
 
-  if [ "$__request_review__FLAG_CHECK" = true ]; then
+  if @is_true "$__request_review__FLAG_CHECK"; then
     report_quietly
     return 0
   fi
 
-  if [ "$__request_review__FLAG_LIST" = true ]; then
+  if @is_true "$__request_review__FLAG_LIST"; then
     report_waiting
     return 0
   fi
@@ -179,7 +179,7 @@ review_options() {
     '.branch' "$(target_branch)"
   )"
 
-  if [ "$__request_review__FLAG_CHECK" = true ]; then
+  if @is_true "$__request_review__FLAG_CHECK"; then
     __review_options__options="$(@set "$__review_options__options" \
       '.max_time' "$__request_review__CHECK_MAX_TIME" \
       '.retries'  "$__request_review__CHECK_RETRIES"
@@ -196,7 +196,7 @@ the filter that selects every open code review.
 Usage: target_branch
 DOC
 target_branch() {
-  if [ "$__request_review__FLAG_LIST" = true ]; then
+  if @is_true "$__request_review__FLAG_LIST"; then
     return 0
   fi
 
@@ -225,8 +225,8 @@ parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help) log "$USAGE" && exit 0 ;;
-      -c|--check) __request_review__FLAG_CHECK=true ;;
-      -l|--list) __request_review__FLAG_LIST=true ;;
+      -c|--check) __request_review__FLAG_CHECK="$(@true)" ;;
+      -l|--list) __request_review__FLAG_LIST="$(@true)" ;;
       -b|--branch)
         __request_review__BRANCH="${2:-}"
         if [ -z "$__request_review__BRANCH" ]; then

@@ -21,7 +21,7 @@ without committing when there is nothing staged.
 EOF
 )"
 
-FLAG_ALL=false
+FLAG_ALL="$(@false)"
 STR_PATHS=""
 
 __git_commit__NL="
@@ -36,7 +36,7 @@ EOF
 main() {
   parse_args "$@"
 
-  if [ "$FLAG_ALL" = true ] && [ -n "$STR_PATHS" ]; then
+  if @is_true "$FLAG_ALL" && [ -n "$STR_PATHS" ]; then
     error "--all and explicit paths are mutually exclusive"
     exit 1
   fi
@@ -44,7 +44,7 @@ main() {
   # The commit argv is rebuilt in the positional parameters (no arrays in
   # POSIX sh).
   set --
-  if [ "$FLAG_ALL" = true ]; then
+  if @is_true "$FLAG_ALL"; then
     set -- -a
     git add -A
   fi
@@ -99,7 +99,7 @@ parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
       -a|--all)
-        FLAG_ALL=true
+        FLAG_ALL="$(@true)"
         ;;
       -m|--message)
         shift # discard actual flag.

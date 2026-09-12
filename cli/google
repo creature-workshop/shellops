@@ -190,11 +190,11 @@ cmd_drive_reply() {
   __cmd_drive_reply__text="$3"
   shift 3
   __cmd_drive_reply__options="$(new_google_options)"
-  __cmd_drive_reply__resolve=false
+  __cmd_drive_reply__resolve="$(@false)"
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --resolve)
-        __cmd_drive_reply__resolve=true
+        __cmd_drive_reply__resolve="$(@true)"
         ;;
       --from)
         args_require_value "$@" || refuse_usage

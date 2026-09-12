@@ -154,7 +154,7 @@ keep_matching() {
   __keep_matching__rel="$(@unwrap "$2")"
   __keep_matching__pattern="$3"
 
-  if [ "$(rel_matches "$__keep_matching__rel" "$__keep_matching__pattern")" != true ]; then
+  if ! @is_true "$(rel_matches "$__keep_matching__rel" "$__keep_matching__pattern")"; then
     printf '%s\n' "$__keep_matching__acc"
     return
   fi
