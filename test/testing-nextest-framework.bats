@@ -10,6 +10,7 @@ setup() {
   setup_proj
 
   import "$SHELLOPS_DIR/lib/testing/frameworks/nextest/nextest.runner.op.sh"
+  testing_load_runner nextest
 
   # The runner asserts its tooling before running; the stubbed cargo needs none.
   rust_assert_cargo_tool() { :; }
@@ -63,6 +64,13 @@ run_args_prefix() {
 @test "nextest: registers itself under the 'nextest' id" {
   run testing_adapter_registered nextest
   assert_success
+}
+
+@test "nextest: loading the runner again registers it once" {
+  testing_load_runner nextest
+
+  run testing_adapter_ids
+  assert_output '["cargo","nextest"]'
 }
 
 @test "nextest: measures no coverage, so it defines no coverage_summary role" {

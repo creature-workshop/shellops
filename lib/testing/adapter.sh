@@ -43,7 +43,7 @@ A runner is authored as a @runner.<X> structural-contract plugin, in
 lib/testing/frameworks/<X>/<X>.runner.op.sh, whose inner roles (@run_selected,
 @run_all, @suite_schema, @suite_defaults, @strategies, @discover, @discover_all,
 @coverage_summary) the interpreter desugars into the flat <X>_<role> functions
-above. An author writes the inner spelling; the adapter only calls the flat one.
+above. A plugin holds the contract only; frameworks.sh finds and loads it.
 
 The two schema members make every runner a self-describing plugin: it owns its
 layout DEFAULTS (suite_defaults), and the manifest-facing OVERRIDE surface plus
@@ -86,6 +86,29 @@ testing_register_adapter() {
   fi
 
   __testing_adapter__REGISTRY="$(@push "$__testing_adapter__REGISTRY" "$(@wrap "$1")")"
+}
+
+:<<'DOC'
+Loads and registers the runner <id>, whose @runner.<id> plugin file has been
+imported: the interpreter desugars its inner roles into the flat <id>_<role>
+functions, and the contract check registers it. Does nothing when the runner
+is already registered, so loading a runner twice is harmless. Fails, saying
+what is wrong, when the plugin is missing a required role.
+
+Usage: testing_load_runner <id>
+DOC
+testing_load_runner() {
+  if testing_adapter_registered "$1"; then
+    return 0
+  fi
+
+  command -v interpreter_load_runner >/dev/null 2>&1 \
+    || import "$SHELLOPS_DIR/interpreter/api.sh"
+  command -v "${1}_run_selected" >/dev/null 2>&1 \
+    || interpreter_load_runner "$1" "@runner.$1" \
+    || return 1
+
+  testing_register_adapter "$1"
 }
 
 :<<'DOC'

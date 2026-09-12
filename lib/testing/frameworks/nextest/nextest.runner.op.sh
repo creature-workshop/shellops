@@ -1,119 +1,15 @@
 #!/usr/bin/env bash
 
 # nextest runner plugin for Test Impact Analysis (TIA): cargo tests run under
-# cargo-nextest, leaving a JUnit report behind.
+# cargo-nextest, leaving a JUnit report behind. The helpers it calls live
+# beside it by concern: report.sh, selection.sh and run.sh.
 
 import \
   "$SHELLOPS_DIR/lib/structs/api.sh" \
-  "$SHELLOPS_DIR/lib/log/api.sh" \
-  "$SHELLOPS_DIR/lib/rust/tools.sh" \
-  "$SHELLOPS_DIR/lib/testing/adapter.sh" \
-  "$SHELLOPS_DIR/lib/testing/frameworks/cargo/cargo.runner.op.sh"
-
-# The tool config every run loads beneath the repository's own nextest config:
-# it defines the profile a suite runs under, with the JUnit report enabled.
-__nextest__TOOL_CONFIG="$SHELLOPS_DIR/lib/testing/frameworks/nextest/nextest.toml"
-
-:<<'DOC'
-The nextest profile the suite config names (`profile`), defaulting to "tia", the
-profile the runner's tool config defines. A top-level helper shared by the run
-roles and the report path.
-
-args:
-  $1  The effective suite config
-DOC
-__nextest__profile() {
-  @get "$1" '.profile' 'tia'
-}
-
-:<<'DOC'
-The absolute root of the workspace the suite runs in: the directory of the
-manifest the suite config names, or $PROJ when it names none. A top-level
-helper shared by the report path.
-
-args:
-  $1  The effective suite config
-DOC
-__nextest__workspace_root() {
-  __nextest__workspace_root__manifest="$(__cargo__manifest_path "$1")"
-  if @defined "$__nextest__workspace_root__manifest"; then
-    dirname "$__nextest__workspace_root__manifest"
-    return 0
-  fi
-  printf '%s' "$PROJ"
-}
-
-:<<'DOC'
-The absolute path of the JUnit report a run of the suite leaves behind:
-junit.xml under nextest's store directory for the profile, which sits in the
-workspace's target directory (CARGO_TARGET_DIR when set). This is the path the
-escape join reads, so the writer's config and the reader agree on it here.
-
-  __nextest__junit_path '{"manifest": "engine/Cargo.toml"}'
-  -> $PROJ/engine/target/nextest/tia/junit.xml
-
-args:
-  $1  The effective suite config
-DOC
-__nextest__junit_path() {
-  __nextest__junit_path__target="${CARGO_TARGET_DIR:-$(__nextest__workspace_root "$1")/target}"
-  printf '%s/nextest/%s/junit.xml' \
-    "$__nextest__junit_path__target" \
-    "$(__nextest__profile "$1")"
-}
-
-:<<'DOC'
-@map callback: one package name as the nextest filterset term selecting it.
-
-args:
-  $1  Package name (wrapped)
-DOC
-__nextest__package_term() {
-  printf 'package(%s)' "$(@unwrap "$1")"
-}
-
-:<<'DOC'
-The nextest filterset selecting the given packages: their package() terms
-joined with |. The whole workspace is still built; only the run narrows.
-
-  __nextest__filterset '["alpha","zeta"]'  ->  package(alpha) | package(zeta)
-
-args:
-  $1  Package names (struct array)
-DOC
-__nextest__filterset() {
-  @join "$(@map __nextest__package_term "$1")" ' | '
-}
-
-:<<'DOC'
-Runs cargo-nextest over the whole workspace named by the suite config, with the
-trailing arguments narrowing the run, after asserting the tool is provisioned.
-The run reports on stderr as the job log and writes the JUnit report at the
-suite's report path. A selection that reaches no test is a warning, never a
-failure, as it is under cargo test. Passes the exit code through. A top-level
-helper shared by the run roles.
-
-args:
-  $1  The effective suite config
-  $@  Narrowing arguments
-DOC
-__nextest__run() {
-  __nextest__run__cfg="$1"
-  shift
-  rust_assert_cargo_tool cargo-nextest || return 1
-
-  mapfile -t __nextest__run__manifest_args < <(__cargo__manifest_args "$__nextest__run__cfg")
-  mapfile -t __nextest__run__cargo_args < <(__cargo__lines "$(__cargo__extra_args "$__nextest__run__cfg")")
-
-  cargo nextest run \
-    --workspace \
-    --profile "$(__nextest__profile "$__nextest__run__cfg")" \
-    --tool-config-file "shellops:$__nextest__TOOL_CONFIG" \
-    --no-tests=warn \
-    "${__nextest__run__manifest_args[@]}" \
-    "${__nextest__run__cargo_args[@]}" \
-    "$@"
-}
+  "$SHELLOPS_DIR/lib/testing/frameworks/cargo/cargo.runner.op.sh" \
+  "$SHELLOPS_DIR/lib/testing/frameworks/nextest/report.sh" \
+  "$SHELLOPS_DIR/lib/testing/frameworks/nextest/selection.sh" \
+  "$SHELLOPS_DIR/lib/testing/frameworks/nextest/run.sh"
 
 :<<'DOC'
 The nextest runner; inner @-roles re-home to nextest_<role> on load. Package
@@ -192,12 +88,3 @@ DOC
     cargo_discover "$@"
   }
 }
-
-# Desugar @runner.nextest into the flat nextest_<role> functions, then register
-# under "nextest". Guarded so a re-import sources the interpreter, desugars, and
-# registers at most once.
-command -v interpreter_load_runner >/dev/null 2>&1 \
-  || import "$SHELLOPS_DIR/interpreter/api.sh"
-command -v nextest_run_selected >/dev/null 2>&1 \
-  || interpreter_load_runner nextest @runner.nextest
-testing_adapter_registered nextest || testing_register_adapter nextest

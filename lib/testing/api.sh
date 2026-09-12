@@ -11,12 +11,15 @@ Three layers, only the last of which may know a framework:
   adapter.sh    framework registry + contract
   frameworks/   concrete adapters, one per framework
 
-A consumer imports only the adapter(s) its project actually runs, so a project
-never loads frameworks it has no tests for:
+A consumer loads every runner by importing frameworks.sh, which finds each
+plugin by its filename, or imports the one plugin its project runs and loads
+it by id:
 
   import "$SHELLOPS_DIR/lib/testing/api.sh"
-  import "$SHELLOPS_DIR/lib/testing/frameworks/bats/bats.runner.op.sh"
-  import "$SHELLOPS_DIR/lib/testing/frameworks/cargo/cargo.runner.op.sh"
+  import "$SHELLOPS_DIR/lib/testing/frameworks.sh"
+
+  import "$SHELLOPS_DIR/lib/testing/frameworks/nextest/nextest.runner.op.sh"
+  testing_load_runner nextest
 DOC
 
 import \

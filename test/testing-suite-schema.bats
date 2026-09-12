@@ -1,21 +1,15 @@
 #!/usr/bin/env bats
 
 # Composition + cross-runner validation for the runner-contributed suite schemas.
-# Registers every real runner (bats, cargo, nextest, vitest, tarpaulin, llvm_cov)
-# so the composed discriminated union is exercised end to end, and guards the
-# static manifest mirror against drift: a runner missing here is a runner the
-# mirror never learns about.
+# Loads every real runner through frameworks.sh so the composed discriminated
+# union is exercised end to end, and guards the static manifest mirror against
+# drift: a runner the scan finds is a runner the mirror has to know.
 
 setup() {
   load helpers/setup.bash
 
   import "$SHELLOPS_DIR/lib/testing/api.sh"
-  import "$SHELLOPS_DIR/lib/testing/frameworks/bats/bats.runner.op.sh"
-  import "$SHELLOPS_DIR/lib/testing/frameworks/cargo/cargo.runner.op.sh"
-  import "$SHELLOPS_DIR/lib/testing/frameworks/nextest/nextest.runner.op.sh"
-  import "$SHELLOPS_DIR/lib/testing/frameworks/vitest/vitest.runner.op.sh"
-  import "$SHELLOPS_DIR/lib/testing/frameworks/tarpaulin/tarpaulin.runner.op.sh"
-  import "$SHELLOPS_DIR/lib/testing/frameworks/llvm_cov/llvm_cov.runner.op.sh"
+  import "$SHELLOPS_DIR/lib/testing/frameworks.sh"
 }
 
 @test "discriminated_union: base enum + inlined oneOf from each branch's const" {

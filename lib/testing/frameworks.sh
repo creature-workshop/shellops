@@ -1,0 +1,56 @@
+#!/bin/sh
+
+import \
+  "$SHELLOPS_DIR/lib/args/api.sh" \
+  "$SHELLOPS_DIR/lib/testing/adapter.sh"
+
+: <<'DOC'
+Finds and loads every test framework runner.
+
+A runner lives in lib/testing/frameworks/<id>/<id>.runner.op.sh as a
+@runner.<id> plugin. Sourcing this file finds them all, imports each one and
+loads it under the id its filename carries. Nothing lists the runners
+anywhere: to add one, add the file. The files load in sorted path order, so
+the registry reads the same on every machine.
+DOC
+
+: <<'DOC'
+Finds every *.runner.op.sh under <root>, imports each and loads the runner it
+defines under the id its filename carries, in sorted path order. Fails when a
+plugin does not load.
+
+Usage: testing_load_runners <root>
+DOC
+testing_load_runners() {
+  __testing_load_runners__files="$(
+    find "$1" -name '*.runner.op.sh' \
+      | LC_ALL=C sort
+  )"
+
+  args_call_with_lines __testing_frameworks__load_each "$__testing_load_runners__files"
+}
+
+: <<'DOC'
+Imports each plugin <file> and loads the runner it defines. Runs in the
+importing shell, not a pipeline, so the functions a plugin defines stay
+defined.
+DOC
+__testing_frameworks__load_each() {
+  for __testing_frameworks__load_each__file in "$@"; do
+    import "$__testing_frameworks__load_each__file" || return 1
+    testing_load_runner "$(testing_runner_id_of "$__testing_frameworks__load_each__file")" || return 1
+  done
+}
+
+: <<'DOC'
+Prints the runner id a plugin <file> carries: its filename without the
+directory and without the .runner.op.sh suffix.
+
+    testing_runner_id_of lib/testing/frameworks/nextest/nextest.runner.op.sh  ->  nextest
+DOC
+testing_runner_id_of() {
+  __testing_runner_id_of__base="${1##*/}"
+  printf '%s\n' "${__testing_runner_id_of__base%.runner.op.sh}"
+}
+
+testing_load_runners "$SHELLOPS_DIR/lib/testing/frameworks"

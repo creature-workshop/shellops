@@ -425,6 +425,7 @@
               "test/testing-cargo-framework.bats",
               "test/testing-dispatch.bats",
               "test/testing-escapes.bats",
+              "test/testing-frameworks.bats",
               "test/testing-jq-filters.bats",
               "test/testing-llvm-cov-framework.bats",
               "test/testing-nextest-framework.bats",
