@@ -98,6 +98,57 @@ __testing_escapes__absorb_suite() {
 }
 
 :<<'DOC'
+The suites of a narrowed record whose report directory (<reports>/<suite>)
+holds no junit report, as a struct array in row order. A suite the run
+narrowed and no report speaks for has no verdict: its failures are invisible
+to the join, which must not read that as "no escapes". A record that did not
+narrow needs no report, so the array is empty.
+
+  testing_escapes_missing_reports .opcache/test-reports "$record"  ->  ["engine"]
+
+  $1 reports directory   $2 record
+DOC
+testing_escapes_missing_reports() {
+  if [ "$(@get "$2" '.selection.mode' '')" != selected ]; then
+    @arr
+    return 0
+  fi
+
+  __testing_escapes__missing__rows="$(@get "$2" '.suites' "$(@arr)")"
+  __testing_escapes__missing__count="$(@len "$__testing_escapes__missing__rows")"
+  __testing_escapes__missing__i=0
+  __testing_escapes__missing__acc="$(@arr)"
+
+  while [ "$__testing_escapes__missing__i" -lt "$__testing_escapes__missing__count" ]; do
+    __testing_escapes__missing__suite="$(@get "$__testing_escapes__missing__rows" ".[$__testing_escapes__missing__i].suite")"
+    __testing_escapes__missing__i=$((__testing_escapes__missing__i + 1))
+    if [ "$(__testing_escapes__has_report "$1/$__testing_escapes__missing__suite")" = false ]; then
+      __testing_escapes__missing__acc="$(@push "$__testing_escapes__missing__acc" "$(@wrap "$__testing_escapes__missing__suite")")"
+    fi
+  done
+
+  @compact "$__testing_escapes__missing__acc"
+}
+
+:<<'DOC'
+Prints true when the directory holds at least one junit report, false when it
+holds none or does not exist.
+
+  $1 report directory
+DOC
+__testing_escapes__has_report() {
+  __testing_escapes__has_report__first="$(
+    find "$1" -maxdepth 1 -name '*.xml' 2>/dev/null \
+    | head -n 1
+  )"
+  if @defined "$__testing_escapes__has_report__first"; then
+    printf 'true\n'
+  else
+    printf 'false\n'
+  fi
+}
+
+:<<'DOC'
 The would-be escapes for one run: per suite, the failed keys the row's
 selection left out, sorted and deduplicated across suites. A record that did
 not narrow has none.

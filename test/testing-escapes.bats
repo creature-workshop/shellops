@@ -137,6 +137,31 @@ write_nextest_report() {
   assert_output '{"docs":[]}'
 }
 
+@test "missing_reports: names each narrowed suite whose directory holds no report" {
+  write_report "$REPORTS/unit/report.xml"
+  local record='{"selection":{"mode":"selected"},"suites":[{"suite":"unit"},{"suite":"engine"},{"suite":"docs"}]}'
+
+  run testing_escapes_missing_reports "$REPORTS" "$record"
+  assert_success
+  assert_output '["engine","docs"]'
+}
+
+@test "missing_reports: every suite reported is nothing missing" {
+  write_report "$REPORTS/unit/report.xml"
+  write_nextest_report "$REPORTS/engine/junit.xml"
+  local record='{"selection":{"mode":"selected"},"suites":[{"suite":"unit"},{"suite":"engine"}]}'
+
+  run testing_escapes_missing_reports "$REPORTS" "$record"
+  assert_output '[]'
+}
+
+@test "missing_reports: a run that did not narrow needs no report" {
+  local record='{"selection":{"mode":"full_suite"},"suites":[{"suite":"unit"}]}'
+
+  run testing_escapes_missing_reports "$REPORTS" "$record"
+  assert_output '[]'
+}
+
 @test "escapes: a file the selection skipped is an escape" {
   local record='{"selection":{"mode":"selected"},"suites":[{"suite":"unit","selected":1,"escape_key":"file-path","tests":["test/a.bats"]}]}'
 

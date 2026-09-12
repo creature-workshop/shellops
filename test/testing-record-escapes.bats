@@ -75,13 +75,22 @@ write_record() {
   assert_output --partial "No escape verdict: the impacted run left no metrics record"
 }
 
-@test "record-escapes: no junit report posts a no-verdict comment and fails" {
+@test "record-escapes: no junit report for a narrowed suite posts a no-verdict comment naming it, and fails" {
   write_record
   run_main_with_stubbed_forge
   assert_failure
   assert_output --partial "SYNCED: ## No escape verdict"
-  assert_output --partial "the full suite left no junit report"
+  assert_output --partial "the full suite left no junit report for unit under .opcache/test-reports/<suite>"
   refute_output --partial "left no metrics record"
+}
+
+@test "record-escapes: a report in the wrong directory is still a missing report for its suite" {
+  write_record
+  mkdir -p "$TEST_TMP/.opcache/test-reports"
+  echo '<testsuites></testsuites>' > "$TEST_TMP/.opcache/test-reports/bats.xml"
+  run_main_with_stubbed_forge
+  assert_failure
+  assert_output --partial "left no junit report for unit"
 }
 
 @test "record-escapes: a record and a report with no failures is a clean verdict" {
