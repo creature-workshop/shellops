@@ -12,11 +12,11 @@
     - cli/test suite engine
     - cli/test suite doctest
   after_script:
-    - mkdir -p .opcache/test-reports/engine .opcache/test-reports/doctest
-    - cp engine/target/nextest/tia/junit.xml .opcache/test-reports/engine/ || true
-    - cp engine/target/rust_doctest/junit.xml .opcache/test-reports/doctest/ || true
+    - mkdir -p .ops/cache/test-reports/engine .ops/cache/test-reports/doctest
+    - cp engine/target/nextest/tia/junit.xml .ops/cache/test-reports/engine/ || true
+    - cp engine/target/rust_doctest/junit.xml .ops/cache/test-reports/doctest/ || true
   artifacts:
     when: always
     expire_in: 1 week
     paths:
-      - .opcache/test-reports/
+      - .ops/cache/test-reports/

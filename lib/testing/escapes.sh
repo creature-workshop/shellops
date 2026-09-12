@@ -127,7 +127,7 @@ narrowed and no report speaks for has no verdict: its failures are invisible
 to the join, which must not read that as "no escapes". A record that did not
 narrow needs no report, so the array is empty.
 
-  testing_escapes_missing_reports .opcache/test-reports "$record"  ->  ["engine"]
+  testing_escapes_missing_reports .ops/cache/test-reports "$record"  ->  ["engine"]
 
   $1 reports directory   $2 record
 DOC
