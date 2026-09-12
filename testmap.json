@@ -162,7 +162,8 @@
               "test/testing-record-escapes.bats",
               "test/attach-artifacts.bats",
               "test/forge.wait-for-run.bats",
-              "test/forge-wait-for-run.bats"
+              "test/forge-wait-for-run.bats",
+              "test/forge.registry.bats"
             ]
           }
         },
@@ -174,7 +175,8 @@
               "test/forgejo.api.bats",
               "test/forge.api.bats",
               "test/review-handback.bats",
-              "test/forge.wait-for-run.bats"
+              "test/forge.wait-for-run.bats",
+              "test/forge.registry.bats"
             ]
           }
         },
@@ -184,7 +186,8 @@
           "tests": {
             "unit": [
               "test/github.api.bats",
-              "test/forge.wait-for-run.bats"
+              "test/forge.wait-for-run.bats",
+              "test/forge.registry.bats"
             ]
           }
         },
@@ -209,7 +212,8 @@
               "test/gitlab.api.bats",
               "test/forge.api.bats",
               "test/review-handback.bats",
-              "test/forge.wait-for-run.bats"
+              "test/forge.wait-for-run.bats",
+              "test/forge.registry.bats"
             ]
           }
         },

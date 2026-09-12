@@ -7,14 +7,16 @@ Forge facade -- the top of the forge "sandwich":
   lib/{forgejo,gitlab}/   adaptor -- <forge>_* implementations
   lib/forge/base.sh       base    -- shared contract + option shapes
 
-Imports the common base plus exactly one concrete adaptor (chosen by
-SHELLOPS_FORGE) and exposes a forge-agnostic surface so downstream callers
-never name a backend:
+A registry of named adaptors with a selection and verb dispatch (ADRs 000003
+to 000005). The facade imports the common base and no adaptor: an adaptor is
+loaded the first time a call reaches it, so every forge shellops knows is
+addressable from one process. Downstream callers never name a backend unless
+they mean to:
 
   - forge_new_*_options (from the base): release / upload / review /
-    label / org option constructors.
-  - forge_<op> (defined below): each forwards to <selected>_<op> on the
-    active adaptor.
+    label / org / run option constructors.
+  - forge_<op> (defined below): each dispatches to <forge>_<op> on the
+    adaptor the call selects.
   - composites (defined below, after the dispatchers): assembled from the
     forge_<op> dispatchers rather than forwarded, so each has one definition
     that reads the same on every forge. They live here rather than in a
@@ -22,31 +24,17 @@ never name a backend:
     author wrote" are forge concepts, wanted by everything that reads
     author-written text.
 
-A single env var rather than per-CLI flags: set SHELLOPS_FORGE once at the
-top of the pipeline and every shellops invocation downstream picks the right
-backend with zero plumbing.
+Which adaptor a call reaches has two sources, in order: the .forge key of an
+options struct passed as the call's first argument names one for that call, a
+promotion on one forge asking another about the same commit; otherwise
+SHELLOPS_FORGE names the forge the run is on, gitlab when unset. A call whose
+first argument is not a struct, a username or a commit message, always takes
+the environment's forge.
 
-SHELLOPS_FORGE values:
-  - gitlab   (default)
-  - forgejo
-
-GitHub is not selected through this dispatcher because:
-  1. The publish-release CLI's GitHub path uses different function names
-     (new_github_release_options, github_create_release, ...) for
-     historical reasons -- they coexist with whichever forge is active.
-  2. We only have one consumer of the GitHub client today (cli/publish-release)
-     and the existing -g/--github flag covers it. The plan reserves the
-     option to extend SHELLOPS_FORGE=github later if more CLIs grow a
-     GitHub dependency; that work is out of scope for this phase.
-
-Only one adaptor is imported, so the namespaced <forge>_* functions of the
-other backend are simply absent -- there is no name collision to guard
-against.
-
-To target one backend concretely (e.g. a CLI that supports both Forgejo
-and GitHub), import that adaptor directly and call its <forge>_* functions.
-To write a CLI that works on Forgejo or GitLab transparently, import this
-file and call the forge_* functions.
+Adaptors: gitlab, forgejo, and github. GitHub is not a forge a run is on, so
+it is never the environment's selection; it is asked by name, and answers the
+ops it implements (releases, uploads, runs). A call for an op it lacks fails
+naming the op.
 
 Usage:
   source "$SHELLOPS_DIR/.envrc"
@@ -156,55 +144,148 @@ fingerprint_secret "$(forge_pr_token_env_name)"
 
 import "$SHELLOPS_DIR/lib/forge/base.sh"
 
-case "$(forge_selected)" in
-  gitlab)
-    import "$SHELLOPS_DIR/lib/gitlab/api.sh"
-    ;;
-  forgejo)
-    import "$SHELLOPS_DIR/lib/forgejo/api.sh"
-    ;;
-  *)
-    error "Unknown SHELLOPS_FORGE value: $(forge_selected). Expected 'forgejo' or 'gitlab'."
+# The adaptors shellops ships, by the name a call selects one with; each lives
+# at lib/<name>/api.sh beside this file and defines the <name>_<op> functions.
+# The directory is fixed here, at load, so a caller that points SHELLOPS_DIR
+# elsewhere afterwards still gets the adaptors this facade came with.
+__forge_api__ADAPTOR_IDS="$(@arr gitlab forgejo github)"
+__forge_api__LIB="$SHELLOPS_DIR/lib"
+
+:<<'DOC'
+Prints the registered adaptor names, one per line.
+
+Usage: forge_adaptor_ids
+DOC
+forge_adaptor_ids() {
+  @foreach __forge_api__print_id "$__forge_api__ADAPTOR_IDS"
+}
+
+__forge_api__print_id() {
+  @unwrap "$1"
+}
+
+__forge_api__id_eq() {
+  [ "$(@unwrap "$1")" = "$2" ]
+}
+
+:<<'DOC'
+Prints true when $1 names a registered adaptor, false otherwise.
+
+Usage: forge_adaptor_registered gitlab
+DOC
+forge_adaptor_registered() {
+  @succeeds @defined "$(@find __forge_api__id_eq "$__forge_api__ADAPTOR_IDS" "$1")"
+}
+
+:<<'DOC'
+Prints true when adaptor $1's functions are in the process, whoever put them
+there: this loader, or a caller that imported the adaptor's file itself. Every
+adaptor defines <name>_api_base, and nothing else redefines it, so it is the
+mark.
+
+Usage: forge_adaptor_loaded gitlab
+DOC
+forge_adaptor_loaded() {
+  @succeeds test -n "$(command -v "${1}_api_base" 2>/dev/null)"
+}
+
+:<<'DOC'
+Brings adaptor $1's functions into the process, once. A name the registry
+does not hold fails listing the names it does.
+
+Usage: forge_load_adaptor forgejo
+DOC
+forge_load_adaptor() {
+  if ! @is_true "$(forge_adaptor_registered "$1")"; then
+    error "Unknown forge '$1'. Registered: $(forge_adaptor_ids | paste -sd ',' - | sed 's/,/, /g')."
     return 1
-    ;;
-esac
+  fi
+  if @is_true "$(forge_adaptor_loaded "$1")"; then
+    return 0
+  fi
 
-# forge_<op> forwards to <selected>_<op> on the active adaptor. The backend
-# prefix is resolved once here (the selection can't change mid-run), so each
-# dispatch is a plain function call rather than a per-call subshell.
-__forge_api__BACKEND="$(forge_selected)"
+  import "$__forge_api__LIB/$1/api.sh"
+}
 
-forge_api_base()            { "${__forge_api__BACKEND}_api_base" "$@"; }
-forge_create_release()      { "${__forge_api__BACKEND}_create_release" "$@"; }
-forge_upload_artifact()     { "${__forge_api__BACKEND}_upload_artifact" "$@"; }
-forge_get_review()    { "${__forge_api__BACKEND}_get_review" "$@"; }
-forge_create_review() { "${__forge_api__BACKEND}_create_review" "$@"; }
-forge_update_review() { "${__forge_api__BACKEND}_update_review" "$@"; }
-forge_list_comments()       { "${__forge_api__BACKEND}_list_comments" "$@"; }
-forge_create_comment()      { "${__forge_api__BACKEND}_create_comment" "$@"; }
-forge_list_review_comments()    { "${__forge_api__BACKEND}_list_review_comments" "$@"; }
-forge_create_review_comment()   { "${__forge_api__BACKEND}_create_review_comment" "$@"; }
-forge_update_review_comment()   { "${__forge_api__BACKEND}_update_review_comment" "$@"; }
-forge_delete_review_comment()   { "${__forge_api__BACKEND}_delete_review_comment" "$@"; }
-forge_list_labels()         { "${__forge_api__BACKEND}_list_labels" "$@"; }
-forge_create_label()        { "${__forge_api__BACKEND}_create_label" "$@"; }
-forge_edit_label()          { "${__forge_api__BACKEND}_edit_label" "$@"; }
-forge_list_org_repos()      { "${__forge_api__BACKEND}_list_org_repos" "$@"; }
-forge_get_raw_file()        { "${__forge_api__BACKEND}_get_raw_file" "$@"; }
+:<<'DOC'
+Prints the forge a call reaches: the .forge key of an options struct $1, or
+the environment's forge when $1 is not a struct or names none.
 
-forge_merged_reviews_since() { "${__forge_api__BACKEND}_merged_reviews_since" "$@"; }
-forge_default_branch()       { "${__forge_api__BACKEND}_default_branch" "$@"; }
-forge_code_review_refs()     { "${__forge_api__BACKEND}_code_review_refs" "$@"; }
+  __forge_api__forge_of '{"forge":"github"}'  ->  github
+  __forge_api__forge_of 'fix: closes !12'     ->  gitlab (SHELLOPS_FORGE unset)
+DOC
+__forge_api__forge_of() {
+  __forge_api__forge_of__named=""
+  case "$1" in
+    \{*) __forge_api__forge_of__named="$(@get "$1" '.forge' '')" ;;
+  esac
+
+  if @defined "$__forge_api__forge_of__named"; then
+    printf '%s\n' "$__forge_api__forge_of__named" | tr '[:upper:]' '[:lower:]'
+    return 0
+  fi
+
+  forge_selected
+}
+
+:<<'DOC'
+Runs op $1 on the adaptor the remaining arguments select, loading it first
+when its functions are not yet in the process. An adaptor that has no
+<forge>_<op> fails naming the op, so a call for what a forge cannot do is a
+clear refusal rather than a missing command.
+
+Usage: __forge_api__dispatch get_review "$options"
+DOC
+__forge_api__dispatch() {
+  __forge_api__dispatch__op="$1"
+  shift
+  __forge_api__dispatch__forge="$(__forge_api__forge_of "${1:-}")"
+  __forge_api__dispatch__fn="${__forge_api__dispatch__forge}_${__forge_api__dispatch__op}"
+
+  if ! command -v "$__forge_api__dispatch__fn" >/dev/null 2>&1; then
+    forge_load_adaptor "$__forge_api__dispatch__forge" || return 1
+  fi
+  if ! command -v "$__forge_api__dispatch__fn" >/dev/null 2>&1; then
+    error "The $__forge_api__dispatch__forge adaptor does not implement $__forge_api__dispatch__op."
+    return 1
+  fi
+
+  "$__forge_api__dispatch__fn" "$@"
+}
+
+# forge_<op> dispatches to <forge>_<op> on the adaptor the call selects.
+forge_api_base()            { __forge_api__dispatch api_base "$@"; }
+forge_create_release()      { __forge_api__dispatch create_release "$@"; }
+forge_upload_artifact()     { __forge_api__dispatch upload_artifact "$@"; }
+forge_get_review()          { __forge_api__dispatch get_review "$@"; }
+forge_create_review()       { __forge_api__dispatch create_review "$@"; }
+forge_update_review()       { __forge_api__dispatch update_review "$@"; }
+forge_list_comments()       { __forge_api__dispatch list_comments "$@"; }
+forge_create_comment()      { __forge_api__dispatch create_comment "$@"; }
+forge_list_review_comments()    { __forge_api__dispatch list_review_comments "$@"; }
+forge_create_review_comment()   { __forge_api__dispatch create_review_comment "$@"; }
+forge_update_review_comment()   { __forge_api__dispatch update_review_comment "$@"; }
+forge_delete_review_comment()   { __forge_api__dispatch delete_review_comment "$@"; }
+forge_list_labels()         { __forge_api__dispatch list_labels "$@"; }
+forge_create_label()        { __forge_api__dispatch create_label "$@"; }
+forge_edit_label()          { __forge_api__dispatch edit_label "$@"; }
+forge_list_org_repos()      { __forge_api__dispatch list_org_repos "$@"; }
+forge_get_raw_file()        { __forge_api__dispatch get_raw_file "$@"; }
+forge_run_status()          { __forge_api__dispatch run_status "$@"; }
+
+forge_merged_reviews_since() { __forge_api__dispatch merged_reviews_since "$@"; }
+forge_default_branch()       { __forge_api__dispatch default_branch "$@"; }
+forge_code_review_refs()     { __forge_api__dispatch code_review_refs "$@"; }
 # shellcheck disable=SC2120  # forwarded "$@" is the dispatcher shape; forge_review_in_context calls it bare
-forge_current_review()       { "${__forge_api__BACKEND}_current_review" "$@"; }
-forge_review_labels()        { "${__forge_api__BACKEND}_review_labels" "$@"; }
-forge_reconcile_review_labels() { "${__forge_api__BACKEND}_reconcile_review_labels" "$@"; }
-forge_comment_is_reply()     { "${__forge_api__BACKEND}_comment_is_reply" "$@"; }
-forge_pushed_range()         { "${__forge_api__BACKEND}_pushed_range" "$@"; }
-forge_request_review()       { "${__forge_api__BACKEND}_request_review" "$@"; }
-forge_reviews_awaiting_author() { "${__forge_api__BACKEND}_reviews_awaiting_author" "$@"; }
-forge_mention()              { "${__forge_api__BACKEND}_mention" "$@"; }
-forge_review_ref()           { "${__forge_api__BACKEND}_review_ref" "$@"; }
+forge_current_review()       { __forge_api__dispatch current_review "$@"; }
+forge_review_labels()        { __forge_api__dispatch review_labels "$@"; }
+forge_reconcile_review_labels() { __forge_api__dispatch reconcile_review_labels "$@"; }
+forge_comment_is_reply()     { __forge_api__dispatch comment_is_reply "$@"; }
+forge_pushed_range()         { __forge_api__dispatch pushed_range "$@"; }
+forge_request_review()       { __forge_api__dispatch request_review "$@"; }
+forge_reviews_awaiting_author() { __forge_api__dispatch reviews_awaiting_author "$@"; }
+forge_mention()              { __forge_api__dispatch mention "$@"; }
+forge_review_ref()           { __forge_api__dispatch review_ref "$@"; }
 
 :<<'DOC'
 Prints a code review's title and body, one per line.
@@ -344,59 +425,6 @@ __forge_api__request_review_from() {
 }
 
 :<<'DOC'
-Prints the forge a run request asks: the one its options name, or the active
-one when they name none.
-
-Usage: __forge_api__forge_of "$run_options"
-DOC
-__forge_api__forge_of() {
-  __forge_api__forge_of__named="$(@get "$1" '.forge' '')"
-  if @defined "$__forge_api__forge_of__named"; then
-    printf '%s\n' "$__forge_api__forge_of__named" | tr '[:upper:]' '[:lower:]'
-    return 0
-  fi
-
-  forge_selected
-}
-
-:<<'DOC'
-Makes forge $1's adaptor available for a request that names its forge, which
-the active-forge selection above does not cover: a promotion running on one
-forge asks the others what they made of the same commit. An adaptor already
-loaded is left alone.
-
-Usage: __forge_api__load_adaptor gitlab
-DOC
-__forge_api__load_adaptor() {
-  if command -v "${1}_run_status" >/dev/null 2>&1; then
-    return 0
-  fi
-
-  case "$1" in
-    gitlab|forgejo|github)
-      import "$SHELLOPS_DIR/lib/$1/api.sh"
-      ;;
-    *)
-      error "Unknown forge '$1'. Expected 'gitlab', 'forgejo' or 'github'."
-      return 1
-      ;;
-  esac
-}
-
-:<<'DOC'
-One look at what the forge the options name knows of the commit, as
-<forge>_run_status answers it (lib/forge/base.sh).
-
-Usage: forge_run_status "$run_options"
-DOC
-forge_run_status() {
-  __forge_run_status__forge="$(__forge_api__forge_of "$1")"
-  __forge_api__load_adaptor "$__forge_run_status__forge" || return 1
-
-  "${__forge_run_status__forge}_run_status" "$1"
-}
-
-:<<'DOC'
 Prints how many looks a wait of $1 seconds allows at one look every $2
 seconds, rounded up and never fewer than one.
 
@@ -423,8 +451,6 @@ Usage: outcome="$(forge_wait_for_run "$run_options")"
 DOC
 forge_wait_for_run() {
   __forge_wait_for_run__forge="$(__forge_api__forge_of "$1")"
-  __forge_api__load_adaptor "$__forge_wait_for_run__forge" || return 1
-
   __forge_wait_for_run__sha="$(@get "$1" '.sha' '')"
   __forge_wait_for_run__timeout="$(@get "$1" '.timeout' 1800)"
   __forge_wait_for_run__interval="$(@get "$1" '.interval' 15)"
@@ -434,7 +460,7 @@ forge_wait_for_run() {
   __forge_wait_for_run__since_carried=0
 
   while :; do
-    __forge_wait_for_run__status="$("${__forge_wait_for_run__forge}_run_status" "$1")" || return 1
+    __forge_wait_for_run__status="$(forge_run_status "$1")" || return 1
     __forge_wait_for_run__poll=$(( __forge_wait_for_run__poll + 1 ))
 
     if @is_true "$(@get "$__forge_wait_for_run__status" '.carried')"; then

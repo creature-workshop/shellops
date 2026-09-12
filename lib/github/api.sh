@@ -28,6 +28,15 @@ __github_api__JQ_DIR="$SHELLOPS_DIR/lib/github"
 __github_api__NL="
 "
 
+:<<'DOC'
+The GitHub API base URL, the mark that this adaptor is in the process.
+
+Usage: github_api_base
+DOC
+github_api_base() {
+  printf '%s\n' "$__github_api__BASE"
+}
+
 __github_api__validate_token() {
   __github_api__validate_token__token="$(@get "$1" '.token')"
   if ! @defined "$__github_api__validate_token__token"; then

@@ -695,45 +695,50 @@ EOF
   assert_output "gitlab"
 }
 
-@test "forge.api.sh: SHELLOPS_FORGE=gitlab selects GitLab backend" {
+
+
+
+@test "forge.api.sh: SHELLOPS_FORGE=gitlab selects GitLab, loaded at the first call" {
   run env SHELLOPS_FORGE=gitlab bash -euo pipefail <<EOF
 export SHELLOPS_DIR="$SHELLOPS_DIR" PROJ="$PROJ"
 source "\$SHELLOPS_DIR/.envrc"
 import "\$SHELLOPS_DIR/lib/forge/api.sh"
 forge_selected
-declare -F gitlab_list_labels >/dev/null && echo HAVE_GITLAB
-# forgejo_list_labels must NOT be defined under the GitLab selector
-# (we deliberately import one backend so name collisions can't happen).
-declare -F forgejo_list_labels >/dev/null && echo HAVE_FORGEJO || echo NO_FORGEJO
+echo "before: gitlab=\$(forge_adaptor_loaded gitlab) forgejo=\$(forge_adaptor_loaded forgejo)"
+forge_mention jerrod >/dev/null
+echo "after: gitlab=\$(forge_adaptor_loaded gitlab) forgejo=\$(forge_adaptor_loaded forgejo)"
 EOF
   assert_success
-  assert_output --partial "gitlab"
-  assert_output --partial "HAVE_GITLAB"
-  assert_output --partial "NO_FORGEJO"
+  assert_line "gitlab"
+  assert_line "before: gitlab=false forgejo=false"
+  assert_line "after: gitlab=true forgejo=false"
 }
 
-@test "forge.api.sh: SHELLOPS_FORGE=forgejo selects Forgejo backend" {
+@test "forge.api.sh: SHELLOPS_FORGE=forgejo selects Forgejo, loaded at the first call" {
   run env SHELLOPS_FORGE=forgejo bash -euo pipefail <<EOF
 export SHELLOPS_DIR="$SHELLOPS_DIR" PROJ="$PROJ"
 source "\$SHELLOPS_DIR/.envrc"
 import "\$SHELLOPS_DIR/lib/forge/api.sh"
 forge_selected
-declare -F forgejo_list_labels >/dev/null && echo HAVE_FORGEJO
+forge_mention jerrod >/dev/null
+echo "after: gitlab=\$(forge_adaptor_loaded gitlab) forgejo=\$(forge_adaptor_loaded forgejo)"
 EOF
   assert_success
-  assert_output --partial "forgejo"
-  assert_output --partial "HAVE_FORGEJO"
+  assert_line "forgejo"
+  assert_line "after: gitlab=false forgejo=true"
 }
 
-@test "forge.api.sh: rejects unknown SHELLOPS_FORGE value" {
+@test "forge.api.sh: an unknown SHELLOPS_FORGE fails at the first call, not at import" {
   run env SHELLOPS_FORGE=bogus bash <<EOF
 set -uo pipefail
 export SHELLOPS_DIR="$SHELLOPS_DIR" PROJ="$PROJ"
 source "\$SHELLOPS_DIR/.envrc"
-import "\$SHELLOPS_DIR/lib/forge/api.sh"
+import "\$SHELLOPS_DIR/lib/forge/api.sh" && echo imported
+forge_mention jerrod
 EOF
   assert_failure
-  assert_output --partial "Unknown SHELLOPS_FORGE value"
+  assert_line "imported"
+  assert_output --partial "Unknown forge 'bogus'"
 }
 
 @test "gitlab_merged_reviews_since: flattens nodes to {iid,merged_at,labels}" {

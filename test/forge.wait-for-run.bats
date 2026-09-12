@@ -150,7 +150,7 @@ opts() {
 source "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/forge/api.sh"
 command -v github_run_status >/dev/null && echo "github loaded early" || echo "github not loaded"
-__forge_api__load_adaptor github
+forge_load_adaptor github
 command -v github_run_status >/dev/null && echo "github loaded" || echo "github still missing"
 EOF
   assert_success

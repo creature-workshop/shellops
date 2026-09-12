@@ -202,6 +202,7 @@ export PROJ="$SHELLOPS_DIR"
 export LINEAR_API_KEY="test-linear"
 export FORGE_ADMIN_TOKEN="test-forgejo"
 source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
+forge_load_adaptor forgejo
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 # Comments are fetched before the description now, so refs_only_comment_ids can
@@ -246,6 +247,7 @@ export PROJ="$SHELLOPS_DIR"
 export LINEAR_API_KEY="test-linear"
 export FORGE_ADMIN_TOKEN="test-gitlab"
 source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
+forge_load_adaptor gitlab
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 # forge_list_review_comments -> GraphQL POST (list-mr-notes query, one page).
