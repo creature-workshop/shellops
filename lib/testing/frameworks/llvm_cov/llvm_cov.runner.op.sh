@@ -1,164 +1,17 @@
 #!/usr/bin/env bash
 
 # llvm-cov runner plugin for Test Impact Analysis (TIA): cargo tests run under
-# cargo-llvm-cov, yielding region coverage.
+# cargo-llvm-cov, yielding region coverage. The helpers it calls live beside it
+# by concern: report.sh, harness.sh and run.sh.
 
 import \
   "$SHELLOPS_DIR/lib/structs/api.sh" \
   "$SHELLOPS_DIR/lib/log/api.sh" \
-  "$SHELLOPS_DIR/lib/rust/tools.sh" \
-  "$SHELLOPS_DIR/lib/testing/adapter.sh" \
   "$SHELLOPS_DIR/lib/testing/frameworks/cargo/cargo.runner.op.sh" \
-  "$SHELLOPS_DIR/lib/testing/frameworks/nextest/nextest.runner.op.sh"
-
-:<<'DOC'
-The absolute path cargo-llvm-cov writes its JSON export to: llvm-cov.json inside
-the suite's report_dir, joined under $PROJ. A top-level helper shared by the run
-roles and coverage_summary, so the writer and the reader agree on the location.
-
-args:
-  $1  The effective suite config
-DOC
-__llvm_cov__report_path() {
-  printf '%s/%s/llvm-cov.json' "$PROJ" "$(@get "$1" '.report_dir' 'target/coverage/llvm-cov')"
-}
-
-:<<'DOC'
-The harness that drives the tests under coverage, from the suite config's
-`harness`: "cargo" (cargo test, the default) or "nextest". A top-level helper
-shared by the run roles and the escape join roles.
-
-args:
-  $1  The effective suite config
-DOC
-__llvm_cov__harness() {
-  @get "$1" '.harness' 'cargo'
-}
-
-:<<'DOC'
-Prints true when the suite drives its tests through nextest, false when
-through cargo test.
-
-args:
-  $1  The effective suite config
-DOC
-__llvm_cov__under_nextest() {
-  if [ "$(__llvm_cov__harness "$1")" = nextest ]; then
-    printf 'true\n'
-  else
-    printf 'false\n'
-  fi
-}
-
-:<<'DOC'
-Asserts the tools a run of the suite needs: cargo-llvm-cov and the llvm-tools
-component always, cargo-nextest when it is the harness.
-
-args:
-  $1  The effective suite config
-DOC
-__llvm_cov__assert_tools() {
-  rust_assert_cargo_tool cargo-llvm-cov || return 1
-  rust_assert_rustup_component llvm-tools || return 1
-  if [ "$(__llvm_cov__under_nextest "$1")" = true ]; then
-    rust_assert_cargo_tool cargo-nextest || return 1
-  fi
-}
-
-:<<'DOC'
-Prints the cargo-llvm-cov subcommand the harness calls for, one line: "nextest"
-under nextest, nothing under cargo test, whose run is llvm-cov's own.
-
-args:
-  $1  The effective suite config
-DOC
-__llvm_cov__subcommand() {
-  if [ "$(__llvm_cov__under_nextest "$1")" = true ]; then
-    printf 'nextest\n'
-  fi
-}
-
-:<<'DOC'
-Runs cargo-llvm-cov over the selection given as trailing arguments, after
-asserting the tooling is provisioned. Under cargo test the selection is -p
-pairs or --workspace; under nextest it is the nextest run arguments and a
-filterset. The test run reports on stderr as the job log; the JSON export
-lands at the suite's report path for coverage_summary to read. The ignore
-patterns are joined with | into one --ignore-filename-regex. Passes the exit
-code through. A top-level helper shared by the run roles.
-
-args:
-  $1  The effective suite config
-  $@  Selection arguments
-DOC
-__llvm_cov__run() {
-  __llvm_cov__run__cfg="$1"
-  shift
-  __llvm_cov__assert_tools "$__llvm_cov__run__cfg" || return 1
-
-  __llvm_cov__run__report="$(__llvm_cov__report_path "$__llvm_cov__run__cfg")"
-  mkdir -p "$(dirname "$__llvm_cov__run__report")"
-
-  mapfile -t __llvm_cov__run__subcommand < <(__llvm_cov__subcommand "$__llvm_cov__run__cfg")
-  mapfile -t __llvm_cov__run__cargo_args < <(__cargo__lines "$(__cargo__extra_args "$__llvm_cov__run__cfg")")
-  __llvm_cov__run__ignore="$(@join "$(__cargo__ignore_patterns "$__llvm_cov__run__cfg")" '|')"
-
-  __llvm_cov__run__args=(
-    llvm-cov
-    "${__llvm_cov__run__subcommand[@]}"
-    "${__llvm_cov__run__cargo_args[@]}"
-    --json
-    --output-path "$__llvm_cov__run__report"
-  )
-  if @defined "$__llvm_cov__run__ignore"; then
-    __llvm_cov__run__args+=(--ignore-filename-regex "$__llvm_cov__run__ignore")
-  fi
-
-  cargo "${__llvm_cov__run__args[@]}" "$@"
-}
-
-:<<'DOC'
-Prints the selection arguments for the packages a narrowed run measures, one
-per line, in the harness's own spelling. Under cargo test: the manifest, then
--p per package, or --workspace when no package is left. Under nextest: the
-run arguments (whole workspace, profile, manifest) and the filterset narrowing
-the run, or no filterset when no package is left.
-
-args:
-  $1  The effective suite config
-  $2  Package names (struct array)
-DOC
-__llvm_cov__selection_args() {
-  if [ "$(__llvm_cov__under_nextest "$1")" = true ]; then
-    __nextest__run_args "$1"
-    __nextest__selection_args "$2"
-    return 0
-  fi
-
-  __cargo__manifest_args "$1"
-  if @empty "$2"; then
-    printf '%s\n' --workspace
-    return 0
-  fi
-  __cargo__package_args "$2"
-}
-
-:<<'DOC'
-Prints the arguments measuring the whole workspace, one per line, in the
-harness's own spelling.
-
-args:
-  $1  The effective suite config
-DOC
-__llvm_cov__whole_workspace_args() {
-  if [ "$(__llvm_cov__under_nextest "$1")" = true ]; then
-    __nextest__run_args "$1"
-    return 0
-  fi
-
-  printf '%s\n' --workspace
-  __cargo__manifest_args "$1"
-}
+  "$SHELLOPS_DIR/lib/testing/frameworks/nextest/report.sh" \
+  "$SHELLOPS_DIR/lib/testing/frameworks/llvm_cov/report.sh" \
+  "$SHELLOPS_DIR/lib/testing/frameworks/llvm_cov/harness.sh" \
+  "$SHELLOPS_DIR/lib/testing/frameworks/llvm_cov/run.sh"
 
 :<<'DOC'
 The llvm-cov runner; inner @-roles re-home to llvm_cov_<role> on load. Package
@@ -293,12 +146,3 @@ DOC
       --arg suite "$(@get "$1" '.suite' 'llvm_cov')"
   }
 }
-
-# Desugar @runner.llvm_cov into the flat llvm_cov_<role> functions, then register
-# under "llvm_cov". Guarded so a re-import sources the interpreter, desugars, and
-# registers at most once.
-command -v interpreter_load_runner >/dev/null 2>&1 \
-  || import "$SHELLOPS_DIR/interpreter/api.sh"
-command -v llvm_cov_run_selected >/dev/null 2>&1 \
-  || interpreter_load_runner llvm_cov @runner.llvm_cov
-testing_adapter_registered llvm_cov || testing_register_adapter llvm_cov

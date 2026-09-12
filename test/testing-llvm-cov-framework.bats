@@ -10,6 +10,7 @@ setup() {
   setup_proj
 
   import "$SHELLOPS_DIR/lib/testing/frameworks/llvm_cov/llvm_cov.runner.op.sh"
+  testing_load_runner llvm_cov
 
   # The runner asserts its tooling before running; the stubbed cargo needs none.
   rust_assert_cargo_tool() { :; }
