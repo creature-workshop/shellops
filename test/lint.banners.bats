@@ -488,3 +488,28 @@ FIX
   assert_output ""
 }
 
+@test "banner_lint_no_banner_comment: one run over many files names every file's finding" {
+  __one="$(fixture one.sh <<'FIX'
+a() { :; }
+
+# ==========================================================================
+# helpers
+# ==========================================================================
+
+b() { :; }
+FIX
+)"
+  __two="$(fixture two.sh <<'FIX'
+c() { :; }
+# ==========================================================================
+# teardown
+# ==========================================================================
+d() { :; }
+FIX
+)"
+
+  run banner_lint_no_banner_comment "$(@obj)" "$__one" "$__two"
+  assert_failure
+  assert_output --partial "one.sh:3:"
+  assert_output --partial "two.sh:2:"
+}

@@ -18,7 +18,9 @@ lib/structs/** and `*.jq` script files are the only place the backend is allowed
 to surface directly; @jq is the runtime escape hatch.
 DOC
 
-import "$SHELLOPS_DIR/lib/git/api.sh"
+import \
+  "$SHELLOPS_DIR/lib/git/api.sh" \
+  "$SHELLOPS_DIR/lib/lint/api.sh"
 
 # Absolute paths so the awk programs resolve regardless of the caller's cwd.
 # Heredoc tracking comes from the shared lib/lint scanner runtime.
@@ -98,10 +100,11 @@ __structs_lint__scan_staged() {
 
 : <<'DOC'
   Runs <detector> over <files...> via <scanner>, printing every offender it
-  finds. Both scanners detect the same way -- one detector, one awk run, the
-  same heredoc and allow-marker handling -- and differ only in which lines they
-  will report: __structs_lint__scan_file any line, __structs_lint__scan_staged
-  only the lines the staged diff added.
+  finds. Both scanners detect the same way -- one detector, the same heredoc
+  and allow-marker handling -- and differ in which lines they report and how
+  many awks they run: __structs_lint__scan_file reports any line and runs
+  once over every file, __structs_lint__scan_staged reports only the lines
+  the staged diff added and reads one staged blob per awk.
 
   Usage: __structs_lint__audit <scanner> <detector> <files...>
 
@@ -111,23 +114,60 @@ __structs_lint__audit() {
   __structs_lint__audit__scanner="$1"
   __structs_lint__audit__detector="$2"
   shift 2
-  __structs_lint__audit__violations=0
 
-  for __structs_lint__audit__file in "$@"; do
-    __structs_lint__is_exempt \
-      "$__structs_lint__audit__detector" "$__structs_lint__audit__file" && continue
+  if [ "$__structs_lint__audit__scanner" = __structs_lint__scan_file ]; then
+    __structs_lint__audit__hits="$(__structs_lint__scan_files_not_exempt "$@")"
+  else
+    __structs_lint__audit__hits="$(__structs_lint__scan_each_staged "$@")"
+  fi
+  [ -n "$__structs_lint__audit__hits" ] || return 0
 
-    __structs_lint__audit__hits="$(
-      "$__structs_lint__audit__scanner" \
-        "$__structs_lint__audit__detector" "$__structs_lint__audit__file"
-    )"
+  log "$__structs_lint__audit__hits"
+  return 1
+}
 
-    [ -n "$__structs_lint__audit__hits" ] || continue
-    log "$__structs_lint__audit__hits"
-    __structs_lint__audit__violations=1
+: <<'DOC'
+Scans, in one awk, the files among <files...> that exist and that the
+detector __structs_lint__audit named does not exempt.
+DOC
+__structs_lint__scan_files_not_exempt() {
+  __structs_lint__scan_files_not_exempt__count=$#
+  __structs_lint__scan_files_not_exempt__i=0
+  while [ "$__structs_lint__scan_files_not_exempt__i" -lt "$__structs_lint__scan_files_not_exempt__count" ]; do
+    if ! __structs_lint__is_exempt "$__structs_lint__audit__detector" "$1"; then
+      set -- "$@" "$1"
+    fi
+    shift
+    __structs_lint__scan_files_not_exempt__i=$((__structs_lint__scan_files_not_exempt__i + 1))
   done
 
-  return "$__structs_lint__audit__violations"
+  lint_call_with_existing __structs_lint__scan_files "$@"
+}
+
+: <<'DOC'
+Prints "<file>:<lineno>:<line>" for each line of <files...> that the
+detector __structs_lint__audit named rejects and no '# structs-lint: allow'
+marker covers, every file in one awk.
+DOC
+__structs_lint__scan_files() {
+  awk \
+    -f "$__structs_lint__RUNTIME" \
+    -f "$__structs_lint__DIR/$__structs_lint__audit__detector" \
+    -f "$__structs_lint__DIR/boundary_scan.awk" \
+    "$@"
+}
+
+: <<'DOC'
+Prints the staged-diff findings of every file in <files...> the detector
+does not exempt, one staged blob per awk.
+DOC
+__structs_lint__scan_each_staged() {
+  for __structs_lint__scan_each_staged__file in "$@"; do
+    __structs_lint__is_exempt \
+      "$__structs_lint__audit__detector" "$__structs_lint__scan_each_staged__file" && continue
+    __structs_lint__scan_staged \
+      "$__structs_lint__audit__detector" "$__structs_lint__scan_each_staged__file"
+  done
 }
 
 # Reports <headline> as an error, then each remaining argument as a hint line.

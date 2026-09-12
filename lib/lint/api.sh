@@ -16,6 +16,31 @@ import \
 __lint__DIR="$SHELLOPS_DIR/lib/lint"
 
 : <<'DOC'
+Calls <fn> with the files among <paths...> that exist, in their order, so a
+scanner runs once over every file rather than once per file. A path that is
+not a file is dropped, as a single-file scan drops it. With no file left,
+<fn> is not called at all: an awk given no file reads stdin and waits.
+
+Usage: lint_call_with_existing <fn> <paths...>
+DOC
+lint_call_with_existing() {
+  __lint_call_with_existing__fn="$1"
+  shift
+  __lint_call_with_existing__count=$#
+  __lint_call_with_existing__i=0
+  while [ "$__lint_call_with_existing__i" -lt "$__lint_call_with_existing__count" ]; do
+    if [ -f "$1" ]; then
+      set -- "$@" "$1"
+    fi
+    shift
+    __lint_call_with_existing__i=$((__lint_call_with_existing__i + 1))
+  done
+
+  [ "$#" -gt 0 ] || return 0
+  "$__lint_call_with_existing__fn" "$@"
+}
+
+: <<'DOC'
   Line-level indentation check for shell sources, backed by
   lib/lint/indent_scan.awk (which exempts heredoc bodies, so doc-comments and
   embedded usage text are never policed).
@@ -36,40 +61,35 @@ lint_indent() {
   __lint_indent__allow_tabs="$(__lint__awk_flag "$__lint_indent__tabs")"
   shift
 
-  __lint_indent__found=0
-  for __lint_indent__file in "$@"; do
-    [ -f "$__lint_indent__file" ] || continue
+  __lint_indent__hits="$(lint_call_with_existing __lint__indent_scan "$@")"
+  [ -n "$__lint_indent__hits" ] || return 0
 
-    # scan.awk is the shared scanner runtime (heredoc tracking + note emitter).
-    __lint_indent__hits="$(awk \
-      -v width="$__lint_indent__width" \
-      -v allow_tabs="$__lint_indent__allow_tabs" \
-      -f "$__lint__DIR/scan.awk" \
-      -f "$__lint__DIR/indent_scan.awk" \
-      "$__lint_indent__file"
-    )"
-    if [ -n "$__lint_indent__hits" ]; then
-      log "$__lint_indent__hits"
-      __lint_indent__found=1
-    fi
-  done
-
-  if [ "$__lint_indent__found" -ne 0 ]; then
-    error "Indentation must be a multiple of $__lint_indent__width spaces."
-    hint "Reindent the flagged lines; heredoc bodies are exempt."
-    return 1
-  fi
-
-  return 0
+  log "$__lint_indent__hits"
+  error "Indentation must be a multiple of $__lint_indent__width spaces."
+  hint "Reindent the flagged lines; heredoc bodies are exempt."
+  return 1
 }
 
-# Scans a whole file for function # doc-blocks.
-__lint__doc_scan_file() {
+: <<'DOC'
+Scans <files...> in one awk for indentation findings, at the width and tab
+policy lint_indent read from the config. scan.awk is the shared scanner
+runtime (heredoc tracking and the note emitter).
+DOC
+__lint__indent_scan() {
   awk \
-    -v fname="$1" \
+    -v width="$__lint_indent__width" \
+    -v allow_tabs="$__lint_indent__allow_tabs" \
+    -f "$__lint__DIR/scan.awk" \
+    -f "$__lint__DIR/indent_scan.awk" \
+    "$@"
+}
+
+# Scans whole files, in one awk, for function # doc-blocks.
+__lint__doc_scan_files() {
+  awk \
     -f "$__lint__DIR/scan.awk" \
     -f "$__lint__DIR/doc_comment_scan.awk" \
-    "$1"
+    "$@"
 }
 
 : <<'DOC'
@@ -145,28 +165,27 @@ lint_doc_comments() {
   __lint_doc_comments__opts="$1"
   shift
   __lint_doc_comments__added_only="$(@option "$__lint_doc_comments__opts" 'added_only' false)"
-  __lint_doc_comments__found=0
 
-  for __lint_doc_comments__file in "$@"; do
-    if [ "$__lint_doc_comments__added_only" = true ]; then
-      __lint_doc_comments__hits="$(__lint__doc_scan_staged "$__lint_doc_comments__file")"
-    else
-      [ -f "$__lint_doc_comments__file" ] || continue
-      __lint_doc_comments__hits="$(__lint__doc_scan_file "$__lint_doc_comments__file")"
-    fi
-
-    if [ -n "$__lint_doc_comments__hits" ]; then
-      log "$__lint_doc_comments__hits"
-      __lint_doc_comments__found=1
-    fi
-  done
-
-  if [ "$__lint_doc_comments__found" -ne 0 ]; then
-    __lint__doc_reject "Function doc-comments must be heredoc doc blocks, not multi-line #."
-    return 1
+  if [ "$__lint_doc_comments__added_only" = true ]; then
+    __lint_doc_comments__hits="$(__lint__doc_scan_each_staged "$@")"
+  else
+    __lint_doc_comments__hits="$(lint_call_with_existing __lint__doc_scan_files "$@")"
   fi
+  [ -n "$__lint_doc_comments__hits" ] || return 0
 
-  return 0
+  log "$__lint_doc_comments__hits"
+  __lint__doc_reject "Function doc-comments must be heredoc doc blocks, not multi-line #."
+  return 1
+}
+
+: <<'DOC'
+Prints the staged-diff findings of every file in <files...>, one file's
+staged blob per awk since each is read from the index rather than the tree.
+DOC
+__lint__doc_scan_each_staged() {
+  for __lint__doc_scan_each_staged__file in "$@"; do
+    __lint__doc_scan_staged "$__lint__doc_scan_each_staged__file"
+  done
 }
 
 : <<'DOC'
@@ -185,30 +204,23 @@ lint_doc_comments() {
 DOC
 lint_awk_style() {
   shift
-  __lint_awk_style__found=0
+  __lint_awk_style__hits="$(lint_call_with_existing __lint__awk_style_scan "$@")"
+  [ -n "$__lint_awk_style__hits" ] || return 0
 
-  for __lint_awk_style__file in "$@"; do
-    [ -f "$__lint_awk_style__file" ] || continue
+  log "$__lint_awk_style__hits"
+  error "awk house style: brace if/else/for/while bodies; locals are unpassed __ parameters."
+  hint "Pattern-action rules are already braced. Fence/container state stays global."
+  return 1
+}
 
-    __lint_awk_style__hits="$(awk \
-      -v fname="$__lint_awk_style__file" \
-      -f "$__lint__DIR/scan.awk" \
-      -f "$__lint__DIR/awk_style_scan.awk" \
-      "$__lint_awk_style__file"
-    )"
-    if [ -n "$__lint_awk_style__hits" ]; then
-      log "$__lint_awk_style__hits"
-      __lint_awk_style__found=1
-    fi
-  done
-
-  if [ "$__lint_awk_style__found" -ne 0 ]; then
-    error "awk house style: brace if/else/for/while bodies; locals are unpassed __ parameters."
-    hint "Pattern-action rules are already braced. Fence/container state stays global."
-    return 1
-  fi
-
-  return 0
+: <<'DOC'
+Scans <files...> in one awk for awk house-style findings.
+DOC
+__lint__awk_style_scan() {
+  awk \
+    -f "$__lint__DIR/scan.awk" \
+    -f "$__lint__DIR/awk_style_scan.awk" \
+    "$@"
 }
 
 : <<'DOC'
@@ -249,7 +261,9 @@ __lint__template_is_base() {
 
 : <<'DOC'
 Runs the template scanner over <file>, exempting it from the before_script rule
-when <allows_before_script> is true. Prints one line per finding.
+when <allows_before_script> is true. Prints one line per finding. One file per
+awk on purpose: the scanner reports a missing spec.inputs from its END block,
+which fires once per awk rather than once per file.
 DOC
 __lint__template_scan() {
   __lint__template_scan__allow="$(__lint__awk_flag "$2")"

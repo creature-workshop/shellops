@@ -1,6 +1,8 @@
 #!/bin/sh
 
-import "$SHELLOPS_DIR/lib/git/api.sh"
+import \
+  "$SHELLOPS_DIR/lib/git/api.sh" \
+  "$SHELLOPS_DIR/lib/lint/api.sh"
 
 : <<'DOC'
 Enforcement for the banners-mean-split rule: a banner comment marks a section
@@ -23,24 +25,21 @@ __banner_lint__DIR="$SHELLOPS_DIR/lib/lint/banners"
 __banner_lint__RUNTIME="$SHELLOPS_DIR/lib/lint/scan.awk"
 
 : <<'DOC'
-Prints every finding the divider and floating detectors report in <file>, as
-"<file>:<lineno>: <why>". Each detector is its own awk program (awk rules
-cannot be namespaced), so the file is scanned once per detector.
+Prints every finding the divider and floating detectors report in <files...>,
+as "<file>:<lineno>: <why>". Each detector is its own awk program (awk rules
+cannot be namespaced), so the files are scanned once per detector, every
+file in one run.
 DOC
-__banner_lint__scan_file() {
-  [ -f "$1" ] || return 0
-
+__banner_lint__scan_files() {
   awk \
-    -v fname="$1" \
     -f "$__banner_lint__RUNTIME" \
     -f "$__banner_lint__DIR/divider_banner.awk" \
-    "$1"
+    "$@"
 
   awk \
-    -v fname="$1" \
     -f "$__banner_lint__RUNTIME" \
     -f "$__banner_lint__DIR/floating_comment.awk" \
-    "$1"
+    "$@"
 }
 
 : <<'DOC'
@@ -52,19 +51,11 @@ __banner_lint__scan_file() {
   Returns 0 when every file is clean, 1 otherwise.
 DOC
 __banner_lint__audit() {
-  __banner_lint__audit__violations=0
+  __banner_lint__audit__hits="$(lint_call_with_existing __banner_lint__scan_files "$@")"
+  [ -n "$__banner_lint__audit__hits" ] || return 0
 
-  for __banner_lint__audit__file in "$@"; do
-    __banner_lint__audit__hits="$(
-      __banner_lint__scan_file "$__banner_lint__audit__file"
-    )"
-
-    [ -n "$__banner_lint__audit__hits" ] || continue
-    log "$__banner_lint__audit__hits"
-    __banner_lint__audit__violations=1
-  done
-
-  return "$__banner_lint__audit__violations"
+  log "$__banner_lint__audit__hits"
+  return 1
 }
 
 # Reports <headline> as an error, then each remaining argument as a hint line.

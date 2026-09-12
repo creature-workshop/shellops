@@ -461,3 +461,24 @@ FIX
   run structs_lint_no_subshell_let "$(@obj)" "$__f"
   assert_success
 }
+
+@test "empty literals: one run over many files names every file's finding" {
+  __one="$(fixture one.sh <<'FIX'
+build() {
+  acc='[]'
+}
+FIX
+)"
+  __two="$(fixture two.sh <<'FIX'
+build() {
+  :
+  seed="{}"
+}
+FIX
+)"
+
+  run structs_lint_no_empty_literals "$(@obj)" "$__one" "$__two"
+  assert_failure
+  assert_output --partial "one.sh:2:"
+  assert_output --partial "two.sh:3:"
+}
