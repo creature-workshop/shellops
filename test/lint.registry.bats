@@ -11,7 +11,7 @@ setup() {
   assert_equal "$(@len "$output")" "$(find "$SHELLOPS_DIR/lib" -name '*.check.op.sh' | wc -l)"
   assert_equal "$(@get "$output" '.[0]')" awk-style
   assert_equal "$(@get "$output" '.[1]')" banner-comment
-  assert_equal "$(@get "$output" '.[-1]')" raw-jq
+  assert_equal "$(@get "$output" '.[-1]')" string-tests
 }
 
 @test "lint_load_checks: a plugin under a root with a space in its path loads and registers" {

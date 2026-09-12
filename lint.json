@@ -10,6 +10,7 @@
   ],
   "added_only": [
     "doc-comment",
-    "raw-jq"
+    "raw-jq",
+    "string-tests"
   ]
 }
