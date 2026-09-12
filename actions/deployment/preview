@@ -4,14 +4,14 @@ set -euo pipefail
 
 import \
   "$SHELLOPS_DIR/lib/deployment/api.sh" \
-  "$SHELLOPS_DIR/lib/forge/api.sh" \
-  "$SHELLOPS_DIR/lib/forge/managed_comment.sh"
+  "$SHELLOPS_DIR/lib/forge/api.sh"
 
 USAGE="$(cat <<EOF
 Deploys the project as a short-lived preview on the selected deployment
-target, and keeps one managed comment on the code review pointing at the
-latest preview URL. A run without a review or a forge token still deploys;
-the comment is extra, never a gate.
+target, and posts a comment on the code review pointing at the preview URL,
+a new one on every run so the latest is always the last thing on the
+thread. A run without a review or a forge token still deploys; the comment
+is extra, never a gate.
 
 Usage: action deployment preview [-h,--help] [project-dir]
 
@@ -41,50 +41,47 @@ main() {
     return 0
   fi
 
-  sync_preview_comment "$__main__url"
+  post_preview_comment "$__main__url"
 }
 
 :<<'DOC'
-Rewrites the review's managed preview comment to point at URL. A pipeline
-without a review or a token skips quietly, so local runs and branch
-pipelines still deploy.
+Posts a comment on the review pointing at URL, marked as the preview's so a
+reader or a tool can tell it from the conversation. A pipeline without a
+review or a token skips quietly, so local runs and branch pipelines still
+deploy.
 
-usage: sync_preview_comment "$url"
+usage: post_preview_comment "$url"
 DOC
-sync_preview_comment() {
-  __sync_preview_comment__review="${FORGE_REVIEW_IID:-}"
-  if ! @defined "$__sync_preview_comment__review"; then
+post_preview_comment() {
+  __post_preview_comment__review="${FORGE_REVIEW_IID:-}"
+  if ! @defined "$__post_preview_comment__review"; then
     log "No code review context; skipping the preview comment."
     return 0
   fi
 
-  __sync_preview_comment__token="${FORGE_PR_TOKEN:-${FORGE_ADMIN_TOKEN:-}}"
-  if ! @defined "$__sync_preview_comment__token"; then
+  __post_preview_comment__token="${FORGE_PR_TOKEN:-${FORGE_ADMIN_TOKEN:-}}"
+  if ! @defined "$__post_preview_comment__token"; then
     log "No forge token; skipping the preview comment."
     return 0
   fi
 
-  __sync_preview_comment__options="$(@obj \
-    '.review_number' "$__sync_preview_comment__review" \
-    '.token' "$__sync_preview_comment__token"
+  __post_preview_comment__options="$(@obj \
+    '.review_number' "$__post_preview_comment__review" \
+    '.token' "$__post_preview_comment__token"
   )"
-  __sync_preview_comment__comments="$(
-    forge_list_review_comments "$__sync_preview_comment__options"
-  )" || return 1
+  __post_preview_comment__text="$(comment_body "$1")"
+  __post_preview_comment__body="$(printf '%s\n%s' "$__preview__MARKER" "$__post_preview_comment__text")"
+  forge_create_review_comment \
+    "$__post_preview_comment__options" \
+    "$__post_preview_comment__body" \
+    > /dev/null || return 1
 
-  forge_sync_managed_comment \
-    "$__sync_preview_comment__options" \
-    "$__sync_preview_comment__comments" \
-    "$__preview__MARKER" \
-    "$(comment_body "$1")" \
-    > /dev/null
-
-  log "Preview comment points at $1"
+  log "Preview comment posted for $1"
 }
 
 :<<'DOC'
-The managed comment's body: the preview URL and the commit it serves,
-read from the checkout itself rather than any CI platform's variable.
+The comment's body: the preview URL and the commit it serves, read from
+the checkout itself rather than any CI platform's variable.
 
 usage: comment_body "$url"
 DOC
@@ -93,7 +90,7 @@ comment_body() {
 
   printf '%s\n\n%s\n' \
     "**Preview deployed:** $1" \
-    "Serving \`${__comment_body__sha:-the latest push}\` — redeployed on every pipeline of this review."
+    "Serving \`${__comment_body__sha:-the latest push}\`."
 }
 
 parse_args() {
