@@ -113,7 +113,7 @@ what is wrong, when the plugin is missing a required role.
 Usage: testing_load_runner <id>
 DOC
 testing_load_runner() {
-  if testing_adapter_registered "$1"; then
+  if @is_true "$(testing_adapter_registered "$1")"; then
     return 0
   fi
 
@@ -127,12 +127,12 @@ testing_load_runner() {
 }
 
 :<<'DOC'
-Returns 0 if an adapter is registered under the given id, 1 otherwise.
+Prints the struct boolean for whether an adapter is registered under <id>.
 
-Usage: testing_adapter_registered "<id>"
+Usage: if @is_true "$(testing_adapter_registered "<id>")"; then ... fi
 DOC
 testing_adapter_registered() {
-  [ "$(@find __testing_adapter__id_eq "$__testing_adapter__REGISTRY" "$1")" != "null" ]
+  @succeeds @defined "$(@find __testing_adapter__id_eq "$__testing_adapter__REGISTRY" "$1")"
 }
 
 :<<'DOC'
@@ -158,7 +158,7 @@ testing_run() {
   __testing_run__config="$2"
   shift 2
 
-  if ! testing_adapter_registered "$__testing_run__id"; then
+  if @is_false "$(testing_adapter_registered "$__testing_run__id")"; then
     error "testing_run: no adapter registered for '$__testing_run__id'"
     return 1
   fi
@@ -179,7 +179,7 @@ coverage.
 Usage: testing_coverage_summary "<id>" "<suite_cfg>"
 DOC
 testing_coverage_summary() {
-  if ! testing_adapter_registered "$1"; then
+  if @is_false "$(testing_adapter_registered "$1")"; then
     error "testing_coverage_summary: no adapter registered for '$1'"
     return 1
   fi

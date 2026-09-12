@@ -81,13 +81,13 @@ forge_selected() {
 }
 
 :<<'DOC'
-Returns 0 if the selected forge equals "$1", 1 otherwise.
+Prints the struct boolean for whether the selected forge is <name>.
 
 Usage:
-  if forge_is gitlab; then ... fi
+  if @is_true "$(forge_is gitlab)"; then ... fi
 DOC
 forge_is() {
-  [ "$(forge_selected)" = "$1" ]
+  @succeeds [ "$(forge_selected)" = "$1" ]
 }
 
 :<<'DOC'

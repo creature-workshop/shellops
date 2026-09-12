@@ -74,8 +74,7 @@ run_args_prefix() {
 }
 
 @test "tarpaulin: registers itself under the 'tarpaulin' id" {
-  run testing_adapter_registered tarpaulin
-  assert_success
+  assert_equal "$(testing_adapter_registered tarpaulin)" true
 }
 
 @test "tarpaulin: defines the coverage_summary role" {

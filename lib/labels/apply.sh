@@ -170,7 +170,7 @@ labels_apply() {
 
   # Cheap manifest check before any network read: a repo with no testing config
   # has nothing to reconcile.
-  if ! has_areas_config; then
+  if @is_false "$(has_areas_config)"; then
     log "labels/apply: no areas config; nothing to reconcile."
     return 0
   fi

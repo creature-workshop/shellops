@@ -117,7 +117,7 @@ __gitlab_api__project_path() {
   # path (group/sub/repo -> group/repo). When the supplied values are just the
   # manifest identity we fall through to the subgroup-correct sources below.
   if @defined "$__gitlab_api__project_path__owner" && @defined "$__gitlab_api__project_path__repo" \
-    && ! __gitlab_api__is_manifest_identity "$__gitlab_api__project_path__owner" "$__gitlab_api__project_path__repo"; then
+    && @is_false "$(__gitlab_api__is_manifest_identity "$__gitlab_api__project_path__owner" "$__gitlab_api__project_path__repo")"; then
     printf '%s/%s\n' "$__gitlab_api__project_path__owner" "$__gitlab_api__project_path__repo"
     return 0
   fi
@@ -144,20 +144,25 @@ __gitlab_api__project_path() {
 }
 
 :<<'DOC'
-True when owner/repo equal the flat manifest identity (manifest org/repo).
+Prints the struct boolean for whether owner/repo equal the flat manifest
+identity (manifest org/repo).
 
 These are the values forge_new_*_options backfill, so this is how
 __gitlab_api__project_path tells a real caller override from a manifest
-backfill. Returns non-zero (not the identity) when the manifest can't be read,
-so explicit owner/repo still wins off-CI / in unit tests without a manifest.
+backfill. Answers false when the manifest can't be read, so explicit owner/repo
+still wins off-CI / in unit tests without a manifest.
 
-Usage: __gitlab_api__is_manifest_identity "$owner" "$repo"
+Usage: if @is_true "$(__gitlab_api__is_manifest_identity "$owner" "$repo")"; then ... fi
 DOC
 __gitlab_api__is_manifest_identity() {
-  __gitlab_api__is_manifest_identity__m_org="$(manifest_get org 2>/dev/null)" || return 1
-  __gitlab_api__is_manifest_identity__m_repo="$(manifest_get repo 2>/dev/null)" || return 1
+  __gitlab_api__is_manifest_identity__m_org="$(manifest_get org 2>/dev/null)" || { @false; return; }
+  __gitlab_api__is_manifest_identity__m_repo="$(manifest_get repo 2>/dev/null)" || { @false; return; }
 
-  [ "$1" = "$__gitlab_api__is_manifest_identity__m_org" ] && [ "$2" = "$__gitlab_api__is_manifest_identity__m_repo" ]
+  if [ "$1" = "$__gitlab_api__is_manifest_identity__m_org" ] && [ "$2" = "$__gitlab_api__is_manifest_identity__m_repo" ]; then
+    @true
+  else
+    @false
+  fi
 }
 
 :<<'DOC'

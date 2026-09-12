@@ -293,7 +293,7 @@ setup() {
 @test "plan_bump: uses manifest version when it is ahead of git" {
   latest_version() { echo "1.0.0"; }
   manifest_get() { echo "1.1.0"; }
-  __bump_api__tag_exists() { return 1; }
+  __bump_api__tag_exists() { @false; }
 
   run plan_bump '{"release_type":"","prerelease_type":"","release":false}'
   assert_success
@@ -303,7 +303,7 @@ setup() {
 @test "plan_bump: auto bumps git latest when manifest is not ahead" {
   latest_version() { echo "1.0.0"; }
   manifest_get() { echo "1.0.0"; }
-  __bump_api__tag_exists() { return 1; }
+  __bump_api__tag_exists() { @false; }
 
   run plan_bump '{"release_type":"","prerelease_type":"","release":false}'
   assert_success
@@ -313,7 +313,7 @@ setup() {
 @test "plan_bump: starts prerelease from requested channel" {
   latest_version() { echo "1.0.0"; }
   manifest_get() { echo "1.0.0"; }
-  __bump_api__tag_exists() { return 1; }
+  __bump_api__tag_exists() { @false; }
 
   run plan_bump '{"release_type":"","prerelease_type":"dev","release":false}'
   assert_success
@@ -669,12 +669,9 @@ tagged_repo() {
 @test "__bump_api__tag_exists: sees a bare tag and a v-prefixed one" {
   tagged_repo "1.0.0" "v1.1.0"
 
-  run __bump_api__tag_exists "1.0.0"
-  assert_success
-  run __bump_api__tag_exists "1.1.0"
-  assert_success
-  run __bump_api__tag_exists "1.2.0"
-  assert_failure
+  assert_equal "$(__bump_api__tag_exists "1.0.0")" true
+  assert_equal "$(__bump_api__tag_exists "1.1.0")" true
+  assert_equal "$(__bump_api__tag_exists "1.2.0")" false
   rm -rf "$TAG_REPO"
 }
 

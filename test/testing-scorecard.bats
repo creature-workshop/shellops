@@ -18,8 +18,8 @@ setup() {
   # shell must not point the report at a metrics directory that has.
   unset TESTING_METRICS_DIR
 
-  testing_adapter_registered shellspec || testing_register_adapter shellspec
-  testing_adapter_registered gotest || testing_register_adapter gotest
+  @is_true "$(testing_adapter_registered shellspec)" || testing_register_adapter shellspec
+  @is_true "$(testing_adapter_registered gotest)" || testing_register_adapter gotest
 }
 
 teardown() {

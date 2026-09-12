@@ -59,13 +59,11 @@ noschema_suite_defaults() { echo '{"runner":"noschema"}'; }
 @test "adapter_registered: true after a successful registration" {
   testing_register_adapter "demo"
 
-  run testing_adapter_registered "demo"
-  assert_success
+  assert_equal "$(testing_adapter_registered "demo")" true
 }
 
 @test "adapter_registered: false for an unknown adapter" {
-  run testing_adapter_registered "nope"
-  assert_failure
+  assert_equal "$(testing_adapter_registered "nope")" false
 }
 
 @test "adapter_ids: empty array when nothing is registered" {

@@ -715,7 +715,7 @@ stub_npm() {
   export SHELL="/bin/bash"
   mkdir -p "$HOME"
 
-  function __shell_rc__is_interactive() { return 0; }
+  function __shell_rc__is_interactive() { @true; }
 
   shell_rc_offer_line \
     "Go to your PATH" \
@@ -732,7 +732,7 @@ stub_npm() {
   export SHELL="/bin/bash"
   mkdir -p "$HOME"
 
-  function __shell_rc__is_interactive() { return 1; }
+  function __shell_rc__is_interactive() { @false; }
 
   run shell_rc_offer_line \
     "Go to your PATH" \
@@ -752,7 +752,7 @@ stub_npm() {
   mkdir -p "$HOME"
   printf '%s\n' 'export PATH="/usr/local/go/bin:$PATH"' > "$HOME/.bashrc"
 
-  function __shell_rc__is_interactive() { return 0; }
+  function __shell_rc__is_interactive() { @true; }
 
   shell_rc_offer_line \
     "Go to your PATH" \

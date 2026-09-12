@@ -457,6 +457,15 @@ setup() {
   assert_equal "$color" "447755"
 }
 
+@test "is_manifest_identity: prints the answer, and false when there is no manifest to read" {
+  manifest_get() { case "$1" in org) echo "kernelle-soft" ;; repo) echo "shellops" ;; esac; }
+  assert_equal "$(__gitlab_api__is_manifest_identity kernelle-soft shellops)" true
+  assert_equal "$(__gitlab_api__is_manifest_identity kernelle-soft other)" false
+
+  manifest_get() { return 1; }
+  assert_equal "$(__gitlab_api__is_manifest_identity kernelle-soft shellops)" false
+}
+
 @test "gitlab_list_labels: manifest-flat owner/repo resolves the subgroup URL on CI" {
   # End-to-end reproduction of the release sync-labels failure: the options
   # carry the backfilled flat identity, but with CI_PROJECT_PATH set the GET

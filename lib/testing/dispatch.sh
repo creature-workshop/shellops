@@ -91,49 +91,51 @@ __testing_dispatch__strip_area_prefix() {
 }
 
 :<<'DOC'
-True (0) when a review's label set carries the testing/full-suite label.
+Prints the struct boolean for whether a review's label set carries the
+testing/full-suite label.
 
   labels  [<label>, ...]  the review's full label set
 
-Usage: testing_labels_force_full "$labels"
+Usage: if @is_true "$(testing_labels_force_full "$labels")"; then ... fi
 DOC
 testing_labels_force_full() {
-  [ "$(@len "$(@intersect "$1" "$(@arr "$__testing_dispatch__FULL_SUITE_LABEL")")")" -gt 0 ]
+  @succeeds [ "$(@len "$(@intersect "$1" "$(@arr "$__testing_dispatch__FULL_SUITE_LABEL")")")" -gt 0 ]
 }
 
 :<<'DOC'
-True (0) when the full suite is forced for the run, bypassing selection: the
-caller passed options carrying force_full, or TESTING_FULL_SUITE is set in the
-environment.
+Prints the struct boolean for whether the full suite is forced for the run,
+bypassing selection: the caller passed options carrying force_full, or
+TESTING_FULL_SUITE is set in the environment.
 
   $1 options ({force_full}, optional)
 DOC
 __testing_dispatch__full_suite_forced() {
   if @defined "${TESTING_FULL_SUITE:-}"; then
-    return 0
+    @true
+    return
   fi
 
-  @is_true "$(@get "${1:-$(@obj)}" '.force_full')"
+  @succeeds @is_true "$(@get "${1:-$(@obj)}" '.force_full')"
 }
 
 :<<'DOC'
-True (0) when an area in a picked area map carries full_suite: true. Such an area
-is depended on more widely than its own paths, so a path-scoped selection would
-under-test it.
+Prints the struct boolean for whether an area in a picked area map carries
+full_suite: true. Such an area is depended on more widely than its own paths,
+so a path-scoped selection would under-test it.
 DOC
 __testing_dispatch__any_full_suite() {
-  [ "$(@len "$(@filter "$(@values "$1")" '.full_suite == true')")" -gt 0 ]
+  @succeeds [ "$(@len "$(@filter "$(@values "$1")" '.full_suite == true')")" -gt 0 ]
 }
 
 :<<'DOC'
-True (0) when the review has mapping drift: an unmapped changed file git did not
-report as added -- an edit, removal, rename, or copy of code the config lost
-track of, whose dependents are unknown.
+Prints the struct boolean for whether the review has mapping drift: an unmapped
+changed file git did not report as added -- an edit, removal, rename, or copy
+of code the config lost track of, whose dependents are unknown.
 
   $1 unmapped files (struct array)   $2 added files (struct array)
 DOC
 __testing_dispatch__has_drift() {
-  [ "$(@len "$(@difference "$1" "$2")")" -gt 0 ]
+  @succeeds [ "$(@len "$(@difference "$1" "$2")")" -gt 0 ]
 }
 
 :<<'DOC'
@@ -295,7 +297,7 @@ testing_plan() {
   __testing_plan__suites="$(testing_effective_suites \
     "$__testing_plan__suites")"
 
-  if __testing_dispatch__full_suite_forced "$__testing_plan__options"; then
+  if @is_true "$(__testing_dispatch__full_suite_forced "$__testing_plan__options")"; then
     __testing_dispatch__decide full_suite forced \
       "$__testing_plan__dispatch" \
       "full suite forced -- running every runner in full." \
@@ -334,9 +336,10 @@ testing_plan() {
   __testing_plan__picked="$(testing_pick_areas \
     "$__testing_plan__areas" "$__testing_plan__names")"
 
-  if __testing_dispatch__has_drift \
+  __testing_plan__drift="$(__testing_dispatch__has_drift \
     "$__testing_plan__unmapped" \
-    "$__testing_plan__added"; then
+    "$__testing_plan__added")"
+  if @is_true "$__testing_plan__drift"; then
     __testing_dispatch__decide full_suite mapping_drift \
       "$__testing_plan__dispatch" \
       "mapping drift -- running the full suite for every runner." \
@@ -345,7 +348,7 @@ testing_plan() {
     return 0
   fi
 
-  if __testing_dispatch__any_full_suite "$__testing_plan__picked"; then
+  if @is_true "$(__testing_dispatch__any_full_suite "$__testing_plan__picked")"; then
     __testing_dispatch__decide full_suite full_suite_area \
       "$__testing_plan__dispatch" \
       "an impacted area is tagged full_suite -- running the full suite for every runner." \
@@ -719,7 +722,7 @@ __testing_dispatch__run_suite_in_full() {
   __testing_dispatch__in_full__collect="${3:-}"
   __testing_dispatch__in_full__runner="$(@get "$2" '.runner' "$1")"
 
-  if ! testing_adapter_registered "$__testing_dispatch__in_full__runner"; then
+  if @is_false "$(testing_adapter_registered "$__testing_dispatch__in_full__runner")"; then
     error "testing/dispatch: suite '$1' needs runner '$__testing_dispatch__in_full__runner', which is not registered."
     return 1
   fi
@@ -906,7 +909,7 @@ __testing_dispatch__run_suite() {
     return 0
   fi
 
-  if ! testing_adapter_registered "$__testing_dispatch__run_suite__runner"; then
+  if @is_false "$(testing_adapter_registered "$__testing_dispatch__run_suite__runner")"; then
     error "testing/dispatch: suite '$__testing_dispatch__run_suite__suite' needs runner '$__testing_dispatch__run_suite__runner', which is not registered."
     return 1
   fi

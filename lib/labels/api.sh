@@ -54,7 +54,7 @@ merged_labels() {
 __labels_api__inject_computed_areas() {
   __labels_api__inject_computed_areas__repo_labels="$1"
 
-  if ! has_areas_config; then
+  if @is_false "$(has_areas_config)"; then
     echo "$__labels_api__inject_computed_areas__repo_labels"
     return
   fi

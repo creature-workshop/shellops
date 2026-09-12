@@ -54,7 +54,7 @@ graphql_request() {
     http_post "$__graphql_request__endpoint" "$__graphql_request__body" "$__graphql_request__http_opts"
   )" || return 1
 
-  if __graphql_api__has_errors "$__graphql_request__result"; then
+  if @is_true "$(__graphql_api__has_errors "$__graphql_request__result")"; then
     __graphql_api__log_errors "$__graphql_request__result" "$__graphql_request__endpoint"
     return 1
   fi
@@ -110,7 +110,7 @@ graphql_paginate() {
 
 __graphql_api__has_errors() {
   __graphql_api__has_errors__errors="$(@get "$1" '.errors' "$(@arr)")"
-  [ "$(@len "$__graphql_api__has_errors__errors")" -gt 0 ]
+  @succeeds [ "$(@len "$__graphql_api__has_errors__errors")" -gt 0 ]
 }
 
 __graphql_api__log_errors() {

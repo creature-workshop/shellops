@@ -320,12 +320,13 @@ __cargo__read_workspace_package_version() {
 }
 
 : <<'DOC'
-Returns 0 if dep_name appears as a key under any [*dependencies*] section.
+Prints the struct boolean for whether <dep_name> appears as a key under any
+[*dependencies*] section of <cargo_toml>.
 
-  cargo_has_dep "Cargo.toml" "serde"
+  if @is_true "$(cargo_has_dep "Cargo.toml" "serde")"; then ... fi
 DOC
 cargo_has_dep() {
-  awk -f "$SHELLOPS_DIR/lib/cargo/has_dep.awk" -v dep="$2" "$1"
+  @succeeds awk -f "$SHELLOPS_DIR/lib/cargo/has_dep.awk" -v dep="$2" "$1"
 }
 
 : <<'DOC'
@@ -506,7 +507,7 @@ __cargo__sync_dep_version_in_file() {
   __cargo__sync_dep_file__version="$3"
 
   [ ! -f "$__cargo__sync_dep_file__cargo_toml" ] && return
-  cargo_has_dep "$__cargo__sync_dep_file__cargo_toml" "$__cargo__sync_dep_file__dep_name" || return 0
+  @is_true "$(cargo_has_dep "$__cargo__sync_dep_file__cargo_toml" "$__cargo__sync_dep_file__dep_name")" || return 0
   cargo_set_dep_version "$__cargo__sync_dep_file__cargo_toml" "$__cargo__sync_dep_file__dep_name" "$__cargo__sync_dep_file__version"
 }
 
@@ -773,7 +774,7 @@ __cargo__classify_member() {
   __cargo__classify__version="$2"
   __cargo__classify__pkg="$(@unwrap "$__cargo__classify__element")"
 
-  if __cargo__is_already_published "$__cargo__classify__pkg" "$__cargo__classify__version" "$__CARGO_PUBLISH_REGISTRY"; then
+  if @is_true "$(__cargo__is_already_published "$__cargo__classify__pkg" "$__cargo__classify__version" "$__CARGO_PUBLISH_REGISTRY")"; then
     log "  $__cargo__classify__pkg@$__cargo__classify__version already published, excluding"
     __CARGO_PUBLISH_EXCLUDE_ARGS="${__CARGO_PUBLISH_EXCLUDE_ARGS} --exclude ${__cargo__classify__pkg}"
   else
@@ -804,13 +805,15 @@ __cargo__run_workspace_publish() {
     ${__CARGO_PUBLISH_MANIFEST:+--manifest-path "$__CARGO_PUBLISH_MANIFEST"}
 }
 
-# Idempotency probe: returns 0 if `name@version` already shows up in the
-# registry's search index. Used to build `--exclude` flags for workspace
-# publish retries after a partial failure. NOT suitable as a post-publish
-# availability check against crates.io — its search index lags the sparse
-# index that `cargo publish` waits on. For idempotency on retries, `cargo
-# search`'s eventual consistency is fine: by the time a human re-runs the
-# publish workflow, the search index has caught up.
+: <<'DOC'
+Idempotency probe: prints the struct boolean for whether `name@version` already
+shows up in the registry's search index. Used to build `--exclude` flags for
+workspace publish retries after a partial failure. NOT suitable as a
+post-publish availability check against crates.io -- its search index lags the
+sparse index that `cargo publish` waits on. For idempotency on retries, `cargo
+search`'s eventual consistency is fine: by the time a human re-runs the publish
+workflow, the search index has caught up.
+DOC
 __cargo__is_already_published() {
   __cargo__is_pub__name="$1"
   __cargo__is_pub__version="$2"
@@ -822,5 +825,6 @@ __cargo__is_already_published() {
     __cargo__is_pub__search_output="$(cargo search "$__cargo__is_pub__name" 2>/dev/null || true)"
   fi
 
-  printf '%s\n' "$__cargo__is_pub__search_output" | grep -q "^${__cargo__is_pub__name}[[:space:]]*=[[:space:]]*\"${__cargo__is_pub__version}\""
+  printf '%s\n' "$__cargo__is_pub__search_output" \
+    | @succeeds grep -q "^${__cargo__is_pub__name}[[:space:]]*=[[:space:]]*\"${__cargo__is_pub__version}\""
 }

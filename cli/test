@@ -102,7 +102,7 @@ DOC
 cmd_context() {
   # Without a testing config there are no area/* labels to resolve, so skip the
   # forge read and hand the dispatcher an empty area set.
-  if ! has_areas_config; then
+  if @is_false "$(has_areas_config)"; then
     testing_run_impacted "$(@arr)"
     return
   fi
@@ -220,7 +220,7 @@ The plan for the current context, rendered: the review's area/* labels when one
 is in scope, the full-suite fallback otherwise.
 DOC
 plan_for_context() {
-  if ! has_areas_config; then
+  if @is_false "$(has_areas_config)"; then
     __plan_for_context__plan="$(testing_plan "$(@arr)")" || return 1
     render_plan "$__plan_for_context__plan" "$(@arr)"
     return
@@ -247,7 +247,7 @@ review carries the testing/full-suite label, empty otherwise.
   $1 labels (struct array)
 DOC
 options_from_labels() {
-  if testing_labels_force_full "$1"; then
+  if @is_true "$(testing_labels_force_full "$1")"; then
     log "ops test: testing/full-suite label present -- forcing the full suite."
     @obj '.force_full' "$(@true)"
     return 0
@@ -263,7 +263,7 @@ mapped, and when the repo has no testing config.
   $1 paths (struct array)
 DOC
 names_for_paths() {
-  if ! has_areas_config; then
+  if @is_false "$(has_areas_config)"; then
     @arr
     return 0
   fi

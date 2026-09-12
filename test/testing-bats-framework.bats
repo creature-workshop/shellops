@@ -39,8 +39,7 @@ write_fixture() {
 }
 
 @test "register: the bats adapter self-registers on import" {
-  run testing_adapter_registered "bats"
-  assert_success
+  assert_equal "$(testing_adapter_registered "bats")" true
 }
 
 @test "register: bats appears among the registered adapter ids" {

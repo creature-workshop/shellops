@@ -184,8 +184,7 @@ nextest_run_args() {
 }
 
 @test "llvm_cov: registers itself under the 'llvm_cov' id" {
-  run testing_adapter_registered llvm_cov
-  assert_success
+  assert_equal "$(testing_adapter_registered llvm_cov)" true
 }
 
 @test "llvm_cov: defines the coverage_summary role" {

@@ -110,13 +110,13 @@ __areas_api__sibling_testmap() {
 }
 
 :<<'DOC'
-Returns true (0) if the repo declares a testing config (inline, a testmap path,
-or a sibling testmap file).
+Prints the struct boolean for whether the repo declares a testing config
+(inline, a testmap path, or a sibling testmap file).
 
-Usage: has_areas_config
+Usage: if @is_true "$(has_areas_config)"; then ... fi
 DOC
 has_areas_config() {
-  @defined "$(load_areas_config)"
+  @succeeds @defined "$(load_areas_config)"
 }
 
 :<<'DOC'
