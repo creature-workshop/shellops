@@ -7,15 +7,21 @@
 # failure, not a flake. A passing testcase is self-closing and never reaches
 # the flaky rule.
 
+function classname_of(line) {
+  sub(/.*classname="/, "", line)
+  sub(/".*/, "", line)
+  return line
+}
+
+function name_of(line) {
+  sub(/.*<testcase/, "", line)
+  sub(/.*[ \t]name="/, "", line)
+  sub(/".*/, "", line)
+  return line
+}
+
 /<testcase / {
-  current = $0
-  sub(/.*classname="/, "", current)
-  sub(/".*/, "", current)
-  name = $0
-  sub(/.*<testcase/, "", name)
-  sub(/.*[ \t]name="/, "", name)
-  sub(/".*/, "", name)
-  current = current "::" name
+  current = classname_of($0) "::" name_of($0)
 }
 
 /<flakyFailure[ >]/ {
