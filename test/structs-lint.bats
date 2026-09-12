@@ -390,3 +390,74 @@ FIX
   assert_output ""
 }
 
+# shellcheck disable=SC2016  # the literal $(...) is the finding under test
+@test "let in subshell: flags @let inside a command substitution" {
+  __f="$(fixture let_subst.sh <<'FIX'
+read_title() {
+  title="$(@let "$1" __read_title__ title)"
+  printf '%s' "$title"
+}
+FIX
+)"
+
+  run structs_lint_no_subshell_let "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial 'title="$(@let "$1" __read_title__ title)"'
+  assert_output --partial "must not run in a subshell"
+}
+
+@test "let in subshell: flags @unlet on the right of a pipe" {
+  __f="$(fixture let_pipe.sh <<'FIX'
+release() {
+  printf '' | @unlet __release__ a b
+}
+FIX
+)"
+
+  run structs_lint_no_subshell_let "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial "| @unlet __release__ a b"
+}
+
+@test "let in subshell: accepts the statement form" {
+  __f="$(fixture let_statement.sh <<'FIX'
+read_title() {
+  @let "$1" __read_title__ title state
+  printf '%s %s' "$__read_title__title" "$__read_title__state"
+  @unlet __read_title__ title state
+}
+FIX
+)"
+
+  run structs_lint_no_subshell_let "$(@obj)" "$__f"
+  assert_success
+  assert_output ""
+}
+
+@test "let in subshell: accepts a substitution that only reads a bound variable" {
+  __f="$(fixture let_reads.sh <<'FIX'
+read_title() {
+  @let "$1" __read_title__ title
+  upper="$(printf '%s' "$__read_title__title" | tr a-z A-Z)"
+  printf '%s' "$upper"
+}
+FIX
+)"
+
+  run structs_lint_no_subshell_let "$(@obj)" "$__f"
+  assert_success
+}
+
+@test "let in subshell: honours the allow marker" {
+  __f="$(fixture let_allowed.sh <<'FIX'
+probe() {
+  # structs-lint: allow -- the subshell is the point: probing that @let refuses
+  out="$(@let "$1" 1x a 2>&1)"
+  printf '%s' "$out"
+}
+FIX
+)"
+
+  run structs_lint_no_subshell_let "$(@obj)" "$__f"
+  assert_success
+}

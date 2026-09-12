@@ -286,6 +286,18 @@ differential() {
   differential compact raw '@compact "$(printf "{\n  \"a\": 1\n}")"' '{"a":1}'
 }
 
+@test "let: binds text, compact JSON and the empty string the same on both backends" {
+  differential let raw \
+    '@let "{\"a\":\"x y\",\"b\":{\"c\":[1,2]},\"n\":7}" __t__ a b n z; printf "%s|%s|%s|%s" "$__t__a" "$__t__b" "$__t__n" "$__t__z"' \
+    'x y|{"c":[1,2]}|7|'
+}
+
+@test "let: a quote in a value binds as written on both backends" {
+  differential let raw \
+    '@let "$(@obj ".v" "it'"'"'s")" __t__ v; printf "%s" "$__t__v"' \
+    "it's"
+}
+
 @test "unwrap: a string decodes to raw text" {
   differential unwrap raw '@unwrap "\"text\""' 'text'
 }

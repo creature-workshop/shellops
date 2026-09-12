@@ -342,6 +342,116 @@ DOC
 }
 
 :<<'DOC'
+Fails, naming the caller and the offender, when <word> is not a shell name
+made of letters, digits and underscores. A key that is not one has no
+variable to bind; read it with @get.
+
+Usage: __structs__require_name "@let" "$key" || return 1
+DOC
+__structs__require_name() {
+  case "$2" in
+    '' | *[!A-Za-z0-9_]*)
+      fatal "$1: '$2' is not a shell name; read it with @get"
+      return 1
+      ;;
+  esac
+}
+
+:<<'DOC'
+Fails, naming the caller and the offender, when <word> cannot begin a shell
+variable name: a letter or underscore, then letters, digits and underscores.
+
+Usage: __structs__require_prefix "@let" "$prefix" || return 1
+DOC
+__structs__require_prefix() {
+  case "$2" in
+    '' | [0-9]* | *[!A-Za-z0-9_]*)
+      fatal "$1: '$2' cannot begin a variable name"
+      return 1
+      ;;
+  esac
+}
+
+:<<'DOC'
+Binds fields of a struct to shell variables in one backend call, in the
+caller's shell: after it, <prefix><key> holds each key's value. A string
+binds as its text, an object or array as compact JSON ready for another
+verb, a number or boolean as its text, and an absent or null field as the
+empty string, which is what @get prints for null. A quote, a newline or a
+dollar sign in a value binds as written.
+
+The prefix is the caller's __fn__ so the bindings are namespaced like every
+other local; @unlet releases them for the caller's last line. A key must be
+a shell name and the prefix must be able to begin one; anything else is
+refused by name, and a field with such a key is read with @get. Call it
+as a statement, never inside $(...), or the bindings die with the subshell.
+
+Usage:
+  @let "$struct" <prefix> <key>...
+
+  @let "$mr" __hygiene__ title state
+  # __hygiene__title and __hygiene__state are set
+DOC
+@let() {
+  __structs__let__json="$1"
+  __structs__let__prefix="$2"
+  shift 2
+
+  __structs__require_prefix "@let" "$__structs__let__prefix" || return 1
+  for __structs__let__key in "$@"; do
+    __structs__require_name "@let" "$__structs__let__key" || return 1
+  done
+
+  __structs__let__assignments="$(
+    "__structs_${__structs__BACKEND}__let" "$__structs__let__json" "$__structs__let__prefix" "$@"
+  )" || return 1
+  eval "$__structs__let__assignments"
+}
+
+:<<'DOC'
+The jq half of @let: one jq binds every key. Called directly rather than
+through __structs__filter because --args has to come last, after the
+program file, for the keys to reach it as positional arguments.
+DOC
+__structs_jq__let() {
+  __structs_jq__let__json="$1"
+  __structs_jq__let__prefix="$2"
+  shift 2
+
+  printf '%s\n' "$__structs_jq__let__json" \
+    | jq \
+      -L "$__structs__JQLIB" \
+      -r \
+      --arg prefix "$__structs_jq__let__prefix" \
+      -f "$__structs__DIR/let.jq" \
+      --args "$@"
+}
+
+:<<'DOC'
+Releases what @let bound: unsets <prefix><key> for every key, in the
+caller's shell, as the pair to its @let.
+
+Usage:
+  @unlet <prefix> <key>...
+
+  @unlet __hygiene__ title state
+DOC
+@unlet() {
+  __structs__unlet__prefix="$1"
+  shift
+
+  __structs__require_prefix "@unlet" "$__structs__unlet__prefix" || return 1
+  __structs__unlet__names=""
+  for __structs__unlet__key in "$@"; do
+    __structs__require_name "@unlet" "$__structs__unlet__key" || return 1
+    __structs__unlet__names="$__structs__unlet__names $__structs__unlet__prefix$__structs__unlet__key"
+  done
+
+  # shellcheck disable=SC2086  # the names are one word each; splitting is the list
+  unset $__structs__unlet__names
+}
+
+:<<'DOC'
 Decodes a single struct value to raw shell text. Strings are emitted verbatim
 (unquoted); by default structured values pretty-print like `jq -r '.'`.
 

@@ -3110,3 +3110,67 @@ SCHEMA
   assert_output --partial "fail.jq"
   assert_output --partial "produced no result"
 }
+
+@test "@let: binds one field to the prefixed name in the caller's shell" {
+  @let '{"title":"Fix it"}' __t__ title
+  assert_equal "$__t__title" "Fix it"
+}
+
+@test "@let: binds several fields at once" {
+  @let '{"title":"T","state":"opened","author":"blizz"}' __t__ title state author
+  assert_equal "$__t__title" T
+  assert_equal "$__t__state" opened
+  assert_equal "$__t__author" blizz
+}
+
+@test "@let: a missing or null field binds the empty string" {
+  @let '{"a":null}' __t__ a b
+  assert_equal "$__t__a" ""
+  assert_equal "$__t__b" ""
+}
+
+# shellcheck disable=SC2016  # the literal $HOME is the point: it must not expand
+@test "@let: a value with every shell-special character binds as written" {
+  json="$(@obj '.v' "$(printf 'it'"'"'s $HOME `x` "q" \\ *\nline2')")"
+  @let "$json" __t__ v
+  assert_equal "$__t__v" "$(printf 'it'"'"'s $HOME `x` "q" \\ *\nline2')"
+}
+
+@test "@let: a nested object binds as compact JSON a verb can read" {
+  @let '{"o":{"a":1,"b":[1,2]}}' __t__ o
+  assert_equal "$(@get "$__t__o" '.b[1]')" 2
+  assert_equal "$__t__o" '{"a":1,"b":[1,2]}'
+}
+
+@test "@let: numbers and booleans bind as their text" {
+  @let '{"n":42,"f":false,"t":true}' __t__ n f t
+  assert_equal "$__t__n" 42
+  assert_equal "$__t__f" false
+  assert_equal "$__t__t" true
+}
+
+@test "@let: prints nothing, so a caller has nothing to eval" {
+  run @let '{"a":1}' __t__ a
+  assert_success
+  assert_output ""
+}
+
+@test "@let: refuses a key that is not a shell name" {
+  run @let '{"a-b":1}' __t__ a-b
+  assert_failure
+  assert_output --partial "@let: 'a-b' is not a shell name"
+}
+
+@test "@let: refuses a prefix that cannot begin a variable name" {
+  run @let '{"a":1}' 1x a
+  assert_failure
+  assert_output --partial "@let: '1x' cannot begin a variable name"
+}
+
+@test "@let / @unlet: the pair leaves the variables unset" {
+  @let '{"a":"x","b":"y"}' __t__ a b
+  assert_equal "$__t__a" x
+  @unlet __t__ a b
+  [ -z "${__t__a+set}" ]
+  [ -z "${__t__b+set}" ]
+}
