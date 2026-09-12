@@ -144,3 +144,50 @@ EOF
   assert_line --index 0 "Would-be escape: test/a.bats (+2 more) on !42"
   assert_line --index 1 "Would-be escape: test/a.bats on !42"
 }
+
+# Runs main with the forge and Linear stubbed: the teams list carries one
+# team keyed as the manifest's linear-team, and issue creation prints the
+# team id, title and body it was handed on stderr so a test can read what
+# was filed.
+run_main_with_stubbed_forge_and_linear() {
+  run env \
+    SHELLOPS_DIR="$SHELLOPS_DIR" \
+    TESTING_METRICS_DIR="$TESTING_METRICS_DIR" \
+    TEST_TMP="$TEST_TMP" \
+    bash -uo pipefail <<'EOF'
+export PROJ="$SHELLOPS_DIR"
+unset FORGE_REVIEW_IID CI_MERGE_REQUEST_IID
+source "$SHELLOPS_DIR/actions/testing/record-escapes" > /dev/null 2>&1
+forge_list_review_comments() { @arr; }
+forge_sync_managed_comment() { printf '7\n'; }
+linear_list_teams() { printf '%s\n' '[{"id":"team-ops","key":"OPS","name":"Operations"}]'; }
+linear_create_issue() {
+  printf 'FILED team=%s\nFILED title=%s\nFILED body=%s\n' "$1" "$2" "$3" >&2
+  printf '%s\n' '{"id":"issue-1","identifier":"OPS-999"}'
+}
+cd "$TEST_TMP"
+export FORGE_REVIEW_IID=42 FORGE_PR_TOKEN=tok LINEAR_API_KEY=key
+main
+EOF
+}
+
+write_escaping_report() {
+  mkdir -p "$TEST_TMP/.ops/cache/test-reports/unit"
+  cat > "$TEST_TMP/.ops/cache/test-reports/unit/bats.xml" <<'XML'
+<testsuites><testsuite name="test/b.bats"><testcase classname="test/b.bats" name="fails"><failure type="failure">boom</failure></testcase></testsuite></testsuites>
+XML
+}
+
+@test "record-escapes: a recorded escape files the mapping-bug ticket on the manifest's team" {
+  write_record
+  write_escaping_report
+  run_main_with_stubbed_forge_and_linear
+  assert_success
+  assert_output --partial "FILED team=team-ops"
+  assert_output --partial "FILED title=Would-be escape: test/b.bats on !42"
+  assert_output --partial "FILED body=The full suite failed on tests review !42's narrowed selection would not have run:"
+  assert_output --partial "- \`test/b.bats\`"
+  assert_output --partial "Selection context: areas lib.structs, reason \`impacted_areas\`, pipeline 9, commit abc."
+  assert_output --partial "Filed OPS-999 for the mapping bug."
+  refute_output --partial "not found; escape comment posted, no ticket filed"
+}

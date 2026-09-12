@@ -209,10 +209,7 @@ The id of the Linear team KEY names, or nothing when no team matches.
 DOC
 team_id() {
   __team_id__teams="$(linear_list_teams "$2")" || return 0
-  __team_id__match="$(@find team_has_key \
-    "$(@get "$__team_id__teams" '.teams.nodes' "$(@arr)")" \
-    "$1"
-  )"
+  __team_id__match="$(@find team_has_key "$__team_id__teams" "$1")"
   if ! @defined "$__team_id__match"; then
     return 0
   fi
