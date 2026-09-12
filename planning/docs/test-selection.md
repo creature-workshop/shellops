@@ -259,6 +259,10 @@ green. The invariants close that hole and its neighbors.
 5. **Inert paths are mapped, not unmapped.** `planning/`, top-level docs,
    and similar no-code paths get explicit areas with no tests, so a docs
    change neither triggers the drift fallback nor runs tests.
+6. **An untested code area never passes silently.** An impacted area that is
+   neither declared inert nor attached to any test widens the run to the
+   full suite. Selecting nothing is right only for a no-code area that says
+   so; for code with no tests it would prove nothing.
 
 Activation is split so labeling can run without gating: the presence of a
 `testing` block opts a repo into labeling; a separate `testing.dispatch` boolean

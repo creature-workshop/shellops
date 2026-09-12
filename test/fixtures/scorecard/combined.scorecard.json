@@ -9,7 +9,8 @@
       "tests": {
         "unit": 2
       },
-      "total": 2
+      "total": 2,
+      "inert": false
     },
     {
       "full_suite": false,
@@ -18,7 +19,8 @@
         "spec"
       ],
       "tests": {},
-      "total": 0
+      "total": 0,
+      "inert": true
     },
     {
       "full_suite": false,
@@ -27,7 +29,8 @@
         "src/lexer"
       ],
       "tests": {},
-      "total": 0
+      "total": 0,
+      "inert": true
     },
     {
       "full_suite": false,
@@ -36,7 +39,8 @@
         "manifest.json"
       ],
       "tests": {},
-      "total": 0
+      "total": 0,
+      "inert": true
     }
   ],
   "configured": true,
@@ -66,7 +70,8 @@
       "top_level": {
         "README.md": 1
       }
-    }
+    },
+    "untested_areas": []
   },
   "summary": {
     "areas": 4,
@@ -74,6 +79,7 @@
     "missing_paths": 1,
     "orphan_tests": 1,
     "ready": false,
-    "unmapped_files": 1
+    "unmapped_files": 1,
+    "untested_areas": 0
   }
 }

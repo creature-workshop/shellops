@@ -125,6 +125,7 @@
             "area_new_without_new_files",
             "net_new",
             "impacted_areas",
+            "untested_area",
             "no_impacted_tests"
           ],
           "description": "The decision that produced the mode. Every widening reason is its own value, so a run that could have been narrow but was not is attributable rather than merely counted."

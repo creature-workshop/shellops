@@ -642,3 +642,18 @@ testing_glob_files_by_area() {
     --argjson globs "$2" \
     --argjson excludes "$3"
 }
+
+:<<'DOC'
+The names of the areas in an attached map that are neither declared inert nor
+attached to any test, sorted. Selection has nothing to run for such an area,
+and nothing to run proves nothing: it is a gap in the mapping, not a no-code
+declaration.
+
+  testing_untested_areas '{"docs":{"tests":{},"inert":true},"builtins":{"tests":{},"inert":false}}'
+  -> ["builtins"]
+
+  $1 attached areas (from testing_attach_tests)
+DOC
+testing_untested_areas() {
+  @jq "$(__testing_resolver__filter untested_areas)" "$1"
+}

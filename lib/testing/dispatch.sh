@@ -425,28 +425,42 @@ __testing_dispatch__plan_net_new() {
 }
 
 :<<'DOC'
-Prints the plan for the impacted areas' tests; a clean no-op plan when no test
-files resolve, and a failure when the resolver could not answer at all.
+Prints the plan for the impacted areas' tests: the full suite when any impacted
+area is code no test speaks for, a clean no-op plan when the areas are all
+declared inert, and a failure when the resolver could not answer at all.
 
-Those two are not the same outcome. "No tests select for these areas" is a
-plan, and running nothing satisfies it. A resolver that fell over selected
-nothing because it never got as far as looking, and running nothing there
-reports a pass for tests that were never chosen.
+Those are not the same outcome. "No tests select for these areas" is a plan
+only when every area says it has none to select: running nothing for a docs
+change satisfies it. An area that is neither inert nor attached to any test
+is a gap in the mapping, and running nothing for it would prove nothing, so
+the run widens instead. A resolver that fell over selected nothing because it
+never got as far as looking, and running nothing there reports a pass for
+tests that were never chosen.
 
   $1 picked areas   $2 effective suites   $3 area names   $4 dispatch
 DOC
 __testing_dispatch__plan_scoped() {
   log "testing/dispatch: deriving test files for the impacted areas..."
-  __testing_dispatch__scoped__selected="$(__testing_dispatch__resolve_selected "$1" "$2" "$3")"
+  __testing_dispatch__scoped__attached="$(testing_attach_tests "$1" "$2")"
 
   # Emptiness checked apart from validity: jq 1.6's -e exits 0 on empty
   # input where 1.8 does not, and this guard cannot ride that difference.
-  if [ -z "$__testing_dispatch__scoped__selected" ] \
-    || ! @is_valid "$__testing_dispatch__scoped__selected"; then
+  if [ -z "$__testing_dispatch__scoped__attached" ] \
+    || ! @is_valid "$__testing_dispatch__scoped__attached"; then
     fatal "testing/dispatch: resolving tests for areas $3 produced no selection. This run will be treated as failed to protect from running nothing and passing silently."
     return 1
   fi
 
+  __testing_dispatch__scoped__untested="$(testing_untested_areas "$__testing_dispatch__scoped__attached")"
+  if ! @empty "$__testing_dispatch__scoped__untested"; then
+    __testing_dispatch__decide full_suite untested_area "$4" \
+      "untested area(s) $(@join "$__testing_dispatch__scoped__untested" ", ") -- code no test speaks for; running the full suite for every runner." \
+      full_suites \
+      "$2"
+    return 0
+  fi
+
+  __testing_dispatch__scoped__selected="$(testing_tests_for_areas "$__testing_dispatch__scoped__attached" "$3")"
   if [ "$(@len "$(@keys "$__testing_dispatch__scoped__selected")")" -eq 0 ]; then
     __testing_dispatch__decide none no_impacted_tests "$4" \
       "no impacted tests for areas $3; nothing to run." \

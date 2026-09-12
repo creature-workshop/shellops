@@ -76,6 +76,7 @@ __scorecard_summary__mapping() {
   printf -- '- missing area paths: %s\n' "$(@get "$1" '.missing_paths')"
   printf -- '- dead test entries: %s\n' "$(@get "$1" '.dead_tests')"
   printf -- '- orphan tests: %s\n' "$(@get "$1" '.orphan_tests')"
+  printf -- '- untested areas: %s\n' "$(@get "$1" '.untested_areas' 0)"
 }
 
 :<<'DOC'

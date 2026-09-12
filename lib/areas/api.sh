@@ -167,7 +167,8 @@ gate), flattens the tree to a flat map keyed by dotted area name, and resolves
 inheritance. A string-shorthand area (a child written as its source string,
 "name": "path") is expanded to {source: "path"} before flattening. Each emitted
 area carries: paths (a one-element list of its source,
-or empty for a virtual area), tests (suite-keyed test globs), full_suite (a
+or empty for a virtual area), tests (suite-keyed test globs), inert (true when
+the area, or the nearest ancestor that declares tests, declares none), full_suite (a
 bool), and coverage (min and mode, present only when an effective gate exists).
 
 args:

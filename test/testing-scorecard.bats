@@ -1,4 +1,6 @@
 #!/usr/bin/env bats
+# Every project helper and a few cases set $PROJ inside a bats subshell:
+# shellcheck disable=SC2030,SC2031
 
 # Most cases are golden-file fixtures under test/fixtures/scorecard/: a
 # <name>.manifest.json, a <name>.files listing the tree to materialize, and a
@@ -247,4 +249,31 @@ make_untracked_specs_proj() {
   run "$SHELLOPS_DIR/cli/test" scorecard --json
   [ "$status" -eq 0 ]
   [ "$(jq -r '.gaps.unmapped.files | index("test/covered.bats")' <<<"$output")" = "null" ]
+}
+
+# A mapping with every path covered, one area tested and one area that is code
+# with no test and no inert declaration.
+make_untested_area_proj() {
+  TEST_PROJ="$(mktemp -d)"
+  export PROJ="$TEST_PROJ"
+  mkdir -p "$TEST_PROJ/lib" "$TEST_PROJ/builtins" "$TEST_PROJ/docs" "$TEST_PROJ/spec"
+  touch "$TEST_PROJ/lib/covered.sh" "$TEST_PROJ/builtins/int.op.sh" "$TEST_PROJ/docs/a.md" "$TEST_PROJ/spec/covered_spec.sh"
+  echo '{ "testing": { "suites": { "unit": { "runner": "shellspec", "root": "spec", "glob": "*_spec.sh" } }, "areas": { "lib": { "source": "lib", "tests": { "unit": ["spec/covered_spec.sh"] } }, "builtins": { "source": "builtins" }, "docs": { "source": "docs", "tests": {} }, "manifest": { "source": "manifest.json", "tests": {} } } } }' > "$TEST_PROJ/manifest.json"
+}
+
+@test "an untested code area is reported as a gap and tagged, an inert one is tagged inert, and the verdict stays advisory" {
+  make_untested_area_proj
+  scorecard="$(testing_scorecard)"
+
+  assert_equal "$(jq -c '.gaps.untested_areas' <<< "$scorecard")" '["builtins"]'
+  assert_equal "$(jq -c '.summary.untested_areas' <<< "$scorecard")" '1'
+  assert_equal "$(jq -c '.summary.ready' <<< "$scorecard")" 'true'
+  assert_equal "$(jq -c '[.areas[] | {name, inert}]' <<< "$scorecard")" '[{"name":"lib","inert":false},{"name":"builtins","inert":false},{"name":"docs","inert":true},{"name":"manifest","inert":true}]'
+
+  run testing_scorecard_render "$scorecard"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"  builtins  tests: none [untested]"* ]]
+  [[ "$output" == *"  docs  tests: none [inert]"* ]]
+  [[ "$output" == *"untested areas (1): builtins"* ]]
+  [[ "$output" == *"ready: yes"* ]]
 }
