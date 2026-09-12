@@ -53,8 +53,7 @@ PLUGIN
   assert_success
 
   testing_load_runners "$TEST_TMP/frameworks"
-  run testing_adapter_registered zzz
-  assert_success
+  assert_equal "$(testing_adapter_registered zzz)" true
   run zzz_run_selected '{}' a b
   assert_output "selected: {} a b"
 }
