@@ -1503,6 +1503,19 @@ DOC
 }
 
 :<<'DOC'
+Returns true (0) if a struct holds nothing: an empty array, an empty object,
+an empty string, or null. Reads as a sentence at the call site, where the
+length compared with 0 does not:
+
+  if @empty "$packages"; then
+
+Usage: @empty "$struct"
+DOC
+@empty() {
+  ! @defined "$1" || [ "$(@len "$1")" -eq 0 ]
+}
+
+:<<'DOC'
 Returns the length of a struct array, object (key count), or string.
 
 Usage: @len "$struct"

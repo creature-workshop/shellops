@@ -36,7 +36,7 @@ args:
 DOC
 __nextest__workspace_root() {
   __nextest__workspace_root__manifest="$(__cargo__manifest_path "$1")"
-  if [ -n "$__nextest__workspace_root__manifest" ]; then
+  if @defined "$__nextest__workspace_root__manifest"; then
     dirname "$__nextest__workspace_root__manifest"
     return 0
   fi
@@ -136,7 +136,7 @@ DOC
     shift
     __nextest_run_selected__packages="$(__cargo__selected_packages "$__nextest_run_selected__cfg" "$@")" || return 1
 
-    if [ "$(@len "$__nextest_run_selected__packages")" -eq 0 ]; then
+    if @empty "$__nextest_run_selected__packages"; then
       __nextest__run "$__nextest_run_selected__cfg"
       return
     fi

@@ -483,6 +483,35 @@ setup() {
   assert_success
 }
 
+@test "@empty: an empty array is empty" {
+  run @empty '[]'
+  assert_success
+}
+
+@test "@empty: an empty object is empty" {
+  run @empty '{}'
+  assert_success
+}
+
+@test "@empty: an empty string and null are empty" {
+  run @empty '""'
+  assert_success
+  run @empty ''
+  assert_success
+  run @empty 'null'
+  assert_success
+}
+
+@test "@empty: an array with an element is not empty" {
+  run @empty '[1]'
+  assert_failure
+}
+
+@test "@empty: an object with a key is not empty" {
+  run @empty '{"a":1}'
+  assert_failure
+}
+
 @test "@len: array length" {
   run @len '[1,2,3]'
   assert_output "3"
