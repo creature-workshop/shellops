@@ -350,6 +350,18 @@ differential() {
     '[2,1]'
 }
 
+@test "map: a callback's bare string joins as a string" {
+  differential map value \
+    '__tag() { printf "%s here\n" "$(@unwrap "$1")"; }; @map __tag "[\"ab\",\"c\"]"' \
+    '["ab here","c here"]'
+}
+
+@test "map: an empty array maps to the empty array" {
+  differential map value \
+    '__len_of() { @len "$1"; }; @map __len_of "[]"' \
+    '[]'
+}
+
 @test "foreach: visits each element in order" {
   differential foreach raw \
     '__say() { @unwrap "$1"; }; @foreach __say "[\"a\",\"b\"]"' \

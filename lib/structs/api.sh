@@ -210,6 +210,37 @@ __structs_jq__each() {
 }
 
 :<<'DOC'
+The byte that precedes every value handed to __structs__collect: RS, the
+separator RFC 7464 puts between JSON texts. No callback prints one, so a
+value with newlines inside it stays one value. Set once per process: this
+file is sourced more than once, and the printf behind it is a fork.
+DOC
+: "${__structs__RS:=$(printf '\036')}"
+
+:<<'DOC'
+Builds a struct array from a run of values, each preceded by __structs__RS,
+on whichever backend is live. A value that is one whole JSON text joins the
+array as that value and any other joins as a string -- the reading @push
+gives its arguments -- so an iteration verb gathers every callback result
+first and pays for one backend call instead of one per element. An empty
+run is the empty array.
+
+  __structs__collect "$(printf '\036x\036{"a":1}')"  ->  ["x",{"a":1}]
+
+Usage: __structs__collect "$run"
+DOC
+__structs__collect() {
+  "__structs_${__structs__BACKEND}__collect" "$@"
+}
+
+:<<'DOC'
+The jq half of __structs__collect.
+DOC
+__structs_jq__collect() {
+  printf '%s\n' "$1" | __structs__filter collect.jq -Rsc
+}
+
+:<<'DOC'
 Invokes an iteration callback on one element.
 
 Verbs whose callbacks run in the caller's shell route every invocation through
@@ -794,16 +825,16 @@ DOC
   __structs__map__each="$(__structs__each "$2")"
   shift 2
 
-  __structs__map__result="[]"
+  __structs__map__run=""
   while IFS= read -r __structs__map__element; do
     [ -n "$__structs__map__element" ] || continue
     __structs__map__transformed="$("$__structs__map__func" "$__structs__map__element" "$@")"
-    __structs__map__result="$(@push "$__structs__map__result" '.' "$__structs__map__transformed")"
+    __structs__map__run="${__structs__map__run}${__structs__RS}${__structs__map__transformed}"
   done <<EOF
 $__structs__map__each
 EOF
 
-  printf '%s\n' "$__structs__map__result"
+  __structs__collect "$__structs__map__run"
 }
 
 :<<'DOC'
@@ -819,18 +850,18 @@ DOC
   __structs__mapi__each="$(__structs__each "$2")"
   shift 2
 
-  __structs__mapi__result="[]"
+  __structs__mapi__run=""
   __structs__mapi__index=0
   while IFS= read -r __structs__mapi__element; do
     [ -n "$__structs__mapi__element" ] || continue
     __structs__mapi__transformed="$("$__structs__mapi__func" "$__structs__mapi__element" "$__structs__mapi__index" "$@")"
-    __structs__mapi__result="$(@push "$__structs__mapi__result" '.' "$__structs__mapi__transformed")"
+    __structs__mapi__run="${__structs__mapi__run}${__structs__RS}${__structs__mapi__transformed}"
     __structs__mapi__index=$((__structs__mapi__index + 1))
   done <<EOF
 $__structs__mapi__each
 EOF
 
-  printf '%s\n' "$__structs__mapi__result"
+  __structs__collect "$__structs__mapi__run"
 }
 
 :<<'DOC'

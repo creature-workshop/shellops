@@ -25,6 +25,16 @@ include "jsonschema";
 # Concatenates two arrays slurped into a [a, b] pair: a + b.
 def concat: .[0] + .[1];
 
+# A run of values, each preceded by RS (U+001E), as an array: a value that
+# parses whole as JSON joins as that value, any other joins as a string. The
+# text before the first RS is the empty lead-in and is dropped, so an empty
+# run is []. The one trailing newline the shell's printf adds goes first.
+def collect:
+  rtrimstr("\n")
+  | split("\u001e")
+  | .[1:]
+  | map(. as $raw | try fromjson catch $raw);
+
 # Elements of the input array not present in $b.
 def difference($b): [.[] | select(. as $l | $b | index($l) | not)];
 

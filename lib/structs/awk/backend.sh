@@ -147,6 +147,13 @@ __structs_awk__each() {
 }
 
 : <<'DOC'
+The awk half of __structs__collect.
+DOC
+__structs_awk__collect() {
+  printf '%s\n' "$1" | __structs__awk collect
+}
+
+: <<'DOC'
 The awk half of @unwrap. The options object goes unread: this backend
 already prints structured values compact, so the "compact" toggle changes
 nothing.

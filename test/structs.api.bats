@@ -621,6 +621,46 @@ tag_with_position() {
   assert_output '[100,201]'
 }
 
+tag_here() {
+  printf '%s here\n' "$(@unwrap "$1")"
+}
+
+@test "@map: a callback's bare string joins the array as a string" {
+  run @map tag_here '["ab","c"]'
+  assert_success
+  assert_output '["ab here","c here"]'
+}
+
+pair_with_self() {
+  @arr "$1" "$1"
+}
+
+@test "@map: a callback's nested array joins whole" {
+  run @map pair_with_self '[1,2]'
+  assert_success
+  assert_output '[[1,1],[2,2]]'
+}
+
+inner_object() {
+  @get "$1" '.o'
+}
+
+@test "@map: a pretty-printed object from the callback joins as one element" {
+  run @map inner_object '[{"o":{"a":1,"b":2}},{"o":{"c":[3]}}]'
+  assert_success
+  assert_output '[{"a":1,"b":2},{"c":[3]}]'
+}
+
+empty_string() {
+  printf ''
+}
+
+@test "@map: a callback's empty output joins as the empty string" {
+  run @map empty_string '[1,2]'
+  assert_success
+  assert_output '["",""]'
+}
+
 sum_reducer() {
   local acc="$1" elem="$2"
   echo $(( acc + elem ))
