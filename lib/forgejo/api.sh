@@ -727,7 +727,7 @@ forgejo_run_status() {
 
   __forgejo_run_status__commit_endpoint="$(__forgejo_api__render_endpoint "$__forgejo_api__GIT_COMMIT_ENDPOINT" "$1")"
   __forgejo_run_status__commit="$(__forge_base__probe "$__forgejo_run_status__commit_endpoint" "$__forgejo_run_status__http_opts")" || return 1
-  if [ -z "$__forgejo_run_status__commit" ]; then
+  if ! @defined "$__forgejo_run_status__commit"; then
     __forge_base__not_carried
     return 0
   fi

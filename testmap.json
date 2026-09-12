@@ -160,7 +160,8 @@
               "test/linear-close-mentioned-issues.bats",
               "test/deployment-preview.bats",
               "test/testing-record-escapes.bats",
-              "test/attach-artifacts.bats"
+              "test/attach-artifacts.bats",
+              "test/forge.wait-for-run.bats"
             ]
           }
         },
@@ -171,7 +172,8 @@
             "unit": [
               "test/forgejo.api.bats",
               "test/forge.api.bats",
-              "test/review-handback.bats"
+              "test/review-handback.bats",
+              "test/forge.wait-for-run.bats"
             ]
           }
         },
@@ -180,7 +182,8 @@
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/github.api.bats"
+              "test/github.api.bats",
+              "test/forge.wait-for-run.bats"
             ]
           }
         },
@@ -204,7 +207,8 @@
             "unit": [
               "test/gitlab.api.bats",
               "test/forge.api.bats",
-              "test/review-handback.bats"
+              "test/review-handback.bats",
+              "test/forge.wait-for-run.bats"
             ]
           }
         },

@@ -272,7 +272,7 @@ credential.
   __forge_base__auth_header Bearer ""   ->  (nothing)
 DOC
 __forge_base__auth_header() {
-  if [ -n "$2" ]; then
+  if @defined "$2"; then
     printf '%s %s\n' "$1" "$2"
   fi
 }

@@ -342,3 +342,151 @@ __forge_api__request_review_from() {
 
   forge_request_review "$__forge_api__request_review_from__options" >/dev/null
 }
+
+:<<'DOC'
+Prints the forge a run request asks: the one its options name, or the active
+one when they name none.
+
+Usage: __forge_api__forge_of "$run_options"
+DOC
+__forge_api__forge_of() {
+  __forge_api__forge_of__named="$(@get "$1" '.forge' '')"
+  if @defined "$__forge_api__forge_of__named"; then
+    printf '%s\n' "$__forge_api__forge_of__named" | tr '[:upper:]' '[:lower:]'
+    return 0
+  fi
+
+  forge_selected
+}
+
+:<<'DOC'
+Makes forge $1's adaptor available for a request that names its forge, which
+the active-forge selection above does not cover: a promotion running on one
+forge asks the others what they made of the same commit. An adaptor already
+loaded is left alone.
+
+Usage: __forge_api__load_adaptor gitlab
+DOC
+__forge_api__load_adaptor() {
+  if command -v "${1}_run_status" >/dev/null 2>&1; then
+    return 0
+  fi
+
+  case "$1" in
+    gitlab|forgejo|github)
+      import "$SHELLOPS_DIR/lib/$1/api.sh"
+      ;;
+    *)
+      error "Unknown forge '$1'. Expected 'gitlab', 'forgejo' or 'github'."
+      return 1
+      ;;
+  esac
+}
+
+:<<'DOC'
+One look at what the forge the options name knows of the commit, as
+<forge>_run_status answers it (lib/forge/base.sh).
+
+Usage: forge_run_status "$run_options"
+DOC
+forge_run_status() {
+  __forge_run_status__forge="$(__forge_api__forge_of "$1")"
+  __forge_api__load_adaptor "$__forge_run_status__forge" || return 1
+
+  "${__forge_run_status__forge}_run_status" "$1"
+}
+
+:<<'DOC'
+Prints how many looks a wait of $1 seconds allows at one look every $2
+seconds, rounded up and never fewer than one.
+
+  __forge_api__polls 100 15  ->  7
+DOC
+__forge_api__polls() {
+  __forge_api__polls__count=$(( ($1 + $2 - 1) / $2 ))
+  if [ "$__forge_api__polls__count" -lt 1 ]; then
+    __forge_api__polls__count=1
+  fi
+
+  printf '%s\n' "$__forge_api__polls__count"
+}
+
+:<<'DOC'
+Waits until the forge the options name has finished running the commit .sha,
+and prints the outcome as {state, url}: "success", "failure" or "none" when
+the forge ran nothing on it. A forge that does not hold the commit yet has
+not finished running it, so a mirror's delay is inside the wait like a
+queued run is. The wait is bounded by .timeout; running out fails the call
+and says how far the forge had got.
+
+Usage: outcome="$(forge_wait_for_run "$run_options")"
+DOC
+forge_wait_for_run() {
+  __forge_wait_for_run__forge="$(__forge_api__forge_of "$1")"
+  __forge_api__load_adaptor "$__forge_wait_for_run__forge" || return 1
+
+  __forge_wait_for_run__sha="$(@get "$1" '.sha' '')"
+  __forge_wait_for_run__timeout="$(@get "$1" '.timeout' 1800)"
+  __forge_wait_for_run__interval="$(@get "$1" '.interval' 15)"
+  __forge_wait_for_run__polls="$(__forge_api__polls "$__forge_wait_for_run__timeout" "$__forge_wait_for_run__interval")"
+  __forge_wait_for_run__grace="$(__forge_api__polls "$(@get "$1" '.grace' 120)" "$__forge_wait_for_run__interval")"
+  __forge_wait_for_run__poll=0
+  __forge_wait_for_run__since_carried=0
+
+  while :; do
+    __forge_wait_for_run__status="$("${__forge_wait_for_run__forge}_run_status" "$1")" || return 1
+    __forge_wait_for_run__poll=$(( __forge_wait_for_run__poll + 1 ))
+
+    if @is_true "$(@get "$__forge_wait_for_run__status" '.carried')"; then
+      __forge_wait_for_run__since_carried=$(( __forge_wait_for_run__since_carried + 1 ))
+      __forge_wait_for_run__state="$(@get "$__forge_wait_for_run__status" '.state')"
+      if @is_true "$(__forge_api__run_settled "$__forge_wait_for_run__state" "$__forge_wait_for_run__since_carried" "$__forge_wait_for_run__grace")"; then
+        @obj \
+          '.state' "$__forge_wait_for_run__state" \
+          '.url'   "$(@get "$__forge_wait_for_run__status" '.url' '')"
+        return 0
+      fi
+    fi
+
+    if [ "$__forge_wait_for_run__poll" -ge "$__forge_wait_for_run__polls" ]; then
+      error "Timed out after ${__forge_wait_for_run__timeout}s waiting for $__forge_wait_for_run__forge to finish its run on $__forge_wait_for_run__sha: $(__forge_api__how_far "$__forge_wait_for_run__status")"
+      return 1
+    fi
+
+    sleep "$__forge_wait_for_run__interval"
+  done
+}
+
+:<<'DOC'
+Prints how far a forge had got with a commit when the wait ran out, from the
+last answer $1 its <forge>_run_status gave.
+
+Usage: __forge_api__how_far "$status"
+DOC
+__forge_api__how_far() {
+  if ! @is_true "$(@get "$1" '.carried')"; then
+    printf 'it does not hold the commit\n'
+    return 0
+  fi
+
+  case "$(@get "$1" '.state')" in
+    none) printf 'it shows no run\n' ;;
+    *)    printf 'its run has not finished\n' ;;
+  esac
+}
+
+:<<'DOC'
+Prints true when a carried commit's run state $1 is the answer, false while
+it is still worth another look: a pending run is never settled, a passed or
+failed one always is, and no run at all is settled only after $2 looks have
+reached the grace of $3, since a forge takes a moment to create a run.
+
+Usage: __forge_api__run_settled "$state" "$looks_since_carried" "$grace_looks"
+DOC
+__forge_api__run_settled() {
+  case "$1" in
+    success|failure) @true ;;
+    none)            @succeeds [ "$2" -ge "$3" ] ;;
+    *)               @false ;;
+  esac
+}

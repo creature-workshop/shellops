@@ -1402,7 +1402,7 @@ gitlab_run_status() {
   __gitlab_run_status__http_opts="$(@patch "$(@obj)" '.auth' "$__gitlab_run_status__auth")"
 
   __gitlab_run_status__commit="$(__forge_base__probe "$__gitlab_run_status__endpoint" "$__gitlab_run_status__http_opts")" || return 1
-  if [ -z "$__gitlab_run_status__commit" ]; then
+  if ! @defined "$__gitlab_run_status__commit"; then
     __forge_base__not_carried
     return 0
   fi

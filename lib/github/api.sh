@@ -382,7 +382,7 @@ github_run_status() {
   __github_run_status__http_opts="$(@patch "$(@obj '.accept' "application/vnd.github+json")" '.auth' "$__github_run_status__auth")"
 
   __github_run_status__checks="$(__forge_base__probe "$__github_run_status__endpoint" "$__github_run_status__http_opts")" || return 1
-  if [ -z "$__github_run_status__checks" ]; then
+  if ! @defined "$__github_run_status__checks"; then
     __forge_base__not_carried
     return 0
   fi
