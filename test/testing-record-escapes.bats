@@ -86,8 +86,8 @@ write_record() {
 
 @test "record-escapes: a record and a report with no failures is a clean verdict" {
   write_record
-  mkdir -p "$TEST_TMP/.opcache/test-reports"
-  echo '<testsuites></testsuites>' > "$TEST_TMP/.opcache/test-reports/bats.xml"
+  mkdir -p "$TEST_TMP/.ops/cache/test-reports"
+  echo '<testsuites></testsuites>' > "$TEST_TMP/.ops/cache/test-reports/bats.xml"
   run_main_with_stubbed_forge
   assert_success
   assert_output --partial "No would-be escapes."

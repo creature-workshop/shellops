@@ -35,8 +35,8 @@ make_repo() {
 
   echo 'changed' > "$WORK/manifest.json"
   echo 'changed' > "$WORK/other.json"
-  mkdir -p "$WORK/.opcache"
-  echo 'export PATH=/root/.cargo/bin' > "$WORK/.opcache/env.sh"
+  mkdir -p "$WORK/.ops/cache"
+  echo 'export PATH=/root/.cargo/bin' > "$WORK/.ops/cache/env.sh"
 }
 
 # The paths in the HEAD commit, newline-separated.
@@ -53,8 +53,8 @@ committed_paths() {
   assert_output "manifest.json"
 
   # The artifact is still untracked, not merely uncommitted.
-  run git status --porcelain --untracked-files=all .opcache/env.sh
-  assert_output "?? .opcache/env.sh"
+  run git status --porcelain --untracked-files=all .ops/cache/env.sh
+  assert_output "?? .ops/cache/env.sh"
 }
 
 @test "main: several pathspecs are all staged" {
@@ -98,7 +98,7 @@ other.json"
 
   # Unchanged behavior, and precisely why a pathspec is worth having.
   run committed_paths
-  assert_output --partial ".opcache/env.sh"
+  assert_output --partial ".ops/cache/env.sh"
   assert_output --partial "manifest.json"
 }
 

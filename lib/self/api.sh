@@ -7,7 +7,7 @@ shellops self-management API.
 uv, go, zig...). Rather than each runner needing its own PATH plumbing
 ($GITHUB_PATH on GitHub, nothing on GitLab), shellops records each provisioned
 bin dir — and any variable a tool reads to find its own install, such as
-CARGO_HOME — into $PROJ/.opcache/env.sh: a sourced fragment that .envrc loads,
+CARGO_HOME — into $PROJ/.ops/cache/env.sh: a sourced fragment that .envrc loads,
 so every action and CI step sees the tools with no per-action PATH patching.
 A path under $PROJ is recorded from ${PROJ} rather than spelled out, so the
 fragment holds wherever the checkout lands -- a CI cache restored under a
@@ -35,8 +35,8 @@ Record an environment variable for every shell that sources .envrc, so the job
 step after an installer reads the value that installer picked. Idempotent — a
 name and value already recorded are not appended twice.
 
-    PROJ=/p self_add_persistent_env CARGO_HOME /p/.opcache/tools/cargo
-    # appends: export CARGO_HOME="${PROJ}/.opcache/tools/cargo"
+    PROJ=/p self_add_persistent_env CARGO_HOME /p/.ops/cache/tools/cargo
+    # appends: export CARGO_HOME="${PROJ}/.ops/cache/tools/cargo"
 
 args:
   $1  The variable name
@@ -53,7 +53,7 @@ Print a path as env.sh records it: under $PROJ it is spelled from ${PROJ},
 which .envrc has set by the time it sources the fragment; anywhere else it is
 unchanged.
 
-    PROJ=/p __self__portable_path /p/.opcache/tools/fnm  ->  ${PROJ}/.opcache/tools/fnm
+    PROJ=/p __self__portable_path /p/.ops/cache/tools/fnm  ->  ${PROJ}/.ops/cache/tools/fnm
     PROJ=/p __self__portable_path /root/.cargo/bin        ->  /root/.cargo/bin
 
 args:
@@ -73,15 +73,15 @@ __self__portable_path() {
 }
 
 : <<'DOC'
-Append one export line to .opcache/env.sh, the fragment .envrc sources, unless
-that exact line is in the file already. Creates .opcache (and a header) on
+Append one export line to .ops/cache/env.sh, the fragment .envrc sources, unless
+that exact line is in the file already. Creates .ops/cache (and a header) on
 first use.
 
 args:
   $1  The export line to append
 DOC
 __self__append_export() {
-  __self__append_export__cache="${PROJ:-.}/.opcache"
+  __self__append_export__cache="${PROJ:-.}/.ops/cache"
   __self__append_export__file="$__self__append_export__cache/env.sh"
 
   mkdir -p "$__self__append_export__cache"
@@ -107,8 +107,8 @@ their default install location from this rather than from $HOME, and an
 explicit per-tool override (NODE_FNM_HOME, ZIGBUILD_ZIG_HOME...) still wins.
 
     self_tool_home .fnm                                        ->  /home/me/.fnm
-    SHELLOPS_TOOLS_HOME=/p/.opcache/tools self_tool_home .fnm  ->  /p/.opcache/tools/fnm
-    SHELLOPS_TOOLS_HOME=/p/.opcache/tools self_tool_home go    ->  /p/.opcache/tools/go
+    SHELLOPS_TOOLS_HOME=/p/.ops/cache/tools self_tool_home .fnm  ->  /p/.ops/cache/tools/fnm
+    SHELLOPS_TOOLS_HOME=/p/.ops/cache/tools self_tool_home go    ->  /p/.ops/cache/tools/go
 
 args:
   $1  The tool's directory name as it sits in $HOME (.fnm, .zig, go)

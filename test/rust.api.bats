@@ -217,7 +217,7 @@ setup() {
 
   rust_install_rustup "" -y
 
-  run cat "$PROJ/.opcache/env.sh"
+  run cat "$PROJ/.ops/cache/env.sh"
   assert_line "export CARGO_HOME=\"$BATS_TEST_TMPDIR/tools/cargo\""
   assert_line "export RUSTUP_HOME=\"$BATS_TEST_TMPDIR/tools/rustup\""
 }

@@ -21,7 +21,7 @@ that points SHELLOPS_TOOLS_HOME at a cached directory keeps the toolchain in
 the cache, and a developer shell keeps ~/.cargo.
 
     rust_cargo_home                                        ->  /home/me/.cargo
-    SHELLOPS_TOOLS_HOME=/p/.opcache/tools rust_cargo_home  ->  /p/.opcache/tools/cargo
+    SHELLOPS_TOOLS_HOME=/p/.ops/cache/tools rust_cargo_home  ->  /p/.ops/cache/tools/cargo
 DOC
 rust_cargo_home() {
   echo "${CARGO_HOME:-$(self_tool_home .cargo)}"
@@ -33,7 +33,7 @@ rust_cargo_home: a RUSTUP_HOME the caller set wins, otherwise the shellops tool
 home for rustup.
 
     rust_rustup_home                                        ->  /home/me/.rustup
-    SHELLOPS_TOOLS_HOME=/p/.opcache/tools rust_rustup_home  ->  /p/.opcache/tools/rustup
+    SHELLOPS_TOOLS_HOME=/p/.ops/cache/tools rust_rustup_home  ->  /p/.ops/cache/tools/rustup
 DOC
 rust_rustup_home() {
   echo "${RUSTUP_HOME:-$(self_tool_home .rustup)}"
@@ -55,7 +55,7 @@ __rust__export_rust_homes() {
 
 : <<'DOC'
 Settles where the Rust toolchain lives before an installer writes it there:
-exports both homes for this process, and records them in .opcache/env.sh so
+exports both homes for this process, and records them in .ops/cache/env.sh so
 every later job step reads the same two values and finds the toolchain the
 cache restored.
 DOC
@@ -81,7 +81,7 @@ Points CARGO_HOME and RUSTUP_HOME at the toolchain, sources the rustup/cargo
 env file and prepends cargo's bin dir to PATH.
 
 For an action that needs cargo in a fresh subprocess. `ops install` provisions
-cargo and records it to .opcache/env.sh (sourced by .envrc); this is the
+cargo and records it to .ops/cache/env.sh (sourced by .envrc); this is the
 in-process equivalent for code paths that run before that activation.
 
   rust_prepare_cargo

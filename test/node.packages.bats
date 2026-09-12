@@ -182,5 +182,5 @@ stub_node_on_path() {
 @test "package_shim: records the shim's directory for warm runs" {
   node_package_shim vercel vercel dist/vc.js
 
-  grep -qF "$NODE_PACKAGES_HOME/vercel/bin" "$PROJ/.opcache/env.sh"
+  grep -qF "$NODE_PACKAGES_HOME/vercel/bin" "$PROJ/.ops/cache/env.sh"
 }
