@@ -45,17 +45,17 @@ import \
 REGEX_SEMVER='^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z]+(\.[0-9]+)?)?$'
 REGEX_SEMVER_GIT_TAG="^v${REGEX_SEMVER#^}"  # ^v[0-9]+...
 
-FLAG_MAJOR=false
-FLAG_MINOR=false
-FLAG_PATCH=false
-FLAG_DEV=false
-FLAG_ALPHA=false
-FLAG_BETA=false
-FLAG_RC=false
-FLAG_RELEASE=false
-FLAG_DRY_RUN=false
+FLAG_MAJOR="$(@false)"
+FLAG_MINOR="$(@false)"
+FLAG_PATCH="$(@false)"
+FLAG_DEV="$(@false)"
+FLAG_ALPHA="$(@false)"
+FLAG_BETA="$(@false)"
+FLAG_RC="$(@false)"
+FLAG_RELEASE="$(@false)"
+FLAG_DRY_RUN="$(@false)"
 FLAG_CONFIDENCE_GATE=""
-FLAG_STRICT_RELEASE=false
+FLAG_STRICT_RELEASE="$(@false)"
 FLAG_FROM_PLAN=""
 
 main() {
@@ -65,12 +65,12 @@ main() {
     exit 0
   fi
 
-  if ! release_flags_valid; then
+  if @is_false "$(release_flags_valid)"; then
     log "Only one release flag may be specified at a time. Use --help for more information."
     exit 1
   fi
 
-  if ! prerelease_flags_valid; then
+  if @is_false "$(prerelease_flags_valid)"; then
     log "Only one pre-release flag may be specified at a time. Use --help for more information."
     exit 1
   fi
@@ -85,7 +85,7 @@ main() {
     exit 1
   fi
 
-  if [ "$FLAG_DRY_RUN" = true ]; then
+  if @is_true "$FLAG_DRY_RUN"; then
     echo "$__main__planned_version"
     exit 0
   fi
@@ -105,7 +105,7 @@ DOC
 from_plan_bump() {
   [ -n "$FLAG_FROM_PLAN" ] || return 0
 
-  if [ "$FLAG_DRY_RUN" != true ]; then
+  if @is_false "$FLAG_DRY_RUN"; then
     log "--from-plan requires --dry-run"
     exit 1
   fi
@@ -126,18 +126,18 @@ DOC
 parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
-      -M|--major)   FLAG_MAJOR=true;;
-      -m|--minor)   FLAG_MINOR=true;;
-      -p|--patch)   FLAG_PATCH=true;;
-      -d|--dev)     FLAG_DEV=true;;
-      -a|--alpha)   FLAG_ALPHA=true;;
-      -b|--beta)    FLAG_BETA=true;;
-      -c|--rc)       FLAG_RC=true;;
-      -r|--release) FLAG_RELEASE=true;;
-      --dry-run) FLAG_DRY_RUN=true;;
+      -M|--major)   FLAG_MAJOR="$(@true)";;
+      -m|--minor)   FLAG_MINOR="$(@true)";;
+      -p|--patch)   FLAG_PATCH="$(@true)";;
+      -d|--dev)     FLAG_DEV="$(@true)";;
+      -a|--alpha)   FLAG_ALPHA="$(@true)";;
+      -b|--beta)    FLAG_BETA="$(@true)";;
+      -c|--rc)       FLAG_RC="$(@true)";;
+      -r|--release) FLAG_RELEASE="$(@true)";;
+      --dry-run) FLAG_DRY_RUN="$(@true)";;
       --from-plan) FLAG_FROM_PLAN="$2"; shift;;
       --confidence-gate) FLAG_CONFIDENCE_GATE="$2"; shift;;
-      --strict-release) FLAG_STRICT_RELEASE=true;;
+      --strict-release) FLAG_STRICT_RELEASE="$(@true)";;
       -h|--help)  log "$USAGE" && exit 0;;
       *)
         log "Unknown option: $1"
@@ -157,7 +157,7 @@ parse_args() {
 DOC
 needs_version_bump() {
   # Always bump when specific flags are provided.
-  if is_bumping_prerelease || is_bumping_release || [ "$FLAG_RELEASE" = true ]; then
+  if is_bumping_prerelease || is_bumping_release || @is_true "$FLAG_RELEASE"; then
     return 0
   fi
 
@@ -170,20 +170,20 @@ needs_version_bump() {
 }
 
 release_flags_valid() {
-  $FLAG_MAJOR && $FLAG_MINOR && return 1
-  $FLAG_MINOR && $FLAG_PATCH && return 1
-  $FLAG_MAJOR && $FLAG_PATCH && return 1
-  return 0
+  at_most_one_set "$FLAG_MAJOR" "$FLAG_MINOR" "$FLAG_PATCH"
 }
 
 prerelease_flags_valid() {
-  $FLAG_DEV && $FLAG_ALPHA && return 1
-  $FLAG_DEV && $FLAG_BETA && return 1
-  $FLAG_DEV && $FLAG_RC && return 1
-  $FLAG_ALPHA && $FLAG_BETA && return 1
-  $FLAG_ALPHA && $FLAG_RC && return 1
-  $FLAG_BETA && $FLAG_RC && return 1
-  return 0
+  at_most_one_set "$FLAG_DEV" "$FLAG_ALPHA" "$FLAG_BETA" "$FLAG_RC"
+}
+
+: <<'DOC'
+  Prints the struct boolean for whether at most one of the given flags is set,
+  which is how the validators spot two flags of one family given together.
+DOC
+at_most_one_set() {
+  __at_most_one_set__on="$(@filter "$(@arr "$@")" '. == true')"
+  @succeeds [ "$(@len "$__at_most_one_set__on")" -le 1 ]
 }
 
 bump_options() {
@@ -196,29 +196,29 @@ bump_options() {
 }
 
 is_bumping_release() {
-  [ "$FLAG_MAJOR" = true ] ||
-    [ "$FLAG_MINOR" = true ] ||
-    [ "$FLAG_PATCH" = true ]
+  @is_true "$FLAG_MAJOR" ||
+    @is_true "$FLAG_MINOR" ||
+    @is_true "$FLAG_PATCH"
 }
 
 is_bumping_prerelease() {
-  [ "$FLAG_DEV" = true ] ||
-    [ "$FLAG_ALPHA" = true ] ||
-    [ "$FLAG_BETA" = true ] ||
-    [ "$FLAG_RC" = true ]
+  @is_true "$FLAG_DEV" ||
+    @is_true "$FLAG_ALPHA" ||
+    @is_true "$FLAG_BETA" ||
+    @is_true "$FLAG_RC"
 }
 
 get_prerelease_flag() {
-  if $FLAG_DEV; then
+  if @is_true "$FLAG_DEV"; then
     echo "dev"
     return 0
-  elif $FLAG_ALPHA; then
+  elif @is_true "$FLAG_ALPHA"; then
     echo "alpha"
     return 0
-  elif $FLAG_BETA; then
+  elif @is_true "$FLAG_BETA"; then
     echo "beta"
     return 0
-  elif $FLAG_RC; then
+  elif @is_true "$FLAG_RC"; then
     echo "rc"
     return 0
   fi
@@ -228,13 +228,13 @@ get_prerelease_flag() {
 }
 
 get_release_flag() {
-  if $FLAG_MAJOR; then
+  if @is_true "$FLAG_MAJOR"; then
     echo "major"
     return 0
-  elif $FLAG_MINOR; then
+  elif @is_true "$FLAG_MINOR"; then
     echo "minor"
     return 0
-  elif $FLAG_PATCH; then
+  elif @is_true "$FLAG_PATCH"; then
     echo "patch"
     return 0
   fi

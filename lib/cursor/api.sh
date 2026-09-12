@@ -32,7 +32,7 @@ __cursor_api__validate_key() {
   __cursor_api__validate_key__options="$1"
 
   __cursor_api__validate_key__key="$(@option "$__cursor_api__validate_key__options" 'api_key' '')"
-  if [ -z "$__cursor_api__validate_key__key" ]; then
+  if ! @defined "$__cursor_api__validate_key__key"; then
     error "No Cursor API key set"
     return 1
   fi
@@ -79,7 +79,7 @@ cursor_launch_agent() {
     '.source.ref'           "$__cursor_launch_agent__ref" \
     '.target.autoCreatePr'  false)"
 
-  if [ -n "$__cursor_launch_agent__model" ]; then
+  if @defined "$__cursor_launch_agent__model"; then
     __cursor_launch_agent__body="$(@set "$__cursor_launch_agent__body" '.model' "$__cursor_launch_agent__model")"
   fi
 

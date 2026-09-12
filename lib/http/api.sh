@@ -217,7 +217,7 @@ http_upload() {
   # arrays): reset them with set -- and append per option.
   set -- -sS -w '\n%{http_code}' -X "$__http_upload__method" -H "Accept: $__http_upload__accept"
 
-  if [ -n "$__http_upload__auth" ]; then
+  if @defined "$__http_upload__auth"; then
     set -- "$@" -H "Authorization: $__http_upload__auth"
   fi
 
@@ -270,7 +270,7 @@ http_download() {
 
   set -- -fSL -o "$__http_download__dest"
 
-  if [ -n "$__http_download__auth" ]; then
+  if @defined "$__http_download__auth"; then
     set -- "$@" -H "Authorization: $__http_download__auth"
   fi
 
@@ -336,11 +336,11 @@ http_request() {
 
   set -- -sS -w '\n%{http_code}' -X "$__http_request__method" -H "Accept: $__http_request__accept"
 
-  if [ -n "$__http_request__auth" ]; then
+  if @defined "$__http_request__auth"; then
     set -- "$@" -H "Authorization: $__http_request__auth"
   fi
 
-  if [ -n "$__http_request__content_type" ]; then
+  if @defined "$__http_request__content_type"; then
     set -- "$@" -H "Content-Type: $__http_request__content_type"
   fi
 
@@ -430,7 +430,7 @@ __http_api__with_retry() {
     [ "$__http_api__with_retry__attempt" -gt 1 ] && sleep "$__http_api__COOLDOWN_SECS"
 
     __http_api__with_retry__timeout=$(( __http_api__TIMEOUT_STEP_SECS * __http_api__with_retry__attempt ))
-    if [ -n "$__http_api__with_retry__max_time_override" ]; then
+    if @defined "$__http_api__with_retry__max_time_override"; then
       __http_api__with_retry__max_time="$__http_api__with_retry__max_time_override"
     else
       __http_api__with_retry__max_time=$(( __http_api__with_retry__timeout * 4 ))

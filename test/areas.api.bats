@@ -79,22 +79,19 @@ write_manifest() {
   assert_success
   assert_output --partial "testmap file not found"
 
-  run has_areas_config
-  assert_failure
+  assert_equal "$(has_areas_config)" false
 }
 
 @test "has_areas_config: false when no testing block" {
   write_manifest '{"org":"test"}'
 
-  run has_areas_config
-  assert_failure
+  assert_equal "$(has_areas_config)" false
 }
 
 @test "has_areas_config: true when testing block exists" {
   write_manifest '{"testing":{"areas":{"engine":{"source":"engine"}}}}'
 
-  run has_areas_config
-  assert_success
+  assert_equal "$(has_areas_config)" true
 }
 
 @test "compute_areas: returns empty object when areas absent" {

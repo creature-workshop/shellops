@@ -849,6 +849,30 @@ is_named() {
   assert_output "null"
 }
 
+@test "@any: true when one element matches, false when none does" {
+  assert_equal "$(@any is_even '[1,3,4]')" true
+  assert_equal "$(@any is_even '[1,3,5]')" false
+}
+
+@test "@any: forwards extra_args, and an empty array answers false" {
+  local arr='[{"name":"alice"},{"name":"bob"}]'
+  assert_equal "$(@any is_named "$arr" "bob")" true
+  assert_equal "$(@any is_named "$arr" "carol")" false
+  assert_equal "$(@any is_even '[]')" false
+}
+
+@test "@all: true only when every element matches" {
+  assert_equal "$(@all is_even '[2,4,6]')" true
+  assert_equal "$(@all is_even '[2,3,6]')" false
+}
+
+@test "@all: forwards extra_args, and an empty array answers true" {
+  local arr='[{"name":"bob"},{"name":"bob"}]'
+  assert_equal "$(@all is_named "$arr" "bob")" true
+  assert_equal "$(@all is_named "$arr" "alice")" false
+  assert_equal "$(@all is_even '[]')" true
+}
+
 is_at_even_index() {
   local _elem="$1" idx="$2"
   (( idx % 2 == 0 ))

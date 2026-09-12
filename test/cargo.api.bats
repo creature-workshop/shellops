@@ -244,29 +244,25 @@ TOML
 @test "cargo_has_dep: finds dep in dependencies section" {
   write_cargo_toml
 
-  run cargo_has_dep "$TEST_TMPDIR/Cargo.toml" "crossterm"
-  assert_success
+  assert_equal "$(cargo_has_dep "$TEST_TMPDIR/Cargo.toml" "crossterm")" true
 }
 
 @test "cargo_has_dep: finds dep in workspace.dependencies" {
   write_cargo_toml
 
-  run cargo_has_dep "$TEST_TMPDIR/Cargo.toml" "blizz-derive"
-  assert_success
+  assert_equal "$(cargo_has_dep "$TEST_TMPDIR/Cargo.toml" "blizz-derive")" true
 }
 
 @test "cargo_has_dep: finds dep in dev-dependencies" {
   write_cargo_toml
 
-  run cargo_has_dep "$TEST_TMPDIR/Cargo.toml" "tempfile"
-  assert_success
+  assert_equal "$(cargo_has_dep "$TEST_TMPDIR/Cargo.toml" "tempfile")" true
 }
 
-@test "cargo_has_dep: returns 1 for missing dep" {
+@test "cargo_has_dep: false for a missing dep" {
   write_cargo_toml
 
-  run cargo_has_dep "$TEST_TMPDIR/Cargo.toml" "nonexistent"
-  assert_failure
+  assert_equal "$(cargo_has_dep "$TEST_TMPDIR/Cargo.toml" "nonexistent")" false
 }
 
 @test "internal_deps: detects blizz -> blizz-derive" {

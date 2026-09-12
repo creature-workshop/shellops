@@ -117,7 +117,7 @@ __gitlab_api__project_path() {
   # path (group/sub/repo -> group/repo). When the supplied values are just the
   # manifest identity we fall through to the subgroup-correct sources below.
   if @defined "$__gitlab_api__project_path__owner" && @defined "$__gitlab_api__project_path__repo" \
-    && ! __gitlab_api__is_manifest_identity "$__gitlab_api__project_path__owner" "$__gitlab_api__project_path__repo"; then
+    && @is_false "$(__gitlab_api__is_manifest_identity "$__gitlab_api__project_path__owner" "$__gitlab_api__project_path__repo")"; then
     printf '%s/%s\n' "$__gitlab_api__project_path__owner" "$__gitlab_api__project_path__repo"
     return 0
   fi
@@ -144,20 +144,25 @@ __gitlab_api__project_path() {
 }
 
 :<<'DOC'
-True when owner/repo equal the flat manifest identity (manifest org/repo).
+Prints the struct boolean for whether owner/repo equal the flat manifest
+identity (manifest org/repo).
 
 These are the values forge_new_*_options backfill, so this is how
 __gitlab_api__project_path tells a real caller override from a manifest
-backfill. Returns non-zero (not the identity) when the manifest can't be read,
-so explicit owner/repo still wins off-CI / in unit tests without a manifest.
+backfill. Answers false when the manifest can't be read, so explicit owner/repo
+still wins off-CI / in unit tests without a manifest.
 
-Usage: __gitlab_api__is_manifest_identity "$owner" "$repo"
+Usage: if @is_true "$(__gitlab_api__is_manifest_identity "$owner" "$repo")"; then ... fi
 DOC
 __gitlab_api__is_manifest_identity() {
-  __gitlab_api__is_manifest_identity__m_org="$(manifest_get org 2>/dev/null)" || return 1
-  __gitlab_api__is_manifest_identity__m_repo="$(manifest_get repo 2>/dev/null)" || return 1
+  __gitlab_api__is_manifest_identity__m_org="$(manifest_get org 2>/dev/null)" || { @false; return; }
+  __gitlab_api__is_manifest_identity__m_repo="$(manifest_get repo 2>/dev/null)" || { @false; return; }
 
-  [ "$1" = "$__gitlab_api__is_manifest_identity__m_org" ] && [ "$2" = "$__gitlab_api__is_manifest_identity__m_repo" ]
+  if [ "$1" = "$__gitlab_api__is_manifest_identity__m_org" ] && [ "$2" = "$__gitlab_api__is_manifest_identity__m_repo" ]; then
+    @true
+  else
+    @false
+  fi
 }
 
 :<<'DOC'
@@ -391,7 +396,8 @@ gitlab_upload_artifact() {
   __gitlab_upload_artifact__tag_name="$(@get "$1" '.tag_name')"
   __gitlab_upload_artifact__link_type="$(@get "$1" '.link_type' 'other')"
 
-  if [ -z "$__gitlab_upload_artifact__filepath" ] || [ -z "$__gitlab_upload_artifact__filename" ]; then
+  if ! @defined "$__gitlab_upload_artifact__filepath" \
+    || ! @defined "$__gitlab_upload_artifact__filename"; then
     error "Incomplete file upload information. name: '$__gitlab_upload_artifact__filename', path: '$__gitlab_upload_artifact__filepath'"
     return 1
   fi
@@ -409,7 +415,7 @@ gitlab_upload_artifact() {
   # /uploads returns {markdown, url, alt, full_path}. We want the full URL
   # so the release asset link can be resolved from anywhere.
   __gitlab_upload_artifact__relative_url="$(@get "$__gitlab_upload_artifact__upload_response" '.url')"
-  if [ -z "$__gitlab_upload_artifact__relative_url" ] || [ "$__gitlab_upload_artifact__relative_url" = "null" ]; then
+  if ! @defined "$__gitlab_upload_artifact__relative_url"; then
     error "GitLab upload response did not include a .url field: $(@dump "$__gitlab_upload_artifact__upload_response")"
     return 1
   fi
@@ -610,7 +616,7 @@ gitlab_create_comment() {
   __gitlab_create_comment__result="$(__gitlab_api__graphql "$__gitlab_create_comment__id_query" "$__gitlab_create_comment__variables" "$__gitlab_create_comment__http_opts")" || return 1
 
   __gitlab_create_comment__issue_gid="$(@get "$__gitlab_create_comment__result" '.project.issue.id')"
-  if [ -z "$__gitlab_create_comment__issue_gid" ] || [ "$__gitlab_create_comment__issue_gid" = "null" ]; then
+  if ! @defined "$__gitlab_create_comment__issue_gid"; then
     error "Could not resolve GitLab issue GID for !${__gitlab_create_comment__iid} in ${__gitlab_create_comment__project_path}"
     return 1
   fi
@@ -659,7 +665,7 @@ gitlab_create_mr_comment() {
   __gitlab_create_mr_comment__result="$(__gitlab_api__graphql "$__gitlab_create_mr_comment__id_query" "$__gitlab_create_mr_comment__variables" "$__gitlab_create_mr_comment__http_opts")" || return 1
 
   __gitlab_create_mr_comment__mr_gid="$(@get "$__gitlab_create_mr_comment__result" '.project.mergeRequest.id')"
-  if [ -z "$__gitlab_create_mr_comment__mr_gid" ] || [ "$__gitlab_create_mr_comment__mr_gid" = "null" ]; then
+  if ! @defined "$__gitlab_create_mr_comment__mr_gid"; then
     error "Could not resolve GitLab MR GID for !${__gitlab_create_mr_comment__iid} in ${__gitlab_create_mr_comment__project_path}"
     return 1
   fi
@@ -747,7 +753,7 @@ __gitlab_api__normalize_label_body() {
   __gitlab_api__normalize_label_body__color="$(@get "$1" '.color' '')"
   __gitlab_api__normalize_label_body__description="$(@get "$1" '.description' '')"
 
-  if [ -n "$__gitlab_api__normalize_label_body__color" ]; then
+  if @defined "$__gitlab_api__normalize_label_body__color"; then
     case "$__gitlab_api__normalize_label_body__color" in
       "#"*) ;;
       *) __gitlab_api__normalize_label_body__color="#${__gitlab_api__normalize_label_body__color}" ;;

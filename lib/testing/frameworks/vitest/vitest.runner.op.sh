@@ -185,4 +185,4 @@ command -v interpreter_load_runner >/dev/null 2>&1 \
   || import "$SHELLOPS_DIR/interpreter/api.sh"
 command -v vitest_run_selected >/dev/null 2>&1 \
   || interpreter_load_runner vitest @runner.vitest
-testing_adapter_registered vitest || testing_register_adapter vitest
+@is_true "$(testing_adapter_registered vitest)" || testing_register_adapter vitest

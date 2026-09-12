@@ -63,8 +63,7 @@ mock_workspace_members() {
 }
 
 @test "cargo: registers itself under the 'cargo' id" {
-  run testing_adapter_registered "cargo"
-  assert_success
+  assert_equal "$(testing_adapter_registered "cargo")" true
 }
 
 @test "cargo: appears in the adapter id registry" {

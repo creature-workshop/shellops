@@ -25,7 +25,7 @@ __github_api__NL="
 
 __github_api__validate_token() {
   __github_api__validate_token__token="$(@get "$1" '.token')"
-  if [ -z "$__github_api__validate_token__token" ]; then
+  if ! @defined "$__github_api__validate_token__token"; then
     error "No authorization token set"
     return 1
   fi
@@ -106,7 +106,8 @@ github_upload_artifact() {
   __github_upload_artifact__filename="$(@get "$1" '.filename')"
   __github_upload_artifact__token="$(__github_api__validate_token "$1")" || return 1
 
-  if [ -z "$__github_upload_artifact__filepath" ] || [ -z "$__github_upload_artifact__filename" ]; then
+  if ! @defined "$__github_upload_artifact__filepath" \
+    || ! @defined "$__github_upload_artifact__filename"; then
     error "Incomplete file upload information. name: '$__github_upload_artifact__filename', path: '$__github_upload_artifact__filepath'"
     return 1
   fi
@@ -173,7 +174,7 @@ github_list_workflow_runs() {
   __github_list_workflow_runs__endpoint="$(__github_api__fill "$__github_list_workflow_runs__endpoint" workflow "$1")"
 
   __github_list_workflow_runs__ref="$(@get "$1" '.ref')"
-  if [ -n "$__github_list_workflow_runs__ref" ] && [ "$__github_list_workflow_runs__ref" != "null" ]; then
+  if @defined "$__github_list_workflow_runs__ref"; then
     __github_list_workflow_runs__endpoint="${__github_list_workflow_runs__endpoint}?branch=${__github_list_workflow_runs__ref}&per_page=10"
   else
     __github_list_workflow_runs__endpoint="${__github_list_workflow_runs__endpoint}?per_page=10"
@@ -202,7 +203,7 @@ github_wait_for_run_start() {
     __github_wait_for_run_start__runs_json="$(github_list_workflow_runs "$__github_wait_for_run_start__options")"
     __github_wait_for_run_start__run_id="$(@get "$__github_wait_for_run_start__runs_json" '.workflow_runs[0].id' "")"
 
-    if [ -n "$__github_wait_for_run_start__run_id" ] && [ "$__github_wait_for_run_start__run_id" != "null" ]; then
+    if @defined "$__github_wait_for_run_start__run_id"; then
       @get "$__github_wait_for_run_start__runs_json" '.workflow_runs[0]'
       return 0
     fi

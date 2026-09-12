@@ -2,11 +2,14 @@
 
 : <<'DOC'
 Enforcement for the structs API boundary: the backend's representation must not
-leak into consumer code. Two checks police that one boundary, so they share the
+leak into consumer code. The checks police that one boundary, so they share the
 scanners, the exemptions, and the allow-marker escape hatch:
 
   * raw backend commands (`jq`, `opx`) used outside the `@`-sigil verb surface
   * bare empty `[]` / `{}` literals where `@obj` / `@arr` belong
+  * a bare `true` / `false` printed by hand where `@true` / `@false` belong,
+    or `@succeeds` when an if/else exists only to print one
+  * `-z` / `-n` asked of a value the API answered, where `@defined` belongs
 
 Lives under the structs module because it guards that module's boundary --
 lib/structs/** and `*.jq` script files are the only place the backend is allowed
@@ -31,11 +34,12 @@ __structs_lint__is_surface() {
 
 : <<'DOC'
 The interpreter and op builtins predate the structs API and never import it:
-their `{}` is a value handed straight to raw jq, so routing it through @obj would
-bolt a structs dependency onto the interpreter runtime. OPS-236 replaces that
-layer wholesale; until then its literals belong to the backend, not to consumer
-code. Their raw jq/opx calls stay reported -- that is the OPS-236 backlog, and
-hiding it here would erase the only record of it.
+their `{}` and `true` are values handed straight to raw jq, so routing them
+through the constructors would bolt a structs dependency onto the interpreter
+runtime. OPS-236 replaces that layer wholesale; until then its literals belong
+to the backend, not to consumer code. Their raw jq/opx calls stay reported --
+that is the OPS-236 backlog, and hiding it here would erase the only record of
+it.
 DOC
 __structs_lint__is_raw_backend_layer() {
   case "$1" in
@@ -48,7 +52,8 @@ __structs_lint__is_raw_backend_layer() {
 # True when <file> is out of scope for the check driven by <detector>.
 __structs_lint__is_exempt() {
   __structs_lint__is_surface "$2" && return 0
-  [ "$1" = empty_literal.awk ] && __structs_lint__is_raw_backend_layer "$2"
+  [ "$1" = raw_backend.awk ] && return 1
+  __structs_lint__is_raw_backend_layer "$2"
 }
 
 : <<'DOC'
@@ -149,6 +154,26 @@ __structs_lint__reject_empty_literal() {
     "'# structs-lint: allow' and explain why."
 }
 
+__structs_lint__reject_boolean_literal() {
+  __structs_lint__reject "$1" \
+    "Spell a literal answer with the constructors: @true or @false." \
+    "An if/else that exists to print one is @succeeds <condition>: it runs the" \
+    "condition and prints true or false for its exit status." \
+    "Writing true out spells the backend's representation of a boolean; the" \
+    "constructors survive swapping it." \
+    "If a printed true or false genuinely is not a struct boolean, mark it with" \
+    "'# structs-lint: allow' and explain why."
+}
+
+__structs_lint__reject_string_test() {
+  __structs_lint__reject "$1" \
+    "Ask @defined \"\$value\" (or ! @defined) instead." \
+    "@get answers the string null for a missing key, and -z / -n read null as" \
+    "present; @defined is false for both null and the empty string." \
+    "If the test genuinely wants the string's length, mark it with" \
+    "'# structs-lint: allow' and explain why."
+}
+
 : <<'DOC'
 Prints the scanner <opts> selects: the staged-blob scanner under
 `.added_only`, which reports only lines the staged diff added, and the
@@ -244,5 +269,74 @@ structs_lint_no_empty_literals() {
     "New bare empty array and object literals are not allowed outside the structs API."
   )"
   __structs_lint__reject_empty_literal "$__structs_lint_no_empty_literals__headline"
+  return 1
+}
+
+: <<'DOC'
+  Rejects a bare `true` or `false` printed by hand in consumer code -- `printf
+  'true\n'`, `echo false`, `printf '%s\n' true` -- where `@true` and `@false`
+  are the house idiom, and `@succeeds <command>` when the answer is a command's
+  exit status. A literal opening an if or else branch body is reported once per
+  `if`, at the `if` line the `@succeeds` rewrite replaces; that `if` line is
+  the one <opts>.added_only and `# structs-lint: allow` read.
+
+  Exempt: the structs module and `*.jq` scripts, and the pre-API
+  interpreter/builtins layer slated for replacement under OPS-236. Under
+  <opts>.added_only only literals on newly added lines are flagged. A printed
+  true or false that is not a struct boolean may be kept by marking it with a
+  `# structs-lint: allow` comment on, or within three lines above, its line.
+
+  Usage: structs_lint_no_boolean_literals <opts> <files...>
+
+  Returns 0 if no hand-spelled booleans are found, 1 otherwise (offenders
+  printed to stderr).
+DOC
+structs_lint_no_boolean_literals() {
+  __structs_lint_no_boolean_literals__opts="$1"
+  __structs_lint_no_boolean_literals__scanner="$(__structs_lint__scanner_for "$1")"
+  shift
+
+  __structs_lint__audit "$__structs_lint_no_boolean_literals__scanner" boolean_literal.awk "$@" && return 0
+
+  __structs_lint_no_boolean_literals__headline="$(__structs_lint__headline \
+    "$__structs_lint_no_boolean_literals__opts" \
+    "Hand-spelled true and false are not allowed outside the structs API." \
+    "New hand-spelled true and false are not allowed outside the structs API."
+  )"
+  __structs_lint__reject_boolean_literal "$__structs_lint_no_boolean_literals__headline"
+  return 1
+}
+
+: <<'DOC'
+  Rejects a `-z` or `-n` test on a value the structs API answered, where
+  `@defined` is the question: `@get` prints the string null for a missing key,
+  and `-z` / `-n` read null as present. A value is the API's when the test
+  wraps a `$(@verb ...)` substitution, or names a variable the same function
+  last assigned from one; a later assignment from anything else releases it.
+
+  Exempt: the structs module and `*.jq` scripts, and the pre-API
+  interpreter/builtins layer slated for replacement under OPS-236. Under
+  <opts>.added_only only tests on newly added lines are flagged. A test that
+  genuinely wants the string's length may be kept by marking it with a
+  `# structs-lint: allow` comment on, or within three lines above, its line.
+
+  Usage: structs_lint_no_string_tests <opts> <files...>
+
+  Returns 0 if no such tests are found, 1 otherwise (offenders printed to
+  stderr).
+DOC
+structs_lint_no_string_tests() {
+  __structs_lint_no_string_tests__opts="$1"
+  __structs_lint_no_string_tests__scanner="$(__structs_lint__scanner_for "$1")"
+  shift
+
+  __structs_lint__audit "$__structs_lint_no_string_tests__scanner" defined_test.awk "$@" && return 0
+
+  __structs_lint_no_string_tests__headline="$(__structs_lint__headline \
+    "$__structs_lint_no_string_tests__opts" \
+    "A structs value is tested with -z or -n, where @defined is the question." \
+    "A new -z or -n test asks a structs value, where @defined is the question."
+  )"
+  __structs_lint__reject_string_test "$__structs_lint_no_string_tests__headline"
   return 1
 }

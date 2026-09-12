@@ -62,8 +62,7 @@ run_args_prefix() {
 }
 
 @test "nextest: registers itself under the 'nextest' id" {
-  run testing_adapter_registered nextest
-  assert_success
+  assert_equal "$(testing_adapter_registered nextest)" true
 }
 
 @test "nextest: loading the runner again registers it once" {

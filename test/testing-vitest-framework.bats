@@ -49,8 +49,7 @@ write_vitest_list_stub() {
 }
 
 @test "register: the vitest adapter self-registers on import" {
-  run testing_adapter_registered "vitest"
-  assert_success
+  assert_equal "$(testing_adapter_registered "vitest")" true
 }
 
 @test "register: re-importing the adapter does not double-register" {

@@ -43,32 +43,28 @@ setup() {
   local pr_labels='["fix", "ignore-me"]'
   local skip_labels='["ignore-me"]'
 
-  run should_skip_pr "$pr_labels" "$skip_labels"
-  assert_success
+  assert_equal "$(should_skip_pr "$pr_labels" "$skip_labels")" true
 }
 
 @test "should_skip_pr: returns false when PR has no skip labels" {
   local pr_labels='["fix", "feature"]'
   local skip_labels='["ignore-me"]'
 
-  run should_skip_pr "$pr_labels" "$skip_labels"
-  assert_failure
+  assert_equal "$(should_skip_pr "$pr_labels" "$skip_labels")" false
 }
 
 @test "should_skip_pr: returns false when PR has empty labels" {
   local pr_labels='[]'
   local skip_labels='["ignore-me"]'
 
-  run should_skip_pr "$pr_labels" "$skip_labels"
-  assert_failure
+  assert_equal "$(should_skip_pr "$pr_labels" "$skip_labels")" false
 }
 
 @test "should_skip_pr: returns false when skip_labels is empty" {
   local pr_labels='["fix", "urgent"]'
   local skip_labels='[]'
 
-  run should_skip_pr "$pr_labels" "$skip_labels"
-  assert_failure
+  assert_equal "$(should_skip_pr "$pr_labels" "$skip_labels")" false
 }
 
 @test "find_matching_group: matches first group by priority" {

@@ -45,9 +45,10 @@ plan_bump() {
 
     __plan_bump__version="$(parse_version "$__plan_bump__current")"
 
-    if __bump_api__is_prerelease_bump "$__plan_bump__options"; then
+    if @is_true "$(__bump_api__is_prerelease_bump "$__plan_bump__options")"; then
       __plan_bump__version="$(__bump_api__plan_flag_prerelease "$__plan_bump__version" "$__plan_bump__options")"
-    elif __bump_api__is_release_bump "$__plan_bump__options" || __bump_api__is_releasing_prerelease "$__plan_bump__version" "$__plan_bump__options"; then
+    elif @is_true "$(__bump_api__is_release_bump "$__plan_bump__options")" \
+      || @is_true "$(__bump_api__is_releasing_prerelease "$__plan_bump__version" "$__plan_bump__options")"; then
       check_release_safety "$__plan_bump__current" "$__plan_bump__options" || return 1
       __plan_bump__release_type="$(__bump_api__release_type "$__plan_bump__options")"
       __plan_bump__version="$(__bump_api__apply_bump "$__plan_bump__version" "$__plan_bump__release_type")"
@@ -88,15 +89,15 @@ validate_meta_labels() {
   __validate_meta_labels__count=0
   __validate_meta_labels__found=""
 
-  if __bump_api__has_label "$__validate_meta_labels__labels" "meta/experimental"; then
+  if @is_true "$(__bump_api__has_label "$__validate_meta_labels__labels" "meta/experimental")"; then
     __validate_meta_labels__found="${__validate_meta_labels__found:+$__validate_meta_labels__found,}meta/experimental"
     __validate_meta_labels__count=$((__validate_meta_labels__count + 1))
   fi
-  if __bump_api__has_label "$__validate_meta_labels__labels" "meta/promote"; then
+  if @is_true "$(__bump_api__has_label "$__validate_meta_labels__labels" "meta/promote")"; then
     __validate_meta_labels__found="${__validate_meta_labels__found:+$__validate_meta_labels__found,}meta/promote"
     __validate_meta_labels__count=$((__validate_meta_labels__count + 1))
   fi
-  if __bump_api__has_label "$__validate_meta_labels__labels" "meta/release"; then
+  if @is_true "$(__bump_api__has_label "$__validate_meta_labels__labels" "meta/release")"; then
     __validate_meta_labels__found="${__validate_meta_labels__found:+$__validate_meta_labels__found,}meta/release"
     __validate_meta_labels__count=$((__validate_meta_labels__count + 1))
   fi
@@ -159,7 +160,9 @@ compute_next_version() {
 
   __compute_next_version__level="$(__bump_api__infer_bump_level "$__compute_next_version__labels" "$__compute_next_version__version")"
 
-  if [ -n "$(@get "$__compute_next_version__version" '.pre_type' '')" ]; then
+  __compute_next_version__pre_type="$(@get "$__compute_next_version__version" '.pre_type' '')"
+
+  if @defined "$__compute_next_version__pre_type"; then
     __compute_next_version__version="$(__bump_api__plan_prerelease "$__compute_next_version__version" "$__compute_next_version__labels" "$__compute_next_version__level")"
   else
     __compute_next_version__version="$(__bump_api__plan_release "$__compute_next_version__version" "$__compute_next_version__labels" "$__compute_next_version__level")"
@@ -174,9 +177,9 @@ __bump_api__infer_bump_level() {
 
   __bump_api__infer_bump_level__raw_level="patch"
 
-  if __bump_api__has_any_label "$__bump_api__infer_bump_level__labels" "crit/breaking" "crit/removal"; then
+  if @is_true "$(__bump_api__has_any_label "$__bump_api__infer_bump_level__labels" "crit/breaking" "crit/removal")"; then
     __bump_api__infer_bump_level__raw_level="major"
-  elif __bump_api__has_any_label "$__bump_api__infer_bump_level__labels" "type/feature" "area/new"; then
+  elif @is_true "$(__bump_api__has_any_label "$__bump_api__infer_bump_level__labels" "type/feature" "area/new")"; then
     __bump_api__infer_bump_level__raw_level="minor"
   fi
 
@@ -211,12 +214,13 @@ __bump_api__plan_flag_prerelease() {
     return
   fi
 
-  if [ -z "$__bump_api__plan_flag_prerelease__pre_type" ] && ! __bump_api__is_release_bump "$__bump_api__plan_flag_prerelease__options"; then
+  if ! @defined "$__bump_api__plan_flag_prerelease__pre_type" \
+    && @is_false "$(__bump_api__is_release_bump "$__bump_api__plan_flag_prerelease__options")"; then
     __bump_api__plan_flag_prerelease__patch="$(@get "$__bump_api__plan_flag_prerelease__version" '.patch' 0)"
     __bump_api__plan_flag_prerelease__version="$(@set "$__bump_api__plan_flag_prerelease__version" '.patch' "$((__bump_api__plan_flag_prerelease__patch + 1))")"
   fi
 
-  if __bump_api__is_release_bump "$__bump_api__plan_flag_prerelease__options"; then
+  if @is_true "$(__bump_api__is_release_bump "$__bump_api__plan_flag_prerelease__options")"; then
     __bump_api__plan_flag_prerelease__release_type="$(__bump_api__release_type "$__bump_api__plan_flag_prerelease__options")"
     __bump_api__plan_flag_prerelease__version="$(__bump_api__apply_bump "$__bump_api__plan_flag_prerelease__version" "$__bump_api__plan_flag_prerelease__release_type")"
   fi
@@ -230,7 +234,7 @@ __bump_api__plan_auto_bump() {
   __bump_api__plan_auto_bump__version="$1"
   __bump_api__plan_auto_bump__pre_type="$(@get "$__bump_api__plan_auto_bump__version" '.pre_type' '')"
 
-  if [ -n "$__bump_api__plan_auto_bump__pre_type" ]; then
+  if @defined "$__bump_api__plan_auto_bump__pre_type"; then
     if [ "$__bump_api__plan_auto_bump__pre_type" != "dev" ]; then
       __bump_api__plan_auto_bump__pre_inc="$(__bump_api__next_dev_inc_for "$__bump_api__plan_auto_bump__version")"
       @set "$__bump_api__plan_auto_bump__version" '.pre_type' "dev" '.pre_inc' "$__bump_api__plan_auto_bump__pre_inc"
@@ -251,7 +255,7 @@ __bump_api__plan_release() {
   __bump_api__plan_release__labels="$2"
   __bump_api__plan_release__level="$3"
 
-  if __bump_api__has_label "$__bump_api__plan_release__labels" "meta/experimental"; then
+  if @is_true "$(__bump_api__has_label "$__bump_api__plan_release__labels" "meta/experimental")"; then
     __bump_api__plan_release__version="$(__bump_api__apply_bump "$__bump_api__plan_release__version" "$__bump_api__plan_release__level")"
     @set "$__bump_api__plan_release__version" '.pre_type' "dev" '.pre_inc' 1
     return
@@ -272,12 +276,12 @@ __bump_api__plan_prerelease() {
     __bump_api__plan_prerelease__retargeted=true
   fi
 
-  if __bump_api__has_label "$__bump_api__plan_prerelease__labels" "meta/release"; then
+  if @is_true "$(__bump_api__has_label "$__bump_api__plan_prerelease__labels" "meta/release")"; then
     @set "$__bump_api__plan_prerelease__version" '.pre_type' "" '.pre_inc' ""
     return
   fi
 
-  if __bump_api__has_label "$__bump_api__plan_prerelease__labels" "meta/promote"; then
+  if @is_true "$(__bump_api__has_label "$__bump_api__plan_prerelease__labels" "meta/promote")"; then
     __bump_api__promote_channel "$__bump_api__plan_prerelease__version"
     return
   fi
@@ -429,12 +433,13 @@ check_release_safety() {
   __check_release_safety__gate="${SHELLOPS_CONFIDENCE_GATE:-beta}"
 
   __check_release_safety__options_gate="$(@get "$__check_release_safety__options" '.confidence_gate' '')"
-  [ -n "$__check_release_safety__options_gate" ] && __check_release_safety__gate="$__check_release_safety__options_gate"
+  @defined "$__check_release_safety__options_gate" \
+    && __check_release_safety__gate="$__check_release_safety__options_gate"
 
   __check_release_safety__parsed="$(parse_version "$__check_release_safety__version")" || return 0
 
   __check_release_safety__pre_type="$(@get "$__check_release_safety__parsed" '.pre_type' '')"
-  [ -z "$__check_release_safety__pre_type" ] && return 0
+  @defined "$__check_release_safety__pre_type" || return 0
 
   if ! version_meets_confidence "$__check_release_safety__version" "$__check_release_safety__gate"; then
     __check_release_safety__message="Warning: releasing from $__check_release_safety__pre_type (below $__check_release_safety__gate confidence)"
@@ -450,11 +455,11 @@ check_release_safety() {
 }
 
 __bump_api__is_release_bump() {
-  [ -n "$(__bump_api__release_type "$1")" ]
+  @succeeds @defined "$(__bump_api__release_type "$1")"
 }
 
 __bump_api__is_prerelease_bump() {
-  [ -n "$(__bump_api__prerelease_type "$1")" ]
+  @succeeds @defined "$(__bump_api__prerelease_type "$1")"
 }
 
 __bump_api__is_releasing_prerelease() {
@@ -463,7 +468,11 @@ __bump_api__is_releasing_prerelease() {
 
   __bump_api__is_releasing_prerelease__pre_type="$(@get "$__bump_api__is_releasing_prerelease__version" '.pre_type' '')"
   __bump_api__is_releasing_prerelease__release_requested="$(__bump_api__release_requested "$__bump_api__is_releasing_prerelease__options")"
-  [ -n "$__bump_api__is_releasing_prerelease__pre_type" ] && [ "$__bump_api__is_releasing_prerelease__release_requested" = "true" ]
+  if @defined "$__bump_api__is_releasing_prerelease__pre_type" && @is_true "$__bump_api__is_releasing_prerelease__release_requested"; then
+    @true
+  else
+    @false
+  fi
 }
 
 __bump_api__release_type() {
@@ -516,7 +525,7 @@ __bump_api__format_version() {
   __bump_api__format_version__patch="$(@get "$__bump_api__format_version__version" '.patch')"
   __bump_api__format_version__pre_type="$(@get "$__bump_api__format_version__version" '.pre_type' '')"
 
-  if [ -n "$__bump_api__format_version__pre_type" ]; then
+  if @defined "$__bump_api__format_version__pre_type"; then
     __bump_api__format_version__pre_inc="$(@get "$__bump_api__format_version__version" '.pre_inc')"
     echo "$__bump_api__format_version__major.$__bump_api__format_version__minor.$__bump_api__format_version__patch-$__bump_api__format_version__pre_type.$__bump_api__format_version__pre_inc"
   else
@@ -536,14 +545,14 @@ __bump_api__ensure_tag_available() {
   __bump_api__ensure_tag_available__parsed="$(parse_version "$__bump_api__ensure_tag_available__version")"
   __bump_api__ensure_tag_available__pre_type="$(@get "$__bump_api__ensure_tag_available__parsed" '.pre_type' '')"
 
-  if [ -n "$__bump_api__ensure_tag_available__pre_type" ]; then
+  if @defined "$__bump_api__ensure_tag_available__pre_type"; then
     __bump_api__ensure_tag_available__level="pre"
   else
     __bump_api__ensure_tag_available__level="$(__bump_api__release_type "$__bump_api__ensure_tag_available__options")"
     [ -z "$__bump_api__ensure_tag_available__level" ] && __bump_api__ensure_tag_available__level="patch"
   fi
 
-  while __bump_api__tag_exists "$__bump_api__ensure_tag_available__version"; do
+  while @is_true "$(__bump_api__tag_exists "$__bump_api__ensure_tag_available__version")"; do
     log "Tag ${__bump_api__ensure_tag_available__version} already exists, advancing..."
     case "$__bump_api__ensure_tag_available__level" in
       major)
@@ -571,21 +580,23 @@ __bump_api__ensure_tag_available() {
 }
 
 :<<'DOC'
-Returns 0 when a tag records the version, bare or v-prefixed.
+Prints the struct boolean for whether a tag records the version, bare or
+v-prefixed.
 
-Usage: __bump_api__tag_exists "1.2.3"
+Usage: if @is_true "$(__bump_api__tag_exists "1.2.3")"; then ... fi
 DOC
 __bump_api__tag_exists() {
-  git tag -l "$1" "v$1" | grep -q .
+  git tag -l "$1" "v$1" | @succeeds grep -q .
 }
 
 :<<'DOC'
-Returns 0 when the label name $2 is an element of the JSON label array $1.
+Prints the struct boolean for whether the label name $2 is an element of the
+JSON label array $1.
 
-Usage: __bump_api__has_label "$labels" "meta/release"
+Usage: if @is_true "$(__bump_api__has_label "$labels" "meta/release")"; then ... fi
 DOC
 __bump_api__has_label() {
-  [ "$(@find __bump_api__label_eq "$1" "$2")" != "null" ]
+  @succeeds @defined "$(@find __bump_api__label_eq "$1" "$2")"
 }
 
 :<<'DOC'
@@ -597,13 +608,20 @@ __bump_api__label_eq() {
   [ "$(@unwrap "$1")" = "$2" ]
 }
 
+:<<'DOC'
+Prints the struct boolean for whether any of the label names $2.. is an element
+of the JSON label array $1.
+
+Usage: if @is_true "$(__bump_api__has_any_label "$labels" "crit/breaking" "crit/removal")"; then ... fi
+DOC
 __bump_api__has_any_label() {
   __bump_api__has_any_label__labels="$1"
   shift
   for __bump_api__has_any_label__label in "$@"; do
-    if __bump_api__has_label "$__bump_api__has_any_label__labels" "$__bump_api__has_any_label__label"; then
-      return 0
+    if @is_true "$(__bump_api__has_label "$__bump_api__has_any_label__labels" "$__bump_api__has_any_label__label")"; then
+      @true
+      return
     fi
   done
-  return 1
+  @false
 }

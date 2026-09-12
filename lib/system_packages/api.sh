@@ -144,7 +144,7 @@ __system_packages__detect_distro() {
   __system_packages__detect_distro__priority="$(@get "$__system_packages__DISTROS" ".\"$__system_packages__distro\"" '')"
   __system_packages__available=""
 
-  if [ -n "$__system_packages__detect_distro__priority" ]; then
+  if @defined "$__system_packages__detect_distro__priority"; then
     # shellcheck disable=SC2086
     __system_packages__collect_available $__system_packages__detect_distro__priority
   fi

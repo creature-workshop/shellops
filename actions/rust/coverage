@@ -55,7 +55,7 @@ this action knows when the value matches no registered runner.
 DOC
 runner_for_engine() {
   __runner_for_engine__id="$(printf '%s' "$1" | tr '-' '_')"
-  if ! testing_adapter_registered "$__runner_for_engine__id"; then
+  if @is_false "$(testing_adapter_registered "$__runner_for_engine__id")"; then
     error "Unknown coverage engine '$1'. Expected tarpaulin or llvm-cov."
     exit 1
   fi

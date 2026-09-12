@@ -59,6 +59,22 @@ make_tagged_commit() {
   assert_output "v1.0.0-dev.1"
 }
 
+@test "is_same_channel: prints the answer, false for a channel it cannot match" {
+  local current
+  current="$(parse_version "1.2.3-nightly.4")"
+
+  assert_equal "$(__versions_api__is_same_channel "1.2.3-nightly.3" "$current" nightly)" false
+  assert_equal "$(__versions_api__is_same_channel "1.2.3-dev.1" "$(parse_version "1.2.3-dev.2")" dev)" true
+  assert_equal "$(__versions_api__is_same_channel "1.2.2" "$(parse_version "1.2.3")" patch)" true
+  assert_equal "$(__versions_api__is_same_channel "1.2.2-rc.1" "$(parse_version "1.2.3")" patch)" false
+}
+
+@test "is_same_channel: fails, rather than answering, on a version it cannot parse" {
+  run __versions_api__is_same_channel "not-a-version" "$(parse_version "1.2.3")" patch
+  assert_failure
+  refute_output --partial false
+}
+
 @test "previous_channel_tag: first dev in series returns empty" {
   make_tagged_commit "v1.0.0"
   make_tagged_commit "v1.0.1-dev.1"

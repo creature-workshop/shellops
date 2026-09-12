@@ -85,7 +85,7 @@ args:
 DOC
 __cargo__manifest_path() {
   __cargo__manifest_path__rel="$(@get "$1" '.manifest' '')"
-  if [ -n "$__cargo__manifest_path__rel" ]; then
+  if @defined "$__cargo__manifest_path__rel"; then
     printf '%s' "$PROJ/$__cargo__manifest_path__rel"
   fi
 }
@@ -355,4 +355,4 @@ command -v interpreter_load_runner >/dev/null 2>&1 \
   || import "$SHELLOPS_DIR/interpreter/api.sh"
 command -v cargo_run_selected >/dev/null 2>&1 \
   || interpreter_load_runner cargo @runner.cargo
-testing_adapter_registered cargo || testing_register_adapter cargo
+@is_true "$(testing_adapter_registered cargo)" || testing_register_adapter cargo

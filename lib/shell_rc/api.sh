@@ -21,11 +21,15 @@ __shell_rc__has_line() {
   __shell_rc__has_line__file="$1"
   __shell_rc__has_line__line="$2"
 
-  [ -f "$__shell_rc__has_line__file" ] && grep -Fqx "$__shell_rc__has_line__line" "$__shell_rc__has_line__file"
+  if [ ! -f "$__shell_rc__has_line__file" ]; then
+    @false
+    return
+  fi
+  @succeeds grep -Fqx "$__shell_rc__has_line__line" "$__shell_rc__has_line__file"
 }
 
 __shell_rc__is_interactive() {
-  [ -t 0 ]
+  @succeeds [ -t 0 ]
 }
 
 __shell_rc__append_line_to_file() {
@@ -56,11 +60,11 @@ shell_rc_offer_line() {
     return 0
   }
 
-  if __shell_rc__has_line "$__shell_rc__offer_line__rc_file" "$__shell_rc__offer_line__line"; then
+  if @is_true "$(__shell_rc__has_line "$__shell_rc__offer_line__rc_file" "$__shell_rc__offer_line__line")"; then
     return 0
   fi
 
-  if ! __shell_rc__is_interactive; then
+  if @is_false "$(__shell_rc__is_interactive)"; then
     warn "Add $__shell_rc__offer_line__description to $__shell_rc__offer_line__rc_file:"
     warn "  $__shell_rc__offer_line__line"
     return 0
@@ -101,7 +105,7 @@ shell_rc_add_line() {
     return 0
   }
 
-  if __shell_rc__has_line "$__shell_rc__add_line__rc_file" "$__shell_rc__add_line__line"; then
+  if @is_true "$(__shell_rc__has_line "$__shell_rc__add_line__rc_file" "$__shell_rc__add_line__line")"; then
     return 0
   fi
 

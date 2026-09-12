@@ -37,7 +37,7 @@ ARG_WORKFLOW=""
 ARG_TAG=""
 FLAG_ATTEMPTS=30
 FLAG_INTERVAL=10
-FLAG_WAIT=false
+FLAG_WAIT="$(@false)"
 
 main() {
   parse_args "$@"
@@ -54,7 +54,7 @@ parse_args() {
     case "$1" in
       -a|--attempts) FLAG_ATTEMPTS="${2:?--attempts requires a value}"; shift ;;
       -i|--interval) FLAG_INTERVAL="${2:?--interval requires a value}"; shift ;;
-      -w|--wait)     FLAG_WAIT=true ;;
+      -w|--wait)     FLAG_WAIT="$(@true)" ;;
       -h|--help)     log "$USAGE"; exit 0 ;;
       -*)            error "Unknown option: $1"; log "$USAGE"; exit 1 ;;
       *)
@@ -138,7 +138,7 @@ track_run() {
   __track_run__run_id="$(@get "$__track_run__run_json" '.id')"
   log "Run: ${__track_run__run_url}"
 
-  if [ "$FLAG_WAIT" = false ]; then
+  if @is_false "$FLAG_WAIT"; then
     return 0
   fi
 

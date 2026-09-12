@@ -26,7 +26,7 @@ DOC
 zigbuild_install_zig() {
   __zigbuild_install_zig__version="${1:-$ZIGBUILD_DEFAULT_ZIG_VERSION}"
 
-  if __zigbuild__zig_already_installed "$__zigbuild_install_zig__version"; then
+  if @is_true "$(__zigbuild__zig_already_installed "$__zigbuild_install_zig__version")"; then
     log "zig $__zigbuild_install_zig__version already installed"
     __zigbuild__export_zig_env "$__zigbuild_install_zig__version"
     return
@@ -42,7 +42,7 @@ zigbuild_install_zig() {
 }
 
 __zigbuild__zig_already_installed() {
-  [ -x "$(__zigbuild__zig_install_dir "$1")/zig" ]
+  @succeeds [ -x "$(__zigbuild__zig_install_dir "$1")/zig" ]
 }
 
 __zigbuild__zig_home() {

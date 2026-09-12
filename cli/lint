@@ -76,8 +76,8 @@ DOC
 parse_args() {
   INPUT_FILES=""
   SELECTED="$(@arr)"
-  ADDED_ONLY=false
-  LIST=false
+  ADDED_ONLY="$(@false)"
+  LIST="$(@false)"
 
   while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -86,7 +86,7 @@ parse_args() {
         exit 0
         ;;
       --list)
-        LIST=true
+        LIST="$(@true)"
         ;;
       --check)
         args_require_value "$@" || exit 1
@@ -94,7 +94,7 @@ parse_args() {
         shift
         ;;
       --added-only)
-        ADDED_ONLY=true
+        ADDED_ONLY="$(@true)"
         ;;
       -*)
         error "Unknown option: $1"

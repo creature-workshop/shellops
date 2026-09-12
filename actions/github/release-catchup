@@ -36,9 +36,9 @@ DISPATCH_DELAY=5
 ARG_OWNER=""
 ARG_REPO=""
 FLAG_WORKFLOW="release.yaml"
-FLAG_DRY_RUN=false
+FLAG_DRY_RUN="$(@false)"
 FLAG_MAX_FAILURES=3
-FLAG_NO_WAIT=false
+FLAG_NO_WAIT="$(@false)"
 
 SUMMARY_LINES=""
 
@@ -62,7 +62,7 @@ main() {
   log "Tags missing releases:"
   echo "$__main__missing" >&2
 
-  if [ "$FLAG_DRY_RUN" = true ]; then
+  if @is_true "$FLAG_DRY_RUN"; then
     exit 0
   fi
 
@@ -82,14 +82,14 @@ parse_args() {
         shift
         ;;
       -d|--dry-run)
-        FLAG_DRY_RUN=true
+        FLAG_DRY_RUN="$(@true)"
         ;;
       -f|--max-failures)
         FLAG_MAX_FAILURES="${2:?--max-failures requires a value}"
         shift
         ;;
       -n|--no-wait)
-        FLAG_NO_WAIT=true
+        FLAG_NO_WAIT="$(@true)"
         ;;
       -h|--help)
         log "$USAGE"
@@ -205,7 +205,7 @@ dispatch_tag() {
   log "Dispatching ${FLAG_WORKFLOW} for ${1}..."
   github_dispatch_workflow "$2"
 
-  if [ "$FLAG_NO_WAIT" = true ]; then
+  if @is_true "$FLAG_NO_WAIT"; then
     add_summary "$1" "dispatched" ""
     return 0
   fi
@@ -228,7 +228,7 @@ rerun_tag() {
     return 0
   }
 
-  if [ "$FLAG_NO_WAIT" = true ]; then
+  if @is_true "$FLAG_NO_WAIT"; then
     add_summary "$1" "rerun triggered" ""
     return 0
   fi

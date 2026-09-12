@@ -98,7 +98,7 @@ __releases_api__classify_pr() {
 
   __releases_api__classify_pr__pr_labels="$(@get "$__releases_api__classify_pr__pr" '.labels')"
 
-  if should_skip_pr "$__releases_api__classify_pr__pr_labels" "$__releases_api__classify_pr__skip_labels"; then
+  if @is_true "$(should_skip_pr "$__releases_api__classify_pr__pr_labels" "$__releases_api__classify_pr__skip_labels")"; then
     echo "$__releases_api__classify_pr__grouped"
     return
   fi
@@ -155,8 +155,14 @@ get_inline_labels() {
   @difference "$1" "$__get_inline_labels__exclude"
 }
 
+:<<'DOC'
+Prints the struct boolean for whether a PR's labels <pr_labels> share an
+element with <skip_labels>.
+
+Usage: if @is_true "$(should_skip_pr "$pr_labels" "$skip_labels")"; then ... fi
+DOC
 should_skip_pr() {
-  [ "$(@len "$(@intersect "$1" "$2")")" -gt 0 ]
+  @succeeds [ "$(@len "$(@intersect "$1" "$2")")" -gt 0 ]
 }
 
 :<<'DOC'

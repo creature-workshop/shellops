@@ -79,7 +79,8 @@ Example:
 DOC
 is_release_version() {
   __is_release_version__parsed="$(parse_version "$1")" || __is_release_version__parsed="$(@obj)"
-  [ -z "$(@get "$__is_release_version__parsed" '.pre_type' '')" ]
+  __is_release_version__pre_type="$(@get "$__is_release_version__parsed" '.pre_type' '')"
+  ! @defined "$__is_release_version__pre_type"
 }
 
 : <<'DOC'
@@ -97,7 +98,7 @@ get_release_type() {
   __get_release_type__parsed="$(parse_version "$1")" || __get_release_type__parsed="$(@obj)"
 
   __get_release_type__pre_type="$(@get "$__get_release_type__parsed" '.pre_type' '')"
-  if [ -n "$__get_release_type__pre_type" ]; then
+  if @defined "$__get_release_type__pre_type"; then
     echo "$__get_release_type__pre_type"
     return
   fi
@@ -134,7 +135,7 @@ version_meets_confidence() {
   __version_meets_confidence__parsed="$(parse_version "$1")" || return 1
 
   __version_meets_confidence__pre_type="$(@get "$__version_meets_confidence__parsed" '.pre_type' '')"
-  if [ -z "$__version_meets_confidence__pre_type" ]; then
+  if ! @defined "$__version_meets_confidence__pre_type"; then
     return 0
   fi
 
@@ -418,7 +419,9 @@ previous_channel_tag() {
       is_valid_semver "$tag" || continue
       [ "$(compare_versions "${tag#v}" "$__previous_channel_tag__stripped")" = "1" ] || continue
 
-      if __versions_api__is_same_channel "${tag#v}" "$__previous_channel_tag__parsed" "$__previous_channel_tag__type"; then
+      __previous_channel_tag__same_channel="$(__versions_api__is_same_channel \
+        "${tag#v}" "$__previous_channel_tag__parsed" "$__previous_channel_tag__type")" || return 1
+      if @is_true "$__previous_channel_tag__same_channel"; then
         printf '%s\n' "$tag"
         break
       fi
@@ -471,7 +474,9 @@ get_relevant_baseline_tag() {
         [ -z "$tag" ] && continue
         is_valid_semver "$tag" || continue
         [ "$(compare_versions "${tag#v}" "$__get_relevant_baseline_tag__stripped")" = "1" ] || continue
-        __versions_api__is_same_target_release "${tag#v}" "$__get_relevant_baseline_tag__parsed" || continue
+        __get_relevant_baseline_tag__same_target="$(__versions_api__is_same_target_release \
+          "${tag#v}" "$__get_relevant_baseline_tag__parsed")" || return 1
+        @is_true "$__get_relevant_baseline_tag__same_target" || continue
         printf '%s\n' "$tag"
         break
       done
@@ -495,53 +500,123 @@ initial_commit() {
 }
 
 :<<'DOC'
-Returns 0 when <tag_version> belongs to the same channel as <cur_struct>,
-per the release type (dev/alpha/beta/rc | patch | minor | major).
+Prints the struct boolean for whether <tag_version> belongs to the same channel
+as <cur_struct>, per the release type (dev/alpha/beta/rc | patch | minor |
+major). A channel this module does not know how to match answers false; a
+<tag_version> parse_version rejects fails.
+
+Usage: if @is_true "$(__versions_api__is_same_channel "1.2.3" "$current" patch)"; then ... fi
 DOC
 __versions_api__is_same_channel() {
   __versions_api__is_same_channel__candidate="$(parse_version "$1")" || return 1
-  __versions_api__is_same_channel__current="$2"
-  __versions_api__is_same_channel__type="$3"
 
-  __versions_api__is_same_channel__candidate_major="$(@get "$__versions_api__is_same_channel__candidate" '.major')"
-  __versions_api__is_same_channel__candidate_minor="$(@get "$__versions_api__is_same_channel__candidate" '.minor')"
-  __versions_api__is_same_channel__candidate_patch="$(@get "$__versions_api__is_same_channel__candidate" '.patch')"
-  __versions_api__is_same_channel__candidate_pre_type="$(@get "$__versions_api__is_same_channel__candidate" '.pre_type' '')"
-
-  case "$__versions_api__is_same_channel__type" in
+  case "$3" in
     dev|alpha|beta|rc)
-      [ "$__versions_api__is_same_channel__candidate_major" = "$(@get "$__versions_api__is_same_channel__current" '.major')" ] || return 1
-      [ "$__versions_api__is_same_channel__candidate_minor" = "$(@get "$__versions_api__is_same_channel__current" '.minor')" ] || return 1
-      [ "$__versions_api__is_same_channel__candidate_patch" = "$(@get "$__versions_api__is_same_channel__current" '.patch')" ] || return 1
-      [ "$__versions_api__is_same_channel__candidate_pre_type" = "$(@get "$__versions_api__is_same_channel__current" '.pre_type' '')" ]
+      __versions_api__same_prerelease_channel "$__versions_api__is_same_channel__candidate" "$2"
       ;;
     patch)
-      [ "$__versions_api__is_same_channel__candidate_major" = "$(@get "$__versions_api__is_same_channel__current" '.major')" ] || return 1
-      [ "$__versions_api__is_same_channel__candidate_minor" = "$(@get "$__versions_api__is_same_channel__current" '.minor')" ] || return 1
-      [ -z "$__versions_api__is_same_channel__candidate_pre_type" ]
+      __versions_api__same_patch_channel "$__versions_api__is_same_channel__candidate" "$2"
       ;;
     minor)
-      [ "$__versions_api__is_same_channel__candidate_major" = "$(@get "$__versions_api__is_same_channel__current" '.major')" ] || return 1
-      [ "$__versions_api__is_same_channel__candidate_patch" = "0" ] || return 1
-      [ -z "$__versions_api__is_same_channel__candidate_pre_type" ]
+      __versions_api__same_minor_channel "$__versions_api__is_same_channel__candidate" "$2"
       ;;
     major)
-      [ "$__versions_api__is_same_channel__candidate_minor" = "0" ] || return 1
-      [ "$__versions_api__is_same_channel__candidate_patch" = "0" ] || return 1
-      [ -z "$__versions_api__is_same_channel__candidate_pre_type" ]
+      __versions_api__same_major_channel "$__versions_api__is_same_channel__candidate" "$2"
       ;;
     *)
-      return 1
+      @false
       ;;
   esac
 }
 
-# Returns 0 when <tag_version> targets the same major.minor.patch as <cur_struct>.
+: <<'DOC'
+Prints the struct boolean for whether the parsed <candidate> shares <field> with
+the parsed <current>; <default> stands in for a field either lacks.
+
+Usage: __versions_api__same_field "$candidate" "$current" '.pre_type' ''
+DOC
+__versions_api__same_field() {
+  @succeeds [ "$(@get "$1" "$3" "${4:-}")" = "$(@get "$2" "$3" "${4:-}")" ]
+}
+
+: <<'DOC'
+Prints the struct boolean for whether the parsed <candidate> is a final release
+(carries no pre_type).
+DOC
+__versions_api__is_final_release() {
+  @fails @defined "$(@get "$1" '.pre_type')"
+}
+
+: <<'DOC'
+Same major.minor.patch and the same pre_type: the prerelease series a
+dev/alpha/beta/rc tag advances within.
+DOC
+__versions_api__same_prerelease_channel() {
+  if @is_true "$(__versions_api__same_target_release "$1" "$2")" \
+    && @is_true "$(__versions_api__same_field "$1" "$2" '.pre_type' '')"; then
+    @true
+  else
+    @false
+  fi
+}
+
+# A final release in the same major.minor: the series a patch tag advances.
+__versions_api__same_patch_channel() {
+  if @is_true "$(__versions_api__same_field "$1" "$2" '.major')" \
+    && @is_true "$(__versions_api__same_field "$1" "$2" '.minor')" \
+    && @is_true "$(__versions_api__is_final_release "$1")"; then
+    @true
+  else
+    @false
+  fi
+}
+
+# A final x.y.0 in the same major: the series a minor tag advances.
+__versions_api__same_minor_channel() {
+  if @is_true "$(__versions_api__same_field "$1" "$2" '.major')" \
+    && [ "$(@get "$1" '.patch')" = "0" ] \
+    && @is_true "$(__versions_api__is_final_release "$1")"; then
+    @true
+  else
+    @false
+  fi
+}
+
+# A final x.0.0: the series a major tag advances.
+__versions_api__same_major_channel() {
+  if [ "$(@get "$1" '.minor')" = "0" ] \
+    && [ "$(@get "$1" '.patch')" = "0" ] \
+    && @is_true "$(__versions_api__is_final_release "$1")"; then
+    @true
+  else
+    @false
+  fi
+}
+
+: <<'DOC'
+Prints the struct boolean for whether the parsed <candidate> targets the same
+major.minor.patch as the parsed <current>.
+
+Usage: __versions_api__same_target_release "$candidate" "$current"
+DOC
+__versions_api__same_target_release() {
+  if @is_true "$(__versions_api__same_field "$1" "$2" '.major')" \
+    && @is_true "$(__versions_api__same_field "$1" "$2" '.minor')" \
+    && @is_true "$(__versions_api__same_field "$1" "$2" '.patch')"; then
+    @true
+  else
+    @false
+  fi
+}
+
+: <<'DOC'
+Prints the struct boolean for whether <tag_version> targets the same
+major.minor.patch as the parsed <cur_struct>; fails on a <tag_version>
+parse_version rejects.
+
+Usage: if @is_true "$(__versions_api__is_same_target_release "1.2.3" "$current")"; then ... fi
+DOC
 __versions_api__is_same_target_release() {
   __versions_api__is_same_target_release__candidate="$(parse_version "$1")" || return 1
-  __versions_api__is_same_target_release__current="$2"
-
-  [ "$(@get "$__versions_api__is_same_target_release__candidate" '.major')" = "$(@get "$__versions_api__is_same_target_release__current" '.major')" ] || return 1
-  [ "$(@get "$__versions_api__is_same_target_release__candidate" '.minor')" = "$(@get "$__versions_api__is_same_target_release__current" '.minor')" ] || return 1
-  [ "$(@get "$__versions_api__is_same_target_release__candidate" '.patch')" = "$(@get "$__versions_api__is_same_target_release__current" '.patch')" ]
+  __versions_api__same_target_release "$__versions_api__is_same_target_release__candidate" "$2"
 }

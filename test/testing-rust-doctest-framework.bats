@@ -59,8 +59,7 @@ argv() {
 }
 
 @test "doctest: registers itself under the 'rust_doctest' id" {
-  run testing_adapter_registered rust_doctest
-  assert_success
+  assert_equal "$(testing_adapter_registered rust_doctest)" true
 }
 
 @test "run_all: runs the whole workspace's doctests" {

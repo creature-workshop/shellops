@@ -30,11 +30,7 @@ args:
   $1  The effective suite config
 DOC
 __llvm_cov__under_nextest() {
-  if [ "$(__llvm_cov__harness "$1")" = nextest ]; then
-    printf 'true\n'
-  else
-    printf 'false\n'
-  fi
+  @succeeds [ "$(__llvm_cov__harness "$1")" = nextest ]
 }
 
 :<<'DOC'

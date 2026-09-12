@@ -19,7 +19,7 @@ EOF
 )"
 
 main() {
-  __main__dry_run=false
+  __main__dry_run="$(@false)"
 
   parse_args "$@"
 
@@ -29,7 +29,7 @@ main() {
     __main__commit=$(git rev-list -n 1 "$__main__tag" 2>/dev/null) || continue
     __main__short_commit="$(printf '%.8s' "$__main__commit")"
     if ! git branch -a --contains "$__main__commit" 2>/dev/null | grep -q .; then
-      if [ "$__main__dry_run" = true ]; then
+      if @is_true "$__main__dry_run"; then
         log "Would prune: $__main__tag (commit $__main__short_commit not on any branch)"
       else
         log "Pruning orphaned tag: $__main__tag (commit $__main__short_commit)"
@@ -44,7 +44,9 @@ main() {
     log "No orphaned tags found."
   else
     __main__verb="Pruned"
-    [ "$__main__dry_run" = true ] && __main__verb="Would prune"
+    if @is_true "$__main__dry_run"; then
+      __main__verb="Would prune"
+    fi
     log "$__main__verb $__main__pruned orphaned tag(s)."
   fi
 }
@@ -52,7 +54,7 @@ main() {
 parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
-      --dry-run) __main__dry_run=true ;;
+      --dry-run) __main__dry_run="$(@true)" ;;
       -h|--help) log "$USAGE"; exit 0 ;;
       -*)
         error "Unknown option: $1"

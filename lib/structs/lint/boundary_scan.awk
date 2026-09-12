@@ -11,6 +11,12 @@
 # exempts the line from whichever detector is loaded. Per-rule markers wait until
 # silencing one rule while keeping another is something a file actually needs.
 #
+# A finding sits on the line the detector rejected unless the detector anchors
+# it elsewhere by setting violation_line and violation_text before returning
+# true -- a multi-line shape reported at its head. An anchored finding is
+# exempt when the allow marker covers either line, and in scope when either
+# line was added.
+#
 # Vars: -v fname=<display name> (default FILENAME, so piped input can be
 # labelled); -v added=<csv of line numbers> restricts output to those lines (the
 # --added-only mode).
@@ -60,7 +66,31 @@ FNR == 1 {
   stripped = $0
   sub(/#.*/, "", stripped)
 
-  if (lint_is_violation(stripped) && FNR > allow_until && in_scope(FNR)) {
-    printf "%s:%d:%s\n", (fname == "" ? FILENAME : fname), FNR, $0
+  if (lint_is_violation(stripped)) {
+    report_finding(anchored_line(), anchored_text())
+    violation_line = 0
   }
+}
+
+# The line a finding is reported at: the detector's anchor when it set one,
+# else the current line.
+function anchored_line() {
+  return (violation_line > 0 ? violation_line : FNR)
+}
+
+# The source text printed with a finding, matching anchored_line.
+function anchored_text() {
+  return (violation_line > 0 ? violation_text : $0)
+}
+
+# Prints the finding at LINE with TEXT unless an allow marker covers it or the
+# rejected line, or the added-line filter names neither.
+function report_finding(line, text) {
+  if (line <= allow_until || FNR <= allow_until) {
+    return
+  }
+  if (!in_scope(line) && !in_scope(FNR)) {
+    return
+  }
+  printf "%s:%d:%s\n", display_name(), line, text
 }

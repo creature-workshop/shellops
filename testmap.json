@@ -398,7 +398,9 @@
               "test/structs-awk-backend.bats",
               "test/structs-differential.bats",
               "test/structs-booleans.bats",
-              "test/structs-lint.bats"
+              "test/structs-lint.bats",
+              "test/structs-lint-booleans.bats",
+              "test/structs-lint-string-tests.bats"
             ]
           }
         },
@@ -597,8 +599,9 @@
           "test/ci-template-lint-cli.bats",
           "test/fingerprint-env.bats",
           "test/fingerprint.api.bats",
-          "test/google-cli.bats",
-          "test/git-commit.bats",
+        "test/google-cli.bats",
+        "test/git-bump.bats",
+        "test/git-commit.bats",
           "test/install.bats",
           "test/lint-cli.bats",
           "test/plan-version.bats",

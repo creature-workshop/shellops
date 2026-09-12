@@ -104,7 +104,7 @@ try_auto_detect_pr_env() {
 check_description() {
   __check_description__body="$(@get "$1" '.body')"
 
-  if [ -z "$__check_description__body" ]; then
+  if ! @defined "$__check_description__body"; then
     log "FAIL: PR has no description"
     return 1
   fi
@@ -141,7 +141,7 @@ args:
   $1  The fetched PR JSON; its .labels[].name are the PR's live labels
 DOC
 check_area_label() {
-  if ! has_areas_config; then
+  if @is_false "$(has_areas_config)"; then
     return 0
   fi
 
@@ -166,7 +166,7 @@ args:
   $1  The fetched PR JSON; its .labels[].name are the PR's live labels
 DOC
 check_area_new_mapped() {
-  if ! has_areas_config; then
+  if @is_false "$(has_areas_config)"; then
     return 0
   fi
 

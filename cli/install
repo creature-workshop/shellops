@@ -14,9 +14,9 @@ __tools_api__NL="
 "
 __tools_api__scripts_dir="${TOOLS_SCRIPTS_DIR:-$PROJ/shell/scripts}"
 
-__tools_api__FLAG_CHECK=false
-__tools_api__FLAG_FORCE=false
-__tools_api__FLAG_UNINSTALL=false
+__tools_api__FLAG_CHECK="$(@false)"
+__tools_api__FLAG_FORCE="$(@false)"
+__tools_api__FLAG_UNINSTALL="$(@false)"
 
 : <<'DOC'
 Registration function called by channel plugins during source.
@@ -123,25 +123,28 @@ main() {
 
   __tools_api__parse_args "$@"
 
-  if [ "$__tools_api__FLAG_UNINSTALL" = true ] && [ "$__tools_api__FLAG_CHECK" = true ]; then
+  if @is_true "$__tools_api__FLAG_UNINSTALL" && @is_true "$__tools_api__FLAG_CHECK"; then
     error "--uninstall cannot be combined with --check"
     return 1
   fi
 
   __main__targets=$(@get "$resolver" '.tools')
 
-  if [ "$__tools_api__FLAG_CHECK" = true ]; then
+  if @is_true "$__tools_api__FLAG_CHECK"; then
     tools_check "$__main__targets"
     return 0
   fi
 
-  if [ "$__tools_api__FLAG_UNINSTALL" = true ]; then
+  if @is_true "$__tools_api__FLAG_UNINSTALL"; then
     tools_uninstall "$__main__targets"
     log; log "Done."
     return 0
   fi
 
-  [ "$__tools_api__FLAG_FORCE" = true ] && tools_uninstall "$__main__targets"
+  if @is_true "$__tools_api__FLAG_FORCE"; then
+    tools_uninstall "$__main__targets"
+  fi
+
   tools_install "$__main__targets"
   log; log "Done."
 }
@@ -180,7 +183,7 @@ __tools_api__install_tool() {
 
 __tools_api__run_postinstall() {
   __tools_api__run_postinstall__tool=$(@unwrap "$1")
-  [ -z "$__tools_api__run_postinstall__tool" ] && return 0
+  @defined "$__tools_api__run_postinstall__tool" || return 0
 
   __tools_api__run_postinstall__requirements=$(@get "$resolver" ".registry.\"$__tools_api__run_postinstall__tool\"")
   __tools_api__run_postinstall__postinstall=$(@get "$__tools_api__run_postinstall__requirements" '.postinstall' '')
@@ -216,7 +219,7 @@ __tools_api__dispatch_tool() {
   esac
 
   __tools_api__dispatch_tool__tool=$(@unwrap "$1")
-  [ -z "$__tools_api__dispatch_tool__tool" ] && return 0
+  @defined "$__tools_api__dispatch_tool__tool" || return 0
 
   if @is_true "$("$__tools_api__dispatch_tool__should_skip" "$__tools_api__dispatch_tool__tool")"; then
     return 0
@@ -227,7 +230,7 @@ __tools_api__dispatch_tool() {
   log "  ${__tools_api__dispatch_tool__Verb}ing $__tools_api__dispatch_tool__tool (channel: $__tools_api__dispatch_tool__channel)..."
 
   __tools_api__dispatch_tool__fn_name=$(@get "$resolver" ".channels.\"$__tools_api__dispatch_tool__channel\".$__tools_api__dispatch_tool__fn_field" '')
-  if [ -z "$__tools_api__dispatch_tool__fn_name" ]; then
+  if ! @defined "$__tools_api__dispatch_tool__fn_name"; then
     error "No $__tools_api__dispatch_tool__verb function registered for channel '$__tools_api__dispatch_tool__channel'"
     return 1
   fi
@@ -339,9 +342,9 @@ EOF
 __tools_api__parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
-      -c|--check)     __tools_api__FLAG_CHECK=true ;;
-      -f|--force)     __tools_api__FLAG_FORCE=true ;;
-      -u|--uninstall) __tools_api__FLAG_UNINSTALL=true ;;
+      -c|--check)     __tools_api__FLAG_CHECK="$(@true)" ;;
+      -f|--force)     __tools_api__FLAG_FORCE="$(@true)" ;;
+      -u|--uninstall) __tools_api__FLAG_UNINSTALL="$(@true)" ;;
       -h|--help)      __tools_api__usage; exit 0 ;;
       -*)
         error "Unknown option: $1"
@@ -473,19 +476,19 @@ __tools_api__load_channels() {
 
 __tools_api__parse_manifest() {
   __tools_api__parse_manifest__shellops_lockfile="$SHELLOPS_DIR/ops.lock"
-  __tools_api__parse_manifest__found=false
+  __tools_api__parse_manifest__found="$(@false)"
 
   if [ "$SHELLOPS_DIR" != "$PROJ" ] && [ -f "$__tools_api__parse_manifest__shellops_lockfile" ]; then
     __tools_api__parse_lockfile "$__tools_api__parse_manifest__shellops_lockfile"
-    __tools_api__parse_manifest__found=true
+    __tools_api__parse_manifest__found="$(@true)"
   fi
 
   if [ -f "$__tools_api__lockfile" ]; then
     __tools_api__parse_lockfile "$__tools_api__lockfile"
-    __tools_api__parse_manifest__found=true
+    __tools_api__parse_manifest__found="$(@true)"
   fi
 
-  if [ "$__tools_api__parse_manifest__found" = false ]; then
+  if @is_false "$__tools_api__parse_manifest__found"; then
     error "No ops.lock found (checked $__tools_api__lockfile)"
     return 1
   fi
@@ -638,7 +641,7 @@ __tools_api__inject_channel_dependencies() {
 
     __tools_api__inject_channel_dependencies__channel=$(@get "$resolver" ".registry.\"$__tools_api__inject_channel_dependencies__tool\".channel")
     __tools_api__inject_channel_dependencies__dependency_tool=$(@get "$resolver" ".channels.\"$__tools_api__inject_channel_dependencies__channel\".dependency" '')
-    [ -z "$__tools_api__inject_channel_dependencies__dependency_tool" ] && continue
+    @defined "$__tools_api__inject_channel_dependencies__dependency_tool" || continue
 
     __tools_api__ensure_channel_dependency "$__tools_api__inject_channel_dependencies__dependency_tool"
     __tools_api__append_need "$__tools_api__inject_channel_dependencies__tool" "$__tools_api__inject_channel_dependencies__dependency_tool"
@@ -661,7 +664,7 @@ __tools_api__ensure_channel_dependency() {
 
   __tools_api__ensure_channel_dependency__channel=$(@get "$resolver" ".registry.\"$1\".channel")
   __tools_api__ensure_channel_dependency__parent=$(@get "$resolver" ".channels.\"$__tools_api__ensure_channel_dependency__channel\".dependency" '')
-  if [ -n "$__tools_api__ensure_channel_dependency__parent" ]; then
+  if @defined "$__tools_api__ensure_channel_dependency__parent"; then
     # Append before recursing: the recursion reuses this frame's dunder
     # vars (POSIX sh has no locals), so the parent name must be consumed
     # while it is still this frame's value.
@@ -731,7 +734,7 @@ __tools_api__topo_visit() {
     return 0
   fi
 
-  __tools_api__topo_in_stack=$(@set "$__tools_api__topo_in_stack" ".\"$1\"" "true")
+  __tools_api__topo_in_stack=$(@set "$__tools_api__topo_in_stack" ".\"$1\"" "$(@true)")
 
   __tools_api__topo_visit__needs_json=$(@get "$__tools_api__topo_registry" ".\"$1\".needs")
 
@@ -749,8 +752,8 @@ $(@join "$__tools_api__topo_visit__needs_json" "$__tools_api__NL")
 EOF
   fi
 
-  __tools_api__topo_in_stack=$(@set "$__tools_api__topo_in_stack" ".\"$1\"" null)
-  __tools_api__topo_visited=$(@set "$__tools_api__topo_visited" ".\"$1\"" "true")
+  __tools_api__topo_in_stack=$(@set "$__tools_api__topo_in_stack" ".\"$1\"" "$(@null)")
+  __tools_api__topo_visited=$(@set "$__tools_api__topo_visited" ".\"$1\"" "$(@true)")
   __tools_api__topo_order=$(@push "$__tools_api__topo_order" "\"$1\"")
 }
 
@@ -776,7 +779,7 @@ __tools_api__mark_needed() {
     return 0
   fi
 
-  __tools_api__expand_deps__needed=$(@set "$__tools_api__expand_deps__needed" ".\"$__tools_api__mark_needed__tool\"" "true")
+  __tools_api__expand_deps__needed=$(@set "$__tools_api__expand_deps__needed" ".\"$__tools_api__mark_needed__tool\"" "$(@true)")
 
   __tools_api__mark_needed__needs_json=$(@get "$resolver" ".registry.\"$__tools_api__mark_needed__tool\".needs")
 

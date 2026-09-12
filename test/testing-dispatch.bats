@@ -21,9 +21,9 @@ setup() {
 
   # Stub adapters register fresh in every test's subshell (adapter.sh is
   # re-source-safe, so the registry starts empty here).
-  testing_adapter_registered aaa || testing_register_adapter aaa
-  testing_adapter_registered bbb || testing_register_adapter bbb
-  testing_adapter_registered ddd || testing_register_adapter ddd
+  @is_true "$(testing_adapter_registered aaa)" || testing_register_adapter aaa
+  @is_true "$(testing_adapter_registered bbb)" || testing_register_adapter bbb
+  @is_true "$(testing_adapter_registered ddd)" || testing_register_adapter ddd
 }
 
 teardown() {
@@ -452,13 +452,11 @@ JSON
 }
 
 @test "labels_force_full: true when the testing/full-suite label is present" {
-  run testing_labels_force_full '["type/feature","testing/full-suite","area/lib"]'
-  assert_success
+  assert_equal "$(testing_labels_force_full '["type/feature","testing/full-suite","area/lib"]')" true
 }
 
 @test "labels_force_full: false when the testing/full-suite label is absent" {
-  run testing_labels_force_full '["type/feature","area/lib","area/new"]'
-  assert_failure
+  assert_equal "$(testing_labels_force_full '["type/feature","area/lib","area/new"]')" false
 }
 
 @test "run_impacted: TESTING_FULL_SUITE forces the full suite over per-area selection" {

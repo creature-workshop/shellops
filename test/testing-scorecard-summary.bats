@@ -9,7 +9,7 @@ setup() {
 
   import "$SHELLOPS_DIR/lib/testing/scorecard/summary.sh"
 
-  testing_adapter_registered shellspec || testing_register_adapter shellspec
+  @is_true "$(testing_adapter_registered shellspec)" || testing_register_adapter shellspec
 
   TEST_TMP="$(mktemp -d)"
   export TEST_TMP

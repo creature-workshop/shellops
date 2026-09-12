@@ -238,17 +238,13 @@ empty <base> exempts nothing.
 DOC
 __lint__template_is_base() {
   if [ -z "$1" ]; then
-    printf 'false\n'
+    @false
     return 0
   fi
 
   __lint__template_is_base__base="$(__lint__template_key "$1")"
   __lint__template_is_base__file="$(__lint__template_key "$2")"
-  if [ "$__lint__template_is_base__base" = "$__lint__template_is_base__file" ]; then
-    printf 'true\n'
-  else
-    printf 'false\n'
-  fi
+  @succeeds [ "$__lint__template_is_base__base" = "$__lint__template_is_base__file" ]
 }
 
 : <<'DOC'

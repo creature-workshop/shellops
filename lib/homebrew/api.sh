@@ -164,7 +164,7 @@ homebrew_update_tap() {
   __homebrew_update_tap__git_name="$(@get "$__homebrew_update_tap__options" '.git_name' 'Blizz')"
   __homebrew_update_tap__git_email="$(@get "$__homebrew_update_tap__options" '.git_email' 'blizz@kernelle-soft.com')"
 
-  if [ -z "$__homebrew_update_tap__workdir" ]; then
+  if ! @defined "$__homebrew_update_tap__workdir"; then
     __homebrew_update_tap__workdir="$(mktemp -d)"
   fi
 
