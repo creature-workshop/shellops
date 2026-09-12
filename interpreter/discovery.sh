@@ -280,6 +280,54 @@ __shellops_interpreter__bind_check() {
 }
 
 :<<'DOC'
+Loads a @forge.<id>() contract: each inner @<role> becomes <id>_<role>, called
+by name and never through the op dispatcher. api_base and run_status are
+required; every other role is optional. A missing required role fails naming
+the forge and the role.
+
+args:
+  $1  The forge id (e.g. gitlab)
+  $2  The outer @forge.<id> function to invoke
+DOC
+interpreter_load_forge() {
+  __shellops_interpreter__load_forge__id="$1"
+
+  __shellops_interpreter__load_contract \
+    "forge:$1" "forge:$1" "$2" \
+    "$(@join "$__shellops_interpreter__FORGE_ROLES" ' ')" \
+    __shellops_interpreter__bind_forge
+
+  __shellops_interpreter__require_roles \
+    "interpreter_load_forge: forge $1" \
+    "$1" "$(@join "$__shellops_interpreter__FORGE_REQUIRED" ' ')"
+}
+
+# The roles a forge may declare, the facade's dispatch surface, and the two it
+# must.
+__shellops_interpreter__FORGE_ROLES="$(@arr \
+  api_base run_status create_release upload_artifact \
+  get_review create_review update_review \
+  list_comments create_comment \
+  list_review_comments create_review_comment update_review_comment delete_review_comment \
+  list_labels create_label edit_label reconcile_review_labels review_labels \
+  list_org_repos get_raw_file default_branch \
+  merged_reviews_since code_review_refs current_review comment_is_reply pushed_range \
+  request_review reviews_awaiting_author mention review_ref \
+)"
+__shellops_interpreter__FORGE_REQUIRED="$(@arr api_base run_status)"
+
+:<<'DOC'
+Re-homes @<role> to <id>_<role> for the forge interpreter_load_forge staged.
+
+args:
+  $1  The inner contract function (e.g. @run_status)
+  $2  The role name (e.g. run_status)
+DOC
+__shellops_interpreter__bind_forge() {
+  __shellops_interpreter__rehome_fn "$1" "${__shellops_interpreter__load_forge__id}_${2//-/_}"
+}
+
+:<<'DOC'
 Fails, printing "<who> missing required role(s): <roles>" to stderr, when any
 of the space-separated <roles> is not defined as <prefix>_<role> after a load.
 Succeeds quietly when all are.

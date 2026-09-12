@@ -30,6 +30,7 @@ EOF
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/linear/mentions.sh"
+forge_load_adaptor gitlab
 source "$TEST_DIR/helpers/http_mock.bash"
 unset GITHUB_HEAD_REF CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
 http_mock_reset

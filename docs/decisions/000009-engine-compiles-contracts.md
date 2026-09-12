@@ -1,6 +1,6 @@
 # 000009 — The engine compiles the structural contracts
 
-Status: proposed · 2026-09-09
+2026-09-09
 
 ## Context
 

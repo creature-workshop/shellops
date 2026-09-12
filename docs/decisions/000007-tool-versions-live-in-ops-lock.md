@@ -1,6 +1,6 @@
 # 000007 — A tool's version lives in ops.lock alone
 
-Status: accepted · 2026-09-08
+2026-09-08
 
 ## Context
 

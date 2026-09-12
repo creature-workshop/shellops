@@ -30,13 +30,15 @@ comment() {
   jq -cn --arg body "$(printf '%s\n' "$@")" '{body: $body}'
 }
 
-# Imports the facade with SHELLOPS_FORGE=$1 and prints the method + URL of every
-# request $2 makes, against a stubbed transport.
+# Imports the facade with SHELLOPS_FORGE=$1, loads that adaptor ahead of the
+# stubbed transport (loading brings the real one with it), and prints the
+# method + URL of every request $2 makes.
 dispatch_log() {
   env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE="$1" \
     bash -euo pipefail <<EOF
 source "\$SHELLOPS_DIR/.envrc"
 import "\$SHELLOPS_DIR/lib/forge/api.sh"
+forge_load_adaptor "\$(forge_selected)"
 source "\$SHELLOPS_DIR/lib/http/api.sh"
 source "\$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
@@ -85,15 +87,17 @@ forgejo_review_opts() {
     '.token' 'x'
 }
 
-# Prints "complete" when every forge_* dispatcher has a gitlab_* and forgejo_*
-# implementation. A dispatcher is one line forwarding to the backend; matching
-# that shape keeps the facade's own helpers out of the list.
+# Prints "complete" when every forge_* dispatcher has a gitlab_*, forgejo_* and
+# github_* implementation once those adaptors are loaded. A dispatcher is one line
+# handing its op to the registry; matching that shape keeps the facade's own
+# helpers out of the list.
 dispatch_surface() {
   env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
 source "$SHELLOPS_DIR/.envrc"
+import "$SHELLOPS_DIR/lib/forge/api.sh"
 
 dispatchers() {
-  grep -oE '^forge_[a-z_]+\(\)[[:space:]]*\{[[:space:]]*"\$\{__forge_api__BACKEND\}_[a-z_]+"' \
+  grep -oE '^forge_[a-z_]+\(\)[[:space:]]*\{[[:space:]]*__forge_api__dispatch [a-z_]+' \
     "$SHELLOPS_DIR/lib/forge/api.sh" \
     | sed 's/^forge_//; s/().*//'
 }
@@ -102,9 +106,10 @@ ops="$(dispatchers)"
 [ -n "$ops" ] || { echo "no dispatchers matched -- has the facade's shape changed?"; exit 1; }
 
 missing=""
-for backend in gitlab forgejo; do
+for backend in gitlab forgejo github; do
+  forge_load_adaptor "$backend"
   for op in $ops; do
-    grep -qE "^${backend}_${op}\(\)" "$SHELLOPS_DIR/lib/${backend}/api.sh" \
+    command -v "${backend}_${op}" >/dev/null 2>&1 \
       || missing="$missing ${backend}_${op}"
   done
 done
@@ -282,6 +287,7 @@ ABC-1' '{type: "DiscussionNote", body: $b}')'"
     bash -euo pipefail <<EOF
 source "\$SHELLOPS_DIR/.envrc"
 import "\$SHELLOPS_DIR/lib/forge/api.sh"
+forge_load_adaptor "\$(forge_selected)"
 source "\$SHELLOPS_DIR/lib/http/api.sh"
 source "\$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
@@ -311,6 +317,7 @@ EOF
     bash -euo pipefail <<EOF
 source "\$SHELLOPS_DIR/.envrc"
 import "\$SHELLOPS_DIR/lib/forge/api.sh"
+forge_load_adaptor "\$(forge_selected)"
 source "\$SHELLOPS_DIR/lib/http/api.sh"
 source "\$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
@@ -353,7 +360,7 @@ EOF
   assert_output --partial "/repos/a/b/pulls/42"
 }
 
-@test "forge facade: every dispatcher has an implementation on both backends" {
+@test "forge facade: every dispatcher has an implementation on every backend" {
   run dispatch_surface
 
   assert_success

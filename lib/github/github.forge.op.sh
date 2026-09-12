@@ -1,0 +1,534 @@
+#!/usr/bin/env bash
+
+:<<'DOC'
+The GitHub adaptor: a @forge.github structural contract over api.github.com,
+the whole forge contract. GitHub is asked by name, never selected as the forge
+a run is on. The workflow, run and tag functions beside the contract are its
+own surface, outside the forge one.
+DOC
+
+import \
+  "$SHELLOPS_DIR/lib/manifest/api.sh" \
+  "$SHELLOPS_DIR/lib/http/api.sh" \
+  "$SHELLOPS_DIR/lib/string/api.sh" \
+  "$SHELLOPS_DIR/lib/github/review_merge_command.sh" \
+  "$SHELLOPS_DIR/lib/forge/base.sh" \
+  "$SHELLOPS_DIR/lib/github/endpoints.sh" \
+  "$SHELLOPS_DIR/lib/github/request.sh" \
+  "$SHELLOPS_DIR/lib/github/options.sh" \
+  "$SHELLOPS_DIR/lib/github/actions.sh" \
+  "$SHELLOPS_DIR/lib/github/tags.sh" \
+  "$SHELLOPS_DIR/lib/github/payloads.sh" \
+  "$SHELLOPS_DIR/lib/markdown/api.sh" \
+  "$SHELLOPS_DIR/lib/git/api.sh"
+
+:<<'DOC'
+The github forge: the roles it implements are its inner @-functions, re-homed to
+github_<role> when the forge facade loads the contract. The helpers live beside
+this file, one per concern.
+DOC
+@forge.github() {
+  :<<'DOC'
+The GitHub API base URL, the mark that this adaptor is in the process.
+
+Usage: github_api_base
+DOC
+  @api_base() {
+    printf '%s\n' "$__github_api__BASE"
+  }
+
+  :<<'DOC'
+Implements <forge>_run_status (lib/forge/base.sh) for GitHub, which is not
+selectable as the active forge but is asked by name.
+
+Usage: github_run_status "$run_options"
+DOC
+  @run_status() {
+    __github_run_status__endpoint="$(__github_api__check_runs_endpoint "$1")"
+    __github_run_status__auth="$(__forge_base__auth_header Bearer "$(@get "$1" '.token' '')")"
+    __github_run_status__http_opts="$(@patch "$(@obj '.accept' "application/vnd.github+json")" '.auth' "$__github_run_status__auth")"
+
+    __github_run_status__checks="$(__forge_base__probe "$__github_run_status__endpoint" "$__github_run_status__http_opts")" || return 1
+    if ! @defined "$__github_run_status__checks"; then
+      __forge_base__not_carried
+      return 0
+    fi
+
+    @jq "$__github_api__JQ_DIR/run_status.jq" "$__github_run_status__checks"
+  }
+
+  :<<'DOC'
+Fetches a pull request as GitHub describes it.
+
+Usage: github_get_review '{"review_number":7, "token":"xxx"}'
+DOC
+  @get_review() {
+    __github_get_review__options="$(__github_api__normalize_review_options "$1")"
+    __github_get_review__token="$(__github_api__validate_token "$__github_get_review__options")" || return 1
+    __github_get_review__endpoint="$(__github_api__endpoint "$__github_get_review__options" "$__github_api__PULL_ENDPOINT" review_number)" || return 1
+
+    http_get "$__github_get_review__endpoint" "$(__github_api__http_opts "$__github_get_review__token")"
+  }
+
+  :<<'DOC'
+Opens a pull request, then sets the assignees and labels the options carry on
+it, since GitHub takes those on the issue and not on the pull request.
+
+Usage: github_create_review "$review_options"
+  review_options must include .title, .head, .base and .token.
+DOC
+  @create_review() {
+    __github_create_review__options="$(__github_api__normalize_review_options "$1")"
+    __github_create_review__token="$(__github_api__validate_token "$__github_create_review__options")" || return 1
+    __github_create_review__http_opts="$(__github_api__http_opts "$__github_create_review__token")"
+    __github_create_review__endpoint="$(__github_api__render_endpoint "$__github_api__PULLS_ENDPOINT" "$__github_create_review__options")"
+
+    __github_create_review__pull="$(http_post \
+      "$__github_create_review__endpoint" \
+      "$(__github_api__pull_request_body "$__github_create_review__options")" \
+      "$__github_create_review__http_opts"
+    )" || return 1
+
+    __github_create_review__issue_body="$(__github_api__issue_update_body "$__github_create_review__options")"
+    if [ "$(@len "$(@keys "$__github_create_review__issue_body")")" -gt 0 ]; then
+      __github_create_review__issue="$(@set "$__github_create_review__options" '.issue_number' "$(@get "$__github_create_review__pull" '.number')")"
+      http_patch \
+        "$(__github_api__render_endpoint "$__github_api__ISSUE_ENDPOINT" "$__github_create_review__issue")" \
+        "$__github_create_review__issue_body" \
+        "$__github_create_review__http_opts" > /dev/null || return 1
+    fi
+
+    printf '%s\n' "$__github_create_review__pull"
+  }
+
+  :<<'DOC'
+Updates a pull request's title, body, or both; an empty field is left alone.
+
+Usage: github_update_review "$options"
+  options must include .review_number and .token, plus .title or .body.
+DOC
+  @update_review() {
+    __github_update_review__options="$(__github_api__normalize_review_options "$1")"
+    __github_update_review__token="$(__github_api__validate_token "$__github_update_review__options")" || return 1
+    __github_update_review__endpoint="$(__github_api__endpoint "$__github_update_review__options" "$__github_api__PULL_ENDPOINT" review_number)" || return 1
+    __github_update_review__body="$(__github_api__pull_request_update_body "$__github_update_review__options")"
+    if [ "$(@len "$(@keys "$__github_update_review__body")")" -eq 0 ]; then
+      error "github_update_review: nothing to update (expected title or body)"
+      return 1
+    fi
+
+    http_patch \
+      "$__github_update_review__endpoint" \
+      "$__github_update_review__body" \
+      "$(__github_api__http_opts "$__github_update_review__token")"
+  }
+
+  :<<'DOC'
+Lists every comment on an issue or pull request, oldest first, across pages.
+
+Usage: github_list_comments "$comment_options"
+  comment_options must include .issue_number and .token.
+DOC
+  @list_comments() {
+    __github_list_comments__options="$(__github_api__normalize_review_options "$1")"
+    __github_list_comments__token="$(__github_api__validate_token "$__github_list_comments__options")" || return 1
+    __github_list_comments__endpoint="$(__github_api__endpoint "$__github_list_comments__options" "$__github_api__ISSUE_COMMENTS_ENDPOINT" issue_number)" || return 1
+
+    __github_api__paginate "$__github_list_comments__endpoint" "$(__github_api__http_opts "$__github_list_comments__token")"
+  }
+
+  :<<'DOC'
+Comments on an issue or pull request.
+
+Usage: github_create_comment "$comment_options" "$body"
+  comment_options must include .issue_number and .token.
+DOC
+  @create_comment() {
+    __github_create_comment__options="$(__github_api__normalize_review_options "$1")"
+    __github_create_comment__token="$(__github_api__validate_token "$__github_create_comment__options")" || return 1
+    __github_create_comment__endpoint="$(__github_api__endpoint "$__github_create_comment__options" "$__github_api__ISSUE_COMMENTS_ENDPOINT" issue_number)" || return 1
+
+    http_post \
+      "$__github_create_comment__endpoint" \
+      "$(@obj '.body' "$2")" \
+      "$(__github_api__http_opts "$__github_create_comment__token")"
+  }
+
+  @list_review_comments() {
+    github_list_comments "$1"
+  }
+
+  @create_review_comment() {
+    github_create_comment "$1" "$2"
+  }
+
+  :<<'DOC'
+Replaces the body of a comment, addressed by its own id.
+
+Usage: github_update_review_comment "$options" "$body"
+  options must include .comment_id and .token.
+DOC
+  @update_review_comment() {
+    __github_update_review_comment__options="$(__github_api__normalize_review_options "$1")"
+    __github_update_review_comment__token="$(__github_api__validate_token "$__github_update_review_comment__options")" || return 1
+    __github_update_review_comment__endpoint="$(__github_api__endpoint "$__github_update_review_comment__options" "$__github_api__ISSUE_COMMENT_ENDPOINT" comment_id)" || return 1
+
+    http_patch \
+      "$__github_update_review_comment__endpoint" \
+      "$(@obj '.body' "$2")" \
+      "$(__github_api__http_opts "$__github_update_review_comment__token")"
+  }
+
+  :<<'DOC'
+Removes a comment, addressed by its own id.
+
+Usage: github_delete_review_comment "$options"
+  options must include .comment_id and .token.
+DOC
+  @delete_review_comment() {
+    __github_delete_review_comment__options="$(__github_api__normalize_review_options "$1")"
+    __github_delete_review_comment__token="$(__github_api__validate_token "$__github_delete_review_comment__options")" || return 1
+    __github_delete_review_comment__endpoint="$(__github_api__endpoint "$__github_delete_review_comment__options" "$__github_api__ISSUE_COMMENT_ENDPOINT" comment_id)" || return 1
+
+    http_delete "$__github_delete_review_comment__endpoint" "$(__github_api__http_opts "$__github_delete_review_comment__token")"
+  }
+
+  :<<'DOC'
+Lists every label on the repository, across pages.
+
+Usage: github_list_labels "$label_options"
+DOC
+  @list_labels() {
+    __github_list_labels__token="$(__github_api__validate_token "$1")" || return 1
+    __github_list_labels__endpoint="$(__github_api__endpoint "$1" "$__github_api__LABELS_ENDPOINT" "owner repo")" || return 1
+
+    __github_api__paginate "$__github_list_labels__endpoint" "$(__github_api__http_opts "$__github_list_labels__token")"
+  }
+
+  :<<'DOC'
+Creates a label on the repository.
+
+Usage: github_create_label "$label_options" "$label_data"
+  label_data is a JSON object with name, color and description.
+DOC
+  @create_label() {
+    __github_create_label__token="$(__github_api__validate_token "$1")" || return 1
+    __github_create_label__endpoint="$(__github_api__endpoint "$1" "$__github_api__LABELS_ENDPOINT" "owner repo")" || return 1
+
+    http_post \
+      "$__github_create_label__endpoint" \
+      "$(__github_api__label_body "$2")" \
+      "$(__github_api__http_opts "$__github_create_label__token")"
+  }
+
+  :<<'DOC'
+Updates the label .label_id names, or deletes it when the edit says
+is_archived: GitHub has no archived label, and a label the set no longer
+carries is gone from the repository. GitHub addresses a label by its name, so
+the id is resolved through the repository's labels first.
+
+Usage: github_edit_label "$label_options" "$edit_data"
+  label_options must include .label_id
+  edit_data is a JSON object with any of name, color, description, is_archived
+DOC
+  @edit_label() {
+    __github_edit_label__token="$(__github_api__validate_token "$1")" || return 1
+    __github_edit_label__name="$(__github_api__label_name_of "$1")" || return 1
+    __github_edit_label__options="$(@set "$1" '.label_name' "$__github_edit_label__name")"
+    __github_edit_label__endpoint="$(__github_api__render_endpoint "$__github_api__LABEL_ENDPOINT" "$__github_edit_label__options")"
+    __github_edit_label__http_opts="$(__github_api__http_opts "$__github_edit_label__token")"
+
+    if @is_true "$(@get "$2" '.is_archived' "$(@false)")"; then
+      http_delete "$__github_edit_label__endpoint" "$__github_edit_label__http_opts"
+      return
+    fi
+
+    http_patch \
+      "$__github_edit_label__endpoint" \
+      "$(__github_api__label_body "$2" new_name)" \
+      "$__github_edit_label__http_opts"
+  }
+
+  :<<'DOC'
+Lists the organization's repositories that are not archived, across pages.
+
+Usage: github_list_org_repos "$org_options"
+DOC
+  @list_org_repos() {
+    __github_list_org_repos__token="$(__github_api__validate_token "$1")" || return 1
+    __github_list_org_repos__endpoint="$(__github_api__endpoint "$1" "$__github_api__ORG_REPOS_ENDPOINT" org)" || return 1
+
+    __github_list_org_repos__all="$(__github_api__paginate "$__github_list_org_repos__endpoint" "$(__github_api__http_opts "$__github_list_org_repos__token")")" || return 1
+    @filter "$__github_list_org_repos__all" '.archived == false'
+  }
+
+  :<<'DOC'
+Prints a file's bytes from the repository's default branch, or from .ref when
+the options name one. Fails when the file does not exist.
+
+Usage: github_get_raw_file "$options" "$filepath"
+DOC
+  @get_raw_file() {
+    __github_get_raw_file__token="$(__github_api__validate_token "$1")" || return 1
+    __github_get_raw_file__options="$(@set "$1" '.filepath' "$2")"
+    __github_get_raw_file__endpoint="$(__github_api__endpoint "$__github_get_raw_file__options" "$__github_api__CONTENTS_ENDPOINT" "owner repo filepath")" || return 1
+    __github_get_raw_file__ref="$(@get "$1" '.ref' '')"
+    if @defined "$__github_get_raw_file__ref"; then
+      __github_get_raw_file__endpoint="${__github_get_raw_file__endpoint}?ref=$(http_encode "$__github_get_raw_file__ref")"
+    fi
+
+    http_get "$__github_get_raw_file__endpoint" "$(__github_api__raw_http_opts "$__github_get_raw_file__token")"
+  }
+
+  :<<'DOC'
+The pull requests merged into $2 at or after the ISO timestamp $1, newest
+first, each {iid, merged_at, labels: [name...]}; an empty $1 means from
+genesis. Reads the closed pull requests newest-updated first and stops at the
+first page whose oldest update predates $1, since a merge updates the pull
+request.
+
+Usage: github_merged_reviews_since "2026-09-01T00:00:00Z" main
+DOC
+  @merged_reviews_since() {
+    __github_merged_reviews_since__token="$(forge_resolve_token)"
+    __github_merged_reviews_since__options="$(@obj '.owner' "$(manifest_get org)" '.repo' "$(manifest_get repo)")"
+    __github_merged_reviews_since__endpoint="$(__github_api__render_endpoint "$__github_api__PULLS_ENDPOINT" "$__github_merged_reviews_since__options")"
+    __github_merged_reviews_since__http_opts="$(__github_api__http_opts "$__github_merged_reviews_since__token")"
+    __github_merged_reviews_since__page=1
+    __github_merged_reviews_since__all="$(@arr)"
+
+    while :; do
+      __github_merged_reviews_since__result="$(http_get \
+        "${__github_merged_reviews_since__endpoint}?state=closed&base=$(http_encode "$2")&sort=updated&direction=desc&per_page=${__github_api__PAGE_LIMIT}&page=${__github_merged_reviews_since__page}" \
+        "$__github_merged_reviews_since__http_opts"
+      )" || return 1
+      __github_merged_reviews_since__all="$(@concat "$__github_merged_reviews_since__all" "$__github_merged_reviews_since__result")"
+      if [ "$(@len "$__github_merged_reviews_since__result")" -lt "$__github_api__PAGE_LIMIT" ]; then
+        break
+      fi
+      if @defined "$1" && [ "$(@get "$__github_merged_reviews_since__result" '.[-1].updated_at' '')" \< "$1" ]; then
+        break
+      fi
+      __github_merged_reviews_since__page=$((__github_merged_reviews_since__page + 1))
+    done
+
+    @jq "$__github_api__JQ_DIR/merged_pulls.jq" "$__github_merged_reviews_since__all" --arg since "$1"
+  }
+
+  :<<'DOC'
+The repository's default branch, resolved from git: the release line.
+
+Usage: github_default_branch   # -> main
+DOC
+  @default_branch() {
+    git_default_branch
+  }
+
+  :<<'DOC'
+Prints the pull request numbers the commit-message text refers to, one per
+line: the "(#123)" a squash merge appends to its subject, and the "pull
+request #123" a merge commit opens with.
+
+Usage: github_code_review_refs "$commit_text"
+DOC
+  @code_review_refs() {
+    printf '%s\n' "$1" \
+      | grep -oE '\(#[0-9]+\)|pull request #[0-9]+' \
+      | grep -oE '[0-9]+' \
+      || true
+  }
+
+  :<<'DOC'
+The number of the pull request this run is building, or nothing when it is
+building a branch: GitHub Actions carries it in the event payload at
+$GITHUB_EVENT_PATH, under .pull_request for a pull_request event and at the
+top level when the payload's subject is the review itself.
+
+Usage: review="$(github_current_review)"   # -> 42, or ""
+DOC
+  @current_review() {
+    __github_current_review__event="$(__github_api__event)"
+    @defined "$__github_current_review__event" || return 0
+    @get "$__github_current_review__event" '.pull_request.number' '.number' ''
+  }
+
+  :<<'DOC'
+The labels on the pull request this run is building, as a struct array of
+names, read off the event payload; empty when the run is not a pull request's.
+
+Usage: github_review_labels
+DOC
+  @review_labels() {
+    __github_review_labels__event="$(__github_api__event)"
+    if ! @defined "$__github_review_labels__event"; then
+      @arr
+      return 0
+    fi
+    @jq "$__github_api__JQ_DIR/event_review_labels.jq" "$__github_review_labels__event"
+  }
+
+  :<<'DOC'
+Adds the labels in $2 to a pull request and removes the ones in $3, both
+struct arrays of names, through the issue GitHub keeps them on. Nothing to
+change is a no-op.
+
+Usage: github_reconcile_review_labels "$options" '["role/platform"]' '["role/ktlo"]'
+DOC
+  @reconcile_review_labels() {
+    __github_reconcile_review_labels__options="$(__github_api__normalize_review_options "$1")"
+    __github_reconcile_review_labels__token="$(__github_api__validate_token "$__github_reconcile_review_labels__options")" || return 1
+    __github_reconcile_review_labels__endpoint="$(__github_api__endpoint "$__github_reconcile_review_labels__options" "$__github_api__ISSUE_LABELS_ENDPOINT" issue_number)" || return 1
+    __github_reconcile_review_labels__http_opts="$(__github_api__http_opts "$__github_reconcile_review_labels__token")"
+
+    if [ "$(@len "$2")" -gt 0 ]; then
+      http_post \
+        "$__github_reconcile_review_labels__endpoint" \
+        "$(@obj '.labels' "$2")" \
+        "$__github_reconcile_review_labels__http_opts" > /dev/null || return 1
+    fi
+    @foreach __github_api__remove_review_label "$3" "$__github_reconcile_review_labels__options" "$__github_reconcile_review_labels__http_opts"
+  }
+
+  :<<'DOC'
+Prints true when the comment is a reply to another, false otherwise. GitHub's
+issue comments are a flat list with no parent link, so this reads the
+convention instead: quoting what you are answering. Someone quoting for
+emphasis looks like a reply, which is the safe side for a caller deciding how
+much of a comment its author wrote.
+
+Usage: github_comment_is_reply "$comment"
+DOC
+  @comment_is_reply() {
+    printf '%s\n' "$(@get "$1" '.body' '')" | markdown_has_leading_quote
+  }
+
+  :<<'DOC'
+The commit range this run was triggered for, or nothing when there is no
+baseline: the pushed-from commit lives in the event payload as .before, and
+the pushed-to one in GITHUB_SHA.
+
+Usage: range="$(github_pushed_range)"   # -> abc123..def456, or ""
+DOC
+  @pushed_range() {
+    __github_pushed_range__event="$(__github_api__event)"
+    __forge_base__range "$(@get "$__github_pushed_range__event" '.before' '')" "${GITHUB_SHA:-HEAD}"
+  }
+
+  :<<'DOC'
+Asks .reviewer to review pull request .review_number again, which takes them
+out of github_reviews_awaiting_author.
+
+Usage: github_request_review "$options"
+DOC
+  @request_review() {
+    __github_request_review__options="$(__github_api__normalize_review_options "$1")"
+    __github_request_review__reviewer="$(@get "$__github_request_review__options" '.reviewer' '')"
+    if ! @defined "$__github_request_review__reviewer"; then
+      error "Cannot request review. Missing reviewer username."
+      return 1
+    fi
+    __github_request_review__token="$(__github_api__validate_token "$__github_request_review__options")" || return 1
+    __github_request_review__endpoint="$(__github_api__endpoint "$__github_request_review__options" "$__github_api__PULL_REVIEWERS_ENDPOINT" review_number)" || return 1
+
+    http_post \
+      "$__github_request_review__endpoint" \
+      "$(@obj '.reviewers' "$(@arr "$__github_request_review__reviewer")")" \
+      "$(__github_api__http_opts "$__github_request_review__token")"
+  }
+
+  :<<'DOC'
+The open pull requests waiting on their author, each {iid, url, branch,
+draft, reviewers: [login...]} listing the reviewers whose latest review asked
+for changes and who have not been asked again. An empty .branch selects every
+open pull request; .max_time and .retries cap each request.
+
+Usage: github_reviews_awaiting_author "$review_options"
+DOC
+  @reviews_awaiting_author() {
+    __github_reviews_awaiting_author__token="$(__github_api__validate_token "$1")" || return 1
+    __github_reviews_awaiting_author__options="$(__github_api__normalize_review_options "$1")"
+    __github_reviews_awaiting_author__http_opts="$(__forge_base__with_budget "$(__github_api__http_opts "$__github_reviews_awaiting_author__token")" "$1")"
+    __github_reviews_awaiting_author__query="state=open"
+    __github_reviews_awaiting_author__branch="$(@get "$1" '.branch' '')"
+    if @defined "$__github_reviews_awaiting_author__branch"; then
+      __github_reviews_awaiting_author__query="state=open&head=$(http_encode "$(@get "$__github_reviews_awaiting_author__options" '.owner'):$__github_reviews_awaiting_author__branch")"
+    fi
+
+    __github_reviews_awaiting_author__pulls="$(__github_api__paginate \
+      "$(__github_api__render_endpoint "$__github_api__PULLS_ENDPOINT" "$__github_reviews_awaiting_author__options")" \
+      "$__github_reviews_awaiting_author__http_opts" \
+      "$__github_reviews_awaiting_author__query"
+    )" || return 1
+
+    __github_reviews_awaiting_author__found="$(@arr)"
+    __github_reviews_awaiting_author__i=0
+    while [ "$__github_reviews_awaiting_author__i" -lt "$(@len "$__github_reviews_awaiting_author__pulls")" ]; do
+      __github_reviews_awaiting_author__record="$(__github_api__awaiting_record \
+        "$(@get "$__github_reviews_awaiting_author__pulls" ".[$__github_reviews_awaiting_author__i]")" \
+        "$__github_reviews_awaiting_author__options" \
+        "$__github_reviews_awaiting_author__http_opts"
+      )" || return 1
+      if @defined "$__github_reviews_awaiting_author__record"; then
+        __github_reviews_awaiting_author__found="$(@push "$__github_reviews_awaiting_author__found" "$__github_reviews_awaiting_author__record")"
+      fi
+      __github_reviews_awaiting_author__i=$((__github_reviews_awaiting_author__i + 1))
+    done
+
+    printf '%s\n' "$__github_reviews_awaiting_author__found"
+  }
+
+  :<<'DOC'
+A username as a GitHub mention, the markup that makes GitHub notify that user.
+
+Usage: github_mention "jerrod"   # -> @jerrod
+DOC
+  @mention() {
+    printf '@%s\n' "$1"
+  }
+
+  :<<'DOC'
+Prints the reference a pull request is written as in prose and commit
+messages: its number behind a hash.
+
+Usage: github_review_ref 12  # -> #12
+DOC
+  @review_ref() {
+    printf '#%s\n' "$1"
+  }
+
+  :<<'DOC'
+Creates a release via the GitHub API.
+
+Usage: github_create_release "$release_options"
+DOC
+  @create_release() {
+    __github_create_release__token="$(__github_api__validate_token "$1")" || return 1
+    __github_create_release__http_opts="$(__github_api__http_opts "$__github_create_release__token")"
+    __github_create_release__endpoint="$(__github_api__release_endpoint "$1")"
+    __github_create_release__body="$(__github_api__release_body "$1")"
+
+    http_post "$__github_create_release__endpoint" "$__github_create_release__body" "$__github_create_release__http_opts"
+  }
+
+  :<<'DOC'
+Uploads a file as a release asset on GitHub.
+
+Usage: github_upload_artifact "$upload_options"
+DOC
+  @upload_artifact() {
+    __github_upload_artifact__filepath="$(@get "$1" '.filepath')"
+    __github_upload_artifact__filename="$(@get "$1" '.filename')"
+    __github_upload_artifact__token="$(__github_api__validate_token "$1")" || return 1
+
+    if ! @defined "$__github_upload_artifact__filepath" || ! @defined "$__github_upload_artifact__filename"; then
+      error "Incomplete file upload information. name: '$__github_upload_artifact__filename', path: '$__github_upload_artifact__filepath'"
+      return 1
+    fi
+
+    __github_upload_artifact__endpoint="$(__github_api__upload_endpoint "$1")"
+    __github_upload_artifact__http_opts="$(__github_api__http_opts "$__github_upload_artifact__token")"
+    __github_upload_artifact__http_opts="$(@set "$__github_upload_artifact__http_opts" '.upload_mode' 'binary')"
+
+    http_upload "$__github_upload_artifact__endpoint" "$__github_upload_artifact__filepath" "$__github_upload_artifact__http_opts"
+  }
+}

@@ -1,6 +1,6 @@
 # 000015 — A shim is the shape of a module the engine does not yet know, and it stays
 
-Status: proposed · 2026-09-09
+2026-09-09
 
 ## Context
 

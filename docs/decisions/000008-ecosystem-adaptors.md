@@ -1,6 +1,6 @@
 # 000008 — Ecosystems are a registry of adaptors behind one contract
 
-Status: proposed · 2026-09-09
+2026-09-09
 
 ## Context
 

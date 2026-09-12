@@ -208,3 +208,33 @@ JSON
   run manifest_get cargo_declared
   assert_output "false"
 }
+
+@test "manifest_get: default_channel is dev when the manifest is silent" {
+  run manifest_get default_channel
+  assert_success
+  assert_output "dev"
+}
+
+@test "manifest_get: default_channel reads the declared channel" {
+  jq '."default-channel" = "stable"' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
+
+  run manifest_get default_channel
+  assert_success
+  assert_output "stable"
+}
+
+@test "manifest_get: a default_channel outside dev and stable fails the schema" {
+  jq '."default-channel" = "beta"' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
+
+  run manifest_get default_channel
+  assert_failure
+}
+
+@test "manifest_present: true beside a manifest, false without one" {
+  assert_equal "$(manifest_present)" true
+
+  rm "$TEST_PROJ/manifest.json"
+  assert_equal "$(manifest_present)" false
+}

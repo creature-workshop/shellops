@@ -1,6 +1,6 @@
 # 000006 — The manifest declares a repo's ecosystems once
 
-Status: accepted · 2026-09-02
+2026-09-02
 
 ## Context
 

@@ -1,6 +1,6 @@
 # 000011 — The tooling cache lives under .ops/cache
 
-Status: proposed · 2026-09-09
+2026-09-09
 
 ## Context
 

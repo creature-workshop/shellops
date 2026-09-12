@@ -74,6 +74,7 @@ EOF
   run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE=forgejo bash -euo pipefail <<EOF
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/sync-refs"
+forge_load_adaptor forgejo
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/forgejo-pr-comments.json"
@@ -89,6 +90,7 @@ EOF
   run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE=forgejo bash -euo pipefail <<EOF
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/sync-refs"
+forge_load_adaptor forgejo
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/forgejo-pr-comments-empty.json"
@@ -106,6 +108,7 @@ EOF
     bash -euo pipefail <<EOF
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/sync-refs"
+forge_load_adaptor gitlab
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes.json"
@@ -127,6 +130,7 @@ EOF
     bash -euo pipefail <<EOF
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/sync-refs"
+forge_load_adaptor gitlab
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes-empty.json"

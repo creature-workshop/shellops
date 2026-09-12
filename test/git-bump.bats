@@ -5,8 +5,9 @@
 #
 # cli/git-bump runs main unconditionally, so each test invokes it as a
 # subprocess in a throwaway repo whose only tag is v1.0.0. PROJ points at that
-# repo, which carries no manifest, so the planned version comes from the tag and
-# the run also reports that it found no manifest to read.
+# repo, which carries no manifest, so the planned version comes from the tag, on
+# the dev channel a silent manifest gives, and the run also reports that it
+# found no manifest to read.
 
 setup() {
   load helpers/setup.bash
@@ -78,7 +79,7 @@ git_bump() {
   git_bump --dry-run
 
   assert_success
-  assert_line "1.0.1"
+  assert_line "1.0.1-dev.1"
 
   run git tag --points-at HEAD
   assert_output ""

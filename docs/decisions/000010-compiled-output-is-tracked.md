@@ -1,6 +1,6 @@
 # 000010 — Compiled output is tracked in .ops; commit compiles, load imports
 
-Status: proposed · 2026-09-09
+2026-09-09
 
 ## Context
 

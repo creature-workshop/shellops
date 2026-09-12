@@ -54,13 +54,47 @@ plan_bump() {
       __plan_bump__version="$(__bump_api__apply_bump "$__plan_bump__version" "$__plan_bump__release_type")"
       __plan_bump__version="$(__bump_api__clear_prerelease "$__plan_bump__version")"
     else
-      __plan_bump__version="$(__bump_api__plan_auto_bump "$__plan_bump__version")"
+      __plan_bump__channel="$(default_channel)" || return 1
+      __plan_bump__version="$(__bump_api__plan_auto_bump "$__plan_bump__version" "$__plan_bump__channel")"
     fi
 
     __plan_bump__planned="$(__bump_api__format_version "$__plan_bump__version")"
   fi
 
   __bump_api__ensure_tag_available "$__plan_bump__planned" "$__plan_bump__options"
+}
+
+: <<'DOC'
+Prints the channel a merge carrying no channel label plans on a clean
+version, as manifest.json's default-channel declares it: dev or stable, and
+dev when the manifest is silent, a repository with no manifest included. A
+manifest that is present has to read; any other value fails.
+DOC
+default_channel() {
+  if @is_false "$(manifest_present)"; then
+    __bump_api__check_channel ""
+    return
+  fi
+
+  __default_channel__channel="$(manifest_get default_channel)" || return 1
+  __bump_api__check_channel "$__default_channel__channel"
+}
+
+: <<'DOC'
+Prints the channel $1 when it is one a merge may default to, dev or stable;
+fails naming the value otherwise. An empty value reads as dev, so a caller
+that was handed nothing gets the manifest's own default.
+DOC
+__bump_api__check_channel() {
+  case "${1:-dev}" in
+    dev|stable)
+      printf '%s\n' "${1:-dev}"
+      ;;
+    *)
+      error "default-channel must be dev or stable, not '$1'"
+      return 1
+      ;;
+  esac
 }
 
 use_project_manifest() {
@@ -139,20 +173,35 @@ __bump_api__concat_labels() {
 }
 
 : <<'DOC'
-Computes the next version from the current version and PR labels.
+Computes the next version from the current version, the PR labels, and the
+channel a clean version plans on when the labels name none.
 
 Pure function: no side effects, no API calls.
 
-Usage: compute_next_version "$latest" "$labels"
+Usage: compute_next_version "$latest" "$labels" "$channel"
 
-  latest: current version string (e.g. "1.0.0" or "1.1.0-dev.3")
-  labels: JSON array of PR label names
+  latest:  current version string (e.g. "1.0.0" or "1.1.0-dev.3")
+  labels:  JSON array of PR label names
+  channel: dev or stable, what manifest.json's default-channel declares;
+           empty or omitted reads as dev
+
+The labels pick the level, and on a clean version the channel picks the
+track:
+
+  compute_next_version 0.63.3 '["type/fix"]' dev         ->  0.63.4-dev.1
+  compute_next_version 0.63.3 '["type/feature"]' dev     ->  0.64.0-dev.1
+  compute_next_version 0.63.3 '["type/fix"]' stable      ->  0.63.4
+  compute_next_version 0.63.3 '["meta/release"]' dev     ->  0.63.4
+
+A prerelease plans the same on either channel: the next dev, a promotion up
+the ladder, or the clean version from meta/release.
 
 Outputs the next version string.
 DOC
 compute_next_version() {
   __compute_next_version__latest="$1"
   __compute_next_version__labels="$2"
+  __compute_next_version__channel="$(__bump_api__check_channel "${3:-}")" || return 1
 
   validate_meta_labels "$__compute_next_version__labels" || return 1
 
@@ -165,7 +214,7 @@ compute_next_version() {
   if @defined "$__compute_next_version__pre_type"; then
     __compute_next_version__version="$(__bump_api__plan_prerelease "$__compute_next_version__version" "$__compute_next_version__labels" "$__compute_next_version__level")"
   else
-    __compute_next_version__version="$(__bump_api__plan_release "$__compute_next_version__version" "$__compute_next_version__labels" "$__compute_next_version__level")"
+    __compute_next_version__version="$(__bump_api__plan_from_clean "$__compute_next_version__version" "$__compute_next_version__labels" "$__compute_next_version__level" "$__compute_next_version__channel")"
   fi
 
   __bump_api__format_version "$__compute_next_version__version"
@@ -228,10 +277,16 @@ __bump_api__plan_flag_prerelease() {
   @set "$__bump_api__plan_flag_prerelease__version" '.pre_type' "$__bump_api__plan_flag_prerelease__target" '.pre_inc' 1
 }
 
-# Takes a version struct; echoes the struct after the default git-bump
-# (dev-gravity) auto-increment.
+: <<'DOC'
+Takes a version struct and the default channel; echoes the struct after the
+flagless git-bump increment. A prerelease gravitates to dev: the next dev on
+the dev track, the first free dev from any other channel. A clean version
+opens the next patch on the channel, 1.0.0 -> 1.0.1-dev.1 on dev and 1.0.1
+on stable.
+DOC
 __bump_api__plan_auto_bump() {
   __bump_api__plan_auto_bump__version="$1"
+  __bump_api__plan_auto_bump__channel="$2"
   __bump_api__plan_auto_bump__pre_type="$(@get "$__bump_api__plan_auto_bump__version" '.pre_type' '')"
 
   if @defined "$__bump_api__plan_auto_bump__pre_type"; then
@@ -245,23 +300,88 @@ __bump_api__plan_auto_bump() {
     return
   fi
 
-  __bump_api__plan_auto_bump__patch="$(@get "$__bump_api__plan_auto_bump__version" '.patch' 0)"
-  @set "$__bump_api__plan_auto_bump__version" '.patch' "$((__bump_api__plan_auto_bump__patch + 1))"
-}
-
-# Takes a version struct + labels + bump level; echoes the bumped struct.
-__bump_api__plan_release() {
-  __bump_api__plan_release__version="$1"
-  __bump_api__plan_release__labels="$2"
-  __bump_api__plan_release__level="$3"
-
-  if @is_true "$(__bump_api__has_label "$__bump_api__plan_release__labels" "meta/experimental")"; then
-    __bump_api__plan_release__version="$(__bump_api__apply_bump "$__bump_api__plan_release__version" "$__bump_api__plan_release__level")"
-    @set "$__bump_api__plan_release__version" '.pre_type' "dev" '.pre_inc' 1
+  if [ "$__bump_api__plan_auto_bump__channel" = "dev" ]; then
+    __bump_api__plan_dev "$__bump_api__plan_auto_bump__version" "patch"
     return
   fi
 
-  __bump_api__apply_bump "$__bump_api__plan_release__version" "$__bump_api__plan_release__level"
+  __bump_api__plan_release "$__bump_api__plan_auto_bump__version" "patch"
+}
+
+: <<'DOC'
+Takes a clean version struct, the labels, the bump level and the default
+channel; echoes the planned struct. The labels or the channel put the plan on
+the dev track (__bump_api__opens_dev_series); otherwise it is the clean
+version at the level.
+DOC
+__bump_api__plan_from_clean() {
+  __bump_api__plan_from_clean__version="$1"
+  __bump_api__plan_from_clean__labels="$2"
+  __bump_api__plan_from_clean__level="$3"
+  __bump_api__plan_from_clean__channel="$4"
+
+  __bump_api__plan_from_clean__dev="$(__bump_api__opens_dev_series "$__bump_api__plan_from_clean__labels" "$__bump_api__plan_from_clean__channel")"
+  if @is_true "$__bump_api__plan_from_clean__dev"; then
+    __bump_api__plan_dev "$__bump_api__plan_from_clean__version" "$__bump_api__plan_from_clean__level"
+    return
+  fi
+
+  __bump_api__plan_release "$__bump_api__plan_from_clean__version" "$__bump_api__plan_from_clean__level"
+}
+
+: <<'DOC'
+Prints true when a merge from a clean version opens a dev series rather than
+cutting a release: meta/experimental asks for one on either channel, and the
+dev channel gives one to every merge not carrying meta/release. Prints false
+otherwise: the stable channel with no meta/experimental, or meta/release on
+either.
+
+  __bump_api__opens_dev_series '["type/fix"]' dev              ->  true
+  __bump_api__opens_dev_series '["type/fix"]' stable           ->  false
+  __bump_api__opens_dev_series '["meta/experimental"]' stable  ->  true
+  __bump_api__opens_dev_series '["meta/release"]' dev          ->  false
+DOC
+__bump_api__opens_dev_series() {
+  __bump_api__opens_dev_series__labels="$1"
+  __bump_api__opens_dev_series__channel="$2"
+
+  if @is_true "$(__bump_api__has_label "$__bump_api__opens_dev_series__labels" "meta/experimental")"; then
+    @true
+    return
+  fi
+
+  if @is_true "$(__bump_api__has_label "$__bump_api__opens_dev_series__labels" "meta/release")"; then
+    @false
+    return
+  fi
+
+  if [ "$__bump_api__opens_dev_series__channel" = "dev" ]; then
+    @true
+    return
+  fi
+
+  @false
+}
+
+: <<'DOC'
+Takes a clean version struct and the bump level; echoes the struct bumped at
+the level with the dev series opened.
+
+  __bump_api__plan_dev <0.63.3> patch  ->  <0.63.4-dev.1>
+DOC
+__bump_api__plan_dev() {
+  __bump_api__plan_dev__version="$(__bump_api__apply_bump "$1" "$2")"
+  @set "$__bump_api__plan_dev__version" '.pre_type' "dev" '.pre_inc' 1
+}
+
+: <<'DOC'
+Takes a clean version struct and the bump level; echoes the clean version
+bumped at the level, the release a promotion or the stable channel cuts.
+
+  __bump_api__plan_release <0.63.3> minor  ->  <0.64.0>
+DOC
+__bump_api__plan_release() {
+  __bump_api__apply_bump "$1" "$2"
 }
 
 # Takes a version struct + labels + bump level; echoes the planned struct.

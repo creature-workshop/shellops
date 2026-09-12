@@ -147,6 +147,58 @@ setup() {
   assert_output --partial "suite_defaults"
 }
 
+@test "load_forge: re-homes the inner @-roles to <id>_<role>" {
+  @forge.demo() {
+    @api_base() { echo "https://demo.test"; }
+    @run_status() { echo "{\"carried\":true,\"state\":\"success\",\"url\":\"\"}"; }
+    @create_release() { echo "released $1"; }
+  }
+  interpreter_load_forge demo @forge.demo
+
+  local role
+  for role in api_base run_status create_release; do
+    assert declare -F "demo_$role"
+  done
+
+  run demo_create_release v1
+  assert_success
+  assert_output 'released v1'
+}
+
+@test "load_forge: leaves no @-named roles behind" {
+  @forge.demo() {
+    @api_base() { :; }
+    @run_status() { :; }
+  }
+  interpreter_load_forge demo @forge.demo
+
+  refute declare -F @api_base
+  refute declare -F @run_status
+}
+
+@test "load_forge: a forge missing a required role fails loudly, naming the gap" {
+  @forge.broken() {
+    @create_release() { :; }
+  }
+  run interpreter_load_forge broken @forge.broken
+  assert_failure
+  assert_output --partial "missing required role"
+  assert_output --partial "api_base"
+  assert_output --partial "run_status"
+}
+
+@test "load_forge: an inner function outside the contract is left as it was" {
+  @forge.demo() {
+    @api_base() { :; }
+    @run_status() { :; }
+    @not_a_role() { :; }
+  }
+  interpreter_load_forge demo @forge.demo
+
+  refute declare -F demo_not_a_role
+  assert declare -F @not_a_role
+}
+
 @test "basic registry fixture is byte-identical to a fresh capture" {
   local fixture="$INTERPRETER_ROOT/test/fixtures/engine/registry.basic.json"
   local regen="$INTERPRETER_ROOT/test/fixtures/engine/regenerate-registry.sh"

@@ -13,6 +13,9 @@ setup() {
 
   # The source guard (case "$0") keeps main from running when we source it.
   source "$SHELLOPS_DIR/actions/govern/suggest-version"
+  # The adaptor loads on the first forge call, an import that would otherwise
+  # run after SHELLOPS_DIR has moved to the stub tree.
+  forge_load_adaptor gitlab
 
   exec_stub_reset
   export COMMENT_LOG="$BATS_TEST_TMPDIR/comments.log"

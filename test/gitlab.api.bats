@@ -695,45 +695,50 @@ EOF
   assert_output "gitlab"
 }
 
-@test "forge.api.sh: SHELLOPS_FORGE=gitlab selects GitLab backend" {
+
+
+
+@test "forge.api.sh: SHELLOPS_FORGE=gitlab selects GitLab, loaded at the first call" {
   run env SHELLOPS_FORGE=gitlab bash -euo pipefail <<EOF
 export SHELLOPS_DIR="$SHELLOPS_DIR" PROJ="$PROJ"
 source "\$SHELLOPS_DIR/.envrc"
 import "\$SHELLOPS_DIR/lib/forge/api.sh"
 forge_selected
-declare -F gitlab_list_labels >/dev/null && echo HAVE_GITLAB
-# forgejo_list_labels must NOT be defined under the GitLab selector
-# (we deliberately import one backend so name collisions can't happen).
-declare -F forgejo_list_labels >/dev/null && echo HAVE_FORGEJO || echo NO_FORGEJO
+echo "before: gitlab=\$(forge_adaptor_loaded gitlab) forgejo=\$(forge_adaptor_loaded forgejo)"
+forge_mention jerrod >/dev/null
+echo "after: gitlab=\$(forge_adaptor_loaded gitlab) forgejo=\$(forge_adaptor_loaded forgejo)"
 EOF
   assert_success
-  assert_output --partial "gitlab"
-  assert_output --partial "HAVE_GITLAB"
-  assert_output --partial "NO_FORGEJO"
+  assert_line "gitlab"
+  assert_line "before: gitlab=false forgejo=false"
+  assert_line "after: gitlab=true forgejo=false"
 }
 
-@test "forge.api.sh: SHELLOPS_FORGE=forgejo selects Forgejo backend" {
+@test "forge.api.sh: SHELLOPS_FORGE=forgejo selects Forgejo, loaded at the first call" {
   run env SHELLOPS_FORGE=forgejo bash -euo pipefail <<EOF
 export SHELLOPS_DIR="$SHELLOPS_DIR" PROJ="$PROJ"
 source "\$SHELLOPS_DIR/.envrc"
 import "\$SHELLOPS_DIR/lib/forge/api.sh"
 forge_selected
-declare -F forgejo_list_labels >/dev/null && echo HAVE_FORGEJO
+forge_mention jerrod >/dev/null
+echo "after: gitlab=\$(forge_adaptor_loaded gitlab) forgejo=\$(forge_adaptor_loaded forgejo)"
 EOF
   assert_success
-  assert_output --partial "forgejo"
-  assert_output --partial "HAVE_FORGEJO"
+  assert_line "forgejo"
+  assert_line "after: gitlab=false forgejo=true"
 }
 
-@test "forge.api.sh: rejects unknown SHELLOPS_FORGE value" {
+@test "forge.api.sh: an unknown SHELLOPS_FORGE fails at the first call, not at import" {
   run env SHELLOPS_FORGE=bogus bash <<EOF
 set -uo pipefail
 export SHELLOPS_DIR="$SHELLOPS_DIR" PROJ="$PROJ"
 source "\$SHELLOPS_DIR/.envrc"
-import "\$SHELLOPS_DIR/lib/forge/api.sh"
+import "\$SHELLOPS_DIR/lib/forge/api.sh" && echo imported
+forge_mention jerrod
 EOF
   assert_failure
-  assert_output --partial "Unknown SHELLOPS_FORGE value"
+  assert_line "imported"
+  assert_output --partial "Unknown forge 'bogus'"
 }
 
 @test "gitlab_merged_reviews_since: flattens nodes to {iid,merged_at,labels}" {
@@ -912,4 +917,56 @@ EOF
   run gitlab_reconcile_review_labels '{"token":"gl-xxx"}' '["role/platform"]' '[]'
   assert_failure
   assert_output --partial "missing review_number"
+}
+
+# A commit as the commits endpoint returns it, carrying pipeline status $1 or
+# no pipeline at all when $1 is empty.
+gitlab_commit_with_pipeline() {
+  if [ -z "$1" ]; then
+    printf '{"id":"abc","last_pipeline":null}'
+  else
+    printf '{"id":"abc","last_pipeline":{"id":7,"status":"%s","web_url":"https://gl/p/7"}}' "$1"
+  fi
+}
+
+@test "gitlab_run_status: reads the commit under the project, with the SHA in the path" {
+  http_mock_enqueue "$(gitlab_commit_with_pipeline success)"
+
+  run --separate-stderr gitlab_run_status '{"owner":"g","repo":"r","sha":"abc","token":"t"}'
+  assert_success
+
+  run http_mock_request_log
+  assert_output --partial "GET "
+  assert_output --partial "/api/v4/projects/g%2Fr/repository/commits/abc"
+}
+
+@test "gitlab_run_status: a commit GitLab does not hold is not carried" {
+  http_mock_enqueue_error 404 '{"message":"404 Commit Not Found"}'
+
+  run --separate-stderr gitlab_run_status '{"owner":"g","repo":"r","sha":"abc","token":"t"}'
+  assert_success
+  assert_equal "$(jq -c . <<< "$output")" '{"carried":false,"state":"","url":""}'
+}
+
+@test "gitlab_run_status: maps the latest pipeline's status onto the run state" {
+  http_mock_enqueue "$(gitlab_commit_with_pipeline success)"
+  http_mock_enqueue "$(gitlab_commit_with_pipeline failed)"
+  http_mock_enqueue "$(gitlab_commit_with_pipeline canceled)"
+  http_mock_enqueue "$(gitlab_commit_with_pipeline running)"
+  http_mock_enqueue "$(gitlab_commit_with_pipeline manual)"
+  http_mock_enqueue "$(gitlab_commit_with_pipeline skipped)"
+  http_mock_enqueue "$(gitlab_commit_with_pipeline "")"
+
+  local opts='{"owner":"g","repo":"r","sha":"abc","token":"t"}'
+  local states
+  states="$(for _ in 1 2 3 4 5 6 7; do gitlab_run_status "$opts" | jq -r '.state'; done | paste -sd,)"
+  assert_equal "$states" "success,failure,failure,pending,pending,none,none"
+}
+
+@test "gitlab_run_status: the pipeline's page is the run's url" {
+  http_mock_enqueue "$(gitlab_commit_with_pipeline failed)"
+
+  run --separate-stderr gitlab_run_status '{"owner":"g","repo":"r","sha":"abc","token":"t"}'
+  assert_success
+  assert_equal "$(jq -c . <<< "$output")" '{"carried":true,"state":"failure","url":"https://gl/p/7"}'
 }

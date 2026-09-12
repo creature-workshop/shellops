@@ -1,6 +1,6 @@
 # 000004 — Selection comes from the manifest, the environment, or an argument
 
-Status: accepted · 2026-09-02
+2026-09-02
 
 ## Context
 

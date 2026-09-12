@@ -1,6 +1,6 @@
 # 000013 — Imports resolve through .ops, and .ops is complete
 
-Status: proposed · 2026-09-09
+2026-09-09
 
 ## Context
 
