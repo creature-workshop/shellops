@@ -1,4 +1,8 @@
-# Rust coverage.
+# Rust coverage: the engine measured with cargo-llvm-cov's source-based
+# instrumentation, its tests driven through nextest so the same run leaves the
+# JUnit report the escape join reads. Region coverage is the metric gated; the
+# floor sits just under what the engine measures today, so a change that
+# uncovers a region fails here rather than drifting.
 
 "shellops/rust/coverage":
   extends:
@@ -7,6 +11,6 @@
   stage: validation
   needs: []
   script:
-    - ./cli/install cargo-tarpaulin
-    - ./action rust coverage engine
+    - ./cli/install cargo-llvm-cov cargo-nextest
+    - ./action rust coverage --engine llvm-cov --harness nextest --threshold 95 engine
   coverage: '/^Total coverage: \d+\.\d+%/'

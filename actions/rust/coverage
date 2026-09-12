@@ -12,7 +12,7 @@ minimum threshold. The one-runner driver for repos without a testing config:
 the chosen coverage runner runs the suite, its report is normalized, and the
 threshold is applied to the metric that runner measures.
 
-Usage: action rust coverage [-h,--help] [-t,--threshold PERCENT] [-e,--engine ENGINE] [-i,--ignore PATTERN] [project-dir]
+Usage: action rust coverage [-h,--help] [-t,--threshold PERCENT] [-e,--engine ENGINE] [-H,--harness HARNESS] [-i,--ignore PATTERN] [project-dir]
 
 Arguments:
   project-dir    Directory containing the Cargo workspace. Defaults to current directory.
@@ -20,6 +20,9 @@ Arguments:
 Flags:
   -t, --threshold    Minimum coverage percent (default: 90).
   -e, --engine       tarpaulin for line coverage (default), or llvm-cov for region coverage.
+  -H, --harness      The test runner llvm-cov drives: cargo (cargo test, the default) or
+                     nextest, whose run also leaves the JUnit report the escape join reads.
+                     llvm-cov only; tarpaulin has no nextest path.
   -i, --ignore       Files to leave out of the measurement, in the engine's own pattern
                      form: a file glob for tarpaulin, a filename regex for llvm-cov.
   -h, --help         Show this help text.
@@ -29,6 +32,7 @@ EOF
 main() {
   __main__project_dir="."
   __main__engine="tarpaulin"
+  __main__harness=""
   __main__threshold="90"
   __main__ignore=""
 
@@ -37,7 +41,7 @@ main() {
   export PROJ="$PWD"
 
   __main__runner="$(runner_for_engine "$__main__engine")"
-  __main__config="$(suite_config "$__main__runner" "$__main__ignore")"
+  __main__config="$(suite_config "$__main__runner" "$__main__ignore" "$__main__harness")"
 
   testing_run "$__main__runner" "$__main__config"
   __main__report="$(testing_coverage_summary "$__main__runner" "$__main__config")"
@@ -59,13 +63,21 @@ runner_for_engine() {
 }
 
 : <<'DOC'
-Prints the runner's default suite config, with the ignore pattern overlaid when
-one was given.
+Prints the runner's default suite config, with the ignore pattern and the
+harness overlaid when given.
+
+args:
+  $1  The runner id
+  $2  The ignore pattern, or ""
+  $3  The harness, or ""
 DOC
 suite_config() {
   __suite_config__cfg="$(testing_suite_defaults "$1")"
   if @defined "$2"; then
     __suite_config__cfg="$(@set "$__suite_config__cfg" '.ignore' "$2")"
+  fi
+  if @defined "${3:-}"; then
+    __suite_config__cfg="$(@set "$__suite_config__cfg" '.harness' "$3")"
   fi
   printf '%s\n' "$__suite_config__cfg"
 }
@@ -87,6 +99,10 @@ parse_args() {
         ;;
       -e|--engine)
         __main__engine="${2:?--engine requires a value}"
+        shift
+        ;;
+      -H|--harness)
+        __main__harness="${2:?--harness requires a value}"
         shift
         ;;
       -i|--ignore)

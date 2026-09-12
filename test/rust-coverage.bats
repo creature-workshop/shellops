@@ -39,6 +39,7 @@ exit "${CARGO_STUB_EXIT:-0}"
 STUB
   printf '#!/bin/sh\nexit 0\n' > "$STUB_BIN/cargo-llvm-cov"
   printf '#!/bin/sh\nexit 0\n' > "$STUB_BIN/cargo-tarpaulin"
+  printf '#!/bin/sh\nexit 0\n' > "$STUB_BIN/cargo-nextest"
   printf '#!/bin/sh\necho llvm-tools-x86_64-unknown-linux-gnu\n' > "$STUB_BIN/rustup"
   chmod +x "$STUB_BIN"/*
   export PATH="$STUB_BIN:$PATH"
@@ -112,6 +113,21 @@ coverage() {
 
   run cat "$ARGV_LOG"
   assert_output --partial "cargo tarpaulin --engine llvm --no-default-features --locked --out json --output-dir $TMP/target/coverage/tarpaulin --workspace"
+}
+
+@test "run: the harness flag drives llvm-cov through nextest under the tia profile" {
+  coverage -e llvm-cov -H nextest -t 50
+  assert_success
+  assert_line "Total coverage: 88.89% (regions)"
+
+  run cat "$ARGV_LOG"
+  assert_output --partial "cargo llvm-cov nextest --no-default-features --locked --json --output-path $TMP/target/coverage/llvm-cov/llvm-cov.json --workspace --profile tia --tool-config-file shellops:$SHELLOPS_DIR/lib/testing/frameworks/nextest/nextest.toml --no-tests=warn"
+}
+
+@test "suite_config: a harness overlays the defaults" {
+  cfg="$(suite_config llvm_cov "" nextest)"
+  assert_equal "$(@get "$cfg" '.harness')" "nextest"
+  assert_equal "$(@get "$cfg" '.runner')" "llvm_cov"
 }
 
 @test "run: the default threshold is 90" {
