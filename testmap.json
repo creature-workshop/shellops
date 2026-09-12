@@ -161,7 +161,8 @@
               "test/deployment-preview.bats",
               "test/testing-record-escapes.bats",
               "test/attach-artifacts.bats",
-              "test/forge.wait-for-run.bats"
+              "test/forge.wait-for-run.bats",
+              "test/forge-wait-for-run.bats"
             ]
           }
         },
@@ -648,7 +649,8 @@
           "test/browser-frame.bats",
           "test/rust-coverage.bats",
           "test/render.bats",
-          "test/attach-artifacts.bats"
+          "test/attach-artifacts.bats",
+          "test/forge-wait-for-run.bats"
         ]
       }
     },

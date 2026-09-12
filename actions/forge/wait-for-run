@@ -1,0 +1,140 @@
+#!/usr/bin/env bash
+set -euo pipefail
+. "$SHELLOPS_DIR/.envrc"
+
+import "$SHELLOPS_DIR/lib/forge/api.sh"
+
+USAGE="$(cat <<EOF2
+Waits until a forge carries a commit and has finished running it, then prints
+the outcome as JSON: {"state": "success" | "failure" | "none", "url": ...},
+where "none" means the forge ran nothing on it. The state is data for the
+caller to act on; the exit status reports only whether the wait itself failed,
+on a timeout or a forge that could not be asked.
+
+Usage: action forge wait-for-run --sha <sha> [--forge <name>] [--owner <o>] [--repo <r>]
+                                  [--timeout <s>] [--interval <s>] [--grace <s>] [--token-env <NAME>]
+
+Flags:
+  --sha <sha>         Required. The commit to wait on.
+  --forge <name>      gitlab, forgejo or github. Defaults to the active forge.
+  --owner <o>         Repository owner on that forge. Defaults to the manifest's org.
+  --repo <r>          Repository name on that forge. Defaults to the manifest's repo.
+  --timeout <s>       Seconds the whole wait may take (default 1800).
+  --interval <s>      Seconds between two looks (default 15).
+  --grace <s>         Seconds a carried commit may show no run before that is
+                      the answer (default 120).
+  --token-env <NAME>  Environment variable holding the token to ask with.
+                      Defaults to GITHUB_TOKEN for github, the forge token for
+                      the active forge, and GITLAB_TOKEN or FORGEJO_TOKEN for
+                      the other. An unset one asks unauthenticated, which a
+                      public repository allows.
+  -h, --help          Show this help text.
+EOF2
+)"
+
+ARG_SHA=""
+ARG_FORGE=""
+ARG_OWNER=""
+ARG_REPO=""
+ARG_TIMEOUT=""
+ARG_INTERVAL=""
+ARG_GRACE=""
+ARG_TOKEN_ENV=""
+
+main() {
+  parse_args "$@"
+  validate_args
+
+  __main__options="$(run_options)"
+  log "Waiting for $(@get "$__main__options" '.forge') to run $ARG_SHA on $(@get "$__main__options" '.owner')/$(@get "$__main__options" '.repo')..."
+  forge_wait_for_run "$__main__options"
+}
+
+: <<'DOC'
+Builds the run options from the flags, leaving every unset one at the
+default forge_new_run_options gives it. The forge is resolved here so the
+token can be picked for it.
+DOC
+run_options() {
+  __run_options__forge="$ARG_FORGE"
+  if ! @defined "$__run_options__forge"; then
+    __run_options__forge="$(forge_selected)"
+  fi
+
+  @patch "$(forge_new_run_options)" \
+    '.forge'    "$__run_options__forge" \
+    '.owner'    "$ARG_OWNER" \
+    '.repo'     "$ARG_REPO" \
+    '.sha'      "$ARG_SHA" \
+    '.timeout'  "$ARG_TIMEOUT" \
+    '.interval' "$ARG_INTERVAL" \
+    '.grace'    "$ARG_GRACE" \
+    '.token'    "$(token_for "$__run_options__forge")"
+}
+
+: <<'DOC'
+Prints the token to ask forge $1 with: the variable --token-env names, or
+the one the forge conventionally carries. Prints nothing, with a note, when
+that variable is unset.
+DOC
+token_for() {
+  __token_for__env="$ARG_TOKEN_ENV"
+  if ! @defined "$__token_for__env"; then
+    __token_for__env="$(token_env_for "$1")"
+  fi
+
+  __token_for__token="$(eval "printf '%s' \"\${$__token_for__env:-}\"")"
+  if ! @defined "$__token_for__token"; then
+    log "$__token_for__env is unset; asking $1 unauthenticated"
+  fi
+
+  printf '%s\n' "$__token_for__token"
+}
+
+: <<'DOC'
+Prints the name of the variable forge $1's token conventionally lives in.
+DOC
+token_env_for() {
+  if [ "$1" = github ]; then
+    printf 'GITHUB_TOKEN\n'
+  elif [ "$1" = "$(forge_selected)" ]; then
+    forge_token_env_name
+  else
+    printf '%s_TOKEN\n' "$1" | tr '[:lower:]' '[:upper:]'
+  fi
+}
+
+validate_args() {
+  if ! @defined "$ARG_SHA"; then
+    error "--sha is required"
+    log "$USAGE"
+    exit 1
+  fi
+}
+
+parse_args() {
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      -h|--help) log "$USAGE"; exit 0 ;;
+      --sha) ARG_SHA="${2:?--sha requires a value}"; shift ;;
+      --forge) ARG_FORGE="${2:?--forge requires a value}"; shift ;;
+      --owner) ARG_OWNER="${2:?--owner requires a value}"; shift ;;
+      --repo) ARG_REPO="${2:?--repo requires a value}"; shift ;;
+      --timeout) ARG_TIMEOUT="${2:?--timeout requires a value}"; shift ;;
+      --interval) ARG_INTERVAL="${2:?--interval requires a value}"; shift ;;
+      --grace) ARG_GRACE="${2:?--grace requires a value}"; shift ;;
+      --token-env) ARG_TOKEN_ENV="${2:?--token-env requires a value}"; shift ;;
+      *)
+        error "Unknown option: $1"
+        log "$USAGE"
+        exit 1
+        ;;
+    esac
+    shift
+  done
+}
+
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  */forge/wait-for-run) main "$@" ;;
+esac
