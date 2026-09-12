@@ -601,15 +601,39 @@ EOF
   assert_output "$TEST_TMPDIR/engine/Cargo.toml"
 }
 
-@test "cargo_workspace_root: fails clearly when cargo is unavailable" {
+# A workspace manifest with cargo stripped from PATH, so the metadata helpers
+# take the "cargo not found" branch rather than calling a real toolchain.
+given_manifest_without_cargo() {
   cat > "$TEST_TMPDIR/Cargo.toml" <<'EOF'
 [workspace]
 members = []
 resolver = "2"
 EOF
-
   PATH=/usr/bin:/bin
+}
+
+@test "cargo_workspace_root: fails clearly when cargo is unavailable" {
+  given_manifest_without_cargo
+
   run cargo_workspace_root "$TEST_TMPDIR/Cargo.toml"
+  assert_failure
+  refute_output "/Cargo.toml"
+  assert_output --partial "cargo"
+}
+
+@test "cargo_workspace_toml: fails instead of inventing /Cargo.toml when cargo is unavailable" {
+  given_manifest_without_cargo
+
+  run cargo_workspace_toml "$TEST_TMPDIR/Cargo.toml"
+  assert_failure
+  refute_output "/Cargo.toml"
+  assert_output --partial "cargo"
+}
+
+@test "cargo_workspace_sync_manifests: fails instead of inventing /Cargo.toml when cargo is unavailable" {
+  given_manifest_without_cargo
+
+  run cargo_workspace_sync_manifests "$TEST_TMPDIR/Cargo.toml"
   assert_failure
   refute_output "/Cargo.toml"
   assert_output --partial "cargo"

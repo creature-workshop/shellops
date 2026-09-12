@@ -136,7 +136,8 @@ Returns the absolute path to the workspace root Cargo.toml.
   cargo_workspace_toml "./backend/Cargo.toml"
 DOC
 cargo_workspace_toml() {
-  echo "$(cargo_workspace_root "$1")/$CARGO_MANIFEST_FILE"
+  __cargo__ws_toml__root="$(cargo_workspace_root "$1")" || return 1
+  echo "$__cargo__ws_toml__root/$CARGO_MANIFEST_FILE"
 }
 
 : <<'DOC'
@@ -294,7 +295,7 @@ cargo_set_workspace_version() {
   __cargo__set_ws_ver__version="$1"
   __cargo__set_ws_ver__manifest_path="${2:-}"
 
-  __cargo__set_ws_ver__workspace_toml="$(cargo_workspace_toml "$__cargo__set_ws_ver__manifest_path")"
+  __cargo__set_ws_ver__workspace_toml="$(cargo_workspace_toml "$__cargo__set_ws_ver__manifest_path")" || return 1
   __cargo__set_ws_ver__old_version="$(__cargo__read_workspace_package_version "$__cargo__set_ws_ver__workspace_toml")"
 
   if [ "$__cargo__set_ws_ver__old_version" = "$__cargo__set_ws_ver__version" ]; then
@@ -445,7 +446,7 @@ cargo_workspace_sync_versions() {
   __cargo__sync_ver__manifest_path="${2:-}"
 
   __cargo__sync_ver__internal_deps="$(cargo_workspace_get_internal_deps "$__cargo__sync_ver__manifest_path")"
-  __cargo__sync_ver__workspace_toml="$(cargo_workspace_toml "$__cargo__sync_ver__manifest_path")"
+  __cargo__sync_ver__workspace_toml="$(cargo_workspace_toml "$__cargo__sync_ver__manifest_path")" || return 1
 
   __cargo__sync_workspace_deps_section "$__cargo__sync_ver__workspace_toml" "$__cargo__sync_ver__version" "$__cargo__sync_ver__manifest_path"
   @foreach __cargo__sync_one_dep "$__cargo__sync_ver__internal_deps" "$__cargo__sync_ver__version"
@@ -470,8 +471,8 @@ path dep. A commit carrying a workspace sync names exactly this set.
   cargo_workspace_sync_manifests "./backend/Cargo.toml"
 DOC
 cargo_workspace_sync_manifests() {
-  __cargo__sync_manifests__workspace_toml="$(cargo_workspace_toml "${1:-}")"
-  __cargo__sync_manifests__internal_deps="$(cargo_workspace_get_internal_deps "${1:-}")"
+  __cargo__sync_manifests__workspace_toml="$(cargo_workspace_toml "${1:-}")" || return 1
+  __cargo__sync_manifests__internal_deps="$(cargo_workspace_get_internal_deps "${1:-}")" || return 1
   __cargo__sync_manifests__consumers="$(@pluck "$__cargo__sync_manifests__internal_deps" '.consumer')"
 
   @unique "$(@concat \

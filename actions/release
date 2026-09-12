@@ -6,6 +6,7 @@ import \
   "$SHELLOPS_DIR/lib/cargo/api.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
+  "$SHELLOPS_DIR/lib/rust/api.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
 USAGE="$(cat <<EOF
@@ -206,7 +207,7 @@ release_files() {
 
   __release_files__crate="$(manifest_get cargo_path)"
   __release_files__lockfile="$(dirname "$__release_files__crate")/Cargo.lock"
-  __release_files__manifests="$(crate_manifests)"
+  __release_files__manifests="$(crate_manifests)" || return 1
   __release_files__with_lock="$(@push "$__release_files__own" "$__release_files__lockfile")"
 
   @concat "$__release_files__with_lock" "$__release_files__manifests"
@@ -220,8 +221,9 @@ DOC
 crate_manifests() {
   __crate_manifests__path="$(manifest_get cargo_path)"
   if @is_true "$(manifest_get cargo_workspace)"; then
+    rust_prepare_cargo
     cargo_workspace_sync_manifests "$__crate_manifests__path"
-    return 0
+    return
   fi
 
   @arr "$__crate_manifests__path"
