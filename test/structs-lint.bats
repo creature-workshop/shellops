@@ -2,26 +2,8 @@
 
 setup() {
   load helpers/setup.bash
+  load helpers/lint_fixtures.bash
   source "$SHELLOPS_DIR/lib/structs/lint/api.sh"
-}
-
-# Writes <content> to a uniquely named fixture under the test tmpdir and echoes
-# its path, so each case gets a file the linters will treat as shell source.
-fixture() {
-  __fixture__path="$BATS_TEST_TMPDIR/${1}"
-  mkdir -p "$(dirname "$__fixture__path")"
-  cat > "$__fixture__path"
-  printf '%s' "$__fixture__path"
-}
-
-# Like fixture, but outside any directory named "test": BATS_TEST_TMPDIR sits at
-# <run tmpdir>/test/<n>, and cli/lint skips test paths, so a fixture
-# written there would be silently dropped and the assertion would pass vacuously.
-cli_fixture() {
-  __cli_fixture__path="$BATS_RUN_TMPDIR/structs-lint-cli/$BATS_TEST_NUMBER/${1}"
-  mkdir -p "$(dirname "$__cli_fixture__path")"
-  cat > "$__cli_fixture__path"
-  printf '%s' "$__cli_fixture__path"
 }
 
 @test "empty literals: flags a bare [] assignment" {
@@ -258,31 +240,9 @@ FIX
   assert_output ""
 }
 
-# Stands up a throwaway git repo containing <file> committed with <baseline>
-# content, then stages <staged> content over it, and points PROJ at the repo so
-# the staged scanners read its index. Sets STAGED_FILE to the repo-relative path.
-#
-# Call this as a plain command, never inside $(...): it has to assign PROJ in the
-# caller's shell, and a command substitution would discard that.
-stage_over_baseline() {
-  STAGED_FILE="$1"
-  PROJ="$BATS_TEST_TMPDIR/repo"
-
-  mkdir -p "$PROJ"
-  git -C "$PROJ" init --quiet
-  git -C "$PROJ" config user.email lint@example.com
-  git -C "$PROJ" config user.name Lint
-
-  printf '%s\n' "$2" > "$PROJ/$STAGED_FILE"
-  git -C "$PROJ" add "$STAGED_FILE"
-  git -C "$PROJ" commit --quiet -m baseline
-
-  printf '%s\n' "$3" > "$PROJ/$STAGED_FILE"
-  git -C "$PROJ" add "$STAGED_FILE"
-}
-
 @test "staged: flags a literal introduced on an added line" {
-  stage_over_baseline mod.sh 'build() {
+  PROJ="$BATS_TEST_TMPDIR/repo"
+  stage_over_baseline "$PROJ" mod.sh 'build() {
   printf x
 }' 'build() {
   printf x
@@ -295,7 +255,8 @@ stage_over_baseline() {
 }
 
 @test "staged: ignores a pre-existing literal on an untouched line" {
-  stage_over_baseline mod.sh 'build() {
+  PROJ="$BATS_TEST_TMPDIR/repo"
+  stage_over_baseline "$PROJ" mod.sh 'build() {
   acc="{}"
 }' 'build() {
   acc="{}"
@@ -308,7 +269,8 @@ stage_over_baseline() {
 }
 
 @test "staged: ignores an added heredoc line that merely documents a literal" {
-  stage_over_baseline mod.sh 'build() {
+  PROJ="$BATS_TEST_TMPDIR/repo"
+  stage_over_baseline "$PROJ" mod.sh 'build() {
   printf x
 }' ': <<DOC
 Falls back to "{}" for an unknown runner.

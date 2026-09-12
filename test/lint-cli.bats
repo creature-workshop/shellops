@@ -2,6 +2,7 @@
 
 setup() {
   load helpers/setup.bash
+  load helpers/lint_fixtures.bash
   source "$SHELLOPS_DIR/lib/lint/run.sh"
 
   # A fresh project directory per case, outside any test tree: BATS_TEST_TMPDIR
@@ -21,22 +22,6 @@ project_file() {
 # at it.
 lint() {
   cd "$PROJ_DIR" && PROJ="$PROJ_DIR" "$SHELLOPS_DIR/cli/lint" "$@"
-}
-
-# Creates a git repository at PROJ_DIR whose one commit holds <name> with
-# <baseline> content, then stages <staged> content over it.
-stage_over_baseline() {
-  mkdir -p "$PROJ_DIR/$(dirname "$1")"
-  git -C "$PROJ_DIR" init -q
-  git -C "$PROJ_DIR" config user.email t@example.com
-  git -C "$PROJ_DIR" config user.name tester
-
-  printf '%s\n' "$2" > "$PROJ_DIR/$1"
-  git -C "$PROJ_DIR" add "$1"
-  git -C "$PROJ_DIR" commit -qm baseline
-
-  printf '%s\n' "$3" > "$PROJ_DIR/$1"
-  git -C "$PROJ_DIR" add "$1"
 }
 
 @test "lint_run: runs every check over the files it reads and reports each" {
@@ -200,7 +185,7 @@ FIX
 }
 
 @test "cli: --added-only reports only the lines the staged diff added and runs the held checks" {
-  stage_over_baseline lib/mod.sh 'build() {
+  stage_over_baseline "$PROJ_DIR" lib/mod.sh 'build() {
   acc="{}"
 }' 'build() {
   acc="{}"
@@ -217,7 +202,7 @@ FIX
 }
 
 @test "cli: --added-only accepts an absolute path to the staged file" {
-  stage_over_baseline lib/mod.sh 'build() {
+  stage_over_baseline "$PROJ_DIR" lib/mod.sh 'build() {
   printf x
 }' 'build() {
   printf x
@@ -285,7 +270,7 @@ FIX
 
 @test "cli: with no files, sweeps the tracked sources under PROJ" {
   __odd="$(printf 'build() {\n   printf x\n}')"
-  stage_over_baseline lib/mod.sh "$__odd" "$__odd
+  stage_over_baseline "$PROJ_DIR" lib/mod.sh "$__odd" "$__odd
 # tracked, not staged"
   git -C "$PROJ_DIR" commit -qm staged
 

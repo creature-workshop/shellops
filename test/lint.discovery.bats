@@ -2,15 +2,8 @@
 
 setup() {
   load helpers/setup.bash
+  load helpers/lint_fixtures.bash
   source "$SHELLOPS_DIR/lib/lint/discovery.sh"
-}
-
-# Writes <content> to <name> under the test tmpdir and echoes the path.
-fixture() {
-  __fixture__path="$BATS_TEST_TMPDIR/${1}"
-  mkdir -p "$(dirname "$__fixture__path")"
-  cat > "$__fixture__path"
-  printf '%s' "$__fixture__path"
 }
 
 # Creates a git repository at <dir> with one commit holding the files named by

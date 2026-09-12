@@ -2,19 +2,13 @@
 
 setup() {
   load helpers/setup.bash
+  load helpers/lint_fixtures.bash
   source "$SHELLOPS_DIR/cli/ci-template-lint"
   CATALOG="$SHELLOPS_DIR/test/fixtures/ci-template"
   BASE="$CATALOG/base/template.yml"
   MEMBER="$CATALOG/member/template.yml"
   NO_INPUTS="$CATALOG/no-inputs/template.yml"
   REDEFINES="$CATALOG/redefines/template.yml"
-}
-
-fixture() {
-  __fixture__path="$BATS_TEST_TMPDIR/${1}"
-  mkdir -p "$(dirname "$__fixture__path")"
-  cat > "$__fixture__path"
-  printf '%s' "$__fixture__path"
 }
 
 @test "lint_ci_templates: accepts a catalog whose only before_script is the base's" {

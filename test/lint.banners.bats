@@ -2,18 +2,8 @@
 
 setup() {
   load helpers/setup.bash
+  load helpers/lint_fixtures.bash
   source "$SHELLOPS_DIR/lib/lint/banners/api.sh"
-}
-
-# Writes <content> to a uniquely named fixture under the test tmpdir and echoes
-# its path, so each case gets a file the linter will treat as source. Unlike
-# its structs-lint sibling this linter polices test trees too, so the tmpdir
-# path needs no laundering.
-fixture() {
-  __fixture__path="$BATS_TEST_TMPDIR/${1}"
-  mkdir -p "$(dirname "$__fixture__path")"
-  cat > "$__fixture__path"
-  printf '%s' "$__fixture__path"
 }
 
 @test "banner_lint_no_banner_comment: flags an equals-sign divider line" {

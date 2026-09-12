@@ -2,21 +2,8 @@
 
 setup() {
   load helpers/setup.bash
+  load helpers/lint_fixtures.bash
   source "$SHELLOPS_DIR/lib/lint/api.sh"
-}
-
-fixture() {
-  __fixture__path="$BATS_TEST_TMPDIR/${1}"
-  mkdir -p "$(dirname "$__fixture__path")"
-  cat > "$__fixture__path"
-  printf '%s' "$__fixture__path"
-}
-
-cli_fixture() {
-  __cli_fixture__path="$BATS_RUN_TMPDIR/awk-style-lint-cli/$BATS_TEST_NUMBER/${1}"
-  mkdir -p "$(dirname "$__cli_fixture__path")"
-  cat > "$__cli_fixture__path"
-  printf '%s' "$__cli_fixture__path"
 }
 
 @test "lint_awk_style: flags an unbraced if body" {
