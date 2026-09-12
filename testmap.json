@@ -11,7 +11,7 @@
       "cargo_args": ["--no-default-features", "--locked"]
     },
     "doctest": {
-      "runner": "doctest",
+      "runner": "rust_doctest",
       "manifest": "engine/Cargo.toml",
       "cargo_args": ["--no-default-features", "--locked"]
     }
@@ -430,7 +430,7 @@
               "test/testing-cargo-discovery.bats",
               "test/testing-cargo-framework.bats",
               "test/testing-dispatch.bats",
-              "test/testing-doctest-framework.bats",
+              "test/testing-rust-doctest-framework.bats",
               "test/testing-escapes.bats",
               "test/testing-frameworks.bats",
               "test/testing-jq-filters.bats",

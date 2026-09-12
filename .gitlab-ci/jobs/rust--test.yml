@@ -14,7 +14,7 @@
   after_script:
     - mkdir -p .opcache/test-reports/engine .opcache/test-reports/doctest
     - cp engine/target/nextest/tia/junit.xml .opcache/test-reports/engine/ || true
-    - cp engine/target/doctest/junit.xml .opcache/test-reports/doctest/ || true
+    - cp engine/target/rust_doctest/junit.xml .opcache/test-reports/doctest/ || true
   artifacts:
     when: always
     expire_in: 1 week

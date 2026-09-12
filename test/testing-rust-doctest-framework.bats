@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 
-# The doctest runner (lib/testing/frameworks/doctest): every run is the whole
+# The rust_doctest runner (lib/testing/frameworks/rust_doctest): every run is the whole
 # workspace's doctests, the JUnit it leaves keys each doctest by its
 # repo-relative file, and discovery is cargo's package walk. cargo is a stub
 # that replays recorded rustdoc output, so nothing here needs a toolchain.
@@ -17,8 +17,8 @@ setup() {
   setup_cargo_stub
   make_crates
 
-  import "$SHELLOPS_DIR/lib/testing/frameworks/doctest/doctest.runner.op.sh"
-  testing_load_runner doctest
+  import "$SHELLOPS_DIR/lib/testing/frameworks/rust_doctest/rust_doctest.runner.op.sh"
+  testing_load_runner rust_doctest
 }
 
 teardown() {
@@ -29,7 +29,7 @@ teardown() {
 # A `cargo` stub on PATH that records its argv, replays the recorded run and
 # exits with $CARGO_STUB_EXIT (default 0).
 setup_cargo_stub() {
-  FIXTURES="$SHELLOPS_DIR/lib/testing/frameworks/doctest"
+  FIXTURES="$SHELLOPS_DIR/lib/testing/frameworks/rust_doctest"
   STUB_BIN="$(mktemp -d)"
   export ARGV_LOG="$STUB_BIN/argv"
   cat > "$STUB_BIN/cargo" <<STUB
@@ -51,20 +51,20 @@ make_crates() {
 }
 
 defaults() {
-  doctest_suite_defaults
+  rust_doctest_suite_defaults
 }
 
 argv() {
   cat "$ARGV_LOG"
 }
 
-@test "doctest: registers itself under the 'doctest' id" {
-  run testing_adapter_registered doctest
+@test "doctest: registers itself under the 'rust_doctest' id" {
+  run testing_adapter_registered rust_doctest
   assert_success
 }
 
 @test "run_all: runs the whole workspace's doctests" {
-  run doctest_run_all "$(defaults)"
+  run rust_doctest_run_all "$(defaults)"
   assert_success
   run argv
   assert_output "cargo test --doc --workspace"
@@ -73,33 +73,33 @@ argv() {
 @test "run_all: targets the suite manifest and passes cargo_args" {
   cfg="$(@set "$(defaults)" '.manifest' 'engine/Cargo.toml' '.cargo_args' "$(@arr --locked)")"
 
-  run doctest_run_all "$cfg"
+  run rust_doctest_run_all "$cfg"
   run argv
   assert_output "cargo test --doc --workspace --manifest-path $TEST_PROJ/engine/Cargo.toml --locked"
 }
 
 @test "run_selected: runs every doctest whatever files were selected" {
-  run doctest_run_selected "$(defaults)" crates/foo/src/lib.rs
+  run rust_doctest_run_selected "$(defaults)" crates/foo/src/lib.rs
   assert_success
   run argv
   assert_output "cargo test --doc --workspace"
 }
 
 @test "run: passes the cargo exit code through" {
-  CARGO_STUB_EXIT=101 run doctest_run_all "$(defaults)"
+  CARGO_STUB_EXIT=101 run rust_doctest_run_all "$(defaults)"
   assert_failure 101
 }
 
 @test "run: streams the run's output and keeps it as run.log" {
-  run doctest_run_all "$(defaults)"
+  run rust_doctest_run_all "$(defaults)"
   assert_output --partial "test src/lib.rs - add (line 5) ... ok"
-  [ -f "$TEST_PROJ/target/doctest/run.log" ]
+  [ -f "$TEST_PROJ/target/rust_doctest/run.log" ]
 }
 
 @test "run: leaves a JUnit report keyed by each doctest's repo-relative file" {
-  run doctest_run_all "$(defaults)"
+  run rust_doctest_run_all "$(defaults)"
 
-  report="$TEST_PROJ/target/doctest/junit.xml"
+  report="$TEST_PROJ/target/rust_doctest/junit.xml"
   [ -f "$report" ]
   run command grep -c -e 'classname="crates/foo/src/lib.rs"' "$report"
   assert_output "4"
@@ -110,9 +110,9 @@ argv() {
 }
 
 @test "run: a failed doctest carries a failure, an ignored one a skipped" {
-  run doctest_run_all "$(defaults)"
+  run rust_doctest_run_all "$(defaults)"
 
-  report="$TEST_PROJ/target/doctest/junit.xml"
+  report="$TEST_PROJ/target/rust_doctest/junit.xml"
   run command grep -c -e '<failure' "$report"
   assert_output "1"
   run command grep -c -e '<skipped/>' "$report"
@@ -120,32 +120,32 @@ argv() {
 }
 
 @test "run: the escape join reads the failed doctest's file out of the report" {
-  run doctest_run_all "$(defaults)"
+  run rust_doctest_run_all "$(defaults)"
 
-  run testing_escapes_failed_keys "$TEST_PROJ/target/doctest" file-path
+  run testing_escapes_failed_keys "$TEST_PROJ/target/rust_doctest" file-path
   assert_success
   assert_output '["crates/foo/src/lib.rs"]'
 }
 
 @test "junit_path: junit.xml under the workspace's target, following the manifest" {
-  run doctest_junit_path "$(defaults)"
-  assert_output "$TEST_PROJ/target/doctest/junit.xml"
+  run rust_doctest_junit_path "$(defaults)"
+  assert_output "$TEST_PROJ/target/rust_doctest/junit.xml"
 
-  run doctest_junit_path "$(@set "$(defaults)" '.manifest' 'engine/Cargo.toml')"
-  assert_output "$TEST_PROJ/engine/target/doctest/junit.xml"
+  run rust_doctest_junit_path "$(@set "$(defaults)" '.manifest' 'engine/Cargo.toml')"
+  assert_output "$TEST_PROJ/engine/target/rust_doctest/junit.xml"
 }
 
 @test "escape_key: the join reads the report under its default, file-path" {
-  run testing_runner_escape_key doctest "$(defaults)"
+  run testing_runner_escape_key rust_doctest "$(defaults)"
   assert_output "file-path"
 }
 
 @test "discover_all and discover: cargo's package walk, so planning compiles nothing" {
-  run doctest_discover_all native '{"a":["crates"],"b":["vendor"]}' '["*.rs"]' '[]'
+  run rust_doctest_discover_all native '{"a":["crates"],"b":["vendor"]}' '["*.rs"]' '[]'
   assert_success
   assert_output '{"a":["crates/foo/src/lib.rs"],"b":["vendor/bar/src/lib.rs"]}'
 
-  run doctest_discover native '["vendor"]' '["*.rs"]' '[]'
+  run rust_doctest_discover native '["vendor"]' '["*.rs"]' '[]'
   assert_output '["vendor/bar/src/lib.rs"]'
 
   [ ! -f "$ARGV_LOG" ]
@@ -153,19 +153,19 @@ argv() {
 
 @test "suite_defaults: cargo's defaults under the doctest id" {
   cfg="$(defaults)"
-  assert_equal "$(@get "$cfg" '.runner')" "doctest"
+  assert_equal "$(@get "$cfg" '.runner')" "rust_doctest"
   assert_equal "$(@get "$cfg" '.glob')" "*.rs"
   assert_equal "$(@join "$(@get "$cfg" '.discovery')" ',')" "native"
 }
 
 @test "suite_schema: pins the runner const and declares manifest and cargo_args only" {
-  schema="$(doctest_suite_schema)"
-  assert_equal "$(@get "$schema" '.properties.runner.const')" "doctest"
+  schema="$(rust_doctest_suite_schema)"
+  assert_equal "$(@get "$schema" '.properties.runner.const')" "rust_doctest"
   assert_equal "$(@get "$schema" '.properties | keys | join(",")')" "cargo_args,manifest,runner"
   assert_equal "$(@get "$schema" '.additionalProperties')" "false"
 }
 
 @test "strategies: delegates to cargo's" {
-  run doctest_strategies
+  run rust_doctest_strategies
   assert_output "$(cargo_strategies)"
 }

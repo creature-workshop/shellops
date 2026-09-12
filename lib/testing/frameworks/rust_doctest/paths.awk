@@ -8,17 +8,7 @@
 # prefix.
 #
 # The package directories arrive as -v roots="<crate>=<dir> <crate>=<dir>",
-# read once into root_of[<crate>].
-
-BEGIN {
-  __n = split(roots, __pairs, " ")
-  for (__i = 1; __i <= __n; __i++) {
-    __eq = index(__pairs[__i], "=")
-    if (__eq > 0) {
-      root_of[substr(__pairs[__i], 1, __eq - 1)] = substr(__pairs[__i], __eq + 1)
-    }
-  }
-}
+# read once into root_of[<crate>] before any line is read.
 
 function repo_path(dir, file, __path) {
   __path = file
@@ -39,4 +29,18 @@ function xml(text) {
   gsub(/>/, "\\&gt;", text)
   gsub(/"/, "\\&quot;", text)
   return text
+}
+
+function read_roots(spec, __pairs, __n, __i, __eq) {
+  __n = split(spec, __pairs, " ")
+  for (__i = 1; __i <= __n; __i++) {
+    __eq = index(__pairs[__i], "=")
+    if (__eq > 0) {
+      root_of[substr(__pairs[__i], 1, __eq - 1)] = substr(__pairs[__i], __eq + 1)
+    }
+  }
+}
+
+BEGIN {
+  read_roots(roots)
 }

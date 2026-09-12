@@ -8,19 +8,28 @@
 #   test src/lib.rs - add (line 5) ... FAILED
 #   ->  foo<TAB>src/lib.rs<TAB>add (line 5)<TAB>FAILED
 
+function doctest_of(line) {
+  sub(/^test /, "", line)
+  sub(/ \.\.\. [A-Za-z]+$/, "", line)
+  return line
+}
+
+function file_of(doctest) {
+  sub(/ - .*$/, "", doctest)
+  return doctest
+}
+
+function name_of(doctest) {
+  sub(/^[^ ]+ - /, "", doctest)
+  return doctest
+}
+
 /^ *Doc-tests / {
   crate = $2
   next
 }
 
 /^test [^ ]+ - .* \.\.\. (ok|FAILED|ignored)$/ {
-  status = $NF
-  line = $0
-  sub(/^test /, "", line)
-  sub(/ \.\.\. [A-Za-z]+$/, "", line)
-  file = line
-  sub(/ - .*$/, "", file)
-  name = line
-  sub(/^[^ ]+ - /, "", name)
-  print crate "\t" file "\t" name "\t" status
+  doctest = doctest_of($0)
+  print crate "\t" file_of(doctest) "\t" name_of(doctest) "\t" $NF
 }

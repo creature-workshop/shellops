@@ -3,7 +3,7 @@
 import \
   "$SHELLOPS_DIR/lib/structs/api.sh" \
   "$SHELLOPS_DIR/lib/testing/frameworks/cargo/cargo.runner.op.sh" \
-  "$SHELLOPS_DIR/lib/testing/frameworks/doctest/report.sh"
+  "$SHELLOPS_DIR/lib/testing/frameworks/rust_doctest/report.sh"
 
 :<<'DOC'
 Making a doctest run for a suite: the cargo arguments it takes and the
@@ -18,7 +18,7 @@ and its cargo_args.
 args:
   $1  The effective suite config
 DOC
-__doctest__cargo_args() {
+__rust_doctest__cargo_args() {
   printf '%s\n' test --doc --workspace
   __cargo__manifest_args "$1"
   __cargo__lines "$(__cargo__extra_args "$1")"
@@ -34,16 +34,16 @@ both run everything: a doctest cannot be selected on stable Rust.
 args:
   $1  The effective suite config
 DOC
-__doctest__run() {
-  __doctest__run__dir="$(__doctest__report_dir "$1")"
-  mkdir -p "$__doctest__run__dir"
-  mapfile -t __doctest__run__args < <(__doctest__cargo_args "$1")
+__rust_doctest__run() {
+  __rust_doctest__run__dir="$(__rust_doctest__report_dir "$1")"
+  mkdir -p "$__rust_doctest__run__dir"
+  mapfile -t __rust_doctest__run__args < <(__rust_doctest__cargo_args "$1")
 
-  cargo "${__doctest__run__args[@]}" 2>&1 | tee "$__doctest__run__dir/run.log"
-  __doctest__run__status="${PIPESTATUS[0]}"
+  cargo "${__rust_doctest__run__args[@]}" 2>&1 | tee "$__rust_doctest__run__dir/run.log"
+  __rust_doctest__run__status="${PIPESTATUS[0]}"
 
-  awk -f "$__doctest__DIR/results.awk" "$__doctest__run__dir/run.log" \
-    | __doctest__junit \
-    > "$(__doctest__junit_path "$1")"
-  return "$__doctest__run__status"
+  awk -f "$__rust_doctest__DIR/results.awk" "$__rust_doctest__run__dir/run.log" \
+    | __rust_doctest__junit \
+    > "$(__rust_doctest__junit_path "$1")"
+  return "$__rust_doctest__run__status"
 }
