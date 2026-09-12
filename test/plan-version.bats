@@ -17,8 +17,9 @@ setup() {
   __bump_api__tag_exists() { @false; }
 
   # Level with the last tag, so the manifest is not ahead and planning proceeds
-  # from labels. Tests that exercise the precedence rule override this.
-  manifest_get() { echo "0.0.8"; }
+  # from labels, on the dev channel the silent manifest gives. Tests of the
+  # precedence rule and of the stable channel override this.
+  stub_manifest "0.0.8"
 
   # No code review in context by default, so planning falls through to the
   # merged-review source. Tests of the review-time path override this.
@@ -29,6 +30,20 @@ setup() {
 
 teardown() {
   unset CI_DEFAULT_BRANCH
+}
+
+# The manifest as the planner reads it: latest at $1, default-channel $2, dev
+# when omitted as it is when the manifest is silent.
+stub_manifest() {
+  STUB_LATEST="$1"
+  STUB_CHANNEL="${2:-dev}"
+  manifest_present() { @true; }
+  manifest_get() {
+    case "$1" in
+      latest) echo "$STUB_LATEST" ;;
+      default_channel) echo "$STUB_CHANNEL" ;;
+    esac
+  }
 }
 
 # Stub the merged-code-review source to return one feature code review.
@@ -45,7 +60,33 @@ stub_one_feature_review() {
   # (Planned version: ...) go to $stderr.
   run --separate-stderr main
   assert_success
+  assert_output "0.1.0-dev.1"
+}
+
+@test "main: a silent manifest plans the dev channel, and says so in the log" {
+  stub_one_feature_review
+
+  run main
+  assert_success
+  assert_output --partial "default channel: dev"
+}
+
+@test "main: a manifest declaring stable plans the clean version" {
+  stub_manifest "0.0.8" stable
+  stub_one_feature_review
+
+  run --separate-stderr main
+  assert_success
   assert_output "0.1.0"
+}
+
+@test "main: a manifest declaring a channel it may not is a hard error" {
+  stub_manifest "0.0.8" beta
+  stub_one_feature_review
+
+  run main
+  assert_failure 1
+  assert_output --partial "default-channel must be dev or stable, not 'beta'"
 }
 
 @test "main: no merged code-review labels is a no-op (exit 0, no version printed)" {
@@ -91,7 +132,7 @@ refuse_merged_reviews() {
 
   run --separate-stderr main --labels "type/feature"
   assert_success
-  assert_output "0.1.0"
+  assert_output "0.1.0-dev.1"
 }
 
 @test "main: --labels takes a comma-separated set" {
@@ -112,7 +153,7 @@ refuse_merged_reviews() {
 
 @test "main: a manifest ahead of the last tag is taken verbatim, not bumped again" {
   refuse_merged_reviews
-  manifest_get() { echo "0.9.0"; }
+  stub_manifest "0.9.0"
 
   run --separate-stderr main --labels "type/feature"
   assert_success
@@ -120,12 +161,12 @@ refuse_merged_reviews() {
 }
 
 @test "main: a manifest behind the last tag does not lower the plan" {
-  manifest_get() { echo "0.0.1"; }
+  stub_manifest "0.0.1"
   stub_one_feature_review
 
   run --separate-stderr main
   assert_success
-  assert_output "0.1.0"
+  assert_output "0.1.0-dev.1"
 }
 
 # Put a code review in context carrying the given labels.
@@ -141,7 +182,7 @@ stub_review_under_ci() {
 
   run --separate-stderr main
   assert_success
-  assert_output "0.1.0"
+  assert_output "0.1.0-dev.1"
 }
 
 @test "main: a review carrying no labels plans nothing and does not fall through" {
@@ -159,5 +200,5 @@ stub_review_under_ci() {
 
   run --separate-stderr main --labels "type/feature"
   assert_success
-  assert_output "0.1.0"
+  assert_output "0.1.0-dev.1"
 }

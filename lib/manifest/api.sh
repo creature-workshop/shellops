@@ -32,6 +32,7 @@ __manifest_api_schema_path() {
     repo)            echo '.repo' ;;
     latest)          echo '.latest' ;;
     stable)          echo '.stable' ;;
+    default_channel) echo '."default-channel" // "dev"' ;;
     releases)        echo '.releases' ;;
     major_name)      echo '.naming.major' ;;
     minor_name)      echo '.naming.minor' ;;
@@ -80,6 +81,18 @@ __manifest_get__read_function() {
     log "Failed to compute manifest.json key '$__manifest_get__key'"
     return 1
   fi
+}
+
+: <<'DOC'
+Prints true when the project carries a manifest.json to read, false when it
+does not. A reader that has a default for a silent manifest asks this before
+reading, since a missing file and an unreadable one are otherwise the same
+failure.
+
+Usage: if @is_true "$(manifest_present)"; then ... fi
+DOC
+manifest_present() {
+  @succeeds [ -f "$__manifest_api_file" ]
 }
 
 : <<'DOC'

@@ -29,10 +29,13 @@ Notes:
 
   Running the script without any flags always gravitates toward the dev
   track. Non-dev prerelease channels revert to dev; promoting to a higher
-  channel (alpha, beta, rc) requires an explicit flag.
+  channel (alpha, beta, rc) requires an explicit flag. A clean version opens
+  the next patch on manifest.json's default-channel: a dev prerelease when it
+  is dev or absent, the clean patch when it is stable.
 
   Without flags:
-    - 1.0.0 --> 1.0.1
+    - 1.0.0 --> 1.0.1-dev.1            (default-channel dev)
+    - 1.0.0 --> 1.0.1                  (default-channel stable)
     - 1.0.0-dev.1 --> 1.0.0-dev.2
     - 1.0.0-alpha.1 --> 1.0.0-dev.N  (reverts to dev track)
     - 1.0.0-rc.1 --> 1.0.0-dev.N     (reverts to dev track)

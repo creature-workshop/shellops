@@ -46,6 +46,9 @@
     "releases": {
       "$ref": "manifest.optional.schema.json#/properties/releases"
     },
+    "default-channel": {
+      "$ref": "manifest.optional.schema.json#/properties/default-channel"
+    },
     "linear-team": {
       "$ref": "manifest.optional.schema.json#/properties/linear-team"
     },

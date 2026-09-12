@@ -10,6 +10,20 @@ setup() {
   import "$SHELLOPS_DIR/lib/bump/api.sh"
 }
 
+# The manifest as plan_bump reads it: latest at $1, default-channel $2, dev
+# when omitted as it is when the manifest is silent.
+stub_manifest() {
+  STUB_LATEST="$1"
+  STUB_CHANNEL="${2:-dev}"
+  manifest_present() { @true; }
+  manifest_get() {
+    case "$1" in
+      latest) echo "$STUB_LATEST" ;;
+      default_channel) echo "$STUB_CHANNEL" ;;
+    esac
+  }
+}
+
 @test "validate_meta_labels: passes with no meta labels" {
   run validate_meta_labels '["type/feature","area/cli"]'
   assert_success
@@ -38,20 +52,20 @@ setup() {
   assert_output --partial "Contradictory"
 }
 
-@test "compute_next_version: patch bump from fix label" {
-  run compute_next_version "1.0.0" '["type/fix"]'
+@test "compute_next_version: stable channel, patch bump from fix label" {
+  run compute_next_version "1.0.0" '["type/fix"]' stable
   assert_success
   assert_output "1.0.1"
 }
 
-@test "compute_next_version: minor bump from feature label" {
-  run compute_next_version "1.0.0" '["type/feature"]'
+@test "compute_next_version: stable channel, minor bump from feature label" {
+  run compute_next_version "1.0.0" '["type/feature"]' stable
   assert_success
   assert_output "1.1.0"
 }
 
-@test "compute_next_version: minor bump from area/new label" {
-  run compute_next_version "1.0.0" '["area/new"]'
+@test "compute_next_version: stable channel, minor bump from area/new label" {
+  run compute_next_version "1.0.0" '["area/new"]' stable
   assert_success
   assert_output "1.1.0"
 }
@@ -62,34 +76,120 @@ setup() {
   assert_output "1.1.0-dev.1"
 }
 
-@test "compute_next_version: major bump from breaking label" {
-  run compute_next_version "1.0.0" '["crit/breaking"]'
+@test "compute_next_version: stable channel, major bump from breaking label" {
+  run compute_next_version "1.0.0" '["crit/breaking"]' stable
   assert_success
   assert_output "2.0.0"
 }
 
-@test "compute_next_version: major bump from removal label" {
-  run compute_next_version "1.0.0" '["crit/removal"]'
+@test "compute_next_version: stable channel, major bump from removal label" {
+  run compute_next_version "1.0.0" '["crit/removal"]' stable
   assert_success
   assert_output "2.0.0"
 }
 
-@test "compute_next_version: breaking wins over feature" {
-  run compute_next_version "1.0.0" '["type/feature","crit/breaking"]'
+@test "compute_next_version: stable channel, breaking wins over feature" {
+  run compute_next_version "1.0.0" '["type/feature","crit/breaking"]' stable
   assert_success
   assert_output "2.0.0"
 }
 
-@test "compute_next_version: ops labels default to patch" {
-  run compute_next_version "1.0.0" '["ops/chore"]'
+@test "compute_next_version: stable channel, ops labels default to patch" {
+  run compute_next_version "1.0.0" '["ops/chore"]' stable
   assert_success
   assert_output "1.0.1"
 }
 
-@test "compute_next_version: patch from existing non-zero patch" {
-  run compute_next_version "2.3.5" '["type/fix"]'
+@test "compute_next_version: stable channel, patch from existing non-zero patch" {
+  run compute_next_version "2.3.5" '["type/fix"]' stable
   assert_success
   assert_output "2.3.6"
+}
+
+@test "compute_next_version: dev channel, a fix opens the next patch dev series" {
+  run compute_next_version "0.63.3" '["type/fix"]' dev
+  assert_success
+  assert_output "0.63.4-dev.1"
+}
+
+@test "compute_next_version: dev channel, a feature opens the next minor dev series" {
+  run compute_next_version "0.63.3" '["type/feature"]' dev
+  assert_success
+  assert_output "0.64.0-dev.1"
+}
+
+@test "compute_next_version: dev channel, breaking opens the next major dev series" {
+  run compute_next_version "1.2.3" '["crit/breaking"]' dev
+  assert_success
+  assert_output "2.0.0-dev.1"
+}
+
+@test "compute_next_version: dev channel, labels naming no level open a patch dev series" {
+  run compute_next_version "1.5.3" '["area/cli","ops/docs"]' dev
+  assert_success
+  assert_output "1.5.4-dev.1"
+}
+
+@test "compute_next_version: dev channel, breaking respects the pre-1.0.0 ceiling" {
+  run compute_next_version "0.3.0" '["crit/breaking"]' dev
+  assert_success
+  assert_output "0.4.0-dev.1"
+}
+
+@test "compute_next_version: an omitted channel reads as dev" {
+  run compute_next_version "1.0.0" '["type/fix"]'
+  assert_success
+  assert_output "1.0.1-dev.1"
+}
+
+@test "compute_next_version: an empty channel reads as dev" {
+  run compute_next_version "1.0.0" '["type/fix"]' ""
+  assert_success
+  assert_output "1.0.1-dev.1"
+}
+
+@test "compute_next_version: dev channel, meta/release on a clean version plans the clean version" {
+  run compute_next_version "0.63.3" '["type/feature","meta/release"]' dev
+  assert_success
+  assert_output "0.64.0"
+}
+
+@test "compute_next_version: dev channel, meta/promote on a clean version opens the dev series" {
+  run compute_next_version "0.63.3" '["type/fix","meta/promote"]' dev
+  assert_success
+  assert_output "0.63.4-dev.1"
+}
+
+@test "compute_next_version: dev channel, meta/experimental plans the same dev series" {
+  run compute_next_version "1.0.0" '["type/feature","meta/experimental"]' dev
+  assert_success
+  assert_output "1.1.0-dev.1"
+}
+
+@test "compute_next_version: a prerelease plans the same on either channel" {
+  run compute_next_version "1.1.0-dev.1" '["type/fix"]' stable
+  assert_success
+  assert_output "1.1.0-dev.2"
+
+  run compute_next_version "1.1.0-dev.3" '["meta/promote"]' stable
+  assert_success
+  assert_output "1.1.0-alpha.1"
+
+  run compute_next_version "1.1.0-rc.3" '["meta/release"]' dev
+  assert_success
+  assert_output "1.1.0"
+}
+
+@test "compute_next_version: rejects a channel that is neither dev nor stable" {
+  run compute_next_version "1.0.0" '["type/fix"]' beta
+  assert_failure
+  assert_output --partial "default-channel must be dev or stable, not 'beta'"
+}
+
+@test "compute_next_version: stable channel, experimental starts dev.1 at inferred level" {
+  run compute_next_version "1.0.0" '["type/feature","meta/experimental"]' stable
+  assert_success
+  assert_output "1.1.0-dev.1"
 }
 
 @test "compute_next_version: experimental starts dev.1 at inferred level" {
@@ -194,26 +294,26 @@ setup() {
   assert_output "1.0.1"
 }
 
-@test "compute_next_version: breaking caps at minor pre-1.0.0" {
-  run compute_next_version "0.3.0" '["crit/breaking"]'
+@test "compute_next_version: stable channel, breaking caps at minor pre-1.0.0" {
+  run compute_next_version "0.3.0" '["crit/breaking"]' stable
   assert_success
   assert_output "0.4.0"
 }
 
-@test "compute_next_version: removal caps at minor pre-1.0.0" {
-  run compute_next_version "0.1.2" '["crit/removal"]'
+@test "compute_next_version: stable channel, removal caps at minor pre-1.0.0" {
+  run compute_next_version "0.1.2" '["crit/removal"]' stable
   assert_success
   assert_output "0.2.0"
 }
 
-@test "compute_next_version: feature is still minor pre-1.0.0" {
-  run compute_next_version "0.5.0" '["type/feature"]'
+@test "compute_next_version: stable channel, feature is still minor pre-1.0.0" {
+  run compute_next_version "0.5.0" '["type/feature"]' stable
   assert_success
   assert_output "0.6.0"
 }
 
-@test "compute_next_version: fix is still patch pre-1.0.0" {
-  run compute_next_version "0.5.1" '["type/fix"]'
+@test "compute_next_version: stable channel, fix is still patch pre-1.0.0" {
+  run compute_next_version "0.5.1" '["type/fix"]' stable
   assert_success
   assert_output "0.5.2"
 }
@@ -284,15 +384,15 @@ setup() {
   assert_output --partial "Contradictory"
 }
 
-@test "compute_next_version: no version-relevant labels defaults to patch" {
-  run compute_next_version "1.5.3" '["area/cli","ops/docs"]'
+@test "compute_next_version: stable channel, no version-relevant labels defaults to patch" {
+  run compute_next_version "1.5.3" '["area/cli","ops/docs"]' stable
   assert_success
   assert_output "1.5.4"
 }
 
 @test "plan_bump: uses manifest version when it is ahead of git" {
   latest_version() { echo "1.0.0"; }
-  manifest_get() { echo "1.1.0"; }
+  stub_manifest "1.1.0"
   __bump_api__tag_exists() { @false; }
 
   run plan_bump '{"release_type":"","prerelease_type":"","release":false}'
@@ -300,9 +400,19 @@ setup() {
   assert_output "1.1.0"
 }
 
-@test "plan_bump: auto bumps git latest when manifest is not ahead" {
+@test "plan_bump: auto bump on a clean version opens the next patch dev series on the dev channel" {
   latest_version() { echo "1.0.0"; }
-  manifest_get() { echo "1.0.0"; }
+  stub_manifest "1.0.0"
+  __bump_api__tag_exists() { @false; }
+
+  run plan_bump '{"release_type":"","prerelease_type":"","release":false}'
+  assert_success
+  assert_output "1.0.1-dev.1"
+}
+
+@test "plan_bump: auto bump on a clean version cuts the next patch on the stable channel" {
+  latest_version() { echo "1.0.0"; }
+  stub_manifest "1.0.0" stable
   __bump_api__tag_exists() { @false; }
 
   run plan_bump '{"release_type":"","prerelease_type":"","release":false}'
@@ -310,9 +420,37 @@ setup() {
   assert_output "1.0.1"
 }
 
+@test "plan_bump: auto bump fails on a channel the manifest may not declare" {
+  latest_version() { echo "1.0.0"; }
+  stub_manifest "1.0.0" rc
+  __bump_api__tag_exists() { @false; }
+
+  run plan_bump '{"release_type":"","prerelease_type":"","release":false}'
+  assert_failure
+  assert_output --partial "default-channel must be dev or stable, not 'rc'"
+}
+
+@test "default_channel: reads the manifest, dev when it is silent" {
+  stub_manifest "1.0.0"
+  run default_channel
+  assert_success
+  assert_output "dev"
+
+  manifest_present() { @false; }
+  manifest_get() { echo "manifest_get should not be called without a manifest" >&2; return 1; }
+  run default_channel
+  assert_success
+  assert_output "dev"
+
+  stub_manifest "1.0.0" stable
+  run default_channel
+  assert_success
+  assert_output "stable"
+}
+
 @test "plan_bump: starts prerelease from requested channel" {
   latest_version() { echo "1.0.0"; }
-  manifest_get() { echo "1.0.0"; }
+  stub_manifest "1.0.0"
   __bump_api__tag_exists() { @false; }
 
   run plan_bump '{"release_type":"","prerelease_type":"dev","release":false}'
@@ -344,8 +482,8 @@ setup() {
   assert_output "1.1.0-dev.6"
 }
 
-@test "dev-gravity: stable auto-bump increments patch" {
-  run compute_next_version "1.0.0" '["type/fix"]'
+@test "dev-gravity: stable channel, a clean version auto-bumps the patch" {
+  run compute_next_version "1.0.0" '["type/fix"]' stable
   assert_success
   assert_output "1.0.1"
 }
@@ -394,7 +532,7 @@ setup() {
 
 @test "plan_bump: dev-gravity reverts alpha to dev" {
   latest_version() { echo "2.0.0-alpha.1"; }
-  manifest_get() { echo "2.0.0-alpha.1"; }
+  stub_manifest "2.0.0-alpha.1"
 
   run plan_bump '{"release_type":"","prerelease_type":"","release":false}'
   assert_success
@@ -403,7 +541,7 @@ setup() {
 
 @test "plan_bump: dev-gravity keeps dev on dev" {
   latest_version() { echo "2.0.0-dev.5"; }
-  manifest_get() { echo "2.0.0-dev.5"; }
+  stub_manifest "2.0.0-dev.5"
 
   run plan_bump '{"release_type":"","prerelease_type":"","release":false}'
   assert_success
@@ -412,7 +550,7 @@ setup() {
 
 @test "plan_bump: --dev from alpha downgrades to dev" {
   latest_version() { echo "2.0.0-alpha.1"; }
-  manifest_get() { echo "2.0.0-alpha.1"; }
+  stub_manifest "2.0.0-alpha.1"
 
   run plan_bump '{"release_type":"","prerelease_type":"dev","release":false}'
   assert_success
@@ -421,7 +559,7 @@ setup() {
 
 @test "plan_bump: --alpha from beta downgrades to alpha" {
   latest_version() { echo "2.0.0-beta.2"; }
-  manifest_get() { echo "2.0.0-beta.2"; }
+  stub_manifest "2.0.0-beta.2"
 
   run plan_bump '{"release_type":"","prerelease_type":"alpha","release":false}'
   assert_success
@@ -430,7 +568,7 @@ setup() {
 
 @test "plan_bump: --alpha from dev upgrades to alpha" {
   latest_version() { echo "2.0.0-dev.5"; }
-  manifest_get() { echo "2.0.0-dev.5"; }
+  stub_manifest "2.0.0-dev.5"
 
   run plan_bump '{"release_type":"","prerelease_type":"alpha","release":false}'
   assert_success
@@ -439,7 +577,7 @@ setup() {
 
 @test "plan_bump: --beta from dev upgrades to beta" {
   latest_version() { echo "2.0.0-dev.3"; }
-  manifest_get() { echo "2.0.0-dev.3"; }
+  stub_manifest "2.0.0-dev.3"
 
   run plan_bump '{"release_type":"","prerelease_type":"beta","release":false}'
   assert_success
@@ -448,7 +586,7 @@ setup() {
 
 @test "plan_bump: --rc from alpha upgrades to rc" {
   latest_version() { echo "2.0.0-alpha.2"; }
-  manifest_get() { echo "2.0.0-alpha.2"; }
+  stub_manifest "2.0.0-alpha.2"
 
   run plan_bump '{"release_type":"","prerelease_type":"rc","release":false}'
   assert_success
@@ -457,7 +595,7 @@ setup() {
 
 @test "plan_bump: --alpha increments when already on alpha" {
   latest_version() { echo "2.0.0-alpha.2"; }
-  manifest_get() { echo "2.0.0-alpha.2"; }
+  stub_manifest "2.0.0-alpha.2"
 
   run plan_bump '{"release_type":"","prerelease_type":"alpha","release":false}'
   assert_success
@@ -472,7 +610,7 @@ setup() {
 
 @test "release safety: releasing from dev emits warning" {
   latest_version() { echo "1.0.1-dev.5"; }
-  manifest_get() { echo "1.0.1-dev.5"; }
+  stub_manifest "1.0.1-dev.5"
 
   run plan_bump '{"release_type":"","prerelease_type":"","release":"true","confidence_gate":"","strict_release":"false"}'
   assert_success
@@ -482,7 +620,7 @@ setup() {
 
 @test "release safety: releasing from alpha emits warning" {
   latest_version() { echo "2.0.0-alpha.1"; }
-  manifest_get() { echo "2.0.0-alpha.1"; }
+  stub_manifest "2.0.0-alpha.1"
 
   run plan_bump '{"release_type":"","prerelease_type":"","release":"true","confidence_gate":"","strict_release":"false"}'
   assert_success
@@ -491,7 +629,7 @@ setup() {
 
 @test "release safety: releasing from beta does not emit warning" {
   latest_version() { echo "2.0.0-beta.1"; }
-  manifest_get() { echo "2.0.0-beta.1"; }
+  stub_manifest "2.0.0-beta.1"
 
   run plan_bump '{"release_type":"","prerelease_type":"","release":"true","confidence_gate":"","strict_release":"false"}'
   assert_success
@@ -500,7 +638,7 @@ setup() {
 
 @test "release safety: releasing from rc does not emit warning" {
   latest_version() { echo "2.0.0-rc.1"; }
-  manifest_get() { echo "2.0.0-rc.1"; }
+  stub_manifest "2.0.0-rc.1"
 
   run plan_bump '{"release_type":"","prerelease_type":"","release":"true","confidence_gate":"","strict_release":"false"}'
   assert_success
@@ -509,7 +647,7 @@ setup() {
 
 @test "release safety: strict mode errors on below-gate release" {
   latest_version() { echo "1.0.1-dev.5"; }
-  manifest_get() { echo "1.0.1-dev.5"; }
+  stub_manifest "1.0.1-dev.5"
 
   run plan_bump '{"release_type":"","prerelease_type":"","release":"true","confidence_gate":"","strict_release":"true"}'
   assert_failure
@@ -518,7 +656,7 @@ setup() {
 
 @test "release safety: custom gate changes threshold" {
   latest_version() { echo "2.0.0-beta.1"; }
-  manifest_get() { echo "2.0.0-beta.1"; }
+  stub_manifest "2.0.0-beta.1"
 
   run plan_bump '{"release_type":"","prerelease_type":"","release":"true","confidence_gate":"rc","strict_release":"false"}'
   assert_success
@@ -527,7 +665,7 @@ setup() {
 
 @test "full lifecycle: walk through example flow" {
   # v1.0.0 -> v2.0.0-dev.1 (meta/experimental + breaking)
-  run compute_next_version "1.0.0" '["crit/breaking","meta/experimental"]'
+  run compute_next_version "1.0.0" '["crit/breaking","meta/experimental"]' stable
   assert_success
   assert_output "2.0.0-dev.1"
 
@@ -538,7 +676,7 @@ setup() {
 
   # v2.0.0-dev.2 -> v2.0.0-alpha.1 (manual --alpha, tested via plan_bump)
   latest_version() { echo "2.0.0-dev.2"; }
-  manifest_get() { echo "2.0.0-dev.2"; }
+  stub_manifest "2.0.0-dev.2"
   run plan_bump '{"release_type":"","prerelease_type":"alpha","release":false}'
   assert_success
   assert_output "2.0.0-alpha.1"
@@ -555,7 +693,7 @@ setup() {
 
   # v2.0.0-dev.4 -> v2.0.0-beta.1 (manual --beta)
   latest_version() { echo "2.0.0-dev.4"; }
-  manifest_get() { echo "2.0.0-dev.4"; }
+  stub_manifest "2.0.0-dev.4"
   run plan_bump '{"release_type":"","prerelease_type":"beta","release":false}'
   assert_success
   assert_output "2.0.0-beta.1"
@@ -567,7 +705,7 @@ setup() {
 
   # v2.0.0-dev.5 -> v2.0.0-alpha.2 (manual --alpha, downgrade allowed)
   latest_version() { echo "2.0.0-dev.5"; }
-  manifest_get() { echo "2.0.0-dev.5"; }
+  stub_manifest "2.0.0-dev.5"
   run plan_bump '{"release_type":"","prerelease_type":"alpha","release":false}'
   assert_success
   assert_output "2.0.0-alpha.1"
@@ -579,7 +717,7 @@ setup() {
 
   # v2.0.0-dev.N+1 -> v2.0.0 (manual --release)
   latest_version() { echo "2.0.0-dev.7"; }
-  manifest_get() { echo "2.0.0-dev.7"; }
+  stub_manifest "2.0.0-dev.7"
   run plan_bump '{"release_type":"","prerelease_type":"","release":"true","confidence_gate":"","strict_release":"false"}'
   assert_success
   assert_output --partial "2.0.0"
@@ -594,7 +732,7 @@ setup() {
 
   # The union de-dups the repeated type/feature; the bump state machine then
   # collapses N features into a single minor.
-  run compute_next_version "1.0.0" "$labels"
+  run compute_next_version "1.0.0" "$labels" stable
   assert_success
   assert_output "1.1.0"
 }
@@ -606,7 +744,7 @@ setup() {
   local labels
   labels="$(aggregate_code_review_labels "$mrs")"
 
-  run compute_next_version "1.0.0" "$labels"
+  run compute_next_version "1.0.0" "$labels" stable
   assert_success
   assert_output "2.0.0"
 }
@@ -620,7 +758,7 @@ setup() {
 
   # Pre-1.0.0 the 0ver ceiling caps a breaking change at a minor bump, so the
   # aggregated crit/breaking advances 0.x by a minor -- not a major.
-  run compute_next_version "0.3.0" "$labels"
+  run compute_next_version "0.3.0" "$labels" stable
   assert_success
   assert_output "0.4.0"
 }
