@@ -54,6 +54,7 @@ shell/action rust test
 | Review hygiene | `pr-hygiene`, `apply-labels`, `request-review` |
 | Test selection | `test` (context-aware run, `all`/`area`/`files`/`plan`/`scorecard`) |
 | Lint suite | `lint` (every registered house-style check; `--list` names them), `shellcheck`, `ci-template-lint` |
+| Profiling | `profile` (what one command costs, by the profiler named; `--list` names them; `forks` counts forks and program starts under strace) |
 
 `actions/` holds the CI-facing pipelines: the release pipeline
 (`action release`), cargo publish/sync, git auth/sign/tag maintenance, forge

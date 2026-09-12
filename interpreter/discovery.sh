@@ -328,6 +328,50 @@ __shellops_interpreter__bind_forge() {
 }
 
 :<<'DOC'
+Loads one plugin of any kind: a @<kind>.<name>() function whose inner
+@-functions are its roles. Each inner @<role> becomes a plain function named
+<prefix>_<role>, where <prefix> is the plugin name with dashes turned to
+underscores (fork-tree -> fork_tree_run). Plugins are called by name, not
+through the op dispatcher, so no __dispatch entry is made. A missing required
+role fails the load and says which.
+
+Every kind may declare @needs, the programs the plugin runs, whether or not
+the kind's contract lists it; it is bound when present so a caller can ask
+any plugin what it needs before running it.
+
+args:
+  $1  The kind (e.g. profile)
+  $2  The plugin name (e.g. forks)
+  $3  The outer @<kind>.<name> function to invoke
+  $4  The space-separated roles the kind knows
+  $5  The space-separated roles the kind requires
+DOC
+interpreter_load_kind() {
+  __shellops_interpreter__load_kind__prefix="${2//-/_}"
+
+  __shellops_interpreter__load_contract \
+    "$1:$2" "$1:$2" "$3" \
+    "$4 needs" \
+    __shellops_interpreter__bind_kind
+
+  __shellops_interpreter__require_roles \
+    "interpreter_load_kind: $1 $2" \
+    "$__shellops_interpreter__load_kind__prefix" "$5"
+}
+
+:<<'DOC'
+Binder for any kind's roles: re-homes @<role> to the flat <prefix>_<role>
+name (no dispatch entry). Reads the prefix staged by interpreter_load_kind.
+
+args:
+  $1  The inner contract function (e.g. @run)
+  $2  The role name (e.g. run)
+DOC
+__shellops_interpreter__bind_kind() {
+  __shellops_interpreter__rehome_fn "$1" "${__shellops_interpreter__load_kind__prefix}_${2//-/_}"
+}
+
+:<<'DOC'
 Fails, printing "<who> missing required role(s): <roles>" to stderr, when any
 of the space-separated <roles> is not defined as <prefix>_<role> after a load.
 Succeeds quietly when all are.

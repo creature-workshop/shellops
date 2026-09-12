@@ -1,0 +1,129 @@
+#!/usr/bin/env bats
+
+setup() {
+  load helpers/setup.bash
+  import "$SHELLOPS_DIR/lib/kinds/api.sh"
+  import "$SHELLOPS_DIR/interpreter/api.sh"
+}
+
+@test "kinds_prefix / kinds_fn: dashes become underscores" {
+  run kinds_prefix fork-tree
+  assert_output fork_tree
+
+  run kinds_fn fork-tree run
+  assert_output fork_tree_run
+}
+
+@test "kinds_name_of: the filename without its directory and the kind's suffix" {
+  run kinds_name_of profile lib/forks/forks.profile.op.sh
+  assert_output forks
+
+  run kinds_name_of check lib/lint/comments/duplicate-file-doc.check.op.sh
+  assert_output duplicate-file-doc
+}
+
+@test "kinds_load: loads a plugin's contract, registers it once, and is quiet on a repeat" {
+  @widget.demo-load() {
+    @summary() { printf 'A demo.\n'; }
+    @run() { printf 'ran %s\n' "$#"; }
+  }
+
+  kinds_load widget demo-load "summary run" "summary run"
+  kinds_load widget demo-load "summary run" "summary run"
+
+  run kinds_registered widget demo-load
+  assert_output true
+  assert_equal "$(@len "$(kinds_names widget)")" 1
+  run demo_load_run a b
+  assert_output "ran 2"
+}
+
+@test "kinds_load: refuses a plugin missing a required role, naming it" {
+  @widget.gappy() {
+    @run() { :; }
+  }
+  run kinds_load widget gappy "summary run" "summary run"
+  assert_failure
+  assert_output --partial "widget gappy missing required role(s): summary"
+  run kinds_registered widget gappy
+  assert_output false
+}
+
+@test "kinds_load: a role the kind knows but does not require may be absent" {
+  @widget.lean() {
+    @run() { :; }
+  }
+  run kinds_load widget lean "summary run" "run"
+  assert_success
+}
+
+@test "interpreter_load_kind: re-homes the inner @-roles away, leaving no @-named functions behind" {
+  @widget.tidy() {
+    @run() { :; }
+    @summary() { :; }
+  }
+  interpreter_load_kind widget tidy @widget.tidy "summary run" "run"
+  run bash -c 'declare -F | grep -c "@run\|@summary"'
+  assert_output 0
+}
+
+@test "kinds_names / kinds_known: a kind nothing loaded is empty and unknown" {
+  run kinds_names nothing
+  assert_output '[]'
+  run kinds_known nothing
+  assert_output false
+}
+
+@test "kinds_call: runs a role by name with its arguments" {
+  @widget.caller() {
+    @run() { printf 'got %s and %s\n' "$1" "$2"; }
+  }
+  kinds_load widget caller "run" "run"
+
+  run kinds_call widget caller run one two
+  assert_success
+  assert_output "got one and two"
+}
+
+@test "kinds_require_known: an unknown plugin names the kind's plugins; an unknown kind says so" {
+  @widget.known() {
+    @run() { :; }
+  }
+  kinds_load widget known "run" "run"
+
+  run kinds_require_known widget stranger
+  assert_failure
+  assert_output --partial "Unknown widget: stranger"
+  assert_output --partial "Expected one of: known"
+
+  run kinds_require_known gadget anything
+  assert_failure
+  assert_output --partial "Unknown kind: gadget"
+}
+
+@test "kinds_missing_needs: needs off the PATH; empty for a plugin that declares none" {
+  @widget.needy() {
+    @run() { :; }
+    @needs() { @arr sh no-such-program-here; }
+  }
+  @widget.needless() {
+    @run() { :; }
+  }
+  kinds_load widget needy "run" "run"
+  kinds_load widget needless "run" "run"
+
+  run kinds_missing_needs widget needy
+  assert_output '["no-such-program-here"]'
+  run kinds_missing_needs widget needless
+  assert_output '[]'
+}
+
+@test "kinds_scan: finds every plugin of the kind under a root, a space in the path included" {
+  __root="$BATS_TEST_TMPDIR/has space/lib"
+  mkdir -p "$__root"
+  cp "$TEST_DIR/fixtures/profile/demo.profile.op.sh" "$__root/"
+
+  kinds_scan profile "$BATS_TEST_TMPDIR/has space" "summary needs run report" "summary run report"
+  run kinds_registered profile demo
+  assert_output true
+}

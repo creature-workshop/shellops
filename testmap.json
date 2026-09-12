@@ -105,6 +105,15 @@
             ]
           }
         },
+        "forks": {
+          "source": "lib/forks",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/forks.api.bats"
+            ]
+          }
+        },
         "fingerprint": {
           "source": "lib/fingerprint",
           "full_suite": false,
@@ -273,6 +282,15 @@
             ]
           }
         },
+        "kinds": {
+          "source": "lib/kinds",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/kinds.api.bats"
+            ]
+          }
+        },
         "labels": {
           "source": "lib/labels",
           "full_suite": true,
@@ -367,6 +385,15 @@
           "tests": {
             "unit": [
               "test/os.api.bats"
+            ]
+          }
+        },
+        "profile": {
+          "source": "lib/profile",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/profile.api.bats"
             ]
           }
         },
@@ -482,6 +509,15 @@
               "test/testing-tarpaulin-framework.bats",
               "test/testing-vitest-framework.bats",
               "test/testmap-full-suite.bats"
+            ]
+          }
+        },
+        "tui": {
+          "source": "lib/tui",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/tui.api.bats"
             ]
           }
         },
@@ -625,6 +661,7 @@
           "test/lint-cli.bats",
           "test/plan-version.bats",
           "test/pr-hygiene.bats",
+          "test/profile-cli.bats",
           "test/request-review.bats",
           "test/shellcheck-cli.bats",
           "test/test-cli.bats"

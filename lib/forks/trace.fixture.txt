@@ -1,0 +1,10 @@
+1000  execve("/usr/local/sbin/bash", ["bash", "-c", "x"], 0x7ffd 20 vars) = -1 ENOENT (No such file or directory)
+1000  execve("/usr/bin/bash", ["bash", "-c", "x"], 0x7ffd 20 vars) = 0
+1000  clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|SIGCHLD, child_tidptr=0x7f1) = 1001
+1001  execve("/home/linuxbrew/.linuxbrew/Homebrew/bin/jq", ["jq", "-r", ".a"], 0x55 20 vars) = 0
+1000  clone3({flags=CLONE_VM|CLONE_VFORK, exit_signal=SIGCHLD}, 88) = 1002
+1002  execve("/usr/bin/jq", ["jq", "-c", "."], 0x55 20 vars <unfinished ...>
+1000  clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|SIGCHLD, child_tidptr=0x7f1) = 1003
+1002  <... execve resumed>) = 0
+1003  execve("/usr/bin/grep", ["grep", "-c", "x"], 0x55 20 vars) = 0
+1000  +++ exited with 0 +++

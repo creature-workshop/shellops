@@ -18,6 +18,9 @@
     "shellcheck": {
       "version": "0.9.0"
     },
+    "strace": {
+      "version": "6.8"
+    },
     "direnv": {
       "postinstall": ".scripts/shim_direnv.sh"
     },

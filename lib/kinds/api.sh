@@ -1,0 +1,245 @@
+#!/bin/sh
+
+import \
+  "$SHELLOPS_DIR/lib/args/api.sh" \
+  "$SHELLOPS_DIR/lib/structs/api.sh"
+
+: <<'DOC'
+Plugin kinds: what every kind of plugin shares, so a kind is its name, its
+contract and nothing else.
+
+A plugin of kind <kind> is a file named <name>.<kind>.op.sh defining one
+function, @<kind>.<name>(), whose inner @-functions are its roles. Loading it
+(kinds_load) turns each role into a plain function <prefix>_<role>, where
+<prefix> is the name with dashes turned to underscores, checks the required
+roles exist, and adds the name to the kind's list. kinds_scan finds every
+plugin of a kind under a root and loads it; nothing lists plugins anywhere.
+
+Every plugin may declare @needs, the programs it runs, as a struct array; a
+kind's contract need not mention it. kinds_missing_needs answers with the
+ones off the PATH, empty for a plugin that declares none.
+
+A kind's own module names its roles, says what each means, and wraps these
+in its own words (lib/profile/api.sh is one).
+DOC
+
+__kinds__NAMES="${__kinds__NAMES:-$(@obj)}"
+
+: <<'DOC'
+Prints the function prefix a plugin's roles live under: its name with dashes
+turned to underscores.
+
+    kinds_prefix fork-tree  ->  fork_tree
+DOC
+kinds_prefix() {
+  __kinds_prefix__rest="$1"
+  __kinds_prefix__out=""
+  while [ "$__kinds_prefix__rest" != "${__kinds_prefix__rest#*-}" ]; do
+    __kinds_prefix__out="$__kinds_prefix__out${__kinds_prefix__rest%%-*}_"
+    __kinds_prefix__rest="${__kinds_prefix__rest#*-}"
+  done
+
+  printf '%s%s\n' "$__kinds_prefix__out" "$__kinds_prefix__rest"
+}
+
+: <<'DOC'
+Prints the name of the plain function that is <role> for the plugin <name>.
+
+    kinds_fn forks run  ->  forks_run
+
+Usage: kinds_fn <name> <role>
+DOC
+kinds_fn() {
+  printf '%s_%s\n' "$(kinds_prefix "$1")" "$2"
+}
+
+: <<'DOC'
+Loads and registers the plugin <name> of kind <kind>, whose file has been
+imported. Does nothing when it is already registered, so importing a plugin
+twice is harmless. Fails, saying which role is missing, when the plugin does
+not answer the required roles.
+
+args:
+  $1  The kind
+  $2  The plugin name
+  $3  The space-separated roles the kind knows
+  $4  The space-separated roles the kind requires
+DOC
+kinds_load() {
+  if @is_true "$(kinds_registered "$1" "$2")"; then
+    return 0
+  fi
+
+  command -v interpreter_load_kind >/dev/null 2>&1 \
+    || import "$SHELLOPS_DIR/interpreter/api.sh"
+  interpreter_load_kind "$1" "$2" "@$1.$2" "$3" "$4" \
+    || return 1
+
+  __kinds_load__names="$(@push "$(kinds_names "$1")" "$2")"
+  __kinds__NAMES="$(@set "$__kinds__NAMES" ".$1" "$__kinds_load__names")"
+}
+
+: <<'DOC'
+Prints true when a plugin <name> of kind <kind> is registered, false
+otherwise.
+
+Usage: kinds_registered <kind> <name>
+DOC
+kinds_registered() {
+  @succeeds [ "$(@find __kinds__is_named "$(kinds_names "$1")" "$2")" != null ]
+}
+
+: <<'DOC'
+@find callback: succeeds when the wrapped <element> is the name <target>.
+DOC
+__kinds__is_named() {
+  [ "$(@unwrap "$1")" = "$2" ]
+}
+
+: <<'DOC'
+Prints true when any plugin of kind <kind> is registered, false otherwise:
+whether the kind exists at all.
+DOC
+kinds_known() {
+  @succeeds [ "$(@len "$(kinds_names "$1")")" -gt 0 ]
+}
+
+: <<'DOC'
+Prints the names of every registered plugin of kind <kind>, as a struct
+array, in the order they loaded. Empty for a kind nothing has loaded.
+DOC
+kinds_names() {
+  @get "$__kinds__NAMES" ".$1" "$(@arr)"
+}
+
+: <<'DOC'
+Calls the role <role> of the plugin <name> of kind <kind> with the arguments
+after them, returning what it returns. Fails, naming the known plugins, when
+the kind or the plugin is unknown, so a caller never reaches for a function
+that is not there.
+
+Usage: kinds_call <kind> <name> <role> [args...]
+DOC
+kinds_call() {
+  __kinds_call__kind="$1"
+  __kinds_call__name="$2"
+  __kinds_call__role="$3"
+  shift 3
+
+  kinds_require_known "$__kinds_call__kind" "$__kinds_call__name" || return 1
+  "$(kinds_fn "$__kinds_call__name" "$__kinds_call__role")" "$@"
+}
+
+: <<'DOC'
+Succeeds quietly when the plugin <name> of kind <kind> is registered;
+otherwise says which is unknown, the kind or the plugin, names the plugins
+the kind has, and returns 1.
+
+Usage: kinds_require_known <kind> <name> || exit 1
+DOC
+kinds_require_known() {
+  if @is_true "$(kinds_registered "$1" "$2")"; then
+    return 0
+  fi
+
+  if @is_false "$(kinds_known "$1")"; then
+    error "Unknown kind: $1"
+    return 1
+  fi
+
+  error "Unknown $1: $2"
+  hint "Expected one of: $(@join "$(kinds_names "$1")" ' ')"
+  return 1
+}
+
+: <<'DOC'
+Prints the programs the plugin <name> of kind <kind> declares in @needs that
+are not on the PATH, as a struct array. Empty when the plugin can run, and
+for a plugin that declares no needs.
+
+    kinds_missing_needs profile forks  ->  ["strace"]   (strace not installed)
+DOC
+kinds_missing_needs() {
+  __kinds_missing_needs__fn="$(kinds_fn "$2" needs)"
+  if ! command -v "$__kinds_missing_needs__fn" >/dev/null 2>&1; then
+    @arr
+    return 0
+  fi
+
+  @reduce __kinds__collect_missing "$("$__kinds_missing_needs__fn")" "$(@arr)"
+}
+
+: <<'DOC'
+@reduce callback: adds the wrapped <program> to the accumulator unless it is
+on the PATH.
+DOC
+__kinds__collect_missing() {
+  __kinds__collect_missing__program="$(@unwrap "$2")"
+
+  if command -v "$__kinds__collect_missing__program" >/dev/null 2>&1; then
+    printf '%s\n' "$1"
+  else
+    @push "$1" "$__kinds__collect_missing__program"
+  fi
+}
+
+: <<'DOC'
+Finds every <name>.<kind>.op.sh under <root>, imports each and loads the
+plugin it defines under the name its filename carries, in sorted path order,
+so a list reads the same on every machine. Fails when a plugin does not load.
+
+args:
+  $1  The kind
+  $2  The root to search
+  $3  The space-separated roles the kind knows
+  $4  The space-separated roles the kind requires
+DOC
+kinds_scan() {
+  __kinds_scan__files="$(
+    find "$2" -name "*.$1.op.sh" \
+      | LC_ALL=C sort
+  )"
+
+  args_call_with_lines __kinds__load_each "$__kinds_scan__files" "$1" "$3" "$4"
+}
+
+: <<'DOC'
+Imports each plugin file and loads the plugin it defines. Runs in the
+importing shell, not a pipeline, so the functions a plugin defines stay
+defined.
+
+args:
+  $1  The kind
+  $2  The roles the kind knows
+  $3  The roles the kind requires
+  $@  The plugin files
+DOC
+__kinds__load_each() {
+  __kinds__load_each__kind="$1"
+  __kinds__load_each__roles="$2"
+  __kinds__load_each__required="$3"
+  shift 3
+
+  for __kinds__load_each__file in "$@"; do
+    import "$__kinds__load_each__file" || return 1
+    kinds_load \
+      "$__kinds__load_each__kind" \
+      "$(kinds_name_of "$__kinds__load_each__kind" "$__kinds__load_each__file")" \
+      "$__kinds__load_each__roles" \
+      "$__kinds__load_each__required" \
+      || return 1
+  done
+}
+
+: <<'DOC'
+Prints the plugin name a file carries: its filename without the directory
+and without the .<kind>.op.sh suffix.
+
+    kinds_name_of profile lib/forks/forks.profile.op.sh  ->  forks
+
+Usage: kinds_name_of <kind> <file>
+DOC
+kinds_name_of() {
+  __kinds_name_of__base="${2##*/}"
+  printf '%s\n' "${__kinds_name_of__base%."$1".op.sh}"
+}
