@@ -116,15 +116,20 @@ forge_mention jerrod
   assert_output $'gitlab\nforgejo\ngithub'
 }
 
-@test "forge facade: github loads through its @forge contract, its roles re-homed" {
+@test "forge facade: an adaptor loads through its @forge contract, its roles re-homed" {
+  # shellcheck disable=SC2016  # the $-expressions are for the child shell
   run on_forge gitlab '
-forge_load_adaptor github
-command -v github_api_base >/dev/null && echo "github_api_base: yes"
+for f in github forgejo; do
+  forge_load_adaptor "$f"
+  command -v "${f}_api_base" >/dev/null && echo "${f}_api_base: yes"
+  command -v "@forge.$f" >/dev/null && echo "@forge.$f: declared"
+done
 command -v @api_base >/dev/null && echo "@api_base: still here" || echo "@api_base: gone"
-command -v @forge.github >/dev/null && echo "@forge.github: declared"
 '
   assert_success
   assert_line "github_api_base: yes"
-  assert_line "@api_base: gone"
   assert_line "@forge.github: declared"
+  assert_line "forgejo_api_base: yes"
+  assert_line "@forge.forgejo: declared"
+  assert_line "@api_base: gone"
 }

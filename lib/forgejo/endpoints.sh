@@ -1,0 +1,139 @@
+#!/bin/sh
+
+:<<'DOC'
+The Forgejo endpoints: the API base, the route templates, and the renderer that fills a template from an options struct.
+DOC
+
+__forgejo_api__BASE="${FORGEJO_API_BASE:-https://creature-workshop.kernelle-soft.com}"
+__forgejo_api__RELEASE_ENDPOINT="/api/v1/repos/:owner:/:repo:/releases"
+__forgejo_api__UPLOAD_ENDPOINT="/api/v1/repos/:owner:/:repo:/releases/:release_id:/assets?name=:filename:"
+__forgejo_api__PULL_REQUESTS_ENDPOINT="/api/v1/repos/:owner:/:repo:/pulls"
+__forgejo_api__PULL_REQUEST_ENDPOINT="/api/v1/repos/:owner:/:repo:/pulls/:review_number:"
+__forgejo_api__LABELS_ENDPOINT="/api/v1/repos/:owner:/:repo:/labels"
+__forgejo_api__LABEL_ENDPOINT="/api/v1/repos/:owner:/:repo:/labels/:label_id:"
+__forgejo_api__ISSUE_COMMENTS_ENDPOINT="/api/v1/repos/:owner:/:repo:/issues/:issue_number:/comments"
+# Comments are addressed repo-wide, not under their issue, once you have the id.
+__forgejo_api__ISSUE_COMMENT_ENDPOINT="/api/v1/repos/:owner:/:repo:/issues/comments/:comment_id:"
+__forgejo_api__COMMENT_PAGE_LIMIT=50
+__forgejo_api__ORG_REPOS_ENDPOINT="/api/v1/orgs/:org:/repos"
+__forgejo_api__RAW_FILE_ENDPOINT="/api/v1/repos/:owner:/:repo:/raw/:filepath:"
+__forgejo_api__GIT_COMMIT_ENDPOINT="/api/v1/repos/:owner:/:repo:/git/commits/:sha:"
+# Forgejo Actions record no commit status, so a commit's runs are read from the
+# runs list filtered to it. The page is sized past the largest workflow set a
+# repository here runs on one push.
+__forgejo_api__ACTION_RUNS_ENDPOINT="/api/v1/repos/:owner:/:repo:/actions/runs?head_sha=:sha:&limit=100"
+__forgejo_api__JQ_DIR="$SHELLOPS_DIR/lib/forgejo"
+
+:<<'DOC'
+Renders an endpoint template against an options struct: every :marker:
+in the template is filled from the same-named options key via @get, with
+owner/repo falling back to the manifest identity. The template drives the
+scan, so endpoint builders reduce to validation plus one render call.
+DOC
+__forgejo_api__render_endpoint() {
+  __forgejo_api__render_endpoint__url="${__forgejo_api__BASE}${1}"
+  __forgejo_api__render_endpoint__rest="$1"
+
+  while true; do
+    case "$__forgejo_api__render_endpoint__rest" in
+      *:*:*)
+        __forgejo_api__render_endpoint__key="${__forgejo_api__render_endpoint__rest#*:}"
+        __forgejo_api__render_endpoint__key="${__forgejo_api__render_endpoint__key%%:*}"
+        __forgejo_api__render_endpoint__rest="${__forgejo_api__render_endpoint__rest#*:"${__forgejo_api__render_endpoint__key}":}"
+        ;;
+      *)
+        printf '%s\n' "$__forgejo_api__render_endpoint__url"
+        return 0
+        ;;
+    esac
+
+    case "$__forgejo_api__render_endpoint__key" in
+      owner) __forgejo_api__render_endpoint__value="$(@get "$2" '.owner' "$(manifest_get org)")" ;;
+      repo)  __forgejo_api__render_endpoint__value="$(@get "$2" '.repo' "$(manifest_get repo)")" ;;
+      *)     __forgejo_api__render_endpoint__value="$(@get "$2" ".$__forgejo_api__render_endpoint__key" '')" ;;
+    esac
+
+    __forgejo_api__render_endpoint__url="$(string_replace "$__forgejo_api__render_endpoint__url" ":$__forgejo_api__render_endpoint__key:" "$__forgejo_api__render_endpoint__value")"
+  done
+}
+
+__forgejo_api__release_endpoint() {
+  if ! @defined "$(@get "$1" '.owner')"; then
+    error "Cannot format release endpoint. No owner is defined: $(@dump "$1" 'del(.token)')"
+    return 1
+  fi
+
+  if ! @defined "$(@get "$1" '.repo')"; then
+    error "Cannot format release endpoint. No repo is defined: $(@dump "$1" 'del(.token)')"
+    return 1
+  fi
+
+  __forgejo_api__render_endpoint "$__forgejo_api__RELEASE_ENDPOINT" "$1"
+}
+
+__forgejo_api__upload_endpoint() {
+  __forgejo_api__render_endpoint "$__forgejo_api__UPLOAD_ENDPOINT" "$1"
+}
+
+__forgejo_api__pull_requests_endpoint() {
+  if ! @defined "$(@get "$1" '.owner' "$(manifest_get org)")" || ! @defined "$(@get "$1" '.repo' "$(manifest_get repo)")"; then
+    error "Cannot create pull requests endpoint. Missing owner or repo: $(@dump "$1" 'del(.token)')"
+    return 1
+  fi
+
+  __forgejo_api__render_endpoint "$__forgejo_api__PULL_REQUESTS_ENDPOINT" "$1"
+}
+
+__forgejo_api__pull_request_endpoint() {
+  if ! @defined "$(@get "$1" '.review_number')"; then
+    error "Cannot create PR endpoint. Pull request number is undefined"
+    return 1
+  fi
+
+  __forgejo_api__render_endpoint "$__forgejo_api__PULL_REQUEST_ENDPOINT" "$1"
+}
+
+__forgejo_api__comments_endpoint() {
+  if ! @defined "$(@get "$1" '.issue_number')"; then
+    error "Cannot create comments endpoint. Issue number is undefined"
+    return 1
+  fi
+
+  __forgejo_api__render_endpoint "$__forgejo_api__ISSUE_COMMENTS_ENDPOINT" "$1"
+}
+
+__forgejo_api__labels_endpoint() {
+  if ! @defined "$(@get "$1" '.owner')" || ! @defined "$(@get "$1" '.repo')"; then
+    error "Cannot format labels endpoint. Missing owner or repo: $(@dump "$1" 'del(.token)')"
+    return 1
+  fi
+
+  __forgejo_api__render_endpoint "$__forgejo_api__LABELS_ENDPOINT" "$1"
+}
+
+__forgejo_api__label_endpoint() {
+  if ! @defined "$(@get "$1" '.owner')" || ! @defined "$(@get "$1" '.repo')" || ! @defined "$(@get "$1" '.label_id')"; then
+    error "Cannot format label endpoint. Missing owner, repo, or label_id: $(@dump "$1" 'del(.token)')"
+    return 1
+  fi
+
+  __forgejo_api__render_endpoint "$__forgejo_api__LABEL_ENDPOINT" "$1"
+}
+
+__forgejo_api__org_repos_endpoint() {
+  if ! @defined "$(@get "$1" '.org')"; then
+    error "Cannot format org repos endpoint. Missing org."
+    return 1
+  fi
+
+  __forgejo_api__render_endpoint "$__forgejo_api__ORG_REPOS_ENDPOINT" "$1"
+}
+
+__forgejo_api__raw_file_endpoint() {
+  if ! @defined "$(@get "$1" '.owner')" || ! @defined "$(@get "$1" '.repo')"; then
+    error "Cannot format raw file endpoint. Missing owner or repo."
+    return 1
+  fi
+
+  __forgejo_api__render_endpoint "$__forgejo_api__RAW_FILE_ENDPOINT" "$(@set "$1" '.filepath' "$2")"
+}
