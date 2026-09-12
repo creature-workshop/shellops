@@ -1,10 +1,5 @@
-# Rust unit tests: the engine suite in full, through the runner the testing
-# config names for it, so this job and the impacted job run the engine the
-# same way.
-#
-# The junit report nextest writes is the escape check's half of the evidence
-# for the engine, copied into the report directory named for the suite. Kept
-# even when the job fails -- a failing run is exactly the one the check reads.
+# Rust unit tests: the engine suite in full through its configured runner, its
+# JUnit kept for the escape check.
 
 "shellops/rust/test":
   extends:
