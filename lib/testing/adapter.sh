@@ -38,12 +38,27 @@ layout it needs from it (e.g. cargo's workspace manifest path) or ignores it
   <X>_coverage_summary         (optional) print the suite's last run as the
                                normalized report lib/coverage/api.sh gates on;
                                only instrumenting runners define it
+  <X>_escape_key               (optional) <suite_cfg> print how the escape join
+                               reads a JUnit classname this suite's run wrote: "file-path",
+                               a repo-relative test file matched against the
+                               record's selected files (the default when the
+                               role is absent), or "package", a cargo package
+                               with an optional ::binary suffix, matched against
+                               the record's selected packages
+  <X>_selected_packages        (optional) <suite_cfg> <file>... print the
+                               packages the files narrow a run to, as a struct
+                               array; a runner keyed by package defines it so
+                               the record carries what the join matches
+  <X>_junit_path               (optional) <suite_cfg> print the absolute path
+                               of the JUnit report a run of the suite leaves
+                               behind, or nothing when that run writes none;
+                               the record counts the run's flaky tests from it
 
 A runner is authored as a @runner.<X> structural-contract plugin, in
 lib/testing/frameworks/<X>/<X>.runner.op.sh, whose inner roles (@run_selected,
 @run_all, @suite_schema, @suite_defaults, @strategies, @discover, @discover_all,
-@coverage_summary) the interpreter desugars into the flat <X>_<role> functions
-above. An author writes the inner spelling; the adapter only calls the flat one.
+@coverage_summary, @escape_key, @selected_packages, @junit_path) the interpreter desugars into the flat <X>_<role> functions
+above. A plugin holds the contract only; frameworks.sh finds and loads it.
 
 The two schema members make every runner a self-describing plugin: it owns its
 layout DEFAULTS (suite_defaults), and the manifest-facing OVERRIDE surface plus
@@ -86,6 +101,29 @@ testing_register_adapter() {
   fi
 
   __testing_adapter__REGISTRY="$(@push "$__testing_adapter__REGISTRY" "$(@wrap "$1")")"
+}
+
+:<<'DOC'
+Loads and registers the runner <id>, whose @runner.<id> plugin file has been
+imported: the interpreter desugars its inner roles into the flat <id>_<role>
+functions, and the contract check registers it. Does nothing when the runner
+is already registered, so loading a runner twice is harmless. Fails, saying
+what is wrong, when the plugin is missing a required role.
+
+Usage: testing_load_runner <id>
+DOC
+testing_load_runner() {
+  if testing_adapter_registered "$1"; then
+    return 0
+  fi
+
+  command -v interpreter_load_runner >/dev/null 2>&1 \
+    || import "$SHELLOPS_DIR/interpreter/api.sh"
+  command -v "${1}_run_selected" >/dev/null 2>&1 \
+    || interpreter_load_runner "$1" "@runner.$1" \
+    || return 1
+
+  testing_register_adapter "$1"
 }
 
 :<<'DOC'
@@ -219,6 +257,51 @@ testing_runner_strategies() {
     "${1}_strategies"
   else
     @arr
+  fi
+}
+
+:<<'DOC'
+How the escape join reads a JUnit classname a suite's run wrote, by its
+runner's optional <id>_escape_key role, which reads the suite config for a
+runner whose key depends on it: "file-path" when the runner defines none.
+
+Usage: testing_runner_escape_key "<runner>" "<suite_cfg>"
+DOC
+testing_runner_escape_key() {
+  if command -v "${1}_escape_key" >/dev/null 2>&1; then
+    "${1}_escape_key" "$2"
+  else
+    printf 'file-path\n'
+  fi
+}
+
+:<<'DOC'
+The packages a runner narrows a run to for the given test files, by its
+optional <id>_selected_packages role: [] when the runner defines none, since a
+runner without the role selects by file and has no packages to record.
+
+Usage: testing_runner_selected_packages "<runner>" "<suite_cfg>" file...
+DOC
+testing_runner_selected_packages() {
+  __testing_runner_selected_packages__runner="$1"
+  shift
+  if command -v "${__testing_runner_selected_packages__runner}_selected_packages" >/dev/null 2>&1; then
+    "${__testing_runner_selected_packages__runner}_selected_packages" "$@"
+  else
+    @arr
+  fi
+}
+
+:<<'DOC'
+The absolute path of the JUnit report a run of the suite leaves behind, by its
+runner's optional <id>_junit_path role: nothing when the runner defines none,
+or when its role says the suite's run writes no report.
+
+Usage: testing_runner_junit_path "<runner>" "<suite_cfg>"
+DOC
+testing_runner_junit_path() {
+  if command -v "${1}_junit_path" >/dev/null 2>&1; then
+    "${1}_junit_path" "$2"
   fi
 }
 

@@ -133,6 +133,7 @@ summary() {
   assert_success
   assert_output --partial "**Rollout:** 3 runs (1 selected, 2 full suite)"
   assert_output --partial "- selection ratio: 10.0%"
+  assert_output --partial "- flaky tests (passed on retry): 0"
   assert_output --partial "- most common selection reason: no_labels (2 runs)"
 }
 

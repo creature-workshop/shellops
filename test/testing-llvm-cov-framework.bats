@@ -10,6 +10,7 @@ setup() {
   setup_proj
 
   import "$SHELLOPS_DIR/lib/testing/frameworks/llvm_cov/llvm_cov.runner.op.sh"
+  testing_load_runner llvm_cov
 
   # The runner asserts its tooling before running; the stubbed cargo needs none.
   rust_assert_cargo_tool() { :; }
@@ -72,6 +73,114 @@ defaults() {
 
 run_args_prefix() {
   echo "cargo llvm-cov --no-default-features --locked --json --output-path $TEST_PROJ/target/coverage/llvm-cov/llvm-cov.json"
+}
+
+# The suite defaults with nextest as the harness.
+nextest_defaults() {
+  @set "$(defaults)" '.harness' 'nextest'
+}
+
+nextest_prefix() {
+  echo "cargo llvm-cov nextest --no-default-features --locked --json --output-path $TEST_PROJ/target/coverage/llvm-cov/llvm-cov.json"
+}
+
+nextest_run_args() {
+  echo "--workspace --profile tia --tool-config-file shellops:$SHELLOPS_DIR/lib/testing/frameworks/nextest/nextest.toml --no-tests=warn"
+}
+
+@test "harness nextest: run_all measures the whole workspace through cargo llvm-cov nextest under the tia profile" {
+  run llvm_cov_run_all "$(nextest_defaults)"
+  assert_success
+  assert_output "$(nextest_prefix) $(nextest_run_args)"
+}
+
+@test "harness nextest: run_all targets the suite manifest" {
+  cfg="$(@set "$(nextest_defaults)" '.manifest' 'engine/Cargo.toml')"
+
+  run llvm_cov_run_all "$cfg"
+  assert_output "$(nextest_prefix) $(nextest_run_args) --manifest-path $TEST_PROJ/engine/Cargo.toml"
+}
+
+@test "harness nextest: run_selected filters the run to the owning packages" {
+  make_crate zeta zeta
+  make_crate alpha alpha
+
+  run llvm_cov_run_selected "$(nextest_defaults)" zeta/src/lib.rs alpha/src/lib.rs
+  assert_success
+  assert_output "$(nextest_prefix) $(nextest_run_args) -E package(alpha) | package(zeta)"
+}
+
+@test "harness nextest: run_selected measures the whole workspace when no file maps to a package" {
+  run llvm_cov_run_selected "$(nextest_defaults)" README.md
+  assert_output "$(nextest_prefix) $(nextest_run_args)"
+}
+
+@test "harness nextest: the ignore regex sits with llvm-cov's options, ahead of nextest's" {
+  cfg="$(@set "$(nextest_defaults)" '.ignore' 'src/bin/')"
+
+  run llvm_cov_run_all "$cfg"
+  assert_output "$(nextest_prefix) --ignore-filename-regex src/bin/ $(nextest_run_args)"
+}
+
+@test "harness nextest: the profile follows the suite config" {
+  cfg="$(@set "$(nextest_defaults)" '.profile' 'ci')"
+
+  run llvm_cov_run_all "$cfg"
+  assert_output --partial "--profile ci"
+}
+
+@test "harness nextest: refuses to run when cargo-nextest is not provisioned" {
+  rust_assert_cargo_tool() { [ "$1" != cargo-nextest ]; }
+
+  run llvm_cov_run_all "$(nextest_defaults)"
+  assert_failure
+  refute_output --partial "cargo llvm-cov"
+
+  run llvm_cov_run_all "$(defaults)"
+  assert_success
+}
+
+@test "harness nextest: passes the exit code through" {
+  CARGO_STUB_EXIT=5 run llvm_cov_run_all "$(nextest_defaults)"
+  assert_failure 5
+}
+
+@test "escape_key: package under nextest, the file-path default under cargo test" {
+  run llvm_cov_escape_key "$(nextest_defaults)"
+  assert_output "package"
+
+  run llvm_cov_escape_key "$(defaults)"
+  assert_output "file-path"
+}
+
+@test "selected_packages: the owning packages under nextest, none under cargo test" {
+  make_crate foo foo
+
+  run llvm_cov_selected_packages "$(nextest_defaults)" foo/src/lib.rs
+  assert_output '["foo"]'
+
+  run llvm_cov_selected_packages "$(defaults)" foo/src/lib.rs
+  assert_output '[]'
+}
+
+@test "junit_path: nextest's report under nextest, none under cargo test" {
+  cfg="$(@set "$(nextest_defaults)" '.manifest' 'engine/Cargo.toml')"
+
+  run llvm_cov_junit_path "$cfg"
+  assert_output "$TEST_PROJ/engine/target/nextest/tia/junit.xml"
+
+  run llvm_cov_junit_path "$(defaults)"
+  assert_output ""
+}
+
+@test "suite_defaults: the harness is cargo test" {
+  assert_equal "$(@get "$(defaults)" '.harness')" "cargo"
+}
+
+@test "suite_schema: declares the harness with its two values" {
+  schema="$(llvm_cov_suite_schema)"
+
+  assert_equal "$(@get "$schema" '.properties.harness.enum' | jq -c .)" '["cargo","nextest"]'
 }
 
 @test "llvm_cov: registers itself under the 'llvm_cov' id" {

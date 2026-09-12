@@ -2,6 +2,7 @@
 
 import \
   "$SHELLOPS_DIR/lib/testing/api.sh" \
+  "$SHELLOPS_DIR/lib/testing/escapes.sh" \
   "$SHELLOPS_DIR/lib/testing/metrics/api.sh" \
   "$SHELLOPS_DIR/lib/areas/api.sh" \
   "$SHELLOPS_DIR/lib/fingerprint/api.sh" \
@@ -609,12 +610,14 @@ __testing_dispatch__observe_full_suites() {
 }
 
 :<<'DOC'
-Runs a suite-keyed selection and prints the suite rows.
+Runs a suite-keyed selection and prints the suite rows. Every suite the config
+names gets a row: one selection skipped records that it ran nothing, so an
+escape check can tell a suite left out from a suite that ran everything.
 
   $1 selected   $2 suites
 DOC
 __testing_dispatch__observe_selected() {
-  __testing_dispatch__observe_selected__names="$(@keys "$1")"
+  __testing_dispatch__observe_selected__names="$(@keys "$2")"
   __testing_dispatch__observe_selected__count="$(@len \
     "$__testing_dispatch__observe_selected__names")"
   __testing_dispatch__observe_selected__i=0
@@ -744,6 +747,57 @@ __testing_dispatch__run_suite_in_full() {
 }
 
 :<<'DOC'
+The row with the count of tests the run's JUnit report marked flaky -- failed,
+then passed on a retry -- when the runner names a report and the run left
+one; the row unchanged otherwise. A flaky test passed, so the run did, and the
+count is what keeps the flake visible.
+
+  $1 suite row   $2 runner   $3 suite config
+DOC
+__testing_dispatch__with_flaky_count() {
+  __testing_dispatch__flaky__junit="$(testing_runner_junit_path "$2" "$3")"
+  if ! @defined "$__testing_dispatch__flaky__junit" || [ ! -f "$__testing_dispatch__flaky__junit" ]; then
+    printf '%s\n' "$1"
+    return 0
+  fi
+
+  __testing_dispatch__flaky__tests="$(testing_escapes_flaky_tests "$(dirname "$__testing_dispatch__flaky__junit")")"
+  @set "$1" '.flaky' "$(@len "$__testing_dispatch__flaky__tests")"
+}
+
+:<<'DOC'
+Runs one configured suite in full through its runner, the way a dedicated
+full-suite job does: the suite's runner sees every test it has, and its report
+lands wherever that runner leaves one. Writes no metrics record, since one
+suite is not the full run the rollout baseline measures. Fails when the repo
+has no testing config, the config does not validate, or no suite has the name.
+
+Usage: testing_run_suite "<suite>"
+DOC
+testing_run_suite() {
+  __testing_run_suite__config="$(load_areas_config)"
+  if ! @defined "$__testing_run_suite__config"; then
+    error "testing/dispatch: no testing config; there is no suite '$1' to run."
+    return 1
+  fi
+
+  __testing_run_suite__suites="$(@get "$__testing_run_suite__config" '.suites' "$(@obj)")"
+  if ! testing_validate_suites "$__testing_run_suite__suites"; then
+    error "testing/dispatch: invalid testing.suites config (see schema errors above)."
+    return 1
+  fi
+  __testing_run_suite__suites="$(testing_effective_suites "$__testing_run_suite__suites")"
+
+  __testing_run_suite__cfg="$(@get "$__testing_run_suite__suites" ".\"$1\"" '')"
+  if ! @defined "$__testing_run_suite__cfg"; then
+    error "testing/dispatch: no suite '$1' in the testing config (suites: $(@join "$(@keys "$__testing_run_suite__suites")" ", "))."
+    return 1
+  fi
+
+  __testing_dispatch__run_suite_in_full "$1" "$__testing_run_suite__cfg"
+}
+
+:<<'DOC'
 Runs every registered framework's full suite -- the full-suite path for a repo
 with no testing config, where there are no configured suites to scope to. Only
 the adapters the repo imported are registered, so it runs exactly the repo's
@@ -837,16 +891,20 @@ __testing_dispatch__run_suite() {
   __testing_dispatch__run_suite__files="$2"
   __testing_dispatch__run_suite__collect="${4:-}"
   __testing_dispatch__run_suite__count="$(@len "$__testing_dispatch__run_suite__files")"
-
-  if [ "$__testing_dispatch__run_suite__count" -eq 0 ]; then
-    log "testing/dispatch: suite '$__testing_dispatch__run_suite__suite' has no selected tests; skipping."
-    return 0
-  fi
-
   __testing_dispatch__run_suite__runner="$(@get "$3" \
     ".\"$__testing_dispatch__run_suite__suite\".runner" "$__testing_dispatch__run_suite__suite")"
   __testing_dispatch__run_suite__cfg="$(@get "$3" \
     ".\"$__testing_dispatch__run_suite__suite\"" "$(@obj)")"
+
+  if [ "$__testing_dispatch__run_suite__count" -eq 0 ]; then
+    log "testing/dispatch: suite '$__testing_dispatch__run_suite__suite' has no selected tests; skipping."
+    __testing_dispatch__note_skipped_row \
+      "$__testing_dispatch__run_suite__collect" \
+      "$__testing_dispatch__run_suite__suite" \
+      "$__testing_dispatch__run_suite__runner" \
+      "$__testing_dispatch__run_suite__cfg"
+    return 0
+  fi
 
   if ! testing_adapter_registered "$__testing_dispatch__run_suite__runner"; then
     error "testing/dispatch: suite '$__testing_dispatch__run_suite__suite' needs runner '$__testing_dispatch__run_suite__runner', which is not registered."
@@ -870,7 +928,7 @@ __testing_dispatch__run_suite() {
     "$__testing_dispatch__run_suite__cfg" \
     "$@" \
     || __testing_dispatch__run_suite__failed=1
-  __testing_dispatch__note_row \
+  __testing_dispatch__run_suite__row="$(__testing_dispatch__note_row \
     "$__testing_dispatch__run_suite__collect" \
     "$__testing_dispatch__run_suite__suite" \
     "$__testing_dispatch__run_suite__runner" \
@@ -879,8 +937,84 @@ __testing_dispatch__run_suite() {
     "$__testing_dispatch__run_suite__started" \
     "$(__testing_dispatch__status_word "$__testing_dispatch__run_suite__failed")" \
     "$__testing_dispatch__run_suite__files"
+  )"
+  __testing_dispatch__note_joined_row \
+    "$__testing_dispatch__run_suite__collect" \
+    "$__testing_dispatch__run_suite__row" \
+    "$__testing_dispatch__run_suite__runner" \
+    "$__testing_dispatch__run_suite__cfg" \
+    "$@"
 
   return "$__testing_dispatch__run_suite__failed"
+}
+
+:<<'DOC'
+Prints the row of a suite selection skipped when collecting; prints nothing
+otherwise. The row says the suite ran nothing: selected 0, an empty file list,
+and the runner's escape key, so an escape check reads every failure the suite
+had as an escape.
+
+  $1 collect or ""   $2 suite   $3 runner   $4 suite config
+DOC
+__testing_dispatch__note_skipped_row() {
+  if [ "$1" != collect ]; then
+    return 0
+  fi
+
+  __testing_dispatch__skipped_row__row="$(testing_metrics_suite_row \
+    "$2" \
+    "$3" \
+    0 \
+    "$(testing_metrics_suite_total "$4")" \
+    "$(time_epoch_seconds)" \
+    passed \
+    "$(@arr)"
+  )"
+  @set "$__testing_dispatch__skipped_row__row" '.escape_key' "$(testing_runner_escape_key "$3" "$4")"
+}
+
+:<<'DOC'
+Prints a narrowed run's row with the escape join's fields added when
+collecting; prints nothing otherwise. Every row names the runner's escape key
+and, when the run left a JUnit report, counts the tests it marked flaky; a
+package-keyed row also carries the packages the files narrowed the run to,
+left off when the runner ran the whole workspace instead.
+
+  $1 collect or ""   $2 suite row   $3 runner   $4 suite config   remaining files
+DOC
+__testing_dispatch__note_joined_row() {
+  if [ "$1" != collect ]; then
+    return 0
+  fi
+  __testing_dispatch__joined_row__row="$2"
+  __testing_dispatch__joined_row__runner="$3"
+  __testing_dispatch__joined_row__cfg="$4"
+  shift 4
+
+  __testing_dispatch__joined_row__key="$(testing_runner_escape_key \
+    "$__testing_dispatch__joined_row__runner" \
+    "$__testing_dispatch__joined_row__cfg")"
+  __testing_dispatch__joined_row__row="$(@set "$__testing_dispatch__joined_row__row" \
+    '.escape_key' "$__testing_dispatch__joined_row__key")"
+  __testing_dispatch__joined_row__row="$(__testing_dispatch__with_flaky_count \
+    "$__testing_dispatch__joined_row__row" \
+    "$__testing_dispatch__joined_row__runner" \
+    "$__testing_dispatch__joined_row__cfg")"
+  if [ "$__testing_dispatch__joined_row__key" != package ]; then
+    printf '%s\n' "$__testing_dispatch__joined_row__row"
+    return 0
+  fi
+
+  __testing_dispatch__joined_row__packages="$(testing_runner_selected_packages \
+    "$__testing_dispatch__joined_row__runner" \
+    "$__testing_dispatch__joined_row__cfg" \
+    "$@"
+  )" || return 1
+  if @empty "$__testing_dispatch__joined_row__packages"; then
+    printf '%s\n' "$__testing_dispatch__joined_row__row"
+    return 0
+  fi
+  @set "$__testing_dispatch__joined_row__row" '.packages' "$__testing_dispatch__joined_row__packages"
 }
 
 :<<'DOC'

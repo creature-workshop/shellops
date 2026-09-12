@@ -6,8 +6,14 @@
       "glob": "*.bats"
     },
     "engine": {
-      "runner": "cargo",
-      "manifest": "engine/Cargo.toml"
+      "runner": "nextest",
+      "manifest": "engine/Cargo.toml",
+      "cargo_args": ["--no-default-features", "--locked"]
+    },
+    "doctest": {
+      "runner": "rust_doctest",
+      "manifest": "engine/Cargo.toml",
+      "cargo_args": ["--no-default-features", "--locked"]
     }
   },
   "areas": {
@@ -424,9 +430,12 @@
               "test/testing-cargo-discovery.bats",
               "test/testing-cargo-framework.bats",
               "test/testing-dispatch.bats",
+              "test/testing-rust-doctest-framework.bats",
               "test/testing-escapes.bats",
+              "test/testing-frameworks.bats",
               "test/testing-jq-filters.bats",
               "test/testing-llvm-cov-framework.bats",
+              "test/testing-nextest-framework.bats",
               "test/testing-metrics-aggregate.bats",
               "test/testing-metrics-display.bats",
               "test/testing-metrics-emit.bats",

@@ -797,3 +797,165 @@ JSON
   assert_success
   assert_output --partial "nothing to run"
 }
+
+# A runner keyed by package for the escape join: its rows carry the packages
+# the selected files narrow the run to.
+ccc_run_selected() { shift; printf '%s\n' "$*" >> "$AAA_LOG"; return 0; }
+ccc_run_all() { :; }
+ccc_suite_schema() { __stub_suite_schema ccc; }
+ccc_suite_defaults() { echo '{}'; }
+ccc_strategies() { echo '["filename"]'; }
+ccc_escape_key() { echo "package"; }
+ccc_selected_packages() { shift; echo '["pkg_one"]'; }
+ccc_junit_path() { echo "$TEST_TMP/junit/junit.xml"; }
+
+@test "run_impacted: a narrowed row names the runner's escape key" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha", "full_suite": false } },
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
+JSON
+
+  run testing_run_impacted '["alpha"]'
+  assert_success
+
+  run record_field '.suites[0] | {escape_key, packages}'
+  assert_success
+  assert_output '{"escape_key":"file-path","packages":null}'
+}
+
+@test "run_impacted: a package-keyed row carries the packages the files narrowed to" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "crates/one.rs"
+  testing_register_adapter ccc
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha", "full_suite": false } },
+  "suites": { "engine": { "runner": "ccc", "root": "crates", "glob": "*.rs", "discovery": ["filename"] } } } }
+JSON
+
+  run testing_run_impacted '["alpha"]'
+  assert_success
+
+  run record_field '.suites[0] | {suite, escape_key, packages, tests}'
+  assert_success
+  assert_output '{"suite":"engine","escape_key":"package","packages":["pkg_one"],"tests":["crates/one.rs"]}'
+}
+
+@test "run_impacted: a suite selection skipped records that it ran nothing" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha", "full_suite": false } },
+  "suites": {
+    "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] },
+    "spec": { "runner": "aaa", "root": "spec", "glob": "*.spec", "discovery": ["filename"] } } } }
+JSON
+
+  run testing_run_impacted '["alpha"]'
+  assert_success
+
+  run cat "$AAA_LOG"
+  assert_output "test/one.bats"
+
+  run record_field '.suites | map({suite, selected, status, tests, escape_key})'
+  assert_success
+  assert_output '[{"suite":"spec","selected":0,"status":"passed","tests":[],"escape_key":"file-path"},{"suite":"unit","selected":1,"status":"passed","tests":["test/one.bats"],"escape_key":"file-path"}]'
+}
+
+@test "run_impacted: a row counts the flaky tests the run's report marked" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "crates/one.rs"
+  testing_register_adapter ccc
+  mkdir -p "$TEST_TMP/junit"
+  cat > "$TEST_TMP/junit/junit.xml" <<'XML'
+<testsuites>
+  <testsuite name="pkg_one">
+    <testcase name="a" classname="pkg_one"><flakyFailure>x</flakyFailure></testcase>
+    <testcase name="b" classname="pkg_one"><flakyFailure>x</flakyFailure></testcase>
+    <testcase name="c" classname="pkg_one"/>
+  </testsuite>
+</testsuites>
+XML
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha", "full_suite": false } },
+  "suites": { "engine": { "runner": "ccc", "root": "crates", "glob": "*.rs", "discovery": ["filename"] } } } }
+JSON
+
+  run testing_run_impacted '["alpha"]'
+  assert_success
+
+  run record_field '.suites[0] | {flaky, status}'
+  assert_success
+  assert_output '{"flaky":2,"status":"passed"}'
+}
+
+@test "run_impacted: a row whose run left no report carries no flaky count" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "crates/one.rs"
+  testing_register_adapter ccc
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha", "full_suite": false } },
+  "suites": { "engine": { "runner": "ccc", "root": "crates", "glob": "*.rs", "discovery": ["filename"] } } } }
+JSON
+
+  run testing_run_impacted '["alpha"]'
+  assert_success
+
+  run record_field '.suites[0] | has("flaky")'
+  assert_output 'false'
+}
+
+@test "run_suite: runs the named suite in full through its runner and nothing else" {
+  setup_proj
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" } },
+  "suites": { "unit": { "runner": "aaa" }, "other": { "runner": "bbb" } } } }
+JSON
+
+  run testing_run_suite other
+  assert_success
+  assert_output --partial "running full suite 'other' via runner 'bbb'"
+
+  run cat "$BBB_LOG"
+  assert_output "RUN_ALL"
+  [ ! -f "$AAA_LOG" ]
+  no_record_written
+}
+
+@test "run_suite: a suite that fails fails the call" {
+  setup_proj
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" } },
+  "suites": { "unit": { "runner": "aaa" } } } }
+JSON
+  aaa_run_all() { return 3; }
+
+  run testing_run_suite unit
+  assert_failure
+}
+
+@test "run_suite: an unknown suite names the ones the config has" {
+  setup_proj
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" } },
+  "suites": { "unit": { "runner": "aaa" } } } }
+JSON
+
+  run testing_run_suite ghost
+  assert_failure
+  assert_output --partial "no suite 'ghost' in the testing config (suites: unit)"
+}

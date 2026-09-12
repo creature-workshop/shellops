@@ -9,11 +9,7 @@ import \
   "$SHELLOPS_DIR/lib/testing/dispatch.sh" \
   "$SHELLOPS_DIR/lib/testing/scorecard/summary.sh" \
   "$SHELLOPS_DIR/lib/git/api.sh" \
-  "$SHELLOPS_DIR/lib/testing/frameworks/bats/bats.runner.op.sh" \
-  "$SHELLOPS_DIR/lib/testing/frameworks/cargo/cargo.runner.op.sh" \
-  "$SHELLOPS_DIR/lib/testing/frameworks/vitest/vitest.runner.op.sh" \
-  "$SHELLOPS_DIR/lib/testing/frameworks/tarpaulin/tarpaulin.runner.op.sh" \
-  "$SHELLOPS_DIR/lib/testing/frameworks/llvm_cov/llvm_cov.runner.op.sh"
+  "$SHELLOPS_DIR/lib/testing/frameworks.sh"
 
 USAGE="$(cat <<EOF
 The front door for everything a human or pipeline does with tests.
@@ -28,6 +24,9 @@ Verbs:
   all                  The full suite, explicitly: every suite in the testing
                        config, or every registered framework without one.
   area <name>...       Run the named areas' tests per the manifest.
+  suite <name>         Run one configured suite in full through its runner, as
+                       a dedicated full-suite job does; writes no metrics
+                       record.
   files <path>...      Run what selection would pick if these paths had
                        changed, through the same resolver chain a review uses.
   plan [path...]       Dry-run: print the selection (areas -> suites -> files)
@@ -67,6 +66,10 @@ main() {
     area)
       shift
       cmd_area "$@"
+      ;;
+    suite)
+      shift
+      cmd_suite "$@"
       ;;
     files)
       shift
@@ -148,6 +151,19 @@ cmd_area() {
 
   __cmd_area__names="$(@arr "$@")"
   testing_run_impacted "$(@unique "$__cmd_area__names")"
+}
+
+:<<'DOC'
+Run one configured suite in full, by the name the testing config gives it.
+DOC
+cmd_suite() {
+  if [ "$#" -ne 1 ]; then
+    log "ops test suite: exactly one suite name is required"
+    log "$USAGE"
+    exit 1
+  fi
+
+  testing_run_suite "$1"
 }
 
 :<<'DOC'

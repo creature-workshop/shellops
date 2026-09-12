@@ -1503,6 +1503,28 @@ DOC
 }
 
 :<<'DOC'
+Succeeds when a struct array or object has no elements. Reads as a sentence at
+the call site, where the length compared with 0 does not:
+
+  if @empty "$packages"; then
+
+Only a collection can be empty: null, a scalar, or a bash string that is not a
+struct is a type error, reported and returned as 2, so an absent value never
+passes for an empty one.
+
+Usage: @empty "$struct"
+DOC
+@empty() {
+  case "$(@typeof "$1")" in
+    array|object) [ "$(@len "$1")" -eq 0 ] ;;
+    *)
+      error "@empty: not a struct array or object: '$1'"
+      return 2
+      ;;
+  esac
+}
+
+:<<'DOC'
 Returns the length of a struct array, object (key count), or string.
 
 Usage: @len "$struct"

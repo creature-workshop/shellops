@@ -483,6 +483,41 @@ setup() {
   assert_success
 }
 
+@test "@empty: an empty array is empty" {
+  run @empty '[]'
+  assert_success
+}
+
+@test "@empty: an empty object is empty" {
+  run @empty '{}'
+  assert_success
+}
+
+@test "@empty: null, a scalar and a bare string are type errors, not empties" {
+  run @empty 'null'
+  assert_failure 2
+  assert_output --partial "not a struct array or object"
+
+  run @empty ''
+  assert_failure 2
+
+  run @empty '""'
+  assert_failure 2
+
+  run @empty '0'
+  assert_failure 2
+}
+
+@test "@empty: an array with an element is not empty" {
+  run @empty '[1]'
+  assert_failure
+}
+
+@test "@empty: an object with a key is not empty" {
+  run @empty '{"a":1}'
+  assert_failure
+}
+
 @test "@len: array length" {
   run @len '[1,2,3]'
   assert_output "3"

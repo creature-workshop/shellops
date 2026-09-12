@@ -1,4 +1,5 @@
-# Rust coverage.
+# Rust coverage: the engine under cargo-llvm-cov through nextest, region
+# coverage gated at a floor just under what the engine measures.
 
 "shellops/rust/coverage":
   extends:
@@ -7,6 +8,6 @@
   stage: validation
   needs: []
   script:
-    - ./cli/install cargo-tarpaulin
-    - ./action rust coverage engine
+    - ./cli/install cargo-llvm-cov cargo-nextest
+    - ./action rust coverage --engine llvm-cov --harness nextest --threshold 95 engine
   coverage: '/^Total coverage: \d+\.\d+%/'

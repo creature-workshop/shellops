@@ -7,20 +7,21 @@ Would-be escapes: the failing tests a narrowed selection would have skipped.
 
 A full-suite failure whose test the record's selection did not include is a
 mapping bug -- selection would have gone green while the suite went red. The
-comparison is per pipeline: the record says what the run was allowed to
-select, the junit reports say what actually failed, and both come from the
-same review's run.
+comparison is per pipeline and per suite: the record says what each suite's
+run was allowed to select and how its runner spells a JUnit classname (its
+escape_key), the suite's junit reports say what actually failed, and both come
+from the same review's run.
 DOC
 
 __testing_escapes__DIR="$SHELLOPS_DIR/lib/testing"
 
 :<<'DOC'
-The test files a directory of junit reports marks failed, as a struct array,
-deduplicated across reports. Paths read as the runner was invoked, so a suite
-run from the repo root reports repo-relative files. An absent directory or one
-holding no reports yields the empty array.
+The classnames a directory of junit reports marks failed, as a struct array,
+deduplicated across reports. A classname reads as the runner wrote it: a test
+file for bats, a package with an optional ::binary suffix for nextest. An
+absent directory or one holding no reports yields the empty array.
 
-Usage: testing_escapes_failed_tests ".ops/cache/test-reports"
+Usage: testing_escapes_failed_tests ".ops/cache/test-reports/unit"
 DOC
 testing_escapes_failed_tests() {
   if [ ! -d "$1" ]; then
@@ -37,10 +38,145 @@ testing_escapes_failed_tests() {
 }
 
 :<<'DOC'
-The would-be escapes for one run: the failed tests the record's selection did
-not include, sorted. A record that did not narrow has none.
+The tests a directory of junit reports marks flaky -- failed, then passed on a
+retry -- as a struct array of classname::name, deduplicated across reports.
+A flaky test passed, so it is never an escape; it is counted so flake shows in
+the scorecard rather than as noise in the escape list. An absent directory or
+one holding no reports yields the empty array.
 
-  $1 record   $2 failed tests (struct array)
+Usage: testing_escapes_flaky_tests "engine/target/nextest/tia"
+DOC
+testing_escapes_flaky_tests() {
+  if [ ! -d "$1" ]; then
+    @arr
+    return 0
+  fi
+
+  __testing_escapes__flaky_tests__lines="$(
+    cat "$1"/*.xml 2>/dev/null \
+    | awk -f "$__testing_escapes__DIR/junit_flaky.awk" \
+    || true
+  )"
+  @split "$__testing_escapes__flaky_tests__lines"
+}
+
+:<<'DOC'
+The join keys a directory of junit reports marks failed, read under one
+escape-key strategy: the classnames themselves under file-path, their package
+half under package.
+
+  testing_escapes_failed_keys reports/engine package  ->  ["cli","errors"]
+
+  $1 reports directory   $2 escape key (file-path or package)
+DOC
+testing_escapes_failed_keys() {
+  @jq "$__testing_escapes__DIR/escape_keys.jq" \
+    "$(testing_escapes_failed_tests "$1")" \
+    --arg key "$2"
+}
+
+:<<'DOC'
+The failed join keys of every suite the record ran, read out of that suite's
+own report directory (<reports>/<suite>) under the escape_key its row names,
+as an object keyed by suite. A suite without a report directory has no
+failures.
+
+  testing_escapes_failed_by_suite .ops/cache/test-reports "$record"
+  -> {"unit": ["test/a.bats"], "engine": ["errors"]}
+
+  $1 reports directory   $2 record
+DOC
+testing_escapes_failed_by_suite() {
+  __testing_escapes__by_suite__rows="$(@get "$2" '.suites' "$(@arr)")"
+  __testing_escapes__by_suite__count="$(@len "$__testing_escapes__by_suite__rows")"
+  __testing_escapes__by_suite__i=0
+  __testing_escapes__by_suite__acc="$(@obj)"
+
+  while [ "$__testing_escapes__by_suite__i" -lt "$__testing_escapes__by_suite__count" ]; do
+    __testing_escapes__by_suite__row="$(@get "$__testing_escapes__by_suite__rows" ".[$__testing_escapes__by_suite__i]")"
+    __testing_escapes__by_suite__i=$((__testing_escapes__by_suite__i + 1))
+    __testing_escapes__by_suite__acc="$(__testing_escapes__absorb_suite \
+      "$__testing_escapes__by_suite__acc" \
+      "$1" \
+      "$__testing_escapes__by_suite__row"
+    )"
+  done
+
+  @compact "$__testing_escapes__by_suite__acc"
+}
+
+:<<'DOC'
+Sets one suite's failed keys in the accumulating object, read from its report
+directory under the key its row names.
+
+  $1 accumulator   $2 reports directory   $3 suite row
+DOC
+__testing_escapes__absorb_suite() {
+  __testing_escapes__absorb_suite__suite="$(@get "$3" '.suite')"
+  __testing_escapes__absorb_suite__failed="$(testing_escapes_failed_keys \
+    "$2/$__testing_escapes__absorb_suite__suite" \
+    "$(@get "$3" '.escape_key' 'file-path')"
+  )"
+  @set "$1" ".\"$__testing_escapes__absorb_suite__suite\"" "$__testing_escapes__absorb_suite__failed"
+}
+
+:<<'DOC'
+The suites of a narrowed record whose report directory (<reports>/<suite>)
+holds no junit report, as a struct array in row order. A suite the run
+narrowed and no report speaks for has no verdict: its failures are invisible
+to the join, which must not read that as "no escapes". A record that did not
+narrow needs no report, so the array is empty.
+
+  testing_escapes_missing_reports .ops/cache/test-reports "$record"  ->  ["engine"]
+
+  $1 reports directory   $2 record
+DOC
+testing_escapes_missing_reports() {
+  if [ "$(@get "$2" '.selection.mode' '')" != selected ]; then
+    @arr
+    return 0
+  fi
+
+  __testing_escapes__missing__rows="$(@get "$2" '.suites' "$(@arr)")"
+  __testing_escapes__missing__count="$(@len "$__testing_escapes__missing__rows")"
+  __testing_escapes__missing__i=0
+  __testing_escapes__missing__acc="$(@arr)"
+
+  while [ "$__testing_escapes__missing__i" -lt "$__testing_escapes__missing__count" ]; do
+    __testing_escapes__missing__suite="$(@get "$__testing_escapes__missing__rows" ".[$__testing_escapes__missing__i].suite")"
+    __testing_escapes__missing__i=$((__testing_escapes__missing__i + 1))
+    if [ "$(__testing_escapes__has_report "$1/$__testing_escapes__missing__suite")" = false ]; then
+      __testing_escapes__missing__acc="$(@push "$__testing_escapes__missing__acc" "$(@wrap "$__testing_escapes__missing__suite")")"
+    fi
+  done
+
+  @compact "$__testing_escapes__missing__acc"
+}
+
+:<<'DOC'
+Prints true when the directory holds at least one junit report, false when it
+holds none or does not exist.
+
+  $1 report directory
+DOC
+__testing_escapes__has_report() {
+  __testing_escapes__has_report__first="$(
+    find "$1" -maxdepth 1 -name '*.xml' 2>/dev/null \
+    | head -n 1
+  )"
+  if @defined "$__testing_escapes__has_report__first"; then
+    printf 'true\n'
+  else
+    printf 'false\n'
+  fi
+}
+
+:<<'DOC'
+The would-be escapes for one run: per suite, the failed keys the row's
+selection left out, sorted and deduplicated across suites. A record that did
+not narrow has none.
+
+  $1 record   $2 failed keys by suite (object)
 
 Usage: testing_escapes "$record" "$failed"
 DOC

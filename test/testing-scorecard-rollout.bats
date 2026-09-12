@@ -108,6 +108,7 @@ scorecard_field() {
   assert_output --partial "rollout (2 runs: 1 selected, 1 full suite):"
   assert_output --partial "selection ratio: 10.0%"
   assert_output --partial "time saved: 1m"
+  assert_output --partial "flaky tests (passed on retry): 0"
 }
 
 @test "scorecard render: with no records the rollout says so rather than zero" {

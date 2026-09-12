@@ -91,6 +91,23 @@ __cargo__manifest_path() {
 }
 
 :<<'DOC'
+The absolute root of the workspace the suite runs in: the directory of the
+manifest the suite config names, or $PROJ when it names none. Shared by every
+cargo-based runner that leaves a report under the workspace's target directory.
+
+args:
+  $1  The effective suite config
+DOC
+__cargo__workspace_root() {
+  __cargo__workspace_root__manifest="$(__cargo__manifest_path "$1")"
+  if @defined "$__cargo__workspace_root__manifest"; then
+    dirname "$__cargo__workspace_root__manifest"
+    return 0
+  fi
+  printf '%s' "$PROJ"
+}
+
+:<<'DOC'
 The given package names narrowed to the members of the workspace rooted at the
 given manifest. `cargo -p NAME` resolves only against that workspace's members,
 yet a crate nested inside an area can declare its own `[workspace]` and so own

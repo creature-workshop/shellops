@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+
+import \
+  "$SHELLOPS_DIR/lib/structs/api.sh" \
+  "$SHELLOPS_DIR/lib/rust/tools.sh"
+
+:<<'DOC'
+The harness that drives the tests under coverage, cargo test or nextest, and
+what each one asks of the run: the tools it needs and the cargo-llvm-cov
+subcommand it goes through.
+DOC
+
+:<<'DOC'
+The harness that drives the tests under coverage, from the suite config's
+`harness`: "cargo" (cargo test, the default) or "nextest". A top-level helper
+shared by the run roles and the escape join roles.
+
+args:
+  $1  The effective suite config
+DOC
+__llvm_cov__harness() {
+  @get "$1" '.harness' 'cargo'
+}
+
+:<<'DOC'
+Prints true when the suite drives its tests through nextest, false when
+through cargo test.
+
+args:
+  $1  The effective suite config
+DOC
+__llvm_cov__under_nextest() {
+  if [ "$(__llvm_cov__harness "$1")" = nextest ]; then
+    printf 'true\n'
+  else
+    printf 'false\n'
+  fi
+}
+
+:<<'DOC'
+Asserts the tools a run of the suite needs: cargo-llvm-cov and the llvm-tools
+component always, cargo-nextest when it is the harness.
+
+args:
+  $1  The effective suite config
+DOC
+__llvm_cov__assert_tools() {
+  rust_assert_cargo_tool cargo-llvm-cov || return 1
+  rust_assert_rustup_component llvm-tools || return 1
+  if [ "$(__llvm_cov__under_nextest "$1")" = true ]; then
+    rust_assert_cargo_tool cargo-nextest || return 1
+  fi
+}
+
+:<<'DOC'
+Prints the cargo-llvm-cov subcommand the harness calls for, one line: "nextest"
+under nextest, nothing under cargo test, whose run is llvm-cov's own.
+
+args:
+  $1  The effective suite config
+DOC
+__llvm_cov__subcommand() {
+  if [ "$(__llvm_cov__under_nextest "$1")" = true ]; then
+    printf 'nextest\n'
+  fi
+}

@@ -15,9 +15,9 @@ job on an unchanged review does not file the same bug twice.
 A pipeline without a review or a token is a no-op skip: the job is
 allow_failure, and the run's own result already gated. A pipeline whose
 impacted run left no metrics record, or whose full suite left no junit
-report, carries no verdict at all: the managed comment says so and names the
-job to retry, and the action fails so the pipeline shows the gap rather than
-reading as clean.
+report for a suite the run narrowed, carries no verdict at all: the managed
+comment says so and names the job to retry, and the action fails so the
+pipeline shows the gap rather than reading as clean.
 DOC
 
 import \
@@ -30,7 +30,8 @@ import \
 
 __record_escapes__MARKER="<!-- shellops:testing-escapes -->"
 
-# Where the full-suite jobs leave their junit reports.
+# Where the full-suite jobs leave their junit reports, one directory per suite
+# named as the testing config spells the suite.
 __record_escapes__REPORTS_DIR=".ops/cache/test-reports"
 
 main() {
@@ -61,15 +62,16 @@ main() {
     return 1
   fi
 
-  if [ "$(reports_present "$__record_escapes__REPORTS_DIR")" != true ]; then
+  __main__missing="$(testing_escapes_missing_reports "$__record_escapes__REPORTS_DIR" "$__main__record")"
+  if ! @empty "$__main__missing"; then
     no_verdict \
       "$__main__options" \
       "$__main__comments" \
-      "the full suite left no junit report in $__record_escapes__REPORTS_DIR"
+      "the full suite left no junit report for $(@join "$__main__missing" ", ") under $__record_escapes__REPORTS_DIR/<suite>"
     return 1
   fi
 
-  __main__failed="$(testing_escapes_failed_tests "$__record_escapes__REPORTS_DIR")"
+  __main__failed="$(testing_escapes_failed_by_suite "$__record_escapes__REPORTS_DIR" "$__main__record")"
   __main__escapes="$(testing_escapes "$__main__record" "$__main__failed")"
 
   if [ "$(@len "$__main__escapes")" -eq 0 ]; then
@@ -113,24 +115,6 @@ latest_record() {
   )"
   [ -n "$__latest_record__file" ] || return 0
   cat "$__latest_record__file"
-}
-
-:<<'DOC'
-Prints true when the reports directory holds at least one junit report, false
-otherwise.
-
-  $1 reports directory
-DOC
-reports_present() {
-  __reports_present__first="$(
-    find "$1" -name '*.xml' 2>/dev/null \
-    | head -n 1
-  )"
-  if [ -n "$__reports_present__first" ]; then
-    printf 'true\n'
-  else
-    printf 'false\n'
-  fi
 }
 
 :<<'DOC'

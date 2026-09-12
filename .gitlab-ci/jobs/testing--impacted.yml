@@ -34,7 +34,7 @@
 
 "shellops/testing/impacted":
   # .shellops-rust (not .shellops) so the dispatcher can run cargo-backed suites
-  # such as engine, not just bats.
+  # such as engine, not just bats; the engine suite runs under nextest.
   extends:
     - .shellops-rust
     - .rules--mr
@@ -45,6 +45,7 @@
   variables:
     GIT_DEPTH: "0"
   script:
+    - ./cli/install cargo-nextest
     - cli/test
   artifacts:
     when: always

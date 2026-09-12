@@ -1,20 +1,15 @@
 #!/usr/bin/env bats
 
 # Composition + cross-runner validation for the runner-contributed suite schemas.
-# Registers every real runner (bats, cargo, vitest, tarpaulin, llvm_cov) so the
-# composed discriminated union is exercised end to end, and guards the static
-# manifest mirror against drift: a runner missing here is a runner the mirror
-# never learns about.
+# Loads every real runner through frameworks.sh so the composed discriminated
+# union is exercised end to end, and guards the static manifest mirror against
+# drift: a runner the scan finds is a runner the mirror has to know.
 
 setup() {
   load helpers/setup.bash
 
   import "$SHELLOPS_DIR/lib/testing/api.sh"
-  import "$SHELLOPS_DIR/lib/testing/frameworks/bats/bats.runner.op.sh"
-  import "$SHELLOPS_DIR/lib/testing/frameworks/cargo/cargo.runner.op.sh"
-  import "$SHELLOPS_DIR/lib/testing/frameworks/vitest/vitest.runner.op.sh"
-  import "$SHELLOPS_DIR/lib/testing/frameworks/tarpaulin/tarpaulin.runner.op.sh"
-  import "$SHELLOPS_DIR/lib/testing/frameworks/llvm_cov/llvm_cov.runner.op.sh"
+  import "$SHELLOPS_DIR/lib/testing/frameworks.sh"
 }
 
 @test "discriminated_union: base enum + inlined oneOf from each branch's const" {
@@ -39,10 +34,10 @@ setup() {
 
   # Base layer: an object map whose values carry a runner drawn from a known enum.
   assert_equal "$(@get "$schema" '.type')" "object"
-  assert_equal "$(printf '%s' "$schema" | jq -c '.additionalProperties.properties.runner.enum')" '["bats","cargo","llvm_cov","tarpaulin","vitest"]'
+  assert_equal "$(printf '%s' "$schema" | jq -c '.additionalProperties.properties.runner.enum')" '["bats","cargo","llvm_cov","nextest","rust_doctest","tarpaulin","vitest"]'
 
   # One oneOf branch per registered runner.
-  assert_equal "$(@len "$(@get "$schema" '.additionalProperties.oneOf')")" "5"
+  assert_equal "$(@len "$(@get "$schema" '.additionalProperties.oneOf')")" "7"
 }
 
 @test "suites_schema: each branch is inlined (no \$ref), so the validator enforces it" {
@@ -165,8 +160,16 @@ setup() {
 }
 
 @test "validate_suites: fully specified coverage suites validate" {
-  run testing_validate_suites '{"cov":{"runner":"tarpaulin","manifest":"engine/Cargo.toml","ignore":["src/bin/*"],"report_dir":"reports/cov","cargo_args":["--locked"]},"regions":{"runner":"llvm_cov","manifest":"engine/Cargo.toml","ignore":"src/bin/","report_dir":"reports/regions","cargo_args":[]}}'
+  run testing_validate_suites '{"cov":{"runner":"tarpaulin","manifest":"engine/Cargo.toml","ignore":["src/bin/*"],"report_dir":"reports/cov","cargo_args":["--locked"]},"regions":{"runner":"llvm_cov","manifest":"engine/Cargo.toml","ignore":"src/bin/","report_dir":"reports/regions","cargo_args":[],"harness":"nextest"}}'
   assert_success
+}
+
+@test "validate_suites: an llvm_cov harness is cargo or nextest, and tarpaulin has none" {
+  run testing_validate_suites '{"regions":{"runner":"llvm_cov","harness":"tarpaulin"}}'
+  assert_failure
+
+  run testing_validate_suites '{"cov":{"runner":"tarpaulin","harness":"nextest"}}'
+  assert_failure
 }
 
 @test "validate_suites: ignore accepts a string or a list on both coverage runners" {

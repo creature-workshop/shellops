@@ -48,6 +48,7 @@ def rollout_lines:
     [ "rollout (\(.runs) runs: \(.selected_runs) selected, \(.full_suite_runs) full suite):",
       "  selection ratio: \($ratio)",
       "  time saved: \($saved)",
+      "  flaky tests (passed on retry): \(.flaky_tests // 0)",
       "" ]
   end;
 

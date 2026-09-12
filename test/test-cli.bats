@@ -160,6 +160,38 @@ make_unconfigured_proj() {
   assert_output --partial "no area/* labels"
 }
 
+@test "suite runs the named suite in full and writes no record" {
+  make_bats_proj
+  run "$SHELLOPS_DIR/cli/test" suite unit
+  assert_success
+  assert_output --partial "running full suite 'unit' via runner 'bats'"
+  [ ! -d "$TESTING_METRICS_DIR" ]
+}
+
+@test "suite without a name, or with two, is rejected" {
+  make_bats_proj
+  run "$SHELLOPS_DIR/cli/test" suite
+  assert_failure
+  assert_output --partial "exactly one suite name"
+
+  run "$SHELLOPS_DIR/cli/test" suite unit extra
+  assert_failure
+}
+
+@test "suite names one the config does not have" {
+  make_bats_proj
+  run "$SHELLOPS_DIR/cli/test" suite ghost
+  assert_failure
+  assert_output --partial "no suite 'ghost' in the testing config (suites: unit)"
+}
+
+@test "suite without a testing config is refused" {
+  make_unconfigured_proj
+  run "$SHELLOPS_DIR/cli/test" suite unit
+  assert_failure
+  assert_output --partial "no testing config"
+}
+
 @test "a failing suite fails the run" {
   make_failing_proj
   run "$SHELLOPS_DIR/cli/test" area lib
