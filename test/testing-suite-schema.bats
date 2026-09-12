@@ -1,10 +1,10 @@
 #!/usr/bin/env bats
 
 # Composition + cross-runner validation for the runner-contributed suite schemas.
-# Registers every real runner (bats, cargo, vitest, tarpaulin, llvm_cov) so the
-# composed discriminated union is exercised end to end, and guards the static
-# manifest mirror against drift: a runner missing here is a runner the mirror
-# never learns about.
+# Registers every real runner (bats, cargo, nextest, vitest, tarpaulin, llvm_cov)
+# so the composed discriminated union is exercised end to end, and guards the
+# static manifest mirror against drift: a runner missing here is a runner the
+# mirror never learns about.
 
 setup() {
   load helpers/setup.bash
@@ -12,6 +12,7 @@ setup() {
   import "$SHELLOPS_DIR/lib/testing/api.sh"
   import "$SHELLOPS_DIR/lib/testing/frameworks/bats/bats.runner.op.sh"
   import "$SHELLOPS_DIR/lib/testing/frameworks/cargo/cargo.runner.op.sh"
+  import "$SHELLOPS_DIR/lib/testing/frameworks/nextest/nextest.runner.op.sh"
   import "$SHELLOPS_DIR/lib/testing/frameworks/vitest/vitest.runner.op.sh"
   import "$SHELLOPS_DIR/lib/testing/frameworks/tarpaulin/tarpaulin.runner.op.sh"
   import "$SHELLOPS_DIR/lib/testing/frameworks/llvm_cov/llvm_cov.runner.op.sh"
@@ -39,10 +40,10 @@ setup() {
 
   # Base layer: an object map whose values carry a runner drawn from a known enum.
   assert_equal "$(@get "$schema" '.type')" "object"
-  assert_equal "$(printf '%s' "$schema" | jq -c '.additionalProperties.properties.runner.enum')" '["bats","cargo","llvm_cov","tarpaulin","vitest"]'
+  assert_equal "$(printf '%s' "$schema" | jq -c '.additionalProperties.properties.runner.enum')" '["bats","cargo","llvm_cov","nextest","tarpaulin","vitest"]'
 
   # One oneOf branch per registered runner.
-  assert_equal "$(@len "$(@get "$schema" '.additionalProperties.oneOf')")" "5"
+  assert_equal "$(@len "$(@get "$schema" '.additionalProperties.oneOf')")" "6"
 }
 
 @test "suites_schema: each branch is inlined (no \$ref), so the validator enforces it" {

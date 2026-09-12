@@ -11,6 +11,7 @@ import \
   "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/testing/frameworks/bats/bats.runner.op.sh" \
   "$SHELLOPS_DIR/lib/testing/frameworks/cargo/cargo.runner.op.sh" \
+  "$SHELLOPS_DIR/lib/testing/frameworks/nextest/nextest.runner.op.sh" \
   "$SHELLOPS_DIR/lib/testing/frameworks/vitest/vitest.runner.op.sh" \
   "$SHELLOPS_DIR/lib/testing/frameworks/tarpaulin/tarpaulin.runner.op.sh" \
   "$SHELLOPS_DIR/lib/testing/frameworks/llvm_cov/llvm_cov.runner.op.sh"

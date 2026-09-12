@@ -6,7 +6,7 @@
       "glob": "*.bats"
     },
     "engine": {
-      "runner": "cargo",
+      "runner": "nextest",
       "manifest": "engine/Cargo.toml"
     }
   },
@@ -427,6 +427,7 @@
               "test/testing-escapes.bats",
               "test/testing-jq-filters.bats",
               "test/testing-llvm-cov-framework.bats",
+              "test/testing-nextest-framework.bats",
               "test/testing-metrics-aggregate.bats",
               "test/testing-metrics-display.bats",
               "test/testing-metrics-emit.bats",
