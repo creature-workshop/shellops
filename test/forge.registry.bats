@@ -119,7 +119,7 @@ forge_mention jerrod
 @test "forge facade: an adaptor loads through its @forge contract, its roles re-homed" {
   # shellcheck disable=SC2016  # the $-expressions are for the child shell
   run on_forge gitlab '
-for f in github forgejo; do
+for f in github forgejo gitlab; do
   forge_load_adaptor "$f"
   command -v "${f}_api_base" >/dev/null && echo "${f}_api_base: yes"
   command -v "@forge.$f" >/dev/null && echo "@forge.$f: declared"
@@ -131,5 +131,7 @@ command -v @api_base >/dev/null && echo "@api_base: still here" || echo "@api_ba
   assert_line "@forge.github: declared"
   assert_line "forgejo_api_base: yes"
   assert_line "@forge.forgejo: declared"
+  assert_line "gitlab_api_base: yes"
+  assert_line "@forge.gitlab: declared"
   assert_line "@api_base: gone"
 }
