@@ -21,6 +21,10 @@
       "type": "array",
       "items": { "type": "string" },
       "description": "Extra arguments for the instrumented cargo build, one shell word per element (e.g. [\"--features\", \"ml\"]). Defaults to [\"--no-default-features\", \"--locked\"]."
+    },
+    "harness": {
+      "enum": ["cargo", "nextest"],
+      "description": "The test runner cargo-llvm-cov drives. \"cargo\" (the default) runs cargo test and measures the selected packages with -p. \"nextest\" runs cargo nextest under the runner's tia profile, building the whole workspace and filtering the run to the selected packages, so the run also leaves the JUnit report the escape join reads."
     }
   },
   "additionalProperties": false

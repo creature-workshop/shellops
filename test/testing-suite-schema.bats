@@ -160,8 +160,16 @@ setup() {
 }
 
 @test "validate_suites: fully specified coverage suites validate" {
-  run testing_validate_suites '{"cov":{"runner":"tarpaulin","manifest":"engine/Cargo.toml","ignore":["src/bin/*"],"report_dir":"reports/cov","cargo_args":["--locked"]},"regions":{"runner":"llvm_cov","manifest":"engine/Cargo.toml","ignore":"src/bin/","report_dir":"reports/regions","cargo_args":[]}}'
+  run testing_validate_suites '{"cov":{"runner":"tarpaulin","manifest":"engine/Cargo.toml","ignore":["src/bin/*"],"report_dir":"reports/cov","cargo_args":["--locked"]},"regions":{"runner":"llvm_cov","manifest":"engine/Cargo.toml","ignore":"src/bin/","report_dir":"reports/regions","cargo_args":[],"harness":"nextest"}}'
   assert_success
+}
+
+@test "validate_suites: an llvm_cov harness is cargo or nextest, and tarpaulin has none" {
+  run testing_validate_suites '{"regions":{"runner":"llvm_cov","harness":"tarpaulin"}}'
+  assert_failure
+
+  run testing_validate_suites '{"cov":{"runner":"tarpaulin","harness":"nextest"}}'
+  assert_failure
 }
 
 @test "validate_suites: ignore accepts a string or a list on both coverage runners" {

@@ -32,13 +32,8 @@ DOC
     shift
     __nextest_run_selected__packages="$(__cargo__selected_packages "$__nextest_run_selected__cfg" "$@")" || return 1
 
-    if @empty "$__nextest_run_selected__packages"; then
-      __nextest__run "$__nextest_run_selected__cfg"
-      return
-    fi
-
-    __nextest__run "$__nextest_run_selected__cfg" \
-      -E "$(__nextest__filterset "$__nextest_run_selected__packages")"
+    mapfile -t __nextest_run_selected__args < <(__nextest__selection_args "$__nextest_run_selected__packages")
+    __nextest__run "$__nextest_run_selected__cfg" "${__nextest_run_selected__args[@]}"
   }
 
   :<<'DOC'

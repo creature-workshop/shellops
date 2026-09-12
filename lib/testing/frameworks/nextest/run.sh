@@ -7,17 +7,34 @@ import \
   "$SHELLOPS_DIR/lib/testing/frameworks/nextest/report.sh"
 
 :<<'DOC'
-Making a nextest run for a suite: the tool assertion, the arguments every run
-takes, and the cargo invocation itself.
+Making a nextest run for a suite: the arguments every run takes, and the cargo
+invocation itself. Shared with every runner that drives its tests through
+nextest, so they cannot disagree on how a run is made.
 DOC
+
+:<<'DOC'
+Prints the arguments every nextest run of the suite takes, one per line: the
+whole workspace, the profile, the tool config that defines it, a selection
+reaching no test as a warning rather than a failure (as it is under cargo
+test), and the suite's manifest when it names one.
+
+args:
+  $1  The effective suite config
+DOC
+__nextest__run_args() {
+  printf '%s\n' \
+    --workspace \
+    --profile "$(__nextest__profile "$1")" \
+    --tool-config-file "shellops:$__nextest__TOOL_CONFIG" \
+    --no-tests=warn
+  __cargo__manifest_args "$1"
+}
 
 :<<'DOC'
 Runs cargo-nextest over the whole workspace named by the suite config, with the
 trailing arguments narrowing the run, after asserting the tool is provisioned.
 The run reports on stderr as the job log and writes the JUnit report at the
-suite's report path. A selection that reaches no test is a warning, never a
-failure, as it is under cargo test. Passes the exit code through. A top-level
-helper shared by the run roles.
+suite's report path. Passes the exit code through.
 
 args:
   $1  The effective suite config
@@ -28,15 +45,11 @@ __nextest__run() {
   shift
   rust_assert_cargo_tool cargo-nextest || return 1
 
-  mapfile -t __nextest__run__manifest_args < <(__cargo__manifest_args "$__nextest__run__cfg")
+  mapfile -t __nextest__run__args < <(__nextest__run_args "$__nextest__run__cfg")
   mapfile -t __nextest__run__cargo_args < <(__cargo__lines "$(__cargo__extra_args "$__nextest__run__cfg")")
 
   cargo nextest run \
-    --workspace \
-    --profile "$(__nextest__profile "$__nextest__run__cfg")" \
-    --tool-config-file "shellops:$__nextest__TOOL_CONFIG" \
-    --no-tests=warn \
-    "${__nextest__run__manifest_args[@]}" \
+    "${__nextest__run__args[@]}" \
     "${__nextest__run__cargo_args[@]}" \
     "$@"
 }
