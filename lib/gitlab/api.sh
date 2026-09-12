@@ -391,7 +391,8 @@ gitlab_upload_artifact() {
   __gitlab_upload_artifact__tag_name="$(@get "$1" '.tag_name')"
   __gitlab_upload_artifact__link_type="$(@get "$1" '.link_type' 'other')"
 
-  if [ -z "$__gitlab_upload_artifact__filepath" ] || [ -z "$__gitlab_upload_artifact__filename" ]; then
+  if ! @defined "$__gitlab_upload_artifact__filepath" \
+    || ! @defined "$__gitlab_upload_artifact__filename"; then
     error "Incomplete file upload information. name: '$__gitlab_upload_artifact__filename', path: '$__gitlab_upload_artifact__filepath'"
     return 1
   fi
@@ -409,7 +410,7 @@ gitlab_upload_artifact() {
   # /uploads returns {markdown, url, alt, full_path}. We want the full URL
   # so the release asset link can be resolved from anywhere.
   __gitlab_upload_artifact__relative_url="$(@get "$__gitlab_upload_artifact__upload_response" '.url')"
-  if [ -z "$__gitlab_upload_artifact__relative_url" ] || [ "$__gitlab_upload_artifact__relative_url" = "null" ]; then
+  if ! @defined "$__gitlab_upload_artifact__relative_url"; then
     error "GitLab upload response did not include a .url field: $(@dump "$__gitlab_upload_artifact__upload_response")"
     return 1
   fi
@@ -610,7 +611,7 @@ gitlab_create_comment() {
   __gitlab_create_comment__result="$(__gitlab_api__graphql "$__gitlab_create_comment__id_query" "$__gitlab_create_comment__variables" "$__gitlab_create_comment__http_opts")" || return 1
 
   __gitlab_create_comment__issue_gid="$(@get "$__gitlab_create_comment__result" '.project.issue.id')"
-  if [ -z "$__gitlab_create_comment__issue_gid" ] || [ "$__gitlab_create_comment__issue_gid" = "null" ]; then
+  if ! @defined "$__gitlab_create_comment__issue_gid"; then
     error "Could not resolve GitLab issue GID for !${__gitlab_create_comment__iid} in ${__gitlab_create_comment__project_path}"
     return 1
   fi
@@ -659,7 +660,7 @@ gitlab_create_mr_comment() {
   __gitlab_create_mr_comment__result="$(__gitlab_api__graphql "$__gitlab_create_mr_comment__id_query" "$__gitlab_create_mr_comment__variables" "$__gitlab_create_mr_comment__http_opts")" || return 1
 
   __gitlab_create_mr_comment__mr_gid="$(@get "$__gitlab_create_mr_comment__result" '.project.mergeRequest.id')"
-  if [ -z "$__gitlab_create_mr_comment__mr_gid" ] || [ "$__gitlab_create_mr_comment__mr_gid" = "null" ]; then
+  if ! @defined "$__gitlab_create_mr_comment__mr_gid"; then
     error "Could not resolve GitLab MR GID for !${__gitlab_create_mr_comment__iid} in ${__gitlab_create_mr_comment__project_path}"
     return 1
   fi
@@ -747,7 +748,7 @@ __gitlab_api__normalize_label_body() {
   __gitlab_api__normalize_label_body__color="$(@get "$1" '.color' '')"
   __gitlab_api__normalize_label_body__description="$(@get "$1" '.description' '')"
 
-  if [ -n "$__gitlab_api__normalize_label_body__color" ]; then
+  if @defined "$__gitlab_api__normalize_label_body__color"; then
     case "$__gitlab_api__normalize_label_body__color" in
       "#"*) ;;
       *) __gitlab_api__normalize_label_body__color="#${__gitlab_api__normalize_label_body__color}" ;;
