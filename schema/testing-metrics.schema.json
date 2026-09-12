@@ -52,6 +52,11 @@
           "type": "array",
           "items": { "type": "string", "minLength": 1 },
           "description": "The cargo packages selection narrowed the run to. Present only on a package-keyed row whose run narrowed to some packages; a package-keyed row that ran the whole workspace carries none, and one that selected nothing carries selected 0."
+        },
+        "flaky": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Tests the run's JUnit report marked flaky: failed, then passed on a retry. Present only when the suite's runner left a report. A flaky test passed, so it is never an escape; the count is what keeps the flake visible in the scorecard."
         }
       }
     }

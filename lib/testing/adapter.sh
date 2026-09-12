@@ -49,11 +49,15 @@ layout it needs from it (e.g. cargo's workspace manifest path) or ignores it
                                packages the files narrow a run to, as a struct
                                array; a runner keyed by package defines it so
                                the record carries what the join matches
+  <X>_junit_path               (optional) <suite_cfg> print the absolute path
+                               of the JUnit report a run of the suite leaves
+                               behind, or nothing when that run writes none;
+                               the record counts the run's flaky tests from it
 
 A runner is authored as a @runner.<X> structural-contract plugin, in
 lib/testing/frameworks/<X>/<X>.runner.op.sh, whose inner roles (@run_selected,
 @run_all, @suite_schema, @suite_defaults, @strategies, @discover, @discover_all,
-@coverage_summary, @escape_key, @selected_packages) the interpreter desugars into the flat <X>_<role> functions
+@coverage_summary, @escape_key, @selected_packages, @junit_path) the interpreter desugars into the flat <X>_<role> functions
 above. A plugin holds the contract only; frameworks.sh finds and loads it.
 
 The two schema members make every runner a self-describing plugin: it owns its
@@ -285,6 +289,19 @@ testing_runner_selected_packages() {
     "${__testing_runner_selected_packages__runner}_selected_packages" "$@"
   else
     @arr
+  fi
+}
+
+:<<'DOC'
+The absolute path of the JUnit report a run of the suite leaves behind, by its
+runner's optional <id>_junit_path role: nothing when the runner defines none,
+or when its role says the suite's run writes no report.
+
+Usage: testing_runner_junit_path "<runner>" "<suite_cfg>"
+DOC
+testing_runner_junit_path() {
+  if command -v "${1}_junit_path" >/dev/null 2>&1; then
+    "${1}_junit_path" "$2"
   fi
 }
 

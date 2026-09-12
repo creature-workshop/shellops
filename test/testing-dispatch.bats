@@ -807,6 +807,7 @@ ccc_suite_defaults() { echo '{}'; }
 ccc_strategies() { echo '["filename"]'; }
 ccc_escape_key() { echo "package"; }
 ccc_selected_packages() { shift; echo '["pkg_one"]'; }
+ccc_junit_path() { echo "$TEST_TMP/junit/junit.xml"; }
 
 @test "run_impacted: a narrowed row names the runner's escape key" {
   setup_proj
@@ -866,4 +867,51 @@ JSON
   run record_field '.suites | map({suite, selected, status, tests, escape_key})'
   assert_success
   assert_output '[{"suite":"spec","selected":0,"status":"passed","tests":[],"escape_key":"file-path"},{"suite":"unit","selected":1,"status":"passed","tests":["test/one.bats"],"escape_key":"file-path"}]'
+}
+
+@test "run_impacted: a row counts the flaky tests the run's report marked" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "crates/one.rs"
+  testing_register_adapter ccc
+  mkdir -p "$TEST_TMP/junit"
+  cat > "$TEST_TMP/junit/junit.xml" <<'XML'
+<testsuites>
+  <testsuite name="pkg_one">
+    <testcase name="a" classname="pkg_one"><flakyFailure>x</flakyFailure></testcase>
+    <testcase name="b" classname="pkg_one"><flakyFailure>x</flakyFailure></testcase>
+    <testcase name="c" classname="pkg_one"/>
+  </testsuite>
+</testsuites>
+XML
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha", "full_suite": false } },
+  "suites": { "engine": { "runner": "ccc", "root": "crates", "glob": "*.rs", "discovery": ["filename"] } } } }
+JSON
+
+  run testing_run_impacted '["alpha"]'
+  assert_success
+
+  run record_field '.suites[0] | {flaky, status}'
+  assert_success
+  assert_output '{"flaky":2,"status":"passed"}'
+}
+
+@test "run_impacted: a row whose run left no report carries no flaky count" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "crates/one.rs"
+  testing_register_adapter ccc
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha", "full_suite": false } },
+  "suites": { "engine": { "runner": "ccc", "root": "crates", "glob": "*.rs", "discovery": ["filename"] } } } }
+JSON
+
+  run testing_run_impacted '["alpha"]'
+  assert_success
+
+  run record_field '.suites[0] | has("flaky")'
+  assert_output 'false'
 }

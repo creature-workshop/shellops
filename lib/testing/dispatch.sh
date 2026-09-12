@@ -2,6 +2,7 @@
 
 import \
   "$SHELLOPS_DIR/lib/testing/api.sh" \
+  "$SHELLOPS_DIR/lib/testing/escapes.sh" \
   "$SHELLOPS_DIR/lib/testing/metrics/api.sh" \
   "$SHELLOPS_DIR/lib/areas/api.sh" \
   "$SHELLOPS_DIR/lib/fingerprint/api.sh" \
@@ -746,6 +747,25 @@ __testing_dispatch__run_suite_in_full() {
 }
 
 :<<'DOC'
+The row with the count of tests the run's JUnit report marked flaky -- failed,
+then passed on a retry -- when the runner names a report and the run left
+one; the row unchanged otherwise. A flaky test passed, so the run did, and the
+count is what keeps the flake visible.
+
+  $1 suite row   $2 runner   $3 suite config
+DOC
+__testing_dispatch__with_flaky_count() {
+  __testing_dispatch__flaky__junit="$(testing_runner_junit_path "$2" "$3")"
+  if ! @defined "$__testing_dispatch__flaky__junit" || [ ! -f "$__testing_dispatch__flaky__junit" ]; then
+    printf '%s\n' "$1"
+    return 0
+  fi
+
+  __testing_dispatch__flaky__tests="$(testing_escapes_flaky_tests "$(dirname "$__testing_dispatch__flaky__junit")")"
+  @set "$1" '.flaky' "$(@len "$__testing_dispatch__flaky__tests")"
+}
+
+:<<'DOC'
 Runs every registered framework's full suite -- the full-suite path for a repo
 with no testing config, where there are no configured suites to scope to. Only
 the adapters the repo imported are registered, so it runs exactly the repo's
@@ -923,8 +943,9 @@ __testing_dispatch__note_skipped_row() {
 
 :<<'DOC'
 Prints a narrowed run's row with the escape join's fields added when
-collecting; prints nothing otherwise. Every row names the runner's escape key;
-a package-keyed row also carries the packages the files narrowed the run to,
+collecting; prints nothing otherwise. Every row names the runner's escape key
+and, when the run left a JUnit report, counts the tests it marked flaky; a
+package-keyed row also carries the packages the files narrowed the run to,
 left off when the runner ran the whole workspace instead.
 
   $1 collect or ""   $2 suite row   $3 runner   $4 suite config   remaining files
@@ -943,6 +964,10 @@ __testing_dispatch__note_joined_row() {
     "$__testing_dispatch__joined_row__cfg")"
   __testing_dispatch__joined_row__row="$(@set "$__testing_dispatch__joined_row__row" \
     '.escape_key' "$__testing_dispatch__joined_row__key")"
+  __testing_dispatch__joined_row__row="$(__testing_dispatch__with_flaky_count \
+    "$__testing_dispatch__joined_row__row" \
+    "$__testing_dispatch__joined_row__runner" \
+    "$__testing_dispatch__joined_row__cfg")"
   if [ "$__testing_dispatch__joined_row__key" != package ]; then
     printf '%s\n' "$__testing_dispatch__joined_row__row"
     return 0

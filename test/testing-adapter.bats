@@ -191,6 +191,7 @@ pkg_suite_schema() { echo '{"properties":{"runner":{"const":"pkg"}},"additionalP
 pkg_suite_defaults() { echo '{"runner":"pkg"}'; }
 pkg_escape_key() { echo "package for $(@get "$1" '.suite')"; }
 pkg_selected_packages() { shift; echo "packages for: $*"; }
+pkg_junit_path() { echo "/reports/$(@get "$1" '.suite')/junit.xml"; }
 
 @test "runner_escape_key: a runner without the role joins by file path" {
   run testing_runner_escape_key demo '{"suite":"unit"}'
@@ -214,4 +215,16 @@ pkg_selected_packages() { shift; echo "packages for: $*"; }
   run testing_runner_selected_packages pkg '{"runner":"pkg"}' crates/a/src/lib.rs crates/b/src/lib.rs
   assert_success
   assert_output "packages for: crates/a/src/lib.rs crates/b/src/lib.rs"
+}
+
+@test "runner_junit_path: a runner without the role leaves no report" {
+  run testing_runner_junit_path demo '{"suite":"unit"}'
+  assert_success
+  assert_output ""
+}
+
+@test "runner_junit_path: a runner with the role names the suite's report" {
+  run testing_runner_junit_path pkg '{"suite":"engine"}'
+  assert_success
+  assert_output "/reports/engine/junit.xml"
 }

@@ -92,6 +92,16 @@ DOC
   }
 
   :<<'DOC'
+The JUnit report a run of the suite leaves behind.
+
+args:
+  $1  The effective suite config
+DOC
+  @junit_path() {
+    __nextest__junit_path "$1"
+  }
+
+  :<<'DOC'
 cargo's "native" discovery for every area at once.
 DOC
   @discover_all() {

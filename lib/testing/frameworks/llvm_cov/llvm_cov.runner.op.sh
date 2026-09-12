@@ -125,6 +125,20 @@ DOC
   }
 
   :<<'DOC'
+The JUnit report a run of the suite leaves behind: nextest's, at the path the
+nextest runner names, under nextest; nothing under cargo test, whose run writes
+none.
+
+args:
+  $1  The effective suite config
+DOC
+  @junit_path() {
+    if [ "$(__llvm_cov__under_nextest "$1")" = true ]; then
+      __nextest__junit_path "$1"
+    fi
+  }
+
+  :<<'DOC'
 Prints the last run's coverage report, normalized to the shape lib/coverage/api.sh
 works on (metric "regions"), with every file attributed to the suite the config
 names (defaulting to this runner's id). Fails when no export exists yet.

@@ -38,6 +38,29 @@ testing_escapes_failed_tests() {
 }
 
 :<<'DOC'
+The tests a directory of junit reports marks flaky -- failed, then passed on a
+retry -- as a struct array of classname::name, deduplicated across reports.
+A flaky test passed, so it is never an escape; it is counted so flake shows in
+the scorecard rather than as noise in the escape list. An absent directory or
+one holding no reports yields the empty array.
+
+Usage: testing_escapes_flaky_tests "engine/target/nextest/tia"
+DOC
+testing_escapes_flaky_tests() {
+  if [ ! -d "$1" ]; then
+    @arr
+    return 0
+  fi
+
+  __testing_escapes__flaky_tests__lines="$(
+    cat "$1"/*.xml 2>/dev/null \
+    | awk -f "$__testing_escapes__DIR/junit_flaky.awk" \
+    || true
+  )"
+  @split "$__testing_escapes__flaky_tests__lines"
+}
+
+:<<'DOC'
 The join keys a directory of junit reports marks failed, read under one
 escape-key strategy: the classnames themselves under file-path, their package
 half under package.

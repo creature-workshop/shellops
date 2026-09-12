@@ -63,6 +63,62 @@ write_nextest_report() {
   } > "$out"
 }
 
+# One junit report as nextest writes it with retries on: a test that failed
+# then passed (a <flakyFailure> child, no <failure>) and a test that failed
+# every try (<failure> plus <rerunFailure> children).
+write_retried_report() {
+  cat > "$1" <<'XML'
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="nextest-run" tests="3" failures="1">
+    <testsuite name="errors" tests="3" failures="1">
+        <testcase name="tests::steady" classname="errors" time="0.001"/>
+        <testcase name="tests::wobbles" classname="errors" time="0.020">
+            <flakyFailure message="assertion failed" type="test failure">TRY 1 FAIL</flakyFailure>
+        </testcase>
+        <testcase name="tests::broken" classname="errors::ops_cli" time="0.030">
+            <failure message="assertion failed" type="test failure">TRY 2 FAIL</failure>
+            <rerunFailure message="assertion failed" type="test failure">TRY 1 FAIL</rerunFailure>
+        </testcase>
+    </testsuite>
+</testsuites>
+XML
+}
+
+@test "flaky_tests: a test that failed then passed on retry is flaky, named classname::name" {
+  write_retried_report "$REPORTS/engine/junit.xml"
+
+  run testing_escapes_flaky_tests "$REPORTS/engine"
+  assert_success
+  assert_output '["errors::tests::wobbles"]'
+}
+
+@test "flaky_tests: a test that failed every retry is a failure, not a flake" {
+  write_retried_report "$REPORTS/engine/junit.xml"
+
+  run testing_escapes_failed_keys "$REPORTS/engine" package
+  assert_success
+  assert_output '["errors"]'
+}
+
+@test "flaky_tests: a report without retries, and an absent directory, have none" {
+  write_report "$REPORTS/unit/report.xml" test/alpha.bats
+
+  run testing_escapes_flaky_tests "$REPORTS/unit"
+  assert_output '[]'
+  run testing_escapes_flaky_tests "$TEST_TMP/nowhere"
+  assert_output '[]'
+}
+
+@test "escapes: a flaky test the selection skipped is not an escape; a failed one is" {
+  write_retried_report "$REPORTS/engine/junit.xml"
+  local record='{"selection":{"mode":"selected"},"suites":[{"suite":"engine","selected":1,"escape_key":"package","packages":["cli"]}]}'
+
+  failed="$(testing_escapes_failed_by_suite "$REPORTS" "$record")"
+  run testing_escapes "$record" "$failed"
+  assert_success
+  assert_output '["errors"]'
+}
+
 @test "failed_tests: reads the failing classnames out of a report, passing ones aside" {
   write_report "$REPORTS/unit/report.xml" test/beta.bats test/alpha.bats
 

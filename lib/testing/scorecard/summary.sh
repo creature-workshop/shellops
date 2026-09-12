@@ -116,6 +116,7 @@ __scorecard_summary__rollout() {
   printf -- '- time saved: %s\n' "$(testing_metrics_minutes_display \
     "$(@get "$1" '.seconds_saved')"
   )"
+  printf -- '- flaky tests (passed on retry): %s\n' "$(@get "$1" '.flaky_tests' 0)"
   printf -- '- most common selection reason: %s (%s runs)\n' \
     "$(@get "$1" '.top_reason.reason')" \
     "$(@get "$1" '.top_reason.runs')"

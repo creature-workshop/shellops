@@ -55,6 +55,7 @@ def ratio($selected; $total):
     selected_tests: $selected,
     selectable_tests: $total,
     selection_ratio: ratio($selected; $total),
+    flaky_tests: ($records | map(.suites[] | .flaky // 0) | add // 0),
     seconds: ($records | total_of(.run.duration_seconds) // 0),
     full_suite_baseline_seconds: $baseline,
     seconds_saved: ($narrowed | saved($baseline))

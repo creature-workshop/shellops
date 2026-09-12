@@ -154,6 +154,19 @@ rollup_no_records() {
   assert_output '{"top_reason":{"reason":"no_labels","runs":2},"failed_runs":1}'
 }
 
+@test "rollup: flaky tests are summed across every run's rows" {
+  stage_record narrow selected impacted_areas 4 40 30
+  stage_record wide full_suite no_labels 40 40 100
+  for f in "$TESTING_METRICS_DIR"/*.json; do
+    jq '.suites = [{"suite":"engine","runner":"nextest","selected":null,"total":null,"duration_seconds":1,"status":"passed","flaky":2},{"suite":"unit","runner":"bats","selected":null,"total":null,"duration_seconds":1,"status":"passed"}]' "$f" > "$f.tmp"
+    mv "$f.tmp" "$f"
+  done
+
+  run rollup_field '.flaky_tests'
+  assert_success
+  assert_output '4'
+}
+
 @test "rollup: no records at all is a zeroed but well-formed block" {
   run rollup_no_records
   assert_success

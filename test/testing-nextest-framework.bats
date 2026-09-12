@@ -262,6 +262,13 @@ run_args_prefix() {
   assert_output '[]'
 }
 
+@test "junit_path: the role names the report the run leaves" {
+  cfg="$(@set "$(defaults)" '.manifest' 'engine/Cargo.toml')"
+
+  run nextest_junit_path "$cfg"
+  assert_output "$TEST_PROJ/engine/target/nextest/tia/junit.xml"
+}
+
 @test "strategies: delegates to cargo's" {
   run nextest_strategies
   assert_output "$(cargo_strategies)"

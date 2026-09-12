@@ -163,6 +163,16 @@ nextest_run_args() {
   assert_output '[]'
 }
 
+@test "junit_path: nextest's report under nextest, none under cargo test" {
+  cfg="$(@set "$(nextest_defaults)" '.manifest' 'engine/Cargo.toml')"
+
+  run llvm_cov_junit_path "$cfg"
+  assert_output "$TEST_PROJ/engine/target/nextest/tia/junit.xml"
+
+  run llvm_cov_junit_path "$(defaults)"
+  assert_output ""
+}
+
 @test "suite_defaults: the harness is cargo test" {
   assert_equal "$(@get "$(defaults)" '.harness')" "cargo"
 }

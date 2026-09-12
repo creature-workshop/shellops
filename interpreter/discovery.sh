@@ -206,6 +206,9 @@ Optional roles:
   selected_packages the packages a selection of test files narrows the run
                     to; a runner whose escape_key is "package" defines it so
                     the record can carry what the join matches against
+  junit_path        the absolute path of the JUnit report a run of the suite
+                    config leaves behind, or nothing when that run writes
+                    none; the record counts the run's flaky tests from it
 
 args:
   $1  The runner id (e.g. bats)
@@ -216,7 +219,7 @@ interpreter_load_runner() {
 
   __shellops_interpreter__load_contract \
     "runner:$1" "runner:$1" "$2" \
-    "run_selected run_all suite_schema suite_defaults strategies discover discover_all coverage_summary escape_key selected_packages" \
+    "run_selected run_all suite_schema suite_defaults strategies discover discover_all coverage_summary escape_key selected_packages junit_path" \
     __shellops_interpreter__bind_runner
 
   __shellops_interpreter__require_roles \
