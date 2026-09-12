@@ -159,7 +159,9 @@ compute_next_version() {
 
   __compute_next_version__level="$(__bump_api__infer_bump_level "$__compute_next_version__labels" "$__compute_next_version__version")"
 
-  if [ -n "$(@get "$__compute_next_version__version" '.pre_type' '')" ]; then
+  __compute_next_version__pre_type="$(@get "$__compute_next_version__version" '.pre_type' '')"
+
+  if @defined "$__compute_next_version__pre_type"; then
     __compute_next_version__version="$(__bump_api__plan_prerelease "$__compute_next_version__version" "$__compute_next_version__labels" "$__compute_next_version__level")"
   else
     __compute_next_version__version="$(__bump_api__plan_release "$__compute_next_version__version" "$__compute_next_version__labels" "$__compute_next_version__level")"
@@ -211,7 +213,8 @@ __bump_api__plan_flag_prerelease() {
     return
   fi
 
-  if [ -z "$__bump_api__plan_flag_prerelease__pre_type" ] && ! __bump_api__is_release_bump "$__bump_api__plan_flag_prerelease__options"; then
+  if ! @defined "$__bump_api__plan_flag_prerelease__pre_type" \
+    && ! __bump_api__is_release_bump "$__bump_api__plan_flag_prerelease__options"; then
     __bump_api__plan_flag_prerelease__patch="$(@get "$__bump_api__plan_flag_prerelease__version" '.patch' 0)"
     __bump_api__plan_flag_prerelease__version="$(@set "$__bump_api__plan_flag_prerelease__version" '.patch' "$((__bump_api__plan_flag_prerelease__patch + 1))")"
   fi
@@ -230,7 +233,7 @@ __bump_api__plan_auto_bump() {
   __bump_api__plan_auto_bump__version="$1"
   __bump_api__plan_auto_bump__pre_type="$(@get "$__bump_api__plan_auto_bump__version" '.pre_type' '')"
 
-  if [ -n "$__bump_api__plan_auto_bump__pre_type" ]; then
+  if @defined "$__bump_api__plan_auto_bump__pre_type"; then
     if [ "$__bump_api__plan_auto_bump__pre_type" != "dev" ]; then
       __bump_api__plan_auto_bump__pre_inc="$(__bump_api__next_dev_inc_for "$__bump_api__plan_auto_bump__version")"
       @set "$__bump_api__plan_auto_bump__version" '.pre_type' "dev" '.pre_inc' "$__bump_api__plan_auto_bump__pre_inc"
@@ -429,12 +432,13 @@ check_release_safety() {
   __check_release_safety__gate="${SHELLOPS_CONFIDENCE_GATE:-beta}"
 
   __check_release_safety__options_gate="$(@get "$__check_release_safety__options" '.confidence_gate' '')"
-  [ -n "$__check_release_safety__options_gate" ] && __check_release_safety__gate="$__check_release_safety__options_gate"
+  @defined "$__check_release_safety__options_gate" \
+    && __check_release_safety__gate="$__check_release_safety__options_gate"
 
   __check_release_safety__parsed="$(parse_version "$__check_release_safety__version")" || return 0
 
   __check_release_safety__pre_type="$(@get "$__check_release_safety__parsed" '.pre_type' '')"
-  [ -z "$__check_release_safety__pre_type" ] && return 0
+  @defined "$__check_release_safety__pre_type" || return 0
 
   if ! version_meets_confidence "$__check_release_safety__version" "$__check_release_safety__gate"; then
     __check_release_safety__message="Warning: releasing from $__check_release_safety__pre_type (below $__check_release_safety__gate confidence)"
@@ -463,7 +467,8 @@ __bump_api__is_releasing_prerelease() {
 
   __bump_api__is_releasing_prerelease__pre_type="$(@get "$__bump_api__is_releasing_prerelease__version" '.pre_type' '')"
   __bump_api__is_releasing_prerelease__release_requested="$(__bump_api__release_requested "$__bump_api__is_releasing_prerelease__options")"
-  [ -n "$__bump_api__is_releasing_prerelease__pre_type" ] && [ "$__bump_api__is_releasing_prerelease__release_requested" = "true" ]
+  @defined "$__bump_api__is_releasing_prerelease__pre_type" \
+    && [ "$__bump_api__is_releasing_prerelease__release_requested" = "true" ]
 }
 
 __bump_api__release_type() {
@@ -516,7 +521,7 @@ __bump_api__format_version() {
   __bump_api__format_version__patch="$(@get "$__bump_api__format_version__version" '.patch')"
   __bump_api__format_version__pre_type="$(@get "$__bump_api__format_version__version" '.pre_type' '')"
 
-  if [ -n "$__bump_api__format_version__pre_type" ]; then
+  if @defined "$__bump_api__format_version__pre_type"; then
     __bump_api__format_version__pre_inc="$(@get "$__bump_api__format_version__version" '.pre_inc')"
     echo "$__bump_api__format_version__major.$__bump_api__format_version__minor.$__bump_api__format_version__patch-$__bump_api__format_version__pre_type.$__bump_api__format_version__pre_inc"
   else
@@ -536,7 +541,7 @@ __bump_api__ensure_tag_available() {
   __bump_api__ensure_tag_available__parsed="$(parse_version "$__bump_api__ensure_tag_available__version")"
   __bump_api__ensure_tag_available__pre_type="$(@get "$__bump_api__ensure_tag_available__parsed" '.pre_type' '')"
 
-  if [ -n "$__bump_api__ensure_tag_available__pre_type" ]; then
+  if @defined "$__bump_api__ensure_tag_available__pre_type"; then
     __bump_api__ensure_tag_available__level="pre"
   else
     __bump_api__ensure_tag_available__level="$(__bump_api__release_type "$__bump_api__ensure_tag_available__options")"
