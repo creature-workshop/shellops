@@ -78,7 +78,9 @@ http_mock_request_log
 }
 
 @test "forge facade: an op the named adaptor lacks fails naming the op" {
-  run on_forge gitlab 'forge_get_review "{\"forge\":\"github\"}"'
+  # Every shipped adaptor carries the whole contract, so the gap is staged: an
+  # adaptor that is in the process (its api_base mark) without the op.
+  run on_forge gitlab 'github_api_base() { :; }; forge_get_review "{\"forge\":\"github\"}"'
   assert_failure
   assert_output --partial "The github adaptor does not implement get_review."
 }

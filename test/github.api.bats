@@ -1,6 +1,7 @@
 #!/usr/bin/env bats
-# Covers the GitHub adaptor's reading of a commit's runs. The rest of this
-# adaptor is exercised through the actions that drive it (actions/github).
+# Covers the GitHub adaptor's forge roles: the request each makes, the body it
+# sends, and the shape it answers with. The workflow and tag functions beside
+# the contract are exercised through the actions that drive them.
 #
 # shellcheck disable=SC2030,SC2031
 
@@ -85,4 +86,256 @@ check() {
   run --separate-stderr github_run_status "$OPTS"
   assert_success
   assert_equal "$(jq -c . <<< "$output")" '{"carried":true,"state":"none","url":""}'
+}
+
+REVIEW='{"owner":"a","repo":"b","review_number":"7","token":"t"}'
+
+# One page of $1 comments, so a page can be full or short.
+page_of() {
+  jq -nc --argjson n "$1" '[range($n) | {id: ., body: "c\(.)"}]'
+}
+
+@test "github_get_review: reads the pull request" {
+  http_mock_enqueue '{"number":7,"title":"x"}'
+  run --separate-stderr github_get_review "$REVIEW"
+  assert_success
+  run http_mock_request_log
+  assert_output "GET https://api.github.com/repos/a/b/pulls/7"
+}
+
+@test "github_create_review: opens the pull request with title, head, base and body" {
+  http_mock_enqueue '{"number":9}'
+  run --separate-stderr github_create_review '{"owner":"a","repo":"b","title":"T","head":"feat/x","base":"main","body":"B","assignees":[],"labels":[],"token":"t"}'
+  assert_success
+  run http_mock_request_log
+  assert_output "POST https://api.github.com/repos/a/b/pulls"
+  run http_mock_body_log
+  assert_output '{"title":"T","head":"feat/x","base":"main","body":"B"}'
+}
+
+@test "github_create_review: assignees and labels go to the issue afterwards" {
+  http_mock_enqueue '{"number":9}'
+  http_mock_enqueue '{"number":9}'
+  run --separate-stderr github_create_review '{"owner":"a","repo":"b","title":"T","head":"h","base":"main","body":"","assignees":["jerrod"],"labels":["type/fix"],"token":"t"}'
+  assert_success
+  assert_equal "$(jq -r .number <<< "$output")" 9
+  run http_mock_request_log
+  assert_line --index 1 "PATCH https://api.github.com/repos/a/b/issues/9"
+  run http_mock_body_log
+  assert_line --index 1 '{"assignees":["jerrod"],"labels":["type/fix"]}'
+}
+
+@test "github_update_review: patches only what it was given, and refuses nothing at all" {
+  http_mock_enqueue '{"number":7}'
+  run --separate-stderr github_update_review "$(jq -c '. + {title: "New", body: ""}' <<< "$REVIEW")"
+  assert_success
+  run http_mock_body_log
+  assert_output '{"title":"New"}'
+
+  run --separate-stderr github_update_review "$REVIEW"
+  assert_failure
+  grep -q "nothing to update" <<< "$stderr"
+}
+
+@test "github_list_comments: pages through the issue's comments, oldest first" {
+  http_mock_enqueue "$(page_of 100)"
+  http_mock_enqueue "$(page_of 3)"
+  run --separate-stderr github_list_comments "$REVIEW"
+  assert_success
+  assert_equal "$(jq length <<< "$output")" 103
+  run http_mock_request_log
+  assert_line --index 0 "GET https://api.github.com/repos/a/b/issues/7/comments?per_page=100&page=1"
+  assert_line --index 1 "GET https://api.github.com/repos/a/b/issues/7/comments?per_page=100&page=2"
+}
+
+@test "github_create_comment: posts the body on the issue" {
+  http_mock_enqueue '{"id":1}'
+  run --separate-stderr github_create_comment "$REVIEW" "hello"
+  assert_success
+  run http_mock_request_log
+  assert_output "POST https://api.github.com/repos/a/b/issues/7/comments"
+  run http_mock_body_log
+  assert_output '{"body":"hello"}'
+}
+
+@test "github_update_review_comment and github_delete_review_comment: address the comment by its own id" {
+  http_mock_enqueue '{"id":4070}'
+  http_mock_enqueue '{}'
+  run --separate-stderr github_update_review_comment '{"owner":"a","repo":"b","comment_id":"4070","token":"t"}' "rewritten"
+  assert_success
+  run --separate-stderr github_delete_review_comment '{"owner":"a","repo":"b","comment_id":"4070","token":"t"}'
+  assert_success
+  run http_mock_request_log
+  assert_line --index 0 "PATCH https://api.github.com/repos/a/b/issues/comments/4070"
+  assert_line --index 1 "DELETE https://api.github.com/repos/a/b/issues/comments/4070"
+}
+
+@test "github_create_label: sends the color without its hash" {
+  http_mock_enqueue '{"id":1}'
+  run --separate-stderr github_create_label '{"owner":"a","repo":"b","token":"t"}' '{"name":"type/fix","color":"#447755","description":"Bug fix"}'
+  assert_success
+  run http_mock_request_log
+  assert_output "POST https://api.github.com/repos/a/b/labels"
+  run http_mock_body_log
+  assert_output '{"name":"type/fix","color":"447755","description":"Bug fix"}'
+}
+
+@test "github_edit_label: finds the label's name by its id and patches it under that name" {
+  http_mock_enqueue '[{"id":11,"name":"type/fix"},{"id":12,"name":"type/feature"}]'
+  http_mock_enqueue '{"id":12}'
+  run --separate-stderr github_edit_label '{"owner":"a","repo":"b","label_id":"12","token":"t"}' '{"name":"type/feature","color":"#447755","description":"New"}'
+  assert_success
+  run http_mock_request_log
+  assert_line --index 1 "PATCH https://api.github.com/repos/a/b/labels/type%2Ffeature"
+  # The GET's empty body line is dropped by run, so the PATCH body is the one line.
+  run http_mock_body_log
+  assert_line '{"new_name":"type/feature","color":"447755","description":"New"}'
+}
+
+@test "github_edit_label: an archive is a delete, since GitHub has no archived label" {
+  http_mock_enqueue '[{"id":12,"name":"type/feature"}]'
+  http_mock_enqueue '{}'
+  run --separate-stderr github_edit_label '{"owner":"a","repo":"b","label_id":"12","token":"t"}' '{"is_archived":true}'
+  assert_success
+  run http_mock_request_log
+  assert_line --index 1 "DELETE https://api.github.com/repos/a/b/labels/type%2Ffeature"
+}
+
+@test "github_edit_label: an id no label carries fails naming it" {
+  http_mock_enqueue '[{"id":11,"name":"type/fix"}]'
+  run --separate-stderr github_edit_label '{"owner":"a","repo":"b","label_id":"99","token":"t"}' '{"name":"x"}'
+  assert_failure
+  grep -q "No label with id 99" <<< "$stderr"
+}
+
+@test "github_list_org_repos: lists the organization's repositories, archived ones left out" {
+  http_mock_enqueue '[{"name":"one","archived":false},{"name":"old","archived":true}]'
+  run --separate-stderr github_list_org_repos '{"org":"kernelle-soft","token":"t"}'
+  assert_success
+  assert_equal "$(jq -c 'map(.name)' <<< "$output")" '["one"]'
+  run http_mock_request_log
+  assert_output "GET https://api.github.com/orgs/kernelle-soft/repos?per_page=100&page=1"
+}
+
+@test "github_get_raw_file: asks the contents endpoint for the file, on .ref when given" {
+  http_mock_enqueue '{"org":"x"}'
+  http_mock_enqueue '{"org":"y"}'
+  run --separate-stderr github_get_raw_file '{"owner":"a","repo":"b","token":"t"}' "manifest.json"
+  assert_success
+  run --separate-stderr github_get_raw_file '{"owner":"a","repo":"b","ref":"feat/x","token":"t"}' "docs/a b.md"
+  assert_success
+  run http_mock_request_log
+  assert_line --index 0 "GET https://api.github.com/repos/a/b/contents/manifest.json"
+  assert_line --index 1 "GET https://api.github.com/repos/a/b/contents/docs%2Fa%20b.md?ref=feat%2Fx"
+}
+
+@test "github_merged_reviews_since: the closed pulls merged since the date, with their label names" {
+  export FORGE_ADMIN_TOKEN=t
+  manifest_get() { case "$1" in org) echo a ;; repo) echo b ;; esac; }
+  http_mock_enqueue '[{"number":3,"merged_at":"2026-09-10T00:00:00Z","updated_at":"2026-09-10T00:00:00Z","labels":[{"name":"type/fix"}]},{"number":2,"merged_at":null,"updated_at":"2026-09-09T00:00:00Z","labels":[]},{"number":1,"merged_at":"2026-08-01T00:00:00Z","updated_at":"2026-08-01T00:00:00Z","labels":[{"name":"type/feature"}]}]'
+  run --separate-stderr github_merged_reviews_since "2026-09-01T00:00:00Z" main
+  assert_success
+  assert_equal "$(jq -c . <<< "$output")" '[{"iid":3,"merged_at":"2026-09-10T00:00:00Z","labels":["type/fix"]}]'
+  run http_mock_request_log
+  assert_output "GET https://api.github.com/repos/a/b/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=100&page=1"
+}
+
+@test "github_code_review_refs: the squash suffix and the merge commit's opening" {
+  run github_code_review_refs "$(printf 'Merge pull request #12 from a/b\n\nfeat: y (#34)\nno ref here')"
+  assert_success
+  assert_output $'12\n34'
+}
+
+@test "github_current_review, github_review_labels, github_pushed_range: read the event payload" {
+  export GITHUB_EVENT_PATH="$BATS_TEST_TMPDIR/event.json"
+  export GITHUB_SHA=def456
+  echo '{"before":"abc123","pull_request":{"number":42,"labels":[{"name":"type/fix"},{"name":"role/platform"}]}}' > "$GITHUB_EVENT_PATH"
+
+  run github_current_review
+  assert_success
+  assert_output "42"
+
+  run github_review_labels
+  assert_success
+  assert_equal "$(jq -c . <<< "$output")" '["type/fix","role/platform"]'
+
+  run github_pushed_range
+  assert_success
+  assert_output "abc123..def456"
+}
+
+@test "github_current_review and github_review_labels: nothing outside a pull request's run" {
+  unset GITHUB_EVENT_PATH
+  run github_current_review
+  assert_success
+  assert_output ""
+  run github_review_labels
+  assert_success
+  assert_equal "$(jq -c . <<< "$output")" '[]'
+}
+
+@test "github_reconcile_review_labels: adds in one call and removes one by one, encoded" {
+  http_mock_enqueue '[]'
+  http_mock_enqueue '[]'
+  run --separate-stderr github_reconcile_review_labels "$REVIEW" '["role/platform"]' '["role/ktlo"]'
+  assert_success
+  run http_mock_request_log
+  assert_line --index 0 "POST https://api.github.com/repos/a/b/issues/7/labels"
+  assert_line --index 1 "DELETE https://api.github.com/repos/a/b/issues/7/labels/role%2Fktlo"
+  run http_mock_body_log
+  assert_line --index 0 '{"labels":["role/platform"]}'
+}
+
+@test "github_reconcile_review_labels: nothing to change makes no request" {
+  run --separate-stderr github_reconcile_review_labels "$REVIEW" '[]' '[]'
+  assert_success
+  run http_mock_request_log
+  assert_output ""
+}
+
+@test "github_request_review: asks the reviewer again" {
+  http_mock_enqueue '{}'
+  run --separate-stderr github_request_review "$(jq -c '. + {reviewer: "jerrod"}' <<< "$REVIEW")"
+  assert_success
+  run http_mock_request_log
+  assert_output "POST https://api.github.com/repos/a/b/pulls/7/requested_reviewers"
+  run http_mock_body_log
+  assert_output '{"reviewers":["jerrod"]}'
+}
+
+@test "github_reviews_awaiting_author: the reviewers whose latest word asked for changes and were not asked again" {
+  http_mock_enqueue '[{"number":7,"html_url":"https://github.com/a/b/pull/7","head":{"ref":"feat/x"},"draft":false,"requested_reviewers":[{"login":"asked-again"}]}]'
+  http_mock_enqueue '[{"user":{"login":"jerrod"},"state":"CHANGES_REQUESTED","submitted_at":"2026-09-10T01:00:00Z"},{"user":{"login":"settled"},"state":"CHANGES_REQUESTED","submitted_at":"2026-09-10T01:00:00Z"},{"user":{"login":"settled"},"state":"APPROVED","submitted_at":"2026-09-10T02:00:00Z"},{"user":{"login":"asked-again"},"state":"CHANGES_REQUESTED","submitted_at":"2026-09-10T03:00:00Z"}]'
+  run --separate-stderr github_reviews_awaiting_author '{"owner":"a","repo":"b","branch":"","token":"t"}'
+  assert_success
+  assert_equal "$(jq -c . <<< "$output")" '[{"iid":7,"url":"https://github.com/a/b/pull/7","branch":"feat/x","draft":false,"reviewers":["jerrod"]}]'
+  run http_mock_request_log
+  assert_line --index 0 "GET https://api.github.com/repos/a/b/pulls?per_page=100&page=1&state=open"
+  assert_line --index 1 "GET https://api.github.com/repos/a/b/pulls/7/reviews?per_page=100&page=1"
+}
+
+@test "github_reviews_awaiting_author: a branch narrows the list to that head, and a settled pull drops out" {
+  http_mock_enqueue '[{"number":8,"html_url":"u","head":{"ref":"feat/y"},"draft":true,"requested_reviewers":[]}]'
+  http_mock_enqueue '[{"user":{"login":"jerrod"},"state":"APPROVED","submitted_at":"2026-09-10T01:00:00Z"}]'
+  run --separate-stderr github_reviews_awaiting_author '{"owner":"a","repo":"b","branch":"feat/y","token":"t"}'
+  assert_success
+  assert_equal "$(jq -c . <<< "$output")" '[]'
+  run http_mock_request_log
+  assert_line --index 0 "GET https://api.github.com/repos/a/b/pulls?per_page=100&page=1&state=open&head=a%3Afeat%2Fy"
+}
+
+@test "github_comment_is_reply: a quoted parent reads as a reply, plain text does not" {
+  run github_comment_is_reply "$(jq -nc '{body: "> what you said\n\nyes"}')"
+  assert_success
+  assert_output "true"
+  run github_comment_is_reply '{"body":"plain"}'
+  assert_success
+  assert_output "false"
+}
+
+@test "github_mention and github_review_ref: GitHub's spellings" {
+  run github_mention jerrod
+  assert_output "@jerrod"
+  run github_review_ref 12
+  assert_output "#12"
 }

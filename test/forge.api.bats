@@ -87,8 +87,8 @@ forgejo_review_opts() {
     '.token' 'x'
 }
 
-# Prints "complete" when every forge_* dispatcher has a gitlab_* and forgejo_*
-# implementation once those adaptors are loaded. A dispatcher is one line
+# Prints "complete" when every forge_* dispatcher has a gitlab_*, forgejo_* and
+# github_* implementation once those adaptors are loaded. A dispatcher is one line
 # handing its op to the registry; matching that shape keeps the facade's own
 # helpers out of the list.
 dispatch_surface() {
@@ -106,7 +106,7 @@ ops="$(dispatchers)"
 [ -n "$ops" ] || { echo "no dispatchers matched -- has the facade's shape changed?"; exit 1; }
 
 missing=""
-for backend in gitlab forgejo; do
+for backend in gitlab forgejo github; do
   forge_load_adaptor "$backend"
   for op in $ops; do
     command -v "${backend}_${op}" >/dev/null 2>&1 \
@@ -360,7 +360,7 @@ EOF
   assert_output --partial "/repos/a/b/pulls/42"
 }
 
-@test "forge facade: every dispatcher has an implementation on both backends" {
+@test "forge facade: every dispatcher has an implementation on every backend" {
   run dispatch_surface
 
   assert_success

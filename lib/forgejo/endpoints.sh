@@ -34,7 +34,7 @@ __forgejo_api__render_endpoint() {
   __forgejo_api__render_endpoint__url="${__forgejo_api__BASE}${1}"
   __forgejo_api__render_endpoint__rest="$1"
 
-  while true; do
+  while :; do
     case "$__forgejo_api__render_endpoint__rest" in
       *:*:*)
         __forgejo_api__render_endpoint__key="${__forgejo_api__render_endpoint__rest#*:}"
