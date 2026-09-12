@@ -164,11 +164,7 @@ __testing_escapes__has_report() {
     find "$1" -maxdepth 1 -name '*.xml' 2>/dev/null \
     | head -n 1
   )"
-  if @defined "$__testing_escapes__has_report__first"; then
-    printf 'true\n'
-  else
-    printf 'false\n'
-  fi
+  @succeeds @defined "$__testing_escapes__has_report__first"
 }
 
 :<<'DOC'
