@@ -2,8 +2,8 @@
 set -euo pipefail
 
 : <<'DOC'
-Warn when an installed tool sits outside .opcache, where the CI cache cannot
-carry it, so it reinstalls on every job. An entry under .opcache counts whether
+Warn when an installed tool sits outside .ops/cache, where the CI cache cannot
+carry it, so it reinstalls on every job. An entry under .ops/cache counts whether
 it is spelled from ${PROJ}, as lib/self records it, or from the expanded path.
 Never fails the job.
 DOC
@@ -11,12 +11,12 @@ DOC
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJ="${PROJ:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 
-env_file="$PROJ/.opcache/env.sh"
+env_file="$PROJ/.ops/cache/env.sh"
 [ -f "$env_file" ] || exit 0
 
 # The literal, unexpanded ${PROJ} is the spelling lib/self writes.
 # shellcheck disable=SC2016
-outside="$(grep -v '^#' "$env_file" | grep -v -F -e "$PROJ/.opcache" -e '${PROJ}/.opcache' || true)"
+outside="$(grep -v '^#' "$env_file" | grep -v -F -e "$PROJ/.ops/cache" -e '${PROJ}/.ops/cache' || true)"
 if [ -n "$outside" ]; then
   echo "WARN: provisioned PATH entries outside the ops-tools cache — these reinstall every job:" >&2
   printf '%s\n' "$outside" >&2

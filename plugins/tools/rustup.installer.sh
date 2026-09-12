@@ -14,7 +14,7 @@ __rustup_installer__components="$(@join "$(@get "$SHELLOPS_TOOL_REQUIREMENTS" '.
 : <<'DOC'
 rustup absent -> bootstrap rustup + the toolchain + components; present ->
 install the toolchain and add any missing components, then select it as the
-default and put cargo on PATH (recorded to .opcache/env.sh, sourced by .envrc)
+default and put cargo on PATH (recorded to .ops/cache/env.sh, sourced by .envrc)
 so every action and CI step sees the toolchain without per-step PATH patching.
 DOC
 # Component names are single tokens, so the word split is intended.

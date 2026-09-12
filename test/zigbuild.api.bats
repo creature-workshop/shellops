@@ -241,7 +241,7 @@ setup() {
 
   __zigbuild__export_zig_env "0.16.0"
 
-  grep -qF "$BATS_TEST_TMPDIR/zig-home/zig-x86_64-linux-0.16.0" "$PROJ/.opcache/env.sh"
+  grep -qF "$BATS_TEST_TMPDIR/zig-home/zig-x86_64-linux-0.16.0" "$PROJ/.ops/cache/env.sh"
 
   unset ZIGBUILD_ZIG_HOME
 }

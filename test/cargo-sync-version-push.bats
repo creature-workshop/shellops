@@ -86,15 +86,15 @@ setup() {
   ARG_BRANCH="main"
 
   # What `ops install` leaves behind mid-job, and what `git add -A` would sweep.
-  mkdir -p .opcache
-  echo 'export PATH="/root/.cargo/bin:$PATH"' > .opcache/env.sh
+  mkdir -p .ops/cache
+  echo 'export PATH="/root/.cargo/bin:$PATH"' > .ops/cache/env.sh
 
   run main --push 1.3.0
 
   assert_success
 
-  run git status --porcelain --untracked-files=all .opcache/env.sh
-  assert_output "?? .opcache/env.sh"
+  run git status --porcelain --untracked-files=all .ops/cache/env.sh
+  assert_output "?? .ops/cache/env.sh"
 }
 
 @test "--push pushes nothing when the manifest records no version" {

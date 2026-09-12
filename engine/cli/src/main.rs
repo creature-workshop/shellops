@@ -33,7 +33,7 @@ enum Command {
   /// Parse an .opx files and dump the AST
   Parse(FilesArgs),
 
-  /// Manage the .opcache
+  /// Manage the compile cache
   Cache {
     #[command(subcommand)]
     command: CacheCommand,

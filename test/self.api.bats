@@ -38,7 +38,7 @@ setup() {
   self_add_persistent_path "/opt/tool/bin"
   self_add_persistent_path "/opt/tool/bin"
 
-  run grep -c 'export PATH="/opt/tool/bin:$PATH"' "$PROJ/.opcache/env.sh"
+  run grep -c 'export PATH="/opt/tool/bin:$PATH"' "$PROJ/.ops/cache/env.sh"
   assert_output "1"
 }
 
@@ -46,24 +46,24 @@ setup() {
   export PROJ="$BATS_TEST_TMPDIR/proj"
   mkdir -p "$PROJ"
 
-  self_add_persistent_path "$PROJ/.opcache/tools/fnm"
+  self_add_persistent_path "$PROJ/.ops/cache/tools/fnm"
 
-  run cat "$PROJ/.opcache/env.sh"
-  assert_line 'export PATH="${PROJ}/.opcache/tools/fnm:$PATH"'
+  run cat "$PROJ/.ops/cache/env.sh"
+  assert_line 'export PATH="${PROJ}/.ops/cache/tools/fnm:$PATH"'
   refute_output --partial "$BATS_TEST_TMPDIR"
 }
 
 @test "add_persistent_path: a recorded dir resolves after the checkout moves" {
   export PROJ="$BATS_TEST_TMPDIR/before"
-  mkdir -p "$PROJ/.opcache/tools/fnm"
-  self_add_persistent_path "$PROJ/.opcache/tools/fnm"
+  mkdir -p "$PROJ/.ops/cache/tools/fnm"
+  self_add_persistent_path "$PROJ/.ops/cache/tools/fnm"
 
   mv "$PROJ" "$BATS_TEST_TMPDIR/after"
   export PROJ="$BATS_TEST_TMPDIR/after"
   # shellcheck source=/dev/null
-  . "$PROJ/.opcache/env.sh"
+  . "$PROJ/.ops/cache/env.sh"
 
-  [ "${PATH%%:*}" = "$BATS_TEST_TMPDIR/after/.opcache/tools/fnm" ]
+  [ "${PATH%%:*}" = "$BATS_TEST_TMPDIR/after/.ops/cache/tools/fnm" ]
 }
 
 @test "add_persistent_path: leaves a dir outside PROJ as it is" {
@@ -72,7 +72,7 @@ setup() {
 
   self_add_persistent_path "$BATS_TEST_TMPDIR/projects/other/bin"
 
-  run cat "$PROJ/.opcache/env.sh"
+  run cat "$PROJ/.ops/cache/env.sh"
   assert_line "export PATH=\"$BATS_TEST_TMPDIR/projects/other/bin:\$PATH\""
 }
 
@@ -80,30 +80,30 @@ setup() {
   export PROJ="$BATS_TEST_TMPDIR/proj"
   mkdir -p "$PROJ"
 
-  self_add_persistent_env CARGO_HOME "$PROJ/.opcache/tools/cargo"
+  self_add_persistent_env CARGO_HOME "$PROJ/.ops/cache/tools/cargo"
 
-  run cat "$PROJ/.opcache/env.sh"
-  assert_line 'export CARGO_HOME="${PROJ}/.opcache/tools/cargo"'
+  run cat "$PROJ/.ops/cache/env.sh"
+  assert_line 'export CARGO_HOME="${PROJ}/.ops/cache/tools/cargo"'
 }
 
 @test "add_persistent_env: records an export of the name and value" {
   export PROJ="$BATS_TEST_TMPDIR/proj"
   mkdir -p "$PROJ"
 
-  self_add_persistent_env CARGO_HOME "/p/.opcache/tools/cargo"
+  self_add_persistent_env CARGO_HOME "/p/.ops/cache/tools/cargo"
 
-  run cat "$PROJ/.opcache/env.sh"
-  assert_line 'export CARGO_HOME="/p/.opcache/tools/cargo"'
+  run cat "$PROJ/.ops/cache/env.sh"
+  assert_line 'export CARGO_HOME="/p/.ops/cache/tools/cargo"'
 }
 
 @test "add_persistent_env: records the same name and value once" {
   export PROJ="$BATS_TEST_TMPDIR/proj"
   mkdir -p "$PROJ"
 
-  self_add_persistent_env CARGO_HOME "/p/.opcache/tools/cargo"
-  self_add_persistent_env CARGO_HOME "/p/.opcache/tools/cargo"
+  self_add_persistent_env CARGO_HOME "/p/.ops/cache/tools/cargo"
+  self_add_persistent_env CARGO_HOME "/p/.ops/cache/tools/cargo"
 
-  run grep -c 'export CARGO_HOME=' "$PROJ/.opcache/env.sh"
+  run grep -c 'export CARGO_HOME=' "$PROJ/.ops/cache/env.sh"
   assert_output "1"
 }
 
@@ -114,7 +114,7 @@ setup() {
   self_add_persistent_env CARGO_HOME "/first/cargo"
   self_add_persistent_env CARGO_HOME "/second/cargo"
 
-  run tail -n 1 "$PROJ/.opcache/env.sh"
+  run tail -n 1 "$PROJ/.ops/cache/env.sh"
   assert_output 'export CARGO_HOME="/second/cargo"'
 }
 
@@ -122,8 +122,8 @@ setup() {
   export PROJ="$BATS_TEST_TMPDIR/proj"
   mkdir -p "$PROJ"
 
-  self_add_persistent_env "" "/p/.opcache/tools/cargo"
+  self_add_persistent_env "" "/p/.ops/cache/tools/cargo"
 
-  run test -f "$PROJ/.opcache/env.sh"
+  run test -f "$PROJ/.ops/cache/env.sh"
   assert_failure
 }

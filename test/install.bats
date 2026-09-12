@@ -567,7 +567,7 @@ stub_npm() {
   [ -x "$NODE_PACKAGES_HOME/vercel/bin/vercel" ]
   grep -qF "node_modules/vercel/dist/vc.js" "$NODE_PACKAGES_HOME/vercel/bin/vercel"
   run ! grep -qF "$NODE_PACKAGES_HOME" "$NODE_PACKAGES_HOME/vercel/bin/vercel"
-  grep -qF "$NODE_PACKAGES_HOME/vercel/bin" "$PROJ/.opcache/env.sh"
+  grep -qF "$NODE_PACKAGES_HOME/vercel/bin" "$PROJ/.ops/cache/env.sh"
 }
 
 @test "npm channel: a library gets no shim" {
@@ -771,7 +771,7 @@ stub_npm() {
   source "$SHELLOPS_DIR/plugins/channels/go-install.channel.sh"
   __go_install__install sometool "$(@obj '.version' 1.0.0 '.pkg' example.com/sometool)"
 
-  grep -qF "$BATS_TEST_TMPDIR/gopath/bin" "$PROJ/.opcache/env.sh"
+  grep -qF "$BATS_TEST_TMPDIR/gopath/bin" "$PROJ/.ops/cache/env.sh"
 }
 
 @test "go-install channel: defaults GOPATH under the tools home" {
@@ -785,15 +785,15 @@ stub_npm() {
   source "$SHELLOPS_DIR/plugins/channels/go-install.channel.sh"
   __go_install__install sometool "$(@obj '.version' 1.0.0 '.pkg' example.com/sometool)"
 
-  grep -qF "$BATS_TEST_TMPDIR/tools/go/bin" "$PROJ/.opcache/env.sh"
+  grep -qF "$BATS_TEST_TMPDIR/tools/go/bin" "$PROJ/.ops/cache/env.sh"
 }
 
 @test "cache-coverage-check: names an uncached PATH entry, stays exit 0" {
   PROJ="$BATS_TEST_TMPDIR/proj"
-  mkdir -p "$PROJ/.opcache"
-  cat > "$PROJ/.opcache/env.sh" <<ENV
+  mkdir -p "$PROJ/.ops/cache"
+  cat > "$PROJ/.ops/cache/env.sh" <<ENV
 # header
-export PATH="$PROJ/.opcache/tools/zig/zig-1:\$PATH"
+export PATH="$PROJ/.ops/cache/tools/zig/zig-1:\$PATH"
 export PATH="/root/.cargo/bin:\$PATH"
 ENV
   PROJ="$PROJ" run "$SHELLOPS_DIR/.scripts/cache-coverage-check"
@@ -804,11 +804,11 @@ ENV
 
 @test "cache-coverage-check: counts an entry spelled from \${PROJ} as cached" {
   PROJ="$BATS_TEST_TMPDIR/proj"
-  mkdir -p "$PROJ/.opcache"
-  cat > "$PROJ/.opcache/env.sh" <<'ENV'
+  mkdir -p "$PROJ/.ops/cache"
+  cat > "$PROJ/.ops/cache/env.sh" <<'ENV'
 # header
-export PATH="${PROJ}/.opcache/tools/fnm:$PATH"
-export CARGO_HOME="${PROJ}/.opcache/tools/cargo"
+export PATH="${PROJ}/.ops/cache/tools/fnm:$PATH"
+export CARGO_HOME="${PROJ}/.ops/cache/tools/cargo"
 ENV
   PROJ="$PROJ" run "$SHELLOPS_DIR/.scripts/cache-coverage-check"
   assert_success

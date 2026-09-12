@@ -20,7 +20,7 @@ deduplicated across reports. Paths read as the runner was invoked, so a suite
 run from the repo root reports repo-relative files. An absent directory or one
 holding no reports yields the empty array.
 
-Usage: testing_escapes_failed_tests ".opcache/test-reports"
+Usage: testing_escapes_failed_tests ".ops/cache/test-reports"
 DOC
 testing_escapes_failed_tests() {
   if [ ! -d "$1" ]; then

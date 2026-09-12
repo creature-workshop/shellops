@@ -182,7 +182,7 @@ them to ARG_BRANCH.
 
 The files are named explicitly rather than passing --all, which runs
 `git add -A` and would sweep whatever the job's own setup left untracked in the
-tree (.opcache/env.sh, build output) into the bot's commit.
+tree (.ops/cache/env.sh, build output) into the bot's commit.
 
 Usage: commit_and_push
 DOC

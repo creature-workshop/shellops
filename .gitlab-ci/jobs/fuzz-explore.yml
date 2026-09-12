@@ -30,7 +30,7 @@ include:
           - ops.lock
         prefix: fuzz-tools
       paths:
-        - .opcache/
+        - .ops/cache/
         - .cargo/bin
         - .rustup
     - key:
@@ -56,7 +56,7 @@ include:
           - ops.lock
         prefix: fuzz-tools
       paths:
-        - .opcache/
+        - .ops/cache/
         - .cargo/bin
         - .rustup
     - key:
@@ -83,7 +83,7 @@ include:
           - ops.lock
         prefix: fuzz-tools
       paths:
-        - .opcache/
+        - .ops/cache/
         - .cargo/bin
         - .rustup
     - key:
