@@ -180,7 +180,7 @@ __tools_api__install_tool() {
 
 __tools_api__run_postinstall() {
   __tools_api__run_postinstall__tool=$(@unwrap "$1")
-  [ -z "$__tools_api__run_postinstall__tool" ] && return 0
+  @defined "$__tools_api__run_postinstall__tool" || return 0
 
   __tools_api__run_postinstall__requirements=$(@get "$resolver" ".registry.\"$__tools_api__run_postinstall__tool\"")
   __tools_api__run_postinstall__postinstall=$(@get "$__tools_api__run_postinstall__requirements" '.postinstall' '')
@@ -216,7 +216,7 @@ __tools_api__dispatch_tool() {
   esac
 
   __tools_api__dispatch_tool__tool=$(@unwrap "$1")
-  [ -z "$__tools_api__dispatch_tool__tool" ] && return 0
+  @defined "$__tools_api__dispatch_tool__tool" || return 0
 
   if @is_true "$("$__tools_api__dispatch_tool__should_skip" "$__tools_api__dispatch_tool__tool")"; then
     return 0
@@ -227,7 +227,7 @@ __tools_api__dispatch_tool() {
   log "  ${__tools_api__dispatch_tool__Verb}ing $__tools_api__dispatch_tool__tool (channel: $__tools_api__dispatch_tool__channel)..."
 
   __tools_api__dispatch_tool__fn_name=$(@get "$resolver" ".channels.\"$__tools_api__dispatch_tool__channel\".$__tools_api__dispatch_tool__fn_field" '')
-  if [ -z "$__tools_api__dispatch_tool__fn_name" ]; then
+  if ! @defined "$__tools_api__dispatch_tool__fn_name"; then
     error "No $__tools_api__dispatch_tool__verb function registered for channel '$__tools_api__dispatch_tool__channel'"
     return 1
   fi
@@ -638,7 +638,7 @@ __tools_api__inject_channel_dependencies() {
 
     __tools_api__inject_channel_dependencies__channel=$(@get "$resolver" ".registry.\"$__tools_api__inject_channel_dependencies__tool\".channel")
     __tools_api__inject_channel_dependencies__dependency_tool=$(@get "$resolver" ".channels.\"$__tools_api__inject_channel_dependencies__channel\".dependency" '')
-    [ -z "$__tools_api__inject_channel_dependencies__dependency_tool" ] && continue
+    @defined "$__tools_api__inject_channel_dependencies__dependency_tool" || continue
 
     __tools_api__ensure_channel_dependency "$__tools_api__inject_channel_dependencies__dependency_tool"
     __tools_api__append_need "$__tools_api__inject_channel_dependencies__tool" "$__tools_api__inject_channel_dependencies__dependency_tool"
@@ -661,7 +661,7 @@ __tools_api__ensure_channel_dependency() {
 
   __tools_api__ensure_channel_dependency__channel=$(@get "$resolver" ".registry.\"$1\".channel")
   __tools_api__ensure_channel_dependency__parent=$(@get "$resolver" ".channels.\"$__tools_api__ensure_channel_dependency__channel\".dependency" '')
-  if [ -n "$__tools_api__ensure_channel_dependency__parent" ]; then
+  if @defined "$__tools_api__ensure_channel_dependency__parent"; then
     # Append before recursing: the recursion reuses this frame's dunder
     # vars (POSIX sh has no locals), so the parent name must be consumed
     # while it is still this frame's value.

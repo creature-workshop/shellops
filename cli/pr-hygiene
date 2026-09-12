@@ -104,7 +104,7 @@ try_auto_detect_pr_env() {
 check_description() {
   __check_description__body="$(@get "$1" '.body')"
 
-  if [ -z "$__check_description__body" ]; then
+  if ! @defined "$__check_description__body"; then
     log "FAIL: PR has no description"
     return 1
   fi

@@ -53,8 +53,10 @@ main() {
   fi
   __main__version="$(parse_version "$__main__tag")"
 
+  __main__pre_type="$(@get "$__main__version" '.pre_type' '')"
+
   __main__prerelease=false
-  if [ -n "$(@get "$__main__version" '.pre_type' '')" ]; then
+  if @defined "$__main__pre_type"; then
     __main__prerelease=true
   fi
 
@@ -202,7 +204,7 @@ publish_github() {
   __publish_github__release_result="$(github_create_release "$__publish_github__release_args")"
   __publish_github__release_id="$(@get "$__publish_github__release_result" '.id')"
 
-  if [ -z "$__publish_github__release_id" ] || [ "$__publish_github__release_id" = "null" ]; then
+  if ! @defined "$__publish_github__release_id"; then
     error "Failed to create GitHub release. Response:"
     error "$(@dump "$__publish_github__release_result")"
     exit 1
@@ -242,7 +244,7 @@ publish() {
   __publish__release_result="$(forge_create_release "$__publish__release_args")"
   __publish__release_id="$(@get "$__publish__release_result" '.id')"
 
-  if [ -z "$__publish__release_id" ] || [ "$__publish__release_id" = "null" ]; then
+  if ! @defined "$__publish__release_id"; then
     error "Failed to create release. Response:"
     error "$(@dump "$__publish__release_result")"
     exit 1
@@ -285,7 +287,7 @@ publish_gitlab() {
   __publish_gitlab__release_result="$(forge_create_release "$__publish_gitlab__release_args")"
   __publish_gitlab__release_id="$(@get "$__publish_gitlab__release_result" '.id')"
 
-  if [ -z "$__publish_gitlab__release_id" ] || [ "$__publish_gitlab__release_id" = "null" ]; then
+  if ! @defined "$__publish_gitlab__release_id"; then
     error "Failed to create GitLab release. Response:"
     error "$(@dump "$__publish_gitlab__release_result")"
     exit 1
