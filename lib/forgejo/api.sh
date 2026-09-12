@@ -75,12 +75,14 @@ __forgejo_api__render_endpoint() {
 }
 
 __forgejo_api__release_endpoint() {
-  if [ -z "$(@get "$1" '.owner')" ]; then
+  __forgejo_api__release_endpoint__owner="$(@get "$1" '.owner')"
+  if ! @defined "$__forgejo_api__release_endpoint__owner"; then
     error "Cannot format release endpoint. No owner is defined: $(@dump "$1" 'del(.token)')"
     return 1
   fi
 
-  if [ -z "$(@get "$1" '.repo')" ]; then
+  __forgejo_api__release_endpoint__repo="$(@get "$1" '.repo')"
+  if ! @defined "$__forgejo_api__release_endpoint__repo"; then
     error "Cannot format release endpoint. No repo is defined: $(@dump "$1" 'del(.token)')"
     return 1
   fi
@@ -97,7 +99,13 @@ __forgejo_api__upload_endpoint() {
 }
 
 __forgejo_api__pull_requests_endpoint() {
-  if [ -z "$(@get "$1" '.owner' "$(manifest_get org)")" ] || [ -z "$(@get "$1" '.repo' "$(manifest_get repo)")" ]; then
+  __forgejo_api__pull_requests_endpoint__org="$(manifest_get org)"
+  __forgejo_api__pull_requests_endpoint__owner="$(@get "$1" '.owner' "$__forgejo_api__pull_requests_endpoint__org")"
+  __forgejo_api__pull_requests_endpoint__manifest_repo="$(manifest_get repo)"
+  __forgejo_api__pull_requests_endpoint__repo="$(@get "$1" '.repo' "$__forgejo_api__pull_requests_endpoint__manifest_repo")"
+
+  if ! @defined "$__forgejo_api__pull_requests_endpoint__owner" \
+    || ! @defined "$__forgejo_api__pull_requests_endpoint__repo"; then
     error "Cannot create pull requests endpoint. Missing owner or repo: $(@dump "$1" 'del(.token)')"
     return 1
   fi
@@ -106,7 +114,8 @@ __forgejo_api__pull_requests_endpoint() {
 }
 
 __forgejo_api__pull_request_endpoint() {
-  if [ -z "$(@get "$1" '.review_number')" ]; then
+  __forgejo_api__pull_request_endpoint__review_number="$(@get "$1" '.review_number')"
+  if ! @defined "$__forgejo_api__pull_request_endpoint__review_number"; then
     error "Cannot create PR endpoint. Pull request number is undefined"
     return 1
   fi
@@ -216,7 +225,8 @@ DOC
 forgejo_upload_artifact() {
   __forgejo_upload_artifact__filepath="$(@get "$1" '.filepath')"
   __forgejo_upload_artifact__filename="$(@get "$1" '.filename')"
-  if [ -z "$__forgejo_upload_artifact__filepath" ] || [ -z "$__forgejo_upload_artifact__filename" ]; then
+  if ! @defined "$__forgejo_upload_artifact__filepath" \
+    || ! @defined "$__forgejo_upload_artifact__filename"; then
     error "Incomplete file upload information. name: '$__forgejo_upload_artifact__filename', path: '$__forgejo_upload_artifact__filepath'"
     return 1
   fi
@@ -236,7 +246,8 @@ forgejo_upload_artifact() {
 }
 
 __forgejo_api__comments_endpoint() {
-  if [ -z "$(@get "$1" '.issue_number')" ]; then
+  __forgejo_api__comments_endpoint__issue_number="$(@get "$1" '.issue_number')"
+  if ! @defined "$__forgejo_api__comments_endpoint__issue_number"; then
     error "Cannot create comments endpoint. Issue number is undefined"
     return 1
   fi
@@ -294,7 +305,11 @@ forgejo_create_comment() {
 }
 
 __forgejo_api__labels_endpoint() {
-  if [ -z "$(@get "$1" '.owner')" ] || [ -z "$(@get "$1" '.repo')" ]; then
+  __forgejo_api__labels_endpoint__owner="$(@get "$1" '.owner')"
+  __forgejo_api__labels_endpoint__repo="$(@get "$1" '.repo')"
+
+  if ! @defined "$__forgejo_api__labels_endpoint__owner" \
+    || ! @defined "$__forgejo_api__labels_endpoint__repo"; then
     error "Cannot format labels endpoint. Missing owner or repo: $(@dump "$1" 'del(.token)')"
     return 1
   fi
@@ -303,7 +318,13 @@ __forgejo_api__labels_endpoint() {
 }
 
 __forgejo_api__label_endpoint() {
-  if [ -z "$(@get "$1" '.owner')" ] || [ -z "$(@get "$1" '.repo')" ] || [ -z "$(@get "$1" '.label_id')" ]; then
+  __forgejo_api__label_endpoint__owner="$(@get "$1" '.owner')"
+  __forgejo_api__label_endpoint__repo="$(@get "$1" '.repo')"
+  __forgejo_api__label_endpoint__label_id="$(@get "$1" '.label_id')"
+
+  if ! @defined "$__forgejo_api__label_endpoint__owner" \
+    || ! @defined "$__forgejo_api__label_endpoint__repo" \
+    || ! @defined "$__forgejo_api__label_endpoint__label_id"; then
     error "Cannot format label endpoint. Missing owner, repo, or label_id: $(@dump "$1" 'del(.token)')"
     return 1
   fi
@@ -313,7 +334,7 @@ __forgejo_api__label_endpoint() {
 
 __forgejo_api__validate_token() {
   __forgejo_api__validate_token__token="$(@get "$1" '.token')"
-  if [ -z "$__forgejo_api__validate_token__token" ]; then
+  if ! @defined "$__forgejo_api__validate_token__token"; then
     error "No authorization token set"
     return 1
   fi
@@ -436,7 +457,8 @@ forgejo_get_raw_file() {
 }
 
 __forgejo_api__org_repos_endpoint() {
-  if [ -z "$(@get "$1" '.org')" ]; then
+  __forgejo_api__org_repos_endpoint__org="$(@get "$1" '.org')"
+  if ! @defined "$__forgejo_api__org_repos_endpoint__org"; then
     error "Cannot format org repos endpoint. Missing org."
     return 1
   fi
@@ -445,7 +467,11 @@ __forgejo_api__org_repos_endpoint() {
 }
 
 __forgejo_api__raw_file_endpoint() {
-  if [ -z "$(@get "$1" '.owner')" ] || [ -z "$(@get "$1" '.repo')" ]; then
+  __forgejo_api__raw_file_endpoint__owner="$(@get "$1" '.owner')"
+  __forgejo_api__raw_file_endpoint__repo="$(@get "$1" '.repo')"
+
+  if ! @defined "$__forgejo_api__raw_file_endpoint__owner" \
+    || ! @defined "$__forgejo_api__raw_file_endpoint__repo"; then
     error "Cannot format raw file endpoint. Missing owner or repo."
     return 1
   fi
@@ -462,8 +488,10 @@ __forgejo_api__normalize_review_options() {
 
   __forgejo_api__normalize_review_options__owner="$(@get "$1" '.owner' '')"
   __forgejo_api__normalize_review_options__repo="$(@get "$1" '.repo' '')"
-  [ -z "$__forgejo_api__normalize_review_options__owner" ] && __forgejo_api__normalize_review_options__owner="$(manifest_get org 2>/dev/null || echo '')"
-  [ -z "$__forgejo_api__normalize_review_options__repo" ] && __forgejo_api__normalize_review_options__repo="$(manifest_get repo 2>/dev/null || echo '')"
+  @defined "$__forgejo_api__normalize_review_options__owner" \
+    || __forgejo_api__normalize_review_options__owner="$(manifest_get org 2>/dev/null || echo '')"
+  @defined "$__forgejo_api__normalize_review_options__repo" \
+    || __forgejo_api__normalize_review_options__repo="$(manifest_get repo 2>/dev/null || echo '')"
 
   @set "$1" \
     '.review_number'    "$__forgejo_api__normalize_review_options__chosen" \
