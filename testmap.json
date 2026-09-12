@@ -398,7 +398,8 @@
               "test/structs-awk-backend.bats",
               "test/structs-differential.bats",
               "test/structs-booleans.bats",
-              "test/structs-lint.bats"
+              "test/structs-lint.bats",
+              "test/structs-lint-booleans.bats"
             ]
           }
         },
