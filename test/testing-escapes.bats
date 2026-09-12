@@ -340,3 +340,26 @@ XML
   assert_success
   assert_output '["test/mine.bats"]'
 }
+
+# The full-suite job's bats invocation, run over a project holding one failing
+# suite: the repo root leads the arguments, and the report lands in $REPORTS/unit.
+run_bats_as_the_full_suite_job() {
+  local proj="$TEST_TMP/proj"
+  mkdir -p "$proj/test"
+  cp "$SHELLOPS_DIR/lib/testing/frameworks/bats/failing_suite.fixture.bats" "$proj/test/failing.bats"
+  (
+    cd "$proj" \
+    && "$SHELLOPS_DIR/test/lib/bats-core/bin/bats" \
+      --report-formatter junit \
+      --output "$REPORTS/unit" \
+      . test/*.bats
+  ) > /dev/null 2>&1 || true
+}
+
+@test "failed_tests: bats led by the repo root spells its classnames repo-relative" {
+  run_bats_as_the_full_suite_job
+
+  run testing_escapes_failed_tests "$REPORTS/unit"
+  assert_success
+  assert_output '["test/failing.bats"]'
+}
