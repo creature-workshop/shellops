@@ -1,8 +1,5 @@
-# Rust coverage: the engine measured with cargo-llvm-cov's source-based
-# instrumentation, its tests driven through nextest so the same run leaves the
-# JUnit report the escape join reads. Region coverage is the metric gated; the
-# floor sits just under what the engine measures today, so a change that
-# uncovers a region fails here rather than drifting.
+# Rust coverage: the engine under cargo-llvm-cov through nextest, region
+# coverage gated at a floor just under what the engine measures.
 
 "shellops/rust/coverage":
   extends:
