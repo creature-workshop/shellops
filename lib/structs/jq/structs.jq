@@ -51,6 +51,17 @@ def entries: [to_entries[]];
 # First element of an array.
 def first: .[0];
 
+# The first defined value of the input array, or $default when it holds
+# none. Defined is what the shell's @defined answers: not null, not the
+# empty string, not the text null.
+def first_defined($default):
+  map(select(. != null and . != "" and . != "null"))
+  | if length == 0 then
+      $default
+    else
+      .[0]
+    end;
+
 # Flattens a nested tree -- an object of name -> node where a node may nest a
 # child tree under $child_key -- into a flat object keyed by the $sep-joined path
 # from the root (e.g. "lib", "lib.areas", "engine.ast"). Each value is its node

@@ -161,6 +161,14 @@ differential() {
   differential get value '@get "{\"edges\":[1,2]}" ".nodes" ".edges" "[]"' '[1,2]'
 }
 
+@test "get: a false at the preferred path is a value, not a miss" {
+  differential get raw '@get "{\"a\":false,\"b\":1}" ".a" ".b" "d"' 'false'
+}
+
+@test "get: the default answers when every fallback path misses" {
+  differential get raw '@get "{\"a\":null}" ".a" ".b" "fallback"' 'fallback'
+}
+
 @test "get: quoted keys reach names a bare segment cannot" {
   differential get raw '@get "{\"a-b.c\":{\"x\":1}}" ".\"a-b.c\".x"' '1'
 }

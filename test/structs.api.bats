@@ -155,6 +155,31 @@ setup() {
   assert_output '42'
 }
 
+@test "@get: variadic keeps false at the first path, since false is a value" {
+  run @get '{"a":false,"b":1}' '.a' '.b' 'd'
+  assert_output 'false'
+}
+
+@test "@get: variadic keeps zero at the first path" {
+  run @get '{"a":0,"b":1}' '.a' '.b' 'd'
+  assert_output '0'
+}
+
+@test "@get: variadic falls through an empty string" {
+  run @get '{"a":"","b":"x"}' '.a' '.b' 'd'
+  assert_output 'x'
+}
+
+@test "@get: variadic falls through a path that does not apply to the value" {
+  run @get '{"a":"str","b":2}' '.a.b' '.b' 'd'
+  assert_output '2'
+}
+
+@test "@get: variadic with bare keys and a quoted default" {
+  run @get '{"My Header":"v"}' 'nope' 'My Header' 'hello "world"'
+  assert_output 'v'
+}
+
 @test "@get: variadic with three args is backwards compatible" {
   run @get '{}' '.name' 'default_name'
   assert_output 'default_name'

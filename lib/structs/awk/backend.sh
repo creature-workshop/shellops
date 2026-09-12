@@ -67,6 +67,26 @@ __structs_awk__query_type() {
 }
 
 : <<'DOC'
+The awk half of __structs__query_first: one awk per path until one holds a
+defined value, then the default.
+DOC
+__structs_awk__query_first() {
+  __structs_awk__query_first__json="$1"
+  __structs_awk__query_first__default="$2"
+  shift 2
+
+  for __structs_awk__query_first__path in "$@"; do
+    __structs_awk__query_first__value="$(__structs_awk__query_raw "$__structs_awk__query_first__json" "$__structs_awk__query_first__path")"
+    if @defined "$__structs_awk__query_first__value"; then
+      printf '%s\n' "$__structs_awk__query_first__value"
+      return 0
+    fi
+  done
+
+  printf '%s\n' "$__structs_awk__query_first__default"
+}
+
+: <<'DOC'
 @set's backend half: applies path/value pairs to $1 and prints the document.
 Pair marshaling happens in a subshell so the SP_* exports die with the call.
 DOC

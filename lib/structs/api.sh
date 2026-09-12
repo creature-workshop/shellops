@@ -104,6 +104,40 @@ __structs_jq__query_type() {
 }
 
 :<<'DOC'
+What jq -r prints for the first of the paths $3... at which document $1 holds
+a defined value, or the default $2 when none does, on whichever backend is
+live. Defined is what @defined answers: not null, not empty, not the text
+null. A path that does not apply to the document counts as holding nothing.
+
+  __structs__query_first '{"b":2}' d .a .b .c  ->  2
+DOC
+__structs__query_first() {
+  "__structs_${__structs__BACKEND}__query_first" "$@"
+}
+
+:<<'DOC'
+The jq half of __structs__query_first: one jq tries every path, so a miss on
+the preferred path costs no second exec.
+DOC
+__structs_jq__query_first() {
+  __structs_jq__query_first__json="$1"
+  __structs_jq__query_first__default="$2"
+  shift 2
+
+  __structs_jq__query_first__paths=""
+  for __structs_jq__query_first__path in "$@"; do
+    __structs_jq__query_first__paths="${__structs_jq__query_first__paths:+$__structs_jq__query_first__paths, }($__structs_jq__query_first__path)?"
+  done
+
+  printf '%s\n' "$__structs_jq__query_first__json" \
+    | jq \
+      -L "$__structs__JQLIB" \
+      -r \
+      --arg default "$__structs_jq__query_first__default" \
+      "include \"structs\"; [$__structs_jq__query_first__paths] | first_defined(\$default)"
+}
+
+:<<'DOC'
 Runs a co-located backend filter. Flags/args ($@ after the script name) pass
 straight through to jq; input, if any, comes from stdin. The structs module
 library is on the jq search path so filters can `include "structs"`.
@@ -281,7 +315,8 @@ Usage:
 
 With two args, returns the value at the path (null if missing).
 With three or more args, tries each path in order and returns the first
-non-null result. The last argument is the fallback default.
+defined result, in one backend call however many paths there are. The last
+argument is the fallback default.
 DOC
 @get() {
   __structs__get__json="$1"
@@ -293,25 +328,17 @@ DOC
     return
   fi
 
-  # The last argument is the default; everything before it is a path to try.
-  __structs__get__n=$#
-  __structs__get__i=1
-  __structs__get__default=""
-  for __structs__get__path in "$@"; do
-    if [ "$__structs__get__i" -eq "$__structs__get__n" ]; then
-      __structs__get__default="$__structs__get__path"
-      break
-    fi
-    __structs__get__query="$(__structs__normalize_path "$__structs__get__path")"
-    __structs__get__value="$(__structs__query_raw "$__structs__get__json" "$__structs__get__query")"
-    if @defined "$__structs__get__value"; then
-      printf '%s\n' "$__structs__get__value"
-      return
-    fi
+  # Rotate every path, normalized, behind the default, so "$@" reads as
+  # __structs__query_first takes it: the default first, then the paths.
+  __structs__get__count=$(($# - 1))
+  __structs__get__i=0
+  while [ "$__structs__get__i" -lt "$__structs__get__count" ]; do
+    set -- "$@" "$(__structs__normalize_path "$1")"
+    shift
     __structs__get__i=$((__structs__get__i + 1))
   done
 
-  printf '%s\n' "$__structs__get__default"
+  __structs__query_first "$__structs__get__json" "$@"
 }
 
 :<<'DOC'
