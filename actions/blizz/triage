@@ -406,7 +406,7 @@ __triage__reduce_team_map() {
 
   __triage__reduce_team_map__repo_name="$(@get "$__triage__reduce_team_map__repo" '.name')"
   __triage__reduce_team_map__team_key="$(@get "$__triage__reduce_team_map__repo" '.linear_team' '')"
-  if [ -z "$__triage__reduce_team_map__team_key" ]; then
+  if ! @defined "$__triage__reduce_team_map__team_key"; then
     echo "$__triage__reduce_team_map__acc"
     return 0
   fi
@@ -714,8 +714,10 @@ resolve_label_ids() {
   __resolve_label_ids__blizz_id="$(@get "$__resolve_label_ids__label_map" ".\"$__resolve_label_ids__blizz_label\"" '')"
 
   __resolve_label_ids__ids="$(@arr)"
-  [ -n "$__resolve_label_ids__repo_id" ] && __resolve_label_ids__ids="$(@push "$__resolve_label_ids__ids" "\"$__resolve_label_ids__repo_id\"")"
-  [ -n "$__resolve_label_ids__blizz_id" ] && __resolve_label_ids__ids="$(@push "$__resolve_label_ids__ids" "\"$__resolve_label_ids__blizz_id\"")"
+  @defined "$__resolve_label_ids__repo_id" \
+    && __resolve_label_ids__ids="$(@push "$__resolve_label_ids__ids" "\"$__resolve_label_ids__repo_id\"")"
+  @defined "$__resolve_label_ids__blizz_id" \
+    && __resolve_label_ids__ids="$(@push "$__resolve_label_ids__ids" "\"$__resolve_label_ids__blizz_id\"")"
 
   echo "$__resolve_label_ids__ids"
 }
