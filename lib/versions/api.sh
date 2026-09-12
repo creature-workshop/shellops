@@ -79,7 +79,8 @@ Example:
 DOC
 is_release_version() {
   __is_release_version__parsed="$(parse_version "$1")" || __is_release_version__parsed="$(@obj)"
-  [ -z "$(@get "$__is_release_version__parsed" '.pre_type' '')" ]
+  __is_release_version__pre_type="$(@get "$__is_release_version__parsed" '.pre_type' '')"
+  ! @defined "$__is_release_version__pre_type"
 }
 
 : <<'DOC'
@@ -97,7 +98,7 @@ get_release_type() {
   __get_release_type__parsed="$(parse_version "$1")" || __get_release_type__parsed="$(@obj)"
 
   __get_release_type__pre_type="$(@get "$__get_release_type__parsed" '.pre_type' '')"
-  if [ -n "$__get_release_type__pre_type" ]; then
+  if @defined "$__get_release_type__pre_type"; then
     echo "$__get_release_type__pre_type"
     return
   fi
@@ -134,7 +135,7 @@ version_meets_confidence() {
   __version_meets_confidence__parsed="$(parse_version "$1")" || return 1
 
   __version_meets_confidence__pre_type="$(@get "$__version_meets_confidence__parsed" '.pre_type' '')"
-  if [ -z "$__version_meets_confidence__pre_type" ]; then
+  if ! @defined "$__version_meets_confidence__pre_type"; then
     return 0
   fi
 
@@ -518,17 +519,17 @@ __versions_api__is_same_channel() {
     patch)
       [ "$__versions_api__is_same_channel__candidate_major" = "$(@get "$__versions_api__is_same_channel__current" '.major')" ] || return 1
       [ "$__versions_api__is_same_channel__candidate_minor" = "$(@get "$__versions_api__is_same_channel__current" '.minor')" ] || return 1
-      [ -z "$__versions_api__is_same_channel__candidate_pre_type" ]
+      ! @defined "$__versions_api__is_same_channel__candidate_pre_type"
       ;;
     minor)
       [ "$__versions_api__is_same_channel__candidate_major" = "$(@get "$__versions_api__is_same_channel__current" '.major')" ] || return 1
       [ "$__versions_api__is_same_channel__candidate_patch" = "0" ] || return 1
-      [ -z "$__versions_api__is_same_channel__candidate_pre_type" ]
+      ! @defined "$__versions_api__is_same_channel__candidate_pre_type"
       ;;
     major)
       [ "$__versions_api__is_same_channel__candidate_minor" = "0" ] || return 1
       [ "$__versions_api__is_same_channel__candidate_patch" = "0" ] || return 1
-      [ -z "$__versions_api__is_same_channel__candidate_pre_type" ]
+      ! @defined "$__versions_api__is_same_channel__candidate_pre_type"
       ;;
     *)
       return 1
