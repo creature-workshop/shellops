@@ -161,3 +161,11 @@ summary() {
   assert_output --partial "## Test selection"
   assert_output --partial "**Rollout:**"
 }
+
+@test "summary: counts the untested areas beside the other gaps" {
+  make_mapped_proj
+
+  run summary
+  assert_success
+  assert_output --partial "- untested areas: 0"
+}

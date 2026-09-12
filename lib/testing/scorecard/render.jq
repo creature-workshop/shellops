@@ -22,7 +22,9 @@ def area_line:
   (.tests // {}) as $tests
   | "  \(.name)  tests: \(if $tests == {} then "none" else $tests | pairs end)"
     + (if .full_suite // false then " [full_suite]" else "" end)
-    + (if (.total // 0) == 0 then " [inert]" else "" end);
+    + (if .inert // false then " [inert]"
+       elif (.total // 0) == 0 and ((.full_suite // false) | not) and ((.paths // []) != []) then " [untested]"
+       else "" end);
 
 # The unmapped files as one summary line, or no line when there are none.
 def unmapped_lines:
@@ -36,6 +38,12 @@ def missing_line:
 
 def dead_line:
   "  dead test entry: \(.area)/\(.suite): \(.entry)";
+
+# The untested areas as one line, or no line when there are none.
+def untested_lines:
+  if . == [] then []
+  else [ "  untested areas (\(length)): \(join(" "))" ]
+  end;
 
 # One suite's orphans ({key, value}) as a line.
 def orphans_line:
@@ -64,6 +72,7 @@ def ready_line:
 + (.gaps.missing_paths | map(missing_line))
 + (.gaps.dead_tests | map(dead_line))
 + (.gaps.orphans | to_entries | map(orphans_line))
++ (.gaps.untested_areas // [] | untested_lines)
 + [ "" ]
 + (.rollout | rollout_lines)
 + [ ready_line ]

@@ -470,3 +470,19 @@ write_manifest() {
   assert_success
   assert_output ""
 }
+
+@test "compute_areas: an area declaring an empty tests block is inert; one declaring none is not" {
+  local config='{"areas":{"docs":{"source":"docs","tests":{}},"lib":{"source":"lib"},"cli":{"source":"cli","tests":{"unit":["test/cli.bats"]}}}}'
+
+  run compute_areas "$config"
+  assert_success
+  assert_equal "$(jq -c 'map_values(.inert)' <<< "$output")" '{"docs":true,"lib":false,"cli":false}'
+}
+
+@test "compute_areas: a child inherits inert from the nearest ancestor that declares tests, unless it declares its own" {
+  local config='{"areas":{"grp":{"source":null,"tests":{},"areas":{"kid":{"source":"g/k"},"tested":{"source":"g/t","tests":{"unit":["t.bats"]}}}},"code":{"source":"c","areas":{"deep":{"source":"c/d"}}}}}'
+
+  run compute_areas "$config"
+  assert_success
+  assert_equal "$(jq -c 'map_values(.inert)' <<< "$output")" '{"grp":true,"grp.kid":true,"grp.tested":false,"code":false,"code.deep":false}'
+}

@@ -263,7 +263,7 @@ JSON
   assert_equal "$(cat "$BBB_LOG")" "RUN_ALL"
 }
 
-@test "run_impacted: an area with no matching tests runs nothing" {
+@test "run_impacted: an area with no matching tests and no inert declaration widens to the full suite" {
   setup_proj
   make_file "lib/alpha/one.sh"
   cat > "$TEST_PROJ/manifest.json" <<'JSON'
@@ -274,8 +274,8 @@ JSON
 
   run testing_run_impacted '["alpha"]'
   assert_success
-  assert_output --partial "no impacted tests"
-  [ ! -f "$AAA_LOG" ]
+  assert_output --partial "untested area(s) alpha"
+  assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
 }
 
 # OPS-255: an inert area (explicit empty tests) is selected and resolves to zero
@@ -687,7 +687,7 @@ JSON
   make_file "lib/alpha/one.sh"
   cat > "$TEST_PROJ/manifest.json" <<'JSON'
 { "testing": { "dispatch": false,
-  "areas": { "alpha": { "source": "lib/alpha" } },
+  "areas": { "alpha": { "source": "lib/alpha", "tests": {} } },
   "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
 JSON
 
@@ -773,7 +773,7 @@ JSON
 }
 
 @test "plan_scoped: a resolver that answers with nothing fails rather than running nothing" {
-  __testing_dispatch__resolve_selected() { printf '\n'; }
+  testing_attach_tests() { printf '\n'; }
 
   run __testing_dispatch__plan_scoped "$(@obj)" "$(@obj)" '["actions"]' "$(@obj)"
   assert_failure
@@ -781,7 +781,7 @@ JSON
 }
 
 @test "plan_scoped: a resolver that answers with garbage fails rather than running nothing" {
-  __testing_dispatch__resolve_selected() { printf 'jq: error: not json\n'; }
+  testing_attach_tests() { printf 'jq: error: not json\n'; }
 
   run __testing_dispatch__plan_scoped "$(@obj)" "$(@obj)" '["actions"]' "$(@obj)"
   assert_failure
@@ -789,7 +789,7 @@ JSON
 }
 
 @test "plan_scoped: an empty but valid selection is a no-op plan, not a failure" {
-  __testing_dispatch__resolve_selected() { @obj; }
+  testing_attach_tests() { @obj; }
 
   run __testing_dispatch__plan_scoped "$(@obj)" "$(@obj)" '["actions"]' "$(@obj)"
   assert_success
@@ -956,4 +956,43 @@ JSON
   run testing_run_suite ghost
   assert_failure
   assert_output --partial "no suite 'ghost' in the testing config (suites: unit)"
+}
+
+@test "run_impacted: an impacted area that is code with no tests widens to the full suite" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "builtins/int.op.sh"
+  make_file "test/one.bats"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" }, "builtins": { "source": "builtins" } },
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
+JSON
+
+  run testing_run_impacted '["alpha","builtins"]'
+  assert_success
+  assert_output --partial "untested area(s) builtins"
+
+  run record_field '{mode: .selection.mode, reason: .selection.reason}'
+  assert_success
+  assert_output '{"mode":"full_suite","reason":"untested_area"}'
+}
+
+@test "run_impacted: an impacted area declared inert beside a tested one narrows as usual" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "docs/a.md"
+  make_file "test/one.bats"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" }, "docs": { "source": "docs", "tests": {} } },
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
+JSON
+
+  run testing_run_impacted '["alpha","docs"]'
+  assert_success
+
+  run record_field '{mode: .selection.mode, reason: .selection.reason, selected: .selection.selected}'
+  assert_success
+  assert_output '{"mode":"selected","reason":"impacted_areas","selected":1}'
 }

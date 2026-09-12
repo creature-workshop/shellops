@@ -43,3 +43,17 @@ teardown() {
   assert_success
   assert_output '{}'
 }
+
+@test "untested_areas: an area with no test attached and no inert declaration is untested; inert and tested ones are not" {
+  local attached='{"builtins":{"paths":["builtins"],"tests":{},"inert":false},"docs":{"paths":["docs"],"tests":{},"inert":true},"cli":{"paths":["cli"],"tests":{"unit":["test/cli.bats"]},"inert":false},"empty-suites":{"paths":["e"],"tests":{"unit":[]},"inert":false}}'
+
+  run testing_untested_areas "$attached"
+  assert_success
+  assert_output '["builtins","empty-suites"]'
+}
+
+@test "untested_areas: a map with nothing untested yields the empty array" {
+  run testing_untested_areas '{"docs":{"tests":{},"inert":true}}'
+  assert_success
+  assert_output '[]'
+}

@@ -5,7 +5,8 @@
       "name": "services",
       "paths": [],
       "tests": {},
-      "total": 0
+      "total": 0,
+      "inert": false
     },
     {
       "full_suite": false,
@@ -16,7 +17,8 @@
       "tests": {
         "go": 1
       },
-      "total": 1
+      "total": 1,
+      "inert": false
     },
     {
       "full_suite": false,
@@ -27,7 +29,8 @@
       "tests": {
         "js": 1
       },
-      "total": 1
+      "total": 1,
+      "inert": false
     },
     {
       "full_suite": false,
@@ -36,7 +39,8 @@
         "libs/core"
       ],
       "tests": {},
-      "total": 0
+      "total": 0,
+      "inert": true
     },
     {
       "full_suite": false,
@@ -45,7 +49,8 @@
         "manifest.json"
       ],
       "tests": {},
-      "total": 0
+      "total": 0,
+      "inert": true
     },
     {
       "full_suite": false,
@@ -54,7 +59,8 @@
         "README.md"
       ],
       "tests": {},
-      "total": 0
+      "total": 0,
+      "inert": true
     }
   ],
   "configured": true,
@@ -69,7 +75,8 @@
     "unmapped": {
       "files": [],
       "top_level": {}
-    }
+    },
+    "untested_areas": []
   },
   "summary": {
     "areas": 6,
@@ -77,6 +84,7 @@
     "missing_paths": 0,
     "orphan_tests": 1,
     "ready": false,
-    "unmapped_files": 0
+    "unmapped_files": 0,
+    "untested_areas": 0
   }
 }

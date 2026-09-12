@@ -48,6 +48,7 @@ __scorecard__AREA_PATHS="$SHELLOPS_DIR/lib/testing/scorecard/area_paths.jq"
 __scorecard__DEAD_TESTS="$SHELLOPS_DIR/lib/testing/scorecard/dead_tests.jq"
 __scorecard__ORPHANS="$SHELLOPS_DIR/lib/testing/scorecard/orphans.jq"
 __scorecard__AREA_ROWS="$SHELLOPS_DIR/lib/testing/scorecard/area_rows.jq"
+__scorecard__UNTESTED_AREAS="$SHELLOPS_DIR/lib/testing/scorecard/untested_areas.jq"
 __scorecard__RENDER="$SHELLOPS_DIR/lib/testing/scorecard/render.jq"
 
 # The field separator area_paths.jq emits, for the missing-path read loop.
@@ -91,13 +92,15 @@ args:
   $2  The missing-path findings (array)
   $3  The dead-test findings (array)
   $4  The orphans block ({"<suite>": [<file>, ...]})
+  $5  The untested areas (array of names)
 DOC
 __scorecard__gaps() {
   @obj \
     '.unmapped' "$1" \
     '.missing_paths' "$2" \
     '.dead_tests' "$3" \
-    '.orphans' "$4"
+    '.orphans' "$4" \
+    '.untested_areas' "$5"
 }
 
 :<<'DOC'
@@ -122,7 +125,8 @@ args:
   $3  The missing-path count
   $4  The dead-test count
   $5  The orphan-test count
-  $6  The ready verdict (true/false)
+  $6  The untested-area count
+  $7  The ready verdict (true/false)
 DOC
 __scorecard__summary_block() {
   @obj \
@@ -131,7 +135,8 @@ __scorecard__summary_block() {
     '.missing_paths' "$3" \
     '.dead_tests' "$4" \
     '.orphan_tests' "$5" \
-    '.ready' "$6"
+    '.untested_areas' "$6" \
+    '.ready' "$7"
 }
 
 :<<'DOC'
@@ -203,12 +208,27 @@ __scorecard__gap_checks() {
   __scorecard__gap_checks__missing="$(__scorecard__missing_paths "$1")" || return 1
   __scorecard__gap_checks__dead="$(__scorecard__dead_tests "$1" "$4")" || return 1
   __scorecard__gap_checks__orphans="$(__scorecard__orphans "$2" "$3" "$4")" || return 1
+  __scorecard__gap_checks__untested="$(__scorecard__untested_areas "$2")" || return 1
 
   __scorecard__gaps \
     "$__scorecard__gap_checks__unmapped" \
     "$__scorecard__gap_checks__missing" \
     "$__scorecard__gap_checks__dead" \
-    "$__scorecard__gap_checks__orphans"
+    "$__scorecard__gap_checks__orphans" \
+    "$__scorecard__gap_checks__untested"
+}
+
+:<<'DOC'
+The areas that are code no test speaks for: no test attached, not declared
+inert, not a full-suite area, not a virtual grouping. Reported beside the
+other gaps and counted in the summary; the ready verdict does not read them
+yet, so a repo with such areas sees them named without being gated on them.
+
+args:
+  $1  The attached areas
+DOC
+__scorecard__untested_areas() {
+  @jq "$__scorecard__UNTESTED_AREAS" "$(__scorecard__area_rows "$1")"
 }
 
 :<<'DOC'
@@ -460,8 +480,10 @@ __scorecard__orphan_count() {
 }
 
 :<<'DOC'
-The summary block: per-category gap counts and the ready verdict (every gap
-count zero).
+The summary block: per-category gap counts and the ready verdict. The verdict
+reads the mapping gaps -- unmapped files, missing paths, dead entries, orphans
+-- and is true when each is zero. The untested-area count sits beside them
+without being read: it names the gap while repos still carry it.
 
 args:
   $1  The area rows
@@ -472,6 +494,7 @@ __scorecard__summary() {
   __scorecard__summary__missing="$(__scorecard__gap_count "$2" '.missing_paths')" || return 1
   __scorecard__summary__dead="$(__scorecard__gap_count "$2" '.dead_tests')" || return 1
   __scorecard__summary__orphans="$(__scorecard__orphan_count "$2")" || return 1
+  __scorecard__summary__untested="$(__scorecard__gap_count "$2" '.untested_areas')" || return 1
   __scorecard__summary__areas="$(@len "$1")" || return 1
 
   __scorecard__summary__gaps="$(( \
@@ -489,5 +512,6 @@ __scorecard__summary() {
     "$__scorecard__summary__missing" \
     "$__scorecard__summary__dead" \
     "$__scorecard__summary__orphans" \
+    "$__scorecard__summary__untested" \
     "$__scorecard__summary__ready"
 }
