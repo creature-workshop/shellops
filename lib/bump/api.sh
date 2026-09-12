@@ -455,11 +455,11 @@ check_release_safety() {
 }
 
 __bump_api__is_release_bump() {
-  @succeeds [ -n "$(__bump_api__release_type "$1")" ]
+  @succeeds @defined "$(__bump_api__release_type "$1")"
 }
 
 __bump_api__is_prerelease_bump() {
-  @succeeds [ -n "$(__bump_api__prerelease_type "$1")" ]
+  @succeeds @defined "$(__bump_api__prerelease_type "$1")"
 }
 
 __bump_api__is_releasing_prerelease() {
