@@ -915,3 +915,47 @@ JSON
   run record_field '.suites[0] | has("flaky")'
   assert_output 'false'
 }
+
+@test "run_suite: runs the named suite in full through its runner and nothing else" {
+  setup_proj
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" } },
+  "suites": { "unit": { "runner": "aaa" }, "other": { "runner": "bbb" } } } }
+JSON
+
+  run testing_run_suite other
+  assert_success
+  assert_output --partial "running full suite 'other' via runner 'bbb'"
+
+  run cat "$BBB_LOG"
+  assert_output "RUN_ALL"
+  [ ! -f "$AAA_LOG" ]
+  no_record_written
+}
+
+@test "run_suite: a suite that fails fails the call" {
+  setup_proj
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" } },
+  "suites": { "unit": { "runner": "aaa" } } } }
+JSON
+  aaa_run_all() { return 3; }
+
+  run testing_run_suite unit
+  assert_failure
+}
+
+@test "run_suite: an unknown suite names the ones the config has" {
+  setup_proj
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" } },
+  "suites": { "unit": { "runner": "aaa" } } } }
+JSON
+
+  run testing_run_suite ghost
+  assert_failure
+  assert_output --partial "no suite 'ghost' in the testing config (suites: unit)"
+}

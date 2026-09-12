@@ -7,7 +7,8 @@
     },
     "engine": {
       "runner": "nextest",
-      "manifest": "engine/Cargo.toml"
+      "manifest": "engine/Cargo.toml",
+      "cargo_args": ["--no-default-features", "--locked"]
     }
   },
   "areas": {

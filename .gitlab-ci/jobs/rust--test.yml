@@ -1,4 +1,10 @@
-# Rust unit tests.
+# Rust unit tests: the engine suite in full, through the runner the testing
+# config names for it, so this job and the impacted job run the engine the
+# same way.
+#
+# The junit report nextest writes is the escape check's half of the evidence
+# for the engine, copied into the report directory named for the suite. Kept
+# even when the job fails -- a failing run is exactly the one the check reads.
 
 "shellops/rust/test":
   extends:
@@ -7,4 +13,13 @@
   stage: validation
   needs: []
   script:
-    - ./action rust test engine
+    - ./cli/install cargo-nextest
+    - cli/test suite engine
+  after_script:
+    - mkdir -p .opcache/test-reports/engine
+    - cp engine/target/nextest/tia/junit.xml .opcache/test-reports/engine/ || true
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths:
+      - .opcache/test-reports/

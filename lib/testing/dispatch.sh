@@ -766,6 +766,38 @@ __testing_dispatch__with_flaky_count() {
 }
 
 :<<'DOC'
+Runs one configured suite in full through its runner, the way a dedicated
+full-suite job does: the suite's runner sees every test it has, and its report
+lands wherever that runner leaves one. Writes no metrics record, since one
+suite is not the full run the rollout baseline measures. Fails when the repo
+has no testing config, the config does not validate, or no suite has the name.
+
+Usage: testing_run_suite "<suite>"
+DOC
+testing_run_suite() {
+  __testing_run_suite__config="$(load_areas_config)"
+  if ! @defined "$__testing_run_suite__config"; then
+    error "testing/dispatch: no testing config; there is no suite '$1' to run."
+    return 1
+  fi
+
+  __testing_run_suite__suites="$(@get "$__testing_run_suite__config" '.suites' "$(@obj)")"
+  if ! testing_validate_suites "$__testing_run_suite__suites"; then
+    error "testing/dispatch: invalid testing.suites config (see schema errors above)."
+    return 1
+  fi
+  __testing_run_suite__suites="$(testing_effective_suites "$__testing_run_suite__suites")"
+
+  __testing_run_suite__cfg="$(@get "$__testing_run_suite__suites" ".\"$1\"" '')"
+  if ! @defined "$__testing_run_suite__cfg"; then
+    error "testing/dispatch: no suite '$1' in the testing config (suites: $(@join "$(@keys "$__testing_run_suite__suites")" ", "))."
+    return 1
+  fi
+
+  __testing_dispatch__run_suite_in_full "$1" "$__testing_run_suite__cfg"
+}
+
+:<<'DOC'
 Runs every registered framework's full suite -- the full-suite path for a repo
 with no testing config, where there are no configured suites to scope to. Only
 the adapters the repo imported are registered, so it runs exactly the repo's
