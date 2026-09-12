@@ -8,13 +8,16 @@
 # escape_key ({<suite>: [<key>, ...]}).
 
 # Whether selection narrowed the run at all.
-def narrowed: .selection.mode == "selected";
+def narrowed:
+  .selection.mode == "selected";
 
 # The keys a row's selection ran, in the spelling its escape_key joins on: the
 # selected packages under package, the selected files otherwise. Null when the
 # row ran its whole suite.
 def selected_keys:
-  if (.escape_key // "file-path") == "package" then .packages else .tests end;
+  if (.escape_key // "file-path") == "package" then .packages
+  else .tests
+  end;
 
 # One row's escapes among its suite's failures: every failure when the suite
 # ran nothing, none when it ran everything, otherwise the failures its
@@ -27,6 +30,10 @@ def row_escapes($failures):
 
 # Every row's escapes, as one sorted list.
 def escapes:
-  [ .suites[] | row_escapes($failed[.suite] // []) ] | flatten | unique;
+  [ .suites[] | row_escapes($failed[.suite] // []) ]
+  | flatten
+  | unique;
 
-if narrowed then escapes else [] end
+if narrowed then escapes
+else []
+end
