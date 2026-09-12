@@ -30,6 +30,7 @@ functions, which the facade dispatches to as forge_<op>:
   <forge>_review_labels         <forge>_pushed_range
   <forge>_reviews_awaiting_author
   <forge>_request_review        <forge>_review_merge_command
+  <forge>_run_status
 
 Some of them answer with nothing at all where the question has no answer, and
 that emptiness is a real answer rather than a failure: exit status is reserved
@@ -79,6 +80,16 @@ Returns:
   <forge>_mention "$username"
       The username as a mention in the forge's own markup, the spelling that
       makes the forge notify that user.
+  <forge>_run_status "$options"
+      One look at what the forge knows of the commit .sha in the repository
+      .owner/.repo, as {carried, state, url}. .carried is false while the
+      forge's copy does not hold the commit, and the rest is then empty. Once
+      it does, .state is "none" when the forge ran nothing on it, "pending"
+      while any run is still going, "failure" as soon as one run has failed
+      or been cancelled, and "success" once every run has passed; .url is the
+      failed run's page, or else the first run's. A skipped run counts as no
+      run at all. An empty .token asks without authenticating, which a public
+      repository allows.
 
 Adaptors source this file so their direct callers (e.g. a CLI pinned to one
 backend) also get the option constructors.
@@ -225,4 +236,90 @@ forge_new_review_options() {
     '.max_time'  "" \
     '.retries'   "" \
     '.token'     ""
+}
+
+:<<'DOC'
+Default options for waiting on a forge's run of a commit, populated with
+owner/repo from manifest.json.
+
+The .forge key names the forge to ask, gitlab, forgejo or github, and selects
+the active one when empty. The .sha key is the commit. The rest are seconds:
+.timeout caps the wait, .interval is the pause between two looks, and .grace
+is how long a commit the forge holds may show no run before that is taken as
+the answer, since a forge creates a run a moment after it receives the push
+and a commit nothing triggers never gets one.
+
+Usage: forge_new_run_options
+DOC
+forge_new_run_options() {
+  @obj \
+    '.forge'    "" \
+    '.owner'    "$(manifest_get org)" \
+    '.repo'     "$(manifest_get repo)" \
+    '.sha'      "" \
+    '.timeout'  1800 \
+    '.interval' 15 \
+    '.grace'    120 \
+    '.token'    ""
+}
+
+:<<'DOC'
+Prints the Authorization header value for scheme $1 and token $2, and nothing
+when there is no token, so a request carries no header rather than an empty
+credential.
+
+  __forge_base__auth_header Bearer abc  ->  Bearer abc
+  __forge_base__auth_header Bearer ""   ->  (nothing)
+DOC
+__forge_base__auth_header() {
+  if [ -n "$2" ]; then
+    printf '%s %s\n' "$1" "$2"
+  fi
+}
+
+:<<'DOC'
+Prints the {carried: false, state: "", url: ""} answer every adaptor's
+<forge>_run_status gives while the forge does not hold the commit.
+
+Usage: __forge_base__not_carried
+DOC
+__forge_base__not_carried() {
+  @obj \
+    '.carried' "$(@false)" \
+    '.state'   "" \
+    '.url'     ""
+}
+
+:<<'DOC'
+Fetches $1 with http options $2 for an adaptor's <forge>_run_status and
+prints the body. A 404 or 422 prints nothing and succeeds: the forges answer
+those for a commit they do not hold, and that absence is the answer, not a
+failure. Any other refusal fails with the request's own message.
+
+The status is read after the request rather than inside a substitution of
+it, since a substitution runs in a subshell and the status would die there.
+
+Usage: __forge_base__probe "$url" "$http_opts"
+DOC
+__forge_base__probe() {
+  __forge_base__probe__out="$(mktemp)"
+  __forge_base__probe__err="$(mktemp)"
+  if http_get "$1" "$2" \
+    > "$__forge_base__probe__out" \
+    2> "$__forge_base__probe__err"
+  then
+    cat "$__forge_base__probe__out"
+    rm -f "$__forge_base__probe__out" "$__forge_base__probe__err"
+    return 0
+  fi
+
+  __forge_base__probe__status="$(http_last_status)"
+  __forge_base__probe__stderr="$(cat "$__forge_base__probe__err")"
+  rm -f "$__forge_base__probe__out" "$__forge_base__probe__err"
+  case "$__forge_base__probe__status" in
+    404|422) return 0 ;;
+  esac
+
+  printf '%s\n' "$__forge_base__probe__stderr" >&2
+  return 1
 }

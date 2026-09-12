@@ -30,6 +30,12 @@ __forgejo_api__ISSUE_COMMENT_ENDPOINT="/api/v1/repos/:owner:/:repo:/issues/comme
 __forgejo_api__COMMENT_PAGE_LIMIT=50
 __forgejo_api__ORG_REPOS_ENDPOINT="/api/v1/orgs/:org:/repos"
 __forgejo_api__RAW_FILE_ENDPOINT="/api/v1/repos/:owner:/:repo:/raw/:filepath:"
+__forgejo_api__GIT_COMMIT_ENDPOINT="/api/v1/repos/:owner:/:repo:/git/commits/:sha:"
+# Forgejo Actions record no commit status, so a commit's runs are read from the
+# runs list filtered to it. The page is sized past the largest workflow set a
+# repository here runs on one push.
+__forgejo_api__ACTION_RUNS_ENDPOINT="/api/v1/repos/:owner:/:repo:/actions/runs?head_sha=:sha:&limit=100"
+__forgejo_api__JQ_DIR="$SHELLOPS_DIR/lib/forgejo"
 
 :<<'DOC'
 Resolves the Forgejo API base URL from FORGEJO_API_BASE (same default as
@@ -706,4 +712,28 @@ Usage: forgejo_mention "jerrod"   # -> @jerrod
 DOC
 forgejo_mention() {
   printf '@%s\n' "$1"
+}
+
+:<<'DOC'
+Implements <forge>_run_status (lib/forge/base.sh). Whether Forgejo holds the
+commit is one request and its runs on it are another, since the runs list
+answers an unknown commit with an empty page rather than a refusal.
+
+Usage: forgejo_run_status "$run_options"
+DOC
+forgejo_run_status() {
+  __forgejo_run_status__auth="$(__forge_base__auth_header token "$(@get "$1" '.token' '')")"
+  __forgejo_run_status__http_opts="$(@patch "$(@obj)" '.auth' "$__forgejo_run_status__auth")"
+
+  __forgejo_run_status__commit_endpoint="$(__forgejo_api__render_endpoint "$__forgejo_api__GIT_COMMIT_ENDPOINT" "$1")"
+  __forgejo_run_status__commit="$(__forge_base__probe "$__forgejo_run_status__commit_endpoint" "$__forgejo_run_status__http_opts")" || return 1
+  if [ -z "$__forgejo_run_status__commit" ]; then
+    __forge_base__not_carried
+    return 0
+  fi
+
+  __forgejo_run_status__runs_endpoint="$(__forgejo_api__render_endpoint "$__forgejo_api__ACTION_RUNS_ENDPOINT" "$1")"
+  __forgejo_run_status__runs="$(http_get "$__forgejo_run_status__runs_endpoint" "$__forgejo_run_status__http_opts")" || return 1
+
+  @jq "$__forgejo_api__JQ_DIR/run_status.jq" "$__forgejo_run_status__runs"
 }

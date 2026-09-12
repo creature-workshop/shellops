@@ -913,3 +913,55 @@ EOF
   assert_failure
   assert_output --partial "missing review_number"
 }
+
+# A commit as the commits endpoint returns it, carrying pipeline status $1 or
+# no pipeline at all when $1 is empty.
+gitlab_commit_with_pipeline() {
+  if [ -z "$1" ]; then
+    printf '{"id":"abc","last_pipeline":null}'
+  else
+    printf '{"id":"abc","last_pipeline":{"id":7,"status":"%s","web_url":"https://gl/p/7"}}' "$1"
+  fi
+}
+
+@test "gitlab_run_status: reads the commit under the project, with the SHA in the path" {
+  http_mock_enqueue "$(gitlab_commit_with_pipeline success)"
+
+  run --separate-stderr gitlab_run_status '{"owner":"g","repo":"r","sha":"abc","token":"t"}'
+  assert_success
+
+  run http_mock_request_log
+  assert_output --partial "GET "
+  assert_output --partial "/api/v4/projects/g%2Fr/repository/commits/abc"
+}
+
+@test "gitlab_run_status: a commit GitLab does not hold is not carried" {
+  http_mock_enqueue_error 404 '{"message":"404 Commit Not Found"}'
+
+  run --separate-stderr gitlab_run_status '{"owner":"g","repo":"r","sha":"abc","token":"t"}'
+  assert_success
+  assert_equal "$(jq -c . <<< "$output")" '{"carried":false,"state":"","url":""}'
+}
+
+@test "gitlab_run_status: maps the latest pipeline's status onto the run state" {
+  http_mock_enqueue "$(gitlab_commit_with_pipeline success)"
+  http_mock_enqueue "$(gitlab_commit_with_pipeline failed)"
+  http_mock_enqueue "$(gitlab_commit_with_pipeline canceled)"
+  http_mock_enqueue "$(gitlab_commit_with_pipeline running)"
+  http_mock_enqueue "$(gitlab_commit_with_pipeline manual)"
+  http_mock_enqueue "$(gitlab_commit_with_pipeline skipped)"
+  http_mock_enqueue "$(gitlab_commit_with_pipeline "")"
+
+  local opts='{"owner":"g","repo":"r","sha":"abc","token":"t"}'
+  local states
+  states="$(for _ in 1 2 3 4 5 6 7; do gitlab_run_status "$opts" | jq -r '.state'; done | paste -sd,)"
+  assert_equal "$states" "success,failure,failure,pending,pending,none,none"
+}
+
+@test "gitlab_run_status: the pipeline's page is the run's url" {
+  http_mock_enqueue "$(gitlab_commit_with_pipeline failed)"
+
+  run --separate-stderr gitlab_run_status '{"owner":"g","repo":"r","sha":"abc","token":"t"}'
+  assert_success
+  assert_equal "$(jq -c . <<< "$output")" '{"carried":true,"state":"failure","url":"https://gl/p/7"}'
+}

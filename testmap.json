@@ -175,6 +175,15 @@
             ]
           }
         },
+        "github": {
+          "source": "lib/github",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/github.api.bats"
+            ]
+          }
+        },
         "git": {
           "source": "lib/git",
           "full_suite": true,

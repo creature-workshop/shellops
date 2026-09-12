@@ -10,6 +10,7 @@ import "$SHELLOPS_DIR/lib/manifest/api.sh"
 import "$SHELLOPS_DIR/lib/http/api.sh"
 import "$SHELLOPS_DIR/lib/string/api.sh"
 import "$SHELLOPS_DIR/lib/github/review_merge_command.sh"
+import "$SHELLOPS_DIR/lib/forge/base.sh"
 
 __github_api__BASE="https://api.github.com"
 __github_api__UPLOAD_BASE="https://uploads.github.com"
@@ -19,6 +20,10 @@ __github_api__DISPATCH_ENDPOINT="/repos/:owner:/:repo:/actions/workflows/:workfl
 __github_api__WORKFLOW_RUNS_ENDPOINT="/repos/:owner:/:repo:/actions/workflows/:workflow:/runs"
 __github_api__RUN_ENDPOINT="/repos/:owner:/:repo:/actions/runs/:run_id:"
 __github_api__TAG_REF_ENDPOINT="/repos/:owner:/:repo:/git/ref/tags/:tag:"
+# Every Actions job on a commit is a check run on it, so one page answers for
+# the whole set; a commit GitHub does not hold is a 422 here.
+__github_api__CHECK_RUNS_ENDPOINT="/repos/:owner:/:repo:/commits/:sha:/check-runs?per_page=100"
+__github_api__JQ_DIR="$SHELLOPS_DIR/lib/github"
 
 __github_api__NL="
 "
@@ -356,4 +361,31 @@ github_list_release_tags() {
     "$__github_list_release_tags__http_opts")"
 
   @join "$(@pluck "$__github_list_release_tags__response" '.tag_name')" "$__github_api__NL"
+}
+
+__github_api__check_runs_endpoint() {
+  __github_api__check_runs_endpoint__endpoint="${__github_api__BASE}${__github_api__CHECK_RUNS_ENDPOINT}"
+  __github_api__check_runs_endpoint__endpoint="$(__github_api__fill "$__github_api__check_runs_endpoint__endpoint" owner "$1")"
+  __github_api__check_runs_endpoint__endpoint="$(__github_api__fill "$__github_api__check_runs_endpoint__endpoint" repo "$1")"
+  __github_api__fill "$__github_api__check_runs_endpoint__endpoint" sha "$1"
+}
+
+:<<'DOC'
+Implements <forge>_run_status (lib/forge/base.sh) for GitHub, which is not
+selectable as the active forge but is asked by name.
+
+Usage: github_run_status "$run_options"
+DOC
+github_run_status() {
+  __github_run_status__endpoint="$(__github_api__check_runs_endpoint "$1")"
+  __github_run_status__auth="$(__forge_base__auth_header Bearer "$(@get "$1" '.token' '')")"
+  __github_run_status__http_opts="$(@patch "$(@obj '.accept' "application/vnd.github+json")" '.auth' "$__github_run_status__auth")"
+
+  __github_run_status__checks="$(__forge_base__probe "$__github_run_status__endpoint" "$__github_run_status__http_opts")" || return 1
+  if [ -z "$__github_run_status__checks" ]; then
+    __forge_base__not_carried
+    return 0
+  fi
+
+  @jq "$__github_api__JQ_DIR/run_status.jq" "$__github_run_status__checks"
 }

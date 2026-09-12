@@ -58,6 +58,7 @@ __gitlab_api__RELEASES_ENDPOINT="/api/v4/projects/:project_id:/releases"
 __gitlab_api__RELEASE_ASSETS_LINKS_ENDPOINT="/api/v4/projects/:project_id:/releases/:tag_name:/assets/links"
 __gitlab_api__UPLOADS_ENDPOINT="/api/v4/projects/:project_id:/uploads"
 __gitlab_api__RAW_FILE_ENDPOINT="/api/v4/projects/:project_id:/repository/files/:filepath:/raw"
+__gitlab_api__COMMIT_ENDPOINT="/api/v4/projects/:project_id:/repository/commits/:sha:"
 
 :<<'DOC'
 Resolves the GitLab API base URL from GITLAB_API_BASE (same default as
@@ -270,11 +271,13 @@ __gitlab_api__rest_url() {
   __gitlab_api__rest_url__release_id="$(@get "$1" '.release_id' '')"
   __gitlab_api__rest_url__label_id="$(@get "$1" '.label_id' '')"
   __gitlab_api__rest_url__filepath="$(@get "$1" '.filepath_encoded' '')"
+  __gitlab_api__rest_url__sha="$(@get "$1" '.sha' '')"
 
   __gitlab_api__rest_url__url="$(string_replace "$__gitlab_api__rest_url__url" ":tag_name:" "$__gitlab_api__rest_url__tag_name")"
   __gitlab_api__rest_url__url="$(string_replace "$__gitlab_api__rest_url__url" ":release_id:" "$__gitlab_api__rest_url__release_id")"
   __gitlab_api__rest_url__url="$(string_replace "$__gitlab_api__rest_url__url" ":label_id:" "$__gitlab_api__rest_url__label_id")"
   __gitlab_api__rest_url__url="$(string_replace "$__gitlab_api__rest_url__url" ":filepath:" "$__gitlab_api__rest_url__filepath")"
+  __gitlab_api__rest_url__url="$(string_replace "$__gitlab_api__rest_url__url" ":sha:" "$__gitlab_api__rest_url__sha")"
 
   echo "$__gitlab_api__rest_url__url"
 }
@@ -1384,4 +1387,25 @@ gitlab_update_review() {
     "$__gitlab_update_review__endpoint" \
     "$__gitlab_update_review__body" \
     "$__gitlab_update_review__http_opts"
+}
+
+:<<'DOC'
+Implements <forge>_run_status (lib/forge/base.sh). GitLab answers both
+questions from the commit itself: a commit it does not hold is a 404, and one
+it holds carries its latest pipeline, or none.
+
+Usage: gitlab_run_status "$run_options"
+DOC
+gitlab_run_status() {
+  __gitlab_run_status__endpoint="$(__gitlab_api__rest_url "$1" "$__gitlab_api__COMMIT_ENDPOINT")" || return 1
+  __gitlab_run_status__auth="$(__forge_base__auth_header Bearer "$(@get "$1" '.token' '')")"
+  __gitlab_run_status__http_opts="$(@patch "$(@obj)" '.auth' "$__gitlab_run_status__auth")"
+
+  __gitlab_run_status__commit="$(__forge_base__probe "$__gitlab_run_status__endpoint" "$__gitlab_run_status__http_opts")" || return 1
+  if [ -z "$__gitlab_run_status__commit" ]; then
+    __forge_base__not_carried
+    return 0
+  fi
+
+  @jq "$__gitlab_api__GRAPHQL_DIR/run_status.jq" "$__gitlab_run_status__commit"
 }
