@@ -241,8 +241,8 @@ FIX
   assert_output --partial "where @defined is the question"
 }
 
-@test "cli: a full sweep holds string-tests to new lines, per lint.json" {
+@test "string tests: every first-party shell source is clean" {
   run env PROJ="$SHELLOPS_DIR" "$SHELLOPS_DIR/cli/lint" --check string-tests
   assert_success
-  assert_output --partial "held to new lines only, per lint.json added_only: string-tests"
+  assert_output ""
 }
