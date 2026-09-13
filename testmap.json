@@ -757,7 +757,8 @@
       }
     },
     "builtins": {
-      "source": "builtins"
+      "source": "builtins",
+      "full_suite": true
     },
     "channels": {
       "source": "plugins/channels",
@@ -768,7 +769,8 @@
       }
     },
     "tools": {
-      "source": "plugins/tools"
+      "source": "plugins/tools",
+      "full_suite": true
     },
     "docs": {
       "source": "docs",
@@ -796,7 +798,10 @@
           "source": ".gitignore",
           "tests": {}
         },
-        "gitattributes": ".gitattributes",
+        "gitattributes": {
+          "source": ".gitattributes",
+          "tests": {}
+        },
         "gitmodules": {
           "source": ".gitmodules",
           "tests": {}

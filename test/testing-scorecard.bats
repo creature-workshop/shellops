@@ -279,13 +279,13 @@ make_untested_area_proj() {
   echo '{ "testing": { "suites": { "unit": { "runner": "shellspec", "root": "spec", "glob": "*_spec.sh" } }, "areas": { "lib": { "source": "lib", "tests": { "unit": ["spec/covered_spec.sh"] } }, "builtins": { "source": "builtins" }, "docs": { "source": "docs", "tests": {} }, "manifest": { "source": "manifest.json", "tests": {} } } } }' > "$TEST_PROJ/manifest.json"
 }
 
-@test "an untested code area is reported as a gap and tagged, an inert one is tagged inert, and the verdict stays advisory" {
+@test "an untested code area is reported as a gap and tagged, an inert one is tagged inert, and the verdict counts it" {
   make_untested_area_proj
   scorecard="$(testing_scorecard)"
 
   assert_equal "$(jq -c '.gaps.untested_areas' <<< "$scorecard")" '["builtins"]'
   assert_equal "$(jq -c '.summary.untested_areas' <<< "$scorecard")" '1'
-  assert_equal "$(jq -c '.summary.ready' <<< "$scorecard")" 'true'
+  assert_equal "$(jq -c '.summary.ready' <<< "$scorecard")" 'false'
   assert_equal "$(jq -c '[.areas[] | {name, inert}]' <<< "$scorecard")" '[{"name":"lib","inert":false},{"name":"builtins","inert":false},{"name":"docs","inert":true},{"name":"manifest","inert":true}]'
 
   run testing_scorecard_render "$scorecard"
@@ -293,5 +293,5 @@ make_untested_area_proj() {
   [[ "$output" == *"  builtins  tests: none [untested]"* ]]
   [[ "$output" == *"  docs  tests: none [inert]"* ]]
   [[ "$output" == *"untested areas (1): builtins"* ]]
-  [[ "$output" == *"ready: yes"* ]]
+  [[ "$output" == *"ready: no"* ]]
 }
