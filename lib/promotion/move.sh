@@ -3,7 +3,7 @@
 import \
   "$SHELLOPS_DIR/lib/git/branches.sh" \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
-  "$SHELLOPS_DIR/lib/promotion/ladder.sh" \
+  "$SHELLOPS_DIR/lib/promotion/api.sh" \
   "$SHELLOPS_DIR/lib/promotion/provenance.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
@@ -13,8 +13,8 @@ branch is created when the remote has none, force-moved under a lease when it
 does, and left alone when it is already there. Before an existing branch
 moves, the provenance rule has to vouch for every commit it holds and the
 target does not; one it cannot stops the move, named with its SHA (ADR
-000021). A tag's rung on the ladder the manifest names says which branches
-move at a site.
+000021). What a tag's rung points to on the ladder the manifest names says
+which branches move at a site.
 DOC
 
 : <<'DOC'
@@ -68,11 +68,11 @@ __promotion_move__refuse_unless_vouched() {
 }
 
 : <<'DOC'
-Moves every branch at <site> that the tag recording <version> earns on the
-ladder the manifest names, on <remote>, origin when omitted, in the order the
-ladder gives; a refused move stops the ones after it. Non-zero when no tag
-records the version, the version sits on no rung of the ladder, or a move
-fails.
+Moves every branch at <site> that the tag recording <version> points to on
+the ladder the manifest names, on <remote>, origin when omitted, in the order
+the ladder gives; a refused move stops the ones after it. Non-zero when no
+tag records the version, the ladder does not climb the version's rung, or a
+move fails.
 
 Usage: promotion_move_rung_branches <site> <version> [<remote>]
 DOC
@@ -87,9 +87,9 @@ promotion_move_rung_branches() {
   fi
   __promotion_move_rung_branches__target="$(git rev-parse --verify --quiet "${__promotion_move_rung_branches__tag}^{commit}")" || return 1
 
-  __promotion_move_rung_branches__ladder="$(manifest_get ladder)" || return 1
-  __promotion_move_rung_branches__rung="$(ladder_rung_of_version "$__promotion_move_rung_branches__ladder" "$2")" || return 1
-  __promotion_move_rung_branches__branches="$(ladder_moves "$__promotion_move_rung_branches__ladder" "$__promotion_move_rung_branches__site" "$__promotion_move_rung_branches__rung")" || return 1
+  __promotion_move_rung_branches__ladder="$(manifest_get promotion)" || return 1
+  __promotion_move_rung_branches__rung="$(promotion_rung_of_version "$2")" || return 1
+  __promotion_move_rung_branches__branches="$(promotion_moves "$__promotion_move_rung_branches__ladder" "$__promotion_move_rung_branches__site" "$__promotion_move_rung_branches__rung")" || return 1
 
   if [ "$(@len "$__promotion_move_rung_branches__branches")" -eq 0 ]; then
     log "A ${__promotion_move_rung_branches__rung} tag moves no branch at ${__promotion_move_rung_branches__site}."

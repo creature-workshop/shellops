@@ -33,7 +33,7 @@ __manifest_api_schema_path() {
     latest)          echo '.latest' ;;
     stable)          echo '.stable' ;;
     default_channel) echo '."default-channel" // "dev"' ;;
-    ladder)          echo '.ladder // "default"' ;;
+    promotion)       echo '.promotion // "default"' ;;
     releases)        echo '.releases' ;;
     major_name)      echo '.naming.major' ;;
     minor_name)      echo '.naming.minor' ;;

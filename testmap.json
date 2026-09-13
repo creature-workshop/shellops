@@ -422,7 +422,7 @@
             "unit": [
               "test/promotion.provenance.bats",
               "test/promotion.move.bats",
-              "test/promotion.ladder.bats"
+              "test/promotion.api.bats"
             ]
           }
         },

@@ -127,7 +127,7 @@ stub_moves() {
   : > "$MOVES"
   promotion_move_branch() { printf '%s %s %s\n' "$1" "$2" "$3" >> "$MOVES"; }
   LADDER=default
-  manifest_get() { case "$1" in ladder) echo "$LADDER" ;; esac; }
+  manifest_get() { case "$1" in promotion) echo "$LADDER" ;; esac; }
 }
 
 tag_head() {
@@ -139,8 +139,8 @@ head_sha() {
 }
 
 load_short_ladder() {
-  cp "$TEST_DIR/fixtures/ladder/short.ladder.op.sh" "$BATS_TEST_TMPDIR/"
-  ladder_load_ladders "$BATS_TEST_TMPDIR"
+  cp "$TEST_DIR/fixtures/promotion/short.promotion.op.sh" "$BATS_TEST_TMPDIR/"
+  promotion_load_ladders "$BATS_TEST_TMPDIR"
   LADDER=short
 }
 
@@ -194,14 +194,14 @@ upstream released $(head_sha)"
   assert_equal "$(cat "$MOVES")" "origin preview $(head_sha)"
 }
 
-@test "promotion_move_rung_branches: a version on no rung of the ladder is refused" {
+@test "promotion_move_rung_branches: a version on a rung the ladder does not climb is refused" {
   stub_moves
   load_short_ladder
   tag_head 1.2.0-beta.1
 
   run promotion_move_rung_branches box 1.2.0-beta.1
   assert_failure
-  assert_output --partial "The ladder short has no rung 'beta'; its rungs are dev, rc, stable."
+  assert_output --partial "The short ladder climbs dev, rc and stable, not 'beta'."
   assert_equal "$(cat "$MOVES")" ""
 }
 

@@ -32,11 +32,11 @@ Subcommands:
             left alone.
   move-branches
             Move every branch at <site> that the tag recording <version>
-            earns, per its rung on the ladder manifest.json names (ADR
-            000020); on the default ladder at box, staging at beta and
-            above, preview at rc and above, released at stable, and nothing
-            for a dev or alpha tag. Each move is a move-branch on origin, so
-            the provenance check guards every one.
+            points to on the promotion ladder manifest.json names (ADR
+            000020); on the default ladder at box, staging from beta,
+            preview from rc, released at stable, and nothing for a dev or
+            alpha tag. Each move is a move-branch on origin, so the
+            provenance check guards every one.
 
 Environment:
   RELEASE_BUMP           Bump type ("auto" by default; or major/minor/patch/...).
