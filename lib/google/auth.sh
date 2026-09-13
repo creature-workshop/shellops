@@ -88,12 +88,14 @@ options $2, issued now and good for GOOGLE_AUTH_TOKEN_TTL_SECS.
 DOC
 __google_auth__claims() {
   __google_auth__claims__now="$(date +%s)"
+  @let "$1" __google_auth__claims__ client_email token_uri
   @obj \
-    '.iss' "$(@get "$1" '.client_email')" \
+    '.iss' "$__google_auth__claims__client_email" \
     '.scope' "$(@get "$2" '.scopes')" \
-    '.aud' "$(@get "$1" '.token_uri')" \
+    '.aud' "$__google_auth__claims__token_uri" \
     '.iat' "$__google_auth__claims__now" \
     '.exp' "$((__google_auth__claims__now + GOOGLE_AUTH_TOKEN_TTL_SECS))"
+  @unlet __google_auth__claims__ client_email token_uri
 }
 
 : <<'DOC'
@@ -132,17 +134,19 @@ __google_auth__cached_token() {
   __google_auth__cached_token__file="$(google_token_cache)"
   [ -f "$__google_auth__cached_token__file" ] || return 0
   __google_auth__cached_token__cache="$(cat "$__google_auth__cached_token__file")"
-  if [ "$(@get "$__google_auth__cached_token__cache" '.key_path' '')" != "$(@get "$1" '.key_path' '')" ]; then
+  @let "$__google_auth__cached_token__cache" __google_auth__cached_token__ key_path scopes expires_at access_token
+  @defined "$__google_auth__cached_token__expires_at" || __google_auth__cached_token__expires_at=0
+  if [ "$__google_auth__cached_token__key_path" != "$(@get "$1" '.key_path' '')" ]; then
     return 0
   fi
-  if [ "$(@get "$__google_auth__cached_token__cache" '.scopes' '')" != "$(@get "$1" '.scopes' '')" ]; then
+  if [ "$__google_auth__cached_token__scopes" != "$(@get "$1" '.scopes' '')" ]; then
     return 0
   fi
-  __google_auth__cached_token__expires="$(@get "$__google_auth__cached_token__cache" '.expires_at' '0')"
-  if [ "$((__google_auth__cached_token__expires - GOOGLE_AUTH_REFRESH_MARGIN_SECS))" -le "$(date +%s)" ]; then
+  if [ "$((__google_auth__cached_token__expires_at - GOOGLE_AUTH_REFRESH_MARGIN_SECS))" -le "$(date +%s)" ]; then
     return 0
   fi
-  @get "$__google_auth__cached_token__cache" '.access_token'
+  printf '%s\n' "$__google_auth__cached_token__access_token"
+  @unlet __google_auth__cached_token__ key_path scopes expires_at access_token
 }
 
 : <<'DOC'
@@ -154,13 +158,15 @@ __google_auth__cache_token() {
   __google_auth__cache_token__dir="$(dirname "$__google_auth__cache_token__file")"
   mkdir -p "$__google_auth__cache_token__dir"
   __google_auth__cache_token__now="$(date +%s)"
+  @let "$1" __google_auth__cache_token__ key_path scopes
   __google_auth__cache_token__entry="$(@obj \
     '.access_token' "$2" \
     '.expires_at' "$((__google_auth__cache_token__now + $3))" \
-    '.key_path' "$(@get "$1" '.key_path')" \
-    '.scopes' "$(@get "$1" '.scopes')"
+    '.key_path' "$__google_auth__cache_token__key_path" \
+    '.scopes' "$__google_auth__cache_token__scopes"
   )"
   (umask 077; printf '%s\n' "$__google_auth__cache_token__entry" > "$__google_auth__cache_token__file")
+  @unlet __google_auth__cache_token__ key_path scopes
 }
 
 : <<'DOC'
@@ -169,18 +175,21 @@ token_uri and prints the token response. A refusal fails with Google's
 error_description.
 DOC
 __google_auth__mint() {
-  __google_auth__mint__uri="$(@get "$1" '.token_uri')"
+  @let "$1" __google_auth__mint__ token_uri client_email
   __google_auth__mint__body="grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=$(__google_auth__jwt "$1" "$2")"
   __google_auth__mint__response="$(mktemp)"
-  if ! http_post "$__google_auth__mint__uri" "$__google_auth__mint__body" "$(@obj '.content_type' 'application/x-www-form-urlencoded')" > "$__google_auth__mint__response"; then
+  if ! http_post "$__google_auth__mint__token_uri" "$__google_auth__mint__body" "$(@obj '.content_type' 'application/x-www-form-urlencoded')" > "$__google_auth__mint__response"; then
     __google_auth__mint__body="$(http_last_body)"
     __google_auth__mint__reason="$(@get "$__google_auth__mint__body" '.error_description' '')"
     rm -f "$__google_auth__mint__response"
-    error "google: token request refused for $(@get "$1" '.client_email'): ${__google_auth__mint__reason:-no error_description in the response}"
+    error "google: token request refused for $__google_auth__mint__client_email: ${__google_auth__mint__reason:-no error_description in the response}"
     return 1
   fi
   cat "$__google_auth__mint__response"
   rm -f "$__google_auth__mint__response"
+  __google_auth__mint__status=$?
+  @unlet __google_auth__mint__ token_uri client_email
+  return "$__google_auth__mint__status"
 }
 
 : <<'DOC'
@@ -198,13 +207,15 @@ google_access_token() {
 
   __google_access_token__key="$(__google_auth__key "$1")" || return 1
   __google_access_token__response="$(__google_auth__mint "$__google_access_token__key" "$1")" || return 1
-  __google_access_token__token="$(@get "$__google_access_token__response" '.access_token' '')"
-  if ! @defined "$__google_access_token__token"; then
+  @let "$__google_access_token__response" __google_access_token__ access_token expires_in
+  @defined "$__google_access_token__expires_in" || __google_access_token__expires_in="$GOOGLE_AUTH_TOKEN_TTL_SECS"
+  if ! @defined "$__google_access_token__access_token"; then
     error "google: token response carries no access_token"
     return 1
   fi
-  __google_auth__cache_token "$1" "$__google_access_token__token" "$(@get "$__google_access_token__response" '.expires_in' "$GOOGLE_AUTH_TOKEN_TTL_SECS")"
-  printf '%s\n' "$__google_access_token__token"
+  __google_auth__cache_token "$1" "$__google_access_token__access_token" "$__google_access_token__expires_in"
+  printf '%s\n' "$__google_access_token__access_token"
+  @unlet __google_access_token__ access_token expires_in
 }
 
 : <<'DOC'

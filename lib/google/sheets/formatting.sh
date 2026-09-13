@@ -58,12 +58,12 @@ the path added to its fields: the one step every option takes, so the
 format and the mask never disagree about what is set.
 DOC
 __sheets_formatting__name() {
-  __sheets_formatting__name__format="$(@get "$1" '.format')"
+  @let "$1" __sheets_formatting__name__ format fields
   __sheets_formatting__name__format="$(@set "$__sheets_formatting__name__format" ".$2" "$3")"
   __sheets_formatting__name__path="$(@wrap "userEnteredFormat.$2")"
-  __sheets_formatting__name__fields="$(@get "$1" '.fields')"
   __sheets_formatting__name__fields="$(@push "$__sheets_formatting__name__fields" "$__sheets_formatting__name__path")"
   @obj '.format' "$__sheets_formatting__name__format" '.fields' "$__sheets_formatting__name__fields"
+  @unlet __sheets_formatting__name__ format fields
 }
 
 : <<'DOC'
@@ -71,14 +71,15 @@ Prints cell $1 with the number format $2 names, when it names one: the
 pattern under number_format, of the kind number_type says.
 DOC
 __sheets_formatting__with_number_format() {
-  __sheets_formatting__with_number_format__pattern="$(@get "$2" '.number_format' '')"
-  if ! @defined "$__sheets_formatting__with_number_format__pattern"; then
+  @let "$2" __sheets_formatting__with_number_format__ number_format number_type
+  @defined "$__sheets_formatting__with_number_format__number_type" || __sheets_formatting__with_number_format__number_type=NUMBER
+  if ! @defined "$__sheets_formatting__with_number_format__number_format"; then
     printf '%s\n' "$1"
     return 0
   fi
-  __sheets_formatting__with_number_format__kind="$(@get "$2" '.number_type' NUMBER)"
-  __sheets_formatting__with_number_format__value="$(__sheets_formatting__number_format "$__sheets_formatting__with_number_format__pattern" "$__sheets_formatting__with_number_format__kind")"
+  __sheets_formatting__with_number_format__value="$(__sheets_formatting__number_format "$__sheets_formatting__with_number_format__number_format" "$__sheets_formatting__with_number_format__number_type")"
   __sheets_formatting__name "$1" numberFormat "$__sheets_formatting__with_number_format__value"
+  @unlet __sheets_formatting__with_number_format__ number_format number_type
 }
 
 : <<'DOC'
@@ -149,10 +150,10 @@ __sheets_formatting__with_vertical() {
 Prints cell $1 with its fields joined into the mask a repeatCell takes.
 DOC
 __sheets_formatting__masked() {
-  __sheets_formatting__masked__format="$(@get "$1" '.format')"
-  __sheets_formatting__masked__fields="$(@get "$1" '.fields')"
+  @let "$1" __sheets_formatting__masked__ format fields
   __sheets_formatting__masked__mask="$(@join "$__sheets_formatting__masked__fields" ",")"
   @obj '.format' "$__sheets_formatting__masked__format" '.fields' "$__sheets_formatting__masked__mask"
+  @unlet __sheets_formatting__masked__ format fields
 }
 
 : <<'DOC'
@@ -210,12 +211,15 @@ naming nothing is refused, since it would change nothing.
 DOC
 sheets_format_range() {
   __sheets_format_range__cell="$(__sheets_formatting__cell "$3")"
-  __sheets_format_range__fields="$(@get "$__sheets_format_range__cell" '.fields')"
+  @let "$__sheets_format_range__cell" __sheets_format_range__ fields format
   if ! @defined "$__sheets_format_range__fields"; then
     error "sheets: the format names nothing to set"
     return 1
   fi
-  __sheets_formatting__repeat "$1" "$2" "$(@get "$__sheets_format_range__cell" '.format')" "$__sheets_format_range__fields" "$4"
+  __sheets_formatting__repeat "$1" "$2" "$__sheets_format_range__format" "$__sheets_format_range__fields" "$4"
+  __sheets_format_range__status=$?
+  @unlet __sheets_format_range__ fields format
+  return "$__sheets_format_range__status"
 }
 
 : <<'DOC'

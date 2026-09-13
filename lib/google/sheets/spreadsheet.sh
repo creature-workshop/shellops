@@ -69,10 +69,10 @@ sheets_create() {
   fi
   __sheets_create__opts="$(@set "$3" '.fields' 'id,webViewLink')"
   __sheets_create__file="$(drive_create_native "$1" "$DRIVE_SPREADSHEET_MIME" "$__sheets_create__parent" "$__sheets_create__opts")" || return 1
-  __sheets_create__id="$(@get "$__sheets_create__file" '.id')"
+  @let "$__sheets_create__file" __sheets_create__ id webViewLink
   __sheets_spreadsheet__name_tabs "$__sheets_create__id" "$__sheets_create__tabs" "$3" || return 1
-  __sheets_create__url="$(@get "$__sheets_create__file" '.webViewLink')"
-  @obj '.spreadsheetId' "$__sheets_create__id" '.spreadsheetUrl' "$__sheets_create__url"
+  @obj '.spreadsheetId' "$__sheets_create__id" '.spreadsheetUrl' "$__sheets_create__webViewLink"
+  @unlet __sheets_create__ id webViewLink
 }
 
 : <<'DOC'

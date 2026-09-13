@@ -61,10 +61,12 @@ without the grant saying anyone_on_shared_drive, as the account in
 options $3.
 DOC
 __drive_permissions__refuse_open_link() {
-  if [ "$(@get "$2" '.type' '')" != anyone ]; then
+  @let "$2" __drive_permissions__refuse_open_link__ type anyone_on_shared_drive
+  @defined "$__drive_permissions__refuse_open_link__anyone_on_shared_drive" || __drive_permissions__refuse_open_link__anyone_on_shared_drive=false
+  if [ "$__drive_permissions__refuse_open_link__type" != anyone ]; then
     return 0
   fi
-  if @is_true "$(@get "$2" '.anyone_on_shared_drive' false)"; then
+  if @is_true "$__drive_permissions__refuse_open_link__anyone_on_shared_drive"; then
     return 0
   fi
   __drive_permissions__refuse_open_link__shared="$(__drive_permissions__on_shared_drive "$1" "$3")" || return 1
@@ -72,6 +74,7 @@ __drive_permissions__refuse_open_link() {
     error "drive: $1 is on a shared drive; sharing it with anyone needs anyone_on_shared_drive in the grant"
     return 1
   fi
+  @unlet __drive_permissions__refuse_open_link__ type anyone_on_shared_drive
 }
 
 : <<'DOC'
@@ -92,11 +95,11 @@ Prints the permission Drive reads for grant $1: its type and role, and
 the email or domain it is for.
 DOC
 __drive_permissions__body() {
-  __drive_permissions__body__type="$(@get "$1" '.type')"
-  __drive_permissions__body__role="$(@get "$1" '.role')"
+  @let "$1" __drive_permissions__body__ type role
   __drive_permissions__body__permission="$(@obj '.type' "$__drive_permissions__body__type" '.role' "$__drive_permissions__body__role")"
   __drive_permissions__body__permission="$(__drive_permissions__given "$__drive_permissions__body__permission" "$1" email emailAddress)"
   __drive_permissions__given "$__drive_permissions__body__permission" "$1" domain domain
+  @unlet __drive_permissions__body__ type role
 }
 
 : <<'DOC'
