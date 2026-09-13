@@ -20,7 +20,9 @@ Flags:
 Behavior:
   - Sets 'latest' to the given version.
   - For release versions: sets 'stable' and increments 'releases'.
-  - For prereleases: sets 'stable' to the latest release tag from git.
+  - For prereleases: leaves 'stable' and 'releases' as they are. Only a
+    release moves stable, so the record keeps the last one cut; a tag from
+    an earlier numbering of the repository never reaches it.
 EOF
 )"
 
@@ -35,8 +37,6 @@ main() {
   if is_release_version "$ARG_VERSION"; then
     manifest_set stable "$ARG_VERSION"
     manifest_set releases $(($(manifest_get releases) + 1))
-  else
-    manifest_set stable "$(latest_release_version)"
   fi
 
   log "Synced project manifest to v$(manifest_get latest)"

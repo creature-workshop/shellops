@@ -681,6 +681,7 @@
           "test/profile-cli.bats",
           "test/request-review.bats",
           "test/shellcheck-cli.bats",
+          "test/sync-manifest.bats",
           "test/test-cli.bats"
         ]
       }
