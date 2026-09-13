@@ -1,8 +1,8 @@
 #!/usr/bin/env bats
-# Covers lib/ecosystems/api.sh: the release kind, the ids the manifest
-# declares, the version sync reaching every declared ecosystem's adaptor by
-# id, their version files gathered with the ecosystems sorted by id, and a
-# declared ecosystem with no adaptor refused before any role runs.
+# Covers lib/ecosystems/api.sh: the ecosystem kind, the ids the manifest
+# declares, the version sync reaching every declared ecosystem by id, their
+# version files gathered with the ecosystems sorted by id, and a declared
+# ecosystem that is not registered refused before any role runs.
 # shellcheck disable=SC2317
 
 setup() {
@@ -28,21 +28,21 @@ declare_ecosystems() {
     "$SHELLOPS_DIR/manifest.json" > "$TMPROOT/manifest.json"
 }
 
-# The registered adaptor for the ecosystem $1, its roles replaced by ones
-# that record what they were asked and name a file of their own.
-stub_adaptor() {
+# The registered ecosystem $1, its roles replaced by ones that record what
+# they were asked and name a file of their own.
+stub_ecosystem() {
   eval "$(kinds_fn "$1" sync_version)() { echo \"${1} sync \$1\" >> \"$TMPROOT/calls\"; }"
   eval "$(kinds_fn "$1" version_files)() { @arr \"${1}.lock\" \"${1}.toml\"; }"
 }
 
-@test "ecosystems_names: every release adaptor under lib, cargo among them" {
+@test "ecosystems_names: every ecosystem plugin under lib, cargo among them" {
   run ecosystems_names
   assert_success
-  assert_equal "$(@len "$output")" "$(find "$SHELLOPS_DIR/lib" -name '*.release.op.sh' | wc -l)"
+  assert_equal "$(@len "$output")" "$(find "$SHELLOPS_DIR/lib" -name '*.ecosystem.op.sh' | wc -l)"
   assert_equal "$(@get "$output" '.[0]')" cargo
 }
 
-@test "every release adaptor answers each required role" {
+@test "every ecosystem answers each required role" {
   __missing=""
   for __name in $(@join "$(ecosystems_names)" ' '); do
     for __role in sync_version version_files; do
@@ -69,9 +69,9 @@ stub_adaptor() {
   assert_output "$(@arr)"
 }
 
-@test "ecosystems_sync_version: hands the version to every declared ecosystem's adaptor" {
+@test "ecosystems_sync_version: hands the version to every declared ecosystem" {
   declare_ecosystems '{"cargo": {}}'
-  stub_adaptor cargo
+  stub_ecosystem cargo
 
   run ecosystems_sync_version 1.2.3
   assert_success
@@ -80,7 +80,7 @@ stub_adaptor() {
 
 @test "ecosystems_sync_version: a manifest declaring none writes nothing" {
   declare_ecosystems
-  stub_adaptor cargo
+  stub_ecosystem cargo
 
   run ecosystems_sync_version 1.2.3
   assert_success
@@ -89,7 +89,7 @@ stub_adaptor() {
 
 @test "ecosystems_version_files: every declared ecosystem's files, the ecosystems sorted by id" {
   declare_ecosystems '{"cargo": {}}'
-  stub_adaptor cargo
+  stub_ecosystem cargo
 
   run ecosystems_version_files
   assert_success
@@ -104,18 +104,18 @@ stub_adaptor() {
   assert_output "$(@arr)"
 }
 
-@test "a declared ecosystem with no registered adaptor is refused by id, before any role runs" {
+@test "a declared ecosystem that is not registered is refused, before any role runs" {
   declare_ecosystems '{"cargo": {}}'
-  stub_adaptor cargo
-  # Every adaptor forgotten, as if none had loaded.
+  stub_ecosystem cargo
+  # Every ecosystem forgotten, as if none had loaded.
   __kinds__NAMES="$(@obj)"
 
   run ecosystems_sync_version 1.2.3
   assert_failure
-  assert_output --partial "Unknown kind: release"
+  assert_output --partial "Unknown kind: ecosystem"
 
   run ecosystems_version_files
   assert_failure
-  assert_output --partial "Unknown kind: release"
+  assert_output --partial "Unknown kind: ecosystem"
   [ ! -e "$TMPROOT/calls" ]
 }

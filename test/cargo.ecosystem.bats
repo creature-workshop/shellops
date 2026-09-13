@@ -1,9 +1,9 @@
 #!/usr/bin/env bats
-# Covers the cargo release adaptor, cargo.release.op.sh over release.sh: the
+# Covers the cargo ecosystem, cargo.ecosystem.op.sh over ecosystem.sh: the
 # files its version sync writes for a single crate and for a workspace, and
 # the sync handing the manifest's path and workspace flag to cargo
 # sync-version after provisioning rustup. The roles are reached the way the
-# ecosystems library reaches them, through the release kind.
+# ecosystems library reaches them, through the ecosystem kind.
 # shellcheck disable=SC2317
 
 setup() {
@@ -38,7 +38,7 @@ make_fake_tooling() {
 @test "cargo version_files: a single crate names the lockfile beside it and its Cargo.toml" {
   stub_manifest_crate backend/Cargo.toml false
 
-  run kinds_call release cargo version_files
+  run kinds_call ecosystem cargo version_files
   assert_success
   assert_output "$(@arr backend/Cargo.lock backend/Cargo.toml)"
 }
@@ -52,7 +52,7 @@ make_fake_tooling() {
     @arr "$1" engine/member/Cargo.toml
   }
 
-  run kinds_call release cargo version_files
+  run kinds_call ecosystem cargo version_files
   assert_success
   assert_output "$(@arr engine/Cargo.lock engine/Cargo.toml engine/member/Cargo.toml)"
 }
@@ -61,7 +61,7 @@ make_fake_tooling() {
   stub_manifest_crate engine/Cargo.toml true
   make_fake_tooling
 
-  SHELLOPS_DIR="$FAKE" run kinds_call release cargo sync_version 1.2.3
+  SHELLOPS_DIR="$FAKE" run kinds_call ecosystem cargo sync_version 1.2.3
   assert_success
   assert_equal "$(cat "$FAKE/calls")" "install rustup
 action cargo sync-version --workspace true --cargo-path engine/Cargo.toml 1.2.3"

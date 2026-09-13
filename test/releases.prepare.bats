@@ -367,7 +367,7 @@ EOF
   cd "$WORK"
   stub_forge_reads
   plan_version() { echo "1.2.3"; }
-  # The declared ecosystem's adaptor, reached by id: cargo writes its crate.
+  # The declared ecosystem, reached by id: cargo writes its crate.
   cargo_sync_version() {
     printf 'version = "%s"\n' "$1" > backend/Cargo.toml
     echo "synced" > backend/Cargo.lock

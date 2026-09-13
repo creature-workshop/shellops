@@ -80,7 +80,7 @@
             "unit": [
               "test/cargo.api.bats",
               "test/cargo-fixtures.bats",
-              "test/cargo.release.bats"
+              "test/cargo.ecosystem.bats"
             ]
           }
         },
