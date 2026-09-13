@@ -5,7 +5,8 @@
 Roles: which lane owns a piece of work. A role is a kernelle-soft concept, not
 a Linear or forge one, and this module is the one place its two spellings
 meet: on a Linear issue it is a label under the `role` group, on a code review
-it is a role/* label.
+it is a role/* label. A code review may spell the lane hat/* instead, and the
+two prefixes name the same lane.
 
 Nothing here talks to either service. It reads issues already fetched and
 prints label names, so an action decides when to look and what to do with the
@@ -16,6 +17,7 @@ import "$SHELLOPS_DIR/lib/structs/api.sh"
 
 __roles__GROUP="role"
 __roles__PREFIX="role/"
+__roles__HAT_PREFIX="hat/"
 __roles__UNKNOWN="unknown"
 
 :<<'DOC'
@@ -86,13 +88,14 @@ role_label() {
 }
 
 :<<'DOC'
-Prints the role/* labels among a code review's label names, as a struct array,
-so a caller can take off the ones that no longer apply.
+Prints the lane labels among a code review's label names, the role/* and the
+hat/* ones, as a struct array, so a caller can count them or take off the
+ones that no longer apply.
 
-  role_labels_among '["area/cli","role/ktlo"]'  ->  ["role/ktlo"]
+  role_labels_among '["area/cli","role/ktlo","hat/ktlo"]'  ->  ["role/ktlo","hat/ktlo"]
 
 Usage: role_labels_among "$labels"
 DOC
 role_labels_among() {
-  @filter "$1" "startswith(\"$__roles__PREFIX\")"
+  @filter "$1" "startswith(\"$__roles__PREFIX\") or startswith(\"$__roles__HAT_PREFIX\")"
 }

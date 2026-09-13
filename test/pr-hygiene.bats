@@ -143,16 +143,27 @@ _write_manifest() {
   assert_success
 }
 
-@test "check_role_label: fails when no role/* label is present" {
+@test "check_role_label: passes when exactly one hat/* label is present" {
+  run check_role_label '{"labels": [{"name": "type/fix"}, {"name": "hat/platform"}]}'
+  assert_success
+}
+
+@test "check_role_label: fails when no lane label is present" {
   run check_role_label '{"labels": [{"name": "type/fix"}, {"name": "area/lib"}]}'
   assert_failure
-  assert_output --partial "no role/* label"
+  assert_output --partial "no lane label"
 }
 
 @test "check_role_label: fails when two role/* labels are present" {
   run check_role_label '{"labels": [{"name": "role/platform"}, {"name": "role/ktlo"}]}'
   assert_failure
-  assert_output --partial "more than one role/* label"
+  assert_output --partial "more than one lane label"
+}
+
+@test "check_role_label: a hat/* beside a role/* is two lane labels" {
+  run check_role_label '{"labels": [{"name": "hat/platform"}, {"name": "role/platform"}]}'
+  assert_failure
+  assert_output --partial "more than one lane label (hat/platform, role/platform)"
 }
 
 @test "check_area_new_mapped: skips (passes) when the manifest has no testing block" {

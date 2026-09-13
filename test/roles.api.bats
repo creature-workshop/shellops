@@ -105,8 +105,8 @@ issues_of() {
   assert_output "role/unknown"
 }
 
-@test "role_labels_among: keeps the role/* names and drops the rest" {
-  run role_labels_among "$(@arr 'area/cli' 'role/ktlo' 'type/fix' 'role/unknown')"
+@test "role_labels_among: keeps the role/* and hat/* names and drops the rest" {
+  run role_labels_among "$(@arr 'area/cli' 'role/ktlo' 'type/fix' 'hat/ktlo' 'role/unknown')"
   assert_success
-  assert_equal "$(@compact "$output")" '["role/ktlo","role/unknown"]'
+  assert_equal "$(@compact "$output")" '["role/ktlo","hat/ktlo","role/unknown"]'
 }
