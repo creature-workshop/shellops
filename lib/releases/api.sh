@@ -49,15 +49,18 @@ fetch_review() {
     '.token' "$__fetch_review__token"
   )")"
 
-  __fetch_review__title="$(@get "$__fetch_review__review" '.title')"
+  @let "$__fetch_review__review" __fetch_review__ title labels
   __fetch_review__author="$(@get "$__fetch_review__review" '.user.login')"
-  __fetch_review__labels="$(@pluck "$(@get "$__fetch_review__review" '.labels')" '.name')"
+  __fetch_review__labels="$(@pluck "$__fetch_review__labels" '.name')"
 
   @obj \
     '.review_number' "$__fetch_review__review_number" \
     '.title' "$__fetch_review__title" \
     '.author' "$__fetch_review__author" \
     '.labels' "$__fetch_review__labels"
+  __fetch_review__status=$?
+  @unlet __fetch_review__ title labels
+  return "$__fetch_review__status"
 }
 
 :<<'DOC'
@@ -78,15 +81,16 @@ Usage: group_prs "\$prs_json"
 DOC
 group_prs() {
   __group_prs__config="$(load_release_config)"
-  __group_prs__groups="$(@get "$__group_prs__config" '.groups')"
-  __group_prs__skip_labels="$(@get "$__group_prs__config" '.skip')"
-  __group_prs__default_group="$(@get "$__group_prs__config" '.default_group')"
+  @let "$__group_prs__config" __group_prs__ groups skip default_group
 
   __group_prs__grouped="$(create_empty_groups "$__group_prs__groups" "$__group_prs__default_group")"
   @reduce __releases_api__classify_pr \
     "$1" \
     "$__group_prs__grouped" \
-    "$__group_prs__groups" "$__group_prs__skip_labels" "$__group_prs__default_group"
+    "$__group_prs__groups" "$__group_prs__skip" "$__group_prs__default_group"
+  __group_prs__status=$?
+  @unlet __group_prs__ groups skip default_group
+  return "$__group_prs__status"
 }
 
 __releases_api__classify_pr() {
@@ -104,8 +108,10 @@ __releases_api__classify_pr() {
   fi
 
   __releases_api__classify_pr__match="$(find_matching_group "$__releases_api__classify_pr__pr_labels" "$__releases_api__classify_pr__groups")"
-  __releases_api__classify_pr__matched_header="$(@get "$__releases_api__classify_pr__match" '.header')"
-  __releases_api__classify_pr__matched_labels="$(@get "$__releases_api__classify_pr__match" '.labels')"
+  @let "$__releases_api__classify_pr__match" __releases_api__classify_pr__ header labels
+  __releases_api__classify_pr__matched_header="$__releases_api__classify_pr__header"
+  __releases_api__classify_pr__matched_labels="$__releases_api__classify_pr__labels"
+  @unlet __releases_api__classify_pr__ header labels
 
   if ! @defined "$__releases_api__classify_pr__matched_header"; then
     __releases_api__classify_pr__matched_header="$__releases_api__classify_pr__default_group"
@@ -216,11 +222,9 @@ format_bullet() {
   # shellcheck disable=SC2016
   __format_bullet__label_template='"`\(.)`"'
 
-  __format_bullet__title="$(@get "$__format_bullet__entry" '.title')"
-  __format_bullet__review_number="$(@get "$__format_bullet__entry" '.review_number')"
-  __format_bullet__author="$(@get "$__format_bullet__entry" '.author')"
-  __format_bullet__inline_labels="$(@get "$__format_bullet__entry" '.inline_labels')"
+  @let "$__format_bullet__entry" __format_bullet__ title review_number author inline_labels
 
   __format_bullet__prefix="$(@join "$__format_bullet__inline_labels" " " "$__format_bullet__label_template")"
   echo "${__format_bullet__prefix:+$__format_bullet__prefix }${__format_bullet__title} (#${__format_bullet__review_number}) @${__format_bullet__author}"
+  @unlet __format_bullet__ title review_number author inline_labels
 }

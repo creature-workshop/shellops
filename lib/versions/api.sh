@@ -97,19 +97,23 @@ DOC
 get_release_type() {
   __get_release_type__parsed="$(parse_version "$1")" || __get_release_type__parsed="$(@obj)"
 
-  __get_release_type__pre_type="$(@get "$__get_release_type__parsed" '.pre_type' '')"
+  @let "$__get_release_type__parsed" __get_release_type__ pre_type patch minor
+  @defined "$__get_release_type__patch" || __get_release_type__patch=0
+  @defined "$__get_release_type__minor" || __get_release_type__minor=0
+
   if @defined "$__get_release_type__pre_type"; then
     echo "$__get_release_type__pre_type"
     return
   fi
 
-  if [ "$(@get "$__get_release_type__parsed" '.patch' 0)" -gt 0 ]; then
+  if [ "$__get_release_type__patch" -gt 0 ]; then
     echo "patch"
-  elif [ "$(@get "$__get_release_type__parsed" '.minor' 0)" -gt 0 ]; then
+  elif [ "$__get_release_type__minor" -gt 0 ]; then
     echo "minor"
   else
     echo "major"
   fi
+  @unlet __get_release_type__ pre_type patch minor
 }
 
 : <<'DOC'
@@ -165,22 +169,39 @@ compare_versions() {
   __compare_versions__left="$(parse_version "$1")"
   __compare_versions__right="$(parse_version "$2")"
 
+  # Both sides carry the same three fields under the one prefix a binding
+  # may take, so each side is read out under its own name before the next.
+  @let "$__compare_versions__left" __compare_versions__ major minor patch
+  __compare_versions__left_major="$__compare_versions__major"
+  __compare_versions__left_minor="$__compare_versions__minor"
+  __compare_versions__left_patch="$__compare_versions__patch"
+  @unlet __compare_versions__ major minor patch
+
+  @let "$__compare_versions__right" __compare_versions__ major minor patch
+  __compare_versions__right_major="$__compare_versions__major"
+  __compare_versions__right_minor="$__compare_versions__minor"
+  __compare_versions__right_patch="$__compare_versions__patch"
+  @unlet __compare_versions__ major minor patch
+
   __compare_versions__result="$(__versions_api__compare_components \
-    "$(@get "$__compare_versions__left" '.major')" "$(@get "$__compare_versions__right" '.major')")"
+    "$__compare_versions__left_major" \
+    "$__compare_versions__right_major")"
   if [ "$__compare_versions__result" -ne 0 ]; then
     printf '%s\n' "$__compare_versions__result"
     return
   fi
 
   __compare_versions__result="$(__versions_api__compare_components \
-    "$(@get "$__compare_versions__left" '.minor')" "$(@get "$__compare_versions__right" '.minor')")"
+    "$__compare_versions__left_minor" \
+    "$__compare_versions__right_minor")"
   if [ "$__compare_versions__result" -ne 0 ]; then
     printf '%s\n' "$__compare_versions__result"
     return
   fi
 
   __compare_versions__result="$(__versions_api__compare_components \
-    "$(@get "$__compare_versions__left" '.patch')" "$(@get "$__compare_versions__right" '.patch')")"
+    "$__compare_versions__left_patch" \
+    "$__compare_versions__right_patch")"
   if [ "$__compare_versions__result" -ne 0 ]; then
     printf '%s\n' "$__compare_versions__result"
     return
@@ -220,17 +241,33 @@ __versions_api__compare_prerelease() {
   __versions_api__compare_prerelease__left="$1"
   __versions_api__compare_prerelease__right="$2"
 
+  # Both sides carry the same two fields under the one prefix a binding may
+  # take, so each side is read out under its own name before the next.
+  @let "$__versions_api__compare_prerelease__left" __versions_api__compare_prerelease__ pre_type pre_inc
+  @defined "$__versions_api__compare_prerelease__pre_inc" \
+    || __versions_api__compare_prerelease__pre_inc=0
+  __versions_api__compare_prerelease__left_type="$__versions_api__compare_prerelease__pre_type"
+  __versions_api__compare_prerelease__left_inc="$__versions_api__compare_prerelease__pre_inc"
+  @unlet __versions_api__compare_prerelease__ pre_type pre_inc
+
+  @let "$__versions_api__compare_prerelease__right" __versions_api__compare_prerelease__ pre_type pre_inc
+  @defined "$__versions_api__compare_prerelease__pre_inc" \
+    || __versions_api__compare_prerelease__pre_inc=0
+  __versions_api__compare_prerelease__right_type="$__versions_api__compare_prerelease__pre_type"
+  __versions_api__compare_prerelease__right_inc="$__versions_api__compare_prerelease__pre_inc"
+  @unlet __versions_api__compare_prerelease__ pre_type pre_inc
+
   __versions_api__compare_prerelease__result="$(__versions_api__compare_prerelease_type \
-    "$(@get "$__versions_api__compare_prerelease__left" '.pre_type' '')" \
-    "$(@get "$__versions_api__compare_prerelease__right" '.pre_type' '')")"
+    "$__versions_api__compare_prerelease__left_type" \
+    "$__versions_api__compare_prerelease__right_type")"
   if [ "$__versions_api__compare_prerelease__result" -ne 0 ]; then
     printf '%s\n' "$__versions_api__compare_prerelease__result"
     return
   fi
 
   __versions_api__compare_components \
-    "$(@get "$__versions_api__compare_prerelease__left" '.pre_inc' 0)" \
-    "$(@get "$__versions_api__compare_prerelease__right" '.pre_inc' 0)"
+    "$__versions_api__compare_prerelease__left_inc" \
+    "$__versions_api__compare_prerelease__right_inc"
 }
 
 : <<'DOC'
@@ -487,7 +524,11 @@ get_relevant_baseline_tag() {
     return
   fi
 
-  previous_channel_tag "v$(@get "$__get_relevant_baseline_tag__parsed" '.major').$(@get "$__get_relevant_baseline_tag__parsed" '.minor').$(@get "$__get_relevant_baseline_tag__parsed" '.patch')"
+  @let "$__get_relevant_baseline_tag__parsed" __get_relevant_baseline_tag__ major minor patch
+  previous_channel_tag "v$__get_relevant_baseline_tag__major.$__get_relevant_baseline_tag__minor.$__get_relevant_baseline_tag__patch"
+  __get_relevant_baseline_tag__status=$?
+  @unlet __get_relevant_baseline_tag__ major minor patch
+  return "$__get_relevant_baseline_tag__status"
 }
 
 : <<'DOC'
@@ -584,13 +625,15 @@ __versions_api__same_minor_channel() {
 
 # A final x.0.0: the series a major tag advances.
 __versions_api__same_major_channel() {
-  if [ "$(@get "$1" '.minor')" = "0" ] \
-    && [ "$(@get "$1" '.patch')" = "0" ] \
+  @let "$1" __versions_api__same_major_channel__ minor patch
+  if [ "$__versions_api__same_major_channel__minor" = "0" ] \
+    && [ "$__versions_api__same_major_channel__patch" = "0" ] \
     && @is_true "$(__versions_api__is_final_release "$1")"; then
     @true
   else
     @false
   fi
+  @unlet __versions_api__same_major_channel__ minor patch
 }
 
 : <<'DOC'
