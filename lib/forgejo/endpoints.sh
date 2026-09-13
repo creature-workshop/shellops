@@ -58,16 +58,18 @@ __forgejo_api__render_endpoint() {
 }
 
 __forgejo_api__release_endpoint() {
-  if ! @defined "$(@get "$1" '.owner')"; then
+  @let "$1" __forgejo_api__release_endpoint__ owner repo
+  if ! @defined "$__forgejo_api__release_endpoint__owner"; then
     error "Cannot format release endpoint. No owner is defined: $(@dump "$1" 'del(.token)')"
     return 1
   fi
 
-  if ! @defined "$(@get "$1" '.repo')"; then
+  if ! @defined "$__forgejo_api__release_endpoint__repo"; then
     error "Cannot format release endpoint. No repo is defined: $(@dump "$1" 'del(.token)')"
     return 1
   fi
 
+  @unlet __forgejo_api__release_endpoint__ owner repo
   __forgejo_api__render_endpoint "$__forgejo_api__RELEASE_ENDPOINT" "$1"
 }
 
@@ -76,11 +78,18 @@ __forgejo_api__upload_endpoint() {
 }
 
 __forgejo_api__pull_requests_endpoint() {
-  if ! @defined "$(@get "$1" '.owner' "$(manifest_get org)")" || ! @defined "$(@get "$1" '.repo' "$(manifest_get repo)")"; then
+  @let "$1" __forgejo_api__pull_requests_endpoint__ owner repo
+  @defined "$__forgejo_api__pull_requests_endpoint__owner" \
+    || __forgejo_api__pull_requests_endpoint__owner="$(manifest_get org)"
+  @defined "$__forgejo_api__pull_requests_endpoint__repo" \
+    || __forgejo_api__pull_requests_endpoint__repo="$(manifest_get repo)"
+
+  if ! @defined "$__forgejo_api__pull_requests_endpoint__owner" || ! @defined "$__forgejo_api__pull_requests_endpoint__repo"; then
     error "Cannot create pull requests endpoint. Missing owner or repo: $(@dump "$1" 'del(.token)')"
     return 1
   fi
 
+  @unlet __forgejo_api__pull_requests_endpoint__ owner repo
   __forgejo_api__render_endpoint "$__forgejo_api__PULL_REQUESTS_ENDPOINT" "$1"
 }
 
@@ -103,20 +112,24 @@ __forgejo_api__comments_endpoint() {
 }
 
 __forgejo_api__labels_endpoint() {
-  if ! @defined "$(@get "$1" '.owner')" || ! @defined "$(@get "$1" '.repo')"; then
+  @let "$1" __forgejo_api__labels_endpoint__ owner repo
+  if ! @defined "$__forgejo_api__labels_endpoint__owner" || ! @defined "$__forgejo_api__labels_endpoint__repo"; then
     error "Cannot format labels endpoint. Missing owner or repo: $(@dump "$1" 'del(.token)')"
     return 1
   fi
 
+  @unlet __forgejo_api__labels_endpoint__ owner repo
   __forgejo_api__render_endpoint "$__forgejo_api__LABELS_ENDPOINT" "$1"
 }
 
 __forgejo_api__label_endpoint() {
-  if ! @defined "$(@get "$1" '.owner')" || ! @defined "$(@get "$1" '.repo')" || ! @defined "$(@get "$1" '.label_id')"; then
+  @let "$1" __forgejo_api__label_endpoint__ owner repo label_id
+  if ! @defined "$__forgejo_api__label_endpoint__owner" || ! @defined "$__forgejo_api__label_endpoint__repo" || ! @defined "$__forgejo_api__label_endpoint__label_id"; then
     error "Cannot format label endpoint. Missing owner, repo, or label_id: $(@dump "$1" 'del(.token)')"
     return 1
   fi
 
+  @unlet __forgejo_api__label_endpoint__ owner repo label_id
   __forgejo_api__render_endpoint "$__forgejo_api__LABEL_ENDPOINT" "$1"
 }
 
@@ -130,10 +143,12 @@ __forgejo_api__org_repos_endpoint() {
 }
 
 __forgejo_api__raw_file_endpoint() {
-  if ! @defined "$(@get "$1" '.owner')" || ! @defined "$(@get "$1" '.repo')"; then
+  @let "$1" __forgejo_api__raw_file_endpoint__ owner repo
+  if ! @defined "$__forgejo_api__raw_file_endpoint__owner" || ! @defined "$__forgejo_api__raw_file_endpoint__repo"; then
     error "Cannot format raw file endpoint. Missing owner or repo."
     return 1
   fi
 
+  @unlet __forgejo_api__raw_file_endpoint__ owner repo
   __forgejo_api__render_endpoint "$__forgejo_api__RAW_FILE_ENDPOINT" "$(@set "$1" '.filepath' "$2")"
 }
