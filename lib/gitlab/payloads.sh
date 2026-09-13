@@ -49,8 +49,7 @@ whatever the caller left out so a PUT never blanks a field it was not given.
 Usage: __gitlab_api__merge_request_update_body "$options"
 DOC
 __gitlab_api__merge_request_update_body() {
-  __gitlab_api__merge_request_update_body__title="$(@get "$1" '.title')"
-  __gitlab_api__merge_request_update_body__body="$(@get "$1" '.body')"
+  @let "$1" __gitlab_api__merge_request_update_body__ title body
   __gitlab_api__merge_request_update_body__out="$(@obj)"
 
   if @defined "$__gitlab_api__merge_request_update_body__title"; then
@@ -72,4 +71,5 @@ __gitlab_api__merge_request_update_body() {
   fi
 
   printf '%s\n' "$__gitlab_api__merge_request_update_body__out"
+  @unlet __gitlab_api__merge_request_update_body__ title body
 }

@@ -108,15 +108,11 @@ DOC
     __gitlab_create_release__token="$(__gitlab_api__validate_token "$1")" || return 1
     __gitlab_create_release__project_path="$(__gitlab_api__project_path "$1")" || return 1
 
-    __gitlab_create_release__tag_name="$(@get "$1" '.tag_name')"
+    @let "$1" __gitlab_create_release__ tag_name name body ref
     if ! @defined "$__gitlab_create_release__tag_name"; then
       error "Cannot create release. Missing tag_name."
       return 1
     fi
-
-    __gitlab_create_release__name="$(@get "$1" '.name' '')"
-    __gitlab_create_release__body="$(@get "$1" '.body' '')"
-    __gitlab_create_release__ref="$(@get "$1" '.ref' '')"
 
     __gitlab_create_release__query="$(__gitlab_api__load_graphql 'create-release')" || return 1
     __gitlab_create_release__variables="$(@obj \
@@ -137,6 +133,9 @@ DOC
     # surface that as both the id and tag_name fields.
     __gitlab_create_release__release="$(@get "$__gitlab_create_release__result" '.releaseCreate.release')"
     @set "$__gitlab_create_release__release" '.id' "$__gitlab_create_release__tag_name"
+    __gitlab_create_release__status=$?
+    @unlet __gitlab_create_release__ tag_name name body ref
+    return "$__gitlab_create_release__status"
   }
 
   :<<'DOC'
@@ -152,10 +151,8 @@ Usage: gitlab_upload_artifact "$upload_options"
 DOC
   @upload_artifact() {
     __gitlab_upload_artifact__token="$(__gitlab_api__validate_token "$1")" || return 1
-    __gitlab_upload_artifact__filepath="$(@get "$1" '.filepath')"
-    __gitlab_upload_artifact__filename="$(@get "$1" '.filename')"
-    __gitlab_upload_artifact__tag_name="$(@get "$1" '.tag_name')"
-    __gitlab_upload_artifact__link_type="$(@get "$1" '.link_type' 'other')"
+    @let "$1" __gitlab_upload_artifact__ filepath filename tag_name link_type
+    @defined "$__gitlab_upload_artifact__link_type" || __gitlab_upload_artifact__link_type='other'
 
     if ! @defined "$__gitlab_upload_artifact__filepath" || ! @defined "$__gitlab_upload_artifact__filename"; then
       error "Incomplete file upload information. name: '$__gitlab_upload_artifact__filename', path: '$__gitlab_upload_artifact__filepath'"
@@ -199,6 +196,9 @@ DOC
     __gitlab_api__check_mutation_errors "$__gitlab_upload_artifact__result" 'releaseAssetLinkCreate' || return 1
 
     @get "$__gitlab_upload_artifact__result" '.releaseAssetLinkCreate.link'
+    __gitlab_upload_artifact__status=$?
+    @unlet __gitlab_upload_artifact__ filepath filename tag_name link_type
+    return "$__gitlab_upload_artifact__status"
   }
 
   :<<'DOC'
@@ -250,12 +250,10 @@ DOC
     __gitlab_create_review__token="$(__gitlab_api__validate_token "$1")" || return 1
     __gitlab_create_review__project_path="$(__gitlab_api__project_path "$1")" || return 1
 
-    __gitlab_create_review__title="$(@get "$1" '.title')"
-    __gitlab_create_review__head="$(@get "$1" '.head')"
-    __gitlab_create_review__base="$(@get "$1" '.base' 'main')"
-    __gitlab_create_review__body="$(@get "$1" '.body' '')"
-    __gitlab_create_review__labels="$(@get "$1" '.labels' "$(@arr)")"
-    __gitlab_create_review__assignees="$(@get "$1" '.assignees' "$(@arr)")"
+    @let "$1" __gitlab_create_review__ title head base body labels assignees
+    @defined "$__gitlab_create_review__base" || __gitlab_create_review__base='main'
+    @defined "$__gitlab_create_review__labels" || __gitlab_create_review__labels="$(@arr)"
+    @defined "$__gitlab_create_review__assignees" || __gitlab_create_review__assignees="$(@arr)"
 
     if ! @defined "$__gitlab_create_review__title" || ! @defined "$__gitlab_create_review__head"; then
       error "Cannot create merge request. Missing title or head (source branch)."
@@ -279,6 +277,9 @@ DOC
     __gitlab_api__check_mutation_errors "$__gitlab_create_review__result" 'mergeRequestCreate' || return 1
 
     @get "$__gitlab_create_review__result" '.mergeRequestCreate.mergeRequest'
+    __gitlab_create_review__status=$?
+    @unlet __gitlab_create_review__ title head base body labels assignees
+    return "$__gitlab_create_review__status"
   }
 
   :<<'DOC'

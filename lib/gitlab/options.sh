@@ -18,18 +18,17 @@ correct fallback chain in __gitlab_api__project_path.
 Usage: __gitlab_api__normalize_review_options "$options"
 DOC
 __gitlab_api__normalize_review_options() {
-  __gitlab_api__normalize_review_options__pr_num="$(@get "$1" '.review_number' '')"
-  __gitlab_api__normalize_review_options__issue_num="$(@get "$1" '.issue_number' '')"
+  @let "$1" __gitlab_api__normalize_review_options__ review_number issue_number owner repo
 
-  __gitlab_api__normalize_review_options__chosen="$__gitlab_api__normalize_review_options__pr_num"
-  ! @defined "$__gitlab_api__normalize_review_options__chosen" && __gitlab_api__normalize_review_options__chosen="$__gitlab_api__normalize_review_options__issue_num"
-
-  __gitlab_api__normalize_review_options__owner="$(@get "$1" '.owner' '')"
-  __gitlab_api__normalize_review_options__repo="$(@get "$1" '.repo' '')"
+  __gitlab_api__normalize_review_options__chosen="$__gitlab_api__normalize_review_options__review_number"
+  ! @defined "$__gitlab_api__normalize_review_options__chosen" && __gitlab_api__normalize_review_options__chosen="$__gitlab_api__normalize_review_options__issue_number"
 
   @set "$1" \
     '.review_number'    "$__gitlab_api__normalize_review_options__chosen" \
     '.issue_number' "$__gitlab_api__normalize_review_options__chosen" \
     '.owner'        "$__gitlab_api__normalize_review_options__owner" \
     '.repo'         "$__gitlab_api__normalize_review_options__repo"
+  __gitlab_api__normalize_review_options__status=$?
+  @unlet __gitlab_api__normalize_review_options__ review_number issue_number owner repo
+  return "$__gitlab_api__normalize_review_options__status"
 }
