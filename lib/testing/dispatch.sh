@@ -284,8 +284,9 @@ testing_plan() {
     return 0
   fi
 
-  __testing_plan__dispatch="$(@get "$__testing_plan__config" '.dispatch' "$(@false)")"
-  __testing_plan__suites="$(@get "$__testing_plan__config" '.suites' "$(@obj)")"
+  @let "$__testing_plan__config" __testing_plan__ dispatch suites
+  @defined "$__testing_plan__dispatch" || __testing_plan__dispatch="$(@false)"
+  @defined "$__testing_plan__suites" || __testing_plan__suites="$(@obj)"
 
   if ! testing_validate_suites "$__testing_plan__suites"; then
     error "testing/dispatch: invalid testing.suites config (see schema errors above)."
@@ -383,6 +384,9 @@ testing_plan() {
     "$__testing_plan__suites" \
     "$__testing_plan__names" \
     "$__testing_plan__dispatch"
+  __testing_plan__status=$?
+  @unlet __testing_plan__ dispatch suites
+  return "$__testing_plan__status"
 }
 
 :<<'DOC'
