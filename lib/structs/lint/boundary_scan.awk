@@ -16,6 +16,9 @@
 # true -- a multi-line shape reported at its head. An anchored finding is
 # exempt when the allow marker covers either line, and in scope when either
 # line was added.
+# A detector whose findings only settle later, several at one line, reports
+# them itself through report_finding and returns false: each is anchored to
+# the line it concerns and read for the marker and the filter the same way.
 #
 # Vars: -v fname=<display name> (default FILENAME, so piped input can be
 # labelled); -v added=<csv of line numbers> restricts output to those lines (the
