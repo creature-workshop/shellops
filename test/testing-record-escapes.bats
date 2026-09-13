@@ -48,12 +48,21 @@ run_main_with_stubbed_forge() {
     SHELLOPS_DIR="$SHELLOPS_DIR" \
     TESTING_METRICS_DIR="$TESTING_METRICS_DIR" \
     TEST_TMP="$TEST_TMP" \
+    REVIEW_TARGET="${REVIEW_TARGET:-main}" \
+    TARGET_REPORTS="${TARGET_REPORTS:-}" \
     bash -uo pipefail <<'EOF'
 export PROJ="$SHELLOPS_DIR"
 unset FORGE_REVIEW_IID CI_MERGE_REQUEST_IID
 source "$SHELLOPS_DIR/actions/testing/record-escapes" > /dev/null 2>&1
 forge_list_review_comments() { @arr; }
 forge_sync_managed_comment() { printf 'SYNCED: %s\n' "$4" >&2; printf '7\n'; }
+forge_get_review() { @obj '.base' "$REVIEW_TARGET"; }
+forge_default_branch() { printf 'main\n'; }
+target_reports() {
+  printf 'TARGET REPORTS read for %s\n' "$2" >&2
+  [ -n "$TARGET_REPORTS" ] || return 1
+  printf '%s\n' "$TARGET_REPORTS"
+}
 cd "$TEST_TMP"
 export FORGE_REVIEW_IID=42 FORGE_PR_TOKEN=tok
 main
@@ -160,6 +169,8 @@ unset FORGE_REVIEW_IID CI_MERGE_REQUEST_IID
 source "$SHELLOPS_DIR/actions/testing/record-escapes" > /dev/null 2>&1
 forge_list_review_comments() { @arr; }
 forge_sync_managed_comment() { printf '7\n'; }
+forge_get_review() { @obj '.base' main; }
+forge_default_branch() { printf 'main\n'; }
 linear_list_teams() { printf '%s\n' '[{"id":"team-ops","key":"OPS","name":"Operations"}]'; }
 linear_create_issue() {
   printf 'FILED team=%s\nFILED title=%s\nFILED body=%s\n' "$1" "$2" "$3" >&2
@@ -190,4 +201,66 @@ XML
   assert_output --partial "Selection context: areas lib.structs, reason \`impacted_areas\`, pipeline 9, commit abc."
   assert_output --partial "Filed OPS-999 for the mapping bug."
   refute_output --partial "not found; escape comment posted, no ticket filed"
+}
+
+# The full-suite reports the branch beneath a stacked review left: a
+# directory in the jobs' layout, with the named files failing in the unit
+# suite, or no failures when none are named.
+write_target_reports() {
+  local dir="$TEST_TMP/target/.ops/cache/test-reports"
+  mkdir -p "$dir/unit"
+  {
+    printf '<testsuites>'
+    local file
+    for file in "$@"; do
+      printf '<testsuite name="%s"><testcase classname="%s" name="fails"><failure type="failure">boom</failure></testcase></testsuite>' "$file" "$file"
+    done
+    printf '</testsuites>\n'
+  } > "$dir/unit/report.xml"
+  printf '%s\n' "$dir"
+}
+
+@test "record-escapes: a stacked review's failure already failing on the branch beneath is not its escape" {
+  write_record
+  write_escaping_report
+  REVIEW_TARGET=feat/lower-layer \
+    TARGET_REPORTS="$(write_target_reports test/b.bats)" \
+    run_main_with_stubbed_forge
+  assert_success
+  assert_output --partial "TARGET REPORTS read for feat/lower-layer"
+  assert_output --partial "Review 42 targets 'feat/lower-layer': failures already failing there are that branch's review's, not this one's."
+  assert_output --partial "No would-be escapes."
+  refute_output --partial "Would-be escape"
+}
+
+@test "record-escapes: a stacked review's own failure is still an escape, and the comment says whose it is" {
+  write_record
+  write_escaping_report
+  REVIEW_TARGET=feat/lower-layer \
+    TARGET_REPORTS="$(write_target_reports)" \
+    run_main_with_stubbed_forge
+  assert_success
+  assert_output --partial "SYNCED: ## Would-be escape"
+  assert_output --partial "- \`test/b.bats\`"
+  assert_output --partial "This review targets \`feat/lower-layer\`; failures already failing on that branch are left to its own review"
+  assert_output --partial "Recorded 1 would-be escape(s)"
+}
+
+@test "record-escapes: a stacked review whose branch beneath has no reports carries no verdict" {
+  write_record
+  write_escaping_report
+  REVIEW_TARGET=feat/lower-layer run_main_with_stubbed_forge
+  assert_failure
+  assert_output --partial "SYNCED: ## No escape verdict"
+  assert_output --partial "the branch this review targets, 'feat/lower-layer', has no finished full-suite reports to judge against"
+  refute_output --partial "Would-be escape"
+}
+
+@test "record-escapes: a review targeting the default branch reads no other branch's reports" {
+  write_record
+  write_escaping_report
+  run_main_with_stubbed_forge
+  assert_success
+  refute_output --partial "TARGET REPORTS read"
+  refute_output --partial "This review targets"
 }

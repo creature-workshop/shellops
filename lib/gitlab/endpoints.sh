@@ -14,6 +14,7 @@ __gitlab_api__RELEASE_ASSETS_LINKS_ENDPOINT="/api/v4/projects/:project_id:/relea
 __gitlab_api__UPLOADS_ENDPOINT="/api/v4/projects/:project_id:/uploads"
 __gitlab_api__RAW_FILE_ENDPOINT="/api/v4/projects/:project_id:/repository/files/:filepath:/raw"
 __gitlab_api__COMMIT_ENDPOINT="/api/v4/projects/:project_id:/repository/commits/:sha:"
+__gitlab_api__JOB_ARTIFACTS_ENDPOINT="/api/v4/projects/:project_id:/jobs/:job_id:/artifacts"
 
 :<<'DOC'
 REST URL builder. Substitutes :placeholder: tokens against the values
@@ -25,16 +26,17 @@ __gitlab_api__rest_url() {
   __gitlab_api__rest_url__url="${__gitlab_api__BASE}${2}"
   __gitlab_api__rest_url__url="$(string_replace "$__gitlab_api__rest_url__url" ":project_id:" "$__gitlab_api__rest_url__project_id")"
 
-  @let "$1" __gitlab_api__rest_url__ tag_name release_id label_id filepath_encoded sha
+  @let "$1" __gitlab_api__rest_url__ tag_name release_id label_id filepath_encoded sha job_id
 
   __gitlab_api__rest_url__url="$(string_replace "$__gitlab_api__rest_url__url" ":tag_name:" "$__gitlab_api__rest_url__tag_name")"
   __gitlab_api__rest_url__url="$(string_replace "$__gitlab_api__rest_url__url" ":release_id:" "$__gitlab_api__rest_url__release_id")"
   __gitlab_api__rest_url__url="$(string_replace "$__gitlab_api__rest_url__url" ":label_id:" "$__gitlab_api__rest_url__label_id")"
   __gitlab_api__rest_url__url="$(string_replace "$__gitlab_api__rest_url__url" ":filepath:" "$__gitlab_api__rest_url__filepath_encoded")"
   __gitlab_api__rest_url__url="$(string_replace "$__gitlab_api__rest_url__url" ":sha:" "$__gitlab_api__rest_url__sha")"
+  __gitlab_api__rest_url__url="$(string_replace "$__gitlab_api__rest_url__url" ":job_id:" "$__gitlab_api__rest_url__job_id")"
 
   echo "$__gitlab_api__rest_url__url"
-  @unlet __gitlab_api__rest_url__ tag_name release_id label_id filepath_encoded sha
+  @unlet __gitlab_api__rest_url__ tag_name release_id label_id filepath_encoded sha job_id
 }
 
 :<<'DOC'

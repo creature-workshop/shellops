@@ -287,6 +287,8 @@ forge_request_review()       { __forge_api__dispatch request_review "$@"; }
 forge_reviews_awaiting_author() { __forge_api__dispatch reviews_awaiting_author "$@"; }
 forge_mention()              { __forge_api__dispatch mention "$@"; }
 forge_review_ref()           { __forge_api__dispatch review_ref "$@"; }
+forge_review_for_branch()    { __forge_api__dispatch review_for_branch "$@"; }
+forge_download_job_artifacts() { __forge_api__dispatch download_job_artifacts "$@"; }
 
 :<<'DOC'
 Prints a code review's title and body, one per line.

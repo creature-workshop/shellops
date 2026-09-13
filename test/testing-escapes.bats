@@ -316,3 +316,27 @@ XML
   assert_success
   assert_output '["errors","test/b.bats"]'
 }
+
+@test "own_failures: a failure already failing on the target branch is left out, per suite" {
+  run testing_escapes_own_failures \
+    '{"unit":["test/a.bats","test/b.bats"],"engine":["cli"]}' \
+    '{"unit":["test/a.bats"],"docs":["docs/d.bats"]}'
+  assert_success
+  assert_output '{"unit":["test/b.bats"],"engine":["cli"]}'
+}
+
+@test "own_failures: a target with no failures leaves every failure in place" {
+  run testing_escapes_own_failures '{"unit":["test/a.bats"]}' '{}'
+  assert_success
+  assert_output '{"unit":["test/a.bats"]}'
+}
+
+@test "own_failures: the target's failures then join -- an inherited failure is not an escape, this review's own is" {
+  local record='{"selection":{"mode":"selected"},"suites":[{"suite":"unit","selected":1,"escape_key":"file-path","tests":["test/a.bats"]}]}'
+  local own
+  own="$(testing_escapes_own_failures '{"unit":["test/lower.bats","test/mine.bats"]}' '{"unit":["test/lower.bats"]}')"
+
+  run testing_escapes "$record" "$own"
+  assert_success
+  assert_output '["test/mine.bats"]'
+}
