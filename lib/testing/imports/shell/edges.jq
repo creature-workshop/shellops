@@ -1,9 +1,9 @@
-# The load lines the scanner printed, resolved to the tracked files they name,
-# as [{from, to}] edges, sorted and unique. A target resolves when it is
-# written under a declared root ("$SHELLOPS_DIR/lib/git/api.sh", with or
-# without braces), or is a plain path, taken relative to the project. A
+# The load lines the scanner printed, resolved to the project-relative files
+# they name, as [{from, to}] edges, sorted and unique. A target resolves when
+# it is written under a declared root ("$SHELLOPS_DIR/lib/git/api.sh", with
+# or without braces), or is a plain path, taken relative to the project. A
 # target built from any other variable is invisible to a static read and is
-# dropped, as is one naming no tracked file, and a file's load of itself.
+# dropped, as is a file's load of itself.
 #
 # Input: two documents, one per line:
 #        ["<file>\t<target>", ...]         the scanner's lines
@@ -36,13 +36,10 @@ def resolve($roots; $proj):
     else ltrimstr("./")
     end;
 
-input as $files
-| ($files | map({ (.): true }) | add // {}) as $tracked
-| [ .[]
-    | split("\t") as [$from, $target]
-    | ($target | resolve($roots; $proj)) as $to
-    | select($to != null and $to != $from)
-    | select($tracked[$to] // false)
-    | { from: $from, to: $to }
-  ]
+[ .[]
+  | split("\t") as [$from, $target]
+  | ($target | resolve($roots; $proj)) as $to
+  | select($to != null and $to != $from)
+  | { from: $from, to: $to }
+]
 | unique

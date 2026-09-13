@@ -378,8 +378,9 @@ Loads one import provider: an @imports.<id>() function whose inner
 dispatcher, so no __dispatch entry is made. A missing required role fails the
 load and says which.
 
-Roles: loaders is required; language and roots are optional.
-lib/testing/imports/registry.sh says what each means.
+Roles: edges, language, and the shell family's loaders and roots. Which are
+required depends on whether the plugin names a language, so the registry
+checks that; lib/testing/imports/registry.sh says what each means.
 
 args:
   $1  The provider id (e.g. shell)
@@ -390,12 +391,8 @@ interpreter_load_imports() {
 
   __shellops_interpreter__load_contract \
     "imports:$1" "imports:$1" "$2" \
-    "loaders language roots" \
+    "edges language loaders roots" \
     __shellops_interpreter__bind_imports
-
-  __shellops_interpreter__require_roles \
-    "interpreter_load_imports: provider $1" \
-    "$1" "loaders"
 }
 
 :<<'DOC'
@@ -403,8 +400,8 @@ Binder for import-provider roles: re-homes @<role> to the flat <id>_<role>
 name (no dispatch entry). Reads the id staged by interpreter_load_imports.
 
 args:
-  $1  The inner contract function (e.g. @loaders)
-  $2  The role name (e.g. loaders)
+  $1  The inner contract function (e.g. @edges)
+  $2  The role name (e.g. edges)
 DOC
 __shellops_interpreter__bind_imports() {
   __shellops_interpreter__rehome_fn "$1" "${__shellops_interpreter__load_imports__id}_${2//-/_}"

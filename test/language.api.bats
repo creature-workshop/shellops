@@ -32,6 +32,20 @@ fixture() {
   assert_output "jq"
 }
 
+@test "language_of_path: rust by suffix, cargo by the manifest's name" {
+  run language_of_path engine/cache/src/lib.rs
+  assert_output "rust"
+
+  run language_of_path engine/cache/Cargo.toml
+  assert_output "cargo"
+
+  run language_of_path Cargo.toml
+  assert_output "cargo"
+
+  run language_of_path engine/cache/Cargo.lock
+  assert_output ""
+}
+
 @test "language_of_path: shell by shebang on an extensionless file, sh or bash" {
   __bash="$(fixture cli/publish <<'FIX'
 #!/usr/bin/env bash

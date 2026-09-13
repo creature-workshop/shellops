@@ -99,6 +99,17 @@ FIX
   assert_output "$(printf 'shell\tcode\t%s' "$__proj/test/x.bats")"
 }
 
+@test "lint_classify: nothing for a file in a language no check reads" {
+  __manifest="$(fixture crate/Cargo.toml <<'FIX'
+[package]
+name = "crate"
+FIX
+)"
+
+  run lint_classify "$__manifest" test
+  assert_output ""
+}
+
 @test "lint_classify: nothing for a file that is not a source" {
   __f="$(fixture notes.md <<'FIX'
 plain prose

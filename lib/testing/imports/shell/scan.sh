@@ -1,9 +1,12 @@
 #!/bin/sh
 
-import "$SHELLOPS_DIR/lib/args/api.sh"
+import \
+  "$SHELLOPS_DIR/lib/args/api.sh" \
+  "$SHELLOPS_DIR/lib/structs/api.sh"
 
 : <<'DOC'
-Reading the files a shell file loads, as the shell reads them.
+Reading the files a shell file loads, as the shell reads them: the reader the
+shell-family providers answer @edges through.
 
 One awk pass over every file of a language answers for all of them: the
 shared shell lexer (lib/git/shell_lex.awk) splits each command into words, so
@@ -11,10 +14,33 @@ a loading word inside quotes or a heredoc body never counts; continuations.awk
 first joins a backslash-continued command into the one line the shell runs;
 prefilter.awk spares the lexer every line that can neither open a heredoc nor
 load a file; and targets.awk prints the arguments of every command whose word
-loads a file.
+loads a file. edges.jq then resolves each target to the project-relative
+file it names.
 DOC
 
-__imports_scan__DIR="$SHELLOPS_DIR/lib/testing/imports"
+__imports_scan__DIR="$SHELLOPS_DIR/lib/testing/imports/shell"
+__imports_scan__EDGES="$__imports_scan__DIR/edges.jq"
+
+: <<'DOC'
+Prints the loads among <files> (one per line, $PROJ-relative) as a struct
+array of {from, to} edges, project-relative and unique, for a shell-family
+provider whose loading words are <loaders> (a struct array) and whose roots
+are <roots> (a struct object of variable name -> directory). A target no
+static read can name is left out.
+
+  imports_shell_edges '[".", "import"]' '{"SHELLOPS_DIR": "/repo"}' 'lib/git/api.sh'
+  ->  [{"from": "lib/git/api.sh", "to": "lib/structs/api.sh"}, ...]
+
+Usage: imports_shell_edges <loaders> <roots> <files>
+DOC
+imports_shell_edges() {
+  __imports_shell_edges__targets="$(imports_scan_targets "$PROJ" "$1" "$3")" || return 1
+  __imports_shell_edges__lines="$(@split "$__imports_shell_edges__targets")" || return 1
+
+  @jq "$__imports_scan__EDGES" "$__imports_shell_edges__lines" \
+    --argjson roots "$2" \
+    --arg proj "$PROJ"
+}
 
 : <<'DOC'
 Prints the loads the files under <root> make, one per line as

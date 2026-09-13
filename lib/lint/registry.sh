@@ -38,6 +38,18 @@ __lint_registry__SCOPES="code tests"
 __lint_registry__NAMES="${__lint_registry__NAMES:-$(@arr)}"
 
 : <<'DOC'
+Prints true when <language> is one a check may read (shell, awk or jq), false
+otherwise. The classifier names more languages than the linter reads, so the
+listing asks here before it lists a file.
+DOC
+lint_registry_knows_language() {
+  case " $__lint_registry__LANGUAGES " in
+    *" $1 "*) @true ;;
+    *) @false ;;
+  esac
+}
+
+: <<'DOC'
 Prints the function prefix a check's roles live under: its name with dashes
 turned to underscores.
 

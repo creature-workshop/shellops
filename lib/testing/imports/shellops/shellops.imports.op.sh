@@ -2,6 +2,7 @@
 
 import \
   "$SHELLOPS_DIR/lib/structs/api.sh" \
+  "$SHELLOPS_DIR/lib/testing/imports/shell/scan.sh" \
   "$SHELLOPS_DIR/lib/testing/imports/shell/shell.imports.op.sh"
 
 :<<'DOC'
@@ -38,5 +39,13 @@ then name files no area covers, and the scorecard drops them.
 DOC
   @roots() {
     @obj '.SHELLOPS_DIR' "$SHELLOPS_DIR"
+  }
+
+  :<<'DOC'
+The loads among the given shell files, read by the shell scanner with the
+dialect's words and root.
+DOC
+  @edges() {
+    imports_shell_edges "$(shellops_loaders)" "$(shellops_roots)" "$1"
   }
 }
