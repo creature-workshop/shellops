@@ -181,7 +181,7 @@
               "test/plan-version.bats",
               "test/linear-sync-refs.bats",
               "test/linear.mentions.bats",
-              "test/agents-sync-role.bats",
+              "test/agents-sync-hat.bats",
               "test/linear-close-mentioned-issues.bats",
               "test/deployment-preview.bats",
               "test/profile-report.bats",
@@ -331,17 +331,17 @@
               "test/linear.api.bats",
               "test/linear-sync-refs.bats",
               "test/linear-close-mentioned-issues.bats",
-              "test/agents-sync-role.bats"
+              "test/agents-sync-hat.bats"
             ]
           }
         },
-        "roles": {
-          "source": "lib/roles",
+        "hats": {
+          "source": "lib/hats",
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/roles.api.bats",
-              "test/agents-sync-role.bats"
+              "test/hats.api.bats",
+              "test/agents-sync-hat.bats"
             ]
           }
         },
@@ -731,7 +731,7 @@
           "test/release-move-branches.bats",
           "test/triage.bats",
           "test/linear-sync-refs.bats",
-          "test/agents-sync-role.bats",
+          "test/agents-sync-hat.bats",
           "test/linear-close-mentioned-issues.bats",
           "test/testing-record-escapes.bats",
           "test/govern-suggest-version.bats",

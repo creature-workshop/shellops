@@ -138,30 +138,30 @@ _write_manifest() {
   assert_output --partial "no area/* label"
 }
 
-@test "check_role_label: passes when exactly one role/* label is present" {
-  run check_role_label '{"labels": [{"name": "type/fix"}, {"name": "role/platform"}]}'
+@test "check_hat_label: passes when exactly one role/* label is present" {
+  run check_hat_label '{"labels": [{"name": "type/fix"}, {"name": "role/platform"}]}'
   assert_success
 }
 
-@test "check_role_label: passes when exactly one hat/* label is present" {
-  run check_role_label '{"labels": [{"name": "type/fix"}, {"name": "hat/platform"}]}'
+@test "check_hat_label: passes when exactly one hat/* label is present" {
+  run check_hat_label '{"labels": [{"name": "type/fix"}, {"name": "hat/platform"}]}'
   assert_success
 }
 
-@test "check_role_label: fails when no lane label is present" {
-  run check_role_label '{"labels": [{"name": "type/fix"}, {"name": "area/lib"}]}'
+@test "check_hat_label: fails when no lane label is present" {
+  run check_hat_label '{"labels": [{"name": "type/fix"}, {"name": "area/lib"}]}'
   assert_failure
   assert_output --partial "no lane label"
 }
 
-@test "check_role_label: fails when two role/* labels are present" {
-  run check_role_label '{"labels": [{"name": "role/platform"}, {"name": "role/ktlo"}]}'
+@test "check_hat_label: fails when two role/* labels are present" {
+  run check_hat_label '{"labels": [{"name": "role/platform"}, {"name": "role/ktlo"}]}'
   assert_failure
   assert_output --partial "more than one lane label"
 }
 
-@test "check_role_label: a hat/* beside a role/* is two lane labels" {
-  run check_role_label '{"labels": [{"name": "hat/platform"}, {"name": "role/platform"}]}'
+@test "check_hat_label: a hat/* beside a role/* is two lane labels" {
+  run check_hat_label '{"labels": [{"name": "hat/platform"}, {"name": "role/platform"}]}'
   assert_failure
   assert_output --partial "more than one lane label (hat/platform, role/platform)"
 }

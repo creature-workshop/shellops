@@ -63,6 +63,21 @@
       "new": "Changes in review that don't yet fit an existing repo area"
     }
   },
+  "hat": {
+    "color": "#7744aa",
+    "items": {
+      "recordkeeper": "Planning, cycles and the archive",
+      "bizdev": "The conversation with a named prospect or client",
+      "delivery": "Client engagement work after a signature",
+      "marketing": "What a stranger reads unasked",
+      "platform": "The substrate: shellops, creatures, CI, the release chain",
+      "product": "The products: releases, roadmaps, docs",
+      "ktlo": "Bugs, debt, CI and dependency breakage",
+      "research": "Research lanes: an open question scoped before it is run, reviewed in Notion",
+      "shepherd": "Approved merge requests, from approval until they land",
+      "unknown": "No Linear issue named, or its hat is unset or disputed"
+    }
+  },
   "role": {
     "color": "#7744aa",
     "items": {
