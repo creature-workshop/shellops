@@ -541,7 +541,7 @@ FIX
 
   run structs_lint_let_pairs "$(@obj)" "$__f"
   assert_failure
-  assert_output --partial 'let_prefix.sh:2:  @let "$1" __hygiene__ title -- the prefix of read_title is __read_title__'
+  assert_output --partial 'let_prefix.sh:2:  @let "$1" __hygiene__ title -- the prefix of read_title begins __read_title__'
 }
 
 @test "let pairing: accepts an exact pair, whatever order the keys are released in" {
@@ -583,6 +583,56 @@ FIX
 }
 
 @let "$1" __top__ a
+FIX
+)"
+
+  run structs_lint_let_pairs "$(@obj)" "$__f"
+  assert_success
+  assert_output ""
+}
+
+@test "let pairing: a plugin's role binds under the name the interpreter re-homes it to" {
+  __f="$(fixture upload.forge.op.sh <<'FIX'
+@forge.gitlab() {
+  @upload_artifact() {
+    @let "$1" __gitlab_upload_artifact__ name url
+    @unlet __gitlab_upload_artifact__ name url
+  }
+}
+FIX
+)"
+
+  run structs_lint_let_pairs "$(@obj)" "$__f"
+  assert_success
+  assert_output ""
+}
+
+@test "let pairing: a plugin's role is held to its re-homed prefix, not the bare role name" {
+  __f="$(fixture bare.forge.op.sh <<'FIX'
+@forge.gitlab() {
+  @upload_artifact() {
+    @let "$1" __upload_artifact__ name
+    @unlet __upload_artifact__ name
+  }
+}
+FIX
+)"
+
+  run structs_lint_let_pairs "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial "the prefix of gitlab_upload_artifact begins __gitlab_upload_artifact__"
+}
+
+@test "let pairing: one function binds two structs under suffixed prefixes" {
+  __f="$(fixture compare.sh <<'FIX'
+compare_versions() {
+  @let "$1" __compare_versions__left_ major minor
+  @let "$2" __compare_versions__right_ major minor
+  printf '%s %s
+' "$__compare_versions__left_major" "$__compare_versions__right_major"
+  @unlet __compare_versions__left_ major minor
+  @unlet __compare_versions__right_ major minor
+}
 FIX
 )"
 

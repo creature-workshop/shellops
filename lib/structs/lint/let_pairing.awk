@@ -1,8 +1,9 @@
 # Detector for the structs-lint scanners (loaded via `awk -f` alongside
 # scan.awk / boundary_scan.awk). Inside one function body every @let needs an
 # @unlet before the closing brace naming the same prefix and the same keys,
-# every @unlet needs the @let it releases, and the prefix is the function's
-# own local prefix. A @let outside any function is not read, and neither is
+# every @unlet needs the @let it releases, and the prefix begins with the
+# function's own local prefix. A plugin's inner @<role> is known by the name
+# the interpreter re-homes it to, <plugin>_<role>. A @let outside any function is not read, and neither is
 # an early return.
 #
 # Findings settle when a function closes, so the detector reports them itself
@@ -31,9 +32,10 @@ function forget_functions() {
 }
 
 # Pushes the function LINE defines, with no @let or @unlet read yet.
-function enter_function(line) {
+function enter_function(line, __enclosing) {
+  __enclosing = (depth > 0 ? function_name[depth] : "")
   depth++
-  function_name[depth] = defined_name(line)
+  function_name[depth] = known_name(defined_name(line), __enclosing)
   function_indent[depth] = indentation(line)
   let_count[depth] = 0
   unlet_count[depth] = 0
@@ -43,8 +45,26 @@ function enter_function(line) {
 function defined_name(line, __definition) {
   __definition = line
   sub(/^[[:space:]]*(function[[:space:]]+)?/, "", __definition)
-  match(__definition, /[A-Za-z_@][A-Za-z0-9_@]*/)
+  match(__definition, /[A-Za-z_@][A-Za-z0-9_@.-]*/)
   return substr(__definition, 1, RLENGTH)
+}
+
+# The name a function is known by once loaded. A plugin's inner @<role> is
+# re-homed by the interpreter to <plugin>_<role>, so that is the name its
+# locals carry; every other function is known by its own.
+#
+#     known_name("@upload_artifact", "@forge.gitlab") -> gitlab_upload_artifact
+function known_name(name, enclosing) {
+  if (enclosing !~ /^@[A-Za-z0-9_]+\./ || name !~ /^@/) {
+    return name
+  }
+  return plugin_name(enclosing) "_" substr(name, 2)
+}
+
+# The plugin half of an outer @<kind>.<name> definition.
+function plugin_name(enclosing) {
+  sub(/^@[A-Za-z0-9_]+\./, "", enclosing)
+  return enclosing
 }
 
 # True when the definition on LINE also closes its body: `f() { :; }`.
@@ -102,15 +122,23 @@ function remember_let(line, __arguments, __prefix) {
   let_text[depth, let_count[depth]] = $0
   let_prefix[depth, let_count[depth]] = __prefix
   let_keys[depth, let_count[depth]] = words_after_first(__arguments)
-  if (__prefix != local_prefix(function_name[depth])) {
+  if (!prefix_belongs_to(__prefix, function_name[depth])) {
     report_foreign_prefix(__prefix)
   }
+}
+
+# True when PREFIX is one the function NAME may bind under: its own local
+# prefix, or that prefix carrying a suffix, which is how one function tells
+# the bindings of two structs apart.
+function prefix_belongs_to(prefix, name, __own) {
+  __own = local_prefix(name)
+  return substr(prefix, 1, length(__own)) == __own
 }
 
 # Reports the @let just read: it binds under PREFIX where the innermost
 # function's own prefix belongs.
 function report_foreign_prefix(prefix) {
-  report_finding(FNR, $0 " -- the prefix of " function_name[depth] " is " local_prefix(function_name[depth]))
+  report_finding(FNR, $0 " -- the prefix of " function_name[depth] " begins " local_prefix(function_name[depth]))
 }
 
 # Records the @unlet on LINE, not yet paired with any @let.
