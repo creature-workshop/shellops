@@ -2,8 +2,8 @@
 
 :<<'DOC'
 A three-rung ladder the tests load from a copied-in path: dev straight to rc,
-then stable, with preview naming rc and released naming stable at one site,
-box.
+then stable, with preview showing rc and up and released showing stable, at
+one site, box.
 DOC
 @ladder.short() {
   @summary() {

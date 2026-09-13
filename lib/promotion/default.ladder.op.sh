@@ -2,7 +2,7 @@
 
 :<<'DOC'
 The default ladder: dev, alpha, beta, rc and stable, and the branches of ADR
-000020 with the rung each names, at its three sites, box, staging and public,
+000020 with the lowest rung each shows, at its three sites, box, staging and public,
 the forge sets shellops itself promotes across. See lib/promotion/ladder.sh for what the roles mean.
 DOC
 @ladder.default() {
@@ -28,8 +28,8 @@ DOC
 }
 
 : <<'DOC'
-The box's branches and the rung each names: staging from beta, preview from
-rc, released at stable.
+The box's branches and the lowest rung each shows: staging from beta,
+preview from rc, released at stable.
 DOC
 __ladder_default__box() {
   @obj \
@@ -39,15 +39,15 @@ __ladder_default__box() {
 }
 
 : <<'DOC'
-The staging duo's one branch and the rung it names: main from beta.
+The staging duo's one branch and the lowest rung it shows: main from beta.
 DOC
 __ladder_default__staging() {
   @obj '.main' beta
 }
 
 : <<'DOC'
-The public duo's branches and the rung each names: preview from rc, main
-at stable.
+The public duo's branches and the lowest rung each shows: preview from rc,
+main at stable.
 DOC
 __ladder_default__public() {
   @obj \

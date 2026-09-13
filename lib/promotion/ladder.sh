@@ -19,10 +19,13 @@ these roles:
                             prints.
   @rungs                    The rungs, lowest first, as a struct array. The
                             last is what a clean version sits on.
-  @branches <site>          The branches at <site> and the rung each one
-                            names (ADR 000020), as a struct object keyed
-                            by branch in the order they move; the empty
-                            object when the site has none. The sites are
+  @branches <site>          What a reader at <site> is shown: the branches
+                            there and, for each, the lowest rung it shows.
+                            A branch mapped to rc is moved to every rc and
+                            stable tag as it lands and never to a lower one
+                            (ADR 000020: a branch names a rung). A struct
+                            object keyed by branch, in the order they move;
+                            empty when the site shows none. The sites are
                             the ladder's own names.
 
 Importing this module loads every ladder under lib/.
@@ -71,8 +74,9 @@ ladder_rungs() {
 }
 
 : <<'DOC'
-Prints the branches at <site> on the ladder <name> and the rung each one
-names, as a struct object keyed by branch in the order they move. Fails when
+Prints the branches a reader at <site> is shown on the ladder <name> and,
+for each, the lowest rung it shows, as a struct object keyed by branch in
+the order they move. Fails when
 the ladder does not know the site.
 
   ladder_branches default box  ->  {"staging": "beta", "preview": "rc", "released": "stable"}
