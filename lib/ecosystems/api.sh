@@ -1,25 +1,59 @@
 #!/bin/sh
 
 import \
-  "$SHELLOPS_DIR/lib/cargo/release.sh" \
+  "$SHELLOPS_DIR/lib/kinds/api.sh" \
   "$SHELLOPS_DIR/lib/manifest/api.sh"
 
 : <<'DOC'
 The ecosystems a repository is written in, as the manifest declares them once
-under `ecosystems` (ADR 000006), and the release roles each answers (ADR
+under `ecosystems` (ADR 000006), and what each does for a release (ADR
 000008). A release names no language: it asks every declared ecosystem to
 write the version into its own files and to say which files that was.
 
-An ecosystem <id> answers a role through the function <id>_release_<role>,
-defined in the ecosystem's own module, which this library imports:
+An ecosystem's release adaptor is a plugin of kind release (lib/kinds/api.sh
+says how a kind loads), a file named <id>.release.op.sh in the ecosystem's
+own module defining @release.<id>() with these roles:
 
-  <id>_release_sync_version <version>   write the version into the ecosystem's
-                                        files, refreshing any lockfile
-  <id>_release_version_files            the files that sync writes, as an array
+  @summary                  The ecosystem in one line.
+  @sync_version <version>   Writes the version into the ecosystem's files,
+                            refreshing any lockfile and provisioning its own
+                            toolchain.
+  @version_files            The files that sync writes, as a struct array, so
+                            a release commit names exactly them.
 
-A manifest declaring an id that answers either role with no function is
-refused before anything is written or read.
+ADR 000008 also names @schema, @defaults and @version; nothing calls them
+yet, and an adaptor may leave them out until something does.
+
+A manifest declaring an id no adaptor is registered under is refused before
+anything is written or read. Importing this module loads every adaptor under
+lib/.
 DOC
+
+__ecosystems__ROLES="summary schema defaults version sync_version version_files"
+__ecosystems__REQUIRED="sync_version version_files"
+
+: <<'DOC'
+Loads and registers the adaptor <id>, whose plugin file has been imported.
+See kinds_load.
+DOC
+ecosystems_load() {
+  kinds_load release "$1" "$__ecosystems__ROLES" "$__ecosystems__REQUIRED"
+}
+
+: <<'DOC'
+Finds and loads every adaptor under <root>. See kinds_scan.
+DOC
+ecosystems_load_adaptors() {
+  kinds_scan release "$1" "$__ecosystems__ROLES" "$__ecosystems__REQUIRED"
+}
+
+: <<'DOC'
+Prints the ids of every registered adaptor, as a struct array, in load
+order.
+DOC
+ecosystems_names() {
+  kinds_names release
+}
 
 : <<'DOC'
 Prints the ids the manifest declares, as a struct array sorted by id; empty
@@ -32,8 +66,8 @@ ecosystems_declared() {
 }
 
 : <<'DOC'
-Writes version $1 into every declared ecosystem's files. Non-zero when an
-ecosystem has no adaptor or its sync fails.
+Writes version $1 into every declared ecosystem's files. Non-zero when a
+declared ecosystem has no adaptor or its sync fails.
 DOC
 ecosystems_sync_version() {
   __ecosystems__require_adaptors || return 1
@@ -44,12 +78,13 @@ ecosystems_sync_version() {
 @foreach callback: writes version $2 through the wrapped ecosystem $1.
 DOC
 __ecosystems__sync_one() {
-  __ecosystems__call "$(@unwrap "$1")" sync_version "$2"
+  kinds_call release "$(@unwrap "$1")" sync_version "$2"
 }
 
 : <<'DOC'
 Prints the files every declared ecosystem's sync writes, as one array, the
-ecosystems sorted by id; empty for a manifest declaring none.
+ecosystems sorted by id; empty for a manifest declaring none. Non-zero when a
+declared ecosystem has no adaptor.
 
   ecosystems_version_files  ->  ["engine/Cargo.lock", "/p/engine/Cargo.toml"]
 DOC
@@ -63,59 +98,24 @@ ecosystems_version_files() {
 accumulator $1.
 DOC
 __ecosystems__append_files() {
-  @concat "$1" "$(__ecosystems__call "$(@unwrap "$2")" version_files)"
+  @concat "$1" "$(kinds_call release "$(@unwrap "$2")" version_files)"
 }
 
 : <<'DOC'
-Succeeds quietly when every declared ecosystem answers both roles; otherwise
-names the first function missing and returns 1, before any role runs.
+Succeeds quietly when every declared ecosystem has a registered adaptor;
+otherwise names the first that has none, and the adaptors there are, and
+returns 1 before any role runs.
 DOC
 __ecosystems__require_adaptors() {
   @foreach __ecosystems__require_one "$(ecosystems_declared)"
 }
 
 : <<'DOC'
-@foreach callback: fails, naming the function, when the wrapped ecosystem $1
-answers a role with no function.
+@foreach callback: fails when the wrapped ecosystem $1 has no registered
+adaptor. See kinds_require_known.
 DOC
 __ecosystems__require_one() {
-  __ecosystems__require_one__id="$(@unwrap "$1")"
-  __ecosystems__assert_answers "$__ecosystems__require_one__id" sync_version || return 1
-  __ecosystems__assert_answers "$__ecosystems__require_one__id" version_files || return 1
+  kinds_require_known release "$(@unwrap "$1")"
 }
 
-: <<'DOC'
-Fails, naming the function it looked for, when the ecosystem <id> answers
-<role> with no function.
-DOC
-__ecosystems__assert_answers() {
-  __ecosystems__assert_answers__fn="$(__ecosystems__fn "$1" "$2")"
-  if command -v "$__ecosystems__assert_answers__fn" >/dev/null 2>&1; then
-    return 0
-  fi
-
-  error "No release adaptor for the ecosystem the manifest declares: ${__ecosystems__assert_answers__fn} is not defined."
-  return 1
-}
-
-: <<'DOC'
-Prints the name of the function that is <role> for the ecosystem <id>.
-
-  __ecosystems__fn cargo sync_version  ->  cargo_release_sync_version
-DOC
-__ecosystems__fn() {
-  printf '%s_release_%s\n' "$1" "$2"
-}
-
-: <<'DOC'
-Calls the role <role> of the ecosystem <id> with the arguments after them,
-returning what it returns. The caller has checked the ecosystem answers it.
-
-Usage: __ecosystems__call <id> <role> [args...]
-DOC
-__ecosystems__call() {
-  __ecosystems__call__fn="$(__ecosystems__fn "$1" "$2")"
-  shift 2
-
-  "$__ecosystems__call__fn" "$@"
-}
+ecosystems_load_adaptors "$SHELLOPS_DIR/lib"

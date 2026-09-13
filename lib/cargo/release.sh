@@ -6,24 +6,23 @@ import \
   "$SHELLOPS_DIR/lib/rust/api.sh"
 
 : <<'DOC'
-Cargo's release roles (ADR 000008): what a release writes into the crate the
-manifest declares under ecosystems.cargo, and which files that writes. The
-ecosystems library calls these by id when the manifest declares cargo; nothing
-else does.
+What cargo's release adaptor does (cargo.release.op.sh beside this file): a
+release writes the version into the crate the manifest declares under
+ecosystems.cargo, and names the files that writes.
 DOC
 
 : <<'DOC'
 Writes version $1 into the declared crate and refreshes its lockfile,
 provisioning the toolchain first.
 DOC
-cargo_release_sync_version() {
-  __cargo_release_sync_version__path="$(manifest_get cargo_path)"
-  __cargo_release_sync_version__workspace="$(manifest_get cargo_workspace)"
+__cargo_release__sync_version() {
+  __cargo_release__sync_version__path="$(manifest_get cargo_path)"
+  __cargo_release__sync_version__workspace="$(manifest_get cargo_workspace)"
 
   "$SHELLOPS_DIR/cli/install" rustup
   "$SHELLOPS_DIR/action" cargo sync-version \
-    --workspace "$__cargo_release_sync_version__workspace" \
-    --cargo-path "$__cargo_release_sync_version__path" \
+    --workspace "$__cargo_release__sync_version__workspace" \
+    --cargo-path "$__cargo_release__sync_version__path" \
     "$1"
 }
 
@@ -31,14 +30,14 @@ cargo_release_sync_version() {
 Prints the files the version sync writes, as an array of paths: the lockfile
 beside the declared Cargo.toml, then every manifest the sync writes.
 
-  cargo_release_version_files  ->  ["engine/Cargo.lock", "/p/engine/Cargo.toml"]
+  __cargo_release__version_files  ->  ["engine/Cargo.lock", "/p/engine/Cargo.toml"]
 DOC
-cargo_release_version_files() {
-  __cargo_release_version_files__crate="$(manifest_get cargo_path)"
-  __cargo_release_version_files__lockfile="$(dirname "$__cargo_release_version_files__crate")/Cargo.lock"
-  __cargo_release_version_files__manifests="$(__cargo_release__manifests)" || return 1
+__cargo_release__version_files() {
+  __cargo_release__version_files__crate="$(manifest_get cargo_path)"
+  __cargo_release__version_files__lockfile="$(dirname "$__cargo_release__version_files__crate")/Cargo.lock"
+  __cargo_release__version_files__manifests="$(__cargo_release__manifests)" || return 1
 
-  @concat "$(@arr "$__cargo_release_version_files__lockfile")" "$__cargo_release_version_files__manifests"
+  @concat "$(@arr "$__cargo_release__version_files__lockfile")" "$__cargo_release__version_files__manifests"
 }
 
 : <<'DOC'

@@ -368,11 +368,11 @@ EOF
   stub_forge_reads
   plan_version() { echo "1.2.3"; }
   # The declared ecosystem's adaptor, reached by id: cargo writes its crate.
-  cargo_release_sync_version() {
+  cargo_sync_version() {
     printf 'version = "%s"\n' "$1" > backend/Cargo.toml
     echo "synced" > backend/Cargo.lock
   }
-  cargo_release_version_files() { @arr backend/Cargo.lock backend/Cargo.toml; }
+  cargo_version_files() { @arr backend/Cargo.lock backend/Cargo.toml; }
 
   run release_prepare
   assert_success
