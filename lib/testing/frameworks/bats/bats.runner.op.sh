@@ -19,14 +19,31 @@ __bats__binary() {
 }
 
 :<<'DOC'
+Echoes how many tests the suite runs at once, from the suite config's `jobs`,
+or 1 when it names none. A top-level helper shared by the run_* roles, not a
+contract role.
+
+  __bats__jobs '{"jobs":24}'  ->  24
+  __bats__jobs '{}'           ->  1
+
+One is bats's own serial path and needs no GNU parallel, so a suite that names
+no count runs exactly as it did before anyone chose one.
+DOC
+__bats__jobs() {
+  @get "$1" '.jobs' 1
+}
+
+:<<'DOC'
 The bats framework runner; inner @-roles re-home to bats_<role> on load.
 DOC
 @runner.bats() {
   :<<'DOC'
-Runs bats against the given $PROJ-relative test files, passing its exit code. The
-leading suite config is unused -- bats runs exactly the files it is handed.
+Runs bats against the given $PROJ-relative test files, passing its exit code.
+bats runs exactly the files it is handed, as many at a time as the suite
+config's `jobs` names.
 DOC
   @run_selected() {
+    __bats_run_selected__jobs="$(__bats__jobs "$1")"
     shift
     if [ "$#" -eq 0 ]; then
       error "bats_run_selected: no test files specified"
@@ -39,14 +56,16 @@ DOC
       return 1
     fi
 
-    "$__bats_run_selected__bin" "$@"
+    "$__bats_run_selected__bin" --jobs "$__bats_run_selected__jobs" "$@"
   }
 
   :<<'DOC'
 Runs the whole bats suite under $PROJ/test, skipping vendored libs and hidden
-paths. The suite config it is handed is unused.
+paths, as many tests at a time as the suite config's `jobs` names.
 DOC
   @run_all() {
+    __bats_run_all__jobs="$(__bats__jobs "$1")"
+
     if [ ! -d "$PROJ/test" ]; then
       error "bats_run_all: no test directory at $PROJ/test"
       return 1
@@ -60,7 +79,7 @@ DOC
 
     find "$PROJ/test" -type f -name '*.bats' \
       -not -path '*/.*' -not -path '*/lib/bats-*/*' \
-      -exec "$__bats_run_all__bin" {} +
+      -exec "$__bats_run_all__bin" --jobs "$__bats_run_all__jobs" {} +
   }
 
   :<<'DOC'

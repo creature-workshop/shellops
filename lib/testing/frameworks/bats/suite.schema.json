@@ -21,6 +21,11 @@
         { "type": "string" },
         { "type": "array", "items": { "type": "string" }, "minItems": 1 }
       ]
+    },
+    "jobs": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "How many tests to run at once. Defaults to 1, bats's serial path. Above 1 bats needs GNU parallel on PATH, and without it runs no tests and exits non-zero, so raise this only where the runner installs it. A suite whose tests share state stays at 1."
     }
   },
   "additionalProperties": false
