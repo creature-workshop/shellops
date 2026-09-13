@@ -2,15 +2,19 @@
 
 import \
   "$SHELLOPS_DIR/lib/git/branches.sh" \
-  "$SHELLOPS_DIR/lib/promotion/provenance.sh"
+  "$SHELLOPS_DIR/lib/manifest/api.sh" \
+  "$SHELLOPS_DIR/lib/promotion/ladder.sh" \
+  "$SHELLOPS_DIR/lib/promotion/provenance.sh" \
+  "$SHELLOPS_DIR/lib/versions/api.sh"
 
 : <<'DOC'
-Moving a rung's branch to the commit that earned the rung (ADR 000020): the
+Moving a rung's branches to the commit that earned the rung (ADR 000020): a
 branch is created when the remote has none, force-moved under a lease when it
 does, and left alone when it is already there. Before an existing branch
 moves, the provenance rule has to vouch for every commit it holds and the
 target does not; one it cannot stops the move, named with its SHA (ADR
-000021).
+000021). A tag's rung on the ladder the manifest names says which branches
+move at a site.
 DOC
 
 : <<'DOC'
@@ -61,4 +65,49 @@ __promotion_move__refuse_unless_vouched() {
 
   error "promotion: refusing to move ${2} on ${1}: commit $(@get "$__promotion_move__refuse_unless_vouched__verdict" '.commit') has $(@get "$__promotion_move__refuse_unless_vouched__verdict" '.reason')."
   return 1
+}
+
+: <<'DOC'
+Moves every branch at <site> that the tag recording <version> earns on the
+ladder the manifest names, on <remote>, origin when omitted, in the order the
+ladder gives; a refused move stops the ones after it. Non-zero when no tag
+records the version, the version sits on no rung of the ladder, or a move
+fails.
+
+Usage: promotion_move_rung_branches <site> <version> [<remote>]
+DOC
+promotion_move_rung_branches() {
+  __promotion_move_rung_branches__site="$1"
+  __promotion_move_rung_branches__remote="${3:-origin}"
+
+  __promotion_move_rung_branches__tag="$(tag_for_version "$2")"
+  if ! @defined "$__promotion_move_rung_branches__tag"; then
+    error "promotion: no tag records ${2}."
+    return 1
+  fi
+  __promotion_move_rung_branches__target="$(git rev-parse --verify --quiet "${__promotion_move_rung_branches__tag}^{commit}")" || return 1
+
+  __promotion_move_rung_branches__ladder="$(manifest_get ladder)" || return 1
+  __promotion_move_rung_branches__rung="$(ladder_rung_of_version "$__promotion_move_rung_branches__ladder" "$2")" || return 1
+  __promotion_move_rung_branches__branches="$(ladder_branches "$__promotion_move_rung_branches__ladder" "$__promotion_move_rung_branches__site" "$__promotion_move_rung_branches__rung")" || return 1
+
+  if [ "$(@len "$__promotion_move_rung_branches__branches")" -eq 0 ]; then
+    log "A ${__promotion_move_rung_branches__rung} tag moves no branch at ${__promotion_move_rung_branches__site}."
+    return 0
+  fi
+
+  log "A ${__promotion_move_rung_branches__rung} tag moves $(@join "$__promotion_move_rung_branches__branches" ", ") at ${__promotion_move_rung_branches__site} to ${__promotion_move_rung_branches__target}."
+  __promotion_move_rung_branches__refused="$(@any __promotion_move__branch_refused "$__promotion_move_rung_branches__branches" "$__promotion_move_rung_branches__remote" "$__promotion_move_rung_branches__target")"
+  @is_false "$__promotion_move_rung_branches__refused"
+}
+
+: <<'DOC'
+@any predicate: moves the wrapped branch <element> on <remote> to <target>,
+and succeeds when the move was refused, so the walk stops at the first
+refusal and no later branch moves past it.
+
+  $1 element   $2 remote   $3 target
+DOC
+__promotion_move__branch_refused() {
+  ! promotion_move_branch "$2" "$(@unwrap "$1")" "$3"
 }

@@ -11,6 +11,7 @@ branch, then the forge release for the tag.
 
 Usage: action release [prepare|publish] [-h,--help]
        action release move-branch <remote> <branch> <target>
+       action release move-branches <site> <version>
 
 Subcommands:
   (none)    Run prepare then publish (single-shot; publishes only if a release
@@ -29,6 +30,13 @@ Subcommands:
             holds and the target does not (ADR 000021); one it cannot stops
             the move, named with its SHA. A branch already at the target is
             left alone.
+  move-branches
+            Move every branch at <site> that the tag recording <version>
+            earns, per its rung on the ladder manifest.json names (ADR
+            000020); on the default ladder at box, staging at beta and
+            above, preview at rc and above, released at stable, and nothing
+            for a dev or alpha tag. Each move is a move-branch on origin, so
+            the provenance check guards every one.
 
 Environment:
   RELEASE_BUMP           Bump type ("auto" by default; or major/minor/patch/...).
@@ -45,6 +53,7 @@ main() {
     prepare) shift; run_prepare "$@" ;;
     publish) release_publish ;;
     move-branch) shift; run_move_branch "$@" ;;
+    move-branches) shift; run_move_branches "$@" ;;
     "") run_prepare_then_publish ;;
     *) refuse_usage "Unknown subcommand: $1" ;;
   esac
@@ -77,6 +86,19 @@ parse_move_branch_args() {
 }
 
 : <<'DOC'
+Parses move-branches' arguments, exactly a site and a version.
+DOC
+parse_move_branches_args() {
+  case "${1:-}" in
+    -h|--help) print_usage ;;
+  esac
+
+  if [ "$#" -ne 2 ]; then
+    refuse_usage "release move-branches: expected <site> <version>, got $# argument(s)."
+  fi
+}
+
+: <<'DOC'
 The prepare arm: the arguments checked, then the release prepared.
 DOC
 run_prepare() {
@@ -90,6 +112,15 @@ DOC
 run_move_branch() {
   parse_move_branch_args "$@"
   promotion_move_branch "$@"
+}
+
+: <<'DOC'
+The move-branches arm: the arguments checked, then the rung's branches moved
+at the site.
+DOC
+run_move_branches() {
+  parse_move_branches_args "$@"
+  promotion_move_rung_branches "$@"
 }
 
 : <<'DOC'

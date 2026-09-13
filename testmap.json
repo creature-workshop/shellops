@@ -421,7 +421,8 @@
           "tests": {
             "unit": [
               "test/promotion.provenance.bats",
-              "test/promotion.move.bats"
+              "test/promotion.move.bats",
+              "test/promotion.ladder.bats"
             ]
           }
         },
@@ -715,6 +716,7 @@
           "test/git-auth.bats",
           "test/release-prepare.bats",
           "test/release-move-branch.bats",
+          "test/release-move-branches.bats",
           "test/triage.bats",
           "test/linear-sync-refs.bats",
           "test/agents-sync-role.bats",

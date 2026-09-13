@@ -1,8 +1,10 @@
 #!/usr/bin/env bats
-# Covers lib/promotion/move.sh: the first move creates the branch on the
-# remote, a vouched branch is force-moved, an unvouched side commit stops the
-# move with its SHA, a branch already at the target is left alone, and a
-# target the clone lacks is refused. Each test pushes against a bare origin.
+# Covers lib/promotion/move.sh. The branch move: the first creates the branch
+# on the remote, a vouched branch is force-moved, an unvouched side commit
+# stops the move with its SHA, a branch already at the target is left alone,
+# a target the clone lacks is refused; each against a bare origin. The rung
+# walk: what a tag's rung moves at a site, with the branch move stubbed.
+# shellcheck disable=SC2317
 
 setup() {
   load helpers/setup.bash
@@ -117,4 +119,121 @@ origin_tip() {
   run promotion_move_branch origin released 0123456789abcdef0123456789abcdef01234567
   assert_failure
   assert_output --partial "is not a commit this clone holds"
+}
+
+# The rung walk, with the branch move recorded rather than pushed.
+stub_moves() {
+  MOVES="$BATS_TEST_TMPDIR/moves"
+  : > "$MOVES"
+  promotion_move_branch() { printf '%s %s %s\n' "$1" "$2" "$3" >> "$MOVES"; }
+  LADDER=default
+  manifest_get() { case "$1" in ladder) echo "$LADDER" ;; esac; }
+}
+
+tag_head() {
+  git_w tag -a -m "$1" "$1"
+}
+
+head_sha() {
+  git_w rev-parse HEAD
+}
+
+load_short_ladder() {
+  cp "$TEST_DIR/fixtures/ladder/short.ladder.op.sh" "$BATS_TEST_TMPDIR/"
+  ladder_load_ladders "$BATS_TEST_TMPDIR"
+  LADDER=short
+}
+
+@test "promotion_move_rung_branches: a dev tag moves nothing at box" {
+  stub_moves
+  tag_head 1.2.0-dev.3
+
+  run promotion_move_rung_branches box 1.2.0-dev.3
+  assert_success
+  assert_output --partial "A dev tag moves no branch at box."
+  assert_equal "$(cat "$MOVES")" ""
+}
+
+@test "promotion_move_rung_branches: a beta tag moves staging at box" {
+  stub_moves
+  tag_head 1.2.0-beta.1
+
+  run promotion_move_rung_branches box 1.2.0-beta.1
+  assert_success
+  assert_equal "$(cat "$MOVES")" "origin staging $(head_sha)"
+}
+
+@test "promotion_move_rung_branches: a stable tag moves all three at box, released last, on the remote given" {
+  stub_moves
+  tag_head 1.2.0
+
+  run promotion_move_rung_branches box 1.2.0 upstream
+  assert_success
+  assert_output --partial "A stable tag moves staging, preview, released at box to $(head_sha)."
+  assert_equal "$(cat "$MOVES")" "upstream staging $(head_sha)
+upstream preview $(head_sha)
+upstream released $(head_sha)"
+}
+
+@test "promotion_move_rung_branches: another site of the same ladder moves its own branches" {
+  stub_moves
+  tag_head 1.2.0-rc.1
+
+  run promotion_move_rung_branches public 1.2.0-rc.1
+  assert_success
+  assert_equal "$(cat "$MOVES")" "origin preview $(head_sha)"
+}
+
+@test "promotion_move_rung_branches: the ladder the manifest names decides what a rung moves" {
+  stub_moves
+  load_short_ladder
+  tag_head 1.2.0-rc.1
+
+  run promotion_move_rung_branches box 1.2.0-rc.1
+  assert_success
+  assert_equal "$(cat "$MOVES")" "origin preview $(head_sha)"
+}
+
+@test "promotion_move_rung_branches: a version on no rung of the ladder is refused" {
+  stub_moves
+  load_short_ladder
+  tag_head 1.2.0-beta.1
+
+  run promotion_move_rung_branches box 1.2.0-beta.1
+  assert_failure
+  assert_output --partial "The ladder short has no rung 'beta'; its rungs are dev, rc, stable."
+  assert_equal "$(cat "$MOVES")" ""
+}
+
+@test "promotion_move_rung_branches: a v-prefixed tag records the version too" {
+  stub_moves
+  git_w tag -a -m v1.2.0 v1.2.0
+
+  run promotion_move_rung_branches box 1.2.0
+  assert_success
+  assert_equal "$(cat "$MOVES")" "origin staging $(head_sha)
+origin preview $(head_sha)
+origin released $(head_sha)"
+}
+
+@test "promotion_move_rung_branches: a refused move stops the ones after it" {
+  stub_moves
+  tag_head 1.2.0
+  promotion_move_branch() {
+    printf '%s %s %s\n' "$1" "$2" "$3" >> "$MOVES"
+    [ "$2" != preview ]
+  }
+
+  run promotion_move_rung_branches box 1.2.0
+  assert_failure
+  assert_equal "$(cat "$MOVES")" "origin staging $(head_sha)
+origin preview $(head_sha)"
+}
+
+@test "promotion_move_rung_branches: a version no tag records is refused" {
+  stub_moves
+
+  run promotion_move_rung_branches box 9.9.9
+  assert_failure
+  assert_output --partial "no tag records 9.9.9"
 }

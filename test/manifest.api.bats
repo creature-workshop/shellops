@@ -238,3 +238,15 @@ JSON
   rm "$TEST_PROJ/manifest.json"
   assert_equal "$(manifest_present)" false
 }
+
+@test "manifest_get: ladder is default when the manifest is silent, else as declared" {
+  run manifest_get ladder
+  assert_output "default"
+
+  jq '.ladder = "short"' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
+  __manifest_api_cache='{}'
+
+  run manifest_get ladder
+  assert_output "short"
+}

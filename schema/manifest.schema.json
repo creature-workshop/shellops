@@ -49,6 +49,9 @@
     "default-channel": {
       "$ref": "manifest.optional.schema.json#/properties/default-channel"
     },
+    "ladder": {
+      "$ref": "manifest.optional.schema.json#/properties/ladder"
+    },
     "linear-team": {
       "$ref": "manifest.optional.schema.json#/properties/linear-team"
     },

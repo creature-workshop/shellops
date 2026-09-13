@@ -3,4 +3,5 @@
 include:
   - local: /.gitlab-ci/jobs/govern--create-release.yml
   - local: /.gitlab-ci/jobs/govern--publish-release.yml
+  - local: /.gitlab-ci/jobs/govern--move-branches.yml
   - local: /.gitlab-ci/jobs/linear--close-issues.yml
