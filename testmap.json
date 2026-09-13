@@ -408,7 +408,8 @@
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/releases.api.bats"
+              "test/releases.api.bats",
+              "test/releases.prepare.bats"
             ]
           }
         },
