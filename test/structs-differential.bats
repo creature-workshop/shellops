@@ -157,8 +157,20 @@ differential() {
   differential get raw '@get "{\"a\":1}" ".missing" fallback' 'fallback'
 }
 
+@test "get: the default answers for an empty document" {
+  differential get raw '@get "" ".missing" fallback' 'fallback'
+}
+
 @test "get: fallback paths try in order" {
   differential get value '@get "{\"edges\":[1,2]}" ".nodes" ".edges" "[]"' '[1,2]'
+}
+
+@test "get: a false at the preferred path is a value, not a miss" {
+  differential get raw '@get "{\"a\":false,\"b\":1}" ".a" ".b" "d"' 'false'
+}
+
+@test "get: the default answers when every fallback path misses" {
+  differential get raw '@get "{\"a\":null}" ".a" ".b" "fallback"' 'fallback'
 }
 
 @test "get: quoted keys reach names a bare segment cannot" {
@@ -278,6 +290,18 @@ differential() {
   differential compact raw '@compact "$(printf "{\n  \"a\": 1\n}")"' '{"a":1}'
 }
 
+@test "let: binds text, compact JSON and the empty string the same on both backends" {
+  differential let raw \
+    '@let "{\"a\":\"x y\",\"b\":{\"c\":[1,2]},\"n\":7}" __t__ a b n z; printf "%s|%s|%s|%s" "$__t__a" "$__t__b" "$__t__n" "$__t__z"' \
+    'x y|{"c":[1,2]}|7|'
+}
+
+@test "let: a quote in a value binds as written on both backends" {
+  differential let raw \
+    '@let "$(@obj ".v" "it'"'"'s")" __t__ v; printf "%s" "$__t__v"' \
+    "it's"
+}
+
 @test "unwrap: a string decodes to raw text" {
   differential unwrap raw '@unwrap "\"text\""' 'text'
 }
@@ -348,6 +372,18 @@ differential() {
   differential map value \
     '__len_of() { @len "$1"; }; @map __len_of "[\"ab\",\"c\"]"' \
     '[2,1]'
+}
+
+@test "map: a callback's bare string joins as a string" {
+  differential map value \
+    '__tag() { printf "%s here\n" "$(@unwrap "$1")"; }; @map __tag "[\"ab\",\"c\"]"' \
+    '["ab here","c here"]'
+}
+
+@test "map: an empty array maps to the empty array" {
+  differential map value \
+    '__len_of() { @len "$1"; }; @map __len_of "[]"' \
+    '[]'
 }
 
 @test "foreach: visits each element in order" {

@@ -10,7 +10,9 @@ Each check is a detector awk over lib/lint/scan.awk and doc_block.awk, driven
 through one audit function.
 DOC
 
-import "$SHELLOPS_DIR/lib/git/api.sh"
+import \
+  "$SHELLOPS_DIR/lib/git/api.sh" \
+  "$SHELLOPS_DIR/lib/lint/api.sh"
 
 # Absolute paths so the awk programs resolve regardless of the caller's cwd.
 # Heredoc tracking comes from the shared lib/lint scanner runtime.
@@ -32,22 +34,20 @@ __comment_lint__FUNC_DOC_CAP=12
 __comment_lint__MODULE_DOC_CAP=24
 
 : <<'DOC'
-Prints every finding <detector> reports in <file>, as "<file>:<lineno>: <why>".
+Prints every finding the detector __comment_lint__audit named reports in
+<files...>, as "<file>:<lineno>: <why>", every file in one awk.
 
 Both caps are passed to every detector rather than only to the one that reads
 them, so the invocation is the same shape whichever check is running.
 DOC
-__comment_lint__scan_file() {
-  [ -f "$2" ] || return 0
-
+__comment_lint__scan_files() {
   awk \
-    -v fname="$2" \
     -v func_cap="$__comment_lint__FUNC_DOC_CAP" \
     -v header_cap="$__comment_lint__MODULE_DOC_CAP" \
     -f "$__comment_lint__RUNTIME" \
     -f "$__comment_lint__DIR/doc_block.awk" \
-    -f "$__comment_lint__DIR/$1" \
-    "$2"
+    -f "$__comment_lint__DIR/$__comment_lint__audit__detector" \
+    "$@"
 }
 
 : <<'DOC'
@@ -61,20 +61,12 @@ DOC
 __comment_lint__audit() {
   __comment_lint__audit__detector="$1"
   shift
-  __comment_lint__audit__violations=0
 
-  for __comment_lint__audit__file in "$@"; do
-    __comment_lint__audit__hits="$(
-      __comment_lint__scan_file \
-        "$__comment_lint__audit__detector" "$__comment_lint__audit__file"
-    )"
+  __comment_lint__audit__hits="$(lint_call_with_existing __comment_lint__scan_files "$@")"
+  [ -n "$__comment_lint__audit__hits" ] || return 0
 
-    [ -n "$__comment_lint__audit__hits" ] || continue
-    log "$__comment_lint__audit__hits"
-    __comment_lint__audit__violations=1
-  done
-
-  return "$__comment_lint__audit__violations"
+  log "$__comment_lint__audit__hits"
+  return 1
 }
 
 # Reports <headline> as an error, then each remaining argument as a hint line.

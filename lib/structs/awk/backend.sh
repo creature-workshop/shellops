@@ -67,6 +67,26 @@ __structs_awk__query_type() {
 }
 
 : <<'DOC'
+The awk half of __structs__query_first: one awk per path until one holds a
+defined value, then the default.
+DOC
+__structs_awk__query_first() {
+  __structs_awk__query_first__json="$1"
+  __structs_awk__query_first__default="$2"
+  shift 2
+
+  for __structs_awk__query_first__path in "$@"; do
+    __structs_awk__query_first__value="$(__structs_awk__query_raw "$__structs_awk__query_first__json" "$__structs_awk__query_first__path")"
+    if @defined "$__structs_awk__query_first__value"; then
+      printf '%s\n' "$__structs_awk__query_first__value"
+      return 0
+    fi
+  done
+
+  printf '%s\n' "$__structs_awk__query_first__default"
+}
+
+: <<'DOC'
 @set's backend half: applies path/value pairs to $1 and prints the document.
 Pair marshaling happens in a subshell so the SP_* exports die with the call.
 DOC
@@ -144,6 +164,33 @@ The awk half of __structs__each.
 DOC
 __structs_awk__each() {
   printf '%s\n' "$1" | __structs__awk each || true
+}
+
+: <<'DOC'
+The awk half of __structs__collect.
+DOC
+__structs_awk__collect() {
+  printf '%s\n' "$1" | __structs__awk collect
+}
+
+: <<'DOC'
+The awk half of @let: one awk binds every key. Key marshaling happens in a
+subshell so the SP_* exports die with the call.
+DOC
+__structs_awk__let() {
+  __structs_awk__let__json="$1"
+  __structs_awk__let__prefix="$2"
+  shift 2
+  (
+    __structs_awk__let__i=0
+    for __structs_awk__let__key in "$@"; do
+      export "SP_KEY_$__structs_awk__let__i=$__structs_awk__let__key"
+      __structs_awk__let__i=$((__structs_awk__let__i + 1))
+    done
+    export SP_N="$__structs_awk__let__i"
+    export SP_PREFIX="$__structs_awk__let__prefix"
+    printf '%s\n' "$__structs_awk__let__json" | __structs__awk let
+  )
 }
 
 : <<'DOC'

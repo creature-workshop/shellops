@@ -100,3 +100,22 @@ FIX
   assert_output ""
 }
 
+@test "lint_indent: one run over many files names every file's finding" {
+  __one="$BATS_TEST_TMPDIR/one.sh"
+  __two="$BATS_TEST_TMPDIR/two.sh"
+  printf 'main() {\n   echo one\n}\n' > "$__one"
+  printf 'main() {\n  echo ok\n     echo two\n}\n' > "$__two"
+
+  run lint_indent "$(@obj)" "$__one" "$BATS_TEST_TMPDIR/missing.sh" "$__two"
+  assert_failure
+  assert_output --partial "one.sh:2:"
+  assert_output --partial "two.sh:3:"
+  refute_output --partial "missing.sh"
+}
+
+@test "lint_call_with_existing: no existing file means nothing is called, so no awk waits on stdin" {
+  called() { echo "called with $#"; }
+  run lint_call_with_existing called "$BATS_TEST_TMPDIR/missing.sh" "$BATS_TEST_TMPDIR/also-missing.sh"
+  assert_success
+  assert_output ""
+}

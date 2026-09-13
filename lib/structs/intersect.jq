@@ -1,3 +1,3 @@
 # Entrypoint: elements present in both the input array and $b. Args: --argjson b
-include "structs";
+include "array";
 intersect($b)

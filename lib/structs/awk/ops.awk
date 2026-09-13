@@ -62,3 +62,13 @@ function json_env_value(i) {
   }
   return json_string_node(ENVIRON["SP_VAL_" i])
 }
+
+# A value as the node it parses to when it is one whole JSON text, or a
+# string node holding it otherwise -- the reading @push gives its arguments.
+function json_value_or_string(s, __id) {
+  __id = json_parse_doc(s)
+  if (__id < 0) {
+    return json_string_node(s)
+  }
+  return __id
+}

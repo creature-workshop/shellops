@@ -16,7 +16,8 @@
 #
 # Input: the testing config object (.areas tree, optional .coverage default gate).
 
-include "structs";
+include "array";
+include "flatten";
 
 # An areas map with each string-shorthand entry ("name": "path") expanded to its
 # full node {source: "path"}, recursively through nested areas, so the flatten and

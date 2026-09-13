@@ -1,3 +1,3 @@
 # Entrypoint: all but the first element of an array.
-include "structs";
+include "array";
 rest

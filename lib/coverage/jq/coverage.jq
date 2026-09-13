@@ -2,7 +2,7 @@
 # runner's report.jq so two runners cannot spell the shape differently.
 # lib/coverage/api.sh documents the shape and gates on it.
 #
-# DEFS-ONLY (see lib/structs/jq/structs.jq for why a library must be). A
+# DEFS-ONLY (see lib/structs/jq/array.jq for why a library must be). A
 # consumer reaches these by passing this directory to jq as -L and writing
 # `include "coverage";` in its own filter.
 

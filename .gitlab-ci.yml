@@ -24,7 +24,7 @@ stages:
   - linting
   - governance
   - validation
-  - auditing
+  - profile
   - publishing
   - cleanup
 

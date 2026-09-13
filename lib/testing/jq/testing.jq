@@ -4,7 +4,7 @@
 # both ask. Every filter that selects tests reads its shared rules here, so two
 # of them cannot answer "does this area cover that file?" differently.
 #
-# DEFS-ONLY (see lib/structs/jq/structs.jq for why a library must be). A
+# DEFS-ONLY (see lib/structs/jq/array.jq for why a library must be). A
 # consumer reaches these by passing this directory to jq as -L and writing
 # `include "testing";` in its own filter.
 #

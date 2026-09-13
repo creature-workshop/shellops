@@ -390,6 +390,16 @@ __git_api__fetch_remote_of() {
 }
 
 :<<'DOC'
+Checks out <commit> at <path> as a linked worktree with a detached HEAD: the
+tree of one commit to read or run, no branch made or moved.
+
+Usage: git_worktree_checkout "$path" "$sha"
+DOC
+git_worktree_checkout() {
+  git -C "$(__git_api__repo)" worktree add --quiet --detach "$1" "$2"
+}
+
+:<<'DOC'
 Deletes the linked worktree at <path> and drops it from the repository's
 worktree list. This is the sequence `git worktree remove` refuses on a tree
 holding a submodule, --force included. The branch the worktree had checked

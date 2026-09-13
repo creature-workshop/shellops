@@ -666,3 +666,36 @@ FIX
   assert_success
   assert_output ""
 }
+
+@test "duplicate file doc: one run over many files names every file's finding" {
+  __one="$(fixture cli/one.sh <<'FIX'
+#!/usr/bin/env bash
+
+: <<'DOC'
+Does one thing.
+DOC
+
+USAGE="$(cat <<EOF
+Does one thing.
+EOF
+)"
+FIX
+)"
+  __two="$(fixture cli/two.sh <<'FIX'
+#!/usr/bin/env bash
+: <<'DOC'
+Does another.
+DOC
+
+USAGE="$(cat <<EOF
+Does another.
+EOF
+)"
+FIX
+)"
+
+  run comment_lint_no_duplicate_file_doc "$(@obj)" "$__one" "$__two"
+  assert_failure
+  assert_output --partial "cli/one.sh:3:"
+  assert_output --partial "cli/two.sh:2:"
+}

@@ -1,3 +1,3 @@
 # Entrypoint: all but the last element of an array.
-include "structs";
+include "array";
 init

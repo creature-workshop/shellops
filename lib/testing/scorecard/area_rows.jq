@@ -5,7 +5,6 @@
 # full_suite}. `tests` normalizes to a suite-keyed object (non-objects become
 # {}), matching testing_normalize_tests.
 
-include "structs";
 include "testing";
 
 # One scorecard row for an area entry ({key: <dotted name>, value: <area>}): its

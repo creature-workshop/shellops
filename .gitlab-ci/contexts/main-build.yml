@@ -14,7 +14,7 @@ stages:
   - linting
   - governance
   - validation
-  - auditing
+  - profile
   - publishing
   - cleanup
 
@@ -23,7 +23,7 @@ include:
   - local: /.gitlab-ci/stages/linting.yml
   - local: /.gitlab-ci/stages/governance.yml
   - local: /.gitlab-ci/stages/validation.yml
-  - local: /.gitlab-ci/stages/auditing.yml
+  - local: /.gitlab-ci/stages/profile.yml
   - local: /.gitlab-ci/stages/publishing.yml
 
 # create-release + close-issues wait on every check job to pass. plan-version

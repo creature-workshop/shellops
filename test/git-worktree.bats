@@ -53,3 +53,12 @@ teardown() {
   run git_is_main_worktree "$NONGIT"
   assert_output "false"
 }
+
+@test "git_worktree_checkout: a detached worktree at the commit, no branch made" {
+  __before="$(git -C "$MAIN" branch --list | wc -l)"
+  PROJ="$MAIN" git_worktree_checkout "$BATS_TEST_TMPDIR/detached" HEAD
+  assert_equal "$(git -C "$BATS_TEST_TMPDIR/detached" rev-parse HEAD)" "$(git -C "$MAIN" rev-parse HEAD)"
+  run git -C "$BATS_TEST_TMPDIR/detached" symbolic-ref --short HEAD
+  assert_failure
+  assert_equal "$(git -C "$MAIN" branch --list | wc -l)" "$__before"
+}

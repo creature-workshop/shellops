@@ -32,10 +32,11 @@ DOC
 __structs__DIR="$SHELLOPS_DIR/lib/structs"
 
 :<<'DOC'
-The importable jq module library (DEFS-ONLY structs.jq lives here). Passed to
-jq via -L so backend program files and external @jq filters can resolve
-`include "structs"`. The -L search-path flag is the reliable import mechanism
-on jq 1.8; relative `include {search:"$ORIGIN"}` is broken there.
+The importable jq module library, one DEFS-ONLY file per concern (array,
+text, let, merge, flatten). Passed to jq via -L so backend program files and
+external @jq filters can `include "array"` and the like. The -L search-path
+flag is the reliable import mechanism on jq 1.8; relative
+`include {search:"$ORIGIN"}` is broken there.
 DOC
 __structs__JQLIB="$__structs__DIR/jq"
 
@@ -104,9 +105,51 @@ __structs_jq__query_type() {
 }
 
 :<<'DOC'
+What jq -r prints for the first of the paths $3... at which document $1 holds
+a defined value, or the default $2 when none does, on whichever backend is
+live. Defined is what @defined answers: not null, not empty, not the text
+null. A path that does not apply to the document counts as holding nothing,
+and a document that is not itself defined holds nothing at any path, so the
+default answers without a backend call.
+
+  __structs__query_first '{"b":2}' d .a .b .c  ->  2
+  __structs__query_first '' d .a               ->  d
+DOC
+__structs__query_first() {
+  if ! @defined "$1"; then
+    printf '%s\n' "$2"
+    return 0
+  fi
+
+  "__structs_${__structs__BACKEND}__query_first" "$@"
+}
+
+:<<'DOC'
+The jq half of __structs__query_first: one jq tries every path, so a miss on
+the preferred path costs no second exec.
+DOC
+__structs_jq__query_first() {
+  __structs_jq__query_first__json="$1"
+  __structs_jq__query_first__default="$2"
+  shift 2
+
+  __structs_jq__query_first__paths=""
+  for __structs_jq__query_first__path in "$@"; do
+    __structs_jq__query_first__paths="${__structs_jq__query_first__paths:+$__structs_jq__query_first__paths, }($__structs_jq__query_first__path)?"
+  done
+
+  printf '%s\n' "$__structs_jq__query_first__json" \
+    | jq \
+      -L "$__structs__JQLIB" \
+      -r \
+      --arg default "$__structs_jq__query_first__default" \
+      "include \"array\"; [$__structs_jq__query_first__paths] | first_defined(\$default)"
+}
+
+:<<'DOC'
 Runs a co-located backend filter. Flags/args ($@ after the script name) pass
 straight through to jq; input, if any, comes from stdin. The structs module
-library is on the jq search path so filters can `include "structs"`.
+library is on the jq search path so filters can include a concern.
 DOC
 __structs__filter() {
   __structs__filter__script="$1"
@@ -210,6 +253,37 @@ __structs_jq__each() {
 }
 
 :<<'DOC'
+The byte that precedes every value handed to __structs__collect: RS, the
+separator RFC 7464 puts between JSON texts. No callback prints one, so a
+value with newlines inside it stays one value. Set once per process: this
+file is sourced more than once, and the printf behind it is a fork.
+DOC
+: "${__structs__RS:=$(printf '\036')}"
+
+:<<'DOC'
+Builds a struct array from a run of values, each preceded by __structs__RS,
+on whichever backend is live. A value that is one whole JSON text joins the
+array as that value and any other joins as a string -- the reading @push
+gives its arguments -- so an iteration verb gathers every callback result
+first and pays for one backend call instead of one per element. An empty
+run is the empty array.
+
+  __structs__collect "$(printf '\036x\036{"a":1}')"  ->  ["x",{"a":1}]
+
+Usage: __structs__collect "$run"
+DOC
+__structs__collect() {
+  "__structs_${__structs__BACKEND}__collect" "$@"
+}
+
+:<<'DOC'
+The jq half of __structs__collect.
+DOC
+__structs_jq__collect() {
+  printf '%s\n' "$1" | __structs__filter collect.jq -Rsc
+}
+
+:<<'DOC'
 Invokes an iteration callback on one element.
 
 Verbs whose callbacks run in the caller's shell route every invocation through
@@ -250,7 +324,8 @@ Usage:
 
 With two args, returns the value at the path (null if missing).
 With three or more args, tries each path in order and returns the first
-non-null result. The last argument is the fallback default.
+defined result, in one backend call however many paths there are. The last
+argument is the fallback default.
 DOC
 @get() {
   __structs__get__json="$1"
@@ -262,25 +337,127 @@ DOC
     return
   fi
 
-  # The last argument is the default; everything before it is a path to try.
-  __structs__get__n=$#
-  __structs__get__i=1
-  __structs__get__default=""
-  for __structs__get__path in "$@"; do
-    if [ "$__structs__get__i" -eq "$__structs__get__n" ]; then
-      __structs__get__default="$__structs__get__path"
-      break
-    fi
-    __structs__get__query="$(__structs__normalize_path "$__structs__get__path")"
-    __structs__get__value="$(__structs__query_raw "$__structs__get__json" "$__structs__get__query")"
-    if @defined "$__structs__get__value"; then
-      printf '%s\n' "$__structs__get__value"
-      return
-    fi
+  # Rotate every path, normalized, behind the default, so "$@" reads as
+  # __structs__query_first takes it: the default first, then the paths.
+  __structs__get__count=$(($# - 1))
+  __structs__get__i=0
+  while [ "$__structs__get__i" -lt "$__structs__get__count" ]; do
+    set -- "$@" "$(__structs__normalize_path "$1")"
+    shift
     __structs__get__i=$((__structs__get__i + 1))
   done
 
-  printf '%s\n' "$__structs__get__default"
+  __structs__query_first "$__structs__get__json" "$@"
+}
+
+:<<'DOC'
+Fails, naming the caller and the offender, when <word> is not a shell name
+made of letters, digits and underscores. A key that is not one has no
+variable to bind; read it with @get.
+
+Usage: __structs__require_name "@let" "$key" || return 1
+DOC
+__structs__require_name() {
+  case "$2" in
+    '' | *[!A-Za-z0-9_]*)
+      fatal "$1: '$2' is not a shell name; read it with @get"
+      return 1
+      ;;
+  esac
+}
+
+:<<'DOC'
+Fails, naming the caller and the offender, when <word> cannot begin a shell
+variable name: a letter or underscore, then letters, digits and underscores.
+
+Usage: __structs__require_prefix "@let" "$prefix" || return 1
+DOC
+__structs__require_prefix() {
+  case "$2" in
+    '' | [0-9]* | *[!A-Za-z0-9_]*)
+      fatal "$1: '$2' cannot begin a variable name"
+      return 1
+      ;;
+  esac
+}
+
+:<<'DOC'
+Binds fields of a struct to shell variables in one backend call, in the
+caller's shell: after it, <prefix><key> holds each key's value. A string
+binds as its text, an object or array as compact JSON ready for another
+verb, a number or boolean as its text, and an absent or null field as the
+empty string, which is what @get prints for null. A quote, a newline or a
+dollar sign in a value binds as written.
+
+The prefix is the caller's __fn__ so the bindings are namespaced like every
+other local; @unlet releases them for the caller's last line. A key must be
+a shell name and the prefix must be able to begin one; anything else is
+refused by name, and a field with such a key is read with @get. Call it
+as a statement, never inside $(...), or the bindings die with the subshell.
+
+Usage:
+  @let "$struct" <prefix> <key>...
+
+  @let "$mr" __hygiene__ title state
+  # __hygiene__title and __hygiene__state are set
+DOC
+@let() {
+  __structs__let__json="$1"
+  __structs__let__prefix="$2"
+  shift 2
+
+  __structs__require_prefix "@let" "$__structs__let__prefix" || return 1
+  for __structs__let__key in "$@"; do
+    __structs__require_name "@let" "$__structs__let__key" || return 1
+  done
+
+  __structs__let__assignments="$(
+    "__structs_${__structs__BACKEND}__let" "$__structs__let__json" "$__structs__let__prefix" "$@"
+  )" || return 1
+  eval "$__structs__let__assignments"
+}
+
+:<<'DOC'
+The jq half of @let: one jq binds every key. Called directly rather than
+through __structs__filter because --args has to come last, after the
+program file, for the keys to reach it as positional arguments.
+DOC
+__structs_jq__let() {
+  __structs_jq__let__json="$1"
+  __structs_jq__let__prefix="$2"
+  shift 2
+
+  printf '%s\n' "$__structs_jq__let__json" \
+    | jq \
+      -L "$__structs__JQLIB" \
+      -r \
+      --arg prefix "$__structs_jq__let__prefix" \
+      -f "$__structs__DIR/let.jq" \
+      --args "$@"
+}
+
+:<<'DOC'
+Releases what @let bound: unsets <prefix><key> for every key, in the
+caller's shell, as the pair to its @let.
+
+Usage:
+  @unlet <prefix> <key>...
+
+  @unlet __hygiene__ title state
+DOC
+@unlet() {
+  __structs__unlet__prefix="$1"
+  shift
+
+  __structs__require_prefix "@unlet" "$__structs__unlet__prefix" || return 1
+  __structs__unlet__names=""
+  for __structs__unlet__key in "$@"; do
+    __structs__require_name "@unlet" "$__structs__unlet__key" || return 1
+    __structs__unlet__names="$__structs__unlet__names $__structs__unlet__prefix$__structs__unlet__key"
+  done
+
+  # shellcheck disable=SC2086  # the names are one word each; splitting is the list
+  unset $__structs__unlet__names
 }
 
 :<<'DOC'
@@ -794,16 +971,16 @@ DOC
   __structs__map__each="$(__structs__each "$2")"
   shift 2
 
-  __structs__map__result="[]"
+  __structs__map__run=""
   while IFS= read -r __structs__map__element; do
     [ -n "$__structs__map__element" ] || continue
     __structs__map__transformed="$("$__structs__map__func" "$__structs__map__element" "$@")"
-    __structs__map__result="$(@push "$__structs__map__result" '.' "$__structs__map__transformed")"
+    __structs__map__run="${__structs__map__run}${__structs__RS}${__structs__map__transformed}"
   done <<EOF
 $__structs__map__each
 EOF
 
-  printf '%s\n' "$__structs__map__result"
+  __structs__collect "$__structs__map__run"
 }
 
 :<<'DOC'
@@ -819,18 +996,18 @@ DOC
   __structs__mapi__each="$(__structs__each "$2")"
   shift 2
 
-  __structs__mapi__result="[]"
+  __structs__mapi__run=""
   __structs__mapi__index=0
   while IFS= read -r __structs__mapi__element; do
     [ -n "$__structs__mapi__element" ] || continue
     __structs__mapi__transformed="$("$__structs__mapi__func" "$__structs__mapi__element" "$__structs__mapi__index" "$@")"
-    __structs__mapi__result="$(@push "$__structs__mapi__result" '.' "$__structs__mapi__transformed")"
+    __structs__mapi__run="${__structs__mapi__run}${__structs__RS}${__structs__mapi__transformed}"
     __structs__mapi__index=$((__structs__mapi__index + 1))
   done <<EOF
 $__structs__mapi__each
 EOF
 
-  printf '%s\n' "$__structs__mapi__result"
+  __structs__collect "$__structs__mapi__run"
 }
 
 :<<'DOC'
@@ -1596,8 +1773,8 @@ parameterized scripts. This is the sanctioned place for arbitrary filters the
 verb surface doesn't expose -- and the one verb that intentionally names the
 backend (a future OPX backend would get its own @opx hatch).
 
-External filters may `include "structs"` to reuse the structs jq module
-library: the structs lib dir is always on the jq search path here.
+External filters may include a concern of the structs jq module library,
+`include "array"` and the like: its dir is always on the jq search path here.
 
 A filter that exits non-zero produced no answer, so this reports the failure
 and returns that status rather than printing nothing: an empty result is a
