@@ -2,7 +2,8 @@
 
 :<<'DOC'
 A three-rung ladder the tests load from a copied-in path: dev straight to rc,
-then stable, moving preview and released at one site, box.
+then stable, with preview naming rc and released naming stable at one site,
+box.
 DOC
 @ladder.short() {
   @summary() {
@@ -14,10 +15,9 @@ DOC
   }
 
   @branches() {
-    case "$1:$2" in
-      box:rc)     @arr preview ;;
-      box:stable) @arr preview released ;;
-      *)          @arr ;;
+    case "$1" in
+      box) @obj '.preview' rc '.released' stable ;;
+      *)   @obj ;;
     esac
   }
 }

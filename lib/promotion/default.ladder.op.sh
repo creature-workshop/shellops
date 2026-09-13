@@ -2,8 +2,8 @@
 
 :<<'DOC'
 The default ladder: dev, alpha, beta, rc and stable, and the branches of ADR
-000020 at its three sites, box, staging and public, the forge sets shellops
-itself promotes across. See lib/promotion/ladder.sh for what the roles mean.
+000020 with the rung each names, at its three sites, box, staging and public,
+the forge sets shellops itself promotes across. See lib/promotion/ladder.sh for what the roles mean.
 DOC
 @ladder.default() {
   @summary() {
@@ -16,9 +16,9 @@ DOC
 
   @branches() {
     case "$1" in
-      box)     __ladder_default__box "$2" ;;
-      staging) __ladder_default__staging "$2" ;;
-      public)  __ladder_default__public "$2" ;;
+      box)     __ladder_default__box ;;
+      staging) __ladder_default__staging ;;
+      public)  __ladder_default__public ;;
       *)
         error "The default ladder knows the sites box, staging and public, not '$1'."
         return 1
@@ -28,36 +28,29 @@ DOC
 }
 
 : <<'DOC'
-The box's branches a tag at <rung> moves: staging from beta, preview from
+The box's branches and the rung each names: staging from beta, preview from
 rc, released at stable.
 DOC
 __ladder_default__box() {
-  case "$1" in
-    beta)   @arr staging ;;
-    rc)     @arr staging preview ;;
-    stable) @arr staging preview released ;;
-    *)      @arr ;;
-  esac
+  @obj \
+    '.staging'  beta \
+    '.preview'  rc \
+    '.released' stable
 }
 
 : <<'DOC'
-The staging duo's branches a tag at <rung> moves: main from beta.
+The staging duo's one branch and the rung it names: main from beta.
 DOC
 __ladder_default__staging() {
-  case "$1" in
-    beta|rc|stable) @arr main ;;
-    *)              @arr ;;
-  esac
+  @obj '.main' beta
 }
 
 : <<'DOC'
-The public duo's branches a tag at <rung> moves: preview from rc, main at
-stable.
+The public duo's branches and the rung each names: preview from rc, main
+at stable.
 DOC
 __ladder_default__public() {
-  case "$1" in
-    rc)     @arr preview ;;
-    stable) @arr preview main ;;
-    *)      @arr ;;
-  esac
+  @obj \
+    '.preview' rc \
+    '.main'    stable
 }

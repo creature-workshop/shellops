@@ -34,25 +34,41 @@ load_short_ladder() {
   assert_equal "$(jq -c . <<< "$(ladder_rungs default)")" '["dev","alpha","beta","rc","stable"]'
 }
 
-@test "ladder_branches: the default ladder's table at box" {
-  assert_equal "$(ladder_branches default box dev)" "[]"
-  assert_equal "$(ladder_branches default box alpha)" "[]"
-  assert_equal "$(jq -c . <<< "$(ladder_branches default box beta)")" '["staging"]'
-  assert_equal "$(jq -c . <<< "$(ladder_branches default box rc)")" '["staging","preview"]'
-  assert_equal "$(jq -c . <<< "$(ladder_branches default box stable)")" '["staging","preview","released"]'
+@test "ladder_branches: the default ladder's rows, each branch with the rung it names" {
+  assert_equal "$(jq -c . <<< "$(ladder_branches default box)")" '{"staging":"beta","preview":"rc","released":"stable"}'
+  assert_equal "$(jq -c . <<< "$(ladder_branches default staging)")" '{"main":"beta"}'
+  assert_equal "$(jq -c . <<< "$(ladder_branches default public)")" '{"preview":"rc","main":"stable"}'
 }
 
-@test "ladder_branches: the default ladder's table at staging and public" {
-  assert_equal "$(ladder_branches default staging alpha)" "[]"
-  assert_equal "$(jq -c . <<< "$(ladder_branches default staging beta)")" '["main"]'
-  assert_equal "$(jq -c . <<< "$(ladder_branches default staging stable)")" '["main"]'
-  assert_equal "$(ladder_branches default public beta)" "[]"
-  assert_equal "$(jq -c . <<< "$(ladder_branches default public rc)")" '["preview"]'
-  assert_equal "$(jq -c . <<< "$(ladder_branches default public stable)")" '["preview","main"]'
+@test "ladder_moves: at box, a tag moves every branch naming a rung at or below its own" {
+  assert_equal "$(ladder_moves default box dev)" "[]"
+  assert_equal "$(ladder_moves default box alpha)" "[]"
+  assert_equal "$(jq -c . <<< "$(ladder_moves default box beta)")" '["staging"]'
+  assert_equal "$(jq -c . <<< "$(ladder_moves default box rc)")" '["staging","preview"]'
+  assert_equal "$(jq -c . <<< "$(ladder_moves default box stable)")" '["staging","preview","released"]'
 }
 
-@test "ladder_branches: a site the ladder does not know is refused" {
-  run ladder_branches default mirror rc
+@test "ladder_moves: the staging and public duos" {
+  assert_equal "$(ladder_moves default staging alpha)" "[]"
+  assert_equal "$(jq -c . <<< "$(ladder_moves default staging beta)")" '["main"]'
+  assert_equal "$(jq -c . <<< "$(ladder_moves default staging stable)")" '["main"]'
+  assert_equal "$(ladder_moves default public beta)" "[]"
+  assert_equal "$(jq -c . <<< "$(ladder_moves default public rc)")" '["preview"]'
+  assert_equal "$(jq -c . <<< "$(ladder_moves default public stable)")" '["preview","main"]'
+}
+
+@test "ladder_moves: a rung the ladder lacks is refused" {
+  run ladder_moves default box nightly
+  assert_failure
+  assert_output --partial "no rung 'nightly'"
+}
+
+@test "ladder_branches and ladder_moves: a site the ladder does not know is refused" {
+  run ladder_branches default mirror
+  assert_failure
+  assert_output --partial "not 'mirror'"
+
+  run ladder_moves default mirror rc
   assert_failure
   assert_output --partial "not 'mirror'"
 }
@@ -81,7 +97,8 @@ load_short_ladder() {
   run kinds_registered ladder short
   assert_output true
   assert_equal "$(jq -c . <<< "$(ladder_rungs short)")" '["dev","rc","stable"]'
-  assert_equal "$(jq -c . <<< "$(ladder_branches short box stable)")" '["preview","released"]'
+  assert_equal "$(jq -c . <<< "$(ladder_branches short box)")" '{"preview":"rc","released":"stable"}'
+  assert_equal "$(jq -c . <<< "$(ladder_moves short box stable)")" '["preview","released"]'
   assert_equal "$(ladder_rung_of_version short 2.0.0)" stable
 }
 

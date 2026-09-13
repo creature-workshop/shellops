@@ -89,7 +89,7 @@ promotion_move_rung_branches() {
 
   __promotion_move_rung_branches__ladder="$(manifest_get ladder)" || return 1
   __promotion_move_rung_branches__rung="$(ladder_rung_of_version "$__promotion_move_rung_branches__ladder" "$2")" || return 1
-  __promotion_move_rung_branches__branches="$(ladder_branches "$__promotion_move_rung_branches__ladder" "$__promotion_move_rung_branches__site" "$__promotion_move_rung_branches__rung")" || return 1
+  __promotion_move_rung_branches__branches="$(ladder_moves "$__promotion_move_rung_branches__ladder" "$__promotion_move_rung_branches__site" "$__promotion_move_rung_branches__rung")" || return 1
 
   if [ "$(@len "$__promotion_move_rung_branches__branches")" -eq 0 ]; then
     log "A ${__promotion_move_rung_branches__rung} tag moves no branch at ${__promotion_move_rung_branches__site}."

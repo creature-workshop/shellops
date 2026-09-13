@@ -19,14 +19,16 @@ these roles:
                             prints.
   @rungs                    The rungs, lowest first, as a struct array. The
                             last is what a clean version sits on.
-  @branches <site> <rung>   The branches at <site> that a tag at <rung>
-                            moves, as a struct array in the order they
-                            move; the empty array when the rung moves none
-                            there. The sites are the ladder's own names.
+  @branches <site>          The branches at <site> and the rung each one
+                            names (ADR 000020), as a struct object keyed
+                            by branch in the order they move; the empty
+                            object when the site has none. The sites are
+                            the ladder's own names.
 
 Importing this module loads every ladder under lib/.
 DOC
 
+__ladder__DIR="$SHELLOPS_DIR/lib/promotion"
 __ladder__ROLES="summary rungs branches"
 __ladder__REQUIRED="rungs branches"
 
@@ -69,16 +71,36 @@ ladder_rungs() {
 }
 
 : <<'DOC'
-Prints the branches at <site> that a tag at <rung> moves on the ladder
-<name>, in the order they move. Fails when the ladder has no such rung.
+Prints the branches at <site> on the ladder <name> and the rung each one
+names, as a struct object keyed by branch in the order they move. Fails when
+the ladder does not know the site.
 
-  ladder_branches default box rc  ->  ["staging", "preview"]
+  ladder_branches default box  ->  {"staging": "beta", "preview": "rc", "released": "stable"}
 
-Usage: ladder_branches <name> <site> <rung>
+Usage: ladder_branches <name> <site>
 DOC
 ladder_branches() {
+  kinds_call ladder "$1" branches "$2"
+}
+
+: <<'DOC'
+Prints the branches at <site> that a tag at <rung> moves on the ladder
+<name>: every branch there naming a rung at or below it, in the order the
+site lists them, as a struct array. Fails when the ladder has no such rung
+or does not know the site.
+
+  ladder_moves default box rc  ->  ["staging", "preview"]
+
+Usage: ladder_moves <name> <site> <rung>
+DOC
+ladder_moves() {
   ladder_rank "$1" "$3" >/dev/null || return 1
-  kinds_call ladder "$1" branches "$2" "$3"
+  __ladder_moves__branches="$(ladder_branches "$1" "$2")" || return 1
+  __ladder_moves__rungs="$(ladder_rungs "$1")" || return 1
+
+  @jq "$__ladder__DIR/moves.jq" "$__ladder_moves__branches" \
+    --argjson rungs "$__ladder_moves__rungs" \
+    --arg rung "$3"
 }
 
 : <<'DOC'
