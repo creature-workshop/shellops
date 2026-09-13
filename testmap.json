@@ -226,7 +226,8 @@
               "test/git-push-class.bats",
               "test/git-invocations.bats",
               "test/git-worktree.bats",
-              "test/git-worktree-lifecycle.bats"
+              "test/git-worktree-lifecycle.bats",
+              "test/git-commits.bats"
             ]
           }
         },
@@ -410,6 +411,15 @@
           "tests": {
             "unit": [
               "test/profile.api.bats"
+            ]
+          }
+        },
+        "promotion": {
+          "source": "lib/promotion",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/promotion.provenance.bats"
             ]
           }
         },

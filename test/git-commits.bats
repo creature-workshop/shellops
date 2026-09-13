@@ -1,0 +1,102 @@
+#!/usr/bin/env bats
+# Covers lib/git/commits.sh: the commits a branch holds beyond a target, the
+# cherry-pick trailer reader, the ancestor test and the patch ids of a range.
+
+setup() {
+  load helpers/setup.bash
+
+  import "$SHELLOPS_DIR/lib/git/commits.sh"
+
+  TMPROOT="$(mktemp -d)"
+  make_repo
+  export PROJ="$WORK"
+}
+
+teardown() {
+  rm -rf "$TMPROOT"
+}
+
+git_w() {
+  git -C "$WORK" -c user.email=t@t -c user.name=t -c tag.gpgSign=false -c commit.gpgSign=false "$@"
+}
+
+# A commit dated in the past, so a later cherry-pick of it gets its own
+# committer date and therefore its own SHA; picked in the same second as the
+# original, an identical commit would come back and read as already on main.
+commit_dated() {
+  GIT_AUTHOR_DATE="2026-01-01T00:00:00Z" GIT_COMMITTER_DATE="2026-01-01T00:00:00Z" git_w commit -q "$@"
+}
+
+# main: seed, then A and B; released: branched at seed, so A and B are what
+# the target has and the branch does not.
+make_repo() {
+  WORK="$TMPROOT/work"
+  git init -q -b main "$WORK"
+  echo seed > "$WORK/file"
+  git_w add file
+  commit_dated -m seed
+  git_w branch released
+  echo a > "$WORK/a"
+  git_w add a
+  commit_dated -m "A: add a"
+  echo b > "$WORK/b"
+  git_w add b
+  commit_dated -m "B: add b"
+}
+
+# A commit on released with content nothing on main carries.
+side_commit_without_trailer() {
+  git_w checkout -q released
+  echo side > "$WORK/side"
+  git_w add side
+  git_w commit -q -m "side work"
+  git_w checkout -q main
+}
+
+@test "git_side_commits: the empty array when the target holds everything the branch does" {
+  run git_side_commits released main
+  assert_success
+  assert_output "[]"
+}
+
+@test "git_side_commits: the branch's own commits, oldest first" {
+  git_w checkout -q released
+  echo one > "$WORK/one"; git_w add one; git_w commit -q -m one
+  echo two > "$WORK/two"; git_w add two; git_w commit -q -m two
+  git_w checkout -q main
+  local first second
+  first="$(git_w rev-parse released~1)"
+  second="$(git_w rev-parse released)"
+
+  run git_side_commits released main
+  assert_success
+  assert_output "[\"$first\",\"$second\"]"
+}
+
+@test "git_cherry_pick_source: names the commit a -x pick recorded, nothing otherwise" {
+  local b
+  b="$(git_w rev-parse main)"
+  git_w checkout -q released
+  git_w cherry-pick -x "$b"
+  git_w checkout -q main
+
+  run git_cherry_pick_source released
+  assert_output "$b"
+
+  run git_cherry_pick_source main
+  assert_output ""
+}
+
+@test "git_is_ancestor: prints the answer" {
+  assert_equal "$(git_is_ancestor released main)" true
+  assert_equal "$(git_is_ancestor main released)" false
+}
+
+@test "git_patch_ids: one id per non-merge commit in the range, the empty array for none" {
+  run git_patch_ids main ^released
+  assert_success
+  assert_equal "$(@len "$output")" 2
+
+  run git_patch_ids released ^main
+  assert_output "[]"
+}
