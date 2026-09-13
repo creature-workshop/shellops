@@ -38,6 +38,16 @@ write_fixture() {
   printf '%s' "$TEST_PROJ/$rel"
 }
 
+# Writes an executable stand-in for bats at the path __bats__binary prefers, so
+# a test can assert on the argv the runner builds rather than on what bats does
+# with it. Lives under test/lib/bats-*/, which run_all's find already skips.
+stub_bats() {
+  mkdir -p "$TEST_PROJ/test/lib/bats-core/bin"
+  printf '#!/bin/sh\nprintf "ARGV: %%s\\n" "$*"\n' \
+    > "$TEST_PROJ/test/lib/bats-core/bin/bats"
+  chmod +x "$TEST_PROJ/test/lib/bats-core/bin/bats"
+}
+
 @test "register: the bats adapter self-registers on import" {
   assert_equal "$(testing_adapter_registered "bats")" true
 }
@@ -111,6 +121,64 @@ write_fixture() {
   refute_output --partial "test/lib/bats-core/vendored.bats"
 }
 
+@test "run_selected: hands bats the job count the suite names" {
+  setup_proj
+  stub_bats
+
+  run bats_run_selected '{"jobs":7}' one.bats
+  assert_success
+  assert_output --partial "--jobs 7"
+}
+
+@test "run_selected: hands bats one job when the suite names no count" {
+  setup_proj
+  stub_bats
+
+  run bats_run_selected "{}" one.bats
+  assert_success
+  assert_output --partial "--jobs 1"
+}
+
+@test "run_selected: really runs the files at a job count above one" {
+  setup_proj
+  local one two
+  one="$(write_fixture one.bats pass)"
+  two="$(write_fixture two.bats pass)"
+
+  run bats_run_selected '{"jobs":2}' "$one" "$two"
+  assert_success
+  assert_output --partial "one.bats"
+  assert_output --partial "two.bats"
+}
+
+@test "run_selected: a failing file still fails at a job count above one" {
+  setup_proj
+
+  run bats_run_selected '{"jobs":2}' "$(write_fixture fail.bats fail)"
+  assert_failure
+}
+
+@test "run_all: hands bats the job count the suite names" {
+  setup_proj
+  stub_bats
+  write_fixture test/one.bats pass >/dev/null
+
+  run bats_run_all '{"jobs":7}'
+  assert_success
+  assert_output --partial "--jobs 7"
+}
+
+@test "run_all: really runs the suite at a job count above one" {
+  setup_proj
+  write_fixture test/one.bats pass >/dev/null
+  write_fixture test/two.bats pass >/dev/null
+
+  run bats_run_all '{"jobs":2}'
+  assert_success
+  assert_output --partial "test/one.bats"
+  assert_output --partial "test/two.bats"
+}
+
 @test "run_all: fails when there is no test directory" {
   setup_proj
 
@@ -128,6 +196,9 @@ write_fixture() {
   # glob and exclude each accept a single pattern or an array of patterns.
   assert_equal "$(printf '%s' "$frag" | jq -c '.properties.glob.oneOf | map(.type)')" '["string","array"]'
   assert_equal "$(printf '%s' "$frag" | jq -c '.properties.exclude.oneOf | map(.type)')" '["string","array"]'
+  # jobs is the count of tests run at once; one is the serial path.
+  assert_equal "$(@get "$frag" '.properties.jobs.type')" "integer"
+  assert_equal "$(@get "$frag" '.properties.jobs.minimum')" "1"
   # bats names no discovery in its bare fragment: the composer generates the
   # discovery property (default plus bats's opted-in sibling/filename) into the
   # runner's enum, so the fragment itself carries none.

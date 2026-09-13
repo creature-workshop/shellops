@@ -41,6 +41,9 @@
     },
     "openssl": {
       "version": "latest"
+    },
+    "parallel": {
+      "version": "latest"
     }
   },
   "script": {

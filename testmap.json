@@ -3,7 +3,8 @@
     "unit": {
       "runner": "bats",
       "root": "test",
-      "glob": "*.bats"
+      "glob": "*.bats",
+      "jobs": 24
     },
     "engine": {
       "runner": "nextest",

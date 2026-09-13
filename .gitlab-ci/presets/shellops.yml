@@ -31,7 +31,7 @@ variables:
       - .ops/cache/
   before_script:
     - ./cli/fingerprint-env
-    - ./cli/install jq sudo git ca-certificates curl build-essential openssh-client
+    - ./cli/install jq sudo git ca-certificates curl build-essential openssh-client parallel
     - ./.scripts/cache-coverage-check
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
     - git submodule update --init --recursive --depth 1 || true
@@ -60,7 +60,7 @@ variables:
         - .ops/cache/
   before_script:
     - ./cli/fingerprint-env
-    - ./cli/install jq sudo git ca-certificates curl openssh-client pkg-config libssl-dev rustup
+    - ./cli/install jq sudo git ca-certificates curl openssh-client pkg-config libssl-dev rustup parallel
     # Activate provisioned tools (cargo, rustup) for every step below.
     - '[ -f "$CI_PROJECT_DIR/.ops/cache/env.sh" ] && . "$CI_PROJECT_DIR/.ops/cache/env.sh"'
     - ./.scripts/cache-coverage-check
