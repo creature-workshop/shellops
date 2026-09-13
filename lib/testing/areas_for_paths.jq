@@ -13,17 +13,6 @@
 
 include "testing";
 
-# The single area whose source path most specifically covers $file, or empty.
-def source_area($areas; $file):
-  [ $areas
-    | to_entries[]
-    | .key as $area
-    | (.value.paths // [])[] as $path
-    | select(covers($path; $file))
-    | {area: $area, length: ($path | length)}
-  ]
-  | if length > 0 then [ max_by(.length) | .area ] else [] end;
-
 # Every area whose declared tests include $file.
 def test_areas($areas; $file):
   [ $areas

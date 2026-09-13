@@ -51,6 +51,12 @@ compact() {
   [ "$(compact "$output")" = '[]' ]
 }
 
+@test "git_command_invocations: a heredoc opened with the operator glued to its command is data too" {
+  cmd="$(printf ":<<'DOC'\ngit commit -am x\nDOC\ngit status\n")"
+  run git_command_invocations "$cmd"
+  [ "$(compact "$output")" = '[{"dir":"","verb":"status","args":[]}]' ]
+}
+
 @test "git_command_invocations: a bare git has an empty verb; a command without git reads as none" {
   run git_command_invocations 'git -C /r'
   [ "$(compact "$output")" = '[{"dir":"/r","verb":"","args":[]}]' ]

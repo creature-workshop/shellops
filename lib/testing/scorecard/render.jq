@@ -17,10 +17,15 @@
 def pairs:
   to_entries | map("\(.key)=\(.value)") | join(" ");
 
+# The share of an area's tests its importers brought, or nothing when none.
+def importer_note:
+  if (.importer_tests // 0) > 0 then " (\(.importer_tests) from importers)" else "" end;
+
 # One area row as its report line.
 def area_line:
   (.tests // {}) as $tests
   | "  \(.name)  tests: \(if $tests == {} then "none" else $tests | pairs end)"
+    + importer_note
     + (if .full_suite // false then " [full_suite]" else "" end)
     + (if .inert // false then " [inert]"
        elif (.total // 0) == 0 and ((.full_suite // false) | not) and ((.paths // []) != []) then " [untested]"

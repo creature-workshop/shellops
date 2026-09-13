@@ -19,59 +19,20 @@ init_repo() {
   printf '%s' "$__init_repo__dir"
 }
 
-@test "lint_language: shell by .sh and .bats suffix" {
-  run lint_language lib/x.sh
-  assert_output "shell"
-
-  run lint_language test/x.bats
-  assert_output "shell"
-}
-
-@test "lint_language: awk and jq by suffix" {
-  run lint_language lib/scan.awk
-  assert_output "awk"
-
-  run lint_language lib/flatten.jq
-  assert_output "jq"
-}
-
-@test "lint_language: shell by shebang on an extensionless file, sh or bash" {
-  __bash="$(fixture cli/publish <<'FIX'
-#!/usr/bin/env bash
-true
-FIX
-)"
+@test "lint_language: answers as language_of_path does, by suffix or shebang" {
   __sh="$(fixture bin/tool <<'FIX'
 #!/bin/sh -e
 true
 FIX
 )"
 
-  run lint_language "$__bash"
+  run lint_language lib/x.sh
   assert_output "shell"
 
   run lint_language "$__sh"
   assert_output "shell"
-}
 
-@test "lint_language: nothing for other files, missing files, and other shebangs" {
-  __py="$(fixture bin/tool <<'FIX'
-#!/usr/bin/env python3
-print(1)
-FIX
-)"
-  __md="$(fixture notes.md <<'FIX'
-A shell script begins with a shebang.
-FIX
-)"
-
-  run lint_language "$__py"
-  assert_output ""
-
-  run lint_language "$__md"
-  assert_output ""
-
-  run lint_language "$BATS_TEST_TMPDIR/absent"
+  run lint_language notes.md
   assert_output ""
 }
 

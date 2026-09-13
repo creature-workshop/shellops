@@ -1,0 +1,39 @@
+{
+  "$comment": "A parser project whose tests attach follows the import graph for. parse.sh loads the lexer, the string helpers and the core: lexer gains parser's spec from the graph, util already lists it by hand so gains nothing, and core runs the full suite so is left alone. Loads no static read can resolve, and loads of files outside the project, contribute nothing.",
+  "testing": {
+    "suites": {
+      "unit": {
+        "runner": "shellspec",
+        "root": "spec",
+        "glob": "*_spec.sh"
+      }
+    },
+    "areas": {
+      "parser": {
+        "source": "src/parser",
+        "tests": { "unit": ["spec/parser_spec.sh"] }
+      },
+      "lexer": {
+        "source": "src/lexer",
+        "tests": { "unit": ["spec/lexer_spec.sh"] }
+      },
+      "util": {
+        "source": "src/util",
+        "tests": { "unit": ["spec/util_spec.sh", "spec/parser_spec.sh"] }
+      },
+      "core": {
+        "source": "src/core",
+        "full_suite": true,
+        "tests": {}
+      },
+      "specs": {
+        "source": "spec",
+        "tests": {}
+      },
+      "docs": {
+        "source": "manifest.json",
+        "tests": {}
+      }
+    }
+  }
+}

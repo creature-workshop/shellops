@@ -3,11 +3,13 @@
 # shellcheck disable=SC2030,SC2031
 
 # Most cases are golden-file fixtures under test/fixtures/scorecard/: a
-# <name>.manifest.json, a <name>.files listing the tree to materialize, and a
-# <name>.scorecard.json holding the expected report. The first test iterates
-# every golden and diffs the live output against it, so a new case is three
-# data files, no new test code. The remaining tests cover what a full-output
-# diff can't: a config that must fail, the text renderer, and the CLI.
+# <name>.manifest.json, a <name>.files listing the tree to materialize, an
+# optional <name>.tree/ holding the files whose contents matter (the ones the
+# import scanner reads), and a <name>.scorecard.json holding the expected
+# report. The first test iterates every golden and diffs the live output
+# against it, so a new case is three data files, no new test code. The
+# remaining tests cover what a full-output diff can't: a config that must
+# fail, the text renderer, and the CLI.
 
 FIXTURES="$BATS_TEST_DIRNAME/fixtures/scorecard"
 
@@ -59,7 +61,7 @@ gotest_suite_defaults() { echo '{}'; }
 gotest_suite_schema() { __stub_suite_schema gotest; }
 
 # Materializes a fixture into a throwaway $PROJ: the file tree from <name>.files,
-# then its manifest.
+# the contents of <name>.tree/ over it when there is one, then its manifest.
 load_fixture() {
   TEST_PROJ="$(mktemp -d)"
   export PROJ="$TEST_PROJ"
@@ -69,6 +71,10 @@ load_fixture() {
     mkdir -p "$TEST_PROJ/$(dirname "$path")"
     touch "$TEST_PROJ/$path"
   done < "$FIXTURES/$name.files"
+
+  if [ -d "$FIXTURES/$name.tree" ]; then
+    cp -R "$FIXTURES/$name.tree/." "$TEST_PROJ/"
+  fi
 
   cp "$FIXTURES/$name.manifest.json" "$TEST_PROJ/manifest.json"
 }
@@ -189,6 +195,18 @@ make_untracked_specs_proj() {
   [[ "$output" == *"unmapped files"* ]]
   [[ "$output" == *"orphan tests (unit"* ]]
   [[ "$output" == *"ready: no"* ]]
+}
+
+@test "render shows the tests an area's importers brought" {
+  name=importers
+  load_fixture
+  scorecard="$(testing_scorecard)"
+
+  run testing_scorecard_render "$scorecard"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"lexer  tests: unit=2 (1 from importers)"* ]]
+  [[ "$output" == *"core  tests: none [full_suite]"* ]]
+  [[ "$output" == *"ready: yes"* ]]
 }
 
 @test "render reports ready on a total mapping" {

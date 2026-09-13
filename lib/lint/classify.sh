@@ -2,12 +2,14 @@
 
 import \
   "$SHELLOPS_DIR/lib/args/api.sh" \
+  "$SHELLOPS_DIR/lib/language/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
 : <<'DOC'
 What one file is, for the linter: its language (shell, awk or jq), its scope
 (code or tests), and whether it is a file the linter reads at all. Every check
-sees a file the same way because every check asks this module.
+sees a file the same way because every check asks this module, and the
+language is the one lib/language/api.sh names.
 
 The answer for a file is one listing line: language, scope and path, separated
 by tabs. Paths with a newline or a tab in them cannot ride in that line, so
@@ -30,44 +32,11 @@ lint_is_plain_path() {
 
 : <<'DOC'
 Prints the language of the file at <path>: shell for .sh, .bats or a shell
-shebang, awk for .awk, jq for .jq. Prints nothing for any other file.
+shebang, awk for .awk, jq for .jq. Prints nothing for any other file. The
+answer is language_of_path's.
 DOC
 lint_language() {
-  case "$1" in
-    *.sh|*.bats)
-      printf 'shell\n'
-      return 0
-      ;;
-    *.awk)
-      printf 'awk\n'
-      return 0
-      ;;
-    *.jq)
-      printf 'jq\n'
-      return 0
-      ;;
-  esac
-
-  if @is_true "$(__lint_classify__has_shell_shebang "$1")"; then
-    printf 'shell\n'
-  fi
-}
-
-: <<'DOC'
-Prints true when the first line of <path> is a shell shebang (#!/bin/sh,
-#!/usr/bin/env bash, ...). Prints false otherwise, or when the file cannot be
-read.
-DOC
-__lint_classify__has_shell_shebang() {
-  __lint_classify__has_shell_shebang__first=""
-  if [ -f "$1" ]; then
-    IFS= read -r __lint_classify__has_shell_shebang__first < "$1" || true
-  fi
-
-  case "$__lint_classify__has_shell_shebang__first" in
-    '#!'*sh|'#!'*sh' '*) @true ;;
-    *) @false ;;
-  esac
+  language_of_path "$1"
 }
 
 : <<'DOC'

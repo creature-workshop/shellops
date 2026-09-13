@@ -6,7 +6,8 @@
       "paths": [],
       "tests": {},
       "total": 0,
-      "inert": false
+      "inert": false,
+      "importer_tests": 0
     },
     {
       "full_suite": true,
@@ -16,7 +17,8 @@
       ],
       "tests": {},
       "total": 0,
-      "inert": true
+      "inert": true,
+      "importer_tests": 0
     },
     {
       "full_suite": true,
@@ -26,7 +28,8 @@
       ],
       "tests": {},
       "total": 0,
-      "inert": true
+      "inert": true,
+      "importer_tests": 0
     },
     {
       "full_suite": false,
@@ -34,7 +37,8 @@
       "paths": [],
       "tests": {},
       "total": 0,
-      "inert": false
+      "inert": false,
+      "importer_tests": 0
     },
     {
       "full_suite": false,
@@ -44,7 +48,8 @@
       ],
       "tests": {},
       "total": 0,
-      "inert": true
+      "inert": true,
+      "importer_tests": 0
     },
     {
       "full_suite": false,
@@ -54,7 +59,8 @@
       ],
       "tests": {},
       "total": 0,
-      "inert": true
+      "inert": true,
+      "importer_tests": 0
     }
   ],
   "configured": true,

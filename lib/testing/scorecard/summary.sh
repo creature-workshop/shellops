@@ -36,6 +36,7 @@ Example, this repo over a month of recorded runs:
   - missing area paths: 0
   - dead test entries: 0
   - orphan tests: 0
+  - untested areas: 0
 
   **Rollout:** 24 runs (19 selected, 5 full suite)
 

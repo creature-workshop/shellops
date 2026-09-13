@@ -487,6 +487,7 @@
               "test/testing-rust-doctest-framework.bats",
               "test/testing-escapes.bats",
               "test/testing-frameworks.bats",
+              "test/testing-imports.bats",
               "test/testing-jq-filters.bats",
               "test/testing-llvm-cov-framework.bats",
               "test/testing-nextest-framework.bats",
@@ -635,6 +636,15 @@
               "test/google.sheets.charts.bats",
               "test/google.sheets.pivots.bats",
               "test/google-cli.bats"
+            ]
+          }
+        },
+        "language": {
+          "source": "lib/language",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/language.api.bats"
             ]
           }
         }

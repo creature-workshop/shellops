@@ -1,0 +1,7 @@
+src/parser/parse.sh
+src/lexer/lex.sh
+src/util/strings.sh
+src/core/core.sh
+spec/parser_spec.sh
+spec/lexer_spec.sh
+spec/util_spec.sh
