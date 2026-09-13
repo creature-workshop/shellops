@@ -409,6 +409,41 @@ __shellops_interpreter__bind_imports() {
 }
 
 :<<'DOC'
+Loads an @agent.<id>() structural contract, one provider adaptor of the agents
+registry: re-homes its inner roles to the flat <id>_<role> functions the
+facade in lib/agents/api.sh dispatches to as agents_<role>. Adaptors are
+invoked by name, not through the op dispatcher, so no __dispatch entry is
+made. Every role is required, and a missing one fails the load naming it;
+lib/agents/base.sh says what each role means.
+Roles: token_env_name, run, followup, get_run, list_agents, list_runs,
+cancel, archive, artifacts, list_models.
+args:
+  $1  The adaptor id (e.g. cursor)
+  $2  The outer @agent.<id> function to invoke
+DOC
+interpreter_load_agent() {
+  __shellops_interpreter__load_agent__id="$1"
+  __shellops_interpreter__load_contract \
+    "agent:$1" "agent:$1" "$2" \
+    "$__shellops_interpreter__AGENT_ROLES" \
+    __shellops_interpreter__bind_agent
+  __shellops_interpreter__require_roles \
+    "interpreter_load_agent: agent $1" \
+    "$1" "$__shellops_interpreter__AGENT_ROLES"
+}
+__shellops_interpreter__AGENT_ROLES="token_env_name run followup get_run list_agents list_runs cancel archive artifacts list_models"
+:<<'DOC'
+Binder for agent roles: re-homes @<role> to the flat <id>_<role> name (no
+dispatch entry). Reads the id staged by interpreter_load_agent.
+args:
+  $1  The inner contract function (e.g. @run)
+  $2  The role name (e.g. run)
+DOC
+__shellops_interpreter__bind_agent() {
+  __shellops_interpreter__rehome_fn "$1" "${__shellops_interpreter__load_agent__id}_${2//-/_}"
+}
+
+:<<'DOC'
 Fails, printing "<who> missing required role(s): <roles>" to stderr, when any
 of the space-separated <roles> is not defined as <prefix>_<role> after a load.
 Succeeds quietly when all are.

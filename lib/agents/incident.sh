@@ -1,0 +1,101 @@
+#!/bin/sh
+
+import "$SHELLOPS_DIR/lib/linear/api.sh"
+
+:<<'DOC'
+The incident procedure for an automation that cannot run: one Linear ticket
+per streak of failures, found by its title, opened by the first failure and
+closed by the first success after it with the span it covered. A run that
+cannot start is louder than a run that fails, because nobody is watching a
+schedule; the ticket is how it says so.
+
+  agents_incident_open  OPS "Shepherd: cannot run" "$why" "$linear_options"
+  agents_incident_close OPS "Shepherd: cannot run" "$linear_options"
+DOC
+
+:<<'DOC'
+Prints the open issue titled $2 on the team keyed $1, nothing when there is
+none.
+DOC
+agents_incident_find() {
+  linear_find_open_issue_by_title "$2" "$1" "$3"
+}
+
+:<<'DOC'
+Opens the incident titled $2 on the team keyed $1 with the body $3, unless
+one is already open, and prints the issue either way. A streak of failures
+makes one ticket.
+
+Usage: agents_incident_open <team_key> <title> <body> <linear_options>
+DOC
+agents_incident_open() {
+  __agents_incident_open__existing="$(agents_incident_find "$1" "$2" "$4")" || return 1
+  if @defined "$__agents_incident_open__existing"; then
+    log "incident: $(@get "$__agents_incident_open__existing" '.identifier') is already open for '$2'"
+    printf '%s\n' "$__agents_incident_open__existing"
+    return 0
+  fi
+  __agents_incident_open__team="$(__agents_incident__team_id "$1" "$4")" || return 1
+  __agents_incident_open__issue="$(linear_create_issue "$__agents_incident_open__team" "$2" "$3" "$4")" || return 1
+  log "incident: opened $(@get "$__agents_incident_open__issue" '.identifier') for '$2'"
+  printf '%s\n' "$__agents_incident_open__issue"
+}
+
+:<<'DOC'
+Closes the incident titled $2 on the team keyed $1 when one is open,
+commenting the span it covered, and prints it; prints nothing when none is
+open.
+
+Usage: agents_incident_close <team_key> <title> <linear_options>
+DOC
+agents_incident_close() {
+  __agents_incident_close__existing="$(agents_incident_find "$1" "$2" "$3")" || return 1
+  if ! @defined "$__agents_incident_close__existing"; then
+    return 0
+  fi
+  __agents_incident_close__id="$(@get "$__agents_incident_close__existing" '.id')"
+  __agents_incident_close__since="$(@get "$__agents_incident_close__existing" '.createdAt' '')"
+  __agents_incident_close__done="$(__agents_incident__done_state "$1" "$3")" || return 1
+  linear_add_comment "$__agents_incident_close__id" "$(__agents_incident__span_note "$__agents_incident_close__since")" "$3" >/dev/null || return 1
+  linear_update_issue_state "$__agents_incident_close__id" "$__agents_incident_close__done" "$3" >/dev/null || return 1
+  log "incident: closed $(@get "$__agents_incident_close__existing" '.identifier')"
+  printf '%s\n' "$__agents_incident_close__existing"
+}
+
+:<<'DOC'
+Prints the closing comment for an incident first seen at $1.
+
+  __agents_incident__span_note 2026-09-10T02:00:00.000Z
+  ->  Resolved: a run started at 2026-09-11T02:10:04Z, the first since the failure of 2026-09-10T02:00:00.000Z.
+DOC
+__agents_incident__span_note() {
+  printf 'Resolved: a run started at %s, the first since the failure of %s.\n' \
+    "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1"
+}
+
+:<<'DOC'
+Prints the id of the team keyed $1, failing when the workspace has none.
+DOC
+__agents_incident__team_id() {
+  __agents_incident__team_id__teams="$(linear_list_teams "$2")" || return 1
+  __agents_incident__team_id__team="$(@first "$(@filter "$__agents_incident__team_id__teams" ".key == \"$1\"")")"
+  if ! @defined "$__agents_incident__team_id__team"; then
+    error "incident: no Linear team with key '$1'"
+    return 1
+  fi
+  @get "$__agents_incident__team_id__team" '.id'
+}
+
+:<<'DOC'
+Prints the id of the Done state on the team keyed $1, failing when it has
+none.
+DOC
+__agents_incident__done_state() {
+  __agents_incident__done_state__teams="$(linear_list_teams "$2")" || return 1
+  __agents_incident__done_state__id="$(linear_find_done_state "$__agents_incident__done_state__teams" "$1")"
+  if ! @defined "$__agents_incident__done_state__id"; then
+    error "incident: team '$1' has no Done state"
+    return 1
+  fi
+  printf '%s\n' "$__agents_incident__done_state__id"
+}

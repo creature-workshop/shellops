@@ -410,3 +410,27 @@ linear_move_issue_to_team() {
 
   __linear_api__check_success "$__linear_move_issue_to_team__result" "issueUpdate"
 }
+
+:<<'DOC'
+Prints the one open issue titled exactly $1 on the team keyed $2, with its
+id, identifier, url, title and createdAt; nothing when none is open. Open
+means in any state but a completed or canceled one.
+
+Usage: linear_find_open_issue_by_title "$title" "$team_key" "$options"
+DOC
+linear_find_open_issue_by_title() {
+  __linear_find_open_issue_by_title__token="$(__linear_api__validate_token "$3")" || return 1
+  __linear_find_open_issue_by_title__http_opts="$(__linear_api__http_opts "$__linear_find_open_issue_by_title__token")"
+  __linear_find_open_issue_by_title__query="$(graphql_load "$__linear_api__SERVICE" "find-open-issue-by-title")" || return 1
+  __linear_find_open_issue_by_title__variables="$(@obj '.title' "$1" '.teamKey' "$2")"
+
+  __linear_find_open_issue_by_title__result="$(
+    graphql_request \
+      "$__linear_api__ENDPOINT" \
+      "$__linear_find_open_issue_by_title__http_opts" \
+      "$__linear_find_open_issue_by_title__query" \
+      "$__linear_find_open_issue_by_title__variables"
+  )" || return 1
+
+  @first "$(@get "$__linear_find_open_issue_by_title__result" '.issues.nodes' "$(@arr)")"
+}

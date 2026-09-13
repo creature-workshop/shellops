@@ -671,6 +671,18 @@
               "test/language.api.bats"
             ]
           }
+        },
+        "agents": {
+          "source": "lib/agents",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/agents.api.bats",
+              "test/agents.cursor.bats",
+              "test/agents.incident.bats",
+              "test/agents-run.bats"
+            ]
+          }
         }
       }
     },
@@ -735,7 +747,8 @@
           "test/rust-coverage.bats",
           "test/render.bats",
           "test/attach-artifacts.bats",
-          "test/forge-wait-for-run.bats"
+          "test/forge-wait-for-run.bats",
+          "test/agents-run.bats"
         ]
       }
     },
