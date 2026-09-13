@@ -546,8 +546,12 @@ __tools_api__register_script_paths() {
   __tools_api__merge_script_paths "$__tools_api__uninstallers" "uninstaller_path"
 }
 
-# Accumulates into the __tools_api__installers/__tools_api__uninstallers
-# globals.
+: <<'DOC'
+Records every *.installer.sh and *.uninstaller.sh beneath the directory $1
+against the tool name its filename carries. The scan adds to what earlier scans
+found rather than answering, so __tools_api__register_script_paths calls it once
+per tree and reads the collected paths when the last tree is done.
+DOC
 __tools_api__scan_scripts() {
   while IFS= read -r __tools_api__scan_scripts__file; do
     [ -n "$__tools_api__scan_scripts__file" ] || continue
@@ -770,8 +774,15 @@ __tools_api__expand_deps() {
     "$__tools_api__expand_deps__needed"
 }
 
-# @foreach callback: marks a tool as needed and recurses through its needs.
-# Frame state is consumed before the recursive call (no locals to shadow).
+: <<'DOC'
+Marks the tool $1 as needed, then marks everything it needs in turn, so that
+one call over a wrapped tool name reaches the whole transitive closure below
+it. A tool already marked is left alone, which is what keeps a cycle in the
+needs graph from recursing forever.
+
+args:
+  $1  The tool name, wrapped (an @foreach element)
+DOC
 __tools_api__mark_needed() {
   __tools_api__mark_needed__tool="$(@unwrap "$1")"
 
@@ -788,7 +799,16 @@ __tools_api__mark_needed() {
   fi
 }
 
-# @reduce callback: keeps an order entry when the needed set contains it.
+: <<'DOC'
+Echoes the accumulator $1 with the install-order entry $2 appended when the
+needed set $3 contains it, and unchanged when it does not, so an @reduce over
+the full order narrows it to the needed tools while keeping their order.
+
+args:
+  $1  The accumulator (an array of wrapped tool names)
+  $2  The tool name from the install order, wrapped
+  $3  The needed set ({<tool>: true})
+DOC
 __tools_api__collect_needed_in_order() {
   if @defined "$(@get "$3" ".\"$(@unwrap "$2")\"")"; then
     @push "$1" "$2"
