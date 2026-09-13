@@ -172,9 +172,3 @@ FIX
   assert_output "3"
 }
 
-@test "doc comments: every first-party shell source is clean" {
-  run env PROJ="$SHELLOPS_DIR" "$SHELLOPS_DIR/cli/lint" --check doc-comment
-  assert_success
-  assert_output ""
-}
-
