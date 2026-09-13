@@ -33,13 +33,15 @@ setup() {
 
 @test "forks_table: a rule, the header, the programs, a rule, the totals, a rule" {
   run forks_table "$TRACE"
-  assert_line --index 0 --regexp '^━+$'
+  # The rule character is grouped so the repeat spans all of its bytes under
+  # the C locale, where a bare + would repeat only the last one.
+  assert_line --index 0 --regexp '^(━)+$'
   assert_line --index 1 " Program                       Starts       Share"
   assert_line --index 3 " jq                                 2       50.0%"
-  assert_line --index 6 --regexp '^━+$'
+  assert_line --index 6 --regexp '^(━)+$'
   assert_line --index 7 " Programs started                   4"
   assert_line --index 8 " Forks                              3"
-  assert_line --index 9 --regexp '^━+$'
+  assert_line --index 9 --regexp '^(━)+$'
 }
 
 @test "forks_trace: records a command and returns its status" {
