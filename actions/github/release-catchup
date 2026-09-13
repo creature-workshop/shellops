@@ -248,20 +248,18 @@ wait_and_record() {
   }
 
   @let "$__wait_and_record__run_json" __wait_and_record__ html_url id
-  __wait_and_record__run_url="$__wait_and_record__html_url"
-  __wait_and_record__run_id="$__wait_and_record__id"
-  @unlet __wait_and_record__ html_url id
-  log "Run for ${2}: ${__wait_and_record__run_url}"
+  log "Run for ${2}: ${__wait_and_record__html_url}"
 
   __wait_and_record__run_opts="$(@set "$(new_github_run_options)" \
     '.owner'  "$ARG_OWNER" \
     '.repo'   "$ARG_REPO" \
-    '.run_id' "$__wait_and_record__run_id" \
+    '.run_id' "$__wait_and_record__id" \
     '.token'  "$GITHUB_TOKEN"
   )"
 
   __wait_and_record__conclusion="$(await_run "$__wait_and_record__run_opts" "$2")"
-  record_result "$2" "$__wait_and_record__conclusion" "$__wait_and_record__run_url"
+  record_result "$2" "$__wait_and_record__conclusion" "$__wait_and_record__html_url"
+  @unlet __wait_and_record__ html_url id
 }
 
 await_run() {

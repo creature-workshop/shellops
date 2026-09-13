@@ -135,10 +135,7 @@ track_run() {
   }
 
   @let "$__track_run__run_json" __track_run__ html_url id
-  __track_run__run_url="$__track_run__html_url"
-  __track_run__run_id="$__track_run__id"
-  @unlet __track_run__ html_url id
-  log "Run: ${__track_run__run_url}"
+  log "Run: ${__track_run__html_url}"
 
   if @is_false "$FLAG_WAIT"; then
     return 0
@@ -147,9 +144,10 @@ track_run() {
   __track_run__run_opts="$(@set "$(new_github_run_options)" \
     '.owner'  "$ARG_OWNER" \
     '.repo'   "$ARG_REPO" \
-    '.run_id' "$__track_run__run_id" \
+    '.run_id' "$__track_run__id" \
     '.token'  "$GITHUB_TOKEN"
   )"
+  @unlet __track_run__ html_url id
 
   log "Waiting for run to complete..."
   __track_run__final_json="$(github_wait_for_run_result "$__track_run__run_opts")" || {
