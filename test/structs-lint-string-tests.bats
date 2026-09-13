@@ -19,7 +19,6 @@ FIX
   run structs_lint_no_string_tests "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "$__f:2:"
-  assert_output --partial "Ask @defined"
 }
 
 @test "string tests: flags -n on a variable the function assigned from a structs call" {
@@ -238,7 +237,7 @@ FIX
 
   run "$SHELLOPS_DIR/cli/lint" --check string-tests "$__f"
   assert_failure
-  assert_output --partial "where @defined is the question"
+  assert_output --partial "A structs value is asked with @defined"
 }
 
 @test "string tests: every first-party shell source is clean" {

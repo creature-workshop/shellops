@@ -19,6 +19,17 @@ DOC
     @arr code
   }
 
+  @hint() {
+    printf '%s\n' \
+      "Spell a literal answer with the constructors: @true or @false." \
+      "An if/else that exists to print one is @succeeds <condition>: it runs" \
+      "the condition and prints true or false for its exit status." \
+      "Writing true out spells the backend's representation of a boolean; the" \
+      "constructors survive swapping it. If a printed true or false genuinely" \
+      "is not a struct boolean, mark it with '# structs-lint: allow' and" \
+      "explain why."
+  }
+
   @run() {
     structs_lint_no_boolean_literals "$@"
   }

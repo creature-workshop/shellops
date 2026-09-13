@@ -170,62 +170,6 @@ __structs_lint__scan_each_staged() {
   done
 }
 
-# Reports <headline> as an error, then each remaining argument as a hint line.
-__structs_lint__reject() {
-  error "$1"
-  shift
-
-  for __structs_lint__reject__hint in "$@"; do
-    hint "$__structs_lint__reject__hint"
-  done
-}
-
-__structs_lint__reject_raw_jq() {
-  __structs_lint__reject "$1" \
-    "Use the @-sigil verbs (@get, @set, @map, ...) or @jq for arbitrary filters." \
-    "If a call genuinely cannot be expressed via the API, mark it with" \
-    "'# structs-lint: allow' and explain why."
-}
-
-__structs_lint__reject_empty_literal() {
-  __structs_lint__reject "$1" \
-    "Build them with the constructors: @arr for an array, @obj for an object." \
-    "Writing one out spells the backend's representation, so it only stays correct" \
-    "for as long as jq stays the backend; the constructors survive swapping it." \
-    "If a literal genuinely cannot be replaced, mark it with" \
-    "'# structs-lint: allow' and explain why."
-}
-
-__structs_lint__reject_boolean_literal() {
-  __structs_lint__reject "$1" \
-    "Spell a literal answer with the constructors: @true or @false." \
-    "An if/else that exists to print one is @succeeds <condition>: it runs the" \
-    "condition and prints true or false for its exit status." \
-    "Writing true out spells the backend's representation of a boolean; the" \
-    "constructors survive swapping it." \
-    "If a printed true or false genuinely is not a struct boolean, mark it with" \
-    "'# structs-lint: allow' and explain why."
-}
-
-__structs_lint__reject_string_test() {
-  __structs_lint__reject "$1" \
-    "Ask @defined \"\$value\" (or ! @defined) instead." \
-    "@get answers the string null for a missing key, and -z / -n read null as" \
-    "present; @defined is false for both null and the empty string." \
-    "If the test genuinely wants the string's length, mark it with" \
-    "'# structs-lint: allow' and explain why."
-}
-
-__structs_lint__reject_subshell_let() {
-  __structs_lint__reject "$1" \
-    "Call @let and @unlet as statements: they bind and release in the calling" \
-    "shell, and a subshell keeps what they did to itself." \
-    "Read the values you want back from one with @get, or bind first and use" \
-    "the variables inside the substitution." \
-    "If the subshell is the point, mark the line with '# structs-lint: allow'" \
-    "and explain why."
-}
-
 : <<'DOC'
 Prints the scanner <opts> selects: the staged-blob scanner under
 `.added_only`, which reports only lines the staged diff added, and the
@@ -236,20 +180,6 @@ __structs_lint__scanner_for() {
     printf '__structs_lint__scan_staged\n'
   else
     printf '__structs_lint__scan_file\n'
-  fi
-}
-
-: <<'DOC'
-Prints the verdict headline for <opts>: <added> under `.added_only`, so it
-names the new lines it judged, and <whole> otherwise.
-
-Usage: __structs_lint__headline <opts> <whole> <added>
-DOC
-__structs_lint__headline() {
-  if @is_true "$(@option "$1" added_only false)"; then
-    printf '%s\n' "$3"
-  else
-    printf '%s\n' "$2"
   fi
 }
 
@@ -273,19 +203,10 @@ __structs_lint__headline() {
   to stderr).
 DOC
 structs_lint_no_raw_jq() {
-  __structs_lint_no_raw_jq__opts="$1"
   __structs_lint_no_raw_jq__scanner="$(__structs_lint__scanner_for "$1")"
   shift
 
-  __structs_lint__audit "$__structs_lint_no_raw_jq__scanner" raw_backend.awk "$@" && return 0
-
-  __structs_lint_no_raw_jq__headline="$(__structs_lint__headline \
-    "$__structs_lint_no_raw_jq__opts" \
-    "Raw jq/opx is not allowed outside the structs API." \
-    "New raw jq/opx is not allowed outside the structs API."
-  )"
-  __structs_lint__reject_raw_jq "$__structs_lint_no_raw_jq__headline"
-  return 1
+  __structs_lint__audit "$__structs_lint_no_raw_jq__scanner" raw_backend.awk "$@"
 }
 
 : <<'DOC'
@@ -309,19 +230,10 @@ structs_lint_no_raw_jq() {
   to stderr).
 DOC
 structs_lint_no_empty_literals() {
-  __structs_lint_no_empty_literals__opts="$1"
   __structs_lint_no_empty_literals__scanner="$(__structs_lint__scanner_for "$1")"
   shift
 
-  __structs_lint__audit "$__structs_lint_no_empty_literals__scanner" empty_literal.awk "$@" && return 0
-
-  __structs_lint_no_empty_literals__headline="$(__structs_lint__headline \
-    "$__structs_lint_no_empty_literals__opts" \
-    "Bare empty array and object literals are not allowed outside the structs API." \
-    "New bare empty array and object literals are not allowed outside the structs API."
-  )"
-  __structs_lint__reject_empty_literal "$__structs_lint_no_empty_literals__headline"
-  return 1
+  __structs_lint__audit "$__structs_lint_no_empty_literals__scanner" empty_literal.awk "$@"
 }
 
 : <<'DOC'
@@ -344,19 +256,10 @@ structs_lint_no_empty_literals() {
   printed to stderr).
 DOC
 structs_lint_no_boolean_literals() {
-  __structs_lint_no_boolean_literals__opts="$1"
   __structs_lint_no_boolean_literals__scanner="$(__structs_lint__scanner_for "$1")"
   shift
 
-  __structs_lint__audit "$__structs_lint_no_boolean_literals__scanner" boolean_literal.awk "$@" && return 0
-
-  __structs_lint_no_boolean_literals__headline="$(__structs_lint__headline \
-    "$__structs_lint_no_boolean_literals__opts" \
-    "Hand-spelled true and false are not allowed outside the structs API." \
-    "New hand-spelled true and false are not allowed outside the structs API."
-  )"
-  __structs_lint__reject_boolean_literal "$__structs_lint_no_boolean_literals__headline"
-  return 1
+  __structs_lint__audit "$__structs_lint_no_boolean_literals__scanner" boolean_literal.awk "$@"
 }
 
 : <<'DOC'
@@ -378,19 +281,10 @@ structs_lint_no_boolean_literals() {
   stderr).
 DOC
 structs_lint_no_string_tests() {
-  __structs_lint_no_string_tests__opts="$1"
   __structs_lint_no_string_tests__scanner="$(__structs_lint__scanner_for "$1")"
   shift
 
-  __structs_lint__audit "$__structs_lint_no_string_tests__scanner" defined_test.awk "$@" && return 0
-
-  __structs_lint_no_string_tests__headline="$(__structs_lint__headline \
-    "$__structs_lint_no_string_tests__opts" \
-    "A structs value is tested with -z or -n, where @defined is the question." \
-    "A new -z or -n test asks a structs value, where @defined is the question."
-  )"
-  __structs_lint__reject_string_test "$__structs_lint_no_string_tests__headline"
-  return 1
+  __structs_lint__audit "$__structs_lint_no_string_tests__scanner" defined_test.awk "$@"
 }
 
 : <<'DOC'
@@ -410,17 +304,8 @@ structs_lint_no_string_tests() {
   stderr).
 DOC
 structs_lint_no_subshell_let() {
-  __structs_lint_no_subshell_let__opts="$1"
   __structs_lint_no_subshell_let__scanner="$(__structs_lint__scanner_for "$1")"
   shift
 
-  __structs_lint__audit "$__structs_lint_no_subshell_let__scanner" subshell_let.awk "$@" && return 0
-
-  __structs_lint_no_subshell_let__headline="$(__structs_lint__headline \
-    "$__structs_lint_no_subshell_let__opts" \
-    "@let and @unlet must not run in a subshell." \
-    "New @let and @unlet calls must not run in a subshell."
-  )"
-  __structs_lint__reject_subshell_let "$__structs_lint_no_subshell_let__headline"
-  return 1
+  __structs_lint__audit "$__structs_lint_no_subshell_let__scanner" subshell_let.awk "$@"
 }

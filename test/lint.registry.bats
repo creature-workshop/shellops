@@ -27,7 +27,7 @@ setup() {
 @test "every registered check answers each contract role" {
   __missing=""
   for __name in $(@join "$(lint_registry_names)" ' '); do
-    for __role in run languages scopes summary; do
+    for __role in run languages scopes summary hint; do
       command -v "$(lint_check_fn "$__name" "$__role")" > /dev/null 2>&1 \
         || __missing="$__missing $__name:$__role"
     done
@@ -61,7 +61,7 @@ setup() {
   assert_equal "$(@len "$output")" 0
 }
 
-@test "role readers: languages, scopes and summary come from the check's roles" {
+@test "role readers: languages, scopes, summary and hint come from the check's roles" {
   run lint_check_languages banner-comment
   assert_equal "$(@len "$output")" 3
   assert_equal "$(@get "$output" '.[1]')" awk
@@ -75,6 +75,23 @@ setup() {
 
   run lint_check_summary indent
   assert_output --partial "multiple of the configured width"
+
+  run lint_check_hint indent
+  assert_output --partial "Reindent the flagged lines"
+}
+
+@test "lint_check_verdict: the summary as the error headline, then the hint as HINT lines" {
+  run lint_check_verdict raw-jq
+  assert_line --index 0 --regexp '^ERROR: No raw jq or opx'
+  assert_line --index 1 --regexp '^HINT: Use the @-sigil verbs'
+  assert_equal "${#lines[@]}" 4
+}
+
+@test "lint_explain_check: the summary, then the hint" {
+  run lint_explain_check raw-jq
+  assert_line --index 0 --regexp '^No raw jq or opx'
+  assert_line --index 1 --regexp '^Use the @-sigil verbs'
+  assert_equal "${#lines[@]}" 4
 }
 
 @test "lint_check_run: hands opts and files to the check's run role" {
@@ -109,6 +126,7 @@ setup() {
 @test "lint_register_check: refuses a language or scope word it does not know, naming each" {
   odd_run() { :; }
   odd_summary() { printf 'Odd.\n'; }
+  odd_hint() { printf 'Be even.\n'; }
   odd_languages() { @arr shell perl; }
   odd_scopes() { @arr code prod; }
 
@@ -123,6 +141,7 @@ setup() {
 @test "lint_load_check: loads a plugin's contract, registers it once, and is quiet on a repeat" {
   @check.demo-load() {
     @summary() { printf 'A demo.\n'; }
+    @hint() { printf 'Demo it.\n'; }
     @languages() { @arr awk; }
     @scopes() { @arr code; }
     @run() { :; }
@@ -147,6 +166,7 @@ setup() {
 @test "interpreter_load_check: re-homes the roles under the check's prefix and refuses a gap" {
   @check.demo-check() {
     @summary() { printf 'A demo.\n'; }
+    @hint() { printf 'Demo it.\n'; }
     @languages() { @arr jq; }
     @scopes() { @arr code; }
     @run() { printf 'ran %s\n' "$#"; }
@@ -163,5 +183,5 @@ setup() {
   }
   run interpreter_load_check gappy @check.gappy
   assert_failure
-  assert_output --partial "check gappy missing required role(s): languages scopes summary"
+  assert_output --partial "check gappy missing required role(s): languages scopes summary hint"
 }

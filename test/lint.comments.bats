@@ -28,7 +28,6 @@ FIX
   run comment_lint_no_duplicate_file_doc "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "cli/both.sh:3:"
-  assert_output --partial "An entrypoint's usage is its file doc"
 }
 
 @test "duplicate file doc: flags a usage defined as a function, not a variable" {
@@ -458,7 +457,6 @@ FIX
   run comment_lint_no_backward_reference "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "lib/history.sh:2:"
-  assert_output --partial "Comments describe what the code does now"
 }
 
 @test "backward reference: flags the markers in a # comment" {
@@ -552,7 +550,6 @@ FIX
   run comment_lint_no_doc_block_tracker "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "lib/pending.sh:4:"
-  assert_output --partial "Doc blocks state the contract"
 }
 
 @test "doc block tracker: leaves a marker beside code alone" {
@@ -620,8 +617,8 @@ FIX
 
   run "$SHELLOPS_DIR/cli/lint" --check duplicate-file-doc --check oversized-doc-block --check backward-reference --check doc-block-tracker "$__f"
   assert_failure
-  assert_output --partial "Comments describe what the code does now"
-  assert_output --partial "Doc blocks state the contract"
+  assert_output --partial "Comment prose describes what the code does now"
+  assert_output --partial "A doc block carries no TODO"
 }
 
 @test "cli: skips files that are not shell sources" {

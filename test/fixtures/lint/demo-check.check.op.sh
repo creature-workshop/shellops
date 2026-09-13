@@ -16,6 +16,10 @@ DOC
     @arr code
   }
 
+  @hint() {
+    printf 'Demo it.\n'
+  }
+
   @run() {
     :
   }

@@ -6,28 +6,32 @@ import "$SHELLOPS_DIR/lib/structs/api.sh"
 The list of lint checks, and how a check gets onto it.
 
 A check is a plugin: a file named <name>.check.op.sh that defines one function,
-@check.<name>(), with four inner functions (roles) inside it:
+@check.<name>(), with five inner functions (roles) inside it:
 
   @run <opts> <files...>  Lints the files. Prints one line per finding, as
-                          "<file>:<line>: <message>", then the rule and how to
-                          fix it. Returns 0 when every file is clean, 1 when
-                          not. <opts> is a struct with .added_only (only new
-                          lines count) and .config (the repository's lint.json).
+                          "<file>:<line>: <message>", and nothing else.
+                          Returns 0 when every file is clean, 1 when not.
+                          <opts> is a struct with .added_only (only new lines
+                          count) and .config (the repository's lint.json).
   @languages              The file types the check reads: a struct array of
                           shell, awk, jq.
   @scopes                 Where the check reads them: a struct array of code,
                           tests. A file is tests when it sits under one of
                           lint.json's test trees.
-  @summary                The rule, in one line. This is what --list prints.
+  @summary                The rule, in one line. This is what --list prints
+                          and the headline of a failing check's verdict.
+  @hint                   How to satisfy the rule, one or more lines. The
+                          engine prints it after a failing check's findings,
+                          and --explain prints it with the summary.
 
 Loading a check (lint_load_check) turns the inner roles into plain functions
 named <prefix>_<role>, where <prefix> is the check name with dashes turned to
-underscores (doc-comment -> doc_comment_run), checks that all four exist and
+underscores (doc-comment -> doc_comment_run), checks that all five exist and
 that @languages and @scopes only use the words above, and adds the name to the
 list. The list is the order checks run in and the order --list prints.
 DOC
 
-__lint_registry__CONTRACT="run languages scopes summary"
+__lint_registry__CONTRACT="run languages scopes summary hint"
 __lint_registry__LANGUAGES="shell awk jq"
 __lint_registry__SCOPES="code tests"
 
@@ -225,6 +229,39 @@ Prints the check <name>'s @summary: its rule, in one line.
 DOC
 lint_check_summary() {
   "$(lint_check_fn "$1" summary)"
+}
+
+: <<'DOC'
+Prints the check <name>'s @hint: how to satisfy its rule, one or more lines.
+DOC
+lint_check_hint() {
+  "$(lint_check_fn "$1" hint)"
+}
+
+: <<'DOC'
+Prints the check <name>'s verdict: its summary as the error headline, then
+each line of its hint. This follows a failing check's findings.
+DOC
+lint_check_verdict() {
+  error "$(lint_check_summary "$1")"
+  lint_check_hint "$1" | __lint_registry__hint_lines
+}
+
+: <<'DOC'
+Reads lines on stdin and prints each as a hint.
+DOC
+__lint_registry__hint_lines() {
+  while IFS= read -r __lint_registry__hint_lines__line; do
+    hint "$__lint_registry__hint_lines__line"
+  done
+}
+
+: <<'DOC'
+Prints what --explain <name> shows: the check's rule and how to satisfy it.
+DOC
+lint_explain_check() {
+  printf '%s\n\n' "$(lint_check_summary "$1")"
+  lint_check_hint "$1"
 }
 
 : <<'DOC'

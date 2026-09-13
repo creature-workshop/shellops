@@ -247,8 +247,8 @@ where <prefix> is the check name with dashes turned to underscores
 dispatcher, so no __dispatch entry is made. A missing role fails the load and
 says which.
 
-Roles, all required: run, languages, scopes, summary. lib/lint/registry.sh says
-what each means.
+Roles, all required: run, languages, scopes, summary, hint. lib/lint/registry.sh
+says what each means.
 
 args:
   $1  The check name (e.g. doc-comment)
@@ -259,12 +259,12 @@ interpreter_load_check() {
 
   __shellops_interpreter__load_contract \
     "check:$1" "check:$1" "$2" \
-    "run languages scopes summary" \
+    "run languages scopes summary hint" \
     __shellops_interpreter__bind_check
 
   __shellops_interpreter__require_roles \
     "interpreter_load_check: check $1" \
-    "$__shellops_interpreter__load_check__prefix" "run languages scopes summary"
+    "$__shellops_interpreter__load_check__prefix" "run languages scopes summary hint"
 }
 
 :<<'DOC'

@@ -19,6 +19,15 @@ DOC
     @arr code
   }
 
+  @hint() {
+    printf '%s\n' \
+      "Build them with the constructors: @arr for an array, @obj for an object." \
+      "Writing one out spells the backend's representation, so it only stays" \
+      "correct for as long as jq stays the backend; the constructors survive" \
+      "swapping it. If a literal genuinely cannot be replaced, mark it with" \
+      "'# structs-lint: allow' and explain why."
+  }
+
   @run() {
     structs_lint_no_empty_literals "$@"
   }

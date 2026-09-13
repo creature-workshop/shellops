@@ -58,16 +58,6 @@ __banner_lint__audit() {
   return 1
 }
 
-# Reports <headline> as an error, then each remaining argument as a hint line.
-__banner_lint__reject() {
-  error "$1"
-  shift
-
-  for __banner_lint__reject__hint in "$@"; do
-    hint "$__banner_lint__reject__hint"
-  done
-}
-
 : <<'DOC'
   Rejects banner comments of either kind. A divider banner is a run of five
   or more identical divider characters after the character that opens the
@@ -92,12 +82,5 @@ __banner_lint__reject() {
 DOC
 banner_lint_no_banner_comment() {
   shift
-  __banner_lint__audit "$@" && return 0
-
-  __banner_lint__reject "Banner comments draw a boundary the language cannot enforce." \
-    "Split the concern the banner names into its own file (banners-mean-split);" \
-    "a comment must document the code directly beneath it, or fold what it" \
-    "says into the file's doc comment. If the line is load-bearing data," \
-    "mark it with '# banner-lint: allow' and explain why."
-  return 1
+  __banner_lint__audit "$@"
 }

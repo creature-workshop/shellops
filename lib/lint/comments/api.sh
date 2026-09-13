@@ -69,16 +69,6 @@ __comment_lint__audit() {
   return 1
 }
 
-# Reports <headline> as an error, then each remaining argument as a hint line.
-__comment_lint__reject() {
-  error "$1"
-  shift
-
-  for __comment_lint__reject__hint in "$@"; do
-    hint "$__comment_lint__reject__hint"
-  done
-}
-
 : <<'DOC'
   Rejects an entrypoint that documents itself twice: a doc block above the code
   as well as the usage its --help prints. The usage is the file doc -- the same
@@ -100,11 +90,7 @@ __comment_lint__reject() {
 DOC
 comment_lint_no_duplicate_file_doc() {
   shift
-  __comment_lint__audit duplicate_file_doc.awk "$@" && return 0
-
-  __comment_lint__reject "An entrypoint's usage is its file doc; it must not also carry one above the code." \
-    "Delete the top-of-file doc block."
-  return 1
+  __comment_lint__audit duplicate_file_doc.awk "$@"
 }
 
 : <<'DOC'
@@ -122,13 +108,7 @@ comment_lint_no_duplicate_file_doc() {
 DOC
 comment_lint_no_oversized_doc_block() {
   shift
-  __comment_lint__audit oversized_doc_block.awk "$@" && return 0
-
-  __comment_lint__reject "Doc block prose runs past the cap for its kind." \
-    "State the contract and stop; the mechanics are in the code underneath." \
-    "Reference material stays free: put it under a labelled section (Usage," \
-    "Flags, Parameters, Returns, Environment, ...) and it is not counted."
-  return 1
+  __comment_lint__audit oversized_doc_block.awk "$@"
 }
 
 : <<'DOC'
@@ -146,11 +126,7 @@ comment_lint_no_oversized_doc_block() {
 DOC
 comment_lint_no_backward_reference() {
   shift
-  __comment_lint__audit backward_reference.awk "$@" && return 0
-
-  __comment_lint__reject "Comments describe what the code does now, not what it did before." \
-    "Rewrite the sentence in the present tense; the change itself belongs in the commit message."
-  return 1
+  __comment_lint__audit backward_reference.awk "$@"
 }
 
 : <<'DOC'
@@ -168,9 +144,5 @@ comment_lint_no_backward_reference() {
 DOC
 comment_lint_no_doc_block_tracker() {
   shift
-  __comment_lint__audit doc_block_tracker.awk "$@" && return 0
-
-  __comment_lint__reject "Doc blocks state the contract; pending work belongs in the tracker." \
-    "Open an issue for the outstanding work and take the paragraph out of the doc."
-  return 1
+  __comment_lint__audit doc_block_tracker.awk "$@"
 }

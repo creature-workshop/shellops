@@ -19,6 +19,13 @@ DOC
     @arr code
   }
 
+  @hint() {
+    printf '%s\n' \
+      "Convert the flagged block to a heredoc doc block (: <<'DOC' ... DOC) above" \
+      "the function. If a block genuinely cannot be, mark it" \
+      "'# doc-comment-check: allow' and explain why."
+  }
+
   @run() {
     lint_doc_comments "$@"
   }

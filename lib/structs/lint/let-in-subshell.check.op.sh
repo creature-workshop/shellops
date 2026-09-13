@@ -19,6 +19,16 @@ DOC
     @arr code
   }
 
+  @hint() {
+    printf '%s\n' \
+      "Call @let and @unlet as statements: they bind and release in the calling" \
+      "shell, and a subshell keeps what they did to itself." \
+      "Read the values you want back from one with @get, or bind first and use" \
+      "the variables inside the substitution." \
+      "If the subshell is the point, mark the line with '# structs-lint: allow'" \
+      "and explain why."
+  }
+
   @run() {
     structs_lint_no_subshell_let "$@"
   }

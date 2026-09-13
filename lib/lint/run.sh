@@ -2,6 +2,7 @@
 
 import \
   "$SHELLOPS_DIR/lib/args/api.sh" \
+  "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/lint/checks.sh" \
   "$SHELLOPS_DIR/lib/lint/config.sh" \
   "$SHELLOPS_DIR/lib/lint/discovery.sh"
@@ -18,8 +19,9 @@ DOC
 : <<'DOC'
 Runs the checks named in <selected> -- every check when it is empty -- over
 the files in <listing>. Each check gets <opts> and only the files it reads.
-When <opts>.added_only is true every check runs; otherwise the checks
-<opts>.config lists under `added_only` are skipped and named.
+When <opts>.added_only is true every check runs and only its findings on
+added lines count; otherwise the checks <opts>.config lists under
+`added_only` are skipped and named.
 
 Returns 0 when every check that ran found nothing, 1 otherwise. Findings go to
 stderr as each check prints them.
@@ -69,9 +71,79 @@ __lint_run__one() {
   )"
   @defined "$__lint_run__one__files" || return 0
 
-  args_call_with_lines lint_check_run "$__lint_run__one__files" \
-    "$__lint_run__one__name" "$__lint_run__opts" \
-    || __lint_run__status=1
+  if @is_true "$__lint_run__added_only"; then
+    __lint_run__on_added_lines "$__lint_run__one__name" "$__lint_run__one__files" \
+      || __lint_run__status=1
+  else
+    __lint_run__whole "$__lint_run__one__name" "$__lint_run__one__files" \
+      || __lint_run__status=1
+  fi
+}
+
+: <<'DOC'
+Runs the check <name> over <files>, its findings followed by its verdict when
+it has any. Returns what the check returns.
+
+Usage: __lint_run__whole <name> <files>
+DOC
+__lint_run__whole() {
+  args_call_with_lines lint_check_run "$2" "$1" "$__lint_run__opts" && return 0
+
+  lint_check_verdict "$1"
+  return 1
+}
+
+: <<'DOC'
+Runs the check <name> over <files> and reports only the findings on lines the
+staged diff added, with the check's verdict when one stays. The check reads
+the working tree, so a file staged in part is judged by the tree.
+
+Returns 1 when a finding stays, 0 otherwise.
+
+Usage: __lint_run__on_added_lines <name> <files>
+DOC
+__lint_run__on_added_lines() {
+  __lint_run__on_added_lines__findings="$(
+    args_call_with_lines lint_check_run "$2" "$1" "$__lint_run__opts" 2>&1 \
+      || true
+  )"
+  __lint_run__on_added_lines__kept="$(
+    printf '%s\n' "$__lint_run__on_added_lines__findings" \
+      | awk \
+        -v added="$(args_call_with_lines __lint_run__added_lines "$2")" \
+        -f "$SHELLOPS_DIR/lib/lint/added_only_filter.awk"
+  )"
+  @defined "$__lint_run__on_added_lines__kept" || return 0
+
+  log "$__lint_run__on_added_lines__kept"
+  lint_check_verdict "$1"
+  return 1
+}
+
+: <<'DOC'
+Prints "<file>\t<line>" for every line the staged diff added to each of
+<files...>, under both the spelling given and the index's, since a check
+prints whichever it read.
+DOC
+__lint_run__added_lines() {
+  for __lint_run__added_lines__file in "$@"; do
+    git_staged_added_lines "$__lint_run__added_lines__file" \
+      | __lint_run__added_line_keys \
+        "$__lint_run__added_lines__file" \
+        "$(git_index_path "$__lint_run__added_lines__file")"
+  done
+}
+
+: <<'DOC'
+Reads line numbers on stdin and prints each as "<given>\t<line>" and
+"<indexed>\t<line>".
+DOC
+__lint_run__added_line_keys() {
+  while IFS= read -r __lint_run__added_line_keys__line; do
+    printf '%s\t%s\n%s\t%s\n' \
+      "$1" "$__lint_run__added_line_keys__line" \
+      "$2" "$__lint_run__added_line_keys__line"
+  done
 }
 
 : <<'DOC'

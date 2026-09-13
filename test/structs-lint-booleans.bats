@@ -21,7 +21,6 @@ FIX
   assert_failure
   assert_output --partial "$__f:3:"
   assert_output --partial "$__f:4:"
-  assert_output --partial "@true or @false"
 }
 
 @test "flags every spelling of a printed boolean" {
@@ -75,7 +74,6 @@ FIX
   assert_line --index 0 "$__f:2:  if [ \"\$1\" = y ]; then"
   refute_output --partial "$__f:3:"
   refute_output --partial "$__f:5:"
-  assert_output --partial "@succeeds <condition>"
 }
 
 @test "flags an if/else on one line" {
@@ -336,7 +334,7 @@ FIX
 
   run "$SHELLOPS_DIR/cli/lint" --check boolean-literals "$__f"
   assert_failure
-  assert_output --partial "Hand-spelled true and false are not allowed"
+  assert_output --partial "A boolean answer is @true, @false or @succeeds"
   assert_output --partial "$__f:2:"
   assert_output --partial "$__f:5:"
 }
