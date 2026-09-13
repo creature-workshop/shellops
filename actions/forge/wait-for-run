@@ -46,7 +46,9 @@ main() {
   validate_args
 
   __main__options="$(run_options)"
-  log "Waiting for $(@get "$__main__options" '.forge') to run $ARG_SHA on $(@get "$__main__options" '.owner')/$(@get "$__main__options" '.repo')..."
+  @let "$__main__options" __main__ forge owner repo
+  log "Waiting for $__main__forge to run $ARG_SHA on $__main__owner/$__main__repo..."
+  @unlet __main__ forge owner repo
   forge_wait_for_run "$__main__options"
 }
 
