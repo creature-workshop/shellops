@@ -348,15 +348,16 @@ opened a session.
   chromedriver_stop "$session"
 DOC
 chromedriver_stop() {
-  __chromedriver_stop__id="$(@get "$1" '.id' '')"
+  @let "$1" __chromedriver_stop__ id pid log
 
   if @defined "$__chromedriver_stop__id"; then
     __chromedriver__request "$1" DELETE "/session/$__chromedriver_stop__id" >/dev/null 2>&1 || true
   fi
 
-  kill "$(@get "$1" '.pid')" 2>/dev/null || true
-  wait "$(@get "$1" '.pid')" 2>/dev/null || true
-  rm -f "$(@get "$1" '.log')"
+  kill "$__chromedriver_stop__pid" 2>/dev/null || true
+  wait "$__chromedriver_stop__pid" 2>/dev/null || true
+  rm -f "$__chromedriver_stop__log"
+  @unlet __chromedriver_stop__ id pid log
 }
 
 : <<'DOC'
@@ -411,13 +412,14 @@ __chromedriver__request() {
     return 1
   }
 
-  __chromedriver__request__error="$(@get "$__chromedriver__request__value" '.error' '' 2>/dev/null || true)"
+  @let "$__chromedriver__request__value" __chromedriver__request__ error message
   if @defined "$__chromedriver__request__error"; then
-    error "$2 $3: $(@get "$__chromedriver__request__value" '.message' | head -n 1)"
+    error "$2 $3: $(printf '%s\n' "$__chromedriver__request__message" | head -n 1)"
     return 1
   fi
 
   printf '%s\n' "$__chromedriver__request__value"
+  @unlet __chromedriver__request__ error message
 }
 
 : <<'DOC'

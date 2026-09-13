@@ -247,8 +247,10 @@ wait_and_record() {
     return 0
   }
 
-  __wait_and_record__run_url="$(@get "$__wait_and_record__run_json" '.html_url')"
-  __wait_and_record__run_id="$(@get "$__wait_and_record__run_json" '.id')"
+  @let "$__wait_and_record__run_json" __wait_and_record__ html_url id
+  __wait_and_record__run_url="$__wait_and_record__html_url"
+  __wait_and_record__run_id="$__wait_and_record__id"
+  @unlet __wait_and_record__ html_url id
   log "Run for ${2}: ${__wait_and_record__run_url}"
 
   __wait_and_record__run_opts="$(@set "$(new_github_run_options)" \

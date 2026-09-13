@@ -134,8 +134,10 @@ track_run() {
     return 0
   }
 
-  __track_run__run_url="$(@get "$__track_run__run_json" '.html_url')"
-  __track_run__run_id="$(@get "$__track_run__run_json" '.id')"
+  @let "$__track_run__run_json" __track_run__ html_url id
+  __track_run__run_url="$__track_run__html_url"
+  __track_run__run_id="$__track_run__id"
+  @unlet __track_run__ html_url id
   log "Run: ${__track_run__run_url}"
 
   if @is_false "$FLAG_WAIT"; then

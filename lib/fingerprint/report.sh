@@ -35,8 +35,12 @@ fingerprint_report() {
     "$__fingerprint_report__marked"
   )"
 
-  __fingerprint__REPORTED="$(@get "$__fingerprint_report__report" '.reported')"
-  __fingerprint__emit "$(@get "$__fingerprint_report__report" '.lines')"
+  @let "$__fingerprint_report__report" __fingerprint_report__ reported lines
+  __fingerprint__REPORTED="$__fingerprint_report__reported"
+  __fingerprint__emit "$__fingerprint_report__lines"
+  __fingerprint_report__status=$?
+  @unlet __fingerprint_report__ reported lines
+  return "$__fingerprint_report__status"
 }
 
 :<<'DOC'
@@ -115,20 +119,22 @@ __fingerprint__marked() {
   $2 the chain, a struct array of variable names
 DOC
 __fingerprint__fold_marked() {
-  __fingerprint__fold_marked__names="$(@get "$2" '.names')"
+  @let "$2" __fingerprint__fold_marked__ names winner
 
   if @is_false "$(__fingerprint__chain_falls_back "$__fingerprint__fold_marked__names")"; then
     printf '%s\n' "$1"
     return 0
   fi
 
-  __fingerprint__fold_marked__winner="$(@get "$2" '.winner')"
   if ! @defined "$__fingerprint__fold_marked__winner"; then
     printf '%s\n' "$1"
     return 0
   fi
 
   @set "$1" ".\"$__fingerprint__fold_marked__winner\"" true
+  __fingerprint__fold_marked__status=$?
+  @unlet __fingerprint__fold_marked__ names winner
+  return "$__fingerprint__fold_marked__status"
 }
 
 :<<'DOC'
@@ -140,9 +146,13 @@ order its reader falls back through them.
   $3 the names some chain resolved to
 DOC
 __fingerprint__fold_chain() {
-  @reduce __fingerprint__fold_name "$(@get "$2" '.names')" "$1" \
+  @let "$2" __fingerprint__fold_chain__ names seen
+  @reduce __fingerprint__fold_name "$__fingerprint__fold_chain__names" "$1" \
     "$3" \
-    "$(@get "$2" '.seen')"
+    "$__fingerprint__fold_chain__seen"
+  __fingerprint__fold_chain__status=$?
+  @unlet __fingerprint__fold_chain__ names seen
+  return "$__fingerprint__fold_chain__status"
 }
 
 :<<'DOC'

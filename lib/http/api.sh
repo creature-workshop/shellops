@@ -208,10 +208,10 @@ http_upload() {
 
   __http_api__reset_failure_detail
 
-  __http_upload__auth="$(@get "$__http_upload__options" '.auth' '')"
-  __http_upload__accept="$(@get "$__http_upload__options" '.accept' 'application/json')"
-  __http_upload__upload_mode="$(@get "$__http_upload__options" '.upload_mode' 'form')"
-  __http_upload__method="$(@get "$__http_upload__options" '.method' 'POST')"
+  @let "$__http_upload__options" __http_upload__ auth accept upload_mode method content_type form_field
+  @defined "$__http_upload__accept" || __http_upload__accept='application/json'
+  @defined "$__http_upload__upload_mode" || __http_upload__upload_mode='form'
+  @defined "$__http_upload__method" || __http_upload__method='POST'
 
   # The curl argv is built in the positional parameters (POSIX sh has no
   # arrays): reset them with set -- and append per option.
@@ -223,11 +223,11 @@ http_upload() {
 
   case "$__http_upload__upload_mode" in
     binary)
-      __http_upload__content_type="$(@get "$__http_upload__options" '.content_type' 'application/octet-stream')"
+      @defined "$__http_upload__content_type" || __http_upload__content_type='application/octet-stream'
       set -- "$@" -H "Content-Type: $__http_upload__content_type" --data-binary "@$__http_upload__filepath"
       ;;
     form)
-      __http_upload__form_field="$(@get "$__http_upload__options" '.form_field' 'file')"
+      @defined "$__http_upload__form_field" || __http_upload__form_field='file'
       set -- "$@" -F "${__http_upload__form_field}=@${__http_upload__filepath}"
       ;;
     *)
@@ -240,6 +240,7 @@ http_upload() {
     error "HTTP $__http_upload__method $__http_upload__url failed after retries$(__http_api__format_failure_detail)"
     return 1
   fi
+  @unlet __http_upload__ auth accept upload_mode method content_type form_field
 }
 
 :<<'DOC'
@@ -330,9 +331,8 @@ http_request() {
 
   __http_api__reset_failure_detail
 
-  __http_request__auth="$(@get "$__http_request__options" '.auth' '')"
-  __http_request__accept="$(@get "$__http_request__options" '.accept' 'application/json')"
-  __http_request__content_type="$(@get "$__http_request__options" '.content_type' '')"
+  @let "$__http_request__options" __http_request__ auth accept content_type
+  @defined "$__http_request__accept" || __http_request__accept='application/json'
 
   set -- -sS -w '\n%{http_code}' -X "$__http_request__method" -H "Accept: $__http_request__accept"
 
@@ -352,6 +352,7 @@ http_request() {
     error "HTTP $__http_request__method $__http_request__url failed after retries$(__http_api__format_failure_detail)"
     return 1
   fi
+  @unlet __http_request__ auth accept content_type
 }
 
 :<<'DOC'
@@ -422,8 +423,9 @@ __http_api__with_retry() {
   __http_api__with_retry__callback="$2"
   shift 2
 
-  __http_api__with_retry__retries="$(@get "$__http_api__with_retry__options" '.retries' "$__http_api__RETRIES")"
-  __http_api__with_retry__max_time_override="$(@get "$__http_api__with_retry__options" '.max_time' '')"
+  @let "$__http_api__with_retry__options" __http_api__with_retry__ retries max_time
+  @defined "$__http_api__with_retry__retries" || __http_api__with_retry__retries="$__http_api__RETRIES"
+  __http_api__with_retry__max_time_override="$__http_api__with_retry__max_time"
 
   __http_api__with_retry__attempt=1
   while [ "$__http_api__with_retry__attempt" -le "$__http_api__with_retry__retries" ]; do
@@ -453,5 +455,6 @@ __http_api__with_retry() {
     __http_api__with_retry__attempt=$(( __http_api__with_retry__attempt + 1 ))
   done
 
+  @unlet __http_api__with_retry__ retries max_time
   return 1
 }

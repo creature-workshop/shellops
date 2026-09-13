@@ -310,16 +310,16 @@ from. A name holding list punctuation earns a hint showing the whitespace
 form --bins expects.
 DOC
 __build_release__reject_bad_name() {
-  __build_release__reject_bad_name__name="$(@get "$1" '.name')"
+  @let "$1" __build_release__reject_bad_name__ name input
   if @is_true "$(cargo_bin_name_is_valid "$__build_release__reject_bad_name__name")"; then
     return 0
   fi
 
-  __build_release__reject_bad_name__input="$(@get "$1" '.input')"
   error "invalid binary name '${__build_release__reject_bad_name__name}' (from ${__build_release__reject_bad_name__input}): binary names use only letters, digits, - and _, and do not start with -"
   if @is_true "$(bin_name_looks_like_list "$__build_release__reject_bad_name__name")"; then
     hint 'whitespace separates binary names: --bins "api worker"'
   fi
+  @unlet __build_release__reject_bad_name__ name input
   exit 1
 }
 
