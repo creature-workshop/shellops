@@ -5,6 +5,9 @@
     - .shellops
     - .rules--main-build
   stage: cleanup
+  # Closing issues is a write to Linear, and a cancelled run leaves some of a
+  # release's issues closed and the rest open.
+  interruptible: false
   allow_failure: true
   variables:
     GIT_DEPTH: "0"

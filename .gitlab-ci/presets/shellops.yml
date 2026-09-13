@@ -11,6 +11,13 @@ include:
 variables:
   DEBIAN_FRONTEND: noninteractive
 
+# GitLab retires a superseded pipeline only when every job already running in it
+# is interruptible, so one job that is not holds the whole pipeline's runner
+# slots until someone cancels it by hand. Every job is interruptible by default
+# here; a job whose cancellation would leave state behind says so on itself.
+default:
+  interruptible: true
+
 .shellops:
   image: ubuntu:22.04
   variables:
