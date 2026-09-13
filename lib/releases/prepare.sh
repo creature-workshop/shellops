@@ -1,26 +1,26 @@
 #!/bin/sh
 
 import \
-  "$SHELLOPS_DIR/lib/cargo/api.sh" \
+  "$SHELLOPS_DIR/lib/ecosystems/api.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
-  "$SHELLOPS_DIR/lib/rust/api.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
 : <<'DOC'
 Preparing a release on the default branch, and publishing it: the version
 planned from the labels of the reviews merged since the last tag, the
-manifest and the crate synced, one commit naming those reviews, the tag on
-that commit, both pushed atomically, and then the forge release for the tag.
+manifest and every ecosystem's version files synced, one commit naming those
+reviews, the tag on that commit, both pushed atomically, and then the forge
+release for the tag.
 
 What a release writes is the repository's own declaration: manifest.json
-always, and the crate named under manifest.json's ecosystems.cargo block
-(path, default Cargo.toml; workspace, default true) when there is one. A
-repository declaring no cargo ecosystem releases manifest.json alone.
+always, and every version file the ecosystems the manifest declares name
+(lib/ecosystems/api.sh). A repository declaring no ecosystem releases
+manifest.json alone.
 
 release_prepare is the one place a version is recorded: the release commit on
-the default branch carries manifest.json and the synced crate, names the merge
-requests the release covers, and is the commit the tag lands on. The commit
+the default branch carries manifest.json and the synced version files, names
+the merge requests the release covers, and is the commit the tag lands on. The commit
 and its tag push atomically, so a rejected push never leaves an orphan tag
 behind; on rejection it re-plans against the moved tip and pushes again,
 bounded by RELEASE_PUSH_ATTEMPTS.
@@ -50,8 +50,8 @@ version, and cuts the release for it. Outcomes, and what brings each about:
                       branch that carried its own plan commit, or a hand
                       edit. No commit; the tip is tagged and the tag pushed.
   release             merge requests landed since the last tag: manifest and
-                      crate synced, one commit naming them, tag, both pushed
-                      atomically.
+                      the ecosystems' files synced, one commit naming them,
+                      tag, both pushed atomically.
   branch moved        another merge landed while this ran, so the push was
                       rejected: local tag dropped, reset onto the new tip,
                       re-planned fresh. Nothing left to cut ends clean; else
@@ -175,24 +175,24 @@ skip_tagged() {
 
 : <<'DOC'
 The recorded arm: the tip's manifest already holds version $1, so only the
-crate (if it lags) and the tag are missing. The tip is committed only when
-the crate sync changed it.
+ecosystems' files (if they lag) and the tag are missing. The tip is committed
+only when their sync changed it.
 DOC
 tag_recorded_tip() {
   log "The tip already records ${1}; tagging it."
-  sync_crate_if_any "$1"
+  ecosystems_sync_version "$1"
   commit_if_changed "$1"
   tag_tip "$1"
 }
 
 : <<'DOC'
-The unreleased arm: the usual release. Manifest and crate synced, one commit
-naming the merge requests, and the tag on it.
+The unreleased arm: the usual release. Manifest and the ecosystems' files
+synced, one commit naming the merge requests, and the tag on it.
 DOC
 cut_fresh_release() {
   log "Releasing ${1}."
   sync_manifest "$1"
-  sync_crate_if_any "$1"
+  ecosystems_sync_version "$1"
   commit_release "$1"
   tag_tip "$1"
 }
@@ -293,44 +293,10 @@ sync_manifest() {
 }
 
 : <<'DOC'
-Prints true when the repository declares a crate to sync, under
-manifest.json's ecosystems.cargo.
-DOC
-has_crate() {
-  manifest_get cargo_declared
-}
-
-: <<'DOC'
-Writes version $1 into the crate when the repository has one; nothing to do
-otherwise.
-DOC
-sync_crate_if_any() {
-  if @is_true "$(has_crate)"; then
-    sync_crate "$1"
-  fi
-}
-
-: <<'DOC'
-Writes version $1 into the declared crate and refreshes its lockfile,
-provisioning the toolchain first.
-DOC
-sync_crate() {
-  __sync_crate__path="$(manifest_get cargo_path)"
-  __sync_crate__workspace="$(manifest_get cargo_workspace)"
-
-  "$SHELLOPS_DIR/cli/install" rustup
-  "$SHELLOPS_DIR/action" cargo sync-version \
-    --workspace "$__sync_crate__workspace" \
-    --cargo-path "$__sync_crate__path" \
-    "$1"
-}
-
-: <<'DOC'
 Returns the files a release writes, as an array of paths: the project
-manifest and, for a repository with a crate, the lockfile beside its Cargo.toml
-and every manifest the version sync writes.
+manifest, then every version file the declared ecosystems name.
 
-  release_files  ->  ["manifest.json"]                       no cargo declared
+  release_files  ->  ["manifest.json"]                       none declared
   release_files  ->  ["manifest.json", "engine/Cargo.lock", "/p/engine/Cargo.toml"]
 
 The release commit names exactly this set. Committing --all would run git add -A
@@ -338,34 +304,9 @@ and sweep whatever the job left untracked in the tree, such as the toolchain
 it provisioned to run the sync, into the release.
 DOC
 release_files() {
-  __release_files__own="$(@arr manifest.json)"
-  if ! @is_true "$(has_crate)"; then
-    printf '%s\n' "$__release_files__own"
-    return 0
-  fi
+  __release_files__ecosystems="$(ecosystems_version_files)" || return 1
 
-  __release_files__crate="$(manifest_get cargo_path)"
-  __release_files__lockfile="$(dirname "$__release_files__crate")/Cargo.lock"
-  __release_files__manifests="$(crate_manifests)" || return 1
-  __release_files__with_lock="$(@push "$__release_files__own" "$__release_files__lockfile")"
-
-  @concat "$__release_files__with_lock" "$__release_files__manifests"
-}
-
-: <<'DOC'
-The Cargo manifests the version sync writes: the workspace manifest plus every
-member that pins an internal dep in workspace mode, the one Cargo.toml
-otherwise.
-DOC
-crate_manifests() {
-  __crate_manifests__path="$(manifest_get cargo_path)"
-  if @is_true "$(manifest_get cargo_workspace)"; then
-    rust_prepare_cargo
-    cargo_workspace_sync_manifests "$__crate_manifests__path"
-    return
-  fi
-
-  @arr "$__crate_manifests__path"
+  @concat "$(@arr manifest.json)" "$__release_files__ecosystems"
 }
 
 : <<'DOC'

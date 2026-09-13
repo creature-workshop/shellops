@@ -41,6 +41,7 @@ __manifest_api_schema_path() {
     godot_url)       echo '.engines.godot.url' ;;
     godot_supported) echo '.engines.godot.supported | join(",")' ;;
     linear_team)     echo '."linear-team"' ;;
+    ecosystems)      echo '.ecosystems // {}' ;;
     cargo_declared)  echo '.ecosystems.cargo != null' ;;
     cargo_path)      echo '.ecosystems.cargo.path // "Cargo.toml"' ;;
     cargo_workspace) echo '.ecosystems.cargo.workspace // true' ;;

@@ -79,7 +79,17 @@
           "tests": {
             "unit": [
               "test/cargo.api.bats",
-              "test/cargo-fixtures.bats"
+              "test/cargo-fixtures.bats",
+              "test/cargo.release.bats"
+            ]
+          }
+        },
+        "ecosystems": {
+          "source": "lib/ecosystems",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/ecosystems.api.bats"
             ]
           }
         },

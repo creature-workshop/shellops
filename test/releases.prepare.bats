@@ -1,9 +1,9 @@
 #!/usr/bin/env bats
 # Covers lib/releases/prepare.sh: release_prepare's resilience to a moving
-# default branch: the atomic branch+tag push, the bounded retry loop, the resync-and-re-plan
-# recovery, plan_version's cached-vs-fresh resolution, the bump commit naming
-# only the files the sync wrote, and the refusal to run off the default branch
-# in CI.
+# default branch: the atomic branch+tag push, the bounded retry loop, the
+# resync-and-re-plan recovery, plan_version's cached-vs-fresh resolution, the
+# release commit naming manifest.json and the ecosystems' version files alone,
+# and the refusal to run off the default branch in CI.
 #
 # The loop tests stub the side-effecting helpers (tip_state, the three arms,
 # push_release, resync_...) so the control flow runs in isolation; those
@@ -65,12 +65,11 @@ make_release_tree() {
   git -C "$WORK" commit -q -m "release tree"
 }
 
-# Stand in for the cargo lib, which needs a cargo binary to list the manifests
-# a workspace sync writes: here that is the workspace manifest alone. The
-# listing path activates cargo in-process first; that is a no-op here.
-stub_cargo_sync_manifests() {
-  rust_prepare_cargo() { :; }
-  cargo_workspace_sync_manifests() { @arr "$WORK/engine/Cargo.toml"; }
+# The ecosystems as a release reads them: a cargo workspace whose sync writes
+# the workspace manifest and its lockfile, with nothing to sync here.
+stub_crate_ecosystem() {
+  ecosystems_sync_version() { :; }
+  ecosystems_version_files() { @arr engine/Cargo.lock "$WORK/engine/Cargo.toml"; }
 }
 
 # Stage a local release commit + tag for $1 on top of the working clone's tip.
@@ -108,18 +107,6 @@ write_manifest_at() {
     "$SHELLOPS_DIR/manifest.json" > "$WORK/manifest.json"
 }
 
-# The manifest reads a crate-bearing unit test needs, without a tree.
-stub_manifest_crate() {
-  export STUB_CRATE="$1"
-  manifest_get() {
-    case "$1" in
-      cargo_declared) echo true ;;
-      cargo_path) echo "$STUB_CRATE" ;;
-      cargo_workspace) echo true ;;
-    esac
-  }
-}
-
 @test "push_release: a fast-forward push lands the bump commit and the tag on origin" {
   make_origin_and_clone
   cd "$WORK"
@@ -151,32 +138,18 @@ stub_manifest_crate() {
   assert_output ""
 }
 
-@test "release_files: a repository without a crate names the project manifest alone" {
-  manifest_get() { echo false; }
+@test "release_files: with no ecosystem declared, the project manifest alone" {
+  ecosystems_version_files() { @arr; }
   run release_files
   assert_success
   assert_output "$(@arr manifest.json)"
 }
 
-@test "crate_manifests: activates cargo in this process before listing workspace manifests" {
-  stub_manifest_crate engine/Cargo.toml
-  CRATE_MANIFESTS_PREPARED=
-  rust_prepare_cargo() { CRATE_MANIFESTS_PREPARED=1; }
-  cargo_workspace_sync_manifests() {
-    [ "$CRATE_MANIFESTS_PREPARED" = 1 ] || return 1
-    @arr engine/Cargo.toml
-  }
 
-  run crate_manifests
-  assert_success
-  assert_output "$(@arr engine/Cargo.toml)"
-}
-
-@test "release_files: names the project manifest, the lockfile, and every synced Cargo.toml" {
+@test "release_files: the project manifest, then every version file the ecosystems name" {
   make_release_tree
   cd "$WORK"
-  stub_cargo_sync_manifests
-  stub_manifest_crate engine/Cargo.toml
+  stub_crate_ecosystem
 
   run release_files
   assert_success
@@ -186,9 +159,8 @@ stub_manifest_crate() {
 @test "commit_release: commits the synced files alone and leaves the job's untracked tree out" {
   make_release_tree
   cd "$WORK"
-  stub_cargo_sync_manifests
+  stub_crate_ecosystem
   stub_forge_reads
-  stub_manifest_crate engine/Cargo.toml
   # What the sync wrote...
   echo '{"latest":"1.2.3"}' > manifest.json
   printf '[workspace]\nmembers = []\n\n[workspace.package]\nversion = "1.2.3"\n' > engine/Cargo.toml
@@ -395,11 +367,12 @@ EOF
   cd "$WORK"
   stub_forge_reads
   plan_version() { echo "1.2.3"; }
-  sync_crate() {
+  # The declared ecosystem's adaptor, reached by id: cargo writes its crate.
+  cargo_release_sync_version() {
     printf 'version = "%s"\n' "$1" > backend/Cargo.toml
     echo "synced" > backend/Cargo.lock
   }
-  cargo_workspace_sync_manifests() { @arr backend/Cargo.toml; }
+  cargo_release_version_files() { @arr backend/Cargo.lock backend/Cargo.toml; }
 
   run release_prepare
   assert_success
