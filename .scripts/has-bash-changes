@@ -51,15 +51,16 @@ function ci_resolve_diff_base() {
   fi
 
   if [[ -n "${GITHUB_EVENT_PATH:-}" && -f "$GITHUB_EVENT_PATH" ]]; then
-    local base
-    base="$(jq -r '.pull_request.base.sha // empty' "$GITHUB_EVENT_PATH")"
-    if [[ -n "$base" && "$base" != "null" ]]; then
+    local event base
+    event="$(cat "$GITHUB_EVENT_PATH")"
+    base="$(@get "$event" '.pull_request.base.sha' '')"
+    if @defined "$base"; then
       printf '%s' "$base"
       return 0
     fi
-    base="$(jq -r '.before // empty' "$GITHUB_EVENT_PATH")"
-    if [[ -n "$base" && "$base" != "null" \
-      && "$base" != "0000000000000000000000000000000000000000" ]]; then
+    base="$(@get "$event" '.before' '')"
+    if @defined "$base" \
+      && [[ "$base" != "0000000000000000000000000000000000000000" ]]; then
       printf '%s' "$base"
       return 0
     fi
