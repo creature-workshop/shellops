@@ -122,9 +122,9 @@ render_batch_prompt() {
   __render_batch_prompt__batch="$1"
   __render_batch_prompt__ctx="$2"
 
-  __render_batch_prompt__repos="$(@get "$__render_batch_prompt__ctx" '.repos')"
-  __render_batch_prompt__base_labels="$(@get "$__render_batch_prompt__ctx" '.base_labels')"
+  @let "$__render_batch_prompt__ctx" __render_batch_prompt__ repos base_labels
   __render_batch_prompt__system_prompt="$(render_system_prompt "$__render_batch_prompt__repos" "$__render_batch_prompt__base_labels")"
+  @unlet __render_batch_prompt__ repos base_labels
   __render_batch_prompt__schema="$(cat "$__triage__BATCH_SCHEMA_JSON")"
   __render_batch_prompt__count="$(@len "$__render_batch_prompt__batch")"
   __render_batch_prompt__issues_text="$(@dump "$__render_batch_prompt__batch")"
@@ -404,8 +404,10 @@ __triage__reduce_team_map() {
   __triage__reduce_team_map__repo="$2"
   __triage__reduce_team_map__teams="$3"
 
-  __triage__reduce_team_map__repo_name="$(@get "$__triage__reduce_team_map__repo" '.name')"
-  __triage__reduce_team_map__team_key="$(@get "$__triage__reduce_team_map__repo" '.linear_team' '')"
+  @let "$__triage__reduce_team_map__repo" __triage__reduce_team_map__ name linear_team
+  __triage__reduce_team_map__repo_name="$__triage__reduce_team_map__name"
+  __triage__reduce_team_map__team_key="$__triage__reduce_team_map__linear_team"
+  @unlet __triage__reduce_team_map__ name linear_team
   if ! @defined "$__triage__reduce_team_map__team_key"; then
     echo "$__triage__reduce_team_map__acc"
     return 0
@@ -669,8 +671,8 @@ apply_result() {
   __apply_result__linear_options="$3"
   __apply_result__ctx="$4"
 
-  __apply_result__issue_id="$(@get "$__apply_result__issue" '.id')"
-  __apply_result__identifier="$(@get "$__apply_result__issue" '.identifier')"
+  @let "$__apply_result__issue" __apply_result__ id identifier
+  __apply_result__issue_id="$__apply_result__id"
   __apply_result__target_repo="$(@get "$__apply_result__agent_result" '.target_repo')"
   __apply_result__blizz_label="$(triage_linear_blizz_label "$__apply_result__agent_result")"
 
@@ -690,6 +692,7 @@ apply_result() {
   fi
 
   log "Triaged $__apply_result__identifier -> $__apply_result__target_repo ($__apply_result__blizz_label)"
+  @unlet __apply_result__ id identifier
 }
 
 triage_linear_blizz_label() {
@@ -754,28 +757,25 @@ build_triage_metadata() {
   __build_triage_metadata__blizz_label="$2"
 
   __build_triage_metadata__suggested_labels="$(__triage__suggested_labels_array_json "$__build_triage_metadata__agent_result")"
-  __build_triage_metadata__summary="$(@get "$__build_triage_metadata__agent_result" '.changelog_summary')"
-  __build_triage_metadata__confidence="$(@get "$__build_triage_metadata__agent_result" '.agentic_confidence')"
-  __build_triage_metadata__rationale="$(@get "$__build_triage_metadata__agent_result" '.agentic_rationale')"
+  @let "$__build_triage_metadata__agent_result" __build_triage_metadata__ changelog_summary agentic_confidence agentic_rationale blizz_disposition_rationale
 
   @obj \
     '.blizz_label'      "$__build_triage_metadata__blizz_label" \
     '.suggested_labels' "$__build_triage_metadata__suggested_labels" \
-    '.changelog_summary' "$__build_triage_metadata__summary" \
-    '.agentic_confidence' "$__build_triage_metadata__confidence" \
-    '.agentic_rationale'  "$__build_triage_metadata__rationale" \
-    '.blizz_disposition_rationale' "$(@get "$__build_triage_metadata__agent_result" '.blizz_disposition_rationale')"
+    '.changelog_summary' "$__build_triage_metadata__changelog_summary" \
+    '.agentic_confidence' "$__build_triage_metadata__agentic_confidence" \
+    '.agentic_rationale'  "$__build_triage_metadata__agentic_rationale" \
+    '.blizz_disposition_rationale' "$__build_triage_metadata__blizz_disposition_rationale"
+  __build_triage_metadata__status=$?
+  @unlet __build_triage_metadata__ changelog_summary agentic_confidence agentic_rationale blizz_disposition_rationale
+  return "$__build_triage_metadata__status"
 }
 
 build_assessment_comment() {
   __build_assessment_comment__agent_result="$1"
   __build_assessment_comment__blizz_label="$2"
 
-  __build_assessment_comment__target_repo="$(@get "$__build_assessment_comment__agent_result" '.target_repo')"
-  __build_assessment_comment__summary="$(@get "$__build_assessment_comment__agent_result" '.changelog_summary')"
-  __build_assessment_comment__confidence="$(@get "$__build_assessment_comment__agent_result" '.agentic_confidence')"
-  __build_assessment_comment__rationale="$(@get "$__build_assessment_comment__agent_result" '.agentic_rationale')"
-  __build_assessment_comment__disp_rationale="$(@get "$__build_assessment_comment__agent_result" '.blizz_disposition_rationale')"
+  @let "$__build_assessment_comment__agent_result" __build_assessment_comment__ target_repo changelog_summary agentic_confidence agentic_rationale blizz_disposition_rationale
   __build_assessment_comment__suggested="$(__triage__suggested_labels_array_json "$__build_assessment_comment__agent_result")"
   __build_assessment_comment__labels_md="$(@join "$__build_assessment_comment__suggested" "$__triage__NL" "$__triage__COMMENT_LABEL_BULLET_TEMPLATE")"
 
@@ -784,16 +784,16 @@ build_assessment_comment() {
 
 **Status:** \`$__build_assessment_comment__blizz_label\`
 **Target repo:** $__build_assessment_comment__target_repo
-**Changelog:** $__build_assessment_comment__summary
+**Changelog:** $__build_assessment_comment__changelog_summary
 
 ### Disposition
-$__build_assessment_comment__disp_rationale
+$__build_assessment_comment__blizz_disposition_rationale
 
 ### Suggested Labels
 $__build_assessment_comment__labels_md
 
-### Agentic Fitness: ${__build_assessment_comment__confidence}/100
-$__build_assessment_comment__rationale
+### Agentic Fitness: ${__build_assessment_comment__agentic_confidence}/100
+$__build_assessment_comment__agentic_rationale
 
 ### Triage Output
 
@@ -801,6 +801,9 @@ $__build_assessment_comment__rationale
 $(@dump "$__build_assessment_comment__agent_result")
 \`\`\`
 EOF
+  __build_assessment_comment__status=$?
+  @unlet __build_assessment_comment__ target_repo changelog_summary agentic_confidence agentic_rationale blizz_disposition_rationale
+  return "$__build_assessment_comment__status"
 }
 
 triage_migration_plan() {
@@ -828,16 +831,15 @@ triage_migrate_issue_team() {
   __triage_migrate_issue_team__linear_options="$2"
   __triage_migrate_issue_team__target_info="$3"
 
-  __triage_migrate_issue_team__issue_id="$(@get "$__triage_migrate_issue_team__issue" '.id')"
-  __triage_migrate_issue_team__identifier="$(@get "$__triage_migrate_issue_team__issue" '.identifier')"
+  @let "$__triage_migrate_issue_team__issue" __triage_migrate_issue_team__ id identifier
+  @let "$__triage_migrate_issue_team__target_info" __triage_migrate_issue_team__ team_key team_id backlog_state_id
   __triage_migrate_issue_team__current_key="$(@get "$__triage_migrate_issue_team__issue" '.team.key')"
-  __triage_migrate_issue_team__target_key="$(@get "$__triage_migrate_issue_team__target_info" '.team_key')"
-  __triage_migrate_issue_team__target_team_id="$(@get "$__triage_migrate_issue_team__target_info" '.team_id')"
-  __triage_migrate_issue_team__target_state_id="$(@get "$__triage_migrate_issue_team__target_info" '.backlog_state_id')"
 
-  log "Migrating $__triage_migrate_issue_team__identifier from team $__triage_migrate_issue_team__current_key to $__triage_migrate_issue_team__target_key"
-  linear_move_issue_to_team "$__triage_migrate_issue_team__issue_id" "$__triage_migrate_issue_team__target_team_id" "$__triage_migrate_issue_team__target_state_id" "$__triage_migrate_issue_team__linear_options" || \
-    warn "Failed to migrate $__triage_migrate_issue_team__identifier to team $__triage_migrate_issue_team__target_key"
+  log "Migrating $__triage_migrate_issue_team__identifier from team $__triage_migrate_issue_team__current_key to $__triage_migrate_issue_team__team_key"
+  linear_move_issue_to_team "$__triage_migrate_issue_team__id" "$__triage_migrate_issue_team__team_id" "$__triage_migrate_issue_team__backlog_state_id" "$__triage_migrate_issue_team__linear_options" || \
+    warn "Failed to migrate $__triage_migrate_issue_team__identifier to team $__triage_migrate_issue_team__team_key"
+  @unlet __triage_migrate_issue_team__ id identifier
+  @unlet __triage_migrate_issue_team__ team_key team_id backlog_state_id
 }
 
 parse_args() {

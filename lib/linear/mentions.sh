@@ -65,8 +65,7 @@ array: its title, its description, the head branch name, and each comment as
 its author wrote it, the prompt comment left out.
 DOC
 __linear_mentions__sources() {
-  __linear_mentions__sources__title="$(@get "$1" '.title' '')"
-  __linear_mentions__sources__body="$(@get "$1" '.body' '')"
+  @let "$1" __linear_mentions__sources__ title body
   __linear_mentions__sources__branch="$(linear_review_head_branch)"
   __linear_mentions__sources__comments="$(__linear_mentions__comment_bodies "$2")"
 
@@ -77,6 +76,9 @@ __linear_mentions__sources() {
   )"
 
   @concat "$__linear_mentions__sources__review" "$__linear_mentions__sources__comments"
+  __linear_mentions__sources__status=$?
+  @unlet __linear_mentions__sources__ title body
+  return "$__linear_mentions__sources__status"
 }
 
 __linear_mentions__comment_bodies() {
