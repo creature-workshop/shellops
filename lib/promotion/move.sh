@@ -89,7 +89,7 @@ promotion_move_rung_branches() {
 
   __promotion_move_rung_branches__ladder="$(manifest_get promotion)" || return 1
   __promotion_move_rung_branches__rung="$(promotion_rung_of_version "$2")" || return 1
-  __promotion_move_rung_branches__branches="$(promotion_moves "$__promotion_move_rung_branches__ladder" "$__promotion_move_rung_branches__site" "$__promotion_move_rung_branches__rung")" || return 1
+  __promotion_move_rung_branches__branches="$(__promotion_move__branches_at "$__promotion_move_rung_branches__ladder" "$__promotion_move_rung_branches__rung" "$__promotion_move_rung_branches__site")" || return 1
 
   if [ "$(@len "$__promotion_move_rung_branches__branches")" -eq 0 ]; then
     log "A ${__promotion_move_rung_branches__rung} tag moves no branch at ${__promotion_move_rung_branches__site}."
@@ -99,6 +99,26 @@ promotion_move_rung_branches() {
   log "A ${__promotion_move_rung_branches__rung} tag moves $(@join "$__promotion_move_rung_branches__branches" ", ") at ${__promotion_move_rung_branches__site} to ${__promotion_move_rung_branches__target}."
   __promotion_move_rung_branches__refused="$(@any __promotion_move__branch_refused "$__promotion_move_rung_branches__branches" "$__promotion_move_rung_branches__remote" "$__promotion_move_rung_branches__target")"
   @is_false "$__promotion_move_rung_branches__refused"
+}
+
+: <<'DOC'
+Prints the branches at <site> that a tag at <rung> moves on the ladder
+<name>, in the order they move: the target there read as a branch list,
+which is what a target is on a ladder of forges; empty when the rung points
+at nothing there. Fails when the ladder does not climb the rung.
+
+  __promotion_move__branches_at default rc internal  ->  ["staging", "preview"]
+
+Usage: __promotion_move__branches_at <name> <rung> <site>
+DOC
+__promotion_move__branches_at() {
+  __promotion_move__branches_at__target="$(promotion_target "$1" "$2" "$3")" || return 1
+
+  if @defined "$__promotion_move__branches_at__target"; then
+    printf '%s\n' "$__promotion_move__branches_at__target"
+  else
+    @arr
+  fi
 }
 
 : <<'DOC'

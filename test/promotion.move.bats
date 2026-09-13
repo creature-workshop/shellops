@@ -144,32 +144,32 @@ load_short_ladder() {
   LADDER=short
 }
 
-@test "promotion_move_rung_branches: a dev tag moves nothing at box" {
+@test "promotion_move_rung_branches: a dev tag moves nothing at internal" {
   stub_moves
   tag_head 1.2.0-dev.3
 
-  run promotion_move_rung_branches box 1.2.0-dev.3
+  run promotion_move_rung_branches internal 1.2.0-dev.3
   assert_success
-  assert_output --partial "A dev tag moves no branch at box."
+  assert_output --partial "A dev tag moves no branch at internal."
   assert_equal "$(cat "$MOVES")" ""
 }
 
-@test "promotion_move_rung_branches: a beta tag moves staging at box" {
+@test "promotion_move_rung_branches: a beta tag moves staging at internal" {
   stub_moves
   tag_head 1.2.0-beta.1
 
-  run promotion_move_rung_branches box 1.2.0-beta.1
+  run promotion_move_rung_branches internal 1.2.0-beta.1
   assert_success
   assert_equal "$(cat "$MOVES")" "origin staging $(head_sha)"
 }
 
-@test "promotion_move_rung_branches: a stable tag moves all three at box, released last, on the remote given" {
+@test "promotion_move_rung_branches: a stable tag moves all three at internal, released last, on the remote given" {
   stub_moves
   tag_head 1.2.0
 
-  run promotion_move_rung_branches box 1.2.0 upstream
+  run promotion_move_rung_branches internal 1.2.0 upstream
   assert_success
-  assert_output --partial "A stable tag moves staging, preview, released at box to $(head_sha)."
+  assert_output --partial "A stable tag moves staging, preview, released at internal to $(head_sha)."
   assert_equal "$(cat "$MOVES")" "upstream staging $(head_sha)
 upstream preview $(head_sha)
 upstream released $(head_sha)"
@@ -189,7 +189,7 @@ upstream released $(head_sha)"
   load_short_ladder
   tag_head 1.2.0-rc.1
 
-  run promotion_move_rung_branches box 1.2.0-rc.1
+  run promotion_move_rung_branches internal 1.2.0-rc.1
   assert_success
   assert_equal "$(cat "$MOVES")" "origin preview $(head_sha)"
 }
@@ -199,7 +199,7 @@ upstream released $(head_sha)"
   load_short_ladder
   tag_head 1.2.0-beta.1
 
-  run promotion_move_rung_branches box 1.2.0-beta.1
+  run promotion_move_rung_branches internal 1.2.0-beta.1
   assert_failure
   assert_output --partial "The short ladder climbs dev, rc and stable, not 'beta'."
   assert_equal "$(cat "$MOVES")" ""
@@ -209,7 +209,7 @@ upstream released $(head_sha)"
   stub_moves
   git_w tag -a -m v1.2.0 v1.2.0
 
-  run promotion_move_rung_branches box 1.2.0
+  run promotion_move_rung_branches internal 1.2.0
   assert_success
   assert_equal "$(cat "$MOVES")" "origin staging $(head_sha)
 origin preview $(head_sha)
@@ -224,7 +224,7 @@ origin released $(head_sha)"
     [ "$2" != preview ]
   }
 
-  run promotion_move_rung_branches box 1.2.0
+  run promotion_move_rung_branches internal 1.2.0
   assert_failure
   assert_equal "$(cat "$MOVES")" "origin staging $(head_sha)
 origin preview $(head_sha)"
@@ -233,7 +233,7 @@ origin preview $(head_sha)"
 @test "promotion_move_rung_branches: a version no tag records is refused" {
   stub_moves
 
-  run promotion_move_rung_branches box 9.9.9
+  run promotion_move_rung_branches internal 9.9.9
   assert_failure
   assert_output --partial "no tag records 9.9.9"
 }

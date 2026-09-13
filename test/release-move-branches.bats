@@ -15,9 +15,9 @@ setup() {
 }
 
 @test "move-branches: hands the site and version to the rung walk" {
-  run main move-branches box 1.2.0
+  run main move-branches internal 1.2.0
   assert_success
-  assert_equal "$(cat "$WALKS")" "box 1.2.0"
+  assert_equal "$(cat "$WALKS")" "internal 1.2.0"
 }
 
 @test "move-branches: the site and the version are the two arguments" {

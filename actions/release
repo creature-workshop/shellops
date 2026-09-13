@@ -33,7 +33,7 @@ Subcommands:
   move-branches
             Move every branch at <site> that the tag recording <version>
             points to on the promotion ladder manifest.json names (ADR
-            000020); on the default ladder at box, staging from beta,
+            000020); on the default ladder at internal, staging from beta,
             preview from rc, released at stable, and nothing for a dev or
             alpha tag. Each move is a move-branch on origin, so the
             provenance check guards every one.
