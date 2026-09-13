@@ -79,7 +79,17 @@
           "tests": {
             "unit": [
               "test/cargo.api.bats",
-              "test/cargo-fixtures.bats"
+              "test/cargo-fixtures.bats",
+              "test/cargo.ecosystem.bats"
+            ]
+          }
+        },
+        "ecosystems": {
+          "source": "lib/ecosystems",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/ecosystems.api.bats"
             ]
           }
         },
@@ -216,7 +226,9 @@
               "test/git-push-class.bats",
               "test/git-invocations.bats",
               "test/git-worktree.bats",
-              "test/git-worktree-lifecycle.bats"
+              "test/git-worktree-lifecycle.bats",
+              "test/git-commits.bats",
+              "test/git-branches.bats"
             ]
           }
         },
@@ -403,12 +415,24 @@
             ]
           }
         },
+        "promotion": {
+          "source": "lib/promotion",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/promotion.provenance.bats",
+              "test/promotion.move.bats",
+              "test/promotion.api.bats"
+            ]
+          }
+        },
         "releases": {
           "source": "lib/releases",
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/releases.api.bats"
+              "test/releases.api.bats",
+              "test/releases.prepare.bats"
             ]
           }
         },
@@ -680,6 +704,7 @@
           "test/profile-cli.bats",
           "test/request-review.bats",
           "test/shellcheck-cli.bats",
+          "test/sync-manifest.bats",
           "test/test-cli.bats"
         ]
       }
@@ -690,6 +715,8 @@
         "unit": [
           "test/git-auth.bats",
           "test/release-prepare.bats",
+          "test/release-move-branch.bats",
+          "test/release-move-branches.bats",
           "test/triage.bats",
           "test/linear-sync-refs.bats",
           "test/agents-sync-role.bats",

@@ -1,0 +1,57 @@
+#!/bin/sh
+
+import \
+  "$SHELLOPS_DIR/lib/cargo/api.sh" \
+  "$SHELLOPS_DIR/lib/manifest/api.sh" \
+  "$SHELLOPS_DIR/lib/rust/api.sh"
+
+: <<'DOC'
+What the cargo ecosystem does for a release (cargo.ecosystem.op.sh beside
+this file): writes the version into the crate the manifest declares under
+ecosystems.cargo, and names the files that writes.
+DOC
+
+: <<'DOC'
+Writes version $1 into the declared crate and refreshes its lockfile,
+provisioning the toolchain first.
+DOC
+__cargo_ecosystem__sync_version() {
+  __cargo_ecosystem__sync_version__path="$(manifest_get cargo_path)"
+  __cargo_ecosystem__sync_version__workspace="$(manifest_get cargo_workspace)"
+
+  "$SHELLOPS_DIR/cli/install" rustup
+  "$SHELLOPS_DIR/action" cargo sync-version \
+    --workspace "$__cargo_ecosystem__sync_version__workspace" \
+    --cargo-path "$__cargo_ecosystem__sync_version__path" \
+    "$1"
+}
+
+: <<'DOC'
+Prints the files the version sync writes, as an array of paths: the lockfile
+beside the declared Cargo.toml, then every manifest the sync writes.
+
+  __cargo_ecosystem__version_files  ->  ["engine/Cargo.lock", "/p/engine/Cargo.toml"]
+DOC
+__cargo_ecosystem__version_files() {
+  __cargo_ecosystem__version_files__crate="$(manifest_get cargo_path)"
+  __cargo_ecosystem__version_files__lockfile="$(dirname "$__cargo_ecosystem__version_files__crate")/Cargo.lock"
+  __cargo_ecosystem__version_files__manifests="$(__cargo_ecosystem__manifests)" || return 1
+
+  @concat "$(@arr "$__cargo_ecosystem__version_files__lockfile")" "$__cargo_ecosystem__version_files__manifests"
+}
+
+: <<'DOC'
+The Cargo manifests the version sync writes: the workspace manifest plus every
+member that pins an internal dep in workspace mode, the one Cargo.toml
+otherwise.
+DOC
+__cargo_ecosystem__manifests() {
+  __cargo_ecosystem__manifests__path="$(manifest_get cargo_path)"
+  if @is_true "$(manifest_get cargo_workspace)"; then
+    rust_prepare_cargo
+    cargo_workspace_sync_manifests "$__cargo_ecosystem__manifests__path"
+    return
+  fi
+
+  @arr "$__cargo_ecosystem__manifests__path"
+}

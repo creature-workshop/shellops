@@ -33,6 +33,7 @@ __manifest_api_schema_path() {
     latest)          echo '.latest' ;;
     stable)          echo '.stable' ;;
     default_channel) echo '."default-channel" // "dev"' ;;
+    promotion)       echo '.promotion // "default"' ;;
     releases)        echo '.releases' ;;
     major_name)      echo '.naming.major' ;;
     minor_name)      echo '.naming.minor' ;;
@@ -41,6 +42,7 @@ __manifest_api_schema_path() {
     godot_url)       echo '.engines.godot.url' ;;
     godot_supported) echo '.engines.godot.supported | join(",")' ;;
     linear_team)     echo '."linear-team"' ;;
+    ecosystems)      echo '.ecosystems // {}' ;;
     cargo_declared)  echo '.ecosystems.cargo != null' ;;
     cargo_path)      echo '.ecosystems.cargo.path // "Cargo.toml"' ;;
     cargo_workspace) echo '.ecosystems.cargo.workspace // true' ;;
