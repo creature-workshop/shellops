@@ -17,8 +17,7 @@ The title and body a caller asked to change, as Forgejo's REST fields. An empty
 field is omitted so a PATCH never blanks one it was not given.
 DOC
 __forgejo_api__pull_request_update_body() {
-  __forgejo_api__pull_request_update_body__title="$(@get "$1" '.title')"
-  __forgejo_api__pull_request_update_body__body="$(@get "$1" '.body')"
+  @let "$1" __forgejo_api__pull_request_update_body__ title body
   __forgejo_api__pull_request_update_body__out="$(@obj)"
 
   if @defined "$__forgejo_api__pull_request_update_body__title"; then
@@ -39,5 +38,6 @@ __forgejo_api__pull_request_update_body() {
     )"
   fi
 
+  @unlet __forgejo_api__pull_request_update_body__ title body
   printf '%s\n' "$__forgejo_api__pull_request_update_body__out"
 }

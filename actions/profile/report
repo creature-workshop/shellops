@@ -229,15 +229,17 @@ comment_body() {
   $1  Head row   $2  Index   $3  Base measurements
 DOC
 comment_row() {
+  @let "$1" __comment_row__ command forks starts
   __comment_row__base="$(@get "$3" ".[$2].forks" '')"
-  __comment_row__head="$(@get "$1" '.forks')"
+  __comment_row__head="$__comment_row__forks"
   # shellcheck disable=SC2016  # the backticks are markdown, not a command
   printf '| `ops %s` | %s | %s | %s | %s |\n' \
-    "$(@get "$1" '.command')" \
+    "$__comment_row__command" \
     "${__comment_row__base:--}" \
     "$__comment_row__head" \
     "$(delta "$__comment_row__base" "$__comment_row__head")" \
-    "$(@get "$1" '.starts')"
+    "$__comment_row__starts"
+  @unlet __comment_row__ command forks starts
 }
 
 parse_args() {

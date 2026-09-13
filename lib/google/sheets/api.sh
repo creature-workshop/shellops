@@ -216,15 +216,17 @@ tab's properties.
 DOC
 sheets_duplicate_tab() {
   __sheets_duplicate_tab__source="$(sheets_get_tab "$1" "$2" "$4")" || return 1
-  __sheets_duplicate_tab__source_id="$(@get "$__sheets_duplicate_tab__source" '.sheetId')"
-  __sheets_duplicate_tab__source_index="$(@get "$__sheets_duplicate_tab__source" '.index')"
+  @let "$__sheets_duplicate_tab__source" __sheets_duplicate_tab__ sheetId index
   __sheets_duplicate_tab__request="$(@obj \
-    '.duplicateSheet.sourceSheetId' "$__sheets_duplicate_tab__source_id" \
-    '.duplicateSheet.insertSheetIndex' "$((__sheets_duplicate_tab__source_index + 1))" \
+    '.duplicateSheet.sourceSheetId' "$__sheets_duplicate_tab__sheetId" \
+    '.duplicateSheet.insertSheetIndex' "$((__sheets_duplicate_tab__index + 1))" \
     '.duplicateSheet.newSheetName' "$3"
   )"
   __sheets_duplicate_tab__reply="$(sheets_update "$1" "$__sheets_duplicate_tab__request" "$4")" || return 1
   @get "$__sheets_duplicate_tab__reply" '.duplicateSheet.properties'
+  __sheets_duplicate_tab__status=$?
+  @unlet __sheets_duplicate_tab__ sheetId index
+  return "$__sheets_duplicate_tab__status"
 }
 
 : <<'DOC'

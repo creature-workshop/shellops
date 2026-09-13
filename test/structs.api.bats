@@ -3160,10 +3160,52 @@ SCHEMA
   assert_output ""
 }
 
-@test "@let: refuses a key that is not a shell name" {
+@test "@let: refuses a key that is neither a shell name nor a dotted path" {
   run @let '{"a-b":1}' __t__ a-b
   assert_failure
-  assert_output --partial "@let: 'a-b' is not a shell name"
+  assert_output --partial "@let: 'a-b' is not a key"
+}
+
+@test "@let: a dotted key binds the value at that path, its segments joined" {
+  @let '{"state":{"type":"closed","at":"today"},"id":7}' __t__ id state.type
+  assert_equal "$__t__id" 7
+  assert_equal "$__t__state_type" closed
+}
+
+@test "@let: a key of three segments binds all three, joined" {
+  @let '{"a":{"b":{"c":"deep"}}}' __t__ a.b.c
+  assert_equal "$__t__a_b_c" deep
+}
+
+@test "@let: a path binds the empty string when a segment is missing or not an object" {
+  @let '{"a":{"b":1},"s":"text"}' __t__ a.missing s.b nowhere.at.all
+  assert_equal "$__t__a_missing" ""
+  assert_equal "$__t__s_b" ""
+  assert_equal "$__t__nowhere_at_all" ""
+}
+
+@test "@let: a path to an object binds compact JSON a verb can read" {
+  @let '{"a":{"b":{"c":[1,2]}}}' __t__ a.b
+  assert_equal "$(@get "$__t__a_b" '.c[1]')" 2
+}
+
+@test "@let: refuses a dotted key with an empty segment" {
+  run @let '{"a":1}' __t__ a..b
+  assert_failure
+  assert_output --partial "@let: 'a..b' is not a key"
+}
+
+@test "@let: refuses two keys of one call that would bind the same variable" {
+  run @let '{"a":{"b":1},"a_b":2}' __t__ a.b a_b
+  assert_failure
+  assert_output --partial "binds a_b, which another key of this call already binds"
+}
+
+@test "@let / @unlet: the pair releases what a dotted key bound" {
+  @let '{"state":{"type":"open"}}' __t__ state.type
+  assert_equal "$__t__state_type" open
+  @unlet __t__ state.type
+  [ -z "${__t__state_type+set}" ]
 }
 
 @test "@let: refuses a prefix that cannot begin a variable name" {

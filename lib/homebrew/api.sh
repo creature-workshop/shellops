@@ -71,12 +71,8 @@ homebrew_generate_formula() {
   __homebrew_generate_formula__asset_url="$2"
   __homebrew_generate_formula__asset_dir="$3"
 
-  __homebrew_generate_formula__name="$(@get "$__homebrew_generate_formula__metadata" '.name')"
-  __homebrew_generate_formula__version="$(@get "$__homebrew_generate_formula__metadata" '.version')"
-  __homebrew_generate_formula__description="$(@get "$__homebrew_generate_formula__metadata" '.description')"
-  __homebrew_generate_formula__homepage="$(@get "$__homebrew_generate_formula__metadata" '.homepage')"
-  __homebrew_generate_formula__license="$(@get "$__homebrew_generate_formula__metadata" '.license')"
-  __homebrew_generate_formula__bin_name="$(@get "$__homebrew_generate_formula__metadata" '.bin' "$__homebrew_generate_formula__name")"
+  @let "$__homebrew_generate_formula__metadata" __homebrew_generate_formula__ name version description homepage license bin
+  @defined "$__homebrew_generate_formula__bin" || __homebrew_generate_formula__bin="$__homebrew_generate_formula__name"
 
   __homebrew_generate_formula__class_name="$(__homebrew__ruby_class_name "$__homebrew_generate_formula__name")"
 
@@ -98,7 +94,7 @@ homebrew_generate_formula() {
     -e "s|{{homepage}}|${__homebrew_generate_formula__homepage}|g" \
     -e "s|{{version}}|${__homebrew_generate_formula__version}|g" \
     -e "s|{{license}}|${__homebrew_generate_formula__license}|g" \
-    -e "s|{{bin_name}}|${__homebrew_generate_formula__bin_name}|g" \
+    -e "s|{{bin_name}}|${__homebrew_generate_formula__bin}|g" \
     -e "s|{{darwin_arm_url}}|${__homebrew_generate_formula__darwin_arm_url}|g" \
     -e "s|{{darwin_arm_sha}}|${__homebrew_generate_formula__darwin_arm_sha}|g" \
     -e "s|{{darwin_x86_url}}|${__homebrew_generate_formula__darwin_x86_url}|g" \
@@ -108,6 +104,9 @@ homebrew_generate_formula() {
     -e "s|{{linux_x86_url}}|${__homebrew_generate_formula__linux_x86_url}|g" \
     -e "s|{{linux_x86_sha}}|${__homebrew_generate_formula__linux_x86_sha}|g" \
     "$__homebrew_generate_formula__template"
+  __homebrew_generate_formula__status=$?
+  @unlet __homebrew_generate_formula__ name version description homepage license bin
+  return "$__homebrew_generate_formula__status"
 }
 
 __homebrew__sha256_for() {
@@ -159,10 +158,11 @@ homebrew_update_tap() {
   __homebrew_update_tap__options="${5:-}"
   [ -n "$__homebrew_update_tap__options" ] || __homebrew_update_tap__options="$(@obj)"
 
-  __homebrew_update_tap__branch="$(@get "$__homebrew_update_tap__options" '.branch' 'main')"
-  __homebrew_update_tap__workdir="$(@get "$__homebrew_update_tap__options" '.dir' '')"
-  __homebrew_update_tap__git_name="$(@get "$__homebrew_update_tap__options" '.git_name' 'Blizz')"
-  __homebrew_update_tap__git_email="$(@get "$__homebrew_update_tap__options" '.git_email' 'blizz@kernelle-soft.com')"
+  @let "$__homebrew_update_tap__options" __homebrew_update_tap__ branch dir git_name git_email
+  @defined "$__homebrew_update_tap__branch" || __homebrew_update_tap__branch='main'
+  @defined "$__homebrew_update_tap__git_name" || __homebrew_update_tap__git_name='Blizz'
+  @defined "$__homebrew_update_tap__git_email" || __homebrew_update_tap__git_email='blizz@kernelle-soft.com'
+  __homebrew_update_tap__workdir="$__homebrew_update_tap__dir"
 
   if ! @defined "$__homebrew_update_tap__workdir"; then
     __homebrew_update_tap__workdir="$(mktemp -d)"
@@ -173,6 +173,9 @@ homebrew_update_tap() {
   __homebrew__configure_identity "$__homebrew_update_tap__workdir" "$__homebrew_update_tap__git_name" "$__homebrew_update_tap__git_email"
   __homebrew__write_formula "$__homebrew_update_tap__workdir" "$__homebrew_update_tap__name" "$__homebrew_update_tap__formula_rb"
   __homebrew__commit_and_push "$__homebrew_update_tap__workdir" "$__homebrew_update_tap__name" "$__homebrew_update_tap__version" "$__homebrew_update_tap__branch"
+  __homebrew_update_tap__status=$?
+  @unlet __homebrew_update_tap__ branch dir git_name git_email
+  return "$__homebrew_update_tap__status"
 }
 
 __homebrew__clone() {

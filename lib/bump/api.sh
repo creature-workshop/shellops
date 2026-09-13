@@ -7,8 +7,8 @@ project manifest.
 POSIX sh-clean (no local/[[ ]]/(( ))/arrays/namerefs): parsed versions flow
 through the structs API as immutable struct strings rather than bash
 associative arrays. Mutating helpers take a version struct and echo a new one;
-readers take a struct and read its fields with @get -- mirroring how
-lib/versions/api.sh models parsed versions.
+readers take a struct and read its fields through the structs API -- mirroring
+how lib/versions/api.sh models parsed versions.
 DOC
 
 import \
@@ -255,17 +255,17 @@ __bump_api__plan_flag_prerelease() {
   __bump_api__plan_flag_prerelease__options="$2"
 
   __bump_api__plan_flag_prerelease__target="$(__bump_api__prerelease_type "$__bump_api__plan_flag_prerelease__options")"
-  __bump_api__plan_flag_prerelease__pre_type="$(@get "$__bump_api__plan_flag_prerelease__version" '.pre_type' '')"
+  @let "$__bump_api__plan_flag_prerelease__version" __bump_api__plan_flag_prerelease__ pre_type pre_inc patch
+  @defined "$__bump_api__plan_flag_prerelease__pre_inc" || __bump_api__plan_flag_prerelease__pre_inc=0
+  @defined "$__bump_api__plan_flag_prerelease__patch" || __bump_api__plan_flag_prerelease__patch=0
 
   if [ "$__bump_api__plan_flag_prerelease__target" = "$__bump_api__plan_flag_prerelease__pre_type" ]; then
-    __bump_api__plan_flag_prerelease__pre_inc="$(@get "$__bump_api__plan_flag_prerelease__version" '.pre_inc' 0)"
     @set "$__bump_api__plan_flag_prerelease__version" '.pre_inc' "$((__bump_api__plan_flag_prerelease__pre_inc + 1))"
     return
   fi
 
   if ! @defined "$__bump_api__plan_flag_prerelease__pre_type" \
     && @is_false "$(__bump_api__is_release_bump "$__bump_api__plan_flag_prerelease__options")"; then
-    __bump_api__plan_flag_prerelease__patch="$(@get "$__bump_api__plan_flag_prerelease__version" '.patch' 0)"
     __bump_api__plan_flag_prerelease__version="$(@set "$__bump_api__plan_flag_prerelease__version" '.patch' "$((__bump_api__plan_flag_prerelease__patch + 1))")"
   fi
 
@@ -275,6 +275,9 @@ __bump_api__plan_flag_prerelease() {
   fi
 
   @set "$__bump_api__plan_flag_prerelease__version" '.pre_type' "$__bump_api__plan_flag_prerelease__target" '.pre_inc' 1
+  __bump_api__plan_flag_prerelease__status=$?
+  @unlet __bump_api__plan_flag_prerelease__ pre_type pre_inc patch
+  return "$__bump_api__plan_flag_prerelease__status"
 }
 
 : <<'DOC'
@@ -287,14 +290,14 @@ DOC
 __bump_api__plan_auto_bump() {
   __bump_api__plan_auto_bump__version="$1"
   __bump_api__plan_auto_bump__channel="$2"
-  __bump_api__plan_auto_bump__pre_type="$(@get "$__bump_api__plan_auto_bump__version" '.pre_type' '')"
+  @let "$__bump_api__plan_auto_bump__version" __bump_api__plan_auto_bump__ pre_type pre_inc
+  @defined "$__bump_api__plan_auto_bump__pre_inc" || __bump_api__plan_auto_bump__pre_inc=0
 
   if @defined "$__bump_api__plan_auto_bump__pre_type"; then
     if [ "$__bump_api__plan_auto_bump__pre_type" != "dev" ]; then
       __bump_api__plan_auto_bump__pre_inc="$(__bump_api__next_dev_inc_for "$__bump_api__plan_auto_bump__version")"
       @set "$__bump_api__plan_auto_bump__version" '.pre_type' "dev" '.pre_inc' "$__bump_api__plan_auto_bump__pre_inc"
     else
-      __bump_api__plan_auto_bump__pre_inc="$(@get "$__bump_api__plan_auto_bump__version" '.pre_inc' 0)"
       @set "$__bump_api__plan_auto_bump__version" '.pre_inc' "$((__bump_api__plan_auto_bump__pre_inc + 1))"
     fi
     return
@@ -306,6 +309,9 @@ __bump_api__plan_auto_bump() {
   fi
 
   __bump_api__plan_release "$__bump_api__plan_auto_bump__version" "patch"
+  __bump_api__plan_auto_bump__status=$?
+  @unlet __bump_api__plan_auto_bump__ pre_type pre_inc
+  return "$__bump_api__plan_auto_bump__status"
 }
 
 : <<'DOC'
@@ -411,13 +417,18 @@ __bump_api__plan_prerelease() {
     return
   fi
 
-  if [ "$(@get "$__bump_api__plan_prerelease__version" '.pre_type' '')" != "dev" ]; then
+  @let "$__bump_api__plan_prerelease__version" __bump_api__plan_prerelease__ pre_type pre_inc
+  @defined "$__bump_api__plan_prerelease__pre_inc" || __bump_api__plan_prerelease__pre_inc=0
+
+  if [ "$__bump_api__plan_prerelease__pre_type" != "dev" ]; then
     __bump_api__plan_prerelease__pre_inc="$(__bump_api__next_dev_inc_for "$__bump_api__plan_prerelease__version")"
     @set "$__bump_api__plan_prerelease__version" '.pre_type' "dev" '.pre_inc' "$__bump_api__plan_prerelease__pre_inc"
   else
-    __bump_api__plan_prerelease__pre_inc="$(@get "$__bump_api__plan_prerelease__version" '.pre_inc' 0)"
     @set "$__bump_api__plan_prerelease__version" '.pre_inc' "$((__bump_api__plan_prerelease__pre_inc + 1))"
   fi
+  __bump_api__plan_prerelease__status=$?
+  @unlet __bump_api__plan_prerelease__ pre_type pre_inc
+  return "$__bump_api__plan_prerelease__status"
 }
 
 # Takes a version struct; echoes the struct promoted to the next channel (or
@@ -489,15 +500,18 @@ __bump_api__reset_to_base() {
 }
 
 __bump_api__current_target_level() {
-  __bump_api__current_target_level__version="$1"
+  @let "$1" __bump_api__current_target_level__ patch minor
+  @defined "$__bump_api__current_target_level__patch" || __bump_api__current_target_level__patch=0
+  @defined "$__bump_api__current_target_level__minor" || __bump_api__current_target_level__minor=0
 
-  if [ "$(@get "$__bump_api__current_target_level__version" '.patch' 0)" -gt 0 ]; then
+  if [ "$__bump_api__current_target_level__patch" -gt 0 ]; then
     echo "patch"
-  elif [ "$(@get "$__bump_api__current_target_level__version" '.minor' 0)" -gt 0 ]; then
+  elif [ "$__bump_api__current_target_level__minor" -gt 0 ]; then
     echo "minor"
   else
     echo "major"
   fi
+  @unlet __bump_api__current_target_level__ patch minor
 }
 
 __bump_api__level_rank() {
@@ -531,10 +545,11 @@ __bump_api__next_dev_inc() {
 # Convenience wrapper: computes __bump_api__next_dev_inc for the major.minor.patch
 # target carried by a version struct.
 __bump_api__next_dev_inc_for() {
-  __bump_api__next_dev_inc_for__major="$(@get "$1" '.major')"
-  __bump_api__next_dev_inc_for__minor="$(@get "$1" '.minor')"
-  __bump_api__next_dev_inc_for__patch="$(@get "$1" '.patch')"
+  @let "$1" __bump_api__next_dev_inc_for__ major minor patch
   __bump_api__next_dev_inc "$__bump_api__next_dev_inc_for__major" "$__bump_api__next_dev_inc_for__minor" "$__bump_api__next_dev_inc_for__patch"
+  __bump_api__next_dev_inc_for__status=$?
+  @unlet __bump_api__next_dev_inc_for__ major minor patch
+  return "$__bump_api__next_dev_inc_for__status"
 }
 
 : <<'DOC'
@@ -552,9 +567,9 @@ check_release_safety() {
   __check_release_safety__options="$2"
   __check_release_safety__gate="${SHELLOPS_CONFIDENCE_GATE:-beta}"
 
-  __check_release_safety__options_gate="$(@get "$__check_release_safety__options" '.confidence_gate' '')"
-  @defined "$__check_release_safety__options_gate" \
-    && __check_release_safety__gate="$__check_release_safety__options_gate"
+  @let "$__check_release_safety__options" __check_release_safety__ confidence_gate strict_release
+  @defined "$__check_release_safety__confidence_gate" \
+    && __check_release_safety__gate="$__check_release_safety__confidence_gate"
 
   __check_release_safety__parsed="$(parse_version "$__check_release_safety__version")" || return 0
 
@@ -563,15 +578,17 @@ check_release_safety() {
 
   if ! version_meets_confidence "$__check_release_safety__version" "$__check_release_safety__gate"; then
     __check_release_safety__message="Warning: releasing from $__check_release_safety__pre_type (below $__check_release_safety__gate confidence)"
-    __check_release_safety__strict="$(@get "$__check_release_safety__options" '.strict_release' 'false')"
 
-    if [ "$__check_release_safety__strict" = "true" ]; then
+    if [ "$__check_release_safety__strict_release" = "true" ]; then
       error "$__check_release_safety__message"
       return 1
     fi
 
     warn "$__check_release_safety__message"
   fi
+  __check_release_safety__status=$?
+  @unlet __check_release_safety__ confidence_gate strict_release
+  return "$__check_release_safety__status"
 }
 
 __bump_api__is_release_bump() {
@@ -639,18 +656,14 @@ __bump_api__clear_prerelease() {
 
 # Takes a version struct; echoes its canonical version string.
 __bump_api__format_version() {
-  __bump_api__format_version__version="$1"
-  __bump_api__format_version__major="$(@get "$__bump_api__format_version__version" '.major')"
-  __bump_api__format_version__minor="$(@get "$__bump_api__format_version__version" '.minor')"
-  __bump_api__format_version__patch="$(@get "$__bump_api__format_version__version" '.patch')"
-  __bump_api__format_version__pre_type="$(@get "$__bump_api__format_version__version" '.pre_type' '')"
+  @let "$1" __bump_api__format_version__ major minor patch pre_type pre_inc
 
   if @defined "$__bump_api__format_version__pre_type"; then
-    __bump_api__format_version__pre_inc="$(@get "$__bump_api__format_version__version" '.pre_inc')"
     echo "$__bump_api__format_version__major.$__bump_api__format_version__minor.$__bump_api__format_version__patch-$__bump_api__format_version__pre_type.$__bump_api__format_version__pre_inc"
   else
     echo "$__bump_api__format_version__major.$__bump_api__format_version__minor.$__bump_api__format_version__patch"
   fi
+  @unlet __bump_api__format_version__ major minor patch pre_type pre_inc
 }
 
 : <<'DOC'

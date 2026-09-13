@@ -122,12 +122,12 @@ __xplat__concat_target_triples() {
 __xplat__expand_target() {
   __xplat__expand_target__target="$1"
 
-  __xplat__expand_target__vendor="$(@get "$__xplat__expand_target__target" '.vendor')"
-  __xplat__expand_target__os="$(@get "$__xplat__expand_target__target" '.os')"
-  __xplat__expand_target__abi="$(@get "$__xplat__expand_target__target" '.abi' '')"
-  __xplat__expand_target__archs="$(@get "$__xplat__expand_target__target" '.archs')"
+  @let "$__xplat__expand_target__target" __xplat__expand_target__ vendor os abi archs
 
   @map __xplat__arch_to_triple "$__xplat__expand_target__archs" "$__xplat__expand_target__vendor" "$__xplat__expand_target__os" "$__xplat__expand_target__abi"
+  __xplat__expand_target__status=$?
+  @unlet __xplat__expand_target__ vendor os abi archs
+  return "$__xplat__expand_target__status"
 }
 
 __xplat__arch_to_triple() {

@@ -57,9 +57,10 @@ stops the browser however the run ends.
 DOC
 chromedriver_frame() {
   __chromedriver_frame__options="${1:?usage: chromedriver_frame <options>}"
+  @let "$__chromedriver_frame__options" __chromedriver_frame__ chrome out_dir
 
-  chromedriver_assert "$(@get "$__chromedriver_frame__options" '.chrome')" || return 1
-  mkdir -p "$(@get "$__chromedriver_frame__options" '.out_dir')"
+  chromedriver_assert "$__chromedriver_frame__chrome" || return 1
+  mkdir -p "$__chromedriver_frame__out_dir"
 
   __chromedriver_frame__session="$(chromedriver_start \
     "$(__chromedriver_frame__capabilities "$__chromedriver_frame__options")"
@@ -72,6 +73,7 @@ chromedriver_frame() {
     __chromedriver_frame__status=$?
   fi
   chromedriver_stop "$__chromedriver_frame__session"
+  @unlet __chromedriver_frame__ chrome out_dir
   return "$__chromedriver_frame__status"
 }
 
@@ -88,18 +90,23 @@ and the frame-rate limit off so a rate reports throughput, and no
 scrollbars in the picture.
 DOC
 __chromedriver_frame__capabilities() {
+  @let "$1" __chromedriver_frame__capabilities__ chrome angle width height
+
   chromedriver_capabilities \
-    "$(@get "$1" '.chrome')" \
+    "$__chromedriver_frame__capabilities__chrome" \
     "$(@arr \
       '--headless=new' \
       '--hide-scrollbars' \
-      "--use-angle=$(@get "$1" '.angle')" \
+      "--use-angle=$__chromedriver_frame__capabilities__angle" \
       '--ignore-gpu-blocklist' \
       '--enable-gpu-rasterization' \
       '--disable-gpu-vsync' \
       '--disable-frame-rate-limit' \
-      "--window-size=$(@get "$1" '.width'),$(@get "$1" '.height')"
+      "--window-size=${__chromedriver_frame__capabilities__width},${__chromedriver_frame__capabilities__height}"
     )"
+  __chromedriver_frame__capabilities__status=$?
+  @unlet __chromedriver_frame__capabilities__ chrome angle width height
+  return "$__chromedriver_frame__capabilities__status"
 }
 
 : <<'DOC'
@@ -108,9 +115,11 @@ the page over, and installs the tick counter ahead of the page's own
 scripts when a rate is asked for.
 DOC
 __chromedriver_frame__prepare() {
+  @let "$2" __chromedriver_frame__prepare__ width height count
+
   chromedriver_cdp "$1" Emulation.setDeviceMetricsOverride "$(@obj \
-    '.width' "$(@get "$2" '.width')" \
-    '.height' "$(@get "$2" '.height')" \
+    '.width' "$__chromedriver_frame__prepare__width" \
+    '.height' "$__chromedriver_frame__prepare__height" \
     '.deviceScaleFactor' 1 \
     '.mobile' "$(@false)"
   )" >/dev/null || return 1
@@ -120,8 +129,11 @@ __chromedriver_frame__prepare() {
   fi
 
   chromedriver_cdp "$1" Page.addScriptToEvaluateOnNewDocument "$(@obj \
-    '.source' "$(@wrap "$(__chromedriver_frame__count_preamble "$(@get "$2" '.count' '')")")"
+    '.source' "$(@wrap "$(__chromedriver_frame__count_preamble "$__chromedriver_frame__prepare__count")")"
   )" >/dev/null
+  __chromedriver_frame__prepare__status=$?
+  @unlet __chromedriver_frame__prepare__ width height count
+  return "$__chromedriver_frame__prepare__status"
 }
 
 : <<'DOC'
@@ -161,9 +173,11 @@ __chromedriver_frame__open() {
 }
 
 __chromedriver_frame__wait_for() {
-  __chromedriver_frame__wait_for__selector="$(@get "$2" '.wait_for' '')"
+  @let "$2" __chromedriver_frame__wait_for__ wait_for ready_seconds
+  __chromedriver_frame__wait_for__selector="$__chromedriver_frame__wait_for__wait_for"
+  __chromedriver_frame__wait_for__seconds="$__chromedriver_frame__wait_for__ready_seconds"
+  @unlet __chromedriver_frame__wait_for__ wait_for ready_seconds
   @defined "$__chromedriver_frame__wait_for__selector" || return 0
-  __chromedriver_frame__wait_for__seconds="$(@get "$2" '.ready_seconds')"
 
   chromedriver_execute_async "$1" \
     "$__chromedriver_frame__WAIT_FOR_SCRIPT" \
@@ -224,10 +238,12 @@ page takes to be ready is its own business, and the readout says whether
 it was getting there.
 DOC
 __chromedriver_frame__await_ready() {
-  __chromedriver_frame__await_ready__pattern="$(@get "$2" '.ready' '')"
+  @let "$2" __chromedriver_frame__await_ready__ ready ready_in ready_seconds
+  __chromedriver_frame__await_ready__pattern="$__chromedriver_frame__await_ready__ready"
+  __chromedriver_frame__await_ready__selector="$__chromedriver_frame__await_ready__ready_in"
+  __chromedriver_frame__await_ready__seconds="$__chromedriver_frame__await_ready__ready_seconds"
+  @unlet __chromedriver_frame__await_ready__ ready ready_in ready_seconds
   @defined "$__chromedriver_frame__await_ready__pattern" || return 0
-  __chromedriver_frame__await_ready__selector="$(@get "$2" '.ready_in')"
-  __chromedriver_frame__await_ready__seconds="$(@get "$2" '.ready_seconds')"
 
   chromedriver_execute_async "$1" \
     "$__chromedriver_frame__READY_SCRIPT" \

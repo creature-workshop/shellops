@@ -284,13 +284,14 @@ DOC
 render_plan() {
   __render_plan__plan="$1"
   __render_plan__names="$2"
+  @let "$__render_plan__plan" __render_plan__ mode reason run
 
   printf 'plan: %s (%s)\n' \
-    "$(@get "$__render_plan__plan" '.mode')" \
-    "$(@get "$__render_plan__plan" '.reason')"
+    "$__render_plan__mode" \
+    "$__render_plan__reason"
   render_plan_areas "$__render_plan__names"
 
-  case "$(@get "$__render_plan__plan" '.run')" in
+  case "$__render_plan__run" in
     none|'')
       render_plan_none
       ;;
@@ -304,6 +305,7 @@ render_plan() {
       render_plan_selected "$__render_plan__plan"
       ;;
   esac
+  @unlet __render_plan__ mode reason run
 }
 
 :<<'DOC'
@@ -366,11 +368,13 @@ line.
   $1 suite entry ({key: <suite>, value: [files]})
 DOC
 render_plan_suite() {
-  __render_plan_suite__files="$(@get "$1" '.value')"
+  @let "$1" __render_plan_suite__ key value
+  __render_plan_suite__files="$__render_plan_suite__value"
 
   printf 'suite %s (%s file(s)):\n' \
-    "$(@get "$1" '.key')" \
+    "$__render_plan_suite__key" \
     "$(@len "$__render_plan_suite__files")"
+  @unlet __render_plan_suite__ key value
   @foreach render_plan_file "$__render_plan_suite__files"
 }
 

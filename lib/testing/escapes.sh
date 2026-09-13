@@ -112,12 +112,18 @@ directory under the key its row names.
   $1 accumulator   $2 reports directory   $3 suite row
 DOC
 __testing_escapes__absorb_suite() {
-  __testing_escapes__absorb_suite__suite="$(@get "$3" '.suite')"
+  @let "$3" __testing_escapes__absorb_suite__ suite escape_key
+  @defined "$__testing_escapes__absorb_suite__escape_key" \
+    || __testing_escapes__absorb_suite__escape_key='file-path'
+
   __testing_escapes__absorb_suite__failed="$(testing_escapes_failed_keys \
     "$2/$__testing_escapes__absorb_suite__suite" \
-    "$(@get "$3" '.escape_key' 'file-path')"
+    "$__testing_escapes__absorb_suite__escape_key"
   )"
   @set "$1" ".\"$__testing_escapes__absorb_suite__suite\"" "$__testing_escapes__absorb_suite__failed"
+  __testing_escapes__absorb_suite__status=$?
+  @unlet __testing_escapes__absorb_suite__ suite escape_key
+  return "$__testing_escapes__absorb_suite__status"
 }
 
 :<<'DOC'

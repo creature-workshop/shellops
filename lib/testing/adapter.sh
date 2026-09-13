@@ -392,8 +392,10 @@ args:
   $2  The suite entry ({key, value})
 DOC
 __testing_adapter__merge_effective() {
-  __testing_adapter__merge_effective__suite="$(@get "$2" '.key')"
-  __testing_adapter__merge_effective__cfg="$(@get "$2" '.value')"
+  @let "$2" __testing_adapter__merge_effective__ key value
+  __testing_adapter__merge_effective__suite="$__testing_adapter__merge_effective__key"
+  __testing_adapter__merge_effective__cfg="$__testing_adapter__merge_effective__value"
+  @unlet __testing_adapter__merge_effective__ key value
   __testing_adapter__merge_effective__runner="$(@get \
     "$__testing_adapter__merge_effective__cfg" \
     '.runner' \

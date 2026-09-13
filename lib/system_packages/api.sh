@@ -330,10 +330,9 @@ __system_packages__add_repo_apt() {
 
   [ -f "$__system_packages__add_repo_apt__sources" ] && return 0
 
-  __system_packages__add_repo_apt__url=$(__system_packages__expand_placeholders "$(@get "$__system_packages__add_repo_apt__config" '.url')")
-  __system_packages__add_repo_apt__gpg=$(__system_packages__expand_placeholders "$(@get "$__system_packages__add_repo_apt__config" '.gpg')")
-  __system_packages__add_repo_apt__component=$(@get "$__system_packages__add_repo_apt__config" '.component')
-  __system_packages__add_repo_apt__codename=$(@get "$__system_packages__add_repo_apt__config" '.codename' '')
+  @let "$__system_packages__add_repo_apt__config" __system_packages__add_repo_apt__ url gpg component codename
+  __system_packages__add_repo_apt__url=$(__system_packages__expand_placeholders "$__system_packages__add_repo_apt__url")
+  __system_packages__add_repo_apt__gpg=$(__system_packages__expand_placeholders "$__system_packages__add_repo_apt__gpg")
 
   if ! @defined "$__system_packages__add_repo_apt__codename"; then
     __system_packages__add_repo_apt__codename="$__system_packages__os_codename"
@@ -348,6 +347,7 @@ __system_packages__add_repo_apt() {
     | sudo tee "$__system_packages__add_repo_apt__sources" > /dev/null
 
   __system_packages__indexes_refreshed=false
+  @unlet __system_packages__add_repo_apt__ url gpg component codename
 }
 
 __system_packages__add_repo_brew() {
@@ -378,18 +378,18 @@ __system_packages__add_repo_dnf_from_file() {
 }
 
 __system_packages__add_repo_dnf_manual() {
-  __system_packages__add_repo_dnf_manual__name="$1"
   __system_packages__add_repo_dnf_manual__dest="/etc/yum.repos.d/${1}.repo"
 
   [ -f "$__system_packages__add_repo_dnf_manual__dest" ] && return 0
 
-  __system_packages__add_repo_dnf_manual__url=$(__system_packages__expand_placeholders "$(@get "$2" '.url')")
-  __system_packages__add_repo_dnf_manual__gpg=$(__system_packages__expand_placeholders "$(@get "$2" '.gpg')")
-  __system_packages__add_repo_dnf_manual__repo_name=$(@get "$2" '.name' "$1")
+  @let "$2" __system_packages__add_repo_dnf_manual__ url gpg name
+  @defined "$__system_packages__add_repo_dnf_manual__name" || __system_packages__add_repo_dnf_manual__name="$1"
+  __system_packages__add_repo_dnf_manual__url=$(__system_packages__expand_placeholders "$__system_packages__add_repo_dnf_manual__url")
+  __system_packages__add_repo_dnf_manual__gpg=$(__system_packages__expand_placeholders "$__system_packages__add_repo_dnf_manual__gpg")
 
   sudo tee "$__system_packages__add_repo_dnf_manual__dest" > /dev/null <<EOF
-[$__system_packages__add_repo_dnf_manual__name]
-name=$__system_packages__add_repo_dnf_manual__repo_name
+[$1]
+name=$__system_packages__add_repo_dnf_manual__name
 baseurl=$__system_packages__add_repo_dnf_manual__url
 gpgcheck=1
 gpgkey=$__system_packages__add_repo_dnf_manual__gpg
@@ -397,6 +397,9 @@ enabled=1
 EOF
 
   sudo rpm --import "$__system_packages__add_repo_dnf_manual__gpg"
+  __system_packages__add_repo_dnf_manual__status=$?
+  @unlet __system_packages__add_repo_dnf_manual__ url gpg name
+  return "$__system_packages__add_repo_dnf_manual__status"
 }
 
 __system_packages__add_repo_pacman() {
@@ -406,9 +409,9 @@ __system_packages__add_repo_pacman() {
     return 0
   fi
 
-  __system_packages__add_repo_pacman__server=$(__system_packages__expand_placeholders "$(@get "$2" '.server')")
-  __system_packages__add_repo_pacman__siglevel=$(@get "$2" '.siglevel' 'Optional TrustedOnly')
-  __system_packages__add_repo_pacman__key=$(@get "$2" '.key' '')
+  @let "$2" __system_packages__add_repo_pacman__ server siglevel key
+  @defined "$__system_packages__add_repo_pacman__siglevel" || __system_packages__add_repo_pacman__siglevel='Optional TrustedOnly'
+  __system_packages__add_repo_pacman__server=$(__system_packages__expand_placeholders "$__system_packages__add_repo_pacman__server")
 
   if @defined "$__system_packages__add_repo_pacman__key"; then
     sudo pacman-key --recv-keys "$__system_packages__add_repo_pacman__key"
@@ -423,6 +426,7 @@ Server = $__system_packages__add_repo_pacman__server
 EOF
 
   __system_packages__indexes_refreshed=false
+  @unlet __system_packages__add_repo_pacman__ server siglevel key
 }
 
 __system_packages__normalize_build_tool() {

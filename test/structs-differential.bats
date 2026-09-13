@@ -296,6 +296,12 @@ differential() {
     'x y|{"c":[1,2]}|7|'
 }
 
+@test "let: a dotted key binds the same on both backends" {
+  differential let raw \
+    '@let "{\"s\":{\"t\":\"deep\"},\"o\":{\"n\":{\"x\":1}}}" __t__ s.t o.n s.missing; printf "%s|%s|%s" "$__t__s_t" "$__t__o_n" "$__t__s_missing"' \
+    'deep|{"x":1}|'
+}
+
 @test "let: a quote in a value binds as written on both backends" {
   differential let raw \
     '@let "$(@obj ".v" "it'"'"'s")" __t__ v; printf "%s" "$__t__v"' \

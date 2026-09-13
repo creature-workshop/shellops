@@ -14,15 +14,18 @@ under that key.
   __github_api__label_body '{"name":"type/fix","color":"#447755"}'  ->  {"name":"type/fix","color":"447755"}
 DOC
 __github_api__label_body() {
-  __github_api__label_body__color="$(@get "$1" '.color' '')"
+  @let "$1" __github_api__label_body__ name color description
   __github_api__label_body__color="${__github_api__label_body__color#\#}"
   __github_api__label_body__name_key="${2:-name}"
 
   @dump "$(@obj \
-    ".$__github_api__label_body__name_key" "$(@get "$1" '.name' '')" \
+    ".$__github_api__label_body__name_key" "$__github_api__label_body__name" \
     '.color'       "$(@encode_string "$__github_api__label_body__color")" \
-    '.description' "$(@get "$1" '.description' '')"
+    '.description' "$__github_api__label_body__description"
   )" 'with_entries(select(.value != "" and .value != null))'
+  __github_api__label_body__status=$?
+  @unlet __github_api__label_body__ name color description
+  return "$__github_api__label_body__status"
 }
 
 :<<'DOC'
@@ -57,13 +60,15 @@ since GitHub addresses a label by name. Fails when no label carries the id.
 Usage: __github_api__label_name_of "$label_options"
 DOC
 __github_api__label_name_of() {
+  @let "$1" __github_api__label_name_of__ label_id owner repo
   __github_api__label_name_of__labels="$(github_list_labels "$1")" || return 1
-  __github_api__label_name_of__name="$(@jq "$__github_api__JQ_DIR/label_name_of.jq" "$__github_api__label_name_of__labels" -r --arg id "$(@get "$1" '.label_id' '')")"
+  __github_api__label_name_of__name="$(@jq "$__github_api__JQ_DIR/label_name_of.jq" "$__github_api__label_name_of__labels" -r --arg id "$__github_api__label_name_of__label_id")"
   if ! @defined "$__github_api__label_name_of__name"; then
-    error "No label with id $(@get "$1" '.label_id' '') on $(@get "$1" '.owner')/$(@get "$1" '.repo')"
+    error "No label with id $__github_api__label_name_of__label_id on $__github_api__label_name_of__owner/$__github_api__label_name_of__repo"
     return 1
   fi
 
+  @unlet __github_api__label_name_of__ label_id owner repo
   printf '%s\n' "$__github_api__label_name_of__name"
 }
 

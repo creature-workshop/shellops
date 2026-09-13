@@ -414,8 +414,10 @@ cargo_workspace_inject_dep_registry() {
 __cargo__inject_one_dep_registry() {
   __cargo__inject_one_reg__element="$1"
   __cargo__inject_one_reg__registry="$2"
-  __cargo__inject_one_reg__consumer="$(@get "$__cargo__inject_one_reg__element" '.consumer')"
-  __cargo__inject_one_reg__dep="$(@get "$__cargo__inject_one_reg__element" '.dep')"
+  @let "$__cargo__inject_one_reg__element" __cargo__inject_one_dep_registry__ consumer dep
+  __cargo__inject_one_reg__consumer="$__cargo__inject_one_dep_registry__consumer"
+  __cargo__inject_one_reg__dep="$__cargo__inject_one_dep_registry__dep"
+  @unlet __cargo__inject_one_dep_registry__ consumer dep
   __cargo__set_dep_field_in_section "$__cargo__inject_one_reg__consumer" "$__cargo__inject_one_reg__dep" "registry" "\"${__cargo__inject_one_reg__registry}\""
 }
 
@@ -458,9 +460,11 @@ cargo_workspace_sync_versions() {
 __cargo__sync_one_dep() {
   __cargo__sync_one_dep__element="$1"
   __cargo__sync_one_dep__version="$2"
-  __cargo__sync_one_dep__consumer="$(@get "$__cargo__sync_one_dep__element" '.consumer')"
-  __cargo__sync_one_dep__dep="$(@get "$__cargo__sync_one_dep__element" '.dep')"
+  @let "$__cargo__sync_one_dep__element" __cargo__sync_one_dep__ consumer dep
   __cargo__sync_dep_version_in_file "$__cargo__sync_one_dep__consumer" "$__cargo__sync_one_dep__dep" "$__cargo__sync_one_dep__version"
+  __cargo__sync_one_dep__status=$?
+  @unlet __cargo__sync_one_dep__ consumer dep
+  return "$__cargo__sync_one_dep__status"
 }
 
 : <<'DOC'
@@ -569,8 +573,10 @@ cargo_workspace_validate_versions() {
 __cargo__validate_one_dep() {
   __cargo__validate_one__element="$1"
   __cargo__validate_one__expected_version="$2"
-  __cargo__validate_one__consumer="$(@get "$__cargo__validate_one__element" '.consumer')"
-  __cargo__validate_one__dep="$(@get "$__cargo__validate_one__element" '.dep')"
+  @let "$__cargo__validate_one__element" __cargo__validate_one_dep__ consumer dep
+  __cargo__validate_one__consumer="$__cargo__validate_one_dep__consumer"
+  __cargo__validate_one__dep="$__cargo__validate_one_dep__dep"
+  @unlet __cargo__validate_one_dep__ consumer dep
 
   __cargo__validate_one__check_file="$__cargo__validate_one__consumer"
   if grep -qE "${__cargo__validate_one__dep}\.workspace[[:space:]]*=[[:space:]]*true|${__cargo__validate_one__dep}[[:space:]]*=.*workspace[[:space:]]*=[[:space:]]*true" "$__cargo__validate_one__consumer" 2>/dev/null; then

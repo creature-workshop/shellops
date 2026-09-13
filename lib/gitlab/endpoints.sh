@@ -25,19 +25,16 @@ __gitlab_api__rest_url() {
   __gitlab_api__rest_url__url="${__gitlab_api__BASE}${2}"
   __gitlab_api__rest_url__url="$(string_replace "$__gitlab_api__rest_url__url" ":project_id:" "$__gitlab_api__rest_url__project_id")"
 
-  __gitlab_api__rest_url__tag_name="$(@get "$1" '.tag_name' '')"
-  __gitlab_api__rest_url__release_id="$(@get "$1" '.release_id' '')"
-  __gitlab_api__rest_url__label_id="$(@get "$1" '.label_id' '')"
-  __gitlab_api__rest_url__filepath="$(@get "$1" '.filepath_encoded' '')"
-  __gitlab_api__rest_url__sha="$(@get "$1" '.sha' '')"
+  @let "$1" __gitlab_api__rest_url__ tag_name release_id label_id filepath_encoded sha
 
   __gitlab_api__rest_url__url="$(string_replace "$__gitlab_api__rest_url__url" ":tag_name:" "$__gitlab_api__rest_url__tag_name")"
   __gitlab_api__rest_url__url="$(string_replace "$__gitlab_api__rest_url__url" ":release_id:" "$__gitlab_api__rest_url__release_id")"
   __gitlab_api__rest_url__url="$(string_replace "$__gitlab_api__rest_url__url" ":label_id:" "$__gitlab_api__rest_url__label_id")"
-  __gitlab_api__rest_url__url="$(string_replace "$__gitlab_api__rest_url__url" ":filepath:" "$__gitlab_api__rest_url__filepath")"
+  __gitlab_api__rest_url__url="$(string_replace "$__gitlab_api__rest_url__url" ":filepath:" "$__gitlab_api__rest_url__filepath_encoded")"
   __gitlab_api__rest_url__url="$(string_replace "$__gitlab_api__rest_url__url" ":sha:" "$__gitlab_api__rest_url__sha")"
 
   echo "$__gitlab_api__rest_url__url"
+  @unlet __gitlab_api__rest_url__ tag_name release_id label_id filepath_encoded sha
 }
 
 :<<'DOC'

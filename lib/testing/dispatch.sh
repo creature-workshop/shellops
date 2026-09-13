@@ -242,12 +242,17 @@ dispatch flag, the areas the caller asked for, and whether the run passed.
   $1 plan   $2 areas   $3 exit status
 DOC
 __testing_dispatch__decision() {
+  @let "$1" __testing_dispatch__decision__ mode reason dispatch
+
   @obj \
-    '.mode' "$(@get "$1" '.mode')" \
-    '.reason' "$(@get "$1" '.reason')" \
-    '.dispatch' "$(@get "$1" '.dispatch')" \
+    '.mode' "$__testing_dispatch__decision__mode" \
+    '.reason' "$__testing_dispatch__decision__reason" \
+    '.dispatch' "$__testing_dispatch__decision__dispatch" \
     '.areas' "$2" \
     '.status' "$(__testing_dispatch__status_word "$3")"
+  __testing_dispatch__decision__status=$?
+  @unlet __testing_dispatch__decision__ mode reason dispatch
+  return "$__testing_dispatch__decision__status"
 }
 
 :<<'DOC'
@@ -284,8 +289,9 @@ testing_plan() {
     return 0
   fi
 
-  __testing_plan__dispatch="$(@get "$__testing_plan__config" '.dispatch' "$(@false)")"
-  __testing_plan__suites="$(@get "$__testing_plan__config" '.suites' "$(@obj)")"
+  @let "$__testing_plan__config" __testing_plan__ dispatch suites
+  @defined "$__testing_plan__dispatch" || __testing_plan__dispatch="$(@false)"
+  @defined "$__testing_plan__suites" || __testing_plan__suites="$(@obj)"
 
   if ! testing_validate_suites "$__testing_plan__suites"; then
     error "testing/dispatch: invalid testing.suites config (see schema errors above)."
@@ -383,6 +389,9 @@ testing_plan() {
     "$__testing_plan__suites" \
     "$__testing_plan__names" \
     "$__testing_plan__dispatch"
+  __testing_plan__status=$?
+  @unlet __testing_plan__ dispatch suites
+  return "$__testing_plan__status"
 }
 
 :<<'DOC'
@@ -483,15 +492,20 @@ rows array. testing_run_impacted opens fd 3 before capturing the rows.
   $1 plan
 DOC
 __testing_dispatch__execute() {
-  case "$(@get "$1" '.run')" in
+  @let "$1" __testing_dispatch__execute__ run suites selected
+
+  case "$__testing_dispatch__execute__run" in
     none|'') __testing_dispatch__observe_none ;;
     all_frameworks) __testing_dispatch__observe_all_frameworks ;;
-    full_suites) __testing_dispatch__observe_full_suites "$(@get "$1" '.suites')" ;;
+    full_suites) __testing_dispatch__observe_full_suites "$__testing_dispatch__execute__suites" ;;
     selected) __testing_dispatch__observe_selected \
-      "$(@get "$1" '.selected')" \
-      "$(@get "$1" '.suites')" ;;
-    *) error "testing/dispatch: unknown run $(@get "$1" '.run')"; return 1 ;;
+      "$__testing_dispatch__execute__selected" \
+      "$__testing_dispatch__execute__suites" ;;
+    *) error "testing/dispatch: unknown run $__testing_dispatch__execute__run"; return 1 ;;
   esac
+  __testing_dispatch__execute__status=$?
+  @unlet __testing_dispatch__execute__ run suites selected
+  return "$__testing_dispatch__execute__status"
 }
 
 :<<'DOC'

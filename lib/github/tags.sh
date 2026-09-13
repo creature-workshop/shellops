@@ -24,14 +24,14 @@ Lists all v* tags on a GitHub repository.
 Usage: github_list_tags "$repo_options"
 DOC
 github_list_tags() {
-  __github_list_tags__owner="$(@get "$1" '.owner')"
-  __github_list_tags__repo="$(@get "$1" '.repo')"
+  @let "$1" __github_list_tags__ owner repo
   __github_list_tags__token="$(__github_api__validate_token "$1")" || return 1
   __github_list_tags__http_opts="$(__github_api__http_opts "$__github_list_tags__token")"
 
   __github_list_tags__response="$(http_get \
     "${__github_api__BASE}/repos/${__github_list_tags__owner}/${__github_list_tags__repo}/tags?per_page=100" \
     "$__github_list_tags__http_opts")"
+  @unlet __github_list_tags__ owner repo
 
   @join "$(@filter "$(@pluck "$__github_list_tags__response" '.name')" 'startswith("v")')" "$__github_api__NL"
 }
@@ -42,14 +42,14 @@ Lists all release tag names on a GitHub repository.
 Usage: github_list_release_tags "$repo_options"
 DOC
 github_list_release_tags() {
-  __github_list_release_tags__owner="$(@get "$1" '.owner')"
-  __github_list_release_tags__repo="$(@get "$1" '.repo')"
+  @let "$1" __github_list_release_tags__ owner repo
   __github_list_release_tags__token="$(__github_api__validate_token "$1")" || return 1
   __github_list_release_tags__http_opts="$(__github_api__http_opts "$__github_list_release_tags__token")"
 
   __github_list_release_tags__response="$(http_get \
     "${__github_api__BASE}/repos/${__github_list_release_tags__owner}/${__github_list_release_tags__repo}/releases?per_page=100" \
     "$__github_list_release_tags__http_opts")"
+  @unlet __github_list_release_tags__ owner repo
 
   @join "$(@pluck "$__github_list_release_tags__response" '.tag_name')" "$__github_api__NL"
 }

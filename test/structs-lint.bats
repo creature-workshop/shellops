@@ -480,3 +480,214 @@ FIX
   assert_output --partial "one.sh:2:"
   assert_output --partial "two.sh:3:"
 }
+
+# shellcheck disable=SC2016  # the literals are the fixture's own text
+@test "let pairing: flags a @let with no @unlet and spells the line to add" {
+  __f="$(fixture let_leaks.sh <<'FIX'
+read_title() {
+  @let "$1" __read_title__ title state
+  printf '%s\n' "$__read_title__title"
+}
+FIX
+)"
+
+  run structs_lint_let_pairs "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial 'let_leaks.sh:2:  @let "$1" __read_title__ title state -- no @unlet before the closing brace; add: @unlet __read_title__ title state'
+}
+
+# shellcheck disable=SC2016  # the literals are the fixture's own text
+@test "let pairing: flags an @unlet that releases fewer keys than its @let bound" {
+  __f="$(fixture let_partial.sh <<'FIX'
+read_title() {
+  @let "$1" __read_title__ title state
+  printf '%s\n' "$__read_title__title"
+  @unlet __read_title__ title
+}
+FIX
+)"
+
+  run structs_lint_let_pairs "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial 'let_partial.sh:2:'
+  assert_output --partial "the @unlet at line 4 releases title, not title state"
+}
+
+@test "let pairing: an @unlet under another prefix leaves the @let unpaired and is itself stray" {
+  __f="$(fixture let_prefixes.sh <<'FIX'
+read_title() {
+  @let "$1" __read_title__ title
+  @unlet __read_titel__ title
+}
+FIX
+)"
+
+  run structs_lint_let_pairs "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial "let_prefixes.sh:2:"
+  assert_output --partial "add: @unlet __read_title__ title"
+  assert_output --partial "let_prefixes.sh:3:  @unlet __read_titel__ title -- releases what no @let in read_title bound"
+}
+
+# shellcheck disable=SC2016  # the literals are the fixture's own text
+@test "let pairing: flags a prefix that is not the function's own" {
+  __f="$(fixture let_prefix.sh <<'FIX'
+read_title() {
+  @let "$1" __hygiene__ title
+  @unlet __hygiene__ title
+}
+FIX
+)"
+
+  run structs_lint_let_pairs "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial 'let_prefix.sh:2:  @let "$1" __hygiene__ title -- the prefix of read_title begins __read_title__'
+}
+
+@test "let pairing: accepts an exact pair, whatever order the keys are released in" {
+  __f="$(fixture let_paired.sh <<'FIX'
+read_title() {
+  @let "$1" __read_title__ title state
+  printf '%s %s\n' "$__read_title__title" "$__read_title__state"
+  @unlet __read_title__ state title
+}
+FIX
+)"
+
+  run structs_lint_let_pairs "$(@obj)" "$__f"
+  assert_success
+  assert_output ""
+}
+
+@test "let pairing: a function named with a leading __ binds under <name>__" {
+  __f="$(fixture let_private.sh <<'FIX'
+__hygiene__read() {
+  @let "$1" __hygiene__read__ title
+  @unlet __hygiene__read__ title
+}
+FIX
+)"
+
+  run structs_lint_let_pairs "$(@obj)" "$__f"
+  assert_success
+  assert_output ""
+}
+
+@test "let pairing: a plugin's inner role pairs on its own, and a @let outside any function is not read" {
+  __f="$(fixture let_nested.sh <<'FIX'
+@check.demo() {
+  @run() {
+    @let "$1" __demo_run__ a b
+    @unlet __demo_run__ a b
+  }
+}
+
+@let "$1" __top__ a
+FIX
+)"
+
+  run structs_lint_let_pairs "$(@obj)" "$__f"
+  assert_success
+  assert_output ""
+}
+
+@test "let pairing: a plugin's role binds under the name the interpreter re-homes it to" {
+  __f="$(fixture upload.forge.op.sh <<'FIX'
+@forge.gitlab() {
+  @upload_artifact() {
+    @let "$1" __gitlab_upload_artifact__ name url
+    @unlet __gitlab_upload_artifact__ name url
+  }
+}
+FIX
+)"
+
+  run structs_lint_let_pairs "$(@obj)" "$__f"
+  assert_success
+  assert_output ""
+}
+
+@test "let pairing: a plugin's role is held to its re-homed prefix, not the bare role name" {
+  __f="$(fixture bare.forge.op.sh <<'FIX'
+@forge.gitlab() {
+  @upload_artifact() {
+    @let "$1" __upload_artifact__ name
+    @unlet __upload_artifact__ name
+  }
+}
+FIX
+)"
+
+  run structs_lint_let_pairs "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial "the prefix of gitlab_upload_artifact begins __gitlab_upload_artifact__"
+}
+
+@test "let pairing: one function binds two structs under suffixed prefixes" {
+  __f="$(fixture compare.sh <<'FIX'
+compare_versions() {
+  @let "$1" __compare_versions__left_ major minor
+  @let "$2" __compare_versions__right_ major minor
+  printf '%s %s
+' "$__compare_versions__left_major" "$__compare_versions__right_major"
+  @unlet __compare_versions__left_ major minor
+  @unlet __compare_versions__right_ major minor
+}
+FIX
+)"
+
+  run structs_lint_let_pairs "$(@obj)" "$__f"
+  assert_success
+  assert_output ""
+}
+
+@test "let pairing: two runs under one prefix pair by the keys they name, not by their order" {
+  __f="$(fixture nested_runs.sh <<'FIX'
+render() {
+  @let "$1" __render__ rows
+  @let "$__render__rows" __render__ total
+  printf '%s
+' "$__render__total"
+  @unlet __render__ total
+  @unlet __render__ rows
+}
+FIX
+)"
+
+  run structs_lint_let_pairs "$(@obj)" "$__f"
+  assert_success
+  assert_output ""
+}
+
+@test "let pairing: honours the allow marker on the @let" {
+  __f="$(fixture let_allowed.sh <<'FIX'
+bind_for_caller() {
+  # structs-lint: allow -- the caller releases these on its own last line
+  @let "$1" __bind_for_caller__ title
+}
+FIX
+)"
+
+  run structs_lint_let_pairs "$(@obj)" "$__f"
+  assert_success
+  assert_output ""
+}
+
+# shellcheck disable=SC2016  # the literals are the fixture's own text
+@test "let pairing: staged mode reports a @let added without its @unlet, and not an old one" {
+  PROJ="$BATS_TEST_TMPDIR/repo"
+  stage_over_baseline "$PROJ" mod.sh 'old() {
+  @let "$1" __old__ a
+}' 'old() {
+  @let "$1" __old__ a
+}
+
+fresh() {
+  @let "$1" __fresh__ a
+}'
+
+  run structs_lint_let_pairs "$(@obj '.added_only' true)" "$STAGED_FILE"
+  assert_failure
+  assert_output --partial 'mod.sh:6:  @let "$1" __fresh__ a -- no @unlet'
+  refute_output --partial 'mod.sh:2:'
+}

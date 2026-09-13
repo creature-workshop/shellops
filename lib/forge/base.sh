@@ -130,9 +130,14 @@ http defaults stand where no ceiling was asked for.
 Usage: __forge_base__with_budget "$http_opts" "$options"
 DOC
 __forge_base__with_budget() {
+  @let "$2" __forge_base__with_budget__ max_time retries
+
   @patch "$1" \
-    '.max_time' "$(@get "$2" '.max_time' '')" \
-    '.retries'  "$(@get "$2" '.retries' '')"
+    '.max_time' "$__forge_base__with_budget__max_time" \
+    '.retries'  "$__forge_base__with_budget__retries"
+  __forge_base__with_budget__status=$?
+  @unlet __forge_base__with_budget__ max_time retries
+  return "$__forge_base__with_budget__status"
 }
 
 :<<'DOC'

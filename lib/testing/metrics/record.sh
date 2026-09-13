@@ -76,18 +76,23 @@ the pipeline whose full-suite result an escape check reads.
 DOC
 __testing_metrics__run_block() {
   __testing_metrics__run_block__id="$(__testing_metrics__run_id)"
-  __testing_metrics__run_block__started="$(@get "$1" '.started')"
   __testing_metrics__run_block__review="${FORGE_REVIEW_IID:-${CI_MERGE_REQUEST_IID:-}}"
+  @let "$1" __testing_metrics__run_block__ started started_at
+  @let "$2" __testing_metrics__run_block__ status dispatch
 
   @obj \
     '.id' "$(@wrap "$__testing_metrics__run_block__id")" \
-    '.started_at' "$(@get "$1" '.started_at')" \
+    '.started_at' "$__testing_metrics__run_block__started_at" \
     '.duration_seconds' "$(__testing_metrics__elapsed "$__testing_metrics__run_block__started")" \
-    '.status' "$(@get "$2" '.status')" \
-    '.dispatch' "$(@get "$2" '.dispatch')" \
+    '.status' "$__testing_metrics__run_block__status" \
+    '.dispatch' "$__testing_metrics__run_block__dispatch" \
     '.review' "$(__testing_metrics__context_value "$__testing_metrics__run_block__review")" \
     '.commit' "$(__testing_metrics__context_value "${CI_COMMIT_SHA:-}")" \
     '.pipeline' "$(__testing_metrics__context_value "${CI_PIPELINE_ID:-}")"
+  __testing_metrics__run_block__code=$?
+  @unlet __testing_metrics__run_block__ started started_at
+  @unlet __testing_metrics__run_block__ status dispatch
+  return "$__testing_metrics__run_block__code"
 }
 
 :<<'DOC'
@@ -111,12 +116,17 @@ The selection block: the decision, and the run's totals summed from its suites.
   $1 decision   $2 suite rows
 DOC
 __testing_metrics__selection_block() {
+  @let "$1" __testing_metrics__selection_block__ mode reason areas
+
   @obj \
-    '.mode' "$(@get "$1" '.mode')" \
-    '.reason' "$(@get "$1" '.reason')" \
-    '.areas' "$(@get "$1" '.areas')" \
+    '.mode' "$__testing_metrics__selection_block__mode" \
+    '.reason' "$__testing_metrics__selection_block__reason" \
+    '.areas' "$__testing_metrics__selection_block__areas" \
     '.selected' "$(__testing_metrics__sum_counts "$2" '.selected')" \
     '.total' "$(__testing_metrics__sum_counts "$2" '.total')"
+  __testing_metrics__selection_block__status=$?
+  @unlet __testing_metrics__selection_block__ mode reason areas
+  return "$__testing_metrics__selection_block__status"
 }
 
 :<<'DOC'

@@ -190,8 +190,9 @@ labels_apply() {
   fi
 
   __labels_apply__plan="$(labels_plan "$1" "$2" "$__labels_apply__established")" || return 1
-  __labels_apply__add="$(@get "$__labels_apply__plan" '.add' "$(@arr)")"
-  __labels_apply__remove="$(@get "$__labels_apply__plan" '.remove' "$(@arr)")"
+  @let "$__labels_apply__plan" __labels_apply__ add remove
+  @defined "$__labels_apply__add" || __labels_apply__add="$(@arr)"
+  @defined "$__labels_apply__remove" || __labels_apply__remove="$(@arr)"
 
   __labels_apply__add_csv="$(@join "$__labels_apply__add" ",")"
   __labels_apply__remove_csv="$(@join "$__labels_apply__remove" ",")"
@@ -216,6 +217,9 @@ labels_apply() {
     "$__labels_apply__token" \
     "$__labels_apply__add_csv" \
     "$__labels_apply__remove_csv" >/dev/null
+  __labels_apply__status=$?
+  @unlet __labels_apply__ add remove
+  return "$__labels_apply__status"
 }
 
 :<<'DOC'

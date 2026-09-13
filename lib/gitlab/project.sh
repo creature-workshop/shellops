@@ -24,8 +24,7 @@ Usage:
   __gitlab_api__project_path '{"owner":"a","repo":"b"}'   # -> a/b
 DOC
 __gitlab_api__project_path() {
-  __gitlab_api__project_path__owner="$(@get "$1" '.owner')"
-  __gitlab_api__project_path__repo="$(@get "$1" '.repo')"
+  @let "$1" __gitlab_api__project_path__ owner repo
 
   # Explicit owner/repo wins -- but only as a genuine override, not when it
   # merely echoes the flat manifest identity. The forge_new_*_options
@@ -57,6 +56,7 @@ __gitlab_api__project_path() {
   fi
 
   error "Cannot resolve project path. Set CI_PROJECT_PATH, an origin remote, or manifest org/repo: $(@dump "$1" 'del(.token)')"
+  @unlet __gitlab_api__project_path__ owner repo
   return 1
 }
 

@@ -38,24 +38,24 @@ main() {
   __main__args="$(apply_manifest_defaults "$__main__args")"
   validate_args "$__main__args"
 
+  @let "$__main__args" __main__ asset_url asset_dir tap_repo name version dir
+
   __main__formula_rb="$(homebrew_generate_formula \
     "$__main__args" \
-    "$(@get "$__main__args" '.asset_url')" \
-    "$(@get "$__main__args" '.asset_dir')" \
+    "$__main__asset_url" \
+    "$__main__asset_dir" \
   )"
-
-  __main__tap_repo="$(@get "$__main__args" '.tap_repo')"
-  __main__name="$(@get "$__main__args" '.name')"
-  __main__version="$(@get "$__main__args" '.version')"
 
   if @defined "$__main__tap_repo"; then
     homebrew_update_tap "$__main__tap_repo" "$__main__formula_rb" "$__main__name" "$__main__version"
   else
-    __main__dir="$(@get "$__main__args" '.dir')"
     mkdir -p "${__main__dir}/Formula"
     echo "$__main__formula_rb" > "${__main__dir}/Formula/${__main__name}.rb"
     log "wrote Formula/${__main__name}.rb"
   fi
+  __main__status=$?
+  @unlet __main__ asset_url asset_dir tap_repo name version dir
+  return "$__main__status"
 }
 
 apply_manifest_defaults() {
@@ -87,8 +87,7 @@ apply_manifest_defaults() {
 validate_args() {
   __validate_args__missing=""
 
-  __validate_args__tap_repo="$(@get "$1" '.tap_repo')"
-  __validate_args__dir="$(@get "$1" '.dir')"
+  @let "$1" __validate_args__ tap_repo dir asset_url asset_dir name version
 
   if @defined "$__validate_args__tap_repo" && @defined "$__validate_args__dir"; then
     error "--tap-repo and --dir are mutually exclusive"
@@ -96,10 +95,10 @@ validate_args() {
   fi
 
   ! @defined "$__validate_args__tap_repo" && ! @defined "$__validate_args__dir" && __validate_args__missing="${__validate_args__missing}  --tap-repo or --dir\n"
-  @defined "$(@get "$1" '.asset_url')" || __validate_args__missing="${__validate_args__missing}  --asset-url\n"
-  @defined "$(@get "$1" '.asset_dir')" || __validate_args__missing="${__validate_args__missing}  --asset-dir\n"
-  @defined "$(@get "$1" '.name')"      || __validate_args__missing="${__validate_args__missing}  --name (not in manifest either)\n"
-  @defined "$(@get "$1" '.version')"   || __validate_args__missing="${__validate_args__missing}  --version (not in manifest either)\n"
+  @defined "$__validate_args__asset_url" || __validate_args__missing="${__validate_args__missing}  --asset-url\n"
+  @defined "$__validate_args__asset_dir" || __validate_args__missing="${__validate_args__missing}  --asset-dir\n"
+  @defined "$__validate_args__name"      || __validate_args__missing="${__validate_args__missing}  --name (not in manifest either)\n"
+  @defined "$__validate_args__version"   || __validate_args__missing="${__validate_args__missing}  --version (not in manifest either)\n"
 
   if [ -n "$__validate_args__missing" ]; then
     error "missing required options:"
@@ -107,6 +106,7 @@ validate_args() {
     log "$USAGE"
     exit 1
   fi
+  @unlet __validate_args__ tap_repo dir asset_url asset_dir name version
 }
 
 parse_args() {

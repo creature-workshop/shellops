@@ -14,12 +14,33 @@ def let_value:
     tostring
   end;
 
-# One shell assignment per key in $keys, binding $prefix + key to the
-# input object's value there, single-quoted for the shell. An input that
-# is not an object binds every key to the empty string.
+# The variable name a key binds: its dot-separated segments joined by
+# underscores.
+#
+#     "id"         ->  "id"
+#     "state.type" ->  "state_type"
+def let_name: gsub("\\."; "_");
+
+# The value a key reaches, walking its segments from the input. A segment
+# whose parent is not an object, or that the parent lacks, gives null.
+#
+# On {"state":{"type":"closed"},"s":"text"}:
+#
+#     let_at("state.type")  ->  "closed"
+#     let_at("state.at")    ->  null      (the object lacks it)
+#     let_at("s.type")      ->  null      (a string has no fields)
+def let_at($key):
+  reduce ($key | split(".")[]) as $segment (
+    .;
+    if type == "object" then .[$segment] else null end
+  );
+
+# One shell assignment per key in $keys, binding $prefix and the key's
+# variable name to the value the key reaches, single-quoted for the shell.
+# An input that is not an object binds every key to the empty string.
 def let_assignments($prefix; $keys):
   . as $doc
   | $keys[]
   | . as $key
-  | ($doc | if type == "object" then .[$key] else null end) as $value
-  | $prefix + $key + "=" + ($value | let_value | @sh);
+  | ($doc | let_at($key)) as $value
+  | $prefix + ($key | let_name) + "=" + ($value | let_value | @sh);

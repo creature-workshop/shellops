@@ -305,8 +305,10 @@ forge_code_review_description() {
 
   @defined "$__forge_code_review_description__review" || return 0
 
-  @get "$__forge_code_review_description__review" '.title'
-  @get "$__forge_code_review_description__review" '.body'
+  @let "$__forge_code_review_description__review" __forge_code_review_description__ title body
+  printf '%s\n' "$__forge_code_review_description__title"
+  printf '%s\n' "$__forge_code_review_description__body"
+  @unlet __forge_code_review_description__ title body
 }
 
 :<<'DOC'
@@ -452,25 +454,28 @@ Usage: outcome="$(forge_wait_for_run "$run_options")"
 DOC
 forge_wait_for_run() {
   __forge_wait_for_run__forge="$(__forge_api__forge_of "$1")"
-  __forge_wait_for_run__sha="$(@get "$1" '.sha' '')"
-  __forge_wait_for_run__timeout="$(@get "$1" '.timeout' 1800)"
-  __forge_wait_for_run__interval="$(@get "$1" '.interval' 15)"
+  @let "$1" __forge_wait_for_run__ sha timeout interval grace
+  @defined "$__forge_wait_for_run__timeout" || __forge_wait_for_run__timeout=1800
+  @defined "$__forge_wait_for_run__interval" || __forge_wait_for_run__interval=15
+  @defined "$__forge_wait_for_run__grace" || __forge_wait_for_run__grace=120
   __forge_wait_for_run__polls="$(__forge_api__polls "$__forge_wait_for_run__timeout" "$__forge_wait_for_run__interval")"
-  __forge_wait_for_run__grace="$(__forge_api__polls "$(@get "$1" '.grace' 120)" "$__forge_wait_for_run__interval")"
+  __forge_wait_for_run__grace="$(__forge_api__polls "$__forge_wait_for_run__grace" "$__forge_wait_for_run__interval")"
   __forge_wait_for_run__poll=0
   __forge_wait_for_run__since_carried=0
 
   while :; do
     __forge_wait_for_run__status="$(forge_run_status "$1")" || return 1
     __forge_wait_for_run__poll=$(( __forge_wait_for_run__poll + 1 ))
+    @let "$__forge_wait_for_run__status" __forge_wait_for_run__ carried state url
 
-    if @is_true "$(@get "$__forge_wait_for_run__status" '.carried')"; then
+    if @is_true "$__forge_wait_for_run__carried"; then
       __forge_wait_for_run__since_carried=$(( __forge_wait_for_run__since_carried + 1 ))
-      __forge_wait_for_run__state="$(@get "$__forge_wait_for_run__status" '.state')"
       if @is_true "$(__forge_api__run_settled "$__forge_wait_for_run__state" "$__forge_wait_for_run__since_carried" "$__forge_wait_for_run__grace")"; then
         @obj \
           '.state' "$__forge_wait_for_run__state" \
-          '.url'   "$(@get "$__forge_wait_for_run__status" '.url' '')"
+          '.url'   "$__forge_wait_for_run__url"
+        @unlet __forge_wait_for_run__ sha timeout interval grace
+        @unlet __forge_wait_for_run__ carried state url
         return 0
       fi
     fi
@@ -491,15 +496,18 @@ last answer $1 its <forge>_run_status gave.
 Usage: __forge_api__how_far "$status"
 DOC
 __forge_api__how_far() {
-  if ! @is_true "$(@get "$1" '.carried')"; then
+  @let "$1" __forge_api__how_far__ carried state
+
+  if ! @is_true "$__forge_api__how_far__carried"; then
     printf 'it does not hold the commit\n'
     return 0
   fi
 
-  case "$(@get "$1" '.state')" in
+  case "$__forge_api__how_far__state" in
     none) printf 'it shows no run\n' ;;
     *)    printf 'its run has not finished\n' ;;
   esac
+  @unlet __forge_api__how_far__ carried state
 }
 
 :<<'DOC'

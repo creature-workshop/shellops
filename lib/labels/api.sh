@@ -104,15 +104,13 @@ __labels_api__find_missing_colors() {
   __labels_api__find_missing_colors__entry="$2"
   __labels_api__find_missing_colors__base="$3"
 
-  __labels_api__find_missing_colors__key="$(@get "$__labels_api__find_missing_colors__entry" '.key')"
+  @let "$__labels_api__find_missing_colors__entry" __labels_api__find_missing_colors__ key value
   __labels_api__find_missing_colors__base_cat="$(@get "$__labels_api__find_missing_colors__base" ".\"$__labels_api__find_missing_colors__key\"")"
 
   if @defined "$__labels_api__find_missing_colors__base_cat"; then
     echo "$__labels_api__find_missing_colors__acc"
     return
   fi
-
-  __labels_api__find_missing_colors__value="$(@get "$__labels_api__find_missing_colors__entry" '.value')"
 
   if [ "$(@typeof "$__labels_api__find_missing_colors__value" '.items')" != "object" ] ||
   [ "$(@typeof "$__labels_api__find_missing_colors__value" '.color')" != "string" ]; then
@@ -121,6 +119,7 @@ __labels_api__find_missing_colors() {
   fi
 
   echo "$__labels_api__find_missing_colors__acc"
+  @unlet __labels_api__find_missing_colors__ key value
 }
 
 __labels_api__merge() {
@@ -139,12 +138,10 @@ __labels_api__merge_category() {
   __labels_api__merge_category__acc="$1"
   __labels_api__merge_category__entry="$2"
 
-  __labels_api__merge_category__key="$(@get "$__labels_api__merge_category__entry" '.key')"
-  __labels_api__merge_category__value="$(@get "$__labels_api__merge_category__entry" '.value')"
+  @let "$__labels_api__merge_category__entry" __labels_api__merge_category__ key value
 
   if [ "$(@typeof "$__labels_api__merge_category__value" '.items')" = "object" ]; then
-    __labels_api__merge_category__items="$(@get "$__labels_api__merge_category__value" '.items')"
-    __labels_api__merge_category__color="$(@get "$__labels_api__merge_category__value" '.color')"
+    @let "$__labels_api__merge_category__value" __labels_api__merge_category__ items color
   else
     __labels_api__merge_category__items="$__labels_api__merge_category__value"
     __labels_api__merge_category__color=""
@@ -157,6 +154,10 @@ __labels_api__merge_category() {
   else
     __labels_api__add_new "$__labels_api__merge_category__acc" "$__labels_api__merge_category__key" "$__labels_api__merge_category__color" "$__labels_api__merge_category__items"
   fi
+  __labels_api__merge_category__status=$?
+  @unlet __labels_api__merge_category__ key value
+  @unlet __labels_api__merge_category__ items color
+  return "$__labels_api__merge_category__status"
 }
 
 __labels_api__merge_existing() {

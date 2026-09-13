@@ -5,9 +5,7 @@ Label payloads for GitLab: the body a label is created or edited with, and the a
 DOC
 
 __gitlab_api__normalize_label_body() {
-  __gitlab_api__normalize_label_body__name="$(@get "$1" '.name' '')"
-  __gitlab_api__normalize_label_body__color="$(@get "$1" '.color' '')"
-  __gitlab_api__normalize_label_body__description="$(@get "$1" '.description' '')"
+  @let "$1" __gitlab_api__normalize_label_body__ name color description
 
   if @defined "$__gitlab_api__normalize_label_body__color"; then
     case "$__gitlab_api__normalize_label_body__color" in
@@ -24,6 +22,7 @@ __gitlab_api__normalize_label_body() {
 
   # Strip empties so PATCH-like partial updates don't clobber unset fields.
   @dump "$__gitlab_api__normalize_label_body__payload" 'with_entries(select(.value != "" and .value != null))'
+  @unlet __gitlab_api__normalize_label_body__ name color description
 }
 
 :<<'DOC'

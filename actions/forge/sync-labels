@@ -63,17 +63,21 @@ load_desired() {
 }
 
 is_in_sync() {
-  __is_in_sync__total=$(( $(@len "$(@get "$1" '.create')") \
-          + $(@len "$(@get "$1" '.update')") \
-          + $(@len "$(@get "$1" '.archive')") ))
+  @let "$1" __is_in_sync__ create update archive
+  __is_in_sync__total=$(( $(@len "$__is_in_sync__create") \
+          + $(@len "$__is_in_sync__update") \
+          + $(@len "$__is_in_sync__archive") ))
+  @unlet __is_in_sync__ create update archive
 
   [ "$__is_in_sync__total" -eq 0 ]
 }
 
 print_summary() {
-  print_section "Create" "$(@get "$1" '.create')" '.name'
-  print_section "Update" "$(@get "$1" '.update')" '.name'
-  print_section "Archive/Delete" "$(@get "$1" '.archive')" '.name'
+  @let "$1" __print_summary__ create update archive
+  print_section "Create" "$__print_summary__create" '.name'
+  print_section "Update" "$__print_summary__update" '.name'
+  print_section "Archive/Delete" "$__print_summary__archive" '.name'
+  @unlet __print_summary__ create update archive
 }
 
 print_section() {
@@ -92,9 +96,11 @@ __sync_labels__print_item() {
 }
 
 apply_changes() {
-  @foreach __sync_labels__apply_create "$(@get "$2" '.create')" "$1"
-  @foreach __sync_labels__apply_update "$(@get "$2" '.update')" "$1"
-  @foreach __sync_labels__apply_archive "$(@get "$2" '.archive')" "$1"
+  @let "$2" __apply_changes__ create update archive
+  @foreach __sync_labels__apply_create "$__apply_changes__create" "$1"
+  @foreach __sync_labels__apply_update "$__apply_changes__update" "$1"
+  @foreach __sync_labels__apply_archive "$__apply_changes__archive" "$1"
+  @unlet __apply_changes__ create update archive
 }
 
 __sync_labels__apply_create() {
@@ -103,18 +109,20 @@ __sync_labels__apply_create() {
 }
 
 __sync_labels__apply_update() {
-  __sync_labels__apply_update__label_id="$(@get "$1" '.id')"
-  __sync_labels__apply_update__edit_options="$(@set "$2" '.label_id' "$__sync_labels__apply_update__label_id")"
+  @let "$1" __sync_labels__apply_update__ id name
+  __sync_labels__apply_update__edit_options="$(@set "$2" '.label_id' "$__sync_labels__apply_update__id")"
 
-  log "  Updating $(@get "$1" '.name')"
+  log "  Updating $__sync_labels__apply_update__name"
+  @unlet __sync_labels__apply_update__ id name
   forge_edit_label "$__sync_labels__apply_update__edit_options" "$1" > /dev/null
 }
 
 __sync_labels__apply_archive() {
-  __sync_labels__apply_archive__label_id="$(@get "$1" '.id')"
-  __sync_labels__apply_archive__edit_options="$(@set "$2" '.label_id' "$__sync_labels__apply_archive__label_id")"
+  @let "$1" __sync_labels__apply_archive__ id name
+  __sync_labels__apply_archive__edit_options="$(@set "$2" '.label_id' "$__sync_labels__apply_archive__id")"
 
-  log "  Removing $(@get "$1" '.name')"
+  log "  Removing $__sync_labels__apply_archive__name"
+  @unlet __sync_labels__apply_archive__ id name
   forge_edit_label "$__sync_labels__apply_archive__edit_options" '{"is_archived":true}' > /dev/null
 }
 

@@ -402,29 +402,16 @@ __testing_resolver__batch_derived() {
   __testing_resolver__batch_derived__strategies="$3"
   __testing_resolver__batch_derived__areas="$4"
 
-  __testing_resolver__batch_derived__def="$(@get \
-    "$__testing_resolver__batch_derived__entry" \
-    '.value'
-  )"
-  __testing_resolver__batch_derived__suite="$(@get \
-    "$__testing_resolver__batch_derived__entry" \
-    '.key'
-  )"
-  __testing_resolver__batch_derived__runner="$(@get \
-    "$__testing_resolver__batch_derived__def" \
-    '.runner' \
-    ''
-  )"
-  __testing_resolver__batch_derived__globs="$(@get \
-    "$__testing_resolver__batch_derived__def" \
-    '.globs' \
-    "$(@arr)"
-  )"
-  __testing_resolver__batch_derived__excludes="$(@get \
-    "$__testing_resolver__batch_derived__def" \
-    '.excludes' \
-    "$(@arr)"
-  )"
+  @let "$__testing_resolver__batch_derived__entry" __testing_resolver__batch_derived__ key value
+  __testing_resolver__batch_derived__def="$__testing_resolver__batch_derived__value"
+  __testing_resolver__batch_derived__suite="$__testing_resolver__batch_derived__key"
+  @unlet __testing_resolver__batch_derived__ key value
+
+  @let "$__testing_resolver__batch_derived__def" __testing_resolver__batch_derived__ runner globs excludes
+  @defined "$__testing_resolver__batch_derived__globs" \
+    || __testing_resolver__batch_derived__globs="$(@arr)"
+  @defined "$__testing_resolver__batch_derived__excludes" \
+    || __testing_resolver__batch_derived__excludes="$(@arr)"
 
   __testing_resolver__batch_derived__context="$(@obj \
     '.suite' "$__testing_resolver__batch_derived__suite" \
@@ -438,6 +425,9 @@ __testing_resolver__batch_derived() {
     "$__testing_resolver__batch_derived__strategies" \
     "$__testing_resolver__batch_derived__acc" \
     "$__testing_resolver__batch_derived__context"
+  __testing_resolver__batch_derived__status=$?
+  @unlet __testing_resolver__batch_derived__ runner globs excludes
+  return "$__testing_resolver__batch_derived__status"
 }
 
 :<<'DOC'
@@ -455,29 +445,16 @@ __testing_resolver__area_derived() {
   __testing_resolver__area_derived__strategies="$3"
   __testing_resolver__area_derived__area_entries="$4"
 
-  __testing_resolver__area_derived__def="$(@get \
-    "$__testing_resolver__area_derived__entry" \
-    '.value'
-  )"
-  __testing_resolver__area_derived__suite="$(@get \
-    "$__testing_resolver__area_derived__entry" \
-    '.key'
-  )"
-  __testing_resolver__area_derived__runner="$(@get \
-    "$__testing_resolver__area_derived__def" \
-    '.runner' \
-    ''
-  )"
-  __testing_resolver__area_derived__globs="$(@get \
-    "$__testing_resolver__area_derived__def" \
-    '.globs' \
-    "$(@arr)"
-  )"
-  __testing_resolver__area_derived__excludes="$(@get \
-    "$__testing_resolver__area_derived__def" \
-    '.excludes' \
-    "$(@arr)"
-  )"
+  @let "$__testing_resolver__area_derived__entry" __testing_resolver__area_derived__ key value
+  __testing_resolver__area_derived__def="$__testing_resolver__area_derived__value"
+  __testing_resolver__area_derived__suite="$__testing_resolver__area_derived__key"
+  @unlet __testing_resolver__area_derived__ key value
+
+  @let "$__testing_resolver__area_derived__def" __testing_resolver__area_derived__ runner globs excludes
+  @defined "$__testing_resolver__area_derived__globs" \
+    || __testing_resolver__area_derived__globs="$(@arr)"
+  @defined "$__testing_resolver__area_derived__excludes" \
+    || __testing_resolver__area_derived__excludes="$(@arr)"
 
   @reduce __testing_resolver__runner_derived_area \
     "$__testing_resolver__area_derived__area_entries" \
@@ -487,6 +464,9 @@ __testing_resolver__area_derived() {
     "$__testing_resolver__area_derived__strategies" \
     "$__testing_resolver__area_derived__globs" \
     "$__testing_resolver__area_derived__excludes"
+  __testing_resolver__area_derived__status=$?
+  @unlet __testing_resolver__area_derived__ runner globs excludes
+  return "$__testing_resolver__area_derived__status"
 }
 
 :<<'DOC'
@@ -504,24 +484,25 @@ __testing_resolver__runner_batch_strategy() {
   __testing_resolver__runner_batch_strategy__strategy="$(@unwrap "$2")"
   __testing_resolver__runner_batch_strategy__context="$3"
 
-  __testing_resolver__runner_batch_strategy__runner="$(@get \
-    "$__testing_resolver__runner_batch_strategy__context" \
-    '.runner'
-  )"
+  @let "$__testing_resolver__runner_batch_strategy__context" __testing_resolver__runner_batch_strategy__ suite runner areas globs excludes
+
   __testing_resolver__runner_batch_strategy__derived="$( \
     "${__testing_resolver__runner_batch_strategy__runner}_discover_all" \
     "$__testing_resolver__runner_batch_strategy__strategy" \
-    "$(@get "$__testing_resolver__runner_batch_strategy__context" '.areas')" \
-    "$(@get "$__testing_resolver__runner_batch_strategy__context" '.globs')" \
-    "$(@get "$__testing_resolver__runner_batch_strategy__context" '.excludes')"
+    "$__testing_resolver__runner_batch_strategy__areas" \
+    "$__testing_resolver__runner_batch_strategy__globs" \
+    "$__testing_resolver__runner_batch_strategy__excludes"
   )" || return 1
   __testing_resolver__fits_argv "the batch-derived test map" \
     "$__testing_resolver__runner_batch_strategy__derived" || return 1
 
   @jq "$(__testing_resolver__filter runner_fold)" \
     "$__testing_resolver__runner_batch_strategy__acc" \
-    --arg suite "$(@get "$__testing_resolver__runner_batch_strategy__context" '.suite')" \
+    --arg suite "$__testing_resolver__runner_batch_strategy__suite" \
     --argjson derived "$__testing_resolver__runner_batch_strategy__derived"
+  __testing_resolver__runner_batch_strategy__status=$?
+  @unlet __testing_resolver__runner_batch_strategy__ suite runner areas globs excludes
+  return "$__testing_resolver__runner_batch_strategy__status"
 }
 
 :<<'DOC'
@@ -555,17 +536,23 @@ discovery}), keyed under the suite name.
   $1 acc   $2 suite entry
 DOC
 __testing_resolver__resolve_suite() {
-  __testing_resolver__resolve_suite__def="$(@get "$2" '.value')"
-  __testing_resolver__resolve_suite__runner="$(@get "$__testing_resolver__resolve_suite__def" '.runner' '')"
-  __testing_resolver__resolve_suite__raw_discovery="$(@get "$__testing_resolver__resolve_suite__def" '.discovery' "$(@arr)")"
-  __testing_resolver__resolve_suite__discovery="$(__testing_resolver__expand_discovery "$__testing_resolver__resolve_suite__raw_discovery" "$__testing_resolver__resolve_suite__runner")"
+  @let "$2" __testing_resolver__resolve_suite__ key value
+  __testing_resolver__resolve_suite__def="$__testing_resolver__resolve_suite__value"
+  @let "$__testing_resolver__resolve_suite__def" __testing_resolver__resolve_suite__ root runner discovery
+  @defined "$__testing_resolver__resolve_suite__discovery" \
+    || __testing_resolver__resolve_suite__discovery="$(@arr)"
+  __testing_resolver__resolve_suite__discovery="$(__testing_resolver__expand_discovery "$__testing_resolver__resolve_suite__discovery" "$__testing_resolver__resolve_suite__runner")"
   __testing_resolver__resolve_suite__resolved="$(@obj \
-    '.root' "$(@get "$__testing_resolver__resolve_suite__def" '.root' '')" \
+    '.root' "$__testing_resolver__resolve_suite__root" \
     '.globs' "$(testing_suite_patterns "$__testing_resolver__resolve_suite__def" '.glob')" \
     '.excludes' "$(testing_suite_patterns "$__testing_resolver__resolve_suite__def" '.exclude')" \
     '.runner' "$__testing_resolver__resolve_suite__runner" \
     '.discovery' "$__testing_resolver__resolve_suite__discovery")"
-  @set "$1" ".\"$(@get "$2" '.key')\"" "$__testing_resolver__resolve_suite__resolved"
+  @set "$1" ".\"$__testing_resolver__resolve_suite__key\"" "$__testing_resolver__resolve_suite__resolved"
+  __testing_resolver__resolve_suite__status=$?
+  @unlet __testing_resolver__resolve_suite__ key value
+  @unlet __testing_resolver__resolve_suite__ root runner discovery
+  return "$__testing_resolver__resolve_suite__status"
 }
 
 :<<'DOC'

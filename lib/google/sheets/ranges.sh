@@ -139,13 +139,14 @@ render, UNFORMATTED_VALUE unless the options name a valueRenderOption,
 and how dates render when they name a dateTimeRenderOption.
 DOC
 __sheets_ranges__read_query() {
-  __sheets_ranges__read_query__render="$(@get "$1" '.valueRenderOption' 'UNFORMATTED_VALUE')"
-  __sheets_ranges__read_query__query="$(@obj '.valueRenderOption' "$__sheets_ranges__read_query__render")"
-  __sheets_ranges__read_query__dates="$(@get "$1" '.dateTimeRenderOption' '')"
-  if @defined "$__sheets_ranges__read_query__dates"; then
-    __sheets_ranges__read_query__query="$(@set "$__sheets_ranges__read_query__query" '.dateTimeRenderOption' "$__sheets_ranges__read_query__dates")"
+  @let "$1" __sheets_ranges__read_query__ valueRenderOption dateTimeRenderOption
+  @defined "$__sheets_ranges__read_query__valueRenderOption" || __sheets_ranges__read_query__valueRenderOption=UNFORMATTED_VALUE
+  __sheets_ranges__read_query__query="$(@obj '.valueRenderOption' "$__sheets_ranges__read_query__valueRenderOption")"
+  if @defined "$__sheets_ranges__read_query__dateTimeRenderOption"; then
+    __sheets_ranges__read_query__query="$(@set "$__sheets_ranges__read_query__query" '.dateTimeRenderOption' "$__sheets_ranges__read_query__dateTimeRenderOption")"
   fi
   printf '%s\n' "$__sheets_ranges__read_query__query"
+  @unlet __sheets_ranges__read_query__ valueRenderOption dateTimeRenderOption
 }
 
 : <<'DOC'

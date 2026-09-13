@@ -12,6 +12,9 @@ scanners, the exemptions, and the allow-marker escape hatch:
   * `-z` / `-n` asked of a value the API answered, where `@defined` belongs
   * `@let` / `@unlet` called inside `$(...)` or a pipe, where the bindings
     die with the subshell
+  * a `@let` with no `@unlet` naming the same prefix and keys before its
+    function's closing brace, or bound under a prefix that is not the
+    function's own
 
 Lives under the structs module because it guards that module's boundary --
 lib/structs/** and `*.jq` script files are the only place the backend is allowed
@@ -308,4 +311,30 @@ structs_lint_no_subshell_let() {
   shift
 
   __structs_lint__audit "$__structs_lint_no_subshell_let__scanner" subshell_let.awk "$@"
+}
+
+: <<'DOC'
+  Rejects a `@let` that no `@unlet` releases before its function's closing
+  brace, an `@unlet` whose prefix or keys differ from the `@let` it pairs
+  with, an `@unlet` releasing what no `@let` in the function bound, and a
+  `@let` bound under a prefix other than the function's own `__<name>__`.
+  POSIX sh has no scope end to hang an automatic unset on, so the pair is
+  what releases a binding, and the lint holds the pair together. Early
+  returns are not read.
+
+  Exempt: the structs module and `*.jq` scripts. Under <opts>.added_only only
+  findings on newly added lines are reported. A binding that genuinely
+  outlives its function may be kept by marking its `@let` with a
+  `# structs-lint: allow` comment on, or within three lines above, its line.
+
+  Usage: structs_lint_let_pairs <opts> <files...>
+
+  Returns 0 if every @let is paired, 1 otherwise (offenders printed to
+  stderr).
+DOC
+structs_lint_let_pairs() {
+  __structs_lint_let_pairs__scanner="$(__structs_lint__scanner_for "$1")"
+  shift
+
+  __structs_lint__audit "$__structs_lint_let_pairs__scanner" let_pairing.awk "$@"
 }

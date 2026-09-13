@@ -199,13 +199,15 @@ is_url() {
 Prints true when --state and --at were given together or not at all.
 DOC
 states_paired() {
-  __states_paired__count="$(@len "$(@get "$1" '.at')")"
+  @let "$1" __states_paired__ at state
+  __states_paired__count="$(@len "$__states_paired__at")"
 
-  if @defined "$(@get "$1" '.state' '')"; then
+  if @defined "$__states_paired__state"; then
     @succeeds [ "$__states_paired__count" -gt 0 ]
   else
     @succeeds [ "$__states_paired__count" -eq 0 ]
   fi
+  @unlet __states_paired__ at state
 }
 
 : <<'DOC'
@@ -287,9 +289,13 @@ named on the command line reaches the driver as the JavaScript it holds.
   resolve_scripts "$__frame__OPTIONS"
 DOC
 resolve_scripts() {
+  @let "$1" __resolve_scripts__ state count
   @set "$1" \
-    '.state' "$(script_source "$(@get "$1" '.state' '')")" \
-    '.count' "$(script_source "$(@get "$1" '.count' '')")"
+    '.state' "$(script_source "$__resolve_scripts__state")" \
+    '.count' "$(script_source "$__resolve_scripts__count")"
+  __resolve_scripts__status=$?
+  @unlet __resolve_scripts__ state count
+  return "$__resolve_scripts__status"
 }
 
 : <<'DOC'

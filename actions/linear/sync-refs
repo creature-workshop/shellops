@@ -177,8 +177,8 @@ Attaches the code review to each resolved issue. The attachment URL is
 the review's html_url, which Linear treats as idempotent per issue.
 DOC
 attach_review_to_issues() {
-  __attach_review_to_issues__url="$(@get "$2" '.html_url')"
-  __attach_review_to_issues__title="$(@get "$2" '.title')"
+  @let "$2" __attach_review_to_issues__ html_url title
+  __attach_review_to_issues__url="$__attach_review_to_issues__html_url"
   if ! @defined "$__attach_review_to_issues__url"; then
     log "Code review has no html_url; skipping attachments."
     return 0
@@ -192,11 +192,16 @@ attach_review_to_issues() {
     "$__attach_review_to_issues__url" \
     "$__attach_review_to_issues__title" \
     "$3"
+  __attach_review_to_issues__status=$?
+  @unlet __attach_review_to_issues__ html_url title
+  return "$__attach_review_to_issues__status"
 }
 
 try_attach_review() {
-  __try_attach_review__issue_id="$(@get "$1" '.id')"
-  __try_attach_review__ref="$(@get "$1" '.identifier')"
+  @let "$1" __try_attach_review__ id identifier
+  __try_attach_review__issue_id="$__try_attach_review__id"
+  __try_attach_review__ref="$__try_attach_review__identifier"
+  @unlet __try_attach_review__ id identifier
   if ! @defined "$__try_attach_review__issue_id"; then
     return 0
   fi

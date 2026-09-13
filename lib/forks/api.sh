@@ -98,17 +98,21 @@ forks_table() {
 @foreach callback: one table row for a program's struct.
 DOC
 __forks__program_row() {
+  @let "$1" __forks__program_row__ program starts share
   tui_row "$(@arr \
-    "$(@get "$1" program)" \
-    "$(@get "$1" starts)" \
-    "$(printf '%.1f%%' "$(@get "$1" share)")" \
+    "$__forks__program_row__program" \
+    "$__forks__program_row__starts" \
+    "$(printf '%.1f%%' "$__forks__program_row__share")" \
   )"
+  @unlet __forks__program_row__ program starts share
 }
 
 : <<'DOC'
 The two total rows for the totals struct.
 DOC
 __forks__total_rows() {
-  tui_row "Programs started" "$(@get "$1" starts)"
-  tui_row "Forks" "$(@get "$1" forks)"
+  @let "$1" __forks__total_rows__ starts forks
+  tui_row "Programs started" "$__forks__total_rows__starts"
+  tui_row "Forks" "$__forks__total_rows__forks"
+  @unlet __forks__total_rows__ starts forks
 }

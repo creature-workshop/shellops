@@ -278,12 +278,13 @@ one, application/json when it carries a body or a body file without
 naming one, nothing when it carries neither.
 DOC
 __google_api__content_type() {
-  __google_api__content_type__named="$(@get "$1" '.content_type' '')"
-  if @defined "$__google_api__content_type__named"; then
-    printf '%s\n' "$__google_api__content_type__named"
-  elif @defined "$(@get "$1" '.body' '')" || @defined "$(@get "$1" '.body_file' '')"; then
+  @let "$1" __google_api__content_type__ content_type body body_file
+  if @defined "$__google_api__content_type__content_type"; then
+    printf '%s\n' "$__google_api__content_type__content_type"
+  elif @defined "$__google_api__content_type__body" || @defined "$__google_api__content_type__body_file"; then
     printf 'application/json\n'
   fi
+  @unlet __google_api__content_type__ content_type body body_file
 }
 
 : <<'DOC'
@@ -292,14 +293,16 @@ upload through http_upload when the request names a body_file, otherwise
 http_request with the body in the struct. Prints the response body.
 DOC
 __google_api__send() {
-  __google_api__send__method="$(@get "$1" '.method')"
-  __google_api__send__body_file="$(@get "$1" '.body_file' '')"
+  @let "$1" __google_api__send__ method body_file body
   if @defined "$__google_api__send__body_file"; then
     __google_api__send__opts="$(@set "$3" '.upload_mode' 'binary' '.method' "$__google_api__send__method")"
     http_upload "$2" "$__google_api__send__body_file" "$__google_api__send__opts"
   else
-    http_request "$__google_api__send__method" "$2" "$(@get "$1" '.body' '')" "$3"
+    http_request "$__google_api__send__method" "$2" "$__google_api__send__body" "$3"
   fi
+  __google_api__send__status=$?
+  @unlet __google_api__send__ method body_file body
+  return "$__google_api__send__status"
 }
 
 : <<'DOC'
@@ -309,10 +312,8 @@ A retryable refusal is waited out and sent again up to GOOGLE_API_RETRIES
 times; the last refusal, or any other, fails with Google's message.
 DOC
 __google_api__request() {
-  __google_api__request__method="$(@get "$1" '.method')"
-  __google_api__request__service="$(@get "$1" '.service')"
-  __google_api__request__path="$(@get "$1" '.path')"
-  __google_api__request__query="$(@get "$1" '.query' "$(@obj)")"
+  @let "$1" __google_api__request__ method service path query
+  @defined "$__google_api__request__query" || __google_api__request__query="$(@obj)"
   __google_api__request__url="$(google_url "$__google_api__request__service" "$__google_api__request__path" "$__google_api__request__query")" || return 1
   __google_api__request__http_opts="$(__google_api__http_opts "$1" "$2")" || return 1
   __google_api__request__out="$(mktemp)"
@@ -359,6 +360,7 @@ __google_api__request() {
     error "google: $__google_api__request__method $__google_api__request__service/$__google_api__request__path failed: $__google_api__request__failure"
     return 1
   done
+  @unlet __google_api__request__ method service path query
 }
 
 : <<'DOC'
@@ -411,12 +413,14 @@ status alone, since bytes carry no envelope.
     google_download "$(@set "$(new_google_request GET drive "files/$id")" '.query.alt' 'media')" job_targets.csv "$opts"
 DOC
 google_download() {
-  __google_download__service="$(@get "$1" '.service')"
-  __google_download__path="$(@get "$1" '.path')"
-  __google_download__query="$(@get "$1" '.query' "$(@obj)")"
+  @let "$1" __google_download__ service path query
+  @defined "$__google_download__query" || __google_download__query="$(@obj)"
   __google_download__url="$(google_url "$__google_download__service" "$__google_download__path" "$__google_download__query")" || return 1
   __google_download__http_opts="$(__google_auth__http_opts "$3")" || return 1
   http_download "$__google_download__url" "$2" "$__google_download__http_opts"
+  __google_download__status=$?
+  @unlet __google_download__ service path query
+  return "$__google_download__status"
 }
 
 : <<'DOC'
