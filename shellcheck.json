@@ -21,6 +21,7 @@
     "lib/gitlab/api.sh",
     "lib/graphql/api.sh",
     "lib/homebrew/api.sh",
+    "lib/import.api.sh",
     "lib/http/api.sh",
     "lib/labels/api.sh",
     "lib/linear/api.sh",

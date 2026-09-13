@@ -21,6 +21,11 @@
     "lib": {
       "source": "lib",
       "full_suite": true,
+      "tests": {
+        "unit": [
+          "test/import.api.bats"
+        ]
+      },
       "areas": {
         "areas": {
           "source": "lib/areas",
@@ -786,6 +791,11 @@
     },
     "testing-infra": {
       "full_suite": true,
+      "tests": {
+        "unit": [
+          "test/untraced.bats"
+        ]
+      },
       "areas": {
         "ci": ".gitlab-ci",
         "pipeline": ".gitlab-ci.yml"
