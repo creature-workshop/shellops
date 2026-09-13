@@ -27,10 +27,14 @@ interpreter_dump_registry() {
   done
 }
 
-# Serialize one stored type spec into a field descriptor:
-#   string        -> {"type":"string"}
-#   string[]      -> {"type":"string","array":true}
-#   cloud.dc[]?   -> {"type":"cloud.dc","array":true,"optional":true}
+:<<'DOC'
+Prints the JSON descriptor a registry entry carries for one field, given the
+type spec an @in or @out declaration wrote.
+
+  string        ->  {"type":"string"}
+  string[]      ->  {"type":"string","array":true}
+  cloud.dc[]?   ->  {"type":"cloud.dc","array":true,"optional":true}
+DOC
 __shellops_interpreter__field_descriptor_json() {
   local spec="$1"
   local base="$spec"
@@ -49,8 +53,14 @@ __shellops_interpreter__field_descriptor_json() {
     + (if $optional then {optional: true} else {} end)'
 }
 
-# Build {field: <descriptor>, ...} from a "name=spec name=spec " registry
-# string (inputs or outputs). Empty input yields {}.
+:<<'DOC'
+Prints the JSON object a registry entry carries for an op's params or returns,
+given the "name=spec name=spec " string the registry stored for them. An op
+that declared none gets {}.
+
+  "path=string depth=int?"
+    ->  {"path":{"type":"string"},"depth":{"type":"int","optional":true}}
+DOC
 __shellops_interpreter__fields_object_json() {
   local defs="$1"
   local acc='{}'
@@ -68,8 +78,13 @@ __shellops_interpreter__fields_object_json() {
   printf '%s' "$acc"
 }
 
-# Build the contract object {do:true[,undo:true][,is_done:true]} from a
-# "do is-done undo " registry string. Hyphens map to underscores.
+:<<'DOC'
+Prints the JSON object a registry entry carries for the contract roles an op
+bound, given the space-separated role names the registry stored. A role's
+hyphens become underscores so the key is a plain identifier.
+
+  "do is-done "  ->  {"do":true,"is_done":true}
+DOC
 __shellops_interpreter__contract_object_json() {
   local defs="$1"
   local acc='{}'
@@ -85,9 +100,15 @@ __shellops_interpreter__contract_object_json() {
   printf '%s' "$acc"
 }
 
-# Decorate a base op entry with operator metadata mirroring the DSL declarations:
-# the @infix flag, its optional precedence, and the @symbol. Ops without operator
-# metadata pass through unchanged.
+:<<'DOC'
+Prints the registry entry $2 carrying whatever the op $1 declared about its use
+as an operator: its infix flag, the precedence that flag may name, and its
+symbol. An op that declared none of them comes back unchanged.
+
+args:
+  $1  The op's registry FQN (e.g. git.current-branch)
+  $2  The op's registry entry so far ({params, returns, contract})
+DOC
 __shellops_interpreter__op_entry_with_operator_meta() {
   local op="$1"
   local entry="$2"

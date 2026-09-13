@@ -7,9 +7,14 @@ __shellops_interpreter__snap() {
   declare -F | awk '{print $3}'
 }
 
-# Print the function names present in <after> but not <before> -- the set a
-# source added. One grep over the whole before-list, not one per name: the
-# loader runs this for every file, so the naive per-name scan was O(n^2) forks.
+:<<'DOC'
+Prints the function names present in <after> and absent from <before> -- the
+functions a source added.
+
+args:
+  $1  The function-name snapshot taken before the source
+  $2  The function-name snapshot taken after it
+DOC
 __shellops_interpreter__discover_new() {
   local before="$1"
   local after="$2"
@@ -17,6 +22,8 @@ __shellops_interpreter__discover_new() {
   [[ -z "$after" ]] && return 0
   [[ -z "$before" ]] && { printf '%s\n' "$after"; return 0; }
 
+  # One grep over the whole before-list: the loader asks this of every file it
+  # sources, and a scan per name costs a fork per name.
   grep -vxF -f <(printf '%s\n' "$before") <(printf '%s\n' "$after") || true
 }
 
@@ -499,12 +506,20 @@ __shellops_interpreter__ops_fqn_for_path() {
   printf '%s\n' "${stem//\//.}"
 }
 
-# Compose a module type's FQN from its module path + local name. The module is
-# the folder under <root>; the file stem is irrelevant (a type's FQN does not
-# depend on which .op.sh file declares it). A top-level type file yields a bare
-# name.
-#   <root>/cloud/types.op.sh  @type.datacenter  ->  cloud.datacenter
-#   <root>/foo.op.sh          @type.bar         ->  bar
+:<<'DOC'
+Composes a module type's FQN from the folder its file sits in under <root> and
+its local declaration name. The file stem plays no part: a type's FQN does not
+depend on which .op.sh file inside the module declares it. A type declared at
+the top level takes a bare name.
+
+  <root>/cloud/types.op.sh  @type.datacenter  ->  cloud.datacenter
+  <root>/foo.op.sh          @type.bar         ->  bar
+
+args:
+  $1  The ops root
+  $2  The .op.sh file declaring the type
+  $3  The local declaration name (e.g. @type.datacenter)
+DOC
 __shellops_interpreter__type_fqn_for_path() {
   local root="$1"
   local file="$2"
@@ -520,20 +535,18 @@ __shellops_interpreter__type_fqn_for_path() {
   printf '%s\n' "${dir//\//.}.${local_name}"
 }
 
-# Discover and load every *.op.sh beneath <root>. Two passes, so types register
-# before any op body references them:
-#   pass 1  source each file; register @type.* under its path-derived FQN
-#   pass 2  load @operation.* under its path-derived FQN
-# Discovery is path-based (globs *.op.sh, not api.sh-gated) -- see
-# stdlib-modules.md for how this relates to the api.sh module marker in lib/.
-#
-# <kind> routes discovered types: "builtin" (the global builtins/ tree) records
-# them as primitives; the default ("module", e.g. lib/) keeps them as module
-# types. Op authoring and FQN derivation are identical either way.
-# Pass-1 classification of one freshly-sourced op file: register every @type.* it
-# declared under its path-derived FQN (recording builtin types when <kind> is
-# "builtin"), and report via exit status whether the file also declared an
-# @operation.* (exit 0) so the caller can queue it for pass-2 op loading.
+:<<'DOC'
+Registers every @type.* a freshly-sourced op file declared, each under the FQN
+its path derives, and records them as primitives when the tree's kind is
+"builtin". Succeeds when the file also declared an @operation.*, which is how
+interpreter_load_ops_tree learns the file has an op for it to load.
+
+args:
+  $1  The ops root
+  $2  The .op.sh file just sourced
+  $3  The tree's kind ("builtin" or "module")
+  $4  The function names the source added, one per line
+DOC
 __shellops_interpreter__register_file_types() {
   local root="$1"
   local file="$2"
@@ -556,6 +569,21 @@ __shellops_interpreter__register_file_types() {
   return "$saw_op"
 }
 
+:<<'DOC'
+Discovers and loads every *.op.sh beneath <root>, in two passes so that every
+type is registered before an op body can reference one: the first sources each
+file and registers the types it declares, the second loads the operations. Each
+is named by the FQN its file's path derives.
+
+Discovery globs *.op.sh rather than gating on the api.sh module marker lib/
+uses; planning/docs/stdlib-modules.md sets out how the two relate.
+
+args:
+  $1  The ops root
+  $2  The tree's kind: "builtin" for the global builtins/ tree, whose types
+      register as primitives, or "module" (the default, e.g. lib/), whose types
+      register as module types. Ops are authored the same way in either tree.
+DOC
 interpreter_load_ops_tree() {
   local root="$1"
   local kind="${2:-module}"
