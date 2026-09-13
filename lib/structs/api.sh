@@ -351,16 +351,70 @@ DOC
 }
 
 :<<'DOC'
-Fails, naming the caller and the offender, when <word> is not a shell name
-made of letters, digits and underscores. A key that is not one has no
-variable to bind; read it with @get.
+Fails, naming the caller and the offender, when <word> is not a key: one
+shell name, or several joined by dots to name a path into the struct. A
+key that is not one has no variable to bind; read it with @get.
 
-Usage: __structs__require_name "@let" "$key" || return 1
+Usage: __structs__require_key "@let" "$key" || return 1
 DOC
-__structs__require_name() {
+__structs__require_key() {
   case "$2" in
-    '' | *[!A-Za-z0-9_]*)
-      fatal "$1: '$2' is not a shell name; read it with @get"
+    '' | .* | *. | *..* | *[!A-Za-z0-9_.]*)
+      fatal "$1: '$2' is not a key: a shell name, or names joined by dots; read it with @get"
+      return 1
+      ;;
+  esac
+}
+
+:<<'DOC'
+Sets __structs__key_name__value to the variable name <key> binds: its
+dot-separated segments joined by underscores.
+
+A setter rather than a printer because @let and @unlet call it once per
+key, and a command substitution would fork where neither verb forks at
+all.
+
+    __structs__key_name state.type  ->  __structs__key_name__value=state_type
+DOC
+__structs__key_name() {
+  __structs__key_name__rest="$1"
+  __structs__key_name__value=""
+  while [ "$__structs__key_name__rest" != "${__structs__key_name__rest#*.}" ]; do
+    __structs__key_name__value="$__structs__key_name__value${__structs__key_name__rest%%.*}_"
+    __structs__key_name__rest="${__structs__key_name__rest#*.}"
+  done
+
+  __structs__key_name__value="$__structs__key_name__value$__structs__key_name__rest"
+}
+
+:<<'DOC'
+Fails, naming the caller and the offender, unless every key of <keys...>
+is one __structs__require_key accepts and no two of them name the same
+variable, as `a.b` and `a_b` would.
+
+Usage: __structs__require_keys "@let" "$@" || return 1
+DOC
+__structs__require_keys() {
+  __structs__require_keys__who="$1"
+  shift
+
+  __structs__require_keys__taken=" "
+  for __structs__require_keys__key in "$@"; do
+    __structs__require_key "$__structs__require_keys__who" "$__structs__require_keys__key" || return 1
+    __structs__key_name "$__structs__require_keys__key"
+    __structs__require_keys__unclaimed "$__structs__require_keys__who" || return 1
+    __structs__require_keys__taken="$__structs__require_keys__taken$__structs__key_name__value "
+  done
+}
+
+:<<'DOC'
+Fails, naming <who> and the key, when the variable __structs__key_name
+last named is one an earlier key of the same call already binds.
+DOC
+__structs__require_keys__unclaimed() {
+  case "$__structs__require_keys__taken" in
+    *" $__structs__key_name__value "*)
+      fatal "$1: '$__structs__require_keys__key' binds $__structs__key_name__value, which another key of this call already binds"
       return 1
       ;;
   esac
@@ -386,20 +440,31 @@ Binds fields of a struct to shell variables in one backend call, in the
 caller's shell: after it, <prefix><key> holds each key's value. A string
 binds as its text, an object or array as compact JSON ready for another
 verb, a number or boolean as its text, and an absent or null field as the
-empty string, which is what @get prints for null. A quote, a newline or a
-dollar sign in a value binds as written.
+empty string. A quote, a newline or a dollar sign in a value binds as
+written.
 
-The prefix is the caller's __fn__ so the bindings are namespaced like every
-other local; @unlet releases them for the caller's last line. A key must be
-a shell name and the prefix must be able to begin one; anything else is
-refused by name, and a field with such a key is read with @get. Call it
-as a statement, never inside $(...), or the bindings die with the subshell.
+The prefix is the caller's __fn__ so the bindings are namespaced like
+every other local, and @unlet releases them for the caller's last line.
+Call it as a statement, never inside $(...), or the bindings die with the
+subshell.
+
+Keys:
+  One shell name, or several joined by dots to reach a path into the
+  struct, binding the segments joined by underscores: state.type binds
+  <prefix>state_type. A segment missing along the way binds the empty
+  string, and however deep the keys go the bind is still one call. The
+  prefix must be able to begin a variable name and no two keys may bind
+  one variable; anything else is refused by name, and a field so keyed
+  is read with @get.
 
 Usage:
   @let "$struct" <prefix> <key>...
 
   @let "$mr" __hygiene__ title state
   # __hygiene__title and __hygiene__state are set
+
+  @let "$issue" __close__ id state.type
+  # __close__id and __close__state_type are set
 DOC
 @let() {
   __structs__let__json="$1"
@@ -407,9 +472,7 @@ DOC
   shift 2
 
   __structs__require_prefix "@let" "$__structs__let__prefix" || return 1
-  for __structs__let__key in "$@"; do
-    __structs__require_name "@let" "$__structs__let__key" || return 1
-  done
+  __structs__require_keys "@let" "$@" || return 1
 
   __structs__let__assignments="$(
     "__structs_${__structs__BACKEND}__let" "$__structs__let__json" "$__structs__let__prefix" "$@"
@@ -437,23 +500,27 @@ __structs_jq__let() {
 }
 
 :<<'DOC'
-Releases what @let bound: unsets <prefix><key> for every key, in the
-caller's shell, as the pair to its @let.
+Releases what @let bound: unsets the variable each key names, in the
+caller's shell, as the pair to its @let. The keys are spelled as they were
+bound, dotted paths included.
 
 Usage:
   @unlet <prefix> <key>...
 
   @unlet __hygiene__ title state
+  @unlet __close__ id state.type
 DOC
 @unlet() {
   __structs__unlet__prefix="$1"
   shift
 
   __structs__require_prefix "@unlet" "$__structs__unlet__prefix" || return 1
+  __structs__require_keys "@unlet" "$@" || return 1
+
   __structs__unlet__names=""
   for __structs__unlet__key in "$@"; do
-    __structs__require_name "@unlet" "$__structs__unlet__key" || return 1
-    __structs__unlet__names="$__structs__unlet__names $__structs__unlet__prefix$__structs__unlet__key"
+    __structs__key_name "$__structs__unlet__key"
+    __structs__unlet__names="$__structs__unlet__names $__structs__unlet__prefix$__structs__key_name__value"
   done
 
   # shellcheck disable=SC2086  # the names are one word each; splitting is the list
