@@ -239,7 +239,7 @@ function report_unpaired_lets(__index) {
 # Reports the @let at POSITION in the innermost function unless an @unlet with
 # its prefix releases its keys exactly; a partner with other keys is named.
 function report_let_unless_paired(position, __partner) {
-  __partner = partner_of(let_prefix[depth, position])
+  __partner = partner_of(position)
   if (__partner == 0) {
     report_missing_unlet(position)
     return
@@ -250,9 +250,33 @@ function report_let_unless_paired(position, __partner) {
   }
 }
 
-# The position of the first unpaired @unlet of the innermost function whose
-# prefix is PREFIX, or 0 when there is none.
-function partner_of(prefix, __index) {
+# The @unlet that releases the @let at POSITION: the one under its prefix
+# releasing exactly its keys, so two runs under one prefix pair by what they
+# name rather than by the order they appear in. Falls back to the first
+# unpaired @unlet under the prefix, whose keys the caller then reports as
+# the wrong ones, and 0 when the prefix has none left.
+function partner_of(position, __unlet) {
+  __unlet = released_by_keys(let_prefix[depth, position], let_keys[depth, position])
+  if (__unlet > 0) {
+    return __unlet
+  }
+  return first_under_prefix(let_prefix[depth, position])
+}
+
+# The position of the first unpaired @unlet under PREFIX releasing exactly
+# KEYS, or 0 when none does.
+function released_by_keys(prefix, keys, __index) {
+  for (__index = 1; __index <= unlet_count[depth]; __index++) {
+    if (!unlet_paired[depth, __index] && unlet_prefix[depth, __index] == prefix && same_keys(keys, unlet_keys[depth, __index])) {
+      return __index
+    }
+  }
+  return 0
+}
+
+# The position of the first unpaired @unlet under PREFIX, whatever it
+# releases, or 0 when there is none.
+function first_under_prefix(prefix, __index) {
   for (__index = 1; __index <= unlet_count[depth]; __index++) {
     if (!unlet_paired[depth, __index] && unlet_prefix[depth, __index] == prefix) {
       return __index

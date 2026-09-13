@@ -641,6 +641,24 @@ FIX
   assert_output ""
 }
 
+@test "let pairing: two runs under one prefix pair by the keys they name, not by their order" {
+  __f="$(fixture nested_runs.sh <<'FIX'
+render() {
+  @let "$1" __render__ rows
+  @let "$__render__rows" __render__ total
+  printf '%s
+' "$__render__total"
+  @unlet __render__ total
+  @unlet __render__ rows
+}
+FIX
+)"
+
+  run structs_lint_let_pairs "$(@obj)" "$__f"
+  assert_success
+  assert_output ""
+}
+
 @test "let pairing: honours the allow marker on the @let" {
   __f="$(fixture let_allowed.sh <<'FIX'
 bind_for_caller() {
