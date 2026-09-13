@@ -368,11 +368,13 @@ line.
   $1 suite entry ({key: <suite>, value: [files]})
 DOC
 render_plan_suite() {
-  __render_plan_suite__files="$(@get "$1" '.value')"
+  @let "$1" __render_plan_suite__ key value
+  __render_plan_suite__files="$__render_plan_suite__value"
 
   printf 'suite %s (%s file(s)):\n' \
-    "$(@get "$1" '.key')" \
+    "$__render_plan_suite__key" \
     "$(@len "$__render_plan_suite__files")"
+  @unlet __render_plan_suite__ key value
   @foreach render_plan_file "$__render_plan_suite__files"
 }
 

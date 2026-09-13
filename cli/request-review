@@ -142,8 +142,11 @@ Prints one code review's reminder: who is waiting, and where to look.
 Usage: print_reminder "$review"
 DOC
 print_reminder() {
-  log "Changes requested on !$(@get "$1" '.iid') ($(@get "$1" '.branch')) by $(reviewer_mentions "$1"), not yet handed back."
-  log "  $(@get "$1" '.url')"
+  @let "$1" __print_reminder__ iid branch url
+
+  log "Changes requested on !$__print_reminder__iid ($__print_reminder__branch) by $(reviewer_mentions "$1"), not yet handed back."
+  log "  $__print_reminder__url"
+  @unlet __print_reminder__ iid branch url
 }
 
 : <<'DOC'

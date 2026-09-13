@@ -164,16 +164,10 @@ build_body() {
 format_date() {
   __format_date__date="$(time_get_date)"
 
-  __format_date__y="$(@get "$__format_date__date" '.year')"
-  __format_date__mon="$(@get "$__format_date__date" '.month')"
-  __format_date__d="$(@get "$__format_date__date" '.day')"
-  __format_date__suf="$(@get "$__format_date__date" '.day_suffix')"
-  __format_date__h="$(@get "$__format_date__date" '.hours_12')"
-  __format_date__min="$(@get "$__format_date__date" '.minutes')"
-  __format_date__ampm="$(@get "$__format_date__date" '.ampm')"
-  __format_date__tz="$(@get "$__format_date__date" '.timezone')"
+  @let "$__format_date__date" __format_date__ year month day day_suffix hours_12 minutes ampm timezone
 
-  echo "$__format_date__mon $__format_date__d$__format_date__suf, $__format_date__y $__format_date__h:$__format_date__min $__format_date__ampm $__format_date__tz"
+  echo "$__format_date__month $__format_date__day$__format_date__day_suffix, $__format_date__year $__format_date__hours_12:$__format_date__minutes $__format_date__ampm $__format_date__timezone"
+  @unlet __format_date__ year month day day_suffix hours_12 minutes ampm timezone
 }
 
 build_github_body() {
