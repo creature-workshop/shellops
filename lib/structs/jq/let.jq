@@ -16,10 +16,19 @@ def let_value:
 
 # The variable name a key binds: its dot-separated segments joined by
 # underscores.
+#
+#     "id"         ->  "id"
+#     "state.type" ->  "state_type"
 def let_name: gsub("\\."; "_");
 
 # The value a key reaches, walking its segments from the input. A segment
 # whose parent is not an object, or that the parent lacks, gives null.
+#
+# On {"state":{"type":"closed"},"s":"text"}:
+#
+#     let_at("state.type")  ->  "closed"
+#     let_at("state.at")    ->  null      (the object lacks it)
+#     let_at("s.type")      ->  null      (a string has no fields)
 def let_at($key):
   reduce ($key | split(".")[]) as $segment (
     .;

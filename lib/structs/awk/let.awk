@@ -4,6 +4,14 @@
 # or boolean as its text, an absent or null field as the empty string. A key
 # is one name or several joined by dots, and binds them joined by
 # underscores. Each value is single-quoted the way the shell reads it.
+#
+# Given {"id":7,"state":{"type":"closed"},"labels":{"area":["cli"]}} with
+# SP_PREFIX=__close__ and the keys id, state.type, labels.area, state.at:
+#
+#     __close__id='7'
+#     __close__state_type='closed'
+#     __close__labels_area='["cli"]'
+#     __close__state_at=''
 
 # The text of s in single quotes, a quote inside it closed, escaped and
 # reopened.
