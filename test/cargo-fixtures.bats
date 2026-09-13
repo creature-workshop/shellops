@@ -54,3 +54,24 @@ teardown() {
 
   assert_equal "$(cat "$TEST_TMPDIR/engine/Cargo.lock")" 'locked'
 }
+
+@test "workspace: the root lists its members and declares each by path" {
+  cargo_fixture_workspace "$TEST_TMPDIR/ws" a b
+
+  run cat "$TEST_TMPDIR/ws/Cargo.toml"
+  assert_line --index 0 '[workspace]'
+  assert_line --index 1 'members = ["a", "b"]'
+  assert_line --index 2 '[workspace.dependencies]'
+  assert_line --index 3 'a = { path = "a" }'
+  assert_line --index 4 'b = { path = "b" }'
+}
+
+@test "dependencies: a table of the given lines lands under the package" {
+  cargo_fixture_package "$TEST_TMPDIR/b" b
+  cargo_fixture_dependencies "$TEST_TMPDIR/b" dev-dependencies 'a = { path = "../a" }'
+
+  run cat "$TEST_TMPDIR/b/Cargo.toml"
+  assert_line --index 0 '[package]'
+  assert_line --index 4 '[dev-dependencies]'
+  assert_line --index 5 'a = { path = "../a" }'
+}

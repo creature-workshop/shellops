@@ -93,6 +93,63 @@ cargo_fixture_package() {
 }
 
 : <<'DOC'
+Writes a workspace root at <dir> whose Cargo.toml lists <member>... as members
+and declares each of them under [workspace.dependencies] by its path, the way
+a workspace lets a member depend on a sibling with `workspace = true`.
+
+Usage: cargo_fixture_workspace <dir> <member>...
+DOC
+cargo_fixture_workspace() {
+  __cargo_fixture_workspace__dir="$1"
+  shift
+
+  mkdir -p "$__cargo_fixture_workspace__dir"
+  {
+    printf '[workspace]\n'
+    printf 'members = [%s]\n' "$(__cargo_fixture__quoted_list "$@")"
+    printf '\n[workspace.dependencies]\n'
+    for __cargo_fixture_workspace__member in "$@"; do
+      printf '%s = { path = "%s" }\n' \
+        "$__cargo_fixture_workspace__member" \
+        "$__cargo_fixture_workspace__member"
+    done
+  } > "$__cargo_fixture_workspace__dir/Cargo.toml"
+}
+
+: <<'DOC'
+Prints <word>... as a TOML array's contents: each quoted, comma-separated.
+
+    __cargo_fixture__quoted_list a b  ->  "a", "b"
+DOC
+__cargo_fixture__quoted_list() {
+  __cargo_fixture__quoted_list__out=""
+  for __cargo_fixture__quoted_list__word in "$@"; do
+    __cargo_fixture__quoted_list__out="$__cargo_fixture__quoted_list__out, \"$__cargo_fixture__quoted_list__word\""
+  done
+  printf '%s\n' "${__cargo_fixture__quoted_list__out#, }"
+}
+
+: <<'DOC'
+Appends a [<section>] table holding <line>... to the Cargo.toml at <dir>, so a
+crate written by cargo_fixture_package gains dependencies:
+
+    cargo_fixture_dependencies "$dir/b" dependencies 'a = { workspace = true }'
+    cargo_fixture_dependencies "$dir/c" dev-dependencies 'a = { path = "../a" }'
+
+Usage: cargo_fixture_dependencies <dir> <section> <line>...
+DOC
+cargo_fixture_dependencies() {
+  __cargo_fixture_dependencies__dir="$1"
+  __cargo_fixture_dependencies__section="$2"
+  shift 2
+
+  {
+    printf '\n[%s]\n' "$__cargo_fixture_dependencies__section"
+    printf '%s\n' "$@"
+  } >> "$__cargo_fixture_dependencies__dir/Cargo.toml"
+}
+
+: <<'DOC'
 Writes <version> into <manifest> the way the cargo writer would, so a stubbed
 write leaves the crate genuinely modified.
 

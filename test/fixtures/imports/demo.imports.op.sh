@@ -8,7 +8,7 @@ DOC
     printf 'demo\n'
   }
 
-  @loaders() {
-    @arr require
+  @edges() {
+    @arr
   }
 }

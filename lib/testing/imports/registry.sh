@@ -5,28 +5,32 @@ import "$SHELLOPS_DIR/lib/structs/api.sh"
 : <<'DOC'
 The import providers, one per language, and how a provider gets in.
 
-A provider knows how the files of one language load one another: the words
-that do the loading, and the variables a path may be written under. It is a
+A provider knows how the files of one language load one another. It is a
 plugin: a file named <id>.imports.op.sh that defines one function,
 @imports.<id>(), with these inner functions (roles) inside it:
 
-  @loaders    The command words that load another file, as a struct array:
-              . and source for shell, and import besides for shellops.
-  @language   (optional) The language whose files it reads, as
-              language_of_path names it (shell). A plugin that names none is
-              a vocabulary: its roles exist for another provider to compose
-              over, and it reads no files itself.
-  @roots      (optional) The variables a path may be written under, as a
-              struct object of name -> directory: {"SHELLOPS_DIR": "/repo"}
-              lets "$SHELLOPS_DIR/lib/git/api.sh" resolve. Absent means none.
+  @language   The language whose files it reads, as language_of_path names
+              it (shell, cargo). A plugin that names none is a vocabulary:
+              its roles exist for another provider to compose over, and it
+              reads no files itself.
+  @edges      The loads among the files it is handed (one per line,
+              $PROJ-relative), as a struct array of {from, to} edges,
+              project-relative. Required of a provider that names a language.
+  @loaders    The shell family's command words that load another file, as a
+  @roots      struct array, and the variables a path may be written under,
+              as a struct object of name -> directory. The shell scanner
+              (shell/scan.sh) reads both when a shell-family provider answers
+              @edges through it; a provider for another language needs
+              neither.
 
 Loading a provider (imports_load_provider) turns the roles into plain
-functions named <id>_<role> (shell_loaders), checks the required role
-exists, and registers the provider under its language when it names one. A
-language has one provider: a second one for the same language fails loudly.
-A dialect composes over a vocabulary by calling its roles -- shellops's
-@loaders adds import to shell's -- so the dialect is the one provider for
-their language and the vocabulary claims nothing.
+functions named <id>_<role> (shellops_edges) and registers the provider
+under its language when it names one. A language has one provider: a second
+one for the same language fails loudly, and so does a provider that names a
+language without answering @edges. A dialect composes over a vocabulary by
+calling its roles -- shellops's @loaders adds import to shell's -- so the
+dialect is the one provider for their language and the vocabulary claims
+nothing.
 DOC
 
 __imports_registry__BY_LANGUAGE="${__imports_registry__BY_LANGUAGE:-$(@obj)}"
@@ -58,7 +62,7 @@ imports_load_provider() {
 
   command -v interpreter_load_imports >/dev/null 2>&1 \
     || import "$SHELLOPS_DIR/interpreter/api.sh"
-  command -v "$(imports_provider_fn "$1" loaders)" >/dev/null 2>&1 \
+  @is_true "$(__imports_registry__loaded "$1")" \
     || interpreter_load_imports "$1" "@imports.$1" \
     || return 1
 
@@ -66,15 +70,34 @@ imports_load_provider() {
 }
 
 : <<'DOC'
+Prints true when the provider <id>'s roles are already plain functions, so a
+second load does not desugar its plugin again.
+DOC
+__imports_registry__loaded() {
+  if command -v "$(imports_provider_fn "$1" edges)" >/dev/null 2>&1 \
+    || command -v "$(imports_provider_fn "$1" loaders)" >/dev/null 2>&1; then
+    @true
+  else
+    @false
+  fi
+}
+
+: <<'DOC'
 Registers the provider <id> under the language it names. A provider that
-names none is left as the vocabulary it is, and one that names a language
-another provider already has fails, naming both.
+names none is left as the vocabulary it is; one that names a language without
+answering @edges fails, and so does one naming a language another provider
+already has, naming both.
 
 Usage: imports_register_provider <id>
 DOC
 imports_register_provider() {
   __imports_register_provider__language="$(imports_provider_language "$1")" || return 1
   @defined "$__imports_register_provider__language" || return 0
+
+  if ! command -v "$(imports_provider_fn "$1" edges)" >/dev/null 2>&1; then
+    error "imports_register_provider: provider '$1' names $__imports_register_provider__language files but answers no @edges"
+    return 1
+  fi
 
   __imports_register_provider__holder="$(imports_provider_for "$__imports_register_provider__language")"
   if @defined "$__imports_register_provider__holder" \
@@ -140,10 +163,13 @@ imports_provider_languages() {
 }
 
 : <<'DOC'
-Prints the loading words of the provider <id>, as a struct array.
+Prints the loads among <files> (one per line, $PROJ-relative) as the provider
+<id> reads them: a struct array of {from, to} edges, project-relative.
+
+Usage: imports_provider_edges <id> <files>
 DOC
-imports_provider_loaders() {
-  "$(imports_provider_fn "$1" loaders)"
+imports_provider_edges() {
+  "$(imports_provider_fn "$1" edges)" "$2"
 }
 
 : <<'DOC'
@@ -154,18 +180,5 @@ imports_provider_language() {
   __imports_provider_language__fn="$(imports_provider_fn "$1" language)"
   if command -v "$__imports_provider_language__fn" >/dev/null 2>&1; then
     "$__imports_provider_language__fn"
-  fi
-}
-
-: <<'DOC'
-Prints the roots of the provider <id> as a struct object of variable name ->
-directory, empty for a provider that declares none.
-DOC
-imports_provider_roots() {
-  __imports_provider_roots__fn="$(imports_provider_fn "$1" roots)"
-  if command -v "$__imports_provider_roots__fn" >/dev/null 2>&1; then
-    "$__imports_provider_roots__fn"
-  else
-    @obj
   fi
 }

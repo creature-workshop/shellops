@@ -13,6 +13,7 @@ setup() {
   load helpers/proj.bash
 
   import \
+    "$SHELLOPS_DIR/lib/cargo/fixtures.sh" \
     "$SHELLOPS_DIR/lib/git/api.sh" \
     "$SHELLOPS_DIR/lib/testing/imports/api.sh"
 }
@@ -25,26 +26,28 @@ teardown() {
 }
 
 # A second provider for shell files, standing in for a plugin someone drops
-# beside shellops's.
+# beside shellops's, and one that names a language but reads nothing.
 stranger_language() { printf 'shell\n'; }
-stranger_loaders() { @arr require; }
+stranger_edges() { @arr; }
+mute_language() { printf 'mute\n'; }
 
-@test "providers: shellops reads shell files, composing over the shell vocabulary" {
+@test "providers: shellops reads shell files, composing over the shell vocabulary; cargo reads manifests" {
   run imports_provider_for shell
   assert_output shellops
 
+  run imports_provider_for cargo
+  assert_output cargo
+
   run imports_provider_languages
-  assert_output '["shell"]'
+  assert_output '["cargo","shell"]'
 
   run shell_loaders
   assert_output '[".","source"]'
 
-  run imports_provider_loaders shellops
+  run shellops_loaders
   assert_output '[".","source","import"]'
 
-  run imports_provider_roots shell
-  assert_output '{}'
-  assert_equal "$(@get "$(imports_provider_roots shellops)" SHELLOPS_DIR)" "$SHELLOPS_DIR"
+  assert_equal "$(@get "$(shellops_roots)" SHELLOPS_DIR)" "$SHELLOPS_DIR"
 }
 
 @test "providers: a vocabulary names no language and is never registered; loading twice is harmless" {
@@ -70,8 +73,8 @@ stranger_loaders() { @arr require; }
   run imports_provider_for demo
   assert_output demo
 
-  run imports_provider_loaders demo
-  assert_output '["require"]'
+  run imports_provider_edges demo ""
+  assert_output '[]'
 }
 
 @test "imports_register_provider: a second provider for one language fails, naming both" {
@@ -81,6 +84,15 @@ stranger_loaders() { @arr require; }
 
   run imports_provider_for shell
   assert_output shellops
+}
+
+@test "imports_register_provider: a provider that names a language but answers no @edges fails" {
+  run imports_register_provider mute
+  assert_failure
+  assert_output --partial "provider 'mute' names mute files but answers no @edges"
+
+  run imports_provider_for mute
+  assert_output ""
 }
 
 @test "imports_scan_targets: reads continuations and wrappers, never quotes, comments or heredocs" {
@@ -102,9 +114,8 @@ stranger_loaders() { @arr require; }
 }
 
 @test "edges.jq: a target under a declared root resolves inside the project, braces or not" {
-  run @jq "$SHELLOPS_DIR/lib/testing/imports/edges.jq" \
-    '["a.sh\t$ROOT/lib/b.sh","a.sh\t${ROOT}/lib/c.sh","a.sh\t$ELSEWHERE/lib/b.sh","a.sh\t./a.sh"]
-["a.sh","lib/b.sh","lib/c.sh"]' \
+  run @jq "$SHELLOPS_DIR/lib/testing/imports/shell/edges.jq" \
+    '["a.sh\t$ROOT/lib/b.sh","a.sh\t${ROOT}/lib/c.sh","a.sh\t$ELSEWHERE/lib/b.sh","a.sh\t./a.sh"]' \
     --argjson roots '{"ROOT": "/proj"}' \
     --arg proj /proj
   assert_success
@@ -133,9 +144,47 @@ stranger_loaders() { @arr require; }
   assert_output '[]'
 }
 
-@test "testing_import_edges: reads this repo's own imports through SHELLOPS_DIR" {
+# The import graph of this repository itself. PROJ is pointed at it inside
+# the helper, so the export stays out of the tests' own subshells.
+repo_edges() {
   export PROJ="$SHELLOPS_DIR"
-  edges="$(testing_import_edges "$(@split "$(git_tracked_files "$SHELLOPS_DIR")")")"
+  testing_import_edges "$(@split "$(git_tracked_files "$SHELLOPS_DIR")")"
+}
+
+@test "testing_import_edges: reads this repo's own imports through SHELLOPS_DIR" {
+  edges="$(repo_edges)"
 
   assert_equal "$(jq 'index({"from":"lib/testing/scorecard/api.sh","to":"lib/git/api.sh"}) != null' <<<"$edges")" true
+}
+
+# A workspace of four crates: b and c depend on a through the root's
+# declaration, c also names b as a dev dependency by path, d names a in the
+# table form, and every crate carries a registry dependency that joins nothing.
+make_workspace_proj() {
+  setup_proj
+  cargo_fixture_workspace "$TEST_PROJ" a b c d
+  cargo_fixture_package "$TEST_PROJ/a" a
+  cargo_fixture_package "$TEST_PROJ/b" b
+  cargo_fixture_package "$TEST_PROJ/c" c
+  cargo_fixture_package "$TEST_PROJ/d" d
+  cargo_fixture_dependencies "$TEST_PROJ/a" dependencies 'serde = "1"'
+  cargo_fixture_dependencies "$TEST_PROJ/b" dependencies 'a = { workspace = true }' 'serde = { workspace = true }'
+  cargo_fixture_dependencies "$TEST_PROJ/c" dependencies 'a = { workspace = true, features = ["x"] }'
+  cargo_fixture_dependencies "$TEST_PROJ/c" dev-dependencies 'b = { path = "../b" }'
+  cargo_fixture_dependencies "$TEST_PROJ/d" dependencies.a 'path = "../a"'
+}
+
+@test "testing_import_edges: a crate's path and workspace dependencies are edges to the manifests they name" {
+  make_workspace_proj
+
+  run testing_import_edges "$(@arr Cargo.toml a/Cargo.toml b/Cargo.toml c/Cargo.toml d/Cargo.toml a/src/lib.rs b/src/lib.rs)"
+  assert_success
+  assert_output '[{"from":"b/Cargo.toml","to":"a/Cargo.toml"},{"from":"c/Cargo.toml","to":"a/Cargo.toml"},{"from":"c/Cargo.toml","to":"b/Cargo.toml"},{"from":"d/Cargo.toml","to":"a/Cargo.toml"}]'
+}
+
+@test "testing_import_edges: reads this repo's own workspace" {
+  edges="$(repo_edges)"
+
+  assert_equal "$(jq 'index({"from":"engine/cli/Cargo.toml","to":"engine/parser/Cargo.toml"}) != null' <<<"$edges")" true
+  assert_equal "$(jq 'index({"from":"engine/parser/fuzz/Cargo.toml","to":"engine/parser/Cargo.toml"}) != null' <<<"$edges")" true
 }

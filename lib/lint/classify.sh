@@ -3,13 +3,15 @@
 import \
   "$SHELLOPS_DIR/lib/args/api.sh" \
   "$SHELLOPS_DIR/lib/language/api.sh" \
+  "$SHELLOPS_DIR/lib/lint/registry.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
 : <<'DOC'
 What one file is, for the linter: its language (shell, awk or jq), its scope
 (code or tests), and whether it is a file the linter reads at all. Every check
-sees a file the same way because every check asks this module, and the
-language is the one lib/language/api.sh names.
+sees a file the same way because every check asks this module; the language
+is the one lib/language/api.sh names, kept to the ones the registry's checks
+may read.
 
 The answer for a file is one listing line: language, scope and path, separated
 by tabs. Paths with a newline or a tab in them cannot ride in that line, so
@@ -101,8 +103,8 @@ lint_rel_path() {
 }
 
 : <<'DOC'
-Prints the listing line for the file at <path>, or nothing when it is not a
-shell, awk or jq file. The scope is tests when the PROJ-relative path is under
+Prints the listing line for the file at <path>, or nothing when no check may
+read its language. The scope is tests when the PROJ-relative path is under
 one of the test <trees> (given one per line), and code otherwise. Reading the
 relative path means a PROJ that itself sits under a directory named test does
 not make every file a test.
@@ -114,6 +116,7 @@ DOC
 lint_classify() {
   __lint_classify__language="$(lint_language "$1")"
   @defined "$__lint_classify__language" || return 0
+  @is_true "$(lint_registry_knows_language "$__lint_classify__language")" || return 0
 
   __lint_classify__rel="$(lint_rel_path "$1")"
   if @is_true "$(args_call_with_lines lint_is_test_path "$2" "$__lint_classify__rel")"; then
