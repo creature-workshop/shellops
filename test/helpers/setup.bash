@@ -7,9 +7,11 @@ SHELLOPS_DIR="$(cd "$TEST_DIR/.." && pwd)"
 export SHELLOPS_DIR
 export PROJ="$TEST_DIR"
 
-source "$SHELLOPS_DIR/.envrc"
+source "$TEST_DIR/helpers/untraced.bash"
 
-import \
+untraced source "$SHELLOPS_DIR/.envrc"
+
+untraced import \
   "$SHELLOPS_DIR/lib/markdown/api.sh" \
   "$SHELLOPS_DIR/lib/releases/api.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh" \
@@ -17,5 +19,5 @@ import \
 
 __releases_api__CONFIG_FILE="$TEST_DIR/fixtures/releases.json"
 
-load "$TEST_DIR/lib/bats-support/load.bash"
-load "$TEST_DIR/lib/bats-assert/load.bash"
+untraced load "$TEST_DIR/lib/bats-support/load.bash"
+untraced load "$TEST_DIR/lib/bats-assert/load.bash"

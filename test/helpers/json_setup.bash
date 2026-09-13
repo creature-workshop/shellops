@@ -8,7 +8,9 @@ SHELLOPS_DIR="$(cd "$TEST_DIR/.." && pwd)"
 export SHELLOPS_DIR
 export PROJ="$TEST_DIR"
 
-source "$SHELLOPS_DIR/.envrc"
+source "$TEST_DIR/helpers/untraced.bash"
 
-load "$TEST_DIR/lib/bats-support/load.bash"
-load "$TEST_DIR/lib/bats-assert/load.bash"
+untraced source "$SHELLOPS_DIR/.envrc"
+
+untraced load "$TEST_DIR/lib/bats-support/load.bash"
+untraced load "$TEST_DIR/lib/bats-assert/load.bash"
