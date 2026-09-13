@@ -103,10 +103,10 @@ stranger_loaders() { @arr require; }
 
 @test "edges.jq: a target under a declared root resolves inside the project, braces or not" {
   run @jq "$SHELLOPS_DIR/lib/testing/imports/edges.jq" \
-    '["a.sh\t$ROOT/lib/b.sh","a.sh\t${ROOT}/lib/c.sh","a.sh\t$ELSEWHERE/lib/b.sh","a.sh\t./a.sh"]' \
+    '["a.sh\t$ROOT/lib/b.sh","a.sh\t${ROOT}/lib/c.sh","a.sh\t$ELSEWHERE/lib/b.sh","a.sh\t./a.sh"]
+["a.sh","lib/b.sh","lib/c.sh"]' \
     --argjson roots '{"ROOT": "/proj"}' \
-    --arg proj /proj \
-    --argjson files '["a.sh","lib/b.sh","lib/c.sh"]'
+    --arg proj /proj
   assert_success
   assert_output '[{"from":"a.sh","to":"lib/b.sh"},{"from":"a.sh","to":"lib/c.sh"}]'
 }

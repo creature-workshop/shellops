@@ -103,8 +103,9 @@ __imports__edges_read_by() {
   )" || return 1
   __imports__edges_read_by__lines="$(@split "$__imports__edges_read_by__targets")" || return 1
 
-  @jq "$__imports__EDGES" "$__imports__edges_read_by__lines" \
+  # The tracked tree is as large as the repository, past what one jq argument
+  # may hold, so it follows the lines on the filter's stdin as a second document.
+  @jq "$__imports__EDGES" "$__imports__edges_read_by__lines$__imports__NL$3" \
     --argjson roots "$(imports_provider_roots "$1")" \
-    --arg proj "$PROJ" \
-    --argjson files "$3"
+    --arg proj "$PROJ"
 }

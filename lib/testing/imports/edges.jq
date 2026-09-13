@@ -5,10 +5,11 @@
 # target built from any other variable is invisible to a static read and is
 # dropped, as is one naming no tracked file, and a file's load of itself.
 #
-# Input: ["<file>\t<target>", ...]         the scanner's lines
+# Input: two documents, one per line:
+#        ["<file>\t<target>", ...]         the scanner's lines
+#        [<file>, ...]                     the tracked tree, project-relative
 # Args:  --argjson roots {<name>: <dir>}   variable name -> absolute directory
 #        --arg proj <dir>                  the project root, absolute
-#        --argjson files [<file>, ...]     the tracked tree, project-relative
 
 # The root a target is written under and the rest of the target, or null.
 def under_root($roots):
@@ -35,7 +36,8 @@ def resolve($roots; $proj):
     else ltrimstr("./")
     end;
 
-($files | map({ (.): true }) | add // {}) as $tracked
+input as $files
+| ($files | map({ (.): true }) | add // {}) as $tracked
 | [ .[]
     | split("\t") as [$from, $target]
     | ($target | resolve($roots; $proj)) as $to
