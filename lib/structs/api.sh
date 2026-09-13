@@ -108,11 +108,19 @@ __structs_jq__query_type() {
 What jq -r prints for the first of the paths $3... at which document $1 holds
 a defined value, or the default $2 when none does, on whichever backend is
 live. Defined is what @defined answers: not null, not empty, not the text
-null. A path that does not apply to the document counts as holding nothing.
+null. A path that does not apply to the document counts as holding nothing,
+and a document that is not itself defined holds nothing at any path, so the
+default answers without a backend call.
 
   __structs__query_first '{"b":2}' d .a .b .c  ->  2
+  __structs__query_first '' d .a               ->  d
 DOC
 __structs__query_first() {
+  if ! @defined "$1"; then
+    printf '%s\n' "$2"
+    return 0
+  fi
+
   "__structs_${__structs__BACKEND}__query_first" "$@"
 }
 

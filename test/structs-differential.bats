@@ -157,6 +157,10 @@ differential() {
   differential get raw '@get "{\"a\":1}" ".missing" fallback' 'fallback'
 }
 
+@test "get: the default answers for an empty document" {
+  differential get raw '@get "" ".missing" fallback' 'fallback'
+}
+
 @test "get: fallback paths try in order" {
   differential get value '@get "{\"edges\":[1,2]}" ".nodes" ".edges" "[]"' '[1,2]'
 }

@@ -92,6 +92,11 @@ setup() {
   assert_output "fallback"
 }
 
+@test "@get: returns default when the document is empty" {
+  run @get '' '.name' "fallback"
+  assert_output "fallback"
+}
+
 @test "@get: returns null string when field is missing and no default" {
   run @get '{}' '.name'
   assert_output "null"
