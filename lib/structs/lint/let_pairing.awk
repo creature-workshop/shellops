@@ -13,7 +13,7 @@ function lint_is_violation(line) {
   if (FNR == 1) {
     forget_functions()
   }
-  if (is_func_def(line)) {
+  if (opens_function(line)) {
     enter_function(line)
     if (closes_on_its_own_line(line)) {
       leave_function()
@@ -24,6 +24,13 @@ function lint_is_violation(line) {
     remember_binding(line)
   }
   return 0
+}
+
+# True when LINE defines a function. The shared is_func_def stops at the
+# name class it knows, so a plugin's outer @<kind>.<name>() is recognized
+# here as well; the inner roles it holds are named after it.
+function opens_function(line) {
+  return (is_func_def(line) || line ~ /^[[:space:]]*@[A-Za-z0-9_]+\.[A-Za-z0-9_-]+[[:space:]]*\(\)/)
 }
 
 # Leaves every open function: a new file starts outside all of them.

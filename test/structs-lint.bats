@@ -577,8 +577,8 @@ FIX
   __f="$(fixture let_nested.sh <<'FIX'
 @check.demo() {
   @run() {
-    @let "$1" __run__ a b
-    @unlet __run__ a b
+    @let "$1" __demo_run__ a b
+    @unlet __demo_run__ a b
   }
 }
 
