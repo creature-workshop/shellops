@@ -18,6 +18,13 @@ impacted run left no metrics record, or whose full suite left no junit
 report for a suite the run narrowed, carries no verdict at all: the managed
 comment says so and names the job to retry, and the action fails so the
 pipeline shows the gap rather than reading as clean.
+
+A review targeting a branch other than the default branch is stacked: its
+full-suite jobs run the unmerged layers beneath it, so their failures show
+up here too. Those belong to the review that owns the branch beneath, so
+they are read off that review's latest pipeline and left out; what remains
+is this review's own, and an escape among them is still an escape. A branch
+beneath whose reports cannot be read leaves this review without a verdict.
 DOC
 
 import \
@@ -72,6 +79,25 @@ main() {
   fi
 
   __main__failed="$(testing_escapes_failed_by_suite "$__record_escapes__REPORTS_DIR" "$__main__record")"
+
+  __main__target="$(review_target "$__main__options")" || return 1
+  if [ "$__main__target" != "$(forge_default_branch)" ]; then
+    __main__failed="$(own_failures_on_stack \
+      "$__main__failed" \
+      "$__main__record" \
+      "$__main__options" \
+      "$__main__review" \
+      "$__main__target"
+    )" || {
+      no_verdict \
+        "$__main__options" \
+        "$__main__comments" \
+        "the branch this review targets, '$__main__target', has no finished full-suite reports to judge against"
+      return 1
+    }
+    __main__record="$(@compact "$(@set "$__main__record" '.selection.stack_target' "$__main__target")")"
+  fi
+
   __main__escapes="$(testing_escapes "$__main__record" "$__main__failed")"
 
   if [ "$(@len "$__main__escapes")" -eq 0 ]; then
@@ -118,6 +144,83 @@ latest_record() {
 }
 
 :<<'DOC'
+The branch the review targets.
+
+  $1 forge options
+DOC
+review_target() {
+  __review_target__review="$(forge_get_review "$1")" || return 1
+  @get "$__review_target__review" '.base'
+}
+
+:<<'DOC'
+This pipeline's failed keys with those already failing on the branch the
+review targets left out, per suite. Fails when that branch's reports cannot
+be read, since a stacked review cannot be judged without them.
+
+  $1 failed keys by suite   $2 record   $3 forge options
+  $4 review number   $5 target branch
+DOC
+own_failures_on_stack() {
+  __own_failures_on_stack__reports="$(target_reports "$3" "$5")" || return 1
+  __own_failures_on_stack__target_failed="$(testing_escapes_failed_by_suite \
+    "$__own_failures_on_stack__reports" \
+    "$2"
+  )"
+  log "Review $4 targets '$5': failures already failing there are that branch's review's, not this one's."
+  testing_escapes_own_failures "$1" "$__own_failures_on_stack__target_failed"
+}
+
+:<<'DOC'
+The directory of full-suite junit reports the branch's open review left on
+its latest pipeline, laid out as this repository's jobs leave them: every
+job's artifacts archive unpacked into one tree. Fails when the branch has no
+open review, when a job that kept an archive has not finished, or when no
+job kept one.
+
+  $1 forge options   $2 branch
+DOC
+target_reports() {
+  __target_reports__review="$(forge_review_for_branch "$(@set "$1" '.branch' "$2")")" || return 1
+  __target_reports__jobs="$(@filter "$(@get "$__target_reports__review" '.jobs' "$(@arr)")" '.archive == true')"
+  if @empty "$__target_reports__jobs"; then
+    log "No job on the latest pipeline of '$2' kept an artifacts archive."
+    return 1
+  fi
+  if ! @empty "$(@filter "$__target_reports__jobs" '.status != "SUCCESS" and .status != "FAILED"')"; then
+    log "A job on the latest pipeline of '$2' that keeps an archive has not finished."
+    return 1
+  fi
+
+  __target_reports__dir="$(mktemp -d)"
+  __target_reports__count="$(@len "$__target_reports__jobs")"
+  __target_reports__i=0
+  while [ "$__target_reports__i" -lt "$__target_reports__count" ]; do
+    unpack_job_archive \
+      "$(@get "$__target_reports__jobs" ".[$__target_reports__i].id")" \
+      "$1" \
+      "$__target_reports__dir" \
+      || return 1
+    __target_reports__i=$((__target_reports__i + 1))
+  done
+
+  printf '%s\n' "$__target_reports__dir/$__record_escapes__REPORTS_DIR"
+}
+
+:<<'DOC'
+Downloads one job's artifacts archive and unpacks it into DIR, over whatever
+earlier archives left there.
+
+  $1 job id   $2 forge options   $3 directory
+DOC
+unpack_job_archive() {
+  __unpack_job_archive__zip="$3/$1.zip"
+  forge_download_job_artifacts "$(@set "$2" '.job_id' "$1")" "$__unpack_job_archive__zip" || return 1
+  unzip -q -o "$__unpack_job_archive__zip" -d "$3" || return 1
+  rm -f "$__unpack_job_archive__zip"
+}
+
+:<<'DOC'
 Marks the review as carrying no escape verdict: rewrites the managed comment
 to say why and which job to retry, and logs the same.
 
@@ -155,7 +258,23 @@ comment_body() {
   printf '%s\n\n' "## Would-be escape"
   printf '%s\n\n' "The full suite failed on tests this review's selection (areas: $(@join "$(@get "$2" '.selection.areas')" ", ")) would not have run:"
   @foreach comment_body_line "$1"
+  comment_body_stack "$2"
   printf '\n%s\n' "Each one is a mapping bug: the failing test depends on this change through a path the testmap does not record. Fix the mapping, and the escape-free count restarts."
+}
+
+:<<'DOC'
+The comment's note on a stacked review: which branch it targets, and that
+failures already failing there were left to that branch's review. Prints
+nothing for a review targeting the default branch.
+
+  $1 record
+DOC
+comment_body_stack() {
+  __comment_body_stack__target="$(@get "$1" '.selection.stack_target' '')"
+  if ! @defined "$__comment_body_stack__target"; then
+    return 0
+  fi
+  printf '\n%s\n' "This review targets \`$__comment_body_stack__target\`; failures already failing on that branch are left to its own review, so the tests above are this review's alone."
 }
 
 :<<'DOC'
@@ -209,10 +328,7 @@ The id of the Linear team KEY names, or nothing when no team matches.
 DOC
 team_id() {
   __team_id__teams="$(linear_list_teams "$2")" || return 0
-  __team_id__match="$(@find team_has_key \
-    "$(@get "$__team_id__teams" '.teams.nodes' "$(@arr)")" \
-    "$1"
-  )"
+  __team_id__match="$(@find team_has_key "$__team_id__teams" "$1")"
   if ! @defined "$__team_id__match"; then
     return 0
   fi

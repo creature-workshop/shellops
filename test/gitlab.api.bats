@@ -970,3 +970,54 @@ gitlab_commit_with_pipeline() {
   assert_success
   assert_equal "$(jq -c . <<< "$output")" '{"carried":true,"state":"failure","url":"https://gl/p/7"}'
 }
+
+@test "gitlab_review_for_branch: the open merge request from a branch, its pipeline and which jobs kept an archive" {
+  http_mock_enqueue '{"data":{"project":{"mergeRequests":{"nodes":[{"iid":"12","targetBranch":"main","headPipeline":{"id":"gid://gitlab/Ci::Pipeline/3092","status":"FAILED","jobs":{"nodes":[{"id":"gid://gitlab/Ci::Build/20359","name":"shellops/shell/test","status":"FAILED","artifacts":{"nodes":[{"fileType":"ARCHIVE"},{"fileType":"METADATA"}]}},{"id":"gid://gitlab/Ci::Build/20349","name":"shellops/shell/lint","status":"SUCCESS","artifacts":{"nodes":[{"fileType":"TRACE"}]}}]}}}]}}}}'
+
+  local opts='{"owner":"kernelle","repo":"shellops","branch":"feat/lower","token":"gl-xxx"}'
+
+  run gitlab_review_for_branch "$opts"
+  assert_success
+  assert_output '{"iid":"12","base":"main","pipeline":{"id":"3092","status":"FAILED"},"jobs":[{"id":"20359","name":"shellops/shell/test","status":"FAILED","archive":true},{"id":"20349","name":"shellops/shell/lint","status":"SUCCESS","archive":false}]}'
+
+  local body
+  body="$(http_mock_body_log | head -n1)"
+  assert_equal "$(jq -r '.variables.branch' <<< "$body")" "feat/lower"
+}
+
+@test "gitlab_review_for_branch: a merge request with no pipeline yet has a null pipeline and no jobs" {
+  http_mock_enqueue '{"data":{"project":{"mergeRequests":{"nodes":[{"iid":"12","targetBranch":"main","headPipeline":null}]}}}}'
+
+  run gitlab_review_for_branch '{"owner":"a","repo":"b","branch":"feat/lower","token":"gl-xxx"}'
+  assert_success
+  assert_output '{"iid":"12","base":"main","pipeline":null,"jobs":[]}'
+}
+
+@test "gitlab_review_for_branch: a branch with no open merge request is a failure" {
+  http_mock_enqueue '{"data":{"project":{"mergeRequests":{"nodes":[]}}}}'
+
+  run gitlab_review_for_branch '{"owner":"a","repo":"b","branch":"feat/none","token":"gl-xxx"}'
+  assert_failure
+  assert_output --partial "No open GitLab merge request from branch 'feat/none'"
+}
+
+@test "gitlab_review_for_branch: requires a branch" {
+  run gitlab_review_for_branch '{"owner":"a","repo":"b","token":"gl-xxx"}'
+  assert_failure
+  assert_output --partial "missing branch"
+}
+
+@test "gitlab_download_job_artifacts: fetches the job's archive from the REST endpoint with the token" {
+  # The download helper, stubbed to print what it was asked for.
+  http_download() { printf 'DOWNLOAD %s -> %s auth=%s\n' "$1" "$2" "$(jq -r '.auth' <<< "$3")"; }
+
+  run gitlab_download_job_artifacts '{"owner":"kernelle","repo":"shellops","job_id":"20359","token":"gl-xxx"}' "$BATS_TEST_TMPDIR/20359.zip"
+  assert_success
+  assert_output "DOWNLOAD $(gitlab_api_base)/api/v4/projects/kernelle%2Fshellops/jobs/20359/artifacts -> $BATS_TEST_TMPDIR/20359.zip auth=Bearer gl-xxx"
+}
+
+@test "gitlab_download_job_artifacts: requires a job id" {
+  run gitlab_download_job_artifacts '{"owner":"a","repo":"b","token":"gl-xxx"}' "$BATS_TEST_TMPDIR/x.zip"
+  assert_failure
+  assert_output --partial "missing job_id"
+}

@@ -1,11 +1,14 @@
 # Unit tests (bats).
 #
 # The junit report is the escape check's half of the evidence: which tests the
-# full suite failed, spelled repo-relative because the suite is invoked from
-# the repo root. It lands in the report directory named for the suite the
-# testing config runs these files as, since the check reads each suite's
-# reports under that suite's own join key. Kept even when the job fails -- a
-# failing run is exactly the one the check reads.
+# full suite failed, spelled repo-relative so they join against the files the
+# impacted run's record names. bats spells a classname relative to the
+# directory of its first argument, so the repo root leads the arguments: it
+# holds no test files itself and only fixes the spelling. The report lands in
+# the directory named for the suite the testing config runs these files as,
+# since the check reads each suite's reports under that suite's own join key.
+# Kept even when the job fails -- a failing run is exactly the one the check
+# reads.
 #
 # The suite runs twenty-four tests at a time, which the runner's GNU parallel
 # backs; without that binary bats runs no tests and exits non-zero, so the
@@ -35,7 +38,7 @@
       .scripts/has-bash-changes ci-bats-gate
       unset SHELLOPS_FORGE CI_MERGE_REQUEST_IID CI_MERGE_REQUEST_LABELS CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
     - mkdir -p .ops/cache/test-reports/unit
-    - test/lib/bats-core/bin/bats --jobs 24 --report-formatter junit --output .ops/cache/test-reports/unit test/*.bats
+    - test/lib/bats-core/bin/bats --jobs 24 --report-formatter junit --output .ops/cache/test-reports/unit . test/*.bats
   artifacts:
     when: always
     expire_in: 1 week

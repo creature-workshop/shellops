@@ -923,4 +923,65 @@ DOC
   @review_ref() {
     printf '!%s\n' "$1"
   }
+
+  :<<'DOC'
+The open merge request whose source branch is BRANCH, with its head pipeline
+and that pipeline's jobs: each job's numeric id, name, status, and whether it
+left an artifacts archive. Fails when no open merge request comes from the
+branch.
+
+  gitlab_review_for_branch '{"branch":"feat/lower","token":"x"}'
+  -> {"iid":"12","base":"main","pipeline":{"id":"3092","status":"FAILED"},
+      "jobs":[{"id":"20359","name":"shellops/shell/test","status":"FAILED","archive":true}, ...]}
+
+Usage: gitlab_review_for_branch "$options"   # .branch, .token, owner/repo optional
+DOC
+  @review_for_branch() {
+    __gitlab_review_for_branch__token="$(__gitlab_api__validate_token "$1")" || return 1
+    __gitlab_review_for_branch__project_path="$(__gitlab_api__project_path "$1")" || return 1
+    __gitlab_review_for_branch__branch="$(@get "$1" '.branch')"
+    if ! @defined "$__gitlab_review_for_branch__branch"; then
+      error "gitlab_review_for_branch: missing branch"
+      return 1
+    fi
+
+    __gitlab_review_for_branch__query="$(__gitlab_api__load_graphql 'get-branch-review')" || return 1
+    __gitlab_review_for_branch__variables="$(@obj \
+      '.projectPath' "$__gitlab_review_for_branch__project_path" \
+      '.branch'      "$__gitlab_review_for_branch__branch"
+    )"
+    __gitlab_review_for_branch__http_opts="$(__gitlab_api__http_opts "$__gitlab_review_for_branch__token")"
+    __gitlab_review_for_branch__result="$(__gitlab_api__graphql \
+      "$__gitlab_review_for_branch__query" \
+      "$__gitlab_review_for_branch__variables" \
+      "$__gitlab_review_for_branch__http_opts"
+    )" || return 1
+
+    __gitlab_review_for_branch__mr="$(@get "$__gitlab_review_for_branch__result" '.project.mergeRequests.nodes[0]')"
+    if ! @defined "$__gitlab_review_for_branch__mr"; then
+      error "No open GitLab merge request from branch '$__gitlab_review_for_branch__branch' in $__gitlab_review_for_branch__project_path"
+      return 1
+    fi
+
+    @jq "$__gitlab_api__GRAPHQL_DIR/flatten_branch_review.jq" "$__gitlab_review_for_branch__mr"
+  }
+
+  :<<'DOC'
+Downloads the artifacts archive a job kept, as the zip GitLab serves, to DEST.
+
+Usage: gitlab_download_job_artifacts '{"job_id":"20359","token":"x"}' /tmp/20359.zip
+DOC
+  @download_job_artifacts() {
+    __gitlab_download_job_artifacts__token="$(__gitlab_api__validate_token "$1")" || return 1
+    if ! @defined "$(@get "$1" '.job_id' '')"; then
+      error "gitlab_download_job_artifacts: missing job_id"
+      return 1
+    fi
+
+    __gitlab_download_job_artifacts__url="$(__gitlab_api__rest_url "$1" "$__gitlab_api__JOB_ARTIFACTS_ENDPOINT")" || return 1
+    http_download \
+      "$__gitlab_download_job_artifacts__url" \
+      "$2" \
+      "$(__gitlab_api__http_opts "$__gitlab_download_job_artifacts__token")"
+  }
 }

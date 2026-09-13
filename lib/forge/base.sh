@@ -32,6 +32,7 @@ to as forge_<op>:
   <forge>_reviews_awaiting_author
   <forge>_request_review        <forge>_review_merge_command
   <forge>_run_status
+  <forge>_review_for_branch     <forge>_download_job_artifacts
 
 Some of them answer with nothing at all where the question has no answer, and
 that emptiness is a real answer rather than a failure: exit status is reserved

@@ -185,3 +185,18 @@ DOC
 testing_escapes() {
   @jq "$__testing_escapes__DIR/escapes.jq" "$1" --argjson failed "$2"
 }
+
+:<<'DOC'
+A pipeline's failed keys with those already failing on the branch the review
+targets left out, per suite. A review stacked on another branch runs that
+branch's layers in its full-suite jobs, so their failures show up here too;
+they belong to that branch's own review, not this one.
+
+  testing_escapes_own_failures '{"unit":["test/a.bats","test/b.bats"]}' '{"unit":["test/a.bats"]}'
+  -> {"unit": ["test/b.bats"]}
+
+  $1 failed keys by suite   $2 the target branch's failed keys by suite
+DOC
+testing_escapes_own_failures() {
+  @jq "$__testing_escapes__DIR/own_failures.jq" "$1" --argjson target "$2"
+}

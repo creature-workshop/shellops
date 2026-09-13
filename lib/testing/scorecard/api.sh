@@ -19,13 +19,12 @@ from the manifest and tree:
   missing_paths  area paths that no longer exist on disk
   dead_tests     explicit test entries matching nothing on disk
   orphans        test files under a suite root that no area would ever select
-  untested_areas areas that are code no test speaks for
+  untested_areas code areas with no test attached and no inert declaration
 
 plus per-area rows (paths, per-suite test counts, how many of those the
 importers of the area brought, flags) and a summary whose .ready flag is the
 phase-1 entry criterion: every tracked path mapped, no dead references, no
-orphans. The untested-area count is reported and counted but stays out of
-the verdict until OPS-748.
+orphans, no untested area.
 
 Mapping health answers "is selection safe to switch on?". The rollout block
 answers "was it worth switching on?", summed from the per-run metrics records
@@ -215,9 +214,9 @@ __scorecard__gap_checks() {
 
 :<<'DOC'
 The areas that are code no test speaks for: no test attached, not declared
-inert, not a full-suite area, not a virtual grouping. Reported beside the
-other gaps and counted in the summary; the ready verdict does not read them
-yet, so a repo with such areas sees them named without being gated on them.
+inert, not a full-suite area, not a virtual grouping. A gap like any other:
+selection has nothing to run for such an area, and nothing to run proves
+nothing.
 
 args:
   $1  The attached areas
@@ -502,7 +501,7 @@ __scorecard__gap_counts() {
 
 :<<'DOC'
 The ready verdict for a set of gap counts: true when every gating count is
-zero. The untested-area count is reported, not gated.
+zero, including untested areas.
 
 args:
   $1  The gap counts
@@ -513,6 +512,7 @@ __scorecard__ready() {
     + $(@get "$1" '.missing_paths') \
     + $(@get "$1" '.dead_tests') \
     + $(@get "$1" '.orphan_tests') \
+    + $(@get "$1" '.untested_areas') \
   ))"
 
   if [ "$__scorecard__ready__gaps" -eq 0 ]; then
@@ -525,8 +525,7 @@ __scorecard__ready() {
 :<<'DOC'
 The summary block: the area count, the per-category gap counts and the ready
 verdict. The verdict reads the mapping gaps -- unmapped files, missing paths,
-dead entries, orphans -- and is true when each is zero. The untested-area
-count sits beside them without being read.
+dead entries, orphans, untested areas -- and is true when each is zero.
 
 args:
   $1  The area rows

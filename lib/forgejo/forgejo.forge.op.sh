@@ -536,4 +536,19 @@ DOC
   @review_ref() {
     printf '#%s\n' "$1"
   }
+
+  :<<'DOC'
+The open pull request from a branch with its latest run's jobs, and a job's
+artifacts archive: the escape check reads them on the forge a run is on, and
+Forgejo does not read them yet.
+DOC
+  @review_for_branch() {
+    error "forgejo_review_for_branch: not implemented on the Forgejo backend."
+    return 1
+  }
+
+  @download_job_artifacts() {
+    error "forgejo_download_job_artifacts: not implemented on the Forgejo backend."
+    return 1
+  }
 }

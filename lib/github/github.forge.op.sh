@@ -531,4 +531,19 @@ DOC
 
     http_upload "$__github_upload_artifact__endpoint" "$__github_upload_artifact__filepath" "$__github_upload_artifact__http_opts"
   }
+
+  :<<'DOC'
+The open pull request from a branch with its latest run's jobs, and a job's
+artifacts archive: the escape check reads them on the forge a run is on, and
+no run is on GitHub.
+DOC
+  @review_for_branch() {
+    error "github_review_for_branch: not implemented on the GitHub backend."
+    return 1
+  }
+
+  @download_job_artifacts() {
+    error "github_download_job_artifacts: not implemented on the GitHub backend."
+    return 1
+  }
 }
