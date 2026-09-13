@@ -276,7 +276,7 @@ other() {
 }
 FIX
 )"
-  stage_over_baseline lib/mod.sh "$__base" "$__staged"
+  stage_over_baseline "$PROJ_DIR" lib/mod.sh "$__base" "$__staged"
 
   run lint --added-only --check banner-comment lib/mod.sh
   assert_success
@@ -320,7 +320,7 @@ other() {
 }
 FIX
 )"
-  stage_over_baseline lib/mod.sh "$__base" "$__staged"
+  stage_over_baseline "$PROJ_DIR" lib/mod.sh "$__base" "$__staged"
 
   run lint --added-only --check banner-comment "$PROJ_DIR/lib/mod.sh"
   assert_failure

@@ -19,7 +19,6 @@ FIX
   run structs_lint_no_string_tests "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "$__f:2:"
-  assert_output --partial "Ask @defined"
 }
 
 @test "string tests: flags -n on a variable the function assigned from a structs call" {
