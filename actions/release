@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
-import "$SHELLOPS_DIR/lib/releases/prepare.sh"
+import \
+  "$SHELLOPS_DIR/lib/promotion/move.sh" \
+  "$SHELLOPS_DIR/lib/releases/prepare.sh"
 
 USAGE="$(cat <<EOF
 Runs the release pipeline: the version record and its tag on the default
 branch, then the forge release for the tag.
 
 Usage: action release [prepare|publish] [-h,--help]
+       action release move-branch <remote> <branch> <target>
 
 Subcommands:
   (none)    Run prepare then publish (single-shot; publishes only if a release
@@ -18,6 +21,14 @@ Subcommands:
             version is already tagged. lib/releases/prepare.sh says what each
             outcome means and what brings it about.
   publish   Create the forge release for the tag recorded in the manifest.
+  move-branch
+            Force-move <branch> on <remote> to <target>, a commit this clone
+            holds, the way a rung's branch follows its tag (ADR 000020). The
+            branch is created when the remote has none. Before an existing
+            branch moves, the provenance rule has to vouch for every commit it
+            holds and the target does not (ADR 000021); one it cannot stops
+            the move, named with its SHA. A branch already at the target is
+            left alone.
 
 Environment:
   RELEASE_BUMP           Bump type ("auto" by default; or major/minor/patch/...).
@@ -33,6 +44,7 @@ main() {
     -h|--help) print_usage ;;
     prepare) shift; run_prepare "$@" ;;
     publish) release_publish ;;
+    move-branch) shift; run_move_branch "$@" ;;
     "") run_prepare_then_publish ;;
     *) refuse_usage "Unknown subcommand: $1" ;;
   esac
@@ -52,11 +64,32 @@ parse_prepare_args() {
 }
 
 : <<'DOC'
+Parses move-branch's arguments, exactly a remote, a branch and a target.
+DOC
+parse_move_branch_args() {
+  case "${1:-}" in
+    -h|--help) print_usage ;;
+  esac
+
+  if [ "$#" -ne 3 ]; then
+    refuse_usage "release move-branch: expected <remote> <branch> <target>, got $# argument(s)."
+  fi
+}
+
+: <<'DOC'
 The prepare arm: the arguments checked, then the release prepared.
 DOC
 run_prepare() {
   parse_prepare_args "$@"
   release_prepare
+}
+
+: <<'DOC'
+The move-branch arm: the arguments checked, then the branch moved.
+DOC
+run_move_branch() {
+  parse_move_branch_args "$@"
+  promotion_move_branch "$@"
 }
 
 : <<'DOC'

@@ -1,0 +1,63 @@
+#!/usr/bin/env bats
+# Covers lib/git/branches.sh: where a branch points on a remote, and moving
+# one there under a lease, against a bare origin.
+
+setup() {
+  load helpers/setup.bash
+
+  import "$SHELLOPS_DIR/lib/git/branches.sh"
+
+  TMPROOT="$(mktemp -d)"
+  ORIGIN="$TMPROOT/origin.git"
+  WORK="$TMPROOT/work"
+  git init -q --bare -b main "$ORIGIN"
+  git init -q -b main "$WORK"
+  git_w commit -q --allow-empty -m seed
+  git_w commit -q --allow-empty -m next
+  git_w remote add origin "$ORIGIN"
+  git_w push -q -u origin main
+  export PROJ="$WORK"
+}
+
+teardown() {
+  rm -rf "$TMPROOT"
+}
+
+git_w() {
+  git -C "$WORK" -c user.email=t@t -c user.name=t -c commit.gpgSign=false "$@"
+}
+
+@test "git_remote_branch_tip: the commit the remote's branch points at, nothing for a branch it lacks" {
+  assert_equal "$(git_remote_branch_tip origin main)" "$(git_w rev-parse main)"
+  assert_equal "$(git_remote_branch_tip origin released)" ""
+}
+
+@test "git_force_move_branch: an empty lease creates the branch" {
+  local target
+  target="$(git_w rev-parse main~1)"
+
+  run git_force_move_branch origin released "" "$target"
+  assert_success
+  assert_equal "$(git -C "$ORIGIN" rev-parse refs/heads/released)" "$target"
+}
+
+@test "git_force_move_branch: moves a branch whose lease still holds, backwards included" {
+  git_w push -q origin "main:refs/heads/released"
+  local target
+  target="$(git_w rev-parse main~1)"
+
+  run git_force_move_branch origin released "$(git_w rev-parse main)" "$target"
+  assert_success
+  assert_equal "$(git -C "$ORIGIN" rev-parse refs/heads/released)" "$target"
+}
+
+@test "git_force_move_branch: a branch that moved since it was read rejects the push" {
+  git_w push -q origin "main~1:refs/heads/released"
+  local stale
+  stale="$(git_w rev-parse main~1)"
+  git_w push -q origin "main:refs/heads/released"
+
+  run git_force_move_branch origin released "$stale" "$(git_w rev-parse main~1)"
+  assert_failure
+  assert_equal "$(git -C "$ORIGIN" rev-parse refs/heads/released)" "$(git_w rev-parse main)"
+}

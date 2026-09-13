@@ -227,7 +227,8 @@
               "test/git-invocations.bats",
               "test/git-worktree.bats",
               "test/git-worktree-lifecycle.bats",
-              "test/git-commits.bats"
+              "test/git-commits.bats",
+              "test/git-branches.bats"
             ]
           }
         },
@@ -419,7 +420,8 @@
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/promotion.provenance.bats"
+              "test/promotion.provenance.bats",
+              "test/promotion.move.bats"
             ]
           }
         },
@@ -712,6 +714,7 @@
         "unit": [
           "test/git-auth.bats",
           "test/release-prepare.bats",
+          "test/release-move-branch.bats",
           "test/triage.bats",
           "test/linear-sync-refs.bats",
           "test/agents-sync-role.bats",
