@@ -50,7 +50,13 @@ The reason line says which branch of the dispatch decision dominated:
 runs whose fix is labeling, not the resolver.
 DOC
 testing_scorecard_summary() {
-  if ! @is_true "$(@get "$1" '.configured' 'false')"; then
+  @let "$1" __testing_scorecard_summary__ configured summary rollout
+  @defined "$__testing_scorecard_summary__configured" \
+    || __testing_scorecard_summary__configured=false
+  @defined "$__testing_scorecard_summary__rollout" \
+    || __testing_scorecard_summary__rollout="$(@obj)"
+
+  if ! @is_true "$__testing_scorecard_summary__configured"; then
     printf '%s\n' "## Test selection"
     printf '\n%s\n' "No testing config in this repo, so there is nothing to score."
     return 0
@@ -58,9 +64,10 @@ testing_scorecard_summary() {
 
   printf '%s\n' "## Test selection"
   printf '\n'
-  __scorecard_summary__mapping "$(@get "$1" '.summary')"
+  __scorecard_summary__mapping "$__testing_scorecard_summary__summary"
   printf '\n'
-  __scorecard_summary__rollout "$(@get "$1" '.rollout' "$(@obj)")"
+  __scorecard_summary__rollout "$__testing_scorecard_summary__rollout"
+  @unlet __testing_scorecard_summary__ configured summary rollout
 }
 
 :<<'DOC'
@@ -70,14 +77,21 @@ args:
   $1  The summary block
 DOC
 __scorecard_summary__mapping() {
+  @let "$1" __scorecard_summary__mapping__ areas ready unmapped_files missing_paths dead_tests orphan_tests untested_areas
+  @defined "$__scorecard_summary__mapping__ready" \
+    || __scorecard_summary__mapping__ready=false
+  @defined "$__scorecard_summary__mapping__untested_areas" \
+    || __scorecard_summary__mapping__untested_areas=0
+
   printf '**Mapping:** %s areas, %s\n\n' \
-    "$(@get "$1" '.areas')" \
-    "$(__scorecard_summary__verdict "$(@get "$1" '.ready' 'false')")"
-  printf -- '- unmapped files: %s\n' "$(@get "$1" '.unmapped_files')"
-  printf -- '- missing area paths: %s\n' "$(@get "$1" '.missing_paths')"
-  printf -- '- dead test entries: %s\n' "$(@get "$1" '.dead_tests')"
-  printf -- '- orphan tests: %s\n' "$(@get "$1" '.orphan_tests')"
-  printf -- '- untested areas: %s\n' "$(@get "$1" '.untested_areas' 0)"
+    "$__scorecard_summary__mapping__areas" \
+    "$(__scorecard_summary__verdict "$__scorecard_summary__mapping__ready")"
+  printf -- '- unmapped files: %s\n' "$__scorecard_summary__mapping__unmapped_files"
+  printf -- '- missing area paths: %s\n' "$__scorecard_summary__mapping__missing_paths"
+  printf -- '- dead test entries: %s\n' "$__scorecard_summary__mapping__dead_tests"
+  printf -- '- orphan tests: %s\n' "$__scorecard_summary__mapping__orphan_tests"
+  printf -- '- untested areas: %s\n' "$__scorecard_summary__mapping__untested_areas"
+  @unlet __scorecard_summary__mapping__ areas ready unmapped_files missing_paths dead_tests orphan_tests untested_areas
 }
 
 :<<'DOC'
@@ -107,19 +121,24 @@ __scorecard_summary__rollout() {
     return 0
   fi
 
+  @let "$1" __scorecard_summary__rollout__ runs selected_runs full_suite_runs selected_tests selectable_tests seconds_saved flaky_tests
+  @defined "$__scorecard_summary__rollout__flaky_tests" \
+    || __scorecard_summary__rollout__flaky_tests=0
+
   printf '**Rollout:** %s runs (%s selected, %s full suite)\n\n' \
-    "$(@get "$1" '.runs')" \
-    "$(@get "$1" '.selected_runs')" \
-    "$(@get "$1" '.full_suite_runs')"
+    "$__scorecard_summary__rollout__runs" \
+    "$__scorecard_summary__rollout__selected_runs" \
+    "$__scorecard_summary__rollout__full_suite_runs"
   printf -- '- selection ratio: %s\n' "$(testing_metrics_ratio_display \
-    "$(@get "$1" '.selected_tests')" \
-    "$(@get "$1" '.selectable_tests')"
+    "$__scorecard_summary__rollout__selected_tests" \
+    "$__scorecard_summary__rollout__selectable_tests"
   )"
   printf -- '- time saved: %s\n' "$(testing_metrics_minutes_display \
-    "$(@get "$1" '.seconds_saved')"
+    "$__scorecard_summary__rollout__seconds_saved"
   )"
-  printf -- '- flaky tests (passed on retry): %s\n' "$(@get "$1" '.flaky_tests' 0)"
+  printf -- '- flaky tests (passed on retry): %s\n' "$__scorecard_summary__rollout__flaky_tests"
   printf -- '- most common selection reason: %s (%s runs)\n' \
     "$(@get "$1" '.top_reason.reason')" \
     "$(@get "$1" '.top_reason.runs')"
+  @unlet __scorecard_summary__rollout__ runs selected_runs full_suite_runs selected_tests selectable_tests seconds_saved flaky_tests
 }

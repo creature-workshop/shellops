@@ -300,24 +300,27 @@ args:
 Usage: testing_scorecard_render "$scorecard"
 DOC
 testing_scorecard_render() {
-  if ! @is_true "$(@get "$1" '.configured' "$(@false)")"; then
+  @let "$1" __testing_scorecard_render__ configured rollout
+  @defined "$__testing_scorecard_render__configured" \
+    || __testing_scorecard_render__configured="$(@false)"
+  @defined "$__testing_scorecard_render__rollout" \
+    || __testing_scorecard_render__rollout="$(@obj)"
+
+  if ! @is_true "$__testing_scorecard_render__configured"; then
     log "testing scorecard: no testing config in manifest.json -- nothing to score."
     return 0
   fi
 
-  __scorecard__render__rollout="$(@get "$1" '.rollout' "$(@obj)")" || return 1
   __scorecard__render__ratio=""
   __scorecard__render__saved=""
-  if [ "$(@len "$__scorecard__render__rollout")" -gt 0 ]; then
-    __scorecard__render__selected="$(@get "$__scorecard__render__rollout" '.selected_tests')" || return 1
-    __scorecard__render__selectable="$(@get "$__scorecard__render__rollout" '.selectable_tests')" || return 1
-    __scorecard__render__seconds="$(@get "$__scorecard__render__rollout" '.seconds_saved')" || return 1
+  if [ "$(@len "$__testing_scorecard_render__rollout")" -gt 0 ]; then
+    @let "$__testing_scorecard_render__rollout" __testing_scorecard_render__ selected_tests selectable_tests seconds_saved
     __scorecard__render__ratio="$(testing_metrics_ratio_display \
-      "$__scorecard__render__selected" \
-      "$__scorecard__render__selectable"
+      "$__testing_scorecard_render__selected_tests" \
+      "$__testing_scorecard_render__selectable_tests"
     )" || return 1
     __scorecard__render__saved="$(testing_metrics_minutes_display \
-      "$__scorecard__render__seconds"
+      "$__testing_scorecard_render__seconds_saved"
     )" || return 1
   fi
 
@@ -328,6 +331,8 @@ testing_scorecard_render() {
   )" || return 1
 
   log "$__scorecard__render__text"
+  @unlet __testing_scorecard_render__ configured rollout
+  @unlet __testing_scorecard_render__ selected_tests selectable_tests seconds_saved
 }
 
 :<<'DOC'
