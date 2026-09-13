@@ -13,15 +13,13 @@ __system_packages__primary is the first of them, and __system_packages__distro
 with the OS version and codename describe the machine a repo is set up for.
 DOC
 
-# __system_packages__available is a space-separated manager list in
-# priority order (POSIX sh has no arrays).
+# The manager list is space-separated: POSIX sh has no arrays.
 __system_packages__available=""
 __system_packages__distro=""
 __system_packages__detected=false
 __system_packages__os_version=""
 __system_packages__os_codename=""
 
-# First manager of the available list.
 __system_packages__primary() {
   echo "${__system_packages__available%% *}"
 }

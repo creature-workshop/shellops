@@ -83,8 +83,7 @@ __system_packages__CONFIG="$(@obj \
     '.add_repo'       "__system_packages__add_repo_pacman")"
 )"
 
-# Space-separated list of managers in order of preference per distro.
-# Native package manager first, third-party (brew) last.
+# Each distro's row is a space-separated list: POSIX sh has no arrays.
 __system_packages__DISTROS="$(@obj \
   '.ubuntu'    "apt brew" \
   '.debian'    "apt brew" \
