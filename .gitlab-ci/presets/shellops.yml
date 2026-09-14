@@ -38,7 +38,9 @@ default:
       - .ops/cache/
   before_script:
     - ./cli/fingerprint-env
-    - ./cli/install jq sudo git ca-certificates curl build-essential openssh-client parallel
+    - ./cli/install jq sudo git ca-certificates curl build-essential openssh-client parallel yq
+    # Activate provisioned tools (go-install bins such as yq) for every step below.
+    - '[ -f "$CI_PROJECT_DIR/.ops/cache/env.sh" ] && . "$CI_PROJECT_DIR/.ops/cache/env.sh"'
     - ./.scripts/cache-coverage-check
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
     - git submodule update --init --recursive --depth 1 || true

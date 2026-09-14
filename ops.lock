@@ -137,5 +137,11 @@
       "args": "--disable-strategies compile",
       "musl": true
     }
+  },
+  "go-install": {
+    "yq": {
+      "version": "4.53.6",
+      "pkg": "github.com/mikefarah/yq/v4"
+    }
   }
 }
