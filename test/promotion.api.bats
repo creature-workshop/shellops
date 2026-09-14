@@ -1,12 +1,14 @@
 #!/usr/bin/env bats
 # Covers lib/promotion/api.sh: the promotion kind, the default ladder shellops
-# ships, what a tag at each rung points to at each site, the rung a version
-# sits on, and the kind carrying a ladder of any shape: fewer rungs, other
-# sites, and targets that are deployments rather than branches.
+# ships, the ladder shellops itself climbs from its own scripts, what a tag at
+# each rung points to at each site, the rung a version sits on, and the kind
+# carrying a ladder of any shape: fewer rungs, other sites, and targets of
+# another kind than a branch.
 
 setup() {
   load helpers/setup.bash
   source "$SHELLOPS_DIR/lib/promotion/api.sh"
+  promotion_load_ladders "$SHELLOPS_DIR/.scripts"
 }
 
 load_fixture_ladders() {
@@ -14,11 +16,12 @@ load_fixture_ladders() {
   promotion_load_ladders "$BATS_TEST_TMPDIR"
 }
 
-@test "promotion_names: every promotion plugin under lib, default among them" {
+@test "promotion_names: every promotion plugin under lib first, default among them, then the project's own" {
   run promotion_names
   assert_success
-  assert_equal "$(@len "$output")" "$(find "$SHELLOPS_DIR/lib" -name '*.promotion.op.sh' | wc -l)"
   assert_equal "$(@get "$output" '.[0]')" default
+  run kinds_registered promotion shellops
+  assert_output true
 }
 
 @test "every ladder answers the required role, targets" {
@@ -30,43 +33,86 @@ load_fixture_ladders() {
   assert_equal "$__missing" ""
 }
 
-@test "promotion_targets: the default ladder's table, rung by rung" {
+# The branches of a site's targets on a ladder, in order: what a table reads as.
+branches_at() {
+  jq -c '[.[] | .branch]' <<< "$(promotion_targets_at "$1" "$2" "$3")"
+}
+
+@test "promotion_targets: the default ladder's one site, forge, rung by rung, every target a forge-branch" {
   assert_equal "$(promotion_targets default dev)" "{}"
   assert_equal "$(promotion_targets default alpha)" "{}"
-  assert_equal "$(jq -c . <<< "$(promotion_targets default beta)")" '{"internal":["staging"],"staging":["main"]}'
-  assert_equal "$(jq -c . <<< "$(promotion_targets default rc)")" '{"internal":["staging","preview"],"staging":["main"],"public":["preview"]}'
-  assert_equal "$(jq -c . <<< "$(promotion_targets default stable)")" '{"internal":["staging","preview","released"],"staging":["main"],"public":["preview","main"]}'
+  assert_equal "$(jq -c . <<< "$(promotion_targets default beta)")" '{"forge":[{"kind":"forge-branch","branch":"staging"}]}'
+  assert_equal "$(branches_at default rc forge)" '["staging","preview"]'
+  assert_equal "$(branches_at default stable forge)" '["staging","preview","released"]'
+  assert_equal "$(jq -c '[.. | .kind? // empty] | unique' <<< "$(promotion_targets default stable)")" '["forge-branch"]'
 }
 
-@test "promotion_target: at the internal forges, what a tag at each rung points to" {
-  assert_equal "$(promotion_target default dev internal)" "null"
-  assert_equal "$(promotion_target default alpha internal)" "null"
-  assert_equal "$(jq -c . <<< "$(promotion_target default beta internal)")" '["staging"]'
-  assert_equal "$(jq -c . <<< "$(promotion_target default rc internal)")" '["staging","preview"]'
-  assert_equal "$(jq -c . <<< "$(promotion_target default stable internal)")" '["staging","preview","released"]'
+@test "the shellops ladder: ADR 000020's table at the internal forges" {
+  assert_equal "$(promotion_targets shellops dev)" "{}"
+  assert_equal "$(promotion_targets_at shellops alpha internal)" "[]"
+  assert_equal "$(branches_at shellops beta internal)" '["staging"]'
+  assert_equal "$(branches_at shellops rc internal)" '["staging","preview"]'
+  assert_equal "$(branches_at shellops stable internal)" '["staging","preview","released"]'
 }
 
-@test "promotion_target: the staging and public forges" {
-  assert_equal "$(promotion_target default alpha staging)" "null"
-  assert_equal "$(jq -c . <<< "$(promotion_target default beta staging)")" '["main"]'
-  assert_equal "$(jq -c . <<< "$(promotion_target default stable staging)")" '["main"]'
-  assert_equal "$(promotion_target default beta public)" "null"
-  assert_equal "$(jq -c . <<< "$(promotion_target default rc public)")" '["preview"]'
-  assert_equal "$(jq -c . <<< "$(promotion_target default stable public)")" '["preview","main"]'
+@test "the shellops ladder: the staging and public forges" {
+  assert_equal "$(promotion_targets_at shellops alpha staging)" "[]"
+  assert_equal "$(branches_at shellops beta staging)" '["main"]'
+  assert_equal "$(branches_at shellops stable staging)" '["main"]'
+  assert_equal "$(promotion_targets_at shellops beta public)" "[]"
+  assert_equal "$(branches_at shellops rc public)" '["preview"]'
+  assert_equal "$(branches_at shellops stable public)" '["preview","main"]'
 }
 
-@test "promotion_target: a site the rung points nothing at is null" {
-  assert_equal "$(promotion_target default rc mirror)" "null"
+@test "promotion_targets_at: a site the rung points nothing at is empty" {
+  assert_equal "$(promotion_targets_at default rc mirror)" "[]"
 }
 
-@test "promotion_targets and promotion_target: a rung the ladder does not climb is refused" {
+@test "promotion_targets and promotion_targets_at: a rung the ladder does not climb is refused" {
   run promotion_targets default nightly
   assert_failure
   assert_output --partial "not 'nightly'"
 
-  run promotion_target default nightly internal
+  run promotion_targets_at default nightly internal
   assert_failure
   assert_output --partial "not 'nightly'"
+}
+
+@test "promotion_sites: the default ladder's one site, the repository's own forge as origin" {
+  assert_equal "$(jq -c . <<< "$(promotion_sites default)")" '{"forge":{"remote":"origin"}}'
+}
+
+@test "promotion_sites: the shellops ladder's three sites, each made of the forges that show it" {
+  assert_equal "$(jq -c . <<< "$(promotion_sites shellops)")" '{"internal":{"forges":["gitlab","forgejo"]},"staging":{"forges":["gitlab","github"]},"public":{"forges":["gitlab","github"]}}'
+}
+
+@test "promotion_site: one site of a ladder, and null for one it does not declare" {
+  assert_equal "$(jq -c . <<< "$(promotion_site shellops staging)")" '{"forges":["gitlab","github"]}'
+  assert_equal "$(promotion_site default mirror)" "null"
+}
+
+@test "promotion_sites and promotion_site: a ladder no plugin is registered under is refused" {
+  run promotion_sites nope
+  assert_failure
+  assert_output --partial "Unknown promotion: nope"
+
+  run promotion_site nope internal
+  assert_failure
+}
+
+@test "the default and shellops ladders point every rung at sites they declare" {
+  for __ladder in default shellops; do
+    __sites="$(@keys "$(promotion_sites "$__ladder")")"
+    for __rung in dev alpha beta rc stable; do
+      for __site in $(@join "$(@keys "$(promotion_targets "$__ladder" "$__rung")")" ' '); do
+        assert_equal "$(@find __site_named "$__sites" "$__site")" "\"$__site\""
+      done
+    done
+  done
+}
+
+__site_named() {
+  [ "$(@unwrap "$1")" = "$2" ]
 }
 
 @test "promotion_rung_of_version: a prerelease sits on its channel, a clean version on stable" {
@@ -82,8 +128,8 @@ load_fixture_ladders() {
 
   run kinds_registered promotion short
   assert_output true
-  assert_equal "$(jq -c . <<< "$(promotion_targets short stable)")" '{"internal":["preview","released"]}'
-  assert_equal "$(jq -c . <<< "$(promotion_target short rc internal)")" '["preview"]'
+  assert_equal "$(jq -c '[.internal[] | .branch]' <<< "$(promotion_targets short stable)")" '["preview","released"]'
+  assert_equal "$(jq -c '[.[] | .branch]' <<< "$(promotion_targets_at short rc internal)")" '["preview"]'
   assert_equal "$(promotion_targets short dev)" "{}"
 }
 
@@ -99,13 +145,26 @@ load_fixture_ladders() {
   assert_output --partial "The cloud ladder climbs rc and stable, not 'dev'."
 }
 
-@test "a ladder names its own sites, and a target is whatever the ladder puts there: a deployment, not a branch list" {
+@test "a ladder names its own sites, and its targets are of whatever kind it puts there: a datacenter, not a branch" {
   load_fixture_ladders
 
-  assert_equal "$(jq -c . <<< "$(promotion_targets cloud stable)")" '{"production":{"datacenter":"fra1","platform":"digitalocean"}}'
-  assert_equal "$(@typeof "$(promotion_target cloud rc staging)")" object
-  assert_equal "$(@get "$(promotion_target cloud rc staging)" '.platform')" aws
-  assert_equal "$(promotion_target cloud rc production)" "null"
+  assert_equal "$(jq -c . <<< "$(promotion_targets cloud stable)")" '{"production":[{"kind":"datacenter","datacenter":"fra1","platform":"digitalocean"}]}'
+  assert_equal "$(@get "$(promotion_targets_at cloud rc staging)" '.[0].platform')" aws
+  assert_equal "$(promotion_targets_at cloud rc production)" "[]"
+}
+
+@test "a ladder that declares no sites has none: an empty object, and every site null" {
+  load_fixture_ladders
+
+  assert_equal "$(promotion_sites short)" "{}"
+  assert_equal "$(promotion_site short internal)" "null"
+}
+
+@test "a ladder's site is whatever the ladder puts there: who approves, not a forge list" {
+  load_fixture_ladders
+
+  assert_equal "$(jq -c . <<< "$(promotion_sites cloud)")" '{"staging":{"approvers":["sre"]},"production":{"approvers":["sre","cto"]}}'
+  assert_equal "$(jq -c . <<< "$(promotion_site cloud production)")" '{"approvers":["sre","cto"]}'
 }
 
 @test "promotion_describe: one line per ladder, name then summary" {

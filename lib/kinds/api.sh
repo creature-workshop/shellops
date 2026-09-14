@@ -131,6 +131,28 @@ kinds_call() {
 }
 
 : <<'DOC'
+Prints true when the registered plugin <name> of kind <kind> answers <role>,
+false when it leaves that role out; how a kind asks an optional role before
+calling it. Fails, saying which is unknown, when the plugin is not
+registered.
+
+    kinds_answers promotion default sites  ->  true
+
+Usage: kinds_answers <kind> <name> <role>
+DOC
+kinds_answers() {
+  kinds_require_known "$1" "$2" || return 1
+  @succeeds __kinds__is_defined "$(kinds_fn "$2" "$3")"
+}
+
+: <<'DOC'
+Succeeds quietly when a function named <name> is defined.
+DOC
+__kinds__is_defined() {
+  command -v "$1" > /dev/null 2>&1
+}
+
+: <<'DOC'
 Succeeds quietly when the plugin <name> of kind <kind> is registered;
 otherwise says which is unknown, the kind or the plugin, names the plugins
 the kind has, and returns 1.
