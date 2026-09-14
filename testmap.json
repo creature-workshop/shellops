@@ -173,6 +173,7 @@
             "unit": [
               "test/forge.api.bats",
               "test/forge.managed-comment.bats",
+              "test/forge.wait-for-run.bats",
               "test/review-handback.bats",
               "test/forge-command-class.bats",
               "test/triage.bats",
@@ -199,6 +200,7 @@
           "tests": {
             "unit": [
               "test/forgejo.api.bats",
+              "test/forgejo.packages.bats",
               "test/forge.api.bats",
               "test/review-handback.bats",
               "test/forge.wait-for-run.bats",
@@ -212,6 +214,7 @@
           "tests": {
             "unit": [
               "test/github.api.bats",
+              "test/github.releases.bats",
               "test/forge.wait-for-run.bats",
               "test/forge.registry.bats"
             ]
@@ -432,6 +435,7 @@
             "unit": [
               "test/releases.api.bats",
               "test/releases.prepare.bats",
+              "test/releases.github.bats",
               "test/releases.reach.bats"
             ]
           }
@@ -757,6 +761,7 @@
           "test/git-auth.bats",
           "test/release-prepare.bats",
           "test/release-move-branch.bats",
+          "test/forge-publish-package.bats",
           "test/release-move-branches.bats",
           "test/triage.bats",
           "test/linear-sync-refs.bats",

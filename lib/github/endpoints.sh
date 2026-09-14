@@ -12,6 +12,7 @@ __github_api__DISPATCH_ENDPOINT="/repos/:owner:/:repo:/actions/workflows/:workfl
 __github_api__WORKFLOW_RUNS_ENDPOINT="/repos/:owner:/:repo:/actions/workflows/:workflow:/runs"
 __github_api__RUN_ENDPOINT="/repos/:owner:/:repo:/actions/runs/:run_id:"
 __github_api__TAG_REF_ENDPOINT="/repos/:owner:/:repo:/git/ref/tags/:tag:"
+__github_api__RELEASE_BY_TAG_ENDPOINT="/repos/:owner:/:repo:/releases/tags/:tag:"
 # Every Actions job on a commit is a check run on it, so one page answers for
 # the whole set; a commit GitHub does not hold is a 422 here.
 __github_api__CHECK_RUNS_ENDPOINT="/repos/:owner:/:repo:/commits/:sha:/check-runs?per_page=100"
@@ -76,6 +77,10 @@ __github_api__tag_ref_endpoint() {
   __github_api__tag_ref_endpoint__endpoint="$(__github_api__fill "$__github_api__tag_ref_endpoint__endpoint" owner "$1")"
   __github_api__tag_ref_endpoint__endpoint="$(__github_api__fill "$__github_api__tag_ref_endpoint__endpoint" repo "$1")"
   __github_api__fill "$__github_api__tag_ref_endpoint__endpoint" tag "$1"
+}
+
+__github_api__release_by_tag_endpoint() {
+  __github_api__render_endpoint "$__github_api__RELEASE_BY_TAG_ENDPOINT" "$1"
 }
 
 __github_api__check_runs_endpoint() {

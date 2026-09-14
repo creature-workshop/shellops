@@ -290,6 +290,21 @@ forge_new_run_options() {
 }
 
 :<<'DOC'
+Prints how many looks a wait of $1 seconds allows at one look every $2
+seconds, rounded up and never fewer than one.
+
+  __forge_base__polls 100 15  ->  7
+DOC
+__forge_base__polls() {
+  __forge_base__polls__count=$(( ($1 + $2 - 1) / $2 ))
+  if [ "$__forge_base__polls__count" -lt 1 ]; then
+    __forge_base__polls__count=1
+  fi
+
+  printf '%s\n' "$__forge_base__polls__count"
+}
+
+:<<'DOC'
 Prints the Authorization header value for scheme $1 and token $2, and nothing
 when there is no token, so a request carries no header rather than an empty
 credential.

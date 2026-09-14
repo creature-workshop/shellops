@@ -80,10 +80,38 @@ release_prepare() {
 }
 
 : <<'DOC'
-Creates the forge release for the tag recorded in the manifest.
+Creates the forge release for the tag recorded in the manifest, attaching
+the files the artifacts file $1 names when one is given.
+
+Usage: release_publish [artifacts_file]
 DOC
 release_publish() {
+  if @defined "${1:-}"; then
+    "$SHELLOPS_DIR/cli/publish-release" --artifacts "$1"
+    return
+  fi
+
   "$SHELLOPS_DIR/cli/publish-release"
+}
+
+: <<'DOC'
+Prints the tag that records the manifest's latest version, in whichever form
+the repository wrote it, and fails naming the version when no tag does: a
+publish has nothing to release until the version is tagged.
+
+  release_recorded_tag  ->  v0.18.2
+
+Usage: release_recorded_tag
+DOC
+release_recorded_tag() {
+  __release_recorded_tag__latest="$(manifest_get latest)"
+  __release_recorded_tag__tag="$(tag_for_version "$__release_recorded_tag__latest")"
+  if ! @defined "$__release_recorded_tag__tag"; then
+    error "no tag records manifest.json's latest version ($__release_recorded_tag__latest); tried $__release_recorded_tag__latest and v$__release_recorded_tag__latest"
+    return 1
+  fi
+
+  printf '%s\n' "$__release_recorded_tag__tag"
 }
 
 : <<'DOC'

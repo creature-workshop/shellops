@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+# shellcheck disable=SC2119  # bare @arr is the structs empty constructor
+set -euo pipefail
+. "$SHELLOPS_DIR/.envrc"
+
+import \
+  "$SHELLOPS_DIR/lib/forgejo/api.sh" \
+  "$SHELLOPS_DIR/lib/manifest/api.sh" \
+  "$SHELLOPS_DIR/lib/tarball/api.sh"
+
+USAGE="$(cat <<EOF
+Publishes a build's files to the Forgejo generic package registry, under the
+manifest's org as a package named after the repository: every path in the
+artifacts.json a build wrote beside its outputs, and any given directly, with
+their SHA256SUMS. The registry is Forgejo's whichever forge is active, since a
+package there is what a formula for a build below the public gate points at.
+Publishing the same version twice is a no-op: a file the registry already
+holds is left as it is.
+
+Usage: action forge publish-package --version <version> [--artifacts <file>]
+                                    [--package <name>] [--owner <owner>] [artifact...]
+
+Arguments:
+  artifact          A file to publish. Repeatable.
+
+Flags:
+  --version <v>     Required. The package version, the tag as the build spelled it.
+  --artifacts <f>   Load artifact paths from a JSON array file (e.g. artifacts.json).
+                    A file that does not exist publishes nothing and succeeds: a
+                    build with nothing to ship writes none.
+  --package <name>  The package name. Defaults to the manifest's repo.
+  --owner <owner>   The owner the package lives under. Defaults to the manifest's org.
+  -h, --help        Show this help text.
+
+Environment:
+  FORGEJO_PACKAGE_TOKEN   Required. A Forgejo token with package write.
+  FORGEJO_API_BASE        The Forgejo instance; defaults to the one lib/forgejo names.
+EOF
+)"
+
+ARG_VERSION=""
+ARG_ARTIFACTS="$(@arr)"
+ARG_ARTIFACTS_FILE=""
+ARG_PACKAGE=""
+ARG_OWNER=""
+
+main() {
+  parse_args "$@"
+  validate_args
+
+  __main__options="$(package_options)"
+  __main__files="$(tarball_with_checksums "$(tarball_artifacts_dir "$ARG_ARTIFACTS_FILE")" "$ARG_ARTIFACTS")"
+  __main__counts="$(forgejo_publish_package_files "$__main__options" "$__main__files")" || exit 1
+
+  log "Published $(@get "$__main__options" '.owner')/$(@get "$__main__options" '.package') $ARG_VERSION on Forgejo: $(@get "$__main__counts" '.uploaded') uploaded, $(@get "$__main__counts" '.present') already there"
+}
+
+validate_args() {
+  if ! @defined "$ARG_VERSION"; then
+    error "--version is required"
+    log "$USAGE"
+    exit 1
+  fi
+  if ! @defined "${FORGEJO_PACKAGE_TOKEN:-}"; then
+    error "FORGEJO_PACKAGE_TOKEN is not set"
+    exit 1
+  fi
+  if [ "$(@len "$ARG_ARTIFACTS")" -eq 0 ]; then
+    error "nothing to publish: give --artifacts <file> or artifact paths"
+    log "$USAGE"
+    exit 1
+  fi
+  @foreach refuse_directory "$ARG_ARTIFACTS"
+}
+
+: <<'DOC'
+@foreach callback: stops on the wrapped path $1 when it is a directory, since
+packaging is the build's job (lib/tarball) and this action ships only what a
+build produced.
+DOC
+refuse_directory() {
+  if [ -d "$(@unwrap "$1")" ]; then
+    error "publish-package: $(@unwrap "$1") is a directory; package it in the build (tarball_package) and publish the archive"
+    exit 1
+  fi
+}
+
+: <<'DOC'
+Prints the package options every upload shares: the owner and package the
+flags name or the manifest supplies, the version, and the token.
+DOC
+package_options() {
+  @patch "$(forgejo_new_package_options)" \
+    '.owner'   "$ARG_OWNER" \
+    '.package' "${ARG_PACKAGE:-$(manifest_get repo)}" \
+    '.version' "$ARG_VERSION" \
+    '.token'   "$FORGEJO_PACKAGE_TOKEN"
+}
+
+: <<'DOC'
+Appends every path the artifacts file $1 names to the files to publish. A
+file that does not exist is a build that shipped nothing: the action logs it
+and exits clean. A file naming a missing path fails before anything uploads.
+DOC
+load_manifest() {
+  if [ ! -f "$1" ]; then
+    log "no artifacts file at $1: nothing to publish"
+    exit 0
+  fi
+  ARG_ARTIFACTS_FILE="$1"
+  __load_manifest__paths="$(tarball_artifacts_from "$1")" || exit 1
+  ARG_ARTIFACTS="$(@concat "$ARG_ARTIFACTS" "$__load_manifest__paths")"
+}
+
+parse_args() {
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      -h|--help) log "$USAGE"; exit 0 ;;
+      --version) ARG_VERSION="${2:?--version requires a value}"; shift ;;
+      --artifacts) load_manifest "${2:?--artifacts requires a value}"; shift ;;
+      --package) ARG_PACKAGE="${2:?--package requires a value}"; shift ;;
+      --owner) ARG_OWNER="${2:?--owner requires a value}"; shift ;;
+      -*)
+        error "Unknown option: $1"
+        log "$USAGE"
+        exit 1
+        ;;
+      *) ARG_ARTIFACTS="$(@push "$ARG_ARTIFACTS" "$(@wrap "$1")")" ;;
+    esac
+    shift
+  done
+}
+
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  */forge/publish-package) main "$@" ;;
+esac

@@ -2,6 +2,7 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 import \
+  "$SHELLOPS_DIR/lib/releases/github.sh" \
   "$SHELLOPS_DIR/lib/releases/prepare.sh" \
   "$SHELLOPS_DIR/lib/releases/reach.sh" \
   "$SHELLOPS_DIR/lib/targets/api.sh"
@@ -11,6 +12,9 @@ Runs the release pipeline: the version record and its tag on the default
 branch, then the forge release for the tag.
 
 Usage: action release [prepare|publish] [-h,--help]
+       action release publish [--artifacts <file>]
+       action release publish --github [--artifacts <file>] [--github-repo <owner/repo>]
+                              [--confidence-gate <channel>] [--timeout <s>]
        action release move-branch <remote> <branch> <target>
        action release move-branches <site> <version>
 
@@ -22,7 +26,18 @@ Subcommands:
             onto a moved default branch; exits 0 when no bump is due or the
             version is already tagged. lib/releases/prepare.sh says what each
             outcome means and what brings it about.
-  publish   Create the forge release for the tag recorded in the manifest.
+  publish   Create the forge release for the tag recorded in the manifest,
+            attaching the files --artifacts names, the artifacts.json a build
+            wrote beside its outputs. With --github, publish that tag to the
+            GitHub mirror instead: wait for the push mirror to carry the tag,
+            then create the release with those files and their SHA256SUMS,
+            opening at --confidence-gate (beta) and flagged prerelease below
+            stable. The repository is the manifest's org and repo unless
+            --github-repo says otherwise; --timeout caps the wait for the tag
+            (420s, the mirror's own window). lib/releases/github.sh says what
+            a second run of the same tag does. An artifacts file that does
+            not exist publishes the release with no assets: a build with
+            nothing to ship writes none.
   move-branch
             Force-move <branch> on <remote> to <target>, a commit this clone
             holds, the way a rung's branch follows its tag (ADR 000020): a
@@ -46,14 +61,22 @@ Environment:
   PLANNED_VERSION        Optional: a version an earlier job planned. Unset, the
                          version is planned here.
   FORGE_ADMIN_TOKEN      Required. Bot token for label sync, push, and publish.
+  GITHUB_TOKEN           Required with --github. Token for the GitHub release.
 EOF
 )"
+
+PUBLISH_GITHUB="$(@false)"
+PUBLISH_ARTIFACTS=""
+PUBLISH_OWNER=""
+PUBLISH_REPO=""
+PUBLISH_GATE=""
+PUBLISH_TIMEOUT=""
 
 main() {
   case "${1:-}" in
     -h|--help) print_usage ;;
     prepare) shift; run_prepare "$@" ;;
-    publish) release_publish ;;
+    publish) shift; run_publish "$@" ;;
     move-branch) shift; run_move_branch "$@" ;;
     move-branches) shift; run_move_branches "$@" ;;
     "") run_prepare_then_publish ;;
@@ -72,6 +95,51 @@ parse_prepare_args() {
     -h|--help) print_usage ;;
     *) refuse_usage "Unknown option: $1" ;;
   esac
+}
+
+: <<'DOC'
+Parses publish's arguments into the PUBLISH_* globals; anything unknown is
+refused with the usage text.
+DOC
+parse_publish_args() {
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      -h|--help) print_usage ;;
+      --github) PUBLISH_GITHUB="$(@true)" ;;
+      --artifacts) PUBLISH_ARTIFACTS="${2:?--artifacts requires a value}"; shift ;;
+      --github-repo) set_github_repo "${2:?--github-repo requires a value}"; shift ;;
+      --confidence-gate) PUBLISH_GATE="${2:?--confidence-gate requires a value}"; shift ;;
+      --timeout) PUBLISH_TIMEOUT="${2:?--timeout requires a value}"; shift ;;
+      *) refuse_usage "Unknown option: $1" ;;
+    esac
+    shift
+  done
+}
+
+: <<'DOC'
+Splits the --github-repo value $1 into PUBLISH_OWNER and PUBLISH_REPO, and
+refuses one that is not owner/repo.
+
+  set_github_repo kernelle-soft/insights  ->  PUBLISH_OWNER=kernelle-soft PUBLISH_REPO=insights
+DOC
+set_github_repo() {
+  case "$1" in
+    */*) ;;
+    *) refuse_usage "--github-repo expects <owner>/<repo>, got '$1'." ;;
+  esac
+
+  PUBLISH_OWNER="${1%%/*}"
+  PUBLISH_REPO="${1#*/}"
+}
+
+: <<'DOC'
+Stops when --github was asked for without the token it publishes with.
+DOC
+require_github_token() {
+  if ! @defined "${GITHUB_TOKEN:-}"; then
+    error "GITHUB_TOKEN is not set. Cannot create the GitHub release."
+    exit 1
+  fi
 }
 
 : <<'DOC'
@@ -106,6 +174,35 @@ DOC
 run_prepare() {
   parse_prepare_args "$@"
   release_prepare
+}
+
+: <<'DOC'
+The publish arm: the arguments checked, then the forge release, or with
+--github the release on the GitHub mirror.
+DOC
+run_publish() {
+  parse_publish_args "$@"
+  if @is_true "$PUBLISH_GITHUB"; then
+    require_github_token
+    release_publish_github "$(publish_github_options)"
+    return
+  fi
+
+  release_publish "$PUBLISH_ARTIFACTS"
+}
+
+: <<'DOC'
+Prints the release_publish_github options: what the tag pipeline describes,
+patched with the repository, gate and wait the flags name.
+DOC
+publish_github_options() {
+  __publish_github_options__pipeline="$(release_github_pipeline_options "$PUBLISH_ARTIFACTS")" || exit 1
+
+  @patch "$__publish_github_options__pipeline" \
+    '.owner'   "$PUBLISH_OWNER" \
+    '.repo'    "$PUBLISH_REPO" \
+    '.gate'    "$PUBLISH_GATE" \
+    '.timeout' "$PUBLISH_TIMEOUT"
 }
 
 : <<'DOC'

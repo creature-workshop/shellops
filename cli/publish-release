@@ -13,7 +13,8 @@ Arguments:
 Flags:
   --artifacts <f> Load artifact paths from a JSON array file (e.g. artifacts.json).
   -d, --dry-run   Puts together a dry run of a release for review.
-  -g, --github    Publish to GitHub instead of the selected forge.
+  -g, --github    Publish to GitHub instead of the selected forge: the release
+                  on the mirror, as lib/releases/github.sh describes it.
   -h, --help      Show this help text.
 
 Environment:
@@ -38,6 +39,8 @@ import \
   "$SHELLOPS_DIR/lib/github/api.sh" \
   "$SHELLOPS_DIR/lib/markdown/api.sh" \
   "$SHELLOPS_DIR/lib/releases/api.sh" \
+  "$SHELLOPS_DIR/lib/releases/github.sh" \
+  "$SHELLOPS_DIR/lib/releases/prepare.sh" \
   "$SHELLOPS_DIR/lib/tarball/api.sh" \
   "$SHELLOPS_DIR/lib/time/api.sh"
 
@@ -45,12 +48,7 @@ main() {
   parse_args "$@"
   require_token
 
-  __main__latest="$(manifest_get latest)"
-  __main__tag="$(tag_for_version "$__main__latest")"
-  if [ -z "$__main__tag" ]; then
-    error "no tag records manifest.json's latest version ($__main__latest); tried $__main__latest and v$__main__latest"
-    exit 1
-  fi
+  __main__tag="$(release_recorded_tag)" || exit 1
   __main__version="$(parse_version "$__main__tag")"
 
   __main__pre_type="$(@get "$__main__version" '.pre_type' '')"
@@ -73,12 +71,12 @@ main() {
     exit 0
   fi
 
-  generate_checksums
-
   if @is_true "$FLAG_GITHUB"; then
-    publish_github "$__main__tag" "$__main__title" "$__main__body" "$__main__prerelease"
+    publish_github "$__main__tag" "$__main__body"
     return
   fi
+
+  generate_checksums
 
   case "$(forge_selected)" in
     gitlab) publish_gitlab "$__main__tag" "$__main__title" "$__main__body" "$__main__prerelease" ;;
@@ -187,43 +185,12 @@ build_github_body() {
 }
 
 publish_github() {
-  __publish_github__release_args="$(@set "$(new_github_release_options)" \
-    '.tag_name' "$1" \
-    '.name'     "$2" \
-    '.body'     "$3" \
-    '.prerelease' "$4" \
-    '.token'    "$GITHUB_TOKEN"
+  release_publish_github "$(@patch "$(release_github_options)" \
+    '.tag'       "$1" \
+    '.body'      "$2" \
+    '.artifacts' "$ARG_ARTIFACTS" \
+    '.token'     "$GITHUB_TOKEN"
   )"
-
-  __publish_github__release_result="$(github_create_release "$__publish_github__release_args")"
-  __publish_github__release_id="$(@get "$__publish_github__release_result" '.id')"
-
-  if ! @defined "$__publish_github__release_id"; then
-    error "Failed to create GitHub release. Response:"
-    error "$(@dump "$__publish_github__release_result")"
-    exit 1
-  fi
-
-  log "Created GitHub release $1 (id: $__publish_github__release_id)"
-  upload_github_artifacts "$__publish_github__release_id"
-}
-
-upload_github_artifacts() {
-  @foreach __upload_one_github_artifact "$ARG_ARTIFACTS" "$1"
-}
-
-__upload_one_github_artifact() {
-  __upload_one_github_artifact__artifact="$(@unwrap "$1")"
-  __upload_one_github_artifact__filename="${__upload_one_github_artifact__artifact##*/}"
-  __upload_one_github_artifact__upload_args="$(@set "$(new_github_upload_options)" \
-    '.release_id' "$2" \
-    '.filename'   "$__upload_one_github_artifact__filename" \
-    '.filepath'   "$__upload_one_github_artifact__artifact" \
-    '.token'      "$GITHUB_TOKEN"
-  )"
-
-  log "Uploading $__upload_one_github_artifact__filename to GitHub..."
-  github_upload_artifact "$__upload_one_github_artifact__upload_args"
 }
 
 publish() {
@@ -310,25 +277,7 @@ __upload_one_gitlab_artifact() {
 }
 
 generate_checksums() {
-  __generate_checksums__artifacts="$(@filter "$ARG_ARTIFACTS" '(sub(".*/"; "")) != "SHA256SUMS"')"
-
-  if [ "$(@len "$__generate_checksums__artifacts")" -gt 0 ]; then
-    __generate_checksums__list="$(@join "$__generate_checksums__artifacts" "
-")"
-
-    # Rebuild the sha256sum argv from the newline-joined list via an
-    # IFS-newline split (handles paths with spaces; IFS is restored after).
-    set -f
-    IFS="
-"
-    # shellcheck disable=SC2086
-    set -- $__generate_checksums__list
-    unset IFS
-    set +f
-
-    sha256sum "$@" | sed 's|  .*/|  |' > SHA256SUMS
-    ARG_ARTIFACTS="$(@push "$ARG_ARTIFACTS" "$(@wrap "SHA256SUMS")")"
-  fi
+  ARG_ARTIFACTS="$(tarball_with_checksums . "$ARG_ARTIFACTS")"
 }
 
 print_dry_run() {

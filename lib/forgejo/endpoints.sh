@@ -22,6 +22,9 @@ __forgejo_api__GIT_COMMIT_ENDPOINT="/api/v1/repos/:owner:/:repo:/git/commits/:sh
 # runs list filtered to it. The page is sized past the largest workflow set a
 # repository here runs on one push.
 __forgejo_api__ACTION_RUNS_ENDPOINT="/api/v1/repos/:owner:/:repo:/actions/runs?head_sha=:sha:&limit=100"
+# A generic package lives under its owner, not a repository, so the mirror of a
+# project need not exist for its files to be published here.
+__forgejo_api__GENERIC_PACKAGE_FILE_ENDPOINT="/api/packages/:owner:/generic/:package:/:version:/:filename:"
 __forgejo_api__JQ_DIR="$SHELLOPS_DIR/lib/forgejo"
 
 :<<'DOC'
@@ -71,6 +74,10 @@ __forgejo_api__release_endpoint() {
 
   @unlet __forgejo_api__release_endpoint__ owner repo
   __forgejo_api__render_endpoint "$__forgejo_api__RELEASE_ENDPOINT" "$1"
+}
+
+__forgejo_api__package_file_endpoint() {
+  __forgejo_api__render_endpoint "$__forgejo_api__GENERIC_PACKAGE_FILE_ENDPOINT" "$1"
 }
 
 __forgejo_api__upload_endpoint() {

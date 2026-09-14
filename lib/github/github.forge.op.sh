@@ -18,6 +18,7 @@ import \
   "$SHELLOPS_DIR/lib/github/options.sh" \
   "$SHELLOPS_DIR/lib/github/actions.sh" \
   "$SHELLOPS_DIR/lib/github/tags.sh" \
+  "$SHELLOPS_DIR/lib/github/releases.sh" \
   "$SHELLOPS_DIR/lib/github/payloads.sh" \
   "$SHELLOPS_DIR/lib/markdown/api.sh" \
   "$SHELLOPS_DIR/lib/git/api.sh"
