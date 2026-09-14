@@ -19,7 +19,8 @@ import \
   "$SHELLOPS_DIR/lib/forgejo/endpoints.sh" \
   "$SHELLOPS_DIR/lib/forgejo/request.sh" \
   "$SHELLOPS_DIR/lib/forgejo/options.sh" \
-  "$SHELLOPS_DIR/lib/forgejo/payloads.sh"
+  "$SHELLOPS_DIR/lib/forgejo/payloads.sh" \
+  "$SHELLOPS_DIR/lib/forgejo/packages.sh"
 
 :<<'DOC'
 The forgejo forge: the roles it implements are its inner @-functions, re-homed to

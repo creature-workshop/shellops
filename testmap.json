@@ -200,6 +200,7 @@
           "tests": {
             "unit": [
               "test/forgejo.api.bats",
+              "test/forgejo.packages.bats",
               "test/forge.api.bats",
               "test/review-handback.bats",
               "test/forge.wait-for-run.bats",
