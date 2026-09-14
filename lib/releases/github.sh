@@ -4,6 +4,7 @@ import \
   "$SHELLOPS_DIR/lib/github/api.sh" \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/releases/github_assets.sh" \
+  "$SHELLOPS_DIR/lib/releases/prepare.sh" \
   "$SHELLOPS_DIR/lib/tarball/api.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
@@ -50,6 +51,49 @@ release_github_options() {
     '.timeout'   420 \
     '.interval'  15 \
     '.token'     ""
+}
+
+: <<'DOC'
+Prints the release_publish_github options a tag pipeline describes: the tag
+the manifest records, the files the artifacts file $1 names with SHA256SUMS
+to be written beside it, a body linking the release on the canonical forge
+when GitLab CI names the project, and GITHUB_TOKEN as the token. The
+repository, gate and wait keep their defaults for the caller to patch. An
+artifacts file that does not exist gives the release no assets, since a build
+with nothing to ship writes none; one naming a missing path fails, as does a
+version no tag records.
+
+Usage: release_github_pipeline_options ./dist/artifacts.json
+DOC
+release_github_pipeline_options() {
+  __release_github_pipeline_options__tag="$(release_recorded_tag)" || return 1
+  __release_github_pipeline_options__artifacts="$(tarball_artifacts_from "$1")" || return 1
+  if @defined "$1" && [ ! -f "$1" ]; then
+    log "no artifacts file at $1: publishing the release without assets"
+  fi
+
+  @patch "$(release_github_options)" \
+    '.tag'       "$__release_github_pipeline_options__tag" \
+    '.artifacts' "$__release_github_pipeline_options__artifacts" \
+    '.outdir'    "$(tarball_artifacts_dir "$1")" \
+    '.body'      "$(release_github_body "$__release_github_pipeline_options__tag")" \
+    '.token'     "${GITHUB_TOKEN:-}"
+}
+
+: <<'DOC'
+Prints the GitHub release's body for tag $1: a link to the release on the
+canonical forge when GitLab CI names the project, else nothing, which the
+publish fills with the tag's name.
+
+  CI_PROJECT_URL=https://gitlab.example/g/r release_github_body v1.0.0
+    ->  See the full release notes at https://gitlab.example/g/r/-/releases/v1.0.0
+DOC
+release_github_body() {
+  if ! @defined "${CI_PROJECT_URL:-}"; then
+    return 0
+  fi
+
+  printf 'See the full release notes at %s/-/releases/%s\n' "$CI_PROJECT_URL" "$1"
 }
 
 : <<'DOC'

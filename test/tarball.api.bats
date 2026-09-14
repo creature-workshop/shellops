@@ -560,3 +560,13 @@ $(sha256sum "$outdir/b/two.tar.gz" | cut -d' ' -f1)  two.tar.gz"
 
   rm -rf "$outdir"
 }
+
+@test "artifacts_dir: the file's directory, or the working directory when no file was named" {
+  run tarball_artifacts_dir ./dist/artifacts.json
+  assert_success
+  assert_output "./dist"
+
+  run tarball_artifacts_dir ""
+  assert_success
+  assert_output "."
+}

@@ -110,6 +110,23 @@ tarball_artifacts_from() {
 }
 
 : <<'DOC'
+Prints the directory the artifacts file $1 sits in, where a build's outputs
+and their SHA256SUMS belong, and the working directory when no file was
+named.
+
+  tarball_artifacts_dir ./dist/artifacts.json  ->  ./dist
+  tarball_artifacts_dir ""                     ->  .
+DOC
+tarball_artifacts_dir() {
+  if @defined "$1"; then
+    dirname "$1"
+    return 0
+  fi
+
+  printf '.\n'
+}
+
+: <<'DOC'
 Writes <outdir>/SHA256SUMS for the files the struct array $2 names, one line
 per file in sha256sum's own form against the file's base name, so a reader
 checks a download where it landed, and prints the path written. A SHA256SUMS

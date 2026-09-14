@@ -2,8 +2,9 @@
 # Covers release_publish_github: the gate below which no release opens, the
 # wait for the mirrored tag, the release found or created and how it is
 # flagged, the SHA256SUMS written beside the artifacts, and the uploads a
-# second run leaves out. The GitHub calls are stubbed to record what they
-# were handed.
+# second run leaves out; and release_github_pipeline_options, what a tag
+# pipeline hands it. The GitHub calls are stubbed to record what they were
+# handed.
 
 setup() {
   load helpers/json_setup.bash
@@ -20,6 +21,8 @@ setup() {
   # The release GitHub already holds for the tag, when the test writes one.
   export EXISTING="$BATS_TEST_TMPDIR/existing.json"
 
+  release_recorded_tag() { echo v1.2.3; }
+  unset CI_PROJECT_URL
   github_wait_for_tag() { echo "wait $(@get "$1" '.tag') $(@get "$1" '.timeout')" >> "$CALLS"; }
   github_release_for_tag() { cat "$EXISTING" 2>/dev/null || true; }
   github_create_release() {
@@ -130,4 +133,45 @@ create ksoft/tool v1.0.0 prerelease=false body=Release v1.0.0"
   run release_publish_github "$(release_github_options)"
   assert_failure
   assert_output --partial "no tag to publish"
+}
+
+@test "release_github_pipeline_options: the recorded tag, the file's paths, the sums beside it, and the token" {
+  export GITHUB_TOKEN=tok
+  tarball_save_artifacts "$DIST" "$DIST/tool-1.0.0-x86_64-unknown-linux-gnu.tar.gz" > /dev/null
+
+  run release_github_pipeline_options "$DIST/artifacts.json"
+  assert_success
+  assert_equal "$(@get "$output" '.tag')" v1.2.3
+  assert_equal "$(@get "$output" '.artifacts[0]')" "$DIST/tool-1.0.0-x86_64-unknown-linux-gnu.tar.gz"
+  assert_equal "$(@get "$output" '.outdir')" "$DIST"
+  assert_equal "$(@get "$output" '.body')" ""
+  assert_equal "$(@get "$output" '.token')" tok
+  assert_equal "$(@get "$output" '.gate')" beta
+}
+
+@test "release_github_pipeline_options: an artifacts file that does not exist gives the release no assets" {
+  run --separate-stderr release_github_pipeline_options "$DIST/absent.json"
+  assert_success
+  assert_equal "$(@get "$output" '.artifacts')" "[]"
+  grep -q "publishing the release without assets" <<< "$stderr"
+}
+
+@test "release_github_pipeline_options: no file at all gives no assets and the working directory for the sums" {
+  run release_github_pipeline_options ""
+  assert_success
+  assert_equal "$(@get "$output" '.artifacts')" "[]"
+  assert_equal "$(@get "$output" '.outdir')" "."
+}
+
+@test "release_github_pipeline_options: on GitLab CI the body links the release on the canonical forge" {
+  export CI_PROJECT_URL=https://gitlab.test/ksoft/tool
+  run release_github_pipeline_options ""
+  assert_success
+  assert_equal "$(@get "$output" '.body')" "See the full release notes at https://gitlab.test/ksoft/tool/-/releases/v1.2.3"
+}
+
+@test "release_github_pipeline_options: a version no tag records fails" {
+  release_recorded_tag() { error "no tag"; return 1; }
+  run release_github_pipeline_options ""
+  assert_failure
 }

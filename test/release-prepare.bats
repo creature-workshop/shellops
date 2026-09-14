@@ -4,7 +4,7 @@
 # The work itself is lib/releases/prepare.sh, covered by
 # test/releases.prepare.bats. The action is sourced; its case "$0" guard keeps
 # main from running.
-# shellcheck disable=SC2317
+# shellcheck disable=SC2030,SC2031,SC2317
 
 setup() {
   load helpers/setup.bash
@@ -14,8 +14,24 @@ setup() {
   CALLS="$BATS_TEST_TMPDIR/calls"
   : > "$CALLS"
   release_prepare() { echo prepare >> "$CALLS"; }
-  release_publish() { echo publish >> "$CALLS"; }
+  release_publish() { printf 'publish%s\n' "${1:+ $1}" >> "$CALLS"; }
   release_prepared() { @false; }
+
+  # The options the GitHub pass was handed, for the publish --github cases.
+  OPTS="$BATS_TEST_TMPDIR/github-options.json"
+  release_publish_github() { printf '%s\n' "$1" > "$OPTS"; echo github >> "$CALLS"; }
+  release_recorded_tag() { echo v1.2.3; }
+
+  export PROJ="$BATS_TEST_TMPDIR"
+  jq '.org = "ksoft" | .repo = "tool"' "$SHELLOPS_DIR/manifest.json" > "$PROJ/manifest.json"
+  # The manifest reader bound its file at import; point it at this tree.
+  __manifest_api_file="$PROJ/manifest.json"
+  unset CI_PROJECT_URL
+}
+
+# Reads field $1 of the options the GitHub pass was handed.
+github_option() {
+  @get "$(cat "$OPTS")" "$1" ''
 }
 
 @test "prepare: hands off to release_prepare and nothing else" {
@@ -39,6 +55,60 @@ setup() {
   run main publish
   assert_success
   assert_equal "$(cat "$CALLS")" "publish"
+}
+
+@test "publish: forwards the artifacts file to the forge release" {
+  run main publish --artifacts dist/artifacts.json
+  assert_success
+  assert_equal "$(cat "$CALLS")" "publish dist/artifacts.json"
+}
+
+@test "publish --github: needs GITHUB_TOKEN" {
+  unset GITHUB_TOKEN
+  run main publish --github
+  assert_failure
+  assert_output --partial "GITHUB_TOKEN is not set"
+  assert_equal "$(cat "$CALLS")" ""
+}
+
+@test "publish --github: hands the recorded tag, the manifest's repository and the token to the GitHub pass" {
+  export GITHUB_TOKEN=tok
+  run main publish --github
+  assert_success
+  assert_equal "$(cat "$CALLS")" "github"
+  assert_equal "$(github_option .tag)" v1.2.3
+  assert_equal "$(github_option .owner)" ksoft
+  assert_equal "$(github_option .repo)" tool
+  assert_equal "$(github_option .token)" tok
+  assert_equal "$(github_option .gate)" beta
+  assert_equal "$(github_option .timeout)" 420
+  assert_equal "$(github_option .artifacts)" "[]"
+  assert_equal "$(github_option .body)" ""
+}
+
+@test "publish --github: --github-repo names the repository, --confidence-gate and --timeout the gate and the wait" {
+  export GITHUB_TOKEN=tok
+  run main publish --github --github-repo acme/mirror --confidence-gate stable --timeout 30
+  assert_success
+  assert_equal "$(github_option .owner)" acme
+  assert_equal "$(github_option .repo)" mirror
+  assert_equal "$(github_option .gate)" stable
+  assert_equal "$(github_option .timeout)" 30
+}
+
+@test "publish --github: a --github-repo that is not owner/repo is refused" {
+  export GITHUB_TOKEN=tok
+  run main publish --github --github-repo mirror
+  assert_failure
+  assert_output --partial "--github-repo expects <owner>/<repo>"
+  assert_equal "$(cat "$CALLS")" ""
+}
+
+@test "publish: an unknown option is refused with the usage" {
+  run main publish --nope
+  assert_failure
+  assert_output --partial "Unknown option: --nope"
+  assert_equal "$(cat "$CALLS")" ""
 }
 
 @test "bare: prepares, and publishes only once a release was cut" {
