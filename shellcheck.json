@@ -78,6 +78,7 @@
     "lib/agents/cursor/payloads.sh",
     "lib/agents/incident.sh",
     "lib/toml/api.sh",
+    "lib/toolchain/api.sh",
     "lib/versions/api.sh",
     "lib/violet/api.sh",
     "lib/xplat/api.sh",

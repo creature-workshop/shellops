@@ -1,0 +1,108 @@
+#!/bin/sh
+
+: <<'DOC'
+The toolchain: the tools a project's ops.lock files pin, and what one of
+those tools means once its channel has been registered.
+
+Most functions here take the resolver, the object ops install keeps its
+state in: .registry holds one entry per tool and .channels holds what each
+channel plugin registered. toolchain_order takes the registry alone, because an
+order is a fact about the tools and what they need.
+
+A whole lock file, a whole directory of scripts and a whole dependency walk
+each take one call, so the cost of resolving a project's tools does not
+grow with the number of tools in it.
+DOC
+
+__toolchain__DIR="$SHELLOPS_DIR/lib/toolchain"
+
+: <<'DOC'
+The resolver with the tools <lock> names layered onto its registry. Each
+entry gains the channel it was listed under and <origin_dir>, the directory
+the lock was read from, which is what a postinstall script's path is
+relative to. A tool the registry already holds takes the lock's entry
+whole, so a lock layered later wins the tools both name.
+
+args:
+  $1  The resolver
+  $2  The lock, as a struct
+  $3  The directory the lock was read from
+DOC
+toolchain_with_lock() {
+  @jq "$__toolchain__DIR/with_lock.jq" "$1" \
+    --argjson lock "$2" \
+    --arg origin_dir "$3"
+}
+
+: <<'DOC'
+The registry's tools in dependency order -- every tool after the tools it
+needs -- as {order}, or as {error} naming the first circular dependency or
+unregistered need the walk meets.
+
+  toolchain_order '{"a":{"needs":["b"]},"b":{}}'  ->  {"order":["b","a"]}
+DOC
+toolchain_order() {
+  @jq "$__toolchain__DIR/order.jq" "$1"
+}
+
+: <<'DOC'
+The resolver with each tool's installer and uninstaller script path recorded
+on its registry entry, and every complaint about a script channel tool with
+no script or a script with no counterpart, as {resolver, errors}. A script
+naming a tool the registry does not hold records nothing and is complained
+about.
+
+args:
+  $1  The resolver
+  $2  The installer script paths, one per line, the winning ones last
+  $3  The uninstaller script paths, one per line, the winning ones last
+  $4  The directory a complaint names as the place a script belongs
+DOC
+toolchain_with_scripts() {
+  @jq "$__toolchain__DIR/script_paths.jq" "$1" \
+    --arg installers "$2" \
+    --arg uninstallers "$3" \
+    --arg scripts_dir "$4"
+}
+
+: <<'DOC'
+The resolver with <need> recorded among <tool>'s needs, left as it is when
+the need is already there.
+
+args:
+  $1  The resolver
+  $2  The tool the need belongs to
+  $3  The tool it needs
+DOC
+toolchain_with_need() {
+  @jq "$__toolchain__DIR/with_need.jq" "$1" \
+    --arg tool "$2" \
+    --arg need "$3"
+}
+
+: <<'DOC'
+One tool's row: its registry entry read together with what its channel
+offers, as {tool, entry, channel, version, override, postinstall,
+origin_dir, probe_fn, install_fn, uninstall_fn}. Bind it with @let and a
+caller has every field it reads about a tool for one call. A tool the
+registry does not name, or a channel nothing registered, leaves the fields
+it would have filled null, which @let binds as the empty string.
+
+args:
+  $1  The resolver
+  $2  The tool
+DOC
+toolchain_row() {
+  @jq "$__toolchain__DIR/row.jq" "$1" --arg tool "$2"
+}
+
+: <<'DOC'
+Every tool of the resolver's registry whose channel names a dependency,
+paired with the tool that dependency is, in the registry's key order.
+
+  toolchain_channel_needs "$resolver"
+    ->  [{"tool":"eza","dependency":"cargo-binstall"}]
+DOC
+toolchain_channel_needs() {
+  @jq "$__toolchain__DIR/channel_needs.jq" "$1"
+}

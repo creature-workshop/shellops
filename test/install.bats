@@ -311,6 +311,57 @@ write_tool_script() {
   printf '#!/usr/bin/env bash\necho "ran %s"\nexit %s\n' "$1" "$2" > "$FAKE_PROJ/plugins/tools/$1"
 }
 
+@test "register_script_paths: the project's scripts land on the tool's entry" {
+  reset_state
+  write_tool_script mytool.installer.sh 0
+  write_tool_script mytool.uninstaller.sh 0
+  write_lockfile "$FAKE_PROJ" '{
+    "script": {
+      "mytool": { "version": "1.0.0" }
+    }
+  }'
+  __tools_api__parse_manifest
+
+  __tools_api__register_script_paths
+
+  assert_equal \
+    "$(@get "$resolver" '.registry."mytool".installer_path')" \
+    "$FAKE_PROJ/plugins/tools/mytool.installer.sh"
+  assert_equal \
+    "$(@get "$resolver" '.registry."mytool".uninstaller_path')" \
+    "$FAKE_PROJ/plugins/tools/mytool.uninstaller.sh"
+}
+
+@test "register_script_paths: a script channel tool with no scripts is named and refused" {
+  reset_state
+  write_lockfile "$FAKE_PROJ" '{
+    "script": {
+      "mytool": { "version": "1.0.0" }
+    }
+  }'
+  __tools_api__parse_manifest
+
+  run __tools_api__register_script_paths
+  assert_failure
+  assert_output --partial "script tool 'mytool' is missing a .installer.sh"
+  assert_output --partial "script tool 'mytool' is missing a .uninstaller.sh"
+}
+
+@test "register_script_paths: a script with no counterpart is named and refused" {
+  reset_state
+  write_tool_script orphan.installer.sh 0
+  write_lockfile "$FAKE_PROJ" '{
+    "system": {
+      "jq": { "version": "1.7.1" }
+    }
+  }'
+  __tools_api__parse_manifest
+
+  run __tools_api__register_script_paths
+  assert_failure
+  assert_output --partial "Found orphan.installer.sh but no matching orphan.uninstaller.sh"
+}
+
 @test "script channel: an installer that succeeds installs quietly" {
   reset_state
   write_tool_script mytool.installer.sh 0
@@ -821,4 +872,42 @@ ENV
   PROJ="$PROJ" run "$SHELLOPS_DIR/.scripts/cache-coverage-check"
   assert_success
   [ -z "$output" ]
+}
+
+@test "bootstrap: without jq, installs the version the locks pin and starts the run over" {
+  reset_state
+  write_lockfile "$FAKE_SHELLOPS" '{"system":{"jq":{"version":"1.6"}}}'
+  write_lockfile "$FAKE_PROJ" '{"system":{"jq":{"version":"1.7.1"}}}'
+  system_packages_install() { printf '%s %s\n' "$1" "$2" > "$FAKE_PROJ/installed"; }
+  __tools_api__start_over() { printf '%s\n' "$*" > "$FAKE_PROJ/restarted"; }
+
+  __structs__BACKEND="awk"
+  run __tools_api__bootstrap_jq --check
+  __structs__BACKEND="jq"
+  assert_success
+  assert_equal "$(cat "$FAKE_PROJ/installed")" "jq 1.7.1"
+  assert_equal "$(cat "$FAKE_PROJ/restarted")" "--check"
+}
+
+@test "bootstrap: with the jq backend loaded, nothing is installed and the run goes on" {
+  reset_state
+  system_packages_install() { printf 'ran\n' > "$FAKE_PROJ/installed"; }
+
+  run __tools_api__bootstrap_jq --check
+  assert_success
+  [ ! -f "$FAKE_PROJ/installed" ]
+}
+
+@test "bootstrap: a restart that still has no jq fails instead of restarting again" {
+  reset_state
+  system_packages_install() { printf 'ran\n' > "$FAKE_PROJ/installed"; }
+
+  export SHELLOPS_INSTALL_BOOTSTRAPPED=1
+  __structs__BACKEND="awk"
+  run __tools_api__bootstrap_jq --check
+  __structs__BACKEND="jq"
+  unset SHELLOPS_INSTALL_BOOTSTRAPPED
+  assert_failure
+  assert_output --partial "jq is still missing"
+  [ ! -f "$FAKE_PROJ/installed" ]
 }
