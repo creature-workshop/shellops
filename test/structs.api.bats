@@ -2036,6 +2036,29 @@ SCHEMA
   __load_teardown
 }
 
+@test "@from_yaml: an object reads as a compact struct" {
+  run @from_yaml $'a: 1\nb:\n  c: two\n'
+  assert_success
+  assert_output '{"a":1,"b":{"c":"two"}}'
+}
+
+@test "@from_yaml: a list reads as a struct array" {
+  run @from_yaml $'- x\n- y\n'
+  assert_success
+  assert_output '["x","y"]'
+}
+
+@test "@from_yaml: a quoted value keeps its punctuation" {
+  run @from_yaml $'k: \'a: b, c\'\n'
+  assert_success
+  assert_output '{"k":"a: b, c"}'
+}
+
+@test "@from_yaml: text that is not yaml fails" {
+  run @from_yaml $'a: [\n'
+  assert_failure
+}
+
 @test "@from_codeblock: bare JSON compacts" {
   run @from_codeblock $'{\n  "a": 1\n}\n'
   assert_success

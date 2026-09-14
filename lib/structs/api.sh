@@ -1611,6 +1611,19 @@ DOC
 }
 
 :<<'DOC'
+Parses a struct from yaml text, the compact struct every other verb takes.
+The yaml is read through yq, which ops.lock provisions; the awk backend has
+no yaml reader, so this verb needs yq under either backend.
+
+Fails when the text is not yaml.
+
+Usage: @from_yaml "$text"
+DOC
+@from_yaml() {
+  printf '%s\n' "$1" | yq -o=json -I0 '.'
+}
+
+:<<'DOC'
 Wraps a valid struct in a markdown fenced block. Pretty-prints before wrapping.
 Fails if the input is not a valid struct.
 
