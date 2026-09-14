@@ -430,21 +430,6 @@ __forge_api__request_review_from() {
 }
 
 :<<'DOC'
-Prints how many looks a wait of $1 seconds allows at one look every $2
-seconds, rounded up and never fewer than one.
-
-  __forge_api__polls 100 15  ->  7
-DOC
-__forge_api__polls() {
-  __forge_api__polls__count=$(( ($1 + $2 - 1) / $2 ))
-  if [ "$__forge_api__polls__count" -lt 1 ]; then
-    __forge_api__polls__count=1
-  fi
-
-  printf '%s\n' "$__forge_api__polls__count"
-}
-
-:<<'DOC'
 Waits until the forge the options name has finished running the commit .sha,
 and prints the outcome as {state, url}: "success", "failure" or "none" when
 the forge ran nothing on it. A forge that does not hold the commit yet has
@@ -460,8 +445,8 @@ forge_wait_for_run() {
   @defined "$__forge_wait_for_run__timeout" || __forge_wait_for_run__timeout=1800
   @defined "$__forge_wait_for_run__interval" || __forge_wait_for_run__interval=15
   @defined "$__forge_wait_for_run__grace" || __forge_wait_for_run__grace=120
-  __forge_wait_for_run__polls="$(__forge_api__polls "$__forge_wait_for_run__timeout" "$__forge_wait_for_run__interval")"
-  __forge_wait_for_run__grace="$(__forge_api__polls "$__forge_wait_for_run__grace" "$__forge_wait_for_run__interval")"
+  __forge_wait_for_run__polls="$(__forge_base__polls "$__forge_wait_for_run__timeout" "$__forge_wait_for_run__interval")"
+  __forge_wait_for_run__grace="$(__forge_base__polls "$__forge_wait_for_run__grace" "$__forge_wait_for_run__interval")"
   __forge_wait_for_run__poll=0
   __forge_wait_for_run__since_carried=0
 

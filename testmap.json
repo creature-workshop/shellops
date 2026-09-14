@@ -173,6 +173,7 @@
             "unit": [
               "test/forge.api.bats",
               "test/forge.managed-comment.bats",
+              "test/forge.wait-for-run.bats",
               "test/review-handback.bats",
               "test/forge-command-class.bats",
               "test/triage.bats",
@@ -212,6 +213,7 @@
           "tests": {
             "unit": [
               "test/github.api.bats",
+              "test/github.releases.bats",
               "test/forge.wait-for-run.bats",
               "test/forge.registry.bats"
             ]
