@@ -5,7 +5,7 @@ import "$SHELLOPS_DIR/lib/rust/api.sh"
 
 : <<'DOC'
 Installs cargo-binstall from its prebuilt musl release, into the cargo home
-lib/rust names (rust_cargo_home), alongside the toolchain rustup installed.
+lib/rustup names (rustup_cargo_home), alongside the toolchain rustup installed.
 
 cargo-binstall fetches prebuilt crate binaries, so building IT from source
 (`cargo install cargo-binstall`) pulls in aws-lc-sys/rustls — a heavy C build
@@ -16,7 +16,7 @@ DOC
 __cargo_binstall_installer__version="$(__shellops__tool_version cargo-binstall)"
 __cargo_binstall_installer__arch="$(uname -m)"
 __cargo_binstall_installer__url="https://github.com/cargo-bins/cargo-binstall/releases/download/v${__cargo_binstall_installer__version}/cargo-binstall-${__cargo_binstall_installer__arch}-unknown-linux-musl.tgz"
-__cargo_binstall_installer__bin_dir="$(rust_cargo_home)/bin"
+__cargo_binstall_installer__bin_dir="$(rustup_cargo_home)/bin"
 
 mkdir -p "$__cargo_binstall_installer__bin_dir"
 

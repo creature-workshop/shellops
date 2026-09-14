@@ -445,6 +445,15 @@
             ]
           }
         },
+        "rustup": {
+          "source": "lib/rustup",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/rust.api.bats"
+            ]
+          }
+        },
         "self": {
           "source": "lib/self",
           "full_suite": false,

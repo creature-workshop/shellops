@@ -46,7 +46,7 @@ make_fake_tooling() {
 @test "cargo version_files: a workspace activates cargo, then names the lockfile and every manifest the sync writes" {
   stub_manifest_crate engine/Cargo.toml true
   CARGO_PREPARED=
-  rust_prepare_cargo() { CARGO_PREPARED=1; }
+  rustup_prepare_cargo() { CARGO_PREPARED=1; }
   cargo_workspace_sync_manifests() {
     [ "$CARGO_PREPARED" = 1 ] || return 1
     @arr "$1" engine/member/Cargo.toml

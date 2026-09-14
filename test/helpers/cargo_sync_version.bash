@@ -20,7 +20,7 @@ cargo_sync_version_setup() {
   cd "$BATS_TEST_TMPDIR" || return 1
 
   WROTE="$BATS_TEST_TMPDIR/wrote"
-  rust_prepare_cargo() { :; }
+  rustup_prepare_cargo() { :; }
   cargo_set_workspace_version() { record_write workspace "$1" "${2:-}"; }
   cargo_set_crate_version() { record_write crate "$2" "${3:-}"; }
   cargo() { :; }
@@ -36,7 +36,7 @@ record_write() {
 # Refuse every step that touches the tree, for the cases asserting a guard fires
 # before anything is written.
 forbid_writes() {
-  rust_prepare_cargo() { echo 'rust_prepare_cargo should not have run' >&2; exit 1; }
+  rustup_prepare_cargo() { echo 'rustup_prepare_cargo should not have run' >&2; exit 1; }
   cargo_set_workspace_version() { echo 'the workspace should not have been written' >&2; exit 1; }
   cargo_set_crate_version() { echo 'the crate should not have been written' >&2; exit 1; }
 }

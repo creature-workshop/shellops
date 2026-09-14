@@ -142,7 +142,7 @@ setup() {
   unset CARGO_HOME SHELLOPS_TOOLS_HOME
   HOME="$BATS_TEST_TMPDIR/home"
 
-  run rust_cargo_home
+  run rustup_cargo_home
   assert_success
   assert_output "$BATS_TEST_TMPDIR/home/.cargo"
 }
@@ -151,7 +151,7 @@ setup() {
   unset CARGO_HOME
   export SHELLOPS_TOOLS_HOME="$BATS_TEST_TMPDIR/tools"
 
-  run rust_cargo_home
+  run rustup_cargo_home
   assert_success
   assert_output "$BATS_TEST_TMPDIR/tools/cargo"
 }
@@ -160,7 +160,7 @@ setup() {
   export SHELLOPS_TOOLS_HOME="$BATS_TEST_TMPDIR/tools"
   export CARGO_HOME="$BATS_TEST_TMPDIR/mine/cargo"
 
-  run rust_cargo_home
+  run rustup_cargo_home
   assert_success
   assert_output "$BATS_TEST_TMPDIR/mine/cargo"
 }
@@ -169,7 +169,7 @@ setup() {
   unset RUSTUP_HOME SHELLOPS_TOOLS_HOME
   HOME="$BATS_TEST_TMPDIR/home"
 
-  run rust_rustup_home
+  run rustup_home
   assert_success
   assert_output "$BATS_TEST_TMPDIR/home/.rustup"
 }
@@ -178,7 +178,7 @@ setup() {
   unset RUSTUP_HOME
   export SHELLOPS_TOOLS_HOME="$BATS_TEST_TMPDIR/tools"
 
-  run rust_rustup_home
+  run rustup_home
   assert_success
   assert_output "$BATS_TEST_TMPDIR/tools/rustup"
 }
@@ -187,7 +187,7 @@ setup() {
   export SHELLOPS_TOOLS_HOME="$BATS_TEST_TMPDIR/tools"
   export RUSTUP_HOME="$BATS_TEST_TMPDIR/mine/rustup"
 
-  run rust_rustup_home
+  run rustup_home
   assert_success
   assert_output "$BATS_TEST_TMPDIR/mine/rustup"
 }
@@ -201,7 +201,7 @@ setup() {
   function sh() { echo "installer CARGO_HOME=$CARGO_HOME RUSTUP_HOME=$RUSTUP_HOME"; }
   export -f curl sh
 
-  run rust_install_rustup "" -y
+  run rustup_install "" -y
   assert_success
   assert_output --partial "installer CARGO_HOME=$BATS_TEST_TMPDIR/tools/cargo RUSTUP_HOME=$BATS_TEST_TMPDIR/tools/rustup"
 }
@@ -215,7 +215,7 @@ setup() {
   function sh() { :; }
   export -f curl sh
 
-  rust_install_rustup "" -y
+  rustup_install "" -y
 
   run cat "$PROJ/.ops/cache/env.sh"
   assert_line "export CARGO_HOME=\"$BATS_TEST_TMPDIR/tools/cargo\""
@@ -232,7 +232,7 @@ setup() {
   function sh() { echo "installer CARGO_HOME=$CARGO_HOME"; }
   export -f curl sh
 
-  run rust_install_rustup "" -y
+  run rustup_install "" -y
   assert_success
   assert_output --partial "installer CARGO_HOME=$BATS_TEST_TMPDIR/mine/cargo"
 }
@@ -245,7 +245,7 @@ setup() {
   function rustup() { echo "rustup $* CARGO_HOME=$CARGO_HOME RUSTUP_HOME=$RUSTUP_HOME"; }
   export -f rustup
 
-  run __rust__install_toolchain stable
+  run __rustup__install_toolchain stable
   assert_success
   assert_output --partial "rustup toolchain install stable --profile minimal CARGO_HOME=$BATS_TEST_TMPDIR/tools/cargo RUSTUP_HOME=$BATS_TEST_TMPDIR/tools/rustup"
 }
@@ -257,7 +257,7 @@ setup() {
   function rustup() { echo "rustup $* CARGO_HOME=$CARGO_HOME RUSTUP_HOME=$RUSTUP_HOME"; }
   export -f command rustup
 
-  run rust_uninstall_rustup
+  run rustup_uninstall
   assert_success
   assert_output "rustup self uninstall -y CARGO_HOME=$BATS_TEST_TMPDIR/tools/cargo RUSTUP_HOME=$BATS_TEST_TMPDIR/tools/rustup"
 }
