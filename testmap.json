@@ -434,6 +434,7 @@
             "unit": [
               "test/releases.api.bats",
               "test/releases.prepare.bats",
+              "test/releases.github.bats",
               "test/releases.reach.bats"
             ]
           }

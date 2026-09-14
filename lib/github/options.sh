@@ -1,53 +1,79 @@
 #!/bin/sh
 
 :<<'DOC'
-The option constructors for GitHub calls, each populated with owner/repo from manifest.json.
+The option constructors for GitHub calls, each on a repository the manifest names unless the caller does.
 DOC
 
+:<<'DOC'
+The base every GitHub call starts from: the repository, the manifest's org
+and repo unless $1 and $2 name another, and an empty token.
+
+Usage: __github_api__repository_options [owner] [repo]
+DOC
+__github_api__repository_options() {
+  @patch "$(@obj \
+    '.owner' "$(manifest_get org)" \
+    '.repo'  "$(manifest_get repo)" \
+    '.token' ""
+  )" \
+    '.owner' "${1:-}" \
+    '.repo'  "${2:-}"
+}
+
+:<<'DOC'
+Prints the options for creating a release on $1/$2.
+
+Usage: new_github_release_options [owner] [repo]
+DOC
 new_github_release_options() {
-  @obj \
-    '.owner'      "$(manifest_get org)" \
-    '.repo'       "$(manifest_get repo)" \
+  @set "$(__github_api__repository_options "${1:-}" "${2:-}")" \
     '.tag_name'   "" \
     '.name'       "" \
     '.body'       "" \
-    '.prerelease' false \
-    '.token'      ""
+    '.prerelease' false
 }
 
+:<<'DOC'
+Prints the options for uploading a release asset on $1/$2.
+
+Usage: new_github_upload_options [owner] [repo]
+DOC
 new_github_upload_options() {
-  @obj \
-    '.owner'        "$(manifest_get org)" \
-    '.repo'         "$(manifest_get repo)" \
-    '.release_id'   "" \
-    '.filename'     "" \
-    '.filepath'     "" \
-    '.token'        ""
+  @set "$(__github_api__repository_options "${1:-}" "${2:-}")" \
+    '.release_id' "" \
+    '.filename'   "" \
+    '.filepath'   ""
 }
 
+:<<'DOC'
+Prints the options for dispatching a workflow on $1/$2.
+
+Usage: new_github_dispatch_options [owner] [repo]
+DOC
 new_github_dispatch_options() {
-  @obj \
-    '.owner'    "$(manifest_get org)" \
-    '.repo'     "$(manifest_get repo)" \
+  @set "$(__github_api__repository_options "${1:-}" "${2:-}")" \
     '.workflow' "" \
-    '.ref'      "" \
-    '.token'    ""
+    '.ref'      ""
 }
 
+:<<'DOC'
+Prints the options for reading a workflow run on $1/$2.
+
+Usage: new_github_run_options [owner] [repo]
+DOC
 new_github_run_options() {
-  @obj \
-    '.owner'  "$(manifest_get org)" \
-    '.repo'   "$(manifest_get repo)" \
-    '.run_id' "" \
-    '.token'  ""
+  @set "$(__github_api__repository_options "${1:-}" "${2:-}")" \
+    '.run_id' ""
 }
 
+:<<'DOC'
+Prints the options for a tag on $1/$2.
+
+Usage: new_github_repo_options [owner] [repo]
+DOC
 new_github_repo_options() {
-  @obj \
-    '.owner' "$(manifest_get org)" \
-    '.repo'  "$(manifest_get repo)" \
-    '.tag'   "" \
-    '.token' ""
+  @set "$(__github_api__repository_options "${1:-}" "${2:-}")" \
+    '.tag' ""
 }
 
 :<<'DOC'
