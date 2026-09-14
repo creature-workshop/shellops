@@ -121,8 +121,12 @@ __homebrew__sha256_for() {
   sha256sum "$__homebrew__sha256_for__filepath" | cut -d' ' -f1
 }
 
-# Camelizes a kebab/snake name into a Ruby class name: split on -/_,
-# capitalize each part, and join (e.g. "my-tool_x" -> "MyToolX").
+: <<'DOC'
+Prints the Ruby class name a Homebrew formula takes, given the formula's name
+in kebab or snake case.
+
+  __homebrew__ruby_class_name "my-tool_x"  ->  MyToolX
+DOC
 __homebrew__ruby_class_name() {
   __homebrew__ruby_class_name__parts="$(@split "$(printf '%s\n' "$1" | tr -- '_' '-' | tr -- '-' '\n')")"
   @join "$(@map __homebrew__capitalize "$__homebrew__ruby_class_name__parts")" ""

@@ -26,9 +26,11 @@ __toml__str_contains() {
   esac
 }
 
-# True when an inline table contains $2 as an actual field assignment,
-# i.e. preceded by a '{' or ',' boundary. Avoids matching the name as a
-# substring of a value or another field (e.g. "version" in "subversion").
+: <<'DOC'
+True when the inline table in $1 assigns a field named $2. A field whose own
+name merely contains $2 does not answer for it, so "subversion" is not a match
+for "version".
+DOC
 __toml__inline_has_field() {
   printf '%s\n' "$1" | grep -q "[{,][[:space:]]*${2}[[:space:]]*="
 }
@@ -40,8 +42,13 @@ __toml__unquote_value() {
   printf '%s' "$__toml__unquote_value__raw"
 }
 
-# Extracts the raw value after the first '=' on a key line, tolerant of any
-# whitespace (or none) around the separator — TOML treats it as optional.
+: <<'DOC'
+Prints the value a TOML key line assigns, still quoted, with the whitespace
+around it trimmed. TOML leaves the spacing around the `=` up to the author, so
+a line separates its key and value however it likes.
+
+  __toml__line_value 'version   = "1.2.3"'  ->  "1.2.3"
+DOC
 __toml__line_value() {
   printf '%s' "${1#*=}" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//'
 }

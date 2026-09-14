@@ -1,0 +1,109 @@
+#!/bin/sh
+
+:<<'DOC'
+What a merge's labels say, before any version arithmetic reads them: whether a
+label is present, the union of the labels across every merged code review, and
+whether the set contradicts itself.
+
+Its own module because nothing here looks at a version. The union and the
+contradiction check also have to agree on counting distinct labels, so a
+release planned from many merged reviews cannot false-trip the check.
+DOC
+
+: <<'DOC'
+Validates that no contradictory meta labels are present.
+
+Returns 0 on success, 1 on conflict with a message describing the issue.
+
+Usage: validate_meta_labels "$labels"
+DOC
+validate_meta_labels() {
+  __validate_meta_labels__labels="$1"
+  __validate_meta_labels__count=0
+  __validate_meta_labels__found=""
+
+  if @is_true "$(__bump_api__has_label "$__validate_meta_labels__labels" "meta/experimental")"; then
+    __validate_meta_labels__found="${__validate_meta_labels__found:+$__validate_meta_labels__found,}meta/experimental"
+    __validate_meta_labels__count=$((__validate_meta_labels__count + 1))
+  fi
+  if @is_true "$(__bump_api__has_label "$__validate_meta_labels__labels" "meta/promote")"; then
+    __validate_meta_labels__found="${__validate_meta_labels__found:+$__validate_meta_labels__found,}meta/promote"
+    __validate_meta_labels__count=$((__validate_meta_labels__count + 1))
+  fi
+  if @is_true "$(__bump_api__has_label "$__validate_meta_labels__labels" "meta/release")"; then
+    __validate_meta_labels__found="${__validate_meta_labels__found:+$__validate_meta_labels__found,}meta/release"
+    __validate_meta_labels__count=$((__validate_meta_labels__count + 1))
+  fi
+
+  if [ "$__validate_meta_labels__count" -gt 1 ]; then
+    error "Contradictory meta labels: $__validate_meta_labels__found. Only one version-transition label is allowed per PR."
+    return 1
+  fi
+}
+
+: <<'DOC'
+Folds the label arrays of every merged code review into a single
+de-duplicated JSON array.
+
+Pure function: no side effects, no API calls. Takes a JSON array of
+merged-code-review records -- each shaped {iid, merged_at, labels:[...]}, where
+.labels is the array of label name strings -- unions every record's labels and
+removes duplicates, yielding one label array.
+
+The union + de-dup matches how the bump logic reads labels:
+__bump_api__infer_bump_level is presence-based (a single max bump), so N feature
+code reviews collapse to one minor, and a label repeated across code reviews
+(e.g. meta/promote on two) does not false-trip validate_meta_labels, which
+counts distinct meta labels.
+
+Usage: aggregate_code_review_labels "$merged_code_reviews_json"  # -> ["type/feature","crit/breaking"]
+DOC
+aggregate_code_review_labels() {
+  __aggregate_code_review_labels__label_lists="$(@pluck "$1" '.labels')"
+  __aggregate_code_review_labels__union="$(@reduce __bump_api__concat_labels "$__aggregate_code_review_labels__label_lists" "$(@arr)")"
+  @unique "$__aggregate_code_review_labels__union"
+}
+
+: <<'DOC'
+@reduce callback: appends one code review's label array onto the running union.
+DOC
+__bump_api__concat_labels() {
+  @concat "$1" "$2"
+}
+
+:<<'DOC'
+Prints the struct boolean for whether the label name $2 is an element of the
+JSON label array $1.
+
+Usage: if @is_true "$(__bump_api__has_label "$labels" "meta/release")"; then ... fi
+DOC
+__bump_api__has_label() {
+  @succeeds @defined "$(@find __bump_api__label_eq "$1" "$2")"
+}
+
+:<<'DOC'
+@find predicate: true when a label element equals the target name.
+
+  $1 element (wrapped)   $2 target label
+DOC
+__bump_api__label_eq() {
+  [ "$(@unwrap "$1")" = "$2" ]
+}
+
+:<<'DOC'
+Prints the struct boolean for whether any of the label names $2.. is an element
+of the JSON label array $1.
+
+Usage: if @is_true "$(__bump_api__has_any_label "$labels" "crit/breaking" "crit/removal")"; then ... fi
+DOC
+__bump_api__has_any_label() {
+  __bump_api__has_any_label__labels="$1"
+  shift
+  for __bump_api__has_any_label__label in "$@"; do
+    if @is_true "$(__bump_api__has_label "$__bump_api__has_any_label__labels" "$__bump_api__has_any_label__label")"; then
+      @true
+      return
+    fi
+  done
+  @false
+}
