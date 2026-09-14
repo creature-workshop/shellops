@@ -43,7 +43,7 @@ write_manifest() {
   local labels="$output"
   local count
   count="$(jq 'keys | length' <<< "$labels")"
-  assert_equal "$count" "9"
+  assert_equal "$count" "10"
 
   run jq -e 'has("testing")' <<< "$labels"
   assert_success
