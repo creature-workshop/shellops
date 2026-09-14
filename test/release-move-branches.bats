@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # Covers `action release move-branches`: the arguments it checks and the walk
-# it hands to lib/promotion/move.sh, whose behaviour test/promotion.move.bats
+# it hands to lib/rungs/move.sh, whose behaviour test/rungs.move.bats
 # covers. The action is sourced; its case "$0" guard keeps main from running.
 # shellcheck disable=SC2317
 
@@ -11,7 +11,7 @@ setup() {
 
   WALKS="$BATS_TEST_TMPDIR/walks"
   : > "$WALKS"
-  promotion_move_rung_branches() { printf '%s\n' "$*" >> "$WALKS"; }
+  rungs_move_branches() { printf '%s\n' "$*" >> "$WALKS"; }
 }
 
 @test "move-branches: hands the site and version to the rung walk" {

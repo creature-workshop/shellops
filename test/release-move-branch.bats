@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # Covers `action release move-branch`: the arguments it checks and the move it
-# hands to lib/promotion/move.sh, whose behaviour test/promotion.move.bats
+# hands to lib/rungs/move.sh, whose behaviour test/rungs.move.bats
 # covers. The action is sourced; its case "$0" guard keeps main from running.
 # shellcheck disable=SC2317
 
@@ -11,7 +11,7 @@ setup() {
 
   MOVES="$BATS_TEST_TMPDIR/moves"
   : > "$MOVES"
-  promotion_move_branch() { printf '%s %s %s\n' "$1" "$2" "$3" >> "$MOVES"; }
+  rungs_move_branch() { printf '%s %s %s\n' "$1" "$2" "$3" >> "$MOVES"; }
 }
 
 @test "move-branch: hands the remote, branch and target to the promotion move" {

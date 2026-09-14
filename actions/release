@@ -2,7 +2,7 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 import \
-  "$SHELLOPS_DIR/lib/promotion/move.sh" \
+  "$SHELLOPS_DIR/lib/rungs/move.sh" \
   "$SHELLOPS_DIR/lib/releases/prepare.sh"
 
 USAGE="$(cat <<EOF
@@ -111,7 +111,7 @@ The move-branch arm: the arguments checked, then the branch moved.
 DOC
 run_move_branch() {
   parse_move_branch_args "$@"
-  promotion_move_branch "$@"
+  rungs_move_branch "$@"
 }
 
 : <<'DOC'
@@ -120,7 +120,7 @@ at the site.
 DOC
 run_move_branches() {
   parse_move_branches_args "$@"
-  promotion_move_rung_branches "$@"
+  rungs_move_branches "$@"
 }
 
 : <<'DOC'
