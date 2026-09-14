@@ -420,8 +420,6 @@
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/promotion.provenance.bats",
-              "test/promotion.move.bats",
               "test/promotion.api.bats"
             ]
           }
@@ -433,6 +431,16 @@
             "unit": [
               "test/releases.api.bats",
               "test/releases.prepare.bats"
+            ]
+          }
+        },
+        "rungs": {
+          "source": "lib/rungs",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/rungs.provenance.bats",
+              "test/rungs.move.bats"
             ]
           }
         },

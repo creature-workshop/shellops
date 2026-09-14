@@ -13,7 +13,7 @@ shellops's own ladder a site is a set of forges and a target is the branches
 there that move to the tag; on another it may be a datacenter and the
 platform that deploys it. The kind carries a target's value as the ladder
 wrote it and reads nothing into it; a consumer that moves branches reads a
-branch list (lib/promotion/move.sh). A repository names the ladder it climbs
+branch list (lib/rungs/move.sh). A repository names the ladder it climbs
 in its manifest, `promotion`, and climbs the default when it names none.
 
 A ladder is a plugin of kind promotion (lib/kinds/api.sh says how a kind
