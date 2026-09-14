@@ -761,6 +761,7 @@
           "test/git-auth.bats",
           "test/release-prepare.bats",
           "test/release-move-branch.bats",
+          "test/forge-publish-package.bats",
           "test/release-move-branches.bats",
           "test/triage.bats",
           "test/linear-sync-refs.bats",
