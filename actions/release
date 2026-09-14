@@ -2,8 +2,9 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 import \
-  "$SHELLOPS_DIR/lib/rungs/move.sh" \
-  "$SHELLOPS_DIR/lib/releases/prepare.sh"
+  "$SHELLOPS_DIR/lib/releases/prepare.sh" \
+  "$SHELLOPS_DIR/lib/releases/reach.sh" \
+  "$SHELLOPS_DIR/lib/targets/api.sh"
 
 USAGE="$(cat <<EOF
 Runs the release pipeline: the version record and its tag on the default
@@ -24,19 +25,20 @@ Subcommands:
   publish   Create the forge release for the tag recorded in the manifest.
   move-branch
             Force-move <branch> on <remote> to <target>, a commit this clone
-            holds, the way a rung's branch follows its tag (ADR 000020). The
-            branch is created when the remote has none. Before an existing
-            branch moves, the provenance rule has to vouch for every commit it
-            holds and the target does not (ADR 000021); one it cannot stops
-            the move, named with its SHA. A branch already at the target is
-            left alone.
+            holds, the way a rung's branch follows its tag (ADR 000020): a
+            forge-branch target reached through the target kind. The branch
+            is created when the remote has none. Before an existing branch
+            moves, the provenance rule has to vouch for every commit it holds
+            and the target does not (ADR 000021); one it cannot stops the
+            move, named with its SHA. A branch already at the target is left
+            alone.
   move-branches
-            Move every branch at <site> that the tag recording <version>
-            points to on the promotion ladder manifest.json names (ADR
-            000020); on the default ladder at internal, staging from beta,
+            Reach every target at <site> that the tag recording <version>
+            points to on the promotion ladder manifest.json declares (ADR
+            000020); on the default ladder at forge, staging from beta,
             preview from rc, released at stable, and nothing for a dev or
-            alpha tag. Each move is a move-branch on origin, so the
-            provenance check guards every one.
+            alpha tag. Each is a forge-branch on origin, so the provenance
+            check guards every move.
 
 Environment:
   RELEASE_BUMP           Bump type ("auto" by default; or major/minor/patch/...).
@@ -107,20 +109,22 @@ run_prepare() {
 }
 
 : <<'DOC'
-The move-branch arm: the arguments checked, then the branch moved.
+The move-branch arm: the arguments checked, then the branch reached as a
+forge-branch target.
 DOC
 run_move_branch() {
   parse_move_branch_args "$@"
-  rungs_move_branch "$@"
+  run_move_branch__target="$(@obj '.kind' forge-branch '.remote' "$1" '.branch' "$2")"
+  targets_reach "$run_move_branch__target" "$3"
 }
 
 : <<'DOC'
-The move-branches arm: the arguments checked, then the rung's branches moved
-at the site.
+The move-branches arm: the arguments checked, then the site reached for the
+version.
 DOC
 run_move_branches() {
   parse_move_branches_args "$@"
-  rungs_move_branches "$@"
+  release_reach "$@"
 }
 
 : <<'DOC'

@@ -228,7 +228,8 @@
               "test/git-worktree.bats",
               "test/git-worktree-lifecycle.bats",
               "test/git-commits.bats",
-              "test/git-branches.bats"
+              "test/git-branches.bats",
+              "test/git-provenance.bats"
             ]
           }
         },
@@ -430,17 +431,18 @@
           "tests": {
             "unit": [
               "test/releases.api.bats",
-              "test/releases.prepare.bats"
+              "test/releases.prepare.bats",
+              "test/releases.reach.bats"
             ]
           }
         },
-        "rungs": {
-          "source": "lib/rungs",
+        "targets": {
+          "source": "lib/targets",
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/rungs.provenance.bats",
-              "test/rungs.move.bats"
+              "test/targets.api.bats",
+              "test/targets.forge-branch.bats"
             ]
           }
         },

@@ -1,7 +1,8 @@
 #!/usr/bin/env bats
-# Covers `action release move-branch`: the arguments it checks and the move it
-# hands to lib/rungs/move.sh, whose behaviour test/rungs.move.bats
-# covers. The action is sourced; its case "$0" guard keeps main from running.
+# Covers `action release move-branch`: the arguments it checks and the
+# forge-branch target it hands to the target kind, whose behaviour
+# test/targets.forge-branch.bats covers. The action is sourced; its case "$0"
+# guard keeps main from running.
 # shellcheck disable=SC2317
 
 setup() {
@@ -11,13 +12,13 @@ setup() {
 
   MOVES="$BATS_TEST_TMPDIR/moves"
   : > "$MOVES"
-  rungs_move_branch() { printf '%s %s %s\n' "$1" "$2" "$3" >> "$MOVES"; }
+  targets_reach() { printf '%s %s %s %s\n' "$(@get "$1" '.kind')" "$(@get "$1" '.remote')" "$(@get "$1" '.branch')" "$2" >> "$MOVES"; }
 }
 
-@test "move-branch: hands the remote, branch and target to the promotion move" {
+@test "move-branch: hands a forge-branch target on the remote, and the commit, to the target kind" {
   run main move-branch origin released abc123
   assert_success
-  assert_equal "$(cat "$MOVES")" "origin released abc123"
+  assert_equal "$(cat "$MOVES")" "forge-branch origin released abc123"
 }
 
 @test "move-branch: fewer than three arguments is a usage error" {

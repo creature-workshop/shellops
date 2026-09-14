@@ -22,6 +22,23 @@ setup() {
   assert_output duplicate-file-doc
 }
 
+@test "kinds_answers: true for a role the plugin defines, false for one it leaves out, refused for a plugin not registered" {
+  @widget.demo-answers() {
+    @summary() { printf 'A demo.\n'; }
+  }
+
+  kinds_load widget demo-answers "summary run" "summary"
+
+  run kinds_answers widget demo-answers summary
+  assert_output true
+  run kinds_answers widget demo-answers run
+  assert_output false
+
+  run kinds_answers widget demo-missing run
+  assert_failure
+  assert_output --partial "Unknown widget: demo-missing"
+}
+
 @test "kinds_load: loads a plugin's contract, registers it once, and is quiet on a repeat" {
   @widget.demo-load() {
     @summary() { printf 'A demo.\n'; }
