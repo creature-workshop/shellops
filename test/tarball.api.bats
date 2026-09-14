@@ -491,3 +491,72 @@ setup() {
 
   rm -rf "$build_dir" "$source_dir"
 }
+
+@test "write_checksums: lists each file's sum against its base name and prints the path" {
+  local outdir
+  outdir="$(mktemp -d)"
+  mkdir -p "$outdir/a" "$outdir/b"
+  echo one > "$outdir/a/one.tar.gz"
+  echo two > "$outdir/b/two.tar.gz"
+
+  run tarball_write_checksums "$outdir" "$(@arr "$outdir/a/one.tar.gz" "$outdir/b/two.tar.gz")"
+  assert_success
+  assert_output "$outdir/SHA256SUMS"
+  assert_equal "$(cat "$outdir/SHA256SUMS")" "$(sha256sum "$outdir/a/one.tar.gz" | cut -d' ' -f1)  one.tar.gz
+$(sha256sum "$outdir/b/two.tar.gz" | cut -d' ' -f1)  two.tar.gz"
+
+  rm -rf "$outdir"
+}
+
+@test "write_checksums: leaves a SHA256SUMS already in the list out of its own listing" {
+  local outdir
+  outdir="$(mktemp -d)"
+  echo one > "$outdir/one.tar.gz"
+  echo stale > "$outdir/SHA256SUMS"
+
+  run tarball_write_checksums "$outdir" "$(@arr "$outdir/one.tar.gz" "$outdir/SHA256SUMS")"
+  assert_success
+  [ "$(wc -l < "$outdir/SHA256SUMS")" -eq 1 ]
+  grep -q '  one.tar.gz$' "$outdir/SHA256SUMS"
+
+  rm -rf "$outdir"
+}
+
+@test "with_checksums: appends the SHA256SUMS it wrote, and leaves an empty list empty" {
+  local outdir
+  outdir="$(mktemp -d)"
+  echo one > "$outdir/one.tar.gz"
+
+  run tarball_with_checksums "$outdir" "$(@arr "$outdir/one.tar.gz")"
+  assert_success
+  assert_equal "$(jq -c . <<< "$output")" "[\"$outdir/one.tar.gz\",\"$outdir/SHA256SUMS\"]"
+  [ -f "$outdir/SHA256SUMS" ]
+
+  run tarball_with_checksums "$outdir/none" "$(@arr)"
+  assert_success
+  assert_equal "$(jq -c . <<< "$output")" "[]"
+  [ ! -e "$outdir/none" ]
+
+  rm -rf "$outdir"
+}
+
+@test "artifacts_from: the file's paths as an array, an absent file as none, a missing path as a failure" {
+  local outdir
+  outdir="$(mktemp -d)"
+  echo one > "$outdir/one.tar.gz"
+  tarball_save_artifacts "$outdir" "$outdir/one.tar.gz" > /dev/null
+
+  run tarball_artifacts_from "$outdir/artifacts.json"
+  assert_success
+  assert_equal "$(jq -c . <<< "$output")" "[\"$outdir/one.tar.gz\"]"
+
+  run tarball_artifacts_from "$outdir/absent.json"
+  assert_success
+  assert_equal "$(jq -c . <<< "$output")" "[]"
+
+  echo "[\"$outdir/gone.tar.gz\"]" > "$outdir/artifacts.json"
+  run tarball_artifacts_from "$outdir/artifacts.json"
+  assert_failure
+
+  rm -rf "$outdir"
+}

@@ -38,6 +38,7 @@ import \
   "$SHELLOPS_DIR/lib/github/api.sh" \
   "$SHELLOPS_DIR/lib/markdown/api.sh" \
   "$SHELLOPS_DIR/lib/releases/api.sh" \
+  "$SHELLOPS_DIR/lib/releases/prepare.sh" \
   "$SHELLOPS_DIR/lib/tarball/api.sh" \
   "$SHELLOPS_DIR/lib/time/api.sh"
 
@@ -45,12 +46,7 @@ main() {
   parse_args "$@"
   require_token
 
-  __main__latest="$(manifest_get latest)"
-  __main__tag="$(tag_for_version "$__main__latest")"
-  if [ -z "$__main__tag" ]; then
-    error "no tag records manifest.json's latest version ($__main__latest); tried $__main__latest and v$__main__latest"
-    exit 1
-  fi
+  __main__tag="$(release_recorded_tag)" || exit 1
   __main__version="$(parse_version "$__main__tag")"
 
   __main__pre_type="$(@get "$__main__version" '.pre_type' '')"
@@ -310,25 +306,7 @@ __upload_one_gitlab_artifact() {
 }
 
 generate_checksums() {
-  __generate_checksums__artifacts="$(@filter "$ARG_ARTIFACTS" '(sub(".*/"; "")) != "SHA256SUMS"')"
-
-  if [ "$(@len "$__generate_checksums__artifacts")" -gt 0 ]; then
-    __generate_checksums__list="$(@join "$__generate_checksums__artifacts" "
-")"
-
-    # Rebuild the sha256sum argv from the newline-joined list via an
-    # IFS-newline split (handles paths with spaces; IFS is restored after).
-    set -f
-    IFS="
-"
-    # shellcheck disable=SC2086
-    set -- $__generate_checksums__list
-    unset IFS
-    set +f
-
-    sha256sum "$@" | sed 's|  .*/|  |' > SHA256SUMS
-    ARG_ARTIFACTS="$(@push "$ARG_ARTIFACTS" "$(@wrap "SHA256SUMS")")"
-  fi
+  ARG_ARTIFACTS="$(tarball_with_checksums . "$ARG_ARTIFACTS")"
 }
 
 print_dry_run() {

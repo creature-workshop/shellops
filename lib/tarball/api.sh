@@ -92,6 +92,69 @@ tarball_load_artifacts() {
 }
 
 : <<'DOC'
+Prints the paths the artifacts file $1 names as a struct array, and an empty
+array when there is no such file: a build with nothing to ship writes none.
+A file naming a missing path fails.
+
+  tarball_artifacts_from ./dist/artifacts.json  ->  ["./dist/a.tar.gz"]
+  tarball_artifacts_from ./dist/absent.json     ->  []
+DOC
+tarball_artifacts_from() {
+  if [ ! -f "$1" ]; then
+    @arr
+    return 0
+  fi
+
+  __tarball_artifacts_from__paths="$(tarball_load_artifacts "$1")" || return 1
+  @split "$__tarball_artifacts_from__paths"
+}
+
+: <<'DOC'
+Writes <outdir>/SHA256SUMS for the files the struct array $2 names, one line
+per file in sha256sum's own form against the file's base name, so a reader
+checks a download where it landed, and prints the path written. A SHA256SUMS
+already in the array is left out of its own listing.
+
+  tarball_write_checksums ./dist '["./dist/a.tar.gz"]'  ->  ./dist/SHA256SUMS
+DOC
+tarball_write_checksums() {
+  __tarball_write_checksums__path="$1/SHA256SUMS"
+  __tarball_write_checksums__files="$(@filter "$2" '(sub(".*/"; "")) != "SHA256SUMS"')"
+
+  mkdir -p "$1"
+  @foreach __tarball__checksum_line "$__tarball_write_checksums__files" > "$__tarball_write_checksums__path"
+  printf '%s\n' "$__tarball_write_checksums__path"
+}
+
+: <<'DOC'
+@foreach callback: prints the checksum line for the wrapped path $1, the sum
+against the base name.
+DOC
+__tarball__checksum_line() {
+  __tarball__checksum_line__file="$(@unwrap "$1")"
+  __tarball__checksum_line__sum="$(sha256sum "$__tarball__checksum_line__file")"
+  __tarball__checksum_line__sum="${__tarball__checksum_line__sum%% *}"
+
+  printf '%s  %s\n' "$__tarball__checksum_line__sum" "${__tarball__checksum_line__file##*/}"
+}
+
+: <<'DOC'
+Prints the struct array $2 with the SHA256SUMS written for it in $1 appended;
+an empty array stays empty, since there is nothing to sum.
+
+  tarball_with_checksums ./dist '["./dist/a.tar.gz"]'  ->  ["./dist/a.tar.gz","./dist/SHA256SUMS"]
+DOC
+tarball_with_checksums() {
+  if [ "$(@len "$2")" -eq 0 ]; then
+    printf '%s\n' "$2"
+    return 0
+  fi
+
+  __tarball_with_checksums__sums="$(tarball_write_checksums "$1" "$2")"
+  @push "$2" "$(@wrap "$__tarball_with_checksums__sums")"
+}
+
+: <<'DOC'
 Returns the canonical artifact filename for a release tarball.
 
   tarball_artifact_name "insights" "1.2.0" "x86_64-apple-darwin"
