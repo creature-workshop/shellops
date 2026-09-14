@@ -48,7 +48,7 @@ DOC
 __cargo_ecosystem__manifests() {
   __cargo_ecosystem__manifests__path="$(manifest_get cargo_path)"
   if @is_true "$(manifest_get cargo_workspace)"; then
-    rust_prepare_cargo
+    rustup_prepare_cargo
     cargo_workspace_sync_manifests "$__cargo_ecosystem__manifests__path"
     return
   fi

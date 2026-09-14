@@ -80,7 +80,7 @@ main() {
     fi
   fi
 
-  rust_prepare_cargo
+  rustup_prepare_cargo
   write_package_version
   refresh_lockfile
 

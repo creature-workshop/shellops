@@ -4,7 +4,7 @@
 source "$SHELLOPS_DIR/plugins/tools/common.sh"
 import "$SHELLOPS_DIR/lib/rust/api.sh"
 
-rust_source_cargo_env
+rustup_source_cargo_env
 
 # `.override` comes from `ops install rustup@<toolchain>` (e.g. fuzz -> nightly);
 # otherwise the ops.lock default applies.
@@ -19,9 +19,9 @@ so every action and CI step sees the toolchain without per-step PATH patching.
 DOC
 # Component names are single tokens, so the word split is intended.
 # shellcheck disable=SC2086
-__rust__ensure_rustup "$__rustup_installer__toolchain" $__rustup_installer__components
+__rustup__ensure "$__rustup_installer__toolchain" $__rustup_installer__components
 rustup default "$__rustup_installer__toolchain"
-__rust__ensure_path
+__rustup__ensure_path
 
 shell_rc_offer_line \
   "Rust's cargo environment" \

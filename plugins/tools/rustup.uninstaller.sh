@@ -2,4 +2,4 @@
 
 import "$SHELLOPS_DIR/lib/rust/api.sh"
 
-rust_uninstall_rustup
+rustup_uninstall
