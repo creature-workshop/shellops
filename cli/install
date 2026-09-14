@@ -4,15 +4,21 @@ set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 import \
   "$SHELLOPS_DIR/lib/system_packages/api.sh" \
-  "$SHELLOPS_DIR/lib/shell_rc/api.sh"
+  "$SHELLOPS_DIR/lib/shell_rc/api.sh" \
+  "$SHELLOPS_DIR/lib/toolchain/api.sh"
 
 __tools_api__lockfile="$PROJ/ops.lock"
 
-# One newline, for @join-ing key arrays into the line-per-key form the
-# while-read loops below consume.
+# One newline, for @join-ing a tool array into the line-per-tool form the
+# check loop below consumes.
 __tools_api__NL="
 "
 __tools_api__scripts_dir="${TOOLS_SCRIPTS_DIR:-$PROJ/shell/scripts}"
+
+# The check table's column widths, shared by its header and its lines.
+__tools_api__COL_STATUS=10
+__tools_api__COL_TOOL=22
+__tools_api__COL_VERSION=14
 
 __tools_api__FLAG_CHECK="$(@false)"
 __tools_api__FLAG_FORCE="$(@false)"
@@ -106,6 +112,8 @@ __register_channel__record_probe() {
 }
 
 main() {
+  __tools_api__bootstrap_jq "$@" || return 1
+
   resolver="$(@obj \
     '.registry' "$(@obj)" \
     '.order'    "$(@arr)" \
@@ -118,7 +126,8 @@ main() {
   __tools_api__inject_channel_dependencies
   __tools_api__register_script_paths
 
-  __main__order=$(__tools_api__resolve_order "$(@get "$resolver" '.registry')")
+  __main__registry=$(@get "$resolver" '.registry')
+  __main__order=$(__tools_api__resolve_order "$__main__registry")
   resolver=$(@set "$resolver" '.order' "$__main__order")
 
   __tools_api__parse_args "$@"
@@ -147,6 +156,59 @@ main() {
 
   tools_install "$__main__targets"
   log; log "Done."
+}
+
+: <<'DOC'
+Installs jq through the host's package manager and starts this run over on
+the jq backend when the structs library loaded without one. The toolchain
+reads a lock in one jq, so jq is the one tool that has to exist before any
+lock is read; its version is the one the locks pin under the system channel,
+the project's winning. The backend is chosen once at load, so the run
+restarts rather than switches. A restart that still finds no jq fails
+rather than restarting again.
+DOC
+__tools_api__bootstrap_jq() {
+  if [ "$__structs__BACKEND" != "awk" ]; then
+    return 0
+  fi
+
+  if [ "${SHELLOPS_INSTALL_BOOTSTRAPPED:-}" = 1 ]; then
+    error "jq is still missing after installing it; the toolchain cannot be read without it."
+    return 1
+  fi
+
+  log "jq is not installed; installing it first, then starting over."
+  system_packages_install jq "$(__tools_api__pinned_jq_version)" || return 1
+  __tools_api__start_over "$@"
+}
+
+: <<'DOC'
+Replaces this run with a fresh one on the same arguments, marked as a
+restart, so the structs library chooses its backend again.
+DOC
+__tools_api__start_over() {
+  export SHELLOPS_INSTALL_BOOTSTRAPPED=1
+  exec "$0" "$@"
+}
+
+: <<'DOC'
+Prints the jq version the locks pin under the system channel, the project's
+lock winning, or nothing when neither pins one. Read with a data-argument
+verb, since this runs before jq exists.
+DOC
+__tools_api__pinned_jq_version() {
+  __tools_api__pinned_jq_version__version=""
+
+  for __tools_api__pinned_jq_version__lock in "$SHELLOPS_DIR/ops.lock" "$__tools_api__lockfile"; do
+    if [ -f "$__tools_api__pinned_jq_version__lock" ]; then
+      __tools_api__pinned_jq_version__pinned="$(@get "$(cat "$__tools_api__pinned_jq_version__lock")" '.system.jq.version' '')"
+      if @defined "$__tools_api__pinned_jq_version__pinned"; then
+        __tools_api__pinned_jq_version__version="$__tools_api__pinned_jq_version__pinned"
+      fi
+    fi
+  done
+
+  printf '%s\n' "$__tools_api__pinned_jq_version__version"
 }
 
 tools_install() {
@@ -181,23 +243,36 @@ __tools_api__install_tool() {
   __tools_api__run_postinstall "$1"
 }
 
+: <<'DOC'
+Runs the postinstall script the tool's entry names, relative to the
+directory its lock was read from. A tool whose entry names none runs
+nothing; one naming a script that is not there fails.
+
+args:
+  $1  The tool, wrapped
+DOC
 __tools_api__run_postinstall() {
   __tools_api__run_postinstall__tool=$(@unwrap "$1")
   @defined "$__tools_api__run_postinstall__tool" || return 0
 
   __tools_api__run_postinstall__requirements=$(@get "$resolver" ".registry.\"$__tools_api__run_postinstall__tool\"")
-  __tools_api__run_postinstall__postinstall=$(@get "$__tools_api__run_postinstall__requirements" '.postinstall' '')
-  @defined "$__tools_api__run_postinstall__postinstall" || return 0
+  @let "$__tools_api__run_postinstall__requirements" __tools_api__run_postinstall__ postinstall origin_dir
 
-  __tools_api__run_postinstall__origin_dir=$(@get "$__tools_api__run_postinstall__requirements" '.origin_dir' '')
-  __tools_api__run_postinstall__script_path="${__tools_api__run_postinstall__origin_dir}/${__tools_api__run_postinstall__postinstall}"
+  __tools_api__run_postinstall__script=""
+  if @defined "$__tools_api__run_postinstall__postinstall"; then
+    __tools_api__run_postinstall__script="${__tools_api__run_postinstall__origin_dir}/${__tools_api__run_postinstall__postinstall}"
+  fi
 
-  if [ ! -f "$__tools_api__run_postinstall__script_path" ]; then
-    error "postinstall script not found: $__tools_api__run_postinstall__script_path"
+  @unlet __tools_api__run_postinstall__ postinstall origin_dir
+
+  [ -n "$__tools_api__run_postinstall__script" ] || return 0
+
+  if [ ! -f "$__tools_api__run_postinstall__script" ]; then
+    error "postinstall script not found: $__tools_api__run_postinstall__script"
     return 1
   fi
 
-  . "$__tools_api__run_postinstall__script_path"
+  . "$__tools_api__run_postinstall__script"
 }
 
 __tools_api__uninstall_tool() {
@@ -280,23 +355,36 @@ __tools_api__skip_not_installed() {
 }
 
 : <<'DOC'
-Prints true when a tool is installed, as its channel judges it. A channel
-registered with --probe answers for its own tools -- system asks the host's
-package manager, npm reads the version under the tool's home -- and a tool
-of any other channel is installed when a command of its name is on PATH.
+Prints true when a tool is installed, as its channel judges it.
 
   __tools_api__tool_installed jq  ->  true
 DOC
 __tools_api__tool_installed() {
-  __tools_api__tool_installed__requirements=$(@get "$resolver" ".registry.\"$1\"")
-  __tools_api__tool_installed__channel=$(@get "$__tools_api__tool_installed__requirements" '.channel')
-  __tools_api__tool_installed__probe=$(@get "$resolver" ".channels.\"$__tools_api__tool_installed__channel\".probe_fn" '')
+  __tools_api__tool_installed__row=$(toolchain_row "$resolver" "$1")
+  __tools_api__row_installed "$__tools_api__tool_installed__row"
+}
 
-  if @defined "$__tools_api__tool_installed__probe"; then
-    "$__tools_api__tool_installed__probe" "$1" "$__tools_api__tool_installed__requirements"
+: <<'DOC'
+Prints true when the tool of <row> is installed, as its channel judges it.
+A channel registered with --probe answers for its own tools -- system asks
+the host's package manager, npm reads the version under the tool's home --
+and a tool of any other channel is installed when a command of its name is
+on PATH.
+
+  __tools_api__row_installed "$(toolchain_row "$resolver" jq)"  ->  true
+DOC
+__tools_api__row_installed() {
+  @let "$1" __tools_api__row_installed__ tool entry probe_fn
+
+  if @defined "$__tools_api__row_installed__probe_fn"; then
+    "$__tools_api__row_installed__probe_fn" \
+      "$__tools_api__row_installed__tool" \
+      "$__tools_api__row_installed__entry"
   else
-    @succeeds __tools_api__on_path "$1"
+    @succeeds __tools_api__on_path "$__tools_api__row_installed__tool"
   fi
+
+  @unlet __tools_api__row_installed__ tool entry probe_fn
 }
 
 : <<'DOC'
@@ -308,35 +396,51 @@ __tools_api__on_path() {
 
 tools_check() {
   __tools_check__targets="$1"
-  __tools_check__col_status=10
-  __tools_check__col_tool=22
-  __tools_check__col_version=14
 
   if [ "$(@len "$__tools_check__targets")" -eq 0 ]; then
     __tools_check__targets=$(@get "$resolver" '.order')
   fi
 
-  printf "%-${__tools_check__col_status}s %-${__tools_check__col_tool}s %-${__tools_check__col_version}s %s\n" \
+  printf "%-${__tools_api__COL_STATUS}s %-${__tools_api__COL_TOOL}s %-${__tools_api__COL_VERSION}s %s\n" \
     "Status" "Tool" "Version" "Channel" >&2
   printf '%s\n' "$(printf '%*s' 60 '' | tr ' ' '-')" >&2
 
   while IFS= read -r __tools_check__tool; do
     [ -z "$__tools_check__tool" ] && continue
-
-    __tools_check__channel=$(@get "$resolver" ".registry.\"$__tools_check__tool\".channel")
-    __tools_check__version=$(@get "$resolver" ".registry.\"$__tools_check__tool\".version")
-
-    if @is_true "$(__tools_api__tool_installed "$__tools_check__tool")"; then
-      __tools_check__marker="  ✓"
-    else
-      __tools_check__marker="  ✗"
-    fi
-
-    printf "%-${__tools_check__col_status}s %-${__tools_check__col_tool}s %-${__tools_check__col_version}s %s\n" \
-      "$__tools_check__marker" "$__tools_check__tool" "$__tools_check__version" "$__tools_check__channel" >&2
+    __tools_api__check_line "$__tools_check__tool"
   done <<EOF
 $(@join "$__tools_check__targets" "$__tools_api__NL")
 EOF
+}
+
+: <<'DOC'
+Prints the check table's line for <tool>: whether its channel finds it
+installed, its name, the version the lock pins for it and the channel that
+installs it. The line goes to stderr, where the table it belongs to does.
+DOC
+__tools_api__check_line() {
+  __tools_api__check_line__row=$(toolchain_row "$resolver" "$1")
+  @let "$__tools_api__check_line__row" __tools_api__check_line__ channel version
+
+  printf "%-${__tools_api__COL_STATUS}s %-${__tools_api__COL_TOOL}s %-${__tools_api__COL_VERSION}s %s\n" \
+    "$(__tools_api__check_marker "$__tools_api__check_line__row")" \
+    "$1" \
+    "$__tools_api__check_line__version" \
+    "$__tools_api__check_line__channel" >&2
+
+  @unlet __tools_api__check_line__ channel version
+}
+
+: <<'DOC'
+The check table's mark for the tool of <row>: a tick when its channel finds
+it installed, a cross when it does not.
+DOC
+__tools_api__check_marker() {
+  if @is_true "$(__tools_api__row_installed "$1")"; then
+    printf '%s\n' "  ✓"
+  else
+    printf '%s\n' "  ✗"
+  fi
 }
 
 __tools_api__parse_args() {
@@ -479,12 +583,12 @@ __tools_api__parse_manifest() {
   __tools_api__parse_manifest__found="$(@false)"
 
   if [ "$SHELLOPS_DIR" != "$PROJ" ] && [ -f "$__tools_api__parse_manifest__shellops_lockfile" ]; then
-    __tools_api__parse_lockfile "$__tools_api__parse_manifest__shellops_lockfile"
+    __tools_api__layer_lockfile "$__tools_api__parse_manifest__shellops_lockfile"
     __tools_api__parse_manifest__found="$(@true)"
   fi
 
   if [ -f "$__tools_api__lockfile" ]; then
-    __tools_api__parse_lockfile "$__tools_api__lockfile"
+    __tools_api__layer_lockfile "$__tools_api__lockfile"
     __tools_api__parse_manifest__found="$(@true)"
   fi
 
@@ -494,164 +598,113 @@ __tools_api__parse_manifest() {
   fi
 }
 
-__tools_api__parse_lockfile() {
-  __tools_api__parse_lockfile__lockfile=$(cat "$1")
-  __tools_api__parse_lockfile__origin_dir="$(cd "$(dirname "$1")" && pwd)"
+: <<'DOC'
+Layers the ops.lock at <path> onto the registry: every channel and every
+tool it names is read in one call, and its tools win the ones the registry
+already holds. An empty lock contributes nothing and is warned about.
+DOC
+__tools_api__layer_lockfile() {
+  __tools_api__layer_lockfile__lock=$(cat "$1")
 
-  if ! @defined "$__tools_api__parse_lockfile__lockfile"; then
+  if ! @defined "$__tools_api__layer_lockfile__lock"; then
     warn "Empty lockfile: $1"
     return 0
   fi
 
-  # The heredoc keeps the loop in the current shell so the resolver
-  # mutations survive (a pipeline would run it in a subshell).
-  while IFS= read -r __tools_api__parse_lockfile__channel; do
-    [ -z "$__tools_api__parse_lockfile__channel" ] && continue
-    __tools_api__parse_channel "$__tools_api__parse_lockfile__lockfile" "$__tools_api__parse_lockfile__channel" "$__tools_api__parse_lockfile__origin_dir"
-  done <<EOF
-$(@join "$(@keys "$__tools_api__parse_lockfile__lockfile")" "$__tools_api__NL")
-EOF
-}
+  __tools_api__layer_lockfile__dir=$(dirname "$1")
+  __tools_api__layer_lockfile__origin_dir=$(cd "$__tools_api__layer_lockfile__dir" && pwd)
 
-__tools_api__parse_channel() {
-  __tools_api__parse_channel__channel_json=$(@get "$1" ".\"$2\"")
-
-  while IFS= read -r __tools_api__parse_channel__tool; do
-    [ -z "$__tools_api__parse_channel__tool" ] && continue
-
-    __tools_api__parse_channel__tool_json=$(@get "$__tools_api__parse_channel__channel_json" ".\"$__tools_api__parse_channel__tool\"")
-    __tools_api__parse_channel__tool_json=$(@set "$__tools_api__parse_channel__tool_json" '.channel' "$2")
-    __tools_api__parse_channel__tool_json=$(@set "$__tools_api__parse_channel__tool_json" '.origin_dir' "$3")
-    resolver=$(@set "$resolver" ".registry.\"$__tools_api__parse_channel__tool\"" "$__tools_api__parse_channel__tool_json")
-  done <<EOF
-$(@join "$(@keys "$__tools_api__parse_channel__channel_json")" "$__tools_api__NL")
-EOF
-}
-
-__tools_api__register_script_paths() {
-  __tools_api__installers="$(@obj)"
-  __tools_api__uninstallers="$(@obj)"
-  __tools_api__register_script_paths__shellops_scripts_dir="$SHELLOPS_DIR/plugins/tools"
-
-  if [ -d "$__tools_api__register_script_paths__shellops_scripts_dir" ]; then
-    __tools_api__scan_scripts "$__tools_api__register_script_paths__shellops_scripts_dir"
-  fi
-
-  if [ -d "$__tools_api__scripts_dir" ] && [ "$__tools_api__scripts_dir" != "$__tools_api__register_script_paths__shellops_scripts_dir" ]; then
-    __tools_api__scan_scripts "$__tools_api__scripts_dir"
-  fi
-
-  __tools_api__validate_script_channel || return 1
-  __tools_api__merge_script_paths "$__tools_api__installers" "installer_path"
-  __tools_api__merge_script_paths "$__tools_api__uninstallers" "uninstaller_path"
+  resolver=$(toolchain_with_lock \
+    "$resolver" \
+    "$__tools_api__layer_lockfile__lock" \
+    "$__tools_api__layer_lockfile__origin_dir"
+  )
 }
 
 : <<'DOC'
-Records every *.installer.sh and *.uninstaller.sh beneath the directory $1
-against the tool name its filename carries. The scan adds to what earlier scans
-found rather than answering, so __tools_api__register_script_paths calls it once
-per tree and reads the collected paths when the last tree is done.
+Records on every tool the installer and uninstaller script it runs, taken
+from shellops' own plugins/tools and then from the project's scripts
+directory, the project's winning. Fails, naming each one, when a tool of
+the script channel has no scripts or a script has no counterpart; the
+registry is left untouched then.
 DOC
-__tools_api__scan_scripts() {
-  while IFS= read -r __tools_api__scan_scripts__file; do
-    [ -n "$__tools_api__scan_scripts__file" ] || continue
-    __tools_api__scan_scripts__tool_name="$(basename "$__tools_api__scan_scripts__file" .installer.sh)"
-    __tools_api__installers=$(@set "$__tools_api__installers" ".\"$__tools_api__scan_scripts__tool_name\"" "$__tools_api__scan_scripts__file")
-  done <<EOF
-$(find "$1" -name '*.installer.sh' -print 2>/dev/null)
-EOF
+__tools_api__register_script_paths() {
+  __tools_api__register_script_paths__installers=$(__tools_api__script_files '*.installer.sh')
+  __tools_api__register_script_paths__uninstallers=$(__tools_api__script_files '*.uninstaller.sh')
 
-  while IFS= read -r __tools_api__scan_scripts__file; do
-    [ -n "$__tools_api__scan_scripts__file" ] || continue
-    __tools_api__scan_scripts__tool_name="$(basename "$__tools_api__scan_scripts__file" .uninstaller.sh)"
-    __tools_api__uninstallers=$(@set "$__tools_api__uninstallers" ".\"$__tools_api__scan_scripts__tool_name\"" "$__tools_api__scan_scripts__file")
-  done <<EOF
-$(find "$1" -name '*.uninstaller.sh' -print 2>/dev/null)
-EOF
+  __tools_api__register_script_paths__answer=$(toolchain_with_scripts \
+    "$resolver" \
+    "$__tools_api__register_script_paths__installers" \
+    "$__tools_api__register_script_paths__uninstallers" \
+    "$__tools_api__scripts_dir"
+  )
+
+  @let "$__tools_api__register_script_paths__answer" __tools_api__register_script_paths__ resolver errors
+
+  __tools_api__register_script_paths__status=0
+  if @empty "$__tools_api__register_script_paths__errors"; then
+    resolver="$__tools_api__register_script_paths__resolver"
+  else
+    @foreach __tools_api__report_script_error "$__tools_api__register_script_paths__errors"
+    __tools_api__register_script_paths__status=1
+  fi
+
+  @unlet __tools_api__register_script_paths__ resolver errors
+  return "$__tools_api__register_script_paths__status"
 }
 
-__tools_api__validate_script_channel() {
-  __tools_api__errors=0
+: <<'DOC'
+The paths of every script matching <glob>, from shellops' own plugins/tools
+and then from the project's scripts directory, one per line. The project's
+come last, which is what makes them win.
+DOC
+__tools_api__script_files() {
+  __tools_api__script_files__shellops_dir="$SHELLOPS_DIR/plugins/tools"
 
-  __tools_api__check_registry_has_scripts
-  __tools_api__check_script_pairs "$__tools_api__installers" "$__tools_api__uninstallers" "installer.sh" "uninstaller.sh"
-  __tools_api__check_script_pairs "$__tools_api__uninstallers" "$__tools_api__installers" "uninstaller.sh" "installer.sh"
+  if [ -d "$__tools_api__script_files__shellops_dir" ]; then
+    find "$__tools_api__script_files__shellops_dir" -name "$1" -print 2>/dev/null
+  fi
 
-  [ "$__tools_api__errors" -gt 0 ] && return 1
-  return 0
+  if [ -d "$__tools_api__scripts_dir" ] && [ "$__tools_api__scripts_dir" != "$__tools_api__script_files__shellops_dir" ]; then
+    find "$__tools_api__scripts_dir" -name "$1" -print 2>/dev/null
+  fi
 }
 
-# Increments the __tools_api__errors global per violation.
-__tools_api__check_registry_has_scripts() {
-  while IFS= read -r __tools_api__check_registry_has_scripts__tool; do
-    [ -z "$__tools_api__check_registry_has_scripts__tool" ] && continue
-
-    __tools_api__check_registry_has_scripts__channel=$(@get "$resolver" ".registry.\"$__tools_api__check_registry_has_scripts__tool\".channel")
-    case "$__tools_api__check_registry_has_scripts__channel" in
-      script|local) ;;
-      *) continue ;;
-    esac
-
-    if ! @defined "$(@get "$__tools_api__installers" ".\"$__tools_api__check_registry_has_scripts__tool\"")"; then
-      error "script tool '$__tools_api__check_registry_has_scripts__tool' is missing a .installer.sh in $__tools_api__scripts_dir"
-      __tools_api__errors=$((__tools_api__errors + 1))
-    fi
-
-    if ! @defined "$(@get "$__tools_api__uninstallers" ".\"$__tools_api__check_registry_has_scripts__tool\"")"; then
-      error "script tool '$__tools_api__check_registry_has_scripts__tool' is missing a .uninstaller.sh in $__tools_api__scripts_dir"
-      __tools_api__errors=$((__tools_api__errors + 1))
-    fi
-  done <<EOF
-$(@join "$(@keys "$(@get "$resolver" '.registry')")" "$__tools_api__NL")
-EOF
+: <<'DOC'
+@foreach callback: reports one script complaint, wrapped.
+DOC
+__tools_api__report_script_error() {
+  error "$(@unwrap "$1")"
 }
 
-# Increments the __tools_api__errors global per violation.
-__tools_api__check_script_pairs() {
-  __tools_api__check_script_pairs__present="$1"
-  __tools_api__check_script_pairs__counterpart="$2"
-  __tools_api__check_script_pairs__present_suffix="$3"
-  __tools_api__check_script_pairs__counterpart_suffix="$4"
-
-  while IFS= read -r __tools_api__check_script_pairs__tool; do
-    [ -z "$__tools_api__check_script_pairs__tool" ] && continue
-
-    if ! @defined "$(@get "$__tools_api__check_script_pairs__counterpart" ".\"$__tools_api__check_script_pairs__tool\"")"; then
-      error "Found ${__tools_api__check_script_pairs__tool}.${__tools_api__check_script_pairs__present_suffix} but no matching ${__tools_api__check_script_pairs__tool}.${__tools_api__check_script_pairs__counterpart_suffix}"
-      __tools_api__errors=$((__tools_api__errors + 1))
-    fi
-  done <<EOF
-$(@join "$(@keys "$__tools_api__check_script_pairs__present")" "$__tools_api__NL")
-EOF
-}
-
-__tools_api__merge_script_paths() {
-  __tools_api__merge_script_paths__scripts="$1"
-  __tools_api__merge_script_paths__field="$2"
-
-  while IFS= read -r __tools_api__merge_script_paths__tool; do
-    if [ -n "$__tools_api__merge_script_paths__tool" ] && @defined "$(@get "$resolver" ".registry.\"$__tools_api__merge_script_paths__tool\"")"; then
-      __tools_api__merge_script_paths__path=$(@get "$__tools_api__merge_script_paths__scripts" ".\"$__tools_api__merge_script_paths__tool\"")
-      resolver=$(@set "$resolver" ".registry.\"$__tools_api__merge_script_paths__tool\".$__tools_api__merge_script_paths__field" "$__tools_api__merge_script_paths__path")
-    fi
-  done <<EOF
-$(@join "$(@keys "$__tools_api__merge_script_paths__scripts")" "$__tools_api__NL")
-EOF
-}
-
+: <<'DOC'
+Records on every tool whose channel needs another tool that it needs it,
+registering the needed tool from the channel's default when no lock named
+it. The channels are asked once what they oblige rather than tool by tool.
+DOC
 __tools_api__inject_channel_dependencies() {
-  while IFS= read -r __tools_api__inject_channel_dependencies__tool; do
-    [ -z "$__tools_api__inject_channel_dependencies__tool" ] && continue
+  __tools_api__inject_channel_dependencies__pairs=$(toolchain_channel_needs "$resolver")
+  @foreach __tools_api__inject_channel_dependency "$__tools_api__inject_channel_dependencies__pairs"
+}
 
-    __tools_api__inject_channel_dependencies__channel=$(@get "$resolver" ".registry.\"$__tools_api__inject_channel_dependencies__tool\".channel")
-    __tools_api__inject_channel_dependencies__dependency_tool=$(@get "$resolver" ".channels.\"$__tools_api__inject_channel_dependencies__channel\".dependency" '')
-    @defined "$__tools_api__inject_channel_dependencies__dependency_tool" || continue
+: <<'DOC'
+@foreach callback: registers the dependency <pair> names when nothing has,
+and records that its tool needs it.
 
-    __tools_api__ensure_channel_dependency "$__tools_api__inject_channel_dependencies__dependency_tool"
-    __tools_api__append_need "$__tools_api__inject_channel_dependencies__tool" "$__tools_api__inject_channel_dependencies__dependency_tool"
-  done <<EOF
-$(@join "$(@keys "$(@get "$resolver" '.registry')")" "$__tools_api__NL")
-EOF
+args:
+  $1  A {tool, dependency} pair
+DOC
+__tools_api__inject_channel_dependency() {
+  @let "$1" __tools_api__inject_channel_dependency__ tool dependency
+
+  __tools_api__ensure_channel_dependency "$__tools_api__inject_channel_dependency__dependency"
+  __tools_api__append_need \
+    "$__tools_api__inject_channel_dependency__tool" \
+    "$__tools_api__inject_channel_dependency__dependency"
+  __tools_api__inject_channel_dependency__status=$?
+
+  @unlet __tools_api__inject_channel_dependency__ tool dependency
+  return "$__tools_api__inject_channel_dependency__status"
 }
 
 __tools_api__ensure_channel_dependency() {
@@ -688,77 +741,35 @@ __tools_api__channel_depends_on() {
   [ "$(@scalar "$1" '.dependency')" = "$2" ]
 }
 
+: <<'DOC'
+Records that <tool> needs <need>, leaving the registry as it is when the
+need is already there.
+DOC
 __tools_api__append_need() {
-  __tools_api__append_need__meta=$(@get "$resolver" ".registry.\"$1\"")
-  __tools_api__append_need__needs=$(@get "$__tools_api__append_need__meta" '.needs' "$(@arr)")
-
-  __tools_api__needs_contains "$__tools_api__append_need__needs" "$2" && return 0
-
-  if ! @defined "$(@get "$__tools_api__append_need__meta" '.needs')"; then
-    __tools_api__append_need__meta=$(@set "$__tools_api__append_need__meta" '.needs' "$(@arr)")
-  fi
-
-  __tools_api__append_need__meta=$(@push "$__tools_api__append_need__meta" '.needs' "$(@wrap "$2")")
-  resolver=$(@set "$resolver" ".registry.\"$1\"" "$__tools_api__append_need__meta")
+  resolver=$(toolchain_with_need "$resolver" "$1" "$2")
 }
 
-__tools_api__needs_contains() {
-  __tools_api__needs_contains__needle=$(@push "$(@arr)" "$(@wrap "$2")")
-  [ "$(@len "$(@intersect "$1" "$__tools_api__needs_contains__needle")")" -gt 0 ]
-}
+: <<'DOC'
+Prints the tools of <registry> in the order they install in: every tool
+after the tools it needs. Fails, naming the tool it involves, on a circular
+dependency or a need nothing registered.
 
+  __tools_api__resolve_order '{"a":{"needs":["b"]},"b":{}}'  ->  ["b","a"]
+DOC
 __tools_api__resolve_order() {
-  # Topological-sort state lives in globals shared with
-  # __tools_api__topo_visit (POSIX sh has no namerefs).
-  __tools_api__topo_registry="$1"
-  __tools_api__topo_visited="$(@obj)"
-  __tools_api__topo_in_stack="$(@obj)"
-  __tools_api__topo_order="$(@arr)"
+  __tools_api__resolve_order__answer=$(toolchain_order "$1")
+  @let "$__tools_api__resolve_order__answer" __tools_api__resolve_order__ error order
 
-  while IFS= read -r __tools_api__resolve_order__tool; do
-    if [ -n "$__tools_api__resolve_order__tool" ] && ! @defined "$(@get "$__tools_api__topo_visited" ".\"$__tools_api__resolve_order__tool\"")"; then
-      __tools_api__topo_visit "$__tools_api__resolve_order__tool" || return 1
-    fi
-  done <<EOF
-$(@join "$(@keys "$__tools_api__topo_registry")" "$__tools_api__NL")
-EOF
-
-  echo "$__tools_api__topo_order"
-}
-
-__tools_api__topo_visit() {
-  # Recursive: only the positional parameter survives across the recursive
-  # call; the shared sort state lives in the __tools_api__topo_* globals.
-  if @defined "$(@get "$__tools_api__topo_in_stack" ".\"$1\"")"; then
-    error "Circular dependency detected involving '$1'"
-    return 1
+  __tools_api__resolve_order__status=0
+  if @defined "$__tools_api__resolve_order__error"; then
+    error "$__tools_api__resolve_order__error"
+    __tools_api__resolve_order__status=1
+  else
+    printf '%s\n' "$__tools_api__resolve_order__order"
   fi
 
-  if @defined "$(@get "$__tools_api__topo_visited" ".\"$1\"")"; then
-    return 0
-  fi
-
-  __tools_api__topo_in_stack=$(@set "$__tools_api__topo_in_stack" ".\"$1\"" "$(@true)")
-
-  __tools_api__topo_visit__needs_json=$(@get "$__tools_api__topo_registry" ".\"$1\".needs")
-
-  if @defined "$__tools_api__topo_visit__needs_json"; then
-    while IFS= read -r __tools_api__topo_visit__dep; do
-      [ -n "$__tools_api__topo_visit__dep" ] || continue
-      if ! @defined "$(@get "$__tools_api__topo_registry" ".\"$__tools_api__topo_visit__dep\"")"; then
-        error "Tool '$1' needs '$__tools_api__topo_visit__dep', which is not registered"
-        return 1
-      fi
-
-      __tools_api__topo_visit "$__tools_api__topo_visit__dep" || return 1
-    done <<EOF
-$(@join "$__tools_api__topo_visit__needs_json" "$__tools_api__NL")
-EOF
-  fi
-
-  __tools_api__topo_in_stack=$(@set "$__tools_api__topo_in_stack" ".\"$1\"" "$(@null)")
-  __tools_api__topo_visited=$(@set "$__tools_api__topo_visited" ".\"$1\"" "$(@true)")
-  __tools_api__topo_order=$(@push "$__tools_api__topo_order" "\"$1\"")
+  @unlet __tools_api__resolve_order__ error order
+  return "$__tools_api__resolve_order__status"
 }
 
 __tools_api__expand_deps() {

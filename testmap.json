@@ -570,6 +570,16 @@
             ]
           }
         },
+        "toolchain": {
+          "source": "lib/toolchain",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/toolchain.api.bats",
+              "test/install.bats"
+            ]
+          }
+        },
         "vercel": {
           "source": "lib/vercel",
           "full_suite": false,
