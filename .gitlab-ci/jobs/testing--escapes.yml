@@ -25,6 +25,11 @@
 "shellops/testing/escapes":
   extends:
     - .shellops
+  # Pull-only: the check installs nothing, and the full-suite jobs it needs
+  # share this cache key and finish first, so the archive this job would write
+  # is the one they already wrote.
+  cache:
+    policy: pull
   stage: profile
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
