@@ -50,6 +50,11 @@ def untested_lines:
   else [ "  untested areas (\(length)): \(join(" "))" ]
   end;
 
+# One undeclared directory as a line. Advisory: the verdict does not read it,
+# so the line says so.
+def undeclared_line:
+  "  undeclared directory (advisory): \(.path) falls to \(.area)";
+
 # One suite's orphans ({key, value}) as a line.
 def orphans_line:
   "  orphan tests (\(.key), \(.value | length)): \(.value | join(" "))";
@@ -78,6 +83,7 @@ def ready_line:
 + (.gaps.dead_tests | map(dead_line))
 + (.gaps.orphans | to_entries | map(orphans_line))
 + (.gaps.untested_areas // [] | untested_lines)
++ (.gaps.undeclared_dirs // [] | map(undeclared_line))
 + [ "" ]
 + (.rollout | rollout_lines)
 + [ ready_line ]

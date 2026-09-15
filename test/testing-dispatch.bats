@@ -330,6 +330,45 @@ JSON
   assert_equal "$(cat "$BBB_LOG")" "RUN_ALL"
 }
 
+@test "run_impacted: a run widened by a full_suite area names the area and the files that reached it, in the log and on the record" {
+  setup_proj
+  make_file "lib/log/api.sh"
+  make_file "lib/alpha/one.sh"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "lib": { "source": "lib", "full_suite": true,
+    "areas": { "alpha": { "source": "lib/alpha", "full_suite": false } } } },
+  "suites": { "one": { "runner": "aaa" } } } }
+JSON
+
+  run testing_run_impacted '["lib", "lib.alpha"]' '["lib/log/api.sh", "lib/alpha/one.sh"]'
+  assert_success
+  assert_output --partial "area lib is tagged full_suite, reached through lib/log/api.sh -- running the full suite"
+
+  run record_field '{reason: .selection.reason, widened_by: .selection.widened_by}'
+  assert_success
+  assert_output '{"reason":"full_suite_area","widened_by":[{"area":"lib","files":["lib/log/api.sh"]}]}'
+}
+
+@test "run_impacted: a full_suite area picked by its label alone is named with no files" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "lib": { "source": "lib", "full_suite": true,
+    "areas": { "alpha": { "source": "lib/alpha", "full_suite": false } } } },
+  "suites": { "one": { "runner": "aaa" } } } }
+JSON
+
+  run testing_run_impacted '["lib", "lib.alpha"]' '["lib/alpha/one.sh"]'
+  assert_success
+  assert_output --partial "area lib is tagged full_suite, reached by its label alone"
+
+  run record_field '.selection.widened_by'
+  assert_success
+  assert_output '[{"area":"lib","files":[]}]'
+}
+
 @test "run_impacted: a non-full_suite area selects per-area, never run_all" {
   setup_proj
   make_file "lib/alpha/one.sh"

@@ -10,13 +10,17 @@ read by someone who did not ask, so the summary says only what would change a
 decision: whether the mapping is complete, how narrow selection is running, and
 what it is buying. Everything else stays in the report the summary points at.
 
-  testing_scorecard_summary  the scorecard as markdown
+  testing_scorecard_summary           the scorecard as markdown
+  testing_scorecard_findings          the findings behind its counts, as list lines
+  testing_scorecard_findings_section  those lines under a heading, or nothing
 
 Usage:
   import "$SHELLOPS_DIR/lib/testing/scorecard/summary.sh"
 
   testing_scorecard_summary "$(testing_scorecard)"
 DOC
+
+__scorecard_summary__FINDINGS="$SHELLOPS_DIR/lib/testing/scorecard/findings.jq"
 
 :<<'DOC'
 Renders a scorecard struct as markdown on stdout.
@@ -37,6 +41,7 @@ Example, this repo over a month of recorded runs:
   - dead test entries: 0
   - orphan tests: 0
   - untested areas: 0
+  - undeclared directories (advisory): 0
 
   **Rollout:** 24 runs (19 selected, 5 full suite)
 
@@ -77,11 +82,13 @@ args:
   $1  The summary block
 DOC
 __scorecard_summary__mapping() {
-  @let "$1" __scorecard_summary__mapping__ areas ready unmapped_files missing_paths dead_tests orphan_tests untested_areas
+  @let "$1" __scorecard_summary__mapping__ areas ready unmapped_files missing_paths dead_tests orphan_tests untested_areas undeclared_dirs
   @defined "$__scorecard_summary__mapping__ready" \
     || __scorecard_summary__mapping__ready=false
   @defined "$__scorecard_summary__mapping__untested_areas" \
     || __scorecard_summary__mapping__untested_areas=0
+  @defined "$__scorecard_summary__mapping__undeclared_dirs" \
+    || __scorecard_summary__mapping__undeclared_dirs=0
 
   printf '**Mapping:** %s areas, %s\n\n' \
     "$__scorecard_summary__mapping__areas" \
@@ -91,7 +98,8 @@ __scorecard_summary__mapping() {
   printf -- '- dead test entries: %s\n' "$__scorecard_summary__mapping__dead_tests"
   printf -- '- orphan tests: %s\n' "$__scorecard_summary__mapping__orphan_tests"
   printf -- '- untested areas: %s\n' "$__scorecard_summary__mapping__untested_areas"
-  @unlet __scorecard_summary__mapping__ areas ready unmapped_files missing_paths dead_tests orphan_tests untested_areas
+  printf -- '- undeclared directories (advisory): %s\n' "$__scorecard_summary__mapping__undeclared_dirs"
+  @unlet __scorecard_summary__mapping__ areas ready unmapped_files missing_paths dead_tests orphan_tests untested_areas undeclared_dirs
 }
 
 :<<'DOC'
@@ -141,4 +149,36 @@ __scorecard_summary__rollout() {
     "$(@get "$1" '.top_reason.reason')" \
     "$(@get "$1" '.top_reason.runs')"
   @unlet __scorecard_summary__rollout__ runs selected_runs full_suite_runs selected_tests selectable_tests seconds_saved flaky_tests
+}
+
+:<<'DOC'
+The findings behind a scorecard's gap counts as markdown list lines, one per
+finding grouped by category; nothing when the mapping is clean. The summary
+says only counts, which is right for a comment nobody asked for; a red or
+yellow verdict is the one case where the lines change a decision, so the
+comment it leaves carries these under the summary.
+
+  testing_scorecard_findings "$scorecard"
+  -> - unmapped files: `stray.sh` (1)
+     - orphan tests (`unit`): `spec/lexer_spec.sh`
+
+args:
+  $1  The scorecard (from testing_scorecard)
+DOC
+testing_scorecard_findings() {
+  @jq "$__scorecard_summary__FINDINGS" "$1" -r -L "$__scorecard__JQLIB"
+}
+
+:<<'DOC'
+The findings under a **Findings** heading, preceded by a blank line, or
+nothing at all when there are none, so a caller appends it to the summary
+without checking first.
+
+args:
+  $1  The scorecard (from testing_scorecard)
+DOC
+testing_scorecard_findings_section() {
+  __testing_scorecard_findings_section__lines="$(testing_scorecard_findings "$1")" || return 1
+  [ -n "$__testing_scorecard_findings_section__lines" ] || return 0
+  printf '\n%s\n\n%s\n' "**Findings**" "$__testing_scorecard_findings_section__lines"
 }

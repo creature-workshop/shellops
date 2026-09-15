@@ -129,6 +129,7 @@
             ]
           }
         },
+        "envrc": "lib/envrc",
         "fingerprint": {
           "source": "lib/fingerprint",
           "full_suite": false,
@@ -187,6 +188,7 @@
               "test/deployment-preview.bats",
               "test/profile-report.bats",
               "test/testing-record-escapes.bats",
+              "test/testing-report-scorecard.bats",
               "test/attach-artifacts.bats",
               "test/forge.wait-for-run.bats",
               "test/forge-wait-for-run.bats",
@@ -350,6 +352,15 @@
             ]
           }
         },
+        "log": {
+          "source": "lib/log",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/log.api.bats"
+            ]
+          }
+        },
         "manifest": {
           "source": "lib/manifest",
           "full_suite": false,
@@ -480,6 +491,7 @@
             ]
           }
         },
+        "shell_rc": "lib/shell_rc",
         "string": {
           "source": "lib/string",
           "full_suite": false,
@@ -556,6 +568,7 @@
               "test/testing-resolver-pick-areas.bats",
               "test/testing-resolver-tests-for-areas.bats",
               "test/testing-resolver-unmapped.bats",
+              "test/testing-resolver-widened-by.bats",
               "test/testing-scorecard-fail-closed.bats",
               "test/testing-scorecard-rollout.bats",
               "test/testing-scorecard-summary.bats",
@@ -573,6 +586,15 @@
           "tests": {
             "unit": [
               "test/tui.api.bats"
+            ]
+          }
+        },
+        "time": {
+          "source": "lib/time",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/time.api.bats"
             ]
           }
         },
@@ -613,6 +635,7 @@
             ]
           }
         },
+        "violet": "lib/violet",
         "xplat": {
           "source": "lib/xplat",
           "full_suite": false,
@@ -730,7 +753,8 @@
         "lowering": "engine/lowering",
         "opgen": "engine/opgen",
         "parser": "engine/parser",
-        "posix": "engine/posix"
+        "posix": "engine/posix",
+        "resolver": "engine/resolver"
       }
     },
     "cli": {
@@ -769,6 +793,7 @@
           "test/agents-sync-hat.bats",
           "test/linear-close-mentioned-issues.bats",
           "test/testing-record-escapes.bats",
+          "test/testing-report-scorecard.bats",
           "test/govern-suggest-version.bats",
           "test/cargo-sync-version-source.bats",
           "test/cargo-sync-version-workspace.bats",

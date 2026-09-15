@@ -18,6 +18,7 @@ pre-push:
       glob: "*.rs"
       run: cargo test --workspace --no-default-features --manifest-path engine/Cargo.toml
     test-scorecard:
-      run: SHELLOPS_DIR="$PWD" PROJ="$PWD" cli/test scorecard --check
+      # Exit 2 is an advisory finding on a complete mapping: reported, not blocking.
+      run: SHELLOPS_DIR="$PWD" PROJ="$PWD" cli/test scorecard --check || [ $? -eq 2 ]
     review-handback:
       run: SHELLOPS_DIR="$PWD" PROJ="$PWD" cli/request-review --check

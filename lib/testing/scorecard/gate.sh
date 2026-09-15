@@ -1,0 +1,74 @@
+#!/bin/sh
+
+import "$SHELLOPS_DIR/lib/testing/scorecard/api.sh"
+
+:<<'DOC'
+The scorecard's verdict, and the exit status a CI job carries it as.
+
+  testing_scorecard_verdict      clean, blocked or advisory, for a report
+  testing_scorecard_exit_status  the status a job exits with for a verdict
+DOC
+
+__scorecard_gate__CLEAN="clean"
+__scorecard_gate__BLOCKED="blocked"
+__scorecard_gate__ADVISORY="advisory"
+
+:<<'DOC'
+Logs and prints the verdict for a report: clean when the mapping is complete
+or the repo has no testing config, blocked when the mapping is incomplete,
+advisory when it is complete but carries findings that cost time and not
+safety (undeclared directories). A report missing the blocks the verdict is
+counted from is blocked: a check that never answered leaves zero gaps behind,
+and passing on that is a gate reporting perfect health it did not measure.
+
+  testing_scorecard_verdict "$report"  ->  advisory
+
+  $1  The scorecard report (from testing_scorecard)
+DOC
+testing_scorecard_verdict() {
+  if ! @is_true "$(testing_scorecard_is_well_formed "$1")"; then
+    log "testing scorecard: the report is malformed -- a check produced no answer."
+    printf '%s\n' "$__scorecard_gate__BLOCKED"
+    return 0
+  fi
+
+  if ! @is_true "$(@get "$1" '.configured')"; then
+    printf '%s\n' "$__scorecard_gate__CLEAN"
+    return 0
+  fi
+
+  if ! @is_true "$(@get "$1" '.summary.ready')"; then
+    log "testing scorecard: mapping incomplete -- see gaps above."
+    printf '%s\n' "$__scorecard_gate__BLOCKED"
+    return 0
+  fi
+
+  __testing_scorecard_verdict__advisory="$(@get "$1" '.summary.undeclared_dirs' 0)"
+  if [ "$__testing_scorecard_verdict__advisory" -gt 0 ]; then
+    log "testing scorecard: mapping complete, with $__testing_scorecard_verdict__advisory undeclared directory(ies) reported above -- advisory."
+    printf '%s\n' "$__scorecard_gate__ADVISORY"
+    return 0
+  fi
+
+  printf '%s\n' "$__scorecard_gate__CLEAN"
+}
+
+:<<'DOC'
+The exit status a CI job carries a verdict as: 0 for clean, 1 for blocked so
+the job fails, 2 for advisory so a job mapping that code to allow_failure
+shows passed with warnings. The one place a verdict becomes a number, at the
+boundary where a job can carry nothing else.
+
+  testing_scorecard_exit_status advisory  ->  2
+
+  $1  The verdict
+DOC
+testing_scorecard_exit_status() {
+  if [ "$1" = "$__scorecard_gate__CLEAN" ]; then
+    printf '0\n'
+  elif [ "$1" = "$__scorecard_gate__BLOCKED" ]; then
+    printf '1\n'
+  else
+    printf '2\n'
+  fi
+}

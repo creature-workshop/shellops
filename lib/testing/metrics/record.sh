@@ -111,21 +111,33 @@ __testing_metrics__context_value() {
 }
 
 :<<'DOC'
-The selection block: the decision, and the run's totals summed from its suites.
+The selection block: the decision, the run's totals summed from its suites,
+and, when the decision names them, the full_suite areas that widened the run
+with the files that reached each.
 
   $1 decision   $2 suite rows
 DOC
 __testing_metrics__selection_block() {
-  @let "$1" __testing_metrics__selection_block__ mode reason areas
+  @let "$1" __testing_metrics__selection_block__ mode reason areas widened_by
 
-  @obj \
+  __testing_metrics__selection_block__block="$(@obj \
     '.mode' "$__testing_metrics__selection_block__mode" \
     '.reason' "$__testing_metrics__selection_block__reason" \
     '.areas' "$__testing_metrics__selection_block__areas" \
     '.selected' "$(__testing_metrics__sum_counts "$2" '.selected')" \
     '.total' "$(__testing_metrics__sum_counts "$2" '.total')"
+  )"
   __testing_metrics__selection_block__status=$?
-  @unlet __testing_metrics__selection_block__ mode reason areas
+  if @defined "$__testing_metrics__selection_block__widened_by"; then
+    __testing_metrics__selection_block__block="$(@set \
+      "$__testing_metrics__selection_block__block" \
+      '.widened_by' \
+      "$__testing_metrics__selection_block__widened_by"
+    )"
+    __testing_metrics__selection_block__status=$?
+  fi
+  @unlet __testing_metrics__selection_block__ mode reason areas widened_by
+  printf '%s\n' "$__testing_metrics__selection_block__block"
   return "$__testing_metrics__selection_block__status"
 }
 

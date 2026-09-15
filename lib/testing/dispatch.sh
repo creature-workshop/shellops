@@ -128,6 +128,36 @@ __testing_dispatch__any_full_suite() {
 }
 
 :<<'DOC'
+The log phrase for a run widened by full_suite areas: each area with the
+changed files that reached it, so the line says what would narrow the run.
+
+  __testing_dispatch__widened_line '[{"area":"lib","files":["lib/log/api.sh"]}]'
+  -> area lib is tagged full_suite, reached through lib/log/api.sh
+
+  $1 widened_by (struct array of {area, files})
+DOC
+__testing_dispatch__widened_line() {
+  @join "$(@map __testing_dispatch__widened_area "$1")" "; "
+}
+
+:<<'DOC'
+@map callback: one widened area as its phrase. An area no changed file
+reached was picked by its label alone, and the phrase says so.
+
+  $1 {area, files}
+DOC
+__testing_dispatch__widened_area() {
+  @let "$1" __testing_dispatch__widened_area__ area files
+  if @empty "$__testing_dispatch__widened_area__files"; then
+    __testing_dispatch__widened_area__phrase="area $__testing_dispatch__widened_area__area is tagged full_suite, reached by its label alone"
+  else
+    __testing_dispatch__widened_area__phrase="area $__testing_dispatch__widened_area__area is tagged full_suite, reached through $(@join "$__testing_dispatch__widened_area__files" ", ")"
+  fi
+  @unlet __testing_dispatch__widened_area__ area files
+  @wrap "$__testing_dispatch__widened_area__phrase"
+}
+
+:<<'DOC'
 Prints the struct boolean for whether the review has mapping drift: an unmapped
 changed file git did not report as added -- an edit, removal, rename, or copy
 of code the config lost track of, whose dependents are unknown.
@@ -237,21 +267,32 @@ __testing_dispatch__record_run() {
 
 :<<'DOC'
 The decision testing_metrics_emit records: the plan's mode, reason, and
-dispatch flag, the areas the caller asked for, and whether the run passed.
+dispatch flag, the areas the caller asked for, whether the run passed, and,
+when the plan names them, the full_suite areas that widened it.
 
   $1 plan   $2 areas   $3 exit status
 DOC
 __testing_dispatch__decision() {
-  @let "$1" __testing_dispatch__decision__ mode reason dispatch
+  @let "$1" __testing_dispatch__decision__ mode reason dispatch widened_by
 
-  @obj \
+  __testing_dispatch__decision__built="$(@obj \
     '.mode' "$__testing_dispatch__decision__mode" \
     '.reason' "$__testing_dispatch__decision__reason" \
     '.dispatch' "$__testing_dispatch__decision__dispatch" \
     '.areas' "$2" \
     '.status' "$(__testing_dispatch__status_word "$3")"
+  )"
   __testing_dispatch__decision__status=$?
-  @unlet __testing_dispatch__decision__ mode reason dispatch
+  if @defined "$__testing_dispatch__decision__widened_by"; then
+    __testing_dispatch__decision__built="$(@set \
+      "$__testing_dispatch__decision__built" \
+      '.widened_by' \
+      "$__testing_dispatch__decision__widened_by"
+    )"
+    __testing_dispatch__decision__status=$?
+  fi
+  @unlet __testing_dispatch__decision__ mode reason dispatch widened_by
+  printf '%s\n' "$__testing_dispatch__decision__built"
   return "$__testing_dispatch__decision__status"
 }
 
@@ -355,11 +396,18 @@ testing_plan() {
   fi
 
   if @is_true "$(__testing_dispatch__any_full_suite "$__testing_plan__picked")"; then
-    __testing_dispatch__decide full_suite full_suite_area \
+    __testing_plan__widened="$(testing_widened_by \
+      "$__testing_plan__areas" \
+      "$__testing_plan__picked" \
+      "$__testing_plan__changed"
+    )" || return 1
+    __testing_plan__decision="$(__testing_dispatch__decide full_suite full_suite_area \
       "$__testing_plan__dispatch" \
-      "an impacted area is tagged full_suite -- running the full suite for every runner." \
+      "$(__testing_dispatch__widened_line "$__testing_plan__widened") -- running the full suite for every runner." \
       full_suites \
       "$__testing_plan__suites"
+    )"
+    @set "$__testing_plan__decision" '.widened_by' "$__testing_plan__widened"
     return 0
   fi
 

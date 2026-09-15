@@ -98,6 +98,20 @@ make_unconfigured_proj() {
   [ ! -d "$TESTING_METRICS_DIR" ]
 }
 
+@test "plan for a path in a full_suite area names the area and the file that reached it" {
+  make_bats_proj
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": {
+  "suites": { "unit": { "runner": "bats", "root": "test", "glob": "*.bats" } },
+  "areas": { "lib": { "source": "lib", "full_suite": true, "tests": { "unit": ["test/covered.bats"] } } } } }
+JSON
+  run "$SHELLOPS_DIR/cli/test" plan lib/covered.sh
+  assert_success
+  assert_output --partial "plan: full_suite (full_suite_area)"
+  assert_output --partial "widened by: lib (lib/covered.sh)"
+  assert_output --partial "suites (in full): unit"
+}
+
 @test "plan for a mapped and an unmapped path is mapping drift" {
   make_bats_proj
   run "$SHELLOPS_DIR/cli/test" plan lib/covered.sh stray.sh

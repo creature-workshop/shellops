@@ -8,6 +8,7 @@ export PROJ
 import \
   "$SHELLOPS_DIR/lib/testing/dispatch.sh" \
   "$SHELLOPS_DIR/lib/testing/scorecard/summary.sh" \
+  "$SHELLOPS_DIR/lib/testing/scorecard/gate.sh" \
   "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/testing/frameworks.sh"
 
@@ -32,16 +33,19 @@ Verbs:
   plan [path...]       Dry-run: print the selection (areas -> suites -> files)
                        and run nothing. With paths, plans as if they had
                        changed; without, plans the context-aware run.
-  scorecard [--json|--check|--markdown]
+  scorecard [--json|--check|--markdown [--findings]]
                        The readiness report: mapping health (unmapped paths,
                        missing area paths, dead test entries, orphan tests),
                        per-area rows with the tests each area's importers
                        bring, and the rollout numbers aggregated from the
                        metrics records test runs leave behind. --json emits
                        the machine-readable form CI and the promotion gates
-                       consume. --check renders the report and exits non-zero
-                       when the mapping is incomplete, for use as a CI gate.
-                       --markdown emits the short summary a comment carries.
+                       consume. --check renders the report and exits 1 when
+                       the mapping is incomplete, for use as a CI gate, and 2
+                       when it is complete but carries advisory findings, for
+                       a job to show as passed with warnings. --markdown
+                       emits the short summary a comment carries; with
+                       --findings, the findings behind its counts follow.
 
 Environment:
   FORGE_REVIEW_IID     Code review identifier (falls back to CI_MERGE_REQUEST_IID)
@@ -290,6 +294,7 @@ render_plan() {
     "$__render_plan__mode" \
     "$__render_plan__reason"
   render_plan_areas "$__render_plan__names"
+  render_plan_widened "$__render_plan__plan"
 
   case "$__render_plan__run" in
     none|'')
@@ -320,6 +325,31 @@ render_plan_areas() {
   fi
 
   printf 'areas: %s\n' "$(@join "$1" " ")"
+}
+
+:<<'DOC'
+The culprit lines of a plan widened by full_suite areas: one per area, with the
+changed files that reached it. Nothing for a plan that was not.
+
+  $1 plan
+DOC
+render_plan_widened() {
+  __render_plan_widened__by="$(@get "$1" '.widened_by')"
+  @defined "$__render_plan_widened__by" || return 0
+  @foreach render_plan_widened_area "$__render_plan_widened__by"
+}
+
+:<<'DOC'
+@foreach callback: one widened area and the files that reached it.
+
+  $1 {area, files}
+DOC
+render_plan_widened_area() {
+  @let "$1" __render_plan_widened_area__ area files
+  printf 'widened by: %s (%s)\n' \
+    "$__render_plan_widened_area__area" \
+    "$(@join "$__render_plan_widened_area__files" " ")"
+  @unlet __render_plan_widened_area__ area files
 }
 
 :<<'DOC'
@@ -391,6 +421,7 @@ cmd_scorecard() {
   __cmd_scorecard__json="$(@false)"
   __cmd_scorecard__check="$(@false)"
   __cmd_scorecard__markdown="$(@false)"
+  __cmd_scorecard__findings="$(@false)"
 
   case "${1:-}" in
     --json) __cmd_scorecard__json="$(@true)" ;;
@@ -405,9 +436,13 @@ cmd_scorecard() {
   esac
 
   if [ "$#" -gt 1 ]; then
-    log "ops test scorecard: unexpected argument '$2'"
-    log "$USAGE"
-    exit 1
+    if @is_true "$__cmd_scorecard__markdown" && [ "$#" -eq 2 ] && [ "$2" = --findings ]; then
+      __cmd_scorecard__findings="$(@true)"
+    else
+      log "ops test scorecard: unexpected argument '$2'"
+      log "$USAGE"
+      exit 1
+    fi
   fi
 
   __cmd_scorecard__report="$(testing_scorecard)" || exit 1
@@ -419,6 +454,9 @@ cmd_scorecard() {
 
   if @is_true "$__cmd_scorecard__markdown"; then
     testing_scorecard_summary "$__cmd_scorecard__report"
+    if @is_true "$__cmd_scorecard__findings"; then
+      testing_scorecard_findings_section "$__cmd_scorecard__report"
+    fi
     return 0
   fi
 
@@ -430,33 +468,16 @@ cmd_scorecard() {
 }
 
 :<<'DOC'
-The --check gate: succeed when the area mapping is complete, or when the repo
-has no testing config to score; exit non-zero otherwise so a CI job can block
-(or, under allow_failure, warn) on an incomplete mapping. The report has already
-been rendered, so the gaps are in the log above.
-
-A report missing the blocks the verdict is counted from is a failure of its
-own: a check that never answered leaves zero gaps behind, and passing on that
-is a gate reporting perfect health it did not measure.
+The --check gate: exits with the status the scorecard's verdict carries when
+it is not clean (blocked fails, advisory warns); the report has already been
+rendered, so the gaps are in the log above.
 
   $1  The scorecard report (from testing_scorecard)
 DOC
 cmd_scorecard_gate() {
-  if ! @is_true "$(testing_scorecard_is_well_formed "$1")"; then
-    log "ops test scorecard: the report is malformed -- a check produced no answer."
-    exit 1
-  fi
-
-  if ! @is_true "$(@get "$1" '.configured')"; then
-    return 0
-  fi
-
-  if @is_true "$(@get "$1" '.summary.ready')"; then
-    return 0
-  fi
-
-  log "ops test scorecard: mapping incomplete -- see gaps above."
-  exit 1
+  __cmd_scorecard_gate__verdict="$(testing_scorecard_verdict "$1")"
+  __cmd_scorecard_gate__status="$(testing_scorecard_exit_status "$__cmd_scorecard_gate__verdict")"
+  [ "$__cmd_scorecard_gate__status" -eq 0 ] || exit "$__cmd_scorecard_gate__status"
 }
 
 :<<'DOC'

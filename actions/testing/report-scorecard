@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+set -euo pipefail
+. "$SHELLOPS_DIR/.envrc"
+
+:<<'DOC'
+Scores the mapping and reports the verdict where it is read: the full report
+in the job log and, when the mapping is incomplete or carries advisory
+findings, a comment on the review so the author reads it there. Returns the
+status the verdict carries: blocked fails, advisory warns, clean passes.
+
+Every red or yellow run posts a fresh comment rather than rewriting one, so
+each pipeline's finding stands on its own and the thread shows how the
+mapping moved across pushes. A green run posts nothing. Outside a review, or
+without a token, the log and the code are the whole output.
+DOC
+
+import \
+  "$SHELLOPS_DIR/lib/testing/scorecard/api.sh" \
+  "$SHELLOPS_DIR/lib/testing/scorecard/gate.sh" \
+  "$SHELLOPS_DIR/lib/testing/scorecard/summary.sh" \
+  "$SHELLOPS_DIR/lib/testing/frameworks.sh" \
+  "$SHELLOPS_DIR/lib/forge/api.sh"
+
+main() {
+  __main__report="$(testing_scorecard)" || return 1
+  testing_scorecard_render "$__main__report"
+
+  __main__verdict="$(testing_scorecard_verdict "$__main__report")"
+  if [ "$__main__verdict" != "$__scorecard_gate__CLEAN" ]; then
+    post_verdict "$__main__report" "$__main__verdict"
+  fi
+  return "$(testing_scorecard_exit_status "$__main__verdict")"
+}
+
+:<<'DOC'
+Posts the verdict on the review, or logs why it could not. No review context
+or no token is a skip, since the exit status already carries the verdict; a
+failed post is logged and leaves it alone.
+
+  $1 report   $2 verdict (blocked or advisory)
+DOC
+post_verdict() {
+  __post_verdict__review="${FORGE_REVIEW_IID:-${CI_MERGE_REQUEST_IID:-}}"
+  if [ -z "$__post_verdict__review" ]; then
+    log "No code review context; the verdict stays in the log."
+    return 0
+  fi
+
+  __post_verdict__token="${FORGE_PR_TOKEN:-${FORGE_ADMIN_TOKEN:-}}"
+  if [ -z "$__post_verdict__token" ]; then
+    log "FORGE_PR_TOKEN not set; the verdict stays in the log."
+    return 0
+  fi
+
+  __post_verdict__options="$(@obj \
+    '.review_number' "$__post_verdict__review" \
+    '.token' "$__post_verdict__token"
+  )"
+  if forge_create_review_comment "$__post_verdict__options" "$(comment_body "$1" "$2")" > /dev/null; then
+    log "Posted the scorecard verdict on review $__post_verdict__review."
+  else
+    log "Could not post the scorecard verdict on review $__post_verdict__review; it stays in the log."
+  fi
+}
+
+:<<'DOC'
+The comment: the markdown summary, the verdict in words, the findings behind
+the counts, and where the full report is.
+
+  $1 report   $2 verdict (blocked or advisory)
+DOC
+comment_body() {
+  testing_scorecard_summary "$1"
+  printf '\n%s\n' "$(verdict_line "$2")"
+  testing_scorecard_findings_section "$1"
+  printf '\n%s\n' "Full report in the \`${CI_JOB_NAME:-testing scorecard}\` job of pipeline ${CI_PIPELINE_ID:-(local)}."
+}
+
+:<<'DOC'
+The verdict in words: a block names itself; an advisory says the areas could
+be narrower and where to do it, and the findings below name the declarations.
+
+  $1 verdict (blocked or advisory)
+DOC
+verdict_line() {
+  if [ "$1" = "$__scorecard_gate__BLOCKED" ]; then
+    printf '%s\n' "**Verdict:** mapping incomplete, this review is blocked until it is."
+    return 0
+  fi
+  printf '%s\n' "**Verdict:** your testing areas could probably be narrower. Make the declarations below here, or file a follow-up to add granularity to this testmap."
+}
+
+main "$@"

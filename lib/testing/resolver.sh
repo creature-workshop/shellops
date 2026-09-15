@@ -117,6 +117,30 @@ testing_areas_for_paths() {
 }
 
 :<<'DOC'
+The full_suite areas among the picked ones, each with the changed files whose
+most specific area it is: what a run widened by a full_suite area would have
+to change to narrow. Every area is passed so a file resolves as the resolver
+resolves it; a picked area no file reaches is still named, with no files.
+
+  testing_widened_by "$areas" "$picked" '["lib/log/api.sh"]'
+  -> [{"area": "lib", "files": ["lib/log/api.sh"]}]
+
+  areas    the manifest `areas` object, every area
+  picked   the impacted areas (from testing_pick_areas)
+  changed  [<file>, ...]
+
+Usage: testing_widened_by "$areas" "$picked" "$changed_files"
+DOC
+testing_widened_by() {
+  __testing_resolver__fits_argv "the changed-file list" "$3" || return 1
+  @jq "$(__testing_resolver__filter widened_by)" \
+    "$1" \
+    -L "$__testing_resolver__JQLIB" \
+    --argjson picked "$2" \
+    --argjson changed "$3"
+}
+
+:<<'DOC'
 Returns the changed files that belong to no area -- the inverse of
 testing_areas_for_paths. A diff with unmapped files is touching code the testmap
 does not cover, which the area/* reconcile flags with area/new.

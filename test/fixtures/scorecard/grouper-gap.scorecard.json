@@ -1,0 +1,96 @@
+{
+  "configured": true,
+  "areas": [
+    {
+      "full_suite": true,
+      "name": "lib",
+      "paths": [
+        "lib"
+      ],
+      "tests": {
+        "unit": 1
+      },
+      "total": 1,
+      "inert": false,
+      "importer_tests": 0
+    },
+    {
+      "full_suite": false,
+      "name": "lib.alpha",
+      "paths": [
+        "lib/alpha"
+      ],
+      "tests": {
+        "unit": 1
+      },
+      "total": 1,
+      "inert": false,
+      "importer_tests": 0
+    },
+    {
+      "full_suite": false,
+      "name": "cli",
+      "paths": [
+        "cli"
+      ],
+      "tests": {
+        "unit": 1
+      },
+      "total": 1,
+      "inert": false,
+      "importer_tests": 0
+    },
+    {
+      "full_suite": false,
+      "name": "specs",
+      "paths": [
+        "spec"
+      ],
+      "tests": {},
+      "total": 0,
+      "inert": true,
+      "importer_tests": 0
+    },
+    {
+      "full_suite": false,
+      "name": "docs",
+      "paths": [
+        "manifest.json"
+      ],
+      "tests": {},
+      "total": 0,
+      "inert": true,
+      "importer_tests": 0
+    }
+  ],
+  "gaps": {
+    "unmapped": {
+      "files": [],
+      "top_level": {}
+    },
+    "missing_paths": [],
+    "dead_tests": [],
+    "orphans": {},
+    "untested_areas": [],
+    "undeclared_dirs": [
+      {
+        "area": "lib",
+        "path": "lib/beta"
+      },
+      {
+        "area": "lib",
+        "path": "lib/gamma"
+      }
+    ]
+  },
+  "summary": {
+    "areas": 5,
+    "unmapped_files": 0,
+    "missing_paths": 0,
+    "dead_tests": 0,
+    "orphan_tests": 0,
+    "untested_areas": 0,
+    "undeclared_dirs": 2,
+    "ready": true
+  }
+}

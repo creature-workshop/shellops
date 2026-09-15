@@ -102,6 +102,28 @@ deny_metrics_dir() {
   assert_output 'false'
 }
 
+@test "emit: a decision naming the areas that widened the run carries them on the record, and the record validates" {
+  __emit_widened__run="$(testing_metrics_begin)"
+  __emit_widened__row="$(testing_metrics_suite_row unit bats 40 40 "$(time_epoch_seconds)" passed "")"
+  __emit_widened__decision="$(@obj \
+    '.mode' full_suite \
+    '.reason' full_suite_area \
+    '.areas' "$(@arr lib)" \
+    '.widened_by' "$(@arr "$(@obj '.area' "$(@wrap lib)" '.files' "$(@arr lib/log/api.sh)")")" \
+    '.dispatch' "$(@false)" \
+    '.status' passed
+  )"
+  testing_metrics_emit \
+    "$__emit_widened__run" \
+    "$__emit_widened__decision" \
+    "$(@arr "$__emit_widened__row")" \
+    > /dev/null
+
+  run record_field '.selection.widened_by'
+  assert_success
+  assert_output '[{"area":"lib","files":["lib/log/api.sh"]}]'
+}
+
 @test "emit: a runner without a file layout counts nothing rather than zero" {
   __emit_null__run="$(testing_metrics_begin)"
   __emit_null__row="$(testing_metrics_suite_row engine cargo "" "" "$(time_epoch_seconds)" passed "")"

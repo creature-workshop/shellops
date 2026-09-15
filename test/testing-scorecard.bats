@@ -17,6 +17,7 @@ setup() {
   load helpers/setup.bash
 
   import "$SHELLOPS_DIR/lib/testing/scorecard/api.sh"
+  import "$SHELLOPS_DIR/lib/testing/scorecard/gate.sh"
 
   # The goldens describe a repo that has recorded no run, so the surrounding
   # shell must not point the report at a metrics directory that has.
@@ -95,6 +96,17 @@ make_unconfigured_proj() {
   TEST_PROJ="$(mktemp -d)"
   export PROJ="$TEST_PROJ"
   echo '{}' > "$TEST_PROJ/manifest.json"
+}
+
+# A lib grouper with one declared child and one directory nothing declares,
+# spelled for the bats runner so cli/test can score it: the mapping is total,
+# and lib/beta is the advisory finding.
+make_undeclared_dir_proj() {
+  TEST_PROJ="$(mktemp -d)"
+  export PROJ="$TEST_PROJ"
+  mkdir -p "$TEST_PROJ/lib/alpha" "$TEST_PROJ/lib/beta" "$TEST_PROJ/test"
+  touch "$TEST_PROJ/lib/alpha/a.sh" "$TEST_PROJ/lib/beta/b.sh" "$TEST_PROJ/test/lib.bats" "$TEST_PROJ/test/alpha.bats"
+  echo '{ "testing": { "suites": { "unit": { "runner": "bats", "root": "test", "glob": "*.bats" } }, "areas": { "lib": { "source": "lib", "full_suite": true, "tests": { "unit": ["test/lib.bats"] }, "areas": { "alpha": { "source": "lib/alpha", "full_suite": false, "tests": { "unit": ["test/alpha.bats"] } } } }, "manifest": { "source": "manifest.json", "tests": {} } } } }' > "$TEST_PROJ/manifest.json"
 }
 
 # A complete mapping with a test file listed under an area: lib/covered.sh is the
@@ -294,4 +306,60 @@ make_untested_area_proj() {
   [[ "$output" == *"  docs  tests: none [inert]"* ]]
   [[ "$output" == *"untested areas (1): builtins"* ]]
   [[ "$output" == *"ready: no"* ]]
+}
+
+@test "an undeclared directory under a grouping area is reported as advisory, a leaf's internal directory is not, and the verdict ignores both" {
+  name=grouper-gap
+  load_fixture
+  scorecard="$(testing_scorecard)"
+
+  assert_equal "$(jq -c '.gaps.undeclared_dirs' <<< "$scorecard")" '[{"area":"lib","path":"lib/beta"},{"area":"lib","path":"lib/gamma"}]'
+  assert_equal "$(jq -c '.summary.undeclared_dirs' <<< "$scorecard")" '2'
+  assert_equal "$(jq -c '.summary.ready' <<< "$scorecard")" 'true'
+
+  run testing_scorecard_render "$scorecard"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"undeclared directory (advisory): lib/beta falls to lib"* ]]
+  [[ "$output" == *"undeclared directory (advisory): lib/gamma falls to lib"* ]]
+  [[ "$output" != *"cli/sub"* ]]
+  [[ "$output" == *"ready: yes"* ]]
+}
+
+@test "cli/test scorecard --check exits 2 on a complete mapping with an undeclared directory, and names it" {
+  make_undeclared_dir_proj
+
+  run "$SHELLOPS_DIR/cli/test" scorecard --check
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"undeclared directory (advisory): lib/beta falls to lib"* ]]
+  [[ "$output" == *"ready: yes"* ]]
+  [[ "$output" == *"mapping complete, with 1 undeclared directory(ies)"* ]]
+}
+
+@test "verdict: a complete mapping is clean, an incomplete one blocked, a complete one with an undeclared directory advisory, and a malformed report blocked" {
+  name=ready
+  load_fixture
+  assert_equal "$(testing_scorecard_verdict "$(testing_scorecard)" 2>/dev/null)" "clean"
+  rm -rf "$TEST_PROJ"
+
+  make_incomplete_proj
+  run testing_scorecard_verdict "$(testing_scorecard)"
+  assert_output --partial "mapping incomplete"
+  assert_equal "$(testing_scorecard_verdict "$(testing_scorecard)" 2>/dev/null)" "blocked"
+  rm -rf "$TEST_PROJ"
+
+  name=grouper-gap
+  load_fixture
+  run testing_scorecard_verdict "$(testing_scorecard)"
+  assert_output --partial "mapping complete, with 2 undeclared directory(ies)"
+  assert_equal "$(testing_scorecard_verdict "$(testing_scorecard)" 2>/dev/null)" "advisory"
+
+  run testing_scorecard_verdict '{"configured": true}'
+  assert_output --partial "malformed"
+  assert_equal "$(testing_scorecard_verdict '{"configured": true}' 2>/dev/null)" "blocked"
+}
+
+@test "exit_status: clean is 0, blocked is 1, advisory is 2" {
+  assert_equal "$(testing_scorecard_exit_status clean)" "0"
+  assert_equal "$(testing_scorecard_exit_status blocked)" "1"
+  assert_equal "$(testing_scorecard_exit_status advisory)" "2"
 }

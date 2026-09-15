@@ -72,7 +72,8 @@
       "files": [],
       "top_level": {}
     },
-    "untested_areas": []
+    "untested_areas": [],
+    "undeclared_dirs": []
   },
   "summary": {
     "areas": 5,
@@ -81,6 +82,7 @@
     "orphan_tests": 0,
     "ready": false,
     "unmapped_files": 0,
-    "untested_areas": 0
+    "untested_areas": 0,
+    "undeclared_dirs": 0
   }
 }

@@ -20,11 +20,14 @@ from the manifest and tree:
   dead_tests     explicit test entries matching nothing on disk
   orphans        test files under a suite root that no area would ever select
   untested_areas code areas with no test attached and no inert declaration
+  undeclared_dirs directories under a grouping area that no child area claims
 
 plus per-area rows (paths, per-suite test counts, how many of those the
 importers of the area brought, flags) and a summary whose .ready flag is the
 phase-1 entry criterion: every tracked path mapped, no dead references, no
-orphans, no untested area.
+orphans, no untested area. undeclared_dirs is advisory and stays out of
+that verdict: an undeclared directory's files fall to the grouping area and
+run whatever it runs, so the gap costs time, never safety.
 
 Mapping health answers "is selection safe to switch on?". The rollout block
 answers "was it worth switching on?", summed from the per-run metrics records
@@ -51,6 +54,7 @@ __scorecard__DEAD_TESTS="$SHELLOPS_DIR/lib/testing/scorecard/dead_tests.jq"
 __scorecard__ORPHANS="$SHELLOPS_DIR/lib/testing/scorecard/orphans.jq"
 __scorecard__AREA_ROWS="$SHELLOPS_DIR/lib/testing/scorecard/area_rows.jq"
 __scorecard__UNTESTED_AREAS="$SHELLOPS_DIR/lib/testing/scorecard/untested_areas.jq"
+__scorecard__UNDECLARED_DIRS="$SHELLOPS_DIR/lib/testing/scorecard/undeclared_dirs.jq"
 __scorecard__RENDER="$SHELLOPS_DIR/lib/testing/scorecard/render.jq"
 
 # The field separator area_paths.jq emits, for the missing-path read loop.
@@ -95,6 +99,7 @@ args:
   $3  The dead-test findings (array)
   $4  The orphans block ({"<suite>": [<file>, ...]})
   $5  The untested areas (array of names)
+  $6  The undeclared directories (array of {area, path})
 DOC
 __scorecard__gaps() {
   @obj \
@@ -102,7 +107,8 @@ __scorecard__gaps() {
     '.missing_paths' "$2" \
     '.dead_tests' "$3" \
     '.orphans' "$4" \
-    '.untested_areas' "$5"
+    '.untested_areas' "$5" \
+    '.undeclared_dirs' "$6"
 }
 
 :<<'DOC'
@@ -125,7 +131,7 @@ ready verdict.
 args:
   $1  The area count
   $2  The gap counts ({unmapped_files, missing_paths, dead_tests,
-      orphan_tests, untested_areas})
+      orphan_tests, untested_areas, undeclared_dirs})
   $3  The ready verdict (true/false)
 DOC
 __scorecard__summary_block() {
@@ -203,13 +209,15 @@ __scorecard__gap_checks() {
   __scorecard__gap_checks__dead="$(__scorecard__dead_tests "$1" "$4")" || return 1
   __scorecard__gap_checks__orphans="$(__scorecard__orphans "$2" "$3" "$4")" || return 1
   __scorecard__gap_checks__untested="$(__scorecard__untested_areas "$2")" || return 1
+  __scorecard__gap_checks__undeclared="$(__scorecard__undeclared_dirs "$1" "$4")" || return 1
 
   __scorecard__gaps \
     "$__scorecard__gap_checks__unmapped" \
     "$__scorecard__gap_checks__missing" \
     "$__scorecard__gap_checks__dead" \
     "$__scorecard__gap_checks__orphans" \
-    "$__scorecard__gap_checks__untested"
+    "$__scorecard__gap_checks__untested" \
+    "$__scorecard__gap_checks__undeclared"
 }
 
 :<<'DOC'
@@ -223,6 +231,26 @@ args:
 DOC
 __scorecard__untested_areas() {
   @jq "$__scorecard__UNTESTED_AREAS" "$(__scorecard__area_rows "$1")"
+}
+
+:<<'DOC'
+Directories directly under a grouping area's source that no area's source
+claims, as an array of {area, path} findings. A grouping area is one with
+declared children; a leaf's internal directories are not reported. Advisory:
+the files fall to the grouper and run whatever it runs, so the summary counts
+these and the ready verdict does not.
+
+  undeclared_dirs  ->  [{"area": "lib", "path": "lib/log"}]
+
+args:
+  $1  The areas object
+  $2  The tracked files (struct array)
+DOC
+__scorecard__undeclared_dirs() {
+  @jq "$__scorecard__UNDECLARED_DIRS" \
+    "$1" \
+    -L "$__scorecard__JQLIB" \
+    --argjson files "$2"
 }
 
 :<<'DOC'
@@ -490,18 +518,21 @@ __scorecard__gap_counts() {
   __scorecard__gap_counts__dead="$(__scorecard__gap_count "$1" '.dead_tests')" || return 1
   __scorecard__gap_counts__orphans="$(__scorecard__orphan_count "$1")" || return 1
   __scorecard__gap_counts__untested="$(__scorecard__gap_count "$1" '.untested_areas')" || return 1
+  __scorecard__gap_counts__undeclared="$(__scorecard__gap_count "$1" '.undeclared_dirs')" || return 1
 
   @obj \
     '.unmapped_files' "$__scorecard__gap_counts__unmapped" \
     '.missing_paths' "$__scorecard__gap_counts__missing" \
     '.dead_tests' "$__scorecard__gap_counts__dead" \
     '.orphan_tests' "$__scorecard__gap_counts__orphans" \
-    '.untested_areas' "$__scorecard__gap_counts__untested"
+    '.untested_areas' "$__scorecard__gap_counts__untested" \
+    '.undeclared_dirs' "$__scorecard__gap_counts__undeclared"
 }
 
 :<<'DOC'
 The ready verdict for a set of gap counts: true when every gating count is
-zero, including untested areas.
+zero, including untested areas. Undeclared directories are advisory and are
+not read.
 
 args:
   $1  The gap counts
@@ -525,7 +556,8 @@ __scorecard__ready() {
 :<<'DOC'
 The summary block: the area count, the per-category gap counts and the ready
 verdict. The verdict reads the mapping gaps -- unmapped files, missing paths,
-dead entries, orphans, untested areas -- and is true when each is zero.
+dead entries, orphans, untested areas -- and is true when each is zero; the
+undeclared-directory count is carried beside them and never gates.
 
 args:
   $1  The area rows
