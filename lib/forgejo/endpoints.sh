@@ -4,7 +4,9 @@
 The Forgejo endpoints: the API base, the route templates, and the renderer that fills a template from an options struct.
 DOC
 
-__forgejo_api__BASE="${FORGEJO_API_BASE:-https://creature-workshop.kernelle-soft.com}"
+# The instance's canonical URL, which the run links an adaptor returns carry.
+# FORGEJO_API_BASE names another instance, and a site names the host it runs on.
+__forgejo_api__BASE="${FORGEJO_API_BASE:-https://staging.creature-workshop.com}"
 __forgejo_api__RELEASE_ENDPOINT="/api/v1/repos/:owner:/:repo:/releases"
 __forgejo_api__UPLOAD_ENDPOINT="/api/v1/repos/:owner:/:repo:/releases/:release_id:/assets?name=:filename:"
 __forgejo_api__PULL_REQUESTS_ENDPOINT="/api/v1/repos/:owner:/:repo:/pulls"

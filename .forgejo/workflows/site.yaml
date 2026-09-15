@@ -1,0 +1,114 @@
+# shellops at the Forgejo site of the promotion ladder. The box's GitLab mirrors
+# every merge to main here, and the tags after them, and this file runs each one
+# so no forge shows a SHA its own copy has not run (ADR 000023). A red run stops
+# no dev tag, though alpha waits on it going green (ADR 000024). The runners are
+# the box's own, so nothing here is billed by the minute; the whole suite stays
+# on the box's GitLab all the same, and these jobs run the adaptor's area.
+
+name: Site
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "*"
+
+# Only a literal survives here: this runner leaves an expression in workflow-level
+# env unexpanded, so each job's setup step names the checkout and the instance
+# serving the run, whose hostname the adaptor's links carry.
+env:
+  SHELLOPS_FORGE: forgejo
+
+jobs:
+  # The host is asked what the promotion path asks a site; no answer is red.
+  forge-probe:
+    runs-on: ubuntu-22.04
+    env:
+      FORGE_ADMIN_TOKEN: ${{ secrets.BLIZZ_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: setup-shellops
+        run: |
+          echo "PROJ=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+          echo "SHELLOPS_DIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+          echo "FORGEJO_API_BASE=$GITHUB_SERVER_URL" >> "$GITHUB_ENV"
+
+      - name: ask-the-host
+        run: |
+          ./action forge probe \
+            --forge forgejo \
+            --sha "$GITHUB_SHA" \
+            --owner "${{ github.repository_owner }}" \
+            --repo "${{ github.event.repository.name }}"
+
+  # A release's branch move end to end, pushed as the bot and removed again; it
+  # resolves the commit out of the clone, so the history is fetched.
+  move-branch:
+    runs-on: ubuntu-22.04
+    needs: forge-probe
+    env:
+      FORGE_ADMIN_TOKEN: ${{ secrets.BLIZZ_TOKEN }}
+      SCRATCH_BRANCH: probe/${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: setup-shellops
+        run: |
+          echo "PROJ=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+          echo "SHELLOPS_DIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+          echo "FORGEJO_API_BASE=$GITHUB_SERVER_URL" >> "$GITHUB_ENV"
+
+      - name: configure-git
+        run: ./action git config "Blizz" "blizz@kernelle-soft.com"
+
+      - name: authenticate-git
+        run: ./action git auth "blizz" "$FORGE_ADMIN_TOKEN"
+
+      - name: move-branch
+        run: ./action release move-branch origin "$SCRATCH_BRANCH" "$GITHUB_SHA"
+
+      - name: remove-scratch-branch
+        run: git push --quiet origin --delete "$SCRATCH_BRANCH"
+
+  # A throwaway consumer pulls this copy in as a submodule and runs ops.
+  smoke-test:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: setup-shellops
+        run: |
+          echo "PROJ=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+          echo "SHELLOPS_DIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+          echo "FORGEJO_API_BASE=$GITHUB_SERVER_URL" >> "$GITHUB_ENV"
+
+      - name: smoke-test
+        run: test/e2e/smoke.sh "$GITHUB_WORKSPACE"
+
+  # These tests speak to a mock, so the job names neither a forge nor its host.
+  shell-test:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env:
+      SHELLOPS_FORGE: ""
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: setup-shellops
+        run: |
+          echo "PROJ=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+          echo "SHELLOPS_DIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+
+      # The manifest runs these two dozen at a time, and without GNU parallel
+      # bats runs none of them; the runner image carries no such binary.
+      - name: install-parallel
+        run: cli/install parallel
+
+      - name: shell-tests
+        run: cli/test area lib.forgejo
