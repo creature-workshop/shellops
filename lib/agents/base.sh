@@ -17,9 +17,9 @@ the adaptor checks its block against its own schema and refuses a key it does
 not know, so a setting is never silently dropped.
 
 Adaptor contract -- every @agent.<id> contract implements these as its roles,
-which agents_load_adaptor re-homes to <id>_<op> and the facade dispatches to
-as agents_<op>; the loader and the registry each refuse an adaptor missing any
-of them:
+which agents_load_adaptor re-homes to <id>_<op>, a dash in the id spelled as
+an underscore, and the facade dispatches to as agents_<op>; the loader and
+the registry each refuse an adaptor missing any of them:
 
   <id>_token_env_name       the environment variable that carries its key
   <id>_run                  create an agent and its first run

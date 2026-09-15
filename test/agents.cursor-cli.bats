@@ -1,0 +1,233 @@
+#!/usr/bin/env bats
+# Covers the cursor-cli adaptor against a stub CLI on the PATH: the chat a
+# run creates and the headless command line it starts (workspace, chat,
+# force, model, prompt, key), the record read back while the process runs
+# and once it ends, the reviews parsed out of its output, the cancel that
+# ends the process group, the followup on the same chat, the listings newest
+# first, the archive, the artifacts, the models, the refusal of an option
+# cursor-cli does not understand, the refusal without a key, and the @agent
+# contract the adaptor is authored as.
+# shellcheck disable=SC2030,SC2031
+
+setup() {
+  load helpers/setup.bash
+  import "$SHELLOPS_DIR/lib/agents/api.sh"
+  manifest_get() { printf ''; }
+  STUBS="$BATS_TEST_TMPDIR/stubs"
+  mkdir -p "$STUBS"
+  cp "$TEST_DIR/fixtures/agents/agent.stub.sh" "$STUBS/agent"
+  export PATH="$STUBS:$PATH"
+  export AGENT_STUB_LOG="$BATS_TEST_TMPDIR/agent.log"
+  : > "$AGENT_STUB_LOG"
+  unset AGENT_STUB_RELEASE AGENT_STUB_REPLY AGENT_STUB_EXIT AGENT_STUB_CHAT AGENT_STUB_MODELS
+  STATE="$BATS_TEST_TMPDIR/state"
+  WORKSPACE="$BATS_TEST_TMPDIR/workspace"
+  mkdir -p "$WORKSPACE"
+  OPTS="$(@set "$(agents_new_run_options)" \
+    '.provider' cursor-cli \
+    '.api_key' 'cli-key' \
+    '."cursor-cli".state_dir' "$STATE" \
+    '."cursor-cli".workspace' "$WORKSPACE")"
+}
+
+teardown() {
+  release
+}
+
+# Lets a stub run that waits on the release file finish.
+release() {
+  if [ -n "${AGENT_STUB_RELEASE:-}" ]; then
+    touch "$AGENT_STUB_RELEASE"
+  fi
+}
+
+# Reads the run $2 on the agent $1 until its status leaves RUNNING and
+# CREATING, and prints the record.
+settled() {
+  local record
+  for _ in $(seq 1 60); do
+    record="$(cursor_cli_get_run "$OPTS" "$1" "$2")"
+    case "$(@get "$record" '.status')" in
+      RUNNING|CREATING) sleep 0.1 ;;
+      *) printf '%s\n' "$record"; return 0 ;;
+    esac
+  done
+  printf '%s\n' "$record"
+}
+
+# The last command line the stub recorded.
+last_command() {
+  tail -n 1 "$AGENT_STUB_LOG"
+}
+
+@test "@agent.cursor-cli: every contract role is re-homed to cursor_cli_<role> on import" {
+  for role in token_env_name run followup get_run list_agents list_runs cancel archive artifacts list_models; do
+    command -v "cursor_cli_$role" >/dev/null || fail "cursor_cli_$role is not defined"
+  done
+}
+
+@test "cursor_cli_token_env_name: names CURSOR_API_KEY" {
+  run cursor_cli_token_env_name
+  assert_output "CURSOR_API_KEY"
+}
+
+@test "cursor_cli_run: creates a chat, starts the CLI headless over it in the workspace, and prints the agent, run and output path" {
+  run cursor_cli_run "$OPTS" "Land the queue"
+  assert_success
+  assert_equal "$(jq -r .agent_id <<< "$output")" "chat-1"
+  assert_equal "$(jq -r .run_id <<< "$output")" "run-1"
+  assert_equal "$(jq -r .url <<< "$output")" "$STATE/chat-1/run-1/out"
+  settled chat-1 run-1 >/dev/null
+  assert_equal "$(sed -n 1p "$AGENT_STUB_LOG")" "create-chat"
+  assert_equal "$(last_command)" "-p --trust --output-format text --workspace $WORKSPACE --resume chat-1 --force Land the queue"
+  assert_equal "$(cat "$AGENT_STUB_LOG.key")" "cli-key"
+  assert_equal "$(cat "$STATE/chat-1/run-1/prompt")" "Land the queue"
+}
+
+@test "cursor_cli_run: a model reaches the command line, and force off leaves the flag out" {
+  run cursor_cli_run "$(@set "$OPTS" '.model' 'composer-2' '."cursor-cli".force' false)" "x"
+  assert_success
+  settled chat-1 run-1 >/dev/null
+  assert_equal "$(last_command)" "-p --trust --output-format text --workspace $WORKSPACE --resume chat-1 --model composer-2 x"
+}
+
+@test "cursor_cli_run: the workspace falls back to the repo when it is a directory, else to the working directory" {
+  opts="$(@set "$OPTS" '."cursor-cli".workspace' '' '.repo' "$WORKSPACE")"
+  run cursor_cli_run "$opts" "x"
+  assert_success
+  settled chat-1 run-1 >/dev/null
+  assert_output --partial "chat-1" <<< "$(last_command)"
+  assert_equal "$(last_command | sed 's/.*--workspace \([^ ]*\).*/\1/')" "$WORKSPACE"
+  opts="$(@set "$OPTS" '."cursor-cli".workspace' '' '.repo' 'https://gitlab.example/ksoft/x')"
+  AGENT_STUB_CHAT=chat-2 run cursor_cli_run "$opts" "x"
+  assert_success
+  settled chat-2 run-1 >/dev/null
+  assert_equal "$(last_command | sed 's/.*--workspace \([^ ]*\).*/\1/')" "$PWD"
+}
+
+@test "cursor_cli_get_run: RUNNING while the process lives, then FINISHED with the output as the result and the reviews it names" {
+  export AGENT_STUB_RELEASE="$BATS_TEST_TMPDIR/release"
+  export AGENT_STUB_REPLY="Landed https://gitlab.example/ksoft/x/-/merge_requests/41 and https://github.com/o/r/pull/7; https://gitlab.example/ksoft/x/-/merge_requests/41 twice."
+  cursor_cli_run "$OPTS" "x" >/dev/null
+  sleep 0.2
+  run cursor_cli_get_run "$OPTS" chat-1 run-1
+  assert_success
+  assert_equal "$(jq -r .status <<< "$output")" "RUNNING"
+  release
+  record="$(settled chat-1 run-1)"
+  assert_equal "$(jq -r .status <<< "$record")" "FINISHED"
+  assert_equal "$(jq -r .result <<< "$record")" "$AGENT_STUB_REPLY"
+  assert_equal "$(jq -c .reviews <<< "$record")" '["https://github.com/o/r/pull/7","https://gitlab.example/ksoft/x/-/merge_requests/41"]'
+  assert_equal "$(jq -r .exit_code <<< "$record")" "0"
+  assert_equal "$(jq -r .log <<< "$record")" "$STATE/chat-1/run-1/out"
+}
+
+@test "cursor_cli_get_run: a non-zero exit is ERROR, the output still the result; an unknown run is refused" {
+  export AGENT_STUB_EXIT=3 AGENT_STUB_REPLY="it broke"
+  cursor_cli_run "$OPTS" "x" >/dev/null
+  record="$(settled chat-1 run-1)"
+  assert_equal "$(jq -r .status <<< "$record")" "ERROR"
+  assert_equal "$(jq -r .result <<< "$record")" "it broke"
+  assert_equal "$(jq -r .exit_code <<< "$record")" "3"
+  run cursor_cli_get_run "$OPTS" chat-1 run-9
+  assert_failure
+  assert_output --partial "no run run-9 on agent chat-1"
+}
+
+@test "cursor_cli_cancel: ends the process and the record says CANCELLED, never ERROR" {
+  export AGENT_STUB_RELEASE="$BATS_TEST_TMPDIR/release"
+  cursor_cli_run "$OPTS" "x" >/dev/null
+  sleep 0.2
+  run cursor_cli_cancel "$OPTS" chat-1 run-1
+  assert_success
+  assert_equal "$(jq -r .id <<< "$output")" "run-1"
+  record="$(settled chat-1 run-1)"
+  assert_equal "$(jq -r .status <<< "$record")" "CANCELLED"
+  pid="$(cat "$STATE/chat-1/run-1/pid")"
+  sleep 0.2
+  run kill -0 "$pid"
+  assert_failure
+}
+
+@test "cursor_cli_followup: a further run resumes the same chat and takes the next id" {
+  cursor_cli_run "$OPTS" "first" >/dev/null
+  settled chat-1 run-1 >/dev/null
+  run cursor_cli_followup "$OPTS" chat-1 "second"
+  assert_success
+  assert_equal "$(jq -r .run_id <<< "$output")" "run-2"
+  settled chat-1 run-2 >/dev/null
+  assert_equal "$(last_command)" "-p --trust --output-format text --workspace $WORKSPACE --resume chat-1 --force second"
+  assert_equal "$(grep -c '^create-chat$' "$AGENT_STUB_LOG")" "1"
+}
+
+@test "cursor_cli_list_agents and cursor_cli_list_runs: newest first, with the latest run's status and id" {
+  cursor_cli_run "$(@set "$OPTS" '.name' 'first agent')" "a" >/dev/null
+  settled chat-1 run-1 >/dev/null
+  cursor_cli_followup "$OPTS" chat-1 "b" >/dev/null
+  settled chat-1 run-2 >/dev/null
+  sleep 1.1
+  AGENT_STUB_CHAT=chat-2 cursor_cli_run "$(@set "$OPTS" '.name' 'second agent')" "c" >/dev/null
+  settled chat-2 run-1 >/dev/null
+  run cursor_cli_list_agents "$OPTS"
+  assert_success
+  assert_equal "$(jq -r '.[0].id' <<< "$output")" "chat-2"
+  assert_equal "$(jq -r '.[1].id' <<< "$output")" "chat-1"
+  assert_equal "$(jq -r '.[1].latestRunId' <<< "$output")" "run-2"
+  assert_equal "$(jq -r '.[1].status' <<< "$output")" "FINISHED"
+  assert_equal "$(jq -r '.[1].name' <<< "$output")" "first agent"
+  run cursor_cli_list_agents "$(@set "$OPTS" '.list_limit' 1)"
+  assert_equal "$(jq 'length' <<< "$output")" "1"
+  run cursor_cli_list_runs "$OPTS" chat-1
+  assert_success
+  assert_equal "$(jq -r 'map(.id) | join(" ")' <<< "$output")" "run-2 run-1"
+}
+
+@test "cursor_cli_archive: forgets the agent and its runs; cursor_cli_artifacts lists each run's output and errors" {
+  cursor_cli_run "$OPTS" "a" >/dev/null
+  settled chat-1 run-1 >/dev/null
+  run cursor_cli_artifacts "$OPTS" chat-1
+  assert_success
+  assert_equal "$(jq -r 'map(.path) | join(" ")' <<< "$output")" "$STATE/chat-1/run-1/out $STATE/chat-1/run-1/err"
+  assert_equal "$(jq -r '.[0].size' <<< "$output")" "5"
+  run cursor_cli_archive "$OPTS" chat-1
+  assert_success
+  assert_equal "$(jq -r .id <<< "$output")" "chat-1"
+  [ ! -e "$STATE/chat-1" ]
+  run cursor_cli_list_agents "$OPTS"
+  assert_output "[]"
+}
+
+@test "cursor_cli_list_models: the CLI's lines as ids, and an account with none is an empty array" {
+  AGENT_STUB_MODELS="$(printf 'composer-2\nsonnet-4')"
+  export AGENT_STUB_MODELS
+  run cursor_cli_list_models "$OPTS"
+  assert_success
+  assert_equal "$(jq -c 'map(.id)' <<< "$output")" '["composer-2","sonnet-4"]'
+  unset AGENT_STUB_MODELS
+  run cursor_cli_list_models "$OPTS"
+  assert_output "[]"
+}
+
+@test "cursor_cli_run: a key cursor-cli does not understand is refused before anything runs" {
+  run cursor_cli_run "$(@set "$OPTS" '."cursor-cli".pool' 'gpu')" "x"
+  assert_failure
+  assert_output --partial "options.schema.json"
+  assert_equal "$(wc -l < "$AGENT_STUB_LOG" | tr -d ' ')" "0"
+}
+
+@test "cursor_cli_run: without a key it refuses, naming the variable, and runs nothing" {
+  run cursor_cli_run "$(@set "$OPTS" '.api_key' '')" "x"
+  assert_failure
+  assert_output --partial "CURSOR_API_KEY"
+  assert_equal "$(wc -l < "$AGENT_STUB_LOG" | tr -d ' ')" "0"
+}
+
+@test "agents facade: cursor-cli is registered on import and dispatches through the dashed id" {
+  run agents_adaptor_registered cursor-cli
+  assert_output "true"
+  run agents_token_env_name "$OPTS"
+  assert_output "CURSOR_API_KEY"
+  run agents_with_key "$(@set "$OPTS" '.api_key' '')"
+  assert_failure
+  assert_output --partial "CURSOR_API_KEY"
+}

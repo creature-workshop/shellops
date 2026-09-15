@@ -2,7 +2,8 @@
 
 import \
   "$SHELLOPS_DIR/lib/agents/base.sh" \
-  "$SHELLOPS_DIR/lib/fingerprint/api.sh"
+  "$SHELLOPS_DIR/lib/fingerprint/api.sh" \
+  "$SHELLOPS_DIR/lib/kinds/api.sh"
 
 :<<'DOC'
 Agents facade, the top of the agents sandwich: a registry of provider
@@ -17,7 +18,8 @@ name a provider.
 An adaptor is authored as an @agent.<id> structural contract in
 lib/agents/<id>/<id>.agent.op.sh and found by being there: on import this
 facade scans lib/agents for the kind, re-homes each contract's roles to
-<id>_<op> and registers it, fingerprinting the key variable it names. Every
+<id>_<op>, with a dash in the id spelled as an underscore the way every kind
+does, and registers it, fingerprinting the key variable it names. Every
 registered adaptor is also callable under its own name (ADR 000005): import
 this facade and call <id>_<op> directly.
 
@@ -35,6 +37,17 @@ __agents_api__NL="$(printf '\nx')"
 __agents_api__NL="${__agents_api__NL%x}"
 
 :<<'DOC'
+Prints the name of the plain function that is the contract verb $2 of the
+adaptor $1: the adaptor's id with dashes turned to underscores, then the
+verb.
+
+  __agents_api__fn cursor-cli run  ->  cursor_cli_run
+DOC
+__agents_api__fn() {
+  kinds_fn "$1" "$2"
+}
+
+:<<'DOC'
 Prints the contract functions the adaptor $1 does not define, comma
 separated; nothing when it defines them all.
 DOC
@@ -47,7 +60,7 @@ __agents_api__missing_contract() {
 Prints the function <$2>_<$1> when it is not defined, nothing when it is.
 DOC
 __agents_api__missing_fn() {
-  __agents_api__missing_fn__fn="${2}_$(@unwrap "$1")"
+  __agents_api__missing_fn__fn="$(__agents_api__fn "$2" "$(@unwrap "$1")")"
   if command -v "$__agents_api__missing_fn__fn" >/dev/null 2>&1; then
     printf ''
   else
@@ -69,7 +82,7 @@ agents_register_adaptor() {
     error "agents_register_adaptor: adaptor '$1' missing contract function(s): $__agents_register_adaptor__missing"
     return 1
   fi
-  fingerprint_secret "$("${1}_token_env_name")"
+  fingerprint_secret "$("$(__agents_api__fn "$1" token_env_name)")"
   __agents_api__REGISTRY="$(@push "$__agents_api__REGISTRY" "$(@wrap "$1")")"
 }
 
@@ -86,7 +99,7 @@ agents_load_adaptor() {
   fi
   command -v interpreter_load_agent >/dev/null 2>&1 \
     || import "$SHELLOPS_DIR/interpreter/api.sh"
-  command -v "${1}_run" >/dev/null 2>&1 \
+  command -v "$(__agents_api__fn "$1" run)" >/dev/null 2>&1 \
     || interpreter_load_agent "$1" "@agent.$1" \
     || return 1
   agents_register_adaptor "$1"
@@ -164,7 +177,7 @@ agents_with_key() {
     printf '%s\n' "$1"
     return 0
   fi
-  __agents_with_key__var="$("${__agents_with_key__id}_token_env_name")"
+  __agents_with_key__var="$("$(__agents_api__fn "$__agents_with_key__id" token_env_name)")"
   eval "__agents_with_key__key=\"\${${__agents_with_key__var}:-}\""
   if ! @defined "$__agents_with_key__key"; then
     error "agents: no key for provider '$__agents_with_key__id'; set $__agents_with_key__var"
@@ -193,7 +206,7 @@ __agents_api__dispatch() {
   __agents_api__dispatch__verb="$1"
   shift
   __agents_api__dispatch__id="$(agents_selected "$1")" || return 1
-  "${__agents_api__dispatch__id}_${__agents_api__dispatch__verb}" "$@"
+  "$(__agents_api__fn "$__agents_api__dispatch__id" "$__agents_api__dispatch__verb")" "$@"
 }
 
 agents_token_env_name() { __agents_api__dispatch token_env_name "$@"; }

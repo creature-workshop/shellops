@@ -15,7 +15,7 @@ Flags:
   -h, --help        Show this help text.
 
 Environment:
-  The selected provider's key variable (cursor: CURSOR_AGENT_API_KEY).
+  The selected provider's key variable (cursor: CURSOR_AGENT_API_KEY; cursor-cli: CURSOR_API_KEY).
 EOF
 )"
 
