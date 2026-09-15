@@ -45,7 +45,7 @@ __manifest_api_schema_path() {
     ecosystems)      echo '.ecosystems // {}' ;;
     cargo_declared)  echo '.ecosystems.cargo != null' ;;
     cargo_path)      echo '.ecosystems.cargo.path // "Cargo.toml"' ;;
-    cargo_workspace) echo '.ecosystems.cargo.workspace // true' ;;
+    cargo_workspace) echo '.ecosystems.cargo.workspace | if . == null then true else . end' ;;
     agents_providers) echo '.agents.providers // {}' ;;
     labels)          echo 'merged_labels' ;;
     *)               return 1 ;;
