@@ -539,10 +539,15 @@ DOC
   }
 
   :<<'DOC'
-The open pull request from a branch with its latest run's jobs, and a job's
-artifacts archive: the escape check reads them on the forge a run is on, and
+The open pull request from a branch, a pull request by number, each with its
+latest run's jobs, and a job's artifacts archive: the escape check reads them on the forge a run is on, and
 no run is on GitHub.
 DOC
+  @review_pipeline() {
+    error "github_review_pipeline: not implemented on the GitHub backend."
+    return 1
+  }
+
   @review_for_branch() {
     error "github_review_for_branch: not implemented on the GitHub backend."
     return 1

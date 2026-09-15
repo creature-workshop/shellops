@@ -32,7 +32,8 @@ to as forge_<op>:
   <forge>_reviews_awaiting_author
   <forge>_request_review        <forge>_review_merge_command
   <forge>_run_status
-  <forge>_review_for_branch     <forge>_download_job_artifacts
+  <forge>_review_for_branch     <forge>_review_pipeline
+  <forge>_download_job_artifacts
 
 Some of them answer with nothing at all where the question has no answer, and
 that emptiness is a real answer rather than a failure: exit status is reserved
@@ -92,6 +93,18 @@ Returns:
       failed run's page, or else the first run's. A skipped run counts as no
       run at all. An empty .token asks without authenticating, which a public
       repository allows.
+  <forge>_review_for_branch "$options"
+      The open code review from the branch .branch, with its head pipeline and
+      that pipeline's jobs, as {iid, base, pipeline: {id, status} | null,
+      jobs: [{id, name, status, archive}]}: .archive says whether the job
+      kept an artifacts archive. A branch with no open review is a failure.
+  <forge>_review_pipeline "$options"
+      The code review .review_number, open or merged, in the same shape. A
+      merged review's branch is gone but its pipeline is not, so this is how a
+      later pipeline reads the archives it left.
+  <forge>_download_job_artifacts "$options" "$dest"
+      The artifacts archive job .job_id kept, downloaded as the forge serves
+      it to the file <dest>.
 
 Adaptors source this file so their direct callers (e.g. a CLI pinned to one
 backend) also get the option constructors.

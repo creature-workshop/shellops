@@ -55,6 +55,20 @@ time_epoch_seconds() {
   date -u +%s
 }
 
+:<<'DOC'
+Returns the UTC time a number of days before now, as the timestamp
+time_utc_timestamp spells, for a window that ends at the present.
+
+  time_utc_timestamp_days_ago 30  ->  2026-08-16T04:19:21Z  (on 2026-09-15T04:19:21Z)
+
+Usage: since="$(time_utc_timestamp_days_ago 30)"
+DOC
+time_utc_timestamp_days_ago() {
+  __time_utc_timestamp_days_ago__now="$(time_epoch_seconds)"
+  __time_utc_timestamp_days_ago__epoch="$((__time_utc_timestamp_days_ago__now - $1 * 86400))"
+  date -u -d "@$__time_utc_timestamp_days_ago__epoch" +%Y-%m-%dT%H:%M:%SZ
+}
+
 __time__day_suffix() {
   __time__day_suffix__day="$1"
 

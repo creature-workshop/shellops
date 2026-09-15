@@ -197,28 +197,15 @@ target_reports() {
   __target_reports__count="$(@len "$__target_reports__jobs")"
   __target_reports__i=0
   while [ "$__target_reports__i" -lt "$__target_reports__count" ]; do
-    unpack_job_archive \
-      "$(@get "$__target_reports__jobs" ".[$__target_reports__i].id")" \
+    forge_unpack_job_artifacts \
       "$1" \
+      "$(@get "$__target_reports__jobs" ".[$__target_reports__i].id")" \
       "$__target_reports__dir" \
       || return 1
     __target_reports__i=$((__target_reports__i + 1))
   done
 
   printf '%s\n' "$__target_reports__dir/$__record_escapes__REPORTS_DIR"
-}
-
-:<<'DOC'
-Downloads one job's artifacts archive and unpacks it into DIR, over whatever
-earlier archives left there.
-
-  $1 job id   $2 forge options   $3 directory
-DOC
-unpack_job_archive() {
-  __unpack_job_archive__zip="$3/$1.zip"
-  forge_download_job_artifacts "$(@set "$2" '.job_id' "$1")" "$__unpack_job_archive__zip" || return 1
-  unzip -q -o "$__unpack_job_archive__zip" -d "$3" || return 1
-  rm -f "$__unpack_job_archive__zip"
 }
 
 :<<'DOC'

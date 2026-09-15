@@ -967,6 +967,49 @@ DOC
   }
 
   :<<'DOC'
+A merge request by number, open or merged, with its head pipeline and that
+pipeline's jobs, in the shape gitlab_review_for_branch answers with. A merged
+request's branch is gone but its pipelines are not, which is what lets a
+later pipeline read the archives it left. Fails when the project has no such
+merge request.
+
+  gitlab_review_pipeline '{"review_number":"12","token":"x"}'
+  -> {"iid":"12","base":"main","pipeline":{"id":"3092","status":"SUCCESS"},
+      "jobs":[{"id":"20359","name":"shellops/testing/impacted","status":"SUCCESS","archive":true}, ...]}
+
+Usage: gitlab_review_pipeline "$options"   # .review_number, .token, owner/repo optional
+DOC
+  @review_pipeline() {
+    __gitlab_review_pipeline__token="$(__gitlab_api__validate_token "$1")" || return 1
+    __gitlab_review_pipeline__project_path="$(__gitlab_api__project_path "$1")" || return 1
+    __gitlab_review_pipeline__number="$(@get "$1" '.review_number' '')"
+    if ! @defined "$__gitlab_review_pipeline__number"; then
+      error "gitlab_review_pipeline: missing review_number"
+      return 1
+    fi
+
+    __gitlab_review_pipeline__query="$(__gitlab_api__load_graphql 'get-review-pipeline')" || return 1
+    __gitlab_review_pipeline__variables="$(@obj \
+      '.projectPath' "$__gitlab_review_pipeline__project_path" \
+      '.iid'         "$(__gitlab_api__iid_var "$__gitlab_review_pipeline__number")"
+    )"
+    __gitlab_review_pipeline__http_opts="$(__gitlab_api__http_opts "$__gitlab_review_pipeline__token")"
+    __gitlab_review_pipeline__result="$(__gitlab_api__graphql \
+      "$__gitlab_review_pipeline__query" \
+      "$__gitlab_review_pipeline__variables" \
+      "$__gitlab_review_pipeline__http_opts"
+    )" || return 1
+
+    __gitlab_review_pipeline__mr="$(@get "$__gitlab_review_pipeline__result" '.project.mergeRequest')"
+    if ! @defined "$__gitlab_review_pipeline__mr"; then
+      error "GitLab merge request !${__gitlab_review_pipeline__number} not found in ${__gitlab_review_pipeline__project_path}"
+      return 1
+    fi
+
+    @jq "$__gitlab_api__GRAPHQL_DIR/flatten_branch_review.jq" "$__gitlab_review_pipeline__mr"
+  }
+
+  :<<'DOC'
 Downloads the artifacts archive a job kept, as the zip GitLab serves, to DEST.
 
 Usage: gitlab_download_job_artifacts '{"job_id":"20359","token":"x"}' /tmp/20359.zip

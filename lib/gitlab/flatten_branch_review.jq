@@ -1,5 +1,5 @@
-# Reshape the open merge request on a source branch, with its head pipeline
-# and that pipeline's jobs, into the shape the escape check reads: which jobs
+# Reshape a merge request, with its head pipeline and that pipeline's jobs,
+# into the shape the escape check and the record collection read: which jobs
 # left an artifacts archive, and whether each has finished.
 #
 # Input:  {iid, targetBranch, headPipeline: {id, status,

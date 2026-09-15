@@ -23,7 +23,8 @@
       "full_suite": true,
       "tests": {
         "unit": [
-          "test/import.api.bats"
+          "test/import.api.bats",
+          "test/time.bats"
         ]
       },
       "areas": {
@@ -552,6 +553,8 @@
               "test/testing-llvm-cov-framework.bats",
               "test/testing-nextest-framework.bats",
               "test/testing-metrics-aggregate.bats",
+              "test/testing-metrics-collect.bats",
+              "test/testing-collect-records.bats",
               "test/testing-metrics-display.bats",
               "test/testing-metrics-emit.bats",
               "test/testing-metrics-location.bats",
@@ -794,6 +797,7 @@
           "test/linear-close-mentioned-issues.bats",
           "test/testing-record-escapes.bats",
           "test/testing-report-scorecard.bats",
+          "test/testing-collect-records.bats",
           "test/govern-suggest-version.bats",
           "test/cargo-sync-version-source.bats",
           "test/cargo-sync-version-workspace.bats",
