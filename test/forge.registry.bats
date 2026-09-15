@@ -55,7 +55,7 @@ forge_get_review "{\"forge\":\"forgejo\",\"owner\":\"a\",\"repo\":\"b\",\"review
 http_mock_request_log
 '
   assert_success
-  assert_output "GET https://creature-workshop.kernelle-soft.com/api/v1/repos/a/b/pulls/7"
+  assert_output "GET https://staging.creature-workshop.com/api/v1/repos/a/b/pulls/7"
 }
 
 @test "forge facade: a call whose first argument is not a struct takes the environment's forge" {

@@ -863,10 +863,6 @@
     },
     "repo": {
       "areas": {
-        "forgejo": {
-          "source": ".forgejo",
-          "tests": {}
-        },
         "scripts": {
           "source": ".scripts",
           "tests": {}
@@ -960,7 +956,8 @@
       "areas": {
         "ci": ".gitlab-ci",
         "pipeline": ".gitlab-ci.yml",
-        "actions": ".github"
+        "actions": ".github",
+        "forgejo": ".forgejo"
       }
     }
   }

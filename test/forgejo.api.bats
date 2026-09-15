@@ -171,7 +171,7 @@ forgejo_run() {
   assert_equal "$(jq -c . <<< "$output")" '{"carried":false,"state":"","url":""}'
 
   run http_mock_request_log
-  assert_output "GET https://creature-workshop.kernelle-soft.com/api/v1/repos/a/b/git/commits/abc"
+  assert_output "GET https://staging.creature-workshop.com/api/v1/repos/a/b/git/commits/abc"
 }
 
 @test "forgejo_run_status: a commit it holds is followed by its runs, filtered to the commit" {
@@ -183,7 +183,7 @@ forgejo_run() {
   assert_equal "$(jq -c . <<< "$output")" '{"carried":true,"state":"none","url":""}'
 
   run http_mock_request_log
-  assert_line --index 1 "GET https://creature-workshop.kernelle-soft.com/api/v1/repos/a/b/actions/runs?head_sha=abc&limit=100"
+  assert_line --index 1 "GET https://staging.creature-workshop.com/api/v1/repos/a/b/actions/runs?head_sha=abc&limit=100"
 }
 
 @test "forgejo_run_status: every run passed is success, with the first run's page" {
