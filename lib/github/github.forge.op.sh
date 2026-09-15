@@ -40,22 +40,27 @@ DOC
 
   :<<'DOC'
 Implements <forge>_run_status (lib/forge/base.sh) for GitHub, which is not
-selectable as the active forge but is asked by name.
+selectable as the active forge but is asked by name. Whether GitHub holds the
+commit is one request and its Actions runs on it are another, since the runs
+list answers an unknown commit with an empty page rather than a refusal.
 
 Usage: github_run_status "$run_options"
 DOC
   @run_status() {
-    __github_run_status__endpoint="$(__github_api__check_runs_endpoint "$1")"
     __github_run_status__auth="$(__forge_base__auth_header Bearer "$(@get "$1" '.token' '')")"
     __github_run_status__http_opts="$(@patch "$(@obj '.accept' "application/vnd.github+json")" '.auth' "$__github_run_status__auth")"
 
-    __github_run_status__checks="$(__forge_base__probe "$__github_run_status__endpoint" "$__github_run_status__http_opts")" || return 1
-    if ! @defined "$__github_run_status__checks"; then
+    __github_run_status__commit_endpoint="$(__github_api__render_endpoint "$__github_api__COMMIT_ENDPOINT" "$1")"
+    __github_run_status__commit="$(__forge_base__probe "$__github_run_status__commit_endpoint" "$__github_run_status__http_opts")" || return 1
+    if ! @defined "$__github_run_status__commit"; then
       __forge_base__not_carried
       return 0
     fi
 
-    @jq "$__github_api__JQ_DIR/run_status.jq" "$__github_run_status__checks"
+    __github_run_status__runs_endpoint="$(__github_api__render_endpoint "$__github_api__ACTION_RUNS_ENDPOINT" "$1")"
+    __github_run_status__runs="$(http_get "$__github_run_status__runs_endpoint" "$__github_run_status__http_opts")" || return 1
+
+    @jq "$__github_api__JQ_DIR/run_status.jq" "$__github_run_status__runs"
   }
 
   :<<'DOC'

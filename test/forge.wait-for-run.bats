@@ -170,14 +170,16 @@ source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 sleep() { :; }
 http_mock_enqueue_error 422 '{"message":"No commit found for SHA: abc"}'
-http_mock_enqueue '{"total_count":1,"check_runs":[{"status":"completed","conclusion":"success","html_url":"https://github.com/a/b/runs/1"}]}'
+http_mock_enqueue '{"sha":"abc"}'
+http_mock_enqueue '{"total_count":1,"workflow_runs":[{"status":"completed","conclusion":"success","html_url":"https://github.com/a/b/actions/runs/1"}]}'
 forge_wait_for_run '{"forge":"github","owner":"a","repo":"b","sha":"abc","timeout":60,"interval":10,"grace":20,"token":"t"}' | jq -c .
 http_mock_request_log
 EOF
   assert_success
-  assert_line '{"state":"success","url":"https://github.com/a/b/runs/1"}'
-  assert_line "GET https://api.github.com/repos/a/b/commits/abc/check-runs?per_page=100"
-  [ "$(grep -c '^GET' <<< "$output")" -eq 2 ]
+  assert_line '{"state":"success","url":"https://github.com/a/b/actions/runs/1"}'
+  assert_line "GET https://api.github.com/repos/a/b/commits/abc"
+  assert_line "GET https://api.github.com/repos/a/b/actions/runs?head_sha=abc&per_page=100"
+  [ "$(grep -c '^GET' <<< "$output")" -eq 3 ]
 }
 
 @test "forge_new_run_options: carries the forge, the commit, the three durations and the token" {

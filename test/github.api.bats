@@ -18,26 +18,39 @@ setup() {
 
 OPTS='{"owner":"a","repo":"b","sha":"abc","token":"t"}'
 
-check() {
-  printf '{"status":"%s","conclusion":%s,"html_url":"https://github.com/a/b/runs/%s"}' "$1" "$2" "$3"
+# One workflow run of the commit, as the runs list describes it.
+workflow_run() {
+  printf '{"status":"%s","conclusion":%s,"html_url":"https://github.com/a/b/actions/runs/%s"}' "$1" "$2" "$3"
 }
 
-@test "github_run_status: reads the commit's check runs" {
-  http_mock_enqueue '{"total_count":0,"check_runs":[]}'
-
-  run --separate-stderr github_run_status "$OPTS"
-  assert_success
-
-  run http_mock_request_log
-  assert_output "GET https://api.github.com/repos/a/b/commits/abc/check-runs?per_page=100"
+# The commit GitHub holds, then the runs page listing the workflow runs given.
+carries_runs() {
+  local listed
+  listed="$(IFS=,; printf '%s' "$*")"
+  http_mock_enqueue '{"sha":"abc"}'
+  http_mock_enqueue "$(printf '{"total_count":%s,"workflow_runs":[%s]}' "$#" "$listed")"
 }
 
-@test "github_run_status: a commit GitHub does not hold is not carried" {
+@test "github_run_status: a commit GitHub does not hold is not carried, after one request" {
   http_mock_enqueue_error 422 '{"message":"No commit found for SHA: abc"}'
 
   run --separate-stderr github_run_status "$OPTS"
   assert_success
   assert_equal "$(jq -c . <<< "$output")" '{"carried":false,"state":"","url":""}'
+
+  run http_mock_request_log
+  assert_output "GET https://api.github.com/repos/a/b/commits/abc"
+}
+
+@test "github_run_status: a commit it holds is followed by its workflow runs, filtered to the commit" {
+  carries_runs
+
+  run --separate-stderr github_run_status "$OPTS"
+  assert_success
+  assert_equal "$(jq -c . <<< "$output")" '{"carried":true,"state":"none","url":""}'
+
+  run http_mock_request_log
+  assert_line --index 1 "GET https://api.github.com/repos/a/b/actions/runs?head_sha=abc&per_page=100"
 }
 
 @test "github_run_status: a refusal that is not absence fails" {
@@ -48,40 +61,32 @@ check() {
   grep -q "last status 401" <<< "$stderr"
 }
 
-@test "github_run_status: no check runs is no run" {
-  http_mock_enqueue '{"total_count":0,"check_runs":[]}'
+@test "github_run_status: a run still going is pending" {
+  carries_runs "$(workflow_run completed '"success"' 1)" "$(workflow_run in_progress null 2)"
 
   run --separate-stderr github_run_status "$OPTS"
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"carried":true,"state":"none","url":""}'
+  assert_equal "$(jq -c . <<< "$output")" '{"carried":true,"state":"pending","url":"https://github.com/a/b/actions/runs/1"}'
 }
 
-@test "github_run_status: a check still going is pending" {
-  http_mock_enqueue "{\"total_count\":2,\"check_runs\":[$(check completed '"success"' 1),$(check in_progress null 2)]}"
+@test "github_run_status: every run passed is success, with the first run's page" {
+  carries_runs "$(workflow_run completed '"success"' 1)" "$(workflow_run completed '"neutral"' 2)"
 
   run --separate-stderr github_run_status "$OPTS"
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"carried":true,"state":"pending","url":"https://github.com/a/b/runs/1"}'
+  assert_equal "$(jq -c . <<< "$output")" '{"carried":true,"state":"success","url":"https://github.com/a/b/actions/runs/1"}'
 }
 
-@test "github_run_status: every check passed is success, with the first check's page" {
-  http_mock_enqueue "{\"total_count\":2,\"check_runs\":[$(check completed '"success"' 1),$(check completed '"neutral"' 2)]}"
+@test "github_run_status: one failed run is failure while others still run, with the failed run's page" {
+  carries_runs "$(workflow_run completed '"success"' 1)" "$(workflow_run in_progress null 2)" "$(workflow_run completed '"timed_out"' 3)"
 
   run --separate-stderr github_run_status "$OPTS"
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"carried":true,"state":"success","url":"https://github.com/a/b/runs/1"}'
+  assert_equal "$(jq -c . <<< "$output")" '{"carried":true,"state":"failure","url":"https://github.com/a/b/actions/runs/3"}'
 }
 
-@test "github_run_status: one failed check is failure while others still run, with the failed check's page" {
-  http_mock_enqueue "{\"total_count\":3,\"check_runs\":[$(check completed '"success"' 1),$(check in_progress null 2),$(check completed '"timed_out"' 3)]}"
-
-  run --separate-stderr github_run_status "$OPTS"
-  assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"carried":true,"state":"failure","url":"https://github.com/a/b/runs/3"}'
-}
-
-@test "github_run_status: skipped checks are no run at all" {
-  http_mock_enqueue "{\"total_count\":1,\"check_runs\":[$(check completed '"skipped"' 1)]}"
+@test "github_run_status: skipped runs are no run at all" {
+  carries_runs "$(workflow_run completed '"skipped"' 1)"
 
   run --separate-stderr github_run_status "$OPTS"
   assert_success
