@@ -89,14 +89,14 @@ write_record() {
   run_main_with_stubbed_forge
   assert_failure
   assert_output --partial "SYNCED: ## No escape verdict"
-  assert_output --partial "the full suite left no junit report for unit under .ops/cache/test-reports/<suite>"
+  assert_output --partial "the full suite left no junit report for unit under .ops/test-reports/<suite>"
   refute_output --partial "left no metrics record"
 }
 
 @test "record-escapes: a report in the wrong directory is still a missing report for its suite" {
   write_record
-  mkdir -p "$TEST_TMP/.ops/cache/test-reports"
-  echo '<testsuites></testsuites>' > "$TEST_TMP/.ops/cache/test-reports/bats.xml"
+  mkdir -p "$TEST_TMP/.ops/test-reports"
+  echo '<testsuites></testsuites>' > "$TEST_TMP/.ops/test-reports/bats.xml"
   run_main_with_stubbed_forge
   assert_failure
   assert_output --partial "left no junit report for unit"
@@ -104,8 +104,8 @@ write_record() {
 
 @test "record-escapes: a record and a report with no failures is a clean verdict" {
   write_record
-  mkdir -p "$TEST_TMP/.ops/cache/test-reports/unit"
-  echo '<testsuites></testsuites>' > "$TEST_TMP/.ops/cache/test-reports/unit/bats.xml"
+  mkdir -p "$TEST_TMP/.ops/test-reports/unit"
+  echo '<testsuites></testsuites>' > "$TEST_TMP/.ops/test-reports/unit/bats.xml"
   run_main_with_stubbed_forge
   assert_success
   assert_output --partial "No would-be escapes."
@@ -114,8 +114,8 @@ write_record() {
 
 @test "record-escapes: a failure the selection skipped, in the suite's own report directory, is recorded" {
   write_record
-  mkdir -p "$TEST_TMP/.ops/cache/test-reports/unit"
-  cat > "$TEST_TMP/.ops/cache/test-reports/unit/bats.xml" <<'XML'
+  mkdir -p "$TEST_TMP/.ops/test-reports/unit"
+  cat > "$TEST_TMP/.ops/test-reports/unit/bats.xml" <<'XML'
 <testsuites><testsuite name="test/b.bats"><testcase classname="test/b.bats" name="fails"><failure type="failure">boom</failure></testcase></testsuite></testsuites>
 XML
   run_main_with_stubbed_forge
@@ -183,8 +183,8 @@ EOF
 }
 
 write_escaping_report() {
-  mkdir -p "$TEST_TMP/.ops/cache/test-reports/unit"
-  cat > "$TEST_TMP/.ops/cache/test-reports/unit/bats.xml" <<'XML'
+  mkdir -p "$TEST_TMP/.ops/test-reports/unit"
+  cat > "$TEST_TMP/.ops/test-reports/unit/bats.xml" <<'XML'
 <testsuites><testsuite name="test/b.bats"><testcase classname="test/b.bats" name="fails"><failure type="failure">boom</failure></testcase></testsuite></testsuites>
 XML
 }
@@ -207,7 +207,7 @@ XML
 # directory in the jobs' layout, with the named files failing in the unit
 # suite, or no failures when none are named.
 write_target_reports() {
-  local dir="$TEST_TMP/target/.ops/cache/test-reports"
+  local dir="$TEST_TMP/target/.ops/test-reports"
   mkdir -p "$dir/unit"
   {
     printf '<testsuites>'

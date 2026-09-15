@@ -1,5 +1,8 @@
 # Rust unit tests and doctests: the engine and doctest suites in full through
-# their configured runners, their JUnit kept for the escape check.
+# their configured runners, their JUnit kept for the escape check. The reports
+# sit beside the tools cache, not inside it, so the check reads this
+# pipeline's report or none, never one carried in from another pipeline's
+# cache.
 
 "shellops/rust/test":
   extends:
@@ -12,11 +15,11 @@
     - cli/test suite engine
     - cli/test suite doctest
   after_script:
-    - mkdir -p .ops/cache/test-reports/engine .ops/cache/test-reports/doctest
-    - cp engine/target/nextest/tia/junit.xml .ops/cache/test-reports/engine/ || true
-    - cp engine/target/rust_doctest/junit.xml .ops/cache/test-reports/doctest/ || true
+    - mkdir -p .ops/test-reports/engine .ops/test-reports/doctest
+    - cp engine/target/nextest/tia/junit.xml .ops/test-reports/engine/ || true
+    - cp engine/target/rust_doctest/junit.xml .ops/test-reports/doctest/ || true
   artifacts:
     when: always
     expire_in: 1 week
     paths:
-      - .ops/cache/test-reports/
+      - .ops/test-reports/
