@@ -75,7 +75,8 @@
         "README.md": 1
       }
     },
-    "untested_areas": []
+    "untested_areas": [],
+    "undeclared_dirs": []
   },
   "summary": {
     "areas": 4,
@@ -84,6 +85,7 @@
     "orphan_tests": 1,
     "ready": false,
     "unmapped_files": 1,
-    "untested_areas": 0
+    "untested_areas": 0,
+    "undeclared_dirs": 0
   }
 }

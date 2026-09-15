@@ -37,6 +37,7 @@ Example, this repo over a month of recorded runs:
   - dead test entries: 0
   - orphan tests: 0
   - untested areas: 0
+  - undeclared directories (advisory): 0
 
   **Rollout:** 24 runs (19 selected, 5 full suite)
 
@@ -77,11 +78,13 @@ args:
   $1  The summary block
 DOC
 __scorecard_summary__mapping() {
-  @let "$1" __scorecard_summary__mapping__ areas ready unmapped_files missing_paths dead_tests orphan_tests untested_areas
+  @let "$1" __scorecard_summary__mapping__ areas ready unmapped_files missing_paths dead_tests orphan_tests untested_areas undeclared_dirs
   @defined "$__scorecard_summary__mapping__ready" \
     || __scorecard_summary__mapping__ready=false
   @defined "$__scorecard_summary__mapping__untested_areas" \
     || __scorecard_summary__mapping__untested_areas=0
+  @defined "$__scorecard_summary__mapping__undeclared_dirs" \
+    || __scorecard_summary__mapping__undeclared_dirs=0
 
   printf '**Mapping:** %s areas, %s\n\n' \
     "$__scorecard_summary__mapping__areas" \
@@ -91,7 +94,8 @@ __scorecard_summary__mapping() {
   printf -- '- dead test entries: %s\n' "$__scorecard_summary__mapping__dead_tests"
   printf -- '- orphan tests: %s\n' "$__scorecard_summary__mapping__orphan_tests"
   printf -- '- untested areas: %s\n' "$__scorecard_summary__mapping__untested_areas"
-  @unlet __scorecard_summary__mapping__ areas ready unmapped_files missing_paths dead_tests orphan_tests untested_areas
+  printf -- '- undeclared directories (advisory): %s\n' "$__scorecard_summary__mapping__undeclared_dirs"
+  @unlet __scorecard_summary__mapping__ areas ready unmapped_files missing_paths dead_tests orphan_tests untested_areas undeclared_dirs
 }
 
 :<<'DOC'

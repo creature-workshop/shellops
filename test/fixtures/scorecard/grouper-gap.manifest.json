@@ -1,0 +1,38 @@
+{
+  "$comment": "A lib grouper with one declared child. lib/alpha is declared; lib/beta and lib/gamma are directories nothing declares, and lib/bare.sh is a bare file the grouper owns. cli is a leaf whose internal directory is its own layout. The scorecard reports beta and gamma as undeclared under lib, nothing under cli, and the ready verdict stays true -- the finding is advisory.",
+  "testing": {
+    "suites": {
+      "unit": {
+        "runner": "shellspec",
+        "root": "spec",
+        "glob": "*_spec.sh"
+      }
+    },
+    "areas": {
+      "lib": {
+        "source": "lib",
+        "full_suite": true,
+        "tests": { "unit": ["spec/lib_spec.sh"] },
+        "areas": {
+          "alpha": {
+            "source": "lib/alpha",
+            "full_suite": false,
+            "tests": { "unit": ["spec/alpha_spec.sh"] }
+          }
+        }
+      },
+      "cli": {
+        "source": "cli",
+        "tests": { "unit": ["spec/cli_spec.sh"] }
+      },
+      "specs": {
+        "source": "spec",
+        "tests": {}
+      },
+      "docs": {
+        "source": "manifest.json",
+        "tests": {}
+      }
+    }
+  }
+}

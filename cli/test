@@ -39,9 +39,11 @@ Verbs:
                        bring, and the rollout numbers aggregated from the
                        metrics records test runs leave behind. --json emits
                        the machine-readable form CI and the promotion gates
-                       consume. --check renders the report and exits non-zero
-                       when the mapping is incomplete, for use as a CI gate.
-                       --markdown emits the short summary a comment carries.
+                       consume. --check renders the report and exits 1 when
+                       the mapping is incomplete, for use as a CI gate, and 2
+                       when it is complete but carries advisory findings, for
+                       a job to show as passed with warnings. --markdown
+                       emits the short summary a comment carries.
 
 Environment:
   FORGE_REVIEW_IID     Code review identifier (falls back to CI_MERGE_REQUEST_IID)
@@ -290,6 +292,7 @@ render_plan() {
     "$__render_plan__mode" \
     "$__render_plan__reason"
   render_plan_areas "$__render_plan__names"
+  render_plan_widened "$__render_plan__plan"
 
   case "$__render_plan__run" in
     none|'')
@@ -320,6 +323,31 @@ render_plan_areas() {
   fi
 
   printf 'areas: %s\n' "$(@join "$1" " ")"
+}
+
+:<<'DOC'
+The culprit lines of a plan widened by full_suite areas: one per area, with the
+changed files that reached it. Nothing for a plan that was not.
+
+  $1 plan
+DOC
+render_plan_widened() {
+  __render_plan_widened__by="$(@get "$1" '.widened_by')"
+  @defined "$__render_plan_widened__by" || return 0
+  @foreach render_plan_widened_area "$__render_plan_widened__by"
+}
+
+:<<'DOC'
+@foreach callback: one widened area and the files that reached it.
+
+  $1 {area, files}
+DOC
+render_plan_widened_area() {
+  @let "$1" __render_plan_widened_area__ area files
+  printf 'widened by: %s (%s)\n' \
+    "$__render_plan_widened_area__area" \
+    "$(@join "$__render_plan_widened_area__files" " ")"
+  @unlet __render_plan_widened_area__ area files
 }
 
 :<<'DOC'
@@ -431,9 +459,11 @@ cmd_scorecard() {
 
 :<<'DOC'
 The --check gate: succeed when the area mapping is complete, or when the repo
-has no testing config to score; exit non-zero otherwise so a CI job can block
-(or, under allow_failure, warn) on an incomplete mapping. The report has already
-been rendered, so the gaps are in the log above.
+has no testing config to score; exit 1 otherwise so a CI job can block on an
+incomplete mapping. A complete mapping that still carries advisory findings
+(undeclared directories) exits 2, so a job that maps that code to
+allow_failure shows as passed with warnings rather than silently green. The
+report has already been rendered, so the gaps are in the log above.
 
 A report missing the blocks the verdict is counted from is a failure of its
 own: a check that never answered leaves zero gaps behind, and passing on that
@@ -451,12 +481,16 @@ cmd_scorecard_gate() {
     return 0
   fi
 
-  if @is_true "$(@get "$1" '.summary.ready')"; then
-    return 0
+  if ! @is_true "$(@get "$1" '.summary.ready')"; then
+    log "ops test scorecard: mapping incomplete -- see gaps above."
+    exit 1
   fi
 
-  log "ops test scorecard: mapping incomplete -- see gaps above."
-  exit 1
+  __cmd_scorecard_gate__advisory="$(@get "$1" '.summary.undeclared_dirs' 0)"
+  if [ "$__cmd_scorecard_gate__advisory" -gt 0 ]; then
+    log "ops test scorecard: mapping complete, with $__cmd_scorecard_gate__advisory undeclared directory(ies) reported above -- advisory, exiting 2 so the job shows a warning."
+    exit 2
+  fi
 }
 
 :<<'DOC'

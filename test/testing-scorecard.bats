@@ -97,6 +97,17 @@ make_unconfigured_proj() {
   echo '{}' > "$TEST_PROJ/manifest.json"
 }
 
+# A lib grouper with one declared child and one directory nothing declares,
+# spelled for the bats runner so cli/test can score it: the mapping is total,
+# and lib/beta is the advisory finding.
+make_undeclared_dir_proj() {
+  TEST_PROJ="$(mktemp -d)"
+  export PROJ="$TEST_PROJ"
+  mkdir -p "$TEST_PROJ/lib/alpha" "$TEST_PROJ/lib/beta" "$TEST_PROJ/test"
+  touch "$TEST_PROJ/lib/alpha/a.sh" "$TEST_PROJ/lib/beta/b.sh" "$TEST_PROJ/test/lib.bats" "$TEST_PROJ/test/alpha.bats"
+  echo '{ "testing": { "suites": { "unit": { "runner": "bats", "root": "test", "glob": "*.bats" } }, "areas": { "lib": { "source": "lib", "full_suite": true, "tests": { "unit": ["test/lib.bats"] }, "areas": { "alpha": { "source": "lib/alpha", "full_suite": false, "tests": { "unit": ["test/alpha.bats"] } } } }, "manifest": { "source": "manifest.json", "tests": {} } } } }' > "$TEST_PROJ/manifest.json"
+}
+
 # A complete mapping with a test file listed under an area: lib/covered.sh is the
 # source, test/covered.bats its declared unit test under the suite root.
 make_tests_listed_proj() {
@@ -294,4 +305,31 @@ make_untested_area_proj() {
   [[ "$output" == *"  docs  tests: none [inert]"* ]]
   [[ "$output" == *"untested areas (1): builtins"* ]]
   [[ "$output" == *"ready: no"* ]]
+}
+
+@test "an undeclared directory under a grouping area is reported as advisory, a leaf's internal directory is not, and the verdict ignores both" {
+  name=grouper-gap
+  load_fixture
+  scorecard="$(testing_scorecard)"
+
+  assert_equal "$(jq -c '.gaps.undeclared_dirs' <<< "$scorecard")" '[{"area":"lib","path":"lib/beta"},{"area":"lib","path":"lib/gamma"}]'
+  assert_equal "$(jq -c '.summary.undeclared_dirs' <<< "$scorecard")" '2'
+  assert_equal "$(jq -c '.summary.ready' <<< "$scorecard")" 'true'
+
+  run testing_scorecard_render "$scorecard"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"undeclared directory (advisory): lib/beta falls to lib"* ]]
+  [[ "$output" == *"undeclared directory (advisory): lib/gamma falls to lib"* ]]
+  [[ "$output" != *"cli/sub"* ]]
+  [[ "$output" == *"ready: yes"* ]]
+}
+
+@test "cli/test scorecard --check exits 2 on a complete mapping with an undeclared directory, and names it" {
+  make_undeclared_dir_proj
+
+  run "$SHELLOPS_DIR/cli/test" scorecard --check
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"undeclared directory (advisory): lib/beta falls to lib"* ]]
+  [[ "$output" == *"ready: yes"* ]]
+  [[ "$output" == *"mapping complete, with 1 undeclared directory(ies)"* ]]
 }

@@ -1,0 +1,9 @@
+lib/bare.sh
+lib/alpha/a.sh
+lib/beta/b.sh
+lib/gamma/deep/g.sh
+cli/run
+cli/sub/helper.sh
+spec/lib_spec.sh
+spec/alpha_spec.sh
+spec/cli_spec.sh

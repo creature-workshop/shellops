@@ -169,3 +169,11 @@ summary() {
   assert_success
   assert_output --partial "- untested areas: 0"
 }
+
+@test "summary: counts the undeclared directories as advisory beside the gating gaps" {
+  make_mapped_proj
+
+  run summary
+  assert_success
+  assert_output --partial "- undeclared directories (advisory): 0"
+}
