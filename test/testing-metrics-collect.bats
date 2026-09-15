@@ -47,16 +47,22 @@ merge_review() {
 }
 
 # Review $1's pipeline: an impacted job numbered $2 that kept an archive
-# (unless $3 says false), beside a full-suite job that kept one.
+# (unless $3 says false), an escapes job numbered $4 that kept one when $4 is
+# given, beside a full-suite job that kept one.
 stage_pipeline() {
+  local jobs
+  jobs="$(@arr \
+    "$(@obj '.id' "$2" '.name' 'shellops/testing/impacted' '.status' SUCCESS '.archive' "${3:-$(@true)}")" \
+    "$(@obj '.id' 1 '.name' 'shellops/shell/test' '.status' SUCCESS '.archive' "$(@true)")"
+  )"
+  if [ -n "${4:-}" ]; then
+    jobs="$(@push "$jobs" "$(@obj '.id' "$4" '.name' 'shellops/testing/escapes' '.status' SUCCESS '.archive' "$(@true)")")"
+  fi
   @obj \
     '.iid' "$1" \
     '.base' main \
     '.pipeline' "$(@obj '.id' 7 '.status' SUCCESS)" \
-    '.jobs' "$(@arr \
-      "$(@obj '.id' "$2" '.name' 'shellops/testing/impacted' '.status' SUCCESS '.archive' "${3:-$(@true)}")" \
-      "$(@obj '.id' 1 '.name' 'shellops/shell/test' '.status' SUCCESS '.archive' "$(@true)")"
-    )" \
+    '.jobs' "$jobs" \
     > "$TEST_TMP/pipeline-$1.json"
 }
 
@@ -120,7 +126,34 @@ tally() {
   assert_equal "$(grep -c 'skipping review 14: its pipeline cannot be read' <<< "$stderr")" 1
 }
 
-@test "testing_metrics_collect: a review whose impacted job kept no archive is skipped" {
+@test "testing_metrics_collect: a review's record is read from its escapes job's archive, where the verdict is" {
+  merge_review 12
+  stage_pipeline 12 201 "$(@true)" 301
+  stage_archive 201
+  stage_archive 301
+  testing_metrics_fixture_verdict "$TEST_TMP/archive-301/.ops/testing-metrics" 301 "$(@arr)"
+
+  run --separate-stderr collect
+  assert_success
+  assert_equal "$(tally)" '{"reviews":1,"records":1,"skipped":0}'
+  assert collected 301
+  refute collected 201
+  assert_equal "$(testing_metrics_records | jq -c 'map(.escapes)')" '[[]]'
+}
+
+@test "testing_metrics_collect: a review whose escapes job kept no archive is read from its impacted job's" {
+  merge_review 12
+  stage_pipeline 12 201
+  stage_archive 201
+
+  run --separate-stderr collect
+  assert_success
+  assert_equal "$(tally)" '{"reviews":1,"records":1,"skipped":0}'
+  assert collected 201
+  assert_equal "$(testing_metrics_records | jq -c 'map(has("escapes"))')" '[false]'
+}
+
+@test "testing_metrics_collect: a review no job of which kept an archive of the records is skipped" {
   merge_review 12
   stage_pipeline 12 201 "$(@false)"
   stage_archive 201
@@ -128,7 +161,7 @@ tally() {
   run --separate-stderr collect
   assert_success
   assert_equal "$(tally)" '{"reviews":1,"records":0,"skipped":1}'
-  assert_equal "$(grep -c 'skipping review 12: no testing/impacted job' <<< "$stderr")" 1
+  assert_equal "$(grep -c 'skipping review 12: no testing/escapes or testing/impacted job' <<< "$stderr")" 1
 }
 
 @test "testing_metrics_collect: an archive that cannot be read is skipped" {

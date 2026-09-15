@@ -8,6 +8,7 @@ setup() {
   load helpers/setup.bash
 
   import "$SHELLOPS_DIR/lib/testing/scorecard/api.sh"
+  import "$SHELLOPS_DIR/lib/testing/metrics/fixtures.sh"
 
   @is_true "$(testing_adapter_registered shellspec)" || testing_register_adapter shellspec
 
@@ -117,4 +118,39 @@ scorecard_field() {
   run testing_scorecard_render "$(testing_scorecard)"
   assert_success
   assert_output --partial "rollout: no runs recorded yet"
+}
+
+@test "scorecard render: the clean narrowed streak is reported against the gate" {
+  make_mapped_proj
+  stage_record a-judged selected impacted_areas 4 40 30
+  testing_metrics_fixture_verdict "$TESTING_METRICS_DIR" a-judged "$(@arr)"
+  stage_record b-open selected impacted_areas 4 40 30
+
+  run testing_scorecard_render "$(testing_scorecard)"
+  assert_success
+  assert_output --partial "clean narrowed streak: 1 of 20, no escape recorded"
+  assert_output --partial "narrowed runs without a verdict: 1"
+}
+
+@test "scorecard: the rollout block carries the clean streak goal it is read against, the phase-1 gate by default" {
+  make_mapped_proj
+  stage_record narrow selected impacted_areas 4 40 30
+
+  run scorecard_field '.rollout.clean_streak_goal'
+  assert_success
+  assert_output '20'
+}
+
+@test "scorecard: a caller's clean streak goal is the one the block carries and the report renders" {
+  make_mapped_proj
+  stage_record narrow selected impacted_areas 4 40 30
+  testing_metrics_fixture_verdict "$TESTING_METRICS_DIR" narrow "$(@arr)"
+
+  run testing_scorecard "$(@obj '.clean_streak_goal' 5)"
+  assert_success
+  assert_equal "$(jq '.rollout.clean_streak_goal' <<< "$output")" '5'
+
+  run testing_scorecard_render "$(testing_scorecard "$(@obj '.clean_streak_goal' 5)")"
+  assert_success
+  assert_output --partial "clean narrowed streak: 1 of 5, no escape recorded"
 }

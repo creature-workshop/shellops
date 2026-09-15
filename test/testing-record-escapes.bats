@@ -69,10 +69,17 @@ main
 EOF
 }
 
+# A narrowed run's record, as the schema spells one, so the verdict can go
+# back onto it.
 write_record() {
   mkdir -p "$TESTING_METRICS_DIR"
-  echo '{"selection":{"mode":"selected","areas":["lib.structs"],"reason":"impacted_areas"},"suites":[{"suite":"unit","selected":1,"escape_key":"file-path","tests":["test/a.bats"]}],"run":{"pipeline":"9","commit":"abc"}}' \
+  echo '{"run":{"id":"1","started_at":"2026-01-01T00:00:00Z","duration_seconds":5,"status":"passed","dispatch":false,"pipeline":"9","commit":"abc"},"selection":{"mode":"selected","areas":["lib.structs"],"reason":"impacted_areas","selected":1,"total":2},"suites":[{"suite":"unit","runner":"bats","selected":1,"total":2,"duration_seconds":5,"status":"passed","escape_key":"file-path","tests":["test/a.bats"]}]}' \
     > "$TESTING_METRICS_DIR/2026-01-01T00-00-00Z-1.json"
+}
+
+# The verdict the record carries, or "none" when it carries none.
+record_verdict() {
+  jq -c '.escapes // "none"' "$TESTING_METRICS_DIR"/*.json
 }
 
 @test "record-escapes: no metrics record posts a no-verdict comment and fails" {
@@ -110,6 +117,23 @@ write_record() {
   assert_success
   assert_output --partial "No would-be escapes."
   refute_output --partial "No escape verdict"
+  assert_equal "$(record_verdict)" '[]'
+}
+
+@test "record-escapes: the escapes found are the verdict on the run's record" {
+  write_record
+  write_escaping_report
+  run_main_with_stubbed_forge
+  assert_success
+  assert_output --partial "wrote the verdict to"
+  assert_equal "$(record_verdict)" '["test/b.bats"]'
+}
+
+@test "record-escapes: a run that reaches no verdict leaves its record without one" {
+  write_record
+  run_main_with_stubbed_forge
+  assert_failure
+  assert_equal "$(record_verdict)" '"none"'
 }
 
 @test "record-escapes: a failure the selection skipped, in the suite's own report directory, is recorded" {
@@ -231,6 +255,7 @@ write_target_reports() {
   assert_output --partial "Review 42 targets 'feat/lower-layer': failures already failing there are that branch's review's, not this one's."
   assert_output --partial "No would-be escapes."
   refute_output --partial "Would-be escape"
+  assert_equal "$(record_verdict)" '[]'
 }
 
 @test "record-escapes: a stacked review's own failure is still an escape, and the comment says whose it is" {

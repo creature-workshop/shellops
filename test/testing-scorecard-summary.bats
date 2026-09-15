@@ -8,6 +8,7 @@ setup() {
   load helpers/setup.bash
 
   import "$SHELLOPS_DIR/lib/testing/scorecard/summary.sh"
+  import "$SHELLOPS_DIR/lib/testing/metrics/fixtures.sh"
 
   @is_true "$(testing_adapter_registered shellspec)" || testing_register_adapter shellspec
 
@@ -137,6 +138,20 @@ summary() {
   assert_output --partial "- most common selection reason: no_labels (2 runs)"
 }
 
+@test "summary: reports the clean narrowed streak since the last escape, and the runs without a verdict" {
+  make_mapped_proj
+  stage_record a-open selected impacted_areas 4 40 30
+  stage_record b-escaped selected impacted_areas 4 40 30
+  testing_metrics_fixture_verdict "$TESTING_METRICS_DIR" b-escaped "$(@arr test/x.bats)"
+  stage_record c-clean selected impacted_areas 4 40 30
+  testing_metrics_fixture_verdict "$TESTING_METRICS_DIR" c-clean "$(@arr)"
+
+  run summary
+  assert_success
+  assert_output --partial "- clean narrowed streak: 1 of 20 since the escape at 2026-08-16T12:00:00Z"
+  assert_output --partial "- narrowed runs without a verdict: 1"
+}
+
 @test "summary: with no records the rollout section says nothing was recorded" {
   make_mapped_proj
 
@@ -212,4 +227,35 @@ make_stray_proj() {
   assert_output --partial "**Mapping:**"
   assert_output --partial "**Findings**"
   assert_output --partial "- unmapped files: \`stray.sh\` (1)"
+}
+
+@test "cli: scorecard --clean-streak-goal reads the streak against the given count, and refuses a count that is not one" {
+  make_bats_proj
+  stage_record narrow selected impacted_areas 4 40 30
+
+  run "$SHELLOPS_DIR/cli/test" scorecard --markdown --clean-streak-goal 5
+  assert_success
+  assert_output --partial "- clean narrowed streak: 0 of 5, no escape recorded"
+
+  run "$SHELLOPS_DIR/cli/test" scorecard --clean-streak-goal five
+  assert_failure
+  assert_output --partial "--clean-streak-goal takes a whole number of runs"
+}
+
+@test "cli: scorecard takes one mode, --findings alone means the summary with findings, and --findings with --json is refused" {
+  make_bats_proj
+  touch "$TEST_PROJ/stray.sh"
+
+  run "$SHELLOPS_DIR/cli/test" scorecard --json --check
+  assert_failure
+  assert_output --partial "unexpected argument '--check'"
+
+  run "$SHELLOPS_DIR/cli/test" scorecard --findings
+  assert_success
+  assert_output --partial "## Test selection"
+  assert_output --partial "**Findings**"
+
+  run "$SHELLOPS_DIR/cli/test" scorecard --json --findings
+  assert_failure
+  assert_output --partial "--findings goes with --markdown"
 }

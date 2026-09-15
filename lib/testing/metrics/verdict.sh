@@ -1,0 +1,50 @@
+#!/bin/sh
+
+import \
+  "$SHELLOPS_DIR/lib/structs/api.sh" \
+  "$SHELLOPS_DIR/lib/testing/metrics/schema.sh"
+
+:<<'DOC'
+Writing the escape check's verdict into the record of the run it judged.
+
+A run's record is written when the run finishes, before the full suite it is
+judged against has, so the record cannot carry the verdict then; the escape
+check puts it on afterwards, in place. A record without one has no verdict,
+and the rollup counts its run as neither clean nor an escape.
+DOC
+
+:<<'DOC'
+Puts <escapes> on the record at <file> as its verdict and writes the record
+back. A record that cannot be read, that the schema rejects with the verdict
+on it, or that cannot be written is left as it was, with a warning: the
+verdict already reached the review, and a record without it reads as
+unjudged rather than wrong.
+
+  testing_metrics_record_verdict .ops/testing-metrics/20260905T221600Z-31234.json '["test/b.bats"]'
+
+args:
+  $1  The record file
+  $2  The escapes (struct array of join keys), empty for a clean run
+DOC
+testing_metrics_record_verdict() {
+  __testing_metrics_record_verdict__record="$(__testing_metrics__read "$1")" || {
+    warn "testing/metrics: cannot read $1; no verdict written."
+    return 0
+  }
+
+  __testing_metrics_record_verdict__judged="$(@set \
+    "$__testing_metrics_record_verdict__record" \
+    '.escapes' \
+    "$2"
+  )"
+  if ! @is_true "$(__testing_metrics__valid "$__testing_metrics_record_verdict__judged")"; then
+    error "testing/metrics: refusing to write a verdict the schema rejects (errors above)."
+    return 0
+  fi
+
+  if ! printf '%s\n' "$__testing_metrics_record_verdict__judged" > "$1" 2>/dev/null; then
+    warn "testing/metrics: cannot write $1; no verdict written."
+    return 0
+  fi
+  log "testing/metrics: wrote the verdict to $1"
+}

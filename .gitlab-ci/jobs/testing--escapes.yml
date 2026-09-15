@@ -16,6 +16,11 @@
 # suite already gated it, so this job never does -- allow_failure keeps a
 # reporting hiccup from reading as a broken repo.
 #
+# The verdict goes onto the run's record, and the record is kept as this job's
+# artifact for the same rolling year as the impacted job keeps it: the rollout
+# of a later pipeline reads a merged review's record from here, verdict on it,
+# and from the impacted job's archive only when this job kept none.
+#
 # The job runs once, off whatever record and reports its needs left when they
 # finished; retrying one of them alone does not run it again. When either is
 # missing the action fails, so the pipeline shows a warning instead of a
@@ -47,3 +52,8 @@
   script:
     - ./cli/install unzip
     - ./action testing record-escapes
+  artifacts:
+    when: always
+    expire_in: 1 year
+    paths:
+      - .ops/testing-metrics/

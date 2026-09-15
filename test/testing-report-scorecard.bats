@@ -8,6 +8,9 @@
 
 setup() {
   load helpers/setup.bash
+
+  import "$SHELLOPS_DIR/lib/testing/metrics/fixtures.sh"
+
   unset FORGE_REVIEW_IID CI_MERGE_REQUEST_IID FORGE_PR_TOKEN FORGE_ADMIN_TOKEN
   unset TESTING_METRICS_DIR
 }
@@ -114,4 +117,22 @@ EOF
   POST_RC=1 run_main_with_stubbed_forge
   [ "$status" -eq 1 ]
   assert_output --partial "Could not post the scorecard verdict on review 42"
+}
+
+@test "report-scorecard: --clean-streak-goal reads the rollout against the given count" {
+  make_ready_proj
+  testing_metrics_fixture_staged_record "$TEST_PROJ/.ops/testing-metrics" narrow selected impacted_areas 4 40 30
+
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" PROJ="$PROJ" "$SHELLOPS_DIR/actions/testing/report-scorecard" --clean-streak-goal 7
+  assert_success
+  assert_output --partial "clean narrowed streak: 0 of 7, no escape recorded"
+}
+
+@test "report-scorecard: an unknown option is refused with the usage" {
+  make_ready_proj
+
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" PROJ="$PROJ" "$SHELLOPS_DIR/actions/testing/report-scorecard" --goal 7
+  assert_failure
+  assert_output --partial "Unknown option: --goal"
+  assert_output --partial "Usage: action testing report-scorecard"
 }

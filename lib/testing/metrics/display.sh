@@ -44,3 +44,25 @@ testing_metrics_minutes_display() {
   fi
   printf '%sm\n' "$(( ($1 + 30) / 60 ))"
 }
+
+:<<'DOC'
+The clean narrowed streak against the count the phase gate asks for, with
+what the streak runs from: the last would-be escape, or none recorded.
+
+  testing_metrics_streak_display 16 2026-09-05T22:16:00Z 20
+  ->  16 of 20 since the escape at 2026-09-05T22:16:00Z
+
+  testing_metrics_streak_display 3 "" 20
+  ->  3 of 20, no escape recorded
+
+  $1 clean streak   $2 last escape's start time, or nothing   $3 the gate's count
+
+Usage: testing_metrics_streak_display "$streak" "$last_escape_at" "$goal"
+DOC
+testing_metrics_streak_display() {
+  if ! @defined "$2" || [ "$2" = null ]; then
+    printf '%s of %s, no escape recorded\n' "$1" "$3"
+    return 0
+  fi
+  printf '%s of %s since the escape at %s\n' "$1" "$3" "$2"
+}

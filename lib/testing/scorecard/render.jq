@@ -4,13 +4,15 @@
 #
 # Input: the scorecard (configured true; the unconfigured notice stays in
 #        shell).
-# Args:  --arg ratio  the rendered selection ratio ("" when no rollout)
-#        --arg saved  the rendered time saved ("" when no rollout)
+# Args:  --arg ratio   the rendered selection ratio ("" when no rollout)
+#        --arg saved   the rendered time saved ("" when no rollout)
+#        --arg streak  the rendered clean streak ("" when no rollout)
 #
-# The two rollout displays arrive pre-rendered because their arithmetic is
-# testing_metrics_ratio_display / testing_metrics_minutes_display's -- the
-# report must show the same figures every other consumer of those helpers
-# shows, so it does not re-derive them here.
+# The rollout displays arrive pre-rendered because their arithmetic and
+# wording are testing_metrics_ratio_display / testing_metrics_minutes_display /
+# testing_metrics_streak_display's -- the report must show the same figures
+# every other consumer of those helpers shows, so it does not re-derive them
+# here.
 
 # An object as space-separated "key=value" pairs, for the count rollups in
 # the area and unmapped lines.
@@ -67,6 +69,8 @@ def rollout_lines:
       "  selection ratio: \($ratio)",
       "  time saved: \($saved)",
       "  flaky tests (passed on retry): \(.flaky_tests // 0)",
+      "  clean narrowed streak: \($streak)",
+      "  narrowed runs without a verdict: \(.unverdicted_runs // 0)",
       "" ]
   end;
 

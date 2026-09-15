@@ -2,7 +2,14 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
-:<<'DOC'
+import \
+  "$SHELLOPS_DIR/lib/testing/scorecard/api.sh" \
+  "$SHELLOPS_DIR/lib/testing/scorecard/gate.sh" \
+  "$SHELLOPS_DIR/lib/testing/scorecard/summary.sh" \
+  "$SHELLOPS_DIR/lib/testing/frameworks.sh" \
+  "$SHELLOPS_DIR/lib/forge/api.sh"
+
+USAGE="$(cat <<EOF
 Scores the mapping and reports the verdict where it is read: the full report
 in the job log and, when the mapping is incomplete or carries advisory
 findings, a comment on the review so the author reads it there. Returns the
@@ -12,17 +19,22 @@ Every red or yellow run posts a fresh comment rather than rewriting one, so
 each pipeline's finding stands on its own and the thread shows how the
 mapping moved across pushes. A green run posts nothing. Outside a review, or
 without a token, the log and the code are the whole output.
-DOC
 
-import \
-  "$SHELLOPS_DIR/lib/testing/scorecard/api.sh" \
-  "$SHELLOPS_DIR/lib/testing/scorecard/gate.sh" \
-  "$SHELLOPS_DIR/lib/testing/scorecard/summary.sh" \
-  "$SHELLOPS_DIR/lib/testing/frameworks.sh" \
-  "$SHELLOPS_DIR/lib/forge/api.sh"
+Usage: action testing report-scorecard [--clean-streak-goal <n>] [-h,--help]
+
+Flags:
+  --clean-streak-goal <n>  The clean narrowed runs the rollout block is read
+                           against. Defaults to the gate into phase 2.
+  -h, --help               Show this help text.
+EOF
+)"
+
+ARG_CLEAN_STREAK_GOAL=""
 
 main() {
-  __main__report="$(testing_scorecard)" || return 1
+  parse_args "$@"
+  __main__options="$(options)"
+  __main__report="$(testing_scorecard "$__main__options")" || return 1
   testing_scorecard_render "$__main__report"
 
   __main__verdict="$(testing_scorecard_verdict "$__main__report")"
@@ -88,6 +100,43 @@ verdict_line() {
     return 0
   fi
   printf '%s\n' "**Verdict:** your testing areas could probably be narrower. Make the declarations below here, or file a follow-up to add granularity to this testmap."
+}
+
+:<<'DOC'
+The scorecard options the flags chose: the clean streak goal when one was
+given, nothing otherwise.
+DOC
+options() {
+  if @defined "$ARG_CLEAN_STREAK_GOAL"; then
+    @obj '.clean_streak_goal' "$ARG_CLEAN_STREAK_GOAL"
+    return 0
+  fi
+  @obj
+}
+
+parse_args() {
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      -h|--help) log "$USAGE"; exit 0 ;;
+      --clean-streak-goal)
+        case "${2:-}" in
+          ''|*[!0-9]*)
+            error "--clean-streak-goal takes a whole number of runs"
+            log "$USAGE"
+            exit 1
+            ;;
+        esac
+        ARG_CLEAN_STREAK_GOAL="$2"
+        shift
+        ;;
+      *)
+        error "Unknown option: $1"
+        log "$USAGE"
+        exit 1
+        ;;
+    esac
+    shift
+  done
 }
 
 main "$@"

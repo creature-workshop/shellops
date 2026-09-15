@@ -16,8 +16,11 @@ the impacted job's artifact -- stay beside them.
 
 A pipeline without an admin token is a no-op skip: the rollout is a report,
 and a report that cannot be assembled is not a failed run. A merged review
-whose record cannot be read is counted and named in a warning; only the list
-of merged reviews failing to load fails the action.
+whose record cannot be read is counted and named in a warning. A collection
+that cannot be made at all, the merged reviews failing to list or the branch
+unknown, exits 2: the advisory status, so a gate that runs this first still
+scores the mapping and passes with a warning rather than blocking on the
+forge.
 
 Usage: action testing collect-records [--since <ISO-8601>] [--branch <name>] [-h,--help]
 
@@ -36,6 +39,10 @@ EOF
 
 __collect_records__WINDOW_DAYS=30
 
+# The exit status of a collection that could not be made: the advisory
+# status the scorecard's gate shares, so a job passes on it with a warning.
+__collect_records__UNAVAILABLE=2
+
 ARG_SINCE=""
 ARG_BRANCH=""
 
@@ -47,13 +54,13 @@ main() {
   fi
 
   __main__since="$(since)"
-  __main__branch="$(branch)" || return 1
+  __main__branch="$(branch)" || return "$__collect_records__UNAVAILABLE"
   __main__options="$(@obj '.token' "$FORGE_ADMIN_TOKEN")"
   __main__tally="$(testing_metrics_collect \
     "$__main__options" \
     "$__main__since" \
     "$__main__branch"
-  )" || return 1
+  )" || return "$__collect_records__UNAVAILABLE"
 
   report "$__main__tally" "$__main__since" "$__main__branch"
 }

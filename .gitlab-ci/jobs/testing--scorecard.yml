@@ -11,20 +11,40 @@
 # explicitly inert, zero orphan tests -- so anything this job reports is a gap the
 # merge request introduced, and it blocks the merge.
 #
+# The rollout half of the report is read over the run records of the reviews
+# merged in the last month, collected first from their pipelines' archives
+# (`action testing collect-records`, ADR 000030), so the block spans the phase
+# rather than this run. The collection reaches the forge, and a forge it cannot
+# reach is not a mapping gap: the action exits 2 then, the report is still
+# scored, and the job ends on that 2.
+#
 # An advisory finding (a directory under a grouping area that no child area
-# declares) exits 2: the mapping is complete and the files still run, so the
-# job passes, but with a warning rather than a silent green.
+# declares) exits 2 as well: the mapping is complete and the files still run, so
+# the job passes, but with a warning rather than a silent green.
 #
 # Reads the checked-out tree, not a diff, so no GIT_DEPTH override; bash + jq
 # only (the scorecard runs no suites), so .shellops rather than .shellops-rust.
+# unzip opens the archives the records are collected from.
 
 "shellops/testing/scorecard":
   extends:
     - .shellops
     - .rules--mr
+  # Pull-only: the job installs nothing the archive does not already carry.
+  cache:
+    policy: pull
   stage: validation
   needs: []
   allow_failure:
     exit_codes: 2
   script:
+    - ./cli/install unzip
+    - ./action testing collect-records || rollout=$?
+    - cli/test scorecard --json > .ops/scorecard.json
     - ./action testing report-scorecard
+    - exit "${rollout:-0}"
+  artifacts:
+    when: always
+    expire_in: 1 year
+    paths:
+      - .ops/scorecard.json

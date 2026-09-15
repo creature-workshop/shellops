@@ -1,0 +1,68 @@
+#!/usr/bin/env bats
+
+# Writing the escape check's verdict into a run's record
+# (lib/testing/metrics/verdict.sh).
+
+setup() {
+  load helpers/setup.bash
+
+  import "$SHELLOPS_DIR/lib/testing/metrics/fixtures.sh"
+
+  TEST_TMP="$(mktemp -d)"
+  export TEST_TMP
+  export TESTING_METRICS_DIR="$TEST_TMP/metrics"
+}
+
+teardown() {
+  rm -rf "${TEST_TMP:-}"
+  return 0
+}
+
+stage_record() {
+  testing_metrics_fixture_staged_record "$TESTING_METRICS_DIR" "$@"
+}
+
+record_file() {
+  printf '%s\n' "$TESTING_METRICS_DIR/20260816T120000Z-$1.json"
+}
+
+@test "testing_metrics_record_verdict: a clean verdict is an empty escapes list on the record" {
+  stage_record one selected impacted_areas 3 10 40
+
+  run --separate-stderr testing_metrics_record_verdict "$(record_file one)" "$(@arr)"
+  assert_success
+  assert_equal "$(jq -c '.escapes' "$(record_file one)")" '[]'
+}
+
+@test "testing_metrics_record_verdict: the escapes found go on the record and the rest of it stands" {
+  stage_record one selected impacted_areas 3 10 40
+
+  run --separate-stderr testing_metrics_record_verdict "$(record_file one)" "$(@arr test/a.bats test/b.bats)"
+  assert_success
+  assert_equal "$(jq -c '.escapes' "$(record_file one)")" '["test/a.bats","test/b.bats"]'
+  assert_equal "$(jq -c '.selection.reason' "$(record_file one)")" '"impacted_areas"'
+}
+
+@test "testing_metrics_record_verdict: the judged record still reads back through the schema" {
+  stage_record one selected impacted_areas 3 10 40
+  testing_metrics_record_verdict "$(record_file one)" "$(@arr test/a.bats)" 2> /dev/null
+
+  run testing_metrics_records
+  assert_success
+  assert_equal "$(jq -c 'map(.escapes)' <<< "$output")" '[["test/a.bats"]]'
+}
+
+@test "testing_metrics_record_verdict: a missing record is a warning, not a failure" {
+  run --separate-stderr testing_metrics_record_verdict "$TESTING_METRICS_DIR/none.json" "$(@arr)"
+  assert_success
+  assert_equal "$(grep -c 'no verdict written' <<< "$stderr")" 1
+}
+
+@test "testing_metrics_record_verdict: a verdict the schema rejects is refused and the record stands" {
+  stage_record one selected impacted_areas 3 10 40
+
+  run --separate-stderr testing_metrics_record_verdict "$(record_file one)" "$(@obj '.x' 1)"
+  assert_success
+  assert_equal "$(grep -c 'refusing to write a verdict' <<< "$stderr")" 1
+  assert_equal "$(jq 'has("escapes")' "$(record_file one)")" 'false'
+}

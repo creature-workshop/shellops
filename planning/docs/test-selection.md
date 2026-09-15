@@ -117,9 +117,9 @@ same rules.
   count, coverage threshold vs actual, coverage mode (branch vs line), and
   flags (`full_suite` tag, inert).
 - **Rollout metrics** — the numbers aggregated from the per-run metrics
-  records below: how many runs, how narrow the narrowed ones were, and the
-  wall clock that bought. Escape counts join them once shadow-mode escape
-  detection records any.
+  records below: how many runs, how narrow the narrowed ones were, the
+  wall clock that bought, and the clean narrowed streak since the last
+  would-be escape, which is the phase-1 gate read straight off the block.
 
 Render targets: a human table on the terminal, `--json` for the
 machine-readable artifact the promotion gates and CI reference, and a
@@ -148,7 +148,11 @@ started and which run it was:
 - **the selected test files**, for a run that narrowed — the field an escape
   check joins a failing test against;
 - **whether label-driven dispatch was on**, which is what makes a record
-  written before cutover meaningful.
+  written before cutover meaningful;
+- **the escape check's verdict**, put on the record once the full suite has
+  finished: the would-be escapes the check found, or none. A record the
+  check never judged carries no verdict, and the rollup counts its run as
+  neither clean nor an escape.
 
 Records are written whether or not `testing.dispatch` is enabled, because the
 evidence has to exist before the decision to gate on selection rather than
@@ -159,10 +163,11 @@ warning.
 MR pipelines keep the directory as a job artifact, so a record outlives the
 job that wrote it. The scorecard's rollout block aggregates whatever records
 the directory holds, which is how the same instrument answers both readiness
-questions. A fresh checkout holds none, so the `testing/rollout` job collects
-the records of the reviews merged over the last month from their impacted
-jobs' archives (`action testing collect-records`) before it reads the
-scorecard; the block then spans the phase rather than one run.
+questions. A fresh checkout holds none, so the scorecard job collects the
+records of the reviews merged over the last month from their escapes jobs'
+archives, verdict on them, or from their impacted jobs' archives where the
+check kept none (`action testing collect-records`, ADR 000030), before it
+scores; the block then spans the phase rather than one run.
 
 ## Build order
 
