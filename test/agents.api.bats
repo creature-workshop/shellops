@@ -137,7 +137,7 @@ fake_options() {
   run agents_selected "$(@set "$(agents_new_run_options)" '.provider' '')"
   assert_failure
   assert_output --partial "no provider selected"
-  assert_output --partial "registered: cursor, fake"
+  assert_output --partial "registered: cursor, cursor-cli, fake"
 }
 
 @test "agents_selected: a provider nobody registered is refused by name" {
@@ -207,4 +207,25 @@ fake_options() {
   run agents_review_urls "$(fake_options)" a1 r1
   assert_success
   assert_equal "$(jq -c . <<< "$output")" '["https://x/-/merge_requests/7"]'
+}
+
+@test "interpreter_load_agent: a dashed id binds its roles with underscores, and the facade finds them" {
+  @agent.two-words() {
+    @token_env_name() { printf 'TWO_WORDS_KEY\n'; }
+    @run() { @obj '.agent_id' t '.run_id' r '.url' ''; }
+    @followup() { @obj '.run_id' r2; }
+    @get_run() { @obj '.status' FINISHED '.result' '' '.reviews' "$(@arr)"; }
+    @list_agents() { @arr; }
+    @list_runs() { @arr; }
+    @cancel() { @obj '.id' "$3"; }
+    @archive() { @obj '.id' "$2"; }
+    @artifacts() { @arr; }
+    @list_models() { @arr; }
+  }
+  agents_load_adaptor two-words
+  command -v two_words_run >/dev/null || fail "two_words_run is not defined"
+  run agents_adaptor_registered two-words
+  assert_output "true"
+  run agents_token_env_name "$(@set "$(agents_new_run_options)" '.provider' two-words)"
+  assert_output "TWO_WORDS_KEY"
 }

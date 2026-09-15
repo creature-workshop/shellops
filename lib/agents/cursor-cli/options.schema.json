@@ -1,0 +1,25 @@
+{
+  "type": "object",
+  "description": "What only the cursor-cli adaptor understands: the options' cursor-cli block, and the manifest's agents.providers.cursor-cli entry that seeds it.",
+  "properties": {
+    "command": {
+      "type": "string",
+      "description": "The Cursor CLI executable, on the PATH or by path.",
+      "default": "agent"
+    },
+    "workspace": {
+      "type": "string",
+      "description": "The directory the CLI works in; empty takes the options' repo when it is a directory, else the working directory."
+    },
+    "state_dir": {
+      "type": "string",
+      "description": "Where a run keeps its prompt, output, pid and exit code; empty is .ops/cache/agents/cursor-cli under the project."
+    },
+    "force": {
+      "type": "boolean",
+      "description": "Whether the CLI may run commands and edit files without asking, which a headless run needs in order to do anything.",
+      "default": true
+    }
+  },
+  "additionalProperties": false
+}

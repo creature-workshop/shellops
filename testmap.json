@@ -740,6 +740,7 @@
             "unit": [
               "test/agents.api.bats",
               "test/agents.cursor.bats",
+              "test/agents.cursor-cli.bats",
               "test/agents.incident.bats",
               "test/agents-run.bats"
             ]

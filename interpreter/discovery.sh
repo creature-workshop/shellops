@@ -429,19 +429,20 @@ args:
   $2  The outer @agent.<id> function to invoke
 DOC
 interpreter_load_agent() {
-  __shellops_interpreter__load_agent__id="$1"
+  __shellops_interpreter__load_agent__id="${1//-/_}"
   __shellops_interpreter__load_contract \
     "agent:$1" "agent:$1" "$2" \
     "$__shellops_interpreter__AGENT_ROLES" \
     __shellops_interpreter__bind_agent
   __shellops_interpreter__require_roles \
     "interpreter_load_agent: agent $1" \
-    "$1" "$__shellops_interpreter__AGENT_ROLES"
+    "$__shellops_interpreter__load_agent__id" "$__shellops_interpreter__AGENT_ROLES"
 }
 __shellops_interpreter__AGENT_ROLES="token_env_name run followup get_run list_agents list_runs cancel archive artifacts list_models"
 :<<'DOC'
 Binder for agent roles: re-homes @<role> to the flat <id>_<role> name (no
-dispatch entry). Reads the id staged by interpreter_load_agent.
+dispatch entry), a dash in the id spelled as an underscore. Reads the id
+staged by interpreter_load_agent.
 args:
   $1  The inner contract function (e.g. @run)
   $2  The role name (e.g. run)
