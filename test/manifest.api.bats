@@ -196,6 +196,14 @@ JSON
   assert_output "true"
 }
 
+@test "manifest_get: a single crate declares workspace false, and false is what it reads" {
+  jq '.ecosystems = {cargo: {path: "Cargo.toml", workspace: false}}' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
+
+  run manifest_get cargo_workspace
+  assert_output "false"
+}
+
 @test "manifest_get: an ecosystem with no fragment is rejected" {
   jq '.ecosystems = {node: {}}' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
   mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
