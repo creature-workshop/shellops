@@ -1,9 +1,11 @@
 # Gate merge requests on the test-mapping readiness report.
 #
-# Runs `ops test scorecard --check`: the read-only mapping-health audit
+# Runs `action testing report-scorecard`: the read-only mapping-health audit
 # (unmapped paths, missing area paths, dead test entries, orphan tests) over the
-# manifest and tree, exiting non-zero when the mapping is incomplete. The same
-# report's `--json` form is the artifact the promotion gates consume.
+# manifest and tree, exiting non-zero when the mapping is incomplete, and
+# posting the verdict on the review whenever it is not clean, a fresh comment
+# per run, so the author reads the findings there rather than in this log. The
+# same report's `--json` form is the artifact the promotion gates consume.
 #
 # The mapping sits at the phase-1 readiness bar -- every top-level path mapped or
 # explicitly inert, zero orphan tests -- so anything this job reports is a gap the
@@ -25,4 +27,4 @@
   allow_failure:
     exit_codes: 2
   script:
-    - cli/test scorecard --check
+    - ./action testing report-scorecard

@@ -17,6 +17,7 @@ setup() {
   load helpers/setup.bash
 
   import "$SHELLOPS_DIR/lib/testing/scorecard/api.sh"
+  import "$SHELLOPS_DIR/lib/testing/scorecard/gate.sh"
 
   # The goldens describe a repo that has recorded no run, so the surrounding
   # shell must not point the report at a metrics directory that has.
@@ -332,4 +333,33 @@ make_untested_area_proj() {
   [[ "$output" == *"undeclared directory (advisory): lib/beta falls to lib"* ]]
   [[ "$output" == *"ready: yes"* ]]
   [[ "$output" == *"mapping complete, with 1 undeclared directory(ies)"* ]]
+}
+
+@test "verdict: a complete mapping is clean, an incomplete one blocked, a complete one with an undeclared directory advisory, and a malformed report blocked" {
+  name=ready
+  load_fixture
+  assert_equal "$(testing_scorecard_verdict "$(testing_scorecard)" 2>/dev/null)" "clean"
+  rm -rf "$TEST_PROJ"
+
+  make_incomplete_proj
+  run testing_scorecard_verdict "$(testing_scorecard)"
+  assert_output --partial "mapping incomplete"
+  assert_equal "$(testing_scorecard_verdict "$(testing_scorecard)" 2>/dev/null)" "blocked"
+  rm -rf "$TEST_PROJ"
+
+  name=grouper-gap
+  load_fixture
+  run testing_scorecard_verdict "$(testing_scorecard)"
+  assert_output --partial "mapping complete, with 2 undeclared directory(ies)"
+  assert_equal "$(testing_scorecard_verdict "$(testing_scorecard)" 2>/dev/null)" "advisory"
+
+  run testing_scorecard_verdict '{"configured": true}'
+  assert_output --partial "malformed"
+  assert_equal "$(testing_scorecard_verdict '{"configured": true}' 2>/dev/null)" "blocked"
+}
+
+@test "exit_status: clean is 0, blocked is 1, advisory is 2" {
+  assert_equal "$(testing_scorecard_exit_status clean)" "0"
+  assert_equal "$(testing_scorecard_exit_status blocked)" "1"
+  assert_equal "$(testing_scorecard_exit_status advisory)" "2"
 }

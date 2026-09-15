@@ -177,3 +177,39 @@ summary() {
   assert_success
   assert_output --partial "- undeclared directories (advisory): 0"
 }
+
+# The mapped repo with a stray file beside it, so the findings have an unmapped
+# line to carry.
+make_stray_proj() {
+  make_mapped_proj
+  touch "$TEST_PROJ/stray.sh"
+}
+
+@test "findings: list the findings behind the counts, and a clean mapping lists nothing" {
+  make_stray_proj
+  run testing_scorecard_findings "$(testing_scorecard)"
+  assert_success
+  assert_output "- unmapped files: \`stray.sh\` (1)"
+
+  run testing_scorecard_findings_section "$(testing_scorecard)"
+  assert_success
+  assert_line --index 0 "**Findings**"
+  assert_line --index 1 "- unmapped files: \`stray.sh\` (1)"
+  rm -rf "$TEST_PROJ"
+
+  make_mapped_proj
+  run testing_scorecard_findings_section "$(testing_scorecard)"
+  assert_success
+  assert_output ""
+}
+
+@test "cli: scorecard --markdown --findings appends the findings to the summary" {
+  make_bats_proj
+  touch "$TEST_PROJ/stray.sh"
+
+  run "$SHELLOPS_DIR/cli/test" scorecard --markdown --findings
+  assert_success
+  assert_output --partial "**Mapping:**"
+  assert_output --partial "**Findings**"
+  assert_output --partial "- unmapped files: \`stray.sh\` (1)"
+}
