@@ -21,7 +21,7 @@ deduplicated across reports. A classname reads as the runner wrote it: a test
 file for bats, a package with an optional ::binary suffix for nextest. An
 absent directory or one holding no reports yields the empty array.
 
-Usage: testing_escapes_failed_tests ".ops/cache/test-reports/unit"
+Usage: testing_escapes_failed_tests ".ops/test-reports/unit"
 DOC
 testing_escapes_failed_tests() {
   if [ ! -d "$1" ]; then
@@ -81,7 +81,7 @@ own report directory (<reports>/<suite>) under the escape_key its row names,
 as an object keyed by suite. A suite without a report directory has no
 failures.
 
-  testing_escapes_failed_by_suite .ops/cache/test-reports "$record"
+  testing_escapes_failed_by_suite .ops/test-reports "$record"
   -> {"unit": ["test/a.bats"], "engine": ["errors"]}
 
   $1 reports directory   $2 record
@@ -133,7 +133,7 @@ narrowed and no report speaks for has no verdict: its failures are invisible
 to the join, which must not read that as "no escapes". A record that did not
 narrow needs no report, so the array is empty.
 
-  testing_escapes_missing_reports .ops/cache/test-reports "$record"  ->  ["engine"]
+  testing_escapes_missing_reports .ops/test-reports "$record"  ->  ["engine"]
 
   $1 reports directory   $2 record
 DOC
