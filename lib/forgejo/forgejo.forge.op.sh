@@ -39,6 +39,17 @@ DOC
   }
 
   :<<'DOC'
+The environment variable a token for Forgejo arrives in when Forgejo is asked
+by name. The forge a run is on is asked through the stable name the facade
+holds instead.
+
+Usage: forgejo_token_env   # -> FORGEJO_TOKEN
+DOC
+  @token_env() {
+    printf 'FORGEJO_TOKEN\n'
+  }
+
+  :<<'DOC'
 Implements <forge>_run_status (lib/forge/base.sh). Whether Forgejo holds the
 commit is one request and its runs on it are another, since the runs list
 answers an unknown commit with an empty page rather than a refusal.

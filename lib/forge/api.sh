@@ -256,6 +256,7 @@ __forge_api__dispatch() {
 
 # forge_<op> dispatches to <forge>_<op> on the adaptor the call selects.
 forge_api_base()            { __forge_api__dispatch api_base "$@"; }
+forge_token_env()           { __forge_api__dispatch token_env "$@"; }
 forge_create_release()      { __forge_api__dispatch create_release "$@"; }
 forge_upload_artifact()     { __forge_api__dispatch upload_artifact "$@"; }
 forge_get_review()          { __forge_api__dispatch get_review "$@"; }
@@ -303,6 +304,50 @@ forge_unpack_job_artifacts() {
   forge_download_job_artifacts "$(@set "$1" '.job_id' "$2")" "$__forge_unpack_job_artifacts__zip" || return 1
   unzip -q -o "$__forge_unpack_job_artifacts__zip" -d "$3" || return 1
   rm -f "$__forge_unpack_job_artifacts__zip"
+}
+
+:<<'DOC'
+Returns the name of the env var holding the token to ask forge $1 with. A run
+is on one forge and may ask another about the same commit, so the name depends
+on which forge is being addressed: the forge the run is on answers to
+FORGE_ADMIN_TOKEN, one name every workflow wires whichever forge it is on, and
+a forge asked by name answers to the name its own adaptor declares.
+
+  forge_token_env_for github   ->  GITHUB_TOKEN
+  forge_token_env_for gitlab   ->  FORGE_ADMIN_TOKEN  (with SHELLOPS_FORGE=gitlab)
+  forge_token_env_for forgejo  ->  FORGEJO_TOKEN      (with SHELLOPS_FORGE=gitlab)
+
+Usage: forge_token_env_for github
+DOC
+forge_token_env_for() {
+  if [ "$1" = "$(forge_selected)" ]; then
+    forge_token_env_name
+    return 0
+  fi
+
+  forge_token_env "$(@obj '.forge' "$1")"
+}
+
+:<<'DOC'
+Returns the token to ask forge $1 with, read from the env var $2 names or,
+when $2 is empty, from the one forge_token_env_for gives. Returns nothing,
+noting which name was empty, when that variable is unset: a public repository
+answers unauthenticated, so the caller decides whether that is fatal.
+
+Usage: forge_token_for github "$ARG_TOKEN_ENV"
+DOC
+forge_token_for() {
+  __forge_api__token_for__env="$2"
+  if ! @defined "$__forge_api__token_for__env"; then
+    __forge_api__token_for__env="$(forge_token_env_for "$1")"
+  fi
+
+  __forge_api__token_for__token="$(eval "printf '%s' \"\${$__forge_api__token_for__env:-}\"")"
+  if ! @defined "$__forge_api__token_for__token"; then
+    log "$__forge_api__token_for__env is unset; asking $1 unauthenticated"
+  fi
+
+  printf '%s\n' "$__forge_api__token_for__token"
 }
 
 :<<'DOC'

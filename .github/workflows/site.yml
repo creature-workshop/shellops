@@ -1,0 +1,134 @@
+# shellops at a GitHub site of the promotion ladder. Whichever GitHub
+# repository carries this file runs the commit the promotion job pushed to
+# candidate, and the tags pushed after it, so no GitHub repository shows a SHA
+# its own copy has not run (ADR 000023). The private staging repository is the
+# first to carry it and the public one receives it at rc (ADRs 000026, 000027).
+# Nothing here publishes: the push to the public repository is the promotion
+# job's.
+#
+# The four jobs below are that rule's floor and run wherever this file sits: the
+# host asked what the promotion path asks a site, one release verb end to end,
+# the install smoke test, and the shell suite. GitHub bills each job by the
+# minute it starts, and the four together came to six billed minutes on the
+# first staging run, so the 3,000 Linux minutes a month the org has for its
+# private repositories carry hundreds of candidates.
+#
+# What differs by repository is how much of the shell suite runs, and nothing
+# else: a private repository runs the GitHub adaptor's area, the tests of the
+# code this host is the reason for, and a public one runs every shell test,
+# which that allowance would not carry -- one pass is the best part of an hour
+# and the box has already run it on this very commit. The test manifest says
+# which files either one is, here as at every other site, so no workflow keeps
+# a list of its own. One job either way, so the job a candidate exercises is
+# the job the public copy runs, and a stranger sees the tests pass on the host
+# they will use.
+#
+# Runs are on GitHub's own hosted runners. The org variable DEFAULT_RUNNER
+# points other kernelle-soft repositories at a Blacksmith pool; shellops does
+# not use it. The bot's fine-grained token arrives as the org secret
+# BLIZZ_TOKEN and is wired below to the name each step reads it by.
+
+name: Site
+
+on:
+  push:
+    branches:
+      - candidate
+    tags:
+      - "*"
+
+# The checkout is the whole of shellops at a site, and every action finds
+# itself by these two, so they are named once for every job.
+env:
+  PROJ: ${{ github.workspace }}
+  SHELLOPS_DIR: ${{ github.workspace }}
+
+# Every write below is the bot's, through BLIZZ_TOKEN; the run's own token only
+# reads the repository it checks out.
+permissions:
+  contents: read
+
+jobs:
+  # The host is asked what the promotion path asks a site -- the default branch
+  # and this commit's run -- through the same adaptor every action uses, and an
+  # answer the adaptor cannot get is a red job. GitHub is never the forge a run
+  # is on, so it is named on the call rather than left to the environment. The
+  # owner and repository are the site's own, since a copy lives under another
+  # namespace than the manifest's.
+  forge-probe:
+    runs-on: ubuntu-24.04
+    env:
+      GITHUB_TOKEN: ${{ secrets.BLIZZ_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ask-the-host
+        run: |
+          ./action forge probe \
+            --forge github \
+            --sha "$GITHUB_SHA" \
+            --owner "${{ github.repository_owner }}" \
+            --repo "${{ github.event.repository.name }}"
+
+  # The branch move of a release, end to end: the same move a rung's branch
+  # makes when a tag is minted, on a scratch branch named for the commit,
+  # pushed as the bot and removed again. A refused push or a failed provenance
+  # check is a red job. The move resolves the commit out of the clone, so the
+  # whole history is fetched.
+  move-branch:
+    runs-on: ubuntu-24.04
+    needs: forge-probe
+    env:
+      FORGE_ADMIN_TOKEN: ${{ secrets.BLIZZ_TOKEN }}
+      SCRATCH_BRANCH: probe/${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: configure-git
+        run: ./action git config "Blizz" "blizz@kernelle-soft.com"
+
+      - name: authenticate-git
+        run: ./action git auth "blizz-storm" "$FORGE_ADMIN_TOKEN"
+
+      - name: move-branch
+        run: ./action release move-branch origin "$SCRATCH_BRANCH" "$GITHUB_SHA"
+
+      - name: remove-scratch-branch
+        run: git push --quiet origin --delete "$SCRATCH_BRANCH"
+
+  # The install and init smoke test: a throwaway consumer pulls this copy in as
+  # a submodule and runs ops, on this host's runners.
+  smoke-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: smoke-test
+        run: test/e2e/smoke.sh "$GITHUB_WORKSPACE"
+
+  # The shell suite, sized by the repository that carries this file: the GitHub
+  # adaptor's area where minutes are metered, the whole unit suite where they
+  # are not. Both are the test manifest's answer, asked through the same front
+  # door a human uses. These speak to a mock rather than to GitHub, which is
+  # what the probe above is for. The manifest also names how many tests run at
+  # a time: the suite is bound by forking and IO, not arithmetic, so a two-core
+  # runner still gains well past one job per core.
+  shell-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: shell-tests
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: |
+          if [ "$PRIVATE" = "true" ]; then
+            cli/test area lib.github
+          else
+            cli/test suite unit
+          fi

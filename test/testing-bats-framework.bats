@@ -8,16 +8,20 @@ setup() {
 }
 
 teardown() {
-  if [[ -n "${TEST_PROJ:-}" ]]; then
-    rm -rf "$TEST_PROJ"
+  if [[ -n "${TEST_ROOT:-}" ]]; then
+    rm -rf "$TEST_ROOT"
   fi
   return 0
 }
 
-# Creates a scoped project root and points $PROJ at it. Kept in a helper (not a
-# @test body) so shellcheck does not flag the export/reads as lost-in-subshell.
+# Creates a scoped project root and points $PROJ at it. With $1, the root sits
+# at that path below the temporary directory, so a test can place the project
+# under a directory of its choosing. Kept in a helper (not a @test body) to
+# keep shellcheck from flagging the export/reads as lost-in-subshell.
 setup_proj() {
-  TEST_PROJ="$(mktemp -d)"
+  TEST_ROOT="$(mktemp -d)"
+  TEST_PROJ="$TEST_ROOT${1:+/$1}"
+  mkdir -p "$TEST_PROJ"
   export PROJ="$TEST_PROJ"
 }
 
@@ -119,6 +123,15 @@ stub_bats() {
   assert_success
   assert_output --partial "test/real.bats"
   refute_output --partial "test/lib/bats-core/vendored.bats"
+}
+
+@test "run_all: runs the suite of a project below a dotted directory" {
+  setup_proj .worktrees/shellops
+  write_fixture test/one.bats pass >/dev/null
+
+  run bats_run_all
+  assert_success
+  assert_output --partial "test/one.bats"
 }
 
 @test "run_selected: hands bats the job count the suite names" {

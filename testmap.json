@@ -219,6 +219,7 @@
             "unit": [
               "test/github.api.bats",
               "test/github.releases.bats",
+              "test/releases.github.bats",
               "test/forge.wait-for-run.bats",
               "test/forge.registry.bats"
             ]
@@ -956,7 +957,8 @@
       },
       "areas": {
         "ci": ".gitlab-ci",
-        "pipeline": ".gitlab-ci.yml"
+        "pipeline": ".gitlab-ci.yml",
+        "actions": ".github"
       }
     }
   }

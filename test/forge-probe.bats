@@ -18,6 +18,7 @@ setup() {
 
   export SHELLOPS_FORGE=gitlab
   export FORGE_ADMIN_TOKEN=admin
+  export GITHUB_TOKEN=gh
   export OTHER_TOKEN=other
 
   ASKED="$BATS_TEST_TMPDIR/asked"
@@ -40,6 +41,21 @@ setup() {
   assert_equal "$(jq -c '{owner, repo, token}' <<< "$(sed -n 1p "$ASKED")")" '{"owner":"o","repo":"r","token":"other"}'
 }
 
+@test "probe: --forge names the forge asked, which answers with its own token" {
+  run --separate-stderr main --sha abc --forge github
+  assert_success
+  assert_equal "$(jq -r '.forge' <<< "$output")" github
+  assert_equal "$(jq -c '{forge, token}' <<< "$(sed -n 1p "$ASKED")")" '{"forge":"github","token":"gh"}'
+}
+
+@test "probe: a forge asked by name with no token is asked unauthenticated" {
+  unset GITHUB_TOKEN
+  run --separate-stderr main --sha abc --forge github
+  assert_success
+  grep -q "GITHUB_TOKEN is unset; asking github unauthenticated" <<< "$stderr"
+  assert_equal "$(jq -r '.token' <<< "$(sed -n 1p "$ASKED")")" ''
+}
+
 @test "probe: a question the forge cannot answer fails the probe" {
   function forge_run_status() { return 1; }
   export -f forge_run_status
@@ -58,4 +74,5 @@ setup() {
   run main --help
   assert_success
   assert_output --partial "action forge probe --sha <sha>"
+  assert_output --partial "--forge <name>"
 }

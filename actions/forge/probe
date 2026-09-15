@@ -5,26 +5,33 @@ set -euo pipefail
 import "$SHELLOPS_DIR/lib/forge/api.sh"
 
 USAGE="$(cat <<EOF2
-Asks the active forge what the promotion path asks a site, through the same
-adaptor every other action uses, and prints the answers as JSON: the default
-branch, whether the forge carries a commit, and what its run on that commit
-says. A site of the promotion ladder runs this as its proof that the adaptor
-speaks to the host it is on with the token it has: the adaptor suite runs
-against a mock, and this does not. Fails when any answer cannot be had.
+Asks a forge what the promotion path asks a site, through the same adaptor
+every other action uses, and prints the answers as JSON: the default branch,
+whether the forge carries a commit, and what its run on that commit says. A
+site of the promotion ladder runs this as its proof that the adaptor speaks to
+the host it is on with the token it has: the adaptor suite runs against a mock,
+and this does not. Fails when any answer cannot be had.
 
-Usage: action forge probe --sha <sha> [--owner <o>] [--repo <r>] [--token-env <NAME>]
+Usage: action forge probe --sha <sha> [--forge <name>] [--owner <o>] [--repo <r>]
+                          [--token-env <NAME>]
 
 Flags:
   --sha <sha>         Required. The commit to ask about, this pipeline's.
+  --forge <name>      gitlab, forgejo or github. Defaults to the active forge.
+                      A GitHub site names github here, since a run is never on
+                      GitHub as far as SHELLOPS_FORGE is concerned.
   --owner <o>         Repository owner on the forge. Defaults to the manifest's org.
   --repo <r>          Repository name on the forge. Defaults to the manifest's repo.
   --token-env <NAME>  Environment variable holding the token to ask with.
-                      Defaults to the active forge's token variable.
+                      Defaults to the name the forge answers to: the stable
+                      forge token for the forge this run is on, and the name
+                      the adaptor declares for a forge asked by name.
   -h, --help          Show this help text.
 EOF2
 )"
 
 ARG_SHA=""
+ARG_FORGE=""
 ARG_OWNER=""
 ARG_REPO=""
 ARG_TOKEN_ENV=""
@@ -33,14 +40,15 @@ main() {
   parse_args "$@"
   validate_args
 
-  __main__token="$(token)"
-  __main__branch="$(forge_default_branch)" || return 1
-  __main__status="$(forge_run_status "$(run_options "$__main__token")")" || return 1
+  __main__forge="$(forge_asked)"
+  __main__options="$(run_options "$__main__forge")"
+  __main__branch="$(forge_default_branch "$__main__options")" || return 1
+  __main__status="$(forge_run_status "$__main__options")" || return 1
   @let "$__main__status" __main__ carried state url
 
-  log "$(forge_selected) answers: default branch ${__main__branch}, ${ARG_SHA} carried=${__main__carried} state=${__main__state}."
+  log "$__main__forge answers: default branch ${__main__branch}, ${ARG_SHA} carried=${__main__carried} state=${__main__state}."
   @obj \
-    '.forge'          "$(forge_selected)" \
+    '.forge'          "$__main__forge" \
     '.default_branch' "$__main__branch" \
     '.carried'        "$__main__carried" \
     '.state'          "$__main__state" \
@@ -57,33 +65,29 @@ validate_args() {
 }
 
 : <<'DOC'
-Builds the run options from the flags for the commit asked about, the
-manifest filling what they leave unset, with the token to ask with.
+Prints the forge to ask: the one --forge names, or the forge this run is on.
 DOC
-run_options() {
-  @patch "$(forge_new_run_options)" \
-    '.owner' "$ARG_OWNER" \
-    '.repo'  "$ARG_REPO" \
-    '.sha'   "$ARG_SHA" \
-    '.token' "$1"
+forge_asked() {
+  if @defined "$ARG_FORGE"; then
+    printf '%s\n' "$ARG_FORGE"
+    return 0
+  fi
+
+  forge_selected
 }
 
 : <<'DOC'
-Prints the token to ask with: the variable --token-env names, or the active
-forge's. Prints nothing, with a note, when that variable is unset.
+Builds the run options from the flags for the commit asked about, addressed to
+forge $1 and carrying the token to ask it with, the manifest filling what the
+flags leave unset.
 DOC
-token() {
-  __token__env="$ARG_TOKEN_ENV"
-  if ! @defined "$__token__env"; then
-    __token__env="$(forge_token_env_name)"
-  fi
-
-  __token__token="$(eval "printf '%s' \"\${$__token__env:-}\"")"
-  if ! @defined "$__token__token"; then
-    log "$__token__env is unset; asking $(forge_selected) unauthenticated"
-  fi
-
-  printf '%s\n' "$__token__token"
+run_options() {
+  @patch "$(forge_new_run_options)" \
+    '.forge' "$1" \
+    '.owner' "$ARG_OWNER" \
+    '.repo'  "$ARG_REPO" \
+    '.sha'   "$ARG_SHA" \
+    '.token' "$(forge_token_for "$1" "$ARG_TOKEN_ENV")"
 }
 
 parse_args() {
@@ -91,6 +95,7 @@ parse_args() {
     case "$1" in
       -h|--help) log "$USAGE"; exit 0 ;;
       --sha) ARG_SHA="${2:?--sha requires a value}"; shift ;;
+      --forge) ARG_FORGE="${2:?--forge requires a value}"; shift ;;
       --owner) ARG_OWNER="${2:?--owner requires a value}"; shift ;;
       --repo) ARG_REPO="${2:?--repo requires a value}"; shift ;;
       --token-env) ARG_TOKEN_ENV="${2:?--token-env requires a value}"; shift ;;

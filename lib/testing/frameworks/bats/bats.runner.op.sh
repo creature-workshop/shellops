@@ -61,7 +61,9 @@ DOC
 
   :<<'DOC'
 Runs the whole bats suite under $PROJ/test, skipping vendored libs and hidden
-paths, as many tests at a time as the suite config's `jobs` names.
+paths, as many tests at a time as the suite config's `jobs` names. A hidden
+path is one whose own name begins with a dot, so a project checked out below
+a dotted directory is not mistaken for one and left with nothing to run.
 DOC
   @run_all() {
     __bats_run_all__jobs="$(__bats__jobs "$1")"
@@ -77,8 +79,9 @@ DOC
       return 1
     fi
 
-    find "$PROJ/test" -type f -name '*.bats' \
-      -not -path '*/.*' -not -path '*/lib/bats-*/*' \
+    find "$PROJ/test" \
+      \( -name '.*' -o -path '*/lib/bats-*' \) -prune \
+      -o -type f -name '*.bats' \
       -exec "$__bats_run_all__bin" --jobs "$__bats_run_all__jobs" {} +
   }
 

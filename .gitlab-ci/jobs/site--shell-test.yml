@@ -1,9 +1,15 @@
-# The bats suite at a site: the forge adaptors' own tests and the rest of the
-# shell suite, as far as the site's runners carry them (ADR 000023). Sixteen
-# tests at a time: the suite is bound by forking and IO, not arithmetic, and
-# on the box it kept gaining well past one job per core, so a hosted runner
-# with two should too. The first public run says whether sixteen is right.
-# The junit report is kept as on the box, so a red run names its tests.
+# The shell suite at a site, sized by the site that runs it: the GitLab
+# adaptor's area where minutes are metered, the whole unit suite where they are
+# not (ADR 000023). Both are the test manifest's answer, asked through the same
+# front door a human uses, so no site keeps a list of its own. The manifest
+# also names how many tests run at a time: the suite is bound by forking and
+# IO, not arithmetic, and on the box it kept gaining well past one job per
+# core, so a hosted runner with two should too.
+#
+# The suite runs against mocks, so a site's own forge context would only tell
+# it a code review is in progress; the job clears that context and asks the
+# manifest for the areas instead. A red run names its failing tests in the job
+# log, which is where a site's reader looks.
 
 "shellops/site/shell-test":
   extends:
@@ -17,10 +23,9 @@
   script:
     - |
       unset SHELLOPS_FORGE CI_MERGE_REQUEST_IID CI_MERGE_REQUEST_LABELS CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
-    - mkdir -p .ops/cache/test-reports/unit
-    - test/lib/bats-core/bin/bats --jobs 16 --report-formatter junit --output .ops/cache/test-reports/unit . test/*.bats
-  artifacts:
-    when: always
-    expire_in: 1 week
-    paths:
-      - .ops/cache/test-reports/
+    - |
+      if [ "$SHELLOPS_SITE" = "staging" ]; then
+        cli/test area lib.gitlab
+      else
+        cli/test suite unit
+      fi

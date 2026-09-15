@@ -20,8 +20,7 @@ import \
   "$SHELLOPS_DIR/lib/github/tags.sh" \
   "$SHELLOPS_DIR/lib/github/releases.sh" \
   "$SHELLOPS_DIR/lib/github/payloads.sh" \
-  "$SHELLOPS_DIR/lib/markdown/api.sh" \
-  "$SHELLOPS_DIR/lib/git/api.sh"
+  "$SHELLOPS_DIR/lib/markdown/api.sh"
 
 :<<'DOC'
 The github forge: the roles it implements are its inner @-functions, re-homed to
@@ -39,6 +38,17 @@ DOC
   }
 
   :<<'DOC'
+The environment variable a token for GitHub arrives in. Every GitHub Actions
+run already sets GITHUB_TOKEN, so a workflow that wires a bot's token over it
+gives the adaptor its token without naming a second variable.
+
+Usage: github_token_env   # -> GITHUB_TOKEN
+DOC
+  @token_env() {
+    printf 'GITHUB_TOKEN\n'
+  }
+
+  :<<'DOC'
 Implements <forge>_run_status (lib/forge/base.sh) for GitHub, which is not
 selectable as the active forge but is asked by name. Whether GitHub holds the
 commit is one request and its Actions runs on it are another, since the runs
@@ -47,8 +57,7 @@ list answers an unknown commit with an empty page rather than a refusal.
 Usage: github_run_status "$run_options"
 DOC
   @run_status() {
-    __github_run_status__auth="$(__forge_base__auth_header Bearer "$(@get "$1" '.token' '')")"
-    __github_run_status__http_opts="$(@patch "$(@obj '.accept' "application/vnd.github+json")" '.auth' "$__github_run_status__auth")"
+    __github_run_status__http_opts="$(__github_api__open_http_opts "$(@get "$1" '.token' '')")"
 
     __github_run_status__commit_endpoint="$(__github_api__render_endpoint "$__github_api__COMMIT_ENDPOINT" "$1")"
     __github_run_status__commit="$(__forge_base__probe "$__github_run_status__commit_endpoint" "$__github_run_status__http_opts")" || return 1
@@ -322,12 +331,21 @@ DOC
   }
 
   :<<'DOC'
-The repository's default branch, resolved from git: the release line.
+The repository's default branch as GitHub reports it: the release line a
+promotion lands on. A site of the promotion ladder asks GitHub by name, so the
+answer is the host's own rather than the one its checkout happens to carry. A
+public repository answers without a token.
 
-Usage: github_default_branch   # -> main
+Usage: github_default_branch '{"owner":"a","repo":"b","token":"t"}'
 DOC
   @default_branch() {
-    git_default_branch
+    __github_default_branch__endpoint="$(__github_api__endpoint "$1" "$__github_api__REPO_ENDPOINT" "owner repo")" || return 1
+    __github_default_branch__repository="$(http_get \
+      "$__github_default_branch__endpoint" \
+      "$(__github_api__open_http_opts "$(@get "$1" '.token' '')")"
+    )" || return 1
+
+    @get "$__github_default_branch__repository" '.default_branch' ''
   }
 
   :<<'DOC'

@@ -412,7 +412,7 @@ with_tokens() {
   with_tokens__run="$2"
   shift 2
 
-  env -u GITLAB_TOKEN -u FORGEJO_TOKEN -u FORGE_PR_TOKEN -u FORGE_ADMIN_TOKEN \
+  env -u GITLAB_TOKEN -u FORGEJO_TOKEN -u GITHUB_TOKEN -u FORGE_PR_TOKEN -u FORGE_ADMIN_TOKEN \
     SHELLOPS_DIR="$SHELLOPS_DIR" SHELLOPS_FORGE="$with_tokens__forge" "$@" \
     bash -euo pipefail <<EOF
 source "\$SHELLOPS_DIR/.envrc"
@@ -450,6 +450,52 @@ EOF
   assert_failure
   assert_output --partial "FORGE_PR_TOKEN"
   assert_output --partial "FORGE_ADMIN_TOKEN"
+}
+
+@test "forge_token_env_for: the forge the run is on answers to the stable name" {
+  run with_tokens gitlab 'forge_token_env_for gitlab'
+  assert_success
+  assert_output "FORGE_ADMIN_TOKEN"
+}
+
+@test "forge_token_env_for: github answers to GITHUB_TOKEN even where the run is" {
+  run with_tokens gitlab 'forge_token_env_for github'
+  assert_success
+  assert_output "GITHUB_TOKEN"
+}
+
+@test "forge_token_env_for: another forge asked by name answers to its own name" {
+  run with_tokens gitlab 'forge_token_env_for forgejo'
+  assert_success
+  assert_output "FORGEJO_TOKEN"
+}
+
+@test "forge_token_env_for: the name comes from the adaptor, not from the facade" {
+  # shellcheck disable=SC2016  # the body is a program for the child shell
+  run with_tokens gitlab '
+github_token_env() { printf "ASKED_THE_ADAPTOR\n"; }
+forge_token_env_for github
+'
+  assert_success
+  assert_output "ASKED_THE_ADAPTOR"
+}
+
+@test "forge_token_for: the variable the forge answers to supplies the token" {
+  run with_tokens gitlab 'forge_token_for github ""' GITHUB_TOKEN=gh
+  assert_success
+  assert_output "gh"
+}
+
+@test "forge_token_for: the variable named in the call wins" {
+  run with_tokens gitlab 'forge_token_for github OTHER_TOKEN' GITHUB_TOKEN=gh OTHER_TOKEN=other
+  assert_success
+  assert_output "other"
+}
+
+@test "forge_token_for: an unset variable is a note and no token" {
+  run with_tokens gitlab 'forge_token_for github ""'
+  assert_success
+  assert_output --partial "GITHUB_TOKEN is unset; asking github unauthenticated"
 }
 
 @test "forge_review_in_context: the number the environment carries wins" {

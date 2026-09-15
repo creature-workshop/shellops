@@ -72,6 +72,17 @@ DOC
   }
 
   :<<'DOC'
+The environment variable a token for GitLab arrives in when GitLab is asked by
+name. The forge a run is on is asked through the stable name the facade holds
+instead.
+
+Usage: gitlab_token_env   # -> GITLAB_TOKEN
+DOC
+  @token_env() {
+    printf 'GITLAB_TOKEN\n'
+  }
+
+  :<<'DOC'
 Implements <forge>_run_status (lib/forge/base.sh). GitLab answers both
 questions from the commit itself: a commit it does not hold is a 404, and one
 it holds carries its latest pipeline, or none.

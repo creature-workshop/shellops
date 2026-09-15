@@ -829,6 +829,12 @@ EOF
   assert_output "trunk"
 }
 
+@test "gitlab_token_env: names the variable a token for GitLab arrives in" {
+  run gitlab_token_env
+  assert_success
+  assert_output "GITLAB_TOKEN"
+}
+
 @test "gitlab_current_review: returns the iid on a merge-request pipeline" {
   export CI_MERGE_REQUEST_IID="42"
 
