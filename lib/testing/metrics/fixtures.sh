@@ -13,22 +13,20 @@ DOC
 
 :<<'DOC'
 Writes one record through the module's own emit path, from a controlled
-decision with one suite row whose duration is fixed by backdating its start.
-Every field a caller asserts on is an argument, so no case depends on
-wall-clock timing.
+decision with one suite row whose duration is the one given: the row is built
+the way the module builds it, then its measured duration is replaced, since
+the module reads the clock twice and a second boundary between the reads
+would make the value drift. Every field a caller asserts on is an argument,
+so no case depends on wall-clock timing.
 
   $1 dir  $2 mode  $3 reason  $4 selected  $5 total  $6 duration  $7 status
 DOC
 testing_metrics_fixture_record() {
   __testing_metrics_fixture__record__run="$(testing_metrics_begin)"
-  __testing_metrics_fixture__record__row="$(testing_metrics_suite_row \
-    unit \
-    bats \
-    "$4" \
-    "$5" \
-    "$(( $(time_epoch_seconds) - $6 ))" \
-    "$7" \
-    ""
+  __testing_metrics_fixture__record__row="$(@set \
+    "$(testing_metrics_suite_row unit bats "$4" "$5" "$(time_epoch_seconds)" "$7" "")" \
+    '.duration_seconds' \
+    "$6"
   )"
   __testing_metrics_fixture__record__decision="$(@obj \
     '.mode' "$2" \
