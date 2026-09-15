@@ -925,6 +925,17 @@ DOC
   }
 
   :<<'DOC'
+Prints the push options that ask GitLab to create no pipeline for the push
+they travel with: ci.skip, which GitLab reads off the push and applies to
+that push alone.
+
+Usage: gitlab_no_run_push_options   # -> ["ci.skip"]
+DOC
+  @no_run_push_options() {
+    @arr ci.skip
+  }
+
+  :<<'DOC'
 The open merge request whose source branch is BRANCH, with its head pipeline
 and that pipeline's jobs: each job's numeric id, name, status, and whether it
 left an artifacts archive. Fails when no open merge request comes from the

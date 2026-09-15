@@ -344,3 +344,9 @@ page_of() {
   run github_review_ref 12
   assert_output "#12"
 }
+
+@test "github_no_run_push_options: GitHub has no push option that holds a workflow back" {
+  run github_no_run_push_options
+  assert_success
+  assert_output "$(@arr)"
+}

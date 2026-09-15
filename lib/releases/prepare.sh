@@ -10,8 +10,9 @@ import \
 Preparing a release on the default branch, and publishing it: the version
 planned from the labels of the reviews merged since the last tag, the
 manifest and every ecosystem's version files synced, one commit naming those
-reviews, the tag on that commit, both pushed atomically, and then the forge
-release for the tag.
+reviews, the tag on that commit, the commit pushed with the forge asked to
+run nothing for it and the tag pushed on its own so its run happens, and
+then the forge release for the tag.
 
 What a release writes is the repository's own declaration: manifest.json
 always, and every version file the ecosystems the manifest declares name
@@ -20,10 +21,10 @@ manifest.json alone.
 
 release_prepare is the one place a version is recorded: the release commit on
 the default branch carries manifest.json and the synced version files, names
-the merge requests the release covers, and is the commit the tag lands on. The commit
-and its tag push atomically, so a rejected push never leaves an orphan tag
-behind; on rejection it re-plans against the moved tip and pushes again,
-bounded by RELEASE_PUSH_ATTEMPTS.
+the merge requests the release covers, and is the commit the tag lands on. The
+commit pushes first and the tag only once the commit has landed, so a rejected
+push never leaves an orphan tag behind; on rejection it re-plans against the
+moved tip and pushes again, bounded by RELEASE_PUSH_ATTEMPTS.
 DOC
 
 RELEASE_PUSH_ATTEMPTS="${RELEASE_PUSH_ATTEMPTS:-5}"
@@ -51,7 +52,7 @@ version, and cuts the release for it. Outcomes, and what brings each about:
                       edit. No commit; the tip is tagged and the tag pushed.
   release             merge requests landed since the last tag: manifest and
                       the ecosystems' files synced, one commit naming them,
-                      tag, both pushed atomically.
+                      tag, the commit pushed and then the tag.
   branch moved        another merge landed while this ran, so the push was
                       rejected: local tag dropped, reset onto the new tip,
                       re-planned fresh. Nothing left to cut ends clean; else
@@ -361,22 +362,23 @@ __release__review_ref() {
 }
 
 : <<'DOC'
-Prints the release commit's message: the version, the merge requests it
-covers when there are any, and [skip ci], since nothing gates on a pipeline
-for the record itself.
+Prints the release commit's message: the version, and the merge requests it
+covers when there are any. The message asks the forge for nothing: the tag
+points at this commit, so a skip marker here would hold back the tag's run
+along with the branch's. Keeping the branch push quiet is push_release_commit's.
 
-  release_commit_message 1.2.3  ->  chore: release 1.2.3 (!12, !15) [skip ci]
+  release_commit_message 1.2.3  ->  chore: release 1.2.3 (!12, !15)
 
 Usage: release_commit_message <version>
 DOC
 release_commit_message() {
   __release_commit_message__refs="$(release_refs)"
   if ! @defined "$__release_commit_message__refs"; then
-    printf 'chore: release %s [skip ci]\n' "$1"
+    printf 'chore: release %s\n' "$1"
     return 0
   fi
 
-  printf 'chore: release %s (%s) [skip ci]\n' "$1" "$__release_commit_message__refs"
+  printf 'chore: release %s (%s)\n' "$1" "$__release_commit_message__refs"
 }
 
 : <<'DOC'
@@ -424,9 +426,43 @@ tag_tip() {
 }
 
 : <<'DOC'
-Pushes the release commit and its tag to the default branch atomically. Non-zero
-when the push is rejected.
+Pushes the release: the commit to the default branch first, then the tag $1
+on its own. Non-zero when either push is rejected. A rejected branch push
+pushes no tag, so no orphan tag is left behind; a commit that landed without
+its tag is the recorded tip the next attempt tags (tip_state).
 DOC
 push_release() {
-  git push --atomic origin "HEAD:${CI_DEFAULT_BRANCH}" "$1"
+  push_release_commit || return 1
+  push_release_tag "$1"
+}
+
+: <<'DOC'
+Pushes the release commit to the default branch, asking the forge to run
+nothing for it: the commit only records a version, and the run that matters
+is the tag's. The request travels with this push alone, as the options
+forge_no_run_push_options names, so it reaches the branch and never the tag.
+Non-zero when the push is rejected.
+DOC
+push_release_commit() {
+  __push_release_commit__options="$(forge_no_run_push_options)"
+  __push_release_commit__flags="$(@map __release__push_option_flag "$__push_release_commit__options")"
+
+  @apply git push origin "HEAD:${CI_DEFAULT_BRANCH}" "$__push_release_commit__flags"
+}
+
+: <<'DOC'
+@map callback: the git flag carrying the wrapped push option.
+
+  __release__push_option_flag '"ci.skip"'  ->  --push-option=ci.skip
+DOC
+__release__push_option_flag() {
+  printf -- '--push-option=%s\n' "$(@unwrap "$1")"
+}
+
+: <<'DOC'
+Pushes the tag $1 on its own, so the forge runs the tag's pipeline. Non-zero
+when the push is rejected.
+DOC
+push_release_tag() {
+  git push origin "$1"
 }

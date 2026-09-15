@@ -503,6 +503,17 @@ DOC
   }
 
   :<<'DOC'
+Prints the push options that would ask GitHub to run nothing for a push:
+none, since GitHub offers no such option, so a push there runs whatever
+the ref's workflows say.
+
+Usage: github_no_run_push_options   # -> []
+DOC
+  @no_run_push_options() {
+    @arr
+  }
+
+  :<<'DOC'
 Creates a release via the GitHub API.
 
 Usage: github_create_release "$release_options"

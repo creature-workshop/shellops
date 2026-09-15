@@ -33,7 +33,7 @@ to as forge_<op>:
   <forge>_request_review        <forge>_review_merge_command
   <forge>_run_status
   <forge>_review_for_branch     <forge>_review_pipeline
-  <forge>_download_job_artifacts
+  <forge>_download_job_artifacts <forge>_no_run_push_options
 
 Some of them answer with nothing at all where the question has no answer, and
 that emptiness is a real answer rather than a failure: exit status is reserved
@@ -83,6 +83,10 @@ Returns:
   <forge>_mention "$username"
       The username as a mention in the forge's own markup, the spelling that
       makes the forge notify that user.
+  <forge>_no_run_push_options
+      The git push options, as a struct array of strings, that ask the forge
+      to run nothing for the push they travel with. Empty on a forge that
+      offers none, where a push runs whatever the ref's configuration says.
   <forge>_run_status "$options"
       One look at what the forge knows of the commit .sha in the repository
       .owner/.repo, as {carried, state, url}. .carried is false while the
