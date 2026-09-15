@@ -75,3 +75,13 @@ testing_metrics_fixture_staged_record() {
     '.suites' "$(@arr)" \
     > "$1/20260816T120000Z-$2.json"
 }
+
+:<<'DOC'
+Puts the escape check's verdict on a staged record, through the module's own
+verdict path.
+
+  $1 dir  $2 name  $3 escapes (struct array), empty for a clean run
+DOC
+testing_metrics_fixture_verdict() {
+  testing_metrics_record_verdict "$1/20260816T120000Z-$2.json" "$3" > /dev/null 2>&1
+}

@@ -1,9 +1,11 @@
 # rollup.jq -- the rollout numbers the scorecard reads, aggregated from the
 # run records: how many runs narrowed or ran in full, how much the narrowed
 # ones left out, what that saved against the full-suite baseline, the reason
-# most runs gave, and how many tests flaked.
+# most runs gave, how many tests flaked, and the clean streak the phase gate
+# reads.
 #
-# Input: the records (array). Output: the scorecard's rollout block.
+# Input: the records (array, oldest first). Output: the scorecard's rollout
+# block.
 #
 # Narrowed and full-suite runs are counted apart because they answer different
 # questions: the narrowed ones say how much a selection leaves out, the
@@ -83,6 +85,43 @@ def failed_runs:
 def flaky_tests:
   map(.suites[] | .flaky // 0) | add // 0;
 
+# The escape check's verdict on a run: the record carries the escapes it
+# found, none or some, once the check reached one. A run without a verdict is
+# neither clean nor an escape, so it neither extends the streak nor ends it.
+def judged:
+  has("escapes");
+
+def escaped:
+  judged and (.escapes | length > 0);
+
+def clean:
+  judged and (.escapes | length == 0);
+
+# The runs after the newest one with an escape: every run, when none has one.
+def since_last_escape:
+  (map(escaped) | rindex(true)) as $last
+  | if $last == null then .
+    else .[$last + 1:]
+    end;
+
+# The phase gate's count: the narrowed runs judged clean since the last
+# escape. A widened run is not evidence either way, so it neither counts nor
+# breaks the streak; only an escape restarts it.
+def clean_streak:
+  since_last_escape | narrowed | map(select(clean)) | length;
+
+def last_escape_at:
+  map(select(escaped)) | last | .run.started_at;
+
+def escape_runs:
+  map(select(escaped)) | length;
+
+def escapes:
+  map(.escapes // [] | length) | add // 0;
+
+def unverdicted_runs:
+  narrowed | map(select(judged | not)) | length;
+
 def seconds_saved:
   baseline_seconds as $baseline
   | narrowed
@@ -99,6 +138,11 @@ def seconds_saved:
   selectable_tests: selectable_tests,
   selection_ratio: ratio(selected_tests; selectable_tests),
   flaky_tests: flaky_tests,
+  escapes: escapes,
+  escape_runs: escape_runs,
+  last_escape_at: last_escape_at,
+  clean_streak: clean_streak,
+  unverdicted_runs: unverdicted_runs,
   seconds: (total_of(.run.duration_seconds) // 0),
   full_suite_baseline_seconds: baseline_seconds,
   seconds_saved: seconds_saved

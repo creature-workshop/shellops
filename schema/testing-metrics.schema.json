@@ -160,6 +160,11 @@
       "type": "array",
       "items": { "$ref": "#/$defs/suite" },
       "description": "Per-suite breakdown, in dispatch order. Empty when the run dispatched nothing."
+    },
+    "escapes": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "The would-be escapes the escape check found: failing full-suite tests the run's narrowed selection would have skipped, under the join keys it read them by. Empty when the check found none. Present only once the check reached a verdict; a record without it carries none, and the rollup counts such a run as neither clean nor an escape."
     }
   }
 }

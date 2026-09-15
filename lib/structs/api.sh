@@ -652,6 +652,21 @@ DOC
 }
 
 :<<'DOC'
+Prints true when the two strings are the same, false otherwise: the shell's
+`[ = ]` as a struct boolean, so an equality is a value to store and pass
+rather than a status to test and forget.
+
+Usage: @equals "$mode" --json
+DOC
+@equals() {
+  if [ "$1" = "$2" ]; then
+    @true
+  else
+    @false
+  fi
+}
+
+:<<'DOC'
 Prints the struct boolean for whether <command> succeeded.
 
 The bridge for predicates whose answer arrives as an exit status, which per

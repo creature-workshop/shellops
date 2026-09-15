@@ -146,3 +146,20 @@ setup() {
   assert_equal "$(printf 'alpha\n' | @fails grep -q alpha)" 'false'
   assert_equal "$(printf 'beta\n' | @fails grep -q alpha)" 'true'
 }
+
+@test "@equals: the same string is true, a different one false, as struct booleans" {
+  run @equals --json --json
+  assert_success
+  assert_output 'true'
+
+  run @equals --json --check
+  assert_success
+  assert_output 'false'
+
+  assert_equal "$(@not "$(@equals alpha beta)")" 'true'
+}
+
+@test "@equals: the empty string equals itself and nothing else" {
+  assert_equal "$(@equals "" "")" 'true'
+  assert_equal "$(@equals "" --json)" 'false'
+}

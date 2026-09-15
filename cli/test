@@ -33,7 +33,7 @@ Verbs:
   plan [path...]       Dry-run: print the selection (areas -> suites -> files)
                        and run nothing. With paths, plans as if they had
                        changed; without, plans the context-aware run.
-  scorecard [--json|--check|--markdown [--findings]]
+  scorecard [--json|--check|--markdown [--findings]] [--clean-streak-goal <n>]
                        The readiness report: mapping health (unmapped paths,
                        missing area paths, dead test entries, orphan tests),
                        per-area rows with the tests each area's importers
@@ -418,34 +418,30 @@ render_plan_file() {
 }
 
 cmd_scorecard() {
-  __cmd_scorecard__json="$(@false)"
-  __cmd_scorecard__check="$(@false)"
-  __cmd_scorecard__markdown="$(@false)"
+  __cmd_scorecard__mode=""
   __cmd_scorecard__findings="$(@false)"
+  __cmd_scorecard__options="$(@obj)"
 
-  case "${1:-}" in
-    --json) __cmd_scorecard__json="$(@true)" ;;
-    --check) __cmd_scorecard__check="$(@true)" ;;
-    --markdown) __cmd_scorecard__markdown="$(@true)" ;;
-    '') ;;
-    *)
-      log "ops test scorecard: unknown option '$1'"
-      log "$USAGE"
-      exit 1
-      ;;
-  esac
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --json|--check|--markdown)
+        __cmd_scorecard__mode="$(cmd_scorecard_mode "$__cmd_scorecard__mode" "$1")" || exit 1
+        ;;
+      --findings) __cmd_scorecard__findings="$(@true)" ;;
+      --clean-streak-goal)
+        __cmd_scorecard__options="$(cmd_scorecard_with_goal "$__cmd_scorecard__options" "${2:-}")" || exit 1
+        shift
+        ;;
+      *) cmd_scorecard_refuse "unknown option '$1'" ;;
+    esac
+    shift
+  done
+  __cmd_scorecard__mode="$(cmd_scorecard_mode_for_findings "$__cmd_scorecard__mode" "$__cmd_scorecard__findings")" || exit 1
+  __cmd_scorecard__json="$(@equals "$__cmd_scorecard__mode" --json)"
+  __cmd_scorecard__check="$(@equals "$__cmd_scorecard__mode" --check)"
+  __cmd_scorecard__markdown="$(@equals "$__cmd_scorecard__mode" --markdown)"
 
-  if [ "$#" -gt 1 ]; then
-    if @is_true "$__cmd_scorecard__markdown" && [ "$#" -eq 2 ] && [ "$2" = --findings ]; then
-      __cmd_scorecard__findings="$(@true)"
-    else
-      log "ops test scorecard: unexpected argument '$2'"
-      log "$USAGE"
-      exit 1
-    fi
-  fi
-
-  __cmd_scorecard__report="$(testing_scorecard)" || exit 1
+  __cmd_scorecard__report="$(testing_scorecard "$__cmd_scorecard__options")" || exit 1
 
   if @is_true "$__cmd_scorecard__json"; then
     printf '%s\n' "$__cmd_scorecard__report"
@@ -465,6 +461,61 @@ cmd_scorecard() {
   if @is_true "$__cmd_scorecard__check"; then
     cmd_scorecard_gate "$__cmd_scorecard__report"
   fi
+}
+
+:<<'DOC'
+The scorecard's mode once <flag> is read: <flag> when no mode was chosen yet,
+a refusal when one was, since the report has one form per run.
+
+  $1  The mode chosen so far ("" when none)   $2  The mode flag just read
+DOC
+cmd_scorecard_mode() {
+  if @defined "$1"; then
+    cmd_scorecard_refuse "unexpected argument '$2'; one of --json, --check or --markdown"
+  fi
+  printf '%s\n' "$2"
+}
+
+:<<'DOC'
+The scorecard options with the clean streak goal <value> set, or a refusal
+when the value is not a whole number of runs.
+
+  $1  The options so far   $2  The flag's value ("" when it had none)
+DOC
+cmd_scorecard_with_goal() {
+  case "$2" in
+    ''|*[!0-9]*) cmd_scorecard_refuse "--clean-streak-goal takes a whole number of runs" ;;
+  esac
+  @set "$1" '.clean_streak_goal' "$2"
+}
+
+:<<'DOC'
+The mode the findings flag settles on: --findings alone means the markdown
+summary, since that is the one form the findings are added to; with --json
+or --check it is a refusal, since neither carries them.
+
+  $1  The mode chosen ("" when none)   $2  Whether --findings was given
+DOC
+cmd_scorecard_mode_for_findings() {
+  if ! @is_true "$2"; then
+    printf '%s\n' "$1"
+    return 0
+  fi
+  if @defined "$1" && [ "$1" != --markdown ]; then
+    cmd_scorecard_refuse "--findings goes with --markdown"
+  fi
+  printf -- '--markdown\n'
+}
+
+:<<'DOC'
+Refuses the scorecard invocation: logs why, then the usage, and exits 1.
+
+  $1  The reason
+DOC
+cmd_scorecard_refuse() {
+  log "ops test scorecard: $1"
+  log "$USAGE"
+  exit 1
 }
 
 :<<'DOC'

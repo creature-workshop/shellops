@@ -76,3 +76,19 @@ EOF
   assert_output --partial "Usage: action testing collect-records"
   refute_output --partial "COLLECT"
 }
+
+@test "collect-records: a collection that cannot be made exits 2, the advisory status" {
+  run env \
+    SHELLOPS_DIR="$SHELLOPS_DIR" \
+    TESTING_METRICS_DIR="$TESTING_METRICS_DIR" \
+    bash -uo pipefail <<'EOF'
+export PROJ="$SHELLOPS_DIR"
+unset FORGE_ADMIN_TOKEN
+source "$SHELLOPS_DIR/actions/testing/collect-records" > /dev/null 2>&1
+testing_metrics_collect() { return 1; }
+forge_default_branch() { printf 'main\n'; }
+export FORGE_ADMIN_TOKEN=tok
+main
+EOF
+  [ "$status" -eq 2 ]
+}

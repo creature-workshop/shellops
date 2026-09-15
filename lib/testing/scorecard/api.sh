@@ -57,6 +57,14 @@ __scorecard__UNTESTED_AREAS="$SHELLOPS_DIR/lib/testing/scorecard/untested_areas.
 __scorecard__UNDECLARED_DIRS="$SHELLOPS_DIR/lib/testing/scorecard/undeclared_dirs.jq"
 __scorecard__RENDER="$SHELLOPS_DIR/lib/testing/scorecard/render.jq"
 
+:<<'DOC'
+The gate into phase 2 (planning/docs/test-selection.md, Rollout phases): how
+many consecutive clean narrowed runs since the last would-be escape the
+phase-1 shadow must show before selection gates merge requests. The count a
+report is judged against when its entrypoint names none.
+DOC
+__scorecard__CLEAN_STREAK_GOAL=20
+
 # The field separator area_paths.jq emits, for the missing-path read loop.
 __scorecard__TAB="$(printf '\t')"
 
@@ -149,9 +157,18 @@ Every step is bound to a name and its status checked before the next reads it.
 A check that fell over answered nothing, and an absent answer counted as zero
 gaps would report a perfect mapping nobody measured.
 
+args:
+  $1  Options ({clean_streak_goal}), each optional; absent, the report is
+      judged against the module's defaults
+
 Usage: testing_scorecard
+       testing_scorecard "$(@obj '.clean_streak_goal' 10)"
 DOC
 testing_scorecard() {
+  __scorecard__options="${1:-}"
+  @defined "$__scorecard__options" || __scorecard__options="$(@obj)"
+  __scorecard__goal="$(@get "$__scorecard__options" '.clean_streak_goal' "$__scorecard__CLEAN_STREAK_GOAL")"
+
   __scorecard__config="$(load_areas_config)"
   if ! @defined "$__scorecard__config"; then
     __scorecard__unconfigured_report
@@ -190,7 +207,7 @@ testing_scorecard() {
     "$__scorecard__summary_value"
   )" || return 1
 
-  __scorecard__with_rollout "$__scorecard__built"
+  __scorecard__with_rollout "$__scorecard__built" "$__scorecard__goal"
 }
 
 :<<'DOC'
@@ -296,10 +313,12 @@ __scorecard__blocks_typed() {
 
 :<<'DOC'
 The report with its rollout block, when any run has been recorded; the report
-unchanged when none has.
+unchanged when none has. The block carries the clean streak goal it is read
+against, so a consumer of the JSON sees the count beside the gate.
 
 args:
   $1  The report
+  $2  The clean streak goal
 DOC
 __scorecard__with_rollout() {
   __scorecard__with_rollout__records="$(testing_metrics_records)" || return 1
@@ -311,13 +330,18 @@ __scorecard__with_rollout() {
   __scorecard__with_rollout__rollup="$(testing_metrics_rollup \
     "$__scorecard__with_rollout__records"
   )" || return 1
+  __scorecard__with_rollout__judged="$(@set \
+    "$__scorecard__with_rollout__rollup" \
+    '.clean_streak_goal' \
+    "$2"
+  )" || return 1
 
-  @set "$1" '.rollout' "$__scorecard__with_rollout__rollup"
+  @set "$1" '.rollout' "$__scorecard__with_rollout__judged"
 }
 
 :<<'DOC'
 Renders a scorecard struct as a human report on stdout. The report text is
-one jq pass (render.jq); only the rollout's two display figures are rendered
+one jq pass (render.jq); only the rollout's display figures are rendered
 here first, through the same metrics display helpers every other consumer
 shows them through.
 
@@ -340,8 +364,9 @@ testing_scorecard_render() {
 
   __scorecard__render__ratio=""
   __scorecard__render__saved=""
+  __scorecard__render__streak=""
   if [ "$(@len "$__testing_scorecard_render__rollout")" -gt 0 ]; then
-    @let "$__testing_scorecard_render__rollout" __testing_scorecard_render__ selected_tests selectable_tests seconds_saved
+    @let "$__testing_scorecard_render__rollout" __testing_scorecard_render__ selected_tests selectable_tests seconds_saved clean_streak last_escape_at clean_streak_goal
     __scorecard__render__ratio="$(testing_metrics_ratio_display \
       "$__testing_scorecard_render__selected_tests" \
       "$__testing_scorecard_render__selectable_tests"
@@ -349,17 +374,23 @@ testing_scorecard_render() {
     __scorecard__render__saved="$(testing_metrics_minutes_display \
       "$__testing_scorecard_render__seconds_saved"
     )" || return 1
+    __scorecard__render__streak="$(testing_metrics_streak_display \
+      "$__testing_scorecard_render__clean_streak" \
+      "$__testing_scorecard_render__last_escape_at" \
+      "$__testing_scorecard_render__clean_streak_goal"
+    )" || return 1
   fi
 
   __scorecard__render__text="$(@jq "$__scorecard__RENDER" "$1" \
     -r \
     --arg ratio "$__scorecard__render__ratio" \
-    --arg saved "$__scorecard__render__saved"
+    --arg saved "$__scorecard__render__saved" \
+    --arg streak "$__scorecard__render__streak"
   )" || return 1
 
   log "$__scorecard__render__text"
   @unlet __testing_scorecard_render__ configured rollout
-  @unlet __testing_scorecard_render__ selected_tests selectable_tests seconds_saved
+  @unlet __testing_scorecard_render__ selected_tests selectable_tests seconds_saved clean_streak last_escape_at clean_streak_goal
 }
 
 :<<'DOC'

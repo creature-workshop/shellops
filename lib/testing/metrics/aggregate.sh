@@ -30,6 +30,21 @@ testing_metrics_records() {
 }
 
 :<<'DOC'
+The newest record's file in the metrics directory, or nothing when there is
+none. Names sort chronologically, so the newest is the last.
+
+Usage: testing_metrics_latest_record_file
+DOC
+testing_metrics_latest_record_file() {
+  __testing_metrics__latest_record_file__dir="$(testing_metrics_dir)"
+  if [ ! -d "$__testing_metrics__latest_record_file__dir" ]; then
+    return 0
+  fi
+  __testing_metrics__record_files "$__testing_metrics__latest_record_file__dir" \
+    | tail -n 1
+}
+
+:<<'DOC'
 The record files in <dir>, one path per line, sorted by name (which sorts them
 by run start). No records is no output.
 

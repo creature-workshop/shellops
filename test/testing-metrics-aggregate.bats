@@ -172,3 +172,47 @@ rollup_no_records() {
   assert_success
   assert_output '{"runs":0,"selection_ratio":null,"top_reason":null}'
 }
+
+# The verdict fixture, bound to this harness's metrics directory.
+judge() {
+  testing_metrics_fixture_verdict "$TESTING_METRICS_DIR" "$@"
+}
+
+@test "rollup: the clean streak counts the narrowed runs judged clean since the last escape, in run order" {
+  stage_record a selected impacted_areas 3 10 40
+  judge a "$(@arr)"
+  stage_record b selected impacted_areas 3 10 40
+  judge b "$(@arr test/x.bats)"
+  stage_record c selected impacted_areas 3 10 40
+  judge c "$(@arr)"
+  stage_record d full_suite config_changed 10 10 90
+  judge d "$(@arr)"
+  stage_record e selected impacted_areas 3 10 40
+  judge e "$(@arr)"
+  stage_record f selected impacted_areas 3 10 40
+
+  run rollup_field '{clean_streak, escapes, escape_runs, unverdicted_runs, last_escape_at}'
+  assert_success
+  assert_output '{"clean_streak":2,"escapes":1,"escape_runs":1,"unverdicted_runs":1,"last_escape_at":"2026-08-16T12:00:00Z"}'
+}
+
+@test "rollup: with no escape recorded the streak runs from the first judged run, and the last escape is null" {
+  stage_record a selected impacted_areas 3 10 40
+  judge a "$(@arr)"
+  stage_record b full_suite config_changed 10 10 90
+  stage_record c selected impacted_areas 3 10 40
+  judge c "$(@arr)"
+
+  run rollup_field '{clean_streak, escape_runs, last_escape_at}'
+  assert_success
+  assert_output '{"clean_streak":2,"escape_runs":0,"last_escape_at":null}'
+}
+
+@test "rollup: runs without a verdict make no streak, and are counted as such" {
+  stage_record a selected impacted_areas 3 10 40
+  stage_record b selected impacted_areas 3 10 40
+
+  run rollup_field '{clean_streak, unverdicted_runs}'
+  assert_success
+  assert_output '{"clean_streak":0,"unverdicted_runs":2}'
+}

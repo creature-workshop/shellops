@@ -11,17 +11,21 @@ Collecting the records other pipelines wrote into this one's metrics directory,
 so a rollup read here spans the reviews merged before it rather than this run
 alone.
 
-A record outlives its run only as the artifacts archive of the job that wrote
-it. Each review merged into a branch left one on its latest pipeline, in the
-job that ran the impacted selection; this reads those archives back and puts
-the records beside whatever the directory already holds.
+A record outlives its run only as the artifacts archive of a job that kept
+it. Each review merged into a branch left one on its latest pipeline: the
+job that ran the impacted selection wrote it, and the escape check put its
+verdict on it and kept that copy. This reads the archives back, the judged
+copy first, and puts the records beside whatever the directory already holds.
 DOC
 
 :<<'DOC'
-The name of the job that ran the selection and kept the metrics directory in
-its archive, under whatever prefix the pipeline gives its jobs.
+The names of the jobs that kept the metrics directory in their archives,
+under whatever prefix the pipeline gives its jobs: the escape check, whose
+copy of the record carries the verdict, and the selection run, whose copy is
+the one to read when the check kept none.
 DOC
-__testing_metrics_collect__JOB="testing/impacted"
+__testing_metrics_collect__VERDICT_JOB="testing/escapes"
+__testing_metrics_collect__RUN_JOB="testing/impacted"
 
 :<<'DOC'
 Copies into the metrics directory the records the reviews merged into <branch>
@@ -93,10 +97,10 @@ __testing_metrics_collect__add() {
 }
 
 :<<'DOC'
-Copies one merged review's records from its impacted job's archive into the
-metrics directory and prints how many. Fails, naming why, when the review's
-pipeline cannot be read, when no finished impacted job on it kept an archive,
-when that archive cannot be read, or when it holds no record.
+Copies one merged review's records from the archive its pipeline kept them in
+into the metrics directory and prints how many. Fails, naming why, when the
+review's pipeline cannot be read, when no job on it kept an archive of the
+records, when that archive cannot be read, or when it holds no record.
 
   $1 forge options (.review_number set)   $2 review number
 DOC
@@ -106,11 +110,11 @@ __testing_metrics_collect__review_records() {
     return 1
   }
 
-  __testing_metrics_collect__review_records__job="$(__testing_metrics_collect__impacted_job \
+  __testing_metrics_collect__review_records__job="$(__testing_metrics_collect__record_job \
     "$__testing_metrics_collect__review_records__pipeline"
   )"
   if ! @defined "$__testing_metrics_collect__review_records__job"; then
-    warn "testing/metrics: skipping review $2: no $__testing_metrics_collect__JOB job on its pipeline kept an archive."
+    warn "testing/metrics: skipping review $2: no $__testing_metrics_collect__VERDICT_JOB or $__testing_metrics_collect__RUN_JOB job on its pipeline kept an archive."
     return 1
   fi
 
@@ -138,34 +142,56 @@ __testing_metrics_collect__review_records() {
 }
 
 :<<'DOC'
-The id of the impacted job on a review's pipeline that kept an archive, or
-nothing when none did.
+The id of the job on a review's pipeline whose archive holds the records:
+the escape check's when it kept one, else the selection run's, or nothing
+when neither did.
 
   $1 the review's pipeline ({iid, base, pipeline, jobs})
 DOC
-__testing_metrics_collect__impacted_job() {
-  __testing_metrics_collect__impacted_job__archived="$(@filter \
+__testing_metrics_collect__record_job() {
+  __testing_metrics_collect__record_job__archived="$(@filter \
     "$(@get "$1" '.jobs' "$(@arr)")" \
     '.archive == true'
   )"
-  __testing_metrics_collect__impacted_job__job="$(@find \
-    __testing_metrics_collect__is_impacted_job \
-    "$__testing_metrics_collect__impacted_job__archived"
+  __testing_metrics_collect__record_job__id="$(__testing_metrics_collect__archived_job \
+    "$__testing_metrics_collect__record_job__archived" \
+    "$__testing_metrics_collect__VERDICT_JOB"
   )"
-  if ! @defined "$__testing_metrics_collect__impacted_job__job"; then
+  if @defined "$__testing_metrics_collect__record_job__id"; then
+    printf '%s\n' "$__testing_metrics_collect__record_job__id"
     return 0
   fi
-  @get "$__testing_metrics_collect__impacted_job__job" '.id'
+  __testing_metrics_collect__archived_job \
+    "$__testing_metrics_collect__record_job__archived" \
+    "$__testing_metrics_collect__RUN_JOB"
 }
 
 :<<'DOC'
-@find callback: whether a job is the one that ran the selection, by the name
-it runs under.
+The id of the job among those that kept an archive that runs under <name>,
+or nothing when none does.
 
-  $1 job ({id, name, status, archive})
+  $1 the jobs that kept an archive   $2 the job's name, without the pipeline's prefix
 DOC
-__testing_metrics_collect__is_impacted_job() {
-  string_ends_with "$(@get "$1" '.name' '')" "$__testing_metrics_collect__JOB"
+__testing_metrics_collect__archived_job() {
+  __testing_metrics_collect__archived_job__job="$(@find \
+    __testing_metrics_collect__is_job \
+    "$1" \
+    "$2"
+  )"
+  if ! @defined "$__testing_metrics_collect__archived_job__job"; then
+    return 0
+  fi
+  @get "$__testing_metrics_collect__archived_job__job" '.id'
+}
+
+:<<'DOC'
+@find callback: whether a job runs under <name>, whatever prefix the pipeline
+gave it.
+
+  $1 job ({id, name, status, archive})   $2 the job's name
+DOC
+__testing_metrics_collect__is_job() {
+  string_ends_with "$(@get "$1" '.name' '')" "$2"
 }
 
 :<<'DOC'
