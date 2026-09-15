@@ -1,0 +1,11 @@
+# The install and init smoke test at a site: a throwaway consumer pulls this
+# copy in as a submodule and runs ops, on this host's runners.
+
+"shellops/site/smoke-test":
+  extends:
+    - .shellops
+    - .rules--site
+  stage: validation
+  needs: []
+  script:
+    - test/e2e/smoke.sh

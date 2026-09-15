@@ -1,0 +1,18 @@
+# The internal site, home: every context under contexts/ that the box runs.
+# A consumer includes one of the four; shellops, the canary, unions them here
+# so one pipeline exercises them all, and the root file loads this union at
+# home, whether home says internal or declares no site at all.
+
+stages:
+  - linting
+  - governance
+  - validation
+  - profile
+  - publishing
+  - cleanup
+
+include:
+  - local: /.gitlab-ci/contexts/code-review.yml
+  - local: /.gitlab-ci/contexts/main-build.yml
+  - local: /.gitlab-ci/contexts/scheduled.yml
+  - local: /.gitlab-ci/contexts/release.yml

@@ -1,0 +1,20 @@
+# The staging site: a private copy of shellops on a public host, run on a
+# push of candidate and on a tag (ADR 000026). Its minutes are metered, so it
+# runs the floor of ADR 000023 and nothing more: the adaptor against the real
+# host, one release verb end to end, and the install smoke test. Lint and the
+# host-independent suite ran once at home on the same commit.
+
+workflow:
+  rules:
+    - if: $CI_COMMIT_BRANCH == "candidate"
+    - if: $CI_COMMIT_TAG
+
+stages:
+  - validation
+
+include:
+  - local: /.gitlab-ci/presets/shellops.yml
+  - local: /.gitlab-ci/presets/site.yml
+  - local: /.gitlab-ci/jobs/site--forge-probe.yml
+  - local: /.gitlab-ci/jobs/site--move-branch.yml
+  - local: /.gitlab-ci/jobs/site--smoke-test.yml

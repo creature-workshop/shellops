@@ -1,0 +1,21 @@
+# The branch move of a release, end to end, the other half of a site's floor
+# (ADR 000023): the same move a rung's branch makes when a tag is minted, on
+# a scratch branch named for the commit, pushed as the bot and removed again.
+# A refused push or a failed provenance check is a red job.
+
+"shellops/site/move-branch":
+  extends:
+    - .shellops
+    - .rules--site
+  stage: validation
+  needs:
+    - job: "shellops/site/forge-probe"
+  variables:
+    GIT_DEPTH: "0"
+    GIT_STRATEGY: clone
+  script:
+    - ./action git config "Blizz" "blizz@kernelle-soft.com"
+    - ./action git auth "blizz" "$FORGE_ADMIN_TOKEN"
+    - ./action release move-branch origin "probe/$CI_COMMIT_SHORT_SHA" "$CI_COMMIT_SHA"
+    # cleans up the scratch branch we just created
+    - git push --quiet origin --delete "probe/$CI_COMMIT_SHORT_SHA"

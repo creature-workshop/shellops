@@ -1,0 +1,61 @@
+#!/usr/bin/env bats
+# Covers `action forge probe`: the questions it asks the active forge, the
+# options and token it hands them, the JSON it prints, and what it refuses.
+# The forge verbs are stubbed to record their options and answer.
+
+setup() {
+  load helpers/setup.bash
+  source "$SHELLOPS_DIR/actions/forge/probe"
+
+  # The repository identity the defaults come from.
+  function manifest_get() {
+    case "$1" in
+      org) echo ksoft ;;
+      repo) echo docs ;;
+    esac
+  }
+  export -f manifest_get
+
+  export SHELLOPS_FORGE=gitlab
+  export FORGE_ADMIN_TOKEN=admin
+  export OTHER_TOKEN=other
+
+  ASKED="$BATS_TEST_TMPDIR/asked"
+  : > "$ASKED"
+  function forge_default_branch() { printf 'main\n'; }
+  function forge_run_status() { jq -c . <<< "$1" >> "$ASKED"; @obj '.carried' true '.state' success '.url' "https://forge/run/1"; }
+  export -f forge_default_branch forge_run_status
+}
+
+@test "probe: asks about the manifest's repository with the active forge's token, and prints the answers" {
+  run --separate-stderr main --sha abc
+  assert_success
+  assert_equal "$(jq -c . <<< "$output")" '{"forge":"gitlab","default_branch":"main","carried":true,"state":"success","url":"https://forge/run/1"}'
+  assert_equal "$(jq -c '{owner, repo, sha, token}' <<< "$(sed -n 1p "$ASKED")")" '{"owner":"ksoft","repo":"docs","sha":"abc","token":"admin"}'
+}
+
+@test "probe: the owner, repository and token variable given reach the question" {
+  run --separate-stderr main --sha abc --owner o --repo r --token-env OTHER_TOKEN
+  assert_success
+  assert_equal "$(jq -c '{owner, repo, token}' <<< "$(sed -n 1p "$ASKED")")" '{"owner":"o","repo":"r","token":"other"}'
+}
+
+@test "probe: a question the forge cannot answer fails the probe" {
+  function forge_run_status() { return 1; }
+  export -f forge_run_status
+
+  run main --sha abc
+  assert_failure
+}
+
+@test "probe: --sha is required" {
+  run main
+  assert_failure
+  assert_output --partial "--sha is required"
+}
+
+@test "probe: --help prints the usage" {
+  run main --help
+  assert_success
+  assert_output --partial "action forge probe --sha <sha>"
+}

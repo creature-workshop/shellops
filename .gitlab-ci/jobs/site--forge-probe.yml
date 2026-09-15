@@ -1,0 +1,14 @@
+# The forge probe at a site: the host is asked what the promotion path asks
+# a site, the default branch and this commit's run, through the same adaptor
+# every action uses, and a wrong answer is a red job. This is half of a
+# site's floor (ADR 000023). The owner and repository are the site's own,
+# since a copy lives under another namespace than the manifest's.
+
+"shellops/site/forge-probe":
+  extends:
+    - .shellops
+    - .rules--site
+  stage: validation
+  needs: []
+  script:
+    - ./action forge probe --sha "$CI_COMMIT_SHA" --owner "$CI_PROJECT_NAMESPACE" --repo "$CI_PROJECT_NAME"
