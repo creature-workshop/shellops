@@ -1,0 +1,14 @@
+#!/bin/sh
+# A pre-receive hook for a bare test remote: records, per ref a push updates,
+# the push options the push carried. One line per ref, the ref followed by
+# its options separated by spaces, appended to push-options.log in the
+# repository, so a test can read which push asked the remote for what.
+#
+# git hands the options over as GIT_PUSH_OPTION_<n>, one variable each, and
+# the updated refs on stdin as "<old> <new> <ref>" lines.
+
+options="$(env | sed -n 's/^GIT_PUSH_OPTION_[0-9][0-9]*=//p' | paste -sd ' ' -)"
+
+while read -r _old _new ref; do
+  printf '%s\n' "${ref}${options:+ $options}" >> push-options.log
+done

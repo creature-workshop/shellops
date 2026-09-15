@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # Covers lib/releases/prepare.sh: release_prepare's resilience to a moving
-# default branch: the atomic branch+tag push, the bounded retry loop, the
+# default branch: the branch push then the tag push, the bounded retry loop, the
 # resync-and-re-plan recovery, plan_version's cached-vs-fresh resolution, the
 # release commit naming manifest.json and the ecosystems' version files alone,
 # and the refusal to run off the default branch in CI.
@@ -29,11 +29,15 @@ teardown() {
 }
 
 # Build a bare "origin" with a single commit on main and a working clone of it.
+# The origin takes push options, as a forge does, and records each push's
+# options per ref in its push-options.log (see helpers/record-push-options.pre-receive).
 make_origin_and_clone() {
   ORIGIN="$TMPROOT/origin.git"
   WORK="$TMPROOT/work"
 
   git init -q --bare -b main "$ORIGIN"
+  git -C "$ORIGIN" config receive.advertisePushOptions true
+  install -m 755 "$TEST_DIR/helpers/record-push-options.pre-receive" "$ORIGIN/hooks/pre-receive"
   git init -q -b main "$WORK"
   git -C "$WORK" config user.name test
   git -C "$WORK" config user.email test@example.com
@@ -74,7 +78,7 @@ stub_crate_ecosystem() {
 
 # Stage a local release commit + tag for $1 on top of the working clone's tip.
 stage_bump() {
-  git -C "$WORK" commit -q --allow-empty -m "chore: release ${1} [skip ci]"
+  git -C "$WORK" commit -q --allow-empty -m "chore: release ${1}"
   git -C "$WORK" tag -a "${1}" -m "${1}"
 }
 
@@ -124,6 +128,37 @@ write_manifest_at() {
   assert_output --partial "$bump"
 }
 
+@test "push_release: the branch push asks the forge to run nothing, the tag push asks for nothing" {
+  make_origin_and_clone
+  cd "$WORK"
+  stage_bump 1.2.3
+
+  run push_release 1.2.3
+  assert_success
+
+  run cat "$ORIGIN/push-options.log"
+  assert_line "refs/heads/main ci.skip"
+  assert_line "refs/tags/1.2.3"
+}
+
+@test "push_release: a tag push that fails after the commit landed returns non-zero and leaves no tag" {
+  make_origin_and_clone
+  cd "$WORK"
+  stage_bump 1.2.3
+  local bump
+  bump="$(git rev-parse HEAD)"
+  push_release_tag() { return 1; }
+
+  run push_release 1.2.3
+  assert_failure
+
+  run git ls-remote --heads "$ORIGIN" main
+  assert_output --partial "$bump"
+
+  run git ls-remote --tags "$ORIGIN" "refs/tags/1.2.3"
+  assert_output ""
+}
+
 @test "push_release: a rejected branch update pushes neither the commit nor the tag (no orphan tag)" {
   make_origin_and_clone
   advance_origin            # origin/main now ahead of the working clone
@@ -133,7 +168,7 @@ write_manifest_at() {
   run push_release 1.2.3
   assert_failure
 
-  # The whole push is atomic: the tag must not have landed on its own.
+  # The tag pushes only after the branch push lands: it must not be there on its own.
   run git ls-remote --tags "$ORIGIN" "refs/tags/1.2.3"
   assert_output ""
 }
@@ -184,7 +219,7 @@ manifest.json"
   assert_output "1.2.3"
 
   run git log -1 --format=%s
-  assert_output "chore: release 1.2.3 (!12, !15) [skip ci]"
+  assert_output "chore: release 1.2.3 (!12, !15)"
 
   run git status --porcelain
   assert_output "?? .rustup/
@@ -292,7 +327,7 @@ manifest.json"
 
   write_manifest_at 1.2.3 4
   git add manifest.json
-  git commit -q -m "chore: release 1.2.3 [skip ci]"
+  git commit -q -m "chore: release 1.2.3"
   run tip_state 1.2.3
   assert_output "recorded"
 
@@ -346,7 +381,7 @@ EOF
   assert_output --partial "Releasing 1.2.3"
 
   run git -C "$ORIGIN" log -1 --format=%s main
-  assert_output "chore: release 1.2.3 (!12, !15) [skip ci]"
+  assert_output "chore: release 1.2.3 (!12, !15)"
   run git -C "$ORIGIN" show --name-only --format= main
   assert_output "manifest.json"
   run git -C "$ORIGIN" tag -l 1.2.3
@@ -389,7 +424,7 @@ manifest.json"
   make_manifest_tree
   write_manifest_at 1.2.3 4
   git -C "$WORK" add manifest.json
-  git -C "$WORK" commit -q -m "chore: release 1.2.3 [skip ci]"
+  git -C "$WORK" commit -q -m "chore: release 1.2.3"
   git -C "$WORK" push -q origin main
   local tip
   tip="$(git -C "$WORK" rev-parse HEAD)"
@@ -447,11 +482,11 @@ manifest.json"
 @test "release_commit_message: names the reviews the release covers, or just the version" {
   release_refs() { echo "!12, !15"; }
   run release_commit_message 1.2.3
-  assert_output "chore: release 1.2.3 (!12, !15) [skip ci]"
+  assert_output "chore: release 1.2.3 (!12, !15)"
 
   release_refs() { :; }
   run release_commit_message 1.2.3
-  assert_output "chore: release 1.2.3 [skip ci]"
+  assert_output "chore: release 1.2.3"
 }
 
 @test "release_refs: spells each review merged since the last tag the forge's way" {

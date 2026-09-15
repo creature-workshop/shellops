@@ -473,3 +473,13 @@ EOF
   run on_forge forgejo 'forge_review_ref 12'
   assert_output "#12"
 }
+
+@test "forge_no_run_push_options: GitLab is asked with ci.skip, Forgejo has no option to ask" {
+  run on_forge gitlab 'forge_no_run_push_options'
+  assert_success
+  assert_output "$(@arr ci.skip)"
+
+  run on_forge forgejo 'forge_no_run_push_options'
+  assert_success
+  assert_output "$(@arr)"
+}

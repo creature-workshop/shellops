@@ -539,6 +539,17 @@ DOC
   }
 
   :<<'DOC'
+Prints the push options that would ask Forgejo to run nothing for a push:
+none, since Forgejo offers no such option, so a push there runs whatever
+the ref's workflows say.
+
+Usage: forgejo_no_run_push_options   # -> []
+DOC
+  @no_run_push_options() {
+    @arr
+  }
+
+  :<<'DOC'
 The open pull request from a branch, a pull request by number, each with its
 latest run's jobs, and a job's artifacts archive: the escape check reads them on the forge a run is on, and
 Forgejo does not read them yet.
