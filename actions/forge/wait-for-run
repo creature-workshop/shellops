@@ -24,10 +24,11 @@ Flags:
   --grace <s>         Seconds a carried commit may show no run before that is
                       the answer (default 120).
   --token-env <NAME>  Environment variable holding the token to ask with.
-                      Defaults to GITHUB_TOKEN for github, the forge token for
-                      the active forge, and GITLAB_TOKEN or FORGEJO_TOKEN for
-                      the other. An unset one asks unauthenticated, which a
-                      public repository allows.
+                      Defaults to the name the forge answers to: the stable
+                      forge token for the forge this run is on, and the name
+                      the adaptor declares for a forge asked by name. An unset
+                      one asks unauthenticated, which a public repository
+                      allows.
   -h, --help          Show this help text.
 EOF2
 )"
@@ -71,39 +72,7 @@ run_options() {
     '.timeout'  "$ARG_TIMEOUT" \
     '.interval' "$ARG_INTERVAL" \
     '.grace'    "$ARG_GRACE" \
-    '.token'    "$(token_for "$__run_options__forge")"
-}
-
-: <<'DOC'
-Prints the token to ask forge $1 with: the variable --token-env names, or
-the one the forge conventionally carries. Prints nothing, with a note, when
-that variable is unset.
-DOC
-token_for() {
-  __token_for__env="$ARG_TOKEN_ENV"
-  if ! @defined "$__token_for__env"; then
-    __token_for__env="$(token_env_for "$1")"
-  fi
-
-  __token_for__token="$(eval "printf '%s' \"\${$__token_for__env:-}\"")"
-  if ! @defined "$__token_for__token"; then
-    log "$__token_for__env is unset; asking $1 unauthenticated"
-  fi
-
-  printf '%s\n' "$__token_for__token"
-}
-
-: <<'DOC'
-Prints the name of the variable forge $1's token conventionally lives in.
-DOC
-token_env_for() {
-  if [ "$1" = github ]; then
-    printf 'GITHUB_TOKEN\n'
-  elif [ "$1" = "$(forge_selected)" ]; then
-    forge_token_env_name
-  else
-    printf '%s_TOKEN\n' "$1" | tr '[:lower:]' '[:upper:]'
-  fi
+    '.token'    "$(forge_token_for "$__run_options__forge" "$ARG_TOKEN_ENV")"
 }
 
 validate_args() {

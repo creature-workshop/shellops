@@ -350,3 +350,25 @@ page_of() {
   assert_success
   assert_output "$(@arr)"
 }
+
+@test "github_token_env: names the variable a token for GitHub arrives in" {
+  run github_token_env
+  assert_success
+  assert_output "GITHUB_TOKEN"
+}
+
+@test "github_default_branch: the host's own answer, read off the repository" {
+  http_mock_enqueue '{"default_branch":"candidate"}'
+
+  run --separate-stderr github_default_branch '{"owner":"a","repo":"b","token":"t"}'
+  assert_success
+  assert_output "candidate"
+
+  run http_mock_request_log
+  assert_output "GET https://api.github.com/repos/a/b"
+}
+
+@test "github_default_branch: options naming no repository fail rather than guess" {
+  run --separate-stderr github_default_branch '{"token":"t"}'
+  assert_failure
+}

@@ -19,7 +19,7 @@ Adaptor contract -- the roles an adaptor's @forge.<forge> structural contract
 declares, re-homed to these namespaced functions when it loads and dispatched
 to as forge_<op>:
 
-  <forge>_api_base
+  <forge>_api_base              <forge>_token_env
   <forge>_create_release        <forge>_upload_artifact
   <forge>_get_review      <forge>_create_review
   <forge>_list_comments         <forge>_create_comment
@@ -61,6 +61,10 @@ Returns:
       when it carries none. Call it only where <forge>_current_review named one.
   <forge>_default_branch
       The repository's default branch: the release line.
+  <forge>_token_env
+      The name of the environment variable a token for that forge arrives in,
+      when the forge is asked by name rather than being the one the run is on.
+      The facade reads it so that no caller spells a token's name for a forge.
   <forge>_code_review_refs "$commit_text"
       The code review numbers (pull/merge request iids) the given commit-message
       text refers to, one per line, per the forge's own reference convention.

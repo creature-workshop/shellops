@@ -221,3 +221,9 @@ forgejo_run() {
   assert_success
   assert_equal "$(jq -c . <<< "$output")" '{"carried":true,"state":"none","url":""}'
 }
+
+@test "forgejo_token_env: names the variable a token for Forgejo arrives in" {
+  run forgejo_token_env
+  assert_success
+  assert_output "FORGEJO_TOKEN"
+}

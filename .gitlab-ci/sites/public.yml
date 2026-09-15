@@ -1,7 +1,9 @@
 # The public site: the public copy of shellops on a public host, run on a
 # push of candidate and on a tag (ADR 000027). A public repository's minutes
-# are plentiful, so it runs the staging floor and the shell suite besides: a
-# stranger sees the tests pass on the host they will use.
+# are plentiful, so where staging runs the GitLab adaptor's own area of the
+# shell suite this site runs every shell test: a stranger sees the tests pass
+# on the host they will use. The job is the same one either way, sized by the
+# site it runs at.
 
 workflow:
   rules:

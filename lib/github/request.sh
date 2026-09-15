@@ -18,6 +18,18 @@ __github_api__http_opts() {
   @obj '.auth' "Bearer $1" '.accept' "application/vnd.github+json"
 }
 
+:<<'DOC'
+The http options for a request that authenticates only when it has a token: an
+empty one sends no authorization header at all, which is what a public
+repository answers a caller with no credentials on.
+
+Usage: __github_api__open_http_opts "$token"
+DOC
+__github_api__open_http_opts() {
+  @patch "$(@obj '.accept' "application/vnd.github+json")" \
+    '.auth' "$(__forge_base__auth_header Bearer "$1")"
+}
+
 __github_api__release_body() {
   @dump "$1" "{tag_name,name,body,prerelease}"
 }
