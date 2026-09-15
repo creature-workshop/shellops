@@ -1,0 +1,11 @@
+# When a job at a site runs: on a push to the candidate branch, which is how
+# the promotion job asks a site to test a commit, and on a tag. A site sees no
+# other pushes, because main is never copied to one. Never at home, which is
+# internal whether it says so or declares no site at all.
+
+.rules--site:
+  rules:
+    - if: $SHELLOPS_SITE == null || $SHELLOPS_SITE == "internal"
+      when: never
+    - if: $CI_COMMIT_BRANCH == "candidate"
+    - if: $CI_COMMIT_TAG

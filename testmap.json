@@ -190,6 +190,7 @@
               "test/attach-artifacts.bats",
               "test/forge.wait-for-run.bats",
               "test/forge-wait-for-run.bats",
+              "test/forge-probe.bats",
               "test/forge.registry.bats"
             ]
           }
@@ -782,6 +783,7 @@
           "test/render.bats",
           "test/attach-artifacts.bats",
           "test/forge-wait-for-run.bats",
+          "test/forge-probe.bats",
           "test/agents-run.bats"
         ]
       }

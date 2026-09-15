@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+set -euo pipefail
+. "$SHELLOPS_DIR/.envrc"
+
+import "$SHELLOPS_DIR/lib/forge/api.sh"
+
+USAGE="$(cat <<EOF2
+Asks the active forge what the promotion path asks a site, through the same
+adaptor every other action uses, and prints the answers as JSON: the default
+branch, whether the forge carries a commit, and what its run on that commit
+says. A site of the promotion ladder runs this as its proof that the adaptor
+speaks to the host it is on with the token it has: the adaptor suite runs
+against a mock, and this does not. Fails when any answer cannot be had.
+
+Usage: action forge probe --sha <sha> [--owner <o>] [--repo <r>] [--token-env <NAME>]
+
+Flags:
+  --sha <sha>         Required. The commit to ask about, this pipeline's.
+  --owner <o>         Repository owner on the forge. Defaults to the manifest's org.
+  --repo <r>          Repository name on the forge. Defaults to the manifest's repo.
+  --token-env <NAME>  Environment variable holding the token to ask with.
+                      Defaults to the active forge's token variable.
+  -h, --help          Show this help text.
+EOF2
+)"
+
+ARG_SHA=""
+ARG_OWNER=""
+ARG_REPO=""
+ARG_TOKEN_ENV=""
+
+main() {
+  parse_args "$@"
+  validate_args
+
+  __main__token="$(token)"
+  __main__branch="$(forge_default_branch)" || return 1
+  __main__status="$(forge_run_status "$(run_options "$__main__token")")" || return 1
+  @let "$__main__status" __main__ carried state url
+
+  log "$(forge_selected) answers: default branch ${__main__branch}, ${ARG_SHA} carried=${__main__carried} state=${__main__state}."
+  @obj \
+    '.forge'          "$(forge_selected)" \
+    '.default_branch' "$__main__branch" \
+    '.carried'        "$__main__carried" \
+    '.state'          "$__main__state" \
+    '.url'            "$__main__url"
+  @unlet __main__ carried state url
+}
+
+validate_args() {
+  if ! @defined "$ARG_SHA"; then
+    error "--sha is required"
+    log "$USAGE"
+    exit 1
+  fi
+}
+
+: <<'DOC'
+Builds the run options from the flags for the commit asked about, the
+manifest filling what they leave unset, with the token to ask with.
+DOC
+run_options() {
+  @patch "$(forge_new_run_options)" \
+    '.owner' "$ARG_OWNER" \
+    '.repo'  "$ARG_REPO" \
+    '.sha'   "$ARG_SHA" \
+    '.token' "$1"
+}
+
+: <<'DOC'
+Prints the token to ask with: the variable --token-env names, or the active
+forge's. Prints nothing, with a note, when that variable is unset.
+DOC
+token() {
+  __token__env="$ARG_TOKEN_ENV"
+  if ! @defined "$__token__env"; then
+    __token__env="$(forge_token_env_name)"
+  fi
+
+  __token__token="$(eval "printf '%s' \"\${$__token__env:-}\"")"
+  if ! @defined "$__token__token"; then
+    log "$__token__env is unset; asking $(forge_selected) unauthenticated"
+  fi
+
+  printf '%s\n' "$__token__token"
+}
+
+parse_args() {
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      -h|--help) log "$USAGE"; exit 0 ;;
+      --sha) ARG_SHA="${2:?--sha requires a value}"; shift ;;
+      --owner) ARG_OWNER="${2:?--owner requires a value}"; shift ;;
+      --repo) ARG_REPO="${2:?--repo requires a value}"; shift ;;
+      --token-env) ARG_TOKEN_ENV="${2:?--token-env requires a value}"; shift ;;
+      *)
+        error "Unknown option: $1"
+        log "$USAGE"
+        exit 1
+        ;;
+    esac
+    shift
+  done
+}
+
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  */forge/probe) main "$@" ;;
+esac
