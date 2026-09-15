@@ -6,6 +6,7 @@ import \
   "$SHELLOPS_DIR/lib/testing/metrics/observation.sh" \
   "$SHELLOPS_DIR/lib/testing/metrics/record.sh" \
   "$SHELLOPS_DIR/lib/testing/metrics/aggregate.sh" \
+  "$SHELLOPS_DIR/lib/testing/metrics/collect.sh" \
   "$SHELLOPS_DIR/lib/testing/metrics/display.sh"
 
 :<<'DOC'
@@ -24,6 +25,7 @@ evidence has to exist before the decision to switch selection on, not after it.
   testing_metrics_suite_row                 one suite's share of the run
   testing_metrics_emit                      write the record, echoing its path
   testing_metrics_records                   read a directory's records
+  testing_metrics_collect                   copy in the merged reviews' records
   testing_metrics_rollup                    aggregate records into rollout numbers
 
 Nothing here holds state between calls: a run's observations are values its

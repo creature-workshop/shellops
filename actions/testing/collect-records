@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+set -euo pipefail
+. "$SHELLOPS_DIR/.envrc"
+
+import \
+  "$SHELLOPS_DIR/lib/forge/api.sh" \
+  "$SHELLOPS_DIR/lib/testing/metrics/api.sh" \
+  "$SHELLOPS_DIR/lib/time/api.sh"
+
+USAGE="$(cat <<EOF
+Fills the metrics directory with the run records the reviews merged into a
+branch over a window left in their impacted jobs' archives, so a scorecard
+read after this reports the rollout across those reviews rather than this run
+alone. Records already in the directory -- this pipeline's own, restored from
+the impacted job's artifact -- stay beside them.
+
+A pipeline without an admin token is a no-op skip: the rollout is a report,
+and a report that cannot be assembled is not a failed run. A merged review
+whose record cannot be read is counted and named in a warning; only the list
+of merged reviews failing to load fails the action.
+
+Usage: action testing collect-records [--since <ISO-8601>] [--branch <name>] [-h,--help]
+
+Flags:
+  --since <ISO-8601>  Read the reviews merged at or after this time. Defaults
+                      to thirty days before now.
+  --branch <name>     The branch they were merged into. Defaults to the forge's
+                      default branch.
+  -h, --help          Show this help text.
+
+Environment:
+  FORGE_ADMIN_TOKEN   Lists the merged reviews and reads their archives. Unset,
+                      the action skips.
+EOF
+)"
+
+__collect_records__WINDOW_DAYS=30
+
+ARG_SINCE=""
+ARG_BRANCH=""
+
+main() {
+  parse_args "$@"
+  if ! @defined "${FORGE_ADMIN_TOKEN:-}"; then
+    log "FORGE_ADMIN_TOKEN not set, skipping."
+    return 0
+  fi
+
+  __main__since="$(since)"
+  __main__branch="$(branch)" || return 1
+  __main__options="$(@obj '.token' "$FORGE_ADMIN_TOKEN")"
+  __main__tally="$(testing_metrics_collect \
+    "$__main__options" \
+    "$__main__since" \
+    "$__main__branch"
+  )" || return 1
+
+  report "$__main__tally" "$__main__since" "$__main__branch"
+}
+
+: <<'DOC'
+The start of the window: --since, else the default window's worth of days
+before now.
+DOC
+since() {
+  if @defined "$ARG_SINCE"; then
+    printf '%s\n' "$ARG_SINCE"
+    return 0
+  fi
+  time_utc_timestamp_days_ago "$__collect_records__WINDOW_DAYS"
+}
+
+: <<'DOC'
+The branch the reviews were merged into: --branch, else the forge's default.
+DOC
+branch() {
+  if @defined "$ARG_BRANCH"; then
+    printf '%s\n' "$ARG_BRANCH"
+    return 0
+  fi
+  forge_default_branch
+}
+
+: <<'DOC'
+Logs what the collection found.
+
+  $1 tally ({reviews, records, skipped})   $2 since   $3 branch
+DOC
+report() {
+  @let "$1" __report__ reviews records skipped
+  log "Collected $__report__records record(s) from $__report__reviews review(s) merged into '$3' since $2; $__report__skipped skipped."
+  @unlet __report__ reviews records skipped
+}
+
+parse_args() {
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      -h|--help) log "$USAGE"; exit 0 ;;
+      --since) ARG_SINCE="${2:?--since requires a value}"; shift ;;
+      --branch) ARG_BRANCH="${2:?--branch requires a value}"; shift ;;
+      *)
+        error "Unknown option: $1"
+        log "$USAGE"
+        exit 1
+        ;;
+    esac
+    shift
+  done
+}
+
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  */testing/collect-records) main "$@" ;;
+esac

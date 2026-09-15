@@ -159,7 +159,10 @@ warning.
 MR pipelines keep the directory as a job artifact, so a record outlives the
 job that wrote it. The scorecard's rollout block aggregates whatever records
 the directory holds, which is how the same instrument answers both readiness
-questions.
+questions. A fresh checkout holds none, so the `testing/rollout` job collects
+the records of the reviews merged over the last month from their impacted
+jobs' archives (`action testing collect-records`) before it reads the
+scorecard; the block then spans the phase rather than one run.
 
 ## Build order
 

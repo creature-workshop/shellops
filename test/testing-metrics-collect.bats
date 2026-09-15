@@ -1,0 +1,166 @@
+#!/usr/bin/env bats
+
+# Collecting the merged reviews' records into the metrics directory
+# (lib/testing/metrics/collect.sh), with the forge stubbed: the list of merged
+# reviews, each review's pipeline, and the archive a job kept are all answered
+# from what the test staged under $TEST_TMP.
+
+setup() {
+  load helpers/setup.bash
+
+  import "$SHELLOPS_DIR/lib/testing/metrics/fixtures.sh"
+
+  TEST_TMP="$(mktemp -d)"
+  export TEST_TMP
+  export TESTING_METRICS_DIR="$TEST_TMP/metrics"
+  REVIEWS="$(@arr)"
+  OPTIONS="$(@obj '.token' tok)"
+  stub_forge
+}
+
+teardown() {
+  rm -rf "${TEST_TMP:-}"
+  return 0
+}
+
+# The forge, answering from what the test staged: the merged reviews handed to
+# it, a review's pipeline from $TEST_TMP/pipeline-<iid>.json, and a job's
+# archive from the tree under $TEST_TMP/archive-<job>.
+stub_forge() {
+  forge_merged_reviews_since() { printf '%s\n' "$REVIEWS"; }
+  forge_review_pipeline() {
+    cat "$TEST_TMP/pipeline-$(@get "$1" '.review_number').json" 2>/dev/null
+  }
+  forge_unpack_job_artifacts() {
+    [ -d "$TEST_TMP/archive-$2" ] || return 1
+    cp -R "$TEST_TMP/archive-$2/." "$3/"
+  }
+}
+
+# A review numbered $1, merged into main.
+merge_review() {
+  REVIEWS="$(@push "$REVIEWS" "$(@obj \
+    '.iid' "$1" \
+    '.merged_at' '2026-09-01T00:00:00Z' \
+    '.labels' "$(@arr)"
+  )")"
+}
+
+# Review $1's pipeline: an impacted job numbered $2 that kept an archive
+# (unless $3 says false), beside a full-suite job that kept one.
+stage_pipeline() {
+  @obj \
+    '.iid' "$1" \
+    '.base' main \
+    '.pipeline' "$(@obj '.id' 7 '.status' SUCCESS)" \
+    '.jobs' "$(@arr \
+      "$(@obj '.id' "$2" '.name' 'shellops/testing/impacted' '.status' SUCCESS '.archive' "${3:-$(@true)}")" \
+      "$(@obj '.id' 1 '.name' 'shellops/shell/test' '.status' SUCCESS '.archive' "$(@true)")"
+    )" \
+    > "$TEST_TMP/pipeline-$1.json"
+}
+
+# Job $1's archive, holding the record of run $1 where the job wrote it.
+stage_archive() {
+  testing_metrics_fixture_staged_record \
+    "$TEST_TMP/archive-$1/.ops/testing-metrics" \
+    "$1" selected impacted_areas 3 10 40
+}
+
+# Whether the record of run $1 sits in the metrics directory.
+collected() {
+  [ -f "$TESTING_METRICS_DIR/20260816T120000Z-$1.json" ]
+}
+
+collect() {
+  testing_metrics_collect "$OPTIONS" 2026-08-15T00:00:00Z main
+}
+
+tally() {
+  jq -c . <<< "$output"
+}
+
+@test "testing_metrics_collect: copies each merged review's record into the metrics directory and tallies them" {
+  merge_review 12
+  stage_pipeline 12 201
+  stage_archive 201
+  merge_review 13
+  stage_pipeline 13 202
+  stage_archive 202
+
+  run --separate-stderr collect
+  assert_success
+  assert_equal "$(tally)" '{"reviews":2,"records":2,"skipped":0}'
+  assert collected 201
+  assert collected 202
+  assert_equal "$(testing_metrics_records | jq 'length')" 2
+}
+
+@test "testing_metrics_collect: records already in the directory stay beside the collected ones" {
+  testing_metrics_fixture_staged_record "$TESTING_METRICS_DIR" own selected impacted_areas 1 10 20
+  merge_review 12
+  stage_pipeline 12 201
+  stage_archive 201
+
+  run --separate-stderr collect
+  assert_success
+  assert_equal "$(tally)" '{"reviews":1,"records":1,"skipped":0}'
+  assert_equal "$(testing_metrics_records | jq 'length')" 2
+}
+
+@test "testing_metrics_collect: a review whose pipeline cannot be read is skipped, counted and named" {
+  merge_review 12
+  stage_pipeline 12 201
+  stage_archive 201
+  merge_review 14
+
+  run --separate-stderr collect
+  assert_success
+  assert_equal "$(tally)" '{"reviews":2,"records":1,"skipped":1}'
+  assert_equal "$(grep -c 'skipping review 14: its pipeline cannot be read' <<< "$stderr")" 1
+}
+
+@test "testing_metrics_collect: a review whose impacted job kept no archive is skipped" {
+  merge_review 12
+  stage_pipeline 12 201 "$(@false)"
+  stage_archive 201
+
+  run --separate-stderr collect
+  assert_success
+  assert_equal "$(tally)" '{"reviews":1,"records":0,"skipped":1}'
+  assert_equal "$(grep -c 'skipping review 12: no testing/impacted job' <<< "$stderr")" 1
+}
+
+@test "testing_metrics_collect: an archive that cannot be read is skipped" {
+  merge_review 12
+  stage_pipeline 12 201
+
+  run --separate-stderr collect
+  assert_success
+  assert_equal "$(tally)" '{"reviews":1,"records":0,"skipped":1}'
+  assert_equal "$(grep -c 'skipping review 12: the archive of job 201 cannot be read' <<< "$stderr")" 1
+}
+
+@test "testing_metrics_collect: an archive holding no record is skipped" {
+  merge_review 12
+  stage_pipeline 12 201
+  mkdir -p "$TEST_TMP/archive-201/.ops/test-reports"
+
+  run --separate-stderr collect
+  assert_success
+  assert_equal "$(tally)" '{"reviews":1,"records":0,"skipped":1}'
+  assert_equal "$(grep -c 'skipping review 12: the archive of job 201 holds no record' <<< "$stderr")" 1
+}
+
+@test "testing_metrics_collect: no merged reviews is an empty tally" {
+  run --separate-stderr collect
+  assert_success
+  assert_equal "$(tally)" '{"reviews":0,"records":0,"skipped":0}'
+}
+
+@test "testing_metrics_collect: the merged-review list failing to load is a failure" {
+  forge_merged_reviews_since() { return 1; }
+
+  run --separate-stderr collect
+  assert_failure
+}

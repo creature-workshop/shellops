@@ -1,0 +1,205 @@
+#!/bin/sh
+
+import \
+  "$SHELLOPS_DIR/lib/structs/api.sh" \
+  "$SHELLOPS_DIR/lib/string/api.sh" \
+  "$SHELLOPS_DIR/lib/forge/api.sh" \
+  "$SHELLOPS_DIR/lib/testing/metrics/location.sh"
+
+:<<'DOC'
+Collecting the records other pipelines wrote into this one's metrics directory,
+so a rollup read here spans the reviews merged before it rather than this run
+alone.
+
+A record outlives its run only as the artifacts archive of the job that wrote
+it. Each review merged into a branch left one on its latest pipeline, in the
+job that ran the impacted selection; this reads those archives back and puts
+the records beside whatever the directory already holds.
+DOC
+
+:<<'DOC'
+The name of the job that ran the selection and kept the metrics directory in
+its archive, under whatever prefix the pipeline gives its jobs.
+DOC
+__testing_metrics_collect__JOB="testing/impacted"
+
+:<<'DOC'
+Copies into the metrics directory the records the reviews merged into <branch>
+at or after <since> left in their impacted jobs' archives, and prints the
+tally as {reviews, records, skipped}: how many merged reviews it looked at,
+how many records it collected, and how many reviews it read no record from.
+
+A review it reads no record from -- a pipeline the forge no longer answers
+for, an impacted job that kept no archive, an archive with no record in it --
+is a gap in the evidence rather than a failure of the collection: it is named
+in a warning, counted as skipped, and left out. The list of merged reviews
+failing to load is a failure.
+
+  testing_metrics_collect "$options" "2026-08-15T00:00:00Z" main
+  ->  {"reviews": 41, "records": 39, "skipped": 2}
+
+args:
+  $1  Forge options (.token; owner/repo optional)
+  $2  ISO-8601 timestamp; only reviews merged at or after it are read
+  $3  The branch the reviews were merged into
+DOC
+testing_metrics_collect() {
+  __testing_metrics_collect__reviews="$(forge_merged_reviews_since "$2" "$3")" || return 1
+  mkdir -p "$(testing_metrics_dir)"
+
+  @reduce __testing_metrics_collect__absorb_review \
+    "$__testing_metrics_collect__reviews" \
+    "$(@obj '.reviews' 0 '.records' 0 '.skipped' 0)" \
+    "$1"
+}
+
+:<<'DOC'
+@reduce callback: adds one merged review's records to the tally, or counts the
+review as skipped when none can be read from it.
+
+  $1 tally   $2 review ({iid, merged_at, labels})   $3 forge options
+DOC
+__testing_metrics_collect__absorb_review() {
+  __testing_metrics_collect__absorb_review__iid="$(@get "$2" '.iid')"
+  __testing_metrics_collect__absorb_review__tally="$(__testing_metrics_collect__add "$1" '.reviews' 1)"
+  __testing_metrics_collect__absorb_review__options="$(@set \
+    "$3" \
+    '.review_number' \
+    "$__testing_metrics_collect__absorb_review__iid"
+  )"
+
+  __testing_metrics_collect__absorb_review__copied="$(__testing_metrics_collect__review_records \
+    "$__testing_metrics_collect__absorb_review__options" \
+    "$__testing_metrics_collect__absorb_review__iid"
+  )" || {
+    __testing_metrics_collect__add "$__testing_metrics_collect__absorb_review__tally" '.skipped' 1
+    return 0
+  }
+
+  __testing_metrics_collect__add \
+    "$__testing_metrics_collect__absorb_review__tally" \
+    '.records' \
+    "$__testing_metrics_collect__absorb_review__copied"
+}
+
+:<<'DOC'
+The tally with one of its counts raised.
+
+  $1 tally   $2 the count's path   $3 how much to add
+DOC
+__testing_metrics_collect__add() {
+  __testing_metrics_collect__add__current="$(@get "$1" "$2")"
+  @set "$1" "$2" "$((__testing_metrics_collect__add__current + $3))"
+}
+
+:<<'DOC'
+Copies one merged review's records from its impacted job's archive into the
+metrics directory and prints how many. Fails, naming why, when the review's
+pipeline cannot be read, when no finished impacted job on it kept an archive,
+when that archive cannot be read, or when it holds no record.
+
+  $1 forge options (.review_number set)   $2 review number
+DOC
+__testing_metrics_collect__review_records() {
+  __testing_metrics_collect__review_records__pipeline="$(forge_review_pipeline "$1")" || {
+    warn "testing/metrics: skipping review $2: its pipeline cannot be read."
+    return 1
+  }
+
+  __testing_metrics_collect__review_records__job="$(__testing_metrics_collect__impacted_job \
+    "$__testing_metrics_collect__review_records__pipeline"
+  )"
+  if ! @defined "$__testing_metrics_collect__review_records__job"; then
+    warn "testing/metrics: skipping review $2: no $__testing_metrics_collect__JOB job on its pipeline kept an archive."
+    return 1
+  fi
+
+  __testing_metrics_collect__review_records__dir="$(mktemp -d)"
+  forge_unpack_job_artifacts \
+    "$1" \
+    "$__testing_metrics_collect__review_records__job" \
+    "$__testing_metrics_collect__review_records__dir" \
+    || {
+      warn "testing/metrics: skipping review $2: the archive of job $__testing_metrics_collect__review_records__job cannot be read."
+      rm -rf "$__testing_metrics_collect__review_records__dir"
+      return 1
+    }
+
+  __testing_metrics_collect__review_records__copied="$(__testing_metrics_collect__copy_records \
+    "$__testing_metrics_collect__review_records__dir"
+  )"
+  rm -rf "$__testing_metrics_collect__review_records__dir"
+
+  if [ "$__testing_metrics_collect__review_records__copied" -eq 0 ]; then
+    warn "testing/metrics: skipping review $2: the archive of job $__testing_metrics_collect__review_records__job holds no record."
+    return 1
+  fi
+  printf '%s\n' "$__testing_metrics_collect__review_records__copied"
+}
+
+:<<'DOC'
+The id of the impacted job on a review's pipeline that kept an archive, or
+nothing when none did.
+
+  $1 the review's pipeline ({iid, base, pipeline, jobs})
+DOC
+__testing_metrics_collect__impacted_job() {
+  __testing_metrics_collect__impacted_job__archived="$(@filter \
+    "$(@get "$1" '.jobs' "$(@arr)")" \
+    '.archive == true'
+  )"
+  __testing_metrics_collect__impacted_job__job="$(@find \
+    __testing_metrics_collect__is_impacted_job \
+    "$__testing_metrics_collect__impacted_job__archived"
+  )"
+  if ! @defined "$__testing_metrics_collect__impacted_job__job"; then
+    return 0
+  fi
+  @get "$__testing_metrics_collect__impacted_job__job" '.id'
+}
+
+:<<'DOC'
+@find callback: whether a job is the one that ran the selection, by the name
+it runs under.
+
+  $1 job ({id, name, status, archive})
+DOC
+__testing_metrics_collect__is_impacted_job() {
+  string_ends_with "$(@get "$1" '.name' '')" "$__testing_metrics_collect__JOB"
+}
+
+:<<'DOC'
+Copies every record found under an unpacked archive into the metrics
+directory and prints how many there were. The archive lays the records out as
+the job that wrote them did, under a directory of the metrics directory's
+name, wherever that sat in the job's tree.
+
+  $1 the unpacked archive
+DOC
+__testing_metrics_collect__copy_records() {
+  __testing_metrics_collect__copy_records__files="$(find \
+    "$1" \
+    -path "*/$__testing_metrics__DIR_NAME/*.json" \
+    -type f \
+    | sort
+  )"
+  if ! @defined "$__testing_metrics_collect__copy_records__files"; then
+    printf '0\n'
+    return 0
+  fi
+
+  @reduce __testing_metrics_collect__copy_record \
+    "$(@split "$__testing_metrics_collect__copy_records__files")" \
+    0
+}
+
+:<<'DOC'
+@reduce callback: copies one record file into the metrics directory and
+counts it.
+
+  $1 count   $2 file path (wrapped)
+DOC
+__testing_metrics_collect__copy_record() {
+  cp "$(@unwrap "$2")" "$(testing_metrics_dir)/"
+  printf '%s\n' "$(($1 + 1))"
+}

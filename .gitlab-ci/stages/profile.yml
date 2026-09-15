@@ -2,4 +2,5 @@
 
 include:
   - local: /.gitlab-ci/jobs/testing--escapes.yml
+  - local: /.gitlab-ci/jobs/testing--rollout.yml
   - local: /.gitlab-ci/jobs/profile--forks.yml

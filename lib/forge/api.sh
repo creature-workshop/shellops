@@ -288,7 +288,21 @@ forge_reviews_awaiting_author() { __forge_api__dispatch reviews_awaiting_author 
 forge_mention()              { __forge_api__dispatch mention "$@"; }
 forge_review_ref()           { __forge_api__dispatch review_ref "$@"; }
 forge_review_for_branch()    { __forge_api__dispatch review_for_branch "$@"; }
+forge_review_pipeline()      { __forge_api__dispatch review_pipeline "$@"; }
 forge_download_job_artifacts() { __forge_api__dispatch download_job_artifacts "$@"; }
+
+:<<'DOC'
+Downloads the artifacts archive job $2 kept and unpacks it into directory $3,
+over whatever earlier archives left there; unzip is what opens it.
+
+  $1 forge options   $2 job id   $3 directory
+DOC
+forge_unpack_job_artifacts() {
+  __forge_unpack_job_artifacts__zip="$3/$2.zip"
+  forge_download_job_artifacts "$(@set "$1" '.job_id' "$2")" "$__forge_unpack_job_artifacts__zip" || return 1
+  unzip -q -o "$__forge_unpack_job_artifacts__zip" -d "$3" || return 1
+  rm -f "$__forge_unpack_job_artifacts__zip"
+}
 
 :<<'DOC'
 Prints a code review's title and body, one per line.

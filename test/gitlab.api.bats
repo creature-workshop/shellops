@@ -1007,6 +1007,32 @@ gitlab_commit_with_pipeline() {
   assert_output --partial "missing branch"
 }
 
+@test "gitlab_review_pipeline: a merge request by number, its pipeline and which jobs kept an archive" {
+  http_mock_enqueue '{"data":{"project":{"mergeRequest":{"iid":"12","targetBranch":"main","headPipeline":{"id":"gid://gitlab/Ci::Pipeline/3092","status":"SUCCESS","jobs":{"nodes":[{"id":"gid://gitlab/Ci::Build/20359","name":"shellops/testing/impacted","status":"SUCCESS","artifacts":{"nodes":[{"fileType":"ARCHIVE"},{"fileType":"METADATA"}]}},{"id":"gid://gitlab/Ci::Build/20349","name":"shellops/shell/lint","status":"SUCCESS","artifacts":{"nodes":[{"fileType":"TRACE"}]}}]}}}}}}'
+
+  run gitlab_review_pipeline '{"owner":"kernelle","repo":"shellops","review_number":"12","token":"gl-xxx"}'
+  assert_success
+  assert_output '{"iid":"12","base":"main","pipeline":{"id":"3092","status":"SUCCESS"},"jobs":[{"id":"20359","name":"shellops/testing/impacted","status":"SUCCESS","archive":true},{"id":"20349","name":"shellops/shell/lint","status":"SUCCESS","archive":false}]}'
+
+  local body
+  body="$(http_mock_body_log | head -n1)"
+  assert_equal "$(jq -r '.variables.iid' <<< "$body")" "12"
+}
+
+@test "gitlab_review_pipeline: a number no merge request carries is a failure" {
+  http_mock_enqueue '{"data":{"project":{"mergeRequest":null}}}'
+
+  run gitlab_review_pipeline '{"owner":"a","repo":"b","review_number":"99","token":"gl-xxx"}'
+  assert_failure
+  assert_output --partial "GitLab merge request !99 not found"
+}
+
+@test "gitlab_review_pipeline: requires a review number" {
+  run gitlab_review_pipeline '{"owner":"a","repo":"b","token":"gl-xxx"}'
+  assert_failure
+  assert_output --partial "missing review_number"
+}
+
 @test "gitlab_download_job_artifacts: fetches the job's archive from the REST endpoint with the token" {
   # The download helper, stubbed to print what it was asked for.
   http_download() { printf 'DOWNLOAD %s -> %s auth=%s\n' "$1" "$2" "$(jq -r '.auth' <<< "$3")"; }
