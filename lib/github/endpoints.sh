@@ -13,9 +13,11 @@ __github_api__WORKFLOW_RUNS_ENDPOINT="/repos/:owner:/:repo:/actions/workflows/:w
 __github_api__RUN_ENDPOINT="/repos/:owner:/:repo:/actions/runs/:run_id:"
 __github_api__TAG_REF_ENDPOINT="/repos/:owner:/:repo:/git/ref/tags/:tag:"
 __github_api__RELEASE_BY_TAG_ENDPOINT="/repos/:owner:/:repo:/releases/tags/:tag:"
-# Every Actions job on a commit is a check run on it, so one page answers for
-# the whole set; a commit GitHub does not hold is a 422 here.
-__github_api__CHECK_RUNS_ENDPOINT="/repos/:owner:/:repo:/commits/:sha:/check-runs?per_page=100"
+__github_api__COMMIT_ENDPOINT="/repos/:owner:/:repo:/commits/:sha:"
+# A commit's Actions runs are read from the runs list filtered to it, which a
+# fine-grained token's Actions read covers on a private repository. The page is
+# sized past the largest workflow set a repository here runs on one push.
+__github_api__ACTION_RUNS_ENDPOINT="/repos/:owner:/:repo:/actions/runs?head_sha=:sha:&per_page=100"
 __github_api__JQ_DIR="$SHELLOPS_DIR/lib/github"
 __github_api__PULLS_ENDPOINT="/repos/:owner:/:repo:/pulls"
 __github_api__PULL_ENDPOINT="/repos/:owner:/:repo:/pulls/:review_number:"
@@ -81,13 +83,6 @@ __github_api__tag_ref_endpoint() {
 
 __github_api__release_by_tag_endpoint() {
   __github_api__render_endpoint "$__github_api__RELEASE_BY_TAG_ENDPOINT" "$1"
-}
-
-__github_api__check_runs_endpoint() {
-  __github_api__check_runs_endpoint__endpoint="${__github_api__BASE}${__github_api__CHECK_RUNS_ENDPOINT}"
-  __github_api__check_runs_endpoint__endpoint="$(__github_api__fill "$__github_api__check_runs_endpoint__endpoint" owner "$1")"
-  __github_api__check_runs_endpoint__endpoint="$(__github_api__fill "$__github_api__check_runs_endpoint__endpoint" repo "$1")"
-  __github_api__fill "$__github_api__check_runs_endpoint__endpoint" sha "$1"
 }
 
 :<<'DOC'
