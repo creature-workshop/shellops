@@ -4,15 +4,16 @@ set -euo pipefail
 import "$SHELLOPS_DIR/lib/cargo/api.sh"
 import "$SHELLOPS_DIR/lib/manifest/api.sh"
 
-USAGE="$(cat <<EOF
-Publishes Rust crate(s) to a registry. Automatically detects whether the
-project is a single crate or a multi-member workspace and does the right thing.
+USAGE="$(cat <<EOT
+Publishes the crate or every member of the workspace at --cargo-path.
 
-For workspaces: validates internal dep versions, then runs
-cargo publish --workspace (Cargo 1.90+). Already-published members are
-excluded on retry. Idempotent — safe to re-run after partial failures.
+With --confidence-gate, every version goes to the internal registry, and
+versions at or above the gate go to crates.io as well; without it, publishes
+go to --registry or the default. A single crate and a workspace take the same
+path. Already-published members are excluded on retry, so a re-run after a
+partial failure picks up where it stopped.
 
-Usage: action rust publish [options]
+Usage: action cargo publish [options]
 
 Options:
   --registry <name>           Target registry (default: crates-io)
@@ -21,7 +22,7 @@ Options:
   --confidence-gate <ch>      Always internal; also crates.io if version >= gate
   --internal-registry <name>  Forgejo registry name (default: internal)
   -h, --help                  Show this help text.
-EOF
+EOT
 )"
 
 ARG_REGISTRY=""
@@ -34,30 +35,17 @@ main() {
   parse_args "$@"
 
   __main__metadata="$(cargo_metadata "${ARG_CARGO_PATH:-}")"
-
-  __main__publishable_members="$(cargo_workspace_get_publishable_count "${ARG_CARGO_PATH:-}")"
-
   __main__version="$(@get "$__main__metadata" '.packages[0].version')"
 
-  if [ "$__main__publishable_members" -le 1 ]; then
-    log "Single crate detected, publishing directly..."
-    __main__flags=""
-    [ -n "$ARG_REGISTRY" ] && __main__flags="--registry $ARG_REGISTRY"
-    [ -n "$ARG_DRY_RUN" ] && __main__flags="$__main__flags --dry-run"
-    # shellcheck disable=SC2086
-    cargo publish $__main__flags ${ARG_CARGO_PATH:+--manifest-path "$ARG_CARGO_PATH"}
-  else
-    log "Workspace with $__main__publishable_members publishable members detected"
-    # The workspace-publish argv is built in the positional parameters
-    # (POSIX sh has no arrays).
-    set --
-    [ -n "$ARG_REGISTRY" ] && set -- "$@" --registry "$ARG_REGISTRY"
-    [ -n "$ARG_DRY_RUN" ] && set -- "$@" --dry-run
-    [ -n "$ARG_CARGO_PATH" ] && set -- "$@" --cargo-path "$ARG_CARGO_PATH"
-    [ -n "$ARG_CONFIDENCE_GATE" ] && set -- "$@" --confidence-gate "$ARG_CONFIDENCE_GATE"
-    [ -n "$ARG_INTERNAL_REGISTRY" ] && set -- "$@" --internal-registry "$ARG_INTERNAL_REGISTRY"
-    cargo_workspace_publish "$__main__version" "$@"
-  fi
+  # The publish argv is built in the positional parameters (POSIX sh has no
+  # arrays).
+  set --
+  [ -n "$ARG_REGISTRY" ] && set -- "$@" --registry "$ARG_REGISTRY"
+  [ -n "$ARG_DRY_RUN" ] && set -- "$@" --dry-run
+  [ -n "$ARG_CARGO_PATH" ] && set -- "$@" --cargo-path "$ARG_CARGO_PATH"
+  [ -n "$ARG_CONFIDENCE_GATE" ] && set -- "$@" --confidence-gate "$ARG_CONFIDENCE_GATE"
+  [ -n "$ARG_INTERNAL_REGISTRY" ] && set -- "$@" --internal-registry "$ARG_INTERNAL_REGISTRY"
+  cargo_workspace_publish "$__main__version" "$@"
 }
 
 parse_args() {
@@ -79,4 +67,7 @@ parse_args() {
   done
 }
 
-main "$@"
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  */cargo/publish) main "$@" ;;
+esac

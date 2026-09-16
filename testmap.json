@@ -841,6 +841,7 @@
           "test/cargo-sync-version-manifest.bats",
           "test/cargo-sync-version-write-only.bats",
           "test/cargo-sync-version-push.bats",
+          "test/cargo-publish.bats",
           "test/build-release.bats",
           "test/deployment-preview.bats",
           "test/browser-frame.bats",
