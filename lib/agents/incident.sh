@@ -3,11 +3,11 @@
 import "$SHELLOPS_DIR/lib/linear/api.sh"
 
 :<<'DOC'
-The incident procedure for an automation that cannot run: one Linear ticket
-per streak of failures, found by its title, opened by the first failure and
-closed by the first success after it with the span it covered. A run that
-cannot start is louder than a run that fails, because nobody is watching a
-schedule; the ticket is how it says so.
+The incident procedure for a failure nothing else stops on: one Linear ticket
+per streak, found by its title, opened by the first failure and, where the
+caller asks for it, closed by the first success after it with the span it
+covered. An automation that cannot start and a forge whose run comes back red
+both go unwatched otherwise; the ticket is how each says so.
 
   agents_incident_open  OPS "Shepherd: cannot run" "$why" "$linear_options"
   agents_incident_close OPS "Shepherd: cannot run" "$linear_options"

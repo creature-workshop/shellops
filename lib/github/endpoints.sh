@@ -15,6 +15,7 @@ __github_api__TAG_REF_ENDPOINT="/repos/:owner:/:repo:/git/ref/tags/:tag:"
 __github_api__RELEASE_BY_TAG_ENDPOINT="/repos/:owner:/:repo:/releases/tags/:tag:"
 __github_api__REPO_ENDPOINT="/repos/:owner:/:repo:"
 __github_api__COMMIT_ENDPOINT="/repos/:owner:/:repo:/commits/:sha:"
+__github_api__COMMIT_STATUSES_ENDPOINT="/repos/:owner:/:repo:/statuses/:sha:"
 # A commit's Actions runs are read from the runs list filtered to it, which a
 # fine-grained token's Actions read covers on a private repository. The page is
 # sized past the largest workflow set a repository here runs on one push.

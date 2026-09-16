@@ -1,0 +1,320 @@
+#!/usr/bin/env bash
+set -euo pipefail
+. "$SHELLOPS_DIR/.envrc"
+
+import \
+  "$SHELLOPS_DIR/lib/agents/incident.sh" \
+  "$SHELLOPS_DIR/lib/forge/api.sh" \
+  "$SHELLOPS_DIR/lib/linear/api.sh"
+
+USAGE="$(cat <<EOF2
+Waits for one forge to finish running a commit and records what it answered
+as a commit status on the active forge's copy of that commit, so the result
+of a run across the street is read where the commit itself is read. A run
+that came back red also opens a fix-it ticket on Linear.
+
+The status is named <forge>/<workflow>, links the run, and says what the run
+answered: green for a pass, red for a failure, and, for a commit the forge
+ran nothing on, the word that forge has for a run it never evaluated.
+
+Usage: action forge report-run --forge <name> --workflow <name> --sha <sha>
+                               [--owner <o>] [--repo <r>]
+                               [--timeout <s>] [--interval <s>] [--grace <s>]
+                               [--token-env <NAME>]
+                               [--ticket-team <KEY>] [--ticket-label <name>]
+
+Flags:
+  --forge <name>        Required. The forge whose run is reported: gitlab,
+                        forgejo or github.
+  --workflow <name>     Required. The workflow that forge runs, which names
+                        the status beside the forge.
+  --sha <sha>           Required. The commit, on both forges.
+  --owner <o>           The repository's owner on the forge being asked.
+                        Defaults to the manifest's org.
+  --repo <r>            The repository's name there. Defaults to the
+                        manifest's repo.
+  --timeout <s>         Seconds the whole wait may take (default 1800).
+  --interval <s>        Seconds between two looks (default 15).
+  --grace <s>           Seconds a carried commit may show no run before that
+                        is the answer (default 120).
+  --token-env <NAME>    Environment variable holding the token to ask the
+                        reported forge with. Defaults to the name that forge
+                        answers to; an unset one asks unauthenticated, which
+                        a public repository allows.
+  --ticket-team <KEY>   Linear team to file the red-run ticket on, e.g. OPS.
+                        Without it a red run is recorded and no ticket filed.
+  --ticket-label <name> Label the red-run ticket carries, e.g. ktlo.
+  -h, --help            Show this help text.
+
+Environment:
+  FORGE_ADMIN_TOKEN  Required. Writes the status on the active forge.
+  LINEAR_API_KEY     Required with --ticket-team. Files the red-run ticket.
+EOF2
+)"
+
+ARG_FORGE=""
+ARG_WORKFLOW=""
+ARG_SHA=""
+ARG_OWNER=""
+ARG_REPO=""
+ARG_TIMEOUT=""
+ARG_INTERVAL=""
+ARG_GRACE=""
+ARG_TOKEN_ENV=""
+ARG_TICKET_TEAM=""
+ARG_TICKET_LABEL=""
+
+# What a status says under its name, by the outcome the run reached: one
+# entry per forge__OUTCOME word, since those are what forge_wait_for_run
+# answers with and so the outcomes there is a status to record at all.
+__report_run__OUTCOMES="$(@obj \
+  ".$forge__OUTCOME_SUCCESS" 'passed' \
+  ".$forge__OUTCOME_FAILURE" 'failed' \
+  ".$forge__OUTCOME_NONE"    'has no run'
+)"
+
+# The red-run ticket's prose, and the program that puts this run's values into
+# it.
+__report_run__TICKET_TEMPLATE="$SHELLOPS_DIR/actions/forge/report-run.ticket.json"
+__report_run__TICKET_RENDER="$SHELLOPS_DIR/actions/forge/report-run.ticket.jq"
+
+main() {
+  parse_args "$@"
+  validate_args
+
+  __main__outcome="$(forge_wait_for_run "$(run_options)")" || return 1
+  record_status "$__main__outcome"
+  file_ticket "$__main__outcome"
+
+  printf '%s\n' "$__main__outcome"
+}
+
+validate_args() {
+  if ! @defined "$ARG_FORGE"; then
+    error "--forge is required"
+    log "$USAGE"
+    exit 1
+  fi
+
+  if ! @defined "$ARG_WORKFLOW"; then
+    error "--workflow is required"
+    log "$USAGE"
+    exit 1
+  fi
+
+  if ! @defined "$ARG_SHA"; then
+    error "--sha is required"
+    log "$USAGE"
+    exit 1
+  fi
+
+  if @defined "$ARG_TICKET_TEAM" && ! @defined "${LINEAR_API_KEY:-}"; then
+    error "--ticket-team $ARG_TICKET_TEAM needs LINEAR_API_KEY to file the ticket"
+    exit 1
+  fi
+}
+
+:<<'DOC'
+The options the wait is made with, leaving every unset flag at the default
+forge_new_run_options gives it.
+DOC
+run_options() {
+  @patch "$(forge_new_run_options)" \
+    '.forge'    "$ARG_FORGE" \
+    '.owner'    "$ARG_OWNER" \
+    '.repo'     "$ARG_REPO" \
+    '.sha'      "$ARG_SHA" \
+    '.timeout'  "$ARG_TIMEOUT" \
+    '.interval' "$ARG_INTERVAL" \
+    '.grace'    "$ARG_GRACE" \
+    '.token'    "$(forge_token_for "$ARG_FORGE" "$ARG_TOKEN_ENV")"
+}
+
+:<<'DOC'
+Records the outcome $1 of the reported forge's run as a commit status on the
+active forge, the one this run is on. A commit the forge ran nothing on is
+an outcome like the other two, and is recorded in the active forge's own
+word for it. An answer that is no outcome at all records nothing, and the
+log says so.
+
+  $1 the outcome ({state, url})
+DOC
+record_status() {
+  __record_status__state="$(@get "$1" '.state' '')"
+
+  if ! @defined "$(@get "$__report_run__OUTCOMES" ".$__record_status__state" '')"; then
+    log "$ARG_FORGE reached no outcome on $ARG_SHA ($__record_status__state), so no status is recorded."
+    return 0
+  fi
+
+  __record_status__options="$(@patch "$(forge_new_commit_status_options)" \
+    '.sha'         "$ARG_SHA" \
+    '.name'        "$(status_name)" \
+    '.state'       "$__record_status__state" \
+    '.url'         "$(@get "$1" '.url' '')" \
+    '.description' "$(status_description "$__record_status__state")" \
+    '.token'       "$(status_token)"
+  )"
+
+  log "Recording $(status_name) as $__record_status__state on $ARG_SHA..."
+  forge_create_commit_status "$__record_status__options" >/dev/null
+}
+
+:<<'DOC'
+Prints the name the status is recorded under, the forge and the workflow that
+together say which run it reports.
+
+  status_name  ->  forgejo/site
+DOC
+status_name() {
+  printf '%s/%s\n' "$ARG_FORGE" "$ARG_WORKFLOW"
+}
+
+:<<'DOC'
+Prints the sentence a reader sees under the status, for the outcome $1.
+
+  status_description failure  ->  forgejo failed.
+  status_description none     ->  forgejo has no run.
+DOC
+status_description() {
+  printf '%s %s.\n' "$ARG_FORGE" "$(@get "$__report_run__OUTCOMES" ".$1")"
+}
+
+:<<'DOC'
+Prints the token the status is written with: the one the active forge, the
+forge this run is on, answers to.
+DOC
+status_token() {
+  forge_token_for "$(forge_selected)" ""
+}
+
+:<<'DOC'
+Opens the fix-it ticket for a red run, and does nothing for any other
+outcome. One ticket stands per forge and workflow: while it is open a further
+red run finds it and files none.
+
+  $1 the outcome ({state, url})
+DOC
+file_ticket() {
+  if [ "$(@get "$1" '.state' '')" != "$forge__OUTCOME_FAILURE" ]; then
+    return 0
+  fi
+
+  if ! @defined "$ARG_TICKET_TEAM"; then
+    log "No --ticket-team, so the red run is recorded and no ticket is filed."
+    return 0
+  fi
+
+  __file_ticket__ticket="$(ticket "$1")" || return 1
+  __file_ticket__issue="$(agents_incident_open \
+    "$ARG_TICKET_TEAM" \
+    "$(@get "$__file_ticket__ticket" '.title')" \
+    "$(@get "$__file_ticket__ticket" '.body')" \
+    "$(linear_options)"
+  )" || return 1
+
+  label_ticket "$(@get "$__file_ticket__issue" '.id')"
+}
+
+:<<'DOC'
+Prints the red-run ticket, its prose read from the template beside this action
+and this run's values put in place of the placeholders. The title carries the
+forge and the workflow and nothing else, so the ticket already open for that
+pair is the one a later red run finds.
+
+  ticket  ->  {"title": "Red run on forgejo/site", "body": "forgejo failed ..."}
+
+  $1 the outcome ({state, url})
+DOC
+ticket() {
+  __ticket__template="$(cat "$__report_run__TICKET_TEMPLATE")" || return 1
+
+  @jq "$__report_run__TICKET_RENDER" "$__ticket__template" \
+    --arg forge "$ARG_FORGE" \
+    --arg workflow "$ARG_WORKFLOW" \
+    --arg sha "$ARG_SHA" \
+    --arg url "$(@get "$1" '.url' '(the forge reported no run page)')" \
+    --arg status_name "$(status_name)"
+}
+
+:<<'DOC'
+Gives the ticket $1 the label the caller named, and leaves it unlabelled when
+no label was named. Adding a label the ticket already carries changes
+nothing, so a red run that found an open ticket is free to ask again.
+
+  $1 the Linear issue id
+DOC
+label_ticket() {
+  if ! @defined "$ARG_TICKET_LABEL"; then
+    return 0
+  fi
+
+  __label_ticket__id="$(ticket_label_id)" || return 1
+  if ! @defined "$__label_ticket__id"; then
+    warn "Linear has no label '$ARG_TICKET_LABEL', so the ticket carries none."
+    return 0
+  fi
+
+  linear_add_labels "$1" "$(@arr "$__label_ticket__id")" "$(linear_options)" >/dev/null
+}
+
+:<<'DOC'
+Prints the id of the workspace label named by --ticket-label, and nothing
+when the workspace has no such label.
+DOC
+ticket_label_id() {
+  __ticket_label_id__labels="$(linear_list_labels "$(linear_options)")" || return 1
+  __ticket_label_id__match="$(@find label_is_named "$__ticket_label_id__labels" "$ARG_TICKET_LABEL")"
+
+  if ! @defined "$__ticket_label_id__match"; then
+    return 0
+  fi
+
+  @get "$__ticket_label_id__match" '.id'
+}
+
+:<<'DOC'
+@find callback: whether one label carries the name $2.
+
+  $1 label   $2 name
+DOC
+label_is_named() {
+  [ "$(@get "$1" '.name' '')" = "$2" ]
+}
+
+:<<'DOC'
+Prints the Linear options carrying LINEAR_API_KEY.
+DOC
+linear_options() {
+  @set "$(new_linear_options)" '.token' "${LINEAR_API_KEY:-}"
+}
+
+parse_args() {
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      -h|--help) log "$USAGE"; exit 0 ;;
+      --forge) ARG_FORGE="${2:?--forge requires a value}"; shift ;;
+      --workflow) ARG_WORKFLOW="${2:?--workflow requires a value}"; shift ;;
+      --sha) ARG_SHA="${2:?--sha requires a value}"; shift ;;
+      --owner) ARG_OWNER="${2:?--owner requires a value}"; shift ;;
+      --repo) ARG_REPO="${2:?--repo requires a value}"; shift ;;
+      --timeout) ARG_TIMEOUT="${2:?--timeout requires a value}"; shift ;;
+      --interval) ARG_INTERVAL="${2:?--interval requires a value}"; shift ;;
+      --grace) ARG_GRACE="${2:?--grace requires a value}"; shift ;;
+      --token-env) ARG_TOKEN_ENV="${2:?--token-env requires a value}"; shift ;;
+      --ticket-team) ARG_TICKET_TEAM="${2:?--ticket-team requires a value}"; shift ;;
+      --ticket-label) ARG_TICKET_LABEL="${2:?--ticket-label requires a value}"; shift ;;
+      *)
+        error "Unknown option: $1"
+        log "$USAGE"
+        exit 1
+        ;;
+    esac
+    shift
+  done
+}
+
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  */forge/report-run) main "$@" ;;
+esac

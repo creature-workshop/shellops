@@ -23,7 +23,8 @@ gitlab_* contract implemented here:
   gitlab_list_comments, gitlab_create_comment,
   gitlab_list_review_comments, gitlab_create_review_comment,
   gitlab_list_labels, gitlab_create_label, gitlab_edit_label,
-  gitlab_list_org_repos, gitlab_get_raw_file
+  gitlab_list_org_repos, gitlab_get_raw_file,
+  gitlab_run_status, gitlab_create_commit_status
 
 Notable differences from other forges:
   - Prerelease flag: GitHub and Forgejo/Gitea expose a boolean
@@ -101,6 +102,43 @@ DOC
     fi
 
     @jq "$__gitlab_api__GRAPHQL_DIR/run_status.jq" "$__gitlab_run_status__commit"
+  }
+
+  :<<'DOC'
+Implements <forge>_create_commit_status (lib/forge/base.sh). GitLab hangs a
+named status off a commit through REST; GraphQL offers no equivalent
+mutation. It calls a failed run "failed" and names a status under "name",
+and a commit it ran nothing on is recorded as "skipped", a state it has of
+its own. The answer is the status GitLab recorded.
+
+Usage: gitlab_create_commit_status "$commit_status_options"
+
+  Required: sha, state, token
+  Optional: name, url, description
+DOC
+  @create_commit_status() {
+    __gitlab_create_commit_status__token="$(__gitlab_api__validate_token "$1")" || return 1
+    __gitlab_create_commit_status__endpoint="$(__gitlab_api__rest_url "$1" "$__gitlab_api__COMMIT_STATUSES_ENDPOINT")" || return 1
+    __gitlab_create_commit_status__http_opts="$(__gitlab_api__http_opts "$__gitlab_create_commit_status__token")"
+
+    if ! @defined "$(@get "$1" '.sha' '')"; then
+      error "Cannot record a commit status. Missing sha."
+      return 1
+    fi
+
+    __gitlab_create_commit_status__words="$(@obj \
+      ".$forge__OUTCOME_FAILURE" 'failed' \
+      ".$forge__OUTCOME_NONE"    'skipped'
+    )"
+    __gitlab_create_commit_status__body="$(__forge_base__commit_status_body \
+      "$1" \
+      "$__gitlab_create_commit_status__words" \
+      '.name'
+    )" || return 1
+    http_post \
+      "$__gitlab_create_commit_status__endpoint" \
+      "$__gitlab_create_commit_status__body" \
+      "$__gitlab_create_commit_status__http_opts"
   }
 
   :<<'DOC'

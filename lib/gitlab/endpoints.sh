@@ -14,6 +14,7 @@ __gitlab_api__RELEASE_ASSETS_LINKS_ENDPOINT="/api/v4/projects/:project_id:/relea
 __gitlab_api__UPLOADS_ENDPOINT="/api/v4/projects/:project_id:/uploads"
 __gitlab_api__RAW_FILE_ENDPOINT="/api/v4/projects/:project_id:/repository/files/:filepath:/raw"
 __gitlab_api__COMMIT_ENDPOINT="/api/v4/projects/:project_id:/repository/commits/:sha:"
+__gitlab_api__COMMIT_STATUSES_ENDPOINT="/api/v4/projects/:project_id:/statuses/:sha:"
 __gitlab_api__JOB_ARTIFACTS_ENDPOINT="/api/v4/projects/:project_id:/jobs/:job_id:/artifacts"
 
 :<<'DOC'

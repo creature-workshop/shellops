@@ -1053,3 +1053,66 @@ gitlab_commit_with_pipeline() {
   assert_failure
   assert_output --partial "missing job_id"
 }
+
+@test "forge_new_commit_status_options: carries the keys a status is recorded from" {
+  local keys
+  keys="$(jq -r 'to_entries | map(.key) | sort | join(",")' <<< "$(forge_new_commit_status_options)")"
+  assert_equal "$keys" "description,forge,name,owner,repo,sha,state,token,url"
+}
+
+@test "__forge_base__commit_status_body: spells a failed run the backend's way and links the run" {
+  run __forge_base__commit_status_body '{"name":"forgejo/site","state":"failure","url":"https://forgejo/runs/469","description":"forgejo failed."}' '{"failure":"failed","none":"skipped"}' '.name'
+  assert_success
+  assert_equal "$(jq -c . <<< "$output")" '{"state":"failed","name":"forgejo/site","target_url":"https://forgejo/runs/469","description":"forgejo failed."}'
+}
+
+@test "__forge_base__commit_status_body: names a status under the key the backend uses" {
+  run __forge_base__commit_status_body '{"name":"forgejo/site","state":"success","url":"","description":""}' '{"failure":"failure","none":"error"}' '.context'
+  assert_success
+  assert_equal "$(jq -c . <<< "$output")" '{"state":"success","context":"forgejo/site"}'
+}
+
+@test "__forge_base__commit_status_body: spells a commit the backend ran nothing on its own way" {
+  run __forge_base__commit_status_body '{"name":"forgejo/site","state":"none","url":"","description":"forgejo has no run."}' '{"failure":"failed","none":"skipped"}' '.name'
+  assert_success
+  assert_equal "$(jq -c . <<< "$output")" '{"state":"skipped","name":"forgejo/site","description":"forgejo has no run."}'
+}
+
+@test "__forge_base__commit_status_body: an outcome no run reached is refused by name" {
+  run __forge_base__commit_status_body '{"name":"forgejo/site","state":"pending","url":"","description":""}' '{"failure":"failed","none":"skipped"}' '.name'
+  assert_failure
+  assert_output --partial "not one that is 'pending'"
+}
+
+@test "gitlab_create_commit_status: POSTs the status to the commit's statuses endpoint" {
+  http_mock_enqueue '{"id":1,"name":"forgejo/site","status":"failed"}'
+
+  run gitlab_create_commit_status '{"owner":"kernelle","repo":"shellops","sha":"abc123","name":"forgejo/site","state":"failure","url":"https://forgejo/runs/469","description":"forgejo failed.","token":"gl-xxx"}'
+  assert_success
+
+  run http_mock_request_log
+  assert_output --partial "POST"
+  assert_output --partial "/api/v4/projects/kernelle%2Fshellops/statuses/abc123"
+}
+
+@test "gitlab_create_commit_status: records a commit GitLab ran nothing on as skipped" {
+  http_mock_enqueue '{"id":1,"name":"forgejo/site","status":"skipped"}'
+
+  run gitlab_create_commit_status '{"owner":"kernelle","repo":"shellops","sha":"abc123","name":"forgejo/site","state":"none","url":"","description":"forgejo has no run.","token":"gl-xxx"}'
+  assert_success
+
+  run http_mock_body_log
+  assert_output '{"state":"skipped","name":"forgejo/site","description":"forgejo has no run."}'
+}
+
+@test "gitlab_create_commit_status: requires a sha" {
+  run gitlab_create_commit_status '{"owner":"a","repo":"b","state":"success","token":"gl-xxx"}'
+  assert_failure
+  assert_output --partial "Missing sha"
+}
+
+@test "gitlab_create_commit_status: requires a token" {
+  run gitlab_create_commit_status '{"owner":"a","repo":"b","sha":"abc123","state":"success"}'
+  assert_failure
+  assert_output --partial "No authorization token set"
+}

@@ -74,6 +74,43 @@ DOC
   }
 
   :<<'DOC'
+Implements <forge>_create_commit_status (lib/forge/base.sh). Forgejo calls a
+failed run "failure" and names a status under "context". Its states are
+pending, success, error, failure and warning, so a commit it ran nothing on
+is recorded as "warning". The answer is the status Forgejo recorded.
+
+Usage: forgejo_create_commit_status "$commit_status_options"
+
+  Required: sha, state, token
+  Optional: name, url, description
+DOC
+  @create_commit_status() {
+    __forgejo_create_commit_status__token="$(__forgejo_api__validate_token "$1")" || return 1
+    __forgejo_create_commit_status__http_opts="$(__forgejo_api__http_opts "$__forgejo_create_commit_status__token")"
+
+    if ! @defined "$(@get "$1" '.sha' '')"; then
+      error "Cannot record a commit status. Missing sha."
+      return 1
+    fi
+
+    __forgejo_create_commit_status__endpoint="$(__forgejo_api__render_endpoint "$__forgejo_api__COMMIT_STATUSES_ENDPOINT" "$1")"
+    __forgejo_create_commit_status__words="$(@obj \
+      ".$forge__OUTCOME_FAILURE" 'failure' \
+      ".$forge__OUTCOME_NONE"    'warning'
+    )"
+    __forgejo_create_commit_status__body="$(__forge_base__commit_status_body \
+      "$1" \
+      "$__forgejo_create_commit_status__words" \
+      '.context'
+    )" || return 1
+
+    http_post \
+      "$__forgejo_create_commit_status__endpoint" \
+      "$__forgejo_create_commit_status__body" \
+      "$__forgejo_create_commit_status__http_opts"
+  }
+
+  :<<'DOC'
 Creates a release via the Forgejo API.
 
 Usage: forgejo_create_release "\$release_options"

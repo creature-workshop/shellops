@@ -5,3 +5,4 @@ include:
   - local: /.gitlab-ci/jobs/govern--publish-release.yml
   - local: /.gitlab-ci/jobs/govern--move-branches.yml
   - local: /.gitlab-ci/jobs/linear--close-issues.yml
+  - local: /.gitlab-ci/jobs/forge--cross-report.yml

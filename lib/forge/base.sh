@@ -34,6 +34,7 @@ to as forge_<op>:
   <forge>_run_status
   <forge>_review_for_branch     <forge>_review_pipeline
   <forge>_download_job_artifacts <forge>_no_run_push_options
+  <forge>_create_commit_status
 
 Some of them answer with nothing at all where the question has no answer, and
 that emptiness is a real answer rather than a failure: exit status is reserved
@@ -113,12 +114,26 @@ Returns:
   <forge>_download_job_artifacts "$options" "$dest"
       The artifacts archive job .job_id kept, downloaded as the forge serves
       it to the file <dest>.
+  <forge>_create_commit_status "$options"
+      Records .state, the outcome another forge's run reached, on the commit
+      .sha of this forge's own copy, under the name .name and linking .url.
+      The three outcomes a run reaches -- "success", "failure", and "none"
+      for a commit the forge ran nothing on -- are the three a status
+      records, each in the backend's own word for that outcome.
+      __forge_base__commit_status_body assembles the body each backend posts.
 
 Adaptors source this file so their direct callers (e.g. a CLI pinned to one
 backend) also get the option constructors.
 DOC
 
 import "$SHELLOPS_DIR/lib/manifest/api.sh"
+
+# The three outcomes a run reaches, in the words the adaptors' run_status
+# programs answer with. "pending" is a run_status state and never an outcome;
+# a status records an outcome, so these are also the keys of a backend's word
+# table. Public because the wait, the status body and the actions that read
+# an outcome all dispatch on the same words.
+@enum forge__OUTCOME SUCCESS FAILURE NONE
 
 # Both forges spell "there was no previous commit" as an all-zero SHA in the
 # variable they push it through, so the adaptors read it from here.
@@ -311,6 +326,32 @@ forge_new_run_options() {
 }
 
 :<<'DOC'
+Default options for recording another forge's run as a commit status,
+populated with owner/repo from manifest.json.
+
+The .forge key names the forge the status is recorded on, and selects the
+active one when empty -- the status lands where the commit is read, which is
+not the forge that ran it. The .sha key is the commit, .name is what the
+status is called beside it, .state is "success", "failure" or "none", .url
+is the run's page, and .description is the sentence a reader sees under the
+name.
+
+Usage: forge_new_commit_status_options
+DOC
+forge_new_commit_status_options() {
+  @obj \
+    '.forge'       "" \
+    '.owner'       "$(manifest_get org)" \
+    '.repo'        "$(manifest_get repo)" \
+    '.sha'         "" \
+    '.name'        "" \
+    '.state'       "" \
+    '.url'         "" \
+    '.description' "" \
+    '.token'       ""
+}
+
+:<<'DOC'
 Prints how many looks a wait of $1 seconds allows at one look every $2
 seconds, rounded up and never fewer than one.
 
@@ -337,6 +378,51 @@ __forge_base__auth_header() {
   if @defined "$2"; then
     printf '%s %s\n' "$1" "$2"
   fi
+}
+
+:<<'DOC'
+Prints the word a backend spells the run outcome $1 with, given $2, its own
+words for the outcomes the forges disagree on, keyed by the forge__OUTCOME
+word: .failure for a run that failed, and .none for a commit the forge ran
+nothing on. A run that passed is "success" on every backend. An outcome that
+is none of the three is refused naming it: only an outcome a run reached
+has a word to record.
+
+  __forge_base__commit_status_word none "$(@obj '.failure' failed '.none' skipped)"  ->  skipped
+DOC
+__forge_base__commit_status_word() {
+  __forge_base__commit_status_word__spellings="$(@set "$2" ".$forge__OUTCOME_SUCCESS" "$forge__OUTCOME_SUCCESS")"
+  __forge_base__commit_status_word__word="$(@get "$__forge_base__commit_status_word__spellings" ".$1" '')"
+
+  if ! @defined "$__forge_base__commit_status_word__word"; then
+    error "A commit status records an outcome a run reached, not one that is '$1'."
+    return 1
+  fi
+
+  printf '%s\n' "$__forge_base__commit_status_word__word"
+}
+
+:<<'DOC'
+Assembles the body an adaptor posts to record a commit status: the options
+$1, the words $2 its backend spells the outcomes with (the table
+__forge_base__commit_status_word reads), and the key $3 that backend names a
+status under. A link or a sentence the caller left out is left out, so a
+status carries neither empty.
+
+  __forge_base__commit_status_body "$options" "$(@obj '.failure' failed '.none' skipped)" '.name'
+  ->  {"state":"failed","name":"forgejo/site","target_url":"https://forgejo/runs/469"}
+DOC
+__forge_base__commit_status_body() {
+  __forge_base__commit_status_body__state="$(@get "$1" '.state' '')"
+  __forge_base__commit_status_body__word="$(
+    __forge_base__commit_status_word "$__forge_base__commit_status_body__state" "$2"
+  )" || return 1
+  __forge_base__commit_status_body__out="$(@obj '.state' "$__forge_base__commit_status_body__word")"
+
+  @patch "$__forge_base__commit_status_body__out" \
+    "$3"           "$(@get "$1" '.name' '')" \
+    '.target_url'  "$(@get "$1" '.url' '')" \
+    '.description' "$(@get "$1" '.description' '')"
 }
 
 :<<'DOC'

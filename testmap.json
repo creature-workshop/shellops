@@ -193,6 +193,7 @@
               "test/attach-artifacts.bats",
               "test/forge.wait-for-run.bats",
               "test/forge-wait-for-run.bats",
+              "test/forge-report-run.bats",
               "test/forge-probe.bats",
               "test/forge.registry.bats"
             ]
@@ -247,6 +248,7 @@
           "tests": {
             "unit": [
               "test/gitlab.api.bats",
+              "test/forge-report-run.bats",
               "test/forge.api.bats",
               "test/review-handback.bats",
               "test/forge.wait-for-run.bats",
@@ -821,6 +823,7 @@
           "test/render.bats",
           "test/attach-artifacts.bats",
           "test/forge-wait-for-run.bats",
+          "test/forge-report-run.bats",
           "test/forge-probe.bats",
           "test/agents-run.bats"
         ]

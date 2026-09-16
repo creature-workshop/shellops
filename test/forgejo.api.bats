@@ -227,3 +227,39 @@ forgejo_run() {
   assert_success
   assert_output "FORGEJO_TOKEN"
 }
+
+@test "forgejo_create_commit_status: POSTs the status to the commit, spelling a failed run its own way" {
+  http_mock_enqueue '{"id":1,"context":"github/site","status":"failure"}'
+
+  run forgejo_create_commit_status '{"owner":"a","repo":"b","sha":"abc","name":"github/site","state":"failure","url":"https://gh/runs/1","description":"github failed.","token":"t"}'
+  assert_success
+
+  run http_mock_request_log
+  assert_output "POST https://staging.creature-workshop.com/api/v1/repos/a/b/statuses/abc"
+}
+
+@test "forgejo_create_commit_status: names the status under Forgejo's own key" {
+  http_mock_enqueue '{"id":1}'
+
+  run forgejo_create_commit_status '{"owner":"a","repo":"b","sha":"abc","name":"github/site","state":"failure","url":"https://gh/runs/1","description":"github failed.","token":"t"}'
+  assert_success
+
+  run http_mock_body_log
+  assert_output '{"state":"failure","context":"github/site","target_url":"https://gh/runs/1","description":"github failed."}'
+}
+
+@test "forgejo_create_commit_status: records a commit Forgejo ran nothing on as a warning" {
+  http_mock_enqueue '{"id":1}'
+
+  run forgejo_create_commit_status '{"owner":"a","repo":"b","sha":"abc","name":"github/site","state":"none","url":"","description":"github has no run.","token":"t"}'
+  assert_success
+
+  run http_mock_body_log
+  assert_output '{"state":"warning","context":"github/site","description":"github has no run."}'
+}
+
+@test "forgejo_create_commit_status: requires a sha" {
+  run forgejo_create_commit_status '{"owner":"a","repo":"b","state":"success","token":"t"}'
+  assert_failure
+  assert_output --partial "Missing sha"
+}
