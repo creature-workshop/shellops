@@ -62,7 +62,7 @@ system_packages_exists() {
       "$__system_packages_exists__normalized"
     )" || return 1
 
-    if [ "$__system_packages_exists__carries" = true ]; then
+    if @is_true "$__system_packages_exists__carries"; then
       return 0
     fi
   done

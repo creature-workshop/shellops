@@ -69,7 +69,7 @@ DOC
 __system_packages__says_missing() {
   __system_packages__says_missing__declared=$(__system_packages__cfg "$1" "missing_status")
 
-  if [ -z "$__system_packages__says_missing__declared" ]; then
+  if ! @defined "$__system_packages__says_missing__declared"; then
     return 0
   fi
 

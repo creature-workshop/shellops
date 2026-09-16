@@ -23,7 +23,7 @@ __system_packages__find_manager_for() {
       "$__system_packages__find_manager_for__package"
     )" || return 1
 
-    if [ "$__system_packages__find_manager_for__carries" != true ]; then
+    if ! @is_true "$__system_packages__find_manager_for__carries"; then
       continue
     fi
 
