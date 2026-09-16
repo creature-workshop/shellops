@@ -17,13 +17,18 @@ roles are its plain functions, <name>_<role>:
   <name>_default        Prints the type's zero value, what the constructor
                         answers with no argument. A type without one has no
                         zero value, and the constructor refuses.
+  <name>_new <args>...  Prints a struct value of the type built from several
+                        parts, or fails quietly. When a type defines it, the
+                        constructor hands every call to it and holds the
+                        answer to is; without it, from takes one value and
+                        default takes none.
   <name>_values         Prints the closed set of the type's values, as a
                         struct array; only a type over a closed set has it.
 
 Loading a type (@load_type) binds two names a caller writes: @is_<name>, the
 is role, and @<name>, the constructor. With a value the constructor prints
 what from makes of it, naming the type when from makes nothing; with none
-it prints the default. The four struct scalars, bool, int, number
+it prints the default; a type with new answers every call through it. The four struct scalars, bool, int, number
 and string, are the plugins under lib/structs/types, loaded here at import.
 A load is
 definitions in the calling shell, so importing structs with every type
@@ -73,15 +78,22 @@ __structs__type_bind() {
 }
 
 :<<'DOC'
-The constructor of the type <name>: prints the struct value the type's from
-makes of <value>, failing naming the type when it makes nothing; with no
-value prints the type's default, failing when it has none.
+The constructor of the type <name>: when the type defines new, prints what
+new builds from the arguments, held to is. Otherwise prints the struct value
+the type's from makes of <value>, failing naming the type when it makes
+nothing, and with no value prints the type's default, failing when it has
+none.
 
-Usage: __structs__type_construct <name> [value]
+Usage: __structs__type_construct <name> [args...]
 DOC
 __structs__type_construct() {
   __structs__type_construct__name="$1"
   shift
+
+  if command -v "${__structs__type_construct__name}_new" >/dev/null 2>&1; then
+    __structs__type_new "$__structs__type_construct__name" "$@"
+    return
+  fi
 
   if [ "$#" -eq 0 ]; then
     kinds_call type "$__structs__type_construct__name" default
@@ -92,6 +104,29 @@ __structs__type_construct() {
     error "@$__structs__type_construct__name: not of type $__structs__type_construct__name: $1"
     return 1
   fi
+}
+
+:<<'DOC'
+Prints what the type <name>'s new builds from the arguments after it, once
+the type's is accepts it. Fails naming the type when new builds nothing, and
+naming what new answered when is refuses it, so a new that strays from its
+own type is caught at the constructor.
+
+Usage: __structs__type_new <name> [args...]
+DOC
+__structs__type_new() {
+  __structs__type_new__name="$1"
+  shift
+
+  if ! __structs__type_new__value="$(kinds_call type "$__structs__type_new__name" new "$@")"; then
+    error "@$__structs__type_new__name: no $__structs__type_new__name from: $*"
+    return 1
+  fi
+  if ! kinds_call type "$__structs__type_new__name" is "$__structs__type_new__value"; then
+    error "@$__structs__type_new__name: new answered no $__structs__type_new__name: $__structs__type_new__value"
+    return 1
+  fi
+  printf '%s\n' "$__structs__type_new__value"
 }
 
 :<<'DOC'

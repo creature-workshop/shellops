@@ -85,6 +85,21 @@ setup() {
   assert_output --partial "celsius does not answer default"
 }
 
+@test "@load_type: a type with new builds a value from several parts through the constructor, held to its is" {
+  import "$TEST_DIR/fixtures/types/celsius.type.op.sh"
+  @load_type reading
+
+  assert_equal "$(@reading 212 F)" '100'
+  assert_equal "$(@reading 21 C)" '21'
+
+  run @reading 21 K
+  assert_failure
+  assert_output --partial "@reading: no reading from: 21 K"
+  run @reading 21 warm
+  assert_failure
+  assert_output --partial "@reading: new answered no reading: warm"
+}
+
 @test "@load_type: a name no plugin defines, or a plugin missing a required role, is refused naming it" {
   run @load_type nothing
   assert_failure
