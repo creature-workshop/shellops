@@ -13,7 +13,8 @@ own install script fetches whichever version the script was cut for into
 the user's home. This library fetches the version ops.lock pins into the
 tools home instead, so a job on a plain image provisions it like any other
 tool, the tools cache carries it between jobs, and a bump is a lock change.
-The cursor-cli agent adaptor (lib/agents/cursor-cli) is what runs it.
+The tool plugin plugins/tools/cursor-agent.tool.op.sh hands the version
+over; the cursor-cli agent adaptor (lib/agents/cursor-cli) is what runs it.
 DOC
 
 __cursor_agent__BASE_URL="https://downloads.cursor.com/lab"
@@ -93,8 +94,8 @@ cursor_agent__installed() {
 
 : <<'DOC'
 Installs Cursor CLI version $1 into the tools home and puts `agent` on PATH.
-The version comes from ops.lock through the installer, the one place it is
-written; an empty one fails. A version already installed is only put on
+The version comes from ops.lock through the tool plugin, the one place it
+is written; an empty one fails. A version already installed is only put on
 PATH.
 DOC
 cursor_agent__install() {

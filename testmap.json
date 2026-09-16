@@ -663,6 +663,7 @@
           "tests": {
             "unit": [
               "test/toolchain.api.bats",
+              "test/toolchain.tool.bats",
               "test/install.bats"
             ]
           }

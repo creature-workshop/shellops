@@ -1,46 +1,98 @@
 #!/usr/bin/env bash
 
+import "$SHELLOPS_DIR/lib/toolchain/tool.sh"
+
 : <<'DOC'
-Channel plugin for installer scripts sourced from `plugins/tools`. A
-script's exit status is the tool's: an installer that ends in a failing
-command fails the install, and `ops install` reports the tool as failed.
+Channel plugin for the tools shellops and a project provision themselves,
+from `plugins/tools` and the project's scripts directory: through the
+tool's plugin (lib/toolchain/tool.sh) when its entry records one, and
+otherwise through its installer script pair, whose exit status is the
+tool's: an installer that ends in a failing command fails the install, and
+`ops install` reports the tool as failed.
 
 Requirements:
-  installer_path    path to the installer script
-  uninstaller_path  path to the uninstaller script
+  version           the pinned version, which a plugin reads
+  plugin_path       path to the tool plugin, for a tool that has one
+  installer_path    path to the installer script, for a tool that has none
+  uninstaller_path  path to the uninstaller script, likewise
 DOC
 
-function __script_channel__install() {
-  local tool="$1"
-  local requirements="$2"
-  local script
-  script=$(@get "$requirements" '.installer_path')
+: <<'DOC'
+Provisions the tool $1 from its requirements $2: by its plugin when the
+entry records one, by its installer script otherwise.
+DOC
+__script_channel__install() {
+  __script_channel__load_plugin "$1" "$2" || return 1
 
-  export SHELLOPS_TOOL_NAME="$tool"
-  export SHELLOPS_TOOL_REQUIREMENTS="$requirements"
-  # shellcheck disable=SC1090
-  source "$script"
-  local status=$?
-  unset SHELLOPS_TOOL_NAME
-  unset SHELLOPS_TOOL_REQUIREMENTS
-  return "$status"
+  if @is_true "$(toolchain__tool__registered "$1")"; then
+    toolchain__tool__install "$1" "$2"
+  else
+    __script_channel__run_script "$1" "$2" "$(@get "$2" '.installer_path')"
+  fi
 }
 
-function __script_channel__uninstall() {
-  # shellcheck disable=SC2034
-  local tool="$1"
-  local requirements="$2"
-  local script
-  script=$(@get "$requirements" '.uninstaller_path')
+: <<'DOC'
+Removes the tool $1 from its requirements $2: by its plugin when the entry
+records one, by its uninstaller script otherwise.
+DOC
+__script_channel__uninstall() {
+  __script_channel__load_plugin "$1" "$2" || return 1
 
-  export SHELLOPS_TOOL_NAME="$tool"
-  export SHELLOPS_TOOL_REQUIREMENTS="$requirements"
-  # shellcheck disable=SC1090
-  source "$script"
-  local status=$?
+  if @is_true "$(toolchain__tool__registered "$1")"; then
+    toolchain__tool__uninstall "$1" "$2"
+  else
+    __script_channel__run_script "$1" "$2" "$(@get "$2" '.uninstaller_path')"
+  fi
+}
+
+: <<'DOC'
+Prints true when the tool $1 with requirements $2 is installed: as its
+plugin judges when it has one answering @installed, and otherwise by
+whether a command of its name is on PATH.
+DOC
+__script_channel__installed() {
+  __script_channel__load_plugin "$1" "$2" || return 1
+
+  if @is_true "$(toolchain__tool__answers "$1" installed)"; then
+    toolchain__tool__installed "$1" "$2"
+  else
+    @succeeds __script_channel__on_path "$1"
+  fi
+}
+
+: <<'DOC'
+Imports and registers the plugin the requirements $2 record for the tool
+$1, when they record one; a plugin already registered is left as it is,
+and a tool the scripts serve loads nothing. Fails when the plugin does not
+load.
+DOC
+__script_channel__load_plugin() {
+  __script_channel__load_plugin__path="$(@get "$2" '.plugin_path' '')"
+  @defined "$__script_channel__load_plugin__path" || return 0
+
+  import "$__script_channel__load_plugin__path" || return 1
+  toolchain__tool__load "$1"
+}
+
+: <<'DOC'
+Sources the script $3 for the tool $1 with its requirements $2 in the
+environment, and returns the script's status.
+DOC
+__script_channel__run_script() {
+  export SHELLOPS_TOOL_NAME="$1"
+  export SHELLOPS_TOOL_REQUIREMENTS="$2"
+  . "$3"
+  __script_channel__run_script__status=$?
   unset SHELLOPS_TOOL_NAME
   unset SHELLOPS_TOOL_REQUIREMENTS
-  return "$status"
+  return "$__script_channel__run_script__status"
+}
+
+: <<'DOC'
+Succeeds when a command named $1 is on PATH, printing nothing either way.
+DOC
+__script_channel__on_path() {
+  command -v "$1" >/dev/null 2>&1
 }
 
 : <<'DOC'

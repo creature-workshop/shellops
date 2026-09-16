@@ -587,8 +587,9 @@ Lockfile (ops.lock):
 
 Channels:
   A channel is a *.channel.sh plugin under plugins/channels, taken from shellops
-  and then from the project. The "script" channel runs the .installer.sh and
-  .uninstaller.sh pair for a tool from plugins/tools, project scripts first.
+  and then from the project. The "script" channel provisions a tool through its
+  <tool>.tool.op.sh plugin when it has one, and otherwise runs its .installer.sh
+  and .uninstaller.sh pair; both come from plugins/tools, project scripts first.
   The "npm" channel installs a package under a home of its own with Node's
   bundled npm and counts it installed by the version there, so a library with
   nothing on PATH is a tool like any other.
@@ -653,18 +654,21 @@ __tools_api__layer_lockfile() {
 }
 
 : <<'DOC'
-Records on every tool the installer and uninstaller script it runs, taken
-from shellops' own plugins/tools and then from the project's scripts
-directory, the project's winning. Fails, naming each one, when a tool of
-the script channel has no scripts or a script has no counterpart; the
-registry is left untouched then.
+Records on every tool the plugin that provisions it, or the installer and
+uninstaller script it runs, taken from shellops' own plugins/tools and then
+from the project's scripts directory, the project's winning. Fails, naming
+each one, when a tool of the script channel has neither a plugin nor its
+scripts or a script has no counterpart; the registry is left untouched
+then.
 DOC
 __tools_api__register_script_paths() {
+  __tools_api__register_script_paths__plugins=$(__tools_api__script_files '*.tool.op.sh')
   __tools_api__register_script_paths__installers=$(__tools_api__script_files '*.installer.sh')
   __tools_api__register_script_paths__uninstallers=$(__tools_api__script_files '*.uninstaller.sh')
 
   __tools_api__register_script_paths__answer=$(toolchain_with_scripts \
     "$resolver" \
+    "$__tools_api__register_script_paths__plugins" \
     "$__tools_api__register_script_paths__installers" \
     "$__tools_api__register_script_paths__uninstallers" \
     "$__tools_api__scripts_dir"
@@ -685,9 +689,9 @@ __tools_api__register_script_paths() {
 }
 
 : <<'DOC'
-The paths of every script matching <glob>, from shellops' own plugins/tools
-and then from the project's scripts directory, one per line. The project's
-come last, which is what makes them win.
+The paths of every plugin or script matching <glob>, from shellops' own
+plugins/tools and then from the project's scripts directory, one per line.
+The project's come last, which is what makes them win.
 DOC
 __tools_api__script_files() {
   __tools_api__script_files__shellops_dir="$SHELLOPS_DIR/plugins/tools"

@@ -5,6 +5,9 @@ setup() {
   load helpers/setup.bash
   REAL_SHELLOPS_DIR="$SHELLOPS_DIR"
   source "$SHELLOPS_DIR/cli/install"
+  # The kinds loader reaches the interpreter through SHELLOPS_DIR on the
+  # first plugin load; reset_state points that at a fake, so load it now.
+  import "$SHELLOPS_DIR/interpreter/api.sh"
 
   resolver="$(@obj \
     '.registry' '{}' \
@@ -332,6 +335,48 @@ write_tool_script() {
     "$FAKE_PROJ/plugins/tools/mytool.uninstaller.sh"
 }
 
+# The demo tool plugin, as shellops or a project would ship it, under
+# <root>/plugins/tools; the project's says so in its summary.
+write_tool_plugin() {
+  mkdir -p "$1/plugins/tools"
+  cp "$TEST_DIR/fixtures/toolchain/$2demo.tool.op.sh" "$1/plugins/tools/demo.tool.op.sh"
+}
+
+@test "register_script_paths: a script channel tool with a plugin records it and needs no scripts" {
+  reset_state
+  write_tool_plugin "$FAKE_PROJ" ""
+  write_lockfile "$FAKE_PROJ" '{
+    "script": {
+      "demo": { "version": "1.0.0" }
+    }
+  }'
+  __tools_api__parse_manifest
+
+  run __tools_api__register_script_paths
+  assert_success
+  __tools_api__register_script_paths
+  assert_equal \
+    "$(@get "$resolver" '.registry."demo".plugin_path')" \
+    "$FAKE_PROJ/plugins/tools/demo.tool.op.sh"
+}
+
+@test "register_script_paths: the project's plugin wins the name shellops also ships" {
+  reset_state
+  write_tool_plugin "$FAKE_SHELLOPS" ""
+  write_tool_plugin "$FAKE_PROJ" "project/"
+  write_lockfile "$FAKE_PROJ" '{
+    "script": {
+      "demo": { "version": "1.0.0" }
+    }
+  }'
+  __tools_api__parse_manifest
+  __tools_api__register_script_paths
+
+  __script_channel__load_plugin demo "$(@get "$resolver" '.registry."demo"')"
+  run toolchain__tool__summary demo
+  assert_output "A demo tool, the project's."
+}
+
 @test "register_script_paths: a script channel tool with no scripts is named and refused" {
   reset_state
   write_lockfile "$FAKE_PROJ" '{
@@ -395,6 +440,58 @@ write_tool_script() {
 
   run __script_channel__uninstall mytool "$(@obj '.uninstaller_path' "$FAKE_PROJ/plugins/tools/mytool.uninstaller.sh")"
   assert_failure
+}
+
+@test "script channel: a tool with a plugin is provisioned by the plugin, not a script" {
+  reset_state
+  write_tool_plugin "$FAKE_PROJ" ""
+  requirements="$(@obj \
+    '.version'     1.2.3 \
+    '.marker'      "$FAKE_PROJ/marker" \
+    '.plugin_path' "$FAKE_PROJ/plugins/tools/demo.tool.op.sh"
+  )"
+
+  run __script_channel__install demo "$requirements"
+  assert_success
+  assert_output "installed demo 1.2.3"
+
+  run __script_channel__uninstall demo "$requirements"
+  assert_success
+  assert_output "uninstalled demo 1.2.3"
+}
+
+@test "script channel: a plugin that does not load fails the install, naming the role it lacks" {
+  reset_state
+  mkdir -p "$FAKE_PROJ/plugins/tools"
+  cp "$TEST_DIR/fixtures/toolchain/demo.tool.op.sh" "$FAKE_PROJ/plugins/tools/other.tool.op.sh"
+
+  run __script_channel__install other "$(@obj '.plugin_path' "$FAKE_PROJ/plugins/tools/other.tool.op.sh")"
+  assert_failure
+  assert_output --partial "tool other missing required role(s)"
+}
+
+@test "script channel probe: a plugin answering installed judges its tool" {
+  reset_state
+  write_tool_plugin "$FAKE_PROJ" ""
+  requirements="$(@obj \
+    '.version'     1.2.3 \
+    '.marker'      "$FAKE_PROJ/marker" \
+    '.plugin_path' "$FAKE_PROJ/plugins/tools/demo.tool.op.sh"
+  )"
+
+  run __script_channel__installed demo "$requirements"
+  assert_output false
+  touch "$FAKE_PROJ/marker"
+  run __script_channel__installed demo "$requirements"
+  assert_output true
+}
+
+@test "script channel probe: a tool without a plugin is installed when a command of its name is on PATH" {
+  reset_state
+  run __script_channel__installed sh "$(@obj)"
+  assert_output true
+  run __script_channel__installed no-such-tool-anywhere "$(@obj)"
+  assert_output false
 }
 
 @test "register_channel: registers install and uninstall functions" {
