@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 # Covers lib/toolchain/tool.sh: the tool kind, cursor-agent as the plugin
-# shellops ships under plugins/tools, and a plugin loaded from a fixture
-# answering each role over a lock entry.
+# shellops ships under lib, and a plugin loaded from a fixture answering
+# each role over a lock entry.
 
 setup() {
   load helpers/setup.bash
@@ -17,16 +17,14 @@ requirements() {
   @obj '.version' 1.2.3 '.marker' "$BATS_TEST_TMPDIR/marker"
 }
 
-@test "toolchain__tool__load_all: every plugin under plugins/tools, cursor-agent among them" {
-  toolchain__tool__load_all "$SHELLOPS_DIR/plugins/tools"
+@test "toolchain__tool__names: every tool plugin under lib, cursor-agent among them" {
   run toolchain__tool__names
   assert_success
-  assert_equal "$(@len "$output")" "$(find "$SHELLOPS_DIR/plugins/tools" -name '*.tool.op.sh' | wc -l)"
+  assert_equal "$(@len "$output")" "$(find "$SHELLOPS_DIR/lib" -name '*.tool.op.sh' | wc -l)"
   assert_output --partial '"cursor-agent"'
 }
 
 @test "every shipped tool plugin answers the required roles, install and uninstall" {
-  toolchain__tool__load_all "$SHELLOPS_DIR/plugins/tools"
   __missing=""
   for __name in $(@join "$(toolchain__tool__names)" ' '); do
     for __role in install uninstall; do
@@ -117,7 +115,6 @@ requirements() {
 }
 
 @test "cursor-agent: its roles read the pinned version from the lock entry" {
-  toolchain__tool__load_all "$SHELLOPS_DIR/plugins/tools"
   export CURSOR_AGENT_HOME="$BATS_TEST_TMPDIR/cursor-agent"
 
   run toolchain__tool__installed cursor-agent "$(@obj '.version' 9.9.9)"

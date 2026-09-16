@@ -13,8 +13,9 @@ own install script fetches whichever version the script was cut for into
 the user's home. This library fetches the version ops.lock pins into the
 tools home instead, so a job on a plain image provisions it like any other
 tool, the tools cache carries it between jobs, and a bump is a lock change.
-The tool plugin plugins/tools/cursor-agent.tool.op.sh hands the version
-over; the cursor-cli agent adaptor (lib/agents/cursor-cli) is what runs it.
+The tool plugin beside this file, cursor-agent.tool.op.sh, hands the
+version over; the cursor-cli agent adaptor (lib/agents/cursor-cli) is what
+runs it.
 DOC
 
 __cursor_agent__BASE_URL="https://downloads.cursor.com/lab"

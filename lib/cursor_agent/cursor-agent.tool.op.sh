@@ -5,7 +5,7 @@ import "$SHELLOPS_DIR/lib/cursor_agent/api.sh"
 :<<'DOC'
 The Cursor CLI as a tool plugin: the version ops.lock pins, fetched into the
 tools home with `agent` on the recorded PATH. See lib/toolchain/tool.sh for
-what the roles mean and lib/cursor_agent/api.sh for the install itself.
+what the roles mean and api.sh beside this file for the install itself.
 DOC
 @tool.cursor-agent() {
   @summary() {

@@ -91,7 +91,8 @@
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/cursor_agent.api.bats"
+              "test/cursor_agent.api.bats",
+              "test/toolchain.tool.bats"
             ]
           }
         },

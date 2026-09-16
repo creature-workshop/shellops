@@ -19,11 +19,12 @@ version under .version (ADR 000007):
                              installed, false otherwise. A plugin that
                              leaves it out is judged by its channel.
 
-The script channel (plugins/channels/script.channel.sh) provisions a tool
-through its plugin when the tool's entry records one, and through the
-installer script pair otherwise; ops install records the plugin's path the
-way it records a script's, from shellops' plugins/tools and then the
-project's scripts directory, the project's winning.
+A plugin sits beside the module that installs its tool, lib/cursor_agent/
+cursor-agent.tool.op.sh for the Cursor CLI, and importing this module loads
+every one under lib/. The script channel (plugins/channels/
+script.channel.sh) provisions a tool through its plugin when one is
+registered under the tool's name, and through the installer script pair
+under plugins/tools otherwise.
 DOC
 
 __toolchain__tool__ROLES="summary install uninstall installed"
@@ -116,3 +117,5 @@ DOC
 toolchain__tool__installed() {
   kinds_call tool "$1" installed "$2"
 }
+
+toolchain__tool__load_all "$SHELLOPS_DIR/lib"

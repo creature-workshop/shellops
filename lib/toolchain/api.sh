@@ -46,22 +46,23 @@ toolchain_order() {
 }
 
 : <<'DOC'
-The resolver with each tool's plugin path, or its installer and uninstaller
-script paths, recorded on its registry entry, and every complaint about a
-script channel tool with neither or a script with no counterpart, as
-{resolver, errors}. A tool with a plugin needs no scripts. A script naming a
-tool the registry does not hold records nothing and is complained about.
+The resolver with each tool's installer and uninstaller script path recorded
+on its registry entry, and every complaint about a script channel tool with
+no plugin and no script, or a script with no counterpart, as {resolver,
+errors}. A tool a registered tool plugin provisions needs no scripts. A
+script naming a tool the registry does not hold records nothing and is
+complained about.
 
 args:
   $1  The resolver
-  $2  The tool plugin paths, one per line, the winning ones last
+  $2  The names of the tools a plugin provisions, as a struct array
   $3  The installer script paths, one per line, the winning ones last
   $4  The uninstaller script paths, one per line, the winning ones last
   $5  The directory a complaint names as the place a script belongs
 DOC
 toolchain_with_scripts() {
   @jq "$__toolchain__DIR/script_paths.jq" "$1" \
-    --arg plugins "$2" \
+    --argjson plugins "$2" \
     --arg installers "$3" \
     --arg uninstallers "$4" \
     --arg scripts_dir "$5"

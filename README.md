@@ -78,7 +78,7 @@ actions/            # CI actions, resolved recursively by `action`
 lib/                # Sourceable libraries, one module per lib/<name>/api.sh
 plugins/
   channels/         # *.channel.sh install channels
-  tools/            # Built-in *.tool.op.sh plugins and .installer.sh/.uninstaller.sh pairs for the script channel
+  tools/            # Built-in .installer.sh/.uninstaller.sh for the script channel
 builtins/           # Global @type declarations for the .op.sh interpreter
 interpreter/        # Bash .op.sh interpreter + registry emitter
 engine/             # Rust workspace: compiles .ops sources to POSIX sh
@@ -101,7 +101,7 @@ project/
     ops                       # dispatcher (copied from .ops/)
     action                    # dispatcher (copied from .ops/)
     .ops/                     # submodule
-    scripts/                  # project *.tool.op.sh plugins and .installer.sh/.uninstaller.sh
+    scripts/                  # project .installer.sh/.uninstaller.sh
     channels/                 # project channel plugins (optional)
 ```
 
@@ -131,10 +131,11 @@ tool is an object with at least a `version`:
 ```
 
 The `script` channel provisions a tool through its `<tool>.tool.op.sh`
-plugin when it has one (`lib/toolchain/tool.sh` says what the roles are), and
-otherwise through its `<tool>.installer.sh` / `<tool>.uninstaller.sh` pair,
-searching shellops' `plugins/tools/` first and then `$TOOLS_SCRIPTS_DIR`
-(default `$PROJ/shell/scripts`), with the project's winning.
+plugin when shellops ships one under `lib/`, beside the module that installs
+it (`lib/toolchain/tool.sh` says what the roles are), and otherwise through
+its `<tool>.installer.sh` / `<tool>.uninstaller.sh` pair, searching
+shellops' `plugins/tools/` first and then `$TOOLS_SCRIPTS_DIR` (default
+`$PROJ/shell/scripts`), with the project's winning.
 Project-specific channels live beside them in `shell/channels/`.
 `ops install tool@variant` selects a non-default variant (e.g.
 `rustup@nightly`).

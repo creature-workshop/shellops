@@ -61,7 +61,7 @@ setup() {
   registered="$(toolchain_with_lock "$RESOLVER" '{"script":{"zig":{"version":"0.16.0"}}}' /repo)"
 
   run toolchain_with_scripts "$registered" \
-    "" \
+    "$(@arr)" \
     "/repo/plugins/tools/zig.installer.sh" \
     "/repo/plugins/tools/zig.uninstaller.sh" \
     /repo/plugins/tools
@@ -75,7 +75,7 @@ setup() {
   registered="$(toolchain_with_lock "$RESOLVER" '{"script":{"zig":{"version":"0.16.0"}}}' /repo)"
 
   run toolchain_with_scripts "$registered" \
-    "" \
+    "$(@arr)" \
     "$(printf '/repo/plugins/tools/zig.installer.sh\n/proj/scripts/zig.installer.sh')" \
     "$(printf '/repo/plugins/tools/zig.uninstaller.sh\n/proj/scripts/zig.uninstaller.sh')" \
     /proj/scripts
@@ -86,43 +86,30 @@ setup() {
 @test "toolchain_with_scripts: a script channel tool with no scripts is complained about" {
   registered="$(toolchain_with_lock "$RESOLVER" '{"script":{"zig":{"version":"0.16.0"}}}' /repo)"
 
-  run toolchain_with_scripts "$registered" "" "" "" /proj/scripts
+  run toolchain_with_scripts "$registered" "$(@arr)" "" "" /proj/scripts
   assert_equal "$(@get "$output" '.errors[0]')" "script tool 'zig' is missing a .installer.sh in /proj/scripts"
   assert_equal "$(@get "$output" '.errors[1]')" "script tool 'zig' is missing a .uninstaller.sh in /proj/scripts"
 }
 
 @test "toolchain_with_scripts: a script with no counterpart is complained about" {
-  run toolchain_with_scripts "$RESOLVER" "" "/proj/scripts/orphan.installer.sh" "" /proj/scripts
+  run toolchain_with_scripts "$RESOLVER" "$(@arr)" "/proj/scripts/orphan.installer.sh" "" /proj/scripts
   assert_equal "$(@get "$output" '.errors[0]')" "Found orphan.installer.sh but no matching orphan.uninstaller.sh"
 }
 
 @test "toolchain_with_scripts: a tool of another channel is left without script paths" {
   registered="$(toolchain_with_lock "$RESOLVER" '{"system":{"jq":{"version":"1.7.1"}}}' /repo)"
 
-  run toolchain_with_scripts "$registered" "" "" "" /proj/scripts
+  run toolchain_with_scripts "$registered" "$(@arr)" "" "" /proj/scripts
   assert_equal "$(@len "$(@get "$output" '.errors')")" 0
   assert_equal "$(@get "$output" '.resolver.registry."jq".installer_path')" null
 }
 
-@test "toolchain_with_scripts: a tool's plugin lands on its entry, and it needs no scripts" {
+@test "toolchain_with_scripts: a tool a plugin provisions needs no scripts" {
   registered="$(toolchain_with_lock "$RESOLVER" '{"script":{"cursor-agent":{"version":"1.0.0"}}}' /repo)"
 
-  run toolchain_with_scripts "$registered" "/repo/plugins/tools/cursor-agent.tool.op.sh" "" "" /proj/scripts
-  assert_equal "$(@get "$output" '.resolver.registry."cursor-agent".plugin_path')" /repo/plugins/tools/cursor-agent.tool.op.sh
-  assert_equal "$(@get "$output" '.resolver.registry."cursor-agent".installer_path')" null
+  run toolchain_with_scripts "$registered" "$(@arr cursor-agent)" "" "" /proj/scripts
   assert_equal "$(@len "$(@get "$output" '.errors')")" 0
-}
-
-@test "toolchain_with_scripts: the last plugin path for a tool is the one recorded" {
-  registered="$(toolchain_with_lock "$RESOLVER" '{"script":{"demo":{"version":"1.0.0"}}}' /repo)"
-
-  run toolchain_with_scripts "$registered" \
-    "$(printf '/repo/plugins/tools/demo.tool.op.sh\n/proj/scripts/demo.tool.op.sh')" \
-    "" \
-    "" \
-    /proj/scripts
-
-  assert_equal "$(@get "$output" '.resolver.registry."demo".plugin_path')" /proj/scripts/demo.tool.op.sh
+  assert_equal "$(@get "$output" '.resolver.registry."cursor-agent".installer_path')" null
 }
 
 @test "toolchain_with_need: the need is recorded on the tool" {

@@ -3,27 +3,24 @@
 import "$SHELLOPS_DIR/lib/toolchain/tool.sh"
 
 : <<'DOC'
-Channel plugin for the tools shellops and a project provision themselves,
-from `plugins/tools` and the project's scripts directory: through the
-tool's plugin (lib/toolchain/tool.sh) when its entry records one, and
-otherwise through its installer script pair, whose exit status is the
-tool's: an installer that ends in a failing command fails the install, and
-`ops install` reports the tool as failed.
+Channel plugin for the tools shellops and a project provision themselves:
+through the tool's plugin (lib/toolchain/tool.sh) when one is registered
+under its name, and otherwise through its installer script pair from
+`plugins/tools` and the project's scripts directory, whose exit status is
+the tool's: an installer that ends in a failing command fails the install,
+and `ops install` reports the tool as failed.
 
 Requirements:
   version           the pinned version, which a plugin reads
-  plugin_path       path to the tool plugin, for a tool that has one
-  installer_path    path to the installer script, for a tool that has none
+  installer_path    path to the installer script, for a tool with no plugin
   uninstaller_path  path to the uninstaller script, likewise
 DOC
 
 : <<'DOC'
-Provisions the tool $1 from its requirements $2: by its plugin when the
-entry records one, by its installer script otherwise.
+Provisions the tool $1 from its requirements $2: by its plugin when one is
+registered, by its installer script otherwise.
 DOC
 __script_channel__install() {
-  __script_channel__load_plugin "$1" "$2" || return 1
-
   if @is_true "$(toolchain__tool__registered "$1")"; then
     toolchain__tool__install "$1" "$2"
   else
@@ -32,12 +29,10 @@ __script_channel__install() {
 }
 
 : <<'DOC'
-Removes the tool $1 from its requirements $2: by its plugin when the entry
-records one, by its uninstaller script otherwise.
+Removes the tool $1 from its requirements $2: by its plugin when one is
+registered, by its uninstaller script otherwise.
 DOC
 __script_channel__uninstall() {
-  __script_channel__load_plugin "$1" "$2" || return 1
-
   if @is_true "$(toolchain__tool__registered "$1")"; then
     toolchain__tool__uninstall "$1" "$2"
   else
@@ -51,27 +46,11 @@ plugin judges when it has one answering @installed, and otherwise by
 whether a command of its name is on PATH.
 DOC
 __script_channel__installed() {
-  __script_channel__load_plugin "$1" "$2" || return 1
-
   if @is_true "$(toolchain__tool__answers "$1" installed)"; then
     toolchain__tool__installed "$1" "$2"
   else
     @succeeds __script_channel__on_path "$1"
   fi
-}
-
-: <<'DOC'
-Imports and registers the plugin the requirements $2 record for the tool
-$1, when they record one; a plugin already registered is left as it is,
-and a tool the scripts serve loads nothing. Fails when the plugin does not
-load.
-DOC
-__script_channel__load_plugin() {
-  __script_channel__load_plugin__path="$(@get "$2" '.plugin_path' '')"
-  @defined "$__script_channel__load_plugin__path" || return 0
-
-  import "$__script_channel__load_plugin__path" || return 1
-  toolchain__tool__load "$1"
 }
 
 : <<'DOC'
