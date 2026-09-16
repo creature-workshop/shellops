@@ -268,7 +268,8 @@
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/homebrew.api.bats"
+              "test/homebrew.api.bats",
+              "test/homebrew.tap.bats"
             ]
           }
         },
@@ -450,6 +451,7 @@
               "test/releases.api.bats",
               "test/releases.prepare.bats",
               "test/releases.github.bats",
+              "test/releases.tap.bats",
               "test/releases.reach.bats"
             ]
           }
@@ -793,6 +795,7 @@
           "test/git-auth.bats",
           "test/release-prepare.bats",
           "test/release-move-branch.bats",
+          "test/release-publish-tap.bats",
           "test/forge-publish-package.bats",
           "test/release-move-branches.bats",
           "test/triage.bats",

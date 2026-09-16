@@ -144,6 +144,19 @@ setup() {
   assert_success
 }
 
+@test "kinds_scan: a plugin whose import scans another kind is loaded, and so are the plugins after it" {
+  __root="$BATS_TEST_TMPDIR/nested"
+  mkdir -p "$__root"
+  cp "$TEST_DIR/fixtures/kinds/nested/"* "$__root/"
+  export KINDS_NESTED_ROOT="$__root"
+
+  kinds_scan widget "$__root" "summary" "summary"
+  assert_equal "$(kinds_registered widget outer-a)" true
+  assert_equal "$(kinds_registered widget outer-b)" true
+  assert_equal "$(kinds_registered widget outer-c)" true
+  assert_equal "$(kinds_registered gadget inner)" true
+}
+
 @test "kinds_scan: finds every plugin of the kind under a root, a space in the path included" {
   __root="$BATS_TEST_TMPDIR/has space/lib"
   mkdir -p "$__root"

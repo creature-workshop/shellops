@@ -244,9 +244,11 @@ kinds_scan() {
 }
 
 : <<'DOC'
-Imports each plugin file and loads the plugin it defines. Runs in the
-importing shell, not a pipeline, so the functions a plugin defines stay
-defined.
+Imports each plugin file and loads the plugin it defines, one after the
+other. Runs in the importing shell, not a pipeline, so the functions a
+plugin defines stay defined. A plugin's import may scan another kind on the
+way in, so the walk keeps its place in its own positionals, which a nested
+scan cannot touch, and never in a variable both scans would share.
 
 args:
   $1  The kind
@@ -255,20 +257,26 @@ args:
   $@  The plugin files
 DOC
 __kinds__load_each() {
+  if [ "$#" -le 3 ]; then
+    return 0
+  fi
+
+  __kinds__load_one "$1" "$2" "$3" "$4" || return 1
+
   __kinds__load_each__kind="$1"
   __kinds__load_each__roles="$2"
   __kinds__load_each__required="$3"
-  shift 3
+  shift 4
+  __kinds__load_each "$__kinds__load_each__kind" "$__kinds__load_each__roles" "$__kinds__load_each__required" "$@"
+}
 
-  for __kinds__load_each__file in "$@"; do
-    import "$__kinds__load_each__file" || return 1
-    kinds_load \
-      "$__kinds__load_each__kind" \
-      "$(kinds_name_of "$__kinds__load_each__kind" "$__kinds__load_each__file")" \
-      "$__kinds__load_each__roles" \
-      "$__kinds__load_each__required" \
-      || return 1
-  done
+: <<'DOC'
+Imports the plugin file $4 and loads the plugin it defines as kind $1, with
+the roles $2 the kind knows and the roles $3 it requires.
+DOC
+__kinds__load_one() {
+  import "$4" || return 1
+  kinds_load "$1" "$(kinds_name_of "$1" "$4")" "$2" "$3"
 }
 
 : <<'DOC'

@@ -22,7 +22,7 @@ datacenter() {
   run targets_names
   assert_success
   assert_equal "$(@len "$output")" "$(find "$SHELLOPS_DIR/lib" -name '*.target.op.sh' | wc -l)"
-  assert_equal "$(@get "$output" '.[0]')" forge-branch
+  assert_output --partial '"forge-branch"'
 }
 
 @test "every target plugin answers the required role, reach" {

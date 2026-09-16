@@ -4,12 +4,15 @@
   "title": "Homebrew Formula Metadata",
   "description": "Metadata required to generate a Homebrew formula.",
   "type": "object",
-  "required": ["name", "version"],
+  "required": [
+    "name",
+    "version"
+  ],
   "properties": {
     "name": {
       "type": "string",
       "minLength": 1,
-      "description": "Formula and binary name (e.g. insights, git-fu)."
+      "description": "Formula name: the file under Formula/ and the Ruby class (e.g. tool, git-fu, tool-pre)."
     },
     "version": {
       "type": "string",
@@ -31,6 +34,11 @@
     "bin": {
       "type": "string",
       "description": "Binary filename to install if it differs from name."
+    },
+    "artifact": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Name the release tarballs carry (<artifact>-<version>-<triple>.tar.gz) if it differs from name."
     }
   },
   "additionalProperties": false
