@@ -6,6 +6,7 @@ set -euo pipefail
 import \
   "$SHELLOPS_DIR/lib/bump/api.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
+  "$SHELLOPS_DIR/lib/promotion/api.sh" \
   "$SHELLOPS_DIR/lib/releases/notes.sh"
 
 USAGE="$(cat <<EOF
@@ -23,6 +24,12 @@ The version it plans is the one the default branch's tip records, run through
 the ladder ops plan-version walks, so the title says what the merge will ship. A plan
 that is not a climb is refused: --up from a clean version plans a dev series
 rather than a rung, and stable is earned from the rc alone.
+
+A hop the release pipeline makes by itself is refused too: manifest.json's
+auto-promote-until names the last rung minted with no merge request, and only
+the rungs above it are opened here. A release is refused unless the default
+branch still stands at the rc tag, so the stable ships what the rc was proven
+as.
 
 The diff is empty, so the merge request's body carries what there is to
 review: for --release, the release notes since the last stable, the read that
@@ -123,21 +130,46 @@ plan_promotion() {
   __plan_promotion__latest="$(version_on_line)" || return 1
   __plan_promotion__planned="$(planned_version "$__plan_promotion__latest")" || return 1
   log "Plan: $__plan_promotion__latest -> $__plan_promotion__planned, carrying $(mode_field label)."
-  check_promotion "$__plan_promotion__latest" || return 1
+  check_promotion "$__plan_promotion__latest" "$__plan_promotion__planned" || return 1
 
   @obj '.latest' "$__plan_promotion__latest" '.planned' "$__plan_promotion__planned"
 }
 
 : <<'DOC'
 Refuses the promotion unless every precondition for it holds, saying which one
-did not. Today that is the climb alone: the mode's own check that the version
-the release line records has the rung this run asks for above it.
+did not: a hop to the rung version $2 sits on is a person's to open, and the
+mode's own check that the version $1 the release line records has the rung
+this run asks for above it.
 
-Usage: check_promotion "0.66.0-dev.44"
+Usage: check_promotion "0.66.0-dev.44" "0.66.0-alpha.1"
 DOC
 check_promotion() {
+  check_hop_needs_review "$2" || return 1
+
   __check_promotion__check="$(mode_field check)"
   "$__check_promotion__check" "$1"
+}
+
+: <<'DOC'
+Refuses the promotion when the hop to version $1 is the release pipeline's
+rather than a person's: manifest.json's auto-promote-until names the last rung
+a green gate reaches with no merge request (ADR 000033), and a hop to that
+rung or below happens on the merge that plans it. Only the rungs above it are
+opened here.
+
+  <auto-promote-until: rc>  check_hop_needs_review 0.66.0      ->  passes
+  <auto-promote-until: rc>  check_hop_needs_review 0.66.0-rc.1 ->  refused
+DOC
+check_hop_needs_review() {
+  __check_hop_needs_review__rung="$(promotion_rung_of_version "$1")" || return 1
+  __check_hop_needs_review__automatic="$(rung_is_automatic "$__check_hop_needs_review__rung")" || return 1
+
+  if @is_false "$__check_hop_needs_review__automatic"; then
+    return 0
+  fi
+
+  error "the release pipeline mints $__check_hop_needs_review__rung on its own, as manifest.json's auto-promote-until says; nothing to open. Land the merge that plans $1 and the tag follows."
+  return 1
 }
 
 : <<'DOC'
@@ -159,20 +191,73 @@ check_climb_up() {
 }
 
 : <<'DOC'
-Refuses --release unless the version the release line records sits on rc. A stable release
-is earned from the rc it was proven as, so every other rung climbs to rc first.
+Refuses --release unless the rc the version $1 records is the one the release
+line still stands at: it sits on rc, and the line holds what the rc's tag
+holds. A stable release is earned from the rc it was proven as (ADR 000025).
 
 Usage: check_climb_to_stable "0.66.0-rc.1"
 DOC
 check_climb_to_stable() {
-  __check_climb_to_stable__channel="$(channel_of "$1")" || return 1
+  check_rung_is_rc "$1" || return 1
+  check_line_stands_at_rc "$1"
+}
 
-  if [ "$__check_climb_to_stable__channel" = "rc" ]; then
+: <<'DOC'
+Refuses --release unless the version the release line records sits on rc. A stable release
+is earned from the rc it was proven as, so every other rung climbs to rc first.
+
+Usage: check_rung_is_rc "0.66.0-rc.1"
+DOC
+check_rung_is_rc() {
+  __check_rung_is_rc__channel="$(channel_of "$1")" || return 1
+
+  if [ "$__check_rung_is_rc__channel" = "rc" ]; then
     return 0
   fi
 
   error "$1 does not sit on rc, and stable is earned from the rc alone. Promote up to rc first."
   return 1
+}
+
+: <<'DOC'
+Refuses --release unless the release line still holds what the tag recording
+the rc $1 holds. The stable then differs from the rc by the promotion's own
+commits alone, so the rc's runs are the stable's runs and no candidate has to
+run again (ADR 000025). Anything landed on the line since goes through rc
+again.
+
+Usage: check_line_stands_at_rc "0.66.0-rc.1"
+DOC
+check_line_stands_at_rc() {
+  __check_line_stands_at_rc__ref="$(line_ref)"
+  __check_line_stands_at_rc__tag="$(tag_for_version "$1")"
+
+  if ! @defined "$__check_line_stands_at_rc__tag"; then
+    error "no tag records the rc, $1, so there is nothing for $__check_line_stands_at_rc__ref to stand at. Wait for the rc's tag, or promote to rc again."
+    return 1
+  fi
+
+  __check_line_stands_at_rc__held="$(tree_of "$__check_line_stands_at_rc__ref")" || return 1
+  __check_line_stands_at_rc__proven="$(tree_of "$__check_line_stands_at_rc__tag")" || return 1
+
+  if [ "$__check_line_stands_at_rc__held" = "$__check_line_stands_at_rc__proven" ]; then
+    return 0
+  fi
+
+  __check_line_stands_at_rc__tip="$(git rev-parse "$__check_line_stands_at_rc__ref")" || return 1
+  error "$__check_line_stands_at_rc__ref stands at $__check_line_stands_at_rc__tip, not at the $__check_line_stands_at_rc__tag tag, so a stable from it would ship what the rc was never proven with. Promote to rc again, then release that rc."
+  return 1
+}
+
+: <<'DOC'
+The tree ref $1 points at. Two refs are compared by the tree rather than the
+commit, so an empty promotion commit sitting on top of a tag still counts as
+standing at it.
+
+  tree_of origin/main  ->  9f2c1ab...
+DOC
+tree_of() {
+  git rev-parse "$1^{tree}"
 }
 
 : <<'DOC'

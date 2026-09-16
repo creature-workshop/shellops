@@ -1,6 +1,7 @@
 #!/bin/sh
 
 import \
+  "$SHELLOPS_DIR/lib/bump/api.sh" \
   "$SHELLOPS_DIR/lib/ecosystems/api.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
@@ -59,6 +60,8 @@ version, and cuts the release for it. Outcomes, and what brings each about:
                       (two meta/ channels), or the version is not semver. Exits 1.
   off the branch      a web, api or trigger pipeline on any other ref, in CI:
                       refused before anything is touched. Exits 1.
+  off the rc          the plan is a stable a promotion earned and the tip
+                      holds something other than the rc's tag. Exits 1.
 DOC
 release_prepare() {
   assert_default_branch_ci
@@ -74,8 +77,76 @@ release_prepare() {
     return 0
   fi
   log "Planned version: $__release_prepare__version"
+  check_stable_earned_from_rc "$__release_prepare__version"
 
   cut_release "$__release_prepare__version"
+}
+
+: <<'DOC'
+Refuses the cut when version $1 is a stable a promotion earned and the tip
+does not hold what the rc's tag holds. A stable is earned from the rc it was
+proven as (ADR 000025), and ops promote checks the same before it opens the
+merge request; this is the check the tag itself is priced at, so nothing
+landed between the two mints a stable no forge ran.
+
+A clean version on a repository releasing per merge is nobody's promotion
+(ADR 000029) and is not gated, and neither is a prerelease.
+
+  <default-channel: dev>  check_stable_earned_from_rc 0.66.0-dev.4  ->  passes, ungated
+  <default-channel: dev>  check_stable_earned_from_rc 0.66.0        ->  exits 1 off the rc tag
+DOC
+check_stable_earned_from_rc() {
+  __check_stable_earned_from_rc__promoted="$(stable_is_promoted "$1")" || exit 1
+  if @is_false "$__check_stable_earned_from_rc__promoted"; then
+    return 0
+  fi
+
+  __check_stable_earned_from_rc__rc="$(manifest_get latest)"
+  __check_stable_earned_from_rc__tag="$(tag_for_version "$__check_stable_earned_from_rc__rc")"
+  if ! @defined "$__check_stable_earned_from_rc__tag"; then
+    fatal "release prepare: refusing to cut $1: no tag records $__check_stable_earned_from_rc__rc, the version the tip declares, so there is no rc for it to stand at."
+    exit 1
+  fi
+
+  if @is_true "$(tip_stands_at "$__check_stable_earned_from_rc__tag")"; then
+    return 0
+  fi
+
+  __check_stable_earned_from_rc__head="$(git rev-parse HEAD)"
+  fatal "release prepare: refusing to cut $1: HEAD ($__check_stable_earned_from_rc__head) does not stand at the $__check_stable_earned_from_rc__tag tag, so the stable would ship what the rc was never proven with. Promote to rc again, then release that rc."
+  exit 1
+}
+
+: <<'DOC'
+Prints true when version $1 is one a promotion earned: a clean version on a
+repository whose ordinary merge plans a dev prerelease instead (ADR 000029),
+so meta/release is the only label that plans it.
+
+  <default-channel: dev>     stable_is_promoted 0.66.0       ->  true
+  <default-channel: dev>     stable_is_promoted 0.66.0-rc.1  ->  false
+  <default-channel: stable>  stable_is_promoted 0.66.0       ->  false
+DOC
+stable_is_promoted() {
+  if ! is_release_version "$1"; then
+    @false
+    return
+  fi
+
+  __stable_is_promoted__channel="$(default_channel)" || return 1
+
+  @succeeds [ "$__stable_is_promoted__channel" != stable ]
+}
+
+: <<'DOC'
+Prints true when the tip holds exactly what tag $1 holds. The trees are
+compared rather than the commits, because a promotion puts its own empty
+commit on top of the tag it is promoting from.
+DOC
+tip_stands_at() {
+  __tip_stands_at__tip="$(git rev-parse 'HEAD^{tree}')" || return 1
+  __tip_stands_at__tag="$(git rev-parse "$1^{tree}")" || return 1
+
+  @succeeds [ "$__tip_stands_at__tip" = "$__tip_stands_at__tag" ]
 }
 
 : <<'DOC'

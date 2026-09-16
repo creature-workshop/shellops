@@ -3,7 +3,8 @@
 # default branch: the branch push then the tag push, the bounded retry loop, the
 # resync-and-re-plan recovery, plan_version's cached-vs-fresh resolution, the
 # release commit naming manifest.json and the ecosystems' version files alone,
-# and the refusal to run off the default branch in CI.
+# the refusal to run off the default branch in CI, and the refusal to cut a
+# promoted stable from a tip that no longer stands at the rc's tag.
 #
 # The loop tests stub the side-effecting helpers (tip_state, the three arms,
 # push_release, resync_...) so the control flow runs in isolation; those
@@ -104,11 +105,35 @@ make_manifest_tree() {
 
 # A manifest the schema accepts, recording version $1 as its $2nd release and
 # declaring the crate at $3 (none when empty): shellops's own with those
-# fields replaced.
+# fields replaced. The repository releases per merge (ADR 000029), so the
+# clean versions these cases plan are nobody's promotion and the rc gate has
+# no say in them; the gate's own cases build a dev-channel tree instead.
 write_manifest_at() {
   jq --arg v "$1" --argjson n "$2" --arg crate "${3:-}" \
-    '.latest = $v | .stable = $v | .releases = $n | if $crate == "" then del(.ecosystems) else .ecosystems = {cargo: {path: $crate, workspace: true}} end' \
+    '.latest = $v | .stable = $v | .releases = $n | ."default-channel" = "stable" | if $crate == "" then del(.ecosystems) else .ecosystems = {cargo: {path: $crate, workspace: true}} end' \
     "$SHELLOPS_DIR/manifest.json" > "$WORK/manifest.json"
+}
+
+# A repository whose merges plan a dev prerelease (ADR 000029), so a clean
+# version is one a promotion earned: the tip records the rc 1.2.3-rc.1, the
+# rc's tag is on the commit that recorded it, and the promotion's own empty
+# commit sits on top of that tag leaving the tree where it was.
+make_promoted_rc_tree() {
+  make_manifest_tree
+  jq '.latest = "1.2.3-rc.1" | del(."default-channel")' "$WORK/manifest.json" > "$WORK/manifest.next"
+  mv "$WORK/manifest.next" "$WORK/manifest.json"
+  git -C "$WORK" add manifest.json
+  git -C "$WORK" commit -q -m "chore: release 1.2.3-rc.1"
+  git -C "$WORK" tag -a 1.2.3-rc.1 -m 1.2.3-rc.1
+  git -C "$WORK" commit -q --allow-empty -m "promote: 1.2.3"
+}
+
+# Land a merge on top of the promotion, so the tip holds what the rc's tag
+# never did.
+advance_past_the_rc() {
+  echo "landed since" > "$WORK/changed.txt"
+  git -C "$WORK" add changed.txt
+  git -C "$WORK" commit -q -m "feat: landed since the rc"
 }
 
 @test "push_release: a fast-forward push lands the bump commit and the tag on origin" {
@@ -476,6 +501,92 @@ manifest.json"
   run git -C "$ORIGIN" rev-parse main
   assert_output "$tip"
   run git -C "$ORIGIN" tag -l
+  assert_output ""
+}
+
+@test "stable_is_promoted: a clean version where a merge plans a dev prerelease, and nothing else" {
+  make_promoted_rc_tree
+  cd "$WORK"
+
+  assert_equal "$(stable_is_promoted 1.2.3)" "true"
+  assert_equal "$(stable_is_promoted 1.2.3-rc.1)" "false"
+}
+
+@test "stable_is_promoted: a repository releasing per merge promotes nothing" {
+  make_manifest_tree
+  cd "$WORK"
+
+  assert_equal "$(stable_is_promoted 1.2.3)" "false"
+}
+
+@test "tip_stands_at: the promotion's empty commit still holds the rc tag's tree" {
+  make_promoted_rc_tree
+  cd "$WORK"
+
+  assert_equal "$(tip_stands_at 1.2.3-rc.1)" "true"
+
+  advance_past_the_rc
+  assert_equal "$(tip_stands_at 1.2.3-rc.1)" "false"
+}
+
+@test "check_stable_earned_from_rc: a tip standing at the rc's tag earns the stable" {
+  make_promoted_rc_tree
+  cd "$WORK"
+
+  run check_stable_earned_from_rc 1.2.3
+  assert_success
+}
+
+@test "check_stable_earned_from_rc: a prerelease is not the promoted stable, so nothing is checked" {
+  make_promoted_rc_tree
+  cd "$WORK"
+  advance_past_the_rc
+
+  run check_stable_earned_from_rc 1.2.4-dev.1
+  assert_success
+}
+
+@test "check_stable_earned_from_rc: a tip that moved past the rc is refused, naming the tag and HEAD" {
+  make_promoted_rc_tree
+  cd "$WORK"
+  advance_past_the_rc
+  local head
+  head="$(git -C "$WORK" rev-parse HEAD)"
+
+  run check_stable_earned_from_rc 1.2.3
+  assert_failure
+  assert_output --partial "refusing to cut 1.2.3"
+  assert_output --partial "HEAD ($head)"
+  assert_output --partial "does not stand at the 1.2.3-rc.1 tag"
+  assert_output --partial "Promote to rc again"
+}
+
+@test "check_stable_earned_from_rc: an rc no tag records is refused" {
+  make_promoted_rc_tree
+  cd "$WORK"
+  git -C "$WORK" tag -d 1.2.3-rc.1
+
+  run check_stable_earned_from_rc 1.2.3
+  assert_failure
+  assert_output --partial "no tag records 1.2.3-rc.1"
+}
+
+@test "release_prepare: a promoted stable off the rc's tag is refused before anything is committed or tagged" {
+  make_promoted_rc_tree
+  cd "$WORK"
+  advance_past_the_rc
+  stub_forge_reads
+  plan_version() { echo "1.2.3"; }
+  local tip
+  tip="$(git -C "$WORK" rev-parse HEAD)"
+
+  run release_prepare
+  assert_failure
+  assert_output --partial "does not stand at the 1.2.3-rc.1 tag"
+
+  run git -C "$WORK" rev-parse HEAD
+  assert_output "$tip"
+  run git -C "$WORK" tag -l 1.2.3
   assert_output ""
 }
 

@@ -1,8 +1,9 @@
 #!/usr/bin/env bats
 # Covers the promote CLI's own decisions: the version it plans off main, the
-# climbs it refuses, the branch and line it writes, and what it does when the
-# promotion it would open is already open. The git and forge edges are stubbed,
-# so no repository is read and nothing reaches the network.
+# climbs it refuses, the hops it leaves to the release pipeline, the release it
+# refuses off the rc tag, the branch and line it writes, and what it does when
+# the promotion it would open is already open. The git and forge edges are
+# stubbed, so no repository is read and nothing reaches the network.
 #
 # Those overrides look unreachable to the linter, hence the next directive.
 # shellcheck disable=SC2317,SC2030,SC2031
@@ -28,11 +29,13 @@ setup() {
   # the call log, which is one line per call.
   OPENED="$BATS_TEST_TMPDIR/opened.json"
 
+  stub_trees
   stub_main_version "0.66.0-dev.44"
   stub_no_open_promotion
   stub_forge_writes
   stub_runner "runner"
   stub_release_notes
+  stub_auto_promote
 }
 
 teardown() {
@@ -47,9 +50,27 @@ stub_main_version() {
     echo "git $*" >> "$CALLS"
     case "$1" in
       show) printf '{"latest":"%s","stable":"0.65.0"}\n' "$MAIN_VERSION" ;;
-      rev-parse) printf 'deadbeef\n' ;;
+      rev-parse) tree_at "${2%'^{tree}'}" ;;
       commit-tree) printf 'cafe1234\n' ;;
     esac
+  }
+}
+
+# What each ref resolves to, given as "<ref>=<sha>" pairs; a ref named in none
+# of them resolves to deadbeef, so by default the line stands at every tag.
+stub_trees() {
+  TREES="$*"
+  tree_at() {
+    local pair
+    for pair in $TREES; do
+      case "$pair" in
+        "${1}="*)
+          printf '%s\n' "${pair#*=}"
+          return
+          ;;
+      esac
+    done
+    printf 'deadbeef\n'
   }
 }
 
@@ -94,6 +115,20 @@ stub_runner() {
   }
 }
 
+# Answer as a repository whose auto-promote-until leaves the rungs named in $@
+# to the release pipeline, and every other rung to a person; called with no
+# rung, every hop is a person's. The reader itself is lib/bump/auto_promote.sh's,
+# which arrives with the auto-promote-until key.
+stub_auto_promote() {
+  AUTOMATIC_RUNGS=" $* "
+  rung_is_automatic() {
+    case "$AUTOMATIC_RUNGS" in
+      *" $1 "*) printf 'true\n' ;;
+      *) printf 'false\n' ;;
+    esac
+  }
+}
+
 # The release notes come back canned, and every tag records its version.
 stub_release_notes() {
   release_notes_between() {
@@ -110,6 +145,7 @@ forbid_push() {
     case "$1" in
       push) echo "the branch should not have been pushed" >&2; return 1 ;;
       show) printf '{"latest":"%s","stable":"0.65.0"}\n' "$MAIN_VERSION" ;;
+      rev-parse) tree_at "${2%'^{tree}'}" ;;
     esac
   }
 }
@@ -173,23 +209,78 @@ forbid_push() {
   assert_output --partial "plans a dev series rather than a rung"
 }
 
-@test "check_climb_to_stable: the rc is what stable is earned from" {
+@test "check_rung_is_rc: the rc is what stable is earned from" {
+  run check_rung_is_rc "0.66.0-rc.1"
+  assert_success
+}
+
+@test "check_rung_is_rc: a rung below rc is refused" {
+  run check_rung_is_rc "0.66.0-alpha.1"
+  assert_failure 1
+  assert_output --partial "stable is earned from the rc alone"
+}
+
+@test "check_climb_to_stable: an rc the line still stands at is what a release climbs from" {
   run check_climb_to_stable "0.66.0-rc.1"
   assert_success
 }
 
-@test "check_climb_to_stable: a rung below rc is refused" {
-  run check_climb_to_stable "0.66.0-alpha.1"
+@test "check_line_stands_at_rc: a line holding the rc tag's tree passes" {
+  stub_trees "origin/main=beefcafe" "0.66.0-rc.1=beefcafe"
+
+  run check_line_stands_at_rc "0.66.0-rc.1"
+  assert_success
+}
+
+@test "check_line_stands_at_rc: a line that moved past the rc is refused, naming the tag and the tip" {
+  stub_trees "origin/main=beefcafe"
+
+  run check_line_stands_at_rc "0.66.0-rc.1"
   assert_failure 1
-  assert_output --partial "stable is earned from the rc alone"
+  assert_output --partial "origin/main stands at beefcafe"
+  assert_output --partial "not at the 0.66.0-rc.1 tag"
+  assert_output --partial "Promote to rc again"
+}
+
+@test "check_line_stands_at_rc: an rc no tag records is refused" {
+  tag_for_version() { printf ''; }
+
+  run check_line_stands_at_rc "0.66.0-rc.1"
+  assert_failure 1
+  assert_output --partial "no tag records the rc, 0.66.0-rc.1"
+}
+
+@test "check_hop_needs_review: a rung above auto-promote-until is a person's to open" {
+  stub_auto_promote dev alpha beta rc
+
+  run check_hop_needs_review "0.66.0"
+  assert_success
+}
+
+@test "check_hop_needs_review: a rung the release pipeline mints is refused" {
+  stub_auto_promote dev alpha beta rc
+
+  run check_hop_needs_review "0.66.0-rc.1"
+  assert_failure 1
+  assert_output --partial "the release pipeline mints rc on its own"
+  assert_output --partial "nothing to open"
 }
 
 @test "check_promotion: runs the check the mode names" {
   ARG_MODE="release"
 
-  run check_promotion "0.66.0-beta.1"
+  run check_promotion "0.66.0-beta.1" "0.66.0"
   assert_failure 1
   assert_output --partial "stable is earned from the rc alone"
+}
+
+@test "check_promotion: the hop the pipeline owns is refused before the mode's own check" {
+  stub_auto_promote dev alpha beta rc
+
+  run check_promotion "0.65.0" "0.66.0-dev.1"
+  assert_failure 1
+  assert_output --partial "the release pipeline mints dev on its own"
+  refute_output --partial "plans a dev series rather than a rung"
 }
 
 @test "manifest_on_line: fetches first, then reads the manifest at the remote's default branch" {
@@ -362,6 +453,33 @@ forbid_push() {
   run main
   assert_failure 1
   assert_output --partial "plans a dev series rather than a rung"
+
+  run cat "$CALLS"
+  refute_output --partial "git push"
+  refute_output --partial "create_review"
+}
+
+@test "main: a hop the release pipeline owns is refused before anything is pushed" {
+  stub_auto_promote dev alpha beta rc
+  forbid_push
+
+  run main
+  assert_failure 1
+  assert_output --partial "the release pipeline mints alpha on its own"
+
+  run cat "$CALLS"
+  refute_output --partial "git push"
+  refute_output --partial "create_review"
+}
+
+@test "main: --release from a line that moved past the rc is refused before anything is pushed" {
+  stub_main_version "0.66.0-rc.2"
+  stub_trees "origin/main=beefcafe"
+  forbid_push
+
+  run main --release
+  assert_failure 1
+  assert_output --partial "not at the 0.66.0-rc.2 tag"
 
   run cat "$CALLS"
   refute_output --partial "git push"
