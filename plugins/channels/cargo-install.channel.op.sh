@@ -35,13 +35,31 @@ function __cargo_install__uninstall() {
   cargo uninstall -v "$crate"
 }
 
-register_channel \
-  --name "cargo-install" \
-  --installer __cargo_install__install \
-  --uninstaller __cargo_install__uninstall \
-  --dependency "rustup" \
-  --dependency-default "$(@obj \
-    '.channel' 'script' \
-    '.version' '1.28.2' \
-    '.needs' '["build-essential"]'
-  )"
+:<<'DOC'
+The cargo-install channel: one channel plugin. See lib/toolchain/channel.sh
+for what the roles mean.
+DOC
+@channel.cargo-install() {
+  @summary() {
+    printf '%s\n' "Rust crates built from source, with cargo install."
+  }
+
+  @install() {
+    __cargo_install__install "$@"
+  }
+
+  @uninstall() {
+    __cargo_install__uninstall "$@"
+  }
+
+  @dependency() {
+    printf 'rustup\n'
+  }
+
+  @dependency_default() {
+    @obj \
+      '.channel' 'script' \
+      '.version' '1.28.2' \
+      '.needs' "$(@arr build-essential)"
+  }
+}

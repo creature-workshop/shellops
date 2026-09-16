@@ -38,8 +38,24 @@ __system_channel__installed() {
   @succeeds system_packages_installed "$1"
 }
 
-register_channel \
-  --name "system" \
-  --installer __system_channel__install \
-  --uninstaller __system_channel__uninstall \
-  --probe __system_channel__installed
+:<<'DOC'
+The system channel: one channel plugin. See lib/toolchain/channel.sh for
+what the roles mean.
+DOC
+@channel.system() {
+  @summary() {
+    printf '%s\n' "Packages from the host's own package manager."
+  }
+
+  @install() {
+    __system_channel__install "$@"
+  }
+
+  @uninstall() {
+    __system_channel__uninstall "$@"
+  }
+
+  @probe() {
+    __system_channel__installed "$@"
+  }
+}

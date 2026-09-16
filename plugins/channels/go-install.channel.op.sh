@@ -48,12 +48,30 @@ function __go_install__uninstall() {
   fi
 }
 
-register_channel \
-  --name "go-install" \
-  --installer __go_install__install \
-  --uninstaller __go_install__uninstall \
-  --dependency "go" \
-  --dependency-default "$(@obj \
-    '.channel' 'script' \
-    '.version' '1.25.5'
-  )"
+:<<'DOC'
+The go-install channel: one channel plugin. See lib/toolchain/channel.sh for
+what the roles mean.
+DOC
+@channel.go-install() {
+  @summary() {
+    printf '%s\n' "Go tools into the Go tool home, with go install."
+  }
+
+  @install() {
+    __go_install__install "$@"
+  }
+
+  @uninstall() {
+    __go_install__uninstall "$@"
+  }
+
+  @dependency() {
+    printf 'go\n'
+  }
+
+  @dependency_default() {
+    @obj \
+      '.channel' 'script' \
+      '.version' '1.25.5'
+  }
+}

@@ -115,10 +115,32 @@ __script_channel__on_path() {
   command -v "$1" >/dev/null 2>&1
 }
 
-register_channel \
-  --name "script" \
-  --name "local" \
-  --installer __script_channel__install \
-  --uninstaller __script_channel__uninstall \
-  --probe __script_channel__installed \
-  --activate __script_channel__activate
+:<<'DOC'
+The script channel: one channel plugin, which a lock may also name local.
+See lib/toolchain/channel.sh for what the roles mean.
+DOC
+@channel.script() {
+  @summary() {
+    printf '%s\n' "The tools shellops and a project provision themselves, by plugin or installer script."
+  }
+
+  @aliases() {
+    @arr local
+  }
+
+  @install() {
+    __script_channel__install "$@"
+  }
+
+  @uninstall() {
+    __script_channel__uninstall "$@"
+  }
+
+  @probe() {
+    __script_channel__installed "$@"
+  }
+
+  @activate() {
+    __script_channel__activate "$@"
+  }
+}

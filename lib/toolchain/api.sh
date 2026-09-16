@@ -84,12 +84,11 @@ toolchain_with_need() {
 }
 
 : <<'DOC'
-One tool's row: its registry entry read together with what its channel
-offers, as {tool, entry, channel, version, override, postinstall,
-origin_dir, probe_fn, activate_fn, install_fn, uninstall_fn}. Bind it with @let and a
-caller has every field it reads about a tool for one call. A tool the
-registry does not name, or a channel nothing registered, leaves the fields
-it would have filled null, which @let binds as the empty string.
+One tool's row: its registry entry read field by field, as {tool, entry,
+channel, version, override, postinstall, origin_dir}. Bind it with @let and
+a caller has every field it reads about a tool for one call. A tool the
+registry does not name leaves the fields it would have filled null, which
+@let binds as the empty string.
 
 args:
   $1  The resolver

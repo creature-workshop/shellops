@@ -453,57 +453,6 @@ load_demo_plugin() {
   assert_output false
 }
 
-@test "register_channel: registers install and uninstall functions" {
-  reset_state
-
-  function test__install() { :; }
-  function test__uninstall() { :; }
-
-  register_channel \
-    --name "test-channel" \
-    --installer test__install \
-    --uninstaller test__uninstall
-
-  assert_equal "$(@get "$resolver" '.channels["test-channel"].install_fn' '')" "test__install"
-  assert_equal "$(@get "$resolver" '.channels["test-channel"].uninstall_fn' '')" "test__uninstall"
-}
-
-@test "register_channel: registers channel dependency metadata" {
-  reset_state
-
-  function test__install() { :; }
-  function test__uninstall() { :; }
-
-  register_channel \
-    --name "test-channel" \
-    --installer test__install \
-    --uninstaller test__uninstall \
-    --dependency "test-runtime" \
-    --dependency-default '{"channel":"script","version":"1.0.0"}'
-
-  assert_equal "$(@get "$resolver" '.channels["test-channel"].dependency' '')" "test-runtime"
-  assert_equal "$(jq -c '.channels["test-channel"].dependency_default' <<< "$resolver")" '{"channel":"script","version":"1.0.0"}'
-}
-
-@test "register_channel: channel without dependency skips dependency fields" {
-  reset_state
-
-  function test__install() { :; }
-  function test__uninstall() { :; }
-
-  register_channel \
-    --name "simple" \
-    --installer test__install \
-    --uninstaller test__uninstall
-
-  [[ -z "$(@get "$resolver" '.channels["simple"].dependency' '')" ]]
-}
-
-@test "script channel: registers its probe, so tool_installed asks the library" {
-  assert_equal "$(@get "$resolver" '.channels["script"].probe_fn' '')" "__script_channel__installed"
-  assert_equal "$(@get "$resolver" '.channels["local"].probe_fn' '')" "__script_channel__installed"
-}
-
 @test "script channel: a decoy on PATH is not the pinned tool, so the library's answer wins" {
   reset_state
   mkdir -p "$FAKE_SHELLOPS/lib/faketool"
@@ -550,45 +499,6 @@ API
   rm -rf "$decoy"
 }
 
-@test "register_channel: records the activate function under every name" {
-  reset_state
-
-  function test__install() { :; }
-  function test__uninstall() { :; }
-  function test__activate() { :; }
-
-  register_channel \
-    --name "activated" \
-    --name "activated-alias" \
-    --installer test__install \
-    --uninstaller test__uninstall \
-    --activate test__activate
-
-  assert_equal "$(@get "$resolver" '.channels["activated"].activate_fn' '')" "test__activate"
-  assert_equal "$(@get "$resolver" '.channels["activated-alias"].activate_fn' '')" "test__activate"
-}
-
-@test "skip_installed: an installed tool is handed to its channel's activate, then skipped" {
-  reset_state
-  export ACTIVATED="$BATS_TEST_TMPDIR/activated"
-
-  function test__install() { :; }
-  function test__uninstall() { :; }
-  function test__installed() { @true; }
-  function test__activate() { printf '%s %s\n' "$1" "$(@get "$2" '.version')" > "$ACTIVATED"; }
-
-  register_channel \
-    --name "probed" \
-    --installer test__install \
-    --uninstaller test__uninstall \
-    --probe test__installed \
-    --activate test__activate
-  resolver=$(@set "$resolver" '.registry."lib-tool"' "$(@obj '.channel' probed '.version' 1.0.0)")
-
-  assert_equal "$(__tools_api__skip_installed lib-tool)" true
-  assert_equal "$(cat "$ACTIVATED")" "lib-tool 1.0.0"
-}
-
 @test "script channel: activating a library-backed tool runs its installer, a libless one nothing" {
   reset_state
   export INSTALLED_MARK="$BATS_TEST_TMPDIR/installed"
@@ -606,55 +516,56 @@ API
   [[ -e "$INSTALLED_MARK" ]]
 }
 
-@test "register_channel: records the installed probe under every name" {
-  reset_state
-
-  function test__install() { :; }
-  function test__uninstall() { :; }
-  function test__installed() { @true; }
-
-  register_channel \
-    --name "probed" \
-    --name "probed-alias" \
-    --installer test__install \
-    --uninstaller test__uninstall \
-    --probe test__installed
-
-  assert_equal "$(@get "$resolver" '.channels["probed"].probe_fn' '')" "test__installed"
-  assert_equal "$(@get "$resolver" '.channels["probed-alias"].probe_fn' '')" "test__installed"
+# The demo channel plugin, loaded from a copied-in path the way a project's are.
+load_demo_channel() {
+  cp "$TEST_DIR/fixtures/toolchain/demo.channel.op.sh" "$BATS_TEST_TMPDIR/"
+  toolchain__channel__load_all "$BATS_TEST_TMPDIR"
 }
 
-@test "register_channel: channel without a probe records none" {
+@test "load_channels: the project's channels join shellops' own, and the resolver records what each obliges" {
   reset_state
+  mkdir -p "$FAKE_PROJ/plugins/channels"
+  cp "$TEST_DIR/fixtures/toolchain/demo.channel.op.sh" "$FAKE_PROJ/plugins/channels/"
 
-  function test__install() { :; }
-  function test__uninstall() { :; }
+  __tools_api__load_channels
 
-  register_channel \
-    --name "simple" \
-    --installer test__install \
-    --uninstaller test__uninstall
-
-  [[ -z "$(@get "$resolver" '.channels["simple"].probe_fn' '')" ]]
+  assert_equal "$(toolchain__channel__known demo-alias)" true
+  assert_equal "$(@get "$resolver" '.channels.demo.dependency')" demo-dep
+  assert_equal "$(@get "$resolver" '.channels."cargo-install".dependency')" rustup
+  assert_equal "$(@get "$resolver" '.channels."cargo-install".dependency_default.version')" 1.28.2
 }
 
-@test "tool_installed: asks the channel's probe, handing it the tool and its entry" {
+@test "tool_installed: asks the channel's probe, handing it the tool and its entry, by name or alias" {
   reset_state
+  load_demo_channel
+  resolver=$(@set "$resolver" '.registry."lib-tool"' "$(@obj '.channel' demo '.version' 1.0.0 '.marker' "$FAKE_PROJ/lib-tool")")
+  resolver=$(@set "$resolver" '.registry."other-tool"' "$(@obj '.channel' demo-alias '.version' 1.0.0 '.marker' "$FAKE_PROJ/other-tool")")
 
-  function test__install() { :; }
-  function test__uninstall() { :; }
-  function test__installed() { @succeeds [ "$1 $(@get "$2" '.version')" = "lib-tool 1.0.0" ]; }
-
-  register_channel \
-    --name "probed" \
-    --installer test__install \
-    --uninstaller test__uninstall \
-    --probe test__installed
-  resolver=$(@set "$resolver" '.registry."lib-tool"' "$(@obj '.channel' probed '.version' 1.0.0)")
-  resolver=$(@set "$resolver" '.registry."other-tool"' "$(@obj '.channel' probed '.version' 1.0.0)")
-
+  assert_equal "$(__tools_api__tool_installed lib-tool)" false
+  touch "$FAKE_PROJ/lib-tool"
   assert_equal "$(__tools_api__tool_installed lib-tool)" true
   assert_equal "$(__tools_api__tool_installed other-tool)" false
+}
+
+@test "skip_installed: an installed tool is handed to its channel's activate, then skipped" {
+  reset_state
+  load_demo_channel
+  touch "$FAKE_PROJ/lib-tool"
+  resolver=$(@set "$resolver" '.registry."lib-tool"' "$(@obj '.channel' demo-alias '.version' 1.0.0 '.marker' "$FAKE_PROJ/lib-tool")")
+
+  run __tools_api__skip_installed lib-tool
+  assert_success
+  assert_line "activated lib-tool 1.0.0"
+  assert_line true
+}
+
+@test "dispatch_tool: a tool whose channel no plugin carries is refused by that name" {
+  reset_state
+  resolver=$(@set "$resolver" '.registry."odd"' "$(@obj '.channel' nowhere '.version' 1.0.0)")
+
+  run __tools_api__dispatch_tool "$(@wrap odd)" toolchain__channel__install install __tools_api__skip_installed
+  assert_failure
+  assert_output --partial "No channel registered as 'nowhere' for odd"
 }
 
 @test "tool_installed: a channel without a probe looks for the tool on PATH" {
@@ -982,7 +893,7 @@ stub_npm() {
   stub_go
 
   register_channel() { :; }
-  source "$SHELLOPS_DIR/plugins/channels/go-install.channel.sh"
+  source "$SHELLOPS_DIR/plugins/channels/go-install.channel.op.sh"
   __go_install__install sometool "$(@obj '.version' 1.0.0 '.pkg' example.com/sometool)"
 
   grep -qF "$BATS_TEST_TMPDIR/gopath/bin" "$PROJ/.ops/cache/env.sh"
@@ -996,7 +907,7 @@ stub_npm() {
   stub_go
 
   register_channel() { :; }
-  source "$SHELLOPS_DIR/plugins/channels/go-install.channel.sh"
+  source "$SHELLOPS_DIR/plugins/channels/go-install.channel.op.sh"
   __go_install__install sometool "$(@obj '.version' 1.0.0 '.pkg' example.com/sometool)"
 
   grep -qF "$BATS_TEST_TMPDIR/tools/go/bin" "$PROJ/.ops/cache/env.sh"

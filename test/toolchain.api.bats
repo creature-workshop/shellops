@@ -127,20 +127,14 @@ setup() {
   assert_equal "$(@join "$(@get "$output" '.registry."eza".needs')" ",")" cargo-binstall
 }
 
-@test "toolchain_row: the tool's entry and its channel's functions come back together" {
+@test "toolchain_row: the tool's entry comes back field by field" {
   registered="$(toolchain_with_lock "$RESOLVER" '{"npm":{"puppeteer-core":{"version":"25.9.0"}}}' /repo)"
-  registered="$(@set "$registered" '.channels."npm"' "$(@obj \
-    '.install_fn'   npm_install \
-    '.uninstall_fn' npm_uninstall \
-    '.probe_fn'     npm_installed
-  )")"
 
   run toolchain_row "$registered" puppeteer-core
   assert_equal "$(@get "$output" '.tool')" puppeteer-core
   assert_equal "$(@get "$output" '.channel')" npm
   assert_equal "$(@get "$output" '.version')" 25.9.0
-  assert_equal "$(@get "$output" '.probe_fn')" npm_installed
-  assert_equal "$(@get "$output" '.install_fn')" npm_install
+  assert_equal "$(@get "$output" '.origin_dir')" /repo
   assert_equal "$(@get "$output" '.entry.version')" 25.9.0
 }
 
@@ -148,7 +142,7 @@ setup() {
   run toolchain_row "$RESOLVER" no-such-tool
   assert_equal "$(@get "$output" '.tool')" no-such-tool
   assert_equal "$(@get "$output" '.channel')" null
-  assert_equal "$(@get "$output" '.probe_fn')" null
+  assert_equal "$(@get "$output" '.version')" null
 }
 
 @test "toolchain_channel_needs: only the tools whose channel names a dependency come back" {

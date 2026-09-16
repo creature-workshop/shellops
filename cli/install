@@ -6,7 +6,8 @@ import \
   "$SHELLOPS_DIR/lib/system_packages/api.sh" \
   "$SHELLOPS_DIR/lib/shell_rc/api.sh" \
   "$SHELLOPS_DIR/lib/toolchain/api.sh" \
-  "$SHELLOPS_DIR/lib/toolchain/tool.sh"
+  "$SHELLOPS_DIR/lib/toolchain/tool.sh" \
+  "$SHELLOPS_DIR/lib/toolchain/channel.sh"
 
 __tools_api__lockfile="$PROJ/ops.lock"
 
@@ -24,104 +25,6 @@ __tools_api__COL_VERSION=14
 __tools_api__FLAG_CHECK="$(@false)"
 __tools_api__FLAG_FORCE="$(@false)"
 __tools_api__FLAG_UNINSTALL="$(@false)"
-
-: <<'DOC'
-Registration function called by channel plugins during source.
-
-Flags:
-  --name NAME              Channel name (repeatable for aliases)
-  --installer FN           Function name for install
-  --uninstaller FN         Function name for uninstall
-  --probe FN               (optional) Function that prints true when a tool of
-                           this channel is installed, given the tool and its
-                           requirements; without one a tool is installed when
-                           a command of its name is on PATH
-  --activate FN            (optional) Function run for a tool found installed,
-                           given the tool and its requirements, in place of the
-                           installer; for a channel whose installed tools still
-                           need their environment recorded in the checkout
-  --dependency TOOL        (optional) Tool this channel requires
-  --dependency-default JSON (optional) Default registration for that tool
-DOC
-register_channel() {
-  __register_channel__names=""
-  __register_channel__install_fn=""
-  __register_channel__uninstall_fn=""
-  __register_channel__probe_fn=""
-  __register_channel__activate_fn=""
-  __register_channel__dependency=""
-  __register_channel__dependency_default=""
-
-  while [ "$#" -gt 0 ]; do
-    case "$1" in
-      --name)               __register_channel__names="${__register_channel__names:+$__register_channel__names }$2"; shift ;;
-      --installer)          __register_channel__install_fn="$2"; shift ;;
-      --uninstaller)        __register_channel__uninstall_fn="$2"; shift ;;
-      --probe)              __register_channel__probe_fn="$2"; shift ;;
-      --activate)           __register_channel__activate_fn="$2"; shift ;;
-      --dependency)         __register_channel__dependency="$2"; shift ;;
-      --dependency-default) __register_channel__dependency_default="$2"; shift ;;
-      *) error "register_channel: unknown flag '$1'"; return 1 ;;
-    esac
-    shift
-  done
-
-  if [ -z "$__register_channel__names" ]; then
-    error "register_channel: at least one --name is required"
-    return 1
-  fi
-
-  if [ -z "$__register_channel__install_fn" ]; then
-    error "register_channel: --installer is required for '${__register_channel__names%% *}'"
-    return 1
-  fi
-
-  if [ -z "$__register_channel__uninstall_fn" ]; then
-    error "register_channel: --uninstaller is required for '${__register_channel__names%% *}'"
-    return 1
-  fi
-
-  for __register_channel__name in $__register_channel__names; do
-    resolver="$(@set "$resolver" \
-      ".channels.\"$__register_channel__name\".install_fn" "$__register_channel__install_fn" \
-      ".channels.\"$__register_channel__name\".uninstall_fn" "$__register_channel__uninstall_fn"
-    )"
-  done
-
-  [ -z "$__register_channel__probe_fn" ] || __register_channel__record probe_fn "$__register_channel__probe_fn"
-  [ -z "$__register_channel__activate_fn" ] || __register_channel__record activate_fn "$__register_channel__activate_fn"
-
-  [ -z "$__register_channel__dependency" ] && return 0
-
-  for __register_channel__name in $__register_channel__names; do
-    resolver="$(@set "$resolver" \
-      ".channels.\"$__register_channel__name\".dependency" "$__register_channel__dependency"
-    )"
-  done
-
-  [ -z "$__register_channel__dependency_default" ] && return 0
-
-  for __register_channel__name in $__register_channel__names; do
-    resolver="$(@set "$resolver" \
-      ".channels.\"$__register_channel__name\".dependency_default" "$__register_channel__dependency_default"
-    )"
-  done
-}
-
-: <<'DOC'
-Records one optional channel function under every name the channel registers.
-
-args:
-  $1  The channel field (probe_fn, activate_fn)
-  $2  The function name
-DOC
-__register_channel__record() {
-  for __register_channel__record__name in $__register_channel__names; do
-    resolver="$(@set "$resolver" \
-      ".channels.\"$__register_channel__record__name\".$1" "$2"
-    )"
-  done
-}
 
 main() {
   __tools_api__bootstrap_jq "$@" || return 1
@@ -247,7 +150,7 @@ tools_uninstall() {
 
 __tools_api__install_tool() {
   __tools_api__dispatch_tool "$1" \
-    install_fn \
+    toolchain__channel__install \
     install \
     __tools_api__skip_installed \
   || return 1
@@ -289,13 +192,24 @@ __tools_api__run_postinstall() {
 
 __tools_api__uninstall_tool() {
   __tools_api__dispatch_tool "$1" \
-    uninstall_fn \
+    toolchain__channel__uninstall \
     uninstall \
     __tools_api__skip_not_installed
 }
 
+: <<'DOC'
+Runs one verb of a tool's channel over the tool, unless the skip predicate
+says the verb is a no-op for it. Fails, naming the channel, when the tool's
+lock entry names a channel no plugin is registered under.
+
+args:
+  $1  The tool, wrapped
+  $2  The channel function that runs the verb (toolchain__channel__install)
+  $3  The verb, for the log (install)
+  $4  The skip predicate: prints true when the verb is a no-op for the tool
+DOC
 __tools_api__dispatch_tool() {
-  __tools_api__dispatch_tool__fn_field="$2"
+  __tools_api__dispatch_tool__fn="$2"
   __tools_api__dispatch_tool__verb="$3"
   __tools_api__dispatch_tool__should_skip="$4"
 
@@ -316,13 +230,16 @@ __tools_api__dispatch_tool() {
   __tools_api__dispatch_tool__channel=$(@get "$__tools_api__dispatch_tool__requirements" '.channel')
   log "  ${__tools_api__dispatch_tool__Verb}ing $__tools_api__dispatch_tool__tool (channel: $__tools_api__dispatch_tool__channel)..."
 
-  __tools_api__dispatch_tool__fn_name=$(@get "$resolver" ".channels.\"$__tools_api__dispatch_tool__channel\".$__tools_api__dispatch_tool__fn_field" '')
-  if ! @defined "$__tools_api__dispatch_tool__fn_name"; then
-    error "No $__tools_api__dispatch_tool__verb function registered for channel '$__tools_api__dispatch_tool__channel'"
+  if ! @is_true "$(toolchain__channel__known "$__tools_api__dispatch_tool__channel")"; then
+    error "No channel registered as '$__tools_api__dispatch_tool__channel' for $__tools_api__dispatch_tool__tool"
     return 1
   fi
 
-  if ! "$__tools_api__dispatch_tool__fn_name" "$__tools_api__dispatch_tool__tool" "$__tools_api__dispatch_tool__requirements"; then
+  if ! "$__tools_api__dispatch_tool__fn" \
+    "$__tools_api__dispatch_tool__channel" \
+    "$__tools_api__dispatch_tool__tool" \
+    "$__tools_api__dispatch_tool__requirements"
+  then
     error "Failed to $__tools_api__dispatch_tool__verb $__tools_api__dispatch_tool__tool"
     return 1
   fi
@@ -331,9 +248,9 @@ __tools_api__dispatch_tool() {
 : <<'DOC'
 Prints true when installing the tool is a no-op to skip: it is installed
 already, and neither --force nor a tool@variant override asks for the
-installer to run regardless. A skipped tool of a channel registered with
---activate is handed to that function first, so a checkout that never ran
-the installer still records the tool's environment.
+installer to run regardless. A skipped tool of a channel answering @activate
+is handed to that role first, so a checkout that never ran the installer
+still records the tool's environment.
 DOC
 __tools_api__skip_installed() {
   if @is_true "$__tools_api__FLAG_FORCE"; then
@@ -357,20 +274,21 @@ __tools_api__skip_installed() {
 }
 
 : <<'DOC'
-Runs the channel's --activate function for the installed tool, handing it the
-tool and its entry. A channel that registered none runs nothing.
+Runs the channel's @activate for the installed tool, handing it the tool and
+its entry. A channel that leaves the role out runs nothing.
 DOC
 __tools_api__activate_installed() {
   __tools_api__activate_installed__row=$(toolchain_row "$resolver" "$1")
-  @let "$__tools_api__activate_installed__row" __tools_api__activate_installed__ tool entry activate_fn
+  @let "$__tools_api__activate_installed__row" __tools_api__activate_installed__ tool entry channel
 
-  if @defined "$__tools_api__activate_installed__activate_fn"; then
-    "$__tools_api__activate_installed__activate_fn" \
+  if @is_true "$(toolchain__channel__answers "$__tools_api__activate_installed__channel" activate)"; then
+    toolchain__channel__activate \
+      "$__tools_api__activate_installed__channel" \
       "$__tools_api__activate_installed__tool" \
       "$__tools_api__activate_installed__entry"
   fi
 
-  @unlet __tools_api__activate_installed__ tool entry activate_fn
+  @unlet __tools_api__activate_installed__ tool entry channel
 }
 
 : <<'DOC'
@@ -398,25 +316,26 @@ __tools_api__tool_installed() {
 
 : <<'DOC'
 Prints true when the tool of <row> is installed, as its channel judges it.
-A channel registered with --probe answers for its own tools -- system asks
-the host's package manager, npm reads the version under the tool's home --
-and a tool of any other channel is installed when a command of its name is
-on PATH.
+A channel answering @probe answers for its own tools -- system asks the
+host's package manager, npm reads the version under the tool's home -- and
+a tool of any other channel is installed when a command of its name is on
+PATH.
 
   __tools_api__row_installed "$(toolchain_row "$resolver" jq)"  ->  true
 DOC
 __tools_api__row_installed() {
-  @let "$1" __tools_api__row_installed__ tool entry probe_fn
+  @let "$1" __tools_api__row_installed__ tool entry channel
 
-  if @defined "$__tools_api__row_installed__probe_fn"; then
-    "$__tools_api__row_installed__probe_fn" \
+  if @is_true "$(toolchain__channel__answers "$__tools_api__row_installed__channel" probe)"; then
+    toolchain__channel__probe \
+      "$__tools_api__row_installed__channel" \
       "$__tools_api__row_installed__tool" \
       "$__tools_api__row_installed__entry"
   else
     @succeeds __tools_api__on_path "$__tools_api__row_installed__tool"
   fi
 
-  @unlet __tools_api__row_installed__ tool entry probe_fn
+  @unlet __tools_api__row_installed__ tool entry channel
 }
 
 : <<'DOC'
@@ -587,8 +506,9 @@ Lockfile (ops.lock):
   }
 
 Channels:
-  A channel is a *.channel.sh plugin under plugins/channels, taken from shellops
-  and then from the project. The "script" channel provisions a tool through its
+  A channel is a <name>.channel.op.sh plugin defining @channel.<name>, taken
+  from shellops' plugins/channels and then from the project's channels
+  directory (lib/toolchain/channel.sh). The "script" channel provisions a tool through its
   <tool>.tool.op.sh plugin under lib when shellops ships one, and otherwise runs
   its .installer.sh and .uninstaller.sh pair from plugins/tools, project scripts
   first.
@@ -601,15 +521,20 @@ Registered tools:
 EOF
 }
 
+: <<'DOC'
+Loads the project's channel plugins beside shellops' own, which loaded with
+the channel kind, and records on the resolver what every channel obliges
+its tools to.
+DOC
 __tools_api__load_channels() {
   __tools_api__load_channels__shellops_channels="$SHELLOPS_DIR/plugins/channels"
   __tools_api__load_channels__consumer_channels="$(dirname "$__tools_api__scripts_dir")/channels"
 
-  import_glob "$__tools_api__load_channels__shellops_channels" '*.channel.sh'
-
   if [ "$__tools_api__load_channels__consumer_channels" != "$__tools_api__load_channels__shellops_channels" ]; then
-    import_glob "$__tools_api__load_channels__consumer_channels" '*.channel.sh'
+    toolchain__channel__load_all "$__tools_api__load_channels__consumer_channels" || return 1
   fi
+
+  resolver=$(@set "$resolver" '.channels' "$(toolchain__channel__table)")
 }
 
 __tools_api__parse_manifest() {
