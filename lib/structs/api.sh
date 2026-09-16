@@ -1998,3 +1998,6 @@ DOC
 for __structs__verb in $__structs__PORTED_VERBS; do
   eval "@${__structs__verb}() { __structs_${__structs__BACKEND}__${__structs__verb} \"\$@\"; }"
 done
+
+# The enum family, its own file for its own machinery; part of this API.
+. "$__structs__DIR/enum.sh"
