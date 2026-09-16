@@ -3,14 +3,16 @@
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
 :<<'DOC'
-Would-be escapes: the failing tests a narrowed selection would have skipped.
+Would-be escapes: the failing tests a selection would have skipped, whether it
+narrowed the run to some tests or found nothing to run at all.
 
 A full-suite failure whose test the record's selection did not include is a
 mapping bug -- selection would have gone green while the suite went red. The
 comparison is per pipeline and per suite: the record says what each suite's
 run was allowed to select and how its runner spells a JUnit classname (its
 escape_key), the suite's junit reports say what actually failed, and both come
-from the same review's run.
+from the same review's run. A run that ran everything left nothing out and
+has no escapes to find.
 DOC
 
 __testing_escapes__DIR="$SHELLOPS_DIR/lib/testing"
@@ -127,18 +129,19 @@ __testing_escapes__absorb_suite() {
 }
 
 :<<'DOC'
-The suites of a narrowed record whose report directory (<reports>/<suite>)
-holds no junit report, as a struct array in row order. A suite the run
-narrowed and no report speaks for has no verdict: its failures are invisible
-to the join, which must not read that as "no escapes". A record that did not
-narrow needs no report, so the array is empty.
+The suites of a record whose report directory (<reports>/<suite>) holds no
+junit report, as a struct array in row order, for a run that narrowed or ran
+nothing. A suite selection left out and no report speaks for has no verdict:
+its failures are invisible to the join, which must not read that as "no
+escapes". A record that ran everything needs no report, so the array is
+empty.
 
   testing_escapes_missing_reports .ops/test-reports "$record"  ->  ["engine"]
 
   $1 reports directory   $2 record
 DOC
 testing_escapes_missing_reports() {
-  if [ "$(@get "$2" '.selection.mode' '')" != selected ]; then
+  if [ "$(@get "$2" '.selection.mode' '')" = full_suite ]; then
     @arr
     return 0
   fi

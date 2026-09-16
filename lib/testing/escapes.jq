@@ -1,15 +1,16 @@
-# escapes.jq -- the failing tests a narrowed selection would have skipped:
-# per suite row, the failed keys the row's run left out, deduplicated across
-# suites. A record that did not narrow has none: selection either ran
-# everything or chose nothing to leave out.
+# escapes.jq -- the failing tests a selection would have skipped: per suite
+# row, the failed keys the row's run left out, deduplicated across suites. A
+# record that ran everything has none, since nothing was left out. A record
+# that ran nothing left everything out, and its rows say so with selected 0,
+# so every failure its suites had is one.
 #
 # Input: the run's metrics record. $failed: per suite, the join keys the
 # pipeline's full-suite reports mark failed, read under that suite's
 # escape_key ({<suite>: [<key>, ...]}).
 
-# Whether selection narrowed the run at all.
-def narrowed:
-  .selection.mode == "selected";
+# Whether selection ran the whole suite, leaving nothing out.
+def widened:
+  .selection.mode == "full_suite";
 
 # The keys a row's selection ran, in the spelling its escape_key joins on: the
 # selected packages under package, the selected files otherwise. Null when the
@@ -34,6 +35,6 @@ def escapes:
   | flatten
   | unique;
 
-if narrowed then escapes
-else []
+if widened then []
+else escapes
 end

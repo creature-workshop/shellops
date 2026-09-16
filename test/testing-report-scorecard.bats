@@ -125,7 +125,7 @@ EOF
 
   run env SHELLOPS_DIR="$SHELLOPS_DIR" PROJ="$PROJ" "$SHELLOPS_DIR/actions/testing/report-scorecard" --clean-streak-goal 7
   assert_success
-  assert_output --partial "clean narrowed streak: 0 of 7, no escape recorded"
+  assert_output --partial "confidence: 0 of 7 narrowed & inert runs in a row without missed failures, no escape recorded"
 }
 
 @test "report-scorecard: an unknown option is refused with the usage" {

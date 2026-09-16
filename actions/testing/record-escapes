@@ -4,7 +4,8 @@ set -euo pipefail
 
 :<<'DOC'
 Surfaces the review's would-be escapes: failing full-suite tests the run's
-narrowed selection would have skipped. Each one is a mapping bug, so it lands
+selection would have skipped, whether it narrowed the run or found nothing
+to run. Each one is a mapping bug, so it lands
 in two places -- a managed comment on the review naming the tests, and a
 Linear ticket whose existence restarts the escape-free count the phase gates
 read. No escapes takes the comment down and files nothing. Either way the
@@ -17,7 +18,7 @@ job on an unchanged review does not file the same bug twice.
 A pipeline without a review or a token is a no-op skip: the job is
 allow_failure, and the run's own result already gated. A pipeline whose
 impacted run left no metrics record, or whose full suite left no junit
-report for a suite the run narrowed, carries no verdict at all: the managed
+report for a suite selection left out, carries no verdict at all: the managed
 comment says so and names the job to retry, and the action fails so the
 pipeline shows the gap rather than reading as clean.
 
@@ -344,7 +345,7 @@ standing instruction.
   $1 escapes (struct array)   $2 record   $3 review number
 DOC
 ticket_body() {
-  printf '%s\n\n' "The full suite failed on tests review !$3's narrowed selection would not have run:"
+  printf '%s\n\n' "The full suite failed on tests review !$3's selection would not have run:"
   @foreach comment_body_line "$1"
   printf '\n%s\n\n' "Selection context: areas $(@join "$(@get "$2" '.selection.areas')" ", "), reason \`$(@get "$2" '.selection.reason')\`, pipeline $(@get "$2" '.run.pipeline'), commit $(@get "$2" '.run.commit')."
   printf '%s\n' "The failing test depends on the change through a path the testmap does not record. Fix the mapping; the escape-free count the phase gates read restarts at this ticket."

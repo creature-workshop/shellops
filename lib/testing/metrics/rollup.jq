@@ -18,6 +18,11 @@ def narrowed:
 def full:
   map(select(.selection.mode == "full_suite"));
 
+# The runs selection left something out of: narrowed to some tests, or inert
+# with nothing to run. A full-suite run left nothing out and claims nothing.
+def selective:
+  map(select(.selection.mode != "full_suite"));
+
 def counted(f):
   map(f) | map(select(. != null));
 
@@ -104,11 +109,11 @@ def since_last_escape:
     else .[$last + 1:]
     end;
 
-# The phase gate's count: the narrowed runs judged clean since the last
-# escape. A widened run is not evidence either way, so it neither counts nor
-# breaks the streak; only an escape restarts it.
+# The phase gate's count: the narrowed and inert runs judged clean since the
+# last escape. A widened run is not evidence either way, so it neither counts
+# nor breaks the streak; only an escape restarts it.
 def clean_streak:
-  since_last_escape | narrowed | map(select(clean)) | length;
+  since_last_escape | selective | map(select(clean)) | length;
 
 def last_escape_at:
   map(select(escaped)) | last | .run.started_at;
@@ -120,7 +125,7 @@ def escapes:
   map(.escapes // [] | length) | add // 0;
 
 def unverdicted_runs:
-  narrowed | map(select(judged | not)) | length;
+  selective | map(select(judged | not)) | length;
 
 def seconds_saved:
   baseline_seconds as $baseline

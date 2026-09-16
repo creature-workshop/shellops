@@ -521,7 +521,8 @@ __testing_dispatch__plan_scoped() {
   if [ "$(@len "$(@keys "$__testing_dispatch__scoped__selected")")" -eq 0 ]; then
     __testing_dispatch__decide none no_impacted_tests "$4" \
       "no impacted tests for areas $3; nothing to run." \
-      none
+      none \
+      "$2"
     return 0
   fi
   __testing_dispatch__decide selected impacted_areas "$4" \
@@ -543,7 +544,7 @@ __testing_dispatch__execute() {
   @let "$1" __testing_dispatch__execute__ run suites selected
 
   case "$__testing_dispatch__execute__run" in
-    none|'') __testing_dispatch__observe_none ;;
+    none|'') __testing_dispatch__observe_none "$__testing_dispatch__execute__suites" ;;
     all_frameworks) __testing_dispatch__observe_all_frameworks ;;
     full_suites) __testing_dispatch__observe_full_suites "$__testing_dispatch__execute__suites" ;;
     selected) __testing_dispatch__observe_selected \
@@ -557,10 +558,15 @@ __testing_dispatch__execute() {
 }
 
 :<<'DOC'
-No suites ran; prints an empty rows array.
+No suite runs, and every configured suite still gets the row of a suite that
+ran nothing (selected 0, its escape key), so the escape check judges the run
+like a narrowed one: a full-suite failure is a failure selection missed. A
+plan naming no suites prints an empty rows array.
+
+  $1 suites
 DOC
 __testing_dispatch__observe_none() {
-  @arr
+  __testing_dispatch__observe_selected "$(@obj)" "${1:-$(@obj)}"
 }
 
 :<<'DOC'

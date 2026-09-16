@@ -138,7 +138,7 @@ summary() {
   assert_output --partial "- most common selection reason: no_labels (2 runs)"
 }
 
-@test "summary: reports the clean narrowed streak since the last escape, and the runs without a verdict" {
+@test "summary: the confidence line reports the clean streak since the last escape, and the runs without a verdict" {
   make_mapped_proj
   stage_record a-open selected impacted_areas 4 40 30
   stage_record b-escaped selected impacted_areas 4 40 30
@@ -148,8 +148,8 @@ summary() {
 
   run summary
   assert_success
-  assert_output --partial "- clean narrowed streak: 1 of 20 since the escape at 2026-08-16T12:00:00Z"
-  assert_output --partial "- narrowed runs without a verdict: 1"
+  assert_output --partial "- confidence: 1 of 20 narrowed & inert runs in a row without missed failures since the escape at 2026-08-16T12:00:00Z"
+  assert_output --partial "- narrowed & inert runs without a verdict: 1"
 }
 
 @test "summary: with no records the rollout section says nothing was recorded" {
@@ -235,7 +235,7 @@ make_stray_proj() {
 
   run "$SHELLOPS_DIR/cli/test" scorecard --markdown --clean-streak-goal 5
   assert_success
-  assert_output --partial "- clean narrowed streak: 0 of 5, no escape recorded"
+  assert_output --partial "- confidence: 0 of 5 narrowed & inert runs in a row without missed failures, no escape recorded"
 
   run "$SHELLOPS_DIR/cli/test" scorecard --clean-streak-goal five
   assert_failure

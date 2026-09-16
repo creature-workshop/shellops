@@ -211,7 +211,16 @@ XML
   assert_output '[]'
 }
 
-@test "missing_reports: a run that did not narrow needs no report" {
+@test "missing_reports: a run that ran nothing names each suite without a report, like a narrowed one" {
+  write_report "$REPORTS/unit/report.xml"
+  local record='{"selection":{"mode":"none"},"suites":[{"suite":"unit","selected":0},{"suite":"engine","selected":0}]}'
+
+  run testing_escapes_missing_reports "$REPORTS" "$record"
+  assert_success
+  assert_output '["engine"]'
+}
+
+@test "missing_reports: a run that ran everything needs no report" {
   local record='{"selection":{"mode":"full_suite"},"suites":[{"suite":"unit"}]}'
 
   run testing_escapes_missing_reports "$REPORTS" "$record"
@@ -298,7 +307,15 @@ XML
   assert_output '[]'
 }
 
-@test "escapes: a run that selected nothing has none" {
+@test "escapes: a run that ran nothing escapes every failure its suites had" {
+  local record='{"selection":{"mode":"none"},"suites":[{"suite":"unit","selected":0,"escape_key":"file-path","tests":[]},{"suite":"engine","selected":0,"escape_key":"package","tests":[]}]}'
+
+  run testing_escapes "$record" '{"unit":["test/a.bats"],"engine":["cli"]}'
+  assert_success
+  assert_output '["cli","test/a.bats"]'
+}
+
+@test "escapes: a run that ran nothing and recorded no suite rows has nothing to judge" {
   local record='{"selection":{"mode":"none"},"suites":[]}'
 
   run testing_escapes "$record" '{"unit":["test/a.bats"]}'

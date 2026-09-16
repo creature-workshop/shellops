@@ -120,7 +120,7 @@ scorecard_field() {
   assert_output --partial "rollout: no runs recorded yet"
 }
 
-@test "scorecard render: the clean narrowed streak is reported against the gate" {
+@test "scorecard render: the confidence line reports the clean streak against the gate, and the runs without a verdict" {
   make_mapped_proj
   stage_record a-judged selected impacted_areas 4 40 30
   testing_metrics_fixture_verdict "$TESTING_METRICS_DIR" a-judged "$(@arr)"
@@ -128,8 +128,8 @@ scorecard_field() {
 
   run testing_scorecard_render "$(testing_scorecard)"
   assert_success
-  assert_output --partial "clean narrowed streak: 1 of 20, no escape recorded"
-  assert_output --partial "narrowed runs without a verdict: 1"
+  assert_output --partial "confidence: 1 of 20 narrowed & inert runs in a row without missed failures, no escape recorded"
+  assert_output --partial "narrowed & inert runs without a verdict: 1"
 }
 
 @test "scorecard: the rollout block carries the clean streak goal it is read against, the phase-1 gate by default" {
@@ -152,5 +152,5 @@ scorecard_field() {
 
   run testing_scorecard_render "$(testing_scorecard "$(@obj '.clean_streak_goal' 5)")"
   assert_success
-  assert_output --partial "clean narrowed streak: 1 of 5, no escape recorded"
+  assert_output --partial "confidence: 1 of 5 narrowed & inert runs in a row without missed failures, no escape recorded"
 }
