@@ -167,3 +167,47 @@ args_call_with_lines() {
 
   "$__args_call_with_lines__fn" "$@"
 }
+
+: <<'DOC'
+Prints <flags> with <flag> and <value> appended when <value> is set, and
+<flags> unchanged when it is not: how a parser turns an option it collected
+into the argument list of the command it calls through @apply.
+
+  args_flag_with_value "$(@arr)" --registry crates-io  ->  ["--registry","crates-io"]
+  args_flag_with_value "$(@arr)" --registry ''         ->  []
+
+args:
+  $1  The flags so far, a struct array
+  $2  The flag
+  $3  Its value, or empty
+DOC
+args_flag_with_value() {
+  if ! @defined "$3"; then
+    printf '%s\n' "$1"
+    return
+  fi
+
+  __args_flag_with_value__flags="$(@push "$1" "$2")"
+  @push "$__args_flag_with_value__flags" "$3"
+}
+
+: <<'DOC'
+Prints <flags> with <flag> appended when <setting> is set, and <flags>
+unchanged when it is not: the boolean counterpart of args_flag_with_value.
+
+  args_flag_when_set "$(@arr)" --dry-run true  ->  ["--dry-run"]
+  args_flag_when_set "$(@arr)" --dry-run ''    ->  []
+
+args:
+  $1  The flags so far, a struct array
+  $2  The flag
+  $3  The setting that asks for it, or empty
+DOC
+args_flag_when_set() {
+  if ! @defined "$3"; then
+    printf '%s\n' "$1"
+    return
+  fi
+
+  @push "$1" "$2"
+}

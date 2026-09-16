@@ -29,6 +29,6 @@ DOC
   }
 
   @run() {
-    structs_lint_no_argv_accumulation "$@"
+    __structs_lint__no_argv_accumulation "$@"
   }
 }

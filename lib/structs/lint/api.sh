@@ -258,16 +258,16 @@ structs_lint_no_empty_literals() {
   `# structs-lint: allow` comment on, or within three lines above, the offending
   line (and explaining why, per house style).
 
-  Usage: structs_lint_no_argv_accumulation <opts> <files...>
+  Usage: __structs_lint__no_argv_accumulation <opts> <files...>
 
   Returns 0 if no hand-grown argument list is found, 1 otherwise (offenders
   printed to stderr).
 DOC
-structs_lint_no_argv_accumulation() {
-  __structs_lint_no_argv_accumulation__scanner="$(__structs_lint__scanner_for "$1")"
+__structs_lint__no_argv_accumulation() {
+  ____structs_lint__no_argv_accumulation__scanner="$(__structs_lint__scanner_for "$1")"
   shift
 
-  __structs_lint__audit "$__structs_lint_no_argv_accumulation__scanner" argv_accumulation.awk "$@"
+  __structs_lint__audit "$____structs_lint__no_argv_accumulation__scanner" argv_accumulation.awk "$@"
 }
 
 : <<'DOC'

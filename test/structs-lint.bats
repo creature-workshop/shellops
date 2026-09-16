@@ -702,7 +702,7 @@ publish() {
 FIX
 )"
 
-  run structs_lint_no_argv_accumulation "$(@obj)" "$__f"
+  run __structs_lint__no_argv_accumulation "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "set -- \"\$@\" --registry \"\$ARG_REGISTRY\""
   refute_output --regexp "set --\$"
@@ -719,7 +719,7 @@ run() {
 FIX
 )"
 
-  run structs_lint_no_argv_accumulation "$(@obj)" "$__f"
+  run __structs_lint__no_argv_accumulation "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -736,7 +736,7 @@ run() {
 FIX
 )"
 
-  run structs_lint_no_argv_accumulation "$(@obj)" "$__f"
+  run __structs_lint__no_argv_accumulation "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -751,7 +751,7 @@ call_with_lines() {
 FIX
 )"
 
-  run structs_lint_no_argv_accumulation "$(@obj)" "$__f"
+  run __structs_lint__no_argv_accumulation "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -765,7 +765,7 @@ FIX
 FIX
 )"
 
-  run structs_lint_no_argv_accumulation "$(@obj)" "$__f"
+  run __structs_lint__no_argv_accumulation "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
