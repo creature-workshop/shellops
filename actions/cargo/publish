@@ -4,7 +4,7 @@ set -euo pipefail
 import "$SHELLOPS_DIR/lib/cargo/api.sh"
 import "$SHELLOPS_DIR/lib/manifest/api.sh"
 
-USAGE="$(cat <<EOT
+USAGE="$(cat <<ENTRYPOINT
 Publishes the crate or every member of the workspace at --cargo-path.
 
 With --confidence-gate, every version goes to the internal registry, and
@@ -22,7 +22,7 @@ Options:
   --confidence-gate <ch>      Always internal; also crates.io if version >= gate
   --internal-registry <name>  Forgejo registry name (default: internal)
   -h, --help                  Show this help text.
-EOT
+ENTRYPOINT
 )"
 
 ARG_REGISTRY=""
