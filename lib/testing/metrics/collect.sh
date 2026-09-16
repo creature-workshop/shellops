@@ -16,6 +16,11 @@ it. Each review merged into a branch left one on its latest pipeline: the
 job that ran the impacted selection wrote it, and the escape check put its
 verdict on it and kept that copy. This reads the archives back, the judged
 copy first, and puts the records beside whatever the directory already holds.
+
+A review whose record the directory already holds is not read again: a
+review merges only once its pipeline has finished, so the archive its record
+came from never changes. A directory carried from one pipeline to the next
+therefore costs each pipeline only the reviews merged since.
 DOC
 
 :<<'DOC'
@@ -29,9 +34,10 @@ __testing_metrics_collect__RUN_JOB="testing/impacted"
 
 :<<'DOC'
 Copies into the metrics directory the records the reviews merged into <branch>
-at or after <since> left in their impacted jobs' archives, and prints the
-tally as {reviews, records, skipped}: how many merged reviews it looked at,
-how many records it collected, and how many reviews it read no record from.
+at or after <since> left in their pipelines' archives, and prints the tally
+as {reviews, records, held, skipped}: how many merged reviews it looked at,
+how many records it collected, how many reviews the directory already held a
+record of, and how many reviews it read no record from.
 
 A review it reads no record from -- a pipeline the forge no longer answers
 for, an impacted job that kept no archive, an archive with no record in it --
@@ -40,7 +46,7 @@ in a warning, counted as skipped, and left out. The list of merged reviews
 failing to load is a failure.
 
   testing_metrics_collect "$options" "2026-08-15T00:00:00Z" main
-  ->  {"reviews": 41, "records": 39, "skipped": 2}
+  ->  {"reviews": 41, "records": 5, "held": 34, "skipped": 2}
 
 args:
   $1  Forge options (.token; owner/repo optional)
@@ -50,22 +56,59 @@ DOC
 testing_metrics_collect() {
   __testing_metrics_collect__reviews="$(forge_merged_reviews_since "$2" "$3")" || return 1
   mkdir -p "$(testing_metrics_dir)"
+  __testing_metrics_collect__held="$(__testing_metrics_collect__held_reviews)" || return 1
 
   @reduce __testing_metrics_collect__absorb_review \
     "$__testing_metrics_collect__reviews" \
-    "$(@obj '.reviews' 0 '.records' 0 '.skipped' 0)" \
-    "$1"
+    "$(@obj '.reviews' 0 '.records' 0 '.held' 0 '.skipped' 0)" \
+    "$1" \
+    "$__testing_metrics_collect__held"
 }
 
 :<<'DOC'
-@reduce callback: adds one merged review's records to the tally, or counts the
-review as skipped when none can be read from it.
+The reviews the metrics directory already holds a record of, as a struct
+array of review numbers; a record written outside a review names none and
+holds nothing.
+
+  __testing_metrics_collect__held_reviews  ->  ["388", "390", "392"]
+DOC
+__testing_metrics_collect__held_reviews() {
+  __testing_metrics_collect__held_reviews__records="$(testing_metrics_records)" || return 1
+  @reduce __testing_metrics_collect__note_review \
+    "$__testing_metrics_collect__held_reviews__records" \
+    "$(@arr)"
+}
+
+:<<'DOC'
+@reduce callback: appends the review a record belongs to, when it names one.
+
+  $1 reviews   $2 record
+DOC
+__testing_metrics_collect__note_review() {
+  __testing_metrics_collect__note_review__review="$(@get "$2" '.run.review' '')"
+  if ! @defined "$__testing_metrics_collect__note_review__review"; then
+    printf '%s\n' "$1"
+    return 0
+  fi
+  @push "$1" "$(@wrap "$__testing_metrics_collect__note_review__review")"
+}
+
+:<<'DOC'
+@reduce callback: adds one merged review's records to the tally, counts the
+review as held when the directory already has its record, or as skipped when
+none can be read from it.
 
   $1 tally   $2 review ({iid, merged_at, labels})   $3 forge options
+  $4 the reviews already held (struct array of review numbers)
 DOC
 __testing_metrics_collect__absorb_review() {
   __testing_metrics_collect__absorb_review__iid="$(@get "$2" '.iid')"
   __testing_metrics_collect__absorb_review__tally="$(__testing_metrics_collect__add "$1" '.reviews' 1)"
+  if @is_true "$(@any __testing_metrics_collect__is_review "$4" "$__testing_metrics_collect__absorb_review__iid")"; then
+    __testing_metrics_collect__add "$__testing_metrics_collect__absorb_review__tally" '.held' 1
+    return 0
+  fi
+
   __testing_metrics_collect__absorb_review__options="$(@set \
     "$3" \
     '.review_number' \
@@ -84,6 +127,15 @@ __testing_metrics_collect__absorb_review() {
     "$__testing_metrics_collect__absorb_review__tally" \
     '.records' \
     "$__testing_metrics_collect__absorb_review__copied"
+}
+
+:<<'DOC'
+@any callback: whether a held review number is the review's.
+
+  $1 review number (wrapped)   $2 the review's number
+DOC
+__testing_metrics_collect__is_review() {
+  [ "$(@unwrap "$1")" = "$2" ]
 }
 
 :<<'DOC'

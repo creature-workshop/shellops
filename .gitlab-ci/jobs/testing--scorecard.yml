@@ -18,6 +18,11 @@
 # reach is not a mapping gap: the action exits 2 then, the report is still
 # scored, and the job ends on that 2.
 #
+# The metrics directory is cached per target branch, and the collector reads
+# no review it already holds, so a pipeline fetches only the reviews merged
+# since the last one on its branch ran. A cold cache is the whole window, a
+# few minutes on the forge, not a failure.
+#
 # An advisory finding (a directory under a grouping area that no child area
 # declares) exits 2 as well: the mapping is complete and the files still run, so
 # the job passes, but with a warning rather than a silent green.
@@ -30,9 +35,20 @@
   extends:
     - .shellops
     - .rules--mr
-  # Pull-only: the job installs nothing the archive does not already carry.
   cache:
-    policy: pull
+    # Pull-only: the job installs nothing the archive does not already carry.
+    - key:
+        files: [ops.lock]
+        prefix: ops-tools
+      paths:
+        - .ops/cache/
+      policy: pull
+    # The records collected so far for this target branch, pushed back with
+    # the reviews merged since.
+    - key: testing-metrics-$CI_MERGE_REQUEST_TARGET_BRANCH_NAME
+      paths:
+        - .ops/testing-metrics/
+      policy: pull-push
   stage: validation
   needs: []
   allow_failure:

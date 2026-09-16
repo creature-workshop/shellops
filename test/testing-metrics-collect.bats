@@ -96,7 +96,7 @@ tally() {
 
   run --separate-stderr collect
   assert_success
-  assert_equal "$(tally)" '{"reviews":2,"records":2,"skipped":0}'
+  assert_equal "$(tally)" '{"reviews":2,"records":2,"held":0,"skipped":0}'
   assert collected 201
   assert collected 202
   assert_equal "$(testing_metrics_records | jq 'length')" 2
@@ -110,7 +110,7 @@ tally() {
 
   run --separate-stderr collect
   assert_success
-  assert_equal "$(tally)" '{"reviews":1,"records":1,"skipped":0}'
+  assert_equal "$(tally)" '{"reviews":1,"records":1,"held":0,"skipped":0}'
   assert_equal "$(testing_metrics_records | jq 'length')" 2
 }
 
@@ -122,7 +122,7 @@ tally() {
 
   run --separate-stderr collect
   assert_success
-  assert_equal "$(tally)" '{"reviews":2,"records":1,"skipped":1}'
+  assert_equal "$(tally)" '{"reviews":2,"records":1,"held":0,"skipped":1}'
   assert_equal "$(grep -c 'skipping review 14: its pipeline cannot be read' <<< "$stderr")" 1
 }
 
@@ -135,7 +135,7 @@ tally() {
 
   run --separate-stderr collect
   assert_success
-  assert_equal "$(tally)" '{"reviews":1,"records":1,"skipped":0}'
+  assert_equal "$(tally)" '{"reviews":1,"records":1,"held":0,"skipped":0}'
   assert collected 301
   refute collected 201
   assert_equal "$(testing_metrics_records | jq -c 'map(.escapes)')" '[[]]'
@@ -148,7 +148,7 @@ tally() {
 
   run --separate-stderr collect
   assert_success
-  assert_equal "$(tally)" '{"reviews":1,"records":1,"skipped":0}'
+  assert_equal "$(tally)" '{"reviews":1,"records":1,"held":0,"skipped":0}'
   assert collected 201
   assert_equal "$(testing_metrics_records | jq -c 'map(has("escapes"))')" '[false]'
 }
@@ -160,7 +160,7 @@ tally() {
 
   run --separate-stderr collect
   assert_success
-  assert_equal "$(tally)" '{"reviews":1,"records":0,"skipped":1}'
+  assert_equal "$(tally)" '{"reviews":1,"records":0,"held":0,"skipped":1}'
   assert_equal "$(grep -c 'skipping review 12: no testing/escapes or testing/impacted job' <<< "$stderr")" 1
 }
 
@@ -170,7 +170,7 @@ tally() {
 
   run --separate-stderr collect
   assert_success
-  assert_equal "$(tally)" '{"reviews":1,"records":0,"skipped":1}'
+  assert_equal "$(tally)" '{"reviews":1,"records":0,"held":0,"skipped":1}'
   assert_equal "$(grep -c 'skipping review 12: the archive of job 201 cannot be read' <<< "$stderr")" 1
 }
 
@@ -181,14 +181,51 @@ tally() {
 
   run --separate-stderr collect
   assert_success
-  assert_equal "$(tally)" '{"reviews":1,"records":0,"skipped":1}'
+  assert_equal "$(tally)" '{"reviews":1,"records":0,"held":0,"skipped":1}'
   assert_equal "$(grep -c 'skipping review 12: the archive of job 201 holds no record' <<< "$stderr")" 1
+}
+
+# A record of review $1 already in the metrics directory, as an earlier
+# pipeline's collection left it.
+hold_review() {
+  testing_metrics_fixture_staged_record "$TESTING_METRICS_DIR" "held-$1" selected impacted_areas 3 10 40
+  jq --arg review "$1" '.run.review = $review' "$TESTING_METRICS_DIR/20260816T120000Z-held-$1.json" > "$TEST_TMP/held.json"
+  mv "$TEST_TMP/held.json" "$TESTING_METRICS_DIR/20260816T120000Z-held-$1.json"
+}
+
+@test "testing_metrics_collect: a review whose record the directory already holds is counted as held and not read again" {
+  hold_review 12
+  merge_review 12
+  stage_pipeline 12 201
+  stage_archive 201
+  merge_review 13
+  stage_pipeline 13 202
+  stage_archive 202
+
+  run --separate-stderr collect
+  assert_success
+  assert_equal "$(tally)" '{"reviews":2,"records":1,"held":1,"skipped":0}'
+  refute collected 201
+  assert collected 202
+  assert_equal "$(testing_metrics_records | jq 'length')" 2
+}
+
+@test "testing_metrics_collect: a held record naming no review holds nothing" {
+  testing_metrics_fixture_staged_record "$TESTING_METRICS_DIR" own selected impacted_areas 1 10 20
+  merge_review 12
+  stage_pipeline 12 201
+  stage_archive 201
+
+  run --separate-stderr collect
+  assert_success
+  assert_equal "$(tally)" '{"reviews":1,"records":1,"held":0,"skipped":0}'
+  assert collected 201
 }
 
 @test "testing_metrics_collect: no merged reviews is an empty tally" {
   run --separate-stderr collect
   assert_success
-  assert_equal "$(tally)" '{"reviews":0,"records":0,"skipped":0}'
+  assert_equal "$(tally)" '{"reviews":0,"records":0,"held":0,"skipped":0}'
 }
 
 @test "testing_metrics_collect: the merged-review list failing to load is a failure" {

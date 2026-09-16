@@ -40,7 +40,7 @@ unset FORGE_ADMIN_TOKEN
 source "$SHELLOPS_DIR/actions/testing/collect-records" > /dev/null 2>&1
 testing_metrics_collect() {
   printf 'COLLECT token=%s since=%s branch=%s\n' "$(@get "$1" '.token')" "$2" "$3" >&2
-  @obj '.reviews' 3 '.records' 2 '.skipped' 1
+  @obj '.reviews' 3 '.records' 1 '.held' 1 '.skipped' 1
 }
 forge_default_branch() { printf 'main\n'; }
 time_utc_timestamp_days_ago() { printf '%s days ago\n' "$1"; }
@@ -54,7 +54,7 @@ EOF
   run_main_with_stubbed_collection
   assert_success
   assert_output --partial "COLLECT token=tok since=30 days ago branch=main"
-  assert_output --partial "Collected 2 record(s) from 3 review(s) merged into 'main' since 30 days ago; 1 skipped."
+  assert_output --partial "Collected 1 record(s) from 3 review(s) merged into 'main' since 30 days ago; 1 already held, 1 skipped."
 }
 
 @test "collect-records: --since and --branch choose the window and the branch" {
