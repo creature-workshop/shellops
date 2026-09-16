@@ -1,7 +1,7 @@
 #!/bin/sh
 
 :<<'DOC'
-The other bodies and variables GitLab calls send: the release link type, the merged-since and branch variables, and a review's update body.
+The other bodies and variables GitLab calls send: the release link type, the merged-since and branch variables, a review's update body.
 DOC
 
 :<<'DOC'

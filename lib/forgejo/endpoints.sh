@@ -20,6 +20,7 @@ __forgejo_api__COMMENT_PAGE_LIMIT=50
 __forgejo_api__ORG_REPOS_ENDPOINT="/api/v1/orgs/:org:/repos"
 __forgejo_api__RAW_FILE_ENDPOINT="/api/v1/repos/:owner:/:repo:/raw/:filepath:"
 __forgejo_api__GIT_COMMIT_ENDPOINT="/api/v1/repos/:owner:/:repo:/git/commits/:sha:"
+__forgejo_api__COMMIT_STATUSES_ENDPOINT="/api/v1/repos/:owner:/:repo:/statuses/:sha:"
 # Forgejo Actions record no commit status, so a commit's runs are read from the
 # runs list filtered to it. The page is sized past the largest workflow set a
 # repository here runs on one push.

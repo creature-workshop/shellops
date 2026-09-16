@@ -73,6 +73,44 @@ DOC
   }
 
   :<<'DOC'
+Implements <forge>_create_commit_status (lib/forge/base.sh). GitHub calls a
+failed run "failure" and names a status under "context". Its states are
+error, failure, pending and success, so a commit it ran nothing on is
+recorded as "error", the state for a run it could not evaluate. The answer
+is the status GitHub recorded.
+
+Usage: github_create_commit_status "$commit_status_options"
+
+  Required: sha, state, token
+  Optional: name, url, description
+DOC
+  @create_commit_status() {
+    __github_create_commit_status__token="$(__github_api__validate_token "$1")" || return 1
+    __github_create_commit_status__http_opts="$(__github_api__http_opts "$__github_create_commit_status__token")"
+
+    if ! @defined "$(@get "$1" '.sha' '')"; then
+      error "Cannot record a commit status. Missing sha."
+      return 1
+    fi
+
+    __github_create_commit_status__endpoint="$(__github_api__render_endpoint "$__github_api__COMMIT_STATUSES_ENDPOINT" "$1")"
+    __github_create_commit_status__words="$(@obj \
+      ".$forge__OUTCOME_FAILURE" 'failure' \
+      ".$forge__OUTCOME_NONE"    'error'
+    )"
+    __github_create_commit_status__body="$(__forge_base__commit_status_body \
+      "$1" \
+      "$__github_create_commit_status__words" \
+      '.context'
+    )" || return 1
+
+    http_post \
+      "$__github_create_commit_status__endpoint" \
+      "$__github_create_commit_status__body" \
+      "$__github_create_commit_status__http_opts"
+  }
+
+  :<<'DOC'
 Fetches a pull request as GitHub describes it.
 
 Usage: github_get_review '{"review_number":7, "token":"xxx"}'

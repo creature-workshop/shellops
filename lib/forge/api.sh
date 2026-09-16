@@ -274,6 +274,7 @@ forge_edit_label()          { __forge_api__dispatch edit_label "$@"; }
 forge_list_org_repos()      { __forge_api__dispatch list_org_repos "$@"; }
 forge_get_raw_file()        { __forge_api__dispatch get_raw_file "$@"; }
 forge_run_status()          { __forge_api__dispatch run_status "$@"; }
+forge_create_commit_status() { __forge_api__dispatch create_commit_status "$@"; }
 
 forge_merged_reviews_since() { __forge_api__dispatch merged_reviews_since "$@"; }
 forge_default_branch()       { __forge_api__dispatch default_branch "$@"; }
@@ -491,8 +492,8 @@ __forge_api__request_review_from() {
 
 :<<'DOC'
 Waits until the forge the options name has finished running the commit .sha,
-and prints the outcome as {state, url}: "success", "failure" or "none" when
-the forge ran nothing on it. A forge that does not hold the commit yet has
+and prints the outcome as {state, url}: .state is a forge__OUTCOME word,
+"none" when the forge ran nothing on it. A forge that does not hold the commit yet has
 not finished running it, so a mirror's delay is inside the wait like a
 queued run is. The wait is bounded by .timeout; running out fails the call
 and says how far the forge had got.
@@ -551,8 +552,8 @@ __forge_api__how_far() {
   fi
 
   case "$__forge_api__how_far__state" in
-    none) printf 'it shows no run\n' ;;
-    *)    printf 'its run has not finished\n' ;;
+    "$forge__OUTCOME_NONE") printf 'it shows no run\n' ;;
+    *)                      printf 'its run has not finished\n' ;;
   esac
   @unlet __forge_api__how_far__ carried state
 }
@@ -567,8 +568,8 @@ Usage: __forge_api__run_settled "$state" "$looks_since_carried" "$grace_looks"
 DOC
 __forge_api__run_settled() {
   case "$1" in
-    success|failure) @true ;;
-    none)            @succeeds [ "$2" -ge "$3" ] ;;
-    *)               @false ;;
+    "$forge__OUTCOME_SUCCESS"|"$forge__OUTCOME_FAILURE") @true ;;
+    "$forge__OUTCOME_NONE")                             @succeeds [ "$2" -ge "$3" ] ;;
+    *)                                                  @false ;;
   esac
 }

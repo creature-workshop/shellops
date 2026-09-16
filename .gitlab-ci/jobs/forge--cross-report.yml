@@ -1,0 +1,23 @@
+# Records Forgejo's run of the merged commit as a status on GitLab. It allows
+# failure: a red run there does not stop the dev tag (ADR 000024).
+#
+# It reports on the merge commit, since the version record pushed after it
+# carries [skip ci] and no forge runs it.
+
+"shellops/forge/cross-report":
+  extends:
+    - .shellops
+    - .rules--main-build
+  stage: cleanup
+  needs: []
+  # A cancelled run leaves the commit with no answer from Forgejo.
+  interruptible: false
+  allow_failure: true
+  script:
+    - |
+      ./action forge report-run \
+        --forge forgejo \
+        --workflow site \
+        --sha "$CI_COMMIT_SHA" \
+        --ticket-team OPS \
+        --ticket-label ktlo
