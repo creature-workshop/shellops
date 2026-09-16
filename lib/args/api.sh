@@ -171,7 +171,8 @@ args_call_with_lines() {
 : <<'DOC'
 Prints <flags> with <flag> and <value> appended when <value> is set, and
 <flags> unchanged when it is not: how a parser turns an option it collected
-into the argument list of the command it calls through @apply.
+into the argument list of the command it calls through @apply. Both go in as
+the strings they are, so a value spelled like a number or a boolean stays one.
 
   args_flag_with_value "$(@arr)" --registry crates-io  ->  ["--registry","crates-io"]
   args_flag_with_value "$(@arr)" --registry ''         ->  []
@@ -187,8 +188,8 @@ args_flag_with_value() {
     return
   fi
 
-  __args_flag_with_value__flags="$(@push "$1" "$2")"
-  @push "$__args_flag_with_value__flags" "$3"
+  __args_flag_with_value__flags="$(@push "$1" "$(@wrap "$2")")"
+  @push "$__args_flag_with_value__flags" "$(@wrap "$3")"
 }
 
 : <<'DOC'
@@ -209,5 +210,5 @@ args_flag_when_set() {
     return
   fi
 
-  @push "$1" "$2"
+  @push "$1" "$(@wrap "$2")"
 }
