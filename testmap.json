@@ -582,7 +582,8 @@
               "test/structs-lint-string-tests.bats",
       "test/structs-enums.bats",
       "test/structs-lint-enums.bats",
-      "test/structs-types.bats"
+      "test/structs-types.bats",
+      "test/structs-lint-spelling-tests.bats"
             ]
           }
         },

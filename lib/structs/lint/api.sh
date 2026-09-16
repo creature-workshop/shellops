@@ -19,6 +19,9 @@ scanners, the exemptions, and the allow-marker escape hatch:
     literal or a constant assigned by hand, where `@enum` binds the set
   * the positional parameters grown by hand with `set -- "$@" ...`, where
     `@apply` runs a command over a struct array
+  * a value held to a spelling by hand -- a `case` pattern running a
+    character class across it, an anchored `grep`, a `=~` -- where a
+    `@type` plugin's `is` belongs
 
 Lives under the structs module because it guards that module's boundary --
 lib/structs/** and `*.jq` script files are the only place the backend is allowed
@@ -64,7 +67,19 @@ __structs_lint__is_raw_backend_layer() {
 __structs_lint__is_exempt() {
   __structs_lint__is_surface "$2" && return 0
   [ "$1" = raw_backend.awk ] && return 1
+  [ "$1" = spelling_test.awk ] && __structs_lint__is_type_plugin "$2" && return 0
   __structs_lint__is_raw_backend_layer "$2"
+}
+
+: <<'DOC'
+True when <file> is a type plugin, <name>.type.op.sh: its is role is the one
+place a value is held to its spelling.
+DOC
+__structs_lint__is_type_plugin() {
+  case "$1" in
+    *.type.op.sh) return 0 ;;
+  esac
+  return 1
 }
 
 : <<'DOC'
@@ -388,4 +403,26 @@ __structs_lint__no_enum_arms() {
   __structs_lint_no_enum_arms__scanner="$(__structs_lint__scanner_for "$1")"
   shift
   __structs_lint__audit "$__structs_lint_no_enum_arms__scanner" enum_arm.awk "$@"
+}
+
+: <<'DOC'
+  Rejects a value held to a spelling by hand: a case arm whose pattern runs a
+  character class naming a range or a negation across the value (`*[!0-9]*`,
+  `[0-9]*`), a grep handed a
+  pattern anchored at both ends and no file to read, or a bash `=~` against
+  an anchored regex. That is a type written by hand, where a plugin's
+  <name>_is holds the spelling once and @is_<name> asks it. A class over one
+  character (`[Yy]`) or of listed punctuation, and a grep over a file, pass. Exempt: type plugins
+  themselves, the structs module, `*.jq` scripts, and the interpreter/builtins
+  layer (OPS-236). Under <opts>.added_only only lines the staged diff added
+  are flagged; a `# structs-lint: allow` marker on, or within three lines
+  above, a line exempts it.
+
+  Usage: structs_lint_no_spelling_tests <opts> <files...>
+  Returns 0 when every file is clean, 1 otherwise (offenders on stderr).
+DOC
+structs_lint_no_spelling_tests() {
+  __structs_lint_no_spelling_tests__scanner="$(__structs_lint__scanner_for "$1")"
+  shift
+  __structs_lint__audit "$__structs_lint_no_spelling_tests__scanner" spelling_test.awk "$@"
 }
