@@ -166,3 +166,12 @@ setup() {
   run kinds_registered profile demo
   assert_output true
 }
+
+@test "kinds_load and kinds_call: the registry adds no subprocess to loading the contract" {
+  command -v strace >/dev/null 2>&1 || skip "strace is not installed"
+  import "$SHELLOPS_DIR/lib/forks/api.sh"
+  preamble="$TEST_DIR/fixtures/kinds/quiet.preamble.sh"
+  forks_trace "$BATS_TEST_TMPDIR/contract.txt" bash -c ". '$preamble'; interpreter_load_kind widget quiet @widget.quiet run run"
+  forks_trace "$BATS_TEST_TMPDIR/registry.txt" bash -c ". '$preamble'; kinds_load widget quiet run run; kinds_call widget quiet run; kinds_require_known widget quiet"
+  assert_equal "$(forks_totals "$BATS_TEST_TMPDIR/registry.txt")" "$(forks_totals "$BATS_TEST_TMPDIR/contract.txt")"
+}

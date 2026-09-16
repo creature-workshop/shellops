@@ -108,7 +108,7 @@ stub_ecosystem() {
   declare_ecosystems '{"cargo": {}}'
   stub_ecosystem cargo
   # Every ecosystem forgotten, as if none had loaded.
-  __kinds__NAMES="$(@obj)"
+  unset __kinds__NAMES__ecosystem
 
   run ecosystems_sync_version 1.2.3
   assert_failure

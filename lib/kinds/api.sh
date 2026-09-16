@@ -21,9 +21,13 @@ them before it runs, naming what to install when one is off the PATH.
 
 A kind's own module names its roles, says what each means, and wraps these
 in its own words (lib/profile/api.sh is one).
-DOC
 
-__kinds__NAMES="${__kinds__NAMES:-$(@obj)}"
+The registry is one variable per kind, __kinds__NAMES__<kind>, the names of
+its plugins space-joined in load order. A kind is an identifier and a name
+holds no whitespace, so a load appends and a read splits exactly, and
+neither starts a subprocess: a scan at import costs the contract loads and
+nothing more, and a call costs the call.
+DOC
 
 : <<'DOC'
 Prints the function prefix a plugin's roles live under: its name with dashes
@@ -32,14 +36,23 @@ turned to underscores.
     kinds_prefix fork-tree  ->  fork_tree
 DOC
 kinds_prefix() {
-  __kinds_prefix__rest="$1"
-  __kinds_prefix__out=""
-  while [ "$__kinds_prefix__rest" != "${__kinds_prefix__rest#*-}" ]; do
-    __kinds_prefix__out="$__kinds_prefix__out${__kinds_prefix__rest%%-*}_"
-    __kinds_prefix__rest="${__kinds_prefix__rest#*-}"
-  done
+  __kinds__prefix "$1"
+  printf '%s\n' "$__kinds__prefix__prefix"
+}
 
-  printf '%s%s\n' "$__kinds_prefix__out" "$__kinds_prefix__rest"
+: <<'DOC'
+Sets __kinds__prefix__prefix to the function prefix of the plugin <name>:
+what kinds_prefix prints, for the callers inside the module that must not
+start a subshell to read it.
+DOC
+__kinds__prefix() {
+  __kinds__prefix__rest="$1"
+  __kinds__prefix__prefix=""
+  while [ "$__kinds__prefix__rest" != "${__kinds__prefix__rest#*-}" ]; do
+    __kinds__prefix__prefix="$__kinds__prefix__prefix${__kinds__prefix__rest%%-*}_"
+    __kinds__prefix__rest="${__kinds__prefix__rest#*-}"
+  done
+  __kinds__prefix__prefix="$__kinds__prefix__prefix$__kinds__prefix__rest"
 }
 
 : <<'DOC'
@@ -50,7 +63,17 @@ Prints the name of the plain function that is <role> for the plugin <name>.
 Usage: kinds_fn <name> <role>
 DOC
 kinds_fn() {
-  printf '%s_%s\n' "$(kinds_prefix "$1")" "$2"
+  __kinds__fn "$1" "$2"
+  printf '%s\n' "$__kinds__fn__name"
+}
+
+: <<'DOC'
+Sets __kinds__fn__name to what kinds_fn prints for the plugin <name> and
+<role>, without a subshell.
+DOC
+__kinds__fn() {
+  __kinds__prefix "$1"
+  __kinds__fn__name="${__kinds__prefix__prefix}_$2"
 }
 
 : <<'DOC'
@@ -66,7 +89,7 @@ args:
   $4  The space-separated roles the kind requires
 DOC
 kinds_load() {
-  if @is_true "$(kinds_registered "$1" "$2")"; then
+  if __kinds__is_registered "$1" "$2"; then
     return 0
   fi
 
@@ -75,8 +98,8 @@ kinds_load() {
   interpreter_load_kind "$1" "$2" "@$1.$2" "$3" "$4" \
     || return 1
 
-  __kinds_load__names="$(@push "$(kinds_names "$1")" "$2")"
-  __kinds__NAMES="$(@set "$__kinds__NAMES" ".$1" "$__kinds_load__names")"
+  __kinds__words "$1"
+  eval "__kinds__NAMES__$1=\"\${__kinds__words__words:+\$__kinds__words__words }\$2\""
 }
 
 : <<'DOC'
@@ -86,14 +109,34 @@ otherwise.
 Usage: kinds_registered <kind> <name>
 DOC
 kinds_registered() {
-  @succeeds [ "$(@find __kinds__is_named "$(kinds_names "$1")" "$2")" != null ]
+  if __kinds__is_registered "$1" "$2"; then
+    @true
+  else
+    @false
+  fi
 }
 
 : <<'DOC'
-@find callback: succeeds when the wrapped <element> is the name <target>.
+Succeeds quietly when a plugin <name> of kind <kind> is registered: the
+check the module makes on every load and call, so it starts no subshell.
 DOC
-__kinds__is_named() {
-  [ "$(@unwrap "$1")" = "$2" ]
+__kinds__is_registered() {
+  __kinds__words "$1"
+  for __kinds__is_registered__name in $__kinds__words__words; do
+    if [ "$__kinds__is_registered__name" = "$2" ]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+: <<'DOC'
+Sets __kinds__words__words to the names of every registered plugin of kind
+<kind>, space-joined in load order, or to nothing for a kind nothing has
+loaded.
+DOC
+__kinds__words() {
+  eval "__kinds__words__words=\"\${__kinds__NAMES__$1:-}\""
 }
 
 : <<'DOC'
@@ -101,7 +144,12 @@ Prints true when any plugin of kind <kind> is registered, false otherwise:
 whether the kind exists at all.
 DOC
 kinds_known() {
-  @succeeds [ "$(@len "$(kinds_names "$1")")" -gt 0 ]
+  __kinds__words "$1"
+  if [ -n "$__kinds__words__words" ]; then
+    @true
+  else
+    @false
+  fi
 }
 
 : <<'DOC'
@@ -109,7 +157,11 @@ Prints the names of every registered plugin of kind <kind>, as a struct
 array, in the order they loaded. Empty for a kind nothing has loaded.
 DOC
 kinds_names() {
-  @get "$__kinds__NAMES" ".$1" "$(@arr)"
+  __kinds__words "$1"
+  # A name holds no whitespace and no glob character, so splitting is exact.
+  # shellcheck disable=SC2086
+  set -- $__kinds__words__words
+  @arr "$@"
 }
 
 : <<'DOC'
@@ -127,7 +179,8 @@ kinds_call() {
   shift 3
 
   kinds_require_known "$__kinds_call__kind" "$__kinds_call__name" || return 1
-  "$(kinds_fn "$__kinds_call__name" "$__kinds_call__role")" "$@"
+  __kinds__fn "$__kinds_call__name" "$__kinds_call__role"
+  "$__kinds__fn__name" "$@"
 }
 
 : <<'DOC'
@@ -142,7 +195,8 @@ Usage: kinds_answers <kind> <name> <role>
 DOC
 kinds_answers() {
   kinds_require_known "$1" "$2" || return 1
-  @succeeds __kinds__is_defined "$(kinds_fn "$2" "$3")"
+  __kinds__fn "$2" "$3"
+  @succeeds __kinds__is_defined "$__kinds__fn__name"
 }
 
 : <<'DOC'
@@ -160,11 +214,12 @@ the kind has, and returns 1.
 Usage: kinds_require_known <kind> <name> || exit 1
 DOC
 kinds_require_known() {
-  if @is_true "$(kinds_registered "$1" "$2")"; then
+  if __kinds__is_registered "$1" "$2"; then
     return 0
   fi
 
-  if @is_false "$(kinds_known "$1")"; then
+  __kinds__words "$1"
+  if [ -z "$__kinds__words__words" ]; then
     error "Unknown kind: $1"
     return 1
   fi
@@ -200,7 +255,8 @@ are not on the PATH, as a struct array. Empty when the plugin can run, and
 for a plugin that declares no needs.
 DOC
 __kinds__needs_missing() {
-  __kinds__needs_missing__fn="$(kinds_fn "$2" needs)"
+  __kinds__fn "$2" needs
+  __kinds__needs_missing__fn="$__kinds__fn__name"
   if ! command -v "$__kinds__needs_missing__fn" >/dev/null 2>&1; then
     @arr
     return 0
