@@ -17,6 +17,8 @@ scanners, the exemptions, and the allow-marker escape hatch:
     function's own
   * a `case` arm made of one word a function in the same file prints, a
     literal or a constant assigned by hand, where `@enum` binds the set
+  * the positional parameters grown by hand with `set -- "$@" ...`, where
+    `@apply` runs a command over a struct array
 
 Lives under the structs module because it guards that module's boundary --
 lib/structs/** and `*.jq` script files are the only place the backend is allowed
@@ -239,6 +241,33 @@ structs_lint_no_empty_literals() {
   shift
 
   __structs_lint__audit "$__structs_lint_no_empty_literals__scanner" empty_literal.awk "$@"
+}
+
+: <<'DOC'
+  Rejects an argument list grown by hand -- `set -- "$@" <more>` -- in consumer
+  code, where `@apply` runs a command with a struct array's elements as its
+  arguments. The shape is the append: `set --` with `"$@"` as its first kept
+  word. A `set --` that resets or rebinds the positionals outright is not
+  reported.
+
+  Exempt: the structs module, whose verbs are where the positionals are rebuilt
+  on purpose. Under <opts>.added_only only lines newly added in the staged diff
+  are flagged -- the pre-commit mode.
+
+  A rebuild the verbs cannot express may be kept by marking it with a
+  `# structs-lint: allow` comment on, or within three lines above, the offending
+  line (and explaining why, per house style).
+
+  Usage: structs_lint_no_argv_accumulation <opts> <files...>
+
+  Returns 0 if no hand-grown argument list is found, 1 otherwise (offenders
+  printed to stderr).
+DOC
+structs_lint_no_argv_accumulation() {
+  __structs_lint_no_argv_accumulation__scanner="$(__structs_lint__scanner_for "$1")"
+  shift
+
+  __structs_lint__audit "$__structs_lint_no_argv_accumulation__scanner" argv_accumulation.awk "$@"
 }
 
 : <<'DOC'

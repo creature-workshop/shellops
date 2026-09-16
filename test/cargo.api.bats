@@ -1193,3 +1193,11 @@ given_job_homes_under_root() {
   assert_success
   assert_output --partial "COPY:root=$TEST_TMPDIR/workspace"
 }
+
+@test "tar_argv_without_job_homes: names the root, the standing excludes, each job home and the archive" {
+  given_job_homes_under_root
+
+  run __cargo__tar_argv_without_job_homes "$TEST_TMPDIR"
+  assert_success
+  assert_output "$(@arr -C "$TEST_TMPDIR" --exclude=target --exclude=.git --exclude=./.cargo --exclude=./.rustup --exclude=./.ops/cache -cf - .)"
+}

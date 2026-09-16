@@ -37,15 +37,67 @@ main() {
   __main__metadata="$(cargo_metadata "${ARG_CARGO_PATH:-}")"
   __main__version="$(@get "$__main__metadata" '.packages[0].version')"
 
-  # The publish argv is built in the positional parameters (POSIX sh has no
-  # arrays).
-  set --
-  [ -n "$ARG_REGISTRY" ] && set -- "$@" --registry "$ARG_REGISTRY"
-  [ -n "$ARG_DRY_RUN" ] && set -- "$@" --dry-run
-  [ -n "$ARG_CARGO_PATH" ] && set -- "$@" --cargo-path "$ARG_CARGO_PATH"
-  [ -n "$ARG_CONFIDENCE_GATE" ] && set -- "$@" --confidence-gate "$ARG_CONFIDENCE_GATE"
-  [ -n "$ARG_INTERNAL_REGISTRY" ] && set -- "$@" --internal-registry "$ARG_INTERNAL_REGISTRY"
-  cargo_workspace_publish "$__main__version" "$@"
+  @apply cargo_workspace_publish "$__main__version" "$(publish_flags)"
+}
+
+: <<'DOC'
+Prints the flags the parsed arguments ask of cargo_workspace_publish, as a
+struct array: every option that was given, with its value where it takes one.
+
+  ARG_REGISTRY=crates-io ARG_DRY_RUN=true publish_flags
+    ->  ["--registry","crates-io","--dry-run"]
+DOC
+publish_flags() {
+  __publish_flags__flags="$(@arr)"
+  __publish_flags__flags="$(flag_with_value "$__publish_flags__flags" --registry "$ARG_REGISTRY")"
+  __publish_flags__flags="$(flag_when_set "$__publish_flags__flags" --dry-run "$ARG_DRY_RUN")"
+  __publish_flags__flags="$(flag_with_value "$__publish_flags__flags" --cargo-path "$ARG_CARGO_PATH")"
+  __publish_flags__flags="$(flag_with_value "$__publish_flags__flags" --confidence-gate "$ARG_CONFIDENCE_GATE")"
+  __publish_flags__flags="$(flag_with_value "$__publish_flags__flags" --internal-registry "$ARG_INTERNAL_REGISTRY")"
+  printf '%s\n' "$__publish_flags__flags"
+}
+
+: <<'DOC'
+Prints <flags> with <flag> and <value> appended when <value> is set, and
+<flags> unchanged when it is empty.
+
+  flag_with_value "$(@arr)" --registry crates-io  ->  ["--registry","crates-io"]
+  flag_with_value "$(@arr)" --registry ''         ->  []
+
+args:
+  $1  The flags so far
+  $2  The flag
+  $3  Its value, or empty
+DOC
+flag_with_value() {
+  if [ -z "$3" ]; then
+    printf '%s\n' "$1"
+    return
+  fi
+
+  __flag_with_value__flags="$(@push "$1" "$2")"
+  @push "$__flag_with_value__flags" "$3"
+}
+
+: <<'DOC'
+Prints <flags> with <flag> appended when <setting> is set, and <flags>
+unchanged when it is empty.
+
+  flag_when_set "$(@arr)" --dry-run true  ->  ["--dry-run"]
+  flag_when_set "$(@arr)" --dry-run ''    ->  []
+
+args:
+  $1  The flags so far
+  $2  The flag
+  $3  The setting that asks for it, or empty
+DOC
+flag_when_set() {
+  if [ -z "$3" ]; then
+    printf '%s\n' "$1"
+    return
+  fi
+
+  @push "$1" "$2"
 }
 
 parse_args() {

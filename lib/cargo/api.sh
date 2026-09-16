@@ -743,23 +743,38 @@ __cargo__exclude_one_home() {
 }
 
 : <<'DOC'
-Copies the tree at <root> into <dest> for a sandboxed publish, leaving behind
-the build output, the repository and the job's own directories under the
-root, so the copy holds the crate alone.
+Prints the tar invocation that copies the tree at <root> for a sandboxed
+publish, as a struct array of arguments: the build output, the repository and
+the job's own directories under the root are left behind, so the archive
+holds the crate alone.
+
+  CARGO_HOME=/p/.cargo __cargo__tar_argv_without_job_homes /p
+    ->  ["-C","/p","--exclude=target","--exclude=.git","--exclude=./.cargo","-cf","-","."]
+
+args:
+  $1  The workspace root
+DOC
+__cargo__tar_argv_without_job_homes() {
+  __cargo__job_homes_under "$1" | {
+    __cargo__tar_argv_without_job_homes__argv="$(@arr -C "$1" --exclude=target --exclude=.git)"
+    while IFS= read -r __cargo__tar_argv_without_job_homes__home; do
+      __cargo__tar_argv_without_job_homes__argv="$(@push "$__cargo__tar_argv_without_job_homes__argv" "--exclude=./$__cargo__tar_argv_without_job_homes__home")"
+    done
+    @push "$__cargo__tar_argv_without_job_homes__argv" '.' -cf - .
+  }
+}
+
+: <<'DOC'
+Copies the tree at <root> into <dest> for a sandboxed publish, through the
+invocation __cargo__tar_argv_without_job_homes builds.
 
 args:
   $1  The workspace root
   $2  The destination directory
 DOC
 __cargo__copy_tree_without_job_homes() {
-  __cargo__copy_tree_without_job_homes__root="$1"
-  __cargo__job_homes_under "$__cargo__copy_tree_without_job_homes__root" | {
-    set --
-    while IFS= read -r __cargo__copy_tree_without_job_homes__home; do
-      set -- "$@" "--exclude=./$__cargo__copy_tree_without_job_homes__home"
-    done
-    tar -C "$__cargo__copy_tree_without_job_homes__root" --exclude=target --exclude=.git "$@" -cf - .
-  } | tar -C "$2" -xf -
+  __cargo__copy_tree_without_job_homes__argv="$(__cargo__tar_argv_without_job_homes "$1")"
+  @apply tar "$__cargo__copy_tree_without_job_homes__argv" | tar -C "$2" -xf -
 }
 
 : <<'DOC'

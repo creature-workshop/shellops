@@ -691,3 +691,81 @@ fresh() {
   assert_output --partial 'mod.sh:6:  @let "$1" __fresh__ a -- no @unlet'
   refute_output --partial 'mod.sh:2:'
 }
+
+@test "argv accumulation: flags the positionals grown by hand" {
+  __f="$(fixture grown.sh <<'FIX'
+publish() {
+  set --
+  [ -n "$ARG_REGISTRY" ] && set -- "$@" --registry "$ARG_REGISTRY"
+  cargo_workspace_publish "$1" "$@"
+}
+FIX
+)"
+
+  run structs_lint_no_argv_accumulation "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial "set -- \"\$@\" --registry \"\$ARG_REGISTRY\""
+  refute_output --regexp "set --\$"
+}
+
+@test "argv accumulation: a reset or a rebind of the positionals is not the shape" {
+  __f="$(fixture rebind.sh <<'FIX'
+run() {
+  set --
+  set -- "$__run__command" "$__run__first"
+  set -- "$(printf '%s' "$1")"
+  "$@"
+}
+FIX
+)"
+
+  run structs_lint_no_argv_accumulation "$(@obj)" "$__f"
+  assert_success
+  assert_output ""
+}
+
+@test "argv accumulation: skips heredoc bodies and comments, where the idiom is documentation" {
+  __f="$(fixture documented.sh <<'FIX'
+: <<'DOC'
+Grows the list the old way: set -- "$@" --flag
+DOC
+run() {
+  # not: set -- "$@" --flag
+  @apply "$1" "$2"
+}
+FIX
+)"
+
+  run structs_lint_no_argv_accumulation "$(@obj)" "$__f"
+  assert_success
+  assert_output ""
+}
+
+@test "argv accumulation: honours the allow marker" {
+  __f="$(fixture allowed.sh <<'FIX'
+call_with_lines() {
+  # structs-lint: allow -- the split into words is the point
+  set -- "$@" $__call_with_lines__lines
+  "$@"
+}
+FIX
+)"
+
+  run structs_lint_no_argv_accumulation "$(@obj)" "$__f"
+  assert_success
+  assert_output ""
+}
+
+@test "argv accumulation: the structs module is exempt" {
+  mkdir -p "$BATS_TEST_TMPDIR/lib/structs"
+  __f="$(fixture lib/structs/api.sh <<'FIX'
+@apply() {
+  set -- "$@" "$1"
+}
+FIX
+)"
+
+  run structs_lint_no_argv_accumulation "$(@obj)" "$__f"
+  assert_success
+  assert_output ""
+}
