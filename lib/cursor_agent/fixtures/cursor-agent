@@ -1,0 +1,10 @@
+#!/bin/sh
+# The Cursor CLI as the fixture package ships it: --version answers the
+# fixture's version, and any other arguments are echoed back, so a test can
+# tell it was run and with what.
+
+if [ "$1" = --version ]; then
+  printf '2026.09.15-d2fe57e\n'
+else
+  printf '%s\n' "$*"
+fi

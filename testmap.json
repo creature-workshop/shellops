@@ -86,6 +86,15 @@
             ]
           }
         },
+        "cursor_agent": {
+          "source": "lib/cursor_agent",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/cursor_agent.api.bats"
+            ]
+          }
+        },
         "ecosystems": {
           "source": "lib/ecosystems",
           "full_suite": false,
