@@ -50,6 +50,7 @@ __structs__DIR="$SHELLOPS_DIR/lib/structs"
 The type kind and the enum family, each its own file for its own machinery
 and part of this API. They come first, the way a module's imports do: what
 they define is called later, and nothing they run at import needs a verb.
+The enum family declares into the type kind, so it loads second.
 DOC
 . "$__structs__DIR/type.sh"
 . "$__structs__DIR/enum.sh"

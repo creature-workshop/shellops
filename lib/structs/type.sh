@@ -30,8 +30,8 @@ directory) binds two names a caller writes: @is_<name>, the is role, and
 @<name>, the constructor. With a value the constructor prints
 what from makes of it, naming the type when from makes nothing; with none
 it prints the default; a type with new answers every call through it. The four struct scalars, bool, int, number
-and string, are the plugins under lib/structs/types, loaded here at import.
-A load is
+and string, are the plugins under lib/structs/types, loaded here at import;
+@enum declares a type at run time into the same registry. A load is
 definitions in the calling shell, so importing structs with every type
 loaded starts no subprocess, and neither does constructing or checking a
 bool, an int or a number.

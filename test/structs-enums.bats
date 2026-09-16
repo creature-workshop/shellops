@@ -92,3 +92,16 @@ setup() {
   forks_trace "$BATS_TEST_TMPDIR/enum.txt" bash -c ". '$api'; @enum __t__TIP TAGGED RECORDED UNRELEASED; @enum_check __t__TIP recorded"
   assert_equal "$(forks_totals "$BATS_TEST_TMPDIR/enum.txt")" "$(forks_totals "$BATS_TEST_TMPDIR/import.txt")"
 }
+
+@test "@enum: declares the prefix as a type, whose is holds a word to the set, from checks it and values lists it" {
+  @enum __t__TIP TAGGED RECORDED UNRELEASED
+
+  run kinds_registered type __t__TIP
+  assert_output true
+  run kinds_call type __t__TIP is recorded
+  assert_success
+  run kinds_call type __t__TIP is shipped
+  assert_failure
+  assert_equal "$(kinds_call type __t__TIP from recorded)" 'recorded'
+  assert_equal "$(kinds_call type __t__TIP values)" '["tagged","recorded","unreleased"]'
+}
