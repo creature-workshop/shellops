@@ -86,7 +86,7 @@ setup() {
 }
 
 @test "@load_type: a type with new builds a value from several parts through the constructor, held to its is" {
-  import "$TEST_DIR/fixtures/types/celsius.type.op.sh"
+  import "$TEST_DIR/fixtures/types/reading.type.op.sh"
   @load_type reading
 
   assert_equal "$(@reading 212 F)" '100'
