@@ -101,3 +101,26 @@ __time__hours_12() {
 
   echo "$__time__hours_12__hours"
 }
+
+:<<'DOC'
+Prints the wait after one more failure: twice the wait before it, at most
+<cap>. A caller starts from its base interval and feeds each answer back in,
+so the waits run base, twice, four times, up to the cap, and it resets to the
+base itself once an attempt succeeds.
+
+  time__backoff 120 600   -> 240
+  time__backoff 480 600   -> 600
+
+args:
+  $1  The wait before this failure, in seconds
+  $2  The most to wait, in seconds
+DOC
+time__backoff() {
+  __time__backoff__next=$(($1 * 2))
+
+  if [ "$__time__backoff__next" -gt "$2" ]; then
+    printf '%s\n' "$2"
+  else
+    printf '%s\n' "$__time__backoff__next"
+  fi
+}

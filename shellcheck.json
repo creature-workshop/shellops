@@ -2,6 +2,7 @@
   "include": [
     "cli/apply-labels",
     "cli/request-review",
+    "cli/stale-guard",
     "lib/areas/api.sh",
     "lib/args/api.sh",
     "lib/assert_exists.func.sh",

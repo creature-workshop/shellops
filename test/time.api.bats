@@ -68,3 +68,19 @@ setup() {
   assert_equal "$(__time__hours_12 13)" "1"
   assert_equal "$(__time__hours_12 23)" "11"
 }
+
+@test "time__backoff: doubles the wait" {
+  run time__backoff 60 600
+  assert_success
+  assert_output "120"
+}
+
+@test "time__backoff: never passes the cap" {
+  run time__backoff 480 600
+  assert_success
+  assert_output "600"
+
+  run time__backoff 600 600
+  assert_success
+  assert_output "600"
+}

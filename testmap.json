@@ -175,6 +175,7 @@
             "unit": [
               "test/forge.api.bats",
               "test/forge.managed-comment.bats",
+              "test/forge.stale.bats",
               "test/forge.wait-for-run.bats",
               "test/review-handback.bats",
               "test/forge-command-class.bats",
@@ -425,6 +426,15 @@
           "tests": {
             "unit": [
               "test/os.api.bats"
+            ]
+          }
+        },
+        "process": {
+          "source": "lib/process",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/process.api.bats"
             ]
           }
         },
@@ -799,6 +809,7 @@
           "test/profile-cli.bats",
           "test/request-review.bats",
           "test/shellcheck-cli.bats",
+          "test/stale-guard-cli.bats",
           "test/sync-manifest.bats",
           "test/test-cli.bats"
         ]

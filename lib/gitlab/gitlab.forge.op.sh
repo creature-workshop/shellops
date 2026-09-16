@@ -1087,4 +1087,109 @@ DOC
       "$2" \
       "$(__gitlab_api__http_opts "$__gitlab_download_job_artifacts__token")"
   }
+
+  :<<'DOC'
+The run this job belongs to, read off the runner's environment: the pipeline,
+the commit it builds, the ref GitLab lists it under, and, in a merge-request
+pipeline, the merge request, the commit the request was rebased onto when the
+pipeline was created, and whether the pipeline is a landing one.
+
+GitLab lists a merge-request pipeline under refs/merge-requests/<iid>/head,
+which CI_MERGE_REQUEST_REF_PATH spells, and a branch or tag pipeline under
+the branch or tag. A landing pipeline is one GitLab created for an approved
+merge request: CI_MERGE_REQUEST_APPROVED is fixed when the pipeline is
+created, so it is true for exactly the pipeline the shepherd's rebase makes.
+
+  gitlab_current_run
+  -> {"pipeline_id":4254,"sha":"63489e55...","ref":"main","review_number":"",
+      "base_sha":"","landing":false}
+
+Usage: gitlab_current_run
+DOC
+  @current_run() {
+    @obj \
+      '.pipeline_id'   "${CI_PIPELINE_ID:-}" \
+      '.sha'           "${CI_COMMIT_SHA:-}" \
+      '.ref'           "${CI_MERGE_REQUEST_REF_PATH:-${CI_COMMIT_REF_NAME:-}}" \
+      '.review_number' "${CI_MERGE_REQUEST_IID:-}" \
+      '.base_sha'      "${CI_MERGE_REQUEST_DIFF_BASE_SHA:-}" \
+      '.landing'       "$(@succeeds [ "${CI_MERGE_REQUEST_APPROVED:-}" = true ])"
+  }
+
+  :<<'DOC'
+The commit at the head of a branch, by the branch's name. Fails when the
+project has no such branch.
+
+  gitlab_branch_head '{"token":"x"}' main   -> 0851af33...
+
+Usage: gitlab_branch_head "$options" "$branch"   # owner/repo optional
+DOC
+  @branch_head() {
+    __gitlab_branch_head__token="$(__gitlab_api__validate_token "$1")" || return 1
+    if [ -z "${2:-}" ]; then
+      error "gitlab_branch_head: missing branch"
+      return 1
+    fi
+
+    __gitlab_branch_head__encoded="$(__gitlab_api__url_encode "$2")"
+    __gitlab_branch_head__options="$(@set "$1" '.branch_encoded' "$__gitlab_branch_head__encoded")"
+    __gitlab_branch_head__endpoint="$(__gitlab_api__rest_url "$__gitlab_branch_head__options" "$__gitlab_api__BRANCH_ENDPOINT")" || return 1
+    __gitlab_branch_head__http_opts="$(__gitlab_api__http_opts "$__gitlab_branch_head__token")"
+
+    __gitlab_branch_head__branch="$(http_get "$__gitlab_branch_head__endpoint" "$__gitlab_branch_head__http_opts")" || return 1
+    @get "$__gitlab_branch_head__branch" '.commit.id'
+  }
+
+  :<<'DOC'
+The pipelines running right now on a ref at a commit, oldest first, each as
+its id. Empty when none runs there.
+
+  gitlab_running_runs '{"token":"x"}' refs/merge-requests/398/head 1f447d08...
+  -> [{"id":"4248"},{"id":"4250"}]
+
+Usage: gitlab_running_runs "$options" "$ref" "$sha"   # owner/repo optional
+DOC
+  @running_runs() {
+    __gitlab_running_runs__token="$(__gitlab_api__validate_token "$1")" || return 1
+    if [ -z "${2:-}" ] || [ -z "${3:-}" ]; then
+      error "gitlab_running_runs: missing ref or sha"
+      return 1
+    fi
+
+    __gitlab_running_runs__endpoint="$(__gitlab_api__rest_url "$1" "$__gitlab_api__PIPELINES_ENDPOINT")" || return 1
+    __gitlab_running_runs__filter="$(@obj \
+      '.ref'      "$2" \
+      '.sha'      "$3" \
+      '.status'   running \
+      '.order_by' id \
+      '.sort'     asc \
+      '.per_page' 100
+    )"
+    __gitlab_running_runs__query="$(http_query_string "$__gitlab_running_runs__filter")"
+    __gitlab_running_runs__http_opts="$(__gitlab_api__http_opts "$__gitlab_running_runs__token")"
+
+    __gitlab_running_runs__pipelines="$(http_get "${__gitlab_running_runs__endpoint}?${__gitlab_running_runs__query}" "$__gitlab_running_runs__http_opts")" || return 1
+    @jq "$__gitlab_api__GRAPHQL_DIR/flatten_pipelines.jq" "$__gitlab_running_runs__pipelines"
+  }
+
+  :<<'DOC'
+Cancels a pipeline by id, every job in it included. GitLab answers with the
+pipeline as it now stands; nothing of it is printed.
+
+Usage: gitlab_cancel_run "$options" "$pipeline_id"   # owner/repo optional
+DOC
+  @cancel_run() {
+    __gitlab_cancel_run__token="$(__gitlab_api__validate_token "$1")" || return 1
+    if [ -z "${2:-}" ]; then
+      error "gitlab_cancel_run: missing pipeline_id"
+      return 1
+    fi
+
+    __gitlab_cancel_run__options="$(@set "$1" '.pipeline_id' "$2")"
+    __gitlab_cancel_run__endpoint="$(__gitlab_api__rest_url "$__gitlab_cancel_run__options" "$__gitlab_api__PIPELINE_CANCEL_ENDPOINT")" || return 1
+
+    __gitlab_cancel_run__http_opts="$(__gitlab_api__http_opts "$__gitlab_cancel_run__token")"
+
+    http_post "$__gitlab_cancel_run__endpoint" "" "$__gitlab_cancel_run__http_opts" > /dev/null
+  }
 }

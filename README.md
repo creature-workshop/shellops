@@ -52,6 +52,7 @@ shell/action rust test
 | Tooling | `install` |
 | Versioning & release | `git-bump`, `plan-version`, `sync-manifest`, `publish-release`, `git-commit`, `git-config` |
 | Review hygiene | `pr-hygiene`, `apply-labels`, `request-review` |
+| Runner hygiene | `stale-guard` (watches the pipeline a job belongs to and cancels it once nothing will merge its commit) |
 | Test selection | `test` (context-aware run, `all`/`area`/`files`/`plan`/`scorecard`) |
 | Lint suite | `lint` (every registered house-style check; `--list` names them), `shellcheck`, `ci-template-lint` |
 | Profiling | `profile` (what one command costs, by the profiler named; `--list` names them; `forks` counts forks and program starts under strace) |

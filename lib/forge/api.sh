@@ -293,6 +293,10 @@ forge_review_for_branch()    { __forge_api__dispatch review_for_branch "$@"; }
 forge_review_pipeline()      { __forge_api__dispatch review_pipeline "$@"; }
 forge_download_job_artifacts() { __forge_api__dispatch download_job_artifacts "$@"; }
 forge_no_run_push_options()  { __forge_api__dispatch no_run_push_options "$@"; }
+forge_current_run()          { __forge_api__dispatch current_run "$@"; }
+forge_branch_head()          { __forge_api__dispatch branch_head "$@"; }
+forge_running_runs()         { __forge_api__dispatch running_runs "$@"; }
+forge_cancel_run()           { __forge_api__dispatch cancel_run "$@"; }
 
 :<<'DOC'
 Downloads the artifacts archive job $2 kept and unpacks it into directory $3,
