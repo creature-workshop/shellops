@@ -104,7 +104,7 @@ EOF
 
 @test "sync-refs (gitlab): the prompt is read from the MR-notes endpoint" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE=gitlab \
-    CI_PROJECT_PATH="kernelle-soft/operations/shellops" \
+    CI_PROJECT_PATH="creature-workshop/operations/shellops" \
     bash -euo pipefail <<EOF
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/sync-refs"

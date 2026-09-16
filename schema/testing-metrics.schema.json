@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/kernelle-soft/shellops/schema/testing-metrics.schema.json",
+  "$id": "https://github.com/creature-workshop/shellops/schema/testing-metrics.schema.json",
   "title": "Testing metrics record",
   "description": "One test run's selection record: what the run was allowed to select, what it actually ran, and how long that took. Written per run into the metrics directory and aggregated into the scorecard's rollout block.",
   "type": "object",

@@ -23,10 +23,9 @@
 # the job the public copy runs, and a stranger sees the tests pass on the host
 # they will use.
 #
-# Runs are on GitHub's own hosted runners. The org variable DEFAULT_RUNNER
-# points other kernelle-soft repositories at a Blacksmith pool; shellops does
-# not use it. The bot's fine-grained token arrives as the org secret
-# BLIZZ_TOKEN and is wired below to the name each step reads it by.
+# Runs are on GitHub's own hosted runners. The bot's fine-grained token
+# arrives as the org secret BLIZZ_TOKEN and is wired below to the name each
+# step reads it by.
 
 name: Site
 

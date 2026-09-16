@@ -135,7 +135,7 @@ parse_publish_args() {
 Splits the --github-repo value $1 into PUBLISH_OWNER and PUBLISH_REPO, and
 refuses one that is not owner/repo.
 
-  set_github_repo kernelle-soft/insights  ->  PUBLISH_OWNER=kernelle-soft PUBLISH_REPO=insights
+  set_github_repo creature-workshop/insights  ->  PUBLISH_OWNER=creature-workshop PUBLISH_REPO=insights
 DOC
 set_github_repo() {
   case "$1" in

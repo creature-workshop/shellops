@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/kernelle-soft/shellops/lib/homebrew/formula_metadata.schema.json",
+  "$id": "https://github.com/creature-workshop/shellops/lib/homebrew/formula_metadata.schema.json",
   "title": "Homebrew Formula Metadata",
   "description": "Metadata required to generate a Homebrew formula.",
   "type": "object",

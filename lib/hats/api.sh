@@ -2,7 +2,7 @@
 # shellcheck disable=SC2119  # bare @arr is the structs empty constructor
 
 :<<'DOC'
-Hats: which lane owns a piece of work. A hat is a kernelle-soft concept, not
+Hats: which lane owns a piece of work. A hat is a creature-workshop concept, not
 a Linear or forge one, and this module is the one place its two spellings
 meet: on a Linear issue it is a label under the `hat` group, on a code review
 it is a hat/* label.
