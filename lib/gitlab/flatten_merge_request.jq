@@ -4,7 +4,7 @@
 #
 # Input: {iid, title, description, labels: {nodes: [{title,...}]},
 #         assignees: {nodes: [{username,...}]}, ...}
-# Output: {iid, number, title, body, labels: [{name,...}],
+# Output: {iid, number, title, body, state, sha, labels: [{name,...}],
 #          assignees: [{login,...}], ...}
 
 . as $mr |
@@ -14,6 +14,7 @@
   title: $mr.title,
   body: ($mr.description // ""),
   state: $mr.state,
+  sha: $mr.diffHeadSha,
   draft: ($mr.draft // false),
   head: $mr.sourceBranch,
   base: $mr.targetBranch,

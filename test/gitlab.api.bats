@@ -173,6 +173,16 @@ setup() {
   assert_equal "$assignee_login" "alice"
 }
 
+@test "gitlab_get_review: carries the merge request's head as sha" {
+  http_mock_enqueue '{"data":{"project":{"mergeRequest":{"iid":"42","title":"t","description":"","state":"opened","diffHeadSha":"1f447d08aa","sourceBranch":"feat/x","targetBranch":"main","webUrl":"u","draft":false,"labels":{"nodes":[]},"assignees":{"nodes":[]},"author":null}}}}'
+
+  local opts='{"owner":"a","repo":"b","review_number":"42","token":"gl-xxx"}'
+
+  run gitlab_get_review "$opts"
+  assert_success
+  assert_equal "$(jq -r '.sha' <<< "$output")" "1f447d08aa"
+}
+
 @test "gitlab_get_review: returns failure when MR not found" {
   http_mock_enqueue '{"data":{"project":{"mergeRequest":null}}}'
 
@@ -1125,4 +1135,89 @@ gitlab_commit_with_pipeline() {
   run gitlab_create_commit_status '{"owner":"a","repo":"b","sha":"abc123","state":"success"}'
   assert_failure
   assert_output --partial "No authorization token set"
+}
+
+@test "gitlab_current_run: reads the pipeline, commit, and merge request off the environment" {
+  CI_PIPELINE_ID=4250 CI_COMMIT_SHA=abc123 CI_COMMIT_REF_NAME=feat/x \
+  CI_MERGE_REQUEST_REF_PATH=refs/merge-requests/398/head CI_MERGE_REQUEST_IID=398 \
+  CI_MERGE_REQUEST_DIFF_BASE_SHA=base1 CI_MERGE_REQUEST_APPROVED=true \
+    run gitlab_current_run '{}'
+  assert_success
+
+  assert_equal "$(jq -r '.pipeline_id' <<< "$output")" "4250"
+  assert_equal "$(jq -r '.sha' <<< "$output")" "abc123"
+  assert_equal "$(jq -r '.ref' <<< "$output")" "refs/merge-requests/398/head"
+  assert_equal "$(jq -r '.review_number' <<< "$output")" "398"
+  assert_equal "$(jq -r '.base_sha' <<< "$output")" "base1"
+  assert_equal "$(jq -r '.landing' <<< "$output")" "true"
+}
+
+@test "gitlab_current_run: a branch pipeline is listed under its branch, with no merge request and not landing" {
+  # shellcheck disable=SC2016  # the $-expressions are for the child shell
+  CI_PIPELINE_ID=4254 CI_COMMIT_SHA=def456 CI_COMMIT_REF_NAME=main \
+    run env -u CI_MERGE_REQUEST_REF_PATH -u CI_MERGE_REQUEST_IID -u CI_MERGE_REQUEST_DIFF_BASE_SHA -u CI_MERGE_REQUEST_APPROVED \
+      bash -c 'source "$SHELLOPS_DIR/.envrc"; import "$SHELLOPS_DIR/lib/gitlab/api.sh"; gitlab_current_run "{}"'
+  assert_success
+
+  assert_equal "$(jq -r '.ref' <<< "$output")" "main"
+  assert_equal "$(jq -r '.review_number' <<< "$output")" ""
+  assert_equal "$(jq -r '.landing' <<< "$output")" "false"
+}
+
+@test "gitlab_branch_head: reads the head commit off the branch endpoint, branch name encoded" {
+  http_mock_enqueue '{"name":"release/1.x","commit":{"id":"0851af33094e"}}'
+
+  run gitlab_branch_head '{"owner":"kernelle","repo":"shellops","token":"x"}' "release/1.x"
+  assert_success
+  assert_output "0851af33094e"
+
+  run http_mock_request_log
+  assert_output --partial "GET"
+  assert_output --partial "/api/v4/projects/kernelle%2Fshellops/repository/branches/release%2F1.x"
+}
+
+@test "gitlab_branch_head: refuses a missing branch" {
+  run gitlab_branch_head '{"owner":"a","repo":"b","token":"x"}' ""
+  assert_failure
+  assert_output --partial "missing branch"
+}
+
+@test "gitlab_running_runs: lists the running pipelines on a ref at a commit, oldest first, by id" {
+  http_mock_enqueue '[{"id":4248,"sha":"1f447d08","ref":"refs/merge-requests/398/head","status":"running","created_at":"2026-09-15T21:37:27.969Z"},{"id":4250,"sha":"1f447d08","ref":"refs/merge-requests/398/head","status":"running","created_at":"2026-09-15T21:37:28.794Z"}]'
+
+  run gitlab_running_runs '{"owner":"kernelle","repo":"shellops","token":"x"}' "refs/merge-requests/398/head" "1f447d08"
+  assert_success
+  assert_equal "$(jq -c '.' <<< "$output")" '[{"id":"4248"},{"id":"4250"}]'
+
+  run http_mock_request_log
+  assert_output --partial "/api/v4/projects/kernelle%2Fshellops/pipelines?"
+  assert_output --partial "ref=refs%2Fmerge-requests%2F398%2Fhead"
+  assert_output --partial "sha=1f447d08"
+  assert_output --partial "status=running"
+  assert_output --partial "order_by=id"
+  assert_output --partial "sort=asc"
+}
+
+@test "gitlab_running_runs: refuses a missing ref or sha" {
+  run gitlab_running_runs '{"owner":"a","repo":"b","token":"x"}' "" "abc"
+  assert_failure
+  assert_output --partial "missing ref or sha"
+}
+
+@test "gitlab_cancel_run: posts to the pipeline's cancel endpoint and prints nothing" {
+  http_mock_enqueue '{"id":4250,"status":"canceled"}'
+
+  run gitlab_cancel_run '{"owner":"kernelle","repo":"shellops","token":"x"}' 4250
+  assert_success
+  assert_output ""
+
+  run http_mock_request_log
+  assert_output --partial "POST"
+  assert_output --partial "/api/v4/projects/kernelle%2Fshellops/pipelines/4250/cancel"
+}
+
+@test "gitlab_cancel_run: refuses a missing pipeline_id" {
+  run gitlab_cancel_run '{"owner":"a","repo":"b","token":"x"}' ""
+  assert_failure
+  assert_output --partial "missing pipeline_id"
 }

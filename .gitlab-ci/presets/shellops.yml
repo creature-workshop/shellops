@@ -27,6 +27,17 @@ variables:
 default:
   interruptible: true
 
+# The stale guard, the last step of every preset's before_script: once a
+# minute it asks the forge whether this pipeline is still worth finishing and
+# cancels it when it is not, this job included. Detached from the job's stdin
+# and stdout so the runner does not wait on it once the script ends; its
+# verdict reaches the log on stderr, and it stops on its own once the job's
+# shell is gone. SHELLOPS_STALE_GUARD_EVERY on a pipeline, or in one job's
+# variables, slows it down there; 0 turns it off there.
+.stale-guard:
+  before_script:
+    - setsid ./cli/stale-guard </dev/null >/dev/null &
+
 .shellops:
   image: ubuntu:22.04
   tags:
@@ -55,6 +66,7 @@ default:
     - ./.scripts/cache-coverage-check
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
     - git submodule update --init --recursive --depth 1 || true
+    - !reference [.stale-guard, before_script]
 
 .shellops-rust:
   extends: .shellops
@@ -86,3 +98,4 @@ default:
     - ./.scripts/cache-coverage-check
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
     - git submodule update --init --recursive --depth 1 || true
+    - !reference [.stale-guard, before_script]

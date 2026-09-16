@@ -16,6 +16,9 @@ __gitlab_api__RAW_FILE_ENDPOINT="/api/v4/projects/:project_id:/repository/files/
 __gitlab_api__COMMIT_ENDPOINT="/api/v4/projects/:project_id:/repository/commits/:sha:"
 __gitlab_api__COMMIT_STATUSES_ENDPOINT="/api/v4/projects/:project_id:/statuses/:sha:"
 __gitlab_api__JOB_ARTIFACTS_ENDPOINT="/api/v4/projects/:project_id:/jobs/:job_id:/artifacts"
+__gitlab_api__BRANCH_ENDPOINT="/api/v4/projects/:project_id:/repository/branches/:branch:"
+__gitlab_api__PIPELINES_ENDPOINT="/api/v4/projects/:project_id:/pipelines"
+__gitlab_api__PIPELINE_CANCEL_ENDPOINT="/api/v4/projects/:project_id:/pipelines/:pipeline_id:/cancel"
 
 :<<'DOC'
 REST URL builder. Substitutes :placeholder: tokens against the values
@@ -35,7 +38,7 @@ __gitlab_api__rest_url() {
   __gitlab_api__rest_url__url="${__gitlab_api__rest_url__base}${2}"
   __gitlab_api__rest_url__url="$(string_replace "$__gitlab_api__rest_url__url" ":project_id:" "$__gitlab_api__rest_url__project_id")"
 
-  @let "$1" __gitlab_api__rest_url__ tag_name release_id label_id filepath_encoded sha job_id
+  @let "$1" __gitlab_api__rest_url__ tag_name release_id label_id filepath_encoded sha job_id branch_encoded pipeline_id
 
   __gitlab_api__rest_url__url="$(string_replace "$__gitlab_api__rest_url__url" ":tag_name:" "$__gitlab_api__rest_url__tag_name")"
   __gitlab_api__rest_url__url="$(string_replace "$__gitlab_api__rest_url__url" ":release_id:" "$__gitlab_api__rest_url__release_id")"
@@ -43,9 +46,11 @@ __gitlab_api__rest_url() {
   __gitlab_api__rest_url__url="$(string_replace "$__gitlab_api__rest_url__url" ":filepath:" "$__gitlab_api__rest_url__filepath_encoded")"
   __gitlab_api__rest_url__url="$(string_replace "$__gitlab_api__rest_url__url" ":sha:" "$__gitlab_api__rest_url__sha")"
   __gitlab_api__rest_url__url="$(string_replace "$__gitlab_api__rest_url__url" ":job_id:" "$__gitlab_api__rest_url__job_id")"
+  __gitlab_api__rest_url__url="$(string_replace "$__gitlab_api__rest_url__url" ":branch:" "$__gitlab_api__rest_url__branch_encoded")"
+  __gitlab_api__rest_url__url="$(string_replace "$__gitlab_api__rest_url__url" ":pipeline_id:" "$__gitlab_api__rest_url__pipeline_id")"
 
   echo "$__gitlab_api__rest_url__url"
-  @unlet __gitlab_api__rest_url__ tag_name release_id label_id filepath_encoded sha job_id
+  @unlet __gitlab_api__rest_url__ tag_name release_id label_id filepath_encoded sha job_id branch_encoded pipeline_id
 }
 
 :<<'DOC'

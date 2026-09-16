@@ -624,4 +624,29 @@ DOC
     error "github_download_job_artifacts: not implemented on the GitHub backend."
     return 1
   }
+
+  :<<'DOC'
+The run a job belongs to, a branch's head, the runs on a ref at a commit, and
+cancelling one: the stale guard reads them on the forge a run is on, and
+GitHub does not answer them yet.
+DOC
+  @current_run() {
+    error "github_current_run: not implemented on the GitHub backend."
+    return 1
+  }
+
+  @branch_head() {
+    error "github_branch_head: not implemented on the GitHub backend."
+    return 1
+  }
+
+  @running_runs() {
+    error "github_running_runs: not implemented on the GitHub backend."
+    return 1
+  }
+
+  @cancel_run() {
+    error "github_cancel_run: not implemented on the GitHub backend."
+    return 1
+  }
 }

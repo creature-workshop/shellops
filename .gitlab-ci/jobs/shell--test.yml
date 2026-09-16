@@ -26,6 +26,10 @@
 #
 # The suite takes about twenty minutes beside shellops/testing/impacted on the
 # same runner; the timeout leaves it room to write the report.
+#
+# bats runs with the forge and the merge request taken out of its environment,
+# so no test reaches the forge. The stale guard the preset started keeps the
+# environment it was started with, so it watches on.
 
 "shellops/shell/test":
   extends:
@@ -34,8 +38,6 @@
   stage: validation
   needs: []
   timeout: 2h
-  variables:
-    SHELLOPS_FORGE: ""
   script:
     - |
       .scripts/has-bash-changes ci-bats-gate

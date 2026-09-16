@@ -5,6 +5,7 @@ query($projectPath: ID!, $iid: String!) {
       title
       description
       state
+      diffHeadSha
       sourceBranch
       targetBranch
       webUrl
