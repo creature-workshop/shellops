@@ -606,6 +606,72 @@ DOC
 }
 
 :<<'DOC'
+Construct a struct integer from <value>, which must spell one: an optional
+minus sign and digits, with no leading zero but zero itself. Anything else
+fails rather than being carried as a string a reader would have to coerce.
+
+Owned here for the same reason @true/@false are: a printf '4' where a record
+wants a number is a struct scalar spelled by hand, and it arrives as the
+string "4" the moment it is put in a struct.
+
+  @int 12   ->  12
+  @int -3   ->  -3
+  @int 4.5  ->  fails
+  @int 007  ->  fails
+
+Usage: @int <value>
+DOC
+@int() {
+  if ! @is_int "$1"; then
+    error "@int: not an integer: $1"
+    return 1
+  fi
+  printf '%s\n' "$1"
+}
+
+:<<'DOC'
+Construct a struct number from <value>, which must spell one the way a
+struct does: an integer, a fraction, an exponent, or their combination.
+Anything else fails rather than being carried as a string.
+
+  @number 1.5     ->  1.5
+  @number -2e-3   ->  -2e-3
+  @number 1.      ->  fails
+
+Usage: @number <value>
+DOC
+@number() {
+  if ! @is_number "$1"; then
+    error "@number: not a number: $1"
+    return 1
+  fi
+  printf '%s\n' "$1"
+}
+
+:<<'DOC'
+Succeeds when <value> is a struct integer: an optional minus sign and
+digits, with no leading zero but zero itself. Only that spelling matches;
+a fraction, an exponent, a space, or the empty string fails.
+
+Usage: if @is_int "$count"; then ...
+DOC
+@is_int() {
+  printf '%s' "$1" | grep -Eq '^-?(0|[1-9][0-9]*)$'
+}
+
+:<<'DOC'
+Succeeds when <value> is a struct number: an integer as @is_int reads one,
+with an optional fraction and an optional exponent. Only that spelling
+matches; a trailing point, a bare exponent, a space, or the empty string
+fails.
+
+Usage: if @is_number "$rate"; then ...
+DOC
+@is_number() {
+  printf '%s' "$1" | grep -Eq '^-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?$'
+}
+
+:<<'DOC'
 Succeeds when <value> is the struct boolean true.
 
 Only that spelling matches. Shell-truthy stand-ins (1, yes, TRUE) fail, as do

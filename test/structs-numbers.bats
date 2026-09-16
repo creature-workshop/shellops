@@ -1,0 +1,61 @@
+#!/usr/bin/env bats
+# The struct number family and its strictness: @int and @number construct a
+# struct number from a spelling, refusing anything else, and @is_int /
+# @is_number read one back. A constructed number lands in a struct as a
+# number, never as the string a printf would have made of it.
+
+setup() {
+  load helpers/json_setup.bash
+}
+
+@test "@int: an integer prints as itself and reads back as a number" {
+  assert_equal "$(@int 12)" '12'
+  assert_equal "$(@int -3)" '-3'
+  assert_equal "$(@int 0)" '0'
+  assert_equal "$(@typeof "$(@int 12)")" 'number'
+}
+
+@test "@int: a fraction, letters, a leading zero, a space and the empty string fail, naming the value" {
+  for value in 4.5 abc 007 '1 ' '' '+2' '1e3'; do
+    run @int "$value"
+    assert_failure
+    assert_output --partial "@int: not an integer:"
+  done
+}
+
+@test "@number: an integer, a fraction and an exponent print as themselves and read back as numbers" {
+  assert_equal "$(@number 12)" '12'
+  assert_equal "$(@number 1.5)" '1.5'
+  assert_equal "$(@number -2e-3)" '-2e-3'
+  assert_equal "$(@typeof "$(@number 1.5)")" 'number'
+  assert_equal "$(@typeof "$(@number -2e-3)")" 'number'
+}
+
+@test "@number: a trailing point, a bare exponent, letters and the empty string fail, naming the value" {
+  for value in '1.' 'e3' '1e' abc '' '.5' '01.5'; do
+    run @number "$value"
+    assert_failure
+    assert_output --partial "@number: not a number:"
+  done
+}
+
+@test "@is_int / @is_number: only the canonical spellings succeed" {
+  run @is_int 42
+  assert_success
+  run @is_int 4.2
+  assert_failure
+  run @is_number 4.2
+  assert_success
+  run @is_number '4.2 '
+  assert_failure
+  run @is_number ''
+  assert_failure
+}
+
+@test "a constructed number lands in a struct as a number, where a printed one lands as a string" {
+  record="$(@obj '.limit' "$(@int 1)" '.rate' "$(@number 0.5)" '.spelled' "$(@wrap 1)")"
+  assert_equal "$(@typeof "$record" '.limit')" 'number'
+  assert_equal "$(@typeof "$record" '.rate')" 'number'
+  assert_equal "$(@typeof "$record" '.spelled')" 'string'
+  assert_equal "$(@get "$record" '.limit')" '1'
+}
