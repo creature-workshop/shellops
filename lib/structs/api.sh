@@ -24,8 +24,8 @@ the backend swappable and the heavy lifting out of the shell layer.
 DOC
 
 :<<'DOC'
-The type kind (type.sh, sourced at the end) imports lib/kinds, which imports
-this file back. That second arrival is the load already under way, and returns to
+The type kind (type.sh, sourced below) imports lib/kinds, which imports this
+file back. That second arrival is the load already under way, and returns to
 it, so the two modules can each import the other. The loader itself is
 sourced here for a caller that reaches this file without .envrc.
 DOC
@@ -45,6 +45,15 @@ before sourcing this file -- it always tracks the real install location, even
 when callers relocate the tree (e.g. install tests).
 DOC
 __structs__DIR="$SHELLOPS_DIR/lib/structs"
+
+:<<'DOC'
+The type kind and the enum family, each its own file for its own machinery
+and part of this API. They come first, the way a module's imports do: what
+they define is called later, and nothing they run at import needs a verb.
+DOC
+. "$__structs__DIR/type.sh"
+. "$__structs__DIR/enum.sh"
+__structs__SOURCING=0
 
 :<<'DOC'
 The importable jq module library, one DEFS-ONLY file per concern (array,
@@ -1976,12 +1985,3 @@ DOC
 for __structs__verb in $__structs__PORTED_VERBS; do
   eval "@${__structs__verb}() { __structs_${__structs__BACKEND}__${__structs__verb} \"\$@\"; }"
 done
-
-# The type kind: each struct scalar a plugin, @int and @is_int bound from it;
-# part of this API.
-. "$__structs__DIR/type.sh"
-
-# The enum family, its own file for its own machinery; part of this API.
-. "$__structs__DIR/enum.sh"
-
-__structs__SOURCING=0
