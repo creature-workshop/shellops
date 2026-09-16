@@ -15,6 +15,8 @@ scanners, the exemptions, and the allow-marker escape hatch:
   * a `@let` with no `@unlet` naming the same prefix and keys before its
     function's closing brace, or bound under a prefix that is not the
     function's own
+  * a `case` arm made of one word a function in the same file prints, a
+    literal or a constant assigned by hand, where `@enum` binds the set
 
 Lives under the structs module because it guards that module's boundary --
 lib/structs/** and `*.jq` script files are the only place the backend is allowed
@@ -337,4 +339,24 @@ structs_lint_let_pairs() {
   shift
 
   __structs_lint__audit "$__structs_lint_let_pairs__scanner" let_pairing.awk "$@"
+}
+
+: <<'DOC'
+  Rejects a case arm that is one word a printf or echo in the same file
+  prints, a bare literal or a constant the file assigns by hand: an enum
+  written by hand, where @enum binds the set once. A constant @enum bound is
+  assigned nowhere, so a declared enum's arms pass; true and false stay with
+  the boolean check. Arms settle when the file ends, since the printing
+  function may come later. Exempt: the structs module, `*.jq` scripts, and
+  the interpreter/builtins layer (OPS-236). Under <opts>.added_only only arms
+  on added lines are flagged; a `# structs-lint: allow` marker on, or within
+  three lines above, an arm exempts it.
+
+  Usage: structs_lint_no_enum_arms <opts> <files...>
+  Returns 0 when every file is clean, 1 otherwise (offenders on stderr).
+DOC
+structs_lint_no_enum_arms() {
+  __structs_lint_no_enum_arms__scanner="$(__structs_lint__scanner_for "$1")"
+  shift
+  __structs_lint__audit "$__structs_lint_no_enum_arms__scanner" enum_arm.awk "$@"
 }

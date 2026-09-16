@@ -12,6 +12,10 @@ DOC
 import \
   "$SHELLOPS_DIR/lib/git/api.sh"
 
+# The level a version bump or a release is: which of the three numbers moves.
+# Public: get_release_type answers one, and bump ranks and infers them.
+@enum versions__LEVEL PATCH MINOR MAJOR
+
 : <<'DOC'
 Parses a semver string into a version struct on stdout.
 
@@ -107,11 +111,11 @@ get_release_type() {
   fi
 
   if [ "$__get_release_type__patch" -gt 0 ]; then
-    echo "patch"
+    printf '%s\n' "$versions__LEVEL_PATCH"
   elif [ "$__get_release_type__minor" -gt 0 ]; then
-    echo "minor"
+    printf '%s\n' "$versions__LEVEL_MINOR"
   else
-    echo "major"
+    printf '%s\n' "$versions__LEVEL_MAJOR"
   fi
   @unlet __get_release_type__ pre_type patch minor
 }
@@ -555,13 +559,13 @@ __versions_api__is_same_channel() {
     dev|alpha|beta|rc)
       __versions_api__same_prerelease_channel "$__versions_api__is_same_channel__candidate" "$2"
       ;;
-    patch)
+    "$versions__LEVEL_PATCH")
       __versions_api__same_patch_channel "$__versions_api__is_same_channel__candidate" "$2"
       ;;
-    minor)
+    "$versions__LEVEL_MINOR")
       __versions_api__same_minor_channel "$__versions_api__is_same_channel__candidate" "$2"
       ;;
-    major)
+    "$versions__LEVEL_MAJOR")
       __versions_api__same_major_channel "$__versions_api__is_same_channel__candidate" "$2"
       ;;
     *)

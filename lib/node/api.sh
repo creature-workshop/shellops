@@ -7,6 +7,10 @@ import "$SHELLOPS_DIR/lib/structs/api.sh"
 import "$SHELLOPS_DIR/lib/xplat/api.sh"
 import "$SHELLOPS_DIR/lib/node/packages.sh"
 
+# The package manager a project's lockfile commits it to; node_package_manager
+# answers one and node_install_deps dispatches on it.
+@enum __node__PACKAGE_MANAGER PNPM YARN NPM
+
 : <<'DOC'
 Node.js project automation API.
 
@@ -216,11 +220,11 @@ node_package_manager() {
   __node_package_manager__project_dir="${1:?usage: node_package_manager <project-dir>}"
 
   if [ -f "$__node_package_manager__project_dir/pnpm-lock.yaml" ]; then
-    printf 'pnpm\n'
+    printf '%s\n' "$__node__PACKAGE_MANAGER_PNPM"
   elif [ -f "$__node_package_manager__project_dir/yarn.lock" ]; then
-    printf 'yarn\n'
+    printf '%s\n' "$__node__PACKAGE_MANAGER_YARN"
   elif [ -f "$__node_package_manager__project_dir/package-lock.json" ]; then
-    printf 'npm\n'
+    printf '%s\n' "$__node__PACKAGE_MANAGER_NPM"
   else
     error "No lockfile found in $__node_package_manager__project_dir"
     hint "Commit a pnpm-lock.yaml, yarn.lock, or package-lock.json so installs are reproducible."
@@ -283,9 +287,9 @@ node_install_deps() {
   (
     cd "$__node_install_deps__project_dir" || exit
     case "$__node_install_deps__pm" in
-      pnpm) __node__install_deps_pnpm ;;
-      yarn) __node__install_deps_yarn ;;
-      npm)  __node__install_deps_npm ;;
+      "$__node__PACKAGE_MANAGER_PNPM") __node__install_deps_pnpm ;;
+      "$__node__PACKAGE_MANAGER_YARN") __node__install_deps_yarn ;;
+      "$__node__PACKAGE_MANAGER_NPM") __node__install_deps_npm ;;
     esac
   )
 }

@@ -15,12 +15,12 @@ __bump_api__infer_bump_level() {
   __bump_api__infer_bump_level__labels="$1"
   __bump_api__infer_bump_level__version="$2"
 
-  __bump_api__infer_bump_level__raw_level="patch"
+  __bump_api__infer_bump_level__raw_level="$versions__LEVEL_PATCH"
 
   if @is_true "$(__bump_api__has_any_label "$__bump_api__infer_bump_level__labels" "crit/breaking" "crit/removal")"; then
-    __bump_api__infer_bump_level__raw_level="major"
+    __bump_api__infer_bump_level__raw_level="$versions__LEVEL_MAJOR"
   elif @is_true "$(__bump_api__has_any_label "$__bump_api__infer_bump_level__labels" "type/feature" "area/new")"; then
-    __bump_api__infer_bump_level__raw_level="minor"
+    __bump_api__infer_bump_level__raw_level="$versions__LEVEL_MINOR"
   fi
 
   __bump_api__apply_pre10_ceiling "$__bump_api__infer_bump_level__raw_level" "$__bump_api__infer_bump_level__version"
@@ -31,8 +31,8 @@ __bump_api__apply_pre10_ceiling() {
   __bump_api__apply_pre10_ceiling__version="$2"
 
   __bump_api__apply_pre10_ceiling__major="$(@get "$__bump_api__apply_pre10_ceiling__version" '.major')"
-  if [ "$__bump_api__apply_pre10_ceiling__level" = "major" ] && [ "$__bump_api__apply_pre10_ceiling__major" = "0" ]; then
-    echo "minor"
+  if [ "$__bump_api__apply_pre10_ceiling__level" = "$versions__LEVEL_MAJOR" ] && [ "$__bump_api__apply_pre10_ceiling__major" = "0" ]; then
+    printf '%s\n' "$versions__LEVEL_MINOR"
     return
   fi
 
@@ -45,20 +45,20 @@ __bump_api__current_target_level() {
   @defined "$__bump_api__current_target_level__minor" || __bump_api__current_target_level__minor=0
 
   if [ "$__bump_api__current_target_level__patch" -gt 0 ]; then
-    echo "patch"
+    printf '%s\n' "$versions__LEVEL_PATCH"
   elif [ "$__bump_api__current_target_level__minor" -gt 0 ]; then
-    echo "minor"
+    printf '%s\n' "$versions__LEVEL_MINOR"
   else
-    echo "major"
+    printf '%s\n' "$versions__LEVEL_MAJOR"
   fi
   @unlet __bump_api__current_target_level__ patch minor
 }
 
 __bump_api__level_rank() {
   case "$1" in
-    patch) echo 1 ;;
-    minor) echo 2 ;;
-    major) echo 3 ;;
+    "$versions__LEVEL_PATCH") echo 1 ;;
+    "$versions__LEVEL_MINOR") echo 2 ;;
+    "$versions__LEVEL_MAJOR") echo 3 ;;
     *) echo 0 ;;
   esac
 }

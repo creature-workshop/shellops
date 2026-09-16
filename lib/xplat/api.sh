@@ -5,6 +5,10 @@ Cross-platform helpers: anything that needs to vary by OS, architecture, or
 target triple lives here.
 DOC
 
+# The operating systems this module knows a host as; xplat_os answers one and
+# the triple builder dispatches on it.
+@enum __xplat__OS LINUX DARWIN
+
 : <<'DOC'
 Returns the normalized OS name for the current platform.
 
@@ -13,8 +17,8 @@ Returns the normalized OS name for the current platform.
 DOC
 xplat_os() {
   case "$(uname -s)" in
-    Linux)  echo "linux" ;;
-    Darwin) echo "darwin" ;;
+    Linux)  printf '%s\n' "$__xplat__OS_LINUX" ;;
+    Darwin) printf '%s\n' "$__xplat__OS_DARWIN" ;;
     *)
       error "Unsupported OS: $(uname -s)"
       return 1
@@ -89,8 +93,8 @@ xplat_host_triple() {
   __xplat_host_triple__os="$(xplat_os)"
 
   case "$__xplat_host_triple__os" in
-    darwin) xplat_target_triple "$__xplat_host_triple__arch" "apple" "darwin" ;;
-    linux)  xplat_target_triple "$__xplat_host_triple__arch" "unknown" "linux" "gnu" ;;
+    "$__xplat__OS_DARWIN") xplat_target_triple "$__xplat_host_triple__arch" "apple" "darwin" ;;
+    "$__xplat__OS_LINUX")  xplat_target_triple "$__xplat_host_triple__arch" "unknown" "linux" "gnu" ;;
     *)
       error "No target triple mapping for OS: $__xplat_host_triple__os"
       return 1

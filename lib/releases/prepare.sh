@@ -30,10 +30,8 @@ DOC
 RELEASE_PUSH_ATTEMPTS="${RELEASE_PUSH_ATTEMPTS:-5}"
 
 # What the default branch's tip can already hold for a version; tip_state
-# prints one of these and cut_release dispatches on it.
-__release__TIP_TAGGED="tagged"
-__release__TIP_RECORDED="recorded"
-__release__TIP_UNRELEASED="unreleased"
+# answers one of these and cut_release dispatches on it.
+@enum __release__TIP TAGGED RECORDED UNRELEASED
 
 # True once release_prepare has pushed a release, so a caller running both
 # phases knows whether there is anything to publish.

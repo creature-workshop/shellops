@@ -1,0 +1,94 @@
+#!/usr/bin/env bats
+# The struct enum family: @enum declares a closed set of words once, binding a
+# constant per member, so the function that answers one and the case that
+# dispatches on the answer read the same name; @enum_values reads the set back
+# and @enum_check holds a word from outside to it. A declaration runs at
+# import, so it starts no subprocess. A misspelt reference is an unbound
+# variable, a misspelt declaration fails naming the member.
+
+setup() {
+  load helpers/json_setup.bash
+}
+
+@test "@enum: binds PREFIX_MEMBER to each member's lower case, and keeps the values in order" {
+  @enum __t__TIP TAGGED RECORDED UNRELEASED
+  assert_equal "$__t__TIP_TAGGED" 'tagged'
+  assert_equal "$__t__TIP_RECORDED" 'recorded'
+  assert_equal "$__t__TIP_UNRELEASED" 'unreleased'
+  assert_equal "$(@enum_values __t__TIP)" '["tagged","recorded","unreleased"]'
+}
+
+@test "@enum: MEMBER=value spells a value of its own beside the lower-cased ones" {
+  @enum __t__TAG FUZZ=fuzz-runner LANDING
+  assert_equal "$__t__TAG_FUZZ" 'fuzz-runner'
+  assert_equal "$__t__TAG_LANDING" 'landing'
+  assert_equal "$(@enum_values __t__TAG)" '["fuzz-runner","landing"]'
+}
+
+@test "@enum: no members, a prefix that is not an identifier, a lower-case member, or a value with a space is refused" {
+  run @enum __t__TIP
+  assert_failure
+  assert_output --partial "at least one member"
+  run @enum 1tip TAGGED
+  assert_failure
+  run @enum __t__TIP tagged
+  assert_failure
+  assert_output --partial "not a member name: tagged"
+  run @enum __t__TIP "TAGGED=two words"
+  assert_failure
+  assert_output --partial "not a member value for TAGGED"
+}
+
+@test "@enum: declaring the same set again is harmless, a different set is refused naming the first" {
+  @enum __t__TIP TAGGED RECORDED UNRELEASED
+  run @enum __t__TIP TAGGED RECORDED UNRELEASED
+  assert_success
+  run @enum __t__TIP TAGGED RECORDED
+  assert_failure
+  assert_output --partial "already declared with values: tagged recorded unreleased"
+}
+
+@test "@enum_values: an enum nobody declared fails by name" {
+  run @enum_values __t__NOPE
+  assert_failure
+  assert_output --partial "no enum declared as: __t__NOPE"
+}
+
+@test "@enum_check: a value of the set prints as itself, a word outside it fails naming the values" {
+  @enum __t__TIP TAGGED RECORDED UNRELEASED
+  assert_equal "$(@enum_check __t__TIP recorded)" 'recorded'
+  run @enum_check __t__TIP taged
+  assert_failure
+  assert_output --partial "not a value of __t__TIP: taged (values: tagged recorded unreleased)"
+}
+
+@test "a case over an enum reads its arms through the constants" {
+  @enum __t__TIP TAGGED RECORDED UNRELEASED
+  arm_for() {
+    case "$1" in
+      "$__t__TIP_TAGGED") printf 'skip\n' ;;
+      "$__t__TIP_RECORDED") printf 'tag\n' ;;
+      "$__t__TIP_UNRELEASED") printf 'cut\n' ;;
+    esac
+  }
+  assert_equal "$(arm_for tagged)" 'skip'
+  assert_equal "$(arm_for recorded)" 'tag'
+  assert_equal "$(arm_for unreleased)" 'cut'
+}
+
+@test "two enums keep their own values" {
+  @enum __t__TIP TAGGED RECORDED UNRELEASED
+  @enum __t__DIRECTION UP DOWN
+  assert_equal "$(@enum_values __t__DIRECTION)" '["up","down"]'
+  run @enum_check __t__TIP up
+  assert_failure
+}
+
+@test "@enum and @enum_check: a declaration and a check start no subprocess" {
+  command -v strace >/dev/null 2>&1 || skip "strace is not installed"
+  import "$SHELLOPS_DIR/lib/forks/api.sh"
+  api="$SHELLOPS_DIR/lib/structs/api.sh"
+  forks_trace "$BATS_TEST_TMPDIR/import.txt" bash -c ". '$api'"
+  forks_trace "$BATS_TEST_TMPDIR/enum.txt" bash -c ". '$api'; @enum __t__TIP TAGGED RECORDED UNRELEASED; @enum_check __t__TIP recorded"
+  assert_equal "$(forks_totals "$BATS_TEST_TMPDIR/enum.txt")" "$(forks_totals "$BATS_TEST_TMPDIR/import.txt")"
+}
