@@ -139,7 +139,7 @@ setup() {
   __system_packages__available="apt brew"
 
   local install_called=""
-  function __system_packages__package_exists() { [[ "$1" == "apt" ]]; }
+  function __system_packages__package_exists() { [[ "$1" == "apt" ]] && echo true || echo false; }
   function __system_packages__run_install() { install_called="$1:$2"; }
 
   system_packages_install "jq"
@@ -152,7 +152,7 @@ setup() {
   __system_packages__available="apt"
 
   local install_called=""
-  function __system_packages__package_exists() { return 0; }
+  function __system_packages__package_exists() { echo true; }
   function __system_packages__run_install() { install_called="$1:$2:$3"; }
 
   system_packages_install "jq" "1.7.1"
@@ -165,7 +165,7 @@ setup() {
   __system_packages__available="apt brew"
 
   local install_called=""
-  function __system_packages__package_exists() { [[ "$1" == "brew" ]]; }
+  function __system_packages__package_exists() { [[ "$1" == "brew" ]] && echo true || echo false; }
   function __system_packages__confirm_fallback() { return 0; }
   function __system_packages__run_install() { install_called="$1:$2"; }
 
@@ -178,7 +178,7 @@ setup() {
   __system_packages__indexes_refreshed=true
   __system_packages__available="apt brew"
 
-  function __system_packages__package_exists() { [[ "$1" == "brew" ]]; }
+  function __system_packages__package_exists() { [[ "$1" == "brew" ]] && echo true || echo false; }
   function __system_packages__confirm_fallback() { return 1; }
 
   run system_packages_install "jq"
@@ -190,7 +190,7 @@ setup() {
   __system_packages__indexes_refreshed=true
   __system_packages__available="apt brew"
 
-  function __system_packages__package_exists() { return 1; }
+  function __system_packages__package_exists() { echo false; }
 
   run system_packages_install "nonexistent"
   assert_failure
@@ -269,7 +269,7 @@ setup() {
   __system_packages__detected=true
   __system_packages__available="apt brew"
 
-  function __system_packages__package_exists() { [[ "$1" == "brew" ]]; }
+  function __system_packages__package_exists() { [[ "$1" == "brew" ]] && echo true || echo false; }
 
   system_packages_exists "jq"
 }
@@ -278,7 +278,7 @@ setup() {
   __system_packages__detected=true
   __system_packages__available="apt brew"
 
-  function __system_packages__package_exists() { return 1; }
+  function __system_packages__package_exists() { echo false; }
 
   run system_packages_exists "nonexistent"
   assert_failure
@@ -309,7 +309,7 @@ setup() {
 
   # A package available in the repo but not installed must not be reported
   # as installed (this is the regression that made ops install a no-op).
-  function __system_packages__package_exists() { return 0; }
+  function __system_packages__package_exists() { echo true; }
   function __system_packages__cfg() { echo "false"; }
 
   run system_packages_installed "git"
@@ -519,4 +519,67 @@ setup() {
   local result
   result=$(system_packages_distro)
   [[ "$result" == "fedora" ]]
+}
+
+fake_exists_cmd() {
+  case "$1" in
+    present) return 0 ;;
+    missing) return 100 ;;
+    *) echo "E: Could not get lock /var/lib/dpkg/lock-frontend" >&2; return 2 ;;
+  esac
+}
+
+stub_apt_cfg() {
+  function __system_packages__cfg() {
+    case "$2" in
+      exists) echo "fake_exists_cmd" ;;
+      missing_status) echo 100 ;;
+    esac
+  }
+}
+
+@test "package_exists: a manager that exits zero carries the package" {
+  stub_apt_cfg
+  run __system_packages__package_exists apt present
+  assert_success
+  assert_output "true"
+}
+
+@test "package_exists: the manager's own missing status is a clean negative" {
+  stub_apt_cfg
+  run __system_packages__package_exists apt missing
+  assert_success
+  assert_output "false"
+}
+
+@test "package_exists: a failure the manager did not declare is not a negative" {
+  stub_apt_cfg
+  run __system_packages__package_exists apt wedged
+  assert_failure
+  refute_output --partial "false"
+  assert_output --partial "could not answer whether wedged exists"
+  assert_output --partial "Could not get lock"
+}
+
+@test "package_exists: a manager declaring no missing status keeps every failure a negative" {
+  function __system_packages__cfg() {
+    case "$2" in
+      exists) echo "fake_exists_cmd" ;;
+      missing_status) echo "" ;;
+    esac
+  }
+
+  run __system_packages__package_exists brew wedged
+  assert_success
+  assert_output "false"
+}
+
+@test "find_manager_for: a manager that cannot answer stops the search" {
+  __system_packages__available="apt"
+  function __system_packages__primary() { echo apt; }
+  stub_apt_cfg
+
+  run __system_packages__find_manager_for wedged
+  assert_failure
+  refute_output --partial "not found in any available package manager"
 }

@@ -7,6 +7,10 @@ takes the first available manager carrying the package, in the priority order
 detection settled on. Where that is not the preferred manager, it warns and
 asks the person at the terminal to confirm the fallback; with nobody there to
 answer it declines rather than install from somewhere unasked.
+
+A manager that cannot answer whether it carries the package stops the search,
+so a wedged index reads as the failure it is rather than sending the caller
+away with "not found in any available package manager".
 DOC
 
 __system_packages__find_manager_for() {
@@ -14,7 +18,12 @@ __system_packages__find_manager_for() {
   __system_packages__find_manager_for__primary="$(__system_packages__primary)"
 
   for __system_packages__find_manager_for__manager in $__system_packages__available; do
-    if ! __system_packages__package_exists "$__system_packages__find_manager_for__manager" "$__system_packages__find_manager_for__package"; then
+    __system_packages__find_manager_for__carries="$(__system_packages__package_exists \
+      "$__system_packages__find_manager_for__manager" \
+      "$__system_packages__find_manager_for__package"
+    )" || return 1
+
+    if [ "$__system_packages__find_manager_for__carries" != true ]; then
       continue
     fi
 
