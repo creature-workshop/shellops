@@ -52,6 +52,24 @@ setup() {
   assert_failure
 }
 
+@test "@is_zero: the struct integer 0 succeeds, other spellings and nothing fail" {
+  run @is_zero 0
+  assert_success
+  for value in 1 -1 00 0.0 '' null ' 0'; do
+    run @is_zero "$value"
+    assert_failure
+  done
+}
+
+@test "@is_zero: two or more arguments are a command, and its answer is tested" {
+  run @is_zero @len "$(@arr)"
+  assert_success
+  run @is_zero @len "$(@arr a b)"
+  assert_failure
+  run @is_zero printf '%s' 0
+  assert_success
+}
+
 @test "a constructed number lands in a struct as a number, where a printed one lands as a string" {
   record="$(@obj '.limit' "$(@int 1)" '.rate' "$(@number 0.5)" '.spelled' "$(@wrap 1)")"
   assert_equal "$(@typeof "$record" '.limit')" 'number'

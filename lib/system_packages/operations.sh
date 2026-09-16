@@ -44,7 +44,7 @@ __system_packages__package_exists() {
   __system_packages__package_exists__stderr="$($__system_packages__package_exists__cmd "$2" 2>&1 >/dev/null)"
   __system_packages__package_exists__status=$?
 
-  if [ "$__system_packages__package_exists__status" -eq 0 ]; then
+  if @is_zero "$__system_packages__package_exists__status"; then
     @true
     return 0
   fi
