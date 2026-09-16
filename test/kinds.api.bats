@@ -175,3 +175,75 @@ setup() {
   forks_trace "$BATS_TEST_TMPDIR/registry.txt" bash -c ". '$preamble'; kinds_load widget quiet run run; kinds_call widget quiet run; kinds_require_known widget quiet"
   assert_equal "$(forks_totals "$BATS_TEST_TMPDIR/registry.txt")" "$(forks_totals "$BATS_TEST_TMPDIR/contract.txt")"
 }
+
+@test "kinds_load_flat: a plugin spelling its roles as plain functions loads, registers once, and re-homes nothing" {
+  @gadget.flat() {
+    flat_summary() { printf 'Flat.\n'; }
+    flat_run() { printf 'ran %s\n' "$#"; }
+  }
+
+  kinds_load_flat gadget flat "summary run"
+  kinds_load_flat gadget flat "summary run"
+
+  run kinds_registered gadget flat
+  assert_output true
+  assert_equal "$(@len "$(kinds_names gadget)")" 1
+  run kinds_call gadget flat run a b
+  assert_output "ran 2"
+  run kinds_answers gadget flat report
+  assert_output false
+}
+
+@test "kinds_load_flat: refuses a plugin nothing defines, and one missing a required role, naming each" {
+  run kinds_load_flat gadget absent "run"
+  assert_failure
+  assert_output --partial "no plugin @gadget.absent is defined"
+
+  @gadget.short() {
+    short_summary() { :; }
+  }
+  run kinds_load_flat gadget short "summary run"
+  assert_failure
+  assert_output --partial "gadget short does not define run"
+  run kinds_registered gadget short
+  assert_output false
+}
+
+@test "kinds_register: a module that defines the plain functions itself registers the name, once" {
+  declared_run() { printf 'declared\n'; }
+
+  kinds_register gadget declared "run"
+  kinds_register gadget declared "run"
+
+  assert_equal "$(kinds_names gadget)" '["declared"]'
+  run kinds_call gadget declared run
+  assert_output "declared"
+}
+
+@test "kinds_call: a role the plugin leaves out is refused naming it, not reached for as a command" {
+  @gadget.terse() {
+    terse_run() { :; }
+  }
+  kinds_load_flat gadget terse "run"
+
+  run kinds_call gadget terse report
+  assert_failure
+  assert_output "ERROR: terse does not answer report"
+}
+
+@test "kinds_scan_flat: finds and loads every plain-function plugin of the kind under a root" {
+  kinds_scan_flat gadget "$TEST_DIR/fixtures/kinds/flat" "summary run"
+
+  assert_equal "$(kinds_names gadget)" '["plain"]'
+  run kinds_call gadget plain summary
+  assert_output "A plain gadget."
+}
+
+@test "kinds_load_flat and kinds_call: loading a plain-function plugin and calling it start no subprocess" {
+  command -v strace >/dev/null 2>&1 || skip "strace is not installed"
+  import "$SHELLOPS_DIR/lib/forks/api.sh"
+  preamble="$TEST_DIR/fixtures/kinds/flat.preamble.sh"
+  forks_trace "$BATS_TEST_TMPDIR/import.txt" bash -c ". '$preamble'"
+  forks_trace "$BATS_TEST_TMPDIR/flat.txt" bash -c ". '$preamble'; kinds_load_flat gadget still run; kinds_call gadget still run; kinds_register gadget still run"
+  assert_equal "$(forks_totals "$BATS_TEST_TMPDIR/flat.txt")" "$(forks_totals "$BATS_TEST_TMPDIR/import.txt")"
+}
