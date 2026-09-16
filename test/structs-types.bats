@@ -100,6 +100,21 @@ setup() {
   assert_output --partial "@reading: new answered no reading: warm"
 }
 
+@test "@load_types: discovers every type plugin under a directory, in name order, and a second load is harmless" {
+  @load_types "$TEST_DIR/fixtures/types"
+  @load_types "$TEST_DIR/fixtures/types"
+
+  assert_equal "$(@types)" '["bool","int","number","string","celsius","reading"]'
+  assert_equal "$(@celsius 21)" '21'
+  assert_equal "$(@reading 212 F)" '100'
+}
+
+@test "@load_types: a directory with no type plugin loads nothing and succeeds" {
+  @load_types "$BATS_TEST_TMPDIR"
+
+  assert_equal "$(@types)" '["bool","int","number","string"]'
+}
+
 @test "@load_type: a name no plugin defines, or a plugin missing a required role, is refused naming it" {
   run @load_type nothing
   assert_failure
@@ -120,4 +135,13 @@ setup() {
   forks_trace "$BATS_TEST_TMPDIR/import.txt" bash -c ". '$envrc'"
   forks_trace "$BATS_TEST_TMPDIR/types.txt" bash -c ". '$envrc'; @int 4; @is_int 4; @int; @number 1.5; @is_number -2e-3; @bool true; @is_bool false"
   assert_equal "$(forks_totals "$BATS_TEST_TMPDIR/types.txt")" "$(forks_totals "$BATS_TEST_TMPDIR/import.txt")"
+}
+
+@test "@load_types: discovering a directory of types starts no subprocess" {
+  command -v strace >/dev/null 2>&1 || skip "strace is not installed"
+  import "$SHELLOPS_DIR/lib/forks/api.sh"
+  envrc="$SHELLOPS_DIR/.envrc"
+  forks_trace "$BATS_TEST_TMPDIR/import.txt" bash -c ". '$envrc'"
+  forks_trace "$BATS_TEST_TMPDIR/dir.txt" bash -c ". '$envrc'; @load_types '$TEST_DIR/fixtures/types'"
+  assert_equal "$(forks_totals "$BATS_TEST_TMPDIR/dir.txt")" "$(forks_totals "$BATS_TEST_TMPDIR/import.txt")"
 }

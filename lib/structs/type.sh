@@ -25,8 +25,9 @@ roles are its plain functions, <name>_<role>:
   <name>_values         Prints the closed set of the type's values, as a
                         struct array; only a type over a closed set has it.
 
-Loading a type (@load_type) binds two names a caller writes: @is_<name>, the
-is role, and @<name>, the constructor. With a value the constructor prints
+Loading a type (@load_type, or @load_types for every plugin under a
+directory) binds two names a caller writes: @is_<name>, the is role, and
+@<name>, the constructor. With a value the constructor prints
 what from makes of it, naming the type when from makes nothing; with none
 it prints the default; a type with new answers every call through it. The four struct scalars, bool, int, number
 and string, are the plugins under lib/structs/types, loaded here at import.
@@ -130,16 +131,34 @@ __structs__type_new() {
 }
 
 :<<'DOC'
-The struct scalars, each imported by name so the load forks nothing; number
-reads its integer part through int, so int loads before it.
-DOC
-import \
-  "$__structs__DIR/types/bool.type.op.sh" \
-  "$__structs__DIR/types/int.type.op.sh" \
-  "$__structs__DIR/types/number.type.op.sh" \
-  "$__structs__DIR/types/string.type.op.sh"
+Loads every type plugin under <dir>, the files named <name>.type.op.sh, in
+name order, and binds each: a directory of types is discovered, never
+listed. The walk is a shell glob, so it starts no subprocess. Fails on the
+first plugin that does not load.
 
-@load_type bool
-@load_type int
-@load_type number
-@load_type string
+  @load_types "$PROJ/lib/types"
+
+Usage: @load_types <dir>
+DOC
+@load_types() {
+  for __structs__load_types__file in "$1"/*.type.op.sh; do
+    [ -e "$__structs__load_types__file" ] || continue
+    __structs__type_load_file "$__structs__load_types__file" || return 1
+  done
+}
+
+:<<'DOC'
+Imports the type plugin at <file> and loads the type it names: the filename
+without its directory and its .type.op.sh suffix.
+DOC
+__structs__type_load_file() {
+  import "$1" || return 1
+  __structs__type_load_file__name="${1##*/}"
+  @load_type "${__structs__type_load_file__name%.type.op.sh}"
+}
+
+:<<'DOC'
+The struct scalars, discovered under types/ at import. number reads its
+integer part through int when called, so load order is free.
+DOC
+@load_types "$__structs__DIR/types"
