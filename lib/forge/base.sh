@@ -305,23 +305,28 @@ Default options for waiting on a forge's run of a commit, populated with
 owner/repo from manifest.json.
 
 The .forge key names the forge to ask, gitlab, forgejo or github, and selects
-the active one when empty. The .sha key is the commit. The rest are seconds:
-.timeout caps the wait, .interval is the pause between two looks, and .grace
-is how long a commit the forge holds may show no run before that is taken as
-the answer, since a forge creates a run a moment after it receives the push
-and a commit nothing triggers never gets one.
+the active one when empty. The .host key is the server the repository is on.
+A forge like GitLab CE can have many instances, each on its own host, and
+.host names which one to ask; left empty, the forge is asked at its own base,
+the instance this run is on. The .sha key is the commit. Three durations,
+each in the seconds its name says: .timeout_seconds caps the wait,
+.interval_seconds is the pause between two looks, and .grace_seconds is how
+long a commit the forge holds may show no run before that is taken as the
+answer, since a forge creates a run a moment after it receives the push and
+a commit nothing triggers never gets one.
 
 Usage: forge_new_run_options
 DOC
 forge_new_run_options() {
   @obj \
     '.forge'    "" \
+    '.host'     "" \
     '.owner'    "$(manifest_get org)" \
     '.repo'     "$(manifest_get repo)" \
     '.sha'      "" \
-    '.timeout'  1800 \
-    '.interval' 15 \
-    '.grace'    120 \
+    '.timeout_seconds'  1800 \
+    '.interval_seconds' 15 \
+    '.grace_seconds'    120 \
     '.token'    ""
 }
 

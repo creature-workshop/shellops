@@ -5,7 +5,8 @@ The default ladder: dev, alpha, beta, rc and stable, at one site, forge, the
 repository's own forge, reached as origin. A target is a forge-branch, a
 branch there that moves to the tag: staging from beta, preview from rc,
 released at stable, in the order they move. A dev or alpha tag moves
-nothing. See lib/promotion/api.sh for what the roles mean.
+nothing. See lib/promotion/api.sh for what the roles mean and
+lib/sites/forges.sh for what a forges site carries.
 DOC
 @promotion.default() {
   @summary() {
@@ -13,7 +14,7 @@ DOC
   }
 
   @sites() {
-    @obj '.forge' "$(@obj '.remote' origin)"
+    @obj '.forge' "$(@obj '.kind' forges '.forges' "$(@arr "$(@obj '.remote' origin)")")"
   }
 
   @targets() {

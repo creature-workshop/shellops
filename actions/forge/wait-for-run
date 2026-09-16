@@ -11,7 +11,7 @@ where "none" means the forge ran nothing on it. The state is data for the
 caller to act on; the exit status reports only whether the wait itself failed,
 on a timeout or a forge that could not be asked.
 
-Usage: action forge wait-for-run --sha <sha> [--forge <name>] [--owner <o>] [--repo <r>]
+Usage: action forge wait-for-run --sha <sha> [--forge <name>] [--owner <o>] [--repo <r>] [--host <url>]
                                   [--timeout <s>] [--interval <s>] [--grace <s>] [--token-env <NAME>]
 
 Flags:
@@ -19,6 +19,9 @@ Flags:
   --forge <name>      gitlab, forgejo or github. Defaults to the active forge.
   --owner <o>         Repository owner on that forge. Defaults to the manifest's org.
   --repo <r>          Repository name on that forge. Defaults to the manifest's repo.
+  --host <url>        The server the repository is on, for a forge like GitLab
+                      CE that can have many instances. Defaults to the forge's
+                      own base.
   --timeout <s>       Seconds the whole wait may take (default 1800).
   --interval <s>      Seconds between two looks (default 15).
   --grace <s>         Seconds a carried commit may show no run before that is
@@ -37,6 +40,7 @@ ARG_SHA=""
 ARG_FORGE=""
 ARG_OWNER=""
 ARG_REPO=""
+ARG_HOST=""
 ARG_TIMEOUT=""
 ARG_INTERVAL=""
 ARG_GRACE=""
@@ -68,10 +72,11 @@ run_options() {
     '.forge'    "$__run_options__forge" \
     '.owner'    "$ARG_OWNER" \
     '.repo'     "$ARG_REPO" \
+    '.host'     "$ARG_HOST" \
     '.sha'      "$ARG_SHA" \
-    '.timeout'  "$ARG_TIMEOUT" \
-    '.interval' "$ARG_INTERVAL" \
-    '.grace'    "$ARG_GRACE" \
+    '.timeout_seconds'  "$ARG_TIMEOUT" \
+    '.interval_seconds' "$ARG_INTERVAL" \
+    '.grace_seconds'    "$ARG_GRACE" \
     '.token'    "$(forge_token_for "$__run_options__forge" "$ARG_TOKEN_ENV")"
 }
 
@@ -91,6 +96,7 @@ parse_args() {
       --forge) ARG_FORGE="${2:?--forge requires a value}"; shift ;;
       --owner) ARG_OWNER="${2:?--owner requires a value}"; shift ;;
       --repo) ARG_REPO="${2:?--repo requires a value}"; shift ;;
+      --host) ARG_HOST="${2:?--host requires a value}"; shift ;;
       --timeout) ARG_TIMEOUT="${2:?--timeout requires a value}"; shift ;;
       --interval) ARG_INTERVAL="${2:?--interval requires a value}"; shift ;;
       --grace) ARG_GRACE="${2:?--grace requires a value}"; shift ;;

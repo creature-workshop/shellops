@@ -238,7 +238,8 @@
               "test/git-worktree-lifecycle.bats",
               "test/git-commits.bats",
               "test/git-branches.bats",
-              "test/git-provenance.bats"
+              "test/git-provenance.bats",
+              "test/git-remotes.bats"
             ]
           }
         },
@@ -454,7 +455,18 @@
               "test/releases.prepare.bats",
               "test/releases.github.bats",
               "test/releases.tap.bats",
-              "test/releases.reach.bats"
+              "test/releases.reach.bats",
+              "test/releases.candidate.bats"
+            ]
+          }
+        },
+        "sites": {
+          "source": "lib/sites",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/sites.api.bats",
+              "test/sites.forges.bats"
             ]
           }
         },
@@ -802,6 +814,8 @@
           "test/release-publish-tap.bats",
           "test/forge-publish-package.bats",
           "test/release-move-branches.bats",
+          "test/release-candidate.bats",
+          "test/release-promote.bats",
           "test/triage.bats",
           "test/linear-sync-refs.bats",
           "test/agents-sync-hat.bats",

@@ -495,19 +495,19 @@ Waits until the forge the options name has finished running the commit .sha,
 and prints the outcome as {state, url}: .state is a forge__OUTCOME word,
 "none" when the forge ran nothing on it. A forge that does not hold the commit yet has
 not finished running it, so a mirror's delay is inside the wait like a
-queued run is. The wait is bounded by .timeout; running out fails the call
+queued run is. The wait is bounded by .timeout_seconds; running out fails the call
 and says how far the forge had got.
 
 Usage: outcome="$(forge_wait_for_run "$run_options")"
 DOC
 forge_wait_for_run() {
   __forge_wait_for_run__forge="$(__forge_api__forge_of "$1")"
-  @let "$1" __forge_wait_for_run__ sha timeout interval grace
-  @defined "$__forge_wait_for_run__timeout" || __forge_wait_for_run__timeout=1800
-  @defined "$__forge_wait_for_run__interval" || __forge_wait_for_run__interval=15
-  @defined "$__forge_wait_for_run__grace" || __forge_wait_for_run__grace=120
-  __forge_wait_for_run__polls="$(__forge_base__polls "$__forge_wait_for_run__timeout" "$__forge_wait_for_run__interval")"
-  __forge_wait_for_run__grace="$(__forge_base__polls "$__forge_wait_for_run__grace" "$__forge_wait_for_run__interval")"
+  @let "$1" __forge_wait_for_run__ sha timeout_seconds interval_seconds grace_seconds
+  @defined "$__forge_wait_for_run__timeout_seconds" || __forge_wait_for_run__timeout_seconds=1800
+  @defined "$__forge_wait_for_run__interval_seconds" || __forge_wait_for_run__interval_seconds=15
+  @defined "$__forge_wait_for_run__grace_seconds" || __forge_wait_for_run__grace_seconds=120
+  __forge_wait_for_run__polls="$(__forge_base__polls "$__forge_wait_for_run__timeout_seconds" "$__forge_wait_for_run__interval_seconds")"
+  __forge_wait_for_run__grace_seconds="$(__forge_base__polls "$__forge_wait_for_run__grace_seconds" "$__forge_wait_for_run__interval_seconds")"
   __forge_wait_for_run__poll=0
   __forge_wait_for_run__since_carried=0
 
@@ -518,22 +518,22 @@ forge_wait_for_run() {
 
     if @is_true "$__forge_wait_for_run__carried"; then
       __forge_wait_for_run__since_carried=$(( __forge_wait_for_run__since_carried + 1 ))
-      if @is_true "$(__forge_api__run_settled "$__forge_wait_for_run__state" "$__forge_wait_for_run__since_carried" "$__forge_wait_for_run__grace")"; then
+      if @is_true "$(__forge_api__run_settled "$__forge_wait_for_run__state" "$__forge_wait_for_run__since_carried" "$__forge_wait_for_run__grace_seconds")"; then
         @obj \
           '.state' "$__forge_wait_for_run__state" \
           '.url'   "$__forge_wait_for_run__url"
-        @unlet __forge_wait_for_run__ sha timeout interval grace
+        @unlet __forge_wait_for_run__ sha timeout_seconds interval_seconds grace_seconds
         @unlet __forge_wait_for_run__ carried state url
         return 0
       fi
     fi
 
     if [ "$__forge_wait_for_run__poll" -ge "$__forge_wait_for_run__polls" ]; then
-      error "Timed out after ${__forge_wait_for_run__timeout}s waiting for $__forge_wait_for_run__forge to finish its run on $__forge_wait_for_run__sha: $(__forge_api__how_far "$__forge_wait_for_run__status")"
+      error "Timed out after ${__forge_wait_for_run__timeout_seconds}s waiting for $__forge_wait_for_run__forge to finish its run on $__forge_wait_for_run__sha: $(__forge_api__how_far "$__forge_wait_for_run__status")"
       return 1
     fi
 
-    sleep "$__forge_wait_for_run__interval"
+    sleep "$__forge_wait_for_run__interval_seconds"
   done
 }
 

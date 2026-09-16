@@ -43,7 +43,7 @@ EOF
 }
 
 opts() {
-  jq -cn --arg forge "$1" '{forge: $forge, owner: "a", repo: "b", sha: "abc", timeout: 60, interval: 10, grace: 20, token: ""}'
+  jq -cn --arg forge "$1" '{forge: $forge, owner: "a", repo: "b", sha: "abc", timeout_seconds: 60, interval_seconds: 10, grace_seconds: 20, token: ""}'
 }
 
 @test "forge_wait_for_run: waits through the mirror's delay and the run, then prints the outcome" {
@@ -172,7 +172,7 @@ sleep() { :; }
 http_mock_enqueue_error 422 '{"message":"No commit found for SHA: abc"}'
 http_mock_enqueue '{"sha":"abc"}'
 http_mock_enqueue '{"total_count":1,"workflow_runs":[{"status":"completed","conclusion":"success","html_url":"https://github.com/a/b/actions/runs/1"}]}'
-forge_wait_for_run '{"forge":"github","owner":"a","repo":"b","sha":"abc","timeout":60,"interval":10,"grace":20,"token":"t"}' | jq -c .
+forge_wait_for_run '{"forge":"github","owner":"a","repo":"b","sha":"abc","timeout_seconds":60,"interval_seconds":10,"grace_seconds":20,"token":"t"}' | jq -c .
 http_mock_request_log
 EOF
   assert_success
@@ -189,7 +189,7 @@ import "$SHELLOPS_DIR/lib/forge/api.sh"
 forge_new_run_options | jq -c 'del(.owner, .repo)'
 EOF
   assert_success
-  assert_output '{"forge":"","sha":"","timeout":1800,"interval":15,"grace":120,"token":""}'
+  assert_output '{"forge":"","host":"","sha":"","timeout_seconds":1800,"interval_seconds":15,"grace_seconds":120,"token":""}'
 }
 
 @test "__forge_base__polls: rounds the looks up and never gives fewer than one" {

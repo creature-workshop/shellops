@@ -31,13 +31,22 @@ __forgejo_api__GENERIC_PACKAGE_FILE_ENDPOINT="/api/packages/:owner:/generic/:pac
 __forgejo_api__JQ_DIR="$SHELLOPS_DIR/lib/forgejo"
 
 :<<'DOC'
-Renders an endpoint template against an options struct: every :marker:
-in the template is filled from the same-named options key via @get, with
-owner/repo falling back to the manifest identity. The template drives the
-scan, so endpoint builders reduce to validation plus one render call.
+Renders an endpoint template against an options struct. Every :marker: in
+the template is filled from the options key of the same name, read with
+@get; owner and repo fall back to the manifest's identity. The URL is built
+under the instance the options' .host names, or this run's own instance
+when they name none. The template drives the scan, so an endpoint builder
+is one render call after its own validation.
+
+  __forgejo_api__render_endpoint "$__forgejo_api__LABELS_ENDPOINT" '{"owner":"a","repo":"b","host":"https://forgejo.example"}'
+    ->  https://forgejo.example/api/v1/repos/a/b/labels
 DOC
 __forgejo_api__render_endpoint() {
-  __forgejo_api__render_endpoint__url="${__forgejo_api__BASE}${1}"
+  __forgejo_api__render_endpoint__base="$(@get "$2" '.host' '')"
+  if ! @defined "$__forgejo_api__render_endpoint__base"; then
+    __forgejo_api__render_endpoint__base="$__forgejo_api__BASE"
+  fi
+  __forgejo_api__render_endpoint__url="${__forgejo_api__render_endpoint__base}${1}"
   __forgejo_api__render_endpoint__rest="$1"
 
   while :; do

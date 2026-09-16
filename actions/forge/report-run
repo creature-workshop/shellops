@@ -13,12 +13,13 @@ as a commit status on the active forge's copy of that commit, so the result
 of a run across the street is read where the commit itself is read. A run
 that came back red also opens a fix-it ticket on Linear.
 
-The status is named <forge>/<workflow>, links the run, and says what the run
-answered: green for a pass, red for a failure, and, for a commit the forge
-ran nothing on, the word that forge has for a run it never evaluated.
+The status is named <forge>/<workflow>, led by the site when the forge is
+asked for one, links the run, and says what the run answered: green for a
+pass, red for a failure, and, for a commit the forge ran nothing on, the
+word that forge has for a run it never evaluated.
 
 Usage: action forge report-run --forge <name> --workflow <name> --sha <sha>
-                               [--owner <o>] [--repo <r>]
+                               [--site <name>] [--owner <o>] [--repo <r>] [--host <url>]
                                [--timeout <s>] [--interval <s>] [--grace <s>]
                                [--token-env <NAME>]
                                [--ticket-team <KEY>] [--ticket-label <name>]
@@ -29,10 +30,17 @@ Flags:
   --workflow <name>     Required. The workflow that forge runs, which names
                         the status beside the forge.
   --sha <sha>           Required. The commit, on both forges.
+  --site <name>         The site of the promotion ladder the forge shows,
+                        which leads the status's name: a promotion reports
+                        one run per site and forge, and two forges of one
+                        kind at two sites are two statuses.
   --owner <o>           The repository's owner on the forge being asked.
                         Defaults to the manifest's org.
   --repo <r>            The repository's name there. Defaults to the
                         manifest's repo.
+  --host <url>          The server the repository is on, for a forge like
+                        GitLab CE that can have many instances. Defaults to
+                        the forge's own base.
   --timeout <s>         Seconds the whole wait may take (default 1800).
   --interval <s>        Seconds between two looks (default 15).
   --grace <s>           Seconds a carried commit may show no run before that
@@ -55,8 +63,10 @@ EOF2
 ARG_FORGE=""
 ARG_WORKFLOW=""
 ARG_SHA=""
+ARG_SITE=""
 ARG_OWNER=""
 ARG_REPO=""
+ARG_HOST=""
 ARG_TIMEOUT=""
 ARG_INTERVAL=""
 ARG_GRACE=""
@@ -123,10 +133,11 @@ run_options() {
     '.forge'    "$ARG_FORGE" \
     '.owner'    "$ARG_OWNER" \
     '.repo'     "$ARG_REPO" \
+    '.host'     "$ARG_HOST" \
     '.sha'      "$ARG_SHA" \
-    '.timeout'  "$ARG_TIMEOUT" \
-    '.interval' "$ARG_INTERVAL" \
-    '.grace'    "$ARG_GRACE" \
+    '.timeout_seconds'  "$ARG_TIMEOUT" \
+    '.interval_seconds' "$ARG_INTERVAL" \
+    '.grace_seconds'    "$ARG_GRACE" \
     '.token'    "$(forge_token_for "$ARG_FORGE" "$ARG_TOKEN_ENV")"
 }
 
@@ -161,12 +172,19 @@ record_status() {
 }
 
 :<<'DOC'
-Prints the name the status is recorded under, the forge and the workflow that
-together say which run it reports.
+Prints the name the status is recorded under: the forge and the workflow
+that together say which run it reports, led by the site when the run is at
+one.
 
   status_name  ->  forgejo/site
+  status_name  ->  staging/github/site   (with --site staging)
 DOC
 status_name() {
+  if @defined "$ARG_SITE"; then
+    printf '%s/%s/%s\n' "$ARG_SITE" "$ARG_FORGE" "$ARG_WORKFLOW"
+    return 0
+  fi
+
   printf '%s/%s\n' "$ARG_FORGE" "$ARG_WORKFLOW"
 }
 
@@ -296,8 +314,10 @@ parse_args() {
       --forge) ARG_FORGE="${2:?--forge requires a value}"; shift ;;
       --workflow) ARG_WORKFLOW="${2:?--workflow requires a value}"; shift ;;
       --sha) ARG_SHA="${2:?--sha requires a value}"; shift ;;
+      --site) ARG_SITE="${2:?--site requires a value}"; shift ;;
       --owner) ARG_OWNER="${2:?--owner requires a value}"; shift ;;
       --repo) ARG_REPO="${2:?--repo requires a value}"; shift ;;
+      --host) ARG_HOST="${2:?--host requires a value}"; shift ;;
       --timeout) ARG_TIMEOUT="${2:?--timeout requires a value}"; shift ;;
       --interval) ARG_INTERVAL="${2:?--interval requires a value}"; shift ;;
       --grace) ARG_GRACE="${2:?--grace requires a value}"; shift ;;
