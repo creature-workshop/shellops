@@ -31,6 +31,6 @@ DOC
   }
 
   @run() {
-    structs_lint_no_boolean_literals "$@"
+    __structs_lint__no_boolean_literals "$@"
   }
 }

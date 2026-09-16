@@ -254,6 +254,18 @@ git_is_main_worktree() {
 }
 
 :<<'DOC'
+Prints the exclude file of the repository <dir> lies in -- the ignore list
+git keeps beside .gitignore for one clone alone, read by git and by cargo --
+or nothing for a directory outside any repository. The file need not exist.
+
+Usage: git_info_exclude /repo/crate   # -> /repo/.git/info/exclude
+DOC
+git_info_exclude() {
+  __git_info_exclude__file="$(git -C "$1" rev-parse --path-format=absolute --git-path info/exclude 2>/dev/null)" || return 0
+  printf '%s\n' "$__git_info_exclude__file"
+}
+
+:<<'DOC'
 Prints true when <branch> is a local branch of the repository, false otherwise.
 
 Usage: git_branch_exists feat/some-slug

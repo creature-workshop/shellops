@@ -127,3 +127,23 @@ setup() {
   run args_call_with_lines count "" lead
   assert_output "1"
 }
+
+@test "args_flag_with_value: appends the flag and its value when the value is set" {
+  assert_equal "$(args_flag_with_value "$(@arr)" --registry crates-io)" '["--registry","crates-io"]'
+}
+
+@test "args_flag_with_value: leaves the flags alone when the value is empty" {
+  assert_equal "$(args_flag_with_value "$(@arr --dry-run)" --registry '')" '["--dry-run"]'
+}
+
+@test "args_flag_with_value: keeps a value that only looks like a struct as the string it is" {
+  assert_equal "$(args_flag_with_value "$(@arr)" --threshold 20)" '["--threshold","20"]'
+}
+
+@test "args_flag_when_set: appends the flag alone when its setting is set" {
+  assert_equal "$(args_flag_when_set "$(@arr)" --dry-run true)" '["--dry-run"]'
+}
+
+@test "args_flag_when_set: leaves the flags alone when its setting is empty" {
+  assert_equal "$(args_flag_when_set "$(@arr --registry x)" --dry-run '')" '["--registry","x"]'
+}

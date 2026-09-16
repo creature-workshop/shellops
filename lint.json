@@ -9,6 +9,7 @@
     "engine"
   ],
   "added_only": [
-    "raw-jq"
+    "raw-jq",
+    "argv-accumulation"
   ]
 }

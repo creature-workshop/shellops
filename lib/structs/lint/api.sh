@@ -17,6 +17,8 @@ scanners, the exemptions, and the allow-marker escape hatch:
     function's own
   * a `case` arm made of one word a function in the same file prints, a
     literal or a constant assigned by hand, where `@enum` binds the set
+  * the positional parameters grown by hand with `set -- "$@" ...`, where
+    `@apply` runs a command over a struct array
 
 Lives under the structs module because it guards that module's boundary --
 lib/structs/** and `*.jq` script files are the only place the backend is allowed
@@ -202,12 +204,12 @@ __structs_lint__scanner_for() {
   marking it with a `# structs-lint: allow` comment on, or within three lines
   above, the offending line (and explaining why, per house style).
 
-  Usage: structs_lint_no_raw_jq <opts> <files...>
+  Usage: __structs_lint__no_raw_jq <opts> <files...>
 
   Returns 0 if no unsanctioned calls are found, 1 otherwise (offenders printed
   to stderr).
 DOC
-structs_lint_no_raw_jq() {
+__structs_lint__no_raw_jq() {
   __structs_lint_no_raw_jq__scanner="$(__structs_lint__scanner_for "$1")"
   shift
 
@@ -229,16 +231,43 @@ structs_lint_no_raw_jq() {
   `# structs-lint: allow` comment on, or within three lines above, the offending
   line (and explaining why, per house style).
 
-  Usage: structs_lint_no_empty_literals <opts> <files...>
+  Usage: __structs_lint__no_empty_literals <opts> <files...>
 
   Returns 0 if no bare empty literals are found, 1 otherwise (offenders printed
   to stderr).
 DOC
-structs_lint_no_empty_literals() {
+__structs_lint__no_empty_literals() {
   __structs_lint_no_empty_literals__scanner="$(__structs_lint__scanner_for "$1")"
   shift
 
   __structs_lint__audit "$__structs_lint_no_empty_literals__scanner" empty_literal.awk "$@"
+}
+
+: <<'DOC'
+  Rejects an argument list grown by hand -- `set -- "$@" <more>` -- in consumer
+  code, where `@apply` runs a command with a struct array's elements as its
+  arguments. The shape is the append: `set --` with `"$@"` as its first kept
+  word. A `set --` that resets or rebinds the positionals outright is not
+  reported.
+
+  Exempt: the structs module, whose verbs are where the positionals are rebuilt
+  on purpose. Under <opts>.added_only only lines newly added in the staged diff
+  are flagged -- the pre-commit mode.
+
+  A rebuild the verbs cannot express may be kept by marking it with a
+  `# structs-lint: allow` comment on, or within three lines above, the offending
+  line (and explaining why, per house style).
+
+  Usage: __structs_lint__no_argv_accumulation <opts> <files...>
+
+  Returns 0 if no hand-grown argument list is found, 1 otherwise (offenders
+  printed to stderr).
+DOC
+__structs_lint__no_argv_accumulation() {
+  __structs_lint__no_argv_accumulation__scanner="$(__structs_lint__scanner_for "$1")"
+  shift
+
+  __structs_lint__audit "$__structs_lint__no_argv_accumulation__scanner" argv_accumulation.awk "$@"
 }
 
 : <<'DOC'
@@ -255,12 +284,12 @@ structs_lint_no_empty_literals() {
   true or false that is not a struct boolean may be kept by marking it with a
   `# structs-lint: allow` comment on, or within three lines above, its line.
 
-  Usage: structs_lint_no_boolean_literals <opts> <files...>
+  Usage: __structs_lint__no_boolean_literals <opts> <files...>
 
   Returns 0 if no hand-spelled booleans are found, 1 otherwise (offenders
   printed to stderr).
 DOC
-structs_lint_no_boolean_literals() {
+__structs_lint__no_boolean_literals() {
   __structs_lint_no_boolean_literals__scanner="$(__structs_lint__scanner_for "$1")"
   shift
 
@@ -280,12 +309,12 @@ structs_lint_no_boolean_literals() {
   genuinely wants the string's length may be kept by marking it with a
   `# structs-lint: allow` comment on, or within three lines above, its line.
 
-  Usage: structs_lint_no_string_tests <opts> <files...>
+  Usage: __structs_lint__no_string_tests <opts> <files...>
 
   Returns 0 if no such tests are found, 1 otherwise (offenders printed to
   stderr).
 DOC
-structs_lint_no_string_tests() {
+__structs_lint__no_string_tests() {
   __structs_lint_no_string_tests__scanner="$(__structs_lint__scanner_for "$1")"
   shift
 
@@ -303,12 +332,12 @@ structs_lint_no_string_tests() {
   subshell may be kept by marking it with a `# structs-lint: allow` comment
   on, or within three lines above, its line.
 
-  Usage: structs_lint_no_subshell_let <opts> <files...>
+  Usage: __structs_lint__no_subshell_let <opts> <files...>
 
   Returns 0 if no such calls are found, 1 otherwise (offenders printed to
   stderr).
 DOC
-structs_lint_no_subshell_let() {
+__structs_lint__no_subshell_let() {
   __structs_lint_no_subshell_let__scanner="$(__structs_lint__scanner_for "$1")"
   shift
 
@@ -329,12 +358,12 @@ structs_lint_no_subshell_let() {
   outlives its function may be kept by marking its `@let` with a
   `# structs-lint: allow` comment on, or within three lines above, its line.
 
-  Usage: structs_lint_let_pairs <opts> <files...>
+  Usage: __structs_lint__let_pairs <opts> <files...>
 
   Returns 0 if every @let is paired, 1 otherwise (offenders printed to
   stderr).
 DOC
-structs_lint_let_pairs() {
+__structs_lint__let_pairs() {
   __structs_lint_let_pairs__scanner="$(__structs_lint__scanner_for "$1")"
   shift
 
@@ -352,10 +381,10 @@ structs_lint_let_pairs() {
   on added lines are flagged; a `# structs-lint: allow` marker on, or within
   three lines above, an arm exempts it.
 
-  Usage: structs_lint_no_enum_arms <opts> <files...>
+  Usage: __structs_lint__no_enum_arms <opts> <files...>
   Returns 0 when every file is clean, 1 otherwise (offenders on stderr).
 DOC
-structs_lint_no_enum_arms() {
+__structs_lint__no_enum_arms() {
   __structs_lint_no_enum_arms__scanner="$(__structs_lint__scanner_for "$1")"
   shift
   __structs_lint__audit "$__structs_lint_no_enum_arms__scanner" enum_arm.awk "$@"

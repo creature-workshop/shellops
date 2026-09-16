@@ -1105,3 +1105,99 @@ setup_dual_publish() {
   assert_output --partial "cannot publish"
   unset CARGO_REGISTRIES_INTERNAL_TOKEN
 }
+
+# The job's own directories under the workspace, as a CI job lays them out:
+# the cargo and rustup homes and the ops cache, each under the root.
+given_job_homes_under_root() {
+  export CARGO_HOME="$TEST_TMPDIR/.cargo"
+  export RUSTUP_HOME="$TEST_TMPDIR/.rustup"
+  export PROJ="$TEST_TMPDIR"
+}
+
+@test "job_homes_under: prints the cargo home, the rustup home and the ops cache when they sit under the root" {
+  given_job_homes_under_root
+
+  run __cargo__job_homes_under "$TEST_TMPDIR"
+  assert_success
+  assert_output "$(printf '.cargo\n.rustup\n.ops/cache')"
+}
+
+@test "job_homes_under: prints nothing for homes outside the root" {
+  export CARGO_HOME="$BATS_TEST_TMPDIR/elsewhere/.cargo"
+  export RUSTUP_HOME="$BATS_TEST_TMPDIR/elsewhere/.rustup"
+  export PROJ="$BATS_TEST_TMPDIR/elsewhere"
+
+  run __cargo__job_homes_under "$TEST_TMPDIR"
+  assert_success
+  assert_output ""
+}
+
+@test "exclude_job_homes: writes each home once to the repository's exclude file" {
+  given_job_homes_under_root
+  git init -q "$TEST_TMPDIR"
+
+  run __cargo__exclude_job_homes "$TEST_TMPDIR"
+  assert_success
+  run __cargo__exclude_job_homes "$TEST_TMPDIR"
+  assert_success
+
+  run grep -v '^#' "$TEST_TMPDIR/.git/info/exclude"
+  assert_output "$(printf '/.cargo/\n/.rustup/\n/.ops/cache/')"
+}
+
+@test "exclude_job_homes: keeps what the exclude file already held" {
+  given_job_homes_under_root
+  git init -q "$TEST_TMPDIR"
+  printf '/scratch/\n' > "$TEST_TMPDIR/.git/info/exclude"
+
+  run __cargo__exclude_job_homes "$TEST_TMPDIR"
+  assert_success
+
+  run cat "$TEST_TMPDIR/.git/info/exclude"
+  assert_output "$(printf '/scratch/\n/.cargo/\n/.rustup/\n/.ops/cache/')"
+}
+
+@test "exclude_job_homes: leaves a root outside any repository alone" {
+  given_job_homes_under_root
+
+  run __cargo__exclude_job_homes "$TEST_TMPDIR"
+  assert_success
+  assert_output ""
+  [ ! -e "$TEST_TMPDIR/.git" ]
+}
+
+@test "copy_tree_without_job_homes: the sandbox copy leaves the job's homes, the build output and the repository behind" {
+  given_job_homes_under_root
+  mkdir -p "$TEST_TMPDIR/src" "$TEST_TMPDIR/.cargo/registry" "$TEST_TMPDIR/.rustup/toolchains" "$TEST_TMPDIR/.ops/cache" "$TEST_TMPDIR/target/release" "$TEST_TMPDIR/.git"
+  echo 'fn main() {}' > "$TEST_TMPDIR/src/main.rs"
+  echo x > "$TEST_TMPDIR/.cargo/registry/f"
+  echo x > "$TEST_TMPDIR/.rustup/toolchains/f"
+  echo x > "$TEST_TMPDIR/.ops/cache/env.sh"
+  echo x > "$TEST_TMPDIR/target/release/bin"
+  echo x > "$TEST_TMPDIR/.git/HEAD"
+  mkdir -p "$BATS_TEST_TMPDIR/sandbox"
+
+  run __cargo__copy_tree_without_job_homes "$TEST_TMPDIR" "$BATS_TEST_TMPDIR/sandbox"
+  assert_success
+
+  run find "$BATS_TEST_TMPDIR/sandbox" -type f
+  assert_output "$BATS_TEST_TMPDIR/sandbox/src/main.rs"
+}
+
+@test "publish_to_internal: copies the tree through the job-home exclusion" {
+  setup_dual_publish
+  mkdir -p "$TEST_TMPDIR/workspace"
+  function __cargo__copy_tree_without_job_homes() { echo "COPY:root=$1"; }
+
+  run __cargo__publish_to_internal "1.0.0-dev.5"
+  assert_success
+  assert_output --partial "COPY:root=$TEST_TMPDIR/workspace"
+}
+
+@test "tar_argv_without_job_homes: names the root, the standing excludes, each job home and the archive" {
+  given_job_homes_under_root
+
+  run __cargo__tar_argv_without_job_homes "$TEST_TMPDIR"
+  assert_success
+  assert_output "$(@arr -C "$TEST_TMPDIR" --exclude=target --exclude=.git --exclude=./.cargo --exclude=./.rustup --exclude=./.ops/cache -cf - .)"
+}
