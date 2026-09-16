@@ -80,7 +80,8 @@ jobs:
     needs: forge-probe
     env:
       FORGE_ADMIN_TOKEN: ${{ secrets.BLIZZ_TOKEN }}
-      SCRATCH_BRANCH: probe/${{ github.sha }}
+      # A main push and a tag push on one SHA run at once; each run moves its own branch.
+      SCRATCH_BRANCH: probe/${{ github.sha }}-${{ github.run_id }}
     steps:
       - uses: actions/checkout@v4
         with:
