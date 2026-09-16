@@ -1,6 +1,9 @@
 #!/bin/sh
 
 import \
+  "$SHELLOPS_DIR/lib/git/api.sh" \
+  "$SHELLOPS_DIR/lib/rustup/api.sh" \
+  "$SHELLOPS_DIR/lib/self/api.sh" \
   "$SHELLOPS_DIR/lib/toml/api.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
@@ -608,19 +611,20 @@ __cargo__validate_one_dep() {
 
 : <<'DOC'
 Publishes all workspace members via `cargo publish --workspace` (Cargo 1.90+).
-Validates internal dep versions before starting. Already-published members
-are passed to cargo as `--exclude` flags so retries after partial failures
-remain idempotent.
+A single crate takes the same path as a workspace. Internal dep versions are
+validated first, and already-published members are excluded, so a retry after
+a partial failure picks up where it stopped.
 
-When --confidence-gate is set, every version is published to
---internal-registry first from a sandbox copy (with --no-verify, since the
-verify step would otherwise resolve internal deps from crates.io), provided
-CARGO_REGISTRIES_<REGISTRY>_TOKEN is set. Versions at or above the gate are
-then also published to crates.io with full
-verification. Cargo handles dependency ordering, batching, and index waits.
+With --confidence-gate, every version goes to --internal-registry from a
+sandbox copy, with --no-verify, when CARGO_REGISTRIES_<REGISTRY>_TOKEN is set;
+versions at or above the gate go to crates.io as well, verified in full.
+Without it, publishes go to --registry or the default.
 
-Without --confidence-gate, publishes go to --registry (or the default).
+The job's own directories under the workspace -- the cargo and rustup homes
+and the ops cache -- never fail cargo's clean-tree check or ride along in
+the crate.
 
+Usage:
   cargo_workspace_publish "1.2.3" [--registry <name>] [--dry-run] \
     [--confidence-gate <ch>] [--internal-registry <name>]
 DOC
@@ -649,6 +653,8 @@ cargo_workspace_publish() {
     return 1
   fi
 
+  __cargo__exclude_job_homes "$(cargo_workspace_root "$__CARGO_PUBLISH_MANIFEST")"
+
   if [ -n "$__CARGO_PUBLISH_CONFIDENCE_GATE" ] && [ -z "$__CARGO_PUBLISH_REGISTRY" ]; then
     __cargo__dual_publish "$__cargo__publish__version"
   else
@@ -658,6 +664,102 @@ cargo_workspace_publish() {
   unset __CARGO_PUBLISH_REGISTRY __CARGO_PUBLISH_DRY_RUN __CARGO_PUBLISH_MANIFEST \
     __CARGO_PUBLISH_CONFIDENCE_GATE __CARGO_PUBLISH_INTERNAL_REGISTRY __CARGO_PUBLISH_NO_VERIFY \
     __CARGO_PUBLISH_EXCLUDE_ARGS __CARGO_PUBLISH_PENDING
+}
+
+: <<'DOC'
+Prints <path> relative to <root> when it lies under it, nothing otherwise.
+
+  __cargo__relative_under /p /p/.cargo        ->  .cargo
+  __cargo__relative_under /p /home/me/.cargo  ->  (nothing)
+
+args:
+  $1  The root
+  $2  The path
+DOC
+__cargo__relative_under() {
+  case "$2" in
+    "$1"/*) printf '%s\n' "${2#"$1"/}" ;;
+  esac
+}
+
+: <<'DOC'
+Prints the directories a job keeps its own toolchain and tool cache in when
+they sit under <root>, one path per line relative to it: the cargo home, the
+rustup home and the ops cache. A home outside the root prints nothing, since
+cargo never sees it there.
+
+  CARGO_HOME=/p/.cargo RUSTUP_HOME=/p/.rustup PROJ=/p __cargo__job_homes_under /p
+    ->  .cargo
+        .rustup
+        .ops/cache
+
+args:
+  $1  The workspace root
+DOC
+__cargo__job_homes_under() {
+  __cargo__job_homes_under__root="$1"
+  __cargo__relative_under "$__cargo__job_homes_under__root" "$(rustup_cargo_home)"
+  __cargo__relative_under "$__cargo__job_homes_under__root" "$(rustup_home)"
+  __cargo__relative_under "$__cargo__job_homes_under__root" "${PROJ:-$__cargo__job_homes_under__root}/.ops/cache"
+}
+
+: <<'DOC'
+Keeps the job's own directories out of cargo's view of the crate: each path
+__cargo__job_homes_under prints goes into the repository's exclude file, which
+cargo reads for both its clean-tree check and the files it packages. A
+toolchain the job installed into the tree then neither fails the check nor
+rides along in the crate. Each path is written once, and a root outside any
+repository is left alone.
+
+args:
+  $1  The workspace root
+DOC
+__cargo__exclude_job_homes() {
+  __cargo__exclude_job_homes__file="$(git_info_exclude "$1")"
+  [ -n "$__cargo__exclude_job_homes__file" ] || return 0
+
+  mkdir -p "$(dirname "$__cargo__exclude_job_homes__file")"
+  __cargo__job_homes_under "$1" | {
+    while IFS= read -r __cargo__exclude_job_homes__home; do
+      __cargo__exclude_one_home "$__cargo__exclude_job_homes__file" "$__cargo__exclude_job_homes__home"
+    done
+  }
+}
+
+: <<'DOC'
+Appends the exclude line for one directory to the exclude file <file>,
+anchored at the root and matching the directory alone, unless the line is
+there already.
+
+args:
+  $1  The exclude file
+  $2  The directory, relative to the root
+DOC
+__cargo__exclude_one_home() {
+  __cargo__exclude_one_home__line="/$2/"
+  if ! grep -qxF "$__cargo__exclude_one_home__line" "$1" 2>/dev/null; then
+    printf '%s\n' "$__cargo__exclude_one_home__line" >> "$1"
+  fi
+}
+
+: <<'DOC'
+Copies the tree at <root> into <dest> for a sandboxed publish, leaving behind
+the build output, the repository and the job's own directories under the
+root, so the copy holds the crate alone.
+
+args:
+  $1  The workspace root
+  $2  The destination directory
+DOC
+__cargo__copy_tree_without_job_homes() {
+  __cargo__copy_tree_without_job_homes__root="$1"
+  __cargo__job_homes_under "$__cargo__copy_tree_without_job_homes__root" | {
+    set --
+    while IFS= read -r __cargo__copy_tree_without_job_homes__home; do
+      set -- "$@" "--exclude=./$__cargo__copy_tree_without_job_homes__home"
+    done
+    tar -C "$__cargo__copy_tree_without_job_homes__root" --exclude=target --exclude=.git "$@" -cf - .
+  } | tar -C "$2" -xf -
 }
 
 : <<'DOC'
@@ -695,7 +797,7 @@ __cargo__publish_to_internal() {
   trap 'rm -rf "$__cargo__publish_internal__tmpdir"' EXIT
 
   log "Creating sandbox copy for internal publish..."
-  tar -C "$__cargo__publish_internal__workspace_root" --exclude=target --exclude=.git -cf - . | tar -C "$__cargo__publish_internal__tmpdir" -xf -
+  __cargo__copy_tree_without_job_homes "$__cargo__publish_internal__workspace_root" "$__cargo__publish_internal__tmpdir"
 
   __cargo__publish_internal__tmp_manifest="$__cargo__publish_internal__tmpdir/$CARGO_MANIFEST_FILE"
   cargo_workspace_inject_dep_registry "$__CARGO_PUBLISH_INTERNAL_REGISTRY" "$__cargo__publish_internal__tmp_manifest"

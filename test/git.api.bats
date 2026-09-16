@@ -166,3 +166,19 @@ lay_tree() {
 
   assert_equal "$plain" "$tracked"
 }
+
+@test "git_info_exclude: names the repository's exclude file for a directory inside it" {
+  mkdir -p "$REPO/crate"
+
+  run git_info_exclude "$REPO/crate"
+  assert_success
+  assert_output "$REPO/.git/info/exclude"
+}
+
+@test "git_info_exclude: prints nothing for a directory outside any repository" {
+  mkdir -p "$BATS_TEST_TMPDIR/outside"
+
+  run git_info_exclude "$BATS_TEST_TMPDIR/outside"
+  assert_success
+  assert_output ""
+}
