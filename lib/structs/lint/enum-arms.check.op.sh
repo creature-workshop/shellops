@@ -31,6 +31,6 @@ DOC
   }
 
   @run() {
-    structs_lint_no_enum_arms "$@"
+    __structs_lint__no_enum_arms "$@"
   }
 }

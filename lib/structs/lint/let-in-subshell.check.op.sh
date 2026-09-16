@@ -30,6 +30,6 @@ DOC
   }
 
   @run() {
-    structs_lint_no_subshell_let "$@"
+    __structs_lint__no_subshell_let "$@"
   }
 }

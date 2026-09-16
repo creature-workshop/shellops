@@ -27,6 +27,6 @@ DOC
   }
 
   @run() {
-    structs_lint_no_raw_jq "$@"
+    __structs_lint__no_raw_jq "$@"
   }
 }
