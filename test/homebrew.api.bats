@@ -10,6 +10,23 @@ setup() {
   export GIT_COMMITTER_EMAIL="test@test"
 }
 
+@test "new_formula_metadata: the command-name for the formula, its binary and its tarballs, and the manifest's description and repository" {
+  local manifest
+  manifest="$BATS_TEST_TMPDIR/manifest.json"
+  jq '.org = "ksoft" | .repo = "tool" | ."command-name" = "tool" | .description = "A tool"' "$SHELLOPS_DIR/manifest.json" > "$manifest"
+  __manifest_api_file="$manifest"
+
+  run homebrew_new_formula_metadata
+  assert_success
+  assert_equal "$(@get "$output" '.name')" tool
+  assert_equal "$(@get "$output" '.bin')" tool
+  assert_equal "$(@get "$output" '.artifact')" tool
+  assert_equal "$(@get "$output" '.version')" ""
+  assert_equal "$(@get "$output" '.description')" "A tool"
+  assert_equal "$(@get "$output" '.homepage')" https://github.com/ksoft/tool
+  assert_equal "$(@get "$output" '.license')" MIT
+}
+
 @test "ruby_class_name: simple name" {
   run __homebrew__ruby_class_name "insights"
   assert_success
@@ -114,6 +131,61 @@ setup() {
   [[ "$result" == *'bin.install "custom-binary"'* ]]
 
   rm -rf "$tmpdir"
+}
+
+@test "generate_formula: tarballs named apart from the formula are linked and summed by their own name" {
+  local tmpdir
+  tmpdir="$(mktemp -d)"
+
+  echo -n "a" > "$tmpdir/cli-1.0.0-x86_64-apple-darwin.tar.gz"
+  echo -n "b" > "$tmpdir/cli-1.0.0-aarch64-apple-darwin.tar.gz"
+  echo -n "c" > "$tmpdir/cli-1.0.0-x86_64-unknown-linux-gnu.tar.gz"
+  echo -n "d" > "$tmpdir/cli-1.0.0-aarch64-unknown-linux-gnu.tar.gz"
+
+  local metadata
+  metadata="$(@obj \
+    '.name' 'mybin-pre' \
+    '.version' '1.0.0' \
+    '.description' 'Test' \
+    '.homepage' 'https://example.com' \
+    '.license' 'MIT' \
+    '.bin' 'cli' \
+    '.artifact' 'cli')"
+
+  local result
+  result="$(homebrew_generate_formula "$metadata" "https://example.com/v1.0.0" "$tmpdir")"
+
+  [[ "$result" == *"class MybinPre < Formula"* ]]
+  [[ "$result" == *'bin.install "cli"'* ]]
+  [[ "$result" == *"https://example.com/v1.0.0/cli-1.0.0-aarch64-apple-darwin.tar.gz"* ]]
+  [[ "$result" == *"$(sha256sum "$tmpdir/cli-1.0.0-aarch64-apple-darwin.tar.gz" | cut -d' ' -f1)"* ]]
+  [[ "$result" != *"mybin-pre-1.0.0"* ]]
+
+  rm -rf "$tmpdir"
+}
+
+@test "generate_formula: a tarball missing for any triple fails and writes no formula" {
+  local tmpdir
+  tmpdir="$(mktemp -d)"
+  echo -n "a" > "$tmpdir/mybin-1.0.0-x86_64-apple-darwin.tar.gz"
+
+  local metadata
+  metadata="$(@obj '.name' 'mybin' '.version' '1.0.0')"
+
+  run homebrew_generate_formula "$metadata" "https://example.com/v1.0.0" "$tmpdir"
+  assert_failure
+  assert_output --partial "tarball not found: $tmpdir/mybin-1.0.0-aarch64-apple-darwin.tar.gz"
+  refute_output --partial "class Mybin"
+
+  rm -rf "$tmpdir"
+}
+
+@test "redact_url: credentials before the host are dropped, a bare URL is unchanged" {
+  run homebrew_redact_url "https://oauth2:s3cret@git.example/org/tap.git"
+  assert_output "https://git.example/org/tap.git"
+
+  run homebrew_redact_url "https://git.example/org/tap.git"
+  assert_output "https://git.example/org/tap.git"
 }
 
 __test__init_bare_repo() {

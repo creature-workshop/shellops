@@ -5,6 +5,7 @@ import \
   "$SHELLOPS_DIR/lib/releases/github.sh" \
   "$SHELLOPS_DIR/lib/releases/prepare.sh" \
   "$SHELLOPS_DIR/lib/releases/reach.sh" \
+  "$SHELLOPS_DIR/lib/releases/tap.sh" \
   "$SHELLOPS_DIR/lib/targets/api.sh"
 
 USAGE="$(cat <<EOF
@@ -15,6 +16,8 @@ Usage: action release [prepare|publish] [-h,--help]
        action release publish [--artifacts <file>]
        action release publish --github [--artifacts <file>] [--github-repo <owner/repo>]
                               [--confidence-gate <channel>] [--timeout <s>]
+       action release publish --tap <url> [--artifacts <file>] [--confidence-gate <channel>]
+                              [--asset-url <url>] [--artifact-name <name>]
        action release move-branch <remote> <branch> <target>
        action release move-branches <site> <version>
 
@@ -37,7 +40,13 @@ Subcommands:
             (420s, the mirror's own window). lib/releases/github.sh says what
             a second run of the same tag does. An artifacts file that does
             not exist publishes the release with no assets: a build with
-            nothing to ship writes none.
+            nothing to ship writes none. With --tap, write the tag's Homebrew
+            formula to the tap at <url> instead: the plain formula at stable,
+            the -pre one at or above --confidence-gate (rc), nothing below.
+            The formula downloads the tarballs beside --artifacts from the
+            tag's GitHub release unless --asset-url names another base, and
+            names them by the manifest's command-name unless --artifact-name
+            says otherwise. The push carries FORGE_ADMIN_TOKEN.
   move-branch
             Force-move <branch> on <remote> to <target>, a commit this clone
             holds, the way a rung's branch follows its tag (ADR 000020): a
@@ -66,11 +75,14 @@ EOF
 )"
 
 PUBLISH_GITHUB="$(@false)"
+PUBLISH_TAP=""
 PUBLISH_ARTIFACTS=""
 PUBLISH_OWNER=""
 PUBLISH_REPO=""
 PUBLISH_GATE=""
 PUBLISH_TIMEOUT=""
+PUBLISH_ASSET_URL=""
+PUBLISH_ARTIFACT_NAME=""
 
 main() {
   case "${1:-}" in
@@ -106,7 +118,10 @@ parse_publish_args() {
     case "$1" in
       -h|--help) print_usage ;;
       --github) PUBLISH_GITHUB="$(@true)" ;;
+      --tap) PUBLISH_TAP="${2:?--tap requires a value}"; shift ;;
       --artifacts) PUBLISH_ARTIFACTS="${2:?--artifacts requires a value}"; shift ;;
+      --asset-url) PUBLISH_ASSET_URL="${2:?--asset-url requires a value}"; shift ;;
+      --artifact-name) PUBLISH_ARTIFACT_NAME="${2:?--artifact-name requires a value}"; shift ;;
       --github-repo) set_github_repo "${2:?--github-repo requires a value}"; shift ;;
       --confidence-gate) PUBLISH_GATE="${2:?--confidence-gate requires a value}"; shift ;;
       --timeout) PUBLISH_TIMEOUT="${2:?--timeout requires a value}"; shift ;;
@@ -138,6 +153,16 @@ DOC
 require_github_token() {
   if ! @defined "${GITHUB_TOKEN:-}"; then
     error "GITHUB_TOKEN is not set. Cannot create the GitHub release."
+    exit 1
+  fi
+}
+
+: <<'DOC'
+Stops when --tap was asked for without the token the push carries.
+DOC
+require_tap_token() {
+  if ! @defined "${FORGE_ADMIN_TOKEN:-}"; then
+    error "FORGE_ADMIN_TOKEN is not set. Cannot push the formula to the tap."
     exit 1
   fi
 }
@@ -178,13 +203,19 @@ run_prepare() {
 
 : <<'DOC'
 The publish arm: the arguments checked, then the forge release, or with
---github the release on the GitHub mirror.
+--github the release on the GitHub mirror, or with --tap the formula on the
+tap.
 DOC
 run_publish() {
   parse_publish_args "$@"
   if @is_true "$PUBLISH_GITHUB"; then
     require_github_token
     release_publish_github "$(publish_github_options)"
+    return
+  fi
+  if @defined "$PUBLISH_TAP"; then
+    require_tap_token
+    release_publish_tap "$(publish_tap_options)"
     return
   fi
 
@@ -203,6 +234,20 @@ publish_github_options() {
     '.repo'    "$PUBLISH_REPO" \
     '.gate'    "$PUBLISH_GATE" \
     '.timeout' "$PUBLISH_TIMEOUT"
+}
+
+: <<'DOC'
+Prints the release_publish_tap options: what the tag pipeline describes,
+patched with the tap, gate, download base and artifact name the flags name.
+DOC
+publish_tap_options() {
+  __publish_tap_options__pipeline="$(release_tap_pipeline_options "$PUBLISH_ARTIFACTS")" || exit 1
+
+  @patch "$__publish_tap_options__pipeline" \
+    '.tap'       "$PUBLISH_TAP" \
+    '.gate'      "$PUBLISH_GATE" \
+    '.asset_url' "$PUBLISH_ASSET_URL" \
+    '.artifact'  "$PUBLISH_ARTIFACT_NAME"
 }
 
 : <<'DOC'

@@ -1,0 +1,45 @@
+#!/usr/bin/env bats
+# Covers `action release publish --tap`: the token it requires, and the
+# options it hands release_publish_tap, whose behaviour test/releases.tap.bats
+# covers. The action is sourced; its case "$0" guard keeps main from running.
+# shellcheck disable=SC2317
+
+setup() {
+  load helpers/setup.bash
+
+  source "$SHELLOPS_DIR/actions/release"
+
+  release_tap_pipeline_options() { @obj '.tag' 1.0.0-rc.1 '.gate' rc '.tap' '' '.asset_url' '' '.artifact' tool; }
+  release_publish_tap() { printf '%s\n' "$1"; }
+  export FORGE_ADMIN_TOKEN=bot
+}
+
+@test "publish --tap: hands the tap, and the pipeline's defaults, to the publish" {
+  run main publish --tap https://git.test/ksoft/tap.git
+  assert_success
+  assert_equal "$(@get "$output" '.tap')" https://git.test/ksoft/tap.git
+  assert_equal "$(@get "$output" '.gate')" rc
+  assert_equal "$(@get "$output" '.asset_url')" ""
+  assert_equal "$(@get "$output" '.artifact')" tool
+}
+
+@test "publish --tap: the gate, the download base and the artifact name are the flags' to set" {
+  run main publish --tap https://git.test/ksoft/tap.git --confidence-gate beta --asset-url https://pkgs.test/tool --artifact-name cli
+  assert_success
+  assert_equal "$(@get "$output" '.gate')" beta
+  assert_equal "$(@get "$output" '.asset_url')" https://pkgs.test/tool
+  assert_equal "$(@get "$output" '.artifact')" cli
+}
+
+@test "publish --tap: without the forge token it stops before publishing" {
+  unset FORGE_ADMIN_TOKEN
+  run main publish --tap https://git.test/ksoft/tap.git
+  assert_failure
+  assert_output --partial "FORGE_ADMIN_TOKEN is not set"
+}
+
+@test "publish --tap: --tap needs a value" {
+  run main publish --tap
+  assert_failure
+  assert_output --partial "--tap requires a value"
+}

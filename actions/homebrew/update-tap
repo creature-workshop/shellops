@@ -29,6 +29,11 @@ Options:
   --homepage <url>       Project homepage URL. Defaults to GitHub repo URL from manifest.
   --license <spdx>       SPDX license identifier. Defaults to MIT.
   --bin <name>           Binary filename to install. Defaults to manifest command-name.
+  --artifact-name <name> Name the release tarballs carry, <name>-<version>-<triple>.tar.gz,
+                         in the download URLs and under --asset-dir. Defaults to --name,
+                         for a formula named after its binary; a formula whose name
+                         differs from the tarballs' (tool-pre over tool-*.tar.gz)
+                         names them here.
   -h, --help             Show this help text.
 EOF
 )"
@@ -125,6 +130,7 @@ parse_args() {
       --homepage)     __parse_args__args="$(@set "$__parse_args__args" '.homepage' "$2")"; shift ;;
       --license)      __parse_args__args="$(@set "$__parse_args__args" '.license' "$2")"; shift ;;
       --bin)          __parse_args__args="$(@set "$__parse_args__args" '.bin' "$2")"; shift ;;
+      --artifact-name) __parse_args__args="$(@set "$__parse_args__args" '.artifact' "$2")"; shift ;;
       -*)
         error "Unknown option: $1"
         exit 1
