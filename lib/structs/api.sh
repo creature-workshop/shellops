@@ -24,6 +24,21 @@ the backend swappable and the heavy lifting out of the shell layer.
 DOC
 
 :<<'DOC'
+The type kind (type.sh, sourced at the end) imports lib/kinds, which imports
+this file back. That second arrival is the load already under way, and returns to
+it, so the two modules can each import the other. The loader itself is
+sourced here for a caller that reaches this file without .envrc.
+DOC
+if [ "${__structs__SOURCING:-0}" = 1 ]; then
+  return 0
+fi
+__structs__SOURCING=1
+
+if ! command -v import >/dev/null 2>&1; then
+  . "$SHELLOPS_DIR/lib/import.api.sh"
+fi
+
+:<<'DOC'
 Absolute path to this module's directory. POSIX sh has no $BASH_SOURCE, so we
 derive it from SHELLOPS_DIR, which .envrc exports (from its own location) just
 before sourcing this file -- it always tracks the real install location, even
@@ -605,71 +620,6 @@ DOC
   printf 'null\n'
 }
 
-:<<'DOC'
-Construct a struct integer from <value>, which must spell one: an optional
-minus sign and digits, with no leading zero but zero itself. Anything else
-fails rather than being carried as a string a reader would have to coerce.
-
-Owned here for the same reason @true/@false are: a printf '4' where a record
-wants a number is a struct scalar spelled by hand, and it arrives as the
-string "4" the moment it is put in a struct.
-
-  @int 12   ->  12
-  @int -3   ->  -3
-  @int 4.5  ->  fails
-  @int 007  ->  fails
-
-Usage: @int <value>
-DOC
-@int() {
-  if ! @is_int "$1"; then
-    error "@int: not an integer: $1"
-    return 1
-  fi
-  printf '%s\n' "$1"
-}
-
-:<<'DOC'
-Construct a struct number from <value>, which must spell one the way a
-struct does: an integer, a fraction, an exponent, or their combination.
-Anything else fails rather than being carried as a string.
-
-  @number 1.5     ->  1.5
-  @number -2e-3   ->  -2e-3
-  @number 1.      ->  fails
-
-Usage: @number <value>
-DOC
-@number() {
-  if ! @is_number "$1"; then
-    error "@number: not a number: $1"
-    return 1
-  fi
-  printf '%s\n' "$1"
-}
-
-:<<'DOC'
-Succeeds when <value> is a struct integer: an optional minus sign and
-digits, with no leading zero but zero itself. Only that spelling matches;
-a fraction, an exponent, a space, or the empty string fails.
-
-Usage: if @is_int "$count"; then ...
-DOC
-@is_int() {
-  printf '%s' "$1" | grep -Eq '^-?(0|[1-9][0-9]*)$'
-}
-
-:<<'DOC'
-Succeeds when <value> is a struct number: an integer as @is_int reads one,
-with an optional fraction and an optional exponent. Only that spelling
-matches; a trailing point, a bare exponent, a space, or the empty string
-fails.
-
-Usage: if @is_number "$rate"; then ...
-DOC
-@is_number() {
-  printf '%s' "$1" | grep -Eq '^-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?$'
-}
 :<<'DOC'
 Succeeds when a count is zero. One argument is the value itself; two or more
 are a command and its arguments, whose answer is tested, so a test over a
@@ -2027,5 +1977,11 @@ for __structs__verb in $__structs__PORTED_VERBS; do
   eval "@${__structs__verb}() { __structs_${__structs__BACKEND}__${__structs__verb} \"\$@\"; }"
 done
 
+# The type kind: each struct scalar a plugin, @int and @is_int bound from it;
+# part of this API.
+. "$__structs__DIR/type.sh"
+
 # The enum family, its own file for its own machinery; part of this API.
 . "$__structs__DIR/enum.sh"
+
+__structs__SOURCING=0

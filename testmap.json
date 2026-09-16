@@ -581,7 +581,8 @@
               "test/structs-lint-booleans.bats",
               "test/structs-lint-string-tests.bats",
       "test/structs-enums.bats",
-      "test/structs-lint-enums.bats"
+      "test/structs-lint-enums.bats",
+      "test/structs-types.bats"
             ]
           }
         },

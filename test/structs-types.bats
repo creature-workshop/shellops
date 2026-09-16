@@ -1,0 +1,108 @@
+#!/usr/bin/env bats
+# The type kind: a struct scalar is a plugin whose roles are its plain
+# functions, loaded at import with nothing re-homed and no subprocess, and
+# bound to the two names a caller writes, @<name> and @is_<name>. @types lists
+# the loaded types, @load_type loads one a caller imported, and @enum declares
+# one at run time into the same registry.
+
+setup() {
+  load helpers/json_setup.bash
+}
+
+@test "@types: the four struct scalars load with structs, in load order" {
+  assert_equal "$(@types)" '["bool","int","number","string"]'
+}
+
+@test "@bool: the struct booleans construct and read back; anything else is refused naming the type" {
+  assert_equal "$(@bool true)" 'true'
+  assert_equal "$(@bool false)" 'false'
+  assert_equal "$(@typeof "$(@bool true)")" 'boolean'
+
+  run @bool maybe
+  assert_failure
+  assert_output --partial "@bool: not of type bool: maybe"
+
+  run @is_bool true
+  assert_success
+  run @is_bool yes
+  assert_failure
+}
+
+@test "@string: a shell value is wrapped, and only the wrapped spelling reads back as one" {
+  assert_equal "$(@string 'a b')" '"a b"'
+  assert_equal "$(@typeof "$(@string x)")" 'string'
+
+  run @is_string "$(@wrap x)"
+  assert_success
+  run @is_string '""'
+  assert_success
+  run @is_string x
+  assert_failure
+  run @is_string '"'
+  assert_failure
+}
+
+@test "a constructor with no value prints the type's zero value" {
+  assert_equal "$(@bool)" 'false'
+  assert_equal "$(@int)" '0'
+  assert_equal "$(@number)" '0'
+  assert_equal "$(@string)" '""'
+}
+
+@test "kinds_call: a type's roles answer by name, and a role the type leaves out is refused naming it" {
+  run kinds_call type bool values
+  assert_output '[true,false]'
+  run kinds_call type int is 12
+  assert_success
+  run kinds_call type int is 1.2
+  assert_failure
+
+  run kinds_call type int values
+  assert_failure
+  assert_output --partial "int does not answer values"
+}
+
+@test "@load_type: binds @<name> and @is_<name> for an imported plugin, and a second load is harmless" {
+  import "$TEST_DIR/fixtures/types/celsius.type.op.sh"
+  @load_type celsius
+  @load_type celsius
+
+  assert_equal "$(@celsius 21)" '21'
+  assert_equal "$(@types)" '["bool","int","number","string","celsius"]'
+  run @is_celsius -4
+  assert_success
+  run @celsius 21.5
+  assert_failure
+  assert_output --partial "@celsius: not of type celsius: 21.5"
+}
+
+@test "@load_type: a type without a zero value refuses the constructor with no argument" {
+  import "$TEST_DIR/fixtures/types/celsius.type.op.sh"
+  @load_type celsius
+
+  run @celsius
+  assert_failure
+  assert_output --partial "celsius does not answer default"
+}
+
+@test "@load_type: a name no plugin defines, or a plugin missing a required role, is refused naming it" {
+  run @load_type nothing
+  assert_failure
+  assert_output --partial "no plugin @type.nothing is defined"
+
+  @type.gappy() {
+    gappy_is() { :; }
+  }
+  run @load_type gappy
+  assert_failure
+  assert_output --partial "type gappy does not define from"
+}
+
+@test "importing structs loads every type, and the bool, int and number families run, without a subprocess" {
+  command -v strace >/dev/null 2>&1 || skip "strace is not installed"
+  import "$SHELLOPS_DIR/lib/forks/api.sh"
+  envrc="$SHELLOPS_DIR/.envrc"
+  forks_trace "$BATS_TEST_TMPDIR/import.txt" bash -c ". '$envrc'"
+  forks_trace "$BATS_TEST_TMPDIR/types.txt" bash -c ". '$envrc'; @int 4; @is_int 4; @int; @number 1.5; @is_number -2e-3; @bool true; @is_bool false"
+  assert_equal "$(forks_totals "$BATS_TEST_TMPDIR/types.txt")" "$(forks_totals "$BATS_TEST_TMPDIR/import.txt")"
+}
