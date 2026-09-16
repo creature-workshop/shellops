@@ -57,7 +57,7 @@ EOF
   run env SHELLOPS_DIR="$SHELLOPS_DIR" SHELLOPS_FORGE=gitlab bash -euo pipefail <<'EOF'
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
-forge_code_review_refs "See merge request kernelle-soft/shellops!123"
+forge_code_review_refs "See merge request creature-workshop/shellops!123"
 EOF
   assert_success
   assert_output "123"
@@ -93,7 +93,7 @@ before="$(git rev-parse HEAD)"
 git merge --no-ff feature \
   -m "Merge branch 'feature' into 'main'" \
   -m "feat: do the thing" \
-  -m "See merge request kernelle-soft/shellops!123" -q
+  -m "See merge request creature-workshop/shellops!123" -q
 after="$(git rev-parse HEAD)"
 
 export CI_COMMIT_BEFORE_SHA="$before"
@@ -269,7 +269,7 @@ git commit --allow-empty -m "chore: a push that declares nothing" -q
 export CI_COMMIT_SHA="\$(git rev-parse HEAD)"
 unset GITHUB_EVENT_BEFORE GITHUB_SHA
 
-forge_options="\$(@obj '.token' 'test-gitlab' '.owner' 'kernelle-soft' '.repo' 'shellops')"
+forge_options="\$(@obj '.token' 'test-gitlab' '.owner' 'creature-workshop' '.repo' 'shellops')"
 reviews="\$(@arr 42)"
 comments="\$(review_comments "\$reviews" "\$forge_options")"
 texts="\$(declaring_texts "\$reviews" "\$forge_options")"

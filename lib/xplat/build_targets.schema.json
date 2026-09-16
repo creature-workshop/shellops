@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/kernelle-soft/shellops/lib/xplat/build_targets.schema.json",
+  "$id": "https://github.com/creature-workshop/shellops/lib/xplat/build_targets.schema.json",
   "title": "Build Targets",
   "description": "List of platform/architecture combinations to produce release binaries for.",
   "type": "array",

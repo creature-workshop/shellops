@@ -9,8 +9,8 @@ in which case exits non-zero on failure or timeout.
 Usage: github/dispatch [-h,--help] [-a,--attempts N] [-i,--interval S] [-w,--wait] <owner> <repo> <workflow> <tag>
 
 Arguments:
-  owner           GitHub org or user (e.g. kernelle-soft).
-  repo            GitHub repository name (e.g. kaitos-toolchain).
+  owner           GitHub org or user (e.g. creature-workshop).
+  repo            GitHub repository name (e.g. shellops).
   workflow        Workflow filename to dispatch (e.g. release.yaml).
   tag             Tag name to wait for and dispatch on.
 

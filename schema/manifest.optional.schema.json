@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/kernelle-soft/shellops/schema/manifest.optional.schema.json",
+  "$id": "https://github.com/creature-workshop/shellops/schema/manifest.optional.schema.json",
   "title": "Optional Manifest Properties",
   "description": "Standardized optional properties that projects may include in manifest.json.",
   "type": "object",

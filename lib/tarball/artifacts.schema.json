@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/kernelle-soft/shellops/lib/tarball/artifacts.schema.json",
+  "$id": "https://github.com/creature-workshop/shellops/lib/tarball/artifacts.schema.json",
   "title": "Build Artifacts",
   "description": "List of file paths produced by a build-release action.",
   "type": "array",

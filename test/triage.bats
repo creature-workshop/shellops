@@ -51,7 +51,7 @@ EOF
   assert_output --partial "Found 1 eligible repo"
   assert_output --partial "batch prompt for 0 issue"
   # GitLab raw-file endpoint must have been hit, not Forgejo's.
-  assert_output --partial "/api/v4/projects/kernelle-soft%2Frepo-one/repository/files/manifest.json/raw"
+  assert_output --partial "/api/v4/projects/creature-workshop%2Frepo-one/repository/files/manifest.json/raw"
 }
 
 @test "triage: dry-run one eligible repo (manifest opt-in)" {

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/kernelle-soft/shellops/schema/triage-batch-output.schema.json",
+  "$id": "https://github.com/creature-workshop/shellops/schema/triage-batch-output.schema.json",
   "title": "Triage Batch Output",
   "description": "Keyed by issue identifier (e.g. OPS-72). Each value is a triage result.",
   "type": "object",

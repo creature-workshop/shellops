@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/kernelle-soft/shellops/schema/triage-output.schema.json",
+  "$id": "https://github.com/creature-workshop/shellops/schema/triage-output.schema.json",
   "title": "Triage Output",
   "description": "Structured output from the Blizz triage agent. Consumed by the dispatch script and human review touchpoint.",
   "type": "object",

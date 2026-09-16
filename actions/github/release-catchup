@@ -11,8 +11,8 @@ When a failed run exists for a tag, it is rerun rather than dispatching fresh.
 Usage: github/release-catchup [-h,--help] [-w,--workflow FILE] [-d,--dry-run] [-f,--max-failures N] [-n,--no-wait] <owner> <repo>
 
 Arguments:
-  owner           GitHub org or user (e.g. kernelle-soft).
-  repo            GitHub repository name (e.g. kaitos-toolchain).
+  owner           GitHub org or user (e.g. creature-workshop).
+  repo            GitHub repository name (e.g. shellops).
 
 Flags:
   -w, --workflow FILE    Workflow to dispatch (default: release.yaml).

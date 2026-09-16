@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/kernelle-soft/shellops/lib/lint/lint.schema.json",
+  "$id": "https://github.com/creature-workshop/shellops/lib/lint/lint.schema.json",
   "title": "Lint config",
   "description": "Configuration for ops lint, read from $PROJ/lint.json: the indentation rules, the directories that mark a test tree, the paths no check visits, and the checks held to new lines only.",
   "type": "object",

@@ -458,29 +458,29 @@ setup() {
 }
 
 @test "is_manifest_identity: prints the answer, and false when there is no manifest to read" {
-  manifest_get() { case "$1" in org) echo "kernelle-soft" ;; repo) echo "shellops" ;; esac; }
-  assert_equal "$(__gitlab_api__is_manifest_identity kernelle-soft shellops)" true
-  assert_equal "$(__gitlab_api__is_manifest_identity kernelle-soft other)" false
+  manifest_get() { case "$1" in org) echo "creature-workshop" ;; repo) echo "shellops" ;; esac; }
+  assert_equal "$(__gitlab_api__is_manifest_identity creature-workshop shellops)" true
+  assert_equal "$(__gitlab_api__is_manifest_identity creature-workshop other)" false
 
   manifest_get() { return 1; }
-  assert_equal "$(__gitlab_api__is_manifest_identity kernelle-soft shellops)" false
+  assert_equal "$(__gitlab_api__is_manifest_identity creature-workshop shellops)" false
 }
 
 @test "gitlab_list_labels: manifest-flat owner/repo resolves the subgroup URL on CI" {
   # End-to-end reproduction of the release sync-labels failure: the options
   # carry the backfilled flat identity, but with CI_PROJECT_PATH set the GET
   # must target the nested subgroup path, not the collapsed group%2Frepo.
-  # Failing job: https://gitlab.creature-workshop.com/kernelle-soft/operations/shellops/-/jobs/313
-  # Fix MR:      https://gitlab.creature-workshop.com/kernelle-soft/operations/shellops/-/merge_requests/4
+  # Failing job: https://gitlab.creature-workshop.com/creature-workshop/operations/shellops/-/jobs/313
+  # Fix MR:      https://gitlab.creature-workshop.com/creature-workshop/operations/shellops/-/merge_requests/4
   http_mock_enqueue '[]'
-  manifest_get() { case "$1" in org) echo "kernelle-soft" ;; repo) echo "shellops" ;; esac; }
-  CI_PROJECT_PATH="kernelle-soft/operations/shellops"
+  manifest_get() { case "$1" in org) echo "creature-workshop" ;; repo) echo "shellops" ;; esac; }
+  CI_PROJECT_PATH="creature-workshop/operations/shellops"
 
-  run gitlab_list_labels '{"owner":"kernelle-soft","repo":"shellops","token":"x"}'
+  run gitlab_list_labels '{"owner":"creature-workshop","repo":"shellops","token":"x"}'
   assert_success
 
   run http_mock_request_log
-  assert_output --partial "/api/v4/projects/kernelle-soft%2Foperations%2Fshellops/labels"
+  assert_output --partial "/api/v4/projects/creature-workshop%2Foperations%2Fshellops/labels"
 }
 
 @test "gitlab_list_labels: paginates when first page is full" {
@@ -570,37 +570,37 @@ setup() {
 }
 
 @test "__gitlab_api__project_path: falls back to CI_PROJECT_PATH (subgroups)" {
-  CI_PROJECT_PATH="kernelle-soft/operations/shellops"
+  CI_PROJECT_PATH="creature-workshop/operations/shellops"
   run __gitlab_api__project_path '{}'
   assert_success
-  assert_output "kernelle-soft/operations/shellops"
+  assert_output "creature-workshop/operations/shellops"
 }
 
 @test "__gitlab_api__project_id: encodes every separator for subgroups" {
-  CI_PROJECT_PATH="kernelle-soft/operations/shellops"
+  CI_PROJECT_PATH="creature-workshop/operations/shellops"
   run __gitlab_api__project_id '{}'
   assert_success
-  assert_output "kernelle-soft%2Foperations%2Fshellops"
+  assert_output "creature-workshop%2Foperations%2Fshellops"
 }
 
 @test "__gitlab_api__project_path: manifest-flat owner/repo defers to CI_PROJECT_PATH (subgroup)" {
   # forge_new_*_options backfill the flat manifest identity (org/repo) into
   # every options blob. On a subgroup project that flat path is wrong and must
   # not shadow the subgroup-correct CI_PROJECT_PATH. Regression: the release
-  # job's `action forge sync-labels` 404'd on .../projects/kernelle-soft%2Fshellops/labels.
-  manifest_get() { case "$1" in org) echo "kernelle-soft" ;; repo) echo "shellops" ;; esac; }
-  CI_PROJECT_PATH="kernelle-soft/operations/shellops"
+  # job's `action forge sync-labels` 404'd on .../projects/creature-workshop%2Fshellops/labels.
+  manifest_get() { case "$1" in org) echo "creature-workshop" ;; repo) echo "shellops" ;; esac; }
+  CI_PROJECT_PATH="creature-workshop/operations/shellops"
 
-  run __gitlab_api__project_path '{"owner":"kernelle-soft","repo":"shellops"}'
+  run __gitlab_api__project_path '{"owner":"creature-workshop","repo":"shellops"}'
   assert_success
-  assert_output "kernelle-soft/operations/shellops"
+  assert_output "creature-workshop/operations/shellops"
 }
 
 @test "__gitlab_api__project_path: a genuine owner/repo override still wins over CI_PROJECT_PATH" {
   # An owner/repo that does NOT match the manifest identity is a real
   # cross-repo override and must be honored ahead of CI_PROJECT_PATH.
-  manifest_get() { case "$1" in org) echo "kernelle-soft" ;; repo) echo "shellops" ;; esac; }
-  CI_PROJECT_PATH="kernelle-soft/operations/shellops"
+  manifest_get() { case "$1" in org) echo "creature-workshop" ;; repo) echo "shellops" ;; esac; }
+  CI_PROJECT_PATH="creature-workshop/operations/shellops"
 
   run __gitlab_api__project_path '{"owner":"other","repo":"thing"}'
   assert_success
@@ -612,12 +612,12 @@ setup() {
   local repo
   repo="$(mktemp -d)"
   git -C "$repo" init -q
-  git -C "$repo" remote add origin "git@forge.example.com:kernelle-soft/operations/shellops.git"
+  git -C "$repo" remote add origin "git@forge.example.com:creature-workshop/operations/shellops.git"
   cd "$repo"
 
   run __gitlab_api__project_path '{}'
   assert_success
-  assert_output "kernelle-soft/operations/shellops"
+  assert_output "creature-workshop/operations/shellops"
   rm -rf "$repo"
 }
 
@@ -626,12 +626,12 @@ setup() {
   repo="$(mktemp -d)"
   git -C "$repo" init -q
   git -C "$repo" remote add origin \
-    "https://gitlab-ci-token:secret@forge.example.com/kernelle-soft/operations/shellops.git"
+    "https://gitlab-ci-token:secret@forge.example.com/creature-workshop/operations/shellops.git"
   cd "$repo"
 
   run __gitlab_api__project_path_from_remote
   assert_success
-  assert_output "kernelle-soft/operations/shellops"
+  assert_output "creature-workshop/operations/shellops"
   rm -rf "$repo"
 }
 
@@ -640,12 +640,12 @@ setup() {
   repo="$(mktemp -d)"
   git -C "$repo" init -q
   git -C "$repo" remote add origin \
-    "ssh://git@forge.example.com:2222/kernelle-soft/operations/shellops.git"
+    "ssh://git@forge.example.com:2222/creature-workshop/operations/shellops.git"
   cd "$repo"
 
   run __gitlab_api__project_path_from_remote
   assert_success
-  assert_output "kernelle-soft/operations/shellops"
+  assert_output "creature-workshop/operations/shellops"
   rm -rf "$repo"
 }
 

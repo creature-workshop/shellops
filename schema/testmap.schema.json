@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/kernelle-soft/shellops/schema/testmap.schema.json",
+  "$id": "https://github.com/creature-workshop/shellops/schema/testmap.schema.json",
   "title": "Testmap",
   "description": "A repo's Test Impact Analysis (TIA) block: the areas a change maps to, the per-suite runner config, and the dispatch/coverage gates. Used either inline as manifest.json's \"testing\" value, or hoisted into a sibling testmap file that \"testing\" names by path.",
   "type": "object",
