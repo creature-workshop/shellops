@@ -170,7 +170,9 @@ questions. A fresh checkout holds none, so the scorecard job collects the
 records of the reviews merged over the last month from their escapes jobs'
 archives, verdict on them, or from their impacted jobs' archives where the
 check kept none (`action testing collect-records`, ADR 000030), before it
-scores; the block then spans the phase rather than one run.
+scores; the block then spans the phase rather than one run. The directory is
+cached per target branch and a held review is not read again, so a pipeline
+fetches only the reviews merged since the last one.
 
 ## Build order
 

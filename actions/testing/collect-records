@@ -9,10 +9,11 @@ import \
 
 USAGE="$(cat <<EOF
 Fills the metrics directory with the run records the reviews merged into a
-branch over a window left in their impacted jobs' archives, so a scorecard
-read after this reports the rollout across those reviews rather than this run
-alone. Records already in the directory -- this pipeline's own, restored from
-the impacted job's artifact -- stay beside them.
+branch over a window left in their pipelines' archives, so a scorecard read
+after this reports the rollout across those reviews rather than this run
+alone. Records already in the directory stay, and a review they already
+cover is not read again, so a directory carried between pipelines costs each
+only the reviews merged since.
 
 A pipeline without an admin token is a no-op skip: the rollout is a report,
 and a report that cannot be assembled is not a failed run. A merged review
@@ -91,12 +92,12 @@ branch() {
 : <<'DOC'
 Logs what the collection found.
 
-  $1 tally ({reviews, records, skipped})   $2 since   $3 branch
+  $1 tally ({reviews, records, held, skipped})   $2 since   $3 branch
 DOC
 report() {
-  @let "$1" __report__ reviews records skipped
-  log "Collected $__report__records record(s) from $__report__reviews review(s) merged into '$3' since $2; $__report__skipped skipped."
-  @unlet __report__ reviews records skipped
+  @let "$1" __report__ reviews records held skipped
+  log "Collected $__report__records record(s) from $__report__reviews review(s) merged into '$3' since $2; $__report__held already held, $__report__skipped skipped."
+  @unlet __report__ reviews records held skipped
 }
 
 parse_args() {
