@@ -1,0 +1,167 @@
+#!/bin/sh
+
+import "$SHELLOPS_DIR/lib/kinds/api.sh"
+
+: <<'DOC'
+Deployment sites: the places a promotion ladder puts a version. A ladder
+(lib/promotion/api.sh) declares its sites and says which targets a tag at a
+rung points to at each. A site plugin says what a site of its kind does
+with a candidate before the tag exists, and what it does with the tag once
+it does. A site is a struct whose `.kind` names the plugin and whose other
+fields are what that plugin reads: a forges site is a set of forges, each
+reached by a remote; a site of another kind may be a staging deployment
+that proves a candidate with its own checks. The kind reads `.kind` and
+nothing else. A site that names no kind is inert: no candidate is proven
+there, and a release reaches its targets as the ladder wrote them.
+
+A site plugin is a plugin of kind site (lib/kinds/api.sh says how a kind
+loads), a file named <name>.site.op.sh defining @site.<name>() with these
+roles, each given the site's name on the ladder and the site itself:
+
+  @summary                    The kind of site in one line.
+  @stage <name> <site> <sha>  Puts <sha> where the site runs a candidate.
+                              Prints nothing. Fails, saying why, when it
+                              cannot.
+  @prove <name> <site> <sha>  Waits for the site's verdicts on <sha> and
+                              prints them: a struct array of {name, state,
+                              url}, one per run the site made, empty for a
+                              site that ran nothing. A state is success,
+                              failure, none for a run that never happened,
+                              or unanswered for one that could not be
+                              waited for. Fails only when the site could
+                              not be asked at all.
+  @reach <name> <site> <tag> <commit> <targets>
+                              Makes <commit>, which <tag> records, what the
+                              site shows: the tag wherever the site keeps
+                              one, then each of <targets> reached with the
+                              commit through the target kind
+                              (lib/targets/api.sh). Prints nothing. Fails,
+                              saying why, when any part is refused.
+
+Importing this module loads every site plugin under lib/.
+DOC
+
+__sites__ROLES="summary stage prove reach"
+__sites__REQUIRED="stage prove reach"
+
+: <<'DOC'
+Loads and registers the site plugin <name>, whose file has been imported.
+See kinds_load.
+DOC
+sites_load() {
+  kinds_load site "$1" "$__sites__ROLES" "$__sites__REQUIRED"
+}
+
+: <<'DOC'
+Finds and loads every site plugin under <root>. See kinds_scan.
+DOC
+sites_load_sites() {
+  kinds_scan site "$1" "$__sites__ROLES" "$__sites__REQUIRED"
+}
+
+: <<'DOC'
+Prints the names of every site plugin, as a struct array, in load order.
+DOC
+sites_names() {
+  kinds_names site
+}
+
+: <<'DOC'
+Prints the site plugin <name>'s @summary, one line.
+DOC
+sites_summary() {
+  kinds_call site "$1" summary
+}
+
+: <<'DOC'
+Prints true when <site> names a kind, false for an inert site that names
+none.
+
+  sites_is_kinded '{"kind": "forges", "forges": []}'  ->  true
+  sites_is_kinded '{"approvers": ["sre"]}'            ->  false
+
+Usage: sites_is_kinded <site>
+DOC
+sites_is_kinded() {
+  @succeeds @defined "$(@get "$1" '.kind' '')"
+}
+
+: <<'DOC'
+Prints the kind of <site>: the plugin its `.kind` names. Fails when the
+site names none, or one no plugin is registered under.
+
+  sites_kind_of '{"kind": "forges", "forges": []}'  ->  forges
+
+Usage: sites_kind_of <site>
+DOC
+sites_kind_of() {
+  __sites_kind_of__kind="$(@get "$1" '.kind' '')"
+
+  if ! @defined "$__sites_kind_of__kind"; then
+    error "site: a site names its kind, and this one does not: $1"
+    return 1
+  fi
+
+  kinds_require_known site "$__sites_kind_of__kind" || return 1
+  printf '%s\n' "$__sites_kind_of__kind"
+}
+
+: <<'DOC'
+Puts <sha> where the site <site>, named <name> on the ladder, runs a
+candidate, through the plugin the site's kind names. Non-zero when the
+site names no known kind or the candidate cannot be staged.
+
+Usage: sites_stage <name> <site> <sha>
+DOC
+sites_stage() {
+  __sites_stage__kind="$(sites_kind_of "$2")" || return 1
+
+  kinds_call site "$__sites_stage__kind" stage "$1" "$2" "$3"
+}
+
+: <<'DOC'
+Prints the verdicts of the site <site>, named <name> on the ladder, on the
+candidate <sha>, through the plugin the site's kind names: a struct array
+of {name, state, url}. Non-zero when the site names no known kind or could
+not be asked.
+
+Usage: sites_prove <name> <site> <sha>
+DOC
+sites_prove() {
+  __sites_prove__kind="$(sites_kind_of "$2")" || return 1
+
+  kinds_call site "$__sites_prove__kind" prove "$1" "$2" "$3"
+}
+
+: <<'DOC'
+Makes <commit>, which <tag> records, what the site <site>, named <name> on
+the ladder, shows, with <targets> reached there, through the plugin the
+site's kind names. Non-zero when the site names no known kind or any part
+is refused.
+
+Usage: sites_reach <name> <site> <tag> <commit> <targets>
+DOC
+sites_reach() {
+  __sites_reach__kind="$(sites_kind_of "$2")" || return 1
+
+  kinds_call site "$__sites_reach__kind" reach "$1" "$2" "$3" "$4" "$5"
+}
+
+: <<'DOC'
+Prints one line per site plugin: its name and its summary.
+DOC
+sites_describe() {
+  @foreach __sites__describe "$(sites_names)"
+}
+
+: <<'DOC'
+@foreach callback: prints the listing line for the wrapped plugin <name>.
+DOC
+__sites__describe() {
+  __sites__describe__name="$(@unwrap "$1")"
+  printf '%-12s %s\n' \
+    "$__sites__describe__name" \
+    "$(sites_summary "$__sites__describe__name")"
+}
+
+sites_load_sites "$SHELLOPS_DIR/lib"

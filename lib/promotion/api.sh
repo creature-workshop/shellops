@@ -44,6 +44,7 @@ DOC
 __promotion__ROLES="summary sites targets"
 __promotion__REQUIRED="targets"
 __promotion__STABLE="stable"
+__promotion__RUNG_SITES="$SHELLOPS_DIR/lib/promotion/rung_sites.jq"
 
 : <<'DOC'
 Loads and registers the ladder <name>, whose plugin file has been imported.
@@ -104,11 +105,28 @@ promotion_targets_at() {
 }
 
 : <<'DOC'
+Prints the sites a tag at <rung> points at on the ladder <name>: a struct
+array of site names in the order the ladder wrote them, empty for a rung
+that points at nothing. Fails when the ladder does not climb the rung.
+
+  promotion_rung_sites shellops beta  ->  ["internal", "staging"]
+  promotion_rung_sites shellops dev   ->  []
+
+Usage: promotion_rung_sites <name> <rung>
+DOC
+promotion_rung_sites() {
+  __promotion_rung_sites__targets="$(promotion_targets "$1" "$2")" || return 1
+
+  @jq "$__promotion__RUNG_SITES" "$__promotion_rung_sites__targets"
+}
+
+: <<'DOC'
 Prints the sites of the ladder <name>: a struct object keyed by site, each
 site's value as the ladder wrote it, or an empty object for a ladder that
 declares none. Fails for a ladder no plugin is registered under.
 
-  promotion_sites default  ->  {"internal": {"forges": ["gitlab", "forgejo"]}, "staging": {"forges": ["gitlab", "github"]}, "public": {"forges": ["gitlab", "github"]}}
+  promotion_sites default  ->  {"forge": {"kind": "forges", "forges": [{"remote": "origin"}]}}
+  promotion_sites cloud    ->  {"staging": {"approvers": ["sre"]}, "production": {"approvers": ["sre", "cto"]}}
   promotion_sites short    ->  {}
 
 Usage: promotion_sites <name>
@@ -127,8 +145,8 @@ promotion_sites() {
 Prints what a deployment at <site> is made of on the ladder <name>, as the
 ladder wrote it, or the struct null for a site the ladder does not declare.
 
-  promotion_site default staging  ->  {"forges": ["gitlab", "github"]}
-  promotion_site default mirror   ->  null
+  promotion_site default forge   ->  {"kind": "forges", "forges": [{"remote": "origin"}]}
+  promotion_site default mirror  ->  null
 
 Usage: promotion_site <name> <site>
 DOC

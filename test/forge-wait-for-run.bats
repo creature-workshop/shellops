@@ -31,13 +31,13 @@ setup() {
 @test "wait-for-run: hands the commit and the manifest's repository to the active forge with its token" {
   run --separate-stderr main --sha abc
   assert_success
-  assert_line '{"forge":"gitlab","owner":"ksoft","repo":"docs","sha":"abc","timeout":1800,"interval":15,"grace":120,"token":"admin"}'
+  assert_line '{"forge":"gitlab","host":"","owner":"ksoft","repo":"docs","sha":"abc","timeout_seconds":1800,"interval_seconds":15,"grace_seconds":120,"token":"admin"}'
 }
 
 @test "wait-for-run: every flag reaches the options" {
-  run --separate-stderr main --sha abc --forge github --owner o --repo r --timeout 60 --interval 5 --grace 10
+  run --separate-stderr main --sha abc --forge github --owner o --repo r --host https://gitlab.com --timeout 60 --interval 5 --grace 10
   assert_success
-  assert_line '{"forge":"github","owner":"o","repo":"r","sha":"abc","timeout":60,"interval":5,"grace":10,"token":"gh"}'
+  assert_line '{"forge":"github","host":"https://gitlab.com","owner":"o","repo":"r","sha":"abc","timeout_seconds":60,"interval_seconds":5,"grace_seconds":10,"token":"gh"}'
 }
 
 @test "wait-for-run: a forge that is not the active one takes its own token" {

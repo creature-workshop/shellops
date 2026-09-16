@@ -946,6 +946,16 @@ gitlab_commit_with_pipeline() {
   assert_output --partial "/api/v4/projects/g%2Fr/repository/commits/abc"
 }
 
+@test "gitlab_run_status: a host in the options is the instance asked, in place of this run's own" {
+  http_mock_enqueue "$(gitlab_commit_with_pipeline success)"
+
+  run --separate-stderr gitlab_run_status '{"owner":"g","repo":"r","sha":"abc","token":"t","host":"https://gitlab.com"}'
+  assert_success
+
+  run http_mock_request_log
+  assert_output --partial "https://gitlab.com/api/v4/projects/g%2Fr/repository/commits/abc"
+}
+
 @test "gitlab_run_status: a commit GitLab does not hold is not carried" {
   http_mock_enqueue_error 404 '{"message":"404 Commit Not Found"}'
 

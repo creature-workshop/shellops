@@ -2,6 +2,7 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 import \
+  "$SHELLOPS_DIR/lib/releases/candidate.sh" \
   "$SHELLOPS_DIR/lib/releases/github.sh" \
   "$SHELLOPS_DIR/lib/releases/prepare.sh" \
   "$SHELLOPS_DIR/lib/releases/reach.sh" \
@@ -9,8 +10,10 @@ import \
   "$SHELLOPS_DIR/lib/targets/api.sh"
 
 USAGE="$(cat <<EOF
-Runs the release pipeline: the version record and its tag on the default
-branch, then the forge release for the tag.
+Runs the release pipeline: the candidate proven on the forges its rung
+reaches, the version record and its tag on the default branch, then the
+forge release for the tag and the tag promoted to every deployment site its
+rung reaches.
 
 Usage: action release [prepare|publish] [-h,--help]
        action release publish [--artifacts <file>]
@@ -18,8 +21,10 @@ Usage: action release [prepare|publish] [-h,--help]
                               [--confidence-gate <channel>] [--timeout <s>]
        action release publish --tap <url> [--artifacts <file>] [--confidence-gate <channel>]
                               [--asset-url <url>] [--artifact-name <name>]
+       action release candidate <sha> <version>
        action release move-branch <remote> <branch> <target>
        action release move-branches <site> <version>
+       action release promote <version>
 
 Subcommands:
   (none)    Run prepare then publish (single-shot; publishes only if a release
@@ -47,6 +52,15 @@ Subcommands:
             tag's GitHub release unless --asset-url names another base, and
             names them by the manifest's command-name unless --artifact-name
             says otherwise. The push carries FORGE_ADMIN_TOKEN.
+  candidate Prove <sha> as the candidate for <version> before its tag is
+            minted (ADR 000025): stage it at every deployment site the
+            version's rung reaches on the promotion ladder manifest.json
+            declares, then wait for each site's verdicts. A forges site
+            pushes it to each forge's candidate branch and records each
+            forge's run on the commit here under <site>/<forge>/<workflow>.
+            Red anywhere is a red exit, so no tag follows. A stable
+            version, a rung no site runs a candidate for, or no version at
+            all has nothing to prove and says so.
   move-branch
             Force-move <branch> on <remote> to <target>, a commit this clone
             holds, the way a rung's branch follows its tag (ADR 000020): a
@@ -61,8 +75,15 @@ Subcommands:
             points to on the promotion ladder manifest.json declares (ADR
             000020); on the default ladder at forge, staging from beta,
             preview from rc, released at stable, and nothing for a dev or
-            alpha tag. Each is a forge-branch on origin, so the provenance
-            check guards every move.
+            alpha tag. The site is reached the way its kind says; at a
+            forges site the tag is pushed to every forge first and each
+            target reached there, so the provenance check guards every
+            move.
+  promote   Reach every site a tag at <version>'s rung points at on the
+            ladder, in the ladder's order, the way move-branches reaches
+            one: on shellops's own ladder the internal and staging duos
+            from beta and the public duo from rc carry the tag and the
+            branches that follow it (ADRs 000026, 000027).
 
 Environment:
   RELEASE_BUMP           Bump type ("auto" by default; or major/minor/patch/...).
@@ -71,6 +92,10 @@ Environment:
                          version is planned here.
   FORGE_ADMIN_TOKEN      Required. Bot token for label sync, push, and publish.
   GITHUB_TOKEN           Required with --github. Token for the GitHub release.
+  <token_env>            Required by candidate and promote for each forge
+                         with a host at a forges site: the variable that
+                         forge names on the ladder holds the token pushes
+                         and asks carry.
 EOF
 )"
 
@@ -89,8 +114,10 @@ main() {
     -h|--help) print_usage ;;
     prepare) shift; run_prepare "$@" ;;
     publish) shift; run_publish "$@" ;;
+    candidate) shift; run_candidate "$@" ;;
     move-branch) shift; run_move_branch "$@" ;;
     move-branches) shift; run_move_branches "$@" ;;
+    promote) shift; run_promote "$@" ;;
     "") run_prepare_then_publish ;;
     *) refuse_usage "Unknown subcommand: $1" ;;
   esac
@@ -164,6 +191,33 @@ require_tap_token() {
   if ! @defined "${FORGE_ADMIN_TOKEN:-}"; then
     error "FORGE_ADMIN_TOKEN is not set. Cannot push the formula to the tap."
     exit 1
+  fi
+}
+
+: <<'DOC'
+Parses candidate's arguments: a commit, and the version planned for it,
+which may be empty when nothing was planned.
+DOC
+parse_candidate_args() {
+  case "${1:-}" in
+    -h|--help) print_usage ;;
+  esac
+
+  if [ "$#" -ne 2 ]; then
+    refuse_usage "release candidate: expected <sha> <version>, got $# argument(s)."
+  fi
+}
+
+: <<'DOC'
+Parses promote's arguments, exactly a version.
+DOC
+parse_promote_args() {
+  case "${1:-}" in
+    -h|--help) print_usage ;;
+  esac
+
+  if [ "$#" -ne 1 ]; then
+    refuse_usage "release promote: expected <version>, got $# argument(s)."
   fi
 }
 
@@ -248,6 +302,24 @@ publish_tap_options() {
     '.gate'      "$PUBLISH_GATE" \
     '.asset_url' "$PUBLISH_ASSET_URL" \
     '.artifact'  "$PUBLISH_ARTIFACT_NAME"
+}
+
+: <<'DOC'
+The candidate arm: the arguments checked, then the commit proven as the
+version's candidate.
+DOC
+run_candidate() {
+  parse_candidate_args "$@"
+  release_candidate "$@"
+}
+
+: <<'DOC'
+The promote arm: the arguments checked, then every site the version's rung
+reaches.
+DOC
+run_promote() {
+  parse_promote_args "$@"
+  release_promote "$@"
 }
 
 : <<'DOC'

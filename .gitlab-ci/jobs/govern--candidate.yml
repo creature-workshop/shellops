@@ -1,0 +1,26 @@
+# Prove a candidate. A merge to the default branch plans a version, and the
+# version's rung names the deployment sites it reaches. This job stages the
+# merge at each of those sites and waits for each site's verdicts; a forges
+# site runs the merge on each of its forges with a host and records the
+# result on the commit here. Red anywhere is a red job. create-release
+# needs this job, so a red candidate mints no tag and moves no branch; the
+# next merge plans the same version again. A rung no site runs a candidate
+# for, or no planned version, leaves the job nothing to prove, and it
+# passes at once (ADR 000025).
+#
+# Needs the full history for the provenance check on the candidate move, and
+# the token variables the ladder names, which reach a pipeline on the
+# default branch.
+
+"shellops/govern/candidate":
+  extends:
+    - .shellops
+    - .rules--main-build
+  stage: publishing
+  # A cancelled run leaves a candidate staged with no verdict read for it.
+  interruptible: false
+  variables:
+    GIT_DEPTH: "0"
+    GIT_STRATEGY: clone
+  script:
+    - ./action release candidate "$CI_COMMIT_SHA" "$PLANNED_VERSION"

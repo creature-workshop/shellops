@@ -19,12 +19,20 @@ __gitlab_api__JOB_ARTIFACTS_ENDPOINT="/api/v4/projects/:project_id:/jobs/:job_id
 
 :<<'DOC'
 REST URL builder. Substitutes :placeholder: tokens against the values
-read out of $options.
+read out of $options, under the instance the options' .host names, or this
+run's own GitLab when they name none.
+
+  __gitlab_api__rest_url '{"owner":"a","repo":"b","host":"https://gitlab.com"}' "$__gitlab_api__LABELS_ENDPOINT"
+    ->  https://gitlab.com/api/v4/projects/a%2Fb/labels
 DOC
 __gitlab_api__rest_url() {
   __gitlab_api__rest_url__project_id="$(__gitlab_api__project_id "$1")" || return 1
+  __gitlab_api__rest_url__base="$(@get "$1" '.host' '')"
+  if ! @defined "$__gitlab_api__rest_url__base"; then
+    __gitlab_api__rest_url__base="$__gitlab_api__BASE"
+  fi
 
-  __gitlab_api__rest_url__url="${__gitlab_api__BASE}${2}"
+  __gitlab_api__rest_url__url="${__gitlab_api__rest_url__base}${2}"
   __gitlab_api__rest_url__url="$(string_replace "$__gitlab_api__rest_url__url" ":project_id:" "$__gitlab_api__rest_url__project_id")"
 
   @let "$1" __gitlab_api__rest_url__ tag_name release_id label_id filepath_encoded sha job_id

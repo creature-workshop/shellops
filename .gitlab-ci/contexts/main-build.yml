@@ -26,9 +26,11 @@ include:
   - local: /.gitlab-ci/stages/profile.yml
   - local: /.gitlab-ci/stages/publishing.yml
 
-# create-release + close-issues wait on every check job to pass. plan-version
-# also feeds it PLANNED_VERSION via its dotenv artifact (artifacts: true).
-"shellops/govern/create-release":
+# candidate runs once every check on this forge is green (ADR 000025) and
+# reads PLANNED_VERSION from plan-version's dotenv artifact (artifacts: true)
+# to know the rung. create-release runs once candidate is green, so a
+# candidate red anywhere mints no tag; close-issues follows create-release.
+"shellops/govern/candidate":
   needs:
     - job: "shellops/govern/plan-version"
       optional: false
@@ -46,6 +48,14 @@ include:
     - job: "shellops/rust/coverage"
       optional: false
     - job: "shellops/smoke-test"
+      optional: false
+
+"shellops/govern/create-release":
+  needs:
+    - job: "shellops/govern/plan-version"
+      optional: false
+      artifacts: true
+    - job: "shellops/govern/candidate"
       optional: false
 
 "shellops/linear/close-issues":

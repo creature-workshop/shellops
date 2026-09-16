@@ -163,6 +163,16 @@ forgejo_run() {
   printf '{"id":%s,"status":"%s","html_url":"https://fj/a/b/actions/runs/%s"}' "$1" "$2" "$1"
 }
 
+@test "forgejo_run_status: a host in the options is the instance asked, in place of this run's own" {
+  http_mock_enqueue_error 404 '{"message":"not found"}'
+
+  run --separate-stderr forgejo_run_status '{"owner":"a","repo":"b","sha":"abc","token":"t","host":"https://forgejo.example"}'
+  assert_success
+
+  run http_mock_request_log
+  assert_output --partial "https://forgejo.example/api/v1/repos/a/b/git/commits/abc"
+}
+
 @test "forgejo_run_status: a commit Forgejo does not hold is not carried, after one request" {
   http_mock_enqueue_error 404 '{"message":"commit does not exist"}'
 

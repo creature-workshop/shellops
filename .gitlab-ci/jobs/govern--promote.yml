@@ -1,0 +1,28 @@
+# Promote a tag. A tag names a rung of the promotion ladder (alpha, beta,
+# ...), and the rung names the deployment sites it reaches. This job pushes
+# the tag to every forge at each of those sites and moves the rung's branches
+# there to it, each move guarded by the provenance check (ADRs 000020,
+# 000021, 000026, 000027). Which sites a rung reaches is the ladder's to say;
+# a rung that reaches none leaves the job nothing to do, and it says so.
+#
+# Runs on a tag's pipeline, beside publish-release. Needs the full history
+# for the provenance check, the bot token to push to origin, and the token
+# variables the ladder names for the forges with a host. A protected
+# variable reaches a tag pipeline only when the tag is protected.
+
+"shellops/govern/promote":
+  extends:
+    - .shellops
+  stage: publishing
+  needs: []
+  rules:
+    - if: $CI_COMMIT_TAG
+  # A cancelled run leaves a site half reached.
+  interruptible: false
+  variables:
+    GIT_DEPTH: "0"
+    GIT_STRATEGY: clone
+  script:
+    - ./action git config "Blizz" "blizz@kernelle-soft.com"
+    - ./action git auth "blizz" "$FORGE_ADMIN_TOKEN"
+    - ./action release promote "$CI_COMMIT_TAG"

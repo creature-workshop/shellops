@@ -79,16 +79,26 @@ branches_at() {
 }
 
 @test "promotion_sites: the default ladder's one site, the repository's own forge as origin" {
-  assert_equal "$(jq -c . <<< "$(promotion_sites default)")" '{"forge":{"remote":"origin"}}'
+  assert_equal "$(jq -c . <<< "$(promotion_sites default)")" '{"forge":{"kind":"forges","forges":[{"remote":"origin"}]}}'
 }
 
-@test "promotion_sites: the shellops ladder's three sites, each made of the forges that show it" {
-  assert_equal "$(jq -c . <<< "$(promotion_sites shellops)")" '{"internal":{"forges":["gitlab","forgejo"]},"staging":{"forges":["gitlab","github"]},"public":{"forges":["gitlab","github"]}}'
+@test "promotion_sites: the shellops ladder's three sites, each a forges site made of the forges that show it" {
+  assert_equal "$(jq -c 'map_values(.kind)' <<< "$(promotion_sites shellops)")" '{"internal":"forges","staging":"forges","public":"forges"}'
+  assert_equal "$(jq -c 'map_values([.forges[] | .forge])' <<< "$(promotion_sites shellops)")" '{"internal":["gitlab","forgejo"],"staging":["gitlab","github"],"public":["gitlab","github"]}'
 }
 
 @test "promotion_site: one site of a ladder, and null for one it does not declare" {
-  assert_equal "$(jq -c . <<< "$(promotion_site shellops staging)")" '{"forges":["gitlab","github"]}'
+  assert_equal "$(jq -c '[.forges[] | .forge]' <<< "$(promotion_site shellops staging)")" '["gitlab","github"]'
   assert_equal "$(promotion_site default mirror)" "null"
+}
+
+@test "promotion_rung_sites: the sites a rung points at, in the ladder's order, and none for a rung pointing nowhere" {
+  assert_equal "$(promotion_rung_sites shellops beta)" '["internal","staging"]'
+  assert_equal "$(promotion_rung_sites shellops stable)" '["internal","staging","public"]'
+  assert_equal "$(promotion_rung_sites default dev)" '[]'
+
+  run promotion_rung_sites default nightly
+  assert_failure
 }
 
 @test "promotion_sites and promotion_site: a ladder no plugin is registered under is refused" {

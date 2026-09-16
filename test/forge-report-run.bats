@@ -85,14 +85,32 @@ expected_ticket() {
 @test "report-run: waits on the named forge for the commit, with that forge's token" {
   run --separate-stderr main --forge forgejo --workflow site --sha abc
   assert_success
-  assert_equal "$(wait_options)" '{"forge":"forgejo","owner":"ksoft","repo":"docs","sha":"abc","timeout":1800,"interval":15,"grace":120,"token":"fj"}'
+  assert_equal "$(wait_options)" '{"forge":"forgejo","host":"","owner":"ksoft","repo":"docs","sha":"abc","timeout_seconds":1800,"interval_seconds":15,"grace_seconds":120,"token":"fj"}'
 }
 
 @test "report-run: every wait flag reaches the options" {
   run --separate-stderr main --forge github --workflow site --sha abc \
-    --owner o --repo r --timeout 60 --interval 5 --grace 10 --token-env FORGEJO_TOKEN
+    --owner o --repo r --host https://gitlab.com --timeout 60 --interval 5 --grace 10 --token-env FORGEJO_TOKEN
   assert_success
-  assert_equal "$(wait_options)" '{"forge":"github","owner":"o","repo":"r","sha":"abc","timeout":60,"interval":5,"grace":10,"token":"fj"}'
+  assert_equal "$(wait_options)" '{"forge":"github","host":"https://gitlab.com","owner":"o","repo":"r","sha":"abc","timeout_seconds":60,"interval_seconds":5,"grace_seconds":10,"token":"fj"}'
+}
+
+@test "report-run: a run at a site is recorded under the site, the forge and the workflow" {
+  run --separate-stderr main --site staging --forge github --workflow site --sha abc --owner o --repo r
+  assert_success
+  assert_equal "$(jq -r '.name' "$STATUS_LOG")" "staging/github/site"
+  assert_equal "$(jq -r '.description' "$STATUS_LOG")" "github passed."
+}
+
+@test "report-run: a red run at a site files its ticket under the site's name" {
+  OUTCOME='{"state":"failure","url":"https://github/runs/9"}'
+  http_mock_enqueue "$none"
+  http_mock_enqueue "$teams"
+  http_mock_enqueue "$created"
+
+  run --separate-stderr main --site staging --forge github --workflow site --sha abc --ticket-team OPS
+  assert_success
+  assert_equal "$(jq -r '.title' <<< "$(filed_ticket)")" "Red run on staging/github/site"
 }
 
 @test "report-run: a run that passed is recorded green under <forge>/<workflow>, linking the run" {
