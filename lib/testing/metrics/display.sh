@@ -46,23 +46,26 @@ testing_metrics_minutes_display() {
 }
 
 :<<'DOC'
-The clean narrowed streak against the count the phase gate asks for, with
-what the streak runs from: the last would-be escape, or none recorded.
+The confidence line: the streak of test runs without escaped failures, against
+the gate's threshold, and what the streak runs from: the last escape, or none
+recorded. Runs that widen to the full suite are filtered from the streak, so
+the count names the narrowed and inert runs.
 
   testing_metrics_streak_display 16 2026-09-05T22:16:00Z 20
-  ->  16 of 20 since the escape at 2026-09-05T22:16:00Z
+  ->  16 of 20 narrowed & inert runs in a row without missed failures since the escape at 2026-09-05T22:16:00Z
 
   testing_metrics_streak_display 3 "" 20
-  ->  3 of 20, no escape recorded
+  ->  3 of 20 narrowed & inert runs in a row without missed failures, no escape recorded
 
   $1 clean streak   $2 last escape's start time, or nothing   $3 the gate's count
 
 Usage: testing_metrics_streak_display "$streak" "$last_escape_at" "$goal"
 DOC
 testing_metrics_streak_display() {
+  __testing_metrics__streak_display__count="$1 of $3 narrowed & inert runs in a row without missed failures"
   if ! @defined "$2" || [ "$2" = null ]; then
-    printf '%s of %s, no escape recorded\n' "$1" "$3"
+    printf '%s, no escape recorded\n' "$__testing_metrics__streak_display__count"
     return 0
   fi
-  printf '%s of %s since the escape at %s\n' "$1" "$3" "$2"
+  printf '%s since the escape at %s\n' "$__testing_metrics__streak_display__count" "$2"
 }

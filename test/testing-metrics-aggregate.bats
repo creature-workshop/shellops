@@ -216,3 +216,21 @@ judge() {
   assert_success
   assert_output '{"clean_streak":0,"unverdicted_runs":2}'
 }
+
+@test "rollup: an inert run counts in the streak like a narrowed one: clean extends it, an escape restarts it, no verdict is counted apart" {
+  stage_record a selected impacted_areas 3 10 40
+  judge a "$(@arr)"
+  stage_record b none no_impacted_tests 0 10 1
+  judge b "$(@arr)"
+  stage_record c none no_impacted_tests 0 10 1
+  judge c "$(@arr test/x.bats)"
+  stage_record d none no_impacted_tests 0 10 1
+  judge d "$(@arr)"
+  stage_record e selected impacted_areas 3 10 40
+  judge e "$(@arr)"
+  stage_record f none no_impacted_tests 0 10 1
+
+  run rollup_field '{clean_streak, escape_runs, unverdicted_runs, selected_runs, full_suite_runs}'
+  assert_success
+  assert_output '{"clean_streak":2,"escape_runs":1,"unverdicted_runs":1,"selected_runs":2,"full_suite_runs":0}'
+}

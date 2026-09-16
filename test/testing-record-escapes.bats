@@ -77,6 +77,14 @@ write_record() {
     > "$TESTING_METRICS_DIR/2026-01-01T00-00-00Z-1.json"
 }
 
+# An inert run's record, as the dispatch writes one: nothing selected, and a
+# row per suite saying it ran nothing.
+write_inert_record() {
+  mkdir -p "$TESTING_METRICS_DIR"
+  echo '{"run":{"id":"1","started_at":"2026-01-01T00:00:00Z","duration_seconds":1,"status":"passed","dispatch":false,"pipeline":"9","commit":"abc"},"selection":{"mode":"none","areas":["docs"],"reason":"no_impacted_tests","selected":0,"total":2},"suites":[{"suite":"unit","runner":"bats","selected":0,"total":2,"duration_seconds":0,"status":"passed","escape_key":"file-path","tests":[]}]}' \
+    > "$TESTING_METRICS_DIR/2026-01-01T00-00-00Z-1.json"
+}
+
 # The verdict the record carries, or "none" when it carries none.
 record_verdict() {
   jq -c '.escapes // "none"' "$TESTING_METRICS_DIR"/*.json
@@ -147,6 +155,29 @@ XML
   assert_output --partial "SYNCED: ## Would-be escape"
   assert_output --partial "- \`test/b.bats\`"
   assert_output --partial "Recorded 1 would-be escape(s)"
+}
+
+@test "record-escapes: a failure on a run that ran nothing is an escape, recorded on the run" {
+  write_inert_record
+  mkdir -p "$TEST_TMP/.ops/test-reports/unit"
+  cat > "$TEST_TMP/.ops/test-reports/unit/bats.xml" <<'XML'
+<testsuites><testsuite name="test/b.bats"><testcase classname="test/b.bats" name="fails"><failure type="failure">boom</failure></testcase></testsuite></testsuites>
+XML
+  run_main_with_stubbed_forge
+  assert_success
+  assert_output --partial "SYNCED: ## Would-be escape"
+  assert_output --partial "- \`test/b.bats\`"
+  assert_output --partial "Recorded 1 would-be escape(s)"
+  assert_equal "$(record_verdict)" '["test/b.bats"]'
+}
+
+@test "record-escapes: a run that ran nothing with no report for its suite carries no verdict" {
+  write_inert_record
+  run_main_with_stubbed_forge
+  assert_failure
+  assert_output --partial "SYNCED: ## No escape verdict"
+  assert_output --partial "the full suite left no junit report for unit under .ops/test-reports/<suite>"
+  assert_equal "$(record_verdict)" '"none"'
 }
 
 @test "record-escapes: the comment names each escaped test and the areas" {
@@ -220,7 +251,7 @@ XML
   assert_success
   assert_output --partial "FILED team=team-ops"
   assert_output --partial "FILED title=Would-be escape: test/b.bats on !42"
-  assert_output --partial "FILED body=The full suite failed on tests review !42's narrowed selection would not have run:"
+  assert_output --partial "FILED body=The full suite failed on tests review !42's selection would not have run:"
   assert_output --partial "- \`test/b.bats\`"
   assert_output --partial "Selection context: areas lib.structs, reason \`impacted_areas\`, pipeline 9, commit abc."
   assert_output --partial "Filed OPS-999 for the mapping bug."

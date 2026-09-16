@@ -55,7 +55,8 @@ by the next merged review's collection, verdict on it by then.
   clean streak reads across merges in the order they started.
 - A review merged off a canceled or timed-out pipeline contributes a record
   without a verdict, or none; either way it neither extends nor breaks the
-  streak, and the block counts the narrowed runs without a verdict apart.
+  streak, and the block counts the narrowed and inert runs without a
+  verdict apart.
 - A rebase after the head pipeline changes the merged tree, not the
   selection or the verdict, so the record stands for the merge.
 - Records reach back as far as the artifacts do, a rolling year; the window

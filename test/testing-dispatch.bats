@@ -721,7 +721,7 @@ JSON
   assert_output '{"mode":"full_suite","reason":"no_config","dispatch":false}'
 }
 
-@test "run_impacted: a run that found nothing to run records that too" {
+@test "run_impacted: a run that found nothing to run records that, with a row per suite saying it ran nothing" {
   setup_proj
   make_file "lib/alpha/one.sh"
   cat > "$TEST_PROJ/manifest.json" <<'JSON'
@@ -733,9 +733,9 @@ JSON
   run testing_run_impacted '["alpha"]'
   assert_success
 
-  run record_field '{mode: .selection.mode, reason: .selection.reason, suites: (.suites | length)}'
+  run record_field '{mode: .selection.mode, reason: .selection.reason, selected: .selection.selected, suites: [.suites[] | {suite, selected, tests, escape_key}]}'
   assert_success
-  assert_output '{"mode":"none","reason":"no_impacted_tests","suites":0}'
+  assert_output '{"mode":"none","reason":"no_impacted_tests","selected":0,"suites":[{"suite":"unit","selected":0,"tests":[],"escape_key":"file-path"}]}'
 }
 
 # The record exists to prove selection was measured before it was trusted, so

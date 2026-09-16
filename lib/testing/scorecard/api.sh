@@ -59,9 +59,10 @@ __scorecard__RENDER="$SHELLOPS_DIR/lib/testing/scorecard/render.jq"
 
 :<<'DOC'
 The gate into phase 2 (planning/docs/test-selection.md, Rollout phases): how
-many consecutive clean narrowed runs since the last would-be escape the
-phase-1 shadow must show before selection gates merge requests. The count a
-report is judged against when its entrypoint names none.
+many narrowed and inert runs in a row without missed failures since the last
+would-be escape the phase-1 shadow must show before selection gates merge
+requests. The count a report is judged against when its entrypoint names
+none.
 DOC
 __scorecard__CLEAN_STREAK_GOAL=20
 

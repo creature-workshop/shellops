@@ -23,8 +23,10 @@ without a token, the log and the code are the whole output.
 Usage: action testing report-scorecard [--clean-streak-goal <n>] [-h,--help]
 
 Flags:
-  --clean-streak-goal <n>  The clean narrowed runs the rollout block is read
-                           against. Defaults to the gate into phase 2.
+  --clean-streak-goal <n>  A confidence gate threshold. Measures the streak
+                           of test runs without escaped failures. Runs that
+                           widen to the full suite are filtered from the
+                           streak. Defaults to the gate into phase 2.
   -h, --help               Show this help text.
 EOF
 )"

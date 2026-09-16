@@ -118,8 +118,11 @@ same rules.
   flags (`full_suite` tag, inert).
 - **Rollout metrics** — the numbers aggregated from the per-run metrics
   records below: how many runs, how narrow the narrowed ones were, the
-  wall clock that bought, and the clean narrowed streak since the last
-  would-be escape, which is the phase-1 gate read straight off the block.
+  wall clock that bought, and the confidence line: the narrowed and inert
+  runs in a row without missed failures since the last would-be escape,
+  which is the phase-1 gate read straight off the block. An inert run, one
+  selection found nothing to run for, is judged like a narrowed one, since
+  a full-suite failure on it is a failure selection missed.
 
 Render targets: a human table on the terminal, `--json` for the
 machine-readable artifact the promotion gates and CI reference, and a

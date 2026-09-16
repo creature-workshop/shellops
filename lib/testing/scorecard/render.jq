@@ -69,8 +69,8 @@ def rollout_lines:
       "  selection ratio: \($ratio)",
       "  time saved: \($saved)",
       "  flaky tests (passed on retry): \(.flaky_tests // 0)",
-      "  clean narrowed streak: \($streak)",
-      "  narrowed runs without a verdict: \(.unverdicted_runs // 0)",
+      "  confidence: \($streak)",
+      "  narrowed & inert runs without a verdict: \(.unverdicted_runs // 0)",
       "" ]
   end;
 

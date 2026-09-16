@@ -49,15 +49,15 @@ Example, this repo over a month of recorded runs:
   - time saved: 105m
   - flaky tests (passed on retry): 0
   - most common selection reason: impacted_areas (19 runs)
-  - clean narrowed streak: 16 of 20 since the escape at 2026-09-05T22:16:00Z
-  - narrowed runs without a verdict: 0
+  - confidence: 16 of 20 narrowed & inert runs in a row without missed failures since the escape at 2026-09-05T22:16:00Z
+  - narrowed & inert runs without a verdict: 0
 
 The reason line says which branch of the dispatch decision dominated:
 "impacted_areas (19 runs)" reads as selection mostly narrowing, while
 "no_labels (19 runs)" would read as most MRs never getting labeled -- wide
-runs whose fix is labeling, not the resolver. The streak line is the phase
-gate read off the block: the narrowed runs judged clean since the last
-would-be escape, against the count the gate asks for.
+runs whose fix is labeling, not the resolver. The confidence line is the
+phase gate read off the block: the narrowed and inert runs judged clean since
+the last would-be escape, against the count the gate asks for.
 DOC
 testing_scorecard_summary() {
   @let "$1" __testing_scorecard_summary__ configured summary rollout
@@ -159,12 +159,12 @@ __scorecard_summary__rollout() {
   printf -- '- most common selection reason: %s (%s runs)\n' \
     "$(@get "$1" '.top_reason.reason')" \
     "$(@get "$1" '.top_reason.runs')"
-  printf -- '- clean narrowed streak: %s\n' "$(testing_metrics_streak_display \
+  printf -- '- confidence: %s\n' "$(testing_metrics_streak_display \
     "$__scorecard_summary__rollout__clean_streak" \
     "$__scorecard_summary__rollout__last_escape_at" \
     "$__scorecard_summary__rollout__clean_streak_goal"
   )"
-  printf -- '- narrowed runs without a verdict: %s\n' "$__scorecard_summary__rollout__unverdicted_runs"
+  printf -- '- narrowed & inert runs without a verdict: %s\n' "$__scorecard_summary__rollout__unverdicted_runs"
   @unlet __scorecard_summary__rollout__ runs selected_runs full_suite_runs selected_tests selectable_tests seconds_saved flaky_tests clean_streak last_escape_at clean_streak_goal unverdicted_runs
 }
 
