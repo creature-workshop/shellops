@@ -1,9 +1,11 @@
-# Drift gate for the compiled plugins (ADR 000010).
+# Drift gate for the compiled tree (ADR 000010, ADR 000013).
 #
-# Runs `cli/compile --check`, which lowers every tracked type plugin again and
-# fails when a file under .ops/__compiled__ is missing or differs from what its source
-# lowers to: the pre-commit hook compiles on commit, and this catches a commit
-# made without it. It needs awk for the lowering and git to read the index.
+# Runs `cli/compile --check`, which compiles every tracked library module again
+# and fails when a file under .ops/compiled is missing, stale, or left behind by
+# a source that is gone: the pre-commit hook compiles on commit, and this
+# catches a commit made without it. Unmarked shims warn while the library moves
+# across (ADR 000016); the flip to fail is one word here. It needs awk for the
+# lowering and git to read the index.
 
 "shellops/shell/compile":
   extends:
@@ -16,4 +18,4 @@
     - ./cli/install jq sudo git ca-certificates curl
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
   script:
-    - cli/compile --check
+    - cli/compile --check --shims=warn

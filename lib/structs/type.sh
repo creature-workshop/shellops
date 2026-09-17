@@ -27,7 +27,7 @@ inner functions are its roles:
 
 A role calls a sibling by its @ name and another type's role by its plain
 name, int_is. What loads is the lowered form under the owner's
-.ops/__compiled__/, which ops compile writes (lib/kinds/lower.sh says how; ADR
+.ops/compiled/, which ops compile writes (lib/kinds/lower.sh says how; ADR
 000033 says where): the
 plain functions <name>_<role>, which @load_types reads for a library
 directory and @load_type registers by name. A load binds two names a caller writes: @is_<name>, the is role,
@@ -72,7 +72,7 @@ Loads the type <name>, whose lowered file has been sourced, and binds
 with the plain functions inside is loaded through it. Loading a type twice
 is harmless. Fails, saying which, when the type leaves a required role out.
 
-  . "$PROJ/.ops/__compiled__/lib/seconds.type.sh"
+  . "$PROJ/.ops/compiled/lib/seconds.type.sh"
   @load_type seconds
   @seconds 30  ->  30
 
@@ -158,7 +158,7 @@ __structs__type_new() {
 
 :<<'DOC'
 Loads every type under the library directory <dir>, named as an import names
-a module and read from the owner's compiled tree: <owner>/.ops/__compiled__/<dir
+a module and read from the owner's compiled tree: <owner>/.ops/compiled/<dir
 relative to the owner>, the owner being whichever of SHELLOPS_DIR and PROJ
 the path sits under (ADR 000033). The lowered files there, <name>.type.sh,
 load in name order and bind each: a directory of types is discovered, never
@@ -180,24 +180,16 @@ DOC
 
 :<<'DOC'
 Sets __structs__type_compiled_dir__dir to the compiled tree's copy of the
-library directory <dir>: <owner>/.ops/__compiled__/<dir relative to the owner>.
-SHELLOPS_DIR is tried before PROJ, since in a consumer the library sits
-under both. Fails naming the path when neither holds it. Sets a variable
-rather than printing, so a load at import forks nothing.
+library directory <dir>, the way the importer places a module
+(import_compiled_path). Fails naming the path when neither owner holds it.
 DOC
 __structs__type_compiled_dir() {
-  case "$1" in
-    "$SHELLOPS_DIR"/*)
-      __structs__type_compiled_dir__dir="$SHELLOPS_DIR/.ops/__compiled__/${1#"$SHELLOPS_DIR"/}"
-      ;;
-    "${PROJ:-}"/*)
-      __structs__type_compiled_dir__dir="$PROJ/.ops/__compiled__/${1#"$PROJ"/}"
-      ;;
-    *)
-      error "@load_types: $1 is under neither SHELLOPS_DIR nor PROJ"
-      return 1
-      ;;
-  esac
+  import_compiled_path "$1"
+  if [ -z "$__import_compiled_path__path" ]; then
+    error "@load_types: $1 is under neither SHELLOPS_DIR nor PROJ"
+    return 1
+  fi
+  __structs__type_compiled_dir__dir="$__import_compiled_path__path"
 }
 
 :<<'DOC'

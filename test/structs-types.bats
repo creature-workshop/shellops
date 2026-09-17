@@ -105,8 +105,8 @@ setup() {
 }
 
 @test "@load_types: discovers every lowered type under a directory, in name order, and a second load is harmless" {
-  @load_types "$PROJ/fixtures/types"
-  @load_types "$PROJ/fixtures/types"
+  @load_types "$PROJ/lib/types"
+  @load_types "$PROJ/lib/types"
 
   assert_equal "$(@types)" '["bool","int","number","string","celsius","reading"]'
   assert_equal "$(@celsius 21)" '21'
@@ -149,6 +149,6 @@ setup() {
   import "$SHELLOPS_DIR/lib/forks/api.sh"
   envrc="$SHELLOPS_DIR/.envrc"
   forks_trace "$BATS_TEST_TMPDIR/import.txt" bash -c ". '$envrc'"
-  forks_trace "$BATS_TEST_TMPDIR/dir.txt" bash -c ". '$envrc'; PROJ='$PROJ'; @load_types '$PROJ/fixtures/types'"
+  forks_trace "$BATS_TEST_TMPDIR/dir.txt" bash -c ". '$envrc'; PROJ='$PROJ'; @load_types '$PROJ/lib/types'"
   assert_equal "$(forks_totals "$BATS_TEST_TMPDIR/dir.txt")" "$(forks_totals "$BATS_TEST_TMPDIR/import.txt")"
 }

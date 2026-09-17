@@ -1,11 +1,13 @@
 pre-commit:
   parallel: true
   commands:
-    # Commit compiles (ADR 000010): the lowered plugins under .ops/__compiled__ are staged
-    # with the source that changed, so the tracked output never lags it.
+    # Commit compiles (ADR 000010): the compiled copies under .ops/compiled are
+    # staged with the source that changed, so the tracked tree never lags it.
+    # An unmarked shim warns here and is refused in CI once the move is done
+    # (ADR 000016).
     compile:
-      glob: "*.type.op.sh"
-      run: SHELLOPS_DIR="$PWD" PROJ="$PWD" cli/compile {staged_files} && git add .ops/__compiled__
+      glob: "lib/**/*.sh"
+      run: SHELLOPS_DIR="$PWD" PROJ="$PWD" cli/compile --shims=warn {staged_files} && git add .ops/compiled
     shellcheck:
       run: .scripts/shellcheck {staged_files}
     lint:

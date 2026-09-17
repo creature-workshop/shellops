@@ -1,10 +1,12 @@
 #!/usr/bin/env bats
-# shellcheck disable=SC2119,SC2120  # compile, the helper, runs with and without flags
-# ops compile: every type plugin git tracks under PROJ is lowered to its
-# plain functions under .ops, where @load_types reads it; --check lowers again
-# and fails naming a file that is missing or stale; a named file is lowered
-# tracked or not; a plugin of another kind, or one that does not lower, is
-# refused and nothing is written for it.
+# shellcheck disable=SC2119,SC2120,SC2016  # compile, the helper, runs with and without flags; a shim's $PROJ is literal text
+# ops compile: every type plugin git tracks under PROJ/lib is lowered to its
+# plain functions under .ops/compiled, where @load_types reads it, and every
+# other library module gets a shim there, which import resolves through;
+# --check compiles again and fails naming a copy that is missing, stale or
+# left behind; a named file is compiled tracked or not; a plugin of another
+# kind, or one that does not lower, is refused and nothing is written for it;
+# --shims is required and says what an unmarked shim is.
 
 setup() {
   load helpers/setup.bash
@@ -22,9 +24,20 @@ tracked_file() {
   printf '%s' "$__tracked_file__path"
 }
 
-# Runs cli/compile from the fixture project with PROJ pointed at it.
+# Runs cli/compile from the fixture project with PROJ pointed at it, under
+# --shims=warn unless the case says otherwise (the last --shims wins).
 compile() {
-  cd "$PROJ_DIR" && PROJ="$PROJ_DIR" "$SHELLOPS_DIR/cli/compile" "$@"
+  cd "$PROJ_DIR" && PROJ="$PROJ_DIR" "$SHELLOPS_DIR/cli/compile" --shims=warn "$@"
+}
+
+greet_module() {
+  cat <<'FIX'
+#!/bin/sh
+
+hello() {
+  printf 'hello %s\n' "$1"
+}
+FIX
 }
 
 seconds_plugin() {
@@ -64,7 +77,7 @@ FIX
 
   run compile --check
   assert_success
-  assert_output --partial "every lowered type is current"
+  assert_output --partial "every compiled copy is current"
 
   printf '\n# a change\n' >> "$__src"
   run compile --check
@@ -117,9 +130,75 @@ FIX
   assert [ ! -e "$PROJ_DIR/.ops/__compiled__/test/fixtures/types/minutes.type.sh" ]
 }
 
-@test "compile --check: the tree's own lowered types are current" {
+@test "compile: a library module gets a shim its owner sources it through, a plugin of another kind gets nothing, and import resolves the module through the shim" {
+  greet_module | tracked_file lib/greet.sh >/dev/null
+  printf '#!/bin/sh\n@runner.x() { :; }\n' | tracked_file lib/x.runner.op.sh >/dev/null
+
+  run compile
+  assert_success
+  assert [ -f "$PROJ_DIR/.ops/compiled/lib/greet.sh" ]
+  assert [ ! -e "$PROJ_DIR/.ops/compiled/lib/x.runner.op.sh" ]
+  run grep -c '^\. "$PROJ/lib/greet.sh"$' "$PROJ_DIR/.ops/compiled/lib/greet.sh"
+  assert_output "1"
+
+  PROJ="$PROJ_DIR" import "$PROJ_DIR/lib/greet.sh"
+  assert_equal "$(hello you)" 'hello you'
+}
+
+@test "compile --shims=warn: reports each unmarked shim and writes it; --shims=fail refuses before writing anything, and accepts a marked module" {
+  greet_module | tracked_file lib/greet.sh >/dev/null
+
+  run compile
+  assert_success
+  assert_output --partial "unmarked shims"
+  assert_output --partial "lib/greet.sh"
+
+  rm -rf "$PROJ_DIR/.ops"
+  run compile --shims=fail
+  assert_failure
+  assert_output --partial "would be unmarked shims"
+  assert_output --partial "lib/greet.sh"
+  assert [ ! -e "$PROJ_DIR/.ops/compiled/lib/greet.sh" ]
+
+  printf '#!/bin/sh\n# shim: an experiment the engine has no kind for yet\nhello() { :; }\n' | tracked_file lib/greet.sh >/dev/null
+  run compile --shims=fail
+  assert_success
+  run grep -c '^# shim: an experiment' "$PROJ_DIR/.ops/compiled/lib/greet.sh"
+  assert_output "1"
+}
+
+@test "compile: --shims is required, and says so" {
+  run env PROJ="$PROJ_DIR" "$SHELLOPS_DIR/cli/compile"
+  assert_failure
+  assert_output --partial "--shims=warn|fail is required"
+}
+
+@test "compile --check: a module added without recompiling is a drift failure, and a copy whose source is gone is left behind; compile removes it" {
+  greet_module | tracked_file lib/greet.sh >/dev/null
+  compile >/dev/null
+
+  greet_module | tracked_file lib/later.sh >/dev/null
+  run compile --check
+  assert_failure
+  assert_output --partial "not compiled: .ops/compiled/lib/later.sh"
+
+  compile >/dev/null
+  rm "$PROJ_DIR/lib/greet.sh"
+  git -C "$PROJ_DIR" rm -q --cached lib/greet.sh
+  run compile --check
+  assert_failure
+  assert_output --partial "left behind"
+  assert_output --partial ".ops/compiled/lib/greet.sh"
+
+  run compile
+  assert_success
+  assert_output --partial "removed .ops/compiled/lib/greet.sh"
+  assert [ ! -e "$PROJ_DIR/.ops/compiled/lib/greet.sh" ]
+}
+
+@test "compile --check: the tree's own compiled copies are current" {
   cd "$SHELLOPS_DIR" || exit 1
-  run env PROJ="$SHELLOPS_DIR" "$SHELLOPS_DIR/cli/compile" --check
+  run env PROJ="$SHELLOPS_DIR" "$SHELLOPS_DIR/cli/compile" --check --shims=warn
   assert_success
 }
 
