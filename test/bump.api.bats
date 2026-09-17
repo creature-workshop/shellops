@@ -10,16 +10,19 @@ setup() {
   import "$SHELLOPS_DIR/lib/bump/api.sh"
 }
 
-# The manifest as plan_bump reads it: latest at $1, default-channel $2, dev
-# when omitted as it is when the manifest is silent.
+# The manifest as plan_bump reads it: latest at $1, default-channel $2,
+# auto-promote-until $3, the first two defaulting to dev and the last to
+# stable, as a silent manifest does.
 stub_manifest() {
   STUB_LATEST="$1"
   STUB_CHANNEL="${2:-dev}"
+  STUB_UNTIL="${3:-stable}"
   manifest_present() { @true; }
   manifest_get() {
     case "$1" in
       latest) echo "$STUB_LATEST" ;;
       default_channel) echo "$STUB_CHANNEL" ;;
+      auto_promote_until) echo "$STUB_UNTIL" ;;
     esac
   }
 }
@@ -446,6 +449,73 @@ stub_manifest() {
   run default_channel
   assert_success
   assert_output "stable"
+}
+
+@test "auto_promote_until: reads the manifest, stable when it is silent or absent" {
+  stub_manifest "1.0.0"
+  run auto_promote_until
+  assert_success
+  assert_output "stable"
+
+  manifest_present() { @false; }
+  manifest_get() { echo "manifest_get should not be called without a manifest" >&2; return 1; }
+  run auto_promote_until
+  assert_success
+  assert_output "stable"
+}
+
+@test "auto_promote_until: reads back every value a repository may declare" {
+  for value in false dev alpha beta rc stable; do
+    stub_manifest "1.0.0" dev "$value"
+    run auto_promote_until
+    assert_success
+    assert_output "$value"
+  done
+}
+
+@test "auto_promote_until: refuses a value that names no rung" {
+  stub_manifest "1.0.0" dev nightly
+  run auto_promote_until
+  assert_failure
+  assert_output --partial "auto-promote-until must be false, dev, alpha, beta, rc or stable, not 'nightly'"
+}
+
+@test "rung_is_automatic: true at the declared rung and below it, false above" {
+  stub_manifest "1.0.0" dev beta
+
+  assert_equal "$(rung_is_automatic dev)" true
+  assert_equal "$(rung_is_automatic alpha)" true
+  assert_equal "$(rung_is_automatic beta)" true
+  assert_equal "$(rung_is_automatic rc)" false
+  assert_equal "$(rung_is_automatic stable)" false
+}
+
+@test "rung_is_automatic: a silent manifest makes every hop the pipeline's, stable included" {
+  stub_manifest "1.0.0"
+
+  assert_equal "$(rung_is_automatic alpha)" true
+  assert_equal "$(rung_is_automatic stable)" true
+}
+
+@test "rung_is_automatic: false makes every hop a person's" {
+  stub_manifest "1.0.0" dev false
+
+  assert_equal "$(rung_is_automatic dev)" false
+  assert_equal "$(rung_is_automatic alpha)" false
+}
+
+@test "rung_is_automatic: false for a word the ladder does not rank" {
+  stub_manifest "1.0.0" dev rc
+
+  assert_equal "$(rung_is_automatic nightly)" false
+}
+
+@test "__bump_api__rung_order: dev to stable, and nothing for a word off the ladder" {
+  assert_equal "$(__bump_api__rung_order dev)" 0
+  assert_equal "$(__bump_api__rung_order rc)" 3
+  assert_equal "$(__bump_api__rung_order stable)" 4
+  assert_equal "$(__bump_api__rung_order nightly)" ""
+  assert_equal "$(__bump_api__rung_order false)" ""
 }
 
 @test "plan_bump: starts prerelease from requested channel" {

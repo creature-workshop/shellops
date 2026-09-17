@@ -240,6 +240,41 @@ JSON
   assert_failure
 }
 
+@test "manifest_get: auto_promote_until is stable when the manifest is silent" {
+  run manifest_get auto_promote_until
+  assert_success
+  assert_output "stable"
+}
+
+@test "manifest_get: auto_promote_until reads the declared rung, stable included" {
+  for value in rc stable; do
+    jq --arg v "$value" '."auto-promote-until" = $v' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+    mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
+    __manifest_api_cache="$(@obj)"
+
+    run manifest_get auto_promote_until
+    assert_success
+    assert_output "$value"
+  done
+}
+
+@test "manifest_get: auto_promote_until reads a bare false as the word false" {
+  jq '."auto-promote-until" = false' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
+
+  run manifest_get auto_promote_until
+  assert_success
+  assert_output "false"
+}
+
+@test "manifest_get: an auto_promote_until naming no rung fails the schema" {
+  jq '."auto-promote-until" = "nightly"' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
+
+  run manifest_get auto_promote_until
+  assert_failure
+}
+
 @test "manifest_present: true beside a manifest, false without one" {
   assert_equal "$(manifest_present)" true
 
