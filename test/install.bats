@@ -443,6 +443,113 @@ write_tool_script() {
   [[ -z "$(@get "$resolver" '.channels["simple"].dependency' '')" ]]
 }
 
+@test "script channel: registers its probe, so tool_installed asks the library" {
+  assert_equal "$(@get "$resolver" '.channels["script"].probe_fn' '')" "__script_channel__installed"
+  assert_equal "$(@get "$resolver" '.channels["local"].probe_fn' '')" "__script_channel__installed"
+}
+
+@test "script channel: a decoy on PATH is not the pinned tool, so the library's answer wins" {
+  reset_state
+  mkdir -p "$FAKE_SHELLOPS/lib/faketool"
+  cat > "$FAKE_SHELLOPS/lib/faketool/api.sh" <<'API'
+faketool_installed() { printf 'false\n'; }
+API
+  decoy="$(mktemp -d)"
+  printf '#!/bin/sh\n' > "$decoy/faketool"
+  chmod +x "$decoy/faketool"
+  PATH="$decoy:$PATH"
+
+  run __script_channel__installed faketool "$(@obj '.version' 1.0.0)"
+  assert_success
+  assert_output "false"
+  rm -rf "$decoy"
+}
+
+@test "script channel: the library's answer is the tool's, version and all" {
+  reset_state
+  mkdir -p "$FAKE_SHELLOPS/lib/faketool"
+  cat > "$FAKE_SHELLOPS/lib/faketool/api.sh" <<'API'
+faketool_installed() { [ "$1" = 1.0.0 ] && printf 'true\n' || printf 'false\n'; }
+API
+
+  run __script_channel__installed faketool "$(@obj '.version' 1.0.0)"
+  assert_output "true"
+
+  run __script_channel__installed faketool "$(@obj '.version' 2.0.0)"
+  assert_output "false"
+}
+
+@test "script channel: a tool with no library falls back to PATH" {
+  reset_state
+  decoy="$(mktemp -d)"
+  printf '#!/bin/sh\n' > "$decoy/libless"
+  chmod +x "$decoy/libless"
+  PATH="$decoy:$PATH"
+
+  run __script_channel__installed libless "$(@obj '.version' 1.0.0)"
+  assert_output "true"
+
+  run __script_channel__installed absent-everywhere "$(@obj '.version' 1.0.0)"
+  assert_output "false"
+  rm -rf "$decoy"
+}
+
+@test "register_channel: records the activate function under every name" {
+  reset_state
+
+  function test__install() { :; }
+  function test__uninstall() { :; }
+  function test__activate() { :; }
+
+  register_channel \
+    --name "activated" \
+    --name "activated-alias" \
+    --installer test__install \
+    --uninstaller test__uninstall \
+    --activate test__activate
+
+  assert_equal "$(@get "$resolver" '.channels["activated"].activate_fn' '')" "test__activate"
+  assert_equal "$(@get "$resolver" '.channels["activated-alias"].activate_fn' '')" "test__activate"
+}
+
+@test "skip_installed: an installed tool is handed to its channel's activate, then skipped" {
+  reset_state
+  export ACTIVATED="$BATS_TEST_TMPDIR/activated"
+
+  function test__install() { :; }
+  function test__uninstall() { :; }
+  function test__installed() { @true; }
+  function test__activate() { printf '%s %s\n' "$1" "$(@get "$2" '.version')" > "$ACTIVATED"; }
+
+  register_channel \
+    --name "probed" \
+    --installer test__install \
+    --uninstaller test__uninstall \
+    --probe test__installed \
+    --activate test__activate
+  resolver=$(@set "$resolver" '.registry."lib-tool"' "$(@obj '.channel' probed '.version' 1.0.0)")
+
+  assert_equal "$(__tools_api__skip_installed lib-tool)" true
+  assert_equal "$(cat "$ACTIVATED")" "lib-tool 1.0.0"
+}
+
+@test "script channel: activating a library-backed tool runs its installer, a libless one nothing" {
+  reset_state
+  export INSTALLED_MARK="$BATS_TEST_TMPDIR/installed"
+  mkdir -p "$FAKE_SHELLOPS/lib/faketool" "$FAKE_PROJ/plugins/tools"
+  cat > "$FAKE_SHELLOPS/lib/faketool/api.sh" <<'API'
+faketool_installed() { @true; }
+API
+  printf 'touch "$INSTALLED_MARK"\n' > "$FAKE_PROJ/plugins/tools/faketool.installer.sh"
+  requirements="$(@obj '.version' 1.0.0 '.installer_path' "$FAKE_PROJ/plugins/tools/faketool.installer.sh")"
+
+  __script_channel__activate libless "$requirements"
+  [[ ! -e "$INSTALLED_MARK" ]]
+
+  __script_channel__activate faketool "$requirements"
+  [[ -e "$INSTALLED_MARK" ]]
+}
+
 @test "register_channel: records the installed probe under every name" {
   reset_state
 
