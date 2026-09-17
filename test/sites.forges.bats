@@ -181,6 +181,15 @@ staging github abc123 creature-workshop shellops-staging https://github.com GITH
   assert_equal "$(cat "$REPORTS")" "internal forgejo null abc123 null null null null"
 }
 
+@test "prove: on a run at the mirrored forge, that forge is the run and the other is asked" {
+  export SHELLOPS_FORGE=forgejo
+  OUTCOMES="$(@obj '.gitlab' '{"state":"success","url":"https://gl/3"}')"
+
+  run --separate-stderr sites_prove internal "$(internal_site)" abc123
+  assert_success
+  assert_equal "$(jq -c '[.[] | .name]' <<< "$output")" '["gitlab"]'
+}
+
 @test "prove: a site of the origin forge alone has no verdicts" {
   run --separate-stderr sites_prove internal "$(@obj '.kind' forges '.forges' "$(@arr "$(@obj '.forge' gitlab '.remote' origin)")")" abc123
   assert_success

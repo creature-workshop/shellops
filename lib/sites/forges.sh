@@ -1,6 +1,7 @@
 #!/bin/sh
 
 import \
+  "$SHELLOPS_DIR/lib/forge/api.sh" \
   "$SHELLOPS_DIR/lib/git/remotes.sh" \
   "$SHELLOPS_DIR/lib/targets/api.sh"
 
@@ -258,15 +259,57 @@ __sites__forges__hosted() {
 }
 
 : <<'DOC'
-Prints the forges of <site> whose own run proves a candidate: one with a
-host runs what was pushed to it, and a mirrored one runs what its source
-mirrors to it. The forge this clone came from is left out: its run of the
-commit is the pipeline this is.
+Prints the forges of <site> whose own run proves a candidate: every forge but
+the one this run is on, whose run of the commit is the pipeline this is.
 
 Usage: __sites__forges__proving <site>
 DOC
 __sites__forges__proving() {
-  @filter "$(__sites__forges__forges "$1")" '(.host // "") != "" or (.mirrored // false) == true'
+  @reduce __sites__forges__collect_proving "$(__sites__forges__forges "$1")" "$(@arr)"
+}
+
+: <<'DOC'
+@reduce callback: <acc> with the wrapped <forge> appended when its own run
+proves a candidate.
+
+  $1 acc   $2 forge
+DOC
+__sites__forges__collect_proving() {
+  if @is_true "$(__sites__forges__proves "$2")"; then
+    @push "$1" "$2"
+  else
+    printf '%s\n' "$1"
+  fi
+}
+
+: <<'DOC'
+Prints true when <forge>'s own run proves a candidate, false for the forge
+this run is on: one naming no host, whose adaptor is the run's own or left
+unnamed, since a forge elsewhere names where it is.
+
+  <SHELLOPS_FORGE=gitlab>  __sites__forges__proves '{"remote": "origin"}'                             ->  false
+  <SHELLOPS_FORGE=gitlab>  __sites__forges__proves '{"forge": "gitlab", "remote": "origin"}'          ->  false
+  <SHELLOPS_FORGE=gitlab>  __sites__forges__proves '{"forge": "forgejo", "mirrored": true}'           ->  true
+  <SHELLOPS_FORGE=gitlab>  __sites__forges__proves '{"forge": "gitlab", "host": "https://gitlab.com"}'  ->  true
+
+Usage: __sites__forges__proves <forge>
+DOC
+__sites__forges__proves() {
+  @fails __sites__forges__is_this_run "$1"
+}
+
+: <<'DOC'
+Succeeds when <forge> is the one this run is on: it names no host, and its
+adaptor is the run's own or left unnamed. Fails otherwise. The command
+__sites__forges__proves wraps.
+
+Usage: __sites__forges__is_this_run <forge>
+DOC
+__sites__forges__is_this_run() {
+  __sites__forges__is_this_run__adaptor="$(@get "$1" '.forge' '')"
+
+  ! @defined "$(@get "$1" '.host' '')" \
+    && { ! @defined "$__sites__forges__is_this_run__adaptor" || [ "$__sites__forges__is_this_run__adaptor" = "$(forge_selected)" ]; }
 }
 
 : <<'DOC'
