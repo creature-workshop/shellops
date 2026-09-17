@@ -71,11 +71,11 @@ DOC
     printf '%s\n' "npm packages, one home per tool, with the npm Node bundles."
   }
 
-  @install() {
+  @install_tool() {
     __npm_channel__install "$@"
   }
 
-  @uninstall() {
+  @uninstall_tool() {
     __npm_channel__uninstall "$@"
   }
 

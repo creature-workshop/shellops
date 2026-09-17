@@ -27,10 +27,10 @@ entry() {
   done
 }
 
-@test "every shipped channel plugin answers the required roles, install and uninstall" {
+@test "every shipped channel plugin answers the required roles, install_tool and uninstall_tool" {
   __missing=""
   for __name in $(@join "$(toolchain__channel__names)" ' '); do
-    for __role in install uninstall; do
+    for __role in install_tool uninstall_tool; do
       command -v "$(kinds_fn "$__name" "$__role")" > /dev/null 2>&1 \
         || __missing="$__missing $__name:$__role"
     done
@@ -55,11 +55,11 @@ entry() {
 
 @test "toolchain__channel__load: refuses a plugin missing a required role, naming it" {
   @channel.gappy() {
-    @install() { :; }
+    @install_tool() { :; }
   }
   run toolchain__channel__load gappy
   assert_failure
-  assert_output --partial "channel gappy missing required role(s): uninstall"
+  assert_output --partial "channel gappy missing required role(s): uninstall_tool"
 }
 
 @test "toolchain__channel__load: a plugin loaded twice records its alias once" {
@@ -77,15 +77,15 @@ entry() {
   assert_output "A demo channel."
 }
 
-@test "toolchain__channel__install / uninstall: the roles run by name over the tool and its entry" {
+@test "toolchain__channel__install_tool / uninstall_tool: the roles run by name over the tool and its entry" {
   load_fixture_channel
 
-  run toolchain__channel__install demo-alias mytool "$(entry)"
+  run toolchain__channel__install_tool demo-alias mytool "$(entry)"
   assert_success
   assert_output "installed mytool 1.2.3"
   [ -f "$BATS_TEST_TMPDIR/marker" ]
 
-  run toolchain__channel__uninstall demo mytool "$(entry)"
+  run toolchain__channel__uninstall_tool demo mytool "$(entry)"
   assert_success
   assert_output "uninstalled mytool 1.2.3"
   [ ! -f "$BATS_TEST_TMPDIR/marker" ]
@@ -96,7 +96,7 @@ entry() {
   run toolchain__channel__probe demo mytool "$(entry)"
   assert_output false
 
-  toolchain__channel__install demo mytool "$(entry)" > /dev/null
+  toolchain__channel__install_tool demo mytool "$(entry)" > /dev/null
   run toolchain__channel__probe demo-alias mytool "$(entry)"
   assert_output true
 
@@ -113,8 +113,8 @@ entry() {
   assert_output true
 
   @channel.lean() {
-    @install() { :; }
-    @uninstall() { :; }
+    @install_tool() { :; }
+    @uninstall_tool() { :; }
   }
   toolchain__channel__load lean
   run toolchain__channel__answers lean probe
@@ -141,8 +141,41 @@ entry() {
   assert_equal "$(@len "$(@get "$table" '.local')")" 0
 }
 
-@test "toolchain__channel__install: an unknown channel is refused, naming the known ones" {
-  run toolchain__channel__install nope mytool "$(entry)"
+@test "toolchain__channel__installed: the channel is a tool, installed as it says, or as its dependency on PATH says, or always" {
+  load_fixture_channel
+  assert_equal "$(toolchain__channel__installed demo)" false
+  mkdir -p "$BATS_TEST_TMPDIR/bin"
+  printf '#!/bin/sh\n' > "$BATS_TEST_TMPDIR/bin/demo-dep"
+  chmod +x "$BATS_TEST_TMPDIR/bin/demo-dep"
+  PATH="$BATS_TEST_TMPDIR/bin:$PATH" run toolchain__channel__installed demo-alias
+  assert_output true
+
+  assert_equal "$(toolchain__channel__installed script)" true
+  assert_equal "$(toolchain__channel__installed local)" true
+
+  @channel.picky() {
+    @install_tool() { :; }
+    @uninstall_tool() { :; }
+    @dependency() { printf 'sh\n'; }
+    @installed() { @false; }
+  }
+  toolchain__channel__load picky
+  assert_equal "$(toolchain__channel__installed picky)" false
+}
+
+@test "toolchain__channel__assert_installed: quiet when installed, else names the dependency and what installs it" {
+  load_fixture_channel
+  run toolchain__channel__assert_installed script
+  assert_success
+  refute_output
+
+  run toolchain__channel__assert_installed demo
+  assert_failure
+  assert_output --partial "channel demo needs demo-dep; install with ops install demo-dep"
+}
+
+@test "toolchain__channel__install_tool: an unknown channel is refused, naming the known ones" {
+  run toolchain__channel__install_tool nope mytool "$(entry)"
   assert_failure
   assert_output --partial "Unknown channel: nope"
   assert_output --partial "script"

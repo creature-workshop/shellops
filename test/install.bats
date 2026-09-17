@@ -563,9 +563,20 @@ load_demo_channel() {
   reset_state
   resolver=$(@set "$resolver" '.registry."odd"' "$(@obj '.channel' nowhere '.version' 1.0.0)")
 
-  run __tools_api__dispatch_tool "$(@wrap odd)" toolchain__channel__install install __tools_api__skip_installed
+  run __tools_api__dispatch_tool "$(@wrap odd)" toolchain__channel__install_tool install __tools_api__skip_installed
   assert_failure
   assert_output --partial "No channel registered as 'nowhere' for odd"
+}
+
+@test "dispatch_tool: an install through a channel whose own tool is missing is refused with the install to run" {
+  reset_state
+  load_demo_channel
+  resolver=$(@set "$resolver" '.registry."mytool"' "$(@obj '.channel' demo '.version' 1.0.0 '.marker' "$FAKE_PROJ/mytool")")
+
+  run __tools_api__dispatch_tool "$(@wrap mytool)" toolchain__channel__install_tool install __tools_api__skip_installed
+  assert_failure
+  assert_output --partial "channel demo needs demo-dep; install with ops install demo-dep"
+  [ ! -f "$FAKE_PROJ/mytool" ]
 }
 
 @test "tool_installed: a channel without a probe looks for the tool on PATH" {

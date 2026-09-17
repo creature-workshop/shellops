@@ -1,21 +1,24 @@
 #!/bin/sh
 
-import "$SHELLOPS_DIR/lib/kinds/api.sh"
+import \
+  "$SHELLOPS_DIR/lib/kinds/api.sh" \
+  "$SHELLOPS_DIR/lib/toolchain/tool.sh"
 
 : <<'DOC'
 The channel kind: how ops install provisions a tool, chosen by the channel
 its ops.lock entry sits under.
 
-A channel plugin is a plugin of kind channel (lib/kinds/api.sh says how a
-kind loads), a file named <name>.channel.op.sh defining @channel.<name>()
-with these roles, each handed the tool's name and its ops.lock entry as a
-struct where it takes arguments:
+A channel is a tool that installs other tools, so the kind is a superset of
+the tool kind (lib/toolchain/tool.sh): a channel plugin answers the tool
+roles about itself, and these about the tools it installs. It is a file
+named <name>.channel.op.sh defining @channel.<name>() with:
 
   @summary                        What the channel installs, in one line.
   @aliases                        Other names a lock may use for this
                                   channel, as a struct array.
-  @install <tool> <entry>         Provisions the tool. Non-zero fails it.
-  @uninstall <tool> <entry>       Removes the tool.
+  @install_tool <tool> <entry>    Provisions the tool from its ops.lock
+                                  entry. Non-zero fails it.
+  @uninstall_tool <tool> <entry>  Removes the tool.
   @probe <tool> <entry>           Prints true when the tool is installed,
                                   false otherwise. A channel that leaves it
                                   out has its tools judged by a command of
@@ -24,20 +27,26 @@ struct where it takes arguments:
                                   in place of the installer, for a channel
                                   whose installed tools still record their
                                   environment in the checkout.
-  @dependency                     The tool every tool of this channel needs
-                                  first, by name.
+  @dependency                     The tool this channel is: rustup for
+                                  cargo-install, node for npm. Every tool
+                                  of the channel needs it first.
   @dependency_default             The lock entry that registers the
                                   dependency when no lock names it.
+  @install, @uninstall,           The tool roles, about the channel itself.
+  @installed <entry>              A channel that leaves @installed out is
+                                  installed when its dependency is on PATH,
+                                  and always when it names none: the
+                                  script channel needs only sh.
 
 A plugin sits beside the module it installs through, lib/node/
 npm.channel.op.sh for npm, and importing this module loads every one under
 lib/; a project's own load from its channels directory when ops install
-asks. A lock names a channel by its plugin name or by an alias
-the plugin declares, and every function here takes either.
+asks. A lock names a channel by its plugin name or by an alias the plugin
+declares, and every function here takes either.
 DOC
 
-__toolchain__channel__ROLES="summary aliases install uninstall probe activate dependency dependency_default"
-__toolchain__channel__REQUIRED="install uninstall"
+__toolchain__channel__ROLES="$__toolchain__tool__ROLES aliases install_tool uninstall_tool probe activate dependency dependency_default"
+__toolchain__channel__REQUIRED="install_tool uninstall_tool"
 
 : <<'DOC'
 Every alias any loaded channel declares, as space-joined <alias>=<name>
@@ -179,23 +188,68 @@ toolchain__channel__summary() {
 }
 
 : <<'DOC'
-Runs the channel <name>'s @install over <tool> and <entry>, returning what
-it returns. Fails, naming the known channels, when the name is unknown.
+Runs the channel <name>'s @install_tool over <tool> and <entry>, returning
+what it returns. Fails, naming the known channels, when the name is
+unknown.
 
-Usage: toolchain__channel__install <name> <tool> <entry>
+Usage: toolchain__channel__install_tool <name> <tool> <entry>
 DOC
-toolchain__channel__install() {
-  kinds_call channel "$(toolchain__channel__plugin_of "$1")" install "$2" "$3"
+toolchain__channel__install_tool() {
+  kinds_call channel "$(toolchain__channel__plugin_of "$1")" install_tool "$2" "$3"
 }
 
 : <<'DOC'
-Runs the channel <name>'s @uninstall over <tool> and <entry>, returning
-what it returns.
+Runs the channel <name>'s @uninstall_tool over <tool> and <entry>,
+returning what it returns.
 
-Usage: toolchain__channel__uninstall <name> <tool> <entry>
+Usage: toolchain__channel__uninstall_tool <name> <tool> <entry>
 DOC
-toolchain__channel__uninstall() {
-  kinds_call channel "$(toolchain__channel__plugin_of "$1")" uninstall "$2" "$3"
+toolchain__channel__uninstall_tool() {
+  kinds_call channel "$(toolchain__channel__plugin_of "$1")" uninstall_tool "$2" "$3"
+}
+
+: <<'DOC'
+Prints true when the channel <name> is itself installed and can provision
+tools: as its @installed judges when it answers one, otherwise by a
+command named after its dependency being on PATH, and always for a
+channel that names no dependency.
+
+    toolchain__channel__installed npm  ->  true, once node is on PATH
+DOC
+toolchain__channel__installed() {
+  __toolchain__channel__installed__dependency="$(toolchain__channel__dependency "$1")"
+
+  if @is_true "$(toolchain__channel__answers "$1" installed)"; then
+    kinds_call channel "$(toolchain__channel__plugin_of "$1")" installed
+  elif @defined "$__toolchain__channel__installed__dependency"; then
+    @succeeds __toolchain__channel__on_path "$__toolchain__channel__installed__dependency"
+  else
+    @true
+  fi
+}
+
+: <<'DOC'
+Succeeds quietly when the channel <name> is installed; otherwise says what
+it needs and what installs it, and returns 1.
+
+    toolchain__channel__assert_installed npm
+      # ERROR: channel npm needs node; install with ops install node
+DOC
+toolchain__channel__assert_installed() {
+  if @is_true "$(toolchain__channel__installed "$1")"; then
+    return 0
+  fi
+
+  __toolchain__channel__assert_installed__dependency="$(toolchain__channel__dependency "$1")"
+  error "channel $1 needs $__toolchain__channel__assert_installed__dependency; install with ops install $__toolchain__channel__assert_installed__dependency"
+  return 1
+}
+
+: <<'DOC'
+Succeeds quietly when a command named <name> is on PATH.
+DOC
+__toolchain__channel__on_path() {
+  command -v "$1" >/dev/null 2>&1
 }
 
 : <<'DOC'

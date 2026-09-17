@@ -54,11 +54,11 @@ DOC
     printf '%s\n' "Go tools into the Go tool home, with go install."
   }
 
-  @install() {
+  @install_tool() {
     __go_install__install "$@"
   }
 
-  @uninstall() {
+  @uninstall_tool() {
     __go_install__uninstall "$@"
   }
 

@@ -74,11 +74,11 @@ DOC
     printf '%s\n' "Rust crates from their prebuilt binaries, with cargo binstall."
   }
 
-  @install() {
+  @install_tool() {
     __cargo_binstall__install "$@"
   }
 
-  @uninstall() {
+  @uninstall_tool() {
     __cargo_binstall__uninstall "$@"
   }
 

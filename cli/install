@@ -150,7 +150,7 @@ tools_uninstall() {
 
 __tools_api__install_tool() {
   __tools_api__dispatch_tool "$1" \
-    toolchain__channel__install \
+    toolchain__channel__install_tool \
     install \
     __tools_api__skip_installed \
   || return 1
@@ -192,7 +192,7 @@ __tools_api__run_postinstall() {
 
 __tools_api__uninstall_tool() {
   __tools_api__dispatch_tool "$1" \
-    toolchain__channel__uninstall \
+    toolchain__channel__uninstall_tool \
     uninstall \
     __tools_api__skip_not_installed
 }
@@ -200,11 +200,12 @@ __tools_api__uninstall_tool() {
 : <<'DOC'
 Runs one verb of a tool's channel over the tool, unless the skip predicate
 says the verb is a no-op for it. Fails, naming the channel, when the tool's
-lock entry names a channel no plugin is registered under.
+lock entry names a channel no plugin is registered under, and, for an
+install, when the channel is not itself installed, saying what installs it.
 
 args:
   $1  The tool, wrapped
-  $2  The channel function that runs the verb (toolchain__channel__install)
+  $2  The channel function that runs the verb (toolchain__channel__install_tool)
   $3  The verb, for the log (install)
   $4  The skip predicate: prints true when the verb is a no-op for the tool
 DOC
@@ -233,6 +234,10 @@ __tools_api__dispatch_tool() {
   if ! @is_true "$(toolchain__channel__known "$__tools_api__dispatch_tool__channel")"; then
     error "No channel registered as '$__tools_api__dispatch_tool__channel' for $__tools_api__dispatch_tool__tool"
     return 1
+  fi
+
+  if [ "$__tools_api__dispatch_tool__verb" = install ]; then
+    toolchain__channel__assert_installed "$__tools_api__dispatch_tool__channel" || return 1
   fi
 
   if ! "$__tools_api__dispatch_tool__fn" \

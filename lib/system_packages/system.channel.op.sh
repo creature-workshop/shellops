@@ -47,11 +47,11 @@ DOC
     printf '%s\n' "Packages from the host's own package manager."
   }
 
-  @install() {
+  @install_tool() {
     __system_channel__install "$@"
   }
 
-  @uninstall() {
+  @uninstall_tool() {
     __system_channel__uninstall "$@"
   }
 

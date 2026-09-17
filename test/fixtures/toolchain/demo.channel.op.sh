@@ -15,12 +15,12 @@ DOC
     @arr demo-alias
   }
 
-  @install() {
+  @install_tool() {
     printf 'installed %s %s\n' "$1" "$(@get "$2" '.version')"
     touch "$(@get "$2" '.marker')"
   }
 
-  @uninstall() {
+  @uninstall_tool() {
     printf 'uninstalled %s %s\n' "$1" "$(@get "$2" '.version')"
     rm -f "$(@get "$2" '.marker')"
   }

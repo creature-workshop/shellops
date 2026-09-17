@@ -44,11 +44,11 @@ DOC
     printf '%s\n' "Rust crates built from source, with cargo install."
   }
 
-  @install() {
+  @install_tool() {
     __cargo_install__install "$@"
   }
 
-  @uninstall() {
+  @uninstall_tool() {
     __cargo_install__uninstall "$@"
   }
 
