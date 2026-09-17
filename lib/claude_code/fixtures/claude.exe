@@ -1,0 +1,10 @@
+#!/bin/sh
+# The Claude Code CLI as the package ships it: --version answers the fixture's
+# version the way the real binary does, "<version> (Claude Code)", and any
+# other arguments are echoed back, so a test can tell it was run and with what.
+
+if [ "$1" = --version ]; then
+  printf '2.1.274 (Claude Code)\n'
+else
+  printf '%s\n' "$*"
+fi

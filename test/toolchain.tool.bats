@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
-# Covers lib/toolchain/tool.sh: the tool kind, cursor-agent as the plugin
-# shellops ships under lib, and a plugin loaded from a fixture answering
-# each role over a lock entry.
+# Covers lib/toolchain/tool.sh: the tool kind, the plugins shellops ships
+# under lib, and a plugin loaded from a fixture answering each role over a
+# lock entry.
 
 setup() {
   load helpers/setup.bash
@@ -17,11 +17,12 @@ requirements() {
   @obj '.version' 1.2.3 '.marker' "$BATS_TEST_TMPDIR/marker"
 }
 
-@test "toolchain__tool__names: every tool plugin under lib, cursor-agent among them" {
+@test "toolchain__tool__names: every tool plugin under lib, cursor-agent and claude-code among them" {
   run toolchain__tool__names
   assert_success
   assert_equal "$(@len "$output")" "$(find "$SHELLOPS_DIR/lib" -name '*.tool.op.sh' | wc -l)"
   assert_output --partial '"cursor-agent"'
+  assert_output --partial '"claude-code"'
 }
 
 @test "every shipped tool plugin answers the required roles, install and uninstall" {
@@ -124,5 +125,21 @@ requirements() {
   printf '#!/bin/sh\n' > "$CURSOR_AGENT_HOME/cursor-agent-9.9.9/bin/agent"
   chmod +x "$CURSOR_AGENT_HOME/cursor-agent-9.9.9/bin/agent"
   run toolchain__tool__installed cursor-agent "$(@obj '.version' 9.9.9)"
+  assert_output true
+}
+
+@test "claude-code: its roles read the pinned version from the lock entry" {
+  export CLAUDE_CODE_HOME="$BATS_TEST_TMPDIR/claude-code"
+
+  run toolchain__tool__summary claude-code
+  assert_output --partial "The Claude Code CLI"
+
+  run toolchain__tool__installed claude-code "$(@obj '.version' 9.9.9)"
+  assert_output false
+
+  mkdir -p "$CLAUDE_CODE_HOME/claude-code-9.9.9/bin"
+  printf '#!/bin/sh\n' > "$CLAUDE_CODE_HOME/claude-code-9.9.9/bin/claude"
+  chmod +x "$CLAUDE_CODE_HOME/claude-code-9.9.9/bin/claude"
+  run toolchain__tool__installed claude-code "$(@obj '.version' 9.9.9)"
   assert_output true
 }
