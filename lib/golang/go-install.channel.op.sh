@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+
+import "$SHELLOPS_DIR/lib/golang/api.sh"
+
+: <<'DOC'
+Channel plugin for installing Go tools with `go install`, into the Go tool
+home lib/golang names.
+
+Requirements:
+  version   module version to install
+  pkg       required Go module path
+DOC
+
+: <<'DOC'
+Builds the tool $1 from the module its entry $2 names, at the pinned
+version. Fails, naming the tool, when the entry names no module or no go is
+on PATH.
+DOC
+__go_install__install() {
+  __go_install__install__version="$(@get "$2" '.version')"
+  __go_install__install__pkg="$(@get "$2" '.pkg')"
+
+  if ! @defined "$__go_install__install__pkg"; then
+    error "go-install tool '$1' requires a 'pkg' field in manifest"
+    return 1
+  fi
+
+  if ! command -v go >/dev/null 2>&1; then
+    error "go-install tool '$1' requires Go on PATH (install the 'go' tool first)"
+    return 1
+  fi
+
+  golang__install_package "$__go_install__install__pkg" "$__go_install__install__version"
+}
+
+: <<'DOC'
+Removes the tool $1's binary from wherever PATH resolves it, and nothing
+when PATH does not.
+DOC
+__go_install__uninstall() {
+  __go_install__uninstall__bin="$(command -v "$1" 2>/dev/null || true)"
+
+  if @defined "$__go_install__uninstall__bin"; then
+    rm -f "$__go_install__uninstall__bin"
+  fi
+}
+
+:<<'DOC'
+The go-install channel: one channel plugin. See lib/toolchain/channel.sh for
+what the roles mean.
+DOC
+@channel.go-install() {
+  @summary() {
+    printf '%s\n' "Go tools into the Go tool home, with go install."
+  }
+
+  @install() {
+    __go_install__install "$@"
+  }
+
+  @uninstall() {
+    __go_install__uninstall "$@"
+  }
+
+  @dependency() {
+    printf 'go\n'
+  }
+
+  @dependency_default() {
+    @obj \
+      '.channel' 'script' \
+      '.version' '1.25.5'
+  }
+}

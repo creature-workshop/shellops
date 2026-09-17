@@ -422,6 +422,16 @@
             ]
           }
         },
+        "golang": {
+          "source": "lib/golang",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/golang.api.bats",
+              "test/install.bats"
+            ]
+          }
+        },
         "node": {
           "source": "lib/node",
           "full_suite": false,
