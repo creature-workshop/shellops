@@ -41,6 +41,18 @@ teardown() {
   assert_equal "$(jq -c '.unit' <<< "$output")" '["test/feature.bats"]'
 }
 
+@test "derive_for_files: a fixture beside a module is never a test, whatever its extension says" {
+  setup_proj
+  make_file "lib/testing/frameworks/bats/failing_suite.fixture.bats"
+  make_file "test/failing_suite.bats"
+
+  local suites='{"unit":{"runner":"bats","root":"test","glob":"*.bats","discovery":["sibling","filename"]}}'
+
+  run testing_derive_for_files '["lib/testing/frameworks/bats/failing_suite.fixture.bats"]' "$suites"
+  assert_success
+  refute_output --partial "fixture.bats"
+}
+
 @test "derive_for_files: a file no strategy matches yields no suite (the floor signal)" {
   setup_proj
   make_file "docs/guide.md"
