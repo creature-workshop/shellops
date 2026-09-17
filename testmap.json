@@ -1008,7 +1008,7 @@
           "tests": {}
         },
         "compiled": {
-          "source": ".ops/compiled",
+          "source": ".ops/__compiled__",
           "tests": {
             "unit": [
               "test/structs-types.bats"

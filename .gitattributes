@@ -6,4 +6,4 @@
 
 # What ops compile writes from the plugin sources (ADR 000010): reviewed as
 # generated, so a diff collapses it.
-.ops/compiled/** gitlab-generated=true
+.ops/__compiled__/** gitlab-generated=true
