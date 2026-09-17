@@ -199,7 +199,7 @@ setup() {
 
 @test "run_install: pins version when format available and version exists" {
   local install_called=""
-  function __system_packages__version_available() { return 0; }
+  function __system_packages__version_available() { echo true; }
   function sudo() { install_called="$*"; }
 
   __system_packages__run_install "apt" "jq" "1.7.1"
@@ -208,7 +208,7 @@ setup() {
 
 @test "run_install: falls back to latest when pinned version unavailable" {
   local install_called=""
-  function __system_packages__version_available() { return 1; }
+  function __system_packages__version_available() { echo false; }
   function sudo() { install_called="$*"; }
 
   __system_packages__run_install "apt" "jq" "1.7.1"
@@ -216,7 +216,7 @@ setup() {
 }
 
 @test "run_install: says so when it could not honour the pinned version" {
-  function __system_packages__version_available() { return 1; }
+  function __system_packages__version_available() { echo false; }
   function sudo() { true; }
 
   run __system_packages__run_install "apt" "jq" "1.7.1"
@@ -258,7 +258,7 @@ setup() {
 
 @test "run_install: dnf formats version correctly" {
   local install_called=""
-  function __system_packages__version_available() { return 0; }
+  function __system_packages__version_available() { echo true; }
   function sudo() { install_called="$*"; }
 
   __system_packages__run_install "dnf" "jq" "1.7.1"
@@ -582,4 +582,74 @@ stub_apt_cfg() {
   run __system_packages__find_manager_for wedged
   assert_failure
   refute_output --partial "not found in any available package manager"
+}
+
+fake_version_check_cmd() {
+  case "$1" in
+    offered) echo "     jq | 1.7.1-3build1 | http://archive.ubuntu.com noble/main amd64 Packages" ;;
+    older) echo "     jq | 1.6-2.1ubuntu3 | http://archive.ubuntu.com noble/main amd64 Packages" ;;
+    missing) return 100 ;;
+    *) echo "E: Could not get lock /var/lib/dpkg/lock-frontend" >&2; return 2 ;;
+  esac
+}
+
+stub_apt_version_cfg() {
+  function __system_packages__cfg() {
+    case "$2" in
+      version_check) echo "fake_version_check_cmd" ;;
+      missing_status) echo 100 ;;
+    esac
+  }
+}
+
+@test "version_available: a listing carrying the version offers it" {
+  stub_apt_version_cfg
+
+  run __system_packages__version_available apt offered "1.7.1"
+  assert_success
+  assert_output "true"
+}
+
+@test "version_available: a listing without the version is a clean negative" {
+  stub_apt_version_cfg
+
+  run __system_packages__version_available apt older "1.7.1"
+  assert_success
+  assert_output "false"
+}
+
+@test "version_available: the manager's own missing status is a clean negative" {
+  stub_apt_version_cfg
+
+  run __system_packages__version_available apt missing "1.7.1"
+  assert_success
+  assert_output "false"
+}
+
+@test "version_available: a failure the manager did not declare is not a negative" {
+  stub_apt_version_cfg
+
+  run __system_packages__version_available apt wedged "1.7.1"
+  assert_failure
+  refute_output --partial "false"
+  assert_output --partial "could not answer whether wedged offers version 1.7.1"
+  assert_output --partial "Could not get lock"
+}
+
+@test "version_available: a manager offering no version check answers no" {
+  function __system_packages__cfg() { echo ""; }
+
+  run __system_packages__version_available brew jq "1.7.1"
+  assert_success
+  assert_output "false"
+}
+
+@test "run_install: a manager that could not answer stops the install" {
+  function __system_packages__version_available() { return 1; }
+  function sudo() { echo "INSTALL RAN"; }
+
+  run __system_packages__run_install "apt" "jq" "1.7.1"
+  assert_failure
+  refute_output --partial "INSTALL RAN"
+  refute_output --partial "installing latest"
 }

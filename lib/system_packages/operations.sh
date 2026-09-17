@@ -4,9 +4,11 @@
 Runs one manager's own commands over one package: whether that manager carries
 the package, whether it offers a given version, and the install itself. A
 manager that cannot answer at all -- a wedged index, a lock it never got --
-fails rather than answering "no such package", so an infrastructure fault is
-never reported as a missing package. An
-install pins the version where the manager can pin one; where it cannot, or
+fails rather than answering "no such package" or "no such version", so an
+infrastructure fault is never reported as something the repositories do not
+carry, and the install stops instead of quietly taking the latest.
+
+An install pins the version where the manager can pin one; where it cannot, or
 where the pinned version is not on offer, it warns and takes the latest, so a
 pin never costs the caller the install.
 
@@ -95,7 +97,13 @@ __system_packages__run_install() {
     return
   fi
 
-  if ! __system_packages__version_available "$__system_packages__run_install__manager" "$__system_packages__run_install__package" "$__system_packages__run_install__version"; then
+  __system_packages__run_install__offered="$(__system_packages__version_available \
+    "$__system_packages__run_install__manager" \
+    "$__system_packages__run_install__package" \
+    "$__system_packages__run_install__version"
+  )" || return 1
+
+  if ! @is_true "$__system_packages__run_install__offered"; then
     warn "version $__system_packages__run_install__version not available for $__system_packages__run_install__package via $__system_packages__run_install__manager; installing latest"
     $__system_packages__run_install__install_cmd "$__system_packages__run_install__package"
     return
@@ -106,11 +114,69 @@ __system_packages__run_install() {
   $__system_packages__run_install__install_cmd "$__system_packages__run_install__spec"
 }
 
+: <<'DOC'
+Prints true when the manager offers the given version of the package, false
+when it does not, and fails when the manager could not answer -- surfacing the
+manager's own stderr, so the caller stops rather than reading a fault as a
+version the repositories do not carry.
+
+A manager that exits with its declared missing_status is a clean negative, and
+so is a manager that exits zero over a listing the version is absent from. A
+manager offering no version check answers false as well: it cannot confirm the
+pin, and the install falls back to the latest rather than failing.
+
+args:
+  $1  The manager (apt, dnf, ...)
+  $2  The package
+  $3  The version to look for
+
+  __system_packages__version_available apt jq 1.7.1  ->  true
+DOC
 __system_packages__version_available() {
   __system_packages__version_available__check_cmd=$(__system_packages__cfg "$1" "version_check")
-  if [ -z "$__system_packages__version_available__check_cmd" ]; then
-    return 1
+
+  if ! @defined "$__system_packages__version_available__check_cmd"; then
+    @false
+    return 0
   fi
 
-  $__system_packages__version_available__check_cmd "$2" 2>/dev/null | grep -q "$3"
+  __system_packages__version_available__stderr_file="$(mktemp)"
+  __system_packages__version_available__listing="$($__system_packages__version_available__check_cmd \
+    "$2" \
+    2>"$__system_packages__version_available__stderr_file"
+  )"
+  __system_packages__version_available__status=$?
+  __system_packages__version_available__stderr="$(cat "$__system_packages__version_available__stderr_file")"
+  rm -f "$__system_packages__version_available__stderr_file"
+
+  if [ "$__system_packages__version_available__status" -eq 0 ]; then
+    __system_packages__listing_offers "$__system_packages__version_available__listing" "$3"
+    return 0
+  fi
+
+  if __system_packages__says_missing "$1" "$__system_packages__version_available__status"; then
+    @false
+    return 0
+  fi
+
+  error "$1 could not answer whether $2 offers version $3 (status $__system_packages__version_available__status): $__system_packages__version_available__stderr"
+  return 1
+}
+
+: <<'DOC'
+Prints true when a manager's version listing carries the version, false when it
+does not.
+
+args:
+  $1  The listing the manager printed
+  $2  The version to look for
+
+  __system_packages__listing_offers "jq | 1.7.1-3 | jammy" 1.7.1  ->  true
+DOC
+__system_packages__listing_offers() {
+  if printf '%s\n' "$1" | grep -q "$2"; then
+    @true
+  else
+    @false
+  fi
 }
