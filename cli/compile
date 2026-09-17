@@ -1,0 +1,181 @@
+#!/usr/bin/env bash
+set -euo pipefail
+. "$SHELLOPS_DIR/.envrc"
+
+import \
+  "$SHELLOPS_DIR/lib/git/api.sh" \
+  "$SHELLOPS_DIR/lib/kinds/lower.sh"
+
+USAGE="$(cat <<EOF
+Lowers the type plugins to the plain functions the shell loads, under .ops/compiled/.
+
+A type plugin, <name>.type.op.sh, declares @type.<name>() with its roles as
+inner @<role>() functions. This writes each one's lowered form, the plain
+functions <name>_<role>(), to .ops/compiled/<its path with .op.sh as .sh>,
+which is tracked, so a checkout imports what was compiled and compiles
+nothing at load. The engine takes this verb over when it compiles every contract
+(OPS-621); until then the type kind is the one it lowers.
+
+Usage: ops compile [-h,--help] [--check] [files...]
+
+With no files, lowers every *.type.op.sh git tracks under \$PROJ. With files,
+lowers those; a file of another kind is refused.
+
+Flags:
+  --check     Write nothing; fail naming each lowered file that is missing
+              or differs from what its source lowers to. CI's drift check.
+  -h, --help  Show this help text
+EOF
+)"
+
+__cli__NL="
+"
+
+main() {
+  parse_args "$@"
+
+  __main__files="${INPUT_FILES:-$(tracked_type_plugins)}"
+  @defined "$__main__files" || exit 0
+
+  cd "$PROJ"
+  if @is_true "$CHECK"; then
+    each_plugin check_plugin "$__main__files" || exit 1
+    log "ops compile: every lowered type is current."
+  else
+    each_plugin write_plugin "$__main__files" || exit 1
+  fi
+}
+
+: <<'DOC'
+Collects the flags, and the file arguments into the INPUT_FILES
+newline-separated global, as paths relative to PROJ.
+DOC
+parse_args() {
+  INPUT_FILES=""
+  CHECK="$(@false)"
+
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      -h|--help)
+        log "$USAGE"
+        exit 0
+        ;;
+      --check)
+        CHECK="$(@true)"
+        ;;
+      -*)
+        error "Unknown option: $1"
+        exit 1
+        ;;
+      *)
+        require_type_plugin "$1"
+        INPUT_FILES="$INPUT_FILES$(relative_to_proj "$1")$__cli__NL"
+        ;;
+    esac
+    shift
+  done
+}
+
+: <<'DOC'
+Exits when <path> is not a type plugin, since the type kind is the one this
+verb lowers.
+DOC
+require_type_plugin() {
+  case "$1" in
+    *.type.op.sh) return 0 ;;
+  esac
+  error "ops compile lowers the type kind only: $1"
+  hint "A plugin of another kind compiles with the engine (OPS-621)."
+  exit 1
+}
+
+: <<'DOC'
+Prints <path> relative to PROJ when it sits under it, as given otherwise.
+DOC
+relative_to_proj() {
+  case "$1" in
+    "$PROJ"/*) printf '%s\n' "${1#"$PROJ"/}" ;;
+    *) printf '%s\n' "$1" ;;
+  esac
+}
+
+: <<'DOC'
+Prints every *.type.op.sh git tracks under PROJ, one per line.
+DOC
+tracked_type_plugins() {
+  git_tracked_files "$PROJ" | grep '\.type\.op\.sh$' || true
+}
+
+: <<'DOC'
+Runs <handler> once per line of <files>, from PROJ; fails when any run
+fails, after running them all.
+DOC
+each_plugin() {
+  __each_plugin__status=0
+  while IFS= read -r __each_plugin__file; do
+    [ -n "$__each_plugin__file" ] || continue
+    "$1" "$__each_plugin__file" || __each_plugin__status=1
+  done <<EOF
+$2
+EOF
+  return "$__each_plugin__status"
+}
+
+: <<'DOC'
+Prints the path the lowered form of the plugin <file> is written to:
+.ops/compiled/<file>, with .op.sh as .sh.
+DOC
+lowered_path() {
+  printf '.ops/compiled/%s.sh\n' "${1%.op.sh}"
+}
+
+: <<'DOC'
+Prints the plugin name <file> carries: its filename without the directory
+and the .type.op.sh suffix.
+DOC
+plugin_name() {
+  __plugin_name__base="${1##*/}"
+  printf '%s\n' "${__plugin_name__base%.type.op.sh}"
+}
+
+: <<'DOC'
+Prints the lowered form of the plugin <file>, failing with the lowering's
+diagnostics when it does not lower.
+DOC
+lower_plugin() {
+  kinds_lower type "$(plugin_name "$1")" "$(@type_roles)" "$(@type_required)" "$1"
+}
+
+: <<'DOC'
+Writes the lowered form of the plugin <file> under .ops, naming the file it
+wrote.
+DOC
+write_plugin() {
+  __write_plugin__out="$(lowered_path "$1")"
+  __write_plugin__text="$(lower_plugin "$1")" || return 1
+  mkdir -p "$(dirname "$__write_plugin__out")"
+  printf '%s\n' "$__write_plugin__text" > "$__write_plugin__out"
+  log "compiled $1 -> $__write_plugin__out"
+}
+
+: <<'DOC'
+Fails naming the lowered file of the plugin <file> when it is missing or
+differs from what the source lowers to now.
+DOC
+check_plugin() {
+  __check_plugin__out="$(lowered_path "$1")"
+  __check_plugin__text="$(lower_plugin "$1")" || return 1
+  if [ ! -f "$__check_plugin__out" ]; then
+    error "not compiled: $__check_plugin__out (run ops compile)"
+    return 1
+  fi
+  if [ "$__check_plugin__text" != "$(cat "$__check_plugin__out")" ]; then
+    error "stale: $__check_plugin__out differs from what $1 lowers to (run ops compile)"
+    return 1
+  fi
+}
+
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  */compile|compile) main "$@" ;;
+esac

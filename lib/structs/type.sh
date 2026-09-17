@@ -27,7 +27,8 @@ inner functions are its roles:
 
 A role calls a sibling by its @ name and another type's role by its plain
 name, int_is. What loads is the lowered form under the owner's
-.ops/__compiled__/ (lib/kinds/lower.sh says how; ADR 000033 says where): the
+.ops/__compiled__/, which ops compile writes (lib/kinds/lower.sh says how; ADR
+000033 says where): the
 plain functions <name>_<role>, which @load_types reads for a library
 directory and @load_type registers by name. A load binds two names a caller writes: @is_<name>, the is role,
 and @<name>, the constructor. With a value the constructor prints what
@@ -51,7 +52,7 @@ __structs__type__ROLES="is from default values new"
 __structs__type__REQUIRED="is from"
 
 :<<'DOC'
-Prints the space-separated roles the type kind declares, what a lowering
+Prints the space-separated roles the type kind declares, what ops compile
 holds a plugin to.
 DOC
 @type_roles() {

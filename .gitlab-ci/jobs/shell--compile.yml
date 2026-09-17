@@ -1,0 +1,19 @@
+# Drift gate for the compiled plugins (ADR 000010).
+#
+# Runs `cli/compile --check`, which lowers every tracked type plugin again and
+# fails when a file under .ops/compiled is missing or differs from what its source
+# lowers to: the pre-commit hook compiles on commit, and this catches a commit
+# made without it. It needs awk for the lowering and git to read the index.
+
+"shellops/shell/compile":
+  extends:
+    - .shellops
+    - .rules--check
+  stage: linting
+  needs: []
+  allow_failure: false
+  before_script:
+    - ./cli/install jq sudo git ca-certificates curl
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+  script:
+    - cli/compile --check

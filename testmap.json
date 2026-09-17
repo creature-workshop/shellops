@@ -847,6 +847,7 @@
       "tests": {
         "unit": [
           "test/ci-template-lint-cli.bats",
+          "test/compile-cli.bats",
           "test/fingerprint-env.bats",
           "test/fingerprint.api.bats",
         "test/google-cli.bats",
@@ -1011,6 +1012,7 @@
           "source": ".ops/__compiled__",
           "tests": {
             "unit": [
+              "test/compile-cli.bats",
               "test/structs-types.bats"
             ]
           }
