@@ -23,6 +23,8 @@
     "lib/bump/version.sh",
     "lib/cargo/api.sh",
     "lib/cargo/fixtures.sh",
+    "lib/claude_code/api.sh",
+    "lib/claude_code/fixtures.sh",
     "lib/fingerprint/api.sh",
     "lib/forge/api.sh",
     "lib/forge/base.sh",

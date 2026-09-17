@@ -1,0 +1,29 @@
+#!/bin/sh
+# npm as the claude-code install calls it: `install --prefix <dir> ... <spec>`.
+# It lays the package down under <dir>/node_modules the way a real install
+# does, the platform binary at bin/claude.exe, taken from the claude.exe
+# fixture in the package directory beside this script's own. It reads only
+# --prefix; every other argument is the real npm's business.
+
+__prefix=""
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --prefix)
+      __prefix="$2"
+      shift
+      ;;
+  esac
+  shift
+done
+
+if [ -z "$__prefix" ]; then
+  printf 'fixture npm: no --prefix given\n' >&2
+  exit 1
+fi
+
+__bin="$__prefix/node_modules/@anthropic-ai/claude-code/bin"
+mkdir -p "$__bin"
+cp "$(dirname "$0")/../package/claude.exe" "$__bin/claude.exe"
+chmod +x "$__bin/claude.exe"
+printf 'added 2 packages\n'

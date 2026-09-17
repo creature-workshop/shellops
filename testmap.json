@@ -87,6 +87,16 @@
             ]
           }
         },
+        "claude_code": {
+          "source": "lib/claude_code",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/claude_code.api.bats",
+              "test/toolchain.tool.bats"
+            ]
+          }
+        },
         "cursor_agent": {
           "source": "lib/cursor_agent",
           "full_suite": false,
