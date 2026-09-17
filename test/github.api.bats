@@ -234,6 +234,17 @@ page_of() {
   assert_line --index 1 "GET https://api.github.com/repos/a/b/contents/docs%2Fa%20b.md?ref=feat%2Fx"
 }
 
+@test "github_current_user: asks who the token is, and answers the login" {
+  http_mock_enqueue '{"login":"blizz","id":4}'
+
+  run --separate-stderr github_current_user '{"owner":"a","repo":"b","token":"t"}'
+  assert_success
+  assert_output "blizz"
+
+  run http_mock_request_log
+  assert_line --index 0 "GET https://api.github.com/user"
+}
+
 @test "github_merged_reviews_since: the closed pulls merged since the date, with their label names" {
   export FORGE_ADMIN_TOKEN=t
   manifest_get() { case "$1" in org) echo a ;; repo) echo b ;; esac; }

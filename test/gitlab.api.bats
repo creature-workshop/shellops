@@ -34,6 +34,44 @@ setup() {
   assert_equal "$keys" "body,name,owner,prerelease,ref,repo,tag_name,token"
 }
 
+@test "forge_new_create_review_options: carries the fields an open takes" {
+  local keys
+  keys="$(jq -r 'to_entries | map(.key) | sort | join(",")' <<< "$(forge_new_create_review_options)")"
+  assert_equal "$keys" "assignees,base,body,head,labels,owner,repo,title,token"
+}
+
+@test "forge_new_review_options: carries the fields a lookup or hand-back takes" {
+  # A separate shape from the one above, and neither may shadow the other:
+  # opening a code review and asking about one take different keys.
+  local keys
+  keys="$(jq -r 'to_entries | map(.key) | sort | join(",")' <<< "$(forge_new_review_options)")"
+  assert_equal "$keys" "branch,max_time,owner,repo,retries,review_number,reviewer,token"
+}
+
+@test "gitlab_create_review: sends the labels with the mutation and assigns nobody on its own" {
+  http_mock_enqueue '{"data":{"mergeRequestCreate":{"mergeRequest":{"iid":"214","title":"t","webUrl":"https://gl/mr/214"},"errors":[]}}}'
+
+  run gitlab_create_review '{"owner":"a","repo":"b","title":"promote: 1.0.0","head":"promote/1.0.0","base":"main","body":"B","labels":["meta/promote"],"assignees":[],"token":"gl-xxx"}'
+  assert_success
+  assert_equal "$(jq -r '.iid' <<< "$output")" "214"
+
+  # One request: the mutation. An empty assignee list asks the forge nothing.
+  run http_mock_request_log
+  assert_equal "$(printf '%s\n' "$output" | grep -c .)" "1"
+}
+
+@test "gitlab_create_review: assigns by username, which GitLab takes as a quick action" {
+  http_mock_enqueue '{"data":{"mergeRequestCreate":{"mergeRequest":{"iid":"214","title":"t","webUrl":"https://gl/mr/214"},"errors":[]}}}'
+  http_mock_enqueue '{"data":{"project":{"mergeRequest":{"id":"gid://gitlab/MergeRequest/9"}}}}'
+  http_mock_enqueue '{"data":{"createNote":{"note":{"id":"gid://gitlab/Note/5"},"errors":[]}}}'
+
+  run gitlab_create_review '{"owner":"a","repo":"b","title":"t","head":"h","base":"main","body":"","labels":[],"assignees":["blizz"],"token":"gl-xxx"}'
+  assert_success
+
+  run http_mock_body_log
+  assert_output --partial '/assign @blizz'
+}
+
 @test "forge_new_upload_options: includes tag_name (GitLab keys releases by tag)" {
   local opts
   opts="$(forge_new_upload_options)"
@@ -420,7 +458,7 @@ setup() {
 @test "gitlab_update_review: an empty title is left out, not cleared" {
   http_mock_enqueue '{"iid":7}'
 
-  # forge_new_review_options pre-fills title with "", so a
+  # forge_new_create_review_options pre-fills title with "", so a
   # description-only update must not blank the real title.
   run gitlab_update_review '{"review_number":"7","title":"","body":"desc","token":"gl-xxx"}'
   assert_success
@@ -671,6 +709,18 @@ setup() {
 
   run http_mock_request_log
   assert_output --partial "/api/v4/projects/kernelle%2Fshellops/repository/files/shell%2Fmanifest.json/raw?ref=HEAD"
+}
+
+@test "gitlab_current_user: asks the instance who the token is, and answers the username" {
+  http_mock_enqueue '{"id":4,"username":"blizz","name":"Blizz"}'
+
+  run gitlab_current_user '{"owner":"kernelle","repo":"shellops","token":"x"}'
+  assert_success
+  assert_output "blizz"
+
+  run http_mock_request_log
+  assert_output --partial "/api/v4/user"
+  refute_output --partial "projects"
 }
 
 @test "gitlab_list_org_repos: paginates GraphQL and flattens to Forgejo-like shape" {

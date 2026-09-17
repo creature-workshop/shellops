@@ -40,6 +40,7 @@ import \
   "$SHELLOPS_DIR/lib/markdown/api.sh" \
   "$SHELLOPS_DIR/lib/releases/api.sh" \
   "$SHELLOPS_DIR/lib/releases/github.sh" \
+  "$SHELLOPS_DIR/lib/releases/notes.sh" \
   "$SHELLOPS_DIR/lib/releases/prepare.sh" \
   "$SHELLOPS_DIR/lib/tarball/api.sh" \
   "$SHELLOPS_DIR/lib/time/api.sh"
@@ -147,25 +148,7 @@ build_body() {
     __build_body__prev_tag="$(initial_commit)"
   fi
 
-  __build_body__commits="$(list_commits "$__build_body__prev_tag" "$1")"
-  if [ "$(@len "$__build_body__commits")" -eq 0 ]; then
-    echo "No changes."
-    return
-  fi
-
-  __build_body__prs="$(fetch_pr_metadata "$__build_body__commits" "$FORGE_ADMIN_TOKEN")"
-  __build_body__grouped="$(group_prs "$__build_body__prs")"
-  __build_body__doc="$(build_release_doc "$__build_body__grouped" "$(format_date)")"
-  markdown_render "$__build_body__doc"
-}
-
-format_date() {
-  __format_date__date="$(time_get_date)"
-
-  @let "$__format_date__date" __format_date__ year month day day_suffix hours_12 minutes ampm timezone
-
-  echo "$__format_date__month $__format_date__day$__format_date__day_suffix, $__format_date__year $__format_date__hours_12:$__format_date__minutes $__format_date__ampm $__format_date__timezone"
-  @unlet __format_date__ year month day day_suffix hours_12 minutes ampm timezone
+  release_notes_between "$__build_body__prev_tag" "$1" "$FORGE_ADMIN_TOKEN"
 }
 
 build_github_body() {

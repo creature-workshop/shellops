@@ -316,6 +316,19 @@ DOC
   }
 
   :<<'DOC'
+The username the options' token authenticates as.
+
+Usage: github_current_user "$options"   # -> blizz
+DOC
+  @current_user() {
+    __github_current_user__token="$(__github_api__validate_token "$1")" || return 1
+    __github_current_user__endpoint="$(__github_api__endpoint "$1" "$__github_api__USER_ENDPOINT" "")" || return 1
+
+    __github_current_user__user="$(http_get "$__github_current_user__endpoint" "$(__github_api__http_opts "$__github_current_user__token")")" || return 1
+    @get "$__github_current_user__user" '.login'
+  }
+
+  :<<'DOC'
 Prints a file's bytes from the repository's default branch, or from .ref when
 the options name one. Fails when the file does not exist.
 

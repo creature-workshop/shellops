@@ -36,7 +36,7 @@ Notable differences from other forges:
     with an archive body deletes the label instead.
   - Change-request noun: what GitHub and Forgejo/Gitea call a "pull
     request", GitLab calls a "merge request". The
-    forge_new_review_options and gitlab_get_review names are
+    forge_new_create_review_options and gitlab_get_review names are
     kept for cross-forge parity, but they operate on MR iids.
 DOC
 
@@ -54,7 +54,8 @@ import \
   "$SHELLOPS_DIR/lib/gitlab/labels.sh" \
   "$SHELLOPS_DIR/lib/gitlab/options.sh" \
   "$SHELLOPS_DIR/lib/gitlab/payloads.sh" \
-  "$SHELLOPS_DIR/lib/gitlab/comments.sh"
+  "$SHELLOPS_DIR/lib/gitlab/comments.sh" \
+  "$SHELLOPS_DIR/lib/gitlab/assignees.sh"
 
 :<<'DOC'
 The gitlab forge: the roles it implements are its inner @-functions, re-homed to
@@ -294,6 +295,9 @@ Usage: gitlab_create_review "$pull_request_options"
 
   pull_request_options must include .title, .head (sourceBranch),
   .base (targetBranch), and .token.
+
+The .assignees are usernames, as they are on every forge, and gitlab_assign_review
+puts them on the merge request once it exists.
 DOC
   @create_review() {
     __gitlab_create_review__token="$(__gitlab_api__validate_token "$1")" || return 1
@@ -316,8 +320,7 @@ DOC
       '.sourceBranch' "$__gitlab_create_review__head" \
       '.targetBranch' "$__gitlab_create_review__base" \
       '.description'  "$__gitlab_create_review__body" \
-      '.labels'       "$__gitlab_create_review__labels" \
-      '.assigneeIds'  "$__gitlab_create_review__assignees"
+      '.labels'       "$__gitlab_create_review__labels"
     )"
     __gitlab_create_review__http_opts="$(__gitlab_api__http_opts "$__gitlab_create_review__token")"
 
@@ -325,7 +328,13 @@ DOC
 
     __gitlab_api__check_mutation_errors "$__gitlab_create_review__result" 'mergeRequestCreate' || return 1
 
-    @get "$__gitlab_create_review__result" '.mergeRequestCreate.mergeRequest'
+    __gitlab_create_review__mr="$(@get "$__gitlab_create_review__result" '.mergeRequestCreate.mergeRequest')"
+    __gitlab_create_review__assign_options="$(@set "$1" \
+      '.review_number' "$(@get "$__gitlab_create_review__mr" '.iid')"
+    )"
+    gitlab_assign_review "$__gitlab_create_review__assign_options" "$__gitlab_create_review__assignees" || return 1
+
+    printf '%s\n' "$__gitlab_create_review__mr"
     __gitlab_create_review__status=$?
     @unlet __gitlab_create_review__ title head base body labels assignees
     return "$__gitlab_create_review__status"
@@ -340,7 +349,7 @@ Usage: gitlab_update_review "$options"
   .title and .body.
 
 An empty field means "leave this alone", not "clear it", because
-forge_new_review_options pre-fills both with "" -- so updating only the
+forge_new_create_review_options pre-fills both with "" -- so updating only the
 description would otherwise blank the title. Clearing a field is therefore not
 expressible here, which no caller has wanted.
 DOC
@@ -680,6 +689,21 @@ DOC
     )" || return 1
 
     @jq "$__gitlab_api__GRAPHQL_DIR/flatten_group_projects.jq" "$__gitlab_list_org_repos__all_nodes"
+  }
+
+  :<<'DOC'
+The username the options' token authenticates as, on the instance the options'
+.host names.
+
+Usage: gitlab_current_user "$options"   # -> blizz
+DOC
+  @current_user() {
+    __gitlab_current_user__token="$(__gitlab_api__validate_token "$1")" || return 1
+    __gitlab_current_user__endpoint="$(__gitlab_api__instance "$1")$__gitlab_api__USER_ENDPOINT"
+    __gitlab_current_user__http_opts="$(__gitlab_api__http_opts "$__gitlab_current_user__token")"
+
+    __gitlab_current_user__user="$(http_get "$__gitlab_current_user__endpoint" "$__gitlab_current_user__http_opts")" || return 1
+    @get "$__gitlab_current_user__user" '.username'
   }
 
   :<<'DOC'

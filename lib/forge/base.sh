@@ -14,6 +14,11 @@ that are identical across adaptors so they are written once:
     of defaults that callers populate with @set before invoking an
     operation. The shape is a *superset* across forges: a backend ignores
     the keys it has no use for, so a single constructor serves every backend.
+    A code review has two of them, because opening one and asking about one
+    take different keys: forge_new_create_review_options carries the title,
+    branches, body, labels and assignees an open takes, and
+    forge_new_review_options the branch, number and reviewer a lookup or a
+    hand-back takes.
 
 Adaptor contract -- the roles an adaptor's @forge.<forge> structural contract
 declares, re-homed to these namespaced functions when it loads and dispatched
@@ -34,7 +39,7 @@ to as forge_<op>:
   <forge>_run_status
   <forge>_review_for_branch     <forge>_review_pipeline
   <forge>_download_job_artifacts <forge>_no_run_push_options
-  <forge>_create_commit_status
+  <forge>_create_commit_status  <forge>_current_user
 
 Some of them answer with nothing at all where the question has no answer, and
 that emptiness is a real answer rather than a failure: exit status is reserved
@@ -121,6 +126,10 @@ Returns:
       for a commit the forge ran nothing on -- are the three a status
       records, each in the backend's own word for that outcome.
       __forge_base__commit_status_body assembles the body each backend posts.
+
+  <forge>_current_user "$options"
+      The username the options' .token authenticates as, on the instance
+      .host names, so a caller can say who is acting without being told.
 
 Adaptors source this file so their direct callers (e.g. a CLI pinned to one
 backend) also get the option constructors.
@@ -218,12 +227,16 @@ forge_new_upload_options() {
 }
 
 :<<'DOC'
-Default code-review (Forgejo: pull-request, GitLab: merge-request) options
-populated with owner/repo from manifest.json.
+Default options for opening a code review (Forgejo: pull-request, GitLab:
+merge-request), populated with owner/repo from manifest.json.
 
-Usage: forge_new_review_options
+The .head key is the branch the review comes from and .base the branch it
+targets. The .assignees and .labels keys are struct arrays of usernames and
+label names.
+
+Usage: forge_new_create_review_options
 DOC
-forge_new_review_options() {
+forge_new_create_review_options() {
   @obj \
     '.owner'     "$(manifest_get org)" \
     '.repo'      "$(manifest_get repo)" \

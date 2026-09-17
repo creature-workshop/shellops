@@ -275,6 +275,7 @@ forge_list_org_repos()      { __forge_api__dispatch list_org_repos "$@"; }
 forge_get_raw_file()        { __forge_api__dispatch get_raw_file "$@"; }
 forge_run_status()          { __forge_api__dispatch run_status "$@"; }
 forge_create_commit_status() { __forge_api__dispatch create_commit_status "$@"; }
+forge_current_user()        { __forge_api__dispatch current_user "$@"; }
 
 forge_merged_reviews_since() { __forge_api__dispatch merged_reviews_since "$@"; }
 forge_default_branch()       { __forge_api__dispatch default_branch "$@"; }

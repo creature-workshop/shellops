@@ -207,7 +207,7 @@ Usage: forgejo_update_review "$options"
 
 An empty field means "leave this alone", not "clear it", matching
 forgejo_create_review's own body filter and keeping a description-only
-update from blanking the title that forge_new_review_options pre-filled
+update from blanking the title that forge_new_create_review_options pre-filled
 with "".
 DOC
   @update_review() {
@@ -435,6 +435,21 @@ DOC
     done
 
     echo "$__forgejo_list_org_repos__all_repos"
+  }
+
+  :<<'DOC'
+The username the options' token authenticates as, on the instance the options'
+.host names.
+
+Usage: forgejo_current_user "$options"   # -> blizz
+DOC
+  @current_user() {
+    __forgejo_current_user__token="$(__forgejo_api__validate_token "$1")" || return 1
+    __forgejo_current_user__endpoint="$(__forgejo_api__render_endpoint "$__forgejo_api__USER_ENDPOINT" "$1")"
+    __forgejo_current_user__http_opts="$(__forgejo_api__http_opts "$__forgejo_current_user__token")"
+
+    __forgejo_current_user__user="$(http_get "$__forgejo_current_user__endpoint" "$__forgejo_current_user__http_opts")" || return 1
+    @get "$__forgejo_current_user__user" '.login'
   }
 
   :<<'DOC'

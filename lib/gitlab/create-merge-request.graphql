@@ -4,7 +4,6 @@ mutation(
   $sourceBranch: String!
   $targetBranch: String!
   $description: String
-  $assigneeIds: [MergeRequestID!]
   $labels: [String!]
 ) {
   mergeRequestCreate(input: {
@@ -13,7 +12,6 @@ mutation(
     sourceBranch: $sourceBranch
     targetBranch: $targetBranch
     description: $description
-    assigneeIds: $assigneeIds
     labels: $labels
   }) {
     mergeRequest {

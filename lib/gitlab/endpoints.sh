@@ -18,7 +18,23 @@ __gitlab_api__COMMIT_STATUSES_ENDPOINT="/api/v4/projects/:project_id:/statuses/:
 __gitlab_api__JOB_ARTIFACTS_ENDPOINT="/api/v4/projects/:project_id:/jobs/:job_id:/artifacts"
 __gitlab_api__BRANCH_ENDPOINT="/api/v4/projects/:project_id:/repository/branches/:branch:"
 __gitlab_api__PIPELINES_ENDPOINT="/api/v4/projects/:project_id:/pipelines"
+__gitlab_api__USER_ENDPOINT="/api/v4/user"
 __gitlab_api__PIPELINE_CANCEL_ENDPOINT="/api/v4/projects/:project_id:/pipelines/:pipeline_id:/cancel"
+
+:<<'DOC'
+The instance a request goes to: the .host the options name, or this run's own
+GitLab when they name none.
+
+  __gitlab_api__instance '{"host":"https://gitlab.com"}'  ->  https://gitlab.com
+DOC
+__gitlab_api__instance() {
+  __gitlab_api__instance__base="$(@get "$1" '.host' '')"
+  if ! @defined "$__gitlab_api__instance__base"; then
+    __gitlab_api__instance__base="$__gitlab_api__BASE"
+  fi
+
+  printf '%s\n' "$__gitlab_api__instance__base"
+}
 
 :<<'DOC'
 REST URL builder. Substitutes :placeholder: tokens against the values
@@ -30,10 +46,7 @@ run's own GitLab when they name none.
 DOC
 __gitlab_api__rest_url() {
   __gitlab_api__rest_url__project_id="$(__gitlab_api__project_id "$1")" || return 1
-  __gitlab_api__rest_url__base="$(@get "$1" '.host' '')"
-  if ! @defined "$__gitlab_api__rest_url__base"; then
-    __gitlab_api__rest_url__base="$__gitlab_api__BASE"
-  fi
+  __gitlab_api__rest_url__base="$(__gitlab_api__instance "$1")"
 
   __gitlab_api__rest_url__url="${__gitlab_api__rest_url__base}${2}"
   __gitlab_api__rest_url__url="$(string_replace "$__gitlab_api__rest_url__url" ":project_id:" "$__gitlab_api__rest_url__project_id")"
