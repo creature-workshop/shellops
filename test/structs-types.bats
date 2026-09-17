@@ -7,6 +7,10 @@
 
 setup() {
   load helpers/json_setup.bash
+  load helpers/types_fixtures.bash
+  import "$SHELLOPS_DIR/lib/kinds/lower.sh"
+  PROJ="$BATS_TEST_TMPDIR"
+  LOWERED="$(lowered_fixture_types "$PROJ")"
 }
 
 @test "@types: the four struct scalars load with structs, in load order" {
@@ -63,7 +67,7 @@ setup() {
 }
 
 @test "@load_type: binds @<name> and @is_<name> for an imported plugin, and a second load is harmless" {
-  import "$SHELLOPS_DIR/.ops/compiled/test/fixtures/types/celsius.type.sh"
+  import "$LOWERED/celsius.type.sh"
   @load_type celsius
   @load_type celsius
 
@@ -77,7 +81,7 @@ setup() {
 }
 
 @test "@load_type: a type without a zero value refuses the constructor with no argument" {
-  import "$SHELLOPS_DIR/.ops/compiled/test/fixtures/types/celsius.type.sh"
+  import "$LOWERED/celsius.type.sh"
   @load_type celsius
 
   run @celsius
@@ -86,7 +90,7 @@ setup() {
 }
 
 @test "@load_type: a type with new builds a value from several parts through the constructor, held to its is" {
-  import "$SHELLOPS_DIR/.ops/compiled/test/fixtures/types/reading.type.sh"
+  import "$LOWERED/reading.type.sh"
   @load_type reading
 
   assert_equal "$(@reading 212 F)" '100'
@@ -101,18 +105,21 @@ setup() {
 }
 
 @test "@load_types: discovers every lowered type under a directory, in name order, and a second load is harmless" {
-  @load_types "$SHELLOPS_DIR/.ops/compiled/test/fixtures/types"
-  @load_types "$SHELLOPS_DIR/.ops/compiled/test/fixtures/types"
+  @load_types "$PROJ/fixtures/types"
+  @load_types "$PROJ/fixtures/types"
 
   assert_equal "$(@types)" '["bool","int","number","string","celsius","reading"]'
   assert_equal "$(@celsius 21)" '21'
   assert_equal "$(@reading 212 F)" '100'
 }
 
-@test "@load_types: a directory with no lowered type loads nothing and succeeds" {
-  @load_types "$BATS_TEST_TMPDIR"
-
+@test "@load_types: a library directory with no lowered type loads nothing; one under neither owner is refused naming it" {
+  @load_types "$PROJ/lib/nothing"
   assert_equal "$(@types)" '["bool","int","number","string"]'
+
+  run @load_types /elsewhere/lib/types
+  assert_failure
+  assert_output --partial "/elsewhere/lib/types is under neither SHELLOPS_DIR nor PROJ"
 }
 
 @test "@load_type: a name nothing defines, or a plugin missing a required role, is refused naming it" {
@@ -142,6 +149,6 @@ setup() {
   import "$SHELLOPS_DIR/lib/forks/api.sh"
   envrc="$SHELLOPS_DIR/.envrc"
   forks_trace "$BATS_TEST_TMPDIR/import.txt" bash -c ". '$envrc'"
-  forks_trace "$BATS_TEST_TMPDIR/dir.txt" bash -c ". '$envrc'; @load_types '$SHELLOPS_DIR/.ops/compiled/test/fixtures/types'"
+  forks_trace "$BATS_TEST_TMPDIR/dir.txt" bash -c ". '$envrc'; PROJ='$PROJ'; @load_types '$PROJ/fixtures/types'"
   assert_equal "$(forks_totals "$BATS_TEST_TMPDIR/dir.txt")" "$(forks_totals "$BATS_TEST_TMPDIR/import.txt")"
 }

@@ -26,10 +26,10 @@ inner functions are its roles:
                     array; only a type over a closed set has it.
 
 A role calls a sibling by its @ name and another type's role by its plain
-name, int_is. What loads is the lowered form under .ops/compiled/
-(lib/kinds/lower.sh says how): the plain functions <name>_<role>,
-which @load_types reads from a directory of them and @load_type registers
-by name. A load binds two names a caller writes: @is_<name>, the is role,
+name, int_is. What loads is the lowered form under the owner's
+.ops/compiled/ (lib/kinds/lower.sh says how; ADR 000033 says where): the
+plain functions <name>_<role>, which @load_types reads for a library
+directory and @load_type registers by name. A load binds two names a caller writes: @is_<name>, the is role,
 and @<name>, the constructor. With a value the constructor prints what
 from makes of it, naming the type when from makes nothing; with none it
 prints the default; a type with new answers every call through it. The
@@ -156,20 +156,47 @@ __structs__type_new() {
 }
 
 :<<'DOC'
-Loads every lowered type under <dir>, the files named <name>.type.sh that
-ops compile writes, in name order, and binds each: a directory of types is
-discovered, never listed. The walk is a shell glob, so it starts no
-subprocess. Fails on the first type that does not load.
+Loads every type under the library directory <dir>, named as an import names
+a module and read from the owner's compiled tree: <owner>/.ops/compiled/<dir
+relative to the owner>, the owner being whichever of SHELLOPS_DIR and PROJ
+the path sits under (ADR 000033). The lowered files there, <name>.type.sh,
+load in name order and bind each: a directory of types is discovered, never
+listed. The walk is a shell glob, so it starts no subprocess. Fails naming
+the path when neither owner holds it, and on the first type that does not
+load.
 
-  @load_types "$PROJ/.ops/compiled/lib/types"
+  @load_types "$PROJ/lib/types"
 
 Usage: @load_types <dir>
 DOC
 @load_types() {
-  for __structs__load_types__file in "$1"/*.type.sh; do
+  __structs__type_compiled_dir "$1" || return 1
+  for __structs__load_types__file in "$__structs__type_compiled_dir__dir"/*.type.sh; do
     [ -e "$__structs__load_types__file" ] || continue
     __structs__type_load_file "$__structs__load_types__file" || return 1
   done
+}
+
+:<<'DOC'
+Sets __structs__type_compiled_dir__dir to the compiled tree's copy of the
+library directory <dir>: <owner>/.ops/compiled/<dir relative to the owner>.
+SHELLOPS_DIR is tried before PROJ, since in a consumer the library sits
+under both. Fails naming the path when neither holds it. Sets a variable
+rather than printing, so a load at import forks nothing.
+DOC
+__structs__type_compiled_dir() {
+  case "$1" in
+    "$SHELLOPS_DIR"/*)
+      __structs__type_compiled_dir__dir="$SHELLOPS_DIR/.ops/compiled/${1#"$SHELLOPS_DIR"/}"
+      ;;
+    "${PROJ:-}"/*)
+      __structs__type_compiled_dir__dir="$PROJ/.ops/compiled/${1#"$PROJ"/}"
+      ;;
+    *)
+      error "@load_types: $1 is under neither SHELLOPS_DIR nor PROJ"
+      return 1
+      ;;
+  esac
 }
 
 :<<'DOC'
@@ -183,8 +210,8 @@ __structs__type_load_file() {
 }
 
 :<<'DOC'
-The struct scalars, discovered under the lowered copy of types/ at import.
-number reads its integer part through int when called, so load order is
-free.
+The struct scalars, discovered under types/ at import through its compiled
+copy. number reads its integer part through int when called, so load order
+is free.
 DOC
-@load_types "$SHELLOPS_DIR/.ops/compiled/lib/structs/types"
+@load_types "$SHELLOPS_DIR/lib/structs/types"
