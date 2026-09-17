@@ -1,19 +1,17 @@
 {
   "type": "object",
-  "description": "What only the cursor-cli adaptor understands: the options' cursor-cli block, and the manifest's agents.providers.cursor-cli entry that seeds it.",
+  "description": "What only the cursor-cli adaptor understands: the options' cursor-cli block, and the manifest's agents.providers.cursor-cli entry that seeds it. The three every headless adaptor understands are named here by $ref and defined once in ../headless/options.schema.json.",
   "properties": {
     "command": {
-      "type": "string",
+      "$ref": "../headless/options.schema.json#/properties/command",
       "description": "The Cursor CLI executable, on the PATH or by path.",
       "default": "agent"
     },
     "workspace": {
-      "type": "string",
-      "description": "The directory the CLI works in; empty takes the options' repo when it is a directory, else the working directory."
+      "$ref": "../headless/options.schema.json#/properties/workspace"
     },
     "state_dir": {
-      "type": "string",
-      "description": "Where a run keeps its prompt, output, pid and exit code; empty is .ops/cache/agents/cursor-cli under the project."
+      "$ref": "../headless/options.schema.json#/properties/state_dir"
     },
     "force": {
       "type": "boolean",

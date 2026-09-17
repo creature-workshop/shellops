@@ -77,6 +77,19 @@
     "lib/agents/api.sh",
     "lib/agents/cursor/http.sh",
     "lib/agents/cursor/payloads.sh",
+    "lib/agents/cursor-cli/process.sh",
+    "lib/agents/claude-cli/options.sh",
+    "lib/agents/claude-cli/process.sh",
+    "lib/agents/claude-cli/models.sh",
+    "lib/agents/headless/api.sh",
+    "lib/agents/headless/context.sh",
+    "lib/agents/headless/options.sh",
+    "lib/agents/headless/state.sh",
+    "lib/agents/headless/argv.sh",
+    "lib/agents/headless/process.sh",
+    "lib/agents/headless/record.sh",
+    "lib/agents/headless/roles.sh",
+    "lib/agents/headless/recorded",
     "lib/agents/incident.sh",
     "lib/toml/api.sh",
     "lib/toolchain/api.sh",
@@ -93,5 +106,9 @@
     "lib/envrc/api.sh",
     "lib/shell_rc/api.sh"
   ],
-  "exclude": ["test/lib", ".coverage", "planning"]
+  "exclude": [
+    "test/lib",
+    ".coverage",
+    "planning"
+  ]
 }

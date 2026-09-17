@@ -804,8 +804,10 @@
           "tests": {
             "unit": [
               "test/agents.api.bats",
+              "test/agents.claude-cli.bats",
               "test/agents.cursor.bats",
               "test/agents.cursor-cli.bats",
+              "test/agents.headless.bats",
               "test/agents.incident.bats",
               "test/agents-run.bats"
             ]

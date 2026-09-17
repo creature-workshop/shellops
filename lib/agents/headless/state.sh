@@ -1,0 +1,222 @@
+#!/bin/sh
+
+import "$SHELLOPS_DIR/lib/structs/api.sh"
+
+:<<'DOC'
+Where a headless run's state lives, and what the run options say about it:
+the adaptor's own block of the options, the directory tree
+<state>/<agent>/<run>/ underneath, and the ids naming each level of it.
+DOC
+
+:<<'DOC'
+Checks the adaptor's block of the run options $2 against the adaptor's
+options schema, failing on a key the adaptor does not understand rather than
+dropping it.
+
+args:
+  $1  The adaptor's context
+  $2  The run options
+DOC
+headless__check_options() {
+  __headless__check_options__id="$(@get "$1" '.id')"
+  __headless__check_options__schema="$(@get "$1" '.schema')"
+  __headless__check_options__block="$(@get "$2" ".\"$__headless__check_options__id\"" "$(@obj)")"
+  if ! @validate "$__headless__check_options__block" "$__headless__check_options__schema" >/dev/null; then
+    error "$__headless__check_options__id: the options' .$__headless__check_options__id block does not fit $__headless__check_options__schema"
+    return 1
+  fi
+}
+
+:<<'DOC'
+Prints the option $3 of the adaptor's own block of the run options $2, or
+the default $4 when the block leaves it out.
+
+args:
+  $1  The adaptor's context
+  $2  The run options
+  $3  The option's key
+  $4  The default
+DOC
+headless__option() {
+  __headless__option__id="$(@get "$1" '.id')"
+  @get "$2" ".\"$__headless__option__id\".$3" "$4"
+}
+
+:<<'DOC'
+Prints the directory runs keep their state under for the run options $2: the
+block's state_dir, else .ops/cache/agents/<id> under the project.
+
+args:
+  $1  The adaptor's context
+  $2  The run options
+DOC
+headless__state_dir() {
+  headless__option "$1" "$2" state_dir "${PROJ:-$PWD}/.ops/cache/agents/$(@get "$1" '.id')"
+}
+
+:<<'DOC'
+Prints the directory the CLI works in for the run options $2: the block's
+workspace, else the options' repo when it is a directory on this machine,
+else the working directory. A repository URL means nothing to a process that
+runs where the checkout already is.
+
+args:
+  $1  The adaptor's context
+  $2  The run options
+DOC
+headless__workspace() {
+  __headless__workspace__dir="$(headless__option "$1" "$2" workspace '')"
+  if @defined "$__headless__workspace__dir"; then
+    printf '%s\n' "$__headless__workspace__dir"
+    return 0
+  fi
+  __headless__workspace__repo="$(@get "$2" '.repo' '')"
+  if [ -d "$__headless__workspace__repo" ]; then
+    printf '%s\n' "$__headless__workspace__repo"
+  else
+    printf '%s\n' "$PWD"
+  fi
+}
+
+:<<'DOC'
+Prints the key the run options $2 carry. Fails, naming the adaptor's
+variable, when they carry none: the CLI would stop to ask for a login that
+nobody is there to give.
+
+args:
+  $1  The adaptor's context
+  $2  The run options
+DOC
+headless__require_key() {
+  __headless__require_key__key="$(@get "$2" '.api_key' '')"
+  if ! @defined "$__headless__require_key__key"; then
+    error "$(@get "$1" '.id'): no key in the options; set $(@get "$1" '.token_env')"
+    return 1
+  fi
+  printf '%s\n' "$__headless__require_key__key"
+}
+
+:<<'DOC'
+Prints the directory of the agent $3 under the run options $2's state.
+
+args:
+  $1  The adaptor's context
+  $2  The run options
+  $3  The agent id
+DOC
+headless__agent_dir() {
+  printf '%s/%s\n' "$(headless__state_dir "$1" "$2")" "$3"
+}
+
+:<<'DOC'
+Prints the directory of the run $4 on the agent $3 under the run options
+$2's state.
+
+args:
+  $1  The adaptor's context
+  $2  The run options
+  $3  The agent id
+  $4  The run id
+DOC
+headless__run_dir() {
+  printf '%s/%s/%s\n' "$(headless__state_dir "$1" "$2")" "$3" "$4"
+}
+
+:<<'DOC'
+Prints the id the next run on the agent $3 takes under the run options $2's
+state: run-<n>, one past the runs already there.
+
+args:
+  $1  The adaptor's context
+  $2  The run options
+  $3  The agent id
+DOC
+headless__next_run() {
+  headless__next_run_id "$(headless__agent_dir "$1" "$2" "$3")"
+}
+
+:<<'DOC'
+Prints the directory of the run $4 on the agent $3, failing when no such run
+was started.
+
+args:
+  $1  The adaptor's context
+  $2  The run options
+  $3  The agent id
+  $4  The run id
+DOC
+__headless__require_run_dir() {
+  __headless__require_run_dir__dir="$(headless__run_dir "$1" "$2" "$3" "$4")"
+  if [ ! -d "$__headless__require_run_dir__dir" ]; then
+    error "$(@get "$1" '.id'): no run $4 on agent $3 under $(headless__state_dir "$1" "$2")"
+    return 1
+  fi
+  printf '%s\n' "$__headless__require_run_dir__dir"
+}
+
+:<<'DOC'
+Makes the state for the agent $3, records the display name $4 in it, and
+prints the agent's id, so a listing can name it later.
+
+args:
+  $1  The adaptor's context
+  $2  The run options
+  $3  The agent id
+  $4  The agent's display name
+DOC
+headless__new_agent() {
+  __headless__new_agent__dir="$(headless__agent_dir "$1" "$2" "$3")"
+  mkdir -p "$__headless__new_agent__dir"
+  printf '%s\n' "$4" > "$__headless__new_agent__dir/name"
+  printf '%s\n' "$3"
+}
+
+:<<'DOC'
+Prints the display name recorded for the agent directory $1, nothing when
+none was.
+DOC
+__headless__agent_name() {
+  if [ -f "$1/name" ]; then
+    cat "$1/name"
+  fi
+}
+
+:<<'DOC'
+Prints the id the next run on the agent directory $1 takes: run-<n>, one
+past the runs already there.
+
+  headless__next_run_id /state/chat-1  ->  run-3
+DOC
+headless__next_run_id() {
+  __headless__next_run_id__count="$(__headless__run_ids "$1" | wc -l | tr -d ' ')"
+  printf 'run-%s\n' "$(( __headless__next_run_id__count + 1 ))"
+}
+
+:<<'DOC'
+Prints the run ids under the agent directory $1, one per line, newest
+first; nothing when it holds none or does not exist.
+DOC
+__headless__run_ids() {
+  if [ ! -d "$1" ]; then
+    return 0
+  fi
+  find "$1" -mindepth 1 -maxdepth 1 -type d -name 'run-*' \
+    | sed 's#.*/##' \
+    | sort -t - -k 2,2nr
+}
+
+:<<'DOC'
+Prints the agent ids under the run options $2's state, one per line, newest
+first; nothing when there are none.
+
+args:
+  $1  The adaptor's context
+  $2  The run options
+DOC
+__headless__agent_ids() {
+  __headless__agent_ids__dir="$(headless__state_dir "$1" "$2")"
+  if [ ! -d "$__headless__agent_ids__dir" ]; then
+    return 0
+  fi
+  ls -1t "$__headless__agent_ids__dir"
+}

@@ -42,6 +42,15 @@ setup() {
   grep -q -- '-X POST ' "$BATS_TEST_TMPDIR/argv"
 }
 
+@test "http_request: the options' further headers reach curl, and naming none adds nothing" {
+  curl() { printf '%s\n' "$*" >> "$BATS_TEST_TMPDIR/argv"; printf '{"ok":true}\n200'; }
+  http_get "https://example.test/models" "$(@obj '.headers' "$(@obj '."x-api-key"' 'k' '."anthropic-version"' '2023-06-01')")" > /dev/null
+  http_get "https://example.test/plain" > /dev/null
+  assert_equal "$(grep -c -- '-H x-api-key: k' "$BATS_TEST_TMPDIR/argv")" "1"
+  assert_equal "$(grep -c -- '-H anthropic-version: 2023-06-01' "$BATS_TEST_TMPDIR/argv")" "1"
+  assert_equal "$(grep -c -- '-H' "$BATS_TEST_TMPDIR/argv")" "2"
+}
+
 @test "http_request: curl's 000 is no status, so a connection failure retries and reports curl's reason" {
   __http_api__RETRIES=2
   curl() {
