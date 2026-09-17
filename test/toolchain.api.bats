@@ -61,6 +61,7 @@ setup() {
   registered="$(toolchain_with_lock "$RESOLVER" '{"script":{"zig":{"version":"0.16.0"}}}' /repo)"
 
   run toolchain_with_scripts "$registered" \
+    "$(@arr)" \
     "/repo/plugins/tools/zig.installer.sh" \
     "/repo/plugins/tools/zig.uninstaller.sh" \
     /repo/plugins/tools
@@ -74,6 +75,7 @@ setup() {
   registered="$(toolchain_with_lock "$RESOLVER" '{"script":{"zig":{"version":"0.16.0"}}}' /repo)"
 
   run toolchain_with_scripts "$registered" \
+    "$(@arr)" \
     "$(printf '/repo/plugins/tools/zig.installer.sh\n/proj/scripts/zig.installer.sh')" \
     "$(printf '/repo/plugins/tools/zig.uninstaller.sh\n/proj/scripts/zig.uninstaller.sh')" \
     /proj/scripts
@@ -84,22 +86,30 @@ setup() {
 @test "toolchain_with_scripts: a script channel tool with no scripts is complained about" {
   registered="$(toolchain_with_lock "$RESOLVER" '{"script":{"zig":{"version":"0.16.0"}}}' /repo)"
 
-  run toolchain_with_scripts "$registered" "" "" /proj/scripts
+  run toolchain_with_scripts "$registered" "$(@arr)" "" "" /proj/scripts
   assert_equal "$(@get "$output" '.errors[0]')" "script tool 'zig' is missing a .installer.sh in /proj/scripts"
   assert_equal "$(@get "$output" '.errors[1]')" "script tool 'zig' is missing a .uninstaller.sh in /proj/scripts"
 }
 
 @test "toolchain_with_scripts: a script with no counterpart is complained about" {
-  run toolchain_with_scripts "$RESOLVER" "/proj/scripts/orphan.installer.sh" "" /proj/scripts
+  run toolchain_with_scripts "$RESOLVER" "$(@arr)" "/proj/scripts/orphan.installer.sh" "" /proj/scripts
   assert_equal "$(@get "$output" '.errors[0]')" "Found orphan.installer.sh but no matching orphan.uninstaller.sh"
 }
 
 @test "toolchain_with_scripts: a tool of another channel is left without script paths" {
   registered="$(toolchain_with_lock "$RESOLVER" '{"system":{"jq":{"version":"1.7.1"}}}' /repo)"
 
-  run toolchain_with_scripts "$registered" "" "" /proj/scripts
+  run toolchain_with_scripts "$registered" "$(@arr)" "" "" /proj/scripts
   assert_equal "$(@len "$(@get "$output" '.errors')")" 0
   assert_equal "$(@get "$output" '.resolver.registry."jq".installer_path')" null
+}
+
+@test "toolchain_with_scripts: a tool a plugin provisions needs no scripts" {
+  registered="$(toolchain_with_lock "$RESOLVER" '{"script":{"cursor-agent":{"version":"1.0.0"}}}' /repo)"
+
+  run toolchain_with_scripts "$registered" "$(@arr cursor-agent)" "" "" /proj/scripts
+  assert_equal "$(@len "$(@get "$output" '.errors')")" 0
+  assert_equal "$(@get "$output" '.resolver.registry."cursor-agent".installer_path')" null
 }
 
 @test "toolchain_with_need: the need is recorded on the tool" {
@@ -117,20 +127,14 @@ setup() {
   assert_equal "$(@join "$(@get "$output" '.registry."eza".needs')" ",")" cargo-binstall
 }
 
-@test "toolchain_row: the tool's entry and its channel's functions come back together" {
+@test "toolchain_row: the tool's entry comes back field by field" {
   registered="$(toolchain_with_lock "$RESOLVER" '{"npm":{"puppeteer-core":{"version":"25.9.0"}}}' /repo)"
-  registered="$(@set "$registered" '.channels."npm"' "$(@obj \
-    '.install_fn'   npm_install \
-    '.uninstall_fn' npm_uninstall \
-    '.probe_fn'     npm_installed
-  )")"
 
   run toolchain_row "$registered" puppeteer-core
   assert_equal "$(@get "$output" '.tool')" puppeteer-core
   assert_equal "$(@get "$output" '.channel')" npm
   assert_equal "$(@get "$output" '.version')" 25.9.0
-  assert_equal "$(@get "$output" '.probe_fn')" npm_installed
-  assert_equal "$(@get "$output" '.install_fn')" npm_install
+  assert_equal "$(@get "$output" '.origin_dir')" /repo
   assert_equal "$(@get "$output" '.entry.version')" 25.9.0
 }
 
@@ -138,7 +142,7 @@ setup() {
   run toolchain_row "$RESOLVER" no-such-tool
   assert_equal "$(@get "$output" '.tool')" no-such-tool
   assert_equal "$(@get "$output" '.channel')" null
-  assert_equal "$(@get "$output" '.probe_fn')" null
+  assert_equal "$(@get "$output" '.version')" null
 }
 
 @test "toolchain_channel_needs: only the tools whose channel names a dependency come back" {

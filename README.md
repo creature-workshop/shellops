@@ -77,7 +77,6 @@ cli/                # Subcommands (standalone executables)
 actions/            # CI actions, resolved recursively by `action`
 lib/                # Sourceable libraries, one module per lib/<name>/api.sh
 plugins/
-  channels/         # *.channel.sh install channels
   tools/            # Built-in .installer.sh/.uninstaller.sh for the script channel
 builtins/           # Global @type declarations for the .op.sh interpreter
 interpreter/        # Bash .op.sh interpreter + registry emitter
@@ -102,7 +101,7 @@ project/
     action                    # dispatcher (copied from .ops/)
     .ops/                     # submodule
     scripts/                  # project .installer.sh/.uninstaller.sh
-    channels/                 # project channel plugins (optional)
+    channels/                 # project @channel.<name> plugins (optional)
 ```
 
 ## Tool installation
@@ -130,12 +129,15 @@ tool is an object with at least a `version`:
 }
 ```
 
-The `script` channel delegates to `<tool>.installer.sh` /
-`<tool>.uninstaller.sh` files, searching shellops' `plugins/tools/` first and
-then `$TOOLS_SCRIPTS_DIR` (default `$PROJ/shell/scripts`), with project
-scripts winning. Project-specific channels live beside them in
-`shell/channels/`. `ops install tool@variant` selects a non-default variant
-(e.g. `rustup@nightly`).
+The `script` channel provisions a tool through its `<tool>.tool.op.sh`
+plugin when shellops ships one under `lib/`, beside the module that installs
+it (`lib/toolchain/tool.sh` says what the roles are), and otherwise through
+its `<tool>.installer.sh` / `<tool>.uninstaller.sh` pair, searching
+shellops' `plugins/tools/` first and then `$TOOLS_SCRIPTS_DIR` (default
+`$PROJ/shell/scripts`), with the project's winning.
+Project-specific channels live beside them in `shell/channels/`.
+`ops install tool@variant` selects a non-default variant (e.g.
+`rustup@nightly`).
 
 Installed tools land on the PATH through `$PROJ/.ops/cache/env.sh`, which
 `ops install` writes and the consumer `.envrc` sources.

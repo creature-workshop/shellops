@@ -48,21 +48,24 @@ toolchain_order() {
 : <<'DOC'
 The resolver with each tool's installer and uninstaller script path recorded
 on its registry entry, and every complaint about a script channel tool with
-no script or a script with no counterpart, as {resolver, errors}. A script
-naming a tool the registry does not hold records nothing and is complained
-about.
+no plugin and no script, or a script with no counterpart, as {resolver,
+errors}. A tool a registered tool plugin provisions needs no scripts. A
+script naming a tool the registry does not hold records nothing and is
+complained about.
 
 args:
   $1  The resolver
-  $2  The installer script paths, one per line, the winning ones last
-  $3  The uninstaller script paths, one per line, the winning ones last
-  $4  The directory a complaint names as the place a script belongs
+  $2  The names of the tools a plugin provisions, as a struct array
+  $3  The installer script paths, one per line, the winning ones last
+  $4  The uninstaller script paths, one per line, the winning ones last
+  $5  The directory a complaint names as the place a script belongs
 DOC
 toolchain_with_scripts() {
   @jq "$__toolchain__DIR/script_paths.jq" "$1" \
-    --arg installers "$2" \
-    --arg uninstallers "$3" \
-    --arg scripts_dir "$4"
+    --argjson plugins "$2" \
+    --arg installers "$3" \
+    --arg uninstallers "$4" \
+    --arg scripts_dir "$5"
 }
 
 : <<'DOC'
@@ -81,12 +84,11 @@ toolchain_with_need() {
 }
 
 : <<'DOC'
-One tool's row: its registry entry read together with what its channel
-offers, as {tool, entry, channel, version, override, postinstall,
-origin_dir, probe_fn, activate_fn, install_fn, uninstall_fn}. Bind it with @let and a
-caller has every field it reads about a tool for one call. A tool the
-registry does not name, or a channel nothing registered, leaves the fields
-it would have filled null, which @let binds as the empty string.
+One tool's row: its registry entry read field by field, as {tool, entry,
+channel, version, override, postinstall, origin_dir}. Bind it with @let and
+a caller has every field it reads about a tool for one call. A tool the
+registry does not name leaves the fields it would have filled null, which
+@let binds as the empty string.
 
 args:
   $1  The resolver

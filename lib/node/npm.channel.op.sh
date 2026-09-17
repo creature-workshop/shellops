@@ -62,9 +62,28 @@ __npm_channel__package() {
   @get "$2" '.pkg' "$1"
 }
 
-register_channel \
-  --name "npm" \
-  --installer __npm_channel__install \
-  --uninstaller __npm_channel__uninstall \
-  --probe __npm_channel__installed \
-  --dependency "node"
+:<<'DOC'
+The npm channel: one channel plugin. See lib/toolchain/channel.sh for what
+the roles mean.
+DOC
+@channel.npm() {
+  @summary() {
+    printf '%s\n' "npm packages, one home per tool, with the npm Node bundles."
+  }
+
+  @install_tool() {
+    __npm_channel__install "$@"
+  }
+
+  @uninstall_tool() {
+    __npm_channel__uninstall "$@"
+  }
+
+  @probe() {
+    __npm_channel__installed "$@"
+  }
+
+  @dependency() {
+    printf 'node\n'
+  }
+}

@@ -65,13 +65,31 @@ function __cargo_binstall__uninstall() {
   cargo uninstall -v "$crate"
 }
 
-register_channel \
-  --name "cargo-binstall" \
-  --installer __cargo_binstall__install \
-  --uninstaller __cargo_binstall__uninstall \
-  --dependency "cargo-binstall" \
-  --dependency-default "$(@obj \
-    '.channel' 'cargo-install' \
-    '.version' '1.18.0' \
-    '.crate' 'cargo-binstall'
-  )"
+:<<'DOC'
+The cargo-binstall channel: one channel plugin. See lib/toolchain/channel.sh
+for what the roles mean.
+DOC
+@channel.cargo-binstall() {
+  @summary() {
+    printf '%s\n' "Rust crates from their prebuilt binaries, with cargo binstall."
+  }
+
+  @install_tool() {
+    __cargo_binstall__install "$@"
+  }
+
+  @uninstall_tool() {
+    __cargo_binstall__uninstall "$@"
+  }
+
+  @dependency() {
+    printf 'cargo-binstall\n'
+  }
+
+  @dependency_default() {
+    @obj \
+      '.channel' 'cargo-install' \
+      '.version' '1.18.0' \
+      '.crate' 'cargo-binstall'
+  }
+}

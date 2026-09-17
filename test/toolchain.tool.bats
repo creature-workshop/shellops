@@ -1,0 +1,128 @@
+#!/usr/bin/env bats
+# Covers lib/toolchain/tool.sh: the tool kind, cursor-agent as the plugin
+# shellops ships under lib, and a plugin loaded from a fixture answering
+# each role over a lock entry.
+
+setup() {
+  load helpers/setup.bash
+  import "$SHELLOPS_DIR/lib/toolchain/tool.sh"
+}
+
+load_fixture_tool() {
+  cp "$TEST_DIR/fixtures/toolchain/demo.tool.op.sh" "$BATS_TEST_TMPDIR/"
+  toolchain__tool__load_all "$BATS_TEST_TMPDIR"
+}
+
+requirements() {
+  @obj '.version' 1.2.3 '.marker' "$BATS_TEST_TMPDIR/marker"
+}
+
+@test "toolchain__tool__names: every tool plugin under lib, cursor-agent among them" {
+  run toolchain__tool__names
+  assert_success
+  assert_equal "$(@len "$output")" "$(find "$SHELLOPS_DIR/lib" -name '*.tool.op.sh' | wc -l)"
+  assert_output --partial '"cursor-agent"'
+}
+
+@test "every shipped tool plugin answers the required roles, install and uninstall" {
+  __missing=""
+  for __name in $(@join "$(toolchain__tool__names)" ' '); do
+    for __role in install uninstall; do
+      command -v "$(kinds_fn "$__name" "$__role")" > /dev/null 2>&1 \
+        || __missing="$__missing $__name:$__role"
+    done
+  done
+  assert_equal "$__missing" ""
+}
+
+@test "toolchain__tool__load_all: a root that is no directory holds no plugins" {
+  run toolchain__tool__load_all "$BATS_TEST_TMPDIR/absent"
+  assert_success
+  run toolchain__tool__registered demo
+  assert_output false
+}
+
+@test "toolchain__tool__registered: false before a plugin loads, true after" {
+  run toolchain__tool__registered demo
+  assert_output false
+  load_fixture_tool
+  run toolchain__tool__registered demo
+  assert_output true
+}
+
+@test "toolchain__tool__load: refuses a plugin missing a required role, naming it" {
+  @tool.gappy() {
+    @install() { :; }
+  }
+  run toolchain__tool__load gappy
+  assert_failure
+  assert_output --partial "tool gappy missing required role(s): uninstall"
+}
+
+@test "toolchain__tool__summary: what the tool is, in one line" {
+  load_fixture_tool
+  run toolchain__tool__summary demo
+  assert_output "A demo tool."
+}
+
+@test "toolchain__tool__install / uninstall: the roles run by name over the lock entry" {
+  load_fixture_tool
+
+  run toolchain__tool__install demo "$(requirements)"
+  assert_success
+  assert_output "installed demo 1.2.3"
+  [ -f "$BATS_TEST_TMPDIR/marker" ]
+
+  run toolchain__tool__uninstall demo "$(requirements)"
+  assert_success
+  assert_output "uninstalled demo 1.2.3"
+  [ ! -f "$BATS_TEST_TMPDIR/marker" ]
+}
+
+@test "toolchain__tool__installed: as the plugin judges" {
+  load_fixture_tool
+  run toolchain__tool__installed demo "$(requirements)"
+  assert_output false
+
+  toolchain__tool__install demo "$(requirements)" > /dev/null
+  run toolchain__tool__installed demo "$(requirements)"
+  assert_output true
+}
+
+@test "toolchain__tool__answers: false for an unregistered name or a role left out, true for one the plugin has" {
+  run toolchain__tool__answers demo installed
+  assert_output false
+
+  load_fixture_tool
+  run toolchain__tool__answers demo installed
+  assert_output true
+
+  @tool.lean() {
+    @install() { :; }
+    @uninstall() { :; }
+  }
+  toolchain__tool__load lean
+  run toolchain__tool__answers lean installed
+  assert_output false
+}
+
+@test "toolchain__tool__install: an unknown tool is refused, naming the known ones" {
+  load_fixture_tool
+  run toolchain__tool__install nope "$(requirements)"
+  assert_failure
+  assert_output --partial "Unknown tool: nope"
+  assert_output --partial "demo"
+}
+
+@test "cursor-agent: its roles read the pinned version from the lock entry" {
+  export CURSOR_AGENT_HOME="$BATS_TEST_TMPDIR/cursor-agent"
+
+  run toolchain__tool__installed cursor-agent "$(@obj '.version' 9.9.9)"
+  assert_output false
+
+  mkdir -p "$CURSOR_AGENT_HOME/cursor-agent-9.9.9/bin"
+  printf '#!/bin/sh\n' > "$CURSOR_AGENT_HOME/cursor-agent-9.9.9/bin/agent"
+  chmod +x "$CURSOR_AGENT_HOME/cursor-agent-9.9.9/bin/agent"
+  run toolchain__tool__installed cursor-agent "$(@obj '.version' 9.9.9)"
+  assert_output true
+}

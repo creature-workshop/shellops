@@ -82,7 +82,18 @@
             "unit": [
               "test/cargo.api.bats",
               "test/cargo-fixtures.bats",
-              "test/cargo.ecosystem.bats"
+              "test/cargo.ecosystem.bats",
+              "test/toolchain.channel.bats"
+            ]
+          }
+        },
+        "cursor_agent": {
+          "source": "lib/cursor_agent",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/cursor_agent.api.bats",
+              "test/toolchain.tool.bats"
             ]
           }
         },
@@ -411,6 +422,16 @@
             ]
           }
         },
+        "golang": {
+          "source": "lib/golang",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/golang.api.bats",
+              "test/install.bats"
+            ]
+          }
+        },
         "node": {
           "source": "lib/node",
           "full_suite": false,
@@ -418,7 +439,8 @@
             "unit": [
               "test/node.api.bats",
               "test/node.packages.bats",
-              "test/install.bats"
+              "test/install.bats",
+              "test/toolchain.channel.bats"
             ]
           }
         },
@@ -558,7 +580,8 @@
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/system_packages.api.bats"
+              "test/system_packages.api.bats",
+              "test/toolchain.channel.bats"
             ]
           }
         },
@@ -654,6 +677,8 @@
           "tests": {
             "unit": [
               "test/toolchain.api.bats",
+              "test/toolchain.tool.bats",
+              "test/toolchain.channel.bats",
               "test/install.bats"
             ]
           }
@@ -886,14 +911,6 @@
     "builtins": {
       "source": "builtins",
       "full_suite": true
-    },
-    "channels": {
-      "source": "plugins/channels",
-      "tests": {
-        "unit": [
-          "test/install.bats"
-        ]
-      }
     },
     "tools": {
       "source": "plugins/tools",
