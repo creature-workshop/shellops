@@ -16,11 +16,12 @@ roles exist, and adds the name to the kind's list. kinds_scan finds every
 plugin of a kind under a root and loads it; nothing lists plugins anywhere.
 
 A plugin may spell its roles as those plain functions itself, <prefix>_<role>
-inside @<kind>.<name>(), and load with kinds_load_flat: the load calls the
-outer function, checks the required roles and adds the name, re-homing
-nothing, so it runs in any POSIX shell and starts no subprocess. A module
-that declares a plugin at run time, the way @enum declares a type, defines
-the plain functions and calls kinds_register.
+inside @<kind>.<name>(), and load with kinds_load_flat, which calls the
+outer, checks the required roles and adds the name, re-homing nothing: any
+POSIX shell, no subprocess. A module declaring a plugin at run time, as
+@enum declares a type, defines the plain functions and calls kinds_register;
+a plugin spelled with inner @<role>() functions is lowered to them first by
+kinds_lower (lower.sh), which ops compile runs.
 
 Every plugin may declare @needs, the programs it runs, as a struct array; a
 kind's contract need not mention it. kinds_assert_needs holds a plugin to
@@ -29,11 +30,10 @@ them before it runs, naming what to install when one is off the PATH.
 A kind's own module names its roles, says what each means, and wraps these
 in its own words (lib/profile/api.sh is one).
 
-The registry is one variable per kind, __kinds__NAMES__<kind>, the names of
-its plugins space-joined in load order. A kind is an identifier and a name
-holds no whitespace, so a load appends and a read splits exactly, and
-neither starts a subprocess: a scan at import costs the contract loads and
-nothing more, and a call costs the call.
+The registry is one variable per kind, __kinds__NAMES__<kind>, its plugins'
+names space-joined in load order. A name holds no whitespace, so a load
+appends and a read splits exactly, neither with a subprocess: a scan at
+import costs the contract loads and a call costs the call.
 DOC
 
 : <<'DOC'

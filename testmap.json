@@ -342,7 +342,8 @@
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/kinds.api.bats"
+              "test/kinds.api.bats",
+              "test/kinds-lower.bats"
             ]
           }
         },
