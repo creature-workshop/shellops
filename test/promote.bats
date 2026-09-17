@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# shellcheck disable=SC2034  # ARG_* globals here configure the sourced CLI under test
 # Covers the promote CLI's own decisions: the version it plans off main, the
 # climbs it refuses, the hops it leaves to the release pipeline, the release it
 # refuses off the rc tag, the branch and line it writes, and what it does when
@@ -120,8 +121,8 @@ stub_runner() {
 
 # Answer as a repository whose auto-promote-until leaves the rungs named in $@
 # to the release pipeline, and every other rung to a person; called with no
-# rung, every hop is a person's. The reader itself is lib/bump/auto_promote.sh's,
-# which arrives with the auto-promote-until key.
+# rung, every hop is a person's. Stands in for lib/bump/auto_promote.sh's
+# reader, so no manifest is needed.
 stub_auto_promote() {
   AUTOMATIC_RUNGS=" $* "
   rung_is_automatic() {
