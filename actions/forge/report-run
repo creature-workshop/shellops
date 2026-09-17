@@ -13,13 +13,15 @@ as a commit status on the active forge's copy of that commit, so the result
 of a run across the street is read where the commit itself is read. A run
 that came back red also opens a fix-it ticket on Linear.
 
-The status is named <forge>/<workflow>, led by the site when the forge is
-asked for one, links the run, and says what the run answered: green for a
-pass, red for a failure, and, for a commit the forge ran nothing on, the
+The status is named <site>/<forge>, the deployment site the run was at and
+the forge that ran it, or <forge> alone when no site is given; --workflow
+adds a third segment for a forge that runs more than one workflow on a
+commit. The status links the run and says what the run answered: green for
+a pass, red for a failure, and, for a commit the forge ran nothing on, the
 word that forge has for a run it never evaluated.
 
-Usage: action forge report-run --forge <name> --workflow <name> --sha <sha>
-                               [--site <name>] [--owner <o>] [--repo <r>] [--host <url>]
+Usage: action forge report-run --forge <name> --sha <sha>
+                               [--site <name>] [--workflow <name>] [--owner <o>] [--repo <r>] [--host <url>]
                                [--timeout <s>] [--interval <s>] [--grace <s>]
                                [--token-env <NAME>]
                                [--ticket-team <KEY>] [--ticket-label <name>]
@@ -27,10 +29,11 @@ Usage: action forge report-run --forge <name> --workflow <name> --sha <sha>
 Flags:
   --forge <name>        Required. The forge whose run is reported: gitlab,
                         forgejo or github.
-  --workflow <name>     Required. The workflow that forge runs, which names
-                        the status beside the forge.
+  --workflow <name>     The workflow that forge ran, for a forge that runs
+                        more than one on a commit; it ends the status's
+                        name. Left out, the forge's name ends it.
   --sha <sha>           Required. The commit, on both forges.
-  --site <name>         The site of the promotion ladder the forge shows,
+  --site <name>         The deployment site the forge ran the commit at,
                         which leads the status's name: a promotion reports
                         one run per site and forge, and two forges of one
                         kind at two sites are two statuses.
@@ -106,12 +109,6 @@ validate_args() {
     exit 1
   fi
 
-  if ! @defined "$ARG_WORKFLOW"; then
-    error "--workflow is required"
-    log "$USAGE"
-    exit 1
-  fi
-
   if ! @defined "$ARG_SHA"; then
     error "--sha is required"
     log "$USAGE"
@@ -172,20 +169,25 @@ record_status() {
 }
 
 :<<'DOC'
-Prints the name the status is recorded under: the forge and the workflow
-that together say which run it reports, led by the site when the run is at
-one.
+Prints the name the status is recorded under: the deployment site the run
+was at, when one was named, then the forge, then the workflow, when one was
+named.
 
-  status_name  ->  forgejo/site
-  status_name  ->  staging/github/site   (with --site staging)
+  status_name  ->  internal/forgejo       (with --site internal)
+  status_name  ->  forgejo                (with neither)
+  status_name  ->  staging/github/checks  (with --site staging --workflow checks)
 DOC
 status_name() {
+  __status_name__name="$ARG_FORGE"
+
   if @defined "$ARG_SITE"; then
-    printf '%s/%s/%s\n' "$ARG_SITE" "$ARG_FORGE" "$ARG_WORKFLOW"
-    return 0
+    __status_name__name="${ARG_SITE}/${__status_name__name}"
+  fi
+  if @defined "$ARG_WORKFLOW"; then
+    __status_name__name="${__status_name__name}/${ARG_WORKFLOW}"
   fi
 
-  printf '%s/%s\n' "$ARG_FORGE" "$ARG_WORKFLOW"
+  printf '%s\n' "$__status_name__name"
 }
 
 :<<'DOC'
@@ -208,7 +210,7 @@ status_token() {
 
 :<<'DOC'
 Opens the fix-it ticket for a red run, and does nothing for any other
-outcome. One ticket stands per forge and workflow: while it is open a further
+outcome. One ticket stands per status name: while it is open a further
 red run finds it and files none.
 
   $1 the outcome ({state, url})
@@ -237,7 +239,7 @@ file_ticket() {
 :<<'DOC'
 Prints the red-run ticket, its prose read from the template beside this action
 and this run's values put in place of the placeholders. The title carries the
-forge and the workflow and nothing else, so the ticket already open for that
+status's name and nothing else, so the ticket already open for that
 pair is the one a later red run finds.
 
   ticket  ->  {"title": "Red run on forgejo/site", "body": "forgejo failed ..."}
@@ -249,7 +251,6 @@ ticket() {
 
   @jq "$__report_run__TICKET_RENDER" "$__ticket__template" \
     --arg forge "$ARG_FORGE" \
-    --arg workflow "$ARG_WORKFLOW" \
     --arg sha "$ARG_SHA" \
     --arg url "$(@get "$1" '.url' '(the forge reported no run page)')" \
     --arg status_name "$(status_name)"

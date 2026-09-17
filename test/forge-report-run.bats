@@ -95,10 +95,10 @@ expected_ticket() {
   assert_equal "$(wait_options)" '{"forge":"github","host":"https://gitlab.com","owner":"o","repo":"r","sha":"abc","timeout_seconds":60,"interval_seconds":5,"grace_seconds":10,"token":"fj"}'
 }
 
-@test "report-run: a run at a site is recorded under the site, the forge and the workflow" {
-  run --separate-stderr main --site staging --forge github --workflow site --sha abc --owner o --repo r
+@test "report-run: a run at a site is recorded under the site and the forge" {
+  run --separate-stderr main --site staging --forge github --sha abc --owner o --repo r
   assert_success
-  assert_equal "$(jq -r '.name' "$STATUS_LOG")" "staging/github/site"
+  assert_equal "$(jq -r '.name' "$STATUS_LOG")" "staging/github"
   assert_equal "$(jq -r '.description' "$STATUS_LOG")" "github passed."
 }
 
@@ -108,9 +108,9 @@ expected_ticket() {
   http_mock_enqueue "$teams"
   http_mock_enqueue "$created"
 
-  run --separate-stderr main --site staging --forge github --workflow site --sha abc --ticket-team OPS
+  run --separate-stderr main --site staging --forge github --sha abc --ticket-team OPS
   assert_success
-  assert_equal "$(jq -r '.title' <<< "$(filed_ticket)")" "Red run on staging/github/site"
+  assert_equal "$(jq -r '.title' <<< "$(filed_ticket)")" "Red run on staging/github"
 }
 
 @test "report-run: a run that passed is recorded green under <forge>/<workflow>, linking the run" {
@@ -158,7 +158,7 @@ expected_ticket() {
   assert_equal "$(variables_of 1)" '{"title":"Red run on forgejo/site","teamKey":"OPS"}'
   assert_equal "$(variables_of 3 | jq -r .title)" "Red run on forgejo/site"
   assert_equal "$(variables_of 3 | jq -r .teamId)" "team-1"
-  assert_equal "$(variables_of 3 | jq -r .description | head -1)" "forgejo failed its site run on commit abc: https://forgejo/runs/469"
+  assert_equal "$(variables_of 3 | jq -r .description | head -1)" "forgejo failed its run on commit abc: https://forgejo/runs/469"
 }
 
 @test "report-run: the ticket's title and body are the template's prose, filled with this run's values" {
@@ -181,7 +181,7 @@ expected_ticket() {
   run --separate-stderr main --forge forgejo --workflow site --sha abc --ticket-team OPS
   assert_success
   assert_equal "$(variables_of 3 | jq -r '.description' | head -1)" \
-    "forgejo failed its site run on commit abc: (the forge reported no run page)"
+    "forgejo failed its run on commit abc: (the forge reported no run page)"
 }
 
 @test "report-run: a second red run on the same pair files nothing" {
@@ -255,10 +255,16 @@ expected_ticket() {
   grep -q -- "--forge is required" <<< "$stderr"
 }
 
-@test "report-run: without --workflow it fails" {
+@test "report-run: without --workflow the forge's name ends the status" {
   run --separate-stderr main --forge forgejo --sha abc
-  assert_failure
-  grep -q -- "--workflow is required" <<< "$stderr"
+  assert_success
+  assert_equal "$(jq -r '.name' "$STATUS_LOG")" "forgejo"
+}
+
+@test "report-run: --site and --workflow together give three segments" {
+  run --separate-stderr main --site staging --forge github --workflow checks --sha abc
+  assert_success
+  assert_equal "$(jq -r '.name' "$STATUS_LOG")" "staging/github/checks"
 }
 
 @test "report-run: without --sha it fails" {

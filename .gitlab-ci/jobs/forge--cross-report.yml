@@ -1,5 +1,6 @@
-# Records Forgejo's run of the merged commit as a status on GitLab. It allows
-# failure: a red run there does not stop the dev tag (ADR 000024).
+# Records Forgejo's run of the merged commit as the status internal/forgejo
+# on GitLab. It allows failure: a red run there does not stop the dev tag
+# (ADR 000024).
 #
 # It reports on the merge commit, since the version record pushed after it
 # carries [skip ci] and no forge runs it.
@@ -16,8 +17,8 @@
   script:
     - |
       ./action forge report-run \
+        --site internal \
         --forge forgejo \
-        --workflow site \
         --sha "$CI_COMMIT_SHA" \
         --ticket-team OPS \
         --ticket-label ktlo

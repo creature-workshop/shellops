@@ -27,8 +27,6 @@ The site is {"kind": "forges", "forges": [...]}, one entry per forge:
   owner      The repository's namespace on that forge.
   repo       The repository's name there. A copy may be named otherwise
              than the manifest names it.
-  workflow   The workflow whose run the forge answers with. A status is
-             named for it.
   candidate  The branch the forge runs a candidate on. candidate, unless
              the forge names another.
   mirrored   true for a forge that receives its refs from another forge at
@@ -143,12 +141,11 @@ when the wait itself failed.
 Usage: __sites__forges__report <name> <forge> <sha>
 DOC
 __sites__forges__report() {
-  @let "$2" __sites__forges__report__ forge owner repo host token_env workflow
+  @let "$2" __sites__forges__report__ forge owner repo host token_env
 
   "$SHELLOPS_DIR/action" forge report-run \
     --site "$1" \
     --forge "$__sites__forges__report__forge" \
-    --workflow "$__sites__forges__report__workflow" \
     --sha "$3" \
     --owner "$__sites__forges__report__owner" \
     --repo "$__sites__forges__report__repo" \
@@ -156,7 +153,7 @@ __sites__forges__report() {
     --token-env "$__sites__forges__report__token_env"
   __sites__forges__report__status=$?
 
-  @unlet __sites__forges__report__ forge owner repo host token_env workflow
+  @unlet __sites__forges__report__ forge owner repo host token_env
   return "$__sites__forges__report__status"
 }
 
