@@ -52,7 +52,7 @@ FIX
   assert_output --partial "compiled lib/types/seconds.type.op.sh -> .ops/compiled/lib/types/seconds.type.sh"
   assert [ -f "$PROJ_DIR/.ops/compiled/lib/types/seconds.type.sh" ]
 
-  @load_types "$PROJ_DIR/.ops/compiled/lib/types"
+  PROJ="$PROJ_DIR" @load_types "$PROJ_DIR/lib/types"
   assert_equal "$(@seconds 30)" '30'
   run @seconds 1.5
   assert_failure
@@ -107,8 +107,28 @@ FIX
   assert [ ! -e "$PROJ_DIR/.ops/compiled/lib/types/half.type.sh" ]
 }
 
+@test "compile: only the library's plugins are compiled with no files named; a tracked fixture under test is left to its suite" {
+  seconds_plugin | tracked_file lib/types/seconds.type.op.sh >/dev/null
+  seconds_plugin | tracked_file test/fixtures/types/minutes.type.op.sh >/dev/null
+
+  run compile
+  assert_success
+  assert [ -f "$PROJ_DIR/.ops/compiled/lib/types/seconds.type.sh" ]
+  assert [ ! -e "$PROJ_DIR/.ops/compiled/test/fixtures/types/minutes.type.sh" ]
+}
+
 @test "compile --check: the tree's own lowered types are current" {
   cd "$SHELLOPS_DIR" || exit 1
   run env PROJ="$SHELLOPS_DIR" "$SHELLOPS_DIR/cli/compile" --check
   assert_success
+}
+
+@test "the tree's lowered types are POSIX: each parses under sh and every function name is a plain identifier" {
+  command -v dash >/dev/null 2>&1 || skip "dash is not installed"
+  for __f in "$SHELLOPS_DIR"/.ops/compiled/lib/structs/types/*.type.sh; do
+    run dash -n "$__f"
+    assert_success
+    run grep -E '^@[A-Za-z_]+\(\)' "$__f"
+    assert_failure
+  done
 }

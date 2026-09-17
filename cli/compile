@@ -18,8 +18,8 @@ nothing at load. The engine takes this verb over when it compiles every contract
 
 Usage: ops compile [-h,--help] [--check] [files...]
 
-With no files, lowers every *.type.op.sh git tracks under \$PROJ. With files,
-lowers those; a file of another kind is refused.
+With no files, lowers every *.type.op.sh git tracks under \$PROJ/lib. With
+files, lowers those; a file of another kind is refused.
 
 Flags:
   --check     Write nothing; fail naming each lowered file that is missing
@@ -100,10 +100,12 @@ relative_to_proj() {
 }
 
 : <<'DOC'
-Prints every *.type.op.sh git tracks under PROJ, one per line.
+Prints every *.type.op.sh git tracks under PROJ/lib, one per line: the
+library's plugins, never a test fixture, which a suite lowers for itself.
 DOC
 tracked_type_plugins() {
-  git_tracked_files "$PROJ" | grep '\.type\.op\.sh$' || true
+  # structs-lint: allow -- a filter over the index's paths, not a value's spelling
+  git_tracked_files "$PROJ" | grep '^lib/.*\.type\.op\.sh$' || true
 }
 
 : <<'DOC'
