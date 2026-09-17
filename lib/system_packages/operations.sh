@@ -149,7 +149,7 @@ __system_packages__version_available() {
   __system_packages__version_available__stderr="$(cat "$__system_packages__version_available__stderr_file")"
   rm -f "$__system_packages__version_available__stderr_file"
 
-  if [ "$__system_packages__version_available__status" -eq 0 ]; then
+  if @is_true "$(@equals "$__system_packages__version_available__status" 0)"; then
     __system_packages__listing_offers "$__system_packages__version_available__listing" "$3"
     return 0
   fi
@@ -165,7 +165,8 @@ __system_packages__version_available() {
 
 : <<'DOC'
 Prints true when a manager's version listing carries the version, false when it
-does not.
+does not. The version is matched as literal text, so a version whose punctuation
+would otherwise read as a regular expression still matches only itself.
 
 args:
   $1  The listing the manager printed
@@ -174,9 +175,5 @@ args:
   __system_packages__listing_offers "jq | 1.7.1-3 | jammy" 1.7.1  ->  true
 DOC
 __system_packages__listing_offers() {
-  if printf '%s\n' "$1" | grep -q "$2"; then
-    @true
-  else
-    @false
-  fi
+  printf '%s\n' "$1" | @succeeds grep -qF -- "$2"
 }
