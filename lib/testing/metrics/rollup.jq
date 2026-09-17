@@ -1,8 +1,8 @@
 # rollup.jq -- the rollout numbers the scorecard reads, aggregated from the
 # run records: how many runs narrowed or ran in full, how much the narrowed
 # ones left out, what that saved against the full-suite baseline, the reason
-# most runs gave, how many tests flaked, and the clean streak the phase gate
-# reads.
+# most runs gave, how many config edits selected because they only added, how
+# many tests flaked, and the clean streak the phase gate reads.
 #
 # Input: the records (array, oldest first). Output: the scorecard's rollout
 # block.
@@ -87,6 +87,11 @@ def reasons:
 def failed_runs:
   map(select(.run.status == "failed")) | length;
 
+# The runs that changed the testing config and still selected, because the
+# edit only added: what config_changed no longer costs.
+def additive_config_runs:
+  map(select(.selection.config_edit == "additive")) | length;
+
 def flaky_tests:
   map(.suites[] | .flaky // 0) | add // 0;
 
@@ -139,6 +144,7 @@ def seconds_saved:
   failed_runs: failed_runs,
   reasons: reasons,
   top_reason: top_reason(reasons),
+  additive_config_runs: additive_config_runs,
   selected_tests: selected_tests,
   selectable_tests: selectable_tests,
   selection_ratio: ratio(selected_tests; selectable_tests),

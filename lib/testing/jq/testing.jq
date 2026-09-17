@@ -159,3 +159,38 @@ def source_area($areas; $file):
 # entries through this, so they cannot disagree on what an area declares.
 def normalized_tests:
   if (.tests | type) == "object" then .tests else {} end;
+
+# The source area of each file the edges name, looked up once per file (null
+# for a file no area's source covers). The first step of reading the import
+# graph (testing_import_edges) at the area level: a file edge becomes an area
+# edge through source_area, the most-specific-area rule the resolver selects
+# by. The resolver attaches importers' tests by these area edges and widens a
+# selection to its importers by them, so the two cannot disagree on who loads
+# whom.
+def area_of_file($areas; $edges):
+  reduce ([ $edges[] | .from, .to ] | unique)[] as $file ({};
+    .[$file] = (source_area($areas; $file) | .[0]));
+
+# The distinct importer -> imported area pairs the file edges make; an edge
+# whose end no area's source covers, or that stays inside one area, joins
+# nothing.
+def area_edges($areas; $edges):
+  area_of_file($areas; $edges) as $by_file
+  | [ $edges[]
+      | { from: $by_file[.from], to: $by_file[.to] }
+      | select(.from != null and .to != null and .from != .to) ]
+  | unique;
+
+# Each area's direct importers: {<area>: [<importer>, ...]}.
+def direct_importers($pairs):
+  reduce $pairs[] as $edge ({}; .[$edge.to] += [$edge.from]);
+
+# Every area that reaches one of $seen over the importer map, $seen included.
+def reach($direct; $seen):
+  ([ $seen[] | $direct[.][]? ] | unique) as $next
+  | ($next - $seen) as $new
+  | if $new == [] then $seen else reach($direct; ($seen + $new | unique)) end;
+
+# The areas whose tests a change to $area must run: its transitive importers.
+def importers($direct; $area):
+  reach($direct; [$area]) - [$area];

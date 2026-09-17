@@ -88,6 +88,31 @@ commit() {
   assert_line "two: the subject"
 }
 
+@test "git_show_file: prints the file as it stood at the ref" {
+  printf 'one\n' > "$REPO/notes.txt"
+  git -C "$REPO" add notes.txt
+  commit "one"
+  local before
+  before="$(git -C "$REPO" rev-parse HEAD)"
+  printf 'two\n' > "$REPO/notes.txt"
+  git -C "$REPO" add notes.txt
+  commit "two"
+
+  run git_show_file "$before" notes.txt
+
+  assert_success
+  assert_output "one"
+}
+
+@test "git_show_file: a path absent at the ref prints nothing" {
+  commit "initial"
+
+  run git_show_file HEAD notes.txt
+
+  assert_success
+  assert_output ""
+}
+
 @test "git_index_path: an absolute path becomes the one the index knows" {
   run git_index_path "$REPO/lib/thing.sh"
 

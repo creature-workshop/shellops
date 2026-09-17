@@ -51,6 +51,10 @@ __testing_dispatch__MERGE_SELECTED="$SHELLOPS_DIR/lib/testing/merge_selected.jq"
 # The review label that forces a full run, bypassing impacted-test selection.
 __testing_dispatch__FULL_SUITE_LABEL="testing/full-suite"
 
+# Co-located filter that classifies a testing-config edit between a review's
+# base and head as additive or remapping.
+__testing_dispatch__CONFIG_EDIT="$SHELLOPS_DIR/lib/testing/config_edit.jq"
+
 :<<'DOC'
 Logs the decision announcement and prints the plan the caller will execute.
 
@@ -184,9 +188,11 @@ __testing_dispatch__pure_net_new() {
 :<<'DOC'
 True when a set of changed paths includes the active testing-config file -- the
 file load_areas_config resolves the areas/suites from (areas_config_path: an
-inline manifest, a named testmap, or the sibling testmap.json). A config in flux
-cannot be trusted to map its own change, so the caller runs the full suite.
-False when the repo resolves no config path or the config file is untouched.
+inline manifest, a named testmap, or the sibling testmap.json). The caller then
+classifies the edit (testing_config_edit): one that only adds cannot change what
+an existing area selects, while any other cannot be trusted to map its own
+change and runs the full suite. False when the repo resolves no config path or
+the config file is untouched.
 
   changed_paths  [<file>, ...]
 
@@ -202,25 +208,110 @@ testing_config_changed() {
 }
 
 :<<'DOC'
+Classifies the edit a testing config took from one version to another:
+additive when it only adds areas, tests on an area, or suites; remapping when
+it changes what an existing area or suite selects (a source path, a full_suite
+or inert flag, a suite's configuration, or a removal). Prints the kind, the
+areas the edit added, and one line per remapping it found.
+
+  testing_config_edit "$base" "$head"
+  ->  {"kind": "additive", "added_areas": ["lib.beta"], "remapped": []}
+
+  base  The config before the edit (from load_areas_config or areas_config_at_ref)
+  head  The config after it
+
+Usage: testing_config_edit "$base_config" "$head_config"
+DOC
+testing_config_edit() {
+  __testing_dispatch__config_edit__base_areas="$(compute_areas "$1")" || return 1
+  __testing_dispatch__config_edit__head_areas="$(compute_areas "$2")" || return 1
+  @jq "$__testing_dispatch__CONFIG_EDIT" "$(@obj \
+    '.base' "$(@obj '.config' "$1" '.areas' "$__testing_dispatch__config_edit__base_areas")" \
+    '.head' "$(@obj '.config' "$2" '.areas' "$__testing_dispatch__config_edit__head_areas")"
+  )"
+}
+
+:<<'DOC'
+The config edit a review carries, for the plan to act on: untouched when the
+review leaves the config alone; the classified edit (testing_config_edit) when
+the caller supplied the config at the review's base in the options; remapping
+when the config changed and no base is known, since an edit that cannot be
+compared cannot be trusted to have only added.
+
+  $1 changed paths   $2 options ({base_config}, optional)   $3 the config at head
+DOC
+__testing_dispatch__config_edit_for() {
+  if ! testing_config_changed "$1"; then
+    @obj '.kind' "$(@wrap untouched)" '.added_areas' "$(@arr)" '.remapped' "$(@arr)"
+    return 0
+  fi
+
+  __testing_dispatch__config_edit_for__base="$(@get "${2:-$(@obj)}" '.base_config' 'null')"
+  if ! @defined "$__testing_dispatch__config_edit_for__base"; then
+    @obj \
+      '.kind' "$(@wrap remapping)" \
+      '.added_areas' "$(@arr)" \
+      '.remapped' "$(@arr "the config at the review's base is unknown")"
+    return 0
+  fi
+
+  testing_config_edit "$__testing_dispatch__config_edit_for__base" "$3"
+}
+
+:<<'DOC'
+The log phrase for a run widened by a remapping config edit: the config file
+and each remapping the classifier named, so the line says which edit widened
+the run.
+
+  __testing_dispatch__remapped_line '["area lib.alpha remapped","suite unit changed"]'
+  -> the testing config (testmap.json) remapped: area lib.alpha remapped; suite unit changed
+
+  $1 remapped (struct array of phrases)
+DOC
+__testing_dispatch__remapped_line() {
+  printf '%s' "the testing config ($(areas_config_path)) remapped: $(@join "$1" "; ")"
+}
+
+:<<'DOC'
+The log phrase for a run whose config edit only added: the config file and the
+areas it added, or that it added none (new tests or suites alone).
+
+  __testing_dispatch__additive_line '["lib.beta"]'
+  -> the testing config (testmap.json) changed additively, adding area(s) lib.beta
+
+  $1 added areas (struct array of names)
+DOC
+__testing_dispatch__additive_line() {
+  if @empty "$1"; then
+    printf '%s' "the testing config ($(areas_config_path)) changed additively, adding no area"
+    return 0
+  fi
+  printf '%s' "the testing config ($(areas_config_path)) changed additively, adding area(s) $(@join "$1" ", ")"
+}
+
+:<<'DOC'
 Resolves the impacted tests for a set of areas and dispatches each suite to its
 runner. The overall exit code is non-zero if any suite failed.
 
+With no testing config it runs the full suite (every registered framework): a
+repo opts into selection by adding a testing block, never out of it. With one,
+the full suite runs when it is forced, when the config was remapped or changed
+with no base to compare against, or when no area/* label is present; a config
+edit that only adds areas, tests, or suites selects as the labels ask, with
+the added areas joined in. A changed file under no area is handled by its git
+status: an edit, removal, rename, or copy is mapping drift and runs the full
+suite; an added file in a purely net-new review runs only those files' own
+derived tests (the full suite when no runner claims them, or when the review
+also edits code).
+
+Parameters:
   area_names    [<area>, ...]  bare area names (e.g. from testing_areas_from_labels)
   changed_paths [<file>, ...]  the review's changed files (optional, empty default)
   added_paths   [<file>, ...]  the subset git reports as added (optional, empty)
-  options       {force_full}   force_full runs the full suite, as if
-                               TESTING_FULL_SUITE were set (optional)
-
-Reads the testing config from the manifest and dispatches by what it finds. With
-no testing config it runs the full suite (every registered framework) -- a repo
-opts into selection by adding a testing block, never out of it. With a config:
-the full suite runs when it is forced, when the config itself changed, or when no
-area/* label is present. Otherwise selection narrows to the labelled areas.
-
-A changed file under no area is handled by its git status: an edit, removal,
-rename, or copy is mapping drift and runs the full suite; an added file in a
-purely net-new review runs only those files' own derived tests (the full suite
-when no runner claims them, or when the review also edits code).
+  options       {force_full, base_config}  force_full runs the full suite, as
+                if TESTING_FULL_SUITE were set; base_config is the testing
+                config at the review's base, read to classify an edit to it
+                (both optional)
 
 Usage: testing_run_impacted "$area_names" ["$changed_paths" ["$added_paths" ["$options"]]]
 DOC
@@ -268,12 +359,13 @@ __testing_dispatch__record_run() {
 :<<'DOC'
 The decision testing_metrics_emit records: the plan's mode, reason, and
 dispatch flag, the areas the caller asked for, whether the run passed, and,
-when the plan names them, the full_suite areas that widened it.
+when the plan names them, the full_suite areas that widened it and the config
+edit it classified.
 
   $1 plan   $2 areas   $3 exit status
 DOC
 __testing_dispatch__decision() {
-  @let "$1" __testing_dispatch__decision__ mode reason dispatch widened_by
+  @let "$1" __testing_dispatch__decision__ mode reason dispatch widened_by config_edit
 
   __testing_dispatch__decision__built="$(@obj \
     '.mode' "$__testing_dispatch__decision__mode" \
@@ -291,7 +383,15 @@ __testing_dispatch__decision() {
     )"
     __testing_dispatch__decision__status=$?
   fi
-  @unlet __testing_dispatch__decision__ mode reason dispatch widened_by
+  if @defined "$__testing_dispatch__decision__config_edit"; then
+    __testing_dispatch__decision__built="$(@set \
+      "$__testing_dispatch__decision__built" \
+      '.config_edit' \
+      "$__testing_dispatch__decision__config_edit"
+    )"
+    __testing_dispatch__decision__status=$?
+  fi
+  @unlet __testing_dispatch__decision__ mode reason dispatch widened_by config_edit
   printf '%s\n' "$__testing_dispatch__decision__built"
   return "$__testing_dispatch__decision__status"
 }
@@ -312,6 +412,13 @@ __testing_dispatch__status_word() {
 Resolves the selection and prints the plan; it does not run tests. Same
 arguments as testing_run_impacted. Returns 1 without a plan when the suites
 config is invalid.
+
+The plan settles what the config allows first -- no config, a forced run, a
+remapping edit of the config -- and hands everything else to the selection
+stage (__testing_dispatch__plan_selection) with the review's area names, the
+areas an additive config edit added joined in. A plan reached through an
+additive edit carries config_edit, so its record says the edit was classified
+rather than run wide.
 
 Usage: testing_plan "$area_names" ["$changed_paths" ["$added_paths" ["$options"]]]
 DOC
@@ -353,93 +460,154 @@ testing_plan() {
     return 0
   fi
 
-  if testing_config_changed "$__testing_plan__changed"; then
+  __testing_plan__edit="$(__testing_dispatch__config_edit_for \
+    "$__testing_plan__changed" \
+    "$__testing_plan__options" \
+    "$__testing_plan__config"
+  )" || return 1
+  @let "$__testing_plan__edit" __testing_plan__edit__ kind added_areas remapped
+
+  if [ "$__testing_plan__edit__kind" = remapping ]; then
     __testing_dispatch__decide full_suite config_changed \
       "$__testing_plan__dispatch" \
-      "the testing config ($(areas_config_path)) changed -- running the full suite for every runner." \
+      "$(__testing_dispatch__remapped_line "$__testing_plan__edit__remapped") -- running the full suite for every runner." \
       full_suites \
       "$__testing_plan__suites"
     return 0
   fi
+
+  __testing_plan__names="$1"
+  if [ "$__testing_plan__edit__kind" = additive ]; then
+    log "testing/dispatch: $(__testing_dispatch__additive_line "$__testing_plan__edit__added_areas") -- selecting as the review's labels ask."
+    __testing_plan__names="$(@unique "$(@concat "$1" "$__testing_plan__edit__added_areas")")"
+  fi
+
+  __testing_plan__plan="$(__testing_dispatch__plan_selection "$(@obj \
+    '.names' "$__testing_plan__names" \
+    '.changed' "$__testing_plan__changed" \
+    '.added' "$__testing_plan__added" \
+    '.config' "$__testing_plan__config" \
+    '.suites' "$__testing_plan__suites" \
+    '.dispatch' "$__testing_plan__dispatch"
+  )")"
+  __testing_plan__status=$?
+  if [ "$__testing_plan__status" -eq 0 ] && [ "$__testing_plan__edit__kind" = additive ]; then
+    __testing_plan__plan="$(@set "$__testing_plan__plan" '.config_edit' "$(@wrap additive)")"
+    __testing_plan__status=$?
+  fi
+  @unlet __testing_plan__ dispatch suites
+  @unlet __testing_plan__edit__ kind added_areas remapped
+  printf '%s\n' "$__testing_plan__plan"
+  return "$__testing_plan__status"
+}
+
+:<<'DOC'
+Prints the plan the review's labels and changed files select, once the config
+itself is settled: the full suite when no area/* label is present, on mapping
+drift, or when an impacted area is tagged full_suite; the net-new plan when
+added files are unmapped; otherwise the impacted areas' own tests.
+
+  $1  The selection context ({names, changed, added, config, suites, dispatch}):
+      the area names to select for, the review's changed and added files, the
+      testing config, the effective suites, and the dispatch flag
+DOC
+__testing_dispatch__plan_selection() {
+  @let "$1" __testing_dispatch__plan_selection__ names changed added config suites dispatch
 
   # No area/* labels on the review: run the full suite, never zero tests.
-  if [ "$(@len "$1")" -eq 0 ]; then
+  if [ "$(@len "$__testing_dispatch__plan_selection__names")" -eq 0 ]; then
     __testing_dispatch__decide full_suite no_labels \
-      "$__testing_plan__dispatch" \
+      "$__testing_dispatch__plan_selection__dispatch" \
       "no area/* labels on the review -- running the full suite for every runner." \
       full_suites \
-      "$__testing_plan__suites"
+      "$__testing_dispatch__plan_selection__suites"
     return 0
   fi
 
-  __testing_plan__areas="$(compute_areas "$__testing_plan__config")" || return 1
-  __testing_plan__unmapped="$(testing_unmapped_for_paths \
-    "$__testing_plan__areas" \
-    "$__testing_plan__changed")"
+  __testing_dispatch__plan_selection__areas="$(compute_areas \
+    "$__testing_dispatch__plan_selection__config")" || return 1
+  __testing_dispatch__plan_selection__unmapped="$(testing_unmapped_for_paths \
+    "$__testing_dispatch__plan_selection__areas" \
+    "$__testing_dispatch__plan_selection__changed")"
 
   # Scope discovery to the impacted areas (per-area, can be expensive). "new" is
   # the reserved unmapped label, not a real area, so it is dropped.
-  __testing_plan__names="$(@difference "$1" "$(@arr new)")"
-  __testing_plan__picked="$(testing_pick_areas \
-    "$__testing_plan__areas" "$__testing_plan__names")"
+  __testing_dispatch__plan_selection__mapped="$(@difference \
+    "$__testing_dispatch__plan_selection__names" \
+    "$(@arr new)")"
+  __testing_dispatch__plan_selection__picked="$(testing_pick_areas \
+    "$__testing_dispatch__plan_selection__areas" \
+    "$__testing_dispatch__plan_selection__mapped")"
 
-  __testing_plan__drift="$(__testing_dispatch__has_drift \
-    "$__testing_plan__unmapped" \
-    "$__testing_plan__added")"
-  if @is_true "$__testing_plan__drift"; then
+  # The areas whose tests attach: the impacted ones and every area that loads
+  # them, so an importer outside the labels still brings its tests. Only the
+  # impacted areas themselves decide whether the run widens.
+  __testing_dispatch__plan_selection__reached="$(testing_with_importers \
+    "$__testing_dispatch__plan_selection__areas" \
+    "$__testing_dispatch__plan_selection__mapped")" || return 1
+  __testing_dispatch__plan_selection__attachable="$(testing_pick_areas \
+    "$__testing_dispatch__plan_selection__areas" \
+    "$__testing_dispatch__plan_selection__reached")"
+
+  __testing_dispatch__plan_selection__drift="$(__testing_dispatch__has_drift \
+    "$__testing_dispatch__plan_selection__unmapped" \
+    "$__testing_dispatch__plan_selection__added")"
+  if @is_true "$__testing_dispatch__plan_selection__drift"; then
     __testing_dispatch__decide full_suite mapping_drift \
-      "$__testing_plan__dispatch" \
+      "$__testing_dispatch__plan_selection__dispatch" \
       "mapping drift -- running the full suite for every runner." \
       full_suites \
-      "$__testing_plan__suites"
+      "$__testing_dispatch__plan_selection__suites"
     return 0
   fi
 
-  if @is_true "$(__testing_dispatch__any_full_suite "$__testing_plan__picked")"; then
-    __testing_plan__widened="$(testing_widened_by \
-      "$__testing_plan__areas" \
-      "$__testing_plan__picked" \
-      "$__testing_plan__changed"
+  if @is_true "$(__testing_dispatch__any_full_suite "$__testing_dispatch__plan_selection__picked")"; then
+    __testing_dispatch__plan_selection__widened="$(testing_widened_by \
+      "$__testing_dispatch__plan_selection__areas" \
+      "$__testing_dispatch__plan_selection__picked" \
+      "$__testing_dispatch__plan_selection__changed"
     )" || return 1
-    __testing_plan__decision="$(__testing_dispatch__decide full_suite full_suite_area \
-      "$__testing_plan__dispatch" \
-      "$(__testing_dispatch__widened_line "$__testing_plan__widened") -- running the full suite for every runner." \
+    __testing_dispatch__plan_selection__decision="$(__testing_dispatch__decide full_suite full_suite_area \
+      "$__testing_dispatch__plan_selection__dispatch" \
+      "$(__testing_dispatch__widened_line "$__testing_dispatch__plan_selection__widened") -- running the full suite for every runner." \
       full_suites \
-      "$__testing_plan__suites"
+      "$__testing_dispatch__plan_selection__suites"
     )"
-    @set "$__testing_plan__decision" '.widened_by' "$__testing_plan__widened"
+    @set "$__testing_dispatch__plan_selection__decision" \
+      '.widened_by' \
+      "$__testing_dispatch__plan_selection__widened"
     return 0
   fi
 
-  if [ "$(@len "$__testing_plan__unmapped")" -gt 0 ]; then
+  if [ "$(@len "$__testing_dispatch__plan_selection__unmapped")" -gt 0 ]; then
     __testing_dispatch__plan_net_new \
-      "$__testing_plan__changed" \
-      "$__testing_plan__added" \
-      "$__testing_plan__unmapped" \
-      "$__testing_plan__picked" \
-      "$__testing_plan__names" \
-      "$__testing_plan__suites" \
-      "$__testing_plan__dispatch"
+      "$__testing_dispatch__plan_selection__changed" \
+      "$__testing_dispatch__plan_selection__added" \
+      "$__testing_dispatch__plan_selection__unmapped" \
+      "$__testing_dispatch__plan_selection__attachable" \
+      "$__testing_dispatch__plan_selection__mapped" \
+      "$__testing_dispatch__plan_selection__suites" \
+      "$__testing_dispatch__plan_selection__dispatch"
     return 0
   fi
 
-  if [ "$(@len "$(@intersect "$1" "$(@arr new)")")" -gt 0 ]; then
+  if [ "$(@len "$(@intersect "$__testing_dispatch__plan_selection__names" "$(@arr new)")")" -gt 0 ]; then
     __testing_dispatch__decide full_suite area_new_without_new_files \
-      "$__testing_plan__dispatch" \
+      "$__testing_dispatch__plan_selection__dispatch" \
       "area/new with no net-new files -- running the full suite for every runner." \
       full_suites \
-      "$__testing_plan__suites"
+      "$__testing_dispatch__plan_selection__suites"
     return 0
   fi
 
   __testing_dispatch__plan_scoped \
-    "$__testing_plan__picked" \
-    "$__testing_plan__suites" \
-    "$__testing_plan__names" \
-    "$__testing_plan__dispatch"
-  __testing_plan__status=$?
-  @unlet __testing_plan__ dispatch suites
-  return "$__testing_plan__status"
+    "$__testing_dispatch__plan_selection__attachable" \
+    "$__testing_dispatch__plan_selection__suites" \
+    "$__testing_dispatch__plan_selection__mapped" \
+    "$__testing_dispatch__plan_selection__dispatch"
+  __testing_dispatch__plan_selection__status=$?
+  @unlet __testing_dispatch__plan_selection__ names changed added config suites dispatch
+  return "$__testing_dispatch__plan_selection__status"
 }
 
 :<<'DOC'
@@ -448,7 +616,8 @@ net-new review plans only the added files' own derived tests, alongside any
 impacted mapped area's tests; a review that also edits code, or whose added
 files no runner claims, plans the full suite (zero tests is never safe).
 
-  $1 changed   $2 added   $3 unmapped (all added here)   $4 picked mapped areas
+  $1 changed   $2 added   $3 unmapped (all added here)
+  $4 the mapped areas to attach (impacted ones and their importers)
   $5 mapped area names   $6 effective suites   $7 dispatch
 DOC
 __testing_dispatch__plan_net_new() {
@@ -494,7 +663,8 @@ the run widens instead. A resolver that fell over selected nothing because it
 never got as far as looking, and running nothing there reports a pass for
 tests that were never chosen.
 
-  $1 picked areas   $2 effective suites   $3 area names   $4 dispatch
+  $1 the areas to attach (impacted ones and their importers)
+  $2 effective suites   $3 impacted area names   $4 dispatch
 DOC
 __testing_dispatch__plan_scoped() {
   log "testing/dispatch: deriving test files for the impacted areas..."
@@ -508,7 +678,10 @@ __testing_dispatch__plan_scoped() {
     return 1
   fi
 
-  __testing_dispatch__scoped__untested="$(testing_untested_areas "$__testing_dispatch__scoped__attached")"
+  # Only an impacted area with nothing to run is a gap; an importer attached
+  # for its tests is not what the review changed.
+  __testing_dispatch__scoped__untested="$(testing_untested_areas \
+    "$(testing_pick_areas "$__testing_dispatch__scoped__attached" "$3")")"
   if ! @empty "$__testing_dispatch__scoped__untested"; then
     __testing_dispatch__decide full_suite untested_area "$4" \
       "untested area(s) $(@join "$__testing_dispatch__scoped__untested" ", ") -- code no test speaks for; running the full suite for every runner." \
@@ -737,8 +910,8 @@ __testing_dispatch__observe_selected() {
 Resolves the per-suite test files for a set of impacted areas: derives each
 area's tests from the filesystem, then unions the named areas' per-suite lists.
 
-  $1 picked areas (scoped to the impacted names)   $2 effective suites
-  $3 area names
+  $1 the areas to attach (impacted ones and their importers)
+  $2 effective suites   $3 impacted area names
 DOC
 __testing_dispatch__resolve_selected() {
   __testing_dispatch__resolve_selected__attached="$(testing_attach_tests "$1" "$2")"

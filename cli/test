@@ -9,6 +9,7 @@ import \
   "$SHELLOPS_DIR/lib/testing/dispatch.sh" \
   "$SHELLOPS_DIR/lib/testing/scorecard/summary.sh" \
   "$SHELLOPS_DIR/lib/testing/scorecard/gate.sh" \
+  "$SHELLOPS_DIR/lib/areas/at_ref.sh" \
   "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/testing/frameworks.sh"
 
@@ -114,7 +115,7 @@ cmd_context() {
 
   log "ops test: reading the review's labels from the forge..."
   __cmd_context__labels="$(testing_review_labels)" || return 1
-  __cmd_context__options="$(options_from_labels "$__cmd_context__labels")"
+  __cmd_context__options="$(options_for_review "$__cmd_context__labels")"
 
   __cmd_context__areas="$(testing_areas_from_labels "$__cmd_context__labels")"
   log "ops test: impacted areas from review: $__cmd_context__areas"
@@ -232,7 +233,7 @@ plan_for_context() {
   fi
 
   __plan_for_context__labels="$(testing_review_labels)" || return 1
-  __plan_for_context__options="$(options_from_labels "$__plan_for_context__labels")"
+  __plan_for_context__options="$(options_for_review "$__plan_for_context__labels")"
   __plan_for_context__names="$(testing_areas_from_labels "$__plan_for_context__labels")"
 
   __plan_for_context__plan="$(testing_plan \
@@ -243,6 +244,30 @@ plan_for_context() {
   )" || return 1
 
   render_plan "$__plan_for_context__plan" "$__plan_for_context__names"
+}
+
+:<<'DOC'
+The dispatch options for the review in context: what its labels ask for
+(options_from_labels), and the testing config at its diff base when one is
+known, so the dispatcher can tell an edit that only added areas from one that
+remapped them.
+
+  $1 labels (struct array)
+DOC
+options_for_review() {
+  __options_for_review__options="$(options_from_labels "$1")"
+  __options_for_review__base="$(review_diff_base)"
+  if ! @defined "$__options_for_review__base"; then
+    printf '%s\n' "$__options_for_review__options"
+    return 0
+  fi
+
+  __options_for_review__config="$(areas_config_at_ref "$__options_for_review__base")"
+  if ! @defined "$__options_for_review__config"; then
+    printf '%s\n' "$__options_for_review__options"
+    return 0
+  fi
+  @set "$__options_for_review__options" '.base_config' "$__options_for_review__config"
 }
 
 :<<'DOC'
