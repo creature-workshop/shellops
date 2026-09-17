@@ -9,14 +9,15 @@ and reads the run back over HTTP, this one starts the CLI over the checkout
 it is standing in, so a pipeline job's own variables are the agent's
 environment, the MCP config the checkout carries is what it reaches, and
 the job log is the run log. An agent is a chat the CLI created, a run is one
-headless invocation over it, and a followup resumes the chat. The block
+headless invocation over it, and a followup resumes the chat. The block that
 options.schema.json beside this file defines names the executable, the
 workspace and where state is kept.
 
 Authored as the @agent.cursor-cli structural contract below:
 agents_load_adaptor re-homes each inner role to cursor_cli_<role>, which
-lib/agents/api.sh dispatches to as agents_<role>. The process side is
-process.sh beside this file. Implements the contract lib/agents/base.sh
+lib/agents/api.sh dispatches to as agents_<role>. Everything a headless run
+shares with any other CLI is lib/agents/headless/api.sh; what is Cursor's own
+is process.sh beside this file. Implements the contract lib/agents/base.sh
 names.
 DOC
 
@@ -41,15 +42,15 @@ file as the url.
   ->  {"agent_id":"4c47...","run_id":"run-1","url":"/state/4c47.../run-1/out"}
 DOC
   @run() {
-    __cursor_cli__check_options "$1" || return 1
-    __cursor_cli_run__key="$(__cursor_cli__require_key "$1")" || return 1
+    headless__check_options "$__cursor_cli__CONTEXT" "$1" || return 1
+    __cursor_cli_run__key="$(headless__require_key "$__cursor_cli__CONTEXT" "$1")" || return 1
     __cursor_cli_run__agent="$(__cursor_cli__create_chat "$1" "$__cursor_cli_run__key" "$(@get "$1" '.name' '')")" || return 1
-    __cursor_cli_run__run="$(__cursor_cli__next_run_id "$(__cursor_cli__agent_dir "$1" "$__cursor_cli_run__agent")")"
+    __cursor_cli_run__run="$(headless__next_run "$__cursor_cli__CONTEXT" "$1" "$__cursor_cli_run__agent")"
     __cursor_cli__start "$1" "$__cursor_cli_run__agent" "$__cursor_cli_run__run" "$2" "$__cursor_cli_run__key"
     @obj \
       '.agent_id' "$__cursor_cli_run__agent" \
       '.run_id'   "$__cursor_cli_run__run" \
-      '.url'      "$(__cursor_cli__run_dir "$1" "$__cursor_cli_run__agent" "$__cursor_cli_run__run")/out"
+      '.url'      "$(headless__run_dir "$__cursor_cli__CONTEXT" "$1" "$__cursor_cli_run__agent" "$__cursor_cli_run__run")/out"
   }
 
   :<<'DOC'
@@ -59,9 +60,9 @@ its id.
   cursor_cli_followup "$options" 4c47... "Also close the ticket"  ->  {"run_id":"run-2"}
 DOC
   @followup() {
-    __cursor_cli__check_options "$1" || return 1
-    __cursor_cli_followup__key="$(__cursor_cli__require_key "$1")" || return 1
-    __cursor_cli_followup__run="$(__cursor_cli__next_run_id "$(__cursor_cli__agent_dir "$1" "$2")")"
+    headless__check_options "$__cursor_cli__CONTEXT" "$1" || return 1
+    __cursor_cli_followup__key="$(headless__require_key "$__cursor_cli__CONTEXT" "$1")" || return 1
+    __cursor_cli_followup__run="$(headless__next_run "$__cursor_cli__CONTEXT" "$1" "$2")"
     __cursor_cli__start "$1" "$2" "$__cursor_cli_followup__run" "$3" "$__cursor_cli_followup__key"
     @obj '.run_id' "$__cursor_cli_followup__run"
   }
@@ -72,12 +73,7 @@ wrote as the result, the reviews that output names, the exit code once
 recorded and where the output is. Fails when no such run was started.
 DOC
   @get_run() {
-    __cursor_cli_get_run__dir="$(__cursor_cli__run_dir "$1" "$2" "$3")"
-    if [ ! -d "$__cursor_cli_get_run__dir" ]; then
-      error "cursor-cli: no run $3 on agent $2 under $(__cursor_cli__state_dir "$1")"
-      return 1
-    fi
-    __cursor_cli__record "$__cursor_cli_get_run__dir"
+    headless__get_run "$__cursor_cli__CONTEXT" "$@"
   }
 
   :<<'DOC'
@@ -86,32 +82,21 @@ latest run id and name; at most the options' list_limit, one hundred by
 default.
 DOC
   @list_agents() {
-    __cursor_cli_list_agents__limit="$(@option "$1" 'list_limit' 100)"
-    __cursor_cli_list_agents__agents="$(@arr)"
-    for __cursor_cli_list_agents__id in $(__cursor_cli__agent_ids "$1" | sed "${__cursor_cli_list_agents__limit}q"); do
-      __cursor_cli_list_agents__agents="$(@push "$__cursor_cli_list_agents__agents" "$(__cursor_cli__agent_record "$1" "$__cursor_cli_list_agents__id")")"
-    done
-    printf '%s\n' "$__cursor_cli_list_agents__agents"
+    headless__list_agents "$__cursor_cli__CONTEXT" "$@"
   }
 
   :<<'DOC'
 Prints the runs of the agent $2, newest first, as an array of records.
 DOC
   @list_runs() {
-    __cursor_cli_list_runs__dir="$(__cursor_cli__agent_dir "$1" "$2")"
-    __cursor_cli_list_runs__runs="$(@arr)"
-    for __cursor_cli_list_runs__id in $(__cursor_cli__run_ids "$__cursor_cli_list_runs__dir"); do
-      __cursor_cli_list_runs__runs="$(@push "$__cursor_cli_list_runs__runs" "$(__cursor_cli__record "$__cursor_cli_list_runs__dir/$__cursor_cli_list_runs__id")")"
-    done
-    printf '%s\n' "$__cursor_cli_list_runs__runs"
+    headless__list_runs "$__cursor_cli__CONTEXT" "$@"
   }
 
   :<<'DOC'
 Ends the run $3 on the agent $2 and marks it cancelled, and prints its id.
 DOC
   @cancel() {
-    __cursor_cli__kill "$(__cursor_cli__run_dir "$1" "$2" "$3")"
-    @obj '.id' "$3"
+    headless__cancel "$__cursor_cli__CONTEXT" "$@"
   }
 
   :<<'DOC'
@@ -119,12 +104,7 @@ Forgets the agent $2, its runs' state with it, and prints its id. A run
 still going is ended first.
 DOC
   @archive() {
-    __cursor_cli_archive__dir="$(__cursor_cli__agent_dir "$1" "$2")"
-    for __cursor_cli_archive__run in $(__cursor_cli__run_ids "$__cursor_cli_archive__dir"); do
-      __cursor_cli__kill "$__cursor_cli_archive__dir/$__cursor_cli_archive__run"
-    done
-    rm -rf "$__cursor_cli_archive__dir"
-    @obj '.id' "$2"
+    headless__archive "$__cursor_cli__CONTEXT" "$@"
   }
 
   :<<'DOC'
@@ -132,12 +112,7 @@ Prints the files the agent $2's runs produced, as an array of path and
 size: each run's output and errors.
 DOC
   @artifacts() {
-    __cursor_cli_artifacts__dir="$(__cursor_cli__agent_dir "$1" "$2")"
-    __cursor_cli_artifacts__files="$(@arr)"
-    for __cursor_cli_artifacts__run in $(__cursor_cli__run_ids "$__cursor_cli_artifacts__dir"); do
-      __cursor_cli_artifacts__files="$(__cursor_cli__artifacts_onto "$__cursor_cli_artifacts__files" "$__cursor_cli_artifacts__dir/$__cursor_cli_artifacts__run")"
-    done
-    printf '%s\n' "$__cursor_cli_artifacts__files"
+    headless__artifacts "$__cursor_cli__CONTEXT" "$@"
   }
 
   :<<'DOC'
@@ -145,7 +120,7 @@ Prints the models the CLI lists for the run options $1's key, as an array
 of id; empty when the account has none.
 DOC
   @list_models() {
-    __cursor_cli_list_models__key="$(__cursor_cli__require_key "$1")" || return 1
+    __cursor_cli_list_models__key="$(headless__require_key "$__cursor_cli__CONTEXT" "$1")" || return 1
     __cursor_cli__models "$1" "$__cursor_cli_list_models__key"
   }
 }

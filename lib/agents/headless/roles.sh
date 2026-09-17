@@ -1,0 +1,115 @@
+#!/bin/sh
+
+import \
+  "$SHELLOPS_DIR/lib/agents/headless/state.sh" \
+  "$SHELLOPS_DIR/lib/agents/headless/process.sh" \
+  "$SHELLOPS_DIR/lib/agents/headless/record.sh"
+
+:<<'DOC'
+The contract roles that are the same for every headless adaptor: reading a
+run, listing agents and runs, ending a run, forgetting an agent, and the
+files it produced. An adaptor's own @get_run, @list_agents, @list_runs,
+@cancel, @archive and @artifacts each hand their arguments straight to the
+call here, so two adaptors never answer the same question two ways.
+DOC
+
+:<<'DOC'
+Prints the record of the run $4 on the agent $3: its status, what the CLI
+wrote as the result, the reviews that output names, the exit code once
+recorded and where the output is. Fails when no such run was started.
+
+args:
+  $1  The adaptor's context
+  $2  The run options
+  $3  The agent id
+  $4  The run id
+DOC
+headless__get_run() {
+  __headless__get_run__dir="$(__headless__require_run_dir "$1" "$2" "$3" "$4")" || return 1
+  __headless__record "$__headless__get_run__dir"
+}
+
+:<<'DOC'
+Prints the agents the state holds, newest first, as an array of id, status,
+latest run id and name; at most the run options' list_limit, one hundred by
+default.
+
+args:
+  $1  The adaptor's context
+  $2  The run options
+DOC
+headless__list_agents() {
+  __headless__list_agents__limit="$(@option "$2" 'list_limit' 100)"
+  __headless__list_agents__agents="$(@arr)"
+  for __headless__list_agents__id in $(__headless__agent_ids "$1" "$2" | sed "${__headless__list_agents__limit}q"); do
+    __headless__list_agents__agents="$(@push "$__headless__list_agents__agents" "$(__headless__agent_record "$1" "$2" "$__headless__list_agents__id")")"
+  done
+  printf '%s\n' "$__headless__list_agents__agents"
+}
+
+:<<'DOC'
+Prints the runs of the agent $3, newest first, as an array of records.
+
+args:
+  $1  The adaptor's context
+  $2  The run options
+  $3  The agent id
+DOC
+headless__list_runs() {
+  __headless__list_runs__dir="$(headless__agent_dir "$1" "$2" "$3")"
+  __headless__list_runs__runs="$(@arr)"
+  for __headless__list_runs__id in $(__headless__run_ids "$__headless__list_runs__dir"); do
+    __headless__list_runs__runs="$(@push "$__headless__list_runs__runs" "$(__headless__record "$__headless__list_runs__dir/$__headless__list_runs__id")")"
+  done
+  printf '%s\n' "$__headless__list_runs__runs"
+}
+
+:<<'DOC'
+Ends the run $4 on the agent $3 and marks it cancelled, and prints its id.
+
+args:
+  $1  The adaptor's context
+  $2  The run options
+  $3  The agent id
+  $4  The run id
+DOC
+headless__cancel() {
+  __headless__kill "$(headless__run_dir "$1" "$2" "$3" "$4")"
+  @obj '.id' "$4"
+}
+
+:<<'DOC'
+Forgets the agent $3, its runs' state with it, and prints its id. A run still
+going is ended first.
+
+args:
+  $1  The adaptor's context
+  $2  The run options
+  $3  The agent id
+DOC
+headless__archive() {
+  __headless__archive__dir="$(headless__agent_dir "$1" "$2" "$3")"
+  for __headless__archive__run in $(__headless__run_ids "$__headless__archive__dir"); do
+    __headless__kill "$__headless__archive__dir/$__headless__archive__run"
+  done
+  rm -rf "$__headless__archive__dir"
+  @obj '.id' "$3"
+}
+
+:<<'DOC'
+Prints the files the agent $3's runs produced, as an array of path and size:
+each run's output and errors.
+
+args:
+  $1  The adaptor's context
+  $2  The run options
+  $3  The agent id
+DOC
+headless__artifacts() {
+  __headless__artifacts__dir="$(headless__agent_dir "$1" "$2" "$3")"
+  __headless__artifacts__files="$(@arr)"
+  for __headless__artifacts__run in $(__headless__run_ids "$__headless__artifacts__dir"); do
+    __headless__artifacts__files="$(__headless__artifacts_onto "$__headless__artifacts__files" "$__headless__artifacts__dir/$__headless__artifacts__run")"
+  done
+  printf '%s\n' "$__headless__artifacts__files"
+}

@@ -137,7 +137,7 @@ fake_options() {
   run agents_selected "$(@set "$(agents_new_run_options)" '.provider' '')"
   assert_failure
   assert_output --partial "no provider selected"
-  assert_output --partial "registered: cursor, cursor-cli, fake"
+  assert_output --partial "registered: claude-cli, cursor, cursor-cli, fake"
 }
 
 @test "agents_selected: a provider nobody registered is refused by name" {

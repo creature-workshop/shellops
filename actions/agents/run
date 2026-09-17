@@ -49,7 +49,8 @@ Guardrails:
   --incident-title <t>   The ticket's title (default "<name>: cannot run").
 
 Environment:
-  The selected provider's key variable (cursor: CURSOR_AGENT_API_KEY; cursor-cli: CURSOR_API_KEY).
+  The selected provider's key variable (cursor: CURSOR_AGENT_API_KEY; cursor-cli:
+  CURSOR_API_KEY; claude-cli: ANTHROPIC_API_KEY).
   FORGE_ADMIN_TOKEN   For the hand-back; without it the hand-back is skipped and said so.
   LINEAR_API_KEY      For the incident ticket.
 EOF

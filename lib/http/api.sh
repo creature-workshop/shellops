@@ -319,6 +319,9 @@ Parameters:
              auth         - Authorization header value (e.g. "token abc", "Bearer abc")
              accept       - Accept header value. Defaults to "application/json".
              content_type - Content-Type header value. Set by http_post/http_patch; omitted if absent.
+             headers      - Object of further headers, name to value, for an API
+                            that carries its key or its version outside
+                            Authorization (e.g. {"x-api-key":"k"}).
              max_time     - Fixed curl --max-time in seconds. Overrides escalating default.
              retries      - Number of attempts. Defaults to 3.
 DOC
@@ -348,11 +351,42 @@ http_request() {
     set -- "$@" --data "$__http_request__body"
   fi
 
-  if ! __http_api__with_retry "$__http_request__options" __http_api__request_attempt "$__http_request__method" "$__http_request__url" "$@"; then
-    error "HTTP $__http_request__method $__http_request__url failed after retries$(__http_api__format_failure_detail)"
+  @apply __http_api__send \
+    "$__http_request__options" \
+    "$__http_request__method" \
+    "$__http_request__url" \
+    "$@" \
+    "$(__http_api__header_flags "$__http_request__options")" \
+    || return 1
+  @unlet __http_request__ auth accept content_type
+}
+
+:<<'DOC'
+Prints the curl arguments the request options $1's further headers take, as an
+array; empty when the options name none.
+
+  __http_api__header_flags '{"headers":{"x-api-key":"k"}}'  ->  ["-H","x-api-key: k"]
+DOC
+__http_api__header_flags() {
+  @jq "$__http_api__DIR/header_flags.jq" "$1"
+}
+
+:<<'DOC'
+Runs one request and reports the failure the way every caller of http_request
+reads it: the options $1 say how often to retry, $2 and $3 are the method and
+the URL, and $4... are curl's own arguments. Runs in the caller's shell, so
+what http_last_body and http_last_status print outlives the call.
+DOC
+__http_api__send() {
+  __http_api__send__options="$1"
+  __http_api__send__method="$2"
+  __http_api__send__url="$3"
+  shift 3
+
+  if ! __http_api__with_retry "$__http_api__send__options" __http_api__request_attempt "$__http_api__send__method" "$__http_api__send__url" "$@"; then
+    error "HTTP $__http_api__send__method $__http_api__send__url failed after retries$(__http_api__format_failure_detail)"
     return 1
   fi
-  @unlet __http_request__ auth accept content_type
 }
 
 :<<'DOC'
