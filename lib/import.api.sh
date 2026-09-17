@@ -12,12 +12,9 @@ puts both back before returning; without functrace it touches nothing.
 
 A library module is named by its path under an owner's lib/, and what is
 sourced is its compiled copy under that owner's .ops/__compiled__/ (ADR 000013,
-ADR 000033): the engine's output where the module is compiled, and a shim
-that sources the module itself where it is not. ops compile keeps that tree
-complete, so a module with no compiled copy is a drift failure named as such,
-never a silent read of the source. A plugin, *.op.sh, is loaded by its kind
-and sourced as given until the engine compiles it; a path outside a library
-is sourced as given.
+ADR 000033): the engine's output, or a shim sourcing the module itself. A
+missing copy fails naming it, never a silent read of the source. A plugin,
+*.op.sh, and a path outside a library are sourced as given.
 DOC
 import() {
   case "$-" in

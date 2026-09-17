@@ -337,6 +337,16 @@
             ]
           }
         },
+        "compile": {
+          "source": "lib/compile",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/compile.api.bats",
+              "test/compile-cli.bats"
+            ]
+          }
+        },
         "kinds": {
           "source": "lib/kinds",
           "full_suite": false,

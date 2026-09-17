@@ -3,21 +3,22 @@ set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
 import \
+  "$SHELLOPS_DIR/lib/args/api.sh" \
   "$SHELLOPS_DIR/lib/git/api.sh" \
-  "$SHELLOPS_DIR/lib/kinds/lower.sh"
+  "$SHELLOPS_DIR/lib/compile/api.sh"
 
 USAGE="$(cat <<EOF
 Keeps .ops/__compiled__ complete: every library module has its compiled copy.
 
 A type plugin, <name>.type.op.sh, declares @type.<name>() with its roles as
 inner @<role>() functions, and is lowered to the plain functions
-<name>_<role>() at .ops/__compiled__/<its path with .op.sh as .sh>. Every other
-library module, lib/**/*.sh, gets a shim at .ops/__compiled__/<its path>, one
-line that sources the module itself, until the engine compiles it. The tree
-is tracked, so a checkout imports what was compiled and compiles nothing at
-load; import resolves a library path through it. A plugin of another kind is
-neither lowered nor shimmed: its kind loads it until the engine compiles it
-(OPS-621).
+<name>_<role>() at .ops/__compiled__/<its path with .op.sh as .sh>. Every
+other library module, lib/**/*.sh, gets a shim at .ops/__compiled__/<its
+path>, one line that sources the module itself, until the engine compiles
+it. The tree is tracked, so a checkout imports what was compiled and
+compiles nothing at load; import resolves a library path through it. A
+plugin of another kind is neither lowered nor shimmed: its kind loads it
+until the engine compiles it (OPS-621).
 
 Usage: ops compile --shims=warn|fail [-h,--help] [--check] [files...]
 
@@ -41,27 +42,23 @@ EOF
 
 __cli__NL="
 "
-__cli__COMPILED=".ops/__compiled__"
-
-# What a source under lib/ is to the compile.
-@enum __compile__KIND TYPE PLUGIN MODULE
 
 main() {
   parse_args "$@"
   require_shims_setting
 
-  __main__files="${INPUT_FILES:-$(tracked_sources)}"
+  __main__files="${INPUT_FILES:-$(compile__sources)}"
   @defined "$__main__files" || exit 0
 
   cd "$PROJ"
   refuse_unmarked_shims_when_failing "$__main__files"
   if @is_true "$CHECK"; then
-    each_source check_source "$__main__files" || exit 1
-    check_nothing_left_behind || exit 1
+    each_source compile__check "$__main__files" || exit 1
+    compile__check_left_behind || exit 1
     log "ops compile: every compiled copy is current."
   else
-    each_source write_source "$__main__files" || exit 1
-    remove_left_behind
+    each_source compile__write "$__main__files" || exit 1
+    compile__remove_left_behind
     report_unmarked_shims "$__main__files"
   fi
 }
@@ -122,24 +119,12 @@ Exits when <path> is a plugin of a kind this verb does not lower: its kind
 loads it until the engine compiles it.
 DOC
 require_compilable() {
-  case "$(source_kind "$1")" in
+  case "$(compile__source_kind "$1")" in
     "$__compile__KIND_PLUGIN")
       error "ops compile lowers the type kind only: $1"
       hint "A plugin of another kind compiles with the engine (OPS-621)."
       exit 1
       ;;
-  esac
-}
-
-: <<'DOC'
-Prints what the source <file> is to the compile: type for a type plugin,
-plugin for a plugin of another kind, module for any other library file.
-DOC
-source_kind() {
-  case "$1" in
-    *.type.op.sh) printf '%s\n' "$__compile__KIND_TYPE" ;;
-    *.op.sh) printf '%s\n' "$__compile__KIND_PLUGIN" ;;
-    *) printf '%s\n' "$__compile__KIND_MODULE" ;;
   esac
 }
 
@@ -151,18 +136,6 @@ relative_to_proj() {
     "$PROJ"/*) printf '%s\n' "${1#"$PROJ"/}" ;;
     *) printf '%s\n' "$1" ;;
   esac
-}
-
-: <<'DOC'
-Prints every source git tracks under PROJ/lib that the compile writes a
-copy for, one per line: the type plugins and the modules, never a plugin of
-another kind and never a test fixture, which a suite lowers for itself.
-DOC
-tracked_sources() {
-  # structs-lint: allow -- a filter over the index's paths, not a value's spelling
-  git_tracked_files "$PROJ" | grep '^lib/.*\.sh$' | grep -v '\.op\.sh$'
-  # structs-lint: allow -- the same filter, for the type plugins
-  git_tracked_files "$PROJ" | grep '^lib/.*\.type\.op\.sh$' || true
 }
 
 : <<'DOC'
@@ -181,104 +154,12 @@ EOF
 }
 
 : <<'DOC'
-Prints the path the compiled copy of the source <file> is written to:
-.ops/__compiled__/<file>, with .op.sh as .sh for a type plugin.
-DOC
-compiled_path() {
-  case "$(source_kind "$1")" in
-    "$__compile__KIND_TYPE") printf '%s/%s.sh\n' "$__cli__COMPILED" "${1%.op.sh}" ;;
-    *) printf '%s/%s\n' "$__cli__COMPILED" "$1" ;;
-  esac
-}
-
-: <<'DOC'
-Prints the plugin name <file> carries: its filename without the directory
-and the .type.op.sh suffix.
-DOC
-plugin_name() {
-  __plugin_name__base="${1##*/}"
-  printf '%s\n' "${__plugin_name__base%.type.op.sh}"
-}
-
-: <<'DOC'
-Prints the compiled copy of the source <file>: the lowered form of a type
-plugin, failing with the lowering's diagnostics when it does not lower, or
-the shim of a module.
-DOC
-compile_source() {
-  case "$(source_kind "$1")" in
-    "$__compile__KIND_TYPE") kinds_lower type "$(plugin_name "$1")" "$(@type_roles)" "$(@type_required)" "$1" ;;
-    *) shim_for "$1" ;;
-  esac
-}
-
-: <<'DOC'
-Prints the shim for the module <file>: a generated header, the module's
-reason for staying a shim when it gives one, and one line sourcing the
-module through its owner, SHELLOPS_DIR when this tree is shellops and PROJ
-otherwise, so the shim holds wherever the tree is checked out.
-DOC
-shim_for() {
-  printf '#!/bin/sh\n'
-  printf '# GENERATED FILE. DO NOT EDIT.\n'
-  printf '# Shim for %s: the engine does not compile this module yet, so importing\n' "$1"
-  printf '# it sources the module itself (ADR 000013). ops compile rewrites this file.\n'
-  shim_reason "$1"
-  printf '. "$%s/%s"\n' "$(owner_variable)" "$1"
-}
-
-: <<'DOC'
-Prints the module <file>'s '# shim: <reason>' line when it has one.
-DOC
-shim_reason() {
-  grep -m1 '^# shim: .' "$1" || true
-}
-
-: <<'DOC'
-Prints the name of the variable a shim sources its module through:
-SHELLOPS_DIR when PROJ is the shellops tree itself, PROJ otherwise.
-DOC
-owner_variable() {
-  if [ "$PROJ" = "$SHELLOPS_DIR" ]; then
-    printf 'SHELLOPS_DIR\n'
-  else
-    printf 'PROJ\n'
-  fi
-}
-
-: <<'DOC'
-Prints true when the module <file> says why it stays a shim, false when it
-does not; a type plugin is never a shim and prints true.
-DOC
-shim_is_marked() {
-  case "$(source_kind "$1")" in
-    "$__compile__KIND_TYPE") @true ;;
-    *) @succeeds grep -q '^# shim: .' "$1" ;;
-  esac
-}
-
-: <<'DOC'
-Prints every module among the lines of <files> that would be an unmarked
-shim, one per line.
-DOC
-unmarked_shims() {
-  while IFS= read -r __unmarked_shims__file; do
-    [ -n "$__unmarked_shims__file" ] || continue
-    if @is_false "$(shim_is_marked "$__unmarked_shims__file")"; then
-      printf '%s\n' "$__unmarked_shims__file"
-    fi
-  done <<EOF
-$1
-EOF
-}
-
-: <<'DOC'
 Under --shims=fail, exits naming each module among <files> that would be an
 unmarked shim, before anything is written.
 DOC
 refuse_unmarked_shims_when_failing() {
   [ "$SHIMS" = fail ] || return 0
-  __refuse_unmarked_shims_when_failing__unmarked="$(unmarked_shims "$1")"
+  __refuse_unmarked_shims_when_failing__unmarked="$(compile__unmarked_shims "$1")"
   @defined "$__refuse_unmarked_shims_when_failing__unmarked" || return 0
 
   error "ops compile: these modules would be unmarked shims; say why each stays one with '# shim: <reason>', or compile it:"
@@ -291,98 +172,10 @@ Under --shims=warn, reports each module among <files> written as an
 unmarked shim on stderr.
 DOC
 report_unmarked_shims() {
-  __report_unmarked_shims__unmarked="$(unmarked_shims "$1")"
+  __report_unmarked_shims__unmarked="$(compile__unmarked_shims "$1")"
   @defined "$__report_unmarked_shims__unmarked" || return 0
   log "ops compile: unmarked shims (ADR 000015), each a module the engine does not compile yet:"
   log "$__report_unmarked_shims__unmarked"
-}
-
-: <<'DOC'
-Writes the compiled copy of the source <file> under .ops/__compiled__, naming
-the file it wrote.
-DOC
-write_source() {
-  __write_source__out="$(compiled_path "$1")"
-  __write_source__text="$(compile_source "$1")" || return 1
-  mkdir -p "$(dirname "$__write_source__out")"
-  printf '%s\n' "$__write_source__text" > "$__write_source__out"
-  log "compiled $1 -> $__write_source__out"
-}
-
-: <<'DOC'
-Fails naming the compiled copy of the source <file> when it is missing or
-differs from what the source compiles to now.
-DOC
-check_source() {
-  __check_source__out="$(compiled_path "$1")"
-  __check_source__text="$(compile_source "$1")" || return 1
-  if [ ! -f "$__check_source__out" ]; then
-    error "not compiled: $__check_source__out (run ops compile)"
-    return 1
-  fi
-  if [ "$__check_source__text" != "$(cat "$__check_source__out")" ]; then
-    error "stale: $__check_source__out differs from what $1 compiles to (run ops compile)"
-    return 1
-  fi
-}
-
-: <<'DOC'
-Prints every file under .ops/__compiled__/lib whose source is gone, one per
-line: a module with no lib/ file of that path, or a lowered type with no
-plugin.
-DOC
-left_behind() {
-  [ -d "$__cli__COMPILED/lib" ] || return 0
-  find "$__cli__COMPILED/lib" -type f -name '*.sh' | while IFS= read -r __left_behind__file; do
-    if [ -z "$(source_of "$__left_behind__file")" ]; then
-      printf '%s\n' "$__left_behind__file"
-    fi
-  done
-}
-
-: <<'DOC'
-Prints the source the compiled copy <file> was written from, when it still
-exists: the module at the same path, or the type plugin a .type.sh lowers.
-DOC
-source_of() {
-  __source_of__rel="${1#"$__cli__COMPILED"/}"
-  if [ -f "$__source_of__rel" ]; then
-    printf '%s\n' "$__source_of__rel"
-    return 0
-  fi
-  case "$__source_of__rel" in
-    *.type.sh)
-      if [ -f "${__source_of__rel%.sh}.op.sh" ]; then
-        printf '%s\n' "${__source_of__rel%.sh}.op.sh"
-      fi
-      ;;
-  esac
-}
-
-: <<'DOC'
-Removes every compiled copy whose source is gone, naming each.
-DOC
-remove_left_behind() {
-  __remove_left_behind__gone="$(left_behind)"
-  @defined "$__remove_left_behind__gone" || return 0
-  while IFS= read -r __remove_left_behind__file; do
-    [ -n "$__remove_left_behind__file" ] || continue
-    rm -f "$__remove_left_behind__file"
-    log "removed $__remove_left_behind__file: its source is gone"
-  done <<EOF
-$__remove_left_behind__gone
-EOF
-}
-
-: <<'DOC'
-Fails naming each compiled copy whose source is gone.
-DOC
-check_nothing_left_behind() {
-  __check_nothing_left_behind__gone="$(left_behind)"
-  @defined "$__check_nothing_left_behind__gone" || return 0
-  error "left behind, their sources gone (run ops compile):"
-  log "$__check_nothing_left_behind__gone"
-  return 1
 }
 
 # Run only when executed directly; sourcing (e.g. from bats) skips main.
