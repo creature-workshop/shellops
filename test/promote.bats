@@ -161,18 +161,6 @@ forbid_push() {
   assert_equal "$(mode_field check)" "check_climb_to_stable"
 }
 
-@test "channel_of: names the rung a prerelease sits on, and nothing for a clean version" {
-  assert_equal "$(channel_of 0.66.0-dev.44)" "dev"
-  assert_equal "$(channel_of 0.66.0-rc.2)" "rc"
-  assert_equal "$(channel_of 0.65.0)" ""
-}
-
-@test "promotion_branch: names the branch for the version being promoted" {
-  run promotion_branch "0.66.0-alpha.1"
-  assert_success
-  assert_output "promote/0.66.0-alpha.1"
-}
-
 @test "promotion_line: the commit message and title open with the mode's verb" {
   run promotion_line "0.66.0-alpha.1"
   assert_success

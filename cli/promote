@@ -104,7 +104,7 @@ main() {
   __main__plan="$(plan_promotion)" || exit 1
   @let "$__main__plan" __main__ latest planned
 
-  __main__branch="$(promotion_branch "$__main__planned")"
+  __main__branch="$(promotion_hop_branch "$__main__planned")"
   __main__open="$(open_promotion "$__main__branch")" || exit 1
   if @defined "$__main__open"; then
     log "A promotion to $__main__planned is already open; leaving it as it is."
@@ -163,13 +163,13 @@ opened here.
   <auto-promote-until: rc>  check_hop_needs_review 0.66.0-rc.1 ->  refused
 DOC
 check_hop_needs_review() {
-  __check_hop_needs_review__rung="$(promotion_rung_of_version "$1")" || return 1
-  __check_hop_needs_review__automatic="$(rung_is_automatic "$__check_hop_needs_review__rung")" || return 1
+  __check_hop_needs_review__automatic="$(promotion_hop_is_automatic "$1")" || return 1
 
   if @is_false "$__check_hop_needs_review__automatic"; then
     return 0
   fi
 
+  __check_hop_needs_review__rung="$(promotion_rung_of_version "$1")"
   error "the release pipeline mints $__check_hop_needs_review__rung on its own, as manifest.json's auto-promote-until says; nothing to open. Land the merge that plans $1 and the tag follows."
   return 1
 }
@@ -182,9 +182,9 @@ line rather than climbing one.
 Usage: check_climb_up "0.66.0-dev.44"
 DOC
 check_climb_up() {
-  __check_climb_up__channel="$(channel_of "$1")" || return 1
+  __check_climb_up__rung="$(promotion_rung_of_version "$1")" || return 1
 
-  if @defined "$__check_climb_up__channel"; then
+  if [ "$__check_climb_up__rung" != stable ]; then
     return 0
   fi
 
@@ -211,9 +211,9 @@ is earned from the rc it was proven as, so every other rung climbs to rc first.
 Usage: check_rung_is_rc "0.66.0-rc.1"
 DOC
 check_rung_is_rc() {
-  __check_rung_is_rc__channel="$(channel_of "$1")" || return 1
+  __check_rung_is_rc__rung="$(promotion_rung_of_version "$1")" || return 1
 
-  if [ "$__check_rung_is_rc__channel" = "rc" ]; then
+  if [ "$__check_rung_is_rc__rung" = "rc" ]; then
     return 0
   fi
 
@@ -299,27 +299,7 @@ planned_version() {
   compute_next_version "$1" "$(@arr "$__planned_version__label")" "$__planned_version__channel"
 }
 
-: <<'DOC'
-The prerelease channel a version sits on, and nothing at all for a clean one.
 
-  channel_of 0.66.0-dev.44  ->  dev
-  channel_of 0.65.0         ->  (nothing)
-DOC
-channel_of() {
-  __channel_of__version="$(parse_version "$1")" || return 1
-
-  @get "$__channel_of__version" '.pre_type' ''
-}
-
-: <<'DOC'
-The branch a promotion to version $1 is opened from. The version is in the
-name because the merge guard reads the promotion's version off the branch.
-
-  promotion_branch 0.66.0-alpha.1  ->  promote/0.66.0-alpha.1
-DOC
-promotion_branch() {
-  printf 'promote/%s\n' "$1"
-}
 
 : <<'DOC'
 The line a promotion to version $1 is written on, which is both the commit's

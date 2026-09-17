@@ -183,3 +183,22 @@ __site_named() {
   assert_line --partial "default"
   assert_line --partial "dev, alpha, beta, rc, stable"
 }
+
+@test "promotion_hop_branch: names the branch a hop to the version is opened from" {
+  assert_equal "$(promotion_hop_branch 1.2.0-alpha.1)" "promote/1.2.0-alpha.1"
+}
+
+@test "promotion_hop_is_automatic: the hop is the pipeline's at or below the rung the manifest names" {
+  rung_is_automatic() {
+    case "$1" in
+      dev|alpha|beta|rc) printf 'true\n' ;;
+      *) printf 'false\n' ;;
+    esac
+  }
+
+  assert_equal "$(promotion_hop_is_automatic 1.2.0-rc.1)" true
+  assert_equal "$(promotion_hop_is_automatic 1.2.0)" false
+
+  run promotion_hop_is_automatic not-a-version
+  assert_failure
+}
