@@ -8,14 +8,42 @@
 
 setup() {
   load helpers/json_setup.bash
-  unset FORGE_REVIEW_IID FORGE_PR_TOKEN FORGE_ADMIN_TOKEN
+  unset FORGE_REVIEW_IID CI_MERGE_REQUEST_IID FORGE_PR_TOKEN FORGE_ADMIN_TOKEN
   source "$SHELLOPS_DIR/actions/deployment/preview"
 }
 
 @test "post_preview_comment: no review context is a skip" {
+  function forge_current_review() { printf ''; }
+  export -f forge_current_review
+
   run post_preview_comment "https://site-abc123.vercel.app"
   assert_success
   assert_output --partial "No code review context"
+}
+
+@test "post_preview_comment: names the review the forge is building when FORGE_REVIEW_IID is unset" {
+  function forge_current_review() { echo 42; }
+  export -f forge_current_review
+  export FORGE_PR_TOKEN=tok
+  function forge_create_review_comment() { echo "posted review=$(@get "$1" .review_number)" >&2; @obj .id 77; }
+  export -f forge_create_review_comment
+
+  run post_preview_comment "https://site-abc123.vercel.app"
+  assert_success
+  assert_output --partial "posted review=42"
+}
+
+@test "post_preview_comment: FORGE_REVIEW_IID overrides the forge's answer" {
+  export FORGE_REVIEW_IID=7
+  function forge_current_review() { echo 42; }
+  export -f forge_current_review
+  export FORGE_PR_TOKEN=tok
+  function forge_create_review_comment() { echo "posted review=$(@get "$1" .review_number)" >&2; @obj .id 77; }
+  export -f forge_create_review_comment
+
+  run post_preview_comment "https://site-abc123.vercel.app"
+  assert_success
+  assert_output --partial "posted review=7"
 }
 
 @test "post_preview_comment: no token is a skip" {

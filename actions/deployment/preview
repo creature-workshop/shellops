@@ -23,6 +23,10 @@ Flags:
 
 Environment:
   SHELLOPS_DEPLOY_TARGET   The deployment target (default: vercel).
+  FORGE_REVIEW_IID         The review to comment on; absent, the forge names
+                           the review its run is building, and no comment when
+                           it is building a branch.
+  FORGE_PR_TOKEN           Write-scoped token (falls back to FORGE_ADMIN_TOKEN).
 EOF
 )"
 
@@ -53,7 +57,7 @@ deploy.
 usage: post_preview_comment "$url"
 DOC
 post_preview_comment() {
-  __post_preview_comment__review="${FORGE_REVIEW_IID:-}"
+  __post_preview_comment__review="${FORGE_REVIEW_IID:-$(forge_current_review)}"
   if ! @defined "$__post_preview_comment__review"; then
     log "No code review context; skipping the preview comment."
     return 0
