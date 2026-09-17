@@ -73,7 +73,7 @@ load_short_ladder() {
   assert_output --partial "Nothing to stage at internal"
   assert_output --partial "Every deployment site ran abc123 green"
   assert_equal "$(cat "$REACHES")" ""
-  assert_equal "$(cat "$REPORTS")" "internal forgejo site abc123 null null null null"
+  assert_equal "$(cat "$REPORTS")" "internal forgejo abc123 null null null null"
 }
 
 @test "release_candidate: a version whose rung reaches no site has nothing to prove" {

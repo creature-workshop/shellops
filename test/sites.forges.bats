@@ -178,7 +178,7 @@ staging github abc123 creature-workshop shellops-staging https://github.com GITH
   run --separate-stderr sites_prove internal "$(internal_site)" abc123
   assert_success
   assert_equal "$(jq -c . <<< "$output")" '[{"name":"forgejo","state":"success","url":"https://fj/7"}]'
-  assert_equal "$(cat "$REPORTS")" "internal forgejo null abc123 null null null null"
+  assert_equal "$(cat "$REPORTS")" "internal forgejo abc123 null null null null"
 }
 
 @test "prove: on a run at the mirrored forge, that forge is the run and the other is asked" {
