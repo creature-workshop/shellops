@@ -104,11 +104,14 @@ def matches_path_glob($glob):
 def matching($globs; $excludes):
   map(select(basename | matches_any($globs) and (matches_any($excludes) | not)));
 
-# True when a $PROJ-relative path is eligible for discovery: nothing hidden, and
-# nothing inside a vendored test-framework lib.
+# True when a $PROJ-relative path is eligible for discovery: nothing hidden,
+# nothing inside a vendored test-framework lib, and no fixture. A fixture is a
+# sample a test feeds to the unit under test, named <module>.fixture.<ext>
+# beside that module, so it matches a suite's glob without being a test.
 def discoverable:
   (split("/") | any(.[]; startswith(".")) | not)
-  and (test("(^|/)lib/bats-[^/]*/") | not);
+  and (test("(^|/)lib/bats-[^/]*/") | not)
+  and (basename | test("\\.fixture\\.") | not);
 
 def areas_by_path($paths_by_area):
   reduce ($paths_by_area | to_entries[]) as $area ({};
