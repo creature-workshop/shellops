@@ -3,6 +3,7 @@
 
 setup() {
   load helpers/json_setup.bash
+  load helpers/path_without.bash
   source "$SHELLOPS_DIR/lib/cargo/api.sh"
   import "$SHELLOPS_DIR/lib/cargo/fixtures.sh"
 
@@ -597,15 +598,21 @@ EOF
   assert_output "$TEST_TMPDIR/engine/Cargo.toml"
 }
 
-# A workspace manifest with cargo stripped from PATH, so the metadata helpers
-# take the "cargo not found" branch rather than calling a real toolchain.
+: <<'DOC'
+A workspace manifest, and a PATH the test owns that holds every command the
+host offers except cargo, so the metadata helpers take the "cargo not found"
+branch rather than calling a real toolchain. Hiding one name rather than
+listing the survivors is what makes the absence unconditional: a distro that
+ships cargo in /usr/bin cannot put it back, and the helpers, bats and the
+assertions keep every other tool they call.
+DOC
 given_manifest_without_cargo() {
   cat > "$TEST_TMPDIR/Cargo.toml" <<'EOF'
 [workspace]
 members = []
 resolver = "2"
 EOF
-  PATH=/usr/bin:/bin
+  PATH="$(path_without cargo)"
 }
 
 @test "cargo_workspace_root: fails clearly when cargo is unavailable" {
