@@ -8,7 +8,7 @@ what the roles mean.
 DOC
 @check.awk-style() {
   @summary() {
-    printf '%s\n' "awk control-flow bodies are braced and function locals are unpassed __ parameters."
+    printf '%s\n' "awk control-flow bodies are braced, function locals are unpassed __ parameters, and the rules close the file below every function."
   }
 
   @languages() {
@@ -23,7 +23,9 @@ DOC
     printf '%s\n' \
       "Brace every if, else, for and while body, and declare a function's locals" \
       "as trailing parameters no caller passes, prefixed __. Pattern-action rules" \
-      "are already braced; fence and container state stays global."
+      "are already braced; fence and container state stays global. Put every" \
+      "function above the first rule: the BEGIN, END and pattern-action rules" \
+      "close the file, so a reader meets the helpers before the entry."
   }
 
   @run() {

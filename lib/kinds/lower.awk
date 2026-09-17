@@ -11,46 +11,6 @@
 # -v required="<role> ..." -v source=<the path the header names>.
 # Loaded after lib/lint/scan.awk, which supplies the heredoc tracking.
 
-BEGIN {
-  role_count = split(roles, role_list, " ")
-  for (__i = 1; __i <= role_count; __i++) {
-    declared[role_list[__i]] = 1
-  }
-  outer_open = 0
-  outer_closed = 0
-  failed = 0
-}
-
-FNR == 1 && /^#!/ {
-  print
-  printf "# Generated from %s by kinds_lower. Edit the source, not this file.\n", source
-  next
-}
-
-{
-  if (in_heredoc) {
-    pass_heredoc_line($0)
-  } else if (!outer_open) {
-    read_before_outer($0)
-  } else if (outer_closed) {
-    read_after_outer($0)
-  } else {
-    read_inside($0)
-  }
-}
-
-END {
-  if (!outer_open) {
-    fail("no @" kind "." name "() is declared")
-  } else if (!outer_closed) {
-    fail("@" kind "." name "() is never closed")
-  }
-  require_required()
-  if (failed) {
-    exit 1
-  }
-}
-
 # Prints a heredoc body LINE as it is, wherever it sits: the text is what
 # the shell sees, so it is never dedented or rewritten.
 function pass_heredoc_line(line) {
@@ -178,4 +138,44 @@ function rewrite_role(line, role, __out, __at, __width) {
 function fail(msg) {
   printf "%s: kind %s, plugin %s: %s\n", source, kind, name, msg > "/dev/stderr"
   failed = 1
+}
+
+BEGIN {
+  role_count = split(roles, role_list, " ")
+  for (__i = 1; __i <= role_count; __i++) {
+    declared[role_list[__i]] = 1
+  }
+  outer_open = 0
+  outer_closed = 0
+  failed = 0
+}
+
+FNR == 1 && /^#!/ {
+  print
+  printf "# Generated from %s by kinds_lower. Edit the source, not this file.\n", source
+  next
+}
+
+{
+  if (in_heredoc) {
+    pass_heredoc_line($0)
+  } else if (!outer_open) {
+    read_before_outer($0)
+  } else if (outer_closed) {
+    read_after_outer($0)
+  } else {
+    read_inside($0)
+  }
+}
+
+END {
+  if (!outer_open) {
+    fail("no @" kind "." name "() is declared")
+  } else if (!outer_closed) {
+    fail("@" kind "." name "() is never closed")
+  }
+  require_required()
+  if (failed) {
+    exit 1
+  }
 }

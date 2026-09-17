@@ -1,7 +1,10 @@
 # Conservative house-style scanner for awk. Flags unbraced if/else/for/while
-# bodies and function-parameter locals that use a wide gap or an unprefixed
-# name after a local. Pattern-action rules are not control-flow. Assignments
-# to fence/container globals are not parameters and are not flagged.
+# bodies, function-parameter locals that use a wide gap or an unprefixed
+# name after a local, and a function defined below a pattern-action rule,
+# since the rules close the file below every function (the entry expression
+# last, as code-shape reads an awk program). Pattern-action rules are not
+# control-flow. Assignments to fence/container globals are not parameters and
+# are not flagged.
 #
 # Strings, regexes, and `#` comments are skipped. `/` starts a regex after a
 # delimiter or operator and is division after an identifier, number, or closer;
@@ -47,6 +50,28 @@ function reset_file_state() {
   do_block_depth = 0
   param_text = ""
   fn_line = 0
+  first_rule_line = 0
+  lane_reported = 0
+}
+
+# Notes a function defined below a pattern-action rule, once per file, at the
+# function's line. A top-level line is a rule when it opens neither a function
+# nor a closing brace; only the first rule's line is kept, so the finding says
+# which rule the function fell below.
+function note_lane(line, lineno) {
+  if (brace_depth != 0) {
+    return
+  }
+  if (line ~ /^function[[:space:]]/) {
+    if (first_rule_line && !lane_reported) {
+      note(lineno, "function below the rule at line " first_rule_line "; the pattern-action rules close the file, below every function")
+      lane_reported = 1
+    }
+    return
+  }
+  if (first_rule_line == 0 && line ~ /^[^[:space:]#}]/) {
+    first_rule_line = lineno
+  }
 }
 
 function update_regex_ok(c) {
@@ -474,5 +499,6 @@ FNR == 1 {
 }
 
 {
+  note_lane($0, FNR)
   scan_line($0, FNR)
 }

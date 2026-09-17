@@ -540,3 +540,63 @@ FIX
   assert_success
   assert_output ""
 }
+
+@test "lint_awk_style: flags a function below a pattern-action rule, once per file, naming the rule's line" {
+  __f="$(fixture lane.awk <<'FIX'
+BEGIN {
+  x = 1
+}
+
+function f() {
+  return 1
+}
+
+function g() {
+  return 2
+}
+FIX
+)"
+
+  run lint_awk_style "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial "lane.awk:5:"
+  assert_output --partial "function below the rule at line 1"
+  refute_output --partial "lane.awk:9:"
+}
+
+@test "lint_awk_style: passes functions above the rules, and a file of rules or of functions alone" {
+  __a="$(fixture ordered.awk <<'FIX'
+# A program whose helpers come first.
+function f() {
+  return 1
+}
+
+BEGIN {
+  x = f()
+}
+
+/x/ {
+  print
+}
+FIX
+)"
+  __b="$(fixture rules.awk <<'FIX'
+BEGIN {
+  x = 1
+}
+
+END {
+  print x
+}
+FIX
+)"
+  __c="$(fixture library.awk <<'FIX'
+function f() {
+  return 1
+}
+FIX
+)"
+
+  run lint_awk_style "$(@obj)" "$__a" "$__b" "$__c"
+  assert_success
+}
