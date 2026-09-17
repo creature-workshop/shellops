@@ -11,6 +11,15 @@
 # -v required="<role> ..." -v source=<the path the header names>.
 # Loaded after lib/lint/scan.awk, which supplies the heredoc tracking.
 
+# Prints the header that marks the lowered file as generated, loud enough
+# that nobody edits it: what it was lowered from, and that an edit is lost.
+function print_generated_header() {
+  print "# GENERATED FILE. DO NOT EDIT."
+  printf "# Lowered from %s by kinds_lower. Any edit here is lost at the next\n", source
+  print "# ops compile, and CI refuses the tree while this file differs from what"
+  print "# its source lowers to. Edit the source."
+}
+
 # Prints a heredoc body LINE as it is, wherever it sits: the text is what
 # the shell sees, so it is never dedented or rewritten.
 function pass_heredoc_line(line) {
@@ -152,7 +161,7 @@ BEGIN {
 
 FNR == 1 && /^#!/ {
   print
-  printf "# Generated from %s by kinds_lower. Edit the source, not this file.\n", source
+  print_generated_header()
   next
 }
 
