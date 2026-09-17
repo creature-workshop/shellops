@@ -892,6 +892,7 @@
           "test/release-candidate.bats",
           "test/release-promote.bats",
           "test/release-hop.bats",
+          "test/git-sign.bats",
           "test/triage.bats",
           "test/linear-sync-refs.bats",
           "test/agents-sync-hat.bats",

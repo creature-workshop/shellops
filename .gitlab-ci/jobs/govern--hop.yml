@@ -31,9 +31,6 @@
     GIT_STRATEGY: clone
   script:
     - ./action git config "Blizz" "blizz@kernelle-soft.com"
-    - |
-      if [ -n "${BLIZZ_SIGNING_KEY:-}" ]; then
-        ./action git sign "$BLIZZ_SIGNING_KEY"
-      fi
+    - ./action git sign "${BLIZZ_SIGNING_KEY:-}"
     - ./action git auth "blizz" "$FORGE_ADMIN_TOKEN"
     - ./action release hop "$CI_COMMIT_TAG"
