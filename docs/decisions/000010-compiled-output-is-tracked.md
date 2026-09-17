@@ -43,10 +43,3 @@ only runs plugins installs nothing.
 - A merge that changes a plugin carries its compiled output in the same
   commit, reviewed as generated.
 - A consumer pipeline needs no Rust toolchain, on any job.
-
-## Amendment, 2026-09-16
-
-The compiled output lives one level down, under `.ops/compiled/`, so it
-never collides with what else `.ops/` holds: `cache/`, `testing-metrics/`,
-and in a consumer the submodule mount itself. `.ops/compiled/` is the
-tracked, generated tree; the rest of this decision stands.

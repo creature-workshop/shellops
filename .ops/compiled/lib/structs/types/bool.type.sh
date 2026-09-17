@@ -1,5 +1,8 @@
 #!/bin/sh
-# Generated from lib/structs/types/bool.type.op.sh by kinds_lower. Edit the source, not this file.
+# GENERATED FILE. DO NOT EDIT.
+# Lowered from lib/structs/types/bool.type.op.sh by kinds_lower. Any edit here is lost at the next
+# ops compile, and CI refuses the tree while this file differs from what
+# its source lowers to. Edit the source.
 
 :<<'DOC'
 The bool type: the struct booleans, true and false, and nothing else. The
