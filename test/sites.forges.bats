@@ -22,8 +22,8 @@ setup() {
   targets_reach() { printf '%s %s %s %s\n' "$(@get "$1" '.kind')" "$(@get "$1" '.remote' origin)" "$(@get "$1" '.branch')" "$2" >> "$REACHES"; }
   OUTCOMES="$(@obj)"
   __sites__forges__report() {
-    printf '%s %s %s %s %s %s %s %s\n' \
-      "$1" "$(@get "$2" '.forge')" "$(@get "$2" '.workflow')" "$3" \
+    printf '%s %s %s %s %s %s %s\n' \
+      "$1" "$(@get "$2" '.forge')" "$3" \
       "$(@get "$2" '.owner')" "$(@get "$2" '.repo')" "$(@get "$2" '.host')" "$(@get "$2" '.token_env')" >> "$REPORTS"
     __outcome="$(@get "$OUTCOMES" ".$(@get "$2" '.forge')" '')"
     [ -n "$__outcome" ] || return 1
@@ -34,11 +34,11 @@ setup() {
 }
 
 gitlab_com() {
-  @obj '.forge' gitlab '.remote' staging-gitlab '.host' https://gitlab.com '.owner' creature-workshop/staging '.repo' shellops '.user' oauth2 '.token_env' GITLAB_PROMOTION_TOKEN '.workflow' site
+  @obj '.forge' gitlab '.remote' staging-gitlab '.host' https://gitlab.com '.owner' creature-workshop/staging '.repo' shellops '.user' oauth2 '.token_env' GITLAB_PROMOTION_TOKEN
 }
 
 github() {
-  @obj '.forge' github '.remote' staging-github '.host' https://github.com '.owner' creature-workshop '.repo' shellops-staging '.user' x-access-token '.token_env' GITHUB_PROMOTION_TOKEN '.workflow' site
+  @obj '.forge' github '.remote' staging-github '.host' https://github.com '.owner' creature-workshop '.repo' shellops-staging '.user' x-access-token '.token_env' GITHUB_PROMOTION_TOKEN
 }
 
 # A site of two forges on the public hosts.
@@ -159,8 +159,8 @@ forge-branch staging-github candidate abc123"
   run --separate-stderr sites_prove staging "$(staging_site)" abc123
   assert_success
   assert_equal "$(jq -c . <<< "$output")" '[{"name":"gitlab","state":"success","url":"https://gl/1"},{"name":"github","state":"success","url":"https://gh/1"}]'
-  assert_equal "$(cat "$REPORTS")" "staging gitlab site abc123 creature-workshop/staging shellops https://gitlab.com GITLAB_PROMOTION_TOKEN
-staging github site abc123 creature-workshop shellops-staging https://github.com GITHUB_PROMOTION_TOKEN"
+  assert_equal "$(cat "$REPORTS")" "staging gitlab abc123 creature-workshop/staging shellops https://gitlab.com GITLAB_PROMOTION_TOKEN
+staging github abc123 creature-workshop shellops-staging https://github.com GITHUB_PROMOTION_TOKEN"
 }
 
 @test "prove: a run that could not be waited for is unanswered, and the other forges are still asked" {

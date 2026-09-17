@@ -8,8 +8,8 @@ that moves to the tag, in the order they move: ADR 000020's table. A site is
 a forges site, made of the forges that show it, each as lib/sites/forges.sh
 reads it:
 the box's GitLab is origin and Forgejo follows it by mirror; a copy on
-gitlab.com or github.com names its host, its namespace there, the user and
-token variable the bot pushes with, and the workflow that runs a candidate.
+gitlab.com or github.com names its host, its namespace there, and the user
+and token variable the bot pushes with.
 See lib/promotion/api.sh for what the roles mean.
 DOC
 @promotion.shellops() {
@@ -37,7 +37,6 @@ DOC
 
 __shellops_promotion__GITLAB_COM="https://gitlab.com"
 __shellops_promotion__GITHUB_COM="https://github.com"
-__shellops_promotion__WORKFLOW="site"
 
 : <<'DOC'
 The three sites by the forges at each: the internal duo is the box's GitLab,
@@ -89,8 +88,7 @@ __shellops_promotion__gitlab_com() {
     '.owner'     "$2" \
     '.repo'      "$3" \
     '.user'      oauth2 \
-    '.token_env' GITLAB_PROMOTION_TOKEN \
-    '.workflow'  "$__shellops_promotion__WORKFLOW"
+    '.token_env' GITLAB_PROMOTION_TOKEN
 }
 
 : <<'DOC'
@@ -109,8 +107,7 @@ __shellops_promotion__github() {
     '.owner'     "$2" \
     '.repo'      "$3" \
     '.user'      x-access-token \
-    '.token_env' GITHUB_PROMOTION_TOKEN \
-    '.workflow'  "$__shellops_promotion__WORKFLOW"
+    '.token_env' GITHUB_PROMOTION_TOKEN
 }
 
 : <<'DOC'

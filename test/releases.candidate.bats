@@ -23,8 +23,8 @@ setup() {
   git_authorize_host() { :; }
   OUTCOMES="$(@obj)"
   __sites__forges__report() {
-    printf '%s %s %s %s %s %s %s %s\n' \
-      "$1" "$(@get "$2" '.forge')" "$(@get "$2" '.workflow')" "$3" \
+    printf '%s %s %s %s %s %s %s\n' \
+      "$1" "$(@get "$2" '.forge')" "$3" \
       "$(@get "$2" '.owner')" "$(@get "$2" '.repo')" "$(@get "$2" '.host')" "$(@get "$2" '.token_env')" >> "$REPORTS"
     __outcome="$(@get "$OUTCOMES" ".${1}_$(@get "$2" '.forge')" '')"
     [ -n "$__outcome" ] || return 1
@@ -91,8 +91,8 @@ load_short_ladder() {
   assert_output --partial "Every deployment site ran abc123 green; 1.2.0-beta.1 may be tagged."
   assert_equal "$(cat "$REACHES")" "forge-branch staging-gitlab candidate abc123
 forge-branch staging-github candidate abc123"
-  assert_equal "$(cat "$REPORTS")" "staging gitlab site abc123 creature-workshop/staging shellops https://gitlab.com GITLAB_PROMOTION_TOKEN
-staging github site abc123 creature-workshop shellops-staging https://github.com GITHUB_PROMOTION_TOKEN"
+  assert_equal "$(cat "$REPORTS")" "staging gitlab abc123 creature-workshop/staging shellops https://gitlab.com GITLAB_PROMOTION_TOKEN
+staging github abc123 creature-workshop shellops-staging https://github.com GITHUB_PROMOTION_TOKEN"
 }
 
 @test "release_candidate: every push lands before any run is waited for" {

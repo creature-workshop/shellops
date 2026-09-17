@@ -57,7 +57,7 @@ Subcommands:
             version's rung reaches on the promotion ladder manifest.json
             declares, then wait for each site's verdicts. A forges site
             pushes it to each forge's candidate branch and records each
-            forge's run on the commit here under <site>/<forge>/<workflow>.
+            forge's run on the commit here under <site>/<forge>.
             Red anywhere is a red exit, so no tag follows. A stable
             version, a rung no site runs a candidate for, or no version at
             all has nothing to prove and says so.
