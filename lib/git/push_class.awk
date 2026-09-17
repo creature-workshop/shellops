@@ -8,29 +8,6 @@
 # arguments and heredoc bodies from ever standing as commands, and
 # git_verb_index finds each segment's verb and `git -C` path.
 
-BEGIN {
-  split(branches, __b, /[ \t]+/)
-  for (__i in __b) {
-    if (__b[__i] != "") {
-      protected_set[__b[__i]] = 1
-    }
-  }
-  class = "none"
-  bare_cpath = ""
-}
-
-{
-  judge_record()
-}
-
-END {
-  if (class == "bare") {
-    printf "bare\t%s\n", bare_cpath
-  } else {
-    print class
-  }
-}
-
 function judge_record(__s) {
   for (__s = 1; __s <= nsegs; __s++) {
     judge_segment(__s)
@@ -101,4 +78,27 @@ function target_branch(word, __n, __part) {
   word = __part[__n]
   sub(/^refs\/heads\//, "", word)
   return word
+}
+
+BEGIN {
+  split(branches, __b, /[ \t]+/)
+  for (__i in __b) {
+    if (__b[__i] != "") {
+      protected_set[__b[__i]] = 1
+    }
+  }
+  class = "none"
+  bare_cpath = ""
+}
+
+{
+  judge_record()
+}
+
+END {
+  if (class == "bare") {
+    printf "bare\t%s\n", bare_cpath
+  } else {
+    print class
+  }
 }

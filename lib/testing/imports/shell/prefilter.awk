@@ -5,14 +5,6 @@
 # continuations.awk, so a joined command is judged whole, and before
 # shell_lex.awk, whose own rule closes an open body on the line that ends it.
 
-BEGIN {
-  loader_re = loader_pattern(loaders)
-}
-
-in_heredoc == "" && $0 !~ /<</ && $0 !~ loader_re {
-  next
-}
-
 # A regex matching a line that has one of the space-separated loaders as a
 # word: preceded by the line's start or a non-word character, and followed
 # by its end or one, with "/" counted as a word character so "./x" and "a.b"
@@ -39,4 +31,12 @@ function regex_literal(word, __out, __i, __c) {
     }
   }
   return __out
+}
+
+BEGIN {
+  loader_re = loader_pattern(loaders)
+}
+
+in_heredoc == "" && $0 !~ /<</ && $0 !~ loader_re {
+  next
 }

@@ -13,26 +13,6 @@
 # `path = "../x"` on a following line). A dependency with neither a path nor
 # `workspace = true` comes from a registry and is not recorded.
 
-FNR == 1 {
-  section = ""
-  table_dep = ""
-}
-
-/^[ \t]*\[/ {
-  section = header_name($0)
-  table_dep = dependency_of_table(section)
-  next
-}
-
-table_dep != "" {
-  record_table_line(section, table_dep, $0)
-  next
-}
-
-is_dependency_section(section) || is_root_section(section) {
-  record_inline_line(section, $0)
-}
-
 # The name between a header line's brackets, whitespace trimmed.
 function header_name(line, __name) {
   __name = line
@@ -124,4 +104,24 @@ function record_inline_line(section, line, __name, __path) {
   } else if (defers_to_workspace(line)) {
     printf "workspace\t%s\t%s\n", FILENAME, __name
   }
+}
+
+FNR == 1 {
+  section = ""
+  table_dep = ""
+}
+
+/^[ \t]*\[/ {
+  section = header_name($0)
+  table_dep = dependency_of_table(section)
+  next
+}
+
+table_dep != "" {
+  record_table_line(section, table_dep, $0)
+  next
+}
+
+is_dependency_section(section) || is_root_section(section) {
+  record_inline_line(section, $0)
 }

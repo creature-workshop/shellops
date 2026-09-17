@@ -30,6 +30,29 @@ function in_scope(line) {
   return (!have_filter || (line in added_set))
 }
 
+# The line a finding is reported at: the detector's anchor when it set one,
+# else the current line.
+function anchored_line() {
+  return (violation_line > 0 ? violation_line : FNR)
+}
+
+# The source text printed with a finding, matching anchored_line.
+function anchored_text() {
+  return (violation_line > 0 ? violation_text : $0)
+}
+
+# Prints the finding at LINE with TEXT unless an allow marker covers it or the
+# rejected line, or the added-line filter names neither.
+function report_finding(line, text) {
+  if (line <= allow_until || FNR <= allow_until) {
+    return
+  }
+  if (!in_scope(line) && !in_scope(FNR)) {
+    return
+  }
+  printf "%s:%d:%s\n", display_name(), line, text
+}
+
 BEGIN {
   have_filter = (added != "")
   if (have_filter) {
@@ -73,27 +96,4 @@ FNR == 1 {
     report_finding(anchored_line(), anchored_text())
     violation_line = 0
   }
-}
-
-# The line a finding is reported at: the detector's anchor when it set one,
-# else the current line.
-function anchored_line() {
-  return (violation_line > 0 ? violation_line : FNR)
-}
-
-# The source text printed with a finding, matching anchored_line.
-function anchored_text() {
-  return (violation_line > 0 ? violation_text : $0)
-}
-
-# Prints the finding at LINE with TEXT unless an allow marker covers it or the
-# rejected line, or the added-line filter names neither.
-function report_finding(line, text) {
-  if (line <= allow_until || FNR <= allow_until) {
-    return
-  }
-  if (!in_scope(line) && !in_scope(FNR)) {
-    return
-  }
-  printf "%s:%d:%s\n", display_name(), line, text
 }
