@@ -92,7 +92,7 @@ setup() {
 @test "forgejo_update_review: an empty title is left out, not cleared" {
   http_mock_enqueue '{"number":42}'
 
-  # forge_new_review_options pre-fills title with "", so a
+  # forge_new_create_review_options pre-fills title with "", so a
   # description-only update must not blank the real title.
   run forgejo_update_review '{"owner":"a","repo":"b","review_number":"42","title":"","body":"d","token":"x"}'
   assert_success
@@ -272,4 +272,16 @@ forgejo_run() {
   run forgejo_create_commit_status '{"owner":"a","repo":"b","state":"success","token":"t"}'
   assert_failure
   assert_output --partial "Missing sha"
+}
+
+@test "forgejo_current_user: asks the instance who the token is, and answers the login" {
+  http_mock_enqueue '{"id":4,"login":"blizz","full_name":"Blizz"}'
+
+  run --separate-stderr forgejo_current_user '{"owner":"a","repo":"b","token":"t"}'
+  assert_success
+  assert_output "blizz"
+
+  run http_mock_request_log
+  assert_output --partial "/api/v1/user"
+  refute_output --partial "repos"
 }

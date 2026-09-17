@@ -137,7 +137,7 @@ create_crash_pr() {
   __create_crash_pr__assignees="$(fuzz_crash_pr_assignees)"
   __create_crash_pr__labels="$(fuzz_crash_pr_labels "$FORGE_ADMIN_TOKEN")"
 
-  __create_crash_pr__options="$(@set "$(forge_new_review_options)" \
+  __create_crash_pr__options="$(@set "$(forge_new_create_review_options)" \
     '.title' "$__create_crash_pr__title" \
     '.head' "$2" \
     '.base' "$3" \

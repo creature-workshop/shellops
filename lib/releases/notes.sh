@@ -1,0 +1,61 @@
+#!/bin/sh
+
+import \
+  "$SHELLOPS_DIR/lib/markdown/api.sh" \
+  "$SHELLOPS_DIR/lib/releases/api.sh" \
+  "$SHELLOPS_DIR/lib/time/api.sh" \
+  "$SHELLOPS_DIR/lib/versions/api.sh"
+
+: <<'DOC'
+The release notes for a span of history: every code review a commit in the
+span names, read off the forge, grouped as releases.json says, rendered as
+markdown. A tag's forge release carries them (cli/publish-release), and so
+does the merge request that promotes a version (cli/promote), so a reviewer
+reads what ships before it does.
+DOC
+
+: <<'DOC'
+Prints the release notes for the commits after <from> up to <to>, dated
+today, or "No changes." when no commit lies between them. <token> reads the
+code reviews off the forge.
+
+  release_notes_between 0.65.0 origin/main "$token"
+    ->  Released on September 16th, 2026 ...
+        ## Impact
+        - ...
+
+Usage: release_notes_between <from> <to> <token>
+DOC
+release_notes_between() {
+  __release_notes_between__commits="$(list_commits "$1" "$2")"
+  if [ "$(@len "$__release_notes_between__commits")" -eq 0 ]; then
+    printf 'No changes.\n'
+    return 0
+  fi
+
+  __release_notes_between__reviews="$(fetch_review_metadata "$__release_notes_between__commits" "$3")"
+  __release_notes_between__grouped="$(group_prs "$__release_notes_between__reviews")"
+  __release_notes_between__doc="$(build_release_doc "$__release_notes_between__grouped" "$(release_notes_date)")"
+  markdown_render "$__release_notes_between__doc"
+}
+
+: <<'DOC'
+Prints the day and time the notes are dated, in the reader's words.
+
+  release_notes_date  ->  September 16th, 2026 11:02 PM MDT
+DOC
+release_notes_date() {
+  __release_notes_date__date="$(time_get_date)"
+
+  @let "$__release_notes_date__date" __release_notes_date__ year month day day_suffix hours_12 minutes ampm timezone
+  printf '%s %s%s, %s %s:%s %s %s\n' \
+    "$__release_notes_date__month" \
+    "$__release_notes_date__day" \
+    "$__release_notes_date__day_suffix" \
+    "$__release_notes_date__year" \
+    "$__release_notes_date__hours_12" \
+    "$__release_notes_date__minutes" \
+    "$__release_notes_date__ampm" \
+    "$__release_notes_date__timezone"
+  @unlet __release_notes_date__ year month day day_suffix hours_12 minutes ampm timezone
+}

@@ -35,6 +35,7 @@ __github_api__LABELS_ENDPOINT="/repos/:owner:/:repo:/labels"
 # GitHub addresses a label by its name, not an id.
 __github_api__LABEL_ENDPOINT="/repos/:owner:/:repo:/labels/:label_name:"
 __github_api__ORG_REPOS_ENDPOINT="/orgs/:org:/repos"
+__github_api__USER_ENDPOINT="/user"
 __github_api__CONTENTS_ENDPOINT="/repos/:owner:/:repo:/contents/:filepath:"
 __github_api__PAGE_LIMIT=100
 __github_api__NL="

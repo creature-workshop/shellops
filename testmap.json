@@ -184,6 +184,7 @@
               "test/request-review.bats",
               "test/pr-hygiene.bats",
               "test/plan-version.bats",
+              "test/promote.bats",
               "test/linear-sync-refs.bats",
               "test/linear.mentions.bats",
               "test/agents-sync-hat.bats",
@@ -467,7 +468,8 @@
               "test/releases.github.bats",
               "test/releases.tap.bats",
               "test/releases.reach.bats",
-              "test/releases.candidate.bats"
+              "test/releases.candidate.bats",
+              "test/releases.notes.bats"
             ]
           }
         },
@@ -809,6 +811,7 @@
           "test/plan-version.bats",
           "test/pr-hygiene.bats",
           "test/profile-cli.bats",
+          "test/promote.bats",
           "test/request-review.bats",
           "test/shellcheck-cli.bats",
           "test/stale-guard-cli.bats",

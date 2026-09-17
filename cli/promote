@@ -1,0 +1,518 @@
+#!/usr/bin/env bash
+# shellcheck disable=SC2119  # bare @arr is the structs empty constructor
+set -euo pipefail
+. "$SHELLOPS_DIR/.envrc"
+
+import \
+  "$SHELLOPS_DIR/lib/bump/api.sh" \
+  "$SHELLOPS_DIR/lib/forge/api.sh" \
+  "$SHELLOPS_DIR/lib/releases/notes.sh"
+
+USAGE="$(cat <<EOF
+Opens the merge request that moves this repository one rung up the release ladder.
+
+Usage: ops promote [--up | --release] [--assignee USER] [--reviewer USER] [-h,--help]
+
+Every rung is a tag, and a tag is minted by a merge into the default branch
+carrying the label that plans it, so a promotion is a merge request like any
+other. This cuts promote/<version> from the tip of the default branch, puts one
+empty commit on it to carry the label to the merge, opens the merge request
+and prints its URL.
+
+The version it plans is the one the default branch's tip records, run through
+the ladder ops plan-version walks, so the title says what the merge will ship. A plan
+that is not a climb is refused: --up from a clean version plans a dev series
+rather than a rung, and stable is earned from the rc alone.
+
+The diff is empty, so the merge request's body carries what there is to
+review: for --release, the release notes since the last stable, the read that
+earns stable (ADR 000025).
+
+Run again while the merge request is open, it prints that merge request and
+opens nothing, so a promotion costs one command however many times it is run.
+
+Modes:
+  --up             Move one rung up: dev to alpha, alpha to beta, beta to rc.
+                   The default.
+  --release        Release the rc as the clean version.
+
+Options:
+  --assignee USER  Assign the merge request to USER. Whoever runs this owns
+                   the merge request otherwise: the user the token is.
+  --reviewer USER  Ask USER to review it.
+  -h, --help       Show this help text.
+
+Environment:
+  FORGE_PR_TOKEN   Bot token for the merge request, then FORGE_ADMIN_TOKEN.
+  SHELLOPS_FORGE   The forge the repository is on ("gitlab" or "forgejo").
+EOF
+)"
+
+ARG_MODE="up"
+ARG_ASSIGNEE=""
+ARG_REVIEWER=""
+
+# The remote the release line is read from and pushed to.
+__promote__REMOTE="origin"
+
+# The release line every promotion lands on, the repository's default branch,
+# bound once main has asked the forge which branch that is.
+__promote__LINE=""
+
+# What each mode asks for: the label its merge carries, the word its title and
+# commit message open with, the check that refuses a plan which is not a
+# climb, and the body its merge request says.
+__promote__MODES="$(@obj \
+  '.up' "$(@obj \
+    '.label' meta/promote \
+    '.verb'  promote \
+    '.check' check_climb_up \
+    '.body'  climb_body
+  )" \
+  '.release' "$(@obj \
+    '.label' meta/release \
+    '.verb'  release \
+    '.check' check_climb_to_stable \
+    '.body'  release_body
+  )"
+)"
+
+# The forge token every call in this CLI authenticates with, bound once main
+# has established there is one.
+__promote__TOKEN=""
+
+# The manifest the release line's tip records, bound once main has read it:
+# the version every plan starts from and the stable the release notes start
+# after.
+__promote__MANIFEST=""
+
+main() {
+  parse_args "$@"
+
+  __promote__TOKEN="$(forge_require_token)" || exit 1
+  __promote__LINE="$(forge_default_branch)" || exit 1
+  __promote__MANIFEST="$(manifest_on_line)" || exit 1
+  __main__plan="$(plan_promotion)" || exit 1
+  @let "$__main__plan" __main__ latest planned
+
+  __main__branch="$(promotion_branch "$__main__planned")"
+  __main__open="$(open_promotion "$__main__branch")" || exit 1
+  if @defined "$__main__open"; then
+    log "A promotion to $__main__planned is already open; leaving it as it is."
+    printf '%s\n' "$__main__open"
+    return 0
+  fi
+
+  push_promotion_branch "$__main__branch" "$__main__planned" || exit 1
+  __main__url="$(open_review "$__main__branch" "$__main__latest" "$__main__planned")" || exit 1
+
+  log "Opened the merge request that ships $__main__planned."
+  printf '%s\n' "$__main__url"
+  @unlet __main__ latest planned
+}
+
+: <<'DOC'
+The climb this run makes, as {latest, planned}: the version the release line
+records and the one the merge will plan, said in the log and checked to be a
+climb. Reads the manifest main bound. Fails when it records no version, the
+plan cannot be made, or the plan is not a climb.
+
+Usage: plan_promotion   # -> {"latest": "0.66.0-dev.44", "planned": "0.66.0-alpha.1"}
+DOC
+plan_promotion() {
+  __plan_promotion__latest="$(version_on_line)" || return 1
+  __plan_promotion__planned="$(planned_version "$__plan_promotion__latest")" || return 1
+  log "Plan: $__plan_promotion__latest -> $__plan_promotion__planned, carrying $(mode_field label)."
+  check_promotion "$__plan_promotion__latest" || return 1
+
+  @obj '.latest' "$__plan_promotion__latest" '.planned' "$__plan_promotion__planned"
+}
+
+: <<'DOC'
+Refuses the promotion unless every precondition for it holds, saying which one
+did not. Today that is the climb alone: the mode's own check that the version
+the release line records has the rung this run asks for above it.
+
+Usage: check_promotion "0.66.0-dev.44"
+DOC
+check_promotion() {
+  __check_promotion__check="$(mode_field check)"
+  "$__check_promotion__check" "$1"
+}
+
+: <<'DOC'
+Refuses --up unless the version the release line records is a prerelease. Every prerelease
+has a rung above it; a clean version has only a dev series, which opens a new
+line rather than climbing one.
+
+Usage: check_climb_up "0.66.0-dev.44"
+DOC
+check_climb_up() {
+  __check_climb_up__channel="$(channel_of "$1")" || return 1
+
+  if @defined "$__check_climb_up__channel"; then
+    return 0
+  fi
+
+  error "$1 is a clean version, so a merge from it plans a dev series rather than a rung. Open the series with meta/experimental, then promote from it."
+  return 1
+}
+
+: <<'DOC'
+Refuses --release unless the version the release line records sits on rc. A stable release
+is earned from the rc it was proven as, so every other rung climbs to rc first.
+
+Usage: check_climb_to_stable "0.66.0-rc.1"
+DOC
+check_climb_to_stable() {
+  __check_climb_to_stable__channel="$(channel_of "$1")" || return 1
+
+  if [ "$__check_climb_to_stable__channel" = "rc" ]; then
+    return 0
+  fi
+
+  error "$1 does not sit on rc, and stable is earned from the rc alone. Promote up to rc first."
+  return 1
+}
+
+: <<'DOC'
+The manifest the release line's tip records, as the remote has it. The fetch
+comes first, so a stale local copy of the line cannot plan a version that has
+already shipped.
+
+Usage: manifest_on_line   # -> {"latest": "0.66.0-dev.44", "stable": "0.65.0", ...}
+DOC
+manifest_on_line() {
+  git fetch --quiet "$__promote__REMOTE" || return 1
+
+  git show "$(line_ref):manifest.json"
+}
+
+: <<'DOC'
+The version the release line's tip records, the one every promotion is
+planned from. Every manifest carries it: the schema requires it.
+
+Usage: version_on_line   # -> 0.66.0-dev.44
+DOC
+version_on_line() {
+  @get "$__promote__MANIFEST" '.latest'
+}
+
+: <<'DOC'
+The stable version the release line's tip records, which the release notes of
+a stable promotion start after. Every manifest carries it: the schema requires
+it.
+
+Usage: stable_on_line   # -> 0.65.0
+DOC
+stable_on_line() {
+  @get "$__promote__MANIFEST" '.stable'
+}
+
+: <<'DOC'
+The version the merge will plan: the same answer ops plan-version gives for a
+merge carrying this mode's label, on the channel manifest.json declares.
+
+Usage: planned_version "0.66.0-dev.44"   # --up  -> 0.66.0-alpha.1
+DOC
+planned_version() {
+  __planned_version__label="$(mode_field label)"
+  __planned_version__channel="$(default_channel)" || return 1
+
+  compute_next_version "$1" "$(@arr "$__planned_version__label")" "$__planned_version__channel"
+}
+
+: <<'DOC'
+The prerelease channel a version sits on, and nothing at all for a clean one.
+
+  channel_of 0.66.0-dev.44  ->  dev
+  channel_of 0.65.0         ->  (nothing)
+DOC
+channel_of() {
+  __channel_of__version="$(parse_version "$1")" || return 1
+
+  @get "$__channel_of__version" '.pre_type' ''
+}
+
+: <<'DOC'
+The branch a promotion to version $1 is opened from. The version is in the
+name because the merge guard reads the promotion's version off the branch.
+
+  promotion_branch 0.66.0-alpha.1  ->  promote/0.66.0-alpha.1
+DOC
+promotion_branch() {
+  printf 'promote/%s\n' "$1"
+}
+
+: <<'DOC'
+The line a promotion to version $1 is written on, which is both the commit's
+message and the merge request's title.
+
+  promotion_line 0.66.0-alpha.1  ->  promote: 0.66.0-alpha.1
+DOC
+promotion_line() {
+  printf '%s: %s\n' "$(mode_field verb)" "$1"
+}
+
+: <<'DOC'
+The URL of the merge request already open from branch $1, and nothing when the
+branch has none. A branch with no open merge request is the ordinary case: it
+is the one this command opens one for.
+
+Usage: open_promotion "promote/0.66.0-alpha.1"
+DOC
+open_promotion() {
+  __open_promotion__options="$(@set "$(review_options)" '.branch' "$1")"
+  __open_promotion__review="$(forge_review_for_branch "$__open_promotion__options" 2>/dev/null)" || return 0
+
+  __open_promotion__iid="$(@get "$__open_promotion__review" '.iid' '')"
+  @defined "$__open_promotion__iid" || return 0
+
+  review_url "$__open_promotion__iid"
+}
+
+: <<'DOC'
+The page a reader opens merge request $1 at.
+
+Usage: review_url 214
+DOC
+review_url() {
+  __review_url__options="$(@set "$(review_options)" '.review_number' "$1")"
+  __review_url__review="$(forge_get_review "$__review_url__options")" || return 1
+
+  @get "$__review_url__review" '.html_url' '.url' ''
+}
+
+: <<'DOC'
+Cuts branch $1 from the tip of the release line and pushes it carrying one empty commit,
+whose message says the promotion to version $2. The commit is written straight
+into the object database, so the checkout this runs in keeps the branch, index
+and working tree it had.
+
+Usage: push_promotion_branch "promote/0.66.0-alpha.1" "0.66.0-alpha.1"
+DOC
+push_promotion_branch() {
+  __push_promotion_branch__ref="$(line_ref)"
+  __push_promotion_branch__tip="$(git rev-parse "$__push_promotion_branch__ref")" || return 1
+  __push_promotion_branch__tree="$(git rev-parse "$__push_promotion_branch__ref^{tree}")" || return 1
+  __push_promotion_branch__message="$(promotion_line "$2")"
+
+  __push_promotion_branch__commit="$(git commit-tree \
+    "$__push_promotion_branch__tree" \
+    -p "$__push_promotion_branch__tip" \
+    -m "$__push_promotion_branch__message"
+  )" || return 1
+
+  log "Pushing $1 at $__push_promotion_branch__commit."
+  git push --quiet "$__promote__REMOTE" "$__push_promotion_branch__commit:refs/heads/$1"
+}
+
+: <<'DOC'
+Opens the merge request from branch $1 that takes the repository from version
+$2 to version $3, asks for review where --reviewer named a reviewer, and
+prints the merge request's URL.
+
+Usage: open_review "promote/0.66.0-alpha.1" "0.66.0-dev.44" "0.66.0-alpha.1"
+DOC
+open_review() {
+  __open_review__options="$(create_options "$1" "$2" "$3")" || return 1
+  __open_review__review="$(forge_create_review "$__open_review__options")" || return 1
+  __open_review__iid="$(@get "$__open_review__review" '.iid' '.number' '')"
+
+  request_review "$__open_review__iid" || return 1
+
+  @get "$__open_review__review" '.webUrl' '.html_url' '.url' ''
+}
+
+: <<'DOC'
+The merge request this run opens, as the forge takes it: what it is called,
+where it comes from and lands, what it says, and the one label the release
+plumbing reads the promotion off. $2 is the version it climbs from, $3 the
+one it plans.
+
+Usage: create_options "promote/0.66.0-alpha.1" "0.66.0-dev.44" "0.66.0-alpha.1"
+DOC
+create_options() {
+  __create_options__title="$(promotion_line "$3")"
+  __create_options__body="$(review_body "$2" "$3")" || return 1
+  __create_options__labels="$(@arr "$(mode_field label)")"
+  __create_options__assignees="$(assignees)"
+  __create_options__shape="$(forge_new_create_review_options)"
+
+  @set "$__create_options__shape" \
+    '.title'     "$__create_options__title" \
+    '.head'      "$1" \
+    '.base'      "$__promote__LINE" \
+    '.body'      "$__create_options__body" \
+    '.labels'    "$__create_options__labels" \
+    '.assignees' "$__create_options__assignees" \
+    '.token'     "$__promote__TOKEN"
+}
+
+: <<'DOC'
+What the merge request says for itself, in the mode's own words: the climb
+from version $1 to version $2, and for a release what ships.
+
+Usage: review_body "0.66.0-dev.44" "0.66.0-alpha.1"
+DOC
+review_body() {
+  __review_body__body="$(mode_field body)"
+  "$__review_body__body" "$1" "$2"
+}
+
+: <<'DOC'
+The body of a merge request climbing one rung, from version $1 to version $2.
+The diff is empty, so it says what the merge does instead.
+
+Usage: climb_body "0.66.0-dev.44" "0.66.0-alpha.1"
+DOC
+climb_body() {
+  cat <<BODY
+Moves this repository one rung up the release ladder, from \`$1\` to \`$2\`.
+The commit is empty: the \`$(mode_field label)\` label it carries to the merge
+is the whole of the change. The merge's pipeline proves the commit at every
+site the new rung reaches before the tag is minted, and the release is rebuilt
+from that tag.
+BODY
+}
+
+: <<'DOC'
+The body of a merge request releasing the rc $1 as the stable version $2:
+what the approval means, then the release notes since the last stable, so the
+launch readiness read (ADR 000025) happens on the merge request. Fails when
+no tag records the last stable, since the notes have nowhere to start.
+
+Usage: release_body "0.66.0-rc.1" "0.66.0"
+DOC
+release_body() {
+  __release_body__stable="$(stable_on_line)" || return 1
+  __release_body__from="$(tag_for_version "$__release_body__stable")"
+
+  if ! @defined "$__release_body__from"; then
+    error "no tag records the last stable, $__release_body__stable, so the release notes have nowhere to start."
+    return 1
+  fi
+
+  cat <<BODY
+Releases \`$2\` from \`$1\`, the rc it was proven as. The commit is empty: the
+\`$(mode_field label)\` label it carries to the merge is the whole of the change.
+Approving this merge request is the launch readiness review: what ships is
+below, read against what was promised.
+
+## What ships since $__release_body__stable
+
+$(release_notes_between "$__release_body__from" "$(line_ref)" "$__promote__TOKEN")
+BODY
+}
+
+: <<'DOC'
+Whom the merge request is assigned to, as a struct array of usernames: the one
+--assignee named, else whoever runs this, the user the forge says the token
+is. Nobody when the forge cannot say, with a warning, since the merge request
+is worth opening either way.
+
+Usage: assignees   # -> ["blizz"]
+DOC
+assignees() {
+  if @defined "$ARG_ASSIGNEE"; then
+    @arr "$ARG_ASSIGNEE"
+    return
+  fi
+
+  if ! __assignees__user="$(forge_current_user "$(review_options)")"; then
+    warn "The forge could not say who the token is, so the merge request is assigned to nobody."
+    @arr
+    return
+  fi
+
+  @arr "$__assignees__user"
+}
+
+: <<'DOC'
+Asks the reviewer --reviewer named to look at merge request $1, and asks
+nobody when the flag was left off.
+
+Usage: request_review 214
+DOC
+request_review() {
+  @defined "$ARG_REVIEWER" || return 0
+
+  __request_review__options="$(@set "$(review_options)" \
+    '.review_number' "$1" \
+    '.reviewer'      "$ARG_REVIEWER"
+  )"
+
+  forge_request_review "$__request_review__options" > /dev/null
+}
+
+: <<'DOC'
+The options every lookup and hand-back in this CLI shares: the token the forge
+is asked with.
+
+Usage: review_options
+DOC
+review_options() {
+  @set "$(forge_new_review_options)" '.token' "$__promote__TOKEN"
+}
+
+: <<'DOC'
+What this run's mode asks for, read by field name.
+
+  mode_field label  # --up  ->  meta/promote
+DOC
+mode_field() {
+  @get "$__promote__MODES" ".$ARG_MODE.$1"
+}
+
+: <<'DOC'
+The ref the release line is read at: the default branch as the remote has it.
+
+Usage: line_ref   # -> origin/main
+DOC
+line_ref() {
+  printf '%s/%s\n' "$__promote__REMOTE" "$__promote__LINE"
+}
+
+parse_args() {
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      -h|--help) log "$USAGE" && exit 0 ;;
+      --up) ARG_MODE="up" ;;
+      --release) ARG_MODE="release" ;;
+      --assignee)
+        ARG_ASSIGNEE="${2:-}"
+        require_value "$1" "$ARG_ASSIGNEE"
+        shift
+        ;;
+      --reviewer)
+        ARG_REVIEWER="${2:-}"
+        require_value "$1" "$ARG_REVIEWER"
+        shift
+        ;;
+      -*)
+        log "Unknown option: $1"
+        log "$USAGE"
+        exit 1
+        ;;
+    esac
+    shift
+  done
+}
+
+: <<'DOC'
+Exits with the usage when flag $1 was given without the value $2 it takes.
+
+Usage: require_value --assignee "$ARG_ASSIGNEE"
+DOC
+require_value() {
+  @defined "$2" && return 0
+
+  log "Missing value for $1"
+  log "$USAGE"
+  exit 1
+}
+
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  *promote) main "$@" ;;
+esac

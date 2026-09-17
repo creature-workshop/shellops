@@ -50,7 +50,7 @@ shell/action rust test
 | Group | Commands |
 |---|---|
 | Tooling | `install` |
-| Versioning & release | `git-bump`, `plan-version`, `sync-manifest`, `publish-release`, `git-commit`, `git-config` |
+| Versioning & release | `git-bump`, `plan-version`, `promote` (opens the merge request that moves the version one rung up the release ladder), `sync-manifest`, `publish-release`, `git-commit`, `git-config` |
 | Review hygiene | `pr-hygiene`, `apply-labels`, `request-review` |
 | Runner hygiene | `stale-guard` (watches the pipeline a job belongs to and cancels it once nothing will merge its commit) |
 | Test selection | `test` (context-aware run, `all`/`area`/`files`/`plan`/`scorecard`) |
