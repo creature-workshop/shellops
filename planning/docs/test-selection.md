@@ -261,9 +261,14 @@ green. The invariants close that hole and its neighbors.
    it is `allow_failure` by design), `ops test` runs the full suite, never
    a no-op.
 3. **The testing module never trusts its own selection.** Changes under
-   `lib/testing/`, `lib/labels/`, the manifest `testing` block, or
-   `.gitlab-ci/` run the full suite (a meta-area whose answer is
-   "everything").
+   `lib/testing/`, `lib/labels/`, or `.gitlab-ci/` run the full suite (a
+   meta-area whose answer is "everything"). An edit to the testing config
+   itself is read against the config at the review's base: one that only
+   adds areas, tests, or suites cannot change what an existing area selects,
+   so it selects as the review's labels ask with the added areas joined in;
+   one that remaps anything (a source path, a `full_suite` or inert flag, a
+   suite, or a removal) runs the full suite, as does one whose base cannot
+   be read.
 4. **Overrides and the escape hatch.** `TESTING_FULL_SUITE=1` (equivalently
    `ops test all`) forces the full suite at the environment level; a
    `testing/full-suite` label forces it for one review; humans may add

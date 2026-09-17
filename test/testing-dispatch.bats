@@ -626,7 +626,7 @@ JSON
 
   run testing_run_impacted '["alpha"]' '["lib/alpha/one.sh","manifest.json"]'
   assert_success
-  assert_output --partial "testing config (manifest.json) changed"
+  assert_output --partial "testing config (manifest.json) remapped"
   assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
   assert_equal "$(cat "$BBB_LOG")" "RUN_ALL"
 }
@@ -659,6 +659,130 @@ JSON
   run testing_run_impacted '["alpha"]'
   assert_success
   assert_equal "$(cat "$AAA_LOG")" "test/one.bats"
+}
+
+# A review that edits the testing config: the config as it stands at the
+# review's base, handed to the dispatcher in the options, and the head config
+# written to the project so load_areas_config reads it.
+BASE_CONFIG='{ "dispatch": false,
+  "areas": {
+    "alpha": { "source": "lib/alpha", "full_suite": false },
+    "testmap": { "source": "manifest.json", "tests": {} } },
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } }'
+
+base_config_options() {
+  @obj '.base_config' "$BASE_CONFIG"
+}
+
+write_head_config() {
+  printf '{ "testing": %s }\n' "$(printf '%s\n' "$BASE_CONFIG" | jq -c "$1")" > "$TEST_PROJ/manifest.json"
+}
+
+@test "run_impacted: a config edit that only adds an area selects, with the added area's tests joined in" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "lib/beta/two.sh"
+  make_file "test/one.bats"
+  make_file "test/two.bats"
+  write_head_config '.areas.beta = { source: "lib/beta", full_suite: false }'
+
+  run testing_run_impacted '["testmap"]' '["lib/beta/two.sh","manifest.json"]' '["lib/beta/two.sh"]' "$(base_config_options)"
+  assert_success
+  assert_output --partial "changed additively, adding area(s) beta"
+  assert_equal "$(cat "$AAA_LOG")" "test/two.bats"
+  assert_equal "$(record_field '.selection | {reason, config_edit}')" '{"reason":"impacted_areas","config_edit":"additive"}'
+}
+
+@test "run_impacted: an added area still gains the tests of the existing areas that load it" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  printf '. lib/beta/two.sh\n' > "$TEST_PROJ/lib/alpha/one.sh"
+  make_file "lib/beta/two.sh"
+  make_file "test/one.bats"
+  make_file "test/two.bats"
+  write_head_config '.areas.beta = { source: "lib/beta", full_suite: false }'
+
+  # Only the new module and the config are in the diff; alpha loads beta, so
+  # beta's selection carries alpha's tests through the import graph.
+  run testing_run_impacted '["testmap"]' '["lib/beta/two.sh","manifest.json"]' '["lib/beta/two.sh"]' "$(base_config_options)"
+  assert_success
+  assert_equal "$(cat "$AAA_LOG")" "test/one.bats test/two.bats"
+}
+
+@test "run_impacted: an impacted area gains the tests of the areas that load it, labelled or not" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  printf '. lib/beta/two.sh\n' > "$TEST_PROJ/lib/alpha/one.sh"
+  make_file "lib/beta/two.sh"
+  make_file "test/one.bats"
+  make_file "test/two.bats"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha", "full_suite": false }, "beta": { "source": "lib/beta", "full_suite": false } },
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
+JSON
+
+  run testing_run_impacted '["beta"]' '["lib/beta/two.sh"]'
+  assert_success
+  assert_equal "$(cat "$AAA_LOG")" "test/one.bats test/two.bats"
+  assert_equal "$(record_field '.selection | {reason, areas}')" '{"reason":"impacted_areas","areas":["beta"]}'
+}
+
+@test "run_impacted: an untested importer does not widen the run; only the impacted area's own gap does" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  printf '. lib/beta/two.sh\n' > "$TEST_PROJ/lib/alpha/one.sh"
+  make_file "lib/beta/two.sh"
+  make_file "test/two.bats"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha", "full_suite": false }, "beta": { "source": "lib/beta", "full_suite": false } },
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
+JSON
+
+  run testing_run_impacted '["beta"]' '["lib/beta/two.sh"]'
+  assert_success
+  assert_equal "$(cat "$AAA_LOG")" "test/two.bats"
+}
+
+@test "run_impacted: a config edit that remaps an area runs every suite in full and names the edit" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  write_head_config '.areas.alpha.source = "lib/alpha2"'
+
+  run testing_run_impacted '["alpha"]' '["manifest.json"]' '[]' "$(base_config_options)"
+  assert_success
+  assert_output --partial "remapped: area alpha remapped"
+  assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
+  assert_equal "$(record_field '.selection | {reason, config_edit}')" '{"reason":"config_changed","config_edit":null}'
+}
+
+@test "run_impacted: a config edit with no base to compare against runs every suite in full" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  write_head_config '.areas.beta = { source: "lib/beta", full_suite: false }'
+
+  run testing_run_impacted '["alpha"]' '["manifest.json"]'
+  assert_success
+  assert_output --partial "the config at the review's base is unknown"
+  assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
+  assert_equal "$(record_field '.selection.reason')" '"config_changed"'
+}
+
+@test "run_impacted: an additive config edit still widens on the invariants that follow it" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  write_head_config '.areas.alpha.tests = { unit: ["test/one.bats"] }'
+
+  # A test added to an existing area is additive and joins no area in, so with
+  # no area/* labels the run still widens: zero labels never means zero tests.
+  run testing_run_impacted '[]' '["manifest.json"]' '[]' "$(base_config_options)"
+  assert_success
+  assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
+  assert_equal "$(record_field '.selection | {reason, config_edit}')" '{"reason":"no_labels","config_edit":"additive"}'
 }
 
 # jq over the record the run under test wrote.

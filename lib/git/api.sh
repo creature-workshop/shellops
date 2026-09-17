@@ -153,6 +153,17 @@ git_show_first_line() {
 }
 
 :<<'DOC'
+Print the whole of <path> as it stands at <ref>. A path or ref git cannot
+resolve prints nothing rather than failing: the file did not exist there, or
+the ref was never fetched, and either way the caller has no content to read.
+
+Usage: git_show_file <ref> <path>
+DOC
+git_show_file() {
+  git -C "$(__git_api__repo)" show "${1}:${2}" 2>/dev/null || true
+}
+
+:<<'DOC'
 Print <path> as the index spells it: relative to the repository root.
 
 A pathspec on the command line may be absolute, but an index or tree lookup

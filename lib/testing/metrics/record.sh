@@ -113,12 +113,12 @@ __testing_metrics__context_value() {
 :<<'DOC'
 The selection block: the decision, the run's totals summed from its suites,
 and, when the decision names them, the full_suite areas that widened the run
-with the files that reached each.
+with the files that reached each, and the config edit the run classified.
 
   $1 decision   $2 suite rows
 DOC
 __testing_metrics__selection_block() {
-  @let "$1" __testing_metrics__selection_block__ mode reason areas widened_by
+  @let "$1" __testing_metrics__selection_block__ mode reason areas widened_by config_edit
 
   __testing_metrics__selection_block__block="$(@obj \
     '.mode' "$__testing_metrics__selection_block__mode" \
@@ -136,7 +136,15 @@ __testing_metrics__selection_block() {
     )"
     __testing_metrics__selection_block__status=$?
   fi
-  @unlet __testing_metrics__selection_block__ mode reason areas widened_by
+  if @defined "$__testing_metrics__selection_block__config_edit"; then
+    __testing_metrics__selection_block__block="$(@set \
+      "$__testing_metrics__selection_block__block" \
+      '.config_edit' \
+      "$__testing_metrics__selection_block__config_edit"
+    )"
+    __testing_metrics__selection_block__status=$?
+  fi
+  @unlet __testing_metrics__selection_block__ mode reason areas widened_by config_edit
   printf '%s\n' "$__testing_metrics__selection_block__block"
   return "$__testing_metrics__selection_block__status"
 }

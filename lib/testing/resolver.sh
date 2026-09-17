@@ -292,15 +292,49 @@ the files that added; an area that runs the full suite gains none.
   $1 attached areas (each area's own tests filled in)
 DOC
 __testing_resolver__attach_importers() {
-  __testing_resolver__attach_importers__edges="$(testing_import_edges \
-    "$(__testing_resolver__tracked_files)"
-  )" || return 1
-  __testing_resolver__fits_argv "the import edges" \
-    "$__testing_resolver__attach_importers__edges" || return 1
+  __testing_resolver__attach_importers__edges="$(__testing_resolver__import_edges)" || return 1
 
   @jq "$(__testing_resolver__filter attach_importers)" "$1" \
     -L "$__testing_resolver__JQLIB" \
     --argjson edges "$__testing_resolver__attach_importers__edges"
+}
+
+:<<'DOC'
+The import graph over the tracked files, as {from, to} edges, checked to fit
+a jq argument.
+
+Usage: __testing_resolver__import_edges
+DOC
+__testing_resolver__import_edges() {
+  __testing_resolver__import_edges__edges="$(testing_import_edges \
+    "$(__testing_resolver__tracked_files)"
+  )" || return 1
+  __testing_resolver__fits_argv "the import edges" \
+    "$__testing_resolver__import_edges__edges" || return 1
+  printf '%s\n' "$__testing_resolver__import_edges__edges"
+}
+
+:<<'DOC'
+Returns the named areas together with every area that loads one of them,
+however many hops away over the import graph of the tracked files, sorted.
+Attaching tests over this set rather than the named areas alone is what lets
+a named area gain its importers' tests: an importer the map does not hold is
+an importer the attachment cannot see.
+
+  testing_with_importers "$areas" '["lib.beta"]'  ->  ["lib.alpha","lib.beta"]
+
+  areas  the flat area map (from compute_areas), every area
+  names  [<dotted-name>, ...]
+
+Usage: testing_with_importers "$areas" "$names"
+DOC
+testing_with_importers() {
+  __testing_resolver__with_importers__edges="$(__testing_resolver__import_edges)" || return 1
+
+  @jq "$(__testing_resolver__filter importers_of)" "$1" \
+    -L "$__testing_resolver__JQLIB" \
+    --argjson edges "$__testing_resolver__with_importers__edges" \
+    --argjson names "$2"
 }
 
 :<<'DOC'

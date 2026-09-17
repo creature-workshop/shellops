@@ -1,0 +1,59 @@
+#!/bin/sh
+
+import \
+  "$SHELLOPS_DIR/lib/areas/api.sh" \
+  "$SHELLOPS_DIR/lib/git/api.sh"
+
+:<<'DOC'
+The testing config as it stood at an earlier commit, read from git rather than
+the working tree, so a caller can compare the mapping a review started from
+with the one it arrives at.
+DOC
+
+:<<'DOC'
+Prints the testing config at <ref>: the same file the working tree resolves the
+config from (areas_config_path), read at that commit. Prints null when the
+working tree resolves no config, when the file is absent or unreadable at the
+ref, when it does not parse, or when the config lived elsewhere at that commit
+(an inline manifest block that has since moved to a testmap, or the reverse).
+
+  areas_config_at_ref abc123  ->  {"areas": {...}, "suites": {...}}
+
+args:
+  $1  The commit to read at
+
+Usage: areas_config_at_ref "$ref"
+DOC
+areas_config_at_ref() {
+  __areas_config_at_ref__path="$(areas_config_path)"
+  if ! @defined "$__areas_config_at_ref__path"; then
+    @null
+    return 0
+  fi
+
+  __areas_config_at_ref__content="$(git_show_file "$1" "$__areas_config_at_ref__path")"
+  if ! @defined "$__areas_config_at_ref__content" \
+    || ! @is_valid "$__areas_config_at_ref__content"; then
+    @null
+    return 0
+  fi
+
+  case "$__areas_config_at_ref__path" in
+    manifest.json) __areas_at_ref__inline "$__areas_config_at_ref__content" ;;
+    *) @compact "$__areas_config_at_ref__content" ;;
+  esac
+}
+
+:<<'DOC'
+The inline .testing object of a manifest read at a ref, or null when the
+manifest there carried no inline block.
+
+args:
+  $1  The manifest JSON at the ref
+DOC
+__areas_at_ref__inline() {
+  case "$(__areas_api__testing_kind "$1")" in
+    object) __areas_api__inline_config "$1" ;;
+    *) @null ;;
+  esac
+}

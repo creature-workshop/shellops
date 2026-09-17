@@ -154,6 +154,25 @@ rollup_no_records() {
   assert_output '{"top_reason":{"reason":"no_labels","runs":2},"failed_runs":1}'
 }
 
+# Marks a staged record's selection as reached through an additive config edit.
+mark_additive() {
+  __mark_additive__file="$TESTING_METRICS_DIR/20260816T120000Z-$1.json"
+  __mark_additive__record="$(cat "$__mark_additive__file")"
+  @set "$__mark_additive__record" '.selection.config_edit' "$(@wrap additive)" > "$__mark_additive__file"
+}
+
+@test "rollup: counts the runs that selected through an additive config edit" {
+  stage_record a selected impacted_areas 3 10 40
+  mark_additive a
+  stage_record b full_suite config_changed 10 10 90
+  stage_record c full_suite no_labels 10 10 90
+  mark_additive c
+
+  run rollup_field '{additive_config_runs, reasons}'
+  assert_success
+  assert_output '{"additive_config_runs":2,"reasons":{"config_changed":1,"impacted_areas":1,"no_labels":1}}'
+}
+
 @test "rollup: flaky tests are summed across every run's rows" {
   stage_record narrow selected impacted_areas 4 40 30
   stage_record wide full_suite no_labels 40 40 100

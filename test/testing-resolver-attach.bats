@@ -268,3 +268,29 @@ make_loader() {
   assert_equal "$(jq -c '.core.tests' <<< "$output")" '{}'
   assert_equal "$(jq -c '.core.importer_tests' <<< "$output")" 0
 }
+
+@test "with_importers: the named areas plus every area that loads one of them, however many hops away" {
+  setup_proj
+  make_loader "lib/parser/parse.sh" "lib/lexer/lex.sh"
+  make_loader "lib/lexer/lex.sh" "lib/chars/chars.sh"
+  make_file "lib/chars/chars.sh"
+  make_file "lib/other/other.sh"
+
+  local areas='{"parser":{"paths":["lib/parser"]},"lexer":{"paths":["lib/lexer"]},"chars":{"paths":["lib/chars"]},"other":{"paths":["lib/other"]}}'
+
+  run testing_with_importers "$areas" '["chars"]'
+  assert_success
+  assert_output '["chars","lexer","parser"]'
+}
+
+@test "with_importers: an area nothing loads is returned alone" {
+  setup_proj
+  make_file "lib/chars/chars.sh"
+  make_file "lib/other/other.sh"
+
+  local areas='{"chars":{"paths":["lib/chars"]},"other":{"paths":["lib/other"]}}'
+
+  run testing_with_importers "$areas" '["other"]'
+  assert_success
+  assert_output '["other"]'
+}
