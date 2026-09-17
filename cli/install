@@ -35,6 +35,10 @@ Flags:
                            this channel is installed, given the tool and its
                            requirements; without one a tool is installed when
                            a command of its name is on PATH
+  --activate FN            (optional) Function run for a tool found installed,
+                           given the tool and its requirements, in place of the
+                           installer; for a channel whose installed tools still
+                           need their environment recorded in the checkout
   --dependency TOOL        (optional) Tool this channel requires
   --dependency-default JSON (optional) Default registration for that tool
 DOC
@@ -43,6 +47,7 @@ register_channel() {
   __register_channel__install_fn=""
   __register_channel__uninstall_fn=""
   __register_channel__probe_fn=""
+  __register_channel__activate_fn=""
   __register_channel__dependency=""
   __register_channel__dependency_default=""
 
@@ -52,6 +57,7 @@ register_channel() {
       --installer)          __register_channel__install_fn="$2"; shift ;;
       --uninstaller)        __register_channel__uninstall_fn="$2"; shift ;;
       --probe)              __register_channel__probe_fn="$2"; shift ;;
+      --activate)           __register_channel__activate_fn="$2"; shift ;;
       --dependency)         __register_channel__dependency="$2"; shift ;;
       --dependency-default) __register_channel__dependency_default="$2"; shift ;;
       *) error "register_channel: unknown flag '$1'"; return 1 ;;
@@ -81,7 +87,8 @@ register_channel() {
     )"
   done
 
-  [ -z "$__register_channel__probe_fn" ] || __register_channel__record_probe
+  [ -z "$__register_channel__probe_fn" ] || __register_channel__record probe_fn "$__register_channel__probe_fn"
+  [ -z "$__register_channel__activate_fn" ] || __register_channel__record activate_fn "$__register_channel__activate_fn"
 
   [ -z "$__register_channel__dependency" ] && return 0
 
@@ -101,12 +108,16 @@ register_channel() {
 }
 
 : <<'DOC'
-Records the channel's installed probe under every name it registers.
+Records one optional channel function under every name the channel registers.
+
+args:
+  $1  The channel field (probe_fn, activate_fn)
+  $2  The function name
 DOC
-__register_channel__record_probe() {
-  for __register_channel__record_probe__name in $__register_channel__names; do
+__register_channel__record() {
+  for __register_channel__record__name in $__register_channel__names; do
     resolver="$(@set "$resolver" \
-      ".channels.\"$__register_channel__record_probe__name\".probe_fn" "$__register_channel__probe_fn"
+      ".channels.\"$__register_channel__record__name\".$1" "$2"
     )"
   done
 }
@@ -319,7 +330,9 @@ __tools_api__dispatch_tool() {
 : <<'DOC'
 Prints true when installing the tool is a no-op to skip: it is installed
 already, and neither --force nor a tool@variant override asks for the
-installer to run regardless.
+installer to run regardless. A skipped tool of a channel registered with
+--activate is handed to that function first, so a checkout that never ran
+the installer still records the tool's environment.
 DOC
 __tools_api__skip_installed() {
   if @is_true "$__tools_api__FLAG_FORCE"; then
@@ -337,8 +350,26 @@ __tools_api__skip_installed() {
   __tools_api__skip_installed__installed="$(__tools_api__tool_installed "$1")"
   if @is_true "$__tools_api__skip_installed__installed"; then
     log "  $1: already installed, skipping"
+    __tools_api__activate_installed "$1" || return 1
   fi
   printf '%s\n' "$__tools_api__skip_installed__installed"
+}
+
+: <<'DOC'
+Runs the channel's --activate function for the installed tool, handing it the
+tool and its entry. A channel that registered none runs nothing.
+DOC
+__tools_api__activate_installed() {
+  __tools_api__activate_installed__row=$(toolchain_row "$resolver" "$1")
+  @let "$__tools_api__activate_installed__row" __tools_api__activate_installed__ tool entry activate_fn
+
+  if @defined "$__tools_api__activate_installed__activate_fn"; then
+    "$__tools_api__activate_installed__activate_fn" \
+      "$__tools_api__activate_installed__tool" \
+      "$__tools_api__activate_installed__entry"
+  fi
+
+  @unlet __tools_api__activate_installed__ tool entry activate_fn
 }
 
 : <<'DOC'

@@ -14,6 +14,7 @@
     postinstall:     $entry.postinstall,
     origin_dir:      $entry.origin_dir,
     probe_fn:        $channel.probe_fn,
+    activate_fn:     $channel.activate_fn,
     install_fn:      $channel.install_fn,
     uninstall_fn:    $channel.uninstall_fn
   }
