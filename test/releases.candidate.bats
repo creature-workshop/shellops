@@ -65,12 +65,24 @@ load_short_ladder() {
   assert_equal "$(cat "$REPORTS")" ""
 }
 
+@test "release_candidate: an alpha is proven by the mirror's own run at internal, with nothing staged" {
+  all_green internal_forgejo
+
+  run release_candidate abc123 1.2.0-alpha.1
+  assert_success
+  assert_output --partial "Nothing to stage at internal"
+  assert_output --partial "Every deployment site ran abc123 green"
+  assert_equal "$(cat "$REACHES")" ""
+  assert_equal "$(cat "$REPORTS")" "internal forgejo site abc123 null null null null"
+}
+
 @test "release_candidate: a version whose rung reaches no site has nothing to prove" {
+  LADDER=default
+
   run release_candidate abc123 1.2.0-alpha.1
   assert_success
   assert_output --partial "Nothing to prove: the alpha rung reaches no deployment site that proves a candidate."
-  assert_equal "$(cat "$REACHES")" ""
-  assert_equal "$(cat "$REACHES")" ""
+  assert_equal "$(cat "$REPORTS")" ""
 }
 
 @test "release_candidate: on the default ladder no rung runs the candidate anywhere" {
@@ -83,7 +95,7 @@ load_short_ladder() {
 }
 
 @test "release_candidate: a beta candidate is pushed to both staging forges, then each run waited for and recorded for its site" {
-  all_green staging_gitlab staging_github
+  all_green internal_forgejo staging_gitlab staging_github
 
   run release_candidate abc123 1.2.0-beta.1
   assert_success
@@ -91,12 +103,13 @@ load_short_ladder() {
   assert_output --partial "Every deployment site ran abc123 green; 1.2.0-beta.1 may be tagged."
   assert_equal "$(cat "$REACHES")" "forge-branch staging-gitlab candidate abc123
 forge-branch staging-github candidate abc123"
-  assert_equal "$(cat "$REPORTS")" "staging gitlab abc123 creature-workshop/staging shellops https://gitlab.com GITLAB_PROMOTION_TOKEN
+  assert_equal "$(cat "$REPORTS")" "internal forgejo abc123 null null null null
+staging gitlab abc123 creature-workshop/staging shellops https://gitlab.com GITLAB_PROMOTION_TOKEN
 staging github abc123 creature-workshop shellops-staging https://github.com GITHUB_PROMOTION_TOKEN"
 }
 
 @test "release_candidate: every push lands before any run is waited for" {
-  all_green staging_gitlab staging_github
+  all_green internal_forgejo staging_gitlab staging_github
   __sites__forges__report() { cat "$REACHES" >> "$REPORTS"; printf '{"state":"success","url":""}\n'; }
 
   run release_candidate abc123 1.2.0-beta.1
@@ -106,29 +119,30 @@ forge-branch staging-github candidate abc123"
 }
 
 @test "release_candidate: an rc candidate adds the public duo" {
-  all_green staging_gitlab staging_github public_gitlab public_github
+  all_green internal_forgejo staging_gitlab staging_github public_gitlab public_github
 
   run release_candidate abc123 1.2.0-rc.1
   assert_success
-  assert_equal "$(cut -d' ' -f1,2 "$REPORTS")" "staging gitlab
+  assert_equal "$(cut -d' ' -f1,2 "$REPORTS")" "internal forgejo
+staging gitlab
 staging github
 public gitlab
 public github"
 }
 
 @test "release_candidate: a red run anywhere is refused, naming each red forge, after every run was waited for" {
-  all_green staging_gitlab staging_github public_gitlab public_github
+  all_green internal_forgejo staging_gitlab staging_github public_gitlab public_github
   OUTCOMES="$(@set "$OUTCOMES" '.staging_github' '{"state":"failure","url":"https://run/9"}')"
   OUTCOMES="$(@set "$OUTCOMES" '.public_gitlab' '{"state":"none","url":""}')"
 
   run release_candidate abc123 1.2.0-rc.1
   assert_failure
   assert_output --partial "abc123 is not proven as the candidate for 1.2.0-rc.1; red: staging/github failure https://run/9; public/gitlab none ."
-  assert_equal "$(wc -l < "$REPORTS")" "4"
+  assert_equal "$(wc -l < "$REPORTS")" "5"
 }
 
 @test "release_candidate: a run that could not be waited for is unanswered, and so not green" {
-  all_green staging_gitlab
+  all_green internal_forgejo staging_gitlab
 
   run release_candidate abc123 1.2.0-beta.1
   assert_failure
@@ -136,7 +150,7 @@ public github"
 }
 
 @test "release_candidate: a refused push stops the pushes after it, and nothing is waited for" {
-  all_green staging_gitlab staging_github
+  all_green internal_forgejo staging_gitlab staging_github
   targets_reach() { printf '%s\n' "$(@get "$1" '.remote')" >> "$REACHES"; return 1; }
 
   run release_candidate abc123 1.2.0-beta.1

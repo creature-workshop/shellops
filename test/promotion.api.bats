@@ -93,6 +93,7 @@ branches_at() {
 }
 
 @test "promotion_rung_sites: the sites a rung points at, in the ladder's order, and none for a rung pointing nowhere" {
+  assert_equal "$(promotion_rung_sites shellops alpha)" '["internal"]'
   assert_equal "$(promotion_rung_sites shellops beta)" '["internal","staging"]'
   assert_equal "$(promotion_rung_sites shellops stable)" '["internal","staging","public"]'
   assert_equal "$(promotion_rung_sites default dev)" '[]'

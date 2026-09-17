@@ -31,7 +31,7 @@ The site is {"kind": "forges", "forges": [...]}, one entry per forge:
              the forge names another.
   mirrored   true for a forge that receives its refs from another forge at
              the site. Nothing is pushed to it; it shows what that forge
-             shows.
+             shows, and proves a candidate by its own run of what arrives.
 DOC
 
 __sites__forges__CANDIDATE="candidate"
@@ -96,10 +96,10 @@ __sites__forges__push() {
 
 : <<'DOC'
 Prints the verdicts of the site <site>, named <name>, on <sha>: one per
-forge with a host, as {name, state, url}, each forge's run waited for and
-recorded on the commit at the forge this clone came from. A forge whose run
-could not be waited for answers unanswered. Empty when no forge there has
-a host.
+forge that runs a candidate, as {name, state, url}, each forge's run waited
+for and recorded on the commit at the forge this clone came from. A forge
+whose run could not be waited for answers unanswered. Empty when no forge
+there runs one.
 
   __sites__forges__prove staging "$site" abc123
     ->  [{"name": "gitlab", "state": "success", "url": "https://gitlab.com/.../pipelines/1"}, ...]
@@ -107,7 +107,7 @@ a host.
 Usage: __sites__forges__prove <name> <site> <sha>
 DOC
 __sites__forges__prove() {
-  @reduce __sites__forges__collect_verdict "$(__sites__forges__hosted "$2")" "$(@arr)" "$3" "$1"
+  @reduce __sites__forges__collect_verdict "$(__sites__forges__proving "$2")" "$(@arr)" "$3" "$1"
 }
 
 : <<'DOC'
@@ -255,6 +255,18 @@ Usage: __sites__forges__hosted <site>
 DOC
 __sites__forges__hosted() {
   @filter "$(__sites__forges__forges "$1")" '(.host // "") != ""'
+}
+
+: <<'DOC'
+Prints the forges of <site> whose own run proves a candidate: one with a
+host runs what was pushed to it, and a mirrored one runs what its source
+mirrors to it. The forge this clone came from is left out: its run of the
+commit is the pipeline this is.
+
+Usage: __sites__forges__proving <site>
+DOC
+__sites__forges__proving() {
+  @filter "$(__sites__forges__forges "$1")" '(.host // "") != "" or (.mirrored // false) == true'
 }
 
 : <<'DOC'
