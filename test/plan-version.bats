@@ -32,16 +32,19 @@ teardown() {
   unset CI_DEFAULT_BRANCH
 }
 
-# The manifest as the planner reads it: latest at $1, default-channel $2, dev
-# when omitted as it is when the manifest is silent.
+# The manifest as the planner reads it: latest at $1, default-channel $2,
+# auto-promote-until $3, the first two defaulting to dev and the last to
+# stable, as a silent manifest does.
 stub_manifest() {
   STUB_LATEST="$1"
   STUB_CHANNEL="${2:-dev}"
+  STUB_UNTIL="${3:-stable}"
   manifest_present() { @true; }
   manifest_get() {
     case "$1" in
       latest) echo "$STUB_LATEST" ;;
       default_channel) echo "$STUB_CHANNEL" ;;
+      auto_promote_until) echo "$STUB_UNTIL" ;;
     esac
   }
 }
@@ -78,6 +81,32 @@ stub_one_feature_review() {
   run --separate-stderr main
   assert_success
   assert_output "0.1.0"
+}
+
+@test "main: the log names the last rung the pipeline mints by itself" {
+  stub_manifest "0.0.8" dev rc
+  stub_one_feature_review
+
+  run main
+  assert_success
+  assert_output --partial "auto-promote-until: rc"
+}
+
+@test "main: a silent manifest logs auto-promote-until at stable, every rung the pipeline's" {
+  stub_one_feature_review
+
+  run main
+  assert_success
+  assert_output --partial "auto-promote-until: stable"
+}
+
+@test "main: a manifest declaring a rung the ladder does not climb is a hard error" {
+  stub_manifest "0.0.8" dev nightly
+  stub_one_feature_review
+
+  run main
+  assert_failure 1
+  assert_output --partial "auto-promote-until must be false, dev, alpha, beta, rc or stable, not 'nightly'"
 }
 
 @test "main: a manifest declaring a channel it may not is a hard error" {

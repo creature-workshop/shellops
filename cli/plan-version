@@ -30,6 +30,11 @@ picks the track: dev, the default, plans the next dev prerelease, so a clean
 version comes only from a merge carrying meta/release; stable plans the clean
 version, a release per merge.
 
+manifest.json's auto-promote-until names the last rung the release pipeline
+mints by itself (ADR 000033). The planned version is the same either way, so
+the planner only reads the key and logs it beside the channel, and refuses a
+value no repository may declare.
+
 Prints nothing and exits 0 when no labels are in play, so there is nothing to
 bump. Exits 1 on contradictory channel labels, a hard, release-blocking error.
 
@@ -66,9 +71,10 @@ main() {
   fi
 
   __main__channel="$(default_channel)" || exit 1
+  __main__until="$(auto_promote_until)" || exit 1
   __main__next_version="$(compute_next_version "$__main__base_version" "$__main__labels" "$__main__channel")" || exit 1
 
-  log "Planned version: $__main__base_version -> $__main__next_version (labels: $(@join "$__main__labels" ","); default channel: $__main__channel)"
+  log "Planned version: $__main__base_version -> $__main__next_version (labels: $(@join "$__main__labels" ","); default channel: $__main__channel; auto-promote-until: $__main__until)"
   echo "$__main__next_version"
 }
 

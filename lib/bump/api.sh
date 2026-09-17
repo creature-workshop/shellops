@@ -9,6 +9,7 @@ import \
   "$SHELLOPS_DIR/lib/bump/options.sh" \
   "$SHELLOPS_DIR/lib/bump/tags.sh" \
   "$SHELLOPS_DIR/lib/bump/dev_channel.sh" \
+  "$SHELLOPS_DIR/lib/bump/auto_promote.sh" \
   "$SHELLOPS_DIR/lib/bump/release.sh" \
   "$SHELLOPS_DIR/lib/bump/prerelease.sh" \
   "$SHELLOPS_DIR/lib/bump/next_version.sh" \
@@ -18,8 +19,8 @@ import \
 API for planning the next semver version from PR labels, git tags, and the
 project manifest. A caller imports this file and reaches plan_bump,
 compute_next_version, aggregate_code_review_labels, validate_meta_labels,
-default_channel, use_project_manifest and check_release_safety without naming
-the module any one of them lives in; the modules beside this file reach each
+default_channel, auto_promote_until, rung_is_automatic, use_project_manifest and
+check_release_safety without naming the module any one of them lives in; the modules beside this file reach each
 other the same way, so none of them imports another.
 
 POSIX sh-clean (no local/[[ ]]/(( ))/arrays/namerefs): parsed versions flow

@@ -20,6 +20,20 @@
       "default": "dev",
       "description": "The channel a merge into the default branch plans when its labels name none. dev plans the next dev prerelease at the level the labels infer, so a clean version comes only from a promotion carrying meta/release; stable plans the clean version at that level, a release per merge. Absent means dev."
     },
+    "auto-promote-until": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": ["false", "dev", "alpha", "beta", "rc", "stable"]
+        },
+        {
+          "type": "boolean",
+          "const": false
+        }
+      ],
+      "default": "stable",
+      "description": "The last rung the release pipeline mints by itself (ADR 000033): every rung up to it is proven and tagged with no hand on it, and the hop past it is a merge request a person approves. Absent means stable, so every rung is the pipeline's; rc keeps stable a person's; false opens a merge request for every hop."
+    },
     "promotion": {
       "type": "string",
       "default": "default",
