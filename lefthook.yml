@@ -1,11 +1,11 @@
 pre-commit:
   parallel: true
   commands:
-    # Commit compiles (ADR 000010): the lowered plugins under .ops/compiled are staged
+    # Commit compiles (ADR 000010): the lowered plugins under .ops/__compiled__ are staged
     # with the source that changed, so the tracked output never lags it.
     compile:
       glob: "*.type.op.sh"
-      run: SHELLOPS_DIR="$PWD" PROJ="$PWD" cli/compile {staged_files} && git add .ops/compiled
+      run: SHELLOPS_DIR="$PWD" PROJ="$PWD" cli/compile {staged_files} && git add .ops/__compiled__
     shellcheck:
       run: .scripts/shellcheck {staged_files}
     lint:

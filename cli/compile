@@ -7,11 +7,11 @@ import \
   "$SHELLOPS_DIR/lib/kinds/lower.sh"
 
 USAGE="$(cat <<EOF
-Lowers the type plugins to the plain functions the shell loads, under .ops/compiled/.
+Lowers the type plugins to the plain functions the shell loads, under .ops/__compiled__/.
 
 A type plugin, <name>.type.op.sh, declares @type.<name>() with its roles as
 inner @<role>() functions. This writes each one's lowered form, the plain
-functions <name>_<role>(), to .ops/compiled/<its path with .op.sh as .sh>,
+functions <name>_<role>(), to .ops/__compiled__/<its path with .op.sh as .sh>,
 which is tracked, so a checkout imports what was compiled and compiles
 nothing at load. The engine takes this verb over when it compiles every contract
 (OPS-621); until then the type kind is the one it lowers.
@@ -125,10 +125,10 @@ EOF
 
 : <<'DOC'
 Prints the path the lowered form of the plugin <file> is written to:
-.ops/compiled/<file>, with .op.sh as .sh.
+.ops/__compiled__/<file>, with .op.sh as .sh.
 DOC
 lowered_path() {
-  printf '.ops/compiled/%s.sh\n' "${1%.op.sh}"
+  printf '.ops/__compiled__/%s.sh\n' "${1%.op.sh}"
 }
 
 : <<'DOC'

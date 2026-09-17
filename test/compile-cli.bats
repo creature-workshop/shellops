@@ -49,8 +49,8 @@ FIX
 
   run compile
   assert_success
-  assert_output --partial "compiled lib/types/seconds.type.op.sh -> .ops/compiled/lib/types/seconds.type.sh"
-  assert [ -f "$PROJ_DIR/.ops/compiled/lib/types/seconds.type.sh" ]
+  assert_output --partial "compiled lib/types/seconds.type.op.sh -> .ops/__compiled__/lib/types/seconds.type.sh"
+  assert [ -f "$PROJ_DIR/.ops/__compiled__/lib/types/seconds.type.sh" ]
 
   PROJ="$PROJ_DIR" @load_types "$PROJ_DIR/lib/types"
   assert_equal "$(@seconds 30)" '30'
@@ -69,12 +69,12 @@ FIX
   printf '\n# a change\n' >> "$__src"
   run compile --check
   assert_failure
-  assert_output --partial "stale: .ops/compiled/lib/types/seconds.type.sh"
+  assert_output --partial "stale: .ops/__compiled__/lib/types/seconds.type.sh"
 
-  rm "$PROJ_DIR/.ops/compiled/lib/types/seconds.type.sh"
+  rm "$PROJ_DIR/.ops/__compiled__/lib/types/seconds.type.sh"
   run compile --check
   assert_failure
-  assert_output --partial "not compiled: .ops/compiled/lib/types/seconds.type.sh"
+  assert_output --partial "not compiled: .ops/__compiled__/lib/types/seconds.type.sh"
 }
 
 @test "compile: a named file is lowered whether tracked or not, and a file of another kind is refused" {
@@ -83,7 +83,7 @@ FIX
 
   run compile lib/types/seconds.type.op.sh
   assert_success
-  assert [ -f "$PROJ_DIR/.ops/compiled/lib/types/seconds.type.sh" ]
+  assert [ -f "$PROJ_DIR/.ops/__compiled__/lib/types/seconds.type.sh" ]
 
   run compile lib/bats.runner.op.sh
   assert_failure
@@ -104,7 +104,7 @@ FIX
   run compile
   assert_failure
   assert_output --partial "kind type, plugin half: does not define @from"
-  assert [ ! -e "$PROJ_DIR/.ops/compiled/lib/types/half.type.sh" ]
+  assert [ ! -e "$PROJ_DIR/.ops/__compiled__/lib/types/half.type.sh" ]
 }
 
 @test "compile: only the library's plugins are compiled with no files named; a tracked fixture under test is left to its suite" {
@@ -113,8 +113,8 @@ FIX
 
   run compile
   assert_success
-  assert [ -f "$PROJ_DIR/.ops/compiled/lib/types/seconds.type.sh" ]
-  assert [ ! -e "$PROJ_DIR/.ops/compiled/test/fixtures/types/minutes.type.sh" ]
+  assert [ -f "$PROJ_DIR/.ops/__compiled__/lib/types/seconds.type.sh" ]
+  assert [ ! -e "$PROJ_DIR/.ops/__compiled__/test/fixtures/types/minutes.type.sh" ]
 }
 
 @test "compile --check: the tree's own lowered types are current" {
@@ -125,7 +125,7 @@ FIX
 
 @test "the tree's lowered types are POSIX: each parses under sh and every function name is a plain identifier" {
   command -v dash >/dev/null 2>&1 || skip "dash is not installed"
-  for __f in "$SHELLOPS_DIR"/.ops/compiled/lib/structs/types/*.type.sh; do
+  for __f in "$SHELLOPS_DIR"/.ops/__compiled__/lib/structs/types/*.type.sh; do
     run dash -n "$__f"
     assert_success
     run grep -E '^@[A-Za-z_]+\(\)' "$__f"
