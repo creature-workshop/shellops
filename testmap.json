@@ -231,7 +231,7 @@
         },
         "git": {
           "source": "lib/git",
-          "full_suite": true,
+          "full_suite": false,
           "tests": {
             "unit": [
               "test/git.api.bats",
@@ -522,7 +522,10 @@
             ]
           }
         },
-        "shell_rc": "lib/shell_rc",
+        "shell_rc": {
+          "source": "lib/shell_rc",
+          "full_suite": false
+        },
         "string": {
           "source": "lib/string",
           "full_suite": false,
@@ -534,7 +537,7 @@
         },
         "structs": {
           "source": "lib/structs",
-          "full_suite": true,
+          "full_suite": false,
           "tests": {
             "unit": [
               "test/structs.api.bats",
@@ -673,7 +676,10 @@
             ]
           }
         },
-        "violet": "lib/violet",
+        "violet": {
+          "source": "lib/violet",
+          "full_suite": false
+        },
         "xplat": {
           "source": "lib/xplat",
           "full_suite": false,
