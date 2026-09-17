@@ -38,18 +38,6 @@ assert_full_suite_path() {
   assert_full_suite_path "lib/labels/apply.sh" "lib.labels"
 }
 
-# cli/test computes changed and added paths with git_diff_name_only /
-# git_diff_added_name_only and the resolver walks git_tracked_files, so a
-# lib/git regression can silently mis-select. Selection cannot police itself.
-@test "full_suite: a change under lib/git runs the full suite" {
-  assert_full_suite_path "lib/git/api.sh" "lib.git"
-}
-
-# The structs @-API is the data plane of every module; a behavior change that
-# slips its own suites breaks consumers path-scoped selection would not pick.
-@test "full_suite: a change under lib/structs runs the full suite" {
-  assert_full_suite_path "lib/structs/api.sh" "lib.structs"
-}
 
 # The root lib modules (import machinery, shared function files) load into
 # every entrypoint.
@@ -77,6 +65,27 @@ assert_path_scoped() {
 
 @test "full_suite: a non-infra lib area stays path-scoped" {
   assert_path_scoped "lib/http/api.sh" "lib.http"
+}
+
+# The modules nearly everything loads stay path-scoped too: the resolver
+# attaches every importer's tests over the import graph, so a change here
+# selects its dependents' suites by that closure rather than by the tag. The
+# selector itself runs on git and structs; while the full suite still runs
+# beside the selection, the escape check is what polices that.
+@test "full_suite: lib/git stays path-scoped, its dependents reached through the import graph" {
+  assert_path_scoped "lib/git/api.sh" "lib.git"
+}
+
+@test "full_suite: lib/structs stays path-scoped, its dependents reached through the import graph" {
+  assert_path_scoped "lib/structs/api.sh" "lib.structs"
+}
+
+@test "full_suite: lib/violet stays path-scoped" {
+  assert_path_scoped "lib/violet/api.sh" "lib.violet"
+}
+
+@test "full_suite: lib/shell_rc stays path-scoped" {
+  assert_path_scoped "lib/shell_rc/api.sh" "lib.shell_rc"
 }
 
 # lib/fingerprint's consumers call it once at import to declare inputs, and two

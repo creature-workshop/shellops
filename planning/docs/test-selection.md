@@ -289,23 +289,28 @@ in phase 0/1 before phase 2.
 
 ## Load-bearing areas
 
-Some areas are depended on by everything (`lib` — the structs/log/import
-root modules are imported by every entrypoint). Path-based selection alone
-would under-test changes to them.
+Some areas are depended on by nearly everything (`lib/structs`, `lib/git`,
+the root `lib` modules every entrypoint imports). Path-based selection alone
+would under-test changes to them, so the resolver follows the import graph:
+an area's tests are its own plus every transitive importer's, and a
+selection attaches over the impacted areas together with their importers.
+A change to `lib/structs` runs the suites of everything that loads it,
+which in shellops is most of the tree, without a tag saying so.
 
-The mechanism is a manual blast-radius tag: a per-area `full_suite: true`
-field in the manifest `testing` block. Touching a tagged area runs the full
-suite. It is easy to configure, safe by definition, and works identically
-for every consumer regardless of language. In shellops, `lib` gets the tag.
+The manual blast-radius tag, a per-area `full_suite: true` field in the
+manifest `testing` block, is for what the closure cannot reach: the
+selection machinery itself (invariant 3), the CI definitions, and code
+loaded by a route the import scanner does not read. Touching a tagged area
+runs the full suite. In shellops the tag sits on `lib/testing`,
+`lib/labels`, `testing-infra` and the `lib` root, whose import plumbing
+every suite loads before any selection runs.
 
-Finer-grained dependency closure is an explicit **non-goal for v1**. It
-cannot be done generically — it requires hooking each ecosystem's dependency
-model (cargo: reverse deps via `cargo metadata`; bash: a static scan of
-`import "$SHELLOPS_DIR/..."` lines, which resolves every edge except the two
-`import_glob` calls in `cli/install` and the forge-backend conditional in
-`lib/forge/api.sh`, which need conservative both-edges handling). When those
-scanners exist they feed `ops test suggest` as *suggestions* for which areas
-deserve the tag, not as selection inputs.
+The dependency closure is read per ecosystem by an import provider
+(`lib/testing/imports`): the shell provider scans `import` and `.` lines,
+the cargo provider reads path and workspace dependencies out of each
+manifest. An edge a provider cannot resolve statically (a glob import, a
+conditional backend) is an edge the closure does not see, which is what the
+tag is for.
 
 ## Coverage: per-area gates
 
