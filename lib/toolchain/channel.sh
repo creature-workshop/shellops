@@ -29,9 +29,10 @@ struct where it takes arguments:
   @dependency_default             The lock entry that registers the
                                   dependency when no lock names it.
 
-The plugins shellops ships sit under plugins/channels and load when this
-module is imported; a project's own load from its channels directory when
-ops install asks. A lock names a channel by its plugin name or by an alias
+A plugin sits beside the module it installs through, lib/node/
+npm.channel.op.sh for npm, and importing this module loads every one under
+lib/; a project's own load from its channels directory when ops install
+asks. A lock names a channel by its plugin name or by an alias
 the plugin declares, and every function here takes either.
 DOC
 
@@ -279,4 +280,4 @@ __toolchain__channel__table_row() {
   @set "$1" ".\"$__toolchain__channel__table_row__name\"" "$__toolchain__channel__table_row__row"
 }
 
-toolchain__channel__load_all "$SHELLOPS_DIR/plugins/channels"
+toolchain__channel__load_all "$SHELLOPS_DIR/lib"

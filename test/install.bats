@@ -893,7 +893,7 @@ stub_npm() {
   stub_go
 
   register_channel() { :; }
-  source "$SHELLOPS_DIR/plugins/channels/go-install.channel.op.sh"
+  source "$SHELLOPS_DIR/lib/toolchain/go-install.channel.op.sh"
   __go_install__install sometool "$(@obj '.version' 1.0.0 '.pkg' example.com/sometool)"
 
   grep -qF "$BATS_TEST_TMPDIR/gopath/bin" "$PROJ/.ops/cache/env.sh"
@@ -907,7 +907,7 @@ stub_npm() {
   stub_go
 
   register_channel() { :; }
-  source "$SHELLOPS_DIR/plugins/channels/go-install.channel.op.sh"
+  source "$SHELLOPS_DIR/lib/toolchain/go-install.channel.op.sh"
   __go_install__install sometool "$(@obj '.version' 1.0.0 '.pkg' example.com/sometool)"
 
   grep -qF "$BATS_TEST_TMPDIR/tools/go/bin" "$PROJ/.ops/cache/env.sh"

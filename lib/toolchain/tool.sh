@@ -21,8 +21,8 @@ version under .version (ADR 000007):
 
 A plugin sits beside the module that installs its tool, lib/cursor_agent/
 cursor-agent.tool.op.sh for the Cursor CLI, and importing this module loads
-every one under lib/. The script channel (plugins/channels/
-script.channel.sh) provisions a tool through its plugin when one is
+every one under lib/. The script channel (lib/toolchain/
+script.channel.op.sh) provisions a tool through its plugin when one is
 registered under the tool's name, and through the installer script pair
 under plugins/tools otherwise.
 DOC

@@ -77,7 +77,6 @@ cli/                # Subcommands (standalone executables)
 actions/            # CI actions, resolved recursively by `action`
 lib/                # Sourceable libraries, one module per lib/<name>/api.sh
 plugins/
-  channels/         # @channel.<name> plugins: how a tool is installed
   tools/            # Built-in .installer.sh/.uninstaller.sh for the script channel
 builtins/           # Global @type declarations for the .op.sh interpreter
 interpreter/        # Bash .op.sh interpreter + registry emitter

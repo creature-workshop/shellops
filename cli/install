@@ -507,8 +507,8 @@ Lockfile (ops.lock):
 
 Channels:
   A channel is a <name>.channel.op.sh plugin defining @channel.<name>, taken
-  from shellops' plugins/channels and then from the project's channels
-  directory (lib/toolchain/channel.sh). The "script" channel provisions a tool through its
+  from shellops' lib and then from the project's channels directory
+  (lib/toolchain/channel.sh). The "script" channel provisions a tool through its
   <tool>.tool.op.sh plugin under lib when shellops ships one, and otherwise runs
   its .installer.sh and .uninstaller.sh pair from plugins/tools, project scripts
   first.
@@ -524,13 +524,13 @@ EOF
 : <<'DOC'
 Loads the project's channel plugins beside shellops' own, which loaded with
 the channel kind, and records on the resolver what every channel obliges
-its tools to.
+its tools to. A project that is shellops itself has no channels directory
+of its own.
 DOC
 __tools_api__load_channels() {
-  __tools_api__load_channels__shellops_channels="$SHELLOPS_DIR/plugins/channels"
   __tools_api__load_channels__consumer_channels="$(dirname "$__tools_api__scripts_dir")/channels"
 
-  if [ "$__tools_api__load_channels__consumer_channels" != "$__tools_api__load_channels__shellops_channels" ]; then
+  if [ "$SHELLOPS_DIR" != "$PROJ" ]; then
     toolchain__channel__load_all "$__tools_api__load_channels__consumer_channels" || return 1
   fi
 

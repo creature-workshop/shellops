@@ -82,7 +82,8 @@
             "unit": [
               "test/cargo.api.bats",
               "test/cargo-fixtures.bats",
-              "test/cargo.ecosystem.bats"
+              "test/cargo.ecosystem.bats",
+              "test/toolchain.channel.bats"
             ]
           }
         },
@@ -428,7 +429,8 @@
             "unit": [
               "test/node.api.bats",
               "test/node.packages.bats",
-              "test/install.bats"
+              "test/install.bats",
+              "test/toolchain.channel.bats"
             ]
           }
         },
@@ -568,7 +570,8 @@
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/system_packages.api.bats"
+              "test/system_packages.api.bats",
+              "test/toolchain.channel.bats"
             ]
           }
         },
@@ -898,15 +901,6 @@
     "builtins": {
       "source": "builtins",
       "full_suite": true
-    },
-    "channels": {
-      "source": "plugins/channels",
-      "tests": {
-        "unit": [
-          "test/install.bats",
-          "test/toolchain.channel.bats"
-        ]
-      }
     },
     "tools": {
       "source": "plugins/tools",
