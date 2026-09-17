@@ -512,6 +512,7 @@
               "test/releases.tap.bats",
               "test/releases.reach.bats",
               "test/releases.candidate.bats",
+              "test/releases.hop.bats",
               "test/releases.notes.bats"
             ]
           }
@@ -890,6 +891,7 @@
           "test/release-move-branches.bats",
           "test/release-candidate.bats",
           "test/release-promote.bats",
+          "test/release-hop.bats",
           "test/triage.bats",
           "test/linear-sync-refs.bats",
           "test/agents-sync-hat.bats",

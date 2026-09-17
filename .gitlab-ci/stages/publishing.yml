@@ -3,6 +3,7 @@
 include:
   - local: /.gitlab-ci/jobs/govern--candidate.yml
   - local: /.gitlab-ci/jobs/govern--create-release.yml
+  - local: /.gitlab-ci/jobs/govern--hop.yml
   - local: /.gitlab-ci/jobs/govern--publish-release.yml
   - local: /.gitlab-ci/jobs/govern--promote.yml
   - local: /.gitlab-ci/jobs/linear--close-issues.yml

@@ -374,7 +374,7 @@ failure.
 DOC
 resync_onto_default_branch() {
   git tag -d "$1" >/dev/null 2>&1 || true
-  git fetch --quiet --tags origin "$CI_DEFAULT_BRANCH" || return 1
+  git fetch --quiet --tags origin "$(release_line)" || return 1
   git reset --hard --quiet FETCH_HEAD || return 1
   plan_version fresh
 }
@@ -492,6 +492,19 @@ tag_tip() {
 }
 
 : <<'DOC'
+Prints the branch a release lands on: the one the pipeline names, and the
+branch origin points its HEAD at when no pipeline does, so a release cut by
+hand lands where one cut in CI does.
+
+  release_line  ->  main
+
+Usage: release_line
+DOC
+release_line() {
+  printf '%s\n' "${CI_DEFAULT_BRANCH:-$(git_default_branch)}"
+}
+
+: <<'DOC'
 Pushes the release: the commit to the default branch first, then the tag $1
 on its own. Non-zero when either push is rejected. A rejected branch push
 pushes no tag, so no orphan tag is left behind; a commit that landed without
@@ -513,7 +526,7 @@ push_release_commit() {
   __push_release_commit__options="$(forge_no_run_push_options)"
   __push_release_commit__flags="$(@map __release__push_option_flag "$__push_release_commit__options")"
 
-  @apply git push origin "HEAD:${CI_DEFAULT_BRANCH}" "$__push_release_commit__flags"
+  @apply git push origin "HEAD:$(release_line)" "$__push_release_commit__flags"
 }
 
 : <<'DOC'
