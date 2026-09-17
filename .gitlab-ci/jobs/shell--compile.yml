@@ -1,7 +1,7 @@
 # Drift gate for the compiled tree (ADR 000010, ADR 000013).
 #
 # Runs `cli/compile --check`, which compiles every tracked library module again
-# and fails when a file under .ops/compiled is missing, stale, or left behind by
+# and fails when a file under .ops/__compiled__ is missing, stale, or left behind by
 # a source that is gone: the pre-commit hook compiles on commit, and this
 # catches a commit made without it. Unmarked shims warn while the library moves
 # across (ADR 000016); the flip to fail is one word here. It needs awk for the

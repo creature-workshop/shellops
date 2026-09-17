@@ -68,19 +68,19 @@ setup() {
   [ "$after" = "$before" ]
 }
 
-@test "import: a library module is sourced through its compiled copy under the owner's .ops/compiled, and a missing copy fails naming ops compile" {
+@test "import: a library module is sourced through its compiled copy under the owner's .ops/__compiled__, and a missing copy fails naming ops compile" {
   __proj="$BATS_TEST_TMPDIR/proj"
-  mkdir -p "$__proj/lib" "$__proj/.ops/compiled/lib"
+  mkdir -p "$__proj/lib" "$__proj/.ops/__compiled__/lib"
   printf 'hello() { printf "hello %%s\\n" "$1"; }\n' > "$__proj/lib/greet.sh"
-  printf '. "$PROJ/lib/greet.sh"\n' > "$__proj/.ops/compiled/lib/greet.sh"
+  printf '. "$PROJ/lib/greet.sh"\n' > "$__proj/.ops/__compiled__/lib/greet.sh"
 
   PROJ="$__proj" import "$__proj/lib/greet.sh"
   assert_equal "$(hello you)" 'hello you'
 
-  rm "$__proj/.ops/compiled/lib/greet.sh"
+  rm "$__proj/.ops/__compiled__/lib/greet.sh"
   run env PROJ="$__proj" bash -c ". '$SHELLOPS_DIR/lib/import.api.sh'; import '$__proj/lib/greet.sh'"
   assert_failure
-  assert_output --partial "has no compiled copy at $__proj/.ops/compiled/lib/greet.sh; run ops compile"
+  assert_output --partial "has no compiled copy at $__proj/.ops/__compiled__/lib/greet.sh; run ops compile"
 }
 
 @test "import: a plugin and a path outside a library are sourced as given" {
@@ -98,10 +98,10 @@ setup() {
 
 @test "import_compiled_path: places a library path under its owner's compiled tree, SHELLOPS_DIR before PROJ, and nothing else" {
   import_compiled_path "$SHELLOPS_DIR/lib/git/api.sh"
-  assert_equal "$__import_compiled_path__path" "$SHELLOPS_DIR/.ops/compiled/lib/git/api.sh"
+  assert_equal "$__import_compiled_path__path" "$SHELLOPS_DIR/.ops/__compiled__/lib/git/api.sh"
 
   PROJ="$BATS_TEST_TMPDIR" import_compiled_path "$BATS_TEST_TMPDIR/lib/x.sh"
-  assert_equal "$__import_compiled_path__path" "$BATS_TEST_TMPDIR/.ops/compiled/lib/x.sh"
+  assert_equal "$__import_compiled_path__path" "$BATS_TEST_TMPDIR/.ops/__compiled__/lib/x.sh"
 
   import_compiled_path "$SHELLOPS_DIR/test/helpers/setup.bash"
   assert_equal "$__import_compiled_path__path" ""

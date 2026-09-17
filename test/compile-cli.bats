@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 # shellcheck disable=SC2119,SC2120,SC2016  # compile, the helper, runs with and without flags; a shim's $PROJ is literal text
 # ops compile: every type plugin git tracks under PROJ/lib is lowered to its
-# plain functions under .ops/compiled, where @load_types reads it, and every
+# plain functions under .ops/__compiled__, where @load_types reads it, and every
 # other library module gets a shim there, which import resolves through;
 # --check compiles again and fails naming a copy that is missing, stale or
 # left behind; a named file is compiled tracked or not; a plugin of another
@@ -136,9 +136,9 @@ FIX
 
   run compile
   assert_success
-  assert [ -f "$PROJ_DIR/.ops/compiled/lib/greet.sh" ]
-  assert [ ! -e "$PROJ_DIR/.ops/compiled/lib/x.runner.op.sh" ]
-  run grep -c '^\. "$PROJ/lib/greet.sh"$' "$PROJ_DIR/.ops/compiled/lib/greet.sh"
+  assert [ -f "$PROJ_DIR/.ops/__compiled__/lib/greet.sh" ]
+  assert [ ! -e "$PROJ_DIR/.ops/__compiled__/lib/x.runner.op.sh" ]
+  run grep -c '^\. "$PROJ/lib/greet.sh"$' "$PROJ_DIR/.ops/__compiled__/lib/greet.sh"
   assert_output "1"
 
   PROJ="$PROJ_DIR" import "$PROJ_DIR/lib/greet.sh"
@@ -158,12 +158,12 @@ FIX
   assert_failure
   assert_output --partial "would be unmarked shims"
   assert_output --partial "lib/greet.sh"
-  assert [ ! -e "$PROJ_DIR/.ops/compiled/lib/greet.sh" ]
+  assert [ ! -e "$PROJ_DIR/.ops/__compiled__/lib/greet.sh" ]
 
   printf '#!/bin/sh\n# shim: an experiment the engine has no kind for yet\nhello() { :; }\n' | tracked_file lib/greet.sh >/dev/null
   run compile --shims=fail
   assert_success
-  run grep -c '^# shim: an experiment' "$PROJ_DIR/.ops/compiled/lib/greet.sh"
+  run grep -c '^# shim: an experiment' "$PROJ_DIR/.ops/__compiled__/lib/greet.sh"
   assert_output "1"
 }
 
@@ -180,7 +180,7 @@ FIX
   greet_module | tracked_file lib/later.sh >/dev/null
   run compile --check
   assert_failure
-  assert_output --partial "not compiled: .ops/compiled/lib/later.sh"
+  assert_output --partial "not compiled: .ops/__compiled__/lib/later.sh"
 
   compile >/dev/null
   rm "$PROJ_DIR/lib/greet.sh"
@@ -188,12 +188,12 @@ FIX
   run compile --check
   assert_failure
   assert_output --partial "left behind"
-  assert_output --partial ".ops/compiled/lib/greet.sh"
+  assert_output --partial ".ops/__compiled__/lib/greet.sh"
 
   run compile
   assert_success
-  assert_output --partial "removed .ops/compiled/lib/greet.sh"
-  assert [ ! -e "$PROJ_DIR/.ops/compiled/lib/greet.sh" ]
+  assert_output --partial "removed .ops/__compiled__/lib/greet.sh"
+  assert [ ! -e "$PROJ_DIR/.ops/__compiled__/lib/greet.sh" ]
 }
 
 @test "compile --check: the tree's own compiled copies are current" {

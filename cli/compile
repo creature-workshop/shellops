@@ -7,12 +7,12 @@ import \
   "$SHELLOPS_DIR/lib/kinds/lower.sh"
 
 USAGE="$(cat <<EOF
-Keeps .ops/compiled complete: every library module has its compiled copy.
+Keeps .ops/__compiled__ complete: every library module has its compiled copy.
 
 A type plugin, <name>.type.op.sh, declares @type.<name>() with its roles as
 inner @<role>() functions, and is lowered to the plain functions
-<name>_<role>() at .ops/compiled/<its path with .op.sh as .sh>. Every other
-library module, lib/**/*.sh, gets a shim at .ops/compiled/<its path>, one
+<name>_<role>() at .ops/__compiled__/<its path with .op.sh as .sh>. Every other
+library module, lib/**/*.sh, gets a shim at .ops/__compiled__/<its path>, one
 line that sources the module itself, until the engine compiles it. The tree
 is tracked, so a checkout imports what was compiled and compiles nothing at
 load; import resolves a library path through it. A plugin of another kind is
@@ -41,7 +41,7 @@ EOF
 
 __cli__NL="
 "
-__cli__COMPILED=".ops/compiled"
+__cli__COMPILED=".ops/__compiled__"
 
 # What a source under lib/ is to the compile.
 @enum __compile__KIND TYPE PLUGIN MODULE
@@ -182,7 +182,7 @@ EOF
 
 : <<'DOC'
 Prints the path the compiled copy of the source <file> is written to:
-.ops/compiled/<file>, with .op.sh as .sh for a type plugin.
+.ops/__compiled__/<file>, with .op.sh as .sh for a type plugin.
 DOC
 compiled_path() {
   case "$(source_kind "$1")" in
@@ -298,7 +298,7 @@ report_unmarked_shims() {
 }
 
 : <<'DOC'
-Writes the compiled copy of the source <file> under .ops/compiled, naming
+Writes the compiled copy of the source <file> under .ops/__compiled__, naming
 the file it wrote.
 DOC
 write_source() {
@@ -327,7 +327,7 @@ check_source() {
 }
 
 : <<'DOC'
-Prints every file under .ops/compiled/lib whose source is gone, one per
+Prints every file under .ops/__compiled__/lib whose source is gone, one per
 line: a module with no lib/ file of that path, or a lowered type with no
 plugin.
 DOC
