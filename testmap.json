@@ -1007,6 +1007,14 @@
           "source": "lint.json",
           "tests": {}
         },
+        "compiled": {
+          "source": ".ops/compiled",
+          "tests": {
+            "unit": [
+              "test/structs-types.bats"
+            ]
+          }
+        },
         "manifest": {
           "source": "manifest.json",
           "tests": {}

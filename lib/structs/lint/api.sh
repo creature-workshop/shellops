@@ -72,12 +72,13 @@ __structs_lint__is_exempt() {
 }
 
 : <<'DOC'
-True when <file> is a type plugin, <name>.type.op.sh: its is role is the one
-place a value is held to its spelling.
+True when <file> is a type plugin, <name>.type.op.sh, or its lowered copy,
+<name>.type.sh: the is role is the one place a value is held to its
+spelling.
 DOC
 __structs_lint__is_type_plugin() {
   case "$1" in
-    *.type.op.sh) return 0 ;;
+    *.type.op.sh|*.type.sh) return 0 ;;
   esac
   return 1
 }

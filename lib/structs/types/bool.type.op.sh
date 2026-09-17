@@ -9,20 +9,20 @@ zero value is false. lib/structs/type.sh says what the roles mean.
   @bool        ->  false
 DOC
 @type.bool() {
-  bool_is() {
+  @is() {
     @is_true "$1" || @is_false "$1"
   }
 
-  bool_from() {
-    bool_is "$1" || return 1
+  @from() {
+    @is "$1" || return 1
     printf '%s\n' "$1"
   }
 
-  bool_default() {
+  @default() {
     @false
   }
 
-  bool_values() {
+  @values() {
     @arr true false
   }
 }

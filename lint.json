@@ -5,6 +5,7 @@
   },
   "exclude": [
     ".coverage",
+    ".ops",
     "planning",
     "engine"
   ],

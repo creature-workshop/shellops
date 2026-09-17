@@ -12,7 +12,7 @@ the empty string. lib/structs/type.sh says what the roles mean.
   @string                ->  ""
 DOC
 @type.string() {
-  string_is() {
+  @is() {
     case "$1" in
       \") return 1 ;;
       \"*\") return 0 ;;
@@ -20,11 +20,11 @@ DOC
     return 1
   }
 
-  string_from() {
+  @from() {
     @wrap "$1"
   }
 
-  string_default() {
+  @default() {
     printf '""\n'
   }
 }

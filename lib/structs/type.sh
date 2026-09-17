@@ -4,37 +4,41 @@ import "$SHELLOPS_DIR/lib/kinds/api.sh"
 
 :<<'DOC'
 Types: a struct scalar is a plugin of kind type (lib/kinds/api.sh says how a
-kind loads), a file named <name>.type.op.sh defining @type.<name>() whose
-roles are its plain functions, <name>_<role>:
+kind loads), a file named <name>.type.op.sh declaring @type.<name>() whose
+inner functions are its roles:
 
-  <name>_is <value>     Succeeds quietly when <value> spells a struct value
-                        of the type, fails quietly otherwise. Required.
-  <name>_from <value>   Prints the struct value made from the shell value
-                        <value>, or fails quietly when no value of the type
-                        can be made from it. Required; a type whose struct
-                        spelling is its shell spelling prints the value once
-                        its is accepts it.
-  <name>_default        Prints the type's zero value, what the constructor
-                        answers with no argument. A type without one has no
-                        zero value, and the constructor refuses.
-  <name>_new <args>...  Prints a struct value of the type built from several
-                        parts, or fails quietly. When a type defines it, the
-                        constructor hands every call to it and holds the
-                        answer to is; without it, from takes one value and
-                        default takes none.
-  <name>_values         Prints the closed set of the type's values, as a
-                        struct array; only a type over a closed set has it.
+  @is <value>       Succeeds quietly when <value> spells a struct value of
+                    the type, fails quietly otherwise. Required.
+  @from <value>     Prints the struct value made from the shell value
+                    <value>, or fails quietly when no value of the type can
+                    be made from it. Required; a type whose struct spelling
+                    is its shell spelling prints the value once @is accepts
+                    it.
+  @default          Prints the type's zero value, what the constructor
+                    answers with no argument. A type without one has no zero
+                    value, and the constructor refuses.
+  @new <args>...    Prints a struct value of the type built from several
+                    parts, or fails quietly. When a type defines it, the
+                    constructor hands every call to it and holds the answer
+                    to @is; without it, @from takes one value and @default
+                    takes none.
+  @values           Prints the closed set of the type's values, as a struct
+                    array; only a type over a closed set has it.
 
-Loading a type (@load_type, or @load_types for every plugin under a
-directory) binds two names a caller writes: @is_<name>, the is role, and
-@<name>, the constructor. With a value the constructor prints
-what from makes of it, naming the type when from makes nothing; with none
-it prints the default; a type with new answers every call through it. The four struct scalars, bool, int, number
-and string, are the plugins under lib/structs/types, loaded here at import;
-@enum declares a type at run time into the same registry. A load is
-definitions in the calling shell, so importing structs with every type
-loaded starts no subprocess, and neither does constructing or checking a
-bool, an int or a number.
+A role calls a sibling by its @ name and another type's role by its plain
+name, int_is. What loads is the lowered form under .ops/compiled/
+(lib/kinds/lower.sh says how): the plain functions <name>_<role>,
+which @load_types reads from a directory of them and @load_type registers
+by name. A load binds two names a caller writes: @is_<name>, the is role,
+and @<name>, the constructor. With a value the constructor prints what
+from makes of it, naming the type when from makes nothing; with none it
+prints the default; a type with new answers every call through it. The
+four struct scalars, bool, int, number and string, are the plugins under
+lib/structs/types, loaded here at import from their lowered copies; @enum
+declares a type at run time into the same registry, defining the plain
+functions itself. A load is definitions in the calling shell, so importing
+structs with every type loaded starts no subprocess, and neither does
+constructing or checking a bool, an int or a number.
 
   @int 12        ->  12
   @is_int 4.5    ->  fails
@@ -43,21 +47,42 @@ bool, an int or a number.
   @types         ->  ["bool","int","number","string"]
 DOC
 
+__structs__type__ROLES="is from default values new"
 __structs__type__REQUIRED="is from"
 
 :<<'DOC'
-Loads the type <name>, whose plugin file has been imported, and binds
-@is_<name> and @<name>. Loading a type twice is harmless. Fails, saying
-which, when no @type.<name> is defined or it leaves a required role out.
+Prints the space-separated roles the type kind declares, what a lowering
+holds a plugin to.
+DOC
+@type_roles() {
+  printf '%s\n' "$__structs__type__ROLES"
+}
 
-  import "$PROJ/lib/seconds.type.op.sh"
+:<<'DOC'
+Prints the space-separated roles every type must define.
+DOC
+@type_required() {
+  printf '%s\n' "$__structs__type__REQUIRED"
+}
+
+:<<'DOC'
+Loads the type <name>, whose lowered file has been sourced, and binds
+@is_<name> and @<name>. A plugin that still spells its outer @type.<name>()
+with the plain functions inside is loaded through it. Loading a type twice
+is harmless. Fails, saying which, when the type leaves a required role out.
+
+  . "$PROJ/.ops/compiled/lib/seconds.type.sh"
   @load_type seconds
   @seconds 30  ->  30
 
 Usage: @load_type <name>
 DOC
 @load_type() {
-  kinds_load_flat type "$1" "$__structs__type__REQUIRED" || return 1
+  if command -v "@type.$1" >/dev/null 2>&1; then
+    kinds_load_flat type "$1" "$__structs__type__REQUIRED" || return 1
+  else
+    kinds_register type "$1" "$__structs__type__REQUIRED" || return 1
+  fi
   __structs__type_bind "$1"
 }
 
@@ -131,34 +156,35 @@ __structs__type_new() {
 }
 
 :<<'DOC'
-Loads every type plugin under <dir>, the files named <name>.type.op.sh, in
-name order, and binds each: a directory of types is discovered, never
-listed. The walk is a shell glob, so it starts no subprocess. Fails on the
-first plugin that does not load.
+Loads every lowered type under <dir>, the files named <name>.type.sh that
+ops compile writes, in name order, and binds each: a directory of types is
+discovered, never listed. The walk is a shell glob, so it starts no
+subprocess. Fails on the first type that does not load.
 
-  @load_types "$PROJ/lib/types"
+  @load_types "$PROJ/.ops/compiled/lib/types"
 
 Usage: @load_types <dir>
 DOC
 @load_types() {
-  for __structs__load_types__file in "$1"/*.type.op.sh; do
+  for __structs__load_types__file in "$1"/*.type.sh; do
     [ -e "$__structs__load_types__file" ] || continue
     __structs__type_load_file "$__structs__load_types__file" || return 1
   done
 }
 
 :<<'DOC'
-Imports the type plugin at <file> and loads the type it names: the filename
-without its directory and its .type.op.sh suffix.
+Sources the lowered type at <file> and loads the type it names: the
+filename without its directory and its .type.sh suffix.
 DOC
 __structs__type_load_file() {
   import "$1" || return 1
   __structs__type_load_file__name="${1##*/}"
-  @load_type "${__structs__type_load_file__name%.type.op.sh}"
+  @load_type "${__structs__type_load_file__name%.type.sh}"
 }
 
 :<<'DOC'
-The struct scalars, discovered under types/ at import. number reads its
-integer part through int when called, so load order is free.
+The struct scalars, discovered under the lowered copy of types/ at import.
+number reads its integer part through int when called, so load order is
+free.
 DOC
-@load_types "$__structs__DIR/types"
+@load_types "$SHELLOPS_DIR/.ops/compiled/lib/structs/types"

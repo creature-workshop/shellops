@@ -63,7 +63,7 @@ setup() {
 }
 
 @test "@load_type: binds @<name> and @is_<name> for an imported plugin, and a second load is harmless" {
-  import "$TEST_DIR/fixtures/types/celsius.type.op.sh"
+  import "$SHELLOPS_DIR/.ops/compiled/test/fixtures/types/celsius.type.sh"
   @load_type celsius
   @load_type celsius
 
@@ -77,7 +77,7 @@ setup() {
 }
 
 @test "@load_type: a type without a zero value refuses the constructor with no argument" {
-  import "$TEST_DIR/fixtures/types/celsius.type.op.sh"
+  import "$SHELLOPS_DIR/.ops/compiled/test/fixtures/types/celsius.type.sh"
   @load_type celsius
 
   run @celsius
@@ -86,7 +86,7 @@ setup() {
 }
 
 @test "@load_type: a type with new builds a value from several parts through the constructor, held to its is" {
-  import "$TEST_DIR/fixtures/types/reading.type.op.sh"
+  import "$SHELLOPS_DIR/.ops/compiled/test/fixtures/types/reading.type.sh"
   @load_type reading
 
   assert_equal "$(@reading 212 F)" '100'
@@ -100,25 +100,25 @@ setup() {
   assert_output --partial "@reading: new answered no reading: warm"
 }
 
-@test "@load_types: discovers every type plugin under a directory, in name order, and a second load is harmless" {
-  @load_types "$TEST_DIR/fixtures/types"
-  @load_types "$TEST_DIR/fixtures/types"
+@test "@load_types: discovers every lowered type under a directory, in name order, and a second load is harmless" {
+  @load_types "$SHELLOPS_DIR/.ops/compiled/test/fixtures/types"
+  @load_types "$SHELLOPS_DIR/.ops/compiled/test/fixtures/types"
 
   assert_equal "$(@types)" '["bool","int","number","string","celsius","reading"]'
   assert_equal "$(@celsius 21)" '21'
   assert_equal "$(@reading 212 F)" '100'
 }
 
-@test "@load_types: a directory with no type plugin loads nothing and succeeds" {
+@test "@load_types: a directory with no lowered type loads nothing and succeeds" {
   @load_types "$BATS_TEST_TMPDIR"
 
   assert_equal "$(@types)" '["bool","int","number","string"]'
 }
 
-@test "@load_type: a name no plugin defines, or a plugin missing a required role, is refused naming it" {
+@test "@load_type: a name nothing defines, or a plugin missing a required role, is refused naming it" {
   run @load_type nothing
   assert_failure
-  assert_output --partial "no plugin @type.nothing is defined"
+  assert_output --partial "type nothing does not define is"
 
   @type.gappy() {
     gappy_is() { :; }
@@ -142,6 +142,6 @@ setup() {
   import "$SHELLOPS_DIR/lib/forks/api.sh"
   envrc="$SHELLOPS_DIR/.envrc"
   forks_trace "$BATS_TEST_TMPDIR/import.txt" bash -c ". '$envrc'"
-  forks_trace "$BATS_TEST_TMPDIR/dir.txt" bash -c ". '$envrc'; @load_types '$TEST_DIR/fixtures/types'"
+  forks_trace "$BATS_TEST_TMPDIR/dir.txt" bash -c ". '$envrc'; @load_types '$SHELLOPS_DIR/.ops/compiled/test/fixtures/types'"
   assert_equal "$(forks_totals "$BATS_TEST_TMPDIR/dir.txt")" "$(forks_totals "$BATS_TEST_TMPDIR/import.txt")"
 }

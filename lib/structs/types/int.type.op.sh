@@ -12,7 +12,7 @@ lib/structs/type.sh says what the roles mean.
   @int 007  ->  fails
 DOC
 @type.int() {
-  int_is() {
+  @is() {
     __int_is__digits="${1#-}"
     case "$__int_is__digits" in
       0) return 0 ;;
@@ -21,12 +21,12 @@ DOC
     return 0
   }
 
-  int_from() {
-    int_is "$1" || return 1
+  @from() {
+    @is "$1" || return 1
     printf '%s\n' "$1"
   }
 
-  int_default() {
+  @default() {
     printf '0\n'
   }
 }
