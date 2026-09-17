@@ -45,6 +45,7 @@ make_origin_and_clone() {
   git -C "$WORK" commit -q --allow-empty -m "init"
   git -C "$WORK" remote add origin "$ORIGIN"
   git -C "$WORK" push -q -u origin main
+  export GIT_REPO="$WORK"
 }
 
 # Advance origin/main from an independent clone, simulating a concurrent merge

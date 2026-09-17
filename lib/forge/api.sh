@@ -357,6 +357,18 @@ forge_token_for() {
 }
 
 :<<'DOC'
+Prints the page a reader opens code review $1 at, under whichever key the
+backend spells it, and nothing for a review that names no page.
+
+  forge_review_url '{"iid": 7, "webUrl": "https://gl/-/merge_requests/7"}'  ->  https://gl/-/merge_requests/7
+
+Usage: forge_review_url "$review"
+DOC
+forge_review_url() {
+  @get "$1" '.webUrl' '.html_url' '.url' ''
+}
+
+:<<'DOC'
 Prints a code review's title and body, one per line.
 
 A review that cannot be read prints nothing rather than failing. A commit can

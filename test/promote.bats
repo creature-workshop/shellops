@@ -42,17 +42,20 @@ teardown() {
   unset FORGE_PR_TOKEN
 }
 
-# Stand in for every git call the CLI makes, recording each and answering as a
-# repository whose origin/main manifest records version $1.
+# Stand in for every git primitive the CLI reaches, recording each and
+# answering as a repository whose origin/main manifest records version $1.
 stub_main_version() {
   MAIN_VERSION="$1"
-  git() {
-    echo "git $*" >> "$CALLS"
-    case "$1" in
-      show) printf '{"latest":"%s","stable":"0.65.0"}\n' "$MAIN_VERSION" ;;
-      rev-parse) tree_at "${2%'^{tree}'}" ;;
-      commit-tree) printf 'cafe1234\n' ;;
-    esac
+  git_fetch_prune() { echo "fetch $1" >> "$CALLS"; }
+  git_file_at() {
+    echo "file_at $1 $2" >> "$CALLS"
+    printf '{"latest":"%s","stable":"0.65.0"}\n' "$MAIN_VERSION"
+  }
+  git_tree_of() { tree_at "$1"; }
+  git_commit_of() { printf 'deadbeef\n'; }
+  git_publish_empty_commit() {
+    echo "publish $1 $2 $3 $4" >> "$CALLS"
+    printf 'cafe1234\n'
   }
 }
 
@@ -138,15 +141,12 @@ stub_release_notes() {
   tag_for_version() { printf '%s\n' "$1"; }
 }
 
-# Fails the test if the branch is ever pushed.
+# Fails the test if the branch is ever published.
 forbid_push() {
-  git() {
-    echo "git $*" >> "$CALLS"
-    case "$1" in
-      push) echo "the branch should not have been pushed" >&2; return 1 ;;
-      show) printf '{"latest":"%s","stable":"0.65.0"}\n' "$MAIN_VERSION" ;;
-      rev-parse) tree_at "${2%'^{tree}'}" ;;
-    esac
+  git_publish_empty_commit() {
+    echo "publish $*" >> "$CALLS"
+    echo "the branch should not have been published" >&2
+    return 1
   }
 }
 
@@ -237,7 +237,7 @@ forbid_push() {
 
   run check_line_stands_at_rc "0.66.0-rc.1"
   assert_failure 1
-  assert_output --partial "origin/main stands at beefcafe"
+  assert_output --partial "origin/main stands at deadbeef"
   assert_output --partial "not at the 0.66.0-rc.1 tag"
   assert_output --partial "Promote to rc again"
 }
@@ -289,8 +289,8 @@ forbid_push() {
   assert_equal "$(@get "$output" '.latest')" "0.66.0-dev.44"
 
   run cat "$CALLS"
-  assert_line --index 0 "git fetch --quiet origin"
-  assert_line --index 1 "git show origin/main:manifest.json"
+  assert_line --index 0 "fetch origin"
+  assert_line --index 1 "file_at origin/main manifest.json"
 }
 
 @test "version_on_line and stable_on_line: read the manifest the line was read at" {
@@ -372,8 +372,7 @@ forbid_push() {
   assert_equal "$(printf '%s' "$stderr" | grep -c 'Plan: 0.66.0-dev.44 -> 0.66.0-alpha.1, carrying meta/promote.')" "1"
 
   run cat "$CALLS"
-  assert_output --partial "git commit-tree deadbeef -p deadbeef -m promote: 0.66.0-alpha.1"
-  assert_output --partial "git push --quiet origin cafe1234:refs/heads/promote/0.66.0-alpha.1"
+  assert_output --partial "publish origin origin/main promote/0.66.0-alpha.1 promote: 0.66.0-alpha.1"
 }
 
 @test "main: opens the merge request with the promotion's title, branch and label" {
@@ -413,8 +412,8 @@ forbid_push() {
   assert_equal "$(@get "$options" '.base')" "trunk"
 
   run cat "$CALLS"
-  assert_line "git show origin/trunk:manifest.json"
-  assert_line --partial "git push --quiet origin cafe1234:refs/heads/promote/0.66.0-alpha.1"
+  assert_line "file_at origin/trunk manifest.json"
+  assert_line --partial "publish origin origin/trunk promote/0.66.0-alpha.1"
 }
 
 @test "main: --release carries the release label, plans the clean version, and writes what ships" {
@@ -443,7 +442,7 @@ forbid_push() {
 
   run cat "$CALLS"
   refute_output --partial "create_review"
-  refute_output --partial "git push"
+  refute_output --partial "publish"
 }
 
 @test "main: a plan that is not a climb is refused before anything is pushed" {
@@ -455,7 +454,7 @@ forbid_push() {
   assert_output --partial "plans a dev series rather than a rung"
 
   run cat "$CALLS"
-  refute_output --partial "git push"
+  refute_output --partial "publish"
   refute_output --partial "create_review"
 }
 
@@ -468,7 +467,7 @@ forbid_push() {
   assert_output --partial "the release pipeline mints alpha on its own"
 
   run cat "$CALLS"
-  refute_output --partial "git push"
+  refute_output --partial "publish"
   refute_output --partial "create_review"
 }
 
@@ -482,7 +481,7 @@ forbid_push() {
   assert_output --partial "not at the 0.66.0-rc.2 tag"
 
   run cat "$CALLS"
-  refute_output --partial "git push"
+  refute_output --partial "publish"
   refute_output --partial "create_review"
 }
 

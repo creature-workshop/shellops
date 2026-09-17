@@ -6,6 +6,8 @@ set -euo pipefail
 import \
   "$SHELLOPS_DIR/lib/bump/api.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
+  "$SHELLOPS_DIR/lib/git/api.sh" \
+  "$SHELLOPS_DIR/lib/git/remotes.sh" \
   "$SHELLOPS_DIR/lib/promotion/api.sh" \
   "$SHELLOPS_DIR/lib/releases/notes.sh"
 
@@ -237,28 +239,18 @@ check_line_stands_at_rc() {
     return 1
   fi
 
-  __check_line_stands_at_rc__held="$(tree_of "$__check_line_stands_at_rc__ref")" || return 1
-  __check_line_stands_at_rc__proven="$(tree_of "$__check_line_stands_at_rc__tag")" || return 1
+  __check_line_stands_at_rc__held="$(git_tree_of "$__check_line_stands_at_rc__ref")" || return 1
+  __check_line_stands_at_rc__proven="$(git_tree_of "$__check_line_stands_at_rc__tag")" || return 1
 
   if [ "$__check_line_stands_at_rc__held" = "$__check_line_stands_at_rc__proven" ]; then
     return 0
   fi
 
-  __check_line_stands_at_rc__tip="$(git rev-parse "$__check_line_stands_at_rc__ref")" || return 1
+  __check_line_stands_at_rc__tip="$(git_commit_of "$__check_line_stands_at_rc__ref")" || return 1
   error "$__check_line_stands_at_rc__ref stands at $__check_line_stands_at_rc__tip, not at the $__check_line_stands_at_rc__tag tag, so a stable from it would ship what the rc was never proven with. Promote to rc again, then release that rc."
   return 1
 }
 
-: <<'DOC'
-The tree ref $1 points at. Two refs are compared by the tree rather than the
-commit, so an empty promotion commit sitting on top of a tag still counts as
-standing at it.
-
-  tree_of origin/main  ->  9f2c1ab...
-DOC
-tree_of() {
-  git rev-parse "$1^{tree}"
-}
 
 : <<'DOC'
 The manifest the release line's tip records, as the remote has it. The fetch
@@ -268,9 +260,9 @@ already shipped.
 Usage: manifest_on_line   # -> {"latest": "0.66.0-dev.44", "stable": "0.65.0", ...}
 DOC
 manifest_on_line() {
-  git fetch --quiet "$__promote__REMOTE" || return 1
+  git_fetch_prune "$__promote__REMOTE" || return 1
 
-  git show "$(line_ref):manifest.json"
+  git_file_at "$(line_ref)" manifest.json
 }
 
 : <<'DOC'
@@ -365,31 +357,19 @@ review_url() {
   __review_url__options="$(@set "$(review_options)" '.review_number' "$1")"
   __review_url__review="$(forge_get_review "$__review_url__options")" || return 1
 
-  @get "$__review_url__review" '.html_url' '.url' ''
+  forge_review_url "$__review_url__review"
 }
 
 : <<'DOC'
-Cuts branch $1 from the tip of the release line and pushes it carrying one empty commit,
-whose message says the promotion to version $2. The commit is written straight
-into the object database, so the checkout this runs in keeps the branch, index
-and working tree it had.
+Cuts branch $1 from the tip of the release line and pushes it carrying one
+empty commit whose message says the promotion to version $2, leaving the
+checkout this runs in as it was.
 
 Usage: push_promotion_branch "promote/0.66.0-alpha.1" "0.66.0-alpha.1"
 DOC
 push_promotion_branch() {
-  __push_promotion_branch__ref="$(line_ref)"
-  __push_promotion_branch__tip="$(git rev-parse "$__push_promotion_branch__ref")" || return 1
-  __push_promotion_branch__tree="$(git rev-parse "$__push_promotion_branch__ref^{tree}")" || return 1
-  __push_promotion_branch__message="$(promotion_line "$2")"
-
-  __push_promotion_branch__commit="$(git commit-tree \
-    "$__push_promotion_branch__tree" \
-    -p "$__push_promotion_branch__tip" \
-    -m "$__push_promotion_branch__message"
-  )" || return 1
-
-  log "Pushing $1 at $__push_promotion_branch__commit."
-  git push --quiet "$__promote__REMOTE" "$__push_promotion_branch__commit:refs/heads/$1"
+  log "Publishing $1 from $(line_ref)."
+  git_publish_empty_commit "$__promote__REMOTE" "$(line_ref)" "$1" "$(promotion_line "$2")" > /dev/null
 }
 
 : <<'DOC'
@@ -406,7 +386,7 @@ open_review() {
 
   request_review "$__open_review__iid" || return 1
 
-  @get "$__open_review__review" '.webUrl' '.html_url' '.url' ''
+  forge_review_url "$__open_review__review"
 }
 
 : <<'DOC'

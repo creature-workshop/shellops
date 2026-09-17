@@ -4,6 +4,7 @@ import \
   "$SHELLOPS_DIR/lib/bump/api.sh" \
   "$SHELLOPS_DIR/lib/ecosystems/api.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
+  "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
@@ -112,7 +113,7 @@ check_stable_earned_from_rc() {
     return 0
   fi
 
-  __check_stable_earned_from_rc__head="$(git rev-parse HEAD)"
+  __check_stable_earned_from_rc__head="$(git_commit_of HEAD)"
   fatal "release prepare: refusing to cut $1: HEAD ($__check_stable_earned_from_rc__head) does not stand at the $__check_stable_earned_from_rc__tag tag, so the stable would ship what the rc was never proven with. Promote to rc again, then release that rc."
   exit 1
 }
@@ -138,15 +139,11 @@ stable_is_promoted() {
 }
 
 : <<'DOC'
-Prints true when the tip holds exactly what tag $1 holds. The trees are
-compared rather than the commits, because a promotion puts its own empty
-commit on top of the tag it is promoting from.
+Prints true when the tip holds exactly what tag $1 holds, compared by tree,
+so a promotion's own empty commit on top of the tag still stands at it.
 DOC
 tip_stands_at() {
-  __tip_stands_at__tip="$(git rev-parse 'HEAD^{tree}')" || return 1
-  __tip_stands_at__tag="$(git rev-parse "$1^{tree}")" || return 1
-
-  @succeeds [ "$__tip_stands_at__tip" = "$__tip_stands_at__tag" ]
+  git_trees_match HEAD "$1"
 }
 
 : <<'DOC'

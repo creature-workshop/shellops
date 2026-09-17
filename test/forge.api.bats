@@ -275,6 +275,20 @@ ABC-1' '{type: "DiscussionNote", body: $b}')'"
   assert_output "[]"
 }
 
+@test "forge_review_url: the review's page under whichever key the backend spells it" {
+  run on_forge gitlab "forge_review_url '{\"webUrl\":\"https://gl/-/merge_requests/7\"}'"
+  assert_success
+  assert_output "https://gl/-/merge_requests/7"
+
+  run on_forge forgejo "forge_review_url '{\"html_url\":\"https://fj/pulls/7\"}'"
+  assert_success
+  assert_output "https://fj/pulls/7"
+
+  run on_forge gitlab "forge_review_url '{\"iid\":7}'"
+  assert_success
+  assert_output ""
+}
+
 @test "forge_code_review_description: an unreachable review yields no text" {
   run on_forge gitlab "forge_code_review_description \"\$(@obj '.token' 'x')\" 999"
 
