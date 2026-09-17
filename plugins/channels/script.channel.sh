@@ -42,15 +42,56 @@ __script_channel__uninstall() {
 
 : <<'DOC'
 Prints true when the tool $1 with requirements $2 is installed: as its
-plugin judges when it has one answering @installed, and otherwise by
+plugin judges when it has one answering @installed, as its library judges
+when lib/<tool>/api.sh answers <tool>_installed <version>, and otherwise by
 whether a command of its name is on PATH.
+
+The library's answer is the difference between "the pinned build is
+installed" and "a command of that name is on PATH", which a snap or a
+distro package satisfies just as well.
+
+  __script_channel__installed tectonic '{"version":"0.15.0"}'  ->  true
 DOC
 __script_channel__installed() {
   if @is_true "$(toolchain__tool__answers "$1" installed)"; then
     toolchain__tool__installed "$1" "$2"
+  elif __script_channel__library_answers "$1"; then
+    "${1}_installed" "$(@get "$2" '.version' '')"
   else
     @succeeds __script_channel__on_path "$1"
   fi
+}
+
+: <<'DOC'
+Records an installed tool's environment in the checkout by running its
+installer, for a tool whose plugin or library can say it is installed: such
+an install on a version already in the tools home puts it on PATH and into
+the env fragment and does nothing else, which is what a checkout that
+skipped the install is missing. A tool judged installed from PATH alone has
+no environment to record and runs nothing.
+DOC
+__script_channel__activate() {
+  if @is_true "$(toolchain__tool__answers "$1" installed)"; then
+    __script_channel__install "$1" "$2"
+  elif __script_channel__library_answers "$1"; then
+    __script_channel__install "$1" "$2"
+  fi
+}
+
+: <<'DOC'
+Succeeds when lib/<tool>/api.sh exists and defines <tool>_installed, with
+the library imported into this shell so the caller can call it. The import
+happens here rather than in a command substitution, which would load the
+library into a subshell and leave the caller a name it cannot call.
+DOC
+__script_channel__library_answers() {
+  __script_channel__library_answers__api="$SHELLOPS_DIR/lib/$1/api.sh"
+
+  if [ -f "$__script_channel__library_answers__api" ]; then
+    import "$__script_channel__library_answers__api"
+  fi
+
+  __script_channel__on_path "${1}_installed"
 }
 
 : <<'DOC'
@@ -72,68 +113,6 @@ Succeeds when a command named $1 is on PATH, printing nothing either way.
 DOC
 __script_channel__on_path() {
   command -v "$1" >/dev/null 2>&1
-}
-
-: <<'DOC'
-Prints true when the tool's own library judges the pinned version installed.
-
-A script-channel tool is paired with a library that knows where the tool lands
-and which version sits there: lib/tectonic/api.sh answers tectonic_installed
-<version> by reading the tools home. Asking it is the difference between "the
-pinned build is installed" and "a command of that name is on PATH", which a
-snap or a distro package satisfies just as well.
-
-A tool with no such library, or whose library declares no <tool>_installed,
-falls back to the name being on PATH.
-
-The library is loaded here rather than in a helper, because a helper called in
-a command substitution would load it into that subshell and leave the caller
-with a name it cannot call.
-
-  __script_channel__installed tectonic '{"version":"0.15.0"}'  ->  true
-DOC
-__script_channel__installed() {
-  __script_channel__installed__api="$SHELLOPS_DIR/lib/$1/api.sh"
-  __script_channel__installed__fn="${1}_installed"
-
-  if [ -f "$__script_channel__installed__api" ]; then
-    import "$__script_channel__installed__api"
-  fi
-
-  if __script_channel__on_path "$__script_channel__installed__fn"; then
-    "$__script_channel__installed__fn" "$(@get "$2" '.version' '')"
-    return 0
-  fi
-
-  @succeeds __script_channel__on_path "$1"
-}
-
-: <<'DOC'
-Succeeds when a command of the name is resolvable, printing nothing either way.
-DOC
-__script_channel__on_path() {
-  command -v "$1" >/dev/null 2>&1
-}
-
-: <<'DOC'
-Records an installed tool's environment in the checkout by running its
-installer, for a tool whose library answered __script_channel__installed. A
-library that answers <tool>_installed installs idempotently: <tool>_install on
-a version already in the tools home puts it on PATH and into the env fragment
-and does nothing else, which is what a checkout that skipped the install is
-missing. A tool judged installed from PATH alone has no environment to record
-and runs nothing.
-DOC
-__script_channel__activate() {
-  __script_channel__activate__api="$SHELLOPS_DIR/lib/$1/api.sh"
-
-  if [ -f "$__script_channel__activate__api" ]; then
-    import "$__script_channel__activate__api"
-  fi
-
-  if __script_channel__on_path "${1}_installed"; then
-    __script_channel__install "$1" "$2"
-  fi
 }
 
 register_channel \
