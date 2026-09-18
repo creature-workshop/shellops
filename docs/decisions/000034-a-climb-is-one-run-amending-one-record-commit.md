@@ -93,7 +93,8 @@ ADR 000025 stands for what a rung costs and ADR 000033 for who opens a hop.
 - The one-run hop lands on it (OPS-1031), with the branch setting on the box
   and the merging rule's carve-out in agents.
 - The queue's primitives, the record commit at a tip and version-only drift,
-  land under lib/git (OPS-1032), and OPS-981 reads them when the tick lands.
+  land in the release library (OPS-1032), and OPS-981 reads them when the tick
+  lands.
 - A climb interrupted by a merge leaves its rungs tagged and main one commit
   ahead of the merge, as today; what changes is that an uninterrupted climb
   leaves one commit on main rather than three.
