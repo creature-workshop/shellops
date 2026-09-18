@@ -9,7 +9,12 @@ rather than unmatched. @enum_values lists the set and @enum_check holds a
 word from outside to it. A declaration runs at import in every process that
 loads its module, so it is shell alone and starts no subprocess: its private
 helpers hand a result back in a variable named for them, never on stdout.
-Sourced by api.sh, which owns the constructor @enum_values leans on.
+
+An enum is a type (type.sh): a declaration registers PREFIX as one, its
+from role @enum_check and its values @enum_values, so
+kinds_call type PREFIX is <word> asks the set the way it asks any type.
+Sourced by api.sh after type.sh, which owns the kind, and the constructor
+@enum_values leans on.
 
   @enum __release__TIP TAGGED RECORDED UNRELEASED
   case "$(tip_state "$version")" in
@@ -46,6 +51,30 @@ DOC
   fi
   __structs__enum_bind "$__structs__enum__prefix" "$@"
   eval "__structs__ENUM_VALUES__${__structs__enum__prefix}=\$__structs__enum_words__words"
+  __structs__enum_declare_type "$__structs__enum__prefix"
+}
+
+:<<'DOC'
+Registers the enum <prefix> as a type: defines its is, from and values
+roles as the plain functions the type kind reads, <prefix>_is holding a
+word to the set quietly, <prefix>_from as @enum_check and <prefix>_values
+as @enum_values, then registers the name. The definitions are eval in the
+calling shell, so a declaration still starts no subprocess.
+DOC
+__structs__enum_declare_type() {
+  eval "${1}_is() { __structs__enum_is $1 \"\$1\"; }
+${1}_from() { @enum_check $1 \"\$1\"; }
+${1}_values() { @enum_values $1; }"
+  kinds_register type "$1" "$__structs__type__REQUIRED"
+}
+
+:<<'DOC'
+Succeeds quietly when the enum <prefix> holds <word>, fails quietly
+otherwise or when no enum was declared under the prefix.
+DOC
+__structs__enum_is() {
+  __structs__enum_declared "$1"
+  __structs__enum_holds "$__structs__enum_declared__words" "$2"
 }
 
 :<<'DOC'

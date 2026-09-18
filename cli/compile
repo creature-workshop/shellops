@@ -1,0 +1,184 @@
+#!/usr/bin/env bash
+set -euo pipefail
+. "$SHELLOPS_DIR/.envrc"
+
+import \
+  "$SHELLOPS_DIR/lib/args/api.sh" \
+  "$SHELLOPS_DIR/lib/git/api.sh" \
+  "$SHELLOPS_DIR/lib/compile/api.sh"
+
+USAGE="$(cat <<EOF
+Keeps .ops/__compiled__ complete: every library module has its compiled copy.
+
+A type plugin, <name>.type.op.sh, declares @type.<name>() with its roles as
+inner @<role>() functions, and is lowered to the plain functions
+<name>_<role>() at .ops/__compiled__/<its path with .op.sh as .sh>. Every
+other library module, lib/**/*.sh, gets a shim at .ops/__compiled__/<its
+path>, one line that sources the module itself, until the engine compiles
+it. The tree is tracked, so a checkout imports what was compiled and
+compiles nothing at load; import resolves a library path through it. A
+plugin of another kind is neither lowered nor shimmed: its kind loads it
+until the engine compiles it (OPS-621).
+
+Usage: ops compile --shims=warn|fail [-h,--help] [--check] [files...]
+
+With no files, compiles every module git tracks under \$PROJ/lib and removes
+a compiled copy whose source is gone. With files, compiles those; a file of
+another kind is refused.
+
+A shim is transitional unless its module says why it stays one, with a line
+'# shim: <reason>'. --shims says what an unmarked shim is where the compile
+runs: warn reports each on stderr and goes on, fail refuses before writing
+anything. The pre-commit hook passes warn; CI passes what the move allows.
+
+Flags:
+  --shims=warn|fail
+              What an unmarked shim is here. Required; there is no default.
+  --check     Write nothing; fail naming each compiled copy that is missing,
+              stale, or left behind by a source that is gone. CI's drift check.
+  -h, --help  Show this help text
+EOF
+)"
+
+__cli__NL="
+"
+
+main() {
+  parse_args "$@"
+  require_shims_setting
+
+  __main__files="${INPUT_FILES:-$(compile__sources)}"
+  @defined "$__main__files" || exit 0
+
+  cd "$PROJ"
+  refuse_unmarked_shims_when_failing "$__main__files"
+  if @is_true "$CHECK"; then
+    each_source compile__check "$__main__files" || exit 1
+    compile__check_left_behind || exit 1
+    log "ops compile: every compiled copy is current."
+  else
+    each_source compile__write "$__main__files" || exit 1
+    compile__remove_left_behind
+    report_unmarked_shims "$__main__files"
+  fi
+}
+
+: <<'DOC'
+Collects the flags, and the file arguments into the INPUT_FILES
+newline-separated global, as paths relative to PROJ.
+DOC
+parse_args() {
+  INPUT_FILES=""
+  CHECK="$(@false)"
+  SHIMS=""
+
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      -h|--help)
+        log "$USAGE"
+        exit 0
+        ;;
+      --check)
+        CHECK="$(@true)"
+        ;;
+      --shims=*)
+        SHIMS="${1#--shims=}"
+        ;;
+      --shims)
+        args_require_value "$@" || exit 1
+        SHIMS="$2"
+        shift
+        ;;
+      -*)
+        error "Unknown option: $1"
+        exit 1
+        ;;
+      *)
+        require_compilable "$1"
+        INPUT_FILES="$INPUT_FILES$(relative_to_proj "$1")$__cli__NL"
+        ;;
+    esac
+    shift
+  done
+}
+
+: <<'DOC'
+Exits when --shims names neither warn nor fail: the setting is explicit
+where the compile runs, never ambient.
+DOC
+require_shims_setting() {
+  case "$SHIMS" in
+    warn|fail) return 0 ;;
+  esac
+  error "ops compile: --shims=warn|fail is required, and says what an unmarked shim is here."
+  exit 1
+}
+
+: <<'DOC'
+Exits when <path> is a plugin of a kind this verb does not lower: its kind
+loads it until the engine compiles it.
+DOC
+require_compilable() {
+  case "$(compile__source_kind "$1")" in
+    "$__compile__KIND_PLUGIN")
+      error "ops compile lowers the type kind only: $1"
+      hint "A plugin of another kind compiles with the engine (OPS-621)."
+      exit 1
+      ;;
+  esac
+}
+
+: <<'DOC'
+Prints <path> relative to PROJ when it sits under it, as given otherwise.
+DOC
+relative_to_proj() {
+  case "$1" in
+    "$PROJ"/*) printf '%s\n' "${1#"$PROJ"/}" ;;
+    *) printf '%s\n' "$1" ;;
+  esac
+}
+
+: <<'DOC'
+Runs <handler> once per line of <files>, from PROJ; fails when any run
+fails, after running them all.
+DOC
+each_source() {
+  __each_source__status=0
+  while IFS= read -r __each_source__file; do
+    [ -n "$__each_source__file" ] || continue
+    "$1" "$__each_source__file" || __each_source__status=1
+  done <<EOF
+$2
+EOF
+  return "$__each_source__status"
+}
+
+: <<'DOC'
+Under --shims=fail, exits naming each module among <files> that would be an
+unmarked shim, before anything is written.
+DOC
+refuse_unmarked_shims_when_failing() {
+  [ "$SHIMS" = fail ] || return 0
+  __refuse_unmarked_shims_when_failing__unmarked="$(compile__unmarked_shims "$1")"
+  @defined "$__refuse_unmarked_shims_when_failing__unmarked" || return 0
+
+  error "ops compile: these modules would be unmarked shims; say why each stays one with '# shim: <reason>', or compile it:"
+  log "$__refuse_unmarked_shims_when_failing__unmarked"
+  exit 1
+}
+
+: <<'DOC'
+Under --shims=warn, reports each module among <files> written as an
+unmarked shim on stderr.
+DOC
+report_unmarked_shims() {
+  __report_unmarked_shims__unmarked="$(compile__unmarked_shims "$1")"
+  @defined "$__report_unmarked_shims__unmarked" || return 0
+  log "ops compile: unmarked shims (ADR 000015), each a module the engine does not compile yet:"
+  log "$__report_unmarked_shims__unmarked"
+}
+
+# Run only when executed directly; sourcing (e.g. from bats) skips main.
+case "$0" in
+  */compile|compile) main "$@" ;;
+esac

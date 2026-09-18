@@ -6,14 +6,6 @@
 # excluded. Loaded after shell_lex.awk, whose reading keeps a word inside
 # quotes or a heredoc body from ever standing as a command.
 
-BEGIN {
-  read_loaders(loaders)
-}
-
-{
-  print_targets()
-}
-
 # Fill is_loader[word] from the space-separated spec.
 function read_loaders(spec, __list, __n, __i) {
   __n = split(spec, __list, " ")
@@ -39,4 +31,12 @@ function print_segment_targets(s, __ci, __i) {
       printf "%s\t%s\n", FILENAME, words[__i]
     }
   }
+}
+
+BEGIN {
+  read_loaders(loaders)
+}
+
+{
+  print_targets()
 }

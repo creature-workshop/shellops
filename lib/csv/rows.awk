@@ -9,15 +9,6 @@
 #   x,"two
 #   lines"           ->  [["x","two\nlines"]]
 
-BEGIN {
-  in_quotes = 0
-  cell = ""
-  row = ""
-  row_cells = 0
-  rows = 0
-  printf "["
-}
-
 # Closes the cell being read and adds it to the row.
 function end_cell() {
   if (row_cells > 0) {
@@ -66,6 +57,15 @@ function read_bare(c) {
   } else {
     cell = cell c
   }
+}
+
+BEGIN {
+  in_quotes = 0
+  cell = ""
+  row = ""
+  row_cells = 0
+  rows = 0
+  printf "["
 }
 
 {

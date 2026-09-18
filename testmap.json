@@ -337,12 +337,23 @@
             ]
           }
         },
+        "compile": {
+          "source": "lib/compile",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/compile.api.bats",
+              "test/compile-cli.bats"
+            ]
+          }
+        },
         "kinds": {
           "source": "lib/kinds",
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/kinds.api.bats"
+              "test/kinds.api.bats",
+              "test/kinds-lower.bats"
             ]
           }
         },
@@ -581,7 +592,9 @@
               "test/structs-lint-booleans.bats",
               "test/structs-lint-string-tests.bats",
       "test/structs-enums.bats",
-      "test/structs-lint-enums.bats"
+      "test/structs-lint-enums.bats",
+      "test/structs-types.bats",
+      "test/structs-lint-spelling-tests.bats"
             ]
           }
         },
@@ -844,6 +857,7 @@
       "tests": {
         "unit": [
           "test/ci-template-lint-cli.bats",
+          "test/compile-cli.bats",
           "test/fingerprint-env.bats",
           "test/fingerprint.api.bats",
         "test/google-cli.bats",
@@ -1003,6 +1017,16 @@
         "lint": {
           "source": "lint.json",
           "tests": {}
+        },
+        "compiled": {
+          "source": ".ops/__compiled__",
+          "tests": {
+            "unit": [
+              "test/compile-cli.bats",
+              "test/import.api.bats",
+              "test/structs-types.bats"
+            ]
+          }
         },
         "manifest": {
           "source": "manifest.json",

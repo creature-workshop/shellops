@@ -5,11 +5,13 @@
   },
   "exclude": [
     ".coverage",
+    ".ops",
     "planning",
     "engine"
   ],
   "added_only": [
     "raw-jq",
-    "argv-accumulation"
+    "argv-accumulation",
+    "spelling-tests"
   ]
 }

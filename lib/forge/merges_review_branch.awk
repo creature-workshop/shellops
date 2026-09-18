@@ -7,28 +7,6 @@
 # bodies from ever standing as commands. Signals by exit status, as a
 # standalone awk program answering yes/no does.
 
-BEGIN {
-  nsigs = 0
-  __n = split(signatures, __raw, ";")
-  for (__i = 1; __i <= __n; __i++) {
-    if (__raw[__i] != "") {
-      nsigs++
-      sig_len[nsigs] = split(__raw[__i], __w, /[ \t]+/)
-      for (__j = 1; __j <= sig_len[nsigs]; __j++) {
-        sig[nsigs, __j] = __w[__j]
-      }
-    }
-  }
-}
-
-{
-  judge_record()
-}
-
-END {
-  exit !found
-}
-
 function judge_record(__s) {
   for (__s = 1; __s <= nsegs; __s++) {
     if (segment_merges_review_branch(__s)) {
@@ -81,4 +59,26 @@ function next_positional(s, i, __j) {
     return __j
   }
   return 0
+}
+
+BEGIN {
+  nsigs = 0
+  __n = split(signatures, __raw, ";")
+  for (__i = 1; __i <= __n; __i++) {
+    if (__raw[__i] != "") {
+      nsigs++
+      sig_len[nsigs] = split(__raw[__i], __w, /[ \t]+/)
+      for (__j = 1; __j <= sig_len[nsigs]; __j++) {
+        sig[nsigs, __j] = __w[__j]
+      }
+    }
+  }
+}
+
+{
+  judge_record()
+}
+
+END {
+  exit !found
 }

@@ -23,10 +23,6 @@ function lint_is_violation(line) {
   return 0
 }
 
-END {
-  settle_arms()
-}
-
 # True when LINE prints one word in command position and it is not a boolean.
 function prints_word(line) {
   if (line !~ /(^|[;&|(){]|[[:space:]](then|else|do))[[:space:]]*(printf|echo)[[:space:]]+(-n[[:space:]]+)?(['"]%s(\\n)?['"][[:space:]]+)?['"]?(\$\{?[A-Za-z_][A-Za-z0-9_]*\}?|[a-z][a-z0-9_-]*)(\\n)?['"]?([[:space:]]|[;&|)]|$)/) {
@@ -124,4 +120,8 @@ function reset_arms() {
   split("", arm_text)
   split("", arm_word)
   split("", arm_allowed)
+}
+
+END {
+  settle_arms()
 }

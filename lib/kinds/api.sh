@@ -15,6 +15,14 @@ function, @<kind>.<name>(), whose inner @-functions are its roles. Loading it
 roles exist, and adds the name to the kind's list. kinds_scan finds every
 plugin of a kind under a root and loads it; nothing lists plugins anywhere.
 
+A plugin may spell its roles as those plain functions itself, <prefix>_<role>
+inside @<kind>.<name>(), and load with kinds_load_flat, which calls the
+outer, checks the required roles and adds the name, re-homing nothing: any
+POSIX shell, no subprocess. A module declaring a plugin at run time, as
+@enum declares a type, defines the plain functions and calls kinds_register;
+a plugin spelled with inner @<role>() functions is lowered to them first by
+kinds_lower (lower.sh), which ops compile runs.
+
 Every plugin may declare @needs, the programs it runs, as a struct array; a
 kind's contract need not mention it. kinds_assert_needs holds a plugin to
 them before it runs, naming what to install when one is off the PATH.
@@ -22,11 +30,10 @@ them before it runs, naming what to install when one is off the PATH.
 A kind's own module names its roles, says what each means, and wraps these
 in its own words (lib/profile/api.sh is one).
 
-The registry is one variable per kind, __kinds__NAMES__<kind>, the names of
-its plugins space-joined in load order. A kind is an identifier and a name
-holds no whitespace, so a load appends and a read splits exactly, and
-neither starts a subprocess: a scan at import costs the contract loads and
-nothing more, and a call costs the call.
+The registry is one variable per kind, __kinds__NAMES__<kind>, its plugins'
+names space-joined in load order. A name holds no whitespace, so a load
+appends and a read splits exactly, neither with a subprocess: a scan at
+import costs the contract loads and a call costs the call.
 DOC
 
 : <<'DOC'
@@ -98,6 +105,79 @@ kinds_load() {
   interpreter_load_kind "$1" "$2" "@$1.$2" "$3" "$4" \
     || return 1
 
+  __kinds__append "$1" "$2"
+}
+
+: <<'DOC'
+Loads and registers the plugin <name> of kind <kind>, whose file has been
+imported and whose outer function @<kind>.<name>() defines its roles as the
+plain functions <prefix>_<role> itself. Calls the outer function, checks
+the required roles are defined and adds the name to the kind's list,
+re-homing nothing: the load runs in any POSIX shell and starts no
+subprocess. Does nothing when the plugin is already registered. Fails,
+saying which, when the plugin is not defined or leaves a required role out.
+
+args:
+  $1  The kind
+  $2  The plugin name
+  $3  The space-separated roles the kind requires
+DOC
+kinds_load_flat() {
+  if __kinds__is_registered "$1" "$2"; then
+    return 0
+  fi
+
+  if ! __kinds__is_defined "@$1.$2"; then
+    error "kinds: no plugin @$1.$2 is defined"
+    return 1
+  fi
+
+  "@$1.$2" || return 1
+  kinds_register "$1" "$2" "$3"
+}
+
+: <<'DOC'
+Registers <name> as a plugin of kind <kind> whose roles are defined already
+as the plain functions <prefix>_<role>: what a load ends with, for a plugin
+a module declares at run time (@enum declares a type this way). Does
+nothing when the name is registered. Fails, naming the role, when a
+required one is not defined.
+
+args:
+  $1  The kind
+  $2  The plugin name
+  $3  The space-separated roles the kind requires
+DOC
+kinds_register() {
+  if __kinds__is_registered "$1" "$2"; then
+    return 0
+  fi
+
+  __kinds__require_defined "$1" "$2" "$3" || return 1
+  __kinds__append "$1" "$2"
+}
+
+: <<'DOC'
+Succeeds quietly when the plugin <name> of kind <kind> defines every role in
+the space-separated <roles> as its plain function; otherwise says which is
+missing and returns 1.
+DOC
+__kinds__require_defined() {
+  for __kinds__require_defined__role in $3; do
+    __kinds__fn "$2" "$__kinds__require_defined__role"
+    if ! __kinds__is_defined "$__kinds__fn__name"; then
+      error "kinds: $1 $2 does not define $__kinds__require_defined__role"
+      return 1
+    fi
+  done
+  return 0
+}
+
+: <<'DOC'
+Adds the plugin <name> to the list of kind <kind>, after the names loaded
+before it.
+DOC
+__kinds__append() {
   __kinds__words "$1"
   eval "__kinds__NAMES__$1=\"\${__kinds__words__words:+\$__kinds__words__words }\$2\""
 }
@@ -167,8 +247,8 @@ kinds_names() {
 : <<'DOC'
 Calls the role <role> of the plugin <name> of kind <kind> with the arguments
 after them, returning what it returns. Fails, naming the known plugins, when
-the kind or the plugin is unknown, so a caller never reaches for a function
-that is not there.
+the kind or the plugin is unknown, and naming the role when the plugin
+leaves it out, so a caller never reaches for a function that is not there.
 
 Usage: kinds_call <kind> <name> <role> [args...]
 DOC
@@ -180,6 +260,10 @@ kinds_call() {
 
   kinds_require_known "$__kinds_call__kind" "$__kinds_call__name" || return 1
   __kinds__fn "$__kinds_call__name" "$__kinds_call__role"
+  if ! __kinds__is_defined "$__kinds__fn__name"; then
+    error "$__kinds_call__name does not answer $__kinds_call__role"
+    return 1
+  fi
   "$__kinds__fn__name" "$@"
 }
 
@@ -291,39 +375,69 @@ args:
   $4  The space-separated roles the kind requires
 DOC
 kinds_scan() {
-  __kinds_scan__files="$(
-    find "$2" -name "*.$1.op.sh" \
-      | LC_ALL=C sort
-  )"
-
-  args_call_with_lines __kinds__load_each "$__kinds_scan__files" "$1" "$3" "$4"
+  __kinds__scan __kinds__load_one "$1" "$2" "$3" "$4"
 }
 
 : <<'DOC'
-Imports each plugin file and loads the plugin it defines, one after the
-other. Runs in the importing shell, not a pipeline, so the functions a
-plugin defines stay defined. A plugin's import may scan another kind on the
-way in, so the walk keeps its place in its own positionals, which a nested
-scan cannot touch, and never in a variable both scans would share.
+Finds every <name>.<kind>.op.sh under <root>, imports each and loads the
+plugin it defines with kinds_load_flat, in sorted path order. Fails when a
+plugin does not load.
 
 args:
   $1  The kind
-  $2  The roles the kind knows
-  $3  The roles the kind requires
+  $2  The root to search
+  $3  The space-separated roles the kind requires
+DOC
+kinds_scan_flat() {
+  __kinds__scan __kinds__load_one_flat "$1" "$2" "" "$3"
+}
+
+: <<'DOC'
+Finds every plugin file of kind $2 under $3 and hands each to the loader
+$1 in sorted path order, with the roles $4 the kind knows and the roles $5
+it requires.
+DOC
+__kinds__scan() {
+  __kinds__scan__files="$(
+    find "$3" -name "*.$2.op.sh" \
+      | LC_ALL=C sort
+  )"
+
+  args_call_with_lines __kinds__load_each "$__kinds__scan__files" "$1" "$2" "$4" "$5"
+}
+
+: <<'DOC'
+Hands each plugin file to the loader, one after the other. Runs in the
+importing shell, not a pipeline, so the functions a plugin defines stay
+defined. A plugin's import may scan another kind on the way in, so the walk
+keeps its place in its own positionals, which a nested scan cannot touch,
+and never in a variable both scans would share.
+
+args:
+  $1  The loader, __kinds__load_one or __kinds__load_one_flat
+  $2  The kind
+  $3  The roles the kind knows
+  $4  The roles the kind requires
   $@  The plugin files
 DOC
 __kinds__load_each() {
-  if [ "$#" -le 3 ]; then
+  if [ "$#" -le 4 ]; then
     return 0
   fi
 
-  __kinds__load_one "$1" "$2" "$3" "$4" || return 1
+  "$1" "$2" "$3" "$4" "$5" || return 1
 
-  __kinds__load_each__kind="$1"
-  __kinds__load_each__roles="$2"
-  __kinds__load_each__required="$3"
-  shift 4
-  __kinds__load_each "$__kinds__load_each__kind" "$__kinds__load_each__roles" "$__kinds__load_each__required" "$@"
+  __kinds__load_each__loader="$1"
+  __kinds__load_each__kind="$2"
+  __kinds__load_each__roles="$3"
+  __kinds__load_each__required="$4"
+  shift 5
+  __kinds__load_each \
+    "$__kinds__load_each__loader" \
+    "$__kinds__load_each__kind" \
+    "$__kinds__load_each__roles" \
+    "$__kinds__load_each__required" \
+    "$@"
 }
 
 : <<'DOC'
@@ -333,6 +447,16 @@ DOC
 __kinds__load_one() {
   import "$4" || return 1
   kinds_load "$1" "$(kinds_name_of "$1" "$4")" "$2" "$3"
+}
+
+: <<'DOC'
+Imports the plugin file $4 and loads the plugin it defines as kind $1 with
+kinds_load_flat, with the roles $3 the kind requires; $2 is the roles the
+kind knows, which a plain-function plugin does not need.
+DOC
+__kinds__load_one_flat() {
+  import "$4" || return 1
+  kinds_load_flat "$1" "$(kinds_name_of "$1" "$4")" "$3"
 }
 
 : <<'DOC'

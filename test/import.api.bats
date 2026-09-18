@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# shellcheck disable=SC2016  # a fixture shim's $PROJ is literal text, expanded when sourced
 # Covers import: the files load in order, a missing one fails the call, and
 # under functrace the load runs with bats' DEBUG trap off with both exactly as
 # they were once it returns.
@@ -65,4 +66,43 @@ setup() {
     *T*) fail "functrace was turned on by import" ;;
   esac
   [ "$after" = "$before" ]
+}
+
+@test "import: a library module is sourced through its compiled copy under the owner's .ops/__compiled__, and a missing copy fails naming ops compile" {
+  __proj="$BATS_TEST_TMPDIR/proj"
+  mkdir -p "$__proj/lib" "$__proj/.ops/__compiled__/lib"
+  printf 'hello() { printf "hello %%s\\n" "$1"; }\n' > "$__proj/lib/greet.sh"
+  printf '. "$PROJ/lib/greet.sh"\n' > "$__proj/.ops/__compiled__/lib/greet.sh"
+
+  PROJ="$__proj" import "$__proj/lib/greet.sh"
+  assert_equal "$(hello you)" 'hello you'
+
+  rm "$__proj/.ops/__compiled__/lib/greet.sh"
+  run env PROJ="$__proj" bash -c ". '$SHELLOPS_DIR/lib/import.api.sh'; import '$__proj/lib/greet.sh'"
+  assert_failure
+  assert_output --partial "has no compiled copy at $__proj/.ops/__compiled__/lib/greet.sh; run ops compile"
+}
+
+@test "import: a plugin and a path outside a library are sourced as given" {
+  __proj="$BATS_TEST_TMPDIR/proj"
+  mkdir -p "$__proj/lib" "$__proj/elsewhere"
+  printf 'plugged() { :; }\n' > "$__proj/lib/thing.gadget.op.sh"
+  printf 'outside() { :; }\n' > "$__proj/elsewhere/tool.sh"
+
+  PROJ="$__proj" import "$__proj/lib/thing.gadget.op.sh" "$__proj/elsewhere/tool.sh"
+  run command -v plugged
+  assert_success
+  run command -v outside
+  assert_success
+}
+
+@test "import_compiled_path: places a library path under its owner's compiled tree, SHELLOPS_DIR before PROJ, and nothing else" {
+  import_compiled_path "$SHELLOPS_DIR/lib/git/api.sh"
+  assert_equal "$__import_compiled_path__path" "$SHELLOPS_DIR/.ops/__compiled__/lib/git/api.sh"
+
+  PROJ="$BATS_TEST_TMPDIR" import_compiled_path "$BATS_TEST_TMPDIR/lib/x.sh"
+  assert_equal "$__import_compiled_path__path" "$BATS_TEST_TMPDIR/.ops/__compiled__/lib/x.sh"
+
+  import_compiled_path "$SHELLOPS_DIR/test/helpers/setup.bash"
+  assert_equal "$__import_compiled_path__path" ""
 }

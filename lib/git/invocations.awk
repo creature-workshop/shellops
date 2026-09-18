@@ -6,10 +6,6 @@
 # heredoc bodies from ever standing as commands and redirections from counting
 # as arguments.
 
-{
-  print_invocations()
-}
-
 function print_invocations(__s) {
   for (__s = 1; __s <= nsegs; __s++) {
     print_invocation(__s)
@@ -44,4 +40,8 @@ function verb_args(s, vi, __i, __args) {
     }
   }
   return __args
+}
+
+{
+  print_invocations()
 }

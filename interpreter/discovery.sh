@@ -540,10 +540,14 @@ __shellops_interpreter__type_fqn_for_path() {
 }
 
 :<<'DOC'
-Registers every @type.* a freshly-sourced op file declared, each under the FQN
+Registers every @type.* a freshly-sourced op file declares, each under the FQN
 its path derives, and records them as primitives when the tree's kind is
-"builtin". Succeeds when the file also declared an @operation.*, which is how
-interpreter_load_ops_tree learns the file has an op for it to load.
+"builtin". The declarations are read off the file itself: a struct scalar's
+plugin (lib/structs/types) declares @type.<name> too, so the builtin's outer
+function is a redefinition rather than a name the source added, and it is
+registered all the same. Succeeds when the file also declared an
+@operation.*, which is how interpreter_load_ops_tree learns the file has an
+op for it to load.
 
 args:
   $1  The ops root
@@ -552,25 +556,41 @@ args:
   $4  The function names the source added, one per line
 DOC
 __shellops_interpreter__register_file_types() {
+  __shellops_interpreter__register_declared_types "$1" "$2" "$3"
+  __shellops_interpreter__declares_op "$4"
+}
+
+:<<'DOC'
+Registers each @type.* declared at column zero of the op file $2 under the
+ops root $1, as a primitive when the tree's kind $3 is "builtin".
+DOC
+__shellops_interpreter__register_declared_types() {
   local root="$1"
   local file="$2"
   local kind="$3"
-  local new_fns="$4"
   local fn type_fqn
-  local saw_op=1
+
+  while IFS= read -r fn; do
+    [[ -z "$fn" ]] && continue
+    type_fqn=$(__shellops_interpreter__type_fqn_for_path "$root" "$file" "$fn")
+    interpreter_load_type "$fn" "$type_fqn"
+    [[ "$kind" == builtin ]] && __reg_builtin_types["$type_fqn"]=1
+  done <<< "$(grep -oE '^@type\.[^( ]+' "$file" || true)"
+}
+
+:<<'DOC'
+Succeeds when the function names $1, one per line, hold an @operation.*.
+DOC
+__shellops_interpreter__declares_op() {
+  local fn
 
   while IFS= read -r fn; do
     case "$fn" in
-      @type.*)
-        type_fqn=$(__shellops_interpreter__type_fqn_for_path "$root" "$file" "$fn")
-        interpreter_load_type "$fn" "$type_fqn"
-        [[ "$kind" == builtin ]] && __reg_builtin_types["$type_fqn"]=1
-        ;;
-      @operation.*) saw_op=0 ;;
+      @operation.*) return 0 ;;
     esac
-  done <<< "$new_fns"
+  done <<< "$1"
 
-  return "$saw_op"
+  return 1
 }
 
 :<<'DOC'

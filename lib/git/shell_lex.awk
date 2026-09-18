@@ -17,20 +17,6 @@
 # words[1..nwords] with seg[1..nwords] segment ids and redirect[1..nwords]
 # marks, and its skip rule runs for every classifier loaded after it.
 
-in_heredoc != "" {
-  trimmed = $0
-  gsub(/^[ \t]+|[ \t]+$/, "", trimmed)
-  if (trimmed == in_heredoc) {
-    in_heredoc = ""
-  }
-  next
-}
-
-{
-  shell_lex($0)
-  note_heredoc_open()
-}
-
 # Fill words[1..nwords] and their segment ids seg[1..nwords] from one record.
 function shell_lex(line, __i, __n) {
   reset_lex()
@@ -253,4 +239,18 @@ function is_wrapper(word) {
 # True when the word names the given program, bare or path-qualified.
 function is_program(word, name) {
   return word == name || word ~ ("/" name "$")
+}
+
+in_heredoc != "" {
+  trimmed = $0
+  gsub(/^[ \t]+|[ \t]+$/, "", trimmed)
+  if (trimmed == in_heredoc) {
+    in_heredoc = ""
+  }
+  next
+}
+
+{
+  shell_lex($0)
+  note_heredoc_open()
 }

@@ -5,13 +5,14 @@ engine/target/
 # Coverage
 .coverage/
 
-# What shellops generates, rather than what a human edits: the tooling cache
-# `ops install` provisions (.ops/cache, carried between CI jobs), the
-# test-selection metrics records and the full-suite junit reports (CI keeps
-# both as artifacts, outside the cache). Anchored to the
-# project root, because in a consuming repo `.ops` is also the submodule mount
-# point.
-/.ops/
+# What shellops generates and nothing tracks: the tooling cache `ops install`
+# provisions (.ops/cache, carried between CI jobs), the test-selection
+# metrics records and the full-suite junit reports (CI keeps both as
+# artifacts, outside the cache). .ops/__compiled__ is what ops compile writes
+# and is tracked (ADR 000010). Anchored to the project root, because in a
+# consuming repo `.ops` is also the submodule mount point.
+/.ops/cache/
+/.ops/testing-metrics/
 
 # Toolchain homes. The CI presets point CARGO_HOME and RUSTUP_HOME here and
 # cache them between jobs, so a job that provisions rust leaves them untracked.

@@ -19,7 +19,7 @@ setup() {
   for value in 4.5 abc 007 '1 ' '' '+2' '1e3'; do
     run @int "$value"
     assert_failure
-    assert_output --partial "@int: not an integer:"
+    assert_output --partial "@int: not of type int:"
   done
 }
 
@@ -35,7 +35,7 @@ setup() {
   for value in '1.' 'e3' '1e' abc '' '.5' '01.5'; do
     run @number "$value"
     assert_failure
-    assert_output --partial "@number: not a number:"
+    assert_output --partial "@number: not of type number:"
   done
 }
 
