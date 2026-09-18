@@ -160,6 +160,19 @@ select_for() {
   assert_equal "$(jq -c '.claimed' <<< "$output")" '["lib/a.sh"]'
 }
 
+@test "trace: a suite marked out_of_tree is never selected by the map nor a ground for a claim" {
+  make_repo
+  stage_current_map
+  printf 'y\n' > lib/a.sh
+  printf 'c\n' > test/c.bats
+  commit_all "edit a, add c"
+  SUITES='{"unit":{"runner":"bats","root":"test","glob":"*.bats","reach":"out_of_tree"}}'
+
+  run --separate-stderr select_for '["lib/a.sh","test/c.bats"]'
+  assert_success
+  assert_equal "$(jq -c '{tests, claimed, unclaimed}' <<< "$output")" '{"tests":{},"claimed":[],"unclaimed":["lib/a.sh","test/c.bats"]}'
+}
+
 @test "trace: no map claims nothing" {
   make_repo
   printf 'y\n' > lib/a.sh

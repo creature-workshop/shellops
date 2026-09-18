@@ -2,7 +2,8 @@
 # tests whose reads meet a changed or deleted path or whose probes meet an
 # added one, and the test files the diff itself touches; and which of the
 # review's changed files the map can speak for. A path the map has no record
-# of is left unclaimed for the next tier.
+# of is left unclaimed for the next tier, and a suite marked out_of_tree is
+# left to the static tier: its recorded reads are incomplete by nature.
 #
 #   input:     the trace map (schema/testing-trace.schema.json)
 #   $diff:     the diff against the map's commit, as "<status>TAB<path>" lines
@@ -35,11 +36,20 @@ def diff_paths:
 def patterns(f):
   f | if type == "array" then . elif type == "string" then [.] else [] end;
 
+# The suites the trace may speak for: every one but an out-of-tree suite.
+def in_tree($suite):
+  ($suites[$suite].reach // "in_tree") != "out_of_tree";
+
+# The map with the out-of-tree suites left out.
+def traceable_map:
+  .suites |= with_entries(select(.key | in_tree(.)));
+
 # The suites a path is a test file of by their root and patterns. The
 # suite's fields are bound before the path is tested against them, since a
 # filter argument reads its input where it is used.
 def suites_of_test_path($path):
   [ $suites | to_entries[]
+    | select(.key | in_tree(.))
     | (.value.root // "") as $root
     | select($root != "")
     | patterns(.value.glob) as $globs
@@ -89,7 +99,8 @@ def claimed_by($map; $known):
 
 # What the map selects and claims for the diff.
 def selection:
-  . as $map
+  traceable_map
+  | . as $map
   | touched as $touched
   | added as $added
   | known_paths as $known

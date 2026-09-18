@@ -14,13 +14,14 @@ setup() {
 }
 
 # Runs the program over the fixture for a diff ($1, a JSON array of lines)
-# and the changed files ($2, a JSON array).
+# and the changed files ($2, a JSON array), under the suites ($3, the
+# default set when omitted).
 select_for() {
   jq -c \
     -L "$SHELLOPS_DIR/lib/testing/jq" \
     --argjson diff "$1" \
     --argjson changed "$2" \
-    --argjson suites "$SUITES" \
+    --argjson suites "${3:-$SUITES}" \
     -f "$SELECT" \
     "$MAP"
 }
@@ -59,6 +60,12 @@ select_for() {
   run select_for '["M\tdocs/guide.md"]' '["docs/guide.md"]'
   assert_success
   assert_output '{"tests":{},"claimed":[],"unclaimed":["docs/guide.md"]}'
+}
+
+@test "select: a suite marked out_of_tree is never selected by the map nor a ground for a claim, and its test files are no one's" {
+  run select_for '["M\tlib/a.sh","A\ttest/c.bats"]' '["lib/a.sh","test/c.bats"]' '{"unit":{"runner":"bats","root":"test","glob":"*.bats","reach":"out_of_tree"}}'
+  assert_success
+  assert_output '{"tests":{},"claimed":[],"unclaimed":["lib/a.sh","test/c.bats"]}'
 }
 
 @test "select: the diff may reach past the changed files, and what it reaches is selected but not claimed" {
