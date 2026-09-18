@@ -5,6 +5,7 @@ setup() {
   load helpers/setup.bash
   REAL_SHELLOPS_DIR="$SHELLOPS_DIR"
   source "$SHELLOPS_DIR/cli/install"
+  import "$SHELLOPS_DIR/lib/toolchain/fixtures.sh"
 
   resolver="$(@obj \
     '.registry' '{}' \
@@ -455,8 +456,7 @@ load_demo_plugin() {
 
 @test "script channel: a decoy on PATH is not the pinned tool, so the library's answer wins" {
   reset_state
-  mkdir -p "$FAKE_SHELLOPS/lib/faketool"
-  cat > "$FAKE_SHELLOPS/lib/faketool/api.sh" <<'API'
+  toolchain__fixture_tool_library "$FAKE_SHELLOPS" faketool <<'API'
 faketool_installed() { printf 'false\n'; }
 API
   decoy="$(mktemp -d)"
@@ -472,8 +472,7 @@ API
 
 @test "script channel: the library's answer is the tool's, version and all" {
   reset_state
-  mkdir -p "$FAKE_SHELLOPS/lib/faketool"
-  cat > "$FAKE_SHELLOPS/lib/faketool/api.sh" <<'API'
+  toolchain__fixture_tool_library "$FAKE_SHELLOPS" faketool <<'API'
 faketool_installed() { [ "$1" = 1.0.0 ] && printf 'true\n' || printf 'false\n'; }
 API
 
@@ -502,8 +501,8 @@ API
 @test "script channel: activating a library-backed tool runs its installer, a libless one nothing" {
   reset_state
   export INSTALLED_MARK="$BATS_TEST_TMPDIR/installed"
-  mkdir -p "$FAKE_SHELLOPS/lib/faketool" "$FAKE_PROJ/plugins/tools"
-  cat > "$FAKE_SHELLOPS/lib/faketool/api.sh" <<'API'
+  mkdir -p "$FAKE_PROJ/plugins/tools"
+  toolchain__fixture_tool_library "$FAKE_SHELLOPS" faketool <<'API'
 faketool_installed() { @true; }
 API
   printf 'touch "$INSTALLED_MARK"\n' > "$FAKE_PROJ/plugins/tools/faketool.installer.sh"
