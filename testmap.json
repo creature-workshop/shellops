@@ -479,7 +479,8 @@
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/process.api.bats"
+              "test/process.api.bats",
+              "test/process.memory_cap.bats"
             ]
           }
         },
@@ -1016,7 +1017,19 @@
         },
         "lefthook": {
           "source": "lefthook.yml",
-          "tests": {}
+          "tests": {
+            "unit": [
+              "test/lefthook-rc.bats"
+            ]
+          }
+        },
+        "lefthookrc": {
+          "source": ".lefthookrc",
+          "tests": {
+            "unit": [
+              "test/lefthook-rc.bats"
+            ]
+          }
         },
         "lint": {
           "source": "lint.json",

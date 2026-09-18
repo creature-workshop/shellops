@@ -1,3 +1,7 @@
+# Sourced by each installed hook before its commands run: the per-process
+# memory cap every command runs under (lib/process/memory_cap.sh).
+rc: ./.lefthookrc
+
 pre-commit:
   parallel: true
   commands:
