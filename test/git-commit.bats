@@ -57,6 +57,34 @@ committed_paths() {
   assert_output "?? .ops/cache/env.sh"
 }
 
+@test "main: a pathspec leaves a file the caller staged first out of the commit" {
+  git add other.json
+
+  run main -m "chore: plan version 1.2.3" -- manifest.json
+
+  assert_success
+
+  run committed_paths
+  assert_output "manifest.json"
+
+  # Still staged, and still uncommitted: the caller keeps its own work.
+  run git diff --cached --name-only
+  assert_output "other.json"
+}
+
+@test "main: a pathspec with nothing to say is a no-op even on a dirty index" {
+  git checkout -- manifest.json
+  git add other.json
+
+  run main -m "chore: nothing" -- manifest.json
+
+  assert_success
+  assert_output --partial "Nothing to commit"
+
+  run git log --oneline
+  refute_output --partial "nothing"
+}
+
 @test "main: several pathspecs are all staged" {
   run main -m "chore: two files" -- manifest.json other.json
 

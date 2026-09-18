@@ -11,21 +11,20 @@ Flags:
   -a, --all      Commit all changed files, including added and deleted files.
   -m, --message  Supply a custom git message.
 
-Paths after -- are staged and committed on their own. Prefer this over --all
+Paths after -- are staged and committed on their own: the commit holds exactly
+those paths, whatever else the caller had already staged. Prefer this over --all
 whenever the set of files is known: --all runs 'git add -A', which also sweeps up
 anything untracked the job happens to have left in the tree (build output, tool
 caches) and puts it in the commit.
 
 With neither --all nor paths, whatever is already staged is committed. Exits 0
-without committing when there is nothing staged.
+without committing when there is nothing to commit.
 EOF
 )"
 
 FLAG_ALL="$(@false)"
-STR_PATHS=""
-
-__git_commit__NL="
-"
+# Struct array of pathspecs (POSIX sh has no arrays).
+ARG_PATHS="$(@arr)"
 STR_COMMIT_MSG="$(cat <<EOF
 chore: automated commit [skip ci]
 
@@ -36,59 +35,67 @@ EOF
 main() {
   parse_args "$@"
 
-  if @is_true "$FLAG_ALL" && [ -n "$STR_PATHS" ]; then
+  if @is_true "$FLAG_ALL" && ! @empty "$ARG_PATHS"; then
     error "--all and explicit paths are mutually exclusive"
     exit 1
   fi
 
-  # The commit argv is rebuilt in the positional parameters (no arrays in
-  # POSIX sh).
+  if @empty "$ARG_PATHS"; then
+    commit_index
+  else
+    commit_paths
+  fi
+}
+
+: <<'DOC'
+Stages the paths collected from the argv tail and commits exactly those paths.
+
+They are staged in one git call so an unmatched path fails before any of the
+others are staged, rather than leaving a half-staged index behind. The status is
+checked rather than left to set -e: a staging failure otherwise falls through to
+the nothing-to-commit check and reports "Nothing to commit" with a zero exit,
+turning a real error into a silent no-op.
+
+The pathspec is handed to git commit as well as to git add, so content the
+caller staged outside these paths stays in the index instead of riding along in
+the commit. Both checks are likewise scoped to the paths: a caller with an
+unrelated file staged and nothing to say about its own paths gets the same clean
+no-op it would get in an otherwise empty index.
+
+Usage: commit_paths
+DOC
+commit_paths() {
+  if ! @apply git add -- "$ARG_PATHS"; then
+    error "failed to stage the requested paths"
+    exit 1
+  fi
+
+  if @apply git diff --cached --quiet -- "$ARG_PATHS"; then
+    log "Nothing to commit"
+    exit 0
+  fi
+
+  @apply git commit -m "$STR_COMMIT_MSG" -- "$ARG_PATHS"
+}
+
+: <<'DOC'
+Commits the index: everything --all sweeps in, or whatever the caller staged.
+
+Usage: commit_index
+DOC
+commit_index() {
   set --
   if @is_true "$FLAG_ALL"; then
     set -- -a
     git add -A
   fi
 
-  stage_paths
-
-  # Skip if nothing to commit
   if git diff --cached --quiet; then
     log "Nothing to commit"
     exit 0
   fi
 
   git commit "$@" -m "$STR_COMMIT_MSG"
-}
-
-: <<'DOC'
-Stages the paths collected from the argv tail, if any.
-
-They are staged in one git call so an unmatched path fails before any of the
-others are staged, rather than leaving a half-staged index behind. The status is
-checked rather than left to set -e: a staging failure otherwise falls through to
-the empty-index check and reports "Nothing to commit" with a zero exit, turning a
-real error into a silent no-op.
-
-Usage: stage_paths
-DOC
-stage_paths() {
-  if [ -z "$STR_PATHS" ]; then
-    return 0
-  fi
-
-  # Rebuild the git-add argv from the newline-separated list. Splitting on
-  # newlines alone keeps paths containing spaces intact.
-  set -f
-  IFS="$__git_commit__NL"
-  # shellcheck disable=SC2086
-  set -- $STR_PATHS
-  unset IFS
-  set +f
-
-  if ! git add -- "$@"; then
-    error "failed to stage the requested paths"
-    exit 1
-  fi
 }
 
 : <<'DOC'
@@ -125,19 +132,12 @@ parse_args() {
 }
 
 : <<'DOC'
-Collects the pathspecs following -- into STR_PATHS, newline-separated.
+Collects the pathspecs following -- into ARG_PATHS.
 
 Usage: collect_paths <path>...
 DOC
 collect_paths() {
-  while [ "$#" -gt 0 ]; do
-    if [ -z "$STR_PATHS" ]; then
-      STR_PATHS="$1"
-    else
-      STR_PATHS="$STR_PATHS$__git_commit__NL$1"
-    fi
-    shift
-  done
+  ARG_PATHS="$(@arr "$@")"
 }
 
 # Run only when executed directly; sourcing (e.g. from bats) skips main.
