@@ -8,6 +8,15 @@ shell source carries about itself -- and differ only in what they object to.
 
 Each check is a detector awk over lib/lint/scan.awk and doc_block.awk, driven
 through one audit function.
+
+The two prose-line caps below were measured over the 588 doc blocks in this
+repository. Of 522 function docs, 516 sit at ten prose lines or fewer, four
+reach eleven, and the remaining two jump straight to fourteen. Of 66 module
+headers, 55 sit at ten or fewer, a handful run to sixteen, one reaches
+twenty-four, and two run past it. Each cap is set in the gap the distribution
+leaves, so it admits every block written the way the rest of them are and
+catches only the ones that broke away. A header gets twice the allowance
+because it introduces a whole file rather than one function.
 MODULE
 
 import \
@@ -19,18 +28,9 @@ import \
 __comment_lint__DIR="$SHELLOPS_DIR/lib/lint/comments"
 __comment_lint__RUNTIME="$SHELLOPS_DIR/lib/lint/scan.awk"
 
-: <<'CONST'
-Prose-line caps for the two kinds of doc block.
-
-Measured over the 588 doc blocks in this repository. Of 522 function docs, 516
-sit at ten prose lines or fewer, four reach eleven, and the remaining two jump
-straight to fourteen. Of 66 module headers, 55 sit at ten or fewer, a handful
-run to sixteen, one reaches twenty-four, and two run past it. Each cap is set in
-the gap the distribution leaves, so it admits every block written the way the
-rest of them are and catches only the ones that broke away. A header gets twice
-the allowance because it introduces a whole file rather than one function.
-CONST
+# CONST: The most prose lines a function's doc block may run to.
 __comment_lint__FUNC_DOC_CAP=12
+# CONST: The most prose lines a module's doc block may run to.
 __comment_lint__MODULE_DOC_CAP=24
 
 : <<'FUN'

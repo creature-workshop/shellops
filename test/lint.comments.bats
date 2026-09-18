@@ -1367,7 +1367,25 @@ FIX
 
   run comment_lint_assignment_label "$(@obj)" "$__f"
   assert_failure
-  assert_output --partial "sits on no root assignment"
+  assert_output --partial "not followed by a root assignment"
+}
+
+@test "assignment label: a blank line parts a doc from the assignment below it" {
+  __f="$(fixture lib/git/api.sh <<'FIX'
+#!/bin/sh
+
+: <<'CONST'
+A note that documents nothing.
+CONST
+
+__git__REMOTE=origin
+FIX
+)"
+
+  run comment_lint_assignment_label "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial "lib/git/api.sh:3:"
+  assert_output --partial "not followed by a root assignment"
 }
 
 @test "assignment label: leaves a function's PUB_FUN alone" {
@@ -1395,6 +1413,7 @@ FIX
 : <<'MODULE'
 Git as the library reads it.
 MODULE
+
 __git__REMOTE=origin
 FIX
 )"

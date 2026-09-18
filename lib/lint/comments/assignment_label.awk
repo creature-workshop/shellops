@@ -4,17 +4,19 @@
 # Loaded with the scanner runtime and the doc-block library:
 #   awk -v root=<repository root> -f scan.awk -f doc_block.awk -f assignment_label.awk
 #
-# An assignment doc is a doc block whose follower, the next line that is
-# neither blank nor a whole-line `#` comment, assigns a name at the root of
-# the file (`name=`, `readonly name=`, `export name=`) or declares an enum
-# (`@enum name ...`), and that is not the file's own doc, which the file-label
-# check judges whatever follows it. The name says which label: a constant is a name whose
-# last `__` segment is upper case (ADR 000031), and takes CONST; any other
-# takes VAR. The PUB_ prefix goes on a library file's name that has no
+# An assignment doc is a doc block whose closer is immediately followed by a
+# root assignment (`name=`, `readonly name=`, `export name=`) or an enum
+# declaration (`@enum name ...`): a whole-line `#` comment between them, a
+# shellcheck directive, is addressed to a tool and does not part them, but a
+# blank line does, and the block above it documents no assignment. A block
+# labelled as the file's doc is the file-label check's whatever follows it.
+# The name says which label: a constant is a name whose last `__` segment is
+# upper case (ADR 000031), and takes CONST; any other takes VAR. The PUB_ prefix goes on a library file's name that has no
 # leading `__`, the one public constant being an enum's (ADR 000031); an
 # entrypoint's names take no prefix, as its functions do (ADR 000034).
 #
-# Emits "<name>:<lineno>: <message>". Vars: -v root=<dir> keys the files under
+# Emits "<name>:<lineno>: <message>", <lineno> being FNR, awk's count of
+# lines read from the current file. Vars: -v root=<dir> keys the files under
 # the repository root; -v fname=<display name> (default FILENAME).
 
 # The file's key: its path under the repository root, or from its last lib/ or
@@ -103,9 +105,10 @@ function reach_of(name) {
   return "public"
 }
 
-# Judges the doc block that just closed, given its follower (empty at end of
-# file). One that sits on a root assignment is judged against the name; any
-# other may carry any label but an assignment doc's.
+# Judges the doc block that just closed against its follower LINE, the line
+# right after its closer (empty at end of file). One followed by a root
+# assignment is judged against the name; any other may carry any label but
+# an assignment doc's.
 function settle_block(follower, __name, __want) {
   awaiting = 0
   if (is_file_label(pending_term)) {
@@ -113,7 +116,7 @@ function settle_block(follower, __name, __want) {
   }
   if (!is_assignment(follower)) {
     if (is_assignment_label(pending_term)) {
-      note(pending_at, pending_term " names a variable or constant doc; this block sits on no root assignment")
+      note(pending_at, pending_term " names a variable or constant doc; this block is not followed by a root assignment")
     }
     return
   }
@@ -127,6 +130,35 @@ function settle_block(follower, __name, __want) {
     return
   }
   note(pending_at, "doc above " __name " opens on " pending_term "; the name is " reach_of(__name) ", so it opens on " __want)
+}
+
+# Reads one line inside a heredoc: the closer ends it, and a doc block's
+# closer hands the block to the line that follows.
+function read_heredoc_line(line) {
+  if (!closes_heredoc(line)) {
+    return
+  }
+  in_heredoc = 0
+  if (in_doc) {
+    in_doc = 0
+    awaiting = 1
+  }
+}
+
+# Reads one line of code: settles the doc block that just closed against it,
+# unless it is a comment addressed to a tool, and opens the heredoc it starts.
+function read_code_line(line) {
+  if (awaiting && !is_comment(line)) {
+    settle_block(line)
+  }
+  if (opens_heredoc(line)) {
+    in_heredoc = 1
+    if (is_doc_opener(line)) {
+      in_doc = 1
+      pending_at = FNR
+      pending_term = term
+    }
+  }
 }
 
 # Resets to the state a fresh file starts in.
@@ -143,27 +175,9 @@ FNR == 1 {
 
 {
   if (in_heredoc) {
-    if (closes_heredoc($0)) {
-      in_heredoc = 0
-      if (in_doc) {
-        in_doc = 0
-        awaiting = 1
-      }
-    }
-    next
-  }
-
-  if (awaiting && !is_blank($0) && !is_comment($0)) {
-    settle_block($0)
-  }
-
-  if (opens_heredoc($0)) {
-    in_heredoc = 1
-    if (is_doc_opener($0)) {
-      in_doc = 1
-      pending_at = FNR
-      pending_term = term
-    }
+    read_heredoc_line($0)
+  } else {
+    read_code_line($0)
   }
 }
 

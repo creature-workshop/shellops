@@ -21,12 +21,12 @@ case "${1:-}" in
     ;;
 esac
 
-__cargo_binstall_installer__version="$(__shellops__tool_version cargo-binstall)"
-__cargo_binstall_installer__arch="$(uname -m)"
-__cargo_binstall_installer__url="https://github.com/cargo-bins/cargo-binstall/releases/download/v${__cargo_binstall_installer__version}/cargo-binstall-${__cargo_binstall_installer__arch}-unknown-linux-musl.tgz"
-__cargo_binstall_installer__bin_dir="$(rustup_cargo_home)/bin"
+__cargo_binstall_installer__VERSION="$(__shellops__tool_version cargo-binstall)"
+__cargo_binstall_installer__ARCH="$(uname -m)"
+__cargo_binstall_installer__URL="https://github.com/cargo-bins/cargo-binstall/releases/download/v${__cargo_binstall_installer__VERSION}/cargo-binstall-${__cargo_binstall_installer__ARCH}-unknown-linux-musl.tgz"
+__cargo_binstall_installer__BIN_DIR="$(rustup_cargo_home)/bin"
 
-mkdir -p "$__cargo_binstall_installer__bin_dir"
+mkdir -p "$__cargo_binstall_installer__BIN_DIR"
 
-curl --proto '=https' --tlsv1.2 -fsSL "$__cargo_binstall_installer__url" \
-  | tar -xz -C "$__cargo_binstall_installer__bin_dir" cargo-binstall
+curl --proto '=https' --tlsv1.2 -fsSL "$__cargo_binstall_installer__URL" \
+  | tar -xz -C "$__cargo_binstall_installer__BIN_DIR" cargo-binstall
