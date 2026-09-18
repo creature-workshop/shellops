@@ -40,21 +40,6 @@ git_commit_of() {
 }
 
 :<<'DOC'
-Rewrites the commit at HEAD in place: the same parent, the message <message>,
-and exactly <paths> as the working tree holds them, whatever else the index
-or the tree carries. Non-zero when git refuses.
-
-Usage: git__amend_commit "chore: release 1.2.0-rc.1" '["manifest.json"]'
-DOC
-git__amend_commit() {
-  @apply \
-    git -C "$(__git_api__repo)" commit --quiet --amend \
-    -m "$1" \
-    -- \
-    "$2"
-}
-
-:<<'DOC'
 The tree <ref> points at. Non-zero when the ref resolves to none.
 
 Usage: git_tree_of origin/main   # -> 4b825dc6...

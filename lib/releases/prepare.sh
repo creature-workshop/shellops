@@ -6,6 +6,7 @@ import \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
   "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/git/branches.sh" \
+  "$SHELLOPS_DIR/lib/git/commits.sh" \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/releases/files.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
@@ -491,7 +492,7 @@ releases__prepare__amend() {
   __releases__prepare__amend__files="$(release_files)"
   __releases__prepare__amend__message="$(release_commit_message "$1")"
 
-  git__amend_commit "$__releases__prepare__amend__message" "$__releases__prepare__amend__files"
+  git__commits__amend "$__releases__prepare__amend__message" "$__releases__prepare__amend__files"
 }
 
 : <<'DOC'

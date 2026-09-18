@@ -115,3 +115,18 @@ git__commits__with_parent() {
 
   @split "$__git__commits__with_parent__listed"
 }
+
+: <<'DOC'
+Rewrites the commit at HEAD in place: the same parent, the message <message>,
+and exactly <paths> as the working tree holds them, whatever else the index
+or the tree carries. Non-zero when git refuses.
+
+Usage: git__commits__amend "chore: release 1.2.0-rc.1" '["manifest.json"]'
+DOC
+git__commits__amend() {
+  @apply \
+    git -C "$(__git_api__repo)" commit --quiet --amend \
+    -m "$1" \
+    -- \
+    "$2"
+}
