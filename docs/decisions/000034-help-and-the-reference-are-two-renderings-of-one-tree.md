@@ -54,6 +54,10 @@ takes it over with the rest.
   decision of its own, taken before the `MODULE` sweep.
 - A fact help shows and the reference does not, or the reverse, is a
   renderer bug, and the fix is in the renderer, never in a doc block.
+- A node with no `doc` leaf is a diagnostic from the lowering: for a
+  public node it climbs from warning to error with its sweep, since the
+  page renders broken without it; for a private node it stays a warning.
+  There is no setting for either.
 - `Usage:` and `args:` leave the doc blocks as the contract leaf takes
   them, the sweep ADR 000014 already names.
 - The doc-block classifier under `lib/lint/comments/` and the lowering
