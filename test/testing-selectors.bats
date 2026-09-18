@@ -211,3 +211,53 @@ make_proj() {
   assert_success
   assert_equal "$(jq -c '.tests' <<< "$output")" '{"unit":["test/handed.bats"]}'
 }
+
+# The project of make_proj with two out-of-tree suites beside unit: e2e
+# depends on beta, smoke declares nothing. Both roots hold test files.
+make_reaching_proj() {
+  make_proj
+  mkdir -p "$TEST_PROJ/e2e" "$TEST_PROJ/smoke" "$TEST_PROJ/docs"
+  touch "$TEST_PROJ/e2e/one.bats" "$TEST_PROJ/e2e/two.bats" "$TEST_PROJ/smoke/s.bats" "$TEST_PROJ/docs/guide.md"
+  AREAS="$(jq -c '. + {docs: {paths: ["docs"], tests: {}, inert: true, full_suite: false}}' <<< "$AREAS")"
+  SUITES="$(testing_effective_suites '{"unit":{"runner":"sss","root":"test","glob":"*.bats"},"e2e":{"runner":"sss","root":"e2e","glob":"*.bats","reach":"out_of_tree","depends_on":["beta"]},"smoke":{"runner":"sss","root":"smoke","glob":"*.bats","reach":"out_of_tree"}}')"
+}
+
+@test "areas: a change under an out-of-tree suite's depends_on area selects the suite whole" {
+  make_reaching_proj
+
+  run --separate-stderr testing__selectors__select areas '["lib/beta/b.sh"]' "$(@obj '.names' "$(@arr beta)" '.added' "$(@arr)" '.areas' "$AREAS" '.suites' "$SUITES")"
+  assert_success
+  assert_equal "$(jq -c '.tests.e2e' <<< "$output")" '["e2e/one.bats","e2e/two.bats"]'
+}
+
+@test "areas: an out-of-tree suite with no depends_on is selected whole by any change to code, and by none to an inert area" {
+  make_reaching_proj
+
+  run --separate-stderr testing__selectors__select areas '["lib/alpha/a.sh"]' "$(@obj '.names' "$(@arr alpha)" '.added' "$(@arr)" '.areas' "$AREAS" '.suites' "$SUITES")"
+  assert_success
+  assert_equal "$(jq -c '.tests.smoke' <<< "$output")" '["smoke/s.bats"]'
+  assert_equal "$(jq -c '.tests | has("e2e")' <<< "$output")" false
+
+  run --separate-stderr testing__selectors__select areas '["docs/guide.md"]' "$(@obj '.names' "$(@arr docs)" '.added' "$(@arr)" '.areas' "$AREAS" '.suites' "$SUITES")"
+  assert_success
+  assert_equal "$(jq -c '.tests' <<< "$output")" '{}'
+}
+
+@test "areas: an out-of-tree suite with no root is left to its runner, with a note" {
+  make_reaching_proj
+  rootless="$(testing_effective_suites '{"unit":{"runner":"sss","root":"test","glob":"*.bats"},"smoke":{"runner":"sss","reach":"out_of_tree"}}')"
+
+  run --separate-stderr testing__selectors__select areas '["lib/alpha/a.sh"]' "$(@obj '.names' "$(@arr alpha)" '.added' "$(@arr)" '.areas' "$AREAS" '.suites' "$rootless")"
+  assert_success
+  assert_equal "$(jq -c '.tests | has("smoke")' <<< "$output")" false
+  [[ "$stderr" == *"out-of-tree suite 'smoke' has no root"* ]]
+}
+
+@test "areas: a declared test file counts as covered by the areas that list it" {
+  make_proj
+
+  run testing__selectors__select areas '["test/b.bats"]' "$(@obj '.names' "$(@arr beta)" '.added' "$(@arr)" '.areas' "$AREAS" '.suites' "$SUITES")"
+  assert_success
+  assert_equal "$(jq -c '.claimed' <<< "$output")" '["test/b.bats"]'
+  assert_equal "$(jq -c '.unclaimed' <<< "$output")" '[]'
+}
