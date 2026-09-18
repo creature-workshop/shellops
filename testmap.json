@@ -670,6 +670,7 @@
               "test/testing-trace-paths.bats",
               "test/testing-trace.bats",
               "test/testing-trace-location.bats",
+              "test/testing-trace-map.bats",
               "test/testing-vitest-framework.bats",
               "test/testmap-full-suite.bats"
             ]

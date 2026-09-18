@@ -1,0 +1,223 @@
+#!/bin/sh
+
+import \
+  "$SHELLOPS_DIR/lib/args/api.sh" \
+  "$SHELLOPS_DIR/lib/structs/api.sh" \
+  "$SHELLOPS_DIR/lib/testing/adapter.sh" \
+  "$SHELLOPS_DIR/lib/testing/resolver.sh" \
+  "$SHELLOPS_DIR/lib/testing/trace/tracer.sh" \
+  "$SHELLOPS_DIR/lib/testing/trace/observation.sh" \
+  "$SHELLOPS_DIR/lib/testing/trace/location.sh" \
+  "$SHELLOPS_DIR/lib/time/api.sh"
+
+: <<'DOC'
+The trace map: every test of every file-keyed suite run one file at a time
+under the tracer, and what each one touched, recorded as one struct keyed
+by the commit it ran at.
+
+A suite is traceable when its runner joins escapes by file path, since a
+run of one test file is then one process tree the trace attributes to that
+file, and when it has a root to enumerate its files under. A suite keyed by
+package (cargo under nextest) is left out: its tests share a build the
+trace would have to follow too.
+
+The tracer follows a process, so each test file is run by a fresh one: the
+caller names the command that runs one file of a suite, given the suite and
+the file (ops test suite <name> <file>, for the CLI), and what that command
+reads to load itself is left out of the map, only its descendants' reads
+counting.
+
+  testing__trace__map   the map for a set of suites, every test run traced
+DOC
+
+: <<'DOC'
+Records the map for the effective <suites>: for each traceable suite, every
+test file it has run on its own under the tracer by the given command, with
+the files, programs and addresses the run touched. Prints the map. Fails
+when the host cannot trace; a test that fails still records what it read,
+with its status.
+
+  testing__trace__map "$suites" "$SHELLOPS_DIR/cli/test" suite
+  ->  {"commit": "9fa43442...", "recorded_at": "2026-09-18T20:00:00Z",
+       "tracer": "strace", "suites": {"unit": {"runner": "bats", "tests": {
+         "test/string.api.bats": {"status": "passed", "reads": [...], ...}}}}}
+
+args:
+  $1  The effective suites (from testing_effective_suites)
+  $@  The command that runs one file of a suite, given the suite name and
+      the file as its last two arguments
+DOC
+testing__trace__map() {
+  __testing__trace__map__all="$1"
+  shift
+  if [ "$#" -eq 0 ]; then
+    error "testing/trace: no command to run a test file with."
+    return 1
+  fi
+  if @is_false "$(testing__trace__permitted)"; then
+    error "testing/trace: this host cannot trace: strace is missing, or ptrace is not permitted here."
+    return 1
+  fi
+
+  __testing__trace__map__suites="$(@reduce __testing__trace__map__suite \
+    "$(@entries "$__testing__trace__map__all")" \
+    "$(@obj)" \
+    "$(@arr "$@")"
+  )" || return 1
+
+  @obj \
+    '.commit' "$(__testing__trace__map__commit)" \
+    '.recorded_at' "$(@wrap "$(time_utc_timestamp)")" \
+    '.tracer' "$(@wrap strace)" \
+    '.suites' "$__testing__trace__map__suites"
+}
+
+: <<'DOC'
+The commit the map is recorded at, as a struct string, or null outside CI.
+DOC
+__testing__trace__NL="
+"
+
+: <<'DOC'
+Runs one test file under the tracer: the command words follow the log, the
+suite and the file, and are run with the suite and the file appended. The
+command's output goes to stderr.
+
+args:
+  $1  The trace log
+  $2  The suite name
+  $3  The test file
+  $@  The command words
+DOC
+__testing__trace__map__run() {
+  __testing__trace__map__run__log="$1"
+  __testing__trace__map__run__suite="$2"
+  __testing__trace__map__run__file="$3"
+  shift 3
+  testing__trace__record "$__testing__trace__map__run__log" \
+    "$@" \
+    "$__testing__trace__map__run__suite" \
+    "$__testing__trace__map__run__file" \
+    >&2
+}
+
+__testing__trace__map__commit() {
+  if @defined "${CI_COMMIT_SHA:-}"; then
+    @wrap "$CI_COMMIT_SHA"
+  else
+    @null
+  fi
+}
+
+: <<'DOC'
+@reduce callback: one suite's traced tests added to the map's suites, or the
+suites unchanged for a suite the trace cannot key.
+
+args:
+  $1  The suites so far
+  $2  The suite entry ({key, value})
+  $3  The command that runs one file of a suite (struct array)
+DOC
+__testing__trace__map__suite() {
+  @let "$2" __testing__trace__map__suite__ key value
+  __testing__trace__map__suite__name="$__testing__trace__map__suite__key"
+  __testing__trace__map__suite__cfg="$__testing__trace__map__suite__value"
+  @unlet __testing__trace__map__suite__ key value
+  __testing__trace__map__suite__runner="$(@get \
+    "$__testing__trace__map__suite__cfg" '.runner' "$__testing__trace__map__suite__name")"
+
+  if @is_false "$(__testing__trace__map__traceable \
+    "$__testing__trace__map__suite__runner" \
+    "$__testing__trace__map__suite__cfg")"; then
+    log "testing/trace: suite '$__testing__trace__map__suite__name' is not keyed by file path; not traced."
+    printf '%s\n' "$1"
+    return 0
+  fi
+
+  __testing__trace__map__suite__files="$(__testing__trace__map__files \
+    "$__testing__trace__map__suite__cfg")" || return 1
+  log "testing/trace: tracing suite '$__testing__trace__map__suite__name' via runner '$__testing__trace__map__suite__runner' ($(@len "$__testing__trace__map__suite__files") file(s))."
+  __testing__trace__map__suite__tests="$(@reduce __testing__trace__map__test \
+    "$__testing__trace__map__suite__files" \
+    "$(@obj)" \
+    "$__testing__trace__map__suite__name" \
+    "$3"
+  )" || return 1
+
+  @set "$1" ".\"$__testing__trace__map__suite__name\"" "$(@obj \
+    '.runner' "$(@wrap "$__testing__trace__map__suite__runner")" \
+    '.tests' "$__testing__trace__map__suite__tests"
+  )"
+}
+
+: <<'DOC'
+Prints true when a suite can be traced one file at a time: its runner is
+registered and joins escapes by file path, and the suite has a root to
+enumerate its files under.
+
+args:
+  $1  The runner
+  $2  The effective suite config
+DOC
+__testing__trace__map__traceable() {
+  if @is_false "$(testing_adapter_registered "$1")"; then
+    @false
+    return 0
+  fi
+  if [ "$(testing_runner_escape_key "$1" "$2")" != file-path ]; then
+    @false
+    return 0
+  fi
+  @succeeds @defined "$(@get "$2" '.root' '')"
+}
+
+: <<'DOC'
+The test files a suite has in full, as a struct array of $PROJ-relative
+paths: the tracked files under its root that its patterns keep.
+
+args:
+  $1  The effective suite config
+DOC
+__testing__trace__map__files() {
+  testing_glob_files \
+    "$(@arr "$(@get "$1" '.root')")" \
+    "$(testing_suite_patterns "$1" '.glob')" \
+    "$(testing_suite_patterns "$1" '.exclude')"
+}
+
+: <<'DOC'
+@reduce callback: one test file run under the tracer by the command, and
+its observation added to the suite's tests under the file's path. The
+test's output goes to stderr, so the map alone comes out on stdout.
+
+args:
+  $1  The tests so far
+  $2  The test file (wrapped)
+  $3  The suite name
+  $4  The command that runs one file of a suite (struct array)
+DOC
+__testing__trace__map__test() {
+  __testing__trace__map__test__file="$(@unwrap "$2")"
+  __testing__trace__map__test__log="$(mktemp)" || return 1
+
+  log "testing/trace: tracing $__testing__trace__map__test__file"
+  __testing__trace__map__test__status=passed
+  args_call_with_lines __testing__trace__map__run \
+    "$(@join "$4" "$__testing__trace__NL")" \
+    "$__testing__trace__map__test__log" \
+    "$3" \
+    "$__testing__trace__map__test__file" \
+    || __testing__trace__map__test__status=failed
+
+  __testing__trace__map__test__seen="$(testing__trace__observation \
+    "$__testing__trace__map__test__log" \
+    children)"
+  __testing__trace__map__test__code=$?
+  rm -f "$__testing__trace__map__test__log"
+  [ "$__testing__trace__map__test__code" -eq 0 ] || return 1
+
+  @set "$1" ".\"$__testing__trace__map__test__file\"" "$(@set \
+    "$__testing__trace__map__test__seen" \
+    '.status' "$(@wrap "$__testing__trace__map__test__status")"
+  )"
+}
