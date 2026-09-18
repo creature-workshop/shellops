@@ -1,0 +1,26 @@
+{
+  "commit": "9fa43442000000000000000000000000000000000",
+  "recorded_at": "2026-09-18T20:00:00Z",
+  "tracer": "strace",
+  "suites": {
+    "unit": {
+      "runner": "bats",
+      "tests": {
+        "test/alpha.bats": {
+          "status": "passed",
+          "reads": ["lib/alpha/a.sh", ".envrc", "lib/core/c.sh", "test/helpers/setup.bash", "test/beta.bats"],
+          "probes": ["lib/alpha/missing.sh"],
+          "execs": ["bash", "jq"],
+          "connects": []
+        },
+        "test/beta.bats": {
+          "status": "failed",
+          "reads": ["lib/beta/b.sh", "lib/alpha/a.sh", "docs/guide.md", "lib/gamma/g.sh"],
+          "probes": [],
+          "execs": ["bash"],
+          "connects": ["93.184.216.34"]
+        }
+      }
+    }
+  }
+}
