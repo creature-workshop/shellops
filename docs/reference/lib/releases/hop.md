@@ -38,6 +38,10 @@ Usage: release_hop <version>
 
 ## Constants and variables
 
+### `__releases_hop__STABLE` (private constant)
+
+The rung a clean version sits on, the versions library's word for it.
+
 ### `__releases_hop__PROMOTE_LABELS` (private constant)
 
 The labels the next version is planned from: a promotion's own, which moves

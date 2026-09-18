@@ -308,3 +308,10 @@ arguments and heredoc bodies never stand as commands.
 
 `__git_api__repo`, `__git_tracked_files__find`, `__git_api__fetch_remote_of`, `__git_api__collect_invocations`, `__git_api__invocation`
 
+## Constants and variables
+
+### `__git_api__TAB` (private constant)
+
+The lexer output's separators: a tab between an invocation's fields, and a
+control character no shell word contains between its arguments.
+

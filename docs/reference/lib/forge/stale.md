@@ -57,3 +57,10 @@ args:
 
 `__forge__stale__facts`, `__forge__stale__target_head`, `__forge__stale__holds`, `__forge__stale__closed`, `__forge__stale__superseded`, `__forge__stale__base_moved`, `__forge__stale__duplicate`, `__forge__stale__older`
 
+## Constants and variables
+
+### `forge__stale__REASON` (public constant)
+
+The reasons a run is stale, in the order they are judged. Public because
+the guard spells each one for the log, and a caller may dispatch on them.
+

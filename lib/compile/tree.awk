@@ -327,9 +327,19 @@ function read_heredoc_line(line) {
   }
 }
 
-# Reads one line of code: settles the pending doc against it, adds the node
-# of the root function it defines, and opens the heredoc it starts.
+# Reads one line of code: continues or opens the one-line doc form, settles
+# the pending doc against it, adds the node of the root function it defines,
+# and opens the heredoc it starts.
 function read_code_line(line, __taken) {
+  if (typed_open && is_comment(line)) {
+    continue_typed_doc(line)
+    return
+  }
+  typed_open = 0
+  if (!pending && is_typed_comment(line)) {
+    open_typed_doc(line)
+    return
+  }
   __taken = 0
   if (pending && is_blank(line)) {
     settle_pending("", FNR)
@@ -361,6 +371,7 @@ function open_heredoc(line) {
 
 BEGIN {
   members = ""
+  typed_open = 0
   module_doc = ""
   module_reach = ""
   pending = 0

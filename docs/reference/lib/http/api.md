@@ -153,3 +153,10 @@ Parameters:
 
 `__http_api__reset_failure_detail`, `__http_api__format_failure_detail`, `__http_api__download_attempt`, `__http_api__header_flags`, `__http_api__send`, `__http_api__status_of`, `__http_api__request_attempt`, `__http_api__with_retry`
 
+## Constants and variables
+
+### `__http_api__DIR` (private constant)
+
+Structs and the log verbs arrive from .envrc, which sources them before any
+library; this file names no import so a test may source it on its own.
+

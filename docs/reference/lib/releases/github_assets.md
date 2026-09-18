@@ -20,3 +20,10 @@ refuses.
 
 `__release_github_assets__upload_one`, `__release_github_assets__name_is`
 
+## Constants and variables
+
+### `__release_github_assets__UPLOADED` (private constant)
+
+How many files the last release_github_upload_missing uploaded, and how
+many it found on the release already.
+

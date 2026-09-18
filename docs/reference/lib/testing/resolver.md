@@ -206,6 +206,11 @@ declaration.
 
 ## Constants and variables
 
+### `__testing_resolver__DIR` (private constant)
+
+This module's directory, resolved under $SHELLOPS_DIR rather than a captured
+BASH_SOURCE dir (POSIX sh has none), so a relocated tree resolves the same way.
+
 ### `__testing_resolver__MAX_ARGV_BYTES` (private constant)
 
 The ceiling on a struct handed to jq as a --argjson value. Linux caps a single

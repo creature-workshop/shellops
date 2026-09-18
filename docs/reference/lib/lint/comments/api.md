@@ -164,3 +164,18 @@ because it introduces a whole file rather than one function.
 
 `__comment_lint__scan_files`, `__comment_lint__audit`
 
+## Constants and variables
+
+### `__comment_lint__DIR` (private constant)
+
+Absolute paths so the awk programs resolve regardless of the caller's cwd.
+Heredoc tracking comes from the shared lib/lint scanner runtime.
+
+### `__comment_lint__FUNC_DOC_CAP` (private constant)
+
+The most prose lines a function's doc block may run to.
+
+### `__comment_lint__MODULE_DOC_CAP` (private constant)
+
+The most prose lines a module's doc block may run to.
+

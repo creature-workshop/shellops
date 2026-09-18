@@ -241,6 +241,11 @@ Usage: testing_normalize_tests "$area_value"
 
 ## Constants and variables
 
+### `__testing_adapter__CONTRACT` (private constant)
+
+The adapter contract: every registered adapter <id> must define a function
+named <id>_<suffix> for each suffix in this struct array.
+
 ### `__testing_adapter__SUITES_SCHEMA` (private constant)
 
 Co-located caller that folds the per-runner fragments into one discriminated-

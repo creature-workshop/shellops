@@ -60,3 +60,10 @@ then falls back to lib/xplat/build_targets.default.json.
 
 `__xplat__concat_target_triples`, `__xplat__expand_target`, `__xplat__arch_to_triple`, `__xplat__resolve_build_target_config`
 
+## Constants and variables
+
+### `__xplat__OS` (private constant)
+
+The operating systems this module knows a host as; xplat_os answers one and
+the triple builder dispatches on it.
+

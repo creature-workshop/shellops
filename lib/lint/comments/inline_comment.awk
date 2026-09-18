@@ -19,7 +19,8 @@
 # the run, exempts that one run, so a case this rule did not foresee is
 # written down where it sits.
 #
-# Emits "<name>:<lineno>: <message>". Vars: -v root=<dir> keys the files under
+# Emits "<name>:<lineno>: <message>", <lineno> being FNR, awk's count of
+# lines read from the current file. Vars: -v root=<dir> keys the files under
 # the repository root; -v fname=<display name> (default FILENAME).
 
 # The file's key: its path under the repository root, or from its last lib/ or
@@ -192,59 +193,68 @@ function begin_file() {
   in_heredoc = 0
 }
 
+# Reads one line inside a heredoc: the closer ends it.
+function read_heredoc_line(line) {
+  if (closes_heredoc(line)) {
+    in_heredoc = 0
+  }
+}
+
+# Reads one line inside a function body: the brace at column zero ends the
+# body, a comment is judged, and a heredoc the line opens is skipped.
+function read_body_line(line) {
+  if (is_allow_marker(line)) {
+    allow_at = FNR
+  }
+  if (leaves_body(line)) {
+    in_body = 0
+  } else if (is_comment(line)) {
+    judge_body_comment(line)
+  }
+  if (opens_heredoc(line)) {
+    in_heredoc = 1
+  }
+}
+
+# Reads one line at the root of the file: a reader-facing comment joins the
+# pending run, and any other line settles the run against itself, a blank
+# line settling it against nothing.
+function read_root_line(line) {
+  if (is_allow_marker(line)) {
+    allow_at = FNR
+  }
+  if (is_comment(line)) {
+    if (!is_directive(line) && !is_allow_marker(line)) {
+      collect_root_comment(line)
+    }
+    return
+  }
+  if (run_len > 0) {
+    settle_root_run(is_blank(line) ? "" : line)
+    run_len = 0
+  }
+  if (is_blank(line)) {
+    return
+  }
+  if (enters_body(line)) {
+    in_body = 1
+  }
+  if (opens_heredoc(line)) {
+    in_heredoc = 1
+  }
+}
+
 FNR == 1 {
   begin_file()
 }
 
 {
   if (in_heredoc) {
-    if (closes_heredoc($0)) {
-      in_heredoc = 0
-    }
-    next
-  }
-
-  if (is_allow_marker($0)) {
-    allow_at = FNR
-  }
-
-  if (in_body) {
-    if (leaves_body($0)) {
-      in_body = 0
-    } else if (is_comment($0)) {
-      judge_body_comment($0)
-    }
-    if (opens_heredoc($0)) {
-      in_heredoc = 1
-    }
-    next
-  }
-
-  if (is_comment($0)) {
-    if (!is_directive($0) && !is_allow_marker($0)) {
-      collect_root_comment($0)
-    }
-    next
-  }
-
-  if (run_len > 0 && !is_blank($0)) {
-    settle_root_run($0)
-    run_len = 0
-  }
-  if (is_blank($0)) {
-    if (run_len > 0) {
-      settle_root_run("")
-      run_len = 0
-    }
-    next
-  }
-
-  if (enters_body($0)) {
-    in_body = 1
-  }
-
-  if (opens_heredoc($0)) {
-    in_heredoc = 1
+    read_heredoc_line($0)
+  } else if (in_body) {
+    read_body_line($0)
+  } else {
+    read_root_line($0)
   }
 }
 

@@ -38,6 +38,10 @@ the key is false, and false for a word the ladder does not rank.
 
 ## Constants and variables
 
+### `__bump_api__NO_AUTO_PROMOTION` (private constant)
+
+The word a repository writes to hand no hop to the pipeline.
+
 ### `__bump_api__STABLE` (private constant)
 
 The rung above rc, the versions library's word for a clean version, and

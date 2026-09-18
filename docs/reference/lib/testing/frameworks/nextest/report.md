@@ -8,3 +8,10 @@ the report lands. Shared by the run and by every reader of the report.
 
 `__nextest__profile`, `__nextest__junit_path`
 
+## Constants and variables
+
+### `__nextest__TOOL_CONFIG` (private constant)
+
+The tool config every run loads beneath the repository's own nextest config:
+it defines the profile a suite runs under, with the JUnit report enabled.
+

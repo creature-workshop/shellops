@@ -40,6 +40,11 @@ and how each one is spelled.
 
 ## Constants and variables
 
+### `__fingerprint__SCHEME_WINDOW` (private constant)
+
+How much of a value may be read for its scheme. A value carrying no scheme at
+all gives away no more than this.
+
 ### `__fingerprint__VALUE_WINDOW` (private constant)
 
 How much of a non-secret value a line carries. Long enough for the settings

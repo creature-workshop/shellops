@@ -42,3 +42,10 @@ check, and directive comments (shellcheck, bats tags, waivers) never flag.
 
 `__banner_lint__scan_files`, `__banner_lint__audit`
 
+## Constants and variables
+
+### `__banner_lint__DIR` (private constant)
+
+Absolute paths so the awk programs resolve regardless of the caller's cwd.
+Heredoc tracking comes from the shared lib/lint scanner runtime.
+

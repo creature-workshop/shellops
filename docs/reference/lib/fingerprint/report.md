@@ -22,3 +22,12 @@ reports declarations itself, "live" when each one reports as it is made, and
 
 `__fingerprint__pending`, `__fingerprint__reported`, `__fingerprint__empty_report`, `__fingerprint__marked`, `__fingerprint__fold_marked`, `__fingerprint__fold_chain`, `__fingerprint__fold_name`, `__fingerprint__record`, `__fingerprint__said`, `__fingerprint__name_says`, `__fingerprint__chain_falls_back`, `__fingerprint__marker`, `__fingerprint__name_marked`
 
+## Constants and variables
+
+### `__fingerprint__PENDING` (private constant)
+
+The chains awaiting a report, and the names this process has already reported.
+Each is materialized on first use so a process that never reports pays
+nothing, and each survives a re-import, since a second module asking for this
+one re-sources it.
+

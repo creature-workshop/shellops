@@ -8,6 +8,11 @@ The Forgejo endpoints: the API base, the route templates, and the renderer that 
 
 ## Constants and variables
 
+### `__forgejo_api__BASE` (private constant)
+
+The instance's canonical URL, which the run links an adaptor returns carry.
+FORGEJO_API_BASE names another instance, and a site names the host it runs on.
+
 ### `__forgejo_api__ISSUE_COMMENT_ENDPOINT` (private constant)
 
 Comments are addressed repo-wide, not under their issue, once you have the id.

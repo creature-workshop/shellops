@@ -193,3 +193,9 @@ Usage:
 
 `__cargo__resolve_manifest_path`, `__cargo__find_nearest_manifest`, `__cargo__match_crate_name`, `__cargo__update_lockfile`, `__cargo__uses_workspace_version`, `__cargo__read_workspace_package_version`, `__cargo__set_dep_field_in_section`, `__cargo__inject_one_dep_registry`, `__cargo__sync_one_dep`, `__cargo__sync_workspace_deps_section`, `__cargo__sync_ws_dep_entry`, `__cargo__sync_dep_version_in_file`, `__cargo__validate_one_dep`, `__cargo__relative_under`, `__cargo__job_homes_under`, `__cargo__exclude_job_homes`, `__cargo__exclude_one_home`, `__cargo__tar_argv_without_job_homes`, `__cargo__copy_tree_without_job_homes`, `__cargo__internal_registry_token_var`, `__cargo__internal_registry_token`, `__cargo__publish_to_internal`, `__cargo__publish_to_crates_io`, `__cargo__dual_publish`, `__cargo__collect_publish_excludes`, `__cargo__classify_member`, `__cargo__run_workspace_publish`, `__cargo__is_already_published`
 
+## Constants and variables
+
+### `CARGO_MANIFEST_FILE` (public constant)
+
+The file cargo steers a crate by; paths into a crate default to it.
+

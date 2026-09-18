@@ -36,6 +36,10 @@ usage: deployment_selected
 
 ## Constants and variables
 
+### `__deployment_api__DEFAULT_TARGET` (private constant)
+
+Named once so the fingerprint declaration reports the applied default.
+
 ### `__deployment_api__TARGET` (private constant)
 
 Resolved once; the selection can't change mid-run.

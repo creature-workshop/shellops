@@ -123,3 +123,9 @@ Fails naming each compiled copy whose source is gone.
 ## Private functions
 
 
+## Constants and variables
+
+### `__compile__KIND` (private constant)
+
+What a source under lib/ is to the compile.
+

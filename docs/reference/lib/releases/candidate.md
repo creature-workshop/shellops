@@ -29,6 +29,10 @@ Usage: release_candidate <sha> <version>
 
 ## Constants and variables
 
+### `__releases_candidate__STABLE` (private constant)
+
+The rung a clean version sits on, the versions library's word for it.
+
 ### `__releases_candidate__UNANSWERED` (private constant)
 
 The verdict recorded for a site that could not be asked at all.
