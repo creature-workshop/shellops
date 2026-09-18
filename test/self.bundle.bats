@@ -2,9 +2,9 @@
 # lib/self/bundle: a tree packs to one POSIX shell program, its files in path
 # order and the same bytes twice over; a file holding the heredoc delimiter
 # is refused naming it; running the bundle through the module writes the
-# tree back, with nothing an earlier unpack wrote; and the two owners' trees
-# are laid down when missing or older than their bundles, and left alone
-# otherwise.
+# tree back, with nothing an earlier unpack wrote and whole under a race;
+# and the two owners' trees are laid down when missing or older than their
+# bundles, and left alone otherwise.
 
 setup() {
   load helpers/setup.bash
@@ -35,7 +35,7 @@ sample_owner() {
   self__bundle__pack "$TREE" > "$OWNER/.ops/@"
 }
 
-# Runs the module's two-owner entrypoint <fn> with OWNER as both owners.
+# Runs the module's two-owner entrypoint with OWNER as both owners.
 as_owner() {
   SHELLOPS_DIR="$OWNER" PROJ="$OWNER" "$@"
 }
@@ -115,21 +115,17 @@ as_owner() {
   assert [ ! -e "$OUT.$$" ]
 }
 
-@test "self__bundle__refresh: lays an owner's tree down from its bundle whether or not one stands, and an owner with no bundle is left alone" {
-  sample_owner
+@test "self__bundle__unpack: two shells unpacking the same bundle at once each end with one whole tree and no leftovers" {
+  sample_tree
+  self__bundle__pack "$TREE" > "$BUNDLE"
 
-  as_owner self__bundle__refresh
-  assert [ -f "$OWNER/.ops/__compiled__/lib/greet.sh" ]
+  (self__bundle__unpack "$BUNDLE" "$OUT") &
+  (self__bundle__unpack "$BUNDLE" "$OUT") &
+  wait
 
-  rm "$OWNER/.ops/__compiled__/lib/greet.sh"
-  as_owner self__bundle__refresh
-  assert [ -f "$OWNER/.ops/__compiled__/lib/greet.sh" ]
-
-  __bare="$BATS_TEST_TMPDIR/bare"
-  mkdir -p "$__bare"
-  SHELLOPS_DIR="$__bare" PROJ="$__bare" run self__bundle__refresh
-  assert_success
-  assert [ ! -e "$__bare/.ops/__compiled__" ]
+  assert_equal "$(self__bundle__files "$OUT")" "$(self__bundle__files "$TREE")"
+  run find "$BATS_TEST_TMPDIR" -maxdepth 1 -name 'out.*'
+  assert_output ""
 }
 
 @test "self__bundle__ensure: unpacks when an owner's tree is missing or older than its bundle, and leaves a tree that is newer alone" {

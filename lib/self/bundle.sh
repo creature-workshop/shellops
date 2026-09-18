@@ -173,23 +173,49 @@ __self__bundle__write() {
 Replaces the tree at <dir> with the files the bundle <file> carries. The
 bundle runs in a fresh directory that takes the tree's place only once it
 is whole, so an unpack that dies leaves the tree as it was, and one that
-finishes leaves nothing an earlier unpack wrote.
+finishes leaves nothing an earlier unpack wrote. Two shells unpacking the
+same bundle at once each end with the same whole tree.
 
 Usage: self__bundle__unpack <file> <dir>
 DOC
 self__bundle__unpack() {
-  __self__bundle__absolute "$1"
-  __self__bundle__unpack__fresh="$2.$$"
+  __self__bundle__extract "$1" "$2.$$" || return 1
+  __self__bundle__place "$2.$$" "$2"
+}
 
-  rm -rf "$__self__bundle__unpack__fresh"
-  mkdir -p "$__self__bundle__unpack__fresh"
-  if ! (cd "$__self__bundle__unpack__fresh" && set -e && . "$__self__bundle__absolute__path"); then
-    rm -rf "$__self__bundle__unpack__fresh"
-    error "$1: did not unpack; the tree at $2 is as it was"
+: <<'DOC'
+Runs the bundle <file> in the fresh directory <fresh>, which it creates,
+and removes it again when the bundle dies partway.
+
+Usage: __self__bundle__extract <file> <fresh>
+DOC
+__self__bundle__extract() {
+  __self__bundle__absolute "$1"
+  rm -rf "$2"
+  mkdir -p "$2"
+  if ! (cd "$2" && set -e && . "$__self__bundle__absolute__path"); then
+    rm -rf "$2"
+    error "$1: did not unpack; the tree it was for is as it was"
     return 1
   fi
-  rm -rf "$2"
-  mv "$__self__bundle__unpack__fresh" "$2"
+}
+
+: <<'DOC'
+Puts the whole tree <fresh> in place as <dir>: the standing tree moves
+aside with one rename and <fresh> moves in with another, so no reader meets
+a half-written tree. A copy whose rename still finds <dir> standing, another
+shell's having just moved in, lands inside it and is removed.
+
+Usage: __self__bundle__place <fresh> <dir>
+DOC
+__self__bundle__place() {
+  __self__bundle__place__aside="$2.aside.$$"
+  mv "$2" "$__self__bundle__place__aside" 2>/dev/null || true
+  mv "$1" "$2"
+  if [ -d "$2/${1##*/}" ]; then
+    rm -rf "${2:?}/${1##*/}"
+  fi
+  rm -rf "$__self__bundle__place__aside"
 }
 
 : <<'DOC'
@@ -204,40 +230,14 @@ __self__bundle__absolute() {
 }
 
 : <<'DOC'
-Unpacks the bundles of shellops and of the project, when each carries one,
-into the compiled trees import reads. What ops install runs, so a checkout
-holding a bundle alone imports every compiled module once it is installed.
-
-Usage: self__bundle__refresh
-DOC
-self__bundle__refresh() {
-  __self__bundle__unpack_owner "$SHELLOPS_DIR" || return 1
-  if [ "$PROJ" != "$SHELLOPS_DIR" ]; then
-    __self__bundle__unpack_owner "$PROJ" || return 1
-  fi
-}
-
-: <<'DOC'
-Unpacks the owner <dir>'s bundle into its compiled tree, and does nothing
-when the owner carries no bundle.
-
-Usage: __self__bundle__unpack_owner <owner>
-DOC
-__self__bundle__unpack_owner() {
-  self__bundle__path "$1"
-  [ -f "$__self__bundle__path__file" ] || return 0
-  import__compiled_root "$1"
-  self__bundle__unpack "$__self__bundle__path__file" "$__import__compiled_root__path"
-}
-
-: <<'DOC'
 Lays the compiled trees of shellops and of the project down where each is
 missing or older than its bundle, and leaves the rest alone. What .envrc
-runs before the structs library reads its scalars out of the tree: the
-first shell after a checkout, a pull or a compile unpacks, and every shell
-after it asks the disk one question per owner and forks nothing. A tree
-newer than its bundle stands, which is what keeps one ops compile
---unpacked wrote in place.
+runs before the structs library reads its scalars out of the tree, and so
+what every entrypoint runs, ops install included: the first shell after a
+checkout, a pull or a compile unpacks, and every shell after it asks the
+disk one question per owner and forks nothing. A tree newer than its
+bundle stands, which is what keeps one ops compile --unpacked wrote in
+place.
 
 Usage: self__bundle__ensure
 DOC
@@ -254,13 +254,32 @@ and is no older than the bundle. An owner with no bundle is left alone.
 
 Usage: __self__bundle__ensure_owner <owner>
 DOC
-# shellcheck disable=SC3013  # -nt is a test every sh in use answers, and the one that costs no fork
 __self__bundle__ensure_owner() {
   self__bundle__path "$1"
   [ -f "$__self__bundle__path__file" ] || return 0
   import__compiled_root "$1"
-  if [ -d "$__import__compiled_root__path" ] && [ ! "$__self__bundle__path__file" -nt "$__import__compiled_root__path" ]; then
+  __self__bundle__current "$__self__bundle__path__file" "$__import__compiled_root__path" && return 0
+
+  __self__bundle__ensure_owner__fresh="$__import__compiled_root__path.$$"
+  __self__bundle__extract "$__self__bundle__path__file" "$__self__bundle__ensure_owner__fresh" || return 1
+  if __self__bundle__current "$__self__bundle__path__file" "$__import__compiled_root__path"; then
+    rm -rf "$__self__bundle__ensure_owner__fresh"
     return 0
   fi
-  self__bundle__unpack "$__self__bundle__path__file" "$__import__compiled_root__path"
+  __self__bundle__place "$__self__bundle__ensure_owner__fresh" "$__import__compiled_root__path"
+}
+
+: <<'DOC'
+Succeeds when a tree stands at <dir> and is no older than the bundle
+<file>, so nothing needs laying down; fails otherwise. Asked once before an
+unpack and once after the fresh tree is built, so a shell that finds
+another's tree laid down meanwhile drops its own. A status, not a printed
+answer, because .envrc asks on every shell and a printed answer is read
+through a fork.
+
+Usage: __self__bundle__current <file> <dir>
+DOC
+# shellcheck disable=SC3013  # -nt is a test every sh in use answers, and the one that costs no fork
+__self__bundle__current() {
+  [ -d "$2" ] && [ ! "$1" -nt "$2" ]
 }
