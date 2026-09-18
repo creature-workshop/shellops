@@ -10,8 +10,8 @@ Requirements:
   crate     optional crate name override
   args      optional extra arguments passed to `cargo binstall`
   musl      optional; prefer the statically linked musl build on Linux
-DOC
 FUN
+
 function __cargo_binstall__install() {
   local tool="$1"
   local requirements="$2"

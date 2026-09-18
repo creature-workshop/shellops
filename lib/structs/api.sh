@@ -1012,8 +1012,8 @@ intended rather than a forgotten "$@" -- hence the SC2120 waiver, which also
 silences SC2119 at those call sites.
 
 Usage: @arr "val1" "val2" ...
-DOC
 PUB_FUN
+# shellcheck disable=SC2120
 @arr() {
   if [ $# -eq 0 ]; then
     printf '%s\n' '[]'

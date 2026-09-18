@@ -111,8 +111,8 @@ one <id>/<id>.agent.op.sh each; imports every one and loads it by its stem,
 so an adaptor is found by being there rather than named here.
 
 Usage: agents_load_adaptors [dir]
-DOC
 PUB_FUN
+# shellcheck disable=SC2120  # the directory is optional; the tail below passes none
 agents_load_adaptors() {
   __agents_load_adaptors__dir="${1:-$SHELLOPS_DIR/lib/agents}"
   for __agents_load_adaptors__file in "$__agents_load_adaptors__dir"/*/*.agent.op.sh; do

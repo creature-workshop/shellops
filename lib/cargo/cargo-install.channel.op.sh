@@ -7,8 +7,8 @@ Requirements:
   version   crate version to install
   crate     optional crate name override
   args      optional extra arguments passed to `cargo install`
-DOC
 FUN
+
 function __cargo_install__install() {
   local tool="$1"
   local requirements="$2"
