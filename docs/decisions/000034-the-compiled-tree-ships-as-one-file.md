@@ -34,12 +34,15 @@ or time is recorded, so one tree packs to the same bytes on every machine.
 The bundle carries no header: it and its unpacker ship at one commit, and a
 consumer's bundle is written and unpacked by the shellops its submodule
 pins, so nothing has to read a version to know the format. The program is
-gzipped, with no name and no time in gzip's header, so a diff of the bundle
-reads as changed bytes and the same gzip bakes the same tree to the same
-bytes. gzip is not POSIX, but every runner carries it, and nothing reads a
-bundle's bytes but gzip: whether two bundles carry the same tree is
-answered by unpacking both, so `ops compile` rewrites the bundle only when
-what it carries changes, and CI's check compares unpacked trees.
+compressed, so a diff of the bundle reads as changed bytes, by an LZW of
+shellops's own written in awk: twelve-bit codes, each two characters of a
+sixty-four-character alphabet, the table starting over past its size. No
+compressor the spec names ships on a runner and gzip is not POSIX, while
+awk is, so the packer and unpacker are two small programs beside the
+module and a bundle's bytes are a function of its tree alone, the same
+under every awk on every machine. `ops compile` still rewrites the bundle
+only when what it carries changes, so an unchanged tree leaves the file's
+bytes and time alone, and CI's check compares unpacked trees.
 
 `.ops/__unp@cked__/`, named for where its files came from, is what the
 bundle unpacks to: derived, ignored, and laid down by the first shell to
@@ -67,8 +70,7 @@ a compile can be read before it is packed; `SHELLOPS_COMPILE_UNPACKED` does
 the same for a shell, and the pre-commit hook clears it, so a commit always
 carries the bundle. CI's drift check lowers every plugin afresh, unpacks the
 committed bundle beside it, and fails naming each path the two disagree
-on, or the bundle itself when it is missing. It never compares bundle
-bytes, so a gzip that differs between a desk and a runner cannot fail it.
+on, or the bundle itself when it is missing.
 
 The name `@` gives that character a third meaning beside the structs API
 and the op adaptors (ADR 000031): the one file under `.ops/` that is
@@ -87,8 +89,8 @@ generated and tracked, short enough to be remembered.
   Nothing is lost when it goes: `lib/` is the source, and `ops compile`
   rebuilds the bundle from it.
 - `lib/self/bundle` packs and unpacks, shellops's own concern beside the
-  rest of its self-management; `lib/compile` lowers into a work tree and
-  packs it; `cli/compile` gains `--unpacked` and loses `--shims`;
+  rest of its self-management, with the LZW as awk programs beside it;
+  `lib/compile` lowers into a work tree and packs it; `cli/compile` gains `--unpacked` and loses `--shims`;
   `lib/compile/shim.sh.template` goes.
 - The pre-commit hook runs the whole compile on every commit and stages the
   bundle, so a deleted plugin leaves the bundle in the same commit.
