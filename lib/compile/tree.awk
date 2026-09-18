@@ -16,6 +16,13 @@
 # a node, its visibility read off its name, so the reference can say it is
 # undocumented; an undocumented root assignment gets none.
 #
+# The contract's second entry is `args`, read from the doc's `args:` section
+# until a declaration carries it (ADR 000034, ADR 000014): one `arg` per line
+# of the section that names a parameter, `$1`, `$@`, `<name>` or a flag, with
+# its meaning, a deeper-indented line continuing the meaning above it. The
+# section ends at a blank line or at the next heading doc_block.awk knows, so
+# the lint and the tree agree on where a section is.
+#
 # Prints one JSON document, the module node in the IR's { role, name, payload }
 # shape (ADR 000009):
 #
@@ -27,7 +34,10 @@
 #       { "role": "line", "payload": 217 },
 #       { "role": "doc", "payload": "Print the files under a directory ..." },
 #       { "role": "contract", "payload": [
-#         { "role": "visibility", "payload": "public" } ] } ] } ] }
+#         { "role": "visibility", "payload": "public" },
+#         { "role": "args", "payload": [
+#           { "role": "arg", "name": "$1", "payload": [
+#             { "role": "meaning", "payload": "The directory to list" } ] } ] } ] } ] } ] }
 
 # The text of S as a JSON string: backslashes, quotes, newlines, tabs and
 # carriage returns escaped.
@@ -121,9 +131,85 @@ function name_visibility(name) {
   return (name ~ /^__/ ? "private" : "public")
 }
 
-# The contract node carrying VISIBILITY.
-function contract(visibility) {
-  return node_without_name("contract", leaf("visibility", visibility))
+# The contract node carrying VISIBILITY and, when the doc has an args
+# section, its ARGS node.
+function contract(visibility, args) {
+  return node_without_name("contract", append(leaf("visibility", visibility), args))
+}
+
+# True when LINE is the heading of a doc's args section.
+function is_args_heading(line) {
+  return (line ~ /^[ \t]*([Aa]rgs|[Aa]rguments):[ \t]*$/)
+}
+
+# True when LINE names a parameter: a positional or special parameter, an
+# angle-bracketed name, or a flag, followed by its meaning.
+function is_arg_line(line) {
+  return (line ~ /^[ \t]*(\$[0-9@#*]+(\.\.)?|<[^>]+>|--?[A-Za-z][A-Za-z0-9_-]*)[ \t]+[^ \t]/)
+}
+
+# The parameter the arg LINE names.
+function arg_name(line, __name) {
+  __name = line
+  sub(/^[ \t]*/, "", __name)
+  sub(/[ \t].*$/, "", __name)
+  return __name
+}
+
+# The meaning the arg LINE gives, after the parameter and the gap.
+function arg_meaning(line, __meaning) {
+  __meaning = line
+  sub(/^[ \t]*[^ \t]+[ \t]+/, "", __meaning)
+  return __meaning
+}
+
+# The args node parsed from the pending doc's lines, or the empty string when
+# the doc has no args section: one arg per parameter line under the heading,
+# a deeper-indented line continuing the meaning above it, up to a blank line
+# or the next section heading.
+function pending_args(__i, __in, __items, __name, __meaning, __width, __line) {
+  __in = 0
+  __items = ""
+  __name = ""
+  for (__i = 1; __i <= pending_lines; __i++) {
+    __line = doc_lines[__i]
+    if (!__in) {
+      if (is_args_heading(__line)) {
+        __in = 1
+      }
+      continue
+    }
+    if (is_blank(__line) || is_section_heading(__line)) {
+      break
+    }
+    if (is_arg_line(__line)) {
+      if (__name != "") {
+        __items = append(__items, arg(__name, __meaning))
+      }
+      __name = arg_name(__line)
+      __meaning = arg_meaning(__line)
+      __width = indent_width(__line)
+      continue
+    }
+    if (__name != "" && indent_width(__line) > __width) {
+      __meaning = __meaning " " trimmed(__line)
+    }
+  }
+  if (__name != "") {
+    __items = append(__items, arg(__name, __meaning))
+  }
+  return (__items == "" ? "" : node_without_name("args", __items))
+}
+
+# The arg node for the parameter NAME with MEANING.
+function arg(name, meaning) {
+  return node("arg", name, leaf("meaning", meaning))
+}
+
+# LINE without its leading whitespace.
+function trimmed(line) {
+  sub(/^[ \t]*/, "", line)
+  return line
 }
 
 # A composite node with ROLE and no name.
@@ -133,7 +219,7 @@ function node_without_name(role, items) {
 
 # Adds the node for the definition on LINE at line number AT, with the
 # pending doc when one is pending, and clears it.
-function add_definition(line, at, __name, __role, __items, __visibility) {
+function add_definition(line, at, __name, __role, __items, __visibility, __args) {
   if (is_root_function(line)) {
     __name = function_name(line)
     __role = "function"
@@ -143,14 +229,16 @@ function add_definition(line, at, __name, __role, __items, __visibility) {
   }
   __items = number_leaf("line", at)
   __visibility = ""
+  __args = ""
   if (pending) {
     __items = append(__items, leaf("doc", pending_doc))
     __visibility = label_visibility(pending_label)
+    __args = pending_args()
   }
   if (__visibility == "") {
     __visibility = name_visibility(__name)
   }
-  __items = append(__items, contract(__visibility))
+  __items = append(__items, contract(__visibility, __args))
   members = append(members, node(__role, __name, __items))
   pending = 0
 }
@@ -176,10 +264,11 @@ function settle_pending(line, at) {
   return 0
 }
 
-# Records LINE as part of the pending doc's body.
+# Records LINE as part of the pending doc's body, as text and as a line.
 function collect_doc_line(line) {
   pending_doc = (pending_doc == "" && pending_lines == 0) ? line : pending_doc "\n" line
   pending_lines++
+  doc_lines[pending_lines] = line
 }
 
 # Reads one line inside a heredoc: a doc block's line is collected, and the

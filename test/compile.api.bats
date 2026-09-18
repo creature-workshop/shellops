@@ -111,6 +111,17 @@ tree_file() {
   assert_equal "$(compile__tree_text lib/greet.sh | jq -r '.payload[] | select(.role=="constant") | .name')" __greet__WORD
 }
 
+@test "compile__tree_text: the contract's args come from the doc's args section, one per parameter line, a deeper-indented line continuing the meaning above it" {
+  cp "$SHELLOPS_DIR/test/fixtures/compile/greet.tree.fixture.sh" lib/greet.sh
+  __args="$(compile__tree_text lib/greet.sh | jq -c '.payload[] | select(.name=="greet") | .payload[] | select(.role=="contract") | .payload[] | select(.role=="args") | .payload')"
+  assert_equal "$(printf '%s' "$__args" | jq -r '[.[].name] | join(" ")')" '$1 $@'
+  assert_equal "$(printf '%s' "$__args" | jq -r '.[0].payload[0].payload')" "The name to greet, which may run on to a second line"
+
+  cp "$SHELLOPS_DIR/lib/time/api.sh" lib/time.sh
+  assert_equal "$(compile__tree_text lib/time.sh | jq -r '.payload[] | select(.name=="time__backoff") | .payload[] | select(.role=="contract") | .payload[] | select(.role=="args") | .payload | map(.name) | join(" ")')" '$1 $2'
+  assert_equal "$(compile__tree_text lib/time.sh | jq -r '.payload[] | select(.name=="__time__ampm") | .payload[] | select(.role=="contract") | [.payload[].role] | join(" ")')" visibility
+}
+
 @test "compile__tree_path and compile__has_tree: a module's tree sits beside its compiled copy, and a type plugin has none" {
   assert_equal "$(compile__tree_path lib/git/api.sh)" "lib/git/api.tree.json"
   assert_equal "$(compile__has_tree lib/git/api.sh)" true

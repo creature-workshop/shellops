@@ -14,6 +14,11 @@ __greet__WORD=hello
 : <<'PUB_FUN'
 Prints a greeting to $1, with a "quote" and a \ in it.
 
+args:
+  $1  The name to greet, which may run on
+      to a second line
+  $@  Anything after it, ignored
+
 Usage: greet <name>
 PUB_FUN
 # shellcheck disable=SC2120
