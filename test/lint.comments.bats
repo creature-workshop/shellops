@@ -820,7 +820,7 @@ FIX
   run comment_lint_file_label "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "lib/git/api.sh:3:"
-  assert_output --partial "sits on a function"
+  assert_output --partial "documents the definition below it"
 }
 
 @test "file label: flags FRAGMENT on a block that is not the file's first" {
@@ -860,7 +860,46 @@ FIX
 
   run comment_lint_file_label "$(@obj)" "$__f"
   assert_failure
-  assert_output --partial "not under lib/ or interpreter/"
+  assert_output --partial "an entrypoint documents itself in its usage, opened on HELP"
+}
+
+@test "file label: a doc block followed by a blank line is the file's, whatever sits below the blank" {
+  __f="$(fixture lib/git/api.sh <<'FIX'
+#!/bin/sh
+
+: <<'MODULE'
+Git as the library reads it.
+MODULE
+
+git__current_branch() {
+  git symbolic-ref --short HEAD
+}
+FIX
+)"
+
+  run comment_lint_file_label "$(@obj)" "$__f"
+  assert_success
+  assert_output ""
+}
+
+@test "file label: flags an entrypoint whose top doc is a doc block rather than its usage" {
+  __f="$(fixture actions/git/sign <<'FIX'
+#!/usr/bin/env bash
+
+: <<'DOC'
+Signs every commit this checkout makes.
+DOC
+
+main() {
+  :
+}
+FIX
+)"
+
+  run comment_lint_file_label "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial "actions/git/sign:3:"
+  assert_output --partial "opened on HELP"
 }
 
 @test "file label: leaves a library file whose first doc sits on a function alone" {
@@ -958,4 +997,24 @@ FIX
   assert_failure
   assert_output --partial "lib/releases/api.sh:4:"
   assert_output --partial "not assigned to USAGE"
+}
+
+@test "file label: honours its allow marker on a file that is neither a module nor an entrypoint" {
+  __f="$(fixture cli/env <<'FIX'
+#!/usr/bin/env bash
+
+# file-label-check: allow -- sourced, neither a module nor an entrypoint
+: <<'DOC'
+Activates the toolchain.
+DOC
+
+if [ -f x ]; then
+  :
+fi
+FIX
+)"
+
+  run comment_lint_file_label "$(@obj)" "$__f"
+  assert_success
+  assert_output ""
 }

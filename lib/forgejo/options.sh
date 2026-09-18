@@ -1,8 +1,8 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'FRAGMENT'
 How Forgejo reads a review's options: the owner, repo and number a call may leave to the manifest and the environment.
-DOC
+FRAGMENT
 
 __forgejo_api__normalize_review_options() {
   @let "$1" __forgejo_api__normalize_review_options__ review_number issue_number owner repo

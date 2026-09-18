@@ -1,8 +1,8 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'FRAGMENT'
 The bodies Forgejo calls send.
-DOC
+FRAGMENT
 
 __forgejo_api__release_body() {
   @dump "$1" "{tag_name,name,body,prerelease}"

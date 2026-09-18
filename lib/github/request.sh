@@ -1,8 +1,8 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'FRAGMENT'
 How a GitHub request is authorised and shaped: the token check, the headers, and the release body.
-DOC
+FRAGMENT
 
 __github_api__validate_token() {
   __github_api__validate_token__token="$(@get "$1" '.token')"

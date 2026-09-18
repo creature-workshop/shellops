@@ -2,7 +2,7 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
-:<<'DOC'
+USAGE="$(cat <<'HELP'
 Surfaces the review's would-be escapes: failing full-suite tests the run's
 selection would have skipped, whether it narrowed the run or found nothing
 to run. Each one is a mapping bug, so it lands
@@ -29,7 +29,15 @@ up here too. Those belong to the review that owns the branch beneath, so
 they are read off that review's latest pipeline and left out; what remains
 is this review's own, and an escape among them is still an escape. A branch
 beneath whose reports cannot be read leaves this review without a verdict.
-DOC
+HELP
+)"
+
+case "${1:-}" in
+  -h|--help)
+    printf '%s\n' "$USAGE"
+    exit 0
+    ;;
+esac
 
 import \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \

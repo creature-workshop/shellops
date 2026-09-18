@@ -3,7 +3,7 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
-:<<'DOC'
+USAGE="$(cat <<'HELP'
 Puts on a code review the hat/* label its Linear issues call for, so who
 owns the work shows on the forge at a glance.
 
@@ -15,7 +15,15 @@ A missing FORGE_PR_TOKEN (or FORGE_ADMIN_TOKEN) skips the action, and so does
 a missing LINEAR_API_KEY: without the key every review would read
 hat/unknown, which says nothing about the work and hides a label a human
 set. A label change the forge refuses is logged and does not fail the run.
-DOC
+HELP
+)"
+
+case "${1:-}" in
+  -h|--help)
+    printf '%s\n' "$USAGE"
+    exit 0
+    ;;
+esac
 
 import \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \

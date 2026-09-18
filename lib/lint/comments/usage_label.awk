@@ -9,7 +9,8 @@
 # heredoc opened anywhere else is data, and HELP on it would make the file an
 # entrypoint it is not.
 #
-# Emits "<name>:<lineno>: <message>". Vars: -v fname=<display name> (default
+# Emits "<name>:<lineno>: <message>", <lineno> being FNR, awk's count of
+# lines read from the current file. Vars: -v fname=<display name> (default
 # FILENAME).
 
 # True when LINE assigns the file's USAGE.
@@ -31,20 +32,29 @@ function judge_opener(line) {
   }
 }
 
+# Reads one line inside a heredoc: the closer ends it.
+function read_heredoc_line(line) {
+  if (closes_heredoc(line)) {
+    in_heredoc = 0
+  }
+}
+
+# Reads one line of code: a heredoc it opens is judged and then skipped.
+function read_code_line(line) {
+  if (opens_heredoc(line)) {
+    in_heredoc = 1
+    judge_opener(line)
+  }
+}
+
 FNR == 1 {
   in_heredoc = 0
 }
 
 {
   if (in_heredoc) {
-    if (closes_heredoc($0)) {
-      in_heredoc = 0
-    }
-    next
-  }
-
-  if (opens_heredoc($0)) {
-    in_heredoc = 1
-    judge_opener($0)
+    read_heredoc_line($0)
+  } else {
+    read_code_line($0)
   }
 }

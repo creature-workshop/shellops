@@ -1,8 +1,8 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'FRAGMENT'
 How a GitLab request is authorised and sent: the token check, the headers, the GraphQL documents and their variables, REST pagination, and the mutation error check.
-DOC
+FRAGMENT
 
 __gitlab_api__validate_token() {
   __gitlab_api__validate_token__token="$(@get "$1" '.token')"

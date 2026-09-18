@@ -1,12 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-: <<'DOC'
+USAGE="$(cat <<'HELP'
 Warn when an installed tool sits outside .ops/cache, where the CI cache cannot
 carry it, so it reinstalls on every job. An entry under .ops/cache counts whether
 it is spelled from ${PROJ}, as lib/self records it, or from the expanded path.
 Never fails the job.
-DOC
+HELP
+)"
+
+case "${1:-}" in
+  -h|--help)
+    printf '%s\n' "$USAGE"
+    exit 0
+    ;;
+esac
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJ="${PROJ:-$(cd "$SCRIPT_DIR/.." && pwd)}"

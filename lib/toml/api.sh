@@ -1,12 +1,12 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'MODULE'
 Section-aware TOML read/write primitives.
 
 Not a full TOML parser — handles the flat key-value patterns common in
 Cargo.toml and similar configuration files. Operates on files directly
 with atomic temp-file-then-mv writes.
-DOC
+MODULE
 
 __toml__is_header() {
   case "$1" in

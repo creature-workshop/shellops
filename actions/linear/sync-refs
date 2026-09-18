@@ -3,7 +3,7 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
-:<<'DOC'
+USAGE="$(cat <<'HELP'
 Projects the Linear issues a code review names onto a managed comment
 and, when a Linear key is present, onto those issues.
 
@@ -23,7 +23,15 @@ A missing FORGE_PR_TOKEN (or FORGE_ADMIN_TOKEN) skips the action. A
 missing LINEAR_API_KEY still keeps the comment, listing bare identifiers:
 every link is built under one issue's URL, which is also what the
 attachments and the description rewrite need.
-DOC
+HELP
+)"
+
+case "${1:-}" in
+  -h|--help)
+    printf '%s\n' "$USAGE"
+    exit 0
+    ;;
+esac
 
 import \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \

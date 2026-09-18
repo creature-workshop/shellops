@@ -1,8 +1,8 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'FRAGMENT'
 Label payloads for GitLab: the body a label is created or edited with, and the add/remove body a review's labels change through.
-DOC
+FRAGMENT
 
 __gitlab_api__normalize_label_body() {
   @let "$1" __gitlab_api__normalize_label_body__ name color description

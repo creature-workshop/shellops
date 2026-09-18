@@ -3,7 +3,7 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
-:<<'DOC'
+USAGE="$(cat <<'HELP'
 Transitions the Linear issues a pushed commit range declares closed to their
 team's Done state. The team is the manifest's linear-team.
 
@@ -19,7 +19,15 @@ description too long to be anything but a paste.
 
 A missing LINEAR_API_KEY or FORGE_ADMIN_TOKEN is a no-op skip; a Linear
 request rejected with the key present fails the action.
-DOC
+HELP
+)"
+
+case "${1:-}" in
+  -h|--help)
+    printf '%s\n' "$USAGE"
+    exit 0
+    ;;
+esac
 
 import \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \

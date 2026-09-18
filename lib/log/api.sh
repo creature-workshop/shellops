@@ -1,8 +1,8 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'MODULE'
 API for logging output to stderr.
-DOC
+MODULE
 
 log() {
   echo "${1:-}" >&2
