@@ -5,8 +5,11 @@
 # with the scanner runtime and the doc-block library:
 #   awk -v path=<the module's path under PROJ> -f scan.awk -f doc_block.awk -f tree.awk
 #
-# A doc block attaches to its follower, the next line that is neither blank
-# nor a whole-line `#` comment. The block's label says what it documents:
+# A doc block attaches to the line right after its closer: a whole-line `#`
+# comment between them, a shellcheck directive, does not part them, but a
+# blank line does, and a block followed by one is the file's when it is the
+# first and attaches to nothing otherwise. The block's label says what it
+# documents:
 # MODULE or FRAGMENT is the file's doc and the module's reach; PUB_FUN, FUN,
 # PUB_CONST, CONST, PUB_VAR and VAR carry the follower's visibility, the
 # PUB_ prefix meaning public (ADR 000031). A function with no doc still gets
@@ -179,9 +182,53 @@ function collect_doc_line(line) {
   pending_lines++
 }
 
+# Reads one line inside a heredoc: a doc block's line is collected, and the
+# closer ends the heredoc.
+function read_heredoc_line(line) {
+  if (closes_heredoc(line)) {
+    in_heredoc = 0
+    in_doc = 0
+    return
+  }
+  if (in_doc) {
+    collect_doc_line(line)
+  }
+}
+
+# Reads one line of code: settles the pending doc against it, adds the node
+# of the root function it defines, and opens the heredoc it starts.
+function read_code_line(line, __taken) {
+  __taken = 0
+  if (pending && is_blank(line)) {
+    settle_pending("", FNR)
+  } else if (pending && !is_comment(line)) {
+    __taken = settle_pending(line, FNR)
+  }
+  if (!__taken && is_root_function(line)) {
+    add_definition(line, FNR)
+  }
+  if (is_root_function(line) || is_root_assignment(line)) {
+    seen_definition = 1
+  }
+  if (opens_heredoc(line)) {
+    open_heredoc(line)
+  }
+}
+
+# Opens the heredoc LINE starts, and the pending doc when it is a doc block.
+function open_heredoc(line) {
+  in_heredoc = 1
+  if (is_doc_opener(line)) {
+    in_doc = 1
+    pending = 1
+    pending_label = term
+    pending_doc = ""
+    pending_lines = 0
+  }
+}
+
 BEGIN {
   members = ""
-  taken = 0
   module_doc = ""
   module_reach = ""
   pending = 0
@@ -192,36 +239,9 @@ BEGIN {
 
 {
   if (in_heredoc) {
-    if (closes_heredoc($0)) {
-      in_heredoc = 0
-      in_doc = 0
-    } else if (in_doc) {
-      collect_doc_line($0)
-    }
-    next
-  }
-
-  taken = 0
-  if (pending && !is_blank($0) && !is_comment($0)) {
-    taken = settle_pending($0, FNR)
-  }
-
-  if (!taken && is_root_function($0)) {
-    add_definition($0, FNR)
-  }
-  if (is_root_function($0) || is_root_assignment($0)) {
-    seen_definition = 1
-  }
-
-  if (opens_heredoc($0)) {
-    in_heredoc = 1
-    if (is_doc_opener($0)) {
-      in_doc = 1
-      pending = 1
-      pending_label = term
-      pending_doc = ""
-      pending_lines = 0
-    }
+    read_heredoc_line($0)
+  } else {
+    read_code_line($0)
   }
 }
 
