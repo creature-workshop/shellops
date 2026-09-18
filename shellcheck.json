@@ -26,6 +26,7 @@
     "lib/cargo/fixtures.sh",
     "lib/claude_code/api.sh",
     "lib/claude_code/fixtures.sh",
+    "lib/compile/api.sh",
     "lib/fingerprint/api.sh",
     "lib/forge/api.sh",
     "lib/forge/base.sh",

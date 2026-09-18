@@ -3,7 +3,7 @@
 : <<'DOC'
 The compiled bundle: an owner's compiled tree as one POSIX shell program,
 gzipped, at <owner>/.ops/@, tracked in place of the tree, and written back
-under <owner>/.ops/__compiled__/ by running it through this module (ADR
+under <owner>/.ops/__unp@cked__/ by running it through this module (ADR
 000034).
 
 A bundle is the tree and nothing else: each file in LC_ALL=C path order, as
@@ -17,12 +17,12 @@ the same tree is answered by unpacking both, never by their bytes. A file
 ends on one newline when it is written back, whatever it ended on when
 packed, and a compiled path holds no quote.
 
-  self__bundle__pack .ops/__compiled__
+  self__bundle__pack .ops/__unp@cked__
     ->  mkdir -p 'lib/structs/types'
         __self__bundle__write 'lib/structs/types/bool.type.sh' <<'__OPS_BUNDLE__'
         ...
         __OPS_BUNDLE__
-  self__bundle__bake .ops/__compiled__ .ops/@   ->  that, gzipped, at .ops/@
+  self__bundle__bake .ops/__unp@cked__ .ops/@   ->  that, gzipped, at .ops/@
 
 .envrc loads this module before the structs library, whose scalars are
 themselves bundled, so it speaks in paths and plain shell alone.
@@ -58,7 +58,7 @@ Prints every file under the tree <dir>, one per line, as a path relative to
 <dir> in LC_ALL=C order, the order a bundle carries them in. Prints nothing
 when <dir> does not exist.
 
-  self__bundle__files .ops/__compiled__
+  self__bundle__files .ops/__unp@cked__
     ->  lib/structs/types/bool.type.sh
         lib/structs/types/int.type.sh
 
@@ -117,7 +117,7 @@ writer call and the file's text in a quoted heredoc. Leaves the file's
 directory in __self__bundle__dir_of__dir for the caller to carry to the
 next.
 
-  __self__bundle__entry .ops/__compiled__ lib/greet.sh ""
+  __self__bundle__entry .ops/__unp@cked__ lib/greet.sh ""
     ->  mkdir -p 'lib'
         __self__bundle__write 'lib/greet.sh' <<'__OPS_BUNDLE__'
         hello() { :; }

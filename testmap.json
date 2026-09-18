@@ -1023,10 +1023,11 @@
           "tests": {}
         },
         "compiled": {
-          "source": ".ops/__compiled__",
+          "source": ".ops/@",
           "tests": {
             "unit": [
               "test/compile-cli.bats",
+              "test/self.bundle.bats",
               "test/import.api.bats",
               "test/structs-types.bats"
             ]

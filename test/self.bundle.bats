@@ -148,15 +148,15 @@ as_owner() {
   sample_owner
 
   as_owner self__bundle__ensure
-  assert [ -f "$OWNER/.ops/__compiled__/lib/greet.sh" ]
+  assert [ -f "$OWNER/.ops/__unp@cked__/lib/greet.sh" ]
 
-  rm "$OWNER/.ops/__compiled__/lib/greet.sh"
+  rm "$OWNER/.ops/__unp@cked__/lib/greet.sh"
   as_owner self__bundle__ensure
-  assert [ ! -e "$OWNER/.ops/__compiled__/lib/greet.sh" ]
+  assert [ ! -e "$OWNER/.ops/__unp@cked__/lib/greet.sh" ]
 
-  touch -t 200001010000 "$OWNER/.ops/__compiled__"
+  touch -t 200001010000 "$OWNER/.ops/__unp@cked__"
   as_owner self__bundle__ensure
-  assert [ -f "$OWNER/.ops/__compiled__/lib/greet.sh" ]
+  assert [ -f "$OWNER/.ops/__unp@cked__/lib/greet.sh" ]
 
   SHELLOPS_DIR="$BATS_TEST_TMPDIR/nowhere" PROJ="$BATS_TEST_TMPDIR/nowhere" run self__bundle__ensure
   assert_failure
@@ -172,12 +172,26 @@ as_owner() {
   self__bundle__bake "$TREE" "$__project/.ops/@"
 
   SHELLOPS_DIR="$OWNER" PROJ="$__project" self__bundle__ensure
-  assert [ -f "$OWNER/.ops/__compiled__/lib/greet.sh" ]
-  assert [ -f "$__project/.ops/__compiled__/lib/mine.sh" ]
+  assert [ -f "$OWNER/.ops/__unp@cked__/lib/greet.sh" ]
+  assert [ -f "$__project/.ops/__unp@cked__/lib/mine.sh" ]
 
   __bare="$BATS_TEST_TMPDIR/bare"
   mkdir -p "$__bare"
   SHELLOPS_DIR="$OWNER" PROJ="$__bare" run self__bundle__ensure
   assert_success
   assert [ ! -e "$__bare/.ops" ]
+}
+
+@test "a checkout carrying the bundle alone loads the struct scalars: the first shell lays the tree down" {
+  __copy="$BATS_TEST_TMPDIR/checkout"
+  mkdir -p "$__copy/.ops"
+  cp "$SHELLOPS_DIR/.envrc" "$__copy/.envrc"
+  cp "$SHELLOPS_DIR/.ops/@" "$__copy/.ops/@"
+  cp -R "$SHELLOPS_DIR/lib" "$__copy/lib"
+
+  run env -u PROJ bash -c ". '$__copy/.envrc' && @int 3 && @types"
+  assert_success
+  assert_line --index 0 "3"
+  assert_line --index 1 '["bool","int","number","string"]'
+  assert [ -f "$__copy/.ops/__unp@cked__/lib/structs/types/int.type.sh" ]
 }

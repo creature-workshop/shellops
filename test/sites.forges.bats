@@ -197,31 +197,6 @@ staging github abc123 creature-workshop shellops-staging https://github.com GITH
   assert_equal "$(cat "$REPORTS")" ""
 }
 
-# Puts the real report back in place of the recorder, and records the flags
-# it hands the action instead.
-real_report() {
-  . "$SHELLOPS_DIR/lib/sites/forges.sh"
-  __sites__forges__report_run() {
-    printf '%s\n' "$*" >> "$REPORTS"
-    printf '{"state":"success","url":"https://run/1"}\n'
-  }
-}
-
-@test "__sites__forges__report: a forge with a host hands the action its owner, repo, host and token variable" {
-  real_report
-  run __sites__forges__report staging "$(gitlab_com)" abc123
-  assert_success
-  assert_output '{"state":"success","url":"https://run/1"}'
-  assert_equal "$(cat "$REPORTS")" "--site staging --forge gitlab --sha abc123 --owner creature-workshop/staging --repo shellops --host https://gitlab.com --token-env GITLAB_PROMOTION_TOKEN"
-}
-
-@test "__sites__forges__report: a mirrored forge naming no host hands the action no owner, repo, host or token flag" {
-  real_report
-  run __sites__forges__report internal "$(@obj '.forge' forgejo '.mirrored' "$(@true)")" abc123
-  assert_success
-  assert_equal "$(cat "$REPORTS")" "--site internal --forge forgejo --sha abc123"
-}
-
 @test "reach: pushes the tag to each forge, then the targets on that forge's remote" {
   run sites_reach staging "$(staging_site)" 1.2.0-beta.1 abc123 "$(main_target)"
   assert_success

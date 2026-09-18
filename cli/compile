@@ -8,34 +8,37 @@ import \
   "$SHELLOPS_DIR/lib/compile/api.sh"
 
 USAGE="$(cat <<EOF
-Keeps .ops/__compiled__ complete: every library module has its compiled copy.
+Keeps .ops/@, the compiled bundle, current: every type plugin git tracks
+under \$PROJ/lib, lowered to its plain functions and packed, gzipped, into
+the one file the tree import resolves through is unpacked from (ADR
+000034). The bundle is rewritten only when what it carries changes, so a
+compile that changes nothing touches nothing.
 
 A type plugin, <name>.type.op.sh, declares @type.<name>() with its roles as
-inner @<role>() functions, and is lowered to the plain functions
-<name>_<role>() at .ops/__compiled__/<its path with .op.sh as .sh>. Every
-other library module, lib/**/*.sh, gets a shim at .ops/__compiled__/<its
-path>, one line that sources the module itself, until the engine compiles
-it. The tree is tracked, so a checkout imports what was compiled and
-compiles nothing at load; import resolves a library path through it. A
-plugin of another kind is neither lowered nor shimmed: its kind loads it
-until the engine compiles it (OPS-621).
+inner @<role>() functions, and lowers to <name>_<role>() at its own path
+with .op.sh as .sh. A library module is imported from its source and a
+plugin of another kind is loaded by its kind, so neither is compiled, until
+the engine compiles them (OPS-621). The bundle is tracked; the tree it
+unpacks to, .ops/__unp@cked__/, is not, and the first shell after the
+bundle changes lays it down again.
 
-Usage: ops compile --shims=warn|fail [-h,--help] [--check] [files...]
+Usage: ops compile [-h,--help] [--check] [-u,--unpacked] [files...]
 
-With no files, compiles every module git tracks under \$PROJ/lib and removes
-a compiled copy whose source is gone. With files, compiles those; a file of
-another kind is refused.
-
-A shim is transitional unless its module says why it stays one, with a line
-'# shim: <reason>'. --shims says what an unmarked shim is where the compile
-runs: warn reports each on stderr and goes on, fail refuses before writing
-anything. The pre-commit hook passes warn; CI passes what the move allows.
+With no files, the bundle is rebuilt from every type plugin git tracks
+under \$PROJ/lib, so a plugin whose source is gone leaves it. With files,
+those are compiled into the bundle as it is; a file of another kind is
+refused.
 
 Flags:
-  --shims=warn|fail
-              What an unmarked shim is here. Required; there is no default.
-  --check     Write nothing; fail naming each compiled copy that is missing,
-              stale, or left behind by a source that is gone. CI's drift check.
+  --check     Write nothing; fail naming each path the bundle and a fresh
+              compile disagree on: not compiled, stale, or left behind by a
+              source that is gone. CI's drift check.
+  -u, --unpacked
+              Write the compiled tree to .ops/__unp@cked__/ and leave the
+              bundle as it is, to read what a compile produces before it is
+              packed. SHELLOPS_COMPILE_UNPACKED, set to anything, does the
+              same for every compile in a shell; the pre-commit hook clears
+              it, so a commit always carries the bundle.
   -h, --help  Show this help text
 EOF
 )"
@@ -45,32 +48,34 @@ __cli__NL="
 
 main() {
   parse_args "$@"
-  require_shims_setting
-
-  __main__files="${INPUT_FILES:-$(compile__sources)}"
-  @defined "$__main__files" || exit 0
-
   cd "$PROJ"
-  refuse_unmarked_shims_when_failing "$__main__files"
+  scratch_trees
+
+  compile__stage "$WORK" "$INPUT_FILES" || exit 1
+  compile__unpack_bundle "$BUNDLED"
   if @is_true "$CHECK"; then
-    each_source compile__check "$__main__files" || exit 1
-    compile__check_left_behind || exit 1
-    log "ops compile: every compiled copy is current."
+    compile__check "$BUNDLED" "$WORK" || exit 1
+    log "ops compile: the bundle is current."
+  elif @is_true "$UNPACKED"; then
+    compile__place "$WORK"
   else
-    each_source compile__write "$__main__files" || exit 1
-    compile__remove_left_behind
-    report_unmarked_shims "$__main__files"
+    compile__pack "$WORK" "$BUNDLED" || exit 1
   fi
 }
 
 : <<'DOC'
 Collects the flags, and the file arguments into the INPUT_FILES
-newline-separated global, as paths relative to PROJ.
+newline-separated global, as paths relative to PROJ. UNPACKED starts from
+SHELLOPS_COMPILE_UNPACKED, so a shell that sets it compiles unpacked
+without the flag.
 DOC
 parse_args() {
   INPUT_FILES=""
   CHECK="$(@false)"
-  SHIMS=""
+  UNPACKED="$(@false)"
+  if [ -n "${SHELLOPS_COMPILE_UNPACKED:-}" ]; then
+    UNPACKED="$(@true)"
+  fi
 
   while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -81,13 +86,8 @@ parse_args() {
       --check)
         CHECK="$(@true)"
         ;;
-      --shims=*)
-        SHIMS="${1#--shims=}"
-        ;;
-      --shims)
-        args_require_value "$@" || exit 1
-        SHIMS="$2"
-        shift
+      -u|--unpacked)
+        UNPACKED="$(@true)"
         ;;
       -*)
         error "Unknown option: $1"
@@ -103,29 +103,45 @@ parse_args() {
 }
 
 : <<'DOC'
-Exits when --shims names neither warn nor fail: the setting is explicit
-where the compile runs, never ambient.
+Makes the two scratch trees a compile works in, removed when it exits:
+WORK, the tree a fresh compile lowers into, and BUNDLED, the tree the
+committed bundle unpacks to, which a compile writes over only when WORK
+differs from it and --check reports against.
 DOC
-require_shims_setting() {
-  case "$SHIMS" in
-    warn|fail) return 0 ;;
+scratch_trees() {
+  WORK="$(mktemp -d)"
+  BUNDLED="$(mktemp -d)"
+  trap 'rm -rf "$WORK" "$BUNDLED"' EXIT
+}
+
+: <<'DOC'
+Exits when <path> is not a type plugin: a plugin of another kind is loaded
+by its kind and a module is imported from its source, until the engine
+compiles them.
+DOC
+require_compilable() {
+  case "$(compile__source_kind "$1")" in
+    "$__compile__KIND_PLUGIN") refuse_plugin "$1" ;;
+    "$__compile__KIND_MODULE") refuse_module "$1" ;;
   esac
-  error "ops compile: --shims=warn|fail is required, and says what an unmarked shim is here."
+}
+
+: <<'DOC'
+Exits naming the plugin <path>, whose kind loads it as it is.
+DOC
+refuse_plugin() {
+  error "ops compile lowers the type kind only: $1"
+  hint "A plugin of another kind compiles with the engine (OPS-621)."
   exit 1
 }
 
 : <<'DOC'
-Exits when <path> is a plugin of a kind this verb does not lower: its kind
-loads it until the engine compiles it.
+Exits naming the module <path>, which import sources as it is.
 DOC
-require_compilable() {
-  case "$(compile__source_kind "$1")" in
-    "$__compile__KIND_PLUGIN")
-      error "ops compile lowers the type kind only: $1"
-      hint "A plugin of another kind compiles with the engine (OPS-621)."
-      exit 1
-      ;;
-  esac
+refuse_module() {
+  error "ops compile lowers the type kind only: $1"
+  hint "A library module is imported from its source until the engine compiles it (ADR 000034)."
+  exit 1
 }
 
 : <<'DOC'
@@ -136,46 +152,6 @@ relative_to_proj() {
     "$PROJ"/*) printf '%s\n' "${1#"$PROJ"/}" ;;
     *) printf '%s\n' "$1" ;;
   esac
-}
-
-: <<'DOC'
-Runs <handler> once per line of <files>, from PROJ; fails when any run
-fails, after running them all.
-DOC
-each_source() {
-  __each_source__status=0
-  while IFS= read -r __each_source__file; do
-    [ -n "$__each_source__file" ] || continue
-    "$1" "$__each_source__file" || __each_source__status=1
-  done <<EOF
-$2
-EOF
-  return "$__each_source__status"
-}
-
-: <<'DOC'
-Under --shims=fail, exits naming each module among <files> that would be an
-unmarked shim, before anything is written.
-DOC
-refuse_unmarked_shims_when_failing() {
-  [ "$SHIMS" = fail ] || return 0
-  __refuse_unmarked_shims_when_failing__unmarked="$(compile__unmarked_shims "$1")"
-  @defined "$__refuse_unmarked_shims_when_failing__unmarked" || return 0
-
-  error "ops compile: these modules would be unmarked shims; say why each stays one with '# shim: <reason>', or compile it:"
-  log "$__refuse_unmarked_shims_when_failing__unmarked"
-  exit 1
-}
-
-: <<'DOC'
-Under --shims=warn, reports each module among <files> written as an
-unmarked shim on stderr.
-DOC
-report_unmarked_shims() {
-  __report_unmarked_shims__unmarked="$(compile__unmarked_shims "$1")"
-  @defined "$__report_unmarked_shims__unmarked" || return 0
-  log "ops compile: unmarked shims (ADR 000015), each a module the engine does not compile yet:"
-  log "$__report_unmarked_shims__unmarked"
 }
 
 # Run only when executed directly; sourcing (e.g. from bats) skips main.
