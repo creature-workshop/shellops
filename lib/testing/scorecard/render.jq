@@ -62,6 +62,11 @@ def undeclared_line:
 def trace_gap_line:
   "  trace gap (advisory): \(.file) falls to \(.area), read by \(.tests | length) test(s) a change there would not select";
 
+# One suite seen reaching out of tree unmarked as a line. Advisory: the
+# verdict does not read it, so the line says so.
+def reach_gap_line:
+  "  reaching out of tree (advisory): suite \(.suite) is not marked out_of_tree, and \(.tests | length) test(s) reached an address or a program the trace cannot follow";
+
 # One suite's orphans ({key, value}) as a line.
 def orphans_line:
   "  orphan tests (\(.key), \(.value | length)): \(.value | join(" "))";
@@ -96,6 +101,7 @@ def lines:
   + (.gaps.untested_areas // [] | untested_lines)
   + (.gaps.undeclared_dirs // [] | map(undeclared_line))
   + (.gaps.trace_gaps // [] | map(trace_gap_line))
+  + (.gaps.reach_gaps // [] | map(reach_gap_line))
   + [ "" ]
   + (.rollout | rollout_lines)
   + [ ready_line ];

@@ -57,12 +57,65 @@ stage_map() {
 JSON
 }
 
+# A map in which test/beta.bats connected out and started curl, in the unit
+# suite the manifest leaves in tree.
+stage_reaching_map() {
+  mkdir -p "$TESTING_TRACE_DIR"
+  cat > "$TESTING_TRACE_DIR/20260918T200000Z-9fa43442.json" <<'JSON'
+{ "commit": "9fa43442", "recorded_at": "2026-09-18T20:00:00Z", "tracer": "strace",
+  "suites": { "unit": { "runner": "bats", "tests": {
+    "test/alpha.bats": { "status": "passed", "reads": ["lib/alpha/a.sh"], "probes": [], "execs": ["bash"], "connects": ["127.0.0.1"] },
+    "test/beta.bats": { "status": "passed", "reads": ["lib/beta/b.sh"], "probes": [], "execs": ["bash", "curl"], "connects": ["93.184.216.34"] } } } } }
+JSON
+}
+
 @test "scorecard: without a map the report carries no trace gaps at all" {
   make_mapped_proj
   run testing_scorecard
   assert_success
   assert_equal "$(jq -c '.gaps | has("trace_gaps")' <<< "$output")" false
   assert_equal "$(jq -c '.summary | has("trace_gaps")' <<< "$output")" false
+  assert_equal "$(jq -c '.gaps | has("reach_gaps")' <<< "$output")" false
+}
+
+@test "scorecard: a suite seen reaching out of tree and not marked so is a reach gap, advisory, on the report, the summary and the findings" {
+  make_mapped_proj
+  stage_reaching_map
+  scorecard="$(testing_scorecard)"
+  assert_equal "$(jq -c '.gaps.reach_gaps' <<< "$scorecard")" '[{"suite":"unit","tests":[{"test":"test/beta.bats","connects":["93.184.216.34"],"execs":["curl"]}]}]'
+  assert_equal "$(jq -c '.summary.reach_gaps' <<< "$scorecard")" 1
+  assert_equal "$(jq -c '.summary.trace_gaps' <<< "$scorecard")" 0
+
+  run testing_scorecard_verdict "$scorecard"
+  assert_line advisory
+  assert_line --partial "with 1 suite(s) seen reaching outside their process tree"
+
+  run testing_scorecard_summary "$scorecard"
+  assert_line "- suites reaching out of tree unmarked (advisory): 1"
+
+  run testing_scorecard_findings "$scorecard"
+  assert_line '- reaching out of tree (advisory): suite `unit` is not marked `out_of_tree`; 1 test(s) reached an address or a program the trace cannot follow (`93.184.216.34`, `curl`)'
+
+  run testing_scorecard_render "$scorecard"
+  assert_line "  reaching out of tree (advisory): suite unit is not marked out_of_tree, and 1 test(s) reached an address or a program the trace cannot follow"
+}
+
+@test "scorecard: a suite marked out_of_tree is what it says and is no reach gap" {
+  make_mapped_proj
+  stage_reaching_map
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": {
+  "suites": { "unit": { "runner": "bats", "root": "test", "glob": "*.bats", "reach": "out_of_tree" } },
+  "areas": {
+    "lib": { "source": null, "areas": {
+      "alpha": { "source": "lib/alpha", "tests": { "unit": ["test/alpha.bats"] } },
+      "beta": { "source": "lib/beta", "tests": { "unit": ["test/beta.bats"] } } } },
+    "manifest": { "source": "manifest.json", "tests": {} } } } }
+JSON
+  run testing_scorecard
+  assert_success
+  assert_equal "$(jq -c '.gaps.reach_gaps' <<< "$output")" '[]'
+  assert_equal "$(jq -c '.summary.reach_gaps' <<< "$output")" 0
 }
 
 @test "scorecard: with a map the report names each file a test read that a change to would not select it, and counts them" {

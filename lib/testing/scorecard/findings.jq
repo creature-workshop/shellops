@@ -45,6 +45,11 @@ def undeclared_line:
 def trace_gap_line:
   "- trace gap (advisory): \(.file | code) falls to \(.area | code); \(.tests | length) test(s) read it that a change there would not select";
 
+# A suite seen reaching out of tree unmarked: the suite, how many of its
+# tests reached out, and the declaration that would say so.
+def reach_gap_line:
+  "- reaching out of tree (advisory): suite \(.suite | code) is not marked \("out_of_tree" | code); \(.tests | length) test(s) reached an address or a program the trace cannot follow (\([.tests[] | .connects[], .execs[]] | unique | map(code) | join(", ")))";
+
 # Every finding's line, category by category, as one stream.
 def lines:
   (.unmapped // {} | unmapped_line),
@@ -53,6 +58,7 @@ def lines:
   (.orphans // {} | to_entries[] | orphans_line),
   (.untested_areas // [] | untested_line),
   (.undeclared_dirs[]? | undeclared_line),
-  (.trace_gaps[]? | trace_gap_line);
+  (.trace_gaps[]? | trace_gap_line),
+  (.reach_gaps[]? | reach_gap_line);
 
 [ .gaps | lines ] | join("\n")

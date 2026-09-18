@@ -25,15 +25,19 @@ from the manifest and tree:
   undeclared_dirs directories under a grouping area that no child area claims
   trace_gaps     files a test was traced reading that a change to would not
                  select it, when a trace map has been recorded
+  reach_gaps     suites a test was traced reaching outside its process tree
+                 from, an address or a program the trace cannot follow, that
+                 the config does not mark out_of_tree
 
 plus per-area rows (paths, per-suite test counts, how many of those the
 importers of the area brought, flags) and a summary whose .ready flag is the
 phase-1 entry criterion: every tracked path mapped, no dead references, no
 orphans, no untested area. undeclared_dirs is advisory and stays out of
 that verdict: an undeclared directory's files fall to the grouping area and
-run whatever it runs, so the gap costs time, never safety. trace_gaps is
-advisory too, for now: it names a dependency no scanner saw, and is present
-only when a traced full run has left a map (lib/testing/trace).
+run whatever it runs, so the gap costs time, never safety. trace_gaps and
+reach_gaps are advisory too, for now: the one names a dependency no scanner
+saw, the other a suite whose map is incomplete by nature, and both are
+present only when a traced full run has left a map (lib/testing/trace).
 
 Mapping health answers "is selection safe to switch on?". The rollout block
 answers "was it worth switching on?", summed from the per-run metrics records
@@ -214,19 +218,22 @@ testing_scorecard() {
     "$__scorecard__summary_value"
   )" || return 1
 
-  __scorecard__with_trace_gaps "$__scorecard__built" "$__scorecard__attached" || return 1
+  __scorecard__with_trace_gaps "$__scorecard__built" "$__scorecard__attached" "$__scorecard__suites" || return 1
   __scorecard__with_rollout "$__scorecard__built" "$__scorecard__goal"
 }
 
 :<<'DOC'
-Sets __scorecard__built to the report with the trace audit's findings on
-it, as .gaps.trace_gaps and their count in .summary.trace_gaps, when a
-trace map has been recorded; leaves it unchanged when none has, so a
-report that never audited does not read as one that found nothing.
+Sets __scorecard__built to the report with the trace map's findings on it:
+the audit's, as .gaps.trace_gaps and their count in .summary.trace_gaps,
+and the suites seen reaching outside their tree unmarked, as
+.gaps.reach_gaps and their count in .summary.reach_gaps, when a trace map
+has been recorded; leaves it unchanged when none has, so a report that
+never audited does not read as one that found nothing.
 
 args:
   $1  The report
   $2  The attached areas
+  $3  The effective suites
 DOC
 __scorecard__with_trace_gaps() {
   __scorecard__with_trace_gaps__map="$(testing__trace__latest_map)" || return 1
@@ -239,9 +246,15 @@ __scorecard__with_trace_gaps() {
     "$__scorecard__with_trace_gaps__map" \
     "$2"
   )" || return 1
+  __scorecard__with_trace_gaps__reach="$(testing__trace__reach \
+    "$__scorecard__with_trace_gaps__map" \
+    "$3"
+  )" || return 1
   __scorecard__built="$(@set "$1" \
     '.gaps.trace_gaps' "$__scorecard__with_trace_gaps__findings" \
-    '.summary.trace_gaps' "$(@len "$__scorecard__with_trace_gaps__findings")"
+    '.summary.trace_gaps' "$(@len "$__scorecard__with_trace_gaps__findings")" \
+    '.gaps.reach_gaps' "$__scorecard__with_trace_gaps__reach" \
+    '.summary.reach_gaps' "$(@len "$__scorecard__with_trace_gaps__reach")"
   )"
 }
 

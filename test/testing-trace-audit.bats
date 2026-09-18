@@ -18,6 +18,22 @@ finding_for() {
   testing__trace__audit "$MAP" "$AREAS" | jq -c --arg file "$1" '.[] | select(.file == $file)'
 }
 
+# A map with one suite: alpha.bats stays on loopback and starts bash,
+# beta.bats connects out and starts curl, gamma.bats starts docker.
+REACHING_MAP='{"commit":"9fa43442","recorded_at":"2026-09-18T20:00:00Z","tracer":"strace","suites":{"unit":{"runner":"bats","tests":{"test/alpha.bats":{"status":"passed","reads":[],"probes":[],"execs":["bash"],"connects":["127.0.0.1","::1"]},"test/beta.bats":{"status":"passed","reads":[],"probes":[],"execs":["bash","curl"],"connects":["93.184.216.34"]},"test/gamma.bats":{"status":"passed","reads":[],"probes":[],"execs":["docker"],"connects":[]}}}}}'
+
+@test "reach: a test that connected past loopback or started a reaching program names its suite; loopback and a plain program do not" {
+  run testing__trace__reach "$REACHING_MAP" '{"unit":{"runner":"bats"}}'
+  assert_success
+  assert_output '[{"suite":"unit","tests":[{"test":"test/beta.bats","connects":["93.184.216.34"],"execs":["curl"]},{"test":"test/gamma.bats","connects":[],"execs":["docker"]}]}]'
+}
+
+@test "reach: a suite marked out_of_tree is what it says and is not reported" {
+  run testing__trace__reach "$REACHING_MAP" '{"unit":{"runner":"bats","reach":"out_of_tree"}}'
+  assert_success
+  assert_output '[]'
+}
+
 @test "audit: a read the file's area selects the test for is answered" {
   # lib/alpha/a.sh is read by test/alpha.bats, which lib.alpha lists.
   run finding_for lib/alpha/a.sh

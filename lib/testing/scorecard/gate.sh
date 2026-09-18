@@ -18,7 +18,7 @@ Logs and prints the verdict for a report: clean when the mapping is complete
 or the repo has no testing config, blocked when the mapping is incomplete,
 advisory when it is complete but carries findings that cost time and not
 safety (undeclared directories), or that the trace map names and the
-mapping has not yet answered for (trace gaps). A report missing the blocks the verdict is
+mapping has not yet answered for (trace gaps, reach gaps). A report missing the blocks the verdict is
 counted from is blocked: a check that never answered leaves zero gaps behind,
 and passing on that is a gate reporting perfect health it did not measure.
 
@@ -54,6 +54,13 @@ testing_scorecard_verdict() {
   __testing_scorecard_verdict__trace="$(@get "$1" '.summary.trace_gaps' 0)"
   if [ "$__testing_scorecard_verdict__trace" -gt 0 ]; then
     log "testing scorecard: mapping complete, with $__testing_scorecard_verdict__trace file(s) the trace map reads that selection would not answer for, reported above -- advisory."
+    printf '%s\n' "$__scorecard_gate__ADVISORY"
+    return 0
+  fi
+
+  __testing_scorecard_verdict__reach="$(@get "$1" '.summary.reach_gaps' 0)"
+  if [ "$__testing_scorecard_verdict__reach" -gt 0 ]; then
+    log "testing scorecard: mapping complete, with $__testing_scorecard_verdict__reach suite(s) seen reaching outside their process tree and not marked out_of_tree, reported above -- advisory."
     printf '%s\n' "$__scorecard_gate__ADVISORY"
     return 0
   fi
