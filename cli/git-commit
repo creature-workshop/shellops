@@ -25,6 +25,7 @@ HELP
 FLAG_ALL="$(@false)"
 # CONST: Struct array of pathspecs (POSIX sh has no arrays).
 ARG_PATHS="$(@arr)"
+# CONST: The message committed when -m gives none.
 STR_COMMIT_MSG="$(cat <<EOF
 chore: automated commit [skip ci]
 

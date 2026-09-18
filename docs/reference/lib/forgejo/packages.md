@@ -40,6 +40,9 @@ Usage: forgejo_upload_package_file "$package_options"
 
 ### `__forgejo_api__UPLOADED` (private constant)
 
-How many files the last forgejo_publish_package_files uploaded, and how
-many it found in the registry already.
+How many files the last forgejo_publish_package_files uploaded.
+
+### `__forgejo_api__PRESENT` (private constant)
+
+How many files the last forgejo_publish_package_files found in the registry already.
 

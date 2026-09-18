@@ -26,8 +26,11 @@ reports declarations itself, "live" when each one reports as it is made, and
 
 ### `__fingerprint__PENDING` (private constant)
 
-The chains awaiting a report, and the names this process has already reported.
-Each is materialized on first use so a process that never reports pays
-nothing, and each survives a re-import, since a second module asking for this
-one re-sources it.
+The chains awaiting a report. Materialized on first use so a process that
+never reports pays nothing, and kept across a re-import, since a second module
+asking for this one re-sources it.
+
+### `__fingerprint__REPORTED` (private constant)
+
+The names this process has already reported, kept the same way.
 

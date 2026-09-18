@@ -415,6 +415,9 @@ rather than a copy of it that can drift.
 The adaptors shellops ships, by the name a call selects one with; each lives
 under lib/<name>/, entered through its api.sh, and defines the <name>_<op>
 functions once its contract has loaded.
-The directory is fixed here, at load, so a caller that points SHELLOPS_DIR
-elsewhere afterwards still gets the adaptors this facade came with.
+
+### `__forge_api__LIB` (private constant)
+
+The directory the adaptors are loaded from, fixed at load so a caller that
+points SHELLOPS_DIR elsewhere afterwards still gets the adaptors this facade came with.
 

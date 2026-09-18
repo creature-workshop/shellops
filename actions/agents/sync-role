@@ -8,11 +8,15 @@ vendors.
 HELP
 )"
 
-case "${1:-}" in
-  -h|--help)
-    printf '%s\n' "$USAGE"
-    exit 0
-    ;;
-esac
+main() {
+  case "${1:-}" in
+    -h|--help)
+      printf '%s\n' "$USAGE"
+      exit 0
+      ;;
+  esac
 
-exec "$(dirname "$0")/sync-hat" "$@"
+  exec "$(dirname "$0")/sync-hat" "$@"
+}
+
+main "$@"

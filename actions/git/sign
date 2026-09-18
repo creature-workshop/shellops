@@ -12,14 +12,14 @@ Usage: action git sign "${BLIZZ_SIGNING_KEY:-}"
 HELP
 )"
 
-case "${1:-}" in
-  -h|--help)
-    printf '%s\n' "$USAGE"
-    exit 0
-    ;;
-esac
-
 main() {
+  case "${1:-}" in
+    -h|--help)
+      log "$USAGE"
+      exit 0
+      ;;
+  esac
+
   if [ -z "${1:-}" ]; then
     log "git sign: no signing key given; commits and tags stay unsigned."
     return 0

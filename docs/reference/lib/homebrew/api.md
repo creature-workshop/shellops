@@ -98,6 +98,18 @@ log may carry.
 
 ### `__homebrew__TRIPLE_DARWIN_ARM` (private constant)
 
-The four slots the formula template fills, each the triple its tarball is
-built for.
+The triple the formula's Apple Silicon slot is built for; the template
+fills four such slots.
+
+### `__homebrew__TRIPLE_DARWIN_X86` (private constant)
+
+The triple of the Intel Mac slot.
+
+### `__homebrew__TRIPLE_LINUX_ARM` (private constant)
+
+The triple of the ARM Linux slot.
+
+### `__homebrew__TRIPLE_LINUX_X86` (private constant)
+
+The triple of the x86 Linux slot.
 

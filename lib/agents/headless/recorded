@@ -14,14 +14,14 @@ named them however that directory is spelled.
 HELP
 )"
 
-case "${1:-}" in
-  -h|--help)
-    printf '%s\n' "$USAGE"
-    exit 0
-    ;;
-esac
-
 main() {
+  case "${1:-}" in
+    -h|--help)
+      printf '%s\n' "$USAGE"
+      exit 0
+      ;;
+  esac
+
   __main__dir="$1"
   __main__cwd="$2"
   shift 2

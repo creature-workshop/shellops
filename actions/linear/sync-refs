@@ -26,13 +26,6 @@ attachments and the description rewrite need.
 HELP
 )"
 
-case "${1:-}" in
-  -h|--help)
-    printf '%s\n' "$USAGE"
-    exit 0
-    ;;
-esac
-
 import \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/linear/api.sh" \
@@ -47,6 +40,13 @@ import \
 __sync_refs__MARKER="$(linear_prompt_marker)"
 
 main() {
+  case "${1:-}" in
+    -h|--help)
+      log "$USAGE"
+      exit 0
+      ;;
+  esac
+
   __main__review_number="$(forge_review_in_context)"
   if ! @defined "$__main__review_number"; then
     error "No code review number available. Is this running in a code-review pipeline?"

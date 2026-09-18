@@ -53,8 +53,10 @@ args:
 
 ### `__testing_metrics_collect__VERDICT_JOB` (private constant)
 
-The names of the jobs that kept the metrics directory in their archives,
-under whatever prefix the pipeline gives its jobs: the escape check, whose
-copy of the record carries the verdict, and the selection run, whose copy is
-the one to read when the check kept none.
+The job whose archived copy of the metrics record carries the verdict, the
+escape check, under whatever prefix the pipeline gives its jobs.
+
+### `__testing_metrics_collect__RUN_JOB` (private constant)
+
+The job whose copy is read when the check kept none: the selection run.
 

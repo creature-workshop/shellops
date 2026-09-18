@@ -1,29 +1,35 @@
-# Flags a function doc whose label does not say what the function is to its
-# callers, a PUB_FUN or FUN label on a block that documents no function, and a
-# label that disagrees with the name. Loaded with the scanner runtime and the
-# doc-block library:
+# The function-label check. Loaded with the scanner runtime and the doc-block
+# library:
+#
 #   awk -v root=<repository root> -f scan.awk -f doc_block.awk -f function_label.awk
 #
-# A function doc is a doc block whose closer is immediately followed by a
-# function definition: a whole-line `#` comment between them, a shellcheck
-# directive, is addressed to a tool and does not part them (ADR 000035), but
-# a blank line does, and the block above it documents no function. It opens
-# on PUB_FUN when the function is a library module's public surface: defined
-# under lib/ or interpreter/, named without the leading `__` that ADR 000031
-# gives a private function, and not a plugin's `@` role, whose reach is the
-# kind's to say. A role is an `@` name indented inside the plugin's outer
-# function; an `@` name at column zero is a structs verb, and public. Every
-# other function doc opens on FUN: a private function, a role, and any
-# function of an entrypoint, which is run rather than imported (ADR 000034),
-# or of a template one is written from. A plugin's outer `@<kind>.<name>()`
-# defines no function of its own to the scanner, so the doc above it is the
-# plugin's and keeps its label. The lowering keys on the label to place the
-# doc and to read the function's visibility, so the label and the name have
-# to agree.
+# Finds, in the files given:
 #
-# Emits "<name>:<lineno>: <message>", <lineno> being FNR, awk's count of
-# lines read from the current file. Vars: -v root=<dir> keys the files under
-# the repository root; -v fname=<display name> (default FILENAME).
+#   - a function doc that opens on anything but PUB_FUN or FUN
+#   - a PUB_FUN or FUN label on a block that no function follows
+#   - a label that disagrees with the function's name
+#
+# The rules it reads by:
+#
+#   - A function doc is a doc block whose closer is followed by a function
+#     definition. A `#` line between them, a shellcheck directive, does not
+#     part them; a blank line does.
+#   - PUB_FUN is for a library module's public surface: a function in a .sh
+#     under lib/ or interpreter/, named without the leading `__` of a
+#     private function (ADR 000031), and not a plugin's role.
+#   - FUN is for every other function: a private one, a plugin's role (an
+#     `@` name indented inside the plugin's outer function), and any
+#     function of an entrypoint or of a template one is written from.
+#   - An `@` name at column zero is a structs verb, and public.
+#   - A plugin's outer `@<kind>.<name>()` is no function to the scanner; the
+#     doc above it keeps its label.
+#
+# The lowering reads the label for the function's visibility (ADR 000034),
+# so the label and the name have to agree.
+#
+# Output: "<name>:<lineno>: <message>", <lineno> being FNR, awk's line number
+# within the current file. Vars: -v root=<dir> keys the files under the
+# repository root; -v fname=<display name> (default FILENAME).
 
 # The file's key: its path under the repository root, or from its last lib/ or
 # interpreter/ component when it sits elsewhere, so a fixture is still a

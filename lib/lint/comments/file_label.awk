@@ -1,33 +1,39 @@
-# Flags a library file whose file doc does not say what the file is to its
-# importers, a MODULE or FRAGMENT label anywhere but on a file doc, an
-# entrypoint that documents itself in a doc block rather than its usage, and
-# an import of a FRAGMENT from outside its module. Loaded with the scanner
-# runtime and the doc-block library:
+# The file-label check. Loaded with the scanner runtime and the doc-block
+# library:
+#
 #   awk -v root=<repository root> -f scan.awk -f doc_block.awk -f file_label.awk
 #
-# A doc block documents the line immediately below its closer and nothing
-# else (a whole-line `#` directive between them is addressed to a tool and
-# does not part them); a block followed by a blank line documents no
-# definition, and the first such block before any function is the file doc.
-# In a library file, one under lib/ or interpreter/ that is not a plugin
-# (*.op.sh), it opens on MODULE when a consumer imports the file and on
-# FRAGMENT when only its own module does (ADR 000034); the lowering keys on
-# that label to place the doc in the tree, so the two labels name a file doc
-# and nothing else, in any file. An entrypoint, any other shell file, has no
-# file doc: it documents itself in the usage its --help prints, opened on
-# HELP, so a doc block at its top is a finding. A plugin's file doc is not
-# ruled yet and is left alone, and `# file-label-check: allow` within three
-# lines above a block exempts it, for a file that is neither, .envrc say.
+# Finds, in the files given:
 #
-# A fragment is its module's own, the module being the directory the file
-# sits in. An import of one from a file in another directory is the private
-# reach ADR 000031 names, reported on the importing line. Only the files
-# given are read, so an importer outside them goes unseen until the full
-# sweep; the verdict waits for the end, once every file has been read.
+#   - a library file whose file doc opens on anything but MODULE or FRAGMENT
+#   - a MODULE or FRAGMENT label on a block that is not a file doc
+#   - an entrypoint whose top doc is a doc block rather than its HELP usage
+#   - an import of a FRAGMENT from outside the fragment's own directory
 #
-# Emits "<name>:<lineno>: <message>", <lineno> being FNR, awk's count of
-# lines read from the current file. Vars: -v root=<dir> keys the files under
-# the repository root; -v fname=<display name> (default FILENAME).
+# The rules it reads by:
+#
+#   - A doc block documents the line right after its closer. A `#` line
+#     between them, a shellcheck directive, does not part them; a blank
+#     line does.
+#   - The file doc is the first doc block met before any function that
+#     documents no definition.
+#   - A library file is a .sh under lib/ or interpreter/ that is not a
+#     plugin (*.op.sh). Its file doc opens on MODULE when a file outside its
+#     directory imports it, and on FRAGMENT otherwise (ADR 000034).
+#   - An entrypoint, any other shell file, documents itself in its usage,
+#     opened on HELP (ADR 000034). A plugin's file doc is not ruled yet.
+#   - A fragment is its directory's own. An import of one from another
+#     directory is the private reach ADR 000031 names.
+#   - `# file-label-check: allow` within three lines above a block exempts
+#     it, for a file that is neither a module nor an entrypoint.
+#
+# Only the files given are read, so an importer outside them is seen in the
+# full sweep alone, and the verdict on imports waits until every file is
+# read.
+#
+# Output: "<name>:<lineno>: <message>", <lineno> being FNR, awk's line number
+# within the current file. Vars: -v root=<dir> keys the files under the
+# repository root; -v fname=<display name> (default FILENAME).
 
 # The file's key: its path under the repository root, `lib/git/api.sh`. A
 # path outside the root is keyed from its last lib/ or interpreter/

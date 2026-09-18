@@ -9,9 +9,9 @@ part way through finishes on the next, and a count of both kinds for the
 publish to report.
 FRAGMENT
 
-# CONST: How many files the last release_github_upload_missing uploaded, and how
-# many it found on the release already.
+# CONST: How many files the last release_github_upload_missing uploaded.
 __release_github_assets__UPLOADED=0
+# CONST: How many files the last release_github_upload_missing found on the release already.
 __release_github_assets__PRESENT=0
 
 : <<'PUB_FUN'

@@ -1,23 +1,36 @@
-# Flags a doc block above a module-root variable or constant whose label does
-# not say what the name is, a VAR, CONST, PUB_VAR or PUB_CONST label on a block
-# that documents no assignment, and a label that disagrees with the name.
-# Loaded with the scanner runtime and the doc-block library:
+# The assignment-label check. Loaded with the scanner runtime and the
+# doc-block library:
+#
 #   awk -v root=<repository root> -f scan.awk -f doc_block.awk -f assignment_label.awk
 #
-# An assignment doc is a doc block whose closer is immediately followed by a
-# root assignment (`name=`, `readonly name=`, `export name=`) or an enum
-# declaration (`@enum name ...`): a whole-line `#` comment between them, a
-# shellcheck directive, is addressed to a tool and does not part them, but a
-# blank line does, and the block above it documents no assignment. A block
-# labelled as the file's doc is the file-label check's whatever follows it.
-# The name says which label: a constant is a name whose last `__` segment is
-# upper case (ADR 000031), and takes CONST; any other takes VAR. The PUB_ prefix goes on a library file's name that has no
-# leading `__`, the one public constant being an enum's (ADR 000031); an
-# entrypoint's names take no prefix, as its functions do (ADR 000034).
+# Finds, in the files given:
 #
-# Emits "<name>:<lineno>: <message>", <lineno> being FNR, awk's count of
-# lines read from the current file. Vars: -v root=<dir> keys the files under
-# the repository root; -v fname=<display name> (default FILENAME).
+#   - a doc above a root constant or variable that opens on anything but
+#     CONST, PUB_CONST, VAR or PUB_VAR
+#   - one of those labels on a block that no root assignment follows
+#   - a label that disagrees with the name
+#   - a root assignment right below a documented one with no doc of its own
+#
+# The rules it reads by:
+#
+#   - An assignment doc is a doc block whose closer is followed by a root
+#     assignment (`name=`, `readonly name=`, `export name=`) or an enum
+#     declaration (`@enum name ...`). A `#` line between them does not part
+#     them; a blank line does. A block labelled as the file's doc is the
+#     file-label check's whatever follows it.
+#   - CONST is for a name whose last `__` segment is upper case, VAR for any
+#     other (ADR 000031).
+#   - PUB_ goes in front in a library file when the name has no leading
+#     `__`. An entrypoint's names take no prefix (ADR 000034).
+#   - Each constant carries its own doc: one right below a documented one,
+#     with none, reads as sharing the doc above and is a finding.
+#
+# The lowering reads the label for the name's kind and visibility (ADR
+# 000034), so the label and the name have to agree.
+#
+# Output: "<name>:<lineno>: <message>", <lineno> being FNR, awk's line number
+# within the current file. Vars: -v root=<dir> keys the files under the
+# repository root; -v fname=<display name> (default FILENAME).
 
 # The file's key: its path under the repository root, or from its last lib/ or
 # interpreter/ component when it sits elsewhere, so a fixture is still a
@@ -58,6 +71,12 @@ function is_file_label(term) {
 # True when LINE is a whole-line `#` comment.
 function is_comment(line) {
   return (line ~ /^[ \t]*#/)
+}
+
+# True when LINE is the one-line doc form: a `#` comment leading with one of
+# the four labels (ADR 000035).
+function is_typed(line) {
+  return (line ~ /^# (CONST|PUB_CONST|VAR|PUB_VAR): /)
 }
 
 # True when LINE assigns a name at the root of the file or declares an enum.
@@ -132,6 +151,21 @@ function settle_block(follower, __name, __want) {
   note(pending_at, "doc above " __name " opens on " pending_term "; the name is " reach_of(__name) ", so it opens on " __want)
 }
 
+# Judges the root assignment LINE against its neighbour above, DOCUMENTED
+# saying whether a doc sits right above LINE itself: one right below a
+# documented assignment with no doc of its own reads as sharing the doc above,
+# and is a finding. It then counts as documented for the line below it, so
+# every member of such a run is reported.
+function judge_neighbour(line, documented) {
+  if (!documented && last_doc_at == FNR - 1) {
+    note(FNR, assigned_name(line) " sits right below a documented assignment with no doc of its own; each constant or variable carries its own")
+    documented = 1
+  }
+  if (documented) {
+    last_doc_at = FNR
+  }
+}
+
 # Reads one line inside a heredoc: the closer ends it, and a doc block's
 # closer hands the block to the line that follows.
 function read_heredoc_line(line) {
@@ -145,11 +179,24 @@ function read_heredoc_line(line) {
   }
 }
 
-# Reads one line of code: settles the doc block that just closed against it,
-# unless it is a comment addressed to a tool, and opens the heredoc it starts.
-function read_code_line(line) {
-  if (awaiting && !is_comment(line)) {
+# Reads one line of code. A comment is skipped, a typed one remembered as the
+# doc of the line below. Any other line settles the doc block that just
+# closed, is judged against its neighbour above when it is a root assignment,
+# and opens the heredoc it starts.
+function read_code_line(line, __documented) {
+  if (is_comment(line)) {
+    if (is_typed(line)) {
+      typed_pending = 1
+    }
+    return
+  }
+  __documented = (typed_pending || (awaiting && !is_file_label(pending_term)))
+  typed_pending = 0
+  if (awaiting) {
     settle_block(line)
+  }
+  if (is_assignment(line)) {
+    judge_neighbour(line, __documented)
   }
   if (opens_heredoc(line)) {
     in_heredoc = 1
@@ -165,6 +212,8 @@ function read_code_line(line) {
 function begin_file() {
   library = is_library(file_key(FILENAME))
   awaiting = 0
+  typed_pending = 0
+  last_doc_at = -10
   in_heredoc = 0
   in_doc = 0
 }

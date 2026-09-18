@@ -24,6 +24,9 @@ refuses.
 
 ### `__release_github_assets__UPLOADED` (private constant)
 
-How many files the last release_github_upload_missing uploaded, and how
-many it found on the release already.
+How many files the last release_github_upload_missing uploaded.
+
+### `__release_github_assets__PRESENT` (private constant)
+
+How many files the last release_github_upload_missing found on the release already.
 

@@ -7,20 +7,33 @@ FRAGMENT
 # CONST: The instance's canonical URL, which the run links an adaptor returns carry.
 # FORGEJO_API_BASE names another instance, and a site names the host it runs on.
 __forgejo_api__BASE="${FORGEJO_API_BASE:-https://staging.creature-workshop.com}"
+# CONST: The releases of a repository.
 __forgejo_api__RELEASE_ENDPOINT="/api/v1/repos/:owner:/:repo:/releases"
+# CONST: The assets of a release, where a file is uploaded under its name.
 __forgejo_api__UPLOAD_ENDPOINT="/api/v1/repos/:owner:/:repo:/releases/:release_id:/assets?name=:filename:"
+# CONST: The pull requests of a repository.
 __forgejo_api__PULL_REQUESTS_ENDPOINT="/api/v1/repos/:owner:/:repo:/pulls"
+# CONST: One pull request, by number.
 __forgejo_api__PULL_REQUEST_ENDPOINT="/api/v1/repos/:owner:/:repo:/pulls/:review_number:"
+# CONST: The labels of a repository.
 __forgejo_api__LABELS_ENDPOINT="/api/v1/repos/:owner:/:repo:/labels"
+# CONST: One label, by id.
 __forgejo_api__LABEL_ENDPOINT="/api/v1/repos/:owner:/:repo:/labels/:label_id:"
+# CONST: The comments of an issue or pull request.
 __forgejo_api__ISSUE_COMMENTS_ENDPOINT="/api/v1/repos/:owner:/:repo:/issues/:issue_number:/comments"
 # CONST: Comments are addressed repo-wide, not under their issue, once you have the id.
 __forgejo_api__ISSUE_COMMENT_ENDPOINT="/api/v1/repos/:owner:/:repo:/issues/comments/:comment_id:"
+# CONST: How many comments one page of the comments list carries.
 __forgejo_api__COMMENT_PAGE_LIMIT=50
+# CONST: The repositories of an organization.
 __forgejo_api__ORG_REPOS_ENDPOINT="/api/v1/orgs/:org:/repos"
+# CONST: A file's content, raw, by path.
 __forgejo_api__RAW_FILE_ENDPOINT="/api/v1/repos/:owner:/:repo:/raw/:filepath:"
+# CONST: One commit, by sha.
 __forgejo_api__GIT_COMMIT_ENDPOINT="/api/v1/repos/:owner:/:repo:/git/commits/:sha:"
+# CONST: The user the token belongs to.
 __forgejo_api__USER_ENDPOINT="/api/v1/user"
+# CONST: The statuses recorded on a commit.
 __forgejo_api__COMMIT_STATUSES_ENDPOINT="/api/v1/repos/:owner:/:repo:/statuses/:sha:"
 # CONST: Forgejo Actions record no commit status, so a commit's runs are read from the
 # runs list filtered to it. The page is sized past the largest workflow set a
@@ -29,6 +42,7 @@ __forgejo_api__ACTION_RUNS_ENDPOINT="/api/v1/repos/:owner:/:repo:/actions/runs?h
 # CONST: A generic package lives under its owner, not a repository, so the mirror of a
 # project need not exist for its files to be published here.
 __forgejo_api__GENERIC_PACKAGE_FILE_ENDPOINT="/api/packages/:owner:/generic/:package:/:version:/:filename:"
+# CONST: The directory of this adaptor's jq programs.
 __forgejo_api__JQ_DIR="$SHELLOPS_DIR/lib/forgejo"
 
 :<<'FUN'

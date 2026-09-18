@@ -1,34 +1,11 @@
-# Lowers one library module to its tree: the module node, and under it one
-# node per root function, plus one per root constant or variable that carries
-# a doc block, each with its doc leaf and its contract (ADR 000034). The tree
-# is what help and the reference render; neither reads the source. Loaded
-# with the scanner runtime and the doc-block library:
+# The tree lowering: one library module in, its tree out (ADR 000034).
+# Loaded with the scanner runtime and the doc-block library:
+#
 #   awk -v path=<the module's path under PROJ> -f scan.awk -f doc_block.awk -f tree.awk
 #
-# A doc block attaches to the line right after its closer: a whole-line `#`
-# comment between them, a shellcheck directive, does not part them, but a
-# blank line does, and a block followed by one is the file's when it is the
-# first and attaches to nothing otherwise. The block's label says what it
-# documents:
-# MODULE or FRAGMENT is the file's doc and the module's reach; PUB_FUN, FUN,
-# PUB_CONST, CONST, PUB_VAR and VAR carry the follower's visibility, the
-# PUB_ prefix meaning public (ADR 000031). A function with no doc still gets
-# a node, its visibility read off its name, so the reference can say it is
-# undocumented; an undocumented root assignment gets none. A root assignment
-# documented by the one-line form, a run of `#` lines whose first leads with
-# `# CONST:`, `# PUB_CONST:`, `# VAR:` or `# PUB_VAR:` (ADR 000035), gets the
-# same node as one documented by a heredoc: the label its visibility, the
-# text after the label and the lines below it its doc.
-#
-# The contract's second entry is `args`, read from the doc's `args:` section
-# until a declaration carries it (ADR 000034, ADR 000014): one `arg` per line
-# of the section that names a parameter, `$1`, `$@`, `<name>` or a flag, with
-# its meaning, a deeper-indented line continuing the meaning above it. The
-# section ends at a blank line or at the next heading doc_block.awk knows, so
-# the lint and the tree agree on where a section is.
-#
-# Prints one JSON document, the module node in the IR's { role, name, payload }
-# shape (ADR 000009):
+# The tree is what help and the reference render, and neither reads the
+# source. It is one JSON document, the module node in the IR's
+# { role, name, payload } shape (ADR 000009):
 #
 #   { "role": "module", "name": "lib/git/api.sh", "payload": [
 #     { "role": "path", "payload": "lib/git/api.sh" },
@@ -42,6 +19,25 @@
 #         { "role": "args", "payload": [
 #           { "role": "arg", "name": "$1", "payload": [
 #             { "role": "meaning", "payload": "The directory to list" } ] } ] } ] } ] } ] }
+#
+# The rules it reads by:
+#
+#   - A doc block attaches to the line right after its closer. A `#` line
+#     between them does not part them; a blank line does. The first block
+#     followed by a blank line, met before any definition, is the file's
+#     doc; its label, MODULE or FRAGMENT, is the module's reach.
+#   - Every root function gets a node. One with no doc still does, its
+#     visibility read off its name, so the reference can say it is
+#     undocumented.
+#   - A root constant or variable gets a node when it carries a doc: a
+#     heredoc, or the one-line form, a run of `#` lines whose first leads
+#     with `# CONST:`, `# PUB_CONST:`, `# VAR:` or `# PUB_VAR:` (ADR
+#     000035).
+#   - The contract's first entry is visibility, from the PUB_ label. Its
+#     second is args, one arg per parameter line under the doc's `args:`
+#     heading (`$1`, `$@`, `<name>` or a flag, then its meaning; a deeper
+#     indented line continues the meaning), up to a blank line or the next
+#     heading doc_block.awk knows. A doc with no args section adds none.
 
 # The text of S as a JSON string: backslashes, quotes, newlines, tabs and
 # carriage returns escaped.

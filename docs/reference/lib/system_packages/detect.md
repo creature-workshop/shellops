@@ -19,5 +19,21 @@ with the OS version and codename describe the machine a repo is set up for.
 
 ### `__system_packages__available` (private variable)
 
-The manager list is space-separated: POSIX sh has no arrays.
+The managers found, in priority order, space-separated: POSIX sh has no arrays.
+
+### `__system_packages__distro` (private variable)
+
+The distribution id the machine reports, once detected.
+
+### `__system_packages__detected` (private variable)
+
+Whether detection has run, so it runs once per process.
+
+### `__system_packages__os_version` (private variable)
+
+The OS version, once detected.
+
+### `__system_packages__os_codename` (private variable)
+
+The OS codename, once detected.
 

@@ -19,11 +19,16 @@ origin_url="$(git remote get-url origin)"
 #     access tokens -- leaving it in place resolves the push as the virtual
 #     "actions" user (UID -2) and trips branch protection. Drop it.
 #
-# https:// is assumed for the origin (the only scheme our CI clones over).
-rest="${origin_url#https://}"   # [user:tok@]host/group/.../repo.git
-authority="${rest%%/*}"         # [user:tok@]host
-path="${rest#"$authority"}"     # /group/.../repo.git
-bare_host="${authority##*@}"    # host
+# https:// is assumed for the origin (the only scheme our CI clones over), so
+# what is left of the origin past the scheme is [user:tok@]host/group/.../repo.git.
+rest="${origin_url#https://}"
+# VAR: The origin's authority: [user:tok@]host.
+authority="${rest%%/*}"
+# VAR: The repository's path under the host: /group/.../repo.git.
+path="${rest#"$authority"}"
+# VAR: The host alone, with any credential stripped.
+bare_host="${authority##*@}"
+# VAR: The server the header is scoped to, which the token never appears in.
 server_url="https://${bare_host}"
 
 git config --unset-all "http.${origin_url}.extraheader" 2>/dev/null || true

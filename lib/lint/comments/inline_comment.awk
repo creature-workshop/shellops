@@ -1,27 +1,34 @@
-# Flags a `#` comment addressed to a reader anywhere but above a module-root
-# constant or variable, and one there that does not lead with its type
-# (ADR 000035). Loaded with the scanner runtime and the doc-block library:
+# The inline-comment check (ADR 000035). Loaded with the scanner runtime and
+# the doc-block library:
+#
 #   awk -v root=<repository root> -f scan.awk -f doc_block.awk -f inline_comment.awk
 #
-# A line addressed to a tool stays wherever the tool reads it and is never a
-# finding: the shebang, a shellcheck directive, `# shim: <reason>`, and a
-# check's own allow marker (`# <check>: allow`). Every other whole-line `#`
-# comment is addressed to a reader, and is allowed in one place: a run of
-# them at the root of the file whose first line leads with the label its
-# follower earns, `# CONST:`, `# PUB_CONST:`, `# VAR:` or `# PUB_VAR:`, the
-# one-line form of the heredoc the assignment-label check judges, filling the
-# same doc leaf. A comment inside a function body is a finding: what a body
-# would explain goes in the function's doc, or the body splits. A root
-# comment above anything but an assignment, a function's included, is a
-# finding too: a function's doc is a heredoc, whatever its length.
+# Finds, in the files given:
 #
-# `# inline-comment-check: allow` on the line, or within three lines above
-# the run, exempts that one run, so a case this rule did not foresee is
-# written down where it sits.
+#   - a `#` comment inside a function body
+#   - a `#` comment at the root of the file above anything but a root
+#     constant or variable, a function included
+#   - a `#` comment above a root constant or variable that does not lead
+#     with the label the name earns: `# CONST:`, `# PUB_CONST:`, `# VAR:`
+#     or `# PUB_VAR:`
 #
-# Emits "<name>:<lineno>: <message>", <lineno> being FNR, awk's count of
-# lines read from the current file. Vars: -v root=<dir> keys the files under
-# the repository root; -v fname=<display name> (default FILENAME).
+# The rules it reads by:
+#
+#   - A line addressed to a tool is never a finding: the shebang, a
+#     shellcheck directive, `# shim: <reason>`, a check's allow marker.
+#   - A typed comment is the one-line form of the heredoc the
+#     assignment-label check judges, and fills the same doc leaf. Its
+#     label follows the same name rule: CONST for an upper-case last
+#     segment, VAR otherwise, PUB_ in a library file for a name without
+#     the leading `__`.
+#   - What a body comment would explain goes in the function's doc, or the
+#     function splits. A function's doc is a heredoc, whatever its length.
+#   - `# inline-comment-check: allow` on the line, or within three lines
+#     above a run, exempts that run.
+#
+# Output: "<name>:<lineno>: <message>", <lineno> being FNR, awk's line number
+# within the current file. Vars: -v root=<dir> keys the files under the
+# repository root; -v fname=<display name> (default FILENAME).
 
 # The file's key: its path under the repository root, or from its last lib/ or
 # interpreter/ component when it sits elsewhere. A path with neither keys to

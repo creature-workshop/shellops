@@ -45,5 +45,9 @@ that wants a clean set empties <dir> first.
 
 ### `__reference__PAGE` (private constant)
 
-The two renderers, jq programs over a module node and over the list of them.
+The page renderer, a jq program over one module node.
+
+### `__reference__INDEX` (private constant)
+
+The index renderer, a jq program over the list of module nodes.
 

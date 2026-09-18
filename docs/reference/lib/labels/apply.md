@@ -109,3 +109,7 @@ Usage: labels_apply "$changed" "$added"
 The reserved, always-defined fall-back label, so an undefined precise label
 never silently drops a touched area from the selection.
 
+### `__labels_apply__AREA_LABELS` (private constant)
+
+The jq program that reads the established area/* labels off a labels-list response.
+

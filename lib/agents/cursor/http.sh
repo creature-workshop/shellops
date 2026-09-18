@@ -20,8 +20,11 @@ lib/agents/base.sh names. Built on lib/http.
 API reference: https://cursor.com/docs-static/cloud-agents-openapi.yaml
 FRAGMENT
 
+# CONST: The API's origin; CURSOR_API_BASE points a run at another host.
 __cursor_http__BASE="${CURSOR_API_BASE:-https://api.cursor.com}"
+# CONST: The path of the agents collection under the origin.
 __cursor_http__AGENTS="/v1/agents"
+# CONST: The path of the models listing under the origin.
 __cursor_http__MODELS="/v1/models"
 
 :<<'FUN'

@@ -1455,6 +1455,89 @@ FIX
   assert_output ""
 }
 
+@test "assignment label: flags a constant right below a typed-documented one with no doc of its own" {
+  __f="$(fixture lib/git/api.sh <<'FIX'
+#!/bin/sh
+
+: <<'MODULE'
+Git.
+MODULE
+
+# CONST: The remote every call reads.
+__git__REMOTE=origin
+__git__BRANCH=main
+FIX
+)"
+
+  run comment_lint_assignment_label "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial "lib/git/api.sh:9:"
+  assert_output --partial "__git__BRANCH sits right below a documented assignment with no doc of its own"
+}
+
+@test "assignment label: every member of a run below a heredoc-documented constant is reported" {
+  __f="$(fixture lib/git/api.sh <<'FIX'
+#!/bin/sh
+
+: <<'MODULE'
+Git.
+MODULE
+
+: <<'CONST'
+The remote every call reads.
+CONST
+__git__REMOTE=origin
+__git__BRANCH=main
+__git__DEPTH=1
+FIX
+)"
+
+  run comment_lint_assignment_label "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial "lib/git/api.sh:11:"
+  assert_output --partial "lib/git/api.sh:12:"
+}
+
+@test "assignment label: accepts a run of constants each carrying its own typed line" {
+  __f="$(fixture lib/git/api.sh <<'FIX'
+#!/bin/sh
+
+: <<'MODULE'
+Git.
+MODULE
+
+# CONST: The remote every call reads.
+__git__REMOTE=origin
+# CONST: The branch the remote is read at.
+__git__BRANCH=main
+FIX
+)"
+
+  run comment_lint_assignment_label "$(@obj)" "$__f"
+  assert_success
+  assert_output ""
+}
+
+@test "assignment label: a blank line below a documented constant parts the next from its doc" {
+  __f="$(fixture lib/git/api.sh <<'FIX'
+#!/bin/sh
+
+: <<'MODULE'
+Git.
+MODULE
+
+# CONST: The remote every call reads.
+__git__REMOTE=origin
+
+__git__BRANCH=main
+FIX
+)"
+
+  run comment_lint_assignment_label "$(@obj)" "$__f"
+  assert_success
+  assert_output ""
+}
+
 @test "inline comment: flags a comment inside a function body, and leaves a shellcheck directive alone" {
   __f="$(fixture lib/git/api.sh <<'FIX'
 #!/bin/sh

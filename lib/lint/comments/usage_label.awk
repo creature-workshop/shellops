@@ -1,17 +1,19 @@
-# Flags a usage heredoc that does not open on HELP, and a HELP heredoc that is
-# not a usage. Loaded with the scanner runtime and the doc-block library:
+# The usage-label check. Loaded with the scanner runtime and the doc-block
+# library:
+#
 #   awk -f scan.awk -f doc_block.awk -f usage_label.awk
 #
-# HELP is the label of an entrypoint's usage text, and carrying one is what
-# marks a file as an entrypoint (ADR 000034): the lowering reads the HELP
-# heredoc as the entrypoint's usage leaf. A usage heredoc is one opened on the
-# line that assigns USAGE, however the assignment is spelled around it; a
-# heredoc opened anywhere else is data, and HELP on it would make the file an
-# entrypoint it is not.
+# Finds, in the files given:
 #
-# Emits "<name>:<lineno>: <message>", <lineno> being FNR, awk's count of
-# lines read from the current file. Vars: -v fname=<display name> (default
-# FILENAME).
+#   - a heredoc assigned to USAGE that does not open on HELP
+#   - a heredoc opened on HELP that is not assigned to USAGE
+#
+# HELP is the label of an entrypoint's usage text, and carrying one is what
+# marks a file as an entrypoint (ADR 000034). A usage heredoc is one opened
+# on the line that assigns USAGE; every other heredoc is data.
+#
+# Output: "<name>:<lineno>: <message>", <lineno> being FNR, awk's line number
+# within the current file. Vars: -v fname=<display name> (default FILENAME).
 
 # True when LINE assigns the file's USAGE.
 function assigns_usage(line) {

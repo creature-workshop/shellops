@@ -19,9 +19,9 @@ bodies (usage text, embedded fixtures) are never policed. The file preamble
 check, and directive comments (shellcheck, bats tags, waivers) never flag.
 MODULE
 
-# CONST: Absolute paths so the awk programs resolve regardless of the caller's cwd.
-# Heredoc tracking comes from the shared lib/lint scanner runtime.
+# CONST: The directory of the awk programs, absolute so the caller's cwd does not matter.
 __banner_lint__DIR="$SHELLOPS_DIR/lib/lint/banners"
+# CONST: The scanner runtime every program is loaded with; it tracks the heredocs.
 __banner_lint__RUNTIME="$SHELLOPS_DIR/lib/lint/scan.awk"
 
 : <<'FUN'

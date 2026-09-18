@@ -168,8 +168,11 @@ because it introduces a whole file rather than one function.
 
 ### `__comment_lint__DIR` (private constant)
 
-Absolute paths so the awk programs resolve regardless of the caller's cwd.
-Heredoc tracking comes from the shared lib/lint scanner runtime.
+The directory of the awk programs, absolute so the caller's cwd does not matter.
+
+### `__comment_lint__RUNTIME` (private constant)
+
+The scanner runtime every program is loaded with; it tracks the heredocs.
 
 ### `__comment_lint__FUNC_DOC_CAP` (private constant)
 

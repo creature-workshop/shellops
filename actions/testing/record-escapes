@@ -32,13 +32,6 @@ beneath whose reports cannot be read leaves this review without a verdict.
 HELP
 )"
 
-case "${1:-}" in
-  -h|--help)
-    printf '%s\n' "$USAGE"
-    exit 0
-    ;;
-esac
-
 import \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/testing/escapes.sh" \
@@ -55,6 +48,13 @@ __record_escapes__MARKER="<!-- shellops:testing-escapes -->"
 __record_escapes__REPORTS_DIR=".ops/test-reports"
 
 main() {
+  case "${1:-}" in
+    -h|--help)
+      log "$USAGE"
+      exit 0
+      ;;
+  esac
+
   __main__review="${FORGE_REVIEW_IID:-${CI_MERGE_REQUEST_IID:-}}"
   if [ -z "$__main__review" ]; then
     log "No code review context, skipping."

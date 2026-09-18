@@ -312,6 +312,10 @@ arguments and heredoc bodies never stand as commands.
 
 ### `__git_api__TAB` (private constant)
 
-The lexer output's separators: a tab between an invocation's fields, and a
-control character no shell word contains between its arguments.
+The lexer output's separator between an invocation's fields: a tab.
+
+### `__git_api__WORD_SEPARATOR` (private constant)
+
+The lexer output's separator between an invocation's arguments: a control
+character no shell word contains.
 

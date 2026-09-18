@@ -14,10 +14,9 @@ the renderers print.
   reference__page .ops/__unp@cked__/lib/time/api.tree.json  ->  the page for lib/time/api.sh
 MODULE
 
-: <<'CONST'
-The two renderers, jq programs over a module node and over the list of them.
-CONST
+# CONST: The page renderer, a jq program over one module node.
 __reference__PAGE="$SHELLOPS_DIR/lib/reference/page.jq"
+# CONST: The index renderer, a jq program over the list of module nodes.
 __reference__INDEX="$SHELLOPS_DIR/lib/reference/index.jq"
 
 : <<'PUB_FUN'

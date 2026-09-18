@@ -22,13 +22,6 @@ request rejected with the key present fails the action.
 HELP
 )"
 
-case "${1:-}" in
-  -h|--help)
-    printf '%s\n' "$USAGE"
-    exit 0
-    ;;
-esac
-
 import \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/linear/api.sh" \
@@ -44,6 +37,13 @@ __close_mentioned__FALLBACK_DEPTH=10
 __close_mentioned__MAX_SCAN_LINES=500
 
 main() {
+  case "${1:-}" in
+    -h|--help)
+      log "$USAGE"
+      exit 0
+      ;;
+  esac
+
   if [ -z "${FORGE_ADMIN_TOKEN:-}" ]; then
     log "FORGE_ADMIN_TOKEN not set, skipping."; return 0
   fi
