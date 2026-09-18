@@ -35,6 +35,27 @@ spreads the cost through every reader of the version. Rewriting the one
 record commit keeps the tree true at every tag and puts the cost in one
 place, the rewrite itself.
 
+## Terms
+
+Set in bold where they are defined, and used as defined after that. Plain
+prose around them is description, not contract.
+
+- The **line** is `main` on the box, the one history every rung is cut from
+  (ADR 000019).
+- The **record** is the release job's commit on the line: it touches the
+  version files alone, its message names the version and carries the
+  `Release-Record` trailer, and the tag lands on it (ADR 000029).
+- The **version files** are `manifest.json` and the files the declared
+  ecosystems sync, the set `release_files` names.
+- A **climb** is the run of the dev tag's pipeline that earns the rungs
+  above dev, up to the rung `auto-promote-until` names (ADR 000033).
+- A **rung** is one of dev, alpha, beta, rc and stable, and a **rung's tag**
+  is the tag that records the version at that rung (ADR 000019).
+- A **lease** is `git push --force-with-lease` on the line at the commit the
+  climb last wrote: the push lands only if the line still stands there.
+- A **twin** is a commit on the target of a branch move that shares a side
+  commit's parent and its tree outside the version files.
+
 ## Decision
 
 A climb is one run. The dev tag's pipeline hops every rung up to the key in
@@ -42,7 +63,7 @@ one job, proving the same commit as each rung's candidate in turn (ADR
 000025), and the tag pipelines above dev carry promote alone, moving the
 rung's branches to the tag.
 
-The climb rewrites one record commit per rung. The dev release commit is the
+The climb rewrites one record per rung. The dev release commit is the
 climb's record. When a rung is earned, the climb rewrites that commit in
 place with the rung's version. The rewritten commit keeps the same parent and
 the same tree outside the version files. The climb then force-pushes main
@@ -68,13 +89,12 @@ ADR 000021 checks every commit the branch holds that the target does not.
 Today a commit passes in two ways: it carries a cherry-pick trailer, or the
 target carries the same patch. A rewritten record has neither. So a commit
 also passes when the target holds a commit with the same parent and the same
-tree outside the version files. That commit is an earlier draft of one the
-target already has. !445 added this tree comparison for the stable hop; now
+tree outside the version files: a twin. The side commit is an earlier draft
+of one the target already has. !445 added this tree comparison for the stable hop; now
 it guards every branch move.
 
-The queue rebases onto the record commit's parent. Main is history plus at
-most one record commit at its tip. The release job marks the record with a
-trailer, so a reader can tell it apart from a merge. The record's parent is
+The queue rebases onto the record's parent. Main is history plus at
+most one record at its tip, told from a merge by its trailer. The record's parent is
 the last real merge. It never moves during a climb, so a rebase onto it is
 never invalidated by a rung. When a tip differs from a tested base only in
 the version files, the tested base still counts as tested: the rebase costs a
