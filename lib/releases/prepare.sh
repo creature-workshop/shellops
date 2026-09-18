@@ -9,6 +9,7 @@ import \
   "$SHELLOPS_DIR/lib/git/commits.sh" \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/releases/files.sh" \
+  "$SHELLOPS_DIR/lib/releases/record.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
 : <<'DOC'
@@ -428,23 +429,42 @@ __release__review_ref() {
 }
 
 : <<'DOC'
-Prints the release commit's message: the version, and the merge requests it
-covers when there are any. The message asks the forge for nothing: the tag
+Prints the release commit's message: the version, the merge requests it
+covers when there are any, and the trailer that marks the commit as the
+record of that version, which a reader of the line tells the record by
+(lib/releases/record.sh). The message asks the forge for nothing: the tag
 points at this commit, so a skip marker here would hold back the tag's run
 along with the branch's. Keeping the branch push quiet is push_release_commit's.
 
   release_commit_message 1.2.3  ->  chore: release 1.2.3 (!12, !15)
+                                    <blank line>
+                                    Release-Record: 1.2.3
 
 Usage: release_commit_message <version>
 DOC
 release_commit_message() {
-  __release_commit_message__refs="$(release_refs)"
-  if ! @defined "$__release_commit_message__refs"; then
+  __release_commit_message__subject="$(release_commit_subject "$1")"
+  __release_commit_message__trailer="$(release_record_trailer "$1")"
+
+  printf '%s\n\n%s\n' "$__release_commit_message__subject" "$__release_commit_message__trailer"
+}
+
+: <<'DOC'
+Prints the release commit's subject: the version, and the merge requests it
+covers when there are any.
+
+  release_commit_subject 1.2.3  ->  chore: release 1.2.3 (!12, !15)
+
+Usage: release_commit_subject <version>
+DOC
+release_commit_subject() {
+  __release_commit_subject__refs="$(release_refs)"
+  if ! @defined "$__release_commit_subject__refs"; then
     printf 'chore: release %s\n' "$1"
     return 0
   fi
 
-  printf 'chore: release %s (%s)\n' "$1" "$__release_commit_message__refs"
+  printf 'chore: release %s (%s)\n' "$1" "$__release_commit_subject__refs"
 }
 
 : <<'DOC'

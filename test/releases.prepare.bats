@@ -592,14 +592,22 @@ manifest.json"
   assert_output ""
 }
 
-@test "release_commit_message: names the reviews the release covers, or just the version" {
+@test "release_commit_subject: names the reviews the release covers, or just the version" {
   release_refs() { echo "!12, !15"; }
-  run release_commit_message 1.2.3
+  run release_commit_subject 1.2.3
   assert_output "chore: release 1.2.3 (!12, !15)"
 
   release_refs() { :; }
-  run release_commit_message 1.2.3
+  run release_commit_subject 1.2.3
   assert_output "chore: release 1.2.3"
+}
+
+@test "release_commit_message: the subject, then the trailer that marks the record" {
+  release_refs() { echo "!12, !15"; }
+  run release_commit_message 1.2.3
+  assert_output "chore: release 1.2.3 (!12, !15)
+
+Release-Record: 1.2.3"
 }
 
 @test "release_refs: spells each review merged since the last tag the forge's way" {
