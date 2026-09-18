@@ -7,7 +7,7 @@
 ADR 000010 tracks compiled output so a consumer pipeline compiles nothing,
 ADR 000013 keeps that tree complete with a one-line shim for every module
 the engine has not compiled, and ADR 000033 puts it under
-`.ops/__compiled__/`. When the type kind landed, the tree held 248 tracked
+`.ops/__unp@cked__/`. When the type kind landed, the tree held 248 tracked
 files: four lowered type plugins and 244 shims, one per library module,
 each saying only that its module is imported from its own file. A module
 added under `lib/` needs its shim committed, so a rebase onto a main that
@@ -33,12 +33,17 @@ shell that runs the bundle from the shell's builtins alone. No mode, owner
 or time is recorded, so one tree packs to the same bytes on every machine.
 The bundle carries no header: it and its unpacker ship at one commit, and a
 consumer's bundle is written and unpacked by the shellops its submodule
-pins, so nothing has to read a version to know the format. Nothing is
-compressed: git compresses every blob already, and no tar, zip or gzip is
-POSIX.
+pins, so nothing has to read a version to know the format. The program is
+gzipped, with no name and no time in gzip's header, so a diff of the bundle
+reads as changed bytes and the same gzip bakes the same tree to the same
+bytes. gzip is not POSIX, but every runner carries it, and nothing reads a
+bundle's bytes but gzip: whether two bundles carry the same tree is
+answered by unpacking both, so `ops compile` rewrites the bundle only when
+what it carries changes, and CI's check compares unpacked trees.
 
-`.ops/__compiled__/` is what the bundle unpacks to: derived, ignored, and
-laid down by the first shell to find it missing or older than the bundle.
+`.ops/__unp@cked__/`, named for where its files came from, is what the
+bundle unpacks to: derived, ignored, and laid down by the first shell to
+find it missing or older than the bundle.
 That shell is `.envrc`, before the structs library reads its scalars out of
 the tree, so a fresh checkout loads on its first shell and every entrypoint,
 `ops install` included, goes through it. Every later shell asks the disk
@@ -62,8 +67,8 @@ a compile can be read before it is packed; `SHELLOPS_COMPILE_UNPACKED` does
 the same for a shell, and the pre-commit hook clears it, so a commit always
 carries the bundle. CI's drift check lowers every plugin afresh, unpacks the
 committed bundle beside it, and fails naming each path the two disagree
-on. It never compares bundle bytes, so a shell difference between a desk
-and a runner cannot fail it.
+on, or the bundle itself when it is missing. It never compares bundle
+bytes, so a gzip that differs between a desk and a runner cannot fail it.
 
 The name `@` gives that character a third meaning beside the structs API
 and the op adaptors (ADR 000031): the one file under `.ops/` that is
@@ -71,10 +76,16 @@ generated and tracked, short enough to be remembered.
 
 ## Consequences
 
-- `.ops/@` is tracked, marked generated so review collapses it, and
-  unmerged so a conflict on it is settled by running the compile.
-  `.ops/__compiled__/` is ignored, in shellops and in a consumer that
+- `.ops/@` is tracked, marked generated so review collapses it, and binary
+  so a conflict on it is settled by running the compile.
+  `.ops/__unp@cked__/` is ignored, in shellops and in a consumer that
   compiles a type plugin of its own.
+- A deleted or stale bundle cannot land, and a checkout without one says
+  so: the pre-commit hook rewrites and stages the bundle on every commit,
+  CI's check fails naming it, `.envrc` refuses to load shellops without one
+  and names the way back, and `.ops/README.md` says what the folder holds.
+  Nothing is lost when it goes: `lib/` is the source, and `ops compile`
+  rebuilds the bundle from it.
 - `lib/self/bundle` packs and unpacks, shellops's own concern beside the
   rest of its self-management; `lib/compile` lowers into a work tree and
   packs it; `cli/compile` gains `--unpacked` and loses `--shims`;
