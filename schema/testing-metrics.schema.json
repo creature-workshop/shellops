@@ -145,6 +145,24 @@
           "const": "additive",
           "description": "Present when the review changed the testing config and the edit only added areas, tests, or suites, so the run selected as its labels asked instead of widening on config_changed."
         },
+        "selectors": {
+          "type": "array",
+          "description": "Present on every run that reached selection: per selector, in load order, the trust its answer carries, the changed files it claimed and the tests it contributed, keyed by suite, so an escape is attributable to a tier and a rollup can read recall per selector.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "trust", "claimed", "tests"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "trust": { "enum": ["ground_truth", "prior", "advisory"] },
+              "claimed": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+              "tests": {
+                "type": "object",
+                "additionalProperties": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+              }
+            }
+          }
+        },
         "widened_by": {
           "type": "array",
           "description": "Present on a full_suite_area decision: the full_suite areas the review reached, each with the changed files that resolved to it, so a widened run says what would narrow it.",
