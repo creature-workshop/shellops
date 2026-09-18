@@ -258,7 +258,7 @@ record() {
   git -C "$REPO" commit -q -m "record $1"
 }
 
-@test "git_files_differing: the paths two trees differ in, and the empty array for none" {
+@test "git_differing_files: the paths two trees differ in, and the empty array for none" {
   commit "initial"
   git -C "$REPO" -c tag.gpgSign=false tag t1
   record 1
@@ -266,14 +266,14 @@ record() {
   git -C "$REPO" add x
   git -C "$REPO" commit -q -m "add x"
 
-  run git_files_differing t1 HEAD
+  run git_differing_files t1 HEAD
   assert_success
   assert_equal "$(jq -c . <<< "$output")" '["manifest.json","x"]'
 
-  run git_files_differing HEAD HEAD
+  run git_differing_files HEAD HEAD
   assert_output "[]"
 
-  run git_files_differing HEAD nothing-here
+  run git_differing_files HEAD nothing-here
   assert_failure
 }
 

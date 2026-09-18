@@ -67,18 +67,18 @@ Prints the files whose content differs between the trees of <ref_a> and
 <ref_b>, as a struct array of paths from the repository root; the empty array
 when the trees match. Non-zero when either ref resolves to none.
 
-  git_files_differing 1.2.0-beta.1 1.2.0-rc.1  ->  ["manifest.json"]
+  git_differing_files 1.2.0-beta.1 1.2.0-rc.1  ->  ["manifest.json"]
 
-Usage: git_files_differing <ref_a> <ref_b>
+Usage: git_differing_files <ref_a> <ref_b>
 DOC
-git_files_differing() {
-  __git_files_differing__listed="$(git -C "$(__git_api__repo)" diff --name-only "$1" "$2")" || return 1
-  if ! @defined "$__git_files_differing__listed"; then
+git_differing_files() {
+  __git_differing_files__listed="$(git -C "$(__git_api__repo)" diff --name-only "$1" "$2")" || return 1
+  if ! @defined "$__git_differing_files__listed"; then
     @arr
     return 0
   fi
 
-  @split "$__git_files_differing__listed"
+  @split "$__git_differing_files__listed"
 }
 
 :<<'DOC'
@@ -92,7 +92,7 @@ files are. Non-zero when either ref resolves to none.
 Usage: git_trees_match_outside <ref_a> <ref_b> <masked>
 DOC
 git_trees_match_outside() {
-  __git_trees_match_outside__differing="$(git_files_differing "$1" "$2")" || return 1
+  __git_trees_match_outside__differing="$(git_differing_files "$1" "$2")" || return 1
   __git_trees_match_outside__masked="$(@map __git_api__path_from_root "$3")"
 
   @all __git_api__path_masked "$__git_trees_match_outside__differing" "$__git_trees_match_outside__masked"

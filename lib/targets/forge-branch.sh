@@ -84,6 +84,8 @@ __forge_branch_target__refuse_unless_vouched() {
     return 0
   fi
 
-  error "forge-branch: refusing to move ${2} on ${1}: commit $(@get "$__forge_branch_target__refuse_unless_vouched__verdict" '.commit') has $(@get "$__forge_branch_target__refuse_unless_vouched__verdict" '.reason')."
+  __forge_branch_target__refuse_unless_vouched__reason="$(@get "$__forge_branch_target__refuse_unless_vouched__verdict" '.reason')"
+  __forge_branch_target__refuse_unless_vouched__text="$(git_provenance_reason_text "$__forge_branch_target__refuse_unless_vouched__reason")"
+  error "forge-branch: refusing to move ${2} on ${1}: commit $(@get "$__forge_branch_target__refuse_unless_vouched__verdict" '.commit') has ${__forge_branch_target__refuse_unless_vouched__text}."
   return 1
 }

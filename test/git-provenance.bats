@@ -89,7 +89,7 @@ side_commit_without_trailer() {
   assert_success
   assert_equal "$(@get "$output" '.clean')" false
   assert_equal "$(@get "$output" '.commit')" "$sha"
-  assert_equal "$(@get "$output" '.reason')" "no cherry-pick trailer, no commit on the target carries the same patch, and none shares its parent and differs from it in the version files alone"
+  assert_equal "$(@get "$output" '.reason')" "no-trailer"
 }
 
 @test "git_provenance: a -x pick from somewhere other than the target is refused" {
@@ -107,7 +107,7 @@ side_commit_without_trailer() {
   assert_success
   assert_equal "$(@get "$output" '.clean')" false
   assert_equal "$(@get "$output" '.commit')" "$sha"
-  assert_equal "$(@get "$output" '.reason')" "the cherry-pick source is not an ancestor of the target"
+  assert_equal "$(@get "$output" '.reason')" "not-ancestor"
 }
 
 @test "git_provenance: the first offender is named when a vouched pick sits before it" {
@@ -169,5 +169,10 @@ rewritten_record() {
   run git_provenance released main "$(@arr manifest.json)"
   assert_equal "$(@get "$output" '.clean')" false
   assert_equal "$(@get "$output" '.commit')" "$sha"
-  assert_equal "$(@get "$output" '.reason')" "no cherry-pick trailer, no commit on the target carries the same patch, and none shares its parent and differs from it in the version files alone"
+  assert_equal "$(@get "$output" '.reason')" "no-trailer"
+}
+
+@test "git_provenance_reason_text: spells each reason out for a person" {
+  assert_equal "$(git_provenance_reason_text no-trailer)" "no cherry-pick trailer, no commit on the target carries the same patch, and none shares its parent and differs from it in the version files alone"
+  assert_equal "$(git_provenance_reason_text not-ancestor)" "the cherry-pick source is not an ancestor of the target"
 }
