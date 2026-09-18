@@ -1,13 +1,15 @@
 #!/usr/bin/env bats
 
 # Selectors (lib/testing/selectors/api.sh): the kind, its confidence set, the
-# answers every registered selector gives for a change, and how the answers
-# compose: the files no selector claimed, the union of the tests, and the
-# attribution the record carries.
+# answers every registered selector gives for a change, how the answers
+# compose, and the area map as the one selector the module ships
+# (areas.selector.op.sh).
 
 setup() {
   load helpers/setup.bash
+  load helpers/proj.bash
 
+  import "$SHELLOPS_DIR/lib/testing/api.sh"
   import "$SHELLOPS_DIR/lib/testing/selectors/api.sh"
 
   TEST_TMP="$(mktemp -d)"
@@ -15,7 +17,7 @@ setup() {
 }
 
 teardown() {
-  rm -rf "${TEST_TMP:-}"
+  rm -rf "${TEST_TMP:-}" "${TEST_PROJ:-}"
   return 0
 }
 
@@ -38,6 +40,35 @@ load_inline_selector() {
   testing__selectors__load inline
 }
 
+# A stub runner for the area selector's suites config.
+sss_run_selected() { :; }
+sss_run_all() { :; }
+sss_suite_schema() { printf '%s' '{"type":"object","required":["runner"],"properties":{"runner":{"const":"sss"},"root":{"type":"string"},"glob":{"type":"string"},"discovery":{"type":"array","items":{"type":"string"}}},"additionalProperties":false}'; }
+sss_suite_defaults() { echo '{}'; }
+sss_strategies() { echo '["filename"]'; }
+
+# A project with two mapped areas, one of which loads the other, and a file
+# no area covers.
+make_proj() {
+  setup_proj
+  mkdir -p "$TEST_PROJ/lib/alpha" "$TEST_PROJ/lib/beta" "$TEST_PROJ/test"
+  # The load is written as the scanner reads it, variable unexpanded.
+  # shellcheck disable=SC2016
+  printf '. "$SHELLOPS_DIR/lib/beta/b.sh"\n' > "$TEST_PROJ/lib/alpha/a.sh"
+  printf 'x\n' > "$TEST_PROJ/lib/beta/b.sh"
+  touch "$TEST_PROJ/test/a.bats" "$TEST_PROJ/test/b.bats" "$TEST_PROJ/stray.sh"
+  AREAS='{"alpha":{"paths":["lib/alpha"],"tests":{"unit":["test/a.bats"]},"inert":false,"full_suite":false},"beta":{"paths":["lib/beta"],"tests":{"unit":["test/b.bats"]},"inert":false,"full_suite":false}}'
+  SUITES="$(testing_effective_suites '{"unit":{"runner":"sss","root":"test","glob":"*.bats"}}')"
+}
+
+@test "selectors: importing the module loads the area selector, a prior" {
+  run testing__selectors__names
+  assert_output '["areas"]'
+
+  run testing__selectors__confidence areas
+  assert_output prior
+}
+
 @test "CONFIDENCE: the three words, and nothing else" {
   run @enum_values testing__selectors__CONFIDENCE
   assert_output '["ground_truth","prior","advisory"]'
@@ -48,7 +79,7 @@ load_inline_selector() {
 @test "load_all: a plugin under a copied-in root loads and registers under its filename's id" {
   testing__selectors__load_all "$(plugin_root demo)"
   run testing__selectors__names
-  assert_output '["demo"]'
+  assert_output '["areas","demo"]'
 
   run testing__selectors__confidence demo
   assert_output prior
@@ -67,7 +98,7 @@ load_inline_selector() {
   load_inline_selector
   load_inline_selector
   run testing__selectors__names
-  assert_output '["inline"]'
+  assert_output '["areas","inline"]'
 
   @selector.gappy() {
     @confidence() { printf 'prior\n'; }
@@ -80,13 +111,14 @@ load_inline_selector() {
 @test "selections: every registered selector's answer, with its id and confidence, in load order" {
   testing__selectors__load_all "$(plugin_root demo)"
   load_inline_selector
+  make_proj
 
-  run --separate-stderr testing__selectors__selections '["lib/a.sh"]' '{}'
+  run --separate-stderr testing__selectors__selections '["lib/alpha/a.sh","stray.sh"]' "$(@obj '.names' "$(@arr alpha)" '.added' "$(@arr)" '.areas' "$AREAS" '.suites' "$SUITES")"
   assert_success
-  assert_equal "$(jq -c 'map(.id)' <<< "$output")" '["demo","inline"]'
-  assert_equal "$(jq -c 'map(.confidence)' <<< "$output")" '["prior","advisory"]'
-  assert_equal "$(jq -c '.[1].tests' <<< "$output")" '{"unit":["test/z.bats"]}'
-  assert_equal "$(jq -c '.[0].unclaimed' <<< "$output")" '["lib/a.sh"]'
+  assert_equal "$(jq -c 'map(.id)' <<< "$output")" '["areas","demo","inline"]'
+  assert_equal "$(jq -c 'map(.confidence)' <<< "$output")" '["prior","prior","advisory"]'
+  assert_equal "$(jq -c '.[0].claimed' <<< "$output")" '["lib/alpha/a.sh"]'
+  assert_equal "$(jq -c '.[2].tests' <<< "$output")" '{"unit":["test/z.bats"]}'
 }
 
 @test "selections: a selector that fails to answer fails the answer, so no plan stands on it" {
@@ -96,8 +128,9 @@ load_inline_selector() {
   }
   testing__selectors__load broken
   load_inline_selector
+  make_proj
 
-  run --separate-stderr testing__selectors__selections '["lib/a.sh"]' '{}'
+  run --separate-stderr testing__selectors__selections '["lib/alpha/a.sh"]' "$(@obj '.names' "$(@arr alpha)" '.added' "$(@arr)" '.areas' "$AREAS" '.suites' "$SUITES")"
   assert_failure
   assert_output ""
   [[ "$stderr" == *"broken: no answer"* ]]
@@ -122,4 +155,24 @@ load_inline_selector() {
   selections='[{"id":"areas","confidence":"prior","tests":{"unit":["test/a.bats"]},"claimed":["lib/a.sh"],"unclaimed":["stray.sh"]}]'
   run testing__selectors__attribution "$selections"
   assert_output '[{"id":"areas","confidence":"prior","claimed":["lib/a.sh"],"tests":{"unit":["test/a.bats"]}}]'
+}
+
+@test "areas: claims the files an area covers, leaves the rest, and selects the mapped areas' tests with their importers'" {
+  make_proj
+
+  run testing__selectors__select areas '["lib/beta/b.sh","stray.sh"]' "$(@obj '.names' "$(@arr beta)" '.added' "$(@arr)" '.areas' "$AREAS" '.suites' "$SUITES")"
+  assert_success
+  assert_equal "$(jq -c '.claimed' <<< "$output")" '["lib/beta/b.sh"]'
+  assert_equal "$(jq -c '.unclaimed' <<< "$output")" '["stray.sh"]'
+  # alpha loads beta, so a change to beta selects alpha's test too.
+  assert_equal "$(jq -c '.tests' <<< "$output")" '{"unit":["test/a.bats","test/b.bats"]}'
+}
+
+@test "areas: reads the attached areas from the context when the caller supplied them" {
+  make_proj
+  attached='{"beta":{"paths":["lib/beta"],"tests":{"unit":["test/handed.bats"]},"inert":false,"full_suite":false}}'
+
+  run testing__selectors__select areas '["lib/beta/b.sh"]' "$(@obj '.names' "$(@arr beta)" '.added' "$(@arr)" '.areas' "$AREAS" '.suites' "$SUITES" '.attached' "$attached")"
+  assert_success
+  assert_equal "$(jq -c '.tests' <<< "$output")" '{"unit":["test/handed.bats"]}'
 }
