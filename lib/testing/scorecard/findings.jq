@@ -39,6 +39,12 @@ def suggested_area:
 def undeclared_line:
   "- undeclared directory (advisory): \(.path | code) falls to \(.area | code); declare \(suggested_area | code) with source \(.path | code)";
 
+# A trace gap: the file, the area it falls to, and how many tests read it
+# that a change there would not select. The tests themselves stay in the
+# report's JSON; a comment names the file to fix, not the suite.
+def trace_gap_line:
+  "- trace gap (advisory): \(.file | code) falls to \(.area | code); \(.tests | length) test(s) read it that a change there would not select";
+
 # Every finding's line, category by category, as one stream.
 def lines:
   (.unmapped // {} | unmapped_line),
@@ -46,6 +52,7 @@ def lines:
   (.dead_tests[]? | dead_line),
   (.orphans // {} | to_entries[] | orphans_line),
   (.untested_areas // [] | untested_line),
-  (.undeclared_dirs[]? | undeclared_line);
+  (.undeclared_dirs[]? | undeclared_line),
+  (.trace_gaps[]? | trace_gap_line);
 
 [ .gaps | lines ] | join("\n")

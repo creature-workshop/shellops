@@ -4,6 +4,8 @@ import \
   "$SHELLOPS_DIR/lib/testing/resolver.sh" \
   "$SHELLOPS_DIR/lib/testing/adapter.sh" \
   "$SHELLOPS_DIR/lib/testing/metrics/api.sh" \
+  "$SHELLOPS_DIR/lib/testing/trace/location.sh" \
+  "$SHELLOPS_DIR/lib/testing/trace/audit.sh" \
   "$SHELLOPS_DIR/lib/areas/api.sh" \
   "$SHELLOPS_DIR/lib/git/api.sh"
 
@@ -21,13 +23,17 @@ from the manifest and tree:
   orphans        test files under a suite root that no area would ever select
   untested_areas code areas with no test attached and no inert declaration
   undeclared_dirs directories under a grouping area that no child area claims
+  trace_gaps     files a test was traced reading that a change to would not
+                 select it, when a trace map has been recorded
 
 plus per-area rows (paths, per-suite test counts, how many of those the
 importers of the area brought, flags) and a summary whose .ready flag is the
 phase-1 entry criterion: every tracked path mapped, no dead references, no
 orphans, no untested area. undeclared_dirs is advisory and stays out of
 that verdict: an undeclared directory's files fall to the grouping area and
-run whatever it runs, so the gap costs time, never safety.
+run whatever it runs, so the gap costs time, never safety. trace_gaps is
+advisory too, for now: it names a dependency no scanner saw, and is present
+only when a traced full run has left a map (lib/testing/trace).
 
 Mapping health answers "is selection safe to switch on?". The rollout block
 answers "was it worth switching on?", summed from the per-run metrics records
@@ -208,7 +214,35 @@ testing_scorecard() {
     "$__scorecard__summary_value"
   )" || return 1
 
+  __scorecard__with_trace_gaps "$__scorecard__built" "$__scorecard__attached" || return 1
   __scorecard__with_rollout "$__scorecard__built" "$__scorecard__goal"
+}
+
+:<<'DOC'
+Sets __scorecard__built to the report with the trace audit's findings on
+it, as .gaps.trace_gaps and their count in .summary.trace_gaps, when a
+trace map has been recorded; leaves it unchanged when none has, so a
+report that never audited does not read as one that found nothing.
+
+args:
+  $1  The report
+  $2  The attached areas
+DOC
+__scorecard__with_trace_gaps() {
+  __scorecard__with_trace_gaps__map="$(testing__trace__latest_map)" || return 1
+  if ! @defined "$__scorecard__with_trace_gaps__map"; then
+    __scorecard__built="$1"
+    return 0
+  fi
+
+  __scorecard__with_trace_gaps__findings="$(testing__trace__audit \
+    "$__scorecard__with_trace_gaps__map" \
+    "$2"
+  )" || return 1
+  __scorecard__built="$(@set "$1" \
+    '.gaps.trace_gaps' "$__scorecard__with_trace_gaps__findings" \
+    '.summary.trace_gaps' "$(@len "$__scorecard__with_trace_gaps__findings")"
+  )"
 }
 
 :<<'DOC'

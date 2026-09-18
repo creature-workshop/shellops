@@ -57,6 +57,11 @@ def untested_lines:
 def undeclared_line:
   "  undeclared directory (advisory): \(.path) falls to \(.area)";
 
+# One trace gap as a line. Advisory: the verdict does not read it, so the
+# line says so.
+def trace_gap_line:
+  "  trace gap (advisory): \(.file) falls to \(.area), read by \(.tests | length) test(s) a change there would not select";
+
 # One suite's orphans ({key, value}) as a line.
 def orphans_line:
   "  orphan tests (\(.key), \(.value | length)): \(.value | join(" "))";
@@ -88,6 +93,7 @@ def ready_line:
 + (.gaps.orphans | to_entries | map(orphans_line))
 + (.gaps.untested_areas // [] | untested_lines)
 + (.gaps.undeclared_dirs // [] | map(undeclared_line))
++ (.gaps.trace_gaps // [] | map(trace_gap_line))
 + [ "" ]
 + (.rollout | rollout_lines)
 + [ ready_line ]
