@@ -28,17 +28,30 @@ signature (ADR 000014). Help text and the reference are two renderers of
 that tree. Neither reads source, and the compile step is the one
 extractor.
 
-Which node a heredoc documents, and what that node is, is its label.
-`HELP` is an entrypoint's usage text, and marks the file as an entrypoint.
-`MODULE` is a library file's doc. A function's is `PUB_FUN` or `FUN`, a
-module-root variable's `PUB_VAR` or `VAR`, a constant's `PUB_CONST` or
-`CONST`: the `PUB_` prefix is the visibility entry of the node's
-`contract`, and a check holds the name to it (ADR 000031). The lowering
-keys on the label and on nothing else about position.
+Which node a heredoc documents, and what that node is, is its label. The
+lowering keys on the label and on nothing else about position.
 
-Until the engine lowers library modules, the lowering that produces their
-tree is written on the shell side, the way `kinds_lower` is, and the engine
-takes it over with the rest.
+| Label                 | Documents                                          |
+| --------------------- | -------------------------------------------------- |
+| `HELP`                | An entrypoint's usage text; marks the file as one  |
+| `MODULE`              | A library file a consumer imports                  |
+| `FRAGMENT`            | A library file only its own module imports         |
+| `PUB_FUN` / `FUN`     | A function                                         |
+| `PUB_VAR` / `VAR`     | A module-root variable                             |
+| `PUB_CONST` / `CONST` | A module-root constant                             |
+
+The `PUB_` prefix is the visibility entry of the node's `contract`, and a
+check holds the name to it (ADR 000031). A module's page is its directory:
+the `MODULE` doc opens it and each `FRAGMENT` doc is a section, and an
+import of a `FRAGMENT` from outside its module is the private reach ADR
+000031 already names.
+
+Until the engine lowers library modules, a shell-side lowering beside
+`kinds_lower` produces their tree and is the producer of record. The
+engine takes over by shadow: its output is compared to the shell's over
+the whole tree until the two agree, then the engine produces and the shell
+lowering checks it, then the shell lowering is removed. At every step one
+producer is of record and the other is a check, so there is one tree.
 
 ## Consequences
 
@@ -49,9 +62,6 @@ takes it over with the rest.
   and its children), and each ships the check that the name agrees with
   the label. `MODULE` and the function pair are enforced before the first
   lowering lands; the rest join the tree as their sweeps land.
-- Whether a file private to its module takes `MODULE` or a
-  `PUB_MODULE`/`MODULE` pair, and how the reference fuses them, is a
-  decision of its own, taken before the `MODULE` sweep.
 - A fact help shows and the reference does not, or the reverse, is a
   renderer bug, and the fix is in the renderer, never in a doc block.
 - A node with no `doc` leaf is a diagnostic from the lowering: for a
