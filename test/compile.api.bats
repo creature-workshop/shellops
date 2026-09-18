@@ -1,10 +1,12 @@
 #!/usr/bin/env bats
 # lib/compile: a source under lib/ is a type plugin, a plugin of another
 # kind, or a module; a type plugin's compiled path is its own with .op.sh as
-# .sh, relative to the tree, and reads back to its source; a work tree
-# stages from the bundle when files are named and from nothing otherwise; a
-# tree with nothing in it packs to no bundle; and the check names each path
-# the bundle and a fresh tree disagree on, and how.
+# .sh, relative to the tree, and reads back to its source; a module's tree
+# is its module node with a node per root function and per documented root
+# assignment, packed into the bundle; a work tree stages from the bundle
+# when files are named and from nothing otherwise; a tree with nothing in
+# it packs to no bundle; and the check names each path the bundle and a
+# fresh tree disagree on, and how.
 
 setup() {
   load helpers/setup.bash
@@ -29,6 +31,7 @@ tree_file() {
 
   assert_equal "$(compile__compiled_path lib/structs/types/int.type.op.sh)" "lib/structs/types/int.type.sh"
   assert_equal "$(compile__source_of lib/structs/types/int.type.sh)" "lib/structs/types/int.type.op.sh"
+  assert_equal "$(compile__source_of lib/git/api.tree.json)" "lib/git/api.sh"
 }
 
 @test "compile__stage: with files, the bundle's tree with those lowered over it; with none, an empty tree the tracked plugins lower into" {
@@ -40,10 +43,11 @@ tree_file() {
   assert_equal "$(self__bundle__files "$WORK")" ""
 
   rm -rf "$WORK"
-  printf 'hello\n' | tree_file "$PROJ" lib/greet.sh
+  printf 'hello() { :; }\n' | tree_file "$PROJ" lib/greet.sh
   run compile__stage "$WORK" "lib/greet.sh"
-  assert_failure
+  assert_success
   assert [ -f "$WORK/lib/types/kept.type.sh" ]
+  assert [ -f "$WORK/lib/greet.tree.json" ]
 }
 
 @test "compile__seed: mints a seed when the bundle carries none, and carries the bundle's when it does" {
@@ -92,4 +96,23 @@ tree_file() {
   printf 'new\n' > "$BUNDLED/lib/types/stale.type.sh"
   run compile__check "$BUNDLED" "$WORK"
   assert_success
+}
+
+@test "compile__tree_text: a module's tree carries its doc and reach, a node per root function with its doc, line and visibility, and a documented constant" {
+  cp "$SHELLOPS_DIR/test/fixtures/compile/greet.tree.fixture.sh" lib/greet.sh
+  run compile__tree_text lib/greet.sh
+  assert_success
+  assert_output "$(cat "$SHELLOPS_DIR/test/fixtures/compile/greet.tree.fixture.json")"
+
+  assert_equal "$(compile__tree_text lib/greet.sh | jq -r '.payload[] | select(.role=="reach") | .payload')" module
+  assert_equal "$(compile__tree_text lib/greet.sh | jq -r '[.payload[] | select(.role=="function") | .name] | join(" ")')" "greet __greet__lower undocumented"
+  assert_equal "$(compile__tree_text lib/greet.sh | jq -r '.payload[] | select(.name=="greet") | .payload[] | select(.role=="contract") | .payload[0].payload')" public
+  assert_equal "$(compile__tree_text lib/greet.sh | jq -r '.payload[] | select(.name=="undocumented") | [.payload[].role] | join(" ")')" "line contract"
+  assert_equal "$(compile__tree_text lib/greet.sh | jq -r '.payload[] | select(.role=="constant") | .name')" __greet__WORD
+}
+
+@test "compile__tree_path and compile__has_tree: a module's tree sits beside its compiled copy, and a type plugin has none" {
+  assert_equal "$(compile__tree_path lib/git/api.sh)" "lib/git/api.tree.json"
+  assert_equal "$(compile__has_tree lib/git/api.sh)" true
+  assert_equal "$(compile__has_tree lib/structs/types/int.type.op.sh)" false
 }

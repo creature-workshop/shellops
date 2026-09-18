@@ -3,23 +3,28 @@
 import \
   "$SHELLOPS_DIR/lib/kinds/lower.sh" \
   "$SHELLOPS_DIR/lib/opx/seed.sh" \
-  "$SHELLOPS_DIR/lib/self/bundle.sh"
+  "$SHELLOPS_DIR/lib/self/bundle.sh" \
+  "$SHELLOPS_DIR/lib/compile/tree.sh"
 
 : <<'MODULE'
 The compile step: the type plugins git tracks under PROJ/lib, lowered to
-their plain functions in a work tree and packed as PROJ's bundle, .ops/@,
-the one file the importer's tree is unpacked from (ADR 000034). A type
-plugin, <name>.type.op.sh, lowers to its path with .op.sh as .sh. A module
-and a plugin of another kind compile to nothing, the one imported from its
-source and the other loaded by its kind, until the engine compiles them.
-Beside them the bundle carries the owner's seed, the number its OPX ids are
-drawn from, minted by the first compile and carried by every one after, so
-a compile never changes an id (ADR 000035).
-A source path here is relative to PROJ, and a compiled path is relative to
-the tree, the way the bundle carries it and the importer places it.
+their plain functions in a work tree, and every library module's tree
+beside them, packed as PROJ's bundle, .ops/@, the one file the importer's
+tree is unpacked from (ADR 000034). A type plugin, <name>.type.op.sh,
+lowers to its path with .op.sh as .sh. A module compiles to its tree, the
+document help and the reference render from, and is still imported from its
+source until the engine compiles it. A plugin of another kind compiles to
+nothing: its kind loads it. Beside them the bundle carries the owner's
+seed, the number its OPX ids are drawn from, minted by the first compile
+and carried by every one after, so a compile never changes an id (ADR
+000035). A source path here is relative to PROJ, and a compiled path is
+relative to the tree, the way the bundle carries it and the importer places
+it.
 
   compile__compiled_path lib/structs/types/int.type.op.sh
     ->  lib/structs/types/int.type.sh
+  compile__tree_path lib/git/api.sh
+    ->  lib/git/api.tree.json
 MODULE
 
 # What a source under lib/ is to the compile.
@@ -39,30 +44,38 @@ compile__source_kind() {
 }
 
 : <<'PUB_FUN'
-Prints every source git tracks under PROJ/lib that the compile lowers, one
-per line: the type plugins, never a test fixture, which a suite lowers for
-itself.
+Prints every source git tracks under PROJ/lib that the compile writes a
+copy for, one per line: the modules and the type plugins, never a plugin of
+another kind and never a test fixture, which a suite lowers for itself.
 PUB_FUN
 compile__sources() {
   # structs-lint: allow -- a filter over the index's paths, not a value's spelling
+  git_tracked_files "$PROJ" | grep '^lib/.*\.sh$' | grep -v '\.op\.sh$'
+  # structs-lint: allow -- the same filter, for the type plugins
   git_tracked_files "$PROJ" | grep '^lib/.*\.type\.op\.sh$' || true
 }
 
 : <<'PUB_FUN'
 Prints the path, relative to the compiled tree, the type plugin <file>
-lowers to: its own path with .op.sh as .sh.
+lowers to: its own path with .op.sh as .sh. A module's path is itself, the
+prefix compile__tree_path turns into the tree.
 PUB_FUN
 compile__compiled_path() {
   printf '%s\n' "${1%.op.sh}.sh"
 }
 
 : <<'PUB_FUN'
-Prints the type plugin <file> the compiled copy <path> was lowered from.
+Prints the source the compiled copy <path> was written from: the type
+plugin a .type.sh lowers, or the module a .tree.json is the tree of.
 
   compile__source_of lib/types/seconds.type.sh  ->  lib/types/seconds.type.op.sh
+  compile__source_of lib/git/api.tree.json      ->  lib/git/api.sh
 PUB_FUN
 compile__source_of() {
-  printf '%s\n' "${1%.sh}.op.sh"
+  case "$1" in
+    *.tree.json) printf '%s\n' "${1%.tree.json}.sh" ;;
+    *) printf '%s\n' "${1%.sh}.op.sh" ;;
+  esac
 }
 
 : <<'PUB_FUN'
@@ -83,17 +96,44 @@ compile__plugin_name() {
 }
 
 : <<'PUB_FUN'
-Writes the lowered form of the type plugin <file> under the work tree
-<tree>, naming the path it wrote. Fails when the plugin does not lower.
+Writes what the source <file> compiles to under the work tree <tree>,
+naming the path it wrote. A type plugin lowers; a module writes its tree.
+Fails when a type plugin does not lower.
 
 Usage: compile__write <file> <tree>
 PUB_FUN
 compile__write() {
-  __compile__write__out="$(compile__compiled_path "$1")"
-  __compile__write__text="$(compile__compiled_text "$1")" || return 1
-  mkdir -p "$(dirname "$2/$__compile__write__out")"
-  printf '%s\n' "$__compile__write__text" > "$2/$__compile__write__out"
-  log "compiled $1 -> $__compile__write__out"
+  case "$(compile__source_kind "$1")" in
+    "$__compile__KIND_TYPE") compile__write_type "$1" "$2" ;;
+    "$__compile__KIND_MODULE") compile__write_tree "$1" "$2" ;;
+  esac
+}
+
+: <<'PUB_FUN'
+Writes the lowered form of the type plugin <file> under the work tree
+<tree>, naming the path it wrote. Fails when the plugin does not lower.
+
+Usage: compile__write_type <file> <tree>
+PUB_FUN
+compile__write_type() {
+  __compile__write_type__out="$(compile__compiled_path "$1")"
+  __compile__write_type__text="$(compile__compiled_text "$1")" || return 1
+  mkdir -p "$(dirname "$2/$__compile__write_type__out")"
+  printf '%s\n' "$__compile__write_type__text" > "$2/$__compile__write_type__out"
+  log "compiled $1 -> $__compile__write_type__out"
+}
+
+: <<'PUB_FUN'
+Writes the tree of the module <file> under the work tree <tree>, naming
+the path it wrote.
+
+Usage: compile__write_tree <file> <tree>
+PUB_FUN
+compile__write_tree() {
+  __compile__write_tree__out="$(compile__tree_path "$1")"
+  mkdir -p "$(dirname "$2/$__compile__write_tree__out")"
+  compile__tree_text "$1" > "$2/$__compile__write_tree__out"
+  log "compiled $1 -> $__compile__write_tree__out"
 }
 
 : <<'PUB_FUN'
@@ -119,10 +159,10 @@ compile__unpack_bundle() {
 
 : <<'PUB_FUN'
 Fills the work tree <tree> a bundle is packed from. With the newline-separated
-<files>, the bundle's own tree with those sources lowered over it; with
-none, every type plugin git tracks under PROJ/lib lowered into an empty
-tree, so a plugin whose source is gone leaves it. Fails when any source
-does not lower, after trying them all.
+<files>, the bundle's own tree with those sources compiled over it; with
+none, every module and type plugin git tracks under PROJ/lib compiled into
+an empty tree, so a source that is gone leaves it. Fails when any source
+does not compile, after trying them all.
 
 Usage: compile__stage <tree> <files>
 PUB_FUN
@@ -157,8 +197,8 @@ compile__seed() {
 }
 
 : <<'PUB_FUN'
-Lowers each line of <files> into the work tree <tree>; fails when any run
-fails, after running them all.
+Compiles each line of <files> into the work tree <tree>; fails when any
+run fails, after running them all.
 
 Usage: compile__each_source <tree> <files>
 PUB_FUN
@@ -178,7 +218,7 @@ Bakes the work tree <tree> as PROJ's bundle, naming it, unless the bundle
 already carries that tree, unpacked at <bundled>, in which case nothing is
 written, so a compile that changes nothing leaves the bundle's bytes and
 its time alone. A tree with nothing in it removes the bundle instead, so an
-owner with no type plugin carries none.
+owner with nothing to compile carries none.
 
 Usage: compile__pack <tree> <bundled>
 PUB_FUN

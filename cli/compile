@@ -9,27 +9,28 @@ import \
 
 USAGE="$(cat <<HELP
 Keeps .ops/@, the compiled bundle, current: every type plugin git tracks
-under \$PROJ/lib, lowered to its plain functions and packed, compressed,
-into the one file the tree import resolves through is unpacked from (ADR
-000034). The bundle is rewritten only when what it carries changes, so a
-compile that changes nothing touches nothing. It also carries the seed the
-owner's OPX ids are drawn from, minted by the first compile and kept by
-every one after (ADR 000035).
+under \$PROJ/lib, lowered to its plain functions, and every library
+module's tree, packed, compressed, into the one file the tree import
+resolves through is unpacked from (ADR 000034). The bundle is rewritten
+only when what it carries changes, so a compile that changes nothing
+touches nothing. It also carries the seed the owner's OPX ids are drawn
+from, minted by the first compile and kept by every one after (ADR 000035).
 
 A type plugin, <name>.type.op.sh, declares @type.<name>() with its roles as
 inner @<role>() functions, and lowers to <name>_<role>() at its own path
-with .op.sh as .sh. A library module is imported from its source and a
-plugin of another kind is loaded by its kind, so neither is compiled, until
-the engine compiles them (OPS-621). The bundle is tracked; the tree it
-unpacks to, .ops/__unp@cked__/, is not, and the first shell after the
-bundle changes lays it down again.
+with .op.sh as .sh. A library module lowers to its tree at the same path
+with .sh as .tree.json, and is still imported from its source until the
+engine compiles it. A plugin of another kind is loaded by its kind, so it
+is not compiled (OPS-621). The bundle is tracked; the tree it unpacks to,
+.ops/__unp@cked__/, is not, and the first shell after the bundle changes
+lays it down again.
 
 Usage: ops compile [-h,--help] [--check] [-u,--unpacked] [files...]
 
-With no files, the bundle is rebuilt from every type plugin git tracks
-under \$PROJ/lib, so a plugin whose source is gone leaves it. With files,
-those are compiled into the bundle as it is; a file of another kind is
-refused.
+With no files, the bundle is rebuilt from every module and type plugin git
+tracks under \$PROJ/lib, so a source whose file is gone leaves it. With
+files, those are compiled into the bundle as it is; a plugin of another
+kind is refused.
 
 Flags:
   --check     Write nothing; fail naming each path the bundle and a fresh
@@ -118,14 +119,12 @@ scratch_trees() {
 }
 
 : <<'FUN'
-Exits when <path> is not a type plugin: a plugin of another kind is loaded
-by its kind and a module is imported from its source, until the engine
-compiles them.
+Exits when <path> is a plugin of another kind: its kind loads it until the
+engine compiles it. A module and a type plugin compile.
 FUN
 require_compilable() {
   case "$(compile__source_kind "$1")" in
     "$__compile__KIND_PLUGIN") refuse_plugin "$1" ;;
-    "$__compile__KIND_MODULE") refuse_module "$1" ;;
   esac
 }
 
@@ -135,15 +134,6 @@ FUN
 refuse_plugin() {
   error "ops compile lowers the type kind only: $1"
   hint "A plugin of another kind compiles with the engine (OPS-621)."
-  exit 1
-}
-
-: <<'FUN'
-Exits naming the module <path>, which import sources as it is.
-FUN
-refuse_module() {
-  error "ops compile lowers the type kind only: $1"
-  hint "A library module is imported from its source until the engine compiles it (ADR 000034)."
   exit 1
 }
 

@@ -1,14 +1,14 @@
 #!/usr/bin/env bats
 # shellcheck disable=SC2119,SC2120  # compile, the helper, runs with and without flags
 # ops compile: every type plugin git tracks under PROJ/lib is lowered to its
-# plain functions and packed into PROJ's bundle, .ops/@, which the first
-# shell unpacks to where @load_types reads it; --check lowers again and
-# fails naming a path the bundle and the fresh compile disagree on; a named
-# file is compiled into the bundle tracked or not; a module or a plugin of
-# another kind, or a type that does not lower, is refused and nothing is
-# written for it; a run that changes nothing writes nothing; --unpacked and
-# SHELLOPS_COMPILE_UNPACKED write the tree and leave the bundle, and the
-# hook's cleared variable wins.
+# plain functions, and every library module's tree, packed into PROJ's
+# bundle, .ops/@, which the first shell unpacks to where @load_types reads
+# it; --check compiles again and fails naming a path the bundle and the
+# fresh compile disagree on; a named file is compiled into the bundle
+# tracked or not; a plugin of another kind, or a type that does not lower,
+# is refused and nothing is written for it; a run that changes nothing
+# writes nothing; --unpacked and SHELLOPS_COMPILE_UNPACKED write the tree
+# and leave the bundle, and the hook's cleared variable wins.
 
 setup() {
   load helpers/setup.bash
@@ -45,6 +45,16 @@ bundled_seed() {
     import "$SHELLOPS_DIR/lib/self/bundle.sh"
     self__bundle__unpack "$BUNDLE" "$BATS_TEST_TMPDIR/unpacked" && cat "$BATS_TEST_TMPDIR/unpacked/opx.seed"
   )
+}
+
+greet_module() {
+  cat <<'FIX'
+#!/bin/sh
+
+hello() {
+  printf 'hello %s\n' "$1"
+}
+FIX
 }
 
 seconds_plugin() {
@@ -165,16 +175,17 @@ lib/types/seconds.type.sh
 opx.seed"
 }
 
-@test "compile: a plugin of another kind and a library module are refused, each saying what handles it" {
+@test "compile: a plugin of another kind is refused, and a library module writes its tree into the bundle" {
   run compile lib/bats.runner.op.sh
   assert_failure
   assert_output --partial "ops compile lowers the type kind only: lib/bats.runner.op.sh"
   assert_output --partial "compiles with the engine"
 
-  run compile lib/git/api.sh
-  assert_failure
-  assert_output --partial "ops compile lowers the type kind only: lib/git/api.sh"
-  assert_output --partial "imported from its source"
+  greet_module | tracked_file lib/greet.sh >/dev/null
+  run compile lib/greet.sh
+  assert_success
+  assert_output --partial "compiled lib/greet.sh -> lib/greet.tree.json"
+  assert_equal "$(bundled_paths)" "lib/greet.tree.json"
 }
 
 @test "compile: a plugin that does not lower is refused naming the role, and the bundle is not written" {
@@ -223,6 +234,39 @@ opx.seed"
   SHELLOPS_COMPILE_UNPACKED=1 run env SHELLOPS_COMPILE_UNPACKED= PROJ="$PROJ_DIR" "$SHELLOPS_DIR/cli/compile"
   assert_success
   assert [ -f "$BUNDLE" ]
+}
+
+@test "compile: a module's tree rides the bundle, --check names a stale or missing tree, and a tree whose module is gone is removed" {
+  greet_module | tracked_file lib/greet.sh >/dev/null
+
+  run compile
+  assert_success
+  assert_output --partial "compiled lib/greet.sh -> lib/greet.tree.json"
+  assert_equal "$(bundled_paths)" "lib/greet.tree.json"
+  self__bundle__unpack "$BUNDLE" "$BATS_TEST_TMPDIR/greet-tree"
+  assert_equal "$(jq -r '.payload[] | select(.role=="function") | .name' "$BATS_TEST_TMPDIR/greet-tree/lib/greet.tree.json")" hello
+
+  printf '\nbye() {\n  :\n}\n' >> "$PROJ_DIR/lib/greet.sh"
+  run compile --check
+  assert_failure
+  assert_output --partial "stale: lib/greet.tree.json"
+
+  greet_module | tracked_file lib/later.sh >/dev/null
+  run compile --check
+  assert_failure
+  assert_output --partial "not compiled: lib/later.tree.json"
+
+  compile >/dev/null
+  rm "$PROJ_DIR/lib/greet.sh" "$PROJ_DIR/lib/later.sh"
+  git -C "$PROJ_DIR" rm -q --cached lib/greet.sh lib/later.sh
+  run compile --check
+  assert_failure
+  assert_output --partial "left behind, its source gone: lib/greet.tree.json"
+
+  run compile
+  assert_success
+  assert_output --partial "removed .ops/@: no type plugin is left to carry"
+  assert [ ! -e "$BUNDLE" ]
 }
 
 @test "compile --check: the tree's own bundle is current" {
