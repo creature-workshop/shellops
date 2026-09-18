@@ -42,15 +42,19 @@ one job, proving the same commit as each rung's candidate in turn (ADR
 000025), and the tag pipelines above dev carry promote alone, moving the
 rung's branches to the tag.
 
-The climb amends one record commit per rung. The dev release commit is the
-climb's record. Each rung earned rewrites it in place with that rung's
-version, the same parent and the same tree outside the version files, and
-force-pushes main with a lease on the commit it last wrote. The rung's tag
-lands on the rewritten commit. The lease failing is the stop: a merge landed
-on main under the climb, the climb ends clean at the rung it had, and that
-merge's own dev tag climbs from the new tip. Nothing is replanned onto the
-moved line. dev is the floor: it is minted by the merge's release job and no
-hop rewrites it, so a merge always earns dev whatever lands after it.
+The climb rewrites one record commit per rung. The dev release commit is the
+climb's record. When a rung is earned, the climb rewrites that commit in
+place with the rung's version. The rewritten commit keeps the same parent and
+the same tree outside the version files. The climb then force-pushes main
+with a lease on the commit it last wrote, and the rung's tag lands on the
+rewritten commit.
+
+The lease is the stop. If a merge landed on main while the climb ran, the
+lease fails, the climb ends clean at the rung it had, and that merge's own
+dev tag starts a new climb from the new tip. Nothing is replanned onto the
+moved line. dev is the floor: the merge's own release job mints it, and no
+climb rewrites it, so a commit at the head of main is always allowed to earn
+dev before anything new merges in.
 
 A rung's tag keeps its commit. When a rung is rewritten, the tag below it
 stays on the commit that was proven, reachable from the tag and off the
@@ -59,32 +63,34 @@ says which rung, and a rebuild from the tag rebuilds it. The forges' rung
 branches move to the top commit as promote runs; only the tags hold the
 rungs below, which is what tags are for.
 
-Provenance is tree equality outside the version files on a shared parent. ADR
-000021's test asks that every commit the branch holds and the target does not
-be vouched for by a cherry-pick trailer or a matching patch. A rewritten
-record commit carries neither, so a third vouch is added: a side commit whose
-parent the target holds and whose tree equals a target commit's tree outside
-the version files is work the target already has. !445 added this comparison
-for the stable hop; it now guards every move.
+Provenance gains a third way to vouch for a commit. Before a branch moves,
+ADR 000021 checks every commit the branch holds that the target does not.
+Today a commit passes in two ways: it carries a cherry-pick trailer, or the
+target carries the same patch. A rewritten record has neither. So a commit
+also passes when the target holds a commit with the same parent and the same
+tree outside the version files. That commit is an earlier draft of one the
+target already has. !445 added this tree comparison for the stable hop; now
+it guards every branch move.
 
 The queue rebases onto the record commit's parent. Main is history plus at
-most one record commit at its tip, told by the trailer the release job writes.
-The parent of that commit is the last real merge, which never moves during a
-climb, so no rebase is invalidated by a hop. A tip that differs from a tested
-base by version files alone is still tested, so a rebase onto a moved record
-costs a push and no rerun. A merge lands on top of whatever record commit
-stands, which freezes that commit into history with its tags, and the release
-job writes a fresh record on top.
+most one record commit at its tip. The release job marks the record with a
+trailer, so a reader can tell it apart from a merge. The record's parent is
+the last real merge. It never moves during a climb, so a rebase onto it is
+never invalidated by a rung. When a tip differs from a tested base only in
+the version files, the tested base still counts as tested: the rebase costs a
+push and no rerun. A merge lands on top of whatever record stands. That
+freezes the record into history with its tags, and the release job writes a
+fresh record on top.
 
-Main on the box accepts a leased force-push from the bot alone, and the
-merging rule names the release job's leased rewrite of its own record commit
-as the one rewrite of main. A rewrite is atomic by the lease; the rule that
-history is never rewritten by hand stands.
+Main on the box accepts a force-push from the bot alone, and only under a
+lease. The merging rule names the release job's leased rewrite of its own
+record as the one rewrite of main. The lease makes the rewrite atomic. The
+rule that nobody rewrites history by hand stands.
 
-ADR 000019 stands for what a rung is, amended in one respect: a rung is a
-tag on the climb's record commit, and the commits below the top of a climb
-sit off the line under their tags. ADR 000021 stands, with the third vouch.
-ADR 000025 stands for what a rung costs and ADR 000033 for who opens a hop.
+ADR 000019 stands for what a rung is, with one change: a rung is a tag on
+the climb's record commit, and the commits below the top of a climb sit off
+the line under their tags. ADR 000021 stands, with the third vouch. ADR
+000025 stands for what a rung costs, and ADR 000033 for who opens a hop.
 
 ## Consequences
 
