@@ -99,9 +99,9 @@ setup() {
   assert_success
 }
 
-@test "import_compiled_root and import_compiled_path: an owner's tree is .ops/__compiled__ under it, and a library path is placed there, SHELLOPS_DIR before PROJ, and nothing else" {
-  import_compiled_root "$SHELLOPS_DIR"
-  assert_equal "$__import_compiled_root__path" "$SHELLOPS_DIR/.ops/__compiled__"
+@test "import__compiled_root and import_compiled_path: an owner's tree is .ops/__compiled__ under it, and a library path is placed there, SHELLOPS_DIR before PROJ, and nothing else" {
+  import__compiled_root "$SHELLOPS_DIR"
+  assert_equal "$__import__compiled_root__path" "$SHELLOPS_DIR/.ops/__compiled__"
 
   import_compiled_path "$SHELLOPS_DIR/lib/git/api.sh"
   assert_equal "$__import_compiled_path__path" "$SHELLOPS_DIR/.ops/__compiled__/lib/git/api.sh"

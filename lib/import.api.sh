@@ -28,16 +28,16 @@ import() {
 __import__COMPILED=".ops/__compiled__"
 
 : <<'DOC'
-Sets __import_compiled_root__path to the compiled tree of the owner <dir>:
+Sets __import__compiled_root__path to the compiled tree of the owner <dir>:
 <dir>/.ops/__compiled__. Sets a variable rather than printing, so a load
 forks nothing.
 
-  import_compiled_root "$SHELLOPS_DIR"  ->  $SHELLOPS_DIR/.ops/__compiled__
+  import__compiled_root "$SHELLOPS_DIR"  ->  $SHELLOPS_DIR/.ops/__compiled__
 
-Usage: import_compiled_root <owner>
+Usage: import__compiled_root <owner>
 DOC
-import_compiled_root() {
-  __import_compiled_root__path="$1/$__import__COMPILED"
+import__compiled_root() {
+  __import__compiled_root__path="$1/$__import__COMPILED"
 }
 
 : <<'DOC'
@@ -56,12 +56,12 @@ import_compiled_path() {
   __import_compiled_path__path=""
   case "$1" in
     "$SHELLOPS_DIR"/lib/*)
-      import_compiled_root "$SHELLOPS_DIR"
-      __import_compiled_path__path="$__import_compiled_root__path/${1#"$SHELLOPS_DIR"/}"
+      import__compiled_root "$SHELLOPS_DIR"
+      __import_compiled_path__path="$__import__compiled_root__path/${1#"$SHELLOPS_DIR"/}"
       ;;
     "${PROJ:-/dev/null}"/lib/*)
-      import_compiled_root "$PROJ"
-      __import_compiled_path__path="$__import_compiled_root__path/${1#"$PROJ"/}"
+      import__compiled_root "$PROJ"
+      __import_compiled_path__path="$__import__compiled_root__path/${1#"$PROJ"/}"
       ;;
   esac
 }
