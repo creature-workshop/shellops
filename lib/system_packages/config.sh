@@ -48,6 +48,7 @@ __system_packages__CONFIG="$(@obj \
   '.apt' "$(@obj \
     '.detect'         "apt" \
     '.exists'         "apt-cache show" \
+    '.missing_status' "100" \
     '.installed'      "dpkg -s" \
     '.install'        "sudo env DEBIAN_FRONTEND=noninteractive apt install -y --no-install-recommends" \
     '.remove'         "sudo apt remove -y" \

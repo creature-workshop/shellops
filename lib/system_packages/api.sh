@@ -57,11 +57,14 @@ system_packages_exists() {
   __system_packages_exists__normalized=$(__system_packages__normalize_build_tool "$1")
 
   for __system_packages_exists__manager in $__system_packages__available; do
-    if ! __system_packages__package_exists "$__system_packages_exists__manager" "$__system_packages_exists__normalized"; then
-      continue
-    fi
+    __system_packages_exists__carries="$(__system_packages__package_exists \
+      "$__system_packages_exists__manager" \
+      "$__system_packages_exists__normalized"
+    )" || return 1
 
-    return 0
+    if @is_true "$__system_packages_exists__carries"; then
+      return 0
+    fi
   done
 
   return 1

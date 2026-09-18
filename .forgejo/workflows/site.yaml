@@ -93,7 +93,9 @@ jobs:
   # These tests speak to a mock, so the job names neither a forge nor its host.
   shell-test:
     runs-on: ubuntu-22.04
-    timeout-minutes: 30
+    # A tag lands on the SHA main just ran, so two of these share the box's
+    # runner at once and each takes about twice the time it takes alone.
+    timeout-minutes: 60
     env:
       SHELLOPS_FORGE: ""
     steps:

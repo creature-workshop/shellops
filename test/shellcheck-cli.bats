@@ -2,6 +2,7 @@
 
 setup() {
   load helpers/setup.bash
+  load helpers/path_without.bash
   source "$SHELLOPS_DIR/cli/shellcheck"
 }
 
@@ -13,12 +14,10 @@ setup() {
 }
 
 @test "require_shellcheck: fails with install hint when shellcheck is missing" {
-  local saved_path="$PATH"
-  PATH="$(mktemp -d)"
+  PATH="$(path_without shellcheck)"
 
   run require_shellcheck
 
-  PATH="$saved_path"
   assert_failure
   assert_output --partial "shellcheck is not installed"
   assert_output --partial "ops install shellcheck"

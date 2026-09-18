@@ -7,9 +7,11 @@ Processes on this host: whether one is still there to be signalled.
 DOC
 
 :<<'DOC'
-Prints true when a process with pid $1 exists and this process may signal
-it, false otherwise: gone, or another user's, which to a watcher is the same
-as gone. Sends nothing; kill's null signal only asks.
+Prints true when a process with pid $1 is running and this process may
+signal it, false otherwise: gone, ended and waiting only to be collected, or
+another user's, which to a watcher is the same as gone. Sends nothing;
+kill's null signal only asks, and the process table says whether what
+answers still runs.
 
   process__alive "$$"   -> true
 
@@ -17,5 +19,42 @@ args:
   $1  A process id
 DOC
 process__alive() {
+  if @is_false "$(__process__signallable "$1")"; then
+    @false
+  elif @is_true "$(__process__uncollected "$1")"; then
+    @false
+  else
+    @true
+  fi
+}
+
+:<<'DOC'
+Prints true when a process with pid $1 is in the process table and this
+process may signal it, false otherwise. Sends nothing; kill's null signal
+only asks.
+
+args:
+  $1  A process id
+DOC
+__process__signallable() {
   @succeeds kill -0 "$1" 2>/dev/null
+}
+
+:<<'DOC'
+Prints true when the process $1 has ended and stays in the process table only
+until its parent collects it, false otherwise. kill's null signal cannot tell
+such a process from a running one, and a process whose parent has exited is
+collected by whatever adopted it, which inside a container is often nothing.
+
+  __process__uncollected 4242   -> true
+
+args:
+  $1  A process id
+DOC
+__process__uncollected() {
+  __process__uncollected__state="$(ps -o stat= -p "$1" 2>/dev/null | tr -d '[:space:]')"
+  case "$__process__uncollected__state" in
+    Z*) @true ;;
+    *) @false ;;
+  esac
 }

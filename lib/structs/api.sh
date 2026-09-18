@@ -670,6 +670,28 @@ DOC
 @is_number() {
   printf '%s' "$1" | grep -Eq '^-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?$'
 }
+:<<'DOC'
+Succeeds when a count is zero. One argument is the value itself; two or more
+are a command and its arguments, whose answer is tested, so a test over a
+command reads as the verb applied to its answer, the way @succeeds runs one.
+
+Only the struct integer 0 is zero. The empty string, null, and a number
+spelled any other way (00, 0.0) fail, as does anything a command prints that
+is not exactly 0 -- a nothing is not a zero, and the caller finds that out.
+
+Usage:
+  if @is_zero "$status"; then ...
+  if @is_zero @len "$packages"; then ...
+DOC
+@is_zero() {
+  if [ "$#" -gt 1 ]; then
+    __is_zero__value="$("$@")"
+  else
+    __is_zero__value="$1"
+  fi
+
+  [ "$__is_zero__value" = 0 ]
+}
 
 :<<'DOC'
 Succeeds when <value> is the struct boolean true.
