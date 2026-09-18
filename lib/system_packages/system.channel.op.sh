@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 
-: <<'FUN'
+: <<'DOC'
 Channel plugin for tools installed by the system package manager layer.
 
 Requirements:
   version   preferred package version when supported by the host manager
   repo      per-manager third-party repo config (passed to system_packages_add_repo)
   needs     list of other system tools that must be installed first
-FUN
+DOC
 
 function __system_channel__install() {
   local tool="$1"

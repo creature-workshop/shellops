@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 
-: <<'FUN'
+: <<'DOC'
 Channel plugin for installing Rust crates with `cargo install`.
 
 Requirements:
   version   crate version to install
   crate     optional crate name override
   args      optional extra arguments passed to `cargo install`
-FUN
+DOC
 
 function __cargo_install__install() {
   local tool="$1"

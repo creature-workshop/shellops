@@ -2,7 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/xplat/api.sh"
 
-: <<'FUN'
+: <<'DOC'
 Channel plugin for installing Rust crates with `cargo binstall`.
 
 Requirements:
@@ -10,7 +10,7 @@ Requirements:
   crate     optional crate name override
   args      optional extra arguments passed to `cargo binstall`
   musl      optional; prefer the statically linked musl build on Linux
-FUN
+DOC
 
 function __cargo_binstall__install() {
   local tool="$1"

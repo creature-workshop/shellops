@@ -2,7 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/node/api.sh"
 
-: <<'FUN'
+: <<'DOC'
 Channel plugin for installing npm packages with `npm install --prefix`, one
 home per tool (lib/node/packages.sh).
 
@@ -16,7 +16,7 @@ Requirements:
   pkg       optional npm package name when it differs from the tool name
   bin       optional script inside the package the tool's executable runs;
             given, a shim of the tool's name goes onto PATH
-FUN
+DOC
 
 __npm_channel__install() {
   __npm_channel__install__tool="$1"

@@ -1165,7 +1165,36 @@ FIX
   run comment_lint_function_label "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "lib/git/api.sh:7:"
-  assert_output --partial "sits on no function"
+  assert_output --partial "not followed by a function"
+}
+
+@test "function label: a blank line parts a doc from the function below it, so the doc is not the function's" {
+  __f="$(fixture lib/git/api.sh <<'FIX'
+#!/bin/sh
+
+: <<'MODULE'
+Git as the library reads it.
+MODULE
+
+git__current_branch() {
+  git symbolic-ref --short HEAD
+}
+
+: <<'FUN'
+A note that documents nothing.
+FUN
+
+__git__ref() {
+  :
+}
+FIX
+)"
+
+  run comment_lint_function_label "$(@obj)" "$__f"
+  assert_failure
+  refute_output --partial "lib/git/api.sh:3:"
+  assert_output --partial "lib/git/api.sh:11:"
+  assert_output --partial "not followed by a function"
 }
 
 @test "function label: leaves a constant's DOC alone" {
