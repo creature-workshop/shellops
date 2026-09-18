@@ -732,6 +732,12 @@ collect_keys() {
   assert_output '["a","b"]'
 }
 
+@test "@reduce: omitted accumulator seeds an empty array" {
+  run @reduce collect_keys '[{"k":"a"},{"k":"b"}]'
+  assert_success
+  assert_output '["a","b"]'
+}
+
 indexed_sum() {
   local acc="$1" elem="$2" idx="$3"
   echo $(( acc + elem * idx ))
@@ -742,6 +748,19 @@ indexed_sum() {
   assert_success
   # 10*0 + 10*1 + 10*2 = 0 + 10 + 20 = 30
   assert_output "30"
+}
+
+collect_indexed_keys() {
+  local acc="$1" elem="$2" idx="$3"
+  local key
+  key="$(@get "$elem" '.k')"
+  @push "$acc" "\"$idx:$key\""
+}
+
+@test "@reducei: omitted accumulator seeds an empty array" {
+  run @reducei collect_indexed_keys '[{"k":"a"},{"k":"b"}]'
+  assert_success
+  assert_output '["0:a","1:b"]'
 }
 
 print_argv() {
