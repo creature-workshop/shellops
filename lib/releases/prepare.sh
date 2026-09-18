@@ -443,8 +443,8 @@ along with the branch's. Keeping the branch push quiet is push_release_commit's.
 Usage: release_commit_message <version>
 DOC
 release_commit_message() {
-  __release_commit_message__subject="$(release_commit_subject "$1")"
-  __release_commit_message__trailer="$(release_record_trailer "$1")"
+  __release_commit_message__subject="$(releases__prepare__commit_subject "$1")"
+  __release_commit_message__trailer="$(releases__record__trailer "$1")"
 
   printf '%s\n\n%s\n' "$__release_commit_message__subject" "$__release_commit_message__trailer"
 }
@@ -453,18 +453,18 @@ release_commit_message() {
 Prints the release commit's subject: the version, and the merge requests it
 covers when there are any.
 
-  release_commit_subject 1.2.3  ->  chore: release 1.2.3 (!12, !15)
+  releases__prepare__commit_subject 1.2.3  ->  chore: release 1.2.3 (!12, !15)
 
-Usage: release_commit_subject <version>
+Usage: releases__prepare__commit_subject <version>
 DOC
-release_commit_subject() {
-  __release_commit_subject__refs="$(release_refs)"
-  if ! @defined "$__release_commit_subject__refs"; then
+releases__prepare__commit_subject() {
+  __releases__prepare__commit_subject__refs="$(release_refs)"
+  if ! @defined "$__releases__prepare__commit_subject__refs"; then
     printf 'chore: release %s\n' "$1"
     return 0
   fi
 
-  printf 'chore: release %s (%s)\n' "$1" "$__release_commit_subject__refs"
+  printf 'chore: release %s (%s)\n' "$1" "$__releases__prepare__commit_subject__refs"
 }
 
 : <<'DOC'

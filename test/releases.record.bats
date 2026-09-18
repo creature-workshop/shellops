@@ -34,43 +34,43 @@ make_repo() {
   MERGE="$(git_w rev-parse HEAD)"
   printf '{"version":"1.2.0-dev.7"}\n' > "$WORK/manifest.json"
   git_w add manifest.json
-  git_w commit -q -m "chore: release 1.2.0-dev.7 (!12)" -m "$(release_record_trailer 1.2.0-dev.7)"
+  git_w commit -q -m "chore: release 1.2.0-dev.7 (!12)" -m "$(releases__record__trailer 1.2.0-dev.7)"
 }
 
-@test "release_record_trailer: the trailer naming the version" {
-  run release_record_trailer 1.2.0-rc.1
+@test "releases__record__trailer: the trailer naming the version" {
+  run releases__record__trailer 1.2.0-rc.1
   assert_output "Release-Record: 1.2.0-rc.1"
 }
 
-@test "release_record_at: the version the record at the tip carries, and nothing for a merge" {
-  assert_equal "$(release_record_at main)" "1.2.0-dev.7"
-  assert_equal "$(release_record_at "$MERGE")" ""
+@test "releases__record__at: the version the record at the tip carries, and nothing for a merge" {
+  assert_equal "$(releases__record__at main)" "1.2.0-dev.7"
+  assert_equal "$(releases__record__at "$MERGE")" ""
 
-  run release_record_at nothing-here
+  run releases__record__at nothing-here
   assert_failure
 }
 
-@test "release_base_of: the record's parent when the tip is a record, the tip itself otherwise" {
-  assert_equal "$(release_base_of main)" "$MERGE"
-  assert_equal "$(release_base_of "$MERGE")" "$MERGE"
+@test "releases__record__base_of: the record's parent when the tip is a record, the tip itself otherwise" {
+  assert_equal "$(releases__record__base_of main)" "$MERGE"
+  assert_equal "$(releases__record__base_of "$MERGE")" "$MERGE"
 
-  run release_base_of nothing-here
+  run releases__record__base_of nothing-here
   assert_failure
 }
 
-@test "release_files_only_drift: true across a rewritten record, false once other work landed" {
+@test "releases__record__files_only_drift: true across a rewritten record, false once other work landed" {
   git_w tag dev.7
   printf '{"version":"1.2.0-rc.1"}\n' > "$WORK/manifest.json"
   git_w add manifest.json
-  git_w commit -q --amend -m "chore: release 1.2.0-rc.1 (!12)" -m "$(release_record_trailer 1.2.0-rc.1)"
-  assert_equal "$(release_files_only_drift dev.7 main)" true
-  assert_equal "$(release_files_only_drift "$MERGE" main)" true
+  git_w commit -q --amend -m "chore: release 1.2.0-rc.1 (!12)" -m "$(releases__record__trailer 1.2.0-rc.1)"
+  assert_equal "$(releases__record__files_only_drift dev.7 main)" true
+  assert_equal "$(releases__record__files_only_drift "$MERGE" main)" true
 
   echo more > "$WORK/file"
   git_w add file
   git_w commit -q -m "merge: more work"
-  assert_equal "$(release_files_only_drift dev.7 main)" false
+  assert_equal "$(releases__record__files_only_drift dev.7 main)" false
 
-  run release_files_only_drift dev.7 nothing-here
+  run releases__record__files_only_drift dev.7 nothing-here
   assert_failure
 }

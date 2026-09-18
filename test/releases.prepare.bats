@@ -592,13 +592,13 @@ manifest.json"
   assert_output ""
 }
 
-@test "release_commit_subject: names the reviews the release covers, or just the version" {
+@test "releases__prepare__commit_subject: names the reviews the release covers, or just the version" {
   release_refs() { echo "!12, !15"; }
-  run release_commit_subject 1.2.3
+  run releases__prepare__commit_subject 1.2.3
   assert_output "chore: release 1.2.3 (!12, !15)"
 
   release_refs() { :; }
-  run release_commit_subject 1.2.3
+  run releases__prepare__commit_subject 1.2.3
   assert_output "chore: release 1.2.3"
 }
 

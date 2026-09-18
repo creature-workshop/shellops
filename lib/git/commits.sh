@@ -136,14 +136,14 @@ Prints the value of the trailer <token> in <sha>'s message, the last one when
 the message carries several; nothing when it carries none. Non-zero when
 <sha> resolves to no commit.
 
-  git_commit_trailer 9a02... Release-Record  ->  1.2.0-rc.1
+  git__commits__trailer 9a02... Release-Record  ->  1.2.0-rc.1
 
-Usage: git_commit_trailer <sha> <token>
+Usage: git__commits__trailer <sha> <token>
 DOC
-git_commit_trailer() {
-  __git_commit_trailer__message="$(git -C "$(__git_api__repo)" log -1 --format=%B "$1")" || return 1
+git__commits__trailer() {
+  __git__commits__trailer__message="$(git -C "$(__git_api__repo)" log -1 --format=%B "$1")" || return 1
 
-  printf '%s\n' "$__git_commit_trailer__message" \
+  printf '%s\n' "$__git__commits__trailer__message" \
     | git interpret-trailers --parse \
     | awk -v token="$2" -f "$SHELLOPS_DIR/lib/git/trailer_value.awk"
 }

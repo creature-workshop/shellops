@@ -1,6 +1,5 @@
 #!/usr/bin/env bats
 # Covers lib/git/commits.sh: the commits a branch holds beyond a target, the
-# Covers lib/git/commits.sh: the commits a branch holds beyond a target, the
 # cherry-pick trailer reader, the ancestor test, the patch ids of a range,
 # the parent readers a rewritten record is matched to its twin by, the
 # amend a climb rewrites its record with, and the trailer reader a record is
@@ -142,14 +141,14 @@ side_commit_without_trailer() {
   assert_output "A  x"
 }
 
-@test "git_commit_trailer: the trailer's value, the last of several, nothing without one, and a failure for no commit" {
+@test "git__commits__trailer: the trailer's value, the last of several, nothing without one, and a failure for no commit" {
   git_w commit -q --allow-empty -m "record" -m "Release-Record: 1.2.0-beta.1"
-  assert_equal "$(git_commit_trailer HEAD Release-Record)" "1.2.0-beta.1"
+  assert_equal "$(git__commits__trailer HEAD Release-Record)" "1.2.0-beta.1"
   git_w commit -q --allow-empty -m "record twice" -m "Release-Record: 1.2.0-beta.1
 Release-Record: 1.2.0-rc.1"
-  assert_equal "$(git_commit_trailer HEAD Release-Record)" "1.2.0-rc.1"
-  assert_equal "$(git_commit_trailer HEAD~2 Release-Record)" ""
+  assert_equal "$(git__commits__trailer HEAD Release-Record)" "1.2.0-rc.1"
+  assert_equal "$(git__commits__trailer HEAD~2 Release-Record)" ""
 
-  run git_commit_trailer nothing-here Release-Record
+  run git__commits__trailer nothing-here Release-Record
   assert_failure
 }
