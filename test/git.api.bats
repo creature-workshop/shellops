@@ -294,7 +294,7 @@ record() {
   assert_failure
 }
 
-@test "git_amend_commit: rewrites HEAD in place with the message and the paths given, and nothing else" {
+@test "git__amend_commit: rewrites HEAD in place with the message and the paths given, and nothing else" {
   commit "initial"
   record 1
   local parent
@@ -303,7 +303,7 @@ record() {
   echo x > "$REPO/x"
   git -C "$REPO" add x
 
-  run git_amend_commit "record 2" "$(@arr manifest.json)"
+  run git__amend_commit "record 2" "$(@arr manifest.json)"
   assert_success
   assert_equal "$(git -C "$REPO" rev-parse HEAD~1)" "$parent"
   assert_equal "$(git -C "$REPO" log -1 --format=%s)" "record 2"

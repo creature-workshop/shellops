@@ -614,7 +614,7 @@ manifest.json"
 }
 
 
-@test "amend_release: rewrites the record in place with the synced files alone, on the same parent" {
+@test "releases__prepare__amend: rewrites the record in place with the synced files alone, on the same parent" {
   make_release_tree
   cd "$WORK"
   stub_crate_ecosystem
@@ -628,7 +628,7 @@ manifest.json"
   echo '{"latest":"1.2.3-rc.1"}' > manifest.json
   : > stray.log
 
-  run amend_release 1.2.3-rc.1
+  run releases__prepare__amend 1.2.3-rc.1
   assert_success
   assert_equal "$(git rev-parse HEAD~1)" "$parent"
   assert_equal "$(git log -1 --format=%s)" "chore: release 1.2.3-rc.1 (!12, !15)"
@@ -638,7 +638,7 @@ manifest.json"
   assert_output "?? stray.log"
 }
 
-@test "push_release_rewrite: a leased push moves origin's tip over the record it stood at" {
+@test "releases__prepare__push_rewrite: a leased push moves origin's tip over the record it stood at" {
   make_origin_and_clone
   cd "$WORK"
   stage_bump 1.2.3
@@ -648,7 +648,7 @@ manifest.json"
   previous="$(git rev-parse HEAD)"
   git commit -q --amend --allow-empty -m "chore: release 1.2.3-rc.1"
 
-  run push_release_rewrite "$previous"
+  run releases__prepare__push_rewrite "$previous"
   assert_success
   run git ls-remote --heads "$ORIGIN" main
   assert_output --partial "$(git rev-parse HEAD)"
@@ -656,7 +656,7 @@ manifest.json"
   assert_line "refs/heads/main ci.skip"
 }
 
-@test "push_release_rewrite: a lease a merge broke is refused, and the merge stays on origin" {
+@test "releases__prepare__push_rewrite: a lease a merge broke is refused, and the merge stays on origin" {
   make_origin_and_clone
   cd "$WORK"
   stage_bump 1.2.3
@@ -669,7 +669,7 @@ manifest.json"
   landed="$(git -C "$ORIGIN" rev-parse main)"
   git commit -q --amend --allow-empty -m "chore: release 1.2.3-rc.1"
 
-  run push_release_rewrite "$previous"
+  run releases__prepare__push_rewrite "$previous"
   assert_failure
   run git ls-remote --heads "$ORIGIN" main
   assert_output --partial "$landed"

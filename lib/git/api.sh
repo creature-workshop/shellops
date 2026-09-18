@@ -44,9 +44,9 @@ Rewrites the commit at HEAD in place: the same parent, the message <message>,
 and exactly <paths> as the working tree holds them, whatever else the index
 or the tree carries. Non-zero when git refuses.
 
-Usage: git_amend_commit "chore: release 1.2.0-rc.1" '["manifest.json"]'
+Usage: git__amend_commit "chore: release 1.2.0-rc.1" '["manifest.json"]'
 DOC
-git_amend_commit() {
+git__amend_commit() {
   @apply \
     git -C "$(__git_api__repo)" commit --quiet --amend \
     -m "$1" \

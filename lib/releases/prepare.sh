@@ -300,11 +300,11 @@ version $1, the same parent and the same tree outside the release files, and
 the tag lands on it (ADR 000034). A climb takes this arm for every rung it
 earns above dev, so the line gains no commit per rung.
 DOC
-rewrite_release() {
+releases__prepare__rewrite() {
   log "Rewriting the record at the tip to ${1}."
   sync_manifest "$1"
   ecosystems_sync_version "$1"
-  amend_release "$1"
+  releases__prepare__amend "$1"
   tag_tip "$1"
 }
 
@@ -487,11 +487,11 @@ parent, the release files as the sync left them, and a message naming $1 and
 the merge requests it covers. Exactly the release files, as commit_release
 commits them, so whatever the job left untracked in the tree stays out.
 DOC
-amend_release() {
-  __amend_release__files="$(release_files)"
-  __amend_release__message="$(release_commit_message "$1")"
+releases__prepare__amend() {
+  __releases__prepare__amend__files="$(release_files)"
+  __releases__prepare__amend__message="$(release_commit_message "$1")"
 
-  git_amend_commit "$__amend_release__message" "$__amend_release__files"
+  git__amend_commit "$__releases__prepare__amend__message" "$__releases__prepare__amend__files"
 }
 
 : <<'DOC'
@@ -548,13 +548,13 @@ the forge to run nothing for it as push_release_commit does. The lease fails
 when a merge landed on the line since: non-zero then, the line left as that
 merge made it, and nothing of the rewrite reaches the forge.
 
-Usage: push_release_rewrite <previous>
+Usage: releases__prepare__push_rewrite <previous>
 DOC
-push_release_rewrite() {
-  __push_release_rewrite__line="$(release_line)"
-  __push_release_rewrite__options="$(forge_no_run_push_options)"
+releases__prepare__push_rewrite() {
+  __releases__prepare__push_rewrite__line="$(release_line)"
+  __releases__prepare__push_rewrite__options="$(forge_no_run_push_options)"
 
-  git_force_move_branch origin "$__push_release_rewrite__line" "$1" HEAD "$__push_release_rewrite__options"
+  git_force_move_branch origin "$__releases__prepare__push_rewrite__line" "$1" HEAD "$__releases__prepare__push_rewrite__options"
 }
 
 : <<'DOC'

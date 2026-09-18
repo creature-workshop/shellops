@@ -39,7 +39,7 @@ git_force_move_branch() {
   if ! @defined "$__git_force_move_branch__options"; then
     __git_force_move_branch__options="$(@arr)"
   fi
-  __git_force_move_branch__flags="$(@map __git_branches__push_option_flag "$__git_force_move_branch__options")"
+  __git_force_move_branch__flags="$(@map __git__branches__push_option_flag "$__git_force_move_branch__options")"
 
   @apply \
     git -C "$(__git_api__repo)" push --quiet \
@@ -52,8 +52,8 @@ git_force_move_branch() {
 : <<'DOC'
 @map callback: the git flag carrying the wrapped push option.
 
-  __git_branches__push_option_flag '"ci.skip"'  ->  --push-option=ci.skip
+  __git__branches__push_option_flag '"ci.skip"'  ->  --push-option=ci.skip
 DOC
-__git_branches__push_option_flag() {
+__git__branches__push_option_flag() {
   printf -- '--push-option=%s\n' "$(@unwrap "$1")"
 }

@@ -32,7 +32,7 @@ DOC
 __releases_hop__STABLE="stable"
 
 # The rung a climb starts from: the one a merge's own release mints.
-__releases_hop__FLOOR="dev"
+__releases__hop__FLOOR="dev"
 
 # The labels the next version is planned from: a promotion's own, which moves
 # a version one rung up the ladder (ADR 000019).
@@ -56,14 +56,14 @@ Usage: release_hop <version>
 DOC
 release_hop() {
   __release_hop__rung="$(promotion_rung_of_version "$1")" || return 1
-  if [ "$__release_hop__rung" != "$__releases_hop__FLOOR" ]; then
-    log "${1} stands on the ${__release_hop__rung} rung; a climb is the ${__releases_hop__FLOOR} tag's own, and this run climbs nothing."
+  if [ "$__release_hop__rung" != "$__releases__hop__FLOOR" ]; then
+    log "${1} stands on the ${__release_hop__rung} rung; a climb is the ${__releases__hop__FLOOR} tag's own, and this run climbs nothing."
     return 0
   fi
 
   __release_hop__commit="$(__releases_hop__tag_commit "$1")" || return 1
 
-  __releases_hop__climb "$1" "$__release_hop__commit"
+  __releases__hop__climb "$1" "$__release_hop__commit"
 }
 
 : <<'DOC'
@@ -74,34 +74,34 @@ already minted; the line checked to stand at the record; the record proven
 as the candidate; then the rewrite, whose commit the next rung climbs from.
 Returns as release_hop does.
 
-Usage: __releases_hop__climb <version> <commit>
+Usage: __releases__hop__climb <version> <commit>
 DOC
-__releases_hop__climb() {
-  __releases_hop__climb__next="$(__releases_hop__next_version "$1")" || return 1
+__releases__hop__climb() {
+  __releases__hop__climb__next="$(__releases_hop__next_version "$1")" || return 1
 
-  __releases_hop__climb__ours="$(__releases_hop__is_ours "$__releases_hop__climb__next" "$2")" || return 1
-  if @is_false "$__releases_hop__climb__ours"; then
+  __releases__hop__climb__ours="$(__releases_hop__is_ours "$__releases__hop__climb__next" "$2")" || return 1
+  if @is_false "$__releases__hop__climb__ours"; then
     return 0
   fi
 
-  __releases_hop__climb__minted="$(__releases_hop__already_minted "$__releases_hop__climb__next")"
-  if @is_true "$__releases_hop__climb__minted"; then
+  __releases__hop__climb__minted="$(__releases_hop__already_minted "$__releases__hop__climb__next")"
+  if @is_true "$__releases__hop__climb__minted"; then
     return 0
   fi
 
-  __releases_hop__climb__stands="$(__releases_hop__line_stands_at "$2")" || return 1
-  if @is_false "$__releases_hop__climb__stands"; then
+  __releases__hop__climb__stands="$(__releases_hop__line_stands_at "$2")" || return 1
+  if @is_false "$__releases__hop__climb__stands"; then
     return 0
   fi
 
-  release_candidate "$2" "$__releases_hop__climb__next" || return 1
+  release_candidate "$2" "$__releases__hop__climb__next" || return 1
 
-  __releases_hop__climb__rewritten="$(__releases_hop__mint "$__releases_hop__climb__next" "$2")" || return 1
-  if ! @defined "$__releases_hop__climb__rewritten"; then
+  __releases__hop__climb__rewritten="$(__releases_hop__mint "$__releases__hop__climb__next" "$2")" || return 1
+  if ! @defined "$__releases__hop__climb__rewritten"; then
     return 0
   fi
 
-  __releases_hop__climb "$__releases_hop__climb__next" "$__releases_hop__climb__rewritten"
+  __releases__hop__climb "$__releases__hop__climb__next" "$__releases__hop__climb__rewritten"
 }
 
 : <<'DOC'
@@ -252,9 +252,9 @@ nothing is replanned onto the moved tip.
 Usage: __releases_hop__mint <version> <previous>
 DOC
 __releases_hop__mint() {
-  rewrite_release "$1"
+  releases__prepare__rewrite "$1"
 
-  if ! push_release_rewrite "$2"; then
+  if ! releases__prepare__push_rewrite "$2"; then
     log "The record push was refused: a merge landed on $(release_line) while the climb ran. ${1} is not minted here, and that merge's own tag climbs instead."
     return 0
   fi

@@ -76,12 +76,12 @@ setup() {
     printf 'candidate %s %s\n' "$1" "$2" >> "$STEPS"
     [ "$CANDIDATE" = green ]
   }
-  rewrite_release() {
+  releases__prepare__rewrite() {
     printf 'rewrite %s\n' "$1" >> "$STEPS"
     printf 'rewritten-%s\n' "$1" > "$STATE/head"
     printf '%s:rewritten-%s\n' "$1" "$1" >> "$STATE/tags"
   }
-  push_release_rewrite() {
+  releases__prepare__push_rewrite() {
     printf 'push-rewrite over %s\n' "$1" >> "$STEPS"
     if [ "$REWRITE_PUSH" = accepted ]; then
       head_commit > "$STATE/line_tip"
@@ -237,7 +237,7 @@ push-tag 1.2.0-rc.1"
 }
 
 @test "release_hop: a lease a merge broke ends the climb at the rung it had, with no tag behind" {
-  push_release_rewrite() {
+  releases__prepare__push_rewrite() {
     printf 'push-rewrite over %s\n' "$1" >> "$STEPS"
     case "$(head_commit)" in
       rewritten-1.2.0-beta.1) return 1 ;;
