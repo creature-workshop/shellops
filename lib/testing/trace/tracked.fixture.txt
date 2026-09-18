@@ -1,0 +1,9 @@
+.envrc
+.ops/__compiled__/lib/a.sh
+bin/tool
+lib/a.sh
+lib/b/c.sh
+lib/b/d.sh
+lib/e.sh
+rel.sh
+test/x.bats
