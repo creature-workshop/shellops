@@ -258,7 +258,7 @@ record() {
   git -C "$REPO" commit -q -m "record $1"
 }
 
-@test "git_differing_files: the paths two trees differ in, and the empty array for none" {
+@test "git__differing_files: the paths two trees differ in, and the empty array for none" {
   commit "initial"
   git -C "$REPO" -c tag.gpgSign=false tag t1
   record 1
@@ -266,30 +266,30 @@ record() {
   git -C "$REPO" add x
   git -C "$REPO" commit -q -m "add x"
 
-  run git_differing_files t1 HEAD
+  run git__differing_files t1 HEAD
   assert_success
   assert_equal "$(jq -c . <<< "$output")" '["manifest.json","x"]'
 
-  run git_differing_files HEAD HEAD
+  run git__differing_files HEAD HEAD
   assert_output "[]"
 
-  run git_differing_files HEAD nothing-here
+  run git__differing_files HEAD nothing-here
   assert_failure
 }
 
-@test "git_trees_match_outside: a difference in a masked file alone matches, any other does not, and a masked path may be absolute" {
+@test "git__trees_match_outside: a difference in a masked file alone matches, any other does not, and a masked path may be absolute" {
   record 1
   git -C "$REPO" -c tag.gpgSign=false tag r1
   record 2
-  assert_equal "$(git_trees_match_outside r1 HEAD "$(@arr manifest.json)")" true
-  assert_equal "$(git_trees_match_outside r1 HEAD "$(@arr "$REPO/manifest.json")")" true
-  assert_equal "$(git_trees_match_outside r1 HEAD "$(@arr)")" false
+  assert_equal "$(git__trees_match_outside r1 HEAD "$(@arr manifest.json)")" true
+  assert_equal "$(git__trees_match_outside r1 HEAD "$(@arr "$REPO/manifest.json")")" true
+  assert_equal "$(git__trees_match_outside r1 HEAD "$(@arr)")" false
 
   echo x > "$REPO/x"
   git -C "$REPO" add x
   git -C "$REPO" commit -q -m "add x"
-  assert_equal "$(git_trees_match_outside r1 HEAD "$(@arr manifest.json)")" false
+  assert_equal "$(git__trees_match_outside r1 HEAD "$(@arr manifest.json)")" false
 
-  run git_trees_match_outside r1 nothing-here "$(@arr)"
+  run git__trees_match_outside r1 nothing-here "$(@arr)"
   assert_failure
 }

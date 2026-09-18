@@ -102,19 +102,19 @@ side_commit_without_trailer() {
   assert_output "[]"
 }
 
-@test "git_parent_of: the first parent, nothing for a root commit, and a failure for no commit" {
-  assert_equal "$(git_parent_of "$(git_w rev-parse main)")" "$(git_w rev-parse main~1)"
-  assert_equal "$(git_parent_of "$(git_w rev-parse released)")" ""
+@test "git__commits__parent_of: the first parent, nothing for a root commit, and a failure for no commit" {
+  assert_equal "$(git__commits__parent_of "$(git_w rev-parse main)")" "$(git_w rev-parse main~1)"
+  assert_equal "$(git__commits__parent_of "$(git_w rev-parse released)")" ""
 
-  run git_parent_of nothing-here
+  run git__commits__parent_of nothing-here
   assert_failure
 }
 
-@test "git_commits_with_parent: the commits in the range on the parent named, the empty array for none" {
-  run git_commits_with_parent "$(git_w rev-parse main~1)" main ^released
+@test "git__commits__with_parent: the commits in the range on the parent named, the empty array for none" {
+  run git__commits__with_parent "$(git_w rev-parse main~1)" main ^released
   assert_success
   assert_equal "$(jq -c . <<< "$output")" "[\"$(git_w rev-parse main)\"]"
 
-  run git_commits_with_parent "$(git_w rev-parse main)" main ^released
+  run git__commits__with_parent "$(git_w rev-parse main)" main ^released
   assert_output "[]"
 }

@@ -83,13 +83,13 @@ git_patch_ids() {
 Prints the first parent of <sha>; nothing for a root commit, which has none.
 Non-zero when <sha> resolves to no commit.
 
-  git_parent_of 9a02...  ->  3f1c...
+  git__commits__parent_of 9a02...  ->  3f1c...
 
-Usage: git_parent_of <sha>
+Usage: git__commits__parent_of <sha>
 DOC
-git_parent_of() {
-  __git_parent_of__line="$(git -C "$(__git_api__repo)" rev-list --parents -n 1 "$1")" || return 1
-  printf '%s\n' "$__git_parent_of__line" | cut -d' ' -f2 -s
+git__commits__parent_of() {
+  __git__commits__parent_of__line="$(git -C "$(__git_api__repo)" rev-list --parents -n 1 "$1")" || return 1
+  printf '%s\n' "$__git__commits__parent_of__line" | cut -d' ' -f2 -s
 }
 
 : <<'DOC'
@@ -97,21 +97,21 @@ Prints the commits in a revision range whose first parent is <parent>, as a
 struct array of SHAs; the empty array when none is. A version record a climb
 rewrote in place is found on the line this way: its twin shares its parent.
 
-  git_commits_with_parent 3f1c... main ^released  ->  ["9a02..."]
+  git__commits__with_parent 3f1c... main ^released  ->  ["9a02..."]
 
-Usage: git_commits_with_parent <parent> <rev-list arguments...>
+Usage: git__commits__with_parent <parent> <rev-list arguments...>
 DOC
-git_commits_with_parent() {
-  __git_commits_with_parent__parent="$1"
+git__commits__with_parent() {
+  __git__commits__with_parent__parent="$1"
   shift
-  __git_commits_with_parent__lines="$(git -C "$(__git_api__repo)" rev-list --parents "$@")" || return 1
-  __git_commits_with_parent__listed="$(printf '%s\n' "$__git_commits_with_parent__lines" \
-    | awk -v parent="$__git_commits_with_parent__parent" -f "$SHELLOPS_DIR/lib/git/commits_with_parent.awk"
+  __git__commits__with_parent__lines="$(git -C "$(__git_api__repo)" rev-list --parents "$@")" || return 1
+  __git__commits__with_parent__listed="$(printf '%s\n' "$__git__commits__with_parent__lines" \
+    | awk -v parent="$__git__commits__with_parent__parent" -f "$SHELLOPS_DIR/lib/git/commits_with_parent.awk"
   )"
-  if ! @defined "$__git_commits_with_parent__listed"; then
+  if ! @defined "$__git__commits__with_parent__listed"; then
     @arr
     return 0
   fi
 
-  @split "$__git_commits_with_parent__listed"
+  @split "$__git__commits__with_parent__listed"
 }

@@ -172,7 +172,7 @@ rewritten_record() {
   assert_equal "$(@get "$output" '.reason')" "no-trailer"
 }
 
-@test "git_provenance_reason_text: spells each reason out for a person" {
-  assert_equal "$(git_provenance_reason_text no-trailer)" "no cherry-pick trailer, no commit on the target carries the same patch, and none shares its parent and differs from it in the version files alone"
-  assert_equal "$(git_provenance_reason_text not-ancestor)" "the cherry-pick source is not an ancestor of the target"
+@test "git__provenance__reason_text: spells each reason out for a person" {
+  assert_equal "$(git__provenance__reason_text no-trailer)" "no cherry-pick trailer, no commit on the target carries the same patch, and none shares its parent and differs from it in the version files alone"
+  assert_equal "$(git__provenance__reason_text not-ancestor)" "the cherry-pick source is not an ancestor of the target"
 }

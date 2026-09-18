@@ -14,19 +14,19 @@ alone, which is what a climb leaves behind when it rewrites its record (ADR
 DOC
 
 # Why a side commit fails provenance, the two ways a move is refused.
-@enum __git_provenance__REASON NO_TRAILER=no-trailer NOT_ANCESTOR=not-ancestor
+@enum __git__provenance__REASON NO_TRAILER=no-trailer NOT_ANCESTOR=not-ancestor
 
 # What each reason says to a person, keyed by the reason's word.
-__git_provenance__TEXTS="$(@obj \
-  ".\"$__git_provenance__REASON_NO_TRAILER\"" "no cherry-pick trailer, no commit on the target carries the same patch, and none shares its parent and differs from it in the version files alone" \
-  ".\"$__git_provenance__REASON_NOT_ANCESTOR\"" "the cherry-pick source is not an ancestor of the target"
+__git__provenance__TEXTS="$(@obj \
+  ".\"$__git__provenance__REASON_NO_TRAILER\"" "no cherry-pick trailer, no commit on the target carries the same patch, and none shares its parent and differs from it in the version files alone" \
+  ".\"$__git__provenance__REASON_NOT_ANCESTOR\"" "the cherry-pick source is not an ancestor of the target"
 )"
 
 : <<'DOC'
 Judges whether <branch> may be force-moved to <target> without losing work.
 Prints a struct: clean with the number of side commits vouched for, or the
-first commit that is not and the reason, one of the __git_provenance__REASON
-words, which git_provenance_reason_text spells out. <masked> names the files
+first commit that is not and the reason, one of the __git__provenance__REASON
+words, which git__provenance__reason_text spells out. <masked> names the files
 a side commit may differ in from a twin on the target, the version files a
 release rewrites; left out, no commit is vouched for by a twin.
 
@@ -77,12 +77,12 @@ git_provenance() {
 Prints what the reason <reason>, a word git_provenance answers with, says to
 a person.
 
-  git_provenance_reason_text not-ancestor  ->  the cherry-pick source is not an ancestor of the target
+  git__provenance__reason_text not-ancestor  ->  the cherry-pick source is not an ancestor of the target
 
-Usage: git_provenance_reason_text <reason>
+Usage: git__provenance__reason_text <reason>
 DOC
-git_provenance_reason_text() {
-  @get "$__git_provenance__TEXTS" ".\"$1\""
+git__provenance__reason_text() {
+  @get "$__git__provenance__TEXTS" ".\"$1\""
 }
 
 : <<'DOC'
@@ -110,17 +110,17 @@ __git_provenance__reason() {
     if @is_true "$(git_is_ancestor "$__git_provenance__reason__source" "$2")"; then
       return 0
     fi
-    printf '%s\n' "$__git_provenance__REASON_NOT_ANCESTOR"
+    printf '%s\n' "$__git__provenance__REASON_NOT_ANCESTOR"
     return 0
   fi
 
   if @is_true "$(__git_provenance__patch_on_target "$1" "$3")"; then
     return 0
   fi
-  if @is_true "$(__git_provenance__twin_on_target "$1" "$2" "$4" "$5")"; then
+  if @is_true "$(__git__provenance__twin_on_target "$1" "$2" "$4" "$5")"; then
     return 0
   fi
-  printf '%s\n' "$__git_provenance__REASON_NO_TRAILER"
+  printf '%s\n' "$__git__provenance__REASON_NO_TRAILER"
 }
 
 : <<'DOC'
@@ -143,30 +143,30 @@ Prints true when a commit <target> holds and <branch> does not shares commit
 an earlier draft of it; false otherwise, and for a root commit, which no twin
 can share a parent with.
 
-Usage: __git_provenance__twin_on_target <sha> <target> <branch> <masked>
+Usage: __git__provenance__twin_on_target <sha> <target> <branch> <masked>
 DOC
-__git_provenance__twin_on_target() {
-  __git_provenance__twin_on_target__parent="$(git_parent_of "$1")" || return 1
-  if ! @defined "$__git_provenance__twin_on_target__parent"; then
+__git__provenance__twin_on_target() {
+  __git__provenance__twin_on_target__parent="$(git__commits__parent_of "$1")" || return 1
+  if ! @defined "$__git__provenance__twin_on_target__parent"; then
     @false
     return 0
   fi
 
-  __git_provenance__twin_on_target__twins="$(git_commits_with_parent \
-    "$__git_provenance__twin_on_target__parent" \
+  __git__provenance__twin_on_target__twins="$(git__commits__with_parent \
+    "$__git__provenance__twin_on_target__parent" \
     "$2" \
     "^$3"
   )" || return 1
 
-  @any __git_provenance__twin_matches "$__git_provenance__twin_on_target__twins" "$1" "$4"
+  @any __git__provenance__twin_matches "$__git__provenance__twin_on_target__twins" "$1" "$4"
 }
 
 : <<'DOC'
 @any predicate: succeeds when the wrapped commit $1 and commit $2 hold the
 same files outside the masked files $3.
 DOC
-__git_provenance__twin_matches() {
-  __git_provenance__twin_matches__twin="$(@unwrap "$1")"
+__git__provenance__twin_matches() {
+  __git__provenance__twin_matches__twin="$(@unwrap "$1")"
 
-  @is_true "$(git_trees_match_outside "$__git_provenance__twin_matches__twin" "$2" "$3")"
+  @is_true "$(git__trees_match_outside "$__git__provenance__twin_matches__twin" "$2" "$3")"
 }
