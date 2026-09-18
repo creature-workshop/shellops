@@ -804,6 +804,38 @@ FIX
   assert_output --partial "a FRAGMENT of lib/git"
 }
 
+@test "file label: records every import on one line of an entrypoint, and reports the fragment among them" {
+  __frag="$(fixture lib/git/branches.sh <<'FIX'
+#!/bin/sh
+
+: <<'FRAGMENT'
+The branch questions git/api.sh answers.
+FRAGMENT
+
+git_branch_exists() {
+  git show-ref --quiet "refs/heads/$1"
+}
+FIX
+)"
+  __user="$(fixture actions/release <<'FIX'
+#!/usr/bin/env bash
+
+import "$SHELLOPS_DIR/lib/structs/api.sh" "$SHELLOPS_DIR/lib/git/branches.sh"
+
+USAGE="$(cat <<'HELP'
+Cuts a release.
+HELP
+)"
+FIX
+)"
+
+  run comment_lint_file_label "$(@obj)" "$__frag" "$__user"
+  assert_failure
+  assert_output --partial "actions/release:3:"
+  assert_output --partial "imports lib/git/branches.sh, a FRAGMENT of lib/git"
+  refute_output --partial "lib/structs/api.sh"
+}
+
 @test "file label: flags MODULE on a doc that sits on a function" {
   __f="$(fixture lib/git/api.sh <<'FIX'
 #!/bin/sh

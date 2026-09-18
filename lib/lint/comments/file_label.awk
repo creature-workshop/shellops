@@ -90,15 +90,19 @@ function is_comment(line) {
 
 # Records every library path LINE imports as an edge from this file's
 # directory, so the fragment reach is judged once every file has been read.
-function record_imports(line, __path) {
+# RSTART and RLENGTH are copied out as soon as match sets them: any function
+# called before the loop advances may run a match of its own and reset them,
+# and a loop that then fails to advance never ends.
+function record_imports(line, __start, __length) {
   while (match(line, /\$SHELLOPS_DIR\/(lib|interpreter)\/[A-Za-z0-9_.\/-]+\.sh/)) {
-    __path = substr(line, RSTART + 14, RLENGTH - 14)
+    __start = RSTART
+    __length = RLENGTH
     edges++
     edge_file[edges] = display_name()
     edge_line[edges] = FNR
-    edge_dir[edges] = dir_of(file_key(FILENAME))
-    edge_target[edges] = __path
-    line = substr(line, RSTART + RLENGTH)
+    edge_dir[edges] = dir_of(key)
+    edge_target[edges] = substr(line, __start + 14, __length - 14)
+    line = substr(line, __start + __length)
   }
 }
 
