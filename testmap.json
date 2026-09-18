@@ -337,15 +337,6 @@
             ]
           }
         },
-        "bundle": {
-          "source": "lib/bundle",
-          "full_suite": false,
-          "tests": {
-            "unit": [
-              "test/bundle.api.bats"
-            ]
-          }
-        },
         "compile": {
           "source": "lib/compile",
           "full_suite": false,
@@ -571,6 +562,7 @@
             "unit": [
               "test/self.api.bats",
               "test/self.assert.bats",
+              "test/self.bundle.bats",
               "test/install.bats"
             ]
           }
