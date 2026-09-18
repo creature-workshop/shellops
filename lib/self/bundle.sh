@@ -1,17 +1,20 @@
 #!/bin/sh
 
 : <<'DOC'
-The compiled bundle: an owner's compiled tree as one POSIX shell program at
-<owner>/.ops/@, tracked in place of the tree, and written back under
-<owner>/.ops/__compiled__/ by running it through this module (ADR 000034).
+The compiled bundle: an owner's compiled tree as one POSIX shell program,
+gzipped, at <owner>/.ops/@, tracked in place of the tree, and written back
+under <owner>/.ops/__compiled__/ by running it through this module (ADR
+000034).
 
 A bundle is the tree and nothing else: each file in LC_ALL=C path order, as
 the directory it needs, once per directory, and a call that writes the file's
 text from a quoted heredoc. The writer is this module's, defined in the shell
 that runs the bundle, and it uses the shell's builtins alone, so an unpack
 starts a subprocess per directory and none per file. No mode, owner or time
-is recorded, so one tree packs to the same bytes wherever it is packed. A
-file ends on one newline when it is written back, whatever it ended on when
+is recorded, and gzip is asked to record none either, so one tree bakes to
+the same bytes wherever the same gzip bakes it; whether two bundles carry
+the same tree is answered by unpacking both, never by their bytes. A file
+ends on one newline when it is written back, whatever it ended on when
 packed, and a compiled path holds no quote.
 
   self__bundle__pack .ops/__compiled__
@@ -19,6 +22,7 @@ packed, and a compiled path holds no quote.
         __self__bundle__write 'lib/structs/types/bool.type.sh' <<'__OPS_BUNDLE__'
         ...
         __OPS_BUNDLE__
+  self__bundle__bake .ops/__compiled__ .ops/@   ->  that, gzipped, at .ops/@
 
 .envrc loads this module before the structs library, whose scalars are
 themselves bundled, so it speaks in paths and plain shell alone.
@@ -82,8 +86,9 @@ self__bundle__collisions() {
 }
 
 : <<'DOC'
-Prints the bundle of the tree <dir>. Fails, naming each file and the
-delimiter, when a file holds the heredoc delimiter as a line of its own.
+Prints the bundle of the tree <dir> as the shell program it is, before
+gzip. Fails, naming each file and the delimiter, when a file holds the
+heredoc delimiter as a line of its own.
 
 Usage: self__bundle__pack <dir>
 DOC
@@ -157,6 +162,22 @@ __self__bundle__close_line() {
 }
 
 : <<'DOC'
+Writes the bundle of the tree <dir> to <file>, gzipped with no name and no
+time in its header. Fails, writing nothing, when the tree cannot be packed.
+
+Usage: self__bundle__bake <dir> <file>
+DOC
+self__bundle__bake() {
+  __self__bundle__bake__text="$1.text.$$"
+  if ! self__bundle__pack "$1" > "$__self__bundle__bake__text"; then
+    rm -f "$__self__bundle__bake__text"
+    return 1
+  fi
+  gzip -n -c "$__self__bundle__bake__text" > "$2"
+  rm -f "$__self__bundle__bake__text"
+}
+
+: <<'DOC'
 Writes the lines on stdin to the file <path>, with the shell's builtins
 alone: what a bundle calls once per file, so an unpack starts no subprocess
 for one.
@@ -184,20 +205,28 @@ self__bundle__unpack() {
 }
 
 : <<'DOC'
-Runs the bundle <file> in the fresh directory <fresh>, which it creates,
-and removes it again when the bundle dies partway.
+Runs the bundle <file>, gunzipped beside it, in the fresh directory <fresh>,
+which it creates, and removes both again when the bundle does not gunzip
+or dies partway.
 
 Usage: __self__bundle__extract <file> <fresh>
 DOC
 __self__bundle__extract() {
-  __self__bundle__absolute "$1"
-  rm -rf "$2"
+  __self__bundle__absolute "$2.sh"
+  __self__bundle__extract__script="$__self__bundle__absolute__path"
+  rm -rf "$2" "$__self__bundle__extract__script"
   mkdir -p "$2"
-  if ! (cd "$2" && set -e && . "$__self__bundle__absolute__path"); then
-    rm -rf "$2"
+  if ! gzip -dc "$1" > "$__self__bundle__extract__script" 2>/dev/null; then
+    rm -rf "$2" "$__self__bundle__extract__script"
+    error "$1: is not a gzipped bundle; ops compile writes one"
+    return 1
+  fi
+  if ! (cd "$2" && set -e && . "$__self__bundle__extract__script"); then
+    rm -rf "$2" "$__self__bundle__extract__script"
     error "$1: did not unpack; the tree it was for is as it was"
     return 1
   fi
+  rm -f "$__self__bundle__extract__script"
 }
 
 : <<'DOC'
@@ -220,7 +249,7 @@ __self__bundle__place() {
 
 : <<'DOC'
 Sets __self__bundle__absolute__path to <path> as an absolute path, so the
-bundle can be sourced from inside the directory it unpacks into.
+gunzipped bundle can be sourced from inside the directory it unpacks into.
 DOC
 __self__bundle__absolute() {
   case "$1" in
@@ -239,9 +268,17 @@ disk one question per owner and forks nothing. A tree newer than its
 bundle stands, which is what keeps one ops compile --unpacked wrote in
 place.
 
+Fails, saying how to get it back, when shellops itself carries no bundle:
+its struct scalars are bundled, so no shell loads without it.
+
 Usage: self__bundle__ensure
 DOC
 self__bundle__ensure() {
+  self__bundle__path "$SHELLOPS_DIR"
+  if [ ! -f "$__self__bundle__path__file" ]; then
+    error "shellops carries no bundle at $__self__bundle__path__file; it is tracked, so 'git checkout -- .ops/@' restores it, and 'ops compile' rebuilds it from lib/"
+    return 1
+  fi
   __self__bundle__ensure_owner "$SHELLOPS_DIR" || return 1
   if [ "$PROJ" != "$SHELLOPS_DIR" ]; then
     __self__bundle__ensure_owner "$PROJ" || return 1

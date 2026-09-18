@@ -1,10 +1,11 @@
 #!/usr/bin/env bats
 # lib/self/bundle: a tree packs to one POSIX shell program, its files in path
-# order and the same bytes twice over; a file holding the heredoc delimiter
-# is refused naming it; running the bundle through the module writes the
-# tree back, with nothing an earlier unpack wrote and whole under a race;
-# and the two owners' trees are laid down when missing or older than their
-# bundles, and left alone otherwise.
+# order, and bakes to the same gzipped bytes twice over; a file holding the
+# heredoc delimiter is refused naming it; running the bundle through the
+# module writes the tree back, with nothing an earlier unpack wrote and
+# whole under a race; what is not a gzipped bundle is refused naming it; and
+# the two owners' trees are laid down when missing or older than their
+# bundles, left alone otherwise, and shellops's own is required.
 
 setup() {
   load helpers/setup.bash
@@ -32,7 +33,7 @@ sample_tree() {
 sample_owner() {
   sample_tree
   mkdir -p "$OWNER/.ops"
-  self__bundle__pack "$TREE" > "$OWNER/.ops/@"
+  self__bundle__bake "$TREE" "$OWNER/.ops/@"
 }
 
 # Runs the module's two-owner entrypoint with OWNER as both owners.
@@ -50,7 +51,7 @@ as_owner() {
   assert_line --index 2 "lib/zed.sh"
 }
 
-@test "self__bundle__pack: carries each file in path order with its directory once, nothing else, and packs the same bytes twice over" {
+@test "self__bundle__pack and self__bundle__bake: the program carries each file in path order with its directory once and nothing else, and bakes to the same gzipped bytes twice over" {
   sample_tree
 
   self__bundle__pack "$TREE" > "$BUNDLE"
@@ -63,9 +64,13 @@ as_owner() {
   run grep -c '^mkdir -p' "$BUNDLE"
   assert_output "2"
 
-  self__bundle__pack "$TREE" > "$BATS_TEST_TMPDIR/again"
-  run cmp "$BUNDLE" "$BATS_TEST_TMPDIR/again"
+  self__bundle__bake "$TREE" "$BATS_TEST_TMPDIR/baked"
+  self__bundle__bake "$TREE" "$BATS_TEST_TMPDIR/again"
+  run cmp "$BATS_TEST_TMPDIR/baked" "$BATS_TEST_TMPDIR/again"
   assert_success
+  run gzip -t "$BATS_TEST_TMPDIR/baked"
+  assert_success
+  assert_equal "$(gzip -dc "$BATS_TEST_TMPDIR/baked")" "$(cat "$BUNDLE")"
 }
 
 @test "self__bundle__pack: refuses a file holding the heredoc delimiter as a line of its own, naming the file and the delimiter, and packs nothing" {
@@ -78,13 +83,17 @@ as_owner() {
   assert_output --partial "lib/rude.sh"
   refute_output --partial "lib/greet.sh"
   refute_output --partial "mkdir"
+
+  run self__bundle__bake "$TREE" "$BUNDLE"
+  assert_failure
+  assert [ ! -e "$BUNDLE" ]
 }
 
 @test "self__bundle__unpack: writes back the tree that was packed, file for file, each closing on one newline" {
   sample_tree
   printf 'no closing newline' | tree_file lib/bare.sh
   printf 'blank line kept\n\nlast\n' | tree_file lib/gaps.sh
-  self__bundle__pack "$TREE" > "$BUNDLE"
+  self__bundle__bake "$TREE" "$BUNDLE"
 
   self__bundle__unpack "$BUNDLE" "$OUT"
   assert_equal "$(self__bundle__files "$OUT")" "$(self__bundle__files "$TREE")"
@@ -98,26 +107,33 @@ as_owner() {
 
 @test "self__bundle__unpack: leaves nothing an earlier unpack wrote, and a bundle that dies leaves the tree as it was" {
   sample_tree
-  self__bundle__pack "$TREE" > "$BUNDLE"
+  self__bundle__bake "$TREE" "$BUNDLE"
   self__bundle__unpack "$BUNDLE" "$OUT"
 
   rm "$TREE/lib/zed.sh"
-  self__bundle__pack "$TREE" > "$BUNDLE"
+  self__bundle__bake "$TREE" "$BUNDLE"
   self__bundle__unpack "$BUNDLE" "$OUT"
   assert [ ! -e "$OUT/lib/zed.sh" ]
   assert [ -f "$OUT/lib/greet.sh" ]
 
-  printf 'false\n' > "$BATS_TEST_TMPDIR/dying"
+  printf 'false\n' | gzip -n > "$BATS_TEST_TMPDIR/dying"
   run self__bundle__unpack "$BATS_TEST_TMPDIR/dying" "$OUT"
   assert_failure
   assert_output --partial "did not unpack"
   assert [ -f "$OUT/lib/greet.sh" ]
   assert [ ! -e "$OUT.$$" ]
+  assert [ ! -e "$OUT.$$.sh" ]
+
+  printf 'mkdir -p lib\n' > "$BATS_TEST_TMPDIR/plain"
+  run self__bundle__unpack "$BATS_TEST_TMPDIR/plain" "$OUT"
+  assert_failure
+  assert_output --partial "is not a gzipped bundle"
+  assert [ -f "$OUT/lib/greet.sh" ]
 }
 
 @test "self__bundle__unpack: two shells unpacking the same bundle at once each end with one whole tree and no leftovers" {
   sample_tree
-  self__bundle__pack "$TREE" > "$BUNDLE"
+  self__bundle__bake "$TREE" "$BUNDLE"
 
   (self__bundle__unpack "$BUNDLE" "$OUT") &
   (self__bundle__unpack "$BUNDLE" "$OUT") &
@@ -143,17 +159,25 @@ as_owner() {
   assert [ -f "$OWNER/.ops/__compiled__/lib/greet.sh" ]
 
   SHELLOPS_DIR="$BATS_TEST_TMPDIR/nowhere" PROJ="$BATS_TEST_TMPDIR/nowhere" run self__bundle__ensure
-  assert_success
+  assert_failure
+  assert_output --partial "shellops carries no bundle at $BATS_TEST_TMPDIR/nowhere/.ops/@"
+  assert_output --partial "git checkout -- .ops/@"
 }
 
-@test "self__bundle__ensure: the project's tree is laid down beside shellops's when the two owners differ" {
+@test "self__bundle__ensure: the project's tree is laid down beside shellops's when the two owners differ, and a project with no bundle is left alone" {
   sample_owner
   __project="$BATS_TEST_TMPDIR/project"
   mkdir -p "$__project/.ops"
   printf 'mine\n' | tree_file lib/mine.sh
-  self__bundle__pack "$TREE" > "$__project/.ops/@"
+  self__bundle__bake "$TREE" "$__project/.ops/@"
 
   SHELLOPS_DIR="$OWNER" PROJ="$__project" self__bundle__ensure
   assert [ -f "$OWNER/.ops/__compiled__/lib/greet.sh" ]
   assert [ -f "$__project/.ops/__compiled__/lib/mine.sh" ]
+
+  __bare="$BATS_TEST_TMPDIR/bare"
+  mkdir -p "$__bare"
+  SHELLOPS_DIR="$OWNER" PROJ="$__bare" run self__bundle__ensure
+  assert_success
+  assert [ ! -e "$__bare/.ops" ]
 }
