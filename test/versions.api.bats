@@ -395,3 +395,75 @@ make_tagged_commit() {
   run tag_for_version "nightly"
   assert_output ""
 }
+
+@test "bare_version: strips the tag prefix, and leaves a bare version alone" {
+  run bare_version "v3.1.0"
+  assert_output "3.1.0"
+
+  run bare_version "3.1.0"
+  assert_output "3.1.0"
+
+  run bare_version "v3.1.0-dev.4"
+  assert_output "3.1.0-dev.4"
+}
+
+@test "version_assert: a version this module can compare passes silently" {
+  run version_assert "3.1.0-dev.4" "refusing to cut it."
+  assert_success
+  assert_output ""
+}
+
+@test "version_assert: a string that is not a version returns 1, naming it" {
+  run version_assert "nightly" "refusing to cut it."
+  assert_failure
+  assert_output --partial "nightly"
+  assert_output --partial "not a version this project can compare"
+  assert_output --partial "refusing to cut it."
+}
+
+@test "version_assert: the consequence is optional" {
+  run version_assert "nightly"
+  assert_failure
+  assert_output --partial "not a version this project can compare"
+}
+
+@test "version_is_newer: a later increment on the same channel is newer" {
+  run version_is_newer "3.0.0-dev.34" "3.0.0-dev.33"
+  assert_output "true"
+
+  run version_is_newer "3.0.0-dev.33" "3.0.0-dev.34"
+  assert_output "false"
+}
+
+@test "version_is_newer: the same version is not newer than itself" {
+  run version_is_newer "3.0.0" "3.0.0"
+  assert_output "false"
+}
+
+@test "version_is_newer: a release outranks its own prereleases" {
+  run version_is_newer "3.0.0" "3.0.0-rc.1"
+  assert_output "true"
+
+  run version_is_newer "3.0.0-rc.1" "3.0.0"
+  assert_output "false"
+}
+
+@test "tag_exists: answers for the exact spelling, not the other one" {
+  make_tagged_commit "v1.1.0"
+
+  run tag_exists "v1.1.0"
+  assert_output "true"
+
+  run tag_exists "1.1.0"
+  assert_output "false"
+}
+
+@test "tag_exists: a tag that is not a version is still a name that is taken" {
+  make_tagged_commit "nightly"
+
+  run tag_exists "nightly"
+  assert_output "true"
+
+  run tag_exists "9.9.9"
+  assert_output "false"
+}
