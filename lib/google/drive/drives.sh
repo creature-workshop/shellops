@@ -6,7 +6,7 @@ import \
   "$SHELLOPS_DIR/lib/google/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 Shared drives: the ones the account can see, listed and read, and the
 business drive found by its name once a run.
 
@@ -18,7 +18,7 @@ to is kept in a cache file beside the token's, so no caller carries the
 raw id and no run looks it up twice. A drive keeps its id for life, so
 the cache only misleads once a different drive takes the name, which
 drive_forget_drives answers.
-DOC
+FRAGMENT
 
 fingerprint_input GOOGLE_BUSINESS_DRIVE
 

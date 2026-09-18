@@ -6,7 +6,7 @@ import \
   "$SHELLOPS_DIR/lib/args/api.sh" \
   "$SHELLOPS_DIR/lib/profile/api.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Measures a command with the named profiler.
 
 Usage: ops profile <name> <command> [args...]
@@ -31,7 +31,7 @@ is for reading, so it goes to stderr; the exit status is the command's own.
 Flags:
   --list          Print every profiler: its name and what it measures.
   -h, --help      Show this help text.
-EOF
+HELP
 )"
 
 main() {

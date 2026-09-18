@@ -1,7 +1,7 @@
 #!/bin/sh
 # shellcheck disable=SC2119  # bare @arr is the structs empty constructor
 
-:<<'DOC'
+:<<'MODULE'
 Showing Linear references to a reader: the panel a bot posts listing them, and
 the URL each identifier links to.
 
@@ -9,7 +9,7 @@ Separate from lib/linear/refs.sh because that module reads references out of
 prose and this one writes them back into it. Separate from the actions that post
 the panel because what a reference looks like is not a policy about when to say
 it.
-DOC
+MODULE
 
 import \
   "$SHELLOPS_DIR/lib/structs/api.sh" \

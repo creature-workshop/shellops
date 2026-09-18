@@ -6,7 +6,7 @@ import \
   "$SHELLOPS_DIR/lib/promotion/api.sh" \
   "$SHELLOPS_DIR/lib/sites/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 A rung is earned before its tag is minted (ADR 000025). Before a promotion
 tags a merge, the merge is staged at every deployment site the rung
 reaches, each site proves it its own way, and every verdict must be green.
@@ -16,7 +16,7 @@ What staging and proving mean is the site's kind's to say
 candidate branch and waits for each forge's run of it. A site that names no
 kind proves nothing. A stable version is never a candidate: the rc below it
 stands for it, under the review that gates stable (ADR 000025).
-DOC
+MODULE
 
 # The rung a clean version sits on, the versions library's word for it.
 __releases_candidate__STABLE="stable"

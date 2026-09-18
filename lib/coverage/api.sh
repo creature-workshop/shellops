@@ -4,7 +4,7 @@ import \
   "$SHELLOPS_DIR/lib/structs/api.sh" \
   "$SHELLOPS_DIR/lib/log/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Coverage reports and gates, independent of any language or tool.
 
 A coverage runner (a TIA runner with a coverage_summary role) normalizes what
@@ -30,7 +30,7 @@ meet it. A metric with no threshold is informational.
   coverage_gate "$report" "$(@obj '.regions' 90)"
   # Total coverage: 88.89% (regions)
   # ERROR: Coverage 88.89% (regions) is below the 90% threshold
-DOC
+MODULE
 
 __coverage__DIR="$SHELLOPS_DIR/lib/coverage"
 

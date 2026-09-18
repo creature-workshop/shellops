@@ -12,7 +12,7 @@ import \
   "$SHELLOPS_DIR/lib/fingerprint/api.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Prints a one-line fingerprint of every job input this run declares.
 
 A line names the variable and whether it is unset, empty, or set. A set one
@@ -68,7 +68,7 @@ Example output:
 
 Flags:
   -h, --help    Show this help text
-EOF
+HELP
 )"
 
 main() {

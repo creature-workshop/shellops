@@ -6,7 +6,7 @@ import \
   "$SHELLOPS_DIR/lib/deployment/api.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Deploys the project as a short-lived preview on the selected deployment
 target, and posts a comment on the code review pointing at the preview URL,
 a new one on every run so the latest is always the last thing on the
@@ -27,7 +27,7 @@ Environment:
                            the review its run is building, and no comment when
                            it is building a branch.
   FORGE_PR_TOKEN           Write-scoped token (falls back to FORGE_ADMIN_TOKEN).
-EOF
+HELP
 )"
 
 __preview__MARKER="<!-- shellops:deployment-preview -->"

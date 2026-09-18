@@ -7,13 +7,13 @@ import \
   "$SHELLOPS_DIR/lib/google/sheets/dimensions.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 Sheets sorting: the rows of a range put in order once, by one column or
 several. A sort moves the cells and is not a view, so it stands apart
 from the filters and leaves them alone. A spec names a column by letter
 and an order, asc or desc, asc unless said; specs are one spec or an
 array of them, the first deciding and the rest breaking ties.
-DOC
+FRAGMENT
 
 __sheets_sort__DIR="$SHELLOPS_DIR/lib/google/sheets"
 

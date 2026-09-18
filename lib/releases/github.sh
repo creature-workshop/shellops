@@ -8,7 +8,7 @@ import \
   "$SHELLOPS_DIR/lib/tarball/api.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Publishing a tag's release to the GitHub mirror. The tag reaches GitHub
 through a push mirror on the mirror's own clock, so the publish waits for it
 before creating anything and never pushes the tag itself. The release opens
@@ -20,7 +20,7 @@ release itself. The files the build wrote go on it with their SHA256SUMS.
 Publishing the same tag twice is a no-op: a release the tag already carries
 is kept and only the assets it lacks are uploaded, so a run that failed part
 way through finishes on the next.
-DOC
+MODULE
 
 : <<'DOC'
 Default options for release_publish_github, with owner and repo from

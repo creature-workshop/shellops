@@ -5,7 +5,7 @@ import \
   "$SHELLOPS_DIR/lib/kinds/api.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Promotion ladders: which rungs a repository's tags climb, what a tag at each
 rung points to, and what each site is made of (ADRs 000019 and 000020). A
 target sits at a site, a place a reader is shown a version, and a site holds
@@ -40,7 +40,7 @@ a clean version on stable, the versions library's word for it.
 
 Importing this module loads every ladder under lib/ and, when the project
 has one, every ladder under its .scripts/.
-DOC
+MODULE
 
 __promotion__ROLES="summary sites targets"
 __promotion__REQUIRED="targets"

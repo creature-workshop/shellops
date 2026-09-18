@@ -2,7 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/kinds/api.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 Types: a struct scalar is a plugin of kind type (lib/kinds/api.sh says how a
 kind loads), a file named <name>.type.op.sh declaring @type.<name>() whose
 inner functions are its roles:
@@ -46,7 +46,7 @@ constructing or checking a bool, an int or a number.
   @bool          ->  false
   @string a b    ->  "a b"
   @types         ->  ["bool","int","number","string"]
-DOC
+FRAGMENT
 
 __structs__type__ROLES="is from default values new"
 __structs__type__REQUIRED="is from"

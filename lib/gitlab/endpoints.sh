@@ -1,8 +1,8 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'FRAGMENT'
 The GitLab endpoints: the API and GraphQL bases, the REST route templates, and the builders that fill a template from an options struct.
-DOC
+FRAGMENT
 
 __gitlab_api__BASE="${GITLAB_API_BASE:-${CI_SERVER_URL:-https://forge.creature-workshop.com}}"
 __gitlab_api__GRAPHQL_ENDPOINT="${__gitlab_api__BASE}/api/graphql"

@@ -2,7 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/testing/scorecard/api.sh"
 
-:<<'DOC'
+:<<'MODULE'
 The scorecard as the short markdown a comment carries.
 
 The terminal report is a wall of rows for whoever asked for it; a comment is
@@ -18,7 +18,7 @@ Usage:
   import "$SHELLOPS_DIR/lib/testing/scorecard/summary.sh"
 
   testing_scorecard_summary "$(testing_scorecard)"
-DOC
+MODULE
 
 __scorecard_summary__FINDINGS="$SHELLOPS_DIR/lib/testing/scorecard/findings.jq"
 

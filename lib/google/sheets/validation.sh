@@ -6,7 +6,7 @@ import \
   "$SHELLOPS_DIR/lib/google/sheets/ranges.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 Sheets data validation: what the cells of a range accept, and the
 checkbox that is how a boolean column looks.
 
@@ -17,7 +17,7 @@ column of TRUE and FALSE; a dropdown is a list the cell offers; the
 general verb takes any rule the caller builds, and clearing removes
 whatever rule the range carries. Each is one request through
 sheets_update over the grid range the A1 range names.
-DOC
+FRAGMENT
 
 : <<'DOC'
 Sends the setDataValidation request for A1 range $2 in spreadsheet $1

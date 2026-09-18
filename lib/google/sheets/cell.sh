@@ -4,7 +4,7 @@ import \
   "$SHELLOPS_DIR/lib/google/sheets/ranges.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 Sheets cells: one value at one address, read, written and cleared.
 
 A cell is a range of one, so every verb here rides the range verbs and
@@ -18,7 +18,7 @@ boolean and a date, unless the options name RAW under valueInputOption
 for text that must stay text; the value travels as text either way, so
 007 under RAW stays 007. A range naming more than one cell reads or
 writes its first.
-DOC
+FRAGMENT
 
 : <<'DOC'
 Prints the value of cell $2 in spreadsheet $1 as the account in options

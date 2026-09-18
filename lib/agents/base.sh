@@ -2,7 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/manifest/api.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 Common base for the agent adaptors, the bottom of the agents sandwich:
 
   lib/agents/api.sh        facade  -- agents_* dispatchers, selection, composites
@@ -38,7 +38,7 @@ three fields in the facade's vocabulary, whatever the provider's own: .status,
 one of CREATING, RUNNING, FINISHED, ERROR, CANCELLED or EXPIRED; .result, the
 final reply once the run has one; and .reviews, the URLs of the reviews it
 opened, empty when it opened none. The composites above read nothing else.
-DOC
+FRAGMENT
 
 :<<'DOC'
 Prints the adaptor ids the manifest declares under agents.providers, as an

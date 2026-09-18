@@ -7,7 +7,7 @@ import \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
   "$SHELLOPS_DIR/lib/git/api.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Hands a code review back to the reviewer who asked for changes.
 
 Usage: ops request-review [-c,--check] [-l,--list] [-b,--branch NAME] [-h,--help]
@@ -31,7 +31,7 @@ Options:
 Environment:
   FORGE_PR_TOKEN     Bot token for code-review work, then FORGE_ADMIN_TOKEN.
   SHELLOPS_FORGE     Active forge ("gitlab" or "forgejo").
-EOF
+HELP
 )"
 
 # Overriding the default http retry budget for tighter timing. This makes

@@ -3,11 +3,11 @@
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 Delivering a report's lines: stdout always, FINGERPRINT_OUT additively, so a
 step that fingerprints after another adds to the record rather than replacing
 it.
-DOC
+FRAGMENT
 
 :<<'DOC'
 Prints the lines of <lines> and appends them to FINGERPRINT_OUT. A report of

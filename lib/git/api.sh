@@ -3,14 +3,14 @@
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 import "$SHELLOPS_DIR/lib/os/api.sh"
 
-:<<'DOC'
+:<<'MODULE'
 Local git repository helpers: shallow fetch and diff operations, worktree
 detection, and the reading and classification of the git operations a shell
 command performs.
 
 Uses PROJ (or GIT_REPO) as the repository root and GIT_REMOTE (default origin)
 for fetch operations.
-DOC
+MODULE
 
 # The lexer output's separators: a tab between an invocation's fields, and a
 # control character no shell word contains between its arguments.

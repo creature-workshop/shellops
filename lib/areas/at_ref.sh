@@ -4,11 +4,11 @@ import \
   "$SHELLOPS_DIR/lib/areas/api.sh" \
   "$SHELLOPS_DIR/lib/git/api.sh"
 
-:<<'DOC'
+:<<'MODULE'
 The testing config as it stood at an earlier commit, read from git rather than
 the working tree, so a caller can compare the mapping a review started from
 with the one it arrives at.
-DOC
+MODULE
 
 :<<'DOC'
 Prints the testing config at <ref>: the same file the working tree resolves the

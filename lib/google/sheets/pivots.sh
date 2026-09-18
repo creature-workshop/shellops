@@ -7,14 +7,14 @@ import \
   "$SHELLOPS_DIR/lib/google/sheets/spec.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 Sheets pivot tables: a summary of a range, written into the cell it
 anchors on and rendered from there. A pivot's spec is the API's own,
 read from a file through sheets_spec_file and passed through; the client
 writes it into the cell an A1 address names under a fields mask of
 pivotTable alone, so the cell's value and look stay as they are, and
 clears it the same way.
-DOC
+FRAGMENT
 
 : <<'DOC'
 Prints the updateCells request that writes cell value $2 into the cell

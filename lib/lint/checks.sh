@@ -4,7 +4,7 @@ import \
   "$SHELLOPS_DIR/lib/args/api.sh" \
   "$SHELLOPS_DIR/lib/lint/registry.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 Finds and loads every lint check.
 
 A check lives in a file named <name>.check.op.sh somewhere under lib/. Sourcing
@@ -12,7 +12,7 @@ this file finds them all, imports each one and registers it under the name in
 its filename. Nothing lists the checks anywhere: to add one, add the file. The
 files load in sorted path order, so the checks run and --list prints in the
 same order on every machine.
-DOC
+FRAGMENT
 
 : <<'DOC'
 Finds every *.check.op.sh under <root>, imports each and registers it under

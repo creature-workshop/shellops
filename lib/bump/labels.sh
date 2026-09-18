@@ -1,6 +1,6 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'FRAGMENT'
 What a merge's labels say, before any version arithmetic reads them: whether a
 label is present, the union of the labels across every merged code review, and
 whether the set contradicts itself.
@@ -8,7 +8,7 @@ whether the set contradicts itself.
 Its own module because nothing here looks at a version. The union and the
 contradiction check also have to agree on counting distinct labels, so a
 release planned from many merged reviews cannot false-trip the check.
-DOC
+FRAGMENT
 
 : <<'DOC'
 Validates that no contradictory meta labels are present.

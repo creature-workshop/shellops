@@ -1,8 +1,8 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'FRAGMENT'
 GitHub Actions: dispatching a workflow, listing and reading its runs, and waiting on one.
-DOC
+FRAGMENT
 
 :<<'DOC'
 Dispatches a GitHub Actions workflow on a given ref.

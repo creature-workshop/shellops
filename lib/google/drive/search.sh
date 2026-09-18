@@ -5,7 +5,7 @@ import \
   "$SHELLOPS_DIR/lib/google/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 Drive search: the files that match criteria named one by one, rather than
 a hand-written query.
 
@@ -16,7 +16,7 @@ trashed files stay out unless asked for. A drive_id narrows the search to
 that shared drive; without one every drive the account can see is
 searched. The files come back under the fields the options name, else
 file.fields, every page joined into one array.
-DOC
+FRAGMENT
 
 __drive_search__DIR="$SHELLOPS_DIR/lib/google/drive"
 

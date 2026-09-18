@@ -5,10 +5,10 @@ import "$SHELLOPS_DIR/lib/structs/api.sh"
 import "$SHELLOPS_DIR/lib/fingerprint/_line.sh"
 import "$SHELLOPS_DIR/lib/fingerprint/_emit.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 Folding the pending declarations into a report: one line per name, each name
 once per process, carrying the marker of whichever chain resolved to it.
-DOC
+FRAGMENT
 
 # The chains awaiting a report, and the names this process has already reported.
 # Each is materialized on first use so a process that never reports pays

@@ -5,7 +5,7 @@ import \
   "$SHELLOPS_DIR/lib/opx/seed.sh" \
   "$SHELLOPS_DIR/lib/self/bundle.sh"
 
-: <<'DOC'
+: <<'MODULE'
 The compile step: the type plugins git tracks under PROJ/lib, lowered to
 their plain functions in a work tree and packed as PROJ's bundle, .ops/@,
 the one file the importer's tree is unpacked from (ADR 000034). A type
@@ -20,7 +20,7 @@ the tree, the way the bundle carries it and the importer places it.
 
   compile__compiled_path lib/structs/types/int.type.op.sh
     ->  lib/structs/types/int.type.sh
-DOC
+MODULE
 
 # What a source under lib/ is to the compile.
 @enum __compile__KIND TYPE PLUGIN MODULE

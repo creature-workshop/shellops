@@ -2,12 +2,12 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 
 Flags:
   -h, --help        Show this help text.
 
-EOF
+HELP
 )"
 
 main() {

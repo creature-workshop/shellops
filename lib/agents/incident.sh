@@ -2,7 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/linear/api.sh"
 
-:<<'DOC'
+:<<'MODULE'
 The incident procedure for a failure nothing else stops on: one Linear ticket
 per streak, found by its title, opened by the first failure and, where the
 caller asks for it, closed by the first success after it with the span it
@@ -11,7 +11,7 @@ both go unwatched otherwise; the ticket is how each says so.
 
   agents_incident_open  OPS "Shepherd: cannot run" "$why" "$linear_options"
   agents_incident_close OPS "Shepherd: cannot run" "$linear_options"
-DOC
+MODULE
 
 :<<'DOC'
 Prints the open issue titled $2 on the team keyed $1, nothing when there is

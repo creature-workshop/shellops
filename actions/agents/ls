@@ -4,7 +4,7 @@ set -euo pipefail
 
 import "$SHELLOPS_DIR/lib/agents/api.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Lists the agents the selected provider holds for this key, newest first,
 one per line: the agent id, its lifecycle status, its latest run id and its
 name, tab separated. Archived agents are left out.
@@ -21,7 +21,7 @@ Flags:
 Environment:
   The selected provider's key variable (cursor: CURSOR_AGENT_API_KEY; cursor-cli:
   CURSOR_API_KEY; claude-cli: ANTHROPIC_API_KEY).
-EOF
+HELP
 )"
 
 ARG_PROVIDER=""

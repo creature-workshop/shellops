@@ -1,11 +1,11 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'MODULE'
 API for getting and setting info in the project manifest.
 
 Schema entries are either jq paths (start with . or [) or function names.
 Function-valued entries are called to compute the value on first access.
-DOC
+MODULE
 
 import "$SHELLOPS_DIR/lib/labels/api.sh"
 

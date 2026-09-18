@@ -5,13 +5,13 @@ import \
   "$SHELLOPS_DIR/lib/agents/headless/process.sh" \
   "$SHELLOPS_DIR/lib/agents/headless/record.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 The contract roles that are the same for every headless adaptor: reading a
 run, listing agents and runs, ending a run, forgetting an agent, and the
 files it produced. An adaptor's own @get_run, @list_agents, @list_runs,
 @cancel, @archive and @artifacts each hand their arguments straight to the
 call here, so two adaptors never answer the same question two ways.
-DOC
+FRAGMENT
 
 :<<'DOC'
 Prints the record of the run $4 on the agent $3: its status, what the CLI

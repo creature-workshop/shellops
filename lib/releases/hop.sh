@@ -8,7 +8,7 @@ import \
   "$SHELLOPS_DIR/lib/releases/prepare.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 The climb a dev tag's own pipeline makes (ADRs 000033 and 000034). A merge's
 release cut the tag and its record, and manifest.json's auto-promote-until
 hands the rungs above dev to the pipeline rather than to a person; so the
@@ -26,7 +26,7 @@ on a lease a merge broke -- the job log says which and the climb ends clean
 at the rung it had, so the ladder climbs from wherever the line now stands.
 A tag above dev climbs nothing: its pipeline promotes it, and the climb it
 belongs to is the dev tag's.
-DOC
+MODULE
 
 # The rung a clean version sits on, the versions library's word for it.
 __releases_hop__STABLE="stable"

@@ -4,10 +4,10 @@
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 import "$SHELLOPS_DIR/lib/fingerprint/probe.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 Composing one report line: the state half taken from the environment as it
 stands, and the fields joined into the line a report carries.
-DOC
+FRAGMENT
 
 :<<'DOC'
 Prints the state half of a line for the <kind> input <name>, whose reader

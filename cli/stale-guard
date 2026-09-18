@@ -9,7 +9,7 @@ import \
   "$SHELLOPS_DIR/lib/process/api.sh" \
   "$SHELLOPS_DIR/lib/time/api.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Cancels the pipeline this job belongs to once it is no longer worth finishing.
 
 Usage: ops stale-guard [-e,--every SECONDS] [-1,--once] [-h,--help]
@@ -45,7 +45,7 @@ Environment:
                        it off there.
   FORGE_PR_TOKEN       Bot token for the forge, then FORGE_ADMIN_TOKEN.
   SHELLOPS_FORGE       The forge the run is on ("gitlab" or "forgejo").
-EOF
+HELP
 )"
 
 ARG_EVERY="${SHELLOPS_STALE_GUARD_EVERY:-60}"

@@ -5,10 +5,10 @@ import \
   "$SHELLOPS_DIR/lib/testing/frameworks/cargo/cargo.runner.op.sh" \
   "$SHELLOPS_DIR/lib/testing/frameworks/rust_doctest/report.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 Making a doctest run for a suite: the cargo arguments it takes and the
 invocation itself, always the whole workspace.
-DOC
+FRAGMENT
 
 :<<'DOC'
 Prints the cargo arguments a doctest run of the suite takes, one per line: the

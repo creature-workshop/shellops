@@ -1,6 +1,6 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'MODULE'
 What language a file is written in, judged from its name and, failing that,
 its first line. The linter picks the checks that read a file by this answer
 and the import scanner picks the provider that reads it, so both ask here and
@@ -17,7 +17,7 @@ Nothing is the answer for a file written in none of these: the linter lists
 no checks for it and the scanner reads it with no provider. The languages
 this tree is written in are named here, once; a consumer of the answer reads
 the ones it has checks or providers for.
-DOC
+MODULE
 
 __language__LINES="$SHELLOPS_DIR/lib/language/lines.awk"
 

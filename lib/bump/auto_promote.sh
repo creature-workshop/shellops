@@ -1,6 +1,6 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'FRAGMENT'
 Auto-promotion resolution: the last rung manifest.json lets the release
 pipeline mint by itself (ADR 000033), and whether the hop to a given rung is
 the pipeline's rather than a person's.
@@ -8,7 +8,7 @@ the pipeline's rather than a person's.
   auto_promote_until          ->  rc
   rung_is_automatic beta      ->  true
   rung_is_automatic stable    ->  false
-DOC
+FRAGMENT
 
 # The word a repository writes to hand no hop to the pipeline.
 __bump_api__NO_AUTO_PROMOTION="false"

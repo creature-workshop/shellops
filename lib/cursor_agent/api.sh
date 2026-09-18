@@ -5,7 +5,7 @@ import \
   "$SHELLOPS_DIR/lib/self/api.sh" \
   "$SHELLOPS_DIR/lib/xplat/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 The Cursor CLI, `agent`, as a pinned tool.
 
 Cursor publishes the CLI as one tarball per version and platform, and its
@@ -16,7 +16,7 @@ tool, the tools cache carries it between jobs, and a bump is a lock change.
 The tool plugin beside this file, cursor-agent.tool.op.sh, hands the
 version over; the cursor-cli agent adaptor (lib/agents/cursor-cli) is what
 runs it.
-DOC
+MODULE
 
 __cursor_agent__BASE_URL="https://downloads.cursor.com/lab"
 

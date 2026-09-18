@@ -6,7 +6,7 @@ import \
   "$SHELLOPS_DIR/lib/http/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 Bearer tokens for a Google service account.
 
 A service account authenticates with a signed JWT: the account's key file
@@ -16,7 +16,7 @@ Sheets scopes, trades it for an access token at token_uri, and keeps the
 token on disk until a minute before it expires, so a run makes one token
 request however many calls it goes on to make. The Drive and Sheets clients
 take the token through __google_auth__http_opts and never see the key.
-DOC
+FRAGMENT
 
 # The key reaches this client as an option, but GOOGLE_SERVICE_ACCOUNT_KEY is
 # where it comes from: a run that imports the clients needs the variable set.

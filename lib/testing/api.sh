@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-:<<'DOC'
+:<<'MODULE'
 Test Impact Analysis (TIA) facade -- the single entry point for the testing
 module. TIA selects which tests to run for a change by mapping changed files to
 areas, areas to test files, and test files to a framework runner.
@@ -20,7 +20,7 @@ it by id:
 
   import "$SHELLOPS_DIR/lib/testing/frameworks/nextest/nextest.runner.op.sh"
   testing_load_runner nextest
-DOC
+MODULE
 
 import \
   "$SHELLOPS_DIR/lib/testing/resolver.sh" \

@@ -6,11 +6,11 @@ import \
   "$SHELLOPS_DIR/lib/testing/frameworks/cargo/cargo.runner.op.sh" \
   "$SHELLOPS_DIR/lib/testing/frameworks/nextest/report.sh"
 
-:<<'DOC'
+:<<'MODULE'
 Making a nextest run for a suite: the arguments every run takes, and the cargo
 invocation itself. Shared with every runner that drives its tests through
 nextest, so they cannot disagree on how a run is made.
-DOC
+MODULE
 
 :<<'DOC'
 Prints the arguments every nextest run of the suite takes, one per line: the

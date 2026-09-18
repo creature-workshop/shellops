@@ -8,7 +8,7 @@ import \
   "$SHELLOPS_DIR/lib/xplat/api.sh" \
   "$SHELLOPS_DIR/lib/chromedriver/frame.sh"
 
-: <<'DOC'
+: <<'MODULE'
 ChromeDriver API: real Chrome on the GPU, driven over WebDriver with curl.
 
 chromedriver is Chrome's own WebDriver server. It launches the browser and
@@ -28,7 +28,7 @@ the value it answers with; chromedriver_stop ends both.
 Chrome for Testing version or `latest`, which means the build matching the
 installed Chrome: chromedriver refuses a browser of another major, and a
 desktop Chrome updates itself, so following it is the pin that holds.
-DOC
+MODULE
 
 CHROMEDRIVER_DOWNLOAD_BASE_URL="https://storage.googleapis.com/chrome-for-testing-public"
 

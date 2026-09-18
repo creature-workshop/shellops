@@ -1,12 +1,12 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'MODULE'
 Reading Linear issue references out of author-written prose: which issues a
 text names, and which it declares closed.
 
 Its own module because nothing here talks to Linear -- the IDs are text until
 lib/linear/api.sh is asked to do something with them.
-DOC
+MODULE
 
 import \
   "$SHELLOPS_DIR/lib/structs/api.sh" \

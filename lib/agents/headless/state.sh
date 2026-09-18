@@ -2,11 +2,11 @@
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 Where a headless run's state lives, and what the run options say about it:
 the adaptor's own block of the options, the directory tree
 <state>/<agent>/<run>/ underneath, and the ids naming each level of it.
-DOC
+FRAGMENT
 
 :<<'DOC'
 Checks the adaptor's block of the run options $2 against the adaptor's

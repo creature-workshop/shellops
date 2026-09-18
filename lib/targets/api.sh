@@ -2,7 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/kinds/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Targets: the things a promoted commit is put on. A ladder (lib/promotion/
 api.sh) says which targets a tag at a rung points to at each site; a target
 plugin says how a commit reaches one of its kind. A target is a struct whose
@@ -23,7 +23,7 @@ these roles:
                            needs or cannot be reached.
 
 Importing this module loads every target plugin under lib/.
-DOC
+MODULE
 
 __targets__ROLES="summary reach"
 __targets__REQUIRED="reach"

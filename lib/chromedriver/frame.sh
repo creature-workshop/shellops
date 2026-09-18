@@ -1,6 +1,6 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'FRAGMENT'
 The frame driver: chromedriver_frame takes the frames an options struct
 describes, one PNG per state, in Chrome on the GPU. What every page shares
 is here: Chrome on the card with vsync off, the software-renderer refusal,
@@ -13,7 +13,7 @@ a tick to call per unit).
 
 The options are the struct `action browser frame` builds from its flags;
 its usage names every field.
-DOC
+FRAGMENT
 
 __chromedriver_frame__SOFTWARE_RENDERERS='swiftshader|llvmpipe|softpipe|software'
 

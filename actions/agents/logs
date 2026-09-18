@@ -4,7 +4,7 @@ set -euo pipefail
 
 import "$SHELLOPS_DIR/lib/agents/api.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Prints a run on an agent: its status, its final reply once it has one, and
 the reviews it opened, as the provider's record.
 Without a run id, the agent's runs, newest first.
@@ -20,7 +20,7 @@ Flags:
 Environment:
   The selected provider's key variable (cursor: CURSOR_AGENT_API_KEY; cursor-cli:
   CURSOR_API_KEY; claude-cli: ANTHROPIC_API_KEY).
-EOF
+HELP
 )"
 
 ARG_PROVIDER=""

@@ -4,12 +4,12 @@ import \
   "$SHELLOPS_DIR/lib/structs/api.sh" \
   "$SHELLOPS_DIR/lib/process/api.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 Starting a headless run's process and reading it back: the CLI goes into the
 background under the recorder beside this file, detached where the system
 allows it, and what the run directory holds afterwards says whether it is
 still going, finished, failed or was stopped.
-DOC
+FRAGMENT
 
 __headless__RECORDED="$SHELLOPS_DIR/lib/agents/headless/recorded"
 

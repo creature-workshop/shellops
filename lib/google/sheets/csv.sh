@@ -7,7 +7,7 @@ import \
   "$SHELLOPS_DIR/lib/google/sheets/ranges.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Sheets tables as CSV: a whole tab replaced from a file on disk, and a tab
 written out to one.
 
@@ -19,7 +19,7 @@ boolean reads TRUE and a date reads as it was entered, and the file comes
 back as it went up apart from what typing changed; the sheet drops a
 row's trailing empty cells, and the writer pads them back. A tab's grid
 must hold the table, or Google refuses the write naming the limit.
-DOC
+MODULE
 
 : <<'DOC'
 Prints the size of the table rows $1 make, as a caller reads it.

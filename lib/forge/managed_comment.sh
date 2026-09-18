@@ -1,6 +1,6 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'MODULE'
 A comment on a code review that an action owns: posted once, rewritten in place
 after that, and found again by a marker rather than by remembering an id.
 
@@ -11,7 +11,7 @@ the whole set, and the marker discipline is what makes that work.
 The marker is the identity, so the lifecycle is closed: whoever can write the
 comment can also find it and take it away again, and an action that stops
 having something to say is not stuck leaving its last word up forever.
-DOC
+MODULE
 
 import "$SHELLOPS_DIR/lib/forge/api.sh"
 

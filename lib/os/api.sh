@@ -1,8 +1,8 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'MODULE'
 Operating-system path helpers: what exists on disk, and where.
-DOC
+MODULE
 
 :<<'DOC'
 Prints the nearest existing directory at or above <path>, so a path that is not

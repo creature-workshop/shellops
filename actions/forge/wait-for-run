@@ -4,7 +4,7 @@ set -euo pipefail
 
 import "$SHELLOPS_DIR/lib/forge/api.sh"
 
-USAGE="$(cat <<EOF2
+USAGE="$(cat <<HELP
 Waits until a forge carries a commit and has finished running it, then prints
 the outcome as JSON: {"state": "success" | "failure" | "none", "url": ...},
 where "none" means the forge ran nothing on it. The state is data for the
@@ -33,7 +33,7 @@ Flags:
                       one asks unauthenticated, which a public repository
                       allows.
   -h, --help          Show this help text.
-EOF2
+HELP
 )"
 
 ARG_SHA=""

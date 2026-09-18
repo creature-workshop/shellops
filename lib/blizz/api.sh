@@ -1,6 +1,6 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'MODULE'
 API for reading Blizz agent configuration from manifest.json.
 
 Repos opt in to Blizz features by setting fields under the "blizz" key
@@ -13,7 +13,7 @@ in their manifest:
       "development": true
     }
   }
-DOC
+MODULE
 
 
 : <<'DOC'

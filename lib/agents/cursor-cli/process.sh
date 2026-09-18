@@ -4,14 +4,14 @@ import \
   "$SHELLOPS_DIR/lib/agents/headless/api.sh" \
   "$SHELLOPS_DIR/lib/process/api.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 What only the Cursor CLI needs: the context the headless base runs it under,
 the chat an agent is, the headless command line a run takes, and the models
 the account has.
 
 The Cursor CLI is told which directory to work in rather than being started
 in it, so a run's own working directory is the one the caller already had.
-DOC
+FRAGMENT
 
 __cursor_cli__CONTEXT="$(headless__context cursor-cli CURSOR_API_KEY)"
 __cursor_cli__HERE="."

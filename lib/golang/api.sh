@@ -6,7 +6,7 @@ import \
   "$SHELLOPS_DIR/lib/shell_rc/api.sh" \
   "$SHELLOPS_DIR/lib/xplat/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 The Go toolchain, and the tools built with it.
 
 A pinned Go installs from go.dev's release archive into a prefix the whole
@@ -15,7 +15,7 @@ The tools `go install` builds land in the Go tool home, GOPATH when the
 caller exports one and the go entry of the tools home otherwise, which the
 runner's tools cache carries between runs. Both bin directories are recorded
 for every later shell that sources .envrc.
-DOC
+MODULE
 
 GOLANG_BASE_URL="https://go.dev/dl"
 

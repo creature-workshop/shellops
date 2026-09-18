@@ -1,6 +1,6 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'FRAGMENT'
 Enums: a closed set of words declared once as constants. @enum binds one
 constant per member, PREFIX_MEMBER, to the member's word, so the function
 that answers one and the case that dispatches on it read the same name, a
@@ -20,7 +20,7 @@ Sourced by api.sh after type.sh, which owns the kind, and the constructor
   case "$(tip_state "$version")" in
     "$__release__TIP_TAGGED") ... ;;
   esac
-DOC
+FRAGMENT
 
 __structs__enum__UPPER=ABCDEFGHIJKLMNOPQRSTUVWXYZ
 __structs__enum__LOWER=abcdefghijklmnopqrstuvwxyz

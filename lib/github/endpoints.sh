@@ -1,8 +1,8 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'FRAGMENT'
 The GitHub endpoints: the API bases, the route templates, and the builders that fill a template from an options struct.
-DOC
+FRAGMENT
 
 __github_api__BASE="https://api.github.com"
 __github_api__UPLOAD_BASE="https://uploads.github.com"

@@ -1,6 +1,6 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'MODULE'
 HTTP request primitives with retry and status-code classification.
 
 Behavior:
@@ -10,7 +10,7 @@ Behavior:
   curl error → warn and retry
 
 All functions echo the response body on success and return 1 on failure.
-DOC
+MODULE
 
 # Structs and the log verbs arrive from .envrc, which sources them before any
 # library; this file names no import so a test may source it on its own.

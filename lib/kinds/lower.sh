@@ -1,6 +1,6 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'MODULE'
 Lowering a structural contract to the plain functions a load reads (api.sh
 says how a plugin loads). A plugin file declares @<kind>.<name>() whose inner
 @<role>() functions are its roles. Lowering drops the outer, writes each role
@@ -15,7 +15,7 @@ under .ops/__unp@cked__/ (ADR 000033, ADR 000034).
     ->  int_is() { ... }
         int_from() { ... }
         int_default() { ... }
-DOC
+MODULE
 
 : <<'DOC'
 Prints the plain-function form of the plugin <name> of kind <kind> declared

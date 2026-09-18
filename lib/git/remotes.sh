@@ -2,12 +2,12 @@
 
 import "$SHELLOPS_DIR/lib/git/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Remotes beyond origin: naming one for a repository elsewhere, letting the
 clone push to that host as a bot, pushing a tag to a remote, and publishing a
 branch that carries one empty commit. A tag the remote already holds at the
 same commit is a quiet success; at another commit it is a refusal.
-DOC
+MODULE
 
 : <<'DOC'
 Points the remote <name> at <url>, adding the remote when the clone has none

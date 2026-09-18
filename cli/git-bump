@@ -2,7 +2,7 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Intelligently bump the git version based on the latest version tag.
 
 Usage: "ops git-bump [flags...]"
@@ -39,7 +39,7 @@ Notes:
     - 1.0.0-dev.1 --> 1.0.0-dev.2
     - 1.0.0-alpha.1 --> 1.0.0-dev.N  (reverts to dev track)
     - 1.0.0-rc.1 --> 1.0.0-dev.N     (reverts to dev track)
-EOF
+HELP
 )"
 
 import \

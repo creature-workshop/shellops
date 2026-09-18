@@ -12,7 +12,7 @@ import \
   "$SHELLOPS_DIR/lib/releases/record.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Preparing a release on the default branch, and publishing it: the version
 planned from the labels of the reviews merged since the last tag, the
 manifest and every ecosystem's version files synced, one commit naming those
@@ -31,7 +31,7 @@ the merge requests the release covers, and is the commit the tag lands on. The
 commit pushes first and the tag only once the commit has landed, so a rejected
 push never leaves an orphan tag behind; on rejection it re-plans against the
 moved tip and pushes again, bounded by RELEASE_PUSH_ATTEMPTS.
-DOC
+MODULE
 
 RELEASE_PUSH_ATTEMPTS="${RELEASE_PUSH_ATTEMPTS:-5}"
 

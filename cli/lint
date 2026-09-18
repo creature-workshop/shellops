@@ -6,7 +6,7 @@ import \
   "$SHELLOPS_DIR/lib/args/api.sh" \
   "$SHELLOPS_DIR/lib/lint/run.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Runs the house-style lint checks over a repository's shell, awk and jq files.
 
 Every check runs over the files it reads. A file is shell by its .sh or .bats
@@ -37,7 +37,7 @@ Flags:
   --added-only    Pre-commit mode: report only lines the staged diff added,
                   and run the checks lint.json holds to new lines too.
   -h, --help      Show this help text
-EOF
+HELP
 )"
 
 __cli__NL="

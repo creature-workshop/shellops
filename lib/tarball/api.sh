@@ -1,11 +1,11 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'MODULE'
 Language-agnostic release artifact packaging.
 
 Produces canonically-named tarballs from files or directories.
 Callers handle any pre-packaging steps (stripping, signing, etc.).
-DOC
+MODULE
 
 TARBALL_DEFAULT_FORMAT="tar.gz"
 TARBALL_ARTIFACTS_SCHEMA="${SHELLOPS_DIR}/lib/tarball/artifacts.schema.json"

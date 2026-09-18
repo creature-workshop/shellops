@@ -5,7 +5,7 @@ import \
   "$SHELLOPS_DIR/lib/google/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 Drive revisions: the history a file keeps once it is updated in place,
 listed, read, kept, and a past version exported.
 
@@ -19,7 +19,7 @@ read through the revision's export links, one per format the file takes.
 There is no delete, on purpose: a deleted revision is gone for good, with
 no trash to recover it from, so the verb stays absent rather than under a
 name that lies.
-DOC
+FRAGMENT
 
 __drive_revisions__DIR="$SHELLOPS_DIR/lib/google/drive"
 

@@ -2,12 +2,12 @@
 
 import "$SHELLOPS_DIR/lib/testing/scorecard/api.sh"
 
-:<<'DOC'
+:<<'MODULE'
 The scorecard's verdict, and the exit status a CI job carries it as.
 
   testing_scorecard_verdict      clean, blocked or advisory, for a report
   testing_scorecard_exit_status  the status a job exits with for a verdict
-DOC
+MODULE
 
 __scorecard_gate__CLEAN="clean"
 __scorecard_gate__BLOCKED="blocked"

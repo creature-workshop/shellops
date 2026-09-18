@@ -7,7 +7,7 @@ import \
   "$SHELLOPS_DIR/lib/google/sheets/dimensions.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 Sheets filters: the view a person gets when they open a tab.
 
 A basic filter is the one filter a tab shows everyone, set over a range
@@ -17,7 +17,7 @@ listed, added, updated and deleted. A criterion names a column by letter
 and one test of its cells: equals, contains, greater_than, less_than,
 not_empty, empty, or hide, the values kept out of view; criteria are one
 criterion or an array of them.
-DOC
+FRAGMENT
 
 __sheets_filters__DIR="$SHELLOPS_DIR/lib/google/sheets"
 

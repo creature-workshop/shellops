@@ -4,7 +4,7 @@ import \
   "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/testing/imports/api.sh"
 
-:<<'DOC'
+:<<'MODULE'
 Pure, framework-agnostic core of Test Impact Analysis (TIA).
 
 This layer knows about files, paths, and areas -- never a test framework. It
@@ -18,7 +18,7 @@ A "suite" is the framework-shaped bucket a test belongs to (e.g. "bats", "go").
 Its "runner" field is opaque here -- only the adapter layer interprets it.
 Discovery draws on the git index for $PROJ, so a test is a file the repo tracks;
 the matching itself lives in co-located .jq filters run through @jq.
-DOC
+MODULE
 
 # This module's directory, resolved under $SHELLOPS_DIR rather than a captured
 # BASH_SOURCE dir (POSIX sh has none), so a relocated tree resolves the same way.

@@ -1,12 +1,12 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'FRAGMENT'
 Assigning a GitLab merge request to the people named by their usernames.
 
 GitLab's mutations address a user by a global id, which a caller holding a
 username would have to look up first. The /assign quick action takes the
 mention instead, so this spells the assignment the way a person types it.
-DOC
+FRAGMENT
 
 :<<'DOC'
 Assigns merge request .review_number of the project the options name to every

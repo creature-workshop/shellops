@@ -2,7 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/forge/api.sh"
 
-:<<'DOC'
+:<<'MODULE'
 Whether the run a job belongs to is still worth finishing.
 
 Under semi-linear merge a run is spent the moment nothing will merge its
@@ -17,7 +17,7 @@ its own run.
 The judgement fails open: a forge it cannot reach is no verdict at all, and
 the caller carries on, since a slot spent on a healthy run costs less than a
 healthy run killed on a hiccup.
-DOC
+MODULE
 
 # The reasons a run is stale, in the order they are judged. Public because
 # the guard spells each one for the log, and a caller may dispatch on them.

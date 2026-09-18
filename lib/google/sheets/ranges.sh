@@ -7,7 +7,7 @@ import \
   "$SHELLOPS_DIR/lib/http/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 Sheets ranges: the cells an A1 range names, read, written, appended to
 and cleared, one range or several in a call.
 
@@ -31,7 +31,7 @@ colon (A2:), a union (A1:B2,C3), and a tab it cannot find. A range names
 its tab in quotes, and sheets_a1 builds one so a caller never hand-quotes
 a title with a space in it; sheets_grid_range reads one back into the
 tab's id and the indexes a structural request takes.
-DOC
+FRAGMENT
 
 __sheets_ranges__DIR="$SHELLOPS_DIR/lib/google/sheets"
 

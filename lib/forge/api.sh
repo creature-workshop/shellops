@@ -1,6 +1,6 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'MODULE'
 Forge facade -- the top of the forge "sandwich":
 
   lib/forge/api.sh        facade  -- forge_* dispatchers + selector (here)
@@ -42,7 +42,7 @@ Usage:
 
   options="$(@set "$(forge_new_release_options)" '.tag_name' "v1.2.3" ...)"
   forge_create_release "$options"
-DOC
+MODULE
 
 import \
   "$SHELLOPS_DIR/lib/fingerprint/api.sh" \

@@ -2,9 +2,9 @@
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 Reading a directory of records and aggregating them into the rollout numbers.
-DOC
+FRAGMENT
 
 __testing_metrics__ROLLUP="$SHELLOPS_DIR/lib/testing/metrics/rollup.jq"
 

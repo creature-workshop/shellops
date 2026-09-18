@@ -4,7 +4,7 @@ import \
   "$SHELLOPS_DIR/lib/args/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Reading the files a shell file loads, as the shell reads them: the reader the
 shell-family providers answer @edges through.
 
@@ -16,7 +16,7 @@ prefilter.awk spares the lexer every line that can neither open a heredoc nor
 load a file; and targets.awk prints the arguments of every command whose word
 loads a file. edges.jq then resolves each target to the project-relative
 file it names.
-DOC
+MODULE
 
 __imports_scan__DIR="$SHELLOPS_DIR/lib/testing/imports/shell"
 __imports_scan__EDGES="$__imports_scan__DIR/edges.jq"

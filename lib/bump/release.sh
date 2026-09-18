@@ -1,12 +1,12 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'FRAGMENT'
 Cutting a stable release: the clean version a promotion or the stable channel
 lands on, and the confidence gate a release from a prerelease clears first.
 
 One module because the gate exists for this version and no other -- a plan that
 stays on a prerelease channel never consults it.
-DOC
+FRAGMENT
 
 : <<'DOC'
 Takes a clean version struct and the bump level; echoes the clean version

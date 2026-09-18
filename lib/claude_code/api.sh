@@ -5,7 +5,7 @@ import \
   "$SHELLOPS_DIR/lib/self/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 The Claude Code CLI, `claude`, as a pinned tool.
 
 Anthropic publishes the CLI as an npm package whose install step places the
@@ -19,7 +19,7 @@ straight to it and nothing runs through node.
 
 The tool plugin beside this file, claude-code.tool.op.sh, hands the version
 over. A lock entry naming this tool needs `node`, which is what brings npm.
-DOC
+MODULE
 
 __claude_code__PACKAGE="@anthropic-ai/claude-code"
 

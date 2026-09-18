@@ -2,9 +2,9 @@
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
-:<<'DOC'
+:<<'MODULE'
 API for date/time values.
-DOC
+MODULE
 
 :<<'DOC'
 Returns the current UTC date/time as a struct of display-ready fields:

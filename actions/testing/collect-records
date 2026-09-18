@@ -7,7 +7,7 @@ import \
   "$SHELLOPS_DIR/lib/testing/metrics/api.sh" \
   "$SHELLOPS_DIR/lib/time/api.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Fills the metrics directory with the run records the reviews merged into a
 branch over a window left in their pipelines' archives, so a scorecard read
 after this reports the rollout across those reviews rather than this run
@@ -35,7 +35,7 @@ Flags:
 Environment:
   FORGE_ADMIN_TOKEN   Lists the merged reviews and reads their archives. Unset,
                       the action skips.
-EOF
+HELP
 )"
 
 __collect_records__WINDOW_DAYS=30

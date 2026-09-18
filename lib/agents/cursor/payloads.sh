@@ -1,11 +1,11 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'FRAGMENT'
 What the cursor adaptor sends and what it hands back: the check of the
 options' cursor block against options.schema.json beside this file, the
 create-agent body a run describes, the env block a run asks for, and the
 review URLs a run record carries.
-DOC
+FRAGMENT
 
 __cursor_payloads__OPTIONS_SCHEMA="$SHELLOPS_DIR/lib/agents/cursor/options.schema.json"
 

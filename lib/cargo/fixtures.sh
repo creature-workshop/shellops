@@ -3,7 +3,7 @@
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 import "$SHELLOPS_DIR/lib/cargo/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 The on-disk cargo shapes a test needs standing up before it can assert
 anything.
 
@@ -15,7 +15,7 @@ hand production code a set of fixtures.
 
 Nothing here knows what runs it: paths are given, not read out of a harness
 variable, and results come back as structs.
-DOC
+FRAGMENT
 
 : <<'DOC'
 Builds a bare origin and a working clone holding a seeded crate under <dir>, and

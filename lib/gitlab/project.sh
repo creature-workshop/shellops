@@ -1,8 +1,8 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'FRAGMENT'
 Which GitLab project a call addresses: the subgroup-aware project path and the encoded id REST wants, resolved from the options, CI, the origin remote or the manifest.
-DOC
+FRAGMENT
 
 :<<'DOC'
 Resolves the full project path (e.g. "group/subgroup/repo") for the

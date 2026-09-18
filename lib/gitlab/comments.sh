@@ -1,8 +1,8 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'FRAGMENT'
 Comments on a GitLab merge request outside the forge contract.
-DOC
+FRAGMENT
 
 :<<'DOC'
 Creates a note on a GitLab merge request. Same workflow as the issue

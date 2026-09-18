@@ -1,10 +1,10 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'MODULE'
 API for generating release notes from git history and code-review metadata.
 Reads .forgejo/releases.json to determine grouping and formatting.
 Falls back to shellops's default config if the consumer doesn't provide one.
-DOC
+MODULE
 
 __releases_api__CONFIG_FILE="$PROJ/.forgejo/releases.json"
 __releases_api__DEFAULT_CONFIG="$SHELLOPS_DIR/schema/releases.default.json"

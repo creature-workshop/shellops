@@ -1,10 +1,10 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'FRAGMENT'
 Fixtures for the pandoc domain: a markdown document with front matter, and a
 pandoc LaTeX template carrying the definitions a rendered body relies on, each
 a real file under fixtures/.
-DOC
+FRAGMENT
 
 : <<'DOC'
 Copies the fixture markdown document into directory $1, creating it, and

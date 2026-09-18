@@ -2,7 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/kinds/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 The tool kind: a tool ops install provisions through a plugin of its own,
 where an installer script pair would otherwise stand.
 
@@ -25,7 +25,7 @@ every one under lib/. The script channel (lib/toolchain/
 script.channel.op.sh) provisions a tool through its plugin when one is
 registered under the tool's name, and through the installer script pair
 under plugins/tools otherwise.
-DOC
+MODULE
 
 __toolchain__tool__ROLES="summary install uninstall installed"
 __toolchain__tool__REQUIRED="install uninstall"

@@ -1,9 +1,9 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'FRAGMENT'
 Tags on a GitHub repository: whether one exists, the wait for a mirrored one to
 arrive, and the v* and release tags it carries.
-DOC
+FRAGMENT
 
 :<<'DOC'
 Checks whether a tag ref exists on a GitHub repository.

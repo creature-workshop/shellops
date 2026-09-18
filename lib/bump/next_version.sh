@@ -1,6 +1,6 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'FRAGMENT'
 The version a merge's labels plan, worked out from the current version alone:
 no manifest, no tags, no network. A prerelease plans its next prerelease and a
 clean version opens a dev series or cuts a release; the labels pick the level
@@ -8,7 +8,7 @@ either way.
 
 This is the planner CI runs on a code review, so the version lands in the diff
 the review is judged on.
-DOC
+FRAGMENT
 
 : <<'DOC'
 Computes the next version from the current version, the PR labels, and the

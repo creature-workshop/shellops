@@ -1,6 +1,6 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'FRAGMENT'
 Dev channel resolution: the channel manifest.json declares a merge carrying no
 channel label defaults to, whether a merge from a clean version opens a dev
 series there, and the version that series starts at.
@@ -8,7 +8,7 @@ series there, and the version that series starts at.
   default_channel                                    ->  dev
   __bump_api__opens_dev_series '["type/fix"]' stable  ->  false
   __bump_api__plan_dev <0.63.3> patch                 ->  <0.63.4-dev.1>
-DOC
+FRAGMENT
 
 : <<'DOC'
 Prints the channel a merge carrying no channel label plans on a clean

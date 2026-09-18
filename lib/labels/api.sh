@@ -1,6 +1,6 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'MODULE'
 API for label taxonomy: merging org-wide base labels with per-repo extensions.
 
 Produces a combined label set from two sources:
@@ -27,7 +27,7 @@ Accessed via manifest_get("labels"), which delegates to merged_labels().
 Sync support:
   flatten_labels()  -- converts the merged tree into a flat [{name, color, description}] array
   diff_labels()     -- compares desired (flat) vs actual (Forgejo) and produces create/update/archive lists
-DOC
+MODULE
 
 import "$SHELLOPS_DIR/lib/areas/api.sh"
 

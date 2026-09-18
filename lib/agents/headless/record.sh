@@ -4,11 +4,11 @@ import \
   "$SHELLOPS_DIR/lib/agents/headless/state.sh" \
   "$SHELLOPS_DIR/lib/agents/headless/process.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 What a caller is told about a headless run: the record of one run in the
 contract's shape, the summary of an agent that a listing shows, and the files
 a run leaves behind.
-DOC
+FRAGMENT
 
 __headless__REVIEW_URL="https?://[^[:space:]<>\"')]*/(-/merge_requests|pull)/[0-9]+"
 

@@ -2,7 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
-:<<'DOC'
+:<<'MODULE'
 Would-be escapes: the failing tests a selection would have skipped, whether it
 narrowed the run to some tests or found nothing to run at all.
 
@@ -13,7 +13,7 @@ run was allowed to select and how its runner spells a JUnit classname (its
 escape_key), the suite's junit reports say what actually failed, and both come
 from the same review's run. A run that ran everything left nothing out and
 has no escapes to find.
-DOC
+MODULE
 
 __testing_escapes__DIR="$SHELLOPS_DIR/lib/testing"
 

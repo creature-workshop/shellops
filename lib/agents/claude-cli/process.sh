@@ -2,14 +2,14 @@
 
 import "$SHELLOPS_DIR/lib/agents/claude-cli/options.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 What only the Claude Code CLI needs in order to be started: the session id an
 agent is, what one run is told, and the headless command line it takes.
 
 The CLI is started in the workspace rather than told where it is, so the run
 sees the checkout as its working directory the way a person at a terminal
 there would.
-DOC
+FRAGMENT
 
 __claude_cli__ARGV="$SHELLOPS_DIR/lib/agents/claude-cli/argv.jq"
 __claude_cli__KERNEL_UUID="/proc/sys/kernel/random/uuid"

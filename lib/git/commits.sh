@@ -2,11 +2,11 @@
 
 import "$SHELLOPS_DIR/lib/git/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 Reading commits as git relates them: which ones a branch holds beyond
 another, whether one descends from another, the identity of the change one
 carries, and the source a `cherry-pick -x` recorded in its message.
-DOC
+FRAGMENT
 
 : <<'DOC'
 Prints the commits reachable from <branch> and not from <target>, oldest

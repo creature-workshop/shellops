@@ -7,13 +7,13 @@ import \
   "$SHELLOPS_DIR/lib/toml/api.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Cargo workspace and manifest management.
 
 Provides introspection (metadata, crate lookup, version reading),
 version management (set/sync versions), dependency helpers, and
 workspace-aware publishing with topological ordering.
-DOC
+MODULE
 
 # The file cargo steers a crate by; paths into a crate default to it.
 CARGO_MANIFEST_FILE='Cargo.toml'

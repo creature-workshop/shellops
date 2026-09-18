@@ -8,7 +8,7 @@ import \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
   "$SHELLOPS_DIR/lib/forge/managed_comment.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Plans the next version for the current code review and says so on the review.
 
 The code-review counterpart to 'action release prepare': plans the next version
@@ -31,7 +31,7 @@ Environment:
   FORGE_ADMIN_TOKEN   Forge token for the label lookup, and for the comment
                       when FORGE_PR_TOKEN is not set.
   FORGE_PR_TOKEN      The review bot's token, preferred for the comment.
-EOF
+HELP
 )"
 
 __suggest_version__MARKER="<!-- shellops:planned-version -->"

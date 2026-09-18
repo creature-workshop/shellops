@@ -7,7 +7,7 @@ import \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
   "$SHELLOPS_DIR/lib/linear/api.sh"
 
-USAGE="$(cat <<EOF2
+USAGE="$(cat <<HELP
 Waits for one forge to finish running a commit and records what it answered
 as a commit status on the active forge's copy of that commit, so the result
 of a run across the street is read where the commit itself is read. A run
@@ -60,7 +60,7 @@ Flags:
 Environment:
   FORGE_ADMIN_TOKEN  Required. Writes the status on the active forge.
   LINEAR_API_KEY     Required with --ticket-team. Files the red-run ticket.
-EOF2
+HELP
 )"
 
 ARG_FORGE=""

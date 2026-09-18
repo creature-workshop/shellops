@@ -6,7 +6,7 @@ import \
   "$SHELLOPS_DIR/lib/google/drive/comments.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Drive replies: the answers under a comment thread, listed, read, posted
 and edited.
 
@@ -22,7 +22,7 @@ a deleted comment does, so a reply that should not stand is edited.
 Every call names its fields, since Google refuses a reply request
 without them; a read also asks for deleted replies when the options say
 includeDeleted.
-DOC
+MODULE
 
 __drive_replies__DIR="$SHELLOPS_DIR/lib/google/drive"
 

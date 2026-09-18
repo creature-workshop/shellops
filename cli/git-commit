@@ -2,7 +2,7 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Handler for CI/CD git operations. Not generally for manual use.
 
 Usage: ops git-commit [flags...] [-- <path>...]
@@ -19,7 +19,7 @@ caches) and puts it in the commit.
 
 With neither --all nor paths, whatever is already staged is committed. Exits 0
 without committing when there is nothing to commit.
-EOF
+HELP
 )"
 
 FLAG_ALL="$(@false)"

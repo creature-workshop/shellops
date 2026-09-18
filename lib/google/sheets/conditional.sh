@@ -7,7 +7,7 @@ import \
   "$SHELLOPS_DIR/lib/google/sheets/formatting.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 Sheets conditional formats: a rule that colours cells by their value.
 
 A rule names one test, the same tests a filter criterion takes plus a
@@ -18,7 +18,7 @@ list and addresses each by its index, which shifts when one before it
 goes; so an add lands at the end unless the options say where, a delete
 prints the rules left as they now stand, and a caller never trusts an
 index it read before a change.
-DOC
+FRAGMENT
 
 __sheets_conditional__DIR="$SHELLOPS_DIR/lib/google/sheets"
 

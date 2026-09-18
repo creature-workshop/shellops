@@ -5,13 +5,13 @@ import "$SHELLOPS_DIR/lib/rust/api.sh"
 import "$SHELLOPS_DIR/lib/http/api.sh"
 import "$SHELLOPS_DIR/lib/self/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Cross-compilation API built on Zig and cargo-zigbuild.
 
 Provides Zig toolchain installation, cargo-zigbuild invocation for
 individual or batched target triples, and cross-arch binary stripping
 via zig objcopy.
-DOC
+MODULE
 
 ZIGBUILD_DEFAULT_ZIG_VERSION="0.16.0"
 ZIGBUILD_ZIG_BASE_URL="https://ziglang.org/download"

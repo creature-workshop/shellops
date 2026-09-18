@@ -1,10 +1,10 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'FRAGMENT'
 Fixtures for the claude-code domain: an npm that installs the package the way
 the real one does, the platform binary at bin/claude.exe under the prefix's
 node_modules. Both the npm and the binary are real scripts under fixtures/.
-DOC
+FRAGMENT
 
 : <<'DOC'
 Prints the version the fixture binary answers `--version` with.

@@ -4,7 +4,7 @@ import \
   "$SHELLOPS_DIR/lib/self/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 npm packages as ops.lock tools, for the npm channel.
 
 Each tool is installed into a home of its own with Node's bundled npm,
@@ -18,7 +18,7 @@ which is how a library with nothing on PATH is a tool like any other.
 The homes share one root -- NODE_PACKAGES_HOME when set, otherwise the
 node-packages tool home lib/self derives -- so a CI job caches every npm tool
 in one place. lib/node/api.sh loads this file and lends it node_assert_npm.
-DOC
+FRAGMENT
 
 : <<'DOC'
 Prints the home an npm-channel tool is installed under.

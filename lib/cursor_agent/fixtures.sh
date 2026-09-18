@@ -1,10 +1,10 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'FRAGMENT'
 Fixtures for the cursor-agent domain: a package shaped the way Cursor ships
 the CLI, one enclosing directory holding the `cursor-agent` executable and
 its bundle, as a tarball. The executable is a real script under fixtures/.
-DOC
+FRAGMENT
 
 : <<'DOC'
 Prints the version the fixture executable answers `--version` with.

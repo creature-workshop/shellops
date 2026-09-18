@@ -1,11 +1,11 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'MODULE'
 API for linting and formatting checks.
 
 Note: structs API enforcement (rejecting raw jq/opx) lives with the module it
 polices, in lib/structs/lint/api.sh.
-DOC
+MODULE
 
 import \
   "$SHELLOPS_DIR/lib/git/api.sh" \

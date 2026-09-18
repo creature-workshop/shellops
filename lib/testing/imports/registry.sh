@@ -2,7 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 The import providers, one per language, and how a provider gets in.
 
 A provider knows how the files of one language load one another. It is a
@@ -31,7 +31,7 @@ language without answering @edges. A dialect composes over a vocabulary by
 calling its roles -- shellops's @loaders adds import to shell's -- so the
 dialect is the one provider for their language and the vocabulary claims
 nothing.
-DOC
+FRAGMENT
 
 __imports_registry__BY_LANGUAGE="${__imports_registry__BY_LANGUAGE:-$(@obj)}"
 

@@ -2,7 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 CSV files as tables: a file read into rows, and rows written out as a file.
 
 A table is an array of rows, each row an array of cells, and a CSV is
@@ -11,7 +11,7 @@ quote or a line break, a quote inside doubled. Reading keeps every cell
 as the text it was, since a CSV carries no types; writing quotes only
 where the rule demands it and pads every row to the widest, so a ragged
 table comes out rectangular.
-DOC
+MODULE
 
 __csv__DIR="$SHELLOPS_DIR/lib/csv"
 

@@ -1,7 +1,7 @@
 #!/bin/sh
 # shellcheck disable=SC2119  # bare @arr is the structs empty constructor
 
-:<<'DOC'
+:<<'MODULE'
 Hats: which lane owns a piece of work. A hat is a creature-workshop concept, not
 a Linear or forge one, and this module is the one place its two spellings
 meet: on a Linear issue it is a label under the `hat` group, on a code review
@@ -14,7 +14,7 @@ hat form.
 Nothing here talks to either service. It reads issues already fetched and
 prints label names, so an action decides when to look and what to do with the
 answer.
-DOC
+MODULE
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 

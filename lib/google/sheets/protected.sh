@@ -6,7 +6,7 @@ import \
   "$SHELLOPS_DIR/lib/google/sheets/ranges.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 Sheets protected ranges: a range with a lock, listed, set and lifted.
 The header row of a tracker is the first use.
 
@@ -15,7 +15,7 @@ editing sees a prompt and may go on, or restricts editing to the account
 that set it, which is Google's default when no editors are named. A
 lifted protection comes back through the spreadsheet's version history,
 which is what lets an agent lift one.
-DOC
+FRAGMENT
 
 __sheets_protected__DIR="$SHELLOPS_DIR/lib/google/sheets"
 

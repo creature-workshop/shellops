@@ -3,7 +3,7 @@ set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/deployment/api.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Deploys the project to production on the selected deployment target.
 
 Usage: action deployment production [-h,--help] [project-dir]
@@ -16,7 +16,7 @@ Flags:
 
 Environment:
   SHELLOPS_DEPLOY_TARGET   The deployment target (default: vercel).
-EOF
+HELP
 )"
 
 main() {

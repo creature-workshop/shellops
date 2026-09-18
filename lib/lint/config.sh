@@ -1,6 +1,6 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'FRAGMENT'
 The repository's lint settings: $PROJ/lint.json.
 
 The file is read once per run, checked against lint.schema.json, and handed to
@@ -8,7 +8,7 @@ every check inside its options as `.config`. It is optional, and so is every
 key in it: each reader here has a default, so a repository with no file gets
 the house settings. To add a setting, add it to the schema and add a reader
 here; the schema is what tells a repository its file is wrong.
-DOC
+FRAGMENT
 
 __lint_config__SCHEMA="$SHELLOPS_DIR/lib/lint/lint.schema.json"
 

@@ -5,7 +5,7 @@ import \
   "$SHELLOPS_DIR/lib/google/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Drive comments: the threads on a file, listed, read, opened, edited,
 resolved and reopened.
 
@@ -29,7 +29,7 @@ Every call names its fields, since Google refuses a comment request
 without them; a read also asks for deleted comments when the options say
 includeDeleted. What the account writes goes out behind the attribution
 the options name, since the account is no person.
-DOC
+MODULE
 
 __drive_comments__DIR="$SHELLOPS_DIR/lib/google/drive"
 

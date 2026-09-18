@@ -11,7 +11,7 @@ import "$SHELLOPS_DIR/lib/node/packages.sh"
 # answers one and node_install_deps dispatches on it.
 @enum __node__PACKAGE_MANAGER PNPM YARN NPM
 
-: <<'DOC'
+: <<'MODULE'
 Node.js project automation API.
 
 Provides Node toolchain installation plus the package-manager-aware
@@ -24,7 +24,7 @@ package-manager activation, and project operations are the stages one CI
 job runs in order, and each exists for the next. npm packages installed as
 ops.lock tools are another concern and live in lib/node/packages.sh, loaded
 here so one import brings the whole module.
-DOC
+MODULE
 
 NODE_FNM_BASE_URL="https://github.com/Schniz/fnm/releases/download"
 

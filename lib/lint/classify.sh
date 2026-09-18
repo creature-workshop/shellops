@@ -6,7 +6,7 @@ import \
   "$SHELLOPS_DIR/lib/lint/registry.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 What one file is, for the linter: its language (shell, awk or jq), its scope
 (code or tests), and whether it is a file the linter reads at all. Every check
 sees a file the same way because every check asks this module; the language
@@ -16,7 +16,7 @@ may read.
 The answer for a file is one listing line: language, scope and path, separated
 by tabs. Paths with a newline or a tab in them cannot ride in that line, so
 ops lint refuses them.
-DOC
+FRAGMENT
 
 __lint_classify__NL="
 "

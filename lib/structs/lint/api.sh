@@ -1,6 +1,6 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'MODULE'
 Enforcement for the structs API boundary: the backend's representation must not
 leak into consumer code. The checks police that one boundary, so they share the
 scanners, the exemptions, and the allow-marker escape hatch:
@@ -26,7 +26,7 @@ scanners, the exemptions, and the allow-marker escape hatch:
 Lives under the structs module because it guards that module's boundary --
 lib/structs/** and `*.jq` script files are the only place the backend is allowed
 to surface directly; @jq is the runtime escape hatch.
-DOC
+MODULE
 
 import \
   "$SHELLOPS_DIR/lib/git/api.sh" \

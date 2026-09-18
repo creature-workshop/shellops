@@ -9,7 +9,7 @@ import \
   "$SHELLOPS_DIR/lib/fingerprint/api.sh" \
   "$SHELLOPS_DIR/lib/http/api.sh"
 
-:<<'DOC'
+:<<'MODULE'
 Label-driven impacted-test dispatch for Test Impact Analysis (TIA).
 
 Reads area/* labels from a code review, resolves the per-suite test files for
@@ -40,7 +40,7 @@ Usage:
   testing_run_impacted "$area_names"           # resolve + dispatch for explicit areas
   testing_plan "$area_names"                   # resolve only: print the plan, run nothing
   names="$(testing_area_names_from_review)"    # read area/* labels off the review
-DOC
+MODULE
 
 # The read token, as the chain testing_review_labels falls back through.
 fingerprint_secret FORGE_TOKEN GITLAB_TOKEN FORGE_PR_TOKEN CI_JOB_TOKEN

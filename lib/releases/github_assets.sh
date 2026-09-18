@@ -2,12 +2,12 @@
 
 import "$SHELLOPS_DIR/lib/github/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 Uploading a build's files onto a GitHub release: only the ones the release
 does not already carry, so a second run uploads nothing and a run that failed
 part way through finishes on the next, and a count of both kinds for the
 publish to report.
-DOC
+FRAGMENT
 
 # How many files the last release_github_upload_missing uploaded, and how
 # many it found on the release already.

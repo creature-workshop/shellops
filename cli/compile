@@ -7,7 +7,7 @@ import \
   "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/compile/api.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Keeps .ops/@, the compiled bundle, current: every type plugin git tracks
 under \$PROJ/lib, lowered to its plain functions and packed, compressed,
 into the one file the tree import resolves through is unpacked from (ADR
@@ -42,7 +42,7 @@ Flags:
               same for every compile in a shell; the pre-commit hook clears
               it, so a commit always carries the bundle.
   -h, --help  Show this help text
-EOF
+HELP
 )"
 
 __cli__NL="

@@ -7,14 +7,14 @@ import \
   "$SHELLOPS_DIR/lib/google/sheets/spec.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 Sheets charts: a derived view of a range, embedded in a tab. A chart's
 spec is the API's own, read from a file through sheets_spec_file and
 passed through; the client adds the cell the chart is anchored on, the
 one an A1 address names. Listed, added, given a new spec, and deleted;
 a deleted chart comes back through the spreadsheet's version history,
 which is what lets an agent delete one.
-DOC
+FRAGMENT
 
 __sheets_charts__DIR="$SHELLOPS_DIR/lib/google/sheets"
 

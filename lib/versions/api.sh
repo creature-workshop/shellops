@@ -1,13 +1,13 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'MODULE'
 API for working with semver versions and git tags.
 
 POSIX sh-clean (no local/[[ ]]/(( ))/arrays): the file may be sourced into the
 POSIX-targeted interpreter/emit path. Structured data (parsed versions, the
 prerelease-precedence ladder) is expressed through the structs API rather than
 bash associative arrays, so the backend stays swappable.
-DOC
+MODULE
 
 import \
   "$SHELLOPS_DIR/lib/git/api.sh"

@@ -4,7 +4,7 @@ import \
   "$SHELLOPS_DIR/lib/args/api.sh" \
   "$SHELLOPS_DIR/lib/testing/imports/registry.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 Finds and loads every import provider.
 
 A provider lives in a file named <id>.imports.op.sh somewhere under lib/.
@@ -12,7 +12,7 @@ Sourcing this file finds them all, imports each one and registers it under
 the id in its filename. Nothing lists the providers anywhere: to add one, add
 the file. A dialect composes over a vocabulary plugin by calling its roles
 when asked, so the order the files are found in never matters.
-DOC
+FRAGMENT
 
 : <<'DOC'
 Finds every *.imports.op.sh under <root>, imports each and registers it under

@@ -9,7 +9,7 @@ import \
   "$SHELLOPS_DIR/lib/areas/api.sh" \
   "$SHELLOPS_DIR/lib/git/api.sh"
 
-:<<'DOC'
+:<<'MODULE'
 Readiness reporting for impact-based test selection.
 
 Selection is only as safe as the area mapping is complete, and nothing else
@@ -55,7 +55,7 @@ human view):
                   MR that adds an area, to confirm no orphans or dead entries.
   README render   `--json` feeds the badge / SVG card renderer (OPS-266); the
                   coverage rows below are what make that worth rendering.
-DOC
+MODULE
 
 __scorecard__UNMAPPED="$SHELLOPS_DIR/lib/testing/scorecard/unmapped_files.jq"
 __scorecard__AREA_PATHS="$SHELLOPS_DIR/lib/testing/scorecard/area_paths.jq"

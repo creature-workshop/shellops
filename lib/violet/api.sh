@@ -1,12 +1,12 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'MODULE'
 Violet legibility linter automation API.
 
 Provides assertion and execution helpers for violet-lint, used by CI jobs
 to enforce code legibility thresholds on any repository. Installation is
 expected to be handled via ops.lock.
-DOC
+MODULE
 
 : <<'DOC'
 Asserts that violet is available on PATH. Returns 1 with a hint pointing to

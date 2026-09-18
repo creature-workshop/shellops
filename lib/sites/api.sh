@@ -2,7 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/kinds/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Deployment sites: the places a promotion ladder puts a version. A ladder
 (lib/promotion/api.sh) declares its sites and says which targets a tag at a
 rung points to at each. A site plugin says what a site of its kind does
@@ -39,7 +39,7 @@ roles, each given the site's name on the ladder and the site itself:
                               saying why, when any part is refused.
 
 Importing this module loads every site plugin under lib/.
-DOC
+MODULE
 
 __sites__ROLES="summary stage prove reach"
 __sites__REQUIRED="stage prove reach"

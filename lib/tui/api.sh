@@ -4,7 +4,7 @@ import \
   "$SHELLOPS_DIR/lib/args/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Tables for a terminal, in the shape tokei prints: a heavy rule, a header
 row, a rule, the body rows, a rule, the totals, a closing rule.
 
@@ -20,7 +20,7 @@ struct array, the label first. Every row of one table names the
 same number of cells, and the rules take that number so they come out the
 width of the rows. Column widths are the module's; a caller that needs
 others sets SHELLOPS_TUI_LABEL_WIDTH or SHELLOPS_TUI_CELL_WIDTH before importing.
-DOC
+MODULE
 
 __tui__NL="
 "

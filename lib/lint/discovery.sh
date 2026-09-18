@@ -6,7 +6,7 @@ import \
   "$SHELLOPS_DIR/lib/lint/classify.sh" \
   "$SHELLOPS_DIR/lib/lint/config.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 Which files a lint run looks at.
 
 A run builds one listing up front: one line per file, with its language,
@@ -20,7 +20,7 @@ worktree, a vendored copy, a coverage run -- is not this repository's code,
 and findings against it are findings nobody here can fix. With files named,
 each is listed as given, tracked or not. lint.json's `exclude` directories
 apply to files under PROJ and never to a file named from outside it.
-DOC
+FRAGMENT
 
 __lint_discovery__NL="
 "

@@ -4,7 +4,7 @@ import \
   "$SHELLOPS_DIR/lib/args/api.sh" \
   "$SHELLOPS_DIR/lib/testing/adapter.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Finds and loads every test framework runner.
 
 A runner lives in lib/testing/frameworks/<id>/<id>.runner.op.sh as a
@@ -12,7 +12,7 @@ A runner lives in lib/testing/frameworks/<id>/<id>.runner.op.sh as a
 loads it under the id its filename carries. Nothing lists the runners
 anywhere: to add one, add the file. The files load in sorted path order, so
 the registry reads the same on every machine.
-DOC
+MODULE
 
 : <<'DOC'
 Finds every *.runner.op.sh under <root>, imports each and loads the runner it

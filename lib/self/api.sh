@@ -1,6 +1,6 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'MODULE'
 shellops self-management API.
 
 `ops install` provisions tools whose bin dirs are not on a default PATH (cargo,
@@ -15,7 +15,7 @@ renamed group path still resolves.
 
 It also decides where those tools live: every channel derives its default
 install location from self_tool_home, so one root variable moves them all.
-DOC
+MODULE
 
 : <<'DOC'
 Record a bin dir on PATH for every shell that sources .envrc. Idempotent — a

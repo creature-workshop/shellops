@@ -2,7 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/git/commits.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Whether a branch can be replaced by a commit without losing work: every
 commit the branch holds and the commit does not has to be vouched for, by the
 trailer `cherry-pick -x` writes naming a source the commit descends from;
@@ -11,7 +11,7 @@ the branch does not; failing both, by being an earlier draft of such a
 commit, one that shares its parent and differs from it in the version files
 alone, which is what a climb leaves behind when it rewrites its record (ADR
 000034). A forced branch move reads this verdict before it runs (ADR 000021).
-DOC
+MODULE
 
 # Why a side commit fails provenance, the two ways a move is refused.
 @enum __git__provenance__REASON NO_TRAILER=no-trailer NOT_ANCESTOR=not-ancestor

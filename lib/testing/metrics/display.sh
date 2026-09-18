@@ -2,13 +2,13 @@
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 The one spelling of the rollout numbers, shared by the terminal report and the
 summary comment so the two cannot disagree about what "n/a" means.
 
 Arithmetic stays in integers: tenths of a percent and whole minutes are all the
 precision any of this deserves.
-DOC
+FRAGMENT
 
 :<<'DOC'
 A selected-of-total ratio as a percentage to one decimal place, or "n/a" when

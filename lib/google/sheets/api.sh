@@ -5,7 +5,7 @@ import \
   "$SHELLOPS_DIR/lib/google/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Sheets tabs: list, get, add, rename, move, hide and show, duplicate,
 delete.
 
@@ -21,7 +21,7 @@ comment threads intact and reverses instantly. Deleting is recoverable by
 a human through the spreadsheet's version history, which is what lets an
 agent do it, but it breaks references into the tab and takes its comment
 threads out of view; prefer hiding unless the tab must go.
-DOC
+MODULE
 
 __sheets_api__DIR="$SHELLOPS_DIR/lib/google/sheets"
 

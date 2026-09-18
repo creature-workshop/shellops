@@ -5,7 +5,7 @@ import \
   "$SHELLOPS_DIR/lib/google/sheets/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 Sheets rows and columns: things with a position and a size, inserted,
 deleted, moved, sized and frozen.
 
@@ -17,7 +17,7 @@ Deleting rows or columns is recoverable through the spreadsheet's version
 history, which is what lets an agent do it, but references into them
 break. A move names the row or column the moved ones come to rest before,
 counted before the move.
-DOC
+FRAGMENT
 
 : <<'DOC'
 Prints the index Google counts column $1 by, A being 0, Z 25, AA 26, in

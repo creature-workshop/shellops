@@ -2,11 +2,11 @@
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
-:<<'DOC'
+:<<'MODULE'
 Narrowing a nextest run to the packages cargo's selection picked: the whole
 workspace is still built, and only the run is filtered. Shared with every
 runner that drives its tests through nextest.
-DOC
+MODULE
 
 :<<'DOC'
 @map callback: one package name as the nextest filterset term selecting it.

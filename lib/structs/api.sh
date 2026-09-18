@@ -1,6 +1,6 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'MODULE'
 The structs API: structured-object helpers for POSIX shell.
 
 Provides a backend-opaque, @-sigil surface (@get, @set, @map, ...) for
@@ -21,7 +21,7 @@ Each verb's fixed jq program lives in a co-located .jq file and is run via
 __structs__filter; only verbs whose filter is dynamic (caller-supplied path,
 condition, template, or a filter built at runtime) keep jq inline. This keeps
 the backend swappable and the heavy lifting out of the shell layer.
-DOC
+MODULE
 
 :<<'DOC'
 The type kind (type.sh, sourced below) imports lib/kinds, which imports this

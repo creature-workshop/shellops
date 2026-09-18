@@ -1,12 +1,12 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'MODULE'
 GraphQL request primitives with error handling and cursor-based pagination.
 
 Built on http_request from http/api.sh. Handles the GraphQL-specific concern
 that errors are returned in the response body (HTTP 200) rather than via
 status codes.
-DOC
+MODULE
 
 import "$SHELLOPS_DIR/lib/http/api.sh"
 

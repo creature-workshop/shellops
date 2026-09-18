@@ -13,7 +13,7 @@ import \
   "$SHELLOPS_DIR/lib/system_packages/repo_dnf.sh" \
   "$SHELLOPS_DIR/lib/system_packages/repo_pacman.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Installs and removes system packages on whatever machine this runs on, across
 apt, brew, dnf and pacman. system_packages_install, _remove, _update, _exists,
 _installed, _add_repo and _distro are the whole surface a caller needs, and
@@ -29,7 +29,7 @@ The parts live beside this file: config.sh holds the manager and distro tables,
 detect.sh says what this machine is, operations.sh runs a manager's commands,
 fallback.sh chooses between managers, and placeholders.sh with repo_apt.sh,
 repo_brew.sh, repo_dnf.sh and repo_pacman.sh set up third-party repositories.
-DOC
+MODULE
 
 : <<'DOC'
 The package name a build toolchain is asked for by. Debian and its derivatives

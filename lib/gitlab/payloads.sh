@@ -1,8 +1,8 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'FRAGMENT'
 The other bodies and variables GitLab calls send: the release link type, the merged-since and branch variables, a review's update body.
-DOC
+FRAGMENT
 
 :<<'DOC'
 Prints a link_type option word as GitLab's ReleaseAssetLinkType enum value:

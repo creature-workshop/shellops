@@ -5,14 +5,14 @@ import "$SHELLOPS_DIR/lib/gitlab/review_merge_command.sh"
 import "$SHELLOPS_DIR/lib/github/review_merge_command.sh"
 import "$SHELLOPS_DIR/lib/forgejo/review_merge_command.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 Classifying the forge operations a shell command performs.
 
 Usage:
   import "$SHELLOPS_DIR/lib/forge/command_class.sh"
 
   forge_command_merges_review_branch "$command"
-DOC
+FRAGMENT
 
 :<<'DOC'
 Prints the review-merge command of every adaptor as a struct array of command

@@ -1,8 +1,8 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'FRAGMENT'
 How GitLab reads a review's options: the owner, repo and number a call may leave to the manifest and the environment.
-DOC
+FRAGMENT
 
 : <<'DOC'
 Canonicalize the caller's options so every PR-comment function sees a

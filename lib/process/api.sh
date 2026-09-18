@@ -2,9 +2,9 @@
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
-:<<'DOC'
+:<<'MODULE'
 Processes on this host: whether one is still there to be signalled.
-DOC
+MODULE
 
 :<<'DOC'
 Prints true when a process with pid $1 is running and this process may

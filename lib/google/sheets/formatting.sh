@@ -7,7 +7,7 @@ import \
   "$SHELLOPS_DIR/lib/google/sheets/dimensions.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 Sheets cell formatting: how a range looks, set from named options and
 cleared, and the header every tracker wants.
 
@@ -18,7 +18,7 @@ RIGHT) and vertical (TOP, MIDDLE, BOTTOM). The request's fields mask is
 built from the options given, so what a format leaves unnamed stays as
 it was. Each verb is one repeatCell request through sheets_update over
 the grid range the A1 range names.
-DOC
+FRAGMENT
 
 __sheets_formatting__DIR="$SHELLOPS_DIR/lib/google/sheets"
 __sheets_formatting__HEADER_FILL="#e8eaed"

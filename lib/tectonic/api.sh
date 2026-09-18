@@ -5,7 +5,7 @@ import \
   "$SHELLOPS_DIR/lib/self/api.sh" \
   "$SHELLOPS_DIR/lib/xplat/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 LaTeX compiled to PDF with Tectonic.
 
 Tectonic is a self-contained TeX engine that fetches the packages a document
@@ -15,7 +15,7 @@ into the tools home, keeps its package cache beside it so the runner's tools
 cache carries both, and compiles one LaTeX source into a PDF. Markdown is
 not Tectonic's concern: pandoc (lib/pandoc) turns it into LaTeX first, and
 the render action chains the two.
-DOC
+MODULE
 
 TECTONIC_BASE_URL="https://github.com/tectonic-typesetting/tectonic/releases/download"
 

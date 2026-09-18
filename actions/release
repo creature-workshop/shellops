@@ -10,7 +10,7 @@ import \
   "$SHELLOPS_DIR/lib/releases/tap.sh" \
   "$SHELLOPS_DIR/lib/targets/api.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Runs the release pipeline: the candidate proven on the forges its rung
 reaches, the version record and its tag on the default branch, then the
 forge release for the tag and the tag promoted to every deployment site its
@@ -109,7 +109,7 @@ Environment:
                          with a host at a forges site: the variable that
                          forge names on the ladder holds the token pushes
                          and asks carry.
-EOF
+HELP
 )"
 
 PUBLISH_GITHUB="$(@false)"

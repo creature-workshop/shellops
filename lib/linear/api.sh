@@ -1,13 +1,13 @@
 #!/bin/sh
 # shellcheck disable=SC2119  # bare @arr is the structs empty constructor
 
-:<<'DOC'
+:<<'MODULE'
 Linear API client for issue queries, label management, and workflow operations.
 Built on graphql/api.sh for query execution.
 
 Operations are defined in lib/graphql/linear/*.graphql and loaded at
 call time via graphql_load.
-DOC
+MODULE
 
 import \
   "$SHELLOPS_DIR/lib/fingerprint/api.sh" \

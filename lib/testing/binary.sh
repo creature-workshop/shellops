@@ -1,13 +1,13 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'MODULE'
 Resolving the binary a test framework runner executes.
 
 Every runner prefers copies it can pin — the project's vendored or
 package-managed copy first — over whatever PATH happens to hold. This
 is that preference order as a single primitive, so each runner states
 only its candidate list.
-DOC
+MODULE
 
 : <<'DOC'
 Echoes the first executable among the candidate paths, falling back to a

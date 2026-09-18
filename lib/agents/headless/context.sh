@@ -2,10 +2,10 @@
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 What one headless adaptor tells the base about itself, so the base can do
 the rest for any of them.
-DOC
+FRAGMENT
 
 :<<'DOC'
 Prints the context every other headless call takes: the adaptor's id $1, the

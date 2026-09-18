@@ -3,12 +3,12 @@
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Environment preflight API.
 
 Asserts required environment variables before a job spends any work,
 naming every missing one instead of failing on the first.
-DOC
+MODULE
 
 : <<'DOC'
 Asserts that every named variable is set and non-empty, reporting each

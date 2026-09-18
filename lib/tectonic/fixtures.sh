@@ -1,9 +1,9 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'FRAGMENT'
 Fixtures for the tectonic domain: a LaTeX document, a real file under
 fixtures/.
-DOC
+FRAGMENT
 
 : <<'DOC'
 Copies the fixture LaTeX document into directory $1, creating it, and prints

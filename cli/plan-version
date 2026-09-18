@@ -6,7 +6,7 @@ import \
   "$SHELLOPS_DIR/lib/bump/api.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Computes the next version and prints it to stdout. Writes nothing -- in
 particular it never touches manifest.json; pass the result to sync-manifest to
 record it.
@@ -44,7 +44,7 @@ Flags:
 
 Environment:
   FORGE_ADMIN_TOKEN   Forge admin token for the merged-code-review query.
-EOF
+HELP
 )"
 
 FLAG_LABELS=""

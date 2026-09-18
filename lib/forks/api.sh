@@ -2,14 +2,14 @@
 
 import "$SHELLOPS_DIR/lib/tui/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Counting the forks and program starts one command costs.
 
 Every shellops command is fork-bound: forks and execs account for nearly all
 of its wall time, so the number a change is judged by is how many it makes.
 forks_trace records a command under strace, the report functions read the
 trace back, and forks.profile.op.sh offers both as the forks profiler.
-DOC
+MODULE
 
 __forks__DIR="$SHELLOPS_DIR/lib/forks"
 

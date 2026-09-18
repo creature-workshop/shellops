@@ -696,3 +696,266 @@ FIX
   assert_output --partial "cli/one.sh:3:"
   assert_output --partial "cli/two.sh:2:"
 }
+
+@test "file label: flags a library file doc that opens on DOC" {
+  __f="$(fixture lib/git/api.sh <<'FIX'
+#!/bin/sh
+
+: <<'DOC'
+Git as the library reads it.
+DOC
+
+git_current_branch() {
+  git symbolic-ref --short HEAD
+}
+FIX
+)"
+
+  run comment_lint_file_label "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial "lib/git/api.sh:3:"
+  assert_output --partial "file doc opens on DOC"
+}
+
+@test "file label: accepts MODULE on a file doc, with a constant's doc below it" {
+  __f="$(fixture lib/git/api.sh <<'FIX'
+#!/bin/sh
+
+import "$SHELLOPS_DIR/lib/structs/api.sh"
+
+: <<'MODULE'
+Git as the library reads it.
+MODULE
+
+: <<'DOC'
+The remote every call reads.
+DOC
+__git__REMOTE=origin
+
+git_current_branch() {
+  git symbolic-ref --short HEAD
+}
+FIX
+)"
+
+  run comment_lint_file_label "$(@obj)" "$__f"
+  assert_success
+  assert_output ""
+}
+
+@test "file label: accepts FRAGMENT on a file its own module imports" {
+  __frag="$(fixture lib/git/branches.sh <<'FIX'
+#!/bin/sh
+
+: <<'FRAGMENT'
+The branch questions git/api.sh answers.
+FRAGMENT
+
+git_branch_exists() {
+  git show-ref --quiet "refs/heads/$1"
+}
+FIX
+)"
+  __api="$(fixture lib/git/api.sh <<'FIX'
+#!/bin/sh
+
+import "$SHELLOPS_DIR/lib/git/branches.sh"
+
+: <<'MODULE'
+Git as the library reads it.
+MODULE
+FIX
+)"
+
+  run comment_lint_file_label "$(@obj)" "$__frag" "$__api"
+  assert_success
+  assert_output ""
+}
+
+@test "file label: flags an import of a FRAGMENT from another directory" {
+  __frag="$(fixture lib/git/branches.sh <<'FIX'
+#!/bin/sh
+
+: <<'FRAGMENT'
+The branch questions git/api.sh answers.
+FRAGMENT
+
+git_branch_exists() {
+  git show-ref --quiet "refs/heads/$1"
+}
+FIX
+)"
+  __user="$(fixture lib/releases/api.sh <<'FIX'
+#!/bin/sh
+
+import \
+  "$SHELLOPS_DIR/lib/structs/api.sh" \
+  "$SHELLOPS_DIR/lib/git/branches.sh"
+
+: <<'MODULE'
+Releases.
+MODULE
+FIX
+)"
+
+  run comment_lint_file_label "$(@obj)" "$__frag" "$__user"
+  assert_failure
+  assert_output --partial "lib/releases/api.sh:5:"
+  assert_output --partial "a FRAGMENT of lib/git"
+}
+
+@test "file label: flags MODULE on a doc that sits on a function" {
+  __f="$(fixture lib/git/api.sh <<'FIX'
+#!/bin/sh
+
+: <<'MODULE'
+The checked-out branch.
+MODULE
+git_current_branch() {
+  git symbolic-ref --short HEAD
+}
+FIX
+)"
+
+  run comment_lint_file_label "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial "lib/git/api.sh:3:"
+  assert_output --partial "sits on a function"
+}
+
+@test "file label: flags FRAGMENT on a block that is not the file's first" {
+  __f="$(fixture lib/git/api.sh <<'FIX'
+#!/bin/sh
+
+: <<'MODULE'
+Git as the library reads it.
+MODULE
+
+: <<'FRAGMENT'
+The remote every call reads.
+FRAGMENT
+__git__REMOTE=origin
+FIX
+)"
+
+  run comment_lint_file_label "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial "lib/git/api.sh:7:"
+  assert_output --partial "not the file's first"
+}
+
+@test "file label: flags MODULE on an entrypoint's doc" {
+  __f="$(fixture cli/lint <<'FIX'
+#!/usr/bin/env bash
+
+: <<'MODULE'
+Runs the checks.
+MODULE
+
+main() {
+  :
+}
+FIX
+)"
+
+  run comment_lint_file_label "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial "not under lib/ or interpreter/"
+}
+
+@test "file label: leaves a library file whose first doc sits on a function alone" {
+  __f="$(fixture lib/log/api.sh <<'FIX'
+#!/bin/sh
+
+: <<'DOC'
+Prints its arguments to stderr.
+DOC
+log() {
+  printf '%s\n' "$@" >&2
+}
+FIX
+)"
+
+  run comment_lint_file_label "$(@obj)" "$__f"
+  assert_success
+  assert_output ""
+}
+
+@test "file label: leaves a plugin's doc alone" {
+  __f="$(fixture lib/forks/forks.profile.op.sh <<'FIX'
+#!/usr/bin/env bash
+
+:<<'DOC'
+The forks profiler: one profile plugin.
+DOC
+@profile.forks() {
+  @summary() { printf 'Counts forks.\n'; }
+}
+FIX
+)"
+
+  run comment_lint_file_label "$(@obj)" "$__f"
+  assert_success
+  assert_output ""
+}
+
+@test "usage label: flags a USAGE heredoc that opens on EOF" {
+  __f="$(fixture cli/lint <<'FIX'
+#!/usr/bin/env bash
+
+USAGE="$(cat <<EOF
+Usage: ops lint [files...]
+EOF
+)"
+
+main() {
+  log "$USAGE"
+}
+FIX
+)"
+
+  run comment_lint_usage_label "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial "cli/lint:3:"
+  assert_output --partial "opens on EOF"
+}
+
+@test "usage label: accepts HELP on the USAGE heredoc" {
+  __f="$(fixture cli/lint <<'FIX'
+#!/usr/bin/env bash
+
+USAGE="$(cat <<HELP
+Usage: ops lint [files...]
+HELP
+)"
+
+main() {
+  cat <<EOF
+$USAGE
+EOF
+}
+FIX
+)"
+
+  run comment_lint_usage_label "$(@obj)" "$__f"
+  assert_success
+  assert_output ""
+}
+
+@test "usage label: flags HELP on a heredoc that is not the usage" {
+  __f="$(fixture lib/releases/api.sh <<'FIX'
+#!/bin/sh
+
+release_body() {
+  cat <<HELP
+Released.
+HELP
+}
+FIX
+)"
+
+  run comment_lint_usage_label "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial "lib/releases/api.sh:4:"
+  assert_output --partial "not assigned to USAGE"
+}

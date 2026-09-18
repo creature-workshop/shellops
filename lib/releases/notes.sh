@@ -6,13 +6,13 @@ import \
   "$SHELLOPS_DIR/lib/time/api.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 The release notes for a span of history: every code review a commit in the
 span names, read off the forge, grouped as releases.json says, rendered as
 markdown. A tag's forge release carries them (cli/publish-release), and so
 does the merge request that promotes a version (cli/promote), so a reviewer
 reads what ships before it does.
-DOC
+MODULE
 
 : <<'DOC'
 Prints the release notes for the commits after <from> up to <to>, dated

@@ -5,11 +5,11 @@ import \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/rust/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 What the cargo ecosystem does for a release (cargo.ecosystem.op.sh beside
 this file): writes the version into the crate the manifest declares under
 ecosystems.cargo, and names the files that writes.
-DOC
+FRAGMENT
 
 : <<'DOC'
 Writes version $1 into the declared crate and refreshes its lockfile,

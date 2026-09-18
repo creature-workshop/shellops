@@ -4,12 +4,12 @@ import "$SHELLOPS_DIR/lib/tarball/api.sh"
 import "$SHELLOPS_DIR/lib/http/api.sh"
 import "$SHELLOPS_DIR/lib/manifest/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Homebrew formula generation and tap management.
 
 Generates Ruby formula files for binary taps and handles
 the clone/update/commit/push cycle for tap repositories.
-DOC
+MODULE
 
 HOMEBREW_METADATA_SCHEMA="${SHELLOPS_DIR}/lib/homebrew/formula_metadata.schema.json"
 

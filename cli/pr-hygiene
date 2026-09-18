@@ -8,7 +8,7 @@ import \
   "$SHELLOPS_DIR/lib/areas/api.sh" \
   "$SHELLOPS_DIR/lib/hats/api.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Validates pull request hygiene in CI.
 
 Usage: ops pr-hygiene [-h,--help]
@@ -36,7 +36,7 @@ Environment:
   These are auto-detected from GitHub Actions / GitLab CI event context
   if not already set. Owner and repo are read from manifest.json.
 
-EOF
+HELP
 )"
 
 main() {

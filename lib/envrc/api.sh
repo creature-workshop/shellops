@@ -1,9 +1,9 @@
 #!/bin/sh
 # shellcheck disable=SC2034
 
-: <<'DOC'
+: <<'MODULE'
 API for getting and setting managed information in the project's environment settings
-DOC
+MODULE
 
 __envrc_api__file="$PROJ/.envrc"
 __envrc_api__slug_begin="@managed:begin"

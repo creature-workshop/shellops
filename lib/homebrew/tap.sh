@@ -6,7 +6,7 @@ import \
   "$SHELLOPS_DIR/lib/releases/prepare.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 The homebrew-tap target (declared in homebrew-tap.target.op.sh beside this
 file): a Homebrew tap that gets the release's formula when a rung is reached.
 
@@ -17,7 +17,7 @@ latest candidate. Which rungs reach the tap is the ladder's to say.
 The formula downloads from the tag's GitHub release unless the target names
 another base, and carries the sums of the tarballs in the build's output
 directory. The push authenticates with FORGE_ADMIN_TOKEN.
-DOC
+FRAGMENT
 
 __homebrew__tap__PRERELEASE_SUFFIX="-pre"
 __homebrew__tap__DEFAULT_OUTDIR="./dist"

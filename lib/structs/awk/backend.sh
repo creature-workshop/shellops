@@ -1,6 +1,6 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'FRAGMENT'
 The awk backend: the structs verbs ops install needs, with no jq behind them.
 
 api.sh picks this backend when jq is absent (or when STRUCTS_BACKEND=awk
@@ -13,7 +13,7 @@ Two knowing divergences from the jq backend, both formatting: structured
 values print compact where jq -r would pretty-print, and object keys keep
 insertion order in serialized output (keys are still sorted by @keys).
 Values re-parse identically either way.
-DOC
+FRAGMENT
 
 : <<'DOC'
 Every verb this backend ports, one name per word. api.sh generates each

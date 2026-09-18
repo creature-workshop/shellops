@@ -7,7 +7,7 @@ import \
   "$SHELLOPS_DIR/lib/self/assert.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Vercel deployment adaptor.
 
 Implements the deployment contract (lib/deployment/api.sh) for Vercel:
@@ -16,7 +16,7 @@ and uploads the prebuilt output, printing the deployment URL. Auth is
 VERCEL_TOKEN (secret) plus VERCEL_ORG_ID/VERCEL_PROJECT_ID from the
 environment; the CLI reads the pair itself and the token is passed
 explicitly.
-DOC
+MODULE
 
 fingerprint_secret VERCEL_TOKEN
 fingerprint_input VERCEL_ORG_ID

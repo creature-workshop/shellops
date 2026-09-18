@@ -2,7 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/agents/headless/state.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 Growing a CLI's argument list from the run options, one option at a time. An
 adaptor starts from the arguments its CLI always takes and hands the list
 through a helper per optional flag, so an option that is not set adds
@@ -11,7 +11,7 @@ in.
 
   args="$(@arr "$command" -p)"
   args="$(headless__with_model "$args" "$options")"
-DOC
+FRAGMENT
 
 :<<'DOC'
 Prints the argument list $1 with --model and the run options $2's model

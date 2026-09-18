@@ -1,6 +1,6 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'MODULE'
 Common base for the forge adaptors (the bottom of the forge "sandwich"):
 
   lib/forge/api.sh        facade  -- forge_* dispatchers + selector (top)
@@ -133,7 +133,7 @@ Returns:
 
 Adaptors source this file so their direct callers (e.g. a CLI pinned to one
 backend) also get the option constructors.
-DOC
+MODULE
 
 import "$SHELLOPS_DIR/lib/manifest/api.sh"
 

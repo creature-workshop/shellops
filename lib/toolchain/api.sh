@@ -1,6 +1,6 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'MODULE'
 The toolchain: the tools a project's ops.lock files pin, and what one of
 those tools means once its channel has been registered.
 
@@ -12,7 +12,7 @@ order is a fact about the tools and what they need.
 A whole lock file, a whole directory of scripts and a whole dependency walk
 each take one call, so the cost of resolving a project's tools does not
 grow with the number of tools in it.
-DOC
+MODULE
 
 __toolchain__DIR="$SHELLOPS_DIR/lib/toolchain"
 

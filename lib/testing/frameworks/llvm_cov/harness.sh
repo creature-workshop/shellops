@@ -4,11 +4,11 @@ import \
   "$SHELLOPS_DIR/lib/structs/api.sh" \
   "$SHELLOPS_DIR/lib/rust/tools.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 The harness that drives the tests under coverage, cargo test or nextest, and
 what each one asks of the run: the tools it needs and the cargo-llvm-cov
 subcommand it goes through.
-DOC
+FRAGMENT
 
 :<<'DOC'
 The harness that drives the tests under coverage, from the suite config's

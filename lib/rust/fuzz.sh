@@ -1,11 +1,11 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'FRAGMENT'
 Fuzzing a Rust project with cargo-fuzz on the nightly toolchain: checking that
 the targets build, replaying a corpus, and exploring for a bounded time, each
 run from the project directory and pinned to the host tuple nightly rustc
 reports.
-DOC
+FRAGMENT
 
 : <<'DOC'
 Prints the target tuple the nightly rustc builds for, e.g.

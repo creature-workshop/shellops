@@ -8,10 +8,10 @@ import \
   "$SHELLOPS_DIR/lib/testing/frameworks/llvm_cov/report.sh" \
   "$SHELLOPS_DIR/lib/testing/frameworks/llvm_cov/harness.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 Making a cargo-llvm-cov run for a suite: the selection in the harness's own
 spelling, and the cargo invocation itself.
-DOC
+FRAGMENT
 
 :<<'DOC'
 Runs cargo-llvm-cov over the selection given as trailing arguments, after

@@ -10,7 +10,7 @@ import \
   "$SHELLOPS_DIR/lib/google/drive/replies.sh" \
   "$SHELLOPS_DIR/lib/google/sheets/csv.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 The trackers on the business shared drive, from a shell: a file pushed or
 replaced in place, a tab replaced from a CSV or written out as one, and a
 file's review threads read and answered. Every byte stays on disk or on
@@ -39,7 +39,7 @@ Verbs:
 
 Environment:
   GOOGLE_SERVICE_ACCOUNT_KEY   The service account's key file
-EOF
+HELP
 )"
 
 main() {

@@ -6,7 +6,7 @@ import \
   "$SHELLOPS_DIR/lib/http/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Requests to Google's REST services as the service account.
 
 Every Drive and Sheets call passes through here, so this is the one place a
@@ -50,7 +50,7 @@ and the options carry the bearer token.
 
     POST https://sheets.googleapis.com/v4/spreadsheets/1OtM:batchUpdate  {"requests":[{"addSheet":{"properties":{"title":"Q4"}}}]}
       google_post sheets "spreadsheets/1OtM:batchUpdate" "$(@obj '.requests' "$requests")" "$(@obj)" "$opts"
-DOC
+MODULE
 
 __google_api__DIR="$SHELLOPS_DIR/lib/google"
 

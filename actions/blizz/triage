@@ -50,7 +50,7 @@ __triage__object_keys_prefixed() {
   @jq "$SHELLOPS_DIR/actions/blizz/object_keys_prefixed.jq" "$__triage__object_keys_prefixed__obj" --arg p "$__triage__object_keys_prefixed__prefix"
 }
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Blizz auto-triage pipeline.
 
 Collects untriaged Linear issues org-wide, invokes a Cursor cloud agent to
@@ -77,7 +77,7 @@ Environment:
   CURSOR_AGENT_MODEL       Optional. Cloud agent model id (default: composer-2).
                            Override if your workspace uses different ids; list via
                            GET https://api.cursor.com/v0/models with the same API key.
-EOF
+HELP
 )"
 
 ARG_DRY_RUN="$(@false)"

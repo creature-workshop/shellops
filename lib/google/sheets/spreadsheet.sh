@@ -7,7 +7,7 @@ import \
   "$SHELLOPS_DIR/lib/google/sheets/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 Sheets spreadsheets: the file as the Sheets API sees it, created with
 its first tabs and renamed. sheets_get, beside the tab verbs, reads one.
 
@@ -18,7 +18,7 @@ the options' parent names, and names its first tabs in one batchUpdate
 after: the default tab takes the first title and the rest are added.
 Removal is the Drive file's trash, drive_trash_file, and nothing here
 spells it twice.
-DOC
+FRAGMENT
 
 __sheets_spreadsheet__DIR="$SHELLOPS_DIR/lib/google/sheets"
 

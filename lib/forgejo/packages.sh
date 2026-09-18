@@ -1,10 +1,10 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'FRAGMENT'
 The Forgejo generic package registry: files published under an owner by
 package name and version, reachable at a plain URL, which is what a Homebrew
 formula for a dev or alpha build points at.
-DOC
+FRAGMENT
 
 # How many files the last forgejo_publish_package_files uploaded, and how
 # many it found in the registry already.

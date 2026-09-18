@@ -7,7 +7,7 @@ import \
   "$SHELLOPS_DIR/lib/agents/incident.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Runs a cloud agent over a prompt and waits for it, under the house
 guardrails: a budget, a throttle, the hand-back of anything it opened for
 review, and one incident ticket when it cannot start.
@@ -53,7 +53,7 @@ Environment:
   CURSOR_API_KEY; claude-cli: ANTHROPIC_API_KEY).
   FORGE_ADMIN_TOKEN   For the hand-back; without it the hand-back is skipped and said so.
   LINEAR_API_KEY      For the incident ticket.
-EOF
+HELP
 )"
 
 ARG_PROMPT_FILE=""

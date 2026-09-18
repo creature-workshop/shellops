@@ -2,14 +2,14 @@
 
 import "$SHELLOPS_DIR/lib/testing/metrics/api.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 Test fixtures for the metrics module: records built the way the module builds
 them, for suites that need records on disk without caring how they got there.
 
 Fixtures sit beside the API rather than inside it, so importing the module for
 production use does not also import them. Each takes the directory it builds
 into as an argument and touches nothing else.
-DOC
+FRAGMENT
 
 :<<'DOC'
 Writes one record through the module's own emit path, from a controlled

@@ -7,7 +7,7 @@ import \
   "$SHELLOPS_DIR/lib/targets/api.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 On release, a deployment site is reached. Given a site and a version, this
 finds the tag that records the version and asks the promotion ladder which
 targets a tag at that rung points to at the site. Then the site is reached
@@ -16,7 +16,7 @@ targets following; a site of no kind has its targets reached as the ladder
 wrote them (ADRs 000020, 000026 and 000027). A promotion reaches every site
 the rung points at. So the tag, and the branches that follow it, land
 wherever the rung reaches and nowhere else.
-DOC
+MODULE
 
 : <<'DOC'
 Reaches every deployment site a tag at <version>'s rung points at, in the

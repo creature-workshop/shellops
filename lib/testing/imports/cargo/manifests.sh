@@ -4,14 +4,14 @@ import \
   "$SHELLOPS_DIR/lib/args/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 Reading the crates a Cargo manifest depends on, from the manifest alone.
 
 One awk pass over every manifest (manifest_deps.awk) records each dependency
 that names a path, each that defers to the workspace, and each path the
 workspace root declares; edges.jq then resolves every one to the manifest it
 names, so no cargo has to be installed to read the graph.
-DOC
+FRAGMENT
 
 __imports_cargo__DIR="$SHELLOPS_DIR/lib/testing/imports/cargo"
 

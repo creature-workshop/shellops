@@ -1,12 +1,12 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'MODULE'
 Where the Rust toolchain lives and how it gets there: the cargo and rustup
 homes, the rustup installer and uninstaller, and adding a toolchain with its
 components to a rustup a cache restored. Every function settles both homes
 before it runs anything, so an installer, a later job step and a developer
 shell all find the one toolchain.
-DOC
+MODULE
 
 : <<'DOC'
 Prints the directory cargo keeps its binaries and registry in. A CARGO_HOME the

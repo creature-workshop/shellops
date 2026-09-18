@@ -2,7 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/process/memory_cap.sh"
 
-:<<'DOC'
+:<<'MODULE'
 Adapter registry and contract -- the only TIA layer allowed to know a framework,
 and only behind a tiny contract.
 
@@ -73,7 +73,7 @@ Unlike a single-select dispatcher, this is a registry: many adapters register at
 once (no global "active backend" env var), they live inside this module, and the
 contract is validated at registration time rather than merely documented -- a
 misspelt or missing function fails loudly, naming the offenders.
-DOC
+MODULE
 
 # The adapter contract: every registered adapter <id> must define a function
 # named <id>_<suffix> for each suffix in this struct array.

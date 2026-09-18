@@ -7,7 +7,7 @@ import \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
   "$SHELLOPS_DIR/lib/tarball/api.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Attaches files to the release for a tag on the active forge, as release
 assets: every path in the artifacts.json a build wrote beside its outputs, and any given directly. The
 release must already exist; on a tag pipeline forge--publish-release creates
@@ -28,7 +28,7 @@ Flags:
 Environment:
   FORGE_ADMIN_TOKEN   Required. API token for the upload.
   SHELLOPS_FORGE      Active forge; only "gitlab" keys a release by its tag.
-EOF
+HELP
 )"
 
 ARG_TAG=""

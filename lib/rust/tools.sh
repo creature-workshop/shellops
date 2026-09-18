@@ -5,7 +5,7 @@ import \
   "$SHELLOPS_DIR/lib/self/assert.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Asserting that provisioned Rust tooling is present.
 
 Cargo tools and rustup components are pinned in ops.lock and installed by
@@ -13,7 +13,7 @@ Cargo tools and rustup components are pinned in ops.lock and installed by
 rust_assert_rustup_component keeps its own hint block: it suggests editing the
 components array inside the existing rustup entry, not adding a whole entry,
 which is a shape self_hint_lock_entry does not render.
-DOC
+MODULE
 
 : <<'DOC'
 Asserts that a cargo tool is available. Returns 1 with a hint pointing at the

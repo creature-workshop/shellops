@@ -6,7 +6,7 @@ import \
   "$SHELLOPS_DIR/lib/google/drive/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 Drive permissions: who can see or work on a file, listed, granted,
 changed and withdrawn.
 
@@ -22,7 +22,7 @@ anyone is refused unless the grant says anyone_on_shared_drive, since a
 link that opens the business drive's file to the world is rarely meant.
 Withdrawing a grant loses nothing a human cannot give back, so unlike a
 file it may be undone here.
-DOC
+FRAGMENT
 
 __drive_permissions__DIR="$SHELLOPS_DIR/lib/google/drive"
 

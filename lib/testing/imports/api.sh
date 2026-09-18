@@ -5,7 +5,7 @@ import \
   "$SHELLOPS_DIR/lib/testing/imports/registry.sh" \
   "$SHELLOPS_DIR/lib/testing/imports/providers.sh"
 
-: <<'DOC'
+: <<'MODULE'
 The import graph of a project: which tracked file loads which, read from the
 source by the provider registered for each file's language.
 
@@ -15,7 +15,7 @@ Usage:
   import "$SHELLOPS_DIR/lib/testing/imports/api.sh"
 
   testing_import_edges "$(@split "$(git_tracked_files "$PROJ")")"
-DOC
+MODULE
 
 __imports__EDGES_AMONG="$SHELLOPS_DIR/lib/testing/imports/edges_among.jq"
 __imports__FILES_OF_LANGUAGE="$SHELLOPS_DIR/lib/testing/imports/files_of_language.awk"

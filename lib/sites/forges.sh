@@ -5,7 +5,7 @@ import \
   "$SHELLOPS_DIR/lib/git/remotes.sh" \
   "$SHELLOPS_DIR/lib/targets/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 What the forges site does (forges.site.op.sh beside this file): a set of
 forges that show the same rung, with the clone made ready to push to each.
 A candidate is staged by pushing it to each forge's candidate branch, and
@@ -33,7 +33,7 @@ The site is {"kind": "forges", "forges": [...]}, one entry per forge:
   mirrored   true for a forge that receives its refs from another forge at
              the site. Nothing is pushed to it; it shows what that forge
              shows, and proves a candidate by its own run of what arrives.
-DOC
+FRAGMENT
 
 __sites__forges__CANDIDATE="candidate"
 

@@ -4,11 +4,11 @@ import \
   "$SHELLOPS_DIR/lib/structs/api.sh" \
   "$SHELLOPS_DIR/lib/testing/frameworks/cargo/cargo.runner.op.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 What a doctest run of a suite leaves behind: the report directory, the JUnit
 path the escape join reads, and the translation of libtest's text output into
 that report, each doctest keyed by its repo-relative file.
-DOC
+FRAGMENT
 
 __rust_doctest__DIR="$SHELLOPS_DIR/lib/testing/frameworks/rust_doctest"
 

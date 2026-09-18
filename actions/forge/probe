@@ -4,7 +4,7 @@ set -euo pipefail
 
 import "$SHELLOPS_DIR/lib/forge/api.sh"
 
-USAGE="$(cat <<EOF2
+USAGE="$(cat <<HELP
 Asks a forge what the promotion path asks a site, through the same adaptor
 every other action uses, and prints the answers as JSON: the default branch,
 whether the forge carries a commit, and what its run on that commit says. A
@@ -27,7 +27,7 @@ Flags:
                       forge token for the forge this run is on, and the name
                       the adaptor declares for a forge asked by name.
   -h, --help          Show this help text.
-EOF2
+HELP
 )"
 
 ARG_SHA=""

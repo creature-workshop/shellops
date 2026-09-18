@@ -4,7 +4,7 @@ import \
   "$SHELLOPS_DIR/lib/kinds/api.sh" \
   "$SHELLOPS_DIR/lib/manifest/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 The ecosystems a repository is written in, as the manifest declares them once
 under `ecosystems` (ADR 000006), and what each does for a release (ADR
 000008). A release names no language: it asks every declared ecosystem to
@@ -28,7 +28,7 @@ yet, and an ecosystem may leave them out until something does.
 A manifest declaring an id no ecosystem is registered under is refused
 before anything is written or read. Importing this module loads every
 ecosystem under lib/.
-DOC
+MODULE
 
 __ecosystems__ROLES="summary schema defaults version sync_version version_files"
 __ecosystems__REQUIRED="sync_version version_files"

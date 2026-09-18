@@ -4,7 +4,7 @@ import \
   "$SHELLOPS_DIR/lib/args/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Plugin kinds: what every kind of plugin shares, so a kind is its name, its
 contract and nothing else.
 
@@ -34,7 +34,7 @@ The registry is one variable per kind, __kinds__NAMES__<kind>, its plugins'
 names space-joined in load order. A name holds no whitespace, so a load
 appends and a read splits exactly, neither with a subprocess: a scan at
 import costs the contract loads and a call costs the call.
-DOC
+MODULE
 
 : <<'DOC'
 Prints the function prefix a plugin's roles live under: its name with dashes

@@ -3,13 +3,13 @@
 import \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 Assembling a run's record out of its context, its decision, and its suite rows,
 and writing it to the metrics directory.
 
 An unwritable directory is logged and the run continues -- measuring a run must
 never be able to fail it.
-DOC
+FRAGMENT
 
 :<<'DOC'
 Writes the run's record and echoes the file it wrote.

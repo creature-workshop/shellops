@@ -1,6 +1,6 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'FRAGMENT'
 Which distro this shell runs on and which package managers it can reach.
 __system_packages__detect_distro settles both on its first call and caches the
 answer: it identifies the distro, then keeps the managers actually installed,
@@ -11,7 +11,7 @@ Every other part of the installer reads the answer from here:
 __system_packages__available lists the managers in priority order,
 __system_packages__primary is the first of them, and __system_packages__distro
 with the OS version and codename describe the machine a repo is set up for.
-DOC
+FRAGMENT
 
 # The manager list is space-separated: POSIX sh has no arrays.
 __system_packages__available=""

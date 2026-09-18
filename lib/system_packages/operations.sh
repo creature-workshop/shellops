@@ -1,6 +1,6 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'FRAGMENT'
 Runs one manager's own commands over one package: whether that manager carries
 the package, whether it offers a given version, and the install itself. A
 manager that cannot answer at all -- a wedged index, a lock it never got --
@@ -15,7 +15,7 @@ pin never costs the caller the install.
 The package indexes are refreshed once per shell, ahead of the first install.
 Anything that leaves them stale clears __system_packages__indexes_refreshed,
 which puts the next install back in front of a refresh.
-DOC
+FRAGMENT
 
 __system_packages__indexes_refreshed=false
 

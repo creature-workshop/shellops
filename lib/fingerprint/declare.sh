@@ -7,10 +7,10 @@ import "$SHELLOPS_DIR/lib/fingerprint/probe.sh"
 import "$SHELLOPS_DIR/lib/fingerprint/_line.sh"
 import "$SHELLOPS_DIR/lib/fingerprint/report.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 The declaration surface: a module states the inputs it reads, and the chain
 and default each one resolves through.
-DOC
+FRAGMENT
 
 :<<'DOC'
 Declares one secret this module reads, as the chain of variable names it falls

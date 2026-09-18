@@ -4,7 +4,7 @@ import \
   "$SHELLOPS_DIR/lib/log/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Asserting that ops.lock-provisioned tools are present.
 
 Tools are pinned in ops.lock and installed by `ops install`; building them on
@@ -15,7 +15,7 @@ the ops.lock entry that provisions the missing tool. Domain libs wrap
 self_assert_tool in a named assertion (rust_assert_cargo_tool,
 node_assert_node, vercel_assert_cli) that supplies their channel and suggested
 entry fields.
-DOC
+MODULE
 
 : <<'DOC'
 Asserts that <tool> is on PATH. On a miss, renders the standard error, the

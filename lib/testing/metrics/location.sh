@@ -1,9 +1,9 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'FRAGMENT'
 Where a run's record lives: the directory it is written to and read from, and
 the filename that puts a directory of them in run order.
-DOC
+FRAGMENT
 
 :<<'DOC'
 The name of the directory records live in, by which a record is recognised

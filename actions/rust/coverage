@@ -6,7 +6,7 @@ import \
   "$SHELLOPS_DIR/lib/testing/frameworks.sh" \
   "$SHELLOPS_DIR/lib/coverage/api.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Measures a Rust workspace's coverage over its whole test suite and enforces a
 minimum threshold. The one-runner driver for repos without a testing config:
 the chosen coverage runner runs the suite, its report is normalized, and the
@@ -26,7 +26,7 @@ Flags:
   -i, --ignore       Files to leave out of the measurement, in the engine's own pattern
                      form: a file glob for tarpaulin, a filename regex for llvm-cov.
   -h, --help         Show this help text.
-EOF
+HELP
 )"
 
 main() {

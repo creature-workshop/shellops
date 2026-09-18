@@ -1,8 +1,8 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'FRAGMENT'
 The option constructors for GitHub calls, each on a repository the manifest names unless the caller does.
-DOC
+FRAGMENT
 
 :<<'DOC'
 The base every GitHub call starts from: the repository, the manifest's org

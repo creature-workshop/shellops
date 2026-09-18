@@ -9,7 +9,7 @@ import \
   "$SHELLOPS_DIR/lib/testing/frameworks.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Scores the mapping and reports the verdict where it is read: the full report
 in the job log and, when the mapping is incomplete or carries advisory
 findings, a comment on the review so the author reads it there. Returns the
@@ -28,7 +28,7 @@ Flags:
                            widen to the full suite are filtered from the
                            streak. Defaults to the gate into phase 2.
   -h, --help               Show this help text.
-EOF
+HELP
 )"
 
 ARG_CLEAN_STREAK_GOAL=""

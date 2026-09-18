@@ -7,7 +7,7 @@ import \
   "$SHELLOPS_DIR/lib/google/drive/search.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 Drive folders: created, listed, renamed, moved and trashed, found or made
 by name under a parent, and a path walked from a shared drive's root to
 the id at its end.
@@ -18,7 +18,7 @@ children and the walk. A path names one file per segment under the one
 before, starting at the drive, whose id is also its root folder's, and
 the walk fails on a segment that names nothing or two things rather than
 pick one. There is no delete here, as there is none for a file.
-DOC
+FRAGMENT
 
 __drive_folders__DIR="$SHELLOPS_DIR/lib/google/drive"
 

@@ -21,7 +21,7 @@ if ! command -v jq >/dev/null 2>&1; then
   system_packages_install jq
 fi
 
-USAGE="$(cat <<'EOF'
+USAGE="$(cat <<'HELP'
 Initializes a consumer repository for shellops.
 
 Usage: shell/.ops/init [-h,--help] [-n,--no-install] [--install tool...]
@@ -42,7 +42,7 @@ Flags:
   --install tool...     Install only the specified tools from ops.lock (implies
                         --no-install for everything else).
   -h, --help            Show this help text.
-EOF
+HELP
 )"
 
 # shellcheck disable=SC2016

@@ -7,7 +7,7 @@ import "$SHELLOPS_DIR/lib/xplat/api.sh"
 import "$SHELLOPS_DIR/lib/zigbuild/api.sh"
 import "$SHELLOPS_DIR/lib/tarball/api.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Cross-compiles release binaries for all configured platform/arch targets,
 strips debug symbols, and bundles into tarballs.
 
@@ -28,7 +28,7 @@ Options:
   -h, --help           Show this help text.
 
 Everything after -- is forwarded to cargo zigbuild (e.g. --no-default-features).
-EOF
+HELP
 )"
 
 : <<'DOC'

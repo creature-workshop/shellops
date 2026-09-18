@@ -6,7 +6,7 @@ import \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
   "$SHELLOPS_DIR/lib/testing/metrics/location.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 Collecting the records other pipelines wrote into this one's metrics directory,
 so a rollup read here spans the reviews merged before it rather than this run
 alone.
@@ -21,7 +21,7 @@ A review whose record the directory already holds is not read again: a
 review merges only once its pipeline has finished, so the archive its record
 came from never changes. A directory carried from one pipeline to the next
 therefore costs each pipeline only the reviews merged since.
-DOC
+FRAGMENT
 
 :<<'DOC'
 The names of the jobs that kept the metrics directory in their archives,

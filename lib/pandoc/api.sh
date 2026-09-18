@@ -1,6 +1,6 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'MODULE'
 Document conversion with pandoc.
 
 pandoc converts between markup formats: markdown, LaTeX, HTML, DOCX and
@@ -9,7 +9,7 @@ the output. This library wraps the conversions shellops runs; today that is
 markdown to a standalone LaTeX document, which Tectonic (lib/tectonic) then
 compiles, the two chained by the render action. pandoc is a system tool
 declared in ops.lock.
-DOC
+MODULE
 
 : <<'DOC'
 Turns the markdown source $1 into a standalone LaTeX document under directory

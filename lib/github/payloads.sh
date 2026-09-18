@@ -1,8 +1,8 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'FRAGMENT'
 The bodies GitHub's review and label calls send.
-DOC
+FRAGMENT
 
 :<<'DOC'
 A label as GitHub takes it: name, color and description, the color without

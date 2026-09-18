@@ -5,7 +5,7 @@ import \
   "$SHELLOPS_DIR/lib/fingerprint/api.sh" \
   "$SHELLOPS_DIR/lib/kinds/api.sh"
 
-:<<'DOC'
+:<<'MODULE'
 Agents facade, the top of the agents sandwich: a registry of provider
 adaptors (ADR 000003), a selection (ADR 000004), and one agents_<op> per
 contract verb that forwards to <selected>_<op>. Downstream callers never
@@ -28,7 +28,7 @@ manifest's sole entry under agents.providers, then SHELLOPS_AGENTS. None of
 them answering is a failure naming the declared and the registered ids,
 never a guess; a manifest declaring several providers is a caller naming
 one per run.
-DOC
+MODULE
 
 __agents_api__CONTRACT="$(@arr token_env_name run followup get_run list_agents list_runs cancel archive artifacts list_models)"
 __agents_api__REGISTRY="${__agents_api__REGISTRY:-$(@arr)}"

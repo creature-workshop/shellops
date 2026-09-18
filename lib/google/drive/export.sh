@@ -6,7 +6,7 @@ import \
   "$SHELLOPS_DIR/lib/google/drive/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 Drive export: a Google-type file (a Doc, a Sheet, Slides) rendered as a
 real file format. A Google type has no bytes of its own, so files.export
 renders it; a file with bytes (a PDF the documents pipeline pushed)
@@ -15,7 +15,7 @@ says which a file takes, so a caller never guesses.
 
 Google caps an export at 10 MB. A refusal names Google's reason; past
 the cap it says to read a Sheet through the range verbs instead.
-DOC
+FRAGMENT
 
 __drive_export__DIR="$SHELLOPS_DIR/lib/google/drive"
 __drive_export__CAP="10 MB"

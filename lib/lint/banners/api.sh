@@ -4,7 +4,7 @@ import \
   "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/lint/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Enforcement for the banners-mean-split rule: a banner comment marks a section
 boundary the language cannot enforce, and the rule wants that boundary made
 real -- its own file -- instead of drawn or labelled. Two detectors scan
@@ -17,7 +17,7 @@ The detectors are awks over the shared lib/lint scanner runtime, so heredoc
 bodies (usage text, embedded fixtures) are never policed. The file preamble
 -- the comment runs above the first code line -- is exempt from the floating
 check, and directive comments (shellcheck, bats tags, waivers) never flag.
-DOC
+MODULE
 
 # Absolute paths so the awk programs resolve regardless of the caller's cwd.
 # Heredoc tracking comes from the shared lib/lint scanner runtime.

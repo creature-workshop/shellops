@@ -6,11 +6,11 @@ import \
   "$SHELLOPS_DIR/lib/testing/adapter.sh" \
   "$SHELLOPS_DIR/lib/time/api.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 What a run observes about itself: when it began, and one row per suite it
 dispatched. The caller holds those values and hands them to
 testing_metrics_emit; nothing here is remembered between calls.
-DOC
+FRAGMENT
 
 :<<'DOC'
 The run context a record is stamped with: when the run began, both as the epoch

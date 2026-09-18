@@ -1,14 +1,14 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'MODULE'
 Enforcement for the shape of comments: where documentation lives, how much of it
-there is, and what belongs in it. Four checks share the scanners and the
+there is, and what belongs in it. Six checks share the scanners and the
 doc-block classification because they all read the same thing -- the prose a
 shell source carries about itself -- and differ only in what they object to.
 
 Each check is a detector awk over lib/lint/scan.awk and doc_block.awk, driven
 through one audit function.
-DOC
+MODULE
 
 import \
   "$SHELLOPS_DIR/lib/git/api.sh" \
@@ -37,13 +37,15 @@ __comment_lint__MODULE_DOC_CAP=24
 Prints every finding the detector __comment_lint__audit named reports in
 <files...>, as "<file>:<lineno>: <why>", every file in one awk.
 
-Both caps are passed to every detector rather than only to the one that reads
-them, so the invocation is the same shape whichever check is running.
+Both caps and the repository root are passed to every detector rather than
+only to the ones that read them, so the invocation is the same shape whichever
+check is running.
 DOC
 __comment_lint__scan_files() {
   awk \
     -v func_cap="$__comment_lint__FUNC_DOC_CAP" \
     -v header_cap="$__comment_lint__MODULE_DOC_CAP" \
+    -v root="$PROJ" \
     -f "$__comment_lint__RUNTIME" \
     -f "$__comment_lint__DIR/doc_block.awk" \
     -f "$__comment_lint__DIR/$__comment_lint__audit__detector" \
@@ -145,4 +147,44 @@ DOC
 comment_lint_no_doc_block_tracker() {
   shift
   __comment_lint__audit doc_block_tracker.awk "$@"
+}
+
+: <<'DOC'
+  Rejects a library file whose file doc is not labelled for its importers, a
+  MODULE or FRAGMENT label on any block but a file doc, and an import of a
+  FRAGMENT from outside its module. The label is what the lowering keys on to
+  place the doc in the tree (ADR 000034), so a wrong one puts the file's doc on
+  the wrong node; a fragment reached from another directory is the private
+  reach ADR 000031 names.
+
+  Only the files given are read, so an import from a file outside them is seen
+  in the full sweep and not in a narrower run.
+
+  Usage: comment_lint_file_label <opts> <files...>
+
+  <opts> is the run's options object; this check reads nothing from it.
+
+  Returns 0 if every file doc carries its label and no fragment is reached from
+  outside, 1 otherwise (offenders printed to stderr).
+DOC
+comment_lint_file_label() {
+  shift
+  __comment_lint__audit file_label.awk "$@"
+}
+
+: <<'DOC'
+  Rejects a usage heredoc that does not open on HELP, and a HELP heredoc that
+  is not the usage. Carrying a HELP heredoc is what marks a file as an
+  entrypoint (ADR 000034), so the label goes on the usage and on nothing else.
+
+  Usage: comment_lint_usage_label <opts> <files...>
+
+  <opts> is the run's options object; this check reads nothing from it.
+
+  Returns 0 if every usage opens on HELP and nothing else does, 1 otherwise
+  (offenders printed to stderr).
+DOC
+comment_lint_usage_label() {
+  shift
+  __comment_lint__audit usage_label.awk "$@"
 }

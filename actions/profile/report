@@ -10,7 +10,7 @@ import \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
   "$SHELLOPS_DIR/lib/forge/managed_comment.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Reports the forks each command costs on this head against the review's merge
 base, and keeps one managed comment on the review saying the same. Every
 shellops command is fork-bound, so the count is the number a change to the
@@ -32,7 +32,7 @@ Environment:
 
 Flags:
   -h, --help     Show this help text.
-EOF
+HELP
 )"
 
 __report__MARKER="<!-- shellops:profile-forks -->"

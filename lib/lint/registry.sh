@@ -2,7 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 The list of lint checks, and how a check gets onto it.
 
 A check is a plugin: a file named <name>.check.op.sh that defines one function,
@@ -29,7 +29,7 @@ named <prefix>_<role>, where <prefix> is the check name with dashes turned to
 underscores (doc-comment -> doc_comment_run), checks that all five exist and
 that @languages and @scopes only use the words above, and adds the name to the
 list. The list is the order checks run in and the order --list prints.
-DOC
+FRAGMENT
 
 __lint_registry__CONTRACT="run languages scopes summary hint"
 __lint_registry__LANGUAGES="shell awk jq"

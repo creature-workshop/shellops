@@ -6,13 +6,13 @@ import \
   "$SHELLOPS_DIR/lib/targets/api.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Publishing a tag's Homebrew formula from a pipeline with no ladder: the tag
 is held to a confidence gate, rc unless the caller says otherwise, and the
 tap is reached as a homebrew-tap target (lib/homebrew/tap.sh) when
 it passes. A repository whose ladder lists the tap needs none of this:
 release_reach puts the tag there through the same target.
-DOC
+MODULE
 
 : <<'DOC'
 Default options for release_publish_tap.

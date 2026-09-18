@@ -5,7 +5,7 @@ import \
   "$SHELLOPS_DIR/lib/google/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 Drive changes: what happened in a shared drive since a token was taken,
 so a scheduled pass learns a tracker moved without listing the drive.
 
@@ -16,7 +16,7 @@ token beside the id of what it watches, since a token is the caller's
 place and never state inside the client. A token older than the window
 Google keeps, or not one Google gave, is refused with a note to take a
 fresh start token.
-DOC
+FRAGMENT
 
 __drive_changes__DIR="$SHELLOPS_DIR/lib/google/drive"
 

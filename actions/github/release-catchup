@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Finds v* tags on a GitHub repository that have no corresponding GitHub Release,
 then dispatches a release workflow for each one.
 
@@ -24,7 +24,7 @@ Flags:
 Environment:
   GITHUB_TOKEN    Required. API token with actions:write scope.
 
-EOF
+HELP
 )"
 
 import "$SHELLOPS_DIR/lib/github/api.sh"

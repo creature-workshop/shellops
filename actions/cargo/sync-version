@@ -8,7 +8,7 @@ import \
   "$SHELLOPS_DIR/lib/rust/api.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Syncs Cargo.toml and Cargo.lock to a given version.
 
 Updates the package version in Cargo.toml (and workspace dependency pins
@@ -54,7 +54,7 @@ must already be on the target branch at its current tip.
 
 Environment:
   CI_MERGE_REQUEST_SOURCE_BRANCH_NAME  Default push target.
-EOF
+HELP
 )"
 
 ARG_VERSION=""

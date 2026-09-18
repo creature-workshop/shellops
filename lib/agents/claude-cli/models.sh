@@ -2,7 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/http/api.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 The models a claude-cli run may name, asked of Anthropic. The Claude Code CLI
 has no command that says what an account may use, so the adaptor asks the
 account's own provider instead of carrying a list beside the plugin, which
@@ -16,7 +16,7 @@ every other role reads it, through the context options.sh names, which the
 adaptor's plugin imports beside this file.
 
 API reference: https://docs.anthropic.com/en/api/models-list
-DOC
+FRAGMENT
 
 __claude_cli_models__BASE="${ANTHROPIC_API_BASE:-https://api.anthropic.com}"
 __claude_cli_models__PATH="/v1/models"

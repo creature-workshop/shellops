@@ -5,7 +5,7 @@ import \
   "$SHELLOPS_DIR/lib/google/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Drive files: create, read, update in place, update metadata, trash.
 
 A file keeps its id and URL through drive_update_file_content, so a tracker
@@ -20,7 +20,7 @@ manager on the shared drive, a role Google refuses that call, so an agent
 can only trash and a human Manager empties the trash. Promoting the
 account is a separate decision with its own caution; until then the verb
 stays absent rather than aliased to trash under a name that lies.
-DOC
+MODULE
 
 __drive_api__DIR="$SHELLOPS_DIR/lib/google/drive"
 __drive_api__BOUNDARY="shellops_google_drive_multipart"

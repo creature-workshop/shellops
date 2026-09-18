@@ -2,7 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 The grammar of a command line: what shape a token in argv has, and whether a
 flag that takes a value was given one.
 
@@ -11,7 +11,7 @@ what a token means and consuming it are the parser's, since only the parser
 knows what its own flags accept. Two things every parser says the same way
 live here too: that a flag is missing its value, and that the options it
 collected have problems -- every one of them named before it refuses.
-DOC
+MODULE
 
 : <<'DOC'
 Prints true when <token> is an option rather than a value.

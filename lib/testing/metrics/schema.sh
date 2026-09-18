@@ -2,11 +2,11 @@
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 The record shape, and the two places it is enforced: on write, because a
 malformed record is worse than none once the aggregate absorbs it, and on read,
 because a record can reach the directory from a CI artifact this code never saw.
-DOC
+FRAGMENT
 
 __testing_metrics__SCHEMA="$SHELLOPS_DIR/schema/testing-metrics.schema.json"
 

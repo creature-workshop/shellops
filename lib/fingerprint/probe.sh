@@ -3,10 +3,10 @@
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 Reading one variable as it stands: whether it is set, its value, and what
 a line may carry of it -- the digest, the shown prefix, and the scheme.
-DOC
+FRAGMENT
 
 # How much of a value may be read for its scheme. A value carrying no scheme at
 # all gives away no more than this.

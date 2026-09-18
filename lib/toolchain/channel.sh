@@ -4,7 +4,7 @@ import \
   "$SHELLOPS_DIR/lib/kinds/api.sh" \
   "$SHELLOPS_DIR/lib/toolchain/tool.sh"
 
-: <<'DOC'
+: <<'MODULE'
 The channel kind: how ops install provisions a tool, chosen by the channel
 its ops.lock entry sits under.
 
@@ -43,7 +43,7 @@ npm.channel.op.sh for npm, and importing this module loads every one under
 lib/; a project's own load from its channels directory when ops install
 asks. A lock names a channel by its plugin name or by an alias the plugin
 declares, and every function here takes either.
-DOC
+MODULE
 
 __toolchain__channel__ROLES="$__toolchain__tool__ROLES aliases install_tool uninstall_tool probe activate dependency dependency_default"
 __toolchain__channel__REQUIRED="install_tool uninstall_tool"

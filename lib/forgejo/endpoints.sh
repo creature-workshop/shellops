@@ -1,8 +1,8 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'FRAGMENT'
 The Forgejo endpoints: the API base, the route templates, and the renderer that fills a template from an options struct.
-DOC
+FRAGMENT
 
 # The instance's canonical URL, which the run links an adaptor returns carry.
 # FORGEJO_API_BASE names another instance, and a site names the host it runs on.

@@ -7,7 +7,7 @@ import \
   "$SHELLOPS_DIR/lib/labels/api.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Synchronizes labels with the label manifest on the active forge.
 
 Creates the labels the manifest names and the forge lacks, updates drifted
@@ -24,7 +24,7 @@ Environment:
   FORGE_ADMIN_TOKEN   Required. API token for label management.
   SHELLOPS_FORGE      Active forge ("forgejo" or "gitlab"; default gitlab).
 
-EOF
+HELP
 )"
 
 FLAG_DRY_RUN="$(@false)"

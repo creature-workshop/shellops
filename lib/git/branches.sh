@@ -2,11 +2,11 @@
 
 import "$SHELLOPS_DIR/lib/git/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Branches on a remote: reading where one points, and moving one to a commit
 under a lease on what the remote holds, so a branch that moved since it was
 read rejects the push rather than being overwritten.
-DOC
+MODULE
 
 : <<'DOC'
 Prints the commit <branch> points at on <remote>, fetched fresh; nothing when

@@ -4,7 +4,7 @@ set -euo pipefail
 
 import "$SHELLOPS_DIR/lib/lint/api.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Checks the structure of GitLab CI/CD component templates.
 
 Every template must declare a spec.inputs block, so a consumer can read what it
@@ -30,7 +30,7 @@ finding was printed, and when there was nothing to check at all.
 
 Flags:
   -h, --help    Show this help text
-EOF
+HELP
 )"
 
 main() {

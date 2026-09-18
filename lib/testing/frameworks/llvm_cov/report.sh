@@ -2,10 +2,10 @@
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 Where a cargo-llvm-cov run of a suite leaves its export, for the run that
 writes it and the coverage_summary that reads it.
-DOC
+FRAGMENT
 
 :<<'DOC'
 The absolute path cargo-llvm-cov writes its JSON export to: llvm-cov.json inside

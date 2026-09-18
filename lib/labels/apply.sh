@@ -1,6 +1,6 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'MODULE'
 Area-label reconciler -- area/* label management for merge requests.
 
 This module turns an MR's changed files into the set of area/* labels that
@@ -36,7 +36,7 @@ Usage:
 
   plan="$(labels_plan "$changed" "$added" "$established_labels")"  # add/remove lists
   labels_apply "$changed" "$added"                                # reconcile onto the MR
-DOC
+MODULE
 
 import \
   "$SHELLOPS_DIR/lib/testing/resolver.sh" \

@@ -14,7 +14,7 @@ import \
   "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/testing/frameworks.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 The front door for everything a human or pipeline does with tests.
 
 Usage: ops test [verb] [args...]
@@ -68,7 +68,7 @@ Environment:
                        to (default .ops/testing-metrics under the project root).
   TESTING_TRACE_DIR    Where trace maps are read from and written to (default
                        .ops/testing-trace under the project root).
-EOF
+HELP
 )"
 
 main() {

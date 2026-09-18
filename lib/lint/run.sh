@@ -7,14 +7,14 @@ import \
   "$SHELLOPS_DIR/lib/lint/config.sh" \
   "$SHELLOPS_DIR/lib/lint/discovery.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Running the checks over a listing of files.
 
 Every check runs and prints its findings before the verdict, so one run shows
 everything there is to fix. A check that lint.json holds to new lines only
 (`added_only`) is skipped in a full sweep and named once at the end, so nobody
 wonders where it went.
-DOC
+MODULE
 
 : <<'DOC'
 Runs the checks named in <selected> -- every check when it is empty -- over

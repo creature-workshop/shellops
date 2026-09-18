@@ -4,14 +4,14 @@ import \
   "$SHELLOPS_DIR/lib/structs/api.sh" \
   "$SHELLOPS_DIR/lib/testing/metrics/schema.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 Writing the escape check's verdict into the record of the run it judged.
 
 A run's record is written when the run finishes, before the full suite it is
 judged against has, so the record cannot carry the verdict then; the escape
 check puts it on afterwards, in place. A record without one has no verdict,
 and the rollup counts its run as neither clean nor an escape.
-DOC
+FRAGMENT
 
 :<<'DOC'
 Puts <escapes> on the record at <file> as its verdict, and each selector's

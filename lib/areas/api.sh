@@ -1,6 +1,6 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'MODULE'
 API for the manifest "testing" block: the explicit, nested area tree that drives
 area-label generation and test selection.
 
@@ -12,7 +12,7 @@ area's dotted name (parent.child), resolving inheritance top-down: a child
 inherits its parent's full_suite and coverage unless it overrides them. The
 output feeds the label taxonomy (areas_to_label_items), the resolver, and the
 scorecard. There is no filesystem scan -- areas are authored explicitly.
-DOC
+MODULE
 
 :<<'DOC'
 Loads the testing config, resolving it from the first source that applies, in

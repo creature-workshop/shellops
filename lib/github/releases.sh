@@ -1,8 +1,8 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'FRAGMENT'
 Releases on a GitHub repository: the one a tag carries.
-DOC
+FRAGMENT
 
 :<<'DOC'
 Prints the release the repository holds for the tag .tag names, as GitHub

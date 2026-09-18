@@ -2,7 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 The on-disk git shapes a test needs standing up before it can assert anything.
 
 A fixture is domain knowledge -- what a repository looks like on disk, and what
@@ -13,7 +13,7 @@ hand production code a set of fixtures.
 
 Nothing here knows what runs it: paths are given, not read out of a harness
 variable.
-DOC
+FRAGMENT
 
 : <<'DOC'
 Builds a repository at <dir> holding one commit, and tags that commit with

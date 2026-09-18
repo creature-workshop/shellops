@@ -2,14 +2,14 @@
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 The block of the run options a headless adaptor reads, and the defaults a run
 starts from before a caller has named anything. Three of those defaults are the
 same whichever CLI the adaptor drives, so the base names them here and an
 adaptor adds its own on top -- the same division
 lib/agents/headless/options.schema.json makes for the schema each adaptor's
 block is checked against.
-DOC
+FRAGMENT
 
 :<<'DOC'
 Prints the block a headless run starts from: the executable $1 the adaptor

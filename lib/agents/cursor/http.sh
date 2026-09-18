@@ -1,10 +1,10 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'FRAGMENT'
 The HTTP side of the cursor adaptor: the key the run options carry, the
 request options for a read and for a write that must not be retried into a
 duplicate, and the URLs of the v1 Cloud Agents API.
-DOC
+FRAGMENT
 
 __cursor_http__BASE="${CURSOR_API_BASE:-https://api.cursor.com}"
 __cursor_http__AGENTS="/v1/agents"

@@ -11,7 +11,7 @@ import \
   "$SHELLOPS_DIR/lib/promotion/api.sh" \
   "$SHELLOPS_DIR/lib/releases/notes.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Opens the merge request that moves this repository one rung up the release ladder.
 
 Usage: ops promote [--up | --release] [--assignee USER] [--reviewer USER] [-h,--help]
@@ -54,7 +54,7 @@ Options:
 Environment:
   FORGE_PR_TOKEN   Bot token for the merge request, then FORGE_ADMIN_TOKEN.
   SHELLOPS_FORGE   The forge the repository is on ("gitlab" or "forgejo").
-EOF
+HELP
 )"
 
 ARG_MODE="up"

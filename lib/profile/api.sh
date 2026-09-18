@@ -2,7 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/kinds/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Profilers: what one command costs, measured by whichever profiler is named.
 
 A profiler is a plugin of kind profile (lib/kinds/api.sh says how a kind
@@ -20,7 +20,7 @@ these roles:
   @report <trace>          Renders the recording at <trace> to stdout.
 
 Importing this module loads every profiler under lib/.
-DOC
+MODULE
 
 __profile__ROLES="summary needs run report"
 __profile__REQUIRED="summary run report"

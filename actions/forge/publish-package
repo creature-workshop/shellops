@@ -8,7 +8,7 @@ import \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/tarball/api.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Publishes a build's files to the Forgejo generic package registry, under the
 manifest's org as a package named after the repository: every path in the
 artifacts.json a build wrote beside its outputs, and any given directly, with
@@ -35,7 +35,7 @@ Flags:
 Environment:
   FORGEJO_PACKAGE_TOKEN   Required. A Forgejo token with package write.
   FORGEJO_API_BASE        The Forgejo instance; defaults to the one lib/forgejo names.
-EOF
+HELP
 )"
 
 ARG_VERSION=""

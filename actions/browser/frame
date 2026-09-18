@@ -7,7 +7,7 @@ import \
   "$SHELLOPS_DIR/lib/args/api.sh" \
   "$SHELLOPS_DIR/lib/chromedriver/api.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Takes frames of a web page in headless Chrome on the GPU, one PNG per state
 the page is put in.
 
@@ -70,7 +70,7 @@ Chrome:
 
 Prints one line per frame to stdout: the state, the file, and the rate when
 one was asked for. Drives Chrome through chromedriver: shell/ops install chromedriver.
-EOF
+HELP
 )"
 
 main() {

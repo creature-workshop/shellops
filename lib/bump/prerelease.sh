@@ -1,6 +1,6 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'FRAGMENT'
 Prerelease planning: the prerelease a merge lands on, and the ladder it climbs.
 dev, alpha, beta and rc rank in that order; meta/promote moves a version one
 rung up and off the ladder past rc, a label naming a level above the one the
@@ -9,7 +9,7 @@ git-bump flag names its channel outright.
 
   __bump_api__channel_order beta  ->  2
   __bump_api__channel_at 3        ->  rc
-DOC
+FRAGMENT
 
 : <<'DOC'
 Maps a prerelease channel to its order rank (dev<alpha<beta<rc). Unknown

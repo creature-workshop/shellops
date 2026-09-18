@@ -6,13 +6,13 @@ import \
   "$SHELLOPS_DIR/lib/google/sheets/ranges.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 Sheets named ranges: a range with a name, so a caller addresses Targets
 and never Roles!A2:Y72 again. Listed, found by name, added, updated and
 deleted, each change one batchUpdate request over the grid range an A1
 range names. A deleted name comes back through the spreadsheet's version
 history, which is what lets an agent delete one.
-DOC
+FRAGMENT
 
 : <<'DOC'
 Prints the named ranges of spreadsheet $1 as the account in options $2:
