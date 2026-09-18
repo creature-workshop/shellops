@@ -63,6 +63,7 @@ in the creatures shellops-base template) and the env.sh PATH fragment; it must
 never be tracked or linted. Committed pipeline output lives in ops/.
 CONST
 GITIGNORE_ENTRIES=("shell/ops" "shell/action" "/.version" "/.ops/cache")
+
 # CONST: The line written above each entry in the consumer's .gitignore, naming its source.
 GITIGNORE_COMMENT="# Derived from shellops submodule"
 

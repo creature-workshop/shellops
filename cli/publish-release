@@ -28,10 +28,13 @@ HELP
 
 # CONST: Struct array of artifact paths (POSIX sh has no arrays).
 ARG_ARTIFACTS="$(@arr)"
+
 # CONST: Whether --dry-run was given: the release is described and not created.
 FLAG_DRY_RUN="$(@false)"
+
 # CONST: Whether --github was given: the release is created on GitHub.
 FLAG_GITHUB="$(@false)"
+
 # CONST: The JSON file --artifacts names, which lists the artifacts to attach.
 FLAG_ARTIFACTS_FILE=""
 

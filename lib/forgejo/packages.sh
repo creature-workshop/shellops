@@ -8,6 +8,7 @@ FRAGMENT
 
 # CONST: How many files the last forgejo_publish_package_files uploaded.
 __forgejo_api__UPLOADED=0
+
 # CONST: How many files the last forgejo_publish_package_files found in the registry already.
 __forgejo_api__PRESENT=0
 

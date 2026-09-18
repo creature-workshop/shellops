@@ -14,6 +14,7 @@ MODULE
 
 # CONST: The lexer output's separator between an invocation's fields: a tab.
 __git_api__TAB="$(printf '\t')"
+
 : <<'CONST'
 The lexer output's separator between an invocation's arguments: a control
 character no shell word contains.

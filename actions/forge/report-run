@@ -90,6 +90,7 @@ __report_run__OUTCOMES="$(@obj \
 
 # CONST: The red-run ticket's prose, which the render fills.
 __report_run__TICKET_TEMPLATE="$SHELLOPS_DIR/actions/forge/report-run.ticket.json"
+
 # CONST: The program that puts this run's values into the ticket's prose.
 __report_run__TICKET_RENDER="$SHELLOPS_DIR/actions/forge/report-run.ticket.jq"
 

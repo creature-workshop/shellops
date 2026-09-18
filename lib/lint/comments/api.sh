@@ -2,7 +2,7 @@
 
 : <<'MODULE'
 Enforcement for the shape of comments: where documentation lives, how much of it
-there is, and what belongs in it. Nine checks share the scanners and the
+there is, and what belongs in it. Ten checks share the scanners and the
 doc-block classification because they all read the same thing -- the prose a
 shell source carries about itself -- and differ only in what they object to.
 
@@ -25,11 +25,13 @@ import \
 
 # CONST: The directory of the awk programs, absolute so the caller's cwd does not matter.
 __comment_lint__DIR="$SHELLOPS_DIR/lib/lint/comments"
+
 # CONST: The scanner runtime every program is loaded with; it tracks the heredocs.
 __comment_lint__RUNTIME="$SHELLOPS_DIR/lib/lint/scan.awk"
 
 # CONST: The most prose lines a function's doc block may run to.
 __comment_lint__FUNC_DOC_CAP=12
+
 # CONST: The most prose lines a module's doc block may run to.
 __comment_lint__MODULE_DOC_CAP=24
 
@@ -246,4 +248,21 @@ PUB_FUN
 comment_lint_inline_comment() {
   shift
   __comment_lint__audit inline_comment.awk "$@"
+}
+
+: <<'PUB_FUN'
+  Rejects a doc block opener or a typed comment with no blank line above it,
+  so the eye finds where the entry above ends. The first line of a file and a
+  doc below a `#` line, a directive say, need none.
+
+  Usage: comment_lint_doc_spacing <opts> <files...>
+
+  <opts> is the run's options object; this check reads nothing from it.
+
+  Returns 0 if every doc sits below a blank line, 1 otherwise (offenders
+  printed to stderr).
+PUB_FUN
+comment_lint_doc_spacing() {
+  shift
+  __comment_lint__audit doc_spacing.awk "$@"
 }

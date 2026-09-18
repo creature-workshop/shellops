@@ -1,7 +1,7 @@
 # lib/lint/comments/api.sh (module)
 
 Enforcement for the shape of comments: where documentation lives, how much of it
-there is, and what belongs in it. Nine checks share the scanners and the
+there is, and what belongs in it. Ten checks share the scanners and the
 doc-block classification because they all read the same thing -- the prose a
 shell source carries about itself -- and differ only in what they object to.
 
@@ -159,6 +159,19 @@ because it introduces a whole file rather than one function.
 
   Returns 0 if every reader-facing comment sits where it may and leads as it
   must, 1 otherwise (offenders printed to stderr).
+
+### `comment_lint_doc_spacing`
+
+  Rejects a doc block opener or a typed comment with no blank line above it,
+  so the eye finds where the entry above ends. The first line of a file and a
+  doc below a `#` line, a directive say, need none.
+
+  Usage: comment_lint_doc_spacing <opts> <files...>
+
+  <opts> is the run's options object; this check reads nothing from it.
+
+  Returns 0 if every doc sits below a blank line, 1 otherwise (offenders
+  printed to stderr).
 
 ## Private functions
 

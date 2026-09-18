@@ -39,6 +39,7 @@ The most seconds a check's request may take, tighter than lib/http's
 default so that checking for code reviews is cheap enough to run as a git hook.
 CONST
 __request_review__CHECK_MAX_TIME=3
+
 # CONST: How many times a check's request is retried, kept low for the same reason.
 __request_review__CHECK_RETRIES=1
 

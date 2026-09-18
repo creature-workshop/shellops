@@ -1654,3 +1654,62 @@ FIX
   assert_output --partial "cli/lint:12:"
   assert_output --partial "above no constant or variable"
 }
+
+@test "doc spacing: flags a doc block below a closer and a typed line below an assignment" {
+  __f="$(fixture lib/git/api.sh <<'FIX'
+#!/bin/sh
+
+: <<'MODULE'
+Git.
+MODULE
+: <<'CONST'
+The remote every call reads.
+CONST
+__git__REMOTE=origin
+# CONST: The branch the remote is read at.
+__git__BRANCH=main
+FIX
+)"
+
+  run comment_lint_doc_spacing "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial "lib/git/api.sh:6:"
+  assert_output --partial "lib/git/api.sh:10:"
+  refute_output --partial "lib/git/api.sh:3:"
+}
+
+@test "doc spacing: accepts a doc below a blank line, below a directive, or opening the file" {
+  __f="$(fixture lib/git/api.sh <<'FIX'
+: <<'MODULE'
+Git.
+MODULE
+
+# CONST: The remote every call reads.
+__git__REMOTE=origin
+
+# shellcheck disable=SC2034
+# CONST: The branch the remote is read at.
+__git__BRANCH=main
+FIX
+)"
+
+  run comment_lint_doc_spacing "$(@obj)" "$__f"
+  assert_success
+  assert_output ""
+}
+
+@test "doc spacing: honours the allow marker within three lines above" {
+  __f="$(fixture lib/git/api.sh <<'FIX'
+#!/bin/sh
+
+__git__REMOTE=origin
+# doc-spacing-check: allow -- the pair reads as one table
+# CONST: The branch the remote is read at.
+__git__BRANCH=main
+FIX
+)"
+
+  run comment_lint_doc_spacing "$(@obj)" "$__f"
+  assert_success
+  assert_output ""
+}

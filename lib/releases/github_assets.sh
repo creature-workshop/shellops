@@ -11,6 +11,7 @@ FRAGMENT
 
 # CONST: How many files the last release_github_upload_missing uploaded.
 __release_github_assets__UPLOADED=0
+
 # CONST: How many files the last release_github_upload_missing found on the release already.
 __release_github_assets__PRESENT=0
 

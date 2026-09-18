@@ -21,6 +21,7 @@ MODULE
 
 # CONST: The directory of the awk programs, absolute so the caller's cwd does not matter.
 __banner_lint__DIR="$SHELLOPS_DIR/lib/lint/banners"
+
 # CONST: The scanner runtime every program is loaded with; it tracks the heredocs.
 __banner_lint__RUNTIME="$SHELLOPS_DIR/lib/lint/scan.awk"
 

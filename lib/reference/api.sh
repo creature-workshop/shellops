@@ -16,6 +16,7 @@ MODULE
 
 # CONST: The page renderer, a jq program over one module node.
 __reference__PAGE="$SHELLOPS_DIR/lib/reference/page.jq"
+
 # CONST: The index renderer, a jq program over the list of module nodes.
 __reference__INDEX="$SHELLOPS_DIR/lib/reference/index.jq"
 

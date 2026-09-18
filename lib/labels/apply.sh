@@ -54,6 +54,7 @@ The reserved, always-defined fall-back label, so an undefined precise label
 never silently drops a touched area from the selection.
 CONST
 __labels_apply__NEW_LABEL="area/new"
+
 # CONST: The jq program that reads the established area/* labels off a labels-list response.
 __labels_apply__AREA_LABELS="$SHELLOPS_DIR/lib/labels/area_labels.jq"
 

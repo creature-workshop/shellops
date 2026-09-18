@@ -28,6 +28,7 @@ The job whose archived copy of the metrics record carries the verdict, the
 escape check, under whatever prefix the pipeline gives its jobs.
 CONST
 __testing_metrics_collect__VERDICT_JOB="testing/escapes"
+
 # CONST: The job whose copy is read when the check kept none: the selection run.
 __testing_metrics_collect__RUN_JOB="testing/impacted"
 

@@ -18,10 +18,13 @@ The triple the formula's Apple Silicon slot is built for; the template
 fills four such slots.
 CONST
 __homebrew__TRIPLE_DARWIN_ARM="aarch64-apple-darwin"
+
 # CONST: The triple of the Intel Mac slot.
 __homebrew__TRIPLE_DARWIN_X86="x86_64-apple-darwin"
+
 # CONST: The triple of the ARM Linux slot.
 __homebrew__TRIPLE_LINUX_ARM="aarch64-unknown-linux-gnu"
+
 # CONST: The triple of the x86 Linux slot.
 __homebrew__TRIPLE_LINUX_X86="x86_64-unknown-linux-gnu"
 

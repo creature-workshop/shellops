@@ -20,10 +20,13 @@ HELP
 
 # CONST: The release to fetch, as the requirement pins it.
 __cargo_binstall_installer__VERSION="$(__shellops__tool_version cargo-binstall)"
+
 # CONST: The machine's architecture, which names the musl build.
 __cargo_binstall_installer__ARCH="$(uname -m)"
+
 # CONST: The prebuilt static musl tarball of that release.
 __cargo_binstall_installer__URL="https://github.com/cargo-bins/cargo-binstall/releases/download/v${__cargo_binstall_installer__VERSION}/cargo-binstall-${__cargo_binstall_installer__ARCH}-unknown-linux-musl.tgz"
+
 # CONST: Where cargo's own binaries live, so binstall sits beside them.
 __cargo_binstall_installer__BIN_DIR="$(rustup_cargo_home)/bin"
 

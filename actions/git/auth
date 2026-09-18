@@ -24,12 +24,16 @@ https:// is assumed for the origin (the only scheme our CI clones over), so
 what is left of the origin past the scheme is [user:tok@]host/group/.../repo.git.
 VAR
 rest="${origin_url#https://}"
+
 # VAR: The origin's authority: [user:tok@]host.
 authority="${rest%%/*}"
+
 # VAR: The repository's path under the host: /group/.../repo.git.
 path="${rest#"$authority"}"
+
 # VAR: The host alone, with any credential stripped.
 bare_host="${authority##*@}"
+
 # VAR: The server the header is scoped to, which the token never appears in.
 server_url="https://${bare_host}"
 

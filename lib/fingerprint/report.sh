@@ -16,6 +16,7 @@ never reports pays nothing, and kept across a re-import, since a second module
 asking for this one re-sources it.
 CONST
 __fingerprint__PENDING="${__fingerprint__PENDING:-}"
+
 # CONST: The names this process has already reported, kept the same way.
 __fingerprint__REPORTED="${__fingerprint__REPORTED:-}"
 

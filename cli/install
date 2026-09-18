@@ -21,8 +21,10 @@ __tools_api__scripts_dir="${TOOLS_SCRIPTS_DIR:-$PROJ/shell/scripts}"
 
 # CONST: The check table's status column width, shared by its header and its lines.
 __tools_api__COL_STATUS=10
+
 # CONST: The check table's tool column width.
 __tools_api__COL_TOOL=22
+
 # CONST: The check table's version column width.
 __tools_api__COL_VERSION=14
 

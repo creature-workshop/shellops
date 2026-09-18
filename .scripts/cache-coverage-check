@@ -11,6 +11,7 @@ HELP
 
 # CONST: The directory this script sits in, which the repository root is found from.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
 # CONST: The repository root: the caller's PROJ, or the parent of this script's directory.
 PROJ="${PROJ:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 

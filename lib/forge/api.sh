@@ -152,6 +152,7 @@ under lib/<name>/, entered through its api.sh, and defines the <name>_<op>
 functions once its contract has loaded.
 CONST
 __forge_api__ADAPTOR_IDS="$(@arr gitlab forgejo github)"
+
 : <<'CONST'
 The directory the adaptors are loaded from, fixed at load so a caller that
 points SHELLOPS_DIR elsewhere afterwards still gets the adaptors this facade came with.

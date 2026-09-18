@@ -15,12 +15,16 @@ FRAGMENT
 
 # VAR: The managers found, in priority order, space-separated: POSIX sh has no arrays.
 __system_packages__available=""
+
 # VAR: The distribution id the machine reports, once detected.
 __system_packages__distro=""
+
 # VAR: Whether detection has run, so it runs once per process.
 __system_packages__detected=false
+
 # VAR: The OS version, once detected.
 __system_packages__os_version=""
+
 # VAR: The OS codename, once detected.
 __system_packages__os_codename=""
 
