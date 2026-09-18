@@ -1,6 +1,9 @@
-# lib/shell_rc/api.sh
+# lib/shell_rc/api.sh (module)
 
-*Undocumented.*
+API for managing persistent shell rc files.
+
+Provides helpers to detect the user's shell rc file, check for existing
+lines, append new lines (with or without interactive confirmation).
 
 ## Public functions
 

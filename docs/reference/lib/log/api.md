@@ -1,12 +1,12 @@
-# lib/log/api.sh
+# lib/log/api.sh (module)
 
-*Undocumented.*
+API for logging output to stderr.
 
 ## Public functions
 
 ### `log`
 
-API for logging output to stderr.
+*Undocumented.*
 
 ### `info`
 

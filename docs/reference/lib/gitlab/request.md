@@ -1,6 +1,6 @@
-# lib/gitlab/request.sh
+# lib/gitlab/request.sh (fragment)
 
-*Undocumented.*
+How a GitLab request is authorised and sent: the token check, the headers, the GraphQL documents and their variables, REST pagination, and the mutation error check.
 
 ## Private functions
 

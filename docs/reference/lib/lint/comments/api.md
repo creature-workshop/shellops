@@ -8,6 +8,15 @@ shell source carries about itself -- and differ only in what they object to.
 Each check is a detector awk over lib/lint/scan.awk and doc_block.awk, driven
 through one audit function.
 
+The two prose-line caps below were measured over the 588 doc blocks in this
+repository. Of 522 function docs, 516 sit at ten prose lines or fewer, four
+reach eleven, and the remaining two jump straight to fourteen. Of 66 module
+headers, 55 sit at ten or fewer, a handful run to sixteen, one reaches
+twenty-four, and two run past it. Each cap is set in the gap the distribution
+leaves, so it admits every block written the way the rest of them are and
+catches only the ones that broke away. A header gets twice the allowance
+because it introduces a whole file rather than one function.
+
 ## Public functions
 
 ### `comment_lint_no_duplicate_file_doc`
@@ -139,18 +148,4 @@ through one audit function.
 ## Private functions
 
 `__comment_lint__scan_files`, `__comment_lint__audit`
-
-## Constants and variables
-
-### `__comment_lint__FUNC_DOC_CAP` (private constant)
-
-Prose-line caps for the two kinds of doc block.
-
-Measured over the 588 doc blocks in this repository. Of 522 function docs, 516
-sit at ten prose lines or fewer, four reach eleven, and the remaining two jump
-straight to fourteen. Of 66 module headers, 55 sit at ten or fewer, a handful
-run to sixteen, one reaches twenty-four, and two run past it. Each cap is set in
-the gap the distribution leaves, so it admits every block written the way the
-rest of them are and catches only the ones that broke away. A header gets twice
-the allowance because it introduces a whole file rather than one function.
 

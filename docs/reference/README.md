@@ -30,10 +30,10 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/bump/auto_promote.sh`](lib/bump/auto_promote.md) | fragment | Auto-promotion resolution: the last rung manifest.json lets the release |
 | [`lib/bump/dev_channel.sh`](lib/bump/dev_channel.md) | fragment | Dev channel resolution: the channel manifest.json declares a merge carrying no |
 | [`lib/bump/labels.sh`](lib/bump/labels.md) | fragment | What a merge's labels say, before any version arithmetic reads them: whether a |
-| [`lib/bump/level.sh`](lib/bump/level.md) | - | *Undocumented.* |
+| [`lib/bump/level.sh`](lib/bump/level.md) | fragment | Which bump level a merge is owed: the level its labels ask for, capped at minor |
 | [`lib/bump/next_version.sh`](lib/bump/next_version.md) | fragment | The version a merge's labels plan, worked out from the current version alone: |
-| [`lib/bump/options.sh`](lib/bump/options.md) | - | *Undocumented.* |
-| [`lib/bump/plan.sh`](lib/bump/plan.md) | - | *Undocumented.* |
+| [`lib/bump/options.sh`](lib/bump/options.md) | fragment | The options struct ops git-bump hands plan_bump, read as the questions a plan |
+| [`lib/bump/plan.sh`](lib/bump/plan.md) | fragment | The version ops git-bump plans against the repository it runs in: |
 | [`lib/bump/prerelease.sh`](lib/bump/prerelease.md) | fragment | Prerelease planning: the prerelease a merge lands on, and the ladder it climbs. |
 | [`lib/bump/release.sh`](lib/bump/release.md) | fragment | Cutting a stable release: the clean version a promotion or the stable channel |
 | [`lib/bump/tags.sh`](lib/bump/tags.md) | fragment | What the git tags leave free: whether a version is already tagged, the first |
@@ -68,10 +68,10 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/forge/stale.sh`](lib/forge/stale.md) | module | Whether the run a job belongs to is still worth finishing. |
 | [`lib/forgejo/api.sh`](lib/forgejo/api.md) | module | The forgejo adaptor, importable on its own: a caller that means forgejo reaches |
 | [`lib/forgejo/endpoints.sh`](lib/forgejo/endpoints.md) | fragment | The Forgejo endpoints: the API base, the route templates, and the renderer that fills a template from an options struct. |
-| [`lib/forgejo/options.sh`](lib/forgejo/options.md) | - | *Undocumented.* |
+| [`lib/forgejo/options.sh`](lib/forgejo/options.md) | fragment | How Forgejo reads a review's options: the owner, repo and number a call may leave to the manifest and the environment. |
 | [`lib/forgejo/packages.sh`](lib/forgejo/packages.md) | fragment | The Forgejo generic package registry: files published under an owner by |
-| [`lib/forgejo/payloads.sh`](lib/forgejo/payloads.md) | - | *Undocumented.* |
-| [`lib/forgejo/request.sh`](lib/forgejo/request.md) | - | *Undocumented.* |
+| [`lib/forgejo/payloads.sh`](lib/forgejo/payloads.md) | fragment | The bodies Forgejo calls send. |
+| [`lib/forgejo/request.sh`](lib/forgejo/request.md) | fragment | How a Forgejo request is authorised: the token check and the headers. |
 | [`lib/forgejo/review_merge_command.sh`](lib/forgejo/review_merge_command.md) | - | *Undocumented.* |
 | [`lib/forks/api.sh`](lib/forks/api.md) | module | Counting the forks and program starts one command costs. |
 | [`lib/git/api.sh`](lib/git/api.md) | module | Local git repository helpers: shallow fetch and diff operations, worktree |
@@ -86,18 +86,18 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/github/options.sh`](lib/github/options.md) | fragment | The option constructors for GitHub calls, each on a repository the manifest names unless the caller does. |
 | [`lib/github/payloads.sh`](lib/github/payloads.md) | fragment | The bodies GitHub's review and label calls send. |
 | [`lib/github/releases.sh`](lib/github/releases.md) | fragment | Releases on a GitHub repository: the one a tag carries. |
-| [`lib/github/request.sh`](lib/github/request.md) | - | *Undocumented.* |
+| [`lib/github/request.sh`](lib/github/request.md) | fragment | How a GitHub request is authorised and shaped: the token check, the headers, and the release body. |
 | [`lib/github/review_merge_command.sh`](lib/github/review_merge_command.md) | - | *Undocumented.* |
 | [`lib/github/tags.sh`](lib/github/tags.md) | fragment | Tags on a GitHub repository: whether one exists, the wait for a mirrored one to |
 | [`lib/gitlab/api.sh`](lib/gitlab/api.md) | module | The gitlab adaptor, importable on its own: a caller that means gitlab reaches |
 | [`lib/gitlab/assignees.sh`](lib/gitlab/assignees.md) | fragment | Assigning a GitLab merge request to the people named by their usernames. |
 | [`lib/gitlab/comments.sh`](lib/gitlab/comments.md) | fragment | Comments on a GitLab merge request outside the forge contract. |
 | [`lib/gitlab/endpoints.sh`](lib/gitlab/endpoints.md) | fragment | The GitLab endpoints: the API and GraphQL bases, the REST route templates, and the builders that fill a template from an options struct. |
-| [`lib/gitlab/labels.sh`](lib/gitlab/labels.md) | - | *Undocumented.* |
+| [`lib/gitlab/labels.sh`](lib/gitlab/labels.md) | fragment | Label payloads for GitLab: the body a label is created or edited with, and the add/remove body a review's labels change through. |
 | [`lib/gitlab/options.sh`](lib/gitlab/options.md) | fragment | How GitLab reads a review's options: the owner, repo and number a call may leave to the manifest and the environment. |
 | [`lib/gitlab/payloads.sh`](lib/gitlab/payloads.md) | fragment | The other bodies and variables GitLab calls send: the release link type, the merged-since and branch variables, a review's update body. |
 | [`lib/gitlab/project.sh`](lib/gitlab/project.md) | fragment | Which GitLab project a call addresses: the subgroup-aware project path and the encoded id REST wants, resolved from the options, CI, the origin remote or the manifest. |
-| [`lib/gitlab/request.sh`](lib/gitlab/request.md) | - | *Undocumented.* |
+| [`lib/gitlab/request.sh`](lib/gitlab/request.md) | fragment | How a GitLab request is authorised and sent: the token check, the headers, the GraphQL documents and their variables, REST pagination, and the mutation error check. |
 | [`lib/gitlab/review_merge_command.sh`](lib/gitlab/review_merge_command.md) | - | *Undocumented.* |
 | [`lib/golang/api.sh`](lib/golang/api.md) | module | The Go toolchain, and the tools built with it. |
 | [`lib/google/api.sh`](lib/google/api.md) | module | Requests to Google's REST services as the service account. |
@@ -152,7 +152,7 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/lint/discovery.sh`](lib/lint/discovery.md) | fragment | Which files a lint run looks at. |
 | [`lib/lint/registry.sh`](lib/lint/registry.md) | fragment | The list of lint checks, and how a check gets onto it. |
 | [`lib/lint/run.sh`](lib/lint/run.md) | module | Running the checks over a listing of files. |
-| [`lib/log/api.sh`](lib/log/api.md) | - | *Undocumented.* |
+| [`lib/log/api.sh`](lib/log/api.md) | module | API for logging output to stderr. |
 | [`lib/manifest/api.sh`](lib/manifest/api.md) | module | API for getting and setting info in the project manifest. |
 | [`lib/markdown/api.sh`](lib/markdown/api.md) | - | *Undocumented.* |
 | [`lib/node/api.sh`](lib/node/api.md) | - | *Undocumented.* |
@@ -173,13 +173,13 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/releases/prepare.sh`](lib/releases/prepare.md) | module | Preparing a release on the default branch, and publishing it: the version |
 | [`lib/releases/reach.sh`](lib/releases/reach.md) | module | On release, a deployment site is reached. Given a site and a version, this |
 | [`lib/releases/tap.sh`](lib/releases/tap.md) | module | Publishing a tag's Homebrew formula from a pipeline with no ladder: the tag |
-| [`lib/rust/api.sh`](lib/rust/api.md) | - | *Undocumented.* |
+| [`lib/rust/api.sh`](lib/rust/api.md) | module | The Rust module, importable on its own: a caller reaches every rust_<op> from |
 | [`lib/rust/fuzz.sh`](lib/rust/fuzz.md) | fragment | Fuzzing a Rust project with cargo-fuzz on the nightly toolchain: checking that |
 | [`lib/rust/tools.sh`](lib/rust/tools.md) | module | Asserting that provisioned Rust tooling is present. |
 | [`lib/rustup/api.sh`](lib/rustup/api.md) | module | Where the Rust toolchain lives and how it gets there: the cargo and rustup |
 | [`lib/self/api.sh`](lib/self/api.md) | module | shellops self-management API. |
 | [`lib/self/assert.sh`](lib/self/assert.md) | module | Asserting that ops.lock-provisioned tools are present. |
-| [`lib/shell_rc/api.sh`](lib/shell_rc/api.md) | - | *Undocumented.* |
+| [`lib/shell_rc/api.sh`](lib/shell_rc/api.md) | module | API for managing persistent shell rc files. |
 | [`lib/sites/api.sh`](lib/sites/api.md) | module | Deployment sites: the places a promotion ladder puts a version. A ladder |
 | [`lib/sites/forges.sh`](lib/sites/forges.md) | fragment | What the forges site does (forges.site.op.sh beside this file): a set of |
 | [`lib/string/api.sh`](lib/string/api.md) | - | *Undocumented.* |
@@ -191,13 +191,13 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/system_packages/api.sh`](lib/system_packages/api.md) | module | Installs and removes system packages on whatever machine this runs on, across |
 | [`lib/system_packages/config.sh`](lib/system_packages/config.md) | fragment | What the installer knows about each package manager and each distro: for apt, |
 | [`lib/system_packages/detect.sh`](lib/system_packages/detect.md) | fragment | Which distro this shell runs on and which package managers it can reach. |
-| [`lib/system_packages/fallback.sh`](lib/system_packages/fallback.md) | - | *Undocumented.* |
+| [`lib/system_packages/fallback.sh`](lib/system_packages/fallback.md) | fragment | Which manager a package is installed from when the preferred one does not carry |
 | [`lib/system_packages/operations.sh`](lib/system_packages/operations.md) | fragment | Runs one manager's own commands over one package: whether that manager carries |
-| [`lib/system_packages/placeholders.sh`](lib/system_packages/placeholders.md) | - | *Undocumented.* |
-| [`lib/system_packages/repo_apt.sh`](lib/system_packages/repo_apt.md) | - | *Undocumented.* |
-| [`lib/system_packages/repo_brew.sh`](lib/system_packages/repo_brew.md) | - | *Undocumented.* |
-| [`lib/system_packages/repo_dnf.sh`](lib/system_packages/repo_dnf.md) | - | *Undocumented.* |
-| [`lib/system_packages/repo_pacman.sh`](lib/system_packages/repo_pacman.md) | - | *Undocumented.* |
+| [`lib/system_packages/placeholders.sh`](lib/system_packages/placeholders.md) | fragment | Fills the machine's own details into a third-party repo's URLs. Each repo setup |
+| [`lib/system_packages/repo_apt.sh`](lib/system_packages/repo_apt.md) | fragment | Sets up a third-party apt repository. It installs the repository's signing key |
+| [`lib/system_packages/repo_brew.sh`](lib/system_packages/repo_brew.md) | fragment | Sets up a third-party brew repository by tapping it. A repo config that names |
+| [`lib/system_packages/repo_dnf.sh`](lib/system_packages/repo_dnf.md) | fragment | Sets up a third-party dnf repository, two ways. A config naming a .repo file |
+| [`lib/system_packages/repo_pacman.sh`](lib/system_packages/repo_pacman.md) | fragment | Sets up a third-party pacman repository. It receives and locally signs the |
 | [`lib/tarball/api.sh`](lib/tarball/api.md) | module | Language-agnostic release artifact packaging. |
 | [`lib/targets/api.sh`](lib/targets/api.md) | module | Targets: the things a promoted commit is put on. A ladder (lib/promotion/ |
 | [`lib/targets/forge-branch.sh`](lib/targets/forge-branch.md) | fragment | What the forge-branch target does (forge-branch.target.op.sh beside this |
@@ -237,7 +237,7 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/testing/scorecard/gate.sh`](lib/testing/scorecard/gate.md) | module | The scorecard's verdict, and the exit status a CI job carries it as. |
 | [`lib/testing/scorecard/summary.sh`](lib/testing/scorecard/summary.md) | module | The scorecard as the short markdown a comment carries. |
 | [`lib/time/api.sh`](lib/time/api.md) | module | API for date/time values. |
-| [`lib/toml/api.sh`](lib/toml/api.md) | - | *Undocumented.* |
+| [`lib/toml/api.sh`](lib/toml/api.md) | module | Section-aware TOML read/write primitives. |
 | [`lib/toolchain/api.sh`](lib/toolchain/api.md) | module | The toolchain: the tools a project's ops.lock files pin, and what one of |
 | [`lib/toolchain/channel.sh`](lib/toolchain/channel.md) | module | The channel kind: how ops install provisions a tool, chosen by the channel |
 | [`lib/toolchain/fixtures.sh`](lib/toolchain/fixtures.md) | fragment | Fixtures for the toolchain domain: a tool's library, lib/<tool>/api.sh under |

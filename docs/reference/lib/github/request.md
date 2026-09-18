@@ -1,6 +1,6 @@
-# lib/github/request.sh
+# lib/github/request.sh (fragment)
 
-*Undocumented.*
+How a GitHub request is authorised and shaped: the token check, the headers, and the release body.
 
 ## Private functions
 

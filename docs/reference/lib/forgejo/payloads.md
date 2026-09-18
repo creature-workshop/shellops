@@ -1,6 +1,6 @@
-# lib/forgejo/payloads.sh
+# lib/forgejo/payloads.sh (fragment)
 
-*Undocumented.*
+The bodies Forgejo calls send.
 
 ## Private functions
 

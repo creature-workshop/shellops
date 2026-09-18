@@ -1,6 +1,10 @@
-# lib/toml/api.sh
+# lib/toml/api.sh (module)
 
-*Undocumented.*
+Section-aware TOML read/write primitives.
+
+Not a full TOML parser — handles the flat key-value patterns common in
+Cargo.toml and similar configuration files. Operates on files directly
+with atomic temp-file-then-mv writes.
 
 ## Public functions
 

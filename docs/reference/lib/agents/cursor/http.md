@@ -4,14 +4,6 @@ The HTTP side of the cursor adaptor: the key the run options carry, the
 request options for a read and for a write that must not be retried into a
 duplicate, and the URLs of the v1 Cloud Agents API.
 
-## Private functions
-
-`__cursor_http__agents_url`, `__cursor_http__models_url`, `__cursor_http__key`, `__cursor_http__read_opts`, `__cursor_http__write_opts`, `__cursor_http__agent_url`, `__cursor_http__run_url`
-
-## Constants and variables
-
-### `__cursor_http__BASE` (private constant)
-
 The cursor adaptor: Cursor Cloud Agents, v1. An agent is durable and every
 prompt is a run on it; a run's status, final reply and pushed branches are
 read from the run. A run routes to Cursor's own machines, or to a pool or
@@ -25,4 +17,8 @@ import and call by name (ADR 000005). Implements the contract
 lib/agents/base.sh names. Built on lib/http.
 
 API reference: https://cursor.com/docs-static/cloud-agents-openapi.yaml
+
+## Private functions
+
+`__cursor_http__agents_url`, `__cursor_http__models_url`, `__cursor_http__key`, `__cursor_http__read_opts`, `__cursor_http__write_opts`, `__cursor_http__agent_url`, `__cursor_http__run_url`
 

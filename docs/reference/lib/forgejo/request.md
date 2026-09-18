@@ -1,6 +1,6 @@
-# lib/forgejo/request.sh
+# lib/forgejo/request.sh (fragment)
 
-*Undocumented.*
+How a Forgejo request is authorised: the token check and the headers.
 
 ## Private functions
 

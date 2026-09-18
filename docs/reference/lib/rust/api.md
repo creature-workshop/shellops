@@ -1,10 +1,4 @@
-# lib/rust/api.sh
-
-*Undocumented.*
-
-## Public functions
-
-### `rust_fmt_check`
+# lib/rust/api.sh (module)
 
 The Rust module, importable on its own: a caller reaches every rust_<op> from
 this file. The toolchain's homes and installers live in lib/rustup/api.sh,
@@ -12,6 +6,12 @@ fuzzing in lib/rust/fuzz.sh, and tool presence is asserted by
 lib/rust/tools.sh; the cargo checks CI runs over a workspace are defined here.
 Coverage is a TIA runner concern: see lib/testing/frameworks/{tarpaulin,llvm_cov}
 and lib/coverage/api.sh.
+
+## Public functions
+
+### `rust_fmt_check`
+
+*Undocumented.*
 
 ### `rust_clippy_workspace`
 
