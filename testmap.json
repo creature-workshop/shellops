@@ -868,6 +868,7 @@
       "tests": {
         "unit": [
           "test/git-auth.bats",
+          "test/git-version-guard.bats",
           "test/release-prepare.bats",
           "test/release-move-branch.bats",
           "test/release-publish-tap.bats",

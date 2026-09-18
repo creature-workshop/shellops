@@ -46,8 +46,9 @@ use_project_manifest() {
   __use_project_manifest__git_version="$(latest_version)"
   __use_project_manifest__manifest_version="$(manifest_get latest)"
 
-  __use_project_manifest__comparison="$(compare_versions "$__use_project_manifest__git_version" "$__use_project_manifest__manifest_version")"
-  if [ "$__use_project_manifest__comparison" -gt 0 ]; then
+  if @is_true "$(version_is_newer \
+    "$__use_project_manifest__manifest_version" \
+    "$__use_project_manifest__git_version")"; then
     echo "$__use_project_manifest__manifest_version"
     return 0
   fi

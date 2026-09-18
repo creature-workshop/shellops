@@ -73,6 +73,39 @@ is_valid_semver() {
 }
 
 : <<'DOC'
+Checks that VERSION is one this module can compare, and reports it when it is
+not: the error names the offending string, and CONSEQUENCE, when given, says
+what the caller will not do about it.
+
+Returns 1 rather than exiting, so the caller decides what a bad version costs.
+
+  version_assert "3.1.0" "refusing to cut it."   # -> 0, silent
+  version_assert "nightly" "refusing to cut it."
+  # -> 1, and on stderr:
+  #    'nightly' is not a version this project can compare; refusing to cut it.
+DOC
+version_assert() {
+  if is_valid_semver "$1"; then
+    return 0
+  fi
+
+  error "'$1' is not a version this project can compare${2:+; $2}"
+  return 1
+}
+
+: <<'DOC'
+Prints the version a tag name carries, whichever form the tag takes: the
+repository may write its tags bare or v-prefixed, and the version is the same
+either way.
+
+  bare_version "v3.1.0"  ->  3.1.0
+  bare_version "3.1.0"   ->  3.1.0
+DOC
+bare_version() {
+  printf '%s\n' "${1#v}"
+}
+
+: <<'DOC'
 Checks whether or not the semver version passed is a release version
 
 Example:
@@ -214,6 +247,20 @@ compare_versions() {
   __versions_api__compare_prerelease "$__compare_versions__left" "$__compare_versions__right"
 }
 
+: <<'DOC'
+Prints true when LEFT is a newer version than RIGHT, false when it is the same
+version or an older one. Prerelease precedence counts, as it does for
+compare_versions.
+
+  version_is_newer "3.0.0-dev.34" "3.0.0-dev.33"  ->  true
+  version_is_newer "3.0.0-dev.33" "3.0.0-dev.34"  ->  false
+  version_is_newer "3.0.0" "3.0.0"                ->  false
+DOC
+version_is_newer() {
+  __version_is_newer__order="$(compare_versions "$1" "$2")"
+  @equals "$__version_is_newer__order" "$(@int -1)"
+}
+
 __versions_api__compare_components() {
   if [ "$1" -gt "$2" ]; then
     printf '%s\n' -1
@@ -285,8 +332,7 @@ latest_version() {
   # also carry tags naming a tool or a nightly, and those are not releases.
   __latest_version__tag="$(git describe --tags --abbrev=0 --match '[0-9]*' --match 'v[0-9]*' 2>/dev/null || echo "v0.0.0")"
 
-  # Strip leading 'v' if there is one
-  echo "${__latest_version__tag#v}"
+  bare_version "$__latest_version__tag"
 }
 
 : <<'DOC'
@@ -311,6 +357,22 @@ tag_for_version() {
   fi
 
   return 0
+}
+
+: <<'DOC'
+  Prints true when a tag spelled exactly NAME is in the repository, false
+  otherwise. The name is asked about as written, so a caller that cares which
+  spelling is taken gets that answer rather than tag_for_version's, which
+  reports whichever spelling records a version.
+
+  A tag no branch reaches is invisible to latest_version, which reads the
+  newest release with git describe, so a name already taken has to be asked
+  about in its own right.
+
+  Usage: tag_exists "v0.8.0"  # -> true
+DOC
+tag_exists() {
+  @succeeds git show-ref --verify --quiet "refs/tags/$1"
 }
 
 : <<'DOC'
