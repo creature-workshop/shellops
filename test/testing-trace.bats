@@ -3,15 +3,24 @@
 # The facts a trace holds (lib/testing/trace/reads.awk, read through
 # __testing__trace__facts): the files it read and probed for, the programs it
 # started and the addresses it reached for, over the fixture trace of a
-# repository at /proj beside the library; and the facts shaped into the one
-# struct a test's observation is (observation.jq).
+# repository at /proj beside the library; the facts shaped into the one
+# struct a test's observation is (observation.jq); and a command recorded
+# under the tracer and read back, which skips where the host cannot trace.
 
 setup() {
   load helpers/setup.bash
+  load helpers/proj.bash
 
-  import "$SHELLOPS_DIR/lib/testing/trace/api.sh"
+  import \
+    "$SHELLOPS_DIR/lib/git/api.sh" \
+    "$SHELLOPS_DIR/lib/testing/trace/api.sh"
 
   FIXTURES="$SHELLOPS_DIR/lib/testing/trace"
+}
+
+teardown() {
+  rm -rf "${TEST_PROJ:-}"
+  return 0
 }
 
 # The fixture trace's facts, as __testing__trace__facts reads them.
@@ -126,4 +135,41 @@ field() {
 @test "observation.jq: no facts is four empty arrays" {
   run @jq "$FIXTURES/observation.jq" "$(@arr)"
   assert_output '{"reads":[],"probes":[],"execs":[],"connects":[]}'
+}
+
+@test "permitted: false without strace on the PATH" {
+  mkdir -p "$BATS_TEST_TMPDIR/empty"
+  PATH="$BATS_TEST_TMPDIR/empty" run testing__trace__permitted
+  assert_output false
+}
+
+@test "record: refuses when the host cannot trace, naming why" {
+  mkdir -p "$BATS_TEST_TMPDIR/empty"
+  PATH="$BATS_TEST_TMPDIR/empty" run testing__trace__record "$BATS_TEST_TMPDIR/trace.txt" true
+  assert_failure
+  assert_output --partial "cannot trace"
+}
+
+@test "record: records a command, returns its status, and the trace reads back its files" {
+  command -v strace >/dev/null 2>&1 || skip "strace is not installed"
+  @is_true "$(testing__trace__permitted)" || skip "ptrace is not permitted here"
+
+  setup_git_proj
+  mkdir -p "$TEST_PROJ/lib"
+  printf 'x\n' > "$TEST_PROJ/lib/a.sh"
+  printf 'y\n' > "$TEST_PROJ/lib/untracked.sh"
+  track_files lib/a.sh
+  trace="$BATS_TEST_TMPDIR/trace.txt"
+
+  cd "$TEST_PROJ"
+  run testing__trace__record "$trace" sh -c 'cat lib/a.sh lib/untracked.sh lib/absent.sh >/dev/null 2>&1; exit 3'
+  assert_failure 3
+  [ -s "$trace" ]
+
+  run __testing__trace__observation "$trace"
+  assert_success
+  assert_equal "$(@get "$output" '.reads')" '["lib/a.sh"]'
+  assert_equal "$(@get "$output" '.probes')" '["lib/absent.sh"]'
+  assert_equal "$(@get "$output" '.connects')" '[]'
+  [ "$(@len "$(@get "$output" '.execs')")" -ge 1 ]
 }
