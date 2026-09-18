@@ -22,6 +22,9 @@ setup() {
   export AGENT_STUB_LOG="$BATS_TEST_TMPDIR/agent.log"
   : > "$AGENT_STUB_LOG"
   unset AGENT_STUB_RELEASE AGENT_STUB_REPLY AGENT_STUB_EXIT AGENT_STUB_CHAT AGENT_STUB_MODELS
+  # The refusal without a key is what this suite covers, so the environment
+  # the runner or a developer carries must not supply one.
+  unset CURSOR_API_KEY
   STATE="$BATS_TEST_TMPDIR/state"
   WORKSPACE="$BATS_TEST_TMPDIR/workspace"
   mkdir -p "$WORKSPACE"
