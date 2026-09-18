@@ -35,7 +35,7 @@ __testing_resolver__filter() {
   printf '%s\n' "$__testing_resolver__DIR/$1.jq"
 }
 
-: <<'DOC'
+: <<'CONST'
 The ceiling on a struct handed to jq as a --argjson value. Linux caps a single
 argv entry at MAX_ARG_STRLEN -- no getconf name, no /proc entry, only the
 kernel's own definition of PAGE_SIZE * 32 counting the terminating NUL, in
@@ -47,14 +47,14 @@ This is that figure for 4 KiB pages, less the NUL. A larger-page kernel raises
 the real cap, so the constant only ever errs toward refusing a payload that
 would exec -- and the guard below reports that refusal rather than leaving a
 failure the caller cannot see.
-DOC
+CONST
 __testing_resolver__MAX_ARGV_BYTES=131071
 
-: <<'DOC'
+: <<'CONST'
 The testing jq module library, handed to jq with -L so a co-located filter can
 `include "testing"` -- the pathname, glob and area-coverage rules the resolver
 and the scorecard both select by.
-DOC
+CONST
 __testing_resolver__JQLIB="$__testing_resolver__DIR/jq"
 
 # The key the ad-hoc derivation (testing_derive_for_files) files its synthetic

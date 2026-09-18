@@ -38,12 +38,12 @@ if ! command -v import >/dev/null 2>&1; then
   . "$SHELLOPS_DIR/lib/import.api.sh"
 fi
 
-:<<'DOC'
+:<<'CONST'
 Absolute path to this module's directory. POSIX sh has no $BASH_SOURCE, so we
 derive it from SHELLOPS_DIR, which .envrc exports (from its own location) just
 before sourcing this file -- it always tracks the real install location, even
 when callers relocate the tree (e.g. install tests).
-DOC
+CONST
 __structs__DIR="$SHELLOPS_DIR/lib/structs"
 
 :<<'DOC'
@@ -56,13 +56,13 @@ DOC
 . "$__structs__DIR/enum.sh"
 __structs__SOURCING=0
 
-:<<'DOC'
+:<<'CONST'
 The importable jq module library, one DEFS-ONLY file per concern (array,
 text, let, merge, flatten). Passed to jq via -L so backend program files and
 external @jq filters can `include "array"` and the like. The -L search-path
 flag is the reliable import mechanism on jq 1.8; relative
 `include {search:"$ORIGIN"}` is broken there.
-DOC
+CONST
 __structs__JQLIB="$__structs__DIR/jq"
 
 # Linux caps one argument at 131072 bytes, counted with its terminating NUL.

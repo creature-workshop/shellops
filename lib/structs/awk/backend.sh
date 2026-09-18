@@ -15,14 +15,14 @@ insertion order in serialized output (keys are still sorted by @keys).
 Values re-parse identically either way.
 FRAGMENT
 
-: <<'DOC'
+: <<'CONST'
 Every verb this backend ports, one name per word. api.sh generates each
 public @<verb> from this list as a call to the live backend's
 implementation -- __structs_jq__<verb> in api.sh, or __structs_awk__<verb>
 here. Porting a verb is exactly: write the two implementations and add its
 name here. A name missing from this list means no @<verb> is defined at
 all, which fails loudly on first use.
-DOC
+CONST
 __structs__PORTED_VERBS='unwrap scalar set push last first pop shift take compact sum intersect difference concat unique entries keys values join split is_valid encode_string len'
 
 : <<'FUN'

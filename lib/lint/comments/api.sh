@@ -2,7 +2,7 @@
 
 : <<'MODULE'
 Enforcement for the shape of comments: where documentation lives, how much of it
-there is, and what belongs in it. Seven checks share the scanners and the
+there is, and what belongs in it. Eight checks share the scanners and the
 doc-block classification because they all read the same thing -- the prose a
 shell source carries about itself -- and differ only in what they object to.
 
@@ -19,7 +19,7 @@ import \
 __comment_lint__DIR="$SHELLOPS_DIR/lib/lint/comments"
 __comment_lint__RUNTIME="$SHELLOPS_DIR/lib/lint/scan.awk"
 
-: <<'DOC'
+: <<'CONST'
 Prose-line caps for the two kinds of doc block.
 
 Measured over the 588 doc blocks in this repository. Of 522 function docs, 516
@@ -29,7 +29,7 @@ run to sixteen, one reaches twenty-four, and two run past it. Each cap is set in
 the gap the distribution leaves, so it admits every block written the way the
 rest of them are and catches only the ones that broke away. A header gets twice
 the allowance because it introduces a whole file rather than one function.
-DOC
+CONST
 __comment_lint__FUNC_DOC_CAP=12
 __comment_lint__MODULE_DOC_CAP=24
 
@@ -207,4 +207,24 @@ PUB_FUN
 comment_lint_function_label() {
   shift
   __comment_lint__audit function_label.awk "$@"
+}
+
+: <<'PUB_FUN'
+  Rejects a doc above a module-root variable or constant whose label does not
+  say what the name is: CONST when the name's last segment is upper case, VAR
+  otherwise, with PUB_ in a library file when the name has no leading __
+  (ADR 000031). The label is what the lowering reads for the name's kind and
+  visibility (ADR 000034), so it has to agree with the name, and one of the
+  four labels on a block that documents no root assignment is a finding too.
+
+  Usage: comment_lint_assignment_label <opts> <files...>
+
+  <opts> is the run's options object; this check reads nothing from it.
+
+  Returns 0 if every such doc carries the label its name earns, 1 otherwise
+  (offenders printed to stderr).
+PUB_FUN
+comment_lint_assignment_label() {
+  shift
+  __comment_lint__audit assignment_label.awk "$@"
 }

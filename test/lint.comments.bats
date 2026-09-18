@@ -1268,3 +1268,138 @@ FIX
   assert_output --partial "a plugin's role; open on FUN"
   refute_output --partial "structs/api.sh"
 }
+
+@test "assignment label: flags a constant's doc that opens on DOC" {
+  __f="$(fixture lib/git/api.sh <<'FIX'
+#!/bin/sh
+
+: <<'MODULE'
+Git.
+MODULE
+
+: <<'DOC'
+The remote every call reads.
+DOC
+__git__REMOTE=origin
+FIX
+)"
+
+  run comment_lint_assignment_label "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial "lib/git/api.sh:7:"
+  assert_output --partial "so it opens on CONST"
+}
+
+@test "assignment label: accepts CONST, VAR and PUB_CONST where the names earn them" {
+  __f="$(fixture lib/versions/api.sh <<'FIX'
+#!/bin/sh
+
+: <<'MODULE'
+Versions.
+MODULE
+
+: <<'CONST'
+The tag prefix.
+CONST
+__versions__PREFIX=v
+
+: <<'VAR'
+The tags seen so far, space-joined.
+VAR
+__versions__seen=""
+
+: <<'PUB_CONST'
+The bump levels, in order.
+PUB_CONST
+@enum versions__LEVEL PATCH MINOR MAJOR
+FIX
+)"
+
+  run comment_lint_assignment_label "$(@obj)" "$__f"
+  assert_success
+  assert_output ""
+}
+
+@test "assignment label: flags PUB_CONST above a private name" {
+  __f="$(fixture lib/git/api.sh <<'FIX'
+#!/bin/sh
+
+: <<'PUB_CONST'
+The remote every call reads.
+PUB_CONST
+__git__REMOTE=origin
+FIX
+)"
+
+  run comment_lint_assignment_label "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial "private to its module; open on CONST"
+}
+
+@test "assignment label: an entrypoint's names take no PUB_" {
+  __f="$(fixture cli/lint <<'FIX'
+#!/usr/bin/env bash
+
+: <<'CONST'
+Where the checks live.
+CONST
+CHECKS_DIR="$SHELLOPS_DIR/lib"
+FIX
+)"
+
+  run comment_lint_assignment_label "$(@obj)" "$__f"
+  assert_success
+  assert_output ""
+}
+
+@test "assignment label: flags CONST on a block that documents no root assignment" {
+  __f="$(fixture lib/git/api.sh <<'FIX'
+#!/bin/sh
+
+: <<'CONST'
+The checked-out branch.
+CONST
+git__current_branch() {
+  git symbolic-ref --short HEAD
+}
+FIX
+)"
+
+  run comment_lint_assignment_label "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial "sits on no root assignment"
+}
+
+@test "assignment label: leaves a function's PUB_FUN alone" {
+  __f="$(fixture lib/git/api.sh <<'FIX'
+#!/bin/sh
+
+: <<'PUB_FUN'
+The checked-out branch.
+PUB_FUN
+git__current_branch() {
+  git symbolic-ref --short HEAD
+}
+FIX
+)"
+
+  run comment_lint_assignment_label "$(@obj)" "$__f"
+  assert_success
+  assert_output ""
+}
+
+@test "assignment label: a file doc above a constant is the file's, and stays MODULE" {
+  __f="$(fixture lib/git/api.sh <<'FIX'
+#!/bin/sh
+
+: <<'MODULE'
+Git as the library reads it.
+MODULE
+__git__REMOTE=origin
+FIX
+)"
+
+  run comment_lint_assignment_label "$(@obj)" "$__f"
+  assert_success
+  assert_output ""
+}

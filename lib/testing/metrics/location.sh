@@ -5,10 +5,10 @@ Where a run's record lives: the directory it is written to and read from, and
 the filename that puts a directory of them in run order.
 FRAGMENT
 
-:<<'DOC'
+:<<'CONST'
 The name of the directory records live in, by which a record is recognised
 wherever a job's tree put that directory.
-DOC
+CONST
 __testing_metrics__DIR_NAME="testing-metrics"
 
 :<<'PUB_FUN'

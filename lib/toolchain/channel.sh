@@ -48,11 +48,11 @@ MODULE
 __toolchain__channel__ROLES="$__toolchain__tool__ROLES aliases install_tool uninstall_tool probe activate dependency dependency_default"
 __toolchain__channel__REQUIRED="install_tool uninstall_tool"
 
-: <<'DOC'
+: <<'CONST'
 Every alias any loaded channel declares, as space-joined <alias>=<name>
 pairs in load order. An alias holds no whitespace and no equals sign, so a
 read splits exactly.
-DOC
+CONST
 __toolchain__channel__ALIASES=""
 
 : <<'PUB_FUN'

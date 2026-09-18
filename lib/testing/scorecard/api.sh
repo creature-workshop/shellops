@@ -66,23 +66,23 @@ __scorecard__UNTESTED_AREAS="$SHELLOPS_DIR/lib/testing/scorecard/untested_areas.
 __scorecard__UNDECLARED_DIRS="$SHELLOPS_DIR/lib/testing/scorecard/undeclared_dirs.jq"
 __scorecard__RENDER="$SHELLOPS_DIR/lib/testing/scorecard/render.jq"
 
-:<<'DOC'
+:<<'CONST'
 The gate into phase 2 (planning/docs/test-selection.md, Rollout phases): how
 many narrowed and inert runs in a row without missed failures since the last
 would-be escape the phase-1 shadow must show before selection gates merge
 requests. The count a report is judged against when its entrypoint names
 none.
-DOC
+CONST
 __scorecard__CLEAN_STREAK_GOAL=20
 
 # The field separator area_paths.jq emits, for the missing-path read loop.
 __scorecard__TAB="$(printf '\t')"
 
-: <<'DOC'
+: <<'CONST'
 The testing jq module library, handed to jq with -L so each gap filter can
 `include "testing"` -- the area-coverage and glob rules the resolver selects by
 too.
-DOC
+CONST
 __scorecard__JQLIB="$SHELLOPS_DIR/lib/testing/jq"
 
 :<<'FUN'

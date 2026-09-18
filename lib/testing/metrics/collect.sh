@@ -23,12 +23,12 @@ came from never changes. A directory carried from one pipeline to the next
 therefore costs each pipeline only the reviews merged since.
 FRAGMENT
 
-:<<'DOC'
+:<<'CONST'
 The names of the jobs that kept the metrics directory in their archives,
 under whatever prefix the pipeline gives its jobs: the escape check, whose
 copy of the record carries the verdict, and the selection run, whose copy is
 the one to read when the check kept none.
-DOC
+CONST
 __testing_metrics_collect__VERDICT_JOB="testing/escapes"
 __testing_metrics_collect__RUN_JOB="testing/impacted"
 

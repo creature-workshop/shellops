@@ -25,7 +25,7 @@ __cursor_http__models_url() {
   printf '%s%s\n' "$__cursor_http__BASE" "$__cursor_http__MODELS"
 }
 
-:<<'DOC'
+:<<'CONST'
 The cursor adaptor: Cursor Cloud Agents, v1. An agent is durable and every
 prompt is a run on it; a run's status, final reply and pushed branches are
 read from the run. A run routes to Cursor's own machines, or to a pool or
@@ -39,7 +39,7 @@ import and call by name (ADR 000005). Implements the contract
 lib/agents/base.sh names. Built on lib/http.
 
 API reference: https://cursor.com/docs-static/cloud-agents-openapi.yaml
-DOC
+CONST
 
 __cursor_http__BASE="${CURSOR_API_BASE:-https://api.cursor.com}"
 __cursor_http__AGENTS="/v1/agents"
