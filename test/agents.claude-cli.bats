@@ -12,7 +12,9 @@
 
 setup() {
   load helpers/setup.bash
-  import "$SHELLOPS_DIR/lib/agents/api.sh"
+  import \
+    "$SHELLOPS_DIR/lib/agents/api.sh" \
+    "$SHELLOPS_DIR/lib/process/api.sh"
   source "$TEST_DIR/helpers/http_mock.bash"
   http_mock_reset
   manifest_get() { printf ''; }
@@ -170,8 +172,7 @@ started() {
   assert_equal "$(jq -r .status <<< "$record")" "CANCELLED"
   pid="$(cat "$STATE/$agent/run-1/pid")"
   sleep 0.2
-  run kill -0 "$pid"
-  assert_failure
+  assert_equal "$(process__alive "$pid")" false
 }
 
 @test "claude_cli_followup: a further run resumes the same session by its id and opens no new one" {

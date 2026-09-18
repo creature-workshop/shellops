@@ -28,3 +28,16 @@ setup() {
   assert_success
   assert_output "false"
 }
+
+@test "process__alive: a process that has ended but was never collected is not" {
+  sh -c 'true & printf "%s\n" "$!" > "$1"; exec sleep 5' sh "$BATS_TEST_TMPDIR/pid" &
+  keeper=$!
+  sleep 0.3
+  pid="$(cat "$BATS_TEST_TMPDIR/pid")"
+
+  run process__alive "$pid"
+  assert_success
+  assert_output "false"
+
+  kill "$keeper"
+}

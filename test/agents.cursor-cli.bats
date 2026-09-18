@@ -11,7 +11,9 @@
 
 setup() {
   load helpers/setup.bash
-  import "$SHELLOPS_DIR/lib/agents/api.sh"
+  import \
+    "$SHELLOPS_DIR/lib/agents/api.sh" \
+    "$SHELLOPS_DIR/lib/process/api.sh"
   manifest_get() { printf ''; }
   STUBS="$BATS_TEST_TMPDIR/stubs"
   mkdir -p "$STUBS"
@@ -145,8 +147,7 @@ last_command() {
   assert_equal "$(jq -r .status <<< "$record")" "CANCELLED"
   pid="$(cat "$STATE/chat-1/run-1/pid")"
   sleep 0.2
-  run kill -0 "$pid"
-  assert_failure
+  assert_equal "$(process__alive "$pid")" false
 }
 
 @test "cursor_cli_followup: a further run resumes the same chat and takes the next id" {

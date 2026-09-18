@@ -1,6 +1,8 @@
 #!/bin/sh
 
-import "$SHELLOPS_DIR/lib/structs/api.sh"
+import \
+  "$SHELLOPS_DIR/lib/structs/api.sh" \
+  "$SHELLOPS_DIR/lib/process/api.sh"
 
 :<<'DOC'
 Starting a headless run's process and reading it back: the CLI goes into the
@@ -65,13 +67,6 @@ __headless__pid() {
 }
 
 :<<'DOC'
-Prints true when a process with the pid $1 is running, false otherwise.
-DOC
-__headless__alive() {
-  @succeeds kill -0 "$1" 2>/dev/null
-}
-
-:<<'DOC'
 Prints the status of the run directory $1 in the contract's vocabulary:
 CANCELLED once a cancel marked it, else FINISHED or ERROR by the recorded
 exit code, else RUNNING while the process lives, ERROR when it died without
@@ -110,7 +105,7 @@ __headless__live_status() {
   __headless__live_status__pid="$(__headless__pid "$1")"
   if ! @defined "$__headless__live_status__pid"; then
     printf 'CREATING\n'
-  elif @is_true "$(__headless__alive "$__headless__live_status__pid")"; then
+  elif @is_true "$(process__alive "$__headless__live_status__pid")"; then
     printf 'RUNNING\n'
   else
     printf 'ERROR\n'
