@@ -1,6 +1,7 @@
 #!/usr/bin/env bats
 # Covers lib/git/commits.sh: the commits a branch holds beyond a target, the
-# cherry-pick trailer reader, the ancestor test and the patch ids of a range.
+# cherry-pick trailer reader, the ancestor test, the patch ids of a range, and
+# the parent readers a rewritten record is matched to its twin by.
 
 setup() {
   load helpers/setup.bash
@@ -98,5 +99,22 @@ side_commit_without_trailer() {
   assert_equal "$(@len "$output")" 2
 
   run git_patch_ids released ^main
+  assert_output "[]"
+}
+
+@test "git_parent_of: the first parent, nothing for a root commit, and a failure for no commit" {
+  assert_equal "$(git_parent_of "$(git_w rev-parse main)")" "$(git_w rev-parse main~1)"
+  assert_equal "$(git_parent_of "$(git_w rev-parse released)")" ""
+
+  run git_parent_of nothing-here
+  assert_failure
+}
+
+@test "git_commits_with_parent: the commits in the range on the parent named, the empty array for none" {
+  run git_commits_with_parent "$(git_w rev-parse main~1)" main ^released
+  assert_success
+  assert_equal "$(jq -c . <<< "$output")" "[\"$(git_w rev-parse main)\"]"
+
+  run git_commits_with_parent "$(git_w rev-parse main)" main ^released
   assert_output "[]"
 }

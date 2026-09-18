@@ -1,6 +1,7 @@
 #!/usr/bin/env bats
 # Covers lib/git/provenance.sh: the verdict a forced branch move reads
-# before it runs, over the git primitives covered in test/git-commits.bats.
+# before it runs, over the git primitives covered in test/git-commits.bats,
+# including the twin vouch a rewritten version record earns (ADR 000034).
 
 setup() {
   load helpers/setup.bash
@@ -88,7 +89,7 @@ side_commit_without_trailer() {
   assert_success
   assert_equal "$(@get "$output" '.clean')" false
   assert_equal "$(@get "$output" '.commit')" "$sha"
-  assert_equal "$(@get "$output" '.reason')" "no cherry-pick trailer, and no commit on the target carries the same patch"
+  assert_equal "$(@get "$output" '.reason')" "no cherry-pick trailer, no commit on the target carries the same patch, and none shares its parent and differs from it in the version files alone"
 }
 
 @test "git_provenance: a -x pick from somewhere other than the target is refused" {
@@ -120,4 +121,53 @@ side_commit_without_trailer() {
   run git_provenance released main
   assert_equal "$(@get "$output" '.clean')" false
   assert_equal "$(@get "$output" '.commit')" "$sha"
+}
+
+# released at a version record on top of main's tip, and main at a second
+# record on the same parent: what a climb leaves behind when it rewrites its
+# record in place (ADR 000034).
+rewritten_record() {
+  git_w checkout -q released
+  git_w reset -q --hard main
+  printf '{"version":"1"}\n' > "$WORK/manifest.json"
+  git_w add manifest.json
+  commit_dated -m "record 1"
+  git_w checkout -q main
+  printf '{"version":"2"}\n' > "$WORK/manifest.json"
+  git_w add manifest.json
+  git_w commit -q -m "record 2"
+}
+
+@test "git_provenance: a record the target rewrote in the masked files alone vouches for the one the branch holds" {
+  rewritten_record
+
+  run git_provenance released main "$(@arr manifest.json)"
+  assert_success
+  assert_equal "$(jq -c . <<< "$output")" '{"clean":true,"commits":1}'
+}
+
+@test "git_provenance: a twin vouches for nothing when no file is masked" {
+  rewritten_record
+  local sha
+  sha="$(git_w rev-parse released)"
+
+  run git_provenance released main
+  assert_equal "$(@get "$output" '.clean')" false
+  assert_equal "$(@get "$output" '.commit')" "$sha"
+}
+
+@test "git_provenance: a twin vouches for nothing outside the masked files, and the reason says so" {
+  rewritten_record
+  git_w checkout -q released
+  echo side > "$WORK/side"
+  git_w add side
+  git_w commit -q --amend -m "record 1 and side work"
+  local sha
+  sha="$(git_w rev-parse released)"
+  git_w checkout -q main
+
+  run git_provenance released main "$(@arr manifest.json)"
+  assert_equal "$(@get "$output" '.clean')" false
+  assert_equal "$(@get "$output" '.commit')" "$sha"
+  assert_equal "$(@get "$output" '.reason')" "no cherry-pick trailer, no commit on the target carries the same patch, and none shares its parent and differs from it in the version files alone"
 }

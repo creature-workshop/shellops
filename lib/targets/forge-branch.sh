@@ -2,7 +2,8 @@
 
 import \
   "$SHELLOPS_DIR/lib/git/branches.sh" \
-  "$SHELLOPS_DIR/lib/git/provenance.sh"
+  "$SHELLOPS_DIR/lib/git/provenance.sh" \
+  "$SHELLOPS_DIR/lib/releases/files.sh"
 
 : <<'DOC'
 What the forge-branch target does (forge-branch.target.op.sh beside this
@@ -10,8 +11,9 @@ file): moves a branch on a remote to the commit that earned the rung (ADR
 000020). The branch is created when the remote has none, force-moved under a
 lease when it does, and left alone when it is already there. Before an
 existing branch moves, the provenance rule has to vouch for every commit it
-holds and the target does not; one it cannot stops the move, named with its
-SHA (ADR 000021).
+holds and the target does not, a version record the climb rewrote in place
+vouched for by the files a release writes (ADR 000034); one it cannot stops
+the move, named with its SHA (ADR 000021).
 DOC
 
 __forge_branch_target__DEFAULT_REMOTE="origin"
@@ -74,7 +76,8 @@ vouched for against <target>; says how many were when every one is.
 Usage: __forge_branch_target__refuse_unless_vouched <remote> <branch> <current> <target>
 DOC
 __forge_branch_target__refuse_unless_vouched() {
-  __forge_branch_target__refuse_unless_vouched__verdict="$(git_provenance "$3" "$4")" || return 1
+  __forge_branch_target__refuse_unless_vouched__masked="$(release_files)" || return 1
+  __forge_branch_target__refuse_unless_vouched__verdict="$(git_provenance "$3" "$4" "$__forge_branch_target__refuse_unless_vouched__masked")" || return 1
 
   if @is_true "$(@get "$__forge_branch_target__refuse_unless_vouched__verdict" '.clean')"; then
     log "${2} on ${1}: $(@get "$__forge_branch_target__refuse_unless_vouched__verdict" '.commits') side commit(s) vouched for."

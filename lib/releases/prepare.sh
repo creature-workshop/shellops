@@ -6,6 +6,7 @@ import \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
   "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
+  "$SHELLOPS_DIR/lib/releases/files.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
 : <<'DOC'
@@ -385,23 +386,6 @@ sync_forge_labels() {
 
 sync_manifest() {
   "$SHELLOPS_DIR/cli/sync-manifest" "$1"
-}
-
-: <<'DOC'
-Returns the files a release writes, as an array of paths: the project
-manifest, then every version file the declared ecosystems name.
-
-  release_files  ->  ["manifest.json"]                       none declared
-  release_files  ->  ["manifest.json", "engine/Cargo.lock", "/p/engine/Cargo.toml"]
-
-The release commit names exactly this set. Committing --all would run git add -A
-and sweep whatever the job left untracked in the tree, such as the toolchain
-it provisioned to run the sync, into the release.
-DOC
-release_files() {
-  __release_files__ecosystems="$(ecosystems_version_files)" || return 1
-
-  @concat "$(@arr manifest.json)" "$__release_files__ecosystems"
 }
 
 : <<'DOC'

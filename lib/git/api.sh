@@ -63,6 +63,71 @@ git_trees_match() {
 }
 
 :<<'DOC'
+Prints the files whose content differs between the trees of <ref_a> and
+<ref_b>, as a struct array of paths from the repository root; the empty array
+when the trees match. Non-zero when either ref resolves to none.
+
+  git_files_differing 1.2.0-beta.1 1.2.0-rc.1  ->  ["manifest.json"]
+
+Usage: git_files_differing <ref_a> <ref_b>
+DOC
+git_files_differing() {
+  __git_files_differing__listed="$(git -C "$(__git_api__repo)" diff --name-only "$1" "$2")" || return 1
+  if ! @defined "$__git_files_differing__listed"; then
+    @arr
+    return 0
+  fi
+
+  @split "$__git_files_differing__listed"
+}
+
+:<<'DOC'
+Prints true when <ref_a> and <ref_b> hold the same files outside <masked>, a
+struct array of the paths a difference is allowed in, and false otherwise. A
+masked path is spelled from the repository root, or absolute, as the release
+files are. Non-zero when either ref resolves to none.
+
+  git_trees_match_outside 1.2.0-beta.1 1.2.0-rc.1 '["manifest.json"]'  ->  true
+
+Usage: git_trees_match_outside <ref_a> <ref_b> <masked>
+DOC
+git_trees_match_outside() {
+  __git_trees_match_outside__differing="$(git_files_differing "$1" "$2")" || return 1
+  __git_trees_match_outside__masked="$(@map __git_api__path_from_root "$3")"
+
+  @all __git_api__path_masked "$__git_trees_match_outside__differing" "$__git_trees_match_outside__masked"
+}
+
+:<<'DOC'
+@map callback: the wrapped path $1 spelled from the repository root, with the
+root's own prefix dropped from an absolute one.
+
+  __git_api__path_from_root '"/p/engine/Cargo.toml"'  ->  engine/Cargo.toml   (repository at /p)
+DOC
+__git_api__path_from_root() {
+  __git_api__path_from_root__path="$(@unwrap "$1")"
+  __git_api__path_from_root__root="$(__git_api__repo)"
+
+  printf '%s\n' "${__git_api__path_from_root__path#"$__git_api__path_from_root__root"/}"
+}
+
+:<<'DOC'
+@all predicate: succeeds when the wrapped path $1 is among the masked paths $2.
+DOC
+__git_api__path_masked() {
+  __git_api__path_masked__path="$(@unwrap "$1")"
+
+  @is_true "$(@any __git_api__path_eq "$2" "$__git_api__path_masked__path")"
+}
+
+:<<'DOC'
+@any predicate: succeeds when the wrapped path $1 equals $2.
+DOC
+__git_api__path_eq() {
+  [ "$(@unwrap "$1")" = "$2" ]
+}
+
+:<<'DOC'
 The file at <path> as <ref> holds it. Non-zero when the ref holds no such
 file.
 
