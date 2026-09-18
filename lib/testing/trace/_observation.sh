@@ -1,11 +1,13 @@
 #!/bin/sh
 
-import "$SHELLOPS_DIR/lib/structs/api.sh"
+import \
+  "$SHELLOPS_DIR/lib/structs/api.sh" \
+  "$SHELLOPS_DIR/lib/git/api.sh"
 
 : <<'DOC'
-Reading a trace back as the facts a test leaves: the tracked files it read
-and probed for, the programs it started, the internet addresses it reached
-for. Private to lib/testing/trace.
+Reading a trace back as the observation a test leaves: the tracked files it
+read and probed for, the programs it started, the internet addresses it
+reached for. Private to lib/testing/trace.
 DOC
 
 __testing__trace__DIR="$SHELLOPS_DIR/lib/testing/trace"
@@ -39,4 +41,40 @@ __testing__trace__facts() {
     "$4" \
     "$1" \
     | LC_ALL=C sort
+}
+
+: <<'DOC'
+Prints the observation a trace leaves as one struct, {reads, probes, execs,
+connects}, each a sorted array, over the files git tracks in $PROJ, where
+every runner starts a suite. The scope children counts only the traced
+process's descendants.
+
+  __testing__trace__observation trace.txt
+  ->  {"reads":["lib/string/api.sh"],"probes":[],"execs":["jq"],"connects":[]}
+
+args:
+  $1  The trace file (from testing__trace__record)
+  $2  The scope: all (the default) or children
+DOC
+__testing__trace__observation() {
+  __testing__trace__observation__root="$(cd "$PROJ" && pwd -P)" || return 1
+  __testing__trace__observation__tracked="$(mktemp)" || return 1
+  git_tracked_files "$PROJ" > "$__testing__trace__observation__tracked" || {
+    rm -f "$__testing__trace__observation__tracked"
+    return 1
+  }
+
+  __testing__trace__observation__facts="$(testing__trace__facts \
+    "$1" \
+    "$__testing__trace__observation__root" \
+    "$__testing__trace__observation__root" \
+    "$__testing__trace__observation__tracked" \
+    "${2:-all}"
+  )"
+  __testing__trace__observation__status=$?
+  rm -f "$__testing__trace__observation__tracked"
+  [ "$__testing__trace__observation__status" -eq 0 ] || return 1
+
+  @jq "$__testing__trace__DIR/observation.jq" \
+    "$(@split "$__testing__trace__observation__facts")"
 }

@@ -3,7 +3,8 @@
 # The facts a trace holds (lib/testing/trace/reads.awk, read through
 # __testing__trace__facts): the files it read and probed for, the programs it
 # started and the addresses it reached for, over the fixture trace of a
-# repository at /proj beside the library.
+# repository at /proj beside the library; and the facts shaped into the one
+# struct a test's observation is (observation.jq).
 
 setup() {
   load helpers/setup.bash
@@ -105,4 +106,18 @@ fixture_facts() {
     children
   assert_success
   assert_output "$(printf 'read\tlib/a.sh\nread\tlib/b/d.sh')"
+}
+
+@test "observation.jq: the facts as one struct of sorted arrays" {
+  run @jq "$FIXTURES/observation.jq" "$(@split "$(fixture_facts)")"
+  assert_success
+  assert_equal "$(@get "$output" '.reads')" '[".envrc","bin/tool","lib/a.sh","lib/b/c.sh","lib/b/d.sh","lib/e.sh","test/x.bats"]'
+  assert_equal "$(@get "$output" '.probes')" '["lib/missing.sh"]'
+  assert_equal "$(@get "$output" '.execs')" '["bash","tool"]'
+  assert_equal "$(@get "$output" '.connects')" '["93.184.216.34","::1"]'
+}
+
+@test "observation.jq: no facts is four empty arrays" {
+  run @jq "$FIXTURES/observation.jq" "$(@arr)"
+  assert_output '{"reads":[],"probes":[],"execs":[],"connects":[]}'
 }
