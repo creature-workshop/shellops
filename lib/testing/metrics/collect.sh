@@ -23,8 +23,10 @@ came from never changes. A directory carried from one pipeline to the next
 therefore costs each pipeline only the reviews merged since.
 FRAGMENT
 
-# CONST: The job whose archived copy of the metrics record carries the verdict, the
-# escape check, under whatever prefix the pipeline gives its jobs.
+: <<'CONST'
+The job whose archived copy of the metrics record carries the verdict, the
+escape check, under whatever prefix the pipeline gives its jobs.
+CONST
 __testing_metrics_collect__VERDICT_JOB="testing/escapes"
 # CONST: The job whose copy is read when the check kept none: the selection run.
 __testing_metrics_collect__RUN_JOB="testing/impacted"

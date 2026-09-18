@@ -13,8 +13,10 @@ MODULE
 
 HOMEBREW_METADATA_SCHEMA="${SHELLOPS_DIR}/lib/homebrew/formula_metadata.schema.json"
 
-# CONST: The triple the formula's Apple Silicon slot is built for; the template
-# fills four such slots.
+: <<'CONST'
+The triple the formula's Apple Silicon slot is built for; the template
+fills four such slots.
+CONST
 __homebrew__TRIPLE_DARWIN_ARM="aarch64-apple-darwin"
 # CONST: The triple of the Intel Mac slot.
 __homebrew__TRIPLE_DARWIN_X86="x86_64-apple-darwin"

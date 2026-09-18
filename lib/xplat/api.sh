@@ -5,8 +5,10 @@ Cross-platform helpers: anything that needs to vary by OS, architecture, or
 target triple lives here.
 MODULE
 
-# CONST: The operating systems this module knows a host as; xplat_os answers one and
-# the triple builder dispatches on it.
+: <<'CONST'
+The operating systems this module knows a host as; xplat_os answers one and
+the triple builder dispatches on it.
+CONST
 @enum __xplat__OS LINUX DARWIN
 
 : <<'PUB_FUN'

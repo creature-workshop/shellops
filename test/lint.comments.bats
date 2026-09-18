@@ -836,6 +836,26 @@ FIX
   refute_output --partial "lib/structs/api.sh"
 }
 
+@test "file label: a CONST block above an enum documents the enum, and the MODULE below it is the file doc" {
+  __f="$(fixture lib/node/api.sh <<'FIX'
+#!/bin/sh
+
+: <<'CONST'
+The package managers a lockfile commits a project to.
+CONST
+@enum __node__PACKAGE_MANAGER PNPM YARN NPM
+
+: <<'MODULE'
+Node.
+MODULE
+FIX
+)"
+
+  run comment_lint_file_label "$(@obj)" "$__f"
+  assert_success
+  assert_output ""
+}
+
 @test "file label: flags MODULE on a doc that sits on a function" {
   __f="$(fixture lib/git/api.sh <<'FIX'
 #!/bin/sh
@@ -1583,6 +1603,29 @@ FIX
   assert_output --partial "leads with no label; open it with # CONST:"
   assert_output --partial "lib/git/api.sh:9:"
   assert_output --partial "leads with CONST; the name earns PUB_CONST"
+}
+
+@test "inline comment: a typed comment that runs past one line is a finding" {
+  __f="$(fixture lib/git/api.sh <<'FIX'
+#!/bin/sh
+
+: <<'MODULE'
+Git.
+MODULE
+
+# CONST: The remote every call reads, which GIT_REMOTE
+# names and origin stands in for.
+__git__REMOTE=origin
+# CONST: The branch the remote is read at.
+__git__BRANCH=main
+FIX
+)"
+
+  run comment_lint_inline_comment "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial "lib/git/api.sh:7:"
+  assert_output --partial "runs to 2 lines"
+  refute_output --partial "lib/git/api.sh:10:"
 }
 
 @test "inline comment: flags a root comment above a function and one above nothing, and honours the allow marker" {

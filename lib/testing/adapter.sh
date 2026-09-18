@@ -75,13 +75,17 @@ contract is validated at registration time rather than merely documented -- a
 misspelt or missing function fails loudly, naming the offenders.
 MODULE
 
-# CONST: The adapter contract: every registered adapter <id> must define a function
-# named <id>_<suffix> for each suffix in this struct array.
+: <<'CONST'
+The adapter contract: every registered adapter <id> must define a function
+named <id>_<suffix> for each suffix in this struct array.
+CONST
 __testing_adapter__CONTRACT="${__testing_adapter__CONTRACT:-$(@arr run_selected run_all suite_schema suite_defaults)}"
 
-# CONST: Co-located caller that folds the per-runner fragments into one discriminated-
-# union schema document via the jsonschema module's general primitive, resolved
-# under $SHELLOPS_DIR.
+: <<'CONST'
+Co-located caller that folds the per-runner fragments into one discriminated-
+union schema document via the jsonschema module's general primitive, resolved
+under $SHELLOPS_DIR.
+CONST
 __testing_adapter__SUITES_SCHEMA="$SHELLOPS_DIR/lib/testing/suites_schema.jq"
 
 # CONST: Registry of adapter ids as a struct string array.

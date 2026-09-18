@@ -50,9 +50,11 @@ import \
   "$SHELLOPS_DIR/lib/markdown/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-# CONST: The backend a run talks to when SHELLOPS_FORGE names none. Named once so the
-# fingerprint declaration below reports the default this module actually applies
-# rather than a copy of it that can drift.
+: <<'CONST'
+The backend a run talks to when SHELLOPS_FORGE names none. Named once so the
+fingerprint declaration below reports the default this module actually applies
+rather than a copy of it that can drift.
+CONST
 __forge_api__DEFAULT_FORGE="gitlab"
 
 :<<'PUB_FUN'
@@ -144,12 +146,16 @@ fingerprint_secret "$(forge_pr_token_env_name)"
 
 import "$SHELLOPS_DIR/lib/forge/base.sh"
 
-# CONST: The adaptors shellops ships, by the name a call selects one with; each lives
-# under lib/<name>/, entered through its api.sh, and defines the <name>_<op>
-# functions once its contract has loaded.
+: <<'CONST'
+The adaptors shellops ships, by the name a call selects one with; each lives
+under lib/<name>/, entered through its api.sh, and defines the <name>_<op>
+functions once its contract has loaded.
+CONST
 __forge_api__ADAPTOR_IDS="$(@arr gitlab forgejo github)"
-# CONST: The directory the adaptors are loaded from, fixed at load so a caller that
-# points SHELLOPS_DIR elsewhere afterwards still gets the adaptors this facade came with.
+: <<'CONST'
+The directory the adaptors are loaded from, fixed at load so a caller that
+points SHELLOPS_DIR elsewhere afterwards still gets the adaptors this facade came with.
+CONST
 __forge_api__LIB="$SHELLOPS_DIR/lib"
 
 :<<'PUB_FUN'

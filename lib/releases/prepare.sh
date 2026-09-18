@@ -35,12 +35,16 @@ MODULE
 
 RELEASE_PUSH_ATTEMPTS="${RELEASE_PUSH_ATTEMPTS:-5}"
 
-# CONST: What the default branch's tip can already hold for a version; tip_state
-# answers one of these and cut_release dispatches on it.
+: <<'CONST'
+What the default branch's tip can already hold for a version; tip_state
+answers one of these and cut_release dispatches on it.
+CONST
 @enum __release__TIP TAGGED RECORDED UNRELEASED
 
-# CONST: True once release_prepare has pushed a release, so a caller running both
-# phases knows whether there is anything to publish.
+: <<'CONST'
+True once release_prepare has pushed a release, so a caller running both
+phases knows whether there is anything to publish.
+CONST
 __release__PREPARED="$(@false)"
 
 : <<'PUB_FUN'

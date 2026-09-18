@@ -37,9 +37,11 @@ FRAGMENT
 
 __sites__forges__CANDIDATE="candidate"
 
-# CONST: The verdict recorded for a forge whose run could not be waited for. The
-# wait timed out or the forge could not be asked, which is no answer, and so
-# not green.
+: <<'CONST'
+The verdict recorded for a forge whose run could not be waited for. The
+wait timed out or the forge could not be asked, which is no answer, and so
+not green.
+CONST
 __sites__forges__UNANSWERED="unanswered"
 
 : <<'FUN'

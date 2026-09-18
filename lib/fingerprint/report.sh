@@ -10,9 +10,11 @@ Folding the pending declarations into a report: one line per name, each name
 once per process, carrying the marker of whichever chain resolved to it.
 FRAGMENT
 
-# CONST: The chains awaiting a report. Materialized on first use so a process that
-# never reports pays nothing, and kept across a re-import, since a second module
-# asking for this one re-sources it.
+: <<'CONST'
+The chains awaiting a report. Materialized on first use so a process that
+never reports pays nothing, and kept across a re-import, since a second module
+asking for this one re-sources it.
+CONST
 __fingerprint__PENDING="${__fingerprint__PENDING:-}"
 # CONST: The names this process has already reported, kept the same way.
 __fingerprint__REPORTED="${__fingerprint__REPORTED:-}"

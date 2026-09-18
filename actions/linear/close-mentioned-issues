@@ -32,8 +32,10 @@ import \
 # CONST: How far back to read when the forge reports no baseline, which is a first push.
 __close_mentioned__FALLBACK_DEPTH=10
 
-# CONST: Past a few hundred lines, a comment or description is a paste -- a job log, a
-# diff, a stack trace -- rather than something written to be read.
+: <<'CONST'
+Past a few hundred lines, a comment or description is a paste -- a job log, a
+diff, a stack trace -- rather than something written to be read.
+CONST
 __close_mentioned__MAX_SCAN_LINES=500
 
 main() {

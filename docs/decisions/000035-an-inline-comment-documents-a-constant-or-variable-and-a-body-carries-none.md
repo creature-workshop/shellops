@@ -26,7 +26,9 @@ leads with the same label the heredoc would carry, then a colon:
 
 The four forms are `CONST`, `PUB_CONST`, `VAR` and `PUB_VAR`. The lowering
 fills the same `doc` leaf from either form, and the name check holds the
-label to the name as it does for the heredoc.
+label to the name as it does for the heredoc. The form is strictly one
+line: text that needs a second line is the heredoc, opened on the same
+label, and a typed comment that runs on is a finding.
 
 A function body carries no comment addressed to a reader. What a body
 would explain goes in the function's doc block, or the body splits until

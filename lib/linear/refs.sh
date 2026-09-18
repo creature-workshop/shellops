@@ -12,12 +12,14 @@ import \
   "$SHELLOPS_DIR/lib/structs/api.sh" \
   "$SHELLOPS_DIR/lib/markdown/api.sh"
 
-# CONST: Ported from GitLab's default issue_closing_pattern:
-# https://docs.gitlab.com/administration/issue_closing_pattern/
-#
-# Lower case only, since matching is case-insensitive. The word boundary that
-# stops "prefixes" matching as "fixes" is in the pattern below instead, because
-# an awk program reads this string too and POSIX awk has no \b.
+: <<'CONST'
+Ported from GitLab's default issue_closing_pattern:
+https://docs.gitlab.com/administration/issue_closing_pattern/
+
+Lower case only, since matching is case-insensitive. The word boundary that
+stops "prefixes" matching as "fixes" is in the pattern below instead, because
+an awk program reads this string too and POSIX awk has no \b.
+CONST
 __linear_refs__CLOSING_VERBS='(clos(e|es|ed|ing)|fix(es|ed|ing)?|resolv(e|es|ed|ing)|implement(s|ed|ing)?)'
 
 :<<'FUN'

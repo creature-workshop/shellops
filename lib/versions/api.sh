@@ -12,8 +12,10 @@ MODULE
 import \
   "$SHELLOPS_DIR/lib/git/api.sh"
 
-# PUB_CONST: The level a version bump or a release is: which of the three numbers moves.
-# Public: get_release_type answers one, and bump ranks and infers them.
+: <<'PUB_CONST'
+The level a version bump or a release is: which of the three numbers moves.
+Public: get_release_type answers one, and bump ranks and infers them.
+PUB_CONST
 @enum versions__LEVEL PATCH MINOR MAJOR
 
 : <<'PUB_FUN'

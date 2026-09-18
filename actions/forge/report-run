@@ -77,9 +77,11 @@ ARG_TOKEN_ENV=""
 ARG_TICKET_TEAM=""
 ARG_TICKET_LABEL=""
 
-# CONST: What a status says under its name, by the outcome the run reached: one
-# entry per forge__OUTCOME word, since those are what forge_wait_for_run
-# answers with and so the outcomes there is a status to record at all.
+: <<'CONST'
+What a status says under its name, by the outcome the run reached: one
+entry per forge__OUTCOME word, since those are what forge_wait_for_run
+answers with and so the outcomes there is a status to record at all.
+CONST
 __report_run__OUTCOMES="$(@obj \
   ".$forge__OUTCOME_SUCCESS" 'passed' \
   ".$forge__OUTCOME_FAILURE" 'failed' \

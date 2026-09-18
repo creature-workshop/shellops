@@ -11,6 +11,7 @@
 #   - a `#` comment above a root constant or variable that does not lead
 #     with the label the name earns: `# CONST:`, `# PUB_CONST:`, `# VAR:`
 #     or `# PUB_VAR:`
+#   - a typed comment that runs past one line
 #
 # The rules it reads by:
 #
@@ -20,7 +21,7 @@
 #     assignment-label check judges, and fills the same doc leaf. Its
 #     label follows the same name rule: CONST for an upper-case last
 #     segment, VAR otherwise, PUB_ in a library file for a name without
-#     the leading `__`.
+#     the leading `__`. It is one line: text that runs on is the heredoc's.
 #   - What a body comment would explain goes in the function's doc, or the
 #     function splits. A function's doc is a heredoc, whatever its length.
 #   - `# inline-comment-check: allow` on the line, or within three lines
@@ -145,7 +146,7 @@ function run_allowed() {
 
 # Judges the root comment run that just ended, given its follower LINE: a
 # typed run above an assignment is right when its label is the one the name
-# earns; any other run is a finding.
+# earns and it is one line; any other run is a finding.
 function settle_root_run(line, __name, __want) {
   if (run_allowed()) {
     return
@@ -166,6 +167,10 @@ function settle_root_run(line, __name, __want) {
   }
   if (run_label != __want) {
     note(run_start, "the comment above " __name " leads with " run_label "; the name earns " __want)
+    return
+  }
+  if (run_len > 1) {
+    note(run_start, "the comment above " __name " runs to " run_len " lines; the one-line form is one line, and longer text is a " __want " heredoc")
   }
 }
 

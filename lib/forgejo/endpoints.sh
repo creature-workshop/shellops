@@ -4,8 +4,10 @@
 The Forgejo endpoints: the API base, the route templates, and the renderer that fills a template from an options struct.
 FRAGMENT
 
-# CONST: The instance's canonical URL, which the run links an adaptor returns carry.
-# FORGEJO_API_BASE names another instance, and a site names the host it runs on.
+: <<'CONST'
+The instance's canonical URL, which the run links an adaptor returns carry.
+FORGEJO_API_BASE names another instance, and a site names the host it runs on.
+CONST
 __forgejo_api__BASE="${FORGEJO_API_BASE:-https://staging.creature-workshop.com}"
 # CONST: The releases of a repository.
 __forgejo_api__RELEASE_ENDPOINT="/api/v1/repos/:owner:/:repo:/releases"
@@ -35,12 +37,16 @@ __forgejo_api__GIT_COMMIT_ENDPOINT="/api/v1/repos/:owner:/:repo:/git/commits/:sh
 __forgejo_api__USER_ENDPOINT="/api/v1/user"
 # CONST: The statuses recorded on a commit.
 __forgejo_api__COMMIT_STATUSES_ENDPOINT="/api/v1/repos/:owner:/:repo:/statuses/:sha:"
-# CONST: Forgejo Actions record no commit status, so a commit's runs are read from the
-# runs list filtered to it. The page is sized past the largest workflow set a
-# repository here runs on one push.
+: <<'CONST'
+Forgejo Actions record no commit status, so a commit's runs are read from the
+runs list filtered to it. The page is sized past the largest workflow set a
+repository here runs on one push.
+CONST
 __forgejo_api__ACTION_RUNS_ENDPOINT="/api/v1/repos/:owner:/:repo:/actions/runs?head_sha=:sha:&limit=100"
-# CONST: A generic package lives under its owner, not a repository, so the mirror of a
-# project need not exist for its files to be published here.
+: <<'CONST'
+A generic package lives under its owner, not a repository, so the mirror of a
+project need not exist for its files to be published here.
+CONST
 __forgejo_api__GENERIC_PACKAGE_FILE_ENDPOINT="/api/packages/:owner:/generic/:package:/:version:/:filename:"
 # CONST: The directory of this adaptor's jq programs.
 __forgejo_api__JQ_DIR="$SHELLOPS_DIR/lib/forgejo"

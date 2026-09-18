@@ -64,13 +64,17 @@ ARG_REVIEWER=""
 # CONST: The remote the release line is read from and pushed to.
 __promote__REMOTE="origin"
 
-# CONST: The release line every promotion lands on, the repository's default branch,
-# bound once main has asked the forge which branch that is.
+: <<'CONST'
+The release line every promotion lands on, the repository's default branch,
+bound once main has asked the forge which branch that is.
+CONST
 __promote__LINE=""
 
-# CONST: What each mode asks for: the label its merge carries, the word its title and
-# commit message open with, the check that refuses a plan which is not a
-# climb, and the body its merge request says.
+: <<'CONST'
+What each mode asks for: the label its merge carries, the word its title and
+commit message open with, the check that refuses a plan which is not a
+climb, and the body its merge request says.
+CONST
 __promote__MODES="$(@obj \
   '.up' "$(@obj \
     '.label' meta/promote \
@@ -86,13 +90,17 @@ __promote__MODES="$(@obj \
   )"
 )"
 
-# CONST: The forge token every call in this CLI authenticates with, bound once main
-# has established there is one.
+: <<'CONST'
+The forge token every call in this CLI authenticates with, bound once main
+has established there is one.
+CONST
 __promote__TOKEN=""
 
-# CONST: The manifest the release line's tip records, bound once main has read it:
-# the version every plan starts from and the stable the release notes start
-# after.
+: <<'CONST'
+The manifest the release line's tip records, bound once main has read it:
+the version every plan starts from and the stable the release notes start
+after.
+CONST
 __promote__MANIFEST=""
 
 main() {

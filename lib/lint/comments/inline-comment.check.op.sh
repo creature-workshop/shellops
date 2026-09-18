@@ -22,7 +22,8 @@ DOC
   @hint() {
     printf '%s\n' \
       "Above a root constant or variable, open the comment with # CONST:," \
-      "# PUB_CONST:, # VAR: or # PUB_VAR: as the name earns. Move what a body" \
+      "# PUB_CONST:, # VAR: or # PUB_VAR: as the name earns, on one line; longer" \
+      "text is the heredoc of the same label. Move what a body" \
       "comment says into the function's doc, or split the function. A" \
       "function's doc is a heredoc. Mark a case this rule did not foresee with" \
       "'# inline-comment-check: allow' and say why."

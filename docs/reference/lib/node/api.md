@@ -1,6 +1,17 @@
-# lib/node/api.sh
+# lib/node/api.sh (module)
 
-*Undocumented.*
+Node.js project automation API.
+
+Provides Node toolchain installation plus the package-manager-aware
+dependency install and package.json script runs used by CI jobs. The
+package manager itself (pnpm/yarn) is provisioned through corepack, which
+ships with Node and activates the exact version package.json pins.
+
+The file is one unit rather than sections: toolchain provisioning,
+package-manager activation, and project operations are the stages one CI
+job runs in order, and each exists for the next. npm packages installed as
+ops.lock tools are another concern and live in lib/node/packages.sh, loaded
+here so one import brings the whole module.
 
 ## Public functions
 

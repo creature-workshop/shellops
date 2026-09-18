@@ -11,8 +11,10 @@ import \
 
 __tools_api__lockfile="$PROJ/ops.lock"
 
-# CONST: One newline, for @join-ing a tool array into the line-per-tool form the
-# check loop below consumes.
+: <<'CONST'
+One newline, for @join-ing a tool array into the line-per-tool form the
+check loop below consumes.
+CONST
 __tools_api__NL="
 "
 __tools_api__scripts_dir="${TOOLS_SCRIPTS_DIR:-$PROJ/shell/scripts}"

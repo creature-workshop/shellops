@@ -155,7 +155,7 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/log/api.sh`](lib/log/api.md) | module | API for logging output to stderr. |
 | [`lib/manifest/api.sh`](lib/manifest/api.md) | module | API for getting and setting info in the project manifest. |
 | [`lib/markdown/api.sh`](lib/markdown/api.md) | - | *Undocumented.* |
-| [`lib/node/api.sh`](lib/node/api.md) | - | *Undocumented.* |
+| [`lib/node/api.sh`](lib/node/api.md) | module | Node.js project automation API. |
 | [`lib/node/packages.sh`](lib/node/packages.md) | fragment | npm packages as ops.lock tools, for the npm channel. |
 | [`lib/os/api.sh`](lib/os/api.md) | module | Operating-system path helpers: what exists on disk, and where. |
 | [`lib/pandoc/api.sh`](lib/pandoc/api.md) | module | Document conversion with pandoc. |

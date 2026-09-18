@@ -34,8 +34,10 @@ __releases_hop__STABLE="stable"
 # CONST: The rung a climb starts from: the one a merge's own release mints.
 __releases__hop__FLOOR="dev"
 
-# CONST: The labels the next version is planned from: a promotion's own, which moves
-# a version one rung up the ladder (ADR 000019).
+: <<'CONST'
+The labels the next version is planned from: a promotion's own, which moves
+a version one rung up the ladder (ADR 000019).
+CONST
 __releases_hop__PROMOTE_LABELS="$(@arr meta/promote)"
 
 : <<'PUB_FUN'

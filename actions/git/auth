@@ -6,21 +6,23 @@ token="${2:?usage: git-auth <user> <token>}"
 
 origin_url="$(git remote get-url origin)"
 
-# VAR: Authenticate pushes as $user via an HTTP Authorization extraheader (HTTP
-# Basic with the bot's access token) instead of embedding the token in the
-# remote URL. Keeping the token out of the URL means it never lands in
-# .git/config's remote or shows up in `git remote -v` / a `set -x` trace.
-#
-# Forge-neutral. We first strip whatever credential the runner pre-seeded:
-#   - GitLab CI clones with a gitlab-ci-token:<job-token>@host URL, so we
-#     rebuild the remote without the embedded credentials.
-#   - Forgejo Actions' checkout injects its own Authorization extraheader,
-#     and Forgejo's basic auth checks that runner task token BEFORE personal
-#     access tokens -- leaving it in place resolves the push as the virtual
-#     "actions" user (UID -2) and trips branch protection. Drop it.
-#
-# https:// is assumed for the origin (the only scheme our CI clones over), so
-# what is left of the origin past the scheme is [user:tok@]host/group/.../repo.git.
+: <<'VAR'
+Authenticate pushes as $user via an HTTP Authorization extraheader (HTTP
+Basic with the bot's access token) instead of embedding the token in the
+remote URL. Keeping the token out of the URL means it never lands in
+.git/config's remote or shows up in `git remote -v` / a `set -x` trace.
+
+Forge-neutral. We first strip whatever credential the runner pre-seeded:
+  - GitLab CI clones with a gitlab-ci-token:<job-token>@host URL, so we
+    rebuild the remote without the embedded credentials.
+  - Forgejo Actions' checkout injects its own Authorization extraheader,
+    and Forgejo's basic auth checks that runner task token BEFORE personal
+    access tokens -- leaving it in place resolves the push as the virtual
+    "actions" user (UID -2) and trips branch protection. Drop it.
+
+https:// is assumed for the origin (the only scheme our CI clones over), so
+what is left of the origin past the scheme is [user:tok@]host/group/.../repo.git.
+VAR
 rest="${origin_url#https://}"
 # VAR: The origin's authority: [user:tok@]host.
 authority="${rest%%/*}"

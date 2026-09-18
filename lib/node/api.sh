@@ -7,10 +7,6 @@ import "$SHELLOPS_DIR/lib/structs/api.sh"
 import "$SHELLOPS_DIR/lib/xplat/api.sh"
 import "$SHELLOPS_DIR/lib/node/packages.sh"
 
-# CONST: The package manager a project's lockfile commits it to; node_package_manager
-# answers one and node_install_deps dispatches on it.
-@enum __node__PACKAGE_MANAGER PNPM YARN NPM
-
 : <<'MODULE'
 Node.js project automation API.
 
@@ -25,6 +21,12 @@ job runs in order, and each exists for the next. npm packages installed as
 ops.lock tools are another concern and live in lib/node/packages.sh, loaded
 here so one import brings the whole module.
 MODULE
+
+: <<'CONST'
+The package manager a project's lockfile commits it to; node_package_manager
+answers one and node_install_deps dispatches on it.
+CONST
+@enum __node__PACKAGE_MANAGER PNPM YARN NPM
 
 NODE_FNM_BASE_URL="https://github.com/Schniz/fnm/releases/download"
 

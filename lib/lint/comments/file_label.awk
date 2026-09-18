@@ -113,7 +113,8 @@ function record_imports(line, __start, __length) {
 }
 
 # Opens the doc block that starts on this line: the first one met before
-# any function is the file doc candidate, settled by its follower; every
+# any function is the file doc candidate, settled by its follower, and one
+# settled as a definition's doc hands the candidacy to the next; every
 # later one may carry any label but a file doc's.
 function open_doc() {
   in_doc = 1
@@ -140,16 +141,18 @@ function close_doc() {
 }
 
 # Settles the file doc candidate from the line FOLLOWER right after its
-# closer (empty at end of file). One followed by a definition documents that
-# definition and is no file doc; any other is the file's, and is judged by
-# what the file is.
+# closer (empty at end of file). One followed by a definition, a function,
+# a root assignment or an enum declaration, documents that definition and
+# is no file doc; any other is the file's, and is judged by what the file
+# is.
 function settle_first_doc(follower) {
   awaiting = 0
   pending_first = 0
   if (pending_allowed()) {
     return
   }
-  if (is_func_def(follower) || follower ~ /^[A-Za-z_@][A-Za-z0-9_@]*=/) {
+  if (is_func_def(follower) || follower ~ /^(readonly[ \t]+|export[ \t]+)?[A-Za-z_][A-Za-z0-9_]*=/ || follower ~ /^@enum[ \t]/) {
+    first_doc_seen = 0
     if (is_file_label(pending_term)) {
       note(pending_at, pending_term " names a file doc; this block documents the definition below it")
     }

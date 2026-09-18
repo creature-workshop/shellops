@@ -45,15 +45,19 @@ MODULE
 # The read token, as the chain testing_review_labels falls back through.
 fingerprint_secret FORGE_TOKEN GITLAB_TOKEN FORGE_PR_TOKEN CI_JOB_TOKEN
 
-# CONST: Co-located filter that unions two suite-keyed selection maps, resolved under
-# $SHELLOPS_DIR.
+: <<'CONST'
+Co-located filter that unions two suite-keyed selection maps, resolved under
+$SHELLOPS_DIR.
+CONST
 __testing_dispatch__MERGE_SELECTED="$SHELLOPS_DIR/lib/testing/merge_selected.jq"
 
 # CONST: The review label that forces a full run, bypassing impacted-test selection.
 __testing_dispatch__FULL_SUITE_LABEL="testing/full-suite"
 
-# CONST: Co-located filter that classifies a testing-config edit between a review's
-# base and head as additive or remapping.
+: <<'CONST'
+Co-located filter that classifies a testing-config edit between a review's
+base and head as additive or remapping.
+CONST
 __testing_dispatch__CONFIG_EDIT="$SHELLOPS_DIR/lib/testing/config_edit.jq"
 
 :<<'FUN'

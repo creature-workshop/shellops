@@ -28,9 +28,11 @@ __github_api__REPO_ENDPOINT="/repos/:owner:/:repo:"
 __github_api__COMMIT_ENDPOINT="/repos/:owner:/:repo:/commits/:sha:"
 # CONST: The statuses recorded on a commit.
 __github_api__COMMIT_STATUSES_ENDPOINT="/repos/:owner:/:repo:/statuses/:sha:"
-# CONST: A commit's Actions runs are read from the runs list filtered to it, which a
-# fine-grained token's Actions read covers on a private repository. The page is
-# sized past the largest workflow set a repository here runs on one push.
+: <<'CONST'
+A commit's Actions runs are read from the runs list filtered to it, which a
+fine-grained token's Actions read covers on a private repository. The page is
+sized past the largest workflow set a repository here runs on one push.
+CONST
 __github_api__ACTION_RUNS_ENDPOINT="/repos/:owner:/:repo:/actions/runs?head_sha=:sha:&per_page=100"
 # CONST: The directory of this adaptor's jq programs.
 __github_api__JQ_DIR="$SHELLOPS_DIR/lib/github"

@@ -10,8 +10,10 @@ tool config that defines that profile with the JUnit report enabled, and where
 the report lands. Shared by the run and by every reader of the report.
 MODULE
 
-# CONST: The tool config every run loads beneath the repository's own nextest config:
-# it defines the profile a suite runs under, with the JUnit report enabled.
+: <<'CONST'
+The tool config every run loads beneath the repository's own nextest config:
+it defines the profile a suite runs under, with the JUnit report enabled.
+CONST
 __nextest__TOOL_CONFIG="$SHELLOPS_DIR/lib/testing/frameworks/nextest/nextest.toml"
 
 :<<'FUN'

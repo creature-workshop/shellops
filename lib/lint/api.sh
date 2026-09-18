@@ -11,8 +11,10 @@ import \
   "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/lint/config.sh"
 
-# CONST: Absolute path to this module's directory so the awk scanners resolve
-# regardless of the caller's cwd.
+: <<'CONST'
+Absolute path to this module's directory so the awk scanners resolve
+regardless of the caller's cwd.
+CONST
 __lint__DIR="$SHELLOPS_DIR/lib/lint"
 
 : <<'PUB_FUN'
