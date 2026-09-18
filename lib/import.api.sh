@@ -11,10 +11,10 @@ report a stack trace) import lifts the trap for the duration of the load and
 puts both back before returning; without functrace it touches nothing.
 
 A library module is named by its path under an owner's lib/, and what is
-sourced is its compiled copy under that owner's .ops/__compiled__/ (ADR 000013,
-ADR 000033): the engine's output, or a shim sourcing the module itself. A
-missing copy fails naming it, never a silent read of the source. A plugin,
-*.op.sh, and a path outside a library are sourced as given.
+sourced is its compiled copy under that owner's .ops/__compiled__/ when the
+engine has produced one (ADR 000013, ADR 000033, ADR 000034), and the module
+itself otherwise: one builtin test per import, no fork. A plugin, *.op.sh, and
+a path outside a library are sourced as given.
 DOC
 import() {
   case "$-" in
@@ -23,7 +23,22 @@ import() {
   esac
 }
 
+# Where an owner's compiled tree stands, under the folder shellops manages
+# (ADR 000011): what the owner's bundle unpacks to (ADR 000034).
 __import__COMPILED=".ops/__compiled__"
+
+: <<'DOC'
+Sets __import_compiled_root__path to the compiled tree of the owner <dir>:
+<dir>/.ops/__compiled__. Sets a variable rather than printing, so a load
+forks nothing.
+
+  import_compiled_root "$SHELLOPS_DIR"  ->  $SHELLOPS_DIR/.ops/__compiled__
+
+Usage: import_compiled_root <owner>
+DOC
+import_compiled_root() {
+  __import_compiled_root__path="$1/$__import__COMPILED"
+}
 
 : <<'DOC'
 Sets __import_compiled_path__path to the compiled copy of the library
@@ -41,10 +56,12 @@ import_compiled_path() {
   __import_compiled_path__path=""
   case "$1" in
     "$SHELLOPS_DIR"/lib/*)
-      __import_compiled_path__path="$SHELLOPS_DIR/$__import__COMPILED/${1#"$SHELLOPS_DIR"/}"
+      import_compiled_root "$SHELLOPS_DIR"
+      __import_compiled_path__path="$__import_compiled_root__path/${1#"$SHELLOPS_DIR"/}"
       ;;
     "${PROJ:-/dev/null}"/lib/*)
-      __import_compiled_path__path="$PROJ/$__import__COMPILED/${1#"$PROJ"/}"
+      import_compiled_root "$PROJ"
+      __import_compiled_path__path="$__import_compiled_root__path/${1#"$PROJ"/}"
       ;;
   esac
 }
@@ -61,30 +78,34 @@ __import__each() {
 }
 
 : <<'DOC'
-Sets __import__resolve__file to the file import sources for <path>: the
-compiled copy of a library module, the file itself for a plugin (*.op.sh)
-or a path outside a library. Fails naming the module and the copy when a
-module's compiled copy is missing, and naming the path when it does not
-exist.
+Sets __import__resolve__file to the file import sources for <path>: a
+library module's compiled copy when one exists and the module itself
+otherwise, the file itself for a plugin (*.op.sh) or a path outside a
+library. Fails naming the path when what it resolves to does not exist.
 DOC
 __import__resolve() {
-  __import__resolve__file="$1"
   case "$1" in
-    *.op.sh) ;;
-    *)
-      import_compiled_path "$1"
-      __import__resolve__file="${__import_compiled_path__path:-$1}"
-      ;;
+    *.op.sh) __import__resolve__file="$1" ;;
+    *) __import__placed "$1" ;;
   esac
   if [ -f "$__import__resolve__file" ]; then
     return 0
   fi
-  if [ "$__import__resolve__file" != "$1" ]; then
-    echo "import: $1 has no compiled copy at $__import__resolve__file; run ops compile" >&2
-  else
-    echo "import: not found: $1" >&2
-  fi
+  echo "import: not found: $1" >&2
   return 1
+}
+
+: <<'DOC'
+Sets __import__resolve__file to the compiled copy of the library module
+<path> when the owner's tree holds one, and to <path> otherwise.
+DOC
+__import__placed() {
+  import_compiled_path "$1"
+  if [ -n "$__import_compiled_path__path" ] && [ -f "$__import_compiled_path__path" ]; then
+    __import__resolve__file="$__import_compiled_path__path"
+  else
+    __import__resolve__file="$1"
+  fi
 }
 
 : <<'DOC'

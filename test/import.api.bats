@@ -1,5 +1,4 @@
 #!/usr/bin/env bats
-# shellcheck disable=SC2016  # a fixture shim's $PROJ is literal text, expanded when sourced
 # Covers import: the files load in order, a missing one fails the call, and
 # under functrace the load runs with bats' DEBUG trap off with both exactly as
 # they were once it returns.
@@ -68,19 +67,23 @@ setup() {
   [ "$after" = "$before" ]
 }
 
-@test "import: a library module is sourced through its compiled copy under the owner's .ops/__compiled__, and a missing copy fails naming ops compile" {
+@test "import: a library module loads through its compiled copy when the owner's tree holds one, from its source otherwise, and a path with neither fails naming it" {
   __proj="$BATS_TEST_TMPDIR/proj"
   mkdir -p "$__proj/lib" "$__proj/.ops/__compiled__/lib"
-  printf 'hello() { printf "hello %%s\\n" "$1"; }\n' > "$__proj/lib/greet.sh"
-  printf '. "$PROJ/lib/greet.sh"\n' > "$__proj/.ops/__compiled__/lib/greet.sh"
+  printf 'hello() { printf "source\\n"; }\n' > "$__proj/lib/greet.sh"
+  printf 'hello() { printf "compiled\\n"; }\n' > "$__proj/.ops/__compiled__/lib/greet.sh"
 
   PROJ="$__proj" import "$__proj/lib/greet.sh"
-  assert_equal "$(hello you)" 'hello you'
+  assert_equal "$(hello)" 'compiled'
 
   rm "$__proj/.ops/__compiled__/lib/greet.sh"
+  PROJ="$__proj" import "$__proj/lib/greet.sh"
+  assert_equal "$(hello)" 'source'
+
+  rm "$__proj/lib/greet.sh"
   run env PROJ="$__proj" bash -c ". '$SHELLOPS_DIR/lib/import.api.sh'; import '$__proj/lib/greet.sh'"
   assert_failure
-  assert_output --partial "has no compiled copy at $__proj/.ops/__compiled__/lib/greet.sh; run ops compile"
+  assert_output "import: not found: $__proj/lib/greet.sh"
 }
 
 @test "import: a plugin and a path outside a library are sourced as given" {
@@ -96,7 +99,10 @@ setup() {
   assert_success
 }
 
-@test "import_compiled_path: places a library path under its owner's compiled tree, SHELLOPS_DIR before PROJ, and nothing else" {
+@test "import_compiled_root and import_compiled_path: an owner's tree is .ops/__compiled__ under it, and a library path is placed there, SHELLOPS_DIR before PROJ, and nothing else" {
+  import_compiled_root "$SHELLOPS_DIR"
+  assert_equal "$__import_compiled_root__path" "$SHELLOPS_DIR/.ops/__compiled__"
+
   import_compiled_path "$SHELLOPS_DIR/lib/git/api.sh"
   assert_equal "$__import_compiled_path__path" "$SHELLOPS_DIR/.ops/__compiled__/lib/git/api.sh"
 
