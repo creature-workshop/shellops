@@ -60,9 +60,9 @@ make_proj() {
   SUITES="$(testing_effective_suites '{"unit":{"runner":"sss","root":"test","glob":"*.bats"}}')"
 }
 
-@test "selectors: importing the module loads the area selector, a prior" {
+@test "selectors: importing the module loads the area selector, a prior, and the trace selector, a ground truth" {
   run testing__selectors__names
-  assert_output '["areas"]'
+  assert_output '["areas","trace"]'
 
   run testing__selectors__confidence areas
   assert_output prior
@@ -78,7 +78,7 @@ make_proj() {
 @test "load_all: a plugin under a copied-in root loads and registers under its filename's id" {
   testing__selectors__load_all "$(plugin_root demo)"
   run testing__selectors__names
-  assert_output '["areas","demo"]'
+  assert_output '["areas","trace","demo"]'
 
   run testing__selectors__confidence demo
   assert_output prior
@@ -97,7 +97,7 @@ make_proj() {
   load_inline_selector
   load_inline_selector
   run testing__selectors__names
-  assert_output '["areas","inline"]'
+  assert_output '["areas","trace","inline"]'
 
   @selector.gappy() {
     @confidence() { printf 'prior\n'; }
@@ -114,10 +114,10 @@ make_proj() {
 
   run --separate-stderr testing__selectors__selections '["lib/alpha/a.sh","stray.sh"]' "$(@obj '.names' "$(@arr alpha)" '.added' "$(@arr)" '.areas' "$AREAS" '.suites' "$SUITES")"
   assert_success
-  assert_equal "$(jq -c 'map(.id)' <<< "$output")" '["areas","demo","inline"]'
-  assert_equal "$(jq -c 'map(.confidence)' <<< "$output")" '["prior","prior","advisory"]'
+  assert_equal "$(jq -c 'map(.id)' <<< "$output")" '["areas","trace","demo","inline"]'
+  assert_equal "$(jq -c 'map(.confidence)' <<< "$output")" '["prior","ground_truth","prior","advisory"]'
   assert_equal "$(jq -c '.[0].claimed' <<< "$output")" '["lib/alpha/a.sh"]'
-  assert_equal "$(jq -c '.[2].tests' <<< "$output")" '{"unit":["test/z.bats"]}'
+  assert_equal "$(jq -c '.[3].tests' <<< "$output")" '{"unit":["test/z.bats"]}'
 }
 
 @test "selections: a selector that fails to answer fails the answer, so no plan stands on it" {

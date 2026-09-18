@@ -673,7 +673,7 @@
               "test/testing-trace-map.bats",
               "test/testing-trace-audit.bats",
               "test/testing-scorecard-trace.bats",
-              "test/testing-selectors.bats","test/testing-selectors-trace-select.bats",
+              "test/testing-selectors.bats","test/testing-selectors-trace-select.bats","test/testing-selectors-trace.bats",
               "test/testing-vitest-framework.bats",
               "test/testmap-full-suite.bats"
             ]

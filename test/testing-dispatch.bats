@@ -1132,7 +1132,7 @@ load_advisory_selector() {
   testing__selectors__load jjj
 }
 
-@test "plan: the area selector alone plans as the areas do, and the plan says what it claimed and contributed" {
+@test "plan: with no trace map the area selector plans as the areas do, and the plan says what each selector claimed and contributed" {
   setup_proj
   make_file "lib/alpha/one.sh"
   make_file "test/one.bats"
@@ -1144,7 +1144,7 @@ JSON
 
   plan="$(testing_plan '["alpha"]' '["lib/alpha/one.sh"]' 2>/dev/null)"
   assert_equal "$(jq -c '{mode, reason, selected}' <<< "$plan")" '{"mode":"selected","reason":"impacted_areas","selected":{"unit":["test/one.bats"]}}'
-  assert_equal "$(jq -c '.selectors' <<< "$plan")" '[{"id":"areas","confidence":"prior","claimed":["lib/alpha/one.sh"],"tests":{"unit":["test/one.bats"]}}]'
+  assert_equal "$(jq -c '.selectors' <<< "$plan")" '[{"id":"areas","confidence":"prior","claimed":["lib/alpha/one.sh"],"tests":{"unit":["test/one.bats"]}},{"id":"trace","confidence":"ground_truth","claimed":[],"tests":{}}]'
 }
 
 @test "plan: a file a ground_truth selector claims is not mapping drift, and its tests join the union" {
@@ -1161,7 +1161,7 @@ JSON
 
   plan="$(testing_plan '["alpha"]' '["lib/alpha/one.sh","stray.sh"]' 2>/dev/null)"
   assert_equal "$(jq -c '{mode, reason, selected}' <<< "$plan")" '{"mode":"selected","reason":"impacted_areas","selected":{"unit":["test/one.bats","test/z.bats"]}}'
-  assert_equal "$(jq -c '.selectors | map(.id)' <<< "$plan")" '["areas","ggg"]'
+  assert_equal "$(jq -c '.selectors | map(.id)' <<< "$plan")" '["areas","trace","ggg"]'
 }
 
 @test "plan: an advisory selector adds its tests and is never the reason a file counts as claimed" {
