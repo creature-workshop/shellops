@@ -1133,6 +1133,24 @@ JSON
   no_record_written
 }
 
+@test "run_suite: with files, runs those files through the suite's runner and nothing else" {
+  setup_proj
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" } },
+  "suites": { "unit": { "runner": "aaa" }, "other": { "runner": "bbb" } } } }
+JSON
+
+  run testing_run_suite unit test/a.bats test/b.bats
+  assert_success
+  assert_output --partial "running suite 'unit' via runner 'aaa' (2 file(s))"
+
+  run cat "$AAA_LOG"
+  assert_output "test/a.bats test/b.bats"
+  [ ! -f "$BBB_LOG" ]
+  no_record_written
+}
+
 @test "run_suite: a suite that fails fails the call" {
   setup_proj
   cat > "$TEST_PROJ/manifest.json" <<'JSON'

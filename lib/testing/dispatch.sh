@@ -1097,35 +1097,59 @@ __testing_dispatch__with_flaky_count() {
 }
 
 :<<'DOC'
-Runs one configured suite in full through its runner, the way a dedicated
-full-suite job does: the suite's runner sees every test it has, and its report
+Runs one configured suite through its runner, by the name the testing config
+gives it: in full, the way a dedicated full-suite job does, or narrowed to
+the given test files, as a traced run does one file at a time. The suite's
+runner sees the files it is handed or every test it has, and its report
 lands wherever that runner leaves one. Writes no metrics record, since one
-suite is not the full run the rollout baseline measures. Fails when the repo
-has no testing config, the config does not validate, or no suite has the name.
+suite is not the full run the rollout baseline measures. Fails when the
+repo has no testing config, the config does not validate, or no suite has
+the name.
 
-Usage: testing_run_suite "<suite>"
+Usage: testing_run_suite "<suite>" [file...]
 DOC
 testing_run_suite() {
-  __testing_run_suite__config="$(load_areas_config)"
-  if ! @defined "$__testing_run_suite__config"; then
+  __testing_run_suite__name="$1"
+  shift
+  __testing_run_suite__cfg="$(__testing_dispatch__suite_config "$__testing_run_suite__name")" || return 1
+
+  if [ "$#" -eq 0 ]; then
+    __testing_dispatch__run_suite_in_full "$__testing_run_suite__name" "$__testing_run_suite__cfg"
+    return
+  fi
+
+  __testing_run_suite__runner="$(@get "$__testing_run_suite__cfg" '.runner' "$__testing_run_suite__name")"
+  log "testing/dispatch: running suite '$__testing_run_suite__name' via runner '$__testing_run_suite__runner' ($# file(s))."
+  testing_run "$__testing_run_suite__runner" "$__testing_run_suite__cfg" "$@"
+}
+
+:<<'DOC'
+The effective config of the suite the testing config names, or a failure
+naming what is wrong: no config, one that does not validate, or no suite of
+that name.
+
+  $1 suite name
+DOC
+__testing_dispatch__suite_config() {
+  __testing_dispatch__suite_config__config="$(load_areas_config)"
+  if ! @defined "$__testing_dispatch__suite_config__config"; then
     error "testing/dispatch: no testing config; there is no suite '$1' to run."
     return 1
   fi
 
-  __testing_run_suite__suites="$(@get "$__testing_run_suite__config" '.suites' "$(@obj)")"
-  if ! testing_validate_suites "$__testing_run_suite__suites"; then
+  __testing_dispatch__suite_config__suites="$(@get "$__testing_dispatch__suite_config__config" '.suites' "$(@obj)")"
+  if ! testing_validate_suites "$__testing_dispatch__suite_config__suites"; then
     error "testing/dispatch: invalid testing.suites config (see schema errors above)."
     return 1
   fi
-  __testing_run_suite__suites="$(testing_effective_suites "$__testing_run_suite__suites")"
+  __testing_dispatch__suite_config__suites="$(testing_effective_suites "$__testing_dispatch__suite_config__suites")"
 
-  __testing_run_suite__cfg="$(@get "$__testing_run_suite__suites" ".\"$1\"" '')"
-  if ! @defined "$__testing_run_suite__cfg"; then
-    error "testing/dispatch: no suite '$1' in the testing config (suites: $(@join "$(@keys "$__testing_run_suite__suites")" ", "))."
+  __testing_dispatch__suite_config__cfg="$(@get "$__testing_dispatch__suite_config__suites" ".\"$1\"" '')"
+  if ! @defined "$__testing_dispatch__suite_config__cfg"; then
+    error "testing/dispatch: no suite '$1' in the testing config (suites: $(@join "$(@keys "$__testing_dispatch__suite_config__suites")" ", "))."
     return 1
   fi
-
-  __testing_dispatch__run_suite_in_full "$1" "$__testing_run_suite__cfg"
+  printf '%s\n' "$__testing_dispatch__suite_config__cfg"
 }
 
 :<<'DOC'
