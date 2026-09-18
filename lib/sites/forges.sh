@@ -1,6 +1,7 @@
 #!/bin/sh
 
 import \
+  "$SHELLOPS_DIR/lib/forge/api.sh" \
   "$SHELLOPS_DIR/lib/git/remotes.sh" \
   "$SHELLOPS_DIR/lib/targets/api.sh"
 
@@ -31,7 +32,7 @@ The site is {"kind": "forges", "forges": [...]}, one entry per forge:
              the forge names another.
   mirrored   true for a forge that receives its refs from another forge at
              the site. Nothing is pushed to it; it shows what that forge
-             shows.
+             shows, and proves a candidate by its own run of what arrives.
 DOC
 
 __sites__forges__CANDIDATE="candidate"
@@ -96,10 +97,10 @@ __sites__forges__push() {
 
 : <<'DOC'
 Prints the verdicts of the site <site>, named <name>, on <sha>: one per
-forge with a host, as {name, state, url}, each forge's run waited for and
-recorded on the commit at the forge this clone came from. A forge whose run
-could not be waited for answers unanswered. Empty when no forge there has
-a host.
+forge that runs a candidate, as {name, state, url}, each forge's run waited
+for and recorded on the commit at the forge this clone came from. A forge
+whose run could not be waited for answers unanswered. Empty when no forge
+there runs one.
 
   __sites__forges__prove staging "$site" abc123
     ->  [{"name": "gitlab", "state": "success", "url": "https://gitlab.com/.../pipelines/1"}, ...]
@@ -107,7 +108,7 @@ a host.
 Usage: __sites__forges__prove <name> <site> <sha>
 DOC
 __sites__forges__prove() {
-  @reduce __sites__forges__collect_verdict "$(__sites__forges__hosted "$2")" "$(@arr)" "$3" "$1"
+  @reduce __sites__forges__collect_verdict "$(__sites__forges__proving "$2")" "$(@arr)" "$3" "$1"
 }
 
 : <<'DOC'
@@ -255,6 +256,60 @@ Usage: __sites__forges__hosted <site>
 DOC
 __sites__forges__hosted() {
   @filter "$(__sites__forges__forges "$1")" '(.host // "") != ""'
+}
+
+: <<'DOC'
+Prints the forges of <site> whose own run proves a candidate: every forge but
+the one this run is on, whose run of the commit is the pipeline this is.
+
+Usage: __sites__forges__proving <site>
+DOC
+__sites__forges__proving() {
+  @reduce __sites__forges__collect_proving "$(__sites__forges__forges "$1")" "$(@arr)"
+}
+
+: <<'DOC'
+@reduce callback: <acc> with the wrapped <forge> appended when its own run
+proves a candidate.
+
+  $1 acc   $2 forge
+DOC
+__sites__forges__collect_proving() {
+  if @is_true "$(__sites__forges__proves "$2")"; then
+    @push "$1" "$2"
+  else
+    printf '%s\n' "$1"
+  fi
+}
+
+: <<'DOC'
+Prints true when <forge>'s own run proves a candidate, false for the forge
+this run is on: one naming no host, whose adaptor is the run's own or left
+unnamed, since a forge elsewhere names where it is.
+
+  <SHELLOPS_FORGE=gitlab>  __sites__forges__proves '{"remote": "origin"}'                             ->  false
+  <SHELLOPS_FORGE=gitlab>  __sites__forges__proves '{"forge": "gitlab", "remote": "origin"}'          ->  false
+  <SHELLOPS_FORGE=gitlab>  __sites__forges__proves '{"forge": "forgejo", "mirrored": true}'           ->  true
+  <SHELLOPS_FORGE=gitlab>  __sites__forges__proves '{"forge": "gitlab", "host": "https://gitlab.com"}'  ->  true
+
+Usage: __sites__forges__proves <forge>
+DOC
+__sites__forges__proves() {
+  @fails __sites__forges__is_this_run "$1"
+}
+
+: <<'DOC'
+Succeeds when <forge> is the one this run is on: it names no host, and its
+adaptor is the run's own or left unnamed. Fails otherwise. The command
+__sites__forges__proves wraps.
+
+Usage: __sites__forges__is_this_run <forge>
+DOC
+__sites__forges__is_this_run() {
+  __sites__forges__is_this_run__adaptor="$(@get "$1" '.forge' '')"
+
+  ! @defined "$(@get "$1" '.host' '')" \
+    && { ! @defined "$__sites__forges__is_this_run__adaptor" || [ "$__sites__forges__is_this_run__adaptor" = "$(forge_selected)" ]; }
 }
 
 : <<'DOC'

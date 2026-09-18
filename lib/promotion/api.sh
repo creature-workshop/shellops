@@ -1,6 +1,7 @@
 #!/bin/sh
 
 import \
+  "$SHELLOPS_DIR/lib/bump/api.sh" \
   "$SHELLOPS_DIR/lib/kinds/api.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
@@ -175,6 +176,35 @@ promotion_rung_of_version() {
   else
     printf '%s\n' "$__promotion__STABLE"
   fi
+}
+
+: <<'DOC'
+Prints the branch a hop to <version> is opened from. The version is in the
+name because the merge guard reads a promotion's version off its branch.
+
+  promotion_hop_branch 1.2.0-alpha.1  ->  promote/1.2.0-alpha.1
+
+Usage: promotion_hop_branch <version>
+DOC
+promotion_hop_branch() {
+  printf 'promote/%s\n' "$1"
+}
+
+: <<'DOC'
+Prints true when the hop to <version> is the release pipeline's, its rung at
+or below the one manifest.json's auto-promote-until names (ADR 000033), and
+false when a person opens it. Fails when the version does not parse or the
+manifest names a value the ladder does not rank.
+
+  <auto-promote-until: rc>  promotion_hop_is_automatic 1.2.0-rc.1  ->  true
+  <auto-promote-until: rc>  promotion_hop_is_automatic 1.2.0       ->  false
+
+Usage: promotion_hop_is_automatic <version>
+DOC
+promotion_hop_is_automatic() {
+  __promotion_hop_is_automatic__rung="$(promotion_rung_of_version "$1")" || return 1
+
+  rung_is_automatic "$__promotion_hop_is_automatic__rung"
 }
 
 : <<'DOC'

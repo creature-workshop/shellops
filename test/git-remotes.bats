@@ -31,6 +31,11 @@ make_remote_and_clone() {
 
   git init -q --bare -b main "$REMOTE"
   git init -q -b main "$WORK"
+  # git_publish_empty_commit commits in the clone with git's own identity, so
+  # the clone names one rather than relying on the host's gitconfig.
+  git -C "$WORK" config user.email t@t
+  git -C "$WORK" config user.name t
+  git -C "$WORK" config commit.gpgSign false
   echo seed > "$WORK/file"; git_w add file; git_w commit -q -m seed
   echo a > "$WORK/a"; git_w add a; git_w commit -q -m "A: add a"
   git_w tag -a -m 1.0.0 1.0.0
@@ -86,4 +91,32 @@ remote_tag() {
   run git_push_tag elsewhere 1.0.0
   assert_failure
   assert_equal "$(remote_tag 1.0.0)" "$(git_w rev-parse 'HEAD^{commit}')"
+}
+
+@test "git_publish_empty_commit: publishes a branch of one empty commit on top of the ref, leaving the checkout alone" {
+  git_remote_set elsewhere "$REMOTE"
+  local before
+  before="$(git_w rev-parse HEAD)"
+
+  run git_publish_empty_commit elsewhere main promote/1.1.0-rc.1 "promote: 1.1.0-rc.1"
+  assert_success
+
+  local published
+  published="$(git -C "$REMOTE" rev-parse refs/heads/promote/1.1.0-rc.1)"
+  assert_equal "$published" "$output"
+  assert_equal "$(git -C "$REMOTE" rev-parse "$published^")" "$before"
+  assert_equal "$(git -C "$REMOTE" rev-parse "$published^{tree}")" "$(git_w rev-parse 'main^{tree}')"
+  assert_equal "$(git -C "$REMOTE" log -1 --format=%s "$published")" "promote: 1.1.0-rc.1"
+  assert_equal "$(git_w rev-parse HEAD)" "$before"
+  assert_equal "$(git_w rev-parse --abbrev-ref HEAD)" "main"
+}
+
+@test "git_publish_empty_commit: a branch the remote holds elsewhere is refused, never forced" {
+  git_remote_set elsewhere "$REMOTE"
+  local first
+  first="$(git_publish_empty_commit elsewhere main promote/1.1.0-rc.1 "promote: 1.1.0-rc.1")"
+
+  run git_publish_empty_commit elsewhere main promote/1.1.0-rc.1 "promote: 1.1.0-rc.1, again"
+  assert_failure
+  assert_equal "$(git -C "$REMOTE" rev-parse refs/heads/promote/1.1.0-rc.1)" "$first"
 }

@@ -1,13 +1,44 @@
 #!/usr/bin/env bash
 set -euo pipefail
+. "$SHELLOPS_DIR/.envrc"
 
-key_content="${1:?usage: git-sign <private-key-content>}"
+: <<'DOC'
+Signs every commit and tag this checkout makes with the SSH private key $1,
+written to a file only this user can read. Given no key, signs nothing and
+says so: a job whose signing key is not set commits unsigned rather than
+refusing, so the variable is optional wherever the job runs.
 
-key_file="$(mktemp)"
-echo "$key_content" > "$key_file"
-chmod 600 "$key_file"
+Usage: action git sign "${BLIZZ_SIGNING_KEY:-}"
+DOC
 
-git config gpg.format ssh
-git config user.signingkey "$key_file"
-git config commit.gpgsign true
-git config tag.gpgsign true
+main() {
+  if [ -z "${1:-}" ]; then
+    log "git sign: no signing key given; commits and tags stay unsigned."
+    return 0
+  fi
+
+  __main__key_file="$(write_key "$1")"
+  sign_with "$__main__key_file"
+}
+
+: <<'DOC'
+Writes the key $1 to a file only this user can read, and prints its path.
+DOC
+write_key() {
+  __write_key__file="$(mktemp)"
+  printf '%s\n' "$1" > "$__write_key__file"
+  chmod 600 "$__write_key__file"
+  printf '%s\n' "$__write_key__file"
+}
+
+: <<'DOC'
+Points git at the key file $1 and turns signing on for commits and tags.
+DOC
+sign_with() {
+  git config gpg.format ssh
+  git config user.signingkey "$1"
+  git config commit.gpgsign true
+  git config tag.gpgsign true
+}
+
+main "$@"

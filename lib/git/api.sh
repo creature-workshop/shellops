@@ -31,6 +31,48 @@ git_ref_exists() {
 }
 
 :<<'DOC'
+The commit <ref> resolves to. Non-zero when it resolves to none.
+
+Usage: git_commit_of origin/main   # -> 9bd382fa...
+DOC
+git_commit_of() {
+  git -C "$(__git_api__repo)" rev-parse --verify --quiet "${1}^{commit}"
+}
+
+:<<'DOC'
+The tree <ref> points at. Non-zero when the ref resolves to none.
+
+Usage: git_tree_of origin/main   # -> 4b825dc6...
+DOC
+git_tree_of() {
+  git -C "$(__git_api__repo)" rev-parse --verify --quiet "${1}^{tree}"
+}
+
+:<<'DOC'
+Prints true when <ref_a> and <ref_b> hold the same files, false otherwise:
+an empty commit on top of a tag holds what the tag holds, so two refs are
+compared by tree rather than by commit. Non-zero when either resolves to none.
+
+Usage: git_trees_match HEAD 1.2.3-rc.1
+DOC
+git_trees_match() {
+  __git_trees_match__left="$(git_tree_of "$1")" || return 1
+  __git_trees_match__right="$(git_tree_of "$2")" || return 1
+
+  @succeeds [ "$__git_trees_match__left" = "$__git_trees_match__right" ]
+}
+
+:<<'DOC'
+The file at <path> as <ref> holds it. Non-zero when the ref holds no such
+file.
+
+Usage: git_file_at origin/main manifest.json
+DOC
+git_file_at() {
+  git -C "$(__git_api__repo)" show "${1}:${2}"
+}
+
+:<<'DOC'
 ISO-8601 creation date of a tag (creatordate), or empty when the tag does not
 exist.
 

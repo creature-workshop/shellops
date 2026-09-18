@@ -207,3 +207,46 @@ lay_tree() {
   assert_success
   assert_output ""
 }
+
+@test "git_commit_of and git_tree_of: the commit and tree a ref resolves to, and nothing for a ref that is none" {
+  commit "initial"
+  git -C "$REPO" -c tag.gpgSign=false tag t1
+
+  assert_equal "$(git_commit_of t1)" "$(git -C "$REPO" rev-parse HEAD)"
+  assert_equal "$(git_tree_of t1)" "$(git -C "$REPO" rev-parse 'HEAD^{tree}')"
+
+  run git_commit_of nothing-here
+  assert_failure
+  run git_tree_of nothing-here
+  assert_failure
+}
+
+@test "git_trees_match: an empty commit on top of a tag still holds its tree; a file added does not" {
+  commit "initial"
+  git -C "$REPO" -c tag.gpgSign=false tag t1
+  commit "promote: 1.0.0"
+  assert_equal "$(git_trees_match HEAD t1)" true
+
+  echo x > "$REPO/x"
+  git -C "$REPO" add x
+  git -C "$REPO" commit -q -m "add x"
+  assert_equal "$(git_trees_match HEAD t1)" false
+
+  run git_trees_match HEAD nothing-here
+  assert_failure
+}
+
+@test "git_file_at: a file as a ref holds it, and a refusal for one it does not" {
+  echo '{"latest":"1.0.0"}' > "$REPO/manifest.json"
+  git -C "$REPO" add manifest.json
+  git -C "$REPO" commit -q -m "manifest"
+  git -C "$REPO" -c tag.gpgSign=false tag t1
+  echo '{"latest":"1.1.0"}' > "$REPO/manifest.json"
+  git -C "$REPO" commit -q -am "bump"
+
+  assert_equal "$(git_file_at t1 manifest.json)" '{"latest":"1.0.0"}'
+  assert_equal "$(git_file_at HEAD manifest.json)" '{"latest":"1.1.0"}'
+
+  run git_file_at t1 nothing.json
+  assert_failure
+}

@@ -4,9 +4,9 @@ import "$SHELLOPS_DIR/lib/git/api.sh"
 
 : <<'DOC'
 Remotes beyond origin: naming one for a repository elsewhere, letting the
-clone push to that host as a bot, and pushing a tag to a remote. A tag the
-remote already holds at the same commit is a quiet success; at another
-commit it is a refusal.
+clone push to that host as a bot, pushing a tag to a remote, and publishing a
+branch that carries one empty commit. A tag the remote already holds at the
+same commit is a quiet success; at another commit it is a refusal.
 DOC
 
 : <<'DOC'
@@ -50,4 +50,26 @@ Usage: git_push_tag <remote> <tag>
 DOC
 git_push_tag() {
   git -C "$(__git_api__repo)" push --quiet "$1" "refs/tags/${2}:refs/tags/${2}"
+}
+
+: <<'DOC'
+Publishes <branch> on <remote> as one empty commit on top of <ref>, carrying
+<message>, and prints the commit. The commit is written straight into the
+object database, so the checkout keeps the branch, index and working tree it
+had. Non-zero when the ref resolves to none or the remote refuses the push:
+a branch the remote already holds elsewhere is refused, never forced.
+
+Usage: git_publish_empty_commit origin origin/main promote/1.2.0-rc.1 "promote: 1.2.0-rc.1"
+DOC
+git_publish_empty_commit() {
+  __git_publish_empty_commit__tip="$(git_commit_of "$2")" || return 1
+  __git_publish_empty_commit__tree="$(git_tree_of "$2")" || return 1
+  __git_publish_empty_commit__commit="$(git -C "$(__git_api__repo)" commit-tree \
+    "$__git_publish_empty_commit__tree" \
+    -p "$__git_publish_empty_commit__tip" \
+    -m "$4"
+  )" || return 1
+
+  git -C "$(__git_api__repo)" push --quiet "$1" "${__git_publish_empty_commit__commit}:refs/heads/${3}" || return 1
+  printf '%s\n' "$__git_publish_empty_commit__commit"
 }

@@ -23,7 +23,8 @@ DOC
 
   @targets() {
     case "$1" in
-      dev|alpha) @obj ;;
+      dev)       @obj ;;
+      alpha)     __shellops_promotion__alpha ;;
       beta)      __shellops_promotion__beta ;;
       rc)        __shellops_promotion__rc ;;
       stable)    __shellops_promotion__stable ;;
@@ -108,6 +109,14 @@ __shellops_promotion__github() {
     '.repo'      "$3" \
     '.user'      x-access-token \
     '.token_env' GITHUB_PROMOTION_TOKEN
+}
+
+: <<'DOC'
+An alpha tag points at no branch, and reaches the internal site so that the
+forge mirrored there proves the candidate by its own run (ADR 000025).
+DOC
+__shellops_promotion__alpha() {
+  @obj '.internal' "$(@arr)"
 }
 
 : <<'DOC'

@@ -25,6 +25,9 @@ setup() {
   export CLAUDE_STUB_LOG="$BATS_TEST_TMPDIR/claude.log"
   : > "$CLAUDE_STUB_LOG"
   unset CLAUDE_STUB_RELEASE CLAUDE_STUB_REPLY CLAUDE_STUB_EXIT
+  # The refusal without a key is what this suite covers, so the environment
+  # the runner or a developer carries must not supply one.
+  unset ANTHROPIC_API_KEY
   STATE="$BATS_TEST_TMPDIR/state"
   WORKSPACE="$BATS_TEST_TMPDIR/workspace"
   mkdir -p "$WORKSPACE"
