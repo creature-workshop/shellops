@@ -1,0 +1,27 @@
+1000  execve("/usr/local/sbin/bash", ["bash", "-c", "x"], 0x7ffd /* 20 vars */) = -1 ENOENT (No such file or directory)
+1000  execve("/usr/bin/bash", ["bash", "-c", "x"], 0x7ffd /* 20 vars */) = 0
+1000  openat(AT_FDCWD, "/proj/lib/a.sh", O_RDONLY) = 3
+1000  openat(AT_FDCWD, "lib/b/c.sh", O_RDONLY) = 4
+1000  newfstatat(AT_FDCWD, "lib/missing.sh", 0x7ffe, 0) = -1 ENOENT (No such file or directory)
+1000  newfstatat(AT_FDCWD, "test/x.bats", {st_mode=S_IFREG|0644, st_size=10, ...}, 0) = 0
+1000  clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f1) = 1001
+1000  wait4(-1,  <unfinished ...>
+1001  chdir("lib/b")                    = 0
+1001  openat(AT_FDCWD, "../a.sh", O_RDONLY) = 3
+1001  openat(AT_FDCWD, "d.sh", O_RDONLY <unfinished ...>
+1000  <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 1001
+1000  openat(AT_FDCWD, "/etc/passwd", O_RDONLY|O_CLOEXEC) = 5
+1001  <... openat resumed>)           = 3
+1001  openat(AT_FDCWD, "/proj/untracked.txt", O_RDONLY) = 6
+1001  +++ exited with 0 +++
+1000  openat(3, "rel.sh", O_RDONLY) = 7
+1000  execve("/proj/bin/tool", ["tool"], 0x55 /* 20 vars */) = 0
+1000  connect(3, {sa_family=AF_INET, sin_port=htons(443), sin_addr=inet_addr("93.184.216.34")}, 16) = -1 EINPROGRESS (Operation now in progress)
+1000  connect(4, {sa_family=AF_UNIX, sun_path="/run/nscd/socket"}, 110) = -1 ENOENT (No such file or directory)
+1000  connect(5, {sa_family=AF_INET6, sin6_port=htons(53), sin6_flowinfo=htonl(0), inet_pton(AF_INET6, "::1", &sin6_addr), sin6_scope_id=0}, 28) = 0
+1000  access("/proj/.envrc", R_OK)      = 0
+1000  readlink("/proj/lib/a.sh", 0x7ffe, 4096) = -1 EINVAL (Invalid argument)
+1000  chdir("/nowhere")                 = -1 ENOENT (No such file or directory)
+1000  openat(AT_FDCWD, "lib/e.sh", O_RDONLY) = 8
+1002  openat(AT_FDCWD, "./lib//a.sh", O_RDONLY) = 3
+1000  openat(AT_FDCWD, "/proj/.ops/cache/tools/jq", O_RDONLY) = 9
