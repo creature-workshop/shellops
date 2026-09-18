@@ -1115,6 +1115,78 @@ JSON
   assert_output 'false'
 }
 
+# A ground_truth selector registered for one test: it claims stray.sh, which
+# no area covers, and selects test/z.bats for it.
+load_claiming_selector() {
+  @selector.ggg() {
+    @trust() { printf 'ground_truth\n'; }
+    @select() { @obj '.tests' "$(@obj '.unit' "$(@arr test/z.bats)")" '.claimed' "$(@arr stray.sh)" '.unclaimed' "$(@difference "$1" "$(@arr stray.sh)")"; }
+  }
+  testing__selectors__load ggg
+}
+
+# An advisory selector: it claims stray.sh too, and adds test/adv.bats.
+load_advisory_selector() {
+  @selector.jjj() {
+    @trust() { printf 'advisory\n'; }
+    @select() { @obj '.tests' "$(@obj '.unit' "$(@arr test/adv.bats)")" '.claimed' "$(@arr stray.sh)" '.unclaimed' "$(@arr)"; }
+  }
+  testing__selectors__load jjj
+}
+
+@test "plan: the area selector alone plans as the areas do, and the plan says what it claimed and contributed" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" } },
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
+JSON
+
+  plan="$(testing_plan '["alpha"]' '["lib/alpha/one.sh"]' 2>/dev/null)"
+  assert_equal "$(jq -c '{mode, reason, selected}' <<< "$plan")" '{"mode":"selected","reason":"impacted_areas","selected":{"unit":["test/one.bats"]}}'
+  assert_equal "$(jq -c '.selectors' <<< "$plan")" '[{"id":"areas","trust":"prior","claimed":["lib/alpha/one.sh"],"tests":{"unit":["test/one.bats"]}}]'
+}
+
+@test "plan: a file a ground_truth selector claims is not mapping drift, and its tests join the union" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  make_file "stray.sh"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" } },
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
+JSON
+  load_claiming_selector
+
+  plan="$(testing_plan '["alpha"]' '["lib/alpha/one.sh","stray.sh"]' 2>/dev/null)"
+  assert_equal "$(jq -c '{mode, reason, selected}' <<< "$plan")" '{"mode":"selected","reason":"impacted_areas","selected":{"unit":["test/one.bats","test/z.bats"]}}'
+  assert_equal "$(jq -c '.selectors | map(.id)' <<< "$plan")" '["areas","ggg"]'
+}
+
+@test "plan: an advisory selector adds its tests and is never the reason a file counts as claimed" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  make_file "stray.sh"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" } },
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
+JSON
+  load_advisory_selector
+
+  # stray.sh edited: only the advisory selector claims it, so it is drift.
+  plan="$(testing_plan '["alpha"]' '["lib/alpha/one.sh","stray.sh"]' 2>/dev/null)"
+  assert_equal "$(jq -c '{mode, reason}' <<< "$plan")" '{"mode":"full_suite","reason":"mapping_drift"}'
+
+  # Nothing unclaimed: the advisory tests join the union.
+  plan="$(testing_plan '["alpha"]' '["lib/alpha/one.sh"]' 2>/dev/null)"
+  assert_equal "$(jq -c '.selected' <<< "$plan")" '{"unit":["test/adv.bats","test/one.bats"]}'
+}
+
 @test "run_suite: runs the named suite in full through its runner and nothing else" {
   setup_proj
   cat > "$TEST_PROJ/manifest.json" <<'JSON'

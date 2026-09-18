@@ -17,6 +17,7 @@ Three layers, only the last of which may know a framework:
 
 | Layer | Home | Role |
 | -- | -- | -- |
+| Selectors | `lib/testing/selectors/` | A `@selector.<id>` plugin per source of selection, each answering which tests the changed files select and which files it can speak for, with a trust: the area map (`areas`, a prior), the trace map (`ground_truth`), a judge (`advisory`); dispatch unions them, and a file no selector claims widens the run (ADR 000036) |
 | Resolver | `lib/testing/resolver.sh` | Pure file/path/area logic; owns the `sibling`/`filename` strategies |
 | Adapter | `lib/testing/adapter.sh` | Framework registry + runner contract (`<id>_run_selected`, `<id>_run_all`, `<id>_suite_schema`, `<id>_suite_defaults`, optional `<id>_strategies`/`<id>_discover`) |
 | Frameworks | `lib/testing/frameworks/<id>/<id>.runner.op.sh` | A `@runner.<id>` plugin per framework (bats, cargo), desugared to the flat contract by the interpreter |
