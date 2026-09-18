@@ -29,12 +29,32 @@ def discovery_property($enum):
     "description": "Test-discovery strategies to union. \"default\" expands to the runner's own suite_defaults.discovery; the rest are the strategies this runner supports (resolver-owned \"sibling\"/\"filename\", or runner-specific)."
   };
 
+# The properties every suite carries whatever its runner: whether its tests
+# stay inside their own process tree, and the areas a suite that does not
+# declares it depends on. Composed onto each branch here, so a runner's
+# fragment names only what its framework needs.
+def reach_property:
+  { "enum": ["in_tree", "out_of_tree"],
+    "description": "Whether the suite's tests stay inside their own process tree. in_tree, the default: the trace map records what a test reads, and the trace selector may select by it. out_of_tree: the tests reach a service, a daemon or a container the trace cannot follow, so the trace selector never claims a file for the suite, and the suite runs whole on a change under any of its depends_on areas, or on every change that is not inert when it declares none."
+  };
+
+def depends_on_property:
+  { "type": "array",
+    "items": { "type": "string", "minLength": 1 },
+    "description": "The dotted area names an out_of_tree suite depends on: a change under any of them, or under a nested area of one, selects the whole suite. A declared edge, for a dependency nothing can observe."
+  };
+
+def common_properties:
+  .properties.reach = reach_property
+  | .properties.depends_on = depends_on_property;
+
 . as $runners
 | ($runners | keys) as $ids
 | ($ids | map(
     $runners[.] as $r
     | $r.schema
     | .properties.discovery = discovery_property($r.discovery)
+    | common_properties
   )) as $branches
 | {
     "type": "object",
