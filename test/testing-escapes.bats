@@ -323,6 +323,19 @@ XML
   assert_output '[]'
 }
 
+@test "escapes_by_selector: each selector on the record is judged by its own tests over the file-keyed suites" {
+  record='{"run":{"id":"1","started_at":"2026-01-01T00:00:00Z","duration_seconds":1,"status":"passed","dispatch":false},"selection":{"mode":"selected","reason":"impacted_areas","areas":["lib"],"selected":1,"total":3,"selectors":[{"id":"areas","trust":"prior","mode":"active","claimed":["lib/a.sh"],"tests":{"unit":["test/a.bats","test/b.bats"]}},{"id":"trace","trust":"ground_truth","mode":"shadow","claimed":["lib/a.sh"],"tests":{"unit":["test/a.bats"]}}]},"suites":[{"suite":"unit","runner":"bats","selected":2,"total":3,"duration_seconds":1,"status":"passed","escape_key":"file-path","tests":["test/a.bats","test/b.bats"]},{"suite":"engine","runner":"nextest","selected":null,"total":null,"duration_seconds":1,"status":"passed","escape_key":"package","packages":["one"]}]}'
+  run testing_escapes_by_selector "$record" '{"unit":["test/b.bats","test/c.bats"],"engine":["two"]}'
+  assert_success
+  assert_output '{"areas":["test/c.bats"],"trace":["test/b.bats","test/c.bats"]}'
+}
+
+@test "escapes_by_selector: a record naming no selectors has none to judge" {
+  record='{"run":{"id":"1","started_at":"2026-01-01T00:00:00Z","duration_seconds":1,"status":"passed","dispatch":false},"selection":{"mode":"selected","reason":"impacted_areas","areas":["lib"],"selected":1,"total":3},"suites":[]}'
+  run testing_escapes_by_selector "$record" '{"unit":["test/b.bats"]}'
+  assert_output '{}'
+}
+
 @test "escapes: reports and record join end to end across two suites" {
   write_report "$REPORTS/unit/report.xml" test/b.bats test/a.bats
   write_nextest_report "$REPORTS/engine/junit.xml" cli::ops_cli errors

@@ -10,7 +10,9 @@ in two places -- a managed comment on the review naming the tests, and a
 Linear ticket whose existence restarts the escape-free count the phase gates
 read. No escapes takes the comment down and files nothing. Either way the
 verdict goes onto the run's record, so the rollout of a later pipeline counts
-this run as clean or as the escape that restarts the count.
+this run as clean or as the escape that restarts the count, and beside it
+each selector's own escapes, so a selector in shadow is judged by what it
+would have run.
 
 The ticket is filed only when the comment was posted or changed, so a retried
 job on an unchanged review does not file the same bug twice.
@@ -104,7 +106,8 @@ main() {
   fi
 
   __main__escapes="$(testing_escapes "$__main__record" "$__main__failed")"
-  testing_metrics_record_verdict "$__main__record_file" "$__main__escapes"
+  __main__by_selector="$(testing_escapes_by_selector "$__main__record" "$__main__failed")"
+  testing_metrics_record_verdict "$__main__record_file" "$__main__escapes" "$__main__by_selector"
 
   if [ "$(@len "$__main__escapes")" -eq 0 ]; then
     forge_delete_managed_comment \

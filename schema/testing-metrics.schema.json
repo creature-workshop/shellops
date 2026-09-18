@@ -191,6 +191,11 @@
       "type": "array",
       "items": { "type": "string", "minLength": 1 },
       "description": "The would-be escapes the escape check found: failing full-suite tests the run's selection would have skipped, whether it narrowed the run or found nothing to run, under the join keys it read them by. Empty when the check found none. Present only once the check reached a verdict; a record without it carries none, and the rollup counts such a run as neither clean nor an escape."
+    },
+    "selector_escapes": {
+      "type": "object",
+      "additionalProperties": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+      "description": "Per selector on the record, the failing file-keyed tests its own answer would have skipped, whether it ran in shadow or active: how a shadow selector is judged before it may leave a test out, and how an escape is laid at a tier's door. Present with the verdict when the record names selectors."
     }
   }
 }

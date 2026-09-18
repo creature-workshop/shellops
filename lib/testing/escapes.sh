@@ -190,6 +190,24 @@ testing_escapes() {
 }
 
 :<<'DOC'
+The failing tests each selector's own answer would have skipped, per
+selector on the record: over the file-keyed suite rows, the failed keys the
+selector's tests for that suite leave out. A shadow selector is judged by
+this before it may leave a test out, and an escape is laid at a tier's
+door by it. A record naming no selectors has none to judge.
+
+  testing_escapes_by_selector "$record" '{"unit": ["test/b.bats"]}'
+  -> {"areas": [], "trace": ["test/b.bats"]}
+
+  $1 record   $2 failed keys by suite (object)
+
+Usage: testing_escapes_by_selector "$record" "$failed"
+DOC
+testing_escapes_by_selector() {
+  @jq "$__testing_escapes__DIR/selector_escapes.jq" "$1" --argjson failed "$2"
+}
+
+:<<'DOC'
 A pipeline's failed keys with those already failing on the branch the review
 targets left out, per suite. A review stacked on another branch runs that
 branch's layers in its full-suite jobs, so their failures show up here too;
