@@ -1,0 +1,235 @@
+# lib/forge/base.sh (module)
+
+Common base for the forge adaptors (the bottom of the forge "sandwich"):
+
+  lib/forge/api.sh        facade  -- forge_* dispatchers + selector (top)
+  lib/{forgejo,gitlab}/   adaptor -- <forge>_* implementations (middle)
+  lib/forge/base.sh       base    -- shared contract + option shapes (here)
+
+This layer knows nothing about which forge is selected. It holds the pieces
+that are identical across adaptors so they are written once:
+
+  - The option constructors (forge_new_*_options). These return a JSON blob
+    of defaults that callers populate with @set before invoking an
+    operation. The shape is a *superset* across forges: a backend ignores
+    the keys it has no use for, so a single constructor serves every backend.
+    A code review has two of them, because opening one and asking about one
+    take different keys: forge_new_create_review_options carries the title,
+    branches, body, labels and assignees an open takes, and
+    forge_new_review_options the branch, number and reviewer a lookup or a
+    hand-back takes.
+
+Adaptor contract -- the roles an adaptor's @forge.<forge> structural contract
+declares, re-homed to these namespaced functions when it loads and dispatched
+to as forge_<op>:
+
+  <forge>_api_base              <forge>_token_env
+  <forge>_create_release        <forge>_upload_artifact
+  <forge>_get_review      <forge>_create_review
+  <forge>_list_comments         <forge>_create_comment
+  <forge>_list_review_comments      <forge>_create_review_comment
+  <forge>_list_labels           <forge>_create_label        <forge>_edit_label
+  <forge>_list_org_repos        <forge>_get_raw_file
+  <forge>_merged_reviews_since  <forge>_default_branch
+  <forge>_code_review_refs      <forge>_current_review
+  <forge>_review_labels         <forge>_pushed_range
+  <forge>_reviews_awaiting_author
+  <forge>_request_review        <forge>_review_merge_command
+  <forge>_run_status
+  <forge>_review_for_branch     <forge>_review_pipeline
+  <forge>_download_job_artifacts <forge>_no_run_push_options
+  <forge>_create_commit_status  <forge>_current_user
+
+Some of them answer with nothing at all where the question has no answer, and
+that emptiness is a real answer rather than a failure: exit status is reserved
+for failure, so a caller reads them through a bare assignment, which carries the
+substitution's status and still aborts under set -e if the lookup genuinely
+breaks.
+
+  review="$(forge_current_review)"
+  [ -n "$review" ] || ...    # no review, not an error
+
+Returns:
+  <forge>_merged_reviews_since "$since" "$branch"
+      A JSON array of the code reviews merged into <branch> at or after the ISO
+      timestamp <since>, each shaped {iid, merged_at, labels:[title...]}. An
+      empty <since> means "from genesis".
+  <forge>_list_review_comments
+      A code review's comments oldest first. The forges disagree on default
+      order, so each adaptor asks for this one: which comment came first is a
+      question about the review, not the backend.
+  <forge>_current_review
+      The iid of the code review the CI run is building, and nothing when it is
+      building a branch instead.
+  <forge>_review_labels
+      The labels of that code review as a struct array of label names, empty
+      when it carries none. Call it only where <forge>_current_review named one.
+  <forge>_default_branch
+      The repository's default branch: the release line.
+  <forge>_token_env
+      The name of the environment variable a token for that forge arrives in,
+      when the forge is asked by name rather than being the one the run is on.
+      The facade reads it so that no caller spells a token's name for a forge.
+  <forge>_code_review_refs "$commit_text"
+      The code review numbers (pull/merge request iids) the given commit-message
+      text refers to, one per line, per the forge's own reference convention.
+  <forge>_pushed_range
+      The commit range the run was triggered for, as <before>..<after>, and
+      nothing when the runner reports no baseline -- a first push, where the
+      pushed-from commit does not exist. What to read instead of a range that
+      was never pushed is the caller's policy: a forge knows what its runner
+      told it and nothing more.
+  <forge>_reviews_awaiting_author "$options"
+      The open, unmerged code reviews that are waiting on their author: a
+      reviewer asked for changes and has not been asked to look again. Each is
+      shaped {iid, url, branch, draft, reviewers:[username...]}, listing only the
+      reviewers in that state; a review with none of them is left out. An empty
+      .branch selects every open review in the project.
+  <forge>_request_review "$options"
+      Hands a code review (.review_number) back to a reviewer (.reviewer), which is
+      what takes it out of <forge>_reviews_awaiting_author. Each forge spells this
+      its own way, so it belongs to the adaptor.
+  <forge>_mention "$username"
+      The username as a mention in the forge's own markup, the spelling that
+      makes the forge notify that user.
+  <forge>_no_run_push_options
+      The git push options, as a struct array of strings, that ask the forge
+      to run nothing for the push they travel with. Empty on a forge that
+      offers none, where a push runs whatever the ref's configuration says.
+  <forge>_run_status "$options"
+      One look at what the forge knows of the commit .sha in the repository
+      .owner/.repo, as {carried, state, url}. .carried is false while the
+      forge's copy does not hold the commit, and the rest is then empty. Once
+      it does, .state is "none" when the forge ran nothing on it, "pending"
+      while any run is still going, "failure" as soon as one run has failed
+      or been cancelled, and "success" once every run has passed; .url is the
+      failed run's page, or else the first run's. A skipped run counts as no
+      run at all. An empty .token asks without authenticating, which a public
+      repository allows.
+  <forge>_review_for_branch "$options"
+      The open code review from the branch .branch, with its head pipeline and
+      that pipeline's jobs, as {iid, base, pipeline: {id, status} | null,
+      jobs: [{id, name, status, archive}]}: .archive says whether the job
+      kept an artifacts archive. A branch with no open review is a failure.
+  <forge>_review_pipeline "$options"
+      The code review .review_number, open or merged, in the same shape. A
+      merged review's branch is gone but its pipeline is not, so this is how a
+      later pipeline reads the archives it left.
+  <forge>_download_job_artifacts "$options" "$dest"
+      The artifacts archive job .job_id kept, downloaded as the forge serves
+      it to the file <dest>.
+  <forge>_create_commit_status "$options"
+      Records .state, the outcome another forge's run reached, on the commit
+      .sha of this forge's own copy, under the name .name and linking .url.
+      The three outcomes a run reaches -- "success", "failure", and "none"
+      for a commit the forge ran nothing on -- are the three a status
+      records, each in the backend's own word for that outcome.
+      __forge_base__commit_status_body assembles the body each backend posts.
+
+  <forge>_current_user "$options"
+      The username the options' .token authenticates as, on the instance
+      .host names, so a caller can say who is acting without being told.
+
+Adaptors source this file so their direct callers (e.g. a CLI pinned to one
+backend) also get the option constructors.
+
+## Public functions
+
+### `forge_new_release_options`
+
+Default release options populated with owner/repo from manifest.json.
+
+The .ref key is the commit or branch the release targets.
+
+Usage: forge_new_release_options
+
+### `forge_new_upload_options`
+
+Default release-asset upload options populated with owner/repo from
+manifest.json.
+
+The .tag_name key identifies the release by tag; .link_type is the uploaded
+asset's link type.
+
+Usage: forge_new_upload_options
+
+### `forge_new_create_review_options`
+
+Default options for opening a code review (Forgejo: pull-request, GitLab:
+merge-request), populated with owner/repo from manifest.json.
+
+The .head key is the branch the review comes from and .base the branch it
+targets. The .assignees and .labels keys are struct arrays of usernames and
+label names.
+
+Usage: forge_new_create_review_options
+
+### `forge_new_label_options`
+
+Default label options populated with owner/repo from manifest.json.
+
+Usage: forge_new_label_options
+
+### `forge_new_org_options`
+
+Default org options for project discovery.
+
+Usage: forge_new_org_options
+
+### `forge_new_review_options`
+
+Default review-state options populated with owner/repo from manifest.json.
+
+The .branch key scopes a lookup to one source branch and selects every open code
+review when left empty. The .review_number and .reviewer keys name the code review
+to hand back and the reviewer to hand it to. The .max_time and .retries keys cap
+the request budget (see __forge_base__with_budget).
+
+Usage: forge_new_review_options
+
+### `forge_load_contract`
+
+Desugars the @forge.<id> contract whose plugin file has been imported: its
+inner roles become the flat <id>_<role> functions, through the interpreter's
+forge binder. Does nothing when the adaptor's functions are already in the
+process, so importing a plugin twice is harmless. Fails, saying which, when
+the contract lacks a required role.
+
+Usage: forge_load_contract gitlab
+
+### `forge_new_run_options`
+
+Default options for waiting on a forge's run of a commit, populated with
+owner/repo from manifest.json.
+
+The .forge key names the forge to ask, gitlab, forgejo or github, and selects
+the active one when empty. The .host key is the server the repository is on.
+A forge like GitLab CE can have many instances, each on its own host, and
+.host names which one to ask; left empty, the forge is asked at its own base,
+the instance this run is on. The .sha key is the commit. Three durations,
+each in the seconds its name says: .timeout_seconds caps the wait,
+.interval_seconds is the pause between two looks, and .grace_seconds is how
+long a commit the forge holds may show no run before that is taken as the
+answer, since a forge creates a run a moment after it receives the push and
+a commit nothing triggers never gets one.
+
+Usage: forge_new_run_options
+
+### `forge_new_commit_status_options`
+
+Default options for recording another forge's run as a commit status,
+populated with owner/repo from manifest.json.
+
+The .forge key names the forge the status is recorded on, and selects the
+active one when empty -- the status lands where the commit is read, which is
+not the forge that ran it. The .sha key is the commit, .name is what the
+status is called beside it, .state is "success", "failure" or "none", .url
+is the run's page, and .description is the sentence a reader sees under the
+name.
+
+Usage: forge_new_commit_status_options
+
+## Private functions
+
+`__forge_base__range`, `__forge_base__with_budget`, `__forge_base__polls`, `__forge_base__auth_header`, `__forge_base__commit_status_word`, `__forge_base__commit_status_body`, `__forge_base__not_carried`, `__forge_base__probe`
+

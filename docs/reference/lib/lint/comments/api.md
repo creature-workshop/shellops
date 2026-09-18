@@ -1,0 +1,156 @@
+# lib/lint/comments/api.sh (module)
+
+Enforcement for the shape of comments: where documentation lives, how much of it
+there is, and what belongs in it. Eight checks share the scanners and the
+doc-block classification because they all read the same thing -- the prose a
+shell source carries about itself -- and differ only in what they object to.
+
+Each check is a detector awk over lib/lint/scan.awk and doc_block.awk, driven
+through one audit function.
+
+## Public functions
+
+### `comment_lint_no_duplicate_file_doc`
+
+  Rejects an entrypoint that documents itself twice: a doc block above the code
+  as well as the usage its --help prints. The usage is the file doc -- the same
+  subject, addressed to the reader who asked for it -- so the second copy has no
+  audience of its own and only drifts from the first.
+
+  Every file is a candidate; carrying a usage is what makes one an entrypoint,
+  so a file without one has nothing to duplicate and passes on that account.
+
+  Delete the top-of-file block. The usage already is the file doc; nothing in
+  the second copy is needed once that is so.
+
+  Usage: comment_lint_no_duplicate_file_doc <opts> <files...>
+
+  <opts> is the run's options object; this check reads nothing from it.
+
+  Returns 0 if no entrypoint carries both, 1 otherwise (offenders printed to
+  stderr).
+
+### `comment_lint_no_oversized_doc_block`
+
+  Rejects a doc block whose prose outgrows what a doc is for. Only prose counts:
+  blank lines, labelled sections, and the indented content beneath them are as
+  long as the interface they describe, and a cap on those would be a cap on
+  documenting an interface properly.
+
+  Usage: comment_lint_no_oversized_doc_block <opts> <files...>
+
+  <opts> is the run's options object; this check reads nothing from it.
+
+  Returns 0 if every block is within its cap, 1 otherwise (offenders printed to
+  stderr).
+
+### `comment_lint_no_backward_reference`
+
+  Rejects comment prose written about the code's past. A comment describes what
+  the code does now -- the reader has the current file and nothing else, so a
+  sentence about an earlier shape sends them hunting for something that is not
+  there. Doc blocks and `#` comments are both prose; heredoc data is not.
+
+  Usage: comment_lint_no_backward_reference <opts> <files...>
+
+  <opts> is the run's options object; this check reads nothing from it.
+
+  Returns 0 if no comment looks backward, 1 otherwise (offenders printed to
+  stderr).
+
+### `comment_lint_no_doc_block_tracker`
+
+  Rejects a work-tracker marker inside a doc block. A doc block states a
+  contract, and someone reading it to learn what the unit promises is not the
+  audience for work that has not happened yet. Beside a line of code the same
+  marker is fine: there it addresses whoever edits that line.
+
+  Usage: comment_lint_no_doc_block_tracker <opts> <files...>
+
+  <opts> is the run's options object; this check reads nothing from it.
+
+  Returns 0 if no doc block carries one, 1 otherwise (offenders printed to
+  stderr).
+
+### `comment_lint_file_label`
+
+  Rejects a library file whose file doc is not labelled for its importers, a
+  MODULE or FRAGMENT label on any block but a file doc, and an import of a
+  FRAGMENT from outside its module. The label is what the lowering keys on to
+  place the doc in the tree (ADR 000034), so a wrong one puts the file's doc on
+  the wrong node; a fragment reached from another directory is the private
+  reach ADR 000031 names.
+
+  Only the files given are read, so an import from a file outside them is seen
+  in the full sweep and not in a narrower run.
+
+  Usage: comment_lint_file_label <opts> <files...>
+
+  <opts> is the run's options object; this check reads nothing from it.
+
+  Returns 0 if every file doc carries its label and no fragment is reached from
+  outside, 1 otherwise (offenders printed to stderr).
+
+### `comment_lint_usage_label`
+
+  Rejects a usage heredoc that does not open on HELP, and a HELP heredoc that
+  is not the usage. Carrying a HELP heredoc is what marks a file as an
+  entrypoint (ADR 000034), so the label goes on the usage and on nothing else.
+
+  Usage: comment_lint_usage_label <opts> <files...>
+
+  <opts> is the run's options object; this check reads nothing from it.
+
+  Returns 0 if every usage opens on HELP and nothing else does, 1 otherwise
+  (offenders printed to stderr).
+
+### `comment_lint_function_label`
+
+  Rejects a function doc whose label does not say what the function is to its
+  callers: PUB_FUN for a library module's public surface, FUN for a private
+  function, a plugin's role, or any function of an entrypoint. The label is
+  what the lowering reads for the function's visibility (ADR 000034), so it
+  has to agree with the name ADR 000031 gives the function, and a PUB_FUN or
+  FUN on a block that documents no function is a finding too.
+
+  Usage: comment_lint_function_label <opts> <files...>
+
+  <opts> is the run's options object; this check reads nothing from it.
+
+  Returns 0 if every function doc carries the label its name earns, 1
+  otherwise (offenders printed to stderr).
+
+### `comment_lint_assignment_label`
+
+  Rejects a doc above a module-root variable or constant whose label does not
+  say what the name is: CONST when the name's last segment is upper case, VAR
+  otherwise, with PUB_ in a library file when the name has no leading __
+  (ADR 000031). The label is what the lowering reads for the name's kind and
+  visibility (ADR 000034), so it has to agree with the name, and one of the
+  four labels on a block that documents no root assignment is a finding too.
+
+  Usage: comment_lint_assignment_label <opts> <files...>
+
+  <opts> is the run's options object; this check reads nothing from it.
+
+  Returns 0 if every such doc carries the label its name earns, 1 otherwise
+  (offenders printed to stderr).
+
+## Private functions
+
+`__comment_lint__scan_files`, `__comment_lint__audit`
+
+## Constants and variables
+
+### `__comment_lint__FUNC_DOC_CAP` (private constant)
+
+Prose-line caps for the two kinds of doc block.
+
+Measured over the 588 doc blocks in this repository. Of 522 function docs, 516
+sit at ten prose lines or fewer, four reach eleven, and the remaining two jump
+straight to fourteen. Of 66 module headers, 55 sit at ten or fewer, a handful
+run to sixteen, one reaches twenty-four, and two run past it. Each cap is set in
+the gap the distribution leaves, so it admits every block written the way the
+rest of them are and catches only the ones that broke away. A header gets twice
+the allowance because it introduces a whole file rather than one function.
+

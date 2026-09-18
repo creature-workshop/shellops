@@ -1,0 +1,24 @@
+# lib/fingerprint/report.sh (fragment)
+
+Folding the pending declarations into a report: one line per name, each name
+once per process, carrying the marker of whichever chain resolved to it.
+
+## Public functions
+
+### `fingerprint_report`
+
+Prints the fingerprint of every secret declared and not yet reported, one line
+per variable name, and appends the same lines to FINGERPRINT_OUT.
+
+Usage: fingerprint_report
+
+### `fingerprint_mode`
+
+Prints how a declaration is reported in this process: "deferred" when a caller
+reports declarations itself, "live" when each one reports as it is made, and
+"off" when nothing will read them.
+
+## Private functions
+
+`__fingerprint__pending`, `__fingerprint__reported`, `__fingerprint__empty_report`, `__fingerprint__marked`, `__fingerprint__fold_marked`, `__fingerprint__fold_chain`, `__fingerprint__fold_name`, `__fingerprint__record`, `__fingerprint__said`, `__fingerprint__name_says`, `__fingerprint__chain_falls_back`, `__fingerprint__marker`, `__fingerprint__name_marked`
+

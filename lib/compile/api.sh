@@ -137,6 +137,14 @@ compile__write_tree() {
 }
 
 : <<'PUB_FUN'
+Prints the compiled tree's lib/, relative to PROJ: .ops/__unp@cked__/lib,
+where the bundle unpacks library files and the trees sit.
+PUB_FUN
+compile__compiled_lib() {
+  printf '%s\n' ".ops/__unp@cked__/lib"
+}
+
+: <<'PUB_FUN'
 Sets __compile__bundle__file to PROJ's bundle: $PROJ/.ops/@.
 PUB_FUN
 compile__bundle() {
