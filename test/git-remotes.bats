@@ -31,6 +31,11 @@ make_remote_and_clone() {
 
   git init -q --bare -b main "$REMOTE"
   git init -q -b main "$WORK"
+  # git_publish_empty_commit commits in the clone with git's own identity, so
+  # the clone names one rather than relying on the host's gitconfig.
+  git -C "$WORK" config user.email t@t
+  git -C "$WORK" config user.name t
+  git -C "$WORK" config commit.gpgSign false
   echo seed > "$WORK/file"; git_w add file; git_w commit -q -m seed
   echo a > "$WORK/a"; git_w add a; git_w commit -q -m "A: add a"
   git_w tag -a -m 1.0.0 1.0.0
