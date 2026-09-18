@@ -1023,7 +1023,7 @@
           "tests": {}
         },
         "compiled": {
-          "source": ".ops/@",
+          "source": ".ops",
           "tests": {
             "unit": [
               "test/compile-cli.bats",
