@@ -23,23 +23,28 @@ read by anything.
 
 ## Decision
 
-`ops compile` writes one tracked file per owner, `<owner>/.ops/@`: a POSIX
-shell program that, run in the directory the compiled tree belongs at,
-writes every compiled file back. The bundle opens on a format line naming
-its format's version, inlines the function that writes a file from a quoted
-heredoc with the shell's builtins, then carries each file in LC_ALL=C path
-order as the directory it needs and its text. No mode, owner or time is
-recorded, so one tree packs to the same bytes on every machine. The
-unpacker refuses a bundle whose format line it does not know, naming both
-versions, rather than reading it wrong. Nothing is compressed: git
-compresses every blob already, and no tar, zip or gzip is POSIX.
+`ops compile` writes one tracked file per owner, `<owner>/.ops/@`: the
+bundle, a POSIX shell program that, run through its unpacker in the
+directory the compiled tree belongs at, writes every compiled file back.
+The bundle is the tree and nothing else: each file in LC_ALL=C path order,
+as the directory it needs and a call that writes its text from a quoted
+heredoc. The writer is the unpacker's, `lib/self/bundle`, defined in the
+shell that runs the bundle from the shell's builtins alone. No mode, owner
+or time is recorded, so one tree packs to the same bytes on every machine.
+The bundle carries no header: it and its unpacker ship at one commit, and a
+consumer's bundle is written and unpacked by the shellops its submodule
+pins, so nothing has to read a version to know the format. Nothing is
+compressed: git compresses every blob already, and no tar, zip or gzip is
+POSIX.
 
 `.ops/__compiled__/` is what the bundle unpacks to: derived, ignored, and
 laid down by the first shell to find it missing or older than the bundle.
 That shell is `.envrc`, before the structs library reads its scalars out of
-the tree, so a fresh checkout loads on its first shell; `ops install` lays
-the trees down in every case. Every later shell asks the disk one question
-and forks nothing.
+the tree, so a fresh checkout loads on its first shell and every entrypoint,
+`ops install` included, goes through it. Every later shell asks the disk
+one question per owner and forks nothing. A tree is put in place by two
+renames, so no shell meets a half-written one, and two shells unpacking at
+once each end with the same whole tree.
 
 The bundle holds engine output alone. `import` sources a library module's
 compiled copy when the tree holds one and the module's own file otherwise,
@@ -70,7 +75,8 @@ generated and tracked, short enough to be remembered.
   unmerged so a conflict on it is settled by running the compile.
   `.ops/__compiled__/` is ignored, in shellops and in a consumer that
   compiles a type plugin of its own.
-- `lib/bundle` packs and unpacks; `lib/compile` lowers into a work tree and
+- `lib/self/bundle` packs and unpacks, shellops's own concern beside the
+  rest of its self-management; `lib/compile` lowers into a work tree and
   packs it; `cli/compile` gains `--unpacked` and loses `--shims`;
   `lib/compile/shim.sh.template` goes.
 - The pre-commit hook runs the whole compile on every commit and stages the
