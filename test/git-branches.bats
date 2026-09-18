@@ -1,6 +1,7 @@
 #!/usr/bin/env bats
 # Covers lib/git/branches.sh: where a branch points on a remote, and moving
-# one there under a lease, against a bare origin.
+# one there under a lease, with the push options a forge reads,
+# against a bare origin.
 
 setup() {
   load helpers/setup.bash
@@ -60,4 +61,20 @@ git_w() {
   run git_force_move_branch origin released "$stale" "$(git_w rev-parse main~1)"
   assert_failure
   assert_equal "$(git -C "$ORIGIN" rev-parse refs/heads/released)" "$(git_w rev-parse main)"
+}
+
+@test "git_force_move_branch: sends the push options given, and none when none are" {
+  git -C "$ORIGIN" config receive.advertisePushOptions true
+  install -m 755 "$TEST_DIR/helpers/record-push-options.pre-receive" "$ORIGIN/hooks/pre-receive"
+  git_w push -q origin "main~1:refs/heads/released"
+
+  run git_force_move_branch origin released "$(git_w rev-parse main~1)" "$(git_w rev-parse main)" "$(@arr ci.skip)"
+  assert_success
+  run cat "$ORIGIN/push-options.log"
+  assert_line "refs/heads/released ci.skip"
+
+  run git_force_move_branch origin released "$(git_w rev-parse main)" "$(git_w rev-parse main~1)"
+  assert_success
+  run cat "$ORIGIN/push-options.log"
+  assert_line "refs/heads/released"
 }

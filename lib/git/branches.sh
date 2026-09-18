@@ -26,10 +26,34 @@ git_remote_branch_tip() {
 Points <branch> on <remote> at <target>, forcing the move, with a lease on
 <current>: the push is rejected when the remote's branch is not at <current>
 any more. An empty <current> is the lease that the branch does not exist yet,
-so the push creates it. Non-zero when the push is rejected.
+so the push creates it. <options>, when given, are push options the forge
+reads, each sent as --push-option; left out, none is sent. Non-zero when the
+push is rejected.
 
-Usage: git_force_move_branch <remote> <branch> <current> <target>
+Usage: git_force_move_branch <remote> <branch> <current> <target> [<options>]
+
+  git_force_move_branch origin main 7d681d79 HEAD '["ci.skip"]'
 DOC
 git_force_move_branch() {
-  git -C "$(__git_api__repo)" push --quiet --force-with-lease="refs/heads/${2}:${3}" "$1" "${4}:refs/heads/${2}"
+  __git_force_move_branch__options="$5"
+  if ! @defined "$__git_force_move_branch__options"; then
+    __git_force_move_branch__options="$(@arr)"
+  fi
+  __git_force_move_branch__flags="$(@map __git_branches__push_option_flag "$__git_force_move_branch__options")"
+
+  @apply \
+    git -C "$(__git_api__repo)" push --quiet \
+    "--force-with-lease=refs/heads/${2}:${3}" \
+    "$1" \
+    "${4}:refs/heads/${2}" \
+    "$__git_force_move_branch__flags"
+}
+
+: <<'DOC'
+@map callback: the git flag carrying the wrapped push option.
+
+  __git_branches__push_option_flag '"ci.skip"'  ->  --push-option=ci.skip
+DOC
+__git_branches__push_option_flag() {
+  printf -- '--push-option=%s\n' "$(@unwrap "$1")"
 }

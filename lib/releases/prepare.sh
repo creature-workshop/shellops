@@ -5,6 +5,7 @@ import \
   "$SHELLOPS_DIR/lib/ecosystems/api.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
   "$SHELLOPS_DIR/lib/git/api.sh" \
+  "$SHELLOPS_DIR/lib/git/branches.sh" \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/releases/files.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
@@ -490,11 +491,7 @@ amend_release() {
   __amend_release__files="$(release_files)"
   __amend_release__message="$(release_commit_message "$1")"
 
-  @apply \
-    git commit --quiet --amend \
-    -m "$__amend_release__message" \
-    -- \
-    "$__amend_release__files"
+  git_amend_commit "$__amend_release__message" "$__amend_release__files"
 }
 
 : <<'DOC'
@@ -556,13 +553,8 @@ DOC
 push_release_rewrite() {
   __push_release_rewrite__line="$(release_line)"
   __push_release_rewrite__options="$(forge_no_run_push_options)"
-  __push_release_rewrite__flags="$(@map __release__push_option_flag "$__push_release_rewrite__options")"
 
-  @apply \
-    git push origin \
-    "HEAD:$__push_release_rewrite__line" \
-    "--force-with-lease=refs/heads/${__push_release_rewrite__line}:${1}" \
-    "$__push_release_rewrite__flags"
+  git_force_move_branch origin "$__push_release_rewrite__line" "$1" HEAD "$__push_release_rewrite__options"
 }
 
 : <<'DOC'

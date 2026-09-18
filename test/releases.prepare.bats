@@ -652,6 +652,8 @@ manifest.json"
   assert_success
   run git ls-remote --heads "$ORIGIN" main
   assert_output --partial "$(git rev-parse HEAD)"
+  run cat "$ORIGIN/push-options.log"
+  assert_line "refs/heads/main ci.skip"
 }
 
 @test "push_release_rewrite: a lease a merge broke is refused, and the merge stays on origin" {
