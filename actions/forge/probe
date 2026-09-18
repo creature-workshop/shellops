@@ -64,9 +64,9 @@ validate_args() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the forge to ask: the one --forge names, or the forge this run is on.
-DOC
+FUN
 forge_asked() {
   if @defined "$ARG_FORGE"; then
     printf '%s\n' "$ARG_FORGE"
@@ -76,11 +76,11 @@ forge_asked() {
   forge_selected
 }
 
-: <<'DOC'
+: <<'FUN'
 Builds the run options from the flags for the commit asked about, addressed to
 forge $1 and carrying the token to ask it with, the manifest filling what the
 flags leave unset.
-DOC
+FUN
 run_options() {
   @patch "$(forge_new_run_options)" \
     '.forge' "$1" \

@@ -18,12 +18,12 @@ __manifest_api_schema_file="$SHELLOPS_DIR/schema/manifest.schema.json"
 # key is indistinguishable from an uncached one.
 __manifest_api_cache="$(@obj)"
 
-: <<'DOC'
+: <<'FUN'
 Resolves a logical manifest key to its schema entry: either a jq path or the
 name of a function that computes the value. Returns non-zero for unknown keys.
 
 Usage: __manifest_api_schema_path <key>
-DOC
+FUN
 __manifest_api_schema_path() {
   case "$1" in
     command_name)    echo '."command-name"' ;;
@@ -53,12 +53,12 @@ __manifest_api_schema_path() {
   esac
 }
 
-: <<'DOC'
+: <<'FUN'
 Loads a jq-path manifest value into __manifest_get__value. Expects
 __manifest_get__key and __manifest_get__path to be set by manifest_get.
 
 Usage: __manifest_get__read_jq_path
-DOC
+FUN
 __manifest_get__read_jq_path() {
   if ! __manifest_get__manifest="$(@load "$__manifest_api_file" "$__manifest_api_schema_file")"; then
     log "Failed to read manifest.json key '$__manifest_get__key'"
@@ -74,12 +74,12 @@ __manifest_get__read_jq_path() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Computes a function-valued manifest key into __manifest_get__value. Expects
 __manifest_get__key and __manifest_get__path to be set by manifest_get.
 
 Usage: __manifest_get__read_function
-DOC
+FUN
 __manifest_get__read_function() {
   if ! __manifest_get__value="$("$__manifest_get__path")"; then
     log "Failed to compute manifest.json key '$__manifest_get__key'"
@@ -87,23 +87,23 @@ __manifest_get__read_function() {
   fi
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints true when the project carries a manifest.json to read, false when it
 does not. A reader that has a default for a silent manifest asks this before
 reading, since a missing file and an unreadable one are otherwise the same
 failure.
 
 Usage: if @is_true "$(manifest_present)"; then ... fi
-DOC
+PUB_FUN
 manifest_present() {
   @succeeds [ -f "$__manifest_api_file" ]
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
   Gets a particular key from the kaitos manifest.
 
   Usage: manifest_get <key>
-DOC
+PUB_FUN
 manifest_get() {
   __manifest_get__key="$1"
 
@@ -132,11 +132,11 @@ manifest_get() {
   echo "$__manifest_get__value"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
   Sets a particular key in the kaitos manifest.
 
   Usage: manifest_set <key> <value>
-DOC
+PUB_FUN
 manifest_set() {
   __manifest_set__key="$1"
   __manifest_set__value="$2"

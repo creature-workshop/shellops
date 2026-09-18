@@ -85,14 +85,14 @@ too.
 DOC
 __scorecard__JQLIB="$SHELLOPS_DIR/lib/testing/jq"
 
-:<<'DOC'
+:<<'FUN'
 A full scorecard report.
 
 args:
   $1  The per-area rows (array of rows)
   $2  The gaps block
   $3  The summary block
-DOC
+FUN
 __scorecard__report() {
   @obj \
     '.configured' "$(@true)" \
@@ -101,14 +101,14 @@ __scorecard__report() {
     '.summary' "$3"
 }
 
-:<<'DOC'
+:<<'FUN'
 The report for a repo with no testing config -- nothing to score.
-DOC
+FUN
 __scorecard__unconfigured_report() {
   @obj '.configured' "$(@false)"
 }
 
-:<<'DOC'
+:<<'FUN'
 The gaps block of a report.
 
 args:
@@ -118,7 +118,7 @@ args:
   $4  The orphans block ({"<suite>": [<file>, ...]})
   $5  The untested areas (array of names)
   $6  The undeclared directories (array of {area, path})
-DOC
+FUN
 __scorecard__gaps() {
   @obj \
     '.unmapped' "$1" \
@@ -129,20 +129,20 @@ __scorecard__gaps() {
     '.undeclared_dirs' "$6"
 }
 
-:<<'DOC'
+:<<'FUN'
 One missing-area-path finding.
 
 args:
   $1  The area name
   $2  The path that no longer exists on disk
-DOC
+FUN
 __scorecard__missing_path_finding() {
   @obj \
     '.area' "$1" \
     '.path' "$2"
 }
 
-:<<'DOC'
+:<<'FUN'
 The summary block of a report: the area count, the gap counts, and the
 ready verdict.
 
@@ -151,13 +151,13 @@ args:
   $2  The gap counts ({unmapped_files, missing_paths, dead_tests,
       orphan_tests, untested_areas, undeclared_dirs})
   $3  The ready verdict (true/false)
-DOC
+FUN
 __scorecard__summary_block() {
   __scorecard__summary_block__with_areas="$(@set "$2" '.areas' "$1")" || return 1
   @set "$__scorecard__summary_block__with_areas" '.ready' "$3"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Builds the full scorecard for $PROJ as a JSON struct (see the constructors
 above for the shape). A repo with no `testing` block yields
 {"configured": false}. Returns 1 when the manifest's testing.suites config
@@ -173,7 +173,7 @@ args:
 
 Usage: testing_scorecard
        testing_scorecard "$(@obj '.clean_streak_goal' 10)"
-DOC
+PUB_FUN
 testing_scorecard() {
   __scorecard__options="${1:-}"
   @defined "$__scorecard__options" || __scorecard__options="$(@obj)"
@@ -221,7 +221,7 @@ testing_scorecard() {
   __scorecard__with_rollout "$__scorecard__built" "$__scorecard__goal"
 }
 
-:<<'DOC'
+:<<'FUN'
 Sets __scorecard__built to the report with the trace map's findings on it:
 the audit's, as .gaps.trace_gaps and their count in .summary.trace_gaps,
 and the suites seen reaching outside their tree unmarked, as
@@ -233,7 +233,7 @@ args:
   $1  The report
   $2  The attached areas
   $3  The effective suites
-DOC
+FUN
 __scorecard__with_trace_gaps() {
   __scorecard__with_trace_gaps__map="$(testing__trace__latest_map)" || return 1
   if ! @defined "$__scorecard__with_trace_gaps__map"; then
@@ -257,7 +257,7 @@ __scorecard__with_trace_gaps() {
   )"
 }
 
-:<<'DOC'
+:<<'FUN'
 Runs every gap check over one snapshot of the tree and returns the gaps block,
 failing when any of them could not answer.
 
@@ -266,7 +266,7 @@ args:
   $2  The attached areas
   $3  The effective suites
   $4  The tracked files (struct array)
-DOC
+FUN
 __scorecard__gap_checks() {
   __scorecard__gap_checks__unmapped="$(__scorecard__unmapped "$1" "$3" "$4")" || return 1
   __scorecard__gap_checks__missing="$(__scorecard__missing_paths "$1")" || return 1
@@ -284,7 +284,7 @@ __scorecard__gap_checks() {
     "$__scorecard__gap_checks__undeclared"
 }
 
-:<<'DOC'
+:<<'FUN'
 The areas that are code no test speaks for: no test attached, not declared
 inert, not a full-suite area, not a virtual grouping. A gap like any other:
 selection has nothing to run for such an area, and nothing to run proves
@@ -292,12 +292,12 @@ nothing.
 
 args:
   $1  The attached areas
-DOC
+FUN
 __scorecard__untested_areas() {
   @jq "$__scorecard__UNTESTED_AREAS" "$(__scorecard__area_rows "$1")"
 }
 
-:<<'DOC'
+:<<'FUN'
 Directories directly under a grouping area's source that no area's source
 claims, as an array of {area, path} findings. A grouping area is one with
 declared children; a leaf's internal directories are not reported. Advisory:
@@ -309,7 +309,7 @@ these and the ready verdict does not.
 args:
   $1  The areas object
   $2  The tracked files (struct array)
-DOC
+FUN
 __scorecard__undeclared_dirs() {
   @jq "$__scorecard__UNDECLARED_DIRS" \
     "$1" \
@@ -317,7 +317,7 @@ __scorecard__undeclared_dirs() {
     --argjson files "$2"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints true when a report carries what a gate reads: an unconfigured report, or
 a configured one whose areas, gaps and summary each hold their own type.
 
@@ -325,7 +325,7 @@ args:
   $1  The scorecard report
 
 Usage: [ "$(testing_scorecard_is_well_formed "$report")" = true ] || exit 1
-DOC
+PUB_FUN
 testing_scorecard_is_well_formed() {
   if ! @is_valid "$1"; then
     @false
@@ -340,13 +340,13 @@ testing_scorecard_is_well_formed() {
   __scorecard__blocks_typed "$1"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints true when a configured report's areas, gaps, summary and ready verdict
 each hold the type the constructors above give them.
 
 args:
   $1  The scorecard report
-DOC
+FUN
 __scorecard__blocks_typed() {
   if [ "$(@typeof "$1" '.areas')" = array ] \
     && [ "$(@typeof "$1" '.gaps')" = object ] \
@@ -358,7 +358,7 @@ __scorecard__blocks_typed() {
   fi
 }
 
-:<<'DOC'
+:<<'FUN'
 The report with its rollout block, when any run has been recorded; the report
 unchanged when none has. The block carries the clean streak goal it is read
 against, so a consumer of the JSON sees the count beside the gate.
@@ -366,7 +366,7 @@ against, so a consumer of the JSON sees the count beside the gate.
 args:
   $1  The report
   $2  The clean streak goal
-DOC
+FUN
 __scorecard__with_rollout() {
   __scorecard__with_rollout__records="$(testing_metrics_records)" || return 1
   if [ "$(@len "$__scorecard__with_rollout__records")" -eq 0 ]; then
@@ -386,7 +386,7 @@ __scorecard__with_rollout() {
   @set "$1" '.rollout' "$__scorecard__with_rollout__judged"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Renders a scorecard struct as a human report on stdout. The report text is
 one jq pass (render.jq); only the rollout's display figures are rendered
 here first, through the same metrics display helpers every other consumer
@@ -396,7 +396,7 @@ args:
   $1  The scorecard (from testing_scorecard)
 
 Usage: testing_scorecard_render "$scorecard"
-DOC
+PUB_FUN
 testing_scorecard_render() {
   @let "$1" __testing_scorecard_render__ configured rollout
   @defined "$__testing_scorecard_render__configured" \
@@ -440,16 +440,16 @@ testing_scorecard_render() {
   @unlet __testing_scorecard_render__ selected_tests selectable_tests seconds_saved clean_streak last_escape_at clean_streak_goal
 }
 
-:<<'DOC'
+:<<'FUN'
 The repo's tracked files as a struct array of $PROJ-relative paths. Delegates
 to git_tracked_files (git index in a work tree, hidden-pruned find otherwise).
-DOC
+FUN
 __scorecard__tracked_files() {
   __scorecard__tracked_files__names="$(git_tracked_files "$PROJ")" || return 1
   @split "$__scorecard__tracked_files__names"
 }
 
-:<<'DOC'
+:<<'FUN'
 Unmapped tracked source files for an areas object: {files: [...], top_level:
 {...}}. Files under a suite root are excluded -- the orphan check owns the test
 trees -- so the effective suites are passed through to read those roots from.
@@ -458,7 +458,7 @@ args:
   $1  The areas object
   $2  The effective suites
   $3  The tracked files (struct array)
-DOC
+FUN
 __scorecard__unmapped() {
   @jq "$__scorecard__UNMAPPED" \
     "$1" \
@@ -467,14 +467,14 @@ __scorecard__unmapped() {
     --argjson suites "$2"
 }
 
-:<<'DOC'
+:<<'FUN'
 Area paths that do not exist on disk, as an array of missing-path findings.
 One jq pass emits every area x path pair; the existence test itself is the
 shell builtin [ -e ], so a clean mapping pays no per-path process.
 
 args:
   $1  The areas object
-DOC
+FUN
 __scorecard__missing_paths() {
   __scorecard__missing_paths__pairs="$(@jq "$__scorecard__AREA_PATHS" "$1" -r)" || return 1
   __scorecard__missing_paths__acc="$(@arr)" || return 1
@@ -498,7 +498,7 @@ EOF
   printf '%s\n' "$__scorecard__missing_paths__acc"
 }
 
-:<<'DOC'
+:<<'FUN'
 Explicit test entries (the manifest's per-area .tests overrides) that name
 nothing in the tracked tree, as an array of dead-test findings. Every area x
 suite x entry is judged in the one dead_tests.jq pass.
@@ -507,7 +507,7 @@ args:
   $1  The areas object (pre-attach, so .tests is exactly what the manifest
       declared)
   $2  The tracked files (struct array)
-DOC
+FUN
 __scorecard__dead_tests() {
   @jq "$__scorecard__DEAD_TESTS" \
     "$1" \
@@ -515,7 +515,7 @@ __scorecard__dead_tests() {
     --argjson files "$2"
 }
 
-:<<'DOC'
+:<<'FUN'
 Orphan tests per suite: files under the suite root matching the suite globs
 that no area's attached tests include, as {"<suite>": [<file>, ...]}. Suites
 with no root (an unregistered or layout-less runner) and suites with no
@@ -526,7 +526,7 @@ args:
   $1  The attached areas (every .tests filled in)
   $2  The effective suites
   $3  The tracked files (struct array)
-DOC
+FUN
 __scorecard__orphans() {
   @jq "$__scorecard__ORPHANS" \
     "$1" \
@@ -535,61 +535,61 @@ __scorecard__orphans() {
     --argjson files "$3"
 }
 
-:<<'DOC'
+:<<'FUN'
 Per-area summary rows from the attached areas, as an array of rows.
 
 args:
   $1  The attached areas
-DOC
+FUN
 __scorecard__area_rows() {
   @jq "$__scorecard__AREA_ROWS" \
     "$1" \
     -L "$__scorecard__JQLIB"
 }
 
-:<<'DOC'
+:<<'FUN'
 @reduce callback: adds one array's length to a running count.
 
 args:
   $1  The accumulator (running total)
   $2  The array
-DOC
+FUN
 __scorecard__add_len() {
   __scorecard__add_len__total="$1"
   __scorecard__add_len__len="$(@len "$2")" || return 1
   echo "$(( __scorecard__add_len__total + __scorecard__add_len__len ))"
 }
 
-:<<'DOC'
+:<<'FUN'
 The number of findings an array-valued gap field holds.
 
 args:
   $1  The gaps block
   $2  The field path
-DOC
+FUN
 __scorecard__gap_count() {
   __scorecard__gap_count__findings="$(@get "$1" "$2" "$(@arr)")" || return 1
   @len "$__scorecard__gap_count__findings"
 }
 
-:<<'DOC'
+:<<'FUN'
 The number of orphan tests across every suite.
 
 args:
   $1  The gaps block
-DOC
+FUN
 __scorecard__orphan_count() {
   __scorecard__orphan_count__by_suite="$(@get "$1" '.orphans' "$(@obj)")" || return 1
   __scorecard__orphan_count__lists="$(@values "$__scorecard__orphan_count__by_suite")" || return 1
   @reduce __scorecard__add_len "$__scorecard__orphan_count__lists" 0
 }
 
-:<<'DOC'
+:<<'FUN'
 The gap counts of a report, one per category, as a struct object.
 
 args:
   $1  The gaps block
-DOC
+FUN
 __scorecard__gap_counts() {
   __scorecard__gap_counts__unmapped="$(__scorecard__gap_count "$1" '.unmapped.files')" || return 1
   __scorecard__gap_counts__missing="$(__scorecard__gap_count "$1" '.missing_paths')" || return 1
@@ -607,14 +607,14 @@ __scorecard__gap_counts() {
     '.undeclared_dirs' "$__scorecard__gap_counts__undeclared"
 }
 
-:<<'DOC'
+:<<'FUN'
 The ready verdict for a set of gap counts: true when every gating count is
 zero, including untested areas. Undeclared directories are advisory and are
 not read.
 
 args:
   $1  The gap counts
-DOC
+FUN
 __scorecard__ready() {
   __scorecard__ready__gaps="$(( \
     $(@get "$1" '.unmapped_files') \
@@ -631,7 +631,7 @@ __scorecard__ready() {
   fi
 }
 
-:<<'DOC'
+:<<'FUN'
 The summary block: the area count, the per-category gap counts and the ready
 verdict. The verdict reads the mapping gaps -- unmapped files, missing paths,
 dead entries, orphans, untested areas -- and is true when each is zero; the
@@ -640,7 +640,7 @@ undeclared-directory count is carried beside them and never gates.
 args:
   $1  The area rows
   $2  The gaps block
-DOC
+FUN
 __scorecard__summary() {
   __scorecard__summary__counts="$(__scorecard__gap_counts "$2")" || return 1
   __scorecard__summary__areas="$(@len "$1")" || return 1

@@ -8,14 +8,14 @@ import \
   "$SHELLOPS_DIR/lib/testing/resolver.sh" \
   "$SHELLOPS_DIR/lib/testing/adapter.sh"
 
-:<<'DOC'
+:<<'FUN'
 The sorted, unique set of cargo package names owning the given files, as a struct
 array; files with no owning package are skipped. A top-level helper shared by the
 run_selected role, not a contract role.
 
 args:
   $@  Test file paths, relative to $PROJ
-DOC
+FUN
 __cargo__packages_for_files() {
   __cargo__packages_for_files__acc="$(@arr)"
 
@@ -30,7 +30,7 @@ __cargo__packages_for_files() {
   @unique "$__cargo__packages_for_files__acc"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints every directory that holds a cargo package, as a struct array of
 $PROJ-relative paths. A directory holds a package when git tracks a Cargo.toml
 there and that manifest declares a [package] name; a manifest that only
@@ -41,7 +41,7 @@ For a repo tracking engine/Cargo.toml (workspace only, no [package]),
 engine/cache/Cargo.toml, and engine/opgen/Cargo.toml:
 
   __cargo__package_roots  ->  ["engine/cache", "engine/opgen"]
-DOC
+FUN
 __cargo__package_roots() {
   __cargo__package_roots__files="$(@split "$(git_tracked_files "$PROJ")")"
   __cargo__package_roots__manifests="$(@filter \
@@ -53,14 +53,14 @@ __cargo__package_roots() {
     '. != ""'
 }
 
-:<<'DOC'
+:<<'FUN'
 @map callback: prints the directory of one tracked Cargo.toml when it declares
 a [package] name, and "" when it does not. The repo root's own manifest prints
 as ".".
 
 args:
   $1  Manifest path (wrapped)
-DOC
+FUN
 __cargo__package_root() {
   __cargo__package_root__manifest="$(@unwrap "$1")"
   if [ -z "$(toml_get "$PROJ/$__cargo__package_root__manifest" package name)" ]; then
@@ -74,7 +74,7 @@ __cargo__package_root() {
   printf '%s' "${__cargo__package_root__manifest%/Cargo.toml}"
 }
 
-:<<'DOC'
+:<<'FUN'
 The absolute path to the cargo workspace manifest named by the suite config's
 `manifest` field (joined under $PROJ), or empty when the field is absent -- in
 which case cargo runs against whatever workspace the working directory roots. A
@@ -82,7 +82,7 @@ top-level helper shared by the run roles.
 
 args:
   $1  The effective suite config
-DOC
+FUN
 __cargo__manifest_path() {
   __cargo__manifest_path__rel="$(@get "$1" '.manifest' '')"
   if @defined "$__cargo__manifest_path__rel"; then
@@ -90,14 +90,14 @@ __cargo__manifest_path() {
   fi
 }
 
-:<<'DOC'
+:<<'FUN'
 The absolute root of the workspace the suite runs in: the directory of the
 manifest the suite config names, or $PROJ when it names none. Shared by every
 cargo-based runner that leaves a report under the workspace's target directory.
 
 args:
   $1  The effective suite config
-DOC
+FUN
 __cargo__workspace_root() {
   __cargo__workspace_root__manifest="$(__cargo__manifest_path "$1")"
   if @defined "$__cargo__workspace_root__manifest"; then
@@ -107,7 +107,7 @@ __cargo__workspace_root() {
   printf '%s' "$PROJ"
 }
 
-:<<'DOC'
+:<<'FUN'
 The given package names narrowed to the members of the workspace rooted at the
 given manifest. `cargo -p NAME` resolves only against that workspace's members,
 yet a crate nested inside an area can declare its own `[workspace]` and so own
@@ -120,7 +120,7 @@ straight back. A top-level helper shared by the run_selected role.
 args:
   $1  Manifest path, or "" for the working directory's workspace
   $2  Package names (struct array)
-DOC
+FUN
 __cargo__workspace_members_only() {
   if [ -z "$1" ] || [ "$2" = "$(@arr)" ]; then
     printf '%s' "$2"
@@ -131,7 +131,7 @@ __cargo__workspace_members_only() {
   @intersect "$2" "$__cargo__members_only__members"
 }
 
-:<<'DOC'
+:<<'FUN'
 The packages a run selects for the given files: the sorted, unique names of the
 packages owning them, narrowed to the members of the suite's workspace. Empty
 when no file maps to a member, which every runner reads as "run the whole
@@ -141,7 +141,7 @@ selection rule is written once and the runners cannot disagree on it.
 args:
   $1  The effective suite config
   $@  Test file paths, relative to $PROJ
-DOC
+FUN
 __cargo__selected_packages() {
   __cargo__selected_packages__manifest="$(__cargo__manifest_path "$1")"
   shift
@@ -151,14 +151,14 @@ __cargo__selected_packages() {
     "$__cargo__selected_packages__names"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the cargo arguments naming the suite's workspace manifest, one per line
 (--manifest-path, then the absolute path), or nothing when the suite names no
 manifest. Shared by every cargo-based runner.
 
 args:
   $1  The effective suite config
-DOC
+FUN
 __cargo__manifest_args() {
   __cargo__manifest_args__path="$(__cargo__manifest_path "$1")"
   if [ -n "$__cargo__manifest_args__path" ]; then
@@ -166,7 +166,7 @@ __cargo__manifest_args() {
   fi
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the cargo arguments selecting the given packages, one per line (-p, then
 a name, per package), or nothing for an empty selection. Shared by every
 cargo-based runner.
@@ -178,7 +178,7 @@ cargo-based runner.
 
 args:
   $1  Package names (struct array)
-DOC
+FUN
 __cargo__package_args() {
   __cargo__package_args__count="$(@len "$1")"
   __cargo__package_args__i=0
@@ -188,18 +188,18 @@ __cargo__package_args() {
   done
 }
 
-:<<'DOC'
+:<<'FUN'
 The extra arguments a suite config hands to cargo for its run (`cargo_args`), as
 a struct array; [] when the suite sets none. Shared by the instrumented runners.
 
 args:
   $1  The effective suite config
-DOC
+FUN
 __cargo__extra_args() {
   @get "$1" '.cargo_args' "$(@arr)"
 }
 
-:<<'DOC'
+:<<'FUN'
 The ignore patterns a suite config names (`ignore`, a string or a list), as a
 struct array with empty patterns dropped: an empty pattern would reach a tool as
 an argument of its own, and for a regex engine a stray "" widens the pattern to
@@ -209,12 +209,12 @@ everything. Shared by the instrumented runners.
 
 args:
   $1  The effective suite config
-DOC
+FUN
 __cargo__ignore_patterns() {
   @filter "$(testing_suite_patterns "$1" '.ignore')" '. != ""'
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints a struct array's elements one per line, so a caller can load them into
 positional arguments with mapfile. Shared by every cargo-based runner.
 
@@ -223,7 +223,7 @@ positional arguments with mapfile. Shared by every cargo-based runner.
 
 args:
   $1  A struct array of strings
-DOC
+FUN
 __cargo__lines() {
   __cargo__lines__count="$(@len "$1")"
   __cargo__lines__i=0
@@ -237,12 +237,12 @@ __cargo__lines() {
 The cargo framework runner; inner @-roles re-home to cargo_<role> on load.
 DOC
 @runner.cargo() {
-  :<<'DOC'
+  :<<'FUN'
 Runs cargo tests for the packages owning the selected files (each a
 $PROJ-relative path), in the workspace named by the suite config. Only that
 workspace's own members are selectable; with no member left to select, runs the
 whole suite. Passes the cargo exit code through.
-DOC
+FUN
   @run_selected() {
     __cargo_run_selected__cfg="$1"
     shift
@@ -256,35 +256,35 @@ DOC
     cargo test "${__cargo_run_selected__args[@]}"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Runs the whole workspace's tests in the workspace named by the suite config,
 passing the cargo exit code through.
-DOC
+FUN
   @run_all() {
     mapfile -t __cargo_run_all__args < <(__cargo__manifest_args "$1")
     cargo test --workspace "${__cargo_run_all__args[@]}"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The manifest-facing JSON Schema fragment for a cargo suite.
-DOC
+FUN
   @suite_schema() {
     cat "$SHELLOPS_DIR/lib/testing/frameworks/cargo/suite.schema.json"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The discovery strategy cargo opts into beyond "default": the common
 "native", implemented as a package walk over the framework's own metadata
 ("embedded" is reserved, not yet implemented -- see OPS-270).
-DOC
+FUN
   @strategies() {
     @arr native
   }
 
-  :<<'DOC'
+  :<<'FUN'
 cargo's default suite config; gathers the area's Rust sources ("*.rs") for the
 package walk. `glob` is an internal default, not a manifest override.
-DOC
+FUN
   @suite_defaults() {
     @obj \
       '.runner' "cargo" \
@@ -292,7 +292,7 @@ DOC
       '.discovery' "$(@arr native)"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The "native" discovery strategy for every area at once -- cargo's test set
 is its package structure, so the framework's own metadata (the tracked
 Cargo.tomls) answers without executing cargo. Finds the Rust sources
@@ -309,7 +309,7 @@ args:
   $2  Paths by area ({<area>: [<path>, ...]})
   $3  Globs (struct array)
   $4  Excludes (struct array)
-DOC
+FUN
   @discover_all() {
     if [ "$1" != "native" ]; then
       @obj
@@ -325,7 +325,7 @@ DOC
       --argjson roots "$__cargo_discover_all__roots"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The "native" discovery strategy for a single area. Wraps the area's paths as a
 one-entry map, resolves it through cargo_discover_all, and returns that one
 answer, so both entry points follow the same rule. Any other strategy
@@ -336,7 +336,7 @@ args:
   $2  Paths (struct array)
   $3  Globs (struct array)
   $4  Excludes (struct array)
-DOC
+FUN
   @discover() {
     __cargo_discover__derived="$(cargo_discover_all \
       "$1" \

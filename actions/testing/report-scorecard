@@ -46,13 +46,13 @@ main() {
   return "$(testing_scorecard_exit_status "$__main__verdict")"
 }
 
-:<<'DOC'
+:<<'FUN'
 Posts the verdict on the review, or logs why it could not. No review context
 or no token is a skip, since the exit status already carries the verdict; a
 failed post is logged and leaves it alone.
 
   $1 report   $2 verdict (blocked or advisory)
-DOC
+FUN
 post_verdict() {
   __post_verdict__review="${FORGE_REVIEW_IID:-${CI_MERGE_REQUEST_IID:-}}"
   if [ -z "$__post_verdict__review" ]; then
@@ -77,12 +77,12 @@ post_verdict() {
   fi
 }
 
-:<<'DOC'
+:<<'FUN'
 The comment: the markdown summary, the verdict in words, the findings behind
 the counts, and where the full report is.
 
   $1 report   $2 verdict (blocked or advisory)
-DOC
+FUN
 comment_body() {
   testing_scorecard_summary "$1"
   printf '\n%s\n' "$(verdict_line "$2")"
@@ -90,12 +90,12 @@ comment_body() {
   printf '\n%s\n' "Full report in the \`${CI_JOB_NAME:-testing scorecard}\` job of pipeline ${CI_PIPELINE_ID:-(local)}."
 }
 
-:<<'DOC'
+:<<'FUN'
 The verdict in words: a block names itself; an advisory says the areas could
 be narrower and where to do it, and the findings below name the declarations.
 
   $1 verdict (blocked or advisory)
-DOC
+FUN
 verdict_line() {
   if [ "$1" = "$__scorecard_gate__BLOCKED" ]; then
     printf '%s\n' "**Verdict:** mapping incomplete, this review is blocked until it is."
@@ -104,10 +104,10 @@ verdict_line() {
   printf '%s\n' "**Verdict:** your testing areas could probably be narrower. Make the declarations below here, or file a follow-up to add granularity to this testmap."
 }
 
-:<<'DOC'
+:<<'FUN'
 The scorecard options the flags chose: the clean streak goal when one was
 given, nothing otherwise.
-DOC
+FUN
 options() {
   if @defined "$ARG_CLEAN_STREAK_GOAL"; then
     @obj '.clean_streak_goal' "$ARG_CLEAN_STREAK_GOAL"

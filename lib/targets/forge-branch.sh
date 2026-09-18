@@ -18,13 +18,13 @@ FRAGMENT
 
 __forge_branch_target__DEFAULT_REMOTE="origin"
 
-: <<'DOC'
+: <<'FUN'
 Reaches <target>, a forge-branch target, with <commit>: its `.branch` on its
 `.remote`, origin when it names none, moved to the commit. Fails when the
 target names no branch.
 
 Usage: __forge_branch_target__reach <target> <commit>
-DOC
+FUN
 __forge_branch_target__reach() {
   __forge_branch_target__reach__branch="$(@get "$1" '.branch' '')"
   __forge_branch_target__reach__remote="$(@get "$1" '.remote' "$__forge_branch_target__DEFAULT_REMOTE")"
@@ -37,13 +37,13 @@ __forge_branch_target__reach() {
   __forge_branch_target__move "$__forge_branch_target__reach__remote" "$__forge_branch_target__reach__branch" "$2"
 }
 
-: <<'DOC'
+: <<'FUN'
 Moves <branch> on <remote> to <target>, a commit this clone holds. Prints
 nothing; the log says what moved. Non-zero when the target does not resolve,
 a side commit fails provenance, or the push is rejected.
 
 Usage: __forge_branch_target__move <remote> <branch> <target>
-DOC
+FUN
 __forge_branch_target__move() {
   __forge_branch_target__move__remote="$1"
   __forge_branch_target__move__branch="$2"
@@ -69,12 +69,12 @@ __forge_branch_target__move() {
   log "Moved ${__forge_branch_target__move__branch} on ${__forge_branch_target__move__remote}: ${__forge_branch_target__move__current:-(none)} -> ${__forge_branch_target__move__target}."
 }
 
-: <<'DOC'
+: <<'FUN'
 Fails, naming the commit, when a commit <branch> holds at <current> is not
 vouched for against <target>; says how many were when every one is.
 
 Usage: __forge_branch_target__refuse_unless_vouched <remote> <branch> <current> <target>
-DOC
+FUN
 __forge_branch_target__refuse_unless_vouched() {
   __forge_branch_target__refuse_unless_vouched__masked="$(release_files)" || return 1
   __forge_branch_target__refuse_unless_vouched__verdict="$(git__provenance "$3" "$4" "$__forge_branch_target__refuse_unless_vouched__masked")" || return 1

@@ -48,14 +48,14 @@ main() {
   post_preview_comment "$__main__url"
 }
 
-:<<'DOC'
+:<<'FUN'
 Posts a comment on the review pointing at URL, marked as the preview's so a
 reader or a tool can tell it from the conversation. A pipeline without a
 review or a token skips quietly, so local runs and branch pipelines still
 deploy.
 
 usage: post_preview_comment "$url"
-DOC
+FUN
 post_preview_comment() {
   __post_preview_comment__review="${FORGE_REVIEW_IID:-$(forge_current_review)}"
   if ! @defined "$__post_preview_comment__review"; then
@@ -83,12 +83,12 @@ post_preview_comment() {
   log "Preview comment posted for $1"
 }
 
-:<<'DOC'
+:<<'FUN'
 The comment's body: the preview URL and the commit it serves, read from
 the checkout itself rather than any CI platform's variable.
 
 usage: comment_body "$url"
-DOC
+FUN
 comment_body() {
   __comment_body__sha="$(git rev-parse --short HEAD 2>/dev/null || true)"
 

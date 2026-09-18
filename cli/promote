@@ -120,14 +120,14 @@ main() {
   @unlet __main__ latest planned
 }
 
-: <<'DOC'
+: <<'FUN'
 The climb this run makes, as {latest, planned}: the version the release line
 records and the one the merge will plan, said in the log and checked to be a
 climb. Reads the manifest main bound. Fails when it records no version, the
 plan cannot be made, or the plan is not a climb.
 
 Usage: plan_promotion   # -> {"latest": "0.66.0-dev.44", "planned": "0.66.0-alpha.1"}
-DOC
+FUN
 plan_promotion() {
   __plan_promotion__latest="$(version_on_line)" || return 1
   __plan_promotion__planned="$(planned_version "$__plan_promotion__latest")" || return 1
@@ -137,14 +137,14 @@ plan_promotion() {
   @obj '.latest' "$__plan_promotion__latest" '.planned' "$__plan_promotion__planned"
 }
 
-: <<'DOC'
+: <<'FUN'
 Refuses the promotion unless every precondition for it holds, saying which one
 did not: a hop to the rung version $2 sits on is a person's to open, and the
 mode's own check that the version $1 the release line records has the rung
 this run asks for above it.
 
 Usage: check_promotion "0.66.0-dev.44" "0.66.0-alpha.1"
-DOC
+FUN
 check_promotion() {
   check_hop_needs_review "$2" || return 1
 
@@ -152,7 +152,7 @@ check_promotion() {
   "$__check_promotion__check" "$1"
 }
 
-: <<'DOC'
+: <<'FUN'
 Refuses the promotion when the hop to version $1 is the release pipeline's
 rather than a person's: manifest.json's auto-promote-until names the last rung
 a green gate reaches with no merge request (ADR 000033), and a hop to that
@@ -161,7 +161,7 @@ opened here.
 
   <auto-promote-until: rc>  check_hop_needs_review 0.66.0      ->  passes
   <auto-promote-until: rc>  check_hop_needs_review 0.66.0-rc.1 ->  refused
-DOC
+FUN
 check_hop_needs_review() {
   __check_hop_needs_review__automatic="$(promotion_hop_is_automatic "$1")" || return 1
 
@@ -174,13 +174,13 @@ check_hop_needs_review() {
   return 1
 }
 
-: <<'DOC'
+: <<'FUN'
 Refuses --up unless the version the release line records is a prerelease. Every prerelease
 has a rung above it; a clean version has only a dev series, which opens a new
 line rather than climbing one.
 
 Usage: check_climb_up "0.66.0-dev.44"
-DOC
+FUN
 check_climb_up() {
   __check_climb_up__rung="$(promotion_rung_of_version "$1")" || return 1
 
@@ -192,24 +192,24 @@ check_climb_up() {
   return 1
 }
 
-: <<'DOC'
+: <<'FUN'
 Refuses --release unless the rc the version $1 records is the one the release
 line still stands at: it sits on rc, and the line holds what the rc's tag
 holds. A stable release is earned from the rc it was proven as (ADR 000025).
 
 Usage: check_climb_to_stable "0.66.0-rc.1"
-DOC
+FUN
 check_climb_to_stable() {
   check_rung_is_rc "$1" || return 1
   check_line_stands_at_rc "$1"
 }
 
-: <<'DOC'
+: <<'FUN'
 Refuses --release unless the version the release line records sits on rc. A stable release
 is earned from the rc it was proven as, so every other rung climbs to rc first.
 
 Usage: check_rung_is_rc "0.66.0-rc.1"
-DOC
+FUN
 check_rung_is_rc() {
   __check_rung_is_rc__rung="$(promotion_rung_of_version "$1")" || return 1
 
@@ -221,7 +221,7 @@ check_rung_is_rc() {
   return 1
 }
 
-: <<'DOC'
+: <<'FUN'
 Refuses --release unless the release line still holds what the tag recording
 the rc $1 holds. The stable then differs from the rc by the promotion's own
 commits alone, so the rc's runs are the stable's runs and no candidate has to
@@ -229,7 +229,7 @@ run again (ADR 000025). Anything landed on the line since goes through rc
 again.
 
 Usage: check_line_stands_at_rc "0.66.0-rc.1"
-DOC
+FUN
 check_line_stands_at_rc() {
   __check_line_stands_at_rc__ref="$(line_ref)"
   __check_line_stands_at_rc__tag="$(tag_for_version "$1")"
@@ -252,46 +252,46 @@ check_line_stands_at_rc() {
 }
 
 
-: <<'DOC'
+: <<'FUN'
 The manifest the release line's tip records, as the remote has it. The fetch
 comes first, so a stale local copy of the line cannot plan a version that has
 already shipped.
 
 Usage: manifest_on_line   # -> {"latest": "0.66.0-dev.44", "stable": "0.65.0", ...}
-DOC
+FUN
 manifest_on_line() {
   git_fetch_prune "$__promote__REMOTE" || return 1
 
   git_file_at "$(line_ref)" manifest.json
 }
 
-: <<'DOC'
+: <<'FUN'
 The version the release line's tip records, the one every promotion is
 planned from. Every manifest carries it: the schema requires it.
 
 Usage: version_on_line   # -> 0.66.0-dev.44
-DOC
+FUN
 version_on_line() {
   @get "$__promote__MANIFEST" '.latest'
 }
 
-: <<'DOC'
+: <<'FUN'
 The stable version the release line's tip records, which the release notes of
 a stable promotion start after. Every manifest carries it: the schema requires
 it.
 
 Usage: stable_on_line   # -> 0.65.0
-DOC
+FUN
 stable_on_line() {
   @get "$__promote__MANIFEST" '.stable'
 }
 
-: <<'DOC'
+: <<'FUN'
 The version the merge will plan: the same answer ops plan-version gives for a
 merge carrying this mode's label, on the channel manifest.json declares.
 
 Usage: planned_version "0.66.0-dev.44"   # --up  -> 0.66.0-alpha.1
-DOC
+FUN
 planned_version() {
   __planned_version__label="$(mode_field label)"
   __planned_version__channel="$(default_channel)" || return 1
@@ -301,23 +301,23 @@ planned_version() {
 
 
 
-: <<'DOC'
+: <<'FUN'
 The line a promotion to version $1 is written on, which is both the commit's
 message and the merge request's title.
 
   promotion_line 0.66.0-alpha.1  ->  promote: 0.66.0-alpha.1
-DOC
+FUN
 promotion_line() {
   printf '%s: %s\n' "$(mode_field verb)" "$1"
 }
 
-: <<'DOC'
+: <<'FUN'
 The URL of the merge request already open from branch $1, and nothing when the
 branch has none. A branch with no open merge request is the ordinary case: it
 is the one this command opens one for.
 
 Usage: open_promotion "promote/0.66.0-alpha.1"
-DOC
+FUN
 open_promotion() {
   __open_promotion__options="$(@set "$(review_options)" '.branch' "$1")"
   __open_promotion__review="$(forge_review_for_branch "$__open_promotion__options" 2>/dev/null)" || return 0
@@ -328,11 +328,11 @@ open_promotion() {
   review_url "$__open_promotion__iid"
 }
 
-: <<'DOC'
+: <<'FUN'
 The page a reader opens merge request $1 at.
 
 Usage: review_url 214
-DOC
+FUN
 review_url() {
   __review_url__options="$(@set "$(review_options)" '.review_number' "$1")"
   __review_url__review="$(forge_get_review "$__review_url__options")" || return 1
@@ -340,25 +340,25 @@ review_url() {
   forge_review_url "$__review_url__review"
 }
 
-: <<'DOC'
+: <<'FUN'
 Cuts branch $1 from the tip of the release line and pushes it carrying one
 empty commit whose message says the promotion to version $2, leaving the
 checkout this runs in as it was.
 
 Usage: push_promotion_branch "promote/0.66.0-alpha.1" "0.66.0-alpha.1"
-DOC
+FUN
 push_promotion_branch() {
   log "Publishing $1 from $(line_ref)."
   git_publish_empty_commit "$__promote__REMOTE" "$(line_ref)" "$1" "$(promotion_line "$2")" > /dev/null
 }
 
-: <<'DOC'
+: <<'FUN'
 Opens the merge request from branch $1 that takes the repository from version
 $2 to version $3, asks for review where --reviewer named a reviewer, and
 prints the merge request's URL.
 
 Usage: open_review "promote/0.66.0-alpha.1" "0.66.0-dev.44" "0.66.0-alpha.1"
-DOC
+FUN
 open_review() {
   __open_review__options="$(create_options "$1" "$2" "$3")" || return 1
   __open_review__review="$(forge_create_review "$__open_review__options")" || return 1
@@ -369,14 +369,14 @@ open_review() {
   forge_review_url "$__open_review__review"
 }
 
-: <<'DOC'
+: <<'FUN'
 The merge request this run opens, as the forge takes it: what it is called,
 where it comes from and lands, what it says, and the one label the release
 plumbing reads the promotion off. $2 is the version it climbs from, $3 the
 one it plans.
 
 Usage: create_options "promote/0.66.0-alpha.1" "0.66.0-dev.44" "0.66.0-alpha.1"
-DOC
+FUN
 create_options() {
   __create_options__title="$(promotion_line "$3")"
   __create_options__body="$(review_body "$2" "$3")" || return 1
@@ -394,23 +394,23 @@ create_options() {
     '.token'     "$__promote__TOKEN"
 }
 
-: <<'DOC'
+: <<'FUN'
 What the merge request says for itself, in the mode's own words: the climb
 from version $1 to version $2, and for a release what ships.
 
 Usage: review_body "0.66.0-dev.44" "0.66.0-alpha.1"
-DOC
+FUN
 review_body() {
   __review_body__body="$(mode_field body)"
   "$__review_body__body" "$1" "$2"
 }
 
-: <<'DOC'
+: <<'FUN'
 The body of a merge request climbing one rung, from version $1 to version $2.
 The diff is empty, so it says what the merge does instead.
 
 Usage: climb_body "0.66.0-dev.44" "0.66.0-alpha.1"
-DOC
+FUN
 climb_body() {
   cat <<BODY
 Moves this repository one rung up the release ladder, from \`$1\` to \`$2\`.
@@ -421,14 +421,14 @@ from that tag.
 BODY
 }
 
-: <<'DOC'
+: <<'FUN'
 The body of a merge request releasing the rc $1 as the stable version $2:
 what the approval means, then the release notes since the last stable, so the
 launch readiness read (ADR 000025) happens on the merge request. Fails when
 no tag records the last stable, since the notes have nowhere to start.
 
 Usage: release_body "0.66.0-rc.1" "0.66.0"
-DOC
+FUN
 release_body() {
   __release_body__stable="$(stable_on_line)" || return 1
   __release_body__from="$(tag_for_version "$__release_body__stable")"
@@ -450,14 +450,14 @@ $(release_notes_between "$__release_body__from" "$(line_ref)" "$__promote__TOKEN
 BODY
 }
 
-: <<'DOC'
+: <<'FUN'
 Whom the merge request is assigned to, as a struct array of usernames: the one
 --assignee named, else whoever runs this, the user the forge says the token
 is. Nobody when the forge cannot say, with a warning, since the merge request
 is worth opening either way.
 
 Usage: assignees   # -> ["blizz"]
-DOC
+FUN
 assignees() {
   if @defined "$ARG_ASSIGNEE"; then
     @arr "$ARG_ASSIGNEE"
@@ -473,12 +473,12 @@ assignees() {
   @arr "$__assignees__user"
 }
 
-: <<'DOC'
+: <<'FUN'
 Asks the reviewer --reviewer named to look at merge request $1, and asks
 nobody when the flag was left off.
 
 Usage: request_review 214
-DOC
+FUN
 request_review() {
   @defined "$ARG_REVIEWER" || return 0
 
@@ -490,30 +490,30 @@ request_review() {
   forge_request_review "$__request_review__options" > /dev/null
 }
 
-: <<'DOC'
+: <<'FUN'
 The options every lookup and hand-back in this CLI shares: the token the forge
 is asked with.
 
 Usage: review_options
-DOC
+FUN
 review_options() {
   @set "$(forge_new_review_options)" '.token' "$__promote__TOKEN"
 }
 
-: <<'DOC'
+: <<'FUN'
 What this run's mode asks for, read by field name.
 
   mode_field label  # --up  ->  meta/promote
-DOC
+FUN
 mode_field() {
   @get "$__promote__MODES" ".$ARG_MODE.$1"
 }
 
-: <<'DOC'
+: <<'FUN'
 The ref the release line is read at: the default branch as the remote has it.
 
 Usage: line_ref   # -> origin/main
-DOC
+FUN
 line_ref() {
   printf '%s/%s\n' "$__promote__REMOTE" "$__promote__LINE"
 }
@@ -544,11 +544,11 @@ parse_args() {
   done
 }
 
-: <<'DOC'
+: <<'FUN'
 Exits with the usage when flag $1 was given without the value $2 it takes.
 
 Usage: require_value --assignee "$ARG_ASSIGNEE"
-DOC
+FUN
 require_value() {
   @defined "$2" && return 0
 

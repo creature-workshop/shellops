@@ -33,22 +33,22 @@ MODULE
 
 __drive_comments__DIR="$SHELLOPS_DIR/lib/google/drive"
 
-: <<'DOC'
+: <<'FUN'
 The fields mask a comment verb answers with: options $1's .fields when
 set, else the ones comment.fields names.
-DOC
+FUN
 __drive_comments__fields() {
   @get "$1" '.fields' "$(google_fields "$__drive_comments__DIR/comment.fields")"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints content $1 as it goes out from the account in options $2: behind
 the attribution the options name, when they name one, since the account
 is no person and a reader should know who is speaking. Empty content
 stays empty, so an action alone carries no signature.
 
     drive_attributed_content "Split into four columns in v2." "$(@set "$opts" '.attribution' 'From the bizdev session:')"  ->  From the bizdev session: Split into four columns in v2.
-DOC
+PUB_FUN
 drive_attributed_content() {
   __drive_attributed_content__attribution="$(@get "$2" '.attribution' '')"
   if @defined "$1" && @defined "$__drive_attributed_content__attribution"; then
@@ -58,11 +58,11 @@ drive_attributed_content() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the query a read sends as the account in options $1: the fields
 mask $2, and includeDeleted=true when the options ask for deleted
 comments too.
-DOC
+FUN
 __drive_comments__read_query() {
   __drive_comments__read_query__query="$(@obj '.fields' "$2")"
   if @is_true "$(@get "$1" '.includeDeleted' false)"; then
@@ -71,11 +71,11 @@ __drive_comments__read_query() {
   printf '%s\n' "$__drive_comments__read_query__query"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Fails naming verb $1 when content $2 is empty. Google posts a blank
 comment or reply for an empty content rather than refusing it, and a
 blank thread helps nobody, so the refusal happens here.
-DOC
+PUB_FUN
 drive_require_content() {
   if ! @defined "$2"; then
     error "drive: $1 needs content"
@@ -83,20 +83,20 @@ drive_require_content() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the comment, or listing of comments, $1 with resolved marked on
 every thread, false where Google left it out.
-DOC
+FUN
 __drive_comments__marked() {
   @jq "$__drive_comments__DIR/comment.jq" "$1"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the comments on file $1 as the account in options $2, every page
 joined into one array, each thread with its replies and resolved marked.
 
     drive_list_comments 1OtM "$opts"  ->  [{"id":"AAAB…","content":"Split the comp column","resolved":false,"anchor":"{…}","author":{…},"replies":[…]},…]
-DOC
+PUB_FUN
 drive_list_comments() {
   __drive_list_comments__fields="$(__drive_comments__fields "$2")"
   __drive_list_comments__query="$(__drive_comments__read_query "$2" "$__drive_list_comments__fields")"
@@ -104,12 +104,12 @@ drive_list_comments() {
   __drive_comments__marked "$__drive_list_comments__comments"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints comment $2 on file $1 as the account in options $3, its replies
 with it.
 
     drive_get_comment 1OtM AAAB "$opts"  ->  {"id":"AAAB…","content":"Split the comp column","resolved":false,…}
-DOC
+PUB_FUN
 drive_get_comment() {
   __drive_get_comment__fields="$(__drive_comments__fields "$3")"
   __drive_get_comment__query="$(__drive_comments__read_query "$3" "$__drive_get_comment__fields")"
@@ -117,13 +117,13 @@ drive_get_comment() {
   __drive_comments__marked "$__drive_get_comment__comment"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Opens a thread on file $1 with content $2 as the account in options $3,
 behind the attribution the options name, and prints it. On a Sheet the
 thread is on the file, not on a cell. Empty content is refused.
 
     drive_create_comment 1OtM "Comp is one column here; v2 splits it in four." "$opts"  ->  {"id":"AAAB…","content":"Comp is one column here; v2 splits it in four.","resolved":false,…}
-DOC
+PUB_FUN
 drive_create_comment() {
   drive_require_content drive_create_comment "$2" || return 1
   __drive_create_comment__fields="$(__drive_comments__fields "$3")"
@@ -134,14 +134,14 @@ drive_create_comment() {
   __drive_comments__marked "$__drive_create_comment__comment"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Replaces the content of comment $2 on file $1 with $3, behind the
 attribution the options name, as the account in options $4, and prints
 the comment. The content is the one thing a thread lets its author
 change; a reply is how it moves on.
 
     drive_update_comment 1OtM AAAB "Comp is one column here; v2 splits it in four, base and equity apart." "$opts"  ->  {"id":"AAAB…","content":"…","modifiedTime":"2026-09-…",…}
-DOC
+PUB_FUN
 drive_update_comment() {
   __drive_update_comment__fields="$(__drive_comments__fields "$4")"
   __drive_update_comment__query="$(@obj '.fields' "$__drive_update_comment__fields")"
@@ -151,12 +151,12 @@ drive_update_comment() {
   __drive_comments__marked "$__drive_update_comment__comment"
 }
 
-: <<'DOC'
+: <<'FUN'
 Posts a reply carrying action $3, resolve or reopen, on comment $2 of file
 $1 as the account in options $5 and prints it. Content $4 goes with the
 action when there is any, behind the attribution the options name; an
 empty $4 sends the action alone.
-DOC
+FUN
 __drive_comments__act() {
   __drive_comments__act__fields="$(google_fields "$__drive_comments__DIR/reply.fields")"
   __drive_comments__act__query="$(@obj '.fields' "$__drive_comments__act__fields")"
@@ -168,24 +168,24 @@ __drive_comments__act() {
   google_post drive "files/$1/comments/$2/replies" "$__drive_comments__act__body" "$__drive_comments__act__query" "$5"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Resolves comment $2 on file $1 as the account in options $4, the reply
 that closes it carrying content $3, or nothing when $3 is empty, and
 prints that reply. How an agent retires a thread it has answered.
 
     drive_resolve_comment 1OtM AAAB "Split into four comp columns in v2." "$opts"  ->  {"id":"AAAD…","content":"Split into four comp columns in v2.","action":"resolve",…}
-DOC
+PUB_FUN
 drive_resolve_comment() {
   __drive_comments__act "$1" "$2" resolve "$3" "$4"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Reopens resolved comment $2 on file $1 as the account in options $4, the
 reply that reopens it carrying content $3, or nothing when $3 is empty,
 and prints that reply: the inverse of drive_resolve_comment.
 
     drive_reopen_comment 1OtM AAAB "" "$opts"  ->  {"id":"AAAE…","action":"reopen",…}
-DOC
+PUB_FUN
 drive_reopen_comment() {
   __drive_comments__act "$1" "$2" reopen "$3" "$4"
 }

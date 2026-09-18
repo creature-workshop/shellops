@@ -74,7 +74,7 @@ main() {
   sync_plan_comment "$__main__forge_options" "$__main__body" "$__main__planned"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the comment that states the plan.
 
   PLANNED   the version cli/plan-version printed, empty when nothing bumps
@@ -85,7 +85,7 @@ Prints the comment that states the plan.
     ->  **Planned version: 1.3.0** ...
 
 Usage: planned_version_comment "$planned" "$recorded" "$labels"
-DOC
+FUN
 planned_version_comment() {
   if ! @defined "$1"; then
     no_release_comment "$2"
@@ -103,11 +103,11 @@ Refreshed on every pipeline of this merge request; change the labels to change t
 EOF
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the comment for a review that bumps nothing.
 
 Usage: no_release_comment "$recorded"
-DOC
+FUN
 no_release_comment() {
   cat <<EOF
 **No release from this merge request**
@@ -116,14 +116,14 @@ No version-affecting label is set, so the version stays at \`$1\`. Add a type/, 
 EOF
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the labels as a comma-separated list of code spans, or "none" for an
 empty array.
 
   labels_said '["type/feature","area/cli"]'  ->  \`type/feature\`, \`area/cli\`
 
 Usage: labels_said "$labels"
-DOC
+FUN
 labels_said() {
   if [ "$(@len "$1")" -eq 0 ]; then
     printf 'none\n'
@@ -139,12 +139,12 @@ __suggest_version__code_span() {
   printf '\140%s\140' "$(@unwrap "$1")"
 }
 
-: <<'DOC'
+: <<'FUN'
 Posts the plan comment, or rewrites the one already there when the plan has
 changed, and says in the log which happened.
 
 Usage: sync_plan_comment "$forge_options" "$body" "$planned"
-DOC
+FUN
 sync_plan_comment() {
   __sync_plan_comment__review="$(@get "$1" '.review_number')"
   __sync_plan_comment__comments="$(forge_code_review_comments "$1" "$__sync_plan_comment__review")"
@@ -167,10 +167,10 @@ sync_plan_comment() {
   log "Wrote the planned version (${3:-no release}) as comment ${__sync_plan_comment__written} on code review #${__sync_plan_comment__review}"
 }
 
-: <<'DOC'
+: <<'FUN'
 Parses CLI arguments.
 See USAGE for flag descriptions.
-DOC
+FUN
 parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in

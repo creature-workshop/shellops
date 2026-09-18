@@ -20,65 +20,65 @@ doctest by its repo-relative file, so the escape join reads it under its
 default, file-path, against those sources.
 DOC
 @runner.rust_doctest() {
-  :<<'DOC'
+  :<<'FUN'
 Runs every doctest in the workspace named by the suite config, whatever files
 (each a $PROJ-relative path) the selection picked. Passes the cargo exit code
 through.
-DOC
+FUN
   @run_selected() {
     __rust_doctest__run "$1"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Runs every doctest in the workspace named by the suite config, passing the
 cargo exit code through.
-DOC
+FUN
   @run_all() {
     __rust_doctest__run "$1"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The manifest-facing JSON Schema fragment for a doctest suite.
-DOC
+FUN
   @suite_schema() {
     cat "$__rust_doctest__DIR/suite.schema.json"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The discovery strategies cargo opts into; a doctest suite is a cargo suite for
 discovery purposes, its doctests living in the package-owned Rust sources.
-DOC
+FUN
   @strategies() {
     cargo_strategies
   }
 
-  :<<'DOC'
+  :<<'FUN'
 cargo's default suite config under this runner's id.
-DOC
+FUN
   @suite_defaults() {
     @set "$(cargo_suite_defaults)" '.runner' "rust_doctest"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 cargo's "native" discovery for every area at once.
-DOC
+FUN
   @discover_all() {
     cargo_discover_all "$@"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 cargo's "native" discovery for a single area.
-DOC
+FUN
   @discover() {
     cargo_discover "$@"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The JUnit report a run of the suite leaves behind.
 
 args:
   $1  The effective suite config
-DOC
+FUN
   @junit_path() {
     __rust_doctest__junit_path "$1"
   }

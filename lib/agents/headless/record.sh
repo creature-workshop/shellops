@@ -12,21 +12,21 @@ FRAGMENT
 
 __headless__REVIEW_URL="https?://[^[:space:]<>\"')]*/(-/merge_requests|pull)/[0-9]+"
 
-:<<'DOC'
+:<<'FUN'
 Prints what the CLI wrote for the run directory $1, nothing before it wrote
 anything.
-DOC
+FUN
 __headless__result() {
   if [ -f "$1/out" ]; then
     cat "$1/out"
   fi
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the review URLs the run directory $1's output mentions, as an array
 without repeats: the merge requests and pull requests the agent opened or
 named. Empty when it mentions none.
-DOC
+FUN
 __headless__reviews() {
   __headless__reviews__urls="$(@arr)"
   if [ ! -f "$1/out" ]; then
@@ -42,11 +42,11 @@ EOF
   printf '%s\n' "$__headless__reviews__urls"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the record of the run directory $1 in the contract's shape: its id,
 status, result and reviews, with the exit code once recorded and where the
 output is.
-DOC
+FUN
 __headless__record() {
   @obj \
     '.id'        "${1##*/}" \
@@ -57,7 +57,7 @@ __headless__record() {
     '.log'       "$1/out"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the record of the agent $3 in the shape the listing actions read: its
 id, the status of its latest run, that run's id, and its name. An agent with
 no run yet is CREATING.
@@ -66,7 +66,7 @@ args:
   $1  The adaptor's context
   $2  The run options
   $3  The agent id
-DOC
+FUN
 __headless__agent_record() {
   __headless__agent_record__dir="$(headless__agent_dir "$1" "$2" "$3")"
   __headless__agent_record__latest="$(__headless__run_ids "$__headless__agent_record__dir" | head -n 1)"
@@ -81,7 +81,7 @@ __headless__agent_record() {
     '.name'        "$(__headless__agent_name "$__headless__agent_record__dir")"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the array $1 with the files the run directory $2 holds as artifacts
 pushed onto it, each a path and a size: the output and the errors, once each
 exists.
@@ -89,7 +89,7 @@ exists.
 args:
   $1  The artifacts so far
   $2  The run directory
-DOC
+FUN
 __headless__artifacts_onto() {
   __headless__artifacts_onto__files="$1"
   for __headless__artifacts_onto__name in out err; do

@@ -13,7 +13,7 @@ MODULE
 
 __forks__DIR="$SHELLOPS_DIR/lib/forks"
 
-: <<'DOC'
+: <<'PUB_FUN'
 Runs a command under strace, following every child, and writes the trace to
 $1. Only clone, clone3 and execve are recorded. The command's stdout is
 dropped and its stderr passes through; forks_trace returns the command's
@@ -22,7 +22,7 @@ own status so a failing command is not mistaken for a cheap one.
 args:
   $1  The file to write the trace to
   $@  The command and its arguments
-DOC
+PUB_FUN
 forks_trace() {
   __forks_trace__out="$1"
   shift
@@ -34,14 +34,14 @@ forks_trace() {
     >/dev/null
 }
 
-: <<'DOC'
+: <<'FUN'
 Runs one forks awk program over the trace at $2, with the shared line
 predicates loaded ahead of it.
 
 args:
   $1  The program name, without the .awk
   $2  The trace file
-DOC
+FUN
 __forks__awk() {
   awk \
     -f "$__forks__DIR/lines.awk" \
@@ -49,26 +49,26 @@ __forks__awk() {
     "$2"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 The fork and program-start totals of the trace at $1, as a struct object.
 
   forks_totals trace.txt  ->  {"forks":2506,"starts":684}
-DOC
+PUB_FUN
 forks_totals() {
   __forks__awk totals "$1"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 How many times each program started in the trace at $1 and its share of
 every start in percent, as a struct array, most started first.
 
   forks_by_program trace.txt  ->  [{"program":"jq","starts":478,"share":69.9}, ...]
-DOC
+PUB_FUN
 forks_by_program() {
   __forks__awk by_program "$1"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 The trace at $1 as a table: each program with its starts and share, then
 the totals under a rule. Named apart from the profile roles on purpose: the
 forks profiler's @report re-homes to forks_report, and a library function of
@@ -83,7 +83,7 @@ that name would be replaced by the role that calls it.
    Programs started                 684
    Forks                           2506
   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-DOC
+PUB_FUN
 forks_table() {
   tui_rule 2
   tui_row Program Starts Share
@@ -94,9 +94,9 @@ forks_table() {
   tui_rule 2
 }
 
-: <<'DOC'
+: <<'FUN'
 @foreach callback: one table row for a program's struct.
-DOC
+FUN
 __forks__program_row() {
   @let "$1" __forks__program_row__ program starts share
   tui_row "$(@arr \
@@ -107,9 +107,9 @@ __forks__program_row() {
   @unlet __forks__program_row__ program starts share
 }
 
-: <<'DOC'
+: <<'FUN'
 The two total rows for the totals struct.
-DOC
+FUN
 __forks__total_rows() {
   @let "$1" __forks__total_rows__ starts forks
   tui_row "Programs started" "$__forks__total_rows__starts"

@@ -14,10 +14,10 @@ Supporting a new manager takes a command object here, a word in
 __system_packages__MANAGERS, and a place in the rows of the distros it serves.
 FRAGMENT
 
-: <<'DOC'
+: <<'FUN'
 True (0) when this shell is root on a machine without sudo -- a fresh
 container, before anything is installed.
-DOC
+FUN
 __system_packages__root_without_sudo() {
   [ "$(id -u)" -eq 0 ] && ! command -v sudo >/dev/null 2>&1
 }

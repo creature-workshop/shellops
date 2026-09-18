@@ -9,10 +9,10 @@ step that fingerprints after another adds to the record rather than replacing
 it.
 FRAGMENT
 
-:<<'DOC'
+:<<'FUN'
 Prints the lines of <lines> and appends them to FINGERPRINT_OUT. A report of
 nothing says nothing and leaves the file alone.
-DOC
+FUN
 __fingerprint__emit() {
   if [ "$(@len "$1")" -eq 0 ]; then
     return 0
@@ -22,18 +22,18 @@ __fingerprint__emit() {
   __fingerprint__append_out "$1"
 }
 
-:<<'DOC'
+:<<'FUN'
 @foreach callback: prints <line> (wrapped).
-DOC
+FUN
 __fingerprint__print_line() {
   @unwrap "$1"
 }
 
-:<<'DOC'
+:<<'FUN'
 Appends the lines of <lines> that FINGERPRINT_OUT does not already carry,
 creating its parent directory. A step that fingerprints after another one has to
 add to the record rather than replace it.
-DOC
+FUN
 __fingerprint__append_out() {
   if ! @defined "${FINGERPRINT_OUT:-}"; then
     return 0
@@ -46,10 +46,10 @@ __fingerprint__append_out() {
   @foreach __fingerprint__append_line "$1"
 }
 
-:<<'DOC'
+:<<'FUN'
 @foreach callback: appends <line> (wrapped) to FINGERPRINT_OUT unless it is
 already there.
-DOC
+FUN
 __fingerprint__append_line() {
   __fingerprint__append_line__line="$(@unwrap "$1")"
 

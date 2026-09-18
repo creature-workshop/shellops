@@ -63,9 +63,9 @@ parse_args() {
   done
 }
 
-: <<'DOC'
+: <<'FUN'
 Takes the positional $1 as the agent id, then the run id; a third is refused.
-DOC
+FUN
 take_positional() {
   if ! @defined "$ARG_AGENT"; then
     ARG_AGENT="$1"

@@ -84,9 +84,9 @@ FIX
   __f="$(project_file lib/clean.sh <<'FIX'
 #!/bin/sh
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints a greeting.
-DOC
+PUB_FUN
 greet() {
   printf 'hi\n'
 }

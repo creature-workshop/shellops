@@ -6,7 +6,7 @@ import "$SHELLOPS_DIR/lib/structs/api.sh"
 Processes on this host: whether one is still there to be signalled.
 MODULE
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints true when a process with pid $1 is running and this process may
 signal it, false otherwise: gone, ended and waiting only to be collected, or
 another user's, which to a watcher is the same as gone. Sends nothing;
@@ -17,7 +17,7 @@ answers still runs.
 
 args:
   $1  A process id
-DOC
+PUB_FUN
 process__alive() {
   if @is_false "$(__process__signallable "$1")"; then
     @false
@@ -28,19 +28,19 @@ process__alive() {
   fi
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints true when a process with pid $1 is in the process table and this
 process may signal it, false otherwise. Sends nothing; kill's null signal
 only asks.
 
 args:
   $1  A process id
-DOC
+FUN
 __process__signallable() {
   @succeeds kill -0 "$1" 2>/dev/null
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints true when the process $1 has ended and stays in the process table only
 until its parent collects it, false otherwise. kill's null signal cannot tell
 such a process from a running one, and a process whose parent has exited is
@@ -50,7 +50,7 @@ collected by whatever adopted it, which inside a container is often nothing.
 
 args:
   $1  A process id
-DOC
+FUN
 __process__uncollected() {
   __process__uncollected__state="$(ps -o stat= -p "$1" 2>/dev/null | tr -d '[:space:]')"
   case "$__process__uncollected__state" in

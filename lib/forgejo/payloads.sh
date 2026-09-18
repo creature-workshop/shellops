@@ -12,10 +12,10 @@ __forgejo_api__pull_request_body() {
   @dump "$1" '{title,head,base,body,assignees,labels} | with_entries(select(.value != "" and .value != null))'
 }
 
-:<<'DOC'
+:<<'FUN'
 The title and body a caller asked to change, as Forgejo's REST fields. An empty
 field is omitted so a PATCH never blanks one it was not given.
-DOC
+FUN
 __forgejo_api__pull_request_update_body() {
   @let "$1" __forgejo_api__pull_request_update_body__ title body
   __forgejo_api__pull_request_update_body__out="$(@obj)"

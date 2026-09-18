@@ -113,14 +113,14 @@ __shellops_interpreter__json_array() {
   printf '%s\n' "$json"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the JSON for one value of the type the @in/@out declaration in flight
 names, built by that type's own constructor. The object type is the exception
 and goes through @object.
 
 args:
   $1  The value to construct
-DOC
+FUN
 __shellops_interpreter__typed_value_one() {
   if [[ "$__typed_base" == "object" ]]; then
     @object "$1"
@@ -130,14 +130,14 @@ __shellops_interpreter__typed_value_one() {
   __shellops_interpreter__call_type "$__typed_base" "$1"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the JSON array an @out.<type>[] declaration answers with, every argument
 constructed as that type. An op that returned nothing for the field gets [], or
 null where the declaration marked the field optional.
 
 args:
   $@  The values the op returned for the field
-DOC
+FUN
 __shellops_interpreter__json_array_for_out() {
   if (( $# == 0 )); then
     [[ "$__typed_is_optional" == true ]] && { printf '%s\n' 'null'; return 0; }
@@ -155,14 +155,14 @@ __shellops_interpreter__json_array_for_out() {
   __shellops_interpreter__json_array "${values[@]}"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the JSON a scalar @out.<type> declaration answers with, constructed as
 that type. An op that returned nothing for the field gets the type's own
 default, or null where the declaration marked the field optional.
 
 args:
   $1  The value the op returned for the field, if it returned one
-DOC
+FUN
 __shellops_interpreter__json_scalar_for_out() {
   if (( $# == 0 )); then
     [[ "$__typed_is_optional" == true ]] && { printf '%s\n' 'null'; return 0; }
@@ -173,13 +173,13 @@ __shellops_interpreter__json_scalar_for_out() {
   __shellops_interpreter__typed_value_one "$1"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the JSON the @out.<type> declaration in flight answers with, whether its
 spec asked for an array or for a scalar.
 
 args:
   $@  The values the op returned for the field
-DOC
+FUN
 __shellops_interpreter__json_value_for_out() {
   if [[ "$__typed_is_array" == true ]]; then
     __shellops_interpreter__json_array_for_out "$@"

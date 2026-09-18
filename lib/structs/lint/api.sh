@@ -46,7 +46,7 @@ __structs_lint__is_surface() {
   return 1
 }
 
-: <<'DOC'
+: <<'FUN'
 The interpreter and op builtins predate the structs API and never import it:
 their `{}` and `true` are values handed straight to raw jq, so routing them
 through the constructors would bolt a structs dependency onto the interpreter
@@ -54,7 +54,7 @@ runtime. OPS-236 replaces that layer wholesale; until then its literals belong
 to the backend, not to consumer code. Their raw jq/opx calls stay reported --
 that is the OPS-236 backlog, and hiding it here would erase the only record of
 it.
-DOC
+FUN
 __structs_lint__is_raw_backend_layer() {
   case "$1" in
     */interpreter/*|interpreter/*) return 0 ;;
@@ -71,11 +71,11 @@ __structs_lint__is_exempt() {
   __structs_lint__is_raw_backend_layer "$2"
 }
 
-: <<'DOC'
+: <<'FUN'
 True when <file> is a type plugin, <name>.type.op.sh, or its lowered copy,
 <name>.type.sh: the is role is the one place a value is held to its
 spelling.
-DOC
+FUN
 __structs_lint__is_type_plugin() {
   case "$1" in
     *.type.op.sh|*.type.sh) return 0 ;;
@@ -83,10 +83,10 @@ __structs_lint__is_type_plugin() {
   return 1
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints "<file>:<lineno>:<line>" for each line of <file> that <detector> rejects
 and no '# structs-lint: allow' marker covers.
-DOC
+FUN
 __structs_lint__scan_file() {
   [ -f "$2" ] || return 0
 
@@ -98,14 +98,14 @@ __structs_lint__scan_file() {
     "$2"
 }
 
-: <<'DOC'
+: <<'FUN'
 Same as __structs_lint__scan_file, but reports only lines added in <file>'s
 staged diff.
 
 It scans the whole staged blob and filters by added line number rather than
 scanning the diff text, because a diff shows too little context to tell whether
 a hunk sits inside a heredoc -- and prose mentioning "{}" is not a violation.
-DOC
+FUN
 __structs_lint__scan_staged() {
   __structs_lint__scan_staged__added="$(git_staged_added_lines "$2" | tr '\n' ',')"
   [ -n "$__structs_lint__scan_staged__added" ] || return 0
@@ -121,7 +121,7 @@ __structs_lint__scan_staged() {
       -
 }
 
-: <<'DOC'
+: <<'FUN'
   Runs <detector> over <files...> via <scanner>, printing every offender it
   finds. Both scanners detect the same way -- one detector, the same heredoc
   and allow-marker handling -- and differ in which lines they report and how
@@ -132,7 +132,7 @@ __structs_lint__scan_staged() {
   Usage: __structs_lint__audit <scanner> <detector> <files...>
 
   Returns 0 when every file is clean, 1 otherwise.
-DOC
+FUN
 __structs_lint__audit() {
   __structs_lint__audit__scanner="$1"
   __structs_lint__audit__detector="$2"
@@ -149,10 +149,10 @@ __structs_lint__audit() {
   return 1
 }
 
-: <<'DOC'
+: <<'FUN'
 Scans, in one awk, the files among <files...> that exist and that the
 detector __structs_lint__audit named does not exempt.
-DOC
+FUN
 __structs_lint__scan_files_not_exempt() {
   __structs_lint__scan_files_not_exempt__count=$#
   __structs_lint__scan_files_not_exempt__i=0
@@ -167,11 +167,11 @@ __structs_lint__scan_files_not_exempt() {
   lint_call_with_existing __structs_lint__scan_files "$@"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints "<file>:<lineno>:<line>" for each line of <files...> that the
 detector __structs_lint__audit named rejects and no '# structs-lint: allow'
 marker covers, every file in one awk.
-DOC
+FUN
 __structs_lint__scan_files() {
   awk \
     -f "$__structs_lint__RUNTIME" \
@@ -180,10 +180,10 @@ __structs_lint__scan_files() {
     "$@"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the staged-diff findings of every file in <files...> the detector
 does not exempt, one staged blob per awk.
-DOC
+FUN
 __structs_lint__scan_each_staged() {
   for __structs_lint__scan_each_staged__file in "$@"; do
     __structs_lint__is_exempt \
@@ -193,11 +193,11 @@ __structs_lint__scan_each_staged() {
   done
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the scanner <opts> selects: the staged-blob scanner under
 `.added_only`, which reports only lines the staged diff added, and the
 whole-file scanner otherwise.
-DOC
+FUN
 __structs_lint__scanner_for() {
   if @is_true "$(@option "$1" added_only false)"; then
     printf '__structs_lint__scan_staged\n'
@@ -206,7 +206,7 @@ __structs_lint__scanner_for() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
   Rejects raw structured-data backend commands (`jq`, `opx`) used outside the
   sanctioned structs API. The structs module (lib/structs/**) and `*.jq` script
   files are the only place the backend is allowed to surface directly; @jq is
@@ -224,7 +224,7 @@ __structs_lint__scanner_for() {
 
   Returns 0 if no unsanctioned calls are found, 1 otherwise (offenders printed
   to stderr).
-DOC
+FUN
 __structs_lint__no_raw_jq() {
   __structs_lint_no_raw_jq__scanner="$(__structs_lint__scanner_for "$1")"
   shift
@@ -232,7 +232,7 @@ __structs_lint__no_raw_jq() {
   __structs_lint__audit "$__structs_lint_no_raw_jq__scanner" raw_backend.awk "$@"
 }
 
-: <<'DOC'
+: <<'FUN'
   Rejects bare empty array and object literals in consumer code, where `@arr`
   and `@obj` are the house idiom. A literal spells out how the current backend
   renders an empty struct, which hard-codes jq into every caller; the
@@ -251,7 +251,7 @@ __structs_lint__no_raw_jq() {
 
   Returns 0 if no bare empty literals are found, 1 otherwise (offenders printed
   to stderr).
-DOC
+FUN
 __structs_lint__no_empty_literals() {
   __structs_lint_no_empty_literals__scanner="$(__structs_lint__scanner_for "$1")"
   shift
@@ -259,7 +259,7 @@ __structs_lint__no_empty_literals() {
   __structs_lint__audit "$__structs_lint_no_empty_literals__scanner" empty_literal.awk "$@"
 }
 
-: <<'DOC'
+: <<'FUN'
   Rejects an argument list grown by hand -- `set -- "$@" <more>` -- in consumer
   code, where `@apply` runs a command with a struct array's elements as its
   arguments. The shape is the append: `set --` with `"$@"` as its first kept
@@ -278,7 +278,7 @@ __structs_lint__no_empty_literals() {
 
   Returns 0 if no hand-grown argument list is found, 1 otherwise (offenders
   printed to stderr).
-DOC
+FUN
 __structs_lint__no_argv_accumulation() {
   __structs_lint__no_argv_accumulation__scanner="$(__structs_lint__scanner_for "$1")"
   shift
@@ -286,7 +286,7 @@ __structs_lint__no_argv_accumulation() {
   __structs_lint__audit "$__structs_lint__no_argv_accumulation__scanner" argv_accumulation.awk "$@"
 }
 
-: <<'DOC'
+: <<'FUN'
   Rejects a bare `true` or `false` printed by hand in consumer code -- `printf
   'true\n'`, `echo false`, `printf '%s\n' true` -- where `@true` and `@false`
   are the house idiom, and `@succeeds <command>` when the answer is a command's
@@ -304,7 +304,7 @@ __structs_lint__no_argv_accumulation() {
 
   Returns 0 if no hand-spelled booleans are found, 1 otherwise (offenders
   printed to stderr).
-DOC
+FUN
 __structs_lint__no_boolean_literals() {
   __structs_lint_no_boolean_literals__scanner="$(__structs_lint__scanner_for "$1")"
   shift
@@ -312,7 +312,7 @@ __structs_lint__no_boolean_literals() {
   __structs_lint__audit "$__structs_lint_no_boolean_literals__scanner" boolean_literal.awk "$@"
 }
 
-: <<'DOC'
+: <<'FUN'
   Rejects a `-z` or `-n` test on a value the structs API answered, where
   `@defined` is the question: `@get` prints the string null for a missing key,
   and `-z` / `-n` read null as present. A value is the API's when the test
@@ -329,7 +329,7 @@ __structs_lint__no_boolean_literals() {
 
   Returns 0 if no such tests are found, 1 otherwise (offenders printed to
   stderr).
-DOC
+FUN
 __structs_lint__no_string_tests() {
   __structs_lint_no_string_tests__scanner="$(__structs_lint__scanner_for "$1")"
   shift
@@ -337,7 +337,7 @@ __structs_lint__no_string_tests() {
   __structs_lint__audit "$__structs_lint_no_string_tests__scanner" defined_test.awk "$@"
 }
 
-: <<'DOC'
+: <<'FUN'
   Rejects `@let` or `@unlet` called inside a command substitution or on the
   right of a pipe: both run in a subshell, so the bindings never reach the
   caller and the unset releases nothing. A statement-position call is the
@@ -352,7 +352,7 @@ __structs_lint__no_string_tests() {
 
   Returns 0 if no such calls are found, 1 otherwise (offenders printed to
   stderr).
-DOC
+FUN
 __structs_lint__no_subshell_let() {
   __structs_lint_no_subshell_let__scanner="$(__structs_lint__scanner_for "$1")"
   shift
@@ -360,7 +360,7 @@ __structs_lint__no_subshell_let() {
   __structs_lint__audit "$__structs_lint_no_subshell_let__scanner" subshell_let.awk "$@"
 }
 
-: <<'DOC'
+: <<'FUN'
   Rejects a `@let` that no `@unlet` releases before its function's closing
   brace, an `@unlet` whose prefix or keys differ from the `@let` it pairs
   with, an `@unlet` releasing what no `@let` in the function bound, and a
@@ -378,7 +378,7 @@ __structs_lint__no_subshell_let() {
 
   Returns 0 if every @let is paired, 1 otherwise (offenders printed to
   stderr).
-DOC
+FUN
 __structs_lint__let_pairs() {
   __structs_lint_let_pairs__scanner="$(__structs_lint__scanner_for "$1")"
   shift
@@ -386,7 +386,7 @@ __structs_lint__let_pairs() {
   __structs_lint__audit "$__structs_lint_let_pairs__scanner" let_pairing.awk "$@"
 }
 
-: <<'DOC'
+: <<'FUN'
   Rejects a case arm that is one word a printf or echo in the same file
   prints, a bare literal or a constant the file assigns by hand: an enum
   written by hand, where @enum binds the set once. A constant @enum bound is
@@ -399,14 +399,14 @@ __structs_lint__let_pairs() {
 
   Usage: __structs_lint__no_enum_arms <opts> <files...>
   Returns 0 when every file is clean, 1 otherwise (offenders on stderr).
-DOC
+FUN
 __structs_lint__no_enum_arms() {
   __structs_lint_no_enum_arms__scanner="$(__structs_lint__scanner_for "$1")"
   shift
   __structs_lint__audit "$__structs_lint_no_enum_arms__scanner" enum_arm.awk "$@"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
   Rejects a value held to a spelling by hand: a case arm whose pattern runs a
   character class naming a range or a negation across the value (`*[!0-9]*`,
   `[0-9]*`), a grep handed a
@@ -421,7 +421,7 @@ __structs_lint__no_enum_arms() {
 
   Usage: structs_lint_no_spelling_tests <opts> <files...>
   Returns 0 when every file is clean, 1 otherwise (offenders on stderr).
-DOC
+PUB_FUN
 structs_lint_no_spelling_tests() {
   __structs_lint_no_spelling_tests__scanner="$(__structs_lint__scanner_for "$1")"
   shift

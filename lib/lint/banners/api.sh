@@ -24,12 +24,12 @@ MODULE
 __banner_lint__DIR="$SHELLOPS_DIR/lib/lint/banners"
 __banner_lint__RUNTIME="$SHELLOPS_DIR/lib/lint/scan.awk"
 
-: <<'DOC'
+: <<'FUN'
 Prints every finding the divider and floating detectors report in <files...>,
 as "<file>:<lineno>: <why>". Each detector is its own awk program (awk rules
 cannot be namespaced), so the files are scanned once per detector, every
 file in one run.
-DOC
+FUN
 __banner_lint__scan_files() {
   awk \
     -f "$__banner_lint__RUNTIME" \
@@ -42,14 +42,14 @@ __banner_lint__scan_files() {
     "$@"
 }
 
-: <<'DOC'
+: <<'FUN'
   Runs both banner detectors over <files...>, printing every offender it
   finds rather than stopping at the first.
 
   Usage: __banner_lint__audit <files...>
 
   Returns 0 when every file is clean, 1 otherwise.
-DOC
+FUN
 __banner_lint__audit() {
   __banner_lint__audit__hits="$(lint_call_with_existing __banner_lint__scan_files "$@")"
   [ -n "$__banner_lint__audit__hits" ] || return 0
@@ -58,7 +58,7 @@ __banner_lint__audit() {
   return 1
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
   Rejects banner comments of either kind. A divider banner is a run of five
   or more identical divider characters after the character that opens the
   comment. A floating banner is a run of whole-line comments followed by a
@@ -79,7 +79,7 @@ __banner_lint__audit() {
 
   Returns 0 if no file carries one, 1 otherwise (offenders printed to
   stderr).
-DOC
+PUB_FUN
 banner_lint_no_banner_comment() {
   shift
   __banner_lint__audit "$@"

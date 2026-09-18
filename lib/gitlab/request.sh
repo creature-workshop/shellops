@@ -14,15 +14,15 @@ __gitlab_api__validate_token() {
   echo "$__gitlab_api__validate_token__token"
 }
 
-:<<'DOC'
+:<<'FUN'
 GitLab accepts personal access tokens, deploy tokens, and OAuth tokens
 via the "Bearer" Authorization header. Project access tokens work too.
-DOC
+FUN
 __gitlab_api__http_opts() {
   @obj '.auth' "Bearer $1"
 }
 
-:<<'DOC'
+:<<'FUN'
 Wraps an MR/issue iid as an explicit JSON string for GraphQL variables.
 
 GitLab GraphQL declares iid as String!, but @set promotes numeric
@@ -31,16 +31,16 @@ strings to JSON numbers (via --argjson), which the server rejects with
 quoted JSON string forces @set to keep it a string.
 
 Usage: @set '{}' '.iid' "$(__gitlab_api__iid_var "$iid")"
-DOC
+FUN
 __gitlab_api__iid_var() {
   @encode_string "$1"
 }
 
-:<<'DOC'
+:<<'FUN'
 Read a sibling .graphql file. Mirrors graphql_load but resolves to the
 folder-style barrel layout (siblings of api.sh) instead of the central
 lib/graphql/<service>/ directory used by older clients.
-DOC
+FUN
 __gitlab_api__load_graphql() {
   __gitlab_api__load_graphql__filepath="$__gitlab_api__GRAPHQL_DIR/$1.graphql"
 
@@ -52,11 +52,11 @@ __gitlab_api__load_graphql() {
   cat "$__gitlab_api__load_graphql__filepath"
 }
 
-:<<'DOC'
+:<<'FUN'
 Runs a GraphQL operation against the GitLab endpoint with the given auth
 opts. Centralizes the request boilerplate shared by every gitlab_* GraphQL
 call so the call sites read as one line.
-DOC
+FUN
 __gitlab_api__graphql() {
   graphql_request \
     "$__gitlab_api__GRAPHQL_ENDPOINT" \
@@ -65,12 +65,12 @@ __gitlab_api__graphql() {
     "$2"
 }
 
-:<<'DOC'
+:<<'FUN'
 Fetches every page of a page/per_page REST endpoint and concatenates the
 records into a single JSON array, stopping once a page returns fewer than
 $limit. The endpoint must not already carry a query string; $4 is any extra
 query the endpoint needs (e.g. "sort=asc"), spliced in beside the paging.
-DOC
+FUN
 __gitlab_api__rest_paginate() {
   __gitlab_api__rest_paginate__endpoint="$1"
   __gitlab_api__rest_paginate__http_opts="$2"
@@ -93,11 +93,11 @@ __gitlab_api__rest_paginate() {
   printf '%s\n' "$__gitlab_api__rest_paginate__all"
 }
 
-:<<'DOC'
+:<<'FUN'
 GitLab GraphQL returns user errors as a `.errors` array on the mutation
 payload (separate from the top-level GraphQL .errors that graphql_request
 already handles). Surface them with the operation name for debugging.
-DOC
+FUN
 __gitlab_api__check_mutation_errors() {
   __gitlab_api__check_mutation_errors__errors="$(@get "$1" ".${2}.errors" "$(@arr)")"
   __gitlab_api__check_mutation_errors__count="$(@len "$__gitlab_api__check_mutation_errors__errors")"

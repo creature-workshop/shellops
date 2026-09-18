@@ -57,11 +57,11 @@ main() {
   echo "$__main__files" | xargs shellcheck "$@"
 }
 
-: <<'DOC'
+: <<'FUN'
 Collects file arguments into INPUT_FILES and everything after -- into
 SC_ARGS (both newline-separated globals; POSIX sh functions cannot write
 the caller's argv).
-DOC
+FUN
 parse_args() {
   INPUT_FILES=""
   SC_ARGS=""
@@ -109,11 +109,11 @@ validate_config() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Tracked project bash sources: bash-shebang files, *.bats, and the
 shellcheck.json include list, minus its exclude prefixes. Ignored and
 untracked paths are not in the git index, so they are not discovered.
-DOC
+FUN
 discover_files() {
   __discover_files__excludes="$(read_config_array '.exclude')"
 
@@ -137,11 +137,11 @@ discover_files() {
   } | sort -u
 }
 
-: <<'DOC'
+: <<'FUN'
 Narrows a newline-separated file list to the shell files this check applies
 to, using the same include/exclude and shell-detection rules as a full scan.
 A named path is checked whether or not it is tracked.
-DOC
+FUN
 select_named() {
   __select_named__excludes="$(read_config_array '.exclude')"
   __select_named__includes="$(read_config_array '.include')"
@@ -167,10 +167,10 @@ select_named() {
   done
 }
 
-: <<'DOC'
+: <<'FUN'
 Succeeds when <rel> is <prefixes> or a path under one of them. <prefixes>
 is a newline-separated list.
-DOC
+FUN
 rel_is_excluded() {
   __rel_is_excluded__rel="$1"
   printf '%s\n' "$2" | {
@@ -186,9 +186,9 @@ rel_is_excluded() {
   }
 }
 
-: <<'DOC'
+: <<'FUN'
 Succeeds when <rel> is listed in the newline-separated include list.
-DOC
+FUN
 discover_is_included() {
   __discover_is_included__rel="$1"
   printf '%s\n' "$2" | {
@@ -202,9 +202,9 @@ discover_is_included() {
   }
 }
 
-: <<'DOC'
+: <<'FUN'
 Succeeds when <abs> is a *.bats path or a bash-shebang file.
-DOC
+FUN
 discover_is_shell() {
   case "$2" in
     *.bats)

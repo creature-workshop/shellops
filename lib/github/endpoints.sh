@@ -41,10 +41,10 @@ __github_api__PAGE_LIMIT=100
 __github_api__NL="
 "
 
-:<<'DOC'
+:<<'FUN'
 Substitutes one :marker: in an endpoint template with the value read from
 the options object at the same key.
-DOC
+FUN
 __github_api__fill() {
   string_replace "$1" ":$2:" "$(@get "$3" ".$2")"
 }
@@ -88,7 +88,7 @@ __github_api__release_by_tag_endpoint() {
   __github_api__render_endpoint "$__github_api__RELEASE_BY_TAG_ENDPOINT" "$1"
 }
 
-:<<'DOC'
+:<<'FUN'
 Renders an endpoint template against an options struct: every :marker: in the
 template is filled from the same-named options key, owner and repo falling back
 to the manifest identity. A marker whose value carries a slash, a label name
@@ -96,7 +96,7 @@ such as role/platform, is percent-encoded so it stays one path segment.
 
   __github_api__render_endpoint "/repos/:owner:/:repo:/pulls/:review_number:" '{"owner":"a","repo":"b","review_number":"7"}'
     ->  https://api.github.com/repos/a/b/pulls/7
-DOC
+FUN
 __github_api__render_endpoint() {
   __github_api__render_endpoint__url="${__github_api__BASE}${1}"
   __github_api__render_endpoint__rest="$1"
@@ -125,12 +125,12 @@ __github_api__render_endpoint() {
   done
 }
 
-:<<'DOC'
+:<<'FUN'
 Renders template $2 against options $1 after checking that every key named in
 $3 (space-separated) is set on them, failing with the options otherwise.
 
 Usage: __github_api__endpoint "$options" "$__github_api__PULL_ENDPOINT" "review_number"
-DOC
+FUN
 __github_api__endpoint() {
   for __github_api__endpoint__key in $3; do
     if ! @defined "$(@get "$1" ".$__github_api__endpoint__key" '')"; then

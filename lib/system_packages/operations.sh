@@ -58,7 +58,7 @@ __system_packages__package_exists() {
   return 1
 }
 
-: <<'DOC'
+: <<'FUN'
 Succeeds when the status is the one this manager exits with to say it carries
 no such package, printing nothing either way.
 
@@ -67,7 +67,7 @@ from a failure, so every non-zero status reads as "no such package" -- the
 behaviour every manager had before apt declared one.
 
   __system_packages__says_missing apt 100  ->  succeeds
-DOC
+FUN
 __system_packages__says_missing() {
   __system_packages__says_missing__declared=$(__system_packages__cfg "$1" "missing_status")
 
@@ -114,7 +114,7 @@ __system_packages__run_install() {
   $__system_packages__run_install__install_cmd "$__system_packages__run_install__spec"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints true when the manager offers the given version of the package, false
 when it does not, and fails when the manager could not answer -- surfacing the
 manager's own stderr, so the caller stops rather than reading a fault as a
@@ -131,7 +131,7 @@ args:
   $3  The version to look for
 
   __system_packages__version_available apt jq 1.7.1  ->  true
-DOC
+FUN
 __system_packages__version_available() {
   __system_packages__version_available__check_cmd=$(__system_packages__cfg "$1" "version_check")
 
@@ -163,7 +163,7 @@ __system_packages__version_available() {
   return 1
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints true when a manager's version listing carries the version, false when it
 does not. The version is matched as literal text, so a version whose punctuation
 would otherwise read as a regular expression still matches only itself.
@@ -173,7 +173,7 @@ args:
   $2  The version to look for
 
   __system_packages__listing_offers "jq | 1.7.1-3 | jammy" 1.7.1  ->  true
-DOC
+FUN
 __system_packages__listing_offers() {
   printf '%s\n' "$1" | @succeeds grep -qF -- "$2"
 }

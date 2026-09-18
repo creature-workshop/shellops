@@ -15,36 +15,36 @@ written under. See lib/testing/imports/registry.sh for what the roles mean.
 read can name, so those loads stay invisible here.
 DOC
 @imports.shellops() {
-  :<<'DOC'
+  :<<'FUN'
 Every shell file is read as shellops: the dialect's words are a superset of
 plain shell's, so a plain script reads the same either way.
-DOC
+FUN
   @language() {
     printf 'shell\n'
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Plain shell's loading words, and `import`.
-DOC
+FUN
   @loaders() {
     @push "$(shell_loaders)" import
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The one variable an import path is written under, bound to the directory it
 stands for in this process, so "$SHELLOPS_DIR/lib/git/api.sh" in a source
 file resolves to that file: the repo root when the project is shellops
 itself, shell/.ops when it is a consumer. A consumer's edges into shell/.ops
 then name files no area covers, and the scorecard drops them.
-DOC
+FUN
   @roots() {
     @obj '.SHELLOPS_DIR' "$SHELLOPS_DIR"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The loads among the given shell files, read by the shell scanner with the
 dialect's words and root.
-DOC
+FUN
   @edges() {
     imports_shell_edges "$(shellops_loaders)" "$(shellops_roots)" "$1"
   }

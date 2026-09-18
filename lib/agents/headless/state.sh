@@ -8,7 +8,7 @@ the adaptor's own block of the options, the directory tree
 <state>/<agent>/<run>/ underneath, and the ids naming each level of it.
 FRAGMENT
 
-:<<'DOC'
+:<<'PUB_FUN'
 Checks the adaptor's block of the run options $2 against the adaptor's
 options schema, failing on a key the adaptor does not understand rather than
 dropping it.
@@ -16,7 +16,7 @@ dropping it.
 args:
   $1  The adaptor's context
   $2  The run options
-DOC
+PUB_FUN
 headless__check_options() {
   __headless__check_options__id="$(@get "$1" '.id')"
   __headless__check_options__schema="$(@get "$1" '.schema')"
@@ -27,7 +27,7 @@ headless__check_options() {
   fi
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the option $3 of the adaptor's own block of the run options $2, or
 the default $4 when the block leaves it out.
 
@@ -36,25 +36,25 @@ args:
   $2  The run options
   $3  The option's key
   $4  The default
-DOC
+PUB_FUN
 headless__option() {
   __headless__option__id="$(@get "$1" '.id')"
   @get "$2" ".\"$__headless__option__id\".$3" "$4"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the directory runs keep their state under for the run options $2: the
 block's state_dir, else .ops/cache/agents/<id> under the project.
 
 args:
   $1  The adaptor's context
   $2  The run options
-DOC
+PUB_FUN
 headless__state_dir() {
   headless__option "$1" "$2" state_dir "${PROJ:-$PWD}/.ops/cache/agents/$(@get "$1" '.id')"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the directory the CLI works in for the run options $2: the block's
 workspace, else the options' repo when it is a directory on this machine,
 else the working directory. A repository URL means nothing to a process that
@@ -63,7 +63,7 @@ runs where the checkout already is.
 args:
   $1  The adaptor's context
   $2  The run options
-DOC
+PUB_FUN
 headless__workspace() {
   __headless__workspace__dir="$(headless__option "$1" "$2" workspace '')"
   if @defined "$__headless__workspace__dir"; then
@@ -78,7 +78,7 @@ headless__workspace() {
   fi
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the key the run options $2 carry. Fails, naming the adaptor's
 variable, when they carry none: the CLI would stop to ask for a login that
 nobody is there to give.
@@ -86,7 +86,7 @@ nobody is there to give.
 args:
   $1  The adaptor's context
   $2  The run options
-DOC
+PUB_FUN
 headless__require_key() {
   __headless__require_key__key="$(@get "$2" '.api_key' '')"
   if ! @defined "$__headless__require_key__key"; then
@@ -96,19 +96,19 @@ headless__require_key() {
   printf '%s\n' "$__headless__require_key__key"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the directory of the agent $3 under the run options $2's state.
 
 args:
   $1  The adaptor's context
   $2  The run options
   $3  The agent id
-DOC
+PUB_FUN
 headless__agent_dir() {
   printf '%s/%s\n' "$(headless__state_dir "$1" "$2")" "$3"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the directory of the run $4 on the agent $3 under the run options
 $2's state.
 
@@ -117,12 +117,12 @@ args:
   $2  The run options
   $3  The agent id
   $4  The run id
-DOC
+PUB_FUN
 headless__run_dir() {
   printf '%s/%s/%s\n' "$(headless__state_dir "$1" "$2")" "$3" "$4"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the id the next run on the agent $3 takes under the run options $2's
 state: run-<n>, one past the runs already there.
 
@@ -130,12 +130,12 @@ args:
   $1  The adaptor's context
   $2  The run options
   $3  The agent id
-DOC
+PUB_FUN
 headless__next_run() {
   headless__next_run_id "$(headless__agent_dir "$1" "$2" "$3")"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the directory of the run $4 on the agent $3, failing when no such run
 was started.
 
@@ -144,7 +144,7 @@ args:
   $2  The run options
   $3  The agent id
   $4  The run id
-DOC
+FUN
 __headless__require_run_dir() {
   __headless__require_run_dir__dir="$(headless__run_dir "$1" "$2" "$3" "$4")"
   if [ ! -d "$__headless__require_run_dir__dir" ]; then
@@ -154,7 +154,7 @@ __headless__require_run_dir() {
   printf '%s\n' "$__headless__require_run_dir__dir"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Makes the state for the agent $3, records the display name $4 in it, and
 prints the agent's id, so a listing can name it later.
 
@@ -163,7 +163,7 @@ args:
   $2  The run options
   $3  The agent id
   $4  The agent's display name
-DOC
+PUB_FUN
 headless__new_agent() {
   __headless__new_agent__dir="$(headless__agent_dir "$1" "$2" "$3")"
   mkdir -p "$__headless__new_agent__dir"
@@ -171,31 +171,31 @@ headless__new_agent() {
   printf '%s\n' "$3"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the display name recorded for the agent directory $1, nothing when
 none was.
-DOC
+FUN
 __headless__agent_name() {
   if [ -f "$1/name" ]; then
     cat "$1/name"
   fi
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the id the next run on the agent directory $1 takes: run-<n>, one
 past the runs already there.
 
   headless__next_run_id /state/chat-1  ->  run-3
-DOC
+PUB_FUN
 headless__next_run_id() {
   __headless__next_run_id__count="$(__headless__run_ids "$1" | wc -l | tr -d ' ')"
   printf 'run-%s\n' "$(( __headless__next_run_id__count + 1 ))"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the run ids under the agent directory $1, one per line, newest
 first; nothing when it holds none or does not exist.
-DOC
+FUN
 __headless__run_ids() {
   if [ ! -d "$1" ]; then
     return 0
@@ -205,14 +205,14 @@ __headless__run_ids() {
     | sort -t - -k 2,2nr
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the agent ids under the run options $2's state, one per line, newest
 first; nothing when there are none.
 
 args:
   $1  The adaptor's context
   $2  The run options
-DOC
+FUN
 __headless__agent_ids() {
   __headless__agent_ids__dir="$(headless__state_dir "$1" "$2")"
   if [ ! -d "$__headless__agent_ids__dir" ]; then

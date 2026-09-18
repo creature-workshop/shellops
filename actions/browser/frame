@@ -79,10 +79,10 @@ main() {
   chromedriver_frame "$(resolve_scripts "$__frame__OPTIONS")"
 }
 
-: <<'DOC'
+: <<'FUN'
 The options every run starts from, before the flags amend them. Numbers are
 the driver's units: pixels for the viewport, seconds for every wait.
-DOC
+FUN
 default_options() {
   @obj \
     '.url' '' \
@@ -106,11 +106,11 @@ default_options() {
     '.allow_software' "$(@false)"
 }
 
-: <<'DOC'
+: <<'FUN'
 Reads the flags into __frame__OPTIONS. Every flag but --allow-software and
 --help takes a value, and a flag standing last is refused rather than read
 as empty.
-DOC
+FUN
 parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -134,22 +134,22 @@ parse_args() {
   done
 }
 
-: <<'DOC'
+: <<'FUN'
 Exits 1 with the usage, once the caller has named what was wrong.
-DOC
+FUN
 refuse_usage() {
   log "$USAGE"
   exit 1
 }
 
-: <<'DOC'
+: <<'FUN'
 Records one valued flag on the options: the field is the flag's name with
 its dashes turned to underscores, and --at is split on commas into the list
 of states.
 
   set_flag --ready-in pre    # .ready_in = "pre"
   set_flag --at 0.5,0.9      # .at = ["0.5", "0.9"]
-DOC
+FUN
 set_flag() {
   case "$1" in
     --at) __frame__OPTIONS="$(@set "$__frame__OPTIONS" '.at' "$(@split "$2" ",")")" ;;
@@ -157,13 +157,13 @@ set_flag() {
   esac
 }
 
-: <<'DOC'
+: <<'FUN'
 The problems with an options struct, as a struct array of messages: a URL
 that is not http(s), a state without values or values without a state, a
 viewport that is not whole pixels, and a wait that is not a number of seconds.
 
   option_problems "$(default_options)"  ->  ["--url is required, ..."]
-DOC
+FUN
 option_problems() {
   __option_problems__found="$(@arr)"
   __option_problems__found="$(args_problem_unless "$__option_problems__found" "$(has_url "$1")" \
@@ -181,13 +181,13 @@ has_url() {
   is_url "$(@get "$1" '.url' '')"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints true when the value is an http or https URL with something after the
 scheme.
 
   is_url http://localhost:3000  ->  true
   is_url localhost:3000         ->  false
-DOC
+FUN
 is_url() {
   case "$1" in
     http://?*|https://?*) @true ;;
@@ -195,9 +195,9 @@ is_url() {
   esac
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints true when --state and --at were given together or not at all.
-DOC
+FUN
 states_paired() {
   @let "$1" __states_paired__ at state
   __states_paired__count="$(@len "$__states_paired__at")"
@@ -210,23 +210,23 @@ states_paired() {
   @unlet __states_paired__ at state
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints true when the viewport's width and height are both whole pixel counts
 above zero.
-DOC
+FUN
 sizes_whole() {
   fields_pass "$1" is_positive_integer .width .height
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints true when every wait -- settle, rate, ready-seconds, frame-seconds --
 is a number of seconds.
-DOC
+FUN
 waits_numeric() {
   fields_pass "$1" is_seconds .settle .rate .ready_seconds .frame_seconds
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints true when the predicate answers true for every named field of the
 options, false at the first field it refuses.
 
@@ -236,7 +236,7 @@ args:
   $1  The options struct
   $2  A predicate that prints true or false for one value
   $@  The fields to read, from the third argument on
-DOC
+FUN
 fields_pass() {
   __fields_pass__options="$1"
   __fields_pass__predicate="$2"
@@ -252,13 +252,13 @@ fields_pass() {
   @true
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints true for a whole number above zero, written without a leading zero.
 
   is_positive_integer 2560  ->  true
   is_positive_integer 0     ->  false
   is_positive_integer 1.5   ->  false
-DOC
+FUN
 is_positive_integer() {
   case "$1" in
     ''|0*|*[!0-9]*) @false ;;
@@ -266,7 +266,7 @@ is_positive_integer() {
   esac
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints true for a number of seconds: digits with at most one decimal point
 between them, zero or more.
 
@@ -274,7 +274,7 @@ between them, zero or more.
   is_seconds 0    ->  true
   is_seconds -1   ->  false
   is_seconds .5   ->  false
-DOC
+FUN
 is_seconds() {
   case "$1" in
     ''|.*|*.|*.*.*|*[!0-9.]*) @false ;;
@@ -282,12 +282,12 @@ is_seconds() {
   esac
 }
 
-: <<'DOC'
+: <<'FUN'
 The options with --state and --count read through script_source, so a file
 named on the command line reaches the driver as the JavaScript it holds.
 
   resolve_scripts "$__frame__OPTIONS"
-DOC
+FUN
 resolve_scripts() {
   @let "$1" __resolve_scripts__ state count
   @set "$1" \
@@ -298,13 +298,13 @@ resolve_scripts() {
   return "$__resolve_scripts__status"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints a JavaScript option that may name a file: the file's contents when the
 value is a readable file, the value itself otherwise.
 
   script_source ./scroll.js   ->  at => window.scrollTo(0, at)
   script_source 'at => at'    ->  at => at
-DOC
+FUN
 script_source() {
   if [ -f "$1" ]; then
     cat "$1"

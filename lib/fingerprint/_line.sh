@@ -9,11 +9,11 @@ Composing one report line: the state half taken from the environment as it
 stands, and the fields joined into the line a report carries.
 FRAGMENT
 
-:<<'DOC'
+:<<'FUN'
 Prints the state half of a line for the <kind> input <name>, whose reader
 falls back to <default>: unset, empty, or set, taken from the environment as
 it stands now.
-DOC
+FUN
 __fingerprint__state() {
   if @is_false "$(fingerprint_var_is_set "$2")"; then
     __fingerprint__unset_state "$1" "$3"
@@ -29,23 +29,23 @@ __fingerprint__state() {
   __fingerprint__set_state "$1" "$__fingerprint__state__value"
 }
 
-:<<'DOC'
+:<<'FUN'
 The state of each name in <names> for a <kind> declaration whose reader falls
 back to <default>, as an object keyed by name. Taken now so a later bind of
 that default cannot rewrite the line.
-DOC
+FUN
 __fingerprint__snapshot() {
   @reduce __fingerprint__fold_snapshot "$2" "$(@obj)" "$1" "$3"
 }
 
-:<<'DOC'
+:<<'FUN'
 @reduce callback: adds the state of <name> to <seen>.
 
   $1 the states so far
   $2 the variable name (wrapped)
   $3 the kind its declaration gave it
   $4 the value its reader falls back to
-DOC
+FUN
 __fingerprint__fold_snapshot() {
   __fingerprint__fold_snapshot__name="$(@unwrap "$2")"
 
@@ -54,11 +54,11 @@ __fingerprint__fold_snapshot() {
     "$(__fingerprint__state "$3" "$__fingerprint__fold_snapshot__name" "$4")"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the "unset" half of a line for a <kind> input whose reader falls back to
 <default>. A default names the value the run went on to use, so an unset input
 holding one is answered rather than merely absent.
-DOC
+FUN
 __fingerprint__unset_state() {
   if [ "$1" != input ] || ! @defined "$2"; then
     printf 'unset'
@@ -68,13 +68,13 @@ __fingerprint__unset_state() {
   printf 'unset default=%s' "$(fingerprint_value_shown "$2")"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the "set" half of a line for the non-empty <value> of a <kind> input.
 
 Every kind carries the length, which is what says the shown value is only part
 of a longer one. A secret adds what can be compared without disclosing it; an
 input adds the value, there being nothing to protect.
-DOC
+FUN
 __fingerprint__set_state() {
   if [ "$1" = input ]; then
     printf 'set len=%s value=%s' "${#2}" "$(fingerprint_value_shown "$2")"
@@ -90,11 +90,11 @@ __fingerprint__set_state() {
     "$__fingerprint__set_state__scheme"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the line naming <name> in state <state>, suffixed with <marker> when one
 is given. A line is its fields joined by a space, and an absent marker is not a
 field.
-DOC
+FUN
 __fingerprint__compose() {
   __fingerprint__compose__line=""
   for __fingerprint__compose__field in "$1" "$2" "$3"; do

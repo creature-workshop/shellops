@@ -18,14 +18,14 @@ the rung points at. So the tag, and the branches that follow it, land
 wherever the rung reaches and nowhere else.
 MODULE
 
-: <<'DOC'
+: <<'PUB_FUN'
 Reaches every deployment site a tag at <version>'s rung points at, in the
 ladder's order. A refused site stops the ones after it. Non-zero when the
 ladder does not climb the rung, or a site is refused (release_reach says
 how).
 
 Usage: release_promote <version>
-DOC
+PUB_FUN
 release_promote() {
   __release_promote__ladder="$(manifest_get promotion)" || return 1
   __release_promote__rung="$(promotion_rung_of_version "$1")" || return 1
@@ -42,18 +42,18 @@ release_promote() {
   @is_false "$__release_promote__refused"
 }
 
-: <<'DOC'
+: <<'FUN'
 True when reaching the wrapped <site> for <version> was refused, false when
 it went through: release_reach the other way up, so a walk over the sites
 stops at the first refusal.
 
   $1 site   $2 version
-DOC
+FUN
 __releases_reach__site_refused() {
   ! release_reach "$(@unwrap "$1")" "$2"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Reaches the deployment site <site> for <version>. The tag that records the
 version names the rung, and the ladder says which targets that rung points
 to at the site. A site with a kind is reached the way that kind says, the
@@ -62,7 +62,7 @@ wrote them. Non-zero when no tag records the version, the ladder does not
 climb its rung, or the site or a target is refused.
 
 Usage: release_reach <site> <version>
-DOC
+PUB_FUN
 release_reach() {
   __release_reach__site="$1"
 

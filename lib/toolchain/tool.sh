@@ -30,18 +30,18 @@ MODULE
 __toolchain__tool__ROLES="summary install uninstall installed"
 __toolchain__tool__REQUIRED="install uninstall"
 
-: <<'DOC'
+: <<'PUB_FUN'
 Loads and registers the tool plugin <name>, whose file has been imported.
 See kinds_load.
-DOC
+PUB_FUN
 toolchain__tool__load() {
   kinds_load tool "$1" "$__toolchain__tool__ROLES" "$__toolchain__tool__REQUIRED"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Finds and loads every tool plugin under <root>; a root that is not a
 directory holds none. See kinds_scan.
-DOC
+PUB_FUN
 toolchain__tool__load_all() {
   if [ ! -d "$1" ]; then
     return 0
@@ -50,28 +50,28 @@ toolchain__tool__load_all() {
   kinds_scan tool "$1" "$__toolchain__tool__ROLES" "$__toolchain__tool__REQUIRED"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the names of every tool plugin, as a struct array, in load order.
-DOC
+PUB_FUN
 toolchain__tool__names() {
   kinds_names tool
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints true when a tool plugin is registered under <name>, false otherwise.
-DOC
+PUB_FUN
 toolchain__tool__registered() {
   kinds_registered tool "$1"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints true when a tool plugin is registered under <name> and answers
 <role>, false when none is or it leaves that role out.
 
     toolchain__tool__answers cursor-agent installed  ->  true
 
 Usage: toolchain__tool__answers <name> <role>
-DOC
+PUB_FUN
 toolchain__tool__answers() {
   if @is_true "$(kinds_registered tool "$1")"; then
     kinds_answers tool "$1" "$2"
@@ -80,40 +80,40 @@ toolchain__tool__answers() {
   fi
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the tool plugin <name>'s @summary, one line.
-DOC
+PUB_FUN
 toolchain__tool__summary() {
   kinds_call tool "$1" summary
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Runs the tool plugin <name>'s @install over <requirements>, returning what
 it returns.
 
 Usage: toolchain__tool__install <name> <requirements>
-DOC
+PUB_FUN
 toolchain__tool__install() {
   kinds_call tool "$1" install "$2"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Runs the tool plugin <name>'s @uninstall over <requirements>, returning
 what it returns.
 
 Usage: toolchain__tool__uninstall <name> <requirements>
-DOC
+PUB_FUN
 toolchain__tool__uninstall() {
   kinds_call tool "$1" uninstall "$2"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the tool plugin <name>'s @installed over <requirements>: true when
 the pinned version is installed, false otherwise. Fails when the plugin
 leaves the role out; ask toolchain__tool__answers first.
 
 Usage: toolchain__tool__installed <name> <requirements>
-DOC
+PUB_FUN
 toolchain__tool__installed() {
   kinds_call tool "$1" installed "$2"
 }

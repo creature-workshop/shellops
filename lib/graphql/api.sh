@@ -13,11 +13,11 @@ import "$SHELLOPS_DIR/lib/http/api.sh"
 __graphql_api__QUERIES_DIR="$SHELLOPS_DIR/lib/graphql"
 __graphql_api__EMPTY_VARS="$(@obj)"
 
-:<<'DOC'
+:<<'PUB_FUN'
 Reads a .graphql file from lib/graphql/<service>/<operation>.graphql.
 
 Usage: graphql_load "linear" "get-issue"
-DOC
+PUB_FUN
 graphql_load() {
   __graphql_load__filepath="$__graphql_api__QUERIES_DIR/$1/$2.graphql"
 
@@ -29,7 +29,7 @@ graphql_load() {
   cat "$__graphql_load__filepath"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Executes a GraphQL query and returns the .data portion of the response.
 
 Checks for .errors in the response body — GraphQL returns HTTP 200 even
@@ -38,7 +38,7 @@ on query failures, so http_request alone cannot detect them.
 Usage:
   graphql_request "$endpoint" "$http_opts" "$query"
   graphql_request "$endpoint" "$http_opts" "$query" "$variables_json"
-DOC
+PUB_FUN
 graphql_request() {
   __graphql_request__endpoint="$1"
   __graphql_request__http_opts="$2"
@@ -62,7 +62,7 @@ graphql_request() {
   @get "$__graphql_request__result" '.data'
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Executes a paginated GraphQL query and returns all nodes concatenated.
 
 The query MUST include a pageInfo { hasNextPage endCursor } selection and
@@ -71,7 +71,7 @@ paginated connection lives within .data (e.g. ".organization.repositories").
 
 Usage:
   graphql_paginate "$endpoint" "$http_opts" "$query" "$variables" "$data_path"
-DOC
+PUB_FUN
 graphql_paginate() {
   __graphql_paginate__endpoint="$1"
   __graphql_paginate__http_opts="$2"

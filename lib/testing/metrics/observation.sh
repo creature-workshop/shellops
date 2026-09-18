@@ -12,24 +12,24 @@ dispatched. The caller holds those values and hands them to
 testing_metrics_emit; nothing here is remembered between calls.
 FRAGMENT
 
-:<<'DOC'
+:<<'PUB_FUN'
 The run context a record is stamped with: when the run began, both as the epoch
 seconds durations are measured against and as the timestamp the record carries.
 
 Usage: run="$(testing_metrics_begin)"
-DOC
+PUB_FUN
 testing_metrics_begin() {
   @obj \
     '.started' "$(time_epoch_seconds)" \
     '.started_at' "$(time_utc_timestamp)"
 }
 
-:<<'DOC'
+:<<'FUN'
 Seconds elapsed since <epoch_start>, floored at 0 so a clock that stepped
 backwards yields a duration rather than a negative one.
 
   $1 epoch start
-DOC
+FUN
 __testing_metrics__elapsed() {
   __testing_metrics__elapsed__now="$(time_epoch_seconds)"
   __testing_metrics__elapsed__seconds=$((__testing_metrics__elapsed__now - $1))
@@ -39,7 +39,7 @@ __testing_metrics__elapsed() {
   printf '%s\n' "$__testing_metrics__elapsed__seconds"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 One suite's share of the run, as the row the record carries. Built once the
 suite has finished, so its duration and status are known.
 
@@ -52,7 +52,7 @@ suite has finished, so its duration and status are known.
   tests         the selected files (struct array), or "" for a full-suite run
 
 Usage: testing_metrics_suite_row unit bats 3 41 "$started" passed "$files"
-DOC
+PUB_FUN
 testing_metrics_suite_row() {
   @patch \
     "$(@obj \
@@ -66,16 +66,16 @@ testing_metrics_suite_row() {
     '.tests' "$7"
 }
 
-:<<'DOC'
+:<<'FUN'
 A count as a struct number, or null when the caller had nothing to count.
 
   $1 count or ""
-DOC
+FUN
 __testing_metrics__count() {
   printf '%s\n' "${1:-$(@null)}"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 The test files a suite runs in full, as a count -- the denominator the selected
 count is a fraction of. Empty for a suite with no root, whose runner counts
 something other than files.
@@ -83,7 +83,7 @@ something other than files.
   $1 suite config (effective)
 
 Usage: testing_metrics_suite_total "$suite_cfg"
-DOC
+PUB_FUN
 testing_metrics_suite_total() {
   __testing_metrics__suite_total__root="$(@get "$1" '.root')"
   if ! @defined "$__testing_metrics__suite_total__root"; then

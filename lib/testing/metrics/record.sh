@@ -11,7 +11,7 @@ An unwritable directory is logged and the run continues -- measuring a run must
 never be able to fail it.
 FRAGMENT
 
-:<<'DOC'
+:<<'PUB_FUN'
 Writes the run's record and echoes the file it wrote.
 
   $1 run context   $2 decision   $3 suite rows
@@ -20,7 +20,7 @@ Returns 0 even when the record could not be written: the run's own result is
 the only thing its exit status is allowed to mean.
 
 Usage: testing_metrics_emit "$run" "$decision" "$rows"
-DOC
+PUB_FUN
 testing_metrics_emit() {
   __testing_metrics__emit__run="$1"
   __testing_metrics__emit__decision="$2"
@@ -53,11 +53,11 @@ testing_metrics_emit() {
   printf '%s\n' "$__testing_metrics__emit__file"
 }
 
-:<<'DOC'
+:<<'FUN'
 The full record for the run.
 
   $1 run context   $2 decision   $3 suite rows
-DOC
+FUN
 __testing_metrics__record() {
   __testing_metrics__record__run="$(__testing_metrics__run_block "$1" "$2")"
   __testing_metrics__record__selection="$(__testing_metrics__selection_block "$2" "$3")"
@@ -68,12 +68,12 @@ __testing_metrics__record() {
     '.suites' "$3"
 }
 
-:<<'DOC'
+:<<'FUN'
 The run block: identity, timing, and the forge context that joins this record to
 the pipeline whose full-suite result an escape check reads.
 
   $1 run context   $2 decision
-DOC
+FUN
 __testing_metrics__run_block() {
   __testing_metrics__run_block__id="$(__testing_metrics__run_id)"
   __testing_metrics__run_block__review="${FORGE_REVIEW_IID:-${CI_MERGE_REQUEST_IID:-}}"
@@ -95,13 +95,13 @@ __testing_metrics__run_block() {
   return "$__testing_metrics__run_block__code"
 }
 
-:<<'DOC'
+:<<'FUN'
 A forge context value as a struct string, or null when the run is not in that
 context. Absent is recorded as null rather than "" so a reader cannot mistake
 "outside CI" for "an empty pipeline id".
 
   $1 value or ""
-DOC
+FUN
 __testing_metrics__context_value() {
   if ! @defined "$1"; then
     @null
@@ -110,14 +110,14 @@ __testing_metrics__context_value() {
   @wrap "$1"
 }
 
-:<<'DOC'
+:<<'FUN'
 The selection block: the decision, the run's totals summed from its suites,
 and, when the decision names them, the full_suite areas that widened the run
 with the files that reached each, the config edit the run classified, and
 what each selector claimed and contributed.
 
   $1 decision   $2 suite rows
-DOC
+FUN
 __testing_metrics__selection_block() {
   @let "$1" __testing_metrics__selection_block__ mode reason areas widened_by config_edit selectors
 
@@ -158,13 +158,13 @@ __testing_metrics__selection_block() {
   return "$__testing_metrics__selection_block__status"
 }
 
-:<<'DOC'
+:<<'FUN'
 The sum of one count field across the suite rows, or null when no row counted
 it -- a run made entirely of runners without file-level layouts has no file
 count, and reporting 0 would read as "ran nothing".
 
   $1 suite rows   $2 field path
-DOC
+FUN
 __testing_metrics__sum_counts() {
   __testing_metrics__sum_counts__counted="$(@filter "$(@pluck "$1" "$2")" '. != null')"
   if [ "$(@len "$__testing_metrics__sum_counts__counted")" -eq 0 ]; then

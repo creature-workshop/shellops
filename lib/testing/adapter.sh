@@ -87,14 +87,14 @@ __testing_adapter__SUITES_SCHEMA="$SHELLOPS_DIR/lib/testing/suites_schema.jq"
 # Registry of adapter ids as a struct string array.
 __testing_adapter__REGISTRY="${__testing_adapter__REGISTRY:-$(@arr)}"
 
-:<<'DOC'
+:<<'PUB_FUN'
 Registers an adapter by id after validating that it satisfies the contract.
 
 Fails loudly (returns 1) when any contract function is missing, naming every
 absent function so the gap is obvious at load time.
 
 Usage: testing_register_adapter "<id>"
-DOC
+PUB_FUN
 testing_register_adapter() {
   __testing_register_adapter__missing="$(__testing_adapter__missing_contract "$1")"
   if [ -n "$__testing_register_adapter__missing" ]; then
@@ -105,7 +105,7 @@ testing_register_adapter() {
   __testing_adapter__REGISTRY="$(@push "$__testing_adapter__REGISTRY" "$(@wrap "$1")")"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Loads and registers the runner <id>, whose @runner.<id> plugin file has been
 imported: the interpreter desugars its inner roles into the flat <id>_<role>
 functions, and the contract check registers it. Does nothing when the runner
@@ -113,7 +113,7 @@ is already registered, so loading a runner twice is harmless. Fails, saying
 what is wrong, when the plugin is missing a required role.
 
 Usage: testing_load_runner <id>
-DOC
+PUB_FUN
 testing_load_runner() {
   if @is_true "$(testing_adapter_registered "$1")"; then
     return 0
@@ -128,25 +128,25 @@ testing_load_runner() {
   testing_register_adapter "$1"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the struct boolean for whether an adapter is registered under <id>.
 
 Usage: if @is_true "$(testing_adapter_registered "<id>")"; then ... fi
-DOC
+PUB_FUN
 testing_adapter_registered() {
   @succeeds @defined "$(@find __testing_adapter__id_eq "$__testing_adapter__REGISTRY" "$1")"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Returns the registered adapter ids as a sorted struct array ("[]" when none).
 
 Usage: testing_adapter_ids
-DOC
+PUB_FUN
 testing_adapter_ids() {
   @unique "$__testing_adapter__REGISTRY"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Runs an adapter under the per-process memory cap (lib/process/memory_cap.sh),
 forwarding the suite config to its run role. With no files, invokes
 <id>_run_all "$suite_cfg"; with files, invokes <id>_run_selected "$suite_cfg"
@@ -155,7 +155,7 @@ forwarding the suite config to its run role. With no files, invokes
 Usage:
   testing_run "<id>" "<suite_cfg>"
   testing_run "<id>" "<suite_cfg>" file...
-DOC
+PUB_FUN
 testing_run() {
   __testing_run__id="$1"
   __testing_run__config="$2"
@@ -173,14 +173,14 @@ testing_run() {
   fi
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints a runner's coverage report for the suite's last run, normalized to the
 shape lib/coverage/api.sh gates on, by invoking its optional coverage_summary
 role. Fails (returns 1) when the id is not registered or the runner measures no
 coverage.
 
 Usage: testing_coverage_summary "<id>" "<suite_cfg>"
-DOC
+PUB_FUN
 testing_coverage_summary() {
   if @is_false "$(testing_adapter_registered "$1")"; then
     error "testing_coverage_summary: no adapter registered for '$1'"
@@ -194,24 +194,24 @@ testing_coverage_summary() {
   "${1}_coverage_summary" "$2"
 }
 
-:<<'DOC'
+:<<'FUN'
 Echoes the comma-separated contract functions <id> fails to define (empty when
 the adapter is complete).
 
   $1 id
-DOC
+FUN
 __testing_adapter__missing_contract() {
   __testing_adapter__missing_contract__fns="$(@map \
     __testing_adapter__missing_fn "$__testing_adapter__CONTRACT" "$1")"
   @join "$(@filter "$__testing_adapter__missing_contract__fns" '. != ""')" ", "
 }
 
-:<<'DOC'
+:<<'FUN'
 Maps one contract suffix to the function name "<id>_<suffix>" when that function
 is undefined, or to "" when it is defined.
 
   $1 suffix (wrapped)   $2 id
-DOC
+FUN
 __testing_adapter__missing_fn() {
   __testing_adapter__missing_fn__fn="${2}_$(@unwrap "$1")"
   if command -v "$__testing_adapter__missing_fn__fn" >/dev/null 2>&1; then
@@ -221,23 +221,23 @@ __testing_adapter__missing_fn() {
   fi
 }
 
-:<<'DOC'
+:<<'FUN'
 @find predicate: true when a registry element equals the target id.
 
   $1 element (wrapped)   $2 target id
-DOC
+FUN
 __testing_adapter__id_eq() {
   [ "$(@unwrap "$1")" = "$2" ]
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints a runner's default suite config -- the effective resolver layout it runs
 with when a manifest sets no overrides. Falls back to "{}" for an unknown runner
 (or one that predates the contract), so dispatch can overlay manifest overrides
 uniformly and let the later registration check report a genuinely missing runner.
 
 Usage: testing_suite_defaults "<runner>"
-DOC
+PUB_FUN
 testing_suite_defaults() {
   if command -v "${1}_suite_defaults" >/dev/null 2>&1; then
     "${1}_suite_defaults"
@@ -246,7 +246,7 @@ testing_suite_defaults() {
   fi
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 The discovery strategies a runner opts into, beyond the universal "default":
 the common strategies it supports ("sibling"/"filename" implemented by the
 resolver, "embedded"/"native" implemented by the runner) plus any of its
@@ -254,7 +254,7 @@ own. A runner declares them via the optional <id>_strategies
 contract function; a runner that defines none yields [].
 
 Usage: testing_runner_strategies "<runner>"
-DOC
+PUB_FUN
 testing_runner_strategies() {
   if command -v "${1}_strategies" >/dev/null 2>&1; then
     "${1}_strategies"
@@ -263,13 +263,13 @@ testing_runner_strategies() {
   fi
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 How the escape join reads a JUnit classname a suite's run wrote, by its
 runner's optional <id>_escape_key role, which reads the suite config for a
 runner whose key depends on it: "file-path" when the runner defines none.
 
 Usage: testing_runner_escape_key "<runner>" "<suite_cfg>"
-DOC
+PUB_FUN
 testing_runner_escape_key() {
   if command -v "${1}_escape_key" >/dev/null 2>&1; then
     "${1}_escape_key" "$2"
@@ -278,13 +278,13 @@ testing_runner_escape_key() {
   fi
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 The packages a runner narrows a run to for the given test files, by its
 optional <id>_selected_packages role: [] when the runner defines none, since a
 runner without the role selects by file and has no packages to record.
 
 Usage: testing_runner_selected_packages "<runner>" "<suite_cfg>" file...
-DOC
+PUB_FUN
 testing_runner_selected_packages() {
   __testing_runner_selected_packages__runner="$1"
   shift
@@ -295,20 +295,20 @@ testing_runner_selected_packages() {
   fi
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 The absolute path of the JUnit report a run of the suite leaves behind, by its
 runner's optional <id>_junit_path role: nothing when the runner defines none,
 or when its role says the suite's run writes no report.
 
 Usage: testing_runner_junit_path "<runner>" "<suite_cfg>"
-DOC
+PUB_FUN
 testing_runner_junit_path() {
   if command -v "${1}_junit_path" >/dev/null 2>&1; then
     "${1}_junit_path" "$2"
   fi
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Composes the registered runners' suite-config fragments into ONE discriminated-
 union JSON Schema document for the manifest's `testing.suites` entries.
 
@@ -321,21 +321,21 @@ inlined into the oneOf (not $ref'd out) so the in-repo validator -- which
 resolves only same-document refs -- enforces them wherever the block is embedded.
 
 Usage: testing_suites_schema
-DOC
+PUB_FUN
 testing_suites_schema() {
   __testing_suites_schema__fragments="$(@reduce \
     __testing_adapter__collect_fragment "$(testing_adapter_ids)" "$(@obj)")"
   @jq "$__testing_adapter__SUITES_SCHEMA" "$__testing_suites_schema__fragments"
 }
 
-:<<'DOC'
+:<<'FUN'
 @reduce callback: sets acc.<id> to {schema, discovery} for runner <id> -- its
 suite-config fragment plus the full ordered discovery enum ("default" followed
 by the runner's opted-in strategies). The schema composer generates the
 fragment's `discovery` property from this enum.
 
   $1 acc (object)   $2 id (wrapped)
-DOC
+FUN
 __testing_adapter__collect_fragment() {
   __testing_adapter__collect_fragment__id="$(@unwrap "$2")"
 
@@ -353,13 +353,13 @@ __testing_adapter__collect_fragment() {
     "$__testing_adapter__collect_fragment__entry"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Validates a manifest `testing.suites` object against the composed schema (the
 registered-runner universe is the source of truth). Returns 0 when valid, 1 with
 a diagnostic on stderr otherwise.
 
 Usage: testing_validate_suites "$suites"
-DOC
+PUB_FUN
 testing_validate_suites() {
   __testing_validate_suites__file="$(mktemp)"
   testing_suites_schema > "$__testing_validate_suites__file"
@@ -369,7 +369,7 @@ testing_validate_suites() {
   return "$__testing_validate_suites__rc"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Expands a manifest `suites` object into effective suite configs: each suite is
 its runner's defaults (testing_suite_defaults) overlaid with the manifest's
 overrides, the runner defaulting to the suite key.
@@ -381,19 +381,19 @@ lib/testing/dispatch.sh and lib/testing/resolver.sh here too).
   suites  {"<suite>": {"runner": <id>, <overrides>}, ...}
 
 Usage: testing_effective_suites "$suites"
-DOC
+PUB_FUN
 testing_effective_suites() {
   @reduce __testing_adapter__merge_effective "$(@entries "$1")" "$(@obj)"
 }
 
-:<<'DOC'
+:<<'FUN'
 @reduce callback: writes one suite's effective config (runner defaults overlaid
 with the manifest overrides) into the accumulating object.
 
 args:
   $1  The accumulator (effective-suites object)
   $2  The suite entry ({key, value})
-DOC
+FUN
 __testing_adapter__merge_effective() {
   @let "$2" __testing_adapter__merge_effective__ key value
   __testing_adapter__merge_effective__suite="$__testing_adapter__merge_effective__key"
@@ -414,7 +414,7 @@ __testing_adapter__merge_effective() {
     "$(@merge "$__testing_adapter__merge_effective__defaults" "$__testing_adapter__merge_effective__cfg")"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Normalizes a suite-config pattern field (glob/exclude) to a struct array: a
 string becomes a single-element array, an array passes through, anything absent
 becomes []. Pure jq, so a pattern whose text is itself valid JSON (e.g. "true")
@@ -425,12 +425,12 @@ args:
   $2  The field path (e.g. '.glob')
 
 Usage: testing_suite_patterns "$suite_def" '.glob'
-DOC
+PUB_FUN
 testing_suite_patterns() {
   @get "$1" "$2 | if type == \"array\" then . elif type == \"string\" then [.] else [] end" "$(@arr)"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Normalizes an area value's tests to a suite-keyed object: a missing or
 non-object value (e.g. the legacy "[]") becomes "{}".
 
@@ -438,7 +438,7 @@ args:
   $1  The area value
 
 Usage: testing_normalize_tests "$area_value"
-DOC
+PUB_FUN
 testing_normalize_tests() {
   __testing_normalize_tests__tests="$(@get "$1" '.tests' "$(@obj)")"
   if [ "$(@typeof "$__testing_normalize_tests__tests")" = "object" ]; then

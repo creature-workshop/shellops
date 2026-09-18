@@ -14,17 +14,17 @@ crate's manifest to the manifest of each crate it depends on. `mod` and
 lib/testing/imports/registry.sh for what the roles mean.
 DOC
 @imports.cargo() {
-  :<<'DOC'
+  :<<'FUN'
 Every Cargo.toml is a cargo file to the classifier.
-DOC
+FUN
   @language() {
     printf 'cargo\n'
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The dependencies declared among the given manifests, one edge per path
 dependency, resolved to the manifest it names.
-DOC
+FUN
   @edges() {
     imports_cargo_edges "$1"
   }

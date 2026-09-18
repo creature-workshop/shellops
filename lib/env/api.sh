@@ -10,12 +10,12 @@ Asserts required environment variables before a job spends any work,
 naming every missing one instead of failing on the first.
 MODULE
 
-: <<'DOC'
+: <<'PUB_FUN'
 Asserts that every named variable is set and non-empty, reporting each
 missing one before failing.
 
 usage: env_require VERCEL_TOKEN VERCEL_ORG_ID
-DOC
+PUB_FUN
 env_require() {
   __env_require__missing="$(
     @reduce __env__collect_missing \
@@ -31,14 +31,14 @@ env_require() {
   return 1
 }
 
-: <<'DOC'
+: <<'FUN'
 @reduce callback: appends the variable name to the accumulator when the
 environment leaves it unset or empty.
 
 args:
   $1  The accumulator (array of missing variable names)
   $2  The variable name (wrapped)
-DOC
+FUN
 __env__collect_missing() {
   __env__collect_missing__name="$(@unwrap "$2")"
 

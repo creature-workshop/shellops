@@ -61,7 +61,7 @@ function scan_line() {
   # a heredoc -- unless an allow marker covers it (within three lines above the
   # block start, or anywhere inside it).
   if (run_len >= 2 && is_func_def($0) && allow_at < run_start - 3 && in_scope(run_start)) {
-    note(run_start, "multi-line # doc-comment for a function; use a heredoc doc block (: <<'DOC' ... DOC)")
+    note(run_start, "multi-line # doc-comment for a function; use a heredoc doc block (: <<'PUB_FUN' ... PUB_FUN, or FUN)")
   }
 
   run_len = 0

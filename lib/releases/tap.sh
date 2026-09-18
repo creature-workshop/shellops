@@ -14,7 +14,7 @@ it passes. A repository whose ladder lists the tap needs none of this:
 release_reach puts the tag there through the same target.
 MODULE
 
-: <<'DOC'
+: <<'PUB_FUN'
 Default options for release_publish_tap.
 
   tag        the tag to publish
@@ -25,7 +25,7 @@ Default options for release_publish_tap.
   outdir     the directory the tarballs sit in
 
 Usage: release_tap_options
-DOC
+PUB_FUN
 release_tap_options() {
   @obj \
     '.tag'       "" \
@@ -36,14 +36,14 @@ release_tap_options() {
     '.outdir'    "./dist"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the options a tag pipeline gives release_publish_tap: the tag the
 manifest records, and the tarballs where the artifacts file $1 sits. The
 rest keeps its defaults for the caller to patch. Fails for a version no tag
 records.
 
 Usage: release_tap_pipeline_options ./dist/artifacts.json
-DOC
+PUB_FUN
 release_tap_pipeline_options() {
   __release_tap_pipeline_options__tag="$(release_recorded_tag)" || return 1
 
@@ -52,13 +52,13 @@ release_tap_pipeline_options() {
     '.outdir' "$(tarball_artifacts_dir "$1")"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Reaches the tap with the tag's commit when the tag is at or above the gate,
 or stable; below it, logs and does nothing. Fails when the tag or the tap is
 missing, or the target refuses the commit.
 
 Usage: release_publish_tap "$(release_tap_options)"
-DOC
+PUB_FUN
 release_publish_tap() {
   __release_publish_tap__tag="$(@get "$1" '.tag' '')"
   __release_publish_tap__gate="$(@get "$1" '.gate' 'rc')"
@@ -80,13 +80,13 @@ release_publish_tap() {
   targets_reach "$(__release_tap__target "$1")" "$__release_publish_tap__commit"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the homebrew-tap target the options $1 describe: the tap, plus the
 download base, artifact name and outdir where the caller set them.
 
   __release_tap__target '{"tap":"https://g/t.git","asset_url":"","artifact":"","outdir":"./dist"}'
     ->  {"kind":"homebrew-tap","tap":"https://g/t.git","outdir":"./dist"}
-DOC
+FUN
 __release_tap__target() {
   @let "$1" __release_tap__target__ tap asset_url artifact outdir
 

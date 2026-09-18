@@ -13,7 +13,7 @@ check puts it on afterwards, in place. A record without one has no verdict,
 and the rollup counts its run as neither clean nor an escape.
 FRAGMENT
 
-:<<'DOC'
+:<<'PUB_FUN'
 Puts <escapes> on the record at <file> as its verdict, and each selector's
 own escapes beside it when given, and writes the record back. A record that
 cannot be read, that the schema rejects with the verdict on it, or that
@@ -27,7 +27,7 @@ args:
   $1  The record file
   $2  The escapes (struct array of join keys), empty for a clean run
   $3  The escapes per selector ({<id>: [keys]}), optional
-DOC
+PUB_FUN
 testing_metrics_record_verdict() {
   __testing_metrics_record_verdict__record="$(__testing_metrics__read "$1")" || {
     warn "testing/metrics: cannot read $1; no verdict written."

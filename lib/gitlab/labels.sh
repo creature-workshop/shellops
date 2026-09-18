@@ -25,12 +25,12 @@ __gitlab_api__normalize_label_body() {
   @unlet __gitlab_api__normalize_label_body__ name color description
 }
 
-:<<'DOC'
+:<<'FUN'
 The body of a label change: add_labels and remove_labels as the comma-separated
 lists GitLab reads, each present only when it names something.
 
   __gitlab_api__label_change_body '["role/platform"]' '[]'  ->  {"add_labels":"role/platform"}
-DOC
+FUN
 __gitlab_api__label_change_body() {
   __gitlab_api__label_change_body__out="$(@obj)"
   __gitlab_api__label_change_body__add="$(@join "$1" ",")"

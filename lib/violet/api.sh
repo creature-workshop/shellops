@@ -8,12 +8,12 @@ to enforce code legibility thresholds on any repository. Installation is
 expected to be handled via ops.lock.
 MODULE
 
-: <<'DOC'
+: <<'PUB_FUN'
 Asserts that violet is available on PATH. Returns 1 with a hint pointing to
 the ops.lock entry needed to install it if it is missing.
 
   violet_assert_installed
-DOC
+PUB_FUN
 violet_assert_installed() {
   if command -v violet >/dev/null 2>&1; then
     return 0
@@ -30,14 +30,14 @@ violet_assert_installed() {
   return 1
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Runs violet on one or more paths and exits non-zero on violations.
 Errors with an ops.lock hint if violet is not installed.
 
   violet_lint .
   violet_lint src/ --quiet
   violet_lint . --config path/to/violet.yaml
-DOC
+PUB_FUN
 violet_lint() {
   __violet_lint__path="${1:-.}"
   if [ "$#" -gt 0 ]; then

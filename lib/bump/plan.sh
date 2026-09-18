@@ -57,13 +57,13 @@ use_project_manifest() {
   return 1
 }
 
-: <<'DOC'
+: <<'FUN'
 Takes a version struct and the default channel; echoes the struct after the
 flagless git-bump increment. A prerelease gravitates to dev: the next dev on
 the dev track, the first free dev from any other channel. A clean version
 opens the next patch on the channel, 1.0.0 -> 1.0.1-dev.1 on dev and 1.0.1
 on stable.
-DOC
+FUN
 __bump_api__plan_auto_bump() {
   __bump_api__plan_auto_bump__version="$1"
   __bump_api__plan_auto_bump__channel="$2"

@@ -98,13 +98,13 @@ main() {
   exit 0
 }
 
-: <<'DOC'
+: <<'FUN'
   --from-plan short-circuit. With --from-plan set, validates the supplied
   version against existing tags (the orphan-tag collision guard) and echoes it,
   then returns 1 so main exits without further inference. Returns 0 when
   --from-plan is absent, so main falls through to flag/auto inference.
   See USAGE for the flag itself.
-DOC
+FUN
 from_plan_bump() {
   [ -n "$FLAG_FROM_PLAN" ] || return 0
 
@@ -122,10 +122,10 @@ from_plan_bump() {
   return 1
 }
 
-: <<'DOC'
+: <<'FUN'
   Parses CLI flags.
   See USAGE for flag descriptions.
-DOC
+FUN
 parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -153,11 +153,11 @@ parse_args() {
 }
 
 
-: <<'DOC'
+: <<'FUN'
   Checks if the repository should actually skip this attempt to bump.
 
   Returns false if there is already a valid semver tag at HEAD, OR if any flags are passed into the script, implying user intent beyond typical CI/CD flows. Returns true otherwise.
-DOC
+FUN
 needs_version_bump() {
   # Always bump when specific flags are provided.
   if is_bumping_prerelease || is_bumping_release || @is_true "$FLAG_RELEASE"; then
@@ -180,10 +180,10 @@ prerelease_flags_valid() {
   at_most_one_set "$FLAG_DEV" "$FLAG_ALPHA" "$FLAG_BETA" "$FLAG_RC"
 }
 
-: <<'DOC'
+: <<'FUN'
   Prints the struct boolean for whether at most one of the given flags is set,
   which is how the validators spot two flags of one family given together.
-DOC
+FUN
 at_most_one_set() {
   __at_most_one_set__on="$(@filter "$(@arr "$@")" '. == true')"
   @succeeds [ "$(@len "$__at_most_one_set__on")" -le 1 ]
@@ -246,9 +246,9 @@ get_release_flag() {
   return 1
 }
 
-: <<'DOC'
+: <<'FUN'
 Executes the planned version bump, creating a new git tag.
-DOC
+FUN
 perform_bump() {
   __perform_bump__version="v$1"
   git tag -a "$__perform_bump__version" -m "$__perform_bump__version"

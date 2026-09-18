@@ -18,7 +18,7 @@ load_release_config() {
   fi
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Fetches code-review metadata from the forge for each commit that references
 a review number.
 
@@ -28,7 +28,7 @@ Usage: fetch_review_metadata "\$commits_json" "\$token"
   token: forge API token
 
   Returns a JSON array of {review_number, title, author, labels} objects.
-DOC
+PUB_FUN
 fetch_review_metadata() {
   __fetch_review_metadata__review_numbers="$(@pluck "$1" '.review_number')"
   __fetch_review_metadata__review_numbers="$(@filter "$__fetch_review_metadata__review_numbers" '. != null')"
@@ -63,7 +63,7 @@ fetch_review() {
   return "$__fetch_review__status"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Groups review entries by the priority-ordered groups defined in releases.json.
 
 Usage: group_prs "\$prs_json"
@@ -78,7 +78,7 @@ Usage: group_prs "\$prs_json"
       "Development": [],
       ...
     }
-DOC
+PUB_FUN
 group_prs() {
   __group_prs__config="$(load_release_config)"
   @let "$__group_prs__config" __group_prs__ groups skip default_group
@@ -146,7 +146,7 @@ __releases_api__has_matching_labels() {
   [ "$(@len "$(@intersect "$2" "$__releases_api__has_matching_labels__group_labels")")" -gt 0 ]
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Returns the PR's labels minus those used for grouping or skipping.
 These are displayed inline in the release note bullet point.
 
@@ -155,23 +155,23 @@ Usage: get_inline_labels "\$pr_labels" "\$matched_labels" "\$skip_labels"
   Given pr_labels=["breaking","godot","skip-changelog"],
         matched_labels=["breaking"], skip_labels=["skip-changelog"]
   Returns: ["godot"]
-DOC
+PUB_FUN
 get_inline_labels() {
   __get_inline_labels__exclude="$(@concat "$2" "$3")"
   @difference "$1" "$__get_inline_labels__exclude"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the struct boolean for whether a PR's labels <pr_labels> share an
 element with <skip_labels>.
 
 Usage: if @is_true "$(should_skip_pr "$pr_labels" "$skip_labels")"; then ... fi
-DOC
+PUB_FUN
 should_skip_pr() {
   @succeeds [ "$(@len "$(@intersect "$1" "$2")")" -gt 0 ]
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Builds a markdown document (JSON array of lines) from grouped review entries.
 
 Usage: build_release_doc "\$grouped_json" "\$date_string"
@@ -180,7 +180,7 @@ Usage: build_release_doc "\$grouped_json" "\$date_string"
   date_string: formatted release date
 
   Returns a JSON array suitable for markdown_render.
-DOC
+PUB_FUN
 build_release_doc() {
   __build_release_doc__grouped="$1"
   __build_release_doc__date_string="$2"

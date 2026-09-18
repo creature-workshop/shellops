@@ -11,21 +11,21 @@ v-prefixed, since a repository may carry either or be mid-move, and a repo with
 no tags at all answers every question with "free".
 FRAGMENT
 
-:<<'DOC'
+:<<'FUN'
 Prints the struct boolean for whether a tag records the version, bare or
 v-prefixed.
 
 Usage: if @is_true "$(__bump_api__tag_exists "1.2.3")"; then ... fi
-DOC
+FUN
 __bump_api__tag_exists() {
   git tag -l "$1" "v$1" | @succeeds grep -q .
 }
 
-: <<'DOC'
+: <<'FUN'
 Advances past any existing tags to find an available version slot.
 Handles orphaned tags that git describe can't see but git tag -l can.
 Respects the requested bump level when incrementing.
-DOC
+FUN
 __bump_api__ensure_tag_available() {
   __bump_api__ensure_tag_available__version="$1"
   __bump_api__ensure_tag_available__options="$2"
@@ -67,13 +67,13 @@ __bump_api__ensure_tag_available() {
   echo "$__bump_api__ensure_tag_available__version"
 }
 
-: <<'DOC'
+: <<'FUN'
 Finds the next available dev increment for a given target release by
 scanning existing git tags. Falls back to 1 when no git repo is
 available or no prior dev tags exist.
 
   __bump_api__next_dev_inc <major> <minor> <patch>
-DOC
+FUN
 __bump_api__next_dev_inc() {
   __bump_api__next_dev_inc__prefix="$1.$2.$3-dev."
 
@@ -86,10 +86,10 @@ __bump_api__next_dev_inc() {
   echo "$(( ${__bump_api__next_dev_inc__max:-0} + 1 ))"
 }
 
-: <<'DOC'
+: <<'FUN'
 Convenience wrapper: computes __bump_api__next_dev_inc for the major.minor.patch
 target carried by a version struct.
-DOC
+FUN
 __bump_api__next_dev_inc_for() {
   @let "$1" __bump_api__next_dev_inc_for__ major minor patch
   __bump_api__next_dev_inc "$__bump_api__next_dev_inc_for__major" "$__bump_api__next_dev_inc_for__minor" "$__bump_api__next_dev_inc_for__patch"

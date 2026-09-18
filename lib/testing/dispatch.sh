@@ -56,7 +56,7 @@ __testing_dispatch__FULL_SUITE_LABEL="testing/full-suite"
 # base and head as additive or remapping.
 __testing_dispatch__CONFIG_EDIT="$SHELLOPS_DIR/lib/testing/config_edit.jq"
 
-:<<'DOC'
+:<<'FUN'
 Logs the decision announcement and prints the plan the caller will execute.
 
 Naming the decision in one place is what lets the metrics record say *why* a run
@@ -66,54 +66,54 @@ in schema/testing-metrics.schema.json.
   $1 mode  $2 reason  $3 dispatch  $4 log line  $5 run
   $6 suites (optional)  $7 selected (optional)
   run is one of: none | all_frameworks | full_suites | selected
-DOC
+FUN
 __testing_dispatch__decide() {
   log "testing/dispatch: $4"
   @obj '.mode' "$1" '.reason' "$2" '.dispatch' "$3" '.run' "$5" \
     '.suites' "${6:-$(@obj)}" '.selected' "${7:-$(@obj)}"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Maps a list of code-review label names to the sorted, unique area names they
 encode: keeps only the area/* labels and strips the prefix.
 
   labels  [<label>, ...]  the review's full label set
 
 Usage: testing_areas_from_labels "$labels"
-DOC
+PUB_FUN
 testing_areas_from_labels() {
   @unique "$(@map __testing_dispatch__strip_area_prefix "$(@filter "$1" 'startswith("area/")')")"
 }
 
-:<<'DOC'
+:<<'FUN'
 @map callback: one area/* label (wrapped) to its bare area name.
 
   $1 label (wrapped)
-DOC
+FUN
 __testing_dispatch__strip_area_prefix() {
   __testing_dispatch__strip_area_prefix__label="$(@unwrap "$1")"
   printf '%s' "${__testing_dispatch__strip_area_prefix__label#area/}"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the struct boolean for whether a review's label set carries the
 testing/full-suite label.
 
   labels  [<label>, ...]  the review's full label set
 
 Usage: if @is_true "$(testing_labels_force_full "$labels")"; then ... fi
-DOC
+PUB_FUN
 testing_labels_force_full() {
   @succeeds [ "$(@len "$(@intersect "$1" "$(@arr "$__testing_dispatch__FULL_SUITE_LABEL")")")" -gt 0 ]
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the struct boolean for whether the full suite is forced for the run,
 bypassing selection: the caller passed options carrying force_full, or
 TESTING_FULL_SUITE is set in the environment.
 
   $1 options ({force_full}, optional)
-DOC
+FUN
 __testing_dispatch__full_suite_forced() {
   if @defined "${TESTING_FULL_SUITE:-}"; then
     @true
@@ -123,28 +123,28 @@ __testing_dispatch__full_suite_forced() {
   @succeeds @is_true "$(@get "${1:-$(@obj)}" '.force_full')"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the struct boolean for whether the run is to select the named areas'
 own tests alone: the caller passed options carrying own, as a site running an
 adaptor's floor does. A review never asks this; a change to a module runs
 what depends on it.
 
   $1 options ({own}, optional)
-DOC
+FUN
 __testing_dispatch__own_asked() {
   @succeeds @is_true "$(@get "${1:-$(@obj)}" '.own')"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the struct boolean for whether an area in a picked area map carries
 full_suite: true. Such an area is depended on more widely than its own paths,
 so a path-scoped selection would under-test it.
-DOC
+FUN
 __testing_dispatch__any_full_suite() {
   @succeeds [ "$(@len "$(@filter "$(@values "$1")" '.full_suite == true')")" -gt 0 ]
 }
 
-:<<'DOC'
+:<<'FUN'
 The log phrase for a run widened by full_suite areas: each area with the
 changed files that reached it, so the line says what would narrow the run.
 
@@ -152,17 +152,17 @@ changed files that reached it, so the line says what would narrow the run.
   -> area lib is tagged full_suite, reached through lib/log/api.sh
 
   $1 widened_by (struct array of {area, files})
-DOC
+FUN
 __testing_dispatch__widened_line() {
   @join "$(@map __testing_dispatch__widened_area "$1")" "; "
 }
 
-:<<'DOC'
+:<<'FUN'
 @map callback: one widened area as its phrase. An area no changed file
 reached was picked by its label alone, and the phrase says so.
 
   $1 {area, files}
-DOC
+FUN
 __testing_dispatch__widened_area() {
   @let "$1" __testing_dispatch__widened_area__ area files
   if @empty "$__testing_dispatch__widened_area__files"; then
@@ -174,23 +174,23 @@ __testing_dispatch__widened_area() {
   @wrap "$__testing_dispatch__widened_area__phrase"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the struct boolean for whether the review has mapping drift: an unmapped
 changed file git did not report as added -- an edit, removal, rename, or copy
 of code the config lost track of, whose dependents are unknown.
 
   $1 unmapped files (struct array)   $2 added files (struct array)
-DOC
+FUN
 __testing_dispatch__has_drift() {
   @succeeds [ "$(@len "$(@difference "$1" "$2")")" -gt 0 ]
 }
 
-:<<'DOC'
+:<<'FUN'
 True (0) when the review changes at least one file and every changed file is
 added; false for an empty review or one with any edit, removal, rename, or copy.
 
   $1 changed files (struct array)   $2 added files (struct array)
-DOC
+FUN
 __testing_dispatch__pure_net_new() {
   if [ "$1" = "$(@arr)" ]; then
     return 1
@@ -198,7 +198,7 @@ __testing_dispatch__pure_net_new() {
   [ "$(@difference "$1" "$2")" = "$(@arr)" ]
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 True when a set of changed paths includes the active testing-config file -- the
 file load_areas_config resolves the areas/suites from (areas_config_path: an
 inline manifest, a named testmap, or the sibling testmap.json). The caller then
@@ -210,7 +210,7 @@ the config file is untouched.
   changed_paths  [<file>, ...]
 
 Usage: testing_config_changed "$changed_paths"
-DOC
+PUB_FUN
 testing_config_changed() {
   __testing_dispatch__config_changed__path="$(areas_config_path)"
   [ -n "$__testing_dispatch__config_changed__path" ] || return 1
@@ -220,7 +220,7 @@ testing_config_changed() {
   [ "$(@len "$__testing_dispatch__config_changed__hits")" -gt 0 ]
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Classifies the edit a testing config took from one version to another:
 additive when it only adds areas, tests on an area, or suites; remapping when
 it changes what an existing area or suite selects (a source path, a full_suite
@@ -234,7 +234,7 @@ areas the edit added, and one line per remapping it found.
   head  The config after it
 
 Usage: testing_config_edit "$base_config" "$head_config"
-DOC
+PUB_FUN
 testing_config_edit() {
   __testing_dispatch__config_edit__base_areas="$(compute_areas "$1")" || return 1
   __testing_dispatch__config_edit__head_areas="$(compute_areas "$2")" || return 1
@@ -244,7 +244,7 @@ testing_config_edit() {
   )"
 }
 
-:<<'DOC'
+:<<'FUN'
 The config edit a review carries, for the plan to act on: untouched when the
 review leaves the config alone; the classified edit (testing_config_edit) when
 the caller supplied the config at the review's base in the options; remapping
@@ -252,7 +252,7 @@ when the config changed and no base is known, since an edit that cannot be
 compared cannot be trusted to have only added.
 
   $1 changed paths   $2 options ({base_config}, optional)   $3 the config at head
-DOC
+FUN
 __testing_dispatch__config_edit_for() {
   if ! testing_config_changed "$1"; then
     @obj '.kind' "$(@wrap untouched)" '.added_areas' "$(@arr)" '.remapped' "$(@arr)"
@@ -271,7 +271,7 @@ __testing_dispatch__config_edit_for() {
   testing_config_edit "$__testing_dispatch__config_edit_for__base" "$3"
 }
 
-:<<'DOC'
+:<<'FUN'
 The log phrase for a run widened by a remapping config edit: the config file
 and each remapping the classifier named, so the line says which edit widened
 the run.
@@ -280,12 +280,12 @@ the run.
   -> the testing config (testmap.json) remapped: area lib.alpha remapped; suite unit changed
 
   $1 remapped (struct array of phrases)
-DOC
+FUN
 __testing_dispatch__remapped_line() {
   printf '%s' "the testing config ($(areas_config_path)) remapped: $(@join "$1" "; ")"
 }
 
-:<<'DOC'
+:<<'FUN'
 The log phrase for a run whose config edit only added: the config file and the
 areas it added, or that it added none (new tests or suites alone).
 
@@ -293,7 +293,7 @@ areas it added, or that it added none (new tests or suites alone).
   -> the testing config (testmap.json) changed additively, adding area(s) lib.beta
 
   $1 added areas (struct array of names)
-DOC
+FUN
 __testing_dispatch__additive_line() {
   if @empty "$1"; then
     printf '%s' "the testing config ($(areas_config_path)) changed additively, adding no area"
@@ -302,7 +302,7 @@ __testing_dispatch__additive_line() {
   printf '%s' "the testing config ($(areas_config_path)) changed additively, adding area(s) $(@join "$1" ", ")"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Resolves the impacted tests for a set of areas and dispatches each suite to its
 runner. The overall exit code is non-zero if any suite failed.
 
@@ -329,7 +329,7 @@ Parameters:
                 (all optional)
 
 Usage: testing_run_impacted "$area_names" ["$changed_paths" ["$added_paths" ["$options"]]]
-DOC
+PUB_FUN
 testing_run_impacted() {
   __testing_dispatch__run_impacted__run="$(testing_metrics_begin)"
   __testing_dispatch__run_impacted__plan="$(testing_plan "$@")" || return $?
@@ -355,14 +355,14 @@ testing_run_impacted() {
   return "$__testing_dispatch__run_impacted__status"
 }
 
-:<<'DOC'
+:<<'FUN'
 Leaves the run's metrics record behind: the run context, the decision the plan
 reached for the areas asked about, whether the run passed, and its suite rows.
 Never affects the run's result -- emit swallows its own failures, and the
 record's path stays out of this function's output.
 
   $1 run context   $2 plan   $3 areas   $4 exit status   $5 suite rows
-DOC
+FUN
 __testing_dispatch__record_run() {
   testing_metrics_emit \
     "$1" \
@@ -371,14 +371,14 @@ __testing_dispatch__record_run() {
     > /dev/null
 }
 
-:<<'DOC'
+:<<'FUN'
 The decision testing_metrics_emit records: the plan's mode, reason, and
 dispatch flag, the areas the caller asked for, whether the run passed, and,
 when the plan names them, the full_suite areas that widened it, the config
 edit it classified, and what each selector claimed and contributed.
 
   $1 plan   $2 areas   $3 exit status
-DOC
+FUN
 __testing_dispatch__decision() {
   @let "$1" __testing_dispatch__decision__ mode reason dispatch widened_by config_edit selectors
 
@@ -419,11 +419,11 @@ __testing_dispatch__decision() {
   return "$__testing_dispatch__decision__status"
 }
 
-:<<'DOC'
+:<<'FUN'
 A run's exit status as the word the metrics record spells it with.
 
   $1 exit status
-DOC
+FUN
 __testing_dispatch__status_word() {
   case "$1" in
     0) printf 'passed\n' ;;
@@ -431,7 +431,7 @@ __testing_dispatch__status_word() {
   esac
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Resolves the selection and prints the plan; it does not run tests. Same
 arguments as testing_run_impacted. Returns 1 without a plan when the suites
 config is invalid.
@@ -444,7 +444,7 @@ additive edit carries config_edit, so its record says the edit was classified
 rather than run wide.
 
 Usage: testing_plan "$area_names" ["$changed_paths" ["$added_paths" ["$options"]]]
-DOC
+PUB_FUN
 testing_plan() {
   __testing_plan__changed="${2:-$(@arr)}"
   __testing_plan__added="${3:-$(@arr)}"
@@ -525,7 +525,7 @@ testing_plan() {
   return "$__testing_plan__status"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the plan the review's labels and changed files select, once the config
 itself is settled: the full suite when no area/* label is present, when a
 changed file is one no selector claims, or when an impacted area is tagged
@@ -538,7 +538,7 @@ and contributed, so the record can attribute an escape to a tier.
       own}): the area names to select for, the review's changed and added
       files, the testing config, the effective suites, the dispatch flag, and
       whether the named areas' own tests alone are asked for
-DOC
+FUN
 __testing_dispatch__plan_selection() {
   @let "$1" __testing_dispatch__plan_selection__ names changed added config suites dispatch own
 
@@ -747,7 +747,7 @@ __testing_dispatch__plan_claimed() {
   return "$__testing_dispatch__plan_claimed__status"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the names of the areas whose tests attach for a selection: the
 impacted areas and every area that loads them, so an importer outside the
 labels still brings its tests; or, when the areas' own tests alone are asked
@@ -757,7 +757,7 @@ for, the impacted areas and nothing more.
   __testing_dispatch__areas_to_attach "$areas" '["lib.gitlab"]' true   ->  ["lib.gitlab"]
 
   $1 the flat area map   $2 impacted area names   $3 own (struct boolean)
-DOC
+FUN
 __testing_dispatch__areas_to_attach() {
   if @is_true "$3"; then
     printf '%s\n' "$2"
@@ -768,7 +768,7 @@ __testing_dispatch__areas_to_attach() {
 }
 
 
-:<<'DOC'
+:<<'FUN'
 Prints the plan for a review with net-new files: changed files no selector
 claims that git reports as added. A purely net-new review plans only the
 added files' own derived tests, alongside what the selectors selected for
@@ -777,7 +777,7 @@ runner claims, plans the full suite (zero tests is never safe).
 
   $1 changed   $2 added   $3 unclaimed (all added here)
   $4 the tests the selectors selected   $5 effective suites   $6 dispatch
-DOC
+FUN
 __testing_dispatch__plan_net_new() {
   if ! __testing_dispatch__pure_net_new "$1" "$2"; then
     __testing_dispatch__decide full_suite net_new_with_edits "$6" \
@@ -807,7 +807,7 @@ __testing_dispatch__plan_net_new() {
     "$__testing_dispatch__net_new__selected"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the plan for the impacted areas' tests: the full suite when any impacted
 area is code no test speaks for, a clean no-op plan when the selectors
 selected nothing, and the selected tests otherwise.
@@ -824,7 +824,7 @@ the run widens instead.
   $4 impacted area names   $5 dispatch
   $6 own (struct boolean, optional): the named areas' own tests alone were
      asked for
-DOC
+FUN
 __testing_dispatch__plan_scoped() {
   # Only an impacted area with nothing to run is a gap; an importer attached
   # for its tests is not what the review changed.
@@ -852,12 +852,12 @@ __testing_dispatch__plan_scoped() {
     "$2"
 }
 
-:<<'DOC'
+:<<'FUN'
 The attached areas for a scoped plan: every area's own tests alone when the
 caller asked for them, its importers' tests joined in otherwise.
 
   $1 the areas to attach   $2 effective suites   $3 own (struct boolean)
-DOC
+FUN
 __testing_dispatch__attach_for_plan() {
   if @is_true "$3"; then
     testing_attach_own_tests "$1" "$2"
@@ -867,7 +867,7 @@ __testing_dispatch__attach_for_plan() {
   testing_attach_tests "$1" "$2"
 }
 
-:<<'DOC'
+:<<'FUN'
 The log line a scoped plan announces its decision with: what the run covers,
 so a reader of the job log can tell a site's floor from a review's selection.
 
@@ -875,7 +875,7 @@ so a reader of the job log can tell a site's floor from a review's selection.
   __testing_dispatch__scoped_line true   ->  running the named areas' own tests, none of their importers'.
 
   $1 own (struct boolean)
-DOC
+FUN
 __testing_dispatch__scoped_line() {
   if @is_true "$1"; then
     printf "running the named areas' own tests, none of their importers'.\n"
@@ -885,14 +885,14 @@ __testing_dispatch__scoped_line() {
   printf 'running the tests the impacted areas select.\n'
 }
 
-:<<'DOC'
+:<<'FUN'
 Runs the tests the plan names and prints the suite rows they produced.
 
 Test output goes to fd 3 (the caller's stdout); this function's stdout is the
 rows array. testing_run_impacted opens fd 3 before capturing the rows.
 
   $1 plan
-DOC
+FUN
 __testing_dispatch__execute() {
   @let "$1" __testing_dispatch__execute__ run suites selected
 
@@ -910,23 +910,23 @@ __testing_dispatch__execute() {
   return "$__testing_dispatch__execute__status"
 }
 
-:<<'DOC'
+:<<'FUN'
 No suite runs, and every configured suite still gets the row of a suite that
 ran nothing (selected 0, its escape key), so the escape check judges the run
 like a narrowed one: a full-suite failure is a failure selection missed. A
 plan naming no suites prints an empty rows array.
 
   $1 suites
-DOC
+FUN
 __testing_dispatch__observe_none() {
   __testing_dispatch__observe_selected "$(@obj)" "${1:-$(@obj)}"
 }
 
-:<<'DOC'
+:<<'FUN'
 Appends a suite row to the accumulator when the helper printed one.
 
   $1 rows   $2 row or ""
-DOC
+FUN
 __testing_dispatch__absorb_row() {
   if ! @defined "$2"; then
     printf '%s\n' "$1"
@@ -935,12 +935,12 @@ __testing_dispatch__absorb_row() {
   @push "$1" "$2"
 }
 
-:<<'DOC'
+:<<'FUN'
 Runs a suite through its runner. When $1 is "collect", test output goes to
 fd 3 so the caller can capture the suite row on stdout.
 
   $1 collect or ""   $2 runner   $3 suite config   remaining files
-DOC
+FUN
 __testing_dispatch__invoke_runner() {
   __testing_dispatch__invoke_runner__collect="$1"
   __testing_dispatch__invoke_runner__runner="$2"
@@ -963,11 +963,11 @@ __testing_dispatch__invoke_runner() {
   esac
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the suite row when collecting; prints nothing otherwise.
 
   $1 collect or ""   remaining args are testing_metrics_suite_row's
-DOC
+FUN
 __testing_dispatch__note_row() {
   if [ "$1" != collect ]; then
     return 0
@@ -976,11 +976,11 @@ __testing_dispatch__note_row() {
   testing_metrics_suite_row "$@"
 }
 
-:<<'DOC'
+:<<'FUN'
 Runs every registered framework in full and prints the suite rows.
 
 Usage: __testing_dispatch__observe_all_frameworks
-DOC
+FUN
 __testing_dispatch__observe_all_frameworks() {
   __testing_dispatch__observe_all_frameworks__ids="$(testing_adapter_ids)"
   __testing_dispatch__observe_all_frameworks__count="$(@len \
@@ -1011,11 +1011,11 @@ __testing_dispatch__observe_all_frameworks() {
   return "$__testing_dispatch__observe_all_frameworks__failed"
 }
 
-:<<'DOC'
+:<<'FUN'
 Runs every configured suite in full and prints the suite rows.
 
   $1 suites
-DOC
+FUN
 __testing_dispatch__observe_full_suites() {
   __testing_dispatch__observe_full_suites__names="$(@keys "$1")"
   __testing_dispatch__observe_full_suites__count="$(@len \
@@ -1047,13 +1047,13 @@ __testing_dispatch__observe_full_suites() {
   return "$__testing_dispatch__observe_full_suites__failed"
 }
 
-:<<'DOC'
+:<<'FUN'
 Runs a suite-keyed selection and prints the suite rows. Every suite the config
 names gets a row: one selection skipped records that it ran nothing, so an
 escape check can tell a suite left out from a suite that ran everything.
 
   $1 selected   $2 suites
-DOC
+FUN
 __testing_dispatch__observe_selected() {
   __testing_dispatch__observe_selected__names="$(@keys "$2")"
   __testing_dispatch__observe_selected__count="$(@len \
@@ -1086,16 +1086,16 @@ __testing_dispatch__observe_selected() {
   return "$__testing_dispatch__observe_selected__failed"
 }
 
-:<<'DOC'
+:<<'FUN'
 Unions two suite-keyed selection maps into one, per suite and de-duplicated.
 
   $1 selection map   $2 other selection map
-DOC
+FUN
 __testing_dispatch__merge_selected() {
   @jq "$__testing_dispatch__MERGE_SELECTED" "$1" --argjson other "$2"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Runs every configured suite in full via its runner's run_all role -- the
 fail-safe path for area/new. testing_run with no files invokes <runner>_run_all
 (bats runs all of test/; cargo runs the whole workspace), so this never depends
@@ -1107,7 +1107,7 @@ Every suite is attempted; returns 1 if any runner is unregistered or its run
 fails, 0 only when all succeed.
 
 Usage: testing_run_full_suites "$suites"
-DOC
+PUB_FUN
 testing_run_full_suites() {
   __testing_dispatch__full__names="$(@keys "$1")"
   __testing_dispatch__full__count="$(@len "$__testing_dispatch__full__names")"
@@ -1128,7 +1128,7 @@ testing_run_full_suites() {
   return "$__testing_dispatch__full__failed"
 }
 
-:<<'DOC'
+:<<'FUN'
 Runs one suite in full through its runner. Returns 0 on success, 1 on a missing
 runner or a failing run.
 
@@ -1138,7 +1138,7 @@ total and there is no file list worth recording.
 When $3 is "collect", test output goes to fd 3 and the suite row is printed.
 
   $1 suite   $2 suite config   $3 collect (optional)
-DOC
+FUN
 __testing_dispatch__run_suite_in_full() {
   __testing_dispatch__in_full__suite="$1"
   __testing_dispatch__in_full__cfg="$2"
@@ -1172,14 +1172,14 @@ __testing_dispatch__run_suite_in_full() {
   return "$__testing_dispatch__in_full__failed"
 }
 
-:<<'DOC'
+:<<'FUN'
 The row with the count of tests the run's JUnit report marked flaky -- failed,
 then passed on a retry -- when the runner names a report and the run left
 one; the row unchanged otherwise. A flaky test passed, so the run did, and the
 count is what keeps the flake visible.
 
   $1 suite row   $2 runner   $3 suite config
-DOC
+FUN
 __testing_dispatch__with_flaky_count() {
   __testing_dispatch__flaky__junit="$(testing_runner_junit_path "$2" "$3")"
   if ! @defined "$__testing_dispatch__flaky__junit" || [ ! -f "$__testing_dispatch__flaky__junit" ]; then
@@ -1191,7 +1191,7 @@ __testing_dispatch__with_flaky_count() {
   @set "$1" '.flaky' "$(@len "$__testing_dispatch__flaky__tests")"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Runs one configured suite through its runner, by the name the testing config
 gives it: in full, the way a dedicated full-suite job does, or narrowed to
 the given test files, as a traced run does one file at a time. The suite's
@@ -1202,7 +1202,7 @@ repo has no testing config, the config does not validate, or no suite has
 the name.
 
 Usage: testing_run_suite "<suite>" [file...]
-DOC
+PUB_FUN
 testing_run_suite() {
   __testing_run_suite__name="$1"
   shift
@@ -1247,7 +1247,7 @@ __testing_dispatch__suite_config() {
   printf '%s\n' "$__testing_dispatch__suite_config__cfg"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Runs every registered framework's full suite -- the full-suite path for a repo
 with no testing config, where there are no configured suites to scope to. Only
 the adapters the repo imported are registered, so it runs exactly the repo's
@@ -1257,7 +1257,7 @@ Every framework is attempted; returns 1 if any run fails, 0 when all succeed or
 none is registered.
 
 Usage: testing_run_all_frameworks
-DOC
+PUB_FUN
 testing_run_all_frameworks() {
   __testing_dispatch__all_frameworks__ids="$(testing_adapter_ids)"
   __testing_dispatch__all_frameworks__count="$(@len "$__testing_dispatch__all_frameworks__ids")"
@@ -1276,7 +1276,7 @@ testing_run_all_frameworks() {
   return "$__testing_dispatch__all_frameworks__failed"
 }
 
-:<<'DOC'
+:<<'FUN'
 Runs one registered framework's full suite on its own defaults. The framework
 stands in for the suite name here: with no testing config there are no suite
 names to use.
@@ -1284,7 +1284,7 @@ names to use.
 When $2 is "collect", test output goes to fd 3 and the suite row is printed.
 
   $1 runner id   $2 collect (optional)
-DOC
+FUN
 __testing_dispatch__run_framework_in_full() {
   __testing_dispatch__in_framework__cfg="$(testing_suite_defaults "$1")"
   __testing_dispatch__run_suite_in_full \
@@ -1293,7 +1293,7 @@ __testing_dispatch__run_framework_in_full() {
     "${2:-}"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Dispatches a suite-keyed selection of test files to the runners that execute them.
 
   selected  {"<suite>": [<file>, ...], ...}  e.g. from testing_tests_for_areas
@@ -1305,7 +1305,7 @@ arguments. Every suite is attempted; the function returns 1 if any suite failed
 (an unregistered runner counts as a failure) and 0 only when all succeeded.
 
 Usage: testing_dispatch_selected "$selected" "$suites"
-DOC
+PUB_FUN
 testing_dispatch_selected() {
   __testing_dispatch__selected__suites="$2"
   __testing_dispatch__selected__names="$(@keys "$1")"
@@ -1328,14 +1328,14 @@ testing_dispatch_selected() {
   return "$__testing_dispatch__selected__failed"
 }
 
-:<<'DOC'
+:<<'FUN'
 Runs one suite's files through its runner. Returns 0 on success (or when the
 suite has no files), 1 on a missing runner or a failing run.
 
 When $4 is "collect", test output goes to fd 3 and the suite row is printed.
 
   $1 suite   $2 files (struct array)   $3 suites config   $4 collect (optional)
-DOC
+FUN
 __testing_dispatch__run_suite() {
   __testing_dispatch__run_suite__suite="$1"
   __testing_dispatch__run_suite__files="$2"
@@ -1398,14 +1398,14 @@ __testing_dispatch__run_suite() {
   return "$__testing_dispatch__run_suite__failed"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the row of a suite selection skipped when collecting; prints nothing
 otherwise. The row says the suite ran nothing: selected 0, an empty file list,
 and the runner's escape key, so an escape check reads every failure the suite
 had as an escape.
 
   $1 collect or ""   $2 suite   $3 runner   $4 suite config
-DOC
+FUN
 __testing_dispatch__note_skipped_row() {
   if [ "$1" != collect ]; then
     return 0
@@ -1423,7 +1423,7 @@ __testing_dispatch__note_skipped_row() {
   @set "$__testing_dispatch__skipped_row__row" '.escape_key' "$(testing_runner_escape_key "$3" "$4")"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints a narrowed run's row with the escape join's fields added when
 collecting; prints nothing otherwise. Every row names the runner's escape key
 and, when the run left a JUnit report, counts the tests it marked flaky; a
@@ -1431,7 +1431,7 @@ package-keyed row also carries the packages the files narrowed the run to,
 left off when the runner ran the whole workspace instead.
 
   $1 collect or ""   $2 suite row   $3 runner   $4 suite config   remaining files
-DOC
+FUN
 __testing_dispatch__note_joined_row() {
   if [ "$1" != collect ]; then
     return 0
@@ -1467,7 +1467,7 @@ __testing_dispatch__note_joined_row() {
   @set "$__testing_dispatch__joined_row__row" '.packages' "$__testing_dispatch__joined_row__packages"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Reads the current code review's full label set as a struct array.
 
 Reads its forge context from environment variables:
@@ -1483,7 +1483,7 @@ URL/project/token) or an API failure. This reads the live label set from the
 API, so a label added mid-review counts.
 
 Usage: testing_review_labels
-DOC
+PUB_FUN
 testing_review_labels() {
   __testing_dispatch__from_review__iid="${FORGE_REVIEW_IID:-${CI_MERGE_REQUEST_IID:-}}"
   if [ -z "$__testing_dispatch__from_review__iid" ]; then
@@ -1508,18 +1508,18 @@ testing_review_labels() {
     "$__testing_dispatch__from_review__token"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Reads the current code review's area/* labels and returns the bare area names.
 Thin wrapper over testing_review_labels + testing_areas_from_labels.
 
 Usage: testing_area_names_from_review
-DOC
+PUB_FUN
 testing_area_names_from_review() {
   __testing_dispatch__area_names_from_review__labels="$(testing_review_labels)" || return 1
   testing_areas_from_labels "$__testing_dispatch__area_names_from_review__labels"
 }
 
-:<<'DOC'
+:<<'FUN'
 Network seam: fetches the code review and echoes its labels as a struct array.
 Isolated as its own function so tests can stub it without a live API.
 
@@ -1527,7 +1527,7 @@ Expects the forge's review endpoint to return an object with a .labels array of
 label-name strings -- exactly the input testing_areas_from_labels expects.
 
   $1 api_base   $2 project_id   $3 iid   $4 token
-DOC
+FUN
 __testing_dispatch__fetch_labels() {
   __testing_dispatch__fetch_labels__url="${1}/projects/${2}/merge_requests/${3}"
   __testing_dispatch__fetch_labels__opts="$(@obj '.auth' "Bearer $4")"

@@ -22,7 +22,7 @@ __imports__FILES_OF_LANGUAGE="$SHELLOPS_DIR/lib/testing/imports/files_of_languag
 __imports__NL="
 "
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the loads among the tracked <files> (a struct array of $PROJ-relative
 paths) as a struct array of {from, to} edges, sorted and unique. Each
 language with a provider is read in one pass by that provider, and an edge
@@ -34,7 +34,7 @@ loads nothing as far as this graph knows.
        {"from": "lib/git/api.sh", "to": "lib/structs/api.sh"}]
 
 Usage: testing_import_edges <files>
-DOC
+PUB_FUN
 testing_import_edges() {
   __testing_import_edges__paths="$(@join "$1" "$__imports__NL")" || return 1
   __testing_import_edges__lines="$(language_of_paths \
@@ -52,7 +52,7 @@ testing_import_edges() {
   @jq "$__imports__EDGES_AMONG" "$__testing_import_edges__read$__imports__NL$1"
 }
 
-: <<'DOC'
+: <<'FUN'
 @reduce callback: adds the edges among one language's files, as its
 provider reads them, to the accumulator.
 
@@ -60,7 +60,7 @@ args:
   $1  The accumulator (the edges so far)
   $2  The language (wrapped)
   $3  The language lines (from language_of_paths)
-DOC
+FUN
 __imports__edges_of_language() {
   __imports__edges_of_language__language="$(@unwrap "$2")"
   __imports__edges_of_language__provider="$(imports_provider_for \
@@ -78,12 +78,12 @@ __imports__edges_of_language() {
   @concat "$1" "$__imports__edges_of_language__edges"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the paths in the language <lines> whose language is <language>, one
 per line.
 
 Usage: __imports__files_of_language <lines> <language>
-DOC
+FUN
 __imports__files_of_language() {
   printf '%s\n' "$1" \
     | awk \

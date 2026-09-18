@@ -17,14 +17,14 @@ MODULE
 
 __testing_escapes__DIR="$SHELLOPS_DIR/lib/testing"
 
-:<<'DOC'
+:<<'PUB_FUN'
 The classnames a directory of junit reports marks failed, as a struct array,
 deduplicated across reports. A classname reads as the runner wrote it: a test
 file for bats, a package with an optional ::binary suffix for nextest. An
 absent directory or one holding no reports yields the empty array.
 
 Usage: testing_escapes_failed_tests ".ops/test-reports/unit"
-DOC
+PUB_FUN
 testing_escapes_failed_tests() {
   if [ ! -d "$1" ]; then
     @arr
@@ -39,7 +39,7 @@ testing_escapes_failed_tests() {
   @split "$__testing_escapes__failed_tests__lines"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 The tests a directory of junit reports marks flaky -- failed, then passed on a
 retry -- as a struct array of classname::name, deduplicated across reports.
 A flaky test passed, so it is never an escape; it is counted so flake shows in
@@ -47,7 +47,7 @@ the scorecard rather than as noise in the escape list. An absent directory or
 one holding no reports yields the empty array.
 
 Usage: testing_escapes_flaky_tests "engine/target/nextest/tia"
-DOC
+PUB_FUN
 testing_escapes_flaky_tests() {
   if [ ! -d "$1" ]; then
     @arr
@@ -62,7 +62,7 @@ testing_escapes_flaky_tests() {
   @split "$__testing_escapes__flaky_tests__lines"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 The join keys a directory of junit reports marks failed, read under one
 escape-key strategy: the classnames themselves under file-path, their package
 half under package.
@@ -70,14 +70,14 @@ half under package.
   testing_escapes_failed_keys reports/engine package  ->  ["cli","errors"]
 
   $1 reports directory   $2 escape key (file-path or package)
-DOC
+PUB_FUN
 testing_escapes_failed_keys() {
   @jq "$__testing_escapes__DIR/escape_keys.jq" \
     "$(testing_escapes_failed_tests "$1")" \
     --arg key "$2"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 The failed join keys of every suite the record ran, read out of that suite's
 own report directory (<reports>/<suite>) under the escape_key its row names,
 as an object keyed by suite. A suite without a report directory has no
@@ -87,7 +87,7 @@ failures.
   -> {"unit": ["test/a.bats"], "engine": ["errors"]}
 
   $1 reports directory   $2 record
-DOC
+PUB_FUN
 testing_escapes_failed_by_suite() {
   __testing_escapes__by_suite__rows="$(@get "$2" '.suites' "$(@arr)")"
   __testing_escapes__by_suite__count="$(@len "$__testing_escapes__by_suite__rows")"
@@ -107,12 +107,12 @@ testing_escapes_failed_by_suite() {
   @compact "$__testing_escapes__by_suite__acc"
 }
 
-:<<'DOC'
+:<<'FUN'
 Sets one suite's failed keys in the accumulating object, read from its report
 directory under the key its row names.
 
   $1 accumulator   $2 reports directory   $3 suite row
-DOC
+FUN
 __testing_escapes__absorb_suite() {
   @let "$3" __testing_escapes__absorb_suite__ suite escape_key
   @defined "$__testing_escapes__absorb_suite__escape_key" \
@@ -128,7 +128,7 @@ __testing_escapes__absorb_suite() {
   return "$__testing_escapes__absorb_suite__status"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 The suites of a record whose report directory (<reports>/<suite>) holds no
 junit report, as a struct array in row order, for a run that narrowed or ran
 nothing. A suite selection left out and no report speaks for has no verdict:
@@ -139,7 +139,7 @@ empty.
   testing_escapes_missing_reports .ops/test-reports "$record"  ->  ["engine"]
 
   $1 reports directory   $2 record
-DOC
+PUB_FUN
 testing_escapes_missing_reports() {
   if [ "$(@get "$2" '.selection.mode' '')" = full_suite ]; then
     @arr
@@ -162,12 +162,12 @@ testing_escapes_missing_reports() {
   @compact "$__testing_escapes__missing__acc"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints true when the directory holds at least one junit report, false when it
 holds none or does not exist.
 
   $1 report directory
-DOC
+FUN
 __testing_escapes__has_report() {
   __testing_escapes__has_report__first="$(
     find "$1" -maxdepth 1 -name '*.xml' 2>/dev/null \
@@ -176,7 +176,7 @@ __testing_escapes__has_report() {
   @succeeds @defined "$__testing_escapes__has_report__first"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 The would-be escapes for one run: per suite, the failed keys the row's
 selection left out, sorted and deduplicated across suites. A record that did
 not narrow has none.
@@ -184,12 +184,12 @@ not narrow has none.
   $1 record   $2 failed keys by suite (object)
 
 Usage: testing_escapes "$record" "$failed"
-DOC
+PUB_FUN
 testing_escapes() {
   @jq "$__testing_escapes__DIR/escapes.jq" "$1" --argjson failed "$2"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 The failing tests each selector's own answer would have skipped, per
 selector on the record: over the file-keyed suite rows, the failed keys the
 selector's tests for that suite leave out. A shadow selector is judged by
@@ -202,12 +202,12 @@ door by it. A record naming no selectors has none to judge.
   $1 record   $2 failed keys by suite (object)
 
 Usage: testing_escapes_by_selector "$record" "$failed"
-DOC
+PUB_FUN
 testing_escapes_by_selector() {
   @jq "$__testing_escapes__DIR/selector_escapes.jq" "$1" --argjson failed "$2"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 A pipeline's failed keys with those already failing on the branch the review
 targets left out, per suite. A review stacked on another branch runs that
 branch's layers in its full-suite jobs, so their failures show up here too;
@@ -217,7 +217,7 @@ they belong to that branch's own review, not this one.
   -> {"unit": ["test/b.bats"]}
 
   $1 failed keys by suite   $2 the target branch's failed keys by suite
-DOC
+PUB_FUN
 testing_escapes_own_failures() {
   @jq "$__testing_escapes__DIR/own_failures.jq" "$1" --argjson target "$2"
 }

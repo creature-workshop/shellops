@@ -59,20 +59,20 @@ main() {
   hand_back
 }
 
-: <<'DOC'
+: <<'FUN'
 Reports what is waiting, swallowing every failure. Check mode runs where the
 answer is a courtesy and the caller's own work is the point, so no token, no
 network, and no code review are all the same outcome: say nothing, succeed.
-DOC
+FUN
 report_quietly() {
   __report_quietly__found="$(waiting_reviews 2>/dev/null)" || return 0
   print_reminders "$__report_quietly__found"
 }
 
-: <<'DOC'
+: <<'FUN'
 Reports what is waiting, letting failures surface. A person asked, so a missing
 token is worth a message rather than a silent empty answer.
-DOC
+FUN
 report_waiting() {
   __report_waiting__found="$(waiting_reviews)" || return 1
 
@@ -84,11 +84,11 @@ report_waiting() {
   print_reminders "$__report_waiting__found"
 }
 
-: <<'DOC'
+: <<'FUN'
 Hands back every code review the current scope turns up, then reports each one.
 
 Usage: hand_back
-DOC
+FUN
 hand_back() {
   __hand_back__options="$(review_options)" || return 1
   __hand_back__handed="$(forge_hand_back_reviews "$__hand_back__options")" || return 1
@@ -101,32 +101,32 @@ hand_back() {
   @foreach print_handed_back "$__hand_back__handed"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints one handed-back code review: what went back, and to whom.
 
 Usage: print_handed_back "$review"
-DOC
+FUN
 print_handed_back() {
   log "Requested review again on !$(@get "$1" '.iid') from $(reviewer_mentions "$1")."
 }
 
-: <<'DOC'
+: <<'FUN'
 The open code reviews awaiting a hand-back in the current scope.
 
 Usage: waiting_reviews
-DOC
+FUN
 waiting_reviews() {
   __waiting_reviews__options="$(review_options)" || return 1
   forge_reviews_awaiting_author "$__waiting_reviews__options"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints one reminder per code review, then the command that clears them. The
 command comes last so it is the final thing on screen wherever this runs inside
 another tool's output.
 
 Usage: print_reminders "$reviews"
-DOC
+FUN
 print_reminders() {
   [ "$(@len "$1")" -gt 0 ] || return 0
 
@@ -136,11 +136,11 @@ print_reminders() {
   log "  Hand it back once the fixes are pushed:  ops request-review"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints one code review's reminder: who is waiting, and where to look.
 
 Usage: print_reminder "$review"
-DOC
+FUN
 print_reminder() {
   @let "$1" __print_reminder__ iid branch url
 
@@ -149,31 +149,31 @@ print_reminder() {
   @unlet __print_reminder__ iid branch url
 }
 
-: <<'DOC'
+: <<'FUN'
 The waiting reviewers of a code review as an @-prefixed, comma-separated list.
 
 Usage: reviewer_mentions "$review"   # -> @jerrod, @blizz
-DOC
+FUN
 reviewer_mentions() {
   @join "$(@map mention "$(@get "$1" '.reviewers')")" ", "
 }
 
-: <<'DOC'
+: <<'FUN'
 One username as a forge mention. @map hands each element over still JSON-encoded,
 so the name is unwrapped before the forge spells it.
 
 Usage: mention '"jerrod"'   # -> @jerrod
-DOC
+FUN
 mention() {
   forge_mention "$(@unwrap "$1")"
 }
 
-: <<'DOC'
+: <<'FUN'
 The options every forge call in this CLI shares: the token, the branch scope,
 and, in check mode only, the tightened request budget.
 
 Usage: review_options
-DOC
+FUN
 review_options() {
   __review_options__token="$(forge_require_token)" || return 1
 
@@ -192,12 +192,12 @@ review_options() {
   printf '%s\n' "$__review_options__options"
 }
 
-: <<'DOC'
+: <<'FUN'
 The branch to scope the lookup to. List mode names none, because "no branch" is
 the filter that selects every open code review.
 
 Usage: target_branch
-DOC
+FUN
 target_branch() {
   if @is_true "$__request_review__FLAG_LIST"; then
     return 0
@@ -211,13 +211,13 @@ target_branch() {
   git_current_branch
 }
 
-: <<'DOC'
+: <<'FUN'
 Names the current scope for a message, as a trailing clause: the branch, or
 nothing at all when the scope is every open code review and naming it would add
 no information.
 
 Usage: scope_suffix   # -> " on feat/some-slug"
-DOC
+FUN
 scope_suffix() {
   __scope_suffix__branch="$(target_branch)"
   [ -n "$__scope_suffix__branch" ] || return 0

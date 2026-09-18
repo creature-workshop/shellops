@@ -29,9 +29,9 @@ main() {
   sign_with "$__main__key_file"
 }
 
-: <<'DOC'
+: <<'FUN'
 Writes the key $1 to a file only this user can read, and prints its path.
-DOC
+FUN
 write_key() {
   __write_key__file="$(mktemp)"
   printf '%s\n' "$1" > "$__write_key__file"
@@ -39,9 +39,9 @@ write_key() {
   printf '%s\n' "$__write_key__file"
 }
 
-: <<'DOC'
+: <<'FUN'
 Points git at the key file $1 and turns signing on for commits and tags.
-DOC
+FUN
 sign_with() {
   git config gpg.format ssh
   git config user.signingkey "$1"

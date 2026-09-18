@@ -15,12 +15,12 @@ components array inside the existing rustup entry, not adding a whole entry,
 which is a shape self_hint_lock_entry does not render.
 MODULE
 
-: <<'DOC'
+: <<'PUB_FUN'
 Asserts that a cargo tool is available. Returns 1 with a hint pointing at the
 ops.lock entry that provisions it if it is missing.
 
   rust_assert_cargo_tool cargo-tarpaulin
-DOC
+PUB_FUN
 rust_assert_cargo_tool() {
   __rust_assert_cargo_tool__crate="${1:?usage: rust_assert_cargo_tool <crate>}"
 
@@ -30,14 +30,14 @@ rust_assert_cargo_tool() {
     "$(@obj '.version' '<version>' '.args' '--disable-strategies compile')"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Asserts that a rustup component is installed on the active toolchain. Returns 1
 with a hint pointing at the ops.lock rustup entry that provisions it if it is
 missing. Matches on the component's bare name, so `llvm-tools` is satisfied by
 the target-suffixed `llvm-tools-x86_64-unknown-linux-gnu` rustup lists.
 
   rust_assert_rustup_component llvm-tools
-DOC
+PUB_FUN
 rust_assert_rustup_component() {
   __rust_assert_rustup_component__name="${1:?usage: rust_assert_rustup_component <component>}"
 

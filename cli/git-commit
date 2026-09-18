@@ -47,7 +47,7 @@ main() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Stages the paths collected from the argv tail and commits exactly those paths.
 
 They are staged in one git call so an unmatched path fails before any of the
@@ -63,7 +63,7 @@ unrelated file staged and nothing to say about its own paths gets the same clean
 no-op it would get in an otherwise empty index.
 
 Usage: commit_paths
-DOC
+FUN
 commit_paths() {
   if ! @apply git add -- "$ARG_PATHS"; then
     error "failed to stage the requested paths"
@@ -78,11 +78,11 @@ commit_paths() {
   @apply git commit -m "$STR_COMMIT_MSG" -- "$ARG_PATHS"
 }
 
-: <<'DOC'
+: <<'FUN'
 Commits the index: everything --all sweeps in, or whatever the caller staged.
 
 Usage: commit_index
-DOC
+FUN
 commit_index() {
   set --
   if @is_true "$FLAG_ALL"; then
@@ -98,10 +98,10 @@ commit_index() {
   git commit "$@" -m "$STR_COMMIT_MSG"
 }
 
-: <<'DOC'
+: <<'FUN'
   Parses CLI flags.
   See USAGE for flag descriptions.
-DOC
+FUN
 parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -131,11 +131,11 @@ parse_args() {
   done
 }
 
-: <<'DOC'
+: <<'FUN'
 Collects the pathspecs following -- into ARG_PATHS.
 
 Usage: collect_paths <path>...
-DOC
+FUN
 collect_paths() {
   ARG_PATHS="$(@arr "$@")"
 }

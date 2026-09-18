@@ -32,7 +32,7 @@ DOC
 __testing_metrics_collect__VERDICT_JOB="testing/escapes"
 __testing_metrics_collect__RUN_JOB="testing/impacted"
 
-:<<'DOC'
+:<<'PUB_FUN'
 Copies into the metrics directory the records the reviews merged into <branch>
 at or after <since> left in their pipelines' archives, and prints the tally
 as {reviews, records, held, skipped}: how many merged reviews it looked at,
@@ -52,7 +52,7 @@ args:
   $1  Forge options (.token; owner/repo optional)
   $2  ISO-8601 timestamp; only reviews merged at or after it are read
   $3  The branch the reviews were merged into
-DOC
+PUB_FUN
 testing_metrics_collect() {
   __testing_metrics_collect__reviews="$(forge_merged_reviews_since "$2" "$3")" || return 1
   mkdir -p "$(testing_metrics_dir)"
@@ -65,13 +65,13 @@ testing_metrics_collect() {
     "$__testing_metrics_collect__held"
 }
 
-:<<'DOC'
+:<<'FUN'
 The reviews the metrics directory already holds a record of, as a struct
 array of review numbers; a record written outside a review names none and
 holds nothing.
 
   __testing_metrics_collect__held_reviews  ->  ["388", "390", "392"]
-DOC
+FUN
 __testing_metrics_collect__held_reviews() {
   __testing_metrics_collect__held_reviews__records="$(testing_metrics_records)" || return 1
   @reduce __testing_metrics_collect__note_review \
@@ -79,11 +79,11 @@ __testing_metrics_collect__held_reviews() {
     "$(@arr)"
 }
 
-:<<'DOC'
+:<<'FUN'
 @reduce callback: appends the review a record belongs to, when it names one.
 
   $1 reviews   $2 record
-DOC
+FUN
 __testing_metrics_collect__note_review() {
   __testing_metrics_collect__note_review__review="$(@get "$2" '.run.review' '')"
   if ! @defined "$__testing_metrics_collect__note_review__review"; then
@@ -93,14 +93,14 @@ __testing_metrics_collect__note_review() {
   @push "$1" "$(@wrap "$__testing_metrics_collect__note_review__review")"
 }
 
-:<<'DOC'
+:<<'FUN'
 @reduce callback: adds one merged review's records to the tally, counts the
 review as held when the directory already has its record, or as skipped when
 none can be read from it.
 
   $1 tally   $2 review ({iid, merged_at, labels})   $3 forge options
   $4 the reviews already held (struct array of review numbers)
-DOC
+FUN
 __testing_metrics_collect__absorb_review() {
   __testing_metrics_collect__absorb_review__iid="$(@get "$2" '.iid')"
   __testing_metrics_collect__absorb_review__tally="$(__testing_metrics_collect__add "$1" '.reviews' 1)"
@@ -129,33 +129,33 @@ __testing_metrics_collect__absorb_review() {
     "$__testing_metrics_collect__absorb_review__copied"
 }
 
-:<<'DOC'
+:<<'FUN'
 @any callback: whether a held review number is the review's.
 
   $1 review number (wrapped)   $2 the review's number
-DOC
+FUN
 __testing_metrics_collect__is_review() {
   [ "$(@unwrap "$1")" = "$2" ]
 }
 
-:<<'DOC'
+:<<'FUN'
 The tally with one of its counts raised.
 
   $1 tally   $2 the count's path   $3 how much to add
-DOC
+FUN
 __testing_metrics_collect__add() {
   __testing_metrics_collect__add__current="$(@get "$1" "$2")"
   @set "$1" "$2" "$((__testing_metrics_collect__add__current + $3))"
 }
 
-:<<'DOC'
+:<<'FUN'
 Copies one merged review's records from the archive its pipeline kept them in
 into the metrics directory and prints how many. Fails, naming why, when the
 review's pipeline cannot be read, when no job on it kept an archive of the
 records, when that archive cannot be read, or when it holds no record.
 
   $1 forge options (.review_number set)   $2 review number
-DOC
+FUN
 __testing_metrics_collect__review_records() {
   __testing_metrics_collect__review_records__pipeline="$(forge_review_pipeline "$1")" || {
     warn "testing/metrics: skipping review $2: its pipeline cannot be read."
@@ -193,13 +193,13 @@ __testing_metrics_collect__review_records() {
   printf '%s\n' "$__testing_metrics_collect__review_records__copied"
 }
 
-:<<'DOC'
+:<<'FUN'
 The id of the job on a review's pipeline whose archive holds the records:
 the escape check's when it kept one, else the selection run's, or nothing
 when neither did.
 
   $1 the review's pipeline ({iid, base, pipeline, jobs})
-DOC
+FUN
 __testing_metrics_collect__record_job() {
   __testing_metrics_collect__record_job__archived="$(@filter \
     "$(@get "$1" '.jobs' "$(@arr)")" \
@@ -218,12 +218,12 @@ __testing_metrics_collect__record_job() {
     "$__testing_metrics_collect__RUN_JOB"
 }
 
-:<<'DOC'
+:<<'FUN'
 The id of the job among those that kept an archive that runs under <name>,
 or nothing when none does.
 
   $1 the jobs that kept an archive   $2 the job's name, without the pipeline's prefix
-DOC
+FUN
 __testing_metrics_collect__archived_job() {
   __testing_metrics_collect__archived_job__job="$(@find \
     __testing_metrics_collect__is_job \
@@ -236,24 +236,24 @@ __testing_metrics_collect__archived_job() {
   @get "$__testing_metrics_collect__archived_job__job" '.id'
 }
 
-:<<'DOC'
+:<<'FUN'
 @find callback: whether a job runs under <name>, whatever prefix the pipeline
 gave it.
 
   $1 job ({id, name, status, archive})   $2 the job's name
-DOC
+FUN
 __testing_metrics_collect__is_job() {
   string_ends_with "$(@get "$1" '.name' '')" "$2"
 }
 
-:<<'DOC'
+:<<'FUN'
 Copies every record found under an unpacked archive into the metrics
 directory and prints how many there were. The archive lays the records out as
 the job that wrote them did, under a directory of the metrics directory's
 name, wherever that sat in the job's tree.
 
   $1 the unpacked archive
-DOC
+FUN
 __testing_metrics_collect__copy_records() {
   __testing_metrics_collect__copy_records__files="$(find \
     "$1" \
@@ -271,12 +271,12 @@ __testing_metrics_collect__copy_records() {
     0
 }
 
-:<<'DOC'
+:<<'FUN'
 @reduce callback: copies one record file into the metrics directory and
 counts it.
 
   $1 count   $2 file path (wrapped)
-DOC
+FUN
 __testing_metrics_collect__copy_record() {
   cp "$(@unwrap "$2")" "$(testing_metrics_dir)/"
   printf '%s\n' "$(($1 + 1))"

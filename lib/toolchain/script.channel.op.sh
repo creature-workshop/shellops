@@ -16,10 +16,10 @@ Requirements:
   uninstaller_path  path to the uninstaller script, likewise
 DOC
 
-: <<'DOC'
+: <<'FUN'
 Provisions the tool $1 from its requirements $2: by its plugin when one is
 registered, by its installer script otherwise.
-DOC
+FUN
 __script_channel__install() {
   if @is_true "$(toolchain__tool__registered "$1")"; then
     toolchain__tool__install "$1" "$2"
@@ -28,10 +28,10 @@ __script_channel__install() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Removes the tool $1 from its requirements $2: by its plugin when one is
 registered, by its uninstaller script otherwise.
-DOC
+FUN
 __script_channel__uninstall() {
   if @is_true "$(toolchain__tool__registered "$1")"; then
     toolchain__tool__uninstall "$1" "$2"
@@ -40,7 +40,7 @@ __script_channel__uninstall() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints true when the tool $1 with requirements $2 is installed: as its
 plugin judges when it has one answering @installed, as its library judges
 when lib/<tool>/api.sh answers <tool>_installed <version>, and otherwise by
@@ -51,7 +51,7 @@ installed" and "a command of that name is on PATH", which a snap or a
 distro package satisfies just as well.
 
   __script_channel__installed tectonic '{"version":"0.15.0"}'  ->  true
-DOC
+FUN
 __script_channel__installed() {
   if @is_true "$(toolchain__tool__answers "$1" installed)"; then
     toolchain__tool__installed "$1" "$2"
@@ -62,14 +62,14 @@ __script_channel__installed() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Records an installed tool's environment in the checkout by running its
 installer, for a tool whose plugin or library can say it is installed: such
 an install on a version already in the tools home puts it on PATH and into
 the env fragment and does nothing else, which is what a checkout that
 skipped the install is missing. A tool judged installed from PATH alone has
 no environment to record and runs nothing.
-DOC
+FUN
 __script_channel__activate() {
   if @is_true "$(toolchain__tool__answers "$1" installed)"; then
     __script_channel__install "$1" "$2"
@@ -78,12 +78,12 @@ __script_channel__activate() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Succeeds when lib/<tool>/api.sh exists and defines <tool>_installed, with
 the library imported into this shell so the caller can call it. The import
 happens here rather than in a command substitution, which would load the
 library into a subshell and leave the caller a name it cannot call.
-DOC
+FUN
 __script_channel__library_answers() {
   __script_channel__library_answers__api="$SHELLOPS_DIR/lib/$1/api.sh"
 
@@ -94,10 +94,10 @@ __script_channel__library_answers() {
   __script_channel__on_path "${1}_installed"
 }
 
-: <<'DOC'
+: <<'FUN'
 Sources the script $3 for the tool $1 with its requirements $2 in the
 environment, and returns the script's status.
-DOC
+FUN
 __script_channel__run_script() {
   export SHELLOPS_TOOL_NAME="$1"
   export SHELLOPS_TOOL_REQUIREMENTS="$2"
@@ -108,9 +108,9 @@ __script_channel__run_script() {
   return "$__script_channel__run_script__status"
 }
 
-: <<'DOC'
+: <<'FUN'
 Succeeds when a command named $1 is on PATH, printing nothing either way.
-DOC
+FUN
 __script_channel__on_path() {
   command -v "$1" >/dev/null 2>&1
 }

@@ -121,10 +121,10 @@ validate_args() {
   fi
 }
 
-:<<'DOC'
+:<<'FUN'
 The options the wait is made with, leaving every unset flag at the default
 forge_new_run_options gives it.
-DOC
+FUN
 run_options() {
   @patch "$(forge_new_run_options)" \
     '.forge'    "$ARG_FORGE" \
@@ -138,7 +138,7 @@ run_options() {
     '.token'    "$(forge_token_for "$ARG_FORGE" "$ARG_TOKEN_ENV")"
 }
 
-:<<'DOC'
+:<<'FUN'
 Records the outcome $1 of the reported forge's run as a commit status on the
 active forge, the one this run is on. A commit the forge ran nothing on is
 an outcome like the other two, and is recorded in the active forge's own
@@ -146,7 +146,7 @@ word for it. An answer that is no outcome at all records nothing, and the
 log says so.
 
   $1 the outcome ({state, url})
-DOC
+FUN
 record_status() {
   __record_status__state="$(@get "$1" '.state' '')"
 
@@ -168,7 +168,7 @@ record_status() {
   forge_create_commit_status "$__record_status__options" >/dev/null
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the name the status is recorded under: the deployment site the run
 was at, when one was named, then the forge, then the workflow, when one was
 named.
@@ -176,7 +176,7 @@ named.
   status_name  ->  internal/forgejo       (with --site internal)
   status_name  ->  forgejo                (with neither)
   status_name  ->  staging/github/checks  (with --site staging --workflow checks)
-DOC
+FUN
 status_name() {
   __status_name__name="$ARG_FORGE"
 
@@ -190,31 +190,31 @@ status_name() {
   printf '%s\n' "$__status_name__name"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the sentence a reader sees under the status, for the outcome $1.
 
   status_description failure  ->  forgejo failed.
   status_description none     ->  forgejo has no run.
-DOC
+FUN
 status_description() {
   printf '%s %s.\n' "$ARG_FORGE" "$(@get "$__report_run__OUTCOMES" ".$1")"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the token the status is written with: the one the active forge, the
 forge this run is on, answers to.
-DOC
+FUN
 status_token() {
   forge_token_for "$(forge_selected)" ""
 }
 
-:<<'DOC'
+:<<'FUN'
 Opens the fix-it ticket for a red run, and does nothing for any other
 outcome. One ticket stands per status name: while it is open a further
 red run finds it and files none.
 
   $1 the outcome ({state, url})
-DOC
+FUN
 file_ticket() {
   if [ "$(@get "$1" '.state' '')" != "$forge__OUTCOME_FAILURE" ]; then
     return 0
@@ -236,7 +236,7 @@ file_ticket() {
   label_ticket "$(@get "$__file_ticket__issue" '.id')"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the red-run ticket, its prose read from the template beside this action
 and this run's values put in place of the placeholders. The title carries the
 status's name and nothing else, so the ticket already open for that
@@ -245,7 +245,7 @@ pair is the one a later red run finds.
   ticket  ->  {"title": "Red run on forgejo/site", "body": "forgejo failed ..."}
 
   $1 the outcome ({state, url})
-DOC
+FUN
 ticket() {
   __ticket__template="$(cat "$__report_run__TICKET_TEMPLATE")" || return 1
 
@@ -256,13 +256,13 @@ ticket() {
     --arg status_name "$(status_name)"
 }
 
-:<<'DOC'
+:<<'FUN'
 Gives the ticket $1 the label the caller named, and leaves it unlabelled when
 no label was named. Adding a label the ticket already carries changes
 nothing, so a red run that found an open ticket is free to ask again.
 
   $1 the Linear issue id
-DOC
+FUN
 label_ticket() {
   if ! @defined "$ARG_TICKET_LABEL"; then
     return 0
@@ -277,10 +277,10 @@ label_ticket() {
   linear_add_labels "$1" "$(@arr "$__label_ticket__id")" "$(linear_options)" >/dev/null
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the id of the workspace label named by --ticket-label, and nothing
 when the workspace has no such label.
-DOC
+FUN
 ticket_label_id() {
   __ticket_label_id__labels="$(linear_list_labels "$(linear_options)")" || return 1
   __ticket_label_id__match="$(@find label_is_named "$__ticket_label_id__labels" "$ARG_TICKET_LABEL")"
@@ -292,18 +292,18 @@ ticket_label_id() {
   @get "$__ticket_label_id__match" '.id'
 }
 
-:<<'DOC'
+:<<'FUN'
 @find callback: whether one label carries the name $2.
 
   $1 label   $2 name
-DOC
+FUN
 label_is_named() {
   [ "$(@get "$1" '.name' '')" = "$2" ]
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the Linear options carrying LINEAR_API_KEY.
-DOC
+FUN
 linear_options() {
   @set "$(new_linear_options)" '.token' "${LINEAR_API_KEY:-}"
 }

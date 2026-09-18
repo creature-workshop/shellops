@@ -73,11 +73,11 @@ validate_args() {
   @foreach refuse_directory "$ARG_ARTIFACTS"
 }
 
-: <<'DOC'
+: <<'FUN'
 @foreach callback: stops on the wrapped path $1 when it is a directory, since
 packaging is the build's job (lib/tarball) and this action ships only what a
 build produced.
-DOC
+FUN
 refuse_directory() {
   if [ -d "$(@unwrap "$1")" ]; then
     error "publish-package: $(@unwrap "$1") is a directory; package it in the build (tarball_package) and publish the archive"
@@ -85,10 +85,10 @@ refuse_directory() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the package options every upload shares: the owner and package the
 flags name or the manifest supplies, the version, and the token.
-DOC
+FUN
 package_options() {
   @patch "$(forgejo_new_package_options)" \
     '.owner'   "$ARG_OWNER" \
@@ -97,11 +97,11 @@ package_options() {
     '.token'   "$FORGEJO_PACKAGE_TOKEN"
 }
 
-: <<'DOC'
+: <<'FUN'
 Appends every path the artifacts file $1 names to the files to publish. A
 file that does not exist is a build that shipped nothing: the action logs it
 and exits clean. A file naming a missing path fails before anything uploads.
-DOC
+FUN
 load_manifest() {
   if [ ! -f "$1" ]; then
     log "no artifacts file at $1: nothing to publish"

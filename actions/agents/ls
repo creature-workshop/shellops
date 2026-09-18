@@ -40,9 +40,9 @@ main() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints one line for the agent record $1: id, status, latest run id, name.
-DOC
+FUN
 print_agent() {
   printf '%s\t%s\t%s\t%s\n' \
     "$(@get "$1" '.id' '')" \

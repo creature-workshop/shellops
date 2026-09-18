@@ -16,10 +16,10 @@ main() {
 
 }
 
-: <<'DOC'
+: <<'FUN'
   Parses CLI flags.
   See USAGE for flag descriptions.
-DOC
+FUN
 parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in

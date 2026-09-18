@@ -25,67 +25,67 @@ MODULE
 __profile__ROLES="summary needs run report"
 __profile__REQUIRED="summary run report"
 
-: <<'DOC'
+: <<'PUB_FUN'
 Loads and registers the profiler <name>, whose plugin file has been
 imported. See kinds_load.
-DOC
+PUB_FUN
 profile_load() {
   kinds_load profile "$1" "$__profile__ROLES" "$__profile__REQUIRED"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Finds and loads every profiler under <root>. See kinds_scan.
-DOC
+PUB_FUN
 profile_load_profilers() {
   kinds_scan profile "$1" "$__profile__ROLES" "$__profile__REQUIRED"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the names of every profiler, as a struct array, in load order.
-DOC
+PUB_FUN
 profile_names() {
   kinds_names profile
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the profiler <name>'s @summary: what it measures, in one line.
-DOC
+PUB_FUN
 profile_summary() {
   kinds_call profile "$1" summary
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Runs the profiler <name>'s @run: records <command> to <trace>, returning the
 command's own status.
 
 Usage: profile_run <name> <trace> <command...>
-DOC
+PUB_FUN
 profile_run() {
   __profile_run__name="$1"
   shift
   kinds_call profile "$__profile_run__name" run "$@"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Runs the profiler <name>'s @report: renders the recording at <trace>.
 
 Usage: profile_report <name> <trace>
-DOC
+PUB_FUN
 profile_report() {
   kinds_call profile "$1" report "$2"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints one line per profiler: its name and what it measures. This is what
 --list prints.
-DOC
+PUB_FUN
 profile_describe() {
   @foreach __profile__describe "$(profile_names)"
 }
 
-: <<'DOC'
+: <<'FUN'
 @foreach callback: prints the --list line for the wrapped profiler <name>.
-DOC
+FUN
 __profile__describe() {
   __profile__describe__name="$(@unwrap "$1")"
   printf '%-12s %s\n' \

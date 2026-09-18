@@ -10,13 +10,13 @@ contradiction check also have to agree on counting distinct labels, so a
 release planned from many merged reviews cannot false-trip the check.
 FRAGMENT
 
-: <<'DOC'
+: <<'PUB_FUN'
 Validates that no contradictory meta labels are present.
 
 Returns 0 on success, 1 on conflict with a message describing the issue.
 
 Usage: validate_meta_labels "$labels"
-DOC
+PUB_FUN
 validate_meta_labels() {
   __validate_meta_labels__labels="$1"
   __validate_meta_labels__count=0
@@ -41,7 +41,7 @@ validate_meta_labels() {
   fi
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Folds the label arrays of every merged code review into a single
 de-duplicated JSON array.
 
@@ -57,45 +57,45 @@ code reviews collapse to one minor, and a label repeated across code reviews
 counts distinct meta labels.
 
 Usage: aggregate_code_review_labels "$merged_code_reviews_json"  # -> ["type/feature","crit/breaking"]
-DOC
+PUB_FUN
 aggregate_code_review_labels() {
   __aggregate_code_review_labels__label_lists="$(@pluck "$1" '.labels')"
   __aggregate_code_review_labels__union="$(@reduce __bump_api__concat_labels "$__aggregate_code_review_labels__label_lists" "$(@arr)")"
   @unique "$__aggregate_code_review_labels__union"
 }
 
-: <<'DOC'
+: <<'FUN'
 @reduce callback: appends one code review's label array onto the running union.
-DOC
+FUN
 __bump_api__concat_labels() {
   @concat "$1" "$2"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the struct boolean for whether the label name $2 is an element of the
 JSON label array $1.
 
 Usage: if @is_true "$(__bump_api__has_label "$labels" "meta/release")"; then ... fi
-DOC
+FUN
 __bump_api__has_label() {
   @succeeds @defined "$(@find __bump_api__label_eq "$1" "$2")"
 }
 
-:<<'DOC'
+:<<'FUN'
 @find predicate: true when a label element equals the target name.
 
   $1 element (wrapped)   $2 target label
-DOC
+FUN
 __bump_api__label_eq() {
   [ "$(@unwrap "$1")" = "$2" ]
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the struct boolean for whether any of the label names $2.. is an element
 of the JSON label array $1.
 
 Usage: if @is_true "$(__bump_api__has_any_label "$labels" "crit/breaking" "crit/removal")"; then ... fi
-DOC
+FUN
 __bump_api__has_any_label() {
   __bump_api__has_any_label__labels="$1"
   shift

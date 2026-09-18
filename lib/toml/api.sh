@@ -26,11 +26,11 @@ __toml__str_contains() {
   esac
 }
 
-: <<'DOC'
+: <<'FUN'
 True when the inline table in $1 assigns a field named $2. A field whose own
 name merely contains $2 does not answer for it, so "subversion" is not a match
 for "version".
-DOC
+FUN
 __toml__inline_has_field() {
   printf '%s\n' "$1" | grep -q "[{,][[:space:]]*${2}[[:space:]]*="
 }
@@ -42,13 +42,13 @@ __toml__unquote_value() {
   printf '%s' "$__toml__unquote_value__raw"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the value a TOML key line assigns, still quoted, with the whitespace
 around it trimmed. TOML leaves the spacing around the `=` up to the author, so
 a line separates its key and value however it likes.
 
   __toml__line_value 'version   = "1.2.3"'  ->  "1.2.3"
-DOC
+FUN
 __toml__line_value() {
   printf '%s' "${1#*=}" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//'
 }
@@ -71,7 +71,7 @@ __toml__str_replace_all() {
   printf '%s' "${__toml__str_replace_all__result}${__toml__str_replace_all__text}"
 }
 
-: <<'DOC'
+: <<'FUN'
 Resolves dotted section notation into the actual section header and key
 name present in the file. TOML allows "workspace.package" to appear as
 either an explicit [workspace.package] header or as dotted keys under
@@ -80,7 +80,7 @@ either an explicit [workspace.package] header or as dotted keys under
 If the section contains a dot and no matching [section] header exists,
 splits on the last dot: parent becomes the section, child.key becomes the
 effective key. Output: "section key" (space-separated).
-DOC
+FUN
 __toml__resolve_dotted__as_nested_key() {
   __toml__resolve_dotted__parent="${__toml__resolve_dotted__section%.*}"
   __toml__resolve_dotted__child="${__toml__resolve_dotted__section##*.}"
@@ -248,14 +248,14 @@ __toml__inline_remove__strip_field() {
     | sed -E "s/,[[:space:]]*${__toml__inline_remove__field}[[:space:]]*=[[:space:]]*\"[^\"]*\"//; s/(\{[[:space:]]*)${__toml__inline_remove__field}[[:space:]]*=[[:space:]]*\"[^\"]*\"[[:space:]]*(,[[:space:]]*)*/\\1/"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Reads a value from a [section] by key name.
 Returns the raw value (unquoted for strings, as-is for booleans/numbers).
 Returns empty string if not found.
 
   toml_get "Cargo.toml" "package" "version"
   toml_get "Cargo.toml" "workspace.package" "edition"
-DOC
+PUB_FUN
 toml_get() {
   __toml__get__file="$1"
   __toml__get__section="$2"
@@ -268,12 +268,12 @@ toml_get() {
   __toml__get__scan_file
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Sets a key in a section. Updates if exists, appends before the next section
 header if not. Creates the section if it doesn't exist.
 
   toml_set "Cargo.toml" "package" "version" '"1.2.3"'
-DOC
+PUB_FUN
 toml_set() {
   __toml__set__file="$1"
   __toml__set__section="$2"
@@ -292,11 +292,11 @@ toml_set() {
   __toml__update_key_in_file "$__toml__set__file" "$__toml__set__section" "$__toml__set__key" "$__toml__set__value"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Returns 0 if key exists in section, 1 otherwise.
 
   toml_has_key "Cargo.toml" "package" "version"
-DOC
+PUB_FUN
 toml_has_key() {
   __toml__has_key__file="$1"
   __toml__has_key__section="$2"
@@ -309,12 +309,12 @@ toml_has_key() {
   __toml__has_key__scan_file
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Targeted replacement of a specific value for a key within a section.
 Only replaces if the current value matches $old.
 
   toml_replace "Cargo.toml" "workspace.package" "version" "1.0.0" "2.0.0"
-DOC
+PUB_FUN
 toml_replace() {
   __toml__replace__file="$1"
   __toml__replace__section="$2"
@@ -329,14 +329,14 @@ toml_replace() {
   __toml__replace_value_in_file "$__toml__replace__file" "$__toml__replace__section" "$__toml__replace__key" "$__toml__replace__old" "$__toml__replace__new"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Sets a field within a TOML inline table on a single line.
 If the field exists, replaces its value. If not, inserts before the closing brace.
 Returns the modified line on stdout.
 
   toml_inline_set 'foo = { path = "bar", version = "=1.0" }' "version" '"=2.0"'
   toml_inline_set 'foo = { path = "bar" }' "version" '"=2.0"'
-DOC
+PUB_FUN
 toml_inline_set() {
   __toml__inline_set__line="$1"
   __toml__inline_set__field="$2"
@@ -349,14 +349,14 @@ toml_inline_set() {
   fi
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Removes a field from a TOML inline table on a single line.
 Handles leading comma (`, field = "val"`) and trailing comma (`field = "val", `).
 No-op if the field is not present. Returns the modified line on stdout.
 
   toml_inline_remove 'foo = { path = "bar", registry = "internal" }' "registry"
   # → 'foo = { path = "bar" }'
-DOC
+PUB_FUN
 toml_inline_remove() {
   __toml__inline_remove__line="$1"
   __toml__inline_remove__field="$2"

@@ -54,10 +54,10 @@ main() {
   invoke_lint_ci_templates "$__main__files" "$BASE_TEMPLATE"
 }
 
-: <<'DOC'
+: <<'FUN'
 Collects the flags and the file arguments, the latter into the INPUT_FILES
 struct array (POSIX sh functions cannot write the caller's argv).
-DOC
+FUN
 parse_args() {
   INPUT_FILES="$(@arr)"
   BASE_TEMPLATE=""
@@ -91,9 +91,9 @@ parse_args() {
   done
 }
 
-: <<'DOC'
+: <<'FUN'
 Exits when the flag named by the first argument was given nothing to take.
-DOC
+FUN
 require_value() {
   if [ "$#" -lt 2 ]; then
     error "Missing value for $1"
@@ -101,11 +101,11 @@ require_value() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Exits when any named path is missing, listing the ones that are. Silently
 skipping a named template would report success on a file nobody opened, which
 is the one outcome this check exists to prevent.
-DOC
+FUN
 require_existing() {
   __require_existing__missing="$(@reduce collect_missing "$1" "$(@arr)")"
   if [ "$(@len "$__require_existing__missing")" -eq 0 ]; then
@@ -117,9 +117,9 @@ require_existing() {
   exit 1
 }
 
-: <<'DOC'
+: <<'FUN'
 @reduce callback: keeps one named path when nothing exists at it.
-DOC
+FUN
 collect_missing() {
   __collect_missing__acc="$1"
   __collect_missing__f="$(@unwrap "$2")"
@@ -130,10 +130,10 @@ collect_missing() {
   @push "$__collect_missing__acc" "$__collect_missing__f"
 }
 
-: <<'DOC'
+: <<'FUN'
 Tracked paths matching --glob, prefixed with PROJ. Ignored and untracked paths
 are not in the git index, so they are not discovered; with no --glob nothing is.
-DOC
+FUN
 discover_files() {
   if [ -z "$TEMPLATE_GLOB" ]; then
     @arr
@@ -145,10 +145,10 @@ discover_files() {
   @reduce keep_matching "$__discover_files__tracked" "$(@arr)" "$TEMPLATE_GLOB"
 }
 
-: <<'DOC'
+: <<'FUN'
 @reduce callback: keeps one index-relative path, prefixed with PROJ, when it
 matches the pattern passed as the trailing argument.
-DOC
+FUN
 keep_matching() {
   __keep_matching__acc="$1"
   __keep_matching__rel="$(@unwrap "$2")"
@@ -161,10 +161,10 @@ keep_matching() {
   @push "$__keep_matching__acc" "$PROJ/$__keep_matching__rel"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints true when <rel> matches the shell pattern <pattern>, false otherwise.
 The pattern is a `case` pattern, so its wildcards cross directory separators.
-DOC
+FUN
 rel_matches() {
   # shellcheck disable=SC2254 # the pattern is the point: it must glob, unquoted.
   case "$1" in
@@ -177,10 +177,10 @@ rel_matches() {
   esac
 }
 
-: <<'DOC'
+: <<'FUN'
 Expands a struct array of paths into argv and runs lint_ci_templates on them,
 the one boundary where the collection becomes positional parameters.
-DOC
+FUN
 invoke_lint_ci_templates() {
   __invoke_lint_ci_templates__files="$1"
   __invoke_lint_ci_templates__base="$2"

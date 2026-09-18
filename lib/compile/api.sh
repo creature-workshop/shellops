@@ -25,11 +25,11 @@ MODULE
 # What a source under lib/ is to the compile.
 @enum __compile__KIND TYPE PLUGIN MODULE
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints what the source <file> is to the compile: the enum's TYPE for a
 type plugin, PLUGIN for a plugin of another kind, MODULE for any other
 library file.
-DOC
+PUB_FUN
 compile__source_kind() {
   case "$1" in
     *.type.op.sh) printf '%s\n' "$__compile__KIND_TYPE" ;;
@@ -38,56 +38,56 @@ compile__source_kind() {
   esac
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints every source git tracks under PROJ/lib that the compile lowers, one
 per line: the type plugins, never a test fixture, which a suite lowers for
 itself.
-DOC
+PUB_FUN
 compile__sources() {
   # structs-lint: allow -- a filter over the index's paths, not a value's spelling
   git_tracked_files "$PROJ" | grep '^lib/.*\.type\.op\.sh$' || true
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the path, relative to the compiled tree, the type plugin <file>
 lowers to: its own path with .op.sh as .sh.
-DOC
+PUB_FUN
 compile__compiled_path() {
   printf '%s\n' "${1%.op.sh}.sh"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the type plugin <file> the compiled copy <path> was lowered from.
 
   compile__source_of lib/types/seconds.type.sh  ->  lib/types/seconds.type.op.sh
-DOC
+PUB_FUN
 compile__source_of() {
   printf '%s\n' "${1%.sh}.op.sh"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the lowered form of the type plugin <file>, failing with the
 lowering's diagnostics when it does not lower.
-DOC
+PUB_FUN
 compile__compiled_text() {
   kinds_lower type "$(compile__plugin_name "$1")" "$(@type_roles)" "$(@type_required)" "$1"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the plugin name <file> carries: its filename without the directory
 and the .type.op.sh suffix.
-DOC
+PUB_FUN
 compile__plugin_name() {
   __compile__plugin_name__base="${1##*/}"
   printf '%s\n' "${__compile__plugin_name__base%.type.op.sh}"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Writes the lowered form of the type plugin <file> under the work tree
 <tree>, naming the path it wrote. Fails when the plugin does not lower.
 
 Usage: compile__write <file> <tree>
-DOC
+PUB_FUN
 compile__write() {
   __compile__write__out="$(compile__compiled_path "$1")"
   __compile__write__text="$(compile__compiled_text "$1")" || return 1
@@ -96,20 +96,20 @@ compile__write() {
   log "compiled $1 -> $__compile__write__out"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Sets __compile__bundle__file to PROJ's bundle: $PROJ/.ops/@.
-DOC
+PUB_FUN
 compile__bundle() {
   self__bundle__path "$PROJ"
   __compile__bundle__file="$__self__bundle__path__file"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Unpacks PROJ's bundle into the directory <dir>, and leaves it empty when
 PROJ carries no bundle.
 
 Usage: compile__unpack_bundle <dir>
-DOC
+PUB_FUN
 compile__unpack_bundle() {
   compile__bundle
   mkdir -p "$1"
@@ -117,7 +117,7 @@ compile__unpack_bundle() {
   self__bundle__unpack "$__compile__bundle__file" "$1"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Fills the work tree <tree> a bundle is packed from. With the newline-separated
 <files>, the bundle's own tree with those sources lowered over it; with
 none, every type plugin git tracks under PROJ/lib lowered into an empty
@@ -125,7 +125,7 @@ tree, so a plugin whose source is gone leaves it. Fails when any source
 does not lower, after trying them all.
 
 Usage: compile__stage <tree> <files>
-DOC
+PUB_FUN
 compile__stage() {
   if @defined "$2"; then
     compile__unpack_bundle "$1"
@@ -136,13 +136,13 @@ compile__stage() {
   fi
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Puts the owner's seed in the work tree <tree>: the one the bundle carries,
 unpacked at <bundled>, or a fresh one when the bundle carries none. A seed
 once minted is never minted again, so the ids drawn from it last.
 
 Usage: compile__seed <tree> <bundled>
-DOC
+PUB_FUN
 compile__seed() {
   opx__seed__path "$2"
   __compile__seed__bundled="$__opx__seed__path__file"
@@ -156,12 +156,12 @@ compile__seed() {
   log "minted the seed this owner's OPX ids are drawn from"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Lowers each line of <files> into the work tree <tree>; fails when any run
 fails, after running them all.
 
 Usage: compile__each_source <tree> <files>
-DOC
+PUB_FUN
 compile__each_source() {
   __compile__each_source__status=0
   while IFS= read -r __compile__each_source__file; do
@@ -173,7 +173,7 @@ EOF
   return "$__compile__each_source__status"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Bakes the work tree <tree> as PROJ's bundle, naming it, unless the bundle
 already carries that tree, unpacked at <bundled>, in which case nothing is
 written, so a compile that changes nothing leaves the bundle's bytes and
@@ -181,7 +181,7 @@ its time alone. A tree with nothing in it removes the bundle instead, so an
 owner with no type plugin carries none.
 
 Usage: compile__pack <tree> <bundled>
-DOC
+PUB_FUN
 compile__pack() {
   compile__bundle
   if [ -z "$(self__bundle__files "$1")" ]; then
@@ -197,12 +197,12 @@ compile__pack() {
   log "packed ${__compile__bundle__file#"$PROJ"/}"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints true when the trees <bundled> and <tree> differ in any path or any
 file's bytes, false when they carry the same files.
 
 Usage: compile__differs <bundled> <tree>
-DOC
+PUB_FUN
 compile__differs() {
   while IFS= read -r __compile__differs__path; do
     [ -n "$__compile__differs__path" ] || continue
@@ -216,9 +216,9 @@ EOF
   @false
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Removes PROJ's bundle when it carries one, saying so.
-DOC
+PUB_FUN
 compile__remove_bundle() {
   compile__bundle
   [ -f "$__compile__bundle__file" ] || return 0
@@ -226,12 +226,12 @@ compile__remove_bundle() {
   log "removed ${__compile__bundle__file#"$PROJ"/}: no type plugin is left to carry"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Puts the work tree <tree> in place as PROJ's compiled tree, where the
 importer reads it, and leaves the bundle as it is.
 
 Usage: compile__place <tree>
-DOC
+PUB_FUN
 compile__place() {
   import__compiled_root "$PROJ"
   rm -rf "$__import__compiled_root__path"
@@ -240,7 +240,7 @@ compile__place() {
   log "wrote ${__import__compiled_root__path#"$PROJ"/}; the bundle is as it was"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Fails naming each path the tree <bundled>, unpacked from PROJ's bundle, and
 the fresh work tree <tree> disagree on: a path in the work tree alone is
 not compiled, one in the bundle alone is left behind by a source that is
@@ -250,7 +250,7 @@ anything fails naming the bundle itself, since that is what a deleted or
 untracked .ops/@ looks like.
 
 Usage: compile__check <bundled> <tree>
-DOC
+PUB_FUN
 compile__check() {
   compile__bundle
   if [ ! -f "$__compile__bundle__file" ] && [ -n "$(self__bundle__files "$2")" ]; then
@@ -267,11 +267,11 @@ EOF
   return "$__compile__check__status"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints every path under either tree, once each, in LC_ALL=C order.
 
 Usage: compile__paths_of_either <a> <b>
-DOC
+PUB_FUN
 compile__paths_of_either() {
   {
     self__bundle__files "$1"
@@ -279,12 +279,12 @@ compile__paths_of_either() {
   } | LC_ALL=C sort -u
 }
 
-: <<'DOC'
+: <<'FUN'
 Fails naming the path <path> when the trees <bundled> and <tree> disagree
 on it, and says how.
 
 Usage: __compile__check_path <bundled> <tree> <path>
-DOC
+FUN
 __compile__check_path() {
   if [ ! -f "$1/$3" ]; then
     error "not compiled: $3 (run ops compile)"

@@ -22,7 +22,7 @@ fingerprint_secret VERCEL_TOKEN
 fingerprint_input VERCEL_ORG_ID
 fingerprint_input VERCEL_PROJECT_ID
 
-: <<'DOC'
+: <<'PUB_FUN'
 Installs the pinned CLI under the CLI home and shims `vercel` onto
 PATH, persistently via lib/self. Node's bundled npm materializes the
 CLI's dependency tree (the package declares dozens of unbundled runtime
@@ -31,7 +31,7 @@ nothing global, nothing on PATH beyond the shim. The ecosystem's own
 resolver for the ecosystem's tree, the way cargo is for a crate.
 
 usage: vercel_install_cli "59.10.0"
-DOC
+PUB_FUN
 vercel_install_cli() {
   __vercel_install_cli__version="${1:?usage: vercel_install_cli <version>}"
   __vercel_install_cli__dir="$(__vercel__cli_home)/vercel-${__vercel_install_cli__version}"
@@ -55,11 +55,11 @@ vercel_install_cli() {
   log "vercel CLI ready at $__vercel_install_cli__dir/bin/vercel"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Removes the CLI home, taking every installed CLI version with it.
 
 usage: vercel_uninstall_cli
-DOC
+PUB_FUN
 vercel_uninstall_cli() {
   __vercel_uninstall_cli__home="$(__vercel__cli_home)"
 
@@ -75,12 +75,12 @@ __vercel__cli_home() {
   echo "${VERCEL_CLI_HOME:-$(self_tool_home .vercel-cli)}"
 }
 
-: <<'DOC'
+: <<'FUN'
 Writes the `vercel` shim into the install dir's bin. The package's bin
 entry is dist/vc.js; the shim execs it through whatever node is on
 PATH, and only the shim's dir goes on PATH — not node_modules/.bin
 with every dependency's binaries.
-DOC
+FUN
 __vercel__write_shim() {
   node_write_shim "$1" vercel vercel/dist/vc.js
 }
@@ -90,33 +90,33 @@ __vercel__export_cli_env() {
   self_add_persistent_path "$1/bin"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Asserts that the vercel CLI is available. Returns 1 with a hint pointing
 at the ops.lock entry that provisions it if it is missing.
 
 usage: vercel_assert_cli
-DOC
+PUB_FUN
 vercel_assert_cli() {
   self_assert_tool vercel script "$(@obj '.version' '<version>')" \
     "" \
     "The CLI runs on Node; provision that with the node tool."
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Asserts the full Vercel deploy environment, naming every missing
 variable before failing.
 
 usage: vercel_require_env
-DOC
+PUB_FUN
 vercel_require_env() {
   env_require VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Deploys the project as a preview and prints the deployment URL.
 
 usage: vercel_preview <project-dir>
-DOC
+PUB_FUN
 vercel_preview() {
   __vercel_preview__project_dir="${1:?usage: vercel_preview <project-dir>}"
 
@@ -130,11 +130,11 @@ vercel_preview() {
   )
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Deploys the project to production and prints the deployment URL.
 
 usage: vercel_production <project-dir>
-DOC
+PUB_FUN
 vercel_production() {
   __vercel_production__project_dir="${1:?usage: vercel_production <project-dir>}"
 
@@ -148,13 +148,13 @@ vercel_production() {
   )
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the deployment URL out of a deploy's captured output: the last
 https line, which is how the CLI reports the deployment it created.
 Prints nothing when no such line exists.
 
 usage: vercel_preview_url "$output"
-DOC
+PUB_FUN
 vercel_preview_url() {
   printf '%s\n' "$1" \
     | grep -E '^https://' \

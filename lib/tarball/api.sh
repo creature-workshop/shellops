@@ -10,13 +10,13 @@ MODULE
 TARBALL_DEFAULT_FORMAT="tar.gz"
 TARBALL_ARTIFACTS_SCHEMA="${SHELLOPS_DIR}/lib/tarball/artifacts.schema.json"
 
-: <<'DOC'
+: <<'PUB_FUN'
 Validates an artifacts JSON array: checks schema conformance and verifies
 that every listed file path exists on disk.
 
   tarball_validate_artifacts "$json"
   tarball_validate_artifacts "$(cat artifacts.json)"
-DOC
+PUB_FUN
 tarball_validate_artifacts() {
   if ! @validate "$1" "$TARBALL_ARTIFACTS_SCHEMA"; then
     return 1
@@ -34,12 +34,12 @@ __tarball__artifact_missing() {
   [ ! -f "$__tarball__artifact_missing__path" ] && [ ! -d "$__tarball__artifact_missing__path" ]
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Validates the artifacts JSON array $2 and writes it to <outdir>/artifacts.json,
 creating the output directory $1. Prints the validated JSON array to stdout.
 
   tarball_save_artifacts_json "./dist" "$json"
-DOC
+PUB_FUN
 tarball_save_artifacts_json() {
   __tarball_save_artifacts_json__outdir="$1"
   __tarball_save_artifacts_json__json="$2"
@@ -52,12 +52,12 @@ tarball_save_artifacts_json() {
   echo "$__tarball_save_artifacts_json__json" | tee "${__tarball_save_artifacts_json__outdir}/artifacts.json"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Validates variadic file paths and writes an artifacts.json to the given output
 directory. Prints the validated JSON array to stdout.
 
   tarball_save_artifacts "./dist" path/to/a.tar.gz path/to/b.tar.gz
-DOC
+PUB_FUN
 tarball_save_artifacts() {
   __tarball_save_artifacts__outdir="$1"
   shift
@@ -70,11 +70,11 @@ tarball_save_artifacts() {
   tarball_save_artifacts_json "$__tarball_save_artifacts__outdir" "$(@arr "$@")"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Reads an artifacts JSON file, validates it, and prints each path line-by-line.
 
   paths="$(tarball_load_artifacts "./dist/artifacts.json")"
-DOC
+PUB_FUN
 tarball_load_artifacts() {
   if [ ! -f "$1" ]; then
     error "artifacts file not found: $1"
@@ -91,14 +91,14 @@ tarball_load_artifacts() {
   @get "$__tarball_load_artifacts__json" '.[]'
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the paths the artifacts file $1 names as a struct array, and an empty
 array when there is no such file: a build with nothing to ship writes none.
 A file naming a missing path fails.
 
   tarball_artifacts_from ./dist/artifacts.json  ->  ["./dist/a.tar.gz"]
   tarball_artifacts_from ./dist/absent.json     ->  []
-DOC
+PUB_FUN
 tarball_artifacts_from() {
   if [ ! -f "$1" ]; then
     @arr
@@ -109,14 +109,14 @@ tarball_artifacts_from() {
   @split "$__tarball_artifacts_from__paths"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the directory the artifacts file $1 sits in, where a build's outputs
 and their SHA256SUMS belong, and the working directory when no file was
 named.
 
   tarball_artifacts_dir ./dist/artifacts.json  ->  ./dist
   tarball_artifacts_dir ""                     ->  .
-DOC
+PUB_FUN
 tarball_artifacts_dir() {
   if @defined "$1"; then
     dirname "$1"
@@ -126,14 +126,14 @@ tarball_artifacts_dir() {
   printf '.\n'
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Writes <outdir>/SHA256SUMS for the files the struct array $2 names, one line
 per file in sha256sum's own form against the file's base name, so a reader
 checks a download where it landed, and prints the path written. A SHA256SUMS
 already in the array is left out of its own listing.
 
   tarball_write_checksums ./dist '["./dist/a.tar.gz"]'  ->  ./dist/SHA256SUMS
-DOC
+PUB_FUN
 tarball_write_checksums() {
   __tarball_write_checksums__path="$1/SHA256SUMS"
   __tarball_write_checksums__files="$(@filter "$2" '(sub(".*/"; "")) != "SHA256SUMS"')"
@@ -143,10 +143,10 @@ tarball_write_checksums() {
   printf '%s\n' "$__tarball_write_checksums__path"
 }
 
-: <<'DOC'
+: <<'FUN'
 @foreach callback: prints the checksum line for the wrapped path $1, the sum
 against the base name.
-DOC
+FUN
 __tarball__checksum_line() {
   __tarball__checksum_line__file="$(@unwrap "$1")"
   __tarball__checksum_line__sum="$(sha256sum "$__tarball__checksum_line__file")"
@@ -155,12 +155,12 @@ __tarball__checksum_line() {
   printf '%s  %s\n' "$__tarball__checksum_line__sum" "${__tarball__checksum_line__file##*/}"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the struct array $2 with the SHA256SUMS written for it in $1 appended;
 an empty array stays empty, since there is nothing to sum.
 
   tarball_with_checksums ./dist '["./dist/a.tar.gz"]'  ->  ["./dist/a.tar.gz","./dist/SHA256SUMS"]
-DOC
+PUB_FUN
 tarball_with_checksums() {
   if [ "$(@len "$2")" -eq 0 ]; then
     printf '%s\n' "$2"
@@ -171,7 +171,7 @@ tarball_with_checksums() {
   @push "$2" "$(@wrap "$__tarball_with_checksums__sums")"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Returns the canonical artifact filename for a release tarball.
 
   tarball_artifact_name "insights" "1.2.0" "x86_64-apple-darwin"
@@ -179,18 +179,18 @@ Returns the canonical artifact filename for a release tarball.
 
   tarball_artifact_name "violet" "0.3.1" "aarch64-unknown-linux-gnu" "tar.xz"
   # => violet-0.3.1-aarch64-unknown-linux-gnu.tar.xz
-DOC
+PUB_FUN
 tarball_artifact_name() {
   echo "${1}-${2}-${3}.${4:-$TARBALL_DEFAULT_FORMAT}"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Stages a file or directory into the build directory layout expected by
 tarball_create_all.
 
   tarball_stage "/path/to/binary" "$build_dir" "x86_64-apple-darwin"
   tarball_stage "/path/to/dir" "$build_dir" "x86_64-apple-darwin"
-DOC
+PUB_FUN
 tarball_stage() {
   mkdir -p "${2}/${3}"
 
@@ -201,14 +201,14 @@ tarball_stage() {
   fi
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Stages a file or directory for every triple in a JSON array. The
 source_callback receives each triple as its first argument, followed by any
 extra args, and should echo the path to the artifact to stage.
 
   tarball_stage_all "$build_dir" "$triples" my_source_callback [extra_args...]
   # callback signature: my_source_callback "x86_64-apple-darwin" [extra_args...] -> echoes path
-DOC
+PUB_FUN
 tarball_stage_all() {
   __tarball_stage_all__build_dir="$1"
   __tarball_stage_all__triples="$2"
@@ -226,7 +226,7 @@ __tarball__stage_one() {
   tarball_stage "$__tarball__stage_one__source" "$__tarball__stage_one__build_dir" "$__tarball__stage_one__triple"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Packages a file or directory into a canonically-named tarball.
 
 The tarball is created in outdir. The archived content is placed
@@ -236,7 +236,7 @@ so extraction produces a single predictable folder.
   tarball_create "/path/to/binary" "insights" "1.2.0" "x86_64-apple-darwin" "./dist"
 
 Returns the path to the created tarball.
-DOC
+PUB_FUN
 tarball_create() {
   __tarball_create__source="$1"
   __tarball_create__name="$2"
@@ -289,7 +289,7 @@ __tarball__compression_flag() {
   esac
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Packages every triple's artifact from a build output directory.
 
 Expects a directory layout where each triple has its own subdirectory
@@ -304,7 +304,7 @@ containing the file(s) to package:
   tarball_create_all "./build_output" "mybin" "1.0.0" "./dist"
 
 Creates one tarball per subdirectory. Returns a JSON array of output paths.
-DOC
+PUB_FUN
 tarball_create_all() {
   __tarball_create_all__build_dir="$1"
   __tarball_create_all__name="$2"

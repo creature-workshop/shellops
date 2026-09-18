@@ -14,12 +14,12 @@ FRAGMENT
 __claude_cli__ARGV="$SHELLOPS_DIR/lib/agents/claude-cli/argv.jq"
 __claude_cli__KERNEL_UUID="/proc/sys/kernel/random/uuid"
 
-:<<'DOC'
+:<<'FUN'
 Prints a fresh session id, which is an agent's id: uuidgen where it is
 installed, else the one the kernel hands out. Fails when neither answers,
 since a session the caller cannot name again is a session it cannot follow
 up on.
-DOC
+FUN
 __claude_cli__session_id() {
   if command -v uuidgen >/dev/null 2>&1; then
     uuidgen
@@ -33,7 +33,7 @@ __claude_cli__session_id() {
   return 1
 }
 
-:<<'DOC'
+:<<'FUN'
 Opens a session for the run options $1 and prints its id, which is the agent's:
 a fresh session id, with the agent's state made under the options' state
 directory and the display name $2 recorded in it, so a later listing can name
@@ -42,13 +42,13 @@ it. Fails when the machine can name no session.
 args:
   $1  The run options
   $2  The agent's display name
-DOC
+FUN
 __claude_cli__open_session() {
   __claude_cli__open_session__id="$(__claude_cli__session_id)" || return 1
   headless__new_agent "$__claude_cli__CONTEXT" "$1" "$__claude_cli__open_session__id" "$2"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints what a run that has started tells its caller: the session as the agent,
 the run, and the file the CLI's output is appearing in as the url.
 
@@ -59,7 +59,7 @@ args:
   $1  The run options
   $2  The agent id
   $3  The run id
-DOC
+FUN
 __claude_cli__started() {
   @obj \
     '.agent_id' "$2" \
@@ -67,7 +67,7 @@ __claude_cli__started() {
     '.url'      "$(headless__run_dir "$__claude_cli__CONTEXT" "$1" "$2" "$3")/out"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints what one run is told, which __claude_cli__start and the command line
 both read: the session $1 it belongs to and the flag $5 that names that session
 on the command line, the run $2 its state goes under, the prompt $3 it is
@@ -83,7 +83,7 @@ args:
   $3  The prompt
   $4  The key
   $5  The flag the command line names the session with
-DOC
+FUN
 __claude_cli__new_start() {
   @obj \
     '.agent'        "$1" \
@@ -93,14 +93,14 @@ __claude_cli__new_start() {
     '.session_flag' "$5"
 }
 
-:<<'DOC'
+:<<'FUN'
 Starts a run on the options $1, from the start $2, and prints nothing; the
 run directory is where its state appears.
 
 args:
   $1  The run options
   $2  The start ({agent, run, prompt, key, session_flag})
-DOC
+FUN
 __claude_cli__start() {
   __claude_cli__start__agent="$(@get "$2" '.agent')"
   __claude_cli__start__id="$(@get "$2" '.run')"
@@ -114,7 +114,7 @@ __claude_cli__start() {
   headless__start "$__claude_cli__CONTEXT" "$__claude_cli__start__run" "$__claude_cli__start__argv"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the headless command line the run options $1 take for the start $2, as
 an array: the CLI, the flags that make it answer without a terminal, what the
 options add, the session the run belongs to, and the prompt last.
@@ -130,7 +130,7 @@ of them a caller named.
 args:
   $1  The run options
   $2  The start ({agent, run, prompt, key, session_flag})
-DOC
+FUN
 __claude_cli__argv() {
   @jq "$__claude_cli__ARGV" "$1" \
     --argjson defaults "$(__claude_cli__new_options)" \

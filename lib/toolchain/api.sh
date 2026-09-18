@@ -16,7 +16,7 @@ MODULE
 
 __toolchain__DIR="$SHELLOPS_DIR/lib/toolchain"
 
-: <<'DOC'
+: <<'PUB_FUN'
 The resolver with the tools <lock> names layered onto its registry. Each
 entry gains the channel it was listed under and <origin_dir>, the directory
 the lock was read from, which is what a postinstall script's path is
@@ -27,25 +27,25 @@ args:
   $1  The resolver
   $2  The lock, as a struct
   $3  The directory the lock was read from
-DOC
+PUB_FUN
 toolchain_with_lock() {
   @jq "$__toolchain__DIR/with_lock.jq" "$1" \
     --argjson lock "$2" \
     --arg origin_dir "$3"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 The registry's tools in dependency order -- every tool after the tools it
 needs -- as {order}, or as {error} naming the first circular dependency or
 unregistered need the walk meets.
 
   toolchain_order '{"a":{"needs":["b"]},"b":{}}'  ->  {"order":["b","a"]}
-DOC
+PUB_FUN
 toolchain_order() {
   @jq "$__toolchain__DIR/order.jq" "$1"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 The resolver with each tool's installer and uninstaller script path recorded
 on its registry entry, and every complaint about a script channel tool with
 no plugin and no script, or a script with no counterpart, as {resolver,
@@ -59,7 +59,7 @@ args:
   $3  The installer script paths, one per line, the winning ones last
   $4  The uninstaller script paths, one per line, the winning ones last
   $5  The directory a complaint names as the place a script belongs
-DOC
+PUB_FUN
 toolchain_with_scripts() {
   @jq "$__toolchain__DIR/script_paths.jq" "$1" \
     --argjson plugins "$2" \
@@ -68,7 +68,7 @@ toolchain_with_scripts() {
     --arg scripts_dir "$5"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 The resolver with <need> recorded among <tool>'s needs, left as it is when
 the need is already there.
 
@@ -76,14 +76,14 @@ args:
   $1  The resolver
   $2  The tool the need belongs to
   $3  The tool it needs
-DOC
+PUB_FUN
 toolchain_with_need() {
   @jq "$__toolchain__DIR/with_need.jq" "$1" \
     --arg tool "$2" \
     --arg need "$3"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 One tool's row: its registry entry read field by field, as {tool, entry,
 channel, version, override, postinstall, origin_dir}. Bind it with @let and
 a caller has every field it reads about a tool for one call. A tool the
@@ -93,18 +93,18 @@ registry does not name leaves the fields it would have filled null, which
 args:
   $1  The resolver
   $2  The tool
-DOC
+PUB_FUN
 toolchain_row() {
   @jq "$__toolchain__DIR/row.jq" "$1" --arg tool "$2"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Every tool of the resolver's registry whose channel names a dependency,
 paired with the tool that dependency is, in the registry's key order.
 
   toolchain_channel_needs "$resolver"
     ->  [{"tool":"eza","dependency":"cargo-binstall"}]
-DOC
+PUB_FUN
 toolchain_channel_needs() {
   @jq "$__toolchain__DIR/channel_needs.jq" "$1"
 }

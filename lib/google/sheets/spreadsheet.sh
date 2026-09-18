@@ -22,21 +22,21 @@ FRAGMENT
 
 __sheets_spreadsheet__DIR="$SHELLOPS_DIR/lib/google/sheets"
 
-: <<'DOC'
+: <<'FUN'
 Prints the requests that give a new spreadsheet's default tab, sheetId
 $1, the first of titles $2 and add the rest, one addSheet each.
 
     __sheets_spreadsheet__first_tabs 0 "$(@arr Leads Calls)"  ->  [{"updateSheetProperties":{"properties":{"sheetId":0,"title":"Leads"},"fields":"title"}},{"addSheet":{"properties":{"title":"Calls"}}}]
-DOC
+FUN
 __sheets_spreadsheet__first_tabs() {
   @jq "$__sheets_spreadsheet__DIR/first_tabs.jq" "$2" -c --argjson sheet_id "$1"
 }
 
-: <<'DOC'
+: <<'FUN'
 Names the first tabs of spreadsheet $1 after titles $2, an array, as the
 account in options $3: the default tab takes the first title and the
 rest are added beside it. No titles leaves the default tab as it is.
-DOC
+FUN
 __sheets_spreadsheet__name_tabs() {
   if [ "$(@len "$2")" -eq 0 ]; then
     return 0
@@ -48,7 +48,7 @@ __sheets_spreadsheet__name_tabs() {
   sheets_batch_update "$1" "$__sheets_spreadsheet__name_tabs__requests" "$3" > /dev/null
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Creates a spreadsheet titled $1 with the tabs $2 names, an array of
 titles or nothing for Google's one default tab, under the folder the
 options' parent names, as the account in options $3, and prints its id
@@ -56,7 +56,7 @@ and URL. A create without a parent is refused before any request, since
 the account has nowhere else to put it.
 
     sheets_create "Pipeline Outreach (BIZ-18)" "$(@arr Leads Calls)" "$(@set "$opts" '.parent' "$folder")"  ->  {"spreadsheetId":"19wK…","spreadsheetUrl":"https://docs.google.com/spreadsheets/d/19wK…/edit?usp=drivesdk"}
-DOC
+PUB_FUN
 sheets_create() {
   __sheets_create__parent="$(@get "$3" '.parent' '')"
   if ! @defined "$__sheets_create__parent"; then
@@ -75,12 +75,12 @@ sheets_create() {
   @unlet __sheets_create__ id webViewLink
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Renames spreadsheet $1 to $2 as the account in options $3. Prints
 nothing; Google answers a property update with an empty reply.
 
     sheets_rename 1OtM "Job Targets (BIZ-29), 2026 Q4" "$opts"
-DOC
+PUB_FUN
 sheets_rename() {
   __sheets_rename__request="$(@obj \
     '.updateSpreadsheetProperties.properties.title' "$2" \

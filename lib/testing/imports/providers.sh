@@ -14,13 +14,13 @@ the file. A dialect composes over a vocabulary plugin by calling its roles
 when asked, so the order the files are found in never matters.
 FRAGMENT
 
-: <<'DOC'
+: <<'PUB_FUN'
 Finds every *.imports.op.sh under <root>, imports each and registers it under
 the id its filename carries, in sorted path order. Fails when a plugin does
 not load.
 
 Usage: imports_load_providers <root>
-DOC
+PUB_FUN
 imports_load_providers() {
   __imports_load_providers__files="$(
     find "$1" -name '*.imports.op.sh' \
@@ -30,11 +30,11 @@ imports_load_providers() {
   args_call_with_lines __imports_providers__load_each "$__imports_load_providers__files"
 }
 
-: <<'DOC'
+: <<'FUN'
 Imports each plugin <file> and registers the provider it defines. Runs in the
 importing shell, not a pipeline, so the functions a plugin defines stay
 defined.
-DOC
+FUN
 __imports_providers__load_each() {
   for __imports_providers__load_each__file in "$@"; do
     import "$__imports_providers__load_each__file" || return 1
@@ -42,12 +42,12 @@ __imports_providers__load_each() {
   done
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the provider id a plugin <file> carries: its filename without the
 directory and without the .imports.op.sh suffix.
 
     imports_provider_id_of lib/testing/imports/shell/shell.imports.op.sh  ->  shell
-DOC
+PUB_FUN
 imports_provider_id_of() {
   __imports_provider_id_of__base="${1##*/}"
   printf '%s\n' "${__imports_provider_id_of__base%.imports.op.sh}"

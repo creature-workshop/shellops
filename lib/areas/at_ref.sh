@@ -10,7 +10,7 @@ the working tree, so a caller can compare the mapping a review started from
 with the one it arrives at.
 MODULE
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the testing config at <ref>: the same file the working tree resolves the
 config from (areas_config_path), read at that commit. Prints null when the
 working tree resolves no config, when the file is absent or unreadable at the
@@ -23,7 +23,7 @@ args:
   $1  The commit to read at
 
 Usage: areas_config_at_ref "$ref"
-DOC
+PUB_FUN
 areas_config_at_ref() {
   __areas_config_at_ref__path="$(areas_config_path)"
   if ! @defined "$__areas_config_at_ref__path"; then
@@ -44,13 +44,13 @@ areas_config_at_ref() {
   esac
 }
 
-:<<'DOC'
+:<<'FUN'
 The inline .testing object of a manifest read at a ref, or null when the
 manifest there carried no inline block.
 
 args:
   $1  The manifest JSON at the ref
-DOC
+FUN
 __areas_at_ref__inline() {
   case "$(__areas_api__testing_kind "$1")" in
     object) __areas_api__inline_config "$1" ;;

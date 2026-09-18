@@ -17,7 +17,7 @@ under .ops/__unp@cked__/ (ADR 000033, ADR 000034).
         int_default() { ... }
 MODULE
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the plain-function form of the plugin <name> of kind <kind> declared
 in <file>. Fails, with a diagnostic on stderr naming kind, plugin and role,
 when the file declares another plugin, defines a role the kind does not
@@ -29,7 +29,7 @@ args:
   $3  The space-separated roles the kind declares
   $4  The space-separated roles the kind requires
   $5  The plugin file, named in the lowered file's header as given
-DOC
+PUB_FUN
 kinds_lower() {
   awk \
     -v kind="$1" \

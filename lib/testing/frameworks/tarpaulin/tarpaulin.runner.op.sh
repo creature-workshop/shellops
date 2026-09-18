@@ -10,19 +10,19 @@ import \
   "$SHELLOPS_DIR/lib/testing/adapter.sh" \
   "$SHELLOPS_DIR/lib/testing/frameworks/cargo/cargo.runner.op.sh"
 
-:<<'DOC'
+:<<'FUN'
 The absolute directory tarpaulin writes its JSON report into: the suite's
 report_dir joined under $PROJ. A top-level helper shared by the run roles and
 coverage_summary, so the writer and the reader agree on the location.
 
 args:
   $1  The effective suite config
-DOC
+FUN
 __tarpaulin__report_dir() {
   printf '%s/%s' "$PROJ" "$(@get "$1" '.report_dir' 'target/coverage/tarpaulin')"
 }
 
-:<<'DOC'
+:<<'FUN'
 Runs cargo-tarpaulin over the selection given as trailing arguments (-p pairs,
 or --workspace), after asserting the tool is provisioned. Tarpaulin's own output
 stays on stdout and stderr as the job log; its JSON report lands in the suite's
@@ -33,7 +33,7 @@ top-level helper shared by the run roles.
 args:
   $1  The effective suite config
   $@  Selection arguments
-DOC
+FUN
 __tarpaulin__run() {
   __tarpaulin__run__cfg="$1"
   shift
@@ -66,11 +66,11 @@ discovers exactly as a cargo suite does and differs only in how the run is
 instrumented and what it leaves behind.
 DOC
 @runner.tarpaulin() {
-  :<<'DOC'
+  :<<'FUN'
 Runs the packages owning the selected files (each a $PROJ-relative path) under
 tarpaulin, in the workspace named by the suite config. With no member left to
 select, measures the whole workspace. Passes the exit code through.
-DOC
+FUN
   @run_selected() {
     __tarpaulin_run_selected__cfg="$1"
     shift
@@ -87,35 +87,35 @@ DOC
     __tarpaulin__run "$__tarpaulin_run_selected__cfg" "${__tarpaulin_run_selected__args[@]}"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Measures the whole workspace named by the suite config under tarpaulin, passing
 the exit code through.
-DOC
+FUN
   @run_all() {
     mapfile -t __tarpaulin_run_all__args < <(__cargo__manifest_args "$1")
     __tarpaulin__run "$1" --workspace "${__tarpaulin_run_all__args[@]}"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The manifest-facing JSON Schema fragment for a tarpaulin suite.
-DOC
+FUN
   @suite_schema() {
     cat "$SHELLOPS_DIR/lib/testing/frameworks/tarpaulin/suite.schema.json"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The discovery strategies cargo opts into; a tarpaulin suite is a cargo suite for
 discovery purposes.
-DOC
+FUN
   @strategies() {
     cargo_strategies
   }
 
-  :<<'DOC'
+  :<<'FUN'
 cargo's default suite config under this runner's id, with the report written to
 target/coverage/tarpaulin and the instrumented run made with
 --no-default-features --locked.
-DOC
+FUN
   @suite_defaults() {
     @set "$(cargo_suite_defaults)" \
       '.runner' "tarpaulin" \
@@ -123,28 +123,28 @@ DOC
       '.cargo_args' "$(@arr --no-default-features --locked)"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 cargo's "native" discovery for every area at once.
-DOC
+FUN
   @discover_all() {
     cargo_discover_all "$@"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 cargo's "native" discovery for a single area.
-DOC
+FUN
   @discover() {
     cargo_discover "$@"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Prints the last run's coverage report, normalized to the shape lib/coverage/api.sh
 works on (metric "lines"), with every file attributed to the suite the config
 names (defaulting to this runner's id). Fails when no report exists yet.
 
 args:
   $1  The effective suite config
-DOC
+FUN
   @coverage_summary() {
     __tarpaulin_coverage_summary__report="$(__tarpaulin__report_dir "$1")/tarpaulin-report.json"
     if [ ! -f "$__tarpaulin_coverage_summary__report" ]; then

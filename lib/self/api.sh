@@ -17,20 +17,20 @@ It also decides where those tools live: every channel derives its default
 install location from self_tool_home, so one root variable moves them all.
 MODULE
 
-: <<'DOC'
+: <<'PUB_FUN'
 Record a bin dir on PATH for every shell that sources .envrc. Idempotent — a
 dir already recorded is not appended twice.
 
 args:
   $1  The bin directory to prepend to PATH
-DOC
+PUB_FUN
 self_add_persistent_path() {
   [ -n "$1" ] || return 0
 
   __self__append_export "export PATH=\"$(__self__portable_path "$1"):\$PATH\""
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Record an environment variable for every shell that sources .envrc, so the job
 step after an installer reads the value that installer picked. Idempotent — a
 name and value already recorded are not appended twice.
@@ -41,14 +41,14 @@ name and value already recorded are not appended twice.
 args:
   $1  The variable name
   $2  The value to export
-DOC
+PUB_FUN
 self_add_persistent_env() {
   [ -n "$1" ] || return 0
 
   __self__append_export "export ${1}=\"$(__self__portable_path "$2")\""
 }
 
-: <<'DOC'
+: <<'FUN'
 Print a path as env.sh records it: under $PROJ it is spelled from ${PROJ},
 which .envrc has set by the time it sources the fragment; anywhere else it is
 unchanged.
@@ -58,7 +58,7 @@ unchanged.
 
 args:
   $1  The path to record
-DOC
+FUN
 __self__portable_path() {
   __self__portable_path__root="${PROJ:-.}"
 
@@ -72,14 +72,14 @@ __self__portable_path() {
   esac
 }
 
-: <<'DOC'
+: <<'FUN'
 Append one export line to .ops/cache/env.sh, the fragment .envrc sources, unless
 that exact line is in the file already. Creates .ops/cache (and a header) on
 first use.
 
 args:
   $1  The export line to append
-DOC
+FUN
 __self__append_export() {
   __self__append_export__cache="${PROJ:-.}/.ops/cache"
   __self__append_export__file="$__self__append_export__cache/env.sh"
@@ -98,7 +98,7 @@ __self__append_export() {
   printf '%s\n' "$1" >> "$__self__append_export__file"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the home directory for a provisioned tool. In a developer shell that is
 the tool's dot-dir in $HOME. When SHELLOPS_TOOLS_HOME is set it is the same
 name without the dot under that root, so a CI job that points the root at a
@@ -112,7 +112,7 @@ explicit per-tool override (NODE_FNM_HOME, ZIGBUILD_ZIG_HOME...) still wins.
 
 args:
   $1  The tool's directory name as it sits in $HOME (.fnm, .zig, go)
-DOC
+PUB_FUN
 self_tool_home() {
   if [ -n "${SHELLOPS_TOOLS_HOME:-}" ]; then
     printf '%s/%s\n' "$SHELLOPS_TOOLS_HOME" "${1#.}"

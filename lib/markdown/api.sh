@@ -8,117 +8,117 @@
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
-:<<'DOC'
+:<<'PUB_FUN'
 Appends a level-1 heading to the document.
 
 Usage: markdown_h1 "$doc" "$header"
-DOC
+PUB_FUN
 markdown_h1() {
   __markdown_h1__doc="$1"
   __markdown_h1__header="$2"
   @push "$__markdown_h1__doc" "# $__markdown_h1__header"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Appends a level-2 heading to the document.
 
 Usage: markdown_h2 "$doc" "$header"
-DOC
+PUB_FUN
 markdown_h2() {
   __markdown_h2__doc="$1"
   __markdown_h2__header="$2"
   @push "$__markdown_h2__doc" "## $__markdown_h2__header"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Appends a level-3 heading to the document.
 
 Usage: markdown_h3 "$doc" "$header"
-DOC
+PUB_FUN
 markdown_h3() {
   __markdown_h3__doc="$1"
   __markdown_h3__header="$2"
   @push "$__markdown_h3__doc" "### $__markdown_h3__header"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Appends a level-4 heading to the document.
 
 Usage: markdown_h4 "$doc" "$header"
-DOC
+PUB_FUN
 markdown_h4() {
   __markdown_h4__doc="$1"
   __markdown_h4__header="$2"
   @push "$__markdown_h4__doc" "#### $__markdown_h4__header"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Indents the last line of the document by two spaces.
 
 Usage: markdown_tab "$doc"
-DOC
+PUB_FUN
 markdown_tab() {
   __markdown_tab__doc="$1"
   __markdown_tab__peek=".[length-1]"
   @set "$__markdown_tab__doc" "$__markdown_tab__peek" "\"  $(@get "$__markdown_tab__doc" "$__markdown_tab__peek")\""
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Appends a bullet-list item to the document.
 
 Usage: markdown_bullet "$doc" "$point"
-DOC
+PUB_FUN
 markdown_bullet() {
   __markdown_bullet__doc="$1"
   __markdown_bullet__point="$2"
   @push "$__markdown_bullet__doc" "- $__markdown_bullet__point"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Appends a raw line to the document.
 
 Usage: markdown_line "$doc" "$content"
-DOC
+PUB_FUN
 markdown_line() {
   __markdown_line__doc="$1"
   __markdown_line__content="$2"
   @push "$__markdown_line__doc" "$__markdown_line__content"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Appends a blank line to the document.
 
 Usage: markdown_nl "$doc"
-DOC
+PUB_FUN
 markdown_nl() {
   @push "$1" ""
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Opens a fenced code block, optionally tagged with a language.
 
 Usage: markdown_code_start "$doc" "$lang"
-DOC
+PUB_FUN
 markdown_code_start() {
   __markdown_code_start__doc="$1"
   __markdown_code_start__lang="$2"
   @push "$__markdown_code_start__doc" "\`\`\`$__markdown_code_start__lang"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Closes a fenced code block.
 
 Usage: markdown_code_end "$doc"
-DOC
+PUB_FUN
 markdown_code_end() {
   @push "$1" "\`\`\`"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Renders the document into a single newline-joined string.
 
 Usage: markdown_render "$doc"
-DOC
+PUB_FUN
 markdown_render() {
   # Command substitution strips trailing newlines, so capture a newline with a
   # sentinel and strip it back off to get a literal "\n" separator in POSIX sh.
@@ -126,18 +126,18 @@ markdown_render() {
   @join "$1" "${__markdown_render__nl%_}"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Formats a markdown link. Text defaults to the link target.
 
 Usage: markdown_link "$link" "$text"
-DOC
+PUB_FUN
 markdown_link() {
   __markdown_link__link="$1"
   __markdown_link__text="${2:-$1}"
   echo "[$__markdown_link__text]($__markdown_link__link)"
 }
 
-:<<'DOC'
+:<<'FUN'
 Runs the named lib/markdown awk program over stdin, with lines.awk loaded ahead
 of it so its shared classifications are in scope.
 
@@ -149,7 +149,7 @@ Arguments after the program name go to awk as they are, which is how a program
 takes a parameter: __markdown__awk paragraph_under_heading -v heading=About.
 
 Usage: ... | __markdown__awk strip_code
-DOC
+FUN
 __markdown__awk() {
   __markdown__awk__program="$1"
   shift
@@ -159,7 +159,7 @@ __markdown__awk() {
     "$@"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Drops code from stdin -- fenced blocks and inline backtick spans alike --
 printing the prose around it.
 
@@ -175,12 +175,12 @@ merge closed OPS-1. A span is how anyone writes syntax they are talking about
 rather than using.
 
 Usage: ... | markdown_strip_code
-DOC
+PUB_FUN
 markdown_strip_code() {
   __markdown__awk strip_code
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints true when stdin opens with a blockquote, false otherwise.
 
 Leading blank lines are looked past, so the question is about the first line
@@ -190,12 +190,12 @@ The awk program signals by exit status, as a command must; this is the boundary
 where that becomes a value.
 
 Usage: if [ "$(printf '%s\n' "$body" | markdown_has_leading_quote)" = true ]; then
-DOC
+PUB_FUN
 markdown_has_leading_quote() {
   @succeeds __markdown__awk has_leading_quote
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Drops a leading blockquote from stdin, printing what follows it.
 
 The reader half of the same idea as markdown_strip_code: quoted text is
@@ -208,35 +208,35 @@ leading blank lines are dropped whether or not a quote follows them -- pair
 this with markdown_has_leading_quote when the distinction matters.
 
 Usage: ... | markdown_strip_leading_quote
-DOC
+PUB_FUN
 markdown_strip_leading_quote() {
   __markdown__awk strip_leading_quote
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Reduces markdown to the prose a reader reads, as one whitespace-normalized line.
 Quoted text, code, and the markup that carries structure rather than meaning are
 dropped, so the result measures what was written rather than how it was
 formatted.
 
 Usage: markdown_prose_text "$markdown"
-DOC
+PUB_FUN
 markdown_prose_text() {
   printf '%s\n' "$1" | __markdown__awk strip_prose
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Counts the characters of prose in markdown -- the budget a length limit is
 measured against.
 
 Usage: markdown_prose_len "$markdown"
-DOC
+PUB_FUN
 markdown_prose_len() {
   __markdown_prose_len__text="$(markdown_prose_text "$1")"
   printf '%s' "$__markdown_prose_len__text" | wc -m | tr -d ' '
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the first paragraph under the named heading, from the markdown on stdin,
 as one line with its line breaks turned into single spaces. The heading matches
 on its text at any level; the paragraph ends at a blank line, the next heading,
@@ -248,7 +248,7 @@ elsewhere -- a profile's About beside a resume's summary -- so the two can be
 compared as values.
 
 Usage: markdown_paragraph_under_heading "About" < profile.md
-DOC
+PUB_FUN
 markdown_paragraph_under_heading() {
   __markdown__awk paragraph_under_heading -v heading="$1"
 }

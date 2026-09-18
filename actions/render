@@ -44,10 +44,10 @@ main() {
   log "wrote ${ARG_OUTDIR}/artifacts.json"
 }
 
-: <<'DOC'
+: <<'FUN'
 Appends every .tex and .md file directly under directory $1 to the struct
 array $2, in name order, and prints the result.
-DOC
+FUN
 sources_in_dir() {
   __sources_in_dir__list="$2"
   while IFS= read -r __sources_in_dir__file; do
@@ -59,13 +59,13 @@ EOF
   printf '%s\n' "$__sources_in_dir__list"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints a struct array of the sources named by the struct array of paths $1:
 a file path is taken as it is, a directory contributes its .tex and .md
 files. A path that is neither fails the call.
 
     collect_sources "$(@arr src)"  ->  ["src/one-pager.md","src/report.tex"]
-DOC
+FUN
 collect_sources() {
   __collect_sources__list="$(@arr)"
   while IFS= read -r __collect_sources__path; do
@@ -84,19 +84,19 @@ EOF
   printf '%s\n' "$__collect_sources__list"
 }
 
-: <<'DOC'
+: <<'FUN'
 Turns the markdown source $1 into LaTeX through template $2 in the .tex
 scratch directory under $3, compiles that into $3, and prints the PDF path.
-DOC
+FUN
 render_markdown() {
   __render_markdown__tex="$(pandoc_markdown_to_tex "$1" "$2" "$3/.tex")" || return 1
   tectonic_compile "$__render_markdown__tex" "$3"
 }
 
-: <<'DOC'
+: <<'FUN'
 Renders one source $1 into directory $3, through template $2 when the source
 is markdown, and prints the PDF path.
-DOC
+FUN
 render_source() {
   case "$1" in
     *.md)  render_markdown "$1" "$2" "$3" ;;
@@ -108,14 +108,14 @@ render_source() {
   esac
 }
 
-: <<'DOC'
+: <<'FUN'
 Renders every source in the struct array $3 into directory $1, markdown
 sources through template $2, and writes <outdir>/artifacts.json naming the
 PDFs. Prints that list. An empty source list fails before the directory is
 touched.
 
     render_all dist templates/house.tex "$(collect_sources "$(@arr src)")"
-DOC
+FUN
 render_all() {
   __render_all__outdir="$1"
   __render_all__template="$2"

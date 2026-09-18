@@ -25,20 +25,20 @@ __drive_folders__DIR="$SHELLOPS_DIR/lib/google/drive"
 # shellcheck disable=SC2034  # the mimeType a folder is created as, and searched by
 DRIVE_FOLDER_MIME="application/vnd.google-apps.folder"
 
-: <<'DOC'
+: <<'FUN'
 The fields mask a folder verb answers with: options $1's .fields when
 set, else the ones file.fields names.
-DOC
+FUN
 __drive_folders__fields() {
   @get "$1" '.fields' "$(google_fields "$__drive_folders__DIR/file.fields")"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Creates a folder named $1 under parent $2 as the account in options $3
 and prints it.
 
     drive_create_folder "2026 Q4" 1M3D "$opts"  ->  {"id":"1Fld…","name":"2026 Q4","mimeType":"application/vnd.google-apps.folder",…}
-DOC
+PUB_FUN
 drive_create_folder() {
   __drive_create_folder__fields="$(__drive_folders__fields "$3")"
   __drive_create_folder__body="$(@obj \
@@ -49,27 +49,27 @@ drive_create_folder() {
   google_post drive files "$__drive_create_folder__body" "$(@obj '.fields' "$__drive_create_folder__fields")" "$3"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the files and folders directly under folder $1 as the account in
 options $2, trashed ones left out.
 
     drive_list_children 1M3D "$opts"  ->  [{"id":"1OtM…","name":"Job Targets (BIZ-29)",…},…]
-DOC
+PUB_FUN
 drive_list_children() {
   drive_search "$(@obj '.parent' "$1")" "$2"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Renames folder $1 to $2 as the account in options $3 and prints it.
-DOC
+PUB_FUN
 drive_rename_folder() {
   drive_update_file "$1" "$(@obj '.name' "$2")" "$3"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Moves folder $1 under parent $2 as the account in options $3, out of the
 parent it is under now, and prints it.
-DOC
+PUB_FUN
 drive_move_folder() {
   __drive_move_folder__folder="$(drive_get_file "$1" "$(@set "$3" '.fields' 'id,parents')")" || return 1
   __drive_move_folder__parents="$(@get "$__drive_move_folder__folder" '.parents' "$(@arr)")"
@@ -78,22 +78,22 @@ drive_move_folder() {
   drive_update_file "$1" "$__drive_move_folder__patch" "$3"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Moves folder $1 to the trash as the account in options $2, with
 everything under it; drive_restore_file brings it back.
-DOC
+PUB_FUN
 drive_trash_folder() {
   drive_trash_file "$1" "$2"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the id of the folder named $2 under parent $1 as the account in
 options $3, creating it when there is none, so a caller placing files
 never branches on whether the folder exists; two folders of the name
 are refused.
 
     drive_ensure_folder 1M3D "2026 Q4" "$opts"  ->  1Fld…
-DOC
+PUB_FUN
 drive_ensure_folder() {
   __drive_ensure_folder__criteria="$(@obj '.name' "$2" '.parent' "$1" '.mime_type' "$DRIVE_FOLDER_MIME")"
   __drive_ensure_folder__found="$(drive_search "$__drive_ensure_folder__criteria" "$3")" || return 1
@@ -110,24 +110,24 @@ drive_ensure_folder() {
   @get "$__drive_ensure_folder__created" '.id'
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the id of the one file or folder named $2 under parent $1 on
 shared drive $3 as the account in options $4, or fails naming the segment
 when none or several carry the name.
-DOC
+FUN
 __drive_folders__step() {
   __drive_folders__step__criteria="$(@obj '.name' "$2" '.parent' "$1" '.drive_id' "$3")"
   __drive_folders__step__found="$(drive_find_one "$__drive_folders__step__criteria" "$4")" || return 1
   @get "$__drive_folders__step__found" '.id'
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the id at the end of path $2, segments separated by slashes,
 walked from the root of shared drive $1 as the account in options $3,
 one lookup per segment; an empty path is the root itself.
 
     drive_resolve_path 0ADTr "business-development/Job Targets (BIZ-29)" "$opts"  ->  1OtM…
-DOC
+PUB_FUN
 drive_resolve_path() {
   __drive_resolve_path__at="$1"
   __drive_resolve_path__rest="$2"

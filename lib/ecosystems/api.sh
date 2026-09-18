@@ -33,88 +33,88 @@ MODULE
 __ecosystems__ROLES="summary schema defaults version sync_version version_files"
 __ecosystems__REQUIRED="sync_version version_files"
 
-: <<'DOC'
+: <<'PUB_FUN'
 Loads and registers the ecosystem <id>, whose plugin file has been imported.
 See kinds_load.
-DOC
+PUB_FUN
 ecosystems_load() {
   kinds_load ecosystem "$1" "$__ecosystems__ROLES" "$__ecosystems__REQUIRED"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Finds and loads every ecosystem under <root>. See kinds_scan.
-DOC
+PUB_FUN
 ecosystems_load_ecosystems() {
   kinds_scan ecosystem "$1" "$__ecosystems__ROLES" "$__ecosystems__REQUIRED"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the ids of every registered ecosystem, as a struct array, in load
 order.
-DOC
+PUB_FUN
 ecosystems_names() {
   kinds_names ecosystem
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the ids the manifest declares, as a struct array sorted by id; empty
 for a manifest declaring none.
 
   ecosystems_declared  ->  ["cargo"]
-DOC
+PUB_FUN
 ecosystems_declared() {
   @keys "$(manifest_get ecosystems)"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Writes version $1 into every declared ecosystem's files. Non-zero when a
 declared ecosystem is not registered or its sync fails.
-DOC
+PUB_FUN
 ecosystems_sync_version() {
   __ecosystems__require_registered || return 1
   @foreach __ecosystems__sync_one "$(ecosystems_declared)" "$1"
 }
 
-: <<'DOC'
+: <<'FUN'
 @foreach callback: writes version $2 through the wrapped ecosystem $1.
-DOC
+FUN
 __ecosystems__sync_one() {
   kinds_call ecosystem "$(@unwrap "$1")" sync_version "$2"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the files every declared ecosystem's sync writes, as one array, the
 ecosystems sorted by id; empty for a manifest declaring none. Non-zero when a
 declared ecosystem is not registered.
 
   ecosystems_version_files  ->  ["engine/Cargo.lock", "/p/engine/Cargo.toml"]
-DOC
+PUB_FUN
 ecosystems_version_files() {
   __ecosystems__require_registered || return 1
   @reduce __ecosystems__append_files "$(ecosystems_declared)" "$(@arr)"
 }
 
-: <<'DOC'
+: <<'FUN'
 @reduce callback: the files of the wrapped ecosystem $2 appended to the
 accumulator $1.
-DOC
+FUN
 __ecosystems__append_files() {
   @concat "$1" "$(kinds_call ecosystem "$(@unwrap "$2")" version_files)"
 }
 
-: <<'DOC'
+: <<'FUN'
 Succeeds quietly when every declared ecosystem is registered; otherwise
 names the first that is not, and the ecosystems there are, and returns 1
 before any role runs.
-DOC
+FUN
 __ecosystems__require_registered() {
   @foreach __ecosystems__require_one "$(ecosystems_declared)"
 }
 
-: <<'DOC'
+: <<'FUN'
 @foreach callback: fails when the wrapped ecosystem $1 is not registered.
 See kinds_require_known.
-DOC
+FUN
 __ecosystems__require_one() {
   kinds_require_known ecosystem "$(@unwrap "$1")"
 }

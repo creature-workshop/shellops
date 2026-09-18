@@ -4,7 +4,7 @@
 Which GitLab project a call addresses: the subgroup-aware project path and the encoded id REST wants, resolved from the options, CI, the origin remote or the manifest.
 FRAGMENT
 
-:<<'DOC'
+:<<'FUN'
 Resolves the full project path (e.g. "group/subgroup/repo") for the
 selected project. Unlike Forgejo's flat owner/repo, GitLab supports
 nested subgroups, so we resolve through a fallback chain rather than a
@@ -22,7 +22,7 @@ across GitHub/GitLab/Gitea/Woodpecker.
 
 Usage:
   __gitlab_api__project_path '{"owner":"a","repo":"b"}'   # -> a/b
-DOC
+FUN
 __gitlab_api__project_path() {
   @let "$1" __gitlab_api__project_path__ owner repo
 
@@ -60,7 +60,7 @@ __gitlab_api__project_path() {
   return 1
 }
 
-:<<'DOC'
+:<<'FUN'
 True when owner/repo equal the flat manifest identity (manifest org/repo).
 
 These are the values forge_new_*_options backfill, so this is how
@@ -69,7 +69,7 @@ backfill. Answers false when the manifest can't be read, so explicit owner/repo
 still wins off-CI / in unit tests without a manifest.
 
 Usage: if @is_true "$(__gitlab_api__is_manifest_identity "$owner" "$repo")"; then ... fi
-DOC
+FUN
 __gitlab_api__is_manifest_identity() {
   __gitlab_api__is_manifest_identity__m_org="$(manifest_get org 2>/dev/null)" || { @false; return; }
   __gitlab_api__is_manifest_identity__m_repo="$(manifest_get repo 2>/dev/null)" || { @false; return; }
@@ -81,7 +81,7 @@ __gitlab_api__is_manifest_identity() {
   fi
 }
 
-:<<'DOC'
+:<<'FUN'
 Parses the "group/.../repo" path from the origin git remote, dropping
 scheme, embedded credentials, host/port, and the trailing .git. Returns
 non-zero (and empty) when there is no usable remote.
@@ -90,7 +90,7 @@ Handles:
   https://user:tok@host/group/sub/repo.git
   ssh://git@host:2222/group/sub/repo.git
   git@host:group/repo.git
-DOC
+FUN
 __gitlab_api__project_path_from_remote() {
   __gitlab_api__project_path_from_remote__url="$(git remote get-url origin 2>/dev/null)" || return 1
   ! @defined "$__gitlab_api__project_path_from_remote__url" && return 1
@@ -128,7 +128,7 @@ __gitlab_api__project_path_from_remote() {
   printf '%s\n' "$__gitlab_api__project_path_from_remote__path"
 }
 
-:<<'DOC'
+:<<'FUN'
 Returns the URL-encoded project ID for REST endpoints. GitLab REST accepts
 either a numeric ID or a URL-encoded full path. Every path separator is
 encoded so nested subgroups resolve correctly.
@@ -136,7 +136,7 @@ encoded so nested subgroups resolve correctly.
 Usage:
   __gitlab_api__project_id '{"owner":"a","repo":"b"}'        # -> a%2Fb
   CI_PROJECT_PATH=g/sub/r __gitlab_api__project_id '{}'      # -> g%2Fsub%2Fr
-DOC
+FUN
 __gitlab_api__project_id() {
   __gitlab_api__project_id__path="$(__gitlab_api__project_path "$1")" || return 1
   string_replace "$__gitlab_api__project_id__path" "/" "%2F"

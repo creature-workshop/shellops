@@ -20,26 +20,26 @@ MODULE
 
 __linear_mentions__PROMPT_MARKER="<!-- shellops:linear-prompt -->"
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the marker the Linear prompt comment opens with.
 
 Usage: linear_prompt_marker
-DOC
+PUB_FUN
 linear_prompt_marker() {
   printf '%s\n' "$__linear_mentions__PROMPT_MARKER"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the branch the code review is merging, as the runner names it, and
 nothing outside a code-review pipeline.
 
 Usage: linear_review_head_branch
-DOC
+PUB_FUN
 linear_review_head_branch() {
   printf '%s\n' "${GITHUB_HEAD_REF:-${CI_MERGE_REQUEST_SOURCE_BRANCH_NAME:-}}"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the issue IDs the code review names, as a canonical struct array, and
 an empty array when TEAM_KEY is empty: without a team no text can name an
 issue.
@@ -47,7 +47,7 @@ issue.
   linear_review_mentions "$review" "$comments" "OPS"  ->  ["OPS-10","OPS-51"]
 
 Usage: linear_review_mentions "$review" "$comments" "$team_key"
-DOC
+PUB_FUN
 linear_review_mentions() {
   if ! @defined "$3"; then
     @arr
@@ -59,11 +59,11 @@ linear_review_mentions() {
   linear_mentions_in_texts "$__linear_review_mentions__texts" "$3"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints every text on the code review a mention can appear in, as a struct
 array: its title, its description, the head branch name, and each comment as
 its author wrote it, the prompt comment left out.
-DOC
+FUN
 __linear_mentions__sources() {
   @let "$1" __linear_mentions__sources__ title body
   __linear_mentions__sources__branch="$(linear_review_head_branch)"
@@ -85,10 +85,10 @@ __linear_mentions__comment_bodies() {
   @reduce __linear_mentions__add_authored_body "$1" "$(@arr)"
 }
 
-:<<'DOC'
+:<<'FUN'
 @reduce callback: the bodies so far plus one comment's, as its author wrote
 it. The prompt comment adds nothing.
-DOC
+FUN
 __linear_mentions__add_authored_body() {
   if forge_is_managed_comment "$2" "$__linear_mentions__PROMPT_MARKER"; then
     printf '%s\n' "$1"
@@ -100,13 +100,13 @@ __linear_mentions__add_authored_body() {
   @push "$1" "$__linear_mentions__add_authored_body__body"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the issues Linear knows about among the mentioned identifiers, and an
 empty array when nothing can be asked: no LINEAR_API_KEY, no team, or no
 mentions. An identifier Linear will not answer for is left out.
 
 Usage: linear_resolve_mentions "$mentioned" "$team_key"
-DOC
+PUB_FUN
 linear_resolve_mentions() {
   if ! @defined "${LINEAR_API_KEY:-}" || ! @defined "$2"; then
     @arr
@@ -122,11 +122,11 @@ linear_resolve_mentions() {
   linear_get_issues "$1" "$__linear_resolve_mentions__options"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints Linear options carrying the key from the environment.
 
 Usage: linear_key_options
-DOC
+PUB_FUN
 linear_key_options() {
   @obj '.token' "${LINEAR_API_KEY:-}"
 }

@@ -11,7 +11,7 @@ lib/agents/headless/options.schema.json makes for the schema each adaptor's
 block is checked against.
 FRAGMENT
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the block a headless run starts from: the executable $1 the adaptor
 runs, an empty workspace and an empty state directory, which headless__workspace
 and headless__state_dir read as "work the directory out", and whatever further
@@ -24,7 +24,7 @@ before handing the options to the facade.
 args:
   $1     The CLI executable the adaptor runs unless the caller names another
   $2...  The adaptor's own defaults, as @obj takes them: a path, then a value
-DOC
+PUB_FUN
 headless__new_options() {
   __headless__new_options__command="$1"
   shift

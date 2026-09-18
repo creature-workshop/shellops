@@ -19,11 +19,11 @@ whatever rule the range carries. Each is one request through
 sheets_update over the grid range the A1 range names.
 FRAGMENT
 
-: <<'DOC'
+: <<'FUN'
 Sends the setDataValidation request for A1 range $2 in spreadsheet $1
 carrying rule $3, or no rule when $3 is empty, as the account in options
 $4.
-DOC
+FUN
 __sheets_validation__set() {
   __sheets_validation__set__grid="$(sheets_grid_range "$1" "$2" "$4")" || return 1
   __sheets_validation__set__request="$(@obj '.setDataValidation.range' "$__sheets_validation__set__grid")"
@@ -33,25 +33,25 @@ __sheets_validation__set() {
   sheets_update "$1" "$__sheets_validation__set__request" "$4" > /dev/null
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Sets rule $3, a DataValidationRule struct, on A1 range $2 in spreadsheet
 $1 as the account in options $4: the general case, for a number range, a
 date, or a custom formula. A condition's values are strings to Google,
 so a number among them is wrapped, as the example does.
 
     sheets_set_validation 1OtM "'Roles'!I2:I200" "$(@obj '.condition.type' NUMBER_GREATER '.condition.values' "$(@arr "$(@obj '.userEnteredValue' "$(@wrap 0)")")" '.strict' true)" "$opts"
-DOC
+PUB_FUN
 sheets_set_validation() {
   __sheets_validation__set "$1" "$2" "$3" "$4"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Turns A1 range $2 in spreadsheet $1 into checkboxes as the account in
 options $3: a boolean rule, strict, shown as the control, so a column of
 TRUE and FALSE reads as ticks.
 
     sheets_set_checkbox 1OtM "'Roles'!Q2:R200" "$opts"
-DOC
+PUB_FUN
 sheets_set_checkbox() {
   __sheets_set_checkbox__rule="$(@obj \
     '.condition.type' BOOLEAN \
@@ -61,32 +61,32 @@ sheets_set_checkbox() {
   __sheets_validation__set "$1" "$2" "$__sheets_set_checkbox__rule" "$3"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the list condition's values for choices $1, an array of strings,
 each as Google's ConditionValue.
-DOC
+FUN
 __sheets_validation__choices() {
   @map __sheets_validation__choice "$1"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints choice $1 as a ConditionValue, its text kept as text even when it
 looks like a number, since Google reads the value as a string.
-DOC
+FUN
 __sheets_validation__choice() {
   __sheets_validation__choice__text="$(@unwrap "$1")"
   __sheets_validation__choice__value="$(@wrap "$__sheets_validation__choice__text")"
   @obj '.userEnteredValue' "$__sheets_validation__choice__value"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Offers choices $3, an array of strings, as a dropdown on A1 range $2 in
 spreadsheet $1 as the account in options $4: strict, so any other value
 is refused, unless the options set strict false, in which case it is
 flagged.
 
     sheets_set_dropdown 1OtM "'Roles'!W2:W200" "$(@arr 'Not started' Applied Screen Interviewing Offer Closed)" "$opts"
-DOC
+PUB_FUN
 sheets_set_dropdown() {
   __sheets_set_dropdown__strict="$(@get "$4" '.strict' true)"
   __sheets_set_dropdown__rule="$(@obj \
@@ -98,12 +98,12 @@ sheets_set_dropdown() {
   __sheets_validation__set "$1" "$2" "$__sheets_set_dropdown__rule" "$4"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Removes whatever rule A1 range $2 in spreadsheet $1 carries as the
 account in options $3, the inverse of every set here.
 
     sheets_clear_validation 1OtM "'Roles'!Q2:R200" "$opts"
-DOC
+PUB_FUN
 sheets_clear_validation() {
   __sheets_validation__set "$1" "$2" "" "$3"
 }

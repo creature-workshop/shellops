@@ -17,12 +17,12 @@ MODULE
 # Named once so the fingerprint declaration reports the applied default.
 __deployment_api__DEFAULT_TARGET="vercel"
 
-: <<'DOC'
+: <<'PUB_FUN'
 Returns the selected deployment target: SHELLOPS_DEPLOY_TARGET lowercased,
 falling back to the module default.
 
 usage: deployment_selected
-DOC
+PUB_FUN
 deployment_selected() {
   printf '%s\n' "${SHELLOPS_DEPLOY_TARGET:-$__deployment_api__DEFAULT_TARGET}" \
     | tr '[:upper:]' '[:lower:]'

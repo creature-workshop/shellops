@@ -31,11 +31,11 @@ fallback.sh chooses between managers, and placeholders.sh with repo_apt.sh,
 repo_brew.sh, repo_dnf.sh and repo_pacman.sh set up third-party repositories.
 MODULE
 
-: <<'DOC'
+: <<'FUN'
 The package name a build toolchain is asked for by. Debian and its derivatives
 carry the compilers as build-essential; everywhere else the name to ask for is
 gcc. Any other package name is already the name to ask for.
-DOC
+FUN
 __system_packages__normalize_build_tool() {
   __system_packages__normalize_build_tool__dist="$(__system_packages__read_distro_id)"
   if [ "$1" != "build-essential" ]; then
@@ -70,7 +70,7 @@ system_packages_exists() {
   return 1
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Returns success when the package is actually installed on the system.
 
 This differs from system_packages_exists, which only reports whether a
@@ -79,7 +79,7 @@ skip-logic must query the installed-package database (dpkg/rpm/pacman/brew),
 otherwise every repo-known package looks "installed" and is never installed.
 
 Usage: system_packages_installed git
-DOC
+PUB_FUN
 system_packages_installed() {
   if [ "$1" = "build-essential" ] && command -v cc >/dev/null 2>&1; then
     return 0
@@ -140,7 +140,7 @@ system_packages_update() {
   $__system_packages_update__update_cmd
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Configures a third-party package repository for the active manager.
 
 The repo_json argument is a JSON object keyed by manager name (apt, dnf,
@@ -148,7 +148,7 @@ pacman). Only the entry matching the detected manager is used; others are
 ignored. If the detected manager has no entry, this is a no-op.
 
 Usage: system_packages_add_repo "$name" "$repo_json"
-DOC
+PUB_FUN
 system_packages_add_repo() {
   __system_packages__detect_distro || return 1
 
@@ -162,11 +162,11 @@ system_packages_add_repo() {
   "$__system_packages_add_repo__handler" "$1" "$__system_packages_add_repo__config"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Returns the detected distro ID (e.g. ubuntu, fedora, macos).
 
 Usage: system_packages_distro
-DOC
+PUB_FUN
 system_packages_distro() {
   __system_packages__detect_distro || return 1
   echo "$__system_packages__distro"

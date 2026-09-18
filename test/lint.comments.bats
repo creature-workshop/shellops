@@ -1015,6 +1015,171 @@ FIX
 )"
 
   run comment_lint_file_label "$(@obj)" "$__f"
+@test "function label: flags a library function doc that opens on DOC" {
+  __f="$(fixture lib/git/api.sh <<'FIX'
+#!/bin/sh
+
+: <<'DOC'
+The checked-out branch.
+DOC
+git__current_branch() {
+  git symbolic-ref --short HEAD
+}
+FIX
+)"
+
+  run comment_lint_function_label "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial "lib/git/api.sh:3:"
+  assert_output --partial "opens on PUB_FUN"
+}
+
+@test "function label: accepts PUB_FUN on a public function and FUN on a private one" {
+  __f="$(fixture lib/git/api.sh <<'FIX'
+#!/bin/sh
+
+: <<'PUB_FUN'
+The checked-out branch.
+PUB_FUN
+git__current_branch() {
+  __git__ref HEAD
+}
+
+: <<'FUN'
+The short name of a ref.
+FUN
+__git__ref() {
+  git symbolic-ref --short "$1"
+}
+FIX
+)"
+
+  run comment_lint_function_label "$(@obj)" "$__f"
+  assert_success
+  assert_output ""
+}
+
+@test "function label: flags PUB_FUN above a private name, naming the reach" {
+  __f="$(fixture lib/git/api.sh <<'FIX'
+#!/bin/sh
+
+: <<'PUB_FUN'
+The short name of a ref.
+PUB_FUN
+__git__ref() {
+  git symbolic-ref --short "$1"
+}
+FIX
+)"
+
+  run comment_lint_function_label "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial "private to its module; open on FUN"
+}
+
+@test "function label: flags FUN above a public library function" {
+  __f="$(fixture lib/git/api.sh <<'FIX'
+#!/bin/sh
+
+: <<'FUN'
+The checked-out branch.
+FUN
+git__current_branch() {
+  git symbolic-ref --short HEAD
+}
+FIX
+)"
+
+  run comment_lint_function_label "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial "which is public; open on PUB_FUN"
+}
+
+@test "function label: an entrypoint's functions and a plugin's roles take FUN" {
+  __cli="$(fixture cli/lint <<'FIX'
+#!/usr/bin/env bash
+
+: <<'FUN'
+Runs the checks.
+FUN
+main() {
+  :
+}
+FIX
+)"
+  __plugin="$(fixture lib/forks/forks.profile.op.sh <<'FIX'
+#!/usr/bin/env bash
+
+:<<'DOC'
+The forks profiler: one profile plugin.
+DOC
+@profile.forks() {
+  :<<'FUN'
+Counts forks.
+FUN
+  @summary() {
+    printf 'Counts forks.\n'
+  }
+}
+FIX
+)"
+
+  run comment_lint_function_label "$(@obj)" "$__cli" "$__plugin"
+  assert_success
+  assert_output ""
+}
+
+@test "function label: flags PUB_FUN on an entrypoint's function" {
+  __f="$(fixture cli/lint <<'FIX'
+#!/usr/bin/env bash
+
+: <<'PUB_FUN'
+Runs the checks.
+PUB_FUN
+main() {
+  :
+}
+FIX
+)"
+
+  run comment_lint_function_label "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial "an entrypoint's function; open on FUN"
+}
+
+@test "function label: flags FUN on a block that documents no function" {
+  __f="$(fixture lib/git/api.sh <<'FIX'
+#!/bin/sh
+
+: <<'MODULE'
+Git.
+MODULE
+
+: <<'FUN'
+The remote every call reads.
+FUN
+__git__REMOTE=origin
+FIX
+)"
+
+  run comment_lint_function_label "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial "lib/git/api.sh:7:"
+  assert_output --partial "sits on no function"
+}
+
+@test "function label: leaves a constant's DOC alone" {
+  __f="$(fixture lib/git/api.sh <<'FIX'
+#!/bin/sh
+
+: <<'DOC'
+The remote every call reads.
+DOC
+__git__REMOTE=origin
+FIX
+)"
+
+  run comment_lint_function_label "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }

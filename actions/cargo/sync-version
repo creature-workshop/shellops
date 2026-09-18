@@ -89,14 +89,14 @@ main() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Reads manifest.json .latest into ARG_VERSION.
 
 Fails when the field cannot be read. An empty .latest is success: the caller
 treats that as nothing to sync. A non-empty value must be semver.
 
 Usage: resolve_version_from_manifest
-DOC
+FUN
 resolve_version_from_manifest() {
   if ! ARG_VERSION="$(manifest_get latest)"; then
     error "could not read .latest from manifest.json (see log above)"
@@ -108,11 +108,11 @@ resolve_version_from_manifest() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Writes ARG_VERSION into the crate or the workspace package table.
 
 Usage: write_package_version
-DOC
+FUN
 write_package_version() {
   if @is_true "$ARG_WORKSPACE"; then
     write_workspace_version
@@ -121,20 +121,20 @@ write_package_version() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Writes ARG_VERSION into [workspace.package].
 
 Usage: write_workspace_version
-DOC
+FUN
 write_workspace_version() {
   cargo_set_workspace_version "$ARG_VERSION" "$ARG_CARGO_PATH"
 }
 
-: <<'DOC'
+: <<'FUN'
 Writes ARG_VERSION into the targeted crate's package table.
 
 Usage: write_crate_version
-DOC
+FUN
 write_crate_version() {
   __write_crate_version__package="${ARG_CRATE}"
   if ! @defined "$__write_crate_version__package"; then
@@ -146,11 +146,11 @@ write_crate_version() {
     "$ARG_CARGO_PATH"
 }
 
-: <<'DOC'
+: <<'FUN'
 Refreshes Cargo.lock so it matches the version just written.
 
 Usage: refresh_lockfile
-DOC
+FUN
 refresh_lockfile() {
   if @defined "$ARG_CARGO_PATH"; then
     cargo update --workspace --manifest-path "$ARG_CARGO_PATH"
@@ -159,12 +159,12 @@ refresh_lockfile() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Fails when push mode has no branch to push to. A no-op in write-only mode, which
 has nothing to push.
 
 Usage: assert_push_target
-DOC
+FUN
 assert_push_target() {
   if @is_false "$ARG_PUSH"; then
     return 0
@@ -176,7 +176,7 @@ assert_push_target() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Commits every manifest this run synced plus the refreshed lockfile and pushes
 them to ARG_BRANCH.
 
@@ -185,7 +185,7 @@ The files are named explicitly rather than passing --all, which runs
 tree (.ops/cache/env.sh, build output) into the bot's commit.
 
 Usage: commit_and_push
-DOC
+FUN
 commit_and_push() {
   __commit_and_push__files="$(synced_files)"
 
@@ -197,12 +197,12 @@ commit_and_push() {
   git push origin "HEAD:$ARG_BRANCH"
 }
 
-: <<'DOC'
+: <<'FUN'
 The files this run wrote, as an array: every synced manifest plus the
 refreshed lockfile.
 
 Usage: synced_files
-DOC
+FUN
 synced_files() {
   __synced_files__manifests="$(synced_manifests)"
   __synced_files__lockfile="$(synced_lockfile_path)"
@@ -210,13 +210,13 @@ synced_files() {
   @push "$__synced_files__manifests" "$(@wrap "$__synced_files__lockfile")"
 }
 
-: <<'DOC'
+: <<'FUN'
 The manifests this run synced, as an array. A workspace sync writes the
 workspace manifest plus every member manifest that pins an internal dep; a
 crate sync writes the target manifest alone.
 
 Usage: synced_manifests
-DOC
+FUN
 synced_manifests() {
   if @is_true "$ARG_WORKSPACE"; then
     cargo_workspace_sync_manifests "$ARG_CARGO_PATH"
@@ -225,11 +225,11 @@ synced_manifests() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the path of the Cargo.toml this run was aimed at.
 
 Usage: synced_manifest_path
-DOC
+FUN
 synced_manifest_path() {
   if @defined "$ARG_CARGO_PATH"; then
     printf '%s\n' "$ARG_CARGO_PATH"
@@ -238,46 +238,46 @@ synced_manifest_path() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the path of the Cargo.lock this run refreshes.
 
 The lockfile sits beside the manifest it locks, so a nested workspace keeps its
 own rather than sharing the project root's.
 
 Usage: synced_lockfile_path
-DOC
+FUN
 synced_lockfile_path() {
   __synced_lockfile_path__manifest="$(synced_manifest_path)"
   __synced_lockfile_path__dir="$(dirname "$__synced_lockfile_path__manifest")"
   printf '%s/Cargo.lock\n' "$__synced_lockfile_path__dir"
 }
 
-: <<'DOC'
+: <<'FUN'
 Fails unless $1 is a semver this action accepts.
 
 Usage: assert_semver <version>
-DOC
+FUN
 assert_semver() {
   if ! is_valid_semver "$1"; then
     fail_usage "Invalid semver: $1"
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Reports <message> against the usage text and stops.
 
 Usage: fail_usage <message>
-DOC
+FUN
 fail_usage() {
   error "$1"
   log "$USAGE"
   exit 1
 }
 
-: <<'DOC'
+: <<'FUN'
 Parses CLI arguments.
 See USAGE for flag descriptions.
-DOC
+FUN
 parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -318,26 +318,26 @@ parse_args() {
   assert_version_source
 }
 
-: <<'DOC'
+: <<'FUN'
 Fails when flag $1 is the last token, so a value-taking flag reports itself
 against the usage rather than tripping over an unset $2.
 
 Usage: assert_flag_value <flag> [<rest>...]
-DOC
+FUN
 assert_flag_value() {
   if ! @is_true "$(args_has_value "$@")"; then
     fail_usage "$1 requires a value"
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Sets ARG_WORKSPACE from the next token when that token is a struct boolean.
 
 A following true or false is consumed, and is already the value it stands for.
 Any other token is left for the caller, and the bare flag means true.
 
 Usage: take_workspace_arg [<token>]
-DOC
+FUN
 take_workspace_arg() {
   if @is_true "${1:-}" || @is_false "${1:-}"; then
     __take_workspace_arg__consumed="$(@true)"
@@ -348,14 +348,14 @@ take_workspace_arg() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Sets ARG_BRANCH from the next token when that token is a branch name.
 
 A branch is consumed. Any other token is left for the caller, and the bare flag
 keeps the CI default.
 
 Usage: take_push_target [<token>]
-DOC
+FUN
 take_push_target() {
   __take_push_target__consumed="$(@false)"
 
@@ -365,7 +365,7 @@ take_push_target() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints true when <token> is a branch name --push can take.
 
 A semver is the positional version, so it claims its own token rather than being
@@ -373,7 +373,7 @@ swallowed as a branch. The cost is that a branch whose name is itself a semver
 has to arrive through CI_MERGE_REQUEST_SOURCE_BRANCH_NAME.
 
 Usage: token_is_push_target <token>
-DOC
+FUN
 token_is_push_target() {
   if @is_true "$(args_is_positional "$1")" && ! is_valid_semver "$1"; then
     @true
@@ -382,11 +382,11 @@ token_is_push_target() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Fails when the version source is missing or given twice.
 
 Usage: assert_version_source
-DOC
+FUN
 assert_version_source() {
   if @is_true "$ARG_FROM_MANIFEST" && @defined "$ARG_VERSION"; then
     fail_usage "--from-manifest and a positional version are mutually exclusive"

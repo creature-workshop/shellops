@@ -12,7 +12,7 @@ FRAGMENT
 
 __claude_cli__CONTEXT="$(headless__context claude-cli ANTHROPIC_API_KEY)"
 
-:<<'DOC'
+:<<'FUN'
 Prints the claude-cli block a run starts from: the three every headless adaptor
 understands, then how the CLI may act with nobody there to ask, which MCP
 servers it may reach, which tools it may use, how hard it thinks and what it
@@ -26,7 +26,7 @@ empty rather than at a number this adaptor made up.
   ->  {"command":"claude","workspace":"","state_dir":"","mcp_config":"",
        "permission_mode":"bypassPermissions","bare":true,"allowed_tools":[],
        "effort":"","max_budget_usd":""}
-DOC
+FUN
 __claude_cli__new_options() {
   headless__new_options claude \
     '.mcp_config'      '' \

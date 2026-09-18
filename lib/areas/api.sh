@@ -14,14 +14,14 @@ output feeds the label taxonomy (areas_to_label_items), the resolver, and the
 scorecard. There is no filesystem scan -- areas are authored explicitly.
 MODULE
 
-:<<'DOC'
+:<<'PUB_FUN'
 Loads the testing config, resolving it from the first source that applies, in
 precedence order: an inline .testing object in manifest.json; a .testing string
 naming a testmap file (repo-relative); a sibling testmap.json; otherwise none.
 Returns the config object or "null".
 
 Usage: load_areas_config
-DOC
+PUB_FUN
 load_areas_config() {
   __load_areas_config__manifest="$(cat "$PROJ/manifest.json")"
 
@@ -32,31 +32,31 @@ load_areas_config() {
   esac
 }
 
-:<<'DOC'
+:<<'FUN'
 The inline .testing object as the config.
 
 args:
   $1  The manifest JSON
-DOC
+FUN
 __areas_api__inline_config() {
   @compact "$(@get "$1" '.testing' 'null')"
 }
 
-:<<'DOC'
+:<<'FUN'
 The config loaded from the testmap file the .testing string names.
 
 args:
   $1  The manifest JSON
-DOC
+FUN
 __areas_api__testmap_config() {
   __areas_api__load_testmap "$(@get "$1" '.testing' '')"
 }
 
-:<<'DOC'
+:<<'FUN'
 The config from a sibling testmap file, or "null" when there is none.
 
 Usage: __areas_api__sibling_config
-DOC
+FUN
 __areas_api__sibling_config() {
   __areas_api__sibling_config__path="$(__areas_api__sibling_testmap)"
   if [ -n "$__areas_api__sibling_config__path" ]; then
@@ -66,19 +66,19 @@ __areas_api__sibling_config() {
   fi
 }
 
-:<<'DOC'
+:<<'FUN'
 The JSON type of the manifest's .testing value -- "object" (an inline block),
 "string" (a testmap path), or "null" (absent). Selects load_areas_config's
 resolution branch.
 
 args:
   $1  The manifest JSON
-DOC
+FUN
 __areas_api__testing_kind() {
   @unwrap "$(@jq "$SHELLOPS_DIR/lib/areas/testing_kind.jq" "$1")"
 }
 
-:<<'DOC'
+:<<'FUN'
 Loads and parses a testmap file at a repo-relative path, returning its config
 object. Logs an error and returns "null" when the path names no readable file.
 Only JSON is parsed today; other extensions are reserved until shellops gains
@@ -86,7 +86,7 @@ their parsers.
 
 args:
   $1  The testmap path, relative to the manifest (PROJ root)
-DOC
+FUN
 __areas_api__load_testmap() {
   __areas_api__load_testmap__path="$PROJ/$1"
   if [ ! -f "$__areas_api__load_testmap__path" ]; then
@@ -97,29 +97,29 @@ __areas_api__load_testmap() {
   @compact "$(cat "$__areas_api__load_testmap__path")"
 }
 
-:<<'DOC'
+:<<'FUN'
 The repo-relative path of a sibling testmap file next to manifest.json, or empty
 when none exists. Only testmap.json is recognized today.
 
 Usage: __areas_api__sibling_testmap
-DOC
+FUN
 __areas_api__sibling_testmap() {
   if [ -f "$PROJ/testmap.json" ]; then
     printf 'testmap.json'
   fi
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the struct boolean for whether the repo declares a testing config
 (inline, a testmap path, or a sibling testmap file).
 
 Usage: if @is_true "$(has_areas_config)"; then ... fi
-DOC
+PUB_FUN
 has_areas_config() {
   @succeeds @defined "$(load_areas_config)"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 The repo-relative path of the file that holds the testing config, by the same
 precedence load_areas_config uses: manifest.json for an inline .testing object,
 the .testing string for a named testmap, the sibling testmap.json, else empty.
@@ -128,7 +128,7 @@ Lets callers (e.g. the area/new pr-hygiene gate) tell whether a diff touched the
 area mapping.
 
 Usage: areas_config_path
-DOC
+PUB_FUN
 areas_config_path() {
   __areas_config_path__manifest="$(cat "$PROJ/manifest.json" 2>/dev/null)" || return 0
   [ -n "$__areas_config_path__manifest" ] || return 0
@@ -140,26 +140,26 @@ areas_config_path() {
   esac
 }
 
-:<<'DOC'
+:<<'FUN'
 The path of an inline config: manifest.json itself.
 
 Usage: __areas_api__inline_config_path
-DOC
+FUN
 __areas_api__inline_config_path() {
   printf 'manifest.json'
 }
 
-:<<'DOC'
+:<<'FUN'
 The testmap path the manifest's .testing string names.
 
 args:
   $1  The manifest JSON
-DOC
+FUN
 __areas_api__testmap_config_path() {
   @get "$1" '.testing' ''
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Computes the canonical area set from a manifest testing config.
 
 Reads testing.areas (the explicit nested tree) and testing.coverage (the default
@@ -173,12 +173,12 @@ bool), and coverage (min and mode, present only when an effective gate exists).
 
 args:
   $1  The testing config object (from load_areas_config)
-DOC
+PUB_FUN
 compute_areas() {
   @jq "$SHELLOPS_DIR/lib/areas/compute_areas.jq" "$1"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Converts a canonical area set into the flat name-to-description format that
 merged_labels() expects for injection into the area category. The name is the
 dotted area name (parent.child); the description is auto-generated from the
@@ -186,19 +186,19 @@ area's source path (or marked virtual when it has none).
 
 args:
   $1  The canonical area set (from compute_areas)
-DOC
+PUB_FUN
 areas_to_label_items() {
   @reduce __areas_api__area_to_label_item "$(@entries "$1")" "$(@obj)"
 }
 
-:<<'DOC'
+:<<'FUN'
 @reduce callback: one canonical area entry to a dotted-name to description label
 item.
 
 args:
   $1  The accumulator (label items object)
   $2  The entry (its key is the dotted area name, its value the area)
-DOC
+FUN
 __areas_api__area_to_label_item() {
   __areas_api__area_to_label_item__name="$(@get "$2" '.key')"
   __areas_api__area_to_label_item__paths="$(@get "$2" '.value.paths')"

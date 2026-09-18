@@ -28,34 +28,34 @@ github_<role> when the forge facade loads the contract. The helpers live beside
 this file, one per concern.
 DOC
 @forge.github() {
-  :<<'DOC'
+  :<<'FUN'
 The GitHub API base URL, the mark that this adaptor is in the process.
 
 Usage: github_api_base
-DOC
+FUN
   @api_base() {
     printf '%s\n' "$__github_api__BASE"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The environment variable a token for GitHub arrives in. Every GitHub Actions
 run already sets GITHUB_TOKEN, so a workflow that wires a bot's token over it
 gives the adaptor its token without naming a second variable.
 
 Usage: github_token_env   # -> GITHUB_TOKEN
-DOC
+FUN
   @token_env() {
     printf 'GITHUB_TOKEN\n'
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Implements <forge>_run_status (lib/forge/base.sh) for GitHub, which is not
 selectable as the active forge but is asked by name. Whether GitHub holds the
 commit is one request and its Actions runs on it are another, since the runs
 list answers an unknown commit with an empty page rather than a refusal.
 
 Usage: github_run_status "$run_options"
-DOC
+FUN
   @run_status() {
     __github_run_status__http_opts="$(__github_api__open_http_opts "$(@get "$1" '.token' '')")"
 
@@ -72,7 +72,7 @@ DOC
     @jq "$__github_api__JQ_DIR/run_status.jq" "$__github_run_status__runs"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Implements <forge>_create_commit_status (lib/forge/base.sh). GitHub calls a
 failed run "failure" and names a status under "context". Its states are
 error, failure, pending and success, so a commit it ran nothing on is
@@ -83,7 +83,7 @@ Usage: github_create_commit_status "$commit_status_options"
 
   Required: sha, state, token
   Optional: name, url, description
-DOC
+FUN
   @create_commit_status() {
     __github_create_commit_status__token="$(__github_api__validate_token "$1")" || return 1
     __github_create_commit_status__http_opts="$(__github_api__http_opts "$__github_create_commit_status__token")"
@@ -110,11 +110,11 @@ DOC
       "$__github_create_commit_status__http_opts"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Fetches a pull request as GitHub describes it.
 
 Usage: github_get_review '{"review_number":7, "token":"xxx"}'
-DOC
+FUN
   @get_review() {
     __github_get_review__options="$(__github_api__normalize_review_options "$1")"
     __github_get_review__token="$(__github_api__validate_token "$__github_get_review__options")" || return 1
@@ -123,13 +123,13 @@ DOC
     http_get "$__github_get_review__endpoint" "$(__github_api__http_opts "$__github_get_review__token")"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Opens a pull request, then sets the assignees and labels the options carry on
 it, since GitHub takes those on the issue and not on the pull request.
 
 Usage: github_create_review "$review_options"
   review_options must include .title, .head, .base and .token.
-DOC
+FUN
   @create_review() {
     __github_create_review__options="$(__github_api__normalize_review_options "$1")"
     __github_create_review__token="$(__github_api__validate_token "$__github_create_review__options")" || return 1
@@ -154,12 +154,12 @@ DOC
     printf '%s\n' "$__github_create_review__pull"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Updates a pull request's title, body, or both; an empty field is left alone.
 
 Usage: github_update_review "$options"
   options must include .review_number and .token, plus .title or .body.
-DOC
+FUN
   @update_review() {
     __github_update_review__options="$(__github_api__normalize_review_options "$1")"
     __github_update_review__token="$(__github_api__validate_token "$__github_update_review__options")" || return 1
@@ -176,12 +176,12 @@ DOC
       "$(__github_api__http_opts "$__github_update_review__token")"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Lists every comment on an issue or pull request, oldest first, across pages.
 
 Usage: github_list_comments "$comment_options"
   comment_options must include .issue_number and .token.
-DOC
+FUN
   @list_comments() {
     __github_list_comments__options="$(__github_api__normalize_review_options "$1")"
     __github_list_comments__token="$(__github_api__validate_token "$__github_list_comments__options")" || return 1
@@ -190,12 +190,12 @@ DOC
     __github_api__paginate "$__github_list_comments__endpoint" "$(__github_api__http_opts "$__github_list_comments__token")"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Comments on an issue or pull request.
 
 Usage: github_create_comment "$comment_options" "$body"
   comment_options must include .issue_number and .token.
-DOC
+FUN
   @create_comment() {
     __github_create_comment__options="$(__github_api__normalize_review_options "$1")"
     __github_create_comment__token="$(__github_api__validate_token "$__github_create_comment__options")" || return 1
@@ -215,12 +215,12 @@ DOC
     github_create_comment "$1" "$2"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Replaces the body of a comment, addressed by its own id.
 
 Usage: github_update_review_comment "$options" "$body"
   options must include .comment_id and .token.
-DOC
+FUN
   @update_review_comment() {
     __github_update_review_comment__options="$(__github_api__normalize_review_options "$1")"
     __github_update_review_comment__token="$(__github_api__validate_token "$__github_update_review_comment__options")" || return 1
@@ -232,12 +232,12 @@ DOC
       "$(__github_api__http_opts "$__github_update_review_comment__token")"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Removes a comment, addressed by its own id.
 
 Usage: github_delete_review_comment "$options"
   options must include .comment_id and .token.
-DOC
+FUN
   @delete_review_comment() {
     __github_delete_review_comment__options="$(__github_api__normalize_review_options "$1")"
     __github_delete_review_comment__token="$(__github_api__validate_token "$__github_delete_review_comment__options")" || return 1
@@ -246,11 +246,11 @@ DOC
     http_delete "$__github_delete_review_comment__endpoint" "$(__github_api__http_opts "$__github_delete_review_comment__token")"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Lists every label on the repository, across pages.
 
 Usage: github_list_labels "$label_options"
-DOC
+FUN
   @list_labels() {
     __github_list_labels__token="$(__github_api__validate_token "$1")" || return 1
     __github_list_labels__endpoint="$(__github_api__endpoint "$1" "$__github_api__LABELS_ENDPOINT" "owner repo")" || return 1
@@ -258,12 +258,12 @@ DOC
     __github_api__paginate "$__github_list_labels__endpoint" "$(__github_api__http_opts "$__github_list_labels__token")"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Creates a label on the repository.
 
 Usage: github_create_label "$label_options" "$label_data"
   label_data is a JSON object with name, color and description.
-DOC
+FUN
   @create_label() {
     __github_create_label__token="$(__github_api__validate_token "$1")" || return 1
     __github_create_label__endpoint="$(__github_api__endpoint "$1" "$__github_api__LABELS_ENDPOINT" "owner repo")" || return 1
@@ -274,7 +274,7 @@ DOC
       "$(__github_api__http_opts "$__github_create_label__token")"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Updates the label .label_id names, or deletes it when the edit says
 is_archived: GitHub has no archived label, and a label the set no longer
 carries is gone from the repository. GitHub addresses a label by its name, so
@@ -283,7 +283,7 @@ the id is resolved through the repository's labels first.
 Usage: github_edit_label "$label_options" "$edit_data"
   label_options must include .label_id
   edit_data is a JSON object with any of name, color, description, is_archived
-DOC
+FUN
   @edit_label() {
     __github_edit_label__token="$(__github_api__validate_token "$1")" || return 1
     __github_edit_label__name="$(__github_api__label_name_of "$1")" || return 1
@@ -302,11 +302,11 @@ DOC
       "$__github_edit_label__http_opts"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Lists the organization's repositories that are not archived, across pages.
 
 Usage: github_list_org_repos "$org_options"
-DOC
+FUN
   @list_org_repos() {
     __github_list_org_repos__token="$(__github_api__validate_token "$1")" || return 1
     __github_list_org_repos__endpoint="$(__github_api__endpoint "$1" "$__github_api__ORG_REPOS_ENDPOINT" org)" || return 1
@@ -315,11 +315,11 @@ DOC
     @filter "$__github_list_org_repos__all" '.archived == false'
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The username the options' token authenticates as.
 
 Usage: github_current_user "$options"   # -> blizz
-DOC
+FUN
   @current_user() {
     __github_current_user__token="$(__github_api__validate_token "$1")" || return 1
     __github_current_user__endpoint="$(__github_api__endpoint "$1" "$__github_api__USER_ENDPOINT" "")" || return 1
@@ -328,12 +328,12 @@ DOC
     @get "$__github_current_user__user" '.login'
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Prints a file's bytes from the repository's default branch, or from .ref when
 the options name one. Fails when the file does not exist.
 
 Usage: github_get_raw_file "$options" "$filepath"
-DOC
+FUN
   @get_raw_file() {
     __github_get_raw_file__token="$(__github_api__validate_token "$1")" || return 1
     __github_get_raw_file__options="$(@set "$1" '.filepath' "$2")"
@@ -346,7 +346,7 @@ DOC
     http_get "$__github_get_raw_file__endpoint" "$(__github_api__raw_http_opts "$__github_get_raw_file__token")"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The pull requests merged into $2 at or after the ISO timestamp $1, newest
 first, each {iid, merged_at, labels: [name...]}; an empty $1 means from
 genesis. Reads the closed pull requests newest-updated first and stops at the
@@ -354,7 +354,7 @@ first page whose oldest update predates $1, since a merge updates the pull
 request.
 
 Usage: github_merged_reviews_since "2026-09-01T00:00:00Z" main
-DOC
+FUN
   @merged_reviews_since() {
     __github_merged_reviews_since__token="$(forge_resolve_token)"
     __github_merged_reviews_since__options="$(@obj '.owner' "$(manifest_get org)" '.repo' "$(manifest_get repo)")"
@@ -381,14 +381,14 @@ DOC
     @jq "$__github_api__JQ_DIR/merged_pulls.jq" "$__github_merged_reviews_since__all" --arg since "$1"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The repository's default branch as GitHub reports it: the release line a
 promotion lands on. A site of the promotion ladder asks GitHub by name, so the
 answer is the host's own rather than the one its checkout happens to carry. A
 public repository answers without a token.
 
 Usage: github_default_branch '{"owner":"a","repo":"b","token":"t"}'
-DOC
+FUN
   @default_branch() {
     __github_default_branch__endpoint="$(__github_api__endpoint "$1" "$__github_api__REPO_ENDPOINT" "owner repo")" || return 1
     __github_default_branch__repository="$(http_get \
@@ -399,13 +399,13 @@ DOC
     @get "$__github_default_branch__repository" '.default_branch' ''
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Prints the pull request numbers the commit-message text refers to, one per
 line: the "(#123)" a squash merge appends to its subject, and the "pull
 request #123" a merge commit opens with.
 
 Usage: github_code_review_refs "$commit_text"
-DOC
+FUN
   @code_review_refs() {
     printf '%s\n' "$1" \
       | grep -oE '\(#[0-9]+\)|pull request #[0-9]+' \
@@ -413,26 +413,26 @@ DOC
       || true
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The number of the pull request this run is building, or nothing when it is
 building a branch: GitHub Actions carries it in the event payload at
 $GITHUB_EVENT_PATH, under .pull_request for a pull_request event and at the
 top level when the payload's subject is the review itself.
 
 Usage: review="$(github_current_review)"   # -> 42, or ""
-DOC
+FUN
   @current_review() {
     __github_current_review__event="$(__github_api__event)"
     @defined "$__github_current_review__event" || return 0
     @get "$__github_current_review__event" '.pull_request.number' '.number' ''
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The labels on the pull request this run is building, as a struct array of
 names, read off the event payload; empty when the run is not a pull request's.
 
 Usage: github_review_labels
-DOC
+FUN
   @review_labels() {
     __github_review_labels__event="$(__github_api__event)"
     if ! @defined "$__github_review_labels__event"; then
@@ -442,13 +442,13 @@ DOC
     @jq "$__github_api__JQ_DIR/event_review_labels.jq" "$__github_review_labels__event"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Adds the labels in $2 to a pull request and removes the ones in $3, both
 struct arrays of names, through the issue GitHub keeps them on. Nothing to
 change is a no-op.
 
 Usage: github_reconcile_review_labels "$options" '["role/platform"]' '["role/ktlo"]'
-DOC
+FUN
   @reconcile_review_labels() {
     __github_reconcile_review_labels__options="$(__github_api__normalize_review_options "$1")"
     __github_reconcile_review_labels__token="$(__github_api__validate_token "$__github_reconcile_review_labels__options")" || return 1
@@ -464,7 +464,7 @@ DOC
     @foreach __github_api__remove_review_label "$3" "$__github_reconcile_review_labels__options" "$__github_reconcile_review_labels__http_opts"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Prints true when the comment is a reply to another, false otherwise. GitHub's
 issue comments are a flat list with no parent link, so this reads the
 convention instead: quoting what you are answering. Someone quoting for
@@ -472,29 +472,29 @@ emphasis looks like a reply, which is the safe side for a caller deciding how
 much of a comment its author wrote.
 
 Usage: github_comment_is_reply "$comment"
-DOC
+FUN
   @comment_is_reply() {
     printf '%s\n' "$(@get "$1" '.body' '')" | markdown_has_leading_quote
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The commit range this run was triggered for, or nothing when there is no
 baseline: the pushed-from commit lives in the event payload as .before, and
 the pushed-to one in GITHUB_SHA.
 
 Usage: range="$(github_pushed_range)"   # -> abc123..def456, or ""
-DOC
+FUN
   @pushed_range() {
     __github_pushed_range__event="$(__github_api__event)"
     __forge_base__range "$(@get "$__github_pushed_range__event" '.before' '')" "${GITHUB_SHA:-HEAD}"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Asks .reviewer to review pull request .review_number again, which takes them
 out of github_reviews_awaiting_author.
 
 Usage: github_request_review "$options"
-DOC
+FUN
   @request_review() {
     __github_request_review__options="$(__github_api__normalize_review_options "$1")"
     __github_request_review__reviewer="$(@get "$__github_request_review__options" '.reviewer' '')"
@@ -511,14 +511,14 @@ DOC
       "$(__github_api__http_opts "$__github_request_review__token")"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The open pull requests waiting on their author, each {iid, url, branch,
 draft, reviewers: [login...]} listing the reviewers whose latest review asked
 for changes and who have not been asked again. An empty .branch selects every
 open pull request; .max_time and .retries cap each request.
 
 Usage: github_reviews_awaiting_author "$review_options"
-DOC
+FUN
   @reviews_awaiting_author() {
     __github_reviews_awaiting_author__token="$(__github_api__validate_token "$1")" || return 1
     __github_reviews_awaiting_author__options="$(__github_api__normalize_review_options "$1")"
@@ -552,41 +552,41 @@ DOC
     printf '%s\n' "$__github_reviews_awaiting_author__found"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 A username as a GitHub mention, the markup that makes GitHub notify that user.
 
 Usage: github_mention "jerrod"   # -> @jerrod
-DOC
+FUN
   @mention() {
     printf '@%s\n' "$1"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Prints the reference a pull request is written as in prose and commit
 messages: its number behind a hash.
 
 Usage: github_review_ref 12  # -> #12
-DOC
+FUN
   @review_ref() {
     printf '#%s\n' "$1"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Prints the push options that would ask GitHub to run nothing for a push:
 none, since GitHub offers no such option, so a push there runs whatever
 the ref's workflows say.
 
 Usage: github_no_run_push_options   # -> []
-DOC
+FUN
   @no_run_push_options() {
     @arr
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Creates a release via the GitHub API.
 
 Usage: github_create_release "$release_options"
-DOC
+FUN
   @create_release() {
     __github_create_release__token="$(__github_api__validate_token "$1")" || return 1
     __github_create_release__http_opts="$(__github_api__http_opts "$__github_create_release__token")"
@@ -596,11 +596,11 @@ DOC
     http_post "$__github_create_release__endpoint" "$__github_create_release__body" "$__github_create_release__http_opts"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Uploads a file as a release asset on GitHub.
 
 Usage: github_upload_artifact "$upload_options"
-DOC
+FUN
   @upload_artifact() {
     __github_upload_artifact__filepath="$(@get "$1" '.filepath')"
     __github_upload_artifact__filename="$(@get "$1" '.filename')"
@@ -618,11 +618,11 @@ DOC
     http_upload "$__github_upload_artifact__endpoint" "$__github_upload_artifact__filepath" "$__github_upload_artifact__http_opts"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The open pull request from a branch, a pull request by number, each with its
 latest run's jobs, and a job's artifacts archive: the escape check reads them on the forge a run is on, and
 no run is on GitHub.
-DOC
+FUN
   @review_pipeline() {
     error "github_review_pipeline: not implemented on the GitHub backend."
     return 1
@@ -638,11 +638,11 @@ DOC
     return 1
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The run a job belongs to, a branch's head, the runs on a ref at a commit, and
 cancelling one: the stale guard reads them on the forge a run is on, and
 GitHub does not answer them yet.
-DOC
+FUN
   @current_run() {
     error "github_current_run: not implemented on the GitHub backend."
     return 1

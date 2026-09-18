@@ -33,13 +33,13 @@ rust_audit() {
   cargo audit
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Returns the platform-appropriate shared library filename for a given name.
 
   rust_shared_lib_filename godot
   # => libgodot.so  (Linux)
   # => libgodot.dylib (macOS)
-DOC
+PUB_FUN
 rust_shared_lib_filename() {
   case "$(uname -s)" in
     Darwin) echo "lib${1}.dylib" ;;

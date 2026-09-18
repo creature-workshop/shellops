@@ -12,10 +12,10 @@ and none of them owns one.
   __bump_api__format_version <0.64.0-dev.1>  ->  0.64.0-dev.1
 FRAGMENT
 
-: <<'DOC'
+: <<'FUN'
 Takes a version struct + level (major|minor|patch); echoes the bumped struct.
 An unknown level echoes the struct unchanged.
-DOC
+FUN
 __bump_api__apply_bump() {
   __bump_api__apply_bump__version="$1"
   __bump_api__apply_bump__level="$2"

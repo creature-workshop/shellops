@@ -7,14 +7,14 @@ run from the project directory and pinned to the host tuple nightly rustc
 reports.
 FRAGMENT
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the target tuple the nightly rustc builds for, e.g.
 x86_64-unknown-linux-gnu.
 
 Every fuzz command passes it as --target. cargo-fuzz otherwise takes that
 default from its own compile triple, and the only Linux binary it publishes is
 a musl one, which cannot carry the sanitizer cargo-fuzz always injects.
-DOC
+PUB_FUN
 rust_nightly_host_tuple() {
   rustc +nightly --print host-tuple
 }

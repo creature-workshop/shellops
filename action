@@ -40,9 +40,9 @@ list_commands() {
   done
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints a line naming the forge area when the unknown command is forgejo or gitlab.
-DOC
+FUN
 __action__forge_area_hint() {
   case "$1" in
     forgejo|gitlab)

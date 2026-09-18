@@ -54,28 +54,28 @@ fingerprint_secret GITLAB_TOKEN FORGE_PR_TOKEN CI_JOB_TOKEN
 __labels_apply__NEW_LABEL="area/new"
 __labels_apply__AREA_LABELS="$SHELLOPS_DIR/lib/labels/area_labels.jq"
 
-:<<'DOC'
+:<<'PUB_FUN'
 Maps a sorted, unique struct array of area names to the matching area/* label
 names.
 
   area_names ["lib", "cli", ...]
 
 Usage: labels_for_areas "$area_names"
-DOC
+PUB_FUN
 labels_for_areas() {
   @unique "$(@map __labels_apply__to_label "$1")"
 }
 
-:<<'DOC'
+:<<'FUN'
 @map callback: one area name (wrapped) to its "area/<name>" label.
 
   $1 area name (wrapped)
-DOC
+FUN
 __labels_apply__to_label() {
   printf 'area/%s' "$(@unwrap "$1")"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 The full area/* label universe for an areas object: every defined area mapped to
 its label, plus the reserved area/new. This is the set the reconcile is allowed
 to remove from, so area/new is dropped when no longer due.
@@ -83,12 +83,12 @@ to remove from, so area/new is dropped when no longer due.
   areas  the manifest `areas` object (area name -> {paths, ...})
 
 Usage: labels_universe "$areas"
-DOC
+PUB_FUN
 labels_universe() {
   @unique "$(@push "$(labels_for_areas "$(@keys "$1")")" "$__labels_apply__NEW_LABEL")"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 The reconcile plan for a review: which area/* labels to add and which to remove
 so the MR's labels match the diff.
 
@@ -103,7 +103,7 @@ label is not yet established, or an added file maps to no area; an edited or
 removed file under no area earns no label.
 
 Usage: labels_plan "$changed" "$added" "$established_labels"
-DOC
+PUB_FUN
 labels_plan() {
   __labels_apply__plan__config="$(load_areas_config)"
   if ! @defined "$__labels_apply__plan__config"; then
@@ -138,7 +138,7 @@ labels_plan() {
     '.remove' "$__labels_apply__plan__remove"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Reconciles the area/* labels for a review onto the current merge request via the
 GitLab API.
 
@@ -160,7 +160,7 @@ caller can stay non-blocking. Returns 1 only on a genuine misconfiguration
 failure.
 
 Usage: labels_apply "$changed" "$added"
-DOC
+PUB_FUN
 labels_apply() {
   __labels_apply__iid="${CI_MERGE_REQUEST_IID:-}"
   if [ -z "$__labels_apply__iid" ]; then
@@ -222,7 +222,7 @@ labels_apply() {
   return "$__labels_apply__status"
 }
 
-:<<'DOC'
+:<<'FUN'
 Network seam: issues the GitLab "update merge request" REST call that applies
 the add/remove label sets. Isolated as its own function so tests can stub it
 without a live API.
@@ -233,7 +233,7 @@ leaving every other label intact -- exactly the reconcile we want. Empty sets
 are omitted from the body so an empty add never reads as "clear all labels".
 
   $1 api_base   $2 project_id   $3 iid   $4 token   $5 add_csv   $6 remove_csv
-DOC
+FUN
 __labels_apply__send_request() {
   __labels_apply__send_request__url="${1}/projects/${2}/merge_requests/${3}"
 
@@ -255,7 +255,7 @@ __labels_apply__send_request() {
     "$__labels_apply__send_request__opts"
 }
 
-:<<'DOC'
+:<<'FUN'
 Network seam: reads the project's defined area/* labels (the "established" set
 the plan gates the area/new fallback on). Isolated so the planner stays
 unit-testable without a live API.
@@ -267,7 +267,7 @@ Reads the first page (per_page=100); a project with more than 100 labels would
 under-report, again only ever erring toward area/new.
 
   $1 api_base   $2 project_id   $3 token
-DOC
+FUN
 __labels_apply__fetch_established_labels() {
   __labels_apply__fetch__url="${1}/projects/${2}/labels?per_page=100"
   __labels_apply__fetch__opts="$(@obj '.auth' "Bearer $3")"

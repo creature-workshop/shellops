@@ -55,30 +55,30 @@ import \
 # rather than a copy of it that can drift.
 __forge_api__DEFAULT_FORGE="gitlab"
 
-:<<'DOC'
+:<<'PUB_FUN'
 Returns the currently selected forge: "gitlab" or "forgejo".
 
 Reads SHELLOPS_FORGE, defaulting to "gitlab". The value is lowercased so
 callers can set it loosely (FORGEJO, GitLab, ...).
 
 Usage: forge_selected
-DOC
+PUB_FUN
 forge_selected() {
   printf '%s\n' "${SHELLOPS_FORGE:-$__forge_api__DEFAULT_FORGE}" \
     | tr '[:upper:]' '[:lower:]'
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the struct boolean for whether the selected forge is <name>.
 
 Usage:
   if @is_true "$(forge_is gitlab)"; then ... fi
-DOC
+PUB_FUN
 forge_is() {
   @succeeds [ "$(forge_selected)" = "$1" ]
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Returns the canonical name of the env var holding the API admin token
 for the selected forge. CLIs use this to print a helpful error when the
 token is missing.
@@ -88,29 +88,29 @@ The name (FORGE_ADMIN_TOKEN) is stable regardless of which forge is active
 YAMLs wire one name.
 
 Usage: forge_token_env_name
-DOC
+PUB_FUN
 forge_token_env_name() {
   printf '%s\n' "FORGE_ADMIN_TOKEN"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Returns the env var holding the bot token used for code-review-context
 operations. The name (FORGE_PR_TOKEN) is stable regardless of which forge
 is active; only the secret value differs per environment.
 
 Usage: forge_pr_token_env_name
-DOC
+PUB_FUN
 forge_pr_token_env_name() {
   printf '%s\n' "FORGE_PR_TOKEN"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 The API token to authenticate with: FORGE_PR_TOKEN, then FORGE_ADMIN_TOKEN.
 Prints nothing when neither is set, leaving the caller to decide whether that
 is fatal.
 
 Usage: forge_resolve_token
-DOC
+PUB_FUN
 forge_resolve_token() {
   if [ -n "${FORGE_PR_TOKEN:-}" ]; then
     printf '%s\n' "$FORGE_PR_TOKEN"
@@ -120,12 +120,12 @@ forge_resolve_token() {
   printf '%s\n' "${FORGE_ADMIN_TOKEN:-}"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 The API token to authenticate with, failing with the names that would supply one
 when there is none. For a caller that cannot do its work unauthenticated.
 
 Usage: forge_require_token
-DOC
+PUB_FUN
 forge_require_token() {
   __forge_api__require_token__token="$(forge_resolve_token)"
   if [ -z "$__forge_api__require_token__token" ]; then
@@ -152,11 +152,11 @@ import "$SHELLOPS_DIR/lib/forge/base.sh"
 __forge_api__ADAPTOR_IDS="$(@arr gitlab forgejo github)"
 __forge_api__LIB="$SHELLOPS_DIR/lib"
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the registered adaptor names, one per line.
 
 Usage: forge_adaptor_ids
-DOC
+PUB_FUN
 forge_adaptor_ids() {
   @foreach __forge_api__print_id "$__forge_api__ADAPTOR_IDS"
 }
@@ -169,33 +169,33 @@ __forge_api__id_eq() {
   [ "$(@unwrap "$1")" = "$2" ]
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints true when $1 names a registered adaptor, false otherwise.
 
 Usage: forge_adaptor_registered gitlab
-DOC
+PUB_FUN
 forge_adaptor_registered() {
   @succeeds @defined "$(@find __forge_api__id_eq "$__forge_api__ADAPTOR_IDS" "$1")"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints true when adaptor $1's functions are in the process, whoever put them
 there: this loader, or a caller that imported the adaptor's file itself. Every
 adaptor defines <name>_api_base, and nothing else redefines it, so it is the
 mark.
 
 Usage: forge_adaptor_loaded gitlab
-DOC
+PUB_FUN
 forge_adaptor_loaded() {
   @succeeds test -n "$(command -v "${1}_api_base" 2>/dev/null)"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Brings adaptor $1's functions into the process, once. A name the registry
 does not hold fails listing the names it does.
 
 Usage: forge_load_adaptor forgejo
-DOC
+PUB_FUN
 forge_load_adaptor() {
   if ! @is_true "$(forge_adaptor_registered "$1")"; then
     error "Unknown forge '$1'. Registered: $(forge_adaptor_ids | paste -sd ',' - | sed 's/,/, /g')."
@@ -208,13 +208,13 @@ forge_load_adaptor() {
   import "$__forge_api__LIB/$1/api.sh"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the forge a call reaches: the .forge key of an options struct $1, or
 the environment's forge when $1 is not a struct or names none.
 
   __forge_api__forge_of '{"forge":"github"}'  ->  github
   __forge_api__forge_of 'fix: closes !12'     ->  gitlab (SHELLOPS_FORGE unset)
-DOC
+FUN
 __forge_api__forge_of() {
   __forge_api__forge_of__named=""
   case "$1" in
@@ -229,14 +229,14 @@ __forge_api__forge_of() {
   forge_selected
 }
 
-:<<'DOC'
+:<<'FUN'
 Runs op $1 on the adaptor the remaining arguments select, loading it first
 when its functions are not yet in the process. An adaptor that has no
 <forge>_<op> fails naming the op, so a call for what a forge cannot do is a
 clear refusal rather than a missing command.
 
 Usage: __forge_api__dispatch get_review "$options"
-DOC
+FUN
 __forge_api__dispatch() {
   __forge_api__dispatch__op="$1"
   shift
@@ -299,12 +299,12 @@ forge_branch_head()          { __forge_api__dispatch branch_head "$@"; }
 forge_running_runs()         { __forge_api__dispatch running_runs "$@"; }
 forge_cancel_run()           { __forge_api__dispatch cancel_run "$@"; }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Downloads the artifacts archive job $2 kept and unpacks it into directory $3,
 over whatever earlier archives left there; unzip is what opens it.
 
   $1 forge options   $2 job id   $3 directory
-DOC
+PUB_FUN
 forge_unpack_job_artifacts() {
   __forge_unpack_job_artifacts__zip="$3/$2.zip"
   forge_download_job_artifacts "$(@set "$1" '.job_id' "$2")" "$__forge_unpack_job_artifacts__zip" || return 1
@@ -312,7 +312,7 @@ forge_unpack_job_artifacts() {
   rm -f "$__forge_unpack_job_artifacts__zip"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Returns the name of the env var holding the token to ask forge $1 with. A run
 is on one forge and may ask another about the same commit, so the name depends
 on which forge is being addressed: the forge the run is on answers to
@@ -324,7 +324,7 @@ a forge asked by name answers to the name its own adaptor declares.
   forge_token_env_for forgejo  ->  FORGEJO_TOKEN      (with SHELLOPS_FORGE=gitlab)
 
 Usage: forge_token_env_for github
-DOC
+PUB_FUN
 forge_token_env_for() {
   if [ "$1" = "$(forge_selected)" ]; then
     forge_token_env_name
@@ -334,14 +334,14 @@ forge_token_env_for() {
   forge_token_env "$(@obj '.forge' "$1")"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Returns the token to ask forge $1 with, read from the env var $2 names or,
 when $2 is empty, from the one forge_token_env_for gives. Returns nothing,
 noting which name was empty, when that variable is unset: a public repository
 answers unauthenticated, so the caller decides whether that is fatal.
 
 Usage: forge_token_for github "$ARG_TOKEN_ENV"
-DOC
+PUB_FUN
 forge_token_for() {
   __forge_api__token_for__env="$2"
   if ! @defined "$__forge_api__token_for__env"; then
@@ -356,19 +356,19 @@ forge_token_for() {
   printf '%s\n' "$__forge_api__token_for__token"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the page a reader opens code review $1 at, under whichever key the
 backend spells it, and nothing for a review that names no page.
 
   forge_review_url '{"iid": 7, "webUrl": "https://gl/-/merge_requests/7"}'  ->  https://gl/-/merge_requests/7
 
 Usage: forge_review_url "$review"
-DOC
+PUB_FUN
 forge_review_url() {
   @get "$1" '.webUrl' '.html_url' '.url' ''
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints a code review's title and body, one per line.
 
 A review that cannot be read prints nothing rather than failing. A commit can
@@ -376,7 +376,7 @@ name a code review that has since been deleted, or one on a host the token
 cannot reach, and that is a gap in what is legible rather than a broken run.
 
 Usage: forge_code_review_description "$options" "$number"
-DOC
+PUB_FUN
 forge_code_review_description() {
   __forge_code_review_description__options="$(@set "$1" '.review_number' "$2")"
   __forge_code_review_description__review="$(
@@ -391,7 +391,7 @@ forge_code_review_description() {
   @unlet __forge_code_review_description__ title body
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints a code review's comments, as a struct array of comment objects.
 
 Whole objects rather than bodies, because a body is not all a reader needs:
@@ -402,7 +402,7 @@ A review that cannot be read prints an empty array, for the reason given in
 forge_code_review_description.
 
 Usage: forge_code_review_comments "$options" "$number"
-DOC
+PUB_FUN
 forge_code_review_comments() {
   __forge_code_review_comments__options="$(@set "$1" '.review_number' "$2")"
   __forge_code_review_comments__comments="$(
@@ -414,7 +414,7 @@ forge_code_review_comments() {
   printf '%s\n' "$__forge_code_review_comments__comments"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the words a comment's author actually wrote, dropping the quotation a
 reply opens with: those are the words of whoever wrote them first, and
 crediting them to the replier misleads anything reading a comment for what it
@@ -425,7 +425,7 @@ like is markdown's, and identical everywhere. Outside a reply the quotation is
 deliberate, so it stays.
 
 Usage: forge_comment_authored_body "$comment"
-DOC
+PUB_FUN
 forge_comment_authored_body() {
   __forge_comment_authored_body__body="$(@get "$1" '.body' '')"
 
@@ -437,13 +437,13 @@ forge_comment_authored_body() {
   printf '%s\n' "$__forge_comment_authored_body__body"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the number of the code review this run is for: the one the environment
 already carries, or else the one the forge reports for this pipeline. Nothing
 outside a code-review pipeline.
 
 Usage: forge_review_in_context
-DOC
+PUB_FUN
 forge_review_in_context() {
   __forge_review_in_context__given="${CI_COMMIT_PULL_REQUEST:-}"
   if @defined "$__forge_review_in_context__given"; then
@@ -455,25 +455,25 @@ forge_review_in_context() {
   forge_current_review
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the token an action comments and labels with: the review bot's, falling
 back to the admin token where no bot identity is configured. Nothing when
 neither is set.
 
 Usage: forge_comment_token
-DOC
+PUB_FUN
 forge_comment_token() {
   printf '%s\n' "${FORGE_PR_TOKEN:-${FORGE_ADMIN_TOKEN:-}}"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Hands every code review awaiting its author back to the reviewers who asked for
 changes, then prints the records it acted on -- shaped as
 forge_reviews_awaiting_author returns them -- so a caller can report what
 happened without repeating the lookup.
 
 Usage: forge_hand_back_reviews "$review_options"
-DOC
+PUB_FUN
 forge_hand_back_reviews() {
   __forge_hand_back_reviews__found="$(forge_reviews_awaiting_author "$1")" || return 1
 
@@ -482,22 +482,22 @@ forge_hand_back_reviews() {
   printf '%s\n' "$__forge_hand_back_reviews__found"
 }
 
-:<<'DOC'
+:<<'FUN'
 Hands one code review back to each reviewer waiting on it. @foreach hands the
 review over as JSON, ready to read.
 
 Usage: __forge_api__hand_back_review "$review" "$options"
-DOC
+FUN
 __forge_api__hand_back_review() {
   @foreach __forge_api__request_review_from "$(@get "$1" '.reviewers')" "$1" "$2"
 }
 
-:<<'DOC'
+:<<'FUN'
 Requests review on one code review from one reviewer. @foreach hands the
 username over still JSON-encoded, so it is unwrapped before it is used.
 
 Usage: __forge_api__request_review_from '"jerrod"' "$review" "$options"
-DOC
+FUN
 __forge_api__request_review_from() {
   __forge_api__request_review_from__options="$(@set "$3" \
     '.review_number' "$(@get "$2" '.iid')" \
@@ -507,7 +507,7 @@ __forge_api__request_review_from() {
   forge_request_review "$__forge_api__request_review_from__options" >/dev/null
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Waits until the forge the options name has finished running the commit .sha,
 and prints the outcome as {state, url}: .state is a forge__OUTCOME word,
 "none" when the forge ran nothing on it. A forge that does not hold the commit yet has
@@ -516,7 +516,7 @@ queued run is. The wait is bounded by .timeout_seconds; running out fails the ca
 and says how far the forge had got.
 
 Usage: outcome="$(forge_wait_for_run "$run_options")"
-DOC
+PUB_FUN
 forge_wait_for_run() {
   __forge_wait_for_run__forge="$(__forge_api__forge_of "$1")"
   @let "$1" __forge_wait_for_run__ sha timeout_seconds interval_seconds grace_seconds
@@ -554,12 +554,12 @@ forge_wait_for_run() {
   done
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints how far a forge had got with a commit when the wait ran out, from the
 last answer $1 its <forge>_run_status gave.
 
 Usage: __forge_api__how_far "$status"
-DOC
+FUN
 __forge_api__how_far() {
   @let "$1" __forge_api__how_far__ carried state
 
@@ -575,14 +575,14 @@ __forge_api__how_far() {
   @unlet __forge_api__how_far__ carried state
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints true when a carried commit's run state $1 is the answer, false while
 it is still worth another look: a pending run is never settled, a passed or
 failed one always is, and no run at all is settled only after $2 looks have
 reached the grace of $3, since a forge takes a moment to create a run.
 
 Usage: __forge_api__run_settled "$state" "$looks_since_carried" "$grace_looks"
-DOC
+FUN
 __forge_api__run_settled() {
   case "$1" in
     "$forge__OUTCOME_SUCCESS"|"$forge__OUTCOME_FAILURE") @true ;;

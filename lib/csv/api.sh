@@ -15,33 +15,33 @@ MODULE
 
 __csv__DIR="$SHELLOPS_DIR/lib/csv"
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the rows of CSV file $1, each cell a string, or fails when a quoted
 cell is left open at the end of the file.
 
     csv_rows job_targets.csv  ->  [["Company","Role"],["Acme","Staff engineer, platform"]]
-DOC
+PUB_FUN
 csv_rows() {
   @awk "$__csv__DIR/rows.awk" < "$1"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints rows $1 as CSV lines, a cell quoted only when it must be and every
 row padded to the table's width.
 
     csv_lines '[["a","b, c"],["x"]]'  ->  a,"b, c"
                                           x,
-DOC
+PUB_FUN
 csv_lines() {
   @jq "$__csv__DIR/lines.jq" "$1" -r
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the width of the table rows $1 make: the cells in its widest row,
 0 for no rows.
 
     csv_width '[["a","b"],["c"]]'  ->  2
-DOC
+PUB_FUN
 csv_width() {
   @jq "$__csv__DIR/width.jq" "$1"
 }

@@ -2,7 +2,7 @@
 
 : <<'MODULE'
 Enforcement for the shape of comments: where documentation lives, how much of it
-there is, and what belongs in it. Six checks share the scanners and the
+there is, and what belongs in it. Seven checks share the scanners and the
 doc-block classification because they all read the same thing -- the prose a
 shell source carries about itself -- and differ only in what they object to.
 
@@ -33,14 +33,14 @@ DOC
 __comment_lint__FUNC_DOC_CAP=12
 __comment_lint__MODULE_DOC_CAP=24
 
-: <<'DOC'
+: <<'FUN'
 Prints every finding the detector __comment_lint__audit named reports in
 <files...>, as "<file>:<lineno>: <why>", every file in one awk.
 
 Both caps and the repository root are passed to every detector rather than
 only to the ones that read them, so the invocation is the same shape whichever
 check is running.
-DOC
+FUN
 __comment_lint__scan_files() {
   awk \
     -v func_cap="$__comment_lint__FUNC_DOC_CAP" \
@@ -52,14 +52,14 @@ __comment_lint__scan_files() {
     "$@"
 }
 
-: <<'DOC'
+: <<'FUN'
   Runs <detector> over <files...>, printing every offender it finds rather than
   stopping at the first.
 
   Usage: __comment_lint__audit <detector> <files...>
 
   Returns 0 when every file is clean, 1 otherwise.
-DOC
+FUN
 __comment_lint__audit() {
   __comment_lint__audit__detector="$1"
   shift
@@ -71,7 +71,7 @@ __comment_lint__audit() {
   return 1
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
   Rejects an entrypoint that documents itself twice: a doc block above the code
   as well as the usage its --help prints. The usage is the file doc -- the same
   subject, addressed to the reader who asked for it -- so the second copy has no
@@ -89,13 +89,13 @@ __comment_lint__audit() {
 
   Returns 0 if no entrypoint carries both, 1 otherwise (offenders printed to
   stderr).
-DOC
+PUB_FUN
 comment_lint_no_duplicate_file_doc() {
   shift
   __comment_lint__audit duplicate_file_doc.awk "$@"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
   Rejects a doc block whose prose outgrows what a doc is for. Only prose counts:
   blank lines, labelled sections, and the indented content beneath them are as
   long as the interface they describe, and a cap on those would be a cap on
@@ -107,13 +107,13 @@ comment_lint_no_duplicate_file_doc() {
 
   Returns 0 if every block is within its cap, 1 otherwise (offenders printed to
   stderr).
-DOC
+PUB_FUN
 comment_lint_no_oversized_doc_block() {
   shift
   __comment_lint__audit oversized_doc_block.awk "$@"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
   Rejects comment prose written about the code's past. A comment describes what
   the code does now -- the reader has the current file and nothing else, so a
   sentence about an earlier shape sends them hunting for something that is not
@@ -125,13 +125,13 @@ comment_lint_no_oversized_doc_block() {
 
   Returns 0 if no comment looks backward, 1 otherwise (offenders printed to
   stderr).
-DOC
+PUB_FUN
 comment_lint_no_backward_reference() {
   shift
   __comment_lint__audit backward_reference.awk "$@"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
   Rejects a work-tracker marker inside a doc block. A doc block states a
   contract, and someone reading it to learn what the unit promises is not the
   audience for work that has not happened yet. Beside a line of code the same
@@ -143,13 +143,13 @@ comment_lint_no_backward_reference() {
 
   Returns 0 if no doc block carries one, 1 otherwise (offenders printed to
   stderr).
-DOC
+PUB_FUN
 comment_lint_no_doc_block_tracker() {
   shift
   __comment_lint__audit doc_block_tracker.awk "$@"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
   Rejects a library file whose file doc is not labelled for its importers, a
   MODULE or FRAGMENT label on any block but a file doc, and an import of a
   FRAGMENT from outside its module. The label is what the lowering keys on to
@@ -166,13 +166,13 @@ comment_lint_no_doc_block_tracker() {
 
   Returns 0 if every file doc carries its label and no fragment is reached from
   outside, 1 otherwise (offenders printed to stderr).
-DOC
+PUB_FUN
 comment_lint_file_label() {
   shift
   __comment_lint__audit file_label.awk "$@"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
   Rejects a usage heredoc that does not open on HELP, and a HELP heredoc that
   is not the usage. Carrying a HELP heredoc is what marks a file as an
   entrypoint (ADR 000034), so the label goes on the usage and on nothing else.
@@ -183,8 +183,28 @@ comment_lint_file_label() {
 
   Returns 0 if every usage opens on HELP and nothing else does, 1 otherwise
   (offenders printed to stderr).
-DOC
+PUB_FUN
 comment_lint_usage_label() {
   shift
   __comment_lint__audit usage_label.awk "$@"
+}
+
+: <<'PUB_FUN'
+  Rejects a function doc whose label does not say what the function is to its
+  callers: PUB_FUN for a library module's public surface, FUN for a private
+  function, a plugin's role, or any function of an entrypoint. The label is
+  what the lowering reads for the function's visibility (ADR 000034), so it
+  has to agree with the name ADR 000031 gives the function, and a PUB_FUN or
+  FUN on a block that documents no function is a finding too.
+
+  Usage: comment_lint_function_label <opts> <files...>
+
+  <opts> is the run's options object; this check reads nothing from it.
+
+  Returns 0 if every function doc carries the label its name earns, 1
+  otherwise (offenders printed to stderr).
+PUB_FUN
+comment_lint_function_label() {
+  shift
+  __comment_lint__audit function_label.awk "$@"
 }

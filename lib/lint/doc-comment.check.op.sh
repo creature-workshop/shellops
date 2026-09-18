@@ -21,8 +21,8 @@ DOC
 
   @hint() {
     printf '%s\n' \
-      "Convert the flagged block to a heredoc doc block (: <<'DOC' ... DOC) above" \
-      "the function. If a block genuinely cannot be, mark it" \
+      "Convert the flagged block to a heredoc doc block above the function, opened" \
+      "on PUB_FUN or FUN as the function-label check says. If a block genuinely cannot be, mark it" \
       "'# doc-comment-check: allow' and explain why."
   }
 

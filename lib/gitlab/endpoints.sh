@@ -21,12 +21,12 @@ __gitlab_api__PIPELINES_ENDPOINT="/api/v4/projects/:project_id:/pipelines"
 __gitlab_api__USER_ENDPOINT="/api/v4/user"
 __gitlab_api__PIPELINE_CANCEL_ENDPOINT="/api/v4/projects/:project_id:/pipelines/:pipeline_id:/cancel"
 
-:<<'DOC'
+:<<'FUN'
 The instance a request goes to: the .host the options name, or this run's own
 GitLab when they name none.
 
   __gitlab_api__instance '{"host":"https://gitlab.com"}'  ->  https://gitlab.com
-DOC
+FUN
 __gitlab_api__instance() {
   __gitlab_api__instance__base="$(@get "$1" '.host' '')"
   if ! @defined "$__gitlab_api__instance__base"; then
@@ -36,14 +36,14 @@ __gitlab_api__instance() {
   printf '%s\n' "$__gitlab_api__instance__base"
 }
 
-:<<'DOC'
+:<<'FUN'
 REST URL builder. Substitutes :placeholder: tokens against the values
 read out of $options, under the instance the options' .host names, or this
 run's own GitLab when they name none.
 
   __gitlab_api__rest_url '{"owner":"a","repo":"b","host":"https://gitlab.com"}' "$__gitlab_api__LABELS_ENDPOINT"
     ->  https://gitlab.com/api/v4/projects/a%2Fb/labels
-DOC
+FUN
 __gitlab_api__rest_url() {
   __gitlab_api__rest_url__project_id="$(__gitlab_api__project_id "$1")" || return 1
   __gitlab_api__rest_url__base="$(__gitlab_api__instance "$1")"
@@ -66,10 +66,10 @@ __gitlab_api__rest_url() {
   @unlet __gitlab_api__rest_url__ tag_name release_id label_id filepath_encoded sha job_id branch_encoded pipeline_id
 }
 
-:<<'DOC'
+:<<'FUN'
 Minimal URL-encoder for path segments. Encodes characters that are
 unsafe in URL segments according to RFC 3986; in particular `/`.
-DOC
+FUN
 __gitlab_api__url_encode() {
   __gitlab_api__url_encode__rest="$1"
   __gitlab_api__url_encode__encoded=""

@@ -21,12 +21,12 @@ whether one package or all of them run, and a JUnit report lands at the suite's
 report path.
 DOC
 @runner.nextest() {
-  :<<'DOC'
+  :<<'FUN'
 Runs the packages owning the selected files (each a $PROJ-relative path) under
 nextest, in the workspace named by the suite config. Only that workspace's own
 members are selectable; with no member left to select, runs the whole suite.
 Passes the exit code through.
-DOC
+FUN
   @run_selected() {
     __nextest_run_selected__cfg="$1"
     shift
@@ -36,49 +36,49 @@ DOC
     __nextest__run "$__nextest_run_selected__cfg" "${__nextest_run_selected__args[@]}"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Runs the whole workspace named by the suite config under nextest, passing the
 exit code through.
-DOC
+FUN
   @run_all() {
     __nextest__run "$1"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The manifest-facing JSON Schema fragment for a nextest suite.
-DOC
+FUN
   @suite_schema() {
     cat "$SHELLOPS_DIR/lib/testing/frameworks/nextest/suite.schema.json"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The discovery strategies cargo opts into; a nextest suite is a cargo suite for
 discovery purposes.
-DOC
+FUN
   @strategies() {
     cargo_strategies
   }
 
-  :<<'DOC'
+  :<<'FUN'
 cargo's default suite config under this runner's id, run under the "tia"
 profile.
-DOC
+FUN
   @suite_defaults() {
     @set "$(cargo_suite_defaults)" \
       '.runner' "nextest" \
       '.profile' "tia"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The escape join reads a nextest classname as a package, whatever the suite
 config says: it is the binary id, the package name with a ::binary suffix for
 a test binary other than the library's own.
-DOC
+FUN
   @escape_key() {
     printf 'package\n'
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The packages a selection of files (each a $PROJ-relative path) narrows the run
 to, exactly as run_selected picks them; [] when it would run the whole
 workspace.
@@ -86,31 +86,31 @@ workspace.
 args:
   $1  The effective suite config
   $@  Test file paths, relative to $PROJ
-DOC
+FUN
   @selected_packages() {
     __cargo__selected_packages "$@"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The JUnit report a run of the suite leaves behind.
 
 args:
   $1  The effective suite config
-DOC
+FUN
   @junit_path() {
     __nextest__junit_path "$1"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 cargo's "native" discovery for every area at once.
-DOC
+FUN
   @discover_all() {
     cargo_discover_all "$@"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 cargo's "native" discovery for a single area.
-DOC
+FUN
   @discover() {
     cargo_discover "$@"
   }

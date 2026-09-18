@@ -129,7 +129,7 @@ check_assignees() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Requires an area/* label, but only once the repo has adopted the testing block.
 With the block, apply-labels maps the diff to area/* labels automatically, so a
 missing one means the labeling automation broke -- a defense-in-depth check, not
@@ -139,7 +139,7 @@ the CI_*_LABELS env, which snapshots at pipeline start before apply-labels runs.
 
 args:
   $1  The fetched PR JSON; its .labels[].name are the PR's live labels
-DOC
+FUN
 check_area_label() {
   if @is_false "$(has_areas_config)"; then
     return 0
@@ -154,7 +154,7 @@ check_area_label() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Requires a testing-config change whenever area/new is on the PR. area/new is the
 reconcile's fail-safe -- it flags a diff that touches code mapped to no
 established area -- so the author must map it into testing.areas in the same
@@ -164,7 +164,7 @@ absent, or when the diff range is unavailable (a violation can't be proven).
 
 args:
   $1  The fetched PR JSON; its .labels[].name are the PR's live labels
-DOC
+FUN
 check_area_new_mapped() {
   if @is_false "$(has_areas_config)"; then
     return 0
@@ -188,7 +188,7 @@ check_area_new_mapped() {
   return 1
 }
 
-: <<'DOC'
+: <<'FUN'
 Requires exactly one lane label, hat/* or role/*: the lane that owns the
 change, which sync-hat sets from the Linear issues the PR names. None means
 the PR names no issue or the hat automation has not run; two means two lanes
@@ -198,7 +198,7 @@ sync-hat runs.
 
 args:
   $1  The fetched PR JSON; its .labels[].name are the PR's live labels
-DOC
+FUN
 check_hat_label() {
   __check_hat_label__labels="$(@get "$1" '.labels' "$(@arr)")"
   __check_hat_label__names="$(@pluck "$__check_hat_label__labels" '.name')"
@@ -216,11 +216,11 @@ check_hat_label() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 True when the MR diff (CI_MERGE_REQUEST_DIFF_BASE_SHA...CI_COMMIT_SHA) touches the
 file that holds the testing config (areas_config_path). Returns non-zero when the
 config path is unknown or the file is untouched.
-DOC
+FUN
 __pr_hygiene__diff_touches_config() {
   __pr_hygiene__diff_touches_config__path="$(areas_config_path)"
   [ -n "$__pr_hygiene__diff_touches_config__path" ] || return 1

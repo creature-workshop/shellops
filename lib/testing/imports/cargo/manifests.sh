@@ -15,7 +15,7 @@ FRAGMENT
 
 __imports_cargo__DIR="$SHELLOPS_DIR/lib/testing/imports/cargo"
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the dependencies among the manifests in <files> (one per line,
 $PROJ-relative) as a struct array of {from, to} edges between manifests,
 project-relative and unique. A dependency fetched from a registry, or a
@@ -27,7 +27,7 @@ project-relative and unique. A dependency fetched from a registry, or a
   ->  [{"from": "engine/cli/Cargo.toml", "to": "engine/parser/Cargo.toml"}]
 
 Usage: imports_cargo_edges <files>
-DOC
+PUB_FUN
 imports_cargo_edges() {
   __imports_cargo_edges__records="$(
     cd "$PROJ" || exit 1
@@ -38,12 +38,12 @@ imports_cargo_edges() {
   @jq "$__imports_cargo__DIR/edges.jq" "$__imports_cargo_edges__lines"
 }
 
-: <<'DOC'
+: <<'FUN'
 Runs the manifest reader over <manifests...> in the current directory.
 Prints nothing for no manifests.
 
 Usage: __imports_cargo__awk [manifest...]
-DOC
+FUN
 __imports_cargo__awk() {
   [ "$#" -gt 0 ] || return 0
 

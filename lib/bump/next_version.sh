@@ -10,7 +10,7 @@ This is the planner CI runs on a code review, so the version lands in the diff
 the review is judged on.
 FRAGMENT
 
-: <<'DOC'
+: <<'PUB_FUN'
 Computes the next version from the current version, the PR labels, and the
 channel a clean version plans on when the labels name none.
 
@@ -35,7 +35,7 @@ A prerelease plans the same on either channel: the next dev, a promotion up
 the ladder, or the clean version from meta/release.
 
 Outputs the next version string.
-DOC
+PUB_FUN
 compute_next_version() {
   __compute_next_version__latest="$1"
   __compute_next_version__labels="$2"
@@ -58,12 +58,12 @@ compute_next_version() {
   __bump_api__format_version "$__compute_next_version__version"
 }
 
-: <<'DOC'
+: <<'FUN'
 Takes a clean version struct, the labels, the bump level and the default
 channel; echoes the planned struct. The labels or the channel put the plan on
 the dev track (__bump_api__opens_dev_series); otherwise it is the clean
 version at the level.
-DOC
+FUN
 __bump_api__plan_from_clean() {
   __bump_api__plan_from_clean__version="$1"
   __bump_api__plan_from_clean__labels="$2"

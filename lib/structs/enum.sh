@@ -25,7 +25,7 @@ FRAGMENT
 __structs__enum__UPPER=ABCDEFGHIJKLMNOPQRSTUVWXYZ
 __structs__enum__LOWER=abcdefghijklmnopqrstuvwxyz
 
-:<<'DOC'
+:<<'FUN'
 Declare the enum PREFIX with the members that follow, binding PREFIX_MEMBER
 to each member's word in the calling shell. A member is NAME, an upper-case
 identifier whose word is its lower case, or NAME=word for a word of its
@@ -35,7 +35,7 @@ different ones it fails.
   @enum __pool__TAG FUZZ=fuzz-runner LANDING  ->  __pool__TAG_FUZZ=fuzz-runner, __pool__TAG_LANDING=landing
 
 Usage: @enum <PREFIX> <MEMBER>[=<word>]...
-DOC
+FUN
 @enum() {
   __structs__enum__prefix="$1"
   shift
@@ -54,13 +54,13 @@ DOC
   __structs__enum_declare_type "$__structs__enum__prefix"
 }
 
-:<<'DOC'
+:<<'FUN'
 Registers the enum <prefix> as a type: defines its is, from and values
 roles as the plain functions the type kind reads, <prefix>_is holding a
 word to the set quietly, <prefix>_from as @enum_check and <prefix>_values
 as @enum_values, then registers the name. The definitions are eval in the
 calling shell, so a declaration still starts no subprocess.
-DOC
+FUN
 __structs__enum_declare_type() {
   eval "${1}_is() { __structs__enum_is $1 \"\$1\"; }
 ${1}_from() { @enum_check $1 \"\$1\"; }
@@ -68,21 +68,21 @@ ${1}_values() { @enum_values $1; }"
   kinds_register type "$1" "$__structs__type__REQUIRED"
 }
 
-:<<'DOC'
+:<<'FUN'
 Succeeds quietly when the enum <prefix> holds <word>, fails quietly
 otherwise or when no enum was declared under the prefix.
-DOC
+FUN
 __structs__enum_is() {
   __structs__enum_declared "$1"
   __structs__enum_holds "$__structs__enum_declared__words" "$2"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the words of the enum PREFIX as a struct array, in declaration
 order. Fails naming the prefix when no enum was declared under it.
 
   @enum_values __release__TIP  ->  ["tagged","recorded","unreleased"]
-DOC
+FUN
 @enum_values() {
   __structs__enum_declared "$1"
   if [ -z "$__structs__enum_declared__words" ]; then
@@ -95,7 +95,7 @@ DOC
   @arr "$@"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints <word> once the enum PREFIX is known to hold it: the check at a
 boundary, where a word arrives from a file, a flag or an API. A word
 outside the set fails naming the set.
@@ -103,7 +103,7 @@ outside the set fails naming the set.
   @enum_check __release__TIP tagged  ->  tagged
 
 Usage: @enum_check <PREFIX> <word>
-DOC
+FUN
 @enum_check() {
   __structs__enum_declared "$1"
   if [ -z "$__structs__enum_declared__words" ]; then
@@ -117,11 +117,11 @@ DOC
   printf '%s\n' "$2"
 }
 
-:<<'DOC'
+:<<'FUN'
 Sets __structs__enum_declared__words to the words of the enum <prefix>,
 space-joined in declaration order, or to nothing when no enum was declared
 under it.
-DOC
+FUN
 __structs__enum_declared() {
   __structs__enum_declared__words=""
   if __structs__enum_is_identifier "$1"; then
@@ -129,10 +129,10 @@ __structs__enum_declared() {
   fi
 }
 
-:<<'DOC'
+:<<'FUN'
 Sets __structs__enum_words__words to the words of the members "$@",
 space-joined in order, failing on the first member that is not well formed.
-DOC
+FUN
 __structs__enum_words() {
   __structs__enum_words__words=""
   for __structs__enum_words__member in "$@"; do
@@ -141,10 +141,10 @@ __structs__enum_words() {
   done
 }
 
-:<<'DOC'
+:<<'FUN'
 Binds <prefix>_NAME to the word of each member that follows, in the calling
 shell. The members are already known to be well formed.
-DOC
+FUN
 __structs__enum_bind() {
   __structs__enum_bind__prefix="$1"
   shift
@@ -154,12 +154,12 @@ __structs__enum_bind() {
   done
 }
 
-:<<'DOC'
+:<<'FUN'
 Sets __structs__enum_member__name and __structs__enum_member__word from the
 member <spelling>, NAME or NAME=word, the word being the lower-cased name
 when none is spelled. Fails naming the member when either part is not well
 formed.
-DOC
+FUN
 __structs__enum_member() {
   __structs__enum_member__name="${1%%=*}"
   __structs__enum_member__word="${1#*=}"
@@ -171,10 +171,10 @@ __structs__enum_member() {
   __structs__enum_require_word "$__structs__enum_member__name" "$__structs__enum_member__word"
 }
 
-:<<'DOC'
+:<<'FUN'
 Succeeds quietly when <name> is an upper-case identifier, the shape of a
 member name; fails naming it otherwise.
-DOC
+FUN
 __structs__enum_require_name() {
   case "$1" in
     ""|[!A-Z]*|*[!A-Z0-9_]*)
@@ -185,10 +185,10 @@ __structs__enum_require_name() {
   return 0
 }
 
-:<<'DOC'
+:<<'FUN'
 Succeeds quietly when <word> is one word, letters, digits and _ - . : / + =,
 the shape of a member's word; fails naming the member <name> otherwise.
-DOC
+FUN
 __structs__enum_require_word() {
   case "$2" in
     ""|*[!A-Za-z0-9_.:/+=-]*)
@@ -199,9 +199,9 @@ __structs__enum_require_word() {
   return 0
 }
 
-:<<'DOC'
+:<<'FUN'
 Succeeds quietly when the space-joined <words> hold <word>.
-DOC
+FUN
 __structs__enum_holds() {
   for __structs__enum_holds__word in $1; do
     if [ "$__structs__enum_holds__word" = "$2" ]; then
@@ -211,12 +211,12 @@ __structs__enum_holds() {
   return 1
 }
 
-:<<'DOC'
+:<<'FUN'
 Sets __structs__enum_lower__word to <name> in lower case, one character at a
 time, so a default word costs no subprocess.
 
   __structs__enum_lower FUZZ_RUNNER  ->  fuzz_runner
-DOC
+FUN
 __structs__enum_lower() {
   __structs__enum_lower__rest="$1"
   __structs__enum_lower__word=""
@@ -227,11 +227,11 @@ __structs__enum_lower() {
   done
 }
 
-:<<'DOC'
+:<<'FUN'
 Sets __structs__enum_lower_char__char to the lower case of the one character
 <char>: the letter at the same offset in the lower alphabet as <char> holds in
 the upper, or <char> itself when it is not an upper-case letter.
-DOC
+FUN
 __structs__enum_lower_char() {
   __structs__enum_lower_char__char="$1"
   __structs__enum_lower_char__before="${__structs__enum__UPPER%%"$1"*}"
@@ -246,9 +246,9 @@ __structs__enum_lower_char() {
   __structs__enum_lower_char__char="${__structs__enum_lower_char__lower%"${__structs__enum_lower_char__lower#?}"}"
 }
 
-:<<'DOC'
+:<<'FUN'
 Succeeds quietly when <name> is a shell identifier.
-DOC
+FUN
 __structs__enum_is_identifier() {
   case "$1" in
     ""|[0-9]*|*[!A-Za-z0-9_]*) return 1 ;;

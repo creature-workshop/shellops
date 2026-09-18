@@ -13,11 +13,11 @@ live here too: that a flag is missing its value, and that the options it
 collected have problems -- every one of them named before it refuses.
 MODULE
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints true when <token> is an option rather than a value.
 
 Usage: args_is_flag "$1"
-DOC
+PUB_FUN
 args_is_flag() {
   case "${1:-}" in
     -*) @true ;;
@@ -25,7 +25,7 @@ args_is_flag() {
   esac
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints true when <token> is a positional argument: present, and not an option.
 
 The token after an optional-value flag is the case this answers. A flag there
@@ -33,7 +33,7 @@ belongs to the parser's next turn, and the end of argv is not a value either,
 so both have to read as false before a parser can treat what is left as its own.
 
 Usage: args_is_positional "${2:-}"
-DOC
+PUB_FUN
 args_is_positional() {
   if @defined "${1:-}"; then
     @not "$(args_is_flag "$1")"
@@ -42,7 +42,7 @@ args_is_positional() {
   fi
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints true when the flag at the head of <argv> has a token after it to take as
 its value.
 
@@ -50,12 +50,12 @@ Called with the parser's remaining argv, flag included, so a value-taking flag
 can answer for itself before reading a positional that may not be there.
 
 Usage: args_has_value "$@"
-DOC
+PUB_FUN
 args_has_value() {
   @succeeds [ "$#" -ge 2 ]
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints true when <argv> carries no tokens at all.
 
 A command that requires at least one argument asks this before reading any.
@@ -64,12 +64,12 @@ way args_has_value counts one as given. Whether a token says anything is the
 caller's question, asked of the token with @defined.
 
 Usage: args_empty "$@"
-DOC
+PUB_FUN
 args_empty() {
   @succeeds [ "$#" -eq 0 ]
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Succeeds quietly when the flag at the head of <argv> has a value after it;
 otherwise names the flag that is missing one and returns 1.
 
@@ -77,7 +77,7 @@ otherwise names the flag that is missing one and returns 1.
   args_require_value --url                         # Missing value for --url
 
 Usage: args_require_value "$@" || <refuse>
-DOC
+PUB_FUN
 args_require_value() {
   if @is_true "$(args_has_value "$@")"; then
     return 0
@@ -87,19 +87,19 @@ args_require_value() {
   return 1
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the struct field a flag writes: the flag's name with its dashes turned
 to underscores.
 
   args_field_of --ready-in  ->  .ready_in
 
 Usage: args_field_of "$1"
-DOC
+PUB_FUN
 args_field_of() {
   printf '.%s\n' "$(printf '%s' "${1#--}" | tr '-' '_')"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the <problems> array with <message> appended, unless <answer> is true,
 in which case the array is printed as it came. A validator threads its
 problems through one call per rule and hands the result to args_refuse.
@@ -110,7 +110,7 @@ args:
   $1  The problems so far, a struct array of messages
   $2  A struct boolean: true when the rule holds
   $3  The message to note when it does not
-DOC
+PUB_FUN
 args_problem_unless() {
   if @is_true "$2"; then
     printf '%s\n' "$1"
@@ -119,12 +119,12 @@ args_problem_unless() {
   fi
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Refuses a struct array of problems: names every one as an error and returns 1.
 An empty array prints nothing and returns 0.
 
 Usage: args_refuse "$problems" || exit 1
-DOC
+PUB_FUN
 args_refuse() {
   if [ "$(@len "$1")" -eq 0 ]; then
     return 0
@@ -141,7 +141,7 @@ __args__report_problem() {
 __args__NL="
 "
 
-: <<'DOC'
+: <<'PUB_FUN'
 Calls <fn> with <leading...> first and then one argument per line of <lines>.
 This is how a newline-separated list -- file paths from git, names from a
 config file -- becomes arguments without splitting on spaces or expanding
@@ -152,7 +152,7 @@ returns.
   b' '%s|'                       # a|b|
 
 Usage: args_call_with_lines <fn> <lines> [leading...]
-DOC
+PUB_FUN
 args_call_with_lines() {
   __args_call_with_lines__fn="$1"
   __args_call_with_lines__lines="$2"
@@ -168,7 +168,7 @@ args_call_with_lines() {
   "$__args_call_with_lines__fn" "$@"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints <flags> with <flag> and <value> appended when <value> is set, and
 <flags> unchanged when it is not: how a parser turns an option it collected
 into the argument list of the command it calls through @apply. Both go in as
@@ -181,7 +181,7 @@ args:
   $1  The flags so far, a struct array
   $2  The flag
   $3  Its value, or empty
-DOC
+PUB_FUN
 args_flag_with_value() {
   if ! @defined "$3"; then
     printf '%s\n' "$1"
@@ -192,7 +192,7 @@ args_flag_with_value() {
   @push "$__args_flag_with_value__flags" "$(@wrap "$3")"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints <flags> with <flag> appended when <setting> is set, and <flags>
 unchanged when it is not: the boolean counterpart of args_flag_with_value.
 
@@ -203,7 +203,7 @@ args:
   $1  The flags so far, a struct array
   $2  The flag
   $3  The setting that asks for it, or empty
-DOC
+PUB_FUN
 args_flag_when_set() {
   if ! @defined "$3"; then
     printf '%s\n' "$1"

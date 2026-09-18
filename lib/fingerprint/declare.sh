@@ -12,7 +12,7 @@ The declaration surface: a module states the inputs it reads, and the chain
 and default each one resolves through.
 FRAGMENT
 
-:<<'DOC'
+:<<'PUB_FUN'
 Declares one secret this module reads, as the chain of variable names it falls
 back through in preference order. A lone name is a chain of one.
 
@@ -21,7 +21,7 @@ that module's imports and carries no default: a literal default for a secret is
 either useless or a leak, and the value comes from the environment.
 
 Usage: fingerprint_secret FORGE_PR_TOKEN CI_JOB_TOKEN
-DOC
+PUB_FUN
 fingerprint_secret() {
   if @is_true "$(args_empty "$@")"; then
     error "fingerprint_secret: a secret is at least one variable name"
@@ -38,7 +38,7 @@ fingerprint_secret() {
   __fingerprint__declare secret "$(@arr "$@")" ''
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Declares one non-secret input this module reads, as the chain of variable names
 it falls back through in preference order, the first optionally carrying the
 default its reader uses when nothing supplies a value. That default is bound on
@@ -52,7 +52,7 @@ assertion that it holds nothing a log must not carry -- what the DSL says by
 typing an env entry @string rather than @secret.
 
 Usage: fingerprint_input SHELLOPS_FORGE=gitlab
-DOC
+PUB_FUN
 fingerprint_input() {
   if @is_true "$(args_empty "$@")"; then
     error "fingerprint_input: an input is at least one variable name"
@@ -81,10 +81,10 @@ fingerprint_input() {
     "$__fingerprint_input__default"
 }
 
-:<<'DOC'
+:<<'FUN'
 Exports <default> onto the first name in <names> when no name in the chain
 supplies a value.
-DOC
+FUN
 __fingerprint__bind_default() {
   if ! @defined "$2"; then
     return 0
@@ -97,12 +97,12 @@ __fingerprint__bind_default() {
   export "$(@unwrap "$(@first "$1")")=$2"
 }
 
-:<<'DOC'
+:<<'FUN'
 Holds one declaration of kind <kind> over the chain <names>, whose reader falls
 back to <default> when no name in it supplies a value, for the report to pick
 up. Each name's state and the name the chain resolved to are taken now, so a
 later bind of the default cannot rewrite the line.
-DOC
+FUN
 __fingerprint__declare() {
   __fingerprint__declare__mode="$(fingerprint_mode)"
   if [ "$__fingerprint__declare__mode" = off ]; then

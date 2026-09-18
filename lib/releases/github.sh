@@ -22,7 +22,7 @@ is kept and only the assets it lacks are uploaded, so a run that failed part
 way through finishes on the next.
 MODULE
 
-: <<'DOC'
+: <<'PUB_FUN'
 Default options for release_publish_github, with owner and repo from
 manifest.json.
 
@@ -38,7 +38,7 @@ manifest.json.
   token      the GitHub token
 
 Usage: release_github_options
-DOC
+PUB_FUN
 release_github_options() {
   @obj \
     '.tag'       "" \
@@ -53,7 +53,7 @@ release_github_options() {
     '.token'     ""
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the release_publish_github options a tag pipeline describes: the tag
 the manifest records, the files the artifacts file $1 names with SHA256SUMS
 to be written beside it, a body linking the release on the canonical forge
@@ -64,7 +64,7 @@ with nothing to ship writes none; one naming a missing path fails, as does a
 version no tag records.
 
 Usage: release_github_pipeline_options ./dist/artifacts.json
-DOC
+PUB_FUN
 release_github_pipeline_options() {
   __release_github_pipeline_options__tag="$(release_recorded_tag)" || return 1
   __release_github_pipeline_options__artifacts="$(tarball_artifacts_from "$1")" || return 1
@@ -80,14 +80,14 @@ release_github_pipeline_options() {
     '.token'     "${GITHUB_TOKEN:-}"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the GitHub release's body for tag $1: a link to the release on the
 canonical forge when GitLab CI names the project, else nothing, which the
 publish fills with the tag's name.
 
   CI_PROJECT_URL=https://gitlab.example/g/r release_github_body v1.0.0
     ->  See the full release notes at https://gitlab.example/g/r/-/releases/v1.0.0
-DOC
+PUB_FUN
 release_github_body() {
   if ! @defined "${CI_PROJECT_URL:-}"; then
     return 0
@@ -96,14 +96,14 @@ release_github_body() {
   printf 'See the full release notes at %s/-/releases/%s\n' "$CI_PROJECT_URL" "$1"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Publishes the release for .tag on .owner/.repo as the module doc says:
 nothing below .gate, otherwise a wait for the tag, the release found or
 created, and every artifact and the SHA256SUMS not yet on it uploaded.
 Fails when the tag is missing, the wait runs out, or GitHub refuses a call.
 
 Usage: release_publish_github "$(release_github_options)"
-DOC
+PUB_FUN
 release_publish_github() {
   __release_publish_github__tag="$(@get "$1" '.tag' '')"
   __release_publish_github__gate="$(@get "$1" '.gate' 'beta')"
@@ -124,35 +124,35 @@ release_publish_github() {
   log "Published GitHub release $__release_publish_github__tag: $(@get "$__release_publish_github__counts" '.uploaded') uploaded, $(@get "$__release_publish_github__counts" '.present') already there"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints true when a release for tag $1 opens on GitHub, which is when the
 tag's channel is at or above the gate $2 or the tag is stable; false for a
 tag below the gate. A leading v is the git spelling and not the version.
 
   __release_github__opens v1.2.0-beta.1 beta  ->  true
   __release_github__opens 1.2.0-dev.3 beta    ->  false
-DOC
+FUN
 __release_github__opens() {
   @succeeds version_meets_confidence "${1#v}" "$2"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints true when tag $1 is a prerelease, so the GitHub release carries the
 flag and "latest" stays on the stable one, and false for a stable tag.
 
   __release_github__prerelease v1.2.0-rc.1  ->  true
   __release_github__prerelease v1.2.0       ->  false
-DOC
+FUN
 __release_github__prerelease() {
   @fails is_release_version "${1#v}"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the release for the options' tag, the one GitHub already holds when
 there is one, else the one created here: named after the tag, carrying the
 options' body or the tag's name, flagged prerelease below stable. Fails when
 GitHub refuses either call.
-DOC
+FUN
 __release_github__release() {
   __release_github__release__tag="$(@get "$1" '.tag')"
   __release_github__release__existing="$(github_release_for_tag "$1")" || return 1
@@ -174,9 +174,9 @@ __release_github__release() {
   printf '%s\n' "$__release_github__release__created"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the github_create_release options for the publish options $1.
-DOC
+FUN
 __release_github__create_options() {
   @let "$1" __release_github__create_options__ tag owner repo body token
   @defined "$__release_github__create_options__body" \
@@ -193,10 +193,10 @@ __release_github__create_options() {
   return "$__release_github__create_options__status"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the options' artifacts with their SHA256SUMS appended, written to the
 options' outdir.
-DOC
+FUN
 __release_github__artifacts_with_checksums() {
   tarball_with_checksums "$(@get "$1" '.outdir' '.')" "$(@get "$1" '.artifacts')"
 }

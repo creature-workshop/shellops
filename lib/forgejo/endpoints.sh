@@ -31,7 +31,7 @@ __forgejo_api__ACTION_RUNS_ENDPOINT="/api/v1/repos/:owner:/:repo:/actions/runs?h
 __forgejo_api__GENERIC_PACKAGE_FILE_ENDPOINT="/api/packages/:owner:/generic/:package:/:version:/:filename:"
 __forgejo_api__JQ_DIR="$SHELLOPS_DIR/lib/forgejo"
 
-:<<'DOC'
+:<<'FUN'
 Renders an endpoint template against an options struct. Every :marker: in
 the template is filled from the options key of the same name, read with
 @get; owner and repo fall back to the manifest's identity. The URL is built
@@ -41,7 +41,7 @@ is one render call after its own validation.
 
   __forgejo_api__render_endpoint "$__forgejo_api__LABELS_ENDPOINT" '{"owner":"a","repo":"b","host":"https://forgejo.example"}'
     ->  https://forgejo.example/api/v1/repos/a/b/labels
-DOC
+FUN
 __forgejo_api__render_endpoint() {
   __forgejo_api__render_endpoint__base="$(@get "$2" '.host' '')"
   if ! @defined "$__forgejo_api__render_endpoint__base"; then

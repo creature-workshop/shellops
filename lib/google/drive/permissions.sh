@@ -26,40 +26,40 @@ FRAGMENT
 
 __drive_permissions__DIR="$SHELLOPS_DIR/lib/google/drive"
 
-: <<'DOC'
+: <<'FUN'
 The fields mask a permission verb answers with: options $1's .fields
 when set, else the ones permission.fields names.
-DOC
+FUN
 __drive_permissions__fields() {
   @get "$1" '.fields' "$(google_fields "$__drive_permissions__DIR/permission.fields")"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the permissions on file $1 as the account in options $2, every
 page joined into one array.
 
     drive_list_permissions 1OtM "$opts"  ->  [{"id":"0123…","type":"user","role":"commenter","emailAddress":"someone@example.com",…},…]
-DOC
+PUB_FUN
 drive_list_permissions() {
   __drive_list_permissions__fields="$(__drive_permissions__fields "$2")"
   google_paginate drive "files/$1/permissions" "$(@obj '.fields' "$__drive_list_permissions__fields")" permissions "$2"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints true when file $1 lives on a shared drive as the account in
 options $2, false when it is in someone's own Drive.
-DOC
+FUN
 __drive_permissions__on_shared_drive() {
   __drive_permissions__on_shared_drive__file="$(drive_get_file "$1" "$(@set "$2" '.fields' 'id,driveId')")" || return 1
   __drive_permissions__on_shared_drive__drive="$(@get "$__drive_permissions__on_shared_drive__file" '.driveId' '')"
   @succeeds @defined "$__drive_permissions__on_shared_drive__drive"
 }
 
-: <<'DOC'
+: <<'FUN'
 Fails when grant $2 on file $1 would open a shared-drive file to anyone
 without the grant saying anyone_on_shared_drive, as the account in
 options $3.
-DOC
+FUN
 __drive_permissions__refuse_open_link() {
   @let "$2" __drive_permissions__refuse_open_link__ type anyone_on_shared_drive
   @defined "$__drive_permissions__refuse_open_link__anyone_on_shared_drive" || __drive_permissions__refuse_open_link__anyone_on_shared_drive=false
@@ -77,10 +77,10 @@ __drive_permissions__refuse_open_link() {
   @unlet __drive_permissions__refuse_open_link__ type anyone_on_shared_drive
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints struct $1 with option $3 of grant $2 at field $4, when the grant
 gives it, and struct $1 as it is otherwise.
-DOC
+FUN
 __drive_permissions__given() {
   __drive_permissions__given__value="$(@get "$2" ".$3" '')"
   if ! @defined "$__drive_permissions__given__value"; then
@@ -90,10 +90,10 @@ __drive_permissions__given() {
   @set "$1" ".$4" "$__drive_permissions__given__value"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the permission Drive reads for grant $1: its type and role, and
 the email or domain it is for.
-DOC
+FUN
 __drive_permissions__body() {
   @let "$1" __drive_permissions__body__ type role
   __drive_permissions__body__permission="$(@obj '.type' "$__drive_permissions__body__type" '.role' "$__drive_permissions__body__role")"
@@ -102,18 +102,18 @@ __drive_permissions__body() {
   @unlet __drive_permissions__body__ type role
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the query a grant $1 sends, the fields $2 beside it: whether Drive
 mails the person, when the grant says notify, and the message it carries,
 when the grant gives one.
-DOC
+FUN
 __drive_permissions__share_query() {
   __drive_permissions__share_query__query="$(@obj '.fields' "$2")"
   __drive_permissions__share_query__query="$(__drive_permissions__given "$__drive_permissions__share_query__query" "$1" notify sendNotificationEmail)"
   __drive_permissions__given "$__drive_permissions__share_query__query" "$1" message emailMessage
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Grants $2 on file $1 as the account in options $3 and prints the
 permission. A grant names a type (user, group, domain or anyone) and a
 role (reader, commenter, writer or fileOrganizer), with email for a user
@@ -121,7 +121,7 @@ or group and domain for a domain; notify says whether Drive mails the
 person and message what it says.
 
     drive_share 1OtM "$(@obj '.type' user '.email' someone@example.com '.role' commenter '.notify' false)" "$opts"  ->  {"id":"0123…","type":"user","role":"commenter","emailAddress":"someone@example.com"}
-DOC
+PUB_FUN
 drive_share() {
   __drive_permissions__refuse_open_link "$1" "$2" "$3" || return 1
   __drive_share__fields="$(__drive_permissions__fields "$3")"
@@ -130,21 +130,21 @@ drive_share() {
   google_post drive "files/$1/permissions" "$__drive_share__body" "$__drive_share__query" "$3"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Changes permission $2 on file $1 to role $3 as the account in options $4
 and prints it.
 
     drive_update_permission 1OtM 0123 writer "$opts"  ->  {"id":"0123…","type":"user","role":"writer",…}
-DOC
+PUB_FUN
 drive_update_permission() {
   __drive_update_permission__fields="$(__drive_permissions__fields "$4")"
   google_patch drive "files/$1/permissions/$2" "$(@obj '.role' "$3")" "$(@obj '.fields' "$__drive_update_permission__fields")" "$4"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Withdraws permission $2 from file $1 as the account in options $3; the
 inverse of drive_share, and undone by sharing again.
-DOC
+PUB_FUN
 drive_unshare() {
   google_delete drive "files/$1/permissions/$2" "$(@obj)" "$3"
 }

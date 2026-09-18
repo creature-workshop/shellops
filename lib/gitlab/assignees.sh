@@ -8,14 +8,14 @@ username would have to look up first. The /assign quick action takes the
 mention instead, so this spells the assignment the way a person types it.
 FRAGMENT
 
-:<<'DOC'
+:<<'PUB_FUN'
 Assigns merge request .review_number of the project the options name to every
 username in the struct array $2, and does nothing at all when that array is
 empty. The options carry .token, and .owner/.repo where the manifest is not
 the project being written to.
 
 Usage: gitlab_assign_review '{"review_number":"12","token":"t"}' '["blizz"]'
-DOC
+PUB_FUN
 gitlab_assign_review() {
   if [ "$(@len "$2")" -eq 0 ]; then
     return 0
@@ -30,13 +30,13 @@ gitlab_assign_review() {
     > /dev/null
 }
 
-:<<'DOC'
+:<<'FUN'
 One username as the mention GitLab resolves to that user. @map hands each
 element over still JSON-encoded, so the name is unwrapped before the mention
 is spelled.
 
 Usage: __gitlab_api__mention_of '"blizz"'   # -> @blizz
-DOC
+FUN
 __gitlab_api__mention_of() {
   printf '@%s\n' "$(@unwrap "$1")"
 }

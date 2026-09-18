@@ -14,13 +14,13 @@ files load in sorted path order, so the checks run and --list prints in the
 same order on every machine.
 FRAGMENT
 
-: <<'DOC'
+: <<'PUB_FUN'
 Finds every *.check.op.sh under <root>, imports each and registers it under
 the name its filename carries, in sorted path order. Fails when a plugin does
 not load.
 
 Usage: lint_load_checks <root>
-DOC
+PUB_FUN
 lint_load_checks() {
   __lint_load_checks__files="$(
     find "$1" -name '*.check.op.sh' \
@@ -30,11 +30,11 @@ lint_load_checks() {
   args_call_with_lines __lint_checks__load_each "$__lint_load_checks__files"
 }
 
-: <<'DOC'
+: <<'FUN'
 Imports each plugin <file> and registers the check it defines. Runs in the
 importing shell, not a pipeline, so the functions a plugin defines stay
 defined.
-DOC
+FUN
 __lint_checks__load_each() {
   for __lint_checks__load_each__file in "$@"; do
     import "$__lint_checks__load_each__file" || return 1
@@ -42,12 +42,12 @@ __lint_checks__load_each() {
   done
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the check name a plugin <file> carries: its filename without the
 directory and without the .check.op.sh suffix.
 
     lint_check_name_of lib/lint/doc-comment.check.op.sh  ->  doc-comment
-DOC
+PUB_FUN
 lint_check_name_of() {
   __lint_check_name_of__base="${1##*/}"
   printf '%s\n' "${__lint_check_name_of__base%.check.op.sh}"

@@ -18,7 +18,7 @@ __cursor_cli__HERE="."
 __cursor_cli__NO_MODELS="No models"
 __cursor_cli__CREATE_CHAT_POLLS=300
 
-:<<'DOC'
+:<<'FUN'
 Prints the option $2 of the run options $1's cursor-cli block, or the default
 $3 when the block leaves it out.
 
@@ -26,19 +26,19 @@ args:
   $1  The run options
   $2  The option's key
   $3  The default
-DOC
+FUN
 __cursor_cli__option() {
   headless__option "$__cursor_cli__CONTEXT" "$1" "$2" "$3"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the Cursor CLI executable the run options $1 name, agent by default.
-DOC
+FUN
 __cursor_cli__command() {
   __cursor_cli__option "$1" command agent
 }
 
-:<<'DOC'
+:<<'FUN'
 Creates a chat through the CLI with the key $2 and prints its id, which is
 the agent's; the agent's directory is created with the name $3 recorded in
 it. Fails when the CLI cannot create one.
@@ -51,7 +51,7 @@ args:
   $1  The run options
   $2  The key
   $3  The agent's display name
-DOC
+FUN
 __cursor_cli__create_chat() {
   __cursor_cli__create_chat__command="$(__cursor_cli__command "$1")"
   __cursor_cli__create_chat__id="$(__cursor_cli__created_chat_id "$__cursor_cli__create_chat__command" "$2")" || {
@@ -118,7 +118,7 @@ __cursor_cli__end() {
   kill -TERM "$1" 2>/dev/null || true
 }
 
-:<<'DOC'
+:<<'FUN'
 Starts the run $3 on the agent $2 for the run options $1 with the prompt $4,
 under the key $5: the CLI is started headless over the agent's chat in the
 workspace, allowed to act when the options say so and on the model they name.
@@ -130,7 +130,7 @@ args:
   $3  The run id
   $4  The prompt
   $5  The key
-DOC
+FUN
 __cursor_cli__start() {
   __cursor_cli__start__run="$(@obj \
     '.dir'    "$(headless__run_dir "$__cursor_cli__CONTEXT" "$1" "$2" "$3")" \
@@ -143,7 +143,7 @@ __cursor_cli__start() {
     "$(__cursor_cli__argv "$1" "$2" "$4")"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the headless command line the run options $1 take over the chat $2
 with the prompt $3, as an array: the CLI, the flags that make it answer
 without a terminal, the chat it resumes, and the prompt last.
@@ -155,7 +155,7 @@ args:
   $1  The run options
   $2  The chat the run resumes
   $3  The prompt
-DOC
+FUN
 __cursor_cli__argv() {
   __cursor_cli__argv__command="$(__cursor_cli__command "$1")"
   __cursor_cli__argv__workspace="$(headless__workspace "$__cursor_cli__CONTEXT" "$1")"
@@ -169,7 +169,7 @@ __cursor_cli__argv() {
   @push "$__cursor_cli__argv__args" '.' "$(@wrap "$3")"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the argument list $1 with --force appended when the run options $2
 leave the CLI free to act, which a headless run needs in order to do
 anything.
@@ -177,12 +177,12 @@ anything.
 args:
   $1  The arguments so far
   $2  The run options
-DOC
+FUN
 __cursor_cli__with_force() {
   headless__with_switch "$1" "$__cursor_cli__CONTEXT" "$2" force --force
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the models the CLI lists for the key $2 through the run options $1's
 command, as an array of id; empty when the account has none, which the CLI
 says in a sentence rather than an empty list.
@@ -190,7 +190,7 @@ says in a sentence rather than an empty list.
 args:
   $1  The run options
   $2  The key
-DOC
+FUN
 __cursor_cli__models() {
   __cursor_cli__models__ids="$(@arr)"
   __cursor_cli__models__lines="$(CURSOR_API_KEY="$2" "$(__cursor_cli__command "$1")" models)" || return 1

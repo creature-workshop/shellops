@@ -41,13 +41,13 @@ main() {
   @apply cargo_workspace_publish "$__main__version" "$(publish_flags)"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the flags the parsed arguments ask of cargo_workspace_publish, as a
 struct array: every option that was given, with its value where it takes one.
 
   ARG_REGISTRY=crates-io ARG_DRY_RUN=true publish_flags
     ->  ["--registry","crates-io","--dry-run"]
-DOC
+FUN
 publish_flags() {
   __publish_flags__flags="$(@arr)"
   __publish_flags__flags="$(args_flag_with_value "$__publish_flags__flags" --registry "$ARG_REGISTRY")"

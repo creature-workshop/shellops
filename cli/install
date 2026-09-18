@@ -73,7 +73,7 @@ main() {
   log; log "Done."
 }
 
-: <<'DOC'
+: <<'FUN'
 Installs jq through the host's package manager and starts this run over on
 the jq backend when the structs library loaded without one. The toolchain
 reads a lock in one jq, so jq is the one tool that has to exist before any
@@ -81,7 +81,7 @@ lock is read; its version is the one the locks pin under the system channel,
 the project's winning. The backend is chosen once at load, so the run
 restarts rather than switches. A restart that still finds no jq fails
 rather than restarting again.
-DOC
+FUN
 __tools_api__bootstrap_jq() {
   if [ "$__structs__BACKEND" != "awk" ]; then
     return 0
@@ -97,20 +97,20 @@ __tools_api__bootstrap_jq() {
   __tools_api__start_over "$@"
 }
 
-: <<'DOC'
+: <<'FUN'
 Replaces this run with a fresh one on the same arguments, marked as a
 restart, so the structs library chooses its backend again.
-DOC
+FUN
 __tools_api__start_over() {
   export SHELLOPS_INSTALL_BOOTSTRAPPED=1
   exec "$0" "$@"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the jq version the locks pin under the system channel, the project's
 lock winning, or nothing when neither pins one. Read with a data-argument
 verb, since this runs before jq exists.
-DOC
+FUN
 __tools_api__pinned_jq_version() {
   __tools_api__pinned_jq_version__version=""
 
@@ -158,14 +158,14 @@ __tools_api__install_tool() {
   __tools_api__run_postinstall "$1"
 }
 
-: <<'DOC'
+: <<'FUN'
 Runs the postinstall script the tool's entry names, relative to the
 directory its lock was read from. A tool whose entry names none runs
 nothing; one naming a script that is not there fails.
 
 args:
   $1  The tool, wrapped
-DOC
+FUN
 __tools_api__run_postinstall() {
   __tools_api__run_postinstall__tool=$(@unwrap "$1")
   @defined "$__tools_api__run_postinstall__tool" || return 0
@@ -197,7 +197,7 @@ __tools_api__uninstall_tool() {
     __tools_api__skip_not_installed
 }
 
-: <<'DOC'
+: <<'FUN'
 Runs one verb of a tool's channel over the tool, unless the skip predicate
 says the verb is a no-op for it. Fails, naming the channel, when the tool's
 lock entry names a channel no plugin is registered under, and, for an
@@ -208,7 +208,7 @@ args:
   $2  The channel function that runs the verb (toolchain__channel__install_tool)
   $3  The verb, for the log (install)
   $4  The skip predicate: prints true when the verb is a no-op for the tool
-DOC
+FUN
 __tools_api__dispatch_tool() {
   __tools_api__dispatch_tool__fn="$2"
   __tools_api__dispatch_tool__verb="$3"
@@ -250,13 +250,13 @@ __tools_api__dispatch_tool() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints true when installing the tool is a no-op to skip: it is installed
 already, and neither --force nor a tool@variant override asks for the
 installer to run regardless. A skipped tool of a channel answering @activate
 is handed to that role first, so a checkout that never ran the installer
 still records the tool's environment.
-DOC
+FUN
 __tools_api__skip_installed() {
   if @is_true "$__tools_api__FLAG_FORCE"; then
     @false
@@ -278,10 +278,10 @@ __tools_api__skip_installed() {
   printf '%s\n' "$__tools_api__skip_installed__installed"
 }
 
-: <<'DOC'
+: <<'FUN'
 Runs the channel's @activate for the installed tool, handing it the tool and
 its entry. A channel that leaves the role out runs nothing.
-DOC
+FUN
 __tools_api__activate_installed() {
   __tools_api__activate_installed__row=$(toolchain_row "$resolver" "$1")
   @let "$__tools_api__activate_installed__row" __tools_api__activate_installed__ tool entry channel
@@ -296,10 +296,10 @@ __tools_api__activate_installed() {
   @unlet __tools_api__activate_installed__ tool entry channel
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints true when uninstalling the tool is a no-op to skip: nothing of it is
 installed.
-DOC
+FUN
 __tools_api__skip_not_installed() {
   __tools_api__skip_not_installed__installed="$(__tools_api__tool_installed "$1")"
 
@@ -309,17 +309,17 @@ __tools_api__skip_not_installed() {
   @not "$__tools_api__skip_not_installed__installed"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints true when a tool is installed, as its channel judges it.
 
   __tools_api__tool_installed jq  ->  true
-DOC
+FUN
 __tools_api__tool_installed() {
   __tools_api__tool_installed__row=$(toolchain_row "$resolver" "$1")
   __tools_api__row_installed "$__tools_api__tool_installed__row"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints true when the tool of <row> is installed, as its channel judges it.
 A channel answering @probe answers for its own tools -- system asks the
 host's package manager, npm reads the version under the tool's home -- and
@@ -327,7 +327,7 @@ a tool of any other channel is installed when a command of its name is on
 PATH.
 
   __tools_api__row_installed "$(toolchain_row "$resolver" jq)"  ->  true
-DOC
+FUN
 __tools_api__row_installed() {
   @let "$1" __tools_api__row_installed__ tool entry channel
 
@@ -343,9 +343,9 @@ __tools_api__row_installed() {
   @unlet __tools_api__row_installed__ tool entry channel
 }
 
-: <<'DOC'
+: <<'FUN'
 Succeeds when a command of the name is on PATH, printing nothing either way.
-DOC
+FUN
 __tools_api__on_path() {
   command -v "$1" >/dev/null 2>&1
 }
@@ -369,11 +369,11 @@ $(@join "$__tools_check__targets" "$__tools_api__NL")
 EOF
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the check table's line for <tool>: whether its channel finds it
 installed, its name, the version the lock pins for it and the channel that
 installs it. The line goes to stderr, where the table it belongs to does.
-DOC
+FUN
 __tools_api__check_line() {
   __tools_api__check_line__row=$(toolchain_row "$resolver" "$1")
   @let "$__tools_api__check_line__row" __tools_api__check_line__ channel version
@@ -387,10 +387,10 @@ __tools_api__check_line() {
   @unlet __tools_api__check_line__ channel version
 }
 
-: <<'DOC'
+: <<'FUN'
 The check table's mark for the tool of <row>: a tick when its channel finds
 it installed, a cross when it does not.
-DOC
+FUN
 __tools_api__check_marker() {
   if @is_true "$(__tools_api__row_installed "$1")"; then
     printf '%s\n' "  ✓"
@@ -419,40 +419,40 @@ __tools_api__parse_args() {
   done
 }
 
-: <<'DOC'
+: <<'FUN'
 The tool name from a `name@override` target arg — the whole arg when there is no
 `@` (e.g. `rustup@nightly` -> `rustup`, `cargo-audit` -> `cargo-audit`).
-DOC
+FUN
 __tools_api__target_name() {
   printf '%s' "${1%%@*}"
 }
 
-: <<'DOC'
+: <<'FUN'
 The override from a `name@override` target arg, empty when there is no `@`
 (e.g. `rustup@nightly` -> `nightly`, `rustup` -> ``).
-DOC
+FUN
 __tools_api__target_override() {
   case "$1" in
     *@*) printf '%s' "${1#*@}" ;;
   esac
 }
 
-: <<'DOC'
+: <<'FUN'
 Space-separated names of every tool registered in the resolver, for the
 "unknown tool" error and the usage text.
-DOC
+FUN
 __tools_api__registered_tools() {
   @join "$(@keys "$(@get "$resolver" '.registry')")" " "
 }
 
-: <<'DOC'
+: <<'FUN'
 Registers a positional install target. A `tool@override` arg records `.override`
 on the tool so its channel installer can select a non-default variant (e.g.
 rustup@nightly picks a different toolchain).
 
 args:
   $1  The tool name, optionally suffixed with @<override>
-DOC
+FUN
 __tools_api__add_target() {
   __tools_api__add_target__name="$(__tools_api__target_name "$1")"
   __tools_api__add_target__override="$(__tools_api__target_override "$1")"
@@ -526,12 +526,12 @@ Registered tools:
 EOF
 }
 
-: <<'DOC'
+: <<'FUN'
 Loads the project's channel plugins beside shellops' own, which loaded with
 the channel kind, and records on the resolver what every channel obliges
 its tools to. A project that is shellops itself has no channels directory
 of its own.
-DOC
+FUN
 __tools_api__load_channels() {
   __tools_api__load_channels__consumer_channels="$(dirname "$__tools_api__scripts_dir")/channels"
 
@@ -562,11 +562,11 @@ __tools_api__parse_manifest() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Layers the ops.lock at <path> onto the registry: every channel and every
 tool it names is read in one call, and its tools win the ones the registry
 already holds. An empty lock contributes nothing and is warned about.
-DOC
+FUN
 __tools_api__layer_lockfile() {
   __tools_api__layer_lockfile__lock=$(cat "$1")
 
@@ -585,14 +585,14 @@ __tools_api__layer_lockfile() {
   )
 }
 
-: <<'DOC'
+: <<'FUN'
 Records on every tool the installer and uninstaller script it runs, taken
 from shellops' own plugins/tools and then from the project's scripts
 directory, the project's winning. A tool a registered tool plugin
 provisions needs none. Fails, naming each one, when a tool of the script
 channel has neither a plugin nor its scripts or a script has no
 counterpart; the registry is left untouched then.
-DOC
+FUN
 __tools_api__register_script_paths() {
   __tools_api__register_script_paths__plugins=$(toolchain__tool__names)
   __tools_api__register_script_paths__installers=$(__tools_api__script_files '*.installer.sh')
@@ -620,11 +620,11 @@ __tools_api__register_script_paths() {
   return "$__tools_api__register_script_paths__status"
 }
 
-: <<'DOC'
+: <<'FUN'
 The paths of every script matching <glob>, from shellops' own plugins/tools
 and then from the project's scripts directory, one per line. The project's
 come last, which is what makes them win.
-DOC
+FUN
 __tools_api__script_files() {
   __tools_api__script_files__shellops_dir="$SHELLOPS_DIR/plugins/tools"
 
@@ -637,30 +637,30 @@ __tools_api__script_files() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 @foreach callback: reports one script complaint, wrapped.
-DOC
+FUN
 __tools_api__report_script_error() {
   error "$(@unwrap "$1")"
 }
 
-: <<'DOC'
+: <<'FUN'
 Records on every tool whose channel needs another tool that it needs it,
 registering the needed tool from the channel's default when no lock named
 it. The channels are asked once what they oblige rather than tool by tool.
-DOC
+FUN
 __tools_api__inject_channel_dependencies() {
   __tools_api__inject_channel_dependencies__pairs=$(toolchain_channel_needs "$resolver")
   @foreach __tools_api__inject_channel_dependency "$__tools_api__inject_channel_dependencies__pairs"
 }
 
-: <<'DOC'
+: <<'FUN'
 @foreach callback: registers the dependency <pair> names when nothing has,
 and records that its tool needs it.
 
 args:
   $1  A {tool, dependency} pair
-DOC
+FUN
 __tools_api__inject_channel_dependency() {
   @let "$1" __tools_api__inject_channel_dependency__ tool dependency
 
@@ -708,21 +708,21 @@ __tools_api__channel_depends_on() {
   [ "$(@scalar "$1" '.dependency')" = "$2" ]
 }
 
-: <<'DOC'
+: <<'FUN'
 Records that <tool> needs <need>, leaving the registry as it is when the
 need is already there.
-DOC
+FUN
 __tools_api__append_need() {
   resolver=$(toolchain_with_need "$resolver" "$1" "$2")
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the tools of <registry> in the order they install in: every tool
 after the tools it needs. Fails, naming the tool it involves, on a circular
 dependency or a need nothing registered.
 
   __tools_api__resolve_order '{"a":{"needs":["b"]},"b":{}}'  ->  ["b","a"]
-DOC
+FUN
 __tools_api__resolve_order() {
   __tools_api__resolve_order__answer=$(toolchain_order "$1")
   @let "$__tools_api__resolve_order__answer" __tools_api__resolve_order__ error order
@@ -752,7 +752,7 @@ __tools_api__expand_deps() {
     "$__tools_api__expand_deps__needed"
 }
 
-: <<'DOC'
+: <<'FUN'
 Marks the tool $1 as needed, then marks everything it needs in turn, so that
 one call over a wrapped tool name reaches the whole transitive closure below
 it. A tool already marked is left alone, which is what keeps a cycle in the
@@ -760,7 +760,7 @@ needs graph from recursing forever.
 
 args:
   $1  The tool name, wrapped (an @foreach element)
-DOC
+FUN
 __tools_api__mark_needed() {
   __tools_api__mark_needed__tool="$(@unwrap "$1")"
 
@@ -777,7 +777,7 @@ __tools_api__mark_needed() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Echoes the accumulator $1 with the install-order entry $2 appended when the
 needed set $3 contains it, and unchanged when it does not, so an @reduce over
 the full order narrows it to the needed tools while keeping their order.
@@ -786,7 +786,7 @@ args:
   $1  The accumulator (an array of wrapped tool names)
   $2  The tool name from the install order, wrapped
   $3  The needed set ({<tool>: true})
-DOC
+FUN
 __tools_api__collect_needed_in_order() {
   if @defined "$(@get "$3" ".\"$(@unwrap "$2")\"")"; then
     @push "$1" "$2"

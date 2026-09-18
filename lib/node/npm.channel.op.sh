@@ -2,7 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/node/api.sh"
 
-: <<'DOC'
+: <<'FUN'
 Channel plugin for installing npm packages with `npm install --prefix`, one
 home per tool (lib/node/packages.sh).
 
@@ -17,7 +17,7 @@ Requirements:
   bin       optional script inside the package the tool's executable runs;
             given, a shim of the tool's name goes onto PATH
 DOC
-
+FUN
 __npm_channel__install() {
   __npm_channel__install__tool="$1"
   __npm_channel__install__package="$(__npm_channel__package "$1" "$2")"
@@ -42,22 +42,22 @@ __npm_channel__uninstall() {
   node_package_uninstall "$1"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints true when the pinned version of the tool's package is installed.
 
   __npm_channel__installed puppeteer-core '{"version":"25.9.0"}'  ->  true
-DOC
+FUN
 __npm_channel__installed() {
   node_package_installed "$1" "$(__npm_channel__package "$1" "$2")" "$(@get "$2" '.version')"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the npm package a tool entry installs: its pkg when given, the tool
 name otherwise.
 
   __npm_channel__package prettier '{"version":"3.6.2"}'                  ->  prettier
   __npm_channel__package tsc '{"version":"5.9.2","pkg":"typescript"}'    ->  typescript
-DOC
+FUN
 __npm_channel__package() {
   @get "$2" '.pkg' "$1"
 }

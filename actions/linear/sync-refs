@@ -89,18 +89,18 @@ main() {
     "$__main__resolved"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the Linear team whose identifiers this repository uses, and nothing when
 the manifest names none -- in which case no text can name an issue.
-DOC
+FUN
 team_key() {
   manifest_get linear_team || true
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the code review, failing loudly: without it there is nothing to read
 mentions out of.
-DOC
+FUN
 read_review() {
   forge_get_review "$1" || {
     error "Could not read code review #$(@get "$1" '.review_number')."
@@ -108,10 +108,10 @@ read_review() {
   }
 }
 
-:<<'DOC'
+:<<'FUN'
 Writes the managed comment so it matches the current references, and says in
 the log which comment now carries them.
-DOC
+FUN
 sync_managed_comment() {
   __sync_managed_comment__body="$(managed_comment_body "$3" "$4")"
   __sync_managed_comment__written="$(
@@ -137,10 +137,10 @@ sync_managed_comment() {
   log "$__sync_managed_comment__said"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the managed comment's body: the list of references, or the ask when
 nothing has been named yet.
-DOC
+FUN
 managed_comment_body() {
   if [ "$(@len "$1")" -eq 0 ]; then
     build_prompt
@@ -156,13 +156,13 @@ managed_comment_body() {
     "$__managed_comment_body__listed"
 }
 
-:<<'DOC'
+:<<'FUN'
 Says on each mentioned issue that this code review names it, and links the
 identifiers in the review's own description.
 
 Both need a URL, so both wait on a resolved issue to take one from: with no
 Linear key the comment still lists what was mentioned, and that is all.
-DOC
+FUN
 project_onto_issues() {
   if ! @defined "${LINEAR_API_KEY:-}"; then
     if [ "$(@len "$4")" -gt 0 ]; then
@@ -180,10 +180,10 @@ project_onto_issues() {
   linkify_review_description "$1" "$2" "$3" "$5"
 }
 
-:<<'DOC'
+:<<'FUN'
 Attaches the code review to each resolved issue. The attachment URL is
 the review's html_url, which Linear treats as idempotent per issue.
-DOC
+FUN
 attach_review_to_issues() {
   @let "$2" __attach_review_to_issues__ html_url title
   __attach_review_to_issues__url="$__attach_review_to_issues__html_url"
@@ -230,10 +230,10 @@ try_attach_review() {
   fi
 }
 
-:<<'DOC'
+:<<'FUN'
 Rewrites bare references in the description into markdown links when the
 text actually changes.
-DOC
+FUN
 linkify_review_description() {
   __linkify_review_description__body="$(@get "$2" '.body' '')"
   __linkify_review_description__prefix="$(linear_issues_url_prefix "$4")"
@@ -263,12 +263,12 @@ linkify_review_description() {
   log "Linkified Linear references in the description of code review #$(@get "$1" '.review_number')"
 }
 
-:<<'DOC'
+:<<'FUN'
 Returns 0 when the rewritten description says the same thing as the original.
 
 Compared without their surrounding blank lines, so a trailing newline the rewrite
 added or dropped does not read as an edit worth sending.
-DOC
+FUN
 description_is_unchanged() {
   __description_is_unchanged__before="$(string_trim_newlines "$1")"
   __description_is_unchanged__after="$(string_trim_newlines "$2")"
@@ -276,10 +276,10 @@ description_is_unchanged() {
   [ "$__description_is_unchanged__before" = "$__description_is_unchanged__after" ]
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the comment asking which issues the review addresses, naming any
 identifier the branch already hints at.
-DOC
+FUN
 build_prompt() {
   __build_prompt__team_key="$(team_key)"
   __build_prompt__detected="$(detect_branch_ref "$__build_prompt__team_key")"
@@ -303,10 +303,10 @@ Reply to this comment with issue identifiers${__build_prompt__hint}.${__build_pr
 EOF
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the first identifier the head branch name carries, and nothing when it
 carries none.
-DOC
+FUN
 detect_branch_ref() {
   __detect_branch_ref__branch="$(linear_review_head_branch)"
   if ! @defined "$__detect_branch_ref__branch" || ! @defined "$1"; then

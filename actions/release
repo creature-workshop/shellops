@@ -137,10 +137,10 @@ main() {
   esac
 }
 
-: <<'DOC'
+: <<'FUN'
 Parses prepare's arguments: it takes none but --help, so anything else is
 refused with the usage text.
-DOC
+FUN
 parse_prepare_args() {
   [ "$#" -eq 0 ] && return 0
 
@@ -150,10 +150,10 @@ parse_prepare_args() {
   esac
 }
 
-: <<'DOC'
+: <<'FUN'
 Parses publish's arguments into the PUBLISH_* globals; anything unknown is
 refused with the usage text.
-DOC
+FUN
 parse_publish_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -172,12 +172,12 @@ parse_publish_args() {
   done
 }
 
-: <<'DOC'
+: <<'FUN'
 Splits the --github-repo value $1 into PUBLISH_OWNER and PUBLISH_REPO, and
 refuses one that is not owner/repo.
 
   set_github_repo creature-workshop/insights  ->  PUBLISH_OWNER=creature-workshop PUBLISH_REPO=insights
-DOC
+FUN
 set_github_repo() {
   case "$1" in
     */*) ;;
@@ -188,9 +188,9 @@ set_github_repo() {
   PUBLISH_REPO="${1#*/}"
 }
 
-: <<'DOC'
+: <<'FUN'
 Stops when --github was asked for without the token it publishes with.
-DOC
+FUN
 require_github_token() {
   if ! @defined "${GITHUB_TOKEN:-}"; then
     error "GITHUB_TOKEN is not set. Cannot create the GitHub release."
@@ -198,9 +198,9 @@ require_github_token() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Stops when --tap was asked for without the token the push carries.
-DOC
+FUN
 require_tap_token() {
   if ! @defined "${FORGE_ADMIN_TOKEN:-}"; then
     error "FORGE_ADMIN_TOKEN is not set. Cannot push the formula to the tap."
@@ -208,10 +208,10 @@ require_tap_token() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Parses candidate's arguments: a commit, and the version planned for it,
 which may be empty when nothing was planned.
-DOC
+FUN
 parse_candidate_args() {
   case "${1:-}" in
     -h|--help) print_usage ;;
@@ -222,9 +222,9 @@ parse_candidate_args() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Parses promote's arguments, exactly a version.
-DOC
+FUN
 parse_promote_args() {
   case "${1:-}" in
     -h|--help) print_usage ;;
@@ -235,9 +235,9 @@ parse_promote_args() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Parses hop's arguments, exactly the version the tag records.
-DOC
+FUN
 parse_hop_args() {
   case "${1:-}" in
     -h|--help) print_usage ;;
@@ -248,9 +248,9 @@ parse_hop_args() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Parses move-branch's arguments, exactly a remote, a branch and a target.
-DOC
+FUN
 parse_move_branch_args() {
   case "${1:-}" in
     -h|--help) print_usage ;;
@@ -261,9 +261,9 @@ parse_move_branch_args() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Parses move-branches' arguments, exactly a site and a version.
-DOC
+FUN
 parse_move_branches_args() {
   case "${1:-}" in
     -h|--help) print_usage ;;
@@ -274,19 +274,19 @@ parse_move_branches_args() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 The prepare arm: the arguments checked, then the release prepared.
-DOC
+FUN
 run_prepare() {
   parse_prepare_args "$@"
   release_prepare
 }
 
-: <<'DOC'
+: <<'FUN'
 The publish arm: the arguments checked, then the forge release, or with
 --github the release on the GitHub mirror, or with --tap the formula on the
 tap.
-DOC
+FUN
 run_publish() {
   parse_publish_args "$@"
   if @is_true "$PUBLISH_GITHUB"; then
@@ -303,10 +303,10 @@ run_publish() {
   release_publish "$PUBLISH_ARTIFACTS"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the release_publish_github options: what the tag pipeline describes,
 patched with the repository, gate and wait the flags name.
-DOC
+FUN
 publish_github_options() {
   __publish_github_options__pipeline="$(release_github_pipeline_options "$PUBLISH_ARTIFACTS")" || exit 1
 
@@ -317,10 +317,10 @@ publish_github_options() {
     '.timeout' "$PUBLISH_TIMEOUT"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the release_publish_tap options: what the tag pipeline describes,
 patched with the tap, gate, download base and artifact name the flags name.
-DOC
+FUN
 publish_tap_options() {
   __publish_tap_options__pipeline="$(release_tap_pipeline_options "$PUBLISH_ARTIFACTS")" || exit 1
 
@@ -331,54 +331,54 @@ publish_tap_options() {
     '.artifact'  "$PUBLISH_ARTIFACT_NAME"
 }
 
-: <<'DOC'
+: <<'FUN'
 The candidate arm: the arguments checked, then the commit proven as the
 version's candidate.
-DOC
+FUN
 run_candidate() {
   parse_candidate_args "$@"
   release_candidate "$@"
 }
 
-: <<'DOC'
+: <<'FUN'
 The promote arm: the arguments checked, then every site the version's rung
 reaches.
-DOC
+FUN
 run_promote() {
   parse_promote_args "$@"
   release_promote "$@"
 }
 
-: <<'DOC'
+: <<'FUN'
 The hop arm: the arguments checked, then one rung climbed from the tag.
-DOC
+FUN
 run_hop() {
   parse_hop_args "$@"
   release_hop "$@"
 }
 
-: <<'DOC'
+: <<'FUN'
 The move-branch arm: the arguments checked, then the branch reached as a
 forge-branch target.
-DOC
+FUN
 run_move_branch() {
   parse_move_branch_args "$@"
   run_move_branch__target="$(@obj '.kind' forge-branch '.remote' "$1" '.branch' "$2")"
   targets_reach "$run_move_branch__target" "$3"
 }
 
-: <<'DOC'
+: <<'FUN'
 The move-branches arm: the arguments checked, then the site reached for the
 version.
-DOC
+FUN
 run_move_branches() {
   parse_move_branches_args "$@"
   release_reach "$@"
 }
 
-: <<'DOC'
+: <<'FUN'
 The bare arm: prepare, then publish only when prepare cut a release.
-DOC
+FUN
 run_prepare_then_publish() {
   release_prepare
   if @is_true "$(release_prepared)"; then
@@ -391,9 +391,9 @@ print_usage() {
   exit 0
 }
 
-: <<'DOC'
+: <<'FUN'
 Reports <message> against the usage text and stops.
-DOC
+FUN
 refuse_usage() {
   error "$1"
   log "$USAGE"

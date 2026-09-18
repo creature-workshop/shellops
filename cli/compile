@@ -66,12 +66,12 @@ main() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Collects the flags, and the file arguments into the INPUT_FILES
 newline-separated global, as paths relative to PROJ. UNPACKED starts from
 SHELLOPS_COMPILE_UNPACKED, so a shell that sets it compiles unpacked
 without the flag.
-DOC
+FUN
 parse_args() {
   INPUT_FILES=""
   CHECK="$(@false)"
@@ -105,23 +105,23 @@ parse_args() {
   done
 }
 
-: <<'DOC'
+: <<'FUN'
 Makes the two scratch trees a compile works in, removed when it exits:
 WORK, the tree a fresh compile lowers into, and BUNDLED, the tree the
 committed bundle unpacks to, which a compile writes over only when WORK
 differs from it and --check reports against.
-DOC
+FUN
 scratch_trees() {
   WORK="$(mktemp -d)"
   BUNDLED="$(mktemp -d)"
   trap 'rm -rf "$WORK" "$BUNDLED"' EXIT
 }
 
-: <<'DOC'
+: <<'FUN'
 Exits when <path> is not a type plugin: a plugin of another kind is loaded
 by its kind and a module is imported from its source, until the engine
 compiles them.
-DOC
+FUN
 require_compilable() {
   case "$(compile__source_kind "$1")" in
     "$__compile__KIND_PLUGIN") refuse_plugin "$1" ;;
@@ -129,27 +129,27 @@ require_compilable() {
   esac
 }
 
-: <<'DOC'
+: <<'FUN'
 Exits naming the plugin <path>, whose kind loads it as it is.
-DOC
+FUN
 refuse_plugin() {
   error "ops compile lowers the type kind only: $1"
   hint "A plugin of another kind compiles with the engine (OPS-621)."
   exit 1
 }
 
-: <<'DOC'
+: <<'FUN'
 Exits naming the module <path>, which import sources as it is.
-DOC
+FUN
 refuse_module() {
   error "ops compile lowers the type kind only: $1"
   hint "A library module is imported from its source until the engine compiles it (ADR 000034)."
   exit 1
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints <path> relative to PROJ when it sits under it, as given otherwise.
-DOC
+FUN
 relative_to_proj() {
   case "$1" in
     "$PROJ"/*) printf '%s\n' "${1#"$PROJ"/}" ;;

@@ -38,7 +38,7 @@ __releases__hop__FLOOR="dev"
 # a version one rung up the ladder (ADR 000019).
 __releases_hop__PROMOTE_LABELS="$(@arr meta/promote)"
 
-: <<'DOC'
+: <<'PUB_FUN'
 Climbs from the tag recording <version> to the rung auto-promote-until names:
 each rung above worked out in turn, the record proven as that rung's
 candidate, and on green the record rewritten to it and tagged. Climbs nothing
@@ -53,7 +53,7 @@ a tag push fails.
   release_hop 1.2.0-dev.7  ->  mints and tags 1.2.0-alpha.1, 1.2.0-beta.1 and 1.2.0-rc.1 on the one record
 
 Usage: release_hop <version>
-DOC
+PUB_FUN
 release_hop() {
   __release_hop__rung="$(promotion_rung_of_version "$1")" || return 1
   if [ "$__release_hop__rung" != "$__releases__hop__FLOOR" ]; then
@@ -66,7 +66,7 @@ release_hop() {
   __releases__hop__climb "$1" "$__release_hop__commit"
 }
 
-: <<'DOC'
+: <<'FUN'
 Climbs one rung from <version>, whose record stands at <commit> on the
 release line, then the rung above from the rewritten record, until a stop:
 the rung above worked out; the hop left alone when it is a person's or
@@ -75,7 +75,7 @@ as the candidate; then the rewrite, whose commit the next rung climbs from.
 Returns as release_hop does.
 
 Usage: __releases__hop__climb <version> <commit>
-DOC
+FUN
 __releases__hop__climb() {
   __releases__hop__climb__next="$(__releases_hop__next_version "$1")" || return 1
 
@@ -104,7 +104,7 @@ __releases__hop__climb() {
   __releases__hop__climb "$__releases__hop__climb__next" "$__releases__hop__climb__rewritten"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the commit the tag recording <version> stands on. Fails naming the
 version when no tag records it: a climb starts from the tag's own commit, so
 there is nothing to climb from without one.
@@ -112,7 +112,7 @@ there is nothing to climb from without one.
   __releases_hop__tag_commit 1.2.0-dev.7  ->  9bd382fa2c0e...
 
 Usage: __releases_hop__tag_commit <version>
-DOC
+FUN
 __releases_hop__tag_commit() {
   __releases_hop__tag_commit__tag="$(tag_for_version "$1")"
   if ! @defined "$__releases_hop__tag_commit__tag"; then
@@ -123,7 +123,7 @@ __releases_hop__tag_commit() {
   git_commit_of "$__releases_hop__tag_commit__tag"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the version one rung above <version>: the next channel up the ladder,
 and past rc the clean version, which is the stable hop. Prints nothing for a
 clean version, saying in the log that it stands on the ladder's top rung.
@@ -133,7 +133,7 @@ clean version, saying in the log that it stands on the ladder's top rung.
   __releases_hop__next_version 1.2.0         ->  (nothing)
 
 Usage: __releases_hop__next_version <version>
-DOC
+FUN
 __releases_hop__next_version() {
   __releases_hop__next_version__rung="$(promotion_rung_of_version "$1")" || return 1
   if [ "$__releases_hop__next_version__rung" = "$__releases_hop__STABLE" ]; then
@@ -146,7 +146,7 @@ __releases_hop__next_version() {
   compute_next_version "$1" "$__releases_hop__PROMOTE_LABELS" "$__releases_hop__next_version__channel"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints true when the hop to <next> is this pipeline's to mint, false when it
 is a person's. A hop above the rung auto-promote-until names is opened as a
 merge request instead (ADR 000033), and the log says so, naming that rung, the
@@ -158,7 +158,7 @@ has already reported.
   <auto-promote-until: rc>  __releases_hop__is_ours 1.2.0 9bd382fa       ->  false
 
 Usage: __releases_hop__is_ours <next> <commit>
-DOC
+FUN
 __releases_hop__is_ours() {
   if ! @defined "$1"; then
     @false
@@ -177,7 +177,7 @@ __releases_hop__is_ours() {
   @false
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the ops promote mode that opens the hop to <version> by hand: --release
 for the clean version an rc earns, --up for every rung below it.
 
@@ -185,7 +185,7 @@ for the clean version an rc earns, --up for every rung below it.
   __releases_hop__hand_mode 1.2.0-rc.1  ->  --up
 
 Usage: __releases_hop__hand_mode <version>
-DOC
+FUN
 __releases_hop__hand_mode() {
   if [ "$(promotion_rung_of_version "$1")" = "$__releases_hop__STABLE" ]; then
     printf -- '--release\n'
@@ -195,7 +195,7 @@ __releases_hop__hand_mode() {
   printf -- '--up\n'
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints true when a tag already records <version>, in either form, so the hop
 to it has been minted and this run has nothing to add; false when none does.
 A hop mints its version once, and the run that finds it minted is a re-run of
@@ -204,7 +204,7 @@ the tag pipeline or a second run racing it.
   __releases_hop__already_minted 1.2.0-rc.1  ->  false
 
 Usage: __releases_hop__already_minted <version>
-DOC
+FUN
 __releases_hop__already_minted() {
   __releases_hop__already_minted__tag="$(tag_for_version "$1")"
   if ! @defined "$__releases_hop__already_minted__tag"; then
@@ -216,7 +216,7 @@ __releases_hop__already_minted() {
   @true
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints true when the release line on origin still stands at <commit>, read
 fresh from the remote, and false when it has moved, saying where it stands
 now. A merge that landed since mints a dev tag of its own, and that tag
@@ -224,7 +224,7 @@ carries the ladder up from the new tip, so a hop onto a moved line is refused
 rather than replanned onto it.
 
 Usage: __releases_hop__line_stands_at <commit>
-DOC
+FUN
 __releases_hop__line_stands_at() {
   __releases_hop__line_stands_at__line="$(release_line)"
   git fetch --quiet origin "$__releases_hop__line_stands_at__line" || return 1
@@ -239,7 +239,7 @@ __releases_hop__line_stands_at() {
   @false
 }
 
-: <<'DOC'
+: <<'FUN'
 Rewrites the record at the tip to <version> and tags it, pushes the rewrite
 over the release line under a lease on <previous>, then pushes the tag,
 whose own pipeline promotes it; prints the rewritten commit.
@@ -250,7 +250,7 @@ climb says so, prints nothing and ends clean, with no tag reaching the forge;
 nothing is replanned onto the moved tip.
 
 Usage: __releases_hop__mint <version> <previous>
-DOC
+FUN
 __releases_hop__mint() {
   releases__prepare__rewrite "$1"
 

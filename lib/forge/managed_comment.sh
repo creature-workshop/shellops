@@ -15,7 +15,7 @@ MODULE
 
 import "$SHELLOPS_DIR/lib/forge/api.sh"
 
-:<<'DOC'
+:<<'PUB_FUN'
 Returns 0 when COMMENT is the one MARKER identifies, which is to say the comment
 whose first line is MARKER and nothing else.
 
@@ -25,7 +25,7 @@ as ours and overwrite what they wrote. Where the marker sits is this module's to
 decide, so the test can afford to be exact.
 
 Usage: forge_is_managed_comment "$comment" "<!-- shellops:linear-prompt -->"
-DOC
+PUB_FUN
 forge_is_managed_comment() {
   __forge_is_managed_comment__body="$(@get "$1" '.body' '')"
   __forge_is_managed_comment__first_line="$(
@@ -35,7 +35,7 @@ forge_is_managed_comment() {
   [ "$__forge_is_managed_comment__first_line" = "$2" ]
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the comment MARKER identifies among COMMENTS, or nothing when it has
 not been posted yet.
 
@@ -46,12 +46,12 @@ rewriting a different one. COMMENTS arrives oldest first from every backend, so
 the first match is the earliest.
 
 Usage: forge_find_managed_comment "$comments" "$marker"
-DOC
+PUB_FUN
 forge_find_managed_comment() {
   @find forge_is_managed_comment "$1" "$2"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Writes BODY as the comment MARKER identifies on the code review OPTIONS names,
 and prints the id of the comment it wrote: posted when it is not there yet,
 rewritten when the text has changed. Prints nothing when the
@@ -64,7 +64,7 @@ findable next run because this wrote the marker, not because a caller
 remembered to.
 
 Usage: forge_sync_managed_comment "$options" "$comments" "$marker" "$body"
-DOC
+PUB_FUN
 forge_sync_managed_comment() {
   __forge_sync_managed_comment__body="$(printf '%s\n%s' "$3" "$4")"
   __forge_sync_managed_comment__existing="$(forge_find_managed_comment "$2" "$3")"
@@ -102,14 +102,14 @@ forge_sync_managed_comment() {
   printf '%s\n' "$__forge_sync_managed_comment__id"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Takes the comment MARKER identifies off the code review OPTIONS names, and
 prints the id it removed. Prints nothing when there is none of ours there, so
 retracting a comment twice is not an error -- the state asked for is the state
 reached either way.
 
 Usage: forge_delete_managed_comment "$options" "$comments" "$marker"
-DOC
+PUB_FUN
 forge_delete_managed_comment() {
   __forge_delete_managed_comment__existing="$(forge_find_managed_comment "$2" "$3")"
   @defined "$__forge_delete_managed_comment__existing" || return 0

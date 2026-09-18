@@ -48,11 +48,11 @@ main() {
   coverage_gate "$__main__report" "$(thresholds_for "$__main__report" "$__main__threshold")"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the registered runner id an --engine value names: the id with hyphens as
 underscores, so `llvm-cov` selects the llvm_cov runner. Exits naming the engines
 this action knows when the value matches no registered runner.
-DOC
+FUN
 runner_for_engine() {
   __runner_for_engine__id="$(printf '%s' "$1" | tr '-' '_')"
   if @is_false "$(testing_adapter_registered "$__runner_for_engine__id")"; then
@@ -62,7 +62,7 @@ runner_for_engine() {
   printf '%s\n' "$__runner_for_engine__id"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the runner's default suite config, with the ignore pattern and the
 harness overlaid when given.
 
@@ -70,7 +70,7 @@ args:
   $1  The runner id
   $2  The ignore pattern, or ""
   $3  The harness, or ""
-DOC
+FUN
 suite_config() {
   __suite_config__cfg="$(testing_suite_defaults "$1")"
   if @defined "$2"; then
@@ -82,9 +82,9 @@ suite_config() {
   printf '%s\n' "$__suite_config__cfg"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints a thresholds struct gating the report's own metric at the given percent.
-DOC
+FUN
 thresholds_for() {
   @obj ".\"$(coverage_metric "$1")\"" "$2"
 }

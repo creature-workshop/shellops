@@ -18,13 +18,13 @@ __github_api__http_opts() {
   @obj '.auth' "Bearer $1" '.accept' "application/vnd.github+json"
 }
 
-:<<'DOC'
+:<<'FUN'
 The http options for a request that authenticates only when it has a token: an
 empty one sends no authorization header at all, which is what a public
 repository answers a caller with no credentials on.
 
 Usage: __github_api__open_http_opts "$token"
-DOC
+FUN
 __github_api__open_http_opts() {
   @patch "$(@obj '.accept' "application/vnd.github+json")" \
     '.auth' "$(__forge_base__auth_header Bearer "$1")"
@@ -34,23 +34,23 @@ __github_api__release_body() {
   @dump "$1" "{tag_name,name,body,prerelease}"
 }
 
-:<<'DOC'
+:<<'FUN'
 The http options for a request that wants a file's bytes rather than the JSON
 that describes it.
 
 Usage: __github_api__raw_http_opts "$token"
-DOC
+FUN
 __github_api__raw_http_opts() {
   @obj '.auth' "Bearer $1" '.accept' "application/vnd.github.raw+json"
 }
 
-:<<'DOC'
+:<<'FUN'
 Fetches every page of a page/per_page endpoint and prints the records as one
 array, stopping at the first page shorter than the page limit. $3 is any extra
 query, spliced in beside the paging.
 
 Usage: __github_api__paginate "$endpoint" "$http_opts" "state=open"
-DOC
+FUN
 __github_api__paginate() {
   __github_api__paginate__query="${3:-}"
   if @defined "$__github_api__paginate__query"; then
@@ -71,23 +71,23 @@ __github_api__paginate() {
   printf '%s\n' "$__github_api__paginate__all"
 }
 
-:<<'DOC'
+:<<'FUN'
 The event payload GitHub Actions wrote for this run, or nothing outside one.
 
 Usage: __github_api__event
-DOC
+FUN
 __github_api__event() {
   @defined "${GITHUB_EVENT_PATH:-}" || return 0
   [ -f "$GITHUB_EVENT_PATH" ] || return 0
   cat "$GITHUB_EVENT_PATH"
 }
 
-:<<'DOC'
+:<<'FUN'
 One pull request's record for github_reviews_awaiting_author, read from its
 reviews; nothing when no reviewer is waiting on its author.
 
 Usage: __github_api__awaiting_record "$pull" "$options" "$http_opts"
-DOC
+FUN
 __github_api__awaiting_record() {
   __github_api__awaiting_record__options="$(@set "$2" '.review_number' "$(@get "$1" '.number')")"
   __github_api__awaiting_record__reviews="$(__github_api__paginate \

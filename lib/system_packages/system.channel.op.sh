@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-: <<'DOC'
+: <<'FUN'
 Channel plugin for tools installed by the system package manager layer.
 
 Requirements:
@@ -8,7 +8,7 @@ Requirements:
   repo      per-manager third-party repo config (passed to system_packages_add_repo)
   needs     list of other system tools that must be installed first
 DOC
-
+FUN
 function __system_channel__install() {
   local tool="$1"
   local requirements="$2"
@@ -29,11 +29,11 @@ function __system_channel__uninstall() {
   system_packages_remove "$tool"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints true when the host's package manager reports the package installed.
 
   __system_channel__installed git  ->  true
-DOC
+FUN
 __system_channel__installed() {
   @succeeds system_packages_installed "$1"
 }

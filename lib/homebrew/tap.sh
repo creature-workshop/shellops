@@ -22,13 +22,13 @@ FRAGMENT
 __homebrew__tap__PRERELEASE_SUFFIX="-pre"
 __homebrew__tap__DEFAULT_OUTDIR="./dist"
 
-: <<'DOC'
+: <<'FUN'
 Writes the formula for the release at <commit> to the target's tap. The
 target names its `.tap`, and may name `.outdir` (./dist), `.asset_url` (the
 tag's GitHub release) and `.artifact` (the command-name).
 
 Usage: __homebrew__tap__reach <target> <commit>
-DOC
+FUN
 __homebrew__tap__reach() {
   __homebrew__tap__reach__tap="$(@get "$1" '.tap' '')"
   if ! @defined "$__homebrew__tap__reach__tap"; then
@@ -44,12 +44,12 @@ __homebrew__tap__reach() {
   __homebrew__tap__push "$__homebrew__tap__reach__tap" "$__homebrew__tap__reach__formula" "$__homebrew__tap__reach__version" "$__homebrew__tap__reach__formula_rb"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the tag of the release the manifest records, once it is confirmed to
 point at <commit>; fails when it points elsewhere.
 
   __homebrew__tap__tag_at 0da8dc9  ->  1.2.3-rc.1
-DOC
+FUN
 __homebrew__tap__tag_at() {
   __homebrew__tap__tag_at__tag="$(release_recorded_tag)" || return 1
   __homebrew__tap__tag_at__at="$(git rev-parse --verify --quiet "${__homebrew__tap__tag_at__tag}^{commit}")"
@@ -63,13 +63,13 @@ __homebrew__tap__tag_at() {
   printf '%s\n' "$__homebrew__tap__tag_at__tag"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the formula's name for version $1: the command-name, with -pre for a
 prerelease.
 
   __homebrew__tap__formula_name 1.2.0       ->  tool
   __homebrew__tap__formula_name 1.2.0-rc.1  ->  tool-pre
-DOC
+FUN
 __homebrew__tap__formula_name() {
   __homebrew__tap__formula_name__name="$(manifest_get command_name)"
 
@@ -81,12 +81,12 @@ __homebrew__tap__formula_name() {
   printf '%s%s\n' "$__homebrew__tap__formula_name__name" "$__homebrew__tap__PRERELEASE_SUFFIX"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the formula <formula> for the release at <tag>, from the target's
 tarballs. Fails when one is missing.
 
 Usage: __homebrew__tap__formula_rb <target> <tag> <formula>
-DOC
+FUN
 __homebrew__tap__formula_rb() {
   __homebrew__tap__formula_rb__metadata="$(__homebrew__tap__metadata "$1" "$3" "${2#v}")"
   __homebrew__tap__formula_rb__asset_url="$(__homebrew__tap__asset_url "$1" "$2")"
@@ -95,13 +95,13 @@ __homebrew__tap__formula_rb() {
   homebrew_generate_formula "$__homebrew__tap__formula_rb__metadata" "$__homebrew__tap__formula_rb__asset_url" "$__homebrew__tap__formula_rb__outdir"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the formula metadata for <target>: the manifest's defaults, named
 <formula> at <version>, with the tarballs named as the target's `.artifact`
 says when it says.
 
 Usage: __homebrew__tap__metadata <target> <formula> <version>
-DOC
+FUN
 __homebrew__tap__metadata() {
   @patch "$(homebrew_new_formula_metadata)" \
     '.name'     "$2" \
@@ -109,13 +109,13 @@ __homebrew__tap__metadata() {
     '.artifact' "$(@get "$1" '.artifact' '')"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints where <target>'s tarballs download from: its `.asset_url`, or the
 GitHub release for <tag> when it names none.
 
   __homebrew__tap__asset_url '{"kind":"homebrew-tap","tap":"..."}' v1.2.0
     ->  https://github.com/org/tool/releases/download/v1.2.0
-DOC
+FUN
 __homebrew__tap__asset_url() {
   __homebrew__tap__asset_url__base="$(@get "$1" '.asset_url' '')"
   if @defined "$__homebrew__tap__asset_url__base"; then
@@ -126,13 +126,13 @@ __homebrew__tap__asset_url() {
   printf 'https://github.com/%s/%s/releases/download/%s\n' "$(manifest_get org)" "$(manifest_get repo)" "$2"
 }
 
-: <<'DOC'
+: <<'FUN'
 Pushes <formula_rb> to <tap> as Formula/<formula>.rb at <version>, with
 FORGE_ADMIN_TOKEN on the push. Logs the formula and the tap, credentials
 dropped.
 
 Usage: __homebrew__tap__push <tap> <formula> <version> <formula_rb>
-DOC
+FUN
 __homebrew__tap__push() {
   __homebrew__tap__push__url="$(__homebrew__tap__clone_url "$1" "${FORGE_ADMIN_TOKEN:-}")"
 
@@ -141,14 +141,14 @@ __homebrew__tap__push() {
   log "Wrote Formula/${2}.rb ${3} to $(homebrew_redact_url "$1")."
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the clone URL $1 with token $2 as its credentials, the form GitLab,
 Forgejo and GitHub all accept on a push. With no scheme or no token the URL
 is printed as it is.
 
   __homebrew__tap__clone_url https://git.example/org/tap.git s3cret  ->  https://oauth2:s3cret@git.example/org/tap.git
   __homebrew__tap__clone_url https://git.example/org/tap.git ""      ->  https://git.example/org/tap.git
-DOC
+FUN
 __homebrew__tap__clone_url() {
   case "$1" in
     *://*) ;;

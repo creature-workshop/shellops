@@ -11,7 +11,7 @@ compiles, the two chained by the render action. pandoc is a system tool
 declared in ops.lock.
 MODULE
 
-: <<'DOC'
+: <<'PUB_FUN'
 Turns the markdown source $1 into a standalone LaTeX document under directory
 $3 and prints the path of the .tex it wrote, named after the source. The
 template $2, when given, shapes the document and the front matter fills its
@@ -21,7 +21,7 @@ picks it up.
 
     pandoc_markdown_to_tex src/one-pager.md templates/house.tex dist/.tex
       ->  dist/.tex/one-pager.tex
-DOC
+PUB_FUN
 pandoc_markdown_to_tex() {
   __pandoc_markdown_to_tex__target="$3/$(basename "$1" .md).tex"
   mkdir -p "$3"

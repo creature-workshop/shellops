@@ -4,12 +4,12 @@
 The option constructors for GitHub calls, each on a repository the manifest names unless the caller does.
 FRAGMENT
 
-:<<'DOC'
+:<<'FUN'
 The base every GitHub call starts from: the repository, the manifest's org
 and repo unless $1 and $2 name another, and an empty token.
 
 Usage: __github_api__repository_options [owner] [repo]
-DOC
+FUN
 __github_api__repository_options() {
   @patch "$(@obj \
     '.owner' "$(manifest_get org)" \
@@ -20,11 +20,11 @@ __github_api__repository_options() {
     '.repo'  "${2:-}"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the options for creating a release on $1/$2.
 
 Usage: new_github_release_options [owner] [repo]
-DOC
+PUB_FUN
 new_github_release_options() {
   @set "$(__github_api__repository_options "${1:-}" "${2:-}")" \
     '.tag_name'   "" \
@@ -33,11 +33,11 @@ new_github_release_options() {
     '.prerelease' false
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the options for uploading a release asset on $1/$2.
 
 Usage: new_github_upload_options [owner] [repo]
-DOC
+PUB_FUN
 new_github_upload_options() {
   @set "$(__github_api__repository_options "${1:-}" "${2:-}")" \
     '.release_id' "" \
@@ -45,44 +45,44 @@ new_github_upload_options() {
     '.filepath'   ""
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the options for dispatching a workflow on $1/$2.
 
 Usage: new_github_dispatch_options [owner] [repo]
-DOC
+PUB_FUN
 new_github_dispatch_options() {
   @set "$(__github_api__repository_options "${1:-}" "${2:-}")" \
     '.workflow' "" \
     '.ref'      ""
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the options for reading a workflow run on $1/$2.
 
 Usage: new_github_run_options [owner] [repo]
-DOC
+PUB_FUN
 new_github_run_options() {
   @set "$(__github_api__repository_options "${1:-}" "${2:-}")" \
     '.run_id' ""
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the options for a tag on $1/$2.
 
 Usage: new_github_repo_options [owner] [repo]
-DOC
+PUB_FUN
 new_github_repo_options() {
   @set "$(__github_api__repository_options "${1:-}" "${2:-}")" \
     '.tag' ""
 }
 
-:<<'DOC'
+:<<'FUN'
 Fills the owner, repo and number a review call may leave out: the number from
 whichever of review_number and issue_number is set, since a pull request is an
 issue to GitHub, and the repository from the manifest.
 
 Usage: __github_api__normalize_review_options "$options"
-DOC
+FUN
 __github_api__normalize_review_options() {
   @let "$1" __github_api__normalize_review_options__ review_number issue_number owner repo
   @defined "$__github_api__normalize_review_options__owner" \

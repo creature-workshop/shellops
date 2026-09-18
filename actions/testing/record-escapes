@@ -142,24 +142,24 @@ main() {
   log "Recorded $(@len "$__main__escapes") would-be escape(s) on review $__main__review."
 }
 
-:<<'DOC'
+:<<'FUN'
 The branch the review targets.
 
   $1 forge options
-DOC
+FUN
 review_target() {
   __review_target__review="$(forge_get_review "$1")" || return 1
   @get "$__review_target__review" '.base'
 }
 
-:<<'DOC'
+:<<'FUN'
 This pipeline's failed keys with those already failing on the branch the
 review targets left out, per suite. Fails when that branch's reports cannot
 be read, since a stacked review cannot be judged without them.
 
   $1 failed keys by suite   $2 record   $3 forge options
   $4 review number   $5 target branch
-DOC
+FUN
 own_failures_on_stack() {
   __own_failures_on_stack__reports="$(target_reports "$3" "$5")" || return 1
   __own_failures_on_stack__target_failed="$(testing_escapes_failed_by_suite \
@@ -170,7 +170,7 @@ own_failures_on_stack() {
   testing_escapes_own_failures "$1" "$__own_failures_on_stack__target_failed"
 }
 
-:<<'DOC'
+:<<'FUN'
 The directory of full-suite junit reports the branch's open review left on
 its latest pipeline, laid out as this repository's jobs leave them: every
 job's artifacts archive unpacked into one tree. Fails when the branch has no
@@ -178,7 +178,7 @@ open review, when a job that kept an archive has not finished, or when no
 job kept one.
 
   $1 forge options   $2 branch
-DOC
+FUN
 target_reports() {
   __target_reports__review="$(forge_review_for_branch "$(@set "$1" '.branch' "$2")")" || return 1
   __target_reports__jobs="$(@filter "$(@get "$__target_reports__review" '.jobs' "$(@arr)")" '.archive == true')"
@@ -206,12 +206,12 @@ target_reports() {
   printf '%s\n' "$__target_reports__dir/$__record_escapes__REPORTS_DIR"
 }
 
-:<<'DOC'
+:<<'FUN'
 Marks the review as carrying no escape verdict: rewrites the managed comment
 to say why and which job to retry, and logs the same.
 
   $1 forge options   $2 review comments   $3 the reason, as a clause
-DOC
+FUN
 no_verdict() {
   forge_sync_managed_comment \
     "$1" \
@@ -222,24 +222,24 @@ no_verdict() {
   log "No escape verdict: $3."
 }
 
-:<<'DOC'
+:<<'FUN'
 The managed comment's body when the pipeline carries no verdict: the reason,
 and the retry that produces one.
 
   $1 the reason, as a clause
-DOC
+FUN
 no_verdict_body() {
   printf '%s\n\n' "## No escape verdict"
   printf '%s\n\n' "This pipeline carries no would-be-escape check: $1."
   printf '%s\n' "The check reads the record and reports present when it starts, and retrying the impacted or full-suite job alone does not run it again. Once those jobs have finished, retry \`shellops/testing/escapes\` for the verdict."
 }
 
-:<<'DOC'
+:<<'FUN'
 The managed comment's body: the failing tests selection would have skipped,
 and what to do about them.
 
   $1 escapes (struct array)   $2 record
-DOC
+FUN
 comment_body() {
   printf '%s\n\n' "## Would-be escape"
   printf '%s\n\n' "The full suite failed on tests this review's selection (areas: $(@join "$(@get "$2" '.selection.areas')" ", ")) would not have run:"
@@ -248,13 +248,13 @@ comment_body() {
   printf '\n%s\n' "Each one is a mapping bug: the failing test depends on this change through a path the testmap does not record. Fix the mapping, and the escape-free count restarts."
 }
 
-:<<'DOC'
+:<<'FUN'
 The comment's note on a stacked review: which branch it targets, and that
 failures already failing there were left to that branch's review. Prints
 nothing for a review targeting the default branch.
 
   $1 record
-DOC
+FUN
 comment_body_stack() {
   __comment_body_stack__target="$(@get "$1" '.selection.stack_target' '')"
   if ! @defined "$__comment_body_stack__target"; then
@@ -263,22 +263,22 @@ comment_body_stack() {
   printf '\n%s\n' "This review targets \`$__comment_body_stack__target\`; failures already failing on that branch are left to its own review, so the tests above are this review's alone."
 }
 
-:<<'DOC'
+:<<'FUN'
 @foreach callback: one escaped test as a list line.
 
   $1 test file (wrapped)
-DOC
+FUN
 comment_body_line() {
   printf -- "- \`%s\`\\n" "$(@unwrap "$1")"
 }
 
-:<<'DOC'
+:<<'FUN'
 Files the mapping-bug ticket on the manifest's Linear team. A missing key or
 team is a logged skip rather than a failure: the comment already carries the
 finding, and the job must not gate the review.
 
   $1 escapes (struct array)   $2 record   $3 review number
-DOC
+FUN
 file_ticket() {
   if [ -z "${LINEAR_API_KEY:-}" ]; then
     log "LINEAR_API_KEY not set; escape comment posted, no ticket filed."
@@ -307,11 +307,11 @@ file_ticket() {
   log "Filed $(@get "$__file_ticket__issue" '.identifier') for the mapping bug."
 }
 
-:<<'DOC'
+:<<'FUN'
 The id of the Linear team KEY names, or nothing when no team matches.
 
   $1 team key   $2 linear options
-DOC
+FUN
 team_id() {
   __team_id__teams="$(linear_list_teams "$2")" || return 0
   __team_id__match="$(@find team_has_key "$__team_id__teams" "$1")"
@@ -321,20 +321,20 @@ team_id() {
   @get "$__team_id__match" '.id'
 }
 
-:<<'DOC'
+:<<'FUN'
 @find callback: whether one team's key is KEY.
 
   $1 team   $2 key
-DOC
+FUN
 team_has_key() {
   [ "$(@get "$1" '.key' '')" = "$2" ]
 }
 
-:<<'DOC'
+:<<'FUN'
 The ticket's title: the first escaped test, and how many more.
 
   $1 escapes (struct array)   $2 review number
-DOC
+FUN
 ticket_title() {
   __ticket_title__count="$(@len "$1")"
   __ticket_title__first="$(@unwrap "$(@first "$1")")"
@@ -348,12 +348,12 @@ ticket_title() {
   printf 'Would-be escape: %s on !%s\n' "$__ticket_title__first" "$2"
 }
 
-:<<'DOC'
+:<<'FUN'
 The ticket's body: the escapes, the run context that proves them, and the
 standing instruction.
 
   $1 escapes (struct array)   $2 record   $3 review number
-DOC
+FUN
 ticket_body() {
   printf '%s\n\n' "The full suite failed on tests review !$3's selection would not have run:"
   @foreach comment_body_line "$1"

@@ -20,7 +20,7 @@ import \
 # an awk program reads this string too and POSIX awk has no \b.
 __linear_refs__CLOSING_VERBS='(clos(e|es|ed|ing)|fix(es|ed|ing)?|resolv(e|es|ed|ing)|implement(s|ed|ing)?)'
 
-:<<'DOC'
+:<<'FUN'
 Prints the extended regex matching a whole closing clause for a team key: a
 verb, an optional colon, an optional "issue"/"issues", then references chained
 with commas or "and", each optionally wrapped as a markdown link.
@@ -28,7 +28,7 @@ with commas or "and", each optionally wrapped as a markdown link.
 Assembled from named pieces because the finished expression is unreadable.
 
 Usage: __linear_refs__closing_clause_pattern "OPS"
-DOC
+FUN
 __linear_refs__closing_clause_pattern() {
   __linear_refs__closing_clause_pattern__ref="$1-[0-9]+"
 
@@ -56,17 +56,17 @@ ${__linear_refs__closing_clause_pattern__one})*"
   printf '%s' "\\b${__linear_refs__CLOSING_VERBS}:? +(issues? +)?${__linear_refs__closing_clause_pattern__chain}"
 }
 
-:<<'DOC'
+:<<'FUN'
 Rewrites bulleted closing lists on stdin into the inline form.
 
 Usage: ... | __linear_refs__normalize_closing_lists
-DOC
+FUN
 __linear_refs__normalize_closing_lists() {
   awk -v verb="$__linear_refs__CLOSING_VERBS" \
     -f "$SHELLOPS_DIR/lib/linear/normalize_closing_lists.awk"
 }
 
-:<<'DOC'
+:<<'FUN'
 Uppercases and de-duplicates the references on stdin, so "ops-1" and "OPS-1"
 are one issue rather than two.
 
@@ -74,12 +74,12 @@ Shared by both extractors because callers subtract one result from the other,
 and two spellings of "canonical" would leave a closed issue looking mentioned.
 
 Usage: ... | __linear_refs__canonicalize_ids
-DOC
+FUN
 __linear_refs__canonicalize_ids() {
   tr '[:lower:]' '[:upper:]' | sort -u
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the issue IDs a text declares closed, as a struct array.
 
 A declaration is a closing keyword followed by the ID: "Closes OPS-1",
@@ -90,7 +90,7 @@ Expects code to be gone already, via markdown_strip_code: a keyword shown as
 an example declares nothing.
 
 Usage: linear_extract_closing_ids "$text" "OPS"
-DOC
+PUB_FUN
 linear_extract_closing_ids() {
   __linear_extract_closing_ids__clause="$(__linear_refs__closing_clause_pattern "$2")"
 
@@ -122,14 +122,14 @@ linear_extract_closing_ids() {
   @split "$__linear_extract_closing_ids__declared"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints every issue ID a text names, declared closed or not, as a struct array.
 
 Reads un-normalized text on purpose: normalization discards a bullet's tail,
 and an ID mentioned there is still worth knowing about.
 
 Usage: linear_extract_mentioned_ids "$text" "OPS"
-DOC
+PUB_FUN
 linear_extract_mentioned_ids() {
   __linear_extract_mentioned_ids__found="$(
     printf '%s\n' "$1" \
@@ -140,7 +140,7 @@ linear_extract_mentioned_ids() {
   @split "$__linear_extract_mentioned_ids__found"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints every issue ID the given texts name, as one canonical struct array.
 
 TEXTS is a struct array of whatever a reader wrote: a title, a description, a
@@ -149,7 +149,7 @@ spans are dropped first, so an identifier shown as an example is an example --
 and an ID named in several of them is one ID.
 
 Usage: linear_mentions_in_texts "$texts" "OPS"
-DOC
+PUB_FUN
 linear_mentions_in_texts() {
   __linear_mentions_in_texts__found="$(
     @reduce __linear_refs__add_text_ids \
@@ -162,7 +162,7 @@ linear_mentions_in_texts() {
   @unique "$__linear_mentions_in_texts__found"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints every issue ID the given texts declare closed, as one canonical struct
 array.
 
@@ -172,7 +172,7 @@ single bulleted list, so a "Closes:" ending one author's text must not collect
 the bullets that open the next one's.
 
 Usage: linear_closings_in_texts "$texts" "OPS"
-DOC
+PUB_FUN
 linear_closings_in_texts() {
   __linear_closings_in_texts__found="$(
     @reduce __linear_refs__add_text_ids \
@@ -185,13 +185,13 @@ linear_closings_in_texts() {
   @unique "$__linear_closings_in_texts__found"
 }
 
-:<<'DOC'
+:<<'FUN'
 Adds the IDs EXTRACTOR reads out of one more text to the set so far, the text
 stripped of code first: both extractors want prose, and an identifier shown as
 an example is an example either way.
 
 Usage: __linear_refs__add_text_ids "$ids" "$text" "OPS" linear_extract_closing_ids
-DOC
+FUN
 __linear_refs__add_text_ids() {
   __linear_refs__add_text_ids__text="$(@unwrap "$2")"
   __linear_refs__add_text_ids__prose="$(
@@ -204,7 +204,7 @@ __linear_refs__add_text_ids() {
   @concat "$1" "$__linear_refs__add_text_ids__ids"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints true when TEXT holds nothing but references to team KEY and the
 punctuation joining them, false when it says anything else.
 
@@ -213,7 +213,7 @@ whether anything is left -- so the separator grammar is spelled once. The guard
 either side of AND keeps it a whole word, leaving "understand" as residue.
 
 Usage: __linear_refs__is_refs_only "$text" "OPS"
-DOC
+FUN
 __linear_refs__is_refs_only() {
   __linear_refs__is_refs_only__residue="$(
     printf '%s' "$1" \
@@ -226,7 +226,7 @@ __linear_refs__is_refs_only() {
   @succeeds [ -z "$__linear_refs__is_refs_only__residue" ]
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the issue IDs of a text that is nothing but issue IDs, as a struct array.
 Any other text yields an empty array. Separators are allowed, so
 "OPS-1, OPS-2 and OPS-3" counts.
@@ -236,7 +236,7 @@ comment reading only "OPS-1" answers which issues a change closes, while "we
 should revisit OPS-1 later" is prose that happens to name one.
 
 Usage: linear_extract_refs_only_ids "$text" "OPS"
-DOC
+PUB_FUN
 linear_extract_refs_only_ids() {
   __linear_extract_refs_only_ids__ids="$(linear_extract_mentioned_ids "$1" "$2")"
   if [ "$(@len "$__linear_extract_refs_only_ids__ids")" -eq 0 ]; then
@@ -252,7 +252,7 @@ linear_extract_refs_only_ids() {
   printf '%s' "$__linear_extract_refs_only_ids__ids"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints TEXT with each bare reference to team KEY rewritten as a markdown
 link under PREFIX.
 
@@ -262,7 +262,7 @@ identifier shown as an example stays an example. Another team's
 identifier is not ours.
 
 Usage: linear_linkify_refs "$text" "OPS" "https://linear.app/example/issue"
-DOC
+PUB_FUN
 linear_linkify_refs() {
   __linear_linkify_refs__prefix="${3%/}"
 
@@ -276,12 +276,12 @@ linear_linkify_refs() {
       -f "$SHELLOPS_DIR/lib/linear/linkify_refs.awk"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the directory an issue URL sits in. PREFIX/OPS-51 is then that
 issue; a title slug after the identifier is discarded.
 
 Usage: linear_issue_url_prefix "$url"
-DOC
+PUB_FUN
 linear_issue_url_prefix() {
   printf '%s' "$1" | sed -E 's|/[^/]+-[0-9]+(/.*)?$||'
 }

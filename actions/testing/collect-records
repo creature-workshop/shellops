@@ -66,10 +66,10 @@ main() {
   report "$__main__tally" "$__main__since" "$__main__branch"
 }
 
-: <<'DOC'
+: <<'FUN'
 The start of the window: --since, else the default window's worth of days
 before now.
-DOC
+FUN
 since() {
   if @defined "$ARG_SINCE"; then
     printf '%s\n' "$ARG_SINCE"
@@ -78,9 +78,9 @@ since() {
   time_utc_timestamp_days_ago "$__collect_records__WINDOW_DAYS"
 }
 
-: <<'DOC'
+: <<'FUN'
 The branch the reviews were merged into: --branch, else the forge's default.
-DOC
+FUN
 branch() {
   if @defined "$ARG_BRANCH"; then
     printf '%s\n' "$ARG_BRANCH"
@@ -89,11 +89,11 @@ branch() {
   forge_default_branch
 }
 
-: <<'DOC'
+: <<'FUN'
 Logs what the collection found.
 
   $1 tally ({reviews, records, held, skipped})   $2 since   $3 branch
-DOC
+FUN
 report() {
   @let "$1" __report__ reviews records held skipped
   log "Collected $__report__records record(s) from $__report__reviews review(s) merged into '$3' since $2; $__report__held already held, $__report__skipped skipped."
