@@ -1,0 +1,83 @@
+# 000034 — The compiled tree ships as one file, .ops/@, and a module the engine has not compiled is imported from its source
+
+2026-09-18
+
+## Context
+
+ADR 000010 tracks compiled output so a consumer pipeline compiles nothing,
+ADR 000013 keeps that tree complete with a one-line shim for every module
+the engine has not compiled, and ADR 000033 puts it under
+`.ops/__compiled__/`. When the type kind landed, the tree held 248 tracked
+files: four lowered type plugins and 244 shims, one per library module,
+each saying only that its module is imported from its own file. A module
+added under `lib/` needs its shim committed, so a rebase onto a main that
+added modules ends in a "compile: shims" commit, and a review of a plugin
+change carries a tree of files nobody reads. Generated output is tracked to
+be run, not read; nobody reviews the JavaScript a TypeScript build emits.
+
+Two facts hold the design. The importer already decides per path what to
+source, so a rule it can apply itself needs no file standing in for it. And
+the checkout that runs a bundle also holds the program that packs and
+unpacks it, so the two ship at one commit and no archive format has to be
+read by anything.
+
+## Decision
+
+`ops compile` writes one tracked file per owner, `<owner>/.ops/@`: a POSIX
+shell program that, run in the directory the compiled tree belongs at,
+writes every compiled file back. The bundle opens on a format line naming
+its format's version, inlines the function that writes a file from a quoted
+heredoc with the shell's builtins, then carries each file in LC_ALL=C path
+order as the directory it needs and its text. No mode, owner or time is
+recorded, so one tree packs to the same bytes on every machine. The
+unpacker refuses a bundle whose format line it does not know, naming both
+versions, rather than reading it wrong. Nothing is compressed: git
+compresses every blob already, and no tar, zip or gzip is POSIX.
+
+`.ops/__compiled__/` is what the bundle unpacks to: derived, ignored, and
+laid down by the first shell to find it missing or older than the bundle.
+That shell is `.envrc`, before the structs library reads its scalars out of
+the tree, so a fresh checkout loads on its first shell; `ops install` lays
+the trees down in every case. Every later shell asks the disk one question
+and forks nothing.
+
+The bundle holds engine output alone. `import` sources a library module's
+compiled copy when the tree holds one and the module's own file otherwise,
+one builtin test per import. The shim retires: it was that rule written to
+disk, and the three risks ADR 000013 names for the rule (a stale compiled
+copy, a source edit not seen, a module that moved) fell on a shim exactly
+as they fall on the rule, the drift check answering the first for both.
+With the shim go its marker, `# shim: <reason>`, and the strictness setting
+of ADR 000016. What an experiment is, and how a consumer reaches one, is a
+question for the engine that can tell an experiment from a module it has
+not reached (OPS-621, OPS-1033).
+
+`ops compile --unpacked` writes the tree and leaves the bundle as it is, so
+a compile can be read before it is packed; `SHELLOPS_COMPILE_UNPACKED` does
+the same for a shell, and the pre-commit hook clears it, so a commit always
+carries the bundle. CI's drift check lowers every plugin afresh, unpacks the
+committed bundle beside it, and fails naming each path the two disagree
+on. It never compares bundle bytes, so a shell difference between a desk
+and a runner cannot fail it.
+
+The name `@` gives that character a third meaning beside the structs API
+and the op adaptors (ADR 000031): the one file under `.ops/` that is
+generated and tracked, short enough to be remembered.
+
+## Consequences
+
+- `.ops/@` is tracked, marked generated so review collapses it, and
+  unmerged so a conflict on it is settled by running the compile.
+  `.ops/__compiled__/` is ignored, in shellops and in a consumer that
+  compiles a type plugin of its own.
+- `lib/bundle` packs and unpacks; `lib/compile` lowers into a work tree and
+  packs it; `cli/compile` gains `--unpacked` and loses `--shims`;
+  `lib/compile/shim.sh.template` goes.
+- The pre-commit hook runs the whole compile on every commit and stages the
+  bundle, so a deleted plugin leaves the bundle in the same commit.
+- A consumer's pipeline changes nothing: the creatures base job runs `ops
+  install` from the submodule, whose bundle and unpacker are one commit.
+- ADR 000010's tracked output is the bundle. ADR 000013's tree is complete
+  once unpacked, and its shim is withdrawn. ADR 000033's folder is derived.
+  ADR 000015, 000016 and 000017 lose the shim they build on; each carries a
+  dated note, and OPS-1033 takes up what they decided.

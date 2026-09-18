@@ -40,3 +40,11 @@ drift failure, so a leftover cannot hide among the deliberate.
   signature (ADR 000014), and it is reachable only where a consumer has
   declared it (ADR 000017); a consumer that declares nothing never meets
   an experiment on its import path.
+
+## Amended 2026-09-18
+
+ADR 000034 withdraws the shim: a module the engine has not compiled is
+imported from its own file, and nothing marks one an experiment. What
+marks an experimental module, and how a consumer declares one it reaches,
+is OPS-1033, for the engine that can tell an experiment from a module it
+has not reached.
