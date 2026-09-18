@@ -51,22 +51,22 @@ FRAGMENT
 __structs__type__ROLES="is from default values new"
 __structs__type__REQUIRED="is from"
 
-:<<'FUN'
+:<<'PUB_FUN'
 Prints the space-separated roles the type kind declares, what ops compile
 holds a plugin to.
-FUN
+PUB_FUN
 @type_roles() {
   printf '%s\n' "$__structs__type__ROLES"
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Prints the space-separated roles every type must define.
-FUN
+PUB_FUN
 @type_required() {
   printf '%s\n' "$__structs__type__REQUIRED"
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Loads the type <name>, whose lowered file has been sourced, and binds
 @is_<name> and @<name>. A plugin that still spells its outer @type.<name>()
 with the plain functions inside is loaded through it. Loading a type twice
@@ -77,7 +77,7 @@ is harmless. Fails, saying which, when the type leaves a required role out.
   @seconds 30  ->  30
 
 Usage: @load_type <name>
-FUN
+PUB_FUN
 @load_type() {
   if command -v "@type.$1" >/dev/null 2>&1; then
     kinds_load_flat type "$1" "$__structs__type__REQUIRED" || return 1
@@ -87,9 +87,9 @@ FUN
   __structs__type_bind "$1"
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Prints the names of every loaded type, as a struct array, in load order.
-FUN
+PUB_FUN
 @types() {
   kinds_names type
 }
@@ -156,7 +156,7 @@ __structs__type_new() {
   printf '%s\n' "$__structs__type_new__value"
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Loads every type under the library directory <dir>, named as an import names
 a module and read from the owner's compiled tree: <owner>/.ops/__unp@cked__/<dir
 relative to the owner>, the owner being whichever of SHELLOPS_DIR and PROJ
@@ -169,7 +169,7 @@ load.
   @load_types "$PROJ/lib/types"
 
 Usage: @load_types <dir>
-FUN
+PUB_FUN
 @load_types() {
   __structs__type_compiled_dir "$1" || return 1
   for __structs__load_types__file in "$__structs__type_compiled_dir__dir"/*.type.sh; do

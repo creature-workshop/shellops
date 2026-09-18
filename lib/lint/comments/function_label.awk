@@ -4,11 +4,15 @@
 # doc-block library:
 #   awk -v root=<repository root> -f scan.awk -f doc_block.awk -f function_label.awk
 #
-# A function doc is a doc block whose first non-blank follower defines a
-# function. It opens on PUB_FUN when the function is a library module's public
+# A function doc is a doc block whose first follower defines a function, a
+# follower being the next line that is neither blank nor a whole-line `#`
+# comment: a shellcheck directive between the doc and the function is
+# addressed to a tool and does not part them (ADR 000035). It opens on PUB_FUN when the function is a library module's public
 # surface: defined under lib/ or interpreter/, named without the leading `__`
 # that ADR 000031 gives a private function, and not a plugin's `@` role, whose
-# reach is the kind's to say. Every other function doc opens on FUN: a private
+# reach is the kind's to say. A role is an `@` name indented inside the
+# plugin's outer function; an `@` name at column zero is a structs verb, and
+# public. Every other function doc opens on FUN: a private
 # function, a role, and any function of an entrypoint, which is run rather than
 # imported (ADR 000034), or of a template one is written from. A plugin's outer
 # `@<kind>.<name>()` defines no function of its own to the scanner, so the doc
@@ -44,6 +48,11 @@ function is_library(key) {
   return (key ~ /^(lib|interpreter)\// && key !~ /\.template\.sh$/)
 }
 
+# True when LINE is a whole-line `#` comment.
+function is_comment(line) {
+  return (line ~ /^[ \t]*#/)
+}
+
 # True when TERM is one of the two labels a function doc opens on.
 function is_function_label(term) {
   return (term == "PUB_FUN" || term == "FUN")
@@ -59,13 +68,20 @@ function defined_name(line, __name) {
   return __name
 }
 
-# The label the function NAME's doc opens on: PUB_FUN for a library function
-# that is neither private nor a role, FUN otherwise.
-function expected_label(name) {
+# True when the function-definition LINE defines a plugin's role: an `@` name
+# indented inside the plugin's outer function. An `@` name at column zero is
+# a verb of the structs API, public like any library function.
+function is_role_def(line) {
+  return (line ~ /^[ \t]+(function[ \t]+)?@/)
+}
+
+# The label the doc of the function NAME, defined on LINE, opens on: PUB_FUN
+# for a library function that is neither private nor a role, FUN otherwise.
+function expected_label(name, line) {
   if (!library) {
     return "FUN"
   }
-  if (name ~ /^__/ || name ~ /^@/) {
+  if (name ~ /^__/ || is_role_def(line)) {
     return "FUN"
   }
   return "PUB_FUN"
@@ -83,23 +99,24 @@ function settle_block(follower, __name, __want) {
     return
   }
   __name = defined_name(follower)
-  __want = expected_label(__name)
+  __want = expected_label(__name, follower)
   if (pending_term == __want) {
     return
   }
   if (is_function_label(pending_term)) {
-    note(pending_at, pending_term " above " __name ", which is " reach_of(__name) "; open on " __want)
+    note(pending_at, pending_term " above " __name ", which is " reach_of(__name, follower) "; open on " __want)
     return
   }
-  note(pending_at, "function doc opens on " pending_term "; " __name " is " reach_of(__name) ", so it opens on " __want)
+  note(pending_at, "function doc opens on " pending_term "; " __name " is " reach_of(__name, follower) ", so it opens on " __want)
 }
 
-# What the function NAME is to its callers, for the finding's prose.
-function reach_of(name) {
+# What the function NAME, defined on LINE, is to its callers, for the
+# finding's prose.
+function reach_of(name, line) {
   if (!library) {
     return "an entrypoint's function"
   }
-  if (name ~ /^@/) {
+  if (is_role_def(line)) {
     return "a plugin's role"
   }
   if (name ~ /^__/) {
@@ -132,7 +149,7 @@ FNR == 1 {
     next
   }
 
-  if (awaiting && !is_blank($0)) {
+  if (awaiting && !is_blank($0) && !is_comment($0)) {
     settle_block($0)
   }
 

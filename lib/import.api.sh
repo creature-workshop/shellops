@@ -108,12 +108,11 @@ __import__placed() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Source each file in "$@" with the DEBUG trap and functrace off, then put both
 back and pass the load's exit status through. Only reached with functrace on,
 which no POSIX sh has, so the set -T here never runs under one.
-DOC
-# shellcheck disable=SC3041,SC3045,SC3047
+FUN
 __import__untraced() {
   __import__untraced__trap="$(trap -p DEBUG)"
   __import__untraced__status=0

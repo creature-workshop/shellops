@@ -1183,3 +1183,59 @@ FIX
   assert_success
   assert_output ""
 }
+
+@test "function label: a shellcheck directive between the doc and the function does not part them" {
+  __f="$(fixture lib/git/api.sh <<'FIX'
+#!/bin/sh
+
+: <<'DOC'
+The checked-out branch.
+DOC
+# shellcheck disable=SC2120
+git__current_branch() {
+  git symbolic-ref --short HEAD
+}
+FIX
+)"
+
+  run comment_lint_function_label "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial "lib/git/api.sh:3:"
+  assert_output --partial "opens on PUB_FUN"
+}
+
+@test "function label: a structs verb at column zero is public; an indented role is not" {
+  __verbs="$(fixture lib/structs/api.sh <<'FIX'
+#!/bin/sh
+
+: <<'PUB_FUN'
+Prints an empty array.
+PUB_FUN
+@arr() {
+  printf '[]\n'
+}
+FIX
+)"
+  __role="$(fixture lib/structs/types/int.type.op.sh <<'FIX'
+#!/usr/bin/env bash
+
+:<<'DOC'
+The int type.
+DOC
+@type.int() {
+  :<<'PUB_FUN'
+Validates an integer.
+PUB_FUN
+  @is() {
+    :
+  }
+}
+FIX
+)"
+
+  run comment_lint_function_label "$(@obj)" "$__verbs" "$__role"
+  assert_failure
+  assert_output --partial "int.type.op.sh:7:"
+  assert_output --partial "a plugin's role; open on FUN"
+  refute_output --partial "structs/api.sh"
+}

@@ -25,7 +25,7 @@ FRAGMENT
 __structs__enum__UPPER=ABCDEFGHIJKLMNOPQRSTUVWXYZ
 __structs__enum__LOWER=abcdefghijklmnopqrstuvwxyz
 
-:<<'FUN'
+:<<'PUB_FUN'
 Declare the enum PREFIX with the members that follow, binding PREFIX_MEMBER
 to each member's word in the calling shell. A member is NAME, an upper-case
 identifier whose word is its lower case, or NAME=word for a word of its
@@ -35,7 +35,7 @@ different ones it fails.
   @enum __pool__TAG FUZZ=fuzz-runner LANDING  ->  __pool__TAG_FUZZ=fuzz-runner, __pool__TAG_LANDING=landing
 
 Usage: @enum <PREFIX> <MEMBER>[=<word>]...
-FUN
+PUB_FUN
 @enum() {
   __structs__enum__prefix="$1"
   shift
@@ -77,12 +77,12 @@ __structs__enum_is() {
   __structs__enum_holds "$__structs__enum_declared__words" "$2"
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Prints the words of the enum PREFIX as a struct array, in declaration
 order. Fails naming the prefix when no enum was declared under it.
 
   @enum_values __release__TIP  ->  ["tagged","recorded","unreleased"]
-FUN
+PUB_FUN
 @enum_values() {
   __structs__enum_declared "$1"
   if [ -z "$__structs__enum_declared__words" ]; then
@@ -95,7 +95,7 @@ FUN
   @arr "$@"
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Prints <word> once the enum PREFIX is known to hold it: the check at a
 boundary, where a word arrives from a file, a flag or an API. A word
 outside the set fails naming the set.
@@ -103,7 +103,7 @@ outside the set fails naming the set.
   @enum_check __release__TIP tagged  ->  tagged
 
 Usage: @enum_check <PREFIX> <word>
-FUN
+PUB_FUN
 @enum_check() {
   __structs__enum_declared "$1"
   if [ -z "$__structs__enum_declared__words" ]; then
