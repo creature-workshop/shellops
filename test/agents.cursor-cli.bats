@@ -1,7 +1,8 @@
 #!/usr/bin/env bats
 # Covers the cursor-cli adaptor against a stub CLI on the PATH: the chat a
 # run creates and the headless command line it starts (workspace, chat,
-# force, model, prompt, key), the record read back while the process runs
+# force, model, prompt, key), the stdin the chat is created without, the
+# record read back while the process runs
 # and once it ends, the reviews parsed out of its output, the cancel that
 # ends the process group, the followup on the same chat, the listings newest
 # first, the archive, the artifacts, the models, the refusal of an option
@@ -21,6 +22,7 @@ setup() {
   export PATH="$STUBS:$PATH"
   export AGENT_STUB_LOG="$BATS_TEST_TMPDIR/agent.log"
   : > "$AGENT_STUB_LOG"
+  rm -f "$AGENT_STUB_LOG.stdin"
   unset AGENT_STUB_RELEASE AGENT_STUB_REPLY AGENT_STUB_EXIT AGENT_STUB_CHAT AGENT_STUB_MODELS
   # The refusal without a key is what this suite covers, so the environment
   # the runner or a developer carries must not supply one.
@@ -87,6 +89,14 @@ last_command() {
   assert_equal "$(last_command)" "-p --trust --output-format text --workspace $WORKSPACE --resume chat-1 --force Land the queue"
   assert_equal "$(cat "$AGENT_STUB_LOG.key")" "cli-key"
   assert_equal "$(cat "$STATE/chat-1/run-1/prompt")" "Land the queue"
+}
+
+@test "cursor_cli_run: the chat is created with no stdin, so a CLI that reads it to the end sees nothing of the caller's" {
+  run cursor_cli_run "$OPTS" "Land the queue" <<< "the caller's stdin"
+  assert_success
+  assert_equal "$(jq -r .agent_id <<< "$output")" "chat-1"
+  assert_equal "$(cat "$AGENT_STUB_LOG.stdin")" ""
+  settled chat-1 run-1 >/dev/null
 }
 
 @test "cursor_cli_run: a model reaches the command line, and force off leaves the flag out" {

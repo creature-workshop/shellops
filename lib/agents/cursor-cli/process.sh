@@ -38,7 +38,9 @@ __cursor_cli__command() {
 :<<'DOC'
 Creates a chat through the CLI with the key $2 and prints its id, which is
 the agent's; the agent's directory is created with the name $3 recorded in
-it. Fails when the CLI cannot create one.
+it. Fails when the CLI cannot create one. The CLI reads stdin to its end before
+it exits, so it is handed none: in a job, stdin is the script the runner feeds
+the shell and never closes.
 
 args:
   $1  The run options
@@ -47,7 +49,7 @@ args:
 DOC
 __cursor_cli__create_chat() {
   __cursor_cli__create_chat__command="$(__cursor_cli__command "$1")"
-  __cursor_cli__create_chat__id="$(CURSOR_API_KEY="$2" "$__cursor_cli__create_chat__command" create-chat)" || {
+  __cursor_cli__create_chat__id="$(CURSOR_API_KEY="$2" "$__cursor_cli__create_chat__command" create-chat </dev/null)" || {
     error "cursor-cli: $__cursor_cli__create_chat__command create-chat could not create a chat"
     return 1
   }
