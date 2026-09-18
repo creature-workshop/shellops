@@ -1,19 +1,21 @@
-# Hop a rung. A tag has reached every site its rung points at, and
-# manifest.json's auto-promote-until says how far the pipeline climbs on its
-# own (ADR 000033). This job proves the tag's own commit as the next rung's
-# candidate and, on green, records and tags that version on the release line,
-# whose tag runs this job again. No merge request is opened and nothing is
-# merged. At the rung the key names, on a release line that has moved off the
-# tag, or on a hop another run already minted, the job says so in its log and
-# mints nothing.
+# Climb the ladder. A dev tag's pipeline proves the tag's record as the next
+# rung's candidate and, on green, rewrites that record in place to the next
+# version and tags it, under a lease on the commit main stood at; then proves
+# the rewritten record as the rung above, up to the rung manifest.json's
+# auto-promote-until names, in this one run (ADRs 000033 and 000034). No
+# merge request is opened, nothing is merged, and main gains no commit per
+# rung. At the rung the key names, on a line that has moved, on a rung another
+# run already minted, or on a lease a merge broke, the job says so in its log
+# and the climb ends clean at the rung it had. A tag above dev climbs
+# nothing; its pipeline promotes it.
 #
 # Runs on a tag's pipeline after promote, since a tag reaches its own sites
 # before the rung above it is asked for. Needs the full history for the
-# provenance check the candidate's staging makes, the bot token to push the
-# version record and the tag, and the token variables the ladder names for the
-# forges with a host -- the same variables promote reads, which reach a tag
-# pipeline only when the tag is protected. The release resource group keeps
-# the hop and a create-release from writing the line at once.
+# provenance check the candidate's staging makes, the bot token to rewrite
+# the record on main and push the tags, and the token variables the ladder
+# names for the forges with a host -- the same variables promote reads, which
+# reach a tag pipeline only when the tag is protected. The release resource
+# group keeps the climb and a create-release from writing the line at once.
 "shellops/govern/hop":
   extends:
     - .shellops

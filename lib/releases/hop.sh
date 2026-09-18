@@ -9,80 +9,114 @@ import \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
 : <<'DOC'
-The hop a tag's own pipeline makes (ADR 000033). A tag has reached every
-deployment site its rung points at, and manifest.json's auto-promote-until
-hands the rung above it to the pipeline rather than to a person; so the tag's
-own commit is proven as that rung's candidate, the same proof a merge is put
-through (ADR 000025), and on green the next version is recorded and tagged on
-the release line. That tag's pipeline hops again, so a dev tag climbs to the
-rung the key names with no hand on it.
+The climb a dev tag's own pipeline makes (ADRs 000033 and 000034). A merge's
+release cut the tag and its record, and manifest.json's auto-promote-until
+hands the rungs above dev to the pipeline rather than to a person; so the
+record is proven as the next rung's candidate, the same proof a merge is put
+through (ADR 000025), and on green the record at the line's tip is rewritten
+in place to the next version and tagged, under a lease on the commit the
+line stood at. The rewritten record is then proven as the rung above, and so
+on up to the rung the key names, in this one run.
 
-Nothing is merged and no merge request is opened: the hop adds one version
-record to the line the tag already stands on. Where the ladder stops -- at the
-key, on a line that has moved, on a hop another run already minted -- the job
-log says which and the hop ends clean, so the ladder climbs from wherever the
-line now stands.
+Nothing is merged, no merge request is opened, and the line gains no commit:
+each rung rewrites the one record the merge's release cut, and the tag below
+stays on the commit that was proven, off the line. Where the climb stops --
+at the key, on a line that has moved, on a rung another run already minted,
+on a lease a merge broke -- the job log says which and the climb ends clean
+at the rung it had, so the ladder climbs from wherever the line now stands.
+A tag above dev climbs nothing: its pipeline promotes it, and the climb it
+belongs to is the dev tag's.
 DOC
 
 # The rung a clean version sits on, the versions library's word for it.
 __releases_hop__STABLE="stable"
+
+# The rung a climb starts from: the one a merge's own release mints.
+__releases_hop__FLOOR="dev"
 
 # The labels the next version is planned from: a promotion's own, which moves
 # a version one rung up the ladder (ADR 000019).
 __releases_hop__PROMOTE_LABELS="$(@arr meta/promote)"
 
 : <<'DOC'
-Climbs one rung from the tag recording <version>: the rung above it worked
-out, the hop left alone when it is a person's, the tag's own commit proven as
-that rung's candidate, and on green the next version recorded and tagged on
-the release line.
+Climbs from the tag recording <version> to the rung auto-promote-until names:
+each rung above worked out in turn, the record proven as that rung's
+candidate, and on green the record rewritten to it and tagged. Climbs nothing
+from a tag above dev, saying so.
 
-Returns 0 on the hop, and on every stop that is not a failure: the top of the
-ladder, a rung above the key, a hop already minted, a release line that has
-moved off the tag, and a record push a merge landed before. Non-zero when no
-tag records <version>, the candidate is not proven, or the tag push fails.
+Returns 0 on every rung climbed and on every stop that is not a failure: a
+tag above dev, the top of the ladder, a rung above the key, a rung already
+minted, a release line that has moved off the record, and a lease a merge
+broke. Non-zero when no tag records <version>, a candidate is not proven, or
+a tag push fails.
 
-  release_hop 1.2.0-beta.1  ->  mints and tags 1.2.0-rc.1 on the release line
+  release_hop 1.2.0-dev.7  ->  mints and tags 1.2.0-alpha.1, 1.2.0-beta.1 and 1.2.0-rc.1 on the one record
 
 Usage: release_hop <version>
 DOC
 release_hop() {
+  __release_hop__rung="$(promotion_rung_of_version "$1")" || return 1
+  if [ "$__release_hop__rung" != "$__releases_hop__FLOOR" ]; then
+    log "${1} stands on the ${__release_hop__rung} rung; a climb is the ${__releases_hop__FLOOR} tag's own, and this run climbs nothing."
+    return 0
+  fi
+
   __release_hop__commit="$(__releases_hop__tag_commit "$1")" || return 1
-  __release_hop__next="$(__releases_hop__next_version "$1")" || return 1
 
-  __release_hop__ours="$(__releases_hop__is_ours "$__release_hop__next" "$__release_hop__commit")" || return 1
-  if @is_false "$__release_hop__ours"; then
+  __releases_hop__climb "$1" "$__release_hop__commit"
+}
+
+: <<'DOC'
+Climbs one rung from <version>, whose record stands at <commit> on the
+release line, then the rung above from the rewritten record, until a stop:
+the rung above worked out; the hop left alone when it is a person's or
+already minted; the line checked to stand at the record; the record proven
+as the candidate; then the rewrite, whose commit the next rung climbs from.
+Returns as release_hop does.
+
+Usage: __releases_hop__climb <version> <commit>
+DOC
+__releases_hop__climb() {
+  __releases_hop__climb__next="$(__releases_hop__next_version "$1")" || return 1
+
+  __releases_hop__climb__ours="$(__releases_hop__is_ours "$__releases_hop__climb__next" "$2")" || return 1
+  if @is_false "$__releases_hop__climb__ours"; then
     return 0
   fi
 
-  __release_hop__minted="$(__releases_hop__already_minted "$__release_hop__next")"
-  if @is_true "$__release_hop__minted"; then
+  __releases_hop__climb__minted="$(__releases_hop__already_minted "$__releases_hop__climb__next")"
+  if @is_true "$__releases_hop__climb__minted"; then
     return 0
   fi
 
-  __release_hop__stands="$(__releases_hop__line_stands_at "$__release_hop__commit")" || return 1
-  if @is_false "$__release_hop__stands"; then
+  __releases_hop__climb__stands="$(__releases_hop__line_stands_at "$2")" || return 1
+  if @is_false "$__releases_hop__climb__stands"; then
     return 0
   fi
 
-  release_candidate "$__release_hop__commit" "$__release_hop__next" || return 1
+  release_candidate "$2" "$__releases_hop__climb__next" || return 1
 
-  __releases_hop__mint "$__release_hop__next"
+  __releases_hop__climb__rewritten="$(__releases_hop__mint "$__releases_hop__climb__next" "$2")" || return 1
+  if ! @defined "$__releases_hop__climb__rewritten"; then
+    return 0
+  fi
+
+  __releases_hop__climb "$__releases_hop__climb__next" "$__releases_hop__climb__rewritten"
 }
 
 : <<'DOC'
 Prints the commit the tag recording <version> stands on. Fails naming the
-version when no tag records it: a hop is cut from the tag's own commit, so
-there is nothing to hop from without one.
+version when no tag records it: a climb starts from the tag's own commit, so
+there is nothing to climb from without one.
 
-  __releases_hop__tag_commit 1.2.0-beta.1  ->  9bd382fa2c0e...
+  __releases_hop__tag_commit 1.2.0-dev.7  ->  9bd382fa2c0e...
 
 Usage: __releases_hop__tag_commit <version>
 DOC
 __releases_hop__tag_commit() {
   __releases_hop__tag_commit__tag="$(tag_for_version "$1")"
   if ! @defined "$__releases_hop__tag_commit__tag"; then
-    error "release hop: no tag records ${1}, so there is no commit to hop from."
+    error "release hop: no tag records ${1}, so there is no commit to climb from."
     return 1
   fi
 
@@ -201,31 +235,32 @@ __releases_hop__line_stands_at() {
     return 0
   fi
 
-  log "${__releases_hop__line_stands_at__line} stands at ${__releases_hop__line_stands_at__tip}, no longer at the ${1} this tag was cut from. The merge that moved it mints a tag of its own, and the ladder climbs from there."
+  log "${__releases_hop__line_stands_at__line} stands at ${__releases_hop__line_stands_at__tip}, no longer at the ${1} this climb was on. The merge that moved it mints a tag of its own, and the ladder climbs from there."
   @false
 }
 
 : <<'DOC'
-Records and tags <version> on the commit this checkout stands at and pushes
-both: the version record to the release line, then the tag, whose own pipeline
-hops again.
+Rewrites the record at the tip to <version> and tags it, pushes the rewrite
+over the release line under a lease on <previous>, then pushes the tag,
+whose own pipeline promotes it; prints the rewritten commit.
 
-A rejected record push means a merge landed on the line between the guard and
-the push. That merge mints a tag of its own and the ladder climbs from there,
-so the hop says so and ends clean, with no tag reaching the forge; nothing is
-replanned onto the moved tip.
+A lease a merge broke means the line moved between the guard and the push.
+That merge mints a tag of its own and the ladder climbs from there, so the
+climb says so, prints nothing and ends clean, with no tag reaching the forge;
+nothing is replanned onto the moved tip.
 
-Usage: __releases_hop__mint <version>
+Usage: __releases_hop__mint <version> <previous>
 DOC
 __releases_hop__mint() {
-  cut_fresh_release "$1"
+  rewrite_release "$1"
 
-  if ! push_release_commit; then
-    log "The record push was rejected: a merge landed on $(release_line) while the hop ran. ${1} is not minted here, and that merge's own tag climbs instead."
+  if ! push_release_rewrite "$2"; then
+    log "The record push was refused: a merge landed on $(release_line) while the climb ran. ${1} is not minted here, and that merge's own tag climbs instead."
     return 0
   fi
 
   push_release_tag "$1" || return 1
 
-  log "Minted ${1}; its tag's pipeline takes the ladder from here."
+  log "Minted ${1} on the rewritten record; its tag's pipeline promotes it."
+  git_commit_of HEAD
 }

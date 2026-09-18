@@ -294,6 +294,20 @@ cut_fresh_release() {
 }
 
 : <<'DOC'
+The rewritten arm: the record at the tip is rewritten in place to hold
+version $1, the same parent and the same tree outside the release files, and
+the tag lands on it (ADR 000034). A climb takes this arm for every rung it
+earns above dev, so the line gains no commit per rung.
+DOC
+rewrite_release() {
+  log "Rewriting the record at the tip to ${1}."
+  sync_manifest "$1"
+  ecosystems_sync_version "$1"
+  amend_release "$1"
+  tag_tip "$1"
+}
+
+: <<'DOC'
 Prints what the default branch's tip already holds for version $1:
 
   tagged      a tag records it, in either form; the release is done
@@ -467,6 +481,23 @@ commit_if_changed() {
 }
 
 : <<'DOC'
+Rewrites the record at the tip as the release of version $1: the same
+parent, the release files as the sync left them, and a message naming $1 and
+the merge requests it covers. Exactly the release files, as commit_release
+commits them, so whatever the job left untracked in the tree stays out.
+DOC
+amend_release() {
+  __amend_release__files="$(release_files)"
+  __amend_release__message="$(release_commit_message "$1")"
+
+  @apply \
+    git commit --quiet --amend \
+    -m "$__amend_release__message" \
+    -- \
+    "$__amend_release__files"
+}
+
+: <<'DOC'
 Tags the tip with version $1 itself: bare, the same string manifest.json
 holds. Readers accept either form (tag_for_version), so a repository with
 v-prefixed history keeps resolving.
@@ -511,6 +542,27 @@ push_release_commit() {
   __push_release_commit__flags="$(@map __release__push_option_flag "$__push_release_commit__options")"
 
   @apply git push origin "HEAD:$(release_line)" "$__push_release_commit__flags"
+}
+
+: <<'DOC'
+Pushes the rewritten record over the release line under a lease on
+<previous>, the commit the line stood at when the record was read, asking
+the forge to run nothing for it as push_release_commit does. The lease fails
+when a merge landed on the line since: non-zero then, the line left as that
+merge made it, and nothing of the rewrite reaches the forge.
+
+Usage: push_release_rewrite <previous>
+DOC
+push_release_rewrite() {
+  __push_release_rewrite__line="$(release_line)"
+  __push_release_rewrite__options="$(forge_no_run_push_options)"
+  __push_release_rewrite__flags="$(@map __release__push_option_flag "$__push_release_rewrite__options")"
+
+  @apply \
+    git push origin \
+    "HEAD:$__push_release_rewrite__line" \
+    "--force-with-lease=refs/heads/${__push_release_rewrite__line}:${1}" \
+    "$__push_release_rewrite__flags"
 }
 
 : <<'DOC'
