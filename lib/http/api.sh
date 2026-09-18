@@ -12,7 +12,7 @@ Behavior:
 All functions echo the response body on success and return 1 on failure.
 MODULE
 
-# Structs and the log verbs arrive from .envrc, which sources them before any
+# CONST: Structs and the log verbs arrive from .envrc, which sources them before any
 # library; this file names no import so a test may source it on its own.
 __http_api__DIR="$SHELLOPS_DIR/lib/http"
 

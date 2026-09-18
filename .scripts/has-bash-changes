@@ -71,7 +71,9 @@ function ci_resolve_diff_base() {
   fi
 }
 
-# Returns 0 when the diff range touches bash, 1 when it does not.
+: <<'FUN'
+Returns 0 when the diff range touches bash, 1 when it does not.
+FUN
 function check_bash_changes() {
   local base="$1" head="${2:-HEAD}"
 
@@ -91,7 +93,9 @@ function check_bash_changes() {
   return 1
 }
 
-# Returns 0 bash changes, 1 none, 2 undetermined CI base (run full suite).
+: <<'FUN'
+Returns 0 bash changes, 1 none, 2 undetermined CI base (run full suite).
+FUN
 function run_has_bash_changes() {
   local ci_mode="${1:-0}"
   shift

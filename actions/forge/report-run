@@ -77,7 +77,7 @@ ARG_TOKEN_ENV=""
 ARG_TICKET_TEAM=""
 ARG_TICKET_LABEL=""
 
-# What a status says under its name, by the outcome the run reached: one
+# CONST: What a status says under its name, by the outcome the run reached: one
 # entry per forge__OUTCOME word, since those are what forge_wait_for_run
 # answers with and so the outcomes there is a status to record at all.
 __report_run__OUTCOMES="$(@obj \
@@ -86,7 +86,7 @@ __report_run__OUTCOMES="$(@obj \
   ".$forge__OUTCOME_NONE"    'has no run'
 )"
 
-# The red-run ticket's prose, and the program that puts this run's values into
+# CONST: The red-run ticket's prose, and the program that puts this run's values into
 # it.
 __report_run__TICKET_TEMPLATE="$SHELLOPS_DIR/actions/forge/report-run.ticket.json"
 __report_run__TICKET_RENDER="$SHELLOPS_DIR/actions/forge/report-run.ticket.jq"

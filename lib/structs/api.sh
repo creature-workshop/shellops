@@ -198,7 +198,9 @@ __structs__normalize_path() {
   esac
 }
 
-# Drops the last path segment, yielding the parent path (root "." when none).
+: <<'FUN'
+Drops the last path segment, yielding the parent path (root "." when none).
+FUN
 __structs__parent_path() {
   __structs__parent_path__parent="${1%.*}"
   printf '%s\n' "${__structs__parent_path__parent:-.}"

@@ -37,7 +37,7 @@ HELP
 
 __report__MARKER="<!-- shellops:profile-forks -->"
 
-# The commands measured, each as its cli words; the report keeps this order.
+# CONST: The commands measured, each as its cli words; the report keeps this order.
 __report__COMMANDS="$(@arr "test plan" "install --check" "lint")"
 
 main() {

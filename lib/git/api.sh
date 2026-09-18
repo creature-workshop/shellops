@@ -12,7 +12,7 @@ Uses PROJ (or GIT_REPO) as the repository root and GIT_REMOTE (default origin)
 for fetch operations.
 MODULE
 
-# The lexer output's separators: a tab between an invocation's fields, and a
+# CONST: The lexer output's separators: a tab between an invocation's fields, and a
 # control character no shell word contains between its arguments.
 __git_api__TAB="$(printf '\t')"
 __git_api__WORD_SEPARATOR="$(printf '\037')"

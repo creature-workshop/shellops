@@ -23,7 +23,7 @@ HELP
 )"
 
 FLAG_ALL="$(@false)"
-# Struct array of pathspecs (POSIX sh has no arrays).
+# CONST: Struct array of pathspecs (POSIX sh has no arrays).
 ARG_PATHS="$(@arr)"
 STR_COMMIT_MSG="$(cat <<EOF
 chore: automated commit [skip ci]

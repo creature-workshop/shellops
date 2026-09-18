@@ -38,3 +38,10 @@ and how each one is spelled.
 
 `__fingerprint__var_is_exported`, `__fingerprint__delimited_prefix`, `__fingerprint__winner`, `__fingerprint__name_has_value`
 
+## Constants and variables
+
+### `__fingerprint__VALUE_WINDOW` (private constant)
+
+How much of a non-secret value a line carries. Long enough for the settings
+this reports, short enough to leave the line readable.
+

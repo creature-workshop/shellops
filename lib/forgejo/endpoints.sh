@@ -4,7 +4,7 @@
 The Forgejo endpoints: the API base, the route templates, and the renderer that fills a template from an options struct.
 FRAGMENT
 
-# The instance's canonical URL, which the run links an adaptor returns carry.
+# CONST: The instance's canonical URL, which the run links an adaptor returns carry.
 # FORGEJO_API_BASE names another instance, and a site names the host it runs on.
 __forgejo_api__BASE="${FORGEJO_API_BASE:-https://staging.creature-workshop.com}"
 __forgejo_api__RELEASE_ENDPOINT="/api/v1/repos/:owner:/:repo:/releases"
@@ -14,7 +14,7 @@ __forgejo_api__PULL_REQUEST_ENDPOINT="/api/v1/repos/:owner:/:repo:/pulls/:review
 __forgejo_api__LABELS_ENDPOINT="/api/v1/repos/:owner:/:repo:/labels"
 __forgejo_api__LABEL_ENDPOINT="/api/v1/repos/:owner:/:repo:/labels/:label_id:"
 __forgejo_api__ISSUE_COMMENTS_ENDPOINT="/api/v1/repos/:owner:/:repo:/issues/:issue_number:/comments"
-# Comments are addressed repo-wide, not under their issue, once you have the id.
+# CONST: Comments are addressed repo-wide, not under their issue, once you have the id.
 __forgejo_api__ISSUE_COMMENT_ENDPOINT="/api/v1/repos/:owner:/:repo:/issues/comments/:comment_id:"
 __forgejo_api__COMMENT_PAGE_LIMIT=50
 __forgejo_api__ORG_REPOS_ENDPOINT="/api/v1/orgs/:org:/repos"
@@ -22,11 +22,11 @@ __forgejo_api__RAW_FILE_ENDPOINT="/api/v1/repos/:owner:/:repo:/raw/:filepath:"
 __forgejo_api__GIT_COMMIT_ENDPOINT="/api/v1/repos/:owner:/:repo:/git/commits/:sha:"
 __forgejo_api__USER_ENDPOINT="/api/v1/user"
 __forgejo_api__COMMIT_STATUSES_ENDPOINT="/api/v1/repos/:owner:/:repo:/statuses/:sha:"
-# Forgejo Actions record no commit status, so a commit's runs are read from the
+# CONST: Forgejo Actions record no commit status, so a commit's runs are read from the
 # runs list filtered to it. The page is sized past the largest workflow set a
 # repository here runs on one push.
 __forgejo_api__ACTION_RUNS_ENDPOINT="/api/v1/repos/:owner:/:repo:/actions/runs?head_sha=:sha:&limit=100"
-# A generic package lives under its owner, not a repository, so the mirror of a
+# CONST: A generic package lives under its owner, not a repository, so the mirror of a
 # project need not exist for its files to be published here.
 __forgejo_api__GENERIC_PACKAGE_FILE_ENDPOINT="/api/packages/:owner:/generic/:package:/:version:/:filename:"
 __forgejo_api__JQ_DIR="$SHELLOPS_DIR/lib/forgejo"

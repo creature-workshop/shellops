@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# compute SHELLOPS_DIR and PROJ from this script's location.
+# CONST: compute SHELLOPS_DIR and PROJ from this script's location.
 SHELLOPS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export SHELLOPS_DIR
 
@@ -57,7 +57,7 @@ source "$PROJ/shell/.ops/.envrc"
 TMPL
 )"
 
-# /.ops/cache is runner and local scratch — provisioned tools (SHELLOPS_TOOLS_HOME
+# CONST: /.ops/cache is runner and local scratch — provisioned tools (SHELLOPS_TOOLS_HOME
 # in the creatures shellops-base template) and the env.sh PATH fragment; it must
 # never be tracked or linted. Committed pipeline output lives in ops/.
 GITIGNORE_ENTRIES=("shell/ops" "shell/action" "/.version" "/.ops/cache")

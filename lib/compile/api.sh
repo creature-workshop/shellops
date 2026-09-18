@@ -27,7 +27,7 @@ it.
     ->  lib/git/api.tree.json
 MODULE
 
-# What a source under lib/ is to the compile.
+# CONST: What a source under lib/ is to the compile.
 @enum __compile__KIND TYPE PLUGIN MODULE
 
 : <<'PUB_FUN'

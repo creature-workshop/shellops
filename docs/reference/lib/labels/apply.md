@@ -102,3 +102,10 @@ Usage: labels_apply "$changed" "$added"
 
 `__labels_apply__to_label`, `__labels_apply__send_request`, `__labels_apply__fetch_established_labels`
 
+## Constants and variables
+
+### `__labels_apply__NEW_LABEL` (private constant)
+
+The reserved, always-defined fall-back label, so an undefined precise label
+never silently drops a touched area from the selection.
+

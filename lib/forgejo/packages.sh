@@ -6,7 +6,7 @@ package name and version, reachable at a plain URL, which is what a Homebrew
 formula for a dev or alpha build points at.
 FRAGMENT
 
-# How many files the last forgejo_publish_package_files uploaded, and how
+# CONST: How many files the last forgejo_publish_package_files uploaded, and how
 # many it found in the registry already.
 __forgejo_api__UPLOADED=0
 __forgejo_api__PRESENT=0

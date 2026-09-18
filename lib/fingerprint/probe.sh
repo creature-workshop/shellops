@@ -8,11 +8,11 @@ Reading one variable as it stands: whether it is set, its value, and what
 a line may carry of it -- the digest, the shown prefix, and the scheme.
 FRAGMENT
 
-# How much of a value may be read for its scheme. A value carrying no scheme at
+# CONST: How much of a value may be read for its scheme. A value carrying no scheme at
 # all gives away no more than this.
 __fingerprint__SCHEME_WINDOW=12
 
-# How much of a non-secret value a line carries. Long enough for the settings
+# CONST: How much of a non-secret value a line carries. Long enough for the settings
 # this reports, short enough to leave the line readable.
 __fingerprint__VALUE_WINDOW=32
 

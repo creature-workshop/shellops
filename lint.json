@@ -10,6 +10,7 @@
     "engine"
   ],
   "added_only": [
+    "inline-comment",
     "raw-jq",
     "argv-accumulation",
     "spelling-tests"

@@ -28,13 +28,13 @@ A tag above dev climbs nothing: its pipeline promotes it, and the climb it
 belongs to is the dev tag's.
 MODULE
 
-# The rung a clean version sits on, the versions library's word for it.
+# CONST: The rung a clean version sits on, the versions library's word for it.
 __releases_hop__STABLE="stable"
 
-# The rung a climb starts from: the one a merge's own release mints.
+# CONST: The rung a climb starts from: the one a merge's own release mints.
 __releases__hop__FLOOR="dev"
 
-# The labels the next version is planned from: a promotion's own, which moves
+# CONST: The labels the next version is planned from: a promotion's own, which moves
 # a version one rung up the ladder (ADR 000019).
 __releases_hop__PROMOTE_LABELS="$(@arr meta/promote)"
 

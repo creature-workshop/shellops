@@ -224,3 +224,10 @@ Usage: initial_commit  # -> "abc123..."
 
 `__versions_api__precedence`, `__versions_api__compare_components`, `__versions_api__compare_prerelease_type`, `__versions_api__compare_prerelease`, `__versions_api__versions_desc`, `__versions_api__extract_review_number`, `__versions_api__is_same_channel`, `__versions_api__same_field`, `__versions_api__is_final_release`, `__versions_api__same_prerelease_channel`, `__versions_api__same_patch_channel`, `__versions_api__same_minor_channel`, `__versions_api__same_major_channel`, `__versions_api__same_target_release`, `__versions_api__is_same_target_release`
 
+## Constants and variables
+
+### `versions__LEVEL` (public constant)
+
+The level a version bump or a release is: which of the three numbers moves.
+Public: get_release_type answers one, and bump ranks and infers them.
+

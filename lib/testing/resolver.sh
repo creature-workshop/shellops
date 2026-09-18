@@ -20,7 +20,7 @@ Discovery draws on the git index for $PROJ, so a test is a file the repo tracks;
 the matching itself lives in co-located .jq filters run through @jq.
 MODULE
 
-# This module's directory, resolved under $SHELLOPS_DIR rather than a captured
+# CONST: This module's directory, resolved under $SHELLOPS_DIR rather than a captured
 # BASH_SOURCE dir (POSIX sh has none), so a relocated tree resolves the same way.
 __testing_resolver__DIR="$SHELLOPS_DIR/lib/testing"
 
@@ -57,7 +57,7 @@ and the scorecard both select by.
 CONST
 __testing_resolver__JQLIB="$__testing_resolver__DIR/jq"
 
-# The key the ad-hoc derivation (testing_derive_for_files) files its synthetic
+# CONST: The key the ad-hoc derivation (testing_derive_for_files) files its synthetic
 # area under. "new" is the reserved area name, never a real area, so it cannot
 # collide with a manifest area.
 __testing_resolver__ADHOC_AREA="new"

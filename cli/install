@@ -11,13 +11,13 @@ import \
 
 __tools_api__lockfile="$PROJ/ops.lock"
 
-# One newline, for @join-ing a tool array into the line-per-tool form the
+# CONST: One newline, for @join-ing a tool array into the line-per-tool form the
 # check loop below consumes.
 __tools_api__NL="
 "
 __tools_api__scripts_dir="${TOOLS_SCRIPTS_DIR:-$PROJ/shell/scripts}"
 
-# The check table's column widths, shared by its header and its lines.
+# CONST: The check table's column widths, shared by its header and its lines.
 __tools_api__COL_STATUS=10
 __tools_api__COL_TOOL=22
 __tools_api__COL_VERSION=14

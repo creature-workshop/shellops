@@ -12,7 +12,7 @@ import "$SHELLOPS_DIR/lib/labels/api.sh"
 __manifest_api_file="$PROJ/manifest.json"
 __manifest_api_schema_file="$SHELLOPS_DIR/schema/manifest.schema.json"
 
-# Memoization keyed by logical schema key. A single struct object stands in for
+# VAR: Memoization keyed by logical schema key. A single struct object stands in for
 # the bash associative array we can't use in POSIX sh; cached values are always
 # defined (the read path only caches after the null/missing guard), so a missing
 # key is indistinguishable from an uncached one.

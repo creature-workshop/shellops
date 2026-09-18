@@ -15,7 +15,7 @@ version management (set/sync versions), dependency helpers, and
 workspace-aware publishing with topological ordering.
 MODULE
 
-# The file cargo steers a crate by; paths into a crate default to it.
+# PUB_CONST: The file cargo steers a crate by; paths into a crate default to it.
 CARGO_MANIFEST_FILE='Cargo.toml'
 
 : <<'PUB_FUN'

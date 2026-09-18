@@ -10,10 +10,10 @@ the pipeline's rather than a person's.
   rung_is_automatic stable    ->  false
 FRAGMENT
 
-# The word a repository writes to hand no hop to the pipeline.
+# CONST: The word a repository writes to hand no hop to the pipeline.
 __bump_api__NO_AUTO_PROMOTION="false"
 
-# The rung above rc, the versions library's word for a clean version, and
+# CONST: The rung above rc, the versions library's word for a clean version, and
 # where it stands above the four prerelease rungs the channel order ranks.
 __bump_api__STABLE="stable"
 __bump_api__STABLE_ORDER=4

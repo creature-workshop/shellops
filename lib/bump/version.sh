@@ -39,12 +39,16 @@ __bump_api__apply_bump() {
   esac
 }
 
-# Takes a version struct; echoes the struct with any prerelease suffix removed.
+: <<'FUN'
+Takes a version struct; echoes the struct with any prerelease suffix removed.
+FUN
 __bump_api__clear_prerelease() {
   @set "$1" '.pre_type' "" '.pre_inc' ""
 }
 
-# Takes a version struct; echoes its canonical version string.
+: <<'FUN'
+Takes a version struct; echoes its canonical version string.
+FUN
 __bump_api__format_version() {
   @let "$1" __bump_api__format_version__ major minor patch pre_type pre_inc
 

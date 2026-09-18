@@ -107,6 +107,10 @@ would-be escape the phase-1 shadow must show before selection gates merge
 requests. The count a report is judged against when its entrypoint names
 none.
 
+### `__scorecard__TAB` (private constant)
+
+The field separator area_paths.jq emits, for the missing-path read loop.
+
 ### `__scorecard__JQLIB` (private constant)
 
 The testing jq module library, handed to jq with -L so each gap filter can

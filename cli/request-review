@@ -34,7 +34,7 @@ Environment:
 HELP
 )"
 
-# Overriding the default http retry budget for tighter timing. This makes
+# CONST: Overriding the default http retry budget for tighter timing. This makes
 # checking for code reviews fast and cheap enough to run as a git hook.
 __request_review__CHECK_MAX_TIME=3
 __request_review__CHECK_RETRIES=1

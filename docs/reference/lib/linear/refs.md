@@ -88,3 +88,14 @@ Usage: linear_issue_url_prefix "$url"
 
 `__linear_refs__closing_clause_pattern`, `__linear_refs__normalize_closing_lists`, `__linear_refs__canonicalize_ids`, `__linear_refs__add_text_ids`, `__linear_refs__is_refs_only`
 
+## Constants and variables
+
+### `__linear_refs__CLOSING_VERBS` (private constant)
+
+Ported from GitLab's default issue_closing_pattern:
+https://docs.gitlab.com/administration/issue_closing_pattern/
+
+Lower case only, since matching is case-insensitive. The word boundary that
+stops "prefixes" matching as "fixes" is in the pattern below instead, because
+an awk program reads this string too and POSIX awk has no \b.
+

@@ -12,7 +12,7 @@ import \
   "$SHELLOPS_DIR/lib/structs/api.sh" \
   "$SHELLOPS_DIR/lib/markdown/api.sh"
 
-# Ported from GitLab's default issue_closing_pattern:
+# CONST: Ported from GitLab's default issue_closing_pattern:
 # https://docs.gitlab.com/administration/issue_closing_pattern/
 #
 # Lower case only, since matching is case-insensitive. The word boundary that

@@ -40,7 +40,7 @@ HELP
 
 __collect_records__WINDOW_DAYS=30
 
-# The exit status of a collection that could not be made: the advisory
+# CONST: The exit status of a collection that could not be made: the advisory
 # status the scorecard's gate shares, so a job passes on it with a warning.
 __collect_records__UNAVAILABLE=2
 

@@ -11,7 +11,7 @@ import \
   "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/lint/config.sh"
 
-# Absolute path to this module's directory so the awk scanners resolve
+# CONST: Absolute path to this module's directory so the awk scanners resolve
 # regardless of the caller's cwd.
 __lint__DIR="$SHELLOPS_DIR/lib/lint"
 
@@ -82,7 +82,9 @@ __lint__indent_scan() {
     "$@"
 }
 
-# Scans whole files, in one awk, for function # doc-blocks.
+: <<'FUN'
+Scans whole files, in one awk, for function # doc-blocks.
+FUN
 __lint__doc_scan_files() {
   awk \
     -f "$__lint__DIR/scan.awk" \

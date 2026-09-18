@@ -94,3 +94,10 @@ log may carry.
 
 `__homebrew__metadata_with_defaults`, `__homebrew__render_formula`, `__homebrew__tarball_url`, `__homebrew__sums`, `__homebrew__sha256_for`, `__homebrew__ruby_class_name`, `__homebrew__capitalize`, `__homebrew__clone`, `__homebrew__checkout`, `__homebrew__configure_identity`, `__homebrew__write_formula`, `__homebrew__commit_and_push`
 
+## Constants and variables
+
+### `__homebrew__TRIPLE_DARWIN_ARM` (private constant)
+
+The four slots the formula template fills, each the triple its tarball is
+built for.
+

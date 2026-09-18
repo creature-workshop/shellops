@@ -12,7 +12,7 @@ MODULE
 import \
   "$SHELLOPS_DIR/lib/git/api.sh"
 
-# The level a version bump or a release is: which of the three numbers moves.
+# PUB_CONST: The level a version bump or a release is: which of the three numbers moves.
 # Public: get_release_type answers one, and bump ranks and infers them.
 @enum versions__LEVEL PATCH MINOR MAJOR
 
@@ -667,7 +667,9 @@ __versions_api__same_prerelease_channel() {
   fi
 }
 
-# A final release in the same major.minor: the series a patch tag advances.
+: <<'FUN'
+A final release in the same major.minor: the series a patch tag advances.
+FUN
 __versions_api__same_patch_channel() {
   if @is_true "$(__versions_api__same_field "$1" "$2" '.major')" \
     && @is_true "$(__versions_api__same_field "$1" "$2" '.minor')" \
@@ -678,7 +680,9 @@ __versions_api__same_patch_channel() {
   fi
 }
 
-# A final x.y.0 in the same major: the series a minor tag advances.
+: <<'FUN'
+A final x.y.0 in the same major: the series a minor tag advances.
+FUN
 __versions_api__same_minor_channel() {
   if @is_true "$(__versions_api__same_field "$1" "$2" '.major')" \
     && [ "$(@get "$1" '.patch')" = "0" ] \
@@ -689,7 +693,9 @@ __versions_api__same_minor_channel() {
   fi
 }
 
-# A final x.0.0: the series a major tag advances.
+: <<'FUN'
+A final x.0.0: the series a major tag advances.
+FUN
 __versions_api__same_major_channel() {
   @let "$1" __versions_api__same_major_channel__ minor patch
   if [ "$__versions_api__same_major_channel__minor" = "0" ] \

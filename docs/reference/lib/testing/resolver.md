@@ -226,3 +226,9 @@ The testing jq module library, handed to jq with -L so a co-located filter can
 `include "testing"` -- the pathname, glob and area-coverage rules the resolver
 and the scorecard both select by.
 
+### `__testing_resolver__ADHOC_AREA` (private constant)
+
+The key the ad-hoc derivation (testing_derive_for_files) files its synthetic
+area under. "new" is the reserved area name, never a real area, so it cannot
+collide with a manifest area.
+

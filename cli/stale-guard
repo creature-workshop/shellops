@@ -51,7 +51,7 @@ HELP
 ARG_EVERY="${SHELLOPS_STALE_GUARD_EVERY:-60}"
 ARG_ONCE="$(@false)"
 
-# How far an unanswered ask stretches the wait, as a multiple of the interval.
+# CONST: How far an unanswered ask stretches the wait, as a multiple of the interval.
 __stale_guard__BACKOFF_CAP=10
 
 __stale_guard__OPTIONS=""

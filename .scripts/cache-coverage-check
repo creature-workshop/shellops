@@ -22,7 +22,7 @@ PROJ="${PROJ:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 env_file="$PROJ/.ops/cache/env.sh"
 [ -f "$env_file" ] || exit 0
 
-# The literal, unexpanded ${PROJ} is the spelling lib/self writes.
+# VAR: The literal, unexpanded ${PROJ} is the spelling lib/self writes.
 # shellcheck disable=SC2016
 outside="$(grep -v '^#' "$env_file" | grep -v -F -e "$PROJ/.ops/cache" -e '${PROJ}/.ops/cache' || true)"
 if [ -n "$outside" ]; then

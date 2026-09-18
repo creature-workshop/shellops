@@ -16,7 +16,7 @@ __github_api__RELEASE_BY_TAG_ENDPOINT="/repos/:owner:/:repo:/releases/tags/:tag:
 __github_api__REPO_ENDPOINT="/repos/:owner:/:repo:"
 __github_api__COMMIT_ENDPOINT="/repos/:owner:/:repo:/commits/:sha:"
 __github_api__COMMIT_STATUSES_ENDPOINT="/repos/:owner:/:repo:/statuses/:sha:"
-# A commit's Actions runs are read from the runs list filtered to it, which a
+# CONST: A commit's Actions runs are read from the runs list filtered to it, which a
 # fine-grained token's Actions read covers on a private repository. The page is
 # sized past the largest workflow set a repository here runs on one push.
 __github_api__ACTION_RUNS_ENDPOINT="/repos/:owner:/:repo:/actions/runs?head_sha=:sha:&per_page=100"
@@ -25,14 +25,14 @@ __github_api__PULLS_ENDPOINT="/repos/:owner:/:repo:/pulls"
 __github_api__PULL_ENDPOINT="/repos/:owner:/:repo:/pulls/:review_number:"
 __github_api__PULL_REVIEWS_ENDPOINT="/repos/:owner:/:repo:/pulls/:review_number:/reviews"
 __github_api__PULL_REVIEWERS_ENDPOINT="/repos/:owner:/:repo:/pulls/:review_number:/requested_reviewers"
-# A pull request is an issue for comments, labels and assignees.
+# CONST: A pull request is an issue for comments, labels and assignees.
 __github_api__ISSUE_ENDPOINT="/repos/:owner:/:repo:/issues/:issue_number:"
 __github_api__ISSUE_COMMENTS_ENDPOINT="/repos/:owner:/:repo:/issues/:issue_number:/comments"
 __github_api__ISSUE_COMMENT_ENDPOINT="/repos/:owner:/:repo:/issues/comments/:comment_id:"
 __github_api__ISSUE_LABELS_ENDPOINT="/repos/:owner:/:repo:/issues/:issue_number:/labels"
 __github_api__ISSUE_LABEL_ENDPOINT="/repos/:owner:/:repo:/issues/:issue_number:/labels/:label_name:"
 __github_api__LABELS_ENDPOINT="/repos/:owner:/:repo:/labels"
-# GitHub addresses a label by its name, not an id.
+# CONST: GitHub addresses a label by its name, not an id.
 __github_api__LABEL_ENDPOINT="/repos/:owner:/:repo:/labels/:label_name:"
 __github_api__ORG_REPOS_ENDPOINT="/orgs/:org:/repos"
 __github_api__USER_ENDPOINT="/user"

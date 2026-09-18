@@ -18,10 +18,10 @@ kind proves nothing. A stable version is never a candidate: the rc below it
 stands for it, under the review that gates stable (ADR 000025).
 MODULE
 
-# The rung a clean version sits on, the versions library's word for it.
+# CONST: The rung a clean version sits on, the versions library's word for it.
 __releases_candidate__STABLE="stable"
 
-# The verdict recorded for a site that could not be asked at all.
+# CONST: The verdict recorded for a site that could not be asked at all.
 __releases_candidate__UNANSWERED="unanswered"
 
 : <<'PUB_FUN'

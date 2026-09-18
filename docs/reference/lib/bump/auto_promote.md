@@ -36,3 +36,10 @@ the key is false, and false for a word the ladder does not rank.
 
 `__bump_api__check_auto_promote_until`, `__bump_api__rung_order`
 
+## Constants and variables
+
+### `__bump_api__STABLE` (private constant)
+
+The rung above rc, the versions library's word for a clean version, and
+where it stands above the four prerelease rungs the channel order ranks.
+

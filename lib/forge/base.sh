@@ -137,14 +137,14 @@ MODULE
 
 import "$SHELLOPS_DIR/lib/manifest/api.sh"
 
-# The three outcomes a run reaches, in the words the adaptors' run_status
+# PUB_CONST: The three outcomes a run reaches, in the words the adaptors' run_status
 # programs answer with. "pending" is a run_status state and never an outcome;
 # a status records an outcome, so these are also the keys of a backend's word
 # table. Public because the wait, the status body and the actions that read
 # an outcome all dispatch on the same words.
 @enum forge__OUTCOME SUCCESS FAILURE NONE
 
-# Both forges spell "there was no previous commit" as an all-zero SHA in the
+# CONST: Both forges spell "there was no previous commit" as an all-zero SHA in the
 # variable they push it through, so the adaptors read it from here.
 __forge_base__NULL_SHA="0000000000000000000000000000000000000000"
 

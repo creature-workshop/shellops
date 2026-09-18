@@ -7,7 +7,7 @@ import "$SHELLOPS_DIR/lib/structs/api.sh"
 import "$SHELLOPS_DIR/lib/xplat/api.sh"
 import "$SHELLOPS_DIR/lib/node/packages.sh"
 
-# The package manager a project's lockfile commits it to; node_package_manager
+# CONST: The package manager a project's lockfile commits it to; node_package_manager
 # answers one and node_install_deps dispatches on it.
 @enum __node__PACKAGE_MANAGER PNPM YARN NPM
 

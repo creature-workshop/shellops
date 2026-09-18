@@ -19,7 +19,7 @@ the caller carries on, since a slot spent on a healthy run costs less than a
 healthy run killed on a hiccup.
 MODULE
 
-# The reasons a run is stale, in the order they are judged. Public because
+# PUB_CONST: The reasons a run is stale, in the order they are judged. Public because
 # the guard spells each one for the log, and a caller may dispatch on them.
 @enum forge__stale__REASON CLOSED SUPERSEDED BASE_MOVED=base-moved DUPLICATE
 

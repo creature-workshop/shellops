@@ -32,12 +32,14 @@ import \
   "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/lint/api.sh"
 
-# Absolute paths so the awk programs resolve regardless of the caller's cwd.
+# CONST: Absolute paths so the awk programs resolve regardless of the caller's cwd.
 # Heredoc tracking comes from the shared lib/lint scanner runtime.
 __structs_lint__DIR="$SHELLOPS_DIR/lib/structs/lint"
 __structs_lint__RUNTIME="$SHELLOPS_DIR/lib/lint/scan.awk"
 
-# The structs module and *.jq scripts are the sanctioned backend surface.
+: <<'FUN'
+The structs module and *.jq scripts are the sanctioned backend surface.
+FUN
 __structs_lint__is_surface() {
   case "$1" in
     *.jq) return 0 ;;
@@ -63,7 +65,9 @@ __structs_lint__is_raw_backend_layer() {
   return 1
 }
 
-# True when <file> is out of scope for the check driven by <detector>.
+: <<'FUN'
+True when <file> is out of scope for the check driven by <detector>.
+FUN
 __structs_lint__is_exempt() {
   __structs_lint__is_surface "$2" && return 0
   [ "$1" = raw_backend.awk ] && return 1

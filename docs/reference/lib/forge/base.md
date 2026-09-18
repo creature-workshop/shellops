@@ -233,3 +233,18 @@ Usage: forge_new_commit_status_options
 
 `__forge_base__range`, `__forge_base__with_budget`, `__forge_base__polls`, `__forge_base__auth_header`, `__forge_base__commit_status_word`, `__forge_base__commit_status_body`, `__forge_base__not_carried`, `__forge_base__probe`
 
+## Constants and variables
+
+### `forge__OUTCOME` (public constant)
+
+The three outcomes a run reaches, in the words the adaptors' run_status
+programs answer with. "pending" is a run_status state and never an outcome;
+a status records an outcome, so these are also the keys of a backend's word
+table. Public because the wait, the status body and the actions that read
+an outcome all dispatch on the same words.
+
+### `__forge_base__NULL_SHA` (private constant)
+
+Both forges spell "there was no previous commit" as an all-zero SHA in the
+variable they push it through, so the adaptors read it from here.
+

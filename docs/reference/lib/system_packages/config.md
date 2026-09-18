@@ -16,3 +16,23 @@ __system_packages__MANAGERS, and a place in the rows of the distros it serves.
 
 `__system_packages__root_without_sudo`, `__system_packages__cfg`
 
+## Constants and variables
+
+### `__system_packages__CONFIG` (private constant)
+
+Each manager's command set is its own nested @obj, composed into the
+top-level config under the manager's key — @obj within @obj, so a
+manager's keys/values live in one self-contained object rather than as
+flat dotted paths on the parent.
+
+apt's install line is written for a machine with nobody watching it.
+--no-install-recommends holds the install down to what the requested
+tools actually need; a recommended package a tool merely suggests is
+one nothing here calls. DEBIAN_FRONTEND travels through env because
+sudo clears the environment it inherits, and without it a package whose
+configure step asks a question waits for an answer that never comes.
+
+### `__system_packages__DISTROS` (private constant)
+
+Each distro's row is a space-separated list: POSIX sh has no arrays.
+

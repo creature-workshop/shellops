@@ -5,7 +5,7 @@ Cross-platform helpers: anything that needs to vary by OS, architecture, or
 target triple lives here.
 MODULE
 
-# The operating systems this module knows a host as; xplat_os answers one and
+# CONST: The operating systems this module knows a host as; xplat_os answers one and
 # the triple builder dispatches on it.
 @enum __xplat__OS LINUX DARWIN
 

@@ -66,7 +66,9 @@ __bump_api__plan_flag_prerelease() {
   return "$__bump_api__plan_flag_prerelease__status"
 }
 
-# Takes a version struct + labels + bump level; echoes the planned struct.
+: <<'FUN'
+Takes a version struct + labels + bump level; echoes the planned struct.
+FUN
 __bump_api__plan_prerelease() {
   __bump_api__plan_prerelease__version="$1"
   __bump_api__plan_prerelease__labels="$2"

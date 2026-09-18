@@ -75,7 +75,7 @@ none.
 CONST
 __scorecard__CLEAN_STREAK_GOAL=20
 
-# The field separator area_paths.jq emits, for the missing-path read loop.
+# CONST: The field separator area_paths.jq emits, for the missing-path read loop.
 __scorecard__TAB="$(printf '\t')"
 
 : <<'CONST'

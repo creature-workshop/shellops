@@ -10,7 +10,7 @@ Folding the pending declarations into a report: one line per name, each name
 once per process, carrying the marker of whichever chain resolved to it.
 FRAGMENT
 
-# The chains awaiting a report, and the names this process has already reported.
+# CONST: The chains awaiting a report, and the names this process has already reported.
 # Each is materialized on first use so a process that never reports pays
 # nothing, and each survives a re-import, since a second module asking for this
 # one re-sources it.

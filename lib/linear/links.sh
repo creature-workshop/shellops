@@ -109,7 +109,9 @@ __linear_links__issue_url() {
   printf '%s/%s\n' "${3%/}" "$1"
 }
 
-# The issue among ISSUES that IDENTIFIER names, or nothing.
+: <<'FUN'
+The issue among ISSUES that IDENTIFIER names, or nothing.
+FUN
 __linear_links__issue_by_identifier() {
   __linear_links__issue_by_identifier__matching="$(
     @filter "$1" ".identifier == \"$2\""

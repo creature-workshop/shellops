@@ -1,7 +1,7 @@
 # lib/lint/comments/api.sh (module)
 
 Enforcement for the shape of comments: where documentation lives, how much of it
-there is, and what belongs in it. Eight checks share the scanners and the
+there is, and what belongs in it. Nine checks share the scanners and the
 doc-block classification because they all read the same thing -- the prose a
 shell source carries about itself -- and differ only in what they object to.
 
@@ -144,6 +144,21 @@ because it introduces a whole file rather than one function.
 
   Returns 0 if every such doc carries the label its name earns, 1 otherwise
   (offenders printed to stderr).
+
+### `comment_lint_inline_comment`
+
+  Rejects a # comment addressed to a reader anywhere but above a module-root
+  constant or variable, and one there that does not lead with the label its
+  name earns (ADR 000035). Inside a function body a comment is a finding: what
+  it says belongs in the function's doc, or the function splits. A line a tool
+  reads, a shellcheck directive or a check's allow marker, is never one.
+
+  Usage: comment_lint_inline_comment <opts> <files...>
+
+  <opts> is the run's options object; this check reads nothing from it.
+
+  Returns 0 if every reader-facing comment sits where it may and leads as it
+  must, 1 otherwise (offenders printed to stderr).
 
 ## Private functions
 

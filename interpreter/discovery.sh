@@ -309,7 +309,7 @@ interpreter_load_forge() {
     "$1" "$(@join "$__shellops_interpreter__FORGE_REQUIRED" ' ')"
 }
 
-# The roles a forge may declare, the facade's dispatch surface, and the two it
+# CONST: The roles a forge may declare, the facade's dispatch surface, and the two it
 # must.
 __shellops_interpreter__FORGE_ROLES="$(@arr \
   api_base token_env run_status create_release upload_artifact \

@@ -25,7 +25,7 @@ HELP
 DEFAULT_FUZZ_CRASH_PR_ASSIGNEE="jerrod"
 DEFAULT_FUZZ_CRASH_PR_LABELS="area/lexer,quality/test"
 
-# Newline-separated list of corpus paths added this run.
+# CONST: Newline-separated list of corpus paths added this run.
 COPIED_CRASHES=""
 
 __submit_fuzz__NL="

@@ -239,3 +239,15 @@ Usage: testing_normalize_tests "$area_value"
 
 `__testing_adapter__missing_contract`, `__testing_adapter__missing_fn`, `__testing_adapter__id_eq`, `__testing_adapter__collect_fragment`, `__testing_adapter__merge_effective`
 
+## Constants and variables
+
+### `__testing_adapter__SUITES_SCHEMA` (private constant)
+
+Co-located caller that folds the per-runner fragments into one discriminated-
+union schema document via the jsonschema module's general primitive, resolved
+under $SHELLOPS_DIR.
+
+### `__testing_adapter__REGISTRY` (private constant)
+
+Registry of adapter ids as a struct string array.
+

@@ -35,11 +35,11 @@ MODULE
 
 RELEASE_PUSH_ATTEMPTS="${RELEASE_PUSH_ATTEMPTS:-5}"
 
-# What the default branch's tip can already hold for a version; tip_state
+# CONST: What the default branch's tip can already hold for a version; tip_state
 # answers one of these and cut_release dispatches on it.
 @enum __release__TIP TAGGED RECORDED UNRELEASED
 
-# True once release_prepare has pushed a release, so a caller running both
+# CONST: True once release_prepare has pushed a release, so a caller running both
 # phases knows whether there is anything to publish.
 __release__PREPARED="$(@false)"
 
@@ -335,7 +335,9 @@ tip_state() {
   printf '%s\n' "$__release__TIP_UNRELEASED"
 }
 
-# Map RELEASE_BUMP onto a cli/git-bump flag; "auto"/empty stays label-driven.
+: <<'PUB_FUN'
+Map RELEASE_BUMP onto a cli/git-bump flag; "auto"/empty stays label-driven.
+PUB_FUN
 bump_flag() {
   case "${RELEASE_BUMP:-auto}" in
     ""|auto) ;;

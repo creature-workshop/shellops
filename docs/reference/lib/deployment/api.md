@@ -34,3 +34,9 @@ usage: deployment_selected
 ## Private functions
 
 
+## Constants and variables
+
+### `__deployment_api__TARGET` (private constant)
+
+Resolved once; the selection can't change mid-run.
+

@@ -49,7 +49,7 @@ import \
 
 __record_escapes__MARKER="<!-- shellops:testing-escapes -->"
 
-# Where the full-suite jobs leave their junit reports, one directory per suite
+# CONST: Where the full-suite jobs leave their junit reports, one directory per suite
 # named as the testing config spells the suite. Outside the tools cache, so a
 # report found here is this pipeline's own.
 __record_escapes__REPORTS_DIR=".ops/test-reports"

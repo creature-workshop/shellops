@@ -6,7 +6,7 @@ import "$SHELLOPS_DIR/lib/rust/api.sh"
 
 rustup_source_cargo_env
 
-# `.override` comes from `ops install rustup@<toolchain>` (e.g. fuzz -> nightly);
+# VAR: `.override` comes from `ops install rustup@<toolchain>` (e.g. fuzz -> nightly);
 # otherwise the ops.lock default applies.
 __rustup_installer__toolchain="$(@get "$SHELLOPS_TOOL_REQUIREMENTS" '.override' "$(@get "$SHELLOPS_TOOL_REQUIREMENTS" '.toolchain' 'stable')")"
 __rustup_installer__components="$(@join "$(@get "$SHELLOPS_TOOL_REQUIREMENTS" '.components' "$(@arr)")" " ")"

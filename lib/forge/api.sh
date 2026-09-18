@@ -50,7 +50,7 @@ import \
   "$SHELLOPS_DIR/lib/markdown/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-# The backend a run talks to when SHELLOPS_FORGE names none. Named once so the
+# CONST: The backend a run talks to when SHELLOPS_FORGE names none. Named once so the
 # fingerprint declaration below reports the default this module actually applies
 # rather than a copy of it that can drift.
 __forge_api__DEFAULT_FORGE="gitlab"
@@ -144,7 +144,7 @@ fingerprint_secret "$(forge_pr_token_env_name)"
 
 import "$SHELLOPS_DIR/lib/forge/base.sh"
 
-# The adaptors shellops ships, by the name a call selects one with; each lives
+# CONST: The adaptors shellops ships, by the name a call selects one with; each lives
 # under lib/<name>/, entered through its api.sh, and defines the <name>_<op>
 # functions once its contract has loaded.
 # The directory is fixed here, at load, so a caller that points SHELLOPS_DIR
@@ -254,7 +254,10 @@ __forge_api__dispatch() {
   "$__forge_api__dispatch__fn" "$@"
 }
 
-# forge_<op> dispatches to <forge>_<op> on the adaptor the call selects.
+# inline-comment-check: allow -- one note over a table of one-line dispatchers, not a doc on the first
+: <<'PUB_FUN'
+forge_<op> dispatches to <forge>_<op> on the adaptor the call selects.
+PUB_FUN
 forge_api_base()            { __forge_api__dispatch api_base "$@"; }
 forge_token_env()           { __forge_api__dispatch token_env "$@"; }
 forge_create_release()      { __forge_api__dispatch create_release "$@"; }

@@ -32,3 +32,11 @@ The site is {"kind": "forges", "forges": [...]}, one entry per forge:
 
 `__sites__forges__stage`, `__sites__forges__push_refused`, `__sites__forges__push`, `__sites__forges__prove`, `__sites__forges__collect_verdict`, `__sites__forges__report`, `__sites__forges__flag_when`, `__sites__forges__report_run`, `__sites__forges__reach`, `__sites__forges__forge_refused`, `__sites__forges__forge`, `__sites__forges__targets_on`, `__sites__forges__target_on`, `__sites__forges__forges`, `__sites__forges__hosted`, `__sites__forges__proving`, `__sites__forges__collect_proving`, `__sites__forges__proves`, `__sites__forges__is_this_run`, `__sites__forges__pushed_to`, `__sites__forges__candidate_branch`, `__sites__forges__name`, `__sites__forges__remote`, `__sites__forges__url`, `__sites__forges__token`
 
+## Constants and variables
+
+### `__sites__forges__UNANSWERED` (private constant)
+
+The verdict recorded for a forge whose run could not be waited for. The
+wait timed out or the forge could not be asked, which is no answer, and so
+not green.
+

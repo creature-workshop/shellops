@@ -14,7 +14,11 @@
 # PUB_CONST, CONST, PUB_VAR and VAR carry the follower's visibility, the
 # PUB_ prefix meaning public (ADR 000031). A function with no doc still gets
 # a node, its visibility read off its name, so the reference can say it is
-# undocumented; an undocumented root assignment gets none.
+# undocumented; an undocumented root assignment gets none. A root assignment
+# documented by the one-line form, a run of `#` lines whose first leads with
+# `# CONST:`, `# PUB_CONST:`, `# VAR:` or `# PUB_VAR:` (ADR 000035), gets the
+# same node as one documented by a heredoc: the label its visibility, the
+# text after the label and the lines below it its doc.
 #
 # The contract's second entry is `args`, read from the doc's `args:` section
 # until a declaration carries it (ADR 000034, ADR 000014): one `arg` per line
@@ -76,6 +80,45 @@ function append(items, item) {
 # True when LINE is a whole-line `#` comment.
 function is_comment(line) {
   return (line ~ /^[ \t]*#/)
+}
+
+# True when the root comment LINE opens the one-line doc form: a label, a
+# colon, and the first line of the text.
+function is_typed_comment(line) {
+  return (line ~ /^# (CONST|PUB_CONST|VAR|PUB_VAR): /)
+}
+
+# The label the typed comment LINE leads with.
+function typed_label(line, __label) {
+  __label = line
+  sub(/^# /, "", __label)
+  sub(/:.*$/, "", __label)
+  return __label
+}
+
+# The text of the typed comment LINE after its label, or of a continuation
+# LINE after its `# `.
+function comment_text(line, __text) {
+  __text = line
+  sub(/^# (CONST|PUB_CONST|VAR|PUB_VAR): /, "", __text)
+  sub(/^#[ \t]?/, "", __text)
+  return __text
+}
+
+# Opens a pending doc from the typed comment LINE, so the assignment below
+# takes it the way it would take a heredoc.
+function open_typed_doc(line) {
+  pending = 1
+  pending_label = typed_label(line)
+  pending_doc = comment_text(line)
+  pending_lines = 1
+  doc_lines[1] = pending_doc
+  typed_open = 1
+}
+
+# Adds the continuation LINE of a typed comment to the pending doc.
+function continue_typed_doc(line) {
+  collect_doc_line(comment_text(line))
 }
 
 # True when LINE defines a function at the root of the file.

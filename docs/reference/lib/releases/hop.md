@@ -36,3 +36,10 @@ Usage: release_hop <version>
 
 `__releases_hop__tag_commit`, `__releases_hop__next_version`, `__releases_hop__is_ours`, `__releases_hop__hand_mode`, `__releases_hop__already_minted`, `__releases_hop__line_stands_at`, `__releases_hop__mint`
 
+## Constants and variables
+
+### `__releases_hop__PROMOTE_LABELS` (private constant)
+
+The labels the next version is planned from: a promotion's own, which moves
+a version one rung up the ladder (ADR 000019).
+

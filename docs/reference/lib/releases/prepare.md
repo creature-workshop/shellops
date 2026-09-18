@@ -151,7 +151,7 @@ Usage: tip_state <version>
 
 ### `bump_flag`
 
-*Undocumented.*
+Map RELEASE_BUMP onto a cli/git-bump flag; "auto"/empty stays label-driven.
 
 ### `plan_version`
 
@@ -273,4 +273,16 @@ when the push is rejected.
 ## Private functions
 
 `__release__review_ref`, `__release__push_option_flag`
+
+## Constants and variables
+
+### `__release__TIP` (private constant)
+
+What the default branch's tip can already hold for a version; tip_state
+answers one of these and cut_release dispatches on it.
+
+### `__release__PREPARED` (private constant)
+
+True once release_prepare has pushed a release, so a caller running both
+phases knows whether there is anything to publish.
 

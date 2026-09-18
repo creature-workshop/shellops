@@ -14,7 +14,7 @@ usage:
   deployment_preview <project-dir>
 MODULE
 
-# Named once so the fingerprint declaration reports the applied default.
+# CONST: Named once so the fingerprint declaration reports the applied default.
 __deployment_api__DEFAULT_TARGET="vercel"
 
 : <<'PUB_FUN'
@@ -40,7 +40,7 @@ case "$(deployment_selected)" in
     ;;
 esac
 
-# Resolved once; the selection can't change mid-run.
+# CONST: Resolved once; the selection can't change mid-run.
 __deployment_api__TARGET="$(deployment_selected)"
 
 deployment_preview()     { "${__deployment_api__TARGET}_preview" "$@"; }

@@ -33,7 +33,7 @@ fi
 
 __system_packages__MANAGERS="apt brew dnf pacman"
 
-# Each manager's command set is its own nested @obj, composed into the
+# CONST: Each manager's command set is its own nested @obj, composed into the
 # top-level config under the manager's key — @obj within @obj, so a
 # manager's keys/values live in one self-contained object rather than as
 # flat dotted paths on the parent.
@@ -84,7 +84,7 @@ __system_packages__CONFIG="$(@obj \
     '.add_repo'       "__system_packages__add_repo_pacman")"
 )"
 
-# Each distro's row is a space-separated list: POSIX sh has no arrays.
+# CONST: Each distro's row is a space-separated list: POSIX sh has no arrays.
 __system_packages__DISTROS="$(@obj \
   '.ubuntu'    "apt brew" \
   '.debian'    "apt brew" \

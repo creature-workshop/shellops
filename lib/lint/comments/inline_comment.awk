@@ -1,0 +1,255 @@
+# Flags a `#` comment addressed to a reader anywhere but above a module-root
+# constant or variable, and one there that does not lead with its type
+# (ADR 000035). Loaded with the scanner runtime and the doc-block library:
+#   awk -v root=<repository root> -f scan.awk -f doc_block.awk -f inline_comment.awk
+#
+# A line addressed to a tool stays wherever the tool reads it and is never a
+# finding: the shebang, a shellcheck directive, `# shim: <reason>`, and a
+# check's own allow marker (`# <check>: allow`). Every other whole-line `#`
+# comment is addressed to a reader, and is allowed in one place: a run of
+# them at the root of the file whose first line leads with the label its
+# follower earns, `# CONST:`, `# PUB_CONST:`, `# VAR:` or `# PUB_VAR:`, the
+# one-line form of the heredoc the assignment-label check judges, filling the
+# same doc leaf. A comment inside a function body is a finding: what a body
+# would explain goes in the function's doc, or the body splits. A root
+# comment above anything but an assignment, a function's included, is a
+# finding too: a function's doc is a heredoc, whatever its length.
+#
+# `# inline-comment-check: allow` on the line, or within three lines above
+# the run, exempts that one run, so a case this rule did not foresee is
+# written down where it sits.
+#
+# Emits "<name>:<lineno>: <message>". Vars: -v root=<dir> keys the files under
+# the repository root; -v fname=<display name> (default FILENAME).
+
+# The file's key: its path under the repository root, or from its last lib/ or
+# interpreter/ component when it sits elsewhere. A path with neither keys to
+# nothing.
+function file_key(path, __rest, __found) {
+  if (root != "" && index(path, root "/") == 1) {
+    return substr(path, length(root) + 2)
+  }
+  if (path ~ /^(lib|interpreter)\//) {
+    return path
+  }
+  __rest = path
+  __found = ""
+  while (match(__rest, /\/(lib|interpreter)\//)) {
+    __found = substr(__rest, RSTART + 1)
+    __rest = substr(__rest, RSTART + 1)
+  }
+  return __found
+}
+
+# True when KEY is a library file: under lib/ or interpreter/, and not a
+# template for an entrypoint.
+function is_library(key) {
+  return (key ~ /^(lib|interpreter)\// && key !~ /\.template\.sh$/)
+}
+
+# True when LINE is a whole-line `#` comment.
+function is_comment(line) {
+  return (line ~ /^[ \t]*#/)
+}
+
+# True when the comment LINE is addressed to a tool: the shebang, a shellcheck
+# directive, a shim's reason, or a check's allow marker.
+function is_directive(line) {
+  if (line ~ /^#!/) {
+    return 1
+  }
+  if (line ~ /^[ \t]*#[ \t]*shellcheck[ \t]/) {
+    return 1
+  }
+  if (line ~ /^[ \t]*# shim: /) {
+    return 1
+  }
+  return (line ~ /^[ \t]*# [a-z-]+(-check|-lint):[ \t]*allow/)
+}
+
+# True when LINE carries this check's own allow marker.
+function is_allow_marker(line) {
+  return (line ~ /inline-comment-check:[ \t]*allow/)
+}
+
+# True when the comment LINE leads with one of the four labels.
+function is_typed(line) {
+  return (line ~ /^# (CONST|PUB_CONST|VAR|PUB_VAR): /)
+}
+
+# The label the typed comment LINE leads with.
+function typed_label(line, __label) {
+  __label = line
+  sub(/^# /, "", __label)
+  sub(/:.*$/, "", __label)
+  return __label
+}
+
+# True when LINE assigns a name at the root of the file or declares an enum.
+function is_root_assignment(line) {
+  return (line ~ /^(readonly[ \t]+|export[ \t]+)?[A-Za-z_][A-Za-z0-9_]*=/ || line ~ /^@enum[ \t]+[A-Za-z_]/)
+}
+
+# The name the root assignment LINE binds.
+function assigned_name(line, __name) {
+  __name = line
+  sub(/^(readonly|export|@enum)[ \t]+/, "", __name)
+  sub(/[=[ \t].*$/, "", __name)
+  return __name
+}
+
+# True when NAME is a constant's: its last `__` segment is upper case.
+function is_constant_name(name, __last) {
+  __last = name
+  while (index(__last, "__") > 0) {
+    __last = substr(__last, index(__last, "__") + 2)
+  }
+  return (__last ~ /^[A-Z][A-Z0-9_]*$/)
+}
+
+# The label the comment above NAME leads with: CONST or VAR by the name,
+# PUB_ in a library file when the name has no leading `__`.
+function expected_label(name, __kind) {
+  __kind = is_constant_name(name) ? "CONST" : "VAR"
+  if (!library || name ~ /^__/) {
+    return __kind
+  }
+  return "PUB_" __kind
+}
+
+# True when a function-definition opener or a brace at column zero moves the
+# scanner between the root and a body. A root function's body runs to the
+# `}` at column zero that closes it.
+function enters_body(line) {
+  return (is_func_def(line) && line ~ /\{[ \t]*$/ && line !~ /\}[ \t]*$/)
+}
+
+# True when LINE is the brace at column zero closing a root function.
+function leaves_body(line) {
+  return (line ~ /^\}/)
+}
+
+# True when an allow marker sits on the run's first line or within the three
+# lines above it.
+function run_allowed() {
+  return (allow_at >= run_start - 3 && allow_at <= run_start)
+}
+
+# Judges the root comment run that just ended, given its follower LINE: a
+# typed run above an assignment is right when its label is the one the name
+# earns; any other run is a finding.
+function settle_root_run(line, __name, __want) {
+  if (run_allowed()) {
+    return
+  }
+  if (!is_root_assignment(line)) {
+    if (is_func_def(line)) {
+      note(run_start, "a # comment above a function; a function's doc is a heredoc, whatever its length")
+    } else {
+      note(run_start, "a # comment addressed to a reader at the root of the file, above no constant or variable")
+    }
+    return
+  }
+  __name = assigned_name(line)
+  __want = expected_label(__name)
+  if (run_label == "") {
+    note(run_start, "the comment above " __name " leads with no label; open it with # " __want ": ")
+    return
+  }
+  if (run_label != __want) {
+    note(run_start, "the comment above " __name " leads with " run_label "; the name earns " __want)
+  }
+}
+
+# Judges a comment LINE inside a function body: a finding unless a tool
+# reads it or an allow marker covers it.
+function judge_body_comment(line) {
+  if (is_directive(line) || is_allow_marker(line)) {
+    return
+  }
+  if (allow_at >= FNR - 3 && allow_at <= FNR) {
+    return
+  }
+  note(FNR, "a # comment inside a function body; say it in the function's doc, or split the function")
+}
+
+# Adds the root comment LINE to the pending run, opening one on its first
+# line and reading the label off it.
+function collect_root_comment(line) {
+  if (run_len == 0) {
+    run_start = FNR
+    run_label = is_typed(line) ? typed_label(line) : ""
+  }
+  run_len++
+}
+
+# Resets to the state a fresh file starts in.
+function begin_file() {
+  library = is_library(file_key(FILENAME))
+  in_body = 0
+  run_len = 0
+  allow_at = -10
+  in_heredoc = 0
+}
+
+FNR == 1 {
+  begin_file()
+}
+
+{
+  if (in_heredoc) {
+    if (closes_heredoc($0)) {
+      in_heredoc = 0
+    }
+    next
+  }
+
+  if (is_allow_marker($0)) {
+    allow_at = FNR
+  }
+
+  if (in_body) {
+    if (leaves_body($0)) {
+      in_body = 0
+    } else if (is_comment($0)) {
+      judge_body_comment($0)
+    }
+    if (opens_heredoc($0)) {
+      in_heredoc = 1
+    }
+    next
+  }
+
+  if (is_comment($0)) {
+    if (!is_directive($0) && !is_allow_marker($0)) {
+      collect_root_comment($0)
+    }
+    next
+  }
+
+  if (run_len > 0 && !is_blank($0)) {
+    settle_root_run($0)
+    run_len = 0
+  }
+  if (is_blank($0)) {
+    if (run_len > 0) {
+      settle_root_run("")
+      run_len = 0
+    }
+    next
+  }
+
+  if (enters_body($0)) {
+    in_body = 1
+  }
+
+  if (opens_heredoc($0)) {
+    in_heredoc = 1
+  }
+}
+
+END {
+  if (run_len > 0) {
+    settle_root_run("")
+  }
+}

@@ -49,7 +49,7 @@ import \
 # the difference between a misconfigured job and a rejected one.
 fingerprint_secret GITLAB_TOKEN FORGE_PR_TOKEN CI_JOB_TOKEN
 
-# The reserved, always-defined fall-back label, so an undefined precise label
+# CONST: The reserved, always-defined fall-back label, so an undefined precise label
 # never silently drops a touched area from the selection.
 __labels_apply__NEW_LABEL="area/new"
 __labels_apply__AREA_LABELS="$SHELLOPS_DIR/lib/labels/area_labels.jq"

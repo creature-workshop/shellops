@@ -13,7 +13,7 @@ MODULE
 
 HOMEBREW_METADATA_SCHEMA="${SHELLOPS_DIR}/lib/homebrew/formula_metadata.schema.json"
 
-# The four slots the formula template fills, each the triple its tarball is
+# CONST: The four slots the formula template fills, each the triple its tarball is
 # built for.
 __homebrew__TRIPLE_DARWIN_ARM="aarch64-apple-darwin"
 __homebrew__TRIPLE_DARWIN_X86="x86_64-apple-darwin"
