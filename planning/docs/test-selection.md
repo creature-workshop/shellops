@@ -312,6 +312,29 @@ manifest. An edge a provider cannot resolve statically (a glob import, a
 conditional backend) is an edge the closure does not see, which is what the
 tag is for.
 
+## The trace: what a test really reads
+
+The import scanners read the loads they can see, and the area map names
+what a human declared. Neither can say what a test actually touched, so
+the trace does: the scheduled `shellops/testing/trace` job runs every
+file-keyed suite one test file at a time under strace (`lib/testing/trace`,
+`ops test trace`), following every process, and records per test the
+tracked files it read, the repository paths it probed for and did not find,
+the programs it started and the internet addresses it reached for. The
+result is the trace map, `schema/testing-trace.schema.json`, keyed by the
+commit it ran at and kept as the job's artifact and in a per-branch cache
+the review scorecard reads.
+
+The scorecard's first use of the map is an audit of the static selection:
+for every file a test was seen reading, a change to that file must select
+the test. A pair the resolver does not answer for is a **trace gap**, an
+advisory finding beside the orphans and untested areas, named by the file
+and the area it falls under. A gap is a dependency no scanner saw: a
+sourced file, a fixture, a config the test reads. It is closed in the
+mapping, by tagging the area `full_suite` or attaching the tests, never by
+an ignore list, since a file everything reads is a file everything depends
+on.
+
 ## Coverage: per-area gates
 
 A global coverage gate is meaningless against a partial test run — and once

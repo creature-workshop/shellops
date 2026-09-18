@@ -1,0 +1,57 @@
+# Record the trace map: the full bats suite run one file at a time under the
+# tracer, so the map says which tracked files each test read, which paths it
+# probed for, which programs it started and which addresses it reached for
+# (scheduled pipelines, and by hand from the web).
+#
+# The map is the evidence the scorecard audits selection against: a file a
+# test was seen reading that a change to would not select it is a dependency
+# no import scanner saw, reported as an advisory trace gap. The scorecard runs
+# here too, once the map is written, so the scheduled pipeline's log carries
+# the findings beside the map.
+#
+# The map is cached per branch, where the scorecard job of a review targeting
+# this branch reads it, and kept as an artifact for the rolling year the
+# metrics records are kept, so a map outlives the cache. The cache is written
+# only by this job.
+#
+# Tracing costs 1.6x the untraced run measured on a fork-heavy command
+# (OPS-1001), so the full suite is expected to take about eighty minutes; the
+# timeout leaves it room to write the map. The job says on its first run
+# whether this runner permits ptrace at all, and fails there if not.
+#
+# The suite runs with the forge and the merge request taken out of its
+# environment, as the full bats job does, so no traced test reaches the forge.
+
+"shellops/testing/trace":
+  extends:
+    - .shellops
+  stage: validation
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "web"
+      when: manual
+      allow_failure: true
+  needs: []
+  timeout: 3h
+  cache:
+    - key:
+        files: [ops.lock]
+        prefix: ops-tools
+      paths:
+        - .ops/cache/
+    - key: testing-trace-$CI_COMMIT_BRANCH
+      paths:
+        - .ops/testing-trace/
+      policy: push
+  script:
+    - ./cli/install strace
+    - unset SHELLOPS_FORGE CI_MERGE_REQUEST_IID CI_MERGE_REQUEST_LABELS CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
+    - cli/test trace
+    - cli/test scorecard --json > .ops/scorecard.json
+    - cli/test scorecard --check || [ $? -eq 2 ]
+  artifacts:
+    when: always
+    expire_in: 1 year
+    paths:
+      - .ops/testing-trace/
+      - .ops/scorecard.json

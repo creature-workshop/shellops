@@ -1,4 +1,5 @@
-# Scheduled context: long-running fuzz exploration (cron only).
+# Scheduled context: long-running fuzz exploration and the traced full run
+# (cron only).
 #
 # Consumer entrypoint — point a pipeline schedule at this file.
 
@@ -15,3 +16,4 @@ variables:
 include:
   - local: /.gitlab-ci/presets/shellops.yml
   - local: /.gitlab-ci/jobs/fuzz-explore.yml
+  - local: /.gitlab-ci/jobs/testing--trace.yml
