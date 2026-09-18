@@ -35,7 +35,10 @@ nothing in it needs explaining.
 A line addressed to a tool stays wherever the tool reads it: the shebang,
 a shellcheck directive, `# shim: <reason>`, `# doc-comment-check: allow`.
 The check knows the registered directives and treats every other `#` line
-as addressed to a reader.
+as addressed to a reader. It carries the escape hatch every check under
+`lib/lint` does: its own `# <check>: allow` marker, on the line or within
+three lines above it, exempts that one comment, so a case this decision
+did not foresee is written down where it sits rather than worked around.
 
 ## Consequences
 
