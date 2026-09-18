@@ -1,8 +1,8 @@
 #!/bin/sh
 
 : <<'DOC'
-A per-process memory cap for the commands the git hooks and the test runner
-start, so a process that runs away dies alone, with its own error, instead
+A per-process memory cap for the commands the git hooks, the CI jobs and the
+test runner start, so a process that runs away dies alone, with its own error, instead
 of taking the machine down with it.
 
 The cap is an address-space limit, the one Linux enforces per process, and

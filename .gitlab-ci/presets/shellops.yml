@@ -27,6 +27,17 @@ variables:
 default:
   interruptible: true
 
+# The memory cap, the first step of every before_script: every command of the
+# job, and everything it starts, runs under the per-process cap
+# lib/process/memory_cap.sh sets (4 GB unless SHELLOPS_MEMORY_CAP_KB on the
+# pipeline, or in one job's variables, says otherwise), so a process that
+# runs away dies alone with its own error and the job goes red, instead of
+# the runner going down. A job that redefines before_script references it
+# first, as the presets do.
+.memory-cap:
+  before_script:
+    - . "$SHELLOPS_DIR/lib/process/memory_cap.sh" && process__memory_cap__apply
+
 # The stale guard, the last step of every preset's before_script: once a
 # minute it asks the forge whether this pipeline is still worth finishing and
 # cancels it when it is not, this job included. Detached from the job's stdin
@@ -59,6 +70,7 @@ default:
     paths:
       - .ops/cache/
   before_script:
+    - !reference [.memory-cap, before_script]
     - ./cli/fingerprint-env
     - ./cli/install jq sudo git ca-certificates curl build-essential openssh-client parallel yq
     # Activate provisioned tools (go-install bins such as yq) for every step below.
@@ -91,6 +103,7 @@ default:
       paths:
         - .ops/cache/
   before_script:
+    - !reference [.memory-cap, before_script]
     - ./cli/fingerprint-env
     - ./cli/install jq sudo git ca-certificates curl openssh-client pkg-config libssl-dev rustup parallel
     # Activate provisioned tools (cargo, rustup) for every step below.

@@ -1072,7 +1072,14 @@
         ]
       },
       "areas": {
-        "ci": ".gitlab-ci",
+        "ci": {
+          "source": ".gitlab-ci",
+          "tests": {
+            "unit": [
+              "test/ci-memory-cap.bats"
+            ]
+          }
+        },
         "pipeline": ".gitlab-ci.yml",
         "actions": ".github",
         "forgejo": ".forgejo"

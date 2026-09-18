@@ -14,6 +14,7 @@
   needs: []
   allow_failure: false
   before_script:
+    - !reference [.memory-cap, before_script]
     - ./cli/install jq sudo git ca-certificates curl
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
   script:
