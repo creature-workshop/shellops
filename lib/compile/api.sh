@@ -152,9 +152,9 @@ EOF
 : <<'DOC'
 Bakes the work tree <tree> as PROJ's bundle, naming it, unless the bundle
 already carries that tree, unpacked at <bundled>, in which case nothing is
-written: gzip's bytes depend on the gzip that wrote them, so the bundle is
-rewritten only when what it carries changes. A tree with nothing in it
-removes the bundle instead, so an owner with no type plugin carries none.
+written, so a compile that changes nothing leaves the bundle's bytes and
+its time alone. A tree with nothing in it removes the bundle instead, so an
+owner with no type plugin carries none.
 
 Usage: compile__pack <tree> <bundled>
 DOC

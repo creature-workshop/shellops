@@ -5,7 +5,7 @@
 *.fields gitlab-language=graphql
 
 # What ops compile writes from the type plugins (ADR 000010, ADR 000034): one
-# gzipped file, reviewed as generated so a diff collapses it, and binary so
+# compressed file, reviewed as generated so a diff collapses it, and binary so
 # a conflict on it is settled by running the compile, never by hand.
 .ops/@ gitlab-generated=true
 .ops/@ linguist-generated=true

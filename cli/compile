@@ -9,8 +9,8 @@ import \
 
 USAGE="$(cat <<EOF
 Keeps .ops/@, the compiled bundle, current: every type plugin git tracks
-under \$PROJ/lib, lowered to its plain functions and packed, gzipped, into
-the one file the tree import resolves through is unpacked from (ADR
+under \$PROJ/lib, lowered to its plain functions and packed, compressed,
+into the one file the tree import resolves through is unpacked from (ADR
 000034). The bundle is rewritten only when what it carries changes, so a
 compile that changes nothing touches nothing.
 

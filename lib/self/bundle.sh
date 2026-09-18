@@ -2,27 +2,27 @@
 
 : <<'DOC'
 The compiled bundle: an owner's compiled tree as one POSIX shell program,
-gzipped, at <owner>/.ops/@, tracked in place of the tree, and written back
-under <owner>/.ops/__unp@cked__/ by running it through this module (ADR
-000034).
+compressed, at <owner>/.ops/@, tracked in place of the tree, and written
+back under <owner>/.ops/__unp@cked__/ by running it through this module
+(ADR 000034).
 
 A bundle is the tree and nothing else: each file in LC_ALL=C path order, as
 the directory it needs, once per directory, and a call that writes the file's
 text from a quoted heredoc. The writer is this module's, defined in the shell
 that runs the bundle, and it uses the shell's builtins alone, so an unpack
 starts a subprocess per directory and none per file. No mode, owner or time
-is recorded, and gzip is asked to record none either, so one tree bakes to
-the same bytes wherever the same gzip bakes it; whether two bundles carry
-the same tree is answered by unpacking both, never by their bytes. A file
-ends on one newline when it is written back, whatever it ended on when
-packed, and a compiled path holds no quote.
+is recorded, and the compression is this module's own, an LZW in awk
+(lib/self/bundle/codes.awk says what it speaks), so one tree bakes to the
+same bytes under every awk on every machine and nothing outside POSIX is
+needed to read a bundle. A file ends on one newline when it is written
+back, whatever it ended on when packed, and a compiled path holds no quote.
 
   self__bundle__pack .ops/__unp@cked__
     ->  mkdir -p 'lib/structs/types'
         __self__bundle__write 'lib/structs/types/bool.type.sh' <<'__OPS_BUNDLE__'
         ...
         __OPS_BUNDLE__
-  self__bundle__bake .ops/__unp@cked__ .ops/@   ->  that, gzipped, at .ops/@
+  self__bundle__bake .ops/__unp@cked__ .ops/@   ->  that, compressed, at .ops/@
 
 .envrc loads this module before the structs library, whose scalars are
 themselves bundled, so it speaks in paths and plain shell alone.
@@ -34,6 +34,11 @@ __self__bundle__DELIMITER='__OPS_BUNDLE__'
 
 # The function a bundle writes its files with, __self__bundle__write below.
 __self__bundle__WRITE='__self__bundle__write'
+
+# The packer and unpacker, awk programs over the codes they share
+# (**awk/composition**): the invocation is named once here, in
+# __self__bundle__compress and __self__bundle__expand.
+__self__bundle__AWK="$SHELLOPS_DIR/lib/self/bundle"
 
 # Where an owner keeps its bundle: the one file under .ops (ADR 000011) that
 # is generated and tracked, named with the character the structs API and the
@@ -87,8 +92,8 @@ self__bundle__collisions() {
 
 : <<'DOC'
 Prints the bundle of the tree <dir> as the shell program it is, before
-gzip. Fails, naming each file and the delimiter, when a file holds the
-heredoc delimiter as a line of its own.
+compression. Fails, naming each file and the delimiter, when a file holds
+the heredoc delimiter as a line of its own.
 
 Usage: self__bundle__pack <dir>
 DOC
@@ -162,8 +167,8 @@ __self__bundle__close_line() {
 }
 
 : <<'DOC'
-Writes the bundle of the tree <dir> to <file>, gzipped with no name and no
-time in its header. Fails, writing nothing, when the tree cannot be packed.
+Writes the bundle of the tree <dir> to <file>, compressed. Fails, writing
+nothing, when the tree cannot be packed.
 
 Usage: self__bundle__bake <dir> <file>
 DOC
@@ -173,8 +178,28 @@ self__bundle__bake() {
     rm -f "$__self__bundle__bake__text"
     return 1
   fi
-  gzip -n -c "$__self__bundle__bake__text" > "$2"
+  __self__bundle__compress < "$__self__bundle__bake__text" > "$2"
   rm -f "$__self__bundle__bake__text"
+}
+
+: <<'DOC'
+Compresses the bundle text on stdin to the code stream on stdout, byte
+for byte the same wherever it runs.
+DOC
+__self__bundle__compress() {
+  LC_ALL=C awk \
+    -f "$__self__bundle__AWK/codes.awk" \
+    -f "$__self__bundle__AWK/pack.awk"
+}
+
+: <<'DOC'
+Expands the code stream on stdin to the bundle text on stdout. Fails,
+saying what it met, on a stream that is no bundle.
+DOC
+__self__bundle__expand() {
+  LC_ALL=C awk \
+    -f "$__self__bundle__AWK/codes.awk" \
+    -f "$__self__bundle__AWK/unpack.awk"
 }
 
 : <<'DOC'
@@ -205,9 +230,9 @@ self__bundle__unpack() {
 }
 
 : <<'DOC'
-Runs the bundle <file>, gunzipped beside it, in the fresh directory <fresh>,
-which it creates, and removes both again when the bundle does not gunzip
-or dies partway.
+Runs the bundle <file>, expanded beside it, in the fresh directory <fresh>,
+which it creates, and removes both again when the file does not expand or
+the bundle dies partway.
 
 Usage: __self__bundle__extract <file> <fresh>
 DOC
@@ -216,9 +241,9 @@ __self__bundle__extract() {
   __self__bundle__extract__script="$__self__bundle__absolute__path"
   rm -rf "$2" "$__self__bundle__extract__script"
   mkdir -p "$2"
-  if ! gzip -dc "$1" > "$__self__bundle__extract__script" 2>/dev/null; then
+  if ! __self__bundle__expand < "$1" > "$__self__bundle__extract__script" 2>/dev/null; then
     rm -rf "$2" "$__self__bundle__extract__script"
-    error "$1: is not a gzipped bundle; ops compile writes one"
+    error "$1: is not a bundle; ops compile writes one"
     return 1
   fi
   if ! (cd "$2" && set -e && . "$__self__bundle__extract__script"); then
@@ -249,7 +274,7 @@ __self__bundle__place() {
 
 : <<'DOC'
 Sets __self__bundle__absolute__path to <path> as an absolute path, so the
-gunzipped bundle can be sourced from inside the directory it unpacks into.
+expanded bundle can be sourced from inside the directory it unpacks into.
 DOC
 __self__bundle__absolute() {
   case "$1" in

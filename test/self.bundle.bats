@@ -1,10 +1,11 @@
 #!/usr/bin/env bats
 # lib/self/bundle: a tree packs to one POSIX shell program, its files in path
-# order, and bakes to the same gzipped bytes twice over; a file holding the
-# heredoc delimiter is refused naming it; running the bundle through the
-# module writes the tree back, with nothing an earlier unpack wrote and
-# whole under a race; what is not a gzipped bundle is refused naming it; and
-# the two owners' trees are laid down when missing or older than their
+# order, and bakes to the same compressed bytes twice over, under every awk;
+# the packer and unpacker round-trip any text, past the table's size; a file
+# holding the heredoc delimiter is refused naming it; running the bundle
+# through the module writes the tree back, with nothing an earlier unpack
+# wrote and whole under a race; what is not a bundle is refused naming it;
+# and the two owners' trees are laid down when missing or older than their
 # bundles, left alone otherwise, and shellops's own is required.
 
 setup() {
@@ -51,7 +52,7 @@ as_owner() {
   assert_line --index 2 "lib/zed.sh"
 }
 
-@test "self__bundle__pack and self__bundle__bake: the program carries each file in path order with its directory once and nothing else, and bakes to the same gzipped bytes twice over" {
+@test "self__bundle__pack and self__bundle__bake: the program carries each file in path order with its directory once and nothing else, and bakes to the same compressed bytes twice over, under busybox awk too" {
   sample_tree
 
   self__bundle__pack "$TREE" > "$BUNDLE"
@@ -68,9 +69,28 @@ as_owner() {
   self__bundle__bake "$TREE" "$BATS_TEST_TMPDIR/again"
   run cmp "$BATS_TEST_TMPDIR/baked" "$BATS_TEST_TMPDIR/again"
   assert_success
-  run gzip -t "$BATS_TEST_TMPDIR/baked"
+  assert_equal "$(__self__bundle__expand < "$BATS_TEST_TMPDIR/baked")" "$(cat "$BUNDLE")"
+
+  command -v busybox >/dev/null 2>&1 || skip "busybox is not installed"
+  LC_ALL=C busybox awk -f "$SHELLOPS_DIR/lib/self/bundle/codes.awk" -f "$SHELLOPS_DIR/lib/self/bundle/pack.awk" < "$BUNDLE" > "$BATS_TEST_TMPDIR/busybox"
+  run cmp "$BATS_TEST_TMPDIR/baked" "$BATS_TEST_TMPDIR/busybox"
   assert_success
-  assert_equal "$(gzip -dc "$BATS_TEST_TMPDIR/baked")" "$(cat "$BUNDLE")"
+}
+
+@test "__self__bundle__compress and __self__bundle__expand: any text round-trips byte for byte, past the table's size, and a compressed bundle is smaller than its text" {
+  awk 'BEGIN { srand(7); for (i = 0; i < 40000; i++) { printf "%c", 32 + int(rand() * 95); if (i % 70 == 69) { printf "\n" } } printf "\n" }' > "$BATS_TEST_TMPDIR/text"
+  cat "$SHELLOPS_DIR/lib/self/bundle.sh" "$SHELLOPS_DIR/lib/structs/api.sh" >> "$BATS_TEST_TMPDIR/text"
+  printf 'tab\there\n  leading and trailing  \n\n\nblank lines\n' >> "$BATS_TEST_TMPDIR/text"
+
+  __self__bundle__compress < "$BATS_TEST_TMPDIR/text" > "$BATS_TEST_TMPDIR/codes"
+  run grep -c 'EA' "$BATS_TEST_TMPDIR/codes"
+  assert_success
+  __self__bundle__expand < "$BATS_TEST_TMPDIR/codes" > "$BATS_TEST_TMPDIR/back"
+  run cmp "$BATS_TEST_TMPDIR/text" "$BATS_TEST_TMPDIR/back"
+  assert_success
+
+  __self__bundle__compress < "$SHELLOPS_DIR/lib/structs/api.sh" > "$BATS_TEST_TMPDIR/api.codes"
+  assert [ "$(wc -c < "$BATS_TEST_TMPDIR/api.codes")" -lt "$(wc -c < "$SHELLOPS_DIR/lib/structs/api.sh")" ]
 }
 
 @test "self__bundle__pack: refuses a file holding the heredoc delimiter as a line of its own, naming the file and the delimiter, and packs nothing" {
@@ -116,7 +136,7 @@ as_owner() {
   assert [ ! -e "$OUT/lib/zed.sh" ]
   assert [ -f "$OUT/lib/greet.sh" ]
 
-  printf 'false\n' | gzip -n > "$BATS_TEST_TMPDIR/dying"
+  printf 'false\n' | __self__bundle__compress > "$BATS_TEST_TMPDIR/dying"
   run self__bundle__unpack "$BATS_TEST_TMPDIR/dying" "$OUT"
   assert_failure
   assert_output --partial "did not unpack"
@@ -127,7 +147,7 @@ as_owner() {
   printf 'mkdir -p lib\n' > "$BATS_TEST_TMPDIR/plain"
   run self__bundle__unpack "$BATS_TEST_TMPDIR/plain" "$OUT"
   assert_failure
-  assert_output --partial "is not a gzipped bundle"
+  assert_output --partial "is not a bundle"
   assert [ -f "$OUT/lib/greet.sh" ]
 }
 

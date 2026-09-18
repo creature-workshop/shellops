@@ -4,7 +4,7 @@ What shellops manages in this checkout (ADR 000011). One file here is
 tracked, and it is generated: do not edit it, and do not delete it by hand.
 
 - `@` is the compiled bundle: the lowered type plugins under `lib/`, as one
-  gzipped POSIX shell program (ADR 000034). `ops compile` writes it, the
+  compressed POSIX shell program (ADR 000034). `ops compile` writes it, the
   pre-commit hook writes and stages it on every commit, and CI fails when it
   is missing or differs from what `lib/` compiles to. If it is gone,
   `git checkout -- .ops/@` restores it and `ops compile` rebuilds it from

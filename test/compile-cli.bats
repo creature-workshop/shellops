@@ -87,8 +87,9 @@ FIX
   run cmp "$BUNDLE" "$BATS_TEST_TMPDIR/first"
   assert_success
   assert [ ! "$BUNDLE" -nt "$BATS_TEST_TMPDIR/first" ]
-  run gzip -t "$BUNDLE"
+  run __self__bundle__expand < "$BUNDLE"
   assert_success
+  assert_line --index 0 "mkdir -p 'lib/types'"
 }
 
 @test "compile --check: passes when the bundle carries every plugin as it lowers now, and fails naming a stale, a missing and a left-behind path" {
