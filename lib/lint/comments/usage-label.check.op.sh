@@ -21,8 +21,8 @@ DOC
 
   @hint() {
     printf '%s\n' \
-      "Open the heredoc assigned to USAGE on HELP (USAGE=\"\$(cat <<HELP ... HELP)\")," \
-      "and give any other heredoc a different terminator."
+      "Open the heredoc assigned to USAGE on the terminator HELP, and give any" \
+      "other heredoc a different one."
   }
 
   @run() {
