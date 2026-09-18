@@ -18,11 +18,16 @@ and prints {tests, claimed, unclaimed}: the tests it selects by suite, the
 changed files it can speak for, and the ones it cannot.
 
 Dispatch (lib/testing/dispatch.sh) unions every selector's tests, and a file
-no ground_truth or prior selector claims widens the run. Importing this
-module loads every selector under lib/testing/selectors.
+no ground_truth or prior selector claims widens the run. When a ground truth
+claims every changed file, the priors' tests are left out: the ground truth
+is then the whole answer. A selector runs active, composed into the run, or
+in shadow, recorded beside the run and composed into nothing, as the
+testing config's `selectors` block sets it (testing__selectors__MODE).
+Importing this module loads every selector under lib/testing/selectors.
 DOC
 
 @enum testing__selectors__CONFIDENCE GROUND_TRUTH PRIOR ADVISORY
+@enum testing__selectors__MODE ACTIVE SHADOW
 
 __testing__selectors__ROLES="select confidence"
 __testing__selectors__REQUIRED="select confidence"
@@ -123,19 +128,42 @@ testing__selectors__select() {
 }
 
 : <<'DOC'
+Prints the mode the selector <id> runs in: what the modes name for it,
+active when they name nothing. Fails, naming the word, when they name one
+outside the set.
+
+  testing__selectors__mode trace '{"trace": "shadow"}'  ->  shadow
+  testing__selectors__mode areas '{"trace": "shadow"}'  ->  active
+
+args:
+  $1  The selector id
+  $2  The modes ({<id>: active|shadow})
+DOC
+testing__selectors__mode() {
+  __testing__selectors__mode__word="$(@get "$2" ".\"$1\"" "$testing__selectors__MODE_ACTIVE")"
+  if ! testing__selectors__MODE_is "$__testing__selectors__mode__word"; then
+    error "testing/selectors: selector '$1' is set to mode '$__testing__selectors__mode__word', not one of $(@join "$(@enum_values testing__selectors__MODE)" ', ')"
+    return 1
+  fi
+  printf '%s\n' "$__testing__selectors__mode__word"
+}
+
+: <<'DOC'
 Prints every registered selector's answer for the changed files in the
-context, as a struct array of {id, confidence, tests, claimed, unclaimed} in
-load order. Fails, and prints nothing, when a selector fails to answer: a
-plan cannot stand on a selector that did not answer.
+context, as a struct array of {id, confidence, mode, tests, claimed,
+unclaimed} in load order. The mode is what the context's modes ({<id>:
+active|shadow}, the testing config's `selectors` block) name for the
+selector, active when they name nothing. Fails, and prints nothing, when a
+selector fails to answer or a mode is outside the set.
 
   testing__selectors__selections '["lib/string/api.sh"]' "$context"
-  ->  [{"id": "areas", "confidence": "prior",
+  ->  [{"id": "areas", "confidence": "prior", "mode": "active",
         "tests": {"unit": ["test/string.api.bats"]},
         "claimed": ["lib/string/api.sh"], "unclaimed": []}]
 
 args:
   $1  The changed files (struct array)
-  $2  The context, as @select takes it
+  $2  The context, as @select takes it, with .modes
 DOC
 testing__selectors__selections() {
   __testing__selectors__selections__acc="$(@arr)"
@@ -144,9 +172,9 @@ testing__selectors__selections() {
 }
 
 : <<'DOC'
-Appends one selector's answer, with its id and confidence, to
+Appends one selector's answer, with its id, confidence and mode, to
 __testing__selectors__selections__acc. Fails when the selector does not
-answer.
+answer or its mode is outside the set.
 
 args:
   $1  The selector id
@@ -154,10 +182,15 @@ args:
   $3  The context
 DOC
 __testing__selectors__selection() {
+  __testing__selectors__selection__mode="$(testing__selectors__mode \
+    "$1" \
+    "$(@get "$3" '.modes' "$(@obj)")"
+  )" || return 1
   __testing__selectors__selection__answer="$(testing__selectors__select "$1" "$2" "$3")" || return 1
   __testing__selectors__selection__answer="$(@set "$__testing__selectors__selection__answer" \
     '.id' "$(@wrap "$1")" \
-    '.confidence' "$(@wrap "$(testing__selectors__confidence "$1")")"
+    '.confidence' "$(@wrap "$(testing__selectors__confidence "$1")")" \
+    '.mode' "$(@wrap "$__testing__selectors__selection__mode")"
   )"
   __testing__selectors__selections__acc="$(@push \
     "$__testing__selectors__selections__acc" \
@@ -167,8 +200,9 @@ __testing__selectors__selection() {
 
 : <<'DOC'
 Prints the changed files no selector that may claim a file claimed, sorted:
-those left over once every claim of a ground_truth or prior selector is
-taken out. An advisory selector's claim counts for nothing here.
+those left over once every claim of an active ground_truth or prior
+selector is taken out. An advisory selector's claim counts for nothing
+here, and a shadow selector's is recorded and composed into nothing.
 
   testing__selectors__unclaimed "$selections" '["lib/a.sh", "stray.sh"]'  ->  ["stray.sh"]
 
@@ -182,7 +216,8 @@ testing__selectors__unclaimed() {
 }
 
 : <<'DOC'
-Prints every file a ground_truth or prior selection claimed, once each.
+Prints every file an active ground_truth or prior selection claimed, once
+each.
 
 args:
   $1  The selections (from testing__selectors__selections)
@@ -190,29 +225,37 @@ DOC
 __testing__selectors__claims() {
   __testing__selectors__claims__claiming="$(@filter \
     "$1" \
-    ".confidence != \"$testing__selectors__CONFIDENCE_ADVISORY\""
+    ".confidence != \"$testing__selectors__CONFIDENCE_ADVISORY\" and .mode != \"$testing__selectors__MODE_SHADOW\""
   )"
   @unique "$(@pluck "$__testing__selectors__claims__claiming" '.claimed[]')"
 }
 
 : <<'DOC'
-Prints the union of every selection's tests, per suite and de-duplicated,
-{} when no selector selected anything.
+Prints the tests the run selects: the union of every active selection's
+tests, per suite and de-duplicated, {} when none selected anything. When
+an active ground_truth selector claims every changed file, the priors'
+tests are left out: the ground truth is then the whole answer.
 
-  testing__selectors__union "$selections"  ->  {"unit": ["test/a.bats", "test/b.bats"]}
+  testing__selectors__union "$selections" '["lib/a.sh"]'  ->  {"unit": ["test/a.bats", "test/b.bats"]}
 
 args:
   $1  The selections (from testing__selectors__selections)
+  $2  The changed files (struct array)
 DOC
 testing__selectors__union() {
-  @jq "$__testing__selectors__DIR/union.jq" "$1"
+  @jq "$__testing__selectors__DIR/union.jq" "$1" \
+    --argjson changed "$2" \
+    --arg prior "$testing__selectors__CONFIDENCE_PRIOR" \
+    --arg ground_truth "$testing__selectors__CONFIDENCE_GROUND_TRUTH" \
+    --arg shadow "$testing__selectors__MODE_SHADOW"
 }
 
 : <<'DOC'
 The selections as the record carries them: each selector's id, confidence,
-the files it claimed and the tests it contributed, so an escape is
-attributable to a tier. The unclaimed lists are left off, being the
-complement of the claims.
+mode, the files it claimed and the tests it contributed, so an escape is
+attributable to a tier and a shadow selector is judged by what it would
+have run. The unclaimed lists are left off, being the complement of the
+claims.
 
 args:
   $1  The selections (from testing__selectors__selections)

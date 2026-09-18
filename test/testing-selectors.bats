@@ -112,12 +112,34 @@ make_proj() {
   load_inline_selector
   make_proj
 
-  run --separate-stderr testing__selectors__selections '["lib/alpha/a.sh","stray.sh"]' "$(@obj '.names' "$(@arr alpha)" '.added' "$(@arr)" '.areas' "$AREAS" '.suites' "$SUITES")"
+  run --separate-stderr testing__selectors__selections '["lib/alpha/a.sh","stray.sh"]' "$(@obj '.names' "$(@arr alpha)" '.added' "$(@arr)" '.areas' "$AREAS" '.suites' "$SUITES" '.modes' "$(@obj '.inline' "$(@wrap shadow)")")"
   assert_success
   assert_equal "$(jq -c 'map(.id)' <<< "$output")" '["areas","trace","demo","inline"]'
   assert_equal "$(jq -c 'map(.confidence)' <<< "$output")" '["prior","ground_truth","prior","advisory"]'
+  assert_equal "$(jq -c 'map(.mode)' <<< "$output")" '["active","active","active","shadow"]'
   assert_equal "$(jq -c '.[0].claimed' <<< "$output")" '["lib/alpha/a.sh"]'
   assert_equal "$(jq -c '.[3].tests' <<< "$output")" '{"unit":["test/z.bats"]}'
+}
+
+@test "selections: a selector whose mode is outside the set fails the answer, so no plan stands on it" {
+  make_proj
+  run --separate-stderr testing__selectors__selections '["lib/alpha/a.sh"]' "$(@obj '.names' "$(@arr alpha)" '.added' "$(@arr)" '.areas' "$AREAS" '.suites' "$SUITES" '.modes' "$(@obj '.areas' "$(@wrap loud)")")"
+  assert_failure
+  assert_output ""
+  [[ "$stderr" == *"selector 'areas' is set to mode 'loud'"* ]]
+}
+
+@test "MODE: active and shadow, active when the config names nothing, a word outside the set refused" {
+  run @enum_values testing__selectors__MODE
+  assert_output '["active","shadow"]'
+
+  run testing__selectors__mode trace '{"trace":"shadow"}'
+  assert_output shadow
+  run testing__selectors__mode areas '{"trace":"shadow"}'
+  assert_output active
+  run testing__selectors__mode trace '{"trace":"loud"}'
+  assert_failure
+  assert_output --partial "selector 'trace' is set to mode 'loud', not one of active, shadow"
 }
 
 @test "selections: a selector that fails to answer fails the answer, so no plan stands on it" {
@@ -135,25 +157,35 @@ make_proj() {
   [[ "$stderr" == *"broken: no answer"* ]]
 }
 
-@test "unclaimed: the files no ground_truth or prior selector claimed; an advisory claim counts for nothing" {
-  selections='[{"id":"areas","confidence":"prior","tests":{},"claimed":["lib/a.sh"],"unclaimed":["stray.sh","new.sh"]},{"id":"judge","confidence":"advisory","tests":{},"claimed":["stray.sh"],"unclaimed":[]},{"id":"trace","confidence":"ground_truth","tests":{},"claimed":["new.sh"],"unclaimed":[]}]'
-  run testing__selectors__unclaimed "$selections" '["lib/a.sh","stray.sh","new.sh"]'
-  assert_output '["stray.sh"]'
+@test "unclaimed: the files no active ground_truth or prior selector claimed; an advisory or shadow claim counts for nothing" {
+  selections='[{"id":"areas","confidence":"prior","mode":"active","tests":{},"claimed":["lib/a.sh"],"unclaimed":["stray.sh","new.sh","dark.sh"]},{"id":"judge","confidence":"advisory","mode":"active","tests":{},"claimed":["stray.sh"],"unclaimed":[]},{"id":"trace","confidence":"ground_truth","mode":"active","tests":{},"claimed":["new.sh"],"unclaimed":[]},{"id":"dark","confidence":"ground_truth","mode":"shadow","tests":{},"claimed":["dark.sh"],"unclaimed":[]}]'
+  run testing__selectors__unclaimed "$selections" '["lib/a.sh","stray.sh","new.sh","dark.sh"]'
+  assert_output '["dark.sh","stray.sh"]'
 }
 
-@test "union: the per-suite union of every selection's tests, empty suites dropped" {
-  selections='[{"id":"areas","confidence":"prior","tests":{"unit":["test/a.bats"],"crate":[]},"claimed":[],"unclaimed":[]},{"id":"trace","confidence":"ground_truth","tests":{"unit":["test/b.bats","test/a.bats"]},"claimed":[],"unclaimed":[]}]'
-  run testing__selectors__union "$selections"
+@test "union: the per-suite union of every active selection's tests, empty suites dropped, shadow left out" {
+  selections='[{"id":"areas","confidence":"prior","mode":"active","tests":{"unit":["test/a.bats"],"crate":[]},"claimed":["lib/a.sh"],"unclaimed":[]},{"id":"trace","confidence":"ground_truth","mode":"active","tests":{"unit":["test/b.bats","test/a.bats"]},"claimed":[],"unclaimed":["lib/a.sh"]},{"id":"dark","confidence":"ground_truth","mode":"shadow","tests":{"unit":["test/dark.bats"]},"claimed":["lib/a.sh"],"unclaimed":[]}]'
+  run testing__selectors__union "$selections" '["lib/a.sh"]'
   assert_output '{"unit":["test/a.bats","test/b.bats"]}'
 
-  run testing__selectors__union '[]'
+  run testing__selectors__union '[]' '["lib/a.sh"]'
   assert_output '{}'
 }
 
-@test "attribution: each selector's id, confidence, claims and tests, the unclaimed lists left off" {
-  selections='[{"id":"areas","confidence":"prior","tests":{"unit":["test/a.bats"]},"claimed":["lib/a.sh"],"unclaimed":["stray.sh"]}]'
+@test "union: when an active ground truth claims every changed file, the priors' tests are left out" {
+  selections='[{"id":"areas","confidence":"prior","mode":"active","tests":{"unit":["test/a.bats","test/wide.bats"]},"claimed":["lib/a.sh"],"unclaimed":[]},{"id":"trace","confidence":"ground_truth","mode":"active","tests":{"unit":["test/a.bats"]},"claimed":["lib/a.sh"],"unclaimed":[]},{"id":"judge","confidence":"advisory","mode":"active","tests":{"unit":["test/adv.bats"]},"claimed":[],"unclaimed":[]}]'
+  run testing__selectors__union "$selections" '["lib/a.sh"]'
+  assert_output '{"unit":["test/a.bats","test/adv.bats"]}'
+
+  # One file the ground truth does not claim keeps the priors in.
+  run testing__selectors__union "$selections" '["lib/a.sh","lib/b.sh"]'
+  assert_output '{"unit":["test/a.bats","test/adv.bats","test/wide.bats"]}'
+}
+
+@test "attribution: each selector's id, confidence, mode, claims and tests, the unclaimed lists left off" {
+  selections='[{"id":"areas","confidence":"prior","mode":"active","tests":{"unit":["test/a.bats"]},"claimed":["lib/a.sh"],"unclaimed":["stray.sh"]}]'
   run testing__selectors__attribution "$selections"
-  assert_output '[{"id":"areas","confidence":"prior","claimed":["lib/a.sh"],"tests":{"unit":["test/a.bats"]}}]'
+  assert_output '[{"id":"areas","confidence":"prior","mode":"active","claimed":["lib/a.sh"],"tests":{"unit":["test/a.bats"]}}]'
 }
 
 @test "areas: claims the files an area covers, leaves the rest, and selects the mapped areas' tests with their importers'" {

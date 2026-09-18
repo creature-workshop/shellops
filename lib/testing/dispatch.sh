@@ -585,7 +585,8 @@ __testing_dispatch__plan_selection() {
       '.added' "$__testing_dispatch__plan_selection__added" \
       '.areas' "$__testing_dispatch__plan_selection__areas" \
       '.suites' "$__testing_dispatch__plan_selection__suites" \
-      '.attached' "$__testing_dispatch__plan_selection__attached"
+      '.attached' "$__testing_dispatch__plan_selection__attached" \
+      '.modes' "$(@get "$__testing_dispatch__plan_selection__config" '.selectors' "$(@obj)")"
     )"
   )" || return 1
 
@@ -624,7 +625,8 @@ __testing_dispatch__plan_from_selections() {
     "$__testing_dispatch__plan_from_selections__changed"
   )"
   __testing_dispatch__plan_from_selections__selected="$(testing__selectors__union \
-    "$__testing_dispatch__plan_from_selections__selections"
+    "$__testing_dispatch__plan_from_selections__selections" \
+    "$__testing_dispatch__plan_from_selections__changed"
   )"
 
   __testing_dispatch__plan_from_selections__plan="$(__testing_dispatch__plan_claimed "$(@set "$1" \

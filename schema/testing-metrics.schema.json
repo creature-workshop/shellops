@@ -151,10 +151,14 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["id", "confidence", "claimed", "tests"],
+            "required": ["id", "confidence", "mode", "claimed", "tests"],
             "properties": {
               "id": { "type": "string", "minLength": 1 },
               "confidence": { "enum": ["ground_truth", "prior", "advisory"] },
+              "mode": {
+                "enum": ["active", "shadow"],
+                "description": "Whether the selector's answer was composed into the run (active) or recorded beside it and composed into nothing (shadow)."
+              },
               "claimed": { "type": "array", "items": { "type": "string", "minLength": 1 } },
               "tests": {
                 "type": "object",
