@@ -1,7 +1,9 @@
 #!/usr/bin/env bats
 
-# Selectors (lib/testing/selectors/api.sh): the kind, its confidence set, and the
-# answers every registered selector gives for a change.
+# Selectors (lib/testing/selectors/api.sh): the kind, its confidence set, the
+# answers every registered selector gives for a change, and how the answers
+# compose: the files no selector claimed, the union of the tests, and the
+# attribution the record carries.
 
 setup() {
   load helpers/setup.bash
@@ -99,4 +101,25 @@ load_inline_selector() {
   assert_failure
   assert_output ""
   [[ "$stderr" == *"broken: no answer"* ]]
+}
+
+@test "unclaimed: the files no ground_truth or prior selector claimed; an advisory claim counts for nothing" {
+  selections='[{"id":"areas","confidence":"prior","tests":{},"claimed":["lib/a.sh"],"unclaimed":["stray.sh","new.sh"]},{"id":"judge","confidence":"advisory","tests":{},"claimed":["stray.sh"],"unclaimed":[]},{"id":"trace","confidence":"ground_truth","tests":{},"claimed":["new.sh"],"unclaimed":[]}]'
+  run testing__selectors__unclaimed "$selections" '["lib/a.sh","stray.sh","new.sh"]'
+  assert_output '["stray.sh"]'
+}
+
+@test "union: the per-suite union of every selection's tests, empty suites dropped" {
+  selections='[{"id":"areas","confidence":"prior","tests":{"unit":["test/a.bats"],"crate":[]},"claimed":[],"unclaimed":[]},{"id":"trace","confidence":"ground_truth","tests":{"unit":["test/b.bats","test/a.bats"]},"claimed":[],"unclaimed":[]}]'
+  run testing__selectors__union "$selections"
+  assert_output '{"unit":["test/a.bats","test/b.bats"]}'
+
+  run testing__selectors__union '[]'
+  assert_output '{}'
+}
+
+@test "attribution: each selector's id, confidence, claims and tests, the unclaimed lists left off" {
+  selections='[{"id":"areas","confidence":"prior","tests":{"unit":["test/a.bats"]},"claimed":["lib/a.sh"],"unclaimed":["stray.sh"]}]'
+  run testing__selectors__attribution "$selections"
+  assert_output '[{"id":"areas","confidence":"prior","claimed":["lib/a.sh"],"tests":{"unit":["test/a.bats"]}}]'
 }

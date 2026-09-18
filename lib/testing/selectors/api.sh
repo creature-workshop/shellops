@@ -165,4 +165,47 @@ __testing__selectors__selection() {
   )"
 }
 
+: <<'DOC'
+Prints the changed files no selector that may claim a file claimed: those
+left over once every ground_truth and prior selector's claims are taken
+out. An advisory selector's claim counts for nothing here.
+
+  testing__selectors__unclaimed "$selections" '["lib/a.sh", "stray.sh"]'  ->  ["stray.sh"]
+
+args:
+  $1  The selections (from testing__selectors__selections)
+  $2  The changed files (struct array)
+DOC
+testing__selectors__unclaimed() {
+  @jq "$__testing__selectors__DIR/unclaimed.jq" "$1" \
+    --argjson changed "$2" \
+    --arg advisory "$testing__selectors__TRUST_ADVISORY"
+}
+
+: <<'DOC'
+Prints the union of every selection's tests, per suite and de-duplicated,
+{} when no selector selected anything.
+
+  testing__selectors__union "$selections"  ->  {"unit": ["test/a.bats", "test/b.bats"]}
+
+args:
+  $1  The selections (from testing__selectors__selections)
+DOC
+testing__selectors__union() {
+  @jq "$__testing__selectors__DIR/union.jq" "$1"
+}
+
+: <<'DOC'
+The selections as the record carries them: each selector's id, trust, the
+files it claimed and the tests it contributed, so an escape is attributable
+to a tier. The unclaimed lists are left off, being the complement of the
+claims.
+
+args:
+  $1  The selections (from testing__selectors__selections)
+DOC
+testing__selectors__attribution() {
+  @jq "$__testing__selectors__DIR/attribution.jq" "$1"
+}
+
 testing__selectors__load_all "$__testing__selectors__DIR"
