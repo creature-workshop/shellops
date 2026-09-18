@@ -54,45 +54,45 @@ side_commit_without_trailer() {
   git_w checkout -q main
 }
 
-@test "git_provenance: clean with no side commits" {
-  run git_provenance released main
+@test "git__provenance: clean with no side commits" {
+  run git__provenance released main
   assert_success
   assert_equal "$(jq -c . <<< "$output")" '{"clean":true,"commits":0}'
 }
 
-@test "git_provenance: a -x pick of a commit the target holds is vouched for" {
+@test "git__provenance: a -x pick of a commit the target holds is vouched for" {
   git_w checkout -q released
   git_w cherry-pick -x "$(git_w rev-parse main)"
   git_w checkout -q main
 
-  run git_provenance released main
+  run git__provenance released main
   assert_success
   assert_equal "$(jq -c . <<< "$output")" '{"clean":true,"commits":1}'
 }
 
-@test "git_provenance: a pick without -x passes on its patch when the target carries it" {
+@test "git__provenance: a pick without -x passes on its patch when the target carries it" {
   git_w checkout -q released
   git_w cherry-pick "$(git_w rev-parse main~1)"
   git_w checkout -q main
 
-  run git_provenance released main
+  run git__provenance released main
   assert_success
   assert_equal "$(jq -c . <<< "$output")" '{"clean":true,"commits":1}'
 }
 
-@test "git_provenance: work the target never received stops the move and is named" {
+@test "git__provenance: work the target never received stops the move and is named" {
   side_commit_without_trailer
   local sha
   sha="$(git_w rev-parse released)"
 
-  run git_provenance released main
+  run git__provenance released main
   assert_success
   assert_equal "$(@get "$output" '.clean')" false
   assert_equal "$(@get "$output" '.commit')" "$sha"
   assert_equal "$(@get "$output" '.reason')" "no-trailer"
 }
 
-@test "git_provenance: a -x pick from somewhere other than the target is refused" {
+@test "git__provenance: a -x pick from somewhere other than the target is refused" {
   git_w checkout -q -b feature main
   echo f > "$WORK/f"; git_w add f; commit_dated -m "feature work"
   local f
@@ -103,14 +103,14 @@ side_commit_without_trailer() {
   sha="$(git_w rev-parse released)"
   git_w checkout -q main
 
-  run git_provenance released main
+  run git__provenance released main
   assert_success
   assert_equal "$(@get "$output" '.clean')" false
   assert_equal "$(@get "$output" '.commit')" "$sha"
   assert_equal "$(@get "$output" '.reason')" "not-ancestor"
 }
 
-@test "git_provenance: the first offender is named when a vouched pick sits before it" {
+@test "git__provenance: the first offender is named when a vouched pick sits before it" {
   git_w checkout -q released
   git_w cherry-pick -x "$(git_w rev-parse main~1)"
   git_w checkout -q main
@@ -118,7 +118,7 @@ side_commit_without_trailer() {
   local sha
   sha="$(git_w rev-parse released)"
 
-  run git_provenance released main
+  run git__provenance released main
   assert_equal "$(@get "$output" '.clean')" false
   assert_equal "$(@get "$output" '.commit')" "$sha"
 }
@@ -138,25 +138,25 @@ rewritten_record() {
   git_w commit -q -m "record 2"
 }
 
-@test "git_provenance: a record the target rewrote in the masked files alone vouches for the one the branch holds" {
+@test "git__provenance: a record the target rewrote in the masked files alone vouches for the one the branch holds" {
   rewritten_record
 
-  run git_provenance released main "$(@arr manifest.json)"
+  run git__provenance released main "$(@arr manifest.json)"
   assert_success
   assert_equal "$(jq -c . <<< "$output")" '{"clean":true,"commits":1}'
 }
 
-@test "git_provenance: a twin vouches for nothing when no file is masked" {
+@test "git__provenance: a twin vouches for nothing when no file is masked" {
   rewritten_record
   local sha
   sha="$(git_w rev-parse released)"
 
-  run git_provenance released main
+  run git__provenance released main
   assert_equal "$(@get "$output" '.clean')" false
   assert_equal "$(@get "$output" '.commit')" "$sha"
 }
 
-@test "git_provenance: a twin vouches for nothing outside the masked files, and the reason says so" {
+@test "git__provenance: a twin vouches for nothing outside the masked files, and the reason says so" {
   rewritten_record
   git_w checkout -q released
   echo side > "$WORK/side"
@@ -166,7 +166,7 @@ rewritten_record() {
   sha="$(git_w rev-parse released)"
   git_w checkout -q main
 
-  run git_provenance released main "$(@arr manifest.json)"
+  run git__provenance released main "$(@arr manifest.json)"
   assert_equal "$(@get "$output" '.clean')" false
   assert_equal "$(@get "$output" '.commit')" "$sha"
   assert_equal "$(@get "$output" '.reason')" "no-trailer"

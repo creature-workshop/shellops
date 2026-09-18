@@ -77,7 +77,7 @@ Usage: __forge_branch_target__refuse_unless_vouched <remote> <branch> <current> 
 DOC
 __forge_branch_target__refuse_unless_vouched() {
   __forge_branch_target__refuse_unless_vouched__masked="$(release_files)" || return 1
-  __forge_branch_target__refuse_unless_vouched__verdict="$(git_provenance "$3" "$4" "$__forge_branch_target__refuse_unless_vouched__masked")" || return 1
+  __forge_branch_target__refuse_unless_vouched__verdict="$(git__provenance "$3" "$4" "$__forge_branch_target__refuse_unless_vouched__masked")" || return 1
 
   if @is_true "$(@get "$__forge_branch_target__refuse_unless_vouched__verdict" '.clean')"; then
     log "${2} on ${1}: $(@get "$__forge_branch_target__refuse_unless_vouched__verdict" '.commits') side commit(s) vouched for."
