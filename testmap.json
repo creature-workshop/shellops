@@ -667,6 +667,7 @@
               "test/testing-suite-schema.bats",
               "test/testing-tarpaulin-framework.bats",
               "test/testing-trace-lines.bats",
+              "test/testing-trace-paths.bats",
               "test/testing-vitest-framework.bats",
               "test/testmap-full-suite.bats"
             ]
