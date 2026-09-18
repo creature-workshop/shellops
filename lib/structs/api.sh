@@ -1161,15 +1161,18 @@ EOF
 :<<'DOC'
 Reduces a struct array through a bash function, threading an accumulator.
 
-Usage: @reduce callback_func "$array" initial_accumulator [extra_args...]
+Usage: @reduce callback_func "$array" [initial_accumulator] [extra_args...]
 
   Callback signature:
     callback "$accumulator" "$element" [extra_args...] -> new accumulator
+
+  Omitting the accumulator seeds it with an empty array. A reduce that folds
+  into an object passes "$(@obj)" instead.
 DOC
 @reduce() {
   __structs__reduce__func="$1"
   __structs__reduce__each="$(__structs__each "$2")"
-  __structs__reduce__accumulator="${3:-'{}'}"
+  __structs__reduce__accumulator="${3:-$(@arr)}"
   shift 3 2>/dev/null || shift $#
 
   while IFS= read -r __structs__reduce__element; do
@@ -1185,15 +1188,18 @@ EOF
 :<<'DOC'
 Like @reduce, but passes the element index to the callback.
 
-Usage: @reducei callback_func "$array" initial_accumulator [extra_args...]
+Usage: @reducei callback_func "$array" [initial_accumulator] [extra_args...]
 
   Callback signature:
     callback "$accumulator" "$element" "$index" [extra_args...] -> new accumulator
+
+  Omitting the accumulator seeds it with an empty array. A reduce that folds
+  into an object passes "$(@obj)" instead.
 DOC
 @reducei() {
   __structs__reducei__func="$1"
   __structs__reducei__each="$(__structs__each "$2")"
-  __structs__reducei__accumulator="${3:-'{}'}"
+  __structs__reducei__accumulator="${3:-$(@arr)}"
   shift 3 2>/dev/null || shift $#
 
   __structs__reducei__index=0
