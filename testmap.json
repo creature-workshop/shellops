@@ -337,6 +337,15 @@
             ]
           }
         },
+        "bundle": {
+          "source": "lib/bundle",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/bundle.api.bats"
+            ]
+          }
+        },
         "compile": {
           "source": "lib/compile",
           "full_suite": false,

@@ -21,6 +21,8 @@
     "lib/bump/release.sh",
     "lib/bump/tags.sh",
     "lib/bump/version.sh",
+    "lib/bundle/api.sh",
+    "lib/bundle/write.sh",
     "lib/cargo/api.sh",
     "lib/cargo/fixtures.sh",
     "lib/claude_code/api.sh",
