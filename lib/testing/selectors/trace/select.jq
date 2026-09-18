@@ -1,0 +1,98 @@
+# select.jq -- what the trace map selects for a diff: the tests whose
+# recorded reads meet a changed or deleted path, whose recorded probes meet
+# an added path, and the test files the diff itself touches; and which of the
+# review's changed files the map can speak for.
+#
+#   input:     the trace map (schema/testing-trace.schema.json)
+#   $diff:     the diff against the map's commit, as "<status>TAB<path>" lines
+#   $changed:  the review's changed files, the ones a claim is about
+#   $suites:   the effective suites, whose root and glob say what a new test
+#              file looks like
+#
+# A path the map has no record of is one the map cannot speak for: it is
+# left unclaimed and falls to the next tier. A test file the diff adds or
+# changes is selected and claimed whether the map saw it or not, since a
+# test's own change always runs it.
+#
+#   {tests: {unit: ["test/a.bats"]}, claimed: ["lib/a.sh"], unclaimed: ["docs/x.md"]}
+
+include "testing";
+
+def parsed_diff:
+  [ $diff[] | split("\t") | select(length == 2) | { status: .[0], path: .[1] } ];
+
+def paths_with(f):
+  [ parsed_diff[] | select(f) | .path ];
+
+# The paths a test's recorded reads must meet: every file the diff changed
+# or removed. An added file was not there to read.
+def touched:
+  paths_with(.status != "A");
+
+def added:
+  paths_with(.status == "A");
+
+def diff_paths:
+  [ parsed_diff[] | .path ];
+
+# A suite pattern field as a list, the same normalization the resolver makes.
+def patterns(f):
+  f | if type == "array" then . elif type == "string" then [.] else [] end;
+
+# The suites a path is a test file of by their root and patterns. The
+# suite's fields are bound before the path is tested against them, since a
+# filter argument reads its input where it is used.
+def suites_of_test_path($path):
+  [ $suites | to_entries[]
+    | (.value.root // "") as $root
+    | select($root != "")
+    | patterns(.value.glob) as $globs
+    | patterns(.value.exclude) as $excludes
+    | select($path | covered_by([$root]))
+    | select([$path] | matching($globs; $excludes) | length > 0)
+    | .key ];
+
+# Whether a test's observation meets the diff: a read of a touched path, or a
+# probe for an added one.
+def meets($touched; $added):
+  any(.reads[]; . as $r | $touched | index($r) != null)
+  or any(.probes[]; . as $p | $added | index($p) != null);
+
+# The tests the map selects, per suite, for their reads and probes.
+def selected_by_map($touched; $added):
+  [ .suites | to_entries[]
+    | .key as $suite
+    | .value.tests | to_entries[]
+    | select(.value | meets($touched; $added))
+    | { suite: $suite, test: .key } ];
+
+# The test files the diff itself touches: a key of the map, or a new file a
+# suite's root and patterns recognise.
+def selected_as_tests:
+  . as $map
+  | [ diff_paths[] as $path
+      | ( [ $map.suites | to_entries[] | select(.value.tests | has($path)) | .key ]
+          + suites_of_test_path($path) | unique )[]
+      | { suite: ., test: $path } ];
+
+# Every path the map holds a fact about.
+def known_paths:
+  [ .suites[].tests[] | .reads[], .probes[] ] | unique;
+
+def tests_by_suite($pairs):
+  reduce $pairs[] as $pair ({}; .[$pair.suite] += [$pair.test])
+  | map_values(unique);
+
+. as $map
+| (touched) as $touched
+| (added) as $added
+| (known_paths) as $known
+| (selected_by_map($touched; $added) + selected_as_tests) as $pairs
+| [ $changed[]
+    | select(. as $file
+      | ($known | index($file) != null)
+        or ($map.suites | any(.[]; .tests | has($file)))
+        or (suites_of_test_path($file) | length > 0)) ] as $claimed
+| { tests: tests_by_suite($pairs),
+    claimed: $claimed,
+    unclaimed: ($changed - $claimed) }
