@@ -1,29 +1,13 @@
-# reads.awk -- the repository files a traced command touched, and what it
-# reached outside them, as one line per fact:
+# reads.awk -- the facts of a traced command, one per line: read <file>, a
+# tracked file it opened, stat'd or executed; probe <file>, a repository path
+# it asked for and did not find; exec <program>, a program it started, by
+# basename; connect <address>, an internet address it connected to.
 #
-#   read     <file>     a tracked file the command opened, stat'd, read the
-#                       link of, or executed
-#   probe    <file>     a repository path the command asked for and did not
-#                       find (ENOENT): a file that did not exist then, so
-#                       one added later changes what the command sees
-#   exec     <program>  the basename of a program the command started
-#   connect  <address>  an internet address the command connected to
-#
-# Two input files, in this order: the tracked file list, one repository-
-# relative path per line; then the strace -f trace. Reads -v root, the
-# repository's absolute path, and -v cwd, the working directory the traced
-# command started in. A read outside the repository or of a file off the
-# tracked list is dropped, so the cache, the metrics, a temp directory and a
-# system file never appear; a probe is kept for any repository path, since
-# the file it asked for is one nothing tracks yet.
-#
-# A relative path is placed by the working directory of the process that
-# named it: each chdir moves that process, and a new process starts where
-# its parent was. With -v scope=children the traced process's own facts are
-# left out and only its descendants' count: the process is then a harness
-# that loads itself before it starts the command under study, and what it
-# read to do so is not what the command read. Loaded after lines.awk and
-# paths.awk.
+# Input: the tracked file list, then the strace -f trace. -v root is the
+# repository's absolute path and -v cwd where the command started; a relative
+# path is placed by its process's working directory, chdir by chdir. With
+# -v scope=children the traced process's own facts are left out and only its
+# descendants' count. Loaded after lines.awk and paths.awk.
 
 # The working directory of a process: where it moved to, else where its
 # parent was when it started, else where the traced command started.

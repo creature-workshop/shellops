@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 
 # The facts a trace holds (lib/testing/trace/reads.awk, read through
-# testing__trace__facts): the files it read and probed for, the programs it
+# __testing__trace__facts): the files it read and probed for, the programs it
 # started and the addresses it reached for, over the fixture trace of a
 # repository at /proj beside the library.
 
@@ -13,9 +13,9 @@ setup() {
   FIXTURES="$SHELLOPS_DIR/lib/testing/trace"
 }
 
-# The fixture trace's facts, as testing__trace__facts reads them.
+# The fixture trace's facts, as __testing__trace__facts reads them.
 fixture_facts() {
-  testing__trace__facts \
+  __testing__trace__facts \
     "$FIXTURES/trace.fixture.txt" \
     /proj \
     /proj \
@@ -97,7 +97,7 @@ fixture_facts() {
 
 @test "facts: the children scope leaves the traced process's own facts out and keeps its descendants'" {
   # pid 1000 started the trace; pids 1001 and 1002 are its descendants.
-  run testing__trace__facts \
+  run __testing__trace__facts \
     "$FIXTURES/trace.fixture.txt" \
     /proj \
     /proj \

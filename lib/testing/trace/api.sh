@@ -4,8 +4,8 @@
 The trace: which files a test touches, watched at the process level rather
 than read from its source, so the answer holds in any language.
 
-  observation.sh   reads a trace back as the files, programs and addresses
-                   the command touched
+  _observation.sh   reads a trace back as the files, programs and addresses
+                    the command touched
 DOC
 
-import "$SHELLOPS_DIR/lib/testing/trace/observation.sh"
+import "$SHELLOPS_DIR/lib/testing/trace/_observation.sh"
