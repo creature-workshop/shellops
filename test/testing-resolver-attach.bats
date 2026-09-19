@@ -269,6 +269,25 @@ make_loader() {
   assert_equal "$(jq -c '.core.importer_tests' <<< "$output")" 0
 }
 
+@test "attach_own_tests: an area keeps its own tests and gains none of its importers'" {
+  setup_proj
+  make_loader "lib/parser/parse.sh" "lib/lexer/lex.sh"
+  make_loader "lib/lexer/lex.sh" "lib/chars/chars.sh"
+  make_file "lib/chars/chars.sh"
+  make_file "test/parser.bats"
+  make_file "test/lexer.bats"
+  make_file "test/chars.bats"
+
+  local areas='{"parser":{"paths":["lib/parser"],"tests":{"unit":["test/parser.bats"]}},"lexer":{"paths":["lib/lexer"],"tests":{"unit":["test/lexer.bats"]}},"chars":{"paths":["lib/chars"]}}'
+  local suites='{"unit":{"runner":"bats","root":"test","glob":"*.bats","discovery":["filename"]}}'
+
+  run testing_attach_own_tests "$areas" "$suites"
+  assert_success
+  assert_equal "$(jq -c '.chars.tests.unit' <<< "$output")" '["test/chars.bats"]'
+  assert_equal "$(jq -c '.chars.importer_tests' <<< "$output")" null
+  assert_equal "$(jq -c '.lexer.tests.unit' <<< "$output")" '["test/lexer.bats"]'
+}
+
 @test "with_importers: the named areas plus every area that loads one of them, however many hops away" {
   setup_proj
   make_loader "lib/parser/parse.sh" "lib/lexer/lex.sh"

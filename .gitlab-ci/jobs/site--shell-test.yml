@@ -1,5 +1,5 @@
 # The shell suite at a site, sized by the site that runs it: the GitLab
-# adaptor's area where minutes are metered, the whole unit suite where they are
+# adaptor's own tests where minutes are metered, the whole unit suite where they are
 # not (ADR 000023). Both are the test manifest's answer, asked through the same
 # front door a human uses, so no site keeps a list of its own. The manifest
 # also names how many tests run at a time: the suite is bound by forking and
@@ -25,7 +25,7 @@
       unset SHELLOPS_FORGE CI_MERGE_REQUEST_IID CI_MERGE_REQUEST_LABELS CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
     - |
       if [ "$SHELLOPS_SITE" = "staging" ]; then
-        cli/test area lib.gitlab
+        cli/test area --own lib.gitlab
       else
         cli/test suite unit
       fi

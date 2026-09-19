@@ -114,4 +114,4 @@ jobs:
         run: cli/install parallel
 
       - name: shell-tests
-        run: cli/test area lib.forgejo
+        run: cli/test area --own lib.forgejo

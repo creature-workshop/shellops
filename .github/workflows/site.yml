@@ -128,7 +128,7 @@ jobs:
           PRIVATE: ${{ github.event.repository.private }}
         run: |
           if [ "$PRIVATE" = "true" ]; then
-            cli/test area lib.github
+            cli/test area --own lib.github
           else
             cli/test suite unit
           fi
