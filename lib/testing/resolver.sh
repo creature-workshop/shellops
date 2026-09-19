@@ -274,7 +274,7 @@ Options:
             Runner-implemented via <id>_discover; vitest and cargo ship it.
 
 Usage: testing_attach_own_tests "$areas" "$suites"
-DOC
+PUB_FUN
 testing_attach_own_tests() {
   __testing_resolver__attach_own_tests__derived="$(__testing_resolver__derive_all "$1" "$2")" || return 1
   __testing_resolver__fits_argv "the derived test map" \
@@ -283,7 +283,7 @@ testing_attach_own_tests() {
     --argjson derived "$__testing_resolver__attach_own_tests__derived"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Returns the areas object with every area's .tests filled in as
 testing_attach_own_tests fills them, then grown by the tests of the areas that
 load it (__testing_resolver__attach_importers), so a change to a module runs
