@@ -775,7 +775,8 @@
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/opx.api.bats"
+              "test/opx.api.bats",
+              "test/opx.yaml.bats"
             ]
           }
         },
