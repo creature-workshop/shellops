@@ -39,6 +39,14 @@ bundled_paths() {
   self__bundle__files "$BATS_TEST_TMPDIR/bundled"
 }
 
+# The seed the project's bundle carries.
+bundled_seed() {
+  (
+    import "$SHELLOPS_DIR/lib/self/bundle.sh"
+    self__bundle__unpack "$BUNDLE" "$BATS_TEST_TMPDIR/unpacked" && cat "$BATS_TEST_TMPDIR/unpacked/opx.seed"
+  )
+}
+
 seconds_plugin() {
   cat <<'FIX'
 #!/bin/sh
@@ -65,7 +73,8 @@ FIX
   assert_output --partial "packed .ops/@"
   assert [ -f "$BUNDLE" ]
   assert [ ! -e "$TREE" ]
-  assert_equal "$(bundled_paths)" "lib/types/seconds.type.sh"
+  assert_equal "$(bundled_paths)" "lib/types/seconds.type.sh
+opx.seed"
 
   PROJ="$PROJ_DIR" self__bundle__ensure
   PROJ="$PROJ_DIR" @load_types "$PROJ_DIR/lib/types"
@@ -120,8 +129,25 @@ FIX
 
   run compile
   assert_success
-  assert_output --partial "removed .ops/@: no type plugin is left to carry"
-  assert [ ! -e "$BUNDLE" ]
+  assert_output --partial "packed .ops/@"
+  assert [ -e "$BUNDLE" ]
+  run compile --check
+  assert_success
+}
+
+@test "compile: the first compile mints the owner's seed into the bundle, and every compile after carries it" {
+  run compile
+  assert_success
+  assert_output --partial "minted the seed"
+  __seed="$(bundled_seed)"
+  assert [ -n "$__seed" ]
+
+  seconds_plugin | tracked_file lib/types/seconds.type.op.sh >/dev/null
+  run compile
+  assert_success
+  refute_output --partial "minted the seed"
+  assert_equal "$(bundled_seed)" "$__seed"
+
   run compile --check
   assert_success
 }
@@ -135,7 +161,8 @@ FIX
   run compile lib/types/minutes.type.op.sh
   assert_success
   assert_equal "$(bundled_paths)" "lib/types/minutes.type.sh
-lib/types/seconds.type.sh"
+lib/types/seconds.type.sh
+opx.seed"
 }
 
 @test "compile: a plugin of another kind and a library module are refused, each saying what handles it" {
@@ -173,7 +200,8 @@ FIX
 
   run compile
   assert_success
-  assert_equal "$(bundled_paths)" "lib/types/seconds.type.sh"
+  assert_equal "$(bundled_paths)" "lib/types/seconds.type.sh
+opx.seed"
 }
 
 @test "compile --unpacked and SHELLOPS_COMPILE_UNPACKED: write the tree and leave the bundle as it is; the variable cleared, the bundle is written" {

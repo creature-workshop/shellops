@@ -2,15 +2,39 @@
 # program that writes OPX so no two of them spell a node differently.
 #
 # An id is five characters drawn at random from the 64 the format allows and
-# never handed out twice by one program. The draw starts from -v seed=<number>
-# and is this file's own arithmetic, not awk's rand, so one seed draws the
-# same ids under every awk: a document written again from a seed kept under
-# version control keeps its ids. With no seed the draw starts from the clock.
+# never handed out twice by one program. The draw starts from two things the
+# caller gives: -v seed=<number>, which an owner keeps for its whole
+# compilation, and -v unit=<name>, which names this document within it. One
+# seed and one unit always draw the same ids, so a document compiled again
+# keeps them, and two units of one seed draw different ones, so ids do not
+# repeat across a compilation. The draw is this file's own arithmetic, not
+# awk's rand, which no two awks agree on. With no seed it starts from the
+# clock.
 #
 #   opx_emit_composite(1, "suite")          ->  xK_mQ 1.suite
 #   opx_emit_leaf(2, "name", "string", "a") ->  Lp3qR 2.name:string."a"
 
-# Starts the draw, once, from the seed or from the clock.
+# The code of an ASCII character, and 128 for any other.
+function opx_ord(c, __i) {
+  if (!OPX_ORD_READY) {
+    for (__i = 1; __i < 128; __i++) {
+      OPX_ORD[sprintf("%c", __i)] = __i
+    }
+    OPX_ORD_READY = 1
+  }
+  return (c in OPX_ORD) ? OPX_ORD[c] : 128
+}
+
+# A number folded together with the characters of text, under the draw's
+# modulus, so every text moves the number somewhere of its own.
+function opx_mix(number, text, __i) {
+  for (__i = 1; __i <= length(text); __i++) {
+    number = (number * 31 + opx_ord(substr(text, __i, 1))) % 2147483647
+  }
+  return number
+}
+
+# Starts the draw, once, from the seed and the unit, or from the clock.
 function opx_seed_ids() {
   if (OPX_STATE != "") {
     return
@@ -19,7 +43,7 @@ function opx_seed_ids() {
     srand()
     seed = srand()
   }
-  OPX_STATE = (seed % 2147483646) + 1
+  OPX_STATE = (opx_mix(seed % 2147483647, unit) % 2147483646) + 1
 }
 
 # The next number of the draw, from 0 up to but not 1. Lehmer's generator,

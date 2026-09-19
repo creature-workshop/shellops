@@ -21,6 +21,14 @@ awkward_nodes() {
   opx__from_json "$@" < "$FIXTURES/awkward.fixture.json" | without_ids
 }
 
+# Makes PROJ an owner whose compiled tree carries <seed>.
+owner_with_seed() {
+  PROJ="$BATS_TEST_TMPDIR/owner"
+  import__compiled_root "$PROJ"
+  mkdir -p "$__import__compiled_root__path"
+  printf '%s\n' "$1" > "$__import__compiled_root__path/opx.seed"
+}
+
 # The driver's line for the node <id> of the awkward document.
 line_of() {
   awk \
@@ -75,26 +83,43 @@ line_of() {
 }
 
 @test "from_json: a seed draws the same ids on every write, so the fixture is its bytes" {
-  run opx__from_json value 20260919 < "$FIXTURES/awkward.fixture.json"
+  run opx__from_json value "" 20260919 < "$FIXTURES/awkward.fixture.json"
   assert_output "$(cat "$FIXTURES/awkward.fixture.opx")"
 }
 
 @test "from_json: another seed draws other ids" {
-  first="$(opx__from_json value 1 < "$FIXTURES/awkward.fixture.json")"
-  second="$(opx__from_json value 2 < "$FIXTURES/awkward.fixture.json")"
+  first="$(opx__from_json value "" 1 < "$FIXTURES/awkward.fixture.json")"
+  second="$(opx__from_json value "" 2 < "$FIXTURES/awkward.fixture.json")"
   [ "$first" != "$second" ]
 }
 
-@test "seed: a fresh seed is a number, and two are not the same" {
-  run opx__seed
-  assert_output --regexp '^[0-9]+$'
-  [ "$(opx__seed)" != "$(opx__seed)" ]
+@test "from_json: with no seed named, the ids are drawn from the seed PROJ's compiled tree carries" {
+  owner_with_seed 20260919
+  run opx__from_json < "$FIXTURES/awkward.fixture.json"
+  assert_output "$(cat "$FIXTURES/awkward.fixture.opx")"
 }
 
-@test "from_json: two writes of one document with no seed draw different ids" {
+@test "from_json: one seed draws the same ids for one unit, and different ids for another" {
+  owner_with_seed 20260919
+  first="$(opx__from_json value trace/map < "$FIXTURES/awkward.fixture.json")"
+  again="$(opx__from_json value trace/map < "$FIXTURES/awkward.fixture.json")"
+  other="$(opx__from_json value trace/audit < "$FIXTURES/awkward.fixture.json")"
+  assert_equal "$first" "$again"
+  [ "$first" != "$other" ]
+}
+
+@test "from_json: where PROJ carries no seed, two writes draw different ids" {
+  PROJ="$BATS_TEST_TMPDIR/uncompiled"
+  mkdir -p "$PROJ"
   first="$(opx__from_json < "$FIXTURES/awkward.fixture.json")"
   second="$(opx__from_json < "$FIXTURES/awkward.fixture.json")"
   [ "$first" != "$second" ]
+}
+
+@test "seed: a minted seed is a number, and two are not the same" {
+  run opx__seed__mint
+  assert_output --regexp '^[0-9]+$'
+  [ "$(opx__seed__mint)" != "$(opx__seed__mint)" ]
 }
 
 @test "from_json: what it writes reads back as the JSON it was given, byte for byte" {
