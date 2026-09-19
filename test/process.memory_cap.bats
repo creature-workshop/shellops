@@ -27,10 +27,12 @@ setup() {
   assert_output "204800"
 }
 
-@test "process__memory_cap__run: the caller stays uncapped" {
+@test "process__memory_cap__run: the caller keeps the cap it had" {
+  before="$(sh -c 'ulimit -v')"
+
   SHELLOPS_MEMORY_CAP_KB=204800 process__memory_cap__run true
   run sh -c 'ulimit -v'
-  assert_output "unlimited"
+  assert_output "$before"
 }
 
 @test "process__memory_cap__run: output and exit status pass through" {

@@ -151,12 +151,18 @@ as_owner() {
   assert [ -f "$OUT/lib/greet.sh" ]
 }
 
+# Unpacks <bundle> into <dir> from a shell of its own, as two shells at
+# once do, since a subshell shares its parent's pid and so its scratch names.
+unpack_in_own_shell() {
+  bash -c 'source "$SHELLOPS_DIR/.envrc" && import "$SHELLOPS_DIR/lib/self/bundle.sh" && self__bundle__unpack "$1" "$2"' unpack "$1" "$2"
+}
+
 @test "self__bundle__unpack: two shells unpacking the same bundle at once each end with one whole tree and no leftovers" {
   sample_tree
   self__bundle__bake "$TREE" "$BUNDLE"
 
-  (self__bundle__unpack "$BUNDLE" "$OUT") &
-  (self__bundle__unpack "$BUNDLE" "$OUT") &
+  unpack_in_own_shell "$BUNDLE" "$OUT" &
+  unpack_in_own_shell "$BUNDLE" "$OUT" &
   wait
 
   assert_equal "$(self__bundle__files "$OUT")" "$(self__bundle__files "$TREE")"

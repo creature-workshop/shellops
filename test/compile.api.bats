@@ -34,7 +34,7 @@ tree_file() {
 @test "compile__stage: with files, the bundle's tree with those lowered over it; with none, an empty tree the tracked plugins lower into" {
   printf 'kept\n' | tree_file "$BATS_TEST_TMPDIR/seed" lib/types/kept.type.sh
   mkdir -p "$PROJ/.ops"
-  self__bundle__pack "$BATS_TEST_TMPDIR/seed" > "$PROJ/.ops/@"
+  self__bundle__bake "$BATS_TEST_TMPDIR/seed" "$PROJ/.ops/@"
 
   compile__stage "$WORK" ""
   assert_equal "$(self__bundle__files "$WORK")" ""
@@ -57,6 +57,8 @@ tree_file() {
 }
 
 @test "compile__check: names a path not compiled, one left behind, and one stale with its source, and passes when the trees agree" {
+  mkdir -p "$PROJ/.ops"
+  printf '# ops bundle 1\n' > "$PROJ/.ops/@"
   printf 'same\n' | tree_file "$BUNDLED" lib/types/same.type.sh
   printf 'same\n' | tree_file "$WORK" lib/types/same.type.sh
   printf 'old\n' | tree_file "$BUNDLED" lib/types/stale.type.sh

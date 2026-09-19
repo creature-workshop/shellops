@@ -119,12 +119,13 @@ capped_suite_defaults() { echo '{"runner":"capped"}'; }
   assert_output "204800"
 }
 
-@test "run: the cap is the runner's, not the caller's" {
+@test "run: the cap is the runner's, and the caller keeps the cap it had" {
   testing_register_adapter "capped"
+  before="$(sh -c 'ulimit -v')"
 
   SHELLOPS_MEMORY_CAP_KB=204800 testing_run "capped" "{}" >/dev/null
   run sh -c 'ulimit -v'
-  assert_output "unlimited"
+  assert_output "$before"
 }
 
 # A coverage-measuring adapter: the whole contract plus the optional
