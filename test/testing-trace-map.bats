@@ -63,6 +63,12 @@ __stub_suite_schema() {
   }'
 }
 
+# The array at <path> of <struct>, on one line.
+array_at() {
+  __array_at__value="$(@get "$1" "$2")"
+  @compact "$__array_at__value"
+}
+
 @test "map: records every file of a file-keyed suite on its own, and leaves a package-keyed suite out" {
   command -v strace >/dev/null 2>&1 || skip "strace is not installed"
   @is_true "$(__testing__trace__permitted)" || skip "ptrace is not permitted here"
@@ -77,18 +83,18 @@ __stub_suite_schema() {
   cd "$TEST_PROJ"
 
   suites="$(testing_effective_suites '{"unit":{"runner":"ttt"},"crate":{"runner":"ppp"}}')"
-  run testing__trace__map "$suites" "$RUN_ONE"
+  run --separate-stderr testing__trace__map "$suites" "$RUN_ONE"
   assert_success
   map="$output"
-  assert_equal "$(@get "$map" '.suites | keys')" '["unit"]'
+  assert_equal "$(array_at "$map" '.suites | keys')" '["unit"]'
   assert_equal "$(@get "$map" '.suites.unit.runner')" ttt
-  assert_equal "$(@get "$map" '.suites.unit.tests | keys')" '["spec/a.spec","spec/b.spec"]'
-  assert_equal "$(@get "$map" '.suites.unit.tests["spec/a.spec"].reads')" '["lib/a.sh","spec/a.spec"]'
-  assert_equal "$(@get "$map" '.suites.unit.tests["spec/b.spec"].reads')" '["lib/b.sh","spec/b.spec"]'
+  assert_equal "$(array_at "$map" '.suites.unit.tests | keys')" '["spec/a.spec","spec/b.spec"]'
+  assert_equal "$(array_at "$map" '.suites.unit.tests["spec/a.spec"].reads')" '["lib/a.sh","spec/a.spec"]'
+  assert_equal "$(array_at "$map" '.suites.unit.tests["spec/b.spec"].reads')" '["lib/b.sh","spec/b.spec"]'
   assert_equal "$(@get "$map" '.suites.unit.tests["spec/a.spec"].status')" passed
-  assert_equal "$(@get "$map" '.suites.unit.tests["spec/a.spec"].execs')" '["cat","head","sed"]'
+  assert_equal "$(array_at "$map" '.suites.unit.tests["spec/a.spec"].execs')" '["cat","head","sed"]'
   assert_equal "$(@get "$map" '.commit')" null
-  assert_line --partial "suite 'crate' is not keyed by file path"
+  grep -q "suite 'crate' is not keyed by file path" <<< "$stderr"
 }
 
 @test "map: the harness's own reads are not the test's" {
@@ -109,9 +115,9 @@ __stub_suite_schema() {
 cat "$(head -n 1 "$2")" >/dev/null
 SH
 
-  run testing__trace__map "$(testing_effective_suites '{"unit":{"runner":"ttt"}}')" "$RUN_ONE"
+  run --separate-stderr testing__trace__map "$(testing_effective_suites '{"unit":{"runner":"ttt"}}')" "$RUN_ONE"
   assert_success
-  assert_equal "$(@get "$output" '.suites.unit.tests["spec/a.spec"].reads')" '["lib/a.sh","spec/a.spec"]'
+  assert_equal "$(array_at "$output" '.suites.unit.tests["spec/a.spec"].reads')" '["lib/a.sh","spec/a.spec"]'
 }
 
 @test "map: refuses to run with no command to run a test file with" {
@@ -131,8 +137,8 @@ SH
   track_files lib spec
   cd "$TEST_PROJ"
 
-  run testing__trace__map "$(testing_effective_suites '{"unit":{"runner":"ttt"}}')" "$RUN_ONE"
+  run --separate-stderr testing__trace__map "$(testing_effective_suites '{"unit":{"runner":"ttt"}}')" "$RUN_ONE"
   assert_success
   assert_equal "$(@get "$output" '.suites.unit.tests["spec/a.spec"].status')" failed
-  assert_equal "$(@get "$output" '.suites.unit.tests["spec/a.spec"].reads')" '["lib/a.sh","spec/a.spec"]'
+  assert_equal "$(array_at "$output" '.suites.unit.tests["spec/a.spec"].reads')" '["lib/a.sh","spec/a.spec"]'
 }
