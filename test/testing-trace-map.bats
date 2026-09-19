@@ -65,7 +65,7 @@ __stub_suite_schema() {
 
 @test "map: records every file of a file-keyed suite on its own, and leaves a package-keyed suite out" {
   command -v strace >/dev/null 2>&1 || skip "strace is not installed"
-  @is_true "$(testing__trace__permitted)" || skip "ptrace is not permitted here"
+  @is_true "$(__testing__trace__permitted)" || skip "ptrace is not permitted here"
 
   setup_git_proj
   mkdir -p "$TEST_PROJ/lib" "$TEST_PROJ/spec"
@@ -93,7 +93,7 @@ __stub_suite_schema() {
 
 @test "map: the harness's own reads are not the test's" {
   command -v strace >/dev/null 2>&1 || skip "strace is not installed"
-  @is_true "$(testing__trace__permitted)" || skip "ptrace is not permitted here"
+  @is_true "$(__testing__trace__permitted)" || skip "ptrace is not permitted here"
 
   setup_git_proj
   mkdir -p "$TEST_PROJ/lib" "$TEST_PROJ/spec"
@@ -122,7 +122,7 @@ SH
 
 @test "map: a test that fails still records what it read, with its status" {
   command -v strace >/dev/null 2>&1 || skip "strace is not installed"
-  @is_true "$(testing__trace__permitted)" || skip "ptrace is not permitted here"
+  @is_true "$(__testing__trace__permitted)" || skip "ptrace is not permitted here"
 
   setup_git_proj
   mkdir -p "$TEST_PROJ/lib" "$TEST_PROJ/spec"
