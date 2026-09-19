@@ -163,7 +163,7 @@ cmd_area() {
     esac
   done
 
-  if [ "$#" -eq 0 ]; then
+  if @is_zero "$#"; then
     log "ops test area: at least one area name is required"
     log "$USAGE"
     exit 1
@@ -182,7 +182,7 @@ Run one configured suite, by the name the testing config gives it: in full,
 or the given test files alone.
 DOC
 cmd_suite() {
-  if [ "$#" -eq 0 ]; then
+  if @is_zero "$#"; then
     log "ops test suite: a suite name is required"
     log "$USAGE"
     exit 1
@@ -198,7 +198,7 @@ edit. A path no area maps is mapping drift, so it widens the run to the full
 suite -- the same judgement a review gets.
 DOC
 cmd_files() {
-  if [ "$#" -eq 0 ]; then
+  if @is_zero "$#"; then
     log "ops test files: at least one path is required"
     log "$USAGE"
     exit 1

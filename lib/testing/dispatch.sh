@@ -1113,7 +1113,7 @@ testing_run_suite() {
   shift
   __testing_run_suite__cfg="$(__testing_dispatch__suite_config "$__testing_run_suite__name")" || return 1
 
-  if [ "$#" -eq 0 ]; then
+  if @is_zero "$#"; then
     __testing_dispatch__run_suite_in_full "$__testing_run_suite__name" "$__testing_run_suite__cfg"
     return
   fi
