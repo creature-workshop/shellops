@@ -47,3 +47,10 @@ compile that the declaration is stale, and nothing else changes for it.
   import path at all rather than a partial one.
 - ADR 000015's footprint for an experiment narrows from "reachable by
   import" to "reachable by import where declared".
+
+## Amended 2026-09-18
+
+ADR 000034 withdraws the marked shim this gate rests on, and the gate was
+never built: no `.ops/experimental/` and no `experimental` list in the
+manifest exist. OPS-1033 takes up how an experiment is marked and how a
+consumer reaches one, for the engine that can tell the two apart.

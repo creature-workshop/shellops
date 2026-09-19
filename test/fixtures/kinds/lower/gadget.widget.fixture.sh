@@ -1,7 +1,7 @@
 #!/bin/sh
 # GENERATED FILE. DO NOT EDIT.
 # Lowered from test/fixtures/kinds/lower/gadget.widget.op.sh by kinds_lower. Any edit here is lost at the next
-# ops compile, and CI refuses the tree while this file differs from what
+# ops compile, and CI refuses the bundle while this file differs from what
 # its source lowers to. Edit the source.
 
 :<<'DOC'

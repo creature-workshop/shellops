@@ -1,13 +1,17 @@
+# Sourced by each installed hook before its commands run: the per-process
+# memory cap every command runs under (lib/process/memory_cap.sh).
+rc: ./.lefthookrc
+
 pre-commit:
   parallel: true
   commands:
-    # Commit compiles (ADR 000010): the compiled copies under .ops/__compiled__ are
-    # staged with the source that changed, so the tracked tree never lags it.
-    # An unmarked shim warns here and is refused in CI once the move is done
-    # (ADR 000016).
+    # Commit compiles (ADR 000010): the bundle, .ops/@, is staged with the type
+    # plugin that changed, so the tracked bundle never lags its source. The
+    # compile runs whole, so a deleted plugin leaves the bundle in the same
+    # commit, and with SHELLOPS_COMPILE_UNPACKED cleared, so a commit always
+    # carries the bundle (ADR 000034).
     compile:
-      glob: "lib/**/*.sh"
-      run: SHELLOPS_DIR="$PWD" PROJ="$PWD" cli/compile --shims=warn {staged_files} && git add .ops/__compiled__
+      run: SHELLOPS_DIR="$PWD" PROJ="$PWD" SHELLOPS_COMPILE_UNPACKED= cli/compile && git add .ops/@
     shellcheck:
       run: .scripts/shellcheck {staged_files}
     lint:

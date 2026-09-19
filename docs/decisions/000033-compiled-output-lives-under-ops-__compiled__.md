@@ -39,3 +39,10 @@ root swap the same spelling resolves through it and no caller changes.
   lint leaves `.ops/` out.
 - ADR 000013's `<owner>/.ops/<path>` reads `<owner>/.ops/__compiled__/<path>`
   from here on.
+
+## Amended 2026-09-18
+
+ADR 000034 makes the tree the owner's bundle, `.ops/@`, unpacks to, and
+names it for that: `.ops/__unp@cked__/`, derived and ignored, mirroring the
+library path as before. The bundle is the tracked, generated file;
+`.gitattributes` marks it, and `.gitignore` names the tree.

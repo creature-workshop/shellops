@@ -32,6 +32,13 @@ noschema_run_selected() { :; }
 noschema_run_all() { :; }
 noschema_suite_defaults() { echo '{"runner":"noschema"}'; }
 
+# "capped" reports the cap it runs under, so a test can read what the
+# registry hands a runner.
+capped_run_selected() { shift; sh -c 'ulimit -v'; }
+capped_run_all() { sh -c 'ulimit -v'; }
+capped_suite_schema() { echo '{"properties":{"runner":{"const":"capped"}},"additionalProperties":false}'; }
+capped_suite_defaults() { echo '{"runner":"capped"}'; }
+
 @test "register_adapter: registers an adapter defining both contract functions" {
   run testing_register_adapter "demo"
   assert_success
@@ -102,6 +109,23 @@ noschema_suite_defaults() { echo '{"runner":"noschema"}'; }
   run testing_run "missing" "{}"
   assert_failure
   assert_output --partial "no adapter registered"
+}
+
+@test "run: the runner runs under the per-process memory cap" {
+  testing_register_adapter "capped"
+
+  SHELLOPS_MEMORY_CAP_KB=204800 run testing_run "capped" "{}" "a.bats"
+  assert_success
+  assert_output "204800"
+}
+
+@test "run: the cap is the runner's, and the caller keeps the cap it had" {
+  testing_register_adapter "capped"
+  before="$(sh -c 'ulimit -v')"
+
+  SHELLOPS_MEMORY_CAP_KB=204800 testing_run "capped" "{}" >/dev/null
+  run sh -c 'ulimit -v'
+  assert_output "$before"
 }
 
 # A coverage-measuring adapter: the whole contract plus the optional

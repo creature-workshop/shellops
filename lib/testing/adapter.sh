@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 
+import "$SHELLOPS_DIR/lib/process/memory_cap.sh"
+
 :<<'DOC'
 Adapter registry and contract -- the only TIA layer allowed to know a framework,
 and only behind a tiny contract.
@@ -145,9 +147,10 @@ testing_adapter_ids() {
 }
 
 :<<'DOC'
-Runs an adapter, forwarding the suite config to its run role. With no files,
-invokes <id>_run_all "$suite_cfg"; with files, invokes <id>_run_selected
-"$suite_cfg" "$@". Fails (returns 1) when the id is not registered.
+Runs an adapter under the per-process memory cap (lib/process/memory_cap.sh),
+forwarding the suite config to its run role. With no files, invokes
+<id>_run_all "$suite_cfg"; with files, invokes <id>_run_selected "$suite_cfg"
+"$@". Fails (returns 1) when the id is not registered.
 
 Usage:
   testing_run "<id>" "<suite_cfg>"
@@ -164,9 +167,9 @@ testing_run() {
   fi
 
   if [ "$#" -eq 0 ]; then
-    "${__testing_run__id}_run_all" "$__testing_run__config"
+    process__memory_cap__run "${__testing_run__id}_run_all" "$__testing_run__config"
   else
-    "${__testing_run__id}_run_selected" "$__testing_run__config" "$@"
+    process__memory_cap__run "${__testing_run__id}_run_selected" "$__testing_run__config" "$@"
   fi
 }
 

@@ -49,3 +49,11 @@ the copy stands where the shim stood, and still no importer changes.
   pre-commit hook runs.
 - Nothing may import a `*.op.sh`: the shim generator skips them and the
   importer refuses the suffix, per ADR 000009.
+
+## Amended 2026-09-18
+
+ADR 000034 withdraws the shim. `import` sources a library module's compiled
+copy when the tree holds one and the module's own file otherwise, one
+builtin test per import, so a module the engine has not compiled needs no
+file standing in for it. The tree is complete once the owner's bundle is
+unpacked, and holds engine output alone.

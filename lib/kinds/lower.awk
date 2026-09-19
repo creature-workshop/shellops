@@ -16,7 +16,7 @@
 function print_generated_header() {
   print "# GENERATED FILE. DO NOT EDIT."
   printf "# Lowered from %s by kinds_lower. Any edit here is lost at the next\n", source
-  print "# ops compile, and CI refuses the tree while this file differs from what"
+  print "# ops compile, and CI refuses the bundle while this file differs from what"
   print "# its source lowers to. Edit the source."
 }
 

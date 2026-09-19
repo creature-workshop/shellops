@@ -139,58 +139,23 @@ this clone came from, through `action forge report-run`, under the site
 named <name>; prints the outcome it answers with ({state, url}). Non-zero
 when the wait itself failed.
 
-A forge names its owner, repo, host and token variable only when it has a
-host; the action is handed the ones the forge carries and defaults the
-rest to this repository's own, as a mirrored forge wants.
-
 Usage: __sites__forges__report <name> <forge> <sha>
 DOC
 __sites__forges__report() {
-  __sites__forges__report__name="$1"
-  __sites__forges__report__sha="$3"
   @let "$2" __sites__forges__report__ forge owner repo host token_env
 
-  __sites__forges__report__flags="$(@arr)"
-  __sites__forges__report__flags="$(__sites__forges__flag_when "$__sites__forges__report__flags" --owner "$__sites__forges__report__owner")"
-  __sites__forges__report__flags="$(__sites__forges__flag_when "$__sites__forges__report__flags" --repo "$__sites__forges__report__repo")"
-  __sites__forges__report__flags="$(__sites__forges__flag_when "$__sites__forges__report__flags" --host "$__sites__forges__report__host")"
-  __sites__forges__report__flags="$(__sites__forges__flag_when "$__sites__forges__report__flags" --token-env "$__sites__forges__report__token_env")"
-
-  @apply __sites__forges__report_run \
-    --site "$__sites__forges__report__name" \
+  "$SHELLOPS_DIR/action" forge report-run \
+    --site "$1" \
     --forge "$__sites__forges__report__forge" \
-    --sha "$__sites__forges__report__sha" \
-    "$__sites__forges__report__flags"
+    --sha "$3" \
+    --owner "$__sites__forges__report__owner" \
+    --repo "$__sites__forges__report__repo" \
+    --host "$__sites__forges__report__host" \
+    --token-env "$__sites__forges__report__token_env"
   __sites__forges__report__status=$?
 
   @unlet __sites__forges__report__ forge owner repo host token_env
   return "$__sites__forges__report__status"
-}
-
-: <<'DOC'
-Prints the flag array <flags> with <flag> and <value> appended when <value>
-is defined, and unchanged when it is empty.
-
-  __sites__forges__flag_when '[]' --owner ''        ->  []
-  __sites__forges__flag_when '[]' --owner ksoft     ->  ["--owner", "ksoft"]
-
-Usage: __sites__forges__flag_when <flags> <flag> <value>
-DOC
-__sites__forges__flag_when() {
-  __sites__forges__flag_when__flags="$1"
-  if @defined "$3"; then
-    __sites__forges__flag_when__flags="$(@push "$__sites__forges__flag_when__flags" "$2")"
-    __sites__forges__flag_when__flags="$(@push "$__sites__forges__flag_when__flags" "$3")"
-  fi
-  printf '%s\n' "$__sites__forges__flag_when__flags"
-}
-
-: <<'DOC'
-Runs `action forge report-run` with the flags given; the one seam between
-the site and the action.
-DOC
-__sites__forges__report_run() {
-  "$SHELLOPS_DIR/action" forge report-run "$@"
 }
 
 : <<'DOC'

@@ -1,27 +1,25 @@
 #!/bin/sh
 
-import "$SHELLOPS_DIR/lib/kinds/lower.sh"
+import \
+  "$SHELLOPS_DIR/lib/kinds/lower.sh" \
+  "$SHELLOPS_DIR/lib/self/bundle.sh"
 
 : <<'DOC'
-The compile step: every library module has its compiled copy under the
-owner's .ops/__compiled__/, the tree import resolves through (ADR 000013,
-ADR 000033). A type plugin, <name>.type.op.sh, is lowered to its plain
-functions; every other module gets a shim, one line sourcing the module
-through its owner, until the engine compiles it. A plugin of another kind
-gets nothing: its kind loads it. The paths here are relative to PROJ, and
-the compiled path of a source comes from the importer's placement, so the
-two never disagree on where the tree is.
+The compile step: the type plugins git tracks under PROJ/lib, lowered to
+their plain functions in a work tree and packed as PROJ's bundle, .ops/@,
+the one file the importer's tree is unpacked from (ADR 000034). A type
+plugin, <name>.type.op.sh, lowers to its path with .op.sh as .sh. A module
+and a plugin of another kind compile to nothing, the one imported from its
+source and the other loaded by its kind, until the engine compiles them.
+A source path here is relative to PROJ, and a compiled path is relative to
+the tree, the way the bundle carries it and the importer places it.
 
   compile__compiled_path lib/structs/types/int.type.op.sh
-    ->  .ops/__compiled__/lib/structs/types/int.type.sh
-  compile__compiled_path lib/git/api.sh
-    ->  .ops/__compiled__/lib/git/api.sh
+    ->  lib/structs/types/int.type.sh
 DOC
 
 # What a source under lib/ is to the compile.
 @enum __compile__KIND TYPE PLUGIN MODULE
-
-__compile__TEMPLATE="$SHELLOPS_DIR/lib/compile/shim.sh.template"
 
 : <<'DOC'
 Prints what the source <file> is to the compile: the enum's TYPE for a
@@ -37,40 +35,38 @@ compile__source_kind() {
 }
 
 : <<'DOC'
-Prints every source git tracks under PROJ/lib that the compile writes a
-copy for, one per line: the modules and the type plugins, never a plugin of
-another kind and never a test fixture, which a suite lowers for itself.
+Prints every source git tracks under PROJ/lib that the compile lowers, one
+per line: the type plugins, never a test fixture, which a suite lowers for
+itself.
 DOC
 compile__sources() {
   # structs-lint: allow -- a filter over the index's paths, not a value's spelling
-  git_tracked_files "$PROJ" | grep '^lib/.*\.sh$' | grep -v '\.op\.sh$'
-  # structs-lint: allow -- the same filter, for the type plugins
   git_tracked_files "$PROJ" | grep '^lib/.*\.type\.op\.sh$' || true
 }
 
 : <<'DOC'
-Prints the path, relative to PROJ, the compiled copy of the source <file>
-is written to: where the importer places it, with .op.sh as .sh for a type
-plugin.
+Prints the path, relative to the compiled tree, the type plugin <file>
+lowers to: its own path with .op.sh as .sh.
 DOC
 compile__compiled_path() {
-  case "$(compile__source_kind "$1")" in
-    "$__compile__KIND_TYPE") import_compiled_path "$PROJ/${1%.op.sh}.sh" ;;
-    *) import_compiled_path "$PROJ/$1" ;;
-  esac
-  printf '%s\n' "${__import_compiled_path__path#"$PROJ"/}"
+  printf '%s\n' "${1%.op.sh}.sh"
 }
 
 : <<'DOC'
-Prints the compiled copy of the source <file>: the lowered form of a type
-plugin, failing with the lowering's diagnostics when it does not lower, or
-the shim of a module.
+Prints the type plugin <file> the compiled copy <path> was lowered from.
+
+  compile__source_of lib/types/seconds.type.sh  ->  lib/types/seconds.type.op.sh
+DOC
+compile__source_of() {
+  printf '%s\n' "${1%.sh}.op.sh"
+}
+
+: <<'DOC'
+Prints the lowered form of the type plugin <file>, failing with the
+lowering's diagnostics when it does not lower.
 DOC
 compile__compiled_text() {
-  case "$(compile__source_kind "$1")" in
-    "$__compile__KIND_TYPE") kinds_lower type "$(compile__plugin_name "$1")" "$(@type_roles)" "$(@type_required)" "$1" ;;
-    *) compile__shim "$1" ;;
-  esac
+  kinds_lower type "$(compile__plugin_name "$1")" "$(@type_roles)" "$(@type_required)" "$1"
 }
 
 : <<'DOC'
@@ -83,171 +79,199 @@ compile__plugin_name() {
 }
 
 : <<'DOC'
-Prints the shim for the module <file>, the template shim.sh.template with
-the module, its owner's variable and its reason for staying a shim filled
-in; the reason line goes when the module gives none.
+Writes the lowered form of the type plugin <file> under the work tree
+<tree>, naming the path it wrote. Fails when the plugin does not lower.
 
-  compile__shim lib/git/api.sh
-    ->  . "$SHELLOPS_DIR/lib/git/api.sh", under the generated header
-DOC
-compile__shim() {
-  __compile__shim__reason="$(compile__shim_reason "$1")"
-  if [ -n "$__compile__shim__reason" ]; then
-    sed \
-      -e "s|{{MODULE}}|$1|g" \
-      -e "s|\${OWNER}|\$$(compile__owner_variable)|" \
-      -e "s|^{{REASON}}\$|$__compile__shim__reason|" \
-      "$__compile__TEMPLATE"
-  else
-    sed \
-      -e "s|{{MODULE}}|$1|g" \
-      -e "s|\${OWNER}|\$$(compile__owner_variable)|" \
-      -e '/^{{REASON}}$/d' \
-      "$__compile__TEMPLATE"
-  fi
-}
-
-: <<'DOC'
-Prints the module <file>'s '# shim: <reason>' line when it has one.
-DOC
-compile__shim_reason() {
-  grep -m1 '^# shim: .' "$1" || true
-}
-
-: <<'DOC'
-Prints the name of the variable a shim sources its module through:
-SHELLOPS_DIR when PROJ is the shellops tree itself, PROJ otherwise, so the
-shim holds wherever the tree is checked out.
-DOC
-compile__owner_variable() {
-  if [ "$PROJ" = "$SHELLOPS_DIR" ]; then
-    printf 'SHELLOPS_DIR\n'
-  else
-    printf 'PROJ\n'
-  fi
-}
-
-: <<'DOC'
-Prints true when the module <file> says why it stays a shim, false when it
-does not; a type plugin is never a shim and prints true.
-DOC
-compile__shim_is_marked() {
-  case "$(compile__source_kind "$1")" in
-    "$__compile__KIND_TYPE") @true ;;
-    *) @succeeds grep -q '^# shim: .' "$1" ;;
-  esac
-}
-
-: <<'DOC'
-Prints every module among the lines of <files> that would be an unmarked
-shim, one per line.
-DOC
-compile__unmarked_shims() {
-  while IFS= read -r __compile__unmarked_shims__file; do
-    [ -n "$__compile__unmarked_shims__file" ] || continue
-    if @is_false "$(compile__shim_is_marked "$__compile__unmarked_shims__file")"; then
-      printf '%s\n' "$__compile__unmarked_shims__file"
-    fi
-  done <<EOF
-$1
-EOF
-}
-
-: <<'DOC'
-Writes the compiled copy of the source <file> under the compiled tree,
-naming the file it wrote. Fails when the source does not compile.
+Usage: compile__write <file> <tree>
 DOC
 compile__write() {
   __compile__write__out="$(compile__compiled_path "$1")"
   __compile__write__text="$(compile__compiled_text "$1")" || return 1
-  mkdir -p "$(dirname "$__compile__write__out")"
-  printf '%s\n' "$__compile__write__text" > "$__compile__write__out"
+  mkdir -p "$(dirname "$2/$__compile__write__out")"
+  printf '%s\n' "$__compile__write__text" > "$2/$__compile__write__out"
   log "compiled $1 -> $__compile__write__out"
 }
 
 : <<'DOC'
-Fails naming the compiled copy of the source <file> when it is missing or
-differs from what the source compiles to now.
+Sets __compile__bundle__file to PROJ's bundle: $PROJ/.ops/@.
 DOC
-compile__check() {
-  __compile__check__out="$(compile__compiled_path "$1")"
-  __compile__check__text="$(compile__compiled_text "$1")" || return 1
-  if [ ! -f "$__compile__check__out" ]; then
-    error "not compiled: $__compile__check__out (run ops compile)"
-    return 1
+compile__bundle() {
+  self__bundle__path "$PROJ"
+  __compile__bundle__file="$__self__bundle__path__file"
+}
+
+: <<'DOC'
+Unpacks PROJ's bundle into the directory <dir>, and leaves it empty when
+PROJ carries no bundle.
+
+Usage: compile__unpack_bundle <dir>
+DOC
+compile__unpack_bundle() {
+  compile__bundle
+  mkdir -p "$1"
+  [ -f "$__compile__bundle__file" ] || return 0
+  self__bundle__unpack "$__compile__bundle__file" "$1"
+}
+
+: <<'DOC'
+Fills the work tree <tree> a bundle is packed from. With the newline-separated
+<files>, the bundle's own tree with those sources lowered over it; with
+none, every type plugin git tracks under PROJ/lib lowered into an empty
+tree, so a plugin whose source is gone leaves it. Fails when any source
+does not lower, after trying them all.
+
+Usage: compile__stage <tree> <files>
+DOC
+compile__stage() {
+  if @defined "$2"; then
+    compile__unpack_bundle "$1"
+    compile__each_source "$1" "$2"
+  else
+    mkdir -p "$1"
+    compile__each_source "$1" "$(compile__sources)"
   fi
-  if [ "$__compile__check__text" != "$(cat "$__compile__check__out")" ]; then
-    error "stale: $__compile__check__out differs from what $1 compiles to (run ops compile)"
-    return 1
-  fi
 }
 
 : <<'DOC'
-Prints every file under the compiled tree's lib/ whose source is gone, one
-per line: a module with no lib/ file of that path, or a lowered type with
-no plugin.
+Lowers each line of <files> into the work tree <tree>; fails when any run
+fails, after running them all.
+
+Usage: compile__each_source <tree> <files>
 DOC
-compile__left_behind() {
-  __compile__left_behind__root="$(compile__compiled_lib)"
-  [ -d "$__compile__left_behind__root" ] || return 0
-  find "$__compile__left_behind__root" -type f -name '*.sh' | while IFS= read -r __compile__left_behind__file; do
-    if [ -z "$(compile__source_of "$__compile__left_behind__file")" ]; then
-      printf '%s\n' "$__compile__left_behind__file"
-    fi
-  done
+compile__each_source() {
+  __compile__each_source__status=0
+  while IFS= read -r __compile__each_source__file; do
+    [ -n "$__compile__each_source__file" ] || continue
+    compile__write "$__compile__each_source__file" "$1" || __compile__each_source__status=1
+  done <<EOF
+$2
+EOF
+  return "$__compile__each_source__status"
 }
 
 : <<'DOC'
-Prints the compiled tree's lib/, relative to PROJ, where the importer
-places it: .ops/__compiled__/lib.
-DOC
-compile__compiled_lib() {
-  import_compiled_path "$PROJ/lib/"
-  __compile__compiled_lib__dir="${__import_compiled_path__path#"$PROJ"/}"
-  printf '%s\n' "${__compile__compiled_lib__dir%/}"
-}
+Bakes the work tree <tree> as PROJ's bundle, naming it, unless the bundle
+already carries that tree, unpacked at <bundled>, in which case nothing is
+written, so a compile that changes nothing leaves the bundle's bytes and
+its time alone. A tree with nothing in it removes the bundle instead, so an
+owner with no type plugin carries none.
 
-: <<'DOC'
-Prints the source the compiled copy <file> was written from, when it still
-exists: the module at the same path, or the type plugin a .type.sh lowers.
+Usage: compile__pack <tree> <bundled>
 DOC
-compile__source_of() {
-  __compile__source_of__rel="lib/${1#"$(compile__compiled_lib)"/}"
-  if [ -f "$__compile__source_of__rel" ]; then
-    printf '%s\n' "$__compile__source_of__rel"
+compile__pack() {
+  compile__bundle
+  if [ -z "$(self__bundle__files "$1")" ]; then
+    compile__remove_bundle
     return 0
   fi
-  case "$__compile__source_of__rel" in
-    *.type.sh)
-      if [ -f "${__compile__source_of__rel%.sh}.op.sh" ]; then
-        printf '%s\n' "${__compile__source_of__rel%.sh}.op.sh"
-      fi
-      ;;
-  esac
+  if [ -f "$__compile__bundle__file" ] && @is_false "$(compile__differs "$2" "$1")"; then
+    log "ops compile: the bundle is current."
+    return 0
+  fi
+  mkdir -p "$(dirname "$__compile__bundle__file")"
+  self__bundle__bake "$1" "$__compile__bundle__file" || return 1
+  log "packed ${__compile__bundle__file#"$PROJ"/}"
 }
 
 : <<'DOC'
-Removes every compiled copy whose source is gone, naming each.
+Prints true when the trees <bundled> and <tree> differ in any path or any
+file's bytes, false when they carry the same files.
+
+Usage: compile__differs <bundled> <tree>
 DOC
-compile__remove_left_behind() {
-  __compile__remove_left_behind__gone="$(compile__left_behind)"
-  @defined "$__compile__remove_left_behind__gone" || return 0
-  while IFS= read -r __compile__remove_left_behind__file; do
-    [ -n "$__compile__remove_left_behind__file" ] || continue
-    rm -f "$__compile__remove_left_behind__file"
-    log "removed $__compile__remove_left_behind__file: its source is gone"
+compile__differs() {
+  while IFS= read -r __compile__differs__path; do
+    [ -n "$__compile__differs__path" ] || continue
+    if ! cmp -s "$1/$__compile__differs__path" "$2/$__compile__differs__path" 2>/dev/null; then
+      @true
+      return 0
+    fi
   done <<EOF
-$__compile__remove_left_behind__gone
+$(compile__paths_of_either "$1" "$2")
 EOF
+  @false
 }
 
 : <<'DOC'
-Fails naming each compiled copy whose source is gone.
+Removes PROJ's bundle when it carries one, saying so.
 DOC
-compile__check_left_behind() {
-  __compile__check_left_behind__gone="$(compile__left_behind)"
-  @defined "$__compile__check_left_behind__gone" || return 0
-  error "left behind, their sources gone (run ops compile):"
-  log "$__compile__check_left_behind__gone"
-  return 1
+compile__remove_bundle() {
+  compile__bundle
+  [ -f "$__compile__bundle__file" ] || return 0
+  rm -f "$__compile__bundle__file"
+  log "removed ${__compile__bundle__file#"$PROJ"/}: no type plugin is left to carry"
+}
+
+: <<'DOC'
+Puts the work tree <tree> in place as PROJ's compiled tree, where the
+importer reads it, and leaves the bundle as it is.
+
+Usage: compile__place <tree>
+DOC
+compile__place() {
+  import__compiled_root "$PROJ"
+  rm -rf "$__import__compiled_root__path"
+  mkdir -p "$(dirname "$__import__compiled_root__path")"
+  mv "$1" "$__import__compiled_root__path"
+  log "wrote ${__import__compiled_root__path#"$PROJ"/}; the bundle is as it was"
+}
+
+: <<'DOC'
+Fails naming each path the tree <bundled>, unpacked from PROJ's bundle, and
+the fresh work tree <tree> disagree on: a path in the work tree alone is
+not compiled, one in the bundle alone is left behind by a source that is
+gone, and one in both that differs is stale. Every finding is named
+before the verdict. A bundle that is missing while the work tree holds
+anything fails naming the bundle itself, since that is what a deleted or
+untracked .ops/@ looks like.
+
+Usage: compile__check <bundled> <tree>
+DOC
+compile__check() {
+  compile__bundle
+  if [ ! -f "$__compile__bundle__file" ] && [ -n "$(self__bundle__files "$2")" ]; then
+    error "not compiled: ${__compile__bundle__file#"$PROJ"/} is missing; it is tracked, so 'git checkout -- .ops/@' restores it, and 'ops compile' rebuilds it"
+    return 1
+  fi
+  __compile__check__status=0
+  while IFS= read -r __compile__check__path; do
+    [ -n "$__compile__check__path" ] || continue
+    __compile__check_path "$1" "$2" "$__compile__check__path" || __compile__check__status=1
+  done <<EOF
+$(compile__paths_of_either "$1" "$2")
+EOF
+  return "$__compile__check__status"
+}
+
+: <<'DOC'
+Prints every path under either tree, once each, in LC_ALL=C order.
+
+Usage: compile__paths_of_either <a> <b>
+DOC
+compile__paths_of_either() {
+  {
+    self__bundle__files "$1"
+    self__bundle__files "$2"
+  } | LC_ALL=C sort -u
+}
+
+: <<'DOC'
+Fails naming the path <path> when the trees <bundled> and <tree> disagree
+on it, and says how.
+
+Usage: __compile__check_path <bundled> <tree> <path>
+DOC
+__compile__check_path() {
+  if [ ! -f "$1/$3" ]; then
+    error "not compiled: $3 (run ops compile)"
+    return 1
+  fi
+  if [ ! -f "$2/$3" ]; then
+    error "left behind, its source gone: $3 (run ops compile)"
+    return 1
+  fi
+  if ! cmp -s "$1/$3" "$2/$3"; then
+    error "stale: $3 differs from what $(compile__source_of "$3") compiles to (run ops compile)"
+    return 1
+  fi
 }

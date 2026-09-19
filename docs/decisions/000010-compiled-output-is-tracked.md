@@ -43,3 +43,10 @@ only runs plugins installs nothing.
 - A merge that changes a plugin carries its compiled output in the same
   commit, reviewed as generated.
 - A consumer pipeline needs no Rust toolchain, on any job.
+
+## Amended 2026-09-18
+
+ADR 000034 makes the tracked output one file per owner, `.ops/@`, a POSIX
+shell program that writes the compiled tree back; the tree itself is what
+that file unpacks to, derived and ignored. Commit still compiles and load
+still imports, through the tree the first shell lays down.

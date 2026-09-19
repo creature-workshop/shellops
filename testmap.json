@@ -479,7 +479,8 @@
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/process.api.bats"
+              "test/process.api.bats",
+              "test/process.memory_cap.bats"
             ]
           }
         },
@@ -562,6 +563,7 @@
             "unit": [
               "test/self.api.bats",
               "test/self.assert.bats",
+              "test/self.bundle.bats",
               "test/install.bats"
             ]
           }
@@ -1015,17 +1017,30 @@
         },
         "lefthook": {
           "source": "lefthook.yml",
-          "tests": {}
+          "tests": {
+            "unit": [
+              "test/lefthook-rc.bats"
+            ]
+          }
+        },
+        "lefthookrc": {
+          "source": ".lefthookrc",
+          "tests": {
+            "unit": [
+              "test/lefthook-rc.bats"
+            ]
+          }
         },
         "lint": {
           "source": "lint.json",
           "tests": {}
         },
         "compiled": {
-          "source": ".ops/__compiled__",
+          "source": ".ops",
           "tests": {
             "unit": [
               "test/compile-cli.bats",
+              "test/self.bundle.bats",
               "test/import.api.bats",
               "test/structs-types.bats"
             ]
@@ -1057,7 +1072,14 @@
         ]
       },
       "areas": {
-        "ci": ".gitlab-ci",
+        "ci": {
+          "source": ".gitlab-ci",
+          "tests": {
+            "unit": [
+              "test/ci-memory-cap.bats"
+            ]
+          }
+        },
         "pipeline": ".gitlab-ci.yml",
         "actions": ".github",
         "forgejo": ".forgejo"
