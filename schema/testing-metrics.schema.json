@@ -147,14 +147,14 @@
         },
         "selectors": {
           "type": "array",
-          "description": "Present on every run that reached selection: per selector, in load order, the trust its answer carries, the changed files it claimed and the tests it contributed, keyed by suite, so an escape is attributable to a tier and a rollup can read recall per selector.",
+          "description": "Present on every run that reached selection: per selector, in load order, the confidence its answer carries, the changed files it claimed and the tests it contributed, keyed by suite, so an escape is attributable to a tier and a rollup can read recall per selector.",
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["id", "trust", "claimed", "tests"],
+            "required": ["id", "confidence", "claimed", "tests"],
             "properties": {
               "id": { "type": "string", "minLength": 1 },
-              "trust": { "enum": ["ground_truth", "prior", "advisory"] },
+              "confidence": { "enum": ["ground_truth", "prior", "advisory"] },
               "claimed": { "type": "array", "items": { "type": "string", "minLength": 1 } },
               "tests": {
                 "type": "object",

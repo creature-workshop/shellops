@@ -131,7 +131,7 @@ deny_metrics_dir() {
     '.mode' selected \
     '.reason' impacted_areas \
     '.areas' "$(@arr lib)" \
-    '.selectors' "$(@arr "$(@obj '.id' "$(@wrap areas)" '.trust' "$(@wrap prior)" '.claimed' "$(@arr lib/a.sh)" '.tests' "$(@obj '.unit' "$(@arr test/a.bats)")")")" \
+    '.selectors' "$(@arr "$(@obj '.id' "$(@wrap areas)" '.confidence' "$(@wrap prior)" '.claimed' "$(@arr lib/a.sh)" '.tests' "$(@obj '.unit' "$(@arr test/a.bats)")")")" \
     '.dispatch' "$(@false)" \
     '.status' passed
   )"
@@ -143,7 +143,7 @@ deny_metrics_dir() {
 
   run record_field '.selection.selectors'
   assert_success
-  assert_output '[{"id":"areas","trust":"prior","claimed":["lib/a.sh"],"tests":{"unit":["test/a.bats"]}}]'
+  assert_output '[{"id":"areas","confidence":"prior","claimed":["lib/a.sh"],"tests":{"unit":["test/a.bats"]}}]'
 }
 
 @test "emit: a runner without a file layout counts nothing rather than zero" {
