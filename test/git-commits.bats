@@ -1,6 +1,9 @@
 #!/usr/bin/env bats
 # Covers lib/git/commits.sh: the commits a branch holds beyond a target, the
-# cherry-pick trailer reader, the ancestor test and the patch ids of a range.
+# cherry-pick trailer reader, the ancestor test, the patch ids of a range,
+# the parent readers a rewritten record is matched to its twin by, the
+# amend a climb rewrites its record with, and the trailer reader a record is
+# told by.
 
 setup() {
   load helpers/setup.bash
@@ -32,6 +35,8 @@ commit_dated() {
 make_repo() {
   WORK="$TMPROOT/work"
   git init -q -b main "$WORK"
+  git_w config user.email t@t
+  git_w config user.name t
   echo seed > "$WORK/file"
   git_w add file
   commit_dated -m seed
@@ -99,4 +104,53 @@ side_commit_without_trailer() {
 
   run git_patch_ids released ^main
   assert_output "[]"
+}
+
+@test "git__commits__parent_of: the first parent, nothing for a root commit, and a failure for no commit" {
+  assert_equal "$(git__commits__parent_of "$(git_w rev-parse main)")" "$(git_w rev-parse main~1)"
+  assert_equal "$(git__commits__parent_of "$(git_w rev-parse released)")" ""
+
+  run git__commits__parent_of nothing-here
+  assert_failure
+}
+
+@test "git__commits__with_parent: the commits in the range on the parent named, the empty array for none" {
+  run git__commits__with_parent "$(git_w rev-parse main~1)" main ^released
+  assert_success
+  assert_equal "$(jq -c . <<< "$output")" "[\"$(git_w rev-parse main)\"]"
+
+  run git__commits__with_parent "$(git_w rev-parse main)" main ^released
+  assert_output "[]"
+}
+
+@test "git__commits__amend: rewrites HEAD in place with the message and the paths given, and nothing else" {
+  printf '{"version":"1"}\n' > "$WORK/manifest.json"
+  git_w add manifest.json
+  git_w commit -q -m "record 1"
+  local parent
+  parent="$(git_w rev-parse HEAD~1)"
+  printf '{"version":"2"}\n' > "$WORK/manifest.json"
+  echo x > "$WORK/x"
+  git_w add x
+
+  run git__commits__amend "record 2" "$(@arr manifest.json)"
+  assert_success
+  assert_equal "$(git_w rev-parse HEAD~1)" "$parent"
+  assert_equal "$(git_w log -1 --format=%s)" "record 2"
+  run git_w show --name-only --format= HEAD
+  assert_output "manifest.json"
+  run git_w status --porcelain
+  assert_output "A  x"
+}
+
+@test "git__commits__trailer: the trailer's value, the last of several, nothing without one, and a failure for no commit" {
+  git_w commit -q --allow-empty -m "record" -m "Release-Record: 1.2.0-beta.1"
+  assert_equal "$(git__commits__trailer HEAD Release-Record)" "1.2.0-beta.1"
+  git_w commit -q --allow-empty -m "record twice" -m "Release-Record: 1.2.0-beta.1
+Release-Record: 1.2.0-rc.1"
+  assert_equal "$(git__commits__trailer HEAD Release-Record)" "1.2.0-rc.1"
+  assert_equal "$(git__commits__trailer HEAD~2 Release-Record)" ""
+
+  run git__commits__trailer nothing-here Release-Record
+  assert_failure
 }

@@ -1,6 +1,7 @@
 #!/usr/bin/env bats
 # Covers lib/git/provenance.sh: the verdict a forced branch move reads
-# before it runs, over the git primitives covered in test/git-commits.bats.
+# before it runs, over the git primitives covered in test/git-commits.bats,
+# including the twin vouch a rewritten version record earns (ADR 000034).
 
 setup() {
   load helpers/setup.bash
@@ -53,45 +54,45 @@ side_commit_without_trailer() {
   git_w checkout -q main
 }
 
-@test "git_provenance: clean with no side commits" {
-  run git_provenance released main
+@test "git__provenance: clean with no side commits" {
+  run git__provenance released main
   assert_success
   assert_equal "$(jq -c . <<< "$output")" '{"clean":true,"commits":0}'
 }
 
-@test "git_provenance: a -x pick of a commit the target holds is vouched for" {
+@test "git__provenance: a -x pick of a commit the target holds is vouched for" {
   git_w checkout -q released
   git_w cherry-pick -x "$(git_w rev-parse main)"
   git_w checkout -q main
 
-  run git_provenance released main
+  run git__provenance released main
   assert_success
   assert_equal "$(jq -c . <<< "$output")" '{"clean":true,"commits":1}'
 }
 
-@test "git_provenance: a pick without -x passes on its patch when the target carries it" {
+@test "git__provenance: a pick without -x passes on its patch when the target carries it" {
   git_w checkout -q released
   git_w cherry-pick "$(git_w rev-parse main~1)"
   git_w checkout -q main
 
-  run git_provenance released main
+  run git__provenance released main
   assert_success
   assert_equal "$(jq -c . <<< "$output")" '{"clean":true,"commits":1}'
 }
 
-@test "git_provenance: work the target never received stops the move and is named" {
+@test "git__provenance: work the target never received stops the move and is named" {
   side_commit_without_trailer
   local sha
   sha="$(git_w rev-parse released)"
 
-  run git_provenance released main
+  run git__provenance released main
   assert_success
   assert_equal "$(@get "$output" '.clean')" false
   assert_equal "$(@get "$output" '.commit')" "$sha"
-  assert_equal "$(@get "$output" '.reason')" "no cherry-pick trailer, and no commit on the target carries the same patch"
+  assert_equal "$(@get "$output" '.reason')" "no-trailer"
 }
 
-@test "git_provenance: a -x pick from somewhere other than the target is refused" {
+@test "git__provenance: a -x pick from somewhere other than the target is refused" {
   git_w checkout -q -b feature main
   echo f > "$WORK/f"; git_w add f; commit_dated -m "feature work"
   local f
@@ -102,14 +103,14 @@ side_commit_without_trailer() {
   sha="$(git_w rev-parse released)"
   git_w checkout -q main
 
-  run git_provenance released main
+  run git__provenance released main
   assert_success
   assert_equal "$(@get "$output" '.clean')" false
   assert_equal "$(@get "$output" '.commit')" "$sha"
-  assert_equal "$(@get "$output" '.reason')" "the cherry-pick source is not an ancestor of the target"
+  assert_equal "$(@get "$output" '.reason')" "not-ancestor"
 }
 
-@test "git_provenance: the first offender is named when a vouched pick sits before it" {
+@test "git__provenance: the first offender is named when a vouched pick sits before it" {
   git_w checkout -q released
   git_w cherry-pick -x "$(git_w rev-parse main~1)"
   git_w checkout -q main
@@ -117,7 +118,61 @@ side_commit_without_trailer() {
   local sha
   sha="$(git_w rev-parse released)"
 
-  run git_provenance released main
+  run git__provenance released main
   assert_equal "$(@get "$output" '.clean')" false
   assert_equal "$(@get "$output" '.commit')" "$sha"
+}
+
+# released at a version record on top of main's tip, and main at a second
+# record on the same parent: what a climb leaves behind when it rewrites its
+# record in place (ADR 000034).
+rewritten_record() {
+  git_w checkout -q released
+  git_w reset -q --hard main
+  printf '{"version":"1"}\n' > "$WORK/manifest.json"
+  git_w add manifest.json
+  commit_dated -m "record 1"
+  git_w checkout -q main
+  printf '{"version":"2"}\n' > "$WORK/manifest.json"
+  git_w add manifest.json
+  git_w commit -q -m "record 2"
+}
+
+@test "git__provenance: a record the target rewrote in the masked files alone vouches for the one the branch holds" {
+  rewritten_record
+
+  run git__provenance released main "$(@arr manifest.json)"
+  assert_success
+  assert_equal "$(jq -c . <<< "$output")" '{"clean":true,"commits":1}'
+}
+
+@test "git__provenance: a twin vouches for nothing when no file is masked" {
+  rewritten_record
+  local sha
+  sha="$(git_w rev-parse released)"
+
+  run git__provenance released main
+  assert_equal "$(@get "$output" '.clean')" false
+  assert_equal "$(@get "$output" '.commit')" "$sha"
+}
+
+@test "git__provenance: a twin vouches for nothing outside the masked files, and the reason says so" {
+  rewritten_record
+  git_w checkout -q released
+  echo side > "$WORK/side"
+  git_w add side
+  git_w commit -q --amend -m "record 1 and side work"
+  local sha
+  sha="$(git_w rev-parse released)"
+  git_w checkout -q main
+
+  run git__provenance released main "$(@arr manifest.json)"
+  assert_equal "$(@get "$output" '.clean')" false
+  assert_equal "$(@get "$output" '.commit')" "$sha"
+  assert_equal "$(@get "$output" '.reason')" "no-trailer"
+}
+
+@test "git__provenance__reason_text: spells each reason out for a person" {
+  assert_equal "$(git__provenance__reason_text no-trailer)" "no cherry-pick trailer, no commit on the target carries the same patch, and none shares its parent and differs from it in the version files alone"
+  assert_equal "$(git__provenance__reason_text not-ancestor)" "the cherry-pick source is not an ancestor of the target"
 }

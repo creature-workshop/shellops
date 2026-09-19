@@ -5,7 +5,11 @@ import \
   "$SHELLOPS_DIR/lib/ecosystems/api.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
   "$SHELLOPS_DIR/lib/git/api.sh" \
+  "$SHELLOPS_DIR/lib/git/branches.sh" \
+  "$SHELLOPS_DIR/lib/git/commits.sh" \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
+  "$SHELLOPS_DIR/lib/releases/files.sh" \
+  "$SHELLOPS_DIR/lib/releases/record.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
 : <<'DOC'
@@ -293,6 +297,20 @@ cut_fresh_release() {
 }
 
 : <<'DOC'
+The rewritten arm: the record at the tip is rewritten in place to hold
+version $1, the same parent and the same tree outside the release files, and
+the tag lands on it (ADR 000034). A climb takes this arm for every rung it
+earns above dev, so the line gains no commit per rung.
+DOC
+releases__prepare__rewrite() {
+  log "Rewriting the record at the tip to ${1}."
+  sync_manifest "$1"
+  ecosystems_sync_version "$1"
+  releases__prepare__amend "$1"
+  tag_tip "$1"
+}
+
+: <<'DOC'
 Prints what the default branch's tip already holds for version $1:
 
   tagged      a tag records it, in either form; the release is done
@@ -388,23 +406,6 @@ sync_manifest() {
 }
 
 : <<'DOC'
-Returns the files a release writes, as an array of paths: the project
-manifest, then every version file the declared ecosystems name.
-
-  release_files  ->  ["manifest.json"]                       none declared
-  release_files  ->  ["manifest.json", "engine/Cargo.lock", "/p/engine/Cargo.toml"]
-
-The release commit names exactly this set. Committing --all would run git add -A
-and sweep whatever the job left untracked in the tree, such as the toolchain
-it provisioned to run the sync, into the release.
-DOC
-release_files() {
-  __release_files__ecosystems="$(ecosystems_version_files)" || return 1
-
-  @concat "$(@arr manifest.json)" "$__release_files__ecosystems"
-}
-
-: <<'DOC'
 Prints the references of the merge requests this release covers, in the
 forge's own spelling, comma-separated: every code review merged into the
 default branch since the last tag.
@@ -428,23 +429,42 @@ __release__review_ref() {
 }
 
 : <<'DOC'
-Prints the release commit's message: the version, and the merge requests it
-covers when there are any. The message asks the forge for nothing: the tag
+Prints the release commit's message: the version, the merge requests it
+covers when there are any, and the trailer that marks the commit as the
+record of that version, which a reader of the line tells the record by
+(lib/releases/record.sh). The message asks the forge for nothing: the tag
 points at this commit, so a skip marker here would hold back the tag's run
 along with the branch's. Keeping the branch push quiet is push_release_commit's.
 
   release_commit_message 1.2.3  ->  chore: release 1.2.3 (!12, !15)
+                                    <blank line>
+                                    Release-Record: 1.2.3
 
 Usage: release_commit_message <version>
 DOC
 release_commit_message() {
-  __release_commit_message__refs="$(release_refs)"
-  if ! @defined "$__release_commit_message__refs"; then
+  __release_commit_message__subject="$(releases__prepare__commit_subject "$1")"
+  __release_commit_message__trailer="$(releases__record__trailer "$1")"
+
+  printf '%s\n\n%s\n' "$__release_commit_message__subject" "$__release_commit_message__trailer"
+}
+
+: <<'DOC'
+Prints the release commit's subject: the version, and the merge requests it
+covers when there are any.
+
+  releases__prepare__commit_subject 1.2.3  ->  chore: release 1.2.3 (!12, !15)
+
+Usage: releases__prepare__commit_subject <version>
+DOC
+releases__prepare__commit_subject() {
+  __releases__prepare__commit_subject__refs="$(release_refs)"
+  if ! @defined "$__releases__prepare__commit_subject__refs"; then
     printf 'chore: release %s\n' "$1"
     return 0
   fi
 
-  printf 'chore: release %s (%s)\n' "$1" "$__release_commit_message__refs"
+  printf 'chore: release %s (%s)\n' "$1" "$__releases__prepare__commit_subject__refs"
 }
 
 : <<'DOC'
@@ -480,6 +500,19 @@ commit_if_changed() {
   if @is_true "$(release_files_changed)"; then
     commit_release "$1"
   fi
+}
+
+: <<'DOC'
+Rewrites the record at the tip as the release of version $1: the same
+parent, the release files as the sync left them, and a message naming $1 and
+the merge requests it covers. Exactly the release files, as commit_release
+commits them, so whatever the job left untracked in the tree stays out.
+DOC
+releases__prepare__amend() {
+  __releases__prepare__amend__files="$(release_files)"
+  __releases__prepare__amend__message="$(release_commit_message "$1")"
+
+  git__commits__amend "$__releases__prepare__amend__message" "$__releases__prepare__amend__files"
 }
 
 : <<'DOC'
@@ -527,6 +560,22 @@ push_release_commit() {
   __push_release_commit__flags="$(@map __release__push_option_flag "$__push_release_commit__options")"
 
   @apply git push origin "HEAD:$(release_line)" "$__push_release_commit__flags"
+}
+
+: <<'DOC'
+Pushes the rewritten record over the release line under a lease on
+<previous>, the commit the line stood at when the record was read, asking
+the forge to run nothing for it as push_release_commit does. The lease fails
+when a merge landed on the line since: non-zero then, the line left as that
+merge made it, and nothing of the rewrite reaches the forge.
+
+Usage: releases__prepare__push_rewrite <previous>
+DOC
+releases__prepare__push_rewrite() {
+  __releases__prepare__push_rewrite__line="$(release_line)"
+  __releases__prepare__push_rewrite__options="$(forge_no_run_push_options)"
+
+  git_force_move_branch origin "$__releases__prepare__push_rewrite__line" "$1" HEAD "$__releases__prepare__push_rewrite__options"
 }
 
 : <<'DOC'

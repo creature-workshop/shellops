@@ -78,3 +78,72 @@ git_patch_ids() {
 
   @split "$__git_patch_ids__listed"
 }
+
+: <<'DOC'
+Prints the first parent of <sha>; nothing for a root commit, which has none.
+Non-zero when <sha> resolves to no commit.
+
+  git__commits__parent_of 9a02...  ->  3f1c...
+
+Usage: git__commits__parent_of <sha>
+DOC
+git__commits__parent_of() {
+  __git__commits__parent_of__line="$(git -C "$(__git_api__repo)" rev-list --parents -n 1 "$1")" || return 1
+  printf '%s\n' "$__git__commits__parent_of__line" | cut -d' ' -f2 -s
+}
+
+: <<'DOC'
+Prints the commits in a revision range whose first parent is <parent>, as a
+struct array of SHAs; the empty array when none is. A version record a climb
+rewrote in place is found on the line this way: its twin shares its parent.
+
+  git__commits__with_parent 3f1c... main ^released  ->  ["9a02..."]
+
+Usage: git__commits__with_parent <parent> <rev-list arguments...>
+DOC
+git__commits__with_parent() {
+  __git__commits__with_parent__parent="$1"
+  shift
+  __git__commits__with_parent__lines="$(git -C "$(__git_api__repo)" rev-list --parents "$@")" || return 1
+  __git__commits__with_parent__listed="$(printf '%s\n' "$__git__commits__with_parent__lines" \
+    | awk -v parent="$__git__commits__with_parent__parent" -f "$SHELLOPS_DIR/lib/git/commits_with_parent.awk"
+  )"
+  if ! @defined "$__git__commits__with_parent__listed"; then
+    @arr
+    return 0
+  fi
+
+  @split "$__git__commits__with_parent__listed"
+}
+
+: <<'DOC'
+Rewrites the commit at HEAD in place: the same parent, the message <message>,
+and exactly <paths> as the working tree holds them, whatever else the index
+or the tree carries. Non-zero when git refuses.
+
+Usage: git__commits__amend "chore: release 1.2.0-rc.1" '["manifest.json"]'
+DOC
+git__commits__amend() {
+  @apply \
+    git -C "$(__git_api__repo)" commit --quiet --amend \
+    -m "$1" \
+    -- \
+    "$2"
+}
+
+: <<'DOC'
+Prints the value of the trailer <token> in <sha>'s message, the last one when
+the message carries several; nothing when it carries none. Non-zero when
+<sha> resolves to no commit.
+
+  git__commits__trailer 9a02... Release-Record  ->  1.2.0-rc.1
+
+Usage: git__commits__trailer <sha> <token>
+DOC
+git__commits__trailer() {
+  __git__commits__trailer__message="$(git -C "$(__git_api__repo)" log -1 --format=%B "$1")" || return 1
+
+  printf '%s\n' "$__git__commits__trailer__message" \
+    | git interpret-trailers --parse \
+    | awk -v token="$2" -f "$SHELLOPS_DIR/lib/git/trailer_value.awk"
+}

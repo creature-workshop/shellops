@@ -1,7 +1,8 @@
 #!/usr/bin/env bats
 # Covers the forge-branch target (lib/targets/forge-branch.sh, reached through
 # lib/targets/api.sh): the first reach creates the branch on the remote, a
-# vouched branch is force-moved, an unvouched side commit stops the move with
+# vouched branch is force-moved, a rewritten version record is vouched for by
+# its twin, an unvouched side commit stops the move with
 # its SHA, a branch already at the commit is left alone, a commit the clone
 # lacks is refused, a target without a branch is refused; each against a bare
 # origin.
@@ -141,4 +142,22 @@ released_target() {
   run targets_reach "$(@obj '.kind' forge-branch)" "$(git_w rev-parse main)"
   assert_failure
   assert_output --partial "a target names its branch, and this one does not"
+}
+
+@test "forge-branch: moves a branch off a version record the commit rewrote in the release files alone" {
+  printf '{"version":"1"}\n' > "$WORK/manifest.json"
+  git_w add manifest.json
+  commit_dated -m "record 1"
+  git_w push -q origin "main:refs/heads/released"
+  printf '{"version":"2"}\n' > "$WORK/manifest.json"
+  git_w add manifest.json
+  git_w commit -q --amend -m "record 2"
+  git_w push -q --force origin main
+  local target
+  target="$(git_w rev-parse main)"
+
+  run targets_reach "$(released_target)" "$target"
+  assert_success
+  assert_output --partial "released on origin: 1 side commit(s) vouched for."
+  assert_equal "$(origin_tip released)" "$target"
 }

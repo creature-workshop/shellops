@@ -5,86 +5,168 @@ import "$SHELLOPS_DIR/lib/git/commits.sh"
 : <<'DOC'
 Whether a branch can be replaced by a commit without losing work: every
 commit the branch holds and the commit does not has to be vouched for, by the
-trailer `cherry-pick -x` writes naming a source the commit descends from, or
+trailer `cherry-pick -x` writes naming a source the commit descends from;
 failing a trailer, by carrying the same patch as a commit the target has and
-the branch does not. A forced branch move reads this verdict before it runs
-(ADR 000021).
+the branch does not; failing both, by being an earlier draft of such a
+commit, one that shares its parent and differs from it in the version files
+alone, which is what a climb leaves behind when it rewrites its record (ADR
+000034). A forced branch move reads this verdict before it runs (ADR 000021).
 DOC
 
-__git_provenance__NO_TRAILER="no cherry-pick trailer, and no commit on the target carries the same patch"
-__git_provenance__NOT_ANCESTOR="the cherry-pick source is not an ancestor of the target"
+# Why a side commit fails provenance, the two ways a move is refused.
+@enum __git__provenance__REASON NO_TRAILER=no-trailer NOT_ANCESTOR=not-ancestor
+
+# What each reason says to a person, keyed by the reason's word.
+__git__provenance__TEXTS="$(@obj \
+  ".\"$__git__provenance__REASON_NO_TRAILER\"" "no cherry-pick trailer, no commit on the target carries the same patch, and none shares its parent and differs from it in the version files alone" \
+  ".\"$__git__provenance__REASON_NOT_ANCESTOR\"" "the cherry-pick source is not an ancestor of the target"
+)"
 
 : <<'DOC'
 Judges whether <branch> may be force-moved to <target> without losing work.
 Prints a struct: clean with the number of side commits vouched for, or the
-first commit that is not and why.
+first commit that is not and the reason, one of the __git__provenance__REASON
+words, which git__provenance__reason_text spells out. <masked> names the files
+a side commit may differ in from a twin on the target, the version files a
+release rewrites; left out, no commit is vouched for by a twin.
 
-  git_provenance released main  ->  {"clean": true, "commits": 1}
-  git_provenance released main  ->  {"clean": false, "commit": "3f1c...", "reason": "..."}
+  git__provenance released main                      ->  {"clean": true, "commits": 1}
+  git__provenance released main '["manifest.json"]'  ->  {"clean": true, "commits": 1}
+  git__provenance released main                      ->  {"clean": false, "commit": "3f1c...", "reason": "no-trailer"}
 
-Usage: git_provenance <branch> <target>
+Usage: git__provenance <branch> <target> [<masked>]
 DOC
-git_provenance() {
-  __git_provenance__branch="$1"
-  __git_provenance__target="$2"
+git__provenance() {
+  __git__provenance__branch="$1"
+  __git__provenance__target="$2"
+  __git__provenance__masked="$3"
+  if ! @defined "$__git__provenance__masked"; then
+    __git__provenance__masked="$(@arr)"
+  fi
 
-  __git_provenance__commits="$(git_side_commits "$__git_provenance__branch" "$__git_provenance__target")" || return 1
-  __git_provenance__patches="$(git_patch_ids "$__git_provenance__target" "^$__git_provenance__branch")" || return 1
+  __git__provenance__commits="$(git_side_commits "$__git__provenance__branch" "$__git__provenance__target")" || return 1
+  __git__provenance__patches="$(git_patch_ids "$__git__provenance__target" "^$__git__provenance__branch")" || return 1
 
-  __git_provenance__offender="$(@find __git_provenance__offends "$__git_provenance__commits" "$__git_provenance__target" "$__git_provenance__patches")"
-  if [ "$__git_provenance__offender" = "$(@null)" ]; then
-    @obj '.clean' true '.commits' "$(@len "$__git_provenance__commits")"
+  __git__provenance__offender="$(@find __git__provenance__offends \
+    "$__git__provenance__commits" \
+    "$__git__provenance__target" \
+    "$__git__provenance__patches" \
+    "$__git__provenance__branch" \
+    "$__git__provenance__masked"
+  )"
+  if [ "$__git__provenance__offender" = "$(@null)" ]; then
+    @obj '.clean' true '.commits' "$(@len "$__git__provenance__commits")"
     return 0
   fi
 
-  __git_provenance__sha="$(@unwrap "$__git_provenance__offender")"
+  __git__provenance__sha="$(@unwrap "$__git__provenance__offender")"
+  __git__provenance__reason="$(__git__provenance__reason \
+    "$__git__provenance__sha" \
+    "$__git__provenance__target" \
+    "$__git__provenance__patches" \
+    "$__git__provenance__branch" \
+    "$__git__provenance__masked"
+  )"
   @obj \
     '.clean' false \
-    '.commit' "$__git_provenance__sha" \
-    '.reason' "$(__git_provenance__reason "$__git_provenance__sha" "$__git_provenance__target" "$__git_provenance__patches")"
+    '.commit' "$__git__provenance__sha" \
+    '.reason' "$__git__provenance__reason"
+}
+
+: <<'DOC'
+Prints what the reason <reason>, a word git__provenance answers with, says to
+a person.
+
+  git__provenance__reason_text not-ancestor  ->  the cherry-pick source is not an ancestor of the target
+
+Usage: git__provenance__reason_text <reason>
+DOC
+git__provenance__reason_text() {
+  @get "$__git__provenance__TEXTS" ".\"$1\""
 }
 
 : <<'DOC'
 @find predicate: succeeds when the side commit $1 (wrapped) fails provenance
-against target $2, given the target's patch ids $3.
+against target $2, given the target's patch ids $3, the branch $4 the commit
+is on and the masked files $5.
 DOC
-__git_provenance__offends() {
-  @defined "$(__git_provenance__reason "$(@unwrap "$1")" "$2" "$3")"
+__git__provenance__offends() {
+  __git__provenance__offends__sha="$(@unwrap "$1")"
+
+  @defined "$(__git__provenance__reason "$__git__provenance__offends__sha" "$2" "$3" "$4" "$5")"
 }
 
 : <<'DOC'
 Prints why side commit $1 fails provenance against target $2, given the
-target's patch ids $3; nothing when it passes. A trailer naming an ancestor
-of the target passes; a trailer naming anything else fails; no trailer
-passes only when the target carries the same patch.
+target's patch ids $3, the branch $4 and the masked files $5; nothing when it
+passes. A trailer naming an ancestor of the target passes; a trailer naming
+anything else fails; no trailer passes when the target carries the same
+patch, or when a twin on the target vouches for the commit.
 DOC
-__git_provenance__reason() {
-  __git_provenance__reason__source="$(git_cherry_pick_source "$1")"
+__git__provenance__reason() {
+  __git__provenance__reason__source="$(git_cherry_pick_source "$1")"
 
-  if @defined "$__git_provenance__reason__source"; then
-    if @is_true "$(git_is_ancestor "$__git_provenance__reason__source" "$2")"; then
+  if @defined "$__git__provenance__reason__source"; then
+    if @is_true "$(git_is_ancestor "$__git__provenance__reason__source" "$2")"; then
       return 0
     fi
-    printf '%s\n' "$__git_provenance__NOT_ANCESTOR"
+    printf '%s\n' "$__git__provenance__REASON_NOT_ANCESTOR"
     return 0
   fi
 
-  if @is_true "$(__git_provenance__patch_on_target "$1" "$3")"; then
+  if @is_true "$(__git__provenance__patch_on_target "$1" "$3")"; then
     return 0
   fi
-  printf '%s\n' "$__git_provenance__NO_TRAILER"
+  if @is_true "$(__git__provenance__twin_on_target "$1" "$2" "$4" "$5")"; then
+    return 0
+  fi
+  printf '%s\n' "$__git__provenance__REASON_NO_TRAILER"
 }
 
 : <<'DOC'
 Prints true when the patch of commit $1 is among the target's patch ids $2.
 DOC
-__git_provenance__patch_on_target() {
-  @any __git_provenance__patch_id_eq "$2" "$(git_patch_id "$1")"
+__git__provenance__patch_on_target() {
+  @any __git__provenance__patch_id_eq "$2" "$(git_patch_id "$1")"
 }
 
 : <<'DOC'
 @any predicate: succeeds when the patch id element $1 (wrapped) equals $2.
 DOC
-__git_provenance__patch_id_eq() {
+__git__provenance__patch_id_eq() {
   [ "$(@unwrap "$1")" = "$2" ]
+}
+
+: <<'DOC'
+Prints true when a commit <target> holds and <branch> does not shares commit
+<sha>'s parent and differs from it in the <masked> files alone, so <sha> is
+an earlier draft of it; false otherwise, and for a root commit, which no twin
+can share a parent with.
+
+Usage: __git__provenance__twin_on_target <sha> <target> <branch> <masked>
+DOC
+__git__provenance__twin_on_target() {
+  __git__provenance__twin_on_target__parent="$(git__commits__parent_of "$1")" || return 1
+  if ! @defined "$__git__provenance__twin_on_target__parent"; then
+    @false
+    return 0
+  fi
+
+  __git__provenance__twin_on_target__twins="$(git__commits__with_parent \
+    "$__git__provenance__twin_on_target__parent" \
+    "$2" \
+    "^$3"
+  )" || return 1
+
+  @any __git__provenance__twin_matches "$__git__provenance__twin_on_target__twins" "$1" "$4"
+}
+
+: <<'DOC'
+@any predicate: succeeds when the wrapped commit $1 and commit $2 hold the
+same files outside the masked files $3.
+DOC
+__git__provenance__twin_matches() {
+  __git__provenance__twin_matches__twin="$(@unwrap "$1")"
+
+  @is_true "$(git__trees_match_outside "$__git__provenance__twin_matches__twin" "$2" "$3")"
 }

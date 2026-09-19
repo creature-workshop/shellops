@@ -250,3 +250,46 @@ lay_tree() {
   run git_file_at t1 nothing.json
   assert_failure
 }
+
+# A commit rewriting manifest.json to $1 alone.
+record() {
+  printf '{"version":"%s"}\n' "$1" > "$REPO/manifest.json"
+  git -C "$REPO" add manifest.json
+  git -C "$REPO" commit -q -m "record $1"
+}
+
+@test "git__differing_files: the paths two trees differ in, and the empty array for none" {
+  commit "initial"
+  git -C "$REPO" -c tag.gpgSign=false tag t1
+  record 1
+  echo x > "$REPO/x"
+  git -C "$REPO" add x
+  git -C "$REPO" commit -q -m "add x"
+
+  run git__differing_files t1 HEAD
+  assert_success
+  assert_equal "$(jq -c . <<< "$output")" '["manifest.json","x"]'
+
+  run git__differing_files HEAD HEAD
+  assert_output "[]"
+
+  run git__differing_files HEAD nothing-here
+  assert_failure
+}
+
+@test "git__trees_match_outside: a difference in a masked file alone matches, any other does not, and a masked path may be absolute" {
+  record 1
+  git -C "$REPO" -c tag.gpgSign=false tag r1
+  record 2
+  assert_equal "$(git__trees_match_outside r1 HEAD "$(@arr manifest.json)")" true
+  assert_equal "$(git__trees_match_outside r1 HEAD "$(@arr "$REPO/manifest.json")")" true
+  assert_equal "$(git__trees_match_outside r1 HEAD "$(@arr)")" false
+
+  echo x > "$REPO/x"
+  git -C "$REPO" add x
+  git -C "$REPO" commit -q -m "add x"
+  assert_equal "$(git__trees_match_outside r1 HEAD "$(@arr manifest.json)")" false
+
+  run git__trees_match_outside r1 nothing-here "$(@arr)"
+  assert_failure
+}

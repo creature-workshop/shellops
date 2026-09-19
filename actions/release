@@ -14,7 +14,8 @@ USAGE="$(cat <<EOF
 Runs the release pipeline: the candidate proven on the forges its rung
 reaches, the version record and its tag on the default branch, then the
 forge release for the tag and the tag promoted to every deployment site its
-rung reaches, and the rung above it climbed where the pipeline owns the hop.
+rung reaches, and the ladder climbed from a dev tag as far as the pipeline
+owns it.
 
 Usage: action release [prepare|publish] [-h,--help]
        action release publish [--artifacts <file>]
@@ -86,15 +87,16 @@ Subcommands:
             one: on shellops's own ladder the internal and staging duos
             from beta and the public duo from rc carry the tag and the
             branches that follow it (ADRs 000026, 000027).
-  hop       Climb one rung from the tag recording <version>, with no merge
-            request (ADR 000033). The rung above it is this pipeline's when
-            manifest.json's auto-promote-until names it or a rung above it;
-            then the tag's own commit is proven as that rung's candidate and,
-            on green, the next version is recorded and tagged on the release
-            line, whose tag hops again. At the key, on a line that has moved
-            off the tag, or on a hop another run already minted, the log says
-            which and nothing is minted. lib/releases/hop.sh says what each
-            outcome means.
+  hop       Climb the ladder from the dev tag recording <version>, with no
+            merge request (ADRs 000033, 000034). Each rung up to the one
+            manifest.json's auto-promote-until names is this pipeline's: the
+            record is proven as that rung's candidate and, on green, rewritten
+            in place to the next version and tagged, under a lease on the
+            commit the release line stood at, then proven as the rung above.
+            At the key, on a line that has moved, on a rung another run
+            already minted, or on a lease a merge broke, the log says which
+            and the climb ends at the rung it had. A tag above dev climbs
+            nothing. lib/releases/hop.sh says what each outcome means.
 
 Environment:
   RELEASE_BUMP           Bump type ("auto" by default; or major/minor/patch/...).
