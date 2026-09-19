@@ -26,18 +26,26 @@ include:
   - local: /.gitlab-ci/stages/profile.yml
   - local: /.gitlab-ci/stages/publishing.yml
 
-# candidate runs once every check on this forge is green (ADR 000025) and
-# reads PLANNED_VERSION from plan-version's dotenv artifact (artifacts: true)
-# to know the rung. create-release runs once candidate is green, so a
-# candidate red anywhere mints no tag; close-issues follows create-release.
+# candidate runs once every check on this forge is green (ADR 000025): every
+# linting and validation job the main pipeline runs is named here, since a
+# job with needs waits on the jobs it names and on nothing else. It reads
+# PLANNED_VERSION from plan-version's dotenv artifact (artifacts: true) to
+# know the rung. create-release runs once candidate is green, so a candidate
+# red anywhere mints no tag; close-issues follows create-release. The fuzz
+# regressions run on a push alone, so a web or API run finds them absent
+# and waits on the rest.
 "shellops/govern/candidate":
   needs:
     - job: "shellops/govern/plan-version"
       optional: false
       artifacts: true
-    - job: "shellops/shell/test"
+    - job: "shellops/shell/compile"
       optional: false
     - job: "shellops/shell/lint"
+      optional: false
+    - job: "shellops/shell/lints"
+      optional: false
+    - job: "shellops/shell/test"
       optional: false
     - job: "shellops/rust/lint"
       optional: false
@@ -49,6 +57,12 @@ include:
       optional: false
     - job: "shellops/smoke-test"
       optional: false
+    - job: "shellops/lexer-regression"
+      optional: true
+    - job: "shellops/parser-regression"
+      optional: true
+    - job: "shellops/lowering-regression"
+      optional: true
 
 "shellops/govern/create-release":
   needs:

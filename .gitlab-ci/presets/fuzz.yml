@@ -6,11 +6,20 @@
 # The rust-fuzz caches key on the fuzz crates' own files, never on
 # engine/Cargo.lock: the release bot rewrites that lock on every version bump,
 # which would leave the cache cold on every pipeline that follows a release.
+#
+# The memory cap is off here: a fuzz target runs under AddressSanitizer,
+# which reserves its shadow memory, 14 TB of address space, before the
+# first input, and an address-space cap refuses that and kills every target
+# at start. libFuzzer bounds the run by resident memory on its own
+# (-rss_limit_mb, 2 GB unless the target says otherwise), which is the cap
+# the preset wants.
 
 .fuzz-base:
   extends: .shellops-rust
   stage: validation
   needs: []
+  variables:
+    SHELLOPS_MEMORY_CAP_KB: unlimited
   tags:
     - fuzz-runner
   cache:
