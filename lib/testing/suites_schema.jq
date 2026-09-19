@@ -48,20 +48,25 @@ def common_properties:
   .properties.reach = reach_property
   | .properties.depends_on = depends_on_property;
 
-. as $runners
-| ($runners | keys) as $ids
-| ($ids | map(
-    $runners[.] as $r
-    | $r.schema
-    | .properties.discovery = discovery_property($r.discovery)
-    | common_properties
-  )) as $branches
-| {
-    "type": "object",
-    "description": "Test suites for impacted-test dispatch, keyed by suite name. Each suite's shape is contributed by its framework runner; this block is composed from the registered runners' schema fragments (see lib/testing/adapter.sh testing_suites_schema). Do not hand-edit beyond mirroring that composition.",
-    "additionalProperties": (
-      jsonschema_discriminated_union("runner"; $branches)
-      | .properties.runner.description = "Framework runner id that executes this suite. Must be one of the registered runners."
-      | .description = "One test suite. `runner` selects the framework runner; the remaining fields are validated by that runner's contributed fragment."
-    )
-  }
+# One runner's branch: its fragment with the discovery and common properties.
+def branch($runners; $id):
+  $runners[$id] as $r
+  | $r.schema
+  | .properties.discovery = discovery_property($r.discovery)
+  | common_properties;
+
+# The suites block: one branch per registered runner, discriminated on runner.
+def suites_schema:
+  . as $runners
+  | ($runners | keys | map(branch($runners; .))) as $branches
+  | {
+      "type": "object",
+      "description": "Test suites for impacted-test dispatch, keyed by suite name. Each suite's shape is contributed by its framework runner; this block is composed from the registered runners' schema fragments (see lib/testing/adapter.sh testing_suites_schema). Do not hand-edit beyond mirroring that composition.",
+      "additionalProperties": (
+        jsonschema_discriminated_union("runner"; $branches)
+        | .properties.runner.description = "Framework runner id that executes this suite. Must be one of the registered runners."
+        | .description = "One test suite. `runner` selects the framework runner; the remaining fields are validated by that runner's contributed fragment."
+      )
+    };
+
+suites_schema
