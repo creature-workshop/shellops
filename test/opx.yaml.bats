@@ -25,9 +25,9 @@ awkward_at() {
   assert_output "$(cat "$FIXTURES/awkward_yaml.fixture.json")"
 }
 
-@test "from_yaml: from one seed, the OPX it writes is the OPX the same value's JSON writes, ids and all" {
-  from_yaml="$(opx__from_yaml value 20260919 < "$FIXTURES/awkward.fixture.yaml")"
-  from_json="$(opx__from_json value 20260919 < "$FIXTURES/awkward_yaml.fixture.json")"
+@test "from_yaml: from one seed and unit, the OPX it writes is the OPX the same value's JSON writes, ids and all" {
+  from_yaml="$(opx__from_yaml value pipeline 20260919 < "$FIXTURES/awkward.fixture.yaml")"
+  from_json="$(opx__from_json value pipeline 20260919 < "$FIXTURES/awkward_yaml.fixture.json")"
   assert_equal "$from_yaml" "$from_json"
 }
 
