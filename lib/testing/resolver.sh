@@ -228,7 +228,7 @@ testing_pick_areas() {
 
 :<<'DOC'
 Returns the areas object with every area's .tests filled in from the filesystem
-per suite, then from the areas that load it (__testing_resolver__attach_importers).
+per suite: the area's own tests, none of its importers'.
 
 Parameters:
   areas   the manifest `areas` object
@@ -269,15 +269,27 @@ Options:
             framework stays the one answer to "what is a test?".
             Runner-implemented via <id>_discover; vitest and cargo ship it.
 
+Usage: testing_attach_own_tests "$areas" "$suites"
+DOC
+testing_attach_own_tests() {
+  __testing_resolver__attach_own_tests__derived="$(__testing_resolver__derive_all "$1" "$2")" || return 1
+  __testing_resolver__fits_argv "the derived test map" \
+    "$__testing_resolver__attach_own_tests__derived" || return 1
+  @jq "$(__testing_resolver__filter attach_merge)" "$1" \
+    --argjson derived "$__testing_resolver__attach_own_tests__derived"
+}
+
+:<<'DOC'
+Returns the areas object with every area's .tests filled in as
+testing_attach_own_tests fills them, then grown by the tests of the areas that
+load it (__testing_resolver__attach_importers), so a change to a module runs
+what depends on it. A review asks this; a site running an adaptor's floor asks
+testing_attach_own_tests.
+
 Usage: testing_attach_tests "$areas" "$suites"
 DOC
 testing_attach_tests() {
-  __testing_resolver__attach_tests__derived="$(__testing_resolver__derive_all "$1" "$2")" || return 1
-  __testing_resolver__fits_argv "the derived test map" \
-    "$__testing_resolver__attach_tests__derived" || return 1
-  __testing_resolver__attach_tests__own="$(@jq "$(__testing_resolver__filter attach_merge)" "$1" \
-    --argjson derived "$__testing_resolver__attach_tests__derived"
-  )" || return 1
+  __testing_resolver__attach_tests__own="$(testing_attach_own_tests "$1" "$2")" || return 1
 
   __testing_resolver__attach_importers "$__testing_resolver__attach_tests__own"
 }

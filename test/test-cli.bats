@@ -153,6 +153,20 @@ JSON
   [ -d "$TESTING_METRICS_DIR" ]
 }
 
+@test "area --own runs the named area's own tests and says so" {
+  make_bats_proj
+  run "$SHELLOPS_DIR/cli/test" area --own lib
+  assert_success
+  assert_output --partial "running the named areas' own tests, none of their importers'"
+  assert_output --partial "running suite 'unit' via runner 'bats'"
+}
+
+@test "area --own without names is rejected" {
+  run "$SHELLOPS_DIR/cli/test" area --own
+  assert_failure
+  assert_output --partial "at least one area name is required"
+}
+
 @test "files runs the tests its paths' areas select" {
   make_bats_proj
   run "$SHELLOPS_DIR/cli/test" files lib/covered.sh

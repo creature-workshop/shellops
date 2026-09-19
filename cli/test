@@ -25,7 +25,11 @@ Verbs:
                        config: the full suite.
   all                  The full suite, explicitly: every suite in the testing
                        config, or every registered framework without one.
-  area <name>...       Run the named areas' tests per the manifest.
+  area [--own] <name>...
+                       Run the named areas' tests per the manifest: theirs and
+                       their importers', as a review of those areas would; with
+                       --own, theirs alone, as a site running an adaptor's
+                       floor asks.
   suite <name>         Run one configured suite in full through its runner, as
                        a dedicated full-suite job does; writes no metrics
                        record.
@@ -146,9 +150,18 @@ cmd_all() {
 
 :<<'DOC'
 Run the named areas' tests, as if the review carried exactly their area/*
-labels. Names are bare area names from the manifest (e.g. "lib" "cli").
+labels; with --own, the areas' own tests and none of their importers'. Names
+are bare area names from the manifest (e.g. "lib" "cli").
 DOC
 cmd_area() {
+  __cmd_area__options="$(@obj)"
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --own) __cmd_area__options="$(@obj '.own' "$(@true)")"; shift ;;
+      *) break ;;
+    esac
+  done
+
   if [ "$#" -eq 0 ]; then
     log "ops test area: at least one area name is required"
     log "$USAGE"
@@ -156,7 +169,11 @@ cmd_area() {
   fi
 
   __cmd_area__names="$(@arr "$@")"
-  testing_run_impacted "$(@unique "$__cmd_area__names")"
+  testing_run_impacted \
+    "$(@unique "$__cmd_area__names")" \
+    "$(@arr)" \
+    "$(@arr)" \
+    "$__cmd_area__options"
 }
 
 :<<'DOC'

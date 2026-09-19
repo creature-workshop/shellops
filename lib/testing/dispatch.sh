@@ -123,6 +123,18 @@ __testing_dispatch__full_suite_forced() {
 }
 
 :<<'DOC'
+Prints the struct boolean for whether the run is to select the named areas'
+own tests alone: the caller passed options carrying own, as a site running an
+adaptor's floor does. A review never asks this; a change to a module runs
+what depends on it.
+
+  $1 options ({own}, optional)
+DOC
+__testing_dispatch__own_asked() {
+  @succeeds @is_true "$(@get "${1:-$(@obj)}" '.own')"
+}
+
+:<<'DOC'
 Prints the struct boolean for whether an area in a picked area map carries
 full_suite: true. Such an area is depended on more widely than its own paths,
 so a path-scoped selection would under-test it.
@@ -308,10 +320,12 @@ Parameters:
   area_names    [<area>, ...]  bare area names (e.g. from testing_areas_from_labels)
   changed_paths [<file>, ...]  the review's changed files (optional, empty default)
   added_paths   [<file>, ...]  the subset git reports as added (optional, empty)
-  options       {force_full, base_config}  force_full runs the full suite, as
-                if TESTING_FULL_SUITE were set; base_config is the testing
+  options       {force_full, own, base_config}  force_full runs the full
+                suite, as if TESTING_FULL_SUITE were set; own runs the named
+                areas' own tests and none of their importers', as a site
+                running an adaptor's floor asks; base_config is the testing
                 config at the review's base, read to classify an edit to it
-                (both optional)
+                (all optional)
 
 Usage: testing_run_impacted "$area_names" ["$changed_paths" ["$added_paths" ["$options"]]]
 DOC
@@ -488,7 +502,8 @@ testing_plan() {
     '.added' "$__testing_plan__added" \
     '.config' "$__testing_plan__config" \
     '.suites' "$__testing_plan__suites" \
-    '.dispatch' "$__testing_plan__dispatch"
+    '.dispatch' "$__testing_plan__dispatch" \
+    '.own' "$(__testing_dispatch__own_asked "$__testing_plan__options")"
   )")"
   __testing_plan__status=$?
   if [ "$__testing_plan__status" -eq 0 ] && [ "$__testing_plan__edit__kind" = additive ]; then
@@ -507,12 +522,13 @@ itself is settled: the full suite when no area/* label is present, on mapping
 drift, or when an impacted area is tagged full_suite; the net-new plan when
 added files are unmapped; otherwise the impacted areas' own tests.
 
-  $1  The selection context ({names, changed, added, config, suites, dispatch}):
-      the area names to select for, the review's changed and added files, the
-      testing config, the effective suites, and the dispatch flag
+  $1  The selection context ({names, changed, added, config, suites, dispatch,
+      own}): the area names to select for, the review's changed and added
+      files, the testing config, the effective suites, the dispatch flag, and
+      whether the named areas' own tests alone are asked for
 DOC
 __testing_dispatch__plan_selection() {
-  @let "$1" __testing_dispatch__plan_selection__ names changed added config suites dispatch
+  @let "$1" __testing_dispatch__plan_selection__ names changed added config suites dispatch own
 
   # No area/* labels on the review: run the full suite, never zero tests.
   if [ "$(@len "$__testing_dispatch__plan_selection__names")" -eq 0 ]; then
@@ -539,12 +555,12 @@ __testing_dispatch__plan_selection() {
     "$__testing_dispatch__plan_selection__areas" \
     "$__testing_dispatch__plan_selection__mapped")"
 
-  # The areas whose tests attach: the impacted ones and every area that loads
-  # them, so an importer outside the labels still brings its tests. Only the
-  # impacted areas themselves decide whether the run widens.
-  __testing_dispatch__plan_selection__reached="$(testing_with_importers \
+  # The areas whose tests attach. Only the impacted areas themselves decide
+  # whether the run widens.
+  __testing_dispatch__plan_selection__reached="$(__testing_dispatch__areas_to_attach \
     "$__testing_dispatch__plan_selection__areas" \
-    "$__testing_dispatch__plan_selection__mapped")" || return 1
+    "$__testing_dispatch__plan_selection__mapped" \
+    "$__testing_dispatch__plan_selection__own")" || return 1
   __testing_dispatch__plan_selection__attachable="$(testing_pick_areas \
     "$__testing_dispatch__plan_selection__areas" \
     "$__testing_dispatch__plan_selection__reached")"
@@ -604,10 +620,31 @@ __testing_dispatch__plan_selection() {
     "$__testing_dispatch__plan_selection__attachable" \
     "$__testing_dispatch__plan_selection__suites" \
     "$__testing_dispatch__plan_selection__mapped" \
-    "$__testing_dispatch__plan_selection__dispatch"
+    "$__testing_dispatch__plan_selection__dispatch" \
+    "$__testing_dispatch__plan_selection__own"
   __testing_dispatch__plan_selection__status=$?
-  @unlet __testing_dispatch__plan_selection__ names changed added config suites dispatch
+  @unlet __testing_dispatch__plan_selection__ names changed added config suites dispatch own
   return "$__testing_dispatch__plan_selection__status"
+}
+
+:<<'DOC'
+Prints the names of the areas whose tests attach for a selection: the
+impacted areas and every area that loads them, so an importer outside the
+labels still brings its tests; or, when the areas' own tests alone are asked
+for, the impacted areas and nothing more.
+
+  __testing_dispatch__areas_to_attach "$areas" '["lib.gitlab"]' false  ->  ["lib.forge","lib.gitlab","lib.releases",...]
+  __testing_dispatch__areas_to_attach "$areas" '["lib.gitlab"]' true   ->  ["lib.gitlab"]
+
+  $1 the flat area map   $2 impacted area names   $3 own (struct boolean)
+DOC
+__testing_dispatch__areas_to_attach() {
+  if @is_true "$3"; then
+    printf '%s\n' "$2"
+    return 0
+  fi
+
+  testing_with_importers "$1" "$2"
 }
 
 :<<'DOC'
@@ -663,12 +700,15 @@ the run widens instead. A resolver that fell over selected nothing because it
 never got as far as looking, and running nothing there reports a pass for
 tests that were never chosen.
 
-  $1 the areas to attach (impacted ones and their importers)
+  $1 the areas to attach (impacted ones and their importers, or the impacted
+     ones alone when their own tests are asked for)
   $2 effective suites   $3 impacted area names   $4 dispatch
+  $5 own (struct boolean, optional): attach the areas' own tests and none of
+     their importers'
 DOC
 __testing_dispatch__plan_scoped() {
   log "testing/dispatch: deriving test files for the impacted areas..."
-  __testing_dispatch__scoped__attached="$(testing_attach_tests "$1" "$2")"
+  __testing_dispatch__scoped__attached="$(__testing_dispatch__attach_for_plan "$1" "$2" "${5:-$(@false)}")"
 
   # Emptiness checked apart from validity: jq 1.6's -e exits 0 on empty
   # input where 1.8 does not, and this guard cannot ride that difference.
@@ -699,10 +739,43 @@ __testing_dispatch__plan_scoped() {
     return 0
   fi
   __testing_dispatch__decide selected impacted_areas "$4" \
-    "running the tests the impacted areas select." \
+    "$(__testing_dispatch__scoped_line "${5:-$(@false)}")" \
     selected \
     "$2" \
     "$__testing_dispatch__scoped__selected"
+}
+
+:<<'DOC'
+The attached areas for a scoped plan: every area's own tests alone when the
+caller asked for them, its importers' tests joined in otherwise.
+
+  $1 the areas to attach   $2 effective suites   $3 own (struct boolean)
+DOC
+__testing_dispatch__attach_for_plan() {
+  if @is_true "$3"; then
+    testing_attach_own_tests "$1" "$2"
+    return
+  fi
+
+  testing_attach_tests "$1" "$2"
+}
+
+:<<'DOC'
+The log line a scoped plan announces its decision with: what the run covers,
+so a reader of the job log can tell a site's floor from a review's selection.
+
+  __testing_dispatch__scoped_line false  ->  running the tests the impacted areas select.
+  __testing_dispatch__scoped_line true   ->  running the named areas' own tests, none of their importers'.
+
+  $1 own (struct boolean)
+DOC
+__testing_dispatch__scoped_line() {
+  if @is_true "$1"; then
+    printf "running the named areas' own tests, none of their importers'.\n"
+    return 0
+  fi
+
+  printf 'running the tests the impacted areas select.\n'
 }
 
 :<<'DOC'

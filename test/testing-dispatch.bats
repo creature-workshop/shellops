@@ -745,6 +745,44 @@ JSON
   assert_equal "$(cat "$AAA_LOG")" "test/two.bats"
 }
 
+@test "run_impacted: own in the options runs the named area's own tests and none of its importers'" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  printf '. lib/beta/two.sh\n' > "$TEST_PROJ/lib/alpha/one.sh"
+  make_file "lib/beta/two.sh"
+  make_file "test/one.bats"
+  make_file "test/two.bats"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha", "full_suite": false }, "beta": { "source": "lib/beta", "full_suite": false } },
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
+JSON
+
+  run testing_run_impacted '["beta"]' '[]' '[]' '{"own":true}'
+  assert_success
+  assert_output --partial "running the named areas' own tests, none of their importers'"
+  assert_equal "$(cat "$AAA_LOG")" "test/two.bats"
+}
+
+@test "run_impacted: without own, the named area's importers bring their tests" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  printf '. lib/beta/two.sh\n' > "$TEST_PROJ/lib/alpha/one.sh"
+  make_file "lib/beta/two.sh"
+  make_file "test/one.bats"
+  make_file "test/two.bats"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha", "full_suite": false }, "beta": { "source": "lib/beta", "full_suite": false } },
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
+JSON
+
+  run testing_run_impacted '["beta"]'
+  assert_success
+  assert_output --partial "running the tests the impacted areas select"
+  assert_equal "$(cat "$AAA_LOG")" "test/one.bats test/two.bats"
+}
+
 @test "run_impacted: a config edit that remaps an area runs every suite in full and names the edit" {
   setup_proj
   make_file "lib/alpha/one.sh"
