@@ -35,6 +35,8 @@ commit_dated() {
 make_repo() {
   WORK="$TMPROOT/work"
   git init -q -b main "$WORK"
+  git_w config user.email t@t
+  git_w config user.name t
   echo seed > "$WORK/file"
   git_w add file
   commit_dated -m seed
