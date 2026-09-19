@@ -54,12 +54,8 @@ Verbs:
                        emits the short summary a comment carries; with
                        --findings, the findings behind its counts follow.
   trace                Run every file-keyed suite one test file at a time
-                       under the tracer and write the trace map: per test,
-                       the tracked files it read, the paths it probed for,
-                       the programs it started and the addresses it reached
-                       for. The scorecard audits selection against the
-                       newest map. Needs strace and a host that permits
-                       ptrace.
+                       under strace and write the trace map the scorecard
+                       audits against. Needs a host that permits ptrace.
 
 Environment:
   FORGE_REVIEW_IID     Code review identifier (falls back to CI_MERGE_REQUEST_IID)
@@ -483,7 +479,7 @@ runs a suite from. Refuses a repo with no testing config, since there is no
 suite to trace.
 DOC
 cmd_trace() {
-  if [ "$#" -gt 0 ]; then
+  if ! @is_zero "$#"; then
     log "ops test trace: unexpected argument '$1'"
     log "$USAGE"
     exit 1

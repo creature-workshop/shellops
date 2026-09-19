@@ -1,25 +1,12 @@
-# Record the trace map: the full bats suite run one file at a time under the
-# tracer, so the map says which tracked files each test read, which paths it
-# probed for, which programs it started and which addresses it reached for
-# (scheduled pipelines, and by hand from the web).
+# Record the trace map on a scheduled pipeline, or by hand from the web: the
+# full bats suite run one test file at a time under strace, so the map says
+# what each test read, probed for, started and connected to. The scorecard
+# runs on the fresh map, so the log carries its findings too.
 #
-# The map is the evidence the scorecard audits selection against: a file a
-# test was seen reading that a change to would not select it is a dependency
-# no import scanner saw, reported as an advisory trace gap. The scorecard runs
-# here too, once the map is written, so the scheduled pipeline's log carries
-# the findings beside the map.
-#
-# The map is cached per branch, where the scorecard job of a review targeting
-# this branch reads it, and kept as an artifact for the rolling year the
-# metrics records are kept, so a map outlives the cache. The cache is written
-# only by this job.
-#
-# Tracing costs 1.6x the untraced run measured on a fork-heavy command
-# (OPS-1001), so the full suite is expected to take about eighty minutes; the
-# timeout leaves it room to write the map. The job says on its first run
-# whether this runner permits ptrace at all, and fails there if not.
-#
-# The suite runs with the forge and the merge request taken out of its
+# The map goes to the per-branch cache the review scorecard pulls (this job
+# is its only writer) and to a one-year artifact. Tracing costs 1.6x
+# (OPS-1001), about eighty minutes here; a runner that refuses ptrace fails
+# on the first file. The forge and the merge request are taken out of the
 # environment, as the full bats job does, so no traced test reaches the forge.
 
 "shellops/testing/trace":
