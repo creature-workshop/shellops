@@ -1,13 +1,10 @@
 # selector_escapes.jq -- the failing tests each selector's own answer would
 # have skipped: per selector on the record, over the file-keyed suite rows,
-# the failed keys its tests for that suite leave out. How a shadow selector
-# is judged before it may leave a test out, and how an escape is laid at a
-# tier's door. A package-keyed row is not judged here: a selector speaks in
-# files, and the join for packages is the run's own.
+# the failed keys its tests for that suite leave out. A package-keyed row is
+# not judged here, since a selector speaks in files.
 #
-# Input: the run's metrics record. $failed: per suite, the join keys the
-# pipeline's full-suite reports mark failed, read under that suite's
-# escape_key ({<suite>: [<key>, ...]}).
+#   input:    the run's metrics record
+#   $failed:  per suite, the join keys the full-suite reports mark failed
 #
 #   {"areas": [], "trace": ["test/b.bats"]}
 
@@ -22,6 +19,10 @@ def selector_escapes($suites; $selector):
   | flatten
   | unique;
 
-file_keyed_suites as $suites
-| reduce (.selection.selectors // [])[] as $selector ({};
-    .[$selector.id] = selector_escapes($suites; $selector))
+# Every selector's escapes, keyed by id.
+def escapes:
+  file_keyed_suites as $suites
+  | reduce (.selection.selectors // [])[] as $selector ({};
+      .[$selector.id] = selector_escapes($suites; $selector));
+
+escapes
