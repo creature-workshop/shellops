@@ -235,15 +235,12 @@ they are the promotion currency.
 
 ### The trace selector, in shadow
 
-`@selector.trace` (`lib/testing/selectors/trace`) selects by the trace map:
-the tests whose recorded reads meet the diff from the map's commit to the
-review's head, whose probes meet a file the diff adds, and the test files
-the diff touches, with trust `ground_truth`. It runs in shadow on shellops
-(`"selectors": {"trace": "shadow"}` in the testmap): its answer is on every
-run's record beside the area selector's, composed into nothing, and the
-escape check judges each selector's answer on its own
-(`selector_escapes`). It goes active, and may leave a test out, once it has
-its own caught count (OPS-902) and a seeded pass (OPS-999).
+`@selector.trace` selects by the trace map with confidence `ground_truth`.
+On shellops it runs in shadow (`"selectors": {"trace": "shadow"}` in the
+testmap): its answer goes on every run's record beside the area selector's,
+composed into nothing, and the escape check judges it on its own
+(`selector_escapes`). It goes active once it has its own caught count
+(OPS-902) and a seeded pass (OPS-999).
 
 ### Phase 3 — consumer rollout
 
