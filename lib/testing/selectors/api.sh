@@ -166,9 +166,9 @@ __testing__selectors__selection() {
 }
 
 : <<'DOC'
-Prints the changed files no selector that may claim a file claimed: those
-left over once every ground_truth and prior selector's claims are taken
-out. An advisory selector's claim counts for nothing here.
+Prints the changed files no selector that may claim a file claimed, sorted:
+those left over once every claim of a ground_truth or prior selector is
+taken out. An advisory selector's claim counts for nothing here.
 
   testing__selectors__unclaimed "$selections" '["lib/a.sh", "stray.sh"]'  ->  ["stray.sh"]
 
@@ -177,9 +177,22 @@ args:
   $2  The changed files (struct array)
 DOC
 testing__selectors__unclaimed() {
-  @jq "$__testing__selectors__DIR/unclaimed.jq" "$1" \
-    --argjson changed "$2" \
-    --arg advisory "$testing__selectors__TRUST_ADVISORY"
+  __testing__selectors__unclaimed__claims="$(__testing__selectors__claims "$1")"
+  @unique "$(@difference "$2" "$__testing__selectors__unclaimed__claims")"
+}
+
+: <<'DOC'
+Prints every file a ground_truth or prior selection claimed, once each.
+
+args:
+  $1  The selections (from testing__selectors__selections)
+DOC
+__testing__selectors__claims() {
+  __testing__selectors__claims__claiming="$(@filter \
+    "$1" \
+    ".confidence != \"$testing__selectors__CONFIDENCE_ADVISORY\""
+  )"
+  @unique "$(@pluck "$__testing__selectors__claims__claiming" '.claimed[]')"
 }
 
 : <<'DOC'
@@ -196,10 +209,10 @@ testing__selectors__union() {
 }
 
 : <<'DOC'
-The selections as the record carries them: each selector's id, trust, the
-files it claimed and the tests it contributed, so an escape is attributable
-to a tier. The unclaimed lists are left off, being the complement of the
-claims.
+The selections as the record carries them: each selector's id, confidence,
+the files it claimed and the tests it contributed, so an escape is
+attributable to a tier. The unclaimed lists are left off, being the
+complement of the claims.
 
 args:
   $1  The selections (from testing__selectors__selections)
