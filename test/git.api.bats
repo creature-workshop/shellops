@@ -138,7 +138,7 @@ commit() {
   assert_output "x"
 }
 
-@test "git_diff_name_status: one status-and-path line per file that differs between the two trees, a rename as its delete and its add" {
+@test "git__diff_name_status: one status-and-path line per file that differs between the two trees, a rename as its delete and its add" {
   mkdir -p "$REPO/lib"
   printf 'a\n' > "$REPO/lib/a.sh"
   printf 'b\n' > "$REPO/lib/b.sh"
@@ -154,7 +154,7 @@ commit() {
   git -C "$REPO" add -A
   commit "head"
 
-  run git_diff_name_status "$base" HEAD
+  run git__diff_name_status "$base" HEAD
 
   assert_success
   assert_output "$(printf 'M\tlib/a.sh\nD\tlib/b.sh\nD\tlib/d.sh\nA\tlib/moved.sh\nA\tlib/new.sh')"

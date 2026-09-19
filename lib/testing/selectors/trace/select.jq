@@ -1,18 +1,14 @@
-# select.jq -- what the trace map selects for a diff: the tests whose
-# recorded reads meet a changed or deleted path, whose recorded probes meet
-# an added path, and the test files the diff itself touches; and which of the
-# review's changed files the map can speak for.
+# select.jq -- what the trace map selects for a diff against its commit: the
+# tests whose reads meet a changed or deleted path or whose probes meet an
+# added one, and the test files the diff itself touches; and which of the
+# review's changed files the map can speak for. A path the map has no record
+# of is left unclaimed for the next tier.
 #
 #   input:     the trace map (schema/testing-trace.schema.json)
 #   $diff:     the diff against the map's commit, as "<status>TAB<path>" lines
 #   $changed:  the review's changed files, the ones a claim is about
 #   $suites:   the effective suites, whose root and glob say what a new test
 #              file looks like
-#
-# A path the map has no record of is one the map cannot speak for: it is
-# left unclaimed and falls to the next tier. A test file the diff adds or
-# changes is selected and claimed whether the map saw it or not, since a
-# test's own change always runs it.
 #
 #   {tests: {unit: ["test/a.bats"]}, claimed: ["lib/a.sh"], unclaimed: ["docs/x.md"]}
 
@@ -83,16 +79,22 @@ def tests_by_suite($pairs):
   reduce $pairs[] as $pair ({}; .[$pair.suite] += [$pair.test])
   | map_values(unique);
 
-. as $map
-| (touched) as $touched
-| (added) as $added
-| (known_paths) as $known
-| (selected_by_map($touched; $added) + selected_as_tests) as $pairs
-| [ $changed[]
-    | select(. as $file
-      | ($known | index($file) != null)
-        or ($map.suites | any(.[]; .tests | has($file)))
-        or (suites_of_test_path($file) | length > 0)) ] as $claimed
-| { tests: tests_by_suite($pairs),
-    claimed: $claimed,
-    unclaimed: ($changed - $claimed) }
+# Whether the map can speak for a changed file: it holds a fact about it, or
+# the file is a test file, known or new.
+def claimed_by($map; $known):
+  . as $file
+  | ($known | index($file) != null)
+    or ($map.suites | any(.[]; .tests | has($file)))
+    or (suites_of_test_path($file) | length > 0);
+
+# What the map selects and claims for the diff.
+def selection:
+  . as $map
+  | touched as $touched
+  | added as $added
+  | known_paths as $known
+  | (selected_by_map($touched; $added) + selected_as_tests) as $pairs
+  | [ $changed[] | select(claimed_by($map; $known)) ] as $claimed
+  | { tests: tests_by_suite($pairs), claimed: $claimed, unclaimed: ($changed - $claimed) };
+
+selection

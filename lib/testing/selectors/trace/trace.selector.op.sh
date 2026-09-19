@@ -8,18 +8,15 @@ import \
   "$SHELLOPS_DIR/lib/testing/trace/location.sh"
 
 :<<'DOC'
-The trace map as a selector: a review selects the tests whose recorded
-reads meet its diff against the commit the map was recorded at, and whose
-recorded probes meet a file the diff adds. Trust ground_truth: the map is
-what the tests were seen to touch, so it may be the reason a test is left
-out. See lib/testing/selectors/api.sh for what the roles mean.
+The trace map as a selector: a review selects the tests whose recorded reads
+meet its diff against the commit the map was recorded at, and whose probes
+meet a file the diff adds. Confidence ground_truth: the map is what the
+tests were seen to touch, so it may be the reason a test is left out.
 
-The map it reads is the newest one in the map directory whose commit is an
-ancestor of the checked-out head and that is not older than the age limit.
-The diff is against that commit, not the review's merge base: a review
-branched before the map still diffs against the map's commit, so what
-landed between costs precision in the safe direction. With no such map the
-selector claims nothing, and every changed file falls to the next tier.
+The map is the newest one recorded at an ancestor of the checked-out head
+within the age limit; the diff runs from that commit, not the merge base, so
+what landed between costs precision in the safe direction. With no such map
+the selector claims nothing.
 DOC
 
 # The age past which a map is too old to select by, in days: a map that old
@@ -32,16 +29,15 @@ __trace__SELECT="$SHELLOPS_DIR/lib/testing/selectors/trace/select.jq"
   :<<'DOC'
 The map is what the tests were seen to touch.
 DOC
-  @trust() {
-    printf '%s\n' "$testing__selectors__TRUST_GROUND_TRUTH"
+  @confidence() {
+    printf '%s\n' "$testing__selectors__CONFIDENCE_GROUND_TRUTH"
   }
 
   :<<'DOC'
-Selects the tests whose recorded reads meet the diff from the map's commit to
-the head, whose probes meet a file the diff adds, and the test files the
-diff itself touches; claims the changed files the map holds a fact about
-and the changed test files. Claims nothing, and selects nothing, when no
-usable map is at hand.
+Selects the tests the map's reads and probes meet along the diff from its
+commit to the head, and the test files the diff touches; claims the changed
+files the map holds a fact about and the changed test files. With no usable
+map, selects and claims nothing.
 
 args:
   $1  The changed files (struct array)
@@ -56,7 +52,7 @@ DOC
     fi
 
     __trace_select__commit="$(@get "$__trace_select__map" '.commit')"
-    __trace_select__diff="$(git_diff_name_status "$__trace_select__commit" HEAD)" || return 1
+    __trace_select__diff="$(git__diff_name_status "$__trace_select__commit" HEAD)" || return 1
     log "testing/selectors: trace: selecting against the map recorded at $(printf '%s' "$__trace_select__commit" | cut -c1-8)."
     @jq "$__trace__SELECT" "$__trace_select__map" \
       -L "$SHELLOPS_DIR/lib/testing/jq" \

@@ -212,13 +212,13 @@ as its delete and its add. A two-commit comparison, not a three-dot one: it
 names every file whose content differs between the two trees, whichever
 side changed it.
 
-  git_diff_name_status 9fa43442 HEAD
+  git__diff_name_status 9fa43442 HEAD
   ->  M	lib/string/api.sh
       A	lib/string/new.sh
 
-Usage: git_diff_name_status <base-commit> <head-commit>
+Usage: git__diff_name_status <base-commit> <head-commit>
 DOC
-git_diff_name_status() {
+git__diff_name_status() {
   git -C "$(__git_api__repo)" diff --name-status --no-renames "$1" "$2"
 }
 
