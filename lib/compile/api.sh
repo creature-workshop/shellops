@@ -209,11 +209,11 @@ importer reads it, and leaves the bundle as it is.
 Usage: compile__place <tree>
 DOC
 compile__place() {
-  import_compiled_root "$PROJ"
-  rm -rf "$__import_compiled_root__path"
-  mkdir -p "$(dirname "$__import_compiled_root__path")"
-  mv "$1" "$__import_compiled_root__path"
-  log "wrote ${__import_compiled_root__path#"$PROJ"/}; the bundle is as it was"
+  import__compiled_root "$PROJ"
+  rm -rf "$__import__compiled_root__path"
+  mkdir -p "$(dirname "$__import__compiled_root__path")"
+  mv "$1" "$__import__compiled_root__path"
+  log "wrote ${__import__compiled_root__path#"$PROJ"/}; the bundle is as it was"
 }
 
 : <<'DOC'
