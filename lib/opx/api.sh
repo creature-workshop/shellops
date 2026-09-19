@@ -17,13 +17,14 @@ DOC
 __opx__DIR="$SHELLOPS_DIR/lib/opx"
 
 : <<'DOC'
-Prints the JSON document on stdin as an OPX document. The same document
-always prints the same bytes. Fails when stdin is not one JSON value.
+Prints the JSON document on stdin as an OPX document, every node under an id
+drawn at random, so no two documents of one compilation share one. Fails
+when stdin is not one JSON value.
 
-    printf '{"a":[1,"x"]}' | opx__from_json  ->  aaaaa 0.value
-                                                 aaaab 1.a
-                                                 aaaac 2.item:int.1
-                                                 aaaad 2.item:string."x"
+    printf '{"a":[1,"x"]}' | opx__from_json  ->  xK_mQ 0.value
+                                                 Lp3qR 1.a
+                                                 d1E02 2.item:int.1
+                                                 nS01_ 2.item:string."x"
 
 args:
   $1  The root node's role (optional, "value" when not given)
@@ -32,7 +33,8 @@ opx__from_json() {
   @awk "$__opx__DIR/emit.awk" \
     -f "$__opx__DIR/mapping.awk" \
     -f "$__opx__DIR/from_json.awk" \
-    -v root="${1:-}"
+    -v root="${1:-}" \
+    -v seed="$(__opx__seed)"
 }
 
 : <<'DOC'
@@ -46,4 +48,15 @@ opx__to_json() {
   @awk "$__opx__DIR/lines.awk" \
     -f "$__opx__DIR/mapping.awk" \
     -f "$__opx__DIR/to_json.awk"
+}
+
+: <<'DOC'
+Prints a number to seed a document's ids with, drawn from the system's
+randomness, or nothing where there is none to draw from.
+DOC
+__opx__seed() {
+  if [ ! -r /dev/urandom ]; then
+    return 0
+  fi
+  od -An -N4 -tu4 /dev/urandom | tr -d ' '
 }

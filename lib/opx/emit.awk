@@ -1,21 +1,45 @@
 # emit.awk -- writing the lines of an OPX document, shared by every awk
 # program that writes OPX so no two of them spell a node differently.
 #
-# Ids are handed out in order, five characters from the 64 the format
-# allows, so the same tree always prints the same bytes:
+# An id is five characters drawn at random from the 64 the format allows and
+# never handed out twice by one program. The caller seeds the draw with
+# -v seed=<number>, so two programs of one compilation do not repeat each
+# other's ids; with no seed the draw is seeded from the clock.
 #
-#   opx_emit_composite(1, "suite")          ->  aaaab 1.suite
-#   opx_emit_leaf(2, "name", "string", "a") ->  aaaac 2.name:string."a"
+#   opx_emit_composite(1, "suite")          ->  xK_mQ 1.suite
+#   opx_emit_leaf(2, "name", "string", "a") ->  Lp3qR 2.name:string."a"
 
-# The next unused node id.
-function opx_next_id(__alphabet, __n, __id, __i) {
+# Seeds the draw, once.
+function opx_seed_ids() {
+  if (OPX_SEEDED) {
+    return
+  }
+  if (seed == "") {
+    srand()
+  } else {
+    srand(seed)
+  }
+  OPX_SEEDED = 1
+}
+
+# Five characters drawn at random from the id alphabet.
+function opx_draw_id(__alphabet, __id, __i) {
   __alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"
-  __n = OPX_IDS++
   __id = ""
   for (__i = 1; __i <= 5; __i++) {
-    __id = substr(__alphabet, (__n % 64) + 1, 1) __id
-    __n = int(__n / 64)
+    __id = __id substr(__alphabet, int(rand() * 64) + 1, 1)
   }
+  return __id
+}
+
+# An id this program has not handed out before.
+function opx_next_id(__id) {
+  opx_seed_ids()
+  __id = opx_draw_id()
+  while (__id in OPX_IDS) {
+    __id = opx_draw_id()
+  }
+  OPX_IDS[__id] = 1
   return __id
 }
 

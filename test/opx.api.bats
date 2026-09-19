@@ -11,6 +11,16 @@ setup() {
   DRIVERS="$TEST_DIR/fixtures/opx"
 }
 
+# The lines on stdin with their ids taken off, an id being drawn at random.
+without_ids() {
+  cut -d' ' -f2-
+}
+
+# The awkward document as OPX, ids taken off.
+awkward_nodes() {
+  opx__from_json "$@" < "$FIXTURES/awkward.fixture.json" | without_ids
+}
+
 # The driver's line for the node <id> of the awkward document.
 line_of() {
   awk \
@@ -21,41 +31,58 @@ line_of() {
 }
 
 @test "from_json: every awkward case lands as the fixture spells it" {
-  run opx__from_json < "$FIXTURES/awkward.fixture.json"
+  run awkward_nodes
   assert_success
-  assert_output "$(cat "$FIXTURES/awkward.fixture.opx")"
+  assert_output "$(without_ids < "$FIXTURES/awkward.fixture.opx")"
 }
 
 @test "from_json: a key that is no role, or one the mapping keeps, is an entry holding its name and value" {
-  run opx__from_json < "$FIXTURES/awkward.fixture.json"
-  assert_line 'aaaad 2.name:string."recorded_at"'
-  assert_line 'aaaao 5.name:string."test/a.bats"'
-  assert_line 'aaaax 2.name:string."item"'
-  assert_line 'aaaaA 2.name:string."entry"'
-  assert_line 'aaaaH 2.name:string.""'
+  run awkward_nodes
+  assert_line '2.name:string."recorded_at"'
+  assert_line '5.name:string."test/a.bats"'
+  assert_line '2.name:string."item"'
+  assert_line '2.name:string."entry"'
+  assert_line '2.name:string.""'
 }
 
 @test "from_json: null, an empty object and an empty array are the three leaves the mapping adds" {
-  run opx__from_json < "$FIXTURES/awkward.fixture.json"
-  assert_line 'aaaab 1.commit:null.null'
-  assert_line 'aaaau 6.probes:array.empty'
-  assert_line 'aaaav 6.notes:object.empty'
+  run awkward_nodes
+  assert_line '1.commit:null.null'
+  assert_line '6.probes:array.empty'
+  assert_line '6.notes:object.empty'
 }
 
 @test "from_json: a number keeps its text, an int when written as one" {
-  run opx__from_json < "$FIXTURES/awkward.fixture.json"
-  assert_line 'aaaag 1.count:int.3'
-  assert_line 'aaaah 1.ratio:number.-1.5e3'
+  run awkward_nodes
+  assert_line '1.count:int.3'
+  assert_line '1.ratio:number.-1.5e3'
 }
 
 @test "from_json: the root takes the role it is given" {
-  run opx__from_json map < "$FIXTURES/awkward.fixture.json"
-  assert_line --index 0 'aaaaa 0.map'
+  run awkward_nodes map
+  assert_line --index 0 '0.map'
 }
 
 @test "from_json: a scalar document is one leaf" {
-  run opx__from_json <<< '"x"'
-  assert_output 'aaaaa 0.value:string."x"'
+  run without_ids < <(opx__from_json <<< '"x"')
+  assert_output '0.value:string."x"'
+}
+
+@test "from_json: every id is five characters of the id alphabet, and none repeats in the document" {
+  ids="$(opx__from_json < "$FIXTURES/awkward.fixture.json" | cut -d' ' -f1)"
+  assert_equal "$(grep -c -v -E '^[a-zA-Z0-9_-]{5}$' <<< "$ids")" 0
+  assert_equal "$(sort <<< "$ids" | uniq -d)" ""
+}
+
+@test "from_json: two writes of one document draw different ids" {
+  first="$(opx__from_json < "$FIXTURES/awkward.fixture.json")"
+  second="$(opx__from_json < "$FIXTURES/awkward.fixture.json")"
+  [ "$first" != "$second" ]
+}
+
+@test "from_json: what it writes reads back as the JSON it was given, byte for byte" {
+  run opx__to_json < <(opx__from_json < "$FIXTURES/awkward.fixture.json")
+  assert_output "$(cat "$FIXTURES/awkward.fixture.json")"
 }
 
 @test "from_json: refuses what is not one JSON value" {
