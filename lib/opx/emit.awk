@@ -2,24 +2,31 @@
 # program that writes OPX so no two of them spell a node differently.
 #
 # An id is five characters drawn at random from the 64 the format allows and
-# never handed out twice by one program. The caller seeds the draw with
-# -v seed=<number>, so two programs of one compilation do not repeat each
-# other's ids; with no seed the draw is seeded from the clock.
+# never handed out twice by one program. The draw starts from -v seed=<number>
+# and is this file's own arithmetic, not awk's rand, so one seed draws the
+# same ids under every awk: a document written again from a seed kept under
+# version control keeps its ids. With no seed the draw starts from the clock.
 #
 #   opx_emit_composite(1, "suite")          ->  xK_mQ 1.suite
 #   opx_emit_leaf(2, "name", "string", "a") ->  Lp3qR 2.name:string."a"
 
-# Seeds the draw, once.
+# Starts the draw, once, from the seed or from the clock.
 function opx_seed_ids() {
-  if (OPX_SEEDED) {
+  if (OPX_STATE != "") {
     return
   }
   if (seed == "") {
     srand()
-  } else {
-    srand(seed)
+    seed = srand()
   }
-  OPX_SEEDED = 1
+  OPX_STATE = (seed % 2147483646) + 1
+}
+
+# The next number of the draw, from 0 up to but not 1. Lehmer's generator,
+# whose products stay exact in awk's numbers.
+function opx_draw() {
+  OPX_STATE = (OPX_STATE * 48271) % 2147483647
+  return (OPX_STATE - 1) / 2147483646
 }
 
 # Five characters drawn at random from the id alphabet.
@@ -27,7 +34,7 @@ function opx_draw_id(__alphabet, __id, __i) {
   __alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"
   __id = ""
   for (__i = 1; __i <= 5; __i++) {
-    __id = __id substr(__alphabet, int(rand() * 64) + 1, 1)
+    __id = __id substr(__alphabet, int(opx_draw() * 64) + 1, 1)
   }
   return __id
 }

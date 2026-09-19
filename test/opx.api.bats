@@ -74,7 +74,24 @@ line_of() {
   assert_equal "$(sort <<< "$ids" | uniq -d)" ""
 }
 
-@test "from_json: two writes of one document draw different ids" {
+@test "from_json: a seed draws the same ids on every write, so the fixture is its bytes" {
+  run opx__from_json value 20260919 < "$FIXTURES/awkward.fixture.json"
+  assert_output "$(cat "$FIXTURES/awkward.fixture.opx")"
+}
+
+@test "from_json: another seed draws other ids" {
+  first="$(opx__from_json value 1 < "$FIXTURES/awkward.fixture.json")"
+  second="$(opx__from_json value 2 < "$FIXTURES/awkward.fixture.json")"
+  [ "$first" != "$second" ]
+}
+
+@test "seed: a fresh seed is a number, and two are not the same" {
+  run opx__seed
+  assert_output --regexp '^[0-9]+$'
+  [ "$(opx__seed)" != "$(opx__seed)" ]
+}
+
+@test "from_json: two writes of one document with no seed draw different ids" {
   first="$(opx__from_json < "$FIXTURES/awkward.fixture.json")"
   second="$(opx__from_json < "$FIXTURES/awkward.fixture.json")"
   [ "$first" != "$second" ]
@@ -120,18 +137,18 @@ line_of() {
 }
 
 @test "lines: a composite reads as id, depth and role, and is no leaf" {
-  run line_of aaaaj
-  assert_output "$(printf 'aaaaj\t1\tsuites\t0\t\t')"
+  run line_of yj7nI
+  assert_output "$(printf 'yj7nI\t1\tsuites\t0\t\t')"
 }
 
 @test "lines: a leaf reads as id, depth, role, type and value, a bare value as written" {
-  run line_of aaaah
-  assert_output "$(printf 'aaaah\t1\tratio\t1\tnumber\t-1.5e3')"
+  run line_of oQSrk
+  assert_output "$(printf 'oQSrk\t1\tratio\t1\tnumber\t-1.5e3')"
 }
 
 @test "lines: a string value is unquoted and unescaped, a colon and a dot inside it left alone" {
-  run line_of aaaae
-  assert_output "$(printf 'aaaae\t2\tvalue\t1\tstring\t2026-09-18T20:00:00Z')"
+  run line_of uUV9d
+  assert_output "$(printf 'uUV9d\t2\tvalue\t1\tstring\t2026-09-18T20:00:00Z')"
 }
 
 @test "lines: a consumer answers a question of the tree with rules alone" {
