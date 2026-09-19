@@ -40,9 +40,11 @@
 #     heading doc_block.awk knows. A doc with no args section adds none.
 
 # The text of S as a JSON string: backslashes, quotes, newlines, tabs and
-# carriage returns escaped.
+# carriage returns escaped. A backslash is doubled through `&`, the matched
+# text, because awks disagree on how many backslashes a replacement that
+# spells them out leaves behind.
 function json_string(s) {
-  gsub(/\\/, "\\\\", s)
+  gsub(/\\/, "&&", s)
   gsub(/"/, "\\\"", s)
   gsub(/\n/, "\\n", s)
   gsub(/\t/, "\\t", s)
