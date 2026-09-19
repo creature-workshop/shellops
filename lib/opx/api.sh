@@ -37,6 +37,7 @@ DOC
 opx__from_json() {
   @awk "$__opx__DIR/emit.awk" \
     -f "$__opx__DIR/mapping.awk" \
+    -f "$__opx__DIR/write_tree.awk" \
     -f "$__opx__DIR/from_json.awk" \
     -v root="${1:-}" \
     -v unit="${2:-}" \
@@ -53,6 +54,7 @@ DOC
 opx__to_json() {
   @awk "$__opx__DIR/lines.awk" \
     -f "$__opx__DIR/mapping.awk" \
+    -f "$__opx__DIR/read_tree.awk" \
     -f "$__opx__DIR/to_json.awk"
 }
 
