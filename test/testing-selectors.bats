@@ -52,7 +52,7 @@ load_inline_selector() {
   assert_output prior
 
   run testing__selectors__select demo '["lib/x.sh"]' '{}'
-  assert_output '{"tests":{},"claimed":[],"unclaimed":["lib/x.sh"]}'
+  assert_equal "$(jq -c . <<< "$output")" '{"tests":{},"claimed":[],"unclaimed":["lib/x.sh"]}'
 }
 
 @test "load_all: a selector whose confidence is no word of the set is refused, naming the word" {
