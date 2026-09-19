@@ -3,20 +3,11 @@
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
 : <<'DOC'
-Recording which files a command touches, by watching its processes rather
-than reading its source: the tracer half of the trace map.
-
-The tracer is strace, following every process the command starts and
-recording every call that names a file, every connect, and every fork, so a
-trace says what the command read, probed for and missed, executed, and
-reached for on the network, in whatever language the command was written.
-The other calls a process makes are not stopped at all where the kernel
-allows a seccomp filter, which is what keeps the cost near the untraced
-run; a kernel that refuses the filter still traces, at the cost of a stop
-per call.
-
-  testing__trace__permitted   whether this host can trace at all
-  testing__trace__record      run a command under the tracer
+Recording which files a command touches by watching its processes: strace
+follows every process the command starts and records every call that names
+a file, every connect and every fork. Where the kernel allows a seccomp
+filter the other calls are not stopped at all, which keeps the cost near the
+untraced run. Private to lib/testing/trace.
 DOC
 
 : <<'DOC'
@@ -44,9 +35,9 @@ Prints true when this host can trace a command, false when it cannot: no
 strace on the PATH, or a kernel or container that refuses ptrace. Probed
 once per shell, by tracing the true command.
 
-Usage: if @is_true "$(testing__trace__permitted)"; then ... fi
+Usage: if @is_true "$(__testing__trace__permitted)"; then ... fi
 DOC
-testing__trace__permitted() {
+__testing__trace__permitted() {
   __testing__trace__probe
   @fails [ "$__testing__trace__FLAGS" = none ]
 }
@@ -93,17 +84,17 @@ Runs a command under the tracer and writes the trace to a file, returning
 the command's own status. The command's output passes through untouched.
 Fails, naming why, when the host cannot trace.
 
-  testing__trace__record trace.txt bats test/string.api.bats
+  __testing__trace__record trace.txt bats test/string.api.bats
 
 args:
   $1  The file to write the trace to
   $@  The command and its arguments
 DOC
-testing__trace__record() {
+__testing__trace__record() {
   __testing__trace__record__out="$1"
   shift
 
-  if @is_false "$(testing__trace__permitted)"; then
+  if @is_false "$(__testing__trace__permitted)"; then
     error "testing/trace: this host cannot trace: strace is missing, or ptrace is not permitted here."
     return 1
   fi

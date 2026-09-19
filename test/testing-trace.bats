@@ -139,20 +139,20 @@ field() {
 
 @test "permitted: false without strace on the PATH" {
   mkdir -p "$BATS_TEST_TMPDIR/empty"
-  PATH="$BATS_TEST_TMPDIR/empty" run testing__trace__permitted
+  PATH="$BATS_TEST_TMPDIR/empty" run __testing__trace__permitted
   assert_output false
 }
 
 @test "record: refuses when the host cannot trace, naming why" {
   mkdir -p "$BATS_TEST_TMPDIR/empty"
-  PATH="$BATS_TEST_TMPDIR/empty" run testing__trace__record "$BATS_TEST_TMPDIR/trace.txt" true
+  PATH="$BATS_TEST_TMPDIR/empty" run __testing__trace__record "$BATS_TEST_TMPDIR/trace.txt" true
   assert_failure
   assert_output --partial "cannot trace"
 }
 
 @test "record: records a command, returns its status, and the trace reads back its files" {
   command -v strace >/dev/null 2>&1 || skip "strace is not installed"
-  @is_true "$(testing__trace__permitted)" || skip "ptrace is not permitted here"
+  @is_true "$(__testing__trace__permitted)" || skip "ptrace is not permitted here"
 
   setup_git_proj
   mkdir -p "$TEST_PROJ/lib"
@@ -162,7 +162,7 @@ field() {
   trace="$BATS_TEST_TMPDIR/trace.txt"
 
   cd "$TEST_PROJ"
-  run testing__trace__record "$trace" sh -c 'cat lib/a.sh lib/untracked.sh lib/absent.sh >/dev/null 2>&1; exit 3'
+  run __testing__trace__record "$trace" sh -c 'cat lib/a.sh lib/untracked.sh lib/absent.sh >/dev/null 2>&1; exit 3'
   assert_failure 3
   [ -s "$trace" ]
 

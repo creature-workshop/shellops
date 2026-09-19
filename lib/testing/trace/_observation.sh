@@ -24,7 +24,7 @@ descendants' counting.
       read	lib/string/api.sh
 
 args:
-  $1  The trace file (from testing__trace__record)
+  $1  The trace file (from __testing__trace__record)
   $2  The repository's absolute path
   $3  The absolute directory the traced command started in
   $4  A file listing the tracked files, one repository-relative path per line
@@ -53,7 +53,7 @@ process's descendants.
   ->  {"reads":["lib/string/api.sh"],"probes":[],"execs":["jq"],"connects":[]}
 
 args:
-  $1  The trace file (from testing__trace__record)
+  $1  The trace file (from __testing__trace__record)
   $2  The scope: all (the default) or children
 DOC
 __testing__trace__observation() {
