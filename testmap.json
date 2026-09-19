@@ -1077,6 +1077,7 @@
           "source": ".gitlab-ci",
           "tests": {
             "unit": [
+              "test/ci-candidate-needs.bats",
               "test/ci-memory-cap.bats"
             ]
           }

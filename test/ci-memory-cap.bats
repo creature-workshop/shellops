@@ -29,3 +29,9 @@ first_steps_without_cap() {
   assert_line --index 1 --partial 'setsid ./cli/stale-guard'
   [ "${#lines[@]}" -eq 2 ]
 }
+
+@test "ci memory cap: the fuzz preset turns the cap off, since AddressSanitizer reserves its shadow before the first input" {
+  run grep -c '^    SHELLOPS_MEMORY_CAP_KB: unlimited$' "$SHELLOPS_DIR/.gitlab-ci/presets/fuzz.yml"
+  assert_success
+  assert_output "1"
+}
