@@ -18,7 +18,7 @@ out.
 A selector is a plugin of kind selector, `<id>.selector.op.sh` defining
 `@selector.<id>()` with two roles: `@select <changed> <context>`, printing
 the tests it selects by suite, the changed files it claims to speak for and
-the ones it cannot; and `@trust`, one word of `testing__selectors__TRUST`.
+the ones it cannot; and `@confidence`, one word of `testing__selectors__CONFIDENCE`.
 The area map is `@selector.areas`, a prior.
 
 Dispatch runs every registered selector and unions their tests. A changed
@@ -34,7 +34,7 @@ forced run, a remapped testing config, no `area/*` label, an impacted area
 tagged `full_suite`, an impacted area no test speaks for, and the net-new
 rule for unclaimed files git reports as added.
 
-The run's record names, per selector, its trust, the files it claimed and
+The run's record names, per selector, its confidence, the files it claimed and
 the tests it contributed, so an escape is attributable to a tier.
 
 ## Consequences

@@ -1119,7 +1119,7 @@ JSON
 # no area covers, and selects test/z.bats for it.
 load_claiming_selector() {
   @selector.ggg() {
-    @trust() { printf 'ground_truth\n'; }
+    @confidence() { printf 'ground_truth\n'; }
     @select() { @obj '.tests' "$(@obj '.unit' "$(@arr test/z.bats)")" '.claimed' "$(@arr stray.sh)" '.unclaimed' "$(@difference "$1" "$(@arr stray.sh)")"; }
   }
   testing__selectors__load ggg
@@ -1128,7 +1128,7 @@ load_claiming_selector() {
 # An advisory selector: it claims stray.sh too, and adds test/adv.bats.
 load_advisory_selector() {
   @selector.jjj() {
-    @trust() { printf 'advisory\n'; }
+    @confidence() { printf 'advisory\n'; }
     @select() { @obj '.tests' "$(@obj '.unit' "$(@arr test/adv.bats)")" '.claimed' "$(@arr stray.sh)" '.unclaimed' "$(@arr)"; }
   }
   testing__selectors__load jjj
@@ -1146,7 +1146,7 @@ JSON
 
   plan="$(testing_plan '["alpha"]' '["lib/alpha/one.sh"]' 2>/dev/null)"
   assert_equal "$(jq -c '{mode, reason, selected}' <<< "$plan")" '{"mode":"selected","reason":"impacted_areas","selected":{"unit":["test/one.bats"]}}'
-  assert_equal "$(jq -c '.selectors' <<< "$plan")" '[{"id":"areas","trust":"prior","claimed":["lib/alpha/one.sh"],"tests":{"unit":["test/one.bats"]}}]'
+  assert_equal "$(jq -c '.selectors' <<< "$plan")" '[{"id":"areas","confidence":"prior","claimed":["lib/alpha/one.sh"],"tests":{"unit":["test/one.bats"]}}]'
 }
 
 @test "plan: a file a ground_truth selector claims is not mapping drift, and its tests join the union" {

@@ -16,15 +16,11 @@ Reads area/* labels from a code review, resolves the per-suite test files for
 those areas through the resolver, and dispatches each suite to its framework
 runner.
 
-The selection itself is the selectors' (lib/testing/selectors/api.sh): every
-registered selector answers which tests the changed files select and which
-of those files it can speak for, the run is the union of their answers, and
-a file no selector claims widens the run. The area map is one selector
-among them. What stays here is what sits above selection: the widening
-rules, the net-new rule, and the plan a run executes. Only the label read
-touches the network, behind a single seam (__testing_dispatch__fetch_labels)
-so the routing logic is unit-testable without a live forge or a real test
-run.
+Selection is the selectors' (lib/testing/selectors/api.sh): the run is the
+union of their answers, and a file no selector claims widens it. What stays
+here sits above selection: the widening rules, the net-new rule, and the
+plan a run executes. Only the label read touches the network, behind
+__testing_dispatch__fetch_labels, so the routing is unit-testable.
 
 Suite -> runner mapping: a resolved test set is suite-keyed ({"<suite>": [files]}).
 Each suite in the areas `suites` config carries a "runner" field naming the
@@ -547,7 +543,7 @@ __testing_dispatch__plan_selection() {
   @let "$1" __testing_dispatch__plan_selection__ names changed added config suites dispatch own
 
   # No area/* labels on the review: run the full suite, never zero tests.
-  if [ "$(@len "$__testing_dispatch__plan_selection__names")" -eq 0 ]; then
+  if @is_zero @len "$__testing_dispatch__plan_selection__names"; then
     __testing_dispatch__decide full_suite no_labels \
       "$__testing_dispatch__plan_selection__dispatch" \
       "no area/* labels on the review -- running the full suite for every runner." \
@@ -557,27 +553,30 @@ __testing_dispatch__plan_selection() {
   fi
 
   __testing_dispatch__plan_selection__areas="$(compute_areas \
-    "$__testing_dispatch__plan_selection__config")" || return 1
+    "$__testing_dispatch__plan_selection__config"
+  )" || return 1
 
-  # Scope discovery to the impacted areas (per-area, can be expensive). "new" is
-  # the reserved unmapped label, not a real area, so it is dropped.
+  # "new" is the reserved unmapped label, not a real area, so it is dropped.
   __testing_dispatch__plan_selection__mapped="$(@difference \
     "$__testing_dispatch__plan_selection__names" \
-    "$(@arr new)")"
+    "$(@arr new)"
+  )"
   __testing_dispatch__plan_selection__picked="$(testing_pick_areas \
     "$__testing_dispatch__plan_selection__areas" \
-    "$__testing_dispatch__plan_selection__mapped")"
+    "$__testing_dispatch__plan_selection__mapped"
+  )"
 
-  # The areas whose tests attach: the impacted ones and every area that loads
-  # them, or the impacted ones alone when their own tests are asked for.
-  # Attached once here and handed to the selectors, so the area selector
-  # reads them rather than deriving them a second time.
+  # The impacted areas and every area that loads them, or the impacted ones
+  # alone when their own tests are asked for, attached once here and handed
+  # to the selectors, so the area selector reads them rather than deriving
+  # them a second time.
   log "testing/dispatch: deriving test files for the impacted areas..."
   __testing_dispatch__plan_selection__attached="$(__testing_dispatch__attach_reached \
     "$__testing_dispatch__plan_selection__areas" \
     "$__testing_dispatch__plan_selection__mapped" \
     "$__testing_dispatch__plan_selection__suites" \
-    "$__testing_dispatch__plan_selection__own")" || return 1
+    "$__testing_dispatch__plan_selection__own"
+  )" || return 1
 
   __testing_dispatch__plan_selection__selections="$(testing__selectors__selections \
     "$__testing_dispatch__plan_selection__changed" \
@@ -589,33 +588,53 @@ __testing_dispatch__plan_selection() {
       '.attached' "$__testing_dispatch__plan_selection__attached"
     )"
   )" || return 1
-  __testing_dispatch__plan_selection__unclaimed="$(testing__selectors__unclaimed \
-    "$__testing_dispatch__plan_selection__selections" \
-    "$__testing_dispatch__plan_selection__changed")"
-  __testing_dispatch__plan_selection__selected="$(testing__selectors__union \
-    "$__testing_dispatch__plan_selection__selections")"
 
-  __testing_dispatch__plan_selection__plan="$(__testing_dispatch__plan_claimed "$(@obj \
+  __testing_dispatch__plan_selection__plan="$(__testing_dispatch__plan_from_selections "$(@obj \
     '.names' "$__testing_dispatch__plan_selection__names" \
     '.mapped' "$__testing_dispatch__plan_selection__mapped" \
     '.changed' "$__testing_dispatch__plan_selection__changed" \
     '.added' "$__testing_dispatch__plan_selection__added" \
-    '.unclaimed' "$__testing_dispatch__plan_selection__unclaimed" \
-    '.selected' "$__testing_dispatch__plan_selection__selected" \
     '.areas' "$__testing_dispatch__plan_selection__areas" \
     '.picked' "$__testing_dispatch__plan_selection__picked" \
     '.attached' "$__testing_dispatch__plan_selection__attached" \
     '.suites' "$__testing_dispatch__plan_selection__suites" \
     '.dispatch' "$__testing_dispatch__plan_selection__dispatch" \
+    '.selections' "$__testing_dispatch__plan_selection__selections" \
     '.own' "$__testing_dispatch__plan_selection__own"
   )")"
   __testing_dispatch__plan_selection__status=$?
   @unlet __testing_dispatch__plan_selection__ names changed added config suites dispatch own
-  [ "$__testing_dispatch__plan_selection__status" -eq 0 ] || return 1
+  @is_zero "$__testing_dispatch__plan_selection__status" || return 1
+  printf '%s\n' "$__testing_dispatch__plan_selection__plan"
+}
 
-  @set "$__testing_dispatch__plan_selection__plan" \
+:<<'DOC'
+Prints the plan the selectors' answers make: the files they left unclaimed
+and the union of their tests handed to the claimed-file rules, and what each
+selector claimed and contributed set on the plan as .selectors.
+
+  $1  The selection context, with .selections (from
+      testing__selectors__selections) beside what __testing_dispatch__plan_claimed reads
+DOC
+__testing_dispatch__plan_from_selections() {
+  __testing_dispatch__plan_from_selections__selections="$(@get "$1" '.selections')"
+  __testing_dispatch__plan_from_selections__changed="$(@get "$1" '.changed')"
+  __testing_dispatch__plan_from_selections__unclaimed="$(testing__selectors__unclaimed \
+    "$__testing_dispatch__plan_from_selections__selections" \
+    "$__testing_dispatch__plan_from_selections__changed"
+  )"
+  __testing_dispatch__plan_from_selections__selected="$(testing__selectors__union \
+    "$__testing_dispatch__plan_from_selections__selections"
+  )"
+
+  __testing_dispatch__plan_from_selections__plan="$(__testing_dispatch__plan_claimed "$(@set "$1" \
+    '.unclaimed' "$__testing_dispatch__plan_from_selections__unclaimed" \
+    '.selected' "$__testing_dispatch__plan_from_selections__selected"
+  )")" || return 1
+
+  @set "$__testing_dispatch__plan_from_selections__plan" \
     '.selectors' \
-    "$(testing__selectors__attribution "$__testing_dispatch__plan_selection__selections")"
+    "$(testing__selectors__attribution "$__testing_dispatch__plan_from_selections__selections")"
 }
 
 :<<'DOC'
@@ -629,10 +648,15 @@ the attach produced no map: a run on nothing would pass tests it never chose.
 DOC
 __testing_dispatch__attach_reached() {
   __testing_dispatch__attach_reached__reached="$(__testing_dispatch__areas_to_attach "$1" "$2" "$4")" || return 1
+  __testing_dispatch__attach_reached__picked="$(testing_pick_areas \
+    "$1" \
+    "$__testing_dispatch__attach_reached__reached"
+  )"
   __testing_dispatch__attach_reached__attached="$(__testing_dispatch__attach_for_plan \
-    "$(testing_pick_areas "$1" "$__testing_dispatch__attach_reached__reached")" \
+    "$__testing_dispatch__attach_reached__picked" \
     "$3" \
-    "$4")" || return 1
+    "$4"
+  )" || return 1
 
   # Emptiness checked apart from validity: jq 1.6's -e exits 0 on empty
   # input where 1.8 does not, and this guard cannot ride that difference.
@@ -660,7 +684,8 @@ __testing_dispatch__plan_claimed() {
 
   __testing_dispatch__plan_claimed__drift="$(__testing_dispatch__has_drift \
     "$__testing_dispatch__plan_claimed__unclaimed" \
-    "$__testing_dispatch__plan_claimed__added")"
+    "$__testing_dispatch__plan_claimed__added"
+  )"
   if @is_true "$__testing_dispatch__plan_claimed__drift"; then
     __testing_dispatch__decide full_suite mapping_drift \
       "$__testing_dispatch__plan_claimed__dispatch" \
