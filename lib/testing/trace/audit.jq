@@ -1,20 +1,14 @@
 # audit.jq -- the reads the static selection does not answer for: every
-# (test, file) pair the trace map holds where a change to the file would not
-# select the test, grouped by file.
+# (test, file) pair in the trace map where a change to the file would not
+# select the test, grouped by file and naming the area the file falls under.
 #
 #   input:   the trace map (schema/testing-trace.schema.json)
-#   $areas:  the attached areas (dotted name -> {paths, tests, inert,
-#            full_suite}), every area's tests filled in the way selection
+#   $areas:  the attached areas, every area's tests filled the way selection
 #            fills them, importers included
 #
-# A change to a file selects the tests of the area its source falls under
-# (the most specific one, as the resolver places it), or of every area that
-# lists it as a test. The pair is answered for when one of those areas runs
-# the full suite, or is untested and so widens the run, and when the file
-# falls under no area at all, since dispatch reads an edit there as mapping
-# drift and runs everything. It is a finding when the areas select and the
-# test is not among what they select. The finding names the area the file
-# falls under, so the fix has an address.
+# A pair is answered for when one of the file's areas runs the full suite or
+# is untested and so widens the run, or when no area covers the file, since
+# dispatch reads an edit there as mapping drift.
 #
 #   [{"file": ".envrc", "area": "repo.envrc", "tests": ["test/a.bats"]}]
 
@@ -53,13 +47,19 @@ def gap($areas; $suite; $test; $file):
   | select(selects($areas; $names; $suite; $test) | not)
   | { file: $file, area: $names[0], test: $test };
 
-. as $map
-| [ $map.suites | to_entries[]
+# Every (suite, test, file) triple the map holds, as a gap or nothing.
+def gaps:
+  [ .suites | to_entries[]
     | .key as $suite
     | .value.tests | to_entries[]
     | .key as $test
     | .value.reads[]
-    | gap($areas; $suite; $test; .) ]
-| group_by(.file)
-| map({ file: .[0].file, area: .[0].area, tests: (map(.test) | unique) })
-| sort_by(.file)
+    | gap($areas; $suite; $test; .) ];
+
+# The gaps grouped by file, each with the tests that read it.
+def by_file:
+  group_by(.file)
+  | map({ file: .[0].file, area: .[0].area, tests: (map(.test) | unique) })
+  | sort_by(.file);
+
+gaps | by_file
