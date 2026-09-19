@@ -5,7 +5,7 @@ A minimal selector the kind's tests load from a copied-in root: it claims
 nothing and selects nothing, as a prior.
 DOC
 @selector.demo() {
-  @trust() {
+  @confidence() {
     printf 'prior\n'
   }
 

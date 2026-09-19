@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 
 :<<'DOC'
-A selector whose trust is no word of the set, which the kind refuses.
+A selector whose confidence is no word of the set, which the kind refuses.
 DOC
 @selector.untrusted() {
-  @trust() {
-    printf 'gospel\n'
+  @confidence() {
+    printf 'guesswork\n'
   }
 
   @select() {
