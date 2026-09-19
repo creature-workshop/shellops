@@ -16,9 +16,12 @@ def active:
   map(select(.mode != $shadow));
 
 # Whether every changed file is claimed by an active ground_truth selection.
+# A run that names no changed files, one selected by area alone, settles
+# nothing: there is no file for a ground truth to have claimed.
 def settled:
   ([ .[] | select(.confidence == $ground_truth) | .claimed[] ] | unique) as $claimed
-  | all($changed[]; . as $file | $claimed | index($file) != null);
+  | ($changed | length) > 0
+    and all($changed[]; . as $file | $claimed | index($file) != null);
 
 def composed:
   active

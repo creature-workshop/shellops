@@ -180,6 +180,10 @@ make_proj() {
   # One file the ground truth does not claim keeps the priors in.
   run testing__selectors__union "$selections" '["lib/a.sh","lib/b.sh"]'
   assert_output '{"unit":["test/a.bats","test/adv.bats","test/wide.bats"]}'
+
+  # A run that names no changed files keeps the priors in too.
+  run testing__selectors__union "$selections" '[]'
+  assert_output '{"unit":["test/a.bats","test/adv.bats","test/wide.bats"]}'
 }
 
 @test "attribution: each selector's id, confidence, mode, claims and tests, the unclaimed lists left off" {
