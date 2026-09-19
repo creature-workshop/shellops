@@ -1214,7 +1214,7 @@ JSON
   # A ground truth claiming every changed file: the areas' test/one.bats
   # is left out, and only what the ground truth selects runs.
   @selector.hhh() {
-    @trust() { printf 'ground_truth\n'; }
+    @confidence() { printf 'ground_truth\n'; }
     @select() { @obj '.tests' "$(@obj '.unit' "$(@arr test/z.bats)")" '.claimed' "$1" '.unclaimed' "$(@arr)"; }
   }
   testing__selectors__load hhh
