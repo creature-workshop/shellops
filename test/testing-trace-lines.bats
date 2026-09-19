@@ -62,5 +62,5 @@ call_of() {
 @test "lines: a line that is not a call is passed over" {
   run calls
   refute_line --partial "exited"
-  refute_line --partial "wait4"
+  refute_line --partial "unfinished"
 }
