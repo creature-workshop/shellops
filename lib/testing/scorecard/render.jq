@@ -82,19 +82,22 @@ def rollout_lines:
 def ready_line:
   if .summary.ready == true then "ready: yes" else "ready: no" end;
 
-[ "testing scorecard",
-  "",
-  "areas (\(.summary.areas)):" ]
-+ (.areas | map(area_line))
-+ [ "", "gaps:" ]
-+ (.gaps.unmapped | unmapped_lines)
-+ (.gaps.missing_paths | map(missing_line))
-+ (.gaps.dead_tests | map(dead_line))
-+ (.gaps.orphans | to_entries | map(orphans_line))
-+ (.gaps.untested_areas // [] | untested_lines)
-+ (.gaps.undeclared_dirs // [] | map(undeclared_line))
-+ (.gaps.trace_gaps // [] | map(trace_gap_line))
-+ [ "" ]
-+ (.rollout | rollout_lines)
-+ [ ready_line ]
-| join("\n")
+# The report as lines, section by section.
+def lines:
+  [ "testing scorecard",
+    "",
+    "areas (\(.summary.areas)):" ]
+  + (.areas | map(area_line))
+  + [ "", "gaps:" ]
+  + (.gaps.unmapped | unmapped_lines)
+  + (.gaps.missing_paths | map(missing_line))
+  + (.gaps.dead_tests | map(dead_line))
+  + (.gaps.orphans | to_entries | map(orphans_line))
+  + (.gaps.untested_areas // [] | untested_lines)
+  + (.gaps.undeclared_dirs // [] | map(undeclared_line))
+  + (.gaps.trace_gaps // [] | map(trace_gap_line))
+  + [ "" ]
+  + (.rollout | rollout_lines)
+  + [ ready_line ];
+
+lines | join("\n")
