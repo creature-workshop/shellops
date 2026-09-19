@@ -6,7 +6,7 @@ lists every page. The renderer is lib/reference/page.jq for a page and
 index.jq for the index; the shell here only finds the trees and writes what
 the renderers print.
 
-  reference__page .ops/__compiled__/lib/time/api.tree.json  ->  the page for lib/time/api.sh
+  reference__page .ops/__unp@cked__/lib/time/api.tree.json  ->  the page for lib/time/api.sh
 
 ## Public functions
 
@@ -29,7 +29,7 @@ Prints the index page over the trees given one path per line in <trees>.
 Prints the page path, relative to the reference's root, the tree at <tree>
 renders to: the module's path under lib/ with .sh as .md.
 
-  reference__page_path .ops/__compiled__/lib/time/api.tree.json  ->  lib/time/api.md
+  reference__page_path .ops/__unp@cked__/lib/time/api.tree.json  ->  lib/time/api.md
 
 ### `reference__write`
 

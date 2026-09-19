@@ -18,10 +18,15 @@ Usage: git_remote_branch_tip <remote> <branch>
 Points <branch> on <remote> at <target>, forcing the move, with a lease on
 <current>: the push is rejected when the remote's branch is not at <current>
 any more. An empty <current> is the lease that the branch does not exist yet,
-so the push creates it. Non-zero when the push is rejected.
+so the push creates it. <options>, when given, are push options the forge
+reads, each sent as --push-option; left out, none is sent. Non-zero when the
+push is rejected.
 
-Usage: git_force_move_branch <remote> <branch> <current> <target>
+Usage: git_force_move_branch <remote> <branch> <current> <target> [<options>]
+
+  git_force_move_branch origin main 7d681d79 HEAD '["ci.skip"]'
 
 ## Private functions
 
+`__git__branches__push_option_flag`
 

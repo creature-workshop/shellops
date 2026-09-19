@@ -106,9 +106,10 @@ Usage: testing_adapter_ids
 
 ### `testing_run`
 
-Runs an adapter, forwarding the suite config to its run role. With no files,
-invokes <id>_run_all "$suite_cfg"; with files, invokes <id>_run_selected
-"$suite_cfg" "$@". Fails (returns 1) when the id is not registered.
+Runs an adapter under the per-process memory cap (lib/process/memory_cap.sh),
+forwarding the suite config to its run role. With no files, invokes
+<id>_run_all "$suite_cfg"; with files, invokes <id>_run_selected "$suite_cfg"
+"$@". Fails (returns 1) when the id is not registered.
 
 Usage:
   testing_run "<id>" "<suite_cfg>"

@@ -35,6 +35,27 @@ compared by tree rather than by commit. Non-zero when either resolves to none.
 
 Usage: git_trees_match HEAD 1.2.3-rc.1
 
+### `git__differing_files`
+
+Prints the files whose content differs between the trees of <ref_a> and
+<ref_b>, as a struct array of paths from the repository root; the empty array
+when the trees match. Non-zero when either ref resolves to none.
+
+  git__differing_files 1.2.0-beta.1 1.2.0-rc.1  ->  ["manifest.json"]
+
+Usage: git__differing_files <ref_a> <ref_b>
+
+### `git__trees_match_outside`
+
+Prints true when <ref_a> and <ref_b> hold the same files outside <masked>, a
+struct array of the paths a difference is allowed in, and false otherwise. A
+masked path is spelled from the repository root, or absolute, as the release
+files are. Non-zero when either ref resolves to none.
+
+  git__trees_match_outside 1.2.0-beta.1 1.2.0-rc.1 '["manifest.json"]'  ->  true
+
+Usage: git__trees_match_outside <ref_a> <ref_b> <masked>
+
 ### `git_file_at`
 
 The file at <path> as <ref> holds it. Non-zero when the ref holds no such
@@ -306,7 +327,7 @@ arguments and heredoc bodies never stand as commands.
 
 ## Private functions
 
-`__git_api__repo`, `__git_tracked_files__find`, `__git_api__fetch_remote_of`, `__git_api__collect_invocations`, `__git_api__invocation`
+`__git_api__repo`, `__git__path_from_root`, `__git__path_masked`, `__git__path_eq`, `__git_tracked_files__find`, `__git_api__fetch_remote_of`, `__git_api__collect_invocations`, `__git_api__invocation`
 
 ## Constants and variables
 

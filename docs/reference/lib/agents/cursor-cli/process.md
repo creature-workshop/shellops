@@ -9,5 +9,5 @@ in it, so a run's own working directory is the one the caller already had.
 
 ## Private functions
 
-`__cursor_cli__option`, `__cursor_cli__command`, `__cursor_cli__create_chat`, `__cursor_cli__start`, `__cursor_cli__argv`, `__cursor_cli__with_force`, `__cursor_cli__models`
+`__cursor_cli__option`, `__cursor_cli__command`, `__cursor_cli__create_chat`, `__cursor_cli__created_chat_id`, `__cursor_cli__first_line`, `__cursor_cli__end`, `__cursor_cli__start`, `__cursor_cli__argv`, `__cursor_cli__with_force`, `__cursor_cli__models`
 

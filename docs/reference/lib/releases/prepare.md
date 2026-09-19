@@ -137,6 +137,13 @@ only when their sync changed it.
 The unreleased arm: the usual release. Manifest and the ecosystems' files
 synced, one commit naming the merge requests, and the tag on it.
 
+### `releases__prepare__rewrite`
+
+The rewritten arm: the record at the tip is rewritten in place to hold
+version $1, the same parent and the same tree outside the release files, and
+the tag lands on it (ADR 000034). A climb takes this arm for every rung it
+earns above dev, so the line gains no commit per rung.
+
 ### `tip_state`
 
 Prints what the default branch's tip already holds for version $1:
@@ -186,18 +193,6 @@ failure.
 
 *Undocumented.*
 
-### `release_files`
-
-Returns the files a release writes, as an array of paths: the project
-manifest, then every version file the declared ecosystems name.
-
-  release_files  ->  ["manifest.json"]                       none declared
-  release_files  ->  ["manifest.json", "engine/Cargo.lock", "/p/engine/Cargo.toml"]
-
-The release commit names exactly this set. Committing --all would run git add -A
-and sweep whatever the job left untracked in the tree, such as the toolchain
-it provisioned to run the sync, into the release.
-
 ### `release_refs`
 
 Prints the references of the merge requests this release covers, in the
@@ -210,14 +205,27 @@ Usage: release_refs
 
 ### `release_commit_message`
 
-Prints the release commit's message: the version, and the merge requests it
-covers when there are any. The message asks the forge for nothing: the tag
+Prints the release commit's message: the version, the merge requests it
+covers when there are any, and the trailer that marks the commit as the
+record of that version, which a reader of the line tells the record by
+(lib/releases/record.sh). The message asks the forge for nothing: the tag
 points at this commit, so a skip marker here would hold back the tag's run
 along with the branch's. Keeping the branch push quiet is push_release_commit's.
 
   release_commit_message 1.2.3  ->  chore: release 1.2.3 (!12, !15)
+                                    <blank line>
+                                    Release-Record: 1.2.3
 
 Usage: release_commit_message <version>
+
+### `releases__prepare__commit_subject`
+
+Prints the release commit's subject: the version, and the merge requests it
+covers when there are any.
+
+  releases__prepare__commit_subject 1.2.3  ->  chore: release 1.2.3 (!12, !15)
+
+Usage: releases__prepare__commit_subject <version>
 
 ### `release_files_changed`
 
@@ -233,6 +241,13 @@ files, so whatever the job left untracked in the tree stays out.
 
 Commits the release files for version $1 when the tip does not already record
 them; a tip that does is left as it is.
+
+### `releases__prepare__amend`
+
+Rewrites the record at the tip as the release of version $1: the same
+parent, the release files as the sync left them, and a message naming $1 and
+the merge requests it covers. Exactly the release files, as commit_release
+commits them, so whatever the job left untracked in the tree stays out.
 
 ### `tag_tip`
 
@@ -264,6 +279,16 @@ nothing for it: the commit only records a version, and the run that matters
 is the tag's. The request travels with this push alone, as the options
 forge_no_run_push_options names, so it reaches the branch and never the tag.
 Non-zero when the push is rejected.
+
+### `releases__prepare__push_rewrite`
+
+Pushes the rewritten record over the release line under a lease on
+<previous>, the commit the line stood at when the record was read, asking
+the forge to run nothing for it as push_release_commit does. The lease fails
+when a merge landed on the line since: non-zero then, the line left as that
+merge made it, and nothing of the rewrite reaches the forge.
+
+Usage: releases__prepare__push_rewrite <previous>
 
 ### `push_release_tag`
 

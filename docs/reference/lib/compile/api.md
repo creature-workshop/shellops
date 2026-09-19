@@ -1,19 +1,20 @@
 # lib/compile/api.sh (module)
 
-The compile step: every library module has its compiled copy under the
-owner's .ops/__compiled__/, the tree import resolves through (ADR 000013,
-ADR 000033). A type plugin, <name>.type.op.sh, is lowered to its plain
-functions; every other module gets a shim, one line sourcing the module
-through its owner, until the engine compiles it, and its tree beside the
-shim (tree.sh), the document help and the reference render from. A plugin
-of another kind gets nothing: its kind loads it. The paths here are relative to PROJ, and
-the compiled path of a source comes from the importer's placement, so the
-two never disagree on where the tree is.
+The compile step: the type plugins git tracks under PROJ/lib, lowered to
+their plain functions in a work tree, and every library module's tree
+beside them, packed as PROJ's bundle, .ops/@, the one file the importer's
+tree is unpacked from (ADR 000034). A type plugin, <name>.type.op.sh,
+lowers to its path with .op.sh as .sh. A module compiles to its tree, the
+document help and the reference render from, and is still imported from its
+source until the engine compiles it. A plugin of another kind compiles to
+nothing: its kind loads it. A source path here is relative to PROJ, and a
+compiled path is relative to the tree, the way the bundle carries it and
+the importer places it.
 
   compile__compiled_path lib/structs/types/int.type.op.sh
-    ->  .ops/__compiled__/lib/structs/types/int.type.sh
-  compile__compiled_path lib/git/api.sh
-    ->  .ops/__compiled__/lib/git/api.sh
+    ->  lib/structs/types/int.type.sh
+  compile__tree_path lib/git/api.sh
+    ->  lib/git/api.tree.json
 
 ## Public functions
 
@@ -31,97 +32,132 @@ another kind and never a test fixture, which a suite lowers for itself.
 
 ### `compile__compiled_path`
 
-Prints the path, relative to PROJ, the compiled copy of the source <file>
-is written to: where the importer places it, with .op.sh as .sh for a type
-plugin.
+Prints the path, relative to the compiled tree, the type plugin <file>
+lowers to: its own path with .op.sh as .sh. A module's path is itself, the
+prefix compile__tree_path turns into the tree.
+
+### `compile__source_of`
+
+Prints the source the compiled copy <path> was written from: the type
+plugin a .type.sh lowers, or the module a .tree.json is the tree of.
+
+  compile__source_of lib/types/seconds.type.sh  ->  lib/types/seconds.type.op.sh
+  compile__source_of lib/git/api.tree.json      ->  lib/git/api.sh
 
 ### `compile__compiled_text`
 
-Prints the compiled copy of the source <file>: the lowered form of a type
-plugin, failing with the lowering's diagnostics when it does not lower, or
-the shim of a module.
+Prints the lowered form of the type plugin <file>, failing with the
+lowering's diagnostics when it does not lower.
 
 ### `compile__plugin_name`
 
 Prints the plugin name <file> carries: its filename without the directory
 and the .type.op.sh suffix.
 
-### `compile__shim`
-
-Prints the shim for the module <file>, the template shim.sh.template with
-the module, its owner's variable and its reason for staying a shim filled
-in; the reason line goes when the module gives none.
-
-  compile__shim lib/git/api.sh
-    ->  . "$SHELLOPS_DIR/lib/git/api.sh", under the generated header
-
-### `compile__shim_reason`
-
-Prints the module <file>'s '# shim: <reason>' line when it has one.
-
-### `compile__owner_variable`
-
-Prints the name of the variable a shim sources its module through:
-SHELLOPS_DIR when PROJ is the shellops tree itself, PROJ otherwise, so the
-shim holds wherever the tree is checked out.
-
-### `compile__shim_is_marked`
-
-Prints true when the module <file> says why it stays a shim, false when it
-does not; a type plugin is never a shim and prints true.
-
-### `compile__unmarked_shims`
-
-Prints every module among the lines of <files> that would be an unmarked
-shim, one per line.
-
 ### `compile__write`
 
-Writes the compiled copy of the source <file> under the compiled tree,
-naming the file it wrote. Fails when the source does not compile.
+Writes what the source <file> compiles to under the work tree <tree>,
+naming the path it wrote. A type plugin lowers; a module writes its tree.
+Fails when a type plugin does not lower.
+
+Usage: compile__write <file> <tree>
+
+### `compile__write_type`
+
+Writes the lowered form of the type plugin <file> under the work tree
+<tree>, naming the path it wrote. Fails when the plugin does not lower.
+
+Usage: compile__write_type <file> <tree>
 
 ### `compile__write_tree`
 
-Writes the tree of the module <file> beside its compiled copy, naming the
-file it wrote.
+Writes the tree of the module <file> under the work tree <tree>, naming
+the path it wrote.
 
-### `compile__check`
-
-Fails naming the compiled copy of the source <file> when it is missing or
-differs from what the source compiles to now.
-
-### `compile__check_tree`
-
-Fails naming the tree of the module <file> when it is missing or differs
-from what the module lowers to now.
-
-### `compile__left_behind`
-
-Prints every file under the compiled tree's lib/ whose source is gone, one
-per line: a module with no lib/ file of that path, a tree with no module,
-or a lowered type with no plugin.
+Usage: compile__write_tree <file> <tree>
 
 ### `compile__compiled_lib`
 
-Prints the compiled tree's lib/, relative to PROJ, where the importer
-places it: .ops/__compiled__/lib.
+Prints the compiled tree's lib/, relative to PROJ: .ops/__unp@cked__/lib,
+where the bundle unpacks library files and the trees sit.
 
-### `compile__source_of`
+### `compile__bundle`
 
-Prints the source the compiled copy <file> was written from, when it still
-exists: the module at the same path, the module a .tree.json is the tree of,
-or the type plugin a .type.sh lowers.
+Sets __compile__bundle__file to PROJ's bundle: $PROJ/.ops/@.
 
-### `compile__remove_left_behind`
+### `compile__unpack_bundle`
 
-Removes every compiled copy whose source is gone, naming each.
+Unpacks PROJ's bundle into the directory <dir>, and leaves it empty when
+PROJ carries no bundle.
 
-### `compile__check_left_behind`
+Usage: compile__unpack_bundle <dir>
 
-Fails naming each compiled copy whose source is gone.
+### `compile__stage`
+
+Fills the work tree <tree> a bundle is packed from. With the newline-separated
+<files>, the bundle's own tree with those sources compiled over it; with
+none, every module and type plugin git tracks under PROJ/lib compiled into
+an empty tree, so a source that is gone leaves it. Fails when any source
+does not compile, after trying them all.
+
+Usage: compile__stage <tree> <files>
+
+### `compile__each_source`
+
+Compiles each line of <files> into the work tree <tree>; fails when any
+run fails, after running them all.
+
+Usage: compile__each_source <tree> <files>
+
+### `compile__pack`
+
+Bakes the work tree <tree> as PROJ's bundle, naming it, unless the bundle
+already carries that tree, unpacked at <bundled>, in which case nothing is
+written, so a compile that changes nothing leaves the bundle's bytes and
+its time alone. A tree with nothing in it removes the bundle instead, so an
+owner with nothing to compile carries none.
+
+Usage: compile__pack <tree> <bundled>
+
+### `compile__differs`
+
+Prints true when the trees <bundled> and <tree> differ in any path or any
+file's bytes, false when they carry the same files.
+
+Usage: compile__differs <bundled> <tree>
+
+### `compile__remove_bundle`
+
+Removes PROJ's bundle when it carries one, saying so.
+
+### `compile__place`
+
+Puts the work tree <tree> in place as PROJ's compiled tree, where the
+importer reads it, and leaves the bundle as it is.
+
+Usage: compile__place <tree>
+
+### `compile__check`
+
+Fails naming each path the tree <bundled>, unpacked from PROJ's bundle, and
+the fresh work tree <tree> disagree on: a path in the work tree alone is
+not compiled, one in the bundle alone is left behind by a source that is
+gone, and one in both that differs is stale. Every finding is named
+before the verdict. A bundle that is missing while the work tree holds
+anything fails naming the bundle itself, since that is what a deleted or
+untracked .ops/@ looks like.
+
+Usage: compile__check <bundled> <tree>
+
+### `compile__paths_of_either`
+
+Prints every path under either tree, once each, in LC_ALL=C order.
+
+Usage: compile__paths_of_either <a> <b>
 
 ## Private functions
 
+`__compile__check_path`
 
 ## Constants and variables
 

@@ -45,6 +45,43 @@ a struct array; the empty array for an empty range.
 
 Usage: git_patch_ids <rev-list arguments...>
 
+### `git__commits__parent_of`
+
+Prints the first parent of <sha>; nothing for a root commit, which has none.
+Non-zero when <sha> resolves to no commit.
+
+  git__commits__parent_of 9a02...  ->  3f1c...
+
+Usage: git__commits__parent_of <sha>
+
+### `git__commits__with_parent`
+
+Prints the commits in a revision range whose first parent is <parent>, as a
+struct array of SHAs; the empty array when none is. A version record a climb
+rewrote in place is found on the line this way: its twin shares its parent.
+
+  git__commits__with_parent 3f1c... main ^released  ->  ["9a02..."]
+
+Usage: git__commits__with_parent <parent> <rev-list arguments...>
+
+### `git__commits__amend`
+
+Rewrites the commit at HEAD in place: the same parent, the message <message>,
+and exactly <paths> as the working tree holds them, whatever else the index
+or the tree carries. Non-zero when git refuses.
+
+Usage: git__commits__amend "chore: release 1.2.0-rc.1" '["manifest.json"]'
+
+### `git__commits__trailer`
+
+Prints the value of the trailer <token> in <sha>'s message, the last one when
+the message carries several; nothing when it carries none. Non-zero when
+<sha> resolves to no commit.
+
+  git__commits__trailer 9a02... Release-Record  ->  1.2.0-rc.1
+
+Usage: git__commits__trailer <sha> <token>
+
 ## Private functions
 
 

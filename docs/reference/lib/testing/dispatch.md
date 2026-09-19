@@ -101,10 +101,12 @@ Parameters:
   area_names    [<area>, ...]  bare area names (e.g. from testing_areas_from_labels)
   changed_paths [<file>, ...]  the review's changed files (optional, empty default)
   added_paths   [<file>, ...]  the subset git reports as added (optional, empty)
-  options       {force_full, base_config}  force_full runs the full suite, as
-                if TESTING_FULL_SUITE were set; base_config is the testing
+  options       {force_full, own, base_config}  force_full runs the full
+                suite, as if TESTING_FULL_SUITE were set; own runs the named
+                areas' own tests and none of their importers', as a site
+                running an adaptor's floor asks; base_config is the testing
                 config at the review's base, read to classify an edit to it
-                (both optional)
+                (all optional)
 
 Usage: testing_run_impacted "$area_names" ["$changed_paths" ["$added_paths" ["$options"]]]
 
@@ -200,7 +202,7 @@ Usage: testing_area_names_from_review
 
 ## Private functions
 
-`__testing_dispatch__decide`, `__testing_dispatch__strip_area_prefix`, `__testing_dispatch__full_suite_forced`, `__testing_dispatch__any_full_suite`, `__testing_dispatch__widened_line`, `__testing_dispatch__widened_area`, `__testing_dispatch__has_drift`, `__testing_dispatch__pure_net_new`, `__testing_dispatch__config_edit_for`, `__testing_dispatch__remapped_line`, `__testing_dispatch__additive_line`, `__testing_dispatch__record_run`, `__testing_dispatch__decision`, `__testing_dispatch__status_word`, `__testing_dispatch__plan_selection`, `__testing_dispatch__plan_net_new`, `__testing_dispatch__plan_scoped`, `__testing_dispatch__execute`, `__testing_dispatch__observe_none`, `__testing_dispatch__absorb_row`, `__testing_dispatch__invoke_runner`, `__testing_dispatch__note_row`, `__testing_dispatch__observe_all_frameworks`, `__testing_dispatch__observe_full_suites`, `__testing_dispatch__observe_selected`, `__testing_dispatch__resolve_selected`, `__testing_dispatch__merge_selected`, `__testing_dispatch__run_suite_in_full`, `__testing_dispatch__with_flaky_count`, `__testing_dispatch__run_framework_in_full`, `__testing_dispatch__run_suite`, `__testing_dispatch__note_skipped_row`, `__testing_dispatch__note_joined_row`, `__testing_dispatch__fetch_labels`
+`__testing_dispatch__decide`, `__testing_dispatch__strip_area_prefix`, `__testing_dispatch__full_suite_forced`, `__testing_dispatch__own_asked`, `__testing_dispatch__any_full_suite`, `__testing_dispatch__widened_line`, `__testing_dispatch__widened_area`, `__testing_dispatch__has_drift`, `__testing_dispatch__pure_net_new`, `__testing_dispatch__config_edit_for`, `__testing_dispatch__remapped_line`, `__testing_dispatch__additive_line`, `__testing_dispatch__record_run`, `__testing_dispatch__decision`, `__testing_dispatch__status_word`, `__testing_dispatch__plan_selection`, `__testing_dispatch__areas_to_attach`, `__testing_dispatch__plan_net_new`, `__testing_dispatch__plan_scoped`, `__testing_dispatch__attach_for_plan`, `__testing_dispatch__scoped_line`, `__testing_dispatch__execute`, `__testing_dispatch__observe_none`, `__testing_dispatch__absorb_row`, `__testing_dispatch__invoke_runner`, `__testing_dispatch__note_row`, `__testing_dispatch__observe_all_frameworks`, `__testing_dispatch__observe_full_suites`, `__testing_dispatch__observe_selected`, `__testing_dispatch__resolve_selected`, `__testing_dispatch__merge_selected`, `__testing_dispatch__run_suite_in_full`, `__testing_dispatch__with_flaky_count`, `__testing_dispatch__run_framework_in_full`, `__testing_dispatch__run_suite`, `__testing_dispatch__note_skipped_row`, `__testing_dispatch__note_joined_row`, `__testing_dispatch__fetch_labels`
 
 ## Constants and variables
 

@@ -1067,6 +1067,10 @@ FIX
 )"
 
   run comment_lint_file_label "$(@obj)" "$__f"
+  assert_success
+  assert_output ""
+}
+
 @test "function label: flags a library function doc that opens on DOC" {
   __f="$(fixture lib/git/api.sh <<'FIX'
 #!/bin/sh
@@ -1584,8 +1588,7 @@ FIX
   __f="$(fixture lib/git/api.sh <<'FIX'
 #!/bin/sh
 
-# CONST: the remote every call reads,
-# which the tests point elsewhere.
+# CONST: the remote every call reads.
 __git__REMOTE=origin
 
 # The default branch.

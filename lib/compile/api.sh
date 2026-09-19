@@ -61,7 +61,10 @@ lowers to: its own path with .op.sh as .sh. A module's path is itself, the
 prefix compile__tree_path turns into the tree.
 PUB_FUN
 compile__compiled_path() {
-  printf '%s\n' "${1%.op.sh}.sh"
+  case "$1" in
+    *.op.sh) printf '%s\n' "${1%.op.sh}.sh" ;;
+    *) printf '%s\n' "$1" ;;
+  esac
 }
 
 : <<'PUB_FUN'
@@ -105,7 +108,11 @@ PUB_FUN
 compile__write() {
   case "$(compile__source_kind "$1")" in
     "$__compile__KIND_TYPE") compile__write_type "$1" "$2" ;;
-    "$__compile__KIND_MODULE") compile__write_tree "$1" "$2" ;;
+    "$__compile__KIND_MODULE")
+      if @is_true "$(compile__has_tree "$1")"; then
+        compile__write_tree "$1" "$2"
+      fi
+      ;;
   esac
 }
 

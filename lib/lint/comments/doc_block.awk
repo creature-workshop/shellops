@@ -13,7 +13,7 @@
 # command is what marks it: nothing consumes the body, so its only reader is a
 # reader of the source. Heredoc state itself still comes from opens_heredoc.
 function is_doc_opener(line) {
-  return (line ~ /^:[ \t]*<</)
+  return (line ~ /^[ \t]*:[ \t]*<</)
 }
 
 # Width of LINE's leading whitespace.

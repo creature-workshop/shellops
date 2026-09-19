@@ -24,8 +24,8 @@ inner functions are its roles:
 
 A role calls a sibling by its @ name and another type's role by its plain
 name, int_is. What loads is the lowered form under the owner's
-.ops/__compiled__/, which ops compile writes (lib/kinds/lower.sh says how; ADR
-000033 says where): the
+.ops/__unp@cked__/, unpacked from the bundle ops compile writes
+(lib/kinds/lower.sh says how; ADR 000033 and ADR 000034 say where): the
 plain functions <name>_<role>, which @load_types reads for a library
 directory and @load_type registers by name. A load binds two names a caller writes: @is_<name>, the is role,
 and @<name>, the constructor. With a value the constructor prints what
@@ -62,7 +62,7 @@ Loads the type <name>, whose lowered file has been sourced, and binds
 with the plain functions inside is loaded through it. Loading a type twice
 is harmless. Fails, saying which, when the type leaves a required role out.
 
-  . "$PROJ/.ops/__compiled__/lib/seconds.type.sh"
+  . "$PROJ/.ops/__unp@cked__/lib/seconds.type.sh"
   @load_type seconds
   @seconds 30  ->  30
 
@@ -75,7 +75,7 @@ Prints the names of every loaded type, as a struct array, in load order.
 ### `@load_types`
 
 Loads every type under the library directory <dir>, named as an import names
-a module and read from the owner's compiled tree: <owner>/.ops/__compiled__/<dir
+a module and read from the owner's compiled tree: <owner>/.ops/__unp@cked__/<dir
 relative to the owner>, the owner being whichever of SHELLOPS_DIR and PROJ
 the path sits under (ADR 000033). The lowered files there, <name>.type.sh,
 load in name order and bind each: a directory of types is discovered, never

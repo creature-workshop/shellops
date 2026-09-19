@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# shellcheck disable=SC2016  # asserted arg names are the contract's $1 $@, unexpanded
 # lib/compile: a source under lib/ is a type plugin, a plugin of another
 # kind, or a module; a type plugin's compiled path is its own with .op.sh as
 # .sh, relative to the tree, and reads back to its source; a module's tree
@@ -30,6 +31,7 @@ tree_file() {
   assert_equal "$(compile__source_kind lib/git/api.sh)" "$__compile__KIND_MODULE"
 
   assert_equal "$(compile__compiled_path lib/structs/types/int.type.op.sh)" "lib/structs/types/int.type.sh"
+  assert_equal "$(compile__compiled_path lib/git/api.sh)" "lib/git/api.sh"
   assert_equal "$(compile__source_of lib/structs/types/int.type.sh)" "lib/structs/types/int.type.op.sh"
   assert_equal "$(compile__source_of lib/git/api.tree.json)" "lib/git/api.sh"
 }
@@ -126,4 +128,5 @@ tree_file() {
   assert_equal "$(compile__tree_path lib/git/api.sh)" "lib/git/api.tree.json"
   assert_equal "$(compile__has_tree lib/git/api.sh)" true
   assert_equal "$(compile__has_tree lib/structs/types/int.type.op.sh)" false
+  assert_equal "$(compile__has_tree lib/cli.template.sh)" false
 }
