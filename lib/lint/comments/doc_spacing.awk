@@ -12,8 +12,9 @@
 # The rules it reads by:
 #
 #   - A doc sits below a blank line, so the eye finds where the entry above
-#     it ends. The first line of the file needs none, and a `#` line above
-#     the doc, a directive or a check's allow marker, counts as the gap.
+#     it ends. The first line of the file needs none, nor does the first
+#     line of a block, right below the `{` that opens it, and a `#` line
+#     above the doc, a directive or a check's allow marker, counts as the gap.
 #   - A heredoc body is never read; its closer is a line like any other, so
 #     a doc opened right below one is a finding.
 #   - `# doc-spacing-check: allow` within three lines above a doc exempts it.
@@ -41,10 +42,17 @@ function doc_allowed() {
   return (allow_at >= FNR - 3 && allow_at < FNR)
 }
 
+# True when LINE ends on the `{` that opens a block, so the line below it is
+# the block's first.
+function opens_block(line) {
+  return (line ~ /\{[ \t]*$/)
+}
+
 # Judges the doc that opens on this line against the line above it, PREV:
-# blank, a comment, or nothing at all when the doc opens the file.
+# blank, a comment, a block's opener, or nothing at all when the doc opens
+# the file.
 function judge_doc() {
-  if (FNR == 1 || is_blank(prev) || is_comment(prev) || doc_allowed()) {
+  if (FNR == 1 || is_blank(prev) || is_comment(prev) || opens_block(prev) || doc_allowed()) {
     return
   }
   note(FNR, "a doc with no blank line above it; a blank line parts it from the line before")

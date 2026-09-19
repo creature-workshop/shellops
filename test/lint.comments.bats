@@ -214,6 +214,32 @@ FIX
   assert_output ""
 }
 
+@test "duplicate file doc: accepts a constant's doc above the usage, since it opens on CONST" {
+  __f="$(fixture cli/constant_doc.sh <<'FIX'
+#!/usr/bin/env bash
+
+: <<'CONST'
+The label set a review can earn, in the order the entrypoint applies
+them.
+CONST
+LABELS="type/feature type/fix"
+
+USAGE="$(cat <<EOF
+Applies the labels a review earned.
+EOF
+)"
+
+main() {
+  log "$USAGE"
+}
+FIX
+)"
+
+  run comment_lint_no_duplicate_file_doc "$(@obj)" "$__f"
+  assert_success
+  assert_output ""
+}
+
 @test "duplicate file doc: leaves a floating doc block below the first function alone" {
   __f="$(fixture cli/late_block.sh <<'FIX'
 #!/usr/bin/env bash
@@ -1699,6 +1725,34 @@ FIX
   run comment_lint_doc_spacing "$(@obj)" "$__f"
   assert_success
   assert_output ""
+}
+
+@test "doc spacing: accepts a role's doc on the first line of its plugin's block" {
+  __f="$(fixture lib/git/git.forge.op.sh <<'FIX'
+: <<'DOC'
+The git adaptor.
+DOC
+@forge.git() {
+  : <<'FUN'
+Prints the remote.
+FUN
+  @remote() {
+    printf 'origin\n'
+  }
+  : <<'FUN'
+Prints the branch.
+FUN
+  @branch() {
+    printf 'main\n'
+  }
+}
+FIX
+)"
+
+  run comment_lint_doc_spacing "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial "git.forge.op.sh:11:"
+  refute_output --partial "git.forge.op.sh:5:"
 }
 
 @test "doc spacing: honours the allow marker within three lines above" {

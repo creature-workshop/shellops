@@ -16,6 +16,11 @@ function is_doc_opener(line) {
   return (line ~ /^[ \t]*:[ \t]*<</)
 }
 
+# True when TERM is one of the four labels an assignment doc opens on.
+function is_assignment_label(term) {
+  return (term == "VAR" || term == "CONST" || term == "PUB_VAR" || term == "PUB_CONST")
+}
+
 # Width of LINE's leading whitespace.
 function indent_width(line) {
   match(line, /^[ \t]*/)

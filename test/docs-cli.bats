@@ -15,7 +15,7 @@ docs() {
 }
 
 compile() {
-  cd "$PROJ_DIR" && PROJ="$PROJ_DIR" "$SHELLOPS_DIR/cli/compile" "$@"
+  cd "$PROJ_DIR" && PROJ="$PROJ_DIR" "$SHELLOPS_DIR/cli/compile"
 }
 
 @test "docs: refuses to run before ops compile has written a tree" {

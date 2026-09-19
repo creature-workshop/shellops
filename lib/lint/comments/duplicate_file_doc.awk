@@ -10,7 +10,8 @@
 # A file defines a usage when it has a usage() function anywhere or assigns
 # USAGE before its first function definition. Such a file must carry no floating
 # doc block before that same first definition -- floating meaning it documents no
-# function, because what follows it does not define one. The first definition is
+# function, because what follows it does not define one, and no constant or
+# variable, because it opens on none of their labels. The first definition is
 # where a file stops introducing itself, so the preamble ends there.
 #
 # The verdict needs the whole file, because a usage may be defined as a function
@@ -104,7 +105,7 @@ FNR == 1 {
 
   if (opens_heredoc($0)) {
     in_heredoc = 1
-    if (is_doc_opener($0) && functions_seen == 0) {
+    if (is_doc_opener($0) && functions_seen == 0 && !is_assignment_label(term)) {
       in_doc = 1
       pending_at = FNR
     }

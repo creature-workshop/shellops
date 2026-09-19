@@ -57,11 +57,6 @@ function is_library(key) {
   return (key ~ /^(lib|interpreter)\// && key !~ /\.template\.sh$/)
 }
 
-# True when TERM is one of the four labels an assignment doc opens on.
-function is_assignment_label(term) {
-  return (term == "VAR" || term == "CONST" || term == "PUB_VAR" || term == "PUB_CONST")
-}
-
 # True when TERM labels a file doc, which documents the file and not the
 # assignment that happens to follow it (the file-label check judges those).
 function is_file_label(term) {
