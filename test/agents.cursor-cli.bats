@@ -2,6 +2,7 @@
 # Covers the cursor-cli adaptor against a stub CLI on the PATH: the chat a
 # run creates and the headless command line it starts (workspace, chat,
 # force, model, prompt, key), the stdin the chat is created without, the
+# CLI ended once it has printed the chat's id, the
 # record read back while the process runs
 # and once it ends, the reviews parsed out of its output, the cancel that
 # ends the process group, the followup on the same chat, the listings newest
@@ -22,8 +23,8 @@ setup() {
   export PATH="$STUBS:$PATH"
   export AGENT_STUB_LOG="$BATS_TEST_TMPDIR/agent.log"
   : > "$AGENT_STUB_LOG"
-  rm -f "$AGENT_STUB_LOG.stdin"
-  unset AGENT_STUB_RELEASE AGENT_STUB_REPLY AGENT_STUB_EXIT AGENT_STUB_CHAT AGENT_STUB_MODELS
+  rm -f "$AGENT_STUB_LOG.stdin" "$AGENT_STUB_LOG.chat_pid"
+  unset AGENT_STUB_RELEASE AGENT_STUB_REPLY AGENT_STUB_EXIT AGENT_STUB_CHAT AGENT_STUB_MODELS AGENT_STUB_CHAT_HOLDS
   # The refusal without a key is what this suite covers, so the environment
   # the runner or a developer carries must not supply one.
   unset CURSOR_API_KEY
@@ -96,6 +97,21 @@ last_command() {
   assert_success
   assert_equal "$(jq -r .agent_id <<< "$output")" "chat-1"
   assert_equal "$(cat "$AGENT_STUB_LOG.stdin")" ""
+  settled chat-1 run-1 >/dev/null
+}
+
+@test "cursor_cli_run: a CLI that keeps running after printing the chat id is ended once the id is read, and the run goes on" {
+  export AGENT_STUB_CHAT_HOLDS=1
+  run cursor_cli_run "$OPTS" "Land the queue"
+  assert_success
+  assert_equal "$(jq -r .agent_id <<< "$output")" "chat-1"
+  chat_pid="$(cat "$AGENT_STUB_LOG.chat_pid")"
+  for _ in $(seq 1 30); do
+    kill -0 "$chat_pid" 2>/dev/null || break
+    sleep 0.1
+  done
+  run kill -0 "$chat_pid"
+  assert_failure
   settled chat-1 run-1 >/dev/null
 }
 
