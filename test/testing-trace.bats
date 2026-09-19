@@ -23,6 +23,12 @@ fixture_facts() {
     "$FIXTURES/tracked.fixture.txt"
 }
 
+# The field at <path> of the last run's output, on one line.
+field() {
+  __field__value="$(@get "$output" "$1")"
+  @compact "$__field__value"
+}
+
 @test "facts: every tracked file the trace read, once each, sorted" {
   run fixture_facts
   assert_success
@@ -111,10 +117,10 @@ fixture_facts() {
 @test "observation.jq: the facts as one struct of sorted arrays" {
   run @jq "$FIXTURES/observation.jq" "$(@split "$(fixture_facts)")"
   assert_success
-  assert_equal "$(@get "$output" '.reads')" '[".envrc","bin/tool","lib/a.sh","lib/b/c.sh","lib/b/d.sh","lib/e.sh","test/x.bats"]'
-  assert_equal "$(@get "$output" '.probes')" '["lib/missing.sh"]'
-  assert_equal "$(@get "$output" '.execs')" '["bash","tool"]'
-  assert_equal "$(@get "$output" '.connects')" '["93.184.216.34","::1"]'
+  assert_equal "$(field '.reads')" '[".envrc","bin/tool","lib/a.sh","lib/b/c.sh","lib/b/d.sh","lib/e.sh","test/x.bats"]'
+  assert_equal "$(field '.probes')" '["lib/missing.sh"]'
+  assert_equal "$(field '.execs')" '["bash","tool"]'
+  assert_equal "$(field '.connects')" '["93.184.216.34","::1"]'
 }
 
 @test "observation.jq: no facts is four empty arrays" {
