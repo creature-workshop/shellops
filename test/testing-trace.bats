@@ -168,8 +168,8 @@ field() {
 
   run __testing__trace__observation "$trace"
   assert_success
-  assert_equal "$(@get "$output" '.reads')" '["lib/a.sh"]'
-  assert_equal "$(@get "$output" '.probes')" '["lib/absent.sh"]'
-  assert_equal "$(@get "$output" '.connects')" '[]'
+  assert_equal "$(field '.reads')" '["lib/a.sh"]'
+  assert_equal "$(field '.probes')" '["lib/absent.sh"]'
+  assert_equal "$(field '.connects')" '[]'
   [ "$(@len "$(@get "$output" '.execs')")" -ge 1 ]
 }
