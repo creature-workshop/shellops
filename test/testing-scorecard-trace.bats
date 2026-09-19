@@ -14,6 +14,7 @@ setup() {
   import "$SHELLOPS_DIR/lib/testing/scorecard/api.sh"
   import "$SHELLOPS_DIR/lib/testing/scorecard/gate.sh"
   import "$SHELLOPS_DIR/lib/testing/scorecard/summary.sh"
+  import "$SHELLOPS_DIR/lib/testing/frameworks.sh"
 
   TEST_TMP="$(mktemp -d)"
   export TEST_TMP
