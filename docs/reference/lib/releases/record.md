@@ -1,6 +1,11 @@
-# lib/releases/record.sh
+# lib/releases/record.sh (fragment)
 
-*Undocumented.*
+The version record as a reader finds it on the line. The release job's commit
+carries a trailer naming the version it records, and a climb rewrites that
+commit in place (ADR 000034); so a line is history plus at most one record
+at its tip, and a reader that has to rebase onto the line, the queue's tick
+above all, rebases onto the record's parent and treats a tip that differs
+from a tested base in the release files alone as tested.
 
 ## Public functions
 

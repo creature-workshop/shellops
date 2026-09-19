@@ -574,7 +574,6 @@ FUN
 Review hand-back is unimplemented here: Forgejo's review-state semantics are
 unverified against a live host, so these fail rather than guess.
 FUN
-
   @reviews_awaiting_author() {
     error "forgejo_reviews_awaiting_author: not implemented on the Forgejo backend."
     return 1

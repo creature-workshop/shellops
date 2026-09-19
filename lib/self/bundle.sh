@@ -1,6 +1,6 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'MODULE'
 The compiled bundle: an owner's compiled tree as one POSIX shell program,
 compressed, at <owner>/.ops/@, tracked in place of the tree, and written
 back under <owner>/.ops/__unp@cked__/ by running it through this module
@@ -26,7 +26,7 @@ back, whatever it ended on when packed, and a compiled path holds no quote.
 
 .envrc loads this module before the structs library, whose scalars are
 themselves bundled, so it speaks in paths and plain shell alone.
-DOC
+MODULE
 
 # The heredoc delimiter every file in a bundle is written from. A file
 # holding it as a line of its own cannot be bundled, and packing says so.
@@ -45,7 +45,7 @@ __self__bundle__AWK="$SHELLOPS_DIR/lib/self/bundle"
 # op adaptors already mark themselves with (ADR 000034).
 __self__bundle__FILE='.ops/@'
 
-: <<'DOC'
+: <<'PUB_FUN'
 Sets __self__bundle__path__file to the bundle of the owner <dir>:
 <dir>/.ops/@. Sets a variable rather than printing, so the question every
 shell asks at startup forks nothing.
@@ -53,12 +53,12 @@ shell asks at startup forks nothing.
   self__bundle__path "$SHELLOPS_DIR"  ->  $SHELLOPS_DIR/.ops/@
 
 Usage: self__bundle__path <owner>
-DOC
+PUB_FUN
 self__bundle__path() {
   __self__bundle__path__file="$1/$__self__bundle__FILE"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints every file under the tree <dir>, one per line, as a path relative to
 <dir> in LC_ALL=C order, the order a bundle carries them in. Prints nothing
 when <dir> does not exist.
@@ -68,7 +68,7 @@ when <dir> does not exist.
         lib/structs/types/int.type.sh
 
 Usage: self__bundle__files <dir>
-DOC
+PUB_FUN
 self__bundle__files() {
   [ -d "$1" ] || return 0
   (cd "$1" && find . -type f) \
@@ -76,13 +76,13 @@ self__bundle__files() {
     | LC_ALL=C sort
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints every file under the tree <dir> a bundle cannot carry, one per line
 as a path relative to <dir>: the files holding the heredoc delimiter as a
 line of their own. Prints nothing when every file can be carried.
 
 Usage: self__bundle__collisions <dir>
-DOC
+PUB_FUN
 self__bundle__collisions() {
   [ -d "$1" ] || return 0
   find "$1" -type f -exec grep -lxF -- "$__self__bundle__DELIMITER" {} + \
@@ -90,13 +90,13 @@ self__bundle__collisions() {
     | LC_ALL=C sort
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the bundle of the tree <dir> as the shell program it is, before
 compression. Fails, naming each file and the delimiter, when a file holds
 the heredoc delimiter as a line of its own.
 
 Usage: self__bundle__pack <dir>
-DOC
+PUB_FUN
 self__bundle__pack() {
   __self__bundle__pack__collisions="$(self__bundle__collisions "$1")"
   if [ -n "$__self__bundle__pack__collisions" ]; then
@@ -115,7 +115,7 @@ $(self__bundle__files "$1")
 EOF
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the bundle's entry for the file <path> of the tree <dir>: the
 directory it needs, unless <last> is that directory already, then the
 writer call and the file's text in a quoted heredoc. Leaves the file's
@@ -129,7 +129,7 @@ next.
         __OPS_BUNDLE__
 
 Usage: __self__bundle__entry <dir> <path> <last>
-DOC
+FUN
 __self__bundle__entry() {
   __self__bundle__dir_of "$2"
   if [ "$__self__bundle__dir_of__dir" != "$3" ]; then
@@ -141,14 +141,14 @@ __self__bundle__entry() {
   printf '%s\n' "$__self__bundle__DELIMITER"
 }
 
-: <<'DOC'
+: <<'FUN'
 Sets __self__bundle__dir_of__dir to the directory of the relative path
 <path>, '.' when it names a file at the tree's root. Sets a variable rather
 than printing, so a pack forks nothing per file for it.
 
   __self__bundle__dir_of lib/greet.sh  ->  lib
   __self__bundle__dir_of about.sh      ->  .
-DOC
+FUN
 __self__bundle__dir_of() {
   case "$1" in
     */*) __self__bundle__dir_of__dir="${1%/*}" ;;
@@ -156,22 +156,22 @@ __self__bundle__dir_of() {
   esac
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints a newline when the file <path> does not end on one, so the heredoc
 delimiter that follows its text sits on a line of its own.
-DOC
+FUN
 __self__bundle__close_line() {
   if [ -n "$(tail -c 1 "$1")" ]; then
     printf '\n'
   fi
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Writes the bundle of the tree <dir> to <file>, compressed. Fails, writing
 nothing, when the tree cannot be packed.
 
 Usage: self__bundle__bake <dir> <file>
-DOC
+PUB_FUN
 self__bundle__bake() {
   __self__bundle__bake__text="$1.text.$$"
   if ! self__bundle__pack "$1" > "$__self__bundle__bake__text"; then
@@ -182,40 +182,40 @@ self__bundle__bake() {
   rm -f "$__self__bundle__bake__text"
 }
 
-: <<'DOC'
+: <<'FUN'
 Compresses the bundle text on stdin to the code stream on stdout, byte
 for byte the same wherever it runs.
-DOC
+FUN
 __self__bundle__compress() {
   LC_ALL=C awk \
     -f "$__self__bundle__AWK/codes.awk" \
     -f "$__self__bundle__AWK/pack.awk"
 }
 
-: <<'DOC'
+: <<'FUN'
 Expands the code stream on stdin to the bundle text on stdout. Fails,
 saying what it met, on a stream that is no bundle.
-DOC
+FUN
 __self__bundle__expand() {
   LC_ALL=C awk \
     -f "$__self__bundle__AWK/codes.awk" \
     -f "$__self__bundle__AWK/unpack.awk"
 }
 
-: <<'DOC'
+: <<'FUN'
 Writes the lines on stdin to the file <path>, with the shell's builtins
 alone: what a bundle calls once per file, so an unpack starts no subprocess
 for one.
 
 Usage: __self__bundle__write <path> <<'DELIMITER'
-DOC
+FUN
 __self__bundle__write() {
   while IFS= read -r __self__bundle__write__line; do
     printf '%s\n' "$__self__bundle__write__line"
   done > "$1"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Replaces the tree at <dir> with the files the bundle <file> carries. The
 bundle runs in a fresh directory that takes the tree's place only once it
 is whole, so an unpack that dies leaves the tree as it was, and one that
@@ -223,19 +223,19 @@ finishes leaves nothing an earlier unpack wrote. Two shells unpacking the
 same bundle at once each end with the same whole tree.
 
 Usage: self__bundle__unpack <file> <dir>
-DOC
+PUB_FUN
 self__bundle__unpack() {
   __self__bundle__extract "$1" "$2.$$" || return 1
   __self__bundle__place "$2.$$" "$2"
 }
 
-: <<'DOC'
+: <<'FUN'
 Runs the bundle <file>, expanded beside it, in the fresh directory <fresh>,
 which it creates, and removes both again when the file does not expand or
 the bundle dies partway.
 
 Usage: __self__bundle__extract <file> <fresh>
-DOC
+FUN
 __self__bundle__extract() {
   __self__bundle__absolute "$2.sh"
   __self__bundle__extract__script="$__self__bundle__absolute__path"
@@ -254,14 +254,14 @@ __self__bundle__extract() {
   rm -f "$__self__bundle__extract__script"
 }
 
-: <<'DOC'
+: <<'FUN'
 Puts the whole tree <fresh> in place as <dir>: the standing tree moves
 aside with one rename and <fresh> moves in with another, so no reader meets
 a half-written tree. A copy whose rename still finds <dir> standing, another
 shell's having just moved in, lands inside it and is removed.
 
 Usage: __self__bundle__place <fresh> <dir>
-DOC
+FUN
 __self__bundle__place() {
   __self__bundle__place__aside="$2.aside.$$"
   mv "$2" "$__self__bundle__place__aside" 2>/dev/null || true
@@ -272,10 +272,10 @@ __self__bundle__place() {
   rm -rf "$__self__bundle__place__aside"
 }
 
-: <<'DOC'
+: <<'FUN'
 Sets __self__bundle__absolute__path to <path> as an absolute path, so the
 expanded bundle can be sourced from inside the directory it unpacks into.
-DOC
+FUN
 __self__bundle__absolute() {
   case "$1" in
     /*) __self__bundle__absolute__path="$1" ;;
@@ -283,7 +283,7 @@ __self__bundle__absolute() {
   esac
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Lays the compiled trees of shellops and of the project down where each is
 missing or older than its bundle, and leaves the rest alone. What .envrc
 runs before the structs library reads its scalars out of the tree, and so
@@ -297,7 +297,7 @@ Fails, saying how to get it back, when shellops itself carries no bundle:
 its struct scalars are bundled, so no shell loads without it.
 
 Usage: self__bundle__ensure
-DOC
+PUB_FUN
 self__bundle__ensure() {
   self__bundle__path "$SHELLOPS_DIR"
   if [ ! -f "$__self__bundle__path__file" ]; then
@@ -310,12 +310,12 @@ self__bundle__ensure() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Unpacks the owner <dir>'s bundle unless its compiled tree already stands
 and is no older than the bundle. An owner with no bundle is left alone.
 
 Usage: __self__bundle__ensure_owner <owner>
-DOC
+FUN
 __self__bundle__ensure_owner() {
   self__bundle__path "$1"
   [ -f "$__self__bundle__path__file" ] || return 0
@@ -331,7 +331,7 @@ __self__bundle__ensure_owner() {
   __self__bundle__place "$__self__bundle__ensure_owner__fresh" "$__import__compiled_root__path"
 }
 
-: <<'DOC'
+: <<'FUN'
 Succeeds when a tree stands at <dir> and is no older than the bundle
 <file>, so nothing needs laying down; fails otherwise. Asked once before an
 unpack and once after the fresh tree is built, so a shell that finds
@@ -340,7 +340,7 @@ answer, because .envrc asks on every shell and a printed answer is read
 through a fork.
 
 Usage: __self__bundle__current <file> <dir>
-DOC
+FUN
 # shellcheck disable=SC3013  # -nt is a test every sh in use answers, and the one that costs no fork
 __self__bundle__current() {
   [ -d "$2" ] && [ ! "$1" -nt "$2" ]

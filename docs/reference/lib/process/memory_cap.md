@@ -1,6 +1,14 @@
-# lib/process/memory_cap.sh
+# lib/process/memory_cap.sh (module)
 
-*Undocumented.*
+A per-process memory cap for the commands the git hooks, the CI jobs and the
+test runner start, so a process that runs away dies alone, with its own error, instead
+of taking the machine down with it.
+
+The cap is an address-space limit, the one Linux enforces per process, and
+every child inherits it. SHELLOPS_MEMORY_CAP_KB sets it in kilobytes and
+"unlimited" turns it off. Unset, it is 4 GB: above anything a lint, a
+shellcheck, a bats file or a rustc needs, and below what a workstation
+cannot survive losing.
 
 ## Public functions
 

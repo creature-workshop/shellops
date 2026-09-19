@@ -76,7 +76,7 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/forks/api.sh`](lib/forks/api.md) | module | Counting the forks and program starts one command costs. |
 | [`lib/git/api.sh`](lib/git/api.md) | module | Local git repository helpers: shallow fetch and diff operations, worktree |
 | [`lib/git/branches.sh`](lib/git/branches.md) | module | Branches on a remote: reading where one points, and moving one to a commit |
-| [`lib/git/commits.sh`](lib/git/commits.md) | fragment | Reading commits as git relates them: which ones a branch holds beyond |
+| [`lib/git/commits.sh`](lib/git/commits.md) | module | Reading commits as git relates them: which ones a branch holds beyond |
 | [`lib/git/fixtures.sh`](lib/git/fixtures.md) | fragment | The on-disk git shapes a test needs standing up before it can assert anything. |
 | [`lib/git/provenance.sh`](lib/git/provenance.md) | module | Whether a branch can be replaced by a commit without losing work: every |
 | [`lib/git/remotes.sh`](lib/git/remotes.md) | module | Remotes beyond origin: naming one for a repository elsewhere, letting the |
@@ -161,20 +161,20 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/pandoc/api.sh`](lib/pandoc/api.md) | module | Document conversion with pandoc. |
 | [`lib/pandoc/fixtures.sh`](lib/pandoc/fixtures.md) | fragment | Fixtures for the pandoc domain: a markdown document with front matter, and a |
 | [`lib/process/api.sh`](lib/process/api.md) | module | Processes on this host: whether one is still there to be signalled. |
-| [`lib/process/memory_cap.sh`](lib/process/memory_cap.md) | - | *Undocumented.* |
+| [`lib/process/memory_cap.sh`](lib/process/memory_cap.md) | module | A per-process memory cap for the commands the git hooks, the CI jobs and the |
 | [`lib/profile/api.sh`](lib/profile/api.md) | module | Profilers: what one command costs, measured by whichever profiler is named. |
 | [`lib/promotion/api.sh`](lib/promotion/api.md) | module | Promotion ladders: which rungs a repository's tags climb, what a tag at each |
 | [`lib/reference/api.sh`](lib/reference/api.md) | module | The reference: one markdown page per library module, rendered from the tree |
 | [`lib/releases/api.sh`](lib/releases/api.md) | module | API for generating release notes from git history and code-review metadata. |
 | [`lib/releases/candidate.sh`](lib/releases/candidate.md) | module | A rung is earned before its tag is minted (ADR 000025). Before a promotion |
-| [`lib/releases/files.sh`](lib/releases/files.md) | - | *Undocumented.* |
+| [`lib/releases/files.sh`](lib/releases/files.md) | module | The files a release rewrites: the project manifest and every version file the |
 | [`lib/releases/github.sh`](lib/releases/github.md) | module | Publishing a tag's release to the GitHub mirror. The tag reaches GitHub |
 | [`lib/releases/github_assets.sh`](lib/releases/github_assets.md) | fragment | Uploading a build's files onto a GitHub release: only the ones the release |
 | [`lib/releases/hop.sh`](lib/releases/hop.md) | module | The climb a dev tag's own pipeline makes (ADRs 000033 and 000034). A merge's |
 | [`lib/releases/notes.sh`](lib/releases/notes.md) | module | The release notes for a span of history: every code review a commit in the |
 | [`lib/releases/prepare.sh`](lib/releases/prepare.md) | module | Preparing a release on the default branch, and publishing it: the version |
 | [`lib/releases/reach.sh`](lib/releases/reach.md) | module | On release, a deployment site is reached. Given a site and a version, this |
-| [`lib/releases/record.sh`](lib/releases/record.md) | - | *Undocumented.* |
+| [`lib/releases/record.sh`](lib/releases/record.md) | fragment | The version record as a reader finds it on the line. The release job's commit |
 | [`lib/releases/tap.sh`](lib/releases/tap.md) | module | Publishing a tag's Homebrew formula from a pipeline with no ladder: the tag |
 | [`lib/rust/api.sh`](lib/rust/api.md) | module | The Rust module, importable on its own: a caller reaches every rust_<op> from |
 | [`lib/rust/fuzz.sh`](lib/rust/fuzz.md) | fragment | Fuzzing a Rust project with cargo-fuzz on the nightly toolchain: checking that |
@@ -182,7 +182,7 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/rustup/api.sh`](lib/rustup/api.md) | module | Where the Rust toolchain lives and how it gets there: the cargo and rustup |
 | [`lib/self/api.sh`](lib/self/api.md) | module | shellops self-management API. |
 | [`lib/self/assert.sh`](lib/self/assert.md) | module | Asserting that ops.lock-provisioned tools are present. |
-| [`lib/self/bundle.sh`](lib/self/bundle.md) | - | *Undocumented.* |
+| [`lib/self/bundle.sh`](lib/self/bundle.md) | module | The compiled bundle: an owner's compiled tree as one POSIX shell program, |
 | [`lib/shell_rc/api.sh`](lib/shell_rc/api.md) | module | API for managing persistent shell rc files. |
 | [`lib/sites/api.sh`](lib/sites/api.md) | module | Deployment sites: the places a promotion ladder puts a version. A ladder |
 | [`lib/sites/forges.sh`](lib/sites/forges.md) | fragment | What the forges site does (forges.site.op.sh beside this file): a set of |

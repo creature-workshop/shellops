@@ -1,4 +1,4 @@
-# lib/git/commits.sh (fragment)
+# lib/git/commits.sh (module)
 
 Reading commits as git relates them: which ones a branch holds beyond
 another, whether one descends from another, the identity of the change one

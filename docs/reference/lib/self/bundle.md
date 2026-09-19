@@ -1,6 +1,30 @@
-# lib/self/bundle.sh
+# lib/self/bundle.sh (module)
 
-*Undocumented.*
+The compiled bundle: an owner's compiled tree as one POSIX shell program,
+compressed, at <owner>/.ops/@, tracked in place of the tree, and written
+back under <owner>/.ops/__unp@cked__/ by running it through this module
+(ADR 000034).
+
+A bundle is the tree and nothing else: each file in LC_ALL=C path order, as
+the directory it needs, once per directory, and a call that writes the file's
+text from a quoted heredoc. The writer is this module's, defined in the shell
+that runs the bundle, and it uses the shell's builtins alone, so an unpack
+starts a subprocess per directory and none per file. No mode, owner or time
+is recorded, and the compression is this module's own, an LZW in awk
+(lib/self/bundle/codes.awk says what it speaks), so one tree bakes to the
+same bytes under every awk on every machine and nothing outside POSIX is
+needed to read a bundle. A file ends on one newline when it is written
+back, whatever it ended on when packed, and a compiled path holds no quote.
+
+  self__bundle__pack .ops/__unp@cked__
+    ->  mkdir -p 'lib/structs/types'
+        __self__bundle__write 'lib/structs/types/bool.type.sh' <<'__OPS_BUNDLE__'
+        ...
+        __OPS_BUNDLE__
+  self__bundle__bake .ops/__unp@cked__ .ops/@   ->  that, compressed, at .ops/@
+
+.envrc loads this module before the structs library, whose scalars are
+themselves bundled, so it speaks in paths and plain shell alone.
 
 ## Public functions
 

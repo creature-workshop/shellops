@@ -1,6 +1,9 @@
-# lib/releases/files.sh
+# lib/releases/files.sh (module)
 
-*Undocumented.*
+The files a release rewrites: the project manifest and every version file the
+declared ecosystems name. The release commit names exactly this set, and a
+branch move vouches for a rewritten version record by the same set (ADR
+000034), so the set is defined once, here, for both.
 
 ## Public functions
 

@@ -2,11 +2,11 @@
 
 import "$SHELLOPS_DIR/lib/git/api.sh"
 
-: <<'FRAGMENT'
+: <<'MODULE'
 Reading commits as git relates them: which ones a branch holds beyond
 another, whether one descends from another, the identity of the change one
 carries, and the source a `cherry-pick -x` recorded in its message.
-FRAGMENT
+MODULE
 
 : <<'PUB_FUN'
 Prints the commits reachable from <branch> and not from <target>, oldest
@@ -79,20 +79,20 @@ git_patch_ids() {
   @split "$__git_patch_ids__listed"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the first parent of <sha>; nothing for a root commit, which has none.
 Non-zero when <sha> resolves to no commit.
 
   git__commits__parent_of 9a02...  ->  3f1c...
 
 Usage: git__commits__parent_of <sha>
-DOC
+PUB_FUN
 git__commits__parent_of() {
   __git__commits__parent_of__line="$(git -C "$(__git_api__repo)" rev-list --parents -n 1 "$1")" || return 1
   printf '%s\n' "$__git__commits__parent_of__line" | cut -d' ' -f2 -s
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the commits in a revision range whose first parent is <parent>, as a
 struct array of SHAs; the empty array when none is. A version record a climb
 rewrote in place is found on the line this way: its twin shares its parent.
@@ -100,7 +100,7 @@ rewrote in place is found on the line this way: its twin shares its parent.
   git__commits__with_parent 3f1c... main ^released  ->  ["9a02..."]
 
 Usage: git__commits__with_parent <parent> <rev-list arguments...>
-DOC
+PUB_FUN
 git__commits__with_parent() {
   __git__commits__with_parent__parent="$1"
   shift
@@ -116,13 +116,13 @@ git__commits__with_parent() {
   @split "$__git__commits__with_parent__listed"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Rewrites the commit at HEAD in place: the same parent, the message <message>,
 and exactly <paths> as the working tree holds them, whatever else the index
 or the tree carries. Non-zero when git refuses.
 
 Usage: git__commits__amend "chore: release 1.2.0-rc.1" '["manifest.json"]'
-DOC
+PUB_FUN
 git__commits__amend() {
   @apply \
     git -C "$(__git_api__repo)" commit --quiet --amend \
@@ -131,7 +131,7 @@ git__commits__amend() {
     "$2"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the value of the trailer <token> in <sha>'s message, the last one when
 the message carries several; nothing when it carries none. Non-zero when
 <sha> resolves to no commit.
@@ -139,7 +139,7 @@ the message carries several; nothing when it carries none. Non-zero when
   git__commits__trailer 9a02... Release-Record  ->  1.2.0-rc.1
 
 Usage: git__commits__trailer <sha> <token>
-DOC
+PUB_FUN
 git__commits__trailer() {
   __git__commits__trailer__message="$(git -C "$(__git_api__repo)" log -1 --format=%B "$1")" || return 1
 
