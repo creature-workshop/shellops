@@ -1,0 +1,36 @@
+aaaaa 0.value
+aaaab 1.commit:null.null
+aaaac 1.entry
+aaaad 2.name:string."recorded_at"
+aaaae 2.value:string."2026-09-18T20:00:00Z"
+aaaaf 1.tracer:string."strace"
+aaaag 1.count:int.3
+aaaah 1.ratio:number.-1.5e3
+aaaai 1.clean:bool.true
+aaaaj 1.suites
+aaaak 2.unit
+aaaal 3.runner:string."bats"
+aaaam 3.tests
+aaaan 4.entry
+aaaao 5.name:string."test/a.bats"
+aaaap 5.value
+aaaaq 6.status:string."passed"
+aaaar 6.reads
+aaaas 7.item:string."lib/a.sh"
+aaaat 7.item:string."test/a.bats"
+aaaau 6.probes:array.empty
+aaaav 6.notes:object.empty
+aaaaw 1.entry
+aaaax 2.name:string."item"
+aaaay 2.value:string."a key the mapping keeps"
+aaaaz 1.entry
+aaaaA 2.name:string."entry"
+aaaaB 2.value
+aaaaC 3.item:string."nested"
+aaaaD 3.item
+aaaaE 4.item:string."arrays"
+aaaaF 4.item:array.empty
+aaaaG 1.entry
+aaaaH 2.name:string.""
+aaaaI 2.value:string."an empty key"
+aaaaJ 1.text:string."a \"quote\", a \\ backslash,\na line\tand a tab"
