@@ -973,26 +973,24 @@ JSON
   assert_success
 }
 
-@test "plan_scoped: a resolver that answers with nothing fails rather than running nothing" {
+@test "attach_reached: a resolver that answers with nothing fails rather than running nothing" {
   testing_attach_tests() { printf '\n'; }
 
-  run __testing_dispatch__plan_scoped "$(@obj)" "$(@obj)" '["actions"]' "$(@obj)"
+  run __testing_dispatch__attach_reached "$(@obj)" '["actions"]' "$(@obj)" "$(@false)"
   assert_failure
   assert_output --partial "produced no selection"
 }
 
-@test "plan_scoped: a resolver that answers with garbage fails rather than running nothing" {
+@test "attach_reached: a resolver that answers with garbage fails rather than running nothing" {
   testing_attach_tests() { printf 'jq: error: not json\n'; }
 
-  run __testing_dispatch__plan_scoped "$(@obj)" "$(@obj)" '["actions"]' "$(@obj)"
+  run __testing_dispatch__attach_reached "$(@obj)" '["actions"]' "$(@obj)" "$(@false)"
   assert_failure
   assert_output --partial "produced no selection"
 }
 
 @test "plan_scoped: an empty but valid selection is a no-op plan, not a failure" {
-  testing_attach_tests() { @obj; }
-
-  run __testing_dispatch__plan_scoped "$(@obj)" "$(@obj)" '["actions"]' "$(@obj)"
+  run __testing_dispatch__plan_scoped "$(@obj)" "$(@obj)" "$(@obj)" '["actions"]'
   assert_success
   assert_output --partial "nothing to run"
 }
