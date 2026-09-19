@@ -52,9 +52,8 @@ sss_strategies() { echo '["filename"]'; }
 make_proj() {
   setup_proj
   mkdir -p "$TEST_PROJ/lib/alpha" "$TEST_PROJ/lib/beta" "$TEST_PROJ/test"
-  # The load is written as the scanner reads it, variable unexpanded.
-  # shellcheck disable=SC2016
-  printf '. "$SHELLOPS_DIR/lib/beta/b.sh"\n' > "$TEST_PROJ/lib/alpha/a.sh"
+  # The load is a plain path, which the scanner places under the project.
+  printf '. lib/beta/b.sh\n' > "$TEST_PROJ/lib/alpha/a.sh"
   printf 'x\n' > "$TEST_PROJ/lib/beta/b.sh"
   touch "$TEST_PROJ/test/a.bats" "$TEST_PROJ/test/b.bats" "$TEST_PROJ/stray.sh"
   AREAS='{"alpha":{"paths":["lib/alpha"],"tests":{"unit":["test/a.bats"]},"inert":false,"full_suite":false},"beta":{"paths":["lib/beta"],"tests":{"unit":["test/b.bats"]},"inert":false,"full_suite":false}}'
