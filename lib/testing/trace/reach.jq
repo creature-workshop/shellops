@@ -34,10 +34,16 @@ def reach_of($test):
 def undeclared($suite):
   ($suites[$suite].reach // "in_tree") != "out_of_tree";
 
-[ .suites | to_entries[]
-  | .key as $suite
-  | select(undeclared($suite))
+# One suite's reaching tests, or nothing when none reached out.
+def suite_reach:
+  .key as $suite
   | [ .value.tests | to_entries[] | .key as $test | .value | reach_of($test) ] as $tests
   | select($tests != [])
-  | { suite: $suite, tests: ($tests | sort_by(.test)) } ]
-| sort_by(.suite)
+  | { suite: $suite, tests: ($tests | sort_by(.test)) };
+
+# The suites seen reaching out unmarked, sorted.
+def reach_gaps:
+  [ .suites | to_entries[] | select(.key | undeclared(.)) | suite_reach ]
+  | sort_by(.suite);
+
+reach_gaps

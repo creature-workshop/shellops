@@ -35,9 +35,8 @@ phase-1 entry criterion: every tracked path mapped, no dead references, no
 orphans, no untested area. undeclared_dirs is advisory and stays out of
 that verdict: an undeclared directory's files fall to the grouping area and
 run whatever it runs, so the gap costs time, never safety. trace_gaps and
-reach_gaps are advisory too, for now: the one names a dependency no scanner
-saw, the other a suite whose map is incomplete by nature, and both are
-present only when a traced full run has left a map (lib/testing/trace).
+reach_gaps are advisory too, and present only once a traced full run has
+left a map (lib/testing/trace).
 
 Mapping health answers "is selection safe to switch on?". The rollout block
 answers "was it worth switching on?", summed from the per-run metrics records

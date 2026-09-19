@@ -336,15 +336,12 @@ to would not select it is a **trace gap**, advisory, named by file and area.
 A gap is closed in the mapping, by tagging the area `full_suite` or
 attaching the tests, never by an ignore list.
 
-A suite whose tests reach outside their process tree, a service, a daemon,
-a container, has a map that is incomplete by nature, and says so with
-`"reach": "out_of_tree"` on the suite. The trace selector never claims a
-file for such a suite; the area selector runs it whole on a change under
-any of its `depends_on` areas, or on any change to code when it declares
-none. The scorecard's **reach gap** names a suite whose tests were seen
-connecting to an address other than loopback or starting `curl`, `docker`,
-`kubectl`, `podman` or `ssh` while the config leaves it in tree, so the
-field is never taken on trust.
+A suite whose tests reach a service, a daemon or a container says so with
+`"reach": "out_of_tree"`: the trace selector never claims a file for it,
+and the area selector runs it whole on a change under its `depends_on`
+areas, or on any change to code when it declares none. The scorecard's
+**reach gap** names a suite seen connecting past loopback or starting
+`curl`, `docker`, `kubectl`, `podman` or `ssh` while left in tree.
 
 ## Coverage: per-area gates
 
