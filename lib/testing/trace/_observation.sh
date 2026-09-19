@@ -64,7 +64,7 @@ __testing__trace__observation() {
     return 1
   }
 
-  __testing__trace__observation__facts="$(testing__trace__facts \
+  __testing__trace__observation__facts="$(__testing__trace__facts \
     "$1" \
     "$__testing__trace__observation__root" \
     "$__testing__trace__observation__root" \
