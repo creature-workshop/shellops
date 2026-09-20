@@ -11,7 +11,7 @@ A check is a plugin: a file named <name>.check.op.sh that defines one function,
                           <opts> is a struct with .added_only (only new lines
                           count) and .config (the repository's lint.json).
   @languages              The file types the check reads: a struct array of
-                          shell, awk, jq.
+                          shell, awk, jq, markdown.
   @scopes                 Where the check reads them: a struct array of code,
                           tests. A file is tests when it sits under one of
                           lint.json's test trees.
@@ -31,9 +31,9 @@ list. The list is the order checks run in and the order --list prints.
 
 ### `lint_registry_knows_language`
 
-Prints true when <language> is one a check may read (shell, awk or jq), false
-otherwise. The classifier names more languages than the linter reads, so the
-listing asks here before it lists a file.
+Prints true when <language> is one a check may read (shell, awk, jq or
+markdown), false otherwise. The classifier names more languages than the
+linter reads, so the listing asks here before it lists a file.
 
 ### `lint_check_prefix`
 

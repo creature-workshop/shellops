@@ -3,7 +3,7 @@
 The compile step: the type plugins git tracks under PROJ/lib, lowered to
 their plain functions in a work tree, and every library module's tree
 beside them, packed as PROJ's bundle, .ops/@, the one file the importer's
-tree is unpacked from (ADR 000034). A type plugin, <name>.type.op.sh,
+tree is unpacked from (ADR 000038). A type plugin, <name>.type.op.sh,
 lowers to its path with .op.sh as .sh. A module compiles to its tree, the
 document help and the reference render from, and is still imported from its
 source until the engine compiles it. A plugin of another kind compiles to

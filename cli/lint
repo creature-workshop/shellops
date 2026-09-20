@@ -7,21 +7,21 @@ import \
   "$SHELLOPS_DIR/lib/lint/run.sh"
 
 USAGE="$(cat <<HELP
-Runs the house-style lint checks over a repository's shell, awk and jq files.
+Runs the house-style lint checks over a repository's shell, awk, jq and
+markdown files.
 
 Every check runs over the files it reads. A file is shell by its .sh or .bats
-suffix or its shebang, awk or jq by suffix. Files under a test directory
-(test/ and tests/, or the names lint.json gives under "tests") go only to the
-checks that read tests. Every finding is printed before the verdict, as
-"<file>:<line>: <message>", followed by the check's rule and how to satisfy
-it. Text inside heredocs is never checked.
+suffix or its shebang, awk, jq or markdown by suffix. Files under a test
+directory (test/ and tests/, or the names lint.json gives under "tests") go
+only to the checks that read tests. Every finding is printed before the
+verdict, as "<file>:<line>: <message>", followed by the check's rule and how
+to satisfy it. Text inside heredocs is never checked.
 
 Usage: ops lint [-h,--help] [--list] [--explain <name>] [--check <name>]... [--added-only] [files...]
 
 With no files, checks every file git tracks under the project, minus the
 directories \$PROJ/lint.json excludes. With files (as lefthook passes staged
-files), checks only those, tracked or not; a file that is not shell, awk or jq
-is skipped.
+files), checks only those, tracked or not; a file no check reads is skipped.
 
 \$PROJ/lint.json is optional. It sets the indent width, the test directory
 names, the directories no check looks in, and under "added_only" the checks

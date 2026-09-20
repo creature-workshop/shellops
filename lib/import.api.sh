@@ -12,7 +12,7 @@ puts both back before returning; without functrace it touches nothing.
 
 A library module is named by its path under an owner's lib/, and what is
 sourced is its compiled copy under that owner's .ops/__unp@cked__/ when the
-engine has produced one (ADR 000013, ADR 000033, ADR 000034), and the module
+engine has produced one (ADR 000013, ADR 000037, ADR 000038), and the module
 itself otherwise: one builtin test per import, no fork. A plugin, *.op.sh, and
 a path outside a library are sourced as given.
 PUB_FUN
@@ -24,7 +24,7 @@ import() {
 }
 
 # Where an owner's compiled tree stands, under the folder shellops manages
-# (ADR 000011): what the owner's bundle unpacks to (ADR 000034).
+# (ADR 000011): what the owner's bundle unpacks to (ADR 000038).
 __import__COMPILED=".ops/__unp@cked__"
 
 : <<'PUB_FUN'

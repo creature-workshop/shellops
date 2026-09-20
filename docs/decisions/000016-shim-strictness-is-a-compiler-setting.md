@@ -53,7 +53,7 @@ in CI is the same flip ADR 000015 describes, made in one place.
 
 ## Amended 2026-09-18
 
-ADR 000034 withdraws the shim and with it the `# shim: <reason>` marker and
+ADR 000038 withdraws the shim and with it the `# shim: <reason>` marker and
 `--shims=warn|fail`; `ops compile` has no strictness setting. The question
 this ADR settled returns with OPS-1033, once a module can be marked an
 experiment again.

@@ -11,7 +11,7 @@ USAGE="$(cat <<HELP
 Keeps .ops/@, the compiled bundle, current: every type plugin git tracks
 under \$PROJ/lib, lowered to its plain functions, and every library
 module's tree, packed, compressed, into the one file the tree import
-resolves through is unpacked from (ADR 000034). The bundle is rewritten
+resolves through is unpacked from (ADR 000038). The bundle is rewritten
 only when what it carries changes, so a compile that changes nothing
 touches nothing. It also carries the seed the owner's OPX ids are drawn
 from, minted by the first compile and kept by every one after (ADR 000035).

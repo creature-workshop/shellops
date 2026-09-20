@@ -299,6 +299,33 @@ record() {
   assert_failure
 }
 
+@test "git__added_upstream: the paths a ref added under a folder since HEAD forked, a rename under its new name, and nothing for no ref" {
+  mkdir -p "$REPO/docs"
+  echo a > "$REPO/docs/a"
+  git -C "$REPO" add docs
+  git -C "$REPO" commit -q -m "fork point"
+  git -C "$REPO" branch upstream
+  echo mine > "$REPO/docs/mine"
+  git -C "$REPO" add docs
+  git -C "$REPO" commit -q -m "mine"
+
+  git -C "$REPO" checkout -q upstream
+  git -C "$REPO" mv docs/a docs/b
+  echo theirs > "$REPO/docs/theirs"
+  echo elsewhere > "$REPO/elsewhere"
+  git -C "$REPO" add docs elsewhere
+  git -C "$REPO" commit -q -m "theirs"
+  git -C "$REPO" checkout -q main
+
+  run git__added_upstream upstream docs
+  assert_success
+  assert_output "$(printf 'docs/b\ndocs/theirs')"
+
+  run git__added_upstream nothing-here docs
+  assert_success
+  assert_output ""
+}
+
 @test "git__trees_match_outside: a difference in a masked file alone matches, any other does not, and a masked path may be absolute" {
   record 1
   git -C "$REPO" -c tag.gpgSign=false tag r1

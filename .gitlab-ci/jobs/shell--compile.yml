@@ -1,4 +1,4 @@
-# Drift gate for the compiled bundle (ADR 000010, ADR 000034).
+# Drift gate for the compiled bundle (ADR 000010, ADR 000038).
 #
 # Runs `cli/compile --check`, which lowers every tracked type plugin again,
 # unpacks the committed bundle beside it and fails naming each path the two

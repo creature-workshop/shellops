@@ -9,7 +9,7 @@ carries everything else in the file through as it is. That is the shape the
 engine emits once it compiles the contracts (ADR 000009); until then it is
 written here, so a plugin spells its roles without the prefix and the
 lowered copy is what loads, carried by the owner's bundle and unpacked
-under .ops/__unp@cked__/ (ADR 000033, ADR 000034).
+under .ops/__unp@cked__/ (ADR 000037, ADR 000038).
 
   kinds_lower type int "is from default" "is from" lib/structs/types/int.type.op.sh
     ->  int_is() { ... }

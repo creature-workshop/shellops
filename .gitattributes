@@ -4,7 +4,7 @@
 # convenience, never a check -- google_fields validates the mask it loads.
 *.fields gitlab-language=graphql
 
-# What ops compile writes (ADR 000010, ADR 000034): one compressed file,
+# What ops compile writes (ADR 000010, ADR 000038): one compressed file,
 # reviewed as generated so a diff collapses it, and binary so a conflict
 # on it is settled by running the compile, never by hand.
 .ops/@ gitlab-generated=true

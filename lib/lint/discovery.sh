@@ -41,7 +41,7 @@ __lint_discovery__test_tree_lines() {
 }
 
 : <<'PUB_FUN'
-Prints the listing of every tracked shell, awk and jq file under PROJ, as
+Prints the listing of every tracked file a check may read under PROJ, as
 absolute paths, leaving out <config>'s exclude directories.
 
 Usage: lint_discover_tracked <config>
@@ -55,7 +55,7 @@ lint_discover_tracked() {
 
 : <<'FUN'
 Reads PROJ-relative paths on stdin. Prints the listing line of each that
-exists, is a shell, awk or jq file, and is not under one of the <excludes>.
+exists, is a file a check may read, and is not under one of the <excludes>.
 Files under one of the test <trees> are scope tests. Both lists are one name
 per line.
 FUN
@@ -72,7 +72,7 @@ __lint_discovery__classify_tracked() {
 
 : <<'PUB_FUN'
 Prints the listing of the named <paths>, given one per line: each that exists
-and is a shell, awk or jq file, as named. <config>'s exclude directories apply
+and is a file a check may read, as named. <config>'s exclude directories apply
 to a path under PROJ; a path from outside PROJ is the caller's to choose.
 
 Usage: lint_select_named <config> <paths>
@@ -86,7 +86,7 @@ lint_select_named() {
 
 : <<'FUN'
 Reads paths on stdin. Prints the listing line of each that exists, is a
-shell, awk or jq file, and -- when under PROJ -- is not under one of the
+file a check may read, and -- when under PROJ -- is not under one of the
 <excludes>. Files under one of the test <trees> are scope tests. Both lists
 are one name per line.
 FUN

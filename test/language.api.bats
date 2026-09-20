@@ -46,6 +46,11 @@ fixture() {
   assert_output ""
 }
 
+@test "language_of_path: markdown by the .md suffix" {
+  run language_of_path docs/decisions/000001-a-first.md
+  assert_output "markdown"
+}
+
 @test "language_of_path: shell by shebang on an extensionless file, sh or bash" {
   __bash="$(fixture cli/publish <<'FIX'
 #!/usr/bin/env bash
@@ -71,7 +76,7 @@ FIX
 print(1)
 FIX
 )"
-  __md="$(fixture notes.md <<'FIX'
+  __txt="$(fixture notes.txt <<'FIX'
 A shell script begins with a shebang.
 FIX
 )"
@@ -79,7 +84,7 @@ FIX
   run language_of_path "$__py"
   assert_output ""
 
-  run language_of_path "$__md"
+  run language_of_path "$__txt"
   assert_output ""
 
   run language_of_path "$BATS_TEST_TMPDIR/absent"
@@ -91,14 +96,14 @@ FIX
 #!/bin/sh
 true
 FIX
-  fixture notes.md <<'FIX' >/dev/null
+  fixture notes.txt <<'FIX' >/dev/null
 notes
 FIX
 
-  run language_of_paths "$BATS_TEST_TMPDIR" "$(printf 'lib/x.sh\ncli/tool\nnotes.md\nlib/f.jq')"
+  run language_of_paths "$BATS_TEST_TMPDIR" "$(printf 'lib/x.sh\ncli/tool\nnotes.txt\nlib/f.jq')"
   assert_success
   assert_line --index 0 "$(printf 'shell\tlib/x.sh')"
   assert_line --index 1 "$(printf 'shell\tcli/tool')"
-  assert_line --index 2 "$(printf '\tnotes.md')"
+  assert_line --index 2 "$(printf '\tnotes.txt')"
   assert_line --index 3 "$(printf 'jq\tlib/f.jq')"
 }
