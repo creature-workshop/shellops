@@ -1,0 +1,20 @@
+// A LikeC4 project with one figure view and one working view.
+
+model {
+  decided = process 'What the decision introduces'
+  outside = process 'What it talks to'
+
+  decided -> outside 'how, and for what'
+}
+
+views {
+  view f1a {
+    title 'Context'
+    include *
+  }
+
+  view scratch {
+    title 'A working view, never exported'
+    include *
+  }
+}

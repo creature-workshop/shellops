@@ -1,0 +1,8 @@
+// A LikeC4 project whose only view is a working view, so nothing is exported.
+
+views {
+  view scratch {
+    title 'A working view'
+    include *
+  }
+}

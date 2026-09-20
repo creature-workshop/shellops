@@ -371,6 +371,15 @@
             ]
           }
         },
+        "likec4": {
+          "source": "lib/likec4",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/likec4.api.bats"
+            ]
+          }
+        },
         "linear": {
           "source": "lib/linear",
           "full_suite": false,
