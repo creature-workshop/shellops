@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Waits for a tag to appear on a GitHub repository, then dispatches a workflow.
 Exits 0 regardless of outcome (best-effort) unless --wait is used,
 in which case exits non-zero on failure or timeout.
@@ -23,7 +23,7 @@ Flags:
 Environment:
   GITHUB_TOKEN    Required. API token with actions:write scope.
 
-EOF
+HELP
 )"
 
 import "$SHELLOPS_DIR/lib/github/api.sh"

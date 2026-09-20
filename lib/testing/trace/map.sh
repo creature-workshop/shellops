@@ -9,7 +9,7 @@ import \
   "$SHELLOPS_DIR/lib/testing/trace/location.sh" \
   "$SHELLOPS_DIR/lib/time/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 The trace map: every test of every file-keyed suite run one file at a time
 under the tracer, and what each one touched, as one struct keyed by the
 commit it ran at. Each test file runs in a fresh process the caller names
@@ -17,9 +17,9 @@ commit it ran at. Each test file runs in a fresh process the caller names
 descendants count, so what it loads to start is not the test's dependency.
 
   testing__trace__map   the map for a set of suites, every test run traced
-DOC
+FRAGMENT
 
-: <<'DOC'
+: <<'PUB_FUN'
 Records the map for the effective <suites>: every test file of every
 traceable suite run on its own under the tracer by the given command. A
 suite is traceable when its runner joins escapes by file path and it has a
@@ -35,7 +35,7 @@ args:
   $1  The effective suites (from testing_effective_suites)
   $@  The command that runs one file of a suite, given the suite name and
       the file as its last two arguments
-DOC
+PUB_FUN
 testing__trace__map() {
   __testing__trace__map__all="$1"
   shift
@@ -61,9 +61,9 @@ testing__trace__map() {
     '.suites' "$__testing__trace__map__suites"
 }
 
-: <<'DOC'
+: <<'FUN'
 The commit the map is recorded at, as a struct string, or null outside CI.
-DOC
+FUN
 __testing__trace__map__commit() {
   if @defined "${CI_COMMIT_SHA:-}"; then
     @wrap "$CI_COMMIT_SHA"
@@ -72,7 +72,7 @@ __testing__trace__map__commit() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 @reduce callback: one suite's traced tests added to the map's suites, or the
 suites unchanged for a suite the trace cannot key.
 
@@ -80,7 +80,7 @@ args:
   $1  The suites so far
   $2  The suite entry ({key, value})
   $3  The command that runs one file of a suite (struct array)
-DOC
+FUN
 __testing__trace__map__suite() {
   @let "$2" __testing__trace__map__suite__ key value
   __testing__trace__map__suite__name="$__testing__trace__map__suite__key"
@@ -119,7 +119,7 @@ __testing__trace__map__suite() {
   )"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints true when a suite can be traced one file at a time: its runner is
 registered and joins escapes by file path, and the suite has a root to
 enumerate its files under.
@@ -127,7 +127,7 @@ enumerate its files under.
 args:
   $1  The runner
   $2  The effective suite config
-DOC
+FUN
 __testing__trace__map__traceable() {
   if @is_false "$(testing_adapter_registered "$1")"; then
     @false
@@ -140,13 +140,13 @@ __testing__trace__map__traceable() {
   @succeeds @defined "$(@get "$2" '.root' '')"
 }
 
-: <<'DOC'
+: <<'FUN'
 The test files a suite has in full, as a struct array of $PROJ-relative
 paths: the tracked files under its root that its patterns keep.
 
 args:
   $1  The effective suite config
-DOC
+FUN
 __testing__trace__map__files() {
   testing_glob_files \
     "$(@arr "$(@get "$1" '.root')")" \
@@ -154,7 +154,7 @@ __testing__trace__map__files() {
     "$(testing_suite_patterns "$1" '.exclude')"
 }
 
-: <<'DOC'
+: <<'FUN'
 @reduce callback: one test file's entry added to the suite's tests under the
 file's path. The trace log lives only as long as the entry takes to read.
 
@@ -163,7 +163,7 @@ args:
   $2  The test file (wrapped)
   $3  The suite name
   $4  The command that runs one file of a suite (struct array)
-DOC
+FUN
 __testing__trace__map__test() {
   __testing__trace__map__test__file="$(@unwrap "$2")"
   __testing__trace__map__test__log="$(mktemp)" || return 1
@@ -182,7 +182,7 @@ __testing__trace__map__test() {
   @set "$1" ".\"$__testing__trace__map__test__file\"" "$__testing__trace__map__test__entry"
 }
 
-: <<'DOC'
+: <<'FUN'
 One test file's entry in the map: its observation, with the status its run
 under the tracer ended in.
 
@@ -191,7 +191,7 @@ args:
   $2  The suite name
   $3  The test file
   $4  The command that runs one file of a suite (struct array)
-DOC
+FUN
 __testing__trace__map__entry() {
   __testing__trace__map__entry__status="$(__testing__trace__map__status \
     "$1" \
@@ -208,7 +208,7 @@ __testing__trace__map__entry() {
     "$(@wrap "$__testing__trace__map__entry__status")"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints passed or failed: how one test file's run under the tracer ended.
 The command's output goes to stderr, so the map alone comes out on stdout.
 
@@ -217,7 +217,7 @@ args:
   $2  The suite name
   $3  The test file
   $4  The command that runs one file of a suite (struct array)
-DOC
+FUN
 __testing__trace__map__status() {
   if @apply __testing__trace__map__run "$1" "$2" "$3" "$4" >&2; then
     printf 'passed\n'
@@ -226,7 +226,7 @@ __testing__trace__map__status() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Runs one test file under the tracer: the command words follow the log, the
 suite and the file, and run with the suite and the file appended.
 
@@ -235,7 +235,7 @@ args:
   $2  The suite name
   $3  The test file
   $@  The command words
-DOC
+FUN
 __testing__trace__map__run() {
   __testing__trace__map__run__log="$1"
   __testing__trace__map__run__suite="$2"

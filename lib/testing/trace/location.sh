@@ -2,7 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Where the trace map lives: the directory a traced run writes it to and the
 scorecard reads it from, the name that keeps a directory of maps in the
 order they were recorded, and the schema every map is held to on both
@@ -12,51 +12,51 @@ sides.
   testing__trace__map_emit     write a map there, held to the schema
   testing__trace__map_files    the map files, oldest first
   testing__trace__latest_map   the newest map that reads
-DOC
+MODULE
 
 __testing__trace__SCHEMA="$SHELLOPS_DIR/schema/testing-trace.schema.json"
 
-: <<'DOC'
+: <<'CONST'
 The name of the directory maps live in, by which a map is recognised
 wherever a job's tree put that directory.
-DOC
+CONST
 __testing__trace__DIR_NAME="testing-trace"
 
-: <<'DOC'
+: <<'PUB_FUN'
 The directory maps are written to and read from. Defaults under .ops, the
 project-root home for what shellops generates; TESTING_TRACE_DIR points it
 somewhere else, a CI cache path or a scratch directory holding a map
 someone downloaded.
 
 Usage: testing__trace__dir
-DOC
+PUB_FUN
 testing__trace__dir() {
   printf '%s\n' "${TESTING_TRACE_DIR:-$PROJ/.ops/$__testing__trace__DIR_NAME}"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints true when <map> satisfies the map schema, false when it does not.
 The validator's own errors go to stderr either way.
 
 args:
   $1  The map
-DOC
+FUN
 __testing__trace__valid() {
   @succeeds @validate "$1" "$__testing__trace__SCHEMA"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the map at <path>, and returns non-zero without printing when the
 file does not parse or the schema rejects it.
 
 args:
   $1  The map file
-DOC
+FUN
 __testing__trace__read() {
   @load "$1" "$__testing__trace__SCHEMA" 2>/dev/null
 }
 
-: <<'DOC'
+: <<'FUN'
 The map file's name: when the run was recorded, then the commit it ran at
 or the process id outside CI, so a directory sorts by recording and two
 maps of one commit cannot collide.
@@ -66,7 +66,7 @@ maps of one commit cannot collide.
 args:
   $1  The recording timestamp
   $2  The commit, or empty outside CI
-DOC
+FUN
 __testing__trace__filename() {
   __testing__trace__filename__stamp="$(printf '%s' "$1" | tr -d ':-')"
   __testing__trace__filename__id="${2:-$$}"
@@ -75,12 +75,12 @@ __testing__trace__filename() {
     "$(printf '%s' "$__testing__trace__filename__id" | cut -c1-8)"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 The map files in the map directory, one path per line, oldest first. No
 maps is no output.
 
 Usage: testing__trace__map_files
-DOC
+PUB_FUN
 testing__trace__map_files() {
   __testing__trace__map_files__dir="$(testing__trace__dir)"
   (
@@ -96,13 +96,13 @@ testing__trace__map_files() {
   return 0
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the newest map the directory holds that the schema accepts, or
 nothing when it holds none. A map that does not read is skipped with a
 warning rather than taken as the newest.
 
 Usage: map="$(testing__trace__latest_map)"
-DOC
+PUB_FUN
 testing__trace__latest_map() {
   __testing__trace__latest_map__files="$(testing__trace__map_files | sort -r)"
   @defined "$__testing__trace__latest_map__files" || return 0
@@ -119,7 +119,7 @@ testing__trace__latest_map() {
   }
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Writes <map> to the map directory and prints the file it wrote. Refuses a
 map the schema rejects, and fails when the directory cannot be written:
 unlike a run's record, a map nobody can read is the whole result of the run
@@ -129,7 +129,7 @@ args:
   $1  The map (from testing__trace__map)
 
 Usage: testing__trace__map_emit "$map"
-DOC
+PUB_FUN
 testing__trace__map_emit() {
   if ! @is_true "$(__testing__trace__valid "$1")"; then
     error "testing/trace: refusing to write a map the schema rejects (errors above)."

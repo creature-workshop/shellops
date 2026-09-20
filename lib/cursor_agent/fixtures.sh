@@ -1,26 +1,26 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'FRAGMENT'
 Fixtures for the cursor-agent domain: a package shaped the way Cursor ships
 the CLI, one enclosing directory holding the `cursor-agent` executable and
 its bundle, as a tarball. The executable is a real script under fixtures/.
-DOC
+FRAGMENT
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the version the fixture executable answers `--version` with.
 
     cursor_agent__fixture_version  ->  2026.09.15-d2fe57e
-DOC
+PUB_FUN
 cursor_agent__fixture_version() {
   "$SHELLOPS_DIR/lib/cursor_agent/fixtures/cursor-agent" --version
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Builds the package tarball under directory $1, creating it, and prints the
 tarball's path.
 
     cursor_agent__fixture_package "$tmp"  ->  $tmp/agent-cli-package.tar.gz
-DOC
+PUB_FUN
 cursor_agent__fixture_package() {
   mkdir -p "$1/dist-package"
   cp "$SHELLOPS_DIR/lib/cursor_agent/fixtures/cursor-agent" "$1/dist-package/cursor-agent"

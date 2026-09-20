@@ -3,11 +3,11 @@
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
-:<<'DOC'
+:<<'PUB_FUN'
 Returns 0 if text contains the given substring, 1 otherwise.
 
 Usage: string_contains "$text" "$substring"
-DOC
+PUB_FUN
 string_contains() {
   case "$1" in
     *"$2"*) return 0 ;;
@@ -15,11 +15,11 @@ string_contains() {
   esac
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Returns 0 if text starts with the given prefix, 1 otherwise.
 
 Usage: string_starts_with "$text" "$prefix"
-DOC
+PUB_FUN
 string_starts_with() {
   case "$1" in
     "$2"*) return 0 ;;
@@ -27,11 +27,11 @@ string_starts_with() {
   esac
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Returns 0 if text ends with the given suffix, 1 otherwise.
 
 Usage: string_ends_with "$text" "$suffix"
-DOC
+PUB_FUN
 string_ends_with() {
   case "$1" in
     *"$2") return 0 ;;
@@ -39,11 +39,11 @@ string_ends_with() {
   esac
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints TEXT with trailing newlines removed.
 
 Usage: string_trim_newlines "$text"
-DOC
+PUB_FUN
 string_trim_newlines() {
   __string_trim_newlines__text="$1"
   __string_trim_newlines__nl="$(printf '\n')"
@@ -55,7 +55,7 @@ string_trim_newlines() {
   printf '%s' "$__string_trim_newlines__text"
 }
 
-:<<'DOC'
+:<<'FUN'
 Replaces every literal occurrence of a marker in text with a replacement,
 preserving empty segments (leading, trailing, and adjacent matches round-trip
 exactly, e.g. ",a," with marker "," -> "-a-"). Pure POSIX parameter expansion,
@@ -63,7 +63,7 @@ so it sidesteps @split/@join (whose backend drops empty segments). Internal
 helper; callers should go through string_replace / string_replace_json.
 
 Usage: __string__replace_all "$text" "$marker" "$replacement"
-DOC
+FUN
 __string__replace_all() {
   __string__replace_all__rest="$1"
   __string__replace_all__marker="$2"
@@ -84,12 +84,12 @@ __string__replace_all() {
   done
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Replaces every occurrence of a literal marker with a plain string.
 Markers are exact substrings, not patterns.
 
 Usage: string_replace "$text" "$marker" "$replacement"
-DOC
+PUB_FUN
 string_replace() {
   __string_replace__text="$1"
   __string_replace__marker="$2"
@@ -97,13 +97,13 @@ string_replace() {
   string_replace_json "$__string_replace__text" "$__string_replace__marker" "$(@encode_string "$__string_replace__replacement")"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Replaces every occurrence of a literal marker with a JSON value. JSON strings
 are inserted as raw text; structured values (objects, arrays, numbers, booleans,
 null) are serialized to compact JSON first.
 
 Usage: string_replace_json "$text" "$marker" "$value_json"
-DOC
+PUB_FUN
 string_replace_json() {
   __string_replace_json__text="$1"
   __string_replace_json__marker="$2"
@@ -123,12 +123,12 @@ string_replace_json() {
   __string__replace_all "$__string_replace_json__text" "$__string_replace_json__marker" "$__string_replace_json__rendered"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Reads a file and applies one marker substitution (same rules as
 string_replace_json). Writes the result to stdout.
 
 Usage: string_replace_file "$path" "$marker" "$value_json"
-DOC
+PUB_FUN
 string_replace_file() {
   __string_replace_file__path="$1"
   __string_replace_file__marker="$2"

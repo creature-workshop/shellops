@@ -2,7 +2,7 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Creates a release for the latest tag marked in the project manifest.
 
 Usage: ops publish-release [-h,--help] [-g,--github] [--artifacts <file>] [artifact...]
@@ -23,13 +23,19 @@ Environment:
   FORGE_ADMIN_TOKEN   Required (Forgejo and GitLab modes). API token for release creation.
   GITHUB_TOKEN        Required (GitHub mode). API token for GitHub release creation.
 
-EOF
+HELP
 )"
 
-# Struct array of artifact paths (POSIX sh has no arrays).
+# CONST: Struct array of artifact paths (POSIX sh has no arrays).
 ARG_ARTIFACTS="$(@arr)"
+
+# CONST: Whether --dry-run was given: the release is described and not created.
 FLAG_DRY_RUN="$(@false)"
+
+# CONST: Whether --github was given: the release is created on GitHub.
 FLAG_GITHUB="$(@false)"
+
+# CONST: The JSON file --artifacts names, which lists the artifacts to attach.
 FLAG_ARTIFACTS_FILE=""
 
 import \

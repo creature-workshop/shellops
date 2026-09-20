@@ -63,34 +63,34 @@ gitlab_<role> when the forge facade loads the contract. The helpers live beside
 this file, one per concern.
 DOC
 @forge.gitlab() {
-  :<<'DOC'
+  :<<'FUN'
 Resolves the GitLab API base URL from GITLAB_API_BASE (same default as
 internal requests use).
 
 Usage: gitlab_api_base
-DOC
+FUN
   @api_base() {
     printf '%s\n' "$__gitlab_api__BASE"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The environment variable a token for GitLab arrives in when GitLab is asked by
 name. The forge a run is on is asked through the stable name the facade holds
 instead.
 
 Usage: gitlab_token_env   # -> GITLAB_TOKEN
-DOC
+FUN
   @token_env() {
     printf 'GITLAB_TOKEN\n'
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Implements <forge>_run_status (lib/forge/base.sh). GitLab answers both
 questions from the commit itself: a commit it does not hold is a 404, and one
 it holds carries its latest pipeline, or none.
 
 Usage: gitlab_run_status "$run_options"
-DOC
+FUN
   @run_status() {
     __gitlab_run_status__endpoint="$(__gitlab_api__rest_url "$1" "$__gitlab_api__COMMIT_ENDPOINT")" || return 1
     __gitlab_run_status__auth="$(__forge_base__auth_header Bearer "$(@get "$1" '.token' '')")"
@@ -105,7 +105,7 @@ DOC
     @jq "$__gitlab_api__GRAPHQL_DIR/run_status.jq" "$__gitlab_run_status__commit"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Implements <forge>_create_commit_status (lib/forge/base.sh). GitLab hangs a
 named status off a commit through REST; GraphQL offers no equivalent
 mutation. It calls a failed run "failed" and names a status under "name",
@@ -116,7 +116,7 @@ Usage: gitlab_create_commit_status "$commit_status_options"
 
   Required: sha, state, token
   Optional: name, url, description
-DOC
+FUN
   @create_commit_status() {
     __gitlab_create_commit_status__token="$(__gitlab_api__validate_token "$1")" || return 1
     __gitlab_create_commit_status__endpoint="$(__gitlab_api__rest_url "$1" "$__gitlab_api__COMMIT_STATUSES_ENDPOINT")" || return 1
@@ -142,7 +142,7 @@ DOC
       "$__gitlab_create_commit_status__http_opts"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Creates a release on GitLab via GraphQL releaseCreate.
 
 Usage: gitlab_create_release "$release_options"
@@ -153,7 +153,7 @@ Usage: gitlab_create_release "$release_options"
 Note: GitLab does not support a "prerelease" boolean. The .prerelease
 option in $release_options is silently ignored. Callers that need to
 mark a release as preliminary should encode that in title/body.
-DOC
+FUN
   @create_release() {
     __gitlab_create_release__token="$(__gitlab_api__validate_token "$1")" || return 1
     __gitlab_create_release__project_path="$(__gitlab_api__project_path "$1")" || return 1
@@ -188,7 +188,7 @@ DOC
     return "$__gitlab_create_release__status"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Uploads a file as a release asset on GitLab. Two-step process: upload the
 binary via the REST /uploads endpoint (which returns a URL), then attach
 that URL to the release via the releaseAssetLinkCreate GraphQL mutation.
@@ -198,7 +198,7 @@ Usage: gitlab_upload_artifact "$upload_options"
   Required: tag_name (NOT release_id), filename, filepath, token
   Optional: link_type (default "other"; also "runbook", "package", "image"),
   given in lower case and sent to GitLab as its ReleaseAssetLinkType enum.
-DOC
+FUN
   @upload_artifact() {
     __gitlab_upload_artifact__token="$(__gitlab_api__validate_token "$1")" || return 1
     @let "$1" __gitlab_upload_artifact__ filepath filename tag_name link_type
@@ -251,7 +251,7 @@ DOC
     return "$__gitlab_upload_artifact__status"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Fetches merge request metadata from GitLab. Returns a shape that matches
 the Forgejo pull request response so forge-agnostic callers can stay
 unchanged.
@@ -259,7 +259,7 @@ unchanged.
 Usage: gitlab_get_review '{"review_number":1, "token":"xxx"}'
 
   review_number is the MR iid. owner/repo fall back to manifest.json.
-DOC
+FUN
   @get_review() {
     __gitlab_get_review__token="$(__gitlab_api__validate_token "$1")" || return 1
     __gitlab_get_review__project_path="$(__gitlab_api__project_path "$1")" || return 1
@@ -288,7 +288,7 @@ DOC
     @jq "$__gitlab_api__GRAPHQL_DIR/flatten_merge_request.jq" "$__gitlab_get_review__mr"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Creates a merge request via GitLab GraphQL.
 
 Usage: gitlab_create_review "$pull_request_options"
@@ -298,7 +298,7 @@ Usage: gitlab_create_review "$pull_request_options"
 
 The .assignees are usernames, as they are on every forge, and gitlab_assign_review
 puts them on the merge request once it exists.
-DOC
+FUN
   @create_review() {
     __gitlab_create_review__token="$(__gitlab_api__validate_token "$1")" || return 1
     __gitlab_create_review__project_path="$(__gitlab_api__project_path "$1")" || return 1
@@ -340,7 +340,7 @@ DOC
     return "$__gitlab_create_review__status"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Updates a merge request's title, description, or both.
 
 Usage: gitlab_update_review "$options"
@@ -352,7 +352,7 @@ An empty field means "leave this alone", not "clear it", because
 forge_new_create_review_options pre-fills both with "" -- so updating only the
 description would otherwise blank the title. Clearing a field is therefore not
 expressible here, which no caller has wanted.
-DOC
+FUN
   @update_review() {
     __gitlab_update_review__options="$(__gitlab_api__normalize_review_options "$1")"
     __gitlab_update_review__token="$(__gitlab_api__validate_token "$__gitlab_update_review__options")" || return 1
@@ -393,13 +393,13 @@ subclass name (gid://gitlab/DiffNote/..., gid://gitlab/DiscussionNote/...) and
 the mutations accept all three interchangeably.
 DOC
 
-  :<<'DOC'
+  :<<'FUN'
 Lists all notes (comments) on a GitLab issue, handling pagination.
 
 Usage: gitlab_list_comments "$comment_options"
 
   comment_options must include .issue_number and .token.
-DOC
+FUN
   @list_comments() {
     __gitlab_list_comments__token="$(__gitlab_api__validate_token "$1")" || return 1
     __gitlab_list_comments__project_path="$(__gitlab_api__project_path "$1")" || return 1
@@ -425,7 +425,7 @@ DOC
       '.project.issue.notes'
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Creates a note (comment) on a GitLab issue.
 
 The createNote mutation requires the global Noteable GID (e.g.
@@ -435,7 +435,7 @@ with one extra round-trip.
 Usage: gitlab_create_comment "$comment_options" "$body"
 
   comment_options must include .issue_number and .token.
-DOC
+FUN
   @create_comment() {
     __gitlab_create_comment__body="$2"
 
@@ -477,14 +477,14 @@ DOC
     @get "$__gitlab_create_comment__create_result" '.createNote.note'
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Lists the notes on a merge request, oldest first, with each note carrying the
 gid the API returned and a .type field for reply detection.
 
 Usage: gitlab_list_review_comments "$options"
 
   options must include .review_number (MR iid) and .token.
-DOC
+FUN
   @list_review_comments() {
     __gitlab_list_review_comments__options="$(__gitlab_api__normalize_review_options "$1")"
     __gitlab_list_review_comments__token="$(__gitlab_api__validate_token "$__gitlab_list_review_comments__options")" || return 1
@@ -519,7 +519,7 @@ DOC
     gitlab_create_mr_comment "$(__gitlab_api__normalize_review_options "$1")" "$2"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Replaces the body of an existing note on a merge request.
 
 The note is addressed by its gid (.comment_id), so neither the project path
@@ -528,7 +528,7 @@ nor the MR iid is sent to the API — the gid is globally unique.
 Usage: gitlab_update_review_comment "$options" "$body"
 
   options must include .comment_id (note gid) and .token.
-DOC
+FUN
   @update_review_comment() {
     __gitlab_update_review_comment__options="$(__gitlab_api__normalize_review_options "$1")"
     __gitlab_update_review_comment__token="$(__gitlab_api__validate_token "$__gitlab_update_review_comment__options")" || return 1
@@ -558,7 +558,7 @@ DOC
     @get "$__gitlab_update_review_comment__result" '.updateNote.note'
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Removes a note from a merge request.
 
 The note is addressed by its gid (.comment_id), so neither the project path
@@ -567,7 +567,7 @@ nor the MR iid is sent to the API — the gid is globally unique.
 Usage: gitlab_delete_review_comment "$options"
 
   options must include .comment_id (note gid) and .token.
-DOC
+FUN
   @delete_review_comment() {
     __gitlab_delete_review_comment__options="$(__gitlab_api__normalize_review_options "$1")"
     __gitlab_delete_review_comment__token="$(__gitlab_api__validate_token "$__gitlab_delete_review_comment__options")" || return 1
@@ -594,14 +594,14 @@ DOC
     __gitlab_api__check_mutation_errors "$__gitlab_delete_review_comment__result" 'destroyNote'
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Lists all repository labels, handling pagination automatically.
 
 Returns labels normalized to the Forgejo response shape (color without
 leading '#') so labels/api.sh diff_labels works unchanged.
 
 Usage: gitlab_list_labels "$label_options"
-DOC
+FUN
   @list_labels() {
     __gitlab_list_labels__token="$(__gitlab_api__validate_token "$1")" || return 1
     __gitlab_list_labels__endpoint="$(__gitlab_api__rest_url "$1" "$__gitlab_api__LABELS_ENDPOINT")" || return 1
@@ -614,7 +614,7 @@ DOC
     @jq "$__gitlab_api__GRAPHQL_DIR/flatten_labels.jq" "$__gitlab_list_labels__all_labels"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Creates a label on the repository.
 
 Usage: gitlab_create_label "$label_options" "$label_data"
@@ -622,7 +622,7 @@ Usage: gitlab_create_label "$label_options" "$label_data"
   label_data is a JSON object with: name, color, description
   GitLab requires color to be hash-prefixed (#rrggbb); it is added
   automatically if missing.
-DOC
+FUN
   @create_label() {
     __gitlab_create_label__token="$(__gitlab_api__validate_token "$1")" || return 1
     __gitlab_create_label__endpoint="$(__gitlab_api__rest_url "$1" "$__gitlab_api__LABELS_ENDPOINT")" || return 1
@@ -632,7 +632,7 @@ DOC
     http_post "$__gitlab_create_label__endpoint" "$__gitlab_create_label__body" "$__gitlab_create_label__http_opts"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Updates a label on the repository.
 
 GitLab uses PUT (not PATCH) for label updates. When edit_data carries
@@ -643,7 +643,7 @@ Usage: gitlab_edit_label "$label_options" "$edit_data"
 
   label_options must include .label_id (numeric label id from GitLab).
   edit_data is a JSON object with any of: name, color, description.
-DOC
+FUN
   @edit_label() {
     __gitlab_edit_label__token="$(__gitlab_api__validate_token "$1")" || return 1
     __gitlab_edit_label__endpoint="$(__gitlab_api__rest_url "$1" "$__gitlab_api__LABEL_ENDPOINT")" || return 1
@@ -659,14 +659,14 @@ DOC
     http_put "$__gitlab_edit_label__endpoint" "$__gitlab_edit_label__body" "$__gitlab_edit_label__http_opts"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Lists all non-archived projects in a GitLab group, handling pagination.
 
 Returns projects shaped like the Forgejo response (name, full_name,
 archived, html_url, etc.) so callers can stay forge-agnostic.
 
 Usage: gitlab_list_org_repos "$org_options"
-DOC
+FUN
   @list_org_repos() {
     __gitlab_list_org_repos__token="$(__gitlab_api__validate_token "$1")" || return 1
     __gitlab_list_org_repos__org="$(@get "$1" '.org')"
@@ -691,12 +691,12 @@ DOC
     @jq "$__gitlab_api__GRAPHQL_DIR/flatten_group_projects.jq" "$__gitlab_list_org_repos__all_nodes"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The username the options' token authenticates as, on the instance the options'
 .host names.
 
 Usage: gitlab_current_user "$options"   # -> blizz
-DOC
+FUN
   @current_user() {
     __gitlab_current_user__token="$(__gitlab_api__validate_token "$1")" || return 1
     __gitlab_current_user__endpoint="$(__gitlab_api__instance "$1")$__gitlab_api__USER_ENDPOINT"
@@ -706,7 +706,7 @@ DOC
     @get "$__gitlab_current_user__user" '.username'
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Fetches a raw file from a GitLab repository.
 
 Implementation note: GraphQL Repository.blobs technically covers this
@@ -719,7 +719,7 @@ Usage: gitlab_get_raw_file "$options" "$filepath" [ref]
 
   options must include .owner and .repo and .token.
   ref defaults to "HEAD" if not provided.
-DOC
+FUN
   @get_raw_file() {
     __gitlab_get_raw_file__ref="${3:-HEAD}"
 
@@ -736,7 +736,7 @@ DOC
     http_get "$__gitlab_get_raw_file__endpoint" "$__gitlab_get_raw_file__http_opts"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Lists the code reviews (GitLab merge requests) merged into a branch at or after
 an ISO timestamp, flattened to records shaped:
 
@@ -755,7 +755,7 @@ Args:
 Usage:
   forge_merged_reviews_since "$since" "$branch"
   gitlab_merged_reviews_since "$since" "$branch"
-DOC
+FUN
   @merged_reviews_since() {
     __gitlab_merged_crs__since="$1"
     __gitlab_merged_crs__branch="$2"
@@ -788,23 +788,23 @@ DOC
       --arg since "$__gitlab_merged_crs__since"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The GitLab project's default branch. GitLab CI provides it as CI_DEFAULT_BRANCH;
 outside CI, fall back to the repository's default branch from git.
 
 Usage: gitlab_default_branch   # -> main
-DOC
+FUN
   @default_branch() {
     printf '%s\n' "${CI_DEFAULT_BRANCH:-$(git_default_branch)}"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Prints the merge-request iids referenced in the given commit-message text,
 one per line. Recognizes GitLab's "See merge request <path>!<iid>" footer,
 which GitLab writes into the merge commit of an accepted merge request.
 
 Usage: gitlab_code_review_refs "$commit_text"
-DOC
+FUN
   @code_review_refs() {
     printf '%s\n' "$1" \
       | grep -oiE 'merge request [^[:space:]]*![0-9]+' \
@@ -813,7 +813,7 @@ DOC
       || true
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The iid of the merge request this pipeline is building, or nothing when it is
 building a branch.
 
@@ -823,12 +823,12 @@ is what distinguishes the two, and the iid is the useful form of that answer.
 Usage:
   review="$(forge_current_review)"    # -> 136, or ""
   review="$(gitlab_current_review)"
-DOC
+FUN
   @current_review() {
     printf '%s\n' "${CI_MERGE_REQUEST_IID:-}"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The labels of the merge request this pipeline is building, as a struct array of
 label names. Empty when the merge request carries none, which is why callers
 establish context with gitlab_current_review first rather than reading emptiness
@@ -841,12 +841,12 @@ meaning.
 Usage:
   forge_review_labels    # -> ["area/cli","type/fix"]
   gitlab_review_labels
-DOC
+FUN
   @review_labels() {
     @unique "$(@split "${CI_MERGE_REQUEST_LABELS:-}" ",")"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Adds and removes labels on a merge request in one update, leaving every other
 label as it is. ADD and REMOVE are struct arrays of label names; an empty one
 is left out of the request, and when both are empty nothing is sent.
@@ -856,7 +856,7 @@ caller that wants a label to stick has the project define it first (action
 forge sync-labels).
 
 Usage: gitlab_reconcile_review_labels "$options" "$add" "$remove"
-DOC
+FUN
   @reconcile_review_labels() {
     __gitlab_reconcile_review_labels__options="$(__gitlab_api__normalize_review_options "$1")"
     __gitlab_reconcile_review_labels__token="$(__gitlab_api__validate_token "$__gitlab_reconcile_review_labels__options")" || return 1
@@ -882,7 +882,7 @@ DOC
       "$__gitlab_reconcile_review_labels__http_opts"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Prints true when the comment is a reply to another, false otherwise.
 
 GitLab threads replies, so this is structural rather than a guess: a note
@@ -895,12 +895,12 @@ the useful sense for callers, who ask in order to tell whether a quotation in
 the body is the author's own or an echo of what they are answering.
 
 Usage: gitlab_comment_is_reply "$comment"
-DOC
+FUN
   @comment_is_reply() {
     @succeeds [ "$(@get "$1" '.type' '')" = "DiscussionNote" ]
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The commit range this pipeline was triggered for, or nothing when there is no
 baseline to compare against.
 
@@ -909,12 +909,12 @@ before the push, all zeros on the first one. CI_COMMIT_SHA is unset outside CI,
 where HEAD is the honest reading of "as far as the range goes".
 
 Usage: range="$(gitlab_pushed_range)"   # -> abc123..def456, or ""
-DOC
+FUN
   @pushed_range() {
     __forge_base__range "${CI_COMMIT_BEFORE_SHA:-}" "${CI_COMMIT_SHA:-HEAD}"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Hands a merge request back to a reviewer, clearing their changes-requested
 state.
 
@@ -925,7 +925,7 @@ Usage: gitlab_request_review "$review_options"
 
   review_options must include .review_number (MR iid), .reviewer (username), and
   .token.
-DOC
+FUN
   @request_review() {
     __gitlab_request_review__reviewer="$(@get "$1" '.reviewer')"
     if ! @defined "$__gitlab_request_review__reviewer"; then
@@ -938,7 +938,7 @@ DOC
       "/request_review @$__gitlab_request_review__reviewer"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The open merge requests whose reviewers asked for changes and have not been
 asked to look again, flattened to records shaped:
 
@@ -952,7 +952,7 @@ Usage:
 
   review_options must include .token; .branch scopes the answer to one source
   branch and selects every open merge request when empty.
-DOC
+FUN
   @reviews_awaiting_author() {
     __gitlab_awaiting_author__token="$(__gitlab_api__validate_token "$1")" || return 1
     __gitlab_awaiting_author__path="$(__gitlab_api__project_path "$1")" || return 1
@@ -978,37 +978,37 @@ DOC
     @jq "$__gitlab_api__GRAPHQL_DIR/flatten_mrs_awaiting_author.jq" "$__gitlab_awaiting_author__nodes"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 A username as a GitLab mention: the markup that makes GitLab notify that user.
 
 Usage: gitlab_mention "jerrod"   # -> @jerrod
-DOC
+FUN
   @mention() {
     printf '@%s\n' "$1"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Prints the reference a merge request is written as in prose and commit
 messages: its iid behind a bang.
 
 Usage: gitlab_review_ref 12  # -> !12
-DOC
+FUN
   @review_ref() {
     printf '!%s\n' "$1"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Prints the push options that ask GitLab to create no pipeline for the push
 they travel with: ci.skip, which GitLab reads off the push and applies to
 that push alone.
 
 Usage: gitlab_no_run_push_options   # -> ["ci.skip"]
-DOC
+FUN
   @no_run_push_options() {
     @arr ci.skip
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The open merge request whose source branch is BRANCH, with its head pipeline
 and that pipeline's jobs: each job's numeric id, name, status, and whether it
 left an artifacts archive. Fails when no open merge request comes from the
@@ -1019,7 +1019,7 @@ branch.
       "jobs":[{"id":"20359","name":"shellops/shell/test","status":"FAILED","archive":true}, ...]}
 
 Usage: gitlab_review_for_branch "$options"   # .branch, .token, owner/repo optional
-DOC
+FUN
   @review_for_branch() {
     __gitlab_review_for_branch__token="$(__gitlab_api__validate_token "$1")" || return 1
     __gitlab_review_for_branch__project_path="$(__gitlab_api__project_path "$1")" || return 1
@@ -1050,7 +1050,7 @@ DOC
     @jq "$__gitlab_api__GRAPHQL_DIR/flatten_branch_review.jq" "$__gitlab_review_for_branch__mr"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 A merge request by number, open or merged, with its head pipeline and that
 pipeline's jobs, in the shape gitlab_review_for_branch answers with. A merged
 request's branch is gone but its pipelines are not, which is what lets a
@@ -1062,7 +1062,7 @@ merge request.
       "jobs":[{"id":"20359","name":"shellops/testing/impacted","status":"SUCCESS","archive":true}, ...]}
 
 Usage: gitlab_review_pipeline "$options"   # .review_number, .token, owner/repo optional
-DOC
+FUN
   @review_pipeline() {
     __gitlab_review_pipeline__token="$(__gitlab_api__validate_token "$1")" || return 1
     __gitlab_review_pipeline__project_path="$(__gitlab_api__project_path "$1")" || return 1
@@ -1093,11 +1093,11 @@ DOC
     @jq "$__gitlab_api__GRAPHQL_DIR/flatten_branch_review.jq" "$__gitlab_review_pipeline__mr"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Downloads the artifacts archive a job kept, as the zip GitLab serves, to DEST.
 
 Usage: gitlab_download_job_artifacts '{"job_id":"20359","token":"x"}' /tmp/20359.zip
-DOC
+FUN
   @download_job_artifacts() {
     __gitlab_download_job_artifacts__token="$(__gitlab_api__validate_token "$1")" || return 1
     if ! @defined "$(@get "$1" '.job_id' '')"; then
@@ -1112,7 +1112,7 @@ DOC
       "$(__gitlab_api__http_opts "$__gitlab_download_job_artifacts__token")"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The run this job belongs to, read off the runner's environment: the pipeline,
 the commit it builds, the ref GitLab lists it under, and, in a merge-request
 pipeline, the merge request, the commit the request was rebased onto when the
@@ -1129,7 +1129,7 @@ created, so it is true for exactly the pipeline the shepherd's rebase makes.
       "base_sha":"","landing":false}
 
 Usage: gitlab_current_run
-DOC
+FUN
   @current_run() {
     @obj \
       '.pipeline_id'   "${CI_PIPELINE_ID:-}" \
@@ -1140,14 +1140,14 @@ DOC
       '.landing'       "$(@succeeds [ "${CI_MERGE_REQUEST_APPROVED:-}" = true ])"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The commit at the head of a branch, by the branch's name. Fails when the
 project has no such branch.
 
   gitlab_branch_head '{"token":"x"}' main   -> 0851af33...
 
 Usage: gitlab_branch_head "$options" "$branch"   # owner/repo optional
-DOC
+FUN
   @branch_head() {
     __gitlab_branch_head__token="$(__gitlab_api__validate_token "$1")" || return 1
     if [ -z "${2:-}" ]; then
@@ -1164,7 +1164,7 @@ DOC
     @get "$__gitlab_branch_head__branch" '.commit.id'
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The pipelines running right now on a ref at a commit, oldest first, each as
 its id. Empty when none runs there.
 
@@ -1172,7 +1172,7 @@ its id. Empty when none runs there.
   -> [{"id":"4248"},{"id":"4250"}]
 
 Usage: gitlab_running_runs "$options" "$ref" "$sha"   # owner/repo optional
-DOC
+FUN
   @running_runs() {
     __gitlab_running_runs__token="$(__gitlab_api__validate_token "$1")" || return 1
     if [ -z "${2:-}" ] || [ -z "${3:-}" ]; then
@@ -1196,12 +1196,12 @@ DOC
     @jq "$__gitlab_api__GRAPHQL_DIR/flatten_pipelines.jq" "$__gitlab_running_runs__pipelines"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Cancels a pipeline by id, every job in it included. GitLab answers with the
 pipeline as it now stands; nothing of it is printed.
 
 Usage: gitlab_cancel_run "$options" "$pipeline_id"   # owner/repo optional
-DOC
+FUN
   @cancel_run() {
     __gitlab_cancel_run__token="$(__gitlab_api__validate_token "$1")" || return 1
     if [ -z "${2:-}" ]; then

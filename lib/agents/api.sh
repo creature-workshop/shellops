@@ -5,7 +5,7 @@ import \
   "$SHELLOPS_DIR/lib/fingerprint/api.sh" \
   "$SHELLOPS_DIR/lib/kinds/api.sh"
 
-:<<'DOC'
+:<<'MODULE'
 Agents facade, the top of the agents sandwich: a registry of provider
 adaptors (ADR 000003), a selection (ADR 000004), and one agents_<op> per
 contract verb that forwards to <selected>_<op>. Downstream callers never
@@ -28,7 +28,7 @@ manifest's sole entry under agents.providers, then SHELLOPS_AGENTS. None of
 them answering is a failure naming the declared and the registered ids,
 never a guess; a manifest declaring several providers is a caller naming
 one per run.
-DOC
+MODULE
 
 __agents_api__CONTRACT="$(@arr token_env_name run followup get_run list_agents list_runs cancel archive artifacts list_models)"
 __agents_api__REGISTRY="${__agents_api__REGISTRY:-$(@arr)}"
@@ -36,29 +36,29 @@ __agents_api__TERMINAL="$(@arr FINISHED ERROR CANCELLED EXPIRED)"
 __agents_api__NL="$(printf '\nx')"
 __agents_api__NL="${__agents_api__NL%x}"
 
-:<<'DOC'
+:<<'FUN'
 Prints the name of the plain function that is the contract verb $2 of the
 adaptor $1: the adaptor's id with dashes turned to underscores, then the
 verb.
 
   __agents_api__fn cursor-cli run  ->  cursor_cli_run
-DOC
+FUN
 __agents_api__fn() {
   kinds_fn "$1" "$2"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the contract functions the adaptor $1 does not define, comma
 separated; nothing when it defines them all.
-DOC
+FUN
 __agents_api__missing_contract() {
   __agents_api__missing_contract__fns="$(@map __agents_api__missing_fn "$__agents_api__CONTRACT" "$1")"
   @join "$(@filter "$__agents_api__missing_contract__fns" '. != ""')" ", "
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the function <$2>_<$1> when it is not defined, nothing when it is.
-DOC
+FUN
 __agents_api__missing_fn() {
   __agents_api__missing_fn__fn="$(__agents_api__fn "$2" "$(@unwrap "$1")")"
   if command -v "$__agents_api__missing_fn__fn" >/dev/null 2>&1; then
@@ -68,14 +68,14 @@ __agents_api__missing_fn() {
   fi
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Registers the adaptor $1 so the facade can select it, and declares the
 variable carrying its key as a fingerprinted secret, so a job's report shows
 the key's digest and never its value. Fails naming the contract functions
 the adaptor lacks.
 
 Usage: agents_register_adaptor cursor
-DOC
+PUB_FUN
 agents_register_adaptor() {
   __agents_register_adaptor__missing="$(__agents_api__missing_contract "$1")"
   if @defined "$__agents_register_adaptor__missing"; then
@@ -86,13 +86,13 @@ agents_register_adaptor() {
   __agents_api__REGISTRY="$(@push "$__agents_api__REGISTRY" "$(@wrap "$1")")"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Loads the @agent.<id> contract, whose plugin file this facade has imported,
 and registers it: the interpreter re-homes its roles to <id>_<role>, once,
 and the registry checks the contract. A second call is a no-op.
 
 Usage: agents_load_adaptors
-DOC
+PUB_FUN
 agents_load_adaptor() {
   if @is_true "$(agents_adaptor_registered "$1")"; then
     return 0
@@ -105,13 +105,13 @@ agents_load_adaptor() {
   agents_register_adaptor "$1"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Scans the directory $1, lib/agents by default, for the @agent contracts,
 one <id>/<id>.agent.op.sh each; imports every one and loads it by its stem,
 so an adaptor is found by being there rather than named here.
 
 Usage: agents_load_adaptors [dir]
-DOC
+PUB_FUN
 # shellcheck disable=SC2120  # the directory is optional; the tail below passes none
 agents_load_adaptors() {
   __agents_load_adaptors__dir="${1:-$SHELLOPS_DIR/lib/agents}"
@@ -123,27 +123,27 @@ agents_load_adaptors() {
   done
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the registered adaptor ids, as an array.
-DOC
+PUB_FUN
 agents_adaptor_ids() {
   @unique "$__agents_api__REGISTRY"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints true when the adaptor $1 is registered, false otherwise.
-DOC
+PUB_FUN
 agents_adaptor_registered() {
   @join "$(agents_adaptor_ids)" "$__agents_api__NL" | @succeeds grep -qxF -- "$1"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the id the run options $1 select: the options' provider, else the
 manifest's sole declared provider, else SHELLOPS_AGENTS. Fails when none
 answers or the answer is not a registered adaptor.
 
 Usage: agents_selected "$options"
-DOC
+PUB_FUN
 agents_selected() {
   __agents_selected__id="$(@option "$1" 'provider' '')"
   if ! @defined "$__agents_selected__id"; then
@@ -163,13 +163,13 @@ agents_selected() {
   printf '%s\n' "$__agents_selected__id"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the run options $1 with .api_key filled from the selected adaptor's
 token variable when the caller left it empty. Fails naming the variable
 when neither carries a key.
 
 Usage: options="$(agents_with_key "$options")"
-DOC
+PUB_FUN
 agents_with_key() {
   __agents_with_key__id="$(agents_selected "$1")" || return 1
   __agents_with_key__key="$(@option "$1" 'api_key' '')"
@@ -186,22 +186,22 @@ agents_with_key() {
   @set "$1" '.api_key' "$__agents_with_key__key"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the run options $1 with the key $2 set to $3 inside the selected
 provider's own block, so a caller can set a provider option without naming
 the provider. Fails as agents_selected does.
 
   agents_set_provider_option "$options" '.env.type' pool  ->  {..., "cursor":{"env":{"type":"pool"}}}
-DOC
+PUB_FUN
 agents_set_provider_option() {
   __agents_set_provider_option__id="$(agents_selected "$1")" || return 1
   @set "$1" ".\"$__agents_set_provider_option__id\"$2" "$3"
 }
 
-:<<'DOC'
+:<<'FUN'
 Dispatches the contract verb $1 on the adaptor the options $2 select, with
 the options and every following argument.
-DOC
+FUN
 __agents_api__dispatch() {
   __agents_api__dispatch__verb="$1"
   shift
@@ -220,22 +220,22 @@ agents_archive()        { __agents_api__dispatch archive "$@"; }
 agents_artifacts()      { __agents_api__dispatch artifacts "$@"; }
 agents_list_models()    { __agents_api__dispatch list_models "$@"; }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints true when the run status $1 is one a run never leaves, false while
 the run is still going.
-DOC
+PUB_FUN
 agents_run_is_terminal() {
   @join "$__agents_api__TERMINAL" "$__agents_api__NL" | @succeeds grep -qxF -- "$1"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Reads the run $3 on the agent $2 until it reaches a terminal status, sleeping
 the options' poll_secs between reads, and prints that status. Gives up after
 the options' budget_secs and fails; the run itself is left to the caller,
 who may cancel it.
 
 Usage: status="$(agents_poll "$options" "$agent_id" "$run_id")"
-DOC
+PUB_FUN
 agents_poll() {
   __agents_poll__budget="$(@option "$1" 'budget_secs' 1800)"
   __agents_poll__interval="$(@option "$1" 'poll_secs' 10)"
@@ -256,19 +256,19 @@ agents_poll() {
   done
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the final reply of the run $3 on the agent $2, nothing while it has
 none.
-DOC
+PUB_FUN
 agents_result() {
   __agents_result__run="$(agents_get_run "$1" "$2" "$3")" || return 1
   @get "$__agents_result__run" '.result' ''
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the URLs of the reviews the agent $2 opened on the run $3, as an
 array; empty when it opened none.
-DOC
+PUB_FUN
 agents_review_urls() {
   __agents_review_urls__run="$(agents_get_run "$1" "$2" "$3")" || return 1
   @get "$__agents_review_urls__run" '.reviews' "$(@arr)"

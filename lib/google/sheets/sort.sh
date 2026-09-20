@@ -7,23 +7,23 @@ import \
   "$SHELLOPS_DIR/lib/google/sheets/dimensions.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 Sheets sorting: the rows of a range put in order once, by one column or
 several. A sort moves the cells and is not a view, so it stands apart
 from the filters and leaves them alone. A spec names a column by letter
 and an order, asc or desc, asc unless said; specs are one spec or an
 array of them, the first deciding and the rest breaking ties.
-DOC
+FRAGMENT
 
 __sheets_sort__DIR="$SHELLOPS_DIR/lib/google/sheets"
 
-: <<'DOC'
+: <<'FUN'
 Prints specs $1, one spec or an array of them, as the sort specs Google
 takes: each column's index and its order's name. An order that is
 neither asc nor desc is refused.
 
     __sheets_sort__specs "$(@obj '.column' W '.order' desc)"  ->  [{"dimensionIndex":22,"sortOrder":"DESCENDING"}]
-DOC
+FUN
 __sheets_sort__specs() {
   __sheets_sort__specs__many="$1"
   if [ "$(@typeof "$1")" = object ]; then
@@ -33,12 +33,12 @@ __sheets_sort__specs() {
   @jq "$__sheets_sort__DIR/sort_specs.jq" "$__sheets_sort__specs__indexed" -c
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Sorts the rows of A1 range $2 in spreadsheet $1 by specs $3, one spec or
 an array of them, as the account in options $4. Prints nothing.
 
     sheets_sort_range 1OtM "'Roles'!A2:Y200" "$(@arr "$(@obj '.column' W)" "$(@obj '.column' I '.order' desc)")" "$opts"
-DOC
+PUB_FUN
 sheets_sort_range() {
   __sheets_sort_range__grid="$(sheets_grid_range "$1" "$2" "$4")" || return 1
   __sheets_sort_range__specs="$(__sheets_sort__specs "$3")" || return 1

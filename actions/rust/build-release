@@ -7,7 +7,7 @@ import "$SHELLOPS_DIR/lib/xplat/api.sh"
 import "$SHELLOPS_DIR/lib/zigbuild/api.sh"
 import "$SHELLOPS_DIR/lib/tarball/api.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Cross-compiles release binaries for all configured platform/arch targets,
 strips debug symbols, and bundles into tarballs.
 
@@ -28,10 +28,10 @@ Options:
   -h, --help           Show this help text.
 
 Everything after -- is forwarded to cargo zigbuild (e.g. --no-default-features).
-EOF
+HELP
 )"
 
-: <<'DOC'
+: <<'FUN'
 Append the binary names in $1 onto the struct array $2. Any run of ASCII
 whitespace separates two names -- space, tab, newline, carriage return, form
 feed, vertical tab -- so leading, trailing and repeated separators yield no
@@ -42,21 +42,21 @@ validation to reject.
   append_bin_names "foo bar" '[]'      ->  ["foo","bar"]
   append_bin_names "  foo  bar " '[]'  ->  ["foo","bar"]
   append_bin_names "foo,bar" '[]'      ->  ["foo,bar"]
-DOC
+FUN
 append_bin_names() {
   __append_bin_names__spaced="$(printf '%s' "$1" | tr '\t\n\r\f\v' '     ')"
   __append_bin_names__added="$(@split "$__append_bin_names__spaced" ' ')"
   @concat "$2" "$__append_bin_names__added"
 }
 
-: <<'DOC'
+: <<'FUN'
 Print true when $1 contains list punctuation (a comma, colon or semicolon) --
 the shape of a delimited list handed to --bins, which separates names on
 whitespace alone -- and false otherwise.
 
   bin_name_looks_like_list api,worker  ->  true
   bin_name_looks_like_list api.worker  ->  false
-DOC
+FUN
 bin_name_looks_like_list() {
   case "$1" in
     *[',;:']*) @true ;;
@@ -64,43 +64,43 @@ bin_name_looks_like_list() {
   esac
 }
 
-: <<'DOC'
+: <<'FUN'
 Print a {name, input} entry pairing one binary name with the --bin/--bins
 input that supplied it, for validate_args to cite when it rejects the name.
 
   bin_source api '--bin api'  ->  {"name":"api","input":"--bin api"}
-DOC
+FUN
 bin_source() {
   @obj \
     '.name' "$(@wrap "$1")" \
     '.input' "$(@wrap "$2")"
 }
 
-: <<'DOC'
+: <<'FUN'
 Append one {name, input} entry per name in the struct array $2 onto the
 sources array $1, all citing $3 as the input the names came from.
 
   append_bin_sources '[]' '["api"]' '--bins "api"'
     ->  [{"name":"api","input":"--bins \"api\""}]
-DOC
+FUN
 append_bin_sources() {
   __append_bin_sources__added="$(@map __build_release__name_source "$2" "$3")"
   @concat "$1" "$__append_bin_sources__added"
 }
 
-: <<'DOC'
+: <<'FUN'
 @map callback: pair one wrapped binary name with the --bins input in $2.
-DOC
+FUN
 __build_release__name_source() {
   bin_source "$(@unwrap "$1")" "$2"
 }
 
-: <<'DOC'
+: <<'FUN'
 Print $1 resolved against the current working directory when it is relative,
 and create the directory.
 
   resolve_outdir ./dist  ->  /abs/cwd/dist
-DOC
+FUN
 resolve_outdir() {
   __resolve_outdir__dir="$1"
   case "$__resolve_outdir__dir" in
@@ -111,12 +111,12 @@ resolve_outdir() {
   printf '%s\n' "$__resolve_outdir__dir"
 }
 
-: <<'DOC'
+: <<'FUN'
 Change into $1 when it is set. Relative paths resolve against $2 so the
 caller can resolve outdir at the repo root first.
 
   enter_crate_path crates/app /repo
-DOC
+FUN
 enter_crate_path() {
   __enter_crate_path__path="$1"
   __enter_crate_path__root="$2"
@@ -163,7 +163,7 @@ main() {
   log "wrote ${__main__outdir}/artifacts.json"
 }
 
-: <<'DOC'
+: <<'FUN'
 Parse the action argv: flags are consumed, --bin/--bins names accumulate with
 the input each came from, and -- stops the loop so everything after it is
 left for cargo zigbuild. POSIX sh has no arrays to return one, so the parsed
@@ -178,7 +178,7 @@ state lands in __parse_args__* globals:
   __parse_args__bins_list    1 when --bins was passed, 0 otherwise
   __parse_args__consumed     Arguments consumed; the caller shifts this many
                              to stand on the cargo zigbuild pass-through argv
-DOC
+FUN
 parse_args() {
   __parse_args__bin_names="$(@arr)"
   __parse_args__bin_sources="$(@arr)"
@@ -218,7 +218,7 @@ parse_args() {
   __parse_args__consumed=$((__parse_args__total - $#))
 }
 
-: <<'DOC'
+: <<'FUN'
 Build every binary across all configured target triples in a scratch
 directory, bundle the staged results into tarballs in the outdir, and leave
 the artifacts JSON array in __build_all__artifacts_json -- the result rides
@@ -231,7 +231,7 @@ args:
   $4  The output directory (absolute)
 
 Arguments past the fourth are forwarded to cargo zigbuild.
-DOC
+FUN
 build_all() {
   __build_all__bin_names="$1"
   __build_all__primary_name="$2"
@@ -258,10 +258,10 @@ build_all() {
   rm -rf "$__build_all__build_dir"
 }
 
-: <<'DOC'
+: <<'FUN'
 @foreach callback: build, strip, and stage one binary across all triples;
 trailing args are the cargo zigbuild pass-through flags.
-DOC
+FUN
 __build_release__build_one() {
   __build_release__build_one__bin_name="$(@unwrap "$1")"
   __build_release__build_one__triples="$2"
@@ -273,7 +273,7 @@ __build_release__build_one() {
   tarball_stage_all "$__build_release__build_one__build_dir" "$__build_release__build_one__triples" __cargo_release_path "$__build_release__build_one__bin_name"
 }
 
-: <<'DOC'
+: <<'FUN'
 Require --version, require at least one binary unless --bins was passed (an
 empty --bins list is a no-op after validate), and reject any accumulated
 binary name cargo would refuse, citing the --bin/--bins input it came from.
@@ -282,7 +282,7 @@ args:
   $1  The {name, input} source entries, one per accumulated binary name
   $2  The --version value
   $3  1 when --bins was passed, 0 otherwise
-DOC
+FUN
 validate_args() {
   __validate_args__sources="$1"
   __validate_args__version="$2"
@@ -303,12 +303,12 @@ validate_args() {
   @foreach __build_release__reject_bad_name "$__validate_args__sources"
 }
 
-: <<'DOC'
+: <<'FUN'
 @foreach callback: exit 1 when the name in a {name, input} entry is not a
 name cargo accepts for a binary, citing the --bin/--bins input the name came
 from. A name holding list punctuation earns a hint showing the whitespace
 form --bins expects.
-DOC
+FUN
 __build_release__reject_bad_name() {
   @let "$1" __build_release__reject_bad_name__ name input
   if @is_true "$(cargo_bin_name_is_valid "$__build_release__reject_bad_name__name")"; then

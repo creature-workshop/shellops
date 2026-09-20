@@ -2,26 +2,27 @@
 
 import "$SHELLOPS_DIR/lib/github/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 Uploading a build's files onto a GitHub release: only the ones the release
 does not already carry, so a second run uploads nothing and a run that failed
 part way through finishes on the next, and a count of both kinds for the
 publish to report.
-DOC
+FRAGMENT
 
-# How many files the last release_github_upload_missing uploaded, and how
-# many it found on the release already.
+# CONST: How many files the last release_github_upload_missing uploaded.
 __release_github_assets__UPLOADED=0
+
+# CONST: How many files the last release_github_upload_missing found on the release already.
 __release_github_assets__PRESENT=0
 
-: <<'DOC'
+: <<'PUB_FUN'
 Uploads every file in the struct array $3 that release $2 does not already
 carry as an asset of the same name, with the publish options $1, and prints
 how many went up and how many were there. Fails on the first upload GitHub
 refuses.
 
   release_github_upload_missing "$options" "$release" '["./dist/a.tar.gz"]'  ->  {"uploaded":1,"present":0}
-DOC
+PUB_FUN
 release_github_upload_missing() {
   __release_github_assets__UPLOADED=0
   __release_github_assets__PRESENT=0
@@ -38,10 +39,10 @@ release_github_upload_missing() {
     '.present'  "$__release_github_assets__PRESENT"
 }
 
-: <<'DOC'
+: <<'FUN'
 @foreach callback: uploads the wrapped path $1 to release $3 with the
 publish options $2, unless the asset names in $4 already hold its name.
-DOC
+FUN
 __release_github_assets__upload_one() {
   __release_github_assets__upload_one__path="$(@unwrap "$1")"
   __release_github_assets__upload_one__name="${__release_github_assets__upload_one__path##*/}"
@@ -62,9 +63,9 @@ __release_github_assets__upload_one() {
   __release_github_assets__UPLOADED=$(( __release_github_assets__UPLOADED + 1 ))
 }
 
-: <<'DOC'
+: <<'FUN'
 @any callback: true when the wrapped asset name $1 is $2.
-DOC
+FUN
 __release_github_assets__name_is() {
   [ "$(@unwrap "$1")" = "$2" ]
 }

@@ -3,7 +3,7 @@ set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/versions/api.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Decide whether <tag> may be cut as this repository's next release.
 
 The verdict is the exit status, so a pipeline step can gate on it: 0 when the
@@ -23,7 +23,7 @@ Arguments:
 
 Options:
   -h, --help    Show this help text.
-EOF
+HELP
 )"
 
 main() {

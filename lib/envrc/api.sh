@@ -1,9 +1,9 @@
 #!/bin/sh
 # shellcheck disable=SC2034
 
-: <<'DOC'
+: <<'MODULE'
 API for getting and setting managed information in the project's environment settings
-DOC
+MODULE
 
 __envrc_api__file="$PROJ/.envrc"
 __envrc_api__slug_begin="@managed:begin"
@@ -11,11 +11,11 @@ __envrc_api__slug_end="@managed:end"
 __envrc_api__schema='{"godot_url":"GODOT_URL","godot_version":"GODOT_VERSION"}'
 __envrc_api__cache="$(@obj)"
 
-: <<'DOC'
+: <<'PUB_FUN'
   Gets a particular variable from the project environment
 
   Usage: envrc_get <key>
-DOC
+PUB_FUN
 envrc_get() {
   __envrc__get__key="$1"
   __envrc__get__var="$(@get "$__envrc_api__schema" ".$__envrc__get__key")"
@@ -35,11 +35,11 @@ envrc_get() {
   printf '%s\n' "$__envrc__get__cached"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
   Sets a variable in the project environment.
 
   Usage: envrc_set <key> <value>
-DOC
+PUB_FUN
 envrc_set() {
   __envrc__set__key="$1"
   __envrc__set__value="$2"

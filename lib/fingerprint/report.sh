@@ -5,24 +5,27 @@ import "$SHELLOPS_DIR/lib/structs/api.sh"
 import "$SHELLOPS_DIR/lib/fingerprint/_line.sh"
 import "$SHELLOPS_DIR/lib/fingerprint/_emit.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 Folding the pending declarations into a report: one line per name, each name
 once per process, carrying the marker of whichever chain resolved to it.
-DOC
+FRAGMENT
 
-# The chains awaiting a report, and the names this process has already reported.
-# Each is materialized on first use so a process that never reports pays
-# nothing, and each survives a re-import, since a second module asking for this
-# one re-sources it.
+: <<'CONST'
+The chains awaiting a report. Materialized on first use so a process that
+never reports pays nothing, and kept across a re-import, since a second module
+asking for this one re-sources it.
+CONST
 __fingerprint__PENDING="${__fingerprint__PENDING:-}"
+
+# CONST: The names this process has already reported, kept the same way.
 __fingerprint__REPORTED="${__fingerprint__REPORTED:-}"
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the fingerprint of every secret declared and not yet reported, one line
 per variable name, and appends the same lines to FINGERPRINT_OUT.
 
 Usage: fingerprint_report
-DOC
+PUB_FUN
 fingerprint_report() {
   __fingerprint_report__chains="$(__fingerprint__pending)"
   __fingerprint__PENDING=""
@@ -43,11 +46,11 @@ fingerprint_report() {
   return "$__fingerprint_report__status"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints how a declaration is reported in this process: "deferred" when a caller
 reports declarations itself, "live" when each one reports as it is made, and
 "off" when nothing will read them.
-DOC
+PUB_FUN
 fingerprint_mode() {
   if @is_true "${FINGERPRINT_DEFER:-false}"; then
     printf 'deferred\n'
@@ -62,9 +65,9 @@ fingerprint_mode() {
   printf 'off\n'
 }
 
-:<<'DOC'
+:<<'FUN'
 The declared chains, an empty list until one is declared.
-DOC
+FUN
 __fingerprint__pending() {
   if @defined "$__fingerprint__PENDING"; then
     printf '%s\n' "$__fingerprint__PENDING"
@@ -74,9 +77,9 @@ __fingerprint__pending() {
   @arr
 }
 
-:<<'DOC'
+:<<'FUN'
 The names already reported, an empty set until one is.
-DOC
+FUN
 __fingerprint__reported() {
   if @defined "$__fingerprint__REPORTED"; then
     printf '%s\n' "$__fingerprint__REPORTED"
@@ -86,10 +89,10 @@ __fingerprint__reported() {
   @obj
 }
 
-:<<'DOC'
+:<<'FUN'
 A report holding no lines yet, carrying the names this process has already
 reported so that a second report does not repeat them.
-DOC
+FUN
 __fingerprint__empty_report() {
   __fingerprint__empty_report__reported="$(__fingerprint__reported)"
 
@@ -98,7 +101,7 @@ __fingerprint__empty_report() {
     '.reported' "$__fingerprint__empty_report__reported"
 }
 
-:<<'DOC'
+:<<'FUN'
 The names the chains of <chains> resolved to, as a set.
 
 Resolving a marker is a fact about a chain, but a line belongs to a name, so a
@@ -107,17 +110,17 @@ line is composed is what keeps that line the same whichever declaration reached
 the name first: the forge baseline declares its tokens bare, ahead of every
 reader that falls back through one of them, so a marker settled per chain would
 be lost to the order modules happen to be sourced in.
-DOC
+FUN
 __fingerprint__marked() {
   @reduce __fingerprint__fold_marked "$1" "$(@obj)"
 }
 
-:<<'DOC'
+:<<'FUN'
 @reduce callback: adds the name <chain> resolved to into <marked>.
 
   $1 the marked names so far
   $2 the chain, a struct array of variable names
-DOC
+FUN
 __fingerprint__fold_marked() {
   @let "$2" __fingerprint__fold_marked__ names winner
 
@@ -137,14 +140,14 @@ __fingerprint__fold_marked() {
   return "$__fingerprint__fold_marked__status"
 }
 
-:<<'DOC'
+:<<'FUN'
 @reduce callback: folds a line per name in one declaration into <report>, in the
 order its reader falls back through them.
 
   $1 the report so far
   $2 the declaration
   $3 the names some chain resolved to
-DOC
+FUN
 __fingerprint__fold_chain() {
   @let "$2" __fingerprint__fold_chain__ names seen
   @reduce __fingerprint__fold_name "$__fingerprint__fold_chain__names" "$1" \
@@ -155,7 +158,7 @@ __fingerprint__fold_chain() {
   return "$__fingerprint__fold_chain__status"
 }
 
-:<<'DOC'
+:<<'FUN'
 @reduce callback: folds the line for one name into <report>, unless the report
 already carries that name.
 
@@ -163,7 +166,7 @@ already carries that name.
   $2 the variable name (wrapped)
   $3 the names some chain resolved to
   $4 the states taken when the name was declared
-DOC
+FUN
 __fingerprint__fold_name() {
   __fingerprint__fold_name__name="$(@unwrap "$2")"
   __fingerprint__fold_name__marker="$(__fingerprint__marker \
@@ -192,9 +195,9 @@ __fingerprint__fold_name() {
     "$__fingerprint__fold_name__marker"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints <report> with <line> appended and <name> reported as saying <marker>.
-DOC
+FUN
 __fingerprint__record() {
   __fingerprint__record__grown="$(@push "$1" '.lines' "$3")"
   __fingerprint__record__said="$(__fingerprint__said "$4")"
@@ -204,11 +207,11 @@ __fingerprint__record() {
     "$__fingerprint__record__said"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints what a line carrying <marker> says of its name, "none" standing for a
 line carrying no marker. The reported names hold this rather than a bare true so
 that a chain can tell whether its marker is news to a name already reported.
-DOC
+FUN
 __fingerprint__said() {
   if ! @defined "$1"; then
     printf 'none\n'
@@ -218,7 +221,7 @@ __fingerprint__said() {
   printf '%s\n' "$1"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints whether <report> already carries a line for <name> saying what a line
 marked <marker> would say.
 
@@ -226,7 +229,7 @@ A name reported bare by an earlier report is not settled: reporting is per
 declaration when a job collects as it goes, so the chain resolving to that name
 may only be declared by a module sourced later. Its marker is news then, and
 earns the name a second line, since the first one is already in the job log.
-DOC
+FUN
 __fingerprint__name_says() {
   __fingerprint__name_says__said="$(@get "$1" ".reported.\"$2\"")"
 
@@ -243,18 +246,18 @@ __fingerprint__name_says() {
   @succeeds [ "$__fingerprint__name_says__said" = "$3" ]
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints whether <chain> names a variable to fall back to.
-DOC
+FUN
 __fingerprint__chain_falls_back() {
   @succeeds [ "$(@len "$1")" -gt 1 ]
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the marker <name> carries given the names <marked> holds: "used" for a
 name some chain resolved to, nothing otherwise. A chain of one has nothing to
 resolve, so a name no chain reaches says nothing about it.
-DOC
+FUN
 __fingerprint__marker() {
   if @is_false "$(__fingerprint__name_marked "$1" "$2")"; then
     return 0
@@ -263,9 +266,9 @@ __fingerprint__marker() {
   printf 'used\n'
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints whether some chain resolved to <name>, given the names <marked> holds.
-DOC
+FUN
 __fingerprint__name_marked() {
   @succeeds @defined "$(@get "$1" ".\"$2\"")"
 }

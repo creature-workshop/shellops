@@ -4,7 +4,7 @@ import \
   "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/testing/imports/api.sh"
 
-:<<'DOC'
+:<<'MODULE'
 Pure, framework-agnostic core of Test Impact Analysis (TIA).
 
 This layer knows about files, paths, and areas -- never a test framework. It
@@ -18,24 +18,26 @@ A "suite" is the framework-shaped bucket a test belongs to (e.g. "bats", "go").
 Its "runner" field is opaque here -- only the adapter layer interprets it.
 Discovery draws on the git index for $PROJ, so a test is a file the repo tracks;
 the matching itself lives in co-located .jq filters run through @jq.
-DOC
+MODULE
 
-# This module's directory, resolved under $SHELLOPS_DIR rather than a captured
-# BASH_SOURCE dir (POSIX sh has none), so a relocated tree resolves the same way.
+: <<'CONST'
+This module's directory, resolved under $SHELLOPS_DIR rather than a captured
+BASH_SOURCE dir (POSIX sh has none), so a relocated tree resolves the same way.
+CONST
 __testing_resolver__DIR="$SHELLOPS_DIR/lib/testing"
 
-:<<'DOC'
+:<<'FUN'
 The path of a co-located jq filter, by name.
 
   $1  the filter's basename, without the .jq extension
 
 Usage: @jq "$(__testing_resolver__filter areas_for_paths)" "$areas"
-DOC
+FUN
 __testing_resolver__filter() {
   printf '%s\n' "$__testing_resolver__DIR/$1.jq"
 }
 
-: <<'DOC'
+: <<'CONST'
 The ceiling on a struct handed to jq as a --argjson value. Linux caps a single
 argv entry at MAX_ARG_STRLEN -- no getconf name, no /proc entry, only the
 kernel's own definition of PAGE_SIZE * 32 counting the terminating NUL, in
@@ -47,22 +49,24 @@ This is that figure for 4 KiB pages, less the NUL. A larger-page kernel raises
 the real cap, so the constant only ever errs toward refusing a payload that
 would exec -- and the guard below reports that refusal rather than leaving a
 failure the caller cannot see.
-DOC
+CONST
 __testing_resolver__MAX_ARGV_BYTES=131071
 
-: <<'DOC'
+: <<'CONST'
 The testing jq module library, handed to jq with -L so a co-located filter can
 `include "testing"` -- the pathname, glob and area-coverage rules the resolver
 and the scorecard both select by.
-DOC
+CONST
 __testing_resolver__JQLIB="$__testing_resolver__DIR/jq"
 
-# The key the ad-hoc derivation (testing_derive_for_files) files its synthetic
-# area under. "new" is the reserved area name, never a real area, so it cannot
-# collide with a manifest area.
+: <<'CONST'
+The key the ad-hoc derivation (testing_derive_for_files) files its synthetic
+area under. "new" is the reserved area name, never a real area, so it cannot
+collide with a manifest area.
+CONST
 __testing_resolver__ADHOC_AREA="new"
 
-:<<'DOC'
+:<<'FUN'
 Returns 0 when a struct fits in a jq argv value, and 1 with an error naming it
 when it does not. Test selection is a safety system: an oversized payload that
 merely killed the jq exec would drop a whole discovery strategy while the run
@@ -77,7 +81,7 @@ the same number only for a repo that has none.
   struct the payload
 
 Usage: __testing_resolver__fits_argv "changed files" "$files" || return 1
-DOC
+FUN
 __testing_resolver__fits_argv() {
   __testing_resolver__fits_argv__bytes=$(( $(printf '%s' "$2" | wc -c) ))
   if [ "$__testing_resolver__fits_argv__bytes" -le "$__testing_resolver__MAX_ARGV_BYTES" ]; then
@@ -87,16 +91,16 @@ __testing_resolver__fits_argv() {
   return 1
 }
 
-:<<'DOC'
+:<<'FUN'
 The files discovery may draw on: everything the git index holds for $PROJ, as a
 struct array of $PROJ-relative paths. Outside a work tree the tree itself
 stands in, so a fixture project still resolves.
-DOC
+FUN
 __testing_resolver__tracked_files() {
   @split "$(git_tracked_files "$PROJ")"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Returns the sorted, unique set of area names touched by a list of changed files.
 
   areas         the manifest `areas` object
@@ -107,7 +111,7 @@ prefix of it. The most specific (longest) matching path wins, so a catch-all
 area never shadows a nested one. Files matching no area contribute nothing.
 
 Usage: testing_areas_for_paths "$areas" "$changed_files"
-DOC
+PUB_FUN
 testing_areas_for_paths() {
   __testing_resolver__fits_argv "the changed-file list" "$2" || return 1
   @jq "$(__testing_resolver__filter areas_for_paths)" \
@@ -116,7 +120,7 @@ testing_areas_for_paths() {
     --argjson changed "$2"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 The full_suite areas among the picked ones, each with the changed files whose
 most specific area it is: what a run widened by a full_suite area would have
 to change to narrow. Every area is passed so a file resolves as the resolver
@@ -130,7 +134,7 @@ resolves it; a picked area no file reaches is still named, with no files.
   changed  [<file>, ...]
 
 Usage: testing_widened_by "$areas" "$picked" "$changed_files"
-DOC
+PUB_FUN
 testing_widened_by() {
   __testing_resolver__fits_argv "the changed-file list" "$3" || return 1
   @jq "$(__testing_resolver__filter widened_by)" \
@@ -140,7 +144,7 @@ testing_widened_by() {
     --argjson changed "$3"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Returns the changed files that belong to no area -- the inverse of
 testing_areas_for_paths. A diff with unmapped files is touching code the testmap
 does not cover, which the area/* reconcile flags with area/new.
@@ -149,7 +153,7 @@ does not cover, which the area/* reconcile flags with area/new.
   changed_files [<file>, ...]
 
 Usage: testing_unmapped_for_paths "$areas" "$changed_files"
-DOC
+PUB_FUN
 testing_unmapped_for_paths() {
   __testing_resolver__fits_argv "the changed-file list" "$2" || return 1
   @jq "$(__testing_resolver__filter unmapped_for_paths)" \
@@ -158,7 +162,7 @@ testing_unmapped_for_paths() {
     --argjson changed "$2"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Keys a flat file list by the areas whose paths cover each file -- the
 area-keying half of the "native" discovery strategy. A runner asks its
 framework for the test files it would run and hands them here; a file under
@@ -168,12 +172,12 @@ no area's paths is dropped.
   -> {"panorama": ["src/gl/a.test.ts"]}
 
 Usage: testing_files_by_area "$files" "$paths_by_area"
-DOC
+PUB_FUN
 testing_files_by_area() {
   @jq "$(__testing_resolver__filter files_by_area)"     "$1"     -L "$__testing_resolver__JQLIB"     --argjson areas "$2"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Returns the test files for a set of areas, grouped by suite.
 
   areas      the manifest `areas` object with per-suite tests attached
@@ -183,12 +187,12 @@ Per suite, the result is the de-duplicated union of the named areas'
 .tests.<suite> lists. Suites with no files are absent.
 
 Usage: testing_tests_for_areas "$areas" "$area_names"
-DOC
+PUB_FUN
 testing_tests_for_areas() {
   @jq "$(__testing_resolver__filter tests_for_areas)" "$1" --argjson names "$2"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 The per-suite test files derived for an ad-hoc set of source files, as if they
 formed one area -- "for these files, what tests does a suite's discovery claim?".
 
@@ -200,7 +204,7 @@ union of what they derive, "{}" when no strategy matches any of the files.
   suites  the effective `suites` config (as testing_attach_tests takes)
 
 Usage: testing_derive_for_files "$files" "$suites"
-DOC
+PUB_FUN
 testing_derive_for_files() {
   __testing_resolver__derive_for_files__area="$(@obj \
     ".\"$__testing_resolver__ADHOC_AREA\".paths" "$1")"
@@ -211,7 +215,7 @@ testing_derive_for_files() {
     "$(@arr "$__testing_resolver__ADHOC_AREA")"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Restricts a flat area map to a set of area names, dropping the rest. Lets a
 caller scope expensive per-area work (test discovery -- especially cargo's
 per-file crate resolution) to just the areas it cares about, instead of deriving
@@ -221,12 +225,12 @@ it for all areas and selecting afterwards.
   area_names [<area>, ...]
 
 Usage: testing_pick_areas "$areas" "$area_names"
-DOC
+PUB_FUN
 testing_pick_areas() {
   @jq "$(__testing_resolver__filter pick_areas)" "$1" --argjson names "$2"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Returns the areas object with every area's .tests filled in from the filesystem
 per suite: the area's own tests, none of its importers'.
 
@@ -270,7 +274,7 @@ Options:
             Runner-implemented via <id>_discover; vitest and cargo ship it.
 
 Usage: testing_attach_own_tests "$areas" "$suites"
-DOC
+PUB_FUN
 testing_attach_own_tests() {
   __testing_resolver__attach_own_tests__derived="$(__testing_resolver__derive_all "$1" "$2")" || return 1
   __testing_resolver__fits_argv "the derived test map" \
@@ -279,7 +283,7 @@ testing_attach_own_tests() {
     --argjson derived "$__testing_resolver__attach_own_tests__derived"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Returns the areas object with every area's .tests filled in as
 testing_attach_own_tests fills them, then grown by the tests of the areas that
 load it (__testing_resolver__attach_importers), so a change to a module runs
@@ -287,14 +291,14 @@ what depends on it. A review asks this; a site running an adaptor's floor asks
 testing_attach_own_tests.
 
 Usage: testing_attach_tests "$areas" "$suites"
-DOC
+PUB_FUN
 testing_attach_tests() {
   __testing_resolver__attach_tests__own="$(testing_attach_own_tests "$1" "$2")" || return 1
 
   __testing_resolver__attach_importers "$__testing_resolver__attach_tests__own"
 }
 
-:<<'DOC'
+:<<'FUN'
 The attached areas with every area's .tests grown by the tests of the areas
 that load it, followed to every transitive importer over the import graph of
 the tracked files, so a change to a module runs what depends on it and the
@@ -302,7 +306,7 @@ manifest only names a module's own tests. Each area's .importer_tests counts
 the files that added; an area that runs the full suite gains none.
 
   $1 attached areas (each area's own tests filled in)
-DOC
+FUN
 __testing_resolver__attach_importers() {
   __testing_resolver__attach_importers__edges="$(__testing_resolver__import_edges)" || return 1
 
@@ -311,12 +315,12 @@ __testing_resolver__attach_importers() {
     --argjson edges "$__testing_resolver__attach_importers__edges"
 }
 
-:<<'DOC'
+:<<'FUN'
 The import graph over the tracked files, as {from, to} edges, checked to fit
 a jq argument.
 
 Usage: __testing_resolver__import_edges
-DOC
+FUN
 __testing_resolver__import_edges() {
   __testing_resolver__import_edges__edges="$(testing_import_edges \
     "$(__testing_resolver__tracked_files)"
@@ -326,7 +330,7 @@ __testing_resolver__import_edges() {
   printf '%s\n' "$__testing_resolver__import_edges__edges"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Returns the named areas together with every area that loads one of them,
 however many hops away over the import graph of the tracked files, sorted.
 Attaching tests over this set rather than the named areas alone is what lets
@@ -339,7 +343,7 @@ an importer the attachment cannot see.
   names  [<dotted-name>, ...]
 
 Usage: testing_with_importers "$areas" "$names"
-DOC
+PUB_FUN
 testing_with_importers() {
   __testing_resolver__with_importers__edges="$(__testing_resolver__import_edges)" || return 1
 
@@ -349,14 +353,14 @@ testing_with_importers() {
     --argjson names "$2"
 }
 
-:<<'DOC'
+:<<'FUN'
 The derived test files for every area x suite, as a map
 {<area>: {<suite>: [files]}}. One pass over the tracked file list answers every
 area and every resolver-owned strategy at once; only the strategies a runner
 owns are resolved before it, area by area.
 
   $1 areas   $2 suites
-DOC
+FUN
 __testing_resolver__derive_all() {
   __testing_resolver__derive_all__resolved="$(__testing_resolver__resolve_suites "$2")"
   __testing_resolver__derive_all__runner="$(__testing_resolver__runner_derived \
@@ -373,15 +377,15 @@ __testing_resolver__derive_all() {
     --argjson runner "$__testing_resolver__derive_all__runner"
 }
 
-:<<'DOC'
+:<<'FUN'
 The discovery strategies this module derives itself, in the one batched pass
 over the tracked files -- and so the ones no runner is ever asked for.
-DOC
+FUN
 __testing_resolver__resolver_owned() {
   @arr sibling filename
 }
 
-:<<'DOC'
+:<<'FUN'
 The files the runner-specific discovery strategies derive, as a map
 {<area>: {<suite>: [files]}} -- empty when every suite's discovery is
 resolver-owned. Only a runner can resolve its own strategies: the resolver
@@ -389,7 +393,7 @@ calls <runner>_discover_all once per strategy when the runner defines it, and
 <runner>_discover once per area otherwise.
 
   $1 areas   $2 resolved suites
-DOC
+FUN
 __testing_resolver__runner_derived() {
   @reduce __testing_resolver__runner_derived_suite \
     "$(@entries "$2")" "$(@obj)" \
@@ -398,7 +402,7 @@ __testing_resolver__runner_derived() {
     "$(@jq "$(__testing_resolver__filter paths_by_area)" "$1")"
 }
 
-:<<'DOC'
+:<<'FUN'
 @reduce callback: one suite's runner-derived files for every area. Decides
 which of the runner's two discovery entry points to use, then hands the work
 to that branch's helper. A suite with no runner-owned strategies contributes
@@ -409,7 +413,7 @@ nothing.
   $3 area entries
   $4 resolver-owned strategies
   $5 paths by area
-DOC
+FUN
 __testing_resolver__runner_derived_suite() {
   __testing_resolver__runner_derived_suite__def="$(@get "$2" '.value')"
 
@@ -443,20 +447,20 @@ __testing_resolver__runner_derived_suite() {
     "$3"
 }
 
-:<<'DOC'
+:<<'FUN'
 The suite's runner-owned discovery strategies: everything its discovery list
 declares beyond what the resolver resolves itself.
 
   $1 resolved suite def
   $2 resolver-owned strategies
-DOC
+FUN
 __testing_resolver__runner_strategies() {
   __testing_resolver__runner_strategies__declared="$(@get "$1" '.discovery' "$(@arr)")"
 
   @difference "$__testing_resolver__runner_strategies__declared" "$2"
 }
 
-:<<'DOC'
+:<<'FUN'
 One suite's runner-derived files through the batch entry point: the resolver
 calls <runner>_discover_all once per strategy and merges each answer into
 the map.
@@ -465,7 +469,7 @@ the map.
   $2 suite entry
   $3 strategies
   $4 paths by area
-DOC
+FUN
 __testing_resolver__batch_derived() {
   __testing_resolver__batch_derived__acc="$1"
   __testing_resolver__batch_derived__entry="$2"
@@ -500,7 +504,7 @@ __testing_resolver__batch_derived() {
   return "$__testing_resolver__batch_derived__status"
 }
 
-:<<'DOC'
+:<<'FUN'
 One suite's runner-derived files through the per-area entry point: the
 resolver calls <runner>_discover once per area for each strategy.
 
@@ -508,7 +512,7 @@ resolver calls <runner>_discover once per area for each strategy.
   $2 suite entry
   $3 strategies
   $4 area entries
-DOC
+FUN
 __testing_resolver__area_derived() {
   __testing_resolver__area_derived__acc="$1"
   __testing_resolver__area_derived__entry="$2"
@@ -539,7 +543,7 @@ __testing_resolver__area_derived() {
   return "$__testing_resolver__area_derived__status"
 }
 
-:<<'DOC'
+:<<'FUN'
 @reduce callback: resolves one strategy through the runner's discover_all and
 merges the answer into the map. The runner receives every area's paths in one
 call and returns {<area>: [files]}; runner_fold.jq places each area's files
@@ -548,7 +552,7 @@ under the context's suite.
   $1 acc ({<area>: {<suite>: [files]}})
   $2 strategy (wrapped)
   $3 batch context ({suite, runner, areas, globs, excludes})
-DOC
+FUN
 __testing_resolver__runner_batch_strategy() {
   __testing_resolver__runner_batch_strategy__acc="$1"
   __testing_resolver__runner_batch_strategy__strategy="$(@unwrap "$2")"
@@ -575,12 +579,12 @@ __testing_resolver__runner_batch_strategy() {
   return "$__testing_resolver__runner_batch_strategy__status"
 }
 
-:<<'DOC'
+:<<'FUN'
 @reduce callback: one area's files for one suite, keyed under both names.
 
   $1 acc   $2 area entry   $3 suite   $4 runner   $5 strategies   $6 globs
   $7 excludes
-DOC
+FUN
 __testing_resolver__runner_derived_area() {
   __testing_resolver__runner_derived_area__files="$(__testing_resolver__derive_suite_tests \
     "$4" "$5" "$(@get "$2" '.value.paths' "$(@arr)")" "$6" "$7")"
@@ -588,23 +592,23 @@ __testing_resolver__runner_derived_area() {
     "$__testing_resolver__runner_derived_area__files"
 }
 
-:<<'DOC'
+:<<'FUN'
 Resolves each suite's per-area-independent context once -- its glob/exclude
 patterns and its discovery list ("default" expanded to the runner's own) --
 keyed by suite name, so the per-area derivation reuses it.
 
   $1 suites
-DOC
+FUN
 __testing_resolver__resolve_suites() {
   @reduce __testing_resolver__resolve_suite "$(@entries "$1")" "$(@obj)"
 }
 
-:<<'DOC'
+:<<'FUN'
 @reduce callback: one suite's resolved context ({root, globs, excludes, runner,
 discovery}), keyed under the suite name.
 
   $1 acc   $2 suite entry
-DOC
+FUN
 __testing_resolver__resolve_suite() {
   @let "$2" __testing_resolver__resolve_suite__ key value
   __testing_resolver__resolve_suite__def="$__testing_resolver__resolve_suite__value"
@@ -625,34 +629,34 @@ __testing_resolver__resolve_suite() {
   return "$__testing_resolver__resolve_suite__status"
 }
 
-:<<'DOC'
+:<<'FUN'
 Derives one suite's runner-owned test files for an area as a sorted, unique
 struct array, unioning every strategy the runner answers.
 
   $1 runner   $2 strategies   $3 paths   $4 globs   $5 excludes
-DOC
+FUN
 __testing_resolver__derive_suite_tests() {
   @reduce __testing_resolver__union_strategy "$2" "$(@arr)" "$1" "$3" "$4" "$5"
 }
 
-:<<'DOC'
+:<<'FUN'
 Expands a discovery list, replacing each "default" entry with the runner's own
 default discovery (its suite_defaults .discovery). Other entries pass through.
 Deduplicated so a list naming both "default" and an explicit default strategy
 does not run it twice.
 
   $1 discovery (struct array)   $2 runner
-DOC
+FUN
 __testing_resolver__expand_discovery() {
   @unique "$(@reduce __testing_resolver__expand_strategy "$1" "$(@arr)" "$2")"
 }
 
-:<<'DOC'
+:<<'FUN'
 @reduce callback: appends one discovery entry, expanding "default" to the
 runner's default discovery list.
 
   $1 acc   $2 strategy (wrapped)   $3 runner
-DOC
+FUN
 __testing_resolver__expand_strategy() {
   if [ "$(@unwrap "$2")" = "default" ]; then
     @concat "$1" "$(@get "$(testing_suite_defaults "$3")" '.discovery' "$(@arr)")"
@@ -661,23 +665,23 @@ __testing_resolver__expand_strategy() {
   fi
 }
 
-:<<'DOC'
+:<<'FUN'
 @reduce callback: unions one strategy's files into the accumulating array.
 
   $1 acc   $2 strategy (wrapped)   $3 runner   $4 paths   $5 globs   $6 excludes
-DOC
+FUN
 __testing_resolver__union_strategy() {
   __testing_resolver__union_strategy__files="$(__testing_resolver__runner_discover \
     "$3" "$(@unwrap "$2")" "$4" "$5" "$6")"
   @unique "$(@concat "$1" "$__testing_resolver__union_strategy__files")"
 }
 
-:<<'DOC'
+:<<'FUN'
 Dispatches a runner-specific discovery strategy to <runner>_discover, or yields
 [] when the runner defines no such callback.
 
   $1 runner   $2 strategy   $3 paths   $4 globs   $5 excludes
-DOC
+FUN
 __testing_resolver__runner_discover() {
   if command -v "${1}_discover" >/dev/null 2>&1; then
     "${1}_discover" "$2" "$3" "$4" "$5"
@@ -686,14 +690,14 @@ __testing_resolver__runner_discover() {
   fi
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Files at or under the given paths whose basename matches any of the globs, minus
 any matching an exclude pattern, as a sorted, unique struct array of
 $PROJ-relative paths. Shared by runner-implemented strategies (e.g. cargo's
 native package walk) so multi-glob/exclude semantics live in one place.
 
   $1 paths (struct array)   $2 globs (struct array)   $3 excludes (struct array)
-DOC
+PUB_FUN
 testing_glob_files() {
   __testing_resolver__fits_argv "the path list" "$1" || return 1
   @jq "$(__testing_resolver__filter glob_files)" \
@@ -704,7 +708,7 @@ testing_glob_files() {
     --argjson excludes "$3"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 The by-area form of testing_glob_files: the matching files under each area's
 paths, for every area in one pass over the tracked file list, as
 {"<area>": [<file>, ...]}. Each area's list is sorted and unique, and an area
@@ -714,7 +718,7 @@ candidate files with this.
   $1 paths by area ({<area>: [<path>, ...]})
   $2 globs (struct array)
   $3 excludes (struct array)
-DOC
+PUB_FUN
 testing_glob_files_by_area() {
   __testing_resolver__fits_argv "the by-area path map" "$1" || return 1
 
@@ -726,7 +730,7 @@ testing_glob_files_by_area() {
     --argjson excludes "$3"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 The names of the areas in an attached map that are neither declared inert nor
 attached to any test, sorted. Selection has nothing to run for such an area,
 and nothing to run proves nothing: it is a gap in the mapping, not a no-code
@@ -736,7 +740,7 @@ declaration.
   -> ["builtins"]
 
   $1 attached areas (from testing_attach_tests)
-DOC
+PUB_FUN
 testing_untested_areas() {
   @jq "$(__testing_resolver__filter untested_areas)" "$1"
 }

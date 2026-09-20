@@ -26,14 +26,14 @@ __trace__MAX_AGE_DAYS=7
 __trace__SELECT="$SHELLOPS_DIR/lib/testing/selectors/trace/select.jq"
 
 @selector.trace() {
-  :<<'DOC'
+  :<<'FUN'
 The map is what the tests were seen to touch.
-DOC
+FUN
   @confidence() {
     printf '%s\n' "$testing__selectors__CONFIDENCE_GROUND_TRUTH"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Selects the tests the map's reads and probes meet along the diff from its
 commit to the head, and the test files the diff touches; claims the changed
 files the map holds a fact about and the changed test files. With no usable
@@ -42,7 +42,7 @@ map, selects and claims nothing.
 args:
   $1  The changed files (struct array)
   $2  The context ({names, added, areas, suites, attached})
-DOC
+FUN
   @select() {
     __trace_select__map="$(__trace__usable_map)" || return 1
     if ! @defined "$__trace_select__map"; then
@@ -62,24 +62,24 @@ DOC
   }
 }
 
-:<<'DOC'
+:<<'FUN'
 The answer of a selector with nothing to say: no tests, no claims, every
 changed file unclaimed.
 
 args:
   $1  The changed files (struct array)
-DOC
+FUN
 __trace__nothing() {
   @obj '.tests' "$(@obj)" '.claimed' "$(@arr)" '.unclaimed' "$1"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the newest map in the map directory the selector may select by: one
 recorded at a commit that is an ancestor of the checked-out head, no older
 than the age limit. Prints nothing when none qualifies. A map that does not
 read, names no commit, or was recorded off the head's history is passed
 over with a note.
-DOC
+FUN
 __trace__usable_map() {
   __trace__usable_map__files="$(testing__trace__map_files | sort -r)"
   @defined "$__trace__usable_map__files" || return 0
@@ -101,14 +101,14 @@ __trace__usable_map() {
   }
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints true when a map may be selected by: it names a commit that is an
 ancestor of the checked-out head, and was recorded at or after the cutoff.
 
 args:
   $1  The map
   $2  The cutoff timestamp (time_utc_timestamp form)
-DOC
+FUN
 __trace__usable() {
   __trace__usable__commit="$(@get "$1" '.commit' '')"
   if ! @defined "$__trace__usable__commit"; then

@@ -1,8 +1,8 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'FRAGMENT'
 How a Forgejo request is authorised: the token check and the headers.
-DOC
+FRAGMENT
 
 __forgejo_api__validate_token() {
   __forgejo_api__validate_token__token="$(@get "$1" '.token')"

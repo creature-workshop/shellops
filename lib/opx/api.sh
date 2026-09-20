@@ -4,7 +4,7 @@ import \
   "$SHELLOPS_DIR/lib/structs/api.sh" \
   "$SHELLOPS_DIR/lib/opx/seed.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 OPX as a data format: a JSON value stored as an OPX document and read back.
 
 OPX writes a tree one node per line, "<id> <depth>.<role>" for a node with
@@ -15,11 +15,11 @@ read a line, emit.awk what it loads to write one, and mapping.awk says how a
 JSON value is laid out. YAML is read into the same value and written from
 it, by the files under yaml/. Every translator runs on awk alone, whichever
 backend structs is on.
-DOC
+FRAGMENT
 
 __opx__DIR="$SHELLOPS_DIR/lib/opx"
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the JSON document on stdin as an OPX document, every node under an id
 drawn at random from PROJ's seed, the one `ops compile` keeps in the bundle,
 and the document's unit. The same document under the same unit prints the
@@ -34,7 +34,7 @@ args:
   $1  The root node's role (optional, "value" when not given or empty)
   $2  The unit: the document's name within the compilation (optional)
   $3  The seed, in place of PROJ's (optional)
-DOC
+PUB_FUN
 opx__from_json() {
   @awk "$__opx__DIR/emit.awk" \
     -f "$__opx__DIR/mapping.awk" \
@@ -45,13 +45,13 @@ opx__from_json() {
     -v seed="${3:-$(__opx__seed)}"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the OPX document on stdin as one compact line of JSON, the inverse of
 opx__from_json. Fails, naming the line, on one that is no OPX node or that
 is out of place in the tree.
 
     opx__to_json < value.opx  ->  {"a":[1,"x"]}
-DOC
+PUB_FUN
 opx__to_json() {
   @awk "$__opx__DIR/lines.awk" \
     -f "$__opx__DIR/mapping.awk" \
@@ -59,7 +59,7 @@ opx__to_json() {
     -f "$__opx__DIR/to_json.awk"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the YAML document on stdin as an OPX document, laid out as the JSON of
 the same value would be. Reads block mappings and sequences, plain and quoted
 scalars, literal and folded blocks, one-line flow collections and comments;
@@ -76,7 +76,7 @@ args:
   $1  The root node's role (optional, "value" when not given or empty)
   $2  The unit: the document's name within the compilation (optional)
   $3  The seed, in place of PROJ's (optional)
-DOC
+PUB_FUN
 opx__from_yaml() {
   @awk "$__opx__DIR/yaml/lines.awk" \
     -f "$__opx__DIR/yaml/scalars.awk" \
@@ -92,7 +92,7 @@ opx__from_yaml() {
     -v seed="${3:-$(__opx__seed)}"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the OPX document on stdin as a YAML document in block style, a string
 quoted only where a plain one would read back as something else. The value
 survives a round trip through opx__from_yaml; comments and the author's
@@ -100,7 +100,7 @@ choice of style do not.
 
     opx__to_yaml < value.opx  ->  stages:
                                     - test
-DOC
+PUB_FUN
 opx__to_yaml() {
   @awk "$__opx__DIR/lines.awk" \
     -f "$__opx__DIR/mapping.awk" \
@@ -110,10 +110,10 @@ opx__to_yaml() {
     -f "$__opx__DIR/to_yaml.awk"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the seed a document's ids are drawn from when the caller names none:
 PROJ's, or a fresh one where PROJ carries none.
-DOC
+FUN
 __opx__seed() {
   __opx__seed__owned="$(opx__seed__of_owner)"
   if [ -n "$__opx__seed__owned" ]; then

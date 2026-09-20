@@ -1,6 +1,6 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'MODULE'
 API for label taxonomy: merging org-wide base labels with per-repo extensions.
 
 Produces a combined label set from two sources:
@@ -27,13 +27,13 @@ Accessed via manifest_get("labels"), which delegates to merged_labels().
 Sync support:
   flatten_labels()  -- converts the merged tree into a flat [{name, color, description}] array
   diff_labels()     -- compares desired (flat) vs actual (Forgejo) and produces create/update/archive lists
-DOC
+MODULE
 
 import "$SHELLOPS_DIR/lib/areas/api.sh"
 
 __labels_api__BASE_FILE="$SHELLOPS_DIR/schema/labels.base.json"
 
-:<<'DOC'
+:<<'PUB_FUN'
 Returns the fully merged label set as a JSON object.
 
 When the manifest defines a "testing" config, computed area labels are injected
@@ -41,7 +41,7 @@ into the repo labels before merging. Computed areas are unioned with any
 manually declared area items (computed wins on conflict).
 
 Usage: merged_labels
-DOC
+PUB_FUN
 merged_labels() {
   __merged_labels__base="$(__labels_api__load_base)" || return 1
   __merged_labels__repo_labels="$(__labels_api__load_repo_labels)"
@@ -130,10 +130,10 @@ __labels_api__merge() {
   @reduce __labels_api__merge_category "$__labels_api__merge__entries" "$__labels_api__merge__base"
 }
 
-:<<'DOC'
+:<<'FUN'
 @reduce callback. Normalizes each repo category (flat vs full form),
 then either merges items into an existing base category or adds a net-new one.
-DOC
+FUN
 __labels_api__merge_category() {
   __labels_api__merge_category__acc="$1"
   __labels_api__merge_category__entry="$2"
@@ -182,19 +182,19 @@ __labels_api__add_new() {
   @set "$__labels_api__add_new__acc" ".\"$__labels_api__add_new__key\"" "$__labels_api__add_new__new_cat"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Converts a merged label tree into a flat array of label objects.
 
 Each object has {name, color, description} where name is "category/item".
 
 Usage: flatten_labels "$merged_labels_json"
-DOC
+PUB_FUN
 flatten_labels() {
   __flatten_labels__merged="$1"
   @jq "$SHELLOPS_DIR/lib/labels/flatten_labels.jq" "$__flatten_labels__merged"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Compares desired labels against actual Forgejo labels.
 
 Returns a JSON object with three arrays: {create, update, archive}.
@@ -206,7 +206,7 @@ Forgejo returns colors without '#'; desired colors include '#'.
 Normalization is handled internally.
 
 Usage: diff_labels "$desired_flat" "$actual_forgejo"
-DOC
+PUB_FUN
 diff_labels() {
   __diff_labels__desired="$1"
   __diff_labels__actual="$2"

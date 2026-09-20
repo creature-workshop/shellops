@@ -7,16 +7,16 @@ import \
   "$SHELLOPS_DIR/lib/lint/config.sh" \
   "$SHELLOPS_DIR/lib/lint/discovery.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Running the checks over a listing of files.
 
 Every check runs and prints its findings before the verdict, so one run shows
 everything there is to fix. A check that lint.json holds to new lines only
 (`added_only`) is skipped in a full sweep and named once at the end, so nobody
 wonders where it went.
-DOC
+MODULE
 
-: <<'DOC'
+: <<'PUB_FUN'
 Runs the checks named in <selected> -- every check when it is empty -- over
 the files in <listing>. Each check gets <opts> and only the files it reads.
 When <opts>.added_only is true every check runs and only its findings on
@@ -27,7 +27,7 @@ Returns 0 when every check that ran found nothing, 1 otherwise. Findings go to
 stderr as each check prints them.
 
 Usage: lint_run <opts> <selected> <listing>
-DOC
+PUB_FUN
 lint_run() {
   __lint_run__opts="$1"
   __lint_run__selected="$(@join "$2" ' ')"
@@ -49,10 +49,10 @@ lint_run() {
   return "$__lint_run__status"
 }
 
-: <<'DOC'
+: <<'FUN'
 @foreach callback: runs the wrapped check <name> over the files it reads, when
 it is selected and not skipped, and folds its result into the run's status.
-DOC
+FUN
 __lint_run__one() {
   __lint_run__one__name="$(@unwrap "$1")"
 
@@ -80,12 +80,12 @@ __lint_run__one() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Runs the check <name> over <files>, its findings followed by its verdict when
 it has any. Returns what the check returns.
 
 Usage: __lint_run__whole <name> <files>
-DOC
+FUN
 __lint_run__whole() {
   args_call_with_lines lint_check_run "$2" "$1" "$__lint_run__opts" && return 0
 
@@ -93,7 +93,7 @@ __lint_run__whole() {
   return 1
 }
 
-: <<'DOC'
+: <<'FUN'
 Runs the check <name> over <files> and reports only the findings on lines the
 staged diff added, with the check's verdict when one stays. The check reads
 the working tree, so a file staged in part is judged by the tree.
@@ -101,7 +101,7 @@ the working tree, so a file staged in part is judged by the tree.
 Returns 1 when a finding stays, 0 otherwise.
 
 Usage: __lint_run__on_added_lines <name> <files>
-DOC
+FUN
 __lint_run__on_added_lines() {
   __lint_run__on_added_lines__findings="$(
     args_call_with_lines lint_check_run "$2" "$1" "$__lint_run__opts" 2>&1 \
@@ -120,11 +120,11 @@ __lint_run__on_added_lines() {
   return 1
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints "<file>\t<line>" for every line the staged diff added to each of
 <files...>, under both the spelling given and the index's, since a check
 prints whichever it read.
-DOC
+FUN
 __lint_run__added_lines() {
   for __lint_run__added_lines__file in "$@"; do
     git_staged_added_lines "$__lint_run__added_lines__file" \
@@ -134,10 +134,10 @@ __lint_run__added_lines() {
   done
 }
 
-: <<'DOC'
+: <<'FUN'
 Reads line numbers on stdin and prints each as "<given>\t<line>" and
 "<indexed>\t<line>".
-DOC
+FUN
 __lint_run__added_line_keys() {
   while IFS= read -r __lint_run__added_line_keys__line; do
     printf '%s\t%s\n%s\t%s\n' \
@@ -146,10 +146,10 @@ __lint_run__added_line_keys() {
   done
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints true when <name> is one of the selected checks, or when nothing was
 selected and so every check runs.
-DOC
+FUN
 __lint_run__is_selected() {
   if ! @defined "$__lint_run__selected"; then
     @true
@@ -162,10 +162,10 @@ __lint_run__is_selected() {
   esac
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints true when <name> is held to new lines only and this is a full sweep,
 false otherwise.
-DOC
+FUN
 __lint_run__is_deferred() {
   if @is_true "$__lint_run__added_only"; then
     @false

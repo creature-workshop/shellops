@@ -6,7 +6,7 @@ import \
   "$SHELLOPS_DIR/lib/shell_rc/api.sh" \
   "$SHELLOPS_DIR/lib/xplat/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 The Go toolchain, and the tools built with it.
 
 A pinned Go installs from go.dev's release archive into a prefix the whole
@@ -15,64 +15,64 @@ The tools `go install` builds land in the Go tool home, GOPATH when the
 caller exports one and the go entry of the tools home otherwise, which the
 runner's tools cache carries between runs. Both bin directories are recorded
 for every later shell that sources .envrc.
-DOC
+MODULE
 
 GOLANG_BASE_URL="https://go.dev/dl"
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the prefix Go installs under: GOLANG_PREFIX when set, /usr/local
 otherwise. The toolchain sits at <prefix>/go.
-DOC
+PUB_FUN
 golang__prefix() {
   printf '%s\n' "${GOLANG_PREFIX:-/usr/local}"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the directory the Go toolchain sits in.
-DOC
+PUB_FUN
 golang__root() {
   printf '%s/go\n' "$(golang__prefix)"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the directory `go install` builds tools into: GOPATH when exported,
 the go entry of the tools home otherwise.
-DOC
+PUB_FUN
 golang__gopath() {
   printf '%s\n' "${GOPATH:-$(self_tool_home go)}"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the archive go.dev publishes for version $1 on this host.
 
   golang__archive_name 1.25.5  ->  go1.25.5.linux-amd64.tar.gz
-DOC
+PUB_FUN
 golang__archive_name() {
   printf 'go%s.%s-%s.tar.gz\n' "$1" "$(xplat_os)" "$(xplat_arch)"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints true when the go on PATH is version $1, false otherwise -- when no
 go is on PATH, or another version is.
-DOC
+PUB_FUN
 golang__installed() {
   @succeeds __golang__on_path_at "$1"
 }
 
-: <<'DOC'
+: <<'FUN'
 Succeeds quietly when a go on PATH answers `go version` with version $1.
-DOC
+FUN
 __golang__on_path_at() {
   command -v go >/dev/null 2>&1 || return 1
   go version | grep -q "go$1 "
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Installs Go version $1 under the prefix and puts it on PATH. The version
 comes from ops.lock through the installer, the one place it is written
 (ADR 000007); an empty one fails. A version already installed is only put
 on PATH.
-DOC
+PUB_FUN
 golang__install() {
   if ! @defined "${1:-}"; then
     error "golang__install: a version is required; ops.lock pins it"
@@ -90,19 +90,19 @@ golang__install() {
   log "go $1 ready"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Removes the Go toolchain from under the prefix.
-DOC
+PUB_FUN
 golang__uninstall() {
   __golang__privileged rm -rf "$(golang__root)"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Builds the Go module $1 at version $2 with `go install`, into the Go tool
 home, and records that home's bin directory for every later shell.
 
   golang__install_package github.com/evilmartians/lefthook 1.13.6
-DOC
+PUB_FUN
 golang__install_package() {
   __golang__install_package__gopath="$(golang__gopath)"
 
@@ -112,11 +112,11 @@ golang__install_package() {
   go install "$1@v$2"
 }
 
-: <<'DOC'
+: <<'FUN'
 Puts the toolchain's and the Go tool home's bin directories on PATH, for
 this shell and for every later shell that sources .envrc, and offers the
 same to the interactive shell's rc file.
-DOC
+FUN
 __golang__export_env() {
   __golang__export_env__root_bin="$(golang__root)/bin"
   __golang__export_env__gopath_bin="$(golang__gopath)/bin"
@@ -129,10 +129,10 @@ __golang__export_env() {
     "export PATH=\"$__golang__export_env__gopath_bin:$__golang__export_env__root_bin:\$PATH\""
 }
 
-: <<'DOC'
+: <<'FUN'
 Downloads the release archive for version $1 and extracts it under the
 prefix, replacing whatever Go sat there.
-DOC
+FUN
 __golang__download_and_extract() {
   __golang__download_and_extract__archive="$(golang__archive_name "$1")"
   __golang__download_and_extract__tmpdir="$(mktemp -d)"
@@ -151,11 +151,11 @@ __golang__download_and_extract() {
   return "$__golang__download_and_extract__status"
 }
 
-: <<'DOC'
+: <<'FUN'
 Runs the command as the caller when the prefix is theirs to write, and
 through sudo otherwise, so a prefix under the tools home needs no root and
 /usr/local gets it.
-DOC
+FUN
 __golang__privileged() {
   if [ -w "$(golang__prefix)" ]; then
     "$@"

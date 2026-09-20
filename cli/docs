@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+set -euo pipefail
+. "$SHELLOPS_DIR/.envrc"
+
+import \
+  "$SHELLOPS_DIR/lib/args/api.sh" \
+  "$SHELLOPS_DIR/lib/reference/api.sh"
+
+USAGE="$(cat <<HELP
+Writes the reference: one markdown page per library module and an index,
+rendered from the trees ops compile packs in .ops/@ and from nothing else
+(ADR 000039). Run ops compile first; a module with no tree has no page.
+
+Usage: ops docs [-h,--help] [--out <dir>]
+
+Flags:
+  --out <dir>  Where the pages go, docs/reference under \$PROJ by default.
+               The directory is emptied first, so a module that is gone
+               leaves no page behind.
+  -h, --help   Show this help text
+HELP
+)"
+
+main() {
+  parse_args "$@"
+  require_trees
+
+  cd "$PROJ"
+  rm -rf "$OUT"
+  mkdir -p "$OUT"
+  reference__write "$OUT"
+}
+
+: <<'FUN'
+Collects the flags: OUT is where the pages go.
+FUN
+parse_args() {
+  OUT="docs/reference"
+
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      -h|--help)
+        log "$USAGE"
+        exit 0
+        ;;
+      --out)
+        args_require_value "$@" || exit 1
+        OUT="$2"
+        shift
+        ;;
+      --out=*)
+        OUT="${1#--out=}"
+        ;;
+      *)
+        error "Unknown option: $1"
+        exit 1
+        ;;
+    esac
+    shift
+  done
+}
+
+: <<'FUN'
+Exits, saying to compile first, when no module has a tree yet.
+FUN
+require_trees() {
+  if ! @defined "$(cd "$PROJ" && reference__trees)"; then
+    error "ops docs: no trees under $(compile__compiled_lib); run ops compile first"
+    exit 1
+  fi
+}
+
+main "$@"

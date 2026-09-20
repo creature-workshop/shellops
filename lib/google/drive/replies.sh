@@ -6,7 +6,7 @@ import \
   "$SHELLOPS_DIR/lib/google/drive/comments.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Drive replies: the answers under a comment thread, listed, read, posted
 and edited.
 
@@ -22,23 +22,23 @@ a deleted comment does, so a reply that should not stand is edited.
 Every call names its fields, since Google refuses a reply request
 without them; a read also asks for deleted replies when the options say
 includeDeleted.
-DOC
+MODULE
 
 __drive_replies__DIR="$SHELLOPS_DIR/lib/google/drive"
 
-: <<'DOC'
+: <<'FUN'
 The fields mask a reply verb answers with: options $1's .fields when set,
 else the ones reply.fields names.
-DOC
+FUN
 __drive_replies__fields() {
   @get "$1" '.fields' "$(google_fields "$__drive_replies__DIR/reply.fields")"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the query a read sends as the account in options $1: the fields
 mask $2, and includeDeleted=true when the options ask for deleted replies
 too.
-DOC
+FUN
 __drive_replies__read_query() {
   __drive_replies__read_query__query="$(@obj '.fields' "$2")"
   if @is_true "$(@get "$1" '.includeDeleted' false)"; then
@@ -47,36 +47,36 @@ __drive_replies__read_query() {
   printf '%s\n' "$__drive_replies__read_query__query"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the replies under comment $2 on file $1 as the account in options
 $3, every page joined into one array, oldest first.
 
     drive_list_replies 1OtM AAAB "$opts"  ->  [{"id":"AAAD…","content":"Split into four comp columns in v2.","action":"resolve",…},…]
-DOC
+PUB_FUN
 drive_list_replies() {
   __drive_list_replies__fields="$(__drive_replies__fields "$3")"
   __drive_list_replies__query="$(__drive_replies__read_query "$3" "$__drive_list_replies__fields")"
   google_paginate drive "files/$1/comments/$2/replies" "$__drive_list_replies__query" replies "$3"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints reply $3 under comment $2 on file $1 as the account in options $4.
 
     drive_get_reply 1OtM AAAB AAAD "$opts"  ->  {"id":"AAAD…","content":"Split into four comp columns in v2.","action":"resolve",…}
-DOC
+PUB_FUN
 drive_get_reply() {
   __drive_get_reply__fields="$(__drive_replies__fields "$4")"
   __drive_get_reply__query="$(__drive_replies__read_query "$4" "$__drive_get_reply__fields")"
   google_get drive "files/$1/comments/$2/replies/$3" "$__drive_get_reply__query" "$4"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Posts content $3 as a reply under comment $2 on file $1, behind the
 attribution the options name, as the account in options $4, and prints
 the reply. Empty content is refused.
 
     drive_create_reply 1OtM AAAB "Noted; the split lands in v2." "$(@set "$opts" '.attribution' 'From the bizdev session:')"  ->  {"id":"AAAE…","content":"From the bizdev session: Noted; the split lands in v2.",…}
-DOC
+PUB_FUN
 drive_create_reply() {
   drive_require_content drive_create_reply "$3" || return 1
   __drive_create_reply__fields="$(__drive_replies__fields "$4")"
@@ -86,13 +86,13 @@ drive_create_reply() {
   google_post drive "files/$1/comments/$2/replies" "$__drive_create_reply__body" "$__drive_create_reply__query" "$4"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Replaces the content of reply $3 under comment $2 on file $1 with $4,
 behind the attribution the options name, as the account in options $5,
 and prints the reply.
 
     drive_update_reply 1OtM AAAB AAAE "Noted; the split landed in v2." "$opts"  ->  {"id":"AAAE…","content":"Noted; the split landed in v2.",…}
-DOC
+PUB_FUN
 drive_update_reply() {
   __drive_update_reply__fields="$(__drive_replies__fields "$5")"
   __drive_update_reply__query="$(@obj '.fields' "$__drive_update_reply__fields")"

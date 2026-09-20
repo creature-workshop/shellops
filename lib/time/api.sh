@@ -2,17 +2,17 @@
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
-:<<'DOC'
+:<<'MODULE'
 API for date/time values.
-DOC
+MODULE
 
-:<<'DOC'
+:<<'PUB_FUN'
 Returns the current UTC date/time as a struct of display-ready fields:
 year, month (name), day, day_suffix, hours_24, hours_12, ampm, minutes,
 seconds, and timezone.
 
 Usage: date_struct="$(time_get_date)"
-DOC
+PUB_FUN
 time_get_date() {
   __time_get_date__year="$(date -u +%Y)"
   __time_get_date__month_name="$(date -u +%B)"
@@ -34,35 +34,35 @@ time_get_date() {
     '.timezone' "UTC"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Returns the current UTC time as an ISO-8601 second-precision timestamp
 (2026-08-16T22:03:01Z) -- the machine-readable sibling of time_get_date, for a
 value another program reads rather than a human.
 
 Usage: stamp="$(time_utc_timestamp)"
-DOC
+PUB_FUN
 time_utc_timestamp() {
   date -u +%Y-%m-%dT%H:%M:%SZ
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Returns the current time as whole seconds since the epoch, for measuring an
 elapsed duration by subtraction.
 
 Usage: started="$(time_epoch_seconds)"
-DOC
+PUB_FUN
 time_epoch_seconds() {
   date -u +%s
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Returns the UTC time a number of days before now, as the timestamp
 time_utc_timestamp spells, for a window that ends at the present.
 
   time_utc_timestamp_days_ago 30  ->  2026-08-16T04:19:21Z  (on 2026-09-15T04:19:21Z)
 
 Usage: since="$(time_utc_timestamp_days_ago 30)"
-DOC
+PUB_FUN
 time_utc_timestamp_days_ago() {
   __time_utc_timestamp_days_ago__now="$(time_epoch_seconds)"
   __time_utc_timestamp_days_ago__epoch="$((__time_utc_timestamp_days_ago__now - $1 * 86400))"
@@ -102,7 +102,7 @@ __time__hours_12() {
   echo "$__time__hours_12__hours"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the wait after one more failure: twice the wait before it, at most
 <cap>. A caller starts from its base interval and feeds each answer back in,
 so the waits run base, twice, four times, up to the cap, and it resets to the
@@ -114,7 +114,7 @@ base itself once an attempt succeeds.
 args:
   $1  The wait before this failure, in seconds
   $2  The most to wait, in seconds
-DOC
+PUB_FUN
 time__backoff() {
   __time__backoff__next=$(($1 * 2))
 

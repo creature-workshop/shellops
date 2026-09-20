@@ -1,22 +1,24 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'MODULE'
 API for working with semver versions and git tags.
 
 POSIX sh-clean (no local/[[ ]]/(( ))/arrays): the file may be sourced into the
 POSIX-targeted interpreter/emit path. Structured data (parsed versions, the
 prerelease-precedence ladder) is expressed through the structs API rather than
 bash associative arrays, so the backend stays swappable.
-DOC
+MODULE
 
 import \
   "$SHELLOPS_DIR/lib/git/api.sh"
 
-# The level a version bump or a release is: which of the three numbers moves.
-# Public: get_release_type answers one, and bump ranks and infers them.
+: <<'PUB_CONST'
+The level a version bump or a release is: which of the three numbers moves.
+Public: get_release_type answers one, and bump ranks and infers them.
+PUB_CONST
 @enum versions__LEVEL PATCH MINOR MAJOR
 
-: <<'DOC'
+: <<'PUB_FUN'
 Parses a semver string into a version struct on stdout.
 
 Read fields with @get:
@@ -29,7 +31,7 @@ Read fields with @get:
   @get "$ver" '.pre_inc'    # 4
 
 Warns and returns non-zero when the input is not valid project semver.
-DOC
+PUB_FUN
 parse_version() {
   if ! is_valid_semver "$1"; then
     warn "'$1' is not a valid semver version for this project"
@@ -61,18 +63,18 @@ parse_version() {
     '.pre_inc' "$__parse_version__pre_inc"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Checks whether the provided string is valid project semver.
 
 This is the canonical project semver pattern. An optional leading 'v' (git tag
 form) is accepted, plus an optional prerelease channel and increment.
-DOC
+PUB_FUN
 is_valid_semver() {
   printf '%s' "$1" \
     | grep -Eq '^v?[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z]+(\.[0-9]+)?)?$'
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Checks that VERSION is one this module can compare, and reports it when it is
 not: the error names the offending string, and CONSEQUENCE, when given, says
 what the caller will not do about it.
@@ -83,7 +85,7 @@ Returns 1 rather than exiting, so the caller decides what a bad version costs.
   version_assert "nightly" "refusing to cut it."
   # -> 1, and on stderr:
   #    'nightly' is not a version this project can compare; refusing to cut it.
-DOC
+PUB_FUN
 version_assert() {
   if is_valid_semver "$1"; then
     return 0
@@ -93,19 +95,19 @@ version_assert() {
   return 1
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the version a tag name carries, whichever form the tag takes: the
 repository may write its tags bare or v-prefixed, and the version is the same
 either way.
 
   bare_version "v3.1.0"  ->  3.1.0
   bare_version "3.1.0"   ->  3.1.0
-DOC
+PUB_FUN
 bare_version() {
   printf '%s\n' "${1#v}"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Checks whether or not the semver version passed is a release version
 
 Example:
@@ -113,14 +115,14 @@ Example:
 - 0.4.2 -> true
 - 12.20.0-alpha.1 -> false
 - 1.0.0-rc.20 -> false
-DOC
+PUB_FUN
 is_release_version() {
   __is_release_version__parsed="$(parse_version "$1")" || __is_release_version__parsed="$(@obj)"
   __is_release_version__pre_type="$(@get "$__is_release_version__parsed" '.pre_type' '')"
   ! @defined "$__is_release_version__pre_type"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Gets the type of release this version represents
 
 Example:
@@ -130,7 +132,7 @@ Example:
 - 1.4.3-dev.1 -> dev
 - 1.4.3-alpha.1 -> alpha
 - etc
-DOC
+PUB_FUN
 get_release_type() {
   __get_release_type__parsed="$(parse_version "$1")" || __get_release_type__parsed="$(@obj)"
 
@@ -153,15 +155,15 @@ get_release_type() {
   @unlet __get_release_type__ pre_type patch minor
 }
 
-: <<'DOC'
+: <<'FUN'
 Maps a prerelease channel to its precedence rank (higher means more confident).
 Unknown channels rank 0. Backed by a struct literal read through the structs API.
-DOC
+FUN
 __versions_api__precedence() {
   @get '{"dev":0,"alpha":1,"beta":2,"rc":3}' "$1" 0
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Returns 0 if the version's prerelease channel is at or above the given
 threshold, or if the version is a stable release. Returns 1 otherwise.
 
@@ -171,7 +173,7 @@ Usage:
   version_meets_confidence "1.0.0-beta.1" "beta"   # -> 0 (true)
   version_meets_confidence "1.0.0-alpha.2" "beta"   # -> 1 (false)
   version_meets_confidence "1.0.0" "beta"            # -> 0 (true, stable)
-DOC
+PUB_FUN
 version_meets_confidence() {
   __version_meets_confidence__parsed="$(parse_version "$1")" || return 1
 
@@ -184,13 +186,13 @@ version_meets_confidence() {
     -ge "$(__versions_api__precedence "$2")" ]
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
   Compares two semver strings. This also accounts for prerelease precedence and increments:
     - dev.1 < dev.2
     - dev.2 < alpha.2 < beta.2 < rc.1
 
   Returns: -1 if left > right, 1 if left < right, 0 if equal.
-DOC
+PUB_FUN
 compare_versions() {
   if [ -z "$1" ] && [ -n "$2" ]; then
     printf '%s\n' 1
@@ -247,7 +249,7 @@ compare_versions() {
   __versions_api__compare_prerelease "$__compare_versions__left" "$__compare_versions__right"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints true when LEFT is a newer version than RIGHT, false when it is the same
 version or an older one. Prerelease precedence counts, as it does for
 compare_versions.
@@ -255,7 +257,7 @@ compare_versions.
   version_is_newer "3.0.0-dev.34" "3.0.0-dev.33"  ->  true
   version_is_newer "3.0.0-dev.33" "3.0.0-dev.34"  ->  false
   version_is_newer "3.0.0" "3.0.0"                ->  false
-DOC
+PUB_FUN
 version_is_newer() {
   __version_is_newer__order="$(compare_versions "$1" "$2")"
   @equals "$__version_is_newer__order" "$(@int -1)"
@@ -321,12 +323,12 @@ __versions_api__compare_prerelease() {
     "$__versions_api__compare_prerelease__right_inc"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
   Gets the latest tagged version from git. This can be either a pre-release or full release.
 
   If there is no previous tag, this returns "0.0.0". Otherwise, it will get the current tag
   with the leading 'v' stripped.
-DOC
+PUB_FUN
 latest_version() {
   # Only tags that look like versions, bare or v-prefixed: a repository may
   # also carry tags naming a tool or a nightly, and those are not releases.
@@ -335,7 +337,7 @@ latest_version() {
   bare_version "$__latest_version__tag"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
   Prints the name of the tag that records VERSION, in whichever form the
   repository wrote it: the bare version first, then the v-prefixed one, so a
   repository that has moved from one form to the other resolves either way.
@@ -343,7 +345,7 @@ latest_version() {
   a tag naming a tool or a nightly is not a release, whatever it is called.
 
   Usage: tag_for_version "0.8.0"  # -> "v0.8.0" where the repository tags with the prefix
-DOC
+PUB_FUN
 tag_for_version() {
   is_valid_semver "$1" || return 0
 
@@ -359,7 +361,7 @@ tag_for_version() {
   return 0
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
   Prints true when a tag spelled exactly NAME is in the repository, false
   otherwise. The name is asked about as written, so a caller that cares which
   spelling is taken gets that answer rather than tag_for_version's, which
@@ -370,12 +372,12 @@ tag_for_version() {
   about in its own right.
 
   Usage: tag_exists "v0.8.0"  # -> true
-DOC
+PUB_FUN
 tag_exists() {
   @succeeds git show-ref --verify --quiet "refs/tags/$1"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
   ISO-8601 timestamp of the latest tag (the one latest_version resolves to),
   whether the repository wrote it bare or v-prefixed.
 
@@ -384,7 +386,7 @@ tag_exists() {
   bounding a "since the last release" window knows the window is open.
 
   Usage: latest_tag_date  # -> "2026-06-17T12:40:00+00:00"
-DOC
+PUB_FUN
 latest_tag_date() {
   __latest_tag_date__version="$(latest_version)"
   __latest_tag_date__tag="$(tag_for_version "$__latest_tag_date__version")"
@@ -396,13 +398,13 @@ latest_tag_date() {
   git_tag_date "$__latest_tag_date__tag"
 }
 
-: <<'DOC'
+: <<'FUN'
   Prints the repository's semver tags newest first, any leading 'v' stripped,
   so a repository that tags bare and one that tags v-prefixed read the same.
   Ordered by the numeric parts; prerelease types of one target keep name order.
 
   Usage: __versions_api__versions_desc  # -> 1.2.0-dev.1, 1.1.0, 1.0.0, ...
-DOC
+FUN
 __versions_api__versions_desc() {
   git tag -l \
     | sed 's/^v//' \
@@ -410,39 +412,39 @@ __versions_api__versions_desc() {
     | sort -t. -k1,1nr -k2,2nr -k3,3nr -k4,4nr
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
   Gets the latest release version tag from git (no pre-release suffix), bare or
   v-prefixed. Matches 1.0.0 and v0.5.0 but not v1.0.0-alpha or 1.0.0-rc1.
   Returns the version without the 'v' prefix, or empty string if no release tags exist.
-DOC
+PUB_FUN
 latest_release_version() {
   __versions_api__versions_desc | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | head -1
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
   Gets the latest pre-release version tag from git (has a - suffix), bare or
   v-prefixed. Matches 1.0.0-alpha, v1.0.0-rc1, 0.5.0-beta.1.
   Returns the version without the 'v' prefix, or empty string if no pre-release tags exist.
-DOC
+PUB_FUN
 latest_prerelease_version() {
   __versions_api__versions_desc | grep -E '^[0-9]+\.[0-9]+\.[0-9]+-' | head -1
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
   Gets the latest 0.x.x release version tag from git (genesis/unfinished), bare
   or v-prefixed. Matches 0.0.1 and v0.5.0 but not 0.1.0-alpha.
   Returns the version without the 'v' prefix, or empty string if no 0.x.x release tags exist.
-DOC
+PUB_FUN
 latest_zero_version() {
   __versions_api__versions_desc | grep -E '^0\.[0-9]+\.[0-9]+$' | head -1
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Returns a JSON array of commit objects between two tags.
 Each object contains {hash, message, review_number}.
 
 Usage: list_commits "v0.0.1-dev.1" "v0.0.1-dev.2"
-DOC
+PUB_FUN
 list_commits() {
   __list_commits__begin="$1"
   __list_commits__end="$2"
@@ -473,10 +475,10 @@ list_commits() {
   }
 }
 
-:<<'DOC'
+:<<'FUN'
 Extracts the first "#<n>" code-review reference from a commit message,
 echoing the bare number. Echoes the JSON token "null" when none is present.
-DOC
+FUN
 __versions_api__extract_review_number() {
   __versions_api__extract_review_number__match="$(printf '%s' "$1" | grep -oE '#[0-9]+' | head -n1)"
   if [ -n "$__versions_api__extract_review_number__match" ]; then
@@ -486,16 +488,16 @@ __versions_api__extract_review_number() {
   fi
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Finds the tag immediately before the given tag in git history.
 
 Usage: previous_tag "v0.0.1-dev.3"  # -> "v0.0.1-dev.2"
-DOC
+PUB_FUN
 previous_tag() {
   git describe --tags --abbrev=0 "${1:-HEAD}^" 2>/dev/null
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Finds the most recent tag in the same release channel as the given tag.
 
 Channels group tags by their release type:
@@ -509,7 +511,7 @@ Returns empty string when no previous channel tag exists.
 Usage: previous_channel_tag "v2.0.3"         # -> "v2.0.2"
        previous_channel_tag "v3.0.1-dev.2"   # -> "v3.0.1-dev.1"
        previous_channel_tag "v2.1.0"         # -> "v2.0.0"
-DOC
+PUB_FUN
 previous_channel_tag() {
   __previous_channel_tag__current="$1"
   __previous_channel_tag__stripped="${__previous_channel_tag__current#v}"
@@ -532,7 +534,7 @@ previous_channel_tag() {
   }
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Tag to diff against when generating release notes.
 
 For a stable release (no prerelease suffix), delegates to previous_channel_tag.
@@ -551,7 +553,7 @@ Returns empty when no earlier release anchor exists.
 Usage: get_relevant_baseline_tag "v3.6.7-dev.9"  # -> v3.6.7-dev.8
        get_relevant_baseline_tag "v3.6.7-dev.1"  # -> v3.6.6
        get_relevant_baseline_tag "v4.0.0"        # -> v3.0.0
-DOC
+PUB_FUN
 get_relevant_baseline_tag() {
   __get_relevant_baseline_tag__current="$1"
   __get_relevant_baseline_tag__stripped="${__get_relevant_baseline_tag__current#v}"
@@ -597,23 +599,23 @@ get_relevant_baseline_tag() {
   return "$__get_relevant_baseline_tag__status"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Returns the hash of the repository's initial commit.
 
 Usage: initial_commit  # -> "abc123..."
-DOC
+PUB_FUN
 initial_commit() {
   git rev-list --max-parents=0 HEAD
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the struct boolean for whether <tag_version> belongs to the same channel
 as <cur_struct>, per the release type (dev/alpha/beta/rc | patch | minor |
 major). A channel this module does not know how to match answers false; a
 <tag_version> parse_version rejects fails.
 
 Usage: if @is_true "$(__versions_api__is_same_channel "1.2.3" "$current" patch)"; then ... fi
-DOC
+FUN
 __versions_api__is_same_channel() {
   __versions_api__is_same_channel__candidate="$(parse_version "$1")" || return 1
 
@@ -636,28 +638,28 @@ __versions_api__is_same_channel() {
   esac
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the struct boolean for whether the parsed <candidate> shares <field> with
 the parsed <current>; <default> stands in for a field either lacks.
 
 Usage: __versions_api__same_field "$candidate" "$current" '.pre_type' ''
-DOC
+FUN
 __versions_api__same_field() {
   @succeeds [ "$(@get "$1" "$3" "${4:-}")" = "$(@get "$2" "$3" "${4:-}")" ]
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the struct boolean for whether the parsed <candidate> is a final release
 (carries no pre_type).
-DOC
+FUN
 __versions_api__is_final_release() {
   @fails @defined "$(@get "$1" '.pre_type')"
 }
 
-: <<'DOC'
+: <<'FUN'
 Same major.minor.patch and the same pre_type: the prerelease series a
 dev/alpha/beta/rc tag advances within.
-DOC
+FUN
 __versions_api__same_prerelease_channel() {
   if @is_true "$(__versions_api__same_target_release "$1" "$2")" \
     && @is_true "$(__versions_api__same_field "$1" "$2" '.pre_type' '')"; then
@@ -667,7 +669,9 @@ __versions_api__same_prerelease_channel() {
   fi
 }
 
-# A final release in the same major.minor: the series a patch tag advances.
+: <<'FUN'
+A final release in the same major.minor: the series a patch tag advances.
+FUN
 __versions_api__same_patch_channel() {
   if @is_true "$(__versions_api__same_field "$1" "$2" '.major')" \
     && @is_true "$(__versions_api__same_field "$1" "$2" '.minor')" \
@@ -678,7 +682,9 @@ __versions_api__same_patch_channel() {
   fi
 }
 
-# A final x.y.0 in the same major: the series a minor tag advances.
+: <<'FUN'
+A final x.y.0 in the same major: the series a minor tag advances.
+FUN
 __versions_api__same_minor_channel() {
   if @is_true "$(__versions_api__same_field "$1" "$2" '.major')" \
     && [ "$(@get "$1" '.patch')" = "0" ] \
@@ -689,7 +695,9 @@ __versions_api__same_minor_channel() {
   fi
 }
 
-# A final x.0.0: the series a major tag advances.
+: <<'FUN'
+A final x.0.0: the series a major tag advances.
+FUN
 __versions_api__same_major_channel() {
   @let "$1" __versions_api__same_major_channel__ minor patch
   if [ "$__versions_api__same_major_channel__minor" = "0" ] \
@@ -702,12 +710,12 @@ __versions_api__same_major_channel() {
   @unlet __versions_api__same_major_channel__ minor patch
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the struct boolean for whether the parsed <candidate> targets the same
 major.minor.patch as the parsed <current>.
 
 Usage: __versions_api__same_target_release "$candidate" "$current"
-DOC
+FUN
 __versions_api__same_target_release() {
   if @is_true "$(__versions_api__same_field "$1" "$2" '.major')" \
     && @is_true "$(__versions_api__same_field "$1" "$2" '.minor')" \
@@ -718,13 +726,13 @@ __versions_api__same_target_release() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the struct boolean for whether <tag_version> targets the same
 major.minor.patch as the parsed <cur_struct>; fails on a <tag_version>
 parse_version rejects.
 
 Usage: if @is_true "$(__versions_api__is_same_target_release "1.2.3" "$current")"; then ... fi
-DOC
+FUN
 __versions_api__is_same_target_release() {
   __versions_api__is_same_target_release__candidate="$(parse_version "$1")" || return 1
   __versions_api__same_target_release "$__versions_api__is_same_target_release__candidate" "$2"

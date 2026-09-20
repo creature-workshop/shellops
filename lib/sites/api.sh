@@ -2,7 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/kinds/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Deployment sites: the places a promotion ladder puts a version. A ladder
 (lib/promotion/api.sh) declares its sites and says which targets a tag at a
 rung points to at each. A site plugin says what a site of its kind does
@@ -39,41 +39,41 @@ roles, each given the site's name on the ladder and the site itself:
                               saying why, when any part is refused.
 
 Importing this module loads every site plugin under lib/.
-DOC
+MODULE
 
 __sites__ROLES="summary stage prove reach"
 __sites__REQUIRED="stage prove reach"
 
-: <<'DOC'
+: <<'PUB_FUN'
 Loads and registers the site plugin <name>, whose file has been imported.
 See kinds_load.
-DOC
+PUB_FUN
 sites_load() {
   kinds_load site "$1" "$__sites__ROLES" "$__sites__REQUIRED"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Finds and loads every site plugin under <root>. See kinds_scan.
-DOC
+PUB_FUN
 sites_load_sites() {
   kinds_scan site "$1" "$__sites__ROLES" "$__sites__REQUIRED"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the names of every site plugin, as a struct array, in load order.
-DOC
+PUB_FUN
 sites_names() {
   kinds_names site
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the site plugin <name>'s @summary, one line.
-DOC
+PUB_FUN
 sites_summary() {
   kinds_call site "$1" summary
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints true when <site> names a kind, false for an inert site that names
 none.
 
@@ -81,19 +81,19 @@ none.
   sites_is_kinded '{"approvers": ["sre"]}'            ->  false
 
 Usage: sites_is_kinded <site>
-DOC
+PUB_FUN
 sites_is_kinded() {
   @succeeds @defined "$(@get "$1" '.kind' '')"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the kind of <site>: the plugin its `.kind` names. Fails when the
 site names none, or one no plugin is registered under.
 
   sites_kind_of '{"kind": "forges", "forges": []}'  ->  forges
 
 Usage: sites_kind_of <site>
-DOC
+PUB_FUN
 sites_kind_of() {
   __sites_kind_of__kind="$(@get "$1" '.kind' '')"
 
@@ -106,57 +106,57 @@ sites_kind_of() {
   printf '%s\n' "$__sites_kind_of__kind"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Puts <sha> where the site <site>, named <name> on the ladder, runs a
 candidate, through the plugin the site's kind names. Non-zero when the
 site names no known kind or the candidate cannot be staged.
 
 Usage: sites_stage <name> <site> <sha>
-DOC
+PUB_FUN
 sites_stage() {
   __sites_stage__kind="$(sites_kind_of "$2")" || return 1
 
   kinds_call site "$__sites_stage__kind" stage "$1" "$2" "$3"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the verdicts of the site <site>, named <name> on the ladder, on the
 candidate <sha>, through the plugin the site's kind names: a struct array
 of {name, state, url}. Non-zero when the site names no known kind or could
 not be asked.
 
 Usage: sites_prove <name> <site> <sha>
-DOC
+PUB_FUN
 sites_prove() {
   __sites_prove__kind="$(sites_kind_of "$2")" || return 1
 
   kinds_call site "$__sites_prove__kind" prove "$1" "$2" "$3"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Makes <commit>, which <tag> records, what the site <site>, named <name> on
 the ladder, shows, with <targets> reached there, through the plugin the
 site's kind names. Non-zero when the site names no known kind or any part
 is refused.
 
 Usage: sites_reach <name> <site> <tag> <commit> <targets>
-DOC
+PUB_FUN
 sites_reach() {
   __sites_reach__kind="$(sites_kind_of "$2")" || return 1
 
   kinds_call site "$__sites_reach__kind" reach "$1" "$2" "$3" "$4" "$5"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints one line per site plugin: its name and its summary.
-DOC
+PUB_FUN
 sites_describe() {
   @foreach __sites__describe "$(sites_names)"
 }
 
-: <<'DOC'
+: <<'FUN'
 @foreach callback: prints the listing line for the wrapped plugin <name>.
-DOC
+FUN
 __sites__describe() {
   __sites__describe__name="$(@unwrap "$1")"
   printf '%-12s %s\n' \

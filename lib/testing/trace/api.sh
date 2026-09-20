@@ -1,6 +1,6 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'MODULE'
 The trace: which files a test touches, watched at the process level rather
 than read from its source, so the answer holds in any language.
 
@@ -11,7 +11,7 @@ than read from its source, so the answer holds in any language.
   map.sh            every test of a file-keyed suite traced on its own, as
                     one map keyed by the commit it ran at
   audit.sh          the map checked against the static selection
-DOC
+MODULE
 
 import \
   "$SHELLOPS_DIR/lib/testing/trace/_tracer.sh" \

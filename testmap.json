@@ -505,6 +505,16 @@
             ]
           }
         },
+        "reference": {
+          "source": "lib/reference",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/reference.api.bats",
+              "test/docs-cli.bats"
+            ]
+          }
+        },
         "releases": {
           "source": "lib/releases",
           "full_suite": false,
@@ -886,6 +896,7 @@
         "unit": [
           "test/ci-template-lint-cli.bats",
           "test/compile-cli.bats",
+          "test/docs-cli.bats",
           "test/fingerprint-env.bats",
           "test/fingerprint.api.bats",
         "test/google-cli.bats",

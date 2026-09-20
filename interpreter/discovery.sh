@@ -7,14 +7,14 @@ __shellops_interpreter__snap() {
   declare -F | awk '{print $3}'
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the function names present in <after> and absent from <before> -- the
 functions a source added.
 
 args:
   $1  The function-name snapshot taken before the source
   $2  The function-name snapshot taken after it
-DOC
+FUN
 __shellops_interpreter__discover_new() {
   local before="$1"
   local after="$2"
@@ -27,7 +27,7 @@ __shellops_interpreter__discover_new() {
   grep -vxF -f <(printf '%s\n' "$before") <(printf '%s\n' "$after") || true
 }
 
-:<<'DOC'
+:<<'FUN'
 Re-homes a discovered function under a new name and drops the original. The
 function is global, so the eval'd copy outlives this call; the @-prefixed name is
 unset to keep it out of scope.
@@ -35,13 +35,13 @@ unset to keep it out of scope.
 args:
   $1  The discovered function name (e.g. @do)
   $2  The name to re-home it under
-DOC
+FUN
 __shellops_interpreter__rehome_fn() {
   eval "$(declare -f "$1" | sed "1s/.*/${2} ()/")"
   unset -f "$1"
 }
 
-:<<'DOC'
+:<<'FUN'
 Re-homes a discovered contract function under a collision-free mangled name and
 points its dispatch key at it (the dispatcher invokes ops and types through this
 table).
@@ -50,13 +50,13 @@ args:
   $1  The discovered function name
   $2  The mangled target name
   $3  The dispatch key (e.g. git.current-branch.do)
-DOC
+FUN
 __shellops_interpreter__bind_contract_fn() {
   __shellops_interpreter__rehome_fn "$1" "$2"
   __dispatch["$3"]="$2"
 }
 
-:<<'DOC'
+:<<'FUN'
 Generic structural-contract loader, shared by ops, types, and runners. Snapshots
 the function namespace, calls <outer> (which defines its inner @-roles), and for
 each newly-defined function whose role is in <roles> invokes <binder> <inner-fn>
@@ -70,7 +70,7 @@ args:
   $3  The outer function to invoke (defines the inner @-roles)
   $4  The space-separated set of role names to bind
   $5  The binder applied to each (inner-fn, role)
-DOC
+FUN
 __shellops_interpreter__load_contract() {
   __shellops_interpreter__load_contract__cur="$1"
   __shellops_interpreter__load_contract__key="$2"
@@ -104,7 +104,7 @@ __shellops_interpreter__load_contract() {
   __phase=""
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Registers an operation under its fully-qualified registry name. The dispatch
 mangling consumes the full dotted FQN, so mangled inner names stay collision-free
 across modules (git.current-branch -> __op__git__current_branch__do).
@@ -113,7 +113,7 @@ args:
   $1  The path-derived registry FQN (e.g. git.current-branch)
   $2  The module-relative outer function to invoke (e.g. @operation.current-branch);
       its inner declaration names only the local op, the namespace comes from the path
-DOC
+PUB_FUN
 interpreter_load_op() {
   __shellops_interpreter__load_op__name="$1"
   __shellops_interpreter__load_op__prefix="${1//\./__}"
@@ -122,21 +122,21 @@ interpreter_load_op() {
     "$1" "$1" "$2" "do undo is-done" __shellops_interpreter__bind_op
 }
 
-:<<'DOC'
+:<<'FUN'
 Binder for op roles: re-homes to __op__<prefix>__<role> and keys the dispatcher
 on <name>.<role>. Reads the name/prefix staged by interpreter_load_op.
 
 args:
   $1  The inner contract function (e.g. @do)
   $2  The role name (e.g. do)
-DOC
+FUN
 __shellops_interpreter__bind_op() {
   __shellops_interpreter__bind_contract_fn "$1" \
     "__op__${__shellops_interpreter__load_op__prefix}__${2//-/_}" \
     "${__shellops_interpreter__load_op__name}.${2}"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Registers a type. Module types are namespaced like ops: the FQN is
 <module-path-dotted>.<local-name>, derived from the folder and passed in by
 discovery; <fqn> defaults to the bare local name (top-level / inline use).
@@ -144,7 +144,7 @@ discovery; <fqn> defaults to the bare local name (top-level / inline use).
 args:
   $1  The outer @type.<local-name> function to invoke
   $2  The fully-qualified type name (optional; defaults to the bare local name)
-DOC
+PUB_FUN
 interpreter_load_type() {
   __shellops_interpreter__load_type__local_name="${1#@type.}"
   __shellops_interpreter__load_type__name="${2:-$__shellops_interpreter__load_type__local_name}"
@@ -163,7 +163,7 @@ interpreter_load_type() {
     "$__shellops_interpreter__load_type__default_fn"
 }
 
-:<<'DOC'
+:<<'FUN'
 Binder for type roles: re-homes to __<prefix>__<role>, keys the dispatcher on
 type:<name>.<role>, and records the is/default mangled names for type_register.
 Reads name/prefix and writes is_fn/default_fn in interpreter_load_type's globals.
@@ -171,7 +171,7 @@ Reads name/prefix and writes is_fn/default_fn in interpreter_load_type's globals
 args:
   $1  The inner contract function (@is or @default)
   $2  The role name (is or default)
-DOC
+FUN
 __shellops_interpreter__bind_type() {
   __shellops_interpreter__bind_type__mangled="__${__shellops_interpreter__load_type__prefix}__${2//-/_}"
   __shellops_interpreter__bind_contract_fn "$1" \
@@ -184,7 +184,7 @@ __shellops_interpreter__bind_type() {
   fi
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Loads a @runner.<id>() structural contract: re-homes its inner roles to the flat
 <id>_<role> functions the testing adapter and resolver call directly. Runners are
 invoked by name (command -v <id>_<role>), not through the op dispatcher, so the
@@ -220,7 +220,7 @@ Optional roles:
 args:
   $1  The runner id (e.g. bats)
   $2  The outer @runner.<id> function to invoke
-DOC
+PUB_FUN
 interpreter_load_runner() {
   __shellops_interpreter__load_runner__id="$1"
 
@@ -234,19 +234,19 @@ interpreter_load_runner() {
     "$1" "run_selected run_all suite_schema suite_defaults"
 }
 
-:<<'DOC'
+:<<'FUN'
 Binder for runner roles: re-homes @<role> to the flat <id>_<role> name (no
 dispatch entry). Reads the id staged by interpreter_load_runner.
 
 args:
   $1  The inner contract function (e.g. @run_selected)
   $2  The role name (e.g. run_selected)
-DOC
+FUN
 __shellops_interpreter__bind_runner() {
   __shellops_interpreter__rehome_fn "$1" "${__shellops_interpreter__load_runner__id}_${2//-/_}"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Loads one lint check: a @check.<name>() function whose inner @-functions are
 its roles. Each inner @<role> becomes a plain function named <prefix>_<role>,
 where <prefix> is the check name with dashes turned to underscores
@@ -260,7 +260,7 @@ says what each means.
 args:
   $1  The check name (e.g. doc-comment)
   $2  The outer @check.<name> function to invoke
-DOC
+PUB_FUN
 interpreter_load_check() {
   __shellops_interpreter__load_check__prefix="${1//-/_}"
 
@@ -274,19 +274,19 @@ interpreter_load_check() {
     "$__shellops_interpreter__load_check__prefix" "run languages scopes summary hint"
 }
 
-:<<'DOC'
+:<<'FUN'
 Binder for check roles: re-homes @<role> to the flat <prefix>_<role> name (no
 dispatch entry). Reads the prefix staged by interpreter_load_check.
 
 args:
   $1  The inner contract function (e.g. @run)
   $2  The role name (e.g. run)
-DOC
+FUN
 __shellops_interpreter__bind_check() {
   __shellops_interpreter__rehome_fn "$1" "${__shellops_interpreter__load_check__prefix}_${2//-/_}"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Loads a @forge.<id>() contract: each inner @<role> becomes <id>_<role>, called
 by name and never through the op dispatcher. api_base and run_status are
 required; every other role is optional. A missing required role fails naming
@@ -295,7 +295,7 @@ the forge and the role.
 args:
   $1  The forge id (e.g. gitlab)
   $2  The outer @forge.<id> function to invoke
-DOC
+PUB_FUN
 interpreter_load_forge() {
   __shellops_interpreter__load_forge__id="$1"
 
@@ -309,8 +309,10 @@ interpreter_load_forge() {
     "$1" "$(@join "$__shellops_interpreter__FORGE_REQUIRED" ' ')"
 }
 
-# The roles a forge may declare, the facade's dispatch surface, and the two it
-# must.
+: <<'CONST'
+The roles a forge may declare, the facade's dispatch surface, and the two it
+must.
+CONST
 __shellops_interpreter__FORGE_ROLES="$(@arr \
   api_base token_env run_status create_release upload_artifact \
   get_review create_review update_review \
@@ -327,18 +329,18 @@ __shellops_interpreter__FORGE_ROLES="$(@arr \
 )"
 __shellops_interpreter__FORGE_REQUIRED="$(@arr api_base run_status)"
 
-:<<'DOC'
+:<<'FUN'
 Re-homes @<role> to <id>_<role> for the forge interpreter_load_forge staged.
 
 args:
   $1  The inner contract function (e.g. @run_status)
   $2  The role name (e.g. run_status)
-DOC
+FUN
 __shellops_interpreter__bind_forge() {
   __shellops_interpreter__rehome_fn "$1" "${__shellops_interpreter__load_forge__id}_${2//-/_}"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Loads one plugin of any kind: a @<kind>.<name>() function whose inner
 @-functions are its roles. Each inner @<role> becomes a plain function named
 <prefix>_<role>, where <prefix> is the plugin name with dashes turned to
@@ -356,7 +358,7 @@ args:
   $3  The outer @<kind>.<name> function to invoke
   $4  The space-separated roles the kind knows
   $5  The space-separated roles the kind requires
-DOC
+PUB_FUN
 interpreter_load_kind() {
   __shellops_interpreter__load_kind__prefix="${2//-/_}"
 
@@ -370,19 +372,19 @@ interpreter_load_kind() {
     "$__shellops_interpreter__load_kind__prefix" "$5"
 }
 
-:<<'DOC'
+:<<'FUN'
 Binder for any kind's roles: re-homes @<role> to the flat <prefix>_<role>
 name (no dispatch entry). Reads the prefix staged by interpreter_load_kind.
 
 args:
   $1  The inner contract function (e.g. @run)
   $2  The role name (e.g. run)
-DOC
+FUN
 __shellops_interpreter__bind_kind() {
   __shellops_interpreter__rehome_fn "$1" "${__shellops_interpreter__load_kind__prefix}_${2//-/_}"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Loads one import provider: an @imports.<id>() function whose inner
 @-functions are its roles. Each inner @<role> becomes a plain function named
 <id>_<role> (shell_loaders). Providers are called by name, not through the op
@@ -396,7 +398,7 @@ checks that; lib/testing/imports/registry.sh says what each means.
 args:
   $1  The provider id (e.g. shell)
   $2  The outer @imports.<id> function to invoke
-DOC
+PUB_FUN
 interpreter_load_imports() {
   __shellops_interpreter__load_imports__id="$1"
 
@@ -406,19 +408,19 @@ interpreter_load_imports() {
     __shellops_interpreter__bind_imports
 }
 
-:<<'DOC'
+:<<'FUN'
 Binder for import-provider roles: re-homes @<role> to the flat <id>_<role>
 name (no dispatch entry). Reads the id staged by interpreter_load_imports.
 
 args:
   $1  The inner contract function (e.g. @edges)
   $2  The role name (e.g. edges)
-DOC
+FUN
 __shellops_interpreter__bind_imports() {
   __shellops_interpreter__rehome_fn "$1" "${__shellops_interpreter__load_imports__id}_${2//-/_}"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Loads an @agent.<id>() structural contract, one provider adaptor of the agents
 registry: re-homes its inner roles to the flat <id>_<role> functions the
 facade in lib/agents/api.sh dispatches to as agents_<role>. Adaptors are
@@ -430,7 +432,7 @@ cancel, archive, artifacts, list_models.
 args:
   $1  The adaptor id (e.g. cursor)
   $2  The outer @agent.<id> function to invoke
-DOC
+PUB_FUN
 interpreter_load_agent() {
   __shellops_interpreter__load_agent__id="${1//-/_}"
   __shellops_interpreter__load_contract \
@@ -442,19 +444,20 @@ interpreter_load_agent() {
     "$__shellops_interpreter__load_agent__id" "$__shellops_interpreter__AGENT_ROLES"
 }
 __shellops_interpreter__AGENT_ROLES="token_env_name run followup get_run list_agents list_runs cancel archive artifacts list_models"
-:<<'DOC'
+
+:<<'FUN'
 Binder for agent roles: re-homes @<role> to the flat <id>_<role> name (no
 dispatch entry), a dash in the id spelled as an underscore. Reads the id
 staged by interpreter_load_agent.
 args:
   $1  The inner contract function (e.g. @run)
   $2  The role name (e.g. run)
-DOC
+FUN
 __shellops_interpreter__bind_agent() {
   __shellops_interpreter__rehome_fn "$1" "${__shellops_interpreter__load_agent__id}_${2//-/_}"
 }
 
-:<<'DOC'
+:<<'FUN'
 Fails, printing "<who> missing required role(s): <roles>" to stderr, when any
 of the space-separated <roles> is not defined as <prefix>_<role> after a load.
 Succeeds quietly when all are.
@@ -463,7 +466,7 @@ args:
   $1  Who is asking, as the error's prefix (e.g. "interpreter_load_check: check indent")
   $2  The function prefix the roles were re-homed under (e.g. indent)
   $3  The space-separated required roles
-DOC
+FUN
 __shellops_interpreter__require_roles() {
   __shellops_interpreter__require_roles__missing=$(__shellops_interpreter__missing_roles "$2" "$3")
   @defined "$__shellops_interpreter__require_roles__missing" || return 0
@@ -473,14 +476,14 @@ __shellops_interpreter__require_roles() {
   return 1
 }
 
-:<<'DOC'
+:<<'FUN'
 Echoes the <roles> not defined as <prefix>_<role> after a load, space-joined
 (empty when every one is present).
 
 args:
   $1  The function prefix the roles were re-homed under (e.g. bats)
   $2  The space-separated required roles
-DOC
+FUN
 __shellops_interpreter__missing_roles() {
   __shellops_interpreter__missing_roles__missing=""
   for __shellops_interpreter__missing_roles__role in $2; do
@@ -490,7 +493,7 @@ __shellops_interpreter__missing_roles() {
   printf '%s' "${__shellops_interpreter__missing_roles__missing% }"
 }
 
-:<<'DOC'
+:<<'FUN'
 The fully-qualified registry name of an op is DERIVED FROM ITS PATH, not from
 the inner function name. The handle path mirrors the filesystem under the ops
 root, with '/' becoming '.'. This is the bash interpreter's half of the model
@@ -500,7 +503,7 @@ the other half and uses the same path<->handle mapping.
 Compose an op's FQN from its path relative to <root>:
   <root>/git/current-branch.op.sh  ->  git.current-branch
   <root>/deploy.op.sh              ->  deploy   (top-level, single segment)
-DOC
+FUN
 __shellops_interpreter__ops_fqn_for_path() {
   local root="$1"
   local file="$2"
@@ -510,7 +513,7 @@ __shellops_interpreter__ops_fqn_for_path() {
   printf '%s\n' "${stem//\//.}"
 }
 
-:<<'DOC'
+:<<'FUN'
 Composes a module type's FQN from the folder its file sits in under <root> and
 its local declaration name. The file stem plays no part: a type's FQN does not
 depend on which .op.sh file inside the module declares it. A type declared at
@@ -523,7 +526,7 @@ args:
   $1  The ops root
   $2  The .op.sh file declaring the type
   $3  The local declaration name (e.g. @type.datacenter)
-DOC
+FUN
 __shellops_interpreter__type_fqn_for_path() {
   local root="$1"
   local file="$2"
@@ -539,7 +542,7 @@ __shellops_interpreter__type_fqn_for_path() {
   printf '%s\n' "${dir//\//.}.${local_name}"
 }
 
-:<<'DOC'
+:<<'FUN'
 Registers every @type.* a freshly-sourced op file declares, each under the FQN
 its path derives, and records them as primitives when the tree's kind is
 "builtin". The declarations are read off the file itself: a struct scalar's
@@ -554,16 +557,16 @@ args:
   $2  The .op.sh file just sourced
   $3  The tree's kind ("builtin" or "module")
   $4  The function names the source added, one per line
-DOC
+FUN
 __shellops_interpreter__register_file_types() {
   __shellops_interpreter__register_declared_types "$1" "$2" "$3"
   __shellops_interpreter__declares_op "$4"
 }
 
-:<<'DOC'
+:<<'FUN'
 Registers each @type.* declared at column zero of the op file $2 under the
 ops root $1, as a primitive when the tree's kind $3 is "builtin".
-DOC
+FUN
 __shellops_interpreter__register_declared_types() {
   local root="$1"
   local file="$2"
@@ -578,9 +581,9 @@ __shellops_interpreter__register_declared_types() {
   done <<< "$(grep -oE '^@type\.[^( ]+' "$file" || true)"
 }
 
-:<<'DOC'
+:<<'FUN'
 Succeeds when the function names $1, one per line, hold an @operation.*.
-DOC
+FUN
 __shellops_interpreter__declares_op() {
   local fn
 
@@ -593,7 +596,7 @@ __shellops_interpreter__declares_op() {
   return 1
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Discovers and loads every *.op.sh beneath <root>, in two passes so that every
 type is registered before an op body can reference one: the first sources each
 file and registers the types it declares, the second loads the operations. Each
@@ -607,7 +610,7 @@ args:
   $2  The tree's kind: "builtin" for the global builtins/ tree, whose types
       register as primitives, or "module" (the default, e.g. lib/), whose types
       register as module types. Ops are authored the same way in either tree.
-DOC
+PUB_FUN
 interpreter_load_ops_tree() {
   local root="$1"
   local kind="${2:-module}"

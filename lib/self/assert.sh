@@ -4,7 +4,7 @@ import \
   "$SHELLOPS_DIR/lib/log/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Asserting that ops.lock-provisioned tools are present.
 
 Tools are pinned in ops.lock and installed by `ops install`; building them on
@@ -15,9 +15,9 @@ the ops.lock entry that provisions the missing tool. Domain libs wrap
 self_assert_tool in a named assertion (rust_assert_cargo_tool,
 node_assert_node, vercel_assert_cli) that supplies their channel and suggested
 entry fields.
-DOC
+MODULE
 
-: <<'DOC'
+: <<'PUB_FUN'
 Asserts that <tool> is on PATH. On a miss, renders the standard error, the
 `ops install` provision hint, the suggested ops.lock entry when <channel> is
 given, and any extra hint lines, then returns 1.
@@ -29,7 +29,7 @@ args:
   $@  Extra hint lines, rendered last
 
   self_assert_tool cargo-fuzz cargo-binstall "$(@obj '.version' '<version>')"
-DOC
+PUB_FUN
 self_assert_tool() {
   __self_assert_tool__tool="${1:?usage: self_assert_tool <tool> [<channel> <entry> [hints...]]}"
   __self_assert_tool__channel="${2:-}"
@@ -62,7 +62,7 @@ self_assert_tool() {
   return 1
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Renders the "add it to your ops.lock" hint block: the suggestion line, a blank
 spacer, then the <channel>.<tool> entry carrying the fields in <entry>,
 pretty-printed one hint line at a time.
@@ -73,7 +73,7 @@ args:
   $3  Entry fields as a struct; "" renders an empty entry
 
   self_hint_lock_entry vercel script "$(@obj '.version' '<version>')"
-DOC
+PUB_FUN
 self_hint_lock_entry() {
   __self_hint_lock_entry__tool="${1:?usage: self_hint_lock_entry <tool> <channel> <entry>}"
   __self_hint_lock_entry__channel="${2:?usage: self_hint_lock_entry <tool> <channel> <entry>}"

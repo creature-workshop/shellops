@@ -1,15 +1,15 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'MODULE'
 Resolving the binary a test framework runner executes.
 
 Every runner prefers copies it can pin — the project's vendored or
 package-managed copy first — over whatever PATH happens to hold. This
 is that preference order as a single primitive, so each runner states
 only its candidate list.
-DOC
+MODULE
 
-: <<'DOC'
+: <<'PUB_FUN'
 Echoes the first executable among the candidate paths, falling back to a
 PATH lookup of the name; echoes nothing and returns 1 when none resolves.
 
@@ -19,7 +19,7 @@ PATH lookup of the name; echoes nothing and returns 1 when none resolves.
 args:
   $1    The binary name for the PATH fallback.
   $2..  Candidate paths, most preferred first.
-DOC
+PUB_FUN
 testing_resolve_binary() {
   __testing_resolve_binary__name="$1"
   shift

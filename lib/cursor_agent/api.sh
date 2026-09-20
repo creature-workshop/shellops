@@ -5,7 +5,7 @@ import \
   "$SHELLOPS_DIR/lib/self/api.sh" \
   "$SHELLOPS_DIR/lib/xplat/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 The Cursor CLI, `agent`, as a pinned tool.
 
 Cursor publishes the CLI as one tarball per version and platform, and its
@@ -16,51 +16,51 @@ tool, the tools cache carries it between jobs, and a bump is a lock change.
 The tool plugin beside this file, cursor-agent.tool.op.sh, hands the
 version over; the cursor-cli agent adaptor (lib/agents/cursor-cli) is what
 runs it.
-DOC
+MODULE
 
 __cursor_agent__BASE_URL="https://downloads.cursor.com/lab"
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the directory Cursor CLI versions install under: CURSOR_AGENT_HOME
 when set, otherwise the cursor-agent entry of the tools home.
-DOC
+PUB_FUN
 cursor_agent__home() {
   printf '%s\n' "${CURSOR_AGENT_HOME:-$(self_tool_home .cursor-agent)}"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the install directory for Cursor CLI version $1.
-DOC
+PUB_FUN
 cursor_agent__install_dir() {
   printf '%s\n' "$(cursor_agent__home)/cursor-agent-$1"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the directory `agent` is linked in for version $1, the one PATH gets.
 The package itself is hundreds of files, so PATH carries this and not it.
-DOC
+PUB_FUN
 cursor_agent__bin_dir() {
   printf '%s\n' "$(cursor_agent__install_dir "$1")/bin"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the URL of the package for Cursor CLI version $1 on this platform.
 Cursor spells the platform as linux or darwin over x64 or arm64; a host it
 does not build for fails naming its architecture.
 
     cursor_agent__tarball_url 2026.09.15-d2fe57e
     -> https://downloads.cursor.com/lab/2026.09.15-d2fe57e/linux/x64/agent-cli-package.tar.gz
-DOC
+PUB_FUN
 cursor_agent__tarball_url() {
   __cursor_agent__tarball_url__arch="$(__cursor_agent__arch)" || return 1
   printf '%s\n' "${__cursor_agent__BASE_URL}/$1/$(__cursor_agent__os)/${__cursor_agent__tarball_url__arch}/agent-cli-package.tar.gz"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the operating system as Cursor's download path spells it.
 
     __cursor_agent__os  ->  linux
-DOC
+FUN
 __cursor_agent__os() {
   case "$(uname -s)" in
     Darwin) printf 'darwin\n' ;;
@@ -68,12 +68,12 @@ __cursor_agent__os() {
   esac
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the architecture as Cursor's download path spells it, and fails on
 one Cursor does not build for.
 
     __cursor_agent__arch  ->  x64
-DOC
+FUN
 __cursor_agent__arch() {
   case "$(xplat_arch_uname)" in
     x86_64|amd64) printf 'x64\n' ;;
@@ -85,20 +85,20 @@ __cursor_agent__arch() {
   esac
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints true when Cursor CLI version $1 is installed in the tools home, false
 otherwise.
-DOC
+PUB_FUN
 cursor_agent__installed() {
   @succeeds [ -x "$(cursor_agent__bin_dir "$1")/agent" ]
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Installs Cursor CLI version $1 into the tools home and puts `agent` on PATH.
 The version comes from ops.lock through the tool plugin, the one place it
 is written; an empty one fails. A version already installed is only put on
 PATH.
-DOC
+PUB_FUN
 cursor_agent__install() {
   if ! @defined "${1:-}"; then
     error "cursor_agent__install: a version is required; ops.lock pins it"
@@ -119,18 +119,18 @@ cursor_agent__install() {
   log "cursor-agent $1 ready"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Removes Cursor CLI version $1 from the tools home.
-DOC
+PUB_FUN
 cursor_agent__uninstall() {
   rm -rf "$(cursor_agent__install_dir "$1")"
 }
 
-: <<'DOC'
+: <<'FUN'
 Downloads the package at $1 and extracts it into the install directory for
 version $2, dropping the package's one enclosing directory so `cursor-agent`
 sits at the top of the install directory.
-DOC
+FUN
 __cursor_agent__download_and_extract() {
   __cursor_agent__download_and_extract__dir="$(cursor_agent__install_dir "$2")"
   __cursor_agent__download_and_extract__tmpfile="$(mktemp)"
@@ -145,10 +145,10 @@ __cursor_agent__download_and_extract() {
   rm -f "$__cursor_agent__download_and_extract__tmpfile"
 }
 
-: <<'DOC'
+: <<'FUN'
 Links `agent`, and the older name `cursor-agent`, in the bin directory of
 version $1 to the executable the package ships.
-DOC
+FUN
 __cursor_agent__link_agent() {
   __cursor_agent__link_agent__bin="$(cursor_agent__bin_dir "$1")"
 
@@ -157,10 +157,10 @@ __cursor_agent__link_agent() {
   ln -sf ../cursor-agent "$__cursor_agent__link_agent__bin/cursor-agent"
 }
 
-: <<'DOC'
+: <<'FUN'
 Puts the bin directory of version $1 on PATH, for this shell and for every
 later shell that sources .envrc.
-DOC
+FUN
 __cursor_agent__export_env() {
   __cursor_agent__export_env__bin="$(cursor_agent__bin_dir "$1")"
   export PATH="${__cursor_agent__export_env__bin}:${PATH}"

@@ -1,10 +1,22 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-:<<'DOC'
+USAGE="$(cat <<'HELP'
 The sync-hat action under the name the agents--sync-role creatures member
 calls, so a consumer on that member gets the hat/* label from the shellops it
 vendors.
-DOC
+HELP
+)"
 
-exec "$(dirname "$0")/sync-hat" "$@"
+main() {
+  case "${1:-}" in
+    -h|--help)
+      printf '%s\n' "$USAGE"
+      exit 0
+      ;;
+  esac
+
+  exec "$(dirname "$0")/sync-hat" "$@"
+}
+
+main "$@"

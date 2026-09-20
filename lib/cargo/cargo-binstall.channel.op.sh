@@ -33,9 +33,9 @@ function __cargo_binstall__install() {
   cargo binstall -y $args "${crate}@${version}"
 }
 
-: <<'DOC'
+: <<'FUN'
 Succeeds when the entry asks for the statically linked musl build.
-DOC
+FUN
 function __cargo_binstall__wants_musl() {
   local musl default
   default="$(@false)"
@@ -43,7 +43,7 @@ function __cargo_binstall__wants_musl() {
   @is_true "$musl"
 }
 
-: <<'DOC'
+: <<'FUN'
 Target triple for the host's statically linked musl build.
 
 A crate's default (gnu) artifact is built against whatever glibc its release
@@ -51,7 +51,7 @@ runner had, so it can refuse to start on an older distro -- cargo-tarpaulin's
 0.35.4 gnu build needs GLIBC 2.38 and dies on Ubuntu 22.04's 2.35. The musl
 build is static and runs anywhere. Derived from the host arch rather than
 hardcoded, so aarch64 machines resolve their own artifact.
-DOC
+FUN
 function __cargo_binstall__musl_target() {
   xplat_target_triple "$(xplat_arch_uname)" "unknown" "linux" "musl"
 }

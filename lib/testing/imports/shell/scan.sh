@@ -4,7 +4,7 @@ import \
   "$SHELLOPS_DIR/lib/args/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Reading the files a shell file loads, as the shell reads them: the reader the
 shell-family providers answer @edges through.
 
@@ -16,12 +16,12 @@ prefilter.awk spares the lexer every line that can neither open a heredoc nor
 load a file; and targets.awk prints the arguments of every command whose word
 loads a file. edges.jq then resolves each target to the project-relative
 file it names.
-DOC
+MODULE
 
 __imports_scan__DIR="$SHELLOPS_DIR/lib/testing/imports/shell"
 __imports_scan__EDGES="$__imports_scan__DIR/edges.jq"
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the loads among <files> (one per line, $PROJ-relative) as a struct
 array of {from, to} edges, project-relative and unique, for a shell-family
 provider whose loading words are <loaders> (a struct array) and whose roots
@@ -32,7 +32,7 @@ static read can name is left out.
   ->  [{"from": "lib/git/api.sh", "to": "lib/structs/api.sh"}, ...]
 
 Usage: imports_shell_edges <loaders> <roots> <files>
-DOC
+PUB_FUN
 imports_shell_edges() {
   __imports_shell_edges__targets="$(imports_scan_targets "$PROJ" "$1" "$3")" || return 1
   __imports_shell_edges__lines="$(@split "$__imports_shell_edges__targets")" || return 1
@@ -42,7 +42,7 @@ imports_shell_edges() {
     --arg proj "$PROJ"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the loads the files under <root> make, one per line as
 "<file>TAB<target>": the file relative to <root>, and the target as written,
 quotes bound away but variables unexpanded. <loaders> is the struct array
@@ -54,7 +54,7 @@ of loading words and <files> the files to read, one per line, relative to
       lib/git/api.sh<TAB>$SHELLOPS_DIR/lib/string/api.sh
 
 Usage: imports_scan_targets <root> <loaders> <files>
-DOC
+PUB_FUN
 imports_scan_targets() {
   __imports_scan_targets__loaders="$(@join "$2" ' ')"
   (
@@ -63,12 +63,12 @@ imports_scan_targets() {
   )
 }
 
-: <<'DOC'
+: <<'FUN'
 Runs the scanner over <files...> in the current directory, with <loaders> the
 space-separated loading words. Prints nothing for no files.
 
 Usage: __imports_scan__awk <loaders> [file...]
-DOC
+FUN
 __imports_scan__awk() {
   __imports_scan__awk__loaders="$1"
   shift

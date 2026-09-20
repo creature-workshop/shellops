@@ -6,7 +6,7 @@ import \
   "$SHELLOPS_DIR/lib/versions/api.sh" \
   "$SHELLOPS_DIR/lib/manifest/api.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Syncs the project manifest to match a given version.
 
 Usage: ops sync-manifest <version>
@@ -23,7 +23,7 @@ Behavior:
   - For prereleases: leaves 'stable' and 'releases' as they are. Only a
     release moves stable, so the record keeps the last one cut; a tag from
     an earlier numbering of the repository never reaches it.
-EOF
+HELP
 )"
 
 ARG_VERSION=""

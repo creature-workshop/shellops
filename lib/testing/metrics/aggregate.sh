@@ -2,19 +2,19 @@
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 Reading a directory of records and aggregating them into the rollout numbers.
-DOC
+FRAGMENT
 
 __testing_metrics__ROLLUP="$SHELLOPS_DIR/lib/testing/metrics/rollup.jq"
 
-:<<'DOC'
+:<<'PUB_FUN'
 The records in the metrics directory, as a struct array, oldest first. A file
 that does not parse or that the schema rejects is skipped with a warning rather
 than poisoning the aggregate. Yields an empty array when the directory is absent.
 
 Usage: testing_metrics_records
-DOC
+PUB_FUN
 testing_metrics_records() {
   __testing_metrics__records__dir="$(testing_metrics_dir)"
   if [ ! -d "$__testing_metrics__records__dir" ]; then
@@ -29,12 +29,12 @@ testing_metrics_records() {
     "$(@arr)"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 The newest record's file in the metrics directory, or nothing when there is
 none. Names sort chronologically, so the newest is the last.
 
 Usage: testing_metrics_latest_record_file
-DOC
+PUB_FUN
 testing_metrics_latest_record_file() {
   __testing_metrics__latest_record_file__dir="$(testing_metrics_dir)"
   if [ ! -d "$__testing_metrics__latest_record_file__dir" ]; then
@@ -44,12 +44,12 @@ testing_metrics_latest_record_file() {
     | tail -n 1
 }
 
-:<<'DOC'
+:<<'FUN'
 The record files in <dir>, one path per line, sorted by name (which sorts them
 by run start). No records is no output.
 
   $1 dir
-DOC
+FUN
 __testing_metrics__record_files() {
   (
     cd "$1" 2>/dev/null || exit 0
@@ -63,12 +63,12 @@ __testing_metrics__record_files() {
   return 0
 }
 
-:<<'DOC'
+:<<'FUN'
 @reduce callback: appends one record file's contents, skipping what it cannot
 trust.
 
   $1 accumulator (records)   $2 file path (wrapped)
-DOC
+FUN
 __testing_metrics__absorb_record() {
   __testing_metrics__absorb_record__file="$(@unwrap "$2")"
   __testing_metrics__absorb_record__json="$(__testing_metrics__read \
@@ -81,7 +81,7 @@ __testing_metrics__absorb_record() {
   @push "$1" "$__testing_metrics__absorb_record__json"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Aggregates records into the rollout numbers: how many runs, how narrow the
 narrowed ones were, and how much wall clock that bought against the full-suite
 runs recorded beside them.
@@ -93,7 +93,7 @@ full-suite run exists to compare against -- an unmeasured quantity reads as
 unmeasured, never as zero.
 
 Usage: testing_metrics_rollup "$(testing_metrics_records)"
-DOC
+PUB_FUN
 testing_metrics_rollup() {
   @jq "$__testing_metrics__ROLLUP" "$1"
 }

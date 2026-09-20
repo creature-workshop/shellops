@@ -1,0 +1,39 @@
+# lib/testing/trace/map.sh (fragment)
+
+The trace map: every test of every file-keyed suite run one file at a time
+under the tracer, and what each one touched, as one struct keyed by the
+commit it ran at. Each test file runs in a fresh process the caller names
+(ops test suite <name> <file>, for the CLI), and only that process's
+descendants count, so what it loads to start is not the test's dependency.
+
+  testing__trace__map   the map for a set of suites, every test run traced
+
+## Public functions
+
+### `testing__trace__map`
+
+Records the map for the effective <suites>: every test file of every
+traceable suite run on its own under the tracer by the given command. A
+suite is traceable when its runner joins escapes by file path and it has a
+root to enumerate under. Fails when the host cannot trace; a test that
+fails still records what it read, with its status.
+
+  testing__trace__map "$suites" "$SHELLOPS_DIR/cli/test" suite
+  ->  {"commit": "9fa43442...", "recorded_at": "2026-09-18T20:00:00Z",
+       "tracer": "strace", "suites": {"unit": {"runner": "bats", "tests": {
+         "test/string.api.bats": {"status": "passed", "reads": [...], ...}}}}}
+
+args:
+  $1  The effective suites (from testing_effective_suites)
+  $@  The command that runs one file of a suite, given the suite name and
+      the file as its last two arguments
+
+| Argument | Meaning |
+| --- | --- |
+| `$1` | The effective suites (from testing_effective_suites) |
+| `$@` | The command that runs one file of a suite, given the suite name and the file as its last two arguments |
+
+## Private functions
+
+`__testing__trace__map__commit`, `__testing__trace__map__suite`, `__testing__trace__map__traceable`, `__testing__trace__map__files`, `__testing__trace__map__test`, `__testing__trace__map__entry`, `__testing__trace__map__status`, `__testing__trace__map__run`
+

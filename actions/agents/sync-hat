@@ -3,7 +3,7 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
-:<<'DOC'
+USAGE="$(cat <<'HELP'
 Puts on a code review the hat/* label its Linear issues call for, so who
 owns the work shows on the forge at a glance.
 
@@ -15,7 +15,8 @@ A missing FORGE_PR_TOKEN (or FORGE_ADMIN_TOKEN) skips the action, and so does
 a missing LINEAR_API_KEY: without the key every review would read
 hat/unknown, which says nothing about the work and hides a label a human
 set. A label change the forge refuses is logged and does not fail the run.
-DOC
+HELP
+)"
 
 import \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
@@ -24,6 +25,13 @@ import \
   "$SHELLOPS_DIR/lib/hats/api.sh"
 
 main() {
+  case "${1:-}" in
+    -h|--help)
+      log "$USAGE"
+      exit 0
+      ;;
+  esac
+
   __main__review_number="$(forge_review_in_context)"
   if ! @defined "$__main__review_number"; then
     error "No code review number available. Is this running in a code-review pipeline?"
@@ -58,18 +66,18 @@ main() {
   sync_hat_label "$__main__forge_options" "$__main__resolved"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the Linear team whose identifiers this repository uses, and nothing when
 the manifest names none, in which case no text can name an issue.
-DOC
+FUN
 team_key() {
   manifest_get linear_team || true
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the code review, failing loudly: without it there is nothing to read
 mentions out of.
-DOC
+FUN
 read_review() {
   forge_get_review "$1" || {
     error "Could not read code review #$(@get "$1" '.review_number')."
@@ -77,13 +85,13 @@ read_review() {
   }
 }
 
-:<<'DOC'
+:<<'FUN'
 Puts the hat/* label the resolved issues call for on the code review and takes
 off any other lane label. With no issue resolved that is hat/unknown, which
 is as much as the review says about its owner.
 
 Usage: sync_hat_label "$forge_options" "$issues"
-DOC
+FUN
 sync_hat_label() {
   __sync_hat_label__wanted="$(@arr "$(hat_label "$2")")"
   __sync_hat_label__current="$(current_hat_labels)" || return 0
@@ -103,10 +111,10 @@ sync_hat_label() {
   log "$(hat_label_change_said "$__sync_hat_label__wanted" "$__sync_hat_label__remove")"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the lane labels the code review carries now, failing when the forge
 cannot say: without them a stale label could not be taken off.
-DOC
+FUN
 current_hat_labels() {
   __current_hat_labels__labels="$(forge_review_labels)" || {
     log "Could not read the code review's labels; leaving the hat label alone."
@@ -116,13 +124,13 @@ current_hat_labels() {
   hat_labels_among "$__current_hat_labels__labels"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the log line for a hat label change: the label set, and the ones taken
 off when there were any.
 
   hat_label_change_said '["hat/ktlo"]' '["role/ktlo"]'
     ->  Set the hat label to hat/ktlo, taking off role/ktlo.
-DOC
+FUN
 hat_label_change_said() {
   __hat_label_change_said__set="$(@join "$1" "")"
   if [ "$(@len "$2")" -eq 0 ]; then

@@ -6,7 +6,7 @@ import \
   "$SHELLOPS_DIR/lib/google/drive/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 Drive export: a Google-type file (a Doc, a Sheet, Slides) rendered as a
 real file format. A Google type has no bytes of its own, so files.export
 renders it; a file with bytes (a PDF the documents pipeline pushed)
@@ -15,7 +15,7 @@ says which a file takes, so a caller never guesses.
 
 Google caps an export at 10 MB. A refusal names Google's reason; past
 the cap it says to read a Sheet through the range verbs instead.
-DOC
+FRAGMENT
 
 __drive_export__DIR="$SHELLOPS_DIR/lib/google/drive"
 __drive_export__CAP="10 MB"
@@ -24,27 +24,27 @@ __drive_export__CAP_REASON="exportSizeLimitExceeded"
 # shellcheck disable=SC2034  # the MIME type an export as PDF asks for
 DRIVE_PDF_MIME="application/pdf"
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the MIME types file $1 exports to as the account in options $2,
 from the file's export links; a file with bytes of its own exports to
 nothing.
 
     drive_export_formats 1OtM "$opts"  ->  ["application/pdf","text/csv",…]
-DOC
+PUB_FUN
 drive_export_formats() {
   __drive_export_formats__opts="$(@set "$2" '.fields' exportLinks)"
   __drive_export_formats__file="$(drive_get_file "$1" "$__drive_export_formats__opts")" || return 1
   @jq "$__drive_export__DIR/export_formats.jq" "$__drive_export_formats__file" -c
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints why an export of file $1 as $2 was refused, as the account in
 options $3. A download carries no error envelope, so this asks for the
 export once more as a request whose refusal does, and reads Google's
 reason out of it; prints nothing when that request goes through.
 
     __drive_export__reason 1OtM text/csv "$opts"  ->  exportSizeLimitExceeded
-DOC
+FUN
 __drive_export__reason() {
   __drive_export__reason__query="$(@obj '.mimeType' "$2")"
   if google_get drive "files/$1/export" "$__drive_export__reason__query" "$3" > /dev/null 2>&1; then
@@ -54,10 +54,10 @@ __drive_export__reason() {
   @jq "$__drive_export__DIR/export_reason.jq" "$__drive_export__reason__envelope" -r
 }
 
-: <<'DOC'
+: <<'FUN'
 Reports the refusal of an export of file $1 as $2 for reason $3: the
 cap, with what to do instead, or the reason as Google gave it.
-DOC
+FUN
 __drive_export__refuse() {
   if [ "$3" = "$__drive_export__CAP_REASON" ]; then
     error "drive: $1 as $2 is past Google's $__drive_export__CAP export cap; read a Sheet through the range verbs instead"
@@ -66,14 +66,14 @@ __drive_export__refuse() {
   fi
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Exports Google-type file $1 as $2 (text/csv, application/pdf, or the xlsx
 type) to path $3 as the account in options $4. A refusal names its
 reason; past Google's 10 MB cap it says to read a Sheet through the range
 verbs instead.
 
     drive_export_file 1OtM text/csv job_targets.csv "$opts"
-DOC
+PUB_FUN
 drive_export_file() {
   __drive_export_file__request="$(new_google_request GET drive "files/$1/export")"
   __drive_export_file__request="$(@set "$__drive_export_file__request" '.query.mimeType' "$2")"
@@ -85,12 +85,12 @@ drive_export_file() {
   return 1
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Exports Google-type file $1 to path $2 as the account in options $3 as
 the PDF that gets sent: the proposal or one-pager a Doc holds.
 
     drive_export_pdf 1Doc proposal.pdf "$opts"
-DOC
+PUB_FUN
 drive_export_pdf() {
   drive_export_file "$1" "$DRIVE_PDF_MIME" "$2" "$3"
 }

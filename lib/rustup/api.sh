@@ -1,14 +1,14 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'MODULE'
 Where the Rust toolchain lives and how it gets there: the cargo and rustup
 homes, the rustup installer and uninstaller, and adding a toolchain with its
 components to a rustup a cache restored. Every function settles both homes
 before it runs anything, so an installer, a later job step and a developer
 shell all find the one toolchain.
-DOC
+MODULE
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the directory cargo keeps its binaries and registry in. A CARGO_HOME the
 caller set wins; otherwise it is the shellops tool home for cargo, so a CI job
 that points SHELLOPS_TOOLS_HOME at a cached directory keeps the toolchain in
@@ -16,43 +16,43 @@ the cache, and a developer shell keeps ~/.cargo.
 
     rustup_cargo_home                                        ->  /home/me/.cargo
     SHELLOPS_TOOLS_HOME=/p/.ops/cache/tools rustup_cargo_home  ->  /p/.ops/cache/tools/cargo
-DOC
+PUB_FUN
 rustup_cargo_home() {
   echo "${CARGO_HOME:-$(self_tool_home .cargo)}"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the directory rustup keeps its toolchains in, on the same terms as
 rustup_cargo_home: a RUSTUP_HOME the caller set wins, otherwise the shellops tool
 home for rustup.
 
     rustup_home                                        ->  /home/me/.rustup
     SHELLOPS_TOOLS_HOME=/p/.ops/cache/tools rustup_home  ->  /p/.ops/cache/tools/rustup
-DOC
+PUB_FUN
 rustup_home() {
   echo "${RUSTUP_HOME:-$(self_tool_home .rustup)}"
 }
 
-: <<'DOC'
+: <<'FUN'
 Puts CARGO_HOME and RUSTUP_HOME in the environment of everything this process
 runs from here on, at the homes rustup_cargo_home and rustup_home name.
 
 rustup, cargo and every crate installed through them read those two variables
 to find the toolchain, so a caller that is about to run one of them exports
 both first and they all agree on one location.
-DOC
+FUN
 __rustup__export_homes() {
   CARGO_HOME="$(rustup_cargo_home)"
   RUSTUP_HOME="$(rustup_home)"
   export CARGO_HOME RUSTUP_HOME
 }
 
-: <<'DOC'
+: <<'FUN'
 Settles where the Rust toolchain lives before an installer writes it there:
 exports both homes for this process, and records them in .ops/cache/env.sh so
 every later job step reads the same two values and finds the toolchain the
 cache restored.
-DOC
+FUN
 __rustup__adopt_homes() {
   __rustup__export_homes
   self_add_persistent_env CARGO_HOME "$CARGO_HOME"
@@ -70,7 +70,7 @@ __rustup__ensure_path() {
   export PATH="$__rustup__ensure_path__cargo_bin:$PATH"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Points CARGO_HOME and RUSTUP_HOME at the toolchain, sources the rustup/cargo
 env file and prepends cargo's bin dir to PATH.
 
@@ -79,7 +79,7 @@ cargo and records it to .ops/cache/env.sh (sourced by .envrc); this is the
 in-process equivalent for code paths that run before that activation.
 
   rustup_prepare_cargo
-DOC
+PUB_FUN
 rustup_prepare_cargo() {
   __rustup__export_homes
   rustup_source_cargo_env
@@ -93,7 +93,7 @@ rustup_source_cargo_env() {
   . "$__rustup_source_cargo_env__cargo_env"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Runs the upstream rustup installer, into the homes __rustup__adopt_homes
 settles on, and leaves cargo on PATH for this process and for the steps after
 it.
@@ -103,7 +103,7 @@ it.
 args:
   $1  The rustup version to install, or "" for whatever upstream serves
   $@  The remaining arguments, passed to the installer script
-DOC
+PUB_FUN
 rustup_install() {
   __rustup_install__version="${1:-}"
   if [ "$#" -gt 0 ]; then
@@ -124,11 +124,11 @@ rustup_install() {
   __rustup__ensure_path
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Hands the rustup installation the two homes it was installed under and asks it
 to remove itself, so `ops uninstall rustup` takes out the toolchain this
 project provisioned rather than one in the developer's $HOME.
-DOC
+PUB_FUN
 rustup_uninstall() {
   __rustup__export_homes
   rustup_source_cargo_env
@@ -167,7 +167,7 @@ __rustup__install_with_toolchain() {
   rustup_install "" -y --default-toolchain "$__rustup__install_with_toolchain__toolchain" --profile minimal $__rustup__install_with_toolchain__flags
 }
 
-: <<'DOC'
+: <<'FUN'
 Adds a toolchain and its components to an existing rustup, in the homes
 __rustup__adopt_homes settles on — the warm path, where a cache restored
 rustup itself and only the toolchain is missing.
@@ -175,7 +175,7 @@ rustup itself and only the toolchain is missing.
 args:
   $1  The toolchain to install (stable, nightly, 1.90.0...)
   $@  The components to add to it
-DOC
+FUN
 __rustup__install_toolchain() {
   __rustup__install_toolchain__toolchain="$1"
   shift

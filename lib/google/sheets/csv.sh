@@ -7,7 +7,7 @@ import \
   "$SHELLOPS_DIR/lib/google/sheets/ranges.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Sheets tables as CSV: a whole tab replaced from a file on disk, and a tab
 written out to one.
 
@@ -19,27 +19,27 @@ boolean reads TRUE and a date reads as it was entered, and the file comes
 back as it went up apart from what typing changed; the sheet drops a
 row's trailing empty cells, and the writer pads them back. A tab's grid
 must hold the table, or Google refuses the write naming the limit.
-DOC
+MODULE
 
-: <<'DOC'
+: <<'FUN'
 Prints the size of the table rows $1 make, as a caller reads it.
 
     __sheets_csv__size '[["a","b"],["c"]]'  ->  2 rows, 2 columns
-DOC
+FUN
 __sheets_csv__size() {
   __sheets_csv__size__rows="$(@len "$1")"
   __sheets_csv__size__columns="$(csv_width "$1")"
   printf '%s rows, %s columns\n' "$__sheets_csv__size__rows" "$__sheets_csv__size__columns"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Replaces the tab titled $2 in spreadsheet $1 with the table in CSV file $3
 as the account in options $4, adding the tab when it is missing and
 clearing what it held, and prints the size written. The tab keeps its id,
 so every range, formula and thread that points at it still does.
 
     sheets_put_csv 1OtM Roles job_targets.csv "$opts"  ->  71 rows, 25 columns
-DOC
+PUB_FUN
 sheets_put_csv() {
   __sheets_put_csv__rows="$(csv_rows "$3")" || return 1
   sheets_ensure_tab "$1" "$2" "$4" > /dev/null || return 1
@@ -49,13 +49,13 @@ sheets_put_csv() {
   __sheets_csv__size "$__sheets_put_csv__rows"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Writes the table on the tab titled $2 in spreadsheet $1 to CSV file $3
 as the account in options $4, cells as the sheet shows them, and prints
 the size written: the inverse of sheets_put_csv.
 
     sheets_get_csv 1OtM Roles job_targets.csv "$opts"  ->  71 rows, 25 columns
-DOC
+PUB_FUN
 sheets_get_csv() {
   __sheets_get_csv__shown="$(@set "$4" \
     '.valueRenderOption' 'FORMATTED_VALUE' \

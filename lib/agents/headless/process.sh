@@ -4,16 +4,16 @@ import \
   "$SHELLOPS_DIR/lib/structs/api.sh" \
   "$SHELLOPS_DIR/lib/process/api.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 Starting a headless run's process and reading it back: the CLI goes into the
 background under the recorder beside this file, detached where the system
 allows it, and what the run directory holds afterwards says whether it is
 still going, finished, failed or was stopped.
-DOC
+FRAGMENT
 
 __headless__RECORDED="$SHELLOPS_DIR/lib/agents/headless/recorded"
 
-:<<'DOC'
+:<<'PUB_FUN'
 Starts the CLI over the run, keeping the prompt beside it: the run directory
 is made, the prompt written into it, and the arguments $3 run in the
 background with the key in the environment. Prints nothing; the run directory
@@ -23,7 +23,7 @@ args:
   $1  The adaptor's context
   $2  The run ({dir, prompt, cwd, key})
   $3  The command and its arguments, as an array
-DOC
+PUB_FUN
 headless__start() {
   __headless__start__dir="$(@get "$2" '.dir')"
   mkdir -p "$__headless__start__dir"
@@ -31,7 +31,7 @@ headless__start() {
   @apply __headless__spawn "$1" "$2" "$3"
 }
 
-:<<'DOC'
+:<<'FUN'
 Runs the command given after the run in the background under the recorder,
 with the run directory as its state, the adaptor's key variable carrying the
 key, and the run's own working directory for the command. Detaches from this
@@ -43,7 +43,7 @@ args:
   $1  The adaptor's context
   $2  The run ({dir, prompt, cwd, key})
   $3+ The command and its arguments
-DOC
+FUN
 __headless__spawn() {
   __headless__spawn__dir="$(@get "$2" '.dir')"
   __headless__spawn__cwd="$(@get "$2" '.cwd')"
@@ -57,23 +57,23 @@ __headless__spawn() {
   printf '%s\n' "$!" > "$__headless__spawn__dir/pid"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the pid recorded for the run directory $1, nothing when none is.
-DOC
+FUN
 __headless__pid() {
   if [ -f "$1/pid" ]; then
     tr -d '[:space:]' < "$1/pid"
   fi
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the status of the run directory $1 in the contract's vocabulary:
 CANCELLED once a cancel marked it, else FINISHED or ERROR by the recorded
 exit code, else RUNNING while the process lives, ERROR when it died without
 recording an exit, and CREATING before it was started.
 
   __headless__status /state/chat-1/run-1  ->  RUNNING
-DOC
+FUN
 __headless__status() {
   if [ -f "$1/cancelled" ]; then
     printf 'CANCELLED\n'
@@ -84,10 +84,10 @@ __headless__status() {
   fi
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints FINISHED when the run directory $1 recorded a zero exit code, ERROR
 otherwise.
-DOC
+FUN
 __headless__exit_status() {
   if [ "$(__headless__exit_code "$1")" = 0 ]; then
     printf 'FINISHED\n'
@@ -96,11 +96,11 @@ __headless__exit_status() {
   fi
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the status of the run directory $1 that recorded no exit: RUNNING
 while its process lives, ERROR when it had one that died, CREATING when it
 was never started.
-DOC
+FUN
 __headless__live_status() {
   __headless__live_status__pid="$(__headless__pid "$1")"
   if ! @defined "$__headless__live_status__pid"; then
@@ -112,20 +112,20 @@ __headless__live_status() {
   fi
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the exit code the run directory $1 recorded, nothing before it
 recorded one.
-DOC
+FUN
 __headless__exit_code() {
   if [ -f "$1/exit" ]; then
     tr -d '[:space:]' < "$1/exit"
   fi
 }
 
-:<<'DOC'
+:<<'FUN'
 Ends the run directory $1's process and everything it started, and marks the
 run cancelled so its record says so. Quiet when nothing is running.
-DOC
+FUN
 __headless__kill() {
   __headless__kill__pid="$(__headless__pid "$1")"
   if @defined "$__headless__kill__pid"; then

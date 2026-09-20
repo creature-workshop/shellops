@@ -1,0 +1,50 @@
+# lib/lint/config.sh (fragment)
+
+The repository's lint settings: $PROJ/lint.json.
+
+The file is read once per run, checked against lint.schema.json, and handed to
+every check inside its options as `.config`. It is optional, and so is every
+key in it: each reader here has a default, so a repository with no file gets
+the house settings. To add a setting, add it to the schema and add a reader
+here; the schema is what tells a repository its file is wrong.
+
+## Public functions
+
+### `lint_config_load`
+
+Prints the repository's lint settings as a struct, checked against
+lint.schema.json. No file gives an empty object. A file that is not JSON, or
+that breaks the schema, fails the call and says why.
+
+Usage: lint_config_load            # $PROJ/lint.json
+       lint_config_load <path>     # a named file
+
+### `lint_config_indent_width`
+
+Prints the number of spaces one indent level is, 2 by default.
+
+### `lint_config_allow_tabs`
+
+Prints true when leading tabs are allowed, false by default.
+
+### `lint_config_test_trees`
+
+Prints the directory names that mark a test tree, as a struct array; test and
+tests by default. A file under a directory with one of these names, anywhere
+in its path, is in the tests scope.
+
+### `lint_config_excludes`
+
+Prints the directories, relative to the repository root, that no check looks
+in; a struct array, empty by default.
+
+### `lint_config_added_only_checks`
+
+Prints the names of the checks that run only under --added-only, as a struct
+array; empty by default. A check goes here when the code already has findings
+the team is working off: new lines still have to pass it, and a full sweep
+leaves it out rather than failing on the old ones.
+
+## Private functions
+
+

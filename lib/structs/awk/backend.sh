@@ -1,6 +1,6 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'FRAGMENT'
 The awk backend: the structs verbs ops install needs, with no jq behind them.
 
 api.sh picks this backend when jq is absent (or when STRUCTS_BACKEND=awk
@@ -13,35 +13,35 @@ Two knowing divergences from the jq backend, both formatting: structured
 values print compact where jq -r would pretty-print, and object keys keep
 insertion order in serialized output (keys are still sorted by @keys).
 Values re-parse identically either way.
-DOC
+FRAGMENT
 
-: <<'DOC'
+: <<'CONST'
 Every verb this backend ports, one name per word. api.sh generates each
 public @<verb> from this list as a call to the live backend's
 implementation -- __structs_jq__<verb> in api.sh, or __structs_awk__<verb>
 here. Porting a verb is exactly: write the two implementations and add its
 name here. A name missing from this list means no @<verb> is defined at
 all, which fails loudly on first use.
-DOC
+CONST
 __structs__PORTED_VERBS='unwrap scalar set push last first pop shift take compact sum intersect difference concat unique entries keys values join split is_valid encode_string len'
 
-: <<'DOC'
+: <<'FUN'
 Runs one awk op (a program file in awk/ beside the engine) under @awk, which
 loads the runtime ahead of it. Arguments reach the op through SP_*
 environment variables, exported by each caller -- never -v, which rewrites
 backslash escapes in values.
-DOC
+FUN
 __structs__awk() {
   __structs__awk__op="$1"
   shift
   @awk "$__structs__DIR/awk/$__structs__awk__op.awk" "$@"
 }
 
-: <<'DOC'
+: <<'FUN'
 Passes on the jq backend; fails the named refusal on the awk one. Unported
 verbs need no guard -- the jq shadow in api.sh catches them -- so this is
 for refusing a specific argument form by name, like @join with a template.
-DOC
+FUN
 __structs__require_jq() {
   if [ "$__structs__BACKEND" != "awk" ]; then
     return 0
@@ -50,26 +50,26 @@ __structs__require_jq() {
   return 1
 }
 
-: <<'DOC'
+: <<'FUN'
 What jq -r prints for the value at path $2 of document $1.
-DOC
+FUN
 __structs_awk__query_raw() {
   printf '%s\n' "$1" \
     | SP_PATH="$2" __structs__awk get
 }
 
-: <<'DOC'
+: <<'FUN'
 The jq type name of the value at path $2 of document $1 (null when absent).
-DOC
+FUN
 __structs_awk__query_type() {
   printf '%s\n' "$1" \
     | SP_PATH="$2" __structs__awk type
 }
 
-: <<'DOC'
+: <<'FUN'
 The awk half of __structs__query_first: one awk per path until one holds a
 defined value, then the default.
-DOC
+FUN
 __structs_awk__query_first() {
   __structs_awk__query_first__json="$1"
   __structs_awk__query_first__default="$2"
@@ -86,10 +86,10 @@ __structs_awk__query_first() {
   printf '%s\n' "$__structs_awk__query_first__default"
 }
 
-: <<'DOC'
+: <<'FUN'
 @set's backend half: applies path/value pairs to $1 and prints the document.
 Pair marshaling happens in a subshell so the SP_* exports die with the call.
-DOC
+FUN
 __structs_awk__set() {
   __structs_awk__set__json="$1"
   shift
@@ -111,11 +111,11 @@ __structs_awk__set() {
   )
 }
 
-: <<'DOC'
+: <<'FUN'
 @push's marshaling half: appends values to the array at the already
 normalized path $2 of $1. Pair marshaling happens in a subshell so the SP_*
 exports die with the call.
-DOC
+FUN
 __structs_awk__push_at() {
   __structs_awk__push_at__json="$1"
   __structs_awk__push_at__path="$2"
@@ -137,10 +137,10 @@ __structs_awk__push_at() {
   )
 }
 
-: <<'DOC'
+: <<'FUN'
 The awk half of @push: resolves the optional path (defaulting to the root),
 then hands off to __structs_awk__push_at.
-DOC
+FUN
 __structs_awk__push() {
   if [ $# -eq 2 ]; then
     __structs_awk__push_at "$1" "." "$2"
@@ -152,31 +152,31 @@ __structs_awk__push() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 The awk half of __structs__is_json.
-DOC
+FUN
 __structs_awk__is_json() {
   [ -n "$1" ] && printf '%s\n' "$1" | __structs__awk is_valid >/dev/null 2>&1
 }
 
-: <<'DOC'
+: <<'FUN'
 The awk half of __structs__each.
-DOC
+FUN
 __structs_awk__each() {
   printf '%s\n' "$1" | __structs__awk each || true
 }
 
-: <<'DOC'
+: <<'FUN'
 The awk half of __structs__collect.
-DOC
+FUN
 __structs_awk__collect() {
   printf '%s\n' "$1" | __structs__awk collect
 }
 
-: <<'DOC'
+: <<'FUN'
 The awk half of @let: one awk binds every key. Key marshaling happens in a
 subshell so the SP_* exports die with the call.
-DOC
+FUN
 __structs_awk__let() {
   __structs_awk__let__json="$1"
   __structs_awk__let__prefix="$2"
@@ -193,130 +193,130 @@ __structs_awk__let() {
   )
 }
 
-: <<'DOC'
+: <<'FUN'
 The awk half of @unwrap. The options object goes unread: this backend
 already prints structured values compact, so the "compact" toggle changes
 nothing.
-DOC
+FUN
 __structs_awk__unwrap() {
   printf '%s\n' "$1" | __structs__awk unwrap
 }
 
-: <<'DOC'
+: <<'FUN'
 The awk half of @scalar.
-DOC
+FUN
 __structs_awk__scalar() {
   __structs_awk__scalar__query="$(__structs__normalize_path "${2:-.}")"
   printf '%s\n' "$1" | SP_PATH="$__structs_awk__scalar__query" __structs__awk scalar
 }
 
-: <<'DOC'
+: <<'FUN'
 The awk half of @last.
-DOC
+FUN
 __structs_awk__last() {
   printf '%s\n' "$1" | __structs__awk last
 }
 
-: <<'DOC'
+: <<'FUN'
 The awk half of @first.
-DOC
+FUN
 __structs_awk__first() {
   printf '%s\n' "$1" | __structs__awk first
 }
 
-: <<'DOC'
+: <<'FUN'
 The awk half of @pop.
-DOC
+FUN
 __structs_awk__pop() {
   printf '%s\n' "$1" | __structs__awk pop
 }
 
-: <<'DOC'
+: <<'FUN'
 The awk half of @shift.
-DOC
+FUN
 __structs_awk__shift() {
   printf '%s\n' "$1" | __structs__awk shift
 }
 
-: <<'DOC'
+: <<'FUN'
 The awk half of @take.
-DOC
+FUN
 __structs_awk__take() {
   __structs__take_guard "$1" "$2" || return 1
   printf '%s\n' "$1" | SP_END="$2" __structs__awk take
 }
 
-: <<'DOC'
+: <<'FUN'
 The awk half of @compact.
-DOC
+FUN
 __structs_awk__compact() {
   __structs__require_valid "@compact" "$1" || return 1
   printf '%s\n' "$1" | __structs__awk compact
 }
 
-: <<'DOC'
+: <<'FUN'
 The awk half of @sum.
-DOC
+FUN
 __structs_awk__sum() {
   __structs__require_root_type "@sum" "$1" array || return 1
   printf '%s\n' "$1" | __structs__awk sum
 }
 
-: <<'DOC'
+: <<'FUN'
 The awk half of @intersect.
-DOC
+FUN
 __structs_awk__intersect() {
   printf '%s\n' "$1" | SP_B="$2" __structs__awk intersect
 }
 
-: <<'DOC'
+: <<'FUN'
 The awk half of @difference.
-DOC
+FUN
 __structs_awk__difference() {
   printf '%s\n' "$1" | SP_B="$2" __structs__awk difference
 }
 
-: <<'DOC'
+: <<'FUN'
 The awk half of @concat. Both arrays stream through stdin for the same
 ARG_MAX reason the jq half slurps them.
-DOC
+FUN
 __structs_awk__concat() {
   printf '%s\n%s\n' "$1" "$2" | __structs__awk concat
 }
 
-: <<'DOC'
+: <<'FUN'
 The awk half of @unique.
-DOC
+FUN
 __structs_awk__unique() {
   printf '%s\n' "$1" | __structs__awk unique
 }
 
-: <<'DOC'
+: <<'FUN'
 The awk half of @entries.
-DOC
+FUN
 __structs_awk__entries() {
   __structs__require_root_type "@entries" "$1" object || return 1
   printf '%s\n' "$1" | __structs__awk entries
 }
 
-: <<'DOC'
+: <<'FUN'
 The awk half of @keys.
-DOC
+FUN
 __structs_awk__keys() {
   printf '%s\n' "$1" | __structs__awk keys
 }
 
-: <<'DOC'
+: <<'FUN'
 The awk half of @values.
-DOC
+FUN
 __structs_awk__values() {
   printf '%s\n' "$1" | __structs__awk values
 }
 
-: <<'DOC'
+: <<'FUN'
 The awk half of @join. A template argument is a jq expression, which only
 the jq backend can evaluate, so one refuses by name here.
-DOC
+FUN
 __structs_awk__join() {
   if [ "${3:-.}" != "." ]; then
     __structs__require_jq "@join with a template" || return 1
@@ -324,31 +324,31 @@ __structs_awk__join() {
   printf '%s\n' "$1" | SP_SEP="${2:-}" __structs__awk join
 }
 
-: <<'DOC'
+: <<'FUN'
 The awk half of @split.
-DOC
+FUN
 __structs_awk__split() {
   __structs__split_delimiter "${2-}"
   printf '%s\n' "$1" | SP_D="$__structs__split_delimiter__result" __structs__awk split
 }
 
-: <<'DOC'
+: <<'FUN'
 The awk half of @is_valid.
-DOC
+FUN
 __structs_awk__is_valid() {
   printf '%s\n' "$1" | __structs__awk is_valid >/dev/null 2>&1
 }
 
-: <<'DOC'
+: <<'FUN'
 The awk half of @encode_string.
-DOC
+FUN
 __structs_awk__encode_string() {
   SP_V="$1" __structs__awk encode_string < /dev/null
 }
 
-: <<'DOC'
+: <<'FUN'
 The awk half of @len.
-DOC
+FUN
 __structs_awk__len() {
   printf '%s\n' "$1" | __structs__awk len
 }

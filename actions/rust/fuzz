@@ -3,7 +3,7 @@ set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/rust/api.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Runs cargo-fuzz checks.
 
 Usage: action rust fuzz [-h,--help] <check|replay|explore|explore-minutes> [project-dir] [target] [duration]
@@ -16,7 +16,7 @@ Arguments:
 
 Flags:
   -h, --help     Show this help text.
-EOF
+HELP
 )"
 
 main() {

@@ -1,9 +1,9 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'FRAGMENT'
 Sets up a third-party brew repository by tapping it. A repo config that names
 no tap gives brew nothing to add, so it asks for nothing.
-DOC
+FRAGMENT
 
 __system_packages__add_repo_brew() {
   __system_packages__add_repo_brew__tap=$(@get "$2" '.tap')

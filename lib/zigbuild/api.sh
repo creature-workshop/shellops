@@ -5,24 +5,24 @@ import "$SHELLOPS_DIR/lib/rust/api.sh"
 import "$SHELLOPS_DIR/lib/http/api.sh"
 import "$SHELLOPS_DIR/lib/self/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Cross-compilation API built on Zig and cargo-zigbuild.
 
 Provides Zig toolchain installation, cargo-zigbuild invocation for
 individual or batched target triples, and cross-arch binary stripping
 via zig objcopy.
-DOC
+MODULE
 
 ZIGBUILD_DEFAULT_ZIG_VERSION="0.16.0"
 ZIGBUILD_ZIG_BASE_URL="https://ziglang.org/download"
 
-: <<'DOC'
+: <<'PUB_FUN'
 Downloads and extracts a Zig binary release for the host platform.
 Sets ZIG_DIR in the environment and adds it to PATH.
 
   zigbuild_install_zig
   zigbuild_install_zig "0.16.0"
-DOC
+PUB_FUN
 zigbuild_install_zig() {
   __zigbuild_install_zig__version="${1:-$ZIGBUILD_DEFAULT_ZIG_VERSION}"
 
@@ -96,11 +96,11 @@ __zigbuild__export_zig_env() {
   fi
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Removes a Zig installation for the given version.
 
   zigbuild_uninstall_zig "0.16.0"
-DOC
+PUB_FUN
 zigbuild_uninstall_zig() {
   __zigbuild_uninstall_zig__version="${1:-$ZIGBUILD_DEFAULT_ZIG_VERSION}"
   __zigbuild_uninstall_zig__install_dir="$(__zigbuild__zig_install_dir "$__zigbuild_uninstall_zig__version")"
@@ -113,11 +113,11 @@ zigbuild_uninstall_zig() {
   fi
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Adds the Rust standard library stub for each target triple via rustup.
 
   zigbuild_add_targets '["x86_64-apple-darwin","aarch64-unknown-linux-gnu"]'
-DOC
+PUB_FUN
 zigbuild_add_targets() {
   @foreach __zigbuild__add_one_target "$1"
 }
@@ -128,14 +128,14 @@ __zigbuild__add_one_target() {
   rustup target add "$__zigbuild__add_one_target__triple"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Builds a Rust project for a single target triple via cargo zigbuild.
 
   zigbuild_build "x86_64-apple-darwin"
   zigbuild_build "aarch64-unknown-linux-gnu" --no-default-features
 
 Extra arguments are forwarded to cargo zigbuild.
-DOC
+PUB_FUN
 zigbuild_build() {
   __zigbuild_build__triple="$1"
   shift
@@ -146,12 +146,12 @@ zigbuild_build() {
   cargo zigbuild --release --target "$__zigbuild_build__triple" "$@"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Builds for every triple in a JSON array, forwarding extra cargo flags.
 
   zigbuild_build_all '["x86_64-apple-darwin","aarch64-unknown-linux-gnu"]'
   zigbuild_build_all '["x86_64-apple-darwin"]' --no-default-features
-DOC
+PUB_FUN
 zigbuild_build_all() {
   __zigbuild_build_all__triples="$1"
   shift
@@ -166,13 +166,13 @@ __zigbuild__build_one() {
   zigbuild_build "$__zigbuild__build_one__triple" "$@"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Strips a binary of debug symbols. Detects Mach-O vs ELF and picks
 the right tool: llvm-strip for Darwin, zig objcopy for ELF, with
 fallbacks to each other and system strip.
 
   zigbuild_strip "target/x86_64-apple-darwin/release/mybin" "x86_64-apple-darwin"
-DOC
+PUB_FUN
 zigbuild_strip() {
   __zigbuild_strip__binary="$1"
   __zigbuild_strip__triple="${2:-}"
@@ -221,11 +221,11 @@ __zigbuild__strip_elf() {
   strip "$1"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Strips debug symbols from a binary across all target triples.
 
   zigbuild_strip_all "mybin" '["x86_64-apple-darwin","aarch64-unknown-linux-gnu"]'
-DOC
+PUB_FUN
 zigbuild_strip_all() {
   @foreach __zigbuild__strip_one "$2" "$1"
 }

@@ -3,7 +3,7 @@ set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/versions/api.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Remove orphaned tags whose commits are not reachable from any branch.
 
 These typically result from force-pushes that rewrote the commits they
@@ -15,7 +15,7 @@ Usage: action git tags prune [options]
 Options:
   --dry-run     Show what would be pruned without deleting
   -h, --help    Show this help text.
-EOF
+HELP
 )"
 
 main() {

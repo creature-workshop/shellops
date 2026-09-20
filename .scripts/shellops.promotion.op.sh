@@ -39,11 +39,11 @@ DOC
 __shellops_promotion__GITLAB_COM="https://gitlab.com"
 __shellops_promotion__GITHUB_COM="https://github.com"
 
-: <<'DOC'
+: <<'FUN'
 The three sites by the forges at each: the internal duo is the box's GitLab,
 origin, and the Forgejo it mirrors to; the staging duo is the private copy
 on each public host, and the public duo the public one.
-DOC
+FUN
 __shellops_promotion__sites() {
   __shellops_promotion__sites__internal="$(__shellops_promotion__forges \
     "$(@obj '.forge' gitlab '.remote' origin)" \
@@ -64,23 +64,23 @@ __shellops_promotion__sites() {
     '.public'   "$__shellops_promotion__sites__public"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints a site made of the forges given, as a struct.
 
   __shellops_promotion__forges '{"remote": "origin"}'  ->  {"kind": "forges", "forges": [{"remote": "origin"}]}
-DOC
+FUN
 __shellops_promotion__forges() {
   @obj '.kind' forges '.forges' "$(@arr "$@")"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the forge for a copy of shellops on gitlab.com, reached as <remote>,
 at the project <owner>/<repo> there, pushed to and asked with the gitlab.com
 promotion token.
 
   __shellops_promotion__gitlab_com public-gitlab creature-workshop shellops
     ->  {"forge": "gitlab", "remote": "public-gitlab", "host": "https://gitlab.com", "owner": "creature-workshop", "repo": "shellops", ...}
-DOC
+FUN
 __shellops_promotion__gitlab_com() {
   @obj \
     '.forge'     gitlab \
@@ -92,14 +92,14 @@ __shellops_promotion__gitlab_com() {
     '.token_env' GITLAB_PROMOTION_TOKEN
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the forge for a copy of shellops on github.com, reached as <remote>,
 at the repository <owner>/<repo> there, pushed to and asked with the
 github.com promotion token.
 
   __shellops_promotion__github staging-github creature-workshop shellops-staging
     ->  {"forge": "github", "remote": "staging-github", "host": "https://github.com", "owner": "creature-workshop", "repo": "shellops-staging", ...}
-DOC
+FUN
 __shellops_promotion__github() {
   @obj \
     '.forge'     github \
@@ -111,28 +111,28 @@ __shellops_promotion__github() {
     '.token_env' GITHUB_PROMOTION_TOKEN
 }
 
-: <<'DOC'
+: <<'FUN'
 An alpha tag points at no branch, and reaches the internal site so that the
 forge mirrored there proves the candidate by its own run (ADR 000025).
-DOC
+FUN
 __shellops_promotion__alpha() {
   @obj '.internal' "$(@arr)"
 }
 
-: <<'DOC'
+: <<'FUN'
 A beta tag points at staging on the internal forges and main on the staging
 ones.
-DOC
+FUN
 __shellops_promotion__beta() {
   @obj \
     '.internal' "$(__shellops_promotion__branches staging)" \
     '.staging' "$(__shellops_promotion__branches main)"
 }
 
-: <<'DOC'
+: <<'FUN'
 An rc tag points at staging and preview on the internal forges, main on the
 staging ones and preview on the public ones.
-DOC
+FUN
 __shellops_promotion__rc() {
   @obj \
     '.internal' "$(__shellops_promotion__branches staging preview)" \
@@ -140,11 +140,11 @@ __shellops_promotion__rc() {
     '.public'  "$(__shellops_promotion__branches preview)"
 }
 
-: <<'DOC'
+: <<'FUN'
 A stable tag points at every branch: staging, preview and released on the
 internal forges, main on the staging ones, preview and main on the public
 ones.
-DOC
+FUN
 __shellops_promotion__stable() {
   @obj \
     '.internal' "$(__shellops_promotion__branches staging preview released)" \
@@ -152,18 +152,18 @@ __shellops_promotion__stable() {
     '.public'  "$(__shellops_promotion__branches preview main)"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the forge-branch targets for the branches named, in that order.
 
   __shellops_promotion__branches staging preview  ->  [{"kind": "forge-branch", "branch": "staging"}, {"kind": "forge-branch", "branch": "preview"}]
-DOC
+FUN
 __shellops_promotion__branches() {
   @map __shellops_promotion__branch "$(@arr "$@")"
 }
 
-: <<'DOC'
+: <<'FUN'
 @map callback: the forge-branch target for the wrapped branch <name>.
-DOC
+FUN
 __shellops_promotion__branch() {
   @obj '.kind' forge-branch '.branch' "$(@unwrap "$1")"
 }

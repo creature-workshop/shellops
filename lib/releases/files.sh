@@ -2,14 +2,14 @@
 
 import "$SHELLOPS_DIR/lib/ecosystems/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 The files a release rewrites: the project manifest and every version file the
 declared ecosystems name. The release commit names exactly this set, and a
 branch move vouches for a rewritten version record by the same set (ADR
 000034), so the set is defined once, here, for both.
-DOC
+MODULE
 
-: <<'DOC'
+: <<'PUB_FUN'
 Returns the files a release writes, as an array of paths: the project
 manifest, then every version file the declared ecosystems name.
 
@@ -19,7 +19,7 @@ manifest, then every version file the declared ecosystems name.
 The release commit names exactly this set. Committing --all would run git add -A
 and sweep whatever the job left untracked in the tree, such as the toolchain
 it provisioned to run the sync, into the release.
-DOC
+PUB_FUN
 release_files() {
   __release_files__ecosystems="$(ecosystems_version_files)" || return 1
 

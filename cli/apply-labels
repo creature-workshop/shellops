@@ -13,7 +13,7 @@ import \
   "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/labels/apply.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Applies area/* labels to the current merge request.
 
 The labels say which areas the diff touches, and a later stage reads them back
@@ -30,7 +30,7 @@ Environment (GitLab CI):
   CI_PROJECT_ID                  Numeric project id
   GITLAB_TOKEN                   Write-scoped token (falls back to
                                  FORGE_PR_TOKEN, then CI_JOB_TOKEN)
-EOF
+HELP
 )"
 
 main() {

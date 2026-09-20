@@ -10,7 +10,7 @@ import \
   "$SHELLOPS_DIR/lib/google/drive/replies.sh" \
   "$SHELLOPS_DIR/lib/google/sheets/csv.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 The trackers on the business shared drive, from a shell: a file pushed or
 replaced in place, a tab replaced from a CSV or written out as one, and a
 file's review threads read and answered. Every byte stays on disk or on
@@ -39,7 +39,7 @@ Verbs:
 
 Environment:
   GOOGLE_SERVICE_ACCOUNT_KEY   The service account's key file
-EOF
+HELP
 )"
 
 main() {
@@ -65,20 +65,20 @@ main() {
   esac
 }
 
-: <<'DOC'
+: <<'FUN'
 Exits 1 with the usage, once the caller has named what was wrong.
-DOC
+FUN
 refuse_usage() {
   log "$USAGE"
   exit 1
 }
 
-: <<'DOC'
+: <<'FUN'
 Refuses with the usage when argument $3, the one verb $1 reads as its $2,
 is missing.
 
     need "drive replace" fileId "${1:-}"
-DOC
+FUN
 need() {
   if ! @defined "${3:-}"; then
     error "$1 needs a $2"
@@ -86,10 +86,10 @@ need() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Refuses with the usage when verb $1 was given more than it reads: the
 first token left over is $2.
-DOC
+FUN
 refuse_extra() {
   if @defined "${2:-}"; then
     error "$1 does not take: $2"
@@ -97,10 +97,10 @@ refuse_extra() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the MIME type the conversion $1 asks for: sheet is a Google Sheet,
 and nothing else is a conversion, which fails naming it.
-DOC
+FUN
 conversion_mime() {
   case "$1" in
     sheet)
@@ -113,10 +113,10 @@ conversion_mime() {
   esac
 }
 
-: <<'DOC'
+: <<'FUN'
 Creates local file $1 in the folder --into names, under the name --as
 gives it, converted as --convert asks, and prints the file.
-DOC
+FUN
 cmd_drive_push() {
   need "drive push" path "${1:-}"
   __cmd_drive_push__path="$1"
@@ -157,10 +157,10 @@ cmd_drive_push() {
   drive_create_file "$__cmd_drive_push__path" "$__cmd_drive_push__metadata" "$(new_google_options)"
 }
 
-: <<'DOC'
+: <<'FUN'
 Replaces the content of file $1 with local file $2, keeping its id and
 link, and prints the file.
-DOC
+FUN
 cmd_drive_replace() {
   need "drive replace" fileId "${1:-}"
   need "drive replace" path "${2:-}"
@@ -168,19 +168,19 @@ cmd_drive_replace() {
   drive_update_file_content "$1" "$2" "$(new_google_options)"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the review threads on file $1.
-DOC
+FUN
 cmd_drive_comments() {
   need "drive comments" fileId "${1:-}"
   refuse_extra "drive comments" "${2:-}"
   drive_list_comments "$1" "$(new_google_options)"
 }
 
-: <<'DOC'
+: <<'FUN'
 Answers thread $2 on file $1 with $3, behind the attribution --from names,
 resolving the thread when --resolve says so, and prints the reply.
-DOC
+FUN
 cmd_drive_reply() {
   need "drive reply" fileId "${1:-}"
   need "drive reply" commentId "${2:-}"
@@ -219,10 +219,10 @@ cmd_drive_reply() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Replaces tab $2 of spreadsheet $1 with the table in CSV file $3 and
 prints the size written.
-DOC
+FUN
 cmd_sheets_put() {
   need "sheets put" spreadsheetId "${1:-}"
   need "sheets put" tab "${2:-}"
@@ -231,9 +231,9 @@ cmd_sheets_put() {
   sheets_put_csv "$1" "$2" "$3" "$(new_google_options)"
 }
 
-: <<'DOC'
+: <<'FUN'
 Writes tab $2 of spreadsheet $1 to stdout as CSV, its size to stderr.
-DOC
+FUN
 cmd_sheets_get() {
   need "sheets get" spreadsheetId "${1:-}"
   need "sheets get" tab "${2:-}"

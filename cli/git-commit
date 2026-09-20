@@ -2,7 +2,7 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Handler for CI/CD git operations. Not generally for manual use.
 
 Usage: ops git-commit [flags...] [-- <path>...]
@@ -19,12 +19,15 @@ caches) and puts it in the commit.
 
 With neither --all nor paths, whatever is already staged is committed. Exits 0
 without committing when there is nothing to commit.
-EOF
+HELP
 )"
 
 FLAG_ALL="$(@false)"
-# Struct array of pathspecs (POSIX sh has no arrays).
+
+# CONST: Struct array of pathspecs (POSIX sh has no arrays).
 ARG_PATHS="$(@arr)"
+
+# CONST: The message committed when -m gives none.
 STR_COMMIT_MSG="$(cat <<EOF
 chore: automated commit [skip ci]
 
@@ -47,7 +50,7 @@ main() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Stages the paths collected from the argv tail and commits exactly those paths.
 
 They are staged in one git call so an unmatched path fails before any of the
@@ -63,7 +66,7 @@ unrelated file staged and nothing to say about its own paths gets the same clean
 no-op it would get in an otherwise empty index.
 
 Usage: commit_paths
-DOC
+FUN
 commit_paths() {
   if ! @apply git add -- "$ARG_PATHS"; then
     error "failed to stage the requested paths"
@@ -78,11 +81,11 @@ commit_paths() {
   @apply git commit -m "$STR_COMMIT_MSG" -- "$ARG_PATHS"
 }
 
-: <<'DOC'
+: <<'FUN'
 Commits the index: everything --all sweeps in, or whatever the caller staged.
 
 Usage: commit_index
-DOC
+FUN
 commit_index() {
   set --
   if @is_true "$FLAG_ALL"; then
@@ -98,10 +101,10 @@ commit_index() {
   git commit "$@" -m "$STR_COMMIT_MSG"
 }
 
-: <<'DOC'
+: <<'FUN'
   Parses CLI flags.
   See USAGE for flag descriptions.
-DOC
+FUN
 parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -131,11 +134,11 @@ parse_args() {
   done
 }
 
-: <<'DOC'
+: <<'FUN'
 Collects the pathspecs following -- into ARG_PATHS.
 
 Usage: collect_paths <path>...
-DOC
+FUN
 collect_paths() {
   ARG_PATHS="$(@arr "$@")"
 }

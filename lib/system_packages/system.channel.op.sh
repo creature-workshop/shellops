@@ -29,11 +29,11 @@ function __system_channel__uninstall() {
   system_packages_remove "$tool"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints true when the host's package manager reports the package installed.
 
   __system_channel__installed git  ->  true
-DOC
+FUN
 __system_channel__installed() {
   @succeeds system_packages_installed "$1"
 }

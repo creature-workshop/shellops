@@ -1,11 +1,11 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'MODULE'
 API for managing persistent shell rc files.
 
 Provides helpers to detect the user's shell rc file, check for existing
 lines, append new lines (with or without interactive confirmation).
-DOC
+MODULE
 
 __shell_rc__path() {
   case "$(basename "${SHELL:-}")" in
@@ -43,13 +43,13 @@ __shell_rc__append_line_to_file() {
   echo "$__shell_rc__append_line_to_file__line" >> "$__shell_rc__append_line_to_file__file"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Offer to append a line to the user's shell rc file.
 
 In interactive shells, prompts for confirmation. In non-interactive shells
 or unsupported shells, prints a warning with the line to add manually.
 Idempotent: skips if the line already exists.
-DOC
+PUB_FUN
 shell_rc_offer_line() {
   __shell_rc__offer_line__description="$1"
   __shell_rc__offer_line__line="$2"
@@ -88,13 +88,13 @@ shell_rc_offer_line() {
   log "  Added $__shell_rc__offer_line__description to $__shell_rc__offer_line__rc_file"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Append a line to the user's shell rc file without prompting.
 
 Use this when intent has already been declared (e.g. via ops.lock postinstall)
 and interactive confirmation would be redundant.
 Idempotent: skips if the line already exists.
-DOC
+PUB_FUN
 shell_rc_add_line() {
   __shell_rc__add_line__description="$1"
   __shell_rc__add_line__line="$2"

@@ -5,19 +5,19 @@ import "$SHELLOPS_DIR/lib/gitlab/review_merge_command.sh"
 import "$SHELLOPS_DIR/lib/github/review_merge_command.sh"
 import "$SHELLOPS_DIR/lib/forgejo/review_merge_command.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 Classifying the forge operations a shell command performs.
 
 Usage:
   import "$SHELLOPS_DIR/lib/forge/command_class.sh"
 
   forge_command_merges_review_branch "$command"
-DOC
+FRAGMENT
 
-:<<'DOC'
+:<<'FUN'
 Prints the review-merge command of every adaptor as a struct array of command
 strings; a forge with no such CLI contributes no entry.
-DOC
+FUN
 __forge_command_class__signatures() {
   __forge_command_class__signatures__list="$(@arr)"
   for __forge_command_class__signatures__member in \
@@ -34,12 +34,12 @@ __forge_command_class__signatures() {
   printf '%s\n' "$__forge_command_class__signatures__list"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints true when the command merges a review branch through a forge CLI,
 false otherwise.
 
 Usage: forge_command_merges_review_branch "$command"
-DOC
+PUB_FUN
 forge_command_merges_review_branch() {
   # The shell-aware lexer is shared with lib/git's classifiers so every
   # classifier reads commands the same way.

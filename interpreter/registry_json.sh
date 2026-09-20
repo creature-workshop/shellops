@@ -27,14 +27,14 @@ interpreter_dump_registry() {
   done
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the JSON descriptor a registry entry carries for one field, given the
 type spec an @in or @out declaration wrote.
 
   string        ->  {"type":"string"}
   string[]      ->  {"type":"string","array":true}
   cloud.dc[]?   ->  {"type":"cloud.dc","array":true,"optional":true}
-DOC
+FUN
 __shellops_interpreter__field_descriptor_json() {
   local spec="$1"
   local base="$spec"
@@ -53,14 +53,14 @@ __shellops_interpreter__field_descriptor_json() {
     + (if $optional then {optional: true} else {} end)'
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the JSON object a registry entry carries for an op's params or returns,
 given the "name=spec name=spec " string the registry stored for them. An op
 that declared none gets {}.
 
   "path=string depth=int?"
     ->  {"path":{"type":"string"},"depth":{"type":"int","optional":true}}
-DOC
+FUN
 __shellops_interpreter__fields_object_json() {
   local defs="$1"
   local acc='{}'
@@ -78,13 +78,13 @@ __shellops_interpreter__fields_object_json() {
   printf '%s' "$acc"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the JSON object a registry entry carries for the contract roles an op
 bound, given the space-separated role names the registry stored. A role's
 hyphens become underscores so the key is a plain identifier.
 
   "do is-done "  ->  {"do":true,"is_done":true}
-DOC
+FUN
 __shellops_interpreter__contract_object_json() {
   local defs="$1"
   local acc='{}'
@@ -100,7 +100,7 @@ __shellops_interpreter__contract_object_json() {
   printf '%s' "$acc"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the registry entry $2 carrying whatever the op $1 declared about its use
 as an operator: its infix flag, the precedence that flag may name, and its
 symbol. An op that declared none of them comes back unchanged.
@@ -108,7 +108,7 @@ symbol. An op that declared none of them comes back unchanged.
 args:
   $1  The op's registry FQN (e.g. git.current-branch)
   $2  The op's registry entry so far ({params, returns, contract})
-DOC
+FUN
 __shellops_interpreter__op_entry_with_operator_meta() {
   local op="$1"
   local entry="$2"
@@ -127,7 +127,7 @@ __shellops_interpreter__op_entry_with_operator_meta() {
   printf '%s' "$entry"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Emit the full registry as JSON: {ops, primitives, types}. Derived entirely
 from the in-memory registry that load_ops/interpreter_load_type populate;
 the same registry interpreter_dump_registry prints, but as the
@@ -135,7 +135,7 @@ machine-readable JSON the engine reads via --registry. It is the source of
 the committed basic fixture (test/fixtures/engine/); see
 planning/docs/registry.md for the contract. No hand-editing: regenerate
 fixtures from this output.
-DOC
+PUB_FUN
 interpreter_dump_registry_json() {
   local op type_name
   local ops='{}'

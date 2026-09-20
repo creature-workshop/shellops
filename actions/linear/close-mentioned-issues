@@ -3,7 +3,7 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
-:<<'DOC'
+USAGE="$(cat <<'HELP'
 Transitions the Linear issues a pushed commit range declares closed to their
 team's Done state. The team is the manifest's linear-team.
 
@@ -19,7 +19,8 @@ description too long to be anything but a paste.
 
 A missing LINEAR_API_KEY or FORGE_ADMIN_TOKEN is a no-op skip; a Linear
 request rejected with the key present fails the action.
-DOC
+HELP
+)"
 
 import \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
@@ -28,14 +29,23 @@ import \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
   "$SHELLOPS_DIR/lib/git/api.sh"
 
-# How far back to read when the forge reports no baseline, which is a first push.
+# CONST: How far back to read when the forge reports no baseline, which is a first push.
 __close_mentioned__FALLBACK_DEPTH=10
 
-# Past a few hundred lines, a comment or description is a paste -- a job log, a
-# diff, a stack trace -- rather than something written to be read.
+: <<'CONST'
+Past a few hundred lines, a comment or description is a paste -- a job log, a
+diff, a stack trace -- rather than something written to be read.
+CONST
 __close_mentioned__MAX_SCAN_LINES=500
 
 main() {
+  case "${1:-}" in
+    -h|--help)
+      log "$USAGE"
+      exit 0
+      ;;
+  esac
+
   if [ -z "${FORGE_ADMIN_TOKEN:-}" ]; then
     log "FORGE_ADMIN_TOKEN not set, skipping."; return 0
   fi
@@ -86,7 +96,7 @@ main() {
   close_mentioned_issues "$__main__closing" "$__main__team_key" "$__main__teams_json" "$__main__linear_options"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the issue IDs this merge declares closed, as a struct array.
 
 Two ways to declare one, unioned: a closing keyword in a text whose author wrote
@@ -96,7 +106,7 @@ does what the prompt implies, without letting prose that merely names an issue
 close it.
 
 Usage: declared_closed "$declaring_texts" "$comments" "$team_key"
-DOC
+FUN
 declared_closed() {
   __declared_closed__declared="$(linear_closings_in_texts "$1" "$3")"
   __declared_closed__answered="$(refs_only_comment_ids "$2" "$3")"
@@ -106,11 +116,11 @@ declared_closed() {
   )"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the IDs declared by comments that consist of nothing but issue IDs.
 
 Usage: refs_only_comment_ids "$comments" "$team_key"
-DOC
+FUN
 refs_only_comment_ids() {
   @unique "$(@reduce collect_refs_only_ids "$1" "$(@arr)" "$2")"
 }
@@ -124,24 +134,24 @@ collect_refs_only_ids() {
   @concat "$1" "$__collect_refs_only_ids__ids"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the text of a comment that its author is answerable for: their own
 words, and only if there are few enough of them to be worth reading.
 
 Usage: authored_text "$comment"
-DOC
+FUN
 authored_text() {
   __authored_text__body="$(forge_comment_authored_body "$1")"
 
   scannable "$__authored_text__body" "a comment"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the text when it is short enough to be worth reading, and nothing when
 it is not, naming what it skipped. See __close_mentioned__MAX_SCAN_LINES.
 
 Usage: scannable "$text" "$what_it_is"
-DOC
+FUN
 scannable() {
   __scannable__lines="$(printf '%s\n' "$1" | wc -l | tr -d '[:space:]')"
 
@@ -153,14 +163,14 @@ scannable() {
   log "Skipping ${2} of ${__scannable__lines} lines; too long to be a declaration."
 }
 
-: <<'DOC'
+: <<'FUN'
 Logs the issues that were referenced without being declared closed.
 
 They are named rather than silently dropped: an author who wrote "see OPS-1"
 meaning "Closes OPS-1" otherwise gets no signal that nothing happened.
 
 Usage: report_unclaimed "$issue_ids"
-DOC
+FUN
 report_unclaimed() {
   if [ "$(@len "$1")" -eq 0 ]; then
     return 0
@@ -169,14 +179,14 @@ report_unclaimed() {
   log "Mentioned without a closing keyword, left open: $(@join "$1" ", ")"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the commit messages the push introduced.
 
 The forge reports the range it was triggered for. A first push has no baseline to
 report, and reading the last few commits instead is this action's guess rather
 than something the forge could know: the commits are already merged, so a
 declaration among them has not been acted on yet.
-DOC
+FUN
 commit_text() {
   __commit_text__range="$(forge_pushed_range)"
 
@@ -189,15 +199,15 @@ commit_text() {
   fi
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the code-review numbers the pushed commit range references, as a struct
 array, deduplicated.
-DOC
+FUN
 collect_review_numbers() {
   @unique "$(@split "$(forge_code_review_refs "$(commit_text)" || true)")"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the texts whose author can declare a closure, as a struct array: the
 commit messages the push introduced, and the description of each referenced code
 review.
@@ -208,7 +218,7 @@ claiming this merge did it. Comment text comes from comment_texts, which feeds
 the mention report.
 
 Usage: declaring_texts "$review_numbers" "$forge_options"
-DOC
+FUN
 declaring_texts() {
   __declaring_texts__commits="$(commit_text)"
   __declaring_texts__texts="$(@arr "$__declaring_texts__commits")"
@@ -230,14 +240,14 @@ collect_review_description() {
   @push "$1" "$__collect_review_description__text"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints what each comment's author wrote, as a struct array.
 
 Kept per comment rather than concatenated: whether a comment is nothing but IDs
 is a question about that one comment, which a blob cannot answer.
 
 Usage: comment_texts "$comments"
-DOC
+FUN
 comment_texts() {
   @reduce collect_comment_text "$1" "$(@arr)"
 }
@@ -248,11 +258,11 @@ collect_comment_text() {
   @push "$1" "$__collect_comment_text__text"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints every comment on the referenced code reviews, as a struct array.
 
 Usage: review_comments "$review_numbers" "$forge_options"
-DOC
+FUN
 review_comments() {
   @reduce collect_review_comments "$1" "$(@arr)" "$2"
 }

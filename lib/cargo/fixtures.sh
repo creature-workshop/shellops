@@ -3,7 +3,7 @@
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 import "$SHELLOPS_DIR/lib/cargo/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 The on-disk cargo shapes a test needs standing up before it can assert
 anything.
 
@@ -15,9 +15,9 @@ hand production code a set of fixtures.
 
 Nothing here knows what runs it: paths are given, not read out of a harness
 variable, and results come back as structs.
-DOC
+FRAGMENT
 
-: <<'DOC'
+: <<'PUB_FUN'
 Builds a bare origin and a working clone holding a seeded crate under <dir>, and
 prints their paths as .origin and .work.
 
@@ -29,7 +29,7 @@ The clone is committed and pushed, so it stands on main at the origin's tip with
 a clean tree.
 
 Usage: cargo_fixture_crate_repo <dir> [<crate>]
-DOC
+PUB_FUN
 cargo_fixture_crate_repo() {
   __cargo_fixture_crate_repo__origin="$1/origin.git"
   __cargo_fixture_crate_repo__work="$1/work"
@@ -57,7 +57,7 @@ cargo_fixture_crate_repo() {
     '.work' "$__cargo_fixture_crate_repo__work"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Writes a versioned Cargo.toml and Cargo.lock at <dir>, creating it if it is not
 there. <version> defaults to 1.2.3.
 
@@ -65,7 +65,7 @@ The pair is what a crate is for the purposes of a version sync: one file the
 writer edits and one the lock refresh rewrites beside it.
 
 Usage: cargo_fixture_crate_files <dir> [<version>]
-DOC
+PUB_FUN
 cargo_fixture_crate_files() {
   __cargo_fixture_crate_files__version="${2:-1.2.3}"
 
@@ -74,13 +74,13 @@ cargo_fixture_crate_files() {
   printf 'version = "%s"\n' "$__cargo_fixture_crate_files__version" > "$1/Cargo.lock"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Writes a crate at <dir> whose Cargo.toml declares [package] name <name> (which
 need not equal the directory name), plus a source file under <dir>/src -- the
 shape crate discovery and package lookups resolve against.
 
 Usage: cargo_fixture_package <dir> <name>
-DOC
+PUB_FUN
 cargo_fixture_package() {
   mkdir -p "$1/src"
   printf '%s\n' \
@@ -92,13 +92,13 @@ cargo_fixture_package() {
   touch "$1/src/lib.rs"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Writes a workspace root at <dir> whose Cargo.toml lists <member>... as members
 and declares each of them under [workspace.dependencies] by its path, the way
 a workspace lets a member depend on a sibling with `workspace = true`.
 
 Usage: cargo_fixture_workspace <dir> <member>...
-DOC
+PUB_FUN
 cargo_fixture_workspace() {
   __cargo_fixture_workspace__dir="$1"
   shift
@@ -116,11 +116,11 @@ cargo_fixture_workspace() {
   } > "$__cargo_fixture_workspace__dir/Cargo.toml"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints <word>... as a TOML array's contents: each quoted, comma-separated.
 
     __cargo_fixture__quoted_list a b  ->  "a", "b"
-DOC
+FUN
 __cargo_fixture__quoted_list() {
   __cargo_fixture__quoted_list__out=""
   for __cargo_fixture__quoted_list__word in "$@"; do
@@ -129,7 +129,7 @@ __cargo_fixture__quoted_list() {
   printf '%s\n' "${__cargo_fixture__quoted_list__out#, }"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Appends a [<section>] table holding <line>... to the Cargo.toml at <dir>, so a
 crate written by cargo_fixture_package gains dependencies:
 
@@ -137,7 +137,7 @@ crate written by cargo_fixture_package gains dependencies:
     cargo_fixture_dependencies "$dir/c" dev-dependencies 'a = { path = "../a" }'
 
 Usage: cargo_fixture_dependencies <dir> <section> <line>...
-DOC
+PUB_FUN
 cargo_fixture_dependencies() {
   __cargo_fixture_dependencies__dir="$1"
   __cargo_fixture_dependencies__section="$2"
@@ -149,21 +149,21 @@ cargo_fixture_dependencies() {
   } >> "$__cargo_fixture_dependencies__dir/Cargo.toml"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Writes <version> into <manifest> the way the cargo writer would, so a stubbed
 write leaves the crate genuinely modified.
 
 Usage: cargo_fixture_write_version <version> [<manifest>]
-DOC
+PUB_FUN
 cargo_fixture_write_version() {
   printf 'version = "%s"\n' "$1" > "${2:-$CARGO_MANIFEST_FILE}"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Refreshes the lockfile beside <manifest>, the file `cargo update` writes.
 
 Usage: cargo_fixture_lock_beside <manifest>
-DOC
+PUB_FUN
 cargo_fixture_lock_beside() {
   __cargo_fixture_lock_beside__dir="$(dirname "$1")"
   printf 'locked\n' > "$__cargo_fixture_lock_beside__dir/Cargo.lock"

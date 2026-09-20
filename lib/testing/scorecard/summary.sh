@@ -2,7 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/testing/scorecard/api.sh"
 
-:<<'DOC'
+:<<'MODULE'
 The scorecard as the short markdown a comment carries.
 
 The terminal report is a wall of rows for whoever asked for it; a comment is
@@ -18,11 +18,11 @@ Usage:
   import "$SHELLOPS_DIR/lib/testing/scorecard/summary.sh"
 
   testing_scorecard_summary "$(testing_scorecard)"
-DOC
+MODULE
 
 __scorecard_summary__FINDINGS="$SHELLOPS_DIR/lib/testing/scorecard/findings.jq"
 
-:<<'DOC'
+:<<'PUB_FUN'
 Renders a scorecard struct as markdown on stdout.
 
 args:
@@ -64,7 +64,7 @@ line says which branch of the dispatch decision dominated:
 runs whose fix is labeling, not the resolver. The confidence line is the
 phase gate read off the block: the narrowed and inert runs judged clean since
 the last would-be escape, against the count the gate asks for.
-DOC
+PUB_FUN
 testing_scorecard_summary() {
   @let "$1" __testing_scorecard_summary__ configured summary rollout
   @defined "$__testing_scorecard_summary__configured" \
@@ -86,12 +86,12 @@ testing_scorecard_summary() {
   @unlet __testing_scorecard_summary__ configured summary rollout
 }
 
-:<<'DOC'
+:<<'FUN'
 The mapping-health section: the verdict, then the gap counts behind it.
 
 args:
   $1  The summary block
-DOC
+FUN
 __scorecard_summary__mapping() {
   @let "$1" __scorecard_summary__mapping__ areas ready unmapped_files missing_paths dead_tests orphan_tests untested_areas undeclared_dirs trace_gaps reach_gaps
   @defined "$__scorecard_summary__mapping__ready" \
@@ -119,12 +119,12 @@ __scorecard_summary__mapping() {
   @unlet __scorecard_summary__mapping__ areas ready unmapped_files missing_paths dead_tests orphan_tests untested_areas undeclared_dirs trace_gaps reach_gaps
 }
 
-:<<'DOC'
+:<<'FUN'
 The mapping verdict in words.
 
 args:
   $1  The ready flag
-DOC
+FUN
 __scorecard_summary__verdict() {
   if @is_true "$1"; then
     printf 'complete\n'
@@ -133,13 +133,13 @@ __scorecard_summary__verdict() {
   printf 'incomplete\n'
 }
 
-:<<'DOC'
+:<<'FUN'
 The rollout section: what the recorded runs say selection is doing, or that
 nothing has recorded a run yet.
 
 args:
   $1  The rollout block ({} when absent)
-DOC
+FUN
 __scorecard_summary__rollout() {
   if [ "$(@len "$1")" -eq 0 ]; then
     printf '**Rollout:** no runs recorded yet.\n'
@@ -180,7 +180,7 @@ __scorecard_summary__rollout() {
   @unlet __scorecard_summary__rollout__ runs selected_runs full_suite_runs selected_tests selectable_tests seconds_saved flaky_tests clean_streak last_escape_at clean_streak_goal unverdicted_runs
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 The findings behind a scorecard's gap counts as markdown list lines, one per
 finding grouped by category; nothing when the mapping is clean. The summary
 says only counts, which is right for a comment nobody asked for; a red or
@@ -193,19 +193,19 @@ comment it leaves carries these under the summary.
 
 args:
   $1  The scorecard (from testing_scorecard)
-DOC
+PUB_FUN
 testing_scorecard_findings() {
   @jq "$__scorecard_summary__FINDINGS" "$1" -r -L "$__scorecard__JQLIB"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 The findings under a **Findings** heading, preceded by a blank line, or
 nothing at all when there are none, so a caller appends it to the summary
 without checking first.
 
 args:
   $1  The scorecard (from testing_scorecard)
-DOC
+PUB_FUN
 testing_scorecard_findings_section() {
   __testing_scorecard_findings_section__lines="$(testing_scorecard_findings "$1")" || return 1
   [ -n "$__testing_scorecard_findings_section__lines" ] || return 0

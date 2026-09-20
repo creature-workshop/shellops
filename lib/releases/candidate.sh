@@ -6,7 +6,7 @@ import \
   "$SHELLOPS_DIR/lib/promotion/api.sh" \
   "$SHELLOPS_DIR/lib/sites/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 A rung is earned before its tag is minted (ADR 000025). Before a promotion
 tags a merge, the merge is staged at every deployment site the rung
 reaches, each site proves it its own way, and every verdict must be green.
@@ -16,15 +16,15 @@ What staging and proving mean is the site's kind's to say
 candidate branch and waits for each forge's run of it. A site that names no
 kind proves nothing. A stable version is never a candidate: the rc below it
 stands for it, under the review that gates stable (ADR 000025).
-DOC
+MODULE
 
-# The rung a clean version sits on, the versions library's word for it.
+# CONST: The rung a clean version sits on, the versions library's word for it.
 __releases_candidate__STABLE="stable"
 
-# The verdict recorded for a site that could not be asked at all.
+# CONST: The verdict recorded for a site that could not be asked at all.
 __releases_candidate__UNANSWERED="unanswered"
 
-: <<'DOC'
+: <<'PUB_FUN'
 Proves <sha> as the candidate for <version>. The commit is staged at every
 deployment site the version's rung reaches; then each site's verdicts are
 waited for. When there is nothing to prove, no version planned, a stable
@@ -33,7 +33,7 @@ and succeeds. Non-zero when the ladder does not climb the rung, a site cannot
 be staged, or any verdict is not green, naming each that was not.
 
 Usage: release_candidate <sha> <version>
-DOC
+PUB_FUN
 release_candidate() {
   __release_candidate__sites="$(__releases_candidate__sites_to_prove "$2")" || return 1
 
@@ -48,7 +48,7 @@ release_candidate() {
   __releases_candidate__verdict "$__release_candidate__verdicts" "$1" "$2"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the deployment sites a candidate for <version> is proven at, each
 as {name, site} with the site as the ladder wrote it, in the ladder's
 order; or an empty array when there is nothing to prove, saying why in the
@@ -60,7 +60,7 @@ version's rung.
   __releases_candidate__sites_to_prove 1.2.0         ->  []
 
 Usage: __releases_candidate__sites_to_prove <version>
-DOC
+FUN
 __releases_candidate__sites_to_prove() {
   if ! @defined "${1:-}"; then
     log "No version is planned, so there is no candidate to prove."
@@ -87,13 +87,13 @@ __releases_candidate__sites_to_prove() {
   printf '%s\n' "$__releases_candidate__sites_to_prove__sites"
 }
 
-: <<'DOC'
+: <<'FUN'
 @reduce callback: <acc> with the site the wrapped <name> names on the
 ladder <ladder> appended as {name, site}, when it names a kind; an inert
 site is left out.
 
   $1 acc   $2 name   $3 ladder
-DOC
+FUN
 __releases_candidate__collect_site() {
   __releases_candidate__collect_site__name="$(@unwrap "$2")"
   __releases_candidate__collect_site__site="$(promotion_site "$3" "$__releases_candidate__collect_site__name")" || return 1
@@ -106,30 +106,30 @@ __releases_candidate__collect_site() {
   @push "$1" "$(@obj '.name' "$__releases_candidate__collect_site__name" '.site' "$__releases_candidate__collect_site__site")"
 }
 
-: <<'DOC'
+: <<'FUN'
 Stages <sha> at each of <sites>, in order. A site that cannot be staged
 stops the sites after it. Non-zero when any could not be.
 
 Usage: __releases_candidate__stage_all <sites> <sha>
-DOC
+FUN
 __releases_candidate__stage_all() {
   __releases_candidate__stage_all__refused="$(@any __releases_candidate__stage_refused "$1" "$2")"
 
   @is_false "$__releases_candidate__stage_all__refused"
 }
 
-: <<'DOC'
+: <<'FUN'
 True when staging <sha> at the wrapped <site> was refused, false when it
 went through: sites_stage the other way up, so a walk over the sites stops
 at the first refusal.
 
   $1 {name, site}   $2 sha
-DOC
+FUN
 __releases_candidate__stage_refused() {
   ! sites_stage "$(@get "$1" '.name')" "$(@get "$1" '.site')" "$2"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints every site's verdicts on <sha>, one per run each of <sites> made, as
 a struct array of {site, name, state, url}. Every site is asked, whatever
 the earlier ones answered; a site that could not be asked at all answers
@@ -139,17 +139,17 @@ one unanswered verdict.
     ->  [{"site": "staging", "name": "gitlab", "state": "success", "url": "https://gitlab.com/.../pipelines/1"}, ...]
 
 Usage: __releases_candidate__verdicts <sites> <sha>
-DOC
+FUN
 __releases_candidate__verdicts() {
   @reduce __releases_candidate__collect_verdicts "$1" "$(@arr)" "$2"
 }
 
-: <<'DOC'
+: <<'FUN'
 @reduce callback: <acc> with the wrapped <site>'s verdicts on <sha>
 appended, each carrying the site's name.
 
   $1 acc   $2 {name, site}   $3 sha
-DOC
+FUN
 __releases_candidate__collect_verdicts() {
   __releases_candidate__collect_verdicts__name="$(@get "$2" '.name')"
 
@@ -160,23 +160,23 @@ __releases_candidate__collect_verdicts() {
   @concat "$1" "$(@map __releases_candidate__at_site "$__releases_candidate__collect_verdicts__verdicts" "$__releases_candidate__collect_verdicts__name")"
 }
 
-: <<'DOC'
+: <<'FUN'
 @map callback: the verdict <element> carrying <site>.
 
   $1 element   $2 site
-DOC
+FUN
 __releases_candidate__at_site() {
   @set "$1" '.site' "$2"
 }
 
-: <<'DOC'
+: <<'FUN'
 Reads the verdict off <verdicts>, the runs of <sha> as the candidate for
 <version>: no run anywhere, and nothing stands between the version and its
 tag; green everywhere, and it may be tagged; red anywhere, and the call
 fails naming each verdict that was not green.
 
 Usage: __releases_candidate__verdict <verdicts> <sha> <version>
-DOC
+FUN
 __releases_candidate__verdict() {
   if @empty "$1"; then
     log "No deployment site ran ${2}; nothing stands between ${3} and its tag."
@@ -193,19 +193,19 @@ __releases_candidate__verdict() {
   log "Every deployment site ran ${2} green; ${3} may be tagged."
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the red verdicts <verdicts> as one line a reader can act on.
 
   __releases_candidate__describe '[{"site": "staging", "name": "github", "state": "failure", "url": "https://x/1"}]'
     ->  staging/github failure https://x/1
-DOC
+FUN
 __releases_candidate__describe() {
   @join "$(@map __releases_candidate__describe_one "$1")" "; "
 }
 
-: <<'DOC'
+: <<'FUN'
 @map callback: one red verdict <element> as its site, name, state and run.
-DOC
+FUN
 __releases_candidate__describe_one() {
   printf '%s/%s %s %s\n' \
     "$(@get "$1" '.site' '')" \

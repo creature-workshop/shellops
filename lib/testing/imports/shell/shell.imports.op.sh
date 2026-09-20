@@ -10,9 +10,9 @@ composes over it. See lib/testing/imports/registry.sh for what the roles
 mean.
 DOC
 @imports.shell() {
-  :<<'DOC'
+  :<<'FUN'
 The two words that load a file in any POSIX shell or bash.
-DOC
+FUN
   @loaders() {
     @arr . source
   }

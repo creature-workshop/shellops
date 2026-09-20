@@ -4,9 +4,13 @@
 # convenience, never a check -- google_fields validates the mask it loads.
 *.fields gitlab-language=graphql
 
-# What ops compile writes from the type plugins (ADR 000010, ADR 000034): one
-# compressed file, reviewed as generated so a diff collapses it, and binary so
-# a conflict on it is settled by running the compile, never by hand.
+# What ops compile writes (ADR 000010, ADR 000034): one compressed file,
+# reviewed as generated so a diff collapses it, and binary so a conflict
+# on it is settled by running the compile, never by hand.
 .ops/@ gitlab-generated=true
 .ops/@ linguist-generated=true
 .ops/@ binary
+
+# What ops docs writes from the compiled trees (ADR 000039): reviewed as
+# generated, so a diff collapses it.
+docs/reference/** gitlab-generated=true

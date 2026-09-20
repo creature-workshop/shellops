@@ -1,6 +1,6 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'FRAGMENT'
 What the installer knows about each package manager and each distro: for apt,
 brew, dnf and pacman, the command that finds the manager on the machine and the
 commands it queries, installs, removes, updates and adds a repo with; for each
@@ -12,12 +12,12 @@ A caller reads one command out of the table with __system_packages__cfg:
 
 Supporting a new manager takes a command object here, a word in
 __system_packages__MANAGERS, and a place in the rows of the distros it serves.
-DOC
+FRAGMENT
 
-: <<'DOC'
+: <<'FUN'
 True (0) when this shell is root on a machine without sudo -- a fresh
 container, before anything is installed.
-DOC
+FUN
 __system_packages__root_without_sudo() {
   [ "$(id -u)" -eq 0 ] && ! command -v sudo >/dev/null 2>&1
 }
@@ -33,7 +33,7 @@ fi
 
 __system_packages__MANAGERS="apt brew dnf pacman"
 
-# Each manager's command set is its own nested @obj, composed into the
+# CONST: Each manager's command set is its own nested @obj, composed into the
 # top-level config under the manager's key — @obj within @obj, so a
 # manager's keys/values live in one self-contained object rather than as
 # flat dotted paths on the parent.
@@ -84,7 +84,7 @@ __system_packages__CONFIG="$(@obj \
     '.add_repo'       "__system_packages__add_repo_pacman")"
 )"
 
-# Each distro's row is a space-separated list: POSIX sh has no arrays.
+# CONST: Each distro's row is a space-separated list: POSIX sh has no arrays.
 __system_packages__DISTROS="$(@obj \
   '.ubuntu'    "apt brew" \
   '.debian'    "apt brew" \

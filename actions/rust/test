@@ -3,7 +3,7 @@ set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/rust/api.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Runs Rust tests.
 
 Usage: action rust test [-h,--help] [project-dir]
@@ -13,7 +13,7 @@ Arguments:
 
 Flags:
   -h, --help     Show this help text.
-EOF
+HELP
 )"
 
 main() {

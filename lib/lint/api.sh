@@ -1,28 +1,30 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'MODULE'
 API for linting and formatting checks.
 
 Note: structs API enforcement (rejecting raw jq/opx) lives with the module it
 polices, in lib/structs/lint/api.sh.
-DOC
+MODULE
 
 import \
   "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/lint/config.sh"
 
-# Absolute path to this module's directory so the awk scanners resolve
-# regardless of the caller's cwd.
+: <<'CONST'
+Absolute path to this module's directory so the awk scanners resolve
+regardless of the caller's cwd.
+CONST
 __lint__DIR="$SHELLOPS_DIR/lib/lint"
 
-: <<'DOC'
+: <<'PUB_FUN'
 Calls <fn> with the files among <paths...> that exist, in their order, so a
 scanner runs once over every file rather than once per file. A path that is
 not a file is dropped, as a single-file scan drops it. With no file left,
 <fn> is not called at all: an awk given no file reads stdin and waits.
 
 Usage: lint_call_with_existing <fn> <paths...>
-DOC
+PUB_FUN
 lint_call_with_existing() {
   __lint_call_with_existing__fn="$1"
   shift
@@ -40,7 +42,7 @@ lint_call_with_existing() {
   "$__lint_call_with_existing__fn" "$@"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
   Line-level indentation check for shell sources, backed by
   lib/lint/indent_scan.awk (which exempts heredoc bodies, so doc-comments and
   embedded usage text are never policed).
@@ -53,7 +55,7 @@ lint_call_with_existing() {
   Usage: lint_indent <opts> <files...>
 
   Returns 0 when every file is clean, 1 otherwise (offenders printed to stderr).
-DOC
+PUB_FUN
 lint_indent() {
   __lint_indent__config="$(@get "$1" '.config' "$(@obj)")"
   __lint_indent__width="$(lint_config_indent_width "$__lint_indent__config")"
@@ -68,11 +70,11 @@ lint_indent() {
   return 1
 }
 
-: <<'DOC'
+: <<'FUN'
 Scans <files...> in one awk for indentation findings, at the width and tab
 policy lint_indent read from the config. scan.awk is the shared scanner
 runtime (heredoc tracking and the note emitter).
-DOC
+FUN
 __lint__indent_scan() {
   awk \
     -v width="$__lint_indent__width" \
@@ -82,7 +84,9 @@ __lint__indent_scan() {
     "$@"
 }
 
-# Scans whole files, in one awk, for function # doc-blocks.
+: <<'FUN'
+Scans whole files, in one awk, for function # doc-blocks.
+FUN
 __lint__doc_scan_files() {
   awk \
     -f "$__lint__DIR/scan.awk" \
@@ -90,19 +94,19 @@ __lint__doc_scan_files() {
     "$@"
 }
 
-: <<'DOC'
+: <<'FUN'
 Print the staged blob at <path>, where <path> is how the index spells it.
-DOC
+FUN
 __lint__doc_index_blob() {
   git -C "$PROJ" show ":$1"
 }
 
-: <<'DOC'
+: <<'FUN'
 Run <scanner> over a staged blob, reporting only findings on the given added
 line numbers. <fname> is the path printed in those findings.
 
 Usage: __lint__doc_scan_blob <fname> <added-csv> <blob> <scanner>
-DOC
+FUN
 __lint__doc_scan_blob() {
   printf '%s\n' "$3" \
     | awk \
@@ -113,10 +117,10 @@ __lint__doc_scan_blob() {
       -
 }
 
-: <<'DOC'
+: <<'FUN'
 Scans the staged version of <file>, reporting only blocks whose first line was
 added in the staged diff -- the --added-only mode.
-DOC
+FUN
 __lint__doc_scan_staged() {
   __lint__doc_scan_staged__added="$(git_staged_added_lines "$1")"
   [ -n "$__lint__doc_scan_staged__added" ] || return 0
@@ -137,10 +141,11 @@ __lint__doc_scan_staged() {
     "$__lint__DIR/doc_comment_scan.awk"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
   Flags multi-line `#` comment doc-blocks that document a function -- a run of
   two or more `#` comment lines immediately above a function definition -- which
-  the shell house style requires to be heredoc (`: <<'DOC' ... DOC`) doc blocks.
+  the shell house style requires to be heredoc doc blocks, `: <<'PUB_FUN'` or
+  `: <<'FUN'` per the function-label check.
   Heredoc bodies are exempt; a `# doc-comment-check: allow` marker on a block,
   or within three lines above it, exempts it.
 
@@ -151,7 +156,7 @@ __lint__doc_scan_staged() {
   Usage: lint_doc_comments <opts> <files...>
 
   Returns 0 when every file is clean, 1 otherwise (offenders printed to stderr).
-DOC
+PUB_FUN
 lint_doc_comments() {
   __lint_doc_comments__opts="$1"
   shift
@@ -168,17 +173,17 @@ lint_doc_comments() {
   return 1
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the staged-diff findings of every file in <files...>, one file's
 staged blob per awk since each is read from the index rather than the tree.
-DOC
+FUN
 __lint__doc_scan_each_staged() {
   for __lint__doc_scan_each_staged__file in "$@"; do
     __lint__doc_scan_staged "$__lint__doc_scan_each_staged__file"
   done
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
   Flags awk that breaks the house style: an `if`/`else`/`for`/`while` body
   without braces, a wide-gap local parameter, or an unprefixed parameter that
   sits after a local. Pattern-action rules and fence/container globals are not
@@ -191,7 +196,7 @@ __lint__doc_scan_each_staged() {
 
   Every finding in every file is reported before the non-zero return.
   Returns 0 when every file is clean, 1 otherwise (offenders printed to stderr).
-DOC
+PUB_FUN
 lint_awk_style() {
   shift
   __lint_awk_style__hits="$(lint_call_with_existing __lint__awk_style_scan "$@")"
@@ -201,9 +206,9 @@ lint_awk_style() {
   return 1
 }
 
-: <<'DOC'
+: <<'FUN'
 Scans <files...> in one awk for awk house-style findings.
-DOC
+FUN
 __lint__awk_style_scan() {
   awk \
     -f "$__lint__DIR/scan.awk" \
@@ -211,10 +216,10 @@ __lint__awk_style_scan() {
     "$@"
 }
 
-: <<'DOC'
+: <<'FUN'
 Echoes 1 for the boolean true and 0 for anything else -- the form the scanners
 take a flag in through -v.
-DOC
+FUN
 __lint__awk_flag() {
   case "$1" in
     true) echo 1 ;;
@@ -222,20 +227,20 @@ __lint__awk_flag() {
   esac
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints <path> the way paths are compared here: relative to PROJ, with a leading
 ./ dropped. A caller may then name the base template absolutely and the files
 relatively, or the other way round, and still be understood.
-DOC
+FUN
 __lint__template_key() {
   __lint__template_key__path="${1#"$PROJ"/}"
   printf '%s\n' "${__lint__template_key__path#./}"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints true when <file> is the template named by <base>, false otherwise. An
 empty <base> exempts nothing.
-DOC
+FUN
 __lint__template_is_base() {
   if [ -z "$1" ]; then
     @false
@@ -247,12 +252,12 @@ __lint__template_is_base() {
   @succeeds [ "$__lint__template_is_base__base" = "$__lint__template_is_base__file" ]
 }
 
-: <<'DOC'
+: <<'FUN'
 Runs the template scanner over <file>, exempting it from the before_script rule
 when <allows_before_script> is true. Prints one line per finding. One file per
 awk on purpose: the scanner reports a missing spec.inputs from its END block,
 which fires once per awk rather than once per file.
-DOC
+FUN
 __lint__template_scan() {
   __lint__template_scan__allow="$(__lint__awk_flag "$2")"
   awk \
@@ -264,7 +269,7 @@ __lint__template_scan() {
     "$1"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
   Structural check for GitLab CI/CD component templates. Every template
   declares a spec.inputs block, and no job defines its own before_script --
   the bootstrap belongs to the hidden base job that every member extends, and
@@ -279,7 +284,7 @@ __lint__template_scan() {
 
   Every finding in every file is reported before the non-zero return.
   Returns 0 when every file is clean, 1 otherwise (offenders printed to stderr).
-DOC
+PUB_FUN
 lint_ci_templates() {
   __lint_ci_templates__base="$1"
   shift
@@ -311,14 +316,14 @@ lint_ci_templates() {
   return 0
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
   Checks Go files for formatting issues using gofmt.
 
   Usage: lint_go [files...]
 
   If no files are provided, checks all Go files under go/.
   Returns 0 if all files are formatted, 1 otherwise.
-DOC
+PUB_FUN
 lint_go() {
   __lint_go__repo_root="$(git rev-parse --show-toplevel)"
 
@@ -339,14 +344,14 @@ lint_go() {
   return 0
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
   Checks Rust files for formatting issues using rustfmt.
 
   Usage: lint_rust
 
   Checks all Rust files in the crates workspace.
   Returns 0 if all files are formatted, 1 otherwise.
-DOC
+PUB_FUN
 lint_rust() {
   __lint_rust__repo_root="$(git rev-parse --show-toplevel)"
 

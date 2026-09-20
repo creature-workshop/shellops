@@ -5,7 +5,7 @@ import \
   "$SHELLOPS_DIR/lib/kinds/api.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Promotion ladders: which rungs a repository's tags climb, what a tag at each
 rung points to, and what each site is made of (ADRs 000019 and 000020). A
 target sits at a site, a place a reader is shown a version, and a site holds
@@ -40,43 +40,43 @@ a clean version on stable, the versions library's word for it.
 
 Importing this module loads every ladder under lib/ and, when the project
 has one, every ladder under its .scripts/.
-DOC
+MODULE
 
 __promotion__ROLES="summary sites targets"
 __promotion__REQUIRED="targets"
 __promotion__STABLE="stable"
 __promotion__RUNG_SITES="$SHELLOPS_DIR/lib/promotion/rung_sites.jq"
 
-: <<'DOC'
+: <<'PUB_FUN'
 Loads and registers the ladder <name>, whose plugin file has been imported.
 See kinds_load.
-DOC
+PUB_FUN
 promotion_load() {
   kinds_load promotion "$1" "$__promotion__ROLES" "$__promotion__REQUIRED"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Finds and loads every ladder under <root>. See kinds_scan.
-DOC
+PUB_FUN
 promotion_load_ladders() {
   kinds_scan promotion "$1" "$__promotion__ROLES" "$__promotion__REQUIRED"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the names of every ladder, as a struct array, in load order.
-DOC
+PUB_FUN
 promotion_names() {
   kinds_names promotion
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the ladder <name>'s @summary, one line.
-DOC
+PUB_FUN
 promotion_summary() {
   kinds_call promotion "$1" summary
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints what a tag at <rung> points to on the ladder <name>: a struct object
 keyed by site, each site's value the targets there as the ladder wrote them.
 Fails when the ladder does not climb the rung.
@@ -84,12 +84,12 @@ Fails when the ladder does not climb the rung.
   promotion_targets default beta  ->  {"internal": [{"kind": "forge-branch", "branch": "staging"}], "staging": [{"kind": "forge-branch", "branch": "main"}]}
 
 Usage: promotion_targets <name> <rung>
-DOC
+PUB_FUN
 promotion_targets() {
   kinds_call promotion "$1" targets "$2"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the targets a tag at <rung> points to at <site> on the ladder <name>,
 a struct array in the order they are reached, empty when the rung points at
 nothing there. Fails when the ladder does not climb the rung.
@@ -98,14 +98,14 @@ nothing there. Fails when the ladder does not climb the rung.
   promotion_targets_at default rc mirror    ->  []
 
 Usage: promotion_targets_at <name> <rung> <site>
-DOC
+PUB_FUN
 promotion_targets_at() {
   __promotion_targets_at__targets="$(promotion_targets "$1" "$2")" || return 1
 
   @get "$__promotion_targets_at__targets" ".$3" "$(@arr)"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the sites a tag at <rung> points at on the ladder <name>: a struct
 array of site names in the order the ladder wrote them, empty for a rung
 that points at nothing. Fails when the ladder does not climb the rung.
@@ -114,14 +114,14 @@ that points at nothing. Fails when the ladder does not climb the rung.
   promotion_rung_sites shellops dev   ->  []
 
 Usage: promotion_rung_sites <name> <rung>
-DOC
+PUB_FUN
 promotion_rung_sites() {
   __promotion_rung_sites__targets="$(promotion_targets "$1" "$2")" || return 1
 
   @jq "$__promotion__RUNG_SITES" "$__promotion_rung_sites__targets"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the sites of the ladder <name>: a struct object keyed by site, each
 site's value as the ladder wrote it, or an empty object for a ladder that
 declares none. Fails for a ladder no plugin is registered under.
@@ -131,7 +131,7 @@ declares none. Fails for a ladder no plugin is registered under.
   promotion_sites short    ->  {}
 
 Usage: promotion_sites <name>
-DOC
+PUB_FUN
 promotion_sites() {
   __promotion_sites__answers="$(kinds_answers promotion "$1" sites)" || return 1
 
@@ -142,7 +142,7 @@ promotion_sites() {
   fi
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints what a deployment at <site> is made of on the ladder <name>, as the
 ladder wrote it, or the struct null for a site the ladder does not declare.
 
@@ -150,14 +150,14 @@ ladder wrote it, or the struct null for a site the ladder does not declare.
   promotion_site default mirror  ->  null
 
 Usage: promotion_site <name> <site>
-DOC
+PUB_FUN
 promotion_site() {
   __promotion_site__sites="$(promotion_sites "$1")" || return 1
 
   @get "$__promotion_site__sites" ".$2" "$(@null)"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the rung <version> sits on: its prerelease channel, or stable for a
 clean version. Fails when the version does not parse. Whether a ladder climbs
 that rung is the ladder's to say, through @targets.
@@ -166,7 +166,7 @@ that rung is the ladder's to say, through @targets.
   promotion_rung_of_version 1.2.0       ->  stable
 
 Usage: promotion_rung_of_version <version>
-DOC
+PUB_FUN
 promotion_rung_of_version() {
   __promotion_rung_of_version__parsed="$(parse_version "$1")" || return 1
   __promotion_rung_of_version__rung="$(@get "$__promotion_rung_of_version__parsed" '.pre_type' '')"
@@ -178,19 +178,19 @@ promotion_rung_of_version() {
   fi
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the branch a hop to <version> is opened from. The version is in the
 name because the merge guard reads a promotion's version off its branch.
 
   promotion_hop_branch 1.2.0-alpha.1  ->  promote/1.2.0-alpha.1
 
 Usage: promotion_hop_branch <version>
-DOC
+PUB_FUN
 promotion_hop_branch() {
   printf 'promote/%s\n' "$1"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints true when the hop to <version> is the release pipeline's, its rung at
 or below the one manifest.json's auto-promote-until names (ADR 000033), and
 false when a person opens it. Fails when the version does not parse or the
@@ -200,23 +200,23 @@ manifest names a value the ladder does not rank.
   <auto-promote-until: rc>  promotion_hop_is_automatic 1.2.0       ->  false
 
 Usage: promotion_hop_is_automatic <version>
-DOC
+PUB_FUN
 promotion_hop_is_automatic() {
   __promotion_hop_is_automatic__rung="$(promotion_rung_of_version "$1")" || return 1
 
   rung_is_automatic "$__promotion_hop_is_automatic__rung"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints one line per ladder: its name and its summary.
-DOC
+PUB_FUN
 promotion_describe() {
   @foreach __promotion__describe "$(promotion_names)"
 }
 
-: <<'DOC'
+: <<'FUN'
 @foreach callback: prints the listing line for the wrapped ladder <name>.
-DOC
+FUN
 __promotion__describe() {
   __promotion__describe__name="$(@unwrap "$1")"
   printf '%-12s %s\n' \
@@ -224,10 +224,10 @@ __promotion__describe() {
     "$(promotion_summary "$__promotion__describe__name")"
 }
 
-: <<'DOC'
+: <<'FUN'
 Loads the project's own ladders, the ones under its .scripts/, when it has
 any. See promotion_load_ladders.
-DOC
+FUN
 __promotion__load_project_ladders() {
   if [ -d "${PROJ:-}/.scripts" ]; then
     promotion_load_ladders "$PROJ/.scripts"

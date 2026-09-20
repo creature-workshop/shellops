@@ -4,7 +4,7 @@ import \
   "$SHELLOPS_DIR/lib/kinds/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Selectors: the plugins that answer "for these changed files, which tests",
 each with the confidence its answer carries.
 
@@ -24,7 +24,7 @@ is then the whole answer. A selector runs active, composed into the run, or
 in shadow, recorded beside the run and composed into nothing, as the
 testing config's `selectors` block sets it (testing__selectors__MODE).
 Importing this module loads every selector under lib/testing/selectors.
-DOC
+MODULE
 
 @enum testing__selectors__CONFIDENCE GROUND_TRUTH PRIOR ADVISORY
 @enum testing__selectors__MODE ACTIVE SHADOW
@@ -33,25 +33,25 @@ __testing__selectors__ROLES="select confidence"
 __testing__selectors__REQUIRED="select confidence"
 __testing__selectors__DIR="$SHELLOPS_DIR/lib/testing/selectors"
 
-: <<'DOC'
+: <<'PUB_FUN'
 Loads and registers the selector <id>, whose plugin file has been imported,
 then holds its confidence to the set: a selector answering a word outside
 testing__selectors__CONFIDENCE fails to load, naming the word. See kinds_load.
 
 Usage: testing__selectors__load <id>
-DOC
+PUB_FUN
 testing__selectors__load() {
   kinds_load selector "$1" "$__testing__selectors__ROLES" "$__testing__selectors__REQUIRED" || return 1
   __testing__selectors__hold_confidence "$1"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Finds and loads every selector under <root>; a root that is not a directory
 holds none. Every selector loaded is held to the confidence set, as
 testing__selectors__load holds one. See kinds_scan.
 
 Usage: testing__selectors__load_all <root>
-DOC
+PUB_FUN
 testing__selectors__load_all() {
   if [ ! -d "$1" ]; then
     return 0
@@ -61,7 +61,7 @@ testing__selectors__load_all() {
   __testing__selectors__each_id __testing__selectors__hold_confidence
 }
 
-: <<'DOC'
+: <<'FUN'
 Runs <fn> once per registered selector id, in load order, in this shell, and
 stops at the first that fails, returning its status: the loop a check over
 every selector needs, since a fold cannot carry a failure out.
@@ -69,7 +69,7 @@ every selector needs, since a fold cannot carry a failure out.
 args:
   $1  The function, called with one id
   $@  Its further arguments
-DOC
+FUN
 __testing__selectors__each_id() {
   __testing__selectors__each_id__fn="$1"
   shift
@@ -83,13 +83,13 @@ __testing__selectors__each_id() {
   done
 }
 
-: <<'DOC'
+: <<'FUN'
 Holds one loaded selector's confidence to the set, failing and naming the
 word when it is outside it.
 
 args:
   $1  The selector id
-DOC
+FUN
 __testing__selectors__hold_confidence() {
   __testing__selectors__hold_confidence__word="$(kinds_call selector "$1" confidence)" || return 1
   if ! testing__selectors__CONFIDENCE_is "$__testing__selectors__hold_confidence__word"; then
@@ -98,36 +98,36 @@ __testing__selectors__hold_confidence() {
   fi
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the ids of every registered selector, as a struct array, in load
 order.
 
 Usage: testing__selectors__names
-DOC
+PUB_FUN
 testing__selectors__names() {
   kinds_names selector
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the confidence the selector <id> answers with.
 
 Usage: testing__selectors__confidence <id>
-DOC
+PUB_FUN
 testing__selectors__confidence() {
   kinds_call selector "$1" confidence
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints what the selector <id> selects for the changed files in the context:
 {tests, claimed, unclaimed}, as its @select role answers.
 
 Usage: testing__selectors__select <id> <changed> <context>
-DOC
+PUB_FUN
 testing__selectors__select() {
   kinds_call selector "$1" select "$2" "$3"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the mode the selector <id> runs in: what the modes name for it,
 active when they name nothing. Fails, naming the word, when they name one
 outside the set.
@@ -138,7 +138,7 @@ outside the set.
 args:
   $1  The selector id
   $2  The modes ({<id>: active|shadow})
-DOC
+PUB_FUN
 testing__selectors__mode() {
   __testing__selectors__mode__word="$(@get "$2" ".\"$1\"" "$testing__selectors__MODE_ACTIVE")"
   if ! testing__selectors__MODE_is "$__testing__selectors__mode__word"; then
@@ -148,7 +148,7 @@ testing__selectors__mode() {
   printf '%s\n' "$__testing__selectors__mode__word"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints every registered selector's answer for the changed files in the
 context, as a struct array of {id, confidence, mode, tests, claimed,
 unclaimed} in load order. The mode is what the context's modes ({<id>:
@@ -164,14 +164,14 @@ selector fails to answer or a mode is outside the set.
 args:
   $1  The changed files (struct array)
   $2  The context, as @select takes it, with .modes
-DOC
+PUB_FUN
 testing__selectors__selections() {
   __testing__selectors__selections__acc="$(@arr)"
   __testing__selectors__each_id __testing__selectors__selection "$1" "$2" || return 1
   printf '%s\n' "$__testing__selectors__selections__acc"
 }
 
-: <<'DOC'
+: <<'FUN'
 Appends one selector's answer, with its id, confidence and mode, to
 __testing__selectors__selections__acc. Fails when the selector does not
 answer or its mode is outside the set.
@@ -180,7 +180,7 @@ args:
   $1  The selector id
   $2  The changed files
   $3  The context
-DOC
+FUN
 __testing__selectors__selection() {
   __testing__selectors__selection__mode="$(testing__selectors__mode \
     "$1" \
@@ -198,7 +198,7 @@ __testing__selectors__selection() {
   )"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the changed files no selector that may claim a file claimed, sorted:
 those left over once every claim of an active ground_truth or prior
 selector is taken out. An advisory selector's claim counts for nothing
@@ -209,19 +209,19 @@ here, and a shadow selector's is recorded and composed into nothing.
 args:
   $1  The selections (from testing__selectors__selections)
   $2  The changed files (struct array)
-DOC
+PUB_FUN
 testing__selectors__unclaimed() {
   __testing__selectors__unclaimed__claims="$(__testing__selectors__claims "$1")"
   @unique "$(@difference "$2" "$__testing__selectors__unclaimed__claims")"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints every file an active ground_truth or prior selection claimed, once
 each.
 
 args:
   $1  The selections (from testing__selectors__selections)
-DOC
+FUN
 __testing__selectors__claims() {
   __testing__selectors__claims__claiming="$(@filter \
     "$1" \
@@ -230,7 +230,7 @@ __testing__selectors__claims() {
   @unique "$(@pluck "$__testing__selectors__claims__claiming" '.claimed[]')"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the tests the run selects: the union of every active selection's
 tests, per suite and de-duplicated, {} when none selected anything. When
 an active ground_truth selector claims every changed file, the priors'
@@ -241,7 +241,7 @@ tests are left out: the ground truth is then the whole answer.
 args:
   $1  The selections (from testing__selectors__selections)
   $2  The changed files (struct array)
-DOC
+PUB_FUN
 testing__selectors__union() {
   @jq "$__testing__selectors__DIR/union.jq" "$1" \
     --argjson changed "$2" \
@@ -250,7 +250,7 @@ testing__selectors__union() {
     --arg shadow "$testing__selectors__MODE_SHADOW"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 The selections as the record carries them: each selector's id, confidence,
 mode, the files it claimed and the tests it contributed, so an escape is
 attributable to a tier and a shadow selector is judged by what it would
@@ -259,7 +259,7 @@ claims.
 
 args:
   $1  The selections (from testing__selectors__selections)
-DOC
+PUB_FUN
 testing__selectors__attribution() {
   @jq "$__testing__selectors__DIR/attribution.jq" "$1"
 }

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 
-# Emit an info log line to stderr (stdout is the return channel).
+: <<'DOC'
+Emit an info log line to stderr (stdout is the return channel).
+DOC
 @operation.info() {
   @in.string message
 

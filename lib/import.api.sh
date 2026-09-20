@@ -1,7 +1,7 @@
 #!/bin/sh
 # shellcheck disable=SC2044
 
-: <<'DOC'
+: <<'PUB_FUN'
 Loading libraries: import sources each file it is given, in order, and fails
 on the first one that does not exist.
 
@@ -15,7 +15,7 @@ sourced is its compiled copy under that owner's .ops/__unp@cked__/ when the
 engine has produced one (ADR 000013, ADR 000033, ADR 000034), and the module
 itself otherwise: one builtin test per import, no fork. A plugin, *.op.sh, and
 a path outside a library are sourced as given.
-DOC
+PUB_FUN
 import() {
   case "$-" in
     *T*) __import__untraced "$@" ;;
@@ -27,7 +27,7 @@ import() {
 # (ADR 000011): what the owner's bundle unpacks to (ADR 000034).
 __import__COMPILED=".ops/__unp@cked__"
 
-: <<'DOC'
+: <<'PUB_FUN'
 Sets __import__compiled_root__path to the compiled tree of the owner <dir>:
 <dir>/.ops/__unp@cked__. Sets a variable rather than printing, so a load
 forks nothing.
@@ -35,12 +35,12 @@ forks nothing.
   import__compiled_root "$SHELLOPS_DIR"  ->  $SHELLOPS_DIR/.ops/__unp@cked__
 
 Usage: import__compiled_root <owner>
-DOC
+PUB_FUN
 import__compiled_root() {
   __import__compiled_root__path="$1/$__import__COMPILED"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Sets __import_compiled_path__path to the compiled copy of the library
 module <path>: <owner>/.ops/__unp@cked__/<path relative to the owner>, the owner
 being SHELLOPS_DIR when the path sits under it and PROJ otherwise. Empty
@@ -51,7 +51,7 @@ printing, so a load forks nothing.
     ->  $SHELLOPS_DIR/.ops/__unp@cked__/lib/git/api.sh
 
 Usage: import_compiled_path <path>
-DOC
+PUB_FUN
 import_compiled_path() {
   __import_compiled_path__path=""
   case "$1" in
@@ -66,10 +66,10 @@ import_compiled_path() {
   esac
 }
 
-: <<'DOC'
+: <<'FUN'
 Source each file in "$@" in order, each through what __import__resolve
 picks for it; fail on the first that resolves to nothing.
-DOC
+FUN
 __import__each() {
   for __import__script in "$@"; do
     __import__resolve "$__import__script" || return 1
@@ -77,12 +77,12 @@ __import__each() {
   done
 }
 
-: <<'DOC'
+: <<'FUN'
 Sets __import__resolve__file to the file import sources for <path>: a
 library module's compiled copy when one exists and the module itself
 otherwise, the file itself for a plugin (*.op.sh) or a path outside a
 library. Fails naming the path when what it resolves to does not exist.
-DOC
+FUN
 __import__resolve() {
   case "$1" in
     *.op.sh) __import__resolve__file="$1" ;;
@@ -95,10 +95,10 @@ __import__resolve() {
   return 1
 }
 
-: <<'DOC'
+: <<'FUN'
 Sets __import__resolve__file to the compiled copy of the library module
 <path> when the owner's tree holds one, and to <path> otherwise.
-DOC
+FUN
 __import__placed() {
   import_compiled_path "$1"
   if [ -n "$__import_compiled_path__path" ] && [ -f "$__import_compiled_path__path" ]; then
@@ -108,11 +108,11 @@ __import__placed() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Source each file in "$@" with the DEBUG trap and functrace off, then put both
 back and pass the load's exit status through. Only reached with functrace on,
 which no POSIX sh has, so the set -T here never runs under one.
-DOC
+FUN
 # shellcheck disable=SC3041,SC3045,SC3047
 __import__untraced() {
   __import__untraced__trap="$(trap -p DEBUG)"

@@ -5,7 +5,7 @@ import \
   "$SHELLOPS_DIR/lib/self/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 The Claude Code CLI, `claude`, as a pinned tool.
 
 Anthropic publishes the CLI as an npm package whose install step places the
@@ -19,51 +19,51 @@ straight to it and nothing runs through node.
 
 The tool plugin beside this file, claude-code.tool.op.sh, hands the version
 over. A lock entry naming this tool needs `node`, which is what brings npm.
-DOC
+MODULE
 
 __claude_code__PACKAGE="@anthropic-ai/claude-code"
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the directory Claude Code versions install under: CLAUDE_CODE_HOME
 when set, otherwise the claude-code entry of the tools home.
-DOC
+PUB_FUN
 claude_code__home() {
   printf '%s\n' "${CLAUDE_CODE_HOME:-$(self_tool_home .claude-code)}"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the install directory for Claude Code version $1, the prefix npm
 installs the package under.
 
     claude_code__install_dir 2.1.274  ->  /home/me/.claude-code/claude-code-2.1.274
-DOC
+PUB_FUN
 claude_code__install_dir() {
   printf '%s\n' "$(claude_code__home)/claude-code-$1"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the directory `claude` is linked in for version $1, the one PATH
 gets. The package's own bin sits beside every dependency's, so PATH carries
 this directory and not that one.
-DOC
+PUB_FUN
 claude_code__bin_dir() {
   printf '%s\n' "$(claude_code__install_dir "$1")/bin"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints true when Claude Code version $1 is installed in the tools home,
 false otherwise.
-DOC
+PUB_FUN
 claude_code__installed() {
   @succeeds [ -x "$(claude_code__bin_dir "$1")/claude" ]
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Installs Claude Code version $1 into the tools home and puts `claude` on
 PATH. The version comes from ops.lock through the tool plugin, the one place
 it is written; an empty one fails. A version already installed is only put
 on PATH.
-DOC
+PUB_FUN
 claude_code__install() {
   if ! @defined "${1:-}"; then
     error "claude_code__install: a version is required; ops.lock pins it"
@@ -82,19 +82,19 @@ claude_code__install() {
   log "claude-code $1 ready"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Removes Claude Code version $1 from the tools home.
-DOC
+PUB_FUN
 claude_code__uninstall() {
   rm -rf "$(claude_code__install_dir "$1")"
 }
 
-: <<'DOC'
+: <<'FUN'
 Installs the package at version $1 into that version's install directory
 with Node's bundled npm, prefix-scoped: the package and the platform binary
 its install step places land under that directory's node_modules and nothing
 goes global.
-DOC
+FUN
 __claude_code__npm_install() {
   __claude_code__npm_install__dir="$(claude_code__install_dir "$1")"
 
@@ -108,11 +108,11 @@ __claude_code__npm_install() {
     "${__claude_code__PACKAGE}@$1"
 }
 
-: <<'DOC'
+: <<'FUN'
 Links `claude` in the bin directory of version $1 to the native binary the
 package's install step places. The link is relative, so an install directory
 a CI cache restores under another path still resolves.
-DOC
+FUN
 __claude_code__link_claude() {
   __claude_code__link_claude__bin="$(claude_code__bin_dir "$1")"
 
@@ -122,10 +122,10 @@ __claude_code__link_claude() {
     "$__claude_code__link_claude__bin/claude"
 }
 
-: <<'DOC'
+: <<'FUN'
 Puts the bin directory of version $1 on PATH, for this shell and for every
 later shell that sources .envrc.
-DOC
+FUN
 __claude_code__export_env() {
   __claude_code__export_env__bin="$(claude_code__bin_dir "$1")"
   export PATH="${__claude_code__export_env__bin}:${PATH}"

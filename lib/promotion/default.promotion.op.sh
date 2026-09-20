@@ -31,39 +31,39 @@ DOC
   }
 }
 
-: <<'DOC'
+: <<'FUN'
 A beta tag points at staging.
-DOC
+FUN
 __promotion_default__beta() {
   @obj '.forge' "$(__promotion_default__branches staging)"
 }
 
-: <<'DOC'
+: <<'FUN'
 An rc tag points at staging and preview.
-DOC
+FUN
 __promotion_default__rc() {
   @obj '.forge' "$(__promotion_default__branches staging preview)"
 }
 
-: <<'DOC'
+: <<'FUN'
 A stable tag points at staging, preview and released.
-DOC
+FUN
 __promotion_default__stable() {
   @obj '.forge' "$(__promotion_default__branches staging preview released)"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the forge-branch targets for the branches named, in that order.
 
   __promotion_default__branches staging preview  ->  [{"kind": "forge-branch", "branch": "staging"}, {"kind": "forge-branch", "branch": "preview"}]
-DOC
+FUN
 __promotion_default__branches() {
   @map __promotion_default__branch "$(@arr "$@")"
 }
 
-: <<'DOC'
+: <<'FUN'
 @map callback: the forge-branch target for the wrapped branch <name>.
-DOC
+FUN
 __promotion_default__branch() {
   @obj '.kind' forge-branch '.branch' "$(@unwrap "$1")"
 }

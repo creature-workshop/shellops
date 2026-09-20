@@ -2,16 +2,24 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
-: <<'DOC'
+USAGE="$(cat <<'HELP'
 Signs every commit and tag this checkout makes with the SSH private key $1,
 written to a file only this user can read. Given no key, signs nothing and
 says so: a job whose signing key is not set commits unsigned rather than
 refusing, so the variable is optional wherever the job runs.
 
 Usage: action git sign "${BLIZZ_SIGNING_KEY:-}"
-DOC
+HELP
+)"
 
 main() {
+  case "${1:-}" in
+    -h|--help)
+      log "$USAGE"
+      exit 0
+      ;;
+  esac
+
   if [ -z "${1:-}" ]; then
     log "git sign: no signing key given; commits and tags stay unsigned."
     return 0
@@ -21,9 +29,9 @@ main() {
   sign_with "$__main__key_file"
 }
 
-: <<'DOC'
+: <<'FUN'
 Writes the key $1 to a file only this user can read, and prints its path.
-DOC
+FUN
 write_key() {
   __write_key__file="$(mktemp)"
   printf '%s\n' "$1" > "$__write_key__file"
@@ -31,9 +39,9 @@ write_key() {
   printf '%s\n' "$__write_key__file"
 }
 
-: <<'DOC'
+: <<'FUN'
 Points git at the key file $1 and turns signing on for commits and tags.
-DOC
+FUN
 sign_with() {
   git config gpg.format ssh
   git config user.signingkey "$1"

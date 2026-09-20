@@ -6,13 +6,13 @@ import \
   "$SHELLOPS_DIR/lib/testing/frameworks/cargo/cargo.runner.op.sh" \
   "$SHELLOPS_DIR/lib/testing/frameworks/nextest/report.sh"
 
-:<<'DOC'
+:<<'MODULE'
 Making a nextest run for a suite: the arguments every run takes, and the cargo
 invocation itself. Shared with every runner that drives its tests through
 nextest, so they cannot disagree on how a run is made.
-DOC
+MODULE
 
-:<<'DOC'
+:<<'FUN'
 Prints the arguments every nextest run of the suite takes, one per line: the
 whole workspace, the profile, the tool config that defines it, a selection
 reaching no test as a warning rather than a failure (as it is under cargo
@@ -20,7 +20,7 @@ test), and the suite's manifest when it names one.
 
 args:
   $1  The effective suite config
-DOC
+FUN
 __nextest__run_args() {
   printf '%s\n' \
     --workspace \
@@ -30,7 +30,7 @@ __nextest__run_args() {
   __cargo__manifest_args "$1"
 }
 
-:<<'DOC'
+:<<'FUN'
 Runs cargo-nextest over the whole workspace named by the suite config, with the
 trailing arguments narrowing the run, after asserting the tool is provisioned.
 The run reports on stderr as the job log and writes the JUnit report at the
@@ -39,7 +39,7 @@ suite's report path. Passes the exit code through.
 args:
   $1  The effective suite config
   $@  Narrowing arguments
-DOC
+FUN
 __nextest__run() {
   __nextest__run__cfg="$1"
   shift

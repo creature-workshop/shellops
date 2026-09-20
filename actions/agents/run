@@ -7,7 +7,7 @@ import \
   "$SHELLOPS_DIR/lib/agents/incident.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Runs a cloud agent over a prompt and waits for it, under the house
 guardrails: a budget, a throttle, the hand-back of anything it opened for
 review, and one incident ticket when it cannot start.
@@ -53,7 +53,7 @@ Environment:
   CURSOR_API_KEY; claude-cli: ANTHROPIC_API_KEY).
   FORGE_ADMIN_TOKEN   For the hand-back; without it the hand-back is skipped and said so.
   LINEAR_API_KEY      For the incident ticket.
-EOF
+HELP
 )"
 
 ARG_PROMPT_FILE=""
@@ -96,12 +96,12 @@ main() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the run options the flags describe over the provider's manifest
 defaults: a flag given patches its key, one left empty leaves the default;
 --env lands in the provider's own block, so it fails as selection does when
 no provider answers.
-DOC
+FUN
 build_options() {
   __build_options__options="$(@patch "$(agents_new_run_options "$ARG_PROVIDER")" \
     '.repo'        "$ARG_REPO" \
@@ -119,9 +119,9 @@ build_options() {
   printf '%s\n' "$__build_options__options"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the prompt: the file's text, or the text given directly.
-DOC
+FUN
 read_prompt() {
   if @defined "$ARG_PROMPT_FILE"; then
     cat "$ARG_PROMPT_FILE"
@@ -130,10 +130,10 @@ read_prompt() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Exits 3 when the throttle is on and the provider already has as many runs
 in flight as it allows.
-DOC
+FUN
 refuse_when_saturated() {
   if [ "$ARG_MAX_RUNNING" -le 0 ]; then
     return 0
@@ -145,18 +145,18 @@ refuse_when_saturated() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints how many of the provider's agents have a run still going.
-DOC
+FUN
 in_flight_count() {
   __in_flight_count__agents="$(agents_list_agents "$1")" || return 1
   @reduce count_in_flight "$__in_flight_count__agents" 0 "$1"
 }
 
-: <<'DOC'
+: <<'FUN'
 Adds one to the count $1 when the agent $2's latest run is still going, read
 with the options $3.
-DOC
+FUN
 count_in_flight() {
   __count_in_flight__run_id="$(@get "$2" '.latestRunId' '')"
   if ! @defined "$__count_in_flight__run_id"; then
@@ -171,10 +171,10 @@ count_in_flight() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Starts the run and prints what started. A start that fails opens the
 incident when a team is named; a start that succeeds closes one left open.
-DOC
+FUN
 start_run() {
   if __start_run__started="$(agents_run "$1" "$2")"; then
     incident_close
@@ -185,10 +185,10 @@ start_run() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Waits for the run $3 on the agent $2 and prints its terminal status. Past the
 budget the run is cancelled and the status is CANCELLED.
-DOC
+FUN
 wait_for_run() {
   if __wait_for_run__status="$(agents_poll "$1" "$2" "$3")"; then
     printf '%s\n' "$__wait_for_run__status"
@@ -199,10 +199,10 @@ wait_for_run() {
   printf 'CANCELLED\n'
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the run as a struct: what started ($1), the status ($2), and from the
 record ($3) the reviews opened and the final reply.
-DOC
+FUN
 report() {
   @obj \
     '.agent_id' "$(@get "$1" '.agent_id')" \
@@ -213,12 +213,12 @@ report() {
     '.result'   "$(@get "$3" '.result' '')"
 }
 
-: <<'DOC'
+: <<'FUN'
 Comments on every review the run opened with the run's reply, and requests
 the reviewer's review, so nothing an automation authored lands on a standing
 approval. Skipped, and said so, without the hand-back flag, without a forge
 token, or when the run opened nothing.
-DOC
+FUN
 hand_back() {
   if ! @is_true "$ARG_HAND_BACK"; then
     return 0
@@ -235,20 +235,20 @@ hand_back() {
   @foreach hand_back_one "$__hand_back__reviews" "$__hand_back__body"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the hand-back comment for the run that started as $1 and ended as the
 record $2: which run, where to see it, and its final reply.
-DOC
+FUN
 hand_back_body() {
   printf 'Opened by an automation: run %s on agent %s (%s).\n\n%s\n\nA human reads this before it lands; approve again once you have.\n' \
     "$(@get "$1" '.run_id')" "$(@get "$1" '.agent_id')" "$(@get "$1" '.url' '')" "$(@get "$2" '.result' '')"
 }
 
-: <<'DOC'
+: <<'FUN'
 Comments the body $2 on the review at the wrapped URL $1 and requests
 the reviewer's review on it, through the active forge. The review number is
 the URL's last segment.
-DOC
+FUN
 hand_back_one() {
   __hand_back_one__url="$(@unwrap "$1")"
   __hand_back_one__number="${__hand_back_one__url##*/}"
@@ -265,10 +265,10 @@ hand_back_one() {
   log "agents: handed back $__hand_back_one__url"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the incident's title: the one given, else "<name>: cannot run" over the
 agent's name or the word agent.
-DOC
+FUN
 incident_title() {
   if @defined "$ARG_INCIDENT_TITLE"; then
     printf '%s\n' "$ARG_INCIDENT_TITLE"
@@ -277,10 +277,10 @@ incident_title() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Opens the incident with the reason $1 when a team is named; otherwise says
 nothing.
-DOC
+FUN
 incident_open() {
   if ! @defined "$ARG_INCIDENT_TEAM"; then
     return 0
@@ -288,9 +288,9 @@ incident_open() {
   agents_incident_open "$ARG_INCIDENT_TEAM" "$(incident_title)" "$1" "$(linear_options)" >/dev/null || warn "agents: could not open the incident ticket"
 }
 
-: <<'DOC'
+: <<'FUN'
 Closes the incident when a team is named and one is open.
-DOC
+FUN
 incident_close() {
   if ! @defined "$ARG_INCIDENT_TEAM"; then
     return 0
@@ -298,9 +298,9 @@ incident_close() {
   agents_incident_close "$ARG_INCIDENT_TEAM" "$(incident_title)" "$(linear_options)" >/dev/null || warn "agents: could not close the incident ticket"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the Linear options carrying LINEAR_API_KEY.
-DOC
+FUN
 linear_options() {
   @set "$(new_linear_options)" '.token' "${LINEAR_API_KEY:-}"
 }

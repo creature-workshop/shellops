@@ -9,7 +9,7 @@ import \
   "$SHELLOPS_DIR/lib/process/api.sh" \
   "$SHELLOPS_DIR/lib/time/api.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Cancels the pipeline this job belongs to once it is no longer worth finishing.
 
 Usage: ops stale-guard [-e,--every SECONDS] [-1,--once] [-h,--help]
@@ -45,13 +45,13 @@ Environment:
                        it off there.
   FORGE_PR_TOKEN       Bot token for the forge, then FORGE_ADMIN_TOKEN.
   SHELLOPS_FORGE       The forge the run is on ("gitlab" or "forgejo").
-EOF
+HELP
 )"
 
 ARG_EVERY="${SHELLOPS_STALE_GUARD_EVERY:-60}"
 ARG_ONCE="$(@false)"
 
-# How far an unanswered ask stretches the wait, as a multiple of the interval.
+# CONST: How far an unanswered ask stretches the wait, as a multiple of the interval.
 __stale_guard__BACKOFF_CAP=10
 
 __stale_guard__OPTIONS=""
@@ -72,12 +72,12 @@ main() {
   watch "$PPID"
 }
 
-: <<'DOC'
+: <<'FUN'
 Exits with the usage when the interval, from the flag or the environment, is
 not a whole number of seconds.
 
 Usage: require_interval
-DOC
+FUN
 require_interval() {
   if @is_int "$ARG_EVERY" && [ "$ARG_EVERY" -ge 0 ]; then
     return 0
@@ -87,13 +87,13 @@ require_interval() {
   exit 1
 }
 
-: <<'DOC'
+: <<'FUN'
 Succeeds when the guard is on, there is a pipeline to judge and a token to
 ask with, binding the forge options for every judgement; fails, with the
 reason logged, when there is nothing to watch.
 
 Usage: guarding
-DOC
+FUN
 guarding() {
   if [ "$ARG_EVERY" -eq 0 ]; then
     log "stale-guard: turned off; nothing to watch."
@@ -115,13 +115,13 @@ guarding() {
   __stale_guard__OPTIONS="$(@set "$__guarding__options" '.token' "$__guarding__token")"
 }
 
-: <<'DOC'
+: <<'FUN'
 Judges the run once. Fails when it is stale, cancelling the pipeline when the
 forge lets it; succeeds when it is worth finishing, or when the forge could
 not say.
 
 Usage: judge_once
-DOC
+FUN
 judge_once() {
   __judge_once__reason="$(forge__stale__reason "$__stale_guard__OPTIONS")" || {
     log "stale-guard: the forge could not be asked; carrying on."
@@ -133,7 +133,7 @@ judge_once() {
   return 1
 }
 
-: <<'DOC'
+: <<'FUN'
 Judges the run now and again after every wait, for as long as the process
 that started this one lives. The wait is the interval after an answered ask
 and grows after an unanswered one. Returns once the pipeline is cancelled; a
@@ -141,7 +141,7 @@ cancellation the forge refused is tried again at the next judgement.
 
 args:
   $1  The pid of the process that started the watch
-DOC
+FUN
 watch() {
   log "stale-guard: watching pipeline $CI_PIPELINE_ID every ${ARG_EVERY}s."
   __watch__wait="$ARG_EVERY"
@@ -159,25 +159,25 @@ watch() {
   done
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the wait before the next ask after one the forge could not answer,
 twice the wait before it up to ten times the interval, and says so.
 
 Usage: wait_after_silence 120   # -> 240, with the interval 60
-DOC
+FUN
 wait_after_silence() {
   __wait_after_silence__wait="$(time__backoff "$1" $((ARG_EVERY * __stale_guard__BACKOFF_CAP)))"
   log "stale-guard: the forge could not be asked; asking again in ${__wait_after_silence__wait}s."
   printf '%s\n' "$__wait_after_silence__wait"
 }
 
-: <<'DOC'
+: <<'FUN'
 Cancels the pipeline, saying why; fails, with the failure logged, when the
 forge refused the cancellation, and the run then carries on as it would have
 unguarded.
 
 Usage: cancel_pipeline "$reason"
-DOC
+FUN
 cancel_pipeline() {
   log "stale-guard: pipeline $CI_PIPELINE_ID is stale ($(describe_reason "$1")); cancelling it."
   forge__stale__cancel_current "$__stale_guard__OPTIONS" || {
@@ -186,11 +186,11 @@ cancel_pipeline() {
   }
 }
 
-: <<'DOC'
+: <<'FUN'
 Spells a reason as a sentence.
 
 Usage: describe_reason "$forge__stale__REASON_SUPERSEDED"   # -> the merge request's head moved
-DOC
+FUN
 describe_reason() {
   case "$1" in
     "$forge__stale__REASON_CLOSED") printf 'the merge request is closed\n' ;;

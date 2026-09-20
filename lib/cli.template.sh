@@ -2,12 +2,12 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 
 Flags:
   -h, --help        Show this help text.
 
-EOF
+HELP
 )"
 
 main() {
@@ -16,10 +16,10 @@ main() {
 
 }
 
-: <<'DOC'
+: <<'FUN'
   Parses CLI flags.
   See USAGE for flag descriptions.
-DOC
+FUN
 parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in

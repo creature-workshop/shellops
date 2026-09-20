@@ -2,7 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/forge/api.sh"
 
-:<<'DOC'
+:<<'MODULE'
 Whether the run a job belongs to is still worth finishing.
 
 Under semi-linear merge a run is spent the moment nothing will merge its
@@ -17,13 +17,15 @@ its own run.
 The judgement fails open: a forge it cannot reach is no verdict at all, and
 the caller carries on, since a slot spent on a healthy run costs less than a
 healthy run killed on a hiccup.
-DOC
+MODULE
 
-# The reasons a run is stale, in the order they are judged. Public because
-# the guard spells each one for the log, and a caller may dispatch on them.
+: <<'PUB_CONST'
+The reasons a run is stale, in the order they are judged. Public because
+the guard spells each one for the log, and a caller may dispatch on them.
+PUB_CONST
 @enum forge__stale__REASON CLOSED SUPERSEDED BASE_MOVED=base-moved DUPLICATE
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints why the current run is stale, or an empty line when it is not, and
 fails when the forge could not be asked.
 
@@ -42,7 +44,7 @@ A run outside a merge request, on main or a tag, can only be a duplicate.
 
 args:
   $1  Forge options (.token; .owner and .repo optional)
-DOC
+PUB_FUN
 forge__stale__reason() {
   __forge__stale__reason__facts="$(__forge__stale__facts "$1")" || return 1
   __forge__stale__reason__found="$(@find __forge__stale__holds "$(@enum_values forge__stale__REASON)" "$__forge__stale__reason__facts")"
@@ -54,18 +56,18 @@ forge__stale__reason() {
   fi
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Cancels the current run, every job in it included, this one among them.
 
 args:
   $1  Forge options (.token; .owner and .repo optional)
-DOC
+PUB_FUN
 forge__stale__cancel_current() {
   __forge__stale__cancel_current__run="$(forge_current_run "$1")" || return 1
   forge_cancel_run "$1" "$(@get "$__forge__stale__cancel_current__run" '.pipeline_id' '')"
 }
 
-:<<'DOC'
+:<<'FUN'
 The facts the reasons are judged from, read off the forge once: the run, the
 merge request it builds when it builds one, the head of the target branch
 when the run is a landing one with a base, and the runs going on the same
@@ -76,7 +78,7 @@ ref and commit. Fails when any of them could not be read.
 
 args:
   $1  Forge options
-DOC
+FUN
 __forge__stale__facts() {
   __forge__stale__facts__run="$(forge_current_run "$1")" || return 1
   __forge__stale__facts__facts="$(@obj '.run' "$__forge__stale__facts__run")"
@@ -96,7 +98,7 @@ __forge__stale__facts() {
   @set "$__forge__stale__facts__facts" '.running' "$__forge__stale__facts__running"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the head of the run's target branch when the run is a landing one
 rebased onto a known base, an empty line for any other run, and fails when
 the branch could not be read.
@@ -104,7 +106,7 @@ the branch could not be read.
 args:
   $1  Forge options
   $2  The facts so far ({run, review})
-DOC
+FUN
 __forge__stale__target_head() {
   __forge__stale__target_head__base="$(@get "$2" '.run.base_sha' '')"
   __forge__stale__target_head__target="$(@get "$2" '.review.base' '')"
@@ -119,14 +121,14 @@ __forge__stale__target_head() {
   forge_branch_head "$1" "$__forge__stale__target_head__target"
 }
 
-:<<'DOC'
+:<<'FUN'
 @find predicate: succeeds when the reason $1 (wrapped) holds for the facts
 $2, each reason judged by its own predicate.
 
 args:
   $1  A reason, wrapped
   $2  The facts ({run, review, target_head, running})
-DOC
+FUN
 __forge__stale__holds() {
   case "$(@unwrap "$1")" in
     "$forge__stale__REASON_CLOSED") @is_true "$(__forge__stale__closed "$2")" ;;
@@ -136,14 +138,14 @@ __forge__stale__holds() {
   esac
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints true when the run builds a merge request that is no longer open,
 false while it is open or when the run builds none. GitLab spells the open
 state "opened" and Forgejo spells it "open".
 
 args:
   $1  The facts
-DOC
+FUN
 __forge__stale__closed() {
   __forge__stale__closed__state="$(@get "$1" '.review.state' '')"
 
@@ -158,14 +160,14 @@ __forge__stale__closed() {
   esac
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints true when the merge request's head is a commit other than the one
 the run builds, false when it is the same or when the forge does not report
 a head.
 
 args:
   $1  The facts
-DOC
+FUN
 __forge__stale__superseded() {
   __forge__stale__superseded__head="$(@get "$1" '.review.sha' '')"
 
@@ -177,13 +179,13 @@ __forge__stale__superseded() {
   @succeeds [ "$__forge__stale__superseded__head" != "$(@get "$1" '.run.sha' '')" ]
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints true when a landing run's merge request was rebased onto a commit
 that is no longer the head of its target branch, false for any other run.
 
 args:
   $1  The facts
-DOC
+FUN
 __forge__stale__base_moved() {
   __forge__stale__base_moved__head="$(@get "$1" '.target_head' '')"
 
@@ -195,14 +197,14 @@ __forge__stale__base_moved() {
   @succeeds [ "$__forge__stale__base_moved__head" != "$(@get "$1" '.run.base_sha' '')" ]
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints true when a run older than this one is running the same commit on the
 same ref, false otherwise. The younger run is the duplicate, so only it ever
 answers true and the two never cancel each other.
 
 args:
   $1  The facts
-DOC
+FUN
 __forge__stale__duplicate() {
   __forge__stale__duplicate__id="$(@get "$1" '.run.pipeline_id' '')"
 
@@ -214,13 +216,13 @@ __forge__stale__duplicate() {
   @any __forge__stale__older "$(@get "$1" '.running' '')" "$__forge__stale__duplicate__id"
 }
 
-:<<'DOC'
+:<<'FUN'
 @any predicate: succeeds when a listed run's id is below this run's.
 
 args:
   $1  A listed run ({id})
   $2  This run's id
-DOC
+FUN
 __forge__stale__older() {
   [ "$(@get "$1" '.id' 0)" -lt "$2" ]
 }

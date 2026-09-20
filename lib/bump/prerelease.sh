@@ -1,6 +1,6 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'FRAGMENT'
 Prerelease planning: the prerelease a merge lands on, and the ladder it climbs.
 dev, alpha, beta and rc rank in that order; meta/promote moves a version one
 rung up and off the ladder past rc, a label naming a level above the one the
@@ -9,20 +9,20 @@ git-bump flag names its channel outright.
 
   __bump_api__channel_order beta  ->  2
   __bump_api__channel_at 3        ->  rc
-DOC
+FRAGMENT
 
-: <<'DOC'
+: <<'FUN'
 Maps a prerelease channel to its order rank (dev<alpha<beta<rc). Unknown
 channels rank 0. Backed by a struct literal read through @get.
-DOC
+FUN
 __bump_api__channel_order() {
   @get '{"dev":0,"alpha":1,"beta":2,"rc":3}' "$1" 0
 }
 
-: <<'DOC'
+: <<'FUN'
 Inverse of __bump_api__channel_order: maps an order index back to its channel
 name. Indices outside 0-3 echo nothing.
-DOC
+FUN
 __bump_api__channel_at() {
   case "$1" in
     0) echo "dev" ;;
@@ -32,10 +32,10 @@ __bump_api__channel_at() {
   esac
 }
 
-: <<'DOC'
+: <<'FUN'
 Takes a version struct + options; echoes the struct with the requested
 prerelease channel applied.
-DOC
+FUN
 __bump_api__plan_flag_prerelease() {
   __bump_api__plan_flag_prerelease__version="$1"
   __bump_api__plan_flag_prerelease__options="$2"
@@ -66,7 +66,9 @@ __bump_api__plan_flag_prerelease() {
   return "$__bump_api__plan_flag_prerelease__status"
 }
 
-# Takes a version struct + labels + bump level; echoes the planned struct.
+: <<'FUN'
+Takes a version struct + labels + bump level; echoes the planned struct.
+FUN
 __bump_api__plan_prerelease() {
   __bump_api__plan_prerelease__version="$1"
   __bump_api__plan_prerelease__labels="$2"
@@ -107,10 +109,10 @@ __bump_api__plan_prerelease() {
   return "$__bump_api__plan_prerelease__status"
 }
 
-: <<'DOC'
+: <<'FUN'
 Takes a version struct; echoes the struct promoted to the next channel (or
 stripped to stable when promoting past rc).
-DOC
+FUN
 __bump_api__promote_channel() {
   __bump_api__promote_channel__version="$1"
   __bump_api__promote_channel__channel="$(@get "$__bump_api__promote_channel__version" '.pre_type' '')"
@@ -126,10 +128,10 @@ __bump_api__promote_channel() {
   @set "$__bump_api__promote_channel__version" '.pre_type' "$__bump_api__promote_channel__next_channel" '.pre_inc' 1
 }
 
-: <<'DOC'
+: <<'FUN'
 Returns 0 when the inferred bump level outranks the current prerelease
 target level (and a retarget is therefore needed).
-DOC
+FUN
 __bump_api__needs_retarget() {
   __bump_api__needs_retarget__version="$1"
   __bump_api__needs_retarget__level="$2"
@@ -141,10 +143,10 @@ __bump_api__needs_retarget() {
   [ "$__bump_api__needs_retarget__bump_rank" -gt "$__bump_api__needs_retarget__current_rank" ]
 }
 
-: <<'DOC'
+: <<'FUN'
 Takes a version struct + bump level; echoes the struct retargeted to a fresh
 dev.1 at the bumped base.
-DOC
+FUN
 __bump_api__retarget() {
   __bump_api__retarget__version="$1"
   __bump_api__retarget__level="$2"
@@ -156,10 +158,10 @@ __bump_api__retarget() {
   @set "$__bump_api__retarget__version" '.pre_type' "dev" '.pre_inc' 1
 }
 
-: <<'DOC'
+: <<'FUN'
 Takes a version struct; echoes the struct rewound by one increment of its
 current target level (so a subsequent apply_bump lands on the same number).
-DOC
+FUN
 __bump_api__reset_to_base() {
   __bump_api__reset_to_base__version="$1"
   __bump_api__reset_to_base__level="$(__bump_api__current_target_level "$__bump_api__reset_to_base__version")"

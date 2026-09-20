@@ -10,7 +10,7 @@ import \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
   "$SHELLOPS_DIR/lib/forge/managed_comment.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Reports the forks each command costs on this head against the review's merge
 base, and keeps one managed comment on the review saying the same. Every
 shellops command is fork-bound, so the count is the number a change to the
@@ -32,12 +32,12 @@ Environment:
 
 Flags:
   -h, --help     Show this help text.
-EOF
+HELP
 )"
 
 __report__MARKER="<!-- shellops:profile-forks -->"
 
-# The commands measured, each as its cli words; the report keeps this order.
+# CONST: The commands measured, each as its cli words; the report keeps this order.
 __report__COMMANDS="$(@arr "test plan" "install --check" "lint")"
 
 main() {
@@ -57,20 +57,20 @@ main() {
   sync_comment "$__main__base" "$__main__head" "$__main__base_sha"
 }
 
-:<<'DOC'
+:<<'FUN'
 The merge base the review context names, or nothing outside a review.
-DOC
+FUN
 review_base() {
   printf '%s\n' "${FORGE_REVIEW_BASE_SHA:-${CI_MERGE_REQUEST_DIFF_BASE_SHA:-}}"
 }
 
-:<<'DOC'
+:<<'FUN'
 Measures every command on a checkout of <sha>: fetches it if the clone is too
 shallow to hold it, checks it out as a throwaway worktree, measures, and
 removes the worktree.
 
   $1  The commit to measure
-DOC
+FUN
 measure_base() {
   git_ensure_refs_for_diff "$1" HEAD
   __measure_base__dir="$(mktemp -d)"
@@ -81,23 +81,23 @@ measure_base() {
   git_worktree_remove "$__measure_base__dir"
 }
 
-:<<'DOC'
+:<<'FUN'
 Measures every command on the shellops tree at <dir>, as a struct array of
 {command, forks, starts} in the commands' order. The command runs under the
 tree's own library, so an older tree answers for itself.
 
   measure_tree /path/to/shellops  ->  [{"command":"test plan","forks":2506,"starts":684}, ...]
-DOC
+FUN
 measure_tree() {
   @map measure_command "$__report__COMMANDS" "$1"
 }
 
-:<<'DOC'
+:<<'FUN'
 @map callback: the forks and starts of one command (wrapped) on the tree
 <dir>, with the command named.
 
   $1  The command's cli words, wrapped   $2  The tree
-DOC
+FUN
 measure_command() {
   __measure_command__words="$(@unwrap "$1")"
   __measure_command__trace="$(mktemp)"
@@ -113,13 +113,13 @@ measure_command() {
   @set "$__measure_command__totals" '.command' "$__measure_command__words"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the report as a table: one row per command with the base and head
 forks and the difference, then the starts the same way. <base> may be empty,
 in which case only the head columns are filled.
 
   $1  Base measurements (struct array, may be empty)   $2  Head measurements
-DOC
+FUN
 print_table() {
   tui_rule 3
   tui_row "Forks" base head delta
@@ -132,12 +132,12 @@ print_table() {
   tui_rule 3
 }
 
-:<<'DOC'
+:<<'FUN'
 @foreachi callback: one table row for the head measurement <row> at <index>,
 against the base measurement at the same index when there is one.
 
   $1  Head row   $2  Index   $3  Base measurements   $4  The field (forks | starts)
-DOC
+FUN
 print_row() {
   __print_row__base="$(@get "$3" ".[$2].$4" '')"
   __print_row__head="$(@get "$1" ".$4")"
@@ -148,13 +148,13 @@ print_row() {
     "$(delta "$__print_row__base" "$__print_row__head")"
 }
 
-:<<'DOC'
+:<<'FUN'
 The signed difference <head> minus <base>, or "-" when there is no base.
 
   delta 2510 2343  ->  -167
   delta 100 120    ->  +20
   delta "" 120     ->  -
-DOC
+FUN
 delta() {
   if ! @defined "$1"; then
     printf -- '-\n'
@@ -169,12 +169,12 @@ delta() {
   fi
 }
 
-:<<'DOC'
+:<<'FUN'
 Rewrites the review's managed forks comment from the measurements. A pipeline
 without a review or a token skips quietly, so local runs still print.
 
   $1  Base measurements   $2  Head measurements   $3  The base sha
-DOC
+FUN
 sync_comment() {
   __sync_comment__review="${FORGE_REVIEW_IID:-${CI_MERGE_REQUEST_IID:-}}"
   if ! @defined "$__sync_comment__review"; then
@@ -206,12 +206,12 @@ sync_comment() {
   log "Forks comment is current on review $__sync_comment__review."
 }
 
-:<<'DOC'
+:<<'FUN'
 The managed comment's body: a markdown table of forks per command on the base
 and the head with the difference, and where the numbers came from.
 
   $1  Base measurements   $2  Head measurements   $3  The base sha
-DOC
+FUN
 comment_body() {
   __comment_body__head_sha="$(git rev-parse HEAD 2>/dev/null | cut -c1-7 || true)"
 
@@ -222,12 +222,12 @@ comment_body() {
   printf '\n%s\n' "Counted by \`ops profile forks\` on the merge base \`$(printf '%.7s' "$3")\` and this head \`${__comment_body__head_sha:-HEAD}\`; rewritten on every pipeline of this review. Advisory: this job never fails the pipeline."
 }
 
-:<<'DOC'
+:<<'FUN'
 @foreachi callback: one markdown table row for the head measurement <row> at
 <index> against the base measurement at the same index.
 
   $1  Head row   $2  Index   $3  Base measurements
-DOC
+FUN
 comment_row() {
   @let "$1" __comment_row__ command forks starts
   __comment_row__base="$(@get "$3" ".[$2].forks" '')"

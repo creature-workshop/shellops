@@ -8,29 +8,29 @@ import \
   "$SHELLOPS_DIR/lib/testing/binary.sh" \
   "$SHELLOPS_DIR/lib/testing/resolver.sh"
 
-:<<'DOC'
+:<<'FUN'
 Reads the suite config's project_dir -- the $PROJ-relative directory holding
 package.json and the vitest config, for repos whose app lives below the
 root. Defaults to the project root.
 
 usage: __vitest__project_dir "$suite_cfg"
-DOC
+FUN
 __vitest__project_dir() {
   @get "${1:-$(@obj)}" '.project_dir' "."
 }
 
-:<<'DOC'
+:<<'FUN'
 Echoes the vitest binary to run for a project dir: that dir's own installed
 copy, then any vitest on PATH, per lib/testing/binary.sh. A top-level helper
 shared by the run_* and discover roles, not a contract role.
 
 usage: __vitest__binary "."
-DOC
+FUN
 __vitest__binary() {
   testing_resolve_binary vitest "$PROJ/$1/node_modules/.bin/vitest"
 }
 
-:<<'DOC'
+:<<'FUN'
 The test files vitest itself would run, as a struct array of $PROJ-relative
 paths -- vitest's own discovery (`vitest list --filesOnly`), asked from the
 project root so what TIA maps and what `run` executes can never disagree.
@@ -38,7 +38,7 @@ Fails (returns 1, echoing nothing) when vitest is missing or the listing
 fails, so a broken listing reads as a failure rather than as "no tests".
 
   __vitest__listed_files  ->  ["src/app/sky.config.test.ts", ...]
-DOC
+FUN
 __vitest__listed_files() {
   __vitest__listed_files__bin="$(__vitest__binary ".")"
   if ! @defined "$__vitest__listed_files__bin"; then
@@ -57,13 +57,13 @@ __vitest__listed_files() {
 The vitest framework runner; inner @-roles re-home to vitest_<role> on load.
 DOC
 @runner.vitest() {
-  :<<'DOC'
+  :<<'FUN'
 Runs vitest against the given $PROJ-relative test files, passing its exit
 code. Runs from the suite's project dir so vitest resolves the project's own
 config; the files still select correctly from there because vitest treats
 them as path substring filters. Zero matches fail loudly, so a stale
 selection never passes silently.
-DOC
+FUN
   @run_selected() {
     __vitest_run_selected__dir="$(__vitest__project_dir "${1:-}")"
     shift
@@ -84,10 +84,10 @@ DOC
     )
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Runs the whole vitest suite from the suite's project dir, letting the
 project's own config decide which files are tests.
-DOC
+FUN
   @run_all() {
     __vitest_run_all__dir="$(__vitest__project_dir "${1:-}")"
 
@@ -103,26 +103,26 @@ DOC
     )
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The manifest-facing JSON Schema fragment for a vitest suite.
-DOC
+FUN
   @suite_schema() {
     cat "$SHELLOPS_DIR/lib/testing/frameworks/vitest/suite.schema.json"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The discovery strategy vitest opts into beyond "default": the common
 "native", delegating "what is a test file?" to the framework itself.
-DOC
+FUN
   @strategies() {
     @arr native
   }
 
-  :<<'DOC'
+  :<<'FUN'
 vitest's default suite config. Discovery is native, so the project's own
 vitest config stays the single answer to what counts as a test; TIA adds
 only the area mapping.
-DOC
+FUN
   @suite_defaults() {
     @obj \
       '.runner' "vitest" \
@@ -130,7 +130,7 @@ DOC
       '.discovery' "$(@arr native)"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The "native" discovery strategy for every area at once: asks vitest for its
 test files and keys them by area coverage via testing_files_by_area. Any
 other strategy returns {}. Asks the repo root's vitest -- a below-root
@@ -144,7 +144,7 @@ args:
   $2  Paths by area ({<area>: [<path>, ...]})
   $3  Globs (unused -- vitest's include is the rule)
   $4  Excludes (unused)
-DOC
+FUN
   @discover_all() {
     if [ "$1" != "native" ]; then
       @obj
@@ -155,7 +155,7 @@ DOC
     testing_files_by_area "$__vitest_discover_all__files" "$2"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The "native" discovery strategy for a single area. Wraps the area's paths as
 a one-entry map, resolves it through vitest_discover_all, and returns that
 one answer, so both entry points follow the same rule. Any other strategy
@@ -166,7 +166,7 @@ args:
   $2  Paths (struct array)
   $3  Globs (unused)
   $4  Excludes (unused)
-DOC
+FUN
   @discover() {
     __vitest_discover__derived="$(vitest_discover_all \
       "$1" \

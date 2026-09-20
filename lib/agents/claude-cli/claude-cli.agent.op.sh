@@ -32,21 +32,21 @@ The claude-cli adaptor as a structural contract; inner @-roles re-home to
 claude_cli_<role> on load, in the order lib/agents/base.sh lists them.
 DOC
 @agent.claude-cli() {
-  :<<'DOC'
+  :<<'FUN'
 Prints the environment variable that carries the Claude Code CLI's key.
-DOC
+FUN
   @token_env_name() {
     printf 'ANTHROPIC_API_KEY\n'
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Opens a session for the run options $1, starts its first run over the prompt
 $2, and prints what started: the session as the agent, the run, and the
 output file as the url.
 
   claude_cli_run "$options" "Land the queue"
   ->  {"agent_id":"4c47...","run_id":"run-1","url":"/state/4c47.../run-1/out"}
-DOC
+FUN
   @run() {
     headless__check_options "$__claude_cli__CONTEXT" "$1" || return 1
     __claude_cli_run__key="$(headless__require_key "$__claude_cli__CONTEXT" "$1")" || return 1
@@ -64,12 +64,12 @@ DOC
     __claude_cli__started "$1" "$__claude_cli_run__agent" "$__claude_cli_run__run"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Starts a further run on the agent $2's session with the prompt $3 and prints
 its id.
 
   claude_cli_followup "$options" 4c47... "Also close the ticket"  ->  {"run_id":"run-2"}
-DOC
+FUN
   @followup() {
     headless__check_options "$__claude_cli__CONTEXT" "$1" || return 1
     __claude_cli_followup__key="$(headless__require_key "$__claude_cli__CONTEXT" "$1")" || return 1
@@ -85,59 +85,59 @@ DOC
     @obj '.run_id' "$__claude_cli_followup__run"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Prints the record of the run $3 on the agent $2: its status, what the CLI
 wrote as the result, the reviews that output names, the exit code once
 recorded and where the output is. Fails when no such run was started.
-DOC
+FUN
   @get_run() {
     headless__get_run "$__claude_cli__CONTEXT" "$@"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Prints the agents the state holds, newest first, as an array of id, status,
 latest run id and name; at most the options' list_limit, one hundred by
 default.
-DOC
+FUN
   @list_agents() {
     headless__list_agents "$__claude_cli__CONTEXT" "$@"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Prints the runs of the agent $2, newest first, as an array of records.
-DOC
+FUN
   @list_runs() {
     headless__list_runs "$__claude_cli__CONTEXT" "$@"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Ends the run $3 on the agent $2 and marks it cancelled, and prints its id.
-DOC
+FUN
   @cancel() {
     headless__cancel "$__claude_cli__CONTEXT" "$@"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Forgets the agent $2, its runs' state with it, and prints its id. A run
 still going is ended first.
-DOC
+FUN
   @archive() {
     headless__archive "$__claude_cli__CONTEXT" "$@"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Prints the files the agent $2's runs produced, as an array of path and
 size: each run's output and errors.
-DOC
+FUN
   @artifacts() {
     headless__artifacts "$__claude_cli__CONTEXT" "$@"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Prints the models the run options $1's account may use, as an array of id,
 newest first. Anthropic is asked, since the CLI has no command that answers
 this, so the options carry a key here as they do for a run.
-DOC
+FUN
   @list_models() {
     __claude_cli_models__list "$1"
   }

@@ -6,15 +6,15 @@ import \
   "$SHELLOPS_DIR/lib/time/api.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 The release notes for a span of history: every code review a commit in the
 span names, read off the forge, grouped as releases.json says, rendered as
 markdown. A tag's forge release carries them (cli/publish-release), and so
 does the merge request that promotes a version (cli/promote), so a reviewer
 reads what ships before it does.
-DOC
+MODULE
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the release notes for the commits after <from> up to <to>, dated
 today, or "No changes." when no commit lies between them. <token> reads the
 code reviews off the forge.
@@ -25,7 +25,7 @@ code reviews off the forge.
         - ...
 
 Usage: release_notes_between <from> <to> <token>
-DOC
+PUB_FUN
 release_notes_between() {
   __release_notes_between__commits="$(list_commits "$1" "$2")"
   if [ "$(@len "$__release_notes_between__commits")" -eq 0 ]; then
@@ -39,11 +39,11 @@ release_notes_between() {
   markdown_render "$__release_notes_between__doc"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the day and time the notes are dated, in the reader's words.
 
   release_notes_date  ->  September 16th, 2026 11:02 PM MDT
-DOC
+PUB_FUN
 release_notes_date() {
   __release_notes_date__date="$(time_get_date)"
 

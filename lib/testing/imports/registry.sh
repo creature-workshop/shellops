@@ -2,7 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 The import providers, one per language, and how a provider gets in.
 
 A provider knows how the files of one language load one another. It is a
@@ -31,22 +31,22 @@ language without answering @edges. A dialect composes over a vocabulary by
 calling its roles -- shellops's @loaders adds import to shell's -- so the
 dialect is the one provider for their language and the vocabulary claims
 nothing.
-DOC
+FRAGMENT
 
 __imports_registry__BY_LANGUAGE="${__imports_registry__BY_LANGUAGE:-$(@obj)}"
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the name of the plain function that is <role> for the provider <id>.
 
     imports_provider_fn shell loaders  ->  shell_loaders
 
 Usage: imports_provider_fn <id> <role>
-DOC
+PUB_FUN
 imports_provider_fn() {
   printf '%s_%s\n' "$1" "$2"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Loads the provider <id>, whose plugin file has been imported, and registers
 it under its language when it names one. Does nothing when the provider is
 already registered, so importing a plugin twice is harmless. Fails, saying
@@ -54,7 +54,7 @@ what is wrong, when the required role is missing or the language already has
 another provider.
 
 Usage: imports_load_provider <id>
-DOC
+PUB_FUN
 imports_load_provider() {
   if @is_true "$(imports_provider_registered "$1")"; then
     return 0
@@ -69,10 +69,10 @@ imports_load_provider() {
   imports_register_provider "$1"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints true when the provider <id>'s roles are already plain functions, so a
 second load does not desugar its plugin again.
-DOC
+FUN
 __imports_registry__loaded() {
   if command -v "$(imports_provider_fn "$1" edges)" >/dev/null 2>&1 \
     || command -v "$(imports_provider_fn "$1" loaders)" >/dev/null 2>&1; then
@@ -82,14 +82,14 @@ __imports_registry__loaded() {
   fi
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Registers the provider <id> under the language it names. A provider that
 names none is left as the vocabulary it is; one that names a language without
 answering @edges fails, and so does one naming a language another provider
 already has, naming both.
 
 Usage: imports_register_provider <id>
-DOC
+PUB_FUN
 imports_register_provider() {
   __imports_register_provider__language="$(imports_provider_language "$1")" || return 1
   @defined "$__imports_register_provider__language" || return 0
@@ -116,24 +116,24 @@ imports_register_provider() {
   )"
 }
 
-: <<'DOC'
+: <<'FUN'
 Fails, naming the two providers that both claim <language>.
 
 args:
   $1  The language
   $2  The provider registered for it
   $3  The provider being registered
-DOC
+FUN
 __imports_registry__clash() {
   error "imports_register_provider: providers '$2' and '$3' both read $1 files"
   return 1
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints true when the provider <id> is the one registered for its language,
 false otherwise -- including for a vocabulary, which names no language, and
 for an id whose plugin was never loaded.
-DOC
+PUB_FUN
 imports_provider_registered() {
   __imports_provider_registered__language="$(imports_provider_language "$1")"
   if ! @defined "$__imports_provider_registered__language"; then
@@ -148,34 +148,34 @@ imports_provider_registered() {
   fi
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the id of the provider registered for <language>, or nothing.
-DOC
+PUB_FUN
 imports_provider_for() {
   @get "$__imports_registry__BY_LANGUAGE" "$1" ''
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the languages that have a provider, as a struct array.
-DOC
+PUB_FUN
 imports_provider_languages() {
   @keys "$__imports_registry__BY_LANGUAGE"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the loads among <files> (one per line, $PROJ-relative) as the provider
 <id> reads them: a struct array of {from, to} edges, project-relative.
 
 Usage: imports_provider_edges <id> <files>
-DOC
+PUB_FUN
 imports_provider_edges() {
   "$(imports_provider_fn "$1" edges)" "$2"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the language the provider <id> reads, or nothing for a vocabulary and
 for an id whose plugin was never loaded.
-DOC
+PUB_FUN
 imports_provider_language() {
   __imports_provider_language__fn="$(imports_provider_fn "$1" language)"
   if command -v "$__imports_provider_language__fn" >/dev/null 2>&1; then

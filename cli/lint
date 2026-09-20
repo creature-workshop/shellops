@@ -6,7 +6,7 @@ import \
   "$SHELLOPS_DIR/lib/args/api.sh" \
   "$SHELLOPS_DIR/lib/lint/run.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Runs the house-style lint checks over a repository's shell, awk and jq files.
 
 Every check runs over the files it reads. A file is shell by its .sh or .bats
@@ -37,7 +37,7 @@ Flags:
   --added-only    Pre-commit mode: report only lines the staged diff added,
                   and run the checks lint.json holds to new lines too.
   -h, --help      Show this help text
-EOF
+HELP
 )"
 
 __cli__NL="
@@ -75,12 +75,12 @@ main() {
   lint_run "$__main__opts" "$SELECTED" "$__main__listing" || exit 1
 }
 
-: <<'DOC'
+: <<'FUN'
 Collects the flags, and the file arguments into the INPUT_FILES
 newline-separated global (POSIX sh functions cannot write the caller's argv).
 A path carrying a newline or tab cannot travel that way, so one is refused
 outright rather than mis-filed or silently skipped.
-DOC
+FUN
 parse_args() {
   INPUT_FILES=""
   SELECTED="$(@arr)"
@@ -124,10 +124,10 @@ parse_args() {
   done
 }
 
-: <<'DOC'
+: <<'FUN'
 Exits when <path> carries a newline or a tab, which the line-oriented listing
 cannot hold.
-DOC
+FUN
 require_plain_path() {
   @is_true "$(lint_is_plain_path "$1")" && return 0
 
@@ -135,9 +135,9 @@ require_plain_path() {
   exit 1
 }
 
-: <<'DOC'
+: <<'FUN'
 Exits with the known names when any --check name has no registered check.
-DOC
+FUN
 reject_unknown_checks() {
   __reject_unknown_checks__unknown="$(lint_unknown_checks "$SELECTED")"
   if [ "$(@len "$__reject_unknown_checks__unknown")" -eq 0 ]; then

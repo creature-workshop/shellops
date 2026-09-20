@@ -7,18 +7,18 @@ import \
   "$SHELLOPS_DIR/lib/testing/adapter.sh" \
   "$SHELLOPS_DIR/lib/testing/binary.sh"
 
-:<<'DOC'
+:<<'FUN'
 Echoes the bats binary to run: the project's vendored copy, then shellops'
 own, then any bats on PATH, per lib/testing/binary.sh. A top-level helper
 shared by the run_* roles, not a contract role.
-DOC
+FUN
 __bats__binary() {
   testing_resolve_binary bats \
     "$PROJ/test/lib/bats-core/bin/bats" \
     "$SHELLOPS_DIR/test/lib/bats-core/bin/bats"
 }
 
-:<<'DOC'
+:<<'FUN'
 Echoes how many tests the suite runs at once, from the suite config's `jobs`,
 or 1 when it names none. A top-level helper shared by the run_* roles, not a
 contract role.
@@ -28,7 +28,7 @@ contract role.
 
 One is bats's own serial path and needs no GNU parallel, so a suite that names
 no count runs exactly as it did before anyone chose one.
-DOC
+FUN
 __bats__jobs() {
   @get "$1" '.jobs' 1
 }
@@ -37,11 +37,11 @@ __bats__jobs() {
 The bats framework runner; inner @-roles re-home to bats_<role> on load.
 DOC
 @runner.bats() {
-  :<<'DOC'
+  :<<'FUN'
 Runs bats against the given $PROJ-relative test files, passing its exit code.
 bats runs exactly the files it is handed, as many at a time as the suite
 config's `jobs` names.
-DOC
+FUN
   @run_selected() {
     __bats_run_selected__jobs="$(__bats__jobs "$1")"
     shift
@@ -59,12 +59,12 @@ DOC
     "$__bats_run_selected__bin" --jobs "$__bats_run_selected__jobs" "$@"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Runs the whole bats suite under $PROJ/test, skipping vendored libs and hidden
 paths, as many tests at a time as the suite config's `jobs` names. A hidden
 path is one whose own name begins with a dot, so a project checked out below
 a dotted directory is not mistaken for one and left with nothing to run.
-DOC
+FUN
   @run_all() {
     __bats_run_all__jobs="$(__bats__jobs "$1")"
 
@@ -85,23 +85,23 @@ DOC
       -exec "$__bats_run_all__bin" --jobs "$__bats_run_all__jobs" {} +
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The manifest-facing JSON Schema fragment for a bats suite.
-DOC
+FUN
   @suite_schema() {
     cat "$SHELLOPS_DIR/lib/testing/frameworks/bats/suite.schema.json"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 The resolver-owned discovery strategies bats opts into.
-DOC
+FUN
   @strategies() {
     @arr sibling filename
   }
 
-  :<<'DOC'
+  :<<'FUN'
 bats's default suite config, used when a manifest sets no overrides.
-DOC
+FUN
   @suite_defaults() {
     @obj \
       '.runner' "bats" \

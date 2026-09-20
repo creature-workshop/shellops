@@ -26,21 +26,21 @@ The cursor-cli adaptor as a structural contract; inner @-roles re-home to
 cursor_cli_<role> on load, in the order lib/agents/base.sh lists them.
 DOC
 @agent.cursor-cli() {
-  :<<'DOC'
+  :<<'FUN'
 Prints the environment variable that carries the Cursor CLI's key.
-DOC
+FUN
   @token_env_name() {
     printf 'CURSOR_API_KEY\n'
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Creates a chat for the run options $1, starts its first run over the prompt
 $2, and prints what started: the chat as the agent, the run, and the output
 file as the url.
 
   cursor_cli_run "$options" "Land the queue"
   ->  {"agent_id":"4c47...","run_id":"run-1","url":"/state/4c47.../run-1/out"}
-DOC
+FUN
   @run() {
     headless__check_options "$__cursor_cli__CONTEXT" "$1" || return 1
     __cursor_cli_run__key="$(headless__require_key "$__cursor_cli__CONTEXT" "$1")" || return 1
@@ -53,12 +53,12 @@ DOC
       '.url'      "$(headless__run_dir "$__cursor_cli__CONTEXT" "$1" "$__cursor_cli_run__agent" "$__cursor_cli_run__run")/out"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Starts a further run on the agent $2's chat with the prompt $3 and prints
 its id.
 
   cursor_cli_followup "$options" 4c47... "Also close the ticket"  ->  {"run_id":"run-2"}
-DOC
+FUN
   @followup() {
     headless__check_options "$__cursor_cli__CONTEXT" "$1" || return 1
     __cursor_cli_followup__key="$(headless__require_key "$__cursor_cli__CONTEXT" "$1")" || return 1
@@ -67,58 +67,58 @@ DOC
     @obj '.run_id' "$__cursor_cli_followup__run"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Prints the record of the run $3 on the agent $2: its status, what the CLI
 wrote as the result, the reviews that output names, the exit code once
 recorded and where the output is. Fails when no such run was started.
-DOC
+FUN
   @get_run() {
     headless__get_run "$__cursor_cli__CONTEXT" "$@"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Prints the agents the state holds, newest first, as an array of id, status,
 latest run id and name; at most the options' list_limit, one hundred by
 default.
-DOC
+FUN
   @list_agents() {
     headless__list_agents "$__cursor_cli__CONTEXT" "$@"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Prints the runs of the agent $2, newest first, as an array of records.
-DOC
+FUN
   @list_runs() {
     headless__list_runs "$__cursor_cli__CONTEXT" "$@"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Ends the run $3 on the agent $2 and marks it cancelled, and prints its id.
-DOC
+FUN
   @cancel() {
     headless__cancel "$__cursor_cli__CONTEXT" "$@"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Forgets the agent $2, its runs' state with it, and prints its id. A run
 still going is ended first.
-DOC
+FUN
   @archive() {
     headless__archive "$__cursor_cli__CONTEXT" "$@"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Prints the files the agent $2's runs produced, as an array of path and
 size: each run's output and errors.
-DOC
+FUN
   @artifacts() {
     headless__artifacts "$__cursor_cli__CONTEXT" "$@"
   }
 
-  :<<'DOC'
+  :<<'FUN'
 Prints the models the CLI lists for the run options $1's key, as an array
 of id; empty when the account has none.
-DOC
+FUN
   @list_models() {
     __cursor_cli_list_models__key="$(headless__require_key "$__cursor_cli__CONTEXT" "$1")" || return 1
     __cursor_cli__models "$1" "$__cursor_cli_list_models__key"

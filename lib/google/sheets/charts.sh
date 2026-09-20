@@ -7,21 +7,21 @@ import \
   "$SHELLOPS_DIR/lib/google/sheets/spec.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 Sheets charts: a derived view of a range, embedded in a tab. A chart's
 spec is the API's own, read from a file through sheets_spec_file and
 passed through; the client adds the cell the chart is anchored on, the
 one an A1 address names. Listed, added, given a new spec, and deleted;
 a deleted chart comes back through the spreadsheet's version history,
 which is what lets an agent delete one.
-DOC
+FRAGMENT
 
 __sheets_charts__DIR="$SHELLOPS_DIR/lib/google/sheets"
 
-: <<'DOC'
+: <<'FUN'
 Prints the charts of tab $2, its sheetId, in spreadsheet $1 as the
 account in options $3.
-DOC
+FUN
 __sheets_charts__of() {
   __sheets_charts__of__fields="$(google_fields "$__sheets_charts__DIR/charts.fields")"
   __sheets_charts__of__opts="$(@set "$3" '.fields' "$__sheets_charts__of__fields")"
@@ -29,25 +29,25 @@ __sheets_charts__of() {
   @jq "$__sheets_charts__DIR/charts.jq" "$__sheets_charts__of__spreadsheet" -c --argjson sheet_id "$2"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the charts embedded in the tab titled $2 of spreadsheet $1 as the
 account in options $3: each {chartId, title, anchor}, the anchor the row
 and column the chart sits on, counted from 0.
 
     sheets_list_charts 1OtM Dashboard "$opts"  ->  [{"chartId":1928374650,"title":"Applications per week","anchor":{"rowIndex":1,"columnIndex":1}}]
-DOC
+PUB_FUN
 sheets_list_charts() {
   __sheets_list_charts__id="$(sheets_tab_id "$1" "$2" "$3")" || return 1
   __sheets_charts__of "$1" "$__sheets_list_charts__id" "$3"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Embeds a chart with the spec in file $2 in spreadsheet $1, anchored on
 the cell A1 address $3 names, as the account in options $4, and prints
 its id.
 
     sheets_add_chart 1OtM per-week.json "'Dashboard'!B2" "$opts"  ->  1928374650
-DOC
+PUB_FUN
 sheets_add_chart() {
   __sheets_add_chart__spec="$(sheets_spec_file "$2")" || return 1
   __sheets_add_chart__anchor="$(sheets_anchor_cell "$1" "$3" "$4")" || return 1
@@ -59,12 +59,12 @@ sheets_add_chart() {
   @get "$__sheets_add_chart__reply" '.addChart.chart.chartId'
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Gives chart $2 of spreadsheet $1 the spec in file $3 as the account in
 options $4, keeping where it sits. Prints nothing.
 
     sheets_update_chart 1OtM 1928374650 per-week.json "$opts"
-DOC
+PUB_FUN
 sheets_update_chart() {
   __sheets_update_chart__spec="$(sheets_spec_file "$3")" || return 1
   __sheets_update_chart__request="$(@obj \
@@ -74,12 +74,12 @@ sheets_update_chart() {
   sheets_update "$1" "$__sheets_update_chart__request" "$4" > /dev/null
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Deletes chart $2 from spreadsheet $1 as the account in options $3, the
 chart only and never the cells it reads. Prints nothing.
 
     sheets_delete_chart 1OtM 1928374650 "$opts"
-DOC
+PUB_FUN
 sheets_delete_chart() {
   __sheets_delete_chart__request="$(@obj '.deleteEmbeddedObject.objectId' "$2")"
   sheets_update "$1" "$__sheets_delete_chart__request" "$3" > /dev/null

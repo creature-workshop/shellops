@@ -2,7 +2,7 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Commits cargo-fuzz crash artifacts to the corpus and opens a Forgejo PR.
 
 Usage: action rust submit-fuzz-crashes [-h,--help] [project-dir] [target] [base]
@@ -19,13 +19,13 @@ Environment:
 
 Flags:
   -h, --help     Show this help text.
-EOF
+HELP
 )"
 
 DEFAULT_FUZZ_CRASH_PR_ASSIGNEE="jerrod"
 DEFAULT_FUZZ_CRASH_PR_LABELS="area/lexer,quality/test"
 
-# Newline-separated list of corpus paths added this run.
+# CONST: Newline-separated list of corpus paths added this run.
 COPIED_CRASHES=""
 
 __submit_fuzz__NL="

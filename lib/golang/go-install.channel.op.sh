@@ -11,11 +11,11 @@ Requirements:
   pkg       required Go module path
 DOC
 
-: <<'DOC'
+: <<'FUN'
 Builds the tool $1 from the module its entry $2 names, at the pinned
 version. Fails, naming the tool, when the entry names no module or no go is
 on PATH.
-DOC
+FUN
 __go_install__install() {
   __go_install__install__version="$(@get "$2" '.version')"
   __go_install__install__pkg="$(@get "$2" '.pkg')"
@@ -33,10 +33,10 @@ __go_install__install() {
   golang__install_package "$__go_install__install__pkg" "$__go_install__install__version"
 }
 
-: <<'DOC'
+: <<'FUN'
 Removes the tool $1's binary from wherever PATH resolves it, and nothing
 when PATH does not.
-DOC
+FUN
 __go_install__uninstall() {
   __go_install__uninstall__bin="$(command -v "$1" 2>/dev/null || true)"
 

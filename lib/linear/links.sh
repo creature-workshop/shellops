@@ -1,7 +1,7 @@
 #!/bin/sh
 # shellcheck disable=SC2119  # bare @arr is the structs empty constructor
 
-:<<'DOC'
+:<<'MODULE'
 Showing Linear references to a reader: the panel a bot posts listing them, and
 the URL each identifier links to.
 
@@ -9,14 +9,14 @@ Separate from lib/linear/refs.sh because that module reads references out of
 prose and this one writes them back into it. Separate from the actions that post
 the panel because what a reference looks like is not a policy about when to say
 it.
-DOC
+MODULE
 
 import \
   "$SHELLOPS_DIR/lib/structs/api.sh" \
   "$SHELLOPS_DIR/lib/markdown/api.sh" \
   "$SHELLOPS_DIR/lib/linear/refs.sh"
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints a markdown list of every mentioned identifier as a link, titled by the
 issue behind it where one resolved.
 
@@ -26,7 +26,7 @@ ISSUES' own URLs, so the list reads the same whether or not one lookup happened
 to fail -- and only a run that resolved nothing at all leaves identifiers bare.
 
 Usage: linear_reference_panel "$mentions" "$issues"
-DOC
+PUB_FUN
 linear_reference_panel() {
   __linear_reference_panel__lines="$(@arr "**Linear issues referenced**" "")"
   __linear_reference_panel__prefix="$(linear_issues_url_prefix "$2")"
@@ -56,12 +56,12 @@ __linear_links__append_issue_line() {
   @push "$1" "- $__linear_links__append_issue_line__item"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the URL prefix identifiers link under, taken from the first of ISSUES
 carrying a URL. Nothing when none of them do.
 
 Usage: linear_issues_url_prefix "$issues"
-DOC
+PUB_FUN
 linear_issues_url_prefix() {
   __linear_issues_url_prefix__issue="$(@first "$1")"
   __linear_issues_url_prefix__url="$(@get "$__linear_issues_url_prefix__issue" '.url')"
@@ -70,12 +70,12 @@ linear_issues_url_prefix() {
   linear_issue_url_prefix "$__linear_issues_url_prefix__url"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints IDENTIFIER as a markdown link followed by ISSUE's title, or as a bare
 identifier when neither ISSUE nor PREFIX gives it a URL.
 
 Usage: linear_issue_link "OPS-51" "$issue" "https://linear.app/team/issue"
-DOC
+PUB_FUN
 linear_issue_link() {
   __linear_issue_link__url="$(__linear_links__issue_url "$1" "$2" "$3")"
   if ! @defined "$__linear_issue_link__url"; then
@@ -93,11 +93,11 @@ linear_issue_link() {
   printf '%s — %s\n' "$__linear_issue_link__link" "$__linear_issue_link__title"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the URL an identifier links to: the resolved issue's own, or
 PREFIX/IDENTIFIER when nothing resolved it. Nothing at all when there is no
 prefix either, which is what leaves an identifier bare.
-DOC
+FUN
 __linear_links__issue_url() {
   __linear_links__issue_url__url="$(@get "$2" '.url')"
   if @defined "$__linear_links__issue_url__url"; then
@@ -109,7 +109,9 @@ __linear_links__issue_url() {
   printf '%s/%s\n' "${3%/}" "$1"
 }
 
-# The issue among ISSUES that IDENTIFIER names, or nothing.
+: <<'FUN'
+The issue among ISSUES that IDENTIFIER names, or nothing.
+FUN
 __linear_links__issue_by_identifier() {
   __linear_links__issue_by_identifier__matching="$(
     @filter "$1" ".identifier == \"$2\""

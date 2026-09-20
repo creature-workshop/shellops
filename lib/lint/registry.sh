@@ -2,7 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 The list of lint checks, and how a check gets onto it.
 
 A check is a plugin: a file named <name>.check.op.sh that defines one function,
@@ -29,7 +29,7 @@ named <prefix>_<role>, where <prefix> is the check name with dashes turned to
 underscores (doc-comment -> doc_comment_run), checks that all five exist and
 that @languages and @scopes only use the words above, and adds the name to the
 list. The list is the order checks run in and the order --list prints.
-DOC
+FRAGMENT
 
 __lint_registry__CONTRACT="run languages scopes summary hint"
 __lint_registry__LANGUAGES="shell awk jq"
@@ -37,11 +37,11 @@ __lint_registry__SCOPES="code tests"
 
 __lint_registry__NAMES="${__lint_registry__NAMES:-$(@arr)}"
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints true when <language> is one a check may read (shell, awk or jq), false
 otherwise. The classifier names more languages than the linter reads, so the
 listing asks here before it lists a file.
-DOC
+PUB_FUN
 lint_registry_knows_language() {
   case " $__lint_registry__LANGUAGES " in
     *" $1 "*) @true ;;
@@ -49,12 +49,12 @@ lint_registry_knows_language() {
   esac
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the function prefix a check's roles live under: its name with dashes
 turned to underscores.
 
     lint_check_prefix doc-comment  ->  doc_comment
-DOC
+PUB_FUN
 lint_check_prefix() {
   __lint_check_prefix__rest="$1"
   __lint_check_prefix__out=""
@@ -66,25 +66,25 @@ lint_check_prefix() {
   printf '%s%s\n' "$__lint_check_prefix__out" "$__lint_check_prefix__rest"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the name of the plain function that is <role> for the check <name>.
 
     lint_check_fn doc-comment run  ->  doc_comment_run
 
 Usage: lint_check_fn <name> <role>
-DOC
+PUB_FUN
 lint_check_fn() {
   printf '%s_%s\n' "$(lint_check_prefix "$1")" "$2"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Loads and registers the check <name>, whose plugin file has been imported.
 Does nothing when the check is already registered, so importing a plugin
 twice is harmless. Fails, saying what is wrong, when the plugin is missing a
 role or uses a language or scope word the registry does not know.
 
 Usage: lint_load_check <name>
-DOC
+PUB_FUN
 lint_load_check() {
   if @is_true "$(lint_check_registered "$1")"; then
     return 0
@@ -99,13 +99,13 @@ lint_load_check() {
   lint_register_check "$1"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Adds the check <name> to the list, after checking its plain role functions
 exist and its @languages and @scopes use only known words. Fails, naming
 every problem, when they do not.
 
 Usage: lint_register_check <name>
-DOC
+PUB_FUN
 lint_register_check() {
   __lint_register_check__missing="$(__lint_registry__missing_roles "$1")"
   if @defined "$__lint_register_check__missing"; then
@@ -122,10 +122,10 @@ lint_register_check() {
   __lint_registry__NAMES="$(@push "$__lint_registry__NAMES" "$1")"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the role functions the check <name> does not define, comma-separated.
 Prints nothing when all are defined.
-DOC
+FUN
 __lint_registry__missing_roles() {
   __lint_registry__missing_roles__missing=""
   for __lint_registry__missing_roles__role in $__lint_registry__CONTRACT; do
@@ -138,11 +138,11 @@ __lint_registry__missing_roles() {
   printf '%s\n' "${__lint_registry__missing_roles__missing#, }"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the words in the check <name>'s @languages and @scopes that the
 registry does not know, as "language(s): x, y; scope(s): z". Prints nothing
 when every word is known.
-DOC
+FUN
 __lint_registry__unknown_words() {
   __lint_registry__unknown_words__languages="$(__lint_registry__unknown_in \
     "$(lint_check_languages "$1")" "$__lint_registry__LANGUAGES")"
@@ -160,10 +160,10 @@ __lint_registry__unknown_words() {
   printf '%s\n' "${__lint_registry__unknown_words__out#; }"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the words in the struct array <words> that are not among the
 space-separated <known>, comma-separated. Prints nothing when all are known.
-DOC
+FUN
 __lint_registry__unknown_in() {
   __lint_registry__unknown_in__out=""
   for __lint_registry__unknown_in__word in $(@join "$1" ' '); do
@@ -176,42 +176,42 @@ __lint_registry__unknown_in() {
   printf '%s\n' "${__lint_registry__unknown_in__out#, }"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints true when a check named <name> is on the list, false otherwise.
-DOC
+PUB_FUN
 lint_check_registered() {
   @succeeds [ "$(@find __lint_registry__is_named "$__lint_registry__NAMES" "$1")" != null ]
 }
 
-: <<'DOC'
+: <<'FUN'
 @find callback: succeeds when the wrapped <element> is the name <target>.
-DOC
+FUN
 __lint_registry__is_named() {
   [ "$(@unwrap "$1")" = "$2" ]
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the names of every check on the list, as a struct array, in the order
 they run.
-DOC
+PUB_FUN
 lint_registry_names() {
   printf '%s\n' "$__lint_registry__NAMES"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the <names> that are not on the list, as a struct array. Empty when
 every name is a check.
 
     lint_unknown_checks '["indent","bogus"]'  ->  ["bogus"]
-DOC
+PUB_FUN
 lint_unknown_checks() {
   @reduce __lint_registry__collect_unknown "$1" "$(@arr)"
 }
 
-: <<'DOC'
+: <<'FUN'
 @reduce callback: adds the wrapped <name> to the accumulator unless a check by
 that name is on the list.
-DOC
+FUN
 __lint_registry__collect_unknown() {
   __lint_registry__collect_unknown__name="$(@unwrap "$2")"
 
@@ -222,83 +222,83 @@ __lint_registry__collect_unknown() {
   fi
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the check <name>'s @languages: a struct array.
-DOC
+PUB_FUN
 lint_check_languages() {
   "$(lint_check_fn "$1" languages)"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the check <name>'s @scopes: a struct array.
-DOC
+PUB_FUN
 lint_check_scopes() {
   "$(lint_check_fn "$1" scopes)"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the check <name>'s @summary: its rule, in one line.
-DOC
+PUB_FUN
 lint_check_summary() {
   "$(lint_check_fn "$1" summary)"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the check <name>'s @hint: how to satisfy its rule, one or more lines.
-DOC
+PUB_FUN
 lint_check_hint() {
   "$(lint_check_fn "$1" hint)"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the check <name>'s verdict: its summary as the error headline, then
 each line of its hint. This follows a failing check's findings.
-DOC
+PUB_FUN
 lint_check_verdict() {
   error "$(lint_check_summary "$1")"
   lint_check_hint "$1" | __lint_registry__hint_lines
 }
 
-: <<'DOC'
+: <<'FUN'
 Reads lines on stdin and prints each as a hint.
-DOC
+FUN
 __lint_registry__hint_lines() {
   while IFS= read -r __lint_registry__hint_lines__line; do
     hint "$__lint_registry__hint_lines__line"
   done
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints what --explain <name> shows: the check's rule and how to satisfy it.
-DOC
+PUB_FUN
 lint_explain_check() {
   printf '%s\n\n' "$(lint_check_summary "$1")"
   lint_check_hint "$1"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Runs the check <name>'s @run over <files> with <opts>, returning what it
 returns.
 
 Usage: lint_check_run <name> <opts> <files...>
-DOC
+PUB_FUN
 lint_check_run() {
   __lint_check_run__fn="$(lint_check_fn "$1" run)"
   shift
   "$__lint_check_run__fn" "$@"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints one line per check on the list: its name, languages, scopes and rule.
 This is what --list prints.
-DOC
+PUB_FUN
 lint_describe_checks() {
   @foreach __lint_registry__describe "$__lint_registry__NAMES"
 }
 
-: <<'DOC'
+: <<'FUN'
 @foreach callback: prints the --list line for the wrapped check <name>.
-DOC
+FUN
 __lint_registry__describe() {
   __lint_registry__describe__name="$(@unwrap "$1")"
   printf '%-20s %-16s %-12s %s\n' \

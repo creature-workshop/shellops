@@ -3,8 +3,10 @@ set -euo pipefail
 
 . "$SHELLOPS_DIR/.envrc"
 
-# Reporting is this CLI's job, so a module declares into it rather than
-# reporting as it is sourced.
+: <<'CONST'
+Reporting is this CLI's job, so a module declares into it rather than
+reporting as it is sourced.
+CONST
 # shellcheck disable=SC2034  # read by lib/fingerprint/api.sh, imported below
 FINGERPRINT_DEFER="$(@true)"
 
@@ -12,7 +14,7 @@ import \
   "$SHELLOPS_DIR/lib/fingerprint/api.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Prints a one-line fingerprint of every job input this run declares.
 
 A line names the variable and whether it is unset, empty, or set. A set one
@@ -68,7 +70,7 @@ Example output:
 
 Flags:
   -h, --help    Show this help text
-EOF
+HELP
 )"
 
 main() {
@@ -77,10 +79,10 @@ main() {
   fingerprint_report
 }
 
-: <<'DOC'
+: <<'FUN'
 The inputs are declared by the modules that read them, so the only argument this
 takes is --help; anything else is a mistake worth failing on.
-DOC
+FUN
 parse_args() {
   case "${1:-}" in
     '')
@@ -97,10 +99,10 @@ parse_args() {
   esac
 }
 
-: <<'DOC'
+: <<'FUN'
 Declares every name FINGERPRINT_VARS asks for. Padding between two names is not
 a word, so it goes quietly.
-DOC
+FUN
 add_extra_names() {
   # shellcheck disable=SC2086  # the names are space separated
   for __add_extra_names__word in ${FINGERPRINT_VARS:-}; do
@@ -108,11 +110,11 @@ add_extra_names() {
   done
 }
 
-: <<'DOC'
+: <<'FUN'
 Declares <word> as a secret of its own. A word that does not spell a variable
 name is a typo in FINGERPRINT_VARS and is worth saying out loud, since the name
 it meant to hold is the one nobody will see a line for.
-DOC
+FUN
 add_extra_name() {
   if @is_false "$(name_is_valid "$1")"; then
     warn "not a variable name, skipping: $1"
@@ -122,10 +124,10 @@ add_extra_name() {
   fingerprint_secret "$1"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints whether <word> spells an environment variable name: a capital or
 underscore, then capitals, digits, and underscores.
-DOC
+FUN
 name_is_valid() {
   @succeeds name_matches_syntax "$1"
 }

@@ -4,7 +4,7 @@ set -euo pipefail
 import "$SHELLOPS_DIR/lib/homebrew/api.sh"
 import "$SHELLOPS_DIR/lib/manifest/api.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Generates a Homebrew formula and pushes it to a tap repository.
 
 When --tap-repo is provided, handles the full cycle: clone, generate
@@ -35,7 +35,7 @@ Options:
                          differs from the tarballs' (tool-pre over tool-*.tar.gz)
                          names them here.
   -h, --help             Show this help text.
-EOF
+HELP
 )"
 
 main() {

@@ -3,7 +3,7 @@ set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/node/api.sh"
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Activates the pinned package manager and installs dependencies from the lockfile.
 
 Usage: action node install [-h,--help] [project-dir]
@@ -13,7 +13,7 @@ Arguments:
 
 Flags:
   -h, --help     Show this help text.
-EOF
+HELP
 )"
 
 main() {

@@ -1,6 +1,6 @@
 #!/bin/sh
 
-: <<'DOC'
+: <<'FRAGMENT'
 Which manager a package is installed from when the preferred one does not carry
 it. system_packages_install calls __system_packages__find_manager_for, which
 takes the first available manager carrying the package, in the priority order
@@ -11,7 +11,7 @@ answer it declines rather than install from somewhere unasked.
 A manager that cannot answer whether it carries the package stops the search,
 so a wedged index reads as the failure it is rather than sending the caller
 away with "not found in any available package manager".
-DOC
+FRAGMENT
 
 __system_packages__find_manager_for() {
   __system_packages__find_manager_for__package="$1"

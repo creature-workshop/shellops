@@ -4,23 +4,31 @@ import "$SHELLOPS_DIR/lib/tarball/api.sh"
 import "$SHELLOPS_DIR/lib/http/api.sh"
 import "$SHELLOPS_DIR/lib/manifest/api.sh"
 
-: <<'DOC'
+: <<'MODULE'
 Homebrew formula generation and tap management.
 
 Generates Ruby formula files for binary taps and handles
 the clone/update/commit/push cycle for tap repositories.
-DOC
+MODULE
 
 HOMEBREW_METADATA_SCHEMA="${SHELLOPS_DIR}/lib/homebrew/formula_metadata.schema.json"
 
-# The four slots the formula template fills, each the triple its tarball is
-# built for.
+: <<'CONST'
+The triple the formula's Apple Silicon slot is built for; the template
+fills four such slots.
+CONST
 __homebrew__TRIPLE_DARWIN_ARM="aarch64-apple-darwin"
+
+# CONST: The triple of the Intel Mac slot.
 __homebrew__TRIPLE_DARWIN_X86="x86_64-apple-darwin"
+
+# CONST: The triple of the ARM Linux slot.
 __homebrew__TRIPLE_LINUX_ARM="aarch64-unknown-linux-gnu"
+
+# CONST: The triple of the x86 Linux slot.
 __homebrew__TRIPLE_LINUX_X86="x86_64-unknown-linux-gnu"
 
-: <<'DOC'
+: <<'PUB_FUN'
 The formula metadata a project's manifest implies: the formula, its binary
 and its tarballs all named by the command-name, the manifest's description,
 the GitHub repository as the homepage, MIT, and no version yet. A caller
@@ -35,7 +43,7 @@ patches in the version and whatever else differs.
   artifact     the name the tarballs carry, <artifact>-<version>-<triple>.tar.gz
 
 Usage: homebrew_new_formula_metadata
-DOC
+PUB_FUN
 homebrew_new_formula_metadata() {
   __homebrew_new_formula_metadata__command="$(manifest_get command_name)"
 
@@ -49,7 +57,7 @@ homebrew_new_formula_metadata() {
     '.artifact'    "$__homebrew_new_formula_metadata__command"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Builds and validates a formula metadata JSON object.
 
 Required:
@@ -63,7 +71,7 @@ Optional (pass empty string to omit):
   bin         - binary filename if different from name
 
   homebrew_build_metadata "insights" "1.2.0" "Knowledge management" "https://..." "MIT" ""
-DOC
+PUB_FUN
 homebrew_build_metadata() {
   __homebrew_build_metadata__description="${3:-}"
   __homebrew_build_metadata__homepage="${4:-}"
@@ -82,7 +90,7 @@ homebrew_build_metadata() {
   echo "$__homebrew_build_metadata__metadata"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Generates a Homebrew formula (.rb) for a pre-built binary distributed
 across macOS and Linux for both x86_64 and aarch64.
 
@@ -104,7 +112,7 @@ Parameters:
 Writes the formula to stdout.
 
   homebrew_generate_formula "$metadata" "https://example.com/releases/v1.2.0" "./dist"
-DOC
+PUB_FUN
 homebrew_generate_formula() {
   __homebrew_generate_formula__metadata="$(__homebrew__metadata_with_defaults "$1")"
   __homebrew_generate_formula__asset_url="$2"
@@ -122,13 +130,13 @@ homebrew_generate_formula() {
   return "$__homebrew_generate_formula__status"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the metadata $1 with bin and artifact filled in where it leaves them
 empty: both default to the formula's name.
 
   __homebrew__metadata_with_defaults '{"name":"tool","version":"1.0.0"}'
     ->  {"name":"tool","version":"1.0.0","bin":"tool","artifact":"tool"}
-DOC
+FUN
 __homebrew__metadata_with_defaults() {
   @let "$1" __homebrew__metadata_with_defaults__ name bin artifact
   __homebrew__metadata_with_defaults__defaults="$(@set "$1" \
@@ -142,10 +150,10 @@ __homebrew__metadata_with_defaults() {
   @unlet __homebrew__metadata_with_defaults__ name bin artifact
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the formula for the metadata $1, downloading from the base URL $2,
 with the sums $3 as __homebrew__sums prints them.
-DOC
+FUN
 __homebrew__render_formula() {
   @let "$1" __homebrew__render_formula__ name description homepage version license bin
   @let "$3" __homebrew__render_formula__ darwin_arm darwin_x86 linux_arm linux_x86
@@ -172,13 +180,13 @@ __homebrew__render_formula() {
   return "$__homebrew__render_formula__status"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints where the metadata's tarball for triple $3 is downloaded from: the
 base URL $2 with the tarball's canonical name under it.
 
   __homebrew__tarball_url '{"artifact":"tool","version":"1.0.0"}' https://x/v1 x86_64-apple-darwin
     ->  https://x/v1/tool-1.0.0-x86_64-apple-darwin.tar.gz
-DOC
+FUN
 __homebrew__tarball_url() {
   @let "$1" __homebrew__tarball_url__ artifact version
 
@@ -186,14 +194,14 @@ __homebrew__tarball_url() {
   @unlet __homebrew__tarball_url__ artifact version
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the sum of the tarball named $1 at version $2 under $3 for each slot
 the formula fills. Fails naming the first tarball that is not there, so no
 formula is written with a sum missing.
 
   __homebrew__sums tool 1.2.0 ./dist
     ->  {"darwin_arm": "9a…", "darwin_x86": "3f…", "linux_arm": "c0…", "linux_x86": "e1…"}
-DOC
+FUN
 __homebrew__sums() {
   __homebrew__sums__darwin_arm="$(__homebrew__sha256_for "$1" "$2" "$__homebrew__TRIPLE_DARWIN_ARM" "$3")" || return 1
   __homebrew__sums__darwin_x86="$(__homebrew__sha256_for "$1" "$2" "$__homebrew__TRIPLE_DARWIN_X86" "$3")" || return 1
@@ -219,12 +227,12 @@ __homebrew__sha256_for() {
   sha256sum "$__homebrew__sha256_for__filepath" | cut -d' ' -f1
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the Ruby class name a Homebrew formula takes, given the formula's name
 in kebab or snake case.
 
   __homebrew__ruby_class_name "my-tool_x"  ->  MyToolX
-DOC
+FUN
 __homebrew__ruby_class_name() {
   __homebrew__ruby_class_name__parts="$(@split "$(printf '%s\n' "$1" | tr -- '_' '-' | tr -- '-' '\n')")"
   @join "$(@map __homebrew__capitalize "$__homebrew__ruby_class_name__parts")" ""
@@ -236,7 +244,7 @@ __homebrew__capitalize() {
   @wrap "${__homebrew__capitalize__head}${__homebrew__capitalize__part#?}"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Clones or updates a tap repository, writes a formula, commits, and pushes.
 
 Parameters:
@@ -252,7 +260,7 @@ Parameters:
                  git_email  - committer email (default: "blizz@kernelle-soft.com")
 
   homebrew_update_tap "$tap_url" "$formula_rb" "insights" "1.2.0"
-DOC
+PUB_FUN
 homebrew_update_tap() {
   __homebrew_update_tap__tap_url="$1"
   __homebrew_update_tap__formula_rb="$2"
@@ -291,13 +299,13 @@ __homebrew__clone() {
   fi
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the URL $1 with any credentials before its host removed, the form a
 log may carry.
 
   homebrew_redact_url https://oauth2:s3cret@git.example/org/tap.git  ->  https://git.example/org/tap.git
   homebrew_redact_url https://git.example/org/tap.git                ->  https://git.example/org/tap.git
-DOC
+PUB_FUN
 homebrew_redact_url() {
   printf '%s\n' "$1" | sed 's|^\([a-z][a-z0-9+.-]*://\)[^/@]*@|\1|'
 }

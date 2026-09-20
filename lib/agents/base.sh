@@ -2,7 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/manifest/api.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 Common base for the agent adaptors, the bottom of the agents sandwich:
 
   lib/agents/api.sh        facade  -- agents_* dispatchers, selection, composites
@@ -38,20 +38,20 @@ three fields in the facade's vocabulary, whatever the provider's own: .status,
 one of CREATING, RUNNING, FINISHED, ERROR, CANCELLED or EXPIRED; .result, the
 final reply once the run has one; and .reviews, the URLs of the reviews it
 opened, empty when it opened none. The composites above read nothing else.
-DOC
+FRAGMENT
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the adaptor ids the manifest declares under agents.providers, as an
 array; empty when it declares none.
-DOC
+PUB_FUN
 agents_declared_providers() {
   @keys "$(__agents_base__declared)"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the manifest's sole declared provider; nothing when it declares none
 or several, since with several the caller names one.
-DOC
+PUB_FUN
 agents_sole_provider() {
   __agents_sole_provider__ids="$(agents_declared_providers)"
   if [ "$(@len "$__agents_sole_provider__ids")" -eq 1 ]; then
@@ -59,10 +59,10 @@ agents_sole_provider() {
   fi
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the manifest's agents.providers object, empty when the manifest
 declares none.
-DOC
+FUN
 __agents_base__declared() {
   __agents_base__declared__providers="$(manifest_get agents_providers)"
   if @defined "$__agents_base__declared__providers"; then
@@ -72,10 +72,10 @@ __agents_base__declared() {
   fi
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the manifest's block for the provider $1, empty when it declares
 none for it.
-DOC
+FUN
 __agents_base__declared_block() {
   if ! @defined "$1"; then
     @obj
@@ -84,7 +84,7 @@ __agents_base__declared_block() {
   @get "$(__agents_base__declared)" ".\"$1\"" "$(@obj)"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the run options every adaptor reads, for the provider $1 when given,
 else the manifest's sole declared provider: the neutral core, and under the
 provider's id its manifest block as the defaults (ADR 000004), which a caller
@@ -107,7 +107,7 @@ provider's own.
   agents_new_run_options cursor  ->  {"provider":"cursor", ..., "cursor":{"env":{"type":"pool"}}}
 
 Usage: agents_new_run_options [provider]
-DOC
+PUB_FUN
 agents_new_run_options() {
   __agents_new_run_options__id="${1:-$(agents_sole_provider)}"
   __agents_new_run_options__core="$(@obj \

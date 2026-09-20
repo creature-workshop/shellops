@@ -7,11 +7,7 @@ import "$SHELLOPS_DIR/lib/structs/api.sh"
 import "$SHELLOPS_DIR/lib/xplat/api.sh"
 import "$SHELLOPS_DIR/lib/node/packages.sh"
 
-# The package manager a project's lockfile commits it to; node_package_manager
-# answers one and node_install_deps dispatches on it.
-@enum __node__PACKAGE_MANAGER PNPM YARN NPM
-
-: <<'DOC'
+: <<'MODULE'
 Node.js project automation API.
 
 Provides Node toolchain installation plus the package-manager-aware
@@ -24,16 +20,22 @@ package-manager activation, and project operations are the stages one CI
 job runs in order, and each exists for the next. npm packages installed as
 ops.lock tools are another concern and live in lib/node/packages.sh, loaded
 here so one import brings the whole module.
-DOC
+MODULE
+
+: <<'CONST'
+The package manager a project's lockfile commits it to; node_package_manager
+answers one and node_install_deps dispatches on it.
+CONST
+@enum __node__PACKAGE_MANAGER PNPM YARN NPM
 
 NODE_FNM_BASE_URL="https://github.com/Schniz/fnm/releases/download"
 
-: <<'DOC'
+: <<'PUB_FUN'
 Downloads the fnm binary release for the host platform into the fnm home
 and adds it to PATH, persistently via lib/self.
 
   node_install_fnm "1.39.0"
-DOC
+PUB_FUN
 node_install_fnm() {
   __node_install_fnm__version="${1:?usage: node_install_fnm <version>}"
 
@@ -52,11 +54,11 @@ node_install_fnm() {
   log "fnm $(fnm --version) ready"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Removes the fnm home, taking every fnm-managed Node version with it.
 
   node_uninstall_fnm
-DOC
+PUB_FUN
 node_uninstall_fnm() {
   __node_uninstall_fnm__home="$(__node__fnm_home)"
 
@@ -68,14 +70,14 @@ node_uninstall_fnm() {
   fi
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Installs a Node version through fnm and makes it the default. The default
 alias's bin dir goes onto PATH, persistently via lib/self, so later job
 steps reach node without any fnm environment of their own. The alias is
 relinked relative to the fnm home, so the home can move with a CI cache.
 
   node_install_node "24.20.0"
-DOC
+PUB_FUN
 node_install_node() {
   __node_install_node__version="${1:?usage: node_install_node <version>}"
 
@@ -90,11 +92,11 @@ node_install_node() {
   log "node $(node --version) ready"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Removes a Node version from fnm's store.
 
   node_uninstall_node "24.20.0"
-DOC
+PUB_FUN
 node_uninstall_node() {
   __node_uninstall_node__version="${1:?usage: node_uninstall_node <version>}"
 
@@ -106,12 +108,12 @@ __node__fnm_home() {
   echo "${NODE_FNM_HOME:-$(self_tool_home .fnm)}"
 }
 
-: <<'DOC'
+: <<'FUN'
 Point aliases/default at its Node version by a path relative to the fnm home.
 `fnm default` writes the link absolute, which pins the home to the directory
 it was installed in; relative, a cache restored elsewhere still resolves. A
 link that is missing or already points outside the home is left alone.
-DOC
+FUN
 __node__relink_default_alias() {
   __node__relink_default_alias__home="$(__node__fnm_home)"
   __node__relink_default_alias__alias="$__node__relink_default_alias__home/aliases/default"
@@ -131,11 +133,11 @@ __node__fnm_already_installed() {
   [ -x "$(__node__fnm_home)/fnm" ]
 }
 
-: <<'DOC'
+: <<'FUN'
 Returns the zip asset fnm publishes for the host platform.
 
   __node__fnm_asset_name  ->  fnm-linux.zip  (on an x86_64 Linux host)
-DOC
+FUN
 __node__fnm_asset_name() {
   if [ "$(xplat_os)" = "darwin" ]; then
     echo "fnm-macos.zip"
@@ -170,33 +172,33 @@ __node__export_fnm_env() {
   self_add_persistent_path "$__node__export_fnm_env__home"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Asserts that the fnm binary is available. Returns 1 with a hint pointing
 at the ops.lock entry that provisions it if it is missing.
 
   node_assert_fnm
-DOC
+PUB_FUN
 node_assert_fnm() {
   self_assert_tool fnm "" "" \
     'The node entry already carries "needs": ["fnm"], so installing node pulls it in.'
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Asserts that the node binary is available. Returns 1 with a hint pointing
 at the ops.lock entry that provisions it if it is missing.
 
   node_assert_node
-DOC
+PUB_FUN
 node_assert_node() {
   self_assert_tool node script "$(@obj '.version' '<version>')"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Asserts that the npm binary is available. Returns 1 with a hint: npm is
 not a standalone tool, it ships with Node.
 
 usage: node_assert_npm
-DOC
+PUB_FUN
 node_assert_npm() {
   if command -v npm >/dev/null 2>&1; then
     return 0
@@ -207,7 +209,7 @@ node_assert_npm() {
   return 1
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the package manager the project's lockfile commits it to.
 
   node_package_manager path/to/project  ->  pnpm
@@ -215,7 +217,7 @@ Prints the package manager the project's lockfile commits it to.
 Recognizes pnpm-lock.yaml (pnpm), yarn.lock (yarn), and package-lock.json
 (npm). A project with no recognized lockfile fails: CI installs must be
 reproducible, and only a lockfile makes them so.
-DOC
+PUB_FUN
 node_package_manager() {
   __node_package_manager__project_dir="${1:?usage: node_package_manager <project-dir>}"
 
@@ -232,7 +234,7 @@ node_package_manager() {
   fi
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Activates the package manager version package.json pins via corepack.
 
 Corepack ships with Node and reads the `packageManager` field; activating
@@ -242,7 +244,7 @@ than whatever the image happens to carry. A project without a
 activation.
 
   node_prepare_package_manager path/to/project
-DOC
+PUB_FUN
 node_prepare_package_manager() {
   __node_prepare_package_manager__project_dir="${1:?usage: node_prepare_package_manager <project-dir>}"
 
@@ -260,18 +262,18 @@ node_prepare_package_manager() {
   )
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the package.json packageManager pin, empty when the file or the
 field is absent.
 
   __node__package_manager_pin path/to/project  ->  pnpm@10.33.3
-DOC
+FUN
 __node__package_manager_pin() {
   [ -f "$1/package.json" ] || return 0
   @get "$(cat "$1/package.json")" '.packageManager' ''
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Installs the project's dependencies exactly as the lockfile records them.
 
 Dispatches on node_package_manager; every branch refuses to update the
@@ -279,7 +281,7 @@ lockfile, so a drifted package.json fails the job instead of silently
 rewriting the pin.
 
   node_install_deps path/to/project
-DOC
+PUB_FUN
 node_install_deps() {
   __node_install_deps__project_dir="${1:?usage: node_install_deps <project-dir>}"
 
@@ -306,11 +308,11 @@ __node__install_deps_npm() {
   npm ci
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Runs a package.json script through the project's own package manager.
 
   node_run_script path/to/project lint
-DOC
+PUB_FUN
 node_run_script() {
   __node_run_script__project_dir="${1:?usage: node_run_script <project-dir> <script>}"
   __node_run_script__script="${2:?usage: node_run_script <project-dir> <script>}"

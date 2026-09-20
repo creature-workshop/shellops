@@ -2,7 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/kinds/api.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 Types: a struct scalar is a plugin of kind type (lib/kinds/api.sh says how a
 kind loads), a file named <name>.type.op.sh declaring @type.<name>() whose
 inner functions are its roles:
@@ -46,27 +46,27 @@ constructing or checking a bool, an int or a number.
   @bool          ->  false
   @string a b    ->  "a b"
   @types         ->  ["bool","int","number","string"]
-DOC
+FRAGMENT
 
 __structs__type__ROLES="is from default values new"
 __structs__type__REQUIRED="is from"
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the space-separated roles the type kind declares, what ops compile
 holds a plugin to.
-DOC
+PUB_FUN
 @type_roles() {
   printf '%s\n' "$__structs__type__ROLES"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the space-separated roles every type must define.
-DOC
+PUB_FUN
 @type_required() {
   printf '%s\n' "$__structs__type__REQUIRED"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Loads the type <name>, whose lowered file has been sourced, and binds
 @is_<name> and @<name>. A plugin that still spells its outer @type.<name>()
 with the plain functions inside is loaded through it. Loading a type twice
@@ -77,7 +77,7 @@ is harmless. Fails, saying which, when the type leaves a required role out.
   @seconds 30  ->  30
 
 Usage: @load_type <name>
-DOC
+PUB_FUN
 @load_type() {
   if command -v "@type.$1" >/dev/null 2>&1; then
     kinds_load_flat type "$1" "$__structs__type__REQUIRED" || return 1
@@ -87,24 +87,24 @@ DOC
   __structs__type_bind "$1"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the names of every loaded type, as a struct array, in load order.
-DOC
+PUB_FUN
 @types() {
   kinds_names type
 }
 
-:<<'DOC'
+:<<'FUN'
 Defines @is_<name> as the type's is role and @<name> as its constructor, in
 the calling shell. Each reaches the role through kinds_call, which holds the
 name to the registry and names a role the type leaves out.
-DOC
+FUN
 __structs__type_bind() {
   eval "@is_$1() { kinds_call type $1 is \"\$@\"; }"
   eval "@$1() { __structs__type_construct $1 \"\$@\"; }"
 }
 
-:<<'DOC'
+:<<'FUN'
 The constructor of the type <name>: when the type defines new, prints what
 new builds from the arguments, held to is. Otherwise prints the struct value
 the type's from makes of <value>, failing naming the type when it makes
@@ -112,7 +112,7 @@ nothing, and with no value prints the type's default, failing when it has
 none.
 
 Usage: __structs__type_construct <name> [args...]
-DOC
+FUN
 __structs__type_construct() {
   __structs__type_construct__name="$1"
   shift
@@ -133,14 +133,14 @@ __structs__type_construct() {
   fi
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints what the type <name>'s new builds from the arguments after it, once
 the type's is accepts it. Fails naming the type when new builds nothing, and
 naming what new answered when is refuses it, so a new that strays from its
 own type is caught at the constructor.
 
 Usage: __structs__type_new <name> [args...]
-DOC
+FUN
 __structs__type_new() {
   __structs__type_new__name="$1"
   shift
@@ -156,7 +156,7 @@ __structs__type_new() {
   printf '%s\n' "$__structs__type_new__value"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Loads every type under the library directory <dir>, named as an import names
 a module and read from the owner's compiled tree: <owner>/.ops/__unp@cked__/<dir
 relative to the owner>, the owner being whichever of SHELLOPS_DIR and PROJ
@@ -169,7 +169,7 @@ load.
   @load_types "$PROJ/lib/types"
 
 Usage: @load_types <dir>
-DOC
+PUB_FUN
 @load_types() {
   __structs__type_compiled_dir "$1" || return 1
   for __structs__load_types__file in "$__structs__type_compiled_dir__dir"/*.type.sh; do
@@ -178,11 +178,11 @@ DOC
   done
 }
 
-:<<'DOC'
+:<<'FUN'
 Sets __structs__type_compiled_dir__dir to the compiled tree's copy of the
 library directory <dir>, the way the importer places a module
 (import_compiled_path). Fails naming the path when neither owner holds it.
-DOC
+FUN
 __structs__type_compiled_dir() {
   import_compiled_path "$1"
   if [ -z "$__import_compiled_path__path" ]; then
@@ -192,10 +192,10 @@ __structs__type_compiled_dir() {
   __structs__type_compiled_dir__dir="$__import_compiled_path__path"
 }
 
-:<<'DOC'
+:<<'FUN'
 Sources the lowered type at <file> and loads the type it names: the
 filename without its directory and its .type.sh suffix.
-DOC
+FUN
 __structs__type_load_file() {
   import "$1" || return 1
   __structs__type_load_file__name="${1##*/}"

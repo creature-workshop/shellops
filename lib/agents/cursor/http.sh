@@ -1,31 +1,10 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'FRAGMENT'
 The HTTP side of the cursor adaptor: the key the run options carry, the
 request options for a read and for a write that must not be retried into a
 duplicate, and the URLs of the v1 Cloud Agents API.
-DOC
 
-__cursor_http__BASE="${CURSOR_API_BASE:-https://api.cursor.com}"
-__cursor_http__AGENTS="/v1/agents"
-__cursor_http__MODELS="/v1/models"
-
-:<<'DOC'
-Prints the URL of the agents collection: where an agent is created and the
-caller's agents are listed.
-DOC
-__cursor_http__agents_url() {
-  printf '%s%s\n' "$__cursor_http__BASE" "$__cursor_http__AGENTS"
-}
-
-:<<'DOC'
-Prints the URL of the models the provider accepts.
-DOC
-__cursor_http__models_url() {
-  printf '%s%s\n' "$__cursor_http__BASE" "$__cursor_http__MODELS"
-}
-
-:<<'DOC'
 The cursor adaptor: Cursor Cloud Agents, v1. An agent is durable and every
 prompt is a run on it; a run's status, final reply and pushed branches are
 read from the run. A run routes to Cursor's own machines, or to a pool or
@@ -39,16 +18,36 @@ import and call by name (ADR 000005). Implements the contract
 lib/agents/base.sh names. Built on lib/http.
 
 API reference: https://cursor.com/docs-static/cloud-agents-openapi.yaml
-DOC
+FRAGMENT
 
+# CONST: The API's origin; CURSOR_API_BASE points a run at another host.
 __cursor_http__BASE="${CURSOR_API_BASE:-https://api.cursor.com}"
-__cursor_http__AGENTS="/v1/agents"
-__cursor_http__MODELS="/v1/models"
-__cursor_payloads__OPTIONS_SCHEMA="$SHELLOPS_DIR/lib/agents/cursor/options.schema.json"
 
-:<<'DOC'
+# CONST: The path of the agents collection under the origin.
+__cursor_http__AGENTS="/v1/agents"
+
+# CONST: The path of the models listing under the origin.
+__cursor_http__MODELS="/v1/models"
+
+:<<'FUN'
+Prints the URL of the agents collection: where an agent is created and the
+caller's agents are listed.
+FUN
+__cursor_http__agents_url() {
+  printf '%s%s\n' "$__cursor_http__BASE" "$__cursor_http__AGENTS"
+}
+
+:<<'FUN'
+Prints the URL of the models the provider accepts.
+FUN
+__cursor_http__models_url() {
+  printf '%s%s\n' "$__cursor_http__BASE" "$__cursor_http__MODELS"
+}
+
+
+:<<'FUN'
 Prints the key the options $1 carry, failing when they carry none.
-DOC
+FUN
 __cursor_http__key() {
   __cursor_http__key__key="$(@option "$1" 'api_key' '')"
   if ! @defined "$__cursor_http__key__key"; then
@@ -58,28 +57,28 @@ __cursor_http__key() {
   printf '%s\n' "$__cursor_http__key__key"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the request options for a read: the bearer key from the run options $1.
-DOC
+FUN
 __cursor_http__read_opts() {
   __cursor_http__read_opts__key="$(__cursor_http__key "$1")" || return 1
   @obj '.auth' "Bearer $__cursor_http__read_opts__key"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the request options for a write that must not be retried into a
 duplicate: the bearer key, a short deadline, one attempt.
-DOC
+FUN
 __cursor_http__write_opts() {
   __cursor_http__write_opts__key="$(__cursor_http__key "$1")" || return 1
   @obj '.auth' "Bearer $__cursor_http__write_opts__key" '.max_time' 30 '.retries' 1
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the URL of the agent $1, or of its sub-resource $2 when given.
 
   __cursor_http__agent_url bc-1 runs  ->  https://api.cursor.com/v1/agents/bc-1/runs
-DOC
+FUN
 __cursor_http__agent_url() {
   if @defined "${2:-}"; then
     printf '%s%s/%s/%s\n' "$__cursor_http__BASE" "$__cursor_http__AGENTS" "$1" "$2"
@@ -88,9 +87,9 @@ __cursor_http__agent_url() {
   fi
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the URL of the run $2 on the agent $1, or of its sub-resource $3.
-DOC
+FUN
 __cursor_http__run_url() {
   if @defined "${3:-}"; then
     printf '%s/%s/%s\n' "$(__cursor_http__agent_url "$1" runs)" "$2" "$3"

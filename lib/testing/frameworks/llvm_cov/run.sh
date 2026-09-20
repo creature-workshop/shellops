@@ -8,12 +8,12 @@ import \
   "$SHELLOPS_DIR/lib/testing/frameworks/llvm_cov/report.sh" \
   "$SHELLOPS_DIR/lib/testing/frameworks/llvm_cov/harness.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 Making a cargo-llvm-cov run for a suite: the selection in the harness's own
 spelling, and the cargo invocation itself.
-DOC
+FRAGMENT
 
-:<<'DOC'
+:<<'FUN'
 Runs cargo-llvm-cov over the selection given as trailing arguments, after
 asserting the tooling is provisioned. Under cargo test the selection is -p
 pairs or --workspace; under nextest it is the nextest run arguments and a
@@ -25,7 +25,7 @@ code through. A top-level helper shared by the run roles.
 args:
   $1  The effective suite config
   $@  Selection arguments
-DOC
+FUN
 __llvm_cov__run() {
   __llvm_cov__run__cfg="$1"
   shift
@@ -52,7 +52,7 @@ __llvm_cov__run() {
   cargo "${__llvm_cov__run__args[@]}" "$@"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the selection arguments for the packages a narrowed run measures, one
 per line, in the harness's own spelling. Under cargo test: the manifest, then
 -p per package, or --workspace when no package is left. Under nextest: the
@@ -62,7 +62,7 @@ the run, or no filterset when no package is left.
 args:
   $1  The effective suite config
   $2  Package names (struct array)
-DOC
+FUN
 __llvm_cov__selection_args() {
   if [ "$(__llvm_cov__under_nextest "$1")" = true ]; then
     __nextest__run_args "$1"
@@ -78,13 +78,13 @@ __llvm_cov__selection_args() {
   __cargo__package_args "$2"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the arguments measuring the whole workspace, one per line, in the
 harness's own spelling.
 
 args:
   $1  The effective suite config
-DOC
+FUN
 __llvm_cov__whole_workspace_args() {
   if [ "$(__llvm_cov__under_nextest "$1")" = true ]; then
     __nextest__run_args "$1"

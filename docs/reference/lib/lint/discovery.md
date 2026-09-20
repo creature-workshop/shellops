@@ -1,0 +1,45 @@
+# lib/lint/discovery.sh (fragment)
+
+Which files a lint run looks at.
+
+A run builds one listing up front: one line per file, with its language,
+scope and path (see classify.sh). Each check then takes the lines whose
+language and scope it reads. Building the listing once means every file is
+classified once, and every check agrees on what each file is.
+
+With no files named, the listing is the git index under PROJ. The index rather
+than a directory walk, because an ignored checkout inside the tree -- a
+worktree, a vendored copy, a coverage run -- is not this repository's code,
+and findings against it are findings nobody here can fix. With files named,
+each is listed as given, tracked or not. lint.json's `exclude` directories
+apply to files under PROJ and never to a file named from outside it.
+
+## Public functions
+
+### `lint_discover_tracked`
+
+Prints the listing of every tracked shell, awk and jq file under PROJ, as
+absolute paths, leaving out <config>'s exclude directories.
+
+Usage: lint_discover_tracked <config>
+
+### `lint_select_named`
+
+Prints the listing of the named <paths>, given one per line: each that exists
+and is a shell, awk or jq file, as named. <config>'s exclude directories apply
+to a path under PROJ; a path from outside PROJ is the caller's to choose.
+
+Usage: lint_select_named <config> <paths>
+
+### `lint_files_for`
+
+Prints, one per line, the paths in <listing> whose language is in <languages>
+and whose scope is in <scopes>. Both are struct arrays: what a check's
+@languages and @scopes roles return.
+
+Usage: lint_files_for <listing> <languages> <scopes>
+
+## Private functions
+
+`__lint_discovery__exclude_lines`, `__lint_discovery__test_tree_lines`, `__lint_discovery__classify_tracked`, `__lint_discovery__classify_named`, `__lint_discovery__named_is_excluded`, `__lint_discovery__select_lines`
+

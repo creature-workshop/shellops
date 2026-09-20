@@ -2,7 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/linear/api.sh"
 
-:<<'DOC'
+:<<'MODULE'
 The incident procedure for a failure nothing else stops on: one Linear ticket
 per streak, found by its title, opened by the first failure and, where the
 caller asks for it, closed by the first success after it with the span it
@@ -11,23 +11,23 @@ both go unwatched otherwise; the ticket is how each says so.
 
   agents_incident_open  OPS "Shepherd: cannot run" "$why" "$linear_options"
   agents_incident_close OPS "Shepherd: cannot run" "$linear_options"
-DOC
+MODULE
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the open issue titled $2 on the team keyed $1, nothing when there is
 none.
-DOC
+PUB_FUN
 agents_incident_find() {
   linear_find_open_issue_by_title "$2" "$1" "$3"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Opens the incident titled $2 on the team keyed $1 with the body $3, unless
 one is already open, and prints the issue either way. A streak of failures
 makes one ticket.
 
 Usage: agents_incident_open <team_key> <title> <body> <linear_options>
-DOC
+PUB_FUN
 agents_incident_open() {
   __agents_incident_open__existing="$(agents_incident_find "$1" "$2" "$4")" || return 1
   if @defined "$__agents_incident_open__existing"; then
@@ -41,13 +41,13 @@ agents_incident_open() {
   printf '%s\n' "$__agents_incident_open__issue"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Closes the incident titled $2 on the team keyed $1 when one is open,
 commenting the span it covered, and prints it; prints nothing when none is
 open.
 
 Usage: agents_incident_close <team_key> <title> <linear_options>
-DOC
+PUB_FUN
 agents_incident_close() {
   __agents_incident_close__existing="$(agents_incident_find "$1" "$2" "$3")" || return 1
   if ! @defined "$__agents_incident_close__existing"; then
@@ -62,20 +62,20 @@ agents_incident_close() {
   printf '%s\n' "$__agents_incident_close__existing"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the closing comment for an incident first seen at $1.
 
   __agents_incident__span_note 2026-09-10T02:00:00.000Z
   ->  Resolved: a run started at 2026-09-11T02:10:04Z, the first since the failure of 2026-09-10T02:00:00.000Z.
-DOC
+FUN
 __agents_incident__span_note() {
   printf 'Resolved: a run started at %s, the first since the failure of %s.\n' \
     "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the id of the team keyed $1, failing when the workspace has none.
-DOC
+FUN
 __agents_incident__team_id() {
   __agents_incident__team_id__teams="$(linear_list_teams "$2")" || return 1
   __agents_incident__team_id__team="$(@first "$(@filter "$__agents_incident__team_id__teams" ".key == \"$1\"")")"
@@ -86,10 +86,10 @@ __agents_incident__team_id() {
   @get "$__agents_incident__team_id__team" '.id'
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the id of the Done state on the team keyed $1, failing when it has
 none.
-DOC
+FUN
 __agents_incident__done_state() {
   __agents_incident__done_state__teams="$(linear_list_teams "$2")" || return 1
   __agents_incident__done_state__id="$(linear_find_done_state "$__agents_incident__done_state__teams" "$1")"

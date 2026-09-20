@@ -2,19 +2,19 @@
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 Where a cargo-llvm-cov run of a suite leaves its export, for the run that
 writes it and the coverage_summary that reads it.
-DOC
+FRAGMENT
 
-:<<'DOC'
+:<<'FUN'
 The absolute path cargo-llvm-cov writes its JSON export to: llvm-cov.json inside
 the suite's report_dir, joined under $PROJ. A top-level helper shared by the run
 roles and coverage_summary, so the writer and the reader agree on the location.
 
 args:
   $1  The effective suite config
-DOC
+FUN
 __llvm_cov__report_path() {
   printf '%s/%s/llvm-cov.json' "$PROJ" "$(@get "$1" '.report_dir' 'target/coverage/llvm-cov')"
 }

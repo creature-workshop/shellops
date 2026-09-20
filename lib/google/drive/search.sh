@@ -5,7 +5,7 @@ import \
   "$SHELLOPS_DIR/lib/google/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 Drive search: the files that match criteria named one by one, rather than
 a hand-written query.
 
@@ -16,23 +16,23 @@ trashed files stay out unless asked for. A drive_id narrows the search to
 that shared drive; without one every drive the account can see is
 searched. The files come back under the fields the options name, else
 file.fields, every page joined into one array.
-DOC
+FRAGMENT
 
 __drive_search__DIR="$SHELLOPS_DIR/lib/google/drive"
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the query Drive reads for criteria $1.
 
     drive_search_query "$(@obj '.name' "Job Targets (BIZ-29)" '.parent' 1M3D)"  ->  name = 'Job Targets (BIZ-29)' and '1M3D' in parents and trashed = false
-DOC
+PUB_FUN
 drive_search_query() {
   @jq "$__drive_search__DIR/search_query.jq" "$1" -r
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the corpus a search over criteria $1 reads: the one shared drive
 drive_id names, else every drive the account can see.
-DOC
+FUN
 __drive_search__corpus() {
   __drive_search__corpus__drive="$(@get "$1" '.drive_id' '')"
   if @defined "$__drive_search__corpus__drive"; then
@@ -42,11 +42,11 @@ __drive_search__corpus() {
   fi
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the parameters a search over criteria $1 sends as the account in
 options $2: the query, the corpus, and the fields each file answers
 with.
-DOC
+FUN
 __drive_search__parameters() {
   __drive_search__parameters__q="$(drive_search_query "$1")"
   __drive_search__parameters__corpus="$(__drive_search__corpus "$1")"
@@ -55,24 +55,24 @@ __drive_search__parameters() {
   @set "$__drive_search__parameters__query" '.fields' "$__drive_search__parameters__fields"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the files matching criteria $1 as the account in options $2, every
 page joined into one array.
 
     drive_search "$(@obj '.name' "Job Targets (BIZ-29)" '.parent' 1M3D)" "$opts"  ->  [{"id":"1OtM…","name":"Job Targets (BIZ-29)",…}]
-DOC
+PUB_FUN
 drive_search() {
   __drive_search__query="$(__drive_search__parameters "$1" "$2")"
   google_paginate drive files "$__drive_search__query" files "$2"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the one file matching criteria $1 as the account in options $2, or
 fails naming the query when none or several do: for the caller that knows
 what it is looking for and must not guess between two.
 
     drive_find_one "$(@obj '.name' "Job Targets (BIZ-29)" '.parent' 1M3D)" "$opts"  ->  {"id":"1OtM…","name":"Job Targets (BIZ-29)",…}
-DOC
+PUB_FUN
 drive_find_one() {
   __drive_find_one__files="$(drive_search "$1" "$2")" || return 1
   __drive_find_one__count="$(@len "$__drive_find_one__files")"

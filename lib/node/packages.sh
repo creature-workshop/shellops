@@ -4,7 +4,7 @@ import \
   "$SHELLOPS_DIR/lib/self/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 npm packages as ops.lock tools, for the npm channel.
 
 Each tool is installed into a home of its own with Node's bundled npm,
@@ -18,9 +18,9 @@ which is how a library with nothing on PATH is a tool like any other.
 The homes share one root -- NODE_PACKAGES_HOME when set, otherwise the
 node-packages tool home lib/self derives -- so a CI job caches every npm tool
 in one place. lib/node/api.sh loads this file and lends it node_assert_npm.
-DOC
+FRAGMENT
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the home an npm-channel tool is installed under.
 
   node_package_home puppeteer-core                     ->  /home/me/.node-packages/puppeteer-core
@@ -28,7 +28,7 @@ Prints the home an npm-channel tool is installed under.
 
 args:
   $1  The tool name, its ops.lock key
-DOC
+PUB_FUN
 node_package_home() {
   __node_package_home__tool="${1:?usage: node_package_home <tool>}"
 
@@ -39,18 +39,18 @@ __node__packages_root() {
   printf '%s\n' "${NODE_PACKAGES_HOME:-$(self_tool_home .node-packages)}"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the node_modules directory a tool's package resolves from.
 
   node_package_modules puppeteer-core  ->  /home/me/.node-packages/puppeteer-core/node_modules
-DOC
+PUB_FUN
 node_package_modules() {
   __node_package_modules__tool="${1:?usage: node_package_modules <tool>}"
 
   printf '%s/node_modules\n' "$(node_package_home "$__node_package_modules__tool")"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the version of the package installed under a tool's home, nothing when
 there is none.
 
@@ -59,7 +59,7 @@ there is none.
 args:
   $1  The tool name
   $2  The npm package name
-DOC
+PUB_FUN
 node_package_version() {
   __node_package_version__tool="${1:?usage: node_package_version <tool> <package>}"
   __node_package_version__package="${2:?usage: node_package_version <tool> <package>}"
@@ -69,7 +69,7 @@ node_package_version() {
   @get "$(cat "$__node_package_version__manifest")" '.version' ''
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints true when the pinned version of the package is installed under the
 tool's home, false for another version or none.
 
@@ -79,7 +79,7 @@ args:
   $1  The tool name
   $2  The npm package name
   $3  The pinned version
-DOC
+PUB_FUN
 node_package_installed() {
   __node_package_installed__tool="${1:?usage: node_package_installed <tool> <package> <version>}"
   __node_package_installed__package="${2:?usage: node_package_installed <tool> <package> <version>}"
@@ -88,7 +88,7 @@ node_package_installed() {
   @succeeds [ "$(node_package_version "$__node_package_installed__tool" "$__node_package_installed__package")" = "$__node_package_installed__version" ]
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Installs the pinned version of a package under the tool's home. A home
 already holding that version is left alone; any other version is replaced in
 place, so a home holds one version and nothing downstream has to choose.
@@ -99,7 +99,7 @@ args:
   $1  The tool name
   $2  The npm package name
   $3  The version to install
-DOC
+PUB_FUN
 node_package_install() {
   __node_package_install__tool="${1:?usage: node_package_install <tool> <package> <version>}"
   __node_package_install__package="${2:?usage: node_package_install <tool> <package> <version>}"
@@ -122,11 +122,11 @@ node_package_install() {
   log "$__node_package_install__package ready under $(node_package_modules "$__node_package_install__tool")"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Removes a tool's home and the package in it.
 
   node_package_uninstall puppeteer-core
-DOC
+PUB_FUN
 node_package_uninstall() {
   __node_package_uninstall__tool="${1:?usage: node_package_uninstall <tool>}"
   __node_package_uninstall__home="$(node_package_home "$__node_package_uninstall__tool")"
@@ -139,7 +139,7 @@ node_package_uninstall() {
   fi
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Writes a shim of the tool's name that runs a script of the installed package
 through whatever node is on PATH, and puts the shim's directory on PATH,
 persistently via lib/self. Only that directory goes on PATH -- not
@@ -153,7 +153,7 @@ args:
   $1  The tool name, which names the shim
   $2  The npm package name
   $3  The script inside the package the executable runs
-DOC
+PUB_FUN
 node_package_shim() {
   __node_package_shim__tool="${1:?usage: node_package_shim <tool> <package> <script>}"
   __node_package_shim__package="${2:?usage: node_package_shim <tool> <package> <script>}"
@@ -169,7 +169,7 @@ node_package_shim() {
   self_add_persistent_path "$__node_package_shim__home/bin"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Writes a shim into a package home's bin that runs a script under that home's
 node_modules through whatever node is on PATH. The shim locates the script
 from its own path rather than an absolute one, so a home that moves -- a CI
@@ -182,7 +182,7 @@ args:
   $1  The package home, holding node_modules
   $2  The shim's name
   $3  The script's path under node_modules
-DOC
+PUB_FUN
 node_write_shim() {
   __node_write_shim__home="${1:?usage: node_write_shim <home> <name> <script>}"
   __node_write_shim__name="${2:?usage: node_write_shim <home> <name> <script>}"

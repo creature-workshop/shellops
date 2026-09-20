@@ -1,24 +1,24 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'FRAGMENT'
 Cutting a stable release: the clean version a promotion or the stable channel
 lands on, and the confidence gate a release from a prerelease clears first.
 
 One module because the gate exists for this version and no other -- a plan that
 stays on a prerelease channel never consults it.
-DOC
+FRAGMENT
 
-: <<'DOC'
+: <<'FUN'
 Takes a clean version struct and the bump level; echoes the clean version
 bumped at the level, the release a promotion or the stable channel cuts.
 
   __bump_api__plan_release <0.63.3> minor  ->  <0.64.0>
-DOC
+FUN
 __bump_api__plan_release() {
   __bump_api__apply_bump "$1" "$2"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Checks whether releasing from the current prerelease channel is below the
 confidence gate. Emits a warning to stderr, or returns non-zero in strict mode.
 
@@ -27,7 +27,7 @@ confidence gate. Emits a warning to stderr, or returns non-zero in strict mode.
 Options JSON fields:
   .confidence_gate  - override SHELLOPS_CONFIDENCE_GATE (default: beta)
   .strict_release   - "true" to treat below-gate releases as errors
-DOC
+PUB_FUN
 check_release_safety() {
   __check_release_safety__version="$1"
   __check_release_safety__options="$2"

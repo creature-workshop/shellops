@@ -1,17 +1,17 @@
 #!/bin/sh
 
-:<<'DOC'
+:<<'FRAGMENT'
 Comments on a GitLab merge request outside the forge contract.
-DOC
+FRAGMENT
 
-:<<'DOC'
+:<<'PUB_FUN'
 Creates a note on a GitLab merge request. Same workflow as the issue
 variant but resolves the MR GID instead.
 
 Usage: gitlab_create_mr_comment "$options" "$body"
 
   options must include .review_number (MR iid) and .token.
-DOC
+PUB_FUN
 gitlab_create_mr_comment() {
   __gitlab_create_mr_comment__body="$2"
 

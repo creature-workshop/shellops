@@ -7,7 +7,7 @@ import \
   "$SHELLOPS_DIR/lib/google/sheets/formatting.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 Sheets conditional formats: a rule that colours cells by their value.
 
 A rule names one test, the same tests a filter criterion takes plus a
@@ -18,14 +18,14 @@ list and addresses each by its index, which shifts when one before it
 goes; so an add lands at the end unless the options say where, a delete
 prints the rules left as they now stand, and a caller never trusts an
 index it read before a change.
-DOC
+FRAGMENT
 
 __sheets_conditional__DIR="$SHELLOPS_DIR/lib/google/sheets"
 
-: <<'DOC'
+: <<'FUN'
 Prints the rules of tab $2, its sheetId, in spreadsheet $1 as the
 account in options $3, each with its index.
-DOC
+FUN
 __sheets_conditional__rules() {
   __sheets_conditional__rules__fields="$(google_fields "$__sheets_conditional__DIR/conditional.fields")"
   __sheets_conditional__rules__opts="$(@set "$3" '.fields' "$__sheets_conditional__rules__fields")"
@@ -33,25 +33,25 @@ __sheets_conditional__rules() {
   @jq "$__sheets_conditional__DIR/conditional.jq" "$__sheets_conditional__rules__spreadsheet" -c --argjson sheet_id "$2"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the conditional-format rules of the tab titled $2 in spreadsheet
 $1 as the account in options $3, in the order they apply, each with the
 index Google addresses it by.
 
     sheets_list_conditional_formats 1OtM Roles "$opts"  ->  [{"index":0,"ranges":[{…}],"booleanRule":{"condition":{…},"format":{…}}}]
-DOC
+PUB_FUN
 sheets_list_conditional_formats() {
   __sheets_list_conditional_formats__id="$(sheets_tab_id "$1" "$2" "$3")" || return 1
   __sheets_conditional__rules "$1" "$__sheets_list_conditional_formats__id" "$3"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the rule Google takes for rule $2 over grid range $1: the range,
 the condition the rule's test names, and the look it applies. A rule
 naming no look is refused, since it would show nothing.
 
     __sheets_conditional__rule "$grid" "$(@obj '.formula' '=$W2="Applied"' '.background' '#e8f5e9')"  ->  {"ranges":[{…}],"booleanRule":{"condition":{"type":"CUSTOM_FORMULA",…},"format":{"backgroundColor":{…}}}}
-DOC
+FUN
 __sheets_conditional__rule() {
   __sheets_conditional__rule__condition="$(@jq "$__sheets_conditional__DIR/rule_condition.jq" "$2" -c -L "$__sheets_conditional__DIR")" || return 1
   __sheets_conditional__rule__format="$(sheets_cell_format "$2")"
@@ -66,11 +66,11 @@ __sheets_conditional__rule() {
     '.booleanRule.format' "$__sheets_conditional__rule__format"
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the index a new rule for the tab grid range $2 sits on takes in
 spreadsheet $1 as the account in options $3: the one the options name
 under index, else the end of the tab's rules as they now stand.
-DOC
+FUN
 __sheets_conditional__next_index() {
   __sheets_conditional__next_index__named="$(@get "$3" '.index' '')"
   if @defined "$__sheets_conditional__next_index__named"; then
@@ -82,13 +82,13 @@ __sheets_conditional__next_index() {
   @len "$__sheets_conditional__next_index__rules"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Adds rule $3 over A1 range $2 of spreadsheet $1 as the account in
 options $4, at the index the options name or after the tab's last rule,
 and prints the index it took.
 
     sheets_add_conditional_format 1OtM "'Roles'!A2:Y200" "$(@obj '.formula' '=$W2="Applied"' '.background' '#e8f5e9')" "$opts"  ->  0
-DOC
+PUB_FUN
 sheets_add_conditional_format() {
   __sheets_add_conditional_format__grid="$(sheets_grid_range "$1" "$2" "$4")" || return 1
   __sheets_add_conditional_format__rule="$(__sheets_conditional__rule "$__sheets_add_conditional_format__grid" "$3")" || return 1
@@ -101,13 +101,13 @@ sheets_add_conditional_format() {
   printf '%s\n' "$__sheets_add_conditional_format__index"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Replaces the rule at index $3 of the tab A1 range $2 names in
 spreadsheet $1 with rule $4 over that range, as the account in options
 $5. Prints nothing.
 
     sheets_update_conditional_format 1OtM "'Roles'!A2:Y200" 0 "$(@obj '.formula' '=$W2="Applied"' '.bold' true)" "$opts"
-DOC
+PUB_FUN
 sheets_update_conditional_format() {
   __sheets_update_conditional_format__grid="$(sheets_grid_range "$1" "$2" "$5")" || return 1
   __sheets_update_conditional_format__rule="$(__sheets_conditional__rule "$__sheets_update_conditional_format__grid" "$4")" || return 1
@@ -120,13 +120,13 @@ sheets_update_conditional_format() {
   sheets_update "$1" "$__sheets_update_conditional_format__request" "$5" > /dev/null
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Deletes the rule at index $3 of the tab titled $2 in spreadsheet $1 as
 the account in options $4, and prints the tab's rules as they now stand,
 since every index after the one gone has moved up by one.
 
     sheets_delete_conditional_format 1OtM Roles 0 "$opts"  ->  [{"index":0,…}]
-DOC
+PUB_FUN
 sheets_delete_conditional_format() {
   __sheets_delete_conditional_format__id="$(sheets_tab_id "$1" "$2" "$4")" || return 1
   __sheets_delete_conditional_format__request="$(@obj \

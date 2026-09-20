@@ -4,7 +4,7 @@ import \
   "$SHELLOPS_DIR/lib/kinds/api.sh" \
   "$SHELLOPS_DIR/lib/toolchain/tool.sh"
 
-: <<'DOC'
+: <<'MODULE'
 The channel kind: how ops install provisions a tool, chosen by the channel
 its ops.lock entry sits under.
 
@@ -43,32 +43,32 @@ npm.channel.op.sh for npm, and importing this module loads every one under
 lib/; a project's own load from its channels directory when ops install
 asks. A lock names a channel by its plugin name or by an alias the plugin
 declares, and every function here takes either.
-DOC
+MODULE
 
 __toolchain__channel__ROLES="$__toolchain__tool__ROLES aliases install_tool uninstall_tool probe activate dependency dependency_default"
 __toolchain__channel__REQUIRED="install_tool uninstall_tool"
 
-: <<'DOC'
+: <<'CONST'
 Every alias any loaded channel declares, as space-joined <alias>=<name>
 pairs in load order. An alias holds no whitespace and no equals sign, so a
 read splits exactly.
-DOC
+CONST
 __toolchain__channel__ALIASES=""
 
-: <<'DOC'
+: <<'PUB_FUN'
 Loads and registers the channel plugin <name>, whose file has been
 imported, and records the aliases it declares. See kinds_load.
-DOC
+PUB_FUN
 toolchain__channel__load() {
   kinds_load channel "$1" "$__toolchain__channel__ROLES" "$__toolchain__channel__REQUIRED" \
     || return 1
   __toolchain__channel__record_aliases "$1"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Finds and loads every channel plugin under <root>, recording their aliases;
 a root that is not a directory holds none. See kinds_scan.
-DOC
+PUB_FUN
 toolchain__channel__load_all() {
   if [ ! -d "$1" ]; then
     return 0
@@ -79,17 +79,17 @@ toolchain__channel__load_all() {
   @foreach __toolchain__channel__record_wrapped_aliases "$(kinds_names channel)"
 }
 
-: <<'DOC'
+: <<'FUN'
 @foreach callback: records the aliases of the wrapped channel <name>.
-DOC
+FUN
 __toolchain__channel__record_wrapped_aliases() {
   __toolchain__channel__record_aliases "$(@unwrap "$1")"
 }
 
-: <<'DOC'
+: <<'FUN'
 Records each alias the channel <name> declares, once: a channel loaded
 twice records nothing the second time.
-DOC
+FUN
 __toolchain__channel__record_aliases() {
   if ! @is_true "$(kinds_answers channel "$1" aliases)"; then
     return 0
@@ -100,9 +100,9 @@ __toolchain__channel__record_aliases() {
   done
 }
 
-: <<'DOC'
+: <<'FUN'
 Records that <alias> names the channel <name>, unless it already does.
-DOC
+FUN
 __toolchain__channel__record_alias() {
   case " $__toolchain__channel__ALIASES " in
     *" $1=$2 "*) return 0 ;;
@@ -110,13 +110,13 @@ __toolchain__channel__record_alias() {
   __toolchain__channel__ALIASES="${__toolchain__channel__ALIASES:+$__toolchain__channel__ALIASES }$1=$2"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the plugin name the channel <name> resolves to: the name itself, or
 the plugin an alias of that name was declared by. A name no plugin carries
 prints as itself, so the call that follows refuses it by that name.
 
     toolchain__channel__plugin_of local  ->  script
-DOC
+PUB_FUN
 toolchain__channel__plugin_of() {
   for __toolchain__channel__plugin_of__pair in $__toolchain__channel__ALIASES; do
     if [ "${__toolchain__channel__plugin_of__pair%%=*}" = "$1" ]; then
@@ -128,19 +128,19 @@ toolchain__channel__plugin_of() {
   printf '%s\n' "$1"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the names of every channel plugin, as a struct array, in load order.
 Aliases are not among them.
-DOC
+PUB_FUN
 toolchain__channel__names() {
   kinds_names channel
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the names and aliases every lock may name a channel by, as a struct
 array: the plugin names in load order, then the aliases in the order they
 were declared.
-DOC
+PUB_FUN
 toolchain__channel__known_names() {
   __toolchain__channel__known_names__names="$(kinds_names channel)"
 
@@ -154,22 +154,22 @@ toolchain__channel__known_names() {
   printf '%s\n' "$__toolchain__channel__known_names__names"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints true when a lock may name a channel <name>: a plugin is registered
 under it, or an alias declares it. False otherwise.
-DOC
+PUB_FUN
 toolchain__channel__known() {
   kinds_registered channel "$(toolchain__channel__plugin_of "$1")"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints true when the channel <name> is known and answers <role>, false when
 it is unknown or leaves that role out.
 
     toolchain__channel__answers npm probe  ->  true
 
 Usage: toolchain__channel__answers <name> <role>
-DOC
+PUB_FUN
 toolchain__channel__answers() {
   __toolchain__channel__answers__plugin="$(toolchain__channel__plugin_of "$1")"
 
@@ -180,42 +180,42 @@ toolchain__channel__answers() {
   fi
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the channel <name>'s @summary, one line.
-DOC
+PUB_FUN
 toolchain__channel__summary() {
   kinds_call channel "$(toolchain__channel__plugin_of "$1")" summary
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Runs the channel <name>'s @install_tool over <tool> and <entry>, returning
 what it returns. Fails, naming the known channels, when the name is
 unknown.
 
 Usage: toolchain__channel__install_tool <name> <tool> <entry>
-DOC
+PUB_FUN
 toolchain__channel__install_tool() {
   kinds_call channel "$(toolchain__channel__plugin_of "$1")" install_tool "$2" "$3"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Runs the channel <name>'s @uninstall_tool over <tool> and <entry>,
 returning what it returns.
 
 Usage: toolchain__channel__uninstall_tool <name> <tool> <entry>
-DOC
+PUB_FUN
 toolchain__channel__uninstall_tool() {
   kinds_call channel "$(toolchain__channel__plugin_of "$1")" uninstall_tool "$2" "$3"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints true when the channel <name> is itself installed and can provision
 tools: as its @installed judges when it answers one, otherwise by a
 command named after its dependency being on PATH, and always for a
 channel that names no dependency.
 
     toolchain__channel__installed npm  ->  true, once node is on PATH
-DOC
+PUB_FUN
 toolchain__channel__installed() {
   __toolchain__channel__installed__dependency="$(toolchain__channel__dependency "$1")"
 
@@ -228,13 +228,13 @@ toolchain__channel__installed() {
   fi
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Succeeds quietly when the channel <name> is installed; otherwise says what
 it needs and what installs it, and returns 1.
 
     toolchain__channel__assert_installed npm
       # ERROR: channel npm needs node; install with ops install node
-DOC
+PUB_FUN
 toolchain__channel__assert_installed() {
   if @is_true "$(toolchain__channel__installed "$1")"; then
     return 0
@@ -245,58 +245,58 @@ toolchain__channel__assert_installed() {
   return 1
 }
 
-: <<'DOC'
+: <<'FUN'
 Succeeds quietly when a command named <name> is on PATH.
-DOC
+FUN
 __toolchain__channel__on_path() {
   command -v "$1" >/dev/null 2>&1
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the channel <name>'s @probe over <tool> and <entry>: true when the
 tool is installed, false otherwise. Fails when the channel leaves the role
 out; ask toolchain__channel__answers first.
 
 Usage: toolchain__channel__probe <name> <tool> <entry>
-DOC
+PUB_FUN
 toolchain__channel__probe() {
   kinds_call channel "$(toolchain__channel__plugin_of "$1")" probe "$2" "$3"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Runs the channel <name>'s @activate over the installed <tool> and its
 <entry>, returning what it returns. Fails when the channel leaves the role
 out; ask toolchain__channel__answers first.
 
 Usage: toolchain__channel__activate <name> <tool> <entry>
-DOC
+PUB_FUN
 toolchain__channel__activate() {
   kinds_call channel "$(toolchain__channel__plugin_of "$1")" activate "$2" "$3"
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the tool every tool of the channel <name> needs first, or nothing
 for a channel that names none.
 
     toolchain__channel__dependency npm  ->  node
-DOC
+PUB_FUN
 toolchain__channel__dependency() {
   if @is_true "$(toolchain__channel__answers "$1" dependency)"; then
     kinds_call channel "$(toolchain__channel__plugin_of "$1")" dependency
   fi
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints the lock entry that registers the channel <name>'s dependency when
 no lock names it, or nothing for a channel that declares none.
-DOC
+PUB_FUN
 toolchain__channel__dependency_default() {
   if @is_true "$(toolchain__channel__answers "$1" dependency_default)"; then
     kinds_call channel "$(toolchain__channel__plugin_of "$1")" dependency_default
   fi
 }
 
-: <<'DOC'
+: <<'PUB_FUN'
 Prints what every loaded channel obliges its tools to, as a struct object
 keyed by every name and alias a lock may use: the dependency and the
 dependency default each declares, and an empty object for a channel that
@@ -305,14 +305,14 @@ toolchain's jq programs join a tool to its channel's needs in one read.
 
     toolchain__channel__table
       ->  {"npm":{"dependency":"node"},"script":{},"local":{}, ...}
-DOC
+PUB_FUN
 toolchain__channel__table() {
   @reduce __toolchain__channel__table_row "$(toolchain__channel__known_names)" "$(@obj)"
 }
 
-: <<'DOC'
+: <<'FUN'
 @reduce callback: adds the wrapped channel <name>'s row to the table.
-DOC
+FUN
 __toolchain__channel__table_row() {
   __toolchain__channel__table_row__name="$(@unwrap "$2")"
   __toolchain__channel__table_row__row="$(@obj)"

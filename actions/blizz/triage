@@ -50,7 +50,7 @@ __triage__object_keys_prefixed() {
   @jq "$SHELLOPS_DIR/actions/blizz/object_keys_prefixed.jq" "$__triage__object_keys_prefixed__obj" --arg p "$__triage__object_keys_prefixed__prefix"
 }
 
-USAGE="$(cat <<EOF
+USAGE="$(cat <<HELP
 Blizz auto-triage pipeline.
 
 Collects untriaged Linear issues org-wide, invokes a Cursor cloud agent to
@@ -77,7 +77,7 @@ Environment:
   CURSOR_AGENT_MODEL       Optional. Cloud agent model id (default: composer-2).
                            Override if your workspace uses different ids; list via
                            GET https://api.cursor.com/v0/models with the same API key.
-EOF
+HELP
 )"
 
 ARG_DRY_RUN="$(@false)"
@@ -226,7 +226,7 @@ build_repo_entry() {
     '.linear_team' "$__build_repo_entry__linear_team"
 }
 
-:<<'DOC'
+:<<'FUN'
 Derives a repo's area-label set from its in-memory manifest, dual-source. A
 "testing" block wins when present: compute_areas flattens it filesystem-free
 (it takes the config object directly, so it works on a remote manifest), and
@@ -235,7 +235,7 @@ Repos not yet migrated fall back to the legacy ".labels.area" map.
 
 args:
   $1  The repo's manifest JSON (in-memory string)
-DOC
+FUN
 __triage__manifest_areas() {
   __triage__manifest_areas__manifest="$1"
 
@@ -593,10 +593,10 @@ __triage_dispose_active_agent() {
   __triage_active_run_id=""
 }
 
-: <<'DOC'
+: <<'FUN'
 Sends the follow-up $1 to the active agent, waits for that run, and prints
 its final reply. Fails when the run ends in any state but FINISHED.
-DOC
+FUN
 followup_agent() {
   __followup_agent__started="$(agents_followup "$__triage_active_options" "$__triage_active_agent_id" "$1")" || return 1
   __followup_agent__run_id="$(@get "$__followup_agent__started" '.run_id')"

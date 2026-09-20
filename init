@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# compute SHELLOPS_DIR and PROJ from this script's location.
+# CONST: compute SHELLOPS_DIR and PROJ from this script's location.
 SHELLOPS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export SHELLOPS_DIR
 
@@ -21,7 +21,7 @@ if ! command -v jq >/dev/null 2>&1; then
   system_packages_install jq
 fi
 
-USAGE="$(cat <<'EOF'
+USAGE="$(cat <<'HELP'
 Initializes a consumer repository for shellops.
 
 Usage: shell/.ops/init [-h,--help] [-n,--no-install] [--install tool...]
@@ -42,7 +42,7 @@ Flags:
   --install tool...     Install only the specified tools from ops.lock (implies
                         --no-install for everything else).
   -h, --help            Show this help text.
-EOF
+HELP
 )"
 
 # shellcheck disable=SC2016
@@ -57,10 +57,14 @@ source "$PROJ/shell/.ops/.envrc"
 TMPL
 )"
 
-# /.ops/cache is runner and local scratch — provisioned tools (SHELLOPS_TOOLS_HOME
-# in the creatures shellops-base template) and the env.sh PATH fragment; it must
-# never be tracked or linted. Committed pipeline output lives in ops/.
+: <<'CONST'
+/.ops/cache is runner and local scratch — provisioned tools (SHELLOPS_TOOLS_HOME
+in the creatures shellops-base template) and the env.sh PATH fragment; it must
+never be tracked or linted. Committed pipeline output lives in ops/.
+CONST
 GITIGNORE_ENTRIES=("shell/ops" "shell/action" "/.version" "/.ops/cache")
+
+# CONST: The line written above each entry in the consumer's .gitignore, naming its source.
 GITIGNORE_COMMENT="# Derived from shellops submodule"
 
 FLAG_NO_INSTALL=false

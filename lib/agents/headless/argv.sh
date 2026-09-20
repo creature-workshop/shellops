@@ -2,7 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/agents/headless/state.sh"
 
-:<<'DOC'
+:<<'FRAGMENT'
 Growing a CLI's argument list from the run options, one option at a time. An
 adaptor starts from the arguments its CLI always takes and hands the list
 through a helper per optional flag, so an option that is not set adds
@@ -11,9 +11,9 @@ in.
 
   args="$(@arr "$command" -p)"
   args="$(headless__with_model "$args" "$options")"
-DOC
+FRAGMENT
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the argument list $1 with --model and the run options $2's model
 appended, unchanged when the options name none. The model is the neutral
 core's, not the adaptor's block: it is the one provider setting every caller
@@ -22,7 +22,7 @@ names per run.
 args:
   $1  The arguments so far
   $2  The run options
-DOC
+PUB_FUN
 headless__with_model() {
   __headless__with_model__model="$(@get "$2" '.model' '')"
   if ! @defined "$__headless__with_model__model"; then
@@ -32,7 +32,7 @@ headless__with_model() {
   @push "$1" '.' --model "$(@wrap "$__headless__with_model__model")"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the argument list $1 with the flag $5 and the value of the adaptor's
 option $4 appended, unchanged when the options $3 leave that option out.
 
@@ -42,7 +42,7 @@ args:
   $3  The run options
   $4  The option's key
   $5  The flag that carries it
-DOC
+PUB_FUN
 headless__with_option() {
   __headless__with_option__value="$(headless__option "$2" "$3" "$4" '')"
   if ! @defined "$__headless__with_option__value"; then
@@ -52,7 +52,7 @@ headless__with_option() {
   @push "$1" '.' "$5" "$(@wrap "$__headless__with_option__value")"
 }
 
-:<<'DOC'
+:<<'PUB_FUN'
 Prints the argument list $1 with the flag $5 appended when the adaptor's
 option $4 is on, unchanged when the options $3 turn it off. An option a
 headless run needs is on unless it is asked for off, so the default is true.
@@ -63,7 +63,7 @@ args:
   $3  The run options
   $4  The option's key
   $5  The flag it turns on
-DOC
+PUB_FUN
 headless__with_switch() {
   if ! @is_true "$(headless__option "$2" "$3" "$4" true)"; then
     printf '%s\n' "$1"

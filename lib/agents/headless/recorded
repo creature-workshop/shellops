@@ -1,7 +1,7 @@
 #!/bin/sh
 set -u
 
-: <<'DOC'
+USAGE="$(cat <<'HELP'
 Runs the command given after the run directory $1 and the working directory
 $2, with the command's output and errors kept beside the run, then records
 the exit code as the last file written, so a reader that finds the exit file
@@ -11,9 +11,17 @@ moves to the working directory, so the run's own files land where the caller
 named them however that directory is spelled.
 
   recorded /state/chat-1/run-1 /src/project claude -p "Land the queue"
-DOC
+HELP
+)"
 
 main() {
+  case "${1:-}" in
+    -h|--help)
+      printf '%s\n' "$USAGE"
+      exit 0
+      ;;
+  esac
+
   __main__dir="$1"
   __main__cwd="$2"
   shift 2

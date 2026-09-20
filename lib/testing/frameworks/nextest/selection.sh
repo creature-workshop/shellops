@@ -2,23 +2,23 @@
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
-:<<'DOC'
+:<<'MODULE'
 Narrowing a nextest run to the packages cargo's selection picked: the whole
 workspace is still built, and only the run is filtered. Shared with every
 runner that drives its tests through nextest.
-DOC
+MODULE
 
-:<<'DOC'
+:<<'FUN'
 @map callback: one package name as the nextest filterset term selecting it.
 
 args:
   $1  Package name (wrapped)
-DOC
+FUN
 __nextest__package_term() {
   printf 'package(%s)' "$(@unwrap "$1")"
 }
 
-:<<'DOC'
+:<<'FUN'
 The nextest filterset selecting the given packages: their package() terms
 joined with |.
 
@@ -26,12 +26,12 @@ joined with |.
 
 args:
   $1  Package names (struct array)
-DOC
+FUN
 __nextest__filterset() {
   @join "$(@map __nextest__package_term "$1")" ' | '
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the arguments narrowing a nextest run to the given packages, one per
 line (-E, then the filterset), or nothing for an empty selection, which runs
 the whole workspace.
@@ -41,7 +41,7 @@ the whole workspace.
 
 args:
   $1  Package names (struct array)
-DOC
+FUN
 __nextest__selection_args() {
   if @empty "$1"; then
     return 0
