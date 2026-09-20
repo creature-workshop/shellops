@@ -75,11 +75,6 @@ function append(items, item) {
   return (items == "" ? item : items "," item)
 }
 
-# True when LINE is a whole-line `#` comment.
-function is_comment(line) {
-  return (line ~ /^[ \t]*#/)
-}
-
 # True when the root comment LINE opens the one-line doc form: a label, a
 # colon, and the first line of the text.
 function is_typed_comment(line) {

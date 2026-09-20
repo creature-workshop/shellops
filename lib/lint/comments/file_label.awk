@@ -88,12 +88,6 @@ function is_file_label(term) {
   return (term == "MODULE" || term == "FRAGMENT")
 }
 
-# True when LINE is a whole-line comment, where a path is prose and not an
-# import.
-function is_comment(line) {
-  return (line ~ /^[ \t]*#/)
-}
-
 # Records every library path LINE imports as an edge from this file's
 # directory, so the fragment reach is judged once every file has been read.
 # RSTART and RLENGTH are copied out as soon as match sets them: any function
@@ -209,6 +203,7 @@ function read_code_line(line) {
   if (awaiting && !is_comment(line)) {
     settle_first_doc(line)
   }
+  # A path in a comment is prose and not an import.
   if (is_comment(line)) {
     return
   }

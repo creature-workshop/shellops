@@ -20,6 +20,12 @@ function note(line, msg) {
   printf "%s:%d: %s\n", display_name(), line, msg
 }
 
+# True when LINE is a `#` comment and nothing else. Shared so every detector
+# draws the line between a comment and code in the same place.
+function is_comment(line) {
+  return (line ~ /^[ \t]*#/)
+}
+
 # A function-definition opener: `name() ...` or `function name ...`. The name
 # class is permissive enough to cover the @-sigil structs verbs (@get(), ...).
 # Shared so every detector draws the line between preamble and body in the same

@@ -61,11 +61,6 @@ function is_function_label(term) {
   return (term == "PUB_FUN" || term == "FUN")
 }
 
-# True when LINE is a whole-line `#` comment.
-function is_comment(line) {
-  return (line ~ /^[ \t]*#/)
-}
-
 # The name a function-definition LINE defines: `git__tracked_files` from
 # `git__tracked_files() {`, `@run` from `  @run() {`.
 function defined_name(line, __name) {
