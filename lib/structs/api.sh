@@ -767,7 +767,7 @@ PUB_FUN
   fi
 }
 
-:<<'DOC'
+:<<'FUN'
 Returns 0 when <value> is certain to fit one argument of a command. Linux caps
 a single argument at 128 KB however much room the rest of the command line has
 left, and a value over the cap stops the command from starting at all
@@ -779,12 +779,12 @@ caller a temp file, never a failure.
 
 Signals by status like __structs__is_json beside it: @set and @push ask once
 per value, and a printed answer would cost each value a subshell.
-DOC
+FUN
 __structs__fits_argv() {
   [ "${#1}" -le "$__structs__ARGV_SAFE_CHARS" ]
 }
 
-:<<'DOC'
+:<<'FUN'
 Decides how jq receives <value> as the variable <name>, for @set and @push.
 
 A value that fits an argument rides argv, typed as __structs__is_json reads it:
@@ -812,7 +812,7 @@ args:
 Example:
   __structs_jq__bind v0 '{"a":1}'
     ->  flag --argjson, payload {"a":1}, ref $v0
-DOC
+FUN
 __structs_jq__bind() {
   __structs_jq__bind__ref="\$$1"
 
@@ -823,10 +823,10 @@ __structs_jq__bind() {
   fi
 }
 
-:<<'DOC'
+:<<'FUN'
 The half of __structs_jq__bind for a value that fits an argument: the value is
 its own payload, under --argjson when it parses as JSON and --arg otherwise.
-DOC
+FUN
 __structs_jq__bind_argv() {
   __structs_jq__bind__payload="$1"
 
@@ -837,7 +837,7 @@ __structs_jq__bind_argv() {
   fi
 }
 
-:<<'DOC'
+:<<'FUN'
 The half of __structs_jq__bind for a value that does not fit an argument:
 writes it byte for byte to the file <name> in the spill directory, which
 becomes the payload, under --slurpfile when it parses as JSON and --rawfile
@@ -846,7 +846,7 @@ otherwise.
 args:
   $1  The jq variable name, without the dollar (e.g. v0)
   $2  The value
-DOC
+FUN
 __structs_jq__bind_file() {
   __structs_jq__bind__dir="$(__structs_jq__spill_dir "$__structs_jq__bind__dir")"
   __structs_jq__bind__payload="$__structs_jq__bind__dir/$1"
@@ -860,14 +860,14 @@ __structs_jq__bind_file() {
   fi
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints <dir> when it names a spill directory already, and creates one and
 prints it otherwise. A spill directory holds the values of one @set or @push
 call that do not fit an argument, and only its owner can read it.
 
 args:
   $1  The spill directory so far, empty before the first oversized value
-DOC
+FUN
 __structs_jq__spill_dir() {
   if [ -n "$1" ]; then
     printf '%s\n' "$1"
@@ -876,10 +876,10 @@ __structs_jq__spill_dir() {
   fi
 }
 
-:<<'DOC'
+:<<'FUN'
 Removes a spill directory once jq has read it. An empty <dir> means no value
 was spilled, and nothing happens.
-DOC
+FUN
 __structs_jq__unspill() {
   if [ -n "$1" ]; then
     rm -rf -- "$1"
