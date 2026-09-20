@@ -11,7 +11,8 @@ cannot disagree on what a shell file is.
   language_of_path cli/test                ->  shell   (by its shebang)
   language_of_path engine/cache/src/lib.rs ->  rust
   language_of_path engine/cache/Cargo.toml ->  cargo
-  language_of_path README.md               ->  (nothing)
+  language_of_path README.md               ->  markdown
+  language_of_path LICENSE                 ->  (nothing)
 
 Nothing is the answer for a file written in none of these: the linter lists
 no checks for it and the scanner reads it with no provider. The languages
@@ -23,8 +24,8 @@ __language__LINES="$SHELLOPS_DIR/lib/language/lines.awk"
 
 : <<'PUB_FUN'
 Prints the language of the file at <path>: shell for .sh, .bats or a shell
-shebang, awk for .awk, jq for .jq, rust for .rs, cargo for a Cargo.toml
-manifest. Prints nothing for any other file.
+shebang, awk for .awk, jq for .jq, markdown for .md, rust for .rs, cargo for a
+Cargo.toml manifest. Prints nothing for any other file.
 
 Answers without a subshell, so a caller can classify a whole tree at the cost
 of one function call per file.
@@ -34,6 +35,7 @@ language_of_path() {
     *.sh|*.bats) printf 'shell\n' ;;
     *.awk) printf 'awk\n' ;;
     *.jq) printf 'jq\n' ;;
+    *.md) printf 'markdown\n' ;;
     *.rs) printf 'rust\n' ;;
     Cargo.toml|*/Cargo.toml) printf 'cargo\n' ;;
     *) __language__of_shebang "$1" ;;

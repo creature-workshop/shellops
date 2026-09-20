@@ -10,7 +10,7 @@ engine/target/
 # metrics records, the trace maps and the full-suite junit reports (CI keeps
 # them as artifacts, outside the cache), and the unpacked tree, which the
 # tracked bundle .ops/@ unpacks to, with the siblings an unpack in flight
-# writes (ADR 000010, ADR 000034). Anchored to the project root, because in a
+# writes (ADR 000010, ADR 000038). Anchored to the project root, because in a
 # consuming repo `.ops` is also the submodule mount point.
 /.ops/cache/
 /.ops/testing-metrics/

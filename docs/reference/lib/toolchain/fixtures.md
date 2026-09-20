@@ -2,7 +2,7 @@
 
 Fixtures for the toolchain domain: a tool's library, lib/<tool>/api.sh under
 an owner, laid out the way the script channel finds it and import sources
-it (ADR 000034).
+it (ADR 000038).
 
 A fixture takes the directory it builds into and reads nothing from the
 harness running it.

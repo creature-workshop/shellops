@@ -52,7 +52,7 @@ the copy stands where the shim stood, and still no importer changes.
 
 ## Amended 2026-09-18
 
-ADR 000034 withdraws the shim. `import` sources a library module's compiled
+ADR 000038 withdraws the shim. `import` sources a library module's compiled
 copy when the tree holds one and the module's own file otherwise, one
 builtin test per import, so a module the engine has not compiled needs no
 file standing in for it. The tree is complete once the owner's bundle is

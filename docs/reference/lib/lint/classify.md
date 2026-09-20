@@ -1,10 +1,10 @@
 # lib/lint/classify.sh (fragment)
 
-What one file is, for the linter: its language (shell, awk or jq), its scope
-(code or tests), and whether it is a file the linter reads at all. Every check
-sees a file the same way because every check asks this module; the language
-is the one lib/language/api.sh names, kept to the ones the registry's checks
-may read.
+What one file is, for the linter: its language (shell, awk, jq or markdown),
+its scope (code or tests), and whether it is a file the linter reads at all.
+Every check sees a file the same way because every check asks this module;
+the language is the one lib/language/api.sh names, kept to the ones the
+registry's checks may read.
 
 The answer for a file is one listing line: language, scope and path, separated
 by tabs. Paths with a newline or a tab in them cannot ride in that line, so
@@ -19,8 +19,8 @@ Prints true when <path> has no newline and no tab in it, false otherwise.
 ### `lint_language`
 
 Prints the language of the file at <path>: shell for .sh, .bats or a shell
-shebang, awk for .awk, jq for .jq. Prints nothing for any other file. The
-answer is language_of_path's.
+shebang, awk for .awk, jq for .jq, markdown for .md. Prints nothing for any
+other file. The answer is language_of_path's.
 
 ### `lint_is_test_path`
 

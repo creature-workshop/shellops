@@ -18,7 +18,7 @@ apply to files under PROJ and never to a file named from outside it.
 
 ### `lint_discover_tracked`
 
-Prints the listing of every tracked shell, awk and jq file under PROJ, as
+Prints the listing of every tracked file a check may read under PROJ, as
 absolute paths, leaving out <config>'s exclude directories.
 
 Usage: lint_discover_tracked <config>
@@ -26,7 +26,7 @@ Usage: lint_discover_tracked <config>
 ### `lint_select_named`
 
 Prints the listing of the named <paths>, given one per line: each that exists
-and is a shell, awk or jq file, as named. <config>'s exclude directories apply
+and is a file a check may read, as named. <config>'s exclude directories apply
 to a path under PROJ; a path from outside PROJ is the caller's to choose.
 
 Usage: lint_select_named <config> <paths>

@@ -43,7 +43,7 @@ drift failure, so a leftover cannot hide among the deliberate.
 
 ## Amended 2026-09-18
 
-ADR 000034 withdraws the shim: a module the engine has not compiled is
+ADR 000038 withdraws the shim: a module the engine has not compiled is
 imported from its own file, and nothing marks one an experiment. What
 marks an experimental module, and how a consumer declares one it reaches,
 is OPS-1033, for the engine that can tell an experiment from a module it

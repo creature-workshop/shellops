@@ -3,7 +3,7 @@
 The compiled bundle: an owner's compiled tree as one POSIX shell program,
 compressed, at <owner>/.ops/@, tracked in place of the tree, and written
 back under <owner>/.ops/__unp@cked__/ by running it through this module
-(ADR 000034).
+(ADR 000038).
 
 A bundle is the tree and nothing else: each file in LC_ALL=C path order, as
 the directory it needs, once per directory, and a call that writes the file's

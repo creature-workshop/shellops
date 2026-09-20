@@ -1,4 +1,4 @@
-# 000034 — The compiled tree ships as one file, .ops/@, and a module the engine has not compiled is imported from its source
+# 000038 — The compiled tree ships as one file, .ops/@, and a module the engine has not compiled is imported from its source
 
 2026-09-18
 
@@ -6,7 +6,7 @@
 
 ADR 000010 tracks compiled output so a consumer pipeline compiles nothing,
 ADR 000013 keeps that tree complete with a one-line shim for every module
-the engine has not compiled, and ADR 000033 puts it under
+the engine has not compiled, and ADR 000037 puts it under
 `.ops/__unp@cked__/`. When the type kind landed, the tree held 248 tracked
 files: four lowered type plugins and 244 shims, one per library module,
 each saying only that its module is imported from its own file. A module
@@ -97,7 +97,7 @@ generated and tracked, short enough to be remembered.
 - A consumer's pipeline changes nothing: the creatures base job runs `ops
   install` from the submodule, whose bundle and unpacker are one commit.
 - ADR 000010's tracked output is the bundle. ADR 000013's tree is complete
-  once unpacked, and its shim is withdrawn. ADR 000033's folder is derived.
+  once unpacked, and its shim is withdrawn. ADR 000037's folder is derived.
   ADR 000015, 000016 and 000017 lose the shim they build on; each carries a
   dated note, and OPS-1033 takes up what they decided.
 

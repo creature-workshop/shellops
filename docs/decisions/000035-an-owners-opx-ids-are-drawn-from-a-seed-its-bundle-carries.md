@@ -21,7 +21,7 @@ compiled twice, on any machine, is the same bytes.
 Each owner has one seed, a number. `ops compile` mints it on the first
 compile and writes it into the compiled tree as `opx.seed`; every compile
 after carries the bundle's seed into the fresh tree before packing, so the
-bundle, `.ops/@` (ADR 000034), tracks it with the rest of the compiled
+bundle, `.ops/@` (ADR 000038), tracks it with the rest of the compiled
 output and the drift check never sees a seed it did not expect. This is the
 default: a writer that names no seed draws from its owner's.
 
@@ -34,7 +34,7 @@ seed.
 The draw is arithmetic the OPX writer carries itself, a Lehmer generator
 whose products stay exact in awk's numbers, and not awk's `rand`, since no
 two awks draw the same numbers from one seed. A seed therefore means the
-same ids under every awk on every machine, the property ADR 000034 asks of
+same ids under every awk on every machine, the property ADR 000038 asks of
 the bundle's own bytes.
 
 Where an owner carries no seed, because it has not been compiled since
@@ -44,7 +44,7 @@ seeds were carried, a writer draws afresh rather than fail.
 
 - The bundle no longer holds engine output alone: it holds that and the
   seed. An owner with no type plugin now carries a bundle, holding its seed
-  and nothing else, where ADR 000034 had it carry none.
+  and nothing else, where ADR 000038 had it carry none.
 - A lost bundle is no longer rebuilt whole from `lib/`. The lowered plugins
   come back as they were; the seed is minted anew, and every id drawn from
   it changes. It is tracked, so `git checkout -- .ops/@` is the way back.

@@ -118,6 +118,17 @@ diverged. A rename or copy is not an addition, so it is excluded.
 
 Usage: git_diff_added_name_only <base-ref> <head-ref>
 
+### `git__added_upstream`
+
+Prints the paths under <dir> that <ref> has added since HEAD forked from it,
+one per line. A file <ref> renamed counts under its new name, since that name
+is new to HEAD. Prints nothing when <ref> resolves to no commit.
+
+  git__added_upstream origin/main docs/decisions
+    ->  docs/decisions/000035-a-seed.md
+
+Usage: git__added_upstream <ref> <dir>
+
 ### `git_commit_text`
 
 Print the subject and body of every commit in <range>, one after another.

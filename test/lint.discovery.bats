@@ -32,7 +32,7 @@ FIX
   run lint_language "$__sh"
   assert_output "shell"
 
-  run lint_language notes.md
+  run lint_language notes.txt
   assert_output ""
 }
 
@@ -111,7 +111,7 @@ FIX
 }
 
 @test "lint_classify: nothing for a file that is not a source" {
-  __f="$(fixture notes.md <<'FIX'
+  __f="$(fixture notes.txt <<'FIX'
 plain prose
 FIX
 )"
@@ -126,15 +126,15 @@ FIX
   printf '#!/usr/bin/env bash\ntrue\n' > "$__repo/cli/ok"
   printf 'true\n' > "$__repo/lib/x.sh"
   printf 'BEGIN { }\n' > "$__repo/lib/x.awk"
-  printf 'plain\n' > "$__repo/README.md"
-  init_repo "$__repo" cli/ok lib/x.sh lib/x.awk README.md > /dev/null
+  printf 'plain\n' > "$__repo/README.txt"
+  init_repo "$__repo" cli/ok lib/x.sh lib/x.awk README.txt > /dev/null
 
   PROJ="$__repo" run lint_discover_tracked '{}'
   assert_success
   assert_line "$(printf 'shell\tcode\t%s/cli/ok' "$__repo")"
   assert_line "$(printf 'shell\tcode\t%s/lib/x.sh' "$__repo")"
   assert_line "$(printf 'awk\tcode\t%s/lib/x.awk' "$__repo")"
-  refute_output --partial "README.md"
+  refute_output --partial "README.txt"
 }
 
 @test "lint_discover_tracked: skips git-ignored and untracked paths" {
@@ -210,7 +210,7 @@ FIX
 }
 
 @test "lint_select_named: drops missing paths and non-sources" {
-  __md="$(fixture notes.md <<'FIX'
+  __md="$(fixture notes.txt <<'FIX'
 prose
 FIX
 )"

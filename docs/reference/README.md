@@ -146,9 +146,11 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/lint/api.sh`](lib/lint/api.md) | module | API for linting and formatting checks. |
 | [`lib/lint/banners/api.sh`](lib/lint/banners/api.md) | module | Enforcement for the banners-mean-split rule: a banner comment marks a section |
 | [`lib/lint/checks.sh`](lib/lint/checks.md) | fragment | Finds and loads every lint check. |
-| [`lib/lint/classify.sh`](lib/lint/classify.md) | fragment | What one file is, for the linter: its language (shell, awk or jq), its scope |
+| [`lib/lint/classify.sh`](lib/lint/classify.md) | fragment | What one file is, for the linter: its language (shell, awk, jq or markdown), |
 | [`lib/lint/comments/api.sh`](lib/lint/comments/api.md) | module | Enforcement for the shape of comments: where documentation lives, how much of it |
 | [`lib/lint/config.sh`](lib/lint/config.md) | fragment | The repository's lint settings: $PROJ/lint.json. |
+| [`lib/lint/decisions/api.sh`](lib/lint/decisions/api.md) | module | Enforcement for a repository's decision records, the numbered markdown files |
+| [`lib/lint/decisions/fixtures.sh`](lib/lint/decisions/fixtures.md) | fragment | The on-disk shapes a test of the decision-record checks needs: a repository |
 | [`lib/lint/discovery.sh`](lib/lint/discovery.md) | fragment | Which files a lint run looks at. |
 | [`lib/lint/registry.sh`](lib/lint/registry.md) | fragment | The list of lint checks, and how a check gets onto it. |
 | [`lib/lint/run.sh`](lib/lint/run.md) | module | Running the checks over a listing of files. |

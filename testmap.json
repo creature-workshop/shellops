@@ -426,6 +426,7 @@
               "test/lint.awk-style.bats",
               "test/lint.banners.bats",
               "test/lint.comments.bats",
+              "test/lint.decisions.bats",
               "test/lint.doc-comment.bats",
               "test/lint.indent.bats",
               "test/ci-template-lint-cli.bats"

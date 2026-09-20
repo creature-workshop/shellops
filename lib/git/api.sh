@@ -237,6 +237,27 @@ git_diff_added_name_only() {
 }
 
 :<<'PUB_FUN'
+Prints the paths under <dir> that <ref> has added since HEAD forked from it,
+one per line. A file <ref> renamed counts under its new name, since that name
+is new to HEAD. Prints nothing when <ref> resolves to no commit.
+
+  git__added_upstream origin/main docs/decisions
+    ->  docs/decisions/000035-a-seed.md
+
+Usage: git__added_upstream <ref> <dir>
+PUB_FUN
+git__added_upstream() {
+  git_ref_exists "$1" || return 0
+
+  git -C "$(__git_api__repo)" diff \
+    --no-renames \
+    --diff-filter=A \
+    --name-only \
+    "HEAD...$1" \
+    -- "$2"
+}
+
+:<<'PUB_FUN'
 Print the subject and body of every commit in <range>, one after another.
 
 A range git cannot resolve prints nothing rather than failing. The baseline of a

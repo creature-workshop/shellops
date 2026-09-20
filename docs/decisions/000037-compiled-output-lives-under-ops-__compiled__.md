@@ -1,4 +1,4 @@
-# 000033 — Compiled output lives under .ops/__compiled__, mirroring the library path
+# 000037 — Compiled output lives under .ops/__compiled__, mirroring the library path
 
 2026-09-16
 
@@ -42,7 +42,7 @@ root swap the same spelling resolves through it and no caller changes.
 
 ## Amended 2026-09-18
 
-ADR 000034 makes the tree the owner's bundle, `.ops/@`, unpacks to, and
+ADR 000038 makes the tree the owner's bundle, `.ops/@`, unpacks to, and
 names it for that: `.ops/__unp@cked__/`, derived and ignored, mirroring the
 library path as before. The bundle is the tracked, generated file;
 `.gitattributes` marks it, and `.gitignore` names the tree.
