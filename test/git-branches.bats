@@ -78,3 +78,13 @@ git_w() {
   run cat "$ORIGIN/push-options.log"
   assert_line "refs/heads/released"
 }
+
+@test "git_force_move_branch: a move given no push options is clean under set -u" {
+  local target
+  target="$(git_w rev-parse main~1)"
+  export TARGET="$target"
+
+  run bash -uc 'source "$SHELLOPS_DIR/.envrc"; import "$SHELLOPS_DIR/lib/git/branches.sh"; git_force_move_branch origin released "" "$TARGET"'
+  assert_success
+  assert_equal "$(git -C "$ORIGIN" rev-parse refs/heads/released)" "$target"
+}

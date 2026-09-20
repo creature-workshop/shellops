@@ -35,7 +35,7 @@ Usage: git_force_move_branch <remote> <branch> <current> <target> [<options>]
   git_force_move_branch origin main 7d681d79 HEAD '["ci.skip"]'
 PUB_FUN
 git_force_move_branch() {
-  __git_force_move_branch__options="$5"
+  __git_force_move_branch__options="${5:-}"
   if ! @defined "$__git_force_move_branch__options"; then
     __git_force_move_branch__options="$(@arr)"
   fi
