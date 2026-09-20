@@ -196,14 +196,19 @@ JSON
   [ ! -d "$TESTING_METRICS_DIR" ]
 }
 
-@test "suite without a name, or with two, is rejected" {
+@test "suite without a name is rejected" {
   make_bats_proj
   run "$SHELLOPS_DIR/cli/test" suite
   assert_failure
-  assert_output --partial "exactly one suite name"
+  assert_output --partial "a suite name is required"
+}
 
-  run "$SHELLOPS_DIR/cli/test" suite unit extra
-  assert_failure
+@test "suite with test files runs those files through the suite's runner and writes no record" {
+  make_bats_proj
+  run "$SHELLOPS_DIR/cli/test" suite unit test/covered.bats
+  assert_success
+  assert_output --partial "running suite 'unit' via runner 'bats' (1 file(s))"
+  [ ! -d "$TESTING_METRICS_DIR" ]
 }
 
 @test "suite names one the config does not have" {
