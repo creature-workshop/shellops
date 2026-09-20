@@ -70,3 +70,27 @@ PUB_FUN
 lint_config_added_only_checks() {
   @get "$1" '.added_only' "$(@arr)"
 }
+
+: <<'PUB_FUN'
+Prints the directory, relative to the repository root, that holds the
+repository's decision records; docs/decisions by default.
+PUB_FUN
+lint_config_decisions_folder() {
+  @get "$1" '.decisions.folder' docs/decisions
+}
+
+: <<'PUB_FUN'
+Prints the form the repository holds its decision records to: one-page, or
+nothing when the repository names no form.
+PUB_FUN
+lint_config_decisions_form() {
+  @get "$1" '.decisions.form' ''
+}
+
+: <<'PUB_FUN'
+Prints how many words of prose a one-page decision record may spend, 450 by
+default.
+PUB_FUN
+lint_config_decisions_page_words() {
+  @get "$1" '.decisions.page_words' 450
+}

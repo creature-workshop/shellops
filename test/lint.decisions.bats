@@ -59,3 +59,22 @@ setup() {
   run lint__decisions__adr_number_is_unique "$(@obj)" "$PROJ/docs/decisions/000001-a-first.md"
   assert_success
 }
+
+@test "lint__decisions__adr_number_is_unique: flags a one-page record whose directory carries a number another directory holds" {
+  __opts="$(@obj '.config.decisions.folder' adrs)"
+  lint__decisions__fixture_one_page "$PROJ" adrs 0007-fragments one_page >/dev/null
+  __rival="$(lint__decisions__fixture_one_page "$PROJ" adrs 0007-singlets one_page)"
+
+  run lint__decisions__adr_number_is_unique "$__opts" "$__rival"
+  assert_failure
+  assert_output "$__rival:1: number 0007 is taken by 0007-fragments"
+}
+
+@test "lint__decisions__adr_number_is_unique: reads the folder lint.json names, so a record under the default folder is passed over" {
+  __opts="$(@obj '.config.decisions.folder' adrs)"
+  __draft="$(lint__decisions__fixture_record "$PROJ" 000002-a-rival.md)"
+
+  run lint__decisions__adr_number_is_unique "$__opts" "$__draft"
+  assert_success
+  assert_output ""
+}
