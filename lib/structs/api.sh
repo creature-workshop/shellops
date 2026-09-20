@@ -65,6 +65,11 @@ flag is the reliable import mechanism on jq 1.8; relative
 DOC
 __structs__JQLIB="$__structs__DIR/jq"
 
+# Linux caps one argument at 131072 bytes, counted with its terminating NUL.
+# A character is at most four bytes, so a value of this many characters fits
+# whatever it holds.
+__structs__ARGV_SAFE_CHARS=32767
+
 :<<'DOC'
 The active backend: jq when installed, the awk engine when not, so ops
 install can run before jq exists and install it. STRUCTS_BACKEND overrides
@@ -761,6 +766,125 @@ DOC
 }
 
 :<<'DOC'
+Returns 0 when <value> is certain to fit one argument of a command. Linux caps
+a single argument at 128 KB however much room the rest of the command line has
+left, and a value over the cap stops the command from starting at all
+("Argument list too long").
+
+The answer is conservative: it counts characters and allows each one four
+bytes, so a multi-byte value near the cap reads as not fitting. That costs the
+caller a temp file, never a failure.
+
+Signals by status like __structs__is_json beside it: @set and @push ask once
+per value, and a printed answer would cost each value a subshell.
+DOC
+__structs__fits_argv() {
+  [ "${#1}" -le "$__structs__ARGV_SAFE_CHARS" ]
+}
+
+:<<'DOC'
+Decides how jq receives <value> as the variable <name>, for @set and @push.
+
+A value that fits an argument rides argv, typed as __structs__is_json reads it:
+--argjson for JSON, --arg for a plain string. A value that does not fit is
+written to a file in the call's spill directory and read back with --slurpfile
+or --rawfile, so no struct value is bounded by the argument cap.
+
+The caller cannot take the answer on stdout without a subshell per value, and a
+function cannot append to its caller's positional parameters, so the three
+parts of the answer land in variables the caller reads straight after:
+
+  __structs_jq__bind__flag     --argjson | --arg | --slurpfile | --rawfile
+  __structs_jq__bind__payload  the value itself, or the path of its spill file
+  __structs_jq__bind__ref      the jq expression for the value: $v0, or $v0[0]
+                               under --slurpfile, which binds an array of the
+                               file's documents
+
+The caller empties __structs_jq__bind__dir before its first value and hands it
+to __structs_jq__unspill after jq has run.
+
+args:
+  $1  The jq variable name, without the dollar (e.g. v0)
+  $2  The value
+
+Example:
+  __structs_jq__bind v0 '{"a":1}'
+    ->  flag --argjson, payload {"a":1}, ref $v0
+DOC
+__structs_jq__bind() {
+  __structs_jq__bind__ref="\$$1"
+
+  if __structs__fits_argv "$2"; then
+    __structs_jq__bind_argv "$2"
+  else
+    __structs_jq__bind_file "$1" "$2"
+  fi
+}
+
+:<<'DOC'
+The half of __structs_jq__bind for a value that fits an argument: the value is
+its own payload, under --argjson when it parses as JSON and --arg otherwise.
+DOC
+__structs_jq__bind_argv() {
+  __structs_jq__bind__payload="$1"
+
+  if __structs__is_json "$1"; then
+    __structs_jq__bind__flag=--argjson
+  else
+    __structs_jq__bind__flag=--arg
+  fi
+}
+
+:<<'DOC'
+The half of __structs_jq__bind for a value that does not fit an argument:
+writes it byte for byte to the file <name> in the spill directory, which
+becomes the payload, under --slurpfile when it parses as JSON and --rawfile
+otherwise.
+
+args:
+  $1  The jq variable name, without the dollar (e.g. v0)
+  $2  The value
+DOC
+__structs_jq__bind_file() {
+  __structs_jq__bind__dir="$(__structs_jq__spill_dir "$__structs_jq__bind__dir")"
+  __structs_jq__bind__payload="$__structs_jq__bind__dir/$1"
+  printf '%s' "$2" > "$__structs_jq__bind__payload"
+
+  if __structs__is_json "$2"; then
+    __structs_jq__bind__flag=--slurpfile
+    __structs_jq__bind__ref="\$$1[0]"
+  else
+    __structs_jq__bind__flag=--rawfile
+  fi
+}
+
+:<<'DOC'
+Prints <dir> when it names a spill directory already, and creates one and
+prints it otherwise. A spill directory holds the values of one @set or @push
+call that do not fit an argument, and only its owner can read it.
+
+args:
+  $1  The spill directory so far, empty before the first oversized value
+DOC
+__structs_jq__spill_dir() {
+  if [ -n "$1" ]; then
+    printf '%s\n' "$1"
+  else
+    mktemp -d
+  fi
+}
+
+:<<'DOC'
+Removes a spill directory once jq has read it. An empty <dir> means no value
+was spilled, and nothing happens.
+DOC
+__structs_jq__unspill() {
+  if [ -n "$1" ]; then
+    rm -rf -- "$1"
+  fi
+}
+
+:<<'DOC'
 Variadic setter.
 
 Usage: @set "$struct" '.<path1>' "val1" '.<path2>' "val2" ...
@@ -774,6 +898,7 @@ __structs_jq__set() {
   __structs_jq__set__arg_num=0
   __structs_jq__set__pairs=$(( $# / 2 ))
   __structs_jq__set__i=0
+  __structs_jq__bind__dir=""
 
   # Validate the variadic paths against the original $json object and build up
   # the jq args and query one key/value pair at a time. The jq flags accumulate
@@ -791,16 +916,14 @@ __structs_jq__set() {
     __structs_jq__set__parent="$(__structs__parent_path "$__structs_jq__set__path")"
     __structs_jq__set__unexpected_type="$(__structs__validate_path_type "$__structs_jq__set__json" "$__structs_jq__set__parent" "$__structs_jq__set__expected_type")"
     if [ -n "$__structs_jq__set__unexpected_type" ]; then
+      __structs_jq__unspill "$__structs_jq__bind__dir"
       fatal "put: cannot set field on '$__structs_jq__set__unexpected_type' at '$__structs_jq__set__path'"
       return 1
     fi
 
-    __structs_jq__set__filter="${__structs_jq__set__filter:+$__structs_jq__set__filter | }${__structs_jq__set__path} = \$v${__structs_jq__set__arg_num}"
-    if __structs__is_json "$__structs_jq__set__value"; then
-      set -- "$@" --argjson "v${__structs_jq__set__arg_num}" "$__structs_jq__set__value"
-    else
-      set -- "$@" --arg "v${__structs_jq__set__arg_num}" "$__structs_jq__set__value"
-    fi
+    __structs_jq__bind "v${__structs_jq__set__arg_num}" "$__structs_jq__set__value"
+    set -- "$@" "$__structs_jq__bind__flag" "v${__structs_jq__set__arg_num}" "$__structs_jq__bind__payload"
+    __structs_jq__set__filter="${__structs_jq__set__filter:+$__structs_jq__set__filter | }${__structs_jq__set__path} = ${__structs_jq__bind__ref}"
     __structs_jq__set__arg_num=$((__structs_jq__set__arg_num + 1))
     __structs_jq__set__i=$((__structs_jq__set__i + 1))
   done
@@ -811,7 +934,12 @@ __structs_jq__set() {
     __structs_jq__set__filter='.'
   fi
 
-  printf '%s\n' "$__structs_jq__set__json" | jq "$@" "$__structs_jq__set__filter"
+  __structs_jq__set__status=0
+  printf '%s\n' "$__structs_jq__set__json" | jq "$@" "$__structs_jq__set__filter" \
+    || __structs_jq__set__status=$?
+
+  __structs_jq__unspill "$__structs_jq__bind__dir"
+  return "$__structs_jq__set__status"
 }
 
 :<<'DOC'
@@ -926,20 +1054,23 @@ __structs_jq__push() {
   __structs_jq__push__filter=""
   __structs_jq__push__i=0
   __structs_jq__push__count=$#
+  __structs_jq__bind__dir=""
 
   while [ "$__structs_jq__push__i" -lt "$__structs_jq__push__count" ]; do
     __structs_jq__push__value="$1"
     shift
-    __structs_jq__push__filter="${__structs_jq__push__filter:+$__structs_jq__push__filter | }${__structs_jq__push__path} += [\$v${__structs_jq__push__i}]"
-    if __structs__is_json "$__structs_jq__push__value"; then
-      set -- "$@" --argjson "v${__structs_jq__push__i}" "$__structs_jq__push__value"
-    else
-      set -- "$@" --arg "v${__structs_jq__push__i}" "$__structs_jq__push__value"
-    fi
+    __structs_jq__bind "v${__structs_jq__push__i}" "$__structs_jq__push__value"
+    set -- "$@" "$__structs_jq__bind__flag" "v${__structs_jq__push__i}" "$__structs_jq__bind__payload"
+    __structs_jq__push__filter="${__structs_jq__push__filter:+$__structs_jq__push__filter | }${__structs_jq__push__path} += [${__structs_jq__bind__ref}]"
     __structs_jq__push__i=$((__structs_jq__push__i + 1))
   done
 
-  printf '%s\n' "$__structs_jq__push__json" | jq -c "$@" "$__structs_jq__push__filter"
+  __structs_jq__push__status=0
+  printf '%s\n' "$__structs_jq__push__json" | jq -c "$@" "$__structs_jq__push__filter" \
+    || __structs_jq__push__status=$?
+
+  __structs_jq__unspill "$__structs_jq__bind__dir"
+  return "$__structs_jq__push__status"
 }
 
 :<<'DOC'
