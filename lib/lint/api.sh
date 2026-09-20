@@ -234,7 +234,7 @@ PUB_FUN
 lint_awk_early_exit() {
   shift
   __lint_awk_early_exit__hits="$(lint_call_with_existing __lint__awk_early_exit_scan "$@")"
-  [ -n "$__lint_awk_early_exit__hits" ] || return 0
+  @defined "$__lint_awk_early_exit__hits" || return 0
 
   log "$__lint_awk_early_exit__hits"
   return 1
