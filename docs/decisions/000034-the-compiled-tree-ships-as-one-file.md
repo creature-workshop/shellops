@@ -100,3 +100,10 @@ generated and tracked, short enough to be remembered.
   once unpacked, and its shim is withdrawn. ADR 000033's folder is derived.
   ADR 000015, 000016 and 000017 lose the shim they build on; each carries a
   dated note, and OPS-1033 takes up what they decided.
+
+## Amended 2026-09-19
+
+ADR 000035 has the bundle carry one thing beside engine output: the owner's
+seed, the number its OPX ids are drawn from. An owner with no type plugin
+carries a bundle holding that seed, and a lost bundle comes back from `lib/`
+in everything but the seed, which is tracked for that reason.

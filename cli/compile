@@ -12,7 +12,9 @@ Keeps .ops/@, the compiled bundle, current: every type plugin git tracks
 under \$PROJ/lib, lowered to its plain functions and packed, compressed,
 into the one file the tree import resolves through is unpacked from (ADR
 000034). The bundle is rewritten only when what it carries changes, so a
-compile that changes nothing touches nothing.
+compile that changes nothing touches nothing. It also carries the seed the
+owner's OPX ids are drawn from, minted by the first compile and kept by
+every one after (ADR 000035).
 
 A type plugin, <name>.type.op.sh, declares @type.<name>() with its roles as
 inner @<role>() functions, and lowers to <name>_<role>() at its own path
@@ -53,6 +55,7 @@ main() {
 
   compile__stage "$WORK" "$INPUT_FILES" || exit 1
   compile__unpack_bundle "$BUNDLED"
+  compile__seed "$WORK" "$BUNDLED"
   if @is_true "$CHECK"; then
     compile__check "$BUNDLED" "$WORK" || exit 1
     log "ops compile: the bundle is current."

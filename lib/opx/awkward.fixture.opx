@@ -1,0 +1,36 @@
+BPbWc 0.value
+s_hYt 1.commit:null.null
+mGqmk 1.entry
+gwA2F 2.name:string."recorded_at"
+uUV9d 2.value:string."2026-09-18T20:00:00Z"
+zJ1ms 1.tracer:string."strace"
+MOk9Q 1.count:int.3
+oQSrk 1.ratio:number.-1.5e3
+mQRp3 1.clean:bool.true
+yj7nI 1.suites
+-R2L0 2.unit
+b8igN 3.runner:string."bats"
+ZXT4A 3.tests
+40mVL 4.entry
+MI0la 5.name:string."test/a.bats"
+q29v8 5.value
+4uRgE 6.status:string."passed"
+RP_C3 6.reads
+Wtu8c 7.item:string."lib/a.sh"
+riSzJ 7.item:string."test/a.bats"
+55vVS 6.probes:array.empty
+zf34i 6.notes:object.empty
+31skt 1.entry
+Gyrj7 2.name:string."item"
+EIn83 2.value:string."a key the mapping keeps"
+oz9Gn 1.entry
+03Szd 2.name:string."entry"
+h3EWV 2.value
+w2LdF 3.item:string."nested"
+CE12_ 3.item
+Ld0Dh 4.item:string."arrays"
+22uK- 4.item:array.empty
+JclGt 1.entry
+NvX_F 2.name:string.""
+1-wn0 2.value:string."an empty key"
+OAgdH 1.text:string."a \"quote\", a \\ backslash,\na line\tand a tab"

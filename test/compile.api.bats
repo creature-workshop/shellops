@@ -46,6 +46,21 @@ tree_file() {
   assert [ -f "$WORK/lib/types/kept.type.sh" ]
 }
 
+@test "compile__seed: mints a seed when the bundle carries none, and carries the bundle's when it does" {
+  mkdir -p "$BUNDLED"
+  run compile__seed "$WORK" "$BUNDLED"
+  assert_success
+  assert_output --partial "minted the seed"
+  compile__seed "$WORK" "$BUNDLED" 2>/dev/null
+  assert [ -n "$(cat "$WORK/opx.seed")" ]
+
+  printf '42\n' > "$BUNDLED/opx.seed"
+  run compile__seed "$WORK" "$BUNDLED"
+  assert_success
+  refute_output --partial "minted"
+  assert_equal "$(cat "$WORK/opx.seed")" 42
+}
+
 @test "compile__pack: a tree with nothing in it removes the bundle, saying so, and packs nothing" {
   mkdir -p "$PROJ/.ops" "$WORK"
   printf '# ops bundle 1\n' > "$PROJ/.ops/@"

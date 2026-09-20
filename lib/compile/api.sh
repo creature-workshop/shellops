@@ -2,6 +2,7 @@
 
 import \
   "$SHELLOPS_DIR/lib/kinds/lower.sh" \
+  "$SHELLOPS_DIR/lib/opx/seed.sh" \
   "$SHELLOPS_DIR/lib/self/bundle.sh"
 
 : <<'DOC'
@@ -11,6 +12,9 @@ the one file the importer's tree is unpacked from (ADR 000034). A type
 plugin, <name>.type.op.sh, lowers to its path with .op.sh as .sh. A module
 and a plugin of another kind compile to nothing, the one imported from its
 source and the other loaded by its kind, until the engine compiles them.
+Beside them the bundle carries the owner's seed, the number its OPX ids are
+drawn from, minted by the first compile and carried by every one after, so
+a compile never changes an id (ADR 000035).
 A source path here is relative to PROJ, and a compiled path is relative to
 the tree, the way the bundle carries it and the importer places it.
 
@@ -130,6 +134,26 @@ compile__stage() {
     mkdir -p "$1"
     compile__each_source "$1" "$(compile__sources)"
   fi
+}
+
+: <<'DOC'
+Puts the owner's seed in the work tree <tree>: the one the bundle carries,
+unpacked at <bundled>, or a fresh one when the bundle carries none. A seed
+once minted is never minted again, so the ids drawn from it last.
+
+Usage: compile__seed <tree> <bundled>
+DOC
+compile__seed() {
+  opx__seed__path "$2"
+  __compile__seed__bundled="$__opx__seed__path__file"
+  opx__seed__path "$1"
+  mkdir -p "$1"
+  if [ -f "$__compile__seed__bundled" ]; then
+    cp "$__compile__seed__bundled" "$__opx__seed__path__file"
+    return
+  fi
+  opx__seed__mint > "$__opx__seed__path__file"
+  log "minted the seed this owner's OPX ids are drawn from"
 }
 
 : <<'DOC'

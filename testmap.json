@@ -770,6 +770,16 @@
             ]
           }
         },
+        "opx": {
+          "source": "lib/opx",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/opx.api.bats",
+              "test/opx.yaml.bats"
+            ]
+          }
+        },
         "csv": {
           "source": "lib/csv",
           "full_suite": false,
