@@ -6,13 +6,14 @@
 # control-flow. Assignments to fence/container globals are not parameters and
 # are not flagged.
 #
-# Strings, regexes, and `#` comments are skipped. `/` starts a regex after a
-# delimiter or operator and is division after an identifier, number, or closer;
-# when that guess is wrong the scanner prefers to swallow code (miss a finding)
-# over flagging a literal. Unclosed quotes, unbraced `do`, and `do`/`while`
-# pairings that are not `do { ... } while` are not followed.
+# Strings, regexes and `#` comments are skipped: the lexer the awk detectors
+# share says which characters those are, and when its guess about a `/` is
+# wrong the scanner swallows code (misses a finding) rather than flagging a
+# literal. Unclosed quotes, unbraced `do`, and `do`/`while` pairings that are
+# not `do { ... } while` are not followed.
 #
-# Load the shared emitter first: `awk -f scan.awk -f awk_style_scan.awk`.
+# Load the emitter and the lexer first:
+# `awk -f scan.awk -f awk_lex.awk -f awk_style_scan.awk`.
 
 function is_space(c) {
   return (c == " " || c == "\t" || c == "\n")
@@ -34,11 +35,7 @@ function is_wide_gap(gap, had_newline) {
 }
 
 function reset_file_state() {
-  in_string = 0
-  in_regex = 0
-  in_comment = 0
-  escaped = 0
-  regex_ok = 1
+  awk_lex_reset()
   ident = ""
   ident_line = 0
   mode = "code"
@@ -72,21 +69,6 @@ function note_lane(line, lineno) {
   if (first_rule_line == 0 && line ~ /^[^[:space:]#}]/) {
     first_rule_line = lineno
   }
-}
-
-function update_regex_ok(c) {
-  if (c == " " || c == "\t") {
-    return
-  }
-  if (c == "\n") {
-    regex_ok = 1
-    return
-  }
-  if (index("{}(,;~!&|=<>?:+-*%^/", c) > 0) {
-    regex_ok = 1
-    return
-  }
-  regex_ok = 0
 }
 
 function abandon_pending() {
@@ -286,10 +268,6 @@ function check_params(text, start_line, __i, __n, __c, __name, __gap, __seen_loc
 }
 
 function scan_params_char(c) {
-  if (c == "#") {
-    in_comment = 1
-    return
-  }
   if (c == "(") {
     paren_depth++
     param_text = param_text c
@@ -370,115 +348,76 @@ function flush_ident(__name) {
 function handle_punct(c) {
   if (c == "(") {
     handle_open_paren()
-    update_regex_ok(c)
     return
   }
   if (c == ")") {
     handle_close_paren()
-    update_regex_ok(c)
     return
   }
   if (c == "{") {
     handle_open_brace()
-    update_regex_ok(c)
     return
   }
   if (c == "}") {
     handle_close_brace()
-    update_regex_ok(c)
     return
   }
   if (mode == "want_paren" || mode == "want_fn_paren" || mode == "want_fn_name") {
     abandon_pending()
   }
-  update_regex_ok(c)
 }
 
-function scan_code_char(c, line) {
-  if (mode == "params") {
-    scan_params_char(c)
-    return
-  }
-  if (c == "#") {
-    flush_ident()
-    in_comment = 1
-    return
-  }
-  if (is_space(c)) {
+# Reads one character of code, CLASS being what the lexer made of it: a `#`
+# or a space ends the word being read, and a quote or a regex's slash ends it
+# too, after the unbraced-body check has seen the character.
+function scan_code_char(c, class, line) {
+  if (class == "comment" || is_space(c)) {
     flush_ident()
     return
   }
   maybe_flag_unbraced(c)
+  if (class == "literal") {
+    flush_ident()
+    return
+  }
   if (is_ident_char(c)) {
     if (ident == "") {
       ident_line = line
     }
     ident = ident c
-    regex_ok = 0
     return
   }
   flush_ident()
-  if (c == "\"") {
-    in_string = 1
-    escaped = 0
-    regex_ok = 0
-    return
-  }
-  if (c == "/" && regex_ok) {
-    in_regex = 1
-    escaped = 0
-    return
-  }
   handle_punct(c)
 }
 
-function scan_string_char(c) {
-  if (escaped) {
-    escaped = 0
-    return
-  }
-  if (c == "\\") {
-    escaped = 1
-    return
-  }
-  if (c == "\"") {
-    in_string = 0
-    regex_ok = 0
+# Hands the newline that ends a comment to whichever reader the comment
+# interrupted.
+function end_comment(c) {
+  if (mode == "params") {
+    scan_params_char(c)
+  } else {
+    flush_ident()
   }
 }
 
-function scan_regex_char(c) {
-  if (escaped) {
-    escaped = 0
+# A parameter list is read as text, outside the lexer, except for a comment
+# inside it, which the lexer skips. Elsewhere the lexer says what the character
+# is, and only code, or the newline that ends a comment, reaches the scanner.
+function scan_char(c, line, __in_code, __class) {
+  __in_code = (awk_lex_state == "code")
+  if (mode == "params" && __in_code && c != "#") {
+    scan_params_char(c)
     return
   }
-  if (c == "\\") {
-    escaped = 1
+  __class = awk_lex_char(c)
+  if (__in_code) {
+    scan_code_char(c, __class, line)
     return
   }
-  if (c == "/") {
-    in_regex = 0
-    regex_ok = 0
+  if (__class == "code") {
+    end_comment(c)
   }
-}
-
-function scan_char(c, line) {
-  if (in_comment) {
-    if (c == "\n") {
-      in_comment = 0
-      scan_code_char(c, line)
-    }
-    return
-  }
-  if (in_string) {
-    scan_string_char(c)
-    return
-  }
-  if (in_regex) {
-    scan_regex_char(c)
-    return
-  }
-  scan_code_char(c, line)
 }
 
 function scan_line(line, lineno, __i, __n, __c) {

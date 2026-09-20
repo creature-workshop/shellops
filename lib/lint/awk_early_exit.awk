@@ -15,11 +15,11 @@
 #     either way;
 #   - an exit with `# early-exit-check: allow` within the three lines above it.
 #
-# Strings, regexes and `#` comments are blanked before a line is read. `/`
-# starts a regex after an operator or delimiter and is division elsewhere; when
-# that guess is wrong the detector misses a finding rather than inventing one.
+# Strings, regexes and `#` comments are blanked before a line is read, by the
+# lexer the awk detectors share.
 #
-# Load the shared emitter first: `awk -f scan.awk -f awk_early_exit.awk`.
+# Load the emitter and the lexer first:
+# `awk -f scan.awk -f awk_lex.awk -f awk_early_exit.awk`.
 
 function main(line, __code) {
   if (FNR == 1) {
@@ -37,6 +37,7 @@ function main(line, __code) {
 }
 
 function reset_file_state() {
+  awk_lex_reset()
   depth = 0
   kind = ""
   allow_at = 0
@@ -135,73 +136,18 @@ function track_braces(code, __opens, __closes, __copy) {
 }
 
 # LINE with every string, regex and comment turned to spaces, so that a word or
-# a brace found in what remains is code.
+# a brace found in what remains is code. awk_lex.awk says which characters
+# those are.
 #
 #   if (s == "exit") { n++ }  # exit here  ->  if (s ==       ) { n++ }
-function code_of(line, __i, __n) {
-  start_line()
+function code_of(line, __code, __i, __n, __c) {
   __n = length(line)
-  for (__i = 1; __i <= __n && !in_comment; __i++) {
-    scan_char(substr(line, __i, 1))
+  for (__i = 1; __i <= __n; __i++) {
+    __c = substr(line, __i, 1)
+    __code = __code (awk_lex_char(__c) == "code" ? __c : " ")
   }
-  return code_text
-}
-
-function start_line() {
-  code_text = ""
-  literal_closer = ""
-  literal_escaped = 0
-  last_code_char = ""
-  in_comment = 0
-}
-
-function scan_char(c) {
-  if (literal_closer != "") {
-    scan_literal_char(c)
-  } else {
-    scan_code_char(c)
-  }
-}
-
-# Blanks one character of a string or regex, and closes the literal on its
-# unescaped closer.
-function scan_literal_char(c) {
-  code_text = code_text " "
-  if (literal_escaped) {
-    literal_escaped = 0
-  } else if (c == "\\") {
-    literal_escaped = 1
-  } else if (c == literal_closer) {
-    literal_closer = ""
-  }
-}
-
-# Keeps one character of code, opens a literal, or ends the line at a comment.
-function scan_code_char(c) {
-  if (c == "#") {
-    in_comment = 1
-    return
-  }
-  if (opens_literal(c)) {
-    literal_closer = c
-    code_text = code_text " "
-    return
-  }
-  code_text = code_text c
-  if (c != " " && c != "\t") {
-    last_code_char = c
-  }
-}
-
-function opens_literal(c) {
-  return (c == "\"" || (c == "/" && opens_regex(last_code_char)))
-}
-
-# True when a `/` that follows PREV, the last code character that was not a
-# space, opens a regex rather than divides. The characters are the ones
-# awk_style_scan.awk reads the same way, so the two never disagree on a line.
-function opens_regex(prev) {
-  return (prev == "" || index("{}(,;~!&|=<>?:+-*%^/", prev) > 0)
+  awk_lex_char("\n")
+  return __code
 }
 
 { main($0) }
