@@ -198,9 +198,10 @@ function opens_literal(c) {
 }
 
 # True when a `/` that follows PREV, the last code character that was not a
-# space, opens a regex rather than divides.
+# space, opens a regex rather than divides. The characters are the ones
+# awk_style_scan.awk reads the same way, so the two never disagree on a line.
 function opens_regex(prev) {
-  return (prev == "" || prev ~ /[-(,{};!~&|=<>+*%?:]/)
+  return (prev == "" || index("{}(,;~!&|=<>?:+-*%^/", prev) > 0)
 }
 
 { main($0) }
