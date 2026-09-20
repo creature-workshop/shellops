@@ -27,7 +27,7 @@ function is_comment(line) {
   return (line ~ /^[ \t]*#/)
 }
 
-# True when LINE is the one-line doc form (ADR 000035).
+# True when LINE is the one-line doc form (ADR 000040).
 function is_typed(line) {
   return (line ~ /^# (CONST|PUB_CONST|VAR|PUB_VAR): /)
 }

@@ -21,12 +21,12 @@
 #   - CONST is for a name whose last `__` segment is upper case, VAR for any
 #     other (ADR 000031).
 #   - PUB_ goes in front in a library file when the name has no leading
-#     `__`. An entrypoint's names take no prefix (ADR 000034).
+#     `__`. An entrypoint's names take no prefix (ADR 000039).
 #   - Each constant carries its own doc: one right below a documented one,
 #     with none, reads as sharing the doc above and is a finding.
 #
 # The lowering reads the label for the name's kind and visibility (ADR
-# 000034), so the label and the name have to agree.
+# 000039), so the label and the name have to agree.
 #
 # Output: "<name>:<lineno>: <message>", <lineno> being FNR, awk's line number
 # within the current file. Vars: -v root=<dir> keys the files under the
@@ -69,7 +69,7 @@ function is_comment(line) {
 }
 
 # True when LINE is the one-line doc form: a `#` comment leading with one of
-# the four labels (ADR 000035).
+# the four labels (ADR 000040).
 function is_typed(line) {
   return (line ~ /^# (CONST|PUB_CONST|VAR|PUB_VAR): /)
 }

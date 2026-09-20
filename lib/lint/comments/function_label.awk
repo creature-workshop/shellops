@@ -24,7 +24,7 @@
 #   - A plugin's outer `@<kind>.<name>()` is no function to the scanner; the
 #     doc above it keeps its label.
 #
-# The lowering reads the label for the function's visibility (ADR 000034),
+# The lowering reads the label for the function's visibility (ADR 000039),
 # so the label and the name have to agree.
 #
 # Output: "<name>:<lineno>: <message>", <lineno> being FNR, awk's line number

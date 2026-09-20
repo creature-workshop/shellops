@@ -1,10 +1,10 @@
-# 000035 — An inline comment documents a constant or variable, and a function body carries none
+# 000040 — An inline comment documents a constant or variable, and a function body carries none
 
 2026-09-18
 
 ## Context
 
-ADR 000034 builds the tree from heredoc labels, and the comments lint
+ADR 000039 builds the tree from heredoc labels, and the comments lint
 already retires the `#` block above a function (OPS-299) and the banner
 that marks where a file wants to split. Two places are still unruled: the
 single `#` line above a constant, which is the natural size for a
@@ -48,7 +48,7 @@ did not foresee is written down where it sits rather than worked around.
   until its sweep lands; the sweep is one merge request in the OPS-867
   stack (OPS-1048).
 - The doc-block classifier under `lib/lint/comments/` and the lowering
-  recognise the inline form by one shared rule, as ADR 000034 requires of
+  recognise the inline form by one shared rule, as ADR 000039 requires of
   every heading.
 - A one-line `#` above a function is a finding, as a multi-line block
   already is: a function's doc is a heredoc, whatever its length.

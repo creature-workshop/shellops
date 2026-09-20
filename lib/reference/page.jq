@@ -1,5 +1,5 @@
 # A module's tree as its reference page, one raw markdown string (run with
-# -r). The page reads the tree and nothing else (ADR 000034): the module's
+# -r). The page reads the tree and nothing else (ADR 000039): the module's
 # doc, then each public function with its doc and its contract, then the
 # private functions by name, then the documented constants and variables.
 #

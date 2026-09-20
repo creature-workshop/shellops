@@ -1,4 +1,4 @@
-# The inline-comment check (ADR 000035). Loaded with the scanner runtime and
+# The inline-comment check (ADR 000040). Loaded with the scanner runtime and
 # the doc-block library:
 #
 #   awk -v root=<repository root> -f scan.awk -f doc_block.awk -f inline_comment.awk

@@ -11,6 +11,6 @@
 .ops/@ linguist-generated=true
 .ops/@ binary
 
-# What ops docs writes from the compiled trees (ADR 000034): reviewed as
+# What ops docs writes from the compiled trees (ADR 000039): reviewed as
 # generated, so a diff collapses it.
 docs/reference/** gitlab-generated=true

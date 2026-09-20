@@ -9,7 +9,7 @@
 #   - a heredoc opened on HELP that is not assigned to USAGE
 #
 # HELP is the label of an entrypoint's usage text, and carrying one is what
-# marks a file as an entrypoint (ADR 000034). A usage heredoc is one opened
+# marks a file as an entrypoint (ADR 000039). A usage heredoc is one opened
 # on the line that assigns USAGE; every other heredoc is data.
 #
 # Output: "<name>:<lineno>: <message>", <lineno> being FNR, awk's line number

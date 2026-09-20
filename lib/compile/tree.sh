@@ -2,7 +2,7 @@
 
 : <<'FRAGMENT'
 A library module's tree: the compiled document help and the reference render
-from (ADR 000034), written into the compiled tree the bundle packs as
+from (ADR 000039), written into the compiled tree the bundle packs as
 <path>.tree.json. The tree is produced by lib/compile/tree.awk, the shell-side
 lowering that stands in until the engine lowers library modules; the engine
 takes it over by shadow, one producer of record at a time.

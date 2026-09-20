@@ -1,4 +1,4 @@
-# The tree lowering: one library module in, its tree out (ADR 000034).
+# The tree lowering: one library module in, its tree out (ADR 000039).
 # Loaded with the scanner runtime and the doc-block library:
 #
 #   awk -v path=<the module's path under PROJ> -f scan.awk -f doc_block.awk -f tree.awk
@@ -32,7 +32,7 @@
 #   - A root constant or variable gets a node when it carries a doc: a
 #     heredoc, or the one-line form, a run of `#` lines whose first leads
 #     with `# CONST:`, `# PUB_CONST:`, `# VAR:` or `# PUB_VAR:` (ADR
-#     000035).
+#     000040).
 #   - The contract's first entry is visibility, from the PUB_ label. Its
 #     second is args, one arg per parameter line under the doc's `args:`
 #     heading (`$1`, `$@`, `<name>` or a flag, then its meaning; a deeper

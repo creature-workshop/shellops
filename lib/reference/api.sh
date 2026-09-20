@@ -6,7 +6,7 @@ import \
 
 : <<'MODULE'
 The reference: one markdown page per library module, rendered from the tree
-ops compile writes and from nothing else (ADR 000034), plus an index that
+ops compile writes and from nothing else (ADR 000039), plus an index that
 lists every page. The renderer is lib/reference/page.jq for a page and
 index.jq for the index; the shell here only finds the trees and writes what
 the renderers print.

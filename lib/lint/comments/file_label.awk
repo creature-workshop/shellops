@@ -19,9 +19,9 @@
 #     documents no definition.
 #   - A library file is a .sh under lib/ or interpreter/ that is not a
 #     plugin (*.op.sh). Its file doc opens on MODULE when a file outside its
-#     directory imports it, and on FRAGMENT otherwise (ADR 000034).
+#     directory imports it, and on FRAGMENT otherwise (ADR 000039).
 #   - An entrypoint, any other shell file, documents itself in its usage,
-#     opened on HELP (ADR 000034). A plugin's file doc is not ruled yet.
+#     opened on HELP (ADR 000039). A plugin's file doc is not ruled yet.
 #   - A fragment is its directory's own. An import of one from another
 #     directory is the private reach ADR 000031 names.
 #   - `# file-label-check: allow` within three lines above a block exempts
