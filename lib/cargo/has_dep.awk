@@ -5,5 +5,5 @@
 
 /^\[.*dependencies.*\]/ { s = 1; next }
 /^\[/                   { s = 0; next }
-s && $0 ~ "^[[:space:]]*\"?" dep "\"?[[:space:]]*=" { found = 1; exit }
+s && $0 ~ "^[[:space:]]*\"?" dep "\"?[[:space:]]*=" { found = 1 }
 END { exit !found }

@@ -216,6 +216,40 @@ __lint__awk_style_scan() {
     "$@"
 }
 
+: <<'PUB_FUN'
+  Flags an awk program that exits with an answer while it has input left to
+  read: a bare `exit`, `exit 0` or `exit <expression>` outside BEGIN and END.
+  Such a reader closes the pipe on a writer still writing, and under pipefail
+  the writer's SIGPIPE fails the pipeline with 141 now and then, whatever the
+  answer was. An error exit, `exit` with a non-zero number, is not a finding,
+  and neither is an exit below `# early-exit-check: allow`.
+
+  Usage: lint_awk_early_exit <opts> <files...>
+
+  <opts> is the run's options object; this check reads nothing from it.
+
+  Every finding in every file is reported before the non-zero return.
+  Returns 0 when every file is clean, 1 otherwise (offenders printed to stderr).
+PUB_FUN
+lint_awk_early_exit() {
+  shift
+  __lint_awk_early_exit__hits="$(lint_call_with_existing __lint__awk_early_exit_scan "$@")"
+  @defined "$__lint_awk_early_exit__hits" || return 0
+
+  log "$__lint_awk_early_exit__hits"
+  return 1
+}
+
+: <<'FUN'
+Scans <files...> in one awk for exits that leave input unread.
+FUN
+__lint__awk_early_exit_scan() {
+  awk \
+    -f "$__lint__DIR/scan.awk" \
+    -f "$__lint__DIR/awk_early_exit.awk" \
+    "$@"
+}
+
 : <<'FUN'
 Echoes 1 for the boolean true and 0 for anything else -- the form the scanners
 take a flag in through -v.

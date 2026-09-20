@@ -156,7 +156,7 @@ FIX
   run "$SHELLOPS_DIR/cli/lint" --check bogus --check indent --check nope
   assert_failure
   assert_output --partial "Unknown --check name: bogus, nope"
-  assert_output --partial "Expected one of: awk-style banner-comment"
+  assert_output --partial "Expected one of: awk-early-exit awk-style banner-comment"
 }
 
 @test "cli: --check narrows to the checks named, repeatable" {
