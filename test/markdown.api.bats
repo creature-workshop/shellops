@@ -143,6 +143,13 @@ unquoted() {
   assert_output "false"
 }
 
+@test "markdown_has_leading_quote: a writer with more to say than a pipe holds is not cut off under pipefail" {
+  run bash -euo pipefail -c 'source "$SHELLOPS_DIR/.envrc"; import "$SHELLOPS_DIR/lib/markdown/api.sh"; { printf "%s\n" "> which issues?"; seq 1 200000; } | markdown_has_leading_quote'
+
+  assert_success
+  assert_output "true"
+}
+
 @test "markdown_strip_leading_quote: the quotation and its blank lines go" {
   run unquoted '> which issues?' '' 'ABC-1'
 
