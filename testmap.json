@@ -428,6 +428,7 @@
               "test/lint.banners.bats",
               "test/lint.comments.bats",
               "test/lint.decisions.bats",
+              "test/lint.decisions.form.bats",
               "test/lint.doc-comment.bats",
               "test/lint.indent.bats",
               "test/ci-template-lint-cli.bats"
@@ -476,6 +477,17 @@
           "tests": {
             "unit": [
               "test/os.api.bats"
+            ]
+          }
+        },
+        "path": {
+          "source": "lib/path",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/path.api.bats",
+              "test/lint.decisions.bats",
+              "test/lint.decisions.form.bats"
             ]
           }
         },

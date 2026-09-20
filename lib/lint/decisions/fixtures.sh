@@ -2,9 +2,16 @@
 
 : <<'FRAGMENT'
 The on-disk shapes a test of the decision-record checks needs: a repository
-whose docs/decisions holds records, and a default branch that has moved on
-with a record of its own. Paths are given, never read from a harness variable.
+whose docs/decisions holds records, a default branch that has moved on with a
+record of its own, and a one-page record in a directory of its own. Paths are
+given, never read from a harness variable.
+
+The one-page samples sit beside this file: one_page.fixture.md keeps the form,
+misshapen.fixture.md breaks its shape, and loose_citations.fixture.md cites
+without linking.
 FRAGMENT
+
+__lint__decisions__FIXTURES="$SHELLOPS_DIR/lib/lint/decisions"
 
 : <<'PUB_FUN'
 Builds a repository at <dir> whose one commit holds a decision record for each
@@ -62,4 +69,20 @@ lint__decisions__fixture_upstream_record() {
   git -C "$1" update-ref refs/remotes/origin/main HEAD
   git -C "$1" checkout -q main
   git -C "$1" branch -q -D upstream
+}
+
+: <<'PUB_FUN'
+Writes the sample <sample> into the working tree of the repository at <dir> as
+the one-page record <folder>/<name>/adr.md, uncommitted. Prints the record's
+path.
+
+  lint__decisions__fixture_one_page "$repo" adrs 0007-fragments one_page
+    ->  $repo/adrs/0007-fragments/adr.md
+
+Usage: lint__decisions__fixture_one_page <dir> <folder> <name> <sample>
+PUB_FUN
+lint__decisions__fixture_one_page() {
+  mkdir -p "$1/$2/$3"
+  cp "$__lint__decisions__FIXTURES/$4.fixture.md" "$1/$2/$3/adr.md"
+  printf '%s\n' "$1/$2/$3/adr.md"
 }

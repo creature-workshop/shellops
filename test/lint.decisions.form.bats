@@ -1,0 +1,90 @@
+#!/usr/bin/env bats
+# shellcheck disable=SC2034  # globals here configure the sourced code under test
+
+setup() {
+  load helpers/setup.bash
+  source "$SHELLOPS_DIR/lib/lint/decisions/form.sh"
+  source "$SHELLOPS_DIR/lib/lint/decisions/fixtures.sh"
+  PROJ="$(lint__decisions__fixture_repo "$BATS_TEST_TMPDIR/repo")"
+  ONE_PAGE="$(@obj \
+    '.config.decisions.folder' adrs \
+    '.config.decisions.form' one-page
+  )"
+}
+
+@test "lint__decisions__form__shape: passes a record that keeps the one-page shape" {
+  __record="$(lint__decisions__fixture_one_page "$PROJ" adrs 0007-fragments one_page)"
+
+  run lint__decisions__form__shape "$ONE_PAGE" "$__record"
+  assert_success
+  assert_output ""
+}
+
+@test "lint__decisions__form__shape: flags a title carrying another number, a missing header line and sections out of order" {
+  __record="$(lint__decisions__fixture_one_page "$PROJ" adrs 0007-misshapen misshapen)"
+
+  run lint__decisions__form__shape "$ONE_PAGE" "$__record"
+  assert_failure
+  assert_line "$__record:1: the title is \"# ADR.7: <the decision>\", the record's number"
+  assert_line "$__record:1: the header has no \"- Date:\" line"
+  assert_line "$__record:1: the sections are Context, Decision, Consequences, in that order"
+}
+
+@test "lint__decisions__form__shape: passes every file in a repository that names no form" {
+  __record="$(lint__decisions__fixture_one_page "$PROJ" adrs 0007-misshapen misshapen)"
+
+  run lint__decisions__form__shape "$(@obj '.config.decisions.folder' adrs)" "$__record"
+  assert_success
+  assert_output ""
+}
+
+@test "lint__decisions__form__shape: passes over the template and markdown outside the folder" {
+  __template="$(lint__decisions__fixture_one_page "$PROJ" adrs template misshapen)"
+  __elsewhere="$(lint__decisions__fixture_one_page "$PROJ" notes 0007-misshapen misshapen)"
+
+  run lint__decisions__form__shape "$ONE_PAGE" "$__template" "$__elsewhere"
+  assert_success
+  assert_output ""
+}
+
+@test "lint__decisions__form__citations: passes a linked citation and a bare one inside a fenced example" {
+  __record="$(lint__decisions__fixture_one_page "$PROJ" adrs 0007-fragments one_page)"
+
+  run lint__decisions__form__citations "$ONE_PAGE" "$__record"
+  assert_success
+  assert_output ""
+}
+
+@test "lint__decisions__form__citations: flags an unlinked citation and one spelled the old way, each on its line" {
+  __record="$(lint__decisions__fixture_one_page "$PROJ" adrs 0007-loose loose_citations)"
+
+  run lint__decisions__form__citations "$ONE_PAGE" "$__record"
+  assert_failure
+  assert_line "$__record:9: link the citation: ADR.3@tool"
+  assert_line "$__record:13: cite as ADR.<n>@<repository>: tool ADR 4"
+}
+
+@test "lint__decisions__form__page: passes a record within the default page, its fence and figure line free" {
+  __record="$(lint__decisions__fixture_one_page "$PROJ" adrs 0007-fragments one_page)"
+
+  run lint__decisions__form__page "$ONE_PAGE" "$__record"
+  assert_success
+  assert_output ""
+}
+
+@test "lint__decisions__form__page: flags a record past the page lint.json sets, saying both counts" {
+  __record="$(lint__decisions__fixture_one_page "$PROJ" adrs 0007-fragments one_page)"
+  __opts="$(@set "$ONE_PAGE" '.config.decisions.page_words' 20)"
+
+  run lint__decisions__form__page "$__opts" "$__record"
+  assert_failure
+  assert_output "$__record:1: 41 words of prose; a page is 20"
+}
+
+@test "lint__decisions__form__is_record: prints true for a numbered directory's adr.md and a numbered file, false for the rest" {
+  assert_equal "$(lint__decisions__form__is_record adrs adrs/0007-fragments/adr.md)" true
+  assert_equal "$(lint__decisions__form__is_record docs/decisions /repo/docs/decisions/000034-a-climb.md)" true
+  assert_equal "$(lint__decisions__form__is_record adrs adrs/template/adr.md)" false
+  assert_equal "$(lint__decisions__form__is_record adrs adrs/0007-fragments/figures/notes.md)" false
+  assert_equal "$(lint__decisions__form__is_record adrs README.md)" false
+}
