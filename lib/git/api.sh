@@ -206,6 +206,23 @@ git_diff_name_only() {
 }
 
 :<<'DOC'
+List what changed between two commits' trees, one "<status>TAB<path>" line
+per file with the status letter git gives it (A, M, D, T), a rename spelled
+as its delete and its add. A two-commit comparison, not a three-dot one: it
+names every file whose content differs between the two trees, whichever
+side changed it.
+
+  git__diff_name_status 9fa43442 HEAD
+  ->  M	lib/string/api.sh
+      A	lib/string/new.sh
+
+Usage: git__diff_name_status <base-commit> <head-commit>
+DOC
+git__diff_name_status() {
+  git -C "$(__git_api__repo)" diff --name-status --no-renames "$1" "$2"
+}
+
+:<<'DOC'
 List the paths git reports as added (status A) on the head side since base
 diverged. A rename or copy is not an addition, so it is excluded.
 

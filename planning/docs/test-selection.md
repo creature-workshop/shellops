@@ -17,6 +17,7 @@ Three layers, only the last of which may know a framework:
 
 | Layer | Home | Role |
 | -- | -- | -- |
+| Selectors | `lib/testing/selectors/` | A `@selector.<id>` plugin per source of selection, each answering which tests the changed files select and which files it can speak for, with a confidence: the area map (`areas`, a prior), the trace map (`ground_truth`), a judge (`advisory`); dispatch unions them, and a file no selector claims widens the run (ADR 000036) |
 | Resolver | `lib/testing/resolver.sh` | Pure file/path/area logic; owns the `sibling`/`filename` strategies |
 | Adapter | `lib/testing/adapter.sh` | Framework registry + runner contract (`<id>_run_selected`, `<id>_run_all`, `<id>_suite_schema`, `<id>_suite_defaults`, optional `<id>_strategies`/`<id>_discover`) |
 | Frameworks | `lib/testing/frameworks/<id>/<id>.runner.op.sh` | A `@runner.<id>` plugin per framework (bats, cargo), desugared to the flat contract by the interpreter |
@@ -232,6 +233,15 @@ they are the promotion currency.
 
 **Gate to phase 3:** several consecutive weeks of zero escapes on shellops.
 
+### The trace selector, in shadow
+
+`@selector.trace` selects by the trace map with confidence `ground_truth`.
+On shellops it runs in shadow (`"selectors": {"trace": "shadow"}` in the
+testmap): its answer goes on every run's record beside the area selector's,
+composed into nothing, and the escape check judges it on its own
+(`selector_escapes`). It goes active once it has its own caught count
+(OPS-902) and a seeded pass (OPS-999).
+
 ### Phase 3 — consumer rollout
 
 One repo at a time: bump the `shell/.ops` submodule, add an `testing` block,
@@ -311,6 +321,27 @@ the cargo provider reads path and workspace dependencies out of each
 manifest. An edge a provider cannot resolve statically (a glob import, a
 conditional backend) is an edge the closure does not see, which is what the
 tag is for.
+
+## The trace: what a test really reads
+
+The scheduled `shellops/testing/trace` job runs every file-keyed suite one
+test file at a time under strace (`lib/testing/trace`, `ops test trace`) and
+records, per test, the tracked files it read, the paths it probed for, the
+programs it started and the addresses it reached for. The result is the
+trace map (`schema/testing-trace.schema.json`), keyed by commit, kept as the
+job's artifact and in the per-branch cache the review scorecard reads.
+
+The scorecard audits selection against it: a file a test read that a change
+to would not select it is a **trace gap**, advisory, named by file and area.
+A gap is closed in the mapping, by tagging the area `full_suite` or
+attaching the tests, never by an ignore list.
+
+A suite whose tests reach a service, a daemon or a container says so with
+`"reach": "out_of_tree"`: the trace selector never claims a file for it,
+and the area selector runs it whole on a change under its `depends_on`
+areas, or on any change to code when it declares none. The scorecard's
+**reach gap** names a suite seen connecting past loopback or starting
+`curl`, `docker`, `kubectl`, `podman` or `ssh` while left in tree.
 
 ## Coverage: per-area gates
 

@@ -1,0 +1,15 @@
+{
+  "commit": "0123456789abcdef0123456789abcdef01234567",
+  "recorded_at": "2026-09-18T20:00:00Z",
+  "tracer": "strace",
+  "suites": {
+    "unit": {
+      "runner": "bats",
+      "tests": {
+        "test/a.bats": { "status": "passed", "reads": ["lib/a.sh", "test/a.bats"], "probes": ["lib/new.sh"], "execs": [], "connects": [] },
+        "test/b.bats": { "status": "passed", "reads": ["lib/b.sh", "test/b.bats"], "probes": [], "execs": [], "connects": [] },
+        "test/d.bats": { "status": "passed", "reads": ["lib/d.sh", "test/d.bats"], "probes": [], "execs": [], "connects": [] }
+      }
+    }
+  }
+}

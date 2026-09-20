@@ -1,0 +1,53 @@
+#!/bin/sh
+
+import \
+  "$SHELLOPS_DIR/lib/structs/api.sh" \
+  "$SHELLOPS_DIR/lib/testing/resolver.sh"
+
+: <<'DOC'
+Auditing the static selection against the trace map: every file a test was
+seen to read is a file whose change must select that test, and a pair the
+static selection does not answer for is a dependency no scanner saw.
+
+  testing__trace__audit   the findings, grouped by file
+  testing__trace__reach   the suites seen reaching outside their tree unmarked
+DOC
+
+__testing__trace__AUDIT="$SHELLOPS_DIR/lib/testing/trace/audit.jq"
+__testing__trace__REACH="$SHELLOPS_DIR/lib/testing/trace/reach.jq"
+
+: <<'DOC'
+The findings of a map against the attached areas: per file, the area it
+falls under and the tests that read it and that a change to it would not
+select. Empty when the static selection answers for every read.
+
+  testing__trace__audit "$map" "$attached"
+  ->  [{"file": ".envrc", "area": "repo.envrc", "tests": ["test/a.bats"]}]
+
+args:
+  $1  The trace map (from testing__trace__latest_map)
+  $2  The attached areas (from testing_attach_tests)
+DOC
+testing__trace__audit() {
+  __testing_resolver__fits_argv "the attached areas" "$2" || return 1
+  @jq "$__testing__trace__AUDIT" "$1" \
+    -L "$SHELLOPS_DIR/lib/testing/jq" \
+    --argjson areas "$2"
+}
+
+: <<'DOC'
+The suites the map shows reaching outside their process tree while the
+config leaves them in_tree: per suite, the tests that connected to an
+address other than loopback or started a program that reaches another host
+or a container. An out_of_tree suite is what it says and is not reported.
+
+  testing__trace__reach "$map" "$suites"
+  ->  [{"suite": "unit", "tests": [{"test": "test/a.bats", "connects": ["93.184.216.34"], "execs": ["curl"]}]}]
+
+args:
+  $1  The trace map (from testing__trace__latest_map)
+  $2  The effective suites (from testing_effective_suites)
+DOC
+testing__trace__reach() {
+  @jq "$__testing__trace__REACH" "$1" --argjson suites "$2"
+}

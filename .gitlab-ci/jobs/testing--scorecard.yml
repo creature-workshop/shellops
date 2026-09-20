@@ -27,6 +27,10 @@
 # declares) exits 2 as well: the mapping is complete and the files still run, so
 # the job passes, but with a warning rather than a silent green.
 #
+# The trace map the scheduled traced run left for this target branch is read
+# from its cache, so the report audits selection against it; a cache with no
+# map is a report without the audit, not a failure.
+#
 # Reads the checked-out tree, not a diff, so no GIT_DEPTH override; bash + jq
 # only (the scorecard runs no suites), so .shellops rather than .shellops-rust.
 # unzip opens the archives the records are collected from.
@@ -49,6 +53,12 @@
       paths:
         - .ops/testing-metrics/
       policy: pull-push
+    # The trace map, pull-only: the scheduled traced run on the target branch
+    # is the one job that writes it.
+    - key: testing-trace-$CI_MERGE_REQUEST_TARGET_BRANCH_NAME
+      paths:
+        - .ops/testing-trace/
+      policy: pull
   stage: validation
   needs: []
   allow_failure:

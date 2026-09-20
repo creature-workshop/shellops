@@ -115,6 +115,17 @@ setup() {
   assert_failure
 }
 
+@test "validate_suites: every runner's suite accepts reach and depends_on, and a reach outside the set is rejected" {
+  run testing_validate_suites '{"e2e":{"runner":"bats","reach":"out_of_tree","depends_on":["services.api","schema"]},"crate":{"runner":"cargo","reach":"in_tree"},"cov":{"runner":"llvm_cov","depends_on":[]}}'
+  assert_success
+
+  run testing_validate_suites '{"e2e":{"runner":"bats","reach":"sideways"}}'
+  assert_failure
+
+  run testing_validate_suites '{"e2e":{"runner":"bats","depends_on":"services.api"}}'
+  assert_failure
+}
+
 @test "validate_suites: bats accepts an array glob and an exclude" {
   run testing_validate_suites '{"unit":{"runner":"bats","glob":["*.bats","*.bash"],"exclude":"*_gen.bats"}}'
   assert_success

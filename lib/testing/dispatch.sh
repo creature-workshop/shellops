@@ -2,6 +2,7 @@
 
 import \
   "$SHELLOPS_DIR/lib/testing/api.sh" \
+  "$SHELLOPS_DIR/lib/testing/selectors/api.sh" \
   "$SHELLOPS_DIR/lib/testing/escapes.sh" \
   "$SHELLOPS_DIR/lib/testing/metrics/api.sh" \
   "$SHELLOPS_DIR/lib/areas/api.sh" \
@@ -15,11 +16,11 @@ Reads area/* labels from a code review, resolves the per-suite test files for
 those areas through the resolver, and dispatches each suite to its framework
 runner.
 
-The selection logic is pure and framework-agnostic -- it reuses the resolver
-(testing_attach_tests, testing_tests_for_areas) and the filesystem area model
-(areas/api.sh). Only the label read touches the network, behind a single seam
-(__testing_dispatch__fetch_labels) so the routing logic is unit-testable without
-a live forge or a real test run.
+Selection is the selectors' (lib/testing/selectors/api.sh): the run is the
+union of their answers, and a file no selector claims widens it. What stays
+here sits above selection: the widening rules, the net-new rule, and the
+plan a run executes. Only the label read touches the network, behind
+__testing_dispatch__fetch_labels, so the routing is unit-testable.
 
 Suite -> runner mapping: a resolved test set is suite-keyed ({"<suite>": [files]}).
 Each suite in the areas `suites` config carries a "runner" field naming the
@@ -373,13 +374,13 @@ __testing_dispatch__record_run() {
 :<<'DOC'
 The decision testing_metrics_emit records: the plan's mode, reason, and
 dispatch flag, the areas the caller asked for, whether the run passed, and,
-when the plan names them, the full_suite areas that widened it and the config
-edit it classified.
+when the plan names them, the full_suite areas that widened it, the config
+edit it classified, and what each selector claimed and contributed.
 
   $1 plan   $2 areas   $3 exit status
 DOC
 __testing_dispatch__decision() {
-  @let "$1" __testing_dispatch__decision__ mode reason dispatch widened_by config_edit
+  @let "$1" __testing_dispatch__decision__ mode reason dispatch widened_by config_edit selectors
 
   __testing_dispatch__decision__built="$(@obj \
     '.mode' "$__testing_dispatch__decision__mode" \
@@ -405,7 +406,15 @@ __testing_dispatch__decision() {
     )"
     __testing_dispatch__decision__status=$?
   fi
-  @unlet __testing_dispatch__decision__ mode reason dispatch widened_by config_edit
+  if @defined "$__testing_dispatch__decision__selectors"; then
+    __testing_dispatch__decision__built="$(@set \
+      "$__testing_dispatch__decision__built" \
+      '.selectors' \
+      "$__testing_dispatch__decision__selectors"
+    )"
+    __testing_dispatch__decision__status=$?
+  fi
+  @unlet __testing_dispatch__decision__ mode reason dispatch widened_by config_edit selectors
   printf '%s\n' "$__testing_dispatch__decision__built"
   return "$__testing_dispatch__decision__status"
 }
@@ -518,9 +527,12 @@ testing_plan() {
 
 :<<'DOC'
 Prints the plan the review's labels and changed files select, once the config
-itself is settled: the full suite when no area/* label is present, on mapping
-drift, or when an impacted area is tagged full_suite; the net-new plan when
-added files are unmapped; otherwise the impacted areas' own tests.
+itself is settled: the full suite when no area/* label is present, when a
+changed file is one no selector claims, or when an impacted area is tagged
+full_suite or is code no test speaks for; the net-new plan when the
+unclaimed files are all added; otherwise the union of what the selectors
+select. Every plan past the label check carries what each selector claimed
+and contributed, so the record can attribute an escape to a tier.
 
   $1  The selection context ({names, changed, added, config, suites, dispatch,
       own}): the area names to select for, the review's changed and added
@@ -531,7 +543,7 @@ __testing_dispatch__plan_selection() {
   @let "$1" __testing_dispatch__plan_selection__ names changed added config suites dispatch own
 
   # No area/* labels on the review: run the full suite, never zero tests.
-  if [ "$(@len "$__testing_dispatch__plan_selection__names")" -eq 0 ]; then
+  if @is_zero @len "$__testing_dispatch__plan_selection__names"; then
     __testing_dispatch__decide full_suite no_labels \
       "$__testing_dispatch__plan_selection__dispatch" \
       "no area/* labels on the review -- running the full suite for every runner." \
@@ -541,90 +553,198 @@ __testing_dispatch__plan_selection() {
   fi
 
   __testing_dispatch__plan_selection__areas="$(compute_areas \
-    "$__testing_dispatch__plan_selection__config")" || return 1
-  __testing_dispatch__plan_selection__unmapped="$(testing_unmapped_for_paths \
-    "$__testing_dispatch__plan_selection__areas" \
-    "$__testing_dispatch__plan_selection__changed")"
+    "$__testing_dispatch__plan_selection__config"
+  )" || return 1
 
-  # Scope discovery to the impacted areas (per-area, can be expensive). "new" is
-  # the reserved unmapped label, not a real area, so it is dropped.
+  # "new" is the reserved unmapped label, not a real area, so it is dropped.
   __testing_dispatch__plan_selection__mapped="$(@difference \
     "$__testing_dispatch__plan_selection__names" \
-    "$(@arr new)")"
+    "$(@arr new)"
+  )"
   __testing_dispatch__plan_selection__picked="$(testing_pick_areas \
     "$__testing_dispatch__plan_selection__areas" \
-    "$__testing_dispatch__plan_selection__mapped")"
+    "$__testing_dispatch__plan_selection__mapped"
+  )"
 
-  # The areas whose tests attach. Only the impacted areas themselves decide
-  # whether the run widens.
-  __testing_dispatch__plan_selection__reached="$(__testing_dispatch__areas_to_attach \
+  # The impacted areas and every area that loads them, or the impacted ones
+  # alone when their own tests are asked for, attached once here and handed
+  # to the selectors, so the area selector reads them rather than deriving
+  # them a second time.
+  log "testing/dispatch: deriving test files for the impacted areas..."
+  __testing_dispatch__plan_selection__attached="$(__testing_dispatch__attach_reached \
     "$__testing_dispatch__plan_selection__areas" \
     "$__testing_dispatch__plan_selection__mapped" \
-    "$__testing_dispatch__plan_selection__own")" || return 1
-  __testing_dispatch__plan_selection__attachable="$(testing_pick_areas \
-    "$__testing_dispatch__plan_selection__areas" \
-    "$__testing_dispatch__plan_selection__reached")"
+    "$__testing_dispatch__plan_selection__suites" \
+    "$__testing_dispatch__plan_selection__own"
+  )" || return 1
 
-  __testing_dispatch__plan_selection__drift="$(__testing_dispatch__has_drift \
-    "$__testing_dispatch__plan_selection__unmapped" \
-    "$__testing_dispatch__plan_selection__added")"
-  if @is_true "$__testing_dispatch__plan_selection__drift"; then
+  __testing_dispatch__plan_selection__selections="$(testing__selectors__selections \
+    "$__testing_dispatch__plan_selection__changed" \
+    "$(@obj \
+      '.names' "$__testing_dispatch__plan_selection__mapped" \
+      '.added' "$__testing_dispatch__plan_selection__added" \
+      '.areas' "$__testing_dispatch__plan_selection__areas" \
+      '.suites' "$__testing_dispatch__plan_selection__suites" \
+      '.attached' "$__testing_dispatch__plan_selection__attached" \
+      '.modes' "$(@get "$__testing_dispatch__plan_selection__config" '.selectors' "$(@obj)")"
+    )"
+  )" || return 1
+
+  __testing_dispatch__plan_selection__plan="$(__testing_dispatch__plan_from_selections "$(@obj \
+    '.names' "$__testing_dispatch__plan_selection__names" \
+    '.mapped' "$__testing_dispatch__plan_selection__mapped" \
+    '.changed' "$__testing_dispatch__plan_selection__changed" \
+    '.added' "$__testing_dispatch__plan_selection__added" \
+    '.areas' "$__testing_dispatch__plan_selection__areas" \
+    '.picked' "$__testing_dispatch__plan_selection__picked" \
+    '.attached' "$__testing_dispatch__plan_selection__attached" \
+    '.suites' "$__testing_dispatch__plan_selection__suites" \
+    '.dispatch' "$__testing_dispatch__plan_selection__dispatch" \
+    '.selections' "$__testing_dispatch__plan_selection__selections" \
+    '.own' "$__testing_dispatch__plan_selection__own"
+  )")"
+  __testing_dispatch__plan_selection__status=$?
+  @unlet __testing_dispatch__plan_selection__ names changed added config suites dispatch own
+  @is_zero "$__testing_dispatch__plan_selection__status" || return 1
+  printf '%s\n' "$__testing_dispatch__plan_selection__plan"
+}
+
+:<<'DOC'
+Prints the plan the selectors' answers make: the files they left unclaimed
+and the union of their tests handed to the claimed-file rules, and what each
+selector claimed and contributed set on the plan as .selectors.
+
+  $1  The selection context, with .selections (from
+      testing__selectors__selections) beside what __testing_dispatch__plan_claimed reads
+DOC
+__testing_dispatch__plan_from_selections() {
+  __testing_dispatch__plan_from_selections__selections="$(@get "$1" '.selections')"
+  __testing_dispatch__plan_from_selections__changed="$(@get "$1" '.changed')"
+  __testing_dispatch__plan_from_selections__unclaimed="$(testing__selectors__unclaimed \
+    "$__testing_dispatch__plan_from_selections__selections" \
+    "$__testing_dispatch__plan_from_selections__changed"
+  )"
+  __testing_dispatch__plan_from_selections__selected="$(testing__selectors__union \
+    "$__testing_dispatch__plan_from_selections__selections" \
+    "$__testing_dispatch__plan_from_selections__changed"
+  )"
+
+  __testing_dispatch__plan_from_selections__plan="$(__testing_dispatch__plan_claimed "$(@set "$1" \
+    '.unclaimed' "$__testing_dispatch__plan_from_selections__unclaimed" \
+    '.selected' "$__testing_dispatch__plan_from_selections__selected"
+  )")" || return 1
+
+  @set "$__testing_dispatch__plan_from_selections__plan" \
+    '.selectors' \
+    "$(testing__selectors__attribution "$__testing_dispatch__plan_from_selections__selections")"
+}
+
+:<<'DOC'
+The mapped areas and every area that loads one of them, or the mapped areas
+alone when their own tests are asked for, with their tests attached: what
+the widening rules read and what the area selector selects from. Fails when
+the attach produced no map: a run on nothing would pass tests it never chose.
+
+  $1 the flat area map   $2 the mapped area names   $3 effective suites
+  $4 own (struct boolean)
+DOC
+__testing_dispatch__attach_reached() {
+  __testing_dispatch__attach_reached__reached="$(__testing_dispatch__areas_to_attach "$1" "$2" "$4")" || return 1
+  __testing_dispatch__attach_reached__picked="$(testing_pick_areas \
+    "$1" \
+    "$__testing_dispatch__attach_reached__reached"
+  )"
+  __testing_dispatch__attach_reached__attached="$(__testing_dispatch__attach_for_plan \
+    "$__testing_dispatch__attach_reached__picked" \
+    "$3" \
+    "$4"
+  )" || return 1
+
+  # Emptiness checked apart from validity: jq 1.6's -e exits 0 on empty
+  # input where 1.8 does not, and this guard cannot ride that difference.
+  if ! @defined "$__testing_dispatch__attach_reached__attached" \
+    || ! @is_valid "$__testing_dispatch__attach_reached__attached"; then
+    fatal "testing/dispatch: resolving tests for areas $2 produced no selection. This run will be treated as failed to protect from running nothing and passing silently."
+    return 1
+  fi
+  printf '%s\n' "$__testing_dispatch__attach_reached__attached"
+}
+
+:<<'DOC'
+Prints the plan once the selectors have answered: the full suite on a
+changed file no selector claims that is not net-new (mapping drift, read
+over every selector), or on an impacted area tagged full_suite; the net-new
+plan when every unclaimed file is added; the full suite for area/new with
+no net-new file; otherwise the impacted areas' plan over the union of what
+the selectors selected.
+
+  $1  The claimed context ({names, mapped, changed, added, unclaimed,
+      selected, areas, picked, attached, suites, dispatch})
+DOC
+__testing_dispatch__plan_claimed() {
+  @let "$1" __testing_dispatch__plan_claimed__ names mapped changed added unclaimed selected areas picked attached suites dispatch own
+
+  __testing_dispatch__plan_claimed__drift="$(__testing_dispatch__has_drift \
+    "$__testing_dispatch__plan_claimed__unclaimed" \
+    "$__testing_dispatch__plan_claimed__added"
+  )"
+  if @is_true "$__testing_dispatch__plan_claimed__drift"; then
     __testing_dispatch__decide full_suite mapping_drift \
-      "$__testing_dispatch__plan_selection__dispatch" \
+      "$__testing_dispatch__plan_claimed__dispatch" \
       "mapping drift -- running the full suite for every runner." \
       full_suites \
-      "$__testing_dispatch__plan_selection__suites"
+      "$__testing_dispatch__plan_claimed__suites"
     return 0
   fi
 
-  if @is_true "$(__testing_dispatch__any_full_suite "$__testing_dispatch__plan_selection__picked")"; then
-    __testing_dispatch__plan_selection__widened="$(testing_widened_by \
-      "$__testing_dispatch__plan_selection__areas" \
-      "$__testing_dispatch__plan_selection__picked" \
-      "$__testing_dispatch__plan_selection__changed"
+  if @is_true "$(__testing_dispatch__any_full_suite "$__testing_dispatch__plan_claimed__picked")"; then
+    __testing_dispatch__plan_claimed__widened="$(testing_widened_by \
+      "$__testing_dispatch__plan_claimed__areas" \
+      "$__testing_dispatch__plan_claimed__picked" \
+      "$__testing_dispatch__plan_claimed__changed"
     )" || return 1
-    __testing_dispatch__plan_selection__decision="$(__testing_dispatch__decide full_suite full_suite_area \
-      "$__testing_dispatch__plan_selection__dispatch" \
-      "$(__testing_dispatch__widened_line "$__testing_dispatch__plan_selection__widened") -- running the full suite for every runner." \
+    __testing_dispatch__plan_claimed__decision="$(__testing_dispatch__decide full_suite full_suite_area \
+      "$__testing_dispatch__plan_claimed__dispatch" \
+      "$(__testing_dispatch__widened_line "$__testing_dispatch__plan_claimed__widened") -- running the full suite for every runner." \
       full_suites \
-      "$__testing_dispatch__plan_selection__suites"
+      "$__testing_dispatch__plan_claimed__suites"
     )"
-    @set "$__testing_dispatch__plan_selection__decision" \
+    @set "$__testing_dispatch__plan_claimed__decision" \
       '.widened_by' \
-      "$__testing_dispatch__plan_selection__widened"
+      "$__testing_dispatch__plan_claimed__widened"
     return 0
   fi
 
-  if [ "$(@len "$__testing_dispatch__plan_selection__unmapped")" -gt 0 ]; then
+  if [ "$(@len "$__testing_dispatch__plan_claimed__unclaimed")" -gt 0 ]; then
     __testing_dispatch__plan_net_new \
-      "$__testing_dispatch__plan_selection__changed" \
-      "$__testing_dispatch__plan_selection__added" \
-      "$__testing_dispatch__plan_selection__unmapped" \
-      "$__testing_dispatch__plan_selection__attachable" \
-      "$__testing_dispatch__plan_selection__mapped" \
-      "$__testing_dispatch__plan_selection__suites" \
-      "$__testing_dispatch__plan_selection__dispatch"
+      "$__testing_dispatch__plan_claimed__changed" \
+      "$__testing_dispatch__plan_claimed__added" \
+      "$__testing_dispatch__plan_claimed__unclaimed" \
+      "$__testing_dispatch__plan_claimed__selected" \
+      "$__testing_dispatch__plan_claimed__suites" \
+      "$__testing_dispatch__plan_claimed__dispatch"
     return 0
   fi
 
-  if [ "$(@len "$(@intersect "$__testing_dispatch__plan_selection__names" "$(@arr new)")")" -gt 0 ]; then
+  if [ "$(@len "$(@intersect "$__testing_dispatch__plan_claimed__names" "$(@arr new)")")" -gt 0 ]; then
     __testing_dispatch__decide full_suite area_new_without_new_files \
-      "$__testing_dispatch__plan_selection__dispatch" \
+      "$__testing_dispatch__plan_claimed__dispatch" \
       "area/new with no net-new files -- running the full suite for every runner." \
       full_suites \
-      "$__testing_dispatch__plan_selection__suites"
+      "$__testing_dispatch__plan_claimed__suites"
     return 0
   fi
 
   __testing_dispatch__plan_scoped \
-    "$__testing_dispatch__plan_selection__attachable" \
-    "$__testing_dispatch__plan_selection__suites" \
-    "$__testing_dispatch__plan_selection__mapped" \
-    "$__testing_dispatch__plan_selection__dispatch" \
-    "$__testing_dispatch__plan_selection__own"
-  __testing_dispatch__plan_selection__status=$?
-  @unlet __testing_dispatch__plan_selection__ names changed added config suites dispatch own
-  return "$__testing_dispatch__plan_selection__status"
+    "$__testing_dispatch__plan_claimed__attached" \
+    "$__testing_dispatch__plan_claimed__selected" \
+    "$__testing_dispatch__plan_claimed__suites" \
+    "$__testing_dispatch__plan_claimed__mapped" \
+    "$__testing_dispatch__plan_claimed__dispatch" \
+    "$__testing_dispatch__plan_claimed__own"
+  __testing_dispatch__plan_claimed__status=$?
+  @unlet __testing_dispatch__plan_claimed__ names mapped changed added unclaimed selected areas picked attached suites dispatch own
+  return "$__testing_dispatch__plan_claimed__status"
 }
 
 :<<'DOC'
@@ -647,102 +767,89 @@ __testing_dispatch__areas_to_attach() {
   testing_with_importers "$1" "$2"
 }
 
-:<<'DOC'
-Prints the plan for a review with net-new (added-and-unmapped) files. A purely
-net-new review plans only the added files' own derived tests, alongside any
-impacted mapped area's tests; a review that also edits code, or whose added
-files no runner claims, plans the full suite (zero tests is never safe).
 
-  $1 changed   $2 added   $3 unmapped (all added here)
-  $4 the mapped areas to attach (impacted ones and their importers)
-  $5 mapped area names   $6 effective suites   $7 dispatch
+:<<'DOC'
+Prints the plan for a review with net-new files: changed files no selector
+claims that git reports as added. A purely net-new review plans only the
+added files' own derived tests, alongside what the selectors selected for
+any impacted area; a review that also edits code, or whose added files no
+runner claims, plans the full suite (zero tests is never safe).
+
+  $1 changed   $2 added   $3 unclaimed (all added here)
+  $4 the tests the selectors selected   $5 effective suites   $6 dispatch
 DOC
 __testing_dispatch__plan_net_new() {
   if ! __testing_dispatch__pure_net_new "$1" "$2"; then
-    __testing_dispatch__decide full_suite net_new_with_edits "$7" \
+    __testing_dispatch__decide full_suite net_new_with_edits "$6" \
       "net-new files alongside edited code -- running the full suite for every runner." \
       full_suites \
-      "$6"
+      "$5"
     return 0
   fi
 
-  __testing_dispatch__net_new__derived="$(testing_derive_for_files "$3" "$6")"
+  __testing_dispatch__net_new__derived="$(testing_derive_for_files "$3" "$5")"
   if [ "$(@len "$(@keys "$__testing_dispatch__net_new__derived")")" -eq 0 ]; then
-    __testing_dispatch__decide full_suite net_new_unclaimed "$7" \
+    __testing_dispatch__decide full_suite net_new_unclaimed "$6" \
       "net-new files no runner claims -- running the full suite for every runner." \
       full_suites \
-      "$6"
+      "$5"
     return 0
   fi
 
-  __testing_dispatch__net_new__mapped="$(__testing_dispatch__resolve_selected "$4" "$6" "$5")"
   __testing_dispatch__net_new__selected="$(__testing_dispatch__merge_selected \
-    "$__testing_dispatch__net_new__mapped" \
+    "$4" \
     "$__testing_dispatch__net_new__derived")"
 
-  __testing_dispatch__decide selected net_new "$7" \
+  __testing_dispatch__decide selected net_new "$6" \
     "purely net-new review -- running the added files' own derived tests." \
     selected \
-    "$6" \
+    "$5" \
     "$__testing_dispatch__net_new__selected"
 }
 
 :<<'DOC'
 Prints the plan for the impacted areas' tests: the full suite when any impacted
-area is code no test speaks for, a clean no-op plan when the areas are all
-declared inert, and a failure when the resolver could not answer at all.
+area is code no test speaks for, a clean no-op plan when the selectors
+selected nothing, and the selected tests otherwise.
 
 Those are not the same outcome. "No tests select for these areas" is a plan
 only when every area says it has none to select: running nothing for a docs
 change satisfies it. An area that is neither inert nor attached to any test
 is a gap in the mapping, and running nothing for it would prove nothing, so
-the run widens instead. A resolver that fell over selected nothing because it
-never got as far as looking, and running nothing there reports a pass for
-tests that were never chosen.
+the run widens instead.
 
-  $1 the areas to attach (impacted ones and their importers, or the impacted
+  $1 the attached areas (impacted ones and their importers, or the impacted
      ones alone when their own tests are asked for)
-  $2 effective suites   $3 impacted area names   $4 dispatch
-  $5 own (struct boolean, optional): attach the areas' own tests and none of
-     their importers'
+  $2 the tests the selectors selected   $3 effective suites
+  $4 impacted area names   $5 dispatch
+  $6 own (struct boolean, optional): the named areas' own tests alone were
+     asked for
 DOC
 __testing_dispatch__plan_scoped() {
-  log "testing/dispatch: deriving test files for the impacted areas..."
-  __testing_dispatch__scoped__attached="$(__testing_dispatch__attach_for_plan "$1" "$2" "${5:-$(@false)}")"
-
-  # Emptiness checked apart from validity: jq 1.6's -e exits 0 on empty
-  # input where 1.8 does not, and this guard cannot ride that difference.
-  if [ -z "$__testing_dispatch__scoped__attached" ] \
-    || ! @is_valid "$__testing_dispatch__scoped__attached"; then
-    fatal "testing/dispatch: resolving tests for areas $3 produced no selection. This run will be treated as failed to protect from running nothing and passing silently."
-    return 1
-  fi
-
   # Only an impacted area with nothing to run is a gap; an importer attached
   # for its tests is not what the review changed.
   __testing_dispatch__scoped__untested="$(testing_untested_areas \
-    "$(testing_pick_areas "$__testing_dispatch__scoped__attached" "$3")")"
+    "$(testing_pick_areas "$1" "$4")")"
   if ! @empty "$__testing_dispatch__scoped__untested"; then
-    __testing_dispatch__decide full_suite untested_area "$4" \
+    __testing_dispatch__decide full_suite untested_area "$5" \
       "untested area(s) $(@join "$__testing_dispatch__scoped__untested" ", ") -- code no test speaks for; running the full suite for every runner." \
       full_suites \
-      "$2"
+      "$3"
     return 0
   fi
 
-  __testing_dispatch__scoped__selected="$(testing_tests_for_areas "$__testing_dispatch__scoped__attached" "$3")"
-  if [ "$(@len "$(@keys "$__testing_dispatch__scoped__selected")")" -eq 0 ]; then
-    __testing_dispatch__decide none no_impacted_tests "$4" \
-      "no impacted tests for areas $3; nothing to run." \
+  if [ "$(@len "$(@keys "$2")")" -eq 0 ]; then
+    __testing_dispatch__decide none no_impacted_tests "$5" \
+      "no impacted tests for areas $4; nothing to run." \
       none \
-      "$2"
+      "$3"
     return 0
   fi
-  __testing_dispatch__decide selected impacted_areas "$4" \
-    "$(__testing_dispatch__scoped_line "${5:-$(@false)}")" \
+  __testing_dispatch__decide selected impacted_areas "$5" \
+    "$(__testing_dispatch__scoped_line "${6:-$(@false)}")" \
     selected \
-    "$2" \
-    "$__testing_dispatch__scoped__selected"
+    "$3" \
+    "$2"
 }
 
 :<<'DOC'
@@ -980,18 +1087,6 @@ __testing_dispatch__observe_selected() {
 }
 
 :<<'DOC'
-Resolves the per-suite test files for a set of impacted areas: derives each
-area's tests from the filesystem, then unions the named areas' per-suite lists.
-
-  $1 the areas to attach (impacted ones and their importers)
-  $2 effective suites   $3 impacted area names
-DOC
-__testing_dispatch__resolve_selected() {
-  __testing_dispatch__resolve_selected__attached="$(testing_attach_tests "$1" "$2")"
-  testing_tests_for_areas "$__testing_dispatch__resolve_selected__attached" "$3"
-}
-
-:<<'DOC'
 Unions two suite-keyed selection maps into one, per suite and de-duplicated.
 
   $1 selection map   $2 other selection map
@@ -1097,35 +1192,59 @@ __testing_dispatch__with_flaky_count() {
 }
 
 :<<'DOC'
-Runs one configured suite in full through its runner, the way a dedicated
-full-suite job does: the suite's runner sees every test it has, and its report
+Runs one configured suite through its runner, by the name the testing config
+gives it: in full, the way a dedicated full-suite job does, or narrowed to
+the given test files, as a traced run does one file at a time. The suite's
+runner sees the files it is handed or every test it has, and its report
 lands wherever that runner leaves one. Writes no metrics record, since one
-suite is not the full run the rollout baseline measures. Fails when the repo
-has no testing config, the config does not validate, or no suite has the name.
+suite is not the full run the rollout baseline measures. Fails when the
+repo has no testing config, the config does not validate, or no suite has
+the name.
 
-Usage: testing_run_suite "<suite>"
+Usage: testing_run_suite "<suite>" [file...]
 DOC
 testing_run_suite() {
-  __testing_run_suite__config="$(load_areas_config)"
-  if ! @defined "$__testing_run_suite__config"; then
+  __testing_run_suite__name="$1"
+  shift
+  __testing_run_suite__cfg="$(__testing_dispatch__suite_config "$__testing_run_suite__name")" || return 1
+
+  if @is_zero "$#"; then
+    __testing_dispatch__run_suite_in_full "$__testing_run_suite__name" "$__testing_run_suite__cfg"
+    return
+  fi
+
+  __testing_run_suite__runner="$(@get "$__testing_run_suite__cfg" '.runner' "$__testing_run_suite__name")"
+  log "testing/dispatch: running suite '$__testing_run_suite__name' via runner '$__testing_run_suite__runner' ($# file(s))."
+  testing_run "$__testing_run_suite__runner" "$__testing_run_suite__cfg" "$@"
+}
+
+:<<'DOC'
+The effective config of the suite the testing config names, or a failure
+naming what is wrong: no config, one that does not validate, or no suite of
+that name.
+
+  $1 suite name
+DOC
+__testing_dispatch__suite_config() {
+  __testing_dispatch__suite_config__config="$(load_areas_config)"
+  if ! @defined "$__testing_dispatch__suite_config__config"; then
     error "testing/dispatch: no testing config; there is no suite '$1' to run."
     return 1
   fi
 
-  __testing_run_suite__suites="$(@get "$__testing_run_suite__config" '.suites' "$(@obj)")"
-  if ! testing_validate_suites "$__testing_run_suite__suites"; then
+  __testing_dispatch__suite_config__suites="$(@get "$__testing_dispatch__suite_config__config" '.suites' "$(@obj)")"
+  if ! testing_validate_suites "$__testing_dispatch__suite_config__suites"; then
     error "testing/dispatch: invalid testing.suites config (see schema errors above)."
     return 1
   fi
-  __testing_run_suite__suites="$(testing_effective_suites "$__testing_run_suite__suites")"
+  __testing_dispatch__suite_config__suites="$(testing_effective_suites "$__testing_dispatch__suite_config__suites")"
 
-  __testing_run_suite__cfg="$(@get "$__testing_run_suite__suites" ".\"$1\"" '')"
-  if ! @defined "$__testing_run_suite__cfg"; then
-    error "testing/dispatch: no suite '$1' in the testing config (suites: $(@join "$(@keys "$__testing_run_suite__suites")" ", "))."
+  __testing_dispatch__suite_config__cfg="$(@get "$__testing_dispatch__suite_config__suites" ".\"$1\"" '')"
+  if ! @defined "$__testing_dispatch__suite_config__cfg"; then
+    error "testing/dispatch: no suite '$1' in the testing config (suites: $(@join "$(@keys "$__testing_dispatch__suite_config__suites")" ", "))."
     return 1
   fi
-
-  __testing_dispatch__run_suite_in_full "$1" "$__testing_run_suite__cfg"
+  printf '%s\n' "$__testing_dispatch__suite_config__cfg"
 }
 
 :<<'DOC'

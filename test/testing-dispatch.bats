@@ -973,26 +973,24 @@ JSON
   assert_success
 }
 
-@test "plan_scoped: a resolver that answers with nothing fails rather than running nothing" {
+@test "attach_reached: a resolver that answers with nothing fails rather than running nothing" {
   testing_attach_tests() { printf '\n'; }
 
-  run __testing_dispatch__plan_scoped "$(@obj)" "$(@obj)" '["actions"]' "$(@obj)"
+  run __testing_dispatch__attach_reached "$(@obj)" '["actions"]' "$(@obj)" "$(@false)"
   assert_failure
   assert_output --partial "produced no selection"
 }
 
-@test "plan_scoped: a resolver that answers with garbage fails rather than running nothing" {
+@test "attach_reached: a resolver that answers with garbage fails rather than running nothing" {
   testing_attach_tests() { printf 'jq: error: not json\n'; }
 
-  run __testing_dispatch__plan_scoped "$(@obj)" "$(@obj)" '["actions"]' "$(@obj)"
+  run __testing_dispatch__attach_reached "$(@obj)" '["actions"]' "$(@obj)" "$(@false)"
   assert_failure
   assert_output --partial "produced no selection"
 }
 
 @test "plan_scoped: an empty but valid selection is a no-op plan, not a failure" {
-  testing_attach_tests() { @obj; }
-
-  run __testing_dispatch__plan_scoped "$(@obj)" "$(@obj)" '["actions"]' "$(@obj)"
+  run __testing_dispatch__plan_scoped "$(@obj)" "$(@obj)" "$(@obj)" '["actions"]'
   assert_success
   assert_output --partial "nothing to run"
 }
@@ -1115,6 +1113,137 @@ JSON
   assert_output 'false'
 }
 
+# A ground_truth selector registered for one test: it claims stray.sh, which
+# no area covers, and selects test/z.bats for it.
+load_claiming_selector() {
+  @selector.ggg() {
+    @confidence() { printf 'ground_truth\n'; }
+    @select() { @obj '.tests' "$(@obj '.unit' "$(@arr test/z.bats)")" '.claimed' "$(@arr stray.sh)" '.unclaimed' "$(@difference "$1" "$(@arr stray.sh)")"; }
+  }
+  testing__selectors__load ggg
+}
+
+# An advisory selector: it claims stray.sh too, and adds test/adv.bats.
+load_advisory_selector() {
+  @selector.jjj() {
+    @confidence() { printf 'advisory\n'; }
+    @select() { @obj '.tests' "$(@obj '.unit' "$(@arr test/adv.bats)")" '.claimed' "$(@arr stray.sh)" '.unclaimed' "$(@arr)"; }
+  }
+  testing__selectors__load jjj
+}
+
+@test "plan: with no trace map the area selector plans as the areas do, and the plan says what each selector claimed and contributed" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" } },
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
+JSON
+
+  plan="$(testing_plan '["alpha"]' '["lib/alpha/one.sh"]' 2>/dev/null)"
+  assert_equal "$(jq -c '{mode, reason, selected}' <<< "$plan")" '{"mode":"selected","reason":"impacted_areas","selected":{"unit":["test/one.bats"]}}'
+  assert_equal "$(jq -c '.selectors' <<< "$plan")" '[{"id":"areas","confidence":"prior","mode":"active","claimed":["lib/alpha/one.sh"],"tests":{"unit":["test/one.bats"]}},{"id":"trace","confidence":"ground_truth","mode":"active","claimed":[],"tests":{}}]'
+}
+
+@test "plan: a file a ground_truth selector claims is not mapping drift, and its tests join the union" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  make_file "stray.sh"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" } },
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
+JSON
+  load_claiming_selector
+
+  plan="$(testing_plan '["alpha"]' '["lib/alpha/one.sh","stray.sh"]' 2>/dev/null)"
+  assert_equal "$(jq -c '{mode, reason, selected}' <<< "$plan")" '{"mode":"selected","reason":"impacted_areas","selected":{"unit":["test/one.bats","test/z.bats"]}}'
+  assert_equal "$(jq -c '.selectors | map(.id)' <<< "$plan")" '["areas","trace","ggg"]'
+}
+
+@test "plan: a selector the config sets to shadow is recorded and composed into nothing" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  make_file "stray.sh"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false, "selectors": { "ggg": "shadow" },
+  "areas": { "alpha": { "source": "lib/alpha" } },
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
+JSON
+  load_claiming_selector
+
+  # ggg claims stray.sh, but in shadow, so the edit is still drift.
+  plan="$(testing_plan '["alpha"]' '["lib/alpha/one.sh","stray.sh"]' 2>/dev/null)"
+  assert_equal "$(jq -c '{mode, reason}' <<< "$plan")" '{"mode":"full_suite","reason":"mapping_drift"}'
+  assert_equal "$(jq -c '.selectors | map(select(.id == "ggg")) | .[0] | {mode, claimed}' <<< "$plan")" '{"mode":"shadow","claimed":["stray.sh"]}'
+
+  # Its tests stay out of the union too.
+  plan="$(testing_plan '["alpha"]' '["lib/alpha/one.sh"]' 2>/dev/null)"
+  assert_equal "$(jq -c '.selected' <<< "$plan")" '{"unit":["test/one.bats"]}'
+}
+
+@test "plan: a selector set to a mode outside the set fails the plan, naming the word" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false, "selectors": { "areas": "loud" },
+  "areas": { "alpha": { "source": "lib/alpha" } },
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
+JSON
+
+  run --separate-stderr testing_plan '["alpha"]' '["lib/alpha/one.sh"]'
+  assert_failure
+  [[ "$stderr" == *"selector 'areas' is set to mode 'loud'"* ]]
+}
+
+@test "plan: when the ground truth claims every changed file, the areas' tests are left out of the run" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  make_file "stray.sh"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" } },
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
+JSON
+  # A ground truth claiming every changed file: the areas' test/one.bats
+  # is left out, and only what the ground truth selects runs.
+  @selector.hhh() {
+    @confidence() { printf 'ground_truth\n'; }
+    @select() { @obj '.tests' "$(@obj '.unit' "$(@arr test/z.bats)")" '.claimed' "$1" '.unclaimed' "$(@arr)"; }
+  }
+  testing__selectors__load hhh
+
+  plan="$(testing_plan '["alpha"]' '["lib/alpha/one.sh"]' 2>/dev/null)"
+  assert_equal "$(jq -c '{mode, reason, selected}' <<< "$plan")" '{"mode":"selected","reason":"impacted_areas","selected":{"unit":["test/z.bats"]}}'
+}
+
+@test "plan: an advisory selector adds its tests and is never the reason a file counts as claimed" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  make_file "stray.sh"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" } },
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
+JSON
+  load_advisory_selector
+
+  # stray.sh edited: only the advisory selector claims it, so it is drift.
+  plan="$(testing_plan '["alpha"]' '["lib/alpha/one.sh","stray.sh"]' 2>/dev/null)"
+  assert_equal "$(jq -c '{mode, reason}' <<< "$plan")" '{"mode":"full_suite","reason":"mapping_drift"}'
+
+  # Nothing unclaimed: the advisory tests join the union.
+  plan="$(testing_plan '["alpha"]' '["lib/alpha/one.sh"]' 2>/dev/null)"
+  assert_equal "$(jq -c '.selected' <<< "$plan")" '{"unit":["test/adv.bats","test/one.bats"]}'
+}
+
 @test "run_suite: runs the named suite in full through its runner and nothing else" {
   setup_proj
   cat > "$TEST_PROJ/manifest.json" <<'JSON'
@@ -1130,6 +1259,24 @@ JSON
   run cat "$BBB_LOG"
   assert_output "RUN_ALL"
   [ ! -f "$AAA_LOG" ]
+  no_record_written
+}
+
+@test "run_suite: with files, runs those files through the suite's runner and nothing else" {
+  setup_proj
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" } },
+  "suites": { "unit": { "runner": "aaa" }, "other": { "runner": "bbb" } } } }
+JSON
+
+  run testing_run_suite unit test/a.bats test/b.bats
+  assert_success
+  assert_output --partial "running suite 'unit' via runner 'aaa' (2 file(s))"
+
+  run cat "$AAA_LOG"
+  assert_output "test/a.bats test/b.bats"
+  [ ! -f "$BBB_LOG" ]
   no_record_written
 }
 

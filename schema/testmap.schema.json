@@ -77,6 +77,11 @@
       "$ref": "#/$defs/coverage",
       "description": "Default coverage gate inherited by every area (overridable per area)."
     },
+    "selectors": {
+      "type": "object",
+      "description": "The mode each selector runs in, keyed by selector id (lib/testing/selectors): active, its answer composed into the run, or shadow, its answer recorded beside the run and composed into nothing, so a new selector is judged by the escape check before it may leave a test out. A selector the block does not name is active.",
+      "additionalProperties": { "enum": ["active", "shadow"] }
+    },
     "areas": {
       "type": "object",
       "description": "The repo's testing areas, keyed by area name. Each declares its own source path; the diff->area map picks the deepest source prefix. Areas may nest (sub-areas inherit full_suite/coverage). Area names are single segments matching ^[a-z0-9][a-z0-9-]*$ (no \"/\" or \".\"; \"new\" is reserved for the area/new label for added-unmapped files).",
@@ -152,6 +157,15 @@
                   "enum": ["default", "sibling", "filename"]
                 },
                 "description": "Test-discovery strategies to union. \"default\" expands to the runner's own suite_defaults.discovery; the rest are the strategies this runner supports (resolver-owned \"sibling\"/\"filename\", or runner-specific)."
+              },
+              "reach": {
+                "enum": ["in_tree", "out_of_tree"],
+                "description": "Whether the suite's tests stay inside their own process tree. in_tree, the default: the trace map records what a test reads, and the trace selector may select by it. out_of_tree: the tests reach a service, a daemon or a container the trace cannot follow, so the trace selector never claims a file for the suite, and the suite runs whole on a change under any of its depends_on areas, or on every change that is not inert when it declares none."
+              },
+              "depends_on": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 },
+                "description": "The dotted area names an out_of_tree suite depends on: a change under any of them, or under a nested area of one, selects the whole suite. A declared edge, for a dependency nothing can observe."
               }
             },
             "additionalProperties": false
@@ -175,6 +189,15 @@
                   "enum": ["default", "native"]
                 },
                 "description": "Test-discovery strategies to union. \"default\" expands to the runner's own suite_defaults.discovery; the rest are the strategies this runner supports (resolver-owned \"sibling\"/\"filename\", or runner-specific)."
+              },
+              "reach": {
+                "enum": ["in_tree", "out_of_tree"],
+                "description": "Whether the suite's tests stay inside their own process tree. in_tree, the default: the trace map records what a test reads, and the trace selector may select by it. out_of_tree: the tests reach a service, a daemon or a container the trace cannot follow, so the trace selector never claims a file for the suite, and the suite runs whole on a change under any of its depends_on areas, or on every change that is not inert when it declares none."
+              },
+              "depends_on": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 },
+                "description": "The dotted area names an out_of_tree suite depends on: a change under any of them, or under a nested area of one, selects the whole suite. A declared edge, for a dependency nothing can observe."
               }
             },
             "additionalProperties": false
@@ -220,6 +243,15 @@
                   "enum": ["default", "native"]
                 },
                 "description": "Test-discovery strategies to union. \"default\" expands to the runner's own suite_defaults.discovery; the rest are the strategies this runner supports (resolver-owned \"sibling\"/\"filename\", or runner-specific)."
+              },
+              "reach": {
+                "enum": ["in_tree", "out_of_tree"],
+                "description": "Whether the suite's tests stay inside their own process tree. in_tree, the default: the trace map records what a test reads, and the trace selector may select by it. out_of_tree: the tests reach a service, a daemon or a container the trace cannot follow, so the trace selector never claims a file for the suite, and the suite runs whole on a change under any of its depends_on areas, or on every change that is not inert when it declares none."
+              },
+              "depends_on": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 },
+                "description": "The dotted area names an out_of_tree suite depends on: a change under any of them, or under a nested area of one, selects the whole suite. A declared edge, for a dependency nothing can observe."
               }
             },
             "additionalProperties": false
@@ -254,6 +286,15 @@
                   "enum": ["default", "native"]
                 },
                 "description": "Test-discovery strategies to union. \"default\" expands to the runner's own suite_defaults.discovery; the rest are the strategies this runner supports (resolver-owned \"sibling\"/\"filename\", or runner-specific)."
+              },
+              "reach": {
+                "enum": ["in_tree", "out_of_tree"],
+                "description": "Whether the suite's tests stay inside their own process tree. in_tree, the default: the trace map records what a test reads, and the trace selector may select by it. out_of_tree: the tests reach a service, a daemon or a container the trace cannot follow, so the trace selector never claims a file for the suite, and the suite runs whole on a change under any of its depends_on areas, or on every change that is not inert when it declares none."
+              },
+              "depends_on": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 },
+                "description": "The dotted area names an out_of_tree suite depends on: a change under any of them, or under a nested area of one, selects the whole suite. A declared edge, for a dependency nothing can observe."
               }
             },
             "additionalProperties": false
@@ -284,6 +325,15 @@
                   "enum": ["default", "native"]
                 },
                 "description": "Test-discovery strategies to union. \"default\" expands to the runner's own suite_defaults.discovery; the rest are the strategies this runner supports (resolver-owned \"sibling\"/\"filename\", or runner-specific)."
+              },
+              "reach": {
+                "enum": ["in_tree", "out_of_tree"],
+                "description": "Whether the suite's tests stay inside their own process tree. in_tree, the default: the trace map records what a test reads, and the trace selector may select by it. out_of_tree: the tests reach a service, a daemon or a container the trace cannot follow, so the trace selector never claims a file for the suite, and the suite runs whole on a change under any of its depends_on areas, or on every change that is not inert when it declares none."
+              },
+              "depends_on": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 },
+                "description": "The dotted area names an out_of_tree suite depends on: a change under any of them, or under a nested area of one, selects the whole suite. A declared edge, for a dependency nothing can observe."
               }
             },
             "additionalProperties": false
@@ -325,6 +375,15 @@
                   "enum": ["default", "native"]
                 },
                 "description": "Test-discovery strategies to union. \"default\" expands to the runner's own suite_defaults.discovery; the rest are the strategies this runner supports (resolver-owned \"sibling\"/\"filename\", or runner-specific)."
+              },
+              "reach": {
+                "enum": ["in_tree", "out_of_tree"],
+                "description": "Whether the suite's tests stay inside their own process tree. in_tree, the default: the trace map records what a test reads, and the trace selector may select by it. out_of_tree: the tests reach a service, a daemon or a container the trace cannot follow, so the trace selector never claims a file for the suite, and the suite runs whole on a change under any of its depends_on areas, or on every change that is not inert when it declares none."
+              },
+              "depends_on": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 },
+                "description": "The dotted area names an out_of_tree suite depends on: a change under any of them, or under a nested area of one, selects the whole suite. A declared edge, for a dependency nothing can observe."
               }
             },
             "additionalProperties": false
@@ -348,6 +407,15 @@
                   "enum": ["default", "native"]
                 },
                 "description": "Test-discovery strategies to union. \"default\" expands to the runner's own suite_defaults.discovery; the rest are the strategies this runner supports (resolver-owned \"sibling\"/\"filename\", or runner-specific)."
+              },
+              "reach": {
+                "enum": ["in_tree", "out_of_tree"],
+                "description": "Whether the suite's tests stay inside their own process tree. in_tree, the default: the trace map records what a test reads, and the trace selector may select by it. out_of_tree: the tests reach a service, a daemon or a container the trace cannot follow, so the trace selector never claims a file for the suite, and the suite runs whole on a change under any of its depends_on areas, or on every change that is not inert when it declares none."
+              },
+              "depends_on": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 },
+                "description": "The dotted area names an out_of_tree suite depends on: a change under any of them, or under a nested area of one, selects the whole suite. A declared edge, for a dependency nothing can observe."
               }
             },
             "additionalProperties": false

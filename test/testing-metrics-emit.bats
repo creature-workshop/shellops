@@ -124,6 +124,28 @@ deny_metrics_dir() {
   assert_output '[{"area":"lib","files":["lib/log/api.sh"]}]'
 }
 
+@test "emit: a decision naming what each selector claimed and contributed carries it on the record, and the record validates" {
+  __emit_selectors__run="$(testing_metrics_begin)"
+  __emit_selectors__row="$(testing_metrics_suite_row unit bats 1 40 "$(time_epoch_seconds)" passed "$(@arr test/a.bats)")"
+  __emit_selectors__decision="$(@obj \
+    '.mode' selected \
+    '.reason' impacted_areas \
+    '.areas' "$(@arr lib)" \
+    '.selectors' "$(@arr "$(@obj '.id' "$(@wrap areas)" '.confidence' "$(@wrap prior)" '.mode' "$(@wrap active)" '.claimed' "$(@arr lib/a.sh)" '.tests' "$(@obj '.unit' "$(@arr test/a.bats)")")")" \
+    '.dispatch' "$(@false)" \
+    '.status' passed
+  )"
+  testing_metrics_emit \
+    "$__emit_selectors__run" \
+    "$__emit_selectors__decision" \
+    "$(@arr "$__emit_selectors__row")" \
+    > /dev/null
+
+  run record_field '.selection.selectors'
+  assert_success
+  assert_output '[{"id":"areas","confidence":"prior","mode":"active","claimed":["lib/a.sh"],"tests":{"unit":["test/a.bats"]}}]'
+}
+
 @test "emit: a runner without a file layout counts nothing rather than zero" {
   __emit_null__run="$(testing_metrics_begin)"
   __emit_null__row="$(testing_metrics_suite_row engine cargo "" "" "$(time_epoch_seconds)" passed "")"

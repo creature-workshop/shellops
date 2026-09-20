@@ -57,6 +57,16 @@ def untested_lines:
 def undeclared_line:
   "  undeclared directory (advisory): \(.path) falls to \(.area)";
 
+# One trace gap as a line. Advisory: the verdict does not read it, so the
+# line says so.
+def trace_gap_line:
+  "  trace gap (advisory): \(.file) falls to \(.area), read by \(.tests | length) test(s) a change there would not select";
+
+# One suite seen reaching out of tree unmarked as a line. Advisory: the
+# verdict does not read it, so the line says so.
+def reach_gap_line:
+  "  reaching out of tree (advisory): suite \(.suite) is not marked out_of_tree, and \(.tests | length) test(s) reached an address or a program the trace cannot follow";
+
 # One suite's orphans ({key, value}) as a line.
 def orphans_line:
   "  orphan tests (\(.key), \(.value | length)): \(.value | join(" "))";
@@ -77,18 +87,23 @@ def rollout_lines:
 def ready_line:
   if .summary.ready == true then "ready: yes" else "ready: no" end;
 
-[ "testing scorecard",
-  "",
-  "areas (\(.summary.areas)):" ]
-+ (.areas | map(area_line))
-+ [ "", "gaps:" ]
-+ (.gaps.unmapped | unmapped_lines)
-+ (.gaps.missing_paths | map(missing_line))
-+ (.gaps.dead_tests | map(dead_line))
-+ (.gaps.orphans | to_entries | map(orphans_line))
-+ (.gaps.untested_areas // [] | untested_lines)
-+ (.gaps.undeclared_dirs // [] | map(undeclared_line))
-+ [ "" ]
-+ (.rollout | rollout_lines)
-+ [ ready_line ]
-| join("\n")
+# The report as lines, section by section.
+def lines:
+  [ "testing scorecard",
+    "",
+    "areas (\(.summary.areas)):" ]
+  + (.areas | map(area_line))
+  + [ "", "gaps:" ]
+  + (.gaps.unmapped | unmapped_lines)
+  + (.gaps.missing_paths | map(missing_line))
+  + (.gaps.dead_tests | map(dead_line))
+  + (.gaps.orphans | to_entries | map(orphans_line))
+  + (.gaps.untested_areas // [] | untested_lines)
+  + (.gaps.undeclared_dirs // [] | map(undeclared_line))
+  + (.gaps.trace_gaps // [] | map(trace_gap_line))
+  + (.gaps.reach_gaps // [] | map(reach_gap_line))
+  + [ "" ]
+  + (.rollout | rollout_lines)
+  + [ ready_line ];
+
+lines | join("\n")

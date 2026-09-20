@@ -34,6 +34,16 @@ record_file() {
   assert_equal "$(jq -c '.escapes' "$(record_file one)")" '[]'
 }
 
+@test "testing_metrics_record_verdict: each selector's own escapes go beside the verdict when given, and the record validates" {
+  stage_record one selected impacted_areas 3 10 40
+
+  run --separate-stderr testing_metrics_record_verdict "$(record_file one)" '["test/a.bats"]' '{"areas":[],"trace":["test/a.bats"]}'
+  assert_success
+  assert_equal "$(jq -c '.selector_escapes' "$(record_file one)")" '{"areas":[],"trace":["test/a.bats"]}'
+  run @validate "$(cat "$(record_file one)")" "$SHELLOPS_DIR/schema/testing-metrics.schema.json"
+  assert_success
+}
+
 @test "testing_metrics_record_verdict: the escapes found go on the record and the rest of it stands" {
   stage_record one selected impacted_areas 3 10 40
 

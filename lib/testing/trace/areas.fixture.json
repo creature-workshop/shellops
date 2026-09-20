@@ -1,0 +1,8 @@
+{
+  "lib.alpha": { "paths": ["lib/alpha"], "tests": { "unit": ["test/alpha.bats"] }, "inert": false, "full_suite": false },
+  "lib.beta": { "paths": ["lib/beta"], "tests": { "unit": ["test/beta.bats"] }, "inert": false, "full_suite": false },
+  "lib.core": { "paths": ["lib/core"], "tests": {}, "inert": false, "full_suite": true },
+  "lib.gamma": { "paths": ["lib/gamma"], "tests": {}, "inert": false, "full_suite": false },
+  "docs": { "paths": ["docs"], "tests": {}, "inert": true, "full_suite": false },
+  "repo.envrc": { "paths": [".envrc"], "tests": { "unit": ["test/envrc.bats"] }, "inert": false, "full_suite": false }
+}

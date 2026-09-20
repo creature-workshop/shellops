@@ -7,6 +7,7 @@ export PROJ
 
 import \
   "$SHELLOPS_DIR/lib/testing/dispatch.sh" \
+  "$SHELLOPS_DIR/lib/testing/trace/api.sh" \
   "$SHELLOPS_DIR/lib/testing/scorecard/summary.sh" \
   "$SHELLOPS_DIR/lib/testing/scorecard/gate.sh" \
   "$SHELLOPS_DIR/lib/areas/at_ref.sh" \
@@ -30,9 +31,10 @@ Verbs:
                        their importers', as a review of those areas would; with
                        --own, theirs alone, as a site running an adaptor's
                        floor asks.
-  suite <name>         Run one configured suite in full through its runner, as
-                       a dedicated full-suite job does; writes no metrics
-                       record.
+  suite <name> [path...]
+                       Run one configured suite through its runner: in full,
+                       as a dedicated full-suite job does, or the given test
+                       files alone; writes no metrics record.
   files <path>...      Run what selection would pick if these paths had
                        changed, through the same resolver chain a review uses.
   plan [path...]       Dry-run: print the selection (areas -> suites -> files)
@@ -51,6 +53,9 @@ Verbs:
                        a job to show as passed with warnings. --markdown
                        emits the short summary a comment carries; with
                        --findings, the findings behind its counts follow.
+  trace                Run every file-keyed suite one test file at a time
+                       under strace and write the trace map the scorecard
+                       audits against. Needs a host that permits ptrace.
 
 Environment:
   FORGE_REVIEW_IID     Code review identifier (falls back to CI_MERGE_REQUEST_IID)
@@ -61,6 +66,8 @@ Environment:
   TESTING_FULL_SUITE   Set to force the full suite, bypassing selection
   TESTING_METRICS_DIR  Where per-run metrics records are read from and written
                        to (default .ops/testing-metrics under the project root).
+  TESTING_TRACE_DIR    Where trace maps are read from and written to (default
+                       .ops/testing-trace under the project root).
 EOF
 )"
 
@@ -92,6 +99,10 @@ main() {
     scorecard)
       shift
       cmd_scorecard "$@"
+      ;;
+    trace)
+      shift
+      cmd_trace "$@"
       ;;
     -h|--help)
       log "$USAGE"
@@ -162,7 +173,7 @@ cmd_area() {
     esac
   done
 
-  if [ "$#" -eq 0 ]; then
+  if @is_zero "$#"; then
     log "ops test area: at least one area name is required"
     log "$USAGE"
     exit 1
@@ -177,16 +188,17 @@ cmd_area() {
 }
 
 :<<'DOC'
-Run one configured suite in full, by the name the testing config gives it.
+Run one configured suite, by the name the testing config gives it: in full,
+or the given test files alone.
 DOC
 cmd_suite() {
-  if [ "$#" -ne 1 ]; then
-    log "ops test suite: exactly one suite name is required"
+  if @is_zero "$#"; then
+    log "ops test suite: a suite name is required"
     log "$USAGE"
     exit 1
   fi
 
-  testing_run_suite "$1"
+  testing_run_suite "$@"
 }
 
 :<<'DOC'
@@ -196,7 +208,7 @@ edit. A path no area maps is mapping drift, so it widens the run to the full
 suite -- the same judgement a review gets.
 DOC
 cmd_files() {
-  if [ "$#" -eq 0 ]; then
+  if @is_zero "$#"; then
     log "ops test files: at least one path is required"
     log "$USAGE"
     exit 1
@@ -457,6 +469,43 @@ render_plan_suite() {
 DOC
 render_plan_file() {
   printf '  %s\n' "$(@unwrap "$1")"
+}
+
+:<<'DOC'
+Records the trace map for the testing config's suites and writes it to the
+map directory, printing the file. Each test file runs in a fresh process,
+`ops test suite <name> <file>`, from the project root, where every runner
+runs a suite from. Refuses a repo with no testing config, since there is no
+suite to trace.
+DOC
+cmd_trace() {
+  if ! @is_zero "$#"; then
+    log "ops test trace: unexpected argument '$1'"
+    log "$USAGE"
+    exit 1
+  fi
+
+  __cmd_trace__config="$(load_areas_config)"
+  if ! @defined "$__cmd_trace__config"; then
+    log "ops test trace: no testing config in manifest.json -- nothing to trace."
+    exit 1
+  fi
+
+  __cmd_trace__suites="$(@get "$__cmd_trace__config" '.suites' "$(@obj)")"
+  if ! testing_validate_suites "$__cmd_trace__suites"; then
+    error "ops test trace: invalid testing.suites config (see schema errors above)."
+    exit 1
+  fi
+  __cmd_trace__suites="$(testing_effective_suites "$__cmd_trace__suites")"
+
+  cd "$PROJ" || exit 1
+  export SHELLOPS_DIR PROJ
+  __cmd_trace__map="$(testing__trace__map \
+    "$__cmd_trace__suites" \
+    "$SHELLOPS_DIR/cli/test" \
+    suite
+  )" || exit 1
+  testing__trace__map_emit "$__cmd_trace__map" || exit 1
 }
 
 cmd_scorecard() {

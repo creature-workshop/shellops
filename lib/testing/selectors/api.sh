@@ -1,0 +1,267 @@
+#!/bin/sh
+
+import \
+  "$SHELLOPS_DIR/lib/kinds/api.sh" \
+  "$SHELLOPS_DIR/lib/structs/api.sh"
+
+: <<'DOC'
+Selectors: the plugins that answer "for these changed files, which tests",
+each with the confidence its answer carries.
+
+A selector is a plugin of kind selector (see lib/kinds/api.sh), a file
+<id>.selector.op.sh defining @selector.<id>() with two roles. @confidence
+prints one word of testing__selectors__CONFIDENCE: ground_truth may be the
+reason a test is left out, prior is selected as it stands but is never the
+last word on a file, advisory adds tests and claims nothing. @select takes
+the changed files and a context ({names, added, areas, suites, attached})
+and prints {tests, claimed, unclaimed}: the tests it selects by suite, the
+changed files it can speak for, and the ones it cannot.
+
+Dispatch (lib/testing/dispatch.sh) unions every selector's tests, and a file
+no ground_truth or prior selector claims widens the run. When a ground truth
+claims every changed file, the priors' tests are left out: the ground truth
+is then the whole answer. A selector runs active, composed into the run, or
+in shadow, recorded beside the run and composed into nothing, as the
+testing config's `selectors` block sets it (testing__selectors__MODE).
+Importing this module loads every selector under lib/testing/selectors.
+DOC
+
+@enum testing__selectors__CONFIDENCE GROUND_TRUTH PRIOR ADVISORY
+@enum testing__selectors__MODE ACTIVE SHADOW
+
+__testing__selectors__ROLES="select confidence"
+__testing__selectors__REQUIRED="select confidence"
+__testing__selectors__DIR="$SHELLOPS_DIR/lib/testing/selectors"
+
+: <<'DOC'
+Loads and registers the selector <id>, whose plugin file has been imported,
+then holds its confidence to the set: a selector answering a word outside
+testing__selectors__CONFIDENCE fails to load, naming the word. See kinds_load.
+
+Usage: testing__selectors__load <id>
+DOC
+testing__selectors__load() {
+  kinds_load selector "$1" "$__testing__selectors__ROLES" "$__testing__selectors__REQUIRED" || return 1
+  __testing__selectors__hold_confidence "$1"
+}
+
+: <<'DOC'
+Finds and loads every selector under <root>; a root that is not a directory
+holds none. Every selector loaded is held to the confidence set, as
+testing__selectors__load holds one. See kinds_scan.
+
+Usage: testing__selectors__load_all <root>
+DOC
+testing__selectors__load_all() {
+  if [ ! -d "$1" ]; then
+    return 0
+  fi
+
+  kinds_scan selector "$1" "$__testing__selectors__ROLES" "$__testing__selectors__REQUIRED" || return 1
+  __testing__selectors__each_id __testing__selectors__hold_confidence
+}
+
+: <<'DOC'
+Runs <fn> once per registered selector id, in load order, in this shell, and
+stops at the first that fails, returning its status: the loop a check over
+every selector needs, since a fold cannot carry a failure out.
+
+args:
+  $1  The function, called with one id
+  $@  Its further arguments
+DOC
+__testing__selectors__each_id() {
+  __testing__selectors__each_id__fn="$1"
+  shift
+  __testing__selectors__each_id__ids="$(kinds_names selector)"
+  __testing__selectors__each_id__count="$(@len "$__testing__selectors__each_id__ids")"
+  __testing__selectors__each_id__i=0
+  while [ "$__testing__selectors__each_id__i" -lt "$__testing__selectors__each_id__count" ]; do
+    __testing__selectors__each_id__id="$(@get "$__testing__selectors__each_id__ids" ".[$__testing__selectors__each_id__i]")"
+    "$__testing__selectors__each_id__fn" "$__testing__selectors__each_id__id" "$@" || return 1
+    __testing__selectors__each_id__i=$((__testing__selectors__each_id__i + 1))
+  done
+}
+
+: <<'DOC'
+Holds one loaded selector's confidence to the set, failing and naming the
+word when it is outside it.
+
+args:
+  $1  The selector id
+DOC
+__testing__selectors__hold_confidence() {
+  __testing__selectors__hold_confidence__word="$(kinds_call selector "$1" confidence)" || return 1
+  if ! testing__selectors__CONFIDENCE_is "$__testing__selectors__hold_confidence__word"; then
+    error "testing/selectors: selector '$1' answers confidence '$__testing__selectors__hold_confidence__word', not one of $(@join "$(@enum_values testing__selectors__CONFIDENCE)" ', ')"
+    return 1
+  fi
+}
+
+: <<'DOC'
+Prints the ids of every registered selector, as a struct array, in load
+order.
+
+Usage: testing__selectors__names
+DOC
+testing__selectors__names() {
+  kinds_names selector
+}
+
+: <<'DOC'
+Prints the confidence the selector <id> answers with.
+
+Usage: testing__selectors__confidence <id>
+DOC
+testing__selectors__confidence() {
+  kinds_call selector "$1" confidence
+}
+
+: <<'DOC'
+Prints what the selector <id> selects for the changed files in the context:
+{tests, claimed, unclaimed}, as its @select role answers.
+
+Usage: testing__selectors__select <id> <changed> <context>
+DOC
+testing__selectors__select() {
+  kinds_call selector "$1" select "$2" "$3"
+}
+
+: <<'DOC'
+Prints the mode the selector <id> runs in: what the modes name for it,
+active when they name nothing. Fails, naming the word, when they name one
+outside the set.
+
+  testing__selectors__mode trace '{"trace": "shadow"}'  ->  shadow
+  testing__selectors__mode areas '{"trace": "shadow"}'  ->  active
+
+args:
+  $1  The selector id
+  $2  The modes ({<id>: active|shadow})
+DOC
+testing__selectors__mode() {
+  __testing__selectors__mode__word="$(@get "$2" ".\"$1\"" "$testing__selectors__MODE_ACTIVE")"
+  if ! testing__selectors__MODE_is "$__testing__selectors__mode__word"; then
+    error "testing/selectors: selector '$1' is set to mode '$__testing__selectors__mode__word', not one of $(@join "$(@enum_values testing__selectors__MODE)" ', ')"
+    return 1
+  fi
+  printf '%s\n' "$__testing__selectors__mode__word"
+}
+
+: <<'DOC'
+Prints every registered selector's answer for the changed files in the
+context, as a struct array of {id, confidence, mode, tests, claimed,
+unclaimed} in load order. The mode is what the context's modes ({<id>:
+active|shadow}, the testing config's `selectors` block) name for the
+selector, active when they name nothing. Fails, and prints nothing, when a
+selector fails to answer or a mode is outside the set.
+
+  testing__selectors__selections '["lib/string/api.sh"]' "$context"
+  ->  [{"id": "areas", "confidence": "prior", "mode": "active",
+        "tests": {"unit": ["test/string.api.bats"]},
+        "claimed": ["lib/string/api.sh"], "unclaimed": []}]
+
+args:
+  $1  The changed files (struct array)
+  $2  The context, as @select takes it, with .modes
+DOC
+testing__selectors__selections() {
+  __testing__selectors__selections__acc="$(@arr)"
+  __testing__selectors__each_id __testing__selectors__selection "$1" "$2" || return 1
+  printf '%s\n' "$__testing__selectors__selections__acc"
+}
+
+: <<'DOC'
+Appends one selector's answer, with its id, confidence and mode, to
+__testing__selectors__selections__acc. Fails when the selector does not
+answer or its mode is outside the set.
+
+args:
+  $1  The selector id
+  $2  The changed files
+  $3  The context
+DOC
+__testing__selectors__selection() {
+  __testing__selectors__selection__mode="$(testing__selectors__mode \
+    "$1" \
+    "$(@get "$3" '.modes' "$(@obj)")"
+  )" || return 1
+  __testing__selectors__selection__answer="$(testing__selectors__select "$1" "$2" "$3")" || return 1
+  __testing__selectors__selection__answer="$(@set "$__testing__selectors__selection__answer" \
+    '.id' "$(@wrap "$1")" \
+    '.confidence' "$(@wrap "$(testing__selectors__confidence "$1")")" \
+    '.mode' "$(@wrap "$__testing__selectors__selection__mode")"
+  )"
+  __testing__selectors__selections__acc="$(@push \
+    "$__testing__selectors__selections__acc" \
+    "$__testing__selectors__selection__answer"
+  )"
+}
+
+: <<'DOC'
+Prints the changed files no selector that may claim a file claimed, sorted:
+those left over once every claim of an active ground_truth or prior
+selector is taken out. An advisory selector's claim counts for nothing
+here, and a shadow selector's is recorded and composed into nothing.
+
+  testing__selectors__unclaimed "$selections" '["lib/a.sh", "stray.sh"]'  ->  ["stray.sh"]
+
+args:
+  $1  The selections (from testing__selectors__selections)
+  $2  The changed files (struct array)
+DOC
+testing__selectors__unclaimed() {
+  __testing__selectors__unclaimed__claims="$(__testing__selectors__claims "$1")"
+  @unique "$(@difference "$2" "$__testing__selectors__unclaimed__claims")"
+}
+
+: <<'DOC'
+Prints every file an active ground_truth or prior selection claimed, once
+each.
+
+args:
+  $1  The selections (from testing__selectors__selections)
+DOC
+__testing__selectors__claims() {
+  __testing__selectors__claims__claiming="$(@filter \
+    "$1" \
+    ".confidence != \"$testing__selectors__CONFIDENCE_ADVISORY\" and .mode != \"$testing__selectors__MODE_SHADOW\""
+  )"
+  @unique "$(@pluck "$__testing__selectors__claims__claiming" '.claimed[]')"
+}
+
+: <<'DOC'
+Prints the tests the run selects: the union of every active selection's
+tests, per suite and de-duplicated, {} when none selected anything. When
+an active ground_truth selector claims every changed file, the priors'
+tests are left out: the ground truth is then the whole answer.
+
+  testing__selectors__union "$selections" '["lib/a.sh"]'  ->  {"unit": ["test/a.bats", "test/b.bats"]}
+
+args:
+  $1  The selections (from testing__selectors__selections)
+  $2  The changed files (struct array)
+DOC
+testing__selectors__union() {
+  @jq "$__testing__selectors__DIR/union.jq" "$1" \
+    --argjson changed "$2" \
+    --arg prior "$testing__selectors__CONFIDENCE_PRIOR" \
+    --arg ground_truth "$testing__selectors__CONFIDENCE_GROUND_TRUTH" \
+    --arg shadow "$testing__selectors__MODE_SHADOW"
+}
+
+: <<'DOC'
+The selections as the record carries them: each selector's id, confidence,
+mode, the files it claimed and the tests it contributed, so an escape is
+attributable to a tier and a shadow selector is judged by what it would
+have run. The unclaimed lists are left off, being the complement of the
+claims.
+
+args:
+  $1  The selections (from testing__selectors__selections)
+DOC
+testing__selectors__attribution() {
+  @jq "$__testing__selectors__DIR/attribution.jq" "$1"
+}
+
+testing__selectors__load_all "$__testing__selectors__DIR"

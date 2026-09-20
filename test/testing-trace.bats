@@ -1,0 +1,175 @@
+#!/usr/bin/env bats
+
+# The facts a trace holds (lib/testing/trace/reads.awk, read through
+# __testing__trace__facts): the files it read and probed for, the programs it
+# started and the addresses it reached for, over the fixture trace of a
+# repository at /proj beside the library; the facts shaped into the one
+# struct a test's observation is (observation.jq); and a command recorded
+# under the tracer and read back, which skips where the host cannot trace.
+
+setup() {
+  load helpers/setup.bash
+  load helpers/proj.bash
+
+  import \
+    "$SHELLOPS_DIR/lib/git/api.sh" \
+    "$SHELLOPS_DIR/lib/testing/trace/api.sh"
+
+  FIXTURES="$SHELLOPS_DIR/lib/testing/trace"
+}
+
+teardown() {
+  rm -rf "${TEST_PROJ:-}"
+  return 0
+}
+
+# The fixture trace's facts, as __testing__trace__facts reads them.
+fixture_facts() {
+  __testing__trace__facts \
+    "$FIXTURES/trace.fixture.txt" \
+    /proj \
+    /proj \
+    "$FIXTURES/tracked.fixture.txt"
+}
+
+# The field at <path> of the last run's output, on one line.
+field() {
+  __field__value="$(@get "$output" "$1")"
+  @compact "$__field__value"
+}
+
+@test "facts: every tracked file the trace read, once each, sorted" {
+  run fixture_facts
+  assert_success
+  assert_line "$(printf 'read\t.envrc')"
+  assert_line "$(printf 'read\tbin/tool')"
+  assert_line "$(printf 'read\tlib/a.sh')"
+  assert_line "$(printf 'read\tlib/b/c.sh')"
+  assert_line "$(printf 'read\tlib/e.sh')"
+  assert_line "$(printf 'read\ttest/x.bats')"
+  assert_equal "$(fixture_facts | grep -c "$(printf 'read\tlib/a.sh')")" 1
+}
+
+@test "facts: a relative path is placed by its process's working directory, and a child starts where its parent was" {
+  # pid 1001 was cloned from 1000 at /proj, moved to lib/b, and opened ../a.sh
+  # and d.sh from there.
+  run fixture_facts
+  assert_line "$(printf 'read\tlib/b/d.sh')"
+  refute_line --partial "b/lib/a.sh"
+}
+
+@test "facts: a chdir that failed moves nothing" {
+  # pid 1000's chdir to /nowhere failed; its next open of lib/e.sh still
+  # resolves under /proj.
+  run fixture_facts
+  assert_line "$(printf 'read\tlib/e.sh')"
+}
+
+@test "facts: an interrupted call is read once its second half arrives" {
+  # pid 1001's openat of d.sh was cut by pid 1000's open of /etc/passwd.
+  run fixture_facts
+  assert_line "$(printf 'read\tlib/b/d.sh')"
+  refute_line --partial "passwd"
+}
+
+@test "facts: a probe is a repository path asked for and not found, tracked or not" {
+  run fixture_facts
+  assert_line "$(printf 'probe\tlib/missing.sh')"
+}
+
+@test "facts: a read outside the repository, off the tracked list, or relative to a descriptor is dropped" {
+  run fixture_facts
+  refute_line --partial "/etc/passwd"
+  refute_line --partial "untracked.txt"
+  refute_line --partial "rel.sh"
+  refute_line --partial ".ops/cache"
+}
+
+@test "facts: a call that failed for any reason but ENOENT is neither a read nor a probe" {
+  # readlink of lib/a.sh returned EINVAL; lib/a.sh is read by other calls, so
+  # the line count for it is still one.
+  assert_equal "$(fixture_facts | grep -c 'lib/a.sh')" 1
+}
+
+@test "facts: a program started is named by basename, and a failed execve started none" {
+  run fixture_facts
+  assert_line "$(printf 'exec\tbash')"
+  assert_line "$(printf 'exec\ttool')"
+  assert_equal "$(fixture_facts | grep -c "$(printf 'exec\tbash')")" 1
+}
+
+@test "facts: an internet address is a reach whether or not the connect returned; a unix socket is not" {
+  run fixture_facts
+  assert_line "$(printf 'connect\t93.184.216.34')"
+  assert_line "$(printf 'connect\t::1')"
+  refute_line --partial "nscd"
+}
+
+@test "facts: a non-call line is ignored" {
+  run fixture_facts
+  refute_line --partial "exited"
+  refute_line --partial "wait4"
+}
+
+@test "facts: the children scope leaves the traced process's own facts out and keeps its descendants'" {
+  # pid 1000 started the trace; pids 1001 and 1002 are its descendants.
+  run __testing__trace__facts \
+    "$FIXTURES/trace.fixture.txt" \
+    /proj \
+    /proj \
+    "$FIXTURES/tracked.fixture.txt" \
+    children
+  assert_success
+  assert_output "$(printf 'read\tlib/a.sh\nread\tlib/b/d.sh')"
+}
+
+@test "observation.jq: the facts as one struct of sorted arrays" {
+  run @jq "$FIXTURES/observation.jq" "$(@split "$(fixture_facts)")"
+  assert_success
+  assert_equal "$(field '.reads')" '[".envrc","bin/tool","lib/a.sh","lib/b/c.sh","lib/b/d.sh","lib/e.sh","test/x.bats"]'
+  assert_equal "$(field '.probes')" '["lib/missing.sh"]'
+  assert_equal "$(field '.execs')" '["bash","tool"]'
+  assert_equal "$(field '.connects')" '["93.184.216.34","::1"]'
+}
+
+@test "observation.jq: no facts is four empty arrays" {
+  run @jq "$FIXTURES/observation.jq" "$(@arr)"
+  assert_output '{"reads":[],"probes":[],"execs":[],"connects":[]}'
+}
+
+@test "permitted: false without strace on the PATH" {
+  mkdir -p "$BATS_TEST_TMPDIR/empty"
+  PATH="$BATS_TEST_TMPDIR/empty" run __testing__trace__permitted
+  assert_output false
+}
+
+@test "record: refuses when the host cannot trace, naming why" {
+  mkdir -p "$BATS_TEST_TMPDIR/empty"
+  PATH="$BATS_TEST_TMPDIR/empty" run __testing__trace__record "$BATS_TEST_TMPDIR/trace.txt" true
+  assert_failure
+  assert_output --partial "cannot trace"
+}
+
+@test "record: records a command, returns its status, and the trace reads back its files" {
+  command -v strace >/dev/null 2>&1 || skip "strace is not installed"
+  @is_true "$(__testing__trace__permitted)" || skip "ptrace is not permitted here"
+
+  setup_git_proj
+  mkdir -p "$TEST_PROJ/lib"
+  printf 'x\n' > "$TEST_PROJ/lib/a.sh"
+  printf 'y\n' > "$TEST_PROJ/lib/untracked.sh"
+  track_files lib/a.sh
+  trace="$BATS_TEST_TMPDIR/trace.txt"
+
+  cd "$TEST_PROJ"
+  run __testing__trace__record "$trace" sh -c 'cat lib/a.sh lib/untracked.sh lib/absent.sh >/dev/null 2>&1; exit 3'
+  assert_failure 3
+  [ -s "$trace" ]
+
+  run __testing__trace__observation "$trace"
+  assert_success
+  assert_equal "$(field '.reads')" '["lib/a.sh"]'
+  assert_equal "$(field '.probes')" '["lib/absent.sh"]'
+  assert_equal "$(field '.connects')" '[]'
+  [ "$(@len "$(@get "$output" '.execs')")" -ge 1 ]
+}

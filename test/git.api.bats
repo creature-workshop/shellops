@@ -138,6 +138,28 @@ commit() {
   assert_output "x"
 }
 
+@test "git__diff_name_status: one status-and-path line per file that differs between the two trees, a rename as its delete and its add" {
+  mkdir -p "$REPO/lib"
+  printf 'a\n' > "$REPO/lib/a.sh"
+  printf 'b\n' > "$REPO/lib/b.sh"
+  printf 'd\n' > "$REPO/lib/d.sh"
+  git -C "$REPO" add -A
+  commit "base"
+  local base
+  base="$(git -C "$REPO" rev-parse HEAD)"
+  printf 'aa\n' > "$REPO/lib/a.sh"
+  printf 'n\n' > "$REPO/lib/new.sh"
+  git -C "$REPO" mv lib/b.sh lib/moved.sh
+  git -C "$REPO" rm -q lib/d.sh
+  git -C "$REPO" add -A
+  commit "head"
+
+  run git__diff_name_status "$base" HEAD
+
+  assert_success
+  assert_output "$(printf 'M\tlib/a.sh\nD\tlib/b.sh\nD\tlib/d.sh\nA\tlib/moved.sh\nA\tlib/new.sh')"
+}
+
 @test "git_current_branch: reads the checked-out branch" {
   commit "initial"
   git -C "$REPO" switch -q -c feat/some-slug
