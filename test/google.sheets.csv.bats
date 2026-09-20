@@ -59,6 +59,15 @@ body() {
   [ "$(requests_after_token | sed -n 4p)" = "PUT $SHEET_URL/values/'Roles'?valueInputOption=USER_ENTERED" ]
 }
 
+@test "sheets_put_csv: a write Google refuses fails the verb and prints no size" {
+  http_mock_enqueue "$WITH_ROLES"
+  http_mock_enqueue '{"clearedRange":"Roles!A1:Z1000"}'
+  http_mock_enqueue_error 400 '{"error":{"code":400,"message":"Invalid values","status":"INVALID_ARGUMENT"}}'
+  run sheets_put_csv 1OtM Roles "$FIXTURES/awkward.csv" "$OPTS"
+  assert_failure
+  refute_output --partial "rows,"
+}
+
 @test "sheets_put_csv: a file with an open quote is refused before any request goes out" {
   run sheets_put_csv 1OtM Roles "$FIXTURES/unterminated.csv" "$OPTS"
   assert_failure

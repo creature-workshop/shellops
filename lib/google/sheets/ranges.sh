@@ -189,7 +189,7 @@ DOC
 sheets_put_range() {
   __sheets_put_range__path="$(__sheets_ranges__path "$1" "$2")"
   __sheets_put_range__query="$(__sheets_ranges__write_query "$4")"
-  __sheets_put_range__body="$(@obj '.values' "$3")"
+  __sheets_put_range__body="$(@obj '.values' "$3")" || return 1
   google_put sheets "$__sheets_put_range__path" "$__sheets_put_range__body" "$__sheets_put_range__query" "$4"
 }
 
@@ -204,7 +204,7 @@ DOC
 sheets_append_rows() {
   __sheets_append_rows__path="$(__sheets_ranges__path "$1" "$2")"
   __sheets_append_rows__query="$(__sheets_ranges__write_query "$4")"
-  __sheets_append_rows__body="$(@obj '.values' "$3")"
+  __sheets_append_rows__body="$(@obj '.values' "$3")" || return 1
   __sheets_append_rows__answer="$(google_post sheets "$__sheets_append_rows__path:append" "$__sheets_append_rows__body" "$__sheets_append_rows__query" "$4")" || return 1
   @get "$__sheets_append_rows__answer" '.updates'
 }
