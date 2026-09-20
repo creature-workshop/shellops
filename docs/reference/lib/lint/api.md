@@ -63,6 +63,22 @@ Usage: lint_call_with_existing <fn> <paths...>
   Every finding in every file is reported before the non-zero return.
   Returns 0 when every file is clean, 1 otherwise (offenders printed to stderr).
 
+### `lint_awk_early_exit`
+
+  Flags an awk program that exits with an answer while it has input left to
+  read: a bare `exit`, `exit 0` or `exit <expression>` outside BEGIN and END.
+  Such a reader closes the pipe on a writer still writing, and under pipefail
+  the writer's SIGPIPE fails the pipeline with 141 now and then, whatever the
+  answer was. An error exit, `exit` with a non-zero number, is not a finding,
+  and neither is an exit below `# early-exit-check: allow`.
+
+  Usage: lint_awk_early_exit <opts> <files...>
+
+  <opts> is the run's options object; this check reads nothing from it.
+
+  Every finding in every file is reported before the non-zero return.
+  Returns 0 when every file is clean, 1 otherwise (offenders printed to stderr).
+
 ### `lint_ci_templates`
 
   Structural check for GitLab CI/CD component templates. Every template
@@ -100,7 +116,7 @@ Usage: lint_call_with_existing <fn> <paths...>
 
 ## Private functions
 
-`__lint__indent_scan`, `__lint__doc_scan_files`, `__lint__doc_index_blob`, `__lint__doc_scan_blob`, `__lint__doc_scan_staged`, `__lint__doc_scan_each_staged`, `__lint__awk_style_scan`, `__lint__awk_flag`, `__lint__template_key`, `__lint__template_is_base`, `__lint__template_scan`
+`__lint__indent_scan`, `__lint__doc_scan_files`, `__lint__doc_index_blob`, `__lint__doc_scan_blob`, `__lint__doc_scan_staged`, `__lint__doc_scan_each_staged`, `__lint__awk_style_scan`, `__lint__awk_early_exit_scan`, `__lint__awk_flag`, `__lint__template_key`, `__lint__template_is_base`, `__lint__template_scan`
 
 ## Constants and variables
 

@@ -9,8 +9,9 @@ setup() {
   run lint_registry_names
   assert_success
   assert_equal "$(@len "$output")" "$(find "$SHELLOPS_DIR/lib" -name '*.check.op.sh' | wc -l)"
-  assert_equal "$(@get "$output" '.[0]')" awk-style
-  assert_equal "$(@get "$output" '.[1]')" banner-comment
+  assert_equal "$(@get "$output" '.[0]')" awk-early-exit
+  assert_equal "$(@get "$output" '.[1]')" awk-style
+  assert_equal "$(@get "$output" '.[2]')" banner-comment
   assert_equal "$(@get "$output" '.[-1]')" string-tests
 }
 
