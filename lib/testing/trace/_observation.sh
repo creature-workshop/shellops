@@ -4,15 +4,15 @@ import \
   "$SHELLOPS_DIR/lib/structs/api.sh" \
   "$SHELLOPS_DIR/lib/git/api.sh"
 
-: <<'DOC'
+: <<'FRAGMENT'
 Reading a trace back as the observation a test leaves: the tracked files it
 read and probed for, the programs it started, the internet addresses it
 reached for. Private to lib/testing/trace.
-DOC
+FRAGMENT
 
 __testing__trace__DIR="$SHELLOPS_DIR/lib/testing/trace"
 
-: <<'DOC'
+: <<'FUN'
 Prints the facts a trace holds, one per line as "<kind>TAB<value>", sorted.
 A file outside the repository or off the tracked list is left out; with the
 scope children the traced process's own facts are left out too, only its
@@ -29,7 +29,7 @@ args:
   $3  The absolute directory the traced command started in
   $4  A file listing the tracked files, one repository-relative path per line
   $5  The scope: all (the default) or children
-DOC
+FUN
 __testing__trace__facts() {
   awk \
     -v root="$2" \
@@ -43,7 +43,7 @@ __testing__trace__facts() {
     | LC_ALL=C sort
 }
 
-: <<'DOC'
+: <<'FUN'
 Prints the observation a trace leaves as one struct, {reads, probes, execs,
 connects}, each a sorted array, over the files git tracks in $PROJ, where
 every runner starts a suite. The scope children counts only the traced
@@ -55,7 +55,7 @@ process's descendants.
 args:
   $1  The trace file (from __testing__trace__record)
   $2  The scope: all (the default) or children
-DOC
+FUN
 __testing__trace__observation() {
   __testing__trace__observation__root="$(cd "$PROJ" && pwd -P)" || return 1
   __testing__trace__observation__tracked="$(mktemp)" || return 1

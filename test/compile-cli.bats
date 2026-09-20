@@ -185,7 +185,8 @@ opx.seed"
   run compile lib/greet.sh
   assert_success
   assert_output --partial "compiled lib/greet.sh -> lib/greet.tree.json"
-  assert_equal "$(bundled_paths)" "lib/greet.tree.json"
+  assert_equal "$(bundled_paths)" "lib/greet.tree.json
+opx.seed"
 }
 
 @test "compile: a plugin that does not lower is refused naming the role, and the bundle is not written" {
@@ -236,13 +237,14 @@ opx.seed"
   assert [ -f "$BUNDLE" ]
 }
 
-@test "compile: a module's tree rides the bundle, --check names a stale or missing tree, and a tree whose module is gone is removed" {
+@test "compile: a module's tree rides the bundle, --check names a stale or missing tree, and a tree whose module is gone leaves the bundle to its seed" {
   greet_module | tracked_file lib/greet.sh >/dev/null
 
   run compile
   assert_success
   assert_output --partial "compiled lib/greet.sh -> lib/greet.tree.json"
-  assert_equal "$(bundled_paths)" "lib/greet.tree.json"
+  assert_equal "$(bundled_paths)" "lib/greet.tree.json
+opx.seed"
   self__bundle__unpack "$BUNDLE" "$BATS_TEST_TMPDIR/greet-tree"
   assert_equal "$(jq -r '.payload[] | select(.role=="function") | .name' "$BATS_TEST_TMPDIR/greet-tree/lib/greet.tree.json")" hello
 
@@ -265,8 +267,7 @@ opx.seed"
 
   run compile
   assert_success
-  assert_output --partial "removed .ops/@: no type plugin is left to carry"
-  assert [ ! -e "$BUNDLE" ]
+  assert_equal "$(bundled_paths)" "opx.seed"
 }
 
 @test "compile --check: the tree's own bundle is current" {

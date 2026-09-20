@@ -6,11 +6,11 @@ Reads area/* labels from a code review, resolves the per-suite test files for
 those areas through the resolver, and dispatches each suite to its framework
 runner.
 
-The selection logic is pure and framework-agnostic -- it reuses the resolver
-(testing_attach_tests, testing_tests_for_areas) and the filesystem area model
-(areas/api.sh). Only the label read touches the network, behind a single seam
-(__testing_dispatch__fetch_labels) so the routing logic is unit-testable without
-a live forge or a real test run.
+Selection is the selectors' (lib/testing/selectors/api.sh): the run is the
+union of their answers, and a file no selector claims widens it. What stays
+here sits above selection: the widening rules, the net-new rule, and the
+plan a run executes. Only the label read touches the network, behind
+__testing_dispatch__fetch_labels, so the routing is unit-testable.
 
 Suite -> runner mapping: a resolved test set is suite-keyed ({"<suite>": [files]}).
 Each suite in the areas `suites` config carries a "runner" field naming the
@@ -141,13 +141,16 @@ Usage: testing_run_full_suites "$suites"
 
 ### `testing_run_suite`
 
-Runs one configured suite in full through its runner, the way a dedicated
-full-suite job does: the suite's runner sees every test it has, and its report
+Runs one configured suite through its runner, by the name the testing config
+gives it: in full, the way a dedicated full-suite job does, or narrowed to
+the given test files, as a traced run does one file at a time. The suite's
+runner sees the files it is handed or every test it has, and its report
 lands wherever that runner leaves one. Writes no metrics record, since one
-suite is not the full run the rollout baseline measures. Fails when the repo
-has no testing config, the config does not validate, or no suite has the name.
+suite is not the full run the rollout baseline measures. Fails when the
+repo has no testing config, the config does not validate, or no suite has
+the name.
 
-Usage: testing_run_suite "<suite>"
+Usage: testing_run_suite "<suite>" [file...]
 
 ### `testing_run_all_frameworks`
 
@@ -202,7 +205,7 @@ Usage: testing_area_names_from_review
 
 ## Private functions
 
-`__testing_dispatch__decide`, `__testing_dispatch__strip_area_prefix`, `__testing_dispatch__full_suite_forced`, `__testing_dispatch__own_asked`, `__testing_dispatch__any_full_suite`, `__testing_dispatch__widened_line`, `__testing_dispatch__widened_area`, `__testing_dispatch__has_drift`, `__testing_dispatch__pure_net_new`, `__testing_dispatch__config_edit_for`, `__testing_dispatch__remapped_line`, `__testing_dispatch__additive_line`, `__testing_dispatch__record_run`, `__testing_dispatch__decision`, `__testing_dispatch__status_word`, `__testing_dispatch__plan_selection`, `__testing_dispatch__areas_to_attach`, `__testing_dispatch__plan_net_new`, `__testing_dispatch__plan_scoped`, `__testing_dispatch__attach_for_plan`, `__testing_dispatch__scoped_line`, `__testing_dispatch__execute`, `__testing_dispatch__observe_none`, `__testing_dispatch__absorb_row`, `__testing_dispatch__invoke_runner`, `__testing_dispatch__note_row`, `__testing_dispatch__observe_all_frameworks`, `__testing_dispatch__observe_full_suites`, `__testing_dispatch__observe_selected`, `__testing_dispatch__resolve_selected`, `__testing_dispatch__merge_selected`, `__testing_dispatch__run_suite_in_full`, `__testing_dispatch__with_flaky_count`, `__testing_dispatch__run_framework_in_full`, `__testing_dispatch__run_suite`, `__testing_dispatch__note_skipped_row`, `__testing_dispatch__note_joined_row`, `__testing_dispatch__fetch_labels`
+`__testing_dispatch__decide`, `__testing_dispatch__strip_area_prefix`, `__testing_dispatch__full_suite_forced`, `__testing_dispatch__own_asked`, `__testing_dispatch__any_full_suite`, `__testing_dispatch__widened_line`, `__testing_dispatch__widened_area`, `__testing_dispatch__has_drift`, `__testing_dispatch__pure_net_new`, `__testing_dispatch__config_edit_for`, `__testing_dispatch__remapped_line`, `__testing_dispatch__additive_line`, `__testing_dispatch__record_run`, `__testing_dispatch__decision`, `__testing_dispatch__status_word`, `__testing_dispatch__plan_selection`, `__testing_dispatch__plan_from_selections`, `__testing_dispatch__attach_reached`, `__testing_dispatch__plan_claimed`, `__testing_dispatch__areas_to_attach`, `__testing_dispatch__plan_net_new`, `__testing_dispatch__plan_scoped`, `__testing_dispatch__attach_for_plan`, `__testing_dispatch__scoped_line`, `__testing_dispatch__execute`, `__testing_dispatch__observe_none`, `__testing_dispatch__absorb_row`, `__testing_dispatch__invoke_runner`, `__testing_dispatch__note_row`, `__testing_dispatch__observe_all_frameworks`, `__testing_dispatch__observe_full_suites`, `__testing_dispatch__observe_selected`, `__testing_dispatch__merge_selected`, `__testing_dispatch__run_suite_in_full`, `__testing_dispatch__with_flaky_count`, `__testing_dispatch__suite_config`, `__testing_dispatch__run_framework_in_full`, `__testing_dispatch__run_suite`, `__testing_dispatch__note_skipped_row`, `__testing_dispatch__note_joined_row`, `__testing_dispatch__fetch_labels`
 
 ## Constants and variables
 

@@ -86,7 +86,7 @@ because it introduces a whole file rather than one function.
   Rejects a library file whose file doc is not labelled for its importers, a
   MODULE or FRAGMENT label on any block but a file doc, and an import of a
   FRAGMENT from outside its module. The label is what the lowering keys on to
-  place the doc in the tree (ADR 000034), so a wrong one puts the file's doc on
+  place the doc in the tree (ADR 000039), so a wrong one puts the file's doc on
   the wrong node; a fragment reached from another directory is the private
   reach ADR 000031 names.
 
@@ -104,7 +104,7 @@ because it introduces a whole file rather than one function.
 
   Rejects a usage heredoc that does not open on HELP, and a HELP heredoc that
   is not the usage. Carrying a HELP heredoc is what marks a file as an
-  entrypoint (ADR 000034), so the label goes on the usage and on nothing else.
+  entrypoint (ADR 000039), so the label goes on the usage and on nothing else.
 
   Usage: comment_lint_usage_label <opts> <files...>
 
@@ -118,7 +118,7 @@ because it introduces a whole file rather than one function.
   Rejects a function doc whose label does not say what the function is to its
   callers: PUB_FUN for a library module's public surface, FUN for a private
   function, a plugin's role, or any function of an entrypoint. The label is
-  what the lowering reads for the function's visibility (ADR 000034), so it
+  what the lowering reads for the function's visibility (ADR 000039), so it
   has to agree with the name ADR 000031 gives the function, and a PUB_FUN or
   FUN on a block that documents no function is a finding too.
 
@@ -135,7 +135,7 @@ because it introduces a whole file rather than one function.
   say what the name is: CONST when the name's last segment is upper case, VAR
   otherwise, with PUB_ in a library file when the name has no leading __
   (ADR 000031). The label is what the lowering reads for the name's kind and
-  visibility (ADR 000034), so it has to agree with the name, and one of the
+  visibility (ADR 000039), so it has to agree with the name, and one of the
   four labels on a block that documents no root assignment is a finding too.
 
   Usage: comment_lint_assignment_label <opts> <files...>
@@ -149,7 +149,7 @@ because it introduces a whole file rather than one function.
 
   Rejects a # comment addressed to a reader anywhere but above a module-root
   constant or variable, and one there that does not lead with the label its
-  name earns (ADR 000035). Inside a function body a comment is a finding: what
+  name earns (ADR 000040). Inside a function body a comment is a finding: what
   it says belongs in the function's doc, or the function splits. A line a tool
   reads, a shellcheck directive or a check's allow marker, is never one.
 

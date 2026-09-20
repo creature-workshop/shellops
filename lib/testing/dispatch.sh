@@ -613,14 +613,14 @@ __testing_dispatch__plan_selection() {
   printf '%s\n' "$__testing_dispatch__plan_selection__plan"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the plan the selectors' answers make: the files they left unclaimed
 and the union of their tests handed to the claimed-file rules, and what each
 selector claimed and contributed set on the plan as .selectors.
 
   $1  The selection context, with .selections (from
       testing__selectors__selections) beside what __testing_dispatch__plan_claimed reads
-DOC
+FUN
 __testing_dispatch__plan_from_selections() {
   __testing_dispatch__plan_from_selections__selections="$(@get "$1" '.selections')"
   __testing_dispatch__plan_from_selections__changed="$(@get "$1" '.changed')"
@@ -643,7 +643,7 @@ __testing_dispatch__plan_from_selections() {
     "$(testing__selectors__attribution "$__testing_dispatch__plan_from_selections__selections")"
 }
 
-:<<'DOC'
+:<<'FUN'
 The mapped areas and every area that loads one of them, or the mapped areas
 alone when their own tests are asked for, with their tests attached: what
 the widening rules read and what the area selector selects from. Fails when
@@ -651,7 +651,7 @@ the attach produced no map: a run on nothing would pass tests it never chose.
 
   $1 the flat area map   $2 the mapped area names   $3 effective suites
   $4 own (struct boolean)
-DOC
+FUN
 __testing_dispatch__attach_reached() {
   __testing_dispatch__attach_reached__reached="$(__testing_dispatch__areas_to_attach "$1" "$2" "$4")" || return 1
   __testing_dispatch__attach_reached__picked="$(testing_pick_areas \
@@ -674,7 +674,7 @@ __testing_dispatch__attach_reached() {
   printf '%s\n' "$__testing_dispatch__attach_reached__attached"
 }
 
-:<<'DOC'
+:<<'FUN'
 Prints the plan once the selectors have answered: the full suite on a
 changed file no selector claims that is not net-new (mapping drift, read
 over every selector), or on an impacted area tagged full_suite; the net-new
@@ -684,7 +684,7 @@ the selectors selected.
 
   $1  The claimed context ({names, mapped, changed, added, unclaimed,
       selected, areas, picked, attached, suites, dispatch})
-DOC
+FUN
 __testing_dispatch__plan_claimed() {
   @let "$1" __testing_dispatch__plan_claimed__ names mapped changed added unclaimed selected areas picked attached suites dispatch own
 
@@ -1222,13 +1222,13 @@ testing_run_suite() {
   testing_run "$__testing_run_suite__runner" "$__testing_run_suite__cfg" "$@"
 }
 
-:<<'DOC'
+:<<'FUN'
 The effective config of the suite the testing config names, or a failure
 naming what is wrong: no config, one that does not validate, or no suite of
 that name.
 
   $1 suite name
-DOC
+FUN
 __testing_dispatch__suite_config() {
   __testing_dispatch__suite_config__config="$(load_areas_config)"
   if ! @defined "$__testing_dispatch__suite_config__config"; then

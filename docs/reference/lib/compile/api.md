@@ -7,9 +7,12 @@ tree is unpacked from (ADR 000034). A type plugin, <name>.type.op.sh,
 lowers to its path with .op.sh as .sh. A module compiles to its tree, the
 document help and the reference render from, and is still imported from its
 source until the engine compiles it. A plugin of another kind compiles to
-nothing: its kind loads it. A source path here is relative to PROJ, and a
-compiled path is relative to the tree, the way the bundle carries it and
-the importer places it.
+nothing: its kind loads it. Beside them the bundle carries the owner's
+seed, the number its OPX ids are drawn from, minted by the first compile
+and carried by every one after, so a compile never changes an id (ADR
+000035). A source path here is relative to PROJ, and a compiled path is
+relative to the tree, the way the bundle carries it and the importer places
+it.
 
   compile__compiled_path lib/structs/types/int.type.op.sh
     ->  lib/structs/types/int.type.sh
@@ -101,6 +104,14 @@ an empty tree, so a source that is gone leaves it. Fails when any source
 does not compile, after trying them all.
 
 Usage: compile__stage <tree> <files>
+
+### `compile__seed`
+
+Puts the owner's seed in the work tree <tree>: the one the bundle carries,
+unpacked at <bundled>, or a fresh one when the bundle carries none. A seed
+once minted is never minted again, so the ids drawn from it last.
+
+Usage: compile__seed <tree> <bundled>
 
 ### `compile__each_source`
 

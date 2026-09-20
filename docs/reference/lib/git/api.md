@@ -97,6 +97,20 @@ List paths changed on the head side since base diverged (three-dot diff).
 
 Usage: git_diff_name_only <base-ref> <head-ref>
 
+### `git__diff_name_status`
+
+List what changed between two commits' trees, one "<status>TAB<path>" line
+per file with the status letter git gives it (A, M, D, T), a rename spelled
+as its delete and its add. A two-commit comparison, not a three-dot one: it
+names every file whose content differs between the two trees, whichever
+side changed it.
+
+  git__diff_name_status 9fa43442 HEAD
+  ->  M	lib/string/api.sh
+      A	lib/string/new.sh
+
+Usage: git__diff_name_status <base-commit> <head-commit>
+
 ### `git_diff_added_name_only`
 
 List the paths git reports as added (status A) on the head side since base

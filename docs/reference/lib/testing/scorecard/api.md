@@ -13,13 +13,20 @@ from the manifest and tree:
   orphans        test files under a suite root that no area would ever select
   untested_areas code areas with no test attached and no inert declaration
   undeclared_dirs directories under a grouping area that no child area claims
+  trace_gaps     files a test was traced reading that a change to would not
+                 select it, when a trace map has been recorded
+  reach_gaps     suites a test was traced reaching outside its process tree
+                 from, an address or a program the trace cannot follow, that
+                 the config does not mark out_of_tree
 
 plus per-area rows (paths, per-suite test counts, how many of those the
 importers of the area brought, flags) and a summary whose .ready flag is the
 phase-1 entry criterion: every tracked path mapped, no dead references, no
 orphans, no untested area. undeclared_dirs is advisory and stays out of
 that verdict: an undeclared directory's files fall to the grouping area and
-run whatever it runs, so the gap costs time, never safety.
+run whatever it runs, so the gap costs time, never safety. trace_gaps and
+reach_gaps are advisory too, and present only once a traced full run has
+left a map (lib/testing/trace).
 
 Mapping health answers "is selection safe to switch on?". The rollout block
 answers "was it worth switching on?", summed from the per-run metrics records
@@ -95,7 +102,7 @@ Usage: testing_scorecard_render "$scorecard"
 
 ## Private functions
 
-`__scorecard__report`, `__scorecard__unconfigured_report`, `__scorecard__gaps`, `__scorecard__missing_path_finding`, `__scorecard__summary_block`, `__scorecard__gap_checks`, `__scorecard__untested_areas`, `__scorecard__undeclared_dirs`, `__scorecard__blocks_typed`, `__scorecard__with_rollout`, `__scorecard__tracked_files`, `__scorecard__unmapped`, `__scorecard__missing_paths`, `__scorecard__dead_tests`, `__scorecard__orphans`, `__scorecard__area_rows`, `__scorecard__add_len`, `__scorecard__gap_count`, `__scorecard__orphan_count`, `__scorecard__gap_counts`, `__scorecard__ready`, `__scorecard__summary`
+`__scorecard__report`, `__scorecard__unconfigured_report`, `__scorecard__gaps`, `__scorecard__missing_path_finding`, `__scorecard__summary_block`, `__scorecard__with_trace_gaps`, `__scorecard__gap_checks`, `__scorecard__untested_areas`, `__scorecard__undeclared_dirs`, `__scorecard__blocks_typed`, `__scorecard__with_rollout`, `__scorecard__tracked_files`, `__scorecard__unmapped`, `__scorecard__missing_paths`, `__scorecard__dead_tests`, `__scorecard__orphans`, `__scorecard__area_rows`, `__scorecard__add_len`, `__scorecard__gap_count`, `__scorecard__orphan_count`, `__scorecard__gap_counts`, `__scorecard__ready`, `__scorecard__summary`
 
 ## Constants and variables
 

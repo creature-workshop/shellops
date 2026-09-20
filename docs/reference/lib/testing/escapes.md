@@ -77,6 +77,21 @@ not narrow has none.
 
 Usage: testing_escapes "$record" "$failed"
 
+### `testing_escapes_by_selector`
+
+The failing tests each selector's own answer would have skipped, per
+selector on the record: over the file-keyed suite rows, the failed keys the
+selector's tests for that suite leave out. A shadow selector is judged by
+this before it may leave a test out, and an escape is laid at a tier's
+door by it. A record naming no selectors has none to judge.
+
+  testing_escapes_by_selector "$record" '{"unit": ["test/b.bats"]}'
+  -> {"areas": [], "trace": ["test/b.bats"]}
+
+  $1 record   $2 failed keys by suite (object)
+
+Usage: testing_escapes_by_selector "$record" "$failed"
+
 ### `testing_escapes_own_failures`
 
 A pipeline's failed keys with those already failing on the branch the review

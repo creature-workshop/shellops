@@ -157,6 +157,8 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/markdown/api.sh`](lib/markdown/api.md) | - | *Undocumented.* |
 | [`lib/node/api.sh`](lib/node/api.md) | module | Node.js project automation API. |
 | [`lib/node/packages.sh`](lib/node/packages.md) | fragment | npm packages as ops.lock tools, for the npm channel. |
+| [`lib/opx/api.sh`](lib/opx/api.md) | fragment | OPX as a data format: a JSON value stored as an OPX document and read back. |
+| [`lib/opx/seed.sh`](lib/opx/seed.md) | module | The seed an owner's OPX ids are drawn from. `ops compile` mints it once and |
 | [`lib/os/api.sh`](lib/os/api.md) | module | Operating-system path helpers: what exists on disk, and where. |
 | [`lib/pandoc/api.sh`](lib/pandoc/api.md) | module | Document conversion with pandoc. |
 | [`lib/pandoc/fixtures.sh`](lib/pandoc/fixtures.md) | fragment | Fixtures for the pandoc domain: a markdown document with front matter, and a |
@@ -240,6 +242,13 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/testing/scorecard/api.sh`](lib/testing/scorecard/api.md) | module | Readiness reporting for impact-based test selection. |
 | [`lib/testing/scorecard/gate.sh`](lib/testing/scorecard/gate.md) | module | The scorecard's verdict, and the exit status a CI job carries it as. |
 | [`lib/testing/scorecard/summary.sh`](lib/testing/scorecard/summary.md) | module | The scorecard as the short markdown a comment carries. |
+| [`lib/testing/selectors/api.sh`](lib/testing/selectors/api.md) | module | Selectors: the plugins that answer "for these changed files, which tests", |
+| [`lib/testing/trace/_observation.sh`](lib/testing/trace/_observation.md) | fragment | Reading a trace back as the observation a test leaves: the tracked files it |
+| [`lib/testing/trace/_tracer.sh`](lib/testing/trace/_tracer.md) | fragment | Recording which files a command touches by watching its processes: strace |
+| [`lib/testing/trace/api.sh`](lib/testing/trace/api.md) | module | The trace: which files a test touches, watched at the process level rather |
+| [`lib/testing/trace/audit.sh`](lib/testing/trace/audit.md) | module | Auditing the static selection against the trace map: every file a test was |
+| [`lib/testing/trace/location.sh`](lib/testing/trace/location.md) | module | Where the trace map lives: the directory a traced run writes it to and the |
+| [`lib/testing/trace/map.sh`](lib/testing/trace/map.md) | fragment | The trace map: every test of every file-keyed suite run one file at a time |
 | [`lib/time/api.sh`](lib/time/api.md) | module | API for date/time values. |
 | [`lib/toml/api.sh`](lib/toml/api.md) | module | Section-aware TOML read/write primitives. |
 | [`lib/toolchain/api.sh`](lib/toolchain/api.md) | module | The toolchain: the tools a project's ops.lock files pin, and what one of |

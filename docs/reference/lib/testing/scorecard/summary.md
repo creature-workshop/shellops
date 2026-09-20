@@ -39,6 +39,8 @@ Example, this repo over a month of recorded runs:
   - orphan tests: 0
   - untested areas: 0
   - undeclared directories (advisory): 0
+  - trace gaps (advisory): 3
+  - suites reaching out of tree unmarked (advisory): 0
 
   **Rollout:** 24 runs (19 selected, 5 full suite)
 
@@ -49,7 +51,11 @@ Example, this repo over a month of recorded runs:
   - confidence: 16 of 20 narrowed & inert runs in a row without missed failures since the escape at 2026-09-05T22:16:00Z
   - narrowed & inert runs without a verdict: 0
 
-The reason line says which branch of the dispatch decision dominated:
+The trace-gaps and reaching-suites lines appear once a traced full run has
+left a map: files a test was seen reading that a change to would not select
+it, and suites whose tests were seen reaching an address or a program the
+trace cannot follow without the config saying so. The reason
+line says which branch of the dispatch decision dominated:
 "impacted_areas (19 runs)" reads as selection mostly narrowing, while
 "no_labels (19 runs)" would read as most MRs never getting labeled -- wide
 runs whose fix is labeling, not the resolver. The confidence line is the
