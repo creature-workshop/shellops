@@ -1,6 +1,6 @@
 # ADR.7: Work arrives as fragments
 
-- Status: proposed
+- Status: approved
 - Date: 2026-01-01
 - Merge request: https://example.com/org/tool/-/merge_requests/1
 - Implementation: not started

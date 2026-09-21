@@ -14,7 +14,8 @@ A repository opts in by naming the form in lint.json:
 
 A one-page record opens on the title "# ADR.<n>: <the decision>", carrying
 its own number without leading zeros. Its header has Status, Date and Merge
-request lines. Its sections are Context, Decision and Consequences, in that
+request lines, and its status is approved or names the record that superseded
+it. Its sections are Context, Decision and Consequences, in that
 order. It cites another record as a link whose text is ADR.<n>@<repository>.
 Its prose, from the Context heading to the end, fits a page: 450 words unless
 lint.json says otherwise, with fenced examples and figure lines free.
@@ -38,6 +39,22 @@ Usage: lint__decisions__form__shape <opts> <files...>
 PUB_FUN
 lint__decisions__form__shape() {
   __lint__decisions__form__each adr_shape "$@"
+}
+
+: <<'PUB_FUN'
+Prints a finding for each record among <files...> whose Status line says
+anything but approved, or superseded by a linked record. A record is merged by
+being approved, so one that says proposed is wrong the moment it lands.
+
+  lint__decisions__form__status "$opts" adrs/0007-fragments/adr.md
+    ->  adrs/0007-fragments/adr.md:3: the status is "approved", or "superseded by" and a link to the ADR that did
+
+Returns 0 when every record's status stands, 1 otherwise.
+
+Usage: lint__decisions__form__status <opts> <files...>
+PUB_FUN
+lint__decisions__form__status() {
+  __lint__decisions__form__each adr_status "$@"
 }
 
 : <<'PUB_FUN'
