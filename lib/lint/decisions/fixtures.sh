@@ -77,8 +77,8 @@ Writes the sample <sample> into the working tree of the repository at <dir> as
 the one-page record <folder>/<name>/adr.md, uncommitted. Prints the record's
 path.
 
-  lint__decisions__fixture_one_page "$repo" adrs 0007-fragments one_page
-    ->  $repo/adrs/0007-fragments/adr.md
+  lint__decisions__fixture_one_page "$repo" adrs 000007-fragments one_page
+    ->  $repo/adrs/000007-fragments/adr.md
 
 Usage: lint__decisions__fixture_one_page <dir> <folder> <name> <sample>
 PUB_FUN

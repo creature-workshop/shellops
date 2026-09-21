@@ -94,3 +94,11 @@ PUB_FUN
 lint_config_decisions_page_words() {
   @get "$1" '.decisions.page_words' 450
 }
+
+: <<'PUB_FUN'
+Prints how many digits a one-page decision record's number is written with,
+6 by default.
+PUB_FUN
+lint_config_decisions_number_digits() {
+  @get "$1" '.decisions.number_digits' 6
+}

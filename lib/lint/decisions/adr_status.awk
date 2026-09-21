@@ -6,8 +6,8 @@
 # example is left alone. Reads one record, named on the command line. Exits 1
 # when there is a finding.
 #
-#     "- Status: proposed" on line 3 of adrs/0007-fragments/adr.md
-#       ->  adrs/0007-fragments/adr.md:3: the status is "approved", or "superseded by" and a link to the ADR that did
+#     "- Status: proposed" on line 3 of adrs/000007-fragments/adr.md
+#       ->  adrs/000007-fragments/adr.md:3: the status is "approved", or "superseded by" and a link to the ADR that did
 
 function is_status(line) {
   return line ~ /^- Status: /
