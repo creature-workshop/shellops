@@ -2,50 +2,39 @@
 # two translators so what one writes the other reads back.
 #
 # An object is a composite whose children carry its keys as their roles, and
-# an array a composite whose children are all "item". A key that is no legal
-# role ("test/a.bats", "recorded_at"), or that is one of the two roles the
-# mapping keeps for itself, is an "entry" holding its "name" and its "value":
+# an array a composite whose children are all "item". A key is any text at
+# all, so one that is no bare role ("test/a.bats", "recorded_at", ""), or
+# that spells the role an array keeps for its elements, is written quoted:
 #
-#   {"runner":"bats","tests":{"test/a.bats":{"reads":["lib/a.sh"]}}}
+#   {"runner":"bats","tests":{"test/a.bats":{"reads":["lib/a.sh"]}},"item":1}
 #
 #   aaaaa 0.value
 #   aaaab 1.runner:string."bats"
 #   aaaac 1.tests
-#   aaaad 2.entry
-#   aaaae 3.name:string."test/a.bats"
-#   aaaaf 3.value
-#   aaaag 4.reads
-#   aaaah 5.item:string."lib/a.sh"
+#   aaaad 2."test/a.bats"
+#   aaaae 3.reads
+#   aaaaf 4.item:string."lib/a.sh"
+#   aaaag 1."item":int.1
 #
-# A number is "int" when it is written as one and "number" otherwise, its
-# text kept as written. OPX names no null and cannot tell an empty object
-# from an empty array, so the mapping adds three leaves: "null.null",
-# "object.empty" and "array.empty".
+# An object holds a key once. A number is "int" when it is written as one
+# and "number" otherwise, its text kept as written. OPX names no null and
+# cannot tell an empty object from an empty array, so the mapping adds three
+# leaves: "null.null", "object.empty" and "array.empty".
 
 # The role of every element of an array.
 function opx_item_role() {
   return "item"
 }
 
-# The role of an object member whose key is carried as a value.
-function opx_entry_role() {
-  return "entry"
-}
-
-# The role, under an entry, of the member's key.
-function opx_name_role() {
-  return "name"
-}
-
-# The role, under an entry, of the member's value.
+# The role of a document's root when its writer names none.
 function opx_value_role() {
   return "value"
 }
 
-# Whether an object key can be its member's role: a legal role that the
-# mapping does not keep for itself.
-function opx_key_is_role(key) {
-  if (key == opx_item_role() || key == opx_entry_role()) {
+# Whether an object key is written bare: a bare role that is not the one an
+# array keeps for its elements.
+function opx_key_is_bare(key) {
+  if (key == opx_item_role()) {
     return 0
   }
   return key ~ /^[a-z][a-z0-9-]*$/

@@ -7,9 +7,17 @@
 # value is double-quoted with \" \\ \n \t \r escaped; every other type's
 # value is bare.
 #
+# A role is written bare when it is a word of [a-z][a-z0-9-]*, and quoted
+# and escaped as a string value is when it is any other text, so a role can
+# hold a space, a dot, a colon or nothing at all and the line still splits
+# one way.
+#
 #   aaaac 2.read:string."lib/a.sh"
 #   opx_id -> aaaac   opx_depth -> 2   opx_role -> read
 #   opx_type -> string   opx_value -> lib/a.sh
+#
+#   aaaad 2."recorded_at":int.3
+#   opx_role -> recorded_at   opx_role_is_quoted -> 1
 
 # The node's id: everything before the first space.
 function opx_id(line) {
@@ -33,25 +41,60 @@ function opx_node(line, __body) {
   return substr(__body, index(__body, ".") + 1)
 }
 
-# Whether the line is a leaf. A role holds no colon, so the first one on the
-# line opens the leaf's type.
-function opx_is_leaf(line) {
-  return index(opx_node(line), ":") > 0
+# How many characters of node a quoted role takes, its two quotes counted:
+# up to the first quote no backslash escapes.
+function opx_quoted_role_length(node, __i, __c) {
+  for (__i = 2; __i <= length(node); __i++) {
+    __c = substr(node, __i, 1)
+    if (__c == "\\") {
+      __i++
+    } else if (__c == "\"") {
+      return __i
+    }
+  }
+  return length(node)
 }
 
-# The node's role.
-function opx_role(line, __node) {
-  __node = opx_node(line)
-  if (index(__node, ":") == 0) {
-    return __node
+# How many characters of node a bare role takes: up to the colon that opens
+# a leaf's type, or all of a composite.
+function opx_bare_role_length(node) {
+  if (index(node, ":") == 0) {
+    return length(node)
   }
-  return substr(__node, 1, index(__node, ":") - 1)
+  return index(node, ":") - 1
+}
+
+# The node's role as the line writes it, quotes and escapes included.
+function opx_written_role(line, __node) {
+  __node = opx_node(line)
+  if (substr(__node, 1, 1) == "\"") {
+    return substr(__node, 1, opx_quoted_role_length(__node))
+  }
+  return substr(__node, 1, opx_bare_role_length(__node))
+}
+
+# Whether the node's role is written quoted.
+function opx_role_is_quoted(line) {
+  return substr(opx_node(line), 1, 1) == "\""
+}
+
+# Whether the line is a leaf: whether anything follows its role.
+function opx_is_leaf(line) {
+  return length(opx_node(line)) > length(opx_written_role(line))
+}
+
+# The node's role: a quoted one unquoted and unescaped.
+function opx_role(line, __written) {
+  __written = opx_written_role(line)
+  if (!opx_role_is_quoted(line)) {
+    return __written
+  }
+  return opx_unescape(substr(__written, 2, length(__written) - 2))
 }
 
 # A leaf past its role: "<type>.<value>".
-function opx_typed(line, __node) {
-  __node = opx_node(line)
-  return substr(__node, index(__node, ":") + 1)
+function opx_typed(line) {
+  return substr(opx_node(line), length(opx_written_role(line)) + 2)
 }
 
 # A leaf's type, or nothing for a composite.
@@ -80,7 +123,7 @@ function opx_value(line, __raw) {
 
 # Whether the line is a well-formed node of either kind.
 function opx_is_node(line) {
-  return line ~ /^[a-zA-Z0-9_-]+ [0-9]+\.[a-z][a-z0-9-]*(:[a-z][a-z0-9-]*\..*)?$/
+  return line ~ /^[a-zA-Z0-9_-]+ [0-9]+\.([a-z][a-z0-9-]*|"([^"\\]|\\.)*")(:[a-z][a-z0-9-]*\..*)?$/
 }
 
 # The character an escape's letter names, or the letter itself for \" and \\.

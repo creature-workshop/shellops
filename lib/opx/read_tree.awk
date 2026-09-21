@@ -2,13 +2,14 @@
 # line at a time into the structs node table. Shared by every translator out
 # of OPX. The root's role is not part of the value and is dropped. Loaded
 # after the structs JSON runtime, lines.awk and mapping.awk. Dies, naming
-# the line, on one that is no node or that sits deeper than its place in
-# the tree allows.
+# the line, on one that is no node, that sits deeper than its place in the
+# tree allows or under a leaf, that repeats a key of its object, or that
+# mixes an array's items with an object's members.
 #
 # A program calls opx_read_line on every line and opx_read_root once they are
 # all read. While reading, OPEN[depth] is the node the lines at depth+1
-# attach to, and ENTRY_NAME[depth] the key of the entry open at depth, whose
-# "value" child attaches to the node above the entry instead.
+# attach to, and OPEN_IS_LEAF[depth] whether that node is a leaf, which
+# takes no children.
 
 # Dies naming the line that cannot be read.
 function refuse(why) {
@@ -54,67 +55,71 @@ function line_node(line) {
   return json_new("object")
 }
 
-# Attaches node under parent: as the next element when it is an item, which
-# makes the parent an array, and under its role otherwise.
-function attach(parent, role, node) {
-  if (role == opx_item_role()) {
-    J_TYPE[parent] = "array"
-    json_array_append(parent, node)
-    return
+# Whether the line is an element of an array: its role is the bare one an
+# array keeps. Quoted, the same text is an object's key.
+function is_item(line) {
+  return !opx_role_is_quoted(line) && opx_role(line) == opx_item_role()
+}
+
+# Attaches node to parent as its next element, which makes the parent an
+# array. Dies when the parent already holds a member.
+function attach_item(parent, node) {
+  if (J_N[parent] > 0 && J_TYPE[parent] != "array") {
+    refuse("an item beside an object's members")
   }
-  json_object_append(parent, role, node)
+  J_TYPE[parent] = "array"
+  json_array_append(parent, node)
 }
 
-# Reads a line under an open entry: its name is kept, and its value attaches
-# to the node above the entry under that name.
-function read_entry_child(line, depth, role, __node) {
-  if (role == opx_name_role()) {
-    ENTRY_NAME[depth - 1] = opx_value(line)
-    return
+# Attaches node to parent under key. Dies when the parent holds items, or
+# already holds the key.
+function attach_member(parent, key, node) {
+  if (J_TYPE[parent] == "array") {
+    refuse("a member beside an array's items")
   }
-  __node = line_node(line)
-  json_object_append(OPEN[depth - 2], ENTRY_NAME[depth - 1], __node)
-  OPEN[depth] = __node
+  if ((parent, key) in MEMBER_READ) {
+    refuse("a key its object already holds")
+  }
+  MEMBER_READ[parent, key] = 1
+  json_object_append(parent, key, node)
 }
 
-# Reads a line that opens an entry: the lines under it attach past it.
-function read_entry(depth) {
-  IS_ENTRY[depth] = 1
-  ENTRY_NAME[depth] = ""
+# Attaches the line's node under parent: as an element or as a member.
+function attach(parent, line, node) {
+  if (is_item(line)) {
+    attach_item(parent, node)
+  } else {
+    attach_member(parent, opx_role(line), node)
+  }
 }
 
-# Reads any other line: a node attached under the one open above it.
-function read_node(line, depth, role, __node) {
+# Reads a line: a node attached under the one open above it.
+function read_node(line, depth, __node) {
   __node = line_node(line)
   if (depth == 0) {
     ROOT = __node
   } else {
-    attach(OPEN[depth - 1], role, __node)
+    attach(OPEN[depth - 1], line, __node)
   }
   OPEN[depth] = __node
+  OPEN_IS_LEAF[depth] = opx_is_leaf(line)
 }
 
 # Reads one line into the tree.
-function opx_read_line(line, __depth, __role) {
+function opx_read_line(line, __depth) {
   if (!opx_is_node(line)) {
     refuse("not an OPX node")
   }
   __depth = opx_depth(line)
-  __role = opx_role(line)
   if ((LINES_READ == 0) != (__depth == 0) || __depth > DEEPEST + 1) {
     refuse("out of place in the tree")
   }
+  if (__depth > 0 && OPEN_IS_LEAF[__depth - 1]) {
+    refuse("under a leaf, which takes no children")
+  }
   DEEPEST = __depth
   LINES_READ++
-  IS_ENTRY[__depth] = 0
-
-  if (__depth > 0 && IS_ENTRY[__depth - 1]) {
-    read_entry_child(line, __depth, __role)
-  } else if (__role == opx_entry_role() && !opx_is_leaf(line)) {
-    read_entry(__depth)
-  } else {
-    read_node(line, __depth, __role)
-  }
+  read_node(line, __depth)
 }
 
 # The node the document's root holds. Dies when no line was read.
