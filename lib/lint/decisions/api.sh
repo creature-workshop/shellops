@@ -30,8 +30,8 @@ decision record is passed over. <opts>.config names the folder.
 
   lint__decisions__adr_number_is_unique "$(@obj)" docs/decisions/000034-a-climb.md
     ->  docs/decisions/000034-a-climb.md:1: number 000034 is taken by 000034-a-bundle.md
-  lint__decisions__adr_number_is_unique "$opts" adrs/0007-fragments/adr.md
-    ->  adrs/0007-fragments/adr.md:1: number 0007 is taken by 0007-singlets
+  lint__decisions__adr_number_is_unique "$opts" adrs/000007-fragments/adr.md
+    ->  adrs/000007-fragments/adr.md:1: number 000007 is taken by 000007-singlets
 
 Returns 0 when every number is its record's alone, 1 otherwise.
 

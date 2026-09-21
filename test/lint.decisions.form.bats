@@ -13,7 +13,7 @@ setup() {
 }
 
 @test "lint__decisions__form__shape: passes a record that keeps the one-page shape" {
-  __record="$(lint__decisions__fixture_one_page "$PROJ" adrs 0007-fragments one_page)"
+  __record="$(lint__decisions__fixture_one_page "$PROJ" adrs 000007-fragments one_page)"
 
   run lint__decisions__form__shape "$ONE_PAGE" "$__record"
   assert_success
@@ -21,7 +21,7 @@ setup() {
 }
 
 @test "lint__decisions__form__shape: flags a title carrying another number, a missing header line and sections out of order" {
-  __record="$(lint__decisions__fixture_one_page "$PROJ" adrs 0007-misshapen misshapen)"
+  __record="$(lint__decisions__fixture_one_page "$PROJ" adrs 000007-misshapen misshapen)"
 
   run lint__decisions__form__shape "$ONE_PAGE" "$__record"
   assert_failure
@@ -31,7 +31,7 @@ setup() {
 }
 
 @test "lint__decisions__form__shape: passes every file in a repository that names no form" {
-  __record="$(lint__decisions__fixture_one_page "$PROJ" adrs 0007-misshapen misshapen)"
+  __record="$(lint__decisions__fixture_one_page "$PROJ" adrs 000007-misshapen misshapen)"
 
   run lint__decisions__form__shape "$(@obj '.config.decisions.folder' adrs)" "$__record"
   assert_success
@@ -40,7 +40,7 @@ setup() {
 
 @test "lint__decisions__form__shape: passes over the template and markdown outside the folder" {
   __template="$(lint__decisions__fixture_one_page "$PROJ" adrs template misshapen)"
-  __elsewhere="$(lint__decisions__fixture_one_page "$PROJ" notes 0007-misshapen misshapen)"
+  __elsewhere="$(lint__decisions__fixture_one_page "$PROJ" notes 000007-misshapen misshapen)"
 
   run lint__decisions__form__shape "$ONE_PAGE" "$__template" "$__elsewhere"
   assert_success
@@ -48,8 +48,8 @@ setup() {
 }
 
 @test "lint__decisions__form__status: passes a record that is approved, and one that names the record that superseded it" {
-  __approved="$(lint__decisions__fixture_one_page "$PROJ" adrs 0007-fragments one_page)"
-  __superseded="$(lint__decisions__fixture_one_page "$PROJ" adrs 0008-an-earlier-one superseded)"
+  __approved="$(lint__decisions__fixture_one_page "$PROJ" adrs 000007-fragments one_page)"
+  __superseded="$(lint__decisions__fixture_one_page "$PROJ" adrs 000008-an-earlier-one superseded)"
 
   run lint__decisions__form__status "$ONE_PAGE" "$__approved" "$__superseded"
   assert_success
@@ -57,7 +57,7 @@ setup() {
 }
 
 @test "lint__decisions__form__status: flags a record that still says proposed, on its Status line" {
-  __record="$(lint__decisions__fixture_one_page "$PROJ" adrs 0007-fragments unapproved)"
+  __record="$(lint__decisions__fixture_one_page "$PROJ" adrs 000007-fragments unapproved)"
 
   run lint__decisions__form__status "$ONE_PAGE" "$__record"
   assert_failure
@@ -65,15 +65,41 @@ setup() {
 }
 
 @test "lint__decisions__form__status: passes every file in a repository that names no form" {
-  __record="$(lint__decisions__fixture_one_page "$PROJ" adrs 0007-fragments unapproved)"
+  __record="$(lint__decisions__fixture_one_page "$PROJ" adrs 000007-fragments unapproved)"
 
   run lint__decisions__form__status "$(@obj '.config.decisions.folder' adrs)" "$__record"
   assert_success
   assert_output ""
 }
 
-@test "lint__decisions__form__citations: passes a linked citation and a bare one inside a fenced example" {
+@test "lint__decisions__form__number_width: passes a record whose number has six digits" {
+  __record="$(lint__decisions__fixture_one_page "$PROJ" adrs 000007-fragments one_page)"
+
+  run lint__decisions__form__number_width "$ONE_PAGE" "$__record"
+  assert_success
+  assert_output ""
+}
+
+@test "lint__decisions__form__number_width: flags a record padded to four digits, saying the number it should carry" {
   __record="$(lint__decisions__fixture_one_page "$PROJ" adrs 0007-fragments one_page)"
+
+  run lint__decisions__form__number_width "$ONE_PAGE" "$__record"
+  assert_failure
+  assert_output "$__record:1: the record's number is written with 6 digits: 000007"
+}
+
+@test "lint__decisions__form__number_width: holds a record to the width lint.json sets" {
+  __record="$(lint__decisions__fixture_one_page "$PROJ" adrs 0007-fragments one_page)"
+
+  __opts="$(@set "$ONE_PAGE" '.config.decisions.number_digits' 4)"
+
+  run lint__decisions__form__number_width "$__opts" "$__record"
+  assert_success
+  assert_output ""
+}
+
+@test "lint__decisions__form__citations: passes a linked citation and a bare one inside a fenced example" {
+  __record="$(lint__decisions__fixture_one_page "$PROJ" adrs 000007-fragments one_page)"
 
   run lint__decisions__form__citations "$ONE_PAGE" "$__record"
   assert_success
@@ -81,7 +107,7 @@ setup() {
 }
 
 @test "lint__decisions__form__citations: flags an unlinked citation and one spelled the old way, each on its line" {
-  __record="$(lint__decisions__fixture_one_page "$PROJ" adrs 0007-loose loose_citations)"
+  __record="$(lint__decisions__fixture_one_page "$PROJ" adrs 000007-loose loose_citations)"
 
   run lint__decisions__form__citations "$ONE_PAGE" "$__record"
   assert_failure
@@ -90,7 +116,7 @@ setup() {
 }
 
 @test "lint__decisions__form__page: passes a record within the default page, its fence and figure line free" {
-  __record="$(lint__decisions__fixture_one_page "$PROJ" adrs 0007-fragments one_page)"
+  __record="$(lint__decisions__fixture_one_page "$PROJ" adrs 000007-fragments one_page)"
 
   run lint__decisions__form__page "$ONE_PAGE" "$__record"
   assert_success
@@ -98,7 +124,7 @@ setup() {
 }
 
 @test "lint__decisions__form__page: flags a record past the page lint.json sets, saying both counts" {
-  __record="$(lint__decisions__fixture_one_page "$PROJ" adrs 0007-fragments one_page)"
+  __record="$(lint__decisions__fixture_one_page "$PROJ" adrs 000007-fragments one_page)"
   __opts="$(@set "$ONE_PAGE" '.config.decisions.page_words' 20)"
 
   run lint__decisions__form__page "$__opts" "$__record"
@@ -107,9 +133,9 @@ setup() {
 }
 
 @test "lint__decisions__form__is_record: prints true for a numbered directory's adr.md and a numbered file, false for the rest" {
-  assert_equal "$(lint__decisions__form__is_record adrs adrs/0007-fragments/adr.md)" true
+  assert_equal "$(lint__decisions__form__is_record adrs adrs/000007-fragments/adr.md)" true
   assert_equal "$(lint__decisions__form__is_record docs/decisions /repo/docs/decisions/000034-a-climb.md)" true
   assert_equal "$(lint__decisions__form__is_record adrs adrs/template/adr.md)" false
-  assert_equal "$(lint__decisions__form__is_record adrs adrs/0007-fragments/figures/notes.md)" false
+  assert_equal "$(lint__decisions__form__is_record adrs adrs/000007-fragments/figures/notes.md)" false
   assert_equal "$(lint__decisions__form__is_record adrs README.md)" false
 }

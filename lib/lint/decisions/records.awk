@@ -7,11 +7,11 @@
 # directory named <number>-<slug>:
 #
 #     record_name("docs/decisions/000034-a-climb.md")  ->  "000034-a-climb.md"
-#     record_name("adrs/0007-fragments/adr.md")        ->  "0007-fragments"
+#     record_name("adrs/000007-fragments/adr.md")      ->  "000007-fragments"
 #     record_name("adrs/template/adr.md")              ->  "template"
-#     number_of("0007-fragments")                      ->  "0007"
+#     number_of("000007-fragments")                    ->  "000007"
 #     number_of("template")                            ->  ""
-#     plain_number("0007")                             ->  7
+#     plain_number("000007")                           ->  7
 
 function record_name(path, __parts, __count) {
   __count = split(path, __parts, "/")

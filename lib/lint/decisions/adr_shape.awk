@@ -5,8 +5,8 @@
 # Reads one record, named on the command line. Exits 1 when there is a finding.
 # Loaded after records.awk.
 #
-#     adrs/0007-fragments/adr.md opening "# ADR.8: ..."
-#       ->  adrs/0007-fragments/adr.md:1: the title is "# ADR.7: <the decision>", the record's number
+#     adrs/000007-fragments/adr.md opening "# ADR.8: ..."
+#       ->  adrs/000007-fragments/adr.md:1: the title is "# ADR.7: <the decision>", the record's number
 
 function main(line) {
   if (FNR == 1) {
