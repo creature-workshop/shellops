@@ -25,10 +25,6 @@ function is_blank_line(line) {
   return (line ~ /^[ \t]*$/)
 }
 
-function is_comment_line(line) {
-  return (line ~ /^[ \t]*#/)
-}
-
 # True when LINE is a directive comment: configuration a tool reads
 # (shellcheck, bats tags, banner-lint waivers), not commentary about code.
 function is_directive_comment(line) {
@@ -93,7 +89,7 @@ FNR == 1 {
     allow_until = FNR + 3
   }
 
-  if (is_comment_line($0)) {
+  if (is_comment($0)) {
     take_comment($0)
     next
   }

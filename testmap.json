@@ -433,6 +433,7 @@
               "test/lint.registry.bats",
               "test/lint-cli.bats",
               "test/lint.awk-early-exit.bats",
+              "test/lint.awk-lex.bats",
               "test/lint.awk-style.bats",
               "test/lint.banners.bats",
               "test/lint.comments.bats",

@@ -212,6 +212,7 @@ FUN
 __lint__awk_style_scan() {
   awk \
     -f "$__lint__DIR/scan.awk" \
+    -f "$__lint__DIR/awk_lex.awk" \
     -f "$__lint__DIR/awk_style_scan.awk" \
     "$@"
 }
@@ -246,6 +247,7 @@ FUN
 __lint__awk_early_exit_scan() {
   awk \
     -f "$__lint__DIR/scan.awk" \
+    -f "$__lint__DIR/awk_lex.awk" \
     -f "$__lint__DIR/awk_early_exit.awk" \
     "$@"
 }

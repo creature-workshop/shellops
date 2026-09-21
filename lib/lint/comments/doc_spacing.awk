@@ -22,11 +22,6 @@
 # Output: "<name>:<lineno>: <message>", <lineno> being FNR, awk's line number
 # within the current file. Vars: -v fname=<display name> (default FILENAME).
 
-# True when LINE is a whole-line `#` comment.
-function is_comment(line) {
-  return (line ~ /^[ \t]*#/)
-}
-
 # True when LINE is the one-line doc form (ADR 000040).
 function is_typed(line) {
   return (line ~ /^# (CONST|PUB_CONST|VAR|PUB_VAR): /)

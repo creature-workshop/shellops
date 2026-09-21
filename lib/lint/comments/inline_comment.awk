@@ -56,11 +56,6 @@ function is_library(key) {
   return (key ~ /^(lib|interpreter)\// && key !~ /\.template\.sh$/)
 }
 
-# True when LINE is a whole-line `#` comment.
-function is_comment(line) {
-  return (line ~ /^[ \t]*#/)
-}
-
 # True when the comment LINE is addressed to a tool: the shebang, a shellcheck
 # directive, a shim's reason, or a check's allow marker.
 function is_directive(line) {

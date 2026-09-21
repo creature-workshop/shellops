@@ -63,11 +63,6 @@ function is_file_label(term) {
   return (term == "MODULE" || term == "FRAGMENT" || term == "HELP")
 }
 
-# True when LINE is a whole-line `#` comment.
-function is_comment(line) {
-  return (line ~ /^[ \t]*#/)
-}
-
 # True when LINE is the one-line doc form: a `#` comment leading with one of
 # the four labels (ADR 000040).
 function is_typed(line) {
