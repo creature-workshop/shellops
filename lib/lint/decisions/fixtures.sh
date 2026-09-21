@@ -7,8 +7,9 @@ record of its own, and a one-page record in a directory of its own. Paths are
 given, never read from a harness variable.
 
 The one-page samples sit beside this file: one_page.fixture.md keeps the form,
-misshapen.fixture.md breaks its shape, and loose_citations.fixture.md cites
-without linking.
+misshapen.fixture.md breaks its shape, loose_citations.fixture.md cites
+without linking, unapproved.fixture.md still says proposed, and
+superseded.fixture.md names the record that superseded it.
 FRAGMENT
 
 __lint__decisions__FIXTURES="$SHELLOPS_DIR/lib/lint/decisions"
