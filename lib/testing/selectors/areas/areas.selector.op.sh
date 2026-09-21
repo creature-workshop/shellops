@@ -14,7 +14,7 @@ declared and derived, never observed, so it is never the reason a test is
 left out.
 DOC
 
-__areas__REACHING="$SHELLOPS_DIR/lib/testing/selectors/areas/reaching.jq"
+__testing__selectors__areas__REACHING="$SHELLOPS_DIR/lib/testing/selectors/areas/reaching.jq"
 @selector.areas() {
   :<<'FUN'
 The map is a prior.
@@ -43,7 +43,7 @@ FUN
     __areas_select__claimed="$(@difference "$1" "$__areas_select__unclaimed")"
 
     if ! @defined "$__areas_select__attached"; then
-      __areas_select__attached="$(__areas__attach \
+      __areas_select__attached="$(__testing__selectors__areas__attach \
         "$__areas_select__areas" \
         "$__areas_select__names" \
         "$__areas_select__suites"
@@ -53,7 +53,7 @@ FUN
       "$__areas_select__attached" \
       "$__areas_select__names"
     )" || return 1
-    __areas_select__tests="$(__areas__with_reaching_suites \
+    __areas_select__tests="$(__testing__selectors__areas__with_reaching_suites \
       "$__areas_select__tests" \
       "$__areas_select__suites" \
       "$__areas_select__names" \
@@ -79,27 +79,27 @@ args:
   $3  The impacted area names
   $4  The flat area map
 FUN
-__areas__with_reaching_suites() {
-  __areas__with_reaching_suites__names="$(@jq "$__areas__REACHING" "$2" \
+__testing__selectors__areas__with_reaching_suites() {
+  __testing__selectors__areas__with_reaching_suites__names="$(@jq "$__testing__selectors__areas__REACHING" "$2" \
     --argjson impacted "$3" \
     --argjson areas "$4"
   )" || return 1
-  __areas__with_reaching_suites__count="$(@len "$__areas__with_reaching_suites__names")"
-  __areas__with_reaching_suites__acc="$1"
-  __areas__with_reaching_suites__i=0
-  while [ "$__areas__with_reaching_suites__i" -lt "$__areas__with_reaching_suites__count" ]; do
-    __areas__with_reaching_suites__suite="$(@get \
-      "$__areas__with_reaching_suites__names" \
-      ".[$__areas__with_reaching_suites__i]"
+  __testing__selectors__areas__with_reaching_suites__count="$(@len "$__testing__selectors__areas__with_reaching_suites__names")"
+  __testing__selectors__areas__with_reaching_suites__acc="$1"
+  __testing__selectors__areas__with_reaching_suites__i=0
+  while [ "$__testing__selectors__areas__with_reaching_suites__i" -lt "$__testing__selectors__areas__with_reaching_suites__count" ]; do
+    __testing__selectors__areas__with_reaching_suites__suite="$(@get \
+      "$__testing__selectors__areas__with_reaching_suites__names" \
+      ".[$__testing__selectors__areas__with_reaching_suites__i]"
     )"
-    __areas__with_reaching_suites__acc="$(__areas__with_whole_suite \
-      "$__areas__with_reaching_suites__acc" \
-      "$__areas__with_reaching_suites__suite" \
-      "$(@get "$2" ".\"$__areas__with_reaching_suites__suite\"")"
+    __testing__selectors__areas__with_reaching_suites__acc="$(__testing__selectors__areas__with_whole_suite \
+      "$__testing__selectors__areas__with_reaching_suites__acc" \
+      "$__testing__selectors__areas__with_reaching_suites__suite" \
+      "$(@get "$2" ".\"$__testing__selectors__areas__with_reaching_suites__suite\"")"
     )" || return 1
-    __areas__with_reaching_suites__i=$((__areas__with_reaching_suites__i + 1))
+    __testing__selectors__areas__with_reaching_suites__i=$((__testing__selectors__areas__with_reaching_suites__i + 1))
   done
-  printf '%s\n' "$__areas__with_reaching_suites__acc"
+  printf '%s\n' "$__testing__selectors__areas__with_reaching_suites__acc"
 }
 
 :<<'FUN'
@@ -111,20 +111,20 @@ args:
   $2  The suite name
   $3  Its effective config
 FUN
-__areas__with_whole_suite() {
-  __areas__with_whole_suite__root="$(@get "$3" '.root' '')"
-  if ! @defined "$__areas__with_whole_suite__root"; then
+__testing__selectors__areas__with_whole_suite() {
+  __testing__selectors__areas__with_whole_suite__root="$(@get "$3" '.root' '')"
+  if ! @defined "$__testing__selectors__areas__with_whole_suite__root"; then
     log "testing/selectors: areas: out-of-tree suite '$2' has no root to select whole; leaving it to its runner."
     printf '%s\n' "$1"
     return 0
   fi
   log "testing/selectors: areas: the change reaches out-of-tree suite '$2'; selecting it whole."
-  __areas__with_whole_suite__files="$(testing_glob_files \
-    "$(@arr "$__areas__with_whole_suite__root")" \
+  __testing__selectors__areas__with_whole_suite__files="$(testing_glob_files \
+    "$(@arr "$__testing__selectors__areas__with_whole_suite__root")" \
     "$(testing_suite_patterns "$3" '.glob')" \
     "$(testing_suite_patterns "$3" '.exclude')"
   )" || return 1
-  @set "$1" ".\"$2\"" "$__areas__with_whole_suite__files"
+  @set "$1" ".\"$2\"" "$__testing__selectors__areas__with_whole_suite__files"
 }
 
 :<<'FUN'
@@ -136,8 +136,8 @@ args:
   $2  The mapped area names
   $3  The effective suites
 FUN
-__areas__attach() {
-  __areas__attach__reached="$(testing_with_importers "$1" "$2")" || return 1
-  __areas__attach__picked="$(testing_pick_areas "$1" "$__areas__attach__reached")"
-  testing_attach_tests "$__areas__attach__picked" "$3"
+__testing__selectors__areas__attach() {
+  __testing__selectors__areas__attach__reached="$(testing_with_importers "$1" "$2")" || return 1
+  __testing__selectors__areas__attach__picked="$(testing_pick_areas "$1" "$__testing__selectors__areas__attach__reached")"
+  testing_attach_tests "$__testing__selectors__areas__attach__picked" "$3"
 }

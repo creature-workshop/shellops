@@ -9,6 +9,7 @@ order they were recorded, and the schema every map is held to on both
 sides.
 
   testing__trace__dir          the map directory
+  testing__trace__read         the map at a path, held to the schema
   testing__trace__map_emit     write a map there, held to the schema
   testing__trace__map_files    the map files, oldest first
   testing__trace__latest_map   the newest map that reads
@@ -45,14 +46,16 @@ __testing__trace__valid() {
   @succeeds @validate "$1" "$__testing__trace__SCHEMA"
 }
 
-: <<'FUN'
+: <<'PUB_FUN'
 Prints the map at <path>, and returns non-zero without printing when the
 file does not parse or the schema rejects it.
 
 args:
   $1  The map file
-FUN
-__testing__trace__read() {
+
+Usage: testing__trace__read <path>
+PUB_FUN
+testing__trace__read() {
   @load "$1" "$__testing__trace__SCHEMA" 2>/dev/null
 }
 
@@ -110,7 +113,7 @@ testing__trace__latest_map() {
   printf '%s\n' "$__testing__trace__latest_map__files" | {
     while IFS= read -r __testing__trace__latest_map__file; do
       @defined "$__testing__trace__latest_map__file" || continue
-      if __testing__trace__read "$__testing__trace__latest_map__file"; then
+      if testing__trace__read "$__testing__trace__latest_map__file"; then
         exit 0
       fi
       warn "testing/trace: skipping unreadable map $__testing__trace__latest_map__file"
