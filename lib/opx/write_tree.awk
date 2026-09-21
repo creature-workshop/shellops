@@ -15,16 +15,29 @@ function number_type(lexeme) {
   return "number"
 }
 
-# Prints one object member: under its key when the key can be a role, and as
-# an entry holding the key and the value when it cannot.
-function emit_member(key, child, depth) {
-  if (opx_key_is_role(key)) {
-    emit_value(child, depth, key)
-    return
+# Dies naming the key an object holds twice.
+function refuse_repeated_key(key) {
+  printf "opx: an object holds the key %s twice\n", opx_quote(key) > "/dev/stderr"
+  exit 3
+}
+
+# The role an object member is written under: its key, quoted unless the
+# mapping writes it bare.
+function member_role(key) {
+  if (opx_key_is_bare(key)) {
+    return key
   }
-  opx_emit_composite(depth, opx_entry_role())
-  opx_emit_leaf(depth + 1, opx_name_role(), "string", key)
-  emit_value(child, depth + 1, opx_value_role())
+  return opx_quote(key)
+}
+
+# Prints one object member under its key. Dies on a key the object has
+# already held.
+function emit_member(id, key, child, depth) {
+  if ((id, key) in MEMBER_WRITTEN) {
+    refuse_repeated_key(key)
+  }
+  MEMBER_WRITTEN[id, key] = 1
+  emit_value(child, depth, member_role(key))
 }
 
 # Prints an object: its members in the order the document had them.
@@ -35,7 +48,7 @@ function emit_object(id, depth, role, __i) {
   }
   opx_emit_composite(depth, role)
   for (__i = 1; __i <= J_N[id]; __i++) {
-    emit_member(J_KEY[id, __i], J_CHILD[id, __i], depth + 1)
+    emit_member(id, J_KEY[id, __i], J_CHILD[id, __i], depth + 1)
   }
 }
 
