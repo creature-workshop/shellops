@@ -21,7 +21,7 @@ __cargo__packages_for_files() {
 
   for __cargo__packages_for_files__file in "$@"; do
     __cargo__packages_for_files__name="$(cargo_package_for_file "$__cargo__packages_for_files__file")"
-    if [ -n "$__cargo__packages_for_files__name" ]; then
+    if @defined "$__cargo__packages_for_files__name"; then  # private-name-check: allow -- the name predates its module path
       __cargo__packages_for_files__acc="$(@push "$__cargo__packages_for_files__acc" \
         "$(@wrap "$__cargo__packages_for_files__name")")"
     fi
@@ -63,7 +63,7 @@ args:
 FUN
 __cargo__package_root() {
   __cargo__package_root__manifest="$(@unwrap "$1")"
-  if [ -z "$(toml_get "$PROJ/$__cargo__package_root__manifest" package name)" ]; then
+  if ! @defined "$(toml_get "$PROJ/$__cargo__package_root__manifest" package name)"; then  # private-name-check: allow -- the name predates its module path
     printf ''
     return 0
   fi
@@ -161,7 +161,7 @@ args:
 FUN
 __cargo__manifest_args() {
   __cargo__manifest_args__path="$(__cargo__manifest_path "$1")"
-  if [ -n "$__cargo__manifest_args__path" ]; then
+  if @defined "$__cargo__manifest_args__path"; then  # private-name-check: allow -- the name predates its module path
     printf '%s\n%s\n' --manifest-path "$__cargo__manifest_args__path"
   fi
 }

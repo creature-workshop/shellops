@@ -239,7 +239,7 @@ Usage: compile__pack <tree> <bundled>
 PUB_FUN
 compile__pack() {
   compile__bundle
-  if [ -z "$(self__bundle__files "$1")" ]; then
+  if ! @defined "$(self__bundle__files "$1")"; then
     compile__remove_bundle
     return 0
   fi
@@ -308,7 +308,7 @@ Usage: compile__check <bundled> <tree>
 PUB_FUN
 compile__check() {
   compile__bundle
-  if [ ! -f "$__compile__bundle__file" ] && [ -n "$(self__bundle__files "$2")" ]; then
+  if [ ! -f "$__compile__bundle__file" ] && @defined "$(self__bundle__files "$2")"; then
     error "not compiled: ${__compile__bundle__file#"$PROJ"/} is missing; it is tracked, so 'git checkout -- .ops/@' restores it, and 'ops compile' rebuilds it"
     return 1
   fi

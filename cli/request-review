@@ -224,7 +224,7 @@ Usage: scope_suffix   # -> " on feat/some-slug"
 FUN
 scope_suffix() {
   __scope_suffix__branch="$(target_branch)"
-  [ -n "$__scope_suffix__branch" ] || return 0
+  @defined "$__scope_suffix__branch" || return 0
   printf ' on %s' "$__scope_suffix__branch"
 }
 

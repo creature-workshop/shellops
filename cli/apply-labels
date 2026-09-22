@@ -57,7 +57,7 @@ review_diff_head() {
 
 changed_paths_from_diff() {
   __changed_paths_from_diff__base="$(review_diff_base)"
-  if [ -z "$__changed_paths_from_diff__base" ]; then
+  if ! @defined "$__changed_paths_from_diff__base"; then
     @split ""
     return 0
   fi
@@ -73,7 +73,7 @@ changed_paths_from_diff() {
 
 added_paths_from_diff() {
   __added_paths_from_diff__base="$(review_diff_base)"
-  if [ -z "$__added_paths_from_diff__base" ]; then
+  if ! @defined "$__added_paths_from_diff__base"; then
     @split ""
     return 0
   fi

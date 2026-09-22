@@ -26,7 +26,7 @@ __forge_command_class__signatures() {
     forgejo_review_merge_command
   do
     __forge_command_class__signatures__one="$("$__forge_command_class__signatures__member")"
-    if [ -n "$__forge_command_class__signatures__one" ]; then
+    if @defined "$__forge_command_class__signatures__one"; then  # private-name-check: allow -- the name predates its module path
       __forge_command_class__signatures__one="$(@wrap "$__forge_command_class__signatures__one")"
       __forge_command_class__signatures__list="$(@push "$__forge_command_class__signatures__list" "$__forge_command_class__signatures__one")"
     fi

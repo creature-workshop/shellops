@@ -190,11 +190,11 @@ FUN
 commit_text() {
   __commit_text__range="$(forge_pushed_range)"
 
-  if [ -z "$__commit_text__range" ]; then
+  if ! @defined "$__commit_text__range"; then
     __commit_text__range="$(git_recent_range "$__close_mentioned__FALLBACK_DEPTH")"
   fi
 
-  if [ -n "$__commit_text__range" ]; then
+  if @defined "$__commit_text__range"; then
     git_commit_text "$__commit_text__range"
   fi
 }
@@ -273,7 +273,7 @@ collect_review_comments() {
 
 close_mentioned_issues() {
   __close_mentioned_issues__done_state_id="$(linear_find_done_state "$3" "$2")"
-  if [ -z "$__close_mentioned_issues__done_state_id" ]; then
+  if ! @defined "$__close_mentioned_issues__done_state_id"; then
     log "Could not find Done state for team ${2}, skipping."
     return 0
   fi

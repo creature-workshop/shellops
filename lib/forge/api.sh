@@ -130,7 +130,7 @@ Usage: forge_require_token
 PUB_FUN
 forge_require_token() {
   __forge_api__require_token__token="$(forge_resolve_token)"
-  if [ -z "$__forge_api__require_token__token" ]; then
+  if ! @defined "$__forge_api__require_token__token"; then  # private-name-check: allow -- the name predates its module path
     error "No forge token. Set $(forge_pr_token_env_name) or $(forge_token_env_name)."
     return 1
   fi
@@ -194,7 +194,7 @@ mark.
 Usage: forge_adaptor_loaded gitlab
 PUB_FUN
 forge_adaptor_loaded() {
-  @succeeds test -n "$(command -v "${1}_api_base" 2>/dev/null)"
+  @succeeds @defined "$(command -v "${1}_api_base" 2>/dev/null)"
 }
 
 :<<'PUB_FUN'

@@ -26,7 +26,7 @@ __system_packages__refresh_indexes() {
 
   for __system_packages__refresh_indexes__manager in $__system_packages__available; do
     __system_packages__refresh_indexes__update_cmd=$(__system_packages__cfg "$__system_packages__refresh_indexes__manager" "update")
-    if [ -n "$__system_packages__refresh_indexes__update_cmd" ]; then
+    if @defined "$__system_packages__refresh_indexes__update_cmd"; then
       $__system_packages__refresh_indexes__update_cmd >/dev/null 2>&1 || true
     fi
   done
@@ -36,7 +36,7 @@ __system_packages__refresh_indexes() {
 
 __system_packages__package_exists() {
   __system_packages__package_exists__cmd=$(__system_packages__cfg "$1" "exists")
-  if [ -z "$__system_packages__package_exists__cmd" ]; then
+  if ! @defined "$__system_packages__package_exists__cmd"; then
     error "Manager $1 does not support package existence checks"
     return 1
   fi
@@ -86,13 +86,13 @@ __system_packages__run_install() {
   __system_packages__run_install__install_cmd=$(__system_packages__cfg "$__system_packages__run_install__manager" "install")
   __system_packages__run_install__version_fmt=$(__system_packages__cfg "$__system_packages__run_install__manager" "version_format")
 
-  if [ -n "$__system_packages__run_install__version" ] && [ -z "$__system_packages__run_install__version_fmt" ]; then
+  if [ -n "$__system_packages__run_install__version" ] && ! @defined "$__system_packages__run_install__version_fmt"; then
     warn "$__system_packages__run_install__manager does not support version pinning; installing latest $__system_packages__run_install__package"
     $__system_packages__run_install__install_cmd "$__system_packages__run_install__package"
     return
   fi
 
-  if [ -z "$__system_packages__run_install__version" ] || [ -z "$__system_packages__run_install__version_fmt" ]; then
+  if [ -z "$__system_packages__run_install__version" ] || ! @defined "$__system_packages__run_install__version_fmt"; then
     $__system_packages__run_install__install_cmd "$__system_packages__run_install__package"
     return
   fi

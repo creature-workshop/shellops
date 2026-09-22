@@ -28,7 +28,7 @@ main() {
 
   # shellcheck disable=SC2016  # the unexpanded ${PROJ} is the spelling lib/self writes
   __main__outside="$(grep -v '^#' "$__main__env_file" | grep -v -F -e "$PROJ/.ops/cache" -e '${PROJ}/.ops/cache' || true)"
-  if [ -n "$__main__outside" ]; then
+  if [ -n "$__main__outside" ]; then  # structs-lint: allow -- this script does not load the structs API
     echo "WARN: provisioned PATH entries outside the ops-tools cache — these reinstall every job:" >&2
     printf '%s\n' "$__main__outside" >&2
   fi

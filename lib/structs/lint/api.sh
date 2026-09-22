@@ -9,7 +9,7 @@ scanners, the exemptions, and the allow-marker escape hatch:
   * bare empty `[]` / `{}` literals where `@obj` / `@arr` belong
   * a bare `true` / `false` printed by hand where `@true` / `@false` belong,
     or `@succeeds` when an if/else exists only to print one
-  * `-z` / `-n` asked of a value the API answered, where `@defined` belongs
+  * `-z` / `-n` asked of a value a command printed, where `@defined` belongs
   * `@let` / `@unlet` called inside `$(...)` or a pipe, where the bindings
     die with the subshell
   * a `@let` with no `@unlet` naming the same prefix and keys before its
@@ -318,11 +318,11 @@ __structs_lint__no_boolean_literals() {
 }
 
 : <<'FUN'
-  Rejects a `-z` or `-n` test on a value the structs API answered, where
-  `@defined` is the question: `@get` prints the string null for a missing key,
-  and `-z` / `-n` read null as present. A value is the API's when the test
-  wraps a `$(@verb ...)` substitution, or names a variable the same function
-  last assigned from one; a later assignment from anything else releases it.
+  Rejects a `-z` or `-n` test on a value a command printed, where `@defined`
+  is the question. A structs answer is one: `@get` prints the string null for
+  a missing key, and `-z` / `-n` read null as present. The test wraps a
+  `$(...)` substitution, or names a variable the same function last assigned
+  from one; a later assignment from anything else releases it.
 
   Exempt: the structs module and `*.jq` scripts, and the pre-API
   interpreter/builtins layer slated for replacement under OPS-236. Under

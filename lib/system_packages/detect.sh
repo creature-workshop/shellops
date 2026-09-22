@@ -72,7 +72,7 @@ __system_packages__read_distro_id() {
   fi
 
   __system_packages__read_distro_id__id=$(. /etc/os-release && echo "${ID:-}")
-  if [ -z "$__system_packages__read_distro_id__id" ]; then
+  if ! @defined "$__system_packages__read_distro_id__id"; then
     error "No release ID defined in /etc/os-release"
     echo "unknown"
     return
@@ -91,7 +91,7 @@ __system_packages__read_os_release_fields() {
 __system_packages__collect_available() {
   for __system_packages__collect_available__manager in "$@"; do
     __system_packages__collect_available__detect_cmd=$(__system_packages__cfg "$__system_packages__collect_available__manager" "detect")
-    if [ -n "$__system_packages__collect_available__detect_cmd" ] && command -v "$__system_packages__collect_available__detect_cmd" >/dev/null 2>&1; then
+    if @defined "$__system_packages__collect_available__detect_cmd" && command -v "$__system_packages__collect_available__detect_cmd" >/dev/null 2>&1; then
       __system_packages__available="${__system_packages__available:+$__system_packages__available }$__system_packages__collect_available__manager"
     fi
   done
@@ -106,7 +106,7 @@ __system_packages__collect_remaining() {
     esac
 
     __system_packages__collect_remaining__detect_cmd=$(__system_packages__cfg "$__system_packages__collect_remaining__manager" "detect")
-    if [ -n "$__system_packages__collect_remaining__detect_cmd" ] && command -v "$__system_packages__collect_remaining__detect_cmd" >/dev/null 2>&1; then
+    if @defined "$__system_packages__collect_remaining__detect_cmd" && command -v "$__system_packages__collect_remaining__detect_cmd" >/dev/null 2>&1; then
       __system_packages__available="${__system_packages__available:+$__system_packages__available }$__system_packages__collect_remaining__manager"
     fi
   done

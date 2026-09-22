@@ -64,7 +64,7 @@ lint_indent() {
   shift
 
   __lint_indent__hits="$(lint_call_with_existing __lint__indent_scan "$@")"
-  [ -n "$__lint_indent__hits" ] || return 0
+  @defined "$__lint_indent__hits" || return 0  # private-name-check: allow -- the name predates its module path
 
   log "$__lint_indent__hits"
   return 1
@@ -123,7 +123,7 @@ added in the staged diff -- the --added-only mode.
 FUN
 __lint__doc_scan_staged() {
   __lint__doc_scan_staged__added="$(git_staged_added_lines "$1")"
-  [ -n "$__lint__doc_scan_staged__added" ] || return 0
+  @defined "$__lint__doc_scan_staged__added" || return 0
   __lint__doc_scan_staged__added="$(
     printf '%s' "$__lint__doc_scan_staged__added" \
       | tr '\n' ','
@@ -167,7 +167,7 @@ lint_doc_comments() {
   else
     __lint_doc_comments__hits="$(lint_call_with_existing __lint__doc_scan_files "$@")"
   fi
-  [ -n "$__lint_doc_comments__hits" ] || return 0
+  @defined "$__lint_doc_comments__hits" || return 0  # private-name-check: allow -- the name predates its module path
 
   log "$__lint_doc_comments__hits"
   return 1
@@ -200,7 +200,7 @@ PUB_FUN
 lint_awk_style() {
   shift
   __lint_awk_style__hits="$(lint_call_with_existing __lint__awk_style_scan "$@")"
-  [ -n "$__lint_awk_style__hits" ] || return 0
+  @defined "$__lint_awk_style__hits" || return 0  # private-name-check: allow -- the name predates its module path
 
   log "$__lint_awk_style__hits"
   return 1
@@ -337,7 +337,7 @@ lint_ci_templates() {
       "$__lint_ci_templates__file" \
       "$__lint_ci_templates__allow"
     )"
-    if [ -n "$__lint_ci_templates__hits" ]; then
+    if @defined "$__lint_ci_templates__hits"; then  # private-name-check: allow -- the name predates its module path
       log "$__lint_ci_templates__hits"
       __lint_ci_templates__found=1
     fi
@@ -369,7 +369,7 @@ lint_go() {
 
   __lint_go__unformatted="$(gofmt -l "$@" 2>/dev/null || true)"
 
-  if [ -n "$__lint_go__unformatted" ]; then
+  if @defined "$__lint_go__unformatted"; then  # private-name-check: allow -- the name predates its module path
     echo "The following Go files need formatting:"
     echo "$__lint_go__unformatted"
     echo ""

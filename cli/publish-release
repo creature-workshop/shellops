@@ -141,7 +141,7 @@ build_title() {
 
 get_commit_subject() {
   __get_commit_subject__prev_tag="$(get_relevant_baseline_tag "$1")"
-  if [ -z "$__get_commit_subject__prev_tag" ]; then
+  if ! @defined "$__get_commit_subject__prev_tag"; then
     __get_commit_subject__prev_tag="$(initial_commit)"
   fi
   git log --no-merges --invert-grep --grep='^.\?chore' \
@@ -150,7 +150,7 @@ get_commit_subject() {
 
 build_body() {
   __build_body__prev_tag="$(get_relevant_baseline_tag "$1")"
-  if [ -z "$__build_body__prev_tag" ]; then
+  if ! @defined "$__build_body__prev_tag"; then
     __build_body__prev_tag="$(initial_commit)"
   fi
 

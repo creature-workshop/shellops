@@ -8,7 +8,7 @@ scanners, the exemptions, and the allow-marker escape hatch:
   * bare empty `[]` / `{}` literals where `@obj` / `@arr` belong
   * a bare `true` / `false` printed by hand where `@true` / `@false` belong,
     or `@succeeds` when an if/else exists only to print one
-  * `-z` / `-n` asked of a value the API answered, where `@defined` belongs
+  * `-z` / `-n` asked of a value a command printed, where `@defined` belongs
   * `@let` / `@unlet` called inside `$(...)` or a pipe, where the bindings
     die with the subshell
   * a `@let` with no `@unlet` naming the same prefix and keys before its

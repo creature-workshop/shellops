@@ -75,7 +75,7 @@ FIX
   __f="$(fixture released.sh <<'FIX'
 name_or_default() {
   __name="$(@get "$1" '.name')"
-  __name="$(printf '%s' "${2:-fallback}")"
+  __name="${2:-fallback}"
   [ -z "$__name" ]
 }
 FIX
@@ -107,8 +107,7 @@ FIX
   __f="$(fixture plain.sh <<'FIX'
 configured() {
   __token="${TOKEN:-}"
-  __listing="$(find "$1" -name '*.xml')"
-  [ -n "$__token" ] && [ -z "$__listing" ] && [ -z "$1" ]
+  [ -n "$__token" ] && [ -z "$1" ]
 }
 FIX
 )"
@@ -116,6 +115,20 @@ FIX
   run __structs_lint__no_string_tests "$(@obj)" "$__f"
   assert_success
   assert_output ""
+}
+
+@test "string tests: flags -n on a variable assigned from a command substitution" {
+  __f="$(fixture listed.sh <<'FIX'
+listed() {
+  __listed__names="$(find "$1" -name '*.xml')"
+  [ -n "$__listed__names" ]
+}
+FIX
+)"
+
+  run __structs_lint__no_string_tests "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial "$__f:3:"
 }
 
 @test "string tests: accepts @defined on a structs value" {
@@ -237,7 +250,7 @@ FIX
 
   run "$SHELLOPS_DIR/cli/lint" --check string-tests "$__f"
   assert_failure
-  assert_output --partial "A structs value is asked with @defined"
+  assert_output --partial "A printed answer is asked with @defined"
 }
 
 @test "string tests: every first-party shell source is clean" {

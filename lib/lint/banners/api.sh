@@ -53,7 +53,7 @@ __banner_lint__scan_files() {
 FUN
 __banner_lint__audit() {
   __banner_lint__audit__hits="$(lint_call_with_existing __banner_lint__scan_files "$@")"
-  [ -n "$__banner_lint__audit__hits" ] || return 0
+  @defined "$__banner_lint__audit__hits" || return 0  # private-name-check: allow -- the name predates its module path
 
   log "$__banner_lint__audit__hits"
   return 1

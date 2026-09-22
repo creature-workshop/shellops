@@ -101,7 +101,7 @@ Usage: testing_register_adapter "<id>"
 PUB_FUN
 testing_register_adapter() {
   __testing_register_adapter__missing="$(__testing_adapter__missing_contract "$1")"
-  if [ -n "$__testing_register_adapter__missing" ]; then
+  if @defined "$__testing_register_adapter__missing"; then  # private-name-check: allow -- the name predates its module path
     error "testing_register_adapter: adapter '$1' missing contract function(s): $__testing_register_adapter__missing"
     return 1
   fi

@@ -104,11 +104,11 @@ function run_has_bash_changes() {
   if [[ -z "$base" && "$ci_mode" -eq 1 ]]; then
     base="$(ci_resolve_diff_base)"
   fi
-  if [[ -z "$base" && "$ci_mode" -eq 1 ]]; then
+  if ! @defined "$base" && [ "$ci_mode" -eq 1 ]; then
     info "no CI diff base; running bats"
     return 2
   fi
-  [[ -n "$base" ]] || return 3
+  @defined "$base" || return 3
 
   check_bash_changes "$base" "$head"
 }

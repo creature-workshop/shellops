@@ -469,7 +469,7 @@ __tools_api__add_target() {
     return 1
   fi
 
-  if [ -n "$__tools_api__add_target__override" ]; then
+  if @defined "$__tools_api__add_target__override"; then
     resolver=$(@set "$resolver" ".registry.\"$__tools_api__add_target__name\".override" "$__tools_api__add_target__override")
   fi
 
@@ -685,7 +685,7 @@ __tools_api__ensure_channel_dependency() {
   # reassigned per frame; nothing here is read after the recursive call.
   if ! @defined "$(@get "$resolver" ".registry.\"$1\"")"; then
     __tools_api__ensure_channel_dependency__default_json=$(__tools_api__find_dependency_default "$1")
-    if [ -z "$__tools_api__ensure_channel_dependency__default_json" ]; then
+    if ! @defined "$__tools_api__ensure_channel_dependency__default_json"; then
       error "No channel dependency default defined for '$1'"
       return 1
     fi

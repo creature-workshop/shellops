@@ -7,7 +7,7 @@ export SHELLOPS_DIR
 
 PROJ="$(cd "$SHELLOPS_DIR" && git rev-parse --show-superproject-working-tree 2>/dev/null)"
 
-if [[ -z "$PROJ" ]]; then
+if [[ -z "$PROJ" ]]; then  # structs-lint: allow -- init runs before the structs API is loaded
   PROJ="$(cd "$SHELLOPS_DIR" && git rev-parse --show-toplevel)"
 fi
 

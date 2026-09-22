@@ -287,7 +287,7 @@ PUB_FUN
 git_recent_range() {
   __git_recent_range__base="$(git -C "$(__git_api__repo)" rev-parse --verify --quiet "HEAD~${1}" || true)"
 
-  if [ -n "$__git_recent_range__base" ]; then
+  if @defined "$__git_recent_range__base"; then  # private-name-check: allow -- the name predates its module path
     printf '%s..HEAD\n' "$__git_recent_range__base"
   fi
 }
@@ -410,7 +410,7 @@ and for a path outside any repository.
 Usage: git_is_main_worktree "$dir"
 PUB_FUN
 git_is_main_worktree() {
-  @succeeds [ -n "$(git_main_worktree_root "$1")" ]
+  @succeeds @defined "$(git_main_worktree_root "$1")"
 }
 
 :<<'PUB_FUN'

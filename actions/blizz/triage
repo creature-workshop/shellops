@@ -42,7 +42,7 @@ __triage__object_keys_prefixed() {
   __triage__object_keys_prefixed__prefix="$2"
 
   __triage__object_keys_prefixed__unexpected_type=$(__structs__validate_path_type "$__triage__object_keys_prefixed__obj" "." "^object$")
-  if [ -n "$__triage__object_keys_prefixed__unexpected_type" ]; then
+  if @defined "$__triage__object_keys_prefixed__unexpected_type"; then
     fatal "__triage__object_keys_prefixed: expected object, got '$__triage__object_keys_prefixed__unexpected_type'"
     return 1
   fi
@@ -505,7 +505,7 @@ recover_missing_results() {
   __recover_missing_results__batch_result="$2"
 
   __recover_missing_results__missing_ids="$(__triage__find_missing_ids "$__recover_missing_results__batch" "$__recover_missing_results__batch_result")"
-  if [ -z "$__recover_missing_results__missing_ids" ]; then
+  if ! @defined "$__recover_missing_results__missing_ids"; then
     echo "$__recover_missing_results__batch_result"
     return 0
   fi

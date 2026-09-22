@@ -90,7 +90,7 @@ system_packages_installed() {
 
   for __system_packages_installed__manager in $__system_packages__available; do
     __system_packages_installed__cmd=$(__system_packages__cfg "$__system_packages_installed__manager" "installed")
-    [ -z "$__system_packages_installed__cmd" ] && continue
+    ! @defined "$__system_packages_installed__cmd" && continue  # private-name-check: allow -- the name predates its module path
 
     if $__system_packages_installed__cmd "$__system_packages_installed__normalized" >/dev/null 2>&1; then
       return 0
@@ -157,7 +157,7 @@ system_packages_add_repo() {
   @defined "$__system_packages_add_repo__config" || return 0
 
   __system_packages_add_repo__handler=$(__system_packages__cfg "$__system_packages_add_repo__manager" "add_repo")
-  [ -n "$__system_packages_add_repo__handler" ] || return 0
+  @defined "$__system_packages_add_repo__handler" || return 0  # private-name-check: allow -- the name predates its module path
 
   "$__system_packages_add_repo__handler" "$1" "$__system_packages_add_repo__config"
 }

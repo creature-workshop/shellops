@@ -37,7 +37,7 @@ __bump_api__ensure_tag_available() {
     __bump_api__ensure_tag_available__level="pre"
   else
     __bump_api__ensure_tag_available__level="$(__bump_api__release_type "$__bump_api__ensure_tag_available__options")"
-    [ -z "$__bump_api__ensure_tag_available__level" ] && __bump_api__ensure_tag_available__level="patch"
+    ! @defined "$__bump_api__ensure_tag_available__level" && __bump_api__ensure_tag_available__level="patch"  # private-name-check: allow -- the name predates its module path
   fi
 
   while @is_true "$(__bump_api__tag_exists "$__bump_api__ensure_tag_available__version")"; do

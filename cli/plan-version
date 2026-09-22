@@ -94,7 +94,7 @@ resolve_labels() {
   fi
 
   __resolve_labels__review="$(forge_current_review)"
-  if [ -n "$__resolve_labels__review" ]; then
+  if @defined "$__resolve_labels__review"; then
     forge_review_labels
     return
   fi

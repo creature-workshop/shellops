@@ -54,7 +54,7 @@ main() {
 
   __main__missing="$(find_missing_releases "$__main__repo_opts")"
 
-  if [ -z "$__main__missing" ]; then
+  if ! @defined "$__main__missing"; then
     log "All tags have releases."
     exit 0
   fi
@@ -189,7 +189,7 @@ process_tag() {
 
   __process_tag__failed_run_id="$(most_recent_failed_run_id "$__process_tag__runs")"
 
-  if [ -n "$__process_tag__failed_run_id" ] && [ "$__process_tag__failed_run_id" != "null" ]; then
+  if @defined "$__process_tag__failed_run_id"; then
     rerun_tag "$1" "$__process_tag__failed_run_id"
   else
     dispatch_tag "$1" "$__process_tag__dispatch_opts"

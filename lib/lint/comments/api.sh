@@ -67,7 +67,7 @@ __comment_lint__audit() {
   shift
 
   __comment_lint__audit__hits="$(lint_call_with_existing __comment_lint__scan_files "$@")"
-  [ -n "$__comment_lint__audit__hits" ] || return 0
+  @defined "$__comment_lint__audit__hits" || return 0  # private-name-check: allow -- the name predates its module path
 
   log "$__comment_lint__audit__hits"
   return 1

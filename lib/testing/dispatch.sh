@@ -217,7 +217,7 @@ Usage: testing_config_changed "$changed_paths"
 PUB_FUN
 testing_config_changed() {
   __testing_dispatch__config_changed__path="$(areas_config_path)"
-  [ -n "$__testing_dispatch__config_changed__path" ] || return 1
+  @defined "$__testing_dispatch__config_changed__path" || return 1  # private-name-check: allow -- the name predates its module path
 
   __testing_dispatch__config_changed__hits="$(@intersect "$1" \
     "$(@arr "$__testing_dispatch__config_changed__path")")"

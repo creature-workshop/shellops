@@ -40,7 +40,7 @@ main() {
     __main__files="$(discover_files)"
   fi
 
-  if [ -z "$__main__files" ]; then
+  if ! @defined "$__main__files"; then
     log "No files to lint."
     exit 0
   fi

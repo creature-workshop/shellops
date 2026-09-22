@@ -208,6 +208,6 @@ args:
 PUB_FUN
 testing_scorecard_findings_section() {
   __testing_scorecard_findings_section__lines="$(testing_scorecard_findings "$1")" || return 1
-  [ -n "$__testing_scorecard_findings_section__lines" ] || return 0
+  @defined "$__testing_scorecard_findings_section__lines" || return 0  # private-name-check: allow -- the name predates its module path
   printf '\n%s\n\n%s\n' "**Findings**" "$__testing_scorecard_findings_section__lines"
 }

@@ -225,7 +225,7 @@ __linear_refs__is_refs_only() {
       | tr -d '[:space:],'
   )"
 
-  @succeeds [ -z "$__linear_refs__is_refs_only__residue" ]
+  @succeeds [ -z "$__linear_refs__is_refs_only__residue" ]  # structs-lint: allow -- the word null left in the text is still residue  # private-name-check: allow -- the name predates its module path
 }
 
 :<<'PUB_FUN'

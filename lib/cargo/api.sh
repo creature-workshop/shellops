@@ -105,7 +105,7 @@ __cargo__find_nearest_manifest() {
 
   __cargo__find_nearest__found="$(find "$__cargo__find_nearest__proj" -maxdepth 3 -name "$CARGO_MANIFEST_FILE" -not -path "*/target/*" -print -quit 2>/dev/null)"
 
-  if [ -n "$__cargo__find_nearest__found" ]; then
+  if @defined "$__cargo__find_nearest__found"; then
     echo "$__cargo__find_nearest__found"
     return
   fi
@@ -204,7 +204,7 @@ cargo_package_for_file() {
     __cargo__package_for_file__manifest="$__cargo__package_for_file__dir/$CARGO_MANIFEST_FILE"
     if [ -f "$__cargo__package_for_file__manifest" ]; then
       __cargo__package_for_file__name="$(toml_get "$__cargo__package_for_file__manifest" package name)"
-      if [ -n "$__cargo__package_for_file__name" ]; then
+      if @defined "$__cargo__package_for_file__name"; then
         printf '%s' "$__cargo__package_for_file__name"
         return 0
       fi
@@ -599,7 +599,7 @@ __cargo__validate_one_dep() {
 
   __cargo__validate_one__found_version="(missing)"
   __cargo__validate_one__existing="$(grep "${__cargo__validate_one__dep}.*version" "$__cargo__validate_one__check_file" 2>/dev/null | sed -n 's/.*version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)" || true
-  if [ -n "$__cargo__validate_one__existing" ]; then
+  if @defined "$__cargo__validate_one__existing"; then
     __cargo__validate_one__found_version="$__cargo__validate_one__existing"
   fi
 
@@ -716,7 +716,7 @@ args:
 FUN
 __cargo__exclude_job_homes() {
   __cargo__exclude_job_homes__file="$(git_info_exclude "$1")"
-  [ -n "$__cargo__exclude_job_homes__file" ] || return 0
+  @defined "$__cargo__exclude_job_homes__file" || return 0
 
   mkdir -p "$(dirname "$__cargo__exclude_job_homes__file")"
   __cargo__job_homes_under "$1" | {
@@ -857,12 +857,12 @@ __cargo__dual_publish() {
   __cargo__dual_pub__internal_token_var="$(__cargo__internal_registry_token_var)"
   __cargo__dual_pub__internal_token="$(__cargo__internal_registry_token)"
 
-  if [ -z "$__cargo__dual_pub__internal_token" ] && [ -z "${CARGO_REGISTRY_TOKEN:-}" ]; then
+  if ! @defined "$__cargo__dual_pub__internal_token" && [ -z "${CARGO_REGISTRY_TOKEN:-}" ]; then
     error "Neither ${__cargo__dual_pub__internal_token_var} nor CARGO_REGISTRY_TOKEN is set — cannot publish anywhere"
     return 1
   fi
 
-  if [ -n "$__cargo__dual_pub__internal_token" ]; then
+  if @defined "$__cargo__dual_pub__internal_token"; then
     __cargo__publish_to_internal "$__cargo__dual_pub__version"
   else
     warn "${__cargo__dual_pub__internal_token_var} is not set — skipping the ${__CARGO_PUBLISH_INTERNAL_REGISTRY} registry"

@@ -81,7 +81,7 @@ apply_manifest_defaults() {
   if ! @defined "$(@get "$__apply_manifest_defaults__args" '.homepage')"; then
     __apply_manifest_defaults__org="$(manifest_get org 2>/dev/null || true)"
     __apply_manifest_defaults__repo="$(manifest_get repo 2>/dev/null || true)"
-    if [ -n "$__apply_manifest_defaults__org" ] && [ -n "$__apply_manifest_defaults__repo" ]; then
+    if @defined "$__apply_manifest_defaults__org" && @defined "$__apply_manifest_defaults__repo"; then
       __apply_manifest_defaults__args="$(@set "$__apply_manifest_defaults__args" '.homepage' "https://github.com/${__apply_manifest_defaults__org}/${__apply_manifest_defaults__repo}")"
     fi
   fi

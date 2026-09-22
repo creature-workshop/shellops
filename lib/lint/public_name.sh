@@ -17,7 +17,7 @@ PUB_FUN
 lint__public_name() {
   shift
   __lint__public_name__hits="$(lint_call_with_existing __lint__public_name__scan "$@")"
-  [ -n "$__lint__public_name__hits" ] || return 0
+  @defined "$__lint__public_name__hits" || return 0
 
   log "$__lint__public_name__hits"
   return 1

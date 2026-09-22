@@ -76,7 +76,7 @@ __envrc_api__load_variables() {
     __envrc__load__var="$(@get "$__envrc_api__schema" ".$__envrc__load__key")"
     __envrc__load__line="$(printf '%s\n' "$__envrc__load__section" | grep "${__envrc__load__var}=" || true)"
 
-    if [ -z "$__envrc__load__line" ]; then
+    if ! @defined "$__envrc__load__line"; then
       __envrc__load__vars="$(@set "$__envrc__load__vars" ".$__envrc__load__var" '""')"
     else
       __envrc__load__val="${__envrc__load__line#*=}"

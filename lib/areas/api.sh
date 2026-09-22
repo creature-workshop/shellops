@@ -59,7 +59,7 @@ Usage: __areas_api__sibling_config
 FUN
 __areas_api__sibling_config() {
   __areas_api__sibling_config__path="$(__areas_api__sibling_testmap)"
-  if [ -n "$__areas_api__sibling_config__path" ]; then
+  if @defined "$__areas_api__sibling_config__path"; then  # private-name-check: allow -- the name predates its module path
     __areas_api__load_testmap "$__areas_api__sibling_config__path"
   else
     printf 'null'
@@ -131,7 +131,7 @@ Usage: areas_config_path
 PUB_FUN
 areas_config_path() {
   __areas_config_path__manifest="$(cat "$PROJ/manifest.json" 2>/dev/null)" || return 0
-  [ -n "$__areas_config_path__manifest" ] || return 0
+  @defined "$__areas_config_path__manifest" || return 0  # private-name-check: allow -- the name predates its module path
 
   case "$(__areas_api__testing_kind "$__areas_config_path__manifest")" in
     object) __areas_api__inline_config_path ;;

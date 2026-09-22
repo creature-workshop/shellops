@@ -450,7 +450,7 @@ list_commits() {
   __list_commits__end="$2"
 
   __list_commits__lines="$(git log --oneline --no-merges "${__list_commits__begin}..${__list_commits__end}")"
-  if [ -z "$__list_commits__lines" ]; then
+  if ! @defined "$__list_commits__lines"; then  # private-name-check: allow -- the name predates its module path
     @arr
     return
   fi
@@ -481,7 +481,7 @@ echoing the bare number. Echoes the JSON token "null" when none is present.
 FUN
 __versions_api__extract_review_number() {
   __versions_api__extract_review_number__match="$(printf '%s' "$1" | grep -oE '#[0-9]+' | head -n1)"
-  if [ -n "$__versions_api__extract_review_number__match" ]; then
+  if @defined "$__versions_api__extract_review_number__match"; then  # private-name-check: allow -- the name predates its module path
     printf '%s' "${__versions_api__extract_review_number__match#\#}"
   else
     printf 'null'
@@ -568,7 +568,7 @@ get_relevant_baseline_tag() {
   # to cross-channel within the same target release (e.g. alpha.8 for rc.1
   # when no earlier rc exists).
   __get_relevant_baseline_tag__same_channel="$(previous_channel_tag "$__get_relevant_baseline_tag__current")"
-  if [ -n "$__get_relevant_baseline_tag__same_channel" ]; then
+  if @defined "$__get_relevant_baseline_tag__same_channel"; then  # private-name-check: allow -- the name predates its module path
     printf '%s\n' "$__get_relevant_baseline_tag__same_channel"
     return
   fi
@@ -587,7 +587,7 @@ get_relevant_baseline_tag() {
       done
     }
   )"
-  if [ -n "$__get_relevant_baseline_tag__match" ]; then
+  if @defined "$__get_relevant_baseline_tag__match"; then  # private-name-check: allow -- the name predates its module path
     printf '%s\n' "$__get_relevant_baseline_tag__match"
     return
   fi
