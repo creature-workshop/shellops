@@ -49,3 +49,19 @@ __gitlab_api__label_change_body() {
 
   printf '%s\n' "$__gitlab_api__label_change_body__out"
 }
+
+:<<'CONST'
+The scheduler's landing mark: the label it sets on a merge request before it
+creates the landing run. The pipeline rules under .gitlab-ci read the same
+label, so a job's rules and the stale guard agree on which run is landing.
+CONST
+__gitlab_api__LANDING_LABEL="scheduler/next-merge"
+
+:<<'FUN'
+@any predicate: succeeds when the wrapped label $1 is the landing mark.
+
+  @any __gitlab_api__is_landing_label '["type/fix","scheduler/next-merge"]'  ->  true
+FUN
+__gitlab_api__is_landing_label() {
+  [ "$(@unwrap "$1")" = "$__gitlab_api__LANDING_LABEL" ]
+}

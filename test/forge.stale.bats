@@ -99,12 +99,23 @@ setup() {
   assert_output ""
 }
 
-@test "forge__stale__reason: an older run of the same commit makes this one the duplicate" {
+@test "forge__stale__reason: an older run of the same commit makes a review run the duplicate" {
+  gitlab_current_run() {
+    printf '%s\n' '{"pipeline_id":4250,"sha":"abc","ref":"refs/merge-requests/398/head","review_number":398,"base_sha":"base1","landing":false}'
+  }
   gitlab_running_runs() { printf '%s\n' '[{"id":"4248"},{"id":"4250"}]'; }
 
   run forge__stale__reason "$OPTIONS"
   assert_success
   assert_output "duplicate"
+}
+
+@test "forge__stale__reason: a landing run is never the duplicate of an older run on its commit" {
+  gitlab_running_runs() { printf '%s\n' '[{"id":"4248"},{"id":"4250"}]'; }
+
+  run forge__stale__reason "$OPTIONS"
+  assert_success
+  assert_output ""
 }
 
 @test "forge__stale__reason: a younger run of the same commit leaves this one fresh" {

@@ -1,10 +1,11 @@
 # Forks per command on the review, base against head, kept as a managed
-# comment; advisory, so allow_failure and never a gate.
+# comment; advisory, so allow_failure and never a gate. Read after the
+# validation, so it runs in the landing run alone.
 
 "shellops/profile/forks":
   extends:
     - .shellops
-    - .rules--mr
+    - .rules--landing
   stage: profile
   needs: []
   allow_failure: true

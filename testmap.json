@@ -1137,6 +1137,7 @@
           "tests": {
             "unit": [
               "test/ci-candidate-needs.bats",
+              "test/ci-landing-rules.bats",
               "test/ci-memory-cap.bats"
             ]
           }

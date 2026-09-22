@@ -1,0 +1,22 @@
+# The hold on an unmarked merge-request pipeline: a manual job nobody plays.
+#
+# A push to a merge request runs the governance checks alone, and a green
+# pipeline of those alone would satisfy the forge's "pipelines must succeed"
+# and let the merge request merge unvalidated. This job keeps every unmarked
+# pipeline blocked instead: manual and not allowed to fail, it never runs,
+# and the pipeline never reads as success. The landing run, the pipeline the
+# scheduler creates after marking the merge request scheduler/next-merge, does not
+# carry it.
+#
+# No preset, since the job never runs and bootstraps nothing. Played by hand
+# it fails and says why, so a merge cannot be forced through it.
+
+"shellops/govern/awaits-landing":
+  extends:
+    - .rules--awaiting
+  stage: governance
+  image: alpine:3.20
+  needs: []
+  script:
+    - echo "This pipeline ran the governance checks alone. The scheduler marks the merge request scheduler/next-merge and creates the landing run, and that run is the one that merges."
+    - exit 1

@@ -38,7 +38,7 @@
 "shellops/testing/scorecard":
   extends:
     - .shellops
-    - .rules--mr
+    - .rules--landing
   cache:
     # Pull-only: the job installs nothing the archive does not already carry.
     - key:

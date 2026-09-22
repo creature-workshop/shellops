@@ -1,20 +1,52 @@
 # Rule presets (compose via `extends:` on jobs).
+#
+# A merge request gets two kinds of pipeline. Every push creates one that
+# runs the governance checks alone: the cheap, API-bound jobs that inform a
+# reviewer. The full validation is the landing run, and it runs only in a
+# pipeline that carries the scheduler's landing mark: the label scheduler/next-merge
+# on the merge request, which the scheduler sets before it creates the
+# pipeline (ADR.6@global). GitLab fixes CI_MERGE_REQUEST_LABELS when it
+# creates a pipeline, so a rule reads the mark as it stood at creation. The
+# GitLab adaptor's gitlab_current_run reads the same label for the stale
+# guard.
 
+# Checks: the validation every landing runs. A marked merge-request
+# pipeline, the default branch, and the sources a person starts by hand.
 .rules--check:
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
       when: never
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_LABELS =~ /(^|,)scheduler\/next-merge(,|$)/
     - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_PIPELINE_SOURCE == "web"
     - if: $CI_PIPELINE_SOURCE == "trigger"
     - if: $CI_PIPELINE_SOURCE == "api"
 
+# Governance: every merge-request pipeline, marked or not.
 .rules--mr:
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
       when: never
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+# Landing only: a merge-request job that belongs to the landing run and has
+# no place on the default branch, such as the impacted tests and the reports
+# read over them.
+.rules--landing:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_LABELS =~ /(^|,)scheduler\/next-merge(,|$)/
+
+# Awaiting: an unmarked merge-request pipeline. The one job that takes this
+# preset is manual and not allowed to fail, so the pipeline stays blocked
+# instead of reading as success, and the forge's "pipelines must succeed"
+# refuses a merge on a run that validated nothing.
+.rules--awaiting:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_LABELS !~ /(^|,)scheduler\/next-merge(,|$)/
+      when: manual
+      allow_failure: false
 
 # Main-build jobs mutate the default branch (create-release pushes a bump and
 # a tag), so they run ONLY on default-branch pipelines, regardless of source.

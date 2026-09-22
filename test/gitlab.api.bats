@@ -1187,10 +1187,10 @@ gitlab_commit_with_pipeline() {
   assert_output --partial "No authorization token set"
 }
 
-@test "gitlab_current_run: reads the pipeline, commit, and merge request off the environment" {
+@test "gitlab_current_run: reads the pipeline, commit, and merge request off the environment, landing under the mark" {
   CI_PIPELINE_ID=4250 CI_COMMIT_SHA=abc123 CI_COMMIT_REF_NAME=feat/x \
   CI_MERGE_REQUEST_REF_PATH=refs/merge-requests/398/head CI_MERGE_REQUEST_IID=398 \
-  CI_MERGE_REQUEST_DIFF_BASE_SHA=base1 CI_MERGE_REQUEST_APPROVED=true \
+  CI_MERGE_REQUEST_DIFF_BASE_SHA=base1 CI_MERGE_REQUEST_LABELS="type/fix,scheduler/next-merge,area/cli" \
     run gitlab_current_run '{}'
   assert_success
 
@@ -1205,12 +1205,30 @@ gitlab_commit_with_pipeline() {
 @test "gitlab_current_run: a branch pipeline is listed under its branch, with no merge request and not landing" {
   # shellcheck disable=SC2016  # the $-expressions are for the child shell
   CI_PIPELINE_ID=4254 CI_COMMIT_SHA=def456 CI_COMMIT_REF_NAME=main \
-    run env -u CI_MERGE_REQUEST_REF_PATH -u CI_MERGE_REQUEST_IID -u CI_MERGE_REQUEST_DIFF_BASE_SHA -u CI_MERGE_REQUEST_APPROVED \
+    run env -u CI_MERGE_REQUEST_REF_PATH -u CI_MERGE_REQUEST_IID -u CI_MERGE_REQUEST_DIFF_BASE_SHA -u CI_MERGE_REQUEST_LABELS \
       bash -c 'source "$SHELLOPS_DIR/.envrc"; import "$SHELLOPS_DIR/lib/gitlab/api.sh"; gitlab_current_run "{}"'
   assert_success
 
   assert_equal "$(jq -r '.ref' <<< "$output")" "main"
   assert_equal "$(jq -r '.review_number' <<< "$output")" ""
+  assert_equal "$(jq -r '.landing' <<< "$output")" "false"
+}
+
+@test "gitlab_current_run: a merge-request pipeline without the mark is not landing, whatever else it carries" {
+  CI_PIPELINE_ID=4251 CI_COMMIT_SHA=abc123 CI_COMMIT_REF_NAME=feat/x \
+  CI_MERGE_REQUEST_REF_PATH=refs/merge-requests/398/head CI_MERGE_REQUEST_IID=398 \
+  CI_MERGE_REQUEST_DIFF_BASE_SHA=base1 CI_MERGE_REQUEST_LABELS="type/fix,area/cli" \
+    run gitlab_current_run '{}'
+  assert_success
+  assert_equal "$(jq -r '.landing' <<< "$output")" "false"
+}
+
+@test "gitlab_current_run: the mark is the whole label, so a label that merely starts with it does not count" {
+  CI_PIPELINE_ID=4252 CI_COMMIT_SHA=abc123 CI_COMMIT_REF_NAME=feat/x \
+  CI_MERGE_REQUEST_REF_PATH=refs/merge-requests/398/head CI_MERGE_REQUEST_IID=398 \
+  CI_MERGE_REQUEST_DIFF_BASE_SHA=base1 CI_MERGE_REQUEST_LABELS="scheduler/next-merge-pad" \
+    run gitlab_current_run '{}'
+  assert_success
   assert_equal "$(jq -r '.landing' <<< "$output")" "false"
 }
 

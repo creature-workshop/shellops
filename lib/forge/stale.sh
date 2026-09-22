@@ -35,7 +35,8 @@ The reasons, in the order they are judged:
   superseded   the merge request's head is another commit
   base-moved   a landing run whose merge request was rebased onto a commit
                that is no longer the target branch's head
-  duplicate    an older run of the same commit on the same ref is running
+  duplicate    an older run of the same commit on the same ref is running,
+               and this run is not a landing one
 
 A run outside a merge request, on main or a tag, can only be a duplicate.
 
@@ -199,8 +200,11 @@ __forge__stale__base_moved() {
 
 :<<'FUN'
 Prints true when a run older than this one is running the same commit on the
-same ref, false otherwise. The younger run is the duplicate, so only it ever
-answers true and the two never cancel each other.
+same ref and this run is not a landing one, false otherwise. The younger run
+is the duplicate, so only it ever answers true and the two never cancel each
+other. A landing run is never the duplicate: the scheduler creates it on
+purpose, once per head, beside the push's own run on the same commit, and
+that run is not its twin.
 
 args:
   $1  The facts
@@ -208,7 +212,8 @@ FUN
 __forge__stale__duplicate() {
   __forge__stale__duplicate__id="$(@get "$1" '.run.pipeline_id' '')"
 
-  if ! @defined "$__forge__stale__duplicate__id"; then
+  if ! @defined "$__forge__stale__duplicate__id" \
+    || @is_true "$(@get "$1" '.run.landing' false)"; then
     @false
     return 0
   fi

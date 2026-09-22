@@ -1,4 +1,4 @@
-# Run the tests impacted by the code review (MR pipelines only).
+# Run the tests impacted by the code review (landing runs only).
 #
 # Reads the area/* labels that shellops/labels/apply applied to the review,
 # resolves the per-suite test files for those areas, and dispatches each suite
@@ -41,7 +41,7 @@
   # such as engine, not just bats; the engine suite runs under nextest.
   extends:
     - .shellops-rust
-    - .rules--mr
+    - .rules--landing
   stage: validation
   needs:
     - "shellops/labels/apply"

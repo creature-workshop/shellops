@@ -17,10 +17,10 @@ stage_job_files() {
 }
 
 # The names of the jobs those files define that run on the main pipeline: a
-# file ruled for merge requests alone defines none of them.
+# file ruled for merge requests alone, marked or not, defines none of them.
 main_stage_jobs() {
   for file in $(stage_job_files); do
-    if ! grep -q 'rules--mr' "$SHELLOPS_DIR/.gitlab-ci/$file"; then
+    if ! grep -q 'rules--mr\|rules--landing' "$SHELLOPS_DIR/.gitlab-ci/$file"; then
       grep -o '^"shellops/[^"]*"' "$SHELLOPS_DIR/.gitlab-ci/$file"
     fi
   done | sort -u

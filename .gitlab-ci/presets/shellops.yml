@@ -11,8 +11,8 @@ include:
 # Every job runs on the runner pool SHELLOPS_RUNNER_POOL names, through a tag
 # GitLab expands when it creates the pipeline; the value is the tag the pool's
 # runner carries. The default is the general pool. The root workflow switches
-# a pipeline that is landing (an approved merge request, the default branch,
-# a tag) to the landing pool, so it never queues behind in-review work.
+# a pipeline that is landing (a merge request marked scheduler/next-merge, the default
+# branch, a tag) to the landing pool, so it never queues behind in-review work.
 # GitLab expands tags from workflow variables and not from a job's own rules,
 # and a job-level variable would shadow the workflow's value, so the default
 # lives here at the top level and the switch lives in the workflow alone.

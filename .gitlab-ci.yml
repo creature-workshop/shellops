@@ -16,10 +16,10 @@ workflow:
     # it pushed. The site's own SHELLOPS_RUNNER_POOL stands, since a copy has
     # no landing pool. Home is internal, declared or not.
     - if: $SHELLOPS_SITE && $SHELLOPS_SITE != "internal" && ($CI_COMMIT_BRANCH == "candidate" || $CI_COMMIT_TAG)
-    # A landing pipeline at home: an approved merge request, the default
-    # branch, a tag.
+    # A landing pipeline at home: a merge request the scheduler marked
+    # scheduler/next-merge before creating the pipeline, the default branch, a tag.
     - if: >-
-        ($CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_APPROVED == "true")
+        ($CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_LABELS =~ /(^|,)scheduler\/next-merge(,|$)/)
         || ($CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH)
         || $CI_COMMIT_TAG
       variables:
