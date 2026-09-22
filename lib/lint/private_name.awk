@@ -33,13 +33,13 @@ function is_read(before) {
 }
 
 # True when a name with the text BEFORE it and the two characters AFTER it is
-# being assigned: `name=`, `name+=`, or the word of a for, read, local,
-# export, readonly or unset.
+# being assigned: `name=`, `name+=`, or the word of a for, read, mapfile,
+# local, declare, export, readonly or unset.
 function is_assignment(before, after) {
   if (after ~ /^\+?=/) {
     return 1
   }
-  return before ~ /(^|[ \t;|&(])(for|local|export|readonly|unset|read([ \t]+-[A-Za-z]+)*)[ \t]+$/
+  return before ~ /(^|[ \t;|&(])(for|local|declare|typeset|export|readonly|unset|read|mapfile|readarray)([ \t]+-[A-Za-z]+)*[ \t]+$/
 }
 
 # True when NAME spells api, the module's own file, as the segment after the
