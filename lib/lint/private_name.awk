@@ -163,6 +163,18 @@ function belongs_to_ancestor(name, __ancestor, __rest) {
   return 0
 }
 
+# True when NAME begins with the path of a module this one sits inside, so a
+# child reads its parent's constants and out-parameters.
+function read_from_ancestor(name, __ancestor) {
+  __ancestor = prefix
+  while (sub(/[A-Za-z0-9]+(_[A-Za-z0-9]+)*__$/, "", __ancestor) && __ancestor != "__") {
+    if (index(name, __ancestor) == 1) {
+      return 1
+    }
+  }
+  return 0
+}
+
 # Reports the function or constant NAME unless the module, or a module it
 # sits inside, owns it.
 function judge_function(name) {
@@ -216,6 +228,9 @@ function judge_assignment(name, fn, __own) {
 # is not reported again at each read.
 function judge_read(name, fn) {
   if (index(name, prefix) == 1 || (name in assigned_here) || (name in let_bound)) {
+    return
+  }
+  if (read_from_ancestor(name)) {
     return
   }
   if (fn != "" && scope_in_role() && index(name, scope_local_prefix(fn)) == 1) {

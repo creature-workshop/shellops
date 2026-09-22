@@ -73,4 +73,5 @@ setup() {
   assert_output --partial "child.sh:4: private name __testing__selectors__areas__attach does not begin with __testing__trace__inner__"
   refute_output --partial "child.sh:2:"
   refute_output --partial "child.sh:3:"
+  refute_output --partial "child.sh:7:"
 }
