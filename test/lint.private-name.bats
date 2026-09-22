@@ -65,3 +65,12 @@ setup() {
   refute_output --partial "__testing__trace__read_map__"
   refute_output --partial "__testing__trace__CACHE"
 }
+
+@test "lint__private_name: a child spells its parents' private names, not a sibling's" {
+  run lint__private_name "$(@obj)" "$ROOT/lib/testing/trace/inner/child.sh"
+
+  assert_failure
+  assert_output --partial "child.sh:4: private name __testing__selectors__areas__attach does not begin with __testing__trace__inner__"
+  refute_output --partial "child.sh:2:"
+  refute_output --partial "child.sh:3:"
+}

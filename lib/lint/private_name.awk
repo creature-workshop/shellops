@@ -14,6 +14,9 @@
 # a name is mangled once, ahead of the module path it will carry. A plugin's
 # inner @<role> keeps __<plugin>_<role>__, the prefix the interpreter
 # re-homes it to. A variable read in a function may be any of the module's.
+# A child module may spell a private name of a module it sits inside, as a
+# child module reaches its parent's items, when one segment follows that
+# module's path.
 # A @let line is the let-pairing check's, and the names it binds are read
 # freely. A line carrying `# private-name-check: allow` is left alone. A name
 # inside a comment or a heredoc is not read.
@@ -144,10 +147,29 @@ function names_barrel(name) {
   return substr(name, length(prefix) + 1) ~ ("^" barrel_stem() "(__|$)")
 }
 
-# Reports the function or constant NAME unless the module owns it.
+# True when NAME is a private name of a module this one sits inside: an
+# ancestor's path and then one segment, which a child may spell the way a
+# child module reaches its parent's items.
+function belongs_to_ancestor(name, __ancestor, __rest) {
+  __ancestor = prefix
+  while (sub(/[A-Za-z0-9_]+__$/, "", __ancestor) && __ancestor != "__") {
+    if (index(name, __ancestor) == 1) {
+      __rest = substr(name, length(__ancestor) + 1)
+      if (__rest !~ /__/) {
+        return 1
+      }
+    }
+  }
+  return 0
+}
+
+# Reports the function or constant NAME unless the module, or a module it
+# sits inside, owns it.
 function judge_function(name) {
   if (index(name, prefix) != 1) {
-    note(FNR, "private name " name " does not begin with " prefix)
+    if (!belongs_to_ancestor(name)) {
+      note(FNR, "private name " name " does not begin with " prefix)
+    }
     return
   }
   if (names_barrel(name)) {
