@@ -443,6 +443,7 @@
               "test/lint.indent.bats",
               "test/lint.yaml-scan.bats",
               "test/lint.private-name.bats",
+              "test/lint.public-name.bats",
               "test/ci-template-lint-cli.bats"
             ]
           }

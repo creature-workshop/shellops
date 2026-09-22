@@ -30,6 +30,7 @@ __lint__private_name__scan() {
   awk \
     -v root="$PROJ" \
     -f "$SHELLOPS_DIR/lib/lint/scan.awk" \
+    -f "$SHELLOPS_DIR/lib/lint/name_prefix.awk" \
     -f "$SHELLOPS_DIR/lib/lint/private_name.awk" \
     "$@"
 }

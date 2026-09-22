@@ -14,6 +14,7 @@
     "raw-jq",
     "argv-accumulation",
     "spelling-tests",
-    "private-name"
+    "private-name",
+    "public-name"
   ]
 }

@@ -153,6 +153,7 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/lint/decisions/fixtures.sh`](lib/lint/decisions/fixtures.md) | fragment | The on-disk shapes a test of the decision-record checks needs: a repository |
 | [`lib/lint/discovery.sh`](lib/lint/discovery.md) | fragment | Which files a lint run looks at. |
 | [`lib/lint/private_name.sh`](lib/lint/private_name.md) | module | A private name in a library file begins with that file's module path, so a |
+| [`lib/lint/public_name.sh`](lib/lint/public_name.md) | module | A public name in a library file begins with that file's module path. |
 | [`lib/lint/registry.sh`](lib/lint/registry.md) | fragment | The list of lint checks, and how a check gets onto it. |
 | [`lib/lint/run.sh`](lib/lint/run.md) | module | Running the checks over a listing of files. |
 | [`lib/log/api.sh`](lib/log/api.md) | module | API for logging output to stderr. |
