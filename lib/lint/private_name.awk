@@ -239,7 +239,9 @@ function judge_line(line, __rest, __match, __name, __before, __end) {
       __name = substr(__match, 2)
       __before = substr(__rest, 1, RSTART)
     }
-    judge_name(__name, __before, substr(__rest, __end, 2))
+    if (!words_foreign(__before, substr(__rest, __end, 1))) {
+      judge_name(__name, __before, substr(__rest, __end, 2))
+    }
     __rest = substr(__rest, __end)
   }
 }

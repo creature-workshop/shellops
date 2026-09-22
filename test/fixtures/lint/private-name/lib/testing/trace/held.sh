@@ -13,3 +13,8 @@ __testing__trace__SEEN=0
 testing__trace__mark() {
   __testing__trace__SEEN=1
 }
+testing__trace__count() {
+  __testing__trace__count__n=0
+  __testing__trace__count__n=$((__testing__trace__count__n + 1))
+  printf '%s\n' ".ops/__unp@cked__" "window.__frame_ticks"
+}

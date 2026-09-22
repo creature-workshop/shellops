@@ -8,9 +8,21 @@
 # blanks and the separators a shell command list uses, so the word that
 # governs the name is read without a pattern over the whole line.
 
-# True when the text BEFORE a name ends on the $ or ${ that reads it.
-function words_read(before) {
-  return before ~ /[${]$/
+# True when the text BEFORE a name reads it: it ends on $ or ${, or it opens
+# an arithmetic expansion the name sits in.
+function words_read(before, __open) {
+  if (before ~ /[${]$/) {
+    return 1
+  }
+  __open = before
+  sub(/.*\)\)/, "", __open)
+  return (__open ~ /\$\(\(/)
+}
+
+# True when the text BEFORE and the character AFTER show the name is not a
+# shell name at all: a property after a dot, or a path piece before an @.
+function words_foreign(before, after) {
+  return (before ~ /\.$/ || after ~ /^@/)
 }
 
 # True when a name with the text BEFORE it and the two characters AFTER it is
