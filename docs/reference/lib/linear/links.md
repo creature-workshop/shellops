@@ -38,5 +38,7 @@ Usage: linear_issue_link "OPS-51" "$issue" "https://linear.app/team/issue"
 
 ## Private functions
 
-`__linear__links__append_issue_line`, `__linear__links__issue_url`, `__linear__links__issue_by_identifier`
+- `__linear__links__append_issue_line`
+- `__linear__links__issue_url`
+- `__linear__links__issue_by_identifier`
 

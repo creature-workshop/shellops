@@ -58,7 +58,10 @@ then falls back to lib/xplat/build_targets.default.json.
 
 ## Private functions
 
-`__xplat__concat_target_triples`, `__xplat__expand_target`, `__xplat__arch_to_triple`, `__xplat__resolve_build_target_config`
+- `__xplat__concat_target_triples`
+- `__xplat__expand_target`
+- `__xplat__arch_to_triple`
+- `__xplat__resolve_build_target_config`
 
 ## Constants and variables
 

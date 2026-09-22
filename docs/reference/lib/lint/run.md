@@ -24,5 +24,11 @@ Usage: lint_run <opts> <selected> <listing>
 
 ## Private functions
 
-`__lint__run__one`, `__lint__run__whole`, `__lint__run__on_added_lines`, `__lint__run__added_lines`, `__lint__run__added_line_keys`, `__lint__run__is_selected`, `__lint__run__is_deferred`
+- `__lint__run__one`
+- `__lint__run__whole`
+- `__lint__run__on_added_lines`
+- `__lint__run__added_lines`
+- `__lint__run__added_line_keys`
+- `__lint__run__is_selected`
+- `__lint__run__is_deferred`
 

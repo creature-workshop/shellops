@@ -35,5 +35,12 @@ args:
 
 ## Private functions
 
-`__testing__trace__map__commit`, `__testing__trace__map__suite`, `__testing__trace__map__traceable`, `__testing__trace__map__files`, `__testing__trace__map__test`, `__testing__trace__map__entry`, `__testing__trace__map__status`, `__testing__trace__map__run`
+- `__testing__trace__map__commit`
+- `__testing__trace__map__suite`
+- `__testing__trace__map__traceable`
+- `__testing__trace__map__files`
+- `__testing__trace__map__test`
+- `__testing__trace__map__entry`
+- `__testing__trace__map__status`
+- `__testing__trace__map__run`
 

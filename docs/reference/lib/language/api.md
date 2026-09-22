@@ -44,5 +44,6 @@ Usage: language_of_paths <root> <paths>
 
 ## Private functions
 
-`__language__of_shebang`, `__language__answer_lines`
+- `__language__of_shebang`
+- `__language__answer_lines`
 

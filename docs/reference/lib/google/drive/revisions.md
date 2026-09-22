@@ -48,5 +48,6 @@ before any download.
 
 ## Private functions
 
-`__google__drive__revisions__fields`, `__google__drive__revisions__export_link`
+- `__google__drive__revisions__fields`
+- `__google__drive__revisions__export_link`
 

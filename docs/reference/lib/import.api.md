@@ -49,5 +49,8 @@ Usage: import_compiled_path <path>
 
 ## Private functions
 
-`__import__each`, `__import__resolve`, `__import__placed`, `__import__untraced`
+- `__import__each`
+- `__import__resolve`
+- `__import__placed`
+- `__import__untraced`
 

@@ -352,7 +352,14 @@ arguments and heredoc bodies never stand as commands.
 
 ## Private functions
 
-`__git__repo`, `__git__path_from_root`, `__git__path_masked`, `__git__path_eq`, `__git__tracked_files__find`, `__git__fetch_remote_of`, `__git__collect_invocations`, `__git__invocation`
+- `__git__repo`
+- `__git__path_from_root`
+- `__git__path_masked`
+- `__git__path_eq`
+- `__git__tracked_files__find`
+- `__git__fetch_remote_of`
+- `__git__collect_invocations`
+- `__git__invocation`
 
 ## Constants and variables
 

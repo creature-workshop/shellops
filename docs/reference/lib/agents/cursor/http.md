@@ -20,7 +20,13 @@ API reference: https://cursor.com/docs-static/cloud-agents-openapi.yaml
 
 ## Private functions
 
-`__agents__cursor__http__agents_url`, `__agents__cursor__http__models_url`, `__agents__cursor__http__key`, `__agents__cursor__http__read_opts`, `__agents__cursor__http__write_opts`, `__agents__cursor__http__agent_url`, `__agents__cursor__http__run_url`
+- `__agents__cursor__http__agents_url`
+- `__agents__cursor__http__models_url`
+- `__agents__cursor__http__key`
+- `__agents__cursor__http__read_opts`
+- `__agents__cursor__http__write_opts`
+- `__agents__cursor__http__agent_url`
+- `__agents__cursor__http__run_url`
 
 ## Constants and variables
 

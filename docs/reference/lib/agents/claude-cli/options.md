@@ -8,5 +8,5 @@ down once.
 
 ## Private functions
 
-`__agents__claude_cli__new_options`
+- `__agents__claude_cli__new_options`
 

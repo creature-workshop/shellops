@@ -47,5 +47,7 @@ since every index after the one gone has moved up by one.
 
 ## Private functions
 
-`__google__sheets__conditional__rules`, `__google__sheets__conditional__rule`, `__google__sheets__conditional__next_index`
+- `__google__sheets__conditional__rules`
+- `__google__sheets__conditional__rule`
+- `__google__sheets__conditional__next_index`
 

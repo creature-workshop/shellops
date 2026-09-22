@@ -297,7 +297,8 @@ when the push is rejected.
 
 ## Private functions
 
-`__releases__review_ref`, `__releases__push_option_flag`
+- `__releases__review_ref`
+- `__releases__push_option_flag`
 
 ## Constants and variables
 

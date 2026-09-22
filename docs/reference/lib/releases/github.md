@@ -65,5 +65,9 @@ Usage: release_publish_github "$(release_github_options)"
 
 ## Private functions
 
-`__releases__github__opens`, `__releases__github__prerelease`, `__releases__github__release`, `__releases__github__create_options`, `__releases__github__artifacts_with_checksums`
+- `__releases__github__opens`
+- `__releases__github__prerelease`
+- `__releases__github__release`
+- `__releases__github__create_options`
+- `__releases__github__artifacts_with_checksums`
 

@@ -161,7 +161,11 @@ toolchain's jq programs join a tool to its channel's needs in one read.
 
 ## Private functions
 
-`__toolchain__channel__record_wrapped_aliases`, `__toolchain__channel__record_aliases`, `__toolchain__channel__record_alias`, `__toolchain__channel__on_path`, `__toolchain__channel__table_row`
+- `__toolchain__channel__record_wrapped_aliases`
+- `__toolchain__channel__record_aliases`
+- `__toolchain__channel__record_alias`
+- `__toolchain__channel__on_path`
+- `__toolchain__channel__table_row`
 
 ## Constants and variables
 

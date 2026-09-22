@@ -13,5 +13,6 @@ away with "not found in any available package manager".
 
 ## Private functions
 
-`__system_packages__find_manager_for`, `__system_packages__confirm_fallback`
+- `__system_packages__find_manager_for`
+- `__system_packages__confirm_fallback`
 

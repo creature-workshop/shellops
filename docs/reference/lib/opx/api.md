@@ -84,5 +84,5 @@ choice of style do not.
 
 ## Private functions
 
-`__opx__seed`
+- `__opx__seed`
 

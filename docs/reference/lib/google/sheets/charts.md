@@ -41,5 +41,5 @@ chart only and never the cells it reads. Prints nothing.
 
 ## Private functions
 
-`__google__sheets__charts__of`
+- `__google__sheets__charts__of`
 

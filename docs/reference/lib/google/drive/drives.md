@@ -45,5 +45,10 @@ by name the first time and read from the cache after.
 
 ## Private functions
 
-`__google__drive__drives__cached`, `__google__drive__drives__cached_id`, `__google__drive__drives__remember`, `__google__drive__drives__fields`, `__google__drive__drives__business_name`, `__google__drive__drives__id_named`
+- `__google__drive__drives__cached`
+- `__google__drive__drives__cached_id`
+- `__google__drive__drives__remember`
+- `__google__drive__drives__fields`
+- `__google__drive__drives__business_name`
+- `__google__drive__drives__id_named`
 

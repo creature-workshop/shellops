@@ -100,7 +100,9 @@ Usage: labels_apply "$changed" "$added"
 
 ## Private functions
 
-`__labels__apply__to_label`, `__labels__apply__send_request`, `__labels__apply__fetch_established_labels`
+- `__labels__apply__to_label`
+- `__labels__apply__send_request`
+- `__labels__apply__fetch_established_labels`
 
 ## Constants and variables
 

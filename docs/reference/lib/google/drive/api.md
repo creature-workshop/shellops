@@ -84,5 +84,8 @@ inverse of drive_trash_file.
 
 ## Private functions
 
-`__google__drive__content_types`, `__google__drive__multipart`, `__google__drive__fields`, `__google__drive__lift_parents`
+- `__google__drive__content_types`
+- `__google__drive__multipart`
+- `__google__drive__fields`
+- `__google__drive__lift_parents`
 

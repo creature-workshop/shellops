@@ -140,5 +140,5 @@ args:
 
 ## Private functions
 
-`__node__packages_root`
+- `__node__packages_root`
 

@@ -28,5 +28,5 @@ Usage: git_force_move_branch <remote> <branch> <current> <target> [<options>]
 
 ## Private functions
 
-`__git__branches__push_option_flag`
+- `__git__branches__push_option_flag`
 

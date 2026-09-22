@@ -34,7 +34,8 @@ the key is false, and false for a word the ladder does not rank.
 
 ## Private functions
 
-`__bump__check_auto_promote_until`, `__bump__rung_order`
+- `__bump__check_auto_promote_until`
+- `__bump__rung_order`
 
 ## Constants and variables
 

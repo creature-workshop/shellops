@@ -30,7 +30,9 @@ Usage: if @is_true "$(manifest_present)"; then ... fi
 
 ## Private functions
 
-`__manifest__api_schema_path`, `__manifest__get__read_jq_path`, `__manifest__get__read_function`
+- `__manifest__api_schema_path`
+- `__manifest__get__read_jq_path`
+- `__manifest__get__read_function`
 
 ## Constants and variables
 

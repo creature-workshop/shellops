@@ -15,7 +15,39 @@ Values re-parse identically either way.
 
 ## Private functions
 
-`__structs__awk`, `__structs__require_jq`, `__structs__awk__query_raw`, `__structs__awk__query_type`, `__structs__awk__query_first`, `__structs__awk__set`, `__structs__awk__push_at`, `__structs__awk__push`, `__structs__awk__is_json`, `__structs__awk__each`, `__structs__awk__collect`, `__structs__awk__let`, `__structs__awk__unwrap`, `__structs__awk__scalar`, `__structs__awk__last`, `__structs__awk__first`, `__structs__awk__pop`, `__structs__awk__shift`, `__structs__awk__take`, `__structs__awk__compact`, `__structs__awk__sum`, `__structs__awk__intersect`, `__structs__awk__difference`, `__structs__awk__concat`, `__structs__awk__unique`, `__structs__awk__entries`, `__structs__awk__keys`, `__structs__awk__values`, `__structs__awk__join`, `__structs__awk__split`, `__structs__awk__is_valid`, `__structs__awk__encode_string`, `__structs__awk__len`
+- `__structs__awk`
+- `__structs__require_jq`
+- `__structs__awk__query_raw`
+- `__structs__awk__query_type`
+- `__structs__awk__query_first`
+- `__structs__awk__set`
+- `__structs__awk__push_at`
+- `__structs__awk__push`
+- `__structs__awk__is_json`
+- `__structs__awk__each`
+- `__structs__awk__collect`
+- `__structs__awk__let`
+- `__structs__awk__unwrap`
+- `__structs__awk__scalar`
+- `__structs__awk__last`
+- `__structs__awk__first`
+- `__structs__awk__pop`
+- `__structs__awk__shift`
+- `__structs__awk__take`
+- `__structs__awk__compact`
+- `__structs__awk__sum`
+- `__structs__awk__intersect`
+- `__structs__awk__difference`
+- `__structs__awk__concat`
+- `__structs__awk__unique`
+- `__structs__awk__entries`
+- `__structs__awk__keys`
+- `__structs__awk__values`
+- `__structs__awk__join`
+- `__structs__awk__split`
+- `__structs__awk__is_valid`
+- `__structs__awk__encode_string`
+- `__structs__awk__len`
 
 ## Constants and variables
 

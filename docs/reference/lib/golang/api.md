@@ -56,5 +56,8 @@ home, and records that home's bin directory for every later shell.
 
 ## Private functions
 
-`__golang__on_path_at`, `__golang__export_env`, `__golang__download_and_extract`, `__golang__privileged`
+- `__golang__on_path_at`
+- `__golang__export_env`
+- `__golang__download_and_extract`
+- `__golang__privileged`
 

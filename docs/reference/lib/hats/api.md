@@ -57,5 +57,5 @@ Usage: hat_labels_among "$labels"
 
 ## Private functions
 
-`__hats__add_issue_hats`
+- `__hats__add_issue_hats`
 

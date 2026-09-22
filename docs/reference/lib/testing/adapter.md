@@ -238,7 +238,11 @@ Usage: testing_normalize_tests "$area_value"
 
 ## Private functions
 
-`__testing__adapter__missing_contract`, `__testing__adapter__missing_fn`, `__testing__adapter__id_eq`, `__testing__adapter__collect_fragment`, `__testing__adapter__merge_effective`
+- `__testing__adapter__missing_contract`
+- `__testing__adapter__missing_fn`
+- `__testing__adapter__id_eq`
+- `__testing__adapter__collect_fragment`
+- `__testing__adapter__merge_effective`
 
 ## Constants and variables
 

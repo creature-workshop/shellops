@@ -298,7 +298,7 @@ Usage: forge__base__probe "$url" "$http_opts"
 
 ## Private functions
 
-`__forge__base__commit_status_word`
+- `__forge__base__commit_status_word`
 
 ## Constants and variables
 

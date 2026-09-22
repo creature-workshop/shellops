@@ -62,5 +62,8 @@ declared ecosystem is not registered.
 
 ## Private functions
 
-`__ecosystems__sync_one`, `__ecosystems__append_files`, `__ecosystems__require_registered`, `__ecosystems__require_one`
+- `__ecosystems__sync_one`
+- `__ecosystems__append_files`
+- `__ecosystems__require_registered`
+- `__ecosystems__require_one`
 

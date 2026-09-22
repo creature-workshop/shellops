@@ -39,7 +39,14 @@ Usage: release_hop <version>
 
 ## Private functions
 
-`__releases__hop__climb`, `__releases__hop__tag_commit`, `__releases__hop__next_version`, `__releases__hop__is_ours`, `__releases__hop__hand_mode`, `__releases__hop__already_minted`, `__releases__hop__line_stands_at`, `__releases__hop__mint`
+- `__releases__hop__climb`
+- `__releases__hop__tag_commit`
+- `__releases__hop__next_version`
+- `__releases__hop__is_ours`
+- `__releases__hop__hand_mode`
+- `__releases__hop__already_minted`
+- `__releases__hop__line_stands_at`
+- `__releases__hop__mint`
 
 ## Constants and variables
 

@@ -57,5 +57,5 @@ Prints one line per profiler: its name and what it measures. This is what
 
 ## Private functions
 
-`__profile__describe`
+- `__profile__describe`
 

@@ -25,7 +25,7 @@ args:
 
 ## Private functions
 
-`__testing__frameworks__nextest__profile`
+- `__testing__frameworks__nextest__profile`
 
 ## Constants and variables
 

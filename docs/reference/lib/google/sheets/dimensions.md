@@ -102,5 +102,13 @@ while the rest scrolls; 0 of either unfreezes it.
 
 ## Private functions
 
-`__google__sheets__dimensions__range`, `__google__sheets__dimensions__rows`, `__google__sheets__dimensions__columns`, `__google__sheets__dimensions__insert`, `__google__sheets__dimensions__delete`, `__google__sheets__dimensions__move`, `__google__sheets__dimensions__resize`, `__google__sheets__dimensions__span_from`, `__google__sheets__dimensions__span_to`
+- `__google__sheets__dimensions__range`
+- `__google__sheets__dimensions__rows`
+- `__google__sheets__dimensions__columns`
+- `__google__sheets__dimensions__insert`
+- `__google__sheets__dimensions__delete`
+- `__google__sheets__dimensions__move`
+- `__google__sheets__dimensions__resize`
+- `__google__sheets__dimensions__span_from`
+- `__google__sheets__dimensions__span_to`
 

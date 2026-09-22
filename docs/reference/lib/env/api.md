@@ -16,5 +16,6 @@ usage: env_require VERCEL_TOKEN VERCEL_ORG_ID
 
 ## Private functions
 
-`__env__collect_missing`, `__env__report_missing`
+- `__env__collect_missing`
+- `__env__report_missing`
 

@@ -5,5 +5,5 @@ no tap gives brew nothing to add, so it asks for nothing.
 
 ## Private functions
 
-`__system_packages__add_repo_brew`
+- `__system_packages__add_repo_brew`
 

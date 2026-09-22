@@ -57,5 +57,7 @@ args:
 
 ## Private functions
 
-`__time__day_suffix`, `__time__ampm`, `__time__hours_12`
+- `__time__day_suffix`
+- `__time__ampm`
+- `__time__hours_12`
 

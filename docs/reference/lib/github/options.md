@@ -36,5 +36,6 @@ Usage: new_github_repo_options [owner] [repo]
 
 ## Private functions
 
-`__github__repository_options`, `__github__normalize_review_options`
+- `__github__repository_options`
+- `__github__normalize_review_options`
 

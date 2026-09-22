@@ -106,5 +106,6 @@ they belong to that branch's own review, not this one.
 
 ## Private functions
 
-`__testing__escapes__absorb_suite`, `__testing__escapes__has_report`
+- `__testing__escapes__absorb_suite`
+- `__testing__escapes__has_report`
 

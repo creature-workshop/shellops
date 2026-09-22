@@ -4,5 +4,8 @@ The other bodies and variables GitLab calls send: the release link type, the mer
 
 ## Private functions
 
-`__gitlab__link_type_enum`, `__gitlab__since_var`, `__gitlab__branches_var`, `__gitlab__merge_request_update_body`
+- `__gitlab__link_type_enum`
+- `__gitlab__since_var`
+- `__gitlab__branches_var`
+- `__gitlab__merge_request_update_body`
 

@@ -57,5 +57,23 @@ No-op if the field is not present. Returns the modified line on stdout.
 
 ## Private functions
 
-`__toml__is_header`, `__toml__key_matches`, `__toml__str_contains`, `__toml__inline_has_field`, `__toml__unquote_value`, `__toml__line_value`, `__toml__str_replace_all__step`, `__toml__str_replace_all`, `__toml__resolve_dotted__as_nested_key`, `__toml__resolve_dotted`, `__toml__append__on_leave_section`, `__toml__append_to_section`, `__toml__update_key_in_file`, `__toml__replace_value_in_file`, `__toml__get__scan_file`, `__toml__has_key__scan_file`, `__toml__inline_set__replace_field`, `__toml__inline_set__insert_field`, `__toml__inline_remove__strip_field`
+- `__toml__is_header`
+- `__toml__key_matches`
+- `__toml__str_contains`
+- `__toml__inline_has_field`
+- `__toml__unquote_value`
+- `__toml__line_value`
+- `__toml__str_replace_all__step`
+- `__toml__str_replace_all`
+- `__toml__resolve_dotted__as_nested_key`
+- `__toml__resolve_dotted`
+- `__toml__append__on_leave_section`
+- `__toml__append_to_section`
+- `__toml__update_key_in_file`
+- `__toml__replace_value_in_file`
+- `__toml__get__scan_file`
+- `__toml__has_key__scan_file`
+- `__toml__inline_set__replace_field`
+- `__toml__inline_set__insert_field`
+- `__toml__inline_remove__strip_field`
 

@@ -27,5 +27,5 @@ directory and without the .runner.op.sh suffix.
 
 ## Private functions
 
-`__testing__frameworks__load_each`
+- `__testing__frameworks__load_each`
 

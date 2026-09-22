@@ -86,7 +86,11 @@ Usage: linear_issue_url_prefix "$url"
 
 ## Private functions
 
-`__linear__refs__closing_clause_pattern`, `__linear__refs__normalize_closing_lists`, `__linear__refs__canonicalize_ids`, `__linear__refs__add_text_ids`, `__linear__refs__is_refs_only`
+- `__linear__refs__closing_clause_pattern`
+- `__linear__refs__normalize_closing_lists`
+- `__linear__refs__canonicalize_ids`
+- `__linear__refs__add_text_ids`
+- `__linear__refs__is_refs_only`
 
 ## Constants and variables
 

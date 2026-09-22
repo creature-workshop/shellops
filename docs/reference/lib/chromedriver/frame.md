@@ -34,5 +34,26 @@ stops the browser however the run ends.
 
 ## Private functions
 
-`__chromedriver__frame__run`, `__chromedriver__frame__capabilities`, `__chromedriver__frame__prepare`, `__chromedriver__frame__wants_rate`, `__chromedriver__frame__count_preamble`, `__chromedriver__frame__open`, `__chromedriver__frame__wait_for`, `__chromedriver__frame__judge_renderer`, `__chromedriver__frame__is_software`, `__chromedriver__frame__await_ready`, `__chromedriver__frame__readout`, `__chromedriver__frame__hide`, `__chromedriver__frame__shoot_all`, `__chromedriver__frame__shoot_at`, `__chromedriver__frame__shoot`, `__chromedriver__frame__enter`, `__chromedriver__frame__js_args`, `__chromedriver__frame__rate`, `__chromedriver__frame__grace`, `__chromedriver__frame__take`, `__chromedriver__frame__file`, `__chromedriver__frame__report`
+- `__chromedriver__frame__run`
+- `__chromedriver__frame__capabilities`
+- `__chromedriver__frame__prepare`
+- `__chromedriver__frame__wants_rate`
+- `__chromedriver__frame__count_preamble`
+- `__chromedriver__frame__open`
+- `__chromedriver__frame__wait_for`
+- `__chromedriver__frame__judge_renderer`
+- `__chromedriver__frame__is_software`
+- `__chromedriver__frame__await_ready`
+- `__chromedriver__frame__readout`
+- `__chromedriver__frame__hide`
+- `__chromedriver__frame__shoot_all`
+- `__chromedriver__frame__shoot_at`
+- `__chromedriver__frame__shoot`
+- `__chromedriver__frame__enter`
+- `__chromedriver__frame__js_args`
+- `__chromedriver__frame__rate`
+- `__chromedriver__frame__grace`
+- `__chromedriver__frame__take`
+- `__chromedriver__frame__file`
+- `__chromedriver__frame__report`
 

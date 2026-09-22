@@ -7,5 +7,7 @@ imported. A repository already set up is left as it is.
 
 ## Private functions
 
-`__system_packages__add_repo_dnf`, `__system_packages__add_repo_dnf_from_file`, `__system_packages__add_repo_dnf_manual`
+- `__system_packages__add_repo_dnf`
+- `__system_packages__add_repo_dnf_from_file`
+- `__system_packages__add_repo_dnf_manual`
 

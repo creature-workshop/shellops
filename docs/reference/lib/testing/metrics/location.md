@@ -16,7 +16,8 @@ Usage: testing_metrics_dir
 
 ## Private functions
 
-`__testing__metrics__filename`, `__testing__metrics__run_id`
+- `__testing__metrics__filename`
+- `__testing__metrics__run_id`
 
 ## Constants and variables
 

@@ -116,7 +116,18 @@ Usage: lint_call_with_existing <fn> <paths...>
 
 ## Private functions
 
-`__lint__indent_scan`, `__lint__doc_scan_files`, `__lint__doc_index_blob`, `__lint__doc_scan_blob`, `__lint__doc_scan_staged`, `__lint__doc_scan_each_staged`, `__lint__awk_style_scan`, `__lint__awk_early_exit_scan`, `__lint__awk_flag`, `__lint__template_key`, `__lint__template_is_base`, `__lint__template_scan`
+- `__lint__indent_scan`
+- `__lint__doc_scan_files`
+- `__lint__doc_index_blob`
+- `__lint__doc_scan_blob`
+- `__lint__doc_scan_staged`
+- `__lint__doc_scan_each_staged`
+- `__lint__awk_style_scan`
+- `__lint__awk_early_exit_scan`
+- `__lint__awk_flag`
+- `__lint__template_key`
+- `__lint__template_is_base`
+- `__lint__template_scan`
 
 ## Constants and variables
 

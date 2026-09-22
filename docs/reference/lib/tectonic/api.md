@@ -61,5 +61,7 @@ sent to stderr so a caller capturing the path never picks it up.
 
 ## Private functions
 
-`__tectonic__target`, `__tectonic__export_env`, `__tectonic__download_and_extract`
+- `__tectonic__target`
+- `__tectonic__export_env`
+- `__tectonic__download_and_extract`
 

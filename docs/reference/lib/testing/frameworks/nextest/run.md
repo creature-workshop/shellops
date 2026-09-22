@@ -22,5 +22,5 @@ args:
 
 ## Private functions
 
-`__testing__frameworks__nextest__run`
+- `__testing__frameworks__nextest__run`
 

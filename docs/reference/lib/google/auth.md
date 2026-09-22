@@ -39,5 +39,13 @@ one when the cache holds none that is still good.
 
 ## Private functions
 
-`__google__auth__base64url`, `__google__auth__key`, `__google__auth__claims`, `__google__auth__sign`, `__google__auth__jwt`, `__google__auth__cached_token`, `__google__auth__cache_token`, `__google__auth__mint`, `__google__auth__http_opts`
+- `__google__auth__base64url`
+- `__google__auth__key`
+- `__google__auth__claims`
+- `__google__auth__sign`
+- `__google__auth__jwt`
+- `__google__auth__cached_token`
+- `__google__auth__cache_token`
+- `__google__auth__mint`
+- `__google__auth__http_opts`
 

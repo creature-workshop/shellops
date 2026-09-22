@@ -148,5 +148,5 @@ args:
 
 ## Private functions
 
-`__args__report_problem`
+- `__args__report_problem`
 

@@ -107,5 +107,5 @@ Prints one line per site plugin: its name and its summary.
 
 ## Private functions
 
-`__sites__describe`
+- `__sites__describe`
 

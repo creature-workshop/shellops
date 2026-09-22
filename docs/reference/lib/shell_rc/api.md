@@ -25,5 +25,8 @@ Idempotent: skips if the line already exists.
 
 ## Private functions
 
-`__shell_rc__path`, `__shell_rc__has_line`, `__shell_rc__is_interactive`, `__shell_rc__append_line_to_file`
+- `__shell_rc__path`
+- `__shell_rc__has_line`
+- `__shell_rc__is_interactive`
+- `__shell_rc__append_line_to_file`
 

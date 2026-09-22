@@ -112,7 +112,16 @@ Runs a package.json script through the project's own package manager.
 
 ## Private functions
 
-`__node__fnm_home`, `__node__relink_default_alias`, `__node__fnm_already_installed`, `__node__fnm_asset_name`, `__node__download_and_unzip`, `__node__export_fnm_env`, `__node__package_manager_pin`, `__node__install_deps_pnpm`, `__node__install_deps_yarn`, `__node__install_deps_npm`
+- `__node__fnm_home`
+- `__node__relink_default_alias`
+- `__node__fnm_already_installed`
+- `__node__fnm_asset_name`
+- `__node__download_and_unzip`
+- `__node__export_fnm_env`
+- `__node__package_manager_pin`
+- `__node__install_deps_pnpm`
+- `__node__install_deps_yarn`
+- `__node__install_deps_npm`
 
 ## Constants and variables
 

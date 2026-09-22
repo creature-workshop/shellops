@@ -127,5 +127,10 @@ Creates one tarball per subdirectory. Returns a JSON array of output paths.
 
 ## Private functions
 
-`__tarball__artifact_missing`, `__tarball__checksum_line`, `__tarball__stage_one`, `__tarball__compression_flag`, `__tarball__human_size`, `__tarball__fmt_size`
+- `__tarball__artifact_missing`
+- `__tarball__checksum_line`
+- `__tarball__stage_one`
+- `__tarball__compression_flag`
+- `__tarball__human_size`
+- `__tarball__fmt_size`
 

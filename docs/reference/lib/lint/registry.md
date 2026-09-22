@@ -122,5 +122,11 @@ This is what --list prints.
 
 ## Private functions
 
-`__lint__registry__missing_roles`, `__lint__registry__unknown_words`, `__lint__registry__unknown_in`, `__lint__registry__is_named`, `__lint__registry__collect_unknown`, `__lint__registry__hint_lines`, `__lint__registry__describe`
+- `__lint__registry__missing_roles`
+- `__lint__registry__unknown_words`
+- `__lint__registry__unknown_in`
+- `__lint__registry__is_named`
+- `__lint__registry__collect_unknown`
+- `__lint__registry__hint_lines`
+- `__lint__registry__describe`
 

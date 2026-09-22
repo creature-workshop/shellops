@@ -7,5 +7,5 @@ left as it is; a new one leaves the package indexes due for a refresh.
 
 ## Private functions
 
-`__system_packages__add_repo_apt`
+- `__system_packages__add_repo_apt`
 

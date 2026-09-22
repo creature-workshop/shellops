@@ -96,5 +96,5 @@ Usage: lint__decisions__form__is_record <folder> <path>
 
 ## Private functions
 
-`__lint__decisions__form__each`
+- `__lint__decisions__form__each`
 

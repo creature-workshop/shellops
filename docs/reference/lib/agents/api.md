@@ -148,5 +148,8 @@ array; empty when it opened none.
 
 ## Private functions
 
-`__agents__fn`, `__agents__missing_contract`, `__agents__missing_fn`, `__agents__dispatch`
+- `__agents__fn`
+- `__agents__missing_contract`
+- `__agents__missing_fn`
+- `__agents__dispatch`
 

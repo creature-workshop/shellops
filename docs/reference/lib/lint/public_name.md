@@ -15,5 +15,5 @@ Usage: lint__public_name <opts> <files...>
 
 ## Private functions
 
-`__lint__public_name__scan`
+- `__lint__public_name__scan`
 

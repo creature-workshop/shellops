@@ -40,5 +40,6 @@ Usage: testing_metrics_suite_total "$suite_cfg"
 
 ## Private functions
 
-`__testing__metrics__elapsed`, `__testing__metrics__count`
+- `__testing__metrics__elapsed`
+- `__testing__metrics__count`
 

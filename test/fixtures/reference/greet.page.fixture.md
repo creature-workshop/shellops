@@ -26,7 +26,7 @@ Usage: greet <name>
 
 ## Private functions
 
-`__greet__lower`
+- `__greet__lower`
 
 ## Constants and variables
 

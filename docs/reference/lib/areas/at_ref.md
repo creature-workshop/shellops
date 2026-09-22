@@ -27,5 +27,5 @@ Usage: areas_config_at_ref "$ref"
 
 ## Private functions
 
-`__areas__at_ref__inline`
+- `__areas__at_ref__inline`
 

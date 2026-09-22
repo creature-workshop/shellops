@@ -12,5 +12,7 @@ and none of them owns one.
 
 ## Private functions
 
-`__bump__apply_bump`, `__bump__clear_prerelease`, `__bump__format_version`
+- `__bump__apply_bump`
+- `__bump__clear_prerelease`
+- `__bump__format_version`
 

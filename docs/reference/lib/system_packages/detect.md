@@ -13,7 +13,12 @@ with the OS version and codename describe the machine a repo is set up for.
 
 ## Private functions
 
-`__system_packages__primary`, `__system_packages__detect_distro`, `__system_packages__read_distro_id`, `__system_packages__read_os_release_fields`, `__system_packages__collect_available`, `__system_packages__collect_remaining`
+- `__system_packages__primary`
+- `__system_packages__detect_distro`
+- `__system_packages__read_distro_id`
+- `__system_packages__read_os_release_fields`
+- `__system_packages__collect_available`
+- `__system_packages__collect_remaining`
 
 ## Constants and variables
 

@@ -67,5 +67,11 @@ project provisioned rather than one in the developer's $HOME.
 
 ## Private functions
 
-`__rustup__export_homes`, `__rustup__adopt_homes`, `__rustup__ensure_path`, `__rustup__ensure`, `__rustup__install_with_toolchain`, `__rustup__install_toolchain`, `__rustup__add_component`
+- `__rustup__export_homes`
+- `__rustup__adopt_homes`
+- `__rustup__ensure_path`
+- `__rustup__ensure`
+- `__rustup__install_with_toolchain`
+- `__rustup__install_toolchain`
+- `__rustup__add_component`
 

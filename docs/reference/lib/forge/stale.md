@@ -55,7 +55,14 @@ args:
 
 ## Private functions
 
-`__forge__stale__facts`, `__forge__stale__target_head`, `__forge__stale__holds`, `__forge__stale__closed`, `__forge__stale__superseded`, `__forge__stale__base_moved`, `__forge__stale__duplicate`, `__forge__stale__older`
+- `__forge__stale__facts`
+- `__forge__stale__target_head`
+- `__forge__stale__holds`
+- `__forge__stale__closed`
+- `__forge__stale__superseded`
+- `__forge__stale__base_moved`
+- `__forge__stale__duplicate`
+- `__forge__stale__older`
 
 ## Constants and variables
 

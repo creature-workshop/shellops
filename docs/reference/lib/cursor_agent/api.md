@@ -54,5 +54,9 @@ Removes Cursor CLI version $1 from the tools home.
 
 ## Private functions
 
-`__cursor_agent__os`, `__cursor_agent__arch`, `__cursor_agent__download_and_extract`, `__cursor_agent__link_agent`, `__cursor_agent__export_env`
+- `__cursor_agent__os`
+- `__cursor_agent__arch`
+- `__cursor_agent__download_and_extract`
+- `__cursor_agent__link_agent`
+- `__cursor_agent__export_env`
 

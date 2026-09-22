@@ -52,5 +52,5 @@ Usage: string_replace_file "$path" "$marker" "$value_json"
 
 ## Private functions
 
-`__string__replace_all`
+- `__string__replace_all`
 

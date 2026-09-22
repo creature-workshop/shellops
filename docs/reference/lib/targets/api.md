@@ -70,5 +70,6 @@ Prints one line per target plugin: its name and its summary.
 
 ## Private functions
 
-`__targets__refused`, `__targets__describe`
+- `__targets__refused`
+- `__targets__describe`
 

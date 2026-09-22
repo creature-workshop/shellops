@@ -4,5 +4,5 @@ How GitLab reads a review's options: the owner, repo and number a call may leave
 
 ## Private functions
 
-`__gitlab__normalize_review_options`
+- `__gitlab__normalize_review_options`
 

@@ -4,7 +4,17 @@ The Forgejo endpoints: the API base, the route templates, and the renderer that 
 
 ## Private functions
 
-`__forgejo__render_endpoint`, `__forgejo__release_endpoint`, `__forgejo__package_file_endpoint`, `__forgejo__upload_endpoint`, `__forgejo__pull_requests_endpoint`, `__forgejo__pull_request_endpoint`, `__forgejo__comments_endpoint`, `__forgejo__labels_endpoint`, `__forgejo__label_endpoint`, `__forgejo__org_repos_endpoint`, `__forgejo__raw_file_endpoint`
+- `__forgejo__render_endpoint`
+- `__forgejo__release_endpoint`
+- `__forgejo__package_file_endpoint`
+- `__forgejo__upload_endpoint`
+- `__forgejo__pull_requests_endpoint`
+- `__forgejo__pull_request_endpoint`
+- `__forgejo__comments_endpoint`
+- `__forgejo__labels_endpoint`
+- `__forgejo__label_endpoint`
+- `__forgejo__org_repos_endpoint`
+- `__forgejo__raw_file_endpoint`
 
 ## Constants and variables
 

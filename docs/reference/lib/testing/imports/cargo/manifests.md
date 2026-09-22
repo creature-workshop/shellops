@@ -25,5 +25,5 @@ Usage: imports_cargo_edges <files>
 
 ## Private functions
 
-`__testing__imports__cargo__awk`
+- `__testing__imports__cargo__awk`
 

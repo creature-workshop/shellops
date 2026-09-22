@@ -400,7 +400,14 @@ Usage: outcome="$(forge_wait_for_run "$run_options")"
 
 ## Private functions
 
-`__forge__print_id`, `__forge__id_eq`, `__forge__forge_of`, `__forge__dispatch`, `__forge__hand_back_review`, `__forge__request_review_from`, `__forge__how_far`, `__forge__run_settled`
+- `__forge__print_id`
+- `__forge__id_eq`
+- `__forge__forge_of`
+- `__forge__dispatch`
+- `__forge__hand_back_review`
+- `__forge__request_review_from`
+- `__forge__how_far`
+- `__forge__run_settled`
 
 ## Constants and variables
 

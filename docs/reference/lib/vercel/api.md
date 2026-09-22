@@ -64,5 +64,7 @@ usage: vercel_preview_url "$output"
 
 ## Private functions
 
-`__vercel__cli_home`, `__vercel__write_shim`, `__vercel__export_cli_env`
+- `__vercel__cli_home`
+- `__vercel__write_shim`
+- `__vercel__export_cli_env`
 

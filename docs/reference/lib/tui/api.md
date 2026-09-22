@@ -51,5 +51,5 @@ args:
 
 ## Private functions
 
-`__tui__row_of`
+- `__tui__row_of`
 

@@ -40,7 +40,8 @@ check, and directive comments (shellcheck, bats tags, waivers) never flag.
 
 ## Private functions
 
-`__lint__banners__scan_files`, `__lint__banners__audit`
+- `__lint__banners__scan_files`
+- `__lint__banners__audit`
 
 ## Constants and variables
 

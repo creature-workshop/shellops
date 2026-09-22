@@ -21,5 +21,9 @@ Usage: testing_metrics_emit "$run" "$decision" "$rows"
 
 ## Private functions
 
-`__testing__metrics__record`, `__testing__metrics__run_block`, `__testing__metrics__context_value`, `__testing__metrics__selection_block`, `__testing__metrics__sum_counts`
+- `__testing__metrics__record`
+- `__testing__metrics__run_block`
+- `__testing__metrics__context_value`
+- `__testing__metrics__selection_block`
+- `__testing__metrics__sum_counts`
 

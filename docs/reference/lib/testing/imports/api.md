@@ -28,5 +28,6 @@ Usage: testing_import_edges <files>
 
 ## Private functions
 
-`__testing__imports__edges_of_language`, `__testing__imports__files_of_language`
+- `__testing__imports__edges_of_language`
+- `__testing__imports__files_of_language`
 

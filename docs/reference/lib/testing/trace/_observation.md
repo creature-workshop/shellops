@@ -6,5 +6,6 @@ reached for. Private to lib/testing/trace.
 
 ## Private functions
 
-`__testing__trace__facts`, `__testing__trace__observation`
+- `__testing__trace__facts`
+- `__testing__trace__observation`
 

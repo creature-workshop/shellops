@@ -60,5 +60,6 @@ one lookup per segment; an empty path is the root itself.
 
 ## Private functions
 
-`__google__drive__folders__fields`, `__google__drive__folders__step`
+- `__google__drive__folders__fields`
+- `__google__drive__folders__step`
 

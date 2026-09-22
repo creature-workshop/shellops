@@ -48,5 +48,6 @@ Usage: lint__decisions__awk number_taken -v folder=docs/decisions
 
 ## Private functions
 
-`__lint__decisions__taken_lines`, `__lint__decisions__tagged`
+- `__lint__decisions__taken_lines`
+- `__lint__decisions__tagged`
 

@@ -36,7 +36,10 @@ and how each one is spelled.
 
 ## Private functions
 
-`__fingerprint__var_is_exported`, `__fingerprint__delimited_prefix`, `__fingerprint__winner`, `__fingerprint__name_has_value`
+- `__fingerprint__var_is_exported`
+- `__fingerprint__delimited_prefix`
+- `__fingerprint__winner`
+- `__fingerprint__name_has_value`
 
 ## Constants and variables
 

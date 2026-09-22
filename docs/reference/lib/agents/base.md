@@ -75,5 +75,6 @@ Usage: agents_new_run_options [provider]
 
 ## Private functions
 
-`__agents__base__declared`, `__agents__base__declared_block`
+- `__agents__base__declared`
+- `__agents__base__declared_block`
 

@@ -120,5 +120,7 @@ the last tab.
 
 ## Private functions
 
-`__google__sheets__tab_titled`, `__google__sheets__find_tab`, `__google__sheets__set_tab_properties`
+- `__google__sheets__tab_titled`
+- `__google__sheets__find_tab`
+- `__google__sheets__set_tab_properties`
 

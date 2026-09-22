@@ -11,5 +11,8 @@ one outranks the other.
 
 ## Private functions
 
-`__bump__infer_bump_level`, `__bump__apply_pre10_ceiling`, `__bump__current_target_level`, `__bump__level_rank`
+- `__bump__infer_bump_level`
+- `__bump__apply_pre10_ceiling`
+- `__bump__current_target_level`
+- `__bump__level_rank`
 

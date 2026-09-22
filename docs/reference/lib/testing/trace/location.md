@@ -69,7 +69,8 @@ Usage: testing__trace__map_emit "$map"
 
 ## Private functions
 
-`__testing__trace__valid`, `__testing__trace__filename`
+- `__testing__trace__valid`
+- `__testing__trace__filename`
 
 ## Constants and variables
 

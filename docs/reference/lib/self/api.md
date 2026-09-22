@@ -69,5 +69,6 @@ args:
 
 ## Private functions
 
-`__self__portable_path`, `__self__append_export`
+- `__self__portable_path`
+- `__self__append_export`
 

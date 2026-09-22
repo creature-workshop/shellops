@@ -47,7 +47,17 @@ args:
 
 ## Private functions
 
-`__testing__metrics__collect__held_reviews`, `__testing__metrics__collect__note_review`, `__testing__metrics__collect__absorb_review`, `__testing__metrics__collect__is_review`, `__testing__metrics__collect__add`, `__testing__metrics__collect__review_records`, `__testing__metrics__collect__record_job`, `__testing__metrics__collect__archived_job`, `__testing__metrics__collect__is_job`, `__testing__metrics__collect__copy_records`, `__testing__metrics__collect__copy_record`
+- `__testing__metrics__collect__held_reviews`
+- `__testing__metrics__collect__note_review`
+- `__testing__metrics__collect__absorb_review`
+- `__testing__metrics__collect__is_review`
+- `__testing__metrics__collect__add`
+- `__testing__metrics__collect__review_records`
+- `__testing__metrics__collect__record_job`
+- `__testing__metrics__collect__archived_job`
+- `__testing__metrics__collect__is_job`
+- `__testing__metrics__collect__copy_records`
+- `__testing__metrics__collect__copy_record`
 
 ## Constants and variables
 

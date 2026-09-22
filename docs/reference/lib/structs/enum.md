@@ -53,5 +53,16 @@ Usage: @enum_check <PREFIX> <word>
 
 ## Private functions
 
-`__structs__enum_declare_type`, `__structs__enum_is`, `__structs__enum_declared`, `__structs__enum_words`, `__structs__enum_bind`, `__structs__enum_member`, `__structs__enum_require_name`, `__structs__enum_require_word`, `__structs__enum_holds`, `__structs__enum_lower`, `__structs__enum_lower_char`, `__structs__enum_is_identifier`
+- `__structs__enum_declare_type`
+- `__structs__enum_is`
+- `__structs__enum_declared`
+- `__structs__enum_words`
+- `__structs__enum_bind`
+- `__structs__enum_member`
+- `__structs__enum_require_name`
+- `__structs__enum_require_word`
+- `__structs__enum_holds`
+- `__structs__enum_lower`
+- `__structs__enum_lower_char`
+- `__structs__enum_is_identifier`
 

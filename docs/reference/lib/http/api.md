@@ -151,7 +151,14 @@ Parameters:
 
 ## Private functions
 
-`__http__reset_failure_detail`, `__http__format_failure_detail`, `__http__download_attempt`, `__http__header_flags`, `__http__send`, `__http__status_of`, `__http__request_attempt`, `__http__with_retry`
+- `__http__reset_failure_detail`
+- `__http__format_failure_detail`
+- `__http__download_attempt`
+- `__http__header_flags`
+- `__http__send`
+- `__http__status_of`
+- `__http__request_attempt`
+- `__http__with_retry`
 
 ## Constants and variables
 

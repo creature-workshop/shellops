@@ -11,5 +11,12 @@ git-bump flag names its channel outright.
 
 ## Private functions
 
-`__bump__channel_order`, `__bump__channel_at`, `__bump__plan_flag_prerelease`, `__bump__plan_prerelease`, `__bump__promote_channel`, `__bump__needs_retarget`, `__bump__retarget`, `__bump__reset_to_base`
+- `__bump__channel_order`
+- `__bump__channel_at`
+- `__bump__plan_flag_prerelease`
+- `__bump__plan_prerelease`
+- `__bump__promote_channel`
+- `__bump__needs_retarget`
+- `__bump__retarget`
+- `__bump__reset_to_base`
 

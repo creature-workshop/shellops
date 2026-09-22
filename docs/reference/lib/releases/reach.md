@@ -33,5 +33,5 @@ Usage: release_reach <site> <version>
 
 ## Private functions
 
-`__releases__reach__site_refused`
+- `__releases__reach__site_refused`
 

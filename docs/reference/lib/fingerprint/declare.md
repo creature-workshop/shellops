@@ -34,5 +34,6 @@ Usage: fingerprint_input SHELLOPS_FORGE=gitlab
 
 ## Private functions
 
-`__fingerprint__bind_default`, `__fingerprint__declare`
+- `__fingerprint__bind_default`
+- `__fingerprint__declare`
 

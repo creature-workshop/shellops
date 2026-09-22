@@ -175,7 +175,8 @@ because it introduces a whole file rather than one function.
 
 ## Private functions
 
-`__lint__comments__scan_files`, `__lint__comments__audit`
+- `__lint__comments__scan_files`
+- `__lint__comments__audit`
 
 ## Constants and variables
 

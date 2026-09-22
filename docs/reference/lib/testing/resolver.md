@@ -229,7 +229,26 @@ declaration.
 
 ## Private functions
 
-`__testing__resolver__filter`, `__testing__resolver__tracked_files`, `__testing__resolver__attach_importers`, `__testing__resolver__import_edges`, `__testing__resolver__derive_all`, `__testing__resolver__resolver_owned`, `__testing__resolver__runner_derived`, `__testing__resolver__runner_derived_suite`, `__testing__resolver__runner_strategies`, `__testing__resolver__batch_derived`, `__testing__resolver__area_derived`, `__testing__resolver__runner_batch_strategy`, `__testing__resolver__runner_derived_area`, `__testing__resolver__resolve_suites`, `__testing__resolver__resolve_suite`, `__testing__resolver__derive_suite_tests`, `__testing__resolver__expand_discovery`, `__testing__resolver__expand_strategy`, `__testing__resolver__union_strategy`, `__testing__resolver__runner_discover`
+- `__testing__resolver__filter`
+- `__testing__resolver__tracked_files`
+- `__testing__resolver__attach_importers`
+- `__testing__resolver__import_edges`
+- `__testing__resolver__derive_all`
+- `__testing__resolver__resolver_owned`
+- `__testing__resolver__runner_derived`
+- `__testing__resolver__runner_derived_suite`
+- `__testing__resolver__runner_strategies`
+- `__testing__resolver__batch_derived`
+- `__testing__resolver__area_derived`
+- `__testing__resolver__runner_batch_strategy`
+- `__testing__resolver__runner_derived_area`
+- `__testing__resolver__resolve_suites`
+- `__testing__resolver__resolve_suite`
+- `__testing__resolver__derive_suite_tests`
+- `__testing__resolver__expand_discovery`
+- `__testing__resolver__expand_strategy`
+- `__testing__resolver__union_strategy`
+- `__testing__resolver__runner_discover`
 
 ## Constants and variables
 

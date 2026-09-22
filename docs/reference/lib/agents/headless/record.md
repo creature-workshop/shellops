@@ -6,5 +6,9 @@ a run leaves behind.
 
 ## Private functions
 
-`__agents__headless__result`, `__agents__headless__reviews`, `__agents__headless__record`, `__agents__headless__agent_record`, `__agents__headless__artifacts_onto`
+- `__agents__headless__result`
+- `__agents__headless__reviews`
+- `__agents__headless__record`
+- `__agents__headless__agent_record`
+- `__agents__headless__artifacts_onto`
 

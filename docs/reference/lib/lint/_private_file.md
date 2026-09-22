@@ -14,5 +14,5 @@ Usage: lint__private_file <opts> <files...>
 
 ## Private functions
 
-`__lint__private_file__scan`
+- `__lint__private_file__scan`
 

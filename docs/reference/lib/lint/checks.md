@@ -27,5 +27,5 @@ directory and without the .check.op.sh suffix.
 
 ## Private functions
 
-`__lint__checks__load_each`
+- `__lint__checks__load_each`
 

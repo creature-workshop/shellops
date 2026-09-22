@@ -7,5 +7,9 @@ review URLs a run record carries.
 
 ## Private functions
 
-`__agents__cursor__payloads__check_options`, `__agents__cursor__payloads__create_body`, `__agents__cursor__payloads__env`, `__agents__cursor__payloads__reviews`, `__agents__cursor__payloads__branch_review`
+- `__agents__cursor__payloads__check_options`
+- `__agents__cursor__payloads__create_body`
+- `__agents__cursor__payloads__env`
+- `__agents__cursor__payloads__reviews`
+- `__agents__cursor__payloads__branch_review`
 

@@ -63,5 +63,5 @@ Usage: system_packages_distro
 
 ## Private functions
 
-`__system_packages__normalize_build_tool`
+- `__system_packages__normalize_build_tool`
 

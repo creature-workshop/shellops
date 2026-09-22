@@ -20,5 +20,5 @@ compute_next_version is handed everything it needs.
 
 ## Private functions
 
-`__bump__plan_auto_bump`
+- `__bump__plan_auto_bump`
 

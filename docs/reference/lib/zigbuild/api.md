@@ -60,5 +60,17 @@ Strips debug symbols from a binary across all target triples.
 
 ## Private functions
 
-`__zigbuild__zig_already_installed`, `__zigbuild__zig_home`, `__zigbuild__zig_install_dir`, `__zigbuild__zig_tarball_name`, `__zigbuild__zig_os`, `__zigbuild__download_and_extract`, `__zigbuild__export_zig_env`, `__zigbuild__add_one_target`, `__zigbuild__build_one`, `__zigbuild__is_darwin_triple`, `__zigbuild__strip_macho`, `__zigbuild__strip_elf`, `__zigbuild__strip_one`
+- `__zigbuild__zig_already_installed`
+- `__zigbuild__zig_home`
+- `__zigbuild__zig_install_dir`
+- `__zigbuild__zig_tarball_name`
+- `__zigbuild__zig_os`
+- `__zigbuild__download_and_extract`
+- `__zigbuild__export_zig_env`
+- `__zigbuild__add_one_target`
+- `__zigbuild__build_one`
+- `__zigbuild__is_darwin_triple`
+- `__zigbuild__strip_macho`
+- `__zigbuild__strip_elf`
+- `__zigbuild__strip_one`
 

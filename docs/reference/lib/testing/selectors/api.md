@@ -152,5 +152,8 @@ args:
 
 ## Private functions
 
-`__testing__selectors__each_id`, `__testing__selectors__hold_confidence`, `__testing__selectors__selection`, `__testing__selectors__claims`
+- `__testing__selectors__each_id`
+- `__testing__selectors__hold_confidence`
+- `__testing__selectors__selection`
+- `__testing__selectors__claims`
 

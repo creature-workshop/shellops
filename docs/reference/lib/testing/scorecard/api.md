@@ -102,7 +102,29 @@ Usage: testing_scorecard_render "$scorecard"
 
 ## Private functions
 
-`__testing__scorecard__report`, `__testing__scorecard__unconfigured_report`, `__testing__scorecard__gaps`, `__testing__scorecard__missing_path_finding`, `__testing__scorecard__summary_block`, `__testing__scorecard__with_trace_gaps`, `__testing__scorecard__gap_checks`, `__testing__scorecard__untested_areas`, `__testing__scorecard__undeclared_dirs`, `__testing__scorecard__blocks_typed`, `__testing__scorecard__with_rollout`, `__testing__scorecard__tracked_files`, `__testing__scorecard__unmapped`, `__testing__scorecard__missing_paths`, `__testing__scorecard__dead_tests`, `__testing__scorecard__orphans`, `__testing__scorecard__area_rows`, `__testing__scorecard__add_len`, `__testing__scorecard__gap_count`, `__testing__scorecard__orphan_count`, `__testing__scorecard__gap_counts`, `__testing__scorecard__ready`, `__testing__scorecard__summary`
+- `__testing__scorecard__report`
+- `__testing__scorecard__unconfigured_report`
+- `__testing__scorecard__gaps`
+- `__testing__scorecard__missing_path_finding`
+- `__testing__scorecard__summary_block`
+- `__testing__scorecard__with_trace_gaps`
+- `__testing__scorecard__gap_checks`
+- `__testing__scorecard__untested_areas`
+- `__testing__scorecard__undeclared_dirs`
+- `__testing__scorecard__blocks_typed`
+- `__testing__scorecard__with_rollout`
+- `__testing__scorecard__tracked_files`
+- `__testing__scorecard__unmapped`
+- `__testing__scorecard__missing_paths`
+- `__testing__scorecard__dead_tests`
+- `__testing__scorecard__orphans`
+- `__testing__scorecard__area_rows`
+- `__testing__scorecard__add_len`
+- `__testing__scorecard__gap_count`
+- `__testing__scorecard__orphan_count`
+- `__testing__scorecard__gap_counts`
+- `__testing__scorecard__ready`
+- `__testing__scorecard__summary`
 
 ## Constants and variables
 

@@ -19,5 +19,7 @@ manifest that is present has to read; any other value fails.
 
 ## Private functions
 
-`__bump__check_channel`, `__bump__opens_dev_series`, `__bump__plan_dev`
+- `__bump__check_channel`
+- `__bump__opens_dev_series`
+- `__bump__plan_dev`
 

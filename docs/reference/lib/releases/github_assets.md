@@ -18,7 +18,8 @@ refuses.
 
 ## Private functions
 
-`__releases__github_assets__upload_one`, `__releases__github_assets__name_is`
+- `__releases__github_assets__upload_one`
+- `__releases__github_assets__name_is`
 
 ## Constants and variables
 

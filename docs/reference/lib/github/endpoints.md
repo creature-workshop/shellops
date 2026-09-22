@@ -4,7 +4,15 @@ The GitHub endpoints: the API bases, the route templates, and the builders that 
 
 ## Private functions
 
-`__github__fill`, `__github__release_endpoint`, `__github__upload_endpoint`, `__github__dispatch_endpoint`, `__github__run_endpoint`, `__github__tag_ref_endpoint`, `__github__release_by_tag_endpoint`, `__github__render_endpoint`, `__github__endpoint`
+- `__github__fill`
+- `__github__release_endpoint`
+- `__github__upload_endpoint`
+- `__github__dispatch_endpoint`
+- `__github__run_endpoint`
+- `__github__tag_ref_endpoint`
+- `__github__release_by_tag_endpoint`
+- `__github__render_endpoint`
+- `__github__endpoint`
 
 ## Constants and variables
 

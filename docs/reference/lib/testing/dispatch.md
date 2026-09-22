@@ -205,7 +205,47 @@ Usage: testing_area_names_from_review
 
 ## Private functions
 
-`__testing__dispatch__decide`, `__testing__dispatch__strip_area_prefix`, `__testing__dispatch__full_suite_forced`, `__testing__dispatch__own_asked`, `__testing__dispatch__any_full_suite`, `__testing__dispatch__widened_line`, `__testing__dispatch__widened_area`, `__testing__dispatch__has_drift`, `__testing__dispatch__pure_net_new`, `__testing__dispatch__config_edit_for`, `__testing__dispatch__remapped_line`, `__testing__dispatch__additive_line`, `__testing__dispatch__record_run`, `__testing__dispatch__decision`, `__testing__dispatch__status_word`, `__testing__dispatch__plan_selection`, `__testing__dispatch__plan_from_selections`, `__testing__dispatch__attach_reached`, `__testing__dispatch__plan_claimed`, `__testing__dispatch__areas_to_attach`, `__testing__dispatch__plan_net_new`, `__testing__dispatch__plan_scoped`, `__testing__dispatch__attach_for_plan`, `__testing__dispatch__scoped_line`, `__testing__dispatch__execute`, `__testing__dispatch__observe_none`, `__testing__dispatch__absorb_row`, `__testing__dispatch__invoke_runner`, `__testing__dispatch__note_row`, `__testing__dispatch__observe_all_frameworks`, `__testing__dispatch__observe_full_suites`, `__testing__dispatch__observe_selected`, `__testing__dispatch__merge_selected`, `__testing__dispatch__run_suite_in_full`, `__testing__dispatch__with_flaky_count`, `__testing__dispatch__suite_config`, `__testing__dispatch__run_framework_in_full`, `__testing__dispatch__run_suite`, `__testing__dispatch__note_skipped_row`, `__testing__dispatch__note_joined_row`, `__testing__dispatch__fetch_labels`
+- `__testing__dispatch__decide`
+- `__testing__dispatch__strip_area_prefix`
+- `__testing__dispatch__full_suite_forced`
+- `__testing__dispatch__own_asked`
+- `__testing__dispatch__any_full_suite`
+- `__testing__dispatch__widened_line`
+- `__testing__dispatch__widened_area`
+- `__testing__dispatch__has_drift`
+- `__testing__dispatch__pure_net_new`
+- `__testing__dispatch__config_edit_for`
+- `__testing__dispatch__remapped_line`
+- `__testing__dispatch__additive_line`
+- `__testing__dispatch__record_run`
+- `__testing__dispatch__decision`
+- `__testing__dispatch__status_word`
+- `__testing__dispatch__plan_selection`
+- `__testing__dispatch__plan_from_selections`
+- `__testing__dispatch__attach_reached`
+- `__testing__dispatch__plan_claimed`
+- `__testing__dispatch__areas_to_attach`
+- `__testing__dispatch__plan_net_new`
+- `__testing__dispatch__plan_scoped`
+- `__testing__dispatch__attach_for_plan`
+- `__testing__dispatch__scoped_line`
+- `__testing__dispatch__execute`
+- `__testing__dispatch__observe_none`
+- `__testing__dispatch__absorb_row`
+- `__testing__dispatch__invoke_runner`
+- `__testing__dispatch__note_row`
+- `__testing__dispatch__observe_all_frameworks`
+- `__testing__dispatch__observe_full_suites`
+- `__testing__dispatch__observe_selected`
+- `__testing__dispatch__merge_selected`
+- `__testing__dispatch__run_suite_in_full`
+- `__testing__dispatch__with_flaky_count`
+- `__testing__dispatch__suite_config`
+- `__testing__dispatch__run_framework_in_full`
+- `__testing__dispatch__run_suite`
+- `__testing__dispatch__note_skipped_row`
+- `__testing__dispatch__note_joined_row`
+- `__testing__dispatch__fetch_labels`
 
 ## Constants and variables
 

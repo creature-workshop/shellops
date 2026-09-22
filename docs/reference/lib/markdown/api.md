@@ -153,5 +153,5 @@ Usage: markdown_paragraph_under_heading "About" < profile.md
 
 ## Private functions
 
-`__markdown__awk`
+- `__markdown__awk`
 

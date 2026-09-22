@@ -34,7 +34,10 @@ Usage: forgejo_upload_package_file "$package_options"
 
 ## Private functions
 
-`__forgejo__publish_package_file`, `__forgejo__package_file_complete`, `__forgejo__package_http_opts`, `__forgejo__put_package_file`
+- `__forgejo__publish_package_file`
+- `__forgejo__package_file_complete`
+- `__forgejo__package_http_opts`
+- `__forgejo__put_package_file`
 
 ## Constants and variables
 

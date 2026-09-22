@@ -146,5 +146,6 @@ Prints one line per ladder: its name and its summary.
 
 ## Private functions
 
-`__promotion__describe`, `__promotion__load_project_ladders`
+- `__promotion__describe`
+- `__promotion__load_project_ladders`
 

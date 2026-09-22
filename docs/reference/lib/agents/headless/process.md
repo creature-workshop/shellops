@@ -27,5 +27,11 @@ args:
 
 ## Private functions
 
-`__agents__headless__spawn`, `__agents__headless__pid`, `__agents__headless__status`, `__agents__headless__exit_status`, `__agents__headless__live_status`, `__agents__headless__exit_code`, `__agents__headless__kill`
+- `__agents__headless__spawn`
+- `__agents__headless__pid`
+- `__agents__headless__status`
+- `__agents__headless__exit_status`
+- `__agents__headless__live_status`
+- `__agents__headless__exit_code`
+- `__agents__headless__kill`
 

@@ -37,5 +37,10 @@ Usage: git__provenance__reason_text <reason>
 
 ## Private functions
 
-`__git__provenance__offends`, `__git__provenance__reason`, `__git__provenance__patch_on_target`, `__git__provenance__patch_id_eq`, `__git__provenance__twin_on_target`, `__git__provenance__twin_matches`
+- `__git__provenance__offends`
+- `__git__provenance__reason`
+- `__git__provenance__patch_on_target`
+- `__git__provenance__patch_id_eq`
+- `__git__provenance__twin_on_target`
+- `__git__provenance__twin_matches`
 

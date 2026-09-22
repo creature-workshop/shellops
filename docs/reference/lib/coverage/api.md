@@ -93,5 +93,6 @@ args:
 
 ## Private functions
 
-`__coverage__awk`, `__coverage__is_number`
+- `__coverage__awk`
+- `__coverage__is_number`
 

@@ -17,5 +17,10 @@ which puts the next install back in front of a refresh.
 
 ## Private functions
 
-`__system_packages__refresh_indexes`, `__system_packages__package_exists`, `__system_packages__says_missing`, `__system_packages__run_install`, `__system_packages__version_available`, `__system_packages__listing_offers`
+- `__system_packages__refresh_indexes`
+- `__system_packages__package_exists`
+- `__system_packages__says_missing`
+- `__system_packages__run_install`
+- `__system_packages__version_available`
+- `__system_packages__listing_offers`
 

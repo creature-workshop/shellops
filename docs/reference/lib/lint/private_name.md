@@ -21,5 +21,5 @@ Usage: lint__private_name <opts> <files...>
 
 ## Private functions
 
-`__lint__private_name__scan`
+- `__lint__private_name__scan`
 

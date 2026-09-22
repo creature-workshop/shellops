@@ -33,5 +33,5 @@ the size written: the inverse of sheets_put_csv.
 
 ## Private functions
 
-`__google__sheets__csv__size`
+- `__google__sheets__csv__size`
 

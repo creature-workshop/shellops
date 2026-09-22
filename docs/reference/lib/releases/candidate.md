@@ -25,7 +25,16 @@ Usage: release_candidate <sha> <version>
 
 ## Private functions
 
-`__releases__candidate__sites_to_prove`, `__releases__candidate__collect_site`, `__releases__candidate__stage_all`, `__releases__candidate__stage_refused`, `__releases__candidate__verdicts`, `__releases__candidate__collect_verdicts`, `__releases__candidate__at_site`, `__releases__candidate__verdict`, `__releases__candidate__describe`, `__releases__candidate__describe_one`
+- `__releases__candidate__sites_to_prove`
+- `__releases__candidate__collect_site`
+- `__releases__candidate__stage_all`
+- `__releases__candidate__stage_refused`
+- `__releases__candidate__verdicts`
+- `__releases__candidate__collect_verdicts`
+- `__releases__candidate__at_site`
+- `__releases__candidate__verdict`
+- `__releases__candidate__describe`
+- `__releases__candidate__describe_one`
 
 ## Constants and variables
 

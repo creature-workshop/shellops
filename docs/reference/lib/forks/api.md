@@ -57,5 +57,7 @@ that name would be replaced by the role that calls it.
 
 ## Private functions
 
-`__forks__awk`, `__forks__program_row`, `__forks__total_rows`
+- `__forks__awk`
+- `__forks__program_row`
+- `__forks__total_rows`
 

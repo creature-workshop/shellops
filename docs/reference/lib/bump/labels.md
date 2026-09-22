@@ -38,5 +38,8 @@ Usage: aggregate_code_review_labels "$merged_code_reviews_json"  # -> ["type/fea
 
 ## Private functions
 
-`__bump__concat_labels`, `__bump__has_label`, `__bump__label_eq`, `__bump__has_any_label`
+- `__bump__concat_labels`
+- `__bump__has_label`
+- `__bump__label_eq`
+- `__bump__has_any_label`
 

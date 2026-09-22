@@ -204,5 +204,14 @@ the frame to come back.
 
 ## Private functions
 
-`__chromedriver__home`, `__chromedriver__export_env`, `__chromedriver__download`, `__chromedriver__version_in`, `__chromedriver__await_port`, `__chromedriver__request`, `__chromedriver__request_failed`, `__chromedriver__script_body`, `__chromedriver__ms`, `__chromedriver__whole`
+- `__chromedriver__home`
+- `__chromedriver__export_env`
+- `__chromedriver__download`
+- `__chromedriver__version_in`
+- `__chromedriver__await_port`
+- `__chromedriver__request`
+- `__chromedriver__request_failed`
+- `__chromedriver__script_body`
+- `__chromedriver__ms`
+- `__chromedriver__whole`
 

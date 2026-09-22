@@ -38,5 +38,6 @@ Usage:
 
 ## Private functions
 
-`__graphql__has_errors`, `__graphql__log_errors`
+- `__graphql__has_errors`
+- `__graphql__log_errors`
 

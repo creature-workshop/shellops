@@ -6,5 +6,8 @@ it.
 
 ## Private functions
 
-`__fingerprint__emit`, `__fingerprint__print_line`, `__fingerprint__append_out`, `__fingerprint__append_line`
+- `__fingerprint__emit`
+- `__fingerprint__print_line`
+- `__fingerprint__append_out`
+- `__fingerprint__append_line`
 

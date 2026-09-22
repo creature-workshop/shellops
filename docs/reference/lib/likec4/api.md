@@ -45,5 +45,8 @@ provision it, and the ops.lock entry that does, then returns 1.
 
 ## Private functions
 
-`__likec4__validate`, `__likec4__export_png`, `__likec4__require_figures`, `__likec4__strip_view_prefix`
+- `__likec4__validate`
+- `__likec4__export_png`
+- `__likec4__require_figures`
+- `__likec4__strip_view_prefix`
 

@@ -209,5 +209,17 @@ Usage: kinds_name_of <kind> <file>
 
 ## Private functions
 
-`__kinds__prefix`, `__kinds__fn`, `__kinds__require_defined`, `__kinds__append`, `__kinds__is_registered`, `__kinds__words`, `__kinds__is_defined`, `__kinds__needs_missing`, `__kinds__collect_missing`, `__kinds__scan`, `__kinds__load_each`, `__kinds__load_one`, `__kinds__load_one_flat`
+- `__kinds__prefix`
+- `__kinds__fn`
+- `__kinds__require_defined`
+- `__kinds__append`
+- `__kinds__is_registered`
+- `__kinds__words`
+- `__kinds__is_defined`
+- `__kinds__needs_missing`
+- `__kinds__collect_missing`
+- `__kinds__scan`
+- `__kinds__load_each`
+- `__kinds__load_one`
+- `__kinds__load_one_flat`
 

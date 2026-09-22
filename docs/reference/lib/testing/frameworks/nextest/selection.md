@@ -24,5 +24,6 @@ args:
 
 ## Private functions
 
-`__testing__frameworks__nextest__package_term`, `__testing__frameworks__nextest__filterset`
+- `__testing__frameworks__nextest__package_term`
+- `__testing__frameworks__nextest__filterset`
 
