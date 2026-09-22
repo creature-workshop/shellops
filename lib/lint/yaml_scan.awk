@@ -257,7 +257,7 @@ function yaml_advance(line, __raw, __rest, __eff, __dashed) {
   if (yaml_value == "") {
     yaml_push(__eff, yaml_key, 0)
   } else {
-    yaml_open_content(__raw)
+    yaml_open_content(__eff)
   }
   return yaml_kind
 }
