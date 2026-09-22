@@ -22,35 +22,35 @@ the only thing its exit status is allowed to mean.
 Usage: testing_metrics_emit "$run" "$decision" "$rows"
 PUB_FUN
 testing_metrics_emit() {
-  __testing__metrics__emit__testing_metrics__emit__run="$1"
-  __testing__metrics__emit__testing_metrics__emit__decision="$2"
-  __testing__metrics__emit__testing_metrics__emit__rows="$3"
-  __testing__metrics__emit__testing_metrics__emit__record="$(__testing__metrics__record \
-    "$__testing__metrics__emit__testing_metrics__emit__run" \
-    "$__testing__metrics__emit__testing_metrics__emit__decision" \
-    "$__testing__metrics__emit__testing_metrics__emit__rows")"
+  __testing__metrics__emit__run="$1"
+  __testing__metrics__emit__decision="$2"
+  __testing__metrics__emit__rows="$3"
+  __testing__metrics__emit__record="$(__testing__metrics__record \
+    "$__testing__metrics__emit__run" \
+    "$__testing__metrics__emit__decision" \
+    "$__testing__metrics__emit__rows")"
 
-  if ! @is_true "$(__testing__metrics__valid "$__testing__metrics__emit__testing_metrics__emit__record")"; then
+  if ! @is_true "$(__testing__metrics__valid "$__testing__metrics__emit__record")"; then
     error "testing/metrics: refusing to write a record the schema rejects (errors above)."
     return 0
   fi
 
-  __testing__metrics__emit__testing_metrics__emit__dir="$(testing_metrics_dir)"
-  if ! mkdir -p "$__testing__metrics__emit__testing_metrics__emit__dir" 2>/dev/null; then
-    warn "testing/metrics: cannot create $__testing__metrics__emit__testing_metrics__emit__dir; no record written."
+  __testing__metrics__emit__dir="$(testing_metrics_dir)"
+  if ! mkdir -p "$__testing__metrics__emit__dir" 2>/dev/null; then
+    warn "testing/metrics: cannot create $__testing__metrics__emit__dir; no record written."
     return 0
   fi
 
-  __testing__metrics__emit__testing_metrics__emit__name="$(__testing__metrics__filename \
-    "$(@get "$__testing__metrics__emit__testing_metrics__emit__run" '.started_at')")"
-  __testing__metrics__emit__testing_metrics__emit__file="$__testing__metrics__emit__testing_metrics__emit__dir/$__testing__metrics__emit__testing_metrics__emit__name"
-  if ! printf '%s\n' "$__testing__metrics__emit__testing_metrics__emit__record" > "$__testing__metrics__emit__testing_metrics__emit__file" 2>/dev/null; then
-    warn "testing/metrics: cannot write $__testing__metrics__emit__testing_metrics__emit__file; no record written."
+  __testing__metrics__emit__name="$(__testing__metrics__filename \
+    "$(@get "$__testing__metrics__emit__run" '.started_at')")"
+  __testing__metrics__emit__file="$__testing__metrics__emit__dir/$__testing__metrics__emit__name"
+  if ! printf '%s\n' "$__testing__metrics__emit__record" > "$__testing__metrics__emit__file" 2>/dev/null; then
+    warn "testing/metrics: cannot write $__testing__metrics__emit__file; no record written."
     return 0
   fi
 
-  log "testing/metrics: wrote $__testing__metrics__emit__testing_metrics__emit__file"
-  printf '%s\n' "$__testing__metrics__emit__testing_metrics__emit__file"
+  log "testing/metrics: wrote $__testing__metrics__emit__file"
+  printf '%s\n' "$__testing__metrics__emit__file"
 }
 
 :<<'FUN'

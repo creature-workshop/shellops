@@ -109,37 +109,37 @@ removed file under no area earns no label.
 Usage: labels_plan "$changed" "$added" "$established_labels"
 PUB_FUN
 labels_plan() {
-  __labels__plan__labels_apply__plan__config="$(load_areas_config)"
-  if ! @defined "$__labels__plan__labels_apply__plan__config"; then
+  __labels__plan__config="$(load_areas_config)"
+  if ! @defined "$__labels__plan__config"; then
     @obj '.add' "$(@arr)" '.remove' "$(@arr)"
     return 0
   fi
 
-  __labels__plan__labels_apply__plan__areas="$(compute_areas "$__labels__plan__labels_apply__plan__config")" || return 1
-  __labels__plan__labels_apply__plan__names="$(testing_areas_for_paths "$__labels__plan__labels_apply__plan__areas" "$1")"
-  __labels__plan__labels_apply__plan__precise="$(labels_for_areas "$__labels__plan__labels_apply__plan__names")"
+  __labels__plan__areas="$(compute_areas "$__labels__plan__config")" || return 1
+  __labels__plan__names="$(testing_areas_for_paths "$__labels__plan__areas" "$1")"
+  __labels__plan__precise="$(labels_for_areas "$__labels__plan__names")"
 
   # Only labels the project already defines can be applied; the rest fall back to
   # area/new (GitLab drops add_labels for undefined labels).
-  __labels__plan__labels_apply__plan__established="$(@intersect "$__labels__plan__labels_apply__plan__precise" "$3")"
-  __labels__plan__labels_apply__plan__unestablished="$(@difference "$__labels__plan__labels_apply__plan__precise" "$3")"
+  __labels__plan__established="$(@intersect "$__labels__plan__precise" "$3")"
+  __labels__plan__unestablished="$(@difference "$__labels__plan__precise" "$3")"
 
   # Only an added unmapped file earns area/new; an edited or removed one is drift
   # and earns no label.
-  __labels__plan__labels_apply__plan__unmapped="$(testing_unmapped_for_paths "$__labels__plan__labels_apply__plan__areas" "$1")"
-  __labels__plan__labels_apply__plan__unmapped_added="$(@intersect "$__labels__plan__labels_apply__plan__unmapped" "$2")"
+  __labels__plan__unmapped="$(testing_unmapped_for_paths "$__labels__plan__areas" "$1")"
+  __labels__plan__unmapped_added="$(@intersect "$__labels__plan__unmapped" "$2")"
 
-  __labels__plan__labels_apply__plan__add="$__labels__plan__labels_apply__plan__established"
-  if [ "$(@len "$__labels__plan__labels_apply__plan__unestablished")" -gt 0 ] || [ "$(@len "$__labels__plan__labels_apply__plan__unmapped_added")" -gt 0 ]; then
-    __labels__plan__labels_apply__plan__add="$(@unique "$(@push "$__labels__plan__labels_apply__plan__established" "$__labels__apply__NEW_LABEL")")"
+  __labels__plan__add="$__labels__plan__established"
+  if [ "$(@len "$__labels__plan__unestablished")" -gt 0 ] || [ "$(@len "$__labels__plan__unmapped_added")" -gt 0 ]; then
+    __labels__plan__add="$(@unique "$(@push "$__labels__plan__established" "$__labels__apply__NEW_LABEL")")"
   fi
 
-  __labels__plan__labels_apply__plan__universe="$(labels_universe "$__labels__plan__labels_apply__plan__areas")"
-  __labels__plan__labels_apply__plan__remove="$(@difference "$__labels__plan__labels_apply__plan__universe" "$__labels__plan__labels_apply__plan__add")"
+  __labels__plan__universe="$(labels_universe "$__labels__plan__areas")"
+  __labels__plan__remove="$(@difference "$__labels__plan__universe" "$__labels__plan__add")"
 
   @obj \
-    '.add' "$__labels__plan__labels_apply__plan__add" \
-    '.remove' "$__labels__plan__labels_apply__plan__remove"
+    '.add' "$__labels__plan__add" \
+    '.remove' "$__labels__plan__remove"
 }
 
 :<<'PUB_FUN'

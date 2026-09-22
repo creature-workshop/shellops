@@ -216,12 +216,12 @@ the config file is untouched.
 Usage: testing_config_changed "$changed_paths"
 PUB_FUN
 testing_config_changed() {
-  __testing__config_changed__testing_dispatch__config_changed__path="$(areas_config_path)"
-  @defined "$__testing__config_changed__testing_dispatch__config_changed__path" || return 1
+  __testing__config_changed__path="$(areas_config_path)"
+  @defined "$__testing__config_changed__path" || return 1
 
-  __testing__config_changed__testing_dispatch__config_changed__hits="$(@intersect "$1" \
-    "$(@arr "$__testing__config_changed__testing_dispatch__config_changed__path")")"
-  [ "$(@len "$__testing__config_changed__testing_dispatch__config_changed__hits")" -gt 0 ]
+  __testing__config_changed__hits="$(@intersect "$1" \
+    "$(@arr "$__testing__config_changed__path")")"
+  [ "$(@len "$__testing__config_changed__hits")" -gt 0 ]
 }
 
 :<<'PUB_FUN'
@@ -240,11 +240,11 @@ areas the edit added, and one line per remapping it found.
 Usage: testing_config_edit "$base_config" "$head_config"
 PUB_FUN
 testing_config_edit() {
-  __testing__config_edit__testing_dispatch__config_edit__base_areas="$(compute_areas "$1")" || return 1
-  __testing__config_edit__testing_dispatch__config_edit__head_areas="$(compute_areas "$2")" || return 1
+  __testing__config_edit__base_areas="$(compute_areas "$1")" || return 1
+  __testing__config_edit__head_areas="$(compute_areas "$2")" || return 1
   @jq "$__testing__dispatch__CONFIG_EDIT" "$(@obj \
-    '.base' "$(@obj '.config' "$1" '.areas' "$__testing__config_edit__testing_dispatch__config_edit__base_areas")" \
-    '.head' "$(@obj '.config' "$2" '.areas' "$__testing__config_edit__testing_dispatch__config_edit__head_areas")"
+    '.base' "$(@obj '.config' "$1" '.areas' "$__testing__config_edit__base_areas")" \
+    '.head' "$(@obj '.config' "$2" '.areas' "$__testing__config_edit__head_areas")"
   )"
 }
 
@@ -335,28 +335,28 @@ Parameters:
 Usage: testing_run_impacted "$area_names" ["$changed_paths" ["$added_paths" ["$options"]]]
 PUB_FUN
 testing_run_impacted() {
-  __testing__run_impacted__testing_dispatch__run_impacted__run="$(testing_metrics_begin)"
-  __testing__run_impacted__testing_dispatch__run_impacted__plan="$(testing_plan "$@")" || return $?
+  __testing__run_impacted__run="$(testing_metrics_begin)"
+  __testing__run_impacted__plan="$(testing_plan "$@")" || return $?
 
   # __testing__dispatch__execute prints the suite rows on stdout and streams the
   # live test output on fd 3, so the capture takes only the rows. The group
   # points fd 3 at the caller's stdout for exactly the capture's duration.
-  __testing__run_impacted__testing_dispatch__run_impacted__status=0
+  __testing__run_impacted__status=0
   {
-    __testing__run_impacted__testing_dispatch__run_impacted__rows="$(__testing__dispatch__execute \
-      "$__testing__run_impacted__testing_dispatch__run_impacted__plan"
+    __testing__run_impacted__rows="$(__testing__dispatch__execute \
+      "$__testing__run_impacted__plan"
     )"
   } \
     3>&1 \
-    || __testing__run_impacted__testing_dispatch__run_impacted__status=$?
+    || __testing__run_impacted__status=$?
 
   __testing__dispatch__record_run \
-    "$__testing__run_impacted__testing_dispatch__run_impacted__run" \
-    "$__testing__run_impacted__testing_dispatch__run_impacted__plan" \
+    "$__testing__run_impacted__run" \
+    "$__testing__run_impacted__plan" \
     "${1:-$(@arr)}" \
-    "$__testing__run_impacted__testing_dispatch__run_impacted__status" \
-    "$__testing__run_impacted__testing_dispatch__run_impacted__rows"
-  return "$__testing__run_impacted__testing_dispatch__run_impacted__status"
+    "$__testing__run_impacted__status" \
+    "$__testing__run_impacted__rows"
+  return "$__testing__run_impacted__status"
 }
 
 :<<'FUN'
@@ -1519,8 +1519,8 @@ Thin wrapper over testing_review_labels + testing_areas_from_labels.
 Usage: testing_area_names_from_review
 PUB_FUN
 testing_area_names_from_review() {
-  __testing__area_names_from_review__testing_dispatch__area_names_from_review__labels="$(testing_review_labels)" || return 1
-  testing_areas_from_labels "$__testing__area_names_from_review__testing_dispatch__area_names_from_review__labels"
+  __testing__area_names_from_review__labels="$(testing_review_labels)" || return 1
+  testing_areas_from_labels "$__testing__area_names_from_review__labels"
 }
 
 :<<'FUN'

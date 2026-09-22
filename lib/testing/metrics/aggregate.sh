@@ -16,16 +16,16 @@ than poisoning the aggregate. Yields an empty array when the directory is absent
 Usage: testing_metrics_records
 PUB_FUN
 testing_metrics_records() {
-  __testing__metrics__records__testing_metrics__records__dir="$(testing_metrics_dir)"
-  if [ ! -d "$__testing__metrics__records__testing_metrics__records__dir" ]; then
+  __testing__metrics__records__dir="$(testing_metrics_dir)"
+  if [ ! -d "$__testing__metrics__records__dir" ]; then
     @arr
     return 0
   fi
 
-  __testing__metrics__records__testing_metrics__records__files="$(__testing__metrics__record_files \
-    "$__testing__metrics__records__testing_metrics__records__dir")"
+  __testing__metrics__records__files="$(__testing__metrics__record_files \
+    "$__testing__metrics__records__dir")"
   @reduce __testing__metrics__absorb_record \
-    "$(@split "$__testing__metrics__records__testing_metrics__records__files")" \
+    "$(@split "$__testing__metrics__records__files")" \
     "$(@arr)"
 }
 
@@ -36,11 +36,11 @@ none. Names sort chronologically, so the newest is the last.
 Usage: testing_metrics_latest_record_file
 PUB_FUN
 testing_metrics_latest_record_file() {
-  __testing__metrics__latest_record_file__testing_metrics__latest_record_file__dir="$(testing_metrics_dir)"
-  if [ ! -d "$__testing__metrics__latest_record_file__testing_metrics__latest_record_file__dir" ]; then
+  __testing__metrics__latest_record_file__dir="$(testing_metrics_dir)"
+  if [ ! -d "$__testing__metrics__latest_record_file__dir" ]; then
     return 0
   fi
-  __testing__metrics__record_files "$__testing__metrics__latest_record_file__testing_metrics__latest_record_file__dir" \
+  __testing__metrics__record_files "$__testing__metrics__latest_record_file__dir" \
     | tail -n 1
 }
 

@@ -206,12 +206,12 @@ union of what they derive, "{}" when no strategy matches any of the files.
 Usage: testing_derive_for_files "$files" "$suites"
 PUB_FUN
 testing_derive_for_files() {
-  __testing__derive_for_files__testing_resolver__derive_for_files__area="$(@obj \
+  __testing__derive_for_files__area="$(@obj \
     ".\"$__testing__resolver__ADHOC_AREA\".paths" "$1")"
-  __testing__derive_for_files__testing_resolver__derive_for_files__attached="$(testing_attach_tests \
-    "$__testing__derive_for_files__testing_resolver__derive_for_files__area" "$2")"
+  __testing__derive_for_files__attached="$(testing_attach_tests \
+    "$__testing__derive_for_files__area" "$2")"
   testing_tests_for_areas \
-    "$__testing__derive_for_files__testing_resolver__derive_for_files__attached" \
+    "$__testing__derive_for_files__attached" \
     "$(@arr "$__testing__resolver__ADHOC_AREA")"
 }
 
@@ -276,11 +276,11 @@ Options:
 Usage: testing_attach_own_tests "$areas" "$suites"
 PUB_FUN
 testing_attach_own_tests() {
-  __testing__attach_own_tests__testing_resolver__attach_own_tests__derived="$(__testing__resolver__derive_all "$1" "$2")" || return 1
+  __testing__attach_own_tests__derived="$(__testing__resolver__derive_all "$1" "$2")" || return 1
   testing__resolver__fits_argv "the derived test map" \
-    "$__testing__attach_own_tests__testing_resolver__attach_own_tests__derived" || return 1
+    "$__testing__attach_own_tests__derived" || return 1
   @jq "$(__testing__resolver__filter attach_merge)" "$1" \
-    --argjson derived "$__testing__attach_own_tests__testing_resolver__attach_own_tests__derived"
+    --argjson derived "$__testing__attach_own_tests__derived"
 }
 
 :<<'PUB_FUN'
@@ -293,9 +293,9 @@ testing_attach_own_tests.
 Usage: testing_attach_tests "$areas" "$suites"
 PUB_FUN
 testing_attach_tests() {
-  __testing__attach_tests__testing_resolver__attach_tests__own="$(testing_attach_own_tests "$1" "$2")" || return 1
+  __testing__attach_tests__own="$(testing_attach_own_tests "$1" "$2")" || return 1
 
-  __testing__resolver__attach_importers "$__testing__attach_tests__testing_resolver__attach_tests__own"
+  __testing__resolver__attach_importers "$__testing__attach_tests__own"
 }
 
 :<<'FUN'
@@ -345,11 +345,11 @@ an importer the attachment cannot see.
 Usage: testing_with_importers "$areas" "$names"
 PUB_FUN
 testing_with_importers() {
-  __testing__with_importers__testing_resolver__with_importers__edges="$(__testing__resolver__import_edges)" || return 1
+  __testing__with_importers__edges="$(__testing__resolver__import_edges)" || return 1
 
   @jq "$(__testing__resolver__filter importers_of)" "$1" \
     -L "$__testing__resolver__JQLIB" \
-    --argjson edges "$__testing__with_importers__testing_resolver__with_importers__edges" \
+    --argjson edges "$__testing__with_importers__edges" \
     --argjson names "$2"
 }
 

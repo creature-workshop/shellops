@@ -129,13 +129,13 @@ when there is none. For a caller that cannot do its work unauthenticated.
 Usage: forge_require_token
 PUB_FUN
 forge_require_token() {
-  __forge__require_token__forge_api__require_token__token="$(forge_resolve_token)"
-  if ! @defined "$__forge__require_token__forge_api__require_token__token"; then
+  __forge__require_token__token="$(forge_resolve_token)"
+  if ! @defined "$__forge__require_token__token"; then
     error "No forge token. Set $(forge_pr_token_env_name) or $(forge_token_env_name)."
     return 1
   fi
 
-  printf '%s\n' "$__forge__require_token__forge_api__require_token__token"
+  printf '%s\n' "$__forge__require_token__token"
 }
 
 # Nothing reaches the forge without these three: which forge is being talked
@@ -353,17 +353,17 @@ answers unauthenticated, so the caller decides whether that is fatal.
 Usage: forge_token_for github "$ARG_TOKEN_ENV"
 PUB_FUN
 forge_token_for() {
-  __forge__token_for__forge_api__token_for__env="$2"
-  if ! @defined "$__forge__token_for__forge_api__token_for__env"; then
-    __forge__token_for__forge_api__token_for__env="$(forge_token_env_for "$1")"
+  __forge__token_for__env="$2"
+  if ! @defined "$__forge__token_for__env"; then
+    __forge__token_for__env="$(forge_token_env_for "$1")"
   fi
 
-  __forge__token_for__forge_api__token_for__token="$(eval "printf '%s' \"\${$__forge__token_for__forge_api__token_for__env:-}\"")"
-  if ! @defined "$__forge__token_for__forge_api__token_for__token"; then
-    log "$__forge__token_for__forge_api__token_for__env is unset; asking $1 unauthenticated"
+  __forge__token_for__token="$(eval "printf '%s' \"\${$__forge__token_for__env:-}\"")"
+  if ! @defined "$__forge__token_for__token"; then
+    log "$__forge__token_for__env is unset; asking $1 unauthenticated"
   fi
 
-  printf '%s\n' "$__forge__token_for__forge_api__token_for__token"
+  printf '%s\n' "$__forge__token_for__token"
 }
 
 :<<'PUB_FUN'

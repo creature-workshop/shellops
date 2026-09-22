@@ -85,13 +85,13 @@ something other than files.
 Usage: testing_metrics_suite_total "$suite_cfg"
 PUB_FUN
 testing_metrics_suite_total() {
-  __testing__metrics__suite_total__testing_metrics__suite_total__root="$(@get "$1" '.root')"
-  if ! @defined "$__testing__metrics__suite_total__testing_metrics__suite_total__root"; then
+  __testing__metrics__suite_total__root="$(@get "$1" '.root')"
+  if ! @defined "$__testing__metrics__suite_total__root"; then
     return 0
   fi
 
   @len "$(testing_glob_files \
-    "$(@arr "$__testing__metrics__suite_total__testing_metrics__suite_total__root")" \
+    "$(@arr "$__testing__metrics__suite_total__root")" \
     "$(testing_suite_patterns "$1" '.glob')" \
     "$(testing_suite_patterns "$1" '.exclude')"
   )"

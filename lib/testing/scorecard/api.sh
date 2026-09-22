@@ -409,33 +409,33 @@ testing_scorecard_render() {
     return 0
   fi
 
-  __testing__scorecard__render__scorecard__render__ratio=""
-  __testing__scorecard__render__scorecard__render__saved=""
-  __testing__scorecard__render__scorecard__render__streak=""
+  __testing__scorecard__render__ratio=""
+  __testing__scorecard__render__saved=""
+  __testing__scorecard__render__streak=""
   if [ "$(@len "$__testing_scorecard_render__rollout")" -gt 0 ]; then
     @let "$__testing_scorecard_render__rollout" __testing_scorecard_render__ selected_tests selectable_tests seconds_saved clean_streak last_escape_at clean_streak_goal
-    __testing__scorecard__render__scorecard__render__ratio="$(testing_metrics_ratio_display \
+    __testing__scorecard__render__ratio="$(testing_metrics_ratio_display \
       "$__testing_scorecard_render__selected_tests" \
       "$__testing_scorecard_render__selectable_tests"
     )" || return 1
-    __testing__scorecard__render__scorecard__render__saved="$(testing_metrics_minutes_display \
+    __testing__scorecard__render__saved="$(testing_metrics_minutes_display \
       "$__testing_scorecard_render__seconds_saved"
     )" || return 1
-    __testing__scorecard__render__scorecard__render__streak="$(testing_metrics_streak_display \
+    __testing__scorecard__render__streak="$(testing_metrics_streak_display \
       "$__testing_scorecard_render__clean_streak" \
       "$__testing_scorecard_render__last_escape_at" \
       "$__testing_scorecard_render__clean_streak_goal"
     )" || return 1
   fi
 
-  __testing__scorecard__render__scorecard__render__text="$(@jq "$__testing__scorecard__RENDER" "$1" \
+  __testing__scorecard__render__text="$(@jq "$__testing__scorecard__RENDER" "$1" \
     -r \
-    --arg ratio "$__testing__scorecard__render__scorecard__render__ratio" \
-    --arg saved "$__testing__scorecard__render__scorecard__render__saved" \
-    --arg streak "$__testing__scorecard__render__scorecard__render__streak"
+    --arg ratio "$__testing__scorecard__render__ratio" \
+    --arg saved "$__testing__scorecard__render__saved" \
+    --arg streak "$__testing__scorecard__render__streak"
   )" || return 1
 
-  log "$__testing__scorecard__render__scorecard__render__text"
+  log "$__testing__scorecard__render__text"
   @unlet __testing_scorecard_render__ configured rollout
   @unlet __testing_scorecard_render__ selected_tests selectable_tests seconds_saved clean_streak last_escape_at clean_streak_goal
 }
