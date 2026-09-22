@@ -441,6 +441,7 @@
               "test/lint.decisions.form.bats",
               "test/lint.doc-comment.bats",
               "test/lint.indent.bats",
+              "test/lint.yaml-scan.bats",
               "test/ci-template-lint-cli.bats"
             ]
           }
