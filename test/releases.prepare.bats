@@ -102,7 +102,7 @@ make_manifest_tree() {
   git -C "$WORK" push -q origin main
   export PROJ="$WORK"
   # The manifest reader bound its file at import; point it at this tree.
-  __manifest_api_file="$WORK/manifest.json"
+  __manifest__api_file="$WORK/manifest.json"
 }
 
 # A manifest the schema accepts, recording version $1 as its $2nd release and

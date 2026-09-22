@@ -25,24 +25,24 @@ the form it means to test.
 Usage: git_fixture_tagged_repo "$BATS_TEST_TMPDIR/repo" v3.0.0-dev.33 v3.0.0-dev.34
 PUB_FUN
 git_fixture_tagged_repo() {
-  __git_fixture_tagged_repo__dir="$1"
+  __git__fixture_tagged_repo__dir="$1"
   shift
 
-  git init -q -b main "$__git_fixture_tagged_repo__dir"
-  git -C "$__git_fixture_tagged_repo__dir" config user.name test
-  git -C "$__git_fixture_tagged_repo__dir" config user.email test@example.com
-  git -C "$__git_fixture_tagged_repo__dir" config commit.gpgSign false
-  git -C "$__git_fixture_tagged_repo__dir" config tag.gpgSign false
-  git -C "$__git_fixture_tagged_repo__dir" commit -q --allow-empty -m seed
+  git init -q -b main "$__git__fixture_tagged_repo__dir"
+  git -C "$__git__fixture_tagged_repo__dir" config user.name test
+  git -C "$__git__fixture_tagged_repo__dir" config user.email test@example.com
+  git -C "$__git__fixture_tagged_repo__dir" config commit.gpgSign false
+  git -C "$__git__fixture_tagged_repo__dir" config tag.gpgSign false
+  git -C "$__git__fixture_tagged_repo__dir" commit -q --allow-empty -m seed
 
   # A signing configuration around the test would turn these into annotated
   # tags, which need a message; a release tag is a plain ref pointing at a
   # commit, and that is what the guard is given to read.
-  for __git_fixture_tagged_repo__tag in "$@"; do
-    git -C "$__git_fixture_tagged_repo__dir" \
+  for __git__fixture_tagged_repo__tag in "$@"; do
+    git -C "$__git__fixture_tagged_repo__dir" \
       -c tag.gpgSign=false \
-      tag "$__git_fixture_tagged_repo__tag"
+      tag "$__git__fixture_tagged_repo__tag"
   done
 
-  printf '%s\n' "$__git_fixture_tagged_repo__dir"
+  printf '%s\n' "$__git__fixture_tagged_repo__dir"
 }

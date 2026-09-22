@@ -175,23 +175,23 @@ because it introduces a whole file rather than one function.
 
 ## Private functions
 
-`__comment_lint__scan_files`, `__comment_lint__audit`
+`__lint__comments__scan_files`, `__lint__comments__audit`
 
 ## Constants and variables
 
-### `__comment_lint__DIR` (private constant)
+### `__lint__comments__DIR` (private constant)
 
 The directory of the awk programs, absolute so the caller's cwd does not matter.
 
-### `__comment_lint__RUNTIME` (private constant)
+### `__lint__comments__RUNTIME` (private constant)
 
 The scanner runtime every program is loaded with; it tracks the heredocs.
 
-### `__comment_lint__FUNC_DOC_CAP` (private constant)
+### `__lint__comments__FUNC_DOC_CAP` (private constant)
 
 The most prose lines a function's doc block may run to.
 
-### `__comment_lint__MODULE_DOC_CAP` (private constant)
+### `__lint__comments__MODULE_DOC_CAP` (private constant)
 
 The most prose lines a module's doc block may run to.
 

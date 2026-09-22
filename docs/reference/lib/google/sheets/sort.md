@@ -17,5 +17,5 @@ an array of them, as the account in options $4. Prints nothing.
 
 ## Private functions
 
-`__sheets_sort__specs`
+`__google__sheets__sort__specs`
 

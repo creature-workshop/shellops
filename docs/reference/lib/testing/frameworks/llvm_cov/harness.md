@@ -6,5 +6,5 @@ subcommand it goes through.
 
 ## Private functions
 
-`__llvm_cov__harness`, `__llvm_cov__under_nextest`, `__llvm_cov__assert_tools`, `__llvm_cov__subcommand`
+`__testing__frameworks__llvm_cov__harness`, `__testing__frameworks__llvm_cov__under_nextest`, `__testing__frameworks__llvm_cov__assert_tools`, `__testing__frameworks__llvm_cov__subcommand`
 

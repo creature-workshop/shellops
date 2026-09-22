@@ -86,5 +86,5 @@ for an id whose plugin was never loaded.
 
 ## Private functions
 
-`__imports_registry__loaded`, `__imports_registry__clash`
+`__testing__imports__registry__loaded`, `__testing__imports__registry__clash`
 

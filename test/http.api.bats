@@ -5,8 +5,8 @@
 setup() {
   load helpers/json_setup.bash
   source "$SHELLOPS_DIR/lib/http/api.sh"
-  __http_api__RETRIES=1
-  __http_api__COOLDOWN_SECS=0
+  __http__RETRIES=1
+  __http__COOLDOWN_SECS=0
   curl() { printf '{"error":"invalid_grant","error_description":"Invalid JWT Signature."}\n400'; }
 }
 
@@ -52,7 +52,7 @@ setup() {
 }
 
 @test "http_request: curl's 000 is no status, so a connection failure retries and reports curl's reason" {
-  __http_api__RETRIES=2
+  __http__RETRIES=2
   curl() {
     printf 'curl: (7) Failed to connect to example.test port 443\n' >&2
     printf '\n000'

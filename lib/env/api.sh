@@ -17,17 +17,17 @@ missing one before failing.
 usage: env_require VERCEL_TOKEN VERCEL_ORG_ID
 PUB_FUN
 env_require() {
-  __env_require__missing="$(
+  __env__require__missing="$(
     @reduce __env__collect_missing \
       "$(@arr "$@")" \
       "$(@arr)"
   )"
 
-  if [ "$(@len "$__env_require__missing")" -eq 0 ]; then
+  if [ "$(@len "$__env__require__missing")" -eq 0 ]; then
     return 0
   fi
 
-  @foreach __env__report_missing "$__env_require__missing"
+  @foreach __env__report_missing "$__env__require__missing"
   return 1
 }
 

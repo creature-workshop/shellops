@@ -12,7 +12,7 @@ invocation itself. Shared with every runner that drives its tests through
 nextest, so they cannot disagree on how a run is made.
 MODULE
 
-:<<'FUN'
+:<<'PUB_FUN'
 Prints the arguments every nextest run of the suite takes, one per line: the
 whole workspace, the profile, the tool config that defines it, a selection
 reaching no test as a warning rather than a failure (as it is under cargo
@@ -20,14 +20,14 @@ test), and the suite's manifest when it names one.
 
 args:
   $1  The effective suite config
-FUN
-__nextest__run_args() {
+PUB_FUN
+testing__frameworks__nextest__run_args() {
   printf '%s\n' \
     --workspace \
-    --profile "$(__nextest__profile "$1")" \
-    --tool-config-file "shellops:$__nextest__TOOL_CONFIG" \
+    --profile "$(__testing__frameworks__nextest__profile "$1")" \
+    --tool-config-file "shellops:$__testing__frameworks__nextest__TOOL_CONFIG" \
     --no-tests=warn
-  __cargo__manifest_args "$1"
+  testing__frameworks__cargo__manifest_args "$1"
 }
 
 :<<'FUN'
@@ -40,16 +40,16 @@ args:
   $1  The effective suite config
   $@  Narrowing arguments
 FUN
-__nextest__run() {
-  __nextest__run__cfg="$1"
+__testing__frameworks__nextest__run() {
+  __testing__frameworks__nextest__run__cfg="$1"
   shift
   rust_assert_cargo_tool cargo-nextest || return 1
 
-  mapfile -t __nextest__run__args < <(__nextest__run_args "$__nextest__run__cfg")
-  mapfile -t __nextest__run__cargo_args < <(__cargo__lines "$(__cargo__extra_args "$__nextest__run__cfg")")
+  mapfile -t __testing__frameworks__nextest__run__args < <(testing__frameworks__nextest__run_args "$__testing__frameworks__nextest__run__cfg")
+  mapfile -t __testing__frameworks__nextest__run__cargo_args < <(testing__frameworks__cargo__lines "$(testing__frameworks__cargo__extra_args "$__testing__frameworks__nextest__run__cfg")")
 
   cargo nextest run \
-    "${__nextest__run__args[@]}" \
-    "${__nextest__run__cargo_args[@]}" \
+    "${__testing__frameworks__nextest__run__args[@]}" \
+    "${__testing__frameworks__nextest__run__cargo_args[@]}" \
     "$@"
 }

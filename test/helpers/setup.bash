@@ -17,7 +17,7 @@ untraced import \
   "$SHELLOPS_DIR/lib/versions/api.sh" \
   "$SHELLOPS_DIR/lib/labels/api.sh"
 
-__releases_api__CONFIG_FILE="$TEST_DIR/fixtures/releases.json"
+__releases__CONFIG_FILE="$TEST_DIR/fixtures/releases.json"
 
 untraced load "$TEST_DIR/lib/bats-support/load.bash"
 untraced load "$TEST_DIR/lib/bats-assert/load.bash"

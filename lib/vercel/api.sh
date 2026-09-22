@@ -33,26 +33,26 @@ resolver for the ecosystem's tree, the way cargo is for a crate.
 usage: vercel_install_cli "59.10.0"
 PUB_FUN
 vercel_install_cli() {
-  __vercel_install_cli__version="${1:?usage: vercel_install_cli <version>}"
-  __vercel_install_cli__dir="$(__vercel__cli_home)/vercel-${__vercel_install_cli__version}"
+  __vercel__install_cli__version="${1:?usage: vercel_install_cli <version>}"
+  __vercel__install_cli__dir="$(__vercel__cli_home)/vercel-${__vercel__install_cli__version}"
 
-  if [ -x "$__vercel_install_cli__dir/bin/vercel" ]; then
-    log "vercel CLI $__vercel_install_cli__version already installed"
-    __vercel__export_cli_env "$__vercel_install_cli__dir"
+  if [ -x "$__vercel__install_cli__dir/bin/vercel" ]; then
+    log "vercel CLI $__vercel__install_cli__version already installed"
+    __vercel__export_cli_env "$__vercel__install_cli__dir"
     return
   fi
 
   node_assert_npm || return 1
-  log "installing vercel CLI ${__vercel_install_cli__version}"
-  mkdir -p "$__vercel_install_cli__dir"
+  log "installing vercel CLI ${__vercel__install_cli__version}"
+  mkdir -p "$__vercel__install_cli__dir"
   npm install \
-    --prefix "$__vercel_install_cli__dir" \
+    --prefix "$__vercel__install_cli__dir" \
     --no-fund \
     --no-audit \
-    "vercel@${__vercel_install_cli__version}"
-  __vercel__write_shim "$__vercel_install_cli__dir"
-  __vercel__export_cli_env "$__vercel_install_cli__dir"
-  log "vercel CLI ready at $__vercel_install_cli__dir/bin/vercel"
+    "vercel@${__vercel__install_cli__version}"
+  __vercel__write_shim "$__vercel__install_cli__dir"
+  __vercel__export_cli_env "$__vercel__install_cli__dir"
+  log "vercel CLI ready at $__vercel__install_cli__dir/bin/vercel"
 }
 
 : <<'PUB_FUN'
@@ -61,11 +61,11 @@ Removes the CLI home, taking every installed CLI version with it.
 usage: vercel_uninstall_cli
 PUB_FUN
 vercel_uninstall_cli() {
-  __vercel_uninstall_cli__home="$(__vercel__cli_home)"
+  __vercel__uninstall_cli__home="$(__vercel__cli_home)"
 
-  if [ -d "$__vercel_uninstall_cli__home" ]; then
+  if [ -d "$__vercel__uninstall_cli__home" ]; then
     log "removing the vercel CLI"
-    rm -rf "$__vercel_uninstall_cli__home"
+    rm -rf "$__vercel__uninstall_cli__home"
   else
     log "vercel CLI not installed, nothing to remove"
   fi
@@ -118,12 +118,12 @@ Deploys the project as a preview and prints the deployment URL.
 usage: vercel_preview <project-dir>
 PUB_FUN
 vercel_preview() {
-  __vercel_preview__project_dir="${1:?usage: vercel_preview <project-dir>}"
+  __vercel__preview__project_dir="${1:?usage: vercel_preview <project-dir>}"
 
   vercel_assert_cli || return 1
   vercel_require_env || return 1
   (
-    cd "$__vercel_preview__project_dir" || exit
+    cd "$__vercel__preview__project_dir" || exit
     vercel pull --yes --environment=preview --token "$VERCEL_TOKEN"
     vercel build --token "$VERCEL_TOKEN"
     vercel deploy --prebuilt --token "$VERCEL_TOKEN"
@@ -136,12 +136,12 @@ Deploys the project to production and prints the deployment URL.
 usage: vercel_production <project-dir>
 PUB_FUN
 vercel_production() {
-  __vercel_production__project_dir="${1:?usage: vercel_production <project-dir>}"
+  __vercel__production__project_dir="${1:?usage: vercel_production <project-dir>}"
 
   vercel_assert_cli || return 1
   vercel_require_env || return 1
   (
-    cd "$__vercel_production__project_dir" || exit
+    cd "$__vercel__production__project_dir" || exit
     vercel pull --yes --environment=production --token "$VERCEL_TOKEN"
     vercel build --prod --token "$VERCEL_TOKEN"
     vercel deploy --prebuilt --prod --token "$VERCEL_TOKEN"

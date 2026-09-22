@@ -17,7 +17,7 @@ setup() {
   WORK="$TMPROOT/work"
   make_repo
   export PROJ="$WORK"
-  __manifest_api_file="$WORK/manifest.json"
+  __manifest__api_file="$WORK/manifest.json"
   cd "$WORK" || return 1
 
   # One line per push: the URL, the formula and the version; the formula's

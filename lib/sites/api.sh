@@ -95,15 +95,15 @@ site names none, or one no plugin is registered under.
 Usage: sites_kind_of <site>
 PUB_FUN
 sites_kind_of() {
-  __sites_kind_of__kind="$(@get "$1" '.kind' '')"
+  __sites__kind_of__kind="$(@get "$1" '.kind' '')"
 
-  if ! @defined "$__sites_kind_of__kind"; then
+  if ! @defined "$__sites__kind_of__kind"; then
     error "site: a site names its kind, and this one does not: $1"
     return 1
   fi
 
-  kinds_require_known site "$__sites_kind_of__kind" || return 1
-  printf '%s\n' "$__sites_kind_of__kind"
+  kinds_require_known site "$__sites__kind_of__kind" || return 1
+  printf '%s\n' "$__sites__kind_of__kind"
 }
 
 : <<'PUB_FUN'
@@ -114,9 +114,9 @@ site names no known kind or the candidate cannot be staged.
 Usage: sites_stage <name> <site> <sha>
 PUB_FUN
 sites_stage() {
-  __sites_stage__kind="$(sites_kind_of "$2")" || return 1
+  __sites__stage__kind="$(sites_kind_of "$2")" || return 1
 
-  kinds_call site "$__sites_stage__kind" stage "$1" "$2" "$3"
+  kinds_call site "$__sites__stage__kind" stage "$1" "$2" "$3"
 }
 
 : <<'PUB_FUN'
@@ -128,9 +128,9 @@ not be asked.
 Usage: sites_prove <name> <site> <sha>
 PUB_FUN
 sites_prove() {
-  __sites_prove__kind="$(sites_kind_of "$2")" || return 1
+  __sites__prove__kind="$(sites_kind_of "$2")" || return 1
 
-  kinds_call site "$__sites_prove__kind" prove "$1" "$2" "$3"
+  kinds_call site "$__sites__prove__kind" prove "$1" "$2" "$3"
 }
 
 : <<'PUB_FUN'
@@ -142,9 +142,9 @@ is refused.
 Usage: sites_reach <name> <site> <tag> <commit> <targets>
 PUB_FUN
 sites_reach() {
-  __sites_reach__kind="$(sites_kind_of "$2")" || return 1
+  __sites__reach__kind="$(sites_kind_of "$2")" || return 1
 
-  kinds_call site "$__sites_reach__kind" reach "$1" "$2" "$3" "$4" "$5"
+  kinds_call site "$__sites__reach__kind" reach "$1" "$2" "$3" "$4" "$5"
 }
 
 : <<'PUB_FUN'

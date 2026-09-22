@@ -25,22 +25,22 @@ args:
 Usage: areas_config_at_ref "$ref"
 PUB_FUN
 areas_config_at_ref() {
-  __areas_config_at_ref__path="$(areas_config_path)"
-  if ! @defined "$__areas_config_at_ref__path"; then
+  __areas__config_at_ref__path="$(areas_config_path)"
+  if ! @defined "$__areas__config_at_ref__path"; then
     @null
     return 0
   fi
 
-  __areas_config_at_ref__content="$(git_show_file "$1" "$__areas_config_at_ref__path")"
-  if ! @defined "$__areas_config_at_ref__content" \
-    || ! @is_valid "$__areas_config_at_ref__content"; then
+  __areas__config_at_ref__content="$(git_show_file "$1" "$__areas__config_at_ref__path")"
+  if ! @defined "$__areas__config_at_ref__content" \
+    || ! @is_valid "$__areas__config_at_ref__content"; then
     @null
     return 0
   fi
 
-  case "$__areas_config_at_ref__path" in
-    manifest.json) __areas_at_ref__inline "$__areas_config_at_ref__content" ;;
-    *) @compact "$__areas_config_at_ref__content" ;;
+  case "$__areas__config_at_ref__path" in
+    manifest.json) __areas__at_ref__inline "$__areas__config_at_ref__content" ;;
+    *) @compact "$__areas__config_at_ref__content" ;;
   esac
 }
 
@@ -51,9 +51,9 @@ manifest there carried no inline block.
 args:
   $1  The manifest JSON at the ref
 FUN
-__areas_at_ref__inline() {
-  case "$(__areas_api__testing_kind "$1")" in
-    object) __areas_api__inline_config "$1" ;;
+__areas__at_ref__inline() {
+  case "$(__areas__testing_kind "$1")" in
+    object) __areas__inline_config "$1" ;;
     *) @null ;;
   esac
 }

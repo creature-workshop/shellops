@@ -32,5 +32,5 @@ nothing; Google answers a property update with an empty reply.
 
 ## Private functions
 
-`__sheets_spreadsheet__first_tabs`, `__sheets_spreadsheet__name_tabs`
+`__google__sheets__spreadsheet__first_tabs`, `__google__sheets__spreadsheet__name_tabs`
 

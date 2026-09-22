@@ -22,13 +22,13 @@ so no case depends on wall-clock timing.
   $1 dir  $2 mode  $3 reason  $4 selected  $5 total  $6 duration  $7 status
 PUB_FUN
 testing_metrics_fixture_record() {
-  __testing_metrics_fixture__record__run="$(testing_metrics_begin)"
-  __testing_metrics_fixture__record__row="$(@set \
+  __testing__metrics__fixture_record__testing_metrics_fixture__record__run="$(testing_metrics_begin)"
+  __testing__metrics__fixture_record__testing_metrics_fixture__record__row="$(@set \
     "$(testing_metrics_suite_row unit bats "$4" "$5" "$(time_epoch_seconds)" "$7" "")" \
     '.duration_seconds' \
     "$6"
   )"
-  __testing_metrics_fixture__record__decision="$(@obj \
+  __testing__metrics__fixture_record__testing_metrics_fixture__record__decision="$(@obj \
     '.mode' "$2" \
     '.reason' "$3" \
     '.areas' "$(@arr lib)" \
@@ -40,9 +40,9 @@ testing_metrics_fixture_record() {
     TESTING_METRICS_DIR="$1"
     export TESTING_METRICS_DIR
     testing_metrics_emit \
-      "$__testing_metrics_fixture__record__run" \
-      "$__testing_metrics_fixture__record__decision" \
-      "$(@arr "$__testing_metrics_fixture__record__row")" \
+      "$__testing__metrics__fixture_record__testing_metrics_fixture__record__run" \
+      "$__testing__metrics__fixture_record__testing_metrics_fixture__record__decision" \
+      "$(@arr "$__testing__metrics__fixture_record__testing_metrics_fixture__record__row")" \
       > /dev/null
   )
 }

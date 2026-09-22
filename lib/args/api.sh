@@ -154,18 +154,18 @@ returns.
 Usage: args_call_with_lines <fn> <lines> [leading...]
 PUB_FUN
 args_call_with_lines() {
-  __args_call_with_lines__fn="$1"
-  __args_call_with_lines__lines="$2"
+  __args__call_with_lines__fn="$1"
+  __args__call_with_lines__lines="$2"
   shift 2
 
   set -f
   IFS="$__args__NL"
   # shellcheck disable=SC2086
-  set -- "$@" $__args_call_with_lines__lines
+  set -- "$@" $__args__call_with_lines__lines
   unset IFS
   set +f
 
-  "$__args_call_with_lines__fn" "$@"
+  "$__args__call_with_lines__fn" "$@"
 }
 
 : <<'PUB_FUN'
@@ -188,8 +188,8 @@ args_flag_with_value() {
     return
   fi
 
-  __args_flag_with_value__flags="$(@push "$1" "$(@wrap "$2")")"
-  @push "$__args_flag_with_value__flags" "$(@wrap "$3")"
+  __args__flag_with_value__flags="$(@push "$1" "$(@wrap "$2")")"
+  @push "$__args__flag_with_value__flags" "$(@wrap "$3")"
 }
 
 : <<'PUB_FUN'

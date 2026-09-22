@@ -253,15 +253,15 @@ leaves it out, so a caller never reaches for a function that is not there.
 Usage: kinds_call <kind> <name> <role> [args...]
 PUB_FUN
 kinds_call() {
-  __kinds_call__kind="$1"
-  __kinds_call__name="$2"
-  __kinds_call__role="$3"
+  __kinds__call__kind="$1"
+  __kinds__call__name="$2"
+  __kinds__call__role="$3"
   shift 3
 
-  kinds_require_known "$__kinds_call__kind" "$__kinds_call__name" || return 1
-  __kinds__fn "$__kinds_call__name" "$__kinds_call__role"
+  kinds_require_known "$__kinds__call__kind" "$__kinds__call__name" || return 1
+  __kinds__fn "$__kinds__call__name" "$__kinds__call__role"
   if ! __kinds__is_defined "$__kinds__fn__name"; then
-    error "$__kinds_call__name does not answer $__kinds_call__role"
+    error "$__kinds__call__name does not answer $__kinds__call__role"
     return 1
   fi
   "$__kinds__fn__name" "$@"
@@ -323,13 +323,13 @@ what is missing and what installs it, and returns 1.
 Usage: kinds_assert_needs <kind> <name> || exit 1
 PUB_FUN
 kinds_assert_needs() {
-  __kinds_assert_needs__missing="$(__kinds__needs_missing "$1" "$2")"
-  if [ "$(@len "$__kinds_assert_needs__missing")" -eq 0 ]; then
+  __kinds__assert_needs__missing="$(__kinds__needs_missing "$1" "$2")"
+  if [ "$(@len "$__kinds__assert_needs__missing")" -eq 0 ]; then
     return 0
   fi
 
-  __kinds_assert_needs__names="$(@join "$__kinds_assert_needs__missing" ' ')"
-  error "$2 needs $__kinds_assert_needs__names; install with ops install $__kinds_assert_needs__names"
+  __kinds__assert_needs__names="$(@join "$__kinds__assert_needs__missing" ' ')"
+  error "$2 needs $__kinds__assert_needs__names; install with ops install $__kinds__assert_needs__names"
   return 1
 }
 
@@ -468,6 +468,6 @@ and without the .<kind>.op.sh suffix.
 Usage: kinds_name_of <kind> <file>
 PUB_FUN
 kinds_name_of() {
-  __kinds_name_of__base="${2##*/}"
-  printf '%s\n' "${__kinds_name_of__base%."$1".op.sh}"
+  __kinds__name_of__base="${2##*/}"
+  printf '%s\n' "${__kinds__name_of__base%."$1".op.sh}"
 }

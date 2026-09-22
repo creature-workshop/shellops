@@ -32,7 +32,7 @@ Usage: import__compiled_root <owner>
 
 ### `import_compiled_path`
 
-Sets __import_compiled_path__path to the compiled copy of the library
+Sets __import__compiled_path__path to the compiled copy of the library
 module <path>: <owner>/.ops/__unp@cked__/<path relative to the owner>, the owner
 being SHELLOPS_DIR when the path sits under it and PROJ otherwise. Empty
 when the path is under neither owner's lib/. Sets a variable rather than

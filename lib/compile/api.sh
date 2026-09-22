@@ -156,7 +156,7 @@ Sets __compile__bundle__file to PROJ's bundle: $PROJ/.ops/@.
 PUB_FUN
 compile__bundle() {
   self__bundle__path "$PROJ"
-  __compile__bundle__file="$__self__bundle__path__file"
+  __compile__bundle__file="$__self__bundle__path__file"  # private-name-check: allow -- self__bundle__path answers in this variable so nothing forks
 }
 
 : <<'PUB_FUN'
@@ -200,14 +200,14 @@ Usage: compile__seed <tree> <bundled>
 PUB_FUN
 compile__seed() {
   opx__seed__path "$2"
-  __compile__seed__bundled="$__opx__seed__path__file"
+  __compile__seed__bundled="$__opx__seed__path__file"  # private-name-check: allow -- opx__seed__path answers in this variable so nothing forks
   opx__seed__path "$1"
   mkdir -p "$1"
   if [ -f "$__compile__seed__bundled" ]; then
-    cp "$__compile__seed__bundled" "$__opx__seed__path__file"
+    cp "$__compile__seed__bundled" "$__opx__seed__path__file"  # private-name-check: allow -- opx__seed__path answers in this variable so nothing forks
     return
   fi
-  opx__seed__mint > "$__opx__seed__path__file"
+  opx__seed__mint > "$__opx__seed__path__file"  # private-name-check: allow -- opx__seed__path answers in this variable so nothing forks
   log "minted the seed this owner's OPX ids are drawn from"
 }
 
@@ -289,10 +289,10 @@ Usage: compile__place <tree>
 PUB_FUN
 compile__place() {
   import__compiled_root "$PROJ"
-  rm -rf "$__import__compiled_root__path"
-  mkdir -p "$(dirname "$__import__compiled_root__path")"
-  mv "$1" "$__import__compiled_root__path"
-  log "wrote ${__import__compiled_root__path#"$PROJ"/}; the bundle is as it was"
+  rm -rf "$__import__compiled_root__path"  # private-name-check: allow -- import__compiled_root answers in this variable so nothing forks
+  mkdir -p "$(dirname "$__import__compiled_root__path")"  # private-name-check: allow -- import__compiled_root answers in this variable so nothing forks
+  mv "$1" "$__import__compiled_root__path"  # private-name-check: allow -- import__compiled_root answers in this variable so nothing forks
+  log "wrote ${__import__compiled_root__path#"$PROJ"/}; the bundle is as it was"  # private-name-check: allow -- import__compiled_root answers in this variable so nothing forks
 }
 
 : <<'PUB_FUN'

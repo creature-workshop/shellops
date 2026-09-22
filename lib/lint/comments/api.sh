@@ -24,33 +24,33 @@ import \
   "$SHELLOPS_DIR/lib/lint/api.sh"
 
 # CONST: The directory of the awk programs, absolute so the caller's cwd does not matter.
-__comment_lint__DIR="$SHELLOPS_DIR/lib/lint/comments"
+__lint__comments__DIR="$SHELLOPS_DIR/lib/lint/comments"
 
 # CONST: The scanner runtime every program is loaded with; it tracks the heredocs.
-__comment_lint__RUNTIME="$SHELLOPS_DIR/lib/lint/scan.awk"
+__lint__comments__RUNTIME="$SHELLOPS_DIR/lib/lint/scan.awk"
 
 # CONST: The most prose lines a function's doc block may run to.
-__comment_lint__FUNC_DOC_CAP=12
+__lint__comments__FUNC_DOC_CAP=12
 
 # CONST: The most prose lines a module's doc block may run to.
-__comment_lint__MODULE_DOC_CAP=24
+__lint__comments__MODULE_DOC_CAP=24
 
 : <<'FUN'
-Prints every finding the detector __comment_lint__audit named reports in
+Prints every finding the detector __lint__comments__audit named reports in
 <files...>, as "<file>:<lineno>: <why>", every file in one awk.
 
 Both caps and the repository root are passed to every detector rather than
 only to the ones that read them, so the invocation is the same shape whichever
 check is running.
 FUN
-__comment_lint__scan_files() {
+__lint__comments__scan_files() {
   awk \
-    -v func_cap="$__comment_lint__FUNC_DOC_CAP" \
-    -v header_cap="$__comment_lint__MODULE_DOC_CAP" \
+    -v func_cap="$__lint__comments__FUNC_DOC_CAP" \
+    -v header_cap="$__lint__comments__MODULE_DOC_CAP" \
     -v root="$PROJ" \
-    -f "$__comment_lint__RUNTIME" \
-    -f "$__comment_lint__DIR/doc_block.awk" \
-    -f "$__comment_lint__DIR/$__comment_lint__audit__detector" \
+    -f "$__lint__comments__RUNTIME" \
+    -f "$__lint__comments__DIR/doc_block.awk" \
+    -f "$__lint__comments__DIR/$__lint__comments__audit__detector" \
     "$@"
 }
 
@@ -58,18 +58,18 @@ __comment_lint__scan_files() {
   Runs <detector> over <files...>, printing every offender it finds rather than
   stopping at the first.
 
-  Usage: __comment_lint__audit <detector> <files...>
+  Usage: __lint__comments__audit <detector> <files...>
 
   Returns 0 when every file is clean, 1 otherwise.
 FUN
-__comment_lint__audit() {
-  __comment_lint__audit__detector="$1"
+__lint__comments__audit() {
+  __lint__comments__audit__detector="$1"
   shift
 
-  __comment_lint__audit__hits="$(lint_call_with_existing __comment_lint__scan_files "$@")"
-  @defined "$__comment_lint__audit__hits" || return 0  # private-name-check: allow -- the name predates its module path
+  __lint__comments__audit__hits="$(lint_call_with_existing __lint__comments__scan_files "$@")"
+  @defined "$__lint__comments__audit__hits" || return 0
 
-  log "$__comment_lint__audit__hits"
+  log "$__lint__comments__audit__hits"
   return 1
 }
 
@@ -94,7 +94,7 @@ __comment_lint__audit() {
 PUB_FUN
 comment_lint_no_duplicate_file_doc() {
   shift
-  __comment_lint__audit duplicate_file_doc.awk "$@"
+  __lint__comments__audit duplicate_file_doc.awk "$@"
 }
 
 : <<'PUB_FUN'
@@ -112,7 +112,7 @@ comment_lint_no_duplicate_file_doc() {
 PUB_FUN
 comment_lint_no_oversized_doc_block() {
   shift
-  __comment_lint__audit oversized_doc_block.awk "$@"
+  __lint__comments__audit oversized_doc_block.awk "$@"
 }
 
 : <<'PUB_FUN'
@@ -130,7 +130,7 @@ comment_lint_no_oversized_doc_block() {
 PUB_FUN
 comment_lint_no_backward_reference() {
   shift
-  __comment_lint__audit backward_reference.awk "$@"
+  __lint__comments__audit backward_reference.awk "$@"
 }
 
 : <<'PUB_FUN'
@@ -148,7 +148,7 @@ comment_lint_no_backward_reference() {
 PUB_FUN
 comment_lint_no_doc_block_tracker() {
   shift
-  __comment_lint__audit doc_block_tracker.awk "$@"
+  __lint__comments__audit doc_block_tracker.awk "$@"
 }
 
 : <<'PUB_FUN'
@@ -171,7 +171,7 @@ comment_lint_no_doc_block_tracker() {
 PUB_FUN
 comment_lint_file_label() {
   shift
-  __comment_lint__audit file_label.awk "$@"
+  __lint__comments__audit file_label.awk "$@"
 }
 
 : <<'PUB_FUN'
@@ -188,7 +188,7 @@ comment_lint_file_label() {
 PUB_FUN
 comment_lint_usage_label() {
   shift
-  __comment_lint__audit usage_label.awk "$@"
+  __lint__comments__audit usage_label.awk "$@"
 }
 
 : <<'PUB_FUN'
@@ -208,7 +208,7 @@ comment_lint_usage_label() {
 PUB_FUN
 comment_lint_function_label() {
   shift
-  __comment_lint__audit function_label.awk "$@"
+  __lint__comments__audit function_label.awk "$@"
 }
 
 : <<'PUB_FUN'
@@ -228,7 +228,7 @@ comment_lint_function_label() {
 PUB_FUN
 comment_lint_assignment_label() {
   shift
-  __comment_lint__audit assignment_label.awk "$@"
+  __lint__comments__audit assignment_label.awk "$@"
 }
 
 : <<'PUB_FUN'
@@ -247,7 +247,7 @@ comment_lint_assignment_label() {
 PUB_FUN
 comment_lint_inline_comment() {
   shift
-  __comment_lint__audit inline_comment.awk "$@"
+  __lint__comments__audit inline_comment.awk "$@"
 }
 
 : <<'PUB_FUN'
@@ -264,5 +264,5 @@ comment_lint_inline_comment() {
 PUB_FUN
 comment_lint_doc_spacing() {
   shift
-  __comment_lint__audit doc_spacing.awk "$@"
+  __lint__comments__audit doc_spacing.awk "$@"
 }

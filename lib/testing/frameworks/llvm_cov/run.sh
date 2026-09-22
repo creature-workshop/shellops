@@ -26,30 +26,30 @@ args:
   $1  The effective suite config
   $@  Selection arguments
 FUN
-__llvm_cov__run() {
-  __llvm_cov__run__cfg="$1"
+__testing__frameworks__llvm_cov__run() {
+  __testing__frameworks__llvm_cov__run__cfg="$1"
   shift
-  __llvm_cov__assert_tools "$__llvm_cov__run__cfg" || return 1
+  __testing__frameworks__llvm_cov__assert_tools "$__testing__frameworks__llvm_cov__run__cfg" || return 1
 
-  __llvm_cov__run__report="$(__llvm_cov__report_path "$__llvm_cov__run__cfg")"
-  mkdir -p "$(dirname "$__llvm_cov__run__report")"
+  __testing__frameworks__llvm_cov__run__report="$(__testing__frameworks__llvm_cov__report_path "$__testing__frameworks__llvm_cov__run__cfg")"
+  mkdir -p "$(dirname "$__testing__frameworks__llvm_cov__run__report")"
 
-  mapfile -t __llvm_cov__run__subcommand < <(__llvm_cov__subcommand "$__llvm_cov__run__cfg")
-  mapfile -t __llvm_cov__run__cargo_args < <(__cargo__lines "$(__cargo__extra_args "$__llvm_cov__run__cfg")")
-  __llvm_cov__run__ignore="$(@join "$(__cargo__ignore_patterns "$__llvm_cov__run__cfg")" '|')"
+  mapfile -t __testing__frameworks__llvm_cov__run__subcommand < <(__testing__frameworks__llvm_cov__subcommand "$__testing__frameworks__llvm_cov__run__cfg")
+  mapfile -t __testing__frameworks__llvm_cov__run__cargo_args < <(testing__frameworks__cargo__lines "$(testing__frameworks__cargo__extra_args "$__testing__frameworks__llvm_cov__run__cfg")")
+  __testing__frameworks__llvm_cov__run__ignore="$(@join "$(testing__frameworks__cargo__ignore_patterns "$__testing__frameworks__llvm_cov__run__cfg")" '|')"
 
-  __llvm_cov__run__args=(
+  __testing__frameworks__llvm_cov__run__args=(
     llvm-cov
-    "${__llvm_cov__run__subcommand[@]}"
-    "${__llvm_cov__run__cargo_args[@]}"
+    "${__testing__frameworks__llvm_cov__run__subcommand[@]}"
+    "${__testing__frameworks__llvm_cov__run__cargo_args[@]}"
     --json
-    --output-path "$__llvm_cov__run__report"
+    --output-path "$__testing__frameworks__llvm_cov__run__report"
   )
-  if @defined "$__llvm_cov__run__ignore"; then
-    __llvm_cov__run__args+=(--ignore-filename-regex "$__llvm_cov__run__ignore")
+  if @defined "$__testing__frameworks__llvm_cov__run__ignore"; then
+    __testing__frameworks__llvm_cov__run__args+=(--ignore-filename-regex "$__testing__frameworks__llvm_cov__run__ignore")
   fi
 
-  cargo "${__llvm_cov__run__args[@]}" "$@"
+  cargo "${__testing__frameworks__llvm_cov__run__args[@]}" "$@"
 }
 
 :<<'FUN'
@@ -63,19 +63,19 @@ args:
   $1  The effective suite config
   $2  Package names (struct array)
 FUN
-__llvm_cov__selection_args() {
-  if [ "$(__llvm_cov__under_nextest "$1")" = true ]; then
-    __nextest__run_args "$1"
-    __nextest__selection_args "$2"
+__testing__frameworks__llvm_cov__selection_args() {
+  if [ "$(__testing__frameworks__llvm_cov__under_nextest "$1")" = true ]; then
+    testing__frameworks__nextest__run_args "$1"
+    testing__frameworks__nextest__selection_args "$2"
     return 0
   fi
 
-  __cargo__manifest_args "$1"
+  testing__frameworks__cargo__manifest_args "$1"
   if @empty "$2"; then
     printf '%s\n' --workspace
     return 0
   fi
-  __cargo__package_args "$2"
+  testing__frameworks__cargo__package_args "$2"
 }
 
 :<<'FUN'
@@ -85,12 +85,12 @@ harness's own spelling.
 args:
   $1  The effective suite config
 FUN
-__llvm_cov__whole_workspace_args() {
-  if [ "$(__llvm_cov__under_nextest "$1")" = true ]; then
-    __nextest__run_args "$1"
+__testing__frameworks__llvm_cov__whole_workspace_args() {
+  if [ "$(__testing__frameworks__llvm_cov__under_nextest "$1")" = true ]; then
+    testing__frameworks__nextest__run_args "$1"
     return 0
   fi
 
   printf '%s\n' --workspace
-  __cargo__manifest_args "$1"
+  testing__frameworks__cargo__manifest_args "$1"
 }

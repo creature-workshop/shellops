@@ -320,15 +320,15 @@ __self__bundle__ensure_owner() {
   self__bundle__path "$1"
   [ -f "$__self__bundle__path__file" ] || return 0
   import__compiled_root "$1"
-  __self__bundle__current "$__self__bundle__path__file" "$__import__compiled_root__path" && return 0
+  __self__bundle__current "$__self__bundle__path__file" "$__import__compiled_root__path" && return 0  # private-name-check: allow -- import__compiled_root answers in this variable so nothing forks
 
-  __self__bundle__ensure_owner__fresh="$__import__compiled_root__path.$$"
+  __self__bundle__ensure_owner__fresh="$__import__compiled_root__path.$$"  # private-name-check: allow -- import__compiled_root answers in this variable so nothing forks
   __self__bundle__extract "$__self__bundle__path__file" "$__self__bundle__ensure_owner__fresh" || return 1
-  if __self__bundle__current "$__self__bundle__path__file" "$__import__compiled_root__path"; then
+  if __self__bundle__current "$__self__bundle__path__file" "$__import__compiled_root__path"; then  # private-name-check: allow -- import__compiled_root answers in this variable so nothing forks
     rm -rf "$__self__bundle__ensure_owner__fresh"
     return 0
   fi
-  __self__bundle__place "$__self__bundle__ensure_owner__fresh" "$__import__compiled_root__path"
+  __self__bundle__place "$__self__bundle__ensure_owner__fresh" "$__import__compiled_root__path"  # private-name-check: allow -- import__compiled_root answers in this variable so nothing forks
 }
 
 : <<'FUN'

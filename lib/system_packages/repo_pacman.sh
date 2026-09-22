@@ -30,6 +30,6 @@ SigLevel = $__system_packages__add_repo_pacman__siglevel
 Server = $__system_packages__add_repo_pacman__server
 EOF
 
-  __system_packages__indexes_refreshed=false
+  __system_packages__INDEXES_REFRESHED=false
   @unlet __system_packages__add_repo_pacman__ server siglevel key
 }

@@ -27,16 +27,16 @@ code reviews off the forge.
 Usage: release_notes_between <from> <to> <token>
 PUB_FUN
 release_notes_between() {
-  __release_notes_between__commits="$(list_commits "$1" "$2")"
-  if [ "$(@len "$__release_notes_between__commits")" -eq 0 ]; then
+  __releases__release_notes_between__commits="$(list_commits "$1" "$2")"
+  if [ "$(@len "$__releases__release_notes_between__commits")" -eq 0 ]; then
     printf 'No changes.\n'
     return 0
   fi
 
-  __release_notes_between__reviews="$(fetch_review_metadata "$__release_notes_between__commits" "$3")"
-  __release_notes_between__grouped="$(group_prs "$__release_notes_between__reviews")"
-  __release_notes_between__doc="$(build_release_doc "$__release_notes_between__grouped" "$(release_notes_date)")"
-  markdown_render "$__release_notes_between__doc"
+  __releases__release_notes_between__reviews="$(fetch_review_metadata "$__releases__release_notes_between__commits" "$3")"
+  __releases__release_notes_between__grouped="$(group_prs "$__releases__release_notes_between__reviews")"
+  __releases__release_notes_between__doc="$(build_release_doc "$__releases__release_notes_between__grouped" "$(release_notes_date)")"
+  markdown_render "$__releases__release_notes_between__doc"
 }
 
 : <<'PUB_FUN'
@@ -45,9 +45,9 @@ Prints the day and time the notes are dated, in the reader's words.
   release_notes_date  ->  September 16th, 2026 11:02 PM MDT
 PUB_FUN
 release_notes_date() {
-  __release_notes_date__date="$(time_get_date)"
+  __releases__release_notes_date__date="$(time_get_date)"
 
-  @let "$__release_notes_date__date" __release_notes_date__ year month day day_suffix hours_12 minutes ampm timezone
+  @let "$__releases__release_notes_date__date" __release_notes_date__ year month day day_suffix hours_12 minutes ampm timezone
   printf '%s %s%s, %s %s:%s %s %s\n' \
     "$__release_notes_date__month" \
     "$__release_notes_date__day" \

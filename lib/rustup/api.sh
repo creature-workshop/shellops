@@ -87,10 +87,10 @@ rustup_prepare_cargo() {
 }
 
 rustup_source_cargo_env() {
-  __rustup_source_cargo_env__cargo_env="$(rustup_cargo_home)/env"
-  [ -f "$__rustup_source_cargo_env__cargo_env" ] || return 0
+  __rustup__source_cargo_env__cargo_env="$(rustup_cargo_home)/env"
+  [ -f "$__rustup__source_cargo_env__cargo_env" ] || return 0
   # shellcheck disable=SC1091
-  . "$__rustup_source_cargo_env__cargo_env"
+  . "$__rustup__source_cargo_env__cargo_env"
 }
 
 : <<'PUB_FUN'
@@ -105,19 +105,19 @@ args:
   $@  The remaining arguments, passed to the installer script
 PUB_FUN
 rustup_install() {
-  __rustup_install__version="${1:-}"
+  __rustup__install__version="${1:-}"
   if [ "$#" -gt 0 ]; then
     shift
   fi
 
   __rustup__adopt_homes
 
-  __rustup_install__installer="$(curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs)"
+  __rustup__install__installer="$(curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs)"
 
-  if [ -n "$__rustup_install__version" ]; then
-    RUSTUP_VERSION="$__rustup_install__version" sh -c "$__rustup_install__installer" -- "$@"
+  if [ -n "$__rustup__install__version" ]; then
+    RUSTUP_VERSION="$__rustup__install__version" sh -c "$__rustup__install__installer" -- "$@"
   else
-    sh -c "$__rustup_install__installer" -- "$@"
+    sh -c "$__rustup__install__installer" -- "$@"
   fi
 
   rustup_source_cargo_env

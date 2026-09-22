@@ -37,5 +37,5 @@ the PDF that gets sent: the proposal or one-pager a Doc holds.
 
 ## Private functions
 
-`__drive_export__reason`, `__drive_export__refuse`
+`__google__drive__export__reason`, `__google__drive__export__refuse`
 

@@ -49,7 +49,7 @@ lookup_then_reply() {
   [ "$(body 6)" = '{"requests":[{"clearBasicFilter":{"sheetId":7}}]}' ]
 }
 
-@test "__sheets_filters__criteria: every test and the hidden values, several criteria in one map, and a criterion naming no test refused" {
+@test "__google__sheets__filters__criteria: every test and the hidden values, several criteria in one map, and a criterion naming no test refused" {
   many="$(@arr \
     "$(@obj '.column' A '.contains' Acme)" \
     "$(@obj '.column' I '.greater_than' 150000)" \
@@ -58,8 +58,8 @@ lookup_then_reply() {
     "$(@obj '.column' X '.empty' true)" \
     "$(@obj '.column' Y '.hide' "$(@arr Declined Withdrawn)")"
   )"
-  [ "$(__sheets_filters__criteria "$many")" = '{"0":{"condition":{"type":"TEXT_CONTAINS","values":[{"userEnteredValue":"Acme"}]}},"8":{"condition":{"type":"NUMBER_GREATER","values":[{"userEnteredValue":"150000"}]}},"9":{"condition":{"type":"NUMBER_LESS","values":[{"userEnteredValue":"9"}]}},"22":{"condition":{"type":"NOT_BLANK"}},"23":{"condition":{"type":"BLANK"}},"24":{"hiddenValues":["Declined","Withdrawn"]}}' ]
-  run __sheets_filters__criteria "$(@obj '.column' R)"
+  [ "$(__google__sheets__filters__criteria "$many")" = '{"0":{"condition":{"type":"TEXT_CONTAINS","values":[{"userEnteredValue":"Acme"}]}},"8":{"condition":{"type":"NUMBER_GREATER","values":[{"userEnteredValue":"150000"}]}},"9":{"condition":{"type":"NUMBER_LESS","values":[{"userEnteredValue":"9"}]}},"22":{"condition":{"type":"NOT_BLANK"}},"23":{"condition":{"type":"BLANK"}},"24":{"hiddenValues":["Declined","Withdrawn"]}}' ]
+  run __google__sheets__filters__criteria "$(@obj '.column' R)"
   assert_failure
   assert_output --partial "names no test"
 }

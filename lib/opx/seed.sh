@@ -45,7 +45,7 @@ been compiled since seeds were carried.
 PUB_FUN
 opx__seed__of_owner() {
   import__compiled_root "$PROJ"
-  opx__seed__path "$__import__compiled_root__path"
+  opx__seed__path "$__import__compiled_root__path"  # private-name-check: allow -- import__compiled_root answers in this variable so nothing forks
   [ -f "$__opx__seed__path__file" ] || return 0
   IFS= read -r __opx__seed__of_owner__seed < "$__opx__seed__path__file" || true
   printf '%s\n' "$__opx__seed__of_owner__seed"

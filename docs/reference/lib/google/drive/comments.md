@@ -90,5 +90,5 @@ and prints that reply: the inverse of drive_resolve_comment.
 
 ## Private functions
 
-`__drive_comments__fields`, `__drive_comments__read_query`, `__drive_comments__marked`, `__drive_comments__act`
+`__google__drive__comments__fields`, `__google__drive__comments__read_query`, `__google__drive__comments__marked`, `__google__drive__comments__act`
 

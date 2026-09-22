@@ -124,7 +124,7 @@ Returns:
       The three outcomes a run reaches -- "success", "failure", and "none"
       for a commit the forge ran nothing on -- are the three a status
       records, each in the backend's own word for that outcome.
-      __forge_base__commit_status_body assembles the body each backend posts.
+      forge__base__commit_status_body assembles the body each backend posts.
 
   <forge>_current_user "$options"
       The username the options' .token authenticates as, on the instance
@@ -134,6 +134,27 @@ Adaptors source this file so their direct callers (e.g. a CLI pinned to one
 backend) also get the option constructors.
 
 ## Public functions
+
+### `forge__base__range`
+
+Assembles the range an adaptor read out of its own variables, for adaptors
+implementing <forge>_pushed_range. Prints nothing when <before> is absent or the
+all-zero SHA, which is the contract's "no baseline".
+
+Usage: forge__base__range "$before" "$after"
+
+### `forge__base__with_budget`
+
+Copies a caller's request budget -- .max_time and .retries -- out of an options
+blob and onto the HTTP options an adaptor is about to send.
+
+The http layer escalates timeouts across three attempts, which is right for CI
+and wrong for anything a person is waiting on: a caller that must answer inside
+a fixed window, or not at all, sets its own ceiling and gets a fast failure
+instead of a slow one. A key the options blob leaves empty is not copied, so the
+http defaults stand where no ceiling was asked for.
+
+Usage: forge__base__with_budget "$http_opts" "$options"
 
 ### `forge_new_release_options`
 
@@ -183,7 +204,7 @@ Default review-state options populated with owner/repo from manifest.json.
 The .branch key scopes a lookup to one source branch and selects every open code
 review when left empty. The .review_number and .reviewer keys name the code review
 to hand back and the reviewer to hand it to. The .max_time and .retries keys cap
-the request budget (see __forge_base__with_budget).
+the request budget (see forge__base__with_budget).
 
 Usage: forge_new_review_options
 
@@ -229,9 +250,55 @@ name.
 
 Usage: forge_new_commit_status_options
 
+### `forge__base__polls`
+
+Prints how many looks a wait of $1 seconds allows at one look every $2
+seconds, rounded up and never fewer than one.
+
+  forge__base__polls 100 15  ->  7
+
+### `forge__base__auth_header`
+
+Prints the Authorization header value for scheme $1 and token $2, and nothing
+when there is no token, so a request carries no header rather than an empty
+credential.
+
+  forge__base__auth_header Bearer abc  ->  Bearer abc
+  forge__base__auth_header Bearer ""   ->  (nothing)
+
+### `forge__base__commit_status_body`
+
+Assembles the body an adaptor posts to record a commit status: the options
+$1, the words $2 its backend spells the outcomes with (the table
+__forge__base__commit_status_word reads), and the key $3 that backend names a
+status under. A link or a sentence the caller left out is left out, so a
+status carries neither empty.
+
+  forge__base__commit_status_body "$options" "$(@obj '.failure' failed '.none' skipped)" '.name'
+  ->  {"state":"failed","name":"forgejo/site","target_url":"https://forgejo/runs/469"}
+
+### `forge__base__not_carried`
+
+Prints the {carried: false, state: "", url: ""} answer every adaptor's
+<forge>_run_status gives while the forge does not hold the commit.
+
+Usage: forge__base__not_carried
+
+### `forge__base__probe`
+
+Fetches $1 with http options $2 for an adaptor's <forge>_run_status and
+prints the body. A 404 or 422 prints nothing and succeeds: the forges answer
+those for a commit they do not hold, and that absence is the answer, not a
+failure. Any other refusal fails with the request's own message.
+
+The status is read after the request rather than inside a substitution of
+it, since a substitution runs in a subshell and the status would die there.
+
+Usage: forge__base__probe "$url" "$http_opts"
+
 ## Private functions
 
-`__forge_base__range`, `__forge_base__with_budget`, `__forge_base__polls`, `__forge_base__auth_header`, `__forge_base__commit_status_word`, `__forge_base__commit_status_body`, `__forge_base__not_carried`, `__forge_base__probe`
+`__forge__base__commit_status_word`
 
 ## Constants and variables
 
@@ -243,7 +310,7 @@ a status records an outcome, so these are also the keys of a backend's word
 table. Public because the wait, the status body and the actions that read
 an outcome all dispatch on the same words.
 
-### `__forge_base__NULL_SHA` (private constant)
+### `__forge__base__NULL_SHA` (private constant)
 
 Both forges spell "there was no previous commit" as an all-zero SHA in the
 variable they push it through, so the adaptors read it from here.

@@ -23,7 +23,7 @@ agent do it, but it breaks references into the tab and takes its comment
 threads out of view; prefer hiding unless the tab must go.
 MODULE
 
-__sheets_api__DIR="$SHELLOPS_DIR/lib/google/sheets"
+__google__sheets__DIR="$SHELLOPS_DIR/lib/google/sheets"
 
 : <<'PUB_FUN'
 Prints spreadsheet $1 as the account in options $2, the fields the
@@ -33,10 +33,10 @@ its properties, its tabs, and its named ranges.
     sheets_get 1OtM "$opts"  ->  {"spreadsheetId":"1OtM…","spreadsheetUrl":"https://docs.google.com/…","properties":{"title":"Job Targets (BIZ-29)","locale":"en_US","timeZone":"Etc/GMT"},"sheets":[{"properties":{"sheetId":0,"title":"Roles","index":0}}]}
 PUB_FUN
 sheets_get() {
-  __sheets_get__default="$(google_fields "$__sheets_api__DIR/spreadsheet.fields")"
-  __sheets_get__fields="$(@get "$2" '.fields' "$__sheets_get__default")"
-  __sheets_get__query="$(@obj '.fields' "$__sheets_get__fields")"
-  google_get sheets "spreadsheets/$1" "$__sheets_get__query" "$2"
+  __google__sheets__get__default="$(google_fields "$__google__sheets__DIR/spreadsheet.fields")"
+  __google__sheets__get__fields="$(@get "$2" '.fields' "$__google__sheets__get__default")"
+  __google__sheets__get__query="$(@obj '.fields' "$__google__sheets__get__fields")"
+  google_get sheets "spreadsheets/$1" "$__google__sheets__get__query" "$2"
 }
 
 : <<'PUB_FUN'
@@ -47,9 +47,9 @@ per request in order.
     sheets_batch_update 1OtM "$(@arr "$(@obj '.addSheet.properties.title' 'Over cap')")" "$opts"  ->  [{"addSheet":{"properties":{"sheetId":1834721,"title":"Over cap",…}}}]
 PUB_FUN
 sheets_batch_update() {
-  __sheets_batch_update__body="$(@obj '.requests' "$2")"
-  __sheets_batch_update__response="$(google_post sheets "spreadsheets/$1:batchUpdate" "$__sheets_batch_update__body" "$(@obj)" "$3")" || return 1
-  @get "$__sheets_batch_update__response" '.replies' "$(@arr)"
+  __google__sheets__batch_update__body="$(@obj '.requests' "$2")"
+  __google__sheets__batch_update__response="$(google_post sheets "spreadsheets/$1:batchUpdate" "$__google__sheets__batch_update__body" "$(@obj)" "$3")" || return 1
+  @get "$__google__sheets__batch_update__response" '.replies' "$(@arr)"
 }
 
 : <<'PUB_FUN'
@@ -61,11 +61,11 @@ sends its one request through here.
     sheets_update 1OtM "$(@obj '.addSheet.properties.title' 'Over cap')" "$opts"  ->  {"addSheet":{"properties":{"sheetId":1834721,"title":"Over cap",…}}}
 PUB_FUN
 sheets_update() {
-  __sheets_update__requests="$(@arr "$2")"
-  __sheets_update__replies="$(sheets_batch_update "$1" "$__sheets_update__requests" "$3")" || return 1
-  __sheets_update__reply="$(@first "$__sheets_update__replies")"
-  if @defined "$__sheets_update__reply"; then
-    printf '%s\n' "$__sheets_update__reply"
+  __google__sheets__update__requests="$(@arr "$2")"
+  __google__sheets__update__replies="$(sheets_batch_update "$1" "$__google__sheets__update__requests" "$3")" || return 1
+  __google__sheets__update__reply="$(@first "$__google__sheets__update__replies")"
+  if @defined "$__google__sheets__update__reply"; then
+    printf '%s\n' "$__google__sheets__update__reply"
   else
     @obj
   fi
@@ -79,17 +79,17 @@ the frozenRows and frozenColumns that stay put while the rest scrolls.
     sheets_list_tabs 1OtM "$opts"  ->  [{"sheetId":0,"title":"Targets","index":0,"hidden":false,"rowCount":1000,"columnCount":26,"frozenRows":1,"frozenColumns":0},…]
 PUB_FUN
 sheets_list_tabs() {
-  __sheets_list_tabs__fields="$(google_fields "$__sheets_api__DIR/tabs.fields")"
-  __sheets_list_tabs__opts="$(@set "$2" '.fields' "$__sheets_list_tabs__fields")"
-  __sheets_list_tabs__spreadsheet="$(sheets_get "$1" "$__sheets_list_tabs__opts")" || return 1
-  @jq "$__sheets_api__DIR/tabs.jq" "$__sheets_list_tabs__spreadsheet"
+  __google__sheets__list_tabs__fields="$(google_fields "$__google__sheets__DIR/tabs.fields")"
+  __google__sheets__list_tabs__opts="$(@set "$2" '.fields' "$__google__sheets__list_tabs__fields")"
+  __google__sheets__list_tabs__spreadsheet="$(sheets_get "$1" "$__google__sheets__list_tabs__opts")" || return 1
+  @jq "$__google__sheets__DIR/tabs.jq" "$__google__sheets__list_tabs__spreadsheet"
 }
 
 : <<'FUN'
 Succeeds when tab $1 carries the title $2: the predicate @find runs over a
 listing.
 FUN
-__sheets_api__tab_titled() {
+__google__sheets__tab_titled() {
   [ "$(@get "$1" '.title' '')" = "$2" ]
 }
 
@@ -98,9 +98,9 @@ Prints the tab titled $2 in spreadsheet $1 as the account in options $3,
 one row as sheets_list_tabs prints it, or null when no tab carries the
 title.
 FUN
-__sheets_api__find_tab() {
-  __sheets_api__find_tab__tabs="$(sheets_list_tabs "$1" "$3")" || return 1
-  @find __sheets_api__tab_titled "$__sheets_api__find_tab__tabs" "$2"
+__google__sheets__find_tab() {
+  __google__sheets__find_tab__tabs="$(sheets_list_tabs "$1" "$3")" || return 1
+  @find __google__sheets__tab_titled "$__google__sheets__find_tab__tabs" "$2"
 }
 
 : <<'PUB_FUN'
@@ -111,12 +111,12 @@ tab carries it.
     sheets_get_tab 1OtM "Over cap" "$opts"  ->  {"sheetId":1834721,"title":"Over cap","index":2,"hidden":false,"rowCount":1000,"columnCount":26}
 PUB_FUN
 sheets_get_tab() {
-  __sheets_get_tab__tab="$(__sheets_api__find_tab "$1" "$2" "$3")" || return 1
-  if ! @defined "$__sheets_get_tab__tab"; then
+  __google__sheets__get_tab__tab="$(__google__sheets__find_tab "$1" "$2" "$3")" || return 1
+  if ! @defined "$__google__sheets__get_tab__tab"; then
     error "sheets: no tab titled '$2' in spreadsheet $1"
     return 1
   fi
-  printf '%s\n' "$__sheets_get_tab__tab"
+  printf '%s\n' "$__google__sheets__get_tab__tab"
 }
 
 : <<'PUB_FUN'
@@ -126,8 +126,8 @@ in options $3, or fails naming the title when no tab carries it.
     sheets_tab_id 1OtM "Over cap" "$opts"  ->  1834721
 PUB_FUN
 sheets_tab_id() {
-  __sheets_tab_id__tab="$(sheets_get_tab "$1" "$2" "$3")" || return 1
-  @get "$__sheets_tab_id__tab" '.sheetId'
+  __google__sheets__tab_id__tab="$(sheets_get_tab "$1" "$2" "$3")" || return 1
+  @get "$__google__sheets__tab_id__tab" '.sheetId'
 }
 
 : <<'PUB_FUN'
@@ -137,9 +137,9 @@ prints its properties, sheetId included.
     sheets_add_tab 1OtM "Over cap" "$opts"  ->  {"sheetId":1834721,"title":"Over cap","index":2,…}
 PUB_FUN
 sheets_add_tab() {
-  __sheets_add_tab__request="$(@obj '.addSheet.properties.title' "$2")"
-  __sheets_add_tab__reply="$(sheets_update "$1" "$__sheets_add_tab__request" "$3")" || return 1
-  @get "$__sheets_add_tab__reply" '.addSheet.properties'
+  __google__sheets__add_tab__request="$(@obj '.addSheet.properties.title' "$2")"
+  __google__sheets__add_tab__reply="$(sheets_update "$1" "$__google__sheets__add_tab__request" "$3")" || return 1
+  @get "$__google__sheets__add_tab__reply" '.addSheet.properties'
 }
 
 : <<'PUB_FUN'
@@ -150,13 +150,13 @@ replacing a tab never branches on whether it exists.
     sheets_ensure_tab 1OtM "Over cap" "$opts"  ->  1834721
 PUB_FUN
 sheets_ensure_tab() {
-  __sheets_ensure_tab__tab="$(__sheets_api__find_tab "$1" "$2" "$3")" || return 1
-  if @defined "$__sheets_ensure_tab__tab"; then
-    @get "$__sheets_ensure_tab__tab" '.sheetId'
+  __google__sheets__ensure_tab__tab="$(__google__sheets__find_tab "$1" "$2" "$3")" || return 1
+  if @defined "$__google__sheets__ensure_tab__tab"; then
+    @get "$__google__sheets__ensure_tab__tab" '.sheetId'
     return 0
   fi
-  __sheets_ensure_tab__added="$(sheets_add_tab "$1" "$2" "$3")" || return 1
-  @get "$__sheets_ensure_tab__added" '.sheetId'
+  __google__sheets__ensure_tab__added="$(sheets_add_tab "$1" "$2" "$3")" || return 1
+  @get "$__google__sheets__ensure_tab__added" '.sheetId'
 }
 
 : <<'FUN'
@@ -165,13 +165,13 @@ titled $2 in spreadsheet $1, naming them in the fields mask $4, as the
 account in options $5. Prints nothing; Google answers a property update
 with an empty reply.
 FUN
-__sheets_api__set_tab_properties() {
-  __sheets_api__set_tab_properties__id="$(sheets_tab_id "$1" "$2" "$5")" || return 1
-  __sheets_api__set_tab_properties__request="$(@obj \
-    '.updateSheetProperties.properties' "$(@set "$3" '.sheetId' "$__sheets_api__set_tab_properties__id")" \
+__google__sheets__set_tab_properties() {
+  __google__sheets__set_tab_properties__id="$(sheets_tab_id "$1" "$2" "$5")" || return 1
+  __google__sheets__set_tab_properties__request="$(@obj \
+    '.updateSheetProperties.properties' "$(@set "$3" '.sheetId' "$__google__sheets__set_tab_properties__id")" \
     '.updateSheetProperties.fields' "$4"
   )"
-  sheets_update "$1" "$__sheets_api__set_tab_properties__request" "$5" > /dev/null
+  sheets_update "$1" "$__google__sheets__set_tab_properties__request" "$5" > /dev/null
 }
 
 : <<'PUB_FUN'
@@ -179,7 +179,7 @@ Renames the tab titled $2 in spreadsheet $1 to $3 as the account in
 options $4.
 PUB_FUN
 sheets_rename_tab() {
-  __sheets_api__set_tab_properties "$1" "$2" "$(@obj '.title' "$3")" title "$4"
+  __google__sheets__set_tab_properties "$1" "$2" "$(@obj '.title' "$3")" title "$4"
 }
 
 : <<'PUB_FUN'
@@ -187,7 +187,7 @@ Moves the tab titled $2 in spreadsheet $1 to position $3, counted from 0
 on the left, as the account in options $4.
 PUB_FUN
 sheets_move_tab() {
-  __sheets_api__set_tab_properties "$1" "$2" "$(@obj '.index' "$3")" index "$4"
+  __google__sheets__set_tab_properties "$1" "$2" "$(@obj '.index' "$3")" index "$4"
 }
 
 : <<'PUB_FUN'
@@ -196,7 +196,7 @@ the reversible way to take a tab out of the way, keeping everything that
 points at it.
 PUB_FUN
 sheets_hide_tab() {
-  __sheets_api__set_tab_properties "$1" "$2" "$(@obj '.hidden' true)" hidden "$3"
+  __google__sheets__set_tab_properties "$1" "$2" "$(@obj '.hidden' true)" hidden "$3"
 }
 
 : <<'PUB_FUN'
@@ -204,7 +204,7 @@ Shows the hidden tab titled $2 in spreadsheet $1 again as the account in
 options $3.
 PUB_FUN
 sheets_show_tab() {
-  __sheets_api__set_tab_properties "$1" "$2" "$(@obj '.hidden' false)" hidden "$3"
+  __google__sheets__set_tab_properties "$1" "$2" "$(@obj '.hidden' false)" hidden "$3"
 }
 
 : <<'PUB_FUN'
@@ -215,18 +215,18 @@ tab's properties.
     sheets_duplicate_tab 1OtM "Targets" "Targets (backup)" "$opts"  ->  {"sheetId":905113,"title":"Targets (backup)","index":1,…}
 PUB_FUN
 sheets_duplicate_tab() {
-  __sheets_duplicate_tab__source="$(sheets_get_tab "$1" "$2" "$4")" || return 1
-  @let "$__sheets_duplicate_tab__source" __sheets_duplicate_tab__ sheetId index
-  __sheets_duplicate_tab__request="$(@obj \
+  __google__sheets__duplicate_tab__source="$(sheets_get_tab "$1" "$2" "$4")" || return 1
+  @let "$__google__sheets__duplicate_tab__source" __sheets_duplicate_tab__ sheetId index
+  __google__sheets__duplicate_tab__request="$(@obj \
     '.duplicateSheet.sourceSheetId' "$__sheets_duplicate_tab__sheetId" \
     '.duplicateSheet.insertSheetIndex' "$((__sheets_duplicate_tab__index + 1))" \
     '.duplicateSheet.newSheetName' "$3"
   )"
-  __sheets_duplicate_tab__reply="$(sheets_update "$1" "$__sheets_duplicate_tab__request" "$4")" || return 1
-  @get "$__sheets_duplicate_tab__reply" '.duplicateSheet.properties'
-  __sheets_duplicate_tab__status=$?
+  __google__sheets__duplicate_tab__reply="$(sheets_update "$1" "$__google__sheets__duplicate_tab__request" "$4")" || return 1
+  @get "$__google__sheets__duplicate_tab__reply" '.duplicateSheet.properties'
+  __google__sheets__duplicate_tab__status=$?
   @unlet __sheets_duplicate_tab__ sheetId index
-  return "$__sheets_duplicate_tab__status"
+  return "$__google__sheets__duplicate_tab__status"
 }
 
 : <<'PUB_FUN'
@@ -237,6 +237,6 @@ leave view, so hide the tab unless it must go. Google refuses to delete
 the last tab.
 PUB_FUN
 sheets_delete_tab() {
-  __sheets_delete_tab__id="$(sheets_tab_id "$1" "$2" "$3")" || return 1
-  sheets_update "$1" "$(@obj '.deleteSheet.sheetId' "$__sheets_delete_tab__id")" "$3" > /dev/null
+  __google__sheets__delete_tab__id="$(sheets_tab_id "$1" "$2" "$3")" || return 1
+  sheets_update "$1" "$(@obj '.deleteSheet.sheetId' "$__google__sheets__delete_tab__id")" "$3" > /dev/null
 }

@@ -6,5 +6,5 @@ because a record can reach the directory from a CI artifact this code never saw.
 
 ## Private functions
 
-`__testing_metrics__valid`, `__testing_metrics__read`
+`__testing__metrics__valid`, `__testing__metrics__read`
 

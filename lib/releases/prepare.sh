@@ -39,13 +39,13 @@ RELEASE_PUSH_ATTEMPTS="${RELEASE_PUSH_ATTEMPTS:-5}"
 What the default branch's tip can already hold for a version; tip_state
 answers one of these and cut_release dispatches on it.
 CONST
-@enum __release__TIP TAGGED RECORDED UNRELEASED
+@enum __releases__TIP TAGGED RECORDED UNRELEASED
 
 : <<'CONST'
 True once release_prepare has pushed a release, so a caller running both
 phases knows whether there is anything to publish.
 CONST
-__release__PREPARED="$(@false)"
+__releases__PREPARED="$(@false)"
 
 : <<'PUB_FUN'
 Prepares the release on the default branch: syncs the forge labels, plans the
@@ -77,18 +77,18 @@ release_prepare() {
 
   sync_forge_labels
 
-  if ! __release_prepare__version="$(plan_version)"; then
+  if ! __releases__release_prepare__version="$(plan_version)"; then
     error "Version planning failed (see log above)."
     exit 1
   fi
-  if ! @defined "$__release_prepare__version"; then
+  if ! @defined "$__releases__release_prepare__version"; then
     log "No bump needed; skipping release."
     return 0
   fi
-  log "Planned version: $__release_prepare__version"
-  check_stable_earned_from_rc "$__release_prepare__version"
+  log "Planned version: $__releases__release_prepare__version"
+  check_stable_earned_from_rc "$__releases__release_prepare__version"
 
-  cut_release "$__release_prepare__version"
+  cut_release "$__releases__release_prepare__version"
 }
 
 : <<'PUB_FUN'
@@ -105,24 +105,24 @@ A clean version on a repository releasing per merge is nobody's promotion
   <default-channel: dev>  check_stable_earned_from_rc 0.66.0        ->  exits 1 off the rc tag
 PUB_FUN
 check_stable_earned_from_rc() {
-  __check_stable_earned_from_rc__promoted="$(stable_is_promoted "$1")" || exit 1
-  if @is_false "$__check_stable_earned_from_rc__promoted"; then
+  __releases__check_stable_earned_from_rc__promoted="$(stable_is_promoted "$1")" || exit 1
+  if @is_false "$__releases__check_stable_earned_from_rc__promoted"; then
     return 0
   fi
 
-  __check_stable_earned_from_rc__rc="$(manifest_get latest)"
-  __check_stable_earned_from_rc__tag="$(tag_for_version "$__check_stable_earned_from_rc__rc")"
-  if ! @defined "$__check_stable_earned_from_rc__tag"; then
-    fatal "release prepare: refusing to cut $1: no tag records $__check_stable_earned_from_rc__rc, the version the tip declares, so there is no rc for it to stand at."
+  __releases__check_stable_earned_from_rc__rc="$(manifest_get latest)"
+  __releases__check_stable_earned_from_rc__tag="$(tag_for_version "$__releases__check_stable_earned_from_rc__rc")"
+  if ! @defined "$__releases__check_stable_earned_from_rc__tag"; then
+    fatal "release prepare: refusing to cut $1: no tag records $__releases__check_stable_earned_from_rc__rc, the version the tip declares, so there is no rc for it to stand at."
     exit 1
   fi
 
-  if @is_true "$(tip_stands_at "$__check_stable_earned_from_rc__tag")"; then
+  if @is_true "$(tip_stands_at "$__releases__check_stable_earned_from_rc__tag")"; then
     return 0
   fi
 
-  __check_stable_earned_from_rc__head="$(git_commit_of HEAD)"
-  fatal "release prepare: refusing to cut $1: HEAD ($__check_stable_earned_from_rc__head) does not stand at the $__check_stable_earned_from_rc__tag tag, so the stable would ship what the rc was never proven with. Promote to rc again, then release that rc."
+  __releases__check_stable_earned_from_rc__head="$(git_commit_of HEAD)"
+  fatal "release prepare: refusing to cut $1: HEAD ($__releases__check_stable_earned_from_rc__head) does not stand at the $__releases__check_stable_earned_from_rc__tag tag, so the stable would ship what the rc was never proven with. Promote to rc again, then release that rc."
   exit 1
 }
 
@@ -141,9 +141,9 @@ stable_is_promoted() {
     return
   fi
 
-  __stable_is_promoted__channel="$(default_channel)" || return 1
+  __releases__stable_is_promoted__channel="$(default_channel)" || return 1
 
-  @succeeds [ "$__stable_is_promoted__channel" != stable ]
+  @succeeds [ "$__releases__stable_is_promoted__channel" != stable ]
 }
 
 : <<'PUB_FUN'
@@ -179,14 +179,14 @@ publish has nothing to release until the version is tagged.
 Usage: release_recorded_tag
 PUB_FUN
 release_recorded_tag() {
-  __release_recorded_tag__latest="$(manifest_get latest)"
-  __release_recorded_tag__tag="$(tag_for_version "$__release_recorded_tag__latest")"
-  if ! @defined "$__release_recorded_tag__tag"; then
-    error "no tag records manifest.json's latest version ($__release_recorded_tag__latest); tried $__release_recorded_tag__latest and v$__release_recorded_tag__latest"
+  __releases__release_recorded_tag__latest="$(manifest_get latest)"
+  __releases__release_recorded_tag__tag="$(tag_for_version "$__releases__release_recorded_tag__latest")"
+  if ! @defined "$__releases__release_recorded_tag__tag"; then
+    error "no tag records manifest.json's latest version ($__releases__release_recorded_tag__latest); tried $__releases__release_recorded_tag__latest and v$__releases__release_recorded_tag__latest"
     return 1
   fi
 
-  printf '%s\n' "$__release_recorded_tag__tag"
+  printf '%s\n' "$__releases__release_recorded_tag__tag"
 }
 
 : <<'PUB_FUN'
@@ -194,7 +194,7 @@ Prints true once release_prepare has pushed a release in this process, false
 until then.
 PUB_FUN
 release_prepared() {
-  printf '%s\n' "$__release__PREPARED"
+  printf '%s\n' "$__releases__PREPARED"
 }
 
 : <<'PUB_FUN'
@@ -230,38 +230,38 @@ concurrent run already cut it); exits non-zero once the attempts are exhausted
 or re-planning fails.
 PUB_FUN
 cut_release() {
-  __cut_release__version="$1"
-  __cut_release__attempt=1
+  __releases__cut_release__version="$1"
+  __releases__cut_release__attempt=1
 
   while : ; do
-    case "$(tip_state "$__cut_release__version")" in
-      "$__release__TIP_TAGGED")
-        skip_tagged "$__cut_release__version"
+    case "$(tip_state "$__releases__cut_release__version")" in
+      "$__releases__TIP_TAGGED")
+        skip_tagged "$__releases__cut_release__version"
         return 0
         ;;
-      "$__release__TIP_RECORDED") tag_recorded_tip "$__cut_release__version" ;;
-      "$__release__TIP_UNRELEASED") cut_fresh_release "$__cut_release__version" ;;
+      "$__releases__TIP_RECORDED") tag_recorded_tip "$__releases__cut_release__version" ;;
+      "$__releases__TIP_UNRELEASED") cut_fresh_release "$__releases__cut_release__version" ;;
     esac
 
-    if push_release "$__cut_release__version"; then
-      __release__PREPARED="$(@true)"
+    if push_release "$__releases__cut_release__version"; then
+      __releases__PREPARED="$(@true)"
       return 0
     fi
 
-    if [ "$__cut_release__attempt" -ge "$RELEASE_PUSH_ATTEMPTS" ]; then
+    if [ "$__releases__cut_release__attempt" -ge "$RELEASE_PUSH_ATTEMPTS" ]; then
       fatal "release prepare: push rejected after ${RELEASE_PUSH_ATTEMPTS} attempts; the default branch kept moving."
       exit 1
     fi
 
-    __cut_release__attempt=$((__cut_release__attempt + 1))
-    log "Push rejected; the default branch moved. Re-planning onto its new tip (attempt ${__cut_release__attempt}/${RELEASE_PUSH_ATTEMPTS})."
+    __releases__cut_release__attempt=$((__releases__cut_release__attempt + 1))
+    log "Push rejected; the default branch moved. Re-planning onto its new tip (attempt ${__releases__cut_release__attempt}/${RELEASE_PUSH_ATTEMPTS})."
 
-    if ! __cut_release__version="$(resync_onto_default_branch "$__cut_release__version")"; then
+    if ! __releases__cut_release__version="$(resync_onto_default_branch "$__releases__cut_release__version")"; then
       error "Re-planning failed during push retry (see log above)."
       exit 1
     fi
 
-    if ! @defined "$__cut_release__version"; then
+    if ! @defined "$__releases__cut_release__version"; then
       log "A concurrent release already cut the pending version; nothing to push."
       return 0
     fi
@@ -326,17 +326,17 @@ Prints what the default branch's tip already holds for version $1:
 Usage: tip_state <version>
 PUB_FUN
 tip_state() {
-  __tip_state__tag="$(tag_for_version "$1")"
-  if @defined "$__tip_state__tag"; then
-    printf '%s\n' "$__release__TIP_TAGGED"
+  __releases__tip_state__tag="$(tag_for_version "$1")"
+  if @defined "$__releases__tip_state__tag"; then
+    printf '%s\n' "$__releases__TIP_TAGGED"
     return 0
   fi
   if [ "$(manifest_get latest)" = "$1" ]; then
-    printf '%s\n' "$__release__TIP_RECORDED"
+    printf '%s\n' "$__releases__TIP_RECORDED"
     return 0
   fi
 
-  printf '%s\n' "$__release__TIP_UNRELEASED"
+  printf '%s\n' "$__releases__TIP_UNRELEASED"
 }
 
 : <<'PUB_FUN'
@@ -367,27 +367,27 @@ Returns non-zero only on a hard planning failure (a contradictory-labels exit or
 an invalid picked version), which release_prepare surfaces as a red pipeline.
 PUB_FUN
 plan_version() {
-  __plan_version__mode="${1:-}"
-  __plan_version__flag="$(bump_flag)"
+  __releases__plan_version__mode="${1:-}"
+  __releases__plan_version__flag="$(bump_flag)"
 
-  if @defined "$__plan_version__flag"; then
+  if @defined "$__releases__plan_version__flag"; then
     # Intentional word-split: a single --<bump> flag.
     # shellcheck disable=SC2086
-    "$SHELLOPS_DIR/cli/git-bump" --dry-run $__plan_version__flag
+    "$SHELLOPS_DIR/cli/git-bump" --dry-run $__releases__plan_version__flag
     return
   fi
 
-  if @defined "${CI:-}" && [ "$__plan_version__mode" != fresh ] && @defined "${PLANNED_VERSION:-}"; then
-    __plan_version__picked="$PLANNED_VERSION"
+  if @defined "${CI:-}" && [ "$__releases__plan_version__mode" != fresh ] && @defined "${PLANNED_VERSION:-}"; then
+    __releases__plan_version__picked="$PLANNED_VERSION"
   else
-    __plan_version__picked="$("$SHELLOPS_DIR/cli/plan-version")" || return 1
+    __releases__plan_version__picked="$("$SHELLOPS_DIR/cli/plan-version")" || return 1
   fi
 
-  if ! @defined "$__plan_version__picked"; then
+  if ! @defined "$__releases__plan_version__picked"; then
     return 0
   fi
 
-  "$SHELLOPS_DIR/cli/git-bump" --dry-run --from-plan "$__plan_version__picked"
+  "$SHELLOPS_DIR/cli/git-bump" --dry-run --from-plan "$__releases__plan_version__picked"
 }
 
 : <<'PUB_FUN'
@@ -421,16 +421,16 @@ default branch since the last tag.
 Usage: release_refs
 PUB_FUN
 release_refs() {
-  __release_refs__since="$(latest_tag_date)"
-  __release_refs__branch="$(forge_default_branch)"
-  __release_refs__reviews="$(forge_merged_reviews_since "$__release_refs__since" "$__release_refs__branch")"
-  __release_refs__numbers="$(@pluck "$__release_refs__reviews" '.iid')"
-  __release_refs__refs="$(@map __release__review_ref "$__release_refs__numbers")"
+  __releases__release_refs__since="$(latest_tag_date)"
+  __releases__release_refs__branch="$(forge_default_branch)"
+  __releases__release_refs__reviews="$(forge_merged_reviews_since "$__releases__release_refs__since" "$__releases__release_refs__branch")"
+  __releases__release_refs__numbers="$(@pluck "$__releases__release_refs__reviews" '.iid')"
+  __releases__release_refs__refs="$(@map __releases__review_ref "$__releases__release_refs__numbers")"
 
-  @join "$__release_refs__refs" ", "
+  @join "$__releases__release_refs__refs" ", "
 }
 
-__release__review_ref() {
+__releases__review_ref() {
   forge_review_ref "$(@unwrap "$1")"
 }
 
@@ -449,10 +449,10 @@ along with the branch's. Keeping the branch push quiet is push_release_commit's.
 Usage: release_commit_message <version>
 PUB_FUN
 release_commit_message() {
-  __release_commit_message__subject="$(releases__prepare__commit_subject "$1")"
-  __release_commit_message__trailer="$(releases__record__trailer "$1")"
+  __releases__release_commit_message__subject="$(releases__prepare__commit_subject "$1")"
+  __releases__release_commit_message__trailer="$(releases__record__trailer "$1")"
 
-  printf '%s\n\n%s\n' "$__release_commit_message__subject" "$__release_commit_message__trailer"
+  printf '%s\n\n%s\n' "$__releases__release_commit_message__subject" "$__releases__release_commit_message__trailer"
 }
 
 : <<'PUB_FUN'
@@ -478,9 +478,9 @@ Prints true when the release files differ from the tip, which is to say the
 sync wrote something the tip does not already record.
 PUB_FUN
 release_files_changed() {
-  __release_files_changed__files="$(release_files)"
+  __releases__release_files_changed__files="$(release_files)"
 
-  @fails @apply git diff --quiet HEAD -- "$__release_files_changed__files"
+  @fails @apply git diff --quiet HEAD -- "$__releases__release_files_changed__files"
 }
 
 : <<'PUB_FUN'
@@ -488,14 +488,14 @@ Commits the synced files as the release of version $1: exactly the release
 files, so whatever the job left untracked in the tree stays out.
 PUB_FUN
 commit_release() {
-  __commit_release__files="$(release_files)"
-  __commit_release__message="$(release_commit_message "$1")"
+  __releases__commit_release__files="$(release_files)"
+  __releases__commit_release__message="$(release_commit_message "$1")"
 
   @apply \
     "$SHELLOPS_DIR/cli/git-commit" \
-    -m "$__commit_release__message" \
+    -m "$__releases__commit_release__message" \
     -- \
-    "$__commit_release__files"
+    "$__releases__commit_release__files"
 }
 
 : <<'PUB_FUN'
@@ -562,10 +562,10 @@ forge_no_run_push_options names, so it reaches the branch and never the tag.
 Non-zero when the push is rejected.
 PUB_FUN
 push_release_commit() {
-  __push_release_commit__options="$(forge_no_run_push_options)"
-  __push_release_commit__flags="$(@map __release__push_option_flag "$__push_release_commit__options")"
+  __releases__push_release_commit__options="$(forge_no_run_push_options)"
+  __releases__push_release_commit__flags="$(@map __releases__push_option_flag "$__releases__push_release_commit__options")"
 
-  @apply git push origin "HEAD:$(release_line)" "$__push_release_commit__flags"
+  @apply git push origin "HEAD:$(release_line)" "$__releases__push_release_commit__flags"
 }
 
 : <<'PUB_FUN'
@@ -587,9 +587,9 @@ releases__prepare__push_rewrite() {
 : <<'FUN'
 @map callback: the git flag carrying the wrapped push option.
 
-  __release__push_option_flag '"ci.skip"'  ->  --push-option=ci.skip
+  __releases__push_option_flag '"ci.skip"'  ->  --push-option=ci.skip
 FUN
-__release__push_option_flag() {
+__releases__push_option_flag() {
   printf -- '--push-option=%s\n' "$(@unwrap "$1")"
 }
 

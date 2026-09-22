@@ -18,10 +18,10 @@ and its cargo_args.
 args:
   $1  The effective suite config
 FUN
-__rust_doctest__cargo_args() {
+__testing__frameworks__rust_doctest__cargo_args() {
   printf '%s\n' test --doc --workspace
-  __cargo__manifest_args "$1"
-  __cargo__lines "$(__cargo__extra_args "$1")"
+  testing__frameworks__cargo__manifest_args "$1"
+  testing__frameworks__cargo__lines "$(testing__frameworks__cargo__extra_args "$1")"
 }
 
 :<<'FUN'
@@ -34,16 +34,16 @@ both run everything: a doctest cannot be selected on stable Rust.
 args:
   $1  The effective suite config
 FUN
-__rust_doctest__run() {
-  __rust_doctest__run__dir="$(__rust_doctest__report_dir "$1")"
-  mkdir -p "$__rust_doctest__run__dir"
-  mapfile -t __rust_doctest__run__args < <(__rust_doctest__cargo_args "$1")
+__testing__frameworks__rust_doctest__run() {
+  __testing__frameworks__rust_doctest__run__dir="$(__testing__frameworks__rust_doctest__report_dir "$1")"
+  mkdir -p "$__testing__frameworks__rust_doctest__run__dir"
+  mapfile -t __testing__frameworks__rust_doctest__run__args < <(__testing__frameworks__rust_doctest__cargo_args "$1")
 
-  cargo "${__rust_doctest__run__args[@]}" 2>&1 | tee "$__rust_doctest__run__dir/run.log"
-  __rust_doctest__run__status="${PIPESTATUS[0]}"
+  cargo "${__testing__frameworks__rust_doctest__run__args[@]}" 2>&1 | tee "$__testing__frameworks__rust_doctest__run__dir/run.log"
+  __testing__frameworks__rust_doctest__run__status="${PIPESTATUS[0]}"
 
-  awk -f "$__rust_doctest__DIR/results.awk" "$__rust_doctest__run__dir/run.log" \
-    | __rust_doctest__junit \
-    > "$(__rust_doctest__junit_path "$1")"
-  return "$__rust_doctest__run__status"
+  awk -f "$__testing__frameworks__rust_doctest__DIR/results.awk" "$__testing__frameworks__rust_doctest__run__dir/run.log" \
+    | __testing__frameworks__rust_doctest__junit \
+    > "$(__testing__frameworks__rust_doctest__junit_path "$1")"
+  return "$__testing__frameworks__rust_doctest__run__status"
 }

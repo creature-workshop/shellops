@@ -34,19 +34,19 @@ the key is false, and false for a word the ladder does not rank.
 
 ## Private functions
 
-`__bump_api__check_auto_promote_until`, `__bump_api__rung_order`
+`__bump__check_auto_promote_until`, `__bump__rung_order`
 
 ## Constants and variables
 
-### `__bump_api__NO_AUTO_PROMOTION` (private constant)
+### `__bump__NO_AUTO_PROMOTION` (private constant)
 
 The word a repository writes to hand no hop to the pipeline.
 
-### `__bump_api__STABLE` (private constant)
+### `__bump__STABLE` (private constant)
 
 The rung above rc, the versions library's word for a clean version.
 
-### `__bump_api__STABLE_ORDER` (private constant)
+### `__bump__STABLE_ORDER` (private constant)
 
 Where stable stands above the four prerelease rungs the channel order ranks.
 

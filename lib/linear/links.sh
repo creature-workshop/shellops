@@ -28,32 +28,32 @@ to fail -- and only a run that resolved nothing at all leaves identifiers bare.
 Usage: linear_reference_panel "$mentions" "$issues"
 PUB_FUN
 linear_reference_panel() {
-  __linear_reference_panel__lines="$(@arr "**Linear issues referenced**" "")"
-  __linear_reference_panel__prefix="$(linear_issues_url_prefix "$2")"
-  __linear_reference_panel__listed="$(
-    @reduce __linear_links__append_issue_line \
+  __linear__reference_panel__lines="$(@arr "**Linear issues referenced**" "")"
+  __linear__reference_panel__prefix="$(linear_issues_url_prefix "$2")"
+  __linear__reference_panel__listed="$(
+    @reduce __linear__links__append_issue_line \
       "$1" \
-      "$__linear_reference_panel__lines" \
+      "$__linear__reference_panel__lines" \
       "$2" \
-      "$__linear_reference_panel__prefix"
+      "$__linear__reference_panel__prefix"
   )"
 
-  markdown_render "$__linear_reference_panel__listed"
+  markdown_render "$__linear__reference_panel__listed"
 }
 
-__linear_links__append_issue_line() {
-  __linear_links__append_issue_line__ref="$(@unwrap "$2")"
-  __linear_links__append_issue_line__issue="$(
-    __linear_links__issue_by_identifier "$3" "$__linear_links__append_issue_line__ref"
+__linear__links__append_issue_line() {
+  __linear__links__append_issue_line__ref="$(@unwrap "$2")"
+  __linear__links__append_issue_line__issue="$(
+    __linear__links__issue_by_identifier "$3" "$__linear__links__append_issue_line__ref"
   )"
-  __linear_links__append_issue_line__item="$(
+  __linear__links__append_issue_line__item="$(
     linear_issue_link \
-      "$__linear_links__append_issue_line__ref" \
-      "$__linear_links__append_issue_line__issue" \
+      "$__linear__links__append_issue_line__ref" \
+      "$__linear__links__append_issue_line__issue" \
       "$4"
   )"
 
-  @push "$1" "- $__linear_links__append_issue_line__item"
+  @push "$1" "- $__linear__links__append_issue_line__item"
 }
 
 :<<'PUB_FUN'
@@ -63,11 +63,11 @@ carrying a URL. Nothing when none of them do.
 Usage: linear_issues_url_prefix "$issues"
 PUB_FUN
 linear_issues_url_prefix() {
-  __linear_issues_url_prefix__issue="$(@first "$1")"
-  __linear_issues_url_prefix__url="$(@get "$__linear_issues_url_prefix__issue" '.url')"
-  @defined "$__linear_issues_url_prefix__url" || return 0
+  __linear__issues_url_prefix__issue="$(@first "$1")"
+  __linear__issues_url_prefix__url="$(@get "$__linear__issues_url_prefix__issue" '.url')"
+  @defined "$__linear__issues_url_prefix__url" || return 0
 
-  linear_issue_url_prefix "$__linear_issues_url_prefix__url"
+  linear_issue_url_prefix "$__linear__issues_url_prefix__url"
 }
 
 :<<'PUB_FUN'
@@ -77,20 +77,20 @@ identifier when neither ISSUE nor PREFIX gives it a URL.
 Usage: linear_issue_link "OPS-51" "$issue" "https://linear.app/team/issue"
 PUB_FUN
 linear_issue_link() {
-  __linear_issue_link__url="$(__linear_links__issue_url "$1" "$2" "$3")"
-  if ! @defined "$__linear_issue_link__url"; then
+  __linear__issue_link__url="$(__linear__links__issue_url "$1" "$2" "$3")"
+  if ! @defined "$__linear__issue_link__url"; then
     printf '%s\n' "$1"
     return 0
   fi
 
-  __linear_issue_link__link="$(markdown_link "$__linear_issue_link__url" "$1")"
-  __linear_issue_link__title="$(@get "$2" '.title')"
-  if ! @defined "$__linear_issue_link__title"; then
-    printf '%s\n' "$__linear_issue_link__link"
+  __linear__issue_link__link="$(markdown_link "$__linear__issue_link__url" "$1")"
+  __linear__issue_link__title="$(@get "$2" '.title')"
+  if ! @defined "$__linear__issue_link__title"; then
+    printf '%s\n' "$__linear__issue_link__link"
     return 0
   fi
 
-  printf '%s — %s\n' "$__linear_issue_link__link" "$__linear_issue_link__title"
+  printf '%s — %s\n' "$__linear__issue_link__link" "$__linear__issue_link__title"
 }
 
 :<<'FUN'
@@ -98,10 +98,10 @@ Prints the URL an identifier links to: the resolved issue's own, or
 PREFIX/IDENTIFIER when nothing resolved it. Nothing at all when there is no
 prefix either, which is what leaves an identifier bare.
 FUN
-__linear_links__issue_url() {
-  __linear_links__issue_url__url="$(@get "$2" '.url')"
-  if @defined "$__linear_links__issue_url__url"; then
-    printf '%s\n' "$__linear_links__issue_url__url"
+__linear__links__issue_url() {
+  __linear__links__issue_url__url="$(@get "$2" '.url')"
+  if @defined "$__linear__links__issue_url__url"; then
+    printf '%s\n' "$__linear__links__issue_url__url"
     return 0
   fi
 
@@ -112,13 +112,13 @@ __linear_links__issue_url() {
 : <<'FUN'
 The issue among ISSUES that IDENTIFIER names, or nothing.
 FUN
-__linear_links__issue_by_identifier() {
-  __linear_links__issue_by_identifier__matching="$(
+__linear__links__issue_by_identifier() {
+  __linear__links__issue_by_identifier__matching="$(
     @filter "$1" ".identifier == \"$2\""
   )"
-  if [ "$(@len "$__linear_links__issue_by_identifier__matching")" -eq 0 ]; then
+  if [ "$(@len "$__linear__links__issue_by_identifier__matching")" -eq 0 ]; then
     return 0
   fi
 
-  @first "$__linear_links__issue_by_identifier__matching"
+  @first "$__linear__links__issue_by_identifier__matching"
 }

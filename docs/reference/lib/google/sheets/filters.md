@@ -60,5 +60,5 @@ the saved view only and never the cells. Prints nothing.
 
 ## Private functions
 
-`__sheets_filters__criteria`, `__sheets_filters__filter`
+`__google__sheets__filters__criteria`, `__google__sheets__filters__filter`
 

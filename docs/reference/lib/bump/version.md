@@ -7,10 +7,10 @@ stands for.
 Its own module because every planner beside it is built from these three moves
 and none of them owns one.
 
-  __bump_api__apply_bump <0.63.3> minor      ->  <0.64.0>
-  __bump_api__format_version <0.64.0-dev.1>  ->  0.64.0-dev.1
+  __bump__apply_bump <0.63.3> minor      ->  <0.64.0>
+  __bump__format_version <0.64.0-dev.1>  ->  0.64.0-dev.1
 
 ## Private functions
 
-`__bump_api__apply_bump`, `__bump_api__clear_prerelease`, `__bump_api__format_version`
+`__bump__apply_bump`, `__bump__clear_prerelease`, `__bump__format_version`
 

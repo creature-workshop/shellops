@@ -20,7 +20,7 @@ Lower case only, since matching is case-insensitive. The word boundary that
 stops "prefixes" matching as "fixes" is in the pattern below instead, because
 an awk program reads this string too and POSIX awk has no \b.
 CONST
-__linear_refs__CLOSING_VERBS='(clos(e|es|ed|ing)|fix(es|ed|ing)?|resolv(e|es|ed|ing)|implement(s|ed|ing)?)'
+__linear__refs__CLOSING_VERBS='(clos(e|es|ed|ing)|fix(es|ed|ing)?|resolv(e|es|ed|ing)|implement(s|ed|ing)?)'
 
 :<<'FUN'
 Prints the extended regex matching a whole closing clause for a team key: a
@@ -29,42 +29,42 @@ with commas or "and", each optionally wrapped as a markdown link.
 
 Assembled from named pieces because the finished expression is unreadable.
 
-Usage: __linear_refs__closing_clause_pattern "OPS"
+Usage: __linear__refs__closing_clause_pattern "OPS"
 FUN
-__linear_refs__closing_clause_pattern() {
-  __linear_refs__closing_clause_pattern__ref="$1-[0-9]+"
+__linear__refs__closing_clause_pattern() {
+  __linear__refs__closing_clause_pattern__ref="$1-[0-9]+"
 
   # The chain has to step over a link's tail, not just its opening bracket:
   # without that a clause ends at the first "](url)" and later references are
   # lost.
-  __linear_refs__closing_clause_pattern__link='\[?'
-  __linear_refs__closing_clause_pattern__tail='(\]\([^)]*\))?'
+  __linear__refs__closing_clause_pattern__link='\[?'
+  __linear__refs__closing_clause_pattern__tail='(\]\([^)]*\))?'
 
   # Comma, "and", ", and", or bare whitespace, matching upstream's separator.
-  __linear_refs__closing_clause_pattern__sep='( *,? +and +| *,? *)'
+  __linear__refs__closing_clause_pattern__sep='( *,? +and +| *,? *)'
 
-  __linear_refs__closing_clause_pattern__one="\
-${__linear_refs__closing_clause_pattern__link}\
-${__linear_refs__closing_clause_pattern__ref}\
-${__linear_refs__closing_clause_pattern__tail}"
+  __linear__refs__closing_clause_pattern__one="\
+${__linear__refs__closing_clause_pattern__link}\
+${__linear__refs__closing_clause_pattern__ref}\
+${__linear__refs__closing_clause_pattern__tail}"
 
-  __linear_refs__closing_clause_pattern__chain="\
-${__linear_refs__closing_clause_pattern__one}\
-(${__linear_refs__closing_clause_pattern__sep}\
-${__linear_refs__closing_clause_pattern__one})*"
+  __linear__refs__closing_clause_pattern__chain="\
+${__linear__refs__closing_clause_pattern__one}\
+(${__linear__refs__closing_clause_pattern__sep}\
+${__linear__refs__closing_clause_pattern__one})*"
 
   # \b keeps the verb from matching inside a longer word, so "prefixes OPS-1" is
   # prose. One covers every branch, as the group sits at the match start.
-  printf '%s' "\\b${__linear_refs__CLOSING_VERBS}:? +(issues? +)?${__linear_refs__closing_clause_pattern__chain}"
+  printf '%s' "\\b${__linear__refs__CLOSING_VERBS}:? +(issues? +)?${__linear__refs__closing_clause_pattern__chain}"
 }
 
 :<<'FUN'
 Rewrites bulleted closing lists on stdin into the inline form.
 
-Usage: ... | __linear_refs__normalize_closing_lists
+Usage: ... | __linear__refs__normalize_closing_lists
 FUN
-__linear_refs__normalize_closing_lists() {
-  awk -v verb="$__linear_refs__CLOSING_VERBS" \
+__linear__refs__normalize_closing_lists() {
+  awk -v verb="$__linear__refs__CLOSING_VERBS" \
     -f "$SHELLOPS_DIR/lib/linear/normalize_closing_lists.awk"
 }
 
@@ -75,9 +75,9 @@ are one issue rather than two.
 Shared by both extractors because callers subtract one result from the other,
 and two spellings of "canonical" would leave a closed issue looking mentioned.
 
-Usage: ... | __linear_refs__canonicalize_ids
+Usage: ... | __linear__refs__canonicalize_ids
 FUN
-__linear_refs__canonicalize_ids() {
+__linear__refs__canonicalize_ids() {
   tr '[:lower:]' '[:upper:]' | sort -u
 }
 
@@ -94,34 +94,34 @@ an example declares nothing.
 Usage: linear_extract_closing_ids "$text" "OPS"
 PUB_FUN
 linear_extract_closing_ids() {
-  __linear_extract_closing_ids__clause="$(__linear_refs__closing_clause_pattern "$2")"
+  __linear__extract_closing_ids__clause="$(__linear__refs__closing_clause_pattern "$2")"
 
   # Every `|| true` below is because grep exits 1 on no match, which under
   # pipefail reads as a failure rather than as "this text declares nothing".
   #
   # Bullets first, rewritten inline, so everything downstream has one shape.
-  __linear_extract_closing_ids__inlined="$(
-    printf '%s\n' "$1" | __linear_refs__normalize_closing_lists
+  __linear__extract_closing_ids__inlined="$(
+    printf '%s\n' "$1" | __linear__refs__normalize_closing_lists
   )"
 
   # Whole clauses, verb and all. Matching the clause before the reference is the
   # entire distinction between "Closes ABC-1" and a bare mention of it.
-  __linear_extract_closing_ids__clauses="$(
-    printf '%s\n' "$__linear_extract_closing_ids__inlined" \
-      | grep -oiE "$__linear_extract_closing_ids__clause" || true
+  __linear__extract_closing_ids__clauses="$(
+    printf '%s\n' "$__linear__extract_closing_ids__inlined" \
+      | grep -oiE "$__linear__extract_closing_ids__clause" || true
   )"
 
   # Then the references inside them, in a second pass rather than a capture
   # group, since a chain holds no fixed number of them. Link tails go first so
   # that a URL spelling an ID is not read as a declaration of its own.
-  __linear_extract_closing_ids__declared="$(
-    printf '%s\n' "$__linear_extract_closing_ids__clauses" \
+  __linear__extract_closing_ids__declared="$(
+    printf '%s\n' "$__linear__extract_closing_ids__clauses" \
       | sed -E 's/\]\([^)]*\)//g' \
       | grep -oiE "$2-[0-9]+" \
-      | __linear_refs__canonicalize_ids || true
+      | __linear__refs__canonicalize_ids || true
   )"
 
-  @split "$__linear_extract_closing_ids__declared"
+  @split "$__linear__extract_closing_ids__declared"
 }
 
 :<<'PUB_FUN'
@@ -133,13 +133,13 @@ and an ID mentioned there is still worth knowing about.
 Usage: linear_extract_mentioned_ids "$text" "OPS"
 PUB_FUN
 linear_extract_mentioned_ids() {
-  __linear_extract_mentioned_ids__found="$(
+  __linear__extract_mentioned_ids__found="$(
     printf '%s\n' "$1" \
       | grep -oiE "$2-[0-9]+" \
-      | __linear_refs__canonicalize_ids || true
+      | __linear__refs__canonicalize_ids || true
   )"
 
-  @split "$__linear_extract_mentioned_ids__found"
+  @split "$__linear__extract_mentioned_ids__found"
 }
 
 :<<'PUB_FUN'
@@ -153,15 +153,15 @@ and an ID named in several of them is one ID.
 Usage: linear_mentions_in_texts "$texts" "OPS"
 PUB_FUN
 linear_mentions_in_texts() {
-  __linear_mentions_in_texts__found="$(
-    @reduce __linear_refs__add_text_ids \
+  __linear__mentions_in_texts__found="$(
+    @reduce __linear__refs__add_text_ids \
       "$1" \
       "$(@arr)" \
       "$2" \
       linear_extract_mentioned_ids
   )"
 
-  @unique "$__linear_mentions_in_texts__found"
+  @unique "$__linear__mentions_in_texts__found"
 }
 
 :<<'PUB_FUN'
@@ -176,15 +176,15 @@ the bullets that open the next one's.
 Usage: linear_closings_in_texts "$texts" "OPS"
 PUB_FUN
 linear_closings_in_texts() {
-  __linear_closings_in_texts__found="$(
-    @reduce __linear_refs__add_text_ids \
+  __linear__closings_in_texts__found="$(
+    @reduce __linear__refs__add_text_ids \
       "$1" \
       "$(@arr)" \
       "$2" \
       linear_extract_closing_ids
   )"
 
-  @unique "$__linear_closings_in_texts__found"
+  @unique "$__linear__closings_in_texts__found"
 }
 
 :<<'FUN'
@@ -192,18 +192,18 @@ Adds the IDs EXTRACTOR reads out of one more text to the set so far, the text
 stripped of code first: both extractors want prose, and an identifier shown as
 an example is an example either way.
 
-Usage: __linear_refs__add_text_ids "$ids" "$text" "OPS" linear_extract_closing_ids
+Usage: __linear__refs__add_text_ids "$ids" "$text" "OPS" linear_extract_closing_ids
 FUN
-__linear_refs__add_text_ids() {
-  __linear_refs__add_text_ids__text="$(@unwrap "$2")"
-  __linear_refs__add_text_ids__prose="$(
-    printf '%s\n' "$__linear_refs__add_text_ids__text" | markdown_strip_code
+__linear__refs__add_text_ids() {
+  __linear__refs__add_text_ids__text="$(@unwrap "$2")"
+  __linear__refs__add_text_ids__prose="$(
+    printf '%s\n' "$__linear__refs__add_text_ids__text" | markdown_strip_code
   )"
-  __linear_refs__add_text_ids__ids="$(
-    "$4" "$__linear_refs__add_text_ids__prose" "$3"
+  __linear__refs__add_text_ids__ids="$(
+    "$4" "$__linear__refs__add_text_ids__prose" "$3"
   )"
 
-  @concat "$1" "$__linear_refs__add_text_ids__ids"
+  @concat "$1" "$__linear__refs__add_text_ids__ids"
 }
 
 :<<'FUN'
@@ -214,10 +214,10 @@ Decided by removal -- take the references and their separators out, then see
 whether anything is left -- so the separator grammar is spelled once. The guard
 either side of AND keeps it a whole word, leaving "understand" as residue.
 
-Usage: __linear_refs__is_refs_only "$text" "OPS"
+Usage: __linear__refs__is_refs_only "$text" "OPS"
 FUN
-__linear_refs__is_refs_only() {
-  __linear_refs__is_refs_only__residue="$(
+__linear__refs__is_refs_only() {
+  __linear__refs__is_refs_only__residue="$(
     printf '%s' "$1" \
       | tr '[:lower:]' '[:upper:]' \
       | sed -E "s/$2-[0-9]+//g" \
@@ -226,7 +226,7 @@ __linear_refs__is_refs_only() {
   )"
 
   # structs-lint: allow -- the word null left in the text is still residue
-  @succeeds [ -z "$__linear_refs__is_refs_only__residue" ]  # private-name-check: allow -- the name predates its module path
+  @succeeds [ -z "$__linear__refs__is_refs_only__residue" ]
 }
 
 :<<'PUB_FUN'
@@ -241,18 +241,18 @@ should revisit OPS-1 later" is prose that happens to name one.
 Usage: linear_extract_refs_only_ids "$text" "OPS"
 PUB_FUN
 linear_extract_refs_only_ids() {
-  __linear_extract_refs_only_ids__ids="$(linear_extract_mentioned_ids "$1" "$2")"
-  if [ "$(@len "$__linear_extract_refs_only_ids__ids")" -eq 0 ]; then
+  __linear__extract_refs_only_ids__ids="$(linear_extract_mentioned_ids "$1" "$2")"
+  if [ "$(@len "$__linear__extract_refs_only_ids__ids")" -eq 0 ]; then
     @split ""
     return 0
   fi
 
-  if [ "$(__linear_refs__is_refs_only "$1" "$2")" != true ]; then
+  if [ "$(__linear__refs__is_refs_only "$1" "$2")" != true ]; then
     @split ""
     return 0
   fi
 
-  printf '%s' "$__linear_extract_refs_only_ids__ids"
+  printf '%s' "$__linear__extract_refs_only_ids__ids"
 }
 
 :<<'PUB_FUN'
@@ -267,14 +267,14 @@ identifier is not ours.
 Usage: linear_linkify_refs "$text" "OPS" "https://linear.app/example/issue"
 PUB_FUN
 linear_linkify_refs() {
-  __linear_linkify_refs__prefix="${3%/}"
+  __linear__linkify_refs__prefix="${3%/}"
 
   # Feed the text as-is so a trailing newline in the source is not doubled;
   # awk still sees a last line that has none.
   printf '%s' "$1" \
     | awk \
       -v team="$2" \
-      -v prefix="$__linear_linkify_refs__prefix" \
+      -v prefix="$__linear__linkify_refs__prefix" \
       -f "$SHELLOPS_DIR/lib/markdown/lines.awk" \
       -f "$SHELLOPS_DIR/lib/linear/linkify_refs.awk"
 }

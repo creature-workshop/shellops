@@ -156,5 +156,5 @@ drive.
 
 ## Private functions
 
-`__google_api__bases`, `__google_api__valid_fields`, `__google_api__is_drive`, `__google_api__query_string`, `__google_api__backoff_secs`, `__google_api__jitter_secs`, `__google_api__is_envelope`, `__google_api__rate_limited`, `__google_api__retryable`, `__google_api__failure`, `__google_api__http_opts`, `__google_api__content_type`, `__google_api__send`, `__google_api__request`, `__google_api__fresh_http_opts`, `__google_api__verb_request`, `__google_api__page_fields`
+`__google__bases`, `__google__valid_fields`, `__google__is_drive`, `__google__query_string`, `__google__backoff_secs`, `__google__jitter_secs`, `__google__is_envelope`, `__google__rate_limited`, `__google__retryable`, `__google__failure`, `__google__http_opts`, `__google__content_type`, `__google__send`, `__google__request`, `__google__fresh_http_opts`, `__google__verb_request`, `__google__page_fields`
 

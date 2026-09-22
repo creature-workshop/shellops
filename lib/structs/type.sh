@@ -185,11 +185,11 @@ library directory <dir>, the way the importer places a module
 FUN
 __structs__type_compiled_dir() {
   import_compiled_path "$1"
-  if [ -z "$__import_compiled_path__path" ]; then
+  if [ -z "$__import__compiled_path__path" ]; then  # private-name-check: allow -- import__compiled_path answers in this variable so nothing forks
     error "@load_types: $1 is under neither SHELLOPS_DIR nor PROJ"
     return 1
   fi
-  __structs__type_compiled_dir__dir="$__import_compiled_path__path"
+  __structs__type_compiled_dir__dir="$__import__compiled_path__path"  # private-name-check: allow -- import__compiled_path answers in this variable so nothing forks
 }
 
 :<<'FUN'

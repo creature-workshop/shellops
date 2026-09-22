@@ -256,12 +256,12 @@ mock_workspace_members() {
 }
 
 @test "ignore_patterns: a string is one pattern, a list is itself, empties drop out" {
-  run @join "$(__cargo__ignore_patterns "$(@obj '.ignore' 'src/bin/*')")" ','
+  run @join "$(testing__frameworks__cargo__ignore_patterns "$(@obj '.ignore' 'src/bin/*')")" ','
   assert_output "src/bin/*"
 
-  run @join "$(__cargo__ignore_patterns "$(@obj '.ignore' "$(@arr a '' b)")")" ','
+  run @join "$(testing__frameworks__cargo__ignore_patterns "$(@obj '.ignore' "$(@arr a '' b)")")" ','
   assert_output "a,b"
 
-  run @len "$(__cargo__ignore_patterns "$(@obj '.runner' cargo)")"
+  run @len "$(testing__frameworks__cargo__ignore_patterns "$(@obj '.runner' cargo)")"
   assert_output "0"
 }

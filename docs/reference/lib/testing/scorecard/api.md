@@ -102,11 +102,11 @@ Usage: testing_scorecard_render "$scorecard"
 
 ## Private functions
 
-`__scorecard__report`, `__scorecard__unconfigured_report`, `__scorecard__gaps`, `__scorecard__missing_path_finding`, `__scorecard__summary_block`, `__scorecard__with_trace_gaps`, `__scorecard__gap_checks`, `__scorecard__untested_areas`, `__scorecard__undeclared_dirs`, `__scorecard__blocks_typed`, `__scorecard__with_rollout`, `__scorecard__tracked_files`, `__scorecard__unmapped`, `__scorecard__missing_paths`, `__scorecard__dead_tests`, `__scorecard__orphans`, `__scorecard__area_rows`, `__scorecard__add_len`, `__scorecard__gap_count`, `__scorecard__orphan_count`, `__scorecard__gap_counts`, `__scorecard__ready`, `__scorecard__summary`
+`__testing__scorecard__report`, `__testing__scorecard__unconfigured_report`, `__testing__scorecard__gaps`, `__testing__scorecard__missing_path_finding`, `__testing__scorecard__summary_block`, `__testing__scorecard__with_trace_gaps`, `__testing__scorecard__gap_checks`, `__testing__scorecard__untested_areas`, `__testing__scorecard__undeclared_dirs`, `__testing__scorecard__blocks_typed`, `__testing__scorecard__with_rollout`, `__testing__scorecard__tracked_files`, `__testing__scorecard__unmapped`, `__testing__scorecard__missing_paths`, `__testing__scorecard__dead_tests`, `__testing__scorecard__orphans`, `__testing__scorecard__area_rows`, `__testing__scorecard__add_len`, `__testing__scorecard__gap_count`, `__testing__scorecard__orphan_count`, `__testing__scorecard__gap_counts`, `__testing__scorecard__ready`, `__testing__scorecard__summary`
 
 ## Constants and variables
 
-### `__scorecard__CLEAN_STREAK_GOAL` (private constant)
+### `__testing__scorecard__CLEAN_STREAK_GOAL` (private constant)
 
 The gate into phase 2 (planning/docs/test-selection.md, Rollout phases): how
 many narrowed and inert runs in a row without missed failures since the last
@@ -114,11 +114,11 @@ would-be escape the phase-1 shadow must show before selection gates merge
 requests. The count a report is judged against when its entrypoint names
 none.
 
-### `__scorecard__TAB` (private constant)
+### `__testing__scorecard__TAB` (private constant)
 
 The field separator area_paths.jq emits, for the missing-path read loop.
 
-### `__scorecard__JQLIB` (private constant)
+### `__testing__scorecard__JQLIB` (private constant)
 
 The testing jq module library, handed to jq with -L so each gap filter can
 `include "testing"` -- the area-coverage and glob rules the resolver selects by

@@ -31,11 +31,11 @@ that @languages and @scopes only use the words above, and adds the name to the
 list. The list is the order checks run in and the order --list prints.
 FRAGMENT
 
-__lint_registry__CONTRACT="run languages scopes summary hint"
-__lint_registry__LANGUAGES="shell awk jq markdown"
-__lint_registry__SCOPES="code tests"
+__lint__registry__CONTRACT="run languages scopes summary hint"
+__lint__registry__LANGUAGES="shell awk jq markdown"
+__lint__registry__SCOPES="code tests"
 
-__lint_registry__NAMES="${__lint_registry__NAMES:-$(@arr)}"
+__lint__registry__NAMES="${__lint__registry__NAMES:-$(@arr)}"
 
 : <<'PUB_FUN'
 Prints true when <language> is one a check may read (shell, awk, jq or
@@ -43,7 +43,7 @@ markdown), false otherwise. The classifier names more languages than the
 linter reads, so the listing asks here before it lists a file.
 PUB_FUN
 lint_registry_knows_language() {
-  case " $__lint_registry__LANGUAGES " in
+  case " $__lint__registry__LANGUAGES " in
     *" $1 "*) @true ;;
     *) @false ;;
   esac
@@ -56,14 +56,14 @@ turned to underscores.
     lint_check_prefix doc-comment  ->  doc_comment
 PUB_FUN
 lint_check_prefix() {
-  __lint_check_prefix__rest="$1"
-  __lint_check_prefix__out=""
-  while [ "$__lint_check_prefix__rest" != "${__lint_check_prefix__rest#*-}" ]; do
-    __lint_check_prefix__out="$__lint_check_prefix__out${__lint_check_prefix__rest%%-*}_"
-    __lint_check_prefix__rest="${__lint_check_prefix__rest#*-}"
+  __lint__check_prefix__rest="$1"
+  __lint__check_prefix__out=""
+  while [ "$__lint__check_prefix__rest" != "${__lint__check_prefix__rest#*-}" ]; do
+    __lint__check_prefix__out="$__lint__check_prefix__out${__lint__check_prefix__rest%%-*}_"
+    __lint__check_prefix__rest="${__lint__check_prefix__rest#*-}"
   done
 
-  printf '%s%s\n' "$__lint_check_prefix__out" "$__lint_check_prefix__rest"
+  printf '%s%s\n' "$__lint__check_prefix__out" "$__lint__check_prefix__rest"
 }
 
 : <<'PUB_FUN'
@@ -107,35 +107,35 @@ every problem, when they do not.
 Usage: lint_register_check <name>
 PUB_FUN
 lint_register_check() {
-  __lint_register_check__missing="$(__lint_registry__missing_roles "$1")"
-  if @defined "$__lint_register_check__missing"; then
-    error "lint_register_check: check '$1' missing contract function(s): $__lint_register_check__missing"
+  __lint__register_check__missing="$(__lint__registry__missing_roles "$1")"
+  if @defined "$__lint__register_check__missing"; then
+    error "lint_register_check: check '$1' missing contract function(s): $__lint__register_check__missing"
     return 1
   fi
 
-  __lint_register_check__unknown="$(__lint_registry__unknown_words "$1")"
-  if @defined "$__lint_register_check__unknown"; then
-    error "lint_register_check: check '$1' uses unknown $__lint_register_check__unknown"
+  __lint__register_check__unknown="$(__lint__registry__unknown_words "$1")"
+  if @defined "$__lint__register_check__unknown"; then
+    error "lint_register_check: check '$1' uses unknown $__lint__register_check__unknown"
     return 1
   fi
 
-  __lint_registry__NAMES="$(@push "$__lint_registry__NAMES" "$1")"
+  __lint__registry__NAMES="$(@push "$__lint__registry__NAMES" "$1")"
 }
 
 : <<'FUN'
 Prints the role functions the check <name> does not define, comma-separated.
 Prints nothing when all are defined.
 FUN
-__lint_registry__missing_roles() {
-  __lint_registry__missing_roles__missing=""
-  for __lint_registry__missing_roles__role in $__lint_registry__CONTRACT; do
-    __lint_registry__missing_roles__fn="$(lint_check_fn "$1" "$__lint_registry__missing_roles__role")"
-    if ! command -v "$__lint_registry__missing_roles__fn" >/dev/null 2>&1; then
-      __lint_registry__missing_roles__missing="$__lint_registry__missing_roles__missing, $__lint_registry__missing_roles__fn"
+__lint__registry__missing_roles() {
+  __lint__registry__missing_roles__missing=""
+  for __lint__registry__missing_roles__role in $__lint__registry__CONTRACT; do
+    __lint__registry__missing_roles__fn="$(lint_check_fn "$1" "$__lint__registry__missing_roles__role")"
+    if ! command -v "$__lint__registry__missing_roles__fn" >/dev/null 2>&1; then
+      __lint__registry__missing_roles__missing="$__lint__registry__missing_roles__missing, $__lint__registry__missing_roles__fn"
     fi
   done
 
-  printf '%s\n' "${__lint_registry__missing_roles__missing#, }"
+  printf '%s\n' "${__lint__registry__missing_roles__missing#, }"
 }
 
 : <<'FUN'
@@ -143,50 +143,50 @@ Prints the words in the check <name>'s @languages and @scopes that the
 registry does not know, as "language(s): x, y; scope(s): z". Prints nothing
 when every word is known.
 FUN
-__lint_registry__unknown_words() {
-  __lint_registry__unknown_words__languages="$(__lint_registry__unknown_in \
-    "$(lint_check_languages "$1")" "$__lint_registry__LANGUAGES")"
-  __lint_registry__unknown_words__scopes="$(__lint_registry__unknown_in \
-    "$(lint_check_scopes "$1")" "$__lint_registry__SCOPES")"
+__lint__registry__unknown_words() {
+  __lint__registry__unknown_words__languages="$(__lint__registry__unknown_in \
+    "$(lint_check_languages "$1")" "$__lint__registry__LANGUAGES")"
+  __lint__registry__unknown_words__scopes="$(__lint__registry__unknown_in \
+    "$(lint_check_scopes "$1")" "$__lint__registry__SCOPES")"
 
-  __lint_registry__unknown_words__out=""
-  if @defined "$__lint_registry__unknown_words__languages"; then
-    __lint_registry__unknown_words__out="language(s): $__lint_registry__unknown_words__languages"
+  __lint__registry__unknown_words__out=""
+  if @defined "$__lint__registry__unknown_words__languages"; then
+    __lint__registry__unknown_words__out="language(s): $__lint__registry__unknown_words__languages"
   fi
-  if @defined "$__lint_registry__unknown_words__scopes"; then
-    __lint_registry__unknown_words__out="$__lint_registry__unknown_words__out; scope(s): $__lint_registry__unknown_words__scopes"
+  if @defined "$__lint__registry__unknown_words__scopes"; then
+    __lint__registry__unknown_words__out="$__lint__registry__unknown_words__out; scope(s): $__lint__registry__unknown_words__scopes"
   fi
 
-  printf '%s\n' "${__lint_registry__unknown_words__out#; }"
+  printf '%s\n' "${__lint__registry__unknown_words__out#; }"
 }
 
 : <<'FUN'
 Prints the words in the struct array <words> that are not among the
 space-separated <known>, comma-separated. Prints nothing when all are known.
 FUN
-__lint_registry__unknown_in() {
-  __lint_registry__unknown_in__out=""
-  for __lint_registry__unknown_in__word in $(@join "$1" ' '); do
+__lint__registry__unknown_in() {
+  __lint__registry__unknown_in__out=""
+  for __lint__registry__unknown_in__word in $(@join "$1" ' '); do
     case " $2 " in
-      *" $__lint_registry__unknown_in__word "*) ;;
-      *) __lint_registry__unknown_in__out="$__lint_registry__unknown_in__out, $__lint_registry__unknown_in__word" ;;
+      *" $__lint__registry__unknown_in__word "*) ;;
+      *) __lint__registry__unknown_in__out="$__lint__registry__unknown_in__out, $__lint__registry__unknown_in__word" ;;
     esac
   done
 
-  printf '%s\n' "${__lint_registry__unknown_in__out#, }"
+  printf '%s\n' "${__lint__registry__unknown_in__out#, }"
 }
 
 : <<'PUB_FUN'
 Prints true when a check named <name> is on the list, false otherwise.
 PUB_FUN
 lint_check_registered() {
-  @succeeds [ "$(@find __lint_registry__is_named "$__lint_registry__NAMES" "$1")" != null ]
+  @succeeds [ "$(@find __lint__registry__is_named "$__lint__registry__NAMES" "$1")" != null ]
 }
 
 : <<'FUN'
 @find callback: succeeds when the wrapped <element> is the name <target>.
 FUN
-__lint_registry__is_named() {
+__lint__registry__is_named() {
   [ "$(@unwrap "$1")" = "$2" ]
 }
 
@@ -195,7 +195,7 @@ Prints the names of every check on the list, as a struct array, in the order
 they run.
 PUB_FUN
 lint_registry_names() {
-  printf '%s\n' "$__lint_registry__NAMES"
+  printf '%s\n' "$__lint__registry__NAMES"
 }
 
 : <<'PUB_FUN'
@@ -205,20 +205,20 @@ every name is a check.
     lint_unknown_checks '["indent","bogus"]'  ->  ["bogus"]
 PUB_FUN
 lint_unknown_checks() {
-  @reduce __lint_registry__collect_unknown "$1" "$(@arr)"
+  @reduce __lint__registry__collect_unknown "$1" "$(@arr)"
 }
 
 : <<'FUN'
 @reduce callback: adds the wrapped <name> to the accumulator unless a check by
 that name is on the list.
 FUN
-__lint_registry__collect_unknown() {
-  __lint_registry__collect_unknown__name="$(@unwrap "$2")"
+__lint__registry__collect_unknown() {
+  __lint__registry__collect_unknown__name="$(@unwrap "$2")"
 
-  if @is_true "$(lint_check_registered "$__lint_registry__collect_unknown__name")"; then
+  if @is_true "$(lint_check_registered "$__lint__registry__collect_unknown__name")"; then
     printf '%s\n' "$1"
   else
-    @push "$1" "$__lint_registry__collect_unknown__name"
+    @push "$1" "$__lint__registry__collect_unknown__name"
   fi
 }
 
@@ -256,15 +256,15 @@ each line of its hint. This follows a failing check's findings.
 PUB_FUN
 lint_check_verdict() {
   error "$(lint_check_summary "$1")"
-  lint_check_hint "$1" | __lint_registry__hint_lines
+  lint_check_hint "$1" | __lint__registry__hint_lines
 }
 
 : <<'FUN'
 Reads lines on stdin and prints each as a hint.
 FUN
-__lint_registry__hint_lines() {
-  while IFS= read -r __lint_registry__hint_lines__line; do
-    hint "$__lint_registry__hint_lines__line"
+__lint__registry__hint_lines() {
+  while IFS= read -r __lint__registry__hint_lines__line; do
+    hint "$__lint__registry__hint_lines__line"
   done
 }
 
@@ -283,9 +283,9 @@ returns.
 Usage: lint_check_run <name> <opts> <files...>
 PUB_FUN
 lint_check_run() {
-  __lint_check_run__fn="$(lint_check_fn "$1" run)"
+  __lint__check_run__fn="$(lint_check_fn "$1" run)"
   shift
-  "$__lint_check_run__fn" "$@"
+  "$__lint__check_run__fn" "$@"
 }
 
 : <<'PUB_FUN'
@@ -293,17 +293,17 @@ Prints one line per check on the list: its name, languages, scopes and rule.
 This is what --list prints.
 PUB_FUN
 lint_describe_checks() {
-  @foreach __lint_registry__describe "$__lint_registry__NAMES"
+  @foreach __lint__registry__describe "$__lint__registry__NAMES"
 }
 
 : <<'FUN'
 @foreach callback: prints the --list line for the wrapped check <name>.
 FUN
-__lint_registry__describe() {
-  __lint_registry__describe__name="$(@unwrap "$1")"
+__lint__registry__describe() {
+  __lint__registry__describe__name="$(@unwrap "$1")"
   printf '%-20s %-16s %-12s %s\n' \
-    "$__lint_registry__describe__name" \
-    "$(@join "$(lint_check_languages "$__lint_registry__describe__name")" ', ')" \
-    "$(@join "$(lint_check_scopes "$__lint_registry__describe__name")" ', ')" \
-    "$(lint_check_summary "$__lint_registry__describe__name")"
+    "$__lint__registry__describe__name" \
+    "$(@join "$(lint_check_languages "$__lint__registry__describe__name")" ', ')" \
+    "$(@join "$(lint_check_scopes "$__lint__registry__describe__name")" ', ')" \
+    "$(lint_check_summary "$__lint__registry__describe__name")"
 }

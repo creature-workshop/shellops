@@ -8,7 +8,7 @@ key that signs the claim. This library signs that claim for the Drive and
 Sheets scopes, trades it for an access token at token_uri, and keeps the
 token on disk until a minute before it expires, so a run makes one token
 request however many calls it goes on to make. The Drive and Sheets clients
-take the token through __google_auth__http_opts and never see the key.
+take the token through __google__auth__http_opts and never see the key.
 
 ## Public functions
 
@@ -39,5 +39,5 @@ one when the cache holds none that is still good.
 
 ## Private functions
 
-`__google_auth__base64url`, `__google_auth__key`, `__google_auth__claims`, `__google_auth__sign`, `__google_auth__jwt`, `__google_auth__cached_token`, `__google_auth__cache_token`, `__google_auth__mint`, `__google_auth__http_opts`
+`__google__auth__base64url`, `__google__auth__key`, `__google__auth__claims`, `__google__auth__sign`, `__google__auth__jwt`, `__google__auth__cached_token`, `__google__auth__cache_token`, `__google__auth__mint`, `__google__auth__http_opts`
 

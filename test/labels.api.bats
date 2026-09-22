@@ -172,7 +172,7 @@ write_manifest() {
 @test "merged_labels: errors when base file is missing" {
   write_manifest '{"labels":{"area":{"cli":"CLI"}}}'
 
-  __labels_api__BASE_FILE="/nonexistent/labels.base.json"
+  __labels__BASE_FILE="/nonexistent/labels.base.json"
 
   run merged_labels
   assert_failure

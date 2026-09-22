@@ -28,8 +28,8 @@ $3, typed, or nothing for an empty cell.
     sheets_get_cell 1OtM "'Roles'!R3" "$opts"  ->  true
 PUB_FUN
 sheets_get_cell() {
-  __sheets_get_cell__rows="$(sheets_get_range "$1" "$2" "$3")" || return 1
-  @get "$__sheets_get_cell__rows" '.[0][0]' ''
+  __google__sheets__get_cell__rows="$(sheets_get_range "$1" "$2" "$3")" || return 1
+  @get "$__google__sheets__get_cell__rows" '.[0][0]' ''
 }
 
 : <<'PUB_FUN'
@@ -41,10 +41,10 @@ Prints nothing.
     sheets_put_cell 1OtM "'Roles'!S3" "=COUNTIF(R:R, TRUE)" "$opts"
 PUB_FUN
 sheets_put_cell() {
-  __sheets_put_cell__value="$(@wrap "$3")"
-  __sheets_put_cell__row="$(@arr "$__sheets_put_cell__value")"
-  __sheets_put_cell__rows="$(@arr "$__sheets_put_cell__row")"
-  sheets_put_range "$1" "$2" "$__sheets_put_cell__rows" "$4" > /dev/null
+  __google__sheets__put_cell__value="$(@wrap "$3")"
+  __google__sheets__put_cell__row="$(@arr "$__google__sheets__put_cell__value")"
+  __google__sheets__put_cell__rows="$(@arr "$__google__sheets__put_cell__row")"
+  sheets_put_range "$1" "$2" "$__google__sheets__put_cell__rows" "$4" > /dev/null
 }
 
 : <<'PUB_FUN'

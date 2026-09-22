@@ -14,7 +14,7 @@ setup() {
   local manifest
   manifest="$BATS_TEST_TMPDIR/manifest.json"
   jq '.org = "ksoft" | .repo = "tool" | ."command-name" = "tool" | .description = "A tool"' "$SHELLOPS_DIR/manifest.json" > "$manifest"
-  __manifest_api_file="$manifest"
+  __manifest__api_file="$manifest"
 
   run homebrew_new_formula_metadata
   assert_success

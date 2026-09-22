@@ -27,5 +27,5 @@ look. Prints nothing.
 
 ## Private functions
 
-`__sheets_pivots__request`
+`__google__sheets__pivots__request`
 

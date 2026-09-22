@@ -45,23 +45,23 @@ Chrome for Testing has no build of the version.
   chromedriver_install 154.0.8037.0
 PUB_FUN
 chromedriver_install() {
-  __chromedriver_install__pin="${1:?usage: chromedriver_install <version|latest>}"
-  __chromedriver_install__version="$(chromedriver_resolve_version \
-    "$__chromedriver_install__pin" \
+  __chromedriver__install__pin="${1:?usage: chromedriver_install <version|latest>}"
+  __chromedriver__install__version="$(chromedriver_resolve_version \
+    "$__chromedriver__install__pin" \
     "$(chromedriver_chrome_default)"
   )" || return 1
-  __chromedriver_install__bin="$(__chromedriver__home)/bin"
+  __chromedriver__install__bin="$(__chromedriver__home)/bin"
 
-  if [ "$(chromedriver_version_of "$__chromedriver_install__bin/chromedriver")" = "$__chromedriver_install__version" ]; then
-    log "chromedriver $__chromedriver_install__version already installed"
-    __chromedriver__export_env "$__chromedriver_install__bin"
+  if [ "$(chromedriver_version_of "$__chromedriver__install__bin/chromedriver")" = "$__chromedriver__install__version" ]; then
+    log "chromedriver $__chromedriver__install__version already installed"
+    __chromedriver__export_env "$__chromedriver__install__bin"
     return 0
   fi
 
-  log "downloading chromedriver $__chromedriver_install__version"
-  __chromedriver__download "$__chromedriver_install__version" "$__chromedriver_install__bin" || return 1
-  __chromedriver__export_env "$__chromedriver_install__bin"
-  log "chromedriver $(chromedriver_version_of "$__chromedriver_install__bin/chromedriver") ready"
+  log "downloading chromedriver $__chromedriver__install__version"
+  __chromedriver__download "$__chromedriver__install__version" "$__chromedriver__install__bin" || return 1
+  __chromedriver__export_env "$__chromedriver__install__bin"
+  log "chromedriver $(chromedriver_version_of "$__chromedriver__install__bin/chromedriver") ready"
 }
 
 : <<'PUB_FUN'
@@ -70,11 +70,11 @@ Removes the chromedriver home.
   chromedriver_uninstall
 PUB_FUN
 chromedriver_uninstall() {
-  __chromedriver_uninstall__home="$(__chromedriver__home)"
+  __chromedriver__uninstall__home="$(__chromedriver__home)"
 
-  if [ -d "$__chromedriver_uninstall__home" ]; then
+  if [ -d "$__chromedriver__uninstall__home" ]; then
     log "removing chromedriver"
-    rm -rf "$__chromedriver_uninstall__home"
+    rm -rf "$__chromedriver__uninstall__home"
   else
     log "chromedriver not installed, nothing to remove"
   fi
@@ -181,13 +181,13 @@ platform.
     ->  https://storage.googleapis.com/chrome-for-testing-public/154.0.8037.0/linux64/chromedriver-linux64.zip
 PUB_FUN
 chromedriver_download_url() {
-  __chromedriver_download_url__platform="$(chromedriver_platform)"
+  __chromedriver__download_url__platform="$(chromedriver_platform)"
 
   printf '%s/%s/%s/chromedriver-%s.zip\n' \
     "$CHROMEDRIVER_DOWNLOAD_BASE_URL" \
     "$1" \
-    "$__chromedriver_download_url__platform" \
-    "$__chromedriver_download_url__platform"
+    "$__chromedriver__download_url__platform" \
+    "$__chromedriver__download_url__platform"
 }
 
 : <<'PUB_FUN'
@@ -229,10 +229,10 @@ drives.
   chromedriver_matches_chrome /usr/bin/google-chrome  ->  true
 PUB_FUN
 chromedriver_matches_chrome() {
-  __chromedriver_matches_chrome__driver="$(chromedriver_installed_version)"
-  __chromedriver_matches_chrome__chrome="$(chromedriver_chrome_version "$1" 2>/dev/null)"
+  __chromedriver__matches_chrome__driver="$(chromedriver_installed_version)"
+  __chromedriver__matches_chrome__chrome="$(chromedriver_chrome_version "$1" 2>/dev/null)"
 
-  @succeeds [ "${__chromedriver_matches_chrome__driver%%.*}" = "${__chromedriver_matches_chrome__chrome%%.*}" ]
+  @succeeds [ "${__chromedriver__matches_chrome__driver%%.*}" = "${__chromedriver__matches_chrome__chrome%%.*}" ]
 }
 
 : <<'PUB_FUN'
@@ -243,9 +243,9 @@ piece.
   chromedriver_assert /usr/bin/google-chrome
 PUB_FUN
 chromedriver_assert() {
-  __chromedriver_assert__driver="$(chromedriver_installed_version)"
+  __chromedriver__assert__driver="$(chromedriver_installed_version)"
 
-  if ! @defined "$__chromedriver_assert__driver"; then
+  if ! @defined "$__chromedriver__assert__driver"; then
     error "chromedriver is not installed"
     hint "Provision it with: shell/ops install chromedriver"
     hint ""
@@ -255,13 +255,13 @@ chromedriver_assert() {
     return 1
   fi
 
-  __chromedriver_assert__chrome="$(chromedriver_chrome_version "$1")" || return 1
+  __chromedriver__assert__chrome="$(chromedriver_chrome_version "$1")" || return 1
 
   if @is_true "$(chromedriver_matches_chrome "$1")"; then
     return 0
   fi
 
-  error "chromedriver $__chromedriver_assert__driver drives Chrome ${__chromedriver_assert__driver%%.*}, not the Chrome $__chromedriver_assert__chrome at $1"
+  error "chromedriver $__chromedriver__assert__driver drives Chrome ${__chromedriver__assert__driver%%.*}, not the Chrome $__chromedriver__assert__chrome at $1"
   hint "Match it to the installed Chrome with: shell/ops install --force chromedriver"
   return 1
 }
@@ -292,32 +292,32 @@ or the browser refuses to launch; nothing is left running either way.
   session="$(chromedriver_start "$(chromedriver_capabilities "$chrome" "$args")")"
 PUB_FUN
 chromedriver_start() {
-  __chromedriver_start__log="$(mktemp)"
-  chromedriver --port=0 >"$__chromedriver_start__log" 2>&1 &
-  __chromedriver_start__server="$(@obj \
+  __chromedriver__start__log="$(mktemp)"
+  chromedriver --port=0 >"$__chromedriver__start__log" 2>&1 &
+  __chromedriver__start__server="$(@obj \
     '.pid' "$!" \
-    '.log' "$(@wrap "$__chromedriver_start__log")"
+    '.log' "$(@wrap "$__chromedriver__start__log")"
   )"
 
-  __chromedriver_start__port="$(__chromedriver__await_port "$__chromedriver_start__log")" || {
-    chromedriver_stop "$__chromedriver_start__server"
+  __chromedriver__start__port="$(__chromedriver__await_port "$__chromedriver__start__log")" || {
+    chromedriver_stop "$__chromedriver__start__server"
     return 1
   }
-  __chromedriver_start__server="$(@set "$__chromedriver_start__server" \
-    '.base' "$(@wrap "http://127.0.0.1:$__chromedriver_start__port")"
+  __chromedriver__start__server="$(@set "$__chromedriver__start__server" \
+    '.base' "$(@wrap "http://127.0.0.1:$__chromedriver__start__port")"
   )"
 
-  __chromedriver_start__opened="$(__chromedriver__request \
-    "$__chromedriver_start__server" \
+  __chromedriver__start__opened="$(__chromedriver__request \
+    "$__chromedriver__start__server" \
     POST \
     /session \
     "$(@obj '.capabilities' "$1")"
   )" || {
-    chromedriver_stop "$__chromedriver_start__server"
+    chromedriver_stop "$__chromedriver__start__server"
     return 1
   }
 
-  @set "$__chromedriver_start__server" '.id' "$(@get "$__chromedriver_start__opened" '.sessionId')"
+  @set "$__chromedriver__start__server" '.id' "$(@get "$__chromedriver__start__opened" '.sessionId')"
 }
 
 : <<'FUN'
@@ -478,11 +478,11 @@ args:
   $4  How many seconds the body may take
 PUB_FUN
 chromedriver_execute_async() {
-  __chromedriver_execute_async__whole="$(__chromedriver__whole "$4")"
-  __chromedriver_execute_async__deadline="$((__chromedriver_execute_async__whole + 10))"
+  __chromedriver__execute_async__whole="$(__chromedriver__whole "$4")"
+  __chromedriver__execute_async__deadline="$((__chromedriver__execute_async__whole + 10))"
 
   chromedriver_call "$1" POST /timeouts "$(@obj '.script' "$(__chromedriver__ms "$4")")" >/dev/null || return 1
-  chromedriver_call "$1" POST /execute/async "$(__chromedriver__script_body "$2" "${3:-}")" "$__chromedriver_execute_async__deadline"
+  chromedriver_call "$1" POST /execute/async "$(__chromedriver__script_body "$2" "${3:-}")" "$__chromedriver__execute_async__deadline"
 }
 
 __chromedriver__script_body() {
@@ -528,6 +528,6 @@ the frame to come back.
   chromedriver_screenshot "$session" shots/frame.png 180
 PUB_FUN
 chromedriver_screenshot() {
-  __chromedriver_screenshot__encoded="$(chromedriver_call "$1" GET /screenshot '' "$3")" || return 1
-  printf '%s' "$__chromedriver_screenshot__encoded" | base64 -d > "$2"
+  __chromedriver__screenshot__encoded="$(chromedriver_call "$1" GET /screenshot '' "$3")" || return 1
+  printf '%s' "$__chromedriver__screenshot__encoded" | base64 -d > "$2"
 }

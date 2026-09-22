@@ -14,23 +14,23 @@ seconds, and timezone.
 Usage: date_struct="$(time_get_date)"
 PUB_FUN
 time_get_date() {
-  __time_get_date__year="$(date -u +%Y)"
-  __time_get_date__month_name="$(date -u +%B)"
-  __time_get_date__day="$(date -u +%-d)"
-  __time_get_date__hours_24="$(date -u +%-H)"
-  __time_get_date__minutes="$(date -u +%M)"
-  __time_get_date__seconds="$(date -u +%S)"
+  __time__get_date__year="$(date -u +%Y)"
+  __time__get_date__month_name="$(date -u +%B)"
+  __time__get_date__day="$(date -u +%-d)"
+  __time__get_date__hours_24="$(date -u +%-H)"
+  __time__get_date__minutes="$(date -u +%M)"
+  __time__get_date__seconds="$(date -u +%S)"
 
   @obj \
-    '.year' "$__time_get_date__year" \
-    '.month' "$__time_get_date__month_name" \
-    '.day' "$__time_get_date__day" \
-    '.day_suffix' "$(__time__day_suffix "$__time_get_date__day")" \
-    '.hours_24' "$__time_get_date__hours_24" \
-    '.hours_12' "$(__time__hours_12 "$__time_get_date__hours_24")" \
-    '.ampm' "$(__time__ampm "$__time_get_date__hours_24")" \
-    '.minutes' "$__time_get_date__minutes" \
-    '.seconds' "$__time_get_date__seconds" \
+    '.year' "$__time__get_date__year" \
+    '.month' "$__time__get_date__month_name" \
+    '.day' "$__time__get_date__day" \
+    '.day_suffix' "$(__time__day_suffix "$__time__get_date__day")" \
+    '.hours_24' "$__time__get_date__hours_24" \
+    '.hours_12' "$(__time__hours_12 "$__time__get_date__hours_24")" \
+    '.ampm' "$(__time__ampm "$__time__get_date__hours_24")" \
+    '.minutes' "$__time__get_date__minutes" \
+    '.seconds' "$__time__get_date__seconds" \
     '.timezone' "UTC"
 }
 
@@ -64,9 +64,9 @@ time_utc_timestamp spells, for a window that ends at the present.
 Usage: since="$(time_utc_timestamp_days_ago 30)"
 PUB_FUN
 time_utc_timestamp_days_ago() {
-  __time_utc_timestamp_days_ago__now="$(time_epoch_seconds)"
-  __time_utc_timestamp_days_ago__epoch="$((__time_utc_timestamp_days_ago__now - $1 * 86400))"
-  date -u -d "@$__time_utc_timestamp_days_ago__epoch" +%Y-%m-%dT%H:%M:%SZ
+  __time__utc_timestamp_days_ago__now="$(time_epoch_seconds)"
+  __time__utc_timestamp_days_ago__epoch="$((__time__utc_timestamp_days_ago__now - $1 * 86400))"
+  date -u -d "@$__time__utc_timestamp_days_ago__epoch" +%Y-%m-%dT%H:%M:%SZ
 }
 
 __time__day_suffix() {

@@ -25,7 +25,7 @@ setup() {
   export PROJ="$BATS_TEST_TMPDIR"
   jq '.org = "ksoft" | .repo = "tool"' "$SHELLOPS_DIR/manifest.json" > "$PROJ/manifest.json"
   # The manifest reader bound its file at import; point it at this tree.
-  __manifest_api_file="$PROJ/manifest.json"
+  __manifest__api_file="$PROJ/manifest.json"
   unset CI_PROJECT_URL
 }
 

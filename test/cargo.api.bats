@@ -928,19 +928,19 @@ TOML
 }
 
 setup_dual_publish() {
-  __CARGO_PUBLISH_CONFIDENCE_GATE="beta"
-  __CARGO_PUBLISH_INTERNAL_REGISTRY="internal"
-  __CARGO_PUBLISH_REGISTRY=""
-  __CARGO_PUBLISH_NO_VERIFY=""
-  __CARGO_PUBLISH_DRY_RUN=""
-  __CARGO_PUBLISH_MANIFEST=""
+  __cargo__workspace_publish__CARGO_PUBLISH_CONFIDENCE_GATE="beta"
+  __cargo__workspace_publish__CARGO_PUBLISH_INTERNAL_REGISTRY="internal"
+  __cargo__CARGO_PUBLISH_REGISTRY=""
+  __cargo__CARGO_PUBLISH_NO_VERIFY=""
+  __cargo__workspace_publish__CARGO_PUBLISH_DRY_RUN=""
+  __cargo__CARGO_PUBLISH_MANIFEST=""
   unset CARGO_REGISTRIES_INTERNAL_TOKEN CARGO_REGISTRY_TOKEN 2>/dev/null || true
 
   function cargo_workspace_root() { echo "$TEST_TMPDIR/workspace"; }
   function tar() { echo "TAR_CALLED"; }
   function cargo_workspace_inject_dep_registry() { echo "INJECT:registry=$1,manifest=$2"; }
   function __cargo__run_workspace_publish() {
-    echo "PUBLISH:REGISTRY=${__CARGO_PUBLISH_REGISTRY},NO_VERIFY=${__CARGO_PUBLISH_NO_VERIFY},MANIFEST=${__CARGO_PUBLISH_MANIFEST}"
+    echo "PUBLISH:REGISTRY=${__cargo__CARGO_PUBLISH_REGISTRY},NO_VERIFY=${__cargo__CARGO_PUBLISH_NO_VERIFY},MANIFEST=${__cargo__CARGO_PUBLISH_MANIFEST}"
   }
 }
 
@@ -1085,7 +1085,7 @@ setup_dual_publish() {
 
 @test "dual_publish: respects custom internal registry name" {
   setup_dual_publish
-  __CARGO_PUBLISH_INTERNAL_REGISTRY="forgejo"
+  __cargo__workspace_publish__CARGO_PUBLISH_INTERNAL_REGISTRY="forgejo"
   export CARGO_REGISTRIES_FORGEJO_TOKEN="fake-token"
 
   run __cargo__dual_publish "1.0.0-dev.1"
@@ -1098,7 +1098,7 @@ setup_dual_publish() {
 
 @test "dual_publish: custom registry name checks correct token var" {
   setup_dual_publish
-  __CARGO_PUBLISH_INTERNAL_REGISTRY="forgejo"
+  __cargo__workspace_publish__CARGO_PUBLISH_INTERNAL_REGISTRY="forgejo"
   unset CARGO_REGISTRIES_FORGEJO_TOKEN 2>/dev/null || true
 
   run __cargo__dual_publish "1.0.0-dev.1"

@@ -54,5 +54,5 @@ frozen, the tab's frozen columns kept as they are.
 
 ## Private functions
 
-`__sheets_formatting__wrap_strategy`, `__sheets_formatting__number_format`, `__sheets_formatting__name`, `__sheets_formatting__with_number_format`, `__sheets_formatting__with_bold`, `__sheets_formatting__with_wrap`, `__sheets_formatting__with_background`, `__sheets_formatting__with_horizontal`, `__sheets_formatting__with_vertical`, `__sheets_formatting__masked`, `__sheets_formatting__cell`, `__sheets_formatting__repeat`
+`__google__sheets__formatting__wrap_strategy`, `__google__sheets__formatting__number_format`, `__google__sheets__formatting__name`, `__google__sheets__formatting__with_number_format`, `__google__sheets__formatting__with_bold`, `__google__sheets__formatting__with_wrap`, `__google__sheets__formatting__with_background`, `__google__sheets__formatting__with_horizontal`, `__google__sheets__formatting__with_vertical`, `__google__sheets__formatting__masked`, `__google__sheets__formatting__cell`, `__google__sheets__formatting__repeat`
 

@@ -20,19 +20,19 @@ API reference: https://cursor.com/docs-static/cloud-agents-openapi.yaml
 
 ## Private functions
 
-`__cursor_http__agents_url`, `__cursor_http__models_url`, `__cursor_http__key`, `__cursor_http__read_opts`, `__cursor_http__write_opts`, `__cursor_http__agent_url`, `__cursor_http__run_url`
+`__agents__cursor__http__agents_url`, `__agents__cursor__http__models_url`, `__agents__cursor__http__key`, `__agents__cursor__http__read_opts`, `__agents__cursor__http__write_opts`, `__agents__cursor__http__agent_url`, `__agents__cursor__http__run_url`
 
 ## Constants and variables
 
-### `__cursor_http__BASE` (private constant)
+### `__agents__cursor__http__BASE` (private constant)
 
 The API's origin; CURSOR_API_BASE points a run at another host.
 
-### `__cursor_http__AGENTS` (private constant)
+### `__agents__cursor__http__AGENTS` (private constant)
 
 The path of the agents collection under the origin.
 
-### `__cursor_http__MODELS` (private constant)
+### `__agents__cursor__http__MODELS` (private constant)
 
 The path of the models listing under the origin.
 

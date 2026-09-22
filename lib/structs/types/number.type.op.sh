@@ -18,12 +18,12 @@ DOC
     case "$1" in
       *[eE]*)
         __number_is__mantissa="${1%[eE]*}"
-        __number__is_exponent "${1##*[eE]}" || return 1
+        __structs__types__number__is_exponent "${1##*[eE]}" || return 1
         ;;
     esac
     case "$__number_is__mantissa" in
       *.*)
-        __number__is_digits "${__number_is__mantissa#*.}" || return 1
+        __structs__types__number__is_digits "${__number_is__mantissa#*.}" || return 1
         __number_is__mantissa="${__number_is__mantissa%%.*}"
         ;;
     esac
@@ -40,12 +40,12 @@ DOC
   }
 
   # What follows the e: an optional sign and digits.
-  __number__is_exponent() {
-    __number__is_digits "${1#[+-]}"
+  __structs__types__number__is_exponent() {
+    __structs__types__number__is_digits "${1#[+-]}"
   }
 
   # One or more digits, as a fraction or an exponent is made of.
-  __number__is_digits() {
+  __structs__types__number__is_digits() {
     case "$1" in
       ''|*[!0-9]*) return 1 ;;
     esac

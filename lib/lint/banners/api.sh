@@ -20,10 +20,10 @@ check, and directive comments (shellcheck, bats tags, waivers) never flag.
 MODULE
 
 # CONST: The directory of the awk programs, absolute so the caller's cwd does not matter.
-__banner_lint__DIR="$SHELLOPS_DIR/lib/lint/banners"
+__lint__banners__DIR="$SHELLOPS_DIR/lib/lint/banners"
 
 # CONST: The scanner runtime every program is loaded with; it tracks the heredocs.
-__banner_lint__RUNTIME="$SHELLOPS_DIR/lib/lint/scan.awk"
+__lint__banners__RUNTIME="$SHELLOPS_DIR/lib/lint/scan.awk"
 
 : <<'FUN'
 Prints every finding the divider and floating detectors report in <files...>,
@@ -31,15 +31,15 @@ as "<file>:<lineno>: <why>". Each detector is its own awk program (awk rules
 cannot be namespaced), so the files are scanned once per detector, every
 file in one run.
 FUN
-__banner_lint__scan_files() {
+__lint__banners__scan_files() {
   awk \
-    -f "$__banner_lint__RUNTIME" \
-    -f "$__banner_lint__DIR/divider_banner.awk" \
+    -f "$__lint__banners__RUNTIME" \
+    -f "$__lint__banners__DIR/divider_banner.awk" \
     "$@"
 
   awk \
-    -f "$__banner_lint__RUNTIME" \
-    -f "$__banner_lint__DIR/floating_comment.awk" \
+    -f "$__lint__banners__RUNTIME" \
+    -f "$__lint__banners__DIR/floating_comment.awk" \
     "$@"
 }
 
@@ -47,15 +47,15 @@ __banner_lint__scan_files() {
   Runs both banner detectors over <files...>, printing every offender it
   finds rather than stopping at the first.
 
-  Usage: __banner_lint__audit <files...>
+  Usage: __lint__banners__audit <files...>
 
   Returns 0 when every file is clean, 1 otherwise.
 FUN
-__banner_lint__audit() {
-  __banner_lint__audit__hits="$(lint_call_with_existing __banner_lint__scan_files "$@")"
-  @defined "$__banner_lint__audit__hits" || return 0  # private-name-check: allow -- the name predates its module path
+__lint__banners__audit() {
+  __lint__banners__audit__hits="$(lint_call_with_existing __lint__banners__scan_files "$@")"
+  @defined "$__lint__banners__audit__hits" || return 0
 
-  log "$__banner_lint__audit__hits"
+  log "$__lint__banners__audit__hits"
   return 1
 }
 
@@ -83,5 +83,5 @@ __banner_lint__audit() {
 PUB_FUN
 banner_lint_no_banner_comment() {
   shift
-  __banner_lint__audit "$@"
+  __lint__banners__audit "$@"
 }

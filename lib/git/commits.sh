@@ -18,13 +18,13 @@ everything the branch does.
 Usage: git_side_commits <branch> <target>
 PUB_FUN
 git_side_commits() {
-  __git_side_commits__listed="$(git -C "$(__git_api__repo)" rev-list --reverse "$1" "^$2")" || return 1
-  if ! @defined "$__git_side_commits__listed"; then
+  __git__side_commits__listed="$(git -C "$(__git__repo)" rev-list --reverse "$1" "^$2")" || return 1
+  if ! @defined "$__git__side_commits__listed"; then
     @arr
     return 0
   fi
 
-  @split "$__git_side_commits__listed"
+  @split "$__git__side_commits__listed"
 }
 
 : <<'PUB_FUN'
@@ -34,7 +34,7 @@ Prints the commit that <sha>'s cherry-pick trailer names, the line
 Usage: git_cherry_pick_source <sha>
 PUB_FUN
 git_cherry_pick_source() {
-  git -C "$(__git_api__repo)" log -1 --format=%B "$1" \
+  git -C "$(__git__repo)" log -1 --format=%B "$1" \
     | awk -f "$SHELLOPS_DIR/lib/git/cherry_pick_source.awk"
 }
 
@@ -44,7 +44,7 @@ Prints true when <ancestor> is reachable from <descendant>, false otherwise.
 Usage: git_is_ancestor <ancestor> <descendant>
 PUB_FUN
 git_is_ancestor() {
-  @succeeds git -C "$(__git_api__repo)" merge-base --is-ancestor "$1" "$2"
+  @succeeds git -C "$(__git__repo)" merge-base --is-ancestor "$1" "$2"
 }
 
 : <<'PUB_FUN'
@@ -54,8 +54,8 @@ survives a rebase or a cherry-pick that resolved cleanly.
 Usage: git_patch_id <sha>
 PUB_FUN
 git_patch_id() {
-  git -C "$(__git_api__repo)" diff-tree -p "$1" \
-    | git -C "$(__git_api__repo)" patch-id --stable \
+  git -C "$(__git__repo)" diff-tree -p "$1" \
+    | git -C "$(__git__repo)" patch-id --stable \
     | cut -d' ' -f1
 }
 
@@ -68,15 +68,15 @@ a struct array; the empty array for an empty range.
 Usage: git_patch_ids <rev-list arguments...>
 PUB_FUN
 git_patch_ids() {
-  __git_patch_ids__listed="$(git -C "$(__git_api__repo)" log -p --no-merges "$@" \
-    | git -C "$(__git_api__repo)" patch-id --stable \
+  __git__patch_ids__listed="$(git -C "$(__git__repo)" log -p --no-merges "$@" \
+    | git -C "$(__git__repo)" patch-id --stable \
     | cut -d' ' -f1)" || return 1
-  if ! @defined "$__git_patch_ids__listed"; then
+  if ! @defined "$__git__patch_ids__listed"; then
     @arr
     return 0
   fi
 
-  @split "$__git_patch_ids__listed"
+  @split "$__git__patch_ids__listed"
 }
 
 : <<'PUB_FUN'
@@ -88,7 +88,7 @@ Non-zero when <sha> resolves to no commit.
 Usage: git__commits__parent_of <sha>
 PUB_FUN
 git__commits__parent_of() {
-  __git__commits__parent_of__line="$(git -C "$(__git_api__repo)" rev-list --parents -n 1 "$1")" || return 1
+  __git__commits__parent_of__line="$(git -C "$(__git__repo)" rev-list --parents -n 1 "$1")" || return 1
   printf '%s\n' "$__git__commits__parent_of__line" | cut -d' ' -f2 -s
 }
 
@@ -104,7 +104,7 @@ PUB_FUN
 git__commits__with_parent() {
   __git__commits__with_parent__parent="$1"
   shift
-  __git__commits__with_parent__lines="$(git -C "$(__git_api__repo)" rev-list --parents "$@")" || return 1
+  __git__commits__with_parent__lines="$(git -C "$(__git__repo)" rev-list --parents "$@")" || return 1
   __git__commits__with_parent__listed="$(printf '%s\n' "$__git__commits__with_parent__lines" \
     | awk -v parent="$__git__commits__with_parent__parent" -f "$SHELLOPS_DIR/lib/git/commits_with_parent.awk"
   )"
@@ -125,7 +125,7 @@ Usage: git__commits__amend "chore: release 1.2.0-rc.1" '["manifest.json"]'
 PUB_FUN
 git__commits__amend() {
   @apply \
-    git -C "$(__git_api__repo)" commit --quiet --amend \
+    git -C "$(__git__repo)" commit --quiet --amend \
     -m "$1" \
     -- \
     "$2"
@@ -141,7 +141,7 @@ the message carries several; nothing when it carries none. Non-zero when
 Usage: git__commits__trailer <sha> <token>
 PUB_FUN
 git__commits__trailer() {
-  __git__commits__trailer__message="$(git -C "$(__git_api__repo)" log -1 --format=%B "$1")" || return 1
+  __git__commits__trailer__message="$(git -C "$(__git__repo)" log -1 --format=%B "$1")" || return 1
 
   printf '%s\n' "$__git__commits__trailer__message" \
     | git interpret-trailers --parse \

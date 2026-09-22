@@ -29,7 +29,7 @@ b64url_decode() {
 }
 
 @test "jwt: header and claims decode to RS256 for the account, the scopes, the token uri and an hour's life" {
-  jwt="$(__google_auth__jwt "$KEY" "$OPTS")"
+  jwt="$(__google__auth__jwt "$KEY" "$OPTS")"
   header="$(b64url_decode "${jwt%%.*}")"
   rest="${jwt#*.}"; claims="$(b64url_decode "${rest%%.*}")"
   [ "$(@get "$header" '.alg')" = "RS256" ]
@@ -42,7 +42,7 @@ b64url_decode() {
 }
 
 @test "jwt: the signature verifies against the key's public half" {
-  jwt="$(__google_auth__jwt "$KEY" "$OPTS")"
+  jwt="$(__google__auth__jwt "$KEY" "$OPTS")"
   input="${jwt%.*}"
   b64url_decode "${jwt##*.}" > "$BATS_TEST_TMPDIR/sig.bin"
   @get "$KEY" '.private_key' | openssl rsa -pubout -out "$BATS_TEST_TMPDIR/pub.pem" 2>/dev/null
@@ -93,9 +93,9 @@ b64url_decode() {
   assert_output --partial "key not found"
 }
 
-@test "__google_auth__http_opts: hands the bearer token to http_*" {
+@test "__google__auth__http_opts: hands the bearer token to http_*" {
   http_mock_enqueue '{"access_token":"ya29.test","expires_in":3599,"token_type":"Bearer"}'
-  run __google_auth__http_opts "$OPTS"
+  run __google__auth__http_opts "$OPTS"
   assert_success
   [ "$(@get "$output" '.auth')" = "Bearer ya29.test" ]
 }

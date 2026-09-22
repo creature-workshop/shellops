@@ -35,7 +35,7 @@ internal requests use).
 Usage: forgejo_api_base
 FUN
   @api_base() {
-    printf '%s\n' "$__forgejo_api__BASE"
+    printf '%s\n' "$__forgejo__BASE"
   }
 
   :<<'FUN'
@@ -57,20 +57,20 @@ answers an unknown commit with an empty page rather than a refusal.
 Usage: forgejo_run_status "$run_options"
 FUN
   @run_status() {
-    __forgejo_run_status__auth="$(__forge_base__auth_header token "$(@get "$1" '.token' '')")"
+    __forgejo_run_status__auth="$(forge__base__auth_header token "$(@get "$1" '.token' '')")"
     __forgejo_run_status__http_opts="$(@patch "$(@obj)" '.auth' "$__forgejo_run_status__auth")"
 
-    __forgejo_run_status__commit_endpoint="$(__forgejo_api__render_endpoint "$__forgejo_api__GIT_COMMIT_ENDPOINT" "$1")"
-    __forgejo_run_status__commit="$(__forge_base__probe "$__forgejo_run_status__commit_endpoint" "$__forgejo_run_status__http_opts")" || return 1
+    __forgejo_run_status__commit_endpoint="$(__forgejo__render_endpoint "$__forgejo__GIT_COMMIT_ENDPOINT" "$1")"
+    __forgejo_run_status__commit="$(forge__base__probe "$__forgejo_run_status__commit_endpoint" "$__forgejo_run_status__http_opts")" || return 1
     if ! @defined "$__forgejo_run_status__commit"; then
-      __forge_base__not_carried
+      forge__base__not_carried
       return 0
     fi
 
-    __forgejo_run_status__runs_endpoint="$(__forgejo_api__render_endpoint "$__forgejo_api__ACTION_RUNS_ENDPOINT" "$1")"
+    __forgejo_run_status__runs_endpoint="$(__forgejo__render_endpoint "$__forgejo__ACTION_RUNS_ENDPOINT" "$1")"
     __forgejo_run_status__runs="$(http_get "$__forgejo_run_status__runs_endpoint" "$__forgejo_run_status__http_opts")" || return 1
 
-    @jq "$__forgejo_api__JQ_DIR/run_status.jq" "$__forgejo_run_status__runs"
+    @jq "$__forgejo__JQ_DIR/run_status.jq" "$__forgejo_run_status__runs"
   }
 
   :<<'FUN'
@@ -85,20 +85,20 @@ Usage: forgejo_create_commit_status "$commit_status_options"
   Optional: name, url, description
 FUN
   @create_commit_status() {
-    __forgejo_create_commit_status__token="$(__forgejo_api__validate_token "$1")" || return 1
-    __forgejo_create_commit_status__http_opts="$(__forgejo_api__http_opts "$__forgejo_create_commit_status__token")"
+    __forgejo_create_commit_status__token="$(__forgejo__validate_token "$1")" || return 1
+    __forgejo_create_commit_status__http_opts="$(__forgejo__http_opts "$__forgejo_create_commit_status__token")"
 
     if ! @defined "$(@get "$1" '.sha' '')"; then
       error "Cannot record a commit status. Missing sha."
       return 1
     fi
 
-    __forgejo_create_commit_status__endpoint="$(__forgejo_api__render_endpoint "$__forgejo_api__COMMIT_STATUSES_ENDPOINT" "$1")"
+    __forgejo_create_commit_status__endpoint="$(__forgejo__render_endpoint "$__forgejo__COMMIT_STATUSES_ENDPOINT" "$1")"
     __forgejo_create_commit_status__words="$(@obj \
       ".$forge__OUTCOME_FAILURE" 'failure' \
       ".$forge__OUTCOME_NONE"    'warning'
     )"
-    __forgejo_create_commit_status__body="$(__forge_base__commit_status_body \
+    __forgejo_create_commit_status__body="$(forge__base__commit_status_body \
       "$1" \
       "$__forgejo_create_commit_status__words" \
       '.context'
@@ -116,16 +116,16 @@ Creates a release via the Forgejo API.
 Usage: forgejo_create_release "\$release_options"
 FUN
   @create_release() {
-    __forgejo_create_release__token="$(__forgejo_api__validate_token "$1")" || return 1
-    __forgejo_create_release__http_opts="$(__forgejo_api__http_opts "$__forgejo_create_release__token")"
+    __forgejo_create_release__token="$(__forgejo__validate_token "$1")" || return 1
+    __forgejo_create_release__http_opts="$(__forgejo__http_opts "$__forgejo_create_release__token")"
 
-    __forgejo_create_release__endpoint="$(__forgejo_api__release_endpoint "$1")"
+    __forgejo_create_release__endpoint="$(__forgejo__release_endpoint "$1")"
     if ! @defined "$__forgejo_create_release__endpoint"; then
       error "Cannot create release endpoint for options: $(@dump "$1" 'del(.token)')"
       return 1
     fi
 
-    __forgejo_create_release__body="$(__forgejo_api__release_body "$1")"
+    __forgejo_create_release__body="$(__forgejo__release_body "$1")"
     if ! @defined "$__forgejo_create_release__body"; then
       error "Cannot create release body for options: $(@dump "$1" 'del(.token)')"
       return 1
@@ -147,15 +147,15 @@ FUN
       return 1
     fi
 
-    __forgejo_upload_artifact__token="$(__forgejo_api__validate_token "$1")" || return 1
+    __forgejo_upload_artifact__token="$(__forgejo__validate_token "$1")" || return 1
 
-    __forgejo_upload_artifact__endpoint="$(__forgejo_api__upload_endpoint "$1")"
+    __forgejo_upload_artifact__endpoint="$(__forgejo__upload_endpoint "$1")"
     if ! @defined "$__forgejo_upload_artifact__endpoint"; then
       error "Cannot create upload endpoint for options: $(@dump "$1" 'del(.token)')"
       return 1
     fi
 
-    __forgejo_upload_artifact__http_opts="$(__forgejo_api__http_opts "$__forgejo_upload_artifact__token")"
+    __forgejo_upload_artifact__http_opts="$(__forgejo__http_opts "$__forgejo_upload_artifact__token")"
     __forgejo_upload_artifact__http_opts="$(@set "$__forgejo_upload_artifact__http_opts" '.form_field' 'attachment')"
 
     http_upload "$__forgejo_upload_artifact__endpoint" "$__forgejo_upload_artifact__filepath" "$__forgejo_upload_artifact__http_opts"
@@ -169,10 +169,10 @@ Usage: forgejo_get_review '{"review_number":1, "token":"xxx"}'
   owner and repo fall back to manifest.json if not provided.
 FUN
   @get_review() {
-    __forgejo_get_review__token="$(__forgejo_api__validate_token "$1")" || return 1
-    __forgejo_get_review__http_opts="$(__forgejo_api__http_opts "$__forgejo_get_review__token")"
+    __forgejo_get_review__token="$(__forgejo__validate_token "$1")" || return 1
+    __forgejo_get_review__http_opts="$(__forgejo__http_opts "$__forgejo_get_review__token")"
 
-    __forgejo_get_review__endpoint="$(__forgejo_api__pull_request_endpoint "$1")"
+    __forgejo_get_review__endpoint="$(__forgejo__pull_request_endpoint "$1")"
     if ! @defined "$__forgejo_get_review__endpoint"; then
       error "Cannot create pull request endpoint for options: $(@dump "$1" 'del(.token)')"
       return 1
@@ -189,10 +189,10 @@ Usage: forgejo_create_review "$pull_request_options"
   pull_request_options must include .title, .head, .base, and .token.
 FUN
   @create_review() {
-    __forgejo_create_review__token="$(__forgejo_api__validate_token "$1")" || return 1
-    __forgejo_create_review__endpoint="$(__forgejo_api__pull_requests_endpoint "$1")" || return 1
-    __forgejo_create_review__body="$(__forgejo_api__pull_request_body "$1")"
-    __forgejo_create_review__http_opts="$(__forgejo_api__http_opts "$__forgejo_create_review__token")"
+    __forgejo_create_review__token="$(__forgejo__validate_token "$1")" || return 1
+    __forgejo_create_review__endpoint="$(__forgejo__pull_requests_endpoint "$1")" || return 1
+    __forgejo_create_review__body="$(__forgejo__pull_request_body "$1")"
+    __forgejo_create_review__http_opts="$(__forgejo__http_opts "$__forgejo_create_review__token")"
 
     http_post "$__forgejo_create_review__endpoint" "$__forgejo_create_review__body" "$__forgejo_create_review__http_opts"
   }
@@ -211,21 +211,21 @@ update from blanking the title that forge_new_create_review_options pre-filled
 with "".
 FUN
   @update_review() {
-    __forgejo_update_review__options="$(__forgejo_api__normalize_review_options "$1")"
-    __forgejo_update_review__token="$(__forgejo_api__validate_token "$__forgejo_update_review__options")" || return 1
+    __forgejo_update_review__options="$(__forgejo__normalize_review_options "$1")"
+    __forgejo_update_review__token="$(__forgejo__validate_token "$__forgejo_update_review__options")" || return 1
 
-    __forgejo_update_review__endpoint="$(__forgejo_api__pull_request_endpoint \
+    __forgejo_update_review__endpoint="$(__forgejo__pull_request_endpoint \
       "$__forgejo_update_review__options")" || return 1
 
     __forgejo_update_review__body="$(
-      __forgejo_api__pull_request_update_body "$__forgejo_update_review__options"
+      __forgejo__pull_request_update_body "$__forgejo_update_review__options"
     )"
     if [ "$(@len "$(@keys "$__forgejo_update_review__body")")" -eq 0 ]; then
       error "forgejo_update_review: nothing to update (expected title or body)"
       return 1
     fi
 
-    __forgejo_update_review__http_opts="$(__forgejo_api__http_opts "$__forgejo_update_review__token")"
+    __forgejo_update_review__http_opts="$(__forgejo__http_opts "$__forgejo_update_review__token")"
 
     http_patch \
       "$__forgejo_update_review__endpoint" \
@@ -245,12 +245,12 @@ Usage: forgejo_list_comments "$comment_options"
 FUN
   @list_comments() {
     __forgejo_list_comments__page=1
-    __forgejo_list_comments__limit="$__forgejo_api__COMMENT_PAGE_LIMIT"
+    __forgejo_list_comments__limit="$__forgejo__COMMENT_PAGE_LIMIT"
     __forgejo_list_comments__all_comments="$(@arr)"
 
-    __forgejo_list_comments__token="$(__forgejo_api__validate_token "$1")" || return 1
-    __forgejo_list_comments__endpoint="$(__forgejo_api__comments_endpoint "$1")" || return 1
-    __forgejo_list_comments__http_opts="$(__forgejo_api__http_opts "$__forgejo_list_comments__token")"
+    __forgejo_list_comments__token="$(__forgejo__validate_token "$1")" || return 1
+    __forgejo_list_comments__endpoint="$(__forgejo__comments_endpoint "$1")" || return 1
+    __forgejo_list_comments__http_opts="$(__forgejo__http_opts "$__forgejo_list_comments__token")"
 
     while true; do
       __forgejo_list_comments__result="$(http_get "${__forgejo_list_comments__endpoint}?page=${__forgejo_list_comments__page}&limit=${__forgejo_list_comments__limit}" "$__forgejo_list_comments__http_opts")" || return 1
@@ -274,20 +274,20 @@ Usage: forgejo_create_comment "$comment_options" "$body"
   comment_options must include .issue_number and .token
 FUN
   @create_comment() {
-    __forgejo_create_comment__token="$(__forgejo_api__validate_token "$1")" || return 1
-    __forgejo_create_comment__endpoint="$(__forgejo_api__comments_endpoint "$1")" || return 1
-    __forgejo_create_comment__http_opts="$(__forgejo_api__http_opts "$__forgejo_create_comment__token")"
+    __forgejo_create_comment__token="$(__forgejo__validate_token "$1")" || return 1
+    __forgejo_create_comment__endpoint="$(__forgejo__comments_endpoint "$1")" || return 1
+    __forgejo_create_comment__http_opts="$(__forgejo__http_opts "$__forgejo_create_comment__token")"
     __forgejo_create_comment__payload="$(@obj '.body' "$2")"
 
     http_post "$__forgejo_create_comment__endpoint" "$__forgejo_create_comment__payload" "$__forgejo_create_comment__http_opts"
   }
 
   @list_review_comments() {
-    forgejo_list_comments "$(__forgejo_api__normalize_review_options "$1")"
+    forgejo_list_comments "$(__forgejo__normalize_review_options "$1")"
   }
 
   @create_review_comment() {
-    forgejo_create_comment "$(__forgejo_api__normalize_review_options "$1")" "$2"
+    forgejo_create_comment "$(__forgejo__normalize_review_options "$1")" "$2"
   }
 
   :<<'FUN'
@@ -299,17 +299,17 @@ Usage: forgejo_update_review_comment "$options" "$body"
   its own id, so no pull-request number is needed.
 FUN
   @update_review_comment() {
-    __forgejo_update_review_comment__options="$(__forgejo_api__normalize_review_options "$1")"
-    __forgejo_update_review_comment__token="$(__forgejo_api__validate_token "$__forgejo_update_review_comment__options")" || return 1
+    __forgejo_update_review_comment__options="$(__forgejo__normalize_review_options "$1")"
+    __forgejo_update_review_comment__token="$(__forgejo__validate_token "$__forgejo_update_review_comment__options")" || return 1
 
     if ! @defined "$(@get "$__forgejo_update_review_comment__options" '.comment_id')"; then
       error "forgejo_update_review_comment: missing comment_id"
       return 1
     fi
 
-    __forgejo_update_review_comment__endpoint="$(__forgejo_api__render_endpoint \
-      "$__forgejo_api__ISSUE_COMMENT_ENDPOINT" "$__forgejo_update_review_comment__options")"
-    __forgejo_update_review_comment__http_opts="$(__forgejo_api__http_opts "$__forgejo_update_review_comment__token")"
+    __forgejo_update_review_comment__endpoint="$(__forgejo__render_endpoint \
+      "$__forgejo__ISSUE_COMMENT_ENDPOINT" "$__forgejo_update_review_comment__options")"
+    __forgejo_update_review_comment__http_opts="$(__forgejo__http_opts "$__forgejo_update_review_comment__token")"
 
     http_patch \
       "$__forgejo_update_review_comment__endpoint" \
@@ -326,17 +326,17 @@ Usage: forgejo_delete_review_comment "$options"
   its own id, so no pull-request number is needed.
 FUN
   @delete_review_comment() {
-    __forgejo_delete_review_comment__options="$(__forgejo_api__normalize_review_options "$1")"
-    __forgejo_delete_review_comment__token="$(__forgejo_api__validate_token "$__forgejo_delete_review_comment__options")" || return 1
+    __forgejo_delete_review_comment__options="$(__forgejo__normalize_review_options "$1")"
+    __forgejo_delete_review_comment__token="$(__forgejo__validate_token "$__forgejo_delete_review_comment__options")" || return 1
 
     if ! @defined "$(@get "$__forgejo_delete_review_comment__options" '.comment_id')"; then
       error "forgejo_delete_review_comment: missing comment_id"
       return 1
     fi
 
-    __forgejo_delete_review_comment__endpoint="$(__forgejo_api__render_endpoint \
-      "$__forgejo_api__ISSUE_COMMENT_ENDPOINT" "$__forgejo_delete_review_comment__options")"
-    __forgejo_delete_review_comment__http_opts="$(__forgejo_api__http_opts "$__forgejo_delete_review_comment__token")"
+    __forgejo_delete_review_comment__endpoint="$(__forgejo__render_endpoint \
+      "$__forgejo__ISSUE_COMMENT_ENDPOINT" "$__forgejo_delete_review_comment__options")"
+    __forgejo_delete_review_comment__http_opts="$(__forgejo__http_opts "$__forgejo_delete_review_comment__token")"
 
     http_delete \
       "$__forgejo_delete_review_comment__endpoint" \
@@ -349,9 +349,9 @@ Lists all repository labels, handling pagination automatically.
 Usage: forgejo_list_labels "$label_options"
 FUN
   @list_labels() {
-    __forgejo_list_labels__token="$(__forgejo_api__validate_token "$1")" || return 1
-    __forgejo_list_labels__endpoint="$(__forgejo_api__labels_endpoint "$1")" || return 1
-    __forgejo_list_labels__http_opts="$(__forgejo_api__http_opts "$__forgejo_list_labels__token")"
+    __forgejo_list_labels__token="$(__forgejo__validate_token "$1")" || return 1
+    __forgejo_list_labels__endpoint="$(__forgejo__labels_endpoint "$1")" || return 1
+    __forgejo_list_labels__http_opts="$(__forgejo__http_opts "$__forgejo_list_labels__token")"
 
     __forgejo_list_labels__page=1
     __forgejo_list_labels__limit=50
@@ -381,9 +381,9 @@ Usage: forgejo_create_label "$label_options" "$label_data"
   label_data is a JSON object with: name, color, description
 FUN
   @create_label() {
-    __forgejo_create_label__token="$(__forgejo_api__validate_token "$1")" || return 1
-    __forgejo_create_label__endpoint="$(__forgejo_api__labels_endpoint "$1")" || return 1
-    __forgejo_create_label__http_opts="$(__forgejo_api__http_opts "$__forgejo_create_label__token")"
+    __forgejo_create_label__token="$(__forgejo__validate_token "$1")" || return 1
+    __forgejo_create_label__endpoint="$(__forgejo__labels_endpoint "$1")" || return 1
+    __forgejo_create_label__http_opts="$(__forgejo__http_opts "$__forgejo_create_label__token")"
     __forgejo_create_label__body="$(@dump "$2" '{name, color, description}')"
 
     http_post "$__forgejo_create_label__endpoint" "$__forgejo_create_label__body" "$__forgejo_create_label__http_opts"
@@ -398,9 +398,9 @@ Usage: forgejo_edit_label "$label_options" "$edit_data"
   edit_data is a JSON object with any of: name, color, description, is_archived
 FUN
   @edit_label() {
-    __forgejo_edit_label__token="$(__forgejo_api__validate_token "$1")" || return 1
-    __forgejo_edit_label__endpoint="$(__forgejo_api__label_endpoint "$1")" || return 1
-    __forgejo_edit_label__http_opts="$(__forgejo_api__http_opts "$__forgejo_edit_label__token")"
+    __forgejo_edit_label__token="$(__forgejo__validate_token "$1")" || return 1
+    __forgejo_edit_label__endpoint="$(__forgejo__label_endpoint "$1")" || return 1
+    __forgejo_edit_label__http_opts="$(__forgejo__http_opts "$__forgejo_edit_label__token")"
 
     http_patch "$__forgejo_edit_label__endpoint" "$2" "$__forgejo_edit_label__http_opts"
   }
@@ -415,9 +415,9 @@ FUN
     __forgejo_list_org_repos__limit=50
     __forgejo_list_org_repos__all_repos="$(@arr)"
 
-    __forgejo_list_org_repos__token="$(__forgejo_api__validate_token "$1")" || return 1
-    __forgejo_list_org_repos__endpoint="$(__forgejo_api__org_repos_endpoint "$1")" || return 1
-    __forgejo_list_org_repos__http_opts="$(__forgejo_api__http_opts "$__forgejo_list_org_repos__token")"
+    __forgejo_list_org_repos__token="$(__forgejo__validate_token "$1")" || return 1
+    __forgejo_list_org_repos__endpoint="$(__forgejo__org_repos_endpoint "$1")" || return 1
+    __forgejo_list_org_repos__http_opts="$(__forgejo__http_opts "$__forgejo_list_org_repos__token")"
 
     while true; do
       __forgejo_list_org_repos__result="$(
@@ -444,9 +444,9 @@ The username the options' token authenticates as, on the instance the options'
 Usage: forgejo_current_user "$options"   # -> blizz
 FUN
   @current_user() {
-    __forgejo_current_user__token="$(__forgejo_api__validate_token "$1")" || return 1
-    __forgejo_current_user__endpoint="$(__forgejo_api__render_endpoint "$__forgejo_api__USER_ENDPOINT" "$1")"
-    __forgejo_current_user__http_opts="$(__forgejo_api__http_opts "$__forgejo_current_user__token")"
+    __forgejo_current_user__token="$(__forgejo__validate_token "$1")" || return 1
+    __forgejo_current_user__endpoint="$(__forgejo__render_endpoint "$__forgejo__USER_ENDPOINT" "$1")"
+    __forgejo_current_user__http_opts="$(__forgejo__http_opts "$__forgejo_current_user__token")"
 
     __forgejo_current_user__user="$(http_get "$__forgejo_current_user__endpoint" "$__forgejo_current_user__http_opts")" || return 1
     @get "$__forgejo_current_user__user" '.login'
@@ -461,9 +461,9 @@ Usage: forgejo_get_raw_file "$options" "$filepath"
   options must include .owner and .repo
 FUN
   @get_raw_file() {
-    __forgejo_get_raw_file__token="$(__forgejo_api__validate_token "$1")" || return 1
-    __forgejo_get_raw_file__endpoint="$(__forgejo_api__raw_file_endpoint "$1" "$2")" || return 1
-    __forgejo_get_raw_file__http_opts="$(__forgejo_api__http_opts "$__forgejo_get_raw_file__token")"
+    __forgejo_get_raw_file__token="$(__forgejo__validate_token "$1")" || return 1
+    __forgejo_get_raw_file__endpoint="$(__forgejo__raw_file_endpoint "$1" "$2")" || return 1
+    __forgejo_get_raw_file__http_opts="$(__forgejo__http_opts "$__forgejo_get_raw_file__token")"
 
     http_get "$__forgejo_get_raw_file__endpoint" "$__forgejo_get_raw_file__http_opts"
   }
@@ -562,7 +562,7 @@ confirming which of the two its runner actually sets.
 Usage: range="$(forgejo_pushed_range)"   # -> abc123..def456, or ""
 FUN
   @pushed_range() {
-    __forge_base__range "${GITHUB_EVENT_BEFORE:-}" "${GITHUB_SHA:-HEAD}"
+    forge__base__range "${GITHUB_EVENT_BEFORE:-}" "${GITHUB_SHA:-HEAD}"
   }
 
   @request_review() {

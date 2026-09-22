@@ -16,6 +16,23 @@ the matching itself lives in co-located .jq filters run through @jq.
 
 ## Public functions
 
+### `testing__resolver__fits_argv`
+
+Returns 0 when a struct fits in a jq argv value, and 1 with an error naming it
+when it does not. Test selection is a safety system: an oversized payload that
+merely killed the jq exec would drop a whole discovery strategy while the run
+still reported a complete map, so the size is checked before the exec rather
+than after.
+
+The count is bytes, which is the unit the kernel enforces the limit in. A path
+outside ASCII costs more bytes than it does characters, so the two counts are
+the same number only for a repo that has none.
+
+  label  what the payload is, for the error
+  struct the payload
+
+Usage: testing__resolver__fits_argv "changed files" "$files" || return 1
+
 ### `testing_areas_for_paths`
 
 Returns the sorted, unique set of area names touched by a list of changed files.
@@ -156,7 +173,7 @@ Usage: testing_attach_own_tests "$areas" "$suites"
 
 Returns the areas object with every area's .tests filled in as
 testing_attach_own_tests fills them, then grown by the tests of the areas that
-load it (__testing_resolver__attach_importers), so a change to a module runs
+load it (__testing__resolver__attach_importers), so a change to a module runs
 what depends on it. A review asks this; a site running an adaptor's floor asks
 testing_attach_own_tests.
 
@@ -212,16 +229,16 @@ declaration.
 
 ## Private functions
 
-`__testing_resolver__filter`, `__testing_resolver__fits_argv`, `__testing_resolver__tracked_files`, `__testing_resolver__attach_importers`, `__testing_resolver__import_edges`, `__testing_resolver__derive_all`, `__testing_resolver__resolver_owned`, `__testing_resolver__runner_derived`, `__testing_resolver__runner_derived_suite`, `__testing_resolver__runner_strategies`, `__testing_resolver__batch_derived`, `__testing_resolver__area_derived`, `__testing_resolver__runner_batch_strategy`, `__testing_resolver__runner_derived_area`, `__testing_resolver__resolve_suites`, `__testing_resolver__resolve_suite`, `__testing_resolver__derive_suite_tests`, `__testing_resolver__expand_discovery`, `__testing_resolver__expand_strategy`, `__testing_resolver__union_strategy`, `__testing_resolver__runner_discover`
+`__testing__resolver__filter`, `__testing__resolver__tracked_files`, `__testing__resolver__attach_importers`, `__testing__resolver__import_edges`, `__testing__resolver__derive_all`, `__testing__resolver__resolver_owned`, `__testing__resolver__runner_derived`, `__testing__resolver__runner_derived_suite`, `__testing__resolver__runner_strategies`, `__testing__resolver__batch_derived`, `__testing__resolver__area_derived`, `__testing__resolver__runner_batch_strategy`, `__testing__resolver__runner_derived_area`, `__testing__resolver__resolve_suites`, `__testing__resolver__resolve_suite`, `__testing__resolver__derive_suite_tests`, `__testing__resolver__expand_discovery`, `__testing__resolver__expand_strategy`, `__testing__resolver__union_strategy`, `__testing__resolver__runner_discover`
 
 ## Constants and variables
 
-### `__testing_resolver__DIR` (private constant)
+### `__testing__resolver__DIR` (private constant)
 
 This module's directory, resolved under $SHELLOPS_DIR rather than a captured
 BASH_SOURCE dir (POSIX sh has none), so a relocated tree resolves the same way.
 
-### `__testing_resolver__MAX_ARGV_BYTES` (private constant)
+### `__testing__resolver__MAX_ARGV_BYTES` (private constant)
 
 The ceiling on a struct handed to jq as a --argjson value. Linux caps a single
 argv entry at MAX_ARG_STRLEN -- no getconf name, no /proc entry, only the
@@ -235,13 +252,13 @@ the real cap, so the constant only ever errs toward refusing a payload that
 would exec -- and the guard below reports that refusal rather than leaving a
 failure the caller cannot see.
 
-### `__testing_resolver__JQLIB` (private constant)
+### `__testing__resolver__JQLIB` (private constant)
 
 The testing jq module library, handed to jq with -L so a co-located filter can
 `include "testing"` -- the pathname, glob and area-coverage rules the resolver
 and the scorecard both select by.
 
-### `__testing_resolver__ADHOC_AREA` (private constant)
+### `__testing__resolver__ADHOC_AREA` (private constant)
 
 The key the ad-hoc derivation (testing_derive_for_files) files its synthetic
 area under. "new" is the reserved area name, never a real area, so it cannot

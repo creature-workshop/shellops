@@ -27,23 +27,23 @@ per variable name, and appends the same lines to FINGERPRINT_OUT.
 Usage: fingerprint_report
 PUB_FUN
 fingerprint_report() {
-  __fingerprint_report__chains="$(__fingerprint__pending)"
+  __fingerprint__report__chains="$(__fingerprint__pending)"
   __fingerprint__PENDING=""
 
-  __fingerprint_report__empty="$(__fingerprint__empty_report)"
-  __fingerprint_report__marked="$(__fingerprint__marked "$__fingerprint_report__chains")"
-  __fingerprint_report__report="$(@reduce __fingerprint__fold_chain \
-    "$__fingerprint_report__chains" \
-    "$__fingerprint_report__empty" \
-    "$__fingerprint_report__marked"
+  __fingerprint__report__empty="$(__fingerprint__empty_report)"
+  __fingerprint__report__marked="$(__fingerprint__marked "$__fingerprint__report__chains")"
+  __fingerprint__report__report="$(@reduce __fingerprint__fold_chain \
+    "$__fingerprint__report__chains" \
+    "$__fingerprint__report__empty" \
+    "$__fingerprint__report__marked"
   )"
 
-  @let "$__fingerprint_report__report" __fingerprint_report__ reported lines
+  @let "$__fingerprint__report__report" __fingerprint_report__ reported lines
   __fingerprint__REPORTED="$__fingerprint_report__reported"
   __fingerprint__emit "$__fingerprint_report__lines"
-  __fingerprint_report__status=$?
+  __fingerprint__report__status=$?
   @unlet __fingerprint_report__ reported lines
-  return "$__fingerprint_report__status"
+  return "$__fingerprint__report__status"
 }
 
 :<<'PUB_FUN'

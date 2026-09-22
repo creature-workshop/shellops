@@ -39,5 +39,5 @@ Outputs the next version string.
 
 ## Private functions
 
-`__bump_api__plan_from_clean`
+`__bump__plan_from_clean`
 

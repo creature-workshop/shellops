@@ -22,9 +22,9 @@ tarball_validate_artifacts() {
     return 1
   fi
 
-  __tarball_validate_artifacts__missing="$(@find __tarball__artifact_missing "$1")"
-  if @defined "$__tarball_validate_artifacts__missing"; then
-    error "artifact not found: $(@unwrap "$__tarball_validate_artifacts__missing")"
+  __tarball__validate_artifacts__missing="$(@find __tarball__artifact_missing "$1")"
+  if @defined "$__tarball__validate_artifacts__missing"; then
+    error "artifact not found: $(@unwrap "$__tarball__validate_artifacts__missing")"
     return 1
   fi
 }
@@ -41,15 +41,15 @@ creating the output directory $1. Prints the validated JSON array to stdout.
   tarball_save_artifacts_json "./dist" "$json"
 PUB_FUN
 tarball_save_artifacts_json() {
-  __tarball_save_artifacts_json__outdir="$1"
-  __tarball_save_artifacts_json__json="$2"
+  __tarball__save_artifacts_json__outdir="$1"
+  __tarball__save_artifacts_json__json="$2"
 
-  if ! tarball_validate_artifacts "$__tarball_save_artifacts_json__json"; then
+  if ! tarball_validate_artifacts "$__tarball__save_artifacts_json__json"; then
     return 1
   fi
 
-  mkdir -p "$__tarball_save_artifacts_json__outdir"
-  echo "$__tarball_save_artifacts_json__json" | tee "${__tarball_save_artifacts_json__outdir}/artifacts.json"
+  mkdir -p "$__tarball__save_artifacts_json__outdir"
+  echo "$__tarball__save_artifacts_json__json" | tee "${__tarball__save_artifacts_json__outdir}/artifacts.json"
 }
 
 : <<'PUB_FUN'
@@ -59,7 +59,7 @@ directory. Prints the validated JSON array to stdout.
   tarball_save_artifacts "./dist" path/to/a.tar.gz path/to/b.tar.gz
 PUB_FUN
 tarball_save_artifacts() {
-  __tarball_save_artifacts__outdir="$1"
+  __tarball__save_artifacts__outdir="$1"
   shift
 
   if [ $# -eq 0 ]; then
@@ -67,7 +67,7 @@ tarball_save_artifacts() {
     return 1
   fi
 
-  tarball_save_artifacts_json "$__tarball_save_artifacts__outdir" "$(@arr "$@")"
+  tarball_save_artifacts_json "$__tarball__save_artifacts__outdir" "$(@arr "$@")"
 }
 
 : <<'PUB_FUN'
@@ -81,14 +81,14 @@ tarball_load_artifacts() {
     return 1
   fi
 
-  __tarball_load_artifacts__json="$(cat "$1")"
+  __tarball__load_artifacts__json="$(cat "$1")"
 
-  if ! tarball_validate_artifacts "$__tarball_load_artifacts__json"; then
+  if ! tarball_validate_artifacts "$__tarball__load_artifacts__json"; then
     error "invalid artifacts file: $1"
     return 1
   fi
 
-  @get "$__tarball_load_artifacts__json" '.[]'
+  @get "$__tarball__load_artifacts__json" '.[]'
 }
 
 : <<'PUB_FUN'
@@ -105,8 +105,8 @@ tarball_artifacts_from() {
     return 0
   fi
 
-  __tarball_artifacts_from__paths="$(tarball_load_artifacts "$1")" || return 1
-  @split "$__tarball_artifacts_from__paths"
+  __tarball__artifacts_from__paths="$(tarball_load_artifacts "$1")" || return 1
+  @split "$__tarball__artifacts_from__paths"
 }
 
 : <<'PUB_FUN'
@@ -135,12 +135,12 @@ already in the array is left out of its own listing.
   tarball_write_checksums ./dist '["./dist/a.tar.gz"]'  ->  ./dist/SHA256SUMS
 PUB_FUN
 tarball_write_checksums() {
-  __tarball_write_checksums__path="$1/SHA256SUMS"
-  __tarball_write_checksums__files="$(@filter "$2" '(sub(".*/"; "")) != "SHA256SUMS"')"
+  __tarball__write_checksums__path="$1/SHA256SUMS"
+  __tarball__write_checksums__files="$(@filter "$2" '(sub(".*/"; "")) != "SHA256SUMS"')"
 
   mkdir -p "$1"
-  @foreach __tarball__checksum_line "$__tarball_write_checksums__files" > "$__tarball_write_checksums__path"
-  printf '%s\n' "$__tarball_write_checksums__path"
+  @foreach __tarball__checksum_line "$__tarball__write_checksums__files" > "$__tarball__write_checksums__path"
+  printf '%s\n' "$__tarball__write_checksums__path"
 }
 
 : <<'FUN'
@@ -167,8 +167,8 @@ tarball_with_checksums() {
     return 0
   fi
 
-  __tarball_with_checksums__sums="$(tarball_write_checksums "$1" "$2")"
-  @push "$2" "$(@wrap "$__tarball_with_checksums__sums")"
+  __tarball__with_checksums__sums="$(tarball_write_checksums "$1" "$2")"
+  @push "$2" "$(@wrap "$__tarball__with_checksums__sums")"
 }
 
 : <<'PUB_FUN'
@@ -210,11 +210,11 @@ extra args, and should echo the path to the artifact to stage.
   # callback signature: my_source_callback "x86_64-apple-darwin" [extra_args...] -> echoes path
 PUB_FUN
 tarball_stage_all() {
-  __tarball_stage_all__build_dir="$1"
-  __tarball_stage_all__triples="$2"
-  __tarball_stage_all__source_callback="$3"
+  __tarball__stage_all__build_dir="$1"
+  __tarball__stage_all__triples="$2"
+  __tarball__stage_all__source_callback="$3"
   shift 3
-  @foreach __tarball__stage_one "$__tarball_stage_all__triples" "$__tarball_stage_all__build_dir" "$__tarball_stage_all__source_callback" "$@"
+  @foreach __tarball__stage_one "$__tarball__stage_all__triples" "$__tarball__stage_all__build_dir" "$__tarball__stage_all__source_callback" "$@"
 }
 
 __tarball__stage_one() {
@@ -238,43 +238,43 @@ so extraction produces a single predictable folder.
 Returns the path to the created tarball.
 PUB_FUN
 tarball_create() {
-  __tarball_create__source="$1"
-  __tarball_create__name="$2"
-  __tarball_create__version="$3"
-  __tarball_create__triple="$4"
-  __tarball_create__outdir="$5"
-  __tarball_create__format="${6:-$TARBALL_DEFAULT_FORMAT}"
+  __tarball__create__source="$1"
+  __tarball__create__name="$2"
+  __tarball__create__version="$3"
+  __tarball__create__triple="$4"
+  __tarball__create__outdir="$5"
+  __tarball__create__format="${6:-$TARBALL_DEFAULT_FORMAT}"
 
-  __tarball_create__artifact_name="$(tarball_artifact_name "$__tarball_create__name" "$__tarball_create__version" "$__tarball_create__triple" "$__tarball_create__format")"
-  __tarball_create__stem="${__tarball_create__artifact_name%."${__tarball_create__format}"}"
+  __tarball__create__artifact_name="$(tarball_artifact_name "$__tarball__create__name" "$__tarball__create__version" "$__tarball__create__triple" "$__tarball__create__format")"
+  __tarball__create__stem="${__tarball__create__artifact_name%."${__tarball__create__format}"}"
 
-  __tarball_create__staging="$(mktemp -d)"
-  mkdir -p "${__tarball_create__staging}/${__tarball_create__stem}"
+  __tarball__create__staging="$(mktemp -d)"
+  mkdir -p "${__tarball__create__staging}/${__tarball__create__stem}"
 
-  if [ -d "$__tarball_create__source" ]; then
-    cp -r "$__tarball_create__source"/. "${__tarball_create__staging}/${__tarball_create__stem}/"
+  if [ -d "$__tarball__create__source" ]; then
+    cp -r "$__tarball__create__source"/. "${__tarball__create__staging}/${__tarball__create__stem}/"
   else
-    cp "$__tarball_create__source" "${__tarball_create__staging}/${__tarball_create__stem}/"
+    cp "$__tarball__create__source" "${__tarball__create__staging}/${__tarball__create__stem}/"
   fi
 
-  mkdir -p "$__tarball_create__outdir"
+  mkdir -p "$__tarball__create__outdir"
 
-  __tarball_create__tar_flag="$(__tarball__compression_flag "$__tarball_create__format")"
+  __tarball__create__tar_flag="$(__tarball__compression_flag "$__tarball__create__format")"
 
   # The tar argv is built in the positional parameters (POSIX sh has no
   # arrays).
-  set -- tar -C "$__tarball_create__staging"
+  set -- tar -C "$__tarball__create__staging"
   # structs-lint: allow -- the flag is one more tar argument, not a struct array
-  @defined "$__tarball_create__tar_flag" && set -- "$@" "$__tarball_create__tar_flag"  # private-name-check: allow -- the name predates its module path
-  set -- "$@" -cf "${__tarball_create__outdir}/${__tarball_create__artifact_name}" "$__tarball_create__stem"
+  @defined "$__tarball__create__tar_flag" && set -- "$@" "$__tarball__create__tar_flag"
+  set -- "$@" -cf "${__tarball__create__outdir}/${__tarball__create__artifact_name}" "$__tarball__create__stem"
   "$@"
 
-  rm -rf "$__tarball_create__staging"
+  rm -rf "$__tarball__create__staging"
 
-  __tarball_create__dest="${__tarball_create__outdir}/${__tarball_create__artifact_name}"
-  __tarball_create__size="$(__tarball__human_size "$__tarball_create__dest")"
-  log "packaged ${__tarball_create__dest} (${__tarball_create__size})"
-  echo "$__tarball_create__dest"
+  __tarball__create__dest="${__tarball__create__outdir}/${__tarball__create__artifact_name}"
+  __tarball__create__size="$(__tarball__human_size "$__tarball__create__dest")"
+  log "packaged ${__tarball__create__dest} (${__tarball__create__size})"
+  echo "$__tarball__create__dest"
 }
 
 __tarball__compression_flag() {
@@ -307,24 +307,24 @@ containing the file(s) to package:
 Creates one tarball per subdirectory. Returns a JSON array of output paths.
 PUB_FUN
 tarball_create_all() {
-  __tarball_create_all__build_dir="$1"
-  __tarball_create_all__name="$2"
-  __tarball_create_all__version="$3"
-  __tarball_create_all__outdir="$4"
-  __tarball_create_all__format="${5:-$TARBALL_DEFAULT_FORMAT}"
+  __tarball__create_all__build_dir="$1"
+  __tarball__create_all__name="$2"
+  __tarball__create_all__version="$3"
+  __tarball__create_all__outdir="$4"
+  __tarball__create_all__format="${5:-$TARBALL_DEFAULT_FORMAT}"
 
-  __tarball_create_all__results="$(@arr)"
+  __tarball__create_all__results="$(@arr)"
 
-  for __tarball_create_all__triple_dir in "$__tarball_create_all__build_dir"/*/; do
-    [ -d "$__tarball_create_all__triple_dir" ] || continue
+  for __tarball__create_all__triple_dir in "$__tarball__create_all__build_dir"/*/; do
+    [ -d "$__tarball__create_all__triple_dir" ] || continue
 
-    __tarball_create_all__triple="$(basename "$__tarball_create_all__triple_dir")"
+    __tarball__create_all__triple="$(basename "$__tarball__create_all__triple_dir")"
 
-    __tarball_create_all__dest="$(tarball_create "$__tarball_create_all__triple_dir" "$__tarball_create_all__name" "$__tarball_create_all__version" "$__tarball_create_all__triple" "$__tarball_create_all__outdir" "$__tarball_create_all__format")"
-    __tarball_create_all__results="$(@push "$__tarball_create_all__results" '.' "$(@wrap "$__tarball_create_all__dest")")"
+    __tarball__create_all__dest="$(tarball_create "$__tarball__create_all__triple_dir" "$__tarball__create_all__name" "$__tarball__create_all__version" "$__tarball__create_all__triple" "$__tarball__create_all__outdir" "$__tarball__create_all__format")"
+    __tarball__create_all__results="$(@push "$__tarball__create_all__results" '.' "$(@wrap "$__tarball__create_all__dest")")"
   done
 
-  echo "$__tarball_create_all__results"
+  echo "$__tarball__create_all__results"
 }
 
 __tarball__human_size() {

@@ -40,15 +40,15 @@ check, and directive comments (shellcheck, bats tags, waivers) never flag.
 
 ## Private functions
 
-`__banner_lint__scan_files`, `__banner_lint__audit`
+`__lint__banners__scan_files`, `__lint__banners__audit`
 
 ## Constants and variables
 
-### `__banner_lint__DIR` (private constant)
+### `__lint__banners__DIR` (private constant)
 
 The directory of the awk programs, absolute so the caller's cwd does not matter.
 
-### `__banner_lint__RUNTIME` (private constant)
+### `__lint__banners__RUNTIME` (private constant)
 
 The scanner runtime every program is loaded with; it tracks the heredocs.
 

@@ -14,7 +14,7 @@ setup() {
   # lookup or network call happens.
   latest_version() { echo "0.0.8"; }
   latest_tag_date() { echo "2026-01-01T00:00:00Z"; }
-  __bump_api__tag_exists() { @false; }
+  __bump__tag_exists() { @false; }
 
   # Level with the last tag, so the manifest is not ahead and planning proceeds
   # from labels, on the dev channel the silent manifest gives. Tests of the

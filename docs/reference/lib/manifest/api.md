@@ -30,11 +30,11 @@ Usage: if @is_true "$(manifest_present)"; then ... fi
 
 ## Private functions
 
-`__manifest_api_schema_path`, `__manifest_get__read_jq_path`, `__manifest_get__read_function`
+`__manifest__api_schema_path`, `__manifest__get__read_jq_path`, `__manifest__get__read_function`
 
 ## Constants and variables
 
-### `__manifest_api_cache` (private variable)
+### `__manifest__API_CACHE` (private constant)
 
 Memoization keyed by logical schema key. A single struct object stands in for
 the bash associative array we can't use in POSIX sh; cached values are always

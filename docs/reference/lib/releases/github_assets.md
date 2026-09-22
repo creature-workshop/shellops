@@ -18,15 +18,15 @@ refuses.
 
 ## Private functions
 
-`__release_github_assets__upload_one`, `__release_github_assets__name_is`
+`__releases__github_assets__upload_one`, `__releases__github_assets__name_is`
 
 ## Constants and variables
 
-### `__release_github_assets__UPLOADED` (private constant)
+### `__releases__github_assets__UPLOADED` (private constant)
 
 How many files the last release_github_upload_missing uploaded.
 
-### `__release_github_assets__PRESENT` (private constant)
+### `__releases__github_assets__PRESENT` (private constant)
 
 How many files the last release_github_upload_missing found on the release already.
 

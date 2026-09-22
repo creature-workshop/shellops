@@ -45,6 +45,26 @@ array; empty by default. A check goes here when the code already has findings
 the team is working off: new lines still have to pass it, and a full sweep
 leaves it out rather than failing on the old ones.
 
+### `lint_config_decisions_folder`
+
+Prints the directory, relative to the repository root, that holds the
+repository's decision records; docs/decisions by default.
+
+### `lint_config_decisions_form`
+
+Prints the form the repository holds its decision records to: one-page, or
+nothing when the repository names no form.
+
+### `lint_config_decisions_page_words`
+
+Prints how many words of prose a one-page decision record may spend, 450 by
+default.
+
+### `lint_config_decisions_number_digits`
+
+Prints how many digits a one-page decision record's number is written with,
+6 by default.
+
 ## Private functions
 
 

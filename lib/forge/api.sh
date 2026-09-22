@@ -55,7 +55,7 @@ The backend a run talks to when SHELLOPS_FORGE names none. Named once so the
 fingerprint declaration below reports the default this module actually applies
 rather than a copy of it that can drift.
 CONST
-__forge_api__DEFAULT_FORGE="gitlab"
+__forge__DEFAULT_FORGE="gitlab"
 
 :<<'PUB_FUN'
 Returns the currently selected forge: "gitlab" or "forgejo".
@@ -66,7 +66,7 @@ callers can set it loosely (FORGEJO, GitLab, ...).
 Usage: forge_selected
 PUB_FUN
 forge_selected() {
-  printf '%s\n' "${SHELLOPS_FORGE:-$__forge_api__DEFAULT_FORGE}" \
+  printf '%s\n' "${SHELLOPS_FORGE:-$__forge__DEFAULT_FORGE}" \
     | tr '[:upper:]' '[:lower:]'
 }
 
@@ -129,18 +129,18 @@ when there is none. For a caller that cannot do its work unauthenticated.
 Usage: forge_require_token
 PUB_FUN
 forge_require_token() {
-  __forge_api__require_token__token="$(forge_resolve_token)"
-  if ! @defined "$__forge_api__require_token__token"; then  # private-name-check: allow -- the name predates its module path
+  __forge__require_token__forge_api__require_token__token="$(forge_resolve_token)"
+  if ! @defined "$__forge__require_token__forge_api__require_token__token"; then
     error "No forge token. Set $(forge_pr_token_env_name) or $(forge_token_env_name)."
     return 1
   fi
 
-  printf '%s\n' "$__forge_api__require_token__token"
+  printf '%s\n' "$__forge__require_token__forge_api__require_token__token"
 }
 
 # Nothing reaches the forge without these three: which forge is being talked
 # to, and the two tokens for talking to it.
-fingerprint_input "SHELLOPS_FORGE=$__forge_api__DEFAULT_FORGE"
+fingerprint_input "SHELLOPS_FORGE=$__forge__DEFAULT_FORGE"
 fingerprint_secret "$(forge_token_env_name)"
 fingerprint_secret "$(forge_pr_token_env_name)"
 
@@ -151,13 +151,13 @@ The adaptors shellops ships, by the name a call selects one with; each lives
 under lib/<name>/, entered through its api.sh, and defines the <name>_<op>
 functions once its contract has loaded.
 CONST
-__forge_api__ADAPTOR_IDS="$(@arr gitlab forgejo github)"
+__forge__ADAPTOR_IDS="$(@arr gitlab forgejo github)"
 
 : <<'CONST'
 The directory the adaptors are loaded from, fixed at load so a caller that
 points SHELLOPS_DIR elsewhere afterwards still gets the adaptors this facade came with.
 CONST
-__forge_api__LIB="$SHELLOPS_DIR/lib"
+__forge__LIB="$SHELLOPS_DIR/lib"
 
 :<<'PUB_FUN'
 Prints the registered adaptor names, one per line.
@@ -165,14 +165,14 @@ Prints the registered adaptor names, one per line.
 Usage: forge_adaptor_ids
 PUB_FUN
 forge_adaptor_ids() {
-  @foreach __forge_api__print_id "$__forge_api__ADAPTOR_IDS"
+  @foreach __forge__print_id "$__forge__ADAPTOR_IDS"
 }
 
-__forge_api__print_id() {
+__forge__print_id() {
   @unwrap "$1"
 }
 
-__forge_api__id_eq() {
+__forge__id_eq() {
   [ "$(@unwrap "$1")" = "$2" ]
 }
 
@@ -182,7 +182,7 @@ Prints true when $1 names a registered adaptor, false otherwise.
 Usage: forge_adaptor_registered gitlab
 PUB_FUN
 forge_adaptor_registered() {
-  @succeeds @defined "$(@find __forge_api__id_eq "$__forge_api__ADAPTOR_IDS" "$1")"
+  @succeeds @defined "$(@find __forge__id_eq "$__forge__ADAPTOR_IDS" "$1")"
 }
 
 :<<'PUB_FUN'
@@ -212,24 +212,24 @@ forge_load_adaptor() {
     return 0
   fi
 
-  import "$__forge_api__LIB/$1/api.sh"
+  import "$__forge__LIB/$1/api.sh"
 }
 
 :<<'FUN'
 Prints the forge a call reaches: the .forge key of an options struct $1, or
 the environment's forge when $1 is not a struct or names none.
 
-  __forge_api__forge_of '{"forge":"github"}'  ->  github
-  __forge_api__forge_of 'fix: closes !12'     ->  gitlab (SHELLOPS_FORGE unset)
+  __forge__forge_of '{"forge":"github"}'  ->  github
+  __forge__forge_of 'fix: closes !12'     ->  gitlab (SHELLOPS_FORGE unset)
 FUN
-__forge_api__forge_of() {
-  __forge_api__forge_of__named=""
+__forge__forge_of() {
+  __forge__forge_of__named=""
   case "$1" in
-    \{*) __forge_api__forge_of__named="$(@get "$1" '.forge' '')" ;;
+    \{*) __forge__forge_of__named="$(@get "$1" '.forge' '')" ;;
   esac
 
-  if @defined "$__forge_api__forge_of__named"; then
-    printf '%s\n' "$__forge_api__forge_of__named" | tr '[:upper:]' '[:lower:]'
+  if @defined "$__forge__forge_of__named"; then
+    printf '%s\n' "$__forge__forge_of__named" | tr '[:upper:]' '[:lower:]'
     return 0
   fi
 
@@ -242,72 +242,72 @@ when its functions are not yet in the process. An adaptor that has no
 <forge>_<op> fails naming the op, so a call for what a forge cannot do is a
 clear refusal rather than a missing command.
 
-Usage: __forge_api__dispatch get_review "$options"
+Usage: __forge__dispatch get_review "$options"
 FUN
-__forge_api__dispatch() {
-  __forge_api__dispatch__op="$1"
+__forge__dispatch() {
+  __forge__dispatch__op="$1"
   shift
-  __forge_api__dispatch__forge="$(__forge_api__forge_of "${1:-}")"
-  __forge_api__dispatch__fn="${__forge_api__dispatch__forge}_${__forge_api__dispatch__op}"
+  __forge__dispatch__forge="$(__forge__forge_of "${1:-}")"
+  __forge__dispatch__fn="${__forge__dispatch__forge}_${__forge__dispatch__op}"
 
-  if ! command -v "$__forge_api__dispatch__fn" >/dev/null 2>&1; then
-    forge_load_adaptor "$__forge_api__dispatch__forge" || return 1
+  if ! command -v "$__forge__dispatch__fn" >/dev/null 2>&1; then
+    forge_load_adaptor "$__forge__dispatch__forge" || return 1
   fi
-  if ! command -v "$__forge_api__dispatch__fn" >/dev/null 2>&1; then
-    error "The $__forge_api__dispatch__forge adaptor does not implement $__forge_api__dispatch__op."
+  if ! command -v "$__forge__dispatch__fn" >/dev/null 2>&1; then
+    error "The $__forge__dispatch__forge adaptor does not implement $__forge__dispatch__op."
     return 1
   fi
 
-  "$__forge_api__dispatch__fn" "$@"
+  "$__forge__dispatch__fn" "$@"
 }
 
 # inline-comment-check: allow -- one note over a table of one-line dispatchers, not a doc on the first
 : <<'PUB_FUN'
 forge_<op> dispatches to <forge>_<op> on the adaptor the call selects.
 PUB_FUN
-forge_api_base()            { __forge_api__dispatch api_base "$@"; }
-forge_token_env()           { __forge_api__dispatch token_env "$@"; }
-forge_create_release()      { __forge_api__dispatch create_release "$@"; }
-forge_upload_artifact()     { __forge_api__dispatch upload_artifact "$@"; }
-forge_get_review()          { __forge_api__dispatch get_review "$@"; }
-forge_create_review()       { __forge_api__dispatch create_review "$@"; }
-forge_update_review()       { __forge_api__dispatch update_review "$@"; }
-forge_list_comments()       { __forge_api__dispatch list_comments "$@"; }
-forge_create_comment()      { __forge_api__dispatch create_comment "$@"; }
-forge_list_review_comments()    { __forge_api__dispatch list_review_comments "$@"; }
-forge_create_review_comment()   { __forge_api__dispatch create_review_comment "$@"; }
-forge_update_review_comment()   { __forge_api__dispatch update_review_comment "$@"; }
-forge_delete_review_comment()   { __forge_api__dispatch delete_review_comment "$@"; }
-forge_list_labels()         { __forge_api__dispatch list_labels "$@"; }
-forge_create_label()        { __forge_api__dispatch create_label "$@"; }
-forge_edit_label()          { __forge_api__dispatch edit_label "$@"; }
-forge_list_org_repos()      { __forge_api__dispatch list_org_repos "$@"; }
-forge_get_raw_file()        { __forge_api__dispatch get_raw_file "$@"; }
-forge_run_status()          { __forge_api__dispatch run_status "$@"; }
-forge_create_commit_status() { __forge_api__dispatch create_commit_status "$@"; }
-forge_current_user()        { __forge_api__dispatch current_user "$@"; }
+forge_api_base()            { __forge__dispatch api_base "$@"; }
+forge_token_env()           { __forge__dispatch token_env "$@"; }
+forge_create_release()      { __forge__dispatch create_release "$@"; }
+forge_upload_artifact()     { __forge__dispatch upload_artifact "$@"; }
+forge_get_review()          { __forge__dispatch get_review "$@"; }
+forge_create_review()       { __forge__dispatch create_review "$@"; }
+forge_update_review()       { __forge__dispatch update_review "$@"; }
+forge_list_comments()       { __forge__dispatch list_comments "$@"; }
+forge_create_comment()      { __forge__dispatch create_comment "$@"; }
+forge_list_review_comments()    { __forge__dispatch list_review_comments "$@"; }
+forge_create_review_comment()   { __forge__dispatch create_review_comment "$@"; }
+forge_update_review_comment()   { __forge__dispatch update_review_comment "$@"; }
+forge_delete_review_comment()   { __forge__dispatch delete_review_comment "$@"; }
+forge_list_labels()         { __forge__dispatch list_labels "$@"; }
+forge_create_label()        { __forge__dispatch create_label "$@"; }
+forge_edit_label()          { __forge__dispatch edit_label "$@"; }
+forge_list_org_repos()      { __forge__dispatch list_org_repos "$@"; }
+forge_get_raw_file()        { __forge__dispatch get_raw_file "$@"; }
+forge_run_status()          { __forge__dispatch run_status "$@"; }
+forge_create_commit_status() { __forge__dispatch create_commit_status "$@"; }
+forge_current_user()        { __forge__dispatch current_user "$@"; }
 
-forge_merged_reviews_since() { __forge_api__dispatch merged_reviews_since "$@"; }
-forge_default_branch()       { __forge_api__dispatch default_branch "$@"; }
-forge_code_review_refs()     { __forge_api__dispatch code_review_refs "$@"; }
+forge_merged_reviews_since() { __forge__dispatch merged_reviews_since "$@"; }
+forge_default_branch()       { __forge__dispatch default_branch "$@"; }
+forge_code_review_refs()     { __forge__dispatch code_review_refs "$@"; }
 # shellcheck disable=SC2120  # forwarded "$@" is the dispatcher shape; forge_review_in_context calls it bare
-forge_current_review()       { __forge_api__dispatch current_review "$@"; }
-forge_review_labels()        { __forge_api__dispatch review_labels "$@"; }
-forge_reconcile_review_labels() { __forge_api__dispatch reconcile_review_labels "$@"; }
-forge_comment_is_reply()     { __forge_api__dispatch comment_is_reply "$@"; }
-forge_pushed_range()         { __forge_api__dispatch pushed_range "$@"; }
-forge_request_review()       { __forge_api__dispatch request_review "$@"; }
-forge_reviews_awaiting_author() { __forge_api__dispatch reviews_awaiting_author "$@"; }
-forge_mention()              { __forge_api__dispatch mention "$@"; }
-forge_review_ref()           { __forge_api__dispatch review_ref "$@"; }
-forge_review_for_branch()    { __forge_api__dispatch review_for_branch "$@"; }
-forge_review_pipeline()      { __forge_api__dispatch review_pipeline "$@"; }
-forge_download_job_artifacts() { __forge_api__dispatch download_job_artifacts "$@"; }
-forge_no_run_push_options()  { __forge_api__dispatch no_run_push_options "$@"; }
-forge_current_run()          { __forge_api__dispatch current_run "$@"; }
-forge_branch_head()          { __forge_api__dispatch branch_head "$@"; }
-forge_running_runs()         { __forge_api__dispatch running_runs "$@"; }
-forge_cancel_run()           { __forge_api__dispatch cancel_run "$@"; }
+forge_current_review()       { __forge__dispatch current_review "$@"; }
+forge_review_labels()        { __forge__dispatch review_labels "$@"; }
+forge_reconcile_review_labels() { __forge__dispatch reconcile_review_labels "$@"; }
+forge_comment_is_reply()     { __forge__dispatch comment_is_reply "$@"; }
+forge_pushed_range()         { __forge__dispatch pushed_range "$@"; }
+forge_request_review()       { __forge__dispatch request_review "$@"; }
+forge_reviews_awaiting_author() { __forge__dispatch reviews_awaiting_author "$@"; }
+forge_mention()              { __forge__dispatch mention "$@"; }
+forge_review_ref()           { __forge__dispatch review_ref "$@"; }
+forge_review_for_branch()    { __forge__dispatch review_for_branch "$@"; }
+forge_review_pipeline()      { __forge__dispatch review_pipeline "$@"; }
+forge_download_job_artifacts() { __forge__dispatch download_job_artifacts "$@"; }
+forge_no_run_push_options()  { __forge__dispatch no_run_push_options "$@"; }
+forge_current_run()          { __forge__dispatch current_run "$@"; }
+forge_branch_head()          { __forge__dispatch branch_head "$@"; }
+forge_running_runs()         { __forge__dispatch running_runs "$@"; }
+forge_cancel_run()           { __forge__dispatch cancel_run "$@"; }
 
 :<<'PUB_FUN'
 Downloads the artifacts archive job $2 kept and unpacks it into directory $3,
@@ -316,10 +316,10 @@ over whatever earlier archives left there; unzip is what opens it.
   $1 forge options   $2 job id   $3 directory
 PUB_FUN
 forge_unpack_job_artifacts() {
-  __forge_unpack_job_artifacts__zip="$3/$2.zip"
-  forge_download_job_artifacts "$(@set "$1" '.job_id' "$2")" "$__forge_unpack_job_artifacts__zip" || return 1
-  unzip -q -o "$__forge_unpack_job_artifacts__zip" -d "$3" || return 1
-  rm -f "$__forge_unpack_job_artifacts__zip"
+  __forge__unpack_job_artifacts__zip="$3/$2.zip"
+  forge_download_job_artifacts "$(@set "$1" '.job_id' "$2")" "$__forge__unpack_job_artifacts__zip" || return 1
+  unzip -q -o "$__forge__unpack_job_artifacts__zip" -d "$3" || return 1
+  rm -f "$__forge__unpack_job_artifacts__zip"
 }
 
 :<<'PUB_FUN'
@@ -353,17 +353,17 @@ answers unauthenticated, so the caller decides whether that is fatal.
 Usage: forge_token_for github "$ARG_TOKEN_ENV"
 PUB_FUN
 forge_token_for() {
-  __forge_api__token_for__env="$2"
-  if ! @defined "$__forge_api__token_for__env"; then
-    __forge_api__token_for__env="$(forge_token_env_for "$1")"
+  __forge__token_for__forge_api__token_for__env="$2"
+  if ! @defined "$__forge__token_for__forge_api__token_for__env"; then
+    __forge__token_for__forge_api__token_for__env="$(forge_token_env_for "$1")"
   fi
 
-  __forge_api__token_for__token="$(eval "printf '%s' \"\${$__forge_api__token_for__env:-}\"")"
-  if ! @defined "$__forge_api__token_for__token"; then
-    log "$__forge_api__token_for__env is unset; asking $1 unauthenticated"
+  __forge__token_for__forge_api__token_for__token="$(eval "printf '%s' \"\${$__forge__token_for__forge_api__token_for__env:-}\"")"
+  if ! @defined "$__forge__token_for__forge_api__token_for__token"; then
+    log "$__forge__token_for__forge_api__token_for__env is unset; asking $1 unauthenticated"
   fi
 
-  printf '%s\n' "$__forge_api__token_for__token"
+  printf '%s\n' "$__forge__token_for__forge_api__token_for__token"
 }
 
 :<<'PUB_FUN'
@@ -388,14 +388,14 @@ cannot reach, and that is a gap in what is legible rather than a broken run.
 Usage: forge_code_review_description "$options" "$number"
 PUB_FUN
 forge_code_review_description() {
-  __forge_code_review_description__options="$(@set "$1" '.review_number' "$2")"
-  __forge_code_review_description__review="$(
-    forge_get_review "$__forge_code_review_description__options" 2>/dev/null
+  __forge__code_review_description__options="$(@set "$1" '.review_number' "$2")"
+  __forge__code_review_description__review="$(
+    forge_get_review "$__forge__code_review_description__options" 2>/dev/null
   )" || true
 
-  @defined "$__forge_code_review_description__review" || return 0
+  @defined "$__forge__code_review_description__review" || return 0
 
-  @let "$__forge_code_review_description__review" __forge_code_review_description__ title body
+  @let "$__forge__code_review_description__review" __forge_code_review_description__ title body
   printf '%s\n' "$__forge_code_review_description__title"
   printf '%s\n' "$__forge_code_review_description__body"
   @unlet __forge_code_review_description__ title body
@@ -414,14 +414,14 @@ forge_code_review_description.
 Usage: forge_code_review_comments "$options" "$number"
 PUB_FUN
 forge_code_review_comments() {
-  __forge_code_review_comments__options="$(@set "$1" '.review_number' "$2")"
-  __forge_code_review_comments__comments="$(
-    forge_list_review_comments "$__forge_code_review_comments__options" 2>/dev/null
+  __forge__code_review_comments__options="$(@set "$1" '.review_number' "$2")"
+  __forge__code_review_comments__comments="$(
+    forge_list_review_comments "$__forge__code_review_comments__options" 2>/dev/null
   )" || true
 
-  @defined "$__forge_code_review_comments__comments" || { @arr; return 0; }
+  @defined "$__forge__code_review_comments__comments" || { @arr; return 0; }
 
-  printf '%s\n' "$__forge_code_review_comments__comments"
+  printf '%s\n' "$__forge__code_review_comments__comments"
 }
 
 :<<'PUB_FUN'
@@ -437,14 +437,14 @@ deliberate, so it stays.
 Usage: forge_comment_authored_body "$comment"
 PUB_FUN
 forge_comment_authored_body() {
-  __forge_comment_authored_body__body="$(@get "$1" '.body' '')"
+  __forge__comment_authored_body__body="$(@get "$1" '.body' '')"
 
   if [ "$(forge_comment_is_reply "$1")" = true ]; then
-    printf '%s\n' "$__forge_comment_authored_body__body" | markdown_strip_leading_quote
+    printf '%s\n' "$__forge__comment_authored_body__body" | markdown_strip_leading_quote
     return 0
   fi
 
-  printf '%s\n' "$__forge_comment_authored_body__body"
+  printf '%s\n' "$__forge__comment_authored_body__body"
 }
 
 :<<'PUB_FUN'
@@ -455,9 +455,9 @@ outside a code-review pipeline.
 Usage: forge_review_in_context
 PUB_FUN
 forge_review_in_context() {
-  __forge_review_in_context__given="${CI_COMMIT_PULL_REQUEST:-}"
-  if @defined "$__forge_review_in_context__given"; then
-    printf '%s\n' "$__forge_review_in_context__given"
+  __forge__review_in_context__given="${CI_COMMIT_PULL_REQUEST:-}"
+  if @defined "$__forge__review_in_context__given"; then
+    printf '%s\n' "$__forge__review_in_context__given"
     return 0
   fi
 
@@ -485,36 +485,36 @@ happened without repeating the lookup.
 Usage: forge_hand_back_reviews "$review_options"
 PUB_FUN
 forge_hand_back_reviews() {
-  __forge_hand_back_reviews__found="$(forge_reviews_awaiting_author "$1")" || return 1
+  __forge__hand_back_reviews__found="$(forge_reviews_awaiting_author "$1")" || return 1
 
-  @foreach __forge_api__hand_back_review "$__forge_hand_back_reviews__found" "$1" || return 1
+  @foreach __forge__hand_back_review "$__forge__hand_back_reviews__found" "$1" || return 1
 
-  printf '%s\n' "$__forge_hand_back_reviews__found"
+  printf '%s\n' "$__forge__hand_back_reviews__found"
 }
 
 :<<'FUN'
 Hands one code review back to each reviewer waiting on it. @foreach hands the
 review over as JSON, ready to read.
 
-Usage: __forge_api__hand_back_review "$review" "$options"
+Usage: __forge__hand_back_review "$review" "$options"
 FUN
-__forge_api__hand_back_review() {
-  @foreach __forge_api__request_review_from "$(@get "$1" '.reviewers')" "$1" "$2"
+__forge__hand_back_review() {
+  @foreach __forge__request_review_from "$(@get "$1" '.reviewers')" "$1" "$2"
 }
 
 :<<'FUN'
 Requests review on one code review from one reviewer. @foreach hands the
 username over still JSON-encoded, so it is unwrapped before it is used.
 
-Usage: __forge_api__request_review_from '"jerrod"' "$review" "$options"
+Usage: __forge__request_review_from '"jerrod"' "$review" "$options"
 FUN
-__forge_api__request_review_from() {
-  __forge_api__request_review_from__options="$(@set "$3" \
+__forge__request_review_from() {
+  __forge__request_review_from__options="$(@set "$3" \
     '.review_number' "$(@get "$2" '.iid')" \
     '.reviewer'  "$(@unwrap "$1")"
   )"
 
-  forge_request_review "$__forge_api__request_review_from__options" >/dev/null
+  forge_request_review "$__forge__request_review_from__options" >/dev/null
 }
 
 :<<'PUB_FUN'
@@ -528,24 +528,24 @@ and says how far the forge had got.
 Usage: outcome="$(forge_wait_for_run "$run_options")"
 PUB_FUN
 forge_wait_for_run() {
-  __forge_wait_for_run__forge="$(__forge_api__forge_of "$1")"
+  __forge__wait_for_run__forge="$(__forge__forge_of "$1")"
   @let "$1" __forge_wait_for_run__ sha timeout_seconds interval_seconds grace_seconds
   @defined "$__forge_wait_for_run__timeout_seconds" || __forge_wait_for_run__timeout_seconds=1800
   @defined "$__forge_wait_for_run__interval_seconds" || __forge_wait_for_run__interval_seconds=15
   @defined "$__forge_wait_for_run__grace_seconds" || __forge_wait_for_run__grace_seconds=120
-  __forge_wait_for_run__polls="$(__forge_base__polls "$__forge_wait_for_run__timeout_seconds" "$__forge_wait_for_run__interval_seconds")"
-  __forge_wait_for_run__grace_seconds="$(__forge_base__polls "$__forge_wait_for_run__grace_seconds" "$__forge_wait_for_run__interval_seconds")"
-  __forge_wait_for_run__poll=0
-  __forge_wait_for_run__since_carried=0
+  __forge__wait_for_run__polls="$(forge__base__polls "$__forge_wait_for_run__timeout_seconds" "$__forge_wait_for_run__interval_seconds")"
+  __forge_wait_for_run__grace_seconds="$(forge__base__polls "$__forge_wait_for_run__grace_seconds" "$__forge_wait_for_run__interval_seconds")"
+  __forge__wait_for_run__poll=0
+  __forge__wait_for_run__since_carried=0
 
   while :; do
-    __forge_wait_for_run__status="$(forge_run_status "$1")" || return 1
-    __forge_wait_for_run__poll=$(( __forge_wait_for_run__poll + 1 ))
-    @let "$__forge_wait_for_run__status" __forge_wait_for_run__ carried state url
+    __forge__wait_for_run__status="$(forge_run_status "$1")" || return 1
+    __forge__wait_for_run__poll=$(( __forge__wait_for_run__poll + 1 ))
+    @let "$__forge__wait_for_run__status" __forge_wait_for_run__ carried state url
 
     if @is_true "$__forge_wait_for_run__carried"; then
-      __forge_wait_for_run__since_carried=$(( __forge_wait_for_run__since_carried + 1 ))
-      if @is_true "$(__forge_api__run_settled "$__forge_wait_for_run__state" "$__forge_wait_for_run__since_carried" "$__forge_wait_for_run__grace_seconds")"; then
+      __forge__wait_for_run__since_carried=$(( __forge__wait_for_run__since_carried + 1 ))
+      if @is_true "$(__forge__run_settled "$__forge_wait_for_run__state" "$__forge__wait_for_run__since_carried" "$__forge_wait_for_run__grace_seconds")"; then
         @obj \
           '.state' "$__forge_wait_for_run__state" \
           '.url'   "$__forge_wait_for_run__url"
@@ -555,8 +555,8 @@ forge_wait_for_run() {
       fi
     fi
 
-    if [ "$__forge_wait_for_run__poll" -ge "$__forge_wait_for_run__polls" ]; then
-      error "Timed out after ${__forge_wait_for_run__timeout_seconds}s waiting for $__forge_wait_for_run__forge to finish its run on $__forge_wait_for_run__sha: $(__forge_api__how_far "$__forge_wait_for_run__status")"
+    if [ "$__forge__wait_for_run__poll" -ge "$__forge__wait_for_run__polls" ]; then
+      error "Timed out after ${__forge_wait_for_run__timeout_seconds}s waiting for $__forge__wait_for_run__forge to finish its run on $__forge_wait_for_run__sha: $(__forge__how_far "$__forge__wait_for_run__status")"
       return 1
     fi
 
@@ -568,21 +568,21 @@ forge_wait_for_run() {
 Prints how far a forge had got with a commit when the wait ran out, from the
 last answer $1 its <forge>_run_status gave.
 
-Usage: __forge_api__how_far "$status"
+Usage: __forge__how_far "$status"
 FUN
-__forge_api__how_far() {
-  @let "$1" __forge_api__how_far__ carried state
+__forge__how_far() {
+  @let "$1" __forge__how_far__ carried state
 
-  if ! @is_true "$__forge_api__how_far__carried"; then
+  if ! @is_true "$__forge__how_far__carried"; then
     printf 'it does not hold the commit\n'
     return 0
   fi
 
-  case "$__forge_api__how_far__state" in
+  case "$__forge__how_far__state" in
     "$forge__OUTCOME_NONE") printf 'it shows no run\n' ;;
     *)                      printf 'its run has not finished\n' ;;
   esac
-  @unlet __forge_api__how_far__ carried state
+  @unlet __forge__how_far__ carried state
 }
 
 :<<'FUN'
@@ -591,9 +591,9 @@ it is still worth another look: a pending run is never settled, a passed or
 failed one always is, and no run at all is settled only after $2 looks have
 reached the grace of $3, since a forge takes a moment to create a run.
 
-Usage: __forge_api__run_settled "$state" "$looks_since_carried" "$grace_looks"
+Usage: __forge__run_settled "$state" "$looks_since_carried" "$grace_looks"
 FUN
-__forge_api__run_settled() {
+__forge__run_settled() {
   case "$1" in
     "$forge__OUTCOME_SUCCESS"|"$forge__OUTCOME_FAILURE") @true ;;
     "$forge__OUTCOME_NONE")                             @succeeds [ "$2" -ge "$3" ] ;;

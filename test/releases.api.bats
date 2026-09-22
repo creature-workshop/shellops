@@ -14,7 +14,7 @@ setup() {
 }
 
 @test "load_release_config: falls back to default when consumer config is missing" {
-  __releases_api__CONFIG_FILE="/nonexistent/releases.json"
+  __releases__CONFIG_FILE="/nonexistent/releases.json"
 
   run --separate-stderr load_release_config
   assert_success
@@ -26,7 +26,7 @@ setup() {
 }
 
 @test "load_release_config: fallback output is valid JSON with expected structure" {
-  __releases_api__CONFIG_FILE="/nonexistent/releases.json"
+  __releases__CONFIG_FILE="/nonexistent/releases.json"
 
   run --separate-stderr load_release_config
   assert_success

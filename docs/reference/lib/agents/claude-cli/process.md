@@ -9,5 +9,5 @@ there would.
 
 ## Private functions
 
-`__claude_cli__session_id`, `__claude_cli__open_session`, `__claude_cli__started`, `__claude_cli__new_start`, `__claude_cli__start`, `__claude_cli__argv`
+`__agents__claude_cli__session_id`, `__agents__claude_cli__open_session`, `__agents__claude_cli__started`, `__agents__claude_cli__new_start`, `__agents__claude_cli__start`, `__agents__claude_cli__argv`
 

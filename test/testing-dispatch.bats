@@ -178,7 +178,7 @@ __stub_suite_schema() {
 
 @test "area_names_from_review: reads the review's area/* labels via the fetch seam" {
   set_review_context "42"
-  __testing_dispatch__fetch_labels() { echo '["area/lib","type/feature","area/cli"]'; }
+  __testing__dispatch__fetch_labels() { echo '["area/lib","type/feature","area/cli"]'; }
 
   run testing_area_names_from_review
   assert_success
@@ -976,7 +976,7 @@ JSON
 @test "attach_reached: a resolver that answers with nothing fails rather than running nothing" {
   testing_attach_tests() { printf '\n'; }
 
-  run __testing_dispatch__attach_reached "$(@obj)" '["actions"]' "$(@obj)" "$(@false)"
+  run __testing__dispatch__attach_reached "$(@obj)" '["actions"]' "$(@obj)" "$(@false)"
   assert_failure
   assert_output --partial "produced no selection"
 }
@@ -984,13 +984,13 @@ JSON
 @test "attach_reached: a resolver that answers with garbage fails rather than running nothing" {
   testing_attach_tests() { printf 'jq: error: not json\n'; }
 
-  run __testing_dispatch__attach_reached "$(@obj)" '["actions"]' "$(@obj)" "$(@false)"
+  run __testing__dispatch__attach_reached "$(@obj)" '["actions"]' "$(@obj)" "$(@false)"
   assert_failure
   assert_output --partial "produced no selection"
 }
 
 @test "plan_scoped: an empty but valid selection is a no-op plan, not a failure" {
-  run __testing_dispatch__plan_scoped "$(@obj)" "$(@obj)" "$(@obj)" '["actions"]'
+  run __testing__dispatch__plan_scoped "$(@obj)" "$(@obj)" "$(@obj)" '["actions"]'
   assert_success
   assert_output --partial "nothing to run"
 }

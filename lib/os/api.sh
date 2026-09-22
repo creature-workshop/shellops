@@ -15,11 +15,11 @@ prints /, and an empty path prints nothing.
 Usage: os_existing_dir <path>
 PUB_FUN
 os_existing_dir() {
-  __os_existing_dir__dir="$1"
-  while [ -n "$__os_existing_dir__dir" ] \
-    && [ "$__os_existing_dir__dir" != / ] \
-    && [ ! -d "$__os_existing_dir__dir" ]; do
-    __os_existing_dir__dir="$(dirname -- "$__os_existing_dir__dir")"
+  __os__existing_dir__dir="$1"
+  while [ -n "$__os__existing_dir__dir" ] \
+    && [ "$__os__existing_dir__dir" != / ] \
+    && [ ! -d "$__os__existing_dir__dir" ]; do
+    __os__existing_dir__dir="$(dirname -- "$__os__existing_dir__dir")"
   done
-  printf '%s\n' "$__os_existing_dir__dir"
+  printf '%s\n' "$__os__existing_dir__dir"
 }

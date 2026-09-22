@@ -24,10 +24,10 @@ testing_metrics_ratio_display() {
     return 0
   fi
 
-  __testing_metrics__ratio_display__tenths=$(( $1 * 1000 / $2 ))
+  __testing__metrics__ratio_display__testing_metrics__ratio_display__tenths=$(( $1 * 1000 / $2 ))
   printf '%s.%s%%\n' \
-    "$((__testing_metrics__ratio_display__tenths / 10))" \
-    "$((__testing_metrics__ratio_display__tenths % 10))"
+    "$((__testing__metrics__ratio_display__testing_metrics__ratio_display__tenths / 10))" \
+    "$((__testing__metrics__ratio_display__testing_metrics__ratio_display__tenths % 10))"
 }
 
 :<<'PUB_FUN'
@@ -62,10 +62,10 @@ the count names the narrowed and inert runs.
 Usage: testing_metrics_streak_display "$streak" "$last_escape_at" "$goal"
 PUB_FUN
 testing_metrics_streak_display() {
-  __testing_metrics__streak_display__count="$1 of $3 narrowed & inert runs in a row without missed failures"
+  __testing__metrics__streak_display__testing_metrics__streak_display__count="$1 of $3 narrowed & inert runs in a row without missed failures"
   if ! @defined "$2" || [ "$2" = null ]; then
-    printf '%s, no escape recorded\n' "$__testing_metrics__streak_display__count"
+    printf '%s, no escape recorded\n' "$__testing__metrics__streak_display__testing_metrics__streak_display__count"
     return 0
   fi
-  printf '%s since the escape at %s\n' "$__testing_metrics__streak_display__count" "$2"
+  printf '%s since the escape at %s\n' "$__testing__metrics__streak_display__testing_metrics__streak_display__count" "$2"
 }

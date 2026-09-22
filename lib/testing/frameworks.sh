@@ -22,12 +22,12 @@ plugin does not load.
 Usage: testing_load_runners <root>
 PUB_FUN
 testing_load_runners() {
-  __testing_load_runners__files="$(
+  __testing__load_runners__files="$(
     find "$1" -name '*.runner.op.sh' \
       | LC_ALL=C sort
   )"
 
-  args_call_with_lines __testing_frameworks__load_each "$__testing_load_runners__files"
+  args_call_with_lines __testing__frameworks__load_each "$__testing__load_runners__files"
 }
 
 : <<'FUN'
@@ -35,10 +35,10 @@ Imports each plugin <file> and loads the runner it defines. Runs in the
 importing shell, not a pipeline, so the functions a plugin defines stay
 defined.
 FUN
-__testing_frameworks__load_each() {
-  for __testing_frameworks__load_each__file in "$@"; do
-    import "$__testing_frameworks__load_each__file" || return 1
-    testing_load_runner "$(testing_runner_id_of "$__testing_frameworks__load_each__file")" || return 1
+__testing__frameworks__load_each() {
+  for __testing__frameworks__load_each__file in "$@"; do
+    import "$__testing__frameworks__load_each__file" || return 1
+    testing_load_runner "$(testing_runner_id_of "$__testing__frameworks__load_each__file")" || return 1
   done
 }
 
@@ -49,8 +49,8 @@ directory and without the .runner.op.sh suffix.
     testing_runner_id_of lib/testing/frameworks/nextest/nextest.runner.op.sh  ->  nextest
 PUB_FUN
 testing_runner_id_of() {
-  __testing_runner_id_of__base="${1##*/}"
-  printf '%s\n' "${__testing_runner_id_of__base%.runner.op.sh}"
+  __testing__runner_id_of__base="${1##*/}"
+  printf '%s\n' "${__testing__runner_id_of__base%.runner.op.sh}"
 }
 
 testing_load_runners "$SHELLOPS_DIR/lib/testing/frameworks"

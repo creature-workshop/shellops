@@ -29,21 +29,21 @@ args:
   $3  The escapes per selector ({<id>: [keys]}), optional
 PUB_FUN
 testing_metrics_record_verdict() {
-  __testing_metrics_record_verdict__record="$(__testing_metrics__read "$1")" || {
+  __testing__metrics__record_verdict__record="$(__testing__metrics__read "$1")" || {
     warn "testing/metrics: cannot read $1; no verdict written."
     return 0
   }
 
-  __testing_metrics_record_verdict__judged="$(@patch \
-    "$(@set "$__testing_metrics_record_verdict__record" '.escapes' "$2")" \
+  __testing__metrics__record_verdict__judged="$(@patch \
+    "$(@set "$__testing__metrics__record_verdict__record" '.escapes' "$2")" \
     '.selector_escapes' "${3:-}"
   )"
-  if ! @is_true "$(__testing_metrics__valid "$__testing_metrics_record_verdict__judged")"; then
+  if ! @is_true "$(__testing__metrics__valid "$__testing__metrics__record_verdict__judged")"; then
     error "testing/metrics: refusing to write a verdict the schema rejects (errors above)."
     return 0
   fi
 
-  if ! printf '%s\n' "$__testing_metrics_record_verdict__judged" > "$1" 2>/dev/null; then
+  if ! printf '%s\n' "$__testing__metrics__record_verdict__judged" > "$1" 2>/dev/null; then
     warn "testing/metrics: cannot write $1; no verdict written."
     return 0
   fi

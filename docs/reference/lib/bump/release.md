@@ -21,5 +21,5 @@ Options JSON fields:
 
 ## Private functions
 
-`__bump_api__plan_release`
+`__bump__plan_release`
 

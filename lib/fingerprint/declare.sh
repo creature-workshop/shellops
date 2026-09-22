@@ -59,26 +59,26 @@ fingerprint_input() {
     return 1
   fi
 
-  __fingerprint_input__names="$(@arr "${1%%=*}")"
-  __fingerprint_input__default=''
+  __fingerprint__input__names="$(@arr "${1%%=*}")"
+  __fingerprint__input__default=''
   case "$1" in
-    *=*) __fingerprint_input__default="${1#*=}" ;;
+    *=*) __fingerprint__input__default="${1#*=}" ;;
   esac
 
   shift
-  __fingerprint_input__names="$(@concat \
-    "$__fingerprint_input__names" \
+  __fingerprint__input__names="$(@concat \
+    "$__fingerprint__input__names" \
     "$(@arr "$@")"
   )"
 
   __fingerprint__declare \
     input \
-    "$__fingerprint_input__names" \
-    "$__fingerprint_input__default"
+    "$__fingerprint__input__names" \
+    "$__fingerprint__input__default"
 
   __fingerprint__bind_default \
-    "$__fingerprint_input__names" \
-    "$__fingerprint_input__default"
+    "$__fingerprint__input__names" \
+    "$__fingerprint__input__default"
 }
 
 :<<'FUN'

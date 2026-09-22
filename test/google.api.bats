@@ -86,23 +86,23 @@ rpc_error() {
   jq -n -c --arg code "$1" --arg status "$2" '{"error":{"code":($code|tonumber),"message":$status,"status":$status}}'
 }
 
-@test "__google_api__retryable: the refusals Google's error guide says to retry with backoff" {
+@test "__google__retryable: the refusals Google's error guide says to retry with backoff" {
   for status in 429 500 502 503 504 ""; do
-    [ "$(__google_api__retryable "$status" "")" = true ] || fail "HTTP '$status' should be retried"
+    [ "$(__google__retryable "$status" "")" = true ] || fail "HTTP '$status' should be retried"
   done
-  [ "$(__google_api__retryable 429 "$(rpc_error 429 RESOURCE_EXHAUSTED)")" = true ]
-  [ "$(__google_api__retryable 403 "$(drive_error 403 rateLimitExceeded)")" = true ]
-  [ "$(__google_api__retryable 403 "$(drive_error 403 userRateLimitExceeded)")" = true ]
+  [ "$(__google__retryable 429 "$(rpc_error 429 RESOURCE_EXHAUSTED)")" = true ]
+  [ "$(__google__retryable 403 "$(drive_error 403 rateLimitExceeded)")" = true ]
+  [ "$(__google__retryable 403 "$(drive_error 403 userRateLimitExceeded)")" = true ]
 }
 
-@test "__google_api__retryable: the refusals Google's error guide says to fix instead, and a body that is no envelope" {
+@test "__google__retryable: the refusals Google's error guide says to fix instead, and a body that is no envelope" {
   for reason in dailyLimitExceeded sharingRateLimitExceeded storageQuotaExceeded insufficientFilePermissions domainPolicy; do
-    [ "$(__google_api__retryable 403 "$(drive_error 403 "$reason")")" = false ] || fail "403 $reason should not be retried"
+    [ "$(__google__retryable 403 "$(drive_error 403 "$reason")")" = false ] || fail "403 $reason should not be retried"
   done
-  [ "$(__google_api__retryable 401 "$(drive_error 401 authError)")" = false ]
-  [ "$(__google_api__retryable 404 "$(drive_error 404 notFound)")" = false ]
-  [ "$(__google_api__retryable 400 "$(rpc_error 400 INVALID_ARGUMENT)")" = false ]
-  [ "$(__google_api__retryable 403 '<html>Forbidden</html>')" = false ]
+  [ "$(__google__retryable 401 "$(drive_error 401 authError)")" = false ]
+  [ "$(__google__retryable 404 "$(drive_error 404 notFound)")" = false ]
+  [ "$(__google__retryable 400 "$(rpc_error 400 INVALID_ARGUMENT)")" = false ]
+  [ "$(__google__retryable 403 '<html>Forbidden</html>')" = false ]
 }
 
 @test "google_get: a 401 is answered once by forgetting the cached token, minting afresh and sending again" {
@@ -176,7 +176,7 @@ rpc_error() {
 }
 
 @test "google_get: the request path is clean under set -u" {
-  __google_auth__cache_token "$OPTS" ya29.cached 3600
+  __google__auth__cache_token "$OPTS" ya29.cached 3600
   curl() { printf '{"id":"1OtM"}\n200'; }
   export -f curl
   run bash -uc '. "$SHELLOPS_DIR/.envrc" > /dev/null 2>&1; import "$SHELLOPS_DIR/lib/google/api.sh"; google_post drive files "$(@obj ".name" "scratch")" "$(@obj ".fields" "id")" "$(new_google_options)"'
@@ -192,7 +192,7 @@ rpc_error() {
   assert_success
   [ "$(requests_after_token)" = "PATCH https://www.googleapis.com/upload/drive/v3/files/1OtM?uploadType=media&supportsAllDrives=true" ]
   [ "$(http_mock_body_log | sed -n 2p)" = "a,b,c" ]
-  opts="$(__google_api__http_opts "$request" "$OPTS")"
+  opts="$(__google__http_opts "$request" "$OPTS")"
   [ "$(@get "$opts" '.content_type')" = "text/csv" ]
 }
 
@@ -206,15 +206,15 @@ rpc_error() {
   [ -z "$(@get "$request" '.content_type')" ]
 }
 
-@test "__google_api__http_opts: a JSON body goes out as application/json, a named type wins, and a bodiless request sends none" {
+@test "__google__http_opts: a JSON body goes out as application/json, a named type wins, and a bodiless request sends none" {
   json_request="$(@set "$(new_google_request POST sheets spreadsheets)" '.body' "$(@obj '.properties.title' 'x')")"
-  json="$(__google_api__http_opts "$json_request" "$OPTS")"
+  json="$(__google__http_opts "$json_request" "$OPTS")"
   [ "$(@get "$json" '.content_type')" = "application/json" ]
   typed_request="$(@set "$(new_google_request PATCH upload files/1)" '.body' 'a,b' '.content_type' 'text/csv')"
-  typed="$(__google_api__http_opts "$typed_request" "$OPTS")"
+  typed="$(__google__http_opts "$typed_request" "$OPTS")"
   [ "$(@get "$typed" '.content_type')" = "text/csv" ]
   bare_request="$(new_google_request GET drive files/1)"
-  bare="$(__google_api__http_opts "$bare_request" "$OPTS")"
+  bare="$(__google__http_opts "$bare_request" "$OPTS")"
   [ -z "$(@get "$bare" '.content_type' '')" ]
   [ "$(@get "$bare" '.auth')" = "Bearer ya29.test" ]
   [ "$(@get "$bare" '.retries')" = "1" ]
@@ -233,14 +233,14 @@ rpc_error() {
   [ "$(cat "$uploaded")" = "a,b,c" ]
 }
 
-@test "__google_api__valid_fields: the grammar admits paths, groups and commas, and nothing else" {
-  [ "$(__google_api__valid_fields 'files(id,name),nextPageToken')" = true ]
-  [ "$(__google_api__valid_fields 'sheets.properties(sheetId,gridProperties(rowCount))')" = true ]
-  [ "$(__google_api__valid_fields '*')" = true ]
-  [ "$(__google_api__valid_fields 'files(id,name')" = false ]
-  [ "$(__google_api__valid_fields 'files(id,,name)')" = false ]
-  [ "$(__google_api__valid_fields 'id,name,')" = false ]
-  [ "$(__google_api__valid_fields 'files(id name)')" = false ]
+@test "__google__valid_fields: the grammar admits paths, groups and commas, and nothing else" {
+  [ "$(__google__valid_fields 'files(id,name),nextPageToken')" = true ]
+  [ "$(__google__valid_fields 'sheets.properties(sheetId,gridProperties(rowCount))')" = true ]
+  [ "$(__google__valid_fields '*')" = true ]
+  [ "$(__google__valid_fields 'files(id,name')" = false ]
+  [ "$(__google__valid_fields 'files(id,,name)')" = false ]
+  [ "$(__google__valid_fields 'id,name,')" = false ]
+  [ "$(__google__valid_fields 'files(id name)')" = false ]
 }
 
 @test "google_fields: a mask the grammar does not admit is an error naming the file" {
@@ -279,13 +279,13 @@ rpc_error() {
   [ "$(http_query_decode "$second_page")" = "GET https://www.googleapis.com/drive/v3/files/1OtM/comments?fields=nextPageToken,comments(id,content)&includeItemsFromAllDrives=true&pageToken=p2&supportsAllDrives=true" ]
 }
 
-@test "__google_api__backoff_secs: doubles the base per attempt, plus a jitter no larger than the cap" {
+@test "__google__backoff_secs: doubles the base per attempt, plus a jitter no larger than the cap" {
   GOOGLE_API_BACKOFF_BASE_SECS=1
-  [ "$(__google_api__backoff_secs 1)" = "1" ]
-  [ "$(__google_api__backoff_secs 2)" = "2" ]
-  [ "$(__google_api__backoff_secs 4)" = "8" ]
+  [ "$(__google__backoff_secs 1)" = "1" ]
+  [ "$(__google__backoff_secs 2)" = "2" ]
+  [ "$(__google__backoff_secs 4)" = "8" ]
   GOOGLE_API_JITTER_MAX_SECS=2
-  wait="$(__google_api__backoff_secs 1)"
+  wait="$(__google__backoff_secs 1)"
   [ "$wait" -ge 1 ] && [ "$wait" -le 3 ]
 }
 

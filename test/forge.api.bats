@@ -97,7 +97,7 @@ source "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/forge/api.sh"
 
 dispatchers() {
-  grep -oE '^forge_[a-z_]+\(\)[[:space:]]*\{[[:space:]]*__forge_api__dispatch [a-z_]+' \
+  grep -oE '^forge_[a-z_]+\(\)[[:space:]]*\{[[:space:]]*__forge__dispatch [a-z_]+' \
     "$SHELLOPS_DIR/lib/forge/api.sh" \
     | sed 's/^forge_//; s/().*//'
 }

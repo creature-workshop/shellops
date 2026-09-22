@@ -63,5 +63,5 @@ Usage: diff_labels "$desired_flat" "$actual_forgejo"
 
 ## Private functions
 
-`__labels_api__inject_computed_areas`, `__labels_api__load_base`, `__labels_api__load_repo_labels`, `__labels_api__validate`, `__labels_api__find_missing_colors`, `__labels_api__merge`, `__labels_api__merge_category`, `__labels_api__merge_existing`, `__labels_api__add_new`
+`__labels__inject_computed_areas`, `__labels__load_base`, `__labels__load_repo_labels`, `__labels__validate`, `__labels__find_missing_colors`, `__labels__merge`, `__labels__merge_category`, `__labels__merge_existing`, `__labels__add_new`
 

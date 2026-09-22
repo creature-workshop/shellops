@@ -34,15 +34,15 @@ Usage: forgejo_upload_package_file "$package_options"
 
 ## Private functions
 
-`__forgejo_api__publish_package_file`, `__forgejo_api__package_file_complete`, `__forgejo_api__package_http_opts`, `__forgejo_api__put_package_file`
+`__forgejo__publish_package_file`, `__forgejo__package_file_complete`, `__forgejo__package_http_opts`, `__forgejo__put_package_file`
 
 ## Constants and variables
 
-### `__forgejo_api__UPLOADED` (private constant)
+### `__forgejo__UPLOADED` (private constant)
 
 How many files the last forgejo_publish_package_files uploaded.
 
-### `__forgejo_api__PRESENT` (private constant)
+### `__forgejo__PRESENT` (private constant)
 
 How many files the last forgejo_publish_package_files found in the registry already.
 

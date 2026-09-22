@@ -23,12 +23,12 @@ picks it up.
       ->  dist/.tex/one-pager.tex
 PUB_FUN
 pandoc_markdown_to_tex() {
-  __pandoc_markdown_to_tex__target="$3/$(basename "$1" .md).tex"
+  __pandoc__markdown_to_tex__target="$3/$(basename "$1" .md).tex"
   mkdir -p "$3"
   if @defined "$2"; then
-    pandoc "$1" --from markdown --to latex --standalone --template "$2" --output "$__pandoc_markdown_to_tex__target" >&2 || return 1
+    pandoc "$1" --from markdown --to latex --standalone --template "$2" --output "$__pandoc__markdown_to_tex__target" >&2 || return 1
   else
-    pandoc "$1" --from markdown --to latex --standalone --output "$__pandoc_markdown_to_tex__target" >&2 || return 1
+    pandoc "$1" --from markdown --to latex --standalone --output "$__pandoc__markdown_to_tex__target" >&2 || return 1
   fi
-  echo "$__pandoc_markdown_to_tex__target"
+  echo "$__pandoc__markdown_to_tex__target"
 }

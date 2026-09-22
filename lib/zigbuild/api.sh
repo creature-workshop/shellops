@@ -24,20 +24,20 @@ Sets ZIG_DIR in the environment and adds it to PATH.
   zigbuild_install_zig "0.16.0"
 PUB_FUN
 zigbuild_install_zig() {
-  __zigbuild_install_zig__version="${1:-$ZIGBUILD_DEFAULT_ZIG_VERSION}"
+  __zigbuild__install_zig__version="${1:-$ZIGBUILD_DEFAULT_ZIG_VERSION}"
 
-  if @is_true "$(__zigbuild__zig_already_installed "$__zigbuild_install_zig__version")"; then
-    log "zig $__zigbuild_install_zig__version already installed"
-    __zigbuild__export_zig_env "$__zigbuild_install_zig__version"
+  if @is_true "$(__zigbuild__zig_already_installed "$__zigbuild__install_zig__version")"; then
+    log "zig $__zigbuild__install_zig__version already installed"
+    __zigbuild__export_zig_env "$__zigbuild__install_zig__version"
     return
   fi
 
-  __zigbuild_install_zig__filename="$(__zigbuild__zig_tarball_name "$__zigbuild_install_zig__version")"
-  __zigbuild_install_zig__url="${ZIGBUILD_ZIG_BASE_URL}/${__zigbuild_install_zig__version}/${__zigbuild_install_zig__filename}"
+  __zigbuild__install_zig__filename="$(__zigbuild__zig_tarball_name "$__zigbuild__install_zig__version")"
+  __zigbuild__install_zig__url="${ZIGBUILD_ZIG_BASE_URL}/${__zigbuild__install_zig__version}/${__zigbuild__install_zig__filename}"
 
-  log "downloading zig ${__zigbuild_install_zig__version} from ${__zigbuild_install_zig__url}"
-  __zigbuild__download_and_extract "$__zigbuild_install_zig__url" "$__zigbuild_install_zig__filename" "$__zigbuild_install_zig__version"
-  __zigbuild__export_zig_env "$__zigbuild_install_zig__version"
+  log "downloading zig ${__zigbuild__install_zig__version} from ${__zigbuild__install_zig__url}"
+  __zigbuild__download_and_extract "$__zigbuild__install_zig__url" "$__zigbuild__install_zig__filename" "$__zigbuild__install_zig__version"
+  __zigbuild__export_zig_env "$__zigbuild__install_zig__version"
   log "zig $(zig version) ready"
 }
 
@@ -102,14 +102,14 @@ Removes a Zig installation for the given version.
   zigbuild_uninstall_zig "0.16.0"
 PUB_FUN
 zigbuild_uninstall_zig() {
-  __zigbuild_uninstall_zig__version="${1:-$ZIGBUILD_DEFAULT_ZIG_VERSION}"
-  __zigbuild_uninstall_zig__install_dir="$(__zigbuild__zig_install_dir "$__zigbuild_uninstall_zig__version")"
+  __zigbuild__uninstall_zig__version="${1:-$ZIGBUILD_DEFAULT_ZIG_VERSION}"
+  __zigbuild__uninstall_zig__install_dir="$(__zigbuild__zig_install_dir "$__zigbuild__uninstall_zig__version")"
 
-  if [ -d "$__zigbuild_uninstall_zig__install_dir" ]; then
-    log "removing zig ${__zigbuild_uninstall_zig__version}"
-    rm -rf "$__zigbuild_uninstall_zig__install_dir"
+  if [ -d "$__zigbuild__uninstall_zig__install_dir" ]; then
+    log "removing zig ${__zigbuild__uninstall_zig__version}"
+    rm -rf "$__zigbuild__uninstall_zig__install_dir"
   else
-    log "zig ${__zigbuild_uninstall_zig__version} not installed, nothing to remove"
+    log "zig ${__zigbuild__uninstall_zig__version} not installed, nothing to remove"
   fi
 }
 
@@ -137,13 +137,13 @@ Builds a Rust project for a single target triple via cargo zigbuild.
 Extra arguments are forwarded to cargo zigbuild.
 PUB_FUN
 zigbuild_build() {
-  __zigbuild_build__triple="$1"
+  __zigbuild__build__triple="$1"
   shift
 
   rust_assert_cargo_tool cargo-zigbuild || return 1
 
-  log "building for ${__zigbuild_build__triple}"
-  cargo zigbuild --release --target "$__zigbuild_build__triple" "$@"
+  log "building for ${__zigbuild__build__triple}"
+  cargo zigbuild --release --target "$__zigbuild__build__triple" "$@"
 }
 
 : <<'PUB_FUN'
@@ -153,11 +153,11 @@ Builds for every triple in a JSON array, forwarding extra cargo flags.
   zigbuild_build_all '["x86_64-apple-darwin"]' --no-default-features
 PUB_FUN
 zigbuild_build_all() {
-  __zigbuild_build_all__triples="$1"
+  __zigbuild__build_all__triples="$1"
   shift
 
-  zigbuild_add_targets "$__zigbuild_build_all__triples"
-  @foreach __zigbuild__build_one "$__zigbuild_build_all__triples" "$@"
+  zigbuild_add_targets "$__zigbuild__build_all__triples"
+  @foreach __zigbuild__build_one "$__zigbuild__build_all__triples" "$@"
 }
 
 __zigbuild__build_one() {
@@ -174,15 +174,15 @@ fallbacks to each other and system strip.
   zigbuild_strip "target/x86_64-apple-darwin/release/mybin" "x86_64-apple-darwin"
 PUB_FUN
 zigbuild_strip() {
-  __zigbuild_strip__binary="$1"
-  __zigbuild_strip__triple="${2:-}"
+  __zigbuild__strip__binary="$1"
+  __zigbuild__strip__triple="${2:-}"
 
-  log "stripping ${__zigbuild_strip__binary}"
+  log "stripping ${__zigbuild__strip__binary}"
 
-  if __zigbuild__is_darwin_triple "$__zigbuild_strip__triple"; then
-    __zigbuild__strip_macho "$__zigbuild_strip__binary" || warn "failed to strip ${__zigbuild_strip__binary}, continuing"
+  if __zigbuild__is_darwin_triple "$__zigbuild__strip__triple"; then
+    __zigbuild__strip_macho "$__zigbuild__strip__binary" || warn "failed to strip ${__zigbuild__strip__binary}, continuing"
   else
-    __zigbuild__strip_elf "$__zigbuild_strip__binary" || warn "failed to strip ${__zigbuild_strip__binary}, continuing"
+    __zigbuild__strip_elf "$__zigbuild__strip__binary" || warn "failed to strip ${__zigbuild__strip__binary}, continuing"
   fi
 }
 

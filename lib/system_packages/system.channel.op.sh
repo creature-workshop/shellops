@@ -9,7 +9,7 @@ Requirements:
   needs     list of other system tools that must be installed first
 DOC
 
-function __system_channel__install() {
+function __system_packages__channel__install() {
   local tool="$1"
   local requirements="$2"
   local version repo_json
@@ -24,7 +24,7 @@ function __system_channel__install() {
   system_packages_install "$tool" "$version"
 }
 
-function __system_channel__uninstall() {
+function __system_packages__channel__uninstall() {
   local tool="$1"
   system_packages_remove "$tool"
 }
@@ -32,9 +32,9 @@ function __system_channel__uninstall() {
 : <<'FUN'
 Prints true when the host's package manager reports the package installed.
 
-  __system_channel__installed git  ->  true
+  __system_packages__channel__installed git  ->  true
 FUN
-__system_channel__installed() {
+__system_packages__channel__installed() {
   @succeeds system_packages_installed "$1"
 }
 
@@ -48,14 +48,14 @@ DOC
   }
 
   @install_tool() {
-    __system_channel__install "$@"
+    __system_packages__channel__install "$@"
   }
 
   @uninstall_tool() {
-    __system_channel__uninstall "$@"
+    __system_packages__channel__uninstall "$@"
   }
 
   @probe() {
-    __system_channel__installed "$@"
+    __system_packages__channel__installed "$@"
   }
 }

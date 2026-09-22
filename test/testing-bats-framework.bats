@@ -42,7 +42,7 @@ write_fixture() {
   printf '%s' "$TEST_PROJ/$rel"
 }
 
-# Writes an executable stand-in for bats at the path __bats__binary prefers, so
+# Writes an executable stand-in for bats at the path __testing__frameworks__bats__binary prefers, so
 # a test can assert on the argv the runner builds rather than on what bats does
 # with it. Lives under test/lib/bats-*/, which run_all's find already skips.
 stub_bats() {

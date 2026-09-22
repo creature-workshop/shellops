@@ -20,7 +20,7 @@ Usage:
   testing_scorecard_summary "$(testing_scorecard)"
 MODULE
 
-__scorecard_summary__FINDINGS="$SHELLOPS_DIR/lib/testing/scorecard/findings.jq"
+__testing__scorecard__summary__FINDINGS="$SHELLOPS_DIR/lib/testing/scorecard/findings.jq"
 
 :<<'PUB_FUN'
 Renders a scorecard struct as markdown on stdout.
@@ -80,9 +80,9 @@ testing_scorecard_summary() {
 
   printf '%s\n' "## Test selection"
   printf '\n'
-  __scorecard_summary__mapping "$__testing_scorecard_summary__summary"
+  __testing__scorecard__summary__mapping "$__testing_scorecard_summary__summary"
   printf '\n'
-  __scorecard_summary__rollout "$__testing_scorecard_summary__rollout"
+  __testing__scorecard__summary__rollout "$__testing_scorecard_summary__rollout"
   @unlet __testing_scorecard_summary__ configured summary rollout
 }
 
@@ -92,31 +92,31 @@ The mapping-health section: the verdict, then the gap counts behind it.
 args:
   $1  The summary block
 FUN
-__scorecard_summary__mapping() {
-  @let "$1" __scorecard_summary__mapping__ areas ready unmapped_files missing_paths dead_tests orphan_tests untested_areas undeclared_dirs trace_gaps reach_gaps
-  @defined "$__scorecard_summary__mapping__ready" \
-    || __scorecard_summary__mapping__ready=false
-  @defined "$__scorecard_summary__mapping__untested_areas" \
-    || __scorecard_summary__mapping__untested_areas=0
-  @defined "$__scorecard_summary__mapping__undeclared_dirs" \
-    || __scorecard_summary__mapping__undeclared_dirs=0
+__testing__scorecard__summary__mapping() {
+  @let "$1" __testing__scorecard__summary__mapping__ areas ready unmapped_files missing_paths dead_tests orphan_tests untested_areas undeclared_dirs trace_gaps reach_gaps
+  @defined "$__testing__scorecard__summary__mapping__ready" \
+    || __testing__scorecard__summary__mapping__ready=false
+  @defined "$__testing__scorecard__summary__mapping__untested_areas" \
+    || __testing__scorecard__summary__mapping__untested_areas=0
+  @defined "$__testing__scorecard__summary__mapping__undeclared_dirs" \
+    || __testing__scorecard__summary__mapping__undeclared_dirs=0
 
   printf '**Mapping:** %s areas, %s\n\n' \
-    "$__scorecard_summary__mapping__areas" \
-    "$(__scorecard_summary__verdict "$__scorecard_summary__mapping__ready")"
-  printf -- '- unmapped files: %s\n' "$__scorecard_summary__mapping__unmapped_files"
-  printf -- '- missing area paths: %s\n' "$__scorecard_summary__mapping__missing_paths"
-  printf -- '- dead test entries: %s\n' "$__scorecard_summary__mapping__dead_tests"
-  printf -- '- orphan tests: %s\n' "$__scorecard_summary__mapping__orphan_tests"
-  printf -- '- untested areas: %s\n' "$__scorecard_summary__mapping__untested_areas"
-  printf -- '- undeclared directories (advisory): %s\n' "$__scorecard_summary__mapping__undeclared_dirs"
-  if @defined "$__scorecard_summary__mapping__trace_gaps"; then
-    printf -- '- trace gaps (advisory): %s\n' "$__scorecard_summary__mapping__trace_gaps"
+    "$__testing__scorecard__summary__mapping__areas" \
+    "$(__testing__scorecard__summary__verdict "$__testing__scorecard__summary__mapping__ready")"
+  printf -- '- unmapped files: %s\n' "$__testing__scorecard__summary__mapping__unmapped_files"
+  printf -- '- missing area paths: %s\n' "$__testing__scorecard__summary__mapping__missing_paths"
+  printf -- '- dead test entries: %s\n' "$__testing__scorecard__summary__mapping__dead_tests"
+  printf -- '- orphan tests: %s\n' "$__testing__scorecard__summary__mapping__orphan_tests"
+  printf -- '- untested areas: %s\n' "$__testing__scorecard__summary__mapping__untested_areas"
+  printf -- '- undeclared directories (advisory): %s\n' "$__testing__scorecard__summary__mapping__undeclared_dirs"
+  if @defined "$__testing__scorecard__summary__mapping__trace_gaps"; then
+    printf -- '- trace gaps (advisory): %s\n' "$__testing__scorecard__summary__mapping__trace_gaps"
   fi
-  if @defined "$__scorecard_summary__mapping__reach_gaps"; then
-    printf -- '- suites reaching out of tree unmarked (advisory): %s\n' "$__scorecard_summary__mapping__reach_gaps"
+  if @defined "$__testing__scorecard__summary__mapping__reach_gaps"; then
+    printf -- '- suites reaching out of tree unmarked (advisory): %s\n' "$__testing__scorecard__summary__mapping__reach_gaps"
   fi
-  @unlet __scorecard_summary__mapping__ areas ready unmapped_files missing_paths dead_tests orphan_tests untested_areas undeclared_dirs trace_gaps reach_gaps
+  @unlet __testing__scorecard__summary__mapping__ areas ready unmapped_files missing_paths dead_tests orphan_tests untested_areas undeclared_dirs trace_gaps reach_gaps
 }
 
 :<<'FUN'
@@ -125,7 +125,7 @@ The mapping verdict in words.
 args:
   $1  The ready flag
 FUN
-__scorecard_summary__verdict() {
+__testing__scorecard__summary__verdict() {
   if @is_true "$1"; then
     printf 'complete\n'
     return 0
@@ -140,44 +140,44 @@ nothing has recorded a run yet.
 args:
   $1  The rollout block ({} when absent)
 FUN
-__scorecard_summary__rollout() {
+__testing__scorecard__summary__rollout() {
   if [ "$(@len "$1")" -eq 0 ]; then
     printf '**Rollout:** no runs recorded yet.\n'
     return 0
   fi
 
-  @let "$1" __scorecard_summary__rollout__ runs selected_runs full_suite_runs selected_tests selectable_tests seconds_saved flaky_tests clean_streak last_escape_at clean_streak_goal unverdicted_runs
-  @defined "$__scorecard_summary__rollout__flaky_tests" \
-    || __scorecard_summary__rollout__flaky_tests=0
-  @defined "$__scorecard_summary__rollout__clean_streak" \
-    || __scorecard_summary__rollout__clean_streak=0
-  @defined "$__scorecard_summary__rollout__clean_streak_goal" \
-    || __scorecard_summary__rollout__clean_streak_goal="$__scorecard__CLEAN_STREAK_GOAL"
-  @defined "$__scorecard_summary__rollout__unverdicted_runs" \
-    || __scorecard_summary__rollout__unverdicted_runs=0
+  @let "$1" __testing__scorecard__summary__rollout__ runs selected_runs full_suite_runs selected_tests selectable_tests seconds_saved flaky_tests clean_streak last_escape_at clean_streak_goal unverdicted_runs
+  @defined "$__testing__scorecard__summary__rollout__flaky_tests" \
+    || __testing__scorecard__summary__rollout__flaky_tests=0
+  @defined "$__testing__scorecard__summary__rollout__clean_streak" \
+    || __testing__scorecard__summary__rollout__clean_streak=0
+  @defined "$__testing__scorecard__summary__rollout__clean_streak_goal" \
+    || __testing__scorecard__summary__rollout__clean_streak_goal="$__testing__scorecard__CLEAN_STREAK_GOAL"
+  @defined "$__testing__scorecard__summary__rollout__unverdicted_runs" \
+    || __testing__scorecard__summary__rollout__unverdicted_runs=0
 
   printf '**Rollout:** %s runs (%s selected, %s full suite)\n\n' \
-    "$__scorecard_summary__rollout__runs" \
-    "$__scorecard_summary__rollout__selected_runs" \
-    "$__scorecard_summary__rollout__full_suite_runs"
+    "$__testing__scorecard__summary__rollout__runs" \
+    "$__testing__scorecard__summary__rollout__selected_runs" \
+    "$__testing__scorecard__summary__rollout__full_suite_runs"
   printf -- '- selection ratio: %s\n' "$(testing_metrics_ratio_display \
-    "$__scorecard_summary__rollout__selected_tests" \
-    "$__scorecard_summary__rollout__selectable_tests"
+    "$__testing__scorecard__summary__rollout__selected_tests" \
+    "$__testing__scorecard__summary__rollout__selectable_tests"
   )"
   printf -- '- time saved: %s\n' "$(testing_metrics_minutes_display \
-    "$__scorecard_summary__rollout__seconds_saved"
+    "$__testing__scorecard__summary__rollout__seconds_saved"
   )"
-  printf -- '- flaky tests (passed on retry): %s\n' "$__scorecard_summary__rollout__flaky_tests"
+  printf -- '- flaky tests (passed on retry): %s\n' "$__testing__scorecard__summary__rollout__flaky_tests"
   printf -- '- most common selection reason: %s (%s runs)\n' \
     "$(@get "$1" '.top_reason.reason')" \
     "$(@get "$1" '.top_reason.runs')"
   printf -- '- confidence: %s\n' "$(testing_metrics_streak_display \
-    "$__scorecard_summary__rollout__clean_streak" \
-    "$__scorecard_summary__rollout__last_escape_at" \
-    "$__scorecard_summary__rollout__clean_streak_goal"
+    "$__testing__scorecard__summary__rollout__clean_streak" \
+    "$__testing__scorecard__summary__rollout__last_escape_at" \
+    "$__testing__scorecard__summary__rollout__clean_streak_goal"
   )"
-  printf -- '- narrowed & inert runs without a verdict: %s\n' "$__scorecard_summary__rollout__unverdicted_runs"
-  @unlet __scorecard_summary__rollout__ runs selected_runs full_suite_runs selected_tests selectable_tests seconds_saved flaky_tests clean_streak last_escape_at clean_streak_goal unverdicted_runs
+  printf -- '- narrowed & inert runs without a verdict: %s\n' "$__testing__scorecard__summary__rollout__unverdicted_runs"
+  @unlet __testing__scorecard__summary__rollout__ runs selected_runs full_suite_runs selected_tests selectable_tests seconds_saved flaky_tests clean_streak last_escape_at clean_streak_goal unverdicted_runs
 }
 
 :<<'PUB_FUN'
@@ -195,7 +195,7 @@ args:
   $1  The scorecard (from testing_scorecard)
 PUB_FUN
 testing_scorecard_findings() {
-  @jq "$__scorecard_summary__FINDINGS" "$1" -r -L "$__scorecard__JQLIB"
+  @jq "$__testing__scorecard__summary__FINDINGS" "$1" -r -L "$__testing__scorecard__JQLIB"
 }
 
 :<<'PUB_FUN'
@@ -207,7 +207,7 @@ args:
   $1  The scorecard (from testing_scorecard)
 PUB_FUN
 testing_scorecard_findings_section() {
-  __testing_scorecard_findings_section__lines="$(testing_scorecard_findings "$1")" || return 1
-  @defined "$__testing_scorecard_findings_section__lines" || return 0  # private-name-check: allow -- the name predates its module path
-  printf '\n%s\n\n%s\n' "**Findings**" "$__testing_scorecard_findings_section__lines"
+  __testing__scorecard__findings_section__lines="$(testing_scorecard_findings "$1")" || return 1
+  @defined "$__testing__scorecard__findings_section__lines" || return 0
+  printf '\n%s\n\n%s\n' "**Findings**" "$__testing__scorecard__findings_section__lines"
 }

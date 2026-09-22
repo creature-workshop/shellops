@@ -47,15 +47,15 @@ to surface directly; @jq is the runtime escape hatch.
 
 ## Private functions
 
-`__structs_lint__is_surface`, `__structs_lint__is_raw_backend_layer`, `__structs_lint__is_exempt`, `__structs_lint__is_type_plugin`, `__structs_lint__scan_file`, `__structs_lint__scan_staged`, `__structs_lint__audit`, `__structs_lint__scan_files_not_exempt`, `__structs_lint__scan_files`, `__structs_lint__scan_each_staged`, `__structs_lint__scanner_for`, `__structs_lint__no_raw_jq`, `__structs_lint__no_empty_literals`, `__structs_lint__no_argv_accumulation`, `__structs_lint__no_boolean_literals`, `__structs_lint__no_string_tests`, `__structs_lint__no_subshell_let`, `__structs_lint__let_pairs`, `__structs_lint__no_enum_arms`
+`__structs__lint__is_surface`, `__structs__lint__is_raw_backend_layer`, `__structs__lint__is_exempt`, `__structs__lint__is_type_plugin`, `__structs__lint__scan_file`, `__structs__lint__scan_staged`, `__structs__lint__audit`, `__structs__lint__scan_files_not_exempt`, `__structs__lint__scan_files`, `__structs__lint__scan_each_staged`, `__structs__lint__scanner_for`, `__structs__lint__no_raw_jq`, `__structs__lint__no_empty_literals`, `__structs__lint__no_argv_accumulation`, `__structs__lint__no_boolean_literals`, `__structs__lint__no_string_tests`, `__structs__lint__no_subshell_let`, `__structs__lint__let_pairs`, `__structs__lint__no_enum_arms`
 
 ## Constants and variables
 
-### `__structs_lint__DIR` (private constant)
+### `__structs__lint__DIR` (private constant)
 
 The directory of the awk programs, absolute so the caller's cwd does not matter.
 
-### `__structs_lint__RUNTIME` (private constant)
+### `__structs__lint__RUNTIME` (private constant)
 
 The scanner runtime every program is loaded with; it tracks the heredocs.
 

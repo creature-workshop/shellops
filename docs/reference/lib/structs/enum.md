@@ -15,9 +15,9 @@ kinds_call type PREFIX is <word> asks the set the way it asks any type.
 Sourced by api.sh after type.sh, which owns the kind, and the constructor
 @enum_values leans on.
 
-  @enum __release__TIP TAGGED RECORDED UNRELEASED
+  @enum __releases__TIP TAGGED RECORDED UNRELEASED
   case "$(tip_state "$version")" in
-    "$__release__TIP_TAGGED") ... ;;
+    "$__releases__TIP_TAGGED") ... ;;
   esac
 
 ## Public functions
@@ -39,7 +39,7 @@ Usage: @enum <PREFIX> <MEMBER>[=<word>]...
 Prints the words of the enum PREFIX as a struct array, in declaration
 order. Fails naming the prefix when no enum was declared under it.
 
-  @enum_values __release__TIP  ->  ["tagged","recorded","unreleased"]
+  @enum_values __releases__TIP  ->  ["tagged","recorded","unreleased"]
 
 ### `@enum_check`
 
@@ -47,7 +47,7 @@ Prints <word> once the enum PREFIX is known to hold it: the check at a
 boundary, where a word arrives from a file, a flag or an API. A word
 outside the set fails naming the set.
 
-  @enum_check __release__TIP tagged  ->  tagged
+  @enum_check __releases__TIP tagged  ->  tagged
 
 Usage: @enum_check <PREFIX> <word>
 

@@ -10,8 +10,8 @@ MODULE
 
 import "$SHELLOPS_DIR/lib/http/api.sh"
 
-__graphql_api__QUERIES_DIR="$SHELLOPS_DIR/lib/graphql"
-__graphql_api__EMPTY_VARS="$(@obj)"
+__graphql__QUERIES_DIR="$SHELLOPS_DIR/lib/graphql"
+__graphql__EMPTY_VARS="$(@obj)"
 
 :<<'PUB_FUN'
 Reads a .graphql file from lib/graphql/<service>/<operation>.graphql.
@@ -19,14 +19,14 @@ Reads a .graphql file from lib/graphql/<service>/<operation>.graphql.
 Usage: graphql_load "linear" "get-issue"
 PUB_FUN
 graphql_load() {
-  __graphql_load__filepath="$__graphql_api__QUERIES_DIR/$1/$2.graphql"
+  __graphql__load__filepath="$__graphql__QUERIES_DIR/$1/$2.graphql"
 
-  if [ ! -f "$__graphql_load__filepath" ]; then
-    error "GraphQL document not found: $__graphql_load__filepath"
+  if [ ! -f "$__graphql__load__filepath" ]; then
+    error "GraphQL document not found: $__graphql__load__filepath"
     return 1
   fi
 
-  cat "$__graphql_load__filepath"
+  cat "$__graphql__load__filepath"
 }
 
 :<<'PUB_FUN'
@@ -40,26 +40,26 @@ Usage:
   graphql_request "$endpoint" "$http_opts" "$query" "$variables_json"
 PUB_FUN
 graphql_request() {
-  __graphql_request__endpoint="$1"
-  __graphql_request__http_opts="$2"
-  __graphql_request__query="$3"
-  __graphql_request__variables="${4:-$__graphql_api__EMPTY_VARS}"
+  __graphql__request__endpoint="$1"
+  __graphql__request__http_opts="$2"
+  __graphql__request__query="$3"
+  __graphql__request__variables="${4:-$__graphql__EMPTY_VARS}"
 
-  __graphql_request__body="$(@obj \
-    '.query' "$__graphql_request__query" \
-    '.variables' "$__graphql_request__variables"
+  __graphql__request__body="$(@obj \
+    '.query' "$__graphql__request__query" \
+    '.variables' "$__graphql__request__variables"
   )"
 
-  __graphql_request__result="$(
-    http_post "$__graphql_request__endpoint" "$__graphql_request__body" "$__graphql_request__http_opts"
+  __graphql__request__result="$(
+    http_post "$__graphql__request__endpoint" "$__graphql__request__body" "$__graphql__request__http_opts"
   )" || return 1
 
-  if @is_true "$(__graphql_api__has_errors "$__graphql_request__result")"; then
-    __graphql_api__log_errors "$__graphql_request__result" "$__graphql_request__endpoint"
+  if @is_true "$(__graphql__has_errors "$__graphql__request__result")"; then
+    __graphql__log_errors "$__graphql__request__result" "$__graphql__request__endpoint"
     return 1
   fi
 
-  @get "$__graphql_request__result" '.data'
+  @get "$__graphql__request__result" '.data'
 }
 
 :<<'PUB_FUN'
@@ -73,48 +73,48 @@ Usage:
   graphql_paginate "$endpoint" "$http_opts" "$query" "$variables" "$data_path"
 PUB_FUN
 graphql_paginate() {
-  __graphql_paginate__endpoint="$1"
-  __graphql_paginate__http_opts="$2"
-  __graphql_paginate__query="$3"
-  __graphql_paginate__variables="${4:-$__graphql_api__EMPTY_VARS}"
-  __graphql_paginate__data_path="$5"
-  __graphql_paginate__all_nodes="$(@arr)"
-  __graphql_paginate__cursor="null"
+  __graphql__paginate__endpoint="$1"
+  __graphql__paginate__http_opts="$2"
+  __graphql__paginate__query="$3"
+  __graphql__paginate__variables="${4:-$__graphql__EMPTY_VARS}"
+  __graphql__paginate__data_path="$5"
+  __graphql__paginate__all_nodes="$(@arr)"
+  __graphql__paginate__cursor="null"
 
   while true; do
-    __graphql_paginate__vars_with_cursor="$(@set "$__graphql_paginate__variables" '.cursor' "$__graphql_paginate__cursor")"
+    __graphql__paginate__vars_with_cursor="$(@set "$__graphql__paginate__variables" '.cursor' "$__graphql__paginate__cursor")"
 
-    __graphql_paginate__data="$(
-      graphql_request "$__graphql_paginate__endpoint" \
-        "$__graphql_paginate__http_opts" \
-        "$__graphql_paginate__query" \
-        "$__graphql_paginate__vars_with_cursor"
+    __graphql__paginate__data="$(
+      graphql_request "$__graphql__paginate__endpoint" \
+        "$__graphql__paginate__http_opts" \
+        "$__graphql__paginate__query" \
+        "$__graphql__paginate__vars_with_cursor"
     )" || return 1
 
-    __graphql_paginate__connection="$(@get "$__graphql_paginate__data" "$__graphql_paginate__data_path")"
-    __graphql_paginate__nodes="$(@get "$__graphql_paginate__connection" '.nodes' '.edges' "$(@arr)")"
-    __graphql_paginate__has_next="$(@get "$__graphql_paginate__connection" '.pageInfo.hasNextPage')"
-    __graphql_paginate__end_cursor="$(@get "$__graphql_paginate__connection" '.pageInfo.endCursor')"
+    __graphql__paginate__connection="$(@get "$__graphql__paginate__data" "$__graphql__paginate__data_path")"
+    __graphql__paginate__nodes="$(@get "$__graphql__paginate__connection" '.nodes' '.edges' "$(@arr)")"
+    __graphql__paginate__has_next="$(@get "$__graphql__paginate__connection" '.pageInfo.hasNextPage')"
+    __graphql__paginate__end_cursor="$(@get "$__graphql__paginate__connection" '.pageInfo.endCursor')"
 
-    __graphql_paginate__all_nodes="$(@concat "$__graphql_paginate__all_nodes" "$__graphql_paginate__nodes")"
+    __graphql__paginate__all_nodes="$(@concat "$__graphql__paginate__all_nodes" "$__graphql__paginate__nodes")"
 
-    if [ "$__graphql_paginate__has_next" != "true" ]; then
+    if [ "$__graphql__paginate__has_next" != "true" ]; then
       break
     fi
 
-    __graphql_paginate__cursor="$__graphql_paginate__end_cursor"
+    __graphql__paginate__cursor="$__graphql__paginate__end_cursor"
   done
 
-  echo "$__graphql_paginate__all_nodes"
+  echo "$__graphql__paginate__all_nodes"
 }
 
-__graphql_api__has_errors() {
-  __graphql_api__has_errors__errors="$(@get "$1" '.errors' "$(@arr)")"
-  @succeeds [ "$(@len "$__graphql_api__has_errors__errors")" -gt 0 ]
+__graphql__has_errors() {
+  __graphql__has_errors__errors="$(@get "$1" '.errors' "$(@arr)")"
+  @succeeds [ "$(@len "$__graphql__has_errors__errors")" -gt 0 ]
 }
 
-__graphql_api__log_errors() {
-  __graphql_api__log_errors__errors="$(@get "$1" '.errors' "$(@arr)")"
-  __graphql_api__log_errors__messages="$(@join "$(@pluck "$__graphql_api__log_errors__errors" '.message')" "; ")"
-  error "GraphQL query to $2 failed: $__graphql_api__log_errors__messages"
+__graphql__log_errors() {
+  __graphql__log_errors__errors="$(@get "$1" '.errors' "$(@arr)")"
+  __graphql__log_errors__messages="$(@join "$(@pluck "$__graphql__log_errors__errors" '.message')" "; ")"
+  error "GraphQL query to $2 failed: $__graphql__log_errors__messages"
 }

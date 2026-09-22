@@ -79,5 +79,5 @@ Usage: cargo_fixture_lock_beside <manifest>
 
 ## Private functions
 
-`__cargo_fixture__quoted_list`
+`__cargo__fixture__quoted_list`
 

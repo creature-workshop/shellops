@@ -33,7 +33,7 @@ a title with a space in it; sheets_grid_range reads one back into the
 tab's id and the indexes a structural request takes.
 FRAGMENT
 
-__sheets_ranges__DIR="$SHELLOPS_DIR/lib/google/sheets"
+__google__sheets__ranges__DIR="$SHELLOPS_DIR/lib/google/sheets"
 
 : <<'PUB_FUN'
 Prints the A1 range for cells $2 on the tab titled $1, the title quoted
@@ -44,11 +44,11 @@ names the whole tab.
     sheets_a1 Roles ""         ->  'Roles'
 PUB_FUN
 sheets_a1() {
-  __sheets_a1__title="$(printf '%s' "$1" | sed "s/'/''/g")"
+  __google__sheets__a1__title="$(printf '%s' "$1" | sed "s/'/''/g")"
   if @defined "$2"; then
-    printf "'%s'!%s\n" "$__sheets_a1__title" "$2"
+    printf "'%s'!%s\n" "$__google__sheets__a1__title" "$2"
   else
-    printf "'%s'\n" "$__sheets_a1__title"
+    printf "'%s'\n" "$__google__sheets__a1__title"
   fi
 }
 
@@ -56,21 +56,21 @@ sheets_a1() {
 Prints the title of the tab A1 range $1 names, its quotes and doubled
 apostrophes undone; empty when the range names no tab.
 
-    __sheets_ranges__title "'Q3 ''26'!A1:B2"  ->  Q3 '26
+    __google__sheets__ranges__title "'Q3 ''26'!A1:B2"  ->  Q3 '26
 FUN
-__sheets_ranges__title() {
+__google__sheets__ranges__title() {
   case "$1" in
-    *!*) __sheets_ranges__title__tab="${1%!*}" ;;
-    *)   __sheets_ranges__title__tab="$1" ;;
+    *!*) __google__sheets__ranges__title__tab="${1%!*}" ;;
+    *)   __google__sheets__ranges__title__tab="$1" ;;
   esac
-  case "$__sheets_ranges__title__tab" in
+  case "$__google__sheets__ranges__title__tab" in
     "'"*"'")
-      __sheets_ranges__title__tab="${__sheets_ranges__title__tab#\'}"
-      __sheets_ranges__title__tab="${__sheets_ranges__title__tab%\'}"
-      printf '%s\n' "$__sheets_ranges__title__tab" | sed "s/''/'/g"
+      __google__sheets__ranges__title__tab="${__google__sheets__ranges__title__tab#\'}"
+      __google__sheets__ranges__title__tab="${__google__sheets__ranges__title__tab%\'}"
+      printf '%s\n' "$__google__sheets__ranges__title__tab" | sed "s/''/'/g"
       ;;
     *)
-      printf '%s\n' "$__sheets_ranges__title__tab"
+      printf '%s\n' "$__google__sheets__ranges__title__tab"
       ;;
   esac
 }
@@ -79,9 +79,9 @@ __sheets_ranges__title() {
 Prints the cells of A1 range $1, the part after the tab's name; empty
 when the range is the tab alone.
 
-    __sheets_ranges__cells "'Roles'!A2:B200"  ->  A2:B200
+    __google__sheets__ranges__cells "'Roles'!A2:B200"  ->  A2:B200
 FUN
-__sheets_ranges__cells() {
+__google__sheets__ranges__cells() {
   case "$1" in
     *!*) printf '%s\n' "${1#*!}" ;;
     *)   printf '\n' ;;
@@ -98,16 +98,16 @@ is open that way. The range must name its tab.
     sheets_grid_range 1OtM "'Roles'" "$opts"          ->  {"sheetId":7}
 PUB_FUN
 sheets_grid_range() {
-  __sheets_grid_range__title="$(__sheets_ranges__title "$2")"
-  __sheets_grid_range__id="$(sheets_tab_id "$1" "$__sheets_grid_range__title" "$3")" || return 1
-  __sheets_grid_range__cells="$(__sheets_ranges__cells "$2")"
-  __sheets_grid_range__grid="$(@obj '.sheetId' "$__sheets_grid_range__id")"
-  if ! @defined "$__sheets_grid_range__cells"; then
-    printf '%s\n' "$__sheets_grid_range__grid"
+  __google__sheets__grid_range__title="$(__google__sheets__ranges__title "$2")"
+  __google__sheets__grid_range__id="$(sheets_tab_id "$1" "$__google__sheets__grid_range__title" "$3")" || return 1
+  __google__sheets__grid_range__cells="$(__google__sheets__ranges__cells "$2")"
+  __google__sheets__grid_range__grid="$(@obj '.sheetId' "$__google__sheets__grid_range__id")"
+  if ! @defined "$__google__sheets__grid_range__cells"; then
+    printf '%s\n' "$__google__sheets__grid_range__grid"
     return 0
   fi
-  __sheets_grid_range__indexes="$(printf '%s\n' "$__sheets_grid_range__cells" | awk -f "$__sheets_ranges__DIR/grid.awk")"
-  @merge "$__sheets_grid_range__grid" "$__sheets_grid_range__indexes"
+  __google__sheets__grid_range__indexes="$(printf '%s\n' "$__google__sheets__grid_range__cells" | awk -f "$__google__sheets__ranges__DIR/grid.awk")"
+  @merge "$__google__sheets__grid_range__grid" "$__google__sheets__grid_range__indexes"
 }
 
 : <<'PUB_FUN'
@@ -118,19 +118,19 @@ column counted from 0; where a chart is anchored or a pivot is written.
     sheets_anchor_cell 1OtM "'Dashboard'!B2" "$opts"  ->  {"sheetId":7,"rowIndex":1,"columnIndex":1}
 PUB_FUN
 sheets_anchor_cell() {
-  __sheets_anchor_cell__grid="$(sheets_grid_range "$1" "$2" "$3")" || return 1
-  @jq "$__sheets_ranges__DIR/anchor.jq" "$__sheets_anchor_cell__grid" -c
+  __google__sheets__anchor_cell__grid="$(sheets_grid_range "$1" "$2" "$3")" || return 1
+  @jq "$__google__sheets__ranges__DIR/anchor.jq" "$__google__sheets__anchor_cell__grid" -c
 }
 
 : <<'FUN'
 Prints the path of range $2 in spreadsheet $1 on the values endpoint, the
 range percent-encoded so it stands as one segment of the URL.
 
-    __sheets_ranges__path 1OtM "'Over cap'!A1:Y"  ->  spreadsheets/1OtM/values/%27Over%20cap%27%21A1%3AY
+    __google__sheets__ranges__path 1OtM "'Over cap'!A1:Y"  ->  spreadsheets/1OtM/values/%27Over%20cap%27%21A1%3AY
 FUN
-__sheets_ranges__path() {
-  __sheets_ranges__path__range="$(http_encode "$2")"
-  printf 'spreadsheets/%s/values/%s\n' "$1" "$__sheets_ranges__path__range"
+__google__sheets__ranges__path() {
+  __google__sheets__ranges__path__range="$(http_encode "$2")"
+  printf 'spreadsheets/%s/values/%s\n' "$1" "$__google__sheets__ranges__path__range"
 }
 
 : <<'FUN'
@@ -138,22 +138,22 @@ Prints the query a read sends as the account in options $1: how cells
 render, UNFORMATTED_VALUE unless the options name a valueRenderOption,
 and how dates render when they name a dateTimeRenderOption.
 FUN
-__sheets_ranges__read_query() {
-  @let "$1" __sheets_ranges__read_query__ valueRenderOption dateTimeRenderOption
-  @defined "$__sheets_ranges__read_query__valueRenderOption" || __sheets_ranges__read_query__valueRenderOption=UNFORMATTED_VALUE
-  __sheets_ranges__read_query__query="$(@obj '.valueRenderOption' "$__sheets_ranges__read_query__valueRenderOption")"
-  if @defined "$__sheets_ranges__read_query__dateTimeRenderOption"; then
-    __sheets_ranges__read_query__query="$(@set "$__sheets_ranges__read_query__query" '.dateTimeRenderOption' "$__sheets_ranges__read_query__dateTimeRenderOption")"
+__google__sheets__ranges__read_query() {
+  @let "$1" __google__sheets__ranges__read_query__ valueRenderOption dateTimeRenderOption
+  @defined "$__google__sheets__ranges__read_query__valueRenderOption" || __google__sheets__ranges__read_query__valueRenderOption=UNFORMATTED_VALUE
+  __google__sheets__ranges__read_query__query="$(@obj '.valueRenderOption' "$__google__sheets__ranges__read_query__valueRenderOption")"
+  if @defined "$__google__sheets__ranges__read_query__dateTimeRenderOption"; then
+    __google__sheets__ranges__read_query__query="$(@set "$__google__sheets__ranges__read_query__query" '.dateTimeRenderOption' "$__google__sheets__ranges__read_query__dateTimeRenderOption")"
   fi
-  printf '%s\n' "$__sheets_ranges__read_query__query"
-  @unlet __sheets_ranges__read_query__ valueRenderOption dateTimeRenderOption
+  printf '%s\n' "$__google__sheets__ranges__read_query__query"
+  @unlet __google__sheets__ranges__read_query__ valueRenderOption dateTimeRenderOption
 }
 
 : <<'FUN'
 Prints how a write types its cells as the account in options $1:
 USER_ENTERED unless the options name a valueInputOption.
 FUN
-__sheets_ranges__input_option() {
+__google__sheets__ranges__input_option() {
   @get "$1" '.valueInputOption' 'USER_ENTERED'
 }
 
@@ -161,9 +161,9 @@ __sheets_ranges__input_option() {
 Prints the query a write sends as the account in options $1: the
 valueInputOption alone.
 FUN
-__sheets_ranges__write_query() {
-  __sheets_ranges__write_query__input="$(__sheets_ranges__input_option "$1")"
-  @obj '.valueInputOption' "$__sheets_ranges__write_query__input"
+__google__sheets__ranges__write_query() {
+  __google__sheets__ranges__write_query__input="$(__google__sheets__ranges__input_option "$1")"
+  @obj '.valueInputOption' "$__google__sheets__ranges__write_query__input"
 }
 
 : <<'PUB_FUN'
@@ -173,10 +173,10 @@ $3: an array of rows, empty when the range holds nothing.
     sheets_get_range 1OtM "'Roles'!Q2:R3" "$opts"  ->  [[true,false],[true,false]]
 PUB_FUN
 sheets_get_range() {
-  __sheets_get_range__path="$(__sheets_ranges__path "$1" "$2")"
-  __sheets_get_range__query="$(__sheets_ranges__read_query "$3")"
-  __sheets_get_range__answer="$(google_get sheets "$__sheets_get_range__path" "$__sheets_get_range__query" "$3")" || return 1
-  @get "$__sheets_get_range__answer" '.values' "$(@arr)"
+  __google__sheets__get_range__path="$(__google__sheets__ranges__path "$1" "$2")"
+  __google__sheets__get_range__query="$(__google__sheets__ranges__read_query "$3")"
+  __google__sheets__get_range__answer="$(google_get sheets "$__google__sheets__get_range__path" "$__google__sheets__get_range__query" "$3")" || return 1
+  @get "$__google__sheets__get_range__answer" '.values' "$(@arr)"
 }
 
 : <<'PUB_FUN'
@@ -187,10 +187,10 @@ columns and cells.
     sheets_put_range 1OtM "'Roles'!A1:C1" "$(@arr "$(@arr Company Role Fit)")" "$opts"  ->  {"spreadsheetId":"1OtM…","updatedRange":"Roles!A1:C1","updatedRows":1,"updatedColumns":3,"updatedCells":3}
 PUB_FUN
 sheets_put_range() {
-  __sheets_put_range__path="$(__sheets_ranges__path "$1" "$2")"
-  __sheets_put_range__query="$(__sheets_ranges__write_query "$4")"
-  __sheets_put_range__body="$(@obj '.values' "$3")" || return 1
-  google_put sheets "$__sheets_put_range__path" "$__sheets_put_range__body" "$__sheets_put_range__query" "$4"
+  __google__sheets__put_range__path="$(__google__sheets__ranges__path "$1" "$2")"
+  __google__sheets__put_range__query="$(__google__sheets__ranges__write_query "$4")"
+  __google__sheets__put_range__body="$(@obj '.values' "$3")" || return 1
+  google_put sheets "$__google__sheets__put_range__path" "$__google__sheets__put_range__body" "$__google__sheets__put_range__query" "$4"
 }
 
 : <<'PUB_FUN'
@@ -202,11 +202,11 @@ the range, so a tab's name alone appends to the table on it.
     sheets_append_rows 1OtM "'Roles'" "$(@arr "$(@arr Acme "Staff engineer" true)")" "$opts"  ->  {"updatedRange":"Roles!A72:C72","updatedRows":1,"updatedColumns":3,"updatedCells":3}
 PUB_FUN
 sheets_append_rows() {
-  __sheets_append_rows__path="$(__sheets_ranges__path "$1" "$2")"
-  __sheets_append_rows__query="$(__sheets_ranges__write_query "$4")"
-  __sheets_append_rows__body="$(@obj '.values' "$3")" || return 1
-  __sheets_append_rows__answer="$(google_post sheets "$__sheets_append_rows__path:append" "$__sheets_append_rows__body" "$__sheets_append_rows__query" "$4")" || return 1
-  @get "$__sheets_append_rows__answer" '.updates'
+  __google__sheets__append_rows__path="$(__google__sheets__ranges__path "$1" "$2")"
+  __google__sheets__append_rows__query="$(__google__sheets__ranges__write_query "$4")"
+  __google__sheets__append_rows__body="$(@obj '.values' "$3")" || return 1
+  __google__sheets__append_rows__answer="$(google_post sheets "$__google__sheets__append_rows__path:append" "$__google__sheets__append_rows__body" "$__google__sheets__append_rows__query" "$4")" || return 1
+  @get "$__google__sheets__append_rows__answer" '.updates'
 }
 
 : <<'PUB_FUN'
@@ -216,8 +216,8 @@ $3, leaving their formatting, and prints the range cleared.
     sheets_clear_range 1OtM "'Roles'!A2:Y" "$opts"  ->  {"spreadsheetId":"1OtM…","clearedRange":"Roles!A2:Y1000"}
 PUB_FUN
 sheets_clear_range() {
-  __sheets_clear_range__path="$(__sheets_ranges__path "$1" "$2")"
-  google_post sheets "$__sheets_clear_range__path:clear" "$(@obj)" "$(@obj)" "$3"
+  __google__sheets__clear_range__path="$(__google__sheets__ranges__path "$1" "$2")"
+  google_post sheets "$__google__sheets__clear_range__path:clear" "$(@obj)" "$(@obj)" "$3"
 }
 
 : <<'PUB_FUN'
@@ -228,10 +228,10 @@ in the order asked, in one call.
     sheets_batch_get 1OtM "$(@arr "'Roles'!A1:B1" "'Over cap'!A1")" "$opts"  ->  [[["Company","Role"]],[]]
 PUB_FUN
 sheets_batch_get() {
-  __sheets_batch_get__query="$(__sheets_ranges__read_query "$3")"
-  __sheets_batch_get__query="$(@set "$__sheets_batch_get__query" '.ranges' "$2")"
-  __sheets_batch_get__answer="$(google_get sheets "spreadsheets/$1/values:batchGet" "$__sheets_batch_get__query" "$3")" || return 1
-  @jq "$__sheets_ranges__DIR/value_ranges.jq" "$__sheets_batch_get__answer"
+  __google__sheets__batch_get__query="$(__google__sheets__ranges__read_query "$3")"
+  __google__sheets__batch_get__query="$(@set "$__google__sheets__batch_get__query" '.ranges' "$2")"
+  __google__sheets__batch_get__answer="$(google_get sheets "spreadsheets/$1/values:batchGet" "$__google__sheets__batch_get__query" "$3")" || return 1
+  @jq "$__google__sheets__ranges__DIR/value_ranges.jq" "$__google__sheets__batch_get__answer"
 }
 
 : <<'PUB_FUN'
@@ -242,7 +242,7 @@ totals and one answer per range.
     sheets_batch_put 1OtM "$(@arr "$(@obj '.range' "'Roles'!A1:B1" '.values' "$(@arr "$(@arr Company Role)")")")" "$opts"  ->  {"spreadsheetId":"1OtM…","totalUpdatedRows":1,…,"responses":[…]}
 PUB_FUN
 sheets_batch_put() {
-  __sheets_batch_put__input="$(__sheets_ranges__input_option "$3")"
-  __sheets_batch_put__body="$(@obj '.valueInputOption' "$__sheets_batch_put__input" '.data' "$2")"
-  google_post sheets "spreadsheets/$1/values:batchUpdate" "$__sheets_batch_put__body" "$(@obj)" "$3"
+  __google__sheets__batch_put__input="$(__google__sheets__ranges__input_option "$3")"
+  __google__sheets__batch_put__body="$(@obj '.valueInputOption' "$__google__sheets__batch_put__input" '.data' "$2")"
+  google_post sheets "spreadsheets/$1/values:batchUpdate" "$__google__sheets__batch_put__body" "$(@obj)" "$3"
 }

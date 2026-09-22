@@ -61,9 +61,9 @@ command's own status.
 Usage: profile_run <name> <trace> <command...>
 PUB_FUN
 profile_run() {
-  __profile_run__name="$1"
+  __profile__run__name="$1"
   shift
-  kinds_call profile "$__profile_run__name" run "$@"
+  kinds_call profile "$__profile__run__name" run "$@"
 }
 
 : <<'PUB_FUN'

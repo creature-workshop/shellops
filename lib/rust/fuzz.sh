@@ -20,87 +20,87 @@ rust_nightly_host_tuple() {
 }
 
 rust_fuzz_check() {
-  __rust_fuzz_check__project_dir="${1:?usage: rust_fuzz_check <project-dir> <target>}"
-  __rust_fuzz_check__target="${2:?usage: rust_fuzz_check <project-dir> <target>}"
+  __rust__fuzz_check__project_dir="${1:?usage: rust_fuzz_check <project-dir> <target>}"
+  __rust__fuzz_check__target="${2:?usage: rust_fuzz_check <project-dir> <target>}"
 
   rust_assert_cargo_tool cargo-fuzz || return 1
-  __rust_fuzz_check__host="$(rust_nightly_host_tuple)"
+  __rust__fuzz_check__host="$(rust_nightly_host_tuple)"
   (
-    cd "$__rust_fuzz_check__project_dir" || exit
+    cd "$__rust__fuzz_check__project_dir" || exit
     cargo +nightly fuzz check \
-      --target "$__rust_fuzz_check__host" \
-      "$__rust_fuzz_check__target"
+      --target "$__rust__fuzz_check__host" \
+      "$__rust__fuzz_check__target"
   )
 }
 
 rust_fuzz_replay() {
-  __rust_fuzz_replay__project_dir="${1:?usage: rust_fuzz_replay <project-dir> <target>}"
-  __rust_fuzz_replay__target="${2:?usage: rust_fuzz_replay <project-dir> <target>}"
+  __rust__fuzz_replay__project_dir="${1:?usage: rust_fuzz_replay <project-dir> <target>}"
+  __rust__fuzz_replay__target="${2:?usage: rust_fuzz_replay <project-dir> <target>}"
 
   rust_assert_cargo_tool cargo-fuzz || return 1
-  __rust_fuzz_replay__host="$(rust_nightly_host_tuple)"
+  __rust__fuzz_replay__host="$(rust_nightly_host_tuple)"
   (
-    cd "$__rust_fuzz_replay__project_dir" || exit
+    cd "$__rust__fuzz_replay__project_dir" || exit
     cargo +nightly fuzz run \
-      --target "$__rust_fuzz_replay__host" \
-      "$__rust_fuzz_replay__target" \
+      --target "$__rust__fuzz_replay__host" \
+      "$__rust__fuzz_replay__target" \
       -- \
       -runs=0
   )
 }
 
 rust_fuzz_explore() {
-  __rust_fuzz_explore__project_dir="${1:?usage: rust_fuzz_explore <project-dir> <target> <seconds>}"
-  __rust_fuzz_explore__target="${2:?usage: rust_fuzz_explore <project-dir> <target> <seconds>}"
-  __rust_fuzz_explore__seconds="${3:?usage: rust_fuzz_explore <project-dir> <target> <seconds>}"
+  __rust__fuzz_explore__project_dir="${1:?usage: rust_fuzz_explore <project-dir> <target> <seconds>}"
+  __rust__fuzz_explore__target="${2:?usage: rust_fuzz_explore <project-dir> <target> <seconds>}"
+  __rust__fuzz_explore__seconds="${3:?usage: rust_fuzz_explore <project-dir> <target> <seconds>}"
 
-  rust_fuzz_validate_positive_integer "$__rust_fuzz_explore__seconds" "seconds"
+  rust_fuzz_validate_positive_integer "$__rust__fuzz_explore__seconds" "seconds"
   rust_assert_cargo_tool cargo-fuzz || return 1
-  __rust_fuzz_explore__host="$(rust_nightly_host_tuple)"
+  __rust__fuzz_explore__host="$(rust_nightly_host_tuple)"
   (
-    cd "$__rust_fuzz_explore__project_dir" || exit
-    mkdir -p "fuzz/artifacts/$__rust_fuzz_explore__target" "fuzz/corpus/$__rust_fuzz_explore__target"
+    cd "$__rust__fuzz_explore__project_dir" || exit
+    mkdir -p "fuzz/artifacts/$__rust__fuzz_explore__target" "fuzz/corpus/$__rust__fuzz_explore__target"
     cargo +nightly fuzz run \
-      --target "$__rust_fuzz_explore__host" \
-      "$__rust_fuzz_explore__target" \
+      --target "$__rust__fuzz_explore__host" \
+      "$__rust__fuzz_explore__target" \
       -- \
-      -max_total_time="$__rust_fuzz_explore__seconds"
+      -max_total_time="$__rust__fuzz_explore__seconds"
   )
 }
 
 rust_fuzz_explore_minutes() {
-  __rust_fuzz_explore_minutes__project_dir="${1:?usage: rust_fuzz_explore_minutes <project-dir> <target> <minutes>}"
-  __rust_fuzz_explore_minutes__target="${2:?usage: rust_fuzz_explore_minutes <project-dir> <target> <minutes>}"
-  __rust_fuzz_explore_minutes__minutes="${3:?usage: rust_fuzz_explore_minutes <project-dir> <target> <minutes>}"
+  __rust__fuzz_explore_minutes__project_dir="${1:?usage: rust_fuzz_explore_minutes <project-dir> <target> <minutes>}"
+  __rust__fuzz_explore_minutes__target="${2:?usage: rust_fuzz_explore_minutes <project-dir> <target> <minutes>}"
+  __rust__fuzz_explore_minutes__minutes="${3:?usage: rust_fuzz_explore_minutes <project-dir> <target> <minutes>}"
 
-  rust_fuzz_validate_positive_integer "$__rust_fuzz_explore_minutes__minutes" "minutes"
-  rust_fuzz_explore "$__rust_fuzz_explore_minutes__project_dir" "$__rust_fuzz_explore_minutes__target" "$((__rust_fuzz_explore_minutes__minutes * 60))"
+  rust_fuzz_validate_positive_integer "$__rust__fuzz_explore_minutes__minutes" "minutes"
+  rust_fuzz_explore "$__rust__fuzz_explore_minutes__project_dir" "$__rust__fuzz_explore_minutes__target" "$((__rust__fuzz_explore_minutes__minutes * 60))"
 }
 
 rust_fuzz_explore_minutes_nonblocking() {
-  __rust_fuzz_explore_minutes_nonblocking__project_dir="${1:?usage: rust_fuzz_explore_minutes_nonblocking <project-dir> <target> <minutes>}"
-  __rust_fuzz_explore_minutes_nonblocking__target="${2:?usage: rust_fuzz_explore_minutes_nonblocking <project-dir> <target> <minutes>}"
-  __rust_fuzz_explore_minutes_nonblocking__minutes="${3:?usage: rust_fuzz_explore_minutes_nonblocking <project-dir> <target> <minutes>}"
+  __rust__fuzz_explore_minutes_nonblocking__project_dir="${1:?usage: rust_fuzz_explore_minutes_nonblocking <project-dir> <target> <minutes>}"
+  __rust__fuzz_explore_minutes_nonblocking__target="${2:?usage: rust_fuzz_explore_minutes_nonblocking <project-dir> <target> <minutes>}"
+  __rust__fuzz_explore_minutes_nonblocking__minutes="${3:?usage: rust_fuzz_explore_minutes_nonblocking <project-dir> <target> <minutes>}"
 
-  rust_fuzz_validate_positive_integer "$__rust_fuzz_explore_minutes_nonblocking__minutes" "minutes"
-  if ! rust_fuzz_explore_minutes "$__rust_fuzz_explore_minutes_nonblocking__project_dir" "$__rust_fuzz_explore_minutes_nonblocking__target" "$__rust_fuzz_explore_minutes_nonblocking__minutes"; then
+  rust_fuzz_validate_positive_integer "$__rust__fuzz_explore_minutes_nonblocking__minutes" "minutes"
+  if ! rust_fuzz_explore_minutes "$__rust__fuzz_explore_minutes_nonblocking__project_dir" "$__rust__fuzz_explore_minutes_nonblocking__target" "$__rust__fuzz_explore_minutes_nonblocking__minutes"; then
     log "Fuzz exploration exited non-zero; continuing so crash submission can collect artifacts."
   fi
 }
 
 rust_fuzz_validate_positive_integer() {
-  __rust_fuzz_validate_positive_integer__value="${1:?usage: rust_fuzz_validate_positive_integer <value> <label>}"
-  __rust_fuzz_validate_positive_integer__label="${2:?usage: rust_fuzz_validate_positive_integer <value> <label>}"
+  __rust__fuzz_validate_positive_integer__value="${1:?usage: rust_fuzz_validate_positive_integer <value> <label>}"
+  __rust__fuzz_validate_positive_integer__label="${2:?usage: rust_fuzz_validate_positive_integer <value> <label>}"
 
-  case "$__rust_fuzz_validate_positive_integer__value" in
+  case "$__rust__fuzz_validate_positive_integer__value" in
     *[!0-9]*|'')
-      error "Fuzz $__rust_fuzz_validate_positive_integer__label must be a positive integer: $__rust_fuzz_validate_positive_integer__value"
+      error "Fuzz $__rust__fuzz_validate_positive_integer__label must be a positive integer: $__rust__fuzz_validate_positive_integer__value"
       exit 1
       ;;
   esac
 
-  if [ "$__rust_fuzz_validate_positive_integer__value" -eq 0 ]; then
-    error "Fuzz $__rust_fuzz_validate_positive_integer__label must be a positive integer: $__rust_fuzz_validate_positive_integer__value"
+  if [ "$__rust__fuzz_validate_positive_integer__value" -eq 0 ]; then
+    error "Fuzz $__rust__fuzz_validate_positive_integer__label must be a positive integer: $__rust__fuzz_validate_positive_integer__value"
     exit 1
   fi
 }

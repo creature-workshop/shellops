@@ -13,7 +13,7 @@ setup() {
   TMPROOT="$(mktemp -d)"
   export PROJ="$TMPROOT"
   # The manifest reader bound its file at import; point it at this tree.
-  __manifest_api_file="$TMPROOT/manifest.json"
+  __manifest__api_file="$TMPROOT/manifest.json"
 }
 
 teardown() {

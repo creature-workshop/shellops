@@ -27,12 +27,12 @@ decide, so the test can afford to be exact.
 Usage: forge_is_managed_comment "$comment" "<!-- shellops:linear-prompt -->"
 PUB_FUN
 forge_is_managed_comment() {
-  __forge_is_managed_comment__body="$(@get "$1" '.body' '')"
-  __forge_is_managed_comment__first_line="$(
-    printf '%s\n' "$__forge_is_managed_comment__body" | head -n 1
+  __forge__is_managed_comment__body="$(@get "$1" '.body' '')"
+  __forge__is_managed_comment__first_line="$(
+    printf '%s\n' "$__forge__is_managed_comment__body" | head -n 1
   )"
 
-  [ "$__forge_is_managed_comment__first_line" = "$2" ]
+  [ "$__forge__is_managed_comment__first_line" = "$2" ]
 }
 
 :<<'PUB_FUN'
@@ -66,40 +66,40 @@ remembered to.
 Usage: forge_sync_managed_comment "$options" "$comments" "$marker" "$body"
 PUB_FUN
 forge_sync_managed_comment() {
-  __forge_sync_managed_comment__body="$(printf '%s\n%s' "$3" "$4")"
-  __forge_sync_managed_comment__existing="$(forge_find_managed_comment "$2" "$3")"
+  __forge__sync_managed_comment__body="$(printf '%s\n%s' "$3" "$4")"
+  __forge__sync_managed_comment__existing="$(forge_find_managed_comment "$2" "$3")"
 
-  if ! @defined "$__forge_sync_managed_comment__existing"; then
-    __forge_sync_managed_comment__posted="$(
-      forge_create_review_comment "$1" "$__forge_sync_managed_comment__body"
+  if ! @defined "$__forge__sync_managed_comment__existing"; then
+    __forge__sync_managed_comment__posted="$(
+      forge_create_review_comment "$1" "$__forge__sync_managed_comment__body"
     )" || return 1
 
-    @get "$__forge_sync_managed_comment__posted" '.id'
+    @get "$__forge__sync_managed_comment__posted" '.id'
     return 0
   fi
 
-  __forge_sync_managed_comment__current="$(
-    @get "$__forge_sync_managed_comment__existing" '.body' ''
+  __forge__sync_managed_comment__current="$(
+    @get "$__forge__sync_managed_comment__existing" '.body' ''
   )"
-  if [ "$__forge_sync_managed_comment__current" = "$__forge_sync_managed_comment__body" ]; then
+  if [ "$__forge__sync_managed_comment__current" = "$__forge__sync_managed_comment__body" ]; then
     return 0
   fi
 
-  __forge_sync_managed_comment__id="$(
-    @get "$__forge_sync_managed_comment__existing" '.id'
+  __forge__sync_managed_comment__id="$(
+    @get "$__forge__sync_managed_comment__existing" '.id'
   )"
-  __forge_sync_managed_comment__options="$(
-    @set "$1" '.comment_id' "$__forge_sync_managed_comment__id"
+  __forge__sync_managed_comment__options="$(
+    @set "$1" '.comment_id' "$__forge__sync_managed_comment__id"
   )"
 
   # The rewritten comment is the one we just found, so the response says nothing
   # the caller does not have; a failed write is reported by the adaptor.
   forge_update_review_comment \
-    "$__forge_sync_managed_comment__options" \
-    "$__forge_sync_managed_comment__body" \
+    "$__forge__sync_managed_comment__options" \
+    "$__forge__sync_managed_comment__body" \
     > /dev/null || return 1
 
-  printf '%s\n' "$__forge_sync_managed_comment__id"
+  printf '%s\n' "$__forge__sync_managed_comment__id"
 }
 
 :<<'PUB_FUN'
@@ -111,20 +111,20 @@ reached either way.
 Usage: forge_delete_managed_comment "$options" "$comments" "$marker"
 PUB_FUN
 forge_delete_managed_comment() {
-  __forge_delete_managed_comment__existing="$(forge_find_managed_comment "$2" "$3")"
-  @defined "$__forge_delete_managed_comment__existing" || return 0
+  __forge__delete_managed_comment__existing="$(forge_find_managed_comment "$2" "$3")"
+  @defined "$__forge__delete_managed_comment__existing" || return 0
 
-  __forge_delete_managed_comment__id="$(
-    @get "$__forge_delete_managed_comment__existing" '.id'
+  __forge__delete_managed_comment__id="$(
+    @get "$__forge__delete_managed_comment__existing" '.id'
   )"
-  __forge_delete_managed_comment__options="$(
-    @set "$1" '.comment_id' "$__forge_delete_managed_comment__id"
+  __forge__delete_managed_comment__options="$(
+    @set "$1" '.comment_id' "$__forge__delete_managed_comment__id"
   )"
 
   # Both forges answer a delete with an empty body; a refusal is reported by the
   # adaptor rather than carried in what is printed here.
-  forge_delete_review_comment "$__forge_delete_managed_comment__options" > /dev/null \
+  forge_delete_review_comment "$__forge__delete_managed_comment__options" > /dev/null \
     || return 1
 
-  printf '%s\n' "$__forge_delete_managed_comment__id"
+  printf '%s\n' "$__forge__delete_managed_comment__id"
 }

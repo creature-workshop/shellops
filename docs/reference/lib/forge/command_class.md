@@ -18,5 +18,5 @@ Usage: forge_command_merges_review_branch "$command"
 
 ## Private functions
 
-`__forge_command_class__signatures`
+`__forge__command_class__signatures`
 

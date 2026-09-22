@@ -352,15 +352,15 @@ arguments and heredoc bodies never stand as commands.
 
 ## Private functions
 
-`__git_api__repo`, `__git__path_from_root`, `__git__path_masked`, `__git__path_eq`, `__git_tracked_files__find`, `__git_api__fetch_remote_of`, `__git_api__collect_invocations`, `__git_api__invocation`
+`__git__repo`, `__git__path_from_root`, `__git__path_masked`, `__git__path_eq`, `__git__tracked_files__find`, `__git__fetch_remote_of`, `__git__collect_invocations`, `__git__invocation`
 
 ## Constants and variables
 
-### `__git_api__TAB` (private constant)
+### `__git__TAB` (private constant)
 
 The lexer output's separator between an invocation's fields: a tab.
 
-### `__git_api__WORD_SEPARATOR` (private constant)
+### `__git__WORD_SEPARATOR` (private constant)
 
 The lexer output's separator between an invocation's arguments: a control
 character no shell word contains.

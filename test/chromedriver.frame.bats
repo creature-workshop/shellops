@@ -260,44 +260,44 @@ under_errexit() {
 }
 
 @test "count_preamble: wraps the count in a tick that bumps the counter" {
-  run __chromedriver_frame__count_preamble 'tick => setInterval(tick, 10)'
+  run __chromedriver__frame__count_preamble 'tick => setInterval(tick, 10)'
   assert_success
   assert_line --index 0 'window.__frame_ticks = 0;'
   assert_line --index 1 '(tick => setInterval(tick, 10))(() => { window.__frame_ticks += 1; });'
 }
 
 @test "js_args: a number goes as a number, anything else as a string" {
-  assert_equal "$(__chromedriver_frame__js_args 0.5)" '[0.5]'
-  assert_equal "$(__chromedriver_frame__js_args 1)" '[1]'
-  assert_equal "$(__chromedriver_frame__js_args intro)" '["intro"]'
-  assert_equal "$(__chromedriver_frame__js_args 1.2.3)" '["1.2.3"]'
+  assert_equal "$(__chromedriver__frame__js_args 0.5)" '[0.5]'
+  assert_equal "$(__chromedriver__frame__js_args 1)" '[1]'
+  assert_equal "$(__chromedriver__frame__js_args intro)" '["intro"]'
+  assert_equal "$(__chromedriver__frame__js_args 1.2.3)" '["1.2.3"]'
 }
 
 @test "file: the prefix, then the state with dots turned to underscores" {
   opts="$(@obj '.out_dir' shots '.prefix' frame)"
 
-  assert_equal "$(__chromedriver_frame__file "$opts" 0.9)" shots/frame-0_9.png
-  assert_equal "$(__chromedriver_frame__file "$opts" 'act two')" shots/frame-act_two.png
-  assert_equal "$(__chromedriver_frame__file "$opts" '')" shots/frame.png
+  assert_equal "$(__chromedriver__frame__file "$opts" 0.9)" shots/frame-0_9.png
+  assert_equal "$(__chromedriver__frame__file "$opts" 'act two')" shots/frame-act_two.png
+  assert_equal "$(__chromedriver__frame__file "$opts" '')" shots/frame.png
 }
 
 @test "report: the state, the file, and the rate when there is one" {
-  assert_equal "$(__chromedriver_frame__report 0.9 shots/frame-0_9.png 28.3)" "0.9  shots/frame-0_9.png  28.3/s"
-  assert_equal "$(__chromedriver_frame__report '' shots/frame.png '')" "-  shots/frame.png"
+  assert_equal "$(__chromedriver__frame__report 0.9 shots/frame-0_9.png 28.3)" "0.9  shots/frame-0_9.png  28.3/s"
+  assert_equal "$(__chromedriver__frame__report '' shots/frame.png '')" "-  shots/frame.png"
 }
 
 @test "is_software: names the software rasterizers" {
-  assert_equal "$(__chromedriver_frame__is_software "SwiftShader Device (Subzero)")" true
-  assert_equal "$(__chromedriver_frame__is_software "Mesa llvmpipe (LLVM 15.0.7, 256 bits)")" true
-  assert_equal "$(__chromedriver_frame__is_software "ANGLE (Intel, Vulkan 1.4.318 (Intel(R) Graphics (LNL)))")" false
+  assert_equal "$(__chromedriver__frame__is_software "SwiftShader Device (Subzero)")" true
+  assert_equal "$(__chromedriver__frame__is_software "Mesa llvmpipe (LLVM 15.0.7, 256 bits)")" true
+  assert_equal "$(__chromedriver__frame__is_software "ANGLE (Intel, Vulkan 1.4.318 (Intel(R) Graphics (LNL)))")" false
 }
 
 @test "grace: five seconds past the count" {
-  assert_equal "$(__chromedriver_frame__grace 3)" 8
-  assert_equal "$(__chromedriver_frame__grace 1.5)" 6.5
+  assert_equal "$(__chromedriver__frame__grace 3)" 8
+  assert_equal "$(__chromedriver__frame__grace 1.5)" 6.5
 }
 
 @test "wants_rate: only a rate above zero counts" {
-  assert_equal "$(__chromedriver_frame__wants_rate "$(@obj '.rate' 0)")" false
-  assert_equal "$(__chromedriver_frame__wants_rate "$(@obj '.rate' 1.5)")" true
+  assert_equal "$(__chromedriver__frame__wants_rate "$(@obj '.rate' 0)")" false
+  assert_equal "$(__chromedriver__frame__wants_rate "$(@obj '.rate' 1.5)")" true
 }

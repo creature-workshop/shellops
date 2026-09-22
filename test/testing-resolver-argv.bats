@@ -39,16 +39,16 @@ require_4k_pages() {
 @test "argv limit: a value of exactly MAX_ARGV_BYTES execs" {
   require_per_argument_limit
 
-  run jq -n --arg v "$(argv_filler "$__testing_resolver__MAX_ARGV_BYTES")" '$v | length'
+  run jq -n --arg v "$(argv_filler "$__testing__resolver__MAX_ARGV_BYTES")" '$v | length'
   assert_success
-  assert_output "$__testing_resolver__MAX_ARGV_BYTES"
+  assert_output "$__testing__resolver__MAX_ARGV_BYTES"
 }
 
 @test "argv limit: one byte over MAX_ARGV_BYTES does not exec at all" {
   require_per_argument_limit
   require_4k_pages
 
-  run jq -n --arg v "$(argv_filler $((__testing_resolver__MAX_ARGV_BYTES + 1)))" '$v | length'
+  run jq -n --arg v "$(argv_filler $((__testing__resolver__MAX_ARGV_BYTES + 1)))" '$v | length'
   assert_failure
 }
 
@@ -73,7 +73,7 @@ require_4k_pages() {
   local changed
   # Sized off the limit rather than a fixed count, so this still overshoots on a
   # kernel whose pages (and so whose MAX_ARG_STRLEN) are larger than 4 KiB.
-  changed="$(jq -cn --argjson n $((__testing_resolver__MAX_ARGV_BYTES / 40)) \
+  changed="$(jq -cn --argjson n $((__testing__resolver__MAX_ARGV_BYTES / 40)) \
     '[range($n) | "lib/padding/for/the/argument/limit/file-\(.).sh"]')"
 
   run testing_areas_for_paths "$areas" "$changed"
@@ -87,7 +87,7 @@ require_4k_pages() {
   # Three-byte characters, so at roughly 59 characters and 149 bytes an entry
   # this lands under the limit counted as characters and over it counted the way
   # the kernel counts, on any page size.
-  changed="$(jq -cn --argjson n $((__testing_resolver__MAX_ARGV_BYTES / 100)) \
+  changed="$(jq -cn --argjson n $((__testing__resolver__MAX_ARGV_BYTES / 100)) \
     '[range($n) | "lib/" + ("\u2026" * 45) + "/file-\(.).sh"]')"
 
   run testing_areas_for_paths "$areas" "$changed"

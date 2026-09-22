@@ -39,11 +39,11 @@ Errors with an ops.lock hint if violet is not installed.
   violet_lint . --config path/to/violet.yaml
 PUB_FUN
 violet_lint() {
-  __violet_lint__path="${1:-.}"
+  __violet__lint__path="${1:-.}"
   if [ "$#" -gt 0 ]; then
     shift
   fi
 
   violet_assert_installed || return 1
-  violet "$__violet_lint__path" "$@"
+  violet "$__violet__lint__path" "$@"
 }

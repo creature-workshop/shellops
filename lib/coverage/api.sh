@@ -53,12 +53,12 @@ cover is fully covered, so it prints 100.00.
   coverage_percent "$report"  ->  88.89
 PUB_FUN
 coverage_percent() {
-  __coverage_percent__covered="$(@get "$1" '.totals.covered' 0)"
-  __coverage_percent__total="$(@get "$1" '.totals.total' 0)"
+  __coverage__percent__covered="$(@get "$1" '.totals.covered' 0)"
+  __coverage__percent__total="$(@get "$1" '.totals.total' 0)"
 
   __coverage__awk percent \
-    -v covered="$__coverage_percent__covered" \
-    -v total="$__coverage_percent__total"
+    -v covered="$__coverage__percent__covered" \
+    -v total="$__coverage__percent__total"
 }
 
 : <<'PUB_FUN'
@@ -126,22 +126,22 @@ args:
   $2  The thresholds struct
 PUB_FUN
 coverage_gate() {
-  __coverage_gate__percent="$(coverage_percent "$1")"
-  __coverage_gate__threshold="$(coverage_threshold_for "$1" "$2")"
+  __coverage__gate__percent="$(coverage_percent "$1")"
+  __coverage__gate__threshold="$(coverage_threshold_for "$1" "$2")"
 
   coverage_summary_line "$1"
 
-  if ! @defined "$__coverage_gate__threshold"; then
+  if ! @defined "$__coverage__gate__threshold"; then
     return 0
   fi
-  if [ "$(__coverage__is_number "$__coverage_gate__threshold")" != true ]; then
-    error "Threshold for $(coverage_metric "$1") is not a number: $__coverage_gate__threshold"
+  if [ "$(__coverage__is_number "$__coverage__gate__threshold")" != true ]; then
+    error "Threshold for $(coverage_metric "$1") is not a number: $__coverage__gate__threshold"
     return 1
   fi
-  if [ "$(coverage_meets_threshold "$__coverage_gate__percent" "$__coverage_gate__threshold")" = true ]; then
+  if [ "$(coverage_meets_threshold "$__coverage__gate__percent" "$__coverage__gate__threshold")" = true ]; then
     return 0
   fi
 
-  error "Coverage $__coverage_gate__percent% ($(coverage_metric "$1")) is below the $__coverage_gate__threshold% threshold"
+  error "Coverage $__coverage__gate__percent% ($(coverage_metric "$1")) is below the $__coverage__gate__threshold% threshold"
   return 1
 }

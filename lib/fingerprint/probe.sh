@@ -67,15 +67,15 @@ reading the delimiter off the value keeps this ignorant of which schemes exist
 and how each one is spelled.
 PUB_FUN
 fingerprint_scheme() {
-  __fingerprint_scheme__head="$(printf '%s' "$1" | cut -c"1-$__fingerprint__SCHEME_WINDOW")"
-  __fingerprint_scheme__prefix="$(__fingerprint__delimited_prefix "$__fingerprint_scheme__head")"
+  __fingerprint__scheme__head="$(printf '%s' "$1" | cut -c"1-$__fingerprint__SCHEME_WINDOW")"
+  __fingerprint__scheme__prefix="$(__fingerprint__delimited_prefix "$__fingerprint__scheme__head")"
 
-  if ! @defined "$__fingerprint_scheme__prefix"; then
+  if ! @defined "$__fingerprint__scheme__prefix"; then
     printf 'none\n'
     return 0
   fi
 
-  printf '%s\n' "$__fingerprint_scheme__prefix"
+  printf '%s\n' "$__fingerprint__scheme__prefix"
 }
 
 :<<'FUN'

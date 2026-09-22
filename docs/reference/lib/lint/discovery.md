@@ -41,5 +41,5 @@ Usage: lint_files_for <listing> <languages> <scopes>
 
 ## Private functions
 
-`__lint_discovery__exclude_lines`, `__lint_discovery__test_tree_lines`, `__lint_discovery__classify_tracked`, `__lint_discovery__classify_named`, `__lint_discovery__named_is_excluded`, `__lint_discovery__select_lines`
+`__lint__discovery__exclude_lines`, `__lint__discovery__test_tree_lines`, `__lint__discovery__classify_tracked`, `__lint__discovery__classify_named`, `__lint__discovery__named_is_excluded`, `__lint__discovery__select_lines`
 

@@ -66,15 +66,15 @@ target names none, or one no plugin is registered under.
 Usage: targets_kind_of <target>
 PUB_FUN
 targets_kind_of() {
-  __targets_kind_of__kind="$(@get "$1" '.kind' '')"
+  __targets__kind_of__kind="$(@get "$1" '.kind' '')"
 
-  if ! @defined "$__targets_kind_of__kind"; then
+  if ! @defined "$__targets__kind_of__kind"; then
     error "target: a target names its kind, and this one does not: $1"
     return 1
   fi
 
-  kinds_require_known target "$__targets_kind_of__kind" || return 1
-  printf '%s\n' "$__targets_kind_of__kind"
+  kinds_require_known target "$__targets__kind_of__kind" || return 1
+  printf '%s\n' "$__targets__kind_of__kind"
 }
 
 : <<'PUB_FUN'
@@ -84,9 +84,9 @@ names. Non-zero when the target names no known kind or cannot be reached.
 Usage: targets_reach <target> <commit>
 PUB_FUN
 targets_reach() {
-  __targets_reach__kind="$(targets_kind_of "$1")" || return 1
+  __targets__reach__kind="$(targets_kind_of "$1")" || return 1
 
-  kinds_call target "$__targets_reach__kind" reach "$1" "$2"
+  kinds_call target "$__targets__reach__kind" reach "$1" "$2"
 }
 
 : <<'PUB_FUN'
@@ -97,9 +97,9 @@ refused. An empty array is reached at once.
 Usage: targets_reach_all <targets> <commit>
 PUB_FUN
 targets_reach_all() {
-  __targets_reach_all__refused="$(@any __targets__refused "$1" "$2")"
+  __targets__reach_all__refused="$(@any __targets__refused "$1" "$2")"
 
-  @is_false "$__targets_reach_all__refused"
+  @is_false "$__targets__reach_all__refused"
 }
 
 : <<'FUN'

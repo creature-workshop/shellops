@@ -18,8 +18,8 @@ loads a file. edges.jq then resolves each target to the project-relative
 file it names.
 MODULE
 
-__imports_scan__DIR="$SHELLOPS_DIR/lib/testing/imports/shell"
-__imports_scan__EDGES="$__imports_scan__DIR/edges.jq"
+__testing__imports__shell__scan__DIR="$SHELLOPS_DIR/lib/testing/imports/shell"
+__testing__imports__shell__scan__EDGES="$__testing__imports__shell__scan__DIR/edges.jq"
 
 : <<'PUB_FUN'
 Prints the loads among <files> (one per line, $PROJ-relative) as a struct
@@ -34,10 +34,10 @@ static read can name is left out.
 Usage: imports_shell_edges <loaders> <roots> <files>
 PUB_FUN
 imports_shell_edges() {
-  __imports_shell_edges__targets="$(imports_scan_targets "$PROJ" "$1" "$3")" || return 1
-  __imports_shell_edges__lines="$(@split "$__imports_shell_edges__targets")" || return 1
+  __testing__imports__shell__imports_shell_edges__targets="$(imports_scan_targets "$PROJ" "$1" "$3")" || return 1
+  __testing__imports__shell__imports_shell_edges__lines="$(@split "$__testing__imports__shell__imports_shell_edges__targets")" || return 1
 
-  @jq "$__imports_scan__EDGES" "$__imports_shell_edges__lines" \
+  @jq "$__testing__imports__shell__scan__EDGES" "$__testing__imports__shell__imports_shell_edges__lines" \
     --argjson roots "$2" \
     --arg proj "$PROJ"
 }
@@ -56,10 +56,10 @@ of loading words and <files> the files to read, one per line, relative to
 Usage: imports_scan_targets <root> <loaders> <files>
 PUB_FUN
 imports_scan_targets() {
-  __imports_scan_targets__loaders="$(@join "$2" ' ')"
+  __testing__imports__shell__imports_scan_targets__loaders="$(@join "$2" ' ')"
   (
     cd "$1" || exit 1
-    args_call_with_lines __imports_scan__awk "$3" "$__imports_scan_targets__loaders"
+    args_call_with_lines __testing__imports__shell__scan__awk "$3" "$__testing__imports__shell__imports_scan_targets__loaders"
   )
 }
 
@@ -67,18 +67,18 @@ imports_scan_targets() {
 Runs the scanner over <files...> in the current directory, with <loaders> the
 space-separated loading words. Prints nothing for no files.
 
-Usage: __imports_scan__awk <loaders> [file...]
+Usage: __testing__imports__shell__scan__awk <loaders> [file...]
 FUN
-__imports_scan__awk() {
-  __imports_scan__awk__loaders="$1"
+__testing__imports__shell__scan__awk() {
+  __testing__imports__shell__scan__awk__loaders="$1"
   shift
   [ "$#" -gt 0 ] || return 0
 
   awk \
-    -v loaders="$__imports_scan__awk__loaders" \
-    -f "$__imports_scan__DIR/continuations.awk" \
-    -f "$__imports_scan__DIR/prefilter.awk" \
+    -v loaders="$__testing__imports__shell__scan__awk__loaders" \
+    -f "$__testing__imports__shell__scan__DIR/continuations.awk" \
+    -f "$__testing__imports__shell__scan__DIR/prefilter.awk" \
     -f "$SHELLOPS_DIR/lib/git/shell_lex.awk" \
-    -f "$__imports_scan__DIR/targets.awk" \
+    -f "$__testing__imports__shell__scan__DIR/targets.awk" \
     "$@"
 }

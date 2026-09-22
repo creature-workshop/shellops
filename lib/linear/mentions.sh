@@ -18,7 +18,7 @@ linear/sync-refs maintains, which is a projection of this set and would pin an
 identifier the author had since removed.
 MODULE
 
-__linear_mentions__PROMPT_MARKER="<!-- shellops:linear-prompt -->"
+__linear__mentions__PROMPT_MARKER="<!-- shellops:linear-prompt -->"
 
 :<<'PUB_FUN'
 Prints the marker the Linear prompt comment opens with.
@@ -26,7 +26,7 @@ Prints the marker the Linear prompt comment opens with.
 Usage: linear_prompt_marker
 PUB_FUN
 linear_prompt_marker() {
-  printf '%s\n' "$__linear_mentions__PROMPT_MARKER"
+  printf '%s\n' "$__linear__mentions__PROMPT_MARKER"
 }
 
 :<<'PUB_FUN'
@@ -54,9 +54,9 @@ linear_review_mentions() {
     return 0
   fi
 
-  __linear_review_mentions__texts="$(__linear_mentions__sources "$1" "$2")"
+  __linear__review_mentions__texts="$(__linear__mentions__sources "$1" "$2")"
 
-  linear_mentions_in_texts "$__linear_review_mentions__texts" "$3"
+  linear_mentions_in_texts "$__linear__review_mentions__texts" "$3"
 }
 
 :<<'FUN'
@@ -64,40 +64,40 @@ Prints every text on the code review a mention can appear in, as a struct
 array: its title, its description, the head branch name, and each comment as
 its author wrote it, the prompt comment left out.
 FUN
-__linear_mentions__sources() {
-  @let "$1" __linear_mentions__sources__ title body
-  __linear_mentions__sources__branch="$(linear_review_head_branch)"
-  __linear_mentions__sources__comments="$(__linear_mentions__comment_bodies "$2")"
+__linear__mentions__sources() {
+  @let "$1" __linear__mentions__sources__ title body
+  __linear__mentions__sources__branch="$(linear_review_head_branch)"
+  __linear__mentions__sources__comments="$(__linear__mentions__comment_bodies "$2")"
 
-  __linear_mentions__sources__review="$(@arr \
-    "$__linear_mentions__sources__title" \
-    "$__linear_mentions__sources__body" \
-    "$__linear_mentions__sources__branch"
+  __linear__mentions__sources__review="$(@arr \
+    "$__linear__mentions__sources__title" \
+    "$__linear__mentions__sources__body" \
+    "$__linear__mentions__sources__branch"
   )"
 
-  @concat "$__linear_mentions__sources__review" "$__linear_mentions__sources__comments"
-  __linear_mentions__sources__status=$?
-  @unlet __linear_mentions__sources__ title body
-  return "$__linear_mentions__sources__status"
+  @concat "$__linear__mentions__sources__review" "$__linear__mentions__sources__comments"
+  __linear__mentions__sources__status=$?
+  @unlet __linear__mentions__sources__ title body
+  return "$__linear__mentions__sources__status"
 }
 
-__linear_mentions__comment_bodies() {
-  @reduce __linear_mentions__add_authored_body "$1" "$(@arr)"
+__linear__mentions__comment_bodies() {
+  @reduce __linear__mentions__add_authored_body "$1" "$(@arr)"
 }
 
 :<<'FUN'
 @reduce callback: the bodies so far plus one comment's, as its author wrote
 it. The prompt comment adds nothing.
 FUN
-__linear_mentions__add_authored_body() {
-  if forge_is_managed_comment "$2" "$__linear_mentions__PROMPT_MARKER"; then
+__linear__mentions__add_authored_body() {
+  if forge_is_managed_comment "$2" "$__linear__mentions__PROMPT_MARKER"; then
     printf '%s\n' "$1"
     return 0
   fi
 
-  __linear_mentions__add_authored_body__body="$(forge_comment_authored_body "$2")"
+  __linear__mentions__add_authored_body__body="$(forge_comment_authored_body "$2")"
 
-  @push "$1" "$__linear_mentions__add_authored_body__body"
+  @push "$1" "$__linear__mentions__add_authored_body__body"
 }
 
 :<<'PUB_FUN'
@@ -117,9 +117,9 @@ linear_resolve_mentions() {
     return 0
   fi
 
-  __linear_resolve_mentions__options="$(linear_key_options)"
+  __linear__resolve_mentions__options="$(linear_key_options)"
 
-  linear_get_issues "$1" "$__linear_resolve_mentions__options"
+  linear_get_issues "$1" "$__linear__resolve_mentions__options"
 }
 
 :<<'PUB_FUN'

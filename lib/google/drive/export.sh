@@ -17,9 +17,9 @@ Google caps an export at 10 MB. A refusal names Google's reason; past
 the cap it says to read a Sheet through the range verbs instead.
 FRAGMENT
 
-__drive_export__DIR="$SHELLOPS_DIR/lib/google/drive"
-__drive_export__CAP="10 MB"
-__drive_export__CAP_REASON="exportSizeLimitExceeded"
+__google__drive__export__DIR="$SHELLOPS_DIR/lib/google/drive"
+__google__drive__export__CAP="10 MB"
+__google__drive__export__CAP_REASON="exportSizeLimitExceeded"
 
 # shellcheck disable=SC2034  # the MIME type an export as PDF asks for
 DRIVE_PDF_MIME="application/pdf"
@@ -32,9 +32,9 @@ nothing.
     drive_export_formats 1OtM "$opts"  ->  ["application/pdf","text/csv",…]
 PUB_FUN
 drive_export_formats() {
-  __drive_export_formats__opts="$(@set "$2" '.fields' exportLinks)"
-  __drive_export_formats__file="$(drive_get_file "$1" "$__drive_export_formats__opts")" || return 1
-  @jq "$__drive_export__DIR/export_formats.jq" "$__drive_export_formats__file" -c
+  __google__drive__export_formats__opts="$(@set "$2" '.fields' exportLinks)"
+  __google__drive__export_formats__file="$(drive_get_file "$1" "$__google__drive__export_formats__opts")" || return 1
+  @jq "$__google__drive__export__DIR/export_formats.jq" "$__google__drive__export_formats__file" -c
 }
 
 : <<'FUN'
@@ -43,24 +43,24 @@ options $3. A download carries no error envelope, so this asks for the
 export once more as a request whose refusal does, and reads Google's
 reason out of it; prints nothing when that request goes through.
 
-    __drive_export__reason 1OtM text/csv "$opts"  ->  exportSizeLimitExceeded
+    __google__drive__export__reason 1OtM text/csv "$opts"  ->  exportSizeLimitExceeded
 FUN
-__drive_export__reason() {
-  __drive_export__reason__query="$(@obj '.mimeType' "$2")"
-  if google_get drive "files/$1/export" "$__drive_export__reason__query" "$3" > /dev/null 2>&1; then
+__google__drive__export__reason() {
+  __google__drive__export__reason__query="$(@obj '.mimeType' "$2")"
+  if google_get drive "files/$1/export" "$__google__drive__export__reason__query" "$3" > /dev/null 2>&1; then
     return 0
   fi
-  __drive_export__reason__envelope="$(http_last_body)"
-  @jq "$__drive_export__DIR/export_reason.jq" "$__drive_export__reason__envelope" -r
+  __google__drive__export__reason__envelope="$(http_last_body)"
+  @jq "$__google__drive__export__DIR/export_reason.jq" "$__google__drive__export__reason__envelope" -r
 }
 
 : <<'FUN'
 Reports the refusal of an export of file $1 as $2 for reason $3: the
 cap, with what to do instead, or the reason as Google gave it.
 FUN
-__drive_export__refuse() {
-  if [ "$3" = "$__drive_export__CAP_REASON" ]; then
-    error "drive: $1 as $2 is past Google's $__drive_export__CAP export cap; read a Sheet through the range verbs instead"
+__google__drive__export__refuse() {
+  if [ "$3" = "$__google__drive__export__CAP_REASON" ]; then
+    error "drive: $1 as $2 is past Google's $__google__drive__export__CAP export cap; read a Sheet through the range verbs instead"
   else
     error "drive: export of $1 as $2 refused: ${3:-no reason given}"
   fi
@@ -75,13 +75,13 @@ verbs instead.
     drive_export_file 1OtM text/csv job_targets.csv "$opts"
 PUB_FUN
 drive_export_file() {
-  __drive_export_file__request="$(new_google_request GET drive "files/$1/export")"
-  __drive_export_file__request="$(@set "$__drive_export_file__request" '.query.mimeType' "$2")"
-  if google_download "$__drive_export_file__request" "$3" "$4"; then
+  __google__drive__export_file__request="$(new_google_request GET drive "files/$1/export")"
+  __google__drive__export_file__request="$(@set "$__google__drive__export_file__request" '.query.mimeType' "$2")"
+  if google_download "$__google__drive__export_file__request" "$3" "$4"; then
     return 0
   fi
-  __drive_export_file__reason="$(__drive_export__reason "$1" "$2" "$4")"
-  __drive_export__refuse "$1" "$2" "$__drive_export_file__reason"
+  __google__drive__export_file__reason="$(__google__drive__export__reason "$1" "$2" "$4")"
+  __google__drive__export__refuse "$1" "$2" "$__google__drive__export_file__reason"
   return 1
 }
 

@@ -10,7 +10,7 @@ Selection is the selectors' (lib/testing/selectors/api.sh): the run is the
 union of their answers, and a file no selector claims widens it. What stays
 here sits above selection: the widening rules, the net-new rule, and the
 plan a run executes. Only the label read touches the network, behind
-__testing_dispatch__fetch_labels, so the routing is unit-testable.
+__testing__dispatch__fetch_labels, so the routing is unit-testable.
 
 Suite -> runner mapping: a resolved test set is suite-keyed ({"<suite>": [files]}).
 Each suite in the areas `suites` config carries a "runner" field naming the
@@ -118,7 +118,7 @@ config is invalid.
 
 The plan settles what the config allows first -- no config, a forced run, a
 remapping edit of the config -- and hands everything else to the selection
-stage (__testing_dispatch__plan_selection) with the review's area names, the
+stage (__testing__dispatch__plan_selection) with the review's area names, the
 areas an additive config edit added joined in. A plan reached through an
 additive edit carries config_edit, so its record says the edit was classified
 rather than run wide.
@@ -205,20 +205,20 @@ Usage: testing_area_names_from_review
 
 ## Private functions
 
-`__testing_dispatch__decide`, `__testing_dispatch__strip_area_prefix`, `__testing_dispatch__full_suite_forced`, `__testing_dispatch__own_asked`, `__testing_dispatch__any_full_suite`, `__testing_dispatch__widened_line`, `__testing_dispatch__widened_area`, `__testing_dispatch__has_drift`, `__testing_dispatch__pure_net_new`, `__testing_dispatch__config_edit_for`, `__testing_dispatch__remapped_line`, `__testing_dispatch__additive_line`, `__testing_dispatch__record_run`, `__testing_dispatch__decision`, `__testing_dispatch__status_word`, `__testing_dispatch__plan_selection`, `__testing_dispatch__plan_from_selections`, `__testing_dispatch__attach_reached`, `__testing_dispatch__plan_claimed`, `__testing_dispatch__areas_to_attach`, `__testing_dispatch__plan_net_new`, `__testing_dispatch__plan_scoped`, `__testing_dispatch__attach_for_plan`, `__testing_dispatch__scoped_line`, `__testing_dispatch__execute`, `__testing_dispatch__observe_none`, `__testing_dispatch__absorb_row`, `__testing_dispatch__invoke_runner`, `__testing_dispatch__note_row`, `__testing_dispatch__observe_all_frameworks`, `__testing_dispatch__observe_full_suites`, `__testing_dispatch__observe_selected`, `__testing_dispatch__merge_selected`, `__testing_dispatch__run_suite_in_full`, `__testing_dispatch__with_flaky_count`, `__testing_dispatch__suite_config`, `__testing_dispatch__run_framework_in_full`, `__testing_dispatch__run_suite`, `__testing_dispatch__note_skipped_row`, `__testing_dispatch__note_joined_row`, `__testing_dispatch__fetch_labels`
+`__testing__dispatch__decide`, `__testing__dispatch__strip_area_prefix`, `__testing__dispatch__full_suite_forced`, `__testing__dispatch__own_asked`, `__testing__dispatch__any_full_suite`, `__testing__dispatch__widened_line`, `__testing__dispatch__widened_area`, `__testing__dispatch__has_drift`, `__testing__dispatch__pure_net_new`, `__testing__dispatch__config_edit_for`, `__testing__dispatch__remapped_line`, `__testing__dispatch__additive_line`, `__testing__dispatch__record_run`, `__testing__dispatch__decision`, `__testing__dispatch__status_word`, `__testing__dispatch__plan_selection`, `__testing__dispatch__plan_from_selections`, `__testing__dispatch__attach_reached`, `__testing__dispatch__plan_claimed`, `__testing__dispatch__areas_to_attach`, `__testing__dispatch__plan_net_new`, `__testing__dispatch__plan_scoped`, `__testing__dispatch__attach_for_plan`, `__testing__dispatch__scoped_line`, `__testing__dispatch__execute`, `__testing__dispatch__observe_none`, `__testing__dispatch__absorb_row`, `__testing__dispatch__invoke_runner`, `__testing__dispatch__note_row`, `__testing__dispatch__observe_all_frameworks`, `__testing__dispatch__observe_full_suites`, `__testing__dispatch__observe_selected`, `__testing__dispatch__merge_selected`, `__testing__dispatch__run_suite_in_full`, `__testing__dispatch__with_flaky_count`, `__testing__dispatch__suite_config`, `__testing__dispatch__run_framework_in_full`, `__testing__dispatch__run_suite`, `__testing__dispatch__note_skipped_row`, `__testing__dispatch__note_joined_row`, `__testing__dispatch__fetch_labels`
 
 ## Constants and variables
 
-### `__testing_dispatch__MERGE_SELECTED` (private constant)
+### `__testing__dispatch__MERGE_SELECTED` (private constant)
 
 Co-located filter that unions two suite-keyed selection maps, resolved under
 $SHELLOPS_DIR.
 
-### `__testing_dispatch__FULL_SUITE_LABEL` (private constant)
+### `__testing__dispatch__FULL_SUITE_LABEL` (private constant)
 
 The review label that forces a full run, bypassing impacted-test selection.
 
-### `__testing_dispatch__CONFIG_EDIT` (private constant)
+### `__testing__dispatch__CONFIG_EDIT` (private constant)
 
 Co-located filter that classifies a testing-config edit between a review's
 base and head as additive or remapping.

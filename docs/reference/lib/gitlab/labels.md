@@ -4,5 +4,5 @@ Label payloads for GitLab: the body a label is created or edited with, and the a
 
 ## Private functions
 
-`__gitlab_api__normalize_label_body`, `__gitlab_api__label_change_body`
+`__gitlab__normalize_label_body`, `__gitlab__label_change_body`
 

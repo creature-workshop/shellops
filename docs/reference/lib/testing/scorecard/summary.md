@@ -100,5 +100,5 @@ args:
 
 ## Private functions
 
-`__scorecard_summary__mapping`, `__scorecard_summary__verdict`, `__scorecard_summary__rollout`
+`__testing__scorecard__summary__mapping`, `__testing__scorecard__summary__verdict`, `__testing__scorecard__summary__rollout`
 

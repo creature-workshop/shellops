@@ -160,5 +160,5 @@ past the runs already there.
 
 ## Private functions
 
-`__headless__require_run_dir`, `__headless__agent_name`, `__headless__run_ids`, `__headless__agent_ids`
+`__agents__headless__require_run_dir`, `__agents__headless__agent_name`, `__agents__headless__run_ids`, `__agents__headless__agent_ids`
 

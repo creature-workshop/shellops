@@ -396,7 +396,7 @@ stub_manifest() {
 @test "plan_bump: uses manifest version when it is ahead of git" {
   latest_version() { echo "1.0.0"; }
   stub_manifest "1.1.0"
-  __bump_api__tag_exists() { @false; }
+  __bump__tag_exists() { @false; }
 
   run plan_bump '{"release_type":"","prerelease_type":"","release":false}'
   assert_success
@@ -406,7 +406,7 @@ stub_manifest() {
 @test "plan_bump: auto bump on a clean version opens the next patch dev series on the dev channel" {
   latest_version() { echo "1.0.0"; }
   stub_manifest "1.0.0"
-  __bump_api__tag_exists() { @false; }
+  __bump__tag_exists() { @false; }
 
   run plan_bump '{"release_type":"","prerelease_type":"","release":false}'
   assert_success
@@ -416,7 +416,7 @@ stub_manifest() {
 @test "plan_bump: auto bump on a clean version cuts the next patch on the stable channel" {
   latest_version() { echo "1.0.0"; }
   stub_manifest "1.0.0" stable
-  __bump_api__tag_exists() { @false; }
+  __bump__tag_exists() { @false; }
 
   run plan_bump '{"release_type":"","prerelease_type":"","release":false}'
   assert_success
@@ -426,7 +426,7 @@ stub_manifest() {
 @test "plan_bump: auto bump fails on a channel the manifest may not declare" {
   latest_version() { echo "1.0.0"; }
   stub_manifest "1.0.0" rc
-  __bump_api__tag_exists() { @false; }
+  __bump__tag_exists() { @false; }
 
   run plan_bump '{"release_type":"","prerelease_type":"","release":false}'
   assert_failure
@@ -510,18 +510,18 @@ stub_manifest() {
   assert_equal "$(rung_is_automatic nightly)" false
 }
 
-@test "__bump_api__rung_order: dev to stable, and nothing for a word off the ladder" {
-  assert_equal "$(__bump_api__rung_order dev)" 0
-  assert_equal "$(__bump_api__rung_order rc)" 3
-  assert_equal "$(__bump_api__rung_order stable)" 4
-  assert_equal "$(__bump_api__rung_order nightly)" ""
-  assert_equal "$(__bump_api__rung_order false)" ""
+@test "__bump__rung_order: dev to stable, and nothing for a word off the ladder" {
+  assert_equal "$(__bump__rung_order dev)" 0
+  assert_equal "$(__bump__rung_order rc)" 3
+  assert_equal "$(__bump__rung_order stable)" 4
+  assert_equal "$(__bump__rung_order nightly)" ""
+  assert_equal "$(__bump__rung_order false)" ""
 }
 
 @test "plan_bump: starts prerelease from requested channel" {
   latest_version() { echo "1.0.0"; }
   stub_manifest "1.0.0"
-  __bump_api__tag_exists() { @false; }
+  __bump__tag_exists() { @false; }
 
   run plan_bump '{"release_type":"","prerelease_type":"dev","release":false}'
   assert_success
@@ -874,19 +874,19 @@ tagged_repo() {
   cd "$TAG_REPO" || return 1
 }
 
-@test "__bump_api__tag_exists: sees a bare tag and a v-prefixed one" {
+@test "__bump__tag_exists: sees a bare tag and a v-prefixed one" {
   tagged_repo "1.0.0" "v1.1.0"
 
-  assert_equal "$(__bump_api__tag_exists "1.0.0")" true
-  assert_equal "$(__bump_api__tag_exists "1.1.0")" true
-  assert_equal "$(__bump_api__tag_exists "1.2.0")" false
+  assert_equal "$(__bump__tag_exists "1.0.0")" true
+  assert_equal "$(__bump__tag_exists "1.1.0")" true
+  assert_equal "$(__bump__tag_exists "1.2.0")" false
   rm -rf "$TAG_REPO"
 }
 
-@test "__bump_api__next_dev_inc: counts dev tags in either form" {
+@test "__bump__next_dev_inc: counts dev tags in either form" {
   tagged_repo "v1.2.0-dev.1" "1.2.0-dev.2" "v1.2.0-dev.3"
 
-  run __bump_api__next_dev_inc 1 2 0
+  run __bump__next_dev_inc 1 2 0
   assert_output "4"
   rm -rf "$TAG_REPO"
 }

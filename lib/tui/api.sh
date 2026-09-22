@@ -42,11 +42,11 @@ tui_width() {
 A heavy rule as wide as a row with $1 cells.
 PUB_FUN
 tui_rule() {
-  __tui_rule__width="$(tui_width "$1")"
-  __tui_rule__i=0
-  while [ "$__tui_rule__i" -lt "$__tui_rule__width" ]; do
+  __tui__rule__width="$(tui_width "$1")"
+  __tui__rule__i=0
+  while [ "$__tui__rule__i" -lt "$__tui__rule__width" ]; do
     printf '%s' "$__tui__RULE"
-    __tui_rule__i=$((__tui_rule__i + 1))
+    __tui__rule__i=$((__tui__rule__i + 1))
   done
   printf '\n'
 }

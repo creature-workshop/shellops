@@ -389,7 +389,7 @@ load_demo_plugin() {
   reset_state
   write_tool_script mytool.installer.sh 0
 
-  run __script_channel__install mytool "$(@obj '.installer_path' "$FAKE_PROJ/plugins/tools/mytool.installer.sh")"
+  run __toolchain__script_channel__install mytool "$(@obj '.installer_path' "$FAKE_PROJ/plugins/tools/mytool.installer.sh")"
   assert_success
   assert_output "ran mytool.installer.sh"
 }
@@ -398,7 +398,7 @@ load_demo_plugin() {
   reset_state
   write_tool_script mytool.installer.sh 3
 
-  run __script_channel__install mytool "$(@obj '.installer_path' "$FAKE_PROJ/plugins/tools/mytool.installer.sh")"
+  run __toolchain__script_channel__install mytool "$(@obj '.installer_path' "$FAKE_PROJ/plugins/tools/mytool.installer.sh")"
   assert_failure 3
   assert_output "ran mytool.installer.sh"
 }
@@ -407,7 +407,7 @@ load_demo_plugin() {
   reset_state
   write_tool_script mytool.uninstaller.sh 0
 
-  run __script_channel__uninstall mytool "$(@obj '.uninstaller_path' "$FAKE_PROJ/plugins/tools/mytool.uninstaller.sh")"
+  run __toolchain__script_channel__uninstall mytool "$(@obj '.uninstaller_path' "$FAKE_PROJ/plugins/tools/mytool.uninstaller.sh")"
   assert_success
   assert_output "ran mytool.uninstaller.sh"
 }
@@ -416,7 +416,7 @@ load_demo_plugin() {
   reset_state
   write_tool_script mytool.uninstaller.sh 1
 
-  run __script_channel__uninstall mytool "$(@obj '.uninstaller_path' "$FAKE_PROJ/plugins/tools/mytool.uninstaller.sh")"
+  run __toolchain__script_channel__uninstall mytool "$(@obj '.uninstaller_path' "$FAKE_PROJ/plugins/tools/mytool.uninstaller.sh")"
   assert_failure
 }
 
@@ -425,11 +425,11 @@ load_demo_plugin() {
   load_demo_plugin
   requirements="$(@obj '.version' 1.2.3 '.marker' "$FAKE_PROJ/marker")"
 
-  run __script_channel__install demo "$requirements"
+  run __toolchain__script_channel__install demo "$requirements"
   assert_success
   assert_output "installed demo 1.2.3"
 
-  run __script_channel__uninstall demo "$requirements"
+  run __toolchain__script_channel__uninstall demo "$requirements"
   assert_success
   assert_output "uninstalled demo 1.2.3"
 }
@@ -439,18 +439,18 @@ load_demo_plugin() {
   load_demo_plugin
   requirements="$(@obj '.version' 1.2.3 '.marker' "$FAKE_PROJ/marker")"
 
-  run __script_channel__installed demo "$requirements"
+  run __toolchain__script_channel__installed demo "$requirements"
   assert_output false
   touch "$FAKE_PROJ/marker"
-  run __script_channel__installed demo "$requirements"
+  run __toolchain__script_channel__installed demo "$requirements"
   assert_output true
 }
 
 @test "script channel probe: a tool without a plugin is installed when a command of its name is on PATH" {
   reset_state
-  run __script_channel__installed sh "$(@obj)"
+  run __toolchain__script_channel__installed sh "$(@obj)"
   assert_output true
-  run __script_channel__installed no-such-tool-anywhere "$(@obj)"
+  run __toolchain__script_channel__installed no-such-tool-anywhere "$(@obj)"
   assert_output false
 }
 
@@ -464,7 +464,7 @@ API
   chmod +x "$decoy/faketool"
   PATH="$decoy:$PATH"
 
-  run __script_channel__installed faketool "$(@obj '.version' 1.0.0)"
+  run __toolchain__script_channel__installed faketool "$(@obj '.version' 1.0.0)"
   assert_success
   assert_output "false"
   rm -rf "$decoy"
@@ -476,10 +476,10 @@ API
 faketool_installed() { [ "$1" = 1.0.0 ] && printf 'true\n' || printf 'false\n'; }
 API
 
-  run __script_channel__installed faketool "$(@obj '.version' 1.0.0)"
+  run __toolchain__script_channel__installed faketool "$(@obj '.version' 1.0.0)"
   assert_output "true"
 
-  run __script_channel__installed faketool "$(@obj '.version' 2.0.0)"
+  run __toolchain__script_channel__installed faketool "$(@obj '.version' 2.0.0)"
   assert_output "false"
 }
 
@@ -490,10 +490,10 @@ API
   chmod +x "$decoy/libless"
   PATH="$decoy:$PATH"
 
-  run __script_channel__installed libless "$(@obj '.version' 1.0.0)"
+  run __toolchain__script_channel__installed libless "$(@obj '.version' 1.0.0)"
   assert_output "true"
 
-  run __script_channel__installed absent-everywhere "$(@obj '.version' 1.0.0)"
+  run __toolchain__script_channel__installed absent-everywhere "$(@obj '.version' 1.0.0)"
   assert_output "false"
   rm -rf "$decoy"
 }
@@ -508,10 +508,10 @@ API
   printf 'touch "$INSTALLED_MARK"\n' > "$FAKE_PROJ/plugins/tools/faketool.installer.sh"
   requirements="$(@obj '.version' 1.0.0 '.installer_path' "$FAKE_PROJ/plugins/tools/faketool.installer.sh")"
 
-  __script_channel__activate libless "$requirements"
+  __toolchain__script_channel__activate libless "$requirements"
   [[ ! -e "$INSTALLED_MARK" ]]
 
-  __script_channel__activate faketool "$requirements"
+  __toolchain__script_channel__activate faketool "$requirements"
   [[ -e "$INSTALLED_MARK" ]]
 }
 
@@ -675,7 +675,7 @@ stub_npm() {
   export NODE_PACKAGES_HOME="$BATS_TEST_TMPDIR/packages"
   stub_npm
 
-  run __npm_channel__install puppeteer-core "$(@obj '.version' 25.9.0)"
+  run __node__npm_channel__install puppeteer-core "$(@obj '.version' 25.9.0)"
   assert_success
   assert_output --partial "ran npm install --prefix $NODE_PACKAGES_HOME/puppeteer-core"
   assert_output --partial "puppeteer-core@25.9.0"
@@ -685,7 +685,7 @@ stub_npm() {
   export NODE_PACKAGES_HOME="$BATS_TEST_TMPDIR/packages"
   stub_npm
 
-  run __npm_channel__install tsc "$(@obj '.version' 5.9.2 '.pkg' typescript)"
+  run __node__npm_channel__install tsc "$(@obj '.version' 5.9.2 '.pkg' typescript)"
   assert_success
   assert_output --partial "--prefix $NODE_PACKAGES_HOME/tsc"
   assert_output --partial "typescript@5.9.2"
@@ -697,7 +697,7 @@ stub_npm() {
   mkdir -p "$PROJ"
   stub_npm
 
-  __npm_channel__install vercel "$(@obj '.version' 59.10.0 '.bin' dist/vc.js)"
+  __node__npm_channel__install vercel "$(@obj '.version' 59.10.0 '.bin' dist/vc.js)"
 
   [ -x "$NODE_PACKAGES_HOME/vercel/bin/vercel" ]
   grep -qF "node_modules/vercel/dist/vc.js" "$NODE_PACKAGES_HOME/vercel/bin/vercel"
@@ -709,7 +709,7 @@ stub_npm() {
   export NODE_PACKAGES_HOME="$BATS_TEST_TMPDIR/packages"
   stub_npm
 
-  __npm_channel__install puppeteer-core "$(@obj '.version' 25.9.0)"
+  __node__npm_channel__install puppeteer-core "$(@obj '.version' 25.9.0)"
 
   [ ! -e "$NODE_PACKAGES_HOME/puppeteer-core/bin" ]
 }
@@ -718,25 +718,25 @@ stub_npm() {
   export NODE_PACKAGES_HOME="$BATS_TEST_TMPDIR/packages"
   entry="$(@obj '.version' 25.9.0)"
 
-  assert_equal "$(__npm_channel__installed puppeteer-core "$entry")" false
+  assert_equal "$(__node__npm_channel__installed puppeteer-core "$entry")" false
   npm_fixture puppeteer-core puppeteer-core 24.0.0
-  assert_equal "$(__npm_channel__installed puppeteer-core "$entry")" false
+  assert_equal "$(__node__npm_channel__installed puppeteer-core "$entry")" false
   npm_fixture puppeteer-core puppeteer-core 25.9.0
-  assert_equal "$(__npm_channel__installed puppeteer-core "$entry")" true
+  assert_equal "$(__node__npm_channel__installed puppeteer-core "$entry")" true
 }
 
 @test "npm channel: the probe reads the package the entry names" {
   export NODE_PACKAGES_HOME="$BATS_TEST_TMPDIR/packages"
   npm_fixture tsc typescript 5.9.2
 
-  assert_equal "$(__npm_channel__installed tsc "$(@obj '.version' 5.9.2 '.pkg' typescript)")" true
+  assert_equal "$(__node__npm_channel__installed tsc "$(@obj '.version' 5.9.2 '.pkg' typescript)")" true
 }
 
 @test "npm channel: uninstall removes the tool's home" {
   export NODE_PACKAGES_HOME="$BATS_TEST_TMPDIR/packages"
   npm_fixture puppeteer-core puppeteer-core 25.9.0
 
-  run __npm_channel__uninstall puppeteer-core "$(@obj '.version' 25.9.0)"
+  run __node__npm_channel__uninstall puppeteer-core "$(@obj '.version' 25.9.0)"
   assert_success
   [ ! -d "$NODE_PACKAGES_HOME/puppeteer-core" ]
 }
@@ -783,7 +783,7 @@ stub_npm() {
 @test "cargo_binstall: installs the pinned version of the crate" {
   function cargo() { echo "cargo $*"; }
 
-  run __cargo_binstall__install cargo-tarpaulin "$(@obj '.version' '0.35.4')"
+  run __cargo__binstall__install cargo-tarpaulin "$(@obj '.version' '0.35.4')"
   assert_success
   assert_output --partial "cargo-tarpaulin@0.35.4"
 }
@@ -791,7 +791,7 @@ stub_npm() {
 @test "cargo_binstall: targets musl when the entry asks for it" {
   function cargo() { echo "cargo $*"; }
 
-  run __cargo_binstall__install cargo-tarpaulin "$(@obj \
+  run __cargo__binstall__install cargo-tarpaulin "$(@obj \
     '.version' '0.35.4' \
     '.musl'    "$(@true)"
   )"
@@ -802,7 +802,7 @@ stub_npm() {
 @test "cargo_binstall: leaves the target alone by default" {
   function cargo() { echo "cargo $*"; }
 
-  run __cargo_binstall__install cargo-audit "$(@obj '.version' '0.22.2')"
+  run __cargo__binstall__install cargo-audit "$(@obj '.version' '0.22.2')"
   assert_success
   refute_output --partial "--target"
 }
@@ -810,7 +810,7 @@ stub_npm() {
 @test "cargo_binstall: leaves the target alone when musl is false" {
   function cargo() { echo "cargo $*"; }
 
-  run __cargo_binstall__install cargo-audit "$(@obj \
+  run __cargo__binstall__install cargo-audit "$(@obj \
     '.version' '0.22.2' \
     '.musl'    "$(@false)"
   )"
@@ -821,7 +821,7 @@ stub_npm() {
 @test "cargo_binstall: keeps explicit args alongside the musl target" {
   function cargo() { echo "cargo $*"; }
 
-  run __cargo_binstall__install cargo-fuzz "$(@obj \
+  run __cargo__binstall__install cargo-fuzz "$(@obj \
     '.version' '0.13.2' \
     '.args'    '--disable-strategies compile' \
     '.musl'    "$(@true)"
@@ -834,7 +834,7 @@ stub_npm() {
 @test "cargo_binstall: honours a crate name override" {
   function cargo() { echo "cargo $*"; }
 
-  run __cargo_binstall__install some-binary "$(@obj \
+  run __cargo__binstall__install some-binary "$(@obj \
     '.version' '1.2.3' \
     '.crate'   'some-crate'
   )"
@@ -904,7 +904,7 @@ stub_npm() {
 
   register_channel() { :; }
   source "$SHELLOPS_DIR/lib/golang/go-install.channel.op.sh"
-  __go_install__install sometool "$(@obj '.version' 1.0.0 '.pkg' example.com/sometool)"
+  __golang__install__install sometool "$(@obj '.version' 1.0.0 '.pkg' example.com/sometool)"
 
   grep -qF "$BATS_TEST_TMPDIR/gopath/bin" "$PROJ/.ops/cache/env.sh"
 }
@@ -918,7 +918,7 @@ stub_npm() {
 
   register_channel() { :; }
   source "$SHELLOPS_DIR/lib/golang/go-install.channel.op.sh"
-  __go_install__install sometool "$(@obj '.version' 1.0.0 '.pkg' example.com/sometool)"
+  __golang__install__install sometool "$(@obj '.version' 1.0.0 '.pkg' example.com/sometool)"
 
   grep -qF "$BATS_TEST_TMPDIR/tools/go/bin" "$PROJ/.ops/cache/env.sh"
 }

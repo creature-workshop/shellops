@@ -36,5 +36,5 @@ what it is looking for and must not guess between two.
 
 ## Private functions
 
-`__drive_search__corpus`, `__drive_search__parameters`
+`__google__drive__search__corpus`, `__google__drive__search__parameters`
 

@@ -16,11 +16,11 @@ Usage: testing_metrics_dir
 
 ## Private functions
 
-`__testing_metrics__filename`, `__testing_metrics__run_id`
+`__testing__metrics__filename`, `__testing__metrics__run_id`
 
 ## Constants and variables
 
-### `__testing_metrics__DIR_NAME` (private constant)
+### `__testing__metrics__DIR_NAME` (private constant)
 
 The name of the directory records live in, by which a record is recognised
 wherever a job's tree put that directory.

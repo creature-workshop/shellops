@@ -24,12 +24,12 @@ MODULE
 : <<'FUN'
 Prints the size of the table rows $1 make, as a caller reads it.
 
-    __sheets_csv__size '[["a","b"],["c"]]'  ->  2 rows, 2 columns
+    __google__sheets__csv__size '[["a","b"],["c"]]'  ->  2 rows, 2 columns
 FUN
-__sheets_csv__size() {
-  __sheets_csv__size__rows="$(@len "$1")"
-  __sheets_csv__size__columns="$(csv_width "$1")"
-  printf '%s rows, %s columns\n' "$__sheets_csv__size__rows" "$__sheets_csv__size__columns"
+__google__sheets__csv__size() {
+  __google__sheets__csv__size__rows="$(@len "$1")"
+  __google__sheets__csv__size__columns="$(csv_width "$1")"
+  printf '%s rows, %s columns\n' "$__google__sheets__csv__size__rows" "$__google__sheets__csv__size__columns"
 }
 
 : <<'PUB_FUN'
@@ -41,12 +41,12 @@ so every range, formula and thread that points at it still does.
     sheets_put_csv 1OtM Roles job_targets.csv "$opts"  ->  71 rows, 25 columns
 PUB_FUN
 sheets_put_csv() {
-  __sheets_put_csv__rows="$(csv_rows "$3")" || return 1
+  __google__sheets__put_csv__rows="$(csv_rows "$3")" || return 1
   sheets_ensure_tab "$1" "$2" "$4" > /dev/null || return 1
-  __sheets_put_csv__whole="$(sheets_a1 "$2" "")"
-  sheets_clear_range "$1" "$__sheets_put_csv__whole" "$4" > /dev/null || return 1
-  sheets_put_range "$1" "$__sheets_put_csv__whole" "$__sheets_put_csv__rows" "$4" > /dev/null || return 1
-  __sheets_csv__size "$__sheets_put_csv__rows"
+  __google__sheets__put_csv__whole="$(sheets_a1 "$2" "")"
+  sheets_clear_range "$1" "$__google__sheets__put_csv__whole" "$4" > /dev/null || return 1
+  sheets_put_range "$1" "$__google__sheets__put_csv__whole" "$__google__sheets__put_csv__rows" "$4" > /dev/null || return 1
+  __google__sheets__csv__size "$__google__sheets__put_csv__rows"
 }
 
 : <<'PUB_FUN'
@@ -57,12 +57,12 @@ the size written: the inverse of sheets_put_csv.
     sheets_get_csv 1OtM Roles job_targets.csv "$opts"  ->  71 rows, 25 columns
 PUB_FUN
 sheets_get_csv() {
-  __sheets_get_csv__shown="$(@set "$4" \
+  __google__sheets__get_csv__shown="$(@set "$4" \
     '.valueRenderOption' 'FORMATTED_VALUE' \
     '.dateTimeRenderOption' 'FORMATTED_STRING'
   )"
-  __sheets_get_csv__whole="$(sheets_a1 "$2" "")"
-  __sheets_get_csv__rows="$(sheets_get_range "$1" "$__sheets_get_csv__whole" "$__sheets_get_csv__shown")" || return 1
-  csv_lines "$__sheets_get_csv__rows" > "$3" || return 1
-  __sheets_csv__size "$__sheets_get_csv__rows"
+  __google__sheets__get_csv__whole="$(sheets_a1 "$2" "")"
+  __google__sheets__get_csv__rows="$(sheets_get_range "$1" "$__google__sheets__get_csv__whole" "$__google__sheets__get_csv__shown")" || return 1
+  csv_lines "$__google__sheets__get_csv__rows" > "$3" || return 1
+  __google__sheets__csv__size "$__google__sheets__get_csv__rows"
 }

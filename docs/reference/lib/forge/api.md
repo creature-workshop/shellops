@@ -400,23 +400,23 @@ Usage: outcome="$(forge_wait_for_run "$run_options")"
 
 ## Private functions
 
-`__forge_api__print_id`, `__forge_api__id_eq`, `__forge_api__forge_of`, `__forge_api__dispatch`, `__forge_api__hand_back_review`, `__forge_api__request_review_from`, `__forge_api__how_far`, `__forge_api__run_settled`
+`__forge__print_id`, `__forge__id_eq`, `__forge__forge_of`, `__forge__dispatch`, `__forge__hand_back_review`, `__forge__request_review_from`, `__forge__how_far`, `__forge__run_settled`
 
 ## Constants and variables
 
-### `__forge_api__DEFAULT_FORGE` (private constant)
+### `__forge__DEFAULT_FORGE` (private constant)
 
 The backend a run talks to when SHELLOPS_FORGE names none. Named once so the
 fingerprint declaration below reports the default this module actually applies
 rather than a copy of it that can drift.
 
-### `__forge_api__ADAPTOR_IDS` (private constant)
+### `__forge__ADAPTOR_IDS` (private constant)
 
 The adaptors shellops ships, by the name a call selects one with; each lives
 under lib/<name>/, entered through its api.sh, and defines the <name>_<op>
 functions once its contract has loaded.
 
-### `__forge_api__LIB` (private constant)
+### `__forge__LIB` (private constant)
 
 The directory the adaptors are loaded from, fixed at load so a caller that
 points SHELLOPS_DIR elsewhere afterwards still gets the adaptors this facade came with.

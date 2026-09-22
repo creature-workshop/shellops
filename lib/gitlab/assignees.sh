@@ -21,12 +21,12 @@ gitlab_assign_review() {
     return 0
   fi
 
-  __gitlab_assign_review__mentions="$(@map __gitlab_api__mention_of "$2")"
-  __gitlab_assign_review__action="/assign $(@join "$__gitlab_assign_review__mentions" " ")"
+  __gitlab__assign_review__mentions="$(@map __gitlab__mention_of "$2")"
+  __gitlab__assign_review__action="/assign $(@join "$__gitlab__assign_review__mentions" " ")"
 
   gitlab_create_mr_comment \
-    "$(__gitlab_api__normalize_review_options "$1")" \
-    "$__gitlab_assign_review__action" \
+    "$(__gitlab__normalize_review_options "$1")" \
+    "$__gitlab__assign_review__action" \
     > /dev/null
 }
 
@@ -35,8 +35,8 @@ One username as the mention GitLab resolves to that user. @map hands each
 element over still JSON-encoded, so the name is unwrapped before the mention
 is spelled.
 
-Usage: __gitlab_api__mention_of '"blizz"'   # -> @blizz
+Usage: __gitlab__mention_of '"blizz"'   # -> @blizz
 FUN
-__gitlab_api__mention_of() {
+__gitlab__mention_of() {
   printf '@%s\n' "$(@unwrap "$1")"
 }

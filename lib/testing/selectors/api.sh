@@ -166,14 +166,14 @@ args:
   $2  The context, as @select takes it, with .modes
 PUB_FUN
 testing__selectors__selections() {
-  __testing__selectors__selections__acc="$(@arr)"
+  __testing__selectors__SELECTIONS_ACC="$(@arr)"
   __testing__selectors__each_id __testing__selectors__selection "$1" "$2" || return 1
-  printf '%s\n' "$__testing__selectors__selections__acc"
+  printf '%s\n' "$__testing__selectors__SELECTIONS_ACC"
 }
 
 : <<'FUN'
 Appends one selector's answer, with its id, confidence and mode, to
-__testing__selectors__selections__acc. Fails when the selector does not
+__testing__selectors__SELECTIONS_ACC. Fails when the selector does not
 answer or its mode is outside the set.
 
 args:
@@ -192,8 +192,8 @@ __testing__selectors__selection() {
     '.confidence' "$(@wrap "$(testing__selectors__confidence "$1")")" \
     '.mode' "$(@wrap "$__testing__selectors__selection__mode")"
   )"
-  __testing__selectors__selections__acc="$(@push \
-    "$__testing__selectors__selections__acc" \
+  __testing__selectors__SELECTIONS_ACC="$(@push \
+    "$__testing__selectors__SELECTIONS_ACC" \
     "$__testing__selectors__selection__answer"
   )"
 }

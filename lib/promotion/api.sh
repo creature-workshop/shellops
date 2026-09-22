@@ -100,9 +100,9 @@ nothing there. Fails when the ladder does not climb the rung.
 Usage: promotion_targets_at <name> <rung> <site>
 PUB_FUN
 promotion_targets_at() {
-  __promotion_targets_at__targets="$(promotion_targets "$1" "$2")" || return 1
+  __promotion__targets_at__targets="$(promotion_targets "$1" "$2")" || return 1
 
-  @get "$__promotion_targets_at__targets" ".$3" "$(@arr)"
+  @get "$__promotion__targets_at__targets" ".$3" "$(@arr)"
 }
 
 : <<'PUB_FUN'
@@ -116,9 +116,9 @@ that points at nothing. Fails when the ladder does not climb the rung.
 Usage: promotion_rung_sites <name> <rung>
 PUB_FUN
 promotion_rung_sites() {
-  __promotion_rung_sites__targets="$(promotion_targets "$1" "$2")" || return 1
+  __promotion__rung_sites__targets="$(promotion_targets "$1" "$2")" || return 1
 
-  @jq "$__promotion__RUNG_SITES" "$__promotion_rung_sites__targets"
+  @jq "$__promotion__RUNG_SITES" "$__promotion__rung_sites__targets"
 }
 
 : <<'PUB_FUN'
@@ -133,9 +133,9 @@ declares none. Fails for a ladder no plugin is registered under.
 Usage: promotion_sites <name>
 PUB_FUN
 promotion_sites() {
-  __promotion_sites__answers="$(kinds_answers promotion "$1" sites)" || return 1
+  __promotion__sites__answers="$(kinds_answers promotion "$1" sites)" || return 1
 
-  if @is_true "$__promotion_sites__answers"; then
+  if @is_true "$__promotion__sites__answers"; then
     kinds_call promotion "$1" sites
   else
     @obj
@@ -152,9 +152,9 @@ ladder wrote it, or the struct null for a site the ladder does not declare.
 Usage: promotion_site <name> <site>
 PUB_FUN
 promotion_site() {
-  __promotion_site__sites="$(promotion_sites "$1")" || return 1
+  __promotion__site__sites="$(promotion_sites "$1")" || return 1
 
-  @get "$__promotion_site__sites" ".$2" "$(@null)"
+  @get "$__promotion__site__sites" ".$2" "$(@null)"
 }
 
 : <<'PUB_FUN'
@@ -168,11 +168,11 @@ that rung is the ladder's to say, through @targets.
 Usage: promotion_rung_of_version <version>
 PUB_FUN
 promotion_rung_of_version() {
-  __promotion_rung_of_version__parsed="$(parse_version "$1")" || return 1
-  __promotion_rung_of_version__rung="$(@get "$__promotion_rung_of_version__parsed" '.pre_type' '')"
+  __promotion__rung_of_version__parsed="$(parse_version "$1")" || return 1
+  __promotion__rung_of_version__rung="$(@get "$__promotion__rung_of_version__parsed" '.pre_type' '')"
 
-  if @defined "$__promotion_rung_of_version__rung"; then
-    printf '%s\n' "$__promotion_rung_of_version__rung"
+  if @defined "$__promotion__rung_of_version__rung"; then
+    printf '%s\n' "$__promotion__rung_of_version__rung"
   else
     printf '%s\n' "$__promotion__STABLE"
   fi
@@ -202,9 +202,9 @@ manifest names a value the ladder does not rank.
 Usage: promotion_hop_is_automatic <version>
 PUB_FUN
 promotion_hop_is_automatic() {
-  __promotion_hop_is_automatic__rung="$(promotion_rung_of_version "$1")" || return 1
+  __promotion__hop_is_automatic__rung="$(promotion_rung_of_version "$1")" || return 1
 
-  rung_is_automatic "$__promotion_hop_is_automatic__rung"
+  rung_is_automatic "$__promotion__hop_is_automatic__rung"
 }
 
 : <<'PUB_FUN'

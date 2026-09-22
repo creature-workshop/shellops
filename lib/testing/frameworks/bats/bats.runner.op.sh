@@ -12,7 +12,7 @@ Echoes the bats binary to run: the project's vendored copy, then shellops'
 own, then any bats on PATH, per lib/testing/binary.sh. A top-level helper
 shared by the run_* roles, not a contract role.
 FUN
-__bats__binary() {
+__testing__frameworks__bats__binary() {
   testing_resolve_binary bats \
     "$PROJ/test/lib/bats-core/bin/bats" \
     "$SHELLOPS_DIR/test/lib/bats-core/bin/bats"
@@ -23,13 +23,13 @@ Echoes how many tests the suite runs at once, from the suite config's `jobs`,
 or 1 when it names none. A top-level helper shared by the run_* roles, not a
 contract role.
 
-  __bats__jobs '{"jobs":24}'  ->  24
-  __bats__jobs '{}'           ->  1
+  __testing__frameworks__bats__jobs '{"jobs":24}'  ->  24
+  __testing__frameworks__bats__jobs '{}'           ->  1
 
 One is bats's own serial path and needs no GNU parallel, so a suite that names
 no count runs exactly as it did before anyone chose one.
 FUN
-__bats__jobs() {
+__testing__frameworks__bats__jobs() {
   @get "$1" '.jobs' 1
 }
 
@@ -43,14 +43,14 @@ bats runs exactly the files it is handed, as many at a time as the suite
 config's `jobs` names.
 FUN
   @run_selected() {
-    __bats_run_selected__jobs="$(__bats__jobs "$1")"
+    __bats_run_selected__jobs="$(__testing__frameworks__bats__jobs "$1")"
     shift
     if [ "$#" -eq 0 ]; then
       error "bats_run_selected: no test files specified"
       return 1
     fi
 
-    __bats_run_selected__bin="$(__bats__binary)"
+    __bats_run_selected__bin="$(__testing__frameworks__bats__binary)"
     if ! @defined "$__bats_run_selected__bin"; then
       error "bats_run_selected: no bats binary found"
       return 1
@@ -66,14 +66,14 @@ path is one whose own name begins with a dot, so a project checked out below
 a dotted directory is not mistaken for one and left with nothing to run.
 FUN
   @run_all() {
-    __bats_run_all__jobs="$(__bats__jobs "$1")"
+    __bats_run_all__jobs="$(__testing__frameworks__bats__jobs "$1")"
 
     if [ ! -d "$PROJ/test" ]; then
       error "bats_run_all: no test directory at $PROJ/test"
       return 1
     fi
 
-    __bats_run_all__bin="$(__bats__binary)"
+    __bats_run_all__bin="$(__testing__frameworks__bats__binary)"
     if ! @defined "$__bats_run_all__bin"; then
       error "bats_run_all: no bats binary found"
       return 1

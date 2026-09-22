@@ -24,13 +24,13 @@ Sends the setDataValidation request for A1 range $2 in spreadsheet $1
 carrying rule $3, or no rule when $3 is empty, as the account in options
 $4.
 FUN
-__sheets_validation__set() {
-  __sheets_validation__set__grid="$(sheets_grid_range "$1" "$2" "$4")" || return 1
-  __sheets_validation__set__request="$(@obj '.setDataValidation.range' "$__sheets_validation__set__grid")"
+__google__sheets__validation__set() {
+  __google__sheets__validation__set__grid="$(sheets_grid_range "$1" "$2" "$4")" || return 1
+  __google__sheets__validation__set__request="$(@obj '.setDataValidation.range' "$__google__sheets__validation__set__grid")"
   if @defined "$3"; then
-    __sheets_validation__set__request="$(@set "$__sheets_validation__set__request" '.setDataValidation.rule' "$3")"
+    __google__sheets__validation__set__request="$(@set "$__google__sheets__validation__set__request" '.setDataValidation.rule' "$3")"
   fi
-  sheets_update "$1" "$__sheets_validation__set__request" "$4" > /dev/null
+  sheets_update "$1" "$__google__sheets__validation__set__request" "$4" > /dev/null
 }
 
 : <<'PUB_FUN'
@@ -42,7 +42,7 @@ so a number among them is wrapped, as the example does.
     sheets_set_validation 1OtM "'Roles'!I2:I200" "$(@obj '.condition.type' NUMBER_GREATER '.condition.values' "$(@arr "$(@obj '.userEnteredValue' "$(@wrap 0)")")" '.strict' true)" "$opts"
 PUB_FUN
 sheets_set_validation() {
-  __sheets_validation__set "$1" "$2" "$3" "$4"
+  __google__sheets__validation__set "$1" "$2" "$3" "$4"
 }
 
 : <<'PUB_FUN'
@@ -53,30 +53,30 @@ TRUE and FALSE reads as ticks.
     sheets_set_checkbox 1OtM "'Roles'!Q2:R200" "$opts"
 PUB_FUN
 sheets_set_checkbox() {
-  __sheets_set_checkbox__rule="$(@obj \
+  __google__sheets__set_checkbox__rule="$(@obj \
     '.condition.type' BOOLEAN \
     '.strict' true \
     '.showCustomUi' true
   )"
-  __sheets_validation__set "$1" "$2" "$__sheets_set_checkbox__rule" "$3"
+  __google__sheets__validation__set "$1" "$2" "$__google__sheets__set_checkbox__rule" "$3"
 }
 
 : <<'FUN'
 Prints the list condition's values for choices $1, an array of strings,
 each as Google's ConditionValue.
 FUN
-__sheets_validation__choices() {
-  @map __sheets_validation__choice "$1"
+__google__sheets__validation__choices() {
+  @map __google__sheets__validation__choice "$1"
 }
 
 : <<'FUN'
 Prints choice $1 as a ConditionValue, its text kept as text even when it
 looks like a number, since Google reads the value as a string.
 FUN
-__sheets_validation__choice() {
-  __sheets_validation__choice__text="$(@unwrap "$1")"
-  __sheets_validation__choice__value="$(@wrap "$__sheets_validation__choice__text")"
-  @obj '.userEnteredValue' "$__sheets_validation__choice__value"
+__google__sheets__validation__choice() {
+  __google__sheets__validation__choice__text="$(@unwrap "$1")"
+  __google__sheets__validation__choice__value="$(@wrap "$__google__sheets__validation__choice__text")"
+  @obj '.userEnteredValue' "$__google__sheets__validation__choice__value"
 }
 
 : <<'PUB_FUN'
@@ -88,14 +88,14 @@ flagged.
     sheets_set_dropdown 1OtM "'Roles'!W2:W200" "$(@arr 'Not started' Applied Screen Interviewing Offer Closed)" "$opts"
 PUB_FUN
 sheets_set_dropdown() {
-  __sheets_set_dropdown__strict="$(@get "$4" '.strict' true)"
-  __sheets_set_dropdown__rule="$(@obj \
+  __google__sheets__set_dropdown__strict="$(@get "$4" '.strict' true)"
+  __google__sheets__set_dropdown__rule="$(@obj \
     '.condition.type' ONE_OF_LIST \
-    '.condition.values' "$(__sheets_validation__choices "$3")" \
-    '.strict' "$__sheets_set_dropdown__strict" \
+    '.condition.values' "$(__google__sheets__validation__choices "$3")" \
+    '.strict' "$__google__sheets__set_dropdown__strict" \
     '.showCustomUi' true
   )"
-  __sheets_validation__set "$1" "$2" "$__sheets_set_dropdown__rule" "$4"
+  __google__sheets__validation__set "$1" "$2" "$__google__sheets__set_dropdown__rule" "$4"
 }
 
 : <<'PUB_FUN'
@@ -105,5 +105,5 @@ account in options $3, the inverse of every set here.
     sheets_clear_validation 1OtM "'Roles'!Q2:R200" "$opts"
 PUB_FUN
 sheets_clear_validation() {
-  __sheets_validation__set "$1" "$2" "" "$3"
+  __google__sheets__validation__set "$1" "$2" "" "$3"
 }

@@ -63,7 +63,7 @@ use_stub_request_log() {
 # which it ignores) so labels_apply never hits the network. alpha/beta/new are
 # treated as already defined on the project unless a test overrides this.
 stub_established_alpha_beta() {
-  __labels_apply__fetch_established_labels() {
+  __labels__apply__fetch_established_labels() {
     echo '["area/alpha","area/beta","area/new"]'
   }
 }
@@ -193,8 +193,8 @@ JSON
   echo '{}' > "$TEST_PROJ/manifest.json"
   set_mr_context "7"
 
-  __labels_apply__send_request() { echo "UNEXPECTED REQUEST" >&2; return 1; }
-  __labels_apply__fetch_established_labels() { echo "UNEXPECTED FETCH" >&2; return 1; }
+  __labels__apply__send_request() { echo "UNEXPECTED REQUEST" >&2; return 1; }
+  __labels__apply__fetch_established_labels() { echo "UNEXPECTED FETCH" >&2; return 1; }
 
   run labels_apply '["lib/alpha/one.sh"]' '["lib/alpha/one.sh"]'
   assert_success
@@ -207,7 +207,7 @@ JSON
   use_stub_request_log
   stub_established_alpha_beta
 
-  __labels_apply__send_request() {
+  __labels__apply__send_request() {
     printf '%s\n%s\n' "$5" "$6" > "$STUB_OUT"
   }
 
@@ -223,7 +223,7 @@ JSON
   use_stub_request_log
   stub_established_alpha_beta
 
-  __labels_apply__send_request() {
+  __labels__apply__send_request() {
     printf '%s\n%s\n%s\n%s\n%s\n%s\n' "$1" "$2" "$3" "$4" "$5" "$6" > "$STUB_OUT"
   }
 
@@ -242,9 +242,9 @@ JSON
   set_mr_context "42"
   use_stub_request_log
   # Only beta/new are defined on the project; alpha is brand new.
-  __labels_apply__fetch_established_labels() { echo '["area/beta","area/new"]'; }
+  __labels__apply__fetch_established_labels() { echo '["area/beta","area/new"]'; }
 
-  __labels_apply__send_request() {
+  __labels__apply__send_request() {
     printf '%s\n%s\n' "$5" "$6" > "$STUB_OUT"
   }
 

@@ -99,7 +99,7 @@ JSON
   }
 }
 JSON
-  __manifest_api_cache='{}'
+  __manifest__API_CACHE='{}'
 
   run manifest_get org
   assert_failure
@@ -147,8 +147,8 @@ JSON
 }
 
 @test "manifest_get: propagates function errors" {
-  __labels_api__BASE_FILE="/nonexistent/labels.base.json"
-  __manifest_api_cache='{}'
+  __labels__BASE_FILE="/nonexistent/labels.base.json"
+  __manifest__API_CACHE='{}'
 
   run manifest_get labels
   assert_failure
@@ -250,7 +250,7 @@ JSON
   for value in rc stable; do
     jq --arg v "$value" '."auto-promote-until" = $v' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
     mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
-    __manifest_api_cache="$(@obj)"
+    __manifest__API_CACHE="$(@obj)"
 
     run manifest_get auto_promote_until
     assert_success
@@ -288,7 +288,7 @@ JSON
 
   jq '.promotion = "short"' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
   mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
-  __manifest_api_cache='{}'
+  __manifest__API_CACHE='{}'
 
   run manifest_get promotion
   assert_output "short"

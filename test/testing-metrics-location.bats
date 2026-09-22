@@ -39,7 +39,7 @@ teardown() {
 
 @test "filename: filename-safe timestamp, then the run id against same-second collisions" {
   export CI_JOB_ID=7
-  run __testing_metrics__filename "2026-08-16T12:00:00Z"
+  run __testing__metrics__filename "2026-08-16T12:00:00Z"
   assert_success
   assert_output "20260816T120000Z-7.json"
 }

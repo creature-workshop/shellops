@@ -30,13 +30,13 @@ backwards yields a duration rather than a negative one.
 
   $1 epoch start
 FUN
-__testing_metrics__elapsed() {
-  __testing_metrics__elapsed__now="$(time_epoch_seconds)"
-  __testing_metrics__elapsed__seconds=$((__testing_metrics__elapsed__now - $1))
-  if [ "$__testing_metrics__elapsed__seconds" -lt 0 ]; then
-    __testing_metrics__elapsed__seconds=0
+__testing__metrics__elapsed() {
+  __testing__metrics__elapsed__now="$(time_epoch_seconds)"
+  __testing__metrics__elapsed__seconds=$((__testing__metrics__elapsed__now - $1))
+  if [ "$__testing__metrics__elapsed__seconds" -lt 0 ]; then
+    __testing__metrics__elapsed__seconds=0
   fi
-  printf '%s\n' "$__testing_metrics__elapsed__seconds"
+  printf '%s\n' "$__testing__metrics__elapsed__seconds"
 }
 
 :<<'PUB_FUN'
@@ -58,9 +58,9 @@ testing_metrics_suite_row() {
     "$(@obj \
       '.suite' "$1" \
       '.runner' "$2" \
-      '.selected' "$(__testing_metrics__count "$3")" \
-      '.total' "$(__testing_metrics__count "$4")" \
-      '.duration_seconds' "$(__testing_metrics__elapsed "$5")" \
+      '.selected' "$(__testing__metrics__count "$3")" \
+      '.total' "$(__testing__metrics__count "$4")" \
+      '.duration_seconds' "$(__testing__metrics__elapsed "$5")" \
       '.status' "$6"
     )" \
     '.tests' "$7"
@@ -71,7 +71,7 @@ A count as a struct number, or null when the caller had nothing to count.
 
   $1 count or ""
 FUN
-__testing_metrics__count() {
+__testing__metrics__count() {
   printf '%s\n' "${1:-$(@null)}"
 }
 
@@ -85,13 +85,13 @@ something other than files.
 Usage: testing_metrics_suite_total "$suite_cfg"
 PUB_FUN
 testing_metrics_suite_total() {
-  __testing_metrics__suite_total__root="$(@get "$1" '.root')"
-  if ! @defined "$__testing_metrics__suite_total__root"; then
+  __testing__metrics__suite_total__testing_metrics__suite_total__root="$(@get "$1" '.root')"
+  if ! @defined "$__testing__metrics__suite_total__testing_metrics__suite_total__root"; then
     return 0
   fi
 
   @len "$(testing_glob_files \
-    "$(@arr "$__testing_metrics__suite_total__root")" \
+    "$(@arr "$__testing__metrics__suite_total__testing_metrics__suite_total__root")" \
     "$(testing_suite_patterns "$1" '.glob')" \
     "$(testing_suite_patterns "$1" '.exclude')"
   )"

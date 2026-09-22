@@ -22,12 +22,12 @@ not load.
 Usage: imports_load_providers <root>
 PUB_FUN
 imports_load_providers() {
-  __imports_load_providers__files="$(
+  __testing__imports__load_providers__files="$(
     find "$1" -name '*.imports.op.sh' \
       | LC_ALL=C sort
   )"
 
-  args_call_with_lines __imports_providers__load_each "$__imports_load_providers__files"
+  args_call_with_lines __testing__imports__providers__load_each "$__testing__imports__load_providers__files"
 }
 
 : <<'FUN'
@@ -35,10 +35,10 @@ Imports each plugin <file> and registers the provider it defines. Runs in the
 importing shell, not a pipeline, so the functions a plugin defines stay
 defined.
 FUN
-__imports_providers__load_each() {
-  for __imports_providers__load_each__file in "$@"; do
-    import "$__imports_providers__load_each__file" || return 1
-    imports_load_provider "$(imports_provider_id_of "$__imports_providers__load_each__file")" || return 1
+__testing__imports__providers__load_each() {
+  for __testing__imports__providers__load_each__file in "$@"; do
+    import "$__testing__imports__providers__load_each__file" || return 1
+    imports_load_provider "$(imports_provider_id_of "$__testing__imports__providers__load_each__file")" || return 1
   done
 }
 
@@ -49,8 +49,8 @@ directory and without the .imports.op.sh suffix.
     imports_provider_id_of lib/testing/imports/shell/shell.imports.op.sh  ->  shell
 PUB_FUN
 imports_provider_id_of() {
-  __imports_provider_id_of__base="${1##*/}"
-  printf '%s\n' "${__imports_provider_id_of__base%.imports.op.sh}"
+  __testing__imports__provider_id_of__base="${1##*/}"
+  printf '%s\n' "${__testing__imports__provider_id_of__base%.imports.op.sh}"
 }
 
 imports_load_providers "$SHELLOPS_DIR/lib"

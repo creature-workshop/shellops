@@ -77,5 +77,5 @@ args:
 
 ## Private functions
 
-`__areas_api__inline_config`, `__areas_api__testmap_config`, `__areas_api__sibling_config`, `__areas_api__testing_kind`, `__areas_api__load_testmap`, `__areas_api__sibling_testmap`, `__areas_api__inline_config_path`, `__areas_api__testmap_config_path`, `__areas_api__area_to_label_item`
+`__areas__inline_config`, `__areas__testmap_config`, `__areas__sibling_config`, `__areas__testing_kind`, `__areas__load_testmap`, `__areas__sibling_testmap`, `__areas__inline_config_path`, `__areas__testmap_config_path`, `__areas__area_to_label_item`
 

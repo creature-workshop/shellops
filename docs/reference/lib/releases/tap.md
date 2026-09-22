@@ -40,5 +40,5 @@ Usage: release_publish_tap "$(release_tap_options)"
 
 ## Private functions
 
-`__release_tap__target`
+`__releases__tap__target`
 

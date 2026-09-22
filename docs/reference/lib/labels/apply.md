@@ -9,7 +9,7 @@ the GitLab API.
 Layering: the path/area logic is pure and framework-agnostic. It reuses the
 resolver (testing_areas_for_paths) and the filesystem area model (areas/api.sh
 compute_areas), and only the apply step touches the network -- through two seams
-(__labels_apply__send_request for the write, __labels_apply__fetch_established_labels
+(__labels__apply__send_request for the write, __labels__apply__fetch_established_labels
 for the read) so the planning logic is unit-testable without a live GitLab.
 
 Reconcile semantics: area/* is treated as a closed namespace owned by the diff.
@@ -100,16 +100,16 @@ Usage: labels_apply "$changed" "$added"
 
 ## Private functions
 
-`__labels_apply__to_label`, `__labels_apply__send_request`, `__labels_apply__fetch_established_labels`
+`__labels__apply__to_label`, `__labels__apply__send_request`, `__labels__apply__fetch_established_labels`
 
 ## Constants and variables
 
-### `__labels_apply__NEW_LABEL` (private constant)
+### `__labels__apply__NEW_LABEL` (private constant)
 
 The reserved, always-defined fall-back label, so an undefined precise label
 never silently drops a touched area from the selection.
 
-### `__labels_apply__AREA_LABELS` (private constant)
+### `__labels__apply__AREA_LABELS` (private constant)
 
 The jq program that reads the established area/* labels off a labels-list response.
 

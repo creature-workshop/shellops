@@ -297,16 +297,16 @@ when the push is rejected.
 
 ## Private functions
 
-`__release__review_ref`, `__release__push_option_flag`
+`__releases__review_ref`, `__releases__push_option_flag`
 
 ## Constants and variables
 
-### `__release__TIP` (private constant)
+### `__releases__TIP` (private constant)
 
 What the default branch's tip can already hold for a version; tip_state
 answers one of these and cut_release dispatches on it.
 
-### `__release__PREPARED` (private constant)
+### `__releases__PREPARED` (private constant)
 
 True once release_prepare has pushed a release, so a caller running both
 phases knows whether there is anything to publish.

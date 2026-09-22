@@ -192,13 +192,13 @@ EOF
   assert_output '{"forge":"","host":"","sha":"","timeout_seconds":1800,"interval_seconds":15,"grace_seconds":120,"token":""}'
 }
 
-@test "__forge_base__polls: rounds the looks up and never gives fewer than one" {
+@test "forge__base__polls: rounds the looks up and never gives fewer than one" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" SHELLOPS_FORGE=gitlab bash -euo pipefail <<'EOF'
 source "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/forge/api.sh"
-__forge_base__polls 100 15
-__forge_base__polls 30 15
-__forge_base__polls 0 15
+forge__base__polls 100 15
+forge__base__polls 30 15
+forge__base__polls 0 15
 EOF
   assert_success
   assert_output $'7\n2\n1'

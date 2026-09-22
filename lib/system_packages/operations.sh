@@ -13,25 +13,25 @@ where the pinned version is not on offer, it warns and takes the latest, so a
 pin never costs the caller the install.
 
 The package indexes are refreshed once per shell, ahead of the first install.
-Anything that leaves them stale clears __system_packages__indexes_refreshed,
+Anything that leaves them stale clears __system_packages__INDEXES_REFRESHED,
 which puts the next install back in front of a refresh.
 FRAGMENT
 
-__system_packages__indexes_refreshed=false
+__system_packages__INDEXES_REFRESHED=false
 
 __system_packages__refresh_indexes() {
-  if [ "$__system_packages__indexes_refreshed" = true ]; then
+  if [ "$__system_packages__INDEXES_REFRESHED" = true ]; then
     return 0
   fi
 
-  for __system_packages__refresh_indexes__manager in $__system_packages__available; do
+  for __system_packages__refresh_indexes__manager in $__system_packages__AVAILABLE; do
     __system_packages__refresh_indexes__update_cmd=$(__system_packages__cfg "$__system_packages__refresh_indexes__manager" "update")
     if @defined "$__system_packages__refresh_indexes__update_cmd"; then
       $__system_packages__refresh_indexes__update_cmd >/dev/null 2>&1 || true
     fi
   done
 
-  __system_packages__indexes_refreshed=true
+  __system_packages__INDEXES_REFRESHED=true
 }
 
 __system_packages__package_exists() {

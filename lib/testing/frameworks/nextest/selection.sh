@@ -14,7 +14,7 @@ MODULE
 args:
   $1  Package name (wrapped)
 FUN
-__nextest__package_term() {
+__testing__frameworks__nextest__package_term() {
   printf 'package(%s)' "$(@unwrap "$1")"
 }
 
@@ -22,29 +22,29 @@ __nextest__package_term() {
 The nextest filterset selecting the given packages: their package() terms
 joined with |.
 
-  __nextest__filterset '["alpha","zeta"]'  ->  package(alpha) | package(zeta)
+  __testing__frameworks__nextest__filterset '["alpha","zeta"]'  ->  package(alpha) | package(zeta)
 
 args:
   $1  Package names (struct array)
 FUN
-__nextest__filterset() {
-  @join "$(@map __nextest__package_term "$1")" ' | '
+__testing__frameworks__nextest__filterset() {
+  @join "$(@map __testing__frameworks__nextest__package_term "$1")" ' | '
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Prints the arguments narrowing a nextest run to the given packages, one per
 line (-E, then the filterset), or nothing for an empty selection, which runs
 the whole workspace.
 
-  __nextest__selection_args '["alpha","zeta"]'  ->  -E
+  testing__frameworks__nextest__selection_args '["alpha","zeta"]'  ->  -E
                                                     package(alpha) | package(zeta)
 
 args:
   $1  Package names (struct array)
-FUN
-__nextest__selection_args() {
+PUB_FUN
+testing__frameworks__nextest__selection_args() {
   if @empty "$1"; then
     return 0
   fi
-  printf '%s\n' -E "$(__nextest__filterset "$1")"
+  printf '%s\n' -E "$(__testing__frameworks__nextest__filterset "$1")"
 }

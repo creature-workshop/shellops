@@ -139,6 +139,9 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/labels/api.sh`](lib/labels/api.md) | module | API for label taxonomy: merging org-wide base labels with per-repo extensions. |
 | [`lib/labels/apply.sh`](lib/labels/apply.md) | module | Area-label reconciler -- area/* label management for merge requests. |
 | [`lib/language/api.sh`](lib/language/api.md) | module | What language a file is written in, judged from its name and, failing that, |
+| [`lib/likec4/api.sh`](lib/likec4/api.md) | module | Figures drawn as LikeC4 views, exported to images beside their sources. |
+| [`lib/likec4/fixtures.sh`](lib/likec4/fixtures.md) | fragment | The on-disk shapes a test of the LikeC4 module needs: a project directory |
+| [`lib/likec4/stand_in_cli.fixture.sh`](lib/likec4/stand_in_cli.fixture.md) | - | *Undocumented.* |
 | [`lib/linear/api.sh`](lib/linear/api.md) | module | Linear API client for issue queries, label management, and workflow operations. |
 | [`lib/linear/links.sh`](lib/linear/links.md) | module | Showing Linear references to a reader: the panel a bot posts listing them, and |
 | [`lib/linear/mentions.sh`](lib/linear/mentions.md) | module | Which Linear issues a code review names, and what Linear knows about them. |
@@ -152,6 +155,7 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/lint/config.sh`](lib/lint/config.md) | fragment | The repository's lint settings: $PROJ/lint.json. |
 | [`lib/lint/decisions/api.sh`](lib/lint/decisions/api.md) | module | Enforcement for a repository's decision records, the numbered markdown files |
 | [`lib/lint/decisions/fixtures.sh`](lib/lint/decisions/fixtures.md) | fragment | The on-disk shapes a test of the decision-record checks needs: a repository |
+| [`lib/lint/decisions/form.sh`](lib/lint/decisions/form.md) | fragment | The one-page form of a decision record, for a repository that asks for it. |
 | [`lib/lint/discovery.sh`](lib/lint/discovery.md) | fragment | Which files a lint run looks at. |
 | [`lib/lint/private_name.sh`](lib/lint/private_name.md) | module | A private name in a library file is fully qualified: a function or a |
 | [`lib/lint/public_name.sh`](lib/lint/public_name.md) | module | A public name in a library file begins with that file's module path. |
@@ -167,6 +171,7 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/os/api.sh`](lib/os/api.md) | module | Operating-system path helpers: what exists on disk, and where. |
 | [`lib/pandoc/api.sh`](lib/pandoc/api.md) | module | Document conversion with pandoc. |
 | [`lib/pandoc/fixtures.sh`](lib/pandoc/fixtures.md) | fragment | Fixtures for the pandoc domain: a markdown document with front matter, and a |
+| [`lib/path/api.sh`](lib/path/api.md) | module | Questions about where a path sits, answered from its text alone: nothing here |
 | [`lib/process/api.sh`](lib/process/api.md) | module | Processes on this host: whether one is still there to be signalled. |
 | [`lib/process/memory_cap.sh`](lib/process/memory_cap.md) | module | A per-process memory cap for the commands the git hooks, the CI jobs and the |
 | [`lib/profile/api.sh`](lib/profile/api.md) | module | Profilers: what one command costs, measured by whichever profiler is named. |

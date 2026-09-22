@@ -24,13 +24,13 @@ DOC
       "Declare the set once with @enum PREFIX MEMBER..., which binds a" \
       "constant per member, PREFIX_MEMBER, to its word; print and match" \
       "the constant, never the word:" \
-      "  \"\$__release__TIP_TAGGED\") ... ;;" \
+      "  \"\$PREFIX_MEMBER\") ... ;;" \
       "A misspelt reference is then an unbound variable, not a silent" \
       "non-match. If the arm genuinely matches a word that is not a member" \
       "of a set, mark it with '# structs-lint: allow' and explain why."
   }
 
   @run() {
-    __structs_lint__no_enum_arms "$@"
+    __structs__lint__no_enum_arms "$@"
   }
 }

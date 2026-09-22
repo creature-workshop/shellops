@@ -49,5 +49,5 @@ and prints the reply.
 
 ## Private functions
 
-`__drive_replies__fields`, `__drive_replies__read_query`
+`__google__drive__replies__fields`, `__google__drive__replies__read_query`
 

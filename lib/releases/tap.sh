@@ -45,10 +45,10 @@ records.
 Usage: release_tap_pipeline_options ./dist/artifacts.json
 PUB_FUN
 release_tap_pipeline_options() {
-  __release_tap_pipeline_options__tag="$(release_recorded_tag)" || return 1
+  __releases__release_tap_pipeline_options__tag="$(release_recorded_tag)" || return 1
 
   @patch "$(release_tap_options)" \
-    '.tag'    "$__release_tap_pipeline_options__tag" \
+    '.tag'    "$__releases__release_tap_pipeline_options__tag" \
     '.outdir' "$(tarball_artifacts_dir "$1")"
 }
 
@@ -60,41 +60,41 @@ missing, or the target refuses the commit.
 Usage: release_publish_tap "$(release_tap_options)"
 PUB_FUN
 release_publish_tap() {
-  __release_publish_tap__tag="$(@get "$1" '.tag' '')"
-  __release_publish_tap__gate="$(@get "$1" '.gate' 'rc')"
-  __release_publish_tap__tap="$(@get "$1" '.tap' '')"
-  if ! @defined "$__release_publish_tap__tag"; then
+  __releases__release_publish_tap__tag="$(@get "$1" '.tag' '')"
+  __releases__release_publish_tap__gate="$(@get "$1" '.gate' 'rc')"
+  __releases__release_publish_tap__tap="$(@get "$1" '.tap' '')"
+  if ! @defined "$__releases__release_publish_tap__tag"; then
     error "release_publish_tap: no tag to publish"
     return 1
   fi
-  if ! @defined "$__release_publish_tap__tap"; then
-    error "release_publish_tap: no tap to publish $__release_publish_tap__tag to"
+  if ! @defined "$__releases__release_publish_tap__tap"; then
+    error "release_publish_tap: no tap to publish $__releases__release_publish_tap__tag to"
     return 1
   fi
-  if ! version_meets_confidence "${__release_publish_tap__tag#v}" "$__release_publish_tap__gate"; then
-    log "$__release_publish_tap__tag is below the $__release_publish_tap__gate gate: the tap is not reached"
+  if ! version_meets_confidence "${__releases__release_publish_tap__tag#v}" "$__releases__release_publish_tap__gate"; then
+    log "$__releases__release_publish_tap__tag is below the $__releases__release_publish_tap__gate gate: the tap is not reached"
     return 0
   fi
 
-  __release_publish_tap__commit="$(git rev-parse --verify --quiet "${__release_publish_tap__tag}^{commit}")"
-  targets_reach "$(__release_tap__target "$1")" "$__release_publish_tap__commit"
+  __releases__release_publish_tap__commit="$(git rev-parse --verify --quiet "${__releases__release_publish_tap__tag}^{commit}")"
+  targets_reach "$(__releases__tap__target "$1")" "$__releases__release_publish_tap__commit"
 }
 
 : <<'FUN'
 Prints the homebrew-tap target the options $1 describe: the tap, plus the
 download base, artifact name and outdir where the caller set them.
 
-  __release_tap__target '{"tap":"https://g/t.git","asset_url":"","artifact":"","outdir":"./dist"}'
+  __releases__tap__target '{"tap":"https://g/t.git","asset_url":"","artifact":"","outdir":"./dist"}'
     ->  {"kind":"homebrew-tap","tap":"https://g/t.git","outdir":"./dist"}
 FUN
-__release_tap__target() {
-  @let "$1" __release_tap__target__ tap asset_url artifact outdir
+__releases__tap__target() {
+  @let "$1" __releases__tap__target__ tap asset_url artifact outdir
 
-  @patch "$(@obj '.kind' homebrew-tap '.tap' "$__release_tap__target__tap")" \
-    '.asset_url' "$__release_tap__target__asset_url" \
-    '.artifact'  "$__release_tap__target__artifact" \
-    '.outdir'    "$__release_tap__target__outdir"
-  __release_tap__target__status=$?
-  @unlet __release_tap__target__ tap asset_url artifact outdir
-  return "$__release_tap__target__status"
+  @patch "$(@obj '.kind' homebrew-tap '.tap' "$__releases__tap__target__tap")" \
+    '.asset_url' "$__releases__tap__target__asset_url" \
+    '.artifact'  "$__releases__tap__target__artifact" \
+    '.outdir'    "$__releases__tap__target__outdir"
+  __releases__tap__target__status=$?
+  @unlet __releases__tap__target__ tap asset_url artifact outdir
+  return "$__releases__tap__target__status"
 }

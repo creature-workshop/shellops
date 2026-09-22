@@ -49,5 +49,5 @@ Usage: linear_key_options
 
 ## Private functions
 
-`__linear_mentions__sources`, `__linear_mentions__comment_bodies`, `__linear_mentions__add_authored_body`
+`__linear__mentions__sources`, `__linear__mentions__comment_bodies`, `__linear__mentions__add_authored_body`
 

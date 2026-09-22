@@ -18,47 +18,47 @@ Requirements:
             given, a shim of the tool's name goes onto PATH
 DOC
 
-__npm_channel__install() {
-  __npm_channel__install__tool="$1"
-  __npm_channel__install__package="$(__npm_channel__package "$1" "$2")"
-  __npm_channel__install__version="$(@get "$2" '.version')"
-  __npm_channel__install__bin="$(@get "$2" '.bin' '')"
+__node__npm_channel__install() {
+  __node__npm_channel__install__tool="$1"
+  __node__npm_channel__install__package="$(__node__npm_channel__package "$1" "$2")"
+  __node__npm_channel__install__version="$(@get "$2" '.version')"
+  __node__npm_channel__install__bin="$(@get "$2" '.bin' '')"
 
   node_package_install \
-    "$__npm_channel__install__tool" \
-    "$__npm_channel__install__package" \
-    "$__npm_channel__install__version" \
+    "$__node__npm_channel__install__tool" \
+    "$__node__npm_channel__install__package" \
+    "$__node__npm_channel__install__version" \
     || return 1
 
-  if @defined "$__npm_channel__install__bin"; then
+  if @defined "$__node__npm_channel__install__bin"; then
     node_package_shim \
-      "$__npm_channel__install__tool" \
-      "$__npm_channel__install__package" \
-      "$__npm_channel__install__bin"
+      "$__node__npm_channel__install__tool" \
+      "$__node__npm_channel__install__package" \
+      "$__node__npm_channel__install__bin"
   fi
 }
 
-__npm_channel__uninstall() {
+__node__npm_channel__uninstall() {
   node_package_uninstall "$1"
 }
 
 : <<'FUN'
 Prints true when the pinned version of the tool's package is installed.
 
-  __npm_channel__installed puppeteer-core '{"version":"25.9.0"}'  ->  true
+  __node__npm_channel__installed puppeteer-core '{"version":"25.9.0"}'  ->  true
 FUN
-__npm_channel__installed() {
-  node_package_installed "$1" "$(__npm_channel__package "$1" "$2")" "$(@get "$2" '.version')"
+__node__npm_channel__installed() {
+  node_package_installed "$1" "$(__node__npm_channel__package "$1" "$2")" "$(@get "$2" '.version')"
 }
 
 : <<'FUN'
 Prints the npm package a tool entry installs: its pkg when given, the tool
 name otherwise.
 
-  __npm_channel__package prettier '{"version":"3.6.2"}'                  ->  prettier
-  __npm_channel__package tsc '{"version":"5.9.2","pkg":"typescript"}'    ->  typescript
+  __node__npm_channel__package prettier '{"version":"3.6.2"}'                  ->  prettier
+  __node__npm_channel__package tsc '{"version":"5.9.2","pkg":"typescript"}'    ->  typescript
 FUN
-__npm_channel__package() {
+__node__npm_channel__package() {
   @get "$2" '.pkg' "$1"
 }
 
@@ -72,15 +72,15 @@ DOC
   }
 
   @install_tool() {
-    __npm_channel__install "$@"
+    __node__npm_channel__install "$@"
   }
 
   @uninstall_tool() {
-    __npm_channel__uninstall "$@"
+    __node__npm_channel__uninstall "$@"
   }
 
   @probe() {
-    __npm_channel__installed "$@"
+    __node__npm_channel__installed "$@"
   }
 
   @dependency() {

@@ -24,11 +24,11 @@ args:
   $@  The command and its arguments
 PUB_FUN
 forks_trace() {
-  __forks_trace__out="$1"
+  __forks__trace__out="$1"
   shift
   strace \
     -f \
-    -o "$__forks_trace__out" \
+    -o "$__forks__trace__out" \
     -e trace=clone,clone3,execve \
     -- "$@" \
     >/dev/null

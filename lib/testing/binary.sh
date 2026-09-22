@@ -21,18 +21,18 @@ args:
   $2..  Candidate paths, most preferred first.
 PUB_FUN
 testing_resolve_binary() {
-  __testing_resolve_binary__name="$1"
+  __testing__resolve_binary__name="$1"
   shift
 
-  for __testing_resolve_binary__candidate in "$@"; do
-    if [ -x "$__testing_resolve_binary__candidate" ]; then
-      printf '%s' "$__testing_resolve_binary__candidate"
+  for __testing__resolve_binary__candidate in "$@"; do
+    if [ -x "$__testing__resolve_binary__candidate" ]; then
+      printf '%s' "$__testing__resolve_binary__candidate"
       return 0
     fi
   done
 
-  if command -v "$__testing_resolve_binary__name" >/dev/null 2>&1; then
-    command -v "$__testing_resolve_binary__name"
+  if command -v "$__testing__resolve_binary__name" >/dev/null 2>&1; then
+    command -v "$__testing__resolve_binary__name"
     return 0
   fi
   return 1

@@ -30,9 +30,9 @@ args:
   $1  The tool name, its ops.lock key
 PUB_FUN
 node_package_home() {
-  __node_package_home__tool="${1:?usage: node_package_home <tool>}"
+  __node__package_home__tool="${1:?usage: node_package_home <tool>}"
 
-  printf '%s/%s\n' "$(__node__packages_root)" "$__node_package_home__tool"
+  printf '%s/%s\n' "$(__node__packages_root)" "$__node__package_home__tool"
 }
 
 __node__packages_root() {
@@ -45,9 +45,9 @@ Prints the node_modules directory a tool's package resolves from.
   node_package_modules puppeteer-core  ->  /home/me/.node-packages/puppeteer-core/node_modules
 PUB_FUN
 node_package_modules() {
-  __node_package_modules__tool="${1:?usage: node_package_modules <tool>}"
+  __node__package_modules__tool="${1:?usage: node_package_modules <tool>}"
 
-  printf '%s/node_modules\n' "$(node_package_home "$__node_package_modules__tool")"
+  printf '%s/node_modules\n' "$(node_package_home "$__node__package_modules__tool")"
 }
 
 : <<'PUB_FUN'
@@ -61,12 +61,12 @@ args:
   $2  The npm package name
 PUB_FUN
 node_package_version() {
-  __node_package_version__tool="${1:?usage: node_package_version <tool> <package>}"
-  __node_package_version__package="${2:?usage: node_package_version <tool> <package>}"
-  __node_package_version__manifest="$(node_package_modules "$__node_package_version__tool")/$__node_package_version__package/package.json"
+  __node__package_version__tool="${1:?usage: node_package_version <tool> <package>}"
+  __node__package_version__package="${2:?usage: node_package_version <tool> <package>}"
+  __node__package_version__manifest="$(node_package_modules "$__node__package_version__tool")/$__node__package_version__package/package.json"
 
-  [ -f "$__node_package_version__manifest" ] || return 0
-  @get "$(cat "$__node_package_version__manifest")" '.version' ''
+  [ -f "$__node__package_version__manifest" ] || return 0
+  @get "$(cat "$__node__package_version__manifest")" '.version' ''
 }
 
 : <<'PUB_FUN'
@@ -81,11 +81,11 @@ args:
   $3  The pinned version
 PUB_FUN
 node_package_installed() {
-  __node_package_installed__tool="${1:?usage: node_package_installed <tool> <package> <version>}"
-  __node_package_installed__package="${2:?usage: node_package_installed <tool> <package> <version>}"
-  __node_package_installed__version="${3:?usage: node_package_installed <tool> <package> <version>}"
+  __node__package_installed__tool="${1:?usage: node_package_installed <tool> <package> <version>}"
+  __node__package_installed__package="${2:?usage: node_package_installed <tool> <package> <version>}"
+  __node__package_installed__version="${3:?usage: node_package_installed <tool> <package> <version>}"
 
-  @succeeds [ "$(node_package_version "$__node_package_installed__tool" "$__node_package_installed__package")" = "$__node_package_installed__version" ]
+  @succeeds [ "$(node_package_version "$__node__package_installed__tool" "$__node__package_installed__package")" = "$__node__package_installed__version" ]
 }
 
 : <<'PUB_FUN'
@@ -101,25 +101,25 @@ args:
   $3  The version to install
 PUB_FUN
 node_package_install() {
-  __node_package_install__tool="${1:?usage: node_package_install <tool> <package> <version>}"
-  __node_package_install__package="${2:?usage: node_package_install <tool> <package> <version>}"
-  __node_package_install__version="${3:?usage: node_package_install <tool> <package> <version>}"
-  __node_package_install__home="$(node_package_home "$__node_package_install__tool")"
+  __node__package_install__tool="${1:?usage: node_package_install <tool> <package> <version>}"
+  __node__package_install__package="${2:?usage: node_package_install <tool> <package> <version>}"
+  __node__package_install__version="${3:?usage: node_package_install <tool> <package> <version>}"
+  __node__package_install__home="$(node_package_home "$__node__package_install__tool")"
 
-  if @is_true "$(node_package_installed "$__node_package_install__tool" "$__node_package_install__package" "$__node_package_install__version")"; then
-    log "$__node_package_install__package $__node_package_install__version already installed"
+  if @is_true "$(node_package_installed "$__node__package_install__tool" "$__node__package_install__package" "$__node__package_install__version")"; then
+    log "$__node__package_install__package $__node__package_install__version already installed"
     return 0
   fi
 
   node_assert_npm || return 1
-  log "installing $__node_package_install__package $__node_package_install__version"
-  mkdir -p "$__node_package_install__home"
+  log "installing $__node__package_install__package $__node__package_install__version"
+  mkdir -p "$__node__package_install__home"
   npm install \
-    --prefix "$__node_package_install__home" \
+    --prefix "$__node__package_install__home" \
     --no-fund \
     --no-audit \
-    "${__node_package_install__package}@${__node_package_install__version}"
-  log "$__node_package_install__package ready under $(node_package_modules "$__node_package_install__tool")"
+    "${__node__package_install__package}@${__node__package_install__version}"
+  log "$__node__package_install__package ready under $(node_package_modules "$__node__package_install__tool")"
 }
 
 : <<'PUB_FUN'
@@ -128,14 +128,14 @@ Removes a tool's home and the package in it.
   node_package_uninstall puppeteer-core
 PUB_FUN
 node_package_uninstall() {
-  __node_package_uninstall__tool="${1:?usage: node_package_uninstall <tool>}"
-  __node_package_uninstall__home="$(node_package_home "$__node_package_uninstall__tool")"
+  __node__package_uninstall__tool="${1:?usage: node_package_uninstall <tool>}"
+  __node__package_uninstall__home="$(node_package_home "$__node__package_uninstall__tool")"
 
-  if [ -d "$__node_package_uninstall__home" ]; then
-    log "removing $__node_package_uninstall__tool"
-    rm -rf "$__node_package_uninstall__home"
+  if [ -d "$__node__package_uninstall__home" ]; then
+    log "removing $__node__package_uninstall__tool"
+    rm -rf "$__node__package_uninstall__home"
   else
-    log "$__node_package_uninstall__tool not installed, nothing to remove"
+    log "$__node__package_uninstall__tool not installed, nothing to remove"
   fi
 }
 
@@ -155,18 +155,18 @@ args:
   $3  The script inside the package the executable runs
 PUB_FUN
 node_package_shim() {
-  __node_package_shim__tool="${1:?usage: node_package_shim <tool> <package> <script>}"
-  __node_package_shim__package="${2:?usage: node_package_shim <tool> <package> <script>}"
-  __node_package_shim__script="${3:?usage: node_package_shim <tool> <package> <script>}"
-  __node_package_shim__home="$(node_package_home "$__node_package_shim__tool")"
+  __node__package_shim__tool="${1:?usage: node_package_shim <tool> <package> <script>}"
+  __node__package_shim__package="${2:?usage: node_package_shim <tool> <package> <script>}"
+  __node__package_shim__script="${3:?usage: node_package_shim <tool> <package> <script>}"
+  __node__package_shim__home="$(node_package_home "$__node__package_shim__tool")"
 
   node_write_shim \
-    "$__node_package_shim__home" \
-    "$__node_package_shim__tool" \
-    "$__node_package_shim__package/$__node_package_shim__script"
+    "$__node__package_shim__home" \
+    "$__node__package_shim__tool" \
+    "$__node__package_shim__package/$__node__package_shim__script"
 
-  export PATH="$__node_package_shim__home/bin:$PATH"
-  self_add_persistent_path "$__node_package_shim__home/bin"
+  export PATH="$__node__package_shim__home/bin:$PATH"
+  self_add_persistent_path "$__node__package_shim__home/bin"
 }
 
 : <<'PUB_FUN'
@@ -184,13 +184,14 @@ args:
   $3  The script's path under node_modules
 PUB_FUN
 node_write_shim() {
-  __node_write_shim__home="${1:?usage: node_write_shim <home> <name> <script>}"
-  __node_write_shim__name="${2:?usage: node_write_shim <home> <name> <script>}"
-  __node_write_shim__script="${3:?usage: node_write_shim <home> <name> <script>}"
+  __node__write_shim__home="${1:?usage: node_write_shim <home> <name> <script>}"
+  __node__write_shim__name="${2:?usage: node_write_shim <home> <name> <script>}"
+  __node__write_shim__script="${3:?usage: node_write_shim <home> <name> <script>}"
 
-  mkdir -p "$__node_write_shim__home/bin"
-  sed "s|__PACKAGE_SCRIPT__|$__node_write_shim__script|" \
+  mkdir -p "$__node__write_shim__home/bin"
+  __node__write_shim__marker='__PACKAGE_SCRIPT__'
+  sed "s|$__node__write_shim__marker|$__node__write_shim__script|" \
     "$SHELLOPS_DIR/lib/node/package-shim.template.sh" \
-    > "$__node_write_shim__home/bin/$__node_write_shim__name"
-  chmod +x "$__node_write_shim__home/bin/$__node_write_shim__name"
+    > "$__node__write_shim__home/bin/$__node__write_shim__name"
+  chmod +x "$__node__write_shim__home/bin/$__node__write_shim__name"
 }

@@ -29,6 +29,6 @@ DOC
   }
 
   @run() {
-    __structs_lint__no_string_tests "$@"
+    __structs__lint__no_string_tests "$@"
   }
 }

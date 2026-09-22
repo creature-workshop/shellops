@@ -43,5 +43,5 @@ Usage: imports_scan_targets <root> <loaders> <files>
 
 ## Private functions
 
-`__imports_scan__awk`
+`__testing__imports__shell__scan__awk`
 

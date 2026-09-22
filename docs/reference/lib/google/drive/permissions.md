@@ -49,5 +49,5 @@ inverse of drive_share, and undone by sharing again.
 
 ## Private functions
 
-`__drive_permissions__fields`, `__drive_permissions__on_shared_drive`, `__drive_permissions__refuse_open_link`, `__drive_permissions__given`, `__drive_permissions__body`, `__drive_permissions__share_query`
+`__google__drive__permissions__fields`, `__google__drive__permissions__on_shared_drive`, `__google__drive__permissions__refuse_open_link`, `__google__drive__permissions__given`, `__google__drive__permissions__body`, `__google__drive__permissions__share_query`
 

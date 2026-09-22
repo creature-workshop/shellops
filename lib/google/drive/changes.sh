@@ -18,13 +18,13 @@ Google keeps, or not one Google gave, is refused with a note to take a
 fresh start token.
 FRAGMENT
 
-__drive_changes__DIR="$SHELLOPS_DIR/lib/google/drive"
+__google__drive__changes__DIR="$SHELLOPS_DIR/lib/google/drive"
 
 : <<'FUN'
 Prints query $2 narrowed to shared drive $1 when $1 names one, and as it
 is otherwise, for the account's own drive.
 FUN
-__drive_changes__in_drive() {
+__google__drive__changes__in_drive() {
   if @defined "$1"; then
     @set "$2" '.driveId' "$1"
   else
@@ -40,18 +40,18 @@ the point the first drive_list_changes reads from.
     drive_changes_start_token "$drive" "$opts"  ->  4821
 PUB_FUN
 drive_changes_start_token() {
-  __drive_changes_start_token__query="$(__drive_changes__in_drive "$1" "$(@obj)")"
-  __drive_changes_start_token__answer="$(google_get drive changes/startPageToken "$__drive_changes_start_token__query" "$2")" || return 1
-  @get "$__drive_changes_start_token__answer" '.startPageToken'
+  __google__drive__changes_start_token__query="$(__google__drive__changes__in_drive "$1" "$(@obj)")"
+  __google__drive__changes_start_token__answer="$(google_get drive changes/startPageToken "$__google__drive__changes_start_token__query" "$2")" || return 1
+  @get "$__google__drive__changes_start_token__answer" '.startPageToken'
 }
 
 : <<'FUN'
 Prints the fields a page of changes carries: the tokens that lead on,
 and under changes the fields change.fields names.
 FUN
-__drive_changes__page_fields() {
-  __drive_changes__page_fields__change="$(google_fields "$__drive_changes__DIR/change.fields")"
-  printf 'nextPageToken,newStartPageToken,changes(%s)\n' "$__drive_changes__page_fields__change"
+__google__drive__changes__page_fields() {
+  __google__drive__changes__page_fields__change="$(google_fields "$__google__drive__changes__DIR/change.fields")"
+  printf 'nextPageToken,newStartPageToken,changes(%s)\n' "$__google__drive__changes__page_fields__change"
 }
 
 : <<'FUN'
@@ -59,15 +59,15 @@ Prints the query the first page of changes after token $1 in shared
 drive $2 asks with: items from every shared drive and not only the
 account's own, under the page fields.
 FUN
-__drive_changes__list_query() {
-  __drive_changes__list_query__fields="$(__drive_changes__page_fields)"
-  __drive_changes__list_query__query="$(@obj \
+__google__drive__changes__list_query() {
+  __google__drive__changes__list_query__fields="$(__google__drive__changes__page_fields)"
+  __google__drive__changes__list_query__query="$(@obj \
     '.pageToken' "$(@wrap "$1")" \
-    '.fields' "$__drive_changes__list_query__fields" \
+    '.fields' "$__google__drive__changes__list_query__fields" \
     '.includeItemsFromAllDrives' true \
     '.restrictToMyDrive' false
   )"
-  __drive_changes__in_drive "$2" "$__drive_changes__list_query__query"
+  __google__drive__changes__in_drive "$2" "$__google__drive__changes__list_query__query"
 }
 
 : <<'FUN'
@@ -75,9 +75,9 @@ Prints true when the refusal Google last answered with blames the page
 token, the sign of a token too old or never Google's; false for any
 other refusal, or an answer that is no envelope at all.
 FUN
-__drive_changes__token_refused() {
-  __drive_changes__token_refused__body="$(http_last_body)"
-  @jq "$__drive_changes__DIR/token_refused.jq" "$__drive_changes__token_refused__body" -r 2> /dev/null \
+__google__drive__changes__token_refused() {
+  __google__drive__changes__token_refused__body="$(http_last_body)"
+  @jq "$__google__drive__changes__DIR/token_refused.jq" "$__google__drive__changes__token_refused__body" -r 2> /dev/null \
     || @false
 }
 
@@ -86,8 +86,8 @@ Adds to the wrapper's account of a refused page after token $1 what a
 caller does about it, when the refusal blames the token: take a fresh
 start token.
 FUN
-__drive_changes__refuse() {
-  if @is_true "$(__drive_changes__token_refused)"; then
+__google__drive__changes__refuse() {
+  if @is_true "$(__google__drive__changes__token_refused)"; then
     error "drive: change token $1 is too old or not one Google gave; take a fresh drive_changes_start_token"
   fi
 }
@@ -98,11 +98,11 @@ refuses it the way the token $1 it was asked after deserves. The refusal
 is read here, in the shell the request ran in, since a caller reading
 the page through a command substitution sees none of it.
 FUN
-__drive_changes__page() {
+__google__drive__changes__page() {
   if google_get drive changes "$2" "$3"; then
     return 0
   fi
-  __drive_changes__refuse "$1"
+  __google__drive__changes__refuse "$1"
   return 1
 }
 
@@ -118,18 +118,18 @@ beside it.
     drive_list_changes 4821 "$drive" "$opts"  ->  {"changes":[{"fileId":"1OtM…","time":"2026-09-10T…","removed":false,"file":{…}}],"token":"4830"}
 PUB_FUN
 drive_list_changes() {
-  __drive_list_changes__query="$(__drive_changes__list_query "$1" "$2")"
-  __drive_list_changes__changes="$(@arr)"
+  __google__drive__list_changes__query="$(__google__drive__changes__list_query "$1" "$2")"
+  __google__drive__list_changes__changes="$(@arr)"
   while true; do
-    __drive_list_changes__page="$(__drive_changes__page "$1" "$__drive_list_changes__query" "$3")" || return 1
-    __drive_list_changes__found="$(@get "$__drive_list_changes__page" '.changes' "$(@arr)")"
-    __drive_list_changes__changes="$(@concat "$__drive_list_changes__changes" "$__drive_list_changes__found")"
-    __drive_list_changes__next="$(@get "$__drive_list_changes__page" '.nextPageToken' '')"
-    if ! @defined "$__drive_list_changes__next"; then
+    __google__drive__list_changes__page="$(__google__drive__changes__page "$1" "$__google__drive__list_changes__query" "$3")" || return 1
+    __google__drive__list_changes__found="$(@get "$__google__drive__list_changes__page" '.changes' "$(@arr)")"
+    __google__drive__list_changes__changes="$(@concat "$__google__drive__list_changes__changes" "$__google__drive__list_changes__found")"
+    __google__drive__list_changes__next="$(@get "$__google__drive__list_changes__page" '.nextPageToken' '')"
+    if ! @defined "$__google__drive__list_changes__next"; then
       break
     fi
-    __drive_list_changes__query="$(@set "$__drive_list_changes__query" '.pageToken' "$(@wrap "$__drive_list_changes__next")")"
+    __google__drive__list_changes__query="$(@set "$__google__drive__list_changes__query" '.pageToken' "$(@wrap "$__google__drive__list_changes__next")")"
   done
-  __drive_list_changes__token="$(@get "$__drive_list_changes__page" '.newStartPageToken')"
-  @obj '.changes' "$__drive_list_changes__changes" '.token' "$(@wrap "$__drive_list_changes__token")"
+  __google__drive__list_changes__token="$(@get "$__google__drive__list_changes__page" '.newStartPageToken')"
+  @obj '.changes' "$__google__drive__list_changes__changes" '.token' "$(@wrap "$__google__drive__list_changes__token")"
 }

@@ -155,5 +155,5 @@ Usage: linear_find_open_issue_by_title "$title" "$team_key" "$options"
 
 ## Private functions
 
-`__linear_api__validate_token`, `__linear_api__http_opts`, `__linear_api__check_success`, `__linear_api__collect_issue`
+`__linear__validate_token`, `__linear__http_opts`, `__linear__check_success`, `__linear__collect_issue`
 

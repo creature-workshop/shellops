@@ -31,14 +31,14 @@ includeDeleted. What the account writes goes out behind the attribution
 the options name, since the account is no person.
 MODULE
 
-__drive_comments__DIR="$SHELLOPS_DIR/lib/google/drive"
+__google__drive__comments__DIR="$SHELLOPS_DIR/lib/google/drive"
 
 : <<'FUN'
 The fields mask a comment verb answers with: options $1's .fields when
 set, else the ones comment.fields names.
 FUN
-__drive_comments__fields() {
-  @get "$1" '.fields' "$(google_fields "$__drive_comments__DIR/comment.fields")"
+__google__drive__comments__fields() {
+  @get "$1" '.fields' "$(google_fields "$__google__drive__comments__DIR/comment.fields")"
 }
 
 : <<'PUB_FUN'
@@ -50,9 +50,9 @@ stays empty, so an action alone carries no signature.
     drive_attributed_content "Split into four columns in v2." "$(@set "$opts" '.attribution' 'From the bizdev session:')"  ->  From the bizdev session: Split into four columns in v2.
 PUB_FUN
 drive_attributed_content() {
-  __drive_attributed_content__attribution="$(@get "$2" '.attribution' '')"
-  if @defined "$1" && @defined "$__drive_attributed_content__attribution"; then
-    printf '%s %s\n' "$__drive_attributed_content__attribution" "$1"
+  __google__drive__attributed_content__attribution="$(@get "$2" '.attribution' '')"
+  if @defined "$1" && @defined "$__google__drive__attributed_content__attribution"; then
+    printf '%s %s\n' "$__google__drive__attributed_content__attribution" "$1"
   else
     printf '%s\n' "$1"
   fi
@@ -63,12 +63,12 @@ Prints the query a read sends as the account in options $1: the fields
 mask $2, and includeDeleted=true when the options ask for deleted
 comments too.
 FUN
-__drive_comments__read_query() {
-  __drive_comments__read_query__query="$(@obj '.fields' "$2")"
+__google__drive__comments__read_query() {
+  __google__drive__comments__read_query__query="$(@obj '.fields' "$2")"
   if @is_true "$(@get "$1" '.includeDeleted' false)"; then
-    __drive_comments__read_query__query="$(@set "$__drive_comments__read_query__query" '.includeDeleted' true)"
+    __google__drive__comments__read_query__query="$(@set "$__google__drive__comments__read_query__query" '.includeDeleted' true)"
   fi
-  printf '%s\n' "$__drive_comments__read_query__query"
+  printf '%s\n' "$__google__drive__comments__read_query__query"
 }
 
 : <<'PUB_FUN'
@@ -87,8 +87,8 @@ drive_require_content() {
 Prints the comment, or listing of comments, $1 with resolved marked on
 every thread, false where Google left it out.
 FUN
-__drive_comments__marked() {
-  @jq "$__drive_comments__DIR/comment.jq" "$1"
+__google__drive__comments__marked() {
+  @jq "$__google__drive__comments__DIR/comment.jq" "$1"
 }
 
 : <<'PUB_FUN'
@@ -98,10 +98,10 @@ joined into one array, each thread with its replies and resolved marked.
     drive_list_comments 1OtM "$opts"  ->  [{"id":"AAAB…","content":"Split the comp column","resolved":false,"anchor":"{…}","author":{…},"replies":[…]},…]
 PUB_FUN
 drive_list_comments() {
-  __drive_list_comments__fields="$(__drive_comments__fields "$2")"
-  __drive_list_comments__query="$(__drive_comments__read_query "$2" "$__drive_list_comments__fields")"
-  __drive_list_comments__comments="$(google_paginate drive "files/$1/comments" "$__drive_list_comments__query" comments "$2")" || return 1
-  __drive_comments__marked "$__drive_list_comments__comments"
+  __google__drive__list_comments__fields="$(__google__drive__comments__fields "$2")"
+  __google__drive__list_comments__query="$(__google__drive__comments__read_query "$2" "$__google__drive__list_comments__fields")"
+  __google__drive__list_comments__comments="$(google_paginate drive "files/$1/comments" "$__google__drive__list_comments__query" comments "$2")" || return 1
+  __google__drive__comments__marked "$__google__drive__list_comments__comments"
 }
 
 : <<'PUB_FUN'
@@ -111,10 +111,10 @@ with it.
     drive_get_comment 1OtM AAAB "$opts"  ->  {"id":"AAAB…","content":"Split the comp column","resolved":false,…}
 PUB_FUN
 drive_get_comment() {
-  __drive_get_comment__fields="$(__drive_comments__fields "$3")"
-  __drive_get_comment__query="$(__drive_comments__read_query "$3" "$__drive_get_comment__fields")"
-  __drive_get_comment__comment="$(google_get drive "files/$1/comments/$2" "$__drive_get_comment__query" "$3")" || return 1
-  __drive_comments__marked "$__drive_get_comment__comment"
+  __google__drive__get_comment__fields="$(__google__drive__comments__fields "$3")"
+  __google__drive__get_comment__query="$(__google__drive__comments__read_query "$3" "$__google__drive__get_comment__fields")"
+  __google__drive__get_comment__comment="$(google_get drive "files/$1/comments/$2" "$__google__drive__get_comment__query" "$3")" || return 1
+  __google__drive__comments__marked "$__google__drive__get_comment__comment"
 }
 
 : <<'PUB_FUN'
@@ -126,12 +126,12 @@ thread is on the file, not on a cell. Empty content is refused.
 PUB_FUN
 drive_create_comment() {
   drive_require_content drive_create_comment "$2" || return 1
-  __drive_create_comment__fields="$(__drive_comments__fields "$3")"
-  __drive_create_comment__query="$(@obj '.fields' "$__drive_create_comment__fields")"
-  __drive_create_comment__content="$(drive_attributed_content "$2" "$3")"
-  __drive_create_comment__body="$(@obj '.content' "$__drive_create_comment__content")"
-  __drive_create_comment__comment="$(google_post drive "files/$1/comments" "$__drive_create_comment__body" "$__drive_create_comment__query" "$3")" || return 1
-  __drive_comments__marked "$__drive_create_comment__comment"
+  __google__drive__create_comment__fields="$(__google__drive__comments__fields "$3")"
+  __google__drive__create_comment__query="$(@obj '.fields' "$__google__drive__create_comment__fields")"
+  __google__drive__create_comment__content="$(drive_attributed_content "$2" "$3")"
+  __google__drive__create_comment__body="$(@obj '.content' "$__google__drive__create_comment__content")"
+  __google__drive__create_comment__comment="$(google_post drive "files/$1/comments" "$__google__drive__create_comment__body" "$__google__drive__create_comment__query" "$3")" || return 1
+  __google__drive__comments__marked "$__google__drive__create_comment__comment"
 }
 
 : <<'PUB_FUN'
@@ -143,12 +143,12 @@ change; a reply is how it moves on.
     drive_update_comment 1OtM AAAB "Comp is one column here; v2 splits it in four, base and equity apart." "$opts"  ->  {"id":"AAAB…","content":"…","modifiedTime":"2026-09-…",…}
 PUB_FUN
 drive_update_comment() {
-  __drive_update_comment__fields="$(__drive_comments__fields "$4")"
-  __drive_update_comment__query="$(@obj '.fields' "$__drive_update_comment__fields")"
-  __drive_update_comment__content="$(drive_attributed_content "$3" "$4")"
-  __drive_update_comment__body="$(@obj '.content' "$__drive_update_comment__content")"
-  __drive_update_comment__comment="$(google_patch drive "files/$1/comments/$2" "$__drive_update_comment__body" "$__drive_update_comment__query" "$4")" || return 1
-  __drive_comments__marked "$__drive_update_comment__comment"
+  __google__drive__update_comment__fields="$(__google__drive__comments__fields "$4")"
+  __google__drive__update_comment__query="$(@obj '.fields' "$__google__drive__update_comment__fields")"
+  __google__drive__update_comment__content="$(drive_attributed_content "$3" "$4")"
+  __google__drive__update_comment__body="$(@obj '.content' "$__google__drive__update_comment__content")"
+  __google__drive__update_comment__comment="$(google_patch drive "files/$1/comments/$2" "$__google__drive__update_comment__body" "$__google__drive__update_comment__query" "$4")" || return 1
+  __google__drive__comments__marked "$__google__drive__update_comment__comment"
 }
 
 : <<'FUN'
@@ -157,15 +157,15 @@ $1 as the account in options $5 and prints it. Content $4 goes with the
 action when there is any, behind the attribution the options name; an
 empty $4 sends the action alone.
 FUN
-__drive_comments__act() {
-  __drive_comments__act__fields="$(google_fields "$__drive_comments__DIR/reply.fields")"
-  __drive_comments__act__query="$(@obj '.fields' "$__drive_comments__act__fields")"
-  __drive_comments__act__body="$(@obj '.action' "$3")"
-  __drive_comments__act__content="$(drive_attributed_content "$4" "$5")"
-  if @defined "$__drive_comments__act__content"; then
-    __drive_comments__act__body="$(@set "$__drive_comments__act__body" '.content' "$__drive_comments__act__content")"
+__google__drive__comments__act() {
+  __google__drive__comments__act__fields="$(google_fields "$__google__drive__comments__DIR/reply.fields")"
+  __google__drive__comments__act__query="$(@obj '.fields' "$__google__drive__comments__act__fields")"
+  __google__drive__comments__act__body="$(@obj '.action' "$3")"
+  __google__drive__comments__act__content="$(drive_attributed_content "$4" "$5")"
+  if @defined "$__google__drive__comments__act__content"; then
+    __google__drive__comments__act__body="$(@set "$__google__drive__comments__act__body" '.content' "$__google__drive__comments__act__content")"
   fi
-  google_post drive "files/$1/comments/$2/replies" "$__drive_comments__act__body" "$__drive_comments__act__query" "$5"
+  google_post drive "files/$1/comments/$2/replies" "$__google__drive__comments__act__body" "$__google__drive__comments__act__query" "$5"
 }
 
 : <<'PUB_FUN'
@@ -176,7 +176,7 @@ prints that reply. How an agent retires a thread it has answered.
     drive_resolve_comment 1OtM AAAB "Split into four comp columns in v2." "$opts"  ->  {"id":"AAAD…","content":"Split into four comp columns in v2.","action":"resolve",…}
 PUB_FUN
 drive_resolve_comment() {
-  __drive_comments__act "$1" "$2" resolve "$3" "$4"
+  __google__drive__comments__act "$1" "$2" resolve "$3" "$4"
 }
 
 : <<'PUB_FUN'
@@ -187,5 +187,5 @@ and prints that reply: the inverse of drive_resolve_comment.
     drive_reopen_comment 1OtM AAAB "" "$opts"  ->  {"id":"AAAE…","action":"reopen",…}
 PUB_FUN
 drive_reopen_comment() {
-  __drive_comments__act "$1" "$2" reopen "$3" "$4"
+  __google__drive__comments__act "$1" "$2" reopen "$3" "$4"
 }

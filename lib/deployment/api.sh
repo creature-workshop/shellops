@@ -15,7 +15,7 @@ usage:
 MODULE
 
 # CONST: Named once so the fingerprint declaration reports the applied default.
-__deployment_api__DEFAULT_TARGET="vercel"
+__deployment__DEFAULT_TARGET="vercel"
 
 : <<'PUB_FUN'
 Returns the selected deployment target: SHELLOPS_DEPLOY_TARGET lowercased,
@@ -24,11 +24,11 @@ falling back to the module default.
 usage: deployment_selected
 PUB_FUN
 deployment_selected() {
-  printf '%s\n' "${SHELLOPS_DEPLOY_TARGET:-$__deployment_api__DEFAULT_TARGET}" \
+  printf '%s\n' "${SHELLOPS_DEPLOY_TARGET:-$__deployment__DEFAULT_TARGET}" \
     | tr '[:upper:]' '[:lower:]'
 }
 
-fingerprint_input "SHELLOPS_DEPLOY_TARGET=$__deployment_api__DEFAULT_TARGET"
+fingerprint_input "SHELLOPS_DEPLOY_TARGET=$__deployment__DEFAULT_TARGET"
 
 case "$(deployment_selected)" in
   vercel)
@@ -41,8 +41,8 @@ case "$(deployment_selected)" in
 esac
 
 # CONST: Resolved once; the selection can't change mid-run.
-__deployment_api__TARGET="$(deployment_selected)"
+__deployment__TARGET="$(deployment_selected)"
 
-deployment_preview()     { "${__deployment_api__TARGET}_preview" "$@"; }
-deployment_production()  { "${__deployment_api__TARGET}_production" "$@"; }
-deployment_preview_url() { "${__deployment_api__TARGET}_preview_url" "$@"; }
+deployment_preview()     { "${__deployment__TARGET}_preview" "$@"; }
+deployment_production()  { "${__deployment__TARGET}_production" "$@"; }
+deployment_preview_url() { "${__deployment__TARGET}_preview_url" "$@"; }

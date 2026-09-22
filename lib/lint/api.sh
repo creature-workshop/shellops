@@ -26,20 +26,20 @@ not a file is dropped, as a single-file scan drops it. With no file left,
 Usage: lint_call_with_existing <fn> <paths...>
 PUB_FUN
 lint_call_with_existing() {
-  __lint_call_with_existing__fn="$1"
+  __lint__call_with_existing__fn="$1"
   shift
-  __lint_call_with_existing__count=$#
-  __lint_call_with_existing__i=0
-  while [ "$__lint_call_with_existing__i" -lt "$__lint_call_with_existing__count" ]; do
+  __lint__call_with_existing__count=$#
+  __lint__call_with_existing__i=0
+  while [ "$__lint__call_with_existing__i" -lt "$__lint__call_with_existing__count" ]; do
     if [ -f "$1" ]; then
       set -- "$@" "$1"
     fi
     shift
-    __lint_call_with_existing__i=$((__lint_call_with_existing__i + 1))
+    __lint__call_with_existing__i=$((__lint__call_with_existing__i + 1))
   done
 
   [ "$#" -gt 0 ] || return 0
-  "$__lint_call_with_existing__fn" "$@"
+  "$__lint__call_with_existing__fn" "$@"
 }
 
 : <<'PUB_FUN'
@@ -57,16 +57,16 @@ lint_call_with_existing() {
   Returns 0 when every file is clean, 1 otherwise (offenders printed to stderr).
 PUB_FUN
 lint_indent() {
-  __lint_indent__config="$(@get "$1" '.config' "$(@obj)")"
-  __lint_indent__width="$(lint_config_indent_width "$__lint_indent__config")"
-  __lint_indent__tabs="$(lint_config_allow_tabs "$__lint_indent__config")"
-  __lint_indent__allow_tabs="$(__lint__awk_flag "$__lint_indent__tabs")"
+  __lint__indent__config="$(@get "$1" '.config' "$(@obj)")"
+  __lint__indent__width="$(lint_config_indent_width "$__lint__indent__config")"
+  __lint__indent__tabs="$(lint_config_allow_tabs "$__lint__indent__config")"
+  __lint__indent__allow_tabs="$(__lint__awk_flag "$__lint__indent__tabs")"
   shift
 
-  __lint_indent__hits="$(lint_call_with_existing __lint__indent_scan "$@")"
-  @defined "$__lint_indent__hits" || return 0  # private-name-check: allow -- the name predates its module path
+  __lint__indent__hits="$(lint_call_with_existing __lint__indent_scan "$@")"
+  @defined "$__lint__indent__hits" || return 0
 
-  log "$__lint_indent__hits"
+  log "$__lint__indent__hits"
   return 1
 }
 
@@ -77,8 +77,8 @@ runtime (heredoc tracking and the note emitter).
 FUN
 __lint__indent_scan() {
   awk \
-    -v width="$__lint_indent__width" \
-    -v allow_tabs="$__lint_indent__allow_tabs" \
+    -v width="$__lint__indent__width" \
+    -v allow_tabs="$__lint__indent__allow_tabs" \
     -f "$__lint__DIR/scan.awk" \
     -f "$__lint__DIR/indent_scan.awk" \
     "$@"
@@ -158,18 +158,18 @@ __lint__doc_scan_staged() {
   Returns 0 when every file is clean, 1 otherwise (offenders printed to stderr).
 PUB_FUN
 lint_doc_comments() {
-  __lint_doc_comments__opts="$1"
+  __lint__doc_comments__opts="$1"
   shift
-  __lint_doc_comments__added_only="$(@option "$__lint_doc_comments__opts" 'added_only' false)"
+  __lint__doc_comments__added_only="$(@option "$__lint__doc_comments__opts" 'added_only' false)"
 
-  if [ "$__lint_doc_comments__added_only" = true ]; then
-    __lint_doc_comments__hits="$(__lint__doc_scan_each_staged "$@")"
+  if [ "$__lint__doc_comments__added_only" = true ]; then
+    __lint__doc_comments__hits="$(__lint__doc_scan_each_staged "$@")"
   else
-    __lint_doc_comments__hits="$(lint_call_with_existing __lint__doc_scan_files "$@")"
+    __lint__doc_comments__hits="$(lint_call_with_existing __lint__doc_scan_files "$@")"
   fi
-  @defined "$__lint_doc_comments__hits" || return 0  # private-name-check: allow -- the name predates its module path
+  @defined "$__lint__doc_comments__hits" || return 0
 
-  log "$__lint_doc_comments__hits"
+  log "$__lint__doc_comments__hits"
   return 1
 }
 
@@ -199,10 +199,10 @@ __lint__doc_scan_each_staged() {
 PUB_FUN
 lint_awk_style() {
   shift
-  __lint_awk_style__hits="$(lint_call_with_existing __lint__awk_style_scan "$@")"
-  @defined "$__lint_awk_style__hits" || return 0  # private-name-check: allow -- the name predates its module path
+  __lint__awk_style__hits="$(lint_call_with_existing __lint__awk_style_scan "$@")"
+  @defined "$__lint__awk_style__hits" || return 0
 
-  log "$__lint_awk_style__hits"
+  log "$__lint__awk_style__hits"
   return 1
 }
 
@@ -234,10 +234,10 @@ __lint__awk_style_scan() {
 PUB_FUN
 lint_awk_early_exit() {
   shift
-  __lint_awk_early_exit__hits="$(lint_call_with_existing __lint__awk_early_exit_scan "$@")"
-  @defined "$__lint_awk_early_exit__hits" || return 0
+  __lint__awk_early_exit__hits="$(lint_call_with_existing __lint__awk_early_exit_scan "$@")"
+  @defined "$__lint__awk_early_exit__hits" || return 0
 
-  log "$__lint_awk_early_exit__hits"
+  log "$__lint__awk_early_exit__hits"
   return 1
 }
 
@@ -322,28 +322,28 @@ __lint__template_scan() {
   Returns 0 when every file is clean, 1 otherwise (offenders printed to stderr).
 PUB_FUN
 lint_ci_templates() {
-  __lint_ci_templates__base="$1"
+  __lint__ci_templates__base="$1"
   shift
 
-  __lint_ci_templates__found=0
-  for __lint_ci_templates__file in "$@"; do
-    [ -f "$__lint_ci_templates__file" ] || continue
+  __lint__ci_templates__found=0
+  for __lint__ci_templates__file in "$@"; do
+    [ -f "$__lint__ci_templates__file" ] || continue
 
-    __lint_ci_templates__allow="$(__lint__template_is_base \
-      "$__lint_ci_templates__base" \
-      "$__lint_ci_templates__file"
+    __lint__ci_templates__allow="$(__lint__template_is_base \
+      "$__lint__ci_templates__base" \
+      "$__lint__ci_templates__file"
     )"
-    __lint_ci_templates__hits="$(__lint__template_scan \
-      "$__lint_ci_templates__file" \
-      "$__lint_ci_templates__allow"
+    __lint__ci_templates__hits="$(__lint__template_scan \
+      "$__lint__ci_templates__file" \
+      "$__lint__ci_templates__allow"
     )"
-    if @defined "$__lint_ci_templates__hits"; then  # private-name-check: allow -- the name predates its module path
-      log "$__lint_ci_templates__hits"
-      __lint_ci_templates__found=1
+    if @defined "$__lint__ci_templates__hits"; then
+      log "$__lint__ci_templates__hits"
+      __lint__ci_templates__found=1
     fi
   done
 
-  if [ "$__lint_ci_templates__found" -ne 0 ]; then
+  if [ "$__lint__ci_templates__found" -ne 0 ]; then
     error "A component template declares spec.inputs, and only the base template defines before_script."
     hint "Extend the base job rather than redefining before_script; redefining it drops the bootstrap."
     return 1
@@ -361,17 +361,17 @@ lint_ci_templates() {
   Returns 0 if all files are formatted, 1 otherwise.
 PUB_FUN
 lint_go() {
-  __lint_go__repo_root="$(git rev-parse --show-toplevel)"
+  __lint__go__repo_root="$(git rev-parse --show-toplevel)"
 
   if [ "$#" -eq 0 ]; then
-    set -- "$__lint_go__repo_root/go/"
+    set -- "$__lint__go__repo_root/go/"
   fi
 
-  __lint_go__unformatted="$(gofmt -l "$@" 2>/dev/null || true)"
+  __lint__go__unformatted="$(gofmt -l "$@" 2>/dev/null || true)"
 
-  if @defined "$__lint_go__unformatted"; then  # private-name-check: allow -- the name predates its module path
+  if @defined "$__lint__go__unformatted"; then
     echo "The following Go files need formatting:"
-    echo "$__lint_go__unformatted"
+    echo "$__lint__go__unformatted"
     echo ""
     echo "Run 'gofmt -w go/' to fix."
     return 1
@@ -389,9 +389,9 @@ lint_go() {
   Returns 0 if all files are formatted, 1 otherwise.
 PUB_FUN
 lint_rust() {
-  __lint_rust__repo_root="$(git rev-parse --show-toplevel)"
+  __lint__rust__repo_root="$(git rev-parse --show-toplevel)"
 
-  if ! cargo fmt --manifest-path "$__lint_rust__repo_root/crates/Cargo.toml" --all -- --check; then
+  if ! cargo fmt --manifest-path "$__lint__rust__repo_root/crates/Cargo.toml" --all -- --check; then
     echo ""
     echo "Run 'cargo fmt --manifest-path crates/Cargo.toml --all' to fix."
     return 1

@@ -17,9 +17,9 @@ Usage:
   testing_import_edges "$(@split "$(git_tracked_files "$PROJ")")"
 MODULE
 
-__imports__EDGES_AMONG="$SHELLOPS_DIR/lib/testing/imports/edges_among.jq"
-__imports__FILES_OF_LANGUAGE="$SHELLOPS_DIR/lib/testing/imports/files_of_language.awk"
-__imports__NL="
+__testing__imports__EDGES_AMONG="$SHELLOPS_DIR/lib/testing/imports/edges_among.jq"
+__testing__imports__FILES_OF_LANGUAGE="$SHELLOPS_DIR/lib/testing/imports/files_of_language.awk"
+__testing__imports__NL="
 "
 
 : <<'PUB_FUN'
@@ -36,20 +36,20 @@ loads nothing as far as this graph knows.
 Usage: testing_import_edges <files>
 PUB_FUN
 testing_import_edges() {
-  __testing_import_edges__paths="$(@join "$1" "$__imports__NL")" || return 1
-  __testing_import_edges__lines="$(language_of_paths \
+  __testing__imports__testing_import_edges__paths="$(@join "$1" "$__testing__imports__NL")" || return 1
+  __testing__imports__testing_import_edges__lines="$(language_of_paths \
     "$PROJ" \
-    "$__testing_import_edges__paths"
+    "$__testing__imports__testing_import_edges__paths"
   )" || return 1
-  __testing_import_edges__read="$(@reduce __imports__edges_of_language \
+  __testing__imports__testing_import_edges__read="$(@reduce __testing__imports__edges_of_language \
     "$(imports_provider_languages)" \
     "$(@arr)" \
-    "$__testing_import_edges__lines"
+    "$__testing__imports__testing_import_edges__lines"
   )" || return 1
 
   # The tracked tree is as large as the repository, past what one jq argument
   # may hold, so it follows the edges on the filter's stdin as a second document.
-  @jq "$__imports__EDGES_AMONG" "$__testing_import_edges__read$__imports__NL$1"
+  @jq "$__testing__imports__EDGES_AMONG" "$__testing__imports__testing_import_edges__read$__testing__imports__NL$1"
 }
 
 : <<'FUN'
@@ -61,32 +61,32 @@ args:
   $2  The language (wrapped)
   $3  The language lines (from language_of_paths)
 FUN
-__imports__edges_of_language() {
-  __imports__edges_of_language__language="$(@unwrap "$2")"
-  __imports__edges_of_language__provider="$(imports_provider_for \
-    "$__imports__edges_of_language__language"
+__testing__imports__edges_of_language() {
+  __testing__imports__edges_of_language__language="$(@unwrap "$2")"
+  __testing__imports__edges_of_language__provider="$(imports_provider_for \
+    "$__testing__imports__edges_of_language__language"
   )"
-  __imports__edges_of_language__files="$(__imports__files_of_language \
+  __testing__imports__edges_of_language__files="$(__testing__imports__files_of_language \
     "$3" \
-    "$__imports__edges_of_language__language"
+    "$__testing__imports__edges_of_language__language"
   )"
-  __imports__edges_of_language__edges="$(imports_provider_edges \
-    "$__imports__edges_of_language__provider" \
-    "$__imports__edges_of_language__files"
+  __testing__imports__edges_of_language__edges="$(imports_provider_edges \
+    "$__testing__imports__edges_of_language__provider" \
+    "$__testing__imports__edges_of_language__files"
   )" || return 1
 
-  @concat "$1" "$__imports__edges_of_language__edges"
+  @concat "$1" "$__testing__imports__edges_of_language__edges"
 }
 
 : <<'FUN'
 Prints the paths in the language <lines> whose language is <language>, one
 per line.
 
-Usage: __imports__files_of_language <lines> <language>
+Usage: __testing__imports__files_of_language <lines> <language>
 FUN
-__imports__files_of_language() {
+__testing__imports__files_of_language() {
   printf '%s\n' "$1" \
     | awk \
       -v language="$2" \
-      -f "$__imports__FILES_OF_LANGUAGE"
+      -f "$__testing__imports__FILES_OF_LANGUAGE"
 }

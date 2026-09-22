@@ -22,10 +22,10 @@ ops.lock entry that provisions it if it is missing.
   rust_assert_cargo_tool cargo-tarpaulin
 PUB_FUN
 rust_assert_cargo_tool() {
-  __rust_assert_cargo_tool__crate="${1:?usage: rust_assert_cargo_tool <crate>}"
+  __rust__assert_cargo_tool__crate="${1:?usage: rust_assert_cargo_tool <crate>}"
 
   self_assert_tool \
-    "$__rust_assert_cargo_tool__crate" \
+    "$__rust__assert_cargo_tool__crate" \
     cargo-binstall \
     "$(@obj '.version' '<version>' '.args' '--disable-strategies compile')"
 }
@@ -39,20 +39,20 @@ the target-suffixed `llvm-tools-x86_64-unknown-linux-gnu` rustup lists.
   rust_assert_rustup_component llvm-tools
 PUB_FUN
 rust_assert_rustup_component() {
-  __rust_assert_rustup_component__name="${1:?usage: rust_assert_rustup_component <component>}"
+  __rust__assert_rustup_component__name="${1:?usage: rust_assert_rustup_component <component>}"
 
-  if rustup component list --installed 2>/dev/null | grep -q "^$__rust_assert_rustup_component__name"; then
+  if rustup component list --installed 2>/dev/null | grep -q "^$__rust__assert_rustup_component__name"; then
     return 0
   fi
 
-  error "rustup component $__rust_assert_rustup_component__name is not installed"
+  error "rustup component $__rust__assert_rustup_component__name is not installed"
   hint "Provision it with: shell/ops install rustup"
   hint ""
   hint "Add it to the rustup entry in your ops.lock first:"
   hint ""
   hint '  "script": {'
   hint '    "rustup": {'
-  hint "      \"components\": [\"rustfmt\", \"clippy\", \"$__rust_assert_rustup_component__name\"]"
+  hint "      \"components\": [\"rustfmt\", \"clippy\", \"$__rust__assert_rustup_component__name\"]"
   hint '    }'
   hint '  }'
   return 1

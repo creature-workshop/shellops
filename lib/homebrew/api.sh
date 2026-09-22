@@ -45,16 +45,16 @@ patches in the version and whatever else differs.
 Usage: homebrew_new_formula_metadata
 PUB_FUN
 homebrew_new_formula_metadata() {
-  __homebrew_new_formula_metadata__command="$(manifest_get command_name)"
+  __homebrew__new_formula_metadata__command="$(manifest_get command_name)"
 
   @obj \
-    '.name'        "$__homebrew_new_formula_metadata__command" \
+    '.name'        "$__homebrew__new_formula_metadata__command" \
     '.version'     "" \
     '.description' "$(manifest_get description)" \
     '.homepage'    "https://github.com/$(manifest_get org)/$(manifest_get repo)" \
     '.license'     "MIT" \
-    '.bin'         "$__homebrew_new_formula_metadata__command" \
-    '.artifact'    "$__homebrew_new_formula_metadata__command"
+    '.bin'         "$__homebrew__new_formula_metadata__command" \
+    '.artifact'    "$__homebrew__new_formula_metadata__command"
 }
 
 : <<'PUB_FUN'
@@ -73,21 +73,21 @@ Optional (pass empty string to omit):
   homebrew_build_metadata "insights" "1.2.0" "Knowledge management" "https://..." "MIT" ""
 PUB_FUN
 homebrew_build_metadata() {
-  __homebrew_build_metadata__description="${3:-}"
-  __homebrew_build_metadata__homepage="${4:-}"
-  __homebrew_build_metadata__bin_name="${6:-}"
+  __homebrew__build_metadata__description="${3:-}"
+  __homebrew__build_metadata__homepage="${4:-}"
+  __homebrew__build_metadata__bin_name="${6:-}"
 
-  __homebrew_build_metadata__metadata="$(@obj '.name' "$1" '.version' "$2" '.license' "${5:-MIT}")"
+  __homebrew__build_metadata__metadata="$(@obj '.name' "$1" '.version' "$2" '.license' "${5:-MIT}")"
 
-  [ -n "$__homebrew_build_metadata__description" ] && __homebrew_build_metadata__metadata="$(@set "$__homebrew_build_metadata__metadata" '.description' "$__homebrew_build_metadata__description")"
-  [ -n "$__homebrew_build_metadata__homepage" ] && __homebrew_build_metadata__metadata="$(@set "$__homebrew_build_metadata__metadata" '.homepage' "$__homebrew_build_metadata__homepage")"
-  [ -n "$__homebrew_build_metadata__bin_name" ] && __homebrew_build_metadata__metadata="$(@set "$__homebrew_build_metadata__metadata" '.bin' "$__homebrew_build_metadata__bin_name")"
+  [ -n "$__homebrew__build_metadata__description" ] && __homebrew__build_metadata__metadata="$(@set "$__homebrew__build_metadata__metadata" '.description' "$__homebrew__build_metadata__description")"
+  [ -n "$__homebrew__build_metadata__homepage" ] && __homebrew__build_metadata__metadata="$(@set "$__homebrew__build_metadata__metadata" '.homepage' "$__homebrew__build_metadata__homepage")"
+  [ -n "$__homebrew__build_metadata__bin_name" ] && __homebrew__build_metadata__metadata="$(@set "$__homebrew__build_metadata__metadata" '.bin' "$__homebrew__build_metadata__bin_name")"
 
-  if ! @validate "$__homebrew_build_metadata__metadata" "$HOMEBREW_METADATA_SCHEMA"; then
+  if ! @validate "$__homebrew__build_metadata__metadata" "$HOMEBREW_METADATA_SCHEMA"; then
     return 1
   fi
 
-  echo "$__homebrew_build_metadata__metadata"
+  echo "$__homebrew__build_metadata__metadata"
 }
 
 : <<'PUB_FUN'
@@ -114,20 +114,20 @@ Writes the formula to stdout.
   homebrew_generate_formula "$metadata" "https://example.com/releases/v1.2.0" "./dist"
 PUB_FUN
 homebrew_generate_formula() {
-  __homebrew_generate_formula__metadata="$(__homebrew__metadata_with_defaults "$1")"
-  __homebrew_generate_formula__asset_url="$2"
-  __homebrew_generate_formula__asset_dir="$3"
+  __homebrew__generate_formula__metadata="$(__homebrew__metadata_with_defaults "$1")"
+  __homebrew__generate_formula__asset_url="$2"
+  __homebrew__generate_formula__asset_dir="$3"
 
-  @let "$__homebrew_generate_formula__metadata" __homebrew_generate_formula__ artifact version
+  @let "$__homebrew__generate_formula__metadata" __homebrew_generate_formula__ artifact version
 
-  __homebrew_generate_formula__sums="$(__homebrew__sums "$__homebrew_generate_formula__artifact" "$__homebrew_generate_formula__version" "$__homebrew_generate_formula__asset_dir")"
-  __homebrew_generate_formula__status=$?
-  if [ "$__homebrew_generate_formula__status" -eq 0 ]; then
-    __homebrew__render_formula "$__homebrew_generate_formula__metadata" "$__homebrew_generate_formula__asset_url" "$__homebrew_generate_formula__sums"
-    __homebrew_generate_formula__status=$?
+  __homebrew__generate_formula__sums="$(__homebrew__sums "$__homebrew_generate_formula__artifact" "$__homebrew_generate_formula__version" "$__homebrew__generate_formula__asset_dir")"
+  __homebrew__generate_formula__status=$?
+  if [ "$__homebrew__generate_formula__status" -eq 0 ]; then
+    __homebrew__render_formula "$__homebrew__generate_formula__metadata" "$__homebrew__generate_formula__asset_url" "$__homebrew__generate_formula__sums"
+    __homebrew__generate_formula__status=$?
   fi
   @unlet __homebrew_generate_formula__ artifact version
-  return "$__homebrew_generate_formula__status"
+  return "$__homebrew__generate_formula__status"
 }
 
 : <<'FUN'
@@ -262,31 +262,31 @@ Parameters:
   homebrew_update_tap "$tap_url" "$formula_rb" "insights" "1.2.0"
 PUB_FUN
 homebrew_update_tap() {
-  __homebrew_update_tap__tap_url="$1"
-  __homebrew_update_tap__formula_rb="$2"
-  __homebrew_update_tap__name="$3"
-  __homebrew_update_tap__version="$4"
-  __homebrew_update_tap__options="${5:-}"
-  [ -n "$__homebrew_update_tap__options" ] || __homebrew_update_tap__options="$(@obj)"
+  __homebrew__update_tap__tap_url="$1"
+  __homebrew__update_tap__formula_rb="$2"
+  __homebrew__update_tap__name="$3"
+  __homebrew__update_tap__version="$4"
+  __homebrew__update_tap__options="${5:-}"
+  [ -n "$__homebrew__update_tap__options" ] || __homebrew__update_tap__options="$(@obj)"
 
-  @let "$__homebrew_update_tap__options" __homebrew_update_tap__ branch dir git_name git_email
+  @let "$__homebrew__update_tap__options" __homebrew_update_tap__ branch dir git_name git_email
   @defined "$__homebrew_update_tap__branch" || __homebrew_update_tap__branch='main'
   @defined "$__homebrew_update_tap__git_name" || __homebrew_update_tap__git_name='Blizz'
   @defined "$__homebrew_update_tap__git_email" || __homebrew_update_tap__git_email='blizz@kernelle-soft.com'
-  __homebrew_update_tap__workdir="$__homebrew_update_tap__dir"
+  __homebrew__update_tap__workdir="$__homebrew_update_tap__dir"
 
-  if ! @defined "$__homebrew_update_tap__workdir"; then
-    __homebrew_update_tap__workdir="$(mktemp -d)"
+  if ! @defined "$__homebrew__update_tap__workdir"; then
+    __homebrew__update_tap__workdir="$(mktemp -d)"
   fi
 
-  __homebrew__clone "$__homebrew_update_tap__tap_url" "$__homebrew_update_tap__workdir"
-  __homebrew__checkout "$__homebrew_update_tap__workdir" "$__homebrew_update_tap__branch"
-  __homebrew__configure_identity "$__homebrew_update_tap__workdir" "$__homebrew_update_tap__git_name" "$__homebrew_update_tap__git_email"
-  __homebrew__write_formula "$__homebrew_update_tap__workdir" "$__homebrew_update_tap__name" "$__homebrew_update_tap__formula_rb"
-  __homebrew__commit_and_push "$__homebrew_update_tap__workdir" "$__homebrew_update_tap__name" "$__homebrew_update_tap__version" "$__homebrew_update_tap__branch"
-  __homebrew_update_tap__status=$?
+  __homebrew__clone "$__homebrew__update_tap__tap_url" "$__homebrew__update_tap__workdir"
+  __homebrew__checkout "$__homebrew__update_tap__workdir" "$__homebrew_update_tap__branch"
+  __homebrew__configure_identity "$__homebrew__update_tap__workdir" "$__homebrew_update_tap__git_name" "$__homebrew_update_tap__git_email"
+  __homebrew__write_formula "$__homebrew__update_tap__workdir" "$__homebrew__update_tap__name" "$__homebrew__update_tap__formula_rb"
+  __homebrew__commit_and_push "$__homebrew__update_tap__workdir" "$__homebrew__update_tap__name" "$__homebrew__update_tap__version" "$__homebrew_update_tap__branch"
+  __homebrew__update_tap__status=$?
   @unlet __homebrew_update_tap__ branch dir git_name git_email
-  return "$__homebrew_update_tap__status"
+  return "$__homebrew__update_tap__status"
 }
 
 __homebrew__clone() {

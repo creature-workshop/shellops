@@ -102,5 +102,5 @@ totals and one answer per range.
 
 ## Private functions
 
-`__sheets_ranges__title`, `__sheets_ranges__cells`, `__sheets_ranges__path`, `__sheets_ranges__read_query`, `__sheets_ranges__input_option`, `__sheets_ranges__write_query`
+`__google__sheets__ranges__title`, `__google__sheets__ranges__cells`, `__google__sheets__ranges__path`, `__google__sheets__ranges__read_query`, `__google__sheets__ranges__input_option`, `__google__sheets__ranges__write_query`
 

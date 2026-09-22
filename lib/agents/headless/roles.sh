@@ -25,8 +25,8 @@ args:
   $4  The run id
 PUB_FUN
 headless__get_run() {
-  __headless__get_run__dir="$(__headless__require_run_dir "$1" "$2" "$3" "$4")" || return 1
-  __headless__record "$__headless__get_run__dir"
+  __agents__headless__get_run__dir="$(__agents__headless__require_run_dir "$1" "$2" "$3" "$4")" || return 1
+  __agents__headless__record "$__agents__headless__get_run__dir"
 }
 
 :<<'PUB_FUN'
@@ -39,12 +39,12 @@ args:
   $2  The run options
 PUB_FUN
 headless__list_agents() {
-  __headless__list_agents__limit="$(@option "$2" 'list_limit' 100)"
-  __headless__list_agents__agents="$(@arr)"
-  for __headless__list_agents__id in $(__headless__agent_ids "$1" "$2" | sed "${__headless__list_agents__limit}q"); do
-    __headless__list_agents__agents="$(@push "$__headless__list_agents__agents" "$(__headless__agent_record "$1" "$2" "$__headless__list_agents__id")")"
+  __agents__headless__list_agents__limit="$(@option "$2" 'list_limit' 100)"
+  __agents__headless__list_agents__agents="$(@arr)"
+  for __agents__headless__list_agents__id in $(__agents__headless__agent_ids "$1" "$2" | sed "${__agents__headless__list_agents__limit}q"); do
+    __agents__headless__list_agents__agents="$(@push "$__agents__headless__list_agents__agents" "$(__agents__headless__agent_record "$1" "$2" "$__agents__headless__list_agents__id")")"
   done
-  printf '%s\n' "$__headless__list_agents__agents"
+  printf '%s\n' "$__agents__headless__list_agents__agents"
 }
 
 :<<'PUB_FUN'
@@ -56,12 +56,12 @@ args:
   $3  The agent id
 PUB_FUN
 headless__list_runs() {
-  __headless__list_runs__dir="$(headless__agent_dir "$1" "$2" "$3")"
-  __headless__list_runs__runs="$(@arr)"
-  for __headless__list_runs__id in $(__headless__run_ids "$__headless__list_runs__dir"); do
-    __headless__list_runs__runs="$(@push "$__headless__list_runs__runs" "$(__headless__record "$__headless__list_runs__dir/$__headless__list_runs__id")")"
+  __agents__headless__list_runs__dir="$(headless__agent_dir "$1" "$2" "$3")"
+  __agents__headless__list_runs__runs="$(@arr)"
+  for __agents__headless__list_runs__id in $(__agents__headless__run_ids "$__agents__headless__list_runs__dir"); do
+    __agents__headless__list_runs__runs="$(@push "$__agents__headless__list_runs__runs" "$(__agents__headless__record "$__agents__headless__list_runs__dir/$__agents__headless__list_runs__id")")"
   done
-  printf '%s\n' "$__headless__list_runs__runs"
+  printf '%s\n' "$__agents__headless__list_runs__runs"
 }
 
 :<<'PUB_FUN'
@@ -74,7 +74,7 @@ args:
   $4  The run id
 PUB_FUN
 headless__cancel() {
-  __headless__kill "$(headless__run_dir "$1" "$2" "$3" "$4")"
+  __agents__headless__kill "$(headless__run_dir "$1" "$2" "$3" "$4")"
   @obj '.id' "$4"
 }
 
@@ -88,11 +88,11 @@ args:
   $3  The agent id
 PUB_FUN
 headless__archive() {
-  __headless__archive__dir="$(headless__agent_dir "$1" "$2" "$3")"
-  for __headless__archive__run in $(__headless__run_ids "$__headless__archive__dir"); do
-    __headless__kill "$__headless__archive__dir/$__headless__archive__run"
+  __agents__headless__archive__dir="$(headless__agent_dir "$1" "$2" "$3")"
+  for __agents__headless__archive__run in $(__agents__headless__run_ids "$__agents__headless__archive__dir"); do
+    __agents__headless__kill "$__agents__headless__archive__dir/$__agents__headless__archive__run"
   done
-  rm -rf "$__headless__archive__dir"
+  rm -rf "$__agents__headless__archive__dir"
   @obj '.id' "$3"
 }
 
@@ -106,10 +106,10 @@ args:
   $3  The agent id
 PUB_FUN
 headless__artifacts() {
-  __headless__artifacts__dir="$(headless__agent_dir "$1" "$2" "$3")"
-  __headless__artifacts__files="$(@arr)"
-  for __headless__artifacts__run in $(__headless__run_ids "$__headless__artifacts__dir"); do
-    __headless__artifacts__files="$(__headless__artifacts_onto "$__headless__artifacts__files" "$__headless__artifacts__dir/$__headless__artifacts__run")"
+  __agents__headless__artifacts__dir="$(headless__agent_dir "$1" "$2" "$3")"
+  __agents__headless__artifacts__files="$(@arr)"
+  for __agents__headless__artifacts__run in $(__agents__headless__run_ids "$__agents__headless__artifacts__dir"); do
+    __agents__headless__artifacts__files="$(__agents__headless__artifacts_onto "$__agents__headless__artifacts__files" "$__agents__headless__artifacts__dir/$__agents__headless__artifacts__run")"
   done
-  printf '%s\n' "$__headless__artifacts__files"
+  printf '%s\n' "$__agents__headless__artifacts__files"
 }

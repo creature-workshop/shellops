@@ -17,7 +17,7 @@ __system_packages__find_manager_for() {
   __system_packages__find_manager_for__package="$1"
   __system_packages__find_manager_for__primary="$(__system_packages__primary)"
 
-  for __system_packages__find_manager_for__manager in $__system_packages__available; do
+  for __system_packages__find_manager_for__manager in $__system_packages__AVAILABLE; do
     __system_packages__find_manager_for__carries="$(__system_packages__package_exists \
       "$__system_packages__find_manager_for__manager" \
       "$__system_packages__find_manager_for__package"
@@ -36,7 +36,7 @@ __system_packages__find_manager_for() {
     return 0
   done
 
-  error "$__system_packages__find_manager_for__package not found in any available package manager (checked: $__system_packages__available)"
+  error "$__system_packages__find_manager_for__package not found in any available package manager (checked: $__system_packages__AVAILABLE)"
   return 1
 }
 

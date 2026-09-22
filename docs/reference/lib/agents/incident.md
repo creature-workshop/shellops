@@ -34,5 +34,5 @@ Usage: agents_incident_close <team_key> <title> <linear_options>
 
 ## Private functions
 
-`__agents_incident__span_note`, `__agents_incident__team_id`, `__agents_incident__done_state`
+`__agents__incident__span_note`, `__agents__incident__team_id`, `__agents__incident__done_state`
 

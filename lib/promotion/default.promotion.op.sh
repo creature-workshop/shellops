@@ -20,9 +20,9 @@ DOC
   @targets() {
     case "$1" in
       dev|alpha) @obj ;;
-      beta)      __promotion_default__beta ;;
-      rc)        __promotion_default__rc ;;
-      stable)    __promotion_default__stable ;;
+      beta)      __promotion__default__beta ;;
+      rc)        __promotion__default__rc ;;
+      stable)    __promotion__default__stable ;;
       *)
         error "The default ladder climbs dev, alpha, beta, rc and stable, not '$1'."
         return 1
@@ -34,36 +34,36 @@ DOC
 : <<'FUN'
 A beta tag points at staging.
 FUN
-__promotion_default__beta() {
-  @obj '.forge' "$(__promotion_default__branches staging)"
+__promotion__default__beta() {
+  @obj '.forge' "$(__promotion__default__branches staging)"
 }
 
 : <<'FUN'
 An rc tag points at staging and preview.
 FUN
-__promotion_default__rc() {
-  @obj '.forge' "$(__promotion_default__branches staging preview)"
+__promotion__default__rc() {
+  @obj '.forge' "$(__promotion__default__branches staging preview)"
 }
 
 : <<'FUN'
 A stable tag points at staging, preview and released.
 FUN
-__promotion_default__stable() {
-  @obj '.forge' "$(__promotion_default__branches staging preview released)"
+__promotion__default__stable() {
+  @obj '.forge' "$(__promotion__default__branches staging preview released)"
 }
 
 : <<'FUN'
 Prints the forge-branch targets for the branches named, in that order.
 
-  __promotion_default__branches staging preview  ->  [{"kind": "forge-branch", "branch": "staging"}, {"kind": "forge-branch", "branch": "preview"}]
+  __promotion__default__branches staging preview  ->  [{"kind": "forge-branch", "branch": "staging"}, {"kind": "forge-branch", "branch": "preview"}]
 FUN
-__promotion_default__branches() {
-  @map __promotion_default__branch "$(@arr "$@")"
+__promotion__default__branches() {
+  @map __promotion__default__branch "$(@arr "$@")"
 }
 
 : <<'FUN'
 @map callback: the forge-branch target for the wrapped branch <name>.
 FUN
-__promotion_default__branch() {
+__promotion__default__branch() {
   @obj '.kind' forge-branch '.branch' "$(@unwrap "$1")"
 }

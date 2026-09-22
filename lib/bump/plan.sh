@@ -11,49 +11,49 @@ compute_next_version is handed everything it needs.
 FRAGMENT
 
 plan_bump() {
-  __plan_bump__options="$1"
+  __bump__plan_bump__options="$1"
 
-  if __plan_bump__current="$(use_project_manifest)"; then
-    __plan_bump__planned="$__plan_bump__current"
+  if __bump__plan_bump__current="$(use_project_manifest)"; then
+    __bump__plan_bump__planned="$__bump__plan_bump__current"
   else
-    if ! is_valid_semver "$__plan_bump__current"; then
-      error "Invalid version: $__plan_bump__current"
+    if ! is_valid_semver "$__bump__plan_bump__current"; then
+      error "Invalid version: $__bump__plan_bump__current"
       return 1
     fi
 
-    __plan_bump__version="$(parse_version "$__plan_bump__current")"
+    __bump__plan_bump__version="$(parse_version "$__bump__plan_bump__current")"
 
-    if @is_true "$(__bump_api__is_prerelease_bump "$__plan_bump__options")"; then
-      __plan_bump__version="$(__bump_api__plan_flag_prerelease "$__plan_bump__version" "$__plan_bump__options")"
-    elif @is_true "$(__bump_api__is_release_bump "$__plan_bump__options")" \
-      || @is_true "$(__bump_api__is_releasing_prerelease "$__plan_bump__version" "$__plan_bump__options")"; then
-      check_release_safety "$__plan_bump__current" "$__plan_bump__options" || return 1
-      __plan_bump__release_type="$(__bump_api__release_type "$__plan_bump__options")"
-      __plan_bump__version="$(__bump_api__apply_bump "$__plan_bump__version" "$__plan_bump__release_type")"
-      __plan_bump__version="$(__bump_api__clear_prerelease "$__plan_bump__version")"
+    if @is_true "$(__bump__is_prerelease_bump "$__bump__plan_bump__options")"; then
+      __bump__plan_bump__version="$(__bump__plan_flag_prerelease "$__bump__plan_bump__version" "$__bump__plan_bump__options")"
+    elif @is_true "$(__bump__is_release_bump "$__bump__plan_bump__options")" \
+      || @is_true "$(__bump__is_releasing_prerelease "$__bump__plan_bump__version" "$__bump__plan_bump__options")"; then
+      check_release_safety "$__bump__plan_bump__current" "$__bump__plan_bump__options" || return 1
+      __bump__plan_bump__release_type="$(__bump__release_type "$__bump__plan_bump__options")"
+      __bump__plan_bump__version="$(__bump__apply_bump "$__bump__plan_bump__version" "$__bump__plan_bump__release_type")"
+      __bump__plan_bump__version="$(__bump__clear_prerelease "$__bump__plan_bump__version")"
     else
-      __plan_bump__channel="$(default_channel)" || return 1
-      __plan_bump__version="$(__bump_api__plan_auto_bump "$__plan_bump__version" "$__plan_bump__channel")"
+      __bump__plan_bump__channel="$(default_channel)" || return 1
+      __bump__plan_bump__version="$(__bump__plan_auto_bump "$__bump__plan_bump__version" "$__bump__plan_bump__channel")"
     fi
 
-    __plan_bump__planned="$(__bump_api__format_version "$__plan_bump__version")"
+    __bump__plan_bump__planned="$(__bump__format_version "$__bump__plan_bump__version")"
   fi
 
-  __bump_api__ensure_tag_available "$__plan_bump__planned" "$__plan_bump__options"
+  __bump__ensure_tag_available "$__bump__plan_bump__planned" "$__bump__plan_bump__options"
 }
 
 use_project_manifest() {
-  __use_project_manifest__git_version="$(latest_version)"
-  __use_project_manifest__manifest_version="$(manifest_get latest)"
+  __bump__use_project_manifest__git_version="$(latest_version)"
+  __bump__use_project_manifest__manifest_version="$(manifest_get latest)"
 
   if @is_true "$(version_is_newer \
-    "$__use_project_manifest__manifest_version" \
-    "$__use_project_manifest__git_version")"; then
-    echo "$__use_project_manifest__manifest_version"
+    "$__bump__use_project_manifest__manifest_version" \
+    "$__bump__use_project_manifest__git_version")"; then
+    echo "$__bump__use_project_manifest__manifest_version"
     return 0
   fi
 
-  echo "$__use_project_manifest__git_version"
+  echo "$__bump__use_project_manifest__git_version"
   return 1
 }
 
@@ -64,29 +64,29 @@ the dev track, the first free dev from any other channel. A clean version
 opens the next patch on the channel, 1.0.0 -> 1.0.1-dev.1 on dev and 1.0.1
 on stable.
 FUN
-__bump_api__plan_auto_bump() {
-  __bump_api__plan_auto_bump__version="$1"
-  __bump_api__plan_auto_bump__channel="$2"
-  @let "$__bump_api__plan_auto_bump__version" __bump_api__plan_auto_bump__ pre_type pre_inc
-  @defined "$__bump_api__plan_auto_bump__pre_inc" || __bump_api__plan_auto_bump__pre_inc=0
+__bump__plan_auto_bump() {
+  __bump__plan_auto_bump__version="$1"
+  __bump__plan_auto_bump__channel="$2"
+  @let "$__bump__plan_auto_bump__version" __bump__plan_auto_bump__ pre_type pre_inc
+  @defined "$__bump__plan_auto_bump__pre_inc" || __bump__plan_auto_bump__pre_inc=0
 
-  if @defined "$__bump_api__plan_auto_bump__pre_type"; then
-    if [ "$__bump_api__plan_auto_bump__pre_type" != "dev" ]; then
-      __bump_api__plan_auto_bump__pre_inc="$(__bump_api__next_dev_inc_for "$__bump_api__plan_auto_bump__version")"
-      @set "$__bump_api__plan_auto_bump__version" '.pre_type' "dev" '.pre_inc' "$__bump_api__plan_auto_bump__pre_inc"
+  if @defined "$__bump__plan_auto_bump__pre_type"; then
+    if [ "$__bump__plan_auto_bump__pre_type" != "dev" ]; then
+      __bump__plan_auto_bump__pre_inc="$(__bump__next_dev_inc_for "$__bump__plan_auto_bump__version")"
+      @set "$__bump__plan_auto_bump__version" '.pre_type' "dev" '.pre_inc' "$__bump__plan_auto_bump__pre_inc"
     else
-      @set "$__bump_api__plan_auto_bump__version" '.pre_inc' "$((__bump_api__plan_auto_bump__pre_inc + 1))"
+      @set "$__bump__plan_auto_bump__version" '.pre_inc' "$((__bump__plan_auto_bump__pre_inc + 1))"
     fi
     return
   fi
 
-  if [ "$__bump_api__plan_auto_bump__channel" = "dev" ]; then
-    __bump_api__plan_dev "$__bump_api__plan_auto_bump__version" "patch"
+  if [ "$__bump__plan_auto_bump__channel" = "dev" ]; then
+    __bump__plan_dev "$__bump__plan_auto_bump__version" "patch"
     return
   fi
 
-  __bump_api__plan_release "$__bump_api__plan_auto_bump__version" "patch"
-  __bump_api__plan_auto_bump__status=$?
-  @unlet __bump_api__plan_auto_bump__ pre_type pre_inc
-  return "$__bump_api__plan_auto_bump__status"
+  __bump__plan_release "$__bump__plan_auto_bump__version" "patch"
+  __bump__plan_auto_bump__status=$?
+  @unlet __bump__plan_auto_bump__ pre_type pre_inc
+  return "$__bump__plan_auto_bump__status"
 }

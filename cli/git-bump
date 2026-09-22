@@ -117,7 +117,7 @@ from_plan_bump() {
     exit 1
   fi
 
-  __from_plan_bump__version="$(__bump_api__ensure_tag_available "$FLAG_FROM_PLAN" "$(bump_options)")" || exit 1
+  __from_plan_bump__version="$(__bump__ensure_tag_available "$FLAG_FROM_PLAN" "$(bump_options)")" || exit 1
   echo "$__from_plan_bump__version"
   return 1
 }

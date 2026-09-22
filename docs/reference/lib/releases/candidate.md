@@ -25,15 +25,15 @@ Usage: release_candidate <sha> <version>
 
 ## Private functions
 
-`__releases_candidate__sites_to_prove`, `__releases_candidate__collect_site`, `__releases_candidate__stage_all`, `__releases_candidate__stage_refused`, `__releases_candidate__verdicts`, `__releases_candidate__collect_verdicts`, `__releases_candidate__at_site`, `__releases_candidate__verdict`, `__releases_candidate__describe`, `__releases_candidate__describe_one`
+`__releases__candidate__sites_to_prove`, `__releases__candidate__collect_site`, `__releases__candidate__stage_all`, `__releases__candidate__stage_refused`, `__releases__candidate__verdicts`, `__releases__candidate__collect_verdicts`, `__releases__candidate__at_site`, `__releases__candidate__verdict`, `__releases__candidate__describe`, `__releases__candidate__describe_one`
 
 ## Constants and variables
 
-### `__releases_candidate__STABLE` (private constant)
+### `__releases__candidate__STABLE` (private constant)
 
 The rung a clean version sits on, the versions library's word for it.
 
-### `__releases_candidate__UNANSWERED` (private constant)
+### `__releases__candidate__UNANSWERED` (private constant)
 
 The verdict recorded for a site that could not be asked at all.
 

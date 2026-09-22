@@ -222,7 +222,7 @@ Usage: initial_commit  # -> "abc123..."
 
 ## Private functions
 
-`__versions_api__precedence`, `__versions_api__compare_components`, `__versions_api__compare_prerelease_type`, `__versions_api__compare_prerelease`, `__versions_api__versions_desc`, `__versions_api__extract_review_number`, `__versions_api__is_same_channel`, `__versions_api__same_field`, `__versions_api__is_final_release`, `__versions_api__same_prerelease_channel`, `__versions_api__same_patch_channel`, `__versions_api__same_minor_channel`, `__versions_api__same_major_channel`, `__versions_api__same_target_release`, `__versions_api__is_same_target_release`
+`__versions__precedence`, `__versions__compare_components`, `__versions__compare_prerelease_type`, `__versions__compare_prerelease`, `__versions__versions_desc`, `__versions__extract_review_number`, `__versions__is_same_channel`, `__versions__same_field`, `__versions__is_final_release`, `__versions__same_prerelease_channel`, `__versions__same_patch_channel`, `__versions__same_minor_channel`, `__versions__same_major_channel`, `__versions__same_target_release`, `__versions__is_same_target_release`
 
 ## Constants and variables
 

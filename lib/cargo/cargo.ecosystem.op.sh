@@ -12,10 +12,10 @@ DOC
   }
 
   @sync_version() {
-    __cargo_ecosystem__sync_version "$1"
+    __cargo__ecosystem__sync_version "$1"
   }
 
   @version_files() {
-    __cargo_ecosystem__version_files
+    __cargo__ecosystem__version_files
   }
 }

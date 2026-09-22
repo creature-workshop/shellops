@@ -19,5 +19,5 @@ Usage: gitlab_assign_review '{"review_number":"12","token":"t"}' '["blizz"]'
 
 ## Private functions
 
-`__gitlab_api__mention_of`
+`__gitlab__mention_of`
 

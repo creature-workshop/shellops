@@ -35,5 +35,5 @@ beside it.
 
 ## Private functions
 
-`__drive_changes__in_drive`, `__drive_changes__page_fields`, `__drive_changes__list_query`, `__drive_changes__token_refused`, `__drive_changes__refuse`, `__drive_changes__page`
+`__google__drive__changes__in_drive`, `__google__drive__changes__page_fields`, `__google__drive__changes__list_query`, `__google__drive__changes__token_refused`, `__google__drive__changes__refuse`, `__google__drive__changes__page`
 

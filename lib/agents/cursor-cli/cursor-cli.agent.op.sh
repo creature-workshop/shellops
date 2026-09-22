@@ -42,15 +42,15 @@ file as the url.
   ->  {"agent_id":"4c47...","run_id":"run-1","url":"/state/4c47.../run-1/out"}
 FUN
   @run() {
-    headless__check_options "$__cursor_cli__CONTEXT" "$1" || return 1
-    __cursor_cli_run__key="$(headless__require_key "$__cursor_cli__CONTEXT" "$1")" || return 1
-    __cursor_cli_run__agent="$(__cursor_cli__create_chat "$1" "$__cursor_cli_run__key" "$(@get "$1" '.name' '')")" || return 1
-    __cursor_cli_run__run="$(headless__next_run "$__cursor_cli__CONTEXT" "$1" "$__cursor_cli_run__agent")"
-    __cursor_cli__start "$1" "$__cursor_cli_run__agent" "$__cursor_cli_run__run" "$2" "$__cursor_cli_run__key"
+    headless__check_options "$__agents__cursor_cli__CONTEXT" "$1" || return 1
+    __cursor_cli_run__key="$(headless__require_key "$__agents__cursor_cli__CONTEXT" "$1")" || return 1
+    __cursor_cli_run__agent="$(__agents__cursor_cli__create_chat "$1" "$__cursor_cli_run__key" "$(@get "$1" '.name' '')")" || return 1
+    __cursor_cli_run__run="$(headless__next_run "$__agents__cursor_cli__CONTEXT" "$1" "$__cursor_cli_run__agent")"
+    __agents__cursor_cli__start "$1" "$__cursor_cli_run__agent" "$__cursor_cli_run__run" "$2" "$__cursor_cli_run__key"
     @obj \
       '.agent_id' "$__cursor_cli_run__agent" \
       '.run_id'   "$__cursor_cli_run__run" \
-      '.url'      "$(headless__run_dir "$__cursor_cli__CONTEXT" "$1" "$__cursor_cli_run__agent" "$__cursor_cli_run__run")/out"
+      '.url'      "$(headless__run_dir "$__agents__cursor_cli__CONTEXT" "$1" "$__cursor_cli_run__agent" "$__cursor_cli_run__run")/out"
   }
 
   :<<'FUN'
@@ -60,10 +60,10 @@ its id.
   cursor_cli_followup "$options" 4c47... "Also close the ticket"  ->  {"run_id":"run-2"}
 FUN
   @followup() {
-    headless__check_options "$__cursor_cli__CONTEXT" "$1" || return 1
-    __cursor_cli_followup__key="$(headless__require_key "$__cursor_cli__CONTEXT" "$1")" || return 1
-    __cursor_cli_followup__run="$(headless__next_run "$__cursor_cli__CONTEXT" "$1" "$2")"
-    __cursor_cli__start "$1" "$2" "$__cursor_cli_followup__run" "$3" "$__cursor_cli_followup__key"
+    headless__check_options "$__agents__cursor_cli__CONTEXT" "$1" || return 1
+    __cursor_cli_followup__key="$(headless__require_key "$__agents__cursor_cli__CONTEXT" "$1")" || return 1
+    __cursor_cli_followup__run="$(headless__next_run "$__agents__cursor_cli__CONTEXT" "$1" "$2")"
+    __agents__cursor_cli__start "$1" "$2" "$__cursor_cli_followup__run" "$3" "$__cursor_cli_followup__key"
     @obj '.run_id' "$__cursor_cli_followup__run"
   }
 
@@ -73,7 +73,7 @@ wrote as the result, the reviews that output names, the exit code once
 recorded and where the output is. Fails when no such run was started.
 FUN
   @get_run() {
-    headless__get_run "$__cursor_cli__CONTEXT" "$@"
+    headless__get_run "$__agents__cursor_cli__CONTEXT" "$@"
   }
 
   :<<'FUN'
@@ -82,21 +82,21 @@ latest run id and name; at most the options' list_limit, one hundred by
 default.
 FUN
   @list_agents() {
-    headless__list_agents "$__cursor_cli__CONTEXT" "$@"
+    headless__list_agents "$__agents__cursor_cli__CONTEXT" "$@"
   }
 
   :<<'FUN'
 Prints the runs of the agent $2, newest first, as an array of records.
 FUN
   @list_runs() {
-    headless__list_runs "$__cursor_cli__CONTEXT" "$@"
+    headless__list_runs "$__agents__cursor_cli__CONTEXT" "$@"
   }
 
   :<<'FUN'
 Ends the run $3 on the agent $2 and marks it cancelled, and prints its id.
 FUN
   @cancel() {
-    headless__cancel "$__cursor_cli__CONTEXT" "$@"
+    headless__cancel "$__agents__cursor_cli__CONTEXT" "$@"
   }
 
   :<<'FUN'
@@ -104,7 +104,7 @@ Forgets the agent $2, its runs' state with it, and prints its id. A run
 still going is ended first.
 FUN
   @archive() {
-    headless__archive "$__cursor_cli__CONTEXT" "$@"
+    headless__archive "$__agents__cursor_cli__CONTEXT" "$@"
   }
 
   :<<'FUN'
@@ -112,7 +112,7 @@ Prints the files the agent $2's runs produced, as an array of path and
 size: each run's output and errors.
 FUN
   @artifacts() {
-    headless__artifacts "$__cursor_cli__CONTEXT" "$@"
+    headless__artifacts "$__agents__cursor_cli__CONTEXT" "$@"
   }
 
   :<<'FUN'
@@ -120,7 +120,7 @@ Prints the models the CLI lists for the run options $1's key, as an array
 of id; empty when the account has none.
 FUN
   @list_models() {
-    __cursor_cli_list_models__key="$(headless__require_key "$__cursor_cli__CONTEXT" "$1")" || return 1
-    __cursor_cli__models "$1" "$__cursor_cli_list_models__key"
+    __cursor_cli_list_models__key="$(headless__require_key "$__agents__cursor_cli__CONTEXT" "$1")" || return 1
+    __agents__cursor_cli__models "$1" "$__cursor_cli_list_models__key"
   }
 }

@@ -16,5 +16,5 @@ API reference: https://docs.anthropic.com/en/api/models-list
 
 ## Private functions
 
-`__claude_cli_models__url`, `__claude_cli_models__request_opts`, `__claude_cli_models__list`
+`__agents__claude_cli__models__url`, `__agents__claude_cli__models__request_opts`, `__agents__claude_cli__models__list`
 

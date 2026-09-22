@@ -112,11 +112,11 @@ setup() {
   assert_output --partial '"tagName":"v1.2.3"'
 }
 
-@test "__gitlab_api__link_type_enum: upper-cases every option word onto the enum" {
-  assert_equal "$(__gitlab_api__link_type_enum other)" "OTHER"
-  assert_equal "$(__gitlab_api__link_type_enum runbook)" "RUNBOOK"
-  assert_equal "$(__gitlab_api__link_type_enum package)" "PACKAGE"
-  assert_equal "$(__gitlab_api__link_type_enum image)" "IMAGE"
+@test "__gitlab__link_type_enum: upper-cases every option word onto the enum" {
+  assert_equal "$(__gitlab__link_type_enum other)" "OTHER"
+  assert_equal "$(__gitlab__link_type_enum runbook)" "RUNBOOK"
+  assert_equal "$(__gitlab__link_type_enum package)" "PACKAGE"
+  assert_equal "$(__gitlab__link_type_enum image)" "IMAGE"
 }
 
 @test "gitlab_create_release: requires token" {
@@ -231,11 +231,11 @@ setup() {
   assert_output --partial "not found"
 }
 
-@test "__gitlab_api__iid_var: keeps iid a JSON string for GraphQL String! vars" {
+@test "__gitlab__iid_var: keeps iid a JSON string for GraphQL String! vars" {
   # A bare numeric iid would be promoted to a JSON number by @set's
   # --argjson, which GitLab rejects ("Variable \$iid of type String!").
   local vars
-  vars="$(@set '{}' '.iid' "$(__gitlab_api__iid_var 42)")"
+  vars="$(@set '{}' '.iid' "$(__gitlab__iid_var 42)")"
   assert_equal "$(jq -r '.iid | type' <<< "$vars")" "string"
   assert_equal "$(jq -r '.iid' <<< "$vars")" "42"
 }
@@ -259,11 +259,11 @@ setup() {
   export CI_PROJECT_PATH="group/sub/repo"
 
   local norm
-  norm="$(__gitlab_api__normalize_review_options "$(@set '{}' '.review_number' '5' '.token' 't')")"
+  norm="$(__gitlab__normalize_review_options "$(@set '{}' '.review_number' '5' '.token' 't')")"
   assert_equal "$(jq -r '.owner' <<< "$norm")" ""
   assert_equal "$(jq -r '.repo'  <<< "$norm")" ""
 
-  run __gitlab_api__project_path "$norm"
+  run __gitlab__project_path "$norm"
   assert_output "group/sub/repo"
 }
 
@@ -507,11 +507,11 @@ setup() {
 
 @test "is_manifest_identity: prints the answer, and false when there is no manifest to read" {
   manifest_get() { case "$1" in org) echo "creature-workshop" ;; repo) echo "shellops" ;; esac; }
-  assert_equal "$(__gitlab_api__is_manifest_identity creature-workshop shellops)" true
-  assert_equal "$(__gitlab_api__is_manifest_identity creature-workshop other)" false
+  assert_equal "$(__gitlab__is_manifest_identity creature-workshop shellops)" true
+  assert_equal "$(__gitlab__is_manifest_identity creature-workshop other)" false
 
   manifest_get() { return 1; }
-  assert_equal "$(__gitlab_api__is_manifest_identity creature-workshop shellops)" false
+  assert_equal "$(__gitlab__is_manifest_identity creature-workshop shellops)" false
 }
 
 @test "gitlab_list_labels: manifest-flat owner/repo resolves the subgroup URL on CI" {
@@ -604,34 +604,34 @@ setup() {
   assert_output --partial '"color":"#aabbcc"'
 }
 
-@test "__gitlab_api__project_path: explicit owner/repo takes precedence" {
+@test "__gitlab__project_path: explicit owner/repo takes precedence" {
   CI_PROJECT_PATH="should/not/win"
-  run __gitlab_api__project_path '{"owner":"kernelle","repo":"shellops"}'
+  run __gitlab__project_path '{"owner":"kernelle","repo":"shellops"}'
   assert_success
   assert_output "kernelle/shellops"
 }
 
-@test "__gitlab_api__project_id: URL-encodes the slash" {
-  run __gitlab_api__project_id '{"owner":"kernelle","repo":"shellops"}'
+@test "__gitlab__project_id: URL-encodes the slash" {
+  run __gitlab__project_id '{"owner":"kernelle","repo":"shellops"}'
   assert_success
   assert_output "kernelle%2Fshellops"
 }
 
-@test "__gitlab_api__project_path: falls back to CI_PROJECT_PATH (subgroups)" {
+@test "__gitlab__project_path: falls back to CI_PROJECT_PATH (subgroups)" {
   CI_PROJECT_PATH="creature-workshop/operations/shellops"
-  run __gitlab_api__project_path '{}'
+  run __gitlab__project_path '{}'
   assert_success
   assert_output "creature-workshop/operations/shellops"
 }
 
-@test "__gitlab_api__project_id: encodes every separator for subgroups" {
+@test "__gitlab__project_id: encodes every separator for subgroups" {
   CI_PROJECT_PATH="creature-workshop/operations/shellops"
-  run __gitlab_api__project_id '{}'
+  run __gitlab__project_id '{}'
   assert_success
   assert_output "creature-workshop%2Foperations%2Fshellops"
 }
 
-@test "__gitlab_api__project_path: manifest-flat owner/repo defers to CI_PROJECT_PATH (subgroup)" {
+@test "__gitlab__project_path: manifest-flat owner/repo defers to CI_PROJECT_PATH (subgroup)" {
   # forge_new_*_options backfill the flat manifest identity (org/repo) into
   # every options blob. On a subgroup project that flat path is wrong and must
   # not shadow the subgroup-correct CI_PROJECT_PATH. Regression: the release
@@ -639,23 +639,23 @@ setup() {
   manifest_get() { case "$1" in org) echo "creature-workshop" ;; repo) echo "shellops" ;; esac; }
   CI_PROJECT_PATH="creature-workshop/operations/shellops"
 
-  run __gitlab_api__project_path '{"owner":"creature-workshop","repo":"shellops"}'
+  run __gitlab__project_path '{"owner":"creature-workshop","repo":"shellops"}'
   assert_success
   assert_output "creature-workshop/operations/shellops"
 }
 
-@test "__gitlab_api__project_path: a genuine owner/repo override still wins over CI_PROJECT_PATH" {
+@test "__gitlab__project_path: a genuine owner/repo override still wins over CI_PROJECT_PATH" {
   # An owner/repo that does NOT match the manifest identity is a real
   # cross-repo override and must be honored ahead of CI_PROJECT_PATH.
   manifest_get() { case "$1" in org) echo "creature-workshop" ;; repo) echo "shellops" ;; esac; }
   CI_PROJECT_PATH="creature-workshop/operations/shellops"
 
-  run __gitlab_api__project_path '{"owner":"other","repo":"thing"}'
+  run __gitlab__project_path '{"owner":"other","repo":"thing"}'
   assert_success
   assert_output "other/thing"
 }
 
-@test "__gitlab_api__project_path: falls back to the git remote" {
+@test "__gitlab__project_path: falls back to the git remote" {
   unset CI_PROJECT_PATH
   local repo
   repo="$(mktemp -d)"
@@ -663,13 +663,13 @@ setup() {
   git -C "$repo" remote add origin "git@forge.example.com:creature-workshop/operations/shellops.git"
   cd "$repo"
 
-  run __gitlab_api__project_path '{}'
+  run __gitlab__project_path '{}'
   assert_success
   assert_output "creature-workshop/operations/shellops"
   rm -rf "$repo"
 }
 
-@test "__gitlab_api__project_path_from_remote: parses https origin with embedded creds" {
+@test "__gitlab__project_path_from_remote: parses https origin with embedded creds" {
   local repo
   repo="$(mktemp -d)"
   git -C "$repo" init -q
@@ -677,13 +677,13 @@ setup() {
     "https://gitlab-ci-token:secret@forge.example.com/creature-workshop/operations/shellops.git"
   cd "$repo"
 
-  run __gitlab_api__project_path_from_remote
+  run __gitlab__project_path_from_remote
   assert_success
   assert_output "creature-workshop/operations/shellops"
   rm -rf "$repo"
 }
 
-@test "__gitlab_api__project_path_from_remote: parses ssh origin with port" {
+@test "__gitlab__project_path_from_remote: parses ssh origin with port" {
   local repo
   repo="$(mktemp -d)"
   git -C "$repo" init -q
@@ -691,7 +691,7 @@ setup() {
     "ssh://git@forge.example.com:2222/creature-workshop/operations/shellops.git"
   cd "$repo"
 
-  run __gitlab_api__project_path_from_remote
+  run __gitlab__project_path_from_remote
   assert_success
   assert_output "creature-workshop/operations/shellops"
   rm -rf "$repo"
@@ -1130,26 +1130,26 @@ gitlab_commit_with_pipeline() {
   assert_equal "$keys" "description,forge,name,owner,repo,sha,state,token,url"
 }
 
-@test "__forge_base__commit_status_body: spells a failed run the backend's way and links the run" {
-  run __forge_base__commit_status_body '{"name":"forgejo/site","state":"failure","url":"https://forgejo/runs/469","description":"forgejo failed."}' '{"failure":"failed","none":"skipped"}' '.name'
+@test "forge__base__commit_status_body: spells a failed run the backend's way and links the run" {
+  run forge__base__commit_status_body '{"name":"forgejo/site","state":"failure","url":"https://forgejo/runs/469","description":"forgejo failed."}' '{"failure":"failed","none":"skipped"}' '.name'
   assert_success
   assert_equal "$(jq -c . <<< "$output")" '{"state":"failed","name":"forgejo/site","target_url":"https://forgejo/runs/469","description":"forgejo failed."}'
 }
 
-@test "__forge_base__commit_status_body: names a status under the key the backend uses" {
-  run __forge_base__commit_status_body '{"name":"forgejo/site","state":"success","url":"","description":""}' '{"failure":"failure","none":"error"}' '.context'
+@test "forge__base__commit_status_body: names a status under the key the backend uses" {
+  run forge__base__commit_status_body '{"name":"forgejo/site","state":"success","url":"","description":""}' '{"failure":"failure","none":"error"}' '.context'
   assert_success
   assert_equal "$(jq -c . <<< "$output")" '{"state":"success","context":"forgejo/site"}'
 }
 
-@test "__forge_base__commit_status_body: spells a commit the backend ran nothing on its own way" {
-  run __forge_base__commit_status_body '{"name":"forgejo/site","state":"none","url":"","description":"forgejo has no run."}' '{"failure":"failed","none":"skipped"}' '.name'
+@test "forge__base__commit_status_body: spells a commit the backend ran nothing on its own way" {
+  run forge__base__commit_status_body '{"name":"forgejo/site","state":"none","url":"","description":"forgejo has no run."}' '{"failure":"failed","none":"skipped"}' '.name'
   assert_success
   assert_equal "$(jq -c . <<< "$output")" '{"state":"skipped","name":"forgejo/site","description":"forgejo has no run."}'
 }
 
-@test "__forge_base__commit_status_body: an outcome no run reached is refused by name" {
-  run __forge_base__commit_status_body '{"name":"forgejo/site","state":"pending","url":"","description":""}' '{"failure":"failed","none":"skipped"}' '.name'
+@test "forge__base__commit_status_body: an outcome no run reached is refused by name" {
+  run forge__base__commit_status_body '{"name":"forgejo/site","state":"pending","url":"","description":""}' '{"failure":"failed","none":"skipped"}' '.name'
   assert_failure
   assert_output --partial "not one that is 'pending'"
 }

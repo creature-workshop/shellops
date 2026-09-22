@@ -26,10 +26,10 @@ args:
   $2...  The adaptor's own defaults, as @obj takes them: a path, then a value
 PUB_FUN
 headless__new_options() {
-  __headless__new_options__command="$1"
+  __agents__headless__new_options__command="$1"
   shift
   @obj \
-    '.command'   "$__headless__new_options__command" \
+    '.command'   "$__agents__headless__new_options__command" \
     '.workspace' '' \
     '.state_dir' '' \
     "$@"

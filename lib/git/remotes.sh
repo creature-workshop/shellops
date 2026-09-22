@@ -16,12 +16,12 @@ by that name and moving it when it has. Prints nothing.
 Usage: git_remote_set <name> <url>
 PUB_FUN
 git_remote_set() {
-  if git -C "$(__git_api__repo)" remote get-url "$1" >/dev/null 2>&1; then
-    git -C "$(__git_api__repo)" remote set-url "$1" "$2"
+  if git -C "$(__git__repo)" remote get-url "$1" >/dev/null 2>&1; then
+    git -C "$(__git__repo)" remote set-url "$1" "$2"
     return
   fi
 
-  git -C "$(__git_api__repo)" remote add "$1" "$2"
+  git -C "$(__git__repo)" remote add "$1" "$2"
 }
 
 : <<'PUB_FUN'
@@ -35,9 +35,9 @@ a remote's URL, so no trace or listing of the remotes shows it.
 Usage: git_authorize_host <url> <user> <token>
 PUB_FUN
 git_authorize_host() {
-  __git_authorize_host__credentials="$(printf '%s:%s' "$2" "$3" | base64 | tr -d '\n')"
+  __git__authorize_host__credentials="$(printf '%s:%s' "$2" "$3" | base64 | tr -d '\n')"
 
-  git -C "$(__git_api__repo)" config "http.${1}/.extraheader" "Authorization: Basic ${__git_authorize_host__credentials}"
+  git -C "$(__git__repo)" config "http.${1}/.extraheader" "Authorization: Basic ${__git__authorize_host__credentials}"
 }
 
 : <<'PUB_FUN'
@@ -49,7 +49,7 @@ when the push is refused.
 Usage: git_push_tag <remote> <tag>
 PUB_FUN
 git_push_tag() {
-  git -C "$(__git_api__repo)" push --quiet "$1" "refs/tags/${2}:refs/tags/${2}"
+  git -C "$(__git__repo)" push --quiet "$1" "refs/tags/${2}:refs/tags/${2}"
 }
 
 : <<'PUB_FUN'
@@ -62,14 +62,14 @@ a branch the remote already holds elsewhere is refused, never forced.
 Usage: git_publish_empty_commit origin origin/main promote/1.2.0-rc.1 "promote: 1.2.0-rc.1"
 PUB_FUN
 git_publish_empty_commit() {
-  __git_publish_empty_commit__tip="$(git_commit_of "$2")" || return 1
-  __git_publish_empty_commit__tree="$(git_tree_of "$2")" || return 1
-  __git_publish_empty_commit__commit="$(git -C "$(__git_api__repo)" commit-tree \
-    "$__git_publish_empty_commit__tree" \
-    -p "$__git_publish_empty_commit__tip" \
+  __git__publish_empty_commit__tip="$(git_commit_of "$2")" || return 1
+  __git__publish_empty_commit__tree="$(git_tree_of "$2")" || return 1
+  __git__publish_empty_commit__commit="$(git -C "$(__git__repo)" commit-tree \
+    "$__git__publish_empty_commit__tree" \
+    -p "$__git__publish_empty_commit__tip" \
     -m "$4"
   )" || return 1
 
-  git -C "$(__git_api__repo)" push --quiet "$1" "${__git_publish_empty_commit__commit}:refs/heads/${3}" || return 1
-  printf '%s\n' "$__git_publish_empty_commit__commit"
+  git -C "$(__git__repo)" push --quiet "$1" "${__git__publish_empty_commit__commit}:refs/heads/${3}" || return 1
+  printf '%s\n' "$__git__publish_empty_commit__commit"
 }

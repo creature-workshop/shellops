@@ -40,7 +40,7 @@ main() {
   testing_scorecard_render "$__main__report"
 
   __main__verdict="$(testing_scorecard_verdict "$__main__report")"
-  if [ "$__main__verdict" != "$__scorecard_gate__CLEAN" ]; then
+  if [ "$__main__verdict" != "$__testing__scorecard__gate__CLEAN" ]; then
     post_verdict "$__main__report" "$__main__verdict"
   fi
   return "$(testing_scorecard_exit_status "$__main__verdict")"
@@ -97,7 +97,7 @@ be narrower and where to do it, and the findings below name the declarations.
   $1 verdict (blocked or advisory)
 FUN
 verdict_line() {
-  if [ "$1" = "$__scorecard_gate__BLOCKED" ]; then
+  if [ "$1" = "$__testing__scorecard__gate__BLOCKED" ]; then
     printf '%s\n' "**Verdict:** mapping incomplete, this review is blocked until it is."
     return 0
   fi

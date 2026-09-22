@@ -114,21 +114,21 @@ tectonic_install() {
     error "tectonic_install: a version is required; ops.lock pins it"
     return 1
   fi
-  __tectonic_install__version="$1"
+  __tectonic__install__version="$1"
 
-  if [ "$(tectonic_installed "$__tectonic_install__version")" = true ]; then
-    log "tectonic $__tectonic_install__version already installed"
-    __tectonic__export_env "$__tectonic_install__version"
+  if [ "$(tectonic_installed "$__tectonic__install__version")" = true ]; then
+    log "tectonic $__tectonic__install__version already installed"
+    __tectonic__export_env "$__tectonic__install__version"
     return 0
   fi
 
-  __tectonic_install__tarball="$(tectonic_tarball_name "$__tectonic_install__version")"
-  __tectonic_install__url="${TECTONIC_BASE_URL}/tectonic%40${__tectonic_install__version}/${__tectonic_install__tarball}"
+  __tectonic__install__tarball="$(tectonic_tarball_name "$__tectonic__install__version")"
+  __tectonic__install__url="${TECTONIC_BASE_URL}/tectonic%40${__tectonic__install__version}/${__tectonic__install__tarball}"
 
-  log "downloading tectonic ${__tectonic_install__version} from ${__tectonic_install__url}"
-  __tectonic__download_and_extract "$__tectonic_install__url" "$__tectonic_install__version" || return 1
-  __tectonic__export_env "$__tectonic_install__version"
-  log "tectonic $__tectonic_install__version ready"
+  log "downloading tectonic ${__tectonic__install__version} from ${__tectonic__install__url}"
+  __tectonic__download_and_extract "$__tectonic__install__url" "$__tectonic__install__version" || return 1
+  __tectonic__export_env "$__tectonic__install__version"
+  log "tectonic $__tectonic__install__version ready"
 }
 
 : <<'PUB_FUN'

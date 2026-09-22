@@ -105,9 +105,9 @@ function __http_mock__dispatch() {
   fi
 
   if [[ "$first" == '{"__http_mock_error__":'* ]]; then
-    __http_api__LAST_HTTP_CODE="$(jq -r '.__http_mock_error__.status' <<< "$first")"
-    __http_api__LAST_BODY="$(jq -r '.__http_mock_error__.body' <<< "$first")"
-    error "HTTP $method $url failed after retries (last status $__http_api__LAST_HTTP_CODE)"
+    __http__LAST_HTTP_CODE="$(jq -r '.__http_mock_error__.status' <<< "$first")"
+    __http__LAST_BODY="$(jq -r '.__http_mock_error__.body' <<< "$first")"
+    error "HTTP $method $url failed after retries (last status $__http__LAST_HTTP_CODE)"
     return 1
   fi
 

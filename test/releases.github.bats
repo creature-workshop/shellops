@@ -13,7 +13,7 @@ setup() {
   jq '.org = "ksoft" | .repo = "tool"' "$SHELLOPS_DIR/manifest.json" > "$PROJ/manifest.json"
   source "$SHELLOPS_DIR/lib/releases/github.sh"
   # The manifest reader bound its file at import; point it at this tree.
-  __manifest_api_file="$PROJ/manifest.json"
+  __manifest__api_file="$PROJ/manifest.json"
 
   # One line per call: the verb and what it was handed.
   export CALLS="$BATS_TEST_TMPDIR/calls"

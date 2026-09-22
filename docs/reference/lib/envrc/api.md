@@ -18,5 +18,5 @@ API for getting and setting managed information in the project's environment set
 
 ## Private functions
 
-`__envrc_api__get_managed_section`, `__envrc_api__load_variables`, `__envrc_api__save_variables`, `__envrc_api__exists_in_managed_block`
+`__envrc__get_managed_section`, `__envrc__load_variables`, `__envrc__save_variables`, `__envrc__exists_in_managed_block`
 

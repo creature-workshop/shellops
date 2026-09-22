@@ -33,7 +33,7 @@ dialect is the one provider for their language and the vocabulary claims
 nothing.
 FRAGMENT
 
-__imports_registry__BY_LANGUAGE="${__imports_registry__BY_LANGUAGE:-$(@obj)}"
+__testing__imports__registry__BY_LANGUAGE="${__testing__imports__registry__BY_LANGUAGE:-$(@obj)}"
 
 : <<'PUB_FUN'
 Prints the name of the plain function that is <role> for the provider <id>.
@@ -62,7 +62,7 @@ imports_load_provider() {
 
   command -v interpreter_load_imports >/dev/null 2>&1 \
     || import "$SHELLOPS_DIR/interpreter/api.sh"
-  @is_true "$(__imports_registry__loaded "$1")" \
+  @is_true "$(__testing__imports__registry__loaded "$1")" \
     || interpreter_load_imports "$1" "@imports.$1" \
     || return 1
 
@@ -73,7 +73,7 @@ imports_load_provider() {
 Prints true when the provider <id>'s roles are already plain functions, so a
 second load does not desugar its plugin again.
 FUN
-__imports_registry__loaded() {
+__testing__imports__registry__loaded() {
   if command -v "$(imports_provider_fn "$1" edges)" >/dev/null 2>&1 \
     || command -v "$(imports_provider_fn "$1" loaders)" >/dev/null 2>&1; then
     @true
@@ -91,27 +91,27 @@ already has, naming both.
 Usage: imports_register_provider <id>
 PUB_FUN
 imports_register_provider() {
-  __imports_register_provider__language="$(imports_provider_language "$1")" || return 1
-  @defined "$__imports_register_provider__language" || return 0
+  __testing__imports__register_provider__language="$(imports_provider_language "$1")" || return 1
+  @defined "$__testing__imports__register_provider__language" || return 0
 
   if ! command -v "$(imports_provider_fn "$1" edges)" >/dev/null 2>&1; then
-    error "imports_register_provider: provider '$1' names $__imports_register_provider__language files but answers no @edges"
+    error "imports_register_provider: provider '$1' names $__testing__imports__register_provider__language files but answers no @edges"
     return 1
   fi
 
-  __imports_register_provider__holder="$(imports_provider_for "$__imports_register_provider__language")"
-  if @defined "$__imports_register_provider__holder" \
-    && [ "$__imports_register_provider__holder" != "$1" ]; then
-    __imports_registry__clash \
-      "$__imports_register_provider__language" \
-      "$__imports_register_provider__holder" \
+  __testing__imports__register_provider__holder="$(imports_provider_for "$__testing__imports__register_provider__language")"
+  if @defined "$__testing__imports__register_provider__holder" \
+    && [ "$__testing__imports__register_provider__holder" != "$1" ]; then
+    __testing__imports__registry__clash \
+      "$__testing__imports__register_provider__language" \
+      "$__testing__imports__register_provider__holder" \
       "$1"
     return 1
   fi
 
-  __imports_registry__BY_LANGUAGE="$(@set \
-    "$__imports_registry__BY_LANGUAGE" \
-    "$__imports_register_provider__language" \
+  __testing__imports__registry__BY_LANGUAGE="$(@set \
+    "$__testing__imports__registry__BY_LANGUAGE" \
+    "$__testing__imports__register_provider__language" \
     "$1"
   )"
 }
@@ -124,7 +124,7 @@ args:
   $2  The provider registered for it
   $3  The provider being registered
 FUN
-__imports_registry__clash() {
+__testing__imports__registry__clash() {
   error "imports_register_provider: providers '$2' and '$3' both read $1 files"
   return 1
 }
@@ -135,13 +135,13 @@ false otherwise -- including for a vocabulary, which names no language, and
 for an id whose plugin was never loaded.
 PUB_FUN
 imports_provider_registered() {
-  __imports_provider_registered__language="$(imports_provider_language "$1")"
-  if ! @defined "$__imports_provider_registered__language"; then
+  __testing__imports__provider_registered__language="$(imports_provider_language "$1")"
+  if ! @defined "$__testing__imports__provider_registered__language"; then
     @false
     return 0
   fi
 
-  if [ "$(imports_provider_for "$__imports_provider_registered__language")" = "$1" ]; then
+  if [ "$(imports_provider_for "$__testing__imports__provider_registered__language")" = "$1" ]; then
     @true
   else
     @false
@@ -152,14 +152,14 @@ imports_provider_registered() {
 Prints the id of the provider registered for <language>, or nothing.
 PUB_FUN
 imports_provider_for() {
-  @get "$__imports_registry__BY_LANGUAGE" "$1" ''
+  @get "$__testing__imports__registry__BY_LANGUAGE" "$1" ''
 }
 
 : <<'PUB_FUN'
 Prints the languages that have a provider, as a struct array.
 PUB_FUN
 imports_provider_languages() {
-  @keys "$__imports_registry__BY_LANGUAGE"
+  @keys "$__testing__imports__registry__BY_LANGUAGE"
 }
 
 : <<'PUB_FUN'
@@ -177,8 +177,8 @@ Prints the language the provider <id> reads, or nothing for a vocabulary and
 for an id whose plugin was never loaded.
 PUB_FUN
 imports_provider_language() {
-  __imports_provider_language__fn="$(imports_provider_fn "$1" language)"
-  if command -v "$__imports_provider_language__fn" >/dev/null 2>&1; then
-    "$__imports_provider_language__fn"
+  __testing__imports__provider_language__fn="$(imports_provider_fn "$1" language)"
+  if command -v "$__testing__imports__provider_language__fn" >/dev/null 2>&1; then
+    "$__testing__imports__provider_language__fn"
   fi
 }

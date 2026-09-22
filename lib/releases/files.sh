@@ -21,7 +21,7 @@ and sweep whatever the job left untracked in the tree, such as the toolchain
 it provisioned to run the sync, into the release.
 PUB_FUN
 release_files() {
-  __release_files__ecosystems="$(ecosystems_version_files)" || return 1
+  __releases__release_files__ecosystems="$(ecosystems_version_files)" || return 1
 
-  @concat "$(@arr manifest.json)" "$__release_files__ecosystems"
+  @concat "$(@arr manifest.json)" "$__releases__release_files__ecosystems"
 }

@@ -48,5 +48,5 @@ account in options $3, the inverse of every set here.
 
 ## Private functions
 
-`__sheets_validation__set`, `__sheets_validation__choices`, `__sheets_validation__choice`
+`__google__sheets__validation__set`, `__google__sheets__validation__choices`, `__google__sheets__validation__choice`
 

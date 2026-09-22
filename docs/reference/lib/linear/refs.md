@@ -86,11 +86,11 @@ Usage: linear_issue_url_prefix "$url"
 
 ## Private functions
 
-`__linear_refs__closing_clause_pattern`, `__linear_refs__normalize_closing_lists`, `__linear_refs__canonicalize_ids`, `__linear_refs__add_text_ids`, `__linear_refs__is_refs_only`
+`__linear__refs__closing_clause_pattern`, `__linear__refs__normalize_closing_lists`, `__linear__refs__canonicalize_ids`, `__linear__refs__add_text_ids`, `__linear__refs__is_refs_only`
 
 ## Constants and variables
 
-### `__linear_refs__CLOSING_VERBS` (private constant)
+### `__linear__refs__CLOSING_VERBS` (private constant)
 
 Ported from GitLab's default issue_closing_pattern:
 https://docs.gitlab.com/administration/issue_closing_pattern/

@@ -35,5 +35,5 @@ Usage: testing_metrics_rollup "$(testing_metrics_records)"
 
 ## Private functions
 
-`__testing_metrics__record_files`, `__testing_metrics__absorb_record`
+`__testing__metrics__record_files`, `__testing__metrics__absorb_record`
 

@@ -13,15 +13,15 @@ for fetch operations.
 MODULE
 
 # CONST: The lexer output's separator between an invocation's fields: a tab.
-__git_api__TAB="$(printf '\t')"
+__git__TAB="$(printf '\t')"
 
 : <<'CONST'
 The lexer output's separator between an invocation's arguments: a control
 character no shell word contains.
 CONST
-__git_api__WORD_SEPARATOR="$(printf '\037')"
+__git__WORD_SEPARATOR="$(printf '\037')"
 
-__git_api__repo() {
+__git__repo() {
   printf '%s\n' "${GIT_REPO:-${PROJ:-.}}"
 }
 
@@ -31,7 +31,7 @@ Returns 0 when ref resolves to a commit object.
 Usage: git_ref_exists <ref>
 PUB_FUN
 git_ref_exists() {
-  git -C "$(__git_api__repo)" cat-file -e "${1}^{commit}" 2>/dev/null
+  git -C "$(__git__repo)" cat-file -e "${1}^{commit}" 2>/dev/null
 }
 
 :<<'PUB_FUN'
@@ -40,7 +40,7 @@ The commit <ref> resolves to. Non-zero when it resolves to none.
 Usage: git_commit_of origin/main   # -> 9bd382fa...
 PUB_FUN
 git_commit_of() {
-  git -C "$(__git_api__repo)" rev-parse --verify --quiet "${1}^{commit}"
+  git -C "$(__git__repo)" rev-parse --verify --quiet "${1}^{commit}"
 }
 
 :<<'PUB_FUN'
@@ -49,7 +49,7 @@ The tree <ref> points at. Non-zero when the ref resolves to none.
 Usage: git_tree_of origin/main   # -> 4b825dc6...
 PUB_FUN
 git_tree_of() {
-  git -C "$(__git_api__repo)" rev-parse --verify --quiet "${1}^{tree}"
+  git -C "$(__git__repo)" rev-parse --verify --quiet "${1}^{tree}"
 }
 
 :<<'PUB_FUN'
@@ -60,10 +60,10 @@ compared by tree rather than by commit. Non-zero when either resolves to none.
 Usage: git_trees_match HEAD 1.2.3-rc.1
 PUB_FUN
 git_trees_match() {
-  __git_trees_match__left="$(git_tree_of "$1")" || return 1
-  __git_trees_match__right="$(git_tree_of "$2")" || return 1
+  __git__trees_match__left="$(git_tree_of "$1")" || return 1
+  __git__trees_match__right="$(git_tree_of "$2")" || return 1
 
-  @succeeds [ "$__git_trees_match__left" = "$__git_trees_match__right" ]
+  @succeeds [ "$__git__trees_match__left" = "$__git__trees_match__right" ]
 }
 
 :<<'PUB_FUN'
@@ -76,7 +76,7 @@ when the trees match. Non-zero when either ref resolves to none.
 Usage: git__differing_files <ref_a> <ref_b>
 PUB_FUN
 git__differing_files() {
-  __git__differing_files__listed="$(git -C "$(__git_api__repo)" diff --name-only "$1" "$2")" || return 1
+  __git__differing_files__listed="$(git -C "$(__git__repo)" diff --name-only "$1" "$2")" || return 1
   if ! @defined "$__git__differing_files__listed"; then
     @arr
     return 0
@@ -110,7 +110,7 @@ root's own prefix dropped from an absolute one.
 FUN
 __git__path_from_root() {
   __git__path_from_root__path="$(@unwrap "$1")"
-  __git__path_from_root__root="$(__git_api__repo)"
+  __git__path_from_root__root="$(__git__repo)"
 
   printf '%s\n' "${__git__path_from_root__path#"$__git__path_from_root__root"/}"
 }
@@ -138,7 +138,7 @@ file.
 Usage: git_file_at origin/main manifest.json
 PUB_FUN
 git_file_at() {
-  git -C "$(__git_api__repo)" show "${1}:${2}"
+  git -C "$(__git__repo)" show "${1}:${2}"
 }
 
 :<<'PUB_FUN'
@@ -148,7 +148,7 @@ exist.
 Usage: git_tag_date <tag>   # git_tag_date v0.8.0 -> 2026-06-17T12:40:00+00:00
 PUB_FUN
 git_tag_date() {
-  git -C "$(__git_api__repo)" for-each-ref --format='%(creatordate:iso-strict)' "refs/tags/$1"
+  git -C "$(__git__repo)" for-each-ref --format='%(creatordate:iso-strict)' "refs/tags/$1"
 }
 
 :<<'PUB_FUN'
@@ -158,9 +158,9 @@ when origin/HEAD is unset (e.g. a shallow clone that did not fetch it).
 Usage: git_default_branch   # -> main
 PUB_FUN
 git_default_branch() {
-  __git_default_branch__ref="$(git -C "$(__git_api__repo)" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null)"
-  __git_default_branch__ref="${__git_default_branch__ref#origin/}"
-  printf '%s\n' "${__git_default_branch__ref:-main}"
+  __git__default_branch__ref="$(git -C "$(__git__repo)" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null)"
+  __git__default_branch__ref="${__git__default_branch__ref#origin/}"
+  printf '%s\n' "${__git__default_branch__ref:-main}"
 }
 
 :<<'PUB_FUN'
@@ -169,8 +169,8 @@ The checked-out branch, or nothing on a detached HEAD.
 Usage: git_current_branch   # -> feat/some-slug, or ""
 PUB_FUN
 git_current_branch() {
-  __git_current_branch__ref="$(git -C "$(__git_api__repo)" symbolic-ref --short HEAD 2>/dev/null)" || return 0
-  printf '%s\n' "$__git_current_branch__ref"
+  __git__current_branch__ref="$(git -C "$(__git__repo)" symbolic-ref --short HEAD 2>/dev/null)" || return 0
+  printf '%s\n' "$__git__current_branch__ref"
 }
 
 :<<'PUB_FUN'
@@ -181,22 +181,22 @@ falls back to a depth-1 fetch of base when it is still missing.
 Usage: git_ensure_refs_for_diff <base-ref> <head-ref> [since]
 PUB_FUN
 git_ensure_refs_for_diff() {
-  __git_ensure_refs_for_diff__base="$1"
-  __git_ensure_refs_for_diff__head="$2"
-  __git_ensure_refs_for_diff__since="${3:-${SHELLOPS_DIFF_SINCE:-90.days.ago}}"
-  __git_ensure_refs_for_diff__repo="$(__git_api__repo)"
-  __git_ensure_refs_for_diff__remote="${GIT_REMOTE:-origin}"
+  __git__ensure_refs_for_diff__base="$1"
+  __git__ensure_refs_for_diff__head="$2"
+  __git__ensure_refs_for_diff__since="${3:-${SHELLOPS_DIFF_SINCE:-90.days.ago}}"
+  __git__ensure_refs_for_diff__repo="$(__git__repo)"
+  __git__ensure_refs_for_diff__remote="${GIT_REMOTE:-origin}"
 
-  git_ref_exists "$__git_ensure_refs_for_diff__base" && git_ref_exists "$__git_ensure_refs_for_diff__head" && return 0
+  git_ref_exists "$__git__ensure_refs_for_diff__base" && git_ref_exists "$__git__ensure_refs_for_diff__head" && return 0
 
-  git -C "$__git_ensure_refs_for_diff__repo" fetch --quiet \
-    --shallow-since="$__git_ensure_refs_for_diff__since" \
-    "$__git_ensure_refs_for_diff__remote" \
-    "$__git_ensure_refs_for_diff__base" "$__git_ensure_refs_for_diff__head" 2>/dev/null || true
+  git -C "$__git__ensure_refs_for_diff__repo" fetch --quiet \
+    --shallow-since="$__git__ensure_refs_for_diff__since" \
+    "$__git__ensure_refs_for_diff__remote" \
+    "$__git__ensure_refs_for_diff__base" "$__git__ensure_refs_for_diff__head" 2>/dev/null || true
 
-  if ! git_ref_exists "$__git_ensure_refs_for_diff__base"; then
-    git -C "$__git_ensure_refs_for_diff__repo" fetch --quiet --depth=1 \
-      "$__git_ensure_refs_for_diff__remote" "$__git_ensure_refs_for_diff__base"
+  if ! git_ref_exists "$__git__ensure_refs_for_diff__base"; then
+    git -C "$__git__ensure_refs_for_diff__repo" fetch --quiet --depth=1 \
+      "$__git__ensure_refs_for_diff__remote" "$__git__ensure_refs_for_diff__base"
   fi
 }
 
@@ -206,7 +206,7 @@ List paths changed on the head side since base diverged (three-dot diff).
 Usage: git_diff_name_only <base-ref> <head-ref>
 PUB_FUN
 git_diff_name_only() {
-  git -C "$(__git_api__repo)" diff --name-only "${1}...${2}"
+  git -C "$(__git__repo)" diff --name-only "${1}...${2}"
 }
 
 :<<'PUB_FUN'
@@ -223,7 +223,7 @@ side changed it.
 Usage: git__diff_name_status <base-commit> <head-commit>
 PUB_FUN
 git__diff_name_status() {
-  git -C "$(__git_api__repo)" diff --name-status --no-renames "$1" "$2"
+  git -C "$(__git__repo)" diff --name-status --no-renames "$1" "$2"
 }
 
 :<<'PUB_FUN'
@@ -233,7 +233,7 @@ diverged. A rename or copy is not an addition, so it is excluded.
 Usage: git_diff_added_name_only <base-ref> <head-ref>
 PUB_FUN
 git_diff_added_name_only() {
-  git -C "$(__git_api__repo)" diff --diff-filter=A --name-only "${1}...${2}"
+  git -C "$(__git__repo)" diff --diff-filter=A --name-only "${1}...${2}"
 }
 
 :<<'PUB_FUN'
@@ -249,7 +249,7 @@ PUB_FUN
 git__added_upstream() {
   git_ref_exists "$1" || return 0
 
-  git -C "$(__git_api__repo)" diff \
+  git -C "$(__git__repo)" diff \
     --no-renames \
     --diff-filter=A \
     --name-only \
@@ -267,7 +267,7 @@ force-push that dropped it, or a shallow clone that never fetched it.
 Usage: git_commit_text "abc123..def456"
 PUB_FUN
 git_commit_text() {
-  git -C "$(__git_api__repo)" log --format='%s%n%b' "$1" 2>/dev/null || true
+  git -C "$(__git__repo)" log --format='%s%n%b' "$1" 2>/dev/null || true
 }
 
 :<<'PUB_FUN'
@@ -285,10 +285,10 @@ its own argument back when it cannot resolve it, so the caller gets the string
 Usage: git_recent_range 10
 PUB_FUN
 git_recent_range() {
-  __git_recent_range__base="$(git -C "$(__git_api__repo)" rev-parse --verify --quiet "HEAD~${1}" || true)"
+  __git__recent_range__base="$(git -C "$(__git__repo)" rev-parse --verify --quiet "HEAD~${1}" || true)"
 
-  if @defined "$__git_recent_range__base"; then  # private-name-check: allow -- the name predates its module path
-    printf '%s..HEAD\n' "$__git_recent_range__base"
+  if @defined "$__git__recent_range__base"; then
+    printf '%s..HEAD\n' "$__git__recent_range__base"
   fi
 }
 
@@ -298,7 +298,7 @@ Print the first line of path at ref (for shebang checks on deleted files).
 Usage: git_show_first_line <ref> <path>
 PUB_FUN
 git_show_first_line() {
-  git -C "$(__git_api__repo)" show "${1}:${2}" 2>/dev/null | head -n1
+  git -C "$(__git__repo)" show "${1}:${2}" 2>/dev/null | head -n1
 }
 
 :<<'PUB_FUN'
@@ -309,7 +309,7 @@ the ref was never fetched, and either way the caller has no content to read.
 Usage: git_show_file <ref> <path>
 PUB_FUN
 git_show_file() {
-  git -C "$(__git_api__repo)" show "${1}:${2}" 2>/dev/null || true
+  git -C "$(__git__repo)" show "${1}:${2}" 2>/dev/null || true
 }
 
 :<<'PUB_FUN'
@@ -322,8 +322,8 @@ A path already relative is returned unchanged.
 Usage: git_index_path <path>
 PUB_FUN
 git_index_path() {
-  __git_index_path__repo="$(__git_api__repo)"
-  printf '%s\n' "${1#"$__git_index_path__repo"/}"
+  __git__index_path__repo="$(__git__repo)"
+  printf '%s\n' "${1#"$__git__index_path__repo"/}"
 }
 
 :<<'PUB_FUN'
@@ -334,7 +334,7 @@ starting at c (a single-line hunk omits ,d and adds one line at c).
 Usage: git_staged_added_lines <path>
 PUB_FUN
 git_staged_added_lines() {
-  git -C "$(__git_api__repo)" diff --cached -U0 -- "$1" \
+  git -C "$(__git__repo)" diff --cached -U0 -- "$1" \
     | awk -f "$SHELLOPS_DIR/lib/git/added_lines.awk"
 }
 
@@ -344,10 +344,10 @@ Print submodule paths declared in .gitmodules.
 Usage: git_submodule_paths
 PUB_FUN
 git_submodule_paths() {
-  __git_submodule_paths__repo="$(__git_api__repo)"
-  __git_submodule_paths__modules="$__git_submodule_paths__repo/.gitmodules"
-  [ -f "$__git_submodule_paths__modules" ] || return 0
-  git -C "$__git_submodule_paths__repo" config --file "$__git_submodule_paths__modules" --get-regexp 'submodule\..*\.path' \
+  __git__submodule_paths__repo="$(__git__repo)"
+  __git__submodule_paths__modules="$__git__submodule_paths__repo/.gitmodules"
+  [ -f "$__git__submodule_paths__modules" ] || return 0
+  git -C "$__git__submodule_paths__repo" config --file "$__git__submodule_paths__modules" --get-regexp 'submodule\..*\.path' \
     | awk '{print $2}'
 }
 
@@ -364,11 +364,11 @@ args:
 Usage: git_tracked_files "$dir"
 PUB_FUN
 git_tracked_files() {
-  __git_tracked_files__dir="${1:-$(__git_api__repo)}"
-  if git -C "$__git_tracked_files__dir" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    git -C "$__git_tracked_files__dir" ls-files
+  __git__tracked_files__dir="${1:-$(__git__repo)}"
+  if git -C "$__git__tracked_files__dir" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    git -C "$__git__tracked_files__dir" ls-files
   else
-    __git_tracked_files__find "$__git_tracked_files__dir"
+    __git__tracked_files__find "$__git__tracked_files__dir"
   fi
 }
 
@@ -376,9 +376,9 @@ git_tracked_files() {
 Print the non-hidden files under a directory outside any work tree, relative
 to it and in byte order -- the order `git ls-files` lists in.
 
-Usage: __git_tracked_files__find "$dir"
+Usage: __git__tracked_files__find "$dir"
 FUN
-__git_tracked_files__find() {
+__git__tracked_files__find() {
   (
     cd "$1" \
       && find . -type f ! -path '*/.*' \
@@ -396,11 +396,11 @@ does not exist yet resolves through its nearest existing ancestor.
 Usage: git_main_worktree_root /repo/new/file.txt   # -> /repo
 PUB_FUN
 git_main_worktree_root() {
-  __git_main_worktree_root__dir="$(os_existing_dir "$1")"
-  [ -d "$__git_main_worktree_root__dir" ] || return 0
-  __git_main_worktree_root__root="$(git -C "$__git_main_worktree_root__dir" rev-parse --show-toplevel 2>/dev/null)" || return 0
-  [ -d "$__git_main_worktree_root__root/.git" ] || return 0
-  printf '%s\n' "$__git_main_worktree_root__root"
+  __git__main_worktree_root__dir="$(os_existing_dir "$1")"
+  [ -d "$__git__main_worktree_root__dir" ] || return 0
+  __git__main_worktree_root__root="$(git -C "$__git__main_worktree_root__dir" rev-parse --show-toplevel 2>/dev/null)" || return 0
+  [ -d "$__git__main_worktree_root__root/.git" ] || return 0
+  printf '%s\n' "$__git__main_worktree_root__root"
 }
 
 :<<'PUB_FUN'
@@ -421,8 +421,8 @@ or nothing for a directory outside any repository. The file need not exist.
 Usage: git_info_exclude /repo/crate   # -> /repo/.git/info/exclude
 PUB_FUN
 git_info_exclude() {
-  __git_info_exclude__file="$(git -C "$1" rev-parse --path-format=absolute --git-path info/exclude 2>/dev/null)" || return 0
-  printf '%s\n' "$__git_info_exclude__file"
+  __git__info_exclude__file="$(git -C "$1" rev-parse --path-format=absolute --git-path info/exclude 2>/dev/null)" || return 0
+  printf '%s\n' "$__git__info_exclude__file"
 }
 
 :<<'PUB_FUN'
@@ -431,7 +431,7 @@ Prints true when <branch> is a local branch of the repository, false otherwise.
 Usage: git_branch_exists feat/some-slug
 PUB_FUN
 git_branch_exists() {
-  @succeeds git -C "$(__git_api__repo)" show-ref --verify --quiet "refs/heads/$1"
+  @succeeds git -C "$(__git__repo)" show-ref --verify --quiet "refs/heads/$1"
 }
 
 :<<'PUB_FUN'
@@ -442,8 +442,8 @@ is the pointer's business, not the worktree's.
 Usage: git_worktree_clean "$path"
 PUB_FUN
 git_worktree_clean() {
-  __git_worktree_clean__status="$(git -C "$1" status --porcelain --ignore-submodules=all)"
-  if @defined "$__git_worktree_clean__status"; then
+  __git__worktree_clean__status="$(git -C "$1" status --porcelain --ignore-submodules=all)"
+  if @defined "$__git__worktree_clean__status"; then
     @false
   else
     @true
@@ -459,13 +459,13 @@ answer.
 Usage: git_remote_branch_gone feat/some-slug
 PUB_FUN
 git_remote_branch_gone() {
-  __git_remote_branch_gone__upstream="$(git -C "$(__git_api__repo)" for-each-ref --format='%(upstream)' "refs/heads/$1")"
-  __git_remote_branch_gone__track="$(git -C "$(__git_api__repo)" for-each-ref --format='%(upstream:track)' "refs/heads/$1")"
-  if ! @defined "$__git_remote_branch_gone__upstream"; then
+  __git__remote_branch_gone__upstream="$(git -C "$(__git__repo)" for-each-ref --format='%(upstream)' "refs/heads/$1")"
+  __git__remote_branch_gone__track="$(git -C "$(__git__repo)" for-each-ref --format='%(upstream:track)' "refs/heads/$1")"
+  if ! @defined "$__git__remote_branch_gone__upstream"; then
     @false
     return 0
   fi
-  @succeeds [ "$__git_remote_branch_gone__track" = "[gone]" ]
+  @succeeds [ "$__git__remote_branch_gone__track" = "[gone]" ]
 }
 
 :<<'PUB_FUN'
@@ -478,9 +478,9 @@ Usage: git_fetch_prune
        git_fetch_prune upstream
 PUB_FUN
 git_fetch_prune() {
-  __git_fetch_prune__remote="${1:-${GIT_REMOTE:-origin}}"
-  if git -C "$(__git_api__repo)" remote get-url "$__git_fetch_prune__remote" >/dev/null 2>&1; then
-    git -C "$(__git_api__repo)" fetch --quiet --prune "$__git_fetch_prune__remote"
+  __git__fetch_prune__remote="${1:-${GIT_REMOTE:-origin}}"
+  if git -C "$(__git__repo)" remote get-url "$__git__fetch_prune__remote" >/dev/null 2>&1; then
+    git -C "$(__git__repo)" fetch --quiet --prune "$__git__fetch_prune__remote"
   fi
 }
 
@@ -492,7 +492,7 @@ Usage: git_branch_delete feat/some-slug
 PUB_FUN
 git_branch_delete() {
   if @is_true "$(git_branch_exists "$1")"; then
-    git -C "$(__git_api__repo)" branch -D "$1"
+    git -C "$(__git__repo)" branch -D "$1"
   fi
 }
 
@@ -506,11 +506,11 @@ Usage: git_submodule_init shell/.ops
        git_submodule_init shell/.ops "$worktree"
 PUB_FUN
 git_submodule_init() {
-  __git_submodule_init__root="${2:-$(__git_api__repo)}"
-  if [ -e "$__git_submodule_init__root/$1/.git" ]; then
+  __git__submodule_init__root="${2:-$(__git__repo)}"
+  if [ -e "$__git__submodule_init__root/$1/.git" ]; then
     return 0
   fi
-  git -C "$__git_submodule_init__root" submodule update --init --recursive "$1"
+  git -C "$__git__submodule_init__root" submodule update --init --recursive "$1"
 }
 
 :<<'PUB_FUN'
@@ -524,8 +524,8 @@ Usage: git_branch_merged feat/some-slug            # against origin/main
        git_branch_merged feat/some-slug origin/dev
 PUB_FUN
 git_branch_merged() {
-  __git_branch_merged__target="${2:-${GIT_REMOTE:-origin}/$(git_default_branch)}"
-  if git -C "$(__git_api__repo)" merge-base --is-ancestor "$1" "$__git_branch_merged__target" 2>/dev/null; then
+  __git__branch_merged__target="${2:-${GIT_REMOTE:-origin}/$(git_default_branch)}"
+  if git -C "$(__git__repo)" merge-base --is-ancestor "$1" "$__git__branch_merged__target" 2>/dev/null; then
     @true
     return 0
   fi
@@ -541,23 +541,23 @@ Usage: git_worktree_add "$path" feat/some-slug
        git_worktree_add "$path" feat/some-slug origin/dev
 PUB_FUN
 git_worktree_add() {
-  __git_worktree_add__start="${3:-${GIT_REMOTE:-origin}/$(git_default_branch)}"
+  __git__worktree_add__start="${3:-${GIT_REMOTE:-origin}/$(git_default_branch)}"
   if @is_true "$(git_branch_exists "$2")"; then
-    git -C "$(__git_api__repo)" worktree add "$1" "$2"
+    git -C "$(__git__repo)" worktree add "$1" "$2"
     return 0
   fi
-  __git_api__fetch_remote_of "$__git_worktree_add__start"
-  git -C "$(__git_api__repo)" worktree add -b "$2" "$1" "$__git_worktree_add__start"
+  __git__fetch_remote_of "$__git__worktree_add__start"
+  git -C "$(__git__repo)" worktree add -b "$2" "$1" "$__git__worktree_add__start"
 }
 
 :<<'FUN'
 Fetches the remote a ref such as origin/main names. A ref naming no configured
 remote fetches nothing.
 FUN
-__git_api__fetch_remote_of() {
-  __git_api__fetch_remote_of__remote="${1%%/*}"
-  if git -C "$(__git_api__repo)" remote get-url "$__git_api__fetch_remote_of__remote" >/dev/null 2>&1; then
-    git -C "$(__git_api__repo)" fetch --quiet "$__git_api__fetch_remote_of__remote"
+__git__fetch_remote_of() {
+  __git__fetch_remote_of__remote="${1%%/*}"
+  if git -C "$(__git__repo)" remote get-url "$__git__fetch_remote_of__remote" >/dev/null 2>&1; then
+    git -C "$(__git__repo)" fetch --quiet "$__git__fetch_remote_of__remote"
   fi
 }
 
@@ -568,7 +568,7 @@ tree of one commit to read or run, no branch made or moved.
 Usage: git_worktree_checkout "$path" "$sha"
 PUB_FUN
 git_worktree_checkout() {
-  git -C "$(__git_api__repo)" worktree add --quiet --detach "$1" "$2"
+  git -C "$(__git__repo)" worktree add --quiet --detach "$1" "$2"
 }
 
 :<<'PUB_FUN'
@@ -582,7 +582,7 @@ Usage: git_worktree_remove "$path"
 PUB_FUN
 git_worktree_remove() {
   rm -rf "$1"
-  git -C "$(__git_api__repo)" worktree prune
+  git -C "$(__git__repo)" worktree prune
 }
 
 :<<'PUB_FUN'
@@ -625,11 +625,11 @@ PUB_FUN
 git_command_invocations() {
   printf '%s\n' "$1" \
     | awk \
-      -v sep="$__git_api__WORD_SEPARATOR" \
+      -v sep="$__git__WORD_SEPARATOR" \
       -f "$SHELLOPS_DIR/lib/git/shell_lex.awk" \
       -f "$SHELLOPS_DIR/lib/git/git_lex.awk" \
       -f "$SHELLOPS_DIR/lib/git/invocations.awk" \
-    | __git_api__collect_invocations
+    | __git__collect_invocations
 }
 
 :<<'FUN'
@@ -638,28 +638,28 @@ git_command_invocations prints. Runs at the end of that pipeline, so it prints
 the accumulator itself rather than handing it back to a caller in another
 shell.
 FUN
-__git_api__collect_invocations() {
-  __git_api__collect_invocations__list="$(@arr)"
-  while IFS= read -r __git_api__collect_invocations__line; do
-    __git_api__collect_invocations__one="$(__git_api__invocation "$__git_api__collect_invocations__line")"
-    __git_api__collect_invocations__list="$(@push "$__git_api__collect_invocations__list" "$__git_api__collect_invocations__one")"
+__git__collect_invocations() {
+  __git__collect_invocations__list="$(@arr)"
+  while IFS= read -r __git__collect_invocations__line; do
+    __git__collect_invocations__one="$(__git__invocation "$__git__collect_invocations__line")"
+    __git__collect_invocations__list="$(@push "$__git__collect_invocations__list" "$__git__collect_invocations__one")"
   done
-  printf '%s\n' "$__git_api__collect_invocations__list"
+  printf '%s\n' "$__git__collect_invocations__list"
 }
 
 :<<'FUN'
 Builds one invocation struct from the lexer's <dir>TAB<verb>TAB<args> line.
 
-  __git_api__invocation "/r<TAB>pull<TAB>--ff-only<SEP>origin"
+  __git__invocation "/r<TAB>pull<TAB>--ff-only<SEP>origin"
   -> {"dir":"/r","verb":"pull","args":["--ff-only","origin"]}
 FUN
-__git_api__invocation() {
-  __git_api__invocation__dir="${1%%"$__git_api__TAB"*}"
-  __git_api__invocation__rest="${1#*"$__git_api__TAB"}"
-  __git_api__invocation__verb="${__git_api__invocation__rest%%"$__git_api__TAB"*}"
-  __git_api__invocation__args="${__git_api__invocation__rest#*"$__git_api__TAB"}"
+__git__invocation() {
+  __git__invocation__dir="${1%%"$__git__TAB"*}"
+  __git__invocation__rest="${1#*"$__git__TAB"}"
+  __git__invocation__verb="${__git__invocation__rest%%"$__git__TAB"*}"
+  __git__invocation__args="${__git__invocation__rest#*"$__git__TAB"}"
   @obj \
-    '.dir' "$__git_api__invocation__dir" \
-    '.verb' "$__git_api__invocation__verb" \
-    '.args' "$(@split "$__git_api__invocation__args" "$__git_api__WORD_SEPARATOR")"
+    '.dir' "$__git__invocation__dir" \
+    '.verb' "$__git__invocation__verb" \
+    '.args' "$(@split "$__git__invocation__args" "$__git__WORD_SEPARATOR")"
 }

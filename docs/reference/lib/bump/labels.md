@@ -29,7 +29,7 @@ merged-code-review records -- each shaped {iid, merged_at, labels:[...]}, where
 removes duplicates, yielding one label array.
 
 The union + de-dup matches how the bump logic reads labels:
-__bump_api__infer_bump_level is presence-based (a single max bump), so N feature
+__bump__infer_bump_level is presence-based (a single max bump), so N feature
 code reviews collapse to one minor, and a label repeated across code reviews
 (e.g. meta/promote on two) does not false-trip validate_meta_labels, which
 counts distinct meta labels.
@@ -38,5 +38,5 @@ Usage: aggregate_code_review_labels "$merged_code_reviews_json"  # -> ["type/fea
 
 ## Private functions
 
-`__bump_api__concat_labels`, `__bump_api__has_label`, `__bump_api__label_eq`, `__bump_api__has_any_label`
+`__bump__concat_labels`, `__bump__has_label`, `__bump__label_eq`, `__bump__has_any_label`
 

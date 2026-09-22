@@ -37,7 +37,7 @@ and adds it to PATH, persistently via lib/self.
   node_install_fnm "1.39.0"
 PUB_FUN
 node_install_fnm() {
-  __node_install_fnm__version="${1:?usage: node_install_fnm <version>}"
+  __node__install_fnm__version="${1:?usage: node_install_fnm <version>}"
 
   if __node__fnm_already_installed; then
     log "fnm already installed"
@@ -45,11 +45,11 @@ node_install_fnm() {
     return
   fi
 
-  __node_install_fnm__filename="$(__node__fnm_asset_name)"
-  __node_install_fnm__url="${NODE_FNM_BASE_URL}/v${__node_install_fnm__version}/${__node_install_fnm__filename}"
+  __node__install_fnm__filename="$(__node__fnm_asset_name)"
+  __node__install_fnm__url="${NODE_FNM_BASE_URL}/v${__node__install_fnm__version}/${__node__install_fnm__filename}"
 
-  log "downloading fnm ${__node_install_fnm__version} from ${__node_install_fnm__url}"
-  __node__download_and_unzip "$__node_install_fnm__url"
+  log "downloading fnm ${__node__install_fnm__version} from ${__node__install_fnm__url}"
+  __node__download_and_unzip "$__node__install_fnm__url"
   __node__export_fnm_env
   log "fnm $(fnm --version) ready"
 }
@@ -60,11 +60,11 @@ Removes the fnm home, taking every fnm-managed Node version with it.
   node_uninstall_fnm
 PUB_FUN
 node_uninstall_fnm() {
-  __node_uninstall_fnm__home="$(__node__fnm_home)"
+  __node__uninstall_fnm__home="$(__node__fnm_home)"
 
-  if [ -d "$__node_uninstall_fnm__home" ]; then
+  if [ -d "$__node__uninstall_fnm__home" ]; then
     log "removing fnm and its Node versions"
-    rm -rf "$__node_uninstall_fnm__home"
+    rm -rf "$__node__uninstall_fnm__home"
   else
     log "fnm not installed, nothing to remove"
   fi
@@ -79,16 +79,16 @@ relinked relative to the fnm home, so the home can move with a CI cache.
   node_install_node "24.20.0"
 PUB_FUN
 node_install_node() {
-  __node_install_node__version="${1:?usage: node_install_node <version>}"
+  __node__install_node__version="${1:?usage: node_install_node <version>}"
 
   node_assert_fnm || return 1
-  FNM_DIR="$(__node__fnm_home)" fnm install "$__node_install_node__version"
-  FNM_DIR="$(__node__fnm_home)" fnm default "$__node_install_node__version"
+  FNM_DIR="$(__node__fnm_home)" fnm install "$__node__install_node__version"
+  FNM_DIR="$(__node__fnm_home)" fnm default "$__node__install_node__version"
   __node__relink_default_alias
 
-  __node_install_node__bin_dir="$(__node__fnm_home)/aliases/default/bin"
-  export PATH="${__node_install_node__bin_dir}:${PATH}"
-  self_add_persistent_path "$__node_install_node__bin_dir"
+  __node__install_node__bin_dir="$(__node__fnm_home)/aliases/default/bin"
+  export PATH="${__node__install_node__bin_dir}:${PATH}"
+  self_add_persistent_path "$__node__install_node__bin_dir"
   log "node $(node --version) ready"
 }
 
@@ -98,10 +98,10 @@ Removes a Node version from fnm's store.
   node_uninstall_node "24.20.0"
 PUB_FUN
 node_uninstall_node() {
-  __node_uninstall_node__version="${1:?usage: node_uninstall_node <version>}"
+  __node__uninstall_node__version="${1:?usage: node_uninstall_node <version>}"
 
   node_assert_fnm || return 1
-  FNM_DIR="$(__node__fnm_home)" fnm uninstall "$__node_uninstall_node__version"
+  FNM_DIR="$(__node__fnm_home)" fnm uninstall "$__node__uninstall_node__version"
 }
 
 __node__fnm_home() {
@@ -219,16 +219,16 @@ Recognizes pnpm-lock.yaml (pnpm), yarn.lock (yarn), and package-lock.json
 reproducible, and only a lockfile makes them so.
 PUB_FUN
 node_package_manager() {
-  __node_package_manager__project_dir="${1:?usage: node_package_manager <project-dir>}"
+  __node__package_manager__project_dir="${1:?usage: node_package_manager <project-dir>}"
 
-  if [ -f "$__node_package_manager__project_dir/pnpm-lock.yaml" ]; then
+  if [ -f "$__node__package_manager__project_dir/pnpm-lock.yaml" ]; then
     printf '%s\n' "$__node__PACKAGE_MANAGER_PNPM"
-  elif [ -f "$__node_package_manager__project_dir/yarn.lock" ]; then
+  elif [ -f "$__node__package_manager__project_dir/yarn.lock" ]; then
     printf '%s\n' "$__node__PACKAGE_MANAGER_YARN"
-  elif [ -f "$__node_package_manager__project_dir/package-lock.json" ]; then
+  elif [ -f "$__node__package_manager__project_dir/package-lock.json" ]; then
     printf '%s\n' "$__node__PACKAGE_MANAGER_NPM"
   else
-    error "No lockfile found in $__node_package_manager__project_dir"
+    error "No lockfile found in $__node__package_manager__project_dir"
     hint "Commit a pnpm-lock.yaml, yarn.lock, or package-lock.json so installs are reproducible."
     return 1
   fi
@@ -246,10 +246,10 @@ activation.
   node_prepare_package_manager path/to/project
 PUB_FUN
 node_prepare_package_manager() {
-  __node_prepare_package_manager__project_dir="${1:?usage: node_prepare_package_manager <project-dir>}"
+  __node__prepare_package_manager__project_dir="${1:?usage: node_prepare_package_manager <project-dir>}"
 
-  __node_prepare_package_manager__pin="$(__node__package_manager_pin "$__node_prepare_package_manager__project_dir")"
-  if ! @defined "$__node_prepare_package_manager__pin"; then
+  __node__prepare_package_manager__pin="$(__node__package_manager_pin "$__node__prepare_package_manager__project_dir")"
+  if ! @defined "$__node__prepare_package_manager__pin"; then
     log "no packageManager pin in package.json, keeping the bundled npm"
     return 0
   fi
@@ -257,7 +257,7 @@ node_prepare_package_manager() {
   export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
   corepack enable
   (
-    cd "$__node_prepare_package_manager__project_dir" || exit
+    cd "$__node__prepare_package_manager__project_dir" || exit
     corepack install
   )
 }
@@ -283,12 +283,12 @@ rewriting the pin.
   node_install_deps path/to/project
 PUB_FUN
 node_install_deps() {
-  __node_install_deps__project_dir="${1:?usage: node_install_deps <project-dir>}"
+  __node__install_deps__project_dir="${1:?usage: node_install_deps <project-dir>}"
 
-  __node_install_deps__pm="$(node_package_manager "$__node_install_deps__project_dir")" || return 1
+  __node__install_deps__pm="$(node_package_manager "$__node__install_deps__project_dir")" || return 1
   (
-    cd "$__node_install_deps__project_dir" || exit
-    case "$__node_install_deps__pm" in
+    cd "$__node__install_deps__project_dir" || exit
+    case "$__node__install_deps__pm" in
       "$__node__PACKAGE_MANAGER_PNPM") __node__install_deps_pnpm ;;
       "$__node__PACKAGE_MANAGER_YARN") __node__install_deps_yarn ;;
       "$__node__PACKAGE_MANAGER_NPM") __node__install_deps_npm ;;
@@ -314,13 +314,13 @@ Runs a package.json script through the project's own package manager.
   node_run_script path/to/project lint
 PUB_FUN
 node_run_script() {
-  __node_run_script__project_dir="${1:?usage: node_run_script <project-dir> <script>}"
-  __node_run_script__script="${2:?usage: node_run_script <project-dir> <script>}"
+  __node__run_script__project_dir="${1:?usage: node_run_script <project-dir> <script>}"
+  __node__run_script__script="${2:?usage: node_run_script <project-dir> <script>}"
 
-  __node_run_script__pm="$(node_package_manager "$__node_run_script__project_dir")" || return 1
+  __node__run_script__pm="$(node_package_manager "$__node__run_script__project_dir")" || return 1
   (
-    cd "$__node_run_script__project_dir" || exit
-    "$__node_run_script__pm" run "$__node_run_script__script"
+    cd "$__node__run_script__project_dir" || exit
+    "$__node__run_script__pm" run "$__node__run_script__script"
   )
 }
 

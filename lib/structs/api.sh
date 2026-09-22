@@ -109,13 +109,13 @@ fi
 What jq -r prints for path $2 of document $1, on whichever backend is live.
 FUN
 __structs__query_raw() {
-  "__structs_${__structs__BACKEND}__query_raw" "$@"
+  "__structs__${__structs__BACKEND}__query_raw" "$@"
 }
 
 :<<'FUN'
 The jq half of __structs__query_raw.
 FUN
-__structs_jq__query_raw() {
+__structs__jq__query_raw() {
   printf '%s\n' "$1" | jq -r "$2"
 }
 
@@ -124,13 +124,13 @@ The jq type name of the value at path $2 of document $1, on whichever
 backend is live ("null" when absent).
 FUN
 __structs__query_type() {
-  "__structs_${__structs__BACKEND}__query_type" "$@"
+  "__structs__${__structs__BACKEND}__query_type" "$@"
 }
 
 :<<'FUN'
 The jq half of __structs__query_type.
 FUN
-__structs_jq__query_type() {
+__structs__jq__query_type() {
   printf '%s\n' "$1" | jq -r "$2 | type"
 }
 
@@ -151,29 +151,29 @@ __structs__query_first() {
     return 0
   fi
 
-  "__structs_${__structs__BACKEND}__query_first" "$@"
+  "__structs__${__structs__BACKEND}__query_first" "$@"
 }
 
 :<<'FUN'
 The jq half of __structs__query_first: one jq tries every path, so a miss on
 the preferred path costs no second exec.
 FUN
-__structs_jq__query_first() {
-  __structs_jq__query_first__json="$1"
-  __structs_jq__query_first__default="$2"
+__structs__jq__query_first() {
+  __structs__jq__query_first__json="$1"
+  __structs__jq__query_first__default="$2"
   shift 2
 
-  __structs_jq__query_first__paths=""
-  for __structs_jq__query_first__path in "$@"; do
-    __structs_jq__query_first__paths="${__structs_jq__query_first__paths:+$__structs_jq__query_first__paths, }($__structs_jq__query_first__path)?"
+  __structs__jq__query_first__paths=""
+  for __structs__jq__query_first__path in "$@"; do
+    __structs__jq__query_first__paths="${__structs__jq__query_first__paths:+$__structs__jq__query_first__paths, }($__structs__jq__query_first__path)?"
   done
 
-  printf '%s\n' "$__structs_jq__query_first__json" \
+  printf '%s\n' "$__structs__jq__query_first__json" \
     | jq \
       -L "$__structs__JQLIB" \
       -r \
-      --arg default "$__structs_jq__query_first__default" \
-      "include \"array\"; [$__structs_jq__query_first__paths] | first_defined(\$default)"
+      --arg default "$__structs__jq__query_first__default" \
+      "include \"array\"; [$__structs__jq__query_first__paths] | first_defined(\$default)"
 }
 
 :<<'FUN'
@@ -227,13 +227,13 @@ typing predicate behind @set/@push (typed values via --argjson, plain strings
 via --arg) and __structs__arg_flag.
 FUN
 __structs__is_json() {
-  "__structs_${__structs__BACKEND}__is_json" "$@"
+  "__structs__${__structs__BACKEND}__is_json" "$@"
 }
 
 :<<'FUN'
 The jq half of __structs__is_json.
 FUN
-__structs_jq__is_json() {
+__structs__jq__is_json() {
   [ -n "$1" ] && printf '%s\n' "$1" | jq '.' >/dev/null 2>&1
 }
 
@@ -274,13 +274,13 @@ no elements and succeeds, so an absent field is an empty loop rather than an
 Usage: __structs__each "$array"
 FUN
 __structs__each() {
-  "__structs_${__structs__BACKEND}__each" "$@"
+  "__structs__${__structs__BACKEND}__each" "$@"
 }
 
 :<<'FUN'
 The jq half of __structs__each.
 FUN
-__structs_jq__each() {
+__structs__jq__each() {
   printf '%s\n' "$1" | __structs__filter each.jq -c || true
 }
 
@@ -305,13 +305,13 @@ run is the empty array.
 Usage: __structs__collect "$run"
 FUN
 __structs__collect() {
-  "__structs_${__structs__BACKEND}__collect" "$@"
+  "__structs__${__structs__BACKEND}__collect" "$@"
 }
 
 :<<'FUN'
 The jq half of __structs__collect.
 FUN
-__structs_jq__collect() {
+__structs__jq__collect() {
   printf '%s\n' "$1" | __structs__filter collect.jq -Rsc
 }
 
@@ -507,7 +507,7 @@ PUB_FUN
   __structs__require_keys "@let" "$@" || return 1
 
   __structs__let__assignments="$(
-    "__structs_${__structs__BACKEND}__let" "$__structs__let__json" "$__structs__let__prefix" "$@"
+    "__structs__${__structs__BACKEND}__let" "$__structs__let__json" "$__structs__let__prefix" "$@"
   )" || return 1
   eval "$__structs__let__assignments"
 }
@@ -517,16 +517,16 @@ The jq half of @let: one jq binds every key. Called directly rather than
 through __structs__filter because --args has to come last, after the
 program file, for the keys to reach it as positional arguments.
 FUN
-__structs_jq__let() {
-  __structs_jq__let__json="$1"
-  __structs_jq__let__prefix="$2"
+__structs__jq__let() {
+  __structs__jq__let__json="$1"
+  __structs__jq__let__prefix="$2"
   shift 2
 
-  printf '%s\n' "$__structs_jq__let__json" \
+  printf '%s\n' "$__structs__jq__let__json" \
     | jq \
       -L "$__structs__JQLIB" \
       -r \
-      --arg prefix "$__structs_jq__let__prefix" \
+      --arg prefix "$__structs__jq__let__prefix" \
       -f "$__structs__DIR/let.jq" \
       --args "$@"
 }
@@ -575,12 +575,12 @@ Usage:
   @unwrap "$fragment"
   @unwrap "$struct" "$(@obj '.compact' true)"
 FUN
-__structs_jq__unwrap() {
-  __structs_jq__unwrap__opts="${2:-}"
-  if [ -z "$__structs_jq__unwrap__opts" ]; then
-    __structs_jq__unwrap__opts='{}'
+__structs__jq__unwrap() {
+  __structs__jq__unwrap__opts="${2:-}"
+  if [ -z "$__structs__jq__unwrap__opts" ]; then
+    __structs__jq__unwrap__opts='{}'
   fi
-  printf '%s\n' "$1" | __structs__filter unwrap.jq -r --argjson opts "$__structs_jq__unwrap__opts"
+  printf '%s\n' "$1" | __structs__filter unwrap.jq -r --argjson opts "$__structs__jq__unwrap__opts"
 }
 
 :<<'FUN'
@@ -592,9 +592,9 @@ Usage:
   @scalar "$struct"
   @scalar "$struct" '.field'
 FUN
-__structs_jq__scalar() {
-  __structs_jq__scalar__query="$(__structs__normalize_path "${2:-.}")"
-  printf '%s\n' "$1" | jq -c "$__structs_jq__scalar__query" | __structs__filter scalar.jq -r
+__structs__jq__scalar() {
+  __structs__jq__scalar__query="$(__structs__normalize_path "${2:-.}")"
+  printf '%s\n' "$1" | jq -c "$__structs__jq__scalar__query" | __structs__filter scalar.jq -r
 }
 
 :<<'PUB_FUN'
@@ -652,12 +652,12 @@ Usage:
 PUB_FUN
 @is_zero() {
   if [ "$#" -gt 1 ]; then
-    __is_zero__value="$("$@")"
+    __structs__is_zero__value="$("$@")"
   else
-    __is_zero__value="$1"
+    __structs__is_zero__value="$1"
   fi
 
-  [ "$__is_zero__value" = 0 ]
+  [ "$__structs__is_zero__value" = 0 ]
 }
 
 :<<'PUB_FUN'
@@ -796,49 +796,49 @@ The caller cannot take the answer on stdout without a subshell per value, and a
 function cannot append to its caller's positional parameters, so the three
 parts of the answer land in variables the caller reads straight after:
 
-  __structs_jq__bind__flag     --argjson | --arg | --slurpfile | --rawfile
-  __structs_jq__bind__payload  the value itself, or the path of its spill file
-  __structs_jq__bind__ref      the jq expression for the value: $v0, or $v0[0]
+  __structs__JQ_BIND_FLAG     --argjson | --arg | --slurpfile | --rawfile
+  __structs__JQ_BIND_PAYLOAD  the value itself, or the path of its spill file
+  __structs__JQ_BIND_REF      the jq expression for the value: $v0, or $v0[0]
                                under --slurpfile, which binds an array of the
                                file's documents
 
-The caller empties __structs_jq__bind__dir before its first value and hands it
-to __structs_jq__unspill after jq has run.
+The caller empties __structs__JQ_BIND_DIR before its first value and hands it
+to __structs__jq__unspill after jq has run.
 
 args:
   $1  The jq variable name, without the dollar (e.g. v0)
   $2  The value
 
 Example:
-  __structs_jq__bind v0 '{"a":1}'
+  __structs__jq__bind v0 '{"a":1}'
     ->  flag --argjson, payload {"a":1}, ref $v0
 FUN
-__structs_jq__bind() {
-  __structs_jq__bind__ref="\$$1"
+__structs__jq__bind() {
+  __structs__JQ_BIND_REF="\$$1"
 
   if __structs__fits_argv "$2"; then
-    __structs_jq__bind_argv "$2"
+    __structs__jq__bind_argv "$2"
   else
-    __structs_jq__bind_file "$1" "$2"
+    __structs__jq__bind_file "$1" "$2"
   fi
 }
 
 :<<'FUN'
-The half of __structs_jq__bind for a value that fits an argument: the value is
+The half of __structs__jq__bind for a value that fits an argument: the value is
 its own payload, under --argjson when it parses as JSON and --arg otherwise.
 FUN
-__structs_jq__bind_argv() {
-  __structs_jq__bind__payload="$1"
+__structs__jq__bind_argv() {
+  __structs__JQ_BIND_PAYLOAD="$1"
 
   if __structs__is_json "$1"; then
-    __structs_jq__bind__flag=--argjson
+    __structs__JQ_BIND_FLAG=--argjson
   else
-    __structs_jq__bind__flag=--arg
+    __structs__JQ_BIND_FLAG=--arg
   fi
 }
 
 :<<'FUN'
-The half of __structs_jq__bind for a value that does not fit an argument:
+The half of __structs__jq__bind for a value that does not fit an argument:
 writes it byte for byte to the file <name> in the spill directory, which
 becomes the payload, under --slurpfile when it parses as JSON and --rawfile
 otherwise.
@@ -847,16 +847,16 @@ args:
   $1  The jq variable name, without the dollar (e.g. v0)
   $2  The value
 FUN
-__structs_jq__bind_file() {
-  __structs_jq__bind__dir="$(__structs_jq__spill_dir "$__structs_jq__bind__dir")"
-  __structs_jq__bind__payload="$__structs_jq__bind__dir/$1"
-  printf '%s' "$2" > "$__structs_jq__bind__payload"
+__structs__jq__bind_file() {
+  __structs__JQ_BIND_DIR="$(__structs__jq__spill_dir "$__structs__JQ_BIND_DIR")"
+  __structs__JQ_BIND_PAYLOAD="$__structs__JQ_BIND_DIR/$1"
+  printf '%s' "$2" > "$__structs__JQ_BIND_PAYLOAD"
 
   if __structs__is_json "$2"; then
-    __structs_jq__bind__flag=--slurpfile
-    __structs_jq__bind__ref="\$$1[0]"
+    __structs__JQ_BIND_FLAG=--slurpfile
+    __structs__JQ_BIND_REF="\$$1[0]"
   else
-    __structs_jq__bind__flag=--rawfile
+    __structs__JQ_BIND_FLAG=--rawfile
   fi
 }
 
@@ -868,7 +868,7 @@ call that do not fit an argument, and only its owner can read it.
 args:
   $1  The spill directory so far, empty before the first oversized value
 FUN
-__structs_jq__spill_dir() {
+__structs__jq__spill_dir() {
   if [ -n "$1" ]; then
     printf '%s\n' "$1"
   else
@@ -880,7 +880,7 @@ __structs_jq__spill_dir() {
 Removes a spill directory once jq has read it. An empty <dir> means no value
 was spilled, and nothing happens.
 FUN
-__structs_jq__unspill() {
+__structs__jq__unspill() {
   if [ -n "$1" ]; then
     rm -rf -- "$1"
   fi
@@ -891,16 +891,16 @@ Variadic setter.
 
 Usage: @set "$struct" '.<path1>' "val1" '.<path2>' "val2" ...
 FUN
-__structs_jq__set() {
-  __structs_jq__set__json="$1"
+__structs__jq__set() {
+  __structs__jq__set__json="$1"
   shift
-  __structs_jq__set__expected_type="^(null|object|array)$"
+  __structs__jq__set__expected_type="^(null|object|array)$"
 
-  __structs_jq__set__filter=""
-  __structs_jq__set__arg_num=0
-  __structs_jq__set__pairs=$(( $# / 2 ))
-  __structs_jq__set__i=0
-  __structs_jq__bind__dir=""
+  __structs__jq__set__filter=""
+  __structs__jq__set__arg_num=0
+  __structs__jq__set__pairs=$(( $# / 2 ))
+  __structs__jq__set__i=0
+  __structs__JQ_BIND_DIR=""
 
   # Validate the variadic paths against the original $json object and build up
   # the jq args and query one key/value pair at a time. The jq flags accumulate
@@ -910,38 +910,38 @@ __structs_jq__set() {
   # "$@" holds exactly the jq flags.
   # Note: This runs all set operations at once, so key/value pairs cannot
   # depend on one-another.
-  while [ "$__structs_jq__set__i" -lt "$__structs_jq__set__pairs" ]; do
-    __structs_jq__set__path="$(__structs__normalize_path "$1")"
-    __structs_jq__set__value="$2"
+  while [ "$__structs__jq__set__i" -lt "$__structs__jq__set__pairs" ]; do
+    __structs__jq__set__path="$(__structs__normalize_path "$1")"
+    __structs__jq__set__value="$2"
     shift 2
 
-    __structs_jq__set__parent="$(__structs__parent_path "$__structs_jq__set__path")"
-    __structs_jq__set__unexpected_type="$(__structs__validate_path_type "$__structs_jq__set__json" "$__structs_jq__set__parent" "$__structs_jq__set__expected_type")"
-    if [ -n "$__structs_jq__set__unexpected_type" ]; then
-      __structs_jq__unspill "$__structs_jq__bind__dir"
-      fatal "put: cannot set field on '$__structs_jq__set__unexpected_type' at '$__structs_jq__set__path'"
+    __structs__jq__set__parent="$(__structs__parent_path "$__structs__jq__set__path")"
+    __structs__jq__set__unexpected_type="$(__structs__validate_path_type "$__structs__jq__set__json" "$__structs__jq__set__parent" "$__structs__jq__set__expected_type")"
+    if [ -n "$__structs__jq__set__unexpected_type" ]; then
+      __structs__jq__unspill "$__structs__JQ_BIND_DIR"
+      fatal "put: cannot set field on '$__structs__jq__set__unexpected_type' at '$__structs__jq__set__path'"
       return 1
     fi
 
-    __structs_jq__bind "v${__structs_jq__set__arg_num}" "$__structs_jq__set__value"
-    set -- "$@" "$__structs_jq__bind__flag" "v${__structs_jq__set__arg_num}" "$__structs_jq__bind__payload"
-    __structs_jq__set__filter="${__structs_jq__set__filter:+$__structs_jq__set__filter | }${__structs_jq__set__path} = ${__structs_jq__bind__ref}"
-    __structs_jq__set__arg_num=$((__structs_jq__set__arg_num + 1))
-    __structs_jq__set__i=$((__structs_jq__set__i + 1))
+    __structs__jq__bind "v${__structs__jq__set__arg_num}" "$__structs__jq__set__value"
+    set -- "$@" "$__structs__JQ_BIND_FLAG" "v${__structs__jq__set__arg_num}" "$__structs__JQ_BIND_PAYLOAD"
+    __structs__jq__set__filter="${__structs__jq__set__filter:+$__structs__jq__set__filter | }${__structs__jq__set__path} = ${__structs__JQ_BIND_REF}"
+    __structs__jq__set__arg_num=$((__structs__jq__set__arg_num + 1))
+    __structs__jq__set__i=$((__structs__jq__set__i + 1))
   done
 
   # With no pairs the filter is empty; pass the input through so bare
   # @set/@obj act as identity/empty constructors.
-  if [ -z "$__structs_jq__set__filter" ]; then
-    __structs_jq__set__filter='.'
+  if [ -z "$__structs__jq__set__filter" ]; then
+    __structs__jq__set__filter='.'
   fi
 
-  __structs_jq__set__status=0
-  printf '%s\n' "$__structs_jq__set__json" | jq "$@" "$__structs_jq__set__filter" \
-    || __structs_jq__set__status=$?
+  __structs__jq__set__status=0
+  printf '%s\n' "$__structs__jq__set__json" | jq "$@" "$__structs__jq__set__filter" \
+    || __structs__jq__set__status=$?
 
-  __structs_jq__unspill "$__structs_jq__bind__dir"
-  return "$__structs_jq__set__status"
+  __structs__jq__unspill "$__structs__JQ_BIND_DIR"
+  return "$__structs__jq__set__status"
 }
 
 :<<'PUB_FUN'
@@ -1033,46 +1033,46 @@ Usage: @push "$struct" '{"a":1}' '{"b":2}' ...
 When called with 2 args, appends to the root array.
 When called with 3+ args, the second arg is the path.
 FUN
-__structs_jq__push() {
-  __structs_jq__push__json="$1"
+__structs__jq__push() {
+  __structs__jq__push__json="$1"
 
   if [ $# -eq 2 ]; then
-    __structs_jq__push__path="."
+    __structs__jq__push__path="."
     shift 1
   else
-    __structs_jq__push__path="$(__structs__normalize_path "$2")"
+    __structs__jq__push__path="$(__structs__normalize_path "$2")"
     shift 2
   fi
 
-  __structs_jq__push__unexpected_type="$(__structs__validate_path_type "$__structs_jq__push__json" "$__structs_jq__push__path" "^array$")"
-  if [ -n "$__structs_jq__push__unexpected_type" ]; then
-    fatal "append: expected array at '${__structs_jq__push__path}', got '$__structs_jq__push__unexpected_type'"
+  __structs__jq__push__unexpected_type="$(__structs__validate_path_type "$__structs__jq__push__json" "$__structs__jq__push__path" "^array$")"
+  if [ -n "$__structs__jq__push__unexpected_type" ]; then
+    fatal "append: expected array at '${__structs__jq__push__path}', got '$__structs__jq__push__unexpected_type'"
     return 1
   fi
 
   # Accumulate the jq flags in the positional parameters: consume one value off
   # the front of "$@" per iteration and append its --arg/--argjson triple to the
   # back, so after <count> iterations "$@" holds exactly the jq flags.
-  __structs_jq__push__filter=""
-  __structs_jq__push__i=0
-  __structs_jq__push__count=$#
-  __structs_jq__bind__dir=""
+  __structs__jq__push__filter=""
+  __structs__jq__push__i=0
+  __structs__jq__push__count=$#
+  __structs__JQ_BIND_DIR=""
 
-  while [ "$__structs_jq__push__i" -lt "$__structs_jq__push__count" ]; do
-    __structs_jq__push__value="$1"
+  while [ "$__structs__jq__push__i" -lt "$__structs__jq__push__count" ]; do
+    __structs__jq__push__value="$1"
     shift
-    __structs_jq__bind "v${__structs_jq__push__i}" "$__structs_jq__push__value"
-    set -- "$@" "$__structs_jq__bind__flag" "v${__structs_jq__push__i}" "$__structs_jq__bind__payload"
-    __structs_jq__push__filter="${__structs_jq__push__filter:+$__structs_jq__push__filter | }${__structs_jq__push__path} += [${__structs_jq__bind__ref}]"
-    __structs_jq__push__i=$((__structs_jq__push__i + 1))
+    __structs__jq__bind "v${__structs__jq__push__i}" "$__structs__jq__push__value"
+    set -- "$@" "$__structs__JQ_BIND_FLAG" "v${__structs__jq__push__i}" "$__structs__JQ_BIND_PAYLOAD"
+    __structs__jq__push__filter="${__structs__jq__push__filter:+$__structs__jq__push__filter | }${__structs__jq__push__path} += [${__structs__JQ_BIND_REF}]"
+    __structs__jq__push__i=$((__structs__jq__push__i + 1))
   done
 
-  __structs_jq__push__status=0
-  printf '%s\n' "$__structs_jq__push__json" | jq -c "$@" "$__structs_jq__push__filter" \
-    || __structs_jq__push__status=$?
+  __structs__jq__push__status=0
+  printf '%s\n' "$__structs__jq__push__json" | jq -c "$@" "$__structs__jq__push__filter" \
+    || __structs__jq__push__status=$?
 
-  __structs_jq__unspill "$__structs_jq__bind__dir"
-  return "$__structs_jq__push__status"
+  __structs__jq__unspill "$__structs__JQ_BIND_DIR"
+  return "$__structs__jq__push__status"
 }
 
 :<<'FUN'
@@ -1080,7 +1080,7 @@ Returns the last element of a struct array.
 
 Usage: @last "$array"
 FUN
-__structs_jq__last() {
+__structs__jq__last() {
   printf '%s\n' "$1" | __structs__filter last.jq -c
 }
 
@@ -1089,7 +1089,7 @@ Returns the first element of a struct array.
 
 Usage: @first "$array"
 FUN
-__structs_jq__first() {
+__structs__jq__first() {
   printf '%s\n' "$1" | __structs__filter first.jq -c
 }
 
@@ -1102,7 +1102,7 @@ Capture with: read -r element && read -r rest
 Usage:
   { read -r elem; read -r rest; } < <(@pop "$array")
 FUN
-__structs_jq__pop() {
+__structs__jq__pop() {
   printf '%s\n' "$1" | __structs__filter last.jq -c
   printf '%s\n' "$1" | __structs__filter init.jq -c
 }
@@ -1115,7 +1115,7 @@ Outputs two lines: the removed element, then the remaining array.
 Usage:
   { read -r elem; read -r rest; } < <(@shift "$array")
 FUN
-__structs_jq__shift() {
+__structs__jq__shift() {
   printf '%s\n' "$1" | __structs__filter first.jq -c
   printf '%s\n' "$1" | __structs__filter rest.jq -c
 }
@@ -1196,7 +1196,7 @@ If N exceeds the array length, returns the whole array. If N is 0, returns [].
 
 Usage: @take "$array" "$n"
 FUN
-__structs_jq__take() {
+__structs__jq__take() {
   __structs__take_guard "$1" "$2" || return 1
   printf '%s\n' "$1" | __structs__filter take.jq -c --argjson _end "$2"
 }
@@ -1216,7 +1216,7 @@ Returns compact single-line form. Fails if the input is not a valid struct.
 
 Usage: @compact "$struct"
 FUN
-__structs_jq__compact() {
+__structs__jq__compact() {
   __structs__require_valid "@compact" "$1" || return 1
   printf '%s\n' "$1" | jq -c '.'
 }
@@ -1591,7 +1591,7 @@ Sums numeric values in a struct array. Returns 0 for empty arrays.
 Usage: @sum "$array"
        @sum "$(@pluck "$objects" '.score')"
 FUN
-__structs_jq__sum() {
+__structs__jq__sum() {
   __structs__require_root_type "@sum" "$1" array || return 1
   printf '%s\n' "$1" | __structs__filter sum.jq
 }
@@ -1611,7 +1611,7 @@ Returns elements present in both struct arrays.
 
 Usage: @intersect "$array_a" "$array_b"
 FUN
-__structs_jq__intersect() {
+__structs__jq__intersect() {
   printf '%s\n' "$1" | __structs__filter intersect.jq -c --argjson b "$2"
 }
 
@@ -1620,7 +1620,7 @@ Returns elements in the first struct array that are not in the second.
 
 Usage: @difference "$array_a" "$array_b"
 FUN
-__structs_jq__difference() {
+__structs__jq__difference() {
   printf '%s\n' "$1" | __structs__filter difference.jq -c --argjson b "$2"
 }
 
@@ -1629,7 +1629,7 @@ Concatenates two struct arrays.
 
 Usage: @concat "$array_a" "$array_b"
 FUN
-__structs_jq__concat() {
+__structs__jq__concat() {
   # Stream both arrays through stdin (slurped) rather than passing one via
   # --argjson on argv: large arrays (e.g. a fully paginated comment list)
   # can exceed ARG_MAX and make jq fail with "Argument list too long".
@@ -1642,7 +1642,7 @@ Returns a struct array with duplicate elements removed (and sorted, per jq's
 
 Usage: @unique "$array"
 FUN
-__structs_jq__unique() {
+__structs__jq__unique() {
   printf '%s\n' "$1" | __structs__filter unique.jq -c
 }
 
@@ -1692,7 +1692,7 @@ Usage: @entries "$object"
 
 Returns: [{"key":"k1","value":"v1"}, ...]
 FUN
-__structs_jq__entries() {
+__structs__jq__entries() {
   __structs__require_root_type "@entries" "$1" object || return 1
   printf '%s\n' "$1" | __structs__filter entries.jq -c
 }
@@ -1702,7 +1702,7 @@ Returns a struct array of an object's keys (sorted), or an array's indices.
 
 Usage: @keys "$object"
 FUN
-__structs_jq__keys() {
+__structs__jq__keys() {
   printf '%s\n' "$1" | __structs__filter keys.jq -c
 }
 
@@ -1727,7 +1727,7 @@ Returns a struct array of an object's values (or an array's elements).
 
 Usage: @values "$object"
 FUN
-__structs_jq__values() {
+__structs__jq__values() {
   printf '%s\n' "$1" | __structs__filter values.jq -c
 }
 
@@ -1739,7 +1739,7 @@ Usage: @join "\$array" ", "
 
 Optional third arg is a jq expression applied to each element before joining.
 FUN
-__structs_jq__join() {
+__structs__jq__join() {
   printf '%s\n' "$1" | jq -r --arg sep "${2:-}" "map(${3:-.}) | join(\$sep)"
 }
 
@@ -1768,7 +1768,7 @@ Defaults to newline if no delimiter is given.
 Usage: @split "$lines"
        @split "a,b,c" ","
 FUN
-__structs_jq__split() {
+__structs__jq__split() {
   __structs__split_delimiter "${2-}"
   printf '%s\n' "$1" | __structs__filter split.jq -c -R -s --arg d "$__structs__split_delimiter__result"
 }
@@ -1793,7 +1793,7 @@ Unlike `jq -e .`, root `null` is accepted.
 
 Usage: @is_valid "$string"
 FUN
-__structs_jq__is_valid() {
+__structs__jq__is_valid() {
   printf '%s\n' "$1" | __structs__filter is_valid.jq -e >/dev/null 2>&1
 }
 
@@ -1921,10 +1921,10 @@ FUN
 __structs__absorb_ref_doc() {
   __structs__absorb_ref_doc__key="$(@unwrap "$1")"
 
-  __structs__ref_documents__tried="$(@push "$__structs__ref_documents__tried" "$1")"
+  __structs__REF_DOCUMENTS_TRIED="$(@push "$__structs__REF_DOCUMENTS_TRIED" "$1")"
 
   __structs__absorb_ref_doc__doc="$(__structs__read_schema_doc "$2" "$__structs__absorb_ref_doc__key")" || return 0
-  __structs__ref_documents__doc_entries="$(@push "$__structs__ref_documents__doc_entries" \
+  __structs__REF_DOCUMENTS_DOC_ENTRIES="$(@push "$__structs__REF_DOCUMENTS_DOC_ENTRIES" \
     "$(@obj '.key' "$__structs__absorb_ref_doc__key" '.value' "$__structs__absorb_ref_doc__doc")")"
 }
 
@@ -1945,19 +1945,19 @@ __structs__ref_documents() {
   __structs__ref_documents__dir="$2"
   # Raw [] literals are the structs API's own backend representation (the one
   # layer where they belong); @arr here would just re-enter this module.
-  __structs__ref_documents__doc_entries='[]'
-  __structs__ref_documents__tried='[]'
+  __structs__REF_DOCUMENTS_DOC_ENTRIES='[]'
+  __structs__REF_DOCUMENTS_TRIED='[]'
 
   while :; do
     __structs__ref_documents__pending="$(__structs__pending_ref_keys \
       "$__structs__ref_documents__schema" \
-      "$__structs__ref_documents__doc_entries" \
-      "$__structs__ref_documents__tried")"
+      "$__structs__REF_DOCUMENTS_DOC_ENTRIES" \
+      "$__structs__REF_DOCUMENTS_TRIED")"
     [ "$(@len "$__structs__ref_documents__pending")" -gt 0 ] || break
     @foreach __structs__absorb_ref_doc "$__structs__ref_documents__pending" "$__structs__ref_documents__dir"
   done
 
-  printf '%s\n' "$__structs__ref_documents__doc_entries"
+  printf '%s\n' "$__structs__REF_DOCUMENTS_DOC_ENTRIES"
 }
 
 :<<'PUB_FUN'
@@ -2004,7 +2004,7 @@ delegates here.
 
 Usage: @encode_string "$bash_string"
 FUN
-__structs_jq__encode_string() {
+__structs__jq__encode_string() {
   __structs__filter encode_string.jq -n --arg v "$1"
 }
 
@@ -2044,7 +2044,7 @@ Returns the length of a struct array, object (key count), or string.
 
 Usage: @len "$struct"
 FUN
-__structs_jq__len() {
+__structs__jq__len() {
   printf '%s\n' "$1" | __structs__filter len.jq
 }
 
@@ -2093,7 +2093,7 @@ Usage:
   @awk "$program_file" -v name=value < input
 PUB_FUN
 @awk() {
-  __structs__awk_run__program="$1"
+  __structs__AWK_RUN_PROGRAM="$1"
   shift
   awk \
     -f "$__structs__DIR/awk/runtime.awk" \
@@ -2102,7 +2102,7 @@ PUB_FUN
     -f "$__structs__DIR/awk/serialize.awk" \
     -f "$__structs__DIR/awk/paths.awk" \
     -f "$__structs__DIR/awk/ops.awk" \
-    -f "$__structs__awk_run__program" \
+    -f "$__structs__AWK_RUN_PROGRAM" \
     "$@"
 }
 
@@ -2117,5 +2117,5 @@ the list has no @<verb> at all and fails loudly on first use.
 DOC
 # shellcheck disable=SC2086  # the list is one word per verb; splitting is the iteration
 for __structs__verb in $__structs__PORTED_VERBS; do
-  eval "@${__structs__verb}() { __structs_${__structs__BACKEND}__${__structs__verb} \"\$@\"; }"
+  eval "@${__structs__verb}() { __structs__${__structs__BACKEND}__${__structs__verb} \"\$@\"; }"
 done

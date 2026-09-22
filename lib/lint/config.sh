@@ -10,7 +10,7 @@ the house settings. To add a setting, add it to the schema and add a reader
 here; the schema is what tells a repository its file is wrong.
 FRAGMENT
 
-__lint_config__SCHEMA="$SHELLOPS_DIR/lib/lint/lint.schema.json"
+__lint__config__SCHEMA="$SHELLOPS_DIR/lib/lint/lint.schema.json"
 
 : <<'PUB_FUN'
 Prints the repository's lint settings as a struct, checked against
@@ -21,13 +21,13 @@ Usage: lint_config_load            # $PROJ/lint.json
        lint_config_load <path>     # a named file
 PUB_FUN
 lint_config_load() {
-  __lint_config_load__file="${1:-$PROJ/lint.json}"
-  if [ ! -f "$__lint_config_load__file" ]; then
+  __lint__config_load__file="${1:-$PROJ/lint.json}"
+  if [ ! -f "$__lint__config_load__file" ]; then
     @obj
     return 0
   fi
 
-  @load "$__lint_config_load__file" "$__lint_config__SCHEMA"
+  @load "$__lint__config_load__file" "$__lint__config__SCHEMA"
 }
 
 : <<'PUB_FUN'

@@ -86,5 +86,5 @@ Usage: build_release_doc "\$grouped_json" "\$date_string"
 
 ## Private functions
 
-`__releases_api__classify_pr`, `__releases_api__add_empty_bucket`, `__releases_api__has_matching_labels`, `__releases_api__render_group`, `__releases_api__render_bullet`
+`__releases__classify_pr`, `__releases__add_empty_bucket`, `__releases__has_matching_labels`, `__releases__render_group`, `__releases__render_bullet`
 

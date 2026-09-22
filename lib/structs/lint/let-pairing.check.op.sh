@@ -30,6 +30,6 @@ DOC
   }
 
   @run() {
-    __structs_lint__let_pairs "$@"
+    __structs__lint__let_pairs "$@"
   }
 }

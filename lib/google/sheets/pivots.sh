@@ -21,10 +21,10 @@ Prints the updateCells request that writes cell value $2 into the cell
 at GridCoordinate $1 under the pivotTable mask: a pivot table to set
 one, an empty cell to clear one.
 FUN
-__sheets_pivots__request() {
-  __sheets_pivots__request__row="$(@obj '.values' "$(@arr "$2")")"
+__google__sheets__pivots__request() {
+  __google__sheets__pivots__request__row="$(@obj '.values' "$(@arr "$2")")"
   @obj \
-    '.updateCells.rows' "$(@arr "$__sheets_pivots__request__row")" \
+    '.updateCells.rows' "$(@arr "$__google__sheets__pivots__request__row")" \
     '.updateCells.fields' pivotTable \
     '.updateCells.start' "$1"
 }
@@ -37,11 +37,11 @@ Prints nothing.
     sheets_set_pivot 1OtM "'Dashboard'!F2" by-status.json "$opts"
 PUB_FUN
 sheets_set_pivot() {
-  __sheets_set_pivot__spec="$(sheets_spec_file "$3")" || return 1
-  __sheets_set_pivot__start="$(sheets_anchor_cell "$1" "$2" "$4")" || return 1
-  __sheets_set_pivot__cell="$(@obj '.pivotTable' "$__sheets_set_pivot__spec")"
-  __sheets_set_pivot__request="$(__sheets_pivots__request "$__sheets_set_pivot__start" "$__sheets_set_pivot__cell")"
-  sheets_update "$1" "$__sheets_set_pivot__request" "$4" > /dev/null
+  __google__sheets__set_pivot__spec="$(sheets_spec_file "$3")" || return 1
+  __google__sheets__set_pivot__start="$(sheets_anchor_cell "$1" "$2" "$4")" || return 1
+  __google__sheets__set_pivot__cell="$(@obj '.pivotTable' "$__google__sheets__set_pivot__spec")"
+  __google__sheets__set_pivot__request="$(__google__sheets__pivots__request "$__google__sheets__set_pivot__start" "$__google__sheets__set_pivot__cell")"
+  sheets_update "$1" "$__google__sheets__set_pivot__request" "$4" > /dev/null
 }
 
 : <<'PUB_FUN'
@@ -52,7 +52,7 @@ look. Prints nothing.
     sheets_clear_pivot 1OtM "'Dashboard'!F2" "$opts"
 PUB_FUN
 sheets_clear_pivot() {
-  __sheets_clear_pivot__start="$(sheets_anchor_cell "$1" "$2" "$3")" || return 1
-  __sheets_clear_pivot__request="$(__sheets_pivots__request "$__sheets_clear_pivot__start" "$(@obj)")"
-  sheets_update "$1" "$__sheets_clear_pivot__request" "$3" > /dev/null
+  __google__sheets__clear_pivot__start="$(sheets_anchor_cell "$1" "$2" "$3")" || return 1
+  __google__sheets__clear_pivot__request="$(__google__sheets__pivots__request "$__google__sheets__clear_pivot__start" "$(@obj)")"
+  sheets_update "$1" "$__google__sheets__clear_pivot__request" "$3" > /dev/null
 }

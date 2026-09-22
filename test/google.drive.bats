@@ -44,8 +44,8 @@ requests_after_token() {
   drive_create_file "$FIXTURES/job_targets.csv" "$(@obj '.name' 'Job Targets (BIZ-29)')" "$OPTS" > /dev/null
   grep -q '"name":"Job Targets (BIZ-29)"' "$(http_mock_last_upload)"
   base="$(new_google_request POST upload files)"
-  request="$(@set "$base" '.body_file' x '.content_type' "multipart/related; boundary=$__drive_api__BOUNDARY")"
-  opts="$(__google_api__http_opts "$request" "$OPTS")"
+  request="$(@set "$base" '.body_file' x '.content_type' "multipart/related; boundary=$__google__drive__BOUNDARY")"
+  opts="$(__google__http_opts "$request" "$OPTS")"
   [ "$(@get "$opts" '.content_type')" = "multipart/related; boundary=shellops_google_drive_multipart" ]
 }
 
@@ -78,7 +78,7 @@ requests_after_token() {
   base="$(new_google_request PATCH upload files/1OtM)"
   type="$(drive_content_type "$FIXTURES/job_targets.csv")"
   request="$(@set "$base" '.body_file' "$FIXTURES/job_targets.csv" '.content_type' "$type")"
-  opts="$(__google_api__http_opts "$request" "$OPTS")"
+  opts="$(__google__http_opts "$request" "$OPTS")"
   [ "$(@get "$opts" '.content_type')" = "text/csv" ]
 }
 

@@ -29,7 +29,7 @@ args:
   $2  The attached areas (from testing_attach_tests)
 PUB_FUN
 testing__trace__audit() {
-  __testing_resolver__fits_argv "the attached areas" "$2" || return 1
+  testing__resolver__fits_argv "the attached areas" "$2" || return 1
   @jq "$__testing__trace__AUDIT" "$1" \
     -L "$SHELLOPS_DIR/lib/testing/jq" \
     --argjson areas "$2"

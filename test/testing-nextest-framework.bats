@@ -202,19 +202,19 @@ run_args_prefix() {
 }
 
 @test "junit_path: junit.xml under the workspace's nextest store for the profile" {
-  run __nextest__junit_path "$(defaults)"
+  run testing__frameworks__nextest__junit_path "$(defaults)"
   assert_output "$TEST_PROJ/target/nextest/tia/junit.xml"
 }
 
 @test "junit_path: follows the suite manifest's workspace and the profile" {
   cfg="$(@set "$(defaults)" '.manifest' 'engine/Cargo.toml' '.profile' 'ci')"
 
-  run __nextest__junit_path "$cfg"
+  run testing__frameworks__nextest__junit_path "$cfg"
   assert_output "$TEST_PROJ/engine/target/nextest/ci/junit.xml"
 }
 
 @test "junit_path: follows CARGO_TARGET_DIR when the build is relocated" {
-  CARGO_TARGET_DIR=/build/out run __nextest__junit_path "$(defaults)"
+  CARGO_TARGET_DIR=/build/out run testing__frameworks__nextest__junit_path "$(defaults)"
   assert_output "/build/out/nextest/tia/junit.xml"
 }
 

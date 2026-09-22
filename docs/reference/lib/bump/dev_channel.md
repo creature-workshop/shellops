@@ -5,8 +5,8 @@ channel label defaults to, whether a merge from a clean version opens a dev
 series there, and the version that series starts at.
 
   default_channel                                    ->  dev
-  __bump_api__opens_dev_series '["type/fix"]' stable  ->  false
-  __bump_api__plan_dev <0.63.3> patch                 ->  <0.63.4-dev.1>
+  __bump__opens_dev_series '["type/fix"]' stable  ->  false
+  __bump__plan_dev <0.63.3> patch                 ->  <0.63.4-dev.1>
 
 ## Public functions
 
@@ -19,5 +19,5 @@ manifest that is present has to read; any other value fails.
 
 ## Private functions
 
-`__bump_api__check_channel`, `__bump_api__opens_dev_series`, `__bump_api__plan_dev`
+`__bump__check_channel`, `__bump__opens_dev_series`, `__bump__plan_dev`
 
