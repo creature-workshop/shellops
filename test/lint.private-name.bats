@@ -1,0 +1,47 @@
+#!/usr/bin/env bats
+# Covers lib/lint/private_name.awk through lint__private_name: a private name
+# begins with its file's module path.
+
+setup() {
+  load helpers/setup.bash
+  source "$SHELLOPS_DIR/lib/lint/private_name.sh"
+
+  ROOT="$TEST_DIR/fixtures/lint/private-name"
+}
+
+@test "lint__private_name: a private name that skips its module path is a finding" {
+  run lint__private_name "$(@obj)" "$ROOT/lib/testing/selectors/areas/short.sh"
+
+  assert_failure
+  assert_output --partial "short.sh:1: private name __areas__REACHING does not begin with __testing__selectors__areas__"
+  refute_output --partial "short.sh:2:"
+}
+
+@test "lint__private_name: a caller spelling another module's private name is a finding" {
+  run lint__private_name "$(@obj)" "$ROOT/lib/testing/selectors/trace/caller.sh"
+
+  assert_failure
+  assert_output --partial "caller.sh:3: private name __testing__trace__read does not begin with __testing__selectors__trace__"
+  refute_output --partial "caller.sh:2:"
+}
+
+@test "lint__private_name: a role's bindings and the module's own names are clean" {
+  run lint__private_name "$(@obj)" "$ROOT/lib/testing/selectors/areas/plugin.sh"
+
+  assert_success
+  assert_output ""
+}
+
+@test "lint__private_name: an entrypoint carries no module path" {
+  run lint__private_name "$(@obj)" "$ROOT/cli/main.sh"
+
+  assert_success
+  assert_output ""
+}
+
+@test "lint__private_name: a heredoc and an allowed line are not findings" {
+  run lint__private_name "$(@obj)" "$ROOT/lib/testing/trace/held.sh"
+
+  assert_success
+  assert_output ""
+}
