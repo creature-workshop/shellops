@@ -1120,9 +1120,10 @@ pipeline was created, and whether the pipeline is a landing one.
 
 GitLab lists a merge-request pipeline under refs/merge-requests/<iid>/head,
 which CI_MERGE_REQUEST_REF_PATH spells, and a branch or tag pipeline under
-the branch or tag. A landing pipeline is one GitLab created for an approved
-merge request: CI_MERGE_REQUEST_APPROVED is fixed when the pipeline is
-created, so it is true for exactly the pipeline the shepherd's rebase makes.
+the branch or tag. A landing pipeline is one created while the merge request
+carried the scheduler's landing mark: GitLab fixes CI_MERGE_REQUEST_LABELS
+when it creates a pipeline, so the mark is read as it stood at that moment,
+and a pipeline created before the mark is not landing.
 
   gitlab_current_run
   -> {"pipeline_id":4254,"sha":"63489e55...","ref":"main","review_number":"",
@@ -1137,7 +1138,7 @@ FUN
       '.ref'           "${CI_MERGE_REQUEST_REF_PATH:-${CI_COMMIT_REF_NAME:-}}" \
       '.review_number' "${CI_MERGE_REQUEST_IID:-}" \
       '.base_sha'      "${CI_MERGE_REQUEST_DIFF_BASE_SHA:-}" \
-      '.landing'       "$(@succeeds [ "${CI_MERGE_REQUEST_APPROVED:-}" = true ])"
+      '.landing'       "$(@any __gitlab_api__is_landing_label "$(gitlab_review_labels)")"
   }
 
   :<<'FUN'

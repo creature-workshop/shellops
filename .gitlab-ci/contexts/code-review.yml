@@ -2,6 +2,13 @@
 #
 # Consumer entrypoint — include this directly from a host repo's
 # .gitlab-ci.yml to run the MR pipeline.
+#
+# Every push to a merge request creates a pipeline, and the scheduler's mark
+# decides what runs in it. Unmarked, it runs the governance checks alone and
+# stays blocked behind awaits-landing. Marked scheduler/next-merge, it is the landing
+# run: the full validation on the landing pool, the one run that gates the
+# merge. The scheduler sets the mark and creates that pipeline; the rules
+# presets say which jobs read it.
 
 workflow:
   rules:

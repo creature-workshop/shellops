@@ -1,4 +1,4 @@
-# Record the review's would-be escapes (MR pipelines only).
+# Record the review's would-be escapes (landing runs only).
 #
 # Joins the full-suite junit reports against the impacted run's metrics record,
 # suite by suite -- the bats job's reports under unit/, the rust job's under
@@ -39,7 +39,7 @@
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
       when: never
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_LABELS =~ /(^|,)scheduler\/next-merge(,|$)/
       when: always
   needs:
     - job: "shellops/shell/test"

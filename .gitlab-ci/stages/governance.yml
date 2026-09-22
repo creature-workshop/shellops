@@ -1,6 +1,7 @@
 # Governance stage jobs (MR process and version planning).
 
 include:
+  - local: /.gitlab-ci/jobs/govern--awaits-landing.yml
   - local: /.gitlab-ci/jobs/labels--apply.yml
   - local: /.gitlab-ci/jobs/govern--code-review-hygiene.yml
   - local: /.gitlab-ci/jobs/govern--plan-version.yml
