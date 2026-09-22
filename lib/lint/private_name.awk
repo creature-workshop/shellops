@@ -80,9 +80,11 @@ function module_prefix(key, __rest, __dir, __base) {
 #     variable_prefix("plan_bump", "__bump__")               ->  __bump__plan_bump__
 #     variable_prefix("bump_plan", "__bump__")               ->  __bump__plan__
 #     variable_prefix("__bump_api__tag_exists", "__bump__")  ->  __bump__tag_exists__
+#     variable_prefix("@map", "__structs__")                 ->  __structs__map__
 function variable_prefix(fn, module, __own, __public, __informal, __last, __count, __parts) {
   __own = fn
-  sub(/^__+/, "", __own)
+  gsub(/[^A-Za-z0-9_]/, "_", __own)
+  sub(/^_+/, "", __own)
   __public = substr(module, 3)
   __informal = __public
   gsub(/__/, "_", __informal)
@@ -90,8 +92,12 @@ function variable_prefix(fn, module, __own, __public, __informal, __last, __coun
   __last = __parts[__count - 1] "_"
   if (index(__own, __public) == 1) {
     __own = substr(__own, length(__public) + 1)
+  } else if (index(__own, __informal "_") == 1) {
+    __own = substr(__own, length(__informal) + 2)
   } else if (index(__own, __informal) == 1) {
     __own = substr(__own, length(__informal) + 1)
+  } else if (index(__own, __last "_") == 1) {
+    __own = substr(__own, length(__last) + 2)
   } else if (index(__own, __last) == 1) {
     __own = substr(__own, length(__last) + 1)
   }
@@ -149,6 +155,13 @@ function judge_function(name) {
   }
 }
 
+# True when NAME is the module's own state, a variable more than one
+# function writes: it begins with the module path and its last segment is
+# upper case, the spelling a constant takes.
+function is_module_state(name) {
+  return (index(name, prefix) == 1 && name ~ /__[A-Z][A-Z0-9_]*$/ && name !~ /__[A-Z][A-Z0-9_]*__[a-z]/)
+}
+
 # The prefix a variable assigned in the innermost function begins with: the
 # role's own for a plugin role, the fully qualified one otherwise.
 function own_prefix(fn) {
@@ -166,7 +179,7 @@ function judge_assignment(name, fn, __own) {
     return
   }
   __own = own_prefix(fn)
-  if (index(name, __own) == 1) {
+  if (index(name, __own) == 1 || is_module_state(name)) {
     return
   }
   if (foreign_variable[scope_depth] == "") {

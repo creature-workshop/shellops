@@ -9,3 +9,7 @@ __testing__trace__read() {
   done
 }
 __nope__kept=1 # private-name-check: allow -- the one spelling the rule does not fit
+__testing__trace__SEEN=0
+testing__trace__mark() {
+  __testing__trace__SEEN=1
+}
