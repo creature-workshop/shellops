@@ -20,10 +20,14 @@ function words_read(before, __open) {
 }
 
 # True when the text BEFORE and the character AFTER show the name is not a
-# whole shell name: a property after a dot, a path piece before an @, or a
-# piece of a name built around an expansion.
+# whole shell name: a property after a dot, a path piece before an @, a
+# piece of a name built around an expansion, or a word quoted on its own,
+# which is a string such as a heredoc's terminator.
 function words_foreign(before, after) {
-  return (before ~ /[.}]$/ || after ~ /^[@$]/)
+  if (before ~ /[.}]$/ || after ~ /^[@$]/) {
+    return 1
+  }
+  return (before ~ /['"]$/ && after == substr(before, length(before)))
 }
 
 # True when a name with the text BEFORE it and the two characters AFTER it is

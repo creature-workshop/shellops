@@ -21,3 +21,9 @@ testing__trace__count() {
 testing__trace__dispatch() {
   "__testing__trace__${__testing__trace__BACKEND}__read" "$@"
 }
+__testing__trace__DELIMITER='__TRACE_END__'
+testing__trace__emit() {
+  cat <<'__TRACE_END__'
+body
+__TRACE_END__
+}
