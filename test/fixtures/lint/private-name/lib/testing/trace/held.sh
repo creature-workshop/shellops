@@ -18,3 +18,6 @@ testing__trace__count() {
   __testing__trace__count__n=$((__testing__trace__count__n + 1))
   printf '%s\n' ".ops/__unp@cked__" "window.__frame_ticks"
 }
+testing__trace__dispatch() {
+  "__testing__trace__${__testing__trace__BACKEND}__read" "$@"
+}
