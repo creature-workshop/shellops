@@ -10,6 +10,7 @@ testing_trace_read_map() {
 }
 __testing__trace__api__helper() {
   @let "$1" __helper__ major minor
+  @defined "$__helper__minor" || __helper__minor=0
   printf '%s\n' "$__helper__major"
   @unlet __helper__ major minor
 }

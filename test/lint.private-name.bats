@@ -62,6 +62,7 @@ setup() {
   refute_output --partial "variables.sh:12:"
   refute_output --partial "variables.sh:13:"
   refute_output --partial "variables.sh:14:"
+  refute_output --partial "variables.sh:15:"
   refute_output --partial "__testing__trace__read_map__"
   refute_output --partial "__testing__trace__CACHE"
 }

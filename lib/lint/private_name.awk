@@ -17,8 +17,8 @@
 # A child module may spell a private name of a module it sits inside, as a
 # child module reaches its parent's items, when one segment follows that
 # module's path.
-# A @let line is the let-pairing check's, and the names it binds are read
-# freely. A line carrying `# private-name-check: allow` is left alone. A name
+# A @let line is the let-pairing check's, and the names it binds are the
+# function's to read and to give a default. A line carrying `# private-name-check: allow` is left alone. A name
 # inside a comment or a heredoc is not read.
 #
 # Output: "<name>:<lineno>: <message>". Vars: -v root=<dir> keys a file
@@ -213,7 +213,7 @@ function judge_assignment(name, fn, __own) {
     return
   }
   __own = own_prefix(fn)
-  if (index(name, __own) == 1 || is_module_state(name)) {
+  if (index(name, __own) == 1 || is_module_state(name) || (name in let_bound)) {
     return
   }
   if (foreign_variable[scope_depth] == "") {
