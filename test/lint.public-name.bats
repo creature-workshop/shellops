@@ -14,6 +14,7 @@ setup() {
 
   assert_failure
   assert_output --partial "short.sh:1: public name testing_selectors_areas_attach does not begin with testing__selectors__areas__"
+  assert_output --partial "short.sh:9: public name testing__selectors__areas__api__attach spells api, the module's own file, as a segment"
   refute_output --partial "short.sh:5:"
 }
 

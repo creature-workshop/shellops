@@ -4,8 +4,10 @@
 #   awk -v root=<repository root> -f scan.awk -f name_prefix.awk -f public_name.awk
 #
 # The module path is the directories under lib/ or interpreter/, joined by
-# __. A function whose name begins with __ is private and belongs to the
-# private-name check; a role, whose name begins with @, is the interpreter's.
+# __; the import barrel, api.sh, is the module itself, so its stem is never a
+# segment. A function
+# whose name begins with __ is private and belongs to the private-name
+# check; a role, whose name begins with @, is the interpreter's.
 # A line carrying `# public-name-check: allow` is left alone. A name inside
 # a comment or a heredoc is not read. A call is not a definition, so another
 # module's public name written here is left alone.
@@ -45,15 +47,24 @@ function is_private_or_role(name) {
   return (name ~ /^(__|@)/)
 }
 
+# True when NAME spells the barrel's stem, the module's own file, as the
+# segment after the module path.
+function names_barrel(name) {
+  return substr(name, length(prefix) + 1) ~ ("^" barrel_stem() "(__|$)")
+}
+
 # Reports NAME when this file's module does not own it.
 function judge_name(name) {
   if (name == "" || is_private_or_role(name)) {
     return
   }
-  if (index(name, prefix) == 1) {
+  if (index(name, prefix) != 1) {
+    note(FNR, "public name " name " does not begin with " prefix)
     return
   }
-  note(FNR, "public name " name " does not begin with " prefix)
+  if (names_barrel(name)) {
+    note(FNR, "public name " name " spells " barrel_stem() ", the module's own file, as a segment")
+  }
 }
 
 # Reports a public definition on LINE that this file's module does not own.

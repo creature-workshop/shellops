@@ -22,9 +22,9 @@ DOC
   @hint() {
     printf '%s\n' \
       "Begin the name with the directories under lib/ or interpreter/ joined by" \
-      "__. A name that begins with __ is private, and one that begins with @" \
-      "is a role. Mark a line the rule does not fit with" \
-      "'# public-name-check: allow' and say why."
+      "__; api.sh is the module, not a segment. A name that begins with __ is" \
+      "private, and one that begins with @ is a role. Mark a line the rule does" \
+      "not fit with '# public-name-check: allow' and say why."
   }
 
   @run() {
