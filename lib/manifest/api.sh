@@ -12,12 +12,12 @@ import "$SHELLOPS_DIR/lib/labels/api.sh"
 __manifest__api_file="$PROJ/manifest.json"
 __manifest__api_schema_file="$SHELLOPS_DIR/schema/manifest.schema.json"
 
-: <<'VAR'
+: <<'CONST'
 Memoization keyed by logical schema key. A single struct object stands in for
 the bash associative array we can't use in POSIX sh; cached values are always
 defined (the read path only caches after the null/missing guard), so a missing
 key is indistinguishable from an uncached one.
-VAR
+CONST
 __manifest__API_CACHE="$(@obj)"
 
 : <<'FUN'
