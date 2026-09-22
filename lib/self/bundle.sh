@@ -99,7 +99,7 @@ Usage: self__bundle__pack <dir>
 PUB_FUN
 self__bundle__pack() {
   __self__bundle__pack__collisions="$(self__bundle__collisions "$1")"
-  if [ -n "$__self__bundle__pack__collisions" ]; then  # structs-lint: allow -- this module loads before the structs API
+  if @defined "$__self__bundle__pack__collisions"; then
     error "bundle: a file holding $__self__bundle__DELIMITER as a line of its own cannot be carried:"
     log "$__self__bundle__pack__collisions"
     return 1
@@ -161,7 +161,7 @@ Prints a newline when the file <path> does not end on one, so the heredoc
 delimiter that follows its text sits on a line of its own.
 FUN
 __self__bundle__close_line() {
-  if [ -n "$(tail -c 1 "$1")" ]; then  # structs-lint: allow -- this module loads before the structs API
+  if @defined "$(tail -c 1 "$1")"; then
     printf '\n'
   fi
 }

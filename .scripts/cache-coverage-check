@@ -12,8 +12,15 @@ HELP
 # CONST: The directory this script sits in, which the repository root is found from.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+# CONST: The shellops tree this script belongs to, which the library is loaded from.
+export SHELLOPS_DIR="${SHELLOPS_DIR:-$(cd "$SCRIPT_DIR/.." && pwd)}"
+
 # CONST: The repository root: the caller's PROJ, or the parent of this script's directory.
-PROJ="${PROJ:-$(cd "$SCRIPT_DIR/.." && pwd)}"
+export PROJ="${PROJ:-$SHELLOPS_DIR}"
+
+source "$SHELLOPS_DIR/lib/log/api.sh"
+source "$SHELLOPS_DIR/lib/import.api.sh"
+source "$SHELLOPS_DIR/lib/structs/api.sh"
 
 main() {
   case "${1:-}" in
@@ -28,7 +35,7 @@ main() {
 
   # shellcheck disable=SC2016  # the unexpanded ${PROJ} is the spelling lib/self writes
   __main__outside="$(grep -v '^#' "$__main__env_file" | grep -v -F -e "$PROJ/.ops/cache" -e '${PROJ}/.ops/cache' || true)"
-  if [ -n "$__main__outside" ]; then  # structs-lint: allow -- this script does not load the structs API
+  if @defined "$__main__outside"; then
     echo "WARN: provisioned PATH entries outside the ops-tools cache — these reinstall every job:" >&2
     printf '%s\n' "$__main__outside" >&2
   fi

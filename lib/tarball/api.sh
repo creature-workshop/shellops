@@ -264,7 +264,8 @@ tarball_create() {
   # The tar argv is built in the positional parameters (POSIX sh has no
   # arrays).
   set -- tar -C "$__tarball_create__staging"
-  @defined "$__tarball_create__tar_flag" && set -- "$@" "$__tarball_create__tar_flag"  # private-name-check: allow -- the name predates its module path  # structs-lint: allow -- the flag is one more tar argument, not a struct array
+  # structs-lint: allow -- the flag is one more tar argument, not a struct array
+  @defined "$__tarball_create__tar_flag" && set -- "$@" "$__tarball_create__tar_flag"  # private-name-check: allow -- the name predates its module path
   set -- "$@" -cf "${__tarball_create__outdir}/${__tarball_create__artifact_name}" "$__tarball_create__stem"
   "$@"
 

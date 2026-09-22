@@ -28,7 +28,8 @@ PUB_FUN
 sheets_column_index() {
   __sheets_column_index__letters="$(printf '%s' "$1" | tr '[:lower:]' '[:upper:]')"
   __sheets_column_index__index=0
-  while [ -n "$__sheets_column_index__letters" ]; do  # structs-lint: allow -- the loop is consuming the letters  # private-name-check: allow -- the name predates its module path
+  # structs-lint: allow -- the loop is consuming the letters
+  while [ -n "$__sheets_column_index__letters" ]; do  # private-name-check: allow -- the name predates its module path
     __sheets_column_index__rest="${__sheets_column_index__letters#?}"
     __sheets_column_index__letter="${__sheets_column_index__letters%"$__sheets_column_index__rest"}"
     __sheets_column_index__code="$(printf '%d' "'$__sheets_column_index__letter")"
