@@ -152,7 +152,7 @@ function names_barrel(name) {
 # child module reaches its parent's items.
 function belongs_to_ancestor(name, __ancestor, __rest) {
   __ancestor = prefix
-  while (sub(/[A-Za-z0-9_]+__$/, "", __ancestor) && __ancestor != "__") {
+  while (sub(/[A-Za-z0-9]+(_[A-Za-z0-9]+)*__$/, "", __ancestor) && __ancestor != "__") {
     if (index(name, __ancestor) == 1) {
       __rest = substr(name, length(__ancestor) + 1)
       if (__rest !~ /__/) {
