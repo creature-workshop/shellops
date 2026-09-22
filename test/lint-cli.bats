@@ -67,7 +67,7 @@ FIX
 
 @test "lint_run: a check held to new lines is skipped in a full run and named once" {
   __f="$(project_file lib/raw.sh <<'FIX'
-read_name() {
+raw__read_name() {
   printf '%s' "$1" | jq -r '.name'
 }
 FIX
@@ -87,7 +87,7 @@ FIX
 : <<'PUB_FUN'
 Prints a greeting.
 PUB_FUN
-greet() {
+clean__greet() {
   printf 'hi\n'
 }
 FIX
@@ -123,7 +123,7 @@ FIX
 
 @test "cli: a failing check's findings come first, then its rule as the error and its hint" {
   __f="$(project_file lib/raw.sh <<'FIX'
-read_name() {
+raw__read_name() {
   printf '%s' "$1" | jq -r '.name'
 }
 FIX
@@ -185,7 +185,7 @@ FIX
 
 @test "cli: reads \$PROJ/lint.json and holds its added_only checks to new lines" {
   __f="$(project_file lib/raw.sh <<'FIX'
-read_name() {
+raw__read_name() {
   printf '%s' "$1" | jq -r '.name'
 }
 FIX
